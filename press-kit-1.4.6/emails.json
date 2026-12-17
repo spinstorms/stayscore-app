@@ -3,17 +3,18 @@
  "appStore": "https://apps.apple.com/gb/app/stayodds-your-travel-sidekick/id6839838086",
  "common": [
   "I'm Oliver, half of the travel channel Uncharted Itinerary. We built StayOdds, a free iPhone app that gives 4,300 luxury hotels one score: the chance of a great stay, worked out from guest reviews, the critics' lists and the 38 hotels we've stayed in and filmed ourselves.",
-  "Version 1.4.6 is with Apple for review and should be out in the next few days. Most of it is built for the newest iPhones:",
+  "It's built for comparing hotels. Pick your dates and the map shows each hotel's score next to its live price a night. In Bangkok for 23 to 27 December, Capella scores 92% at £3,487 a night, and the Bangkok Marriott Hotel The Surawongse scores 95% at £197. In Rovaniemi for 18 to 20 December, only 3 of the 9 hotels on screen still had rooms, from £664 a night. Tap VS to put two hotels side by side. Dates and prices are out now for everyone as an in-app update.",
+  "Version 1.4.6 is with Apple for review and should be out in the next few days. It plans trips the way we do: type \"a week in Thailand in March\" and it builds a route only from hotels we stayed in and filmed, with the nights at each stop and our film for each.",
+  "It also adds:",
   [
-   "<b>Made for the iPhone Duo.</b> Folded, it's a normal phone. Open it and a hotel becomes a two-page spread. Half-open it on a tray table and your flight fills the screen as a live map, with the time at home and where you land.",
-   "<b>Make a widget.</b> Type \"countdown to Thailand with the weather there\" and Apple Intelligence builds that Home Screen widget on the phone, from your own trip.",
+   "<b>Why this score?</b> One tap shows the figures behind any score: what it's built from, why it isn't higher and why it isn't lower.",
    "<b>See the entrance before you arrive.</b> Every hotel page opens with an Apple Maps Look Around view of the street and the front door, wherever Apple has the imagery.",
    "<b>Hotel votes in Messages.</b> Pick two to four hotels and send them to the group chat; everyone taps their favourite.",
-   "<b>Why this score?</b> One tap shows the figures behind any score: what it's built from, why it isn't higher and why it isn't lower."
+   "<b>Made for the iPhone Duo.</b> Folded, it's a normal phone. Open it and a hotel becomes a two-page spread, or the map sits beside the list of scores and prices.",
+   "<b>Make a widget.</b> Type \"countdown to Thailand with the weather there\" and Apple Intelligence builds that Home Screen widget on the phone, from your own trip."
   ],
-  "Also out now for everyone, as an in-app update: pick your dates and every hotel on the map shows its live price a night, with a filter for your budget. I tried it on Rovaniemi for 18 to 20 December, and only 3 of the 9 hotels on screen still had rooms, from £664 a night.",
   "It runs on any iPhone with iOS 16.4 or later, up to the iPhone 17 and 18 Pro and Pro Max, and on iPad and Apple Watch. The on-device AI features need an iPhone 15 Pro or newer; on older phones they don't appear.",
-  "The banner and screenshots are below: the iPhone Duo folded, open and half-open, then the iPhone 17, 17 Pro Max, 18 Pro and 18 Pro Max. I can send TestFlight access or a short screen recording if that helps."
+  "The banner and screenshots are below: the iPhone Duo open and folded, then the iPhone 17, 17 Pro Max, 18 Pro and 18 Pro Max. I can send TestFlight access or a short screen recording if that helps."
  ],
  "outlets": [
   {
@@ -46,8 +47,8 @@
   },
   {
    "site": "AppleInsider",
-   "subject": "StayOdds 1.4.6: hotel scores, live flight tracking and Find My for your bags",
-   "angle": "On a trip it handles the practical side: the flight countdown on the Lock Screen and Watch, the weather at each stop, and a nudge to check your bags' AirTags when you land.",
+   "subject": "StayOdds 1.4.6: hotel scores and live prices on one map",
+   "angle": "The part I use most is the map: pick your dates and each hotel shows its score and price a night, so you can see when a cheaper hotel scores higher.",
    "to": "news@appleinsider.com",
    "toSource": "appleinsider.com/contact"
   },
@@ -75,7 +76,7 @@
   {
    "site": "Apple World Today",
    "subject": "StayOdds 1.4.6 for iPhone, iPad, iPhone Duo and Apple Watch",
-   "angle": "Beyond the iPhone and the Duo, there's an iPad layout and an Apple Watch app with your flight and next trip.",
+   "angle": "Beyond the iPhone and the Duo, there's an iPad layout and an Apple Watch app with your next trip.",
    "to": "web form only: appleworld.today/contact (says it doesn't accept unsolicited items)",
    "toSource": ""
   }

@@ -10,23 +10,26 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 d = json.loads((HERE / "emails.json").read_text(encoding="utf-8"))
-ORDER = ["duo-closed-lookaround", "duo-open-hotel", "duo-half-open-flight-board", "duo-why-score", "search-prices", "iphone17-home", "widget-maker",
+ORDER = ["duo-open-map-prices", "search-prices", "duo-why-score", "duo-open-hotel", "duo-closed-lookaround", "iphone17-home", "widget-maker",
          "2-hotel-vote-card", "1-hotel-vote-pick", "hotel-page", "iphone18pro-lookaround", "iphone18promax-features"]
 shots = [HERE / "shots" / f"{n}.jpg" for n in ORDER if (HERE / "shots" / f"{n}.jpg").exists()]
 
 
 def body(o: dict) -> str:
     c = d["common"]
-    bullets = "".join(f"<li>{b}</li>" for b in c[2])
+    bullets = "".join(f"<li>{b}</li>" for b in c[4])
     shot_row = "".join(f'<img class="shot" src="shots/{s.name}">' for s in shots)
     return f"""
 <p>Hi {html.escape(o['site'])} team,</p>
 <img class="banner" src="banner.jpg" alt="StayOdds 1.4.6">
 <p>{c[0]}</p>
 <p>{c[1]}</p>
-<ul>{bullets}</ul>
+<p>{c[2]}</p>
 <p>{o['angle']}</p>
 <p>{c[3]}</p>
+<ul>{bullets}</ul>
+<p>{c[5]}</p>
+<p>{c[6]}</p>
 <p>App Store: <a href="{d['appStore']}">{d['appStore']}</a></p>
 <div class="shots">{shot_row}</div>
 <p>Thanks,<br>Oliver<br>Uncharted Itinerary and StayOdds</p>"""

@@ -47,18 +47,21 @@ def sized(bezel, shot, height, angle=0):
 
 def banner():
     img = old.backdrop(); d = ImageDraw.Draw(img)
-    # the iPhone Duo leads: open with the Flight Board at the back, folded in front; two iPhones on the right
-    duo = sized(DUO, "duo-half-open-flight-board.png", 760)
-    old.put(img, duo, 900, 70, 50)
+    # the iPhone Duo leads: open on the hotel map with prices for your dates (Capella 92% at £3,487 a night beside the
+    # Marriott Surawongse 95% at £197), folded in front; two iPhones on the right. Oliver 17 Dec: hotels first, no flights
+    duo = sized(DUO, "duo-open-map-prices.png", 860)
+    old.put(img, duo, 820, 50, 50)
+    # folded below it, bleeding off the bottom, so the stays list (Marriott 95%, £197) and the Capella price stay in view
     folded = sized(DUO_CLOSED, "duo-closed-lookaround.png", 900, 3)
-    old.put(img, folded, 830, 560, 45)
+    old.put(img, folded, 1010, 930, 45)
+    # Apple Watch, bottom left: hotel check-in with its score (The Reykjavik EDITION, 89%, check-in in 6 days), from
+    # real-dec5; Oliver 17 Dec: show it's on the Watch, with a hotel rather than a flight or the planner
+    w = old.device(old.WATCH, PROMO / "real-dec5" / "watch-checkin.png", 620, -5)
+    old.put(img, w, 660, H - w.height - 40, 40, 170)
     a = sized(PHONE, "2-hotel-vote-card.png", 1040, -4)
     old.put(img, a, 1810, 470, 45)
     b = sized(PHONE, "widget-maker.png", 960, 2)
     old.put(img, b, 1420, 560, 45)
-    # Apple Watch, bottom left beside the folded Duo: the Travel page (TG917), captured 14 Dec on the Watch Ultra 4 simulator
-    w = old.device(old.WATCH, old.SRC / "watch-travel-tg917-0900.png", 470, -6)
-    old.put(img, w, 580, H - w.height - 100, 40, 170)
     # headline, left
     x0, y0, size = 100, 100, 112
     icon = Image.open(HERE.parent / "assets" / "images" / "icon.png").convert("RGBA").resize((110, 110), Image.LANCZOS)
@@ -69,7 +72,7 @@ def banner():
     for t, c_ in (("Honest hotel", "white"), ("scores, made", "white"), ("for iPhone.", PEACH)):
         d.text((x0, y), t, font=font(size, "bold"), fill=c_); y += int(size * 1.04)
     y += 50
-    for t in ("Made for iPhone Duo", "Widgets you describe", "Hotel votes in Messages", "See the entrance first"):
+    for t in ("Scores you can check", "Prices for your dates", "Trips planned in a sentence", "Made for iPhone Duo"):
         y += tag(img, x0, y, 40, t) + 22
     d.text((x0 + 4, H - 110), "Free on the App Store", font=font(44, "demi"), fill=(240, 230, 220))
     return img
@@ -79,7 +82,7 @@ def framed():
     """each screen in its frame on a soft peach card, for the body of the emails"""
     out = HERE / "shots"; out.mkdir(exist_ok=True)
     for f in out.glob("*.jpg"): f.unlink()
-    jobs = [("duo-half-open-flight-board", DUO, 900), ("duo-open-hotel", DUO, 900), ("duo-why-score", DUO, 900),
+    jobs = [("duo-open-map-prices", DUO, 900), ("duo-open-hotel", DUO, 900), ("duo-why-score", DUO, 900),
             ("duo-closed-lookaround", DUO_CLOSED, 1300), ("widget-maker", PHONE, 1400), ("2-hotel-vote-card", PHONE, 1400),
             ("1-hotel-vote-pick", PHONE, 1400), ("hotel-page", PHONE, 1400), ("iphone17-home", BASE17, 1400),
             ("iphone18pro-lookaround", P18, 1400), ("iphone18promax-features", P18MAX, 1400),

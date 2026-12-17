@@ -1505,12 +1505,13 @@ export function WorldMapScreen() {
         interactive
       >
         {opts?.icon ? <Ionicons name={opts.icon} size={14} color={opts?.strong ? '#FFFFFF' : '#E8501A'} /> : null}
-        <Text style={[styles.reopenPillText, { color: opts?.strong ? '#FFFFFF' : '#1B1A17' }]}>{label}</Text>
+        <Text numberOfLines={1} style={[styles.reopenPillText, { color: opts?.strong ? '#FFFFFF' : '#1B1A17', flexShrink: 0 }]}>{label}</Text>
       </GlassSurface>
     </Pressable>
   );
   const datesLabel = datesShort(dp.dates);
   const anyPriced = Object.keys(dp.prices).length > 0;
+  const besideAroundPill = Boolean(around) && aroundSide && !aroundIsOpen && !shortLandscape;
   const datePriceRow = activeTripSet || aroundIsOpen ? null : (
     <View
       ref={priceRowRef}
@@ -1519,7 +1520,18 @@ export function WorldMapScreen() {
           if (w > 0 && h > 0) setPriceRect({ x, y, w, h });
         })
       }
-      style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, marginTop: searchPillOn || areaBounds ? 8 : 0, paddingHorizontal: 12 }}
+      style={{
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        justifyContent: 'center',
+        gap: 8,
+        marginTop: searchPillOn || areaBounds ? 8 : besideAroundPill ? 56 : 0,
+        paddingHorizontal: 12,
+        // the column keeps clear of the folded Around pill, but this row sits below that pill, so it may use the
+        // width under it too: on the open Duo the dates squeezed into a narrow column and broke over two lines
+        // (Oliver 17 Dec, press shots)
+        marginRight: besideAroundPill ? -(AROUND_W + 12) : 0,
+      }}
     >
       {!anyPriced ? (
         dp.loading ? (
