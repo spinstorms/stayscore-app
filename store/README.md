@@ -1,5 +1,7 @@
 # StayOdds: store listings (prepared, not submitted)
 
+> **1.4.9 (17 Dec 2026):** the 1.4.9 listing text was edited directly in `store/google-play/` and `store/i18n-1.4.9/` (and `store.config.json`). The notes in `store/listing.py` are older, so don't run it to regenerate these files or it will bring back the old text.
+
 Nothing in this folder submits anything. Oliver reviews first.
 
 ## What's here

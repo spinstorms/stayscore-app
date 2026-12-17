@@ -1,7 +1,9 @@
-What's new in StayOdds 1.3.0:
-• Collections: overwater villas, safaris, ski, ryokans, castles and more
-• Price-drop alerts for hotels you're watching
-• Airline and aircraft logos on your flights, widgets, Live Activity, Watch and CarPlay
-• A demo trip and flight to explore, easy to hide and bring back
-• Beautiful destination photos everywhere, even on Watch complications
-• Live flight notification on Android 16, faster trip flyover, polish on foldables and iPad
+New in StayOdds 1.4.9:
+• StayOdds for Wear OS: your flight, trip countdown and hotels on your watch, with a Tile and watch face countdown
+• A top-scoring hotel greets you whenever you open the app
+• Airport countdown with the real drive time
+• Your bags: keep each bag and its tracker with your trip
+• Why this score? on every hotel page
+• Higher or Lower, a hotel guessing game
+• Bigger photo cards and colour backgrounds in My Widget
+• Clearer TalkBack labels, calmer screens with Remove animations

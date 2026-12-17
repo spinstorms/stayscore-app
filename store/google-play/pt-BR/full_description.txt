@@ -10,9 +10,17 @@ O QUE VOCÊ PODE FAZER
 • Veja onde críticos e hóspedes discordam, quais marcas os hóspedes avaliam melhor e onde está o melhor custo-benefício
 • Assista às nossas análises completas de hotéis e shorts do The Uncharted Itinerary
 • Confira feriados e os melhores meses para ir
+• Acompanhe seus voos ao vivo em um globo, com contagens regressivas, portões e o clima onde você vai pousar
+• Mostre ao taxista o endereço do seu hotel no idioma local
 
 FEITO PARA TELAS GRANDES E MODO ESCURO
 Pensado para dobráveis e tablets, além de celulares: comparações lado a lado e Insights em duas colunas em dobráveis abertos, barra lateral no Pixel Fold, layout completo no iPad e Modo Escuro completo.
+
+NO SEU PULSO
+O StayOdds para Wear OS leva ao seu relógio o próximo voo, a contagem regressiva da viagem, o hotel desta noite e sua lista de favoritos, com um Bloco e uma contagem regressiva no mostrador.
+
+FÁCIL PARA TODOS
+Rótulos claros do TalkBack em cada botão e foto, texto que aumenta com o tamanho da fonte escolhido e telas mais calmas com Remover animações ativado.
 
 HONESTO POR PRINCÍPIO
 Sem cadastro e sem anúncios no app. Se você reservar por um dos nossos links, podemos receber uma pequena comissão sem custo extra para você. Isso nunca muda uma nota.

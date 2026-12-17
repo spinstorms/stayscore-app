@@ -1,7 +1,9 @@
-Nouveautés de StayOdds 1.3.0 :
-• Collections : villas sur pilotis, safaris, ski, ryokans, châteaux et plus
-• Alertes de baisse de prix pour les hôtels que vous suivez
-• Logos de la compagnie et de l'avion sur vos vols, widgets, Live Activity, Watch et CarPlay
-• Un voyage et un vol de démonstration, faciles à masquer et à rétablir
-• De belles photos de destination partout, même sur l'Apple Watch
-• Vol en direct sur Android 16, survol du voyage plus rapide et finitions
+Nouveautés de StayOdds 1.4.9 :
+• StayOdds pour Wear OS : vol et hôtels au poignet, avec Carte et compte à rebours sur le cadran
+• Un hôtel au top vous accueille à chaque ouverture
+• Compte à rebours aéroport selon le trajet réel
+• Vos bagages : chaque sac et son traceur liés au voyage
+• Pourquoi ce score ? sur chaque hôtel
+• Plus haut ou plus bas, un jeu de devinettes
+• Photos plus grandes et fonds colorés dans Mon widget
+• TalkBack plus clair, écrans plus calmes avec Supprimer les animations
