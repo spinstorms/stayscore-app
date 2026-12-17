@@ -858,7 +858,8 @@ export function TripHome() {
           <>
             {/* Scores first: the highest-scoring hotels around you */}
             <DemoLiveBanner />
-            <TipBubble tip="tent-flight-board" when={flightSoon} />
+            {/* tent pose is a phone or foldable thing: no "stand your phone up" on an iPad or big Android tablet (Oliver 17 Dec) */}
+            <TipBubble tip="tent-flight-board" when={flightSoon && !(Platform.OS === 'ios' && Platform.isPad) && Math.min(width, height) < 720} />
             {/* Price alerts the user turned on: shows only when a price falls */}
             <PriceDropCards hotels={hotels} trips={tripCollections} onOpenHotel={open} />
             {bigTablet ? (

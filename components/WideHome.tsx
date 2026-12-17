@@ -646,7 +646,10 @@ export function WideHomeTop({ hotels, detailedHotels, trips, onOpenHotel, onOpen
   topPicks?: Hotel[];
   videos?: VideoItem[];
 }) {
-  const mapH = landscape ? 560 : 580;
+  // the map grows to fit the flight and check-in panel over it: at 560 the panel ran off the bottom and cut the
+  // Open trip planner button in half (Oliver's iPad, 17 Dec 2026)
+  const [panelH, setPanelH] = useState(0);
+  const mapH = landscape ? Math.max(560, panelH ? panelH + 64 + 16 : 0) : 580;
   const { colors } = useThemeColors();
   const list = useTripList(hotels, trips);
   const [sel, setSel] = useState(0);
@@ -694,7 +697,14 @@ export function WideHomeTop({ hotels, detailedHotels, trips, onOpenHotel, onOpen
         {landscape ? (
           <TripMapTile hotels={hotels} trips={trips} tripId={cur?.id} height={mapH} onOpen={onOpenTrips} flex={1} logoPins coverRight={panelW + 28} flyTop={list.length > 1 ? 62 : 12}>
             <TripPager list={list} idx={idx} onPick={setSel} right={panelW + 28} alignLeft />
-            <View style={{ position: 'absolute', right: 14, top: 64, width: panelW }} pointerEvents="box-none">
+            <View
+              style={{ position: 'absolute', right: 14, top: 64, width: panelW }}
+              pointerEvents="box-none"
+              onLayout={(e) => {
+                const h = Math.ceil(e.nativeEvent.layout.height);
+                if (Math.abs(h - panelH) > 2) setPanelH(h);
+              }}
+            >
               <NextTripPanel hotels={hotels} trips={trips} tripId={cur?.id} onOpen={onOpenTrips} compact />
             </View>
           </TripMapTile>
