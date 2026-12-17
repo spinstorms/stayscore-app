@@ -35,6 +35,7 @@ import { Fonts, useThemeColors } from '../lib/theme';
 import { t } from '../lib/i18n';
 import { dkTone } from '../lib/appearance';
 import { ScoreRing } from './ScoreRing';
+import { Image as ExpoImage } from 'expo-image';
 import { rememberSplashHotels, splashPhoto, takeSplashHotel, type SplashHotel } from '../lib/splashPick';
 
 const SPLASH_FADE =
@@ -249,7 +250,20 @@ export function StayOddsSplashOverlay() {
         >
           {/* the photo fills the top and melts into the navy page through one smooth gradient */}
           <View pointerEvents="none" style={[StyleSheet.absoluteFill, { bottom: Math.round(winH * 0.3), overflow: 'hidden' }]}>
-            <Animated.Image source={splashPhoto(pick.id)} resizeMode="cover" style={{ position: 'absolute', top: 0, left: 0, width: winW, height: Math.round(winH * 0.7), transform: [{ scale: photoZoom }] }} />
+            <Animated.View style={{ position: 'absolute', top: 0, left: 0, width: winW, height: Math.round(winH * 0.7), transform: [{ scale: photoZoom }] }}>
+              {/* the bundled photo shows at once; the full-size original (fetched on the last launch) takes over so it is
+                  sharp on big screens like the 13" iPad Pro */}
+              <ExpoImage
+                source={pick.big ? { uri: pick.big } : splashPhoto(pick.id)}
+                placeholder={pick.big ? splashPhoto(pick.id) : undefined}
+                placeholderContentFit="cover"
+                contentFit="cover"
+                cachePolicy="disk"
+                transition={180}
+                style={StyleSheet.absoluteFill}
+                accessible={false}
+              />
+            </Animated.View>
           </View>
           <View
             pointerEvents="none"

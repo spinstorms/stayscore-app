@@ -1,6 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { CARD_PHOTO_ASSETS } from './bundledMedia';
 import { computeStayOdds } from './scoring';
+import { sharpPhotoUri } from './collections';
+import { Image as ExpoImage } from 'expo-image';
 import type { Hotel } from './types';
 
 /**
@@ -16,6 +18,8 @@ export type SplashHotel = {
   odds: number;
   critics: boolean;
   stayed: boolean;
+  /** the full-size original of the same photo, so it stays sharp on big screens (iPad Pro 13") */
+  big?: string;
 };
 
 /** bundled photos that don't make a good welcome picture (checked by eye 17 Dec 2026: a bathroom, a plain block,
@@ -41,7 +45,7 @@ export function splashCandidates(hotels: Hotel[]): SplashHotel[] {
     const odds = computeStayOdds(h).greatStayOdds ?? 0;
     if (odds < 90) continue;
     const place = [h.location, h.country].filter(Boolean).join(', ');
-    out.push({ id: h.id, name: h.name, place, odds, critics, stayed: Boolean(h.visitedByUs), n });
+    out.push({ id: h.id, name: h.name, place, odds, critics, stayed: Boolean(h.visitedByUs), big: sharpPhotoUri(h.id) ?? undefined, n });
   }
   out.sort((a, b) => Number(b.stayed) - Number(a.stayed) || b.odds - a.odds || b.n - a.n || a.id.localeCompare(b.id));
   return out.slice(0, 40).map(({ n: _n, ...x }) => x);
@@ -69,7 +73,16 @@ export function rememberSplashHotels(hotels: Hotel[]): void {
   if (savedOnce || hotels.length < 50) return;
   savedOnce = true;
   const list = splashCandidates(hotels);
-  if (list.length) void AsyncStorage.setItem(LIST_KEY, JSON.stringify(list)).catch(() => undefined);
+  if (!list.length) return;
+  void AsyncStorage.setItem(LIST_KEY, JSON.stringify(list)).catch(() => undefined);
+  // fetch the next launch's full-size photo now, onto the disk, so it shows sharp straight away next time
+  void AsyncStorage.getItem(IDX_KEY)
+    .then((idxRaw) => {
+      const usable = list.filter((x) => !SKIP.has(x.id));
+      const next = usable[(Number(idxRaw ?? 0) || 0) % usable.length];
+      if (next?.big) void ExpoImage.prefetch(next.big, 'disk').catch(() => undefined);
+    })
+    .catch(() => undefined);
 }
 
 export function splashPhoto(id: string): number | undefined {
