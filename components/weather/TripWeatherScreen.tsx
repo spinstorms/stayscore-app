@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { useReduceMotion } from '../../lib/reduceMotion';
 import { SymbolView } from 'expo-symbols';
 import { router, Stack } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -138,7 +139,9 @@ const STARS = Array.from({ length: 70 }, (_, i) => {
 
 function SkyBackdrop({ sky, under }: { sky: Sky; /** drawn over the sky's colour but under its clouds and stars (the hotel photo) */ under?: React.ReactNode }) {
   const drift = useRef(new Animated.Value(0)).current;
+  const still = useReduceMotion();
   useEffect(() => {
+    if (still) return;
     const loop = Animated.loop(
       Animated.sequence([
         Animated.timing(drift, { toValue: 1, duration: 26000, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
@@ -147,7 +150,7 @@ function SkyBackdrop({ sky, under }: { sky: Sky; /** drawn over the sky's colour
     );
     loop.start();
     return () => loop.stop();
-  }, [drift]);
+  }, [drift, still]);
   const tx = drift.interpolate({ inputRange: [0, 1], outputRange: [-36, 36] });
   const cloud = (top: string, left: string, w: number, h: number, o: number, key: string) => (
     <Animated.View

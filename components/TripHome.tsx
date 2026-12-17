@@ -1,4 +1,5 @@
 import { TipBubble } from './TipBubble';
+import { useReduceMotion } from '../lib/reduceMotion';
 import { widgetMakerAvailable } from './WidgetMakerScreen';
 import { useFlightSoon } from '../lib/tips';
 import { fmtNum, currentMonthName } from '../lib/format';
@@ -140,8 +141,10 @@ function RotatingTopBanner({
   const safeIdx = slides.length ? idx % slides.length : 0;
   const current = slides[safeIdx] || DEST_SLIDES[0];
 
+  // photos that change by themselves stay put with Reduce Motion on
+  const stillSlides = useReduceMotion();
   useEffect(() => {
-    if (slides.length <= 1) return;
+    if (slides.length <= 1 || stillSlides) return;
     const timer = setInterval(() => {
       Animated.timing(fade, { toValue: 0.35, duration: 280, useNativeDriver: true }).start(() => {
         setIdx((cur) => (cur + 1) % slides.length);
@@ -149,7 +152,7 @@ function RotatingTopBanner({
       });
     }, 5200);
     return () => clearInterval(timer);
-  }, [slides.length, fade]);
+  }, [slides.length, fade, stillSlides]);
 
   const fullH = height + HERO_TOP_BLEED;
   const imgSource =

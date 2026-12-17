@@ -97,7 +97,7 @@ export function WatchScreen({ embedded = false }: { embedded?: boolean } = {}) {
           style={{ flex: 1, color: c.ink, fontSize: 14.5, fontWeight: '600' }}
         />
         {query ? (
-          <Pressable accessibilityRole="button" onPress={() => setQuery('')} hitSlop={8}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('Clear search')} onPress={() => setQuery('')} hitSlop={8}>
             <Ionicons name="close-circle" size={18} color={c.sub} />
           </Pressable>
         ) : null}

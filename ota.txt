@@ -700,3 +700,4 @@ Plan a trip from a sentence is easy to find: a button in My trips (and the trip 
 17 Dec 2026: Marriott hotels show their own brand logo (Westin, St. Regis, W, Ritz-Carlton and more) instead of Marriott Bonvoy
 17 Dec 2026: Pixel fixes: the world map opens on the hotels (not America) beside the side panel; Explore's hotel half is no longer squeezed on open foldables; My Flights scrolls on wide screens; Make a widget on Home; weather: dew point and grass, tree and weed pollen rings
 17 Dec 2026: welcome tour says 4,000+ hotels (rounded to the thousand, matching the store listings)
+17 Dec 2026: accessibility: spoken labels on the last 13 icon-only buttons; Reduce Motion stops the drifting weather sky, the splash pulse and Home's self-changing photos

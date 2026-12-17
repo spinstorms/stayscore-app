@@ -390,7 +390,7 @@ function CompareScreen() {
               <Ionicons name="chevron-down" size={12} color="#FFFFFF" />
             </View>
             {side === 'C' ? (
-              <Pressable accessibilityRole="button"
+              <Pressable accessibilityRole="button" accessibilityLabel={t('Remove hotel')}
                 onPress={(e) => {
                   e.stopPropagation?.();
                   setCompareC(null);
@@ -1155,7 +1155,7 @@ function CompareScreen() {
               >
                 <View style={styles.genHead}>
                   <Text style={[styles.pickEyebrow, { color: sc.deep }]}>INSIGHTS FOR THESE {isThreeWay && hotelC ? '3' : '2'} HOTELS</Text>
-                  <Pressable accessibilityRole="button" onPress={() => setGenInsights(null)} hitSlop={8}>
+                  <Pressable accessibilityRole="button" accessibilityLabel={t('Close')} onPress={() => setGenInsights(null)} hitSlop={8}>
                     <Ionicons name="close" size={18} color={sc.muted} />
                   </Pressable>
                 </View>
@@ -1250,7 +1250,7 @@ function CompareScreen() {
             <Text style={styles.modalTitle}>
               Choose Hotel {pickerTarget} ({pickerList.length})
             </Text>
-            <Pressable accessibilityRole="button" onPress={() => setPickerTarget(null)} style={styles.modalClose}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('Close')} onPress={() => setPickerTarget(null)} style={styles.modalClose}>
               <Ionicons name="close" size={22} color={Colors.inkPrimary} />
             </Pressable>
           </View>
@@ -1266,7 +1266,7 @@ function CompareScreen() {
               autoFocus
             />
             {pickerQuery ? (
-              <Pressable accessibilityRole="button" onPress={() => setPickerQuery('')}>
+              <Pressable accessibilityRole="button" accessibilityLabel={t('Clear search')} onPress={() => setPickerQuery('')}>
                 <Ionicons name="close-circle" size={18} color={Colors.inkMuted} />
               </Pressable>
             ) : null}

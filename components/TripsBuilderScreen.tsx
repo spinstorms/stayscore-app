@@ -3147,7 +3147,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
           <View style={[styles.modalCard, { backgroundColor: sc.pageBg, borderColor: sc.cardBorder }]}>
             <View style={styles.modalHead}>
               <Text style={[styles.modalTitle, { color: sc.ink }]}>New Trip</Text>
-              <Pressable accessibilityRole="button" onPress={() => setCreateOpen(false)} hitSlop={10}>
+              <Pressable accessibilityRole="button" accessibilityLabel={t('Close')} onPress={() => setCreateOpen(false)} hitSlop={10}>
                 <Ionicons name="close" size={22} color={sc.ink} />
               </Pressable>
             </View>
@@ -3269,7 +3269,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                 <Text style={[styles.modalTitle, { color: sc.ink }]} numberOfLines={1}>
                   Nightly Rate ({curSymbol.trim()} {currency})
                 </Text>
-                <Pressable accessibilityRole="button" onPress={() => setRateEditor(null)} hitSlop={10}>
+                <Pressable accessibilityRole="button" accessibilityLabel={t('Close')} onPress={() => setRateEditor(null)} hitSlop={10}>
                   <Ionicons name="close" size={22} color={sc.ink} />
                 </Pressable>
               </View>

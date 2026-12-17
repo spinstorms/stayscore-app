@@ -1074,7 +1074,7 @@ export function StayOddsHomeScreen() {
             returnKeyType="search"
           />
           {search ? (
-            <Pressable accessibilityRole="button"
+            <Pressable accessibilityRole="button" accessibilityLabel={t('Clear search')}
               onPress={() => {
                 lightImpact();
                 setSearch('');

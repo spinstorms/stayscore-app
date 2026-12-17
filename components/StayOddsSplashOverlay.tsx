@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Image, StyleSheet, View } from 'react-native';
+import { Animated, Easing, Image, StyleSheet, View, AccessibilityInfo } from 'react-native';
 import { setSplashVisible } from '../lib/splashState';
 import * as SplashScreen from 'expo-splash-screen';
 
@@ -97,7 +97,10 @@ export function StayOddsSplashOverlay() {
         Animated.timing(pulse, { toValue: 1, duration: 700, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
       ])
     );
-    pulseLoop.start();
+    // no pulsing with Reduce Motion on
+    AccessibilityInfo.isReduceMotionEnabled()
+      .then((r) => { if (!r) pulseLoop.start(); })
+      .catch(() => pulseLoop.start());
 
     const beatTimer = setTimeout(() => setMinBeatDone(true), 850);
     const capTimer = setTimeout(() => setHardCapDone(true), 2600);

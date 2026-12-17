@@ -1,4 +1,5 @@
 import { calendarDaysUntil, flightCountdown as flightCountdownLabel, flightInHours } from '../lib/countdown';
+import { t } from '../lib/i18n';
 import { Ionicons } from '@expo/vector-icons';
 import { flightStatusColor } from '../lib/flightColors';
 import { fmtNum } from '../lib/format';
@@ -1846,7 +1847,7 @@ export function TripRouteMap({
                 : { bottom: 12, left: 12, right: 12 },
             ]}
           >
-            <Pressable accessibilityRole="button"
+            <Pressable accessibilityRole="button" accessibilityLabel={t('Previous stop')}
               onPress={() => {
                 selectionTick();
                 const prev = (tourIdx - 1 + geoStops.length) % geoStops.length;
@@ -1879,7 +1880,7 @@ export function TripRouteMap({
                 <Text style={styles.tourScoreText}>{activeOdds}%</Text>
               </View>
             ) : null}
-            <Pressable accessibilityRole="button"
+            <Pressable accessibilityRole="button" accessibilityLabel={t('Next stop')}
               onPress={() => {
                 selectionTick();
                 const next = (tourIdx + 1) % geoStops.length;
