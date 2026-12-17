@@ -10,11 +10,11 @@ COSA PUOI FARE
 • Scopri dove critici e ospiti non sono d'accordo, quali marchi gli ospiti preferiscono e dov'è il miglior rapporto qualità-prezzo
 • Guarda le nostre recensioni complete e gli short di The Uncharted Itinerary
 • Controlla le date delle vacanze e i mesi migliori per partire
-• Segui i tuoi voli in diretta su un globo, con conti alla rovescia, gate e meteo all'arrivo
+• Segui i tuoi voli in diretta su una mappa, con conti alla rovescia, gate e meteo all'arrivo
 • Mostra al tassista l'indirizzo del tuo hotel nella lingua locale
 
 PENSATA PER GLI SCHERMI GRANDI E MODALITÀ SCURA
-Creata per pieghevoli e tablet oltre che per smartphone: confronti fianco a fianco e Insights a due colonne su pieghevole aperto, barra laterale su Pixel Fold, layout completo su iPad e Modalità Scura integrale.
+Creata per pieghevoli e tablet oltre che per smartphone: confronti fianco a fianco e Insights a due colonne su pieghevole aperto, barra laterale su Pixel Fold, layout completo su tablet e Modalità Scura integrale.
 
 AL TUO POLSO
 StayOdds per Wear OS porta sull'orologio il tuo prossimo volo, il conto alla rovescia del viaggio, l'hotel di stasera e la tua selezione, con un Riquadro e il conto alla rovescia sul quadrante.

@@ -10,11 +10,11 @@ WHAT YOU CAN DO
 • See where critics and guests disagree, which luxury brands beat their price level, and where the best value is
 • Watch full hotel reviews and travel shorts from The Uncharted Itinerary
 • Check Christmas, Easter and peak holiday dates alongside the best dry-weather months to go
-• Follow your flights live on a globe, with countdowns, gates and the weather where you land
+• Follow your flights live on a map, with countdowns, gates and the weather where you land
 • Show a taxi driver your hotel's address in the local language
 
 MADE FOR BIG SCREENS & DARK MODE
-Built natively for phones, foldables and tablets: side-by-side comparisons and dual-column Guest Insights on open foldables, native system rail and hinge-aware layouts on Pixel Fold, full split-pane views on iPad, and adaptive Dark Mode across every screen.
+Built natively for phones, foldables and tablets: side-by-side comparisons and dual-column Guest Insights on open foldables, native system rail and hinge-aware layouts on Pixel Fold, full split-pane views on tablets, and adaptive Dark Mode across every screen.
 
 ON YOUR WRIST
 StayOdds for Wear OS puts your next flight, trip countdown, tonight's hotel and your shortlist on your watch, with a Tile and a watch face countdown.

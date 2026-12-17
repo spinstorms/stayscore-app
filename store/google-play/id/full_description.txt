@@ -10,11 +10,11 @@ YANG BISA KAMU LAKUKAN
 • Lihat di mana kritikus dan tamu berbeda pendapat, merek mana yang paling disukai tamu, dan mana yang paling sepadan
 • Tonton ulasan hotel lengkap dan shorts dari The Uncharted Itinerary
 • Cek tanggal libur dan bulan terbaik untuk berangkat
-• Ikuti penerbanganmu secara live di bola dunia, lengkap dengan hitung mundur, gerbang, dan cuaca di tempat tujuan
+• Ikuti penerbanganmu secara live di peta, lengkap dengan hitung mundur, gerbang, dan cuaca di tempat tujuan
 • Tunjukkan alamat hotelmu dalam bahasa setempat ke sopir taksi
 
 DIBUAT UNTUK LAYAR BESAR & MODE GELAP
-Dirancang untuk ponsel lipat dan tablet, juga ponsel biasa: perbandingan berdampingan & Insights dua kolom di ponsel lipat terbuka, rel samping di Pixel Fold, tata letak penuh di iPad, dan Mode Gelap menyeluruh.
+Dirancang untuk ponsel lipat dan tablet, juga ponsel biasa: perbandingan berdampingan & Insights dua kolom di ponsel lipat terbuka, rel samping di Pixel Fold, tata letak penuh di tablet, dan Mode Gelap menyeluruh.
 
 DI PERGELANGAN TANGANMU
 StayOdds untuk Wear OS menampilkan penerbangan berikutnya, hitung mundur perjalanan, hotel malam ini, dan daftar pilihanmu di jam tangan, lengkap dengan Kartu dan hitung mundur di tampilan jam.
