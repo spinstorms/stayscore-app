@@ -711,3 +711,4 @@ Plan a trip from a sentence is easy to find: a button in My trips (and the trip 
 17 Dec 2026: loading screen photo fills its full height
 17 Dec 2026: loading screen skips 4 hotels whose photo isn't a good welcome picture
 17 Dec 2026: loading screen uses the full-size photo (fetched ahead on the previous launch) so it is sharp on big iPads
+17 Dec 2026: big screens (iPad, open foldables) use full-size card photos for 1,946 more hotels (checked to be the same picture); hotels without a bundled photo now use their full-size photo too

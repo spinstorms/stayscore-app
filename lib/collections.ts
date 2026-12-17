@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Dimensions } from 'react-native';
 import { readBig, writeBig } from './bigStore';
 import { resolveHotelPhotoSource } from './bundledMedia';
 
@@ -111,9 +112,30 @@ export function sharpPhotoUri(hotelId: string): string | null {
       hero = {};
     }
   }
-  return hero[hotelId] ?? sharp?.[hotelId] ?? null;
+  const known = hero[hotelId] ?? sharp?.[hotelId];
+  if (known) return known;
+  // big screens only (iPad, open foldables): the full-size original of the card photo from the hotel's gallery, for
+  // hotels where the gallery's first photo was checked to be the very same picture (scripts/match-gallery-photos.py,
+  // 17 Dec 2026). Phones keep the lighter 800 px copy, as these originals are often 3000 px and a few MB each.
+  if (bigScreen()) {
+    if (!gallerySame) {
+      try {
+        // eslint-disable-next-line @typescript-eslint/no-require-imports
+        gallerySame = ((require('../assets/data/gallery-sharp.json') as { photos?: Record<string, string> }).photos ?? {}) as Record<string, string>;
+      } catch {
+        gallerySame = {};
+      }
+    }
+    return gallerySame[hotelId] ?? null;
+  }
+  return null;
 }
 let hero: Record<string, string> | null = null;
+let gallerySame: Record<string, string> | null = null;
+function bigScreen(): boolean {
+  const { width, height } = Dimensions.get('window');
+  return Math.min(width, height) >= 600;
+}
 
 export function collectionPhoto(hotelId: string, thumbnail?: string | null) {
   if (!sharp) {

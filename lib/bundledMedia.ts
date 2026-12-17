@@ -570,5 +570,11 @@ export function sharpHotelPhoto(
   const local = hotelId ? CARD_PHOTO_ASSETS[hotelId] : undefined;
   const remote = sharpUri || (thumbnail && /^https?:/.test(thumbnail) ? thumbnail : null);
   if (local && remote) return { source: { uri: remote }, placeholder: local };
+  // no bundled copy, but a full-size photo: the usual 800 px card photo shows first and the full-size one takes over
+  // (17 Dec 2026: the full-size photo was ignored for these hotels, so they stayed soft on the 13" iPad Pro)
+  if (sharpUri && thumbnail && /^https?:/.test(thumbnail) && sharpUri !== thumbnail) {
+    if (hotelId) rememberPhotoOwner(thumbnail, hotelId);
+    return { source: { uri: sharpUri }, placeholder: { uri: thumbnail } };
+  }
   return { source: resolveHotelPhotoSource(hotelId, thumbnail), placeholder: undefined };
 }
