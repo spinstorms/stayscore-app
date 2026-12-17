@@ -3,7 +3,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useImage } from 'expo-image';
 import { router, Stack } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Animated, BackHandler, Easing, Image, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Alert, Animated, BackHandler, Easing, Image, Keyboard, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { addFamilyFlight, loadFamilyFlights, parseFlightDate, removeFamilyFlight } from '../lib/familyFlights';
 import { addFlightToTrip, lookupMyFlight, matchTrip, removeFlightFromTrips, type TripMatch } from '../lib/flightTrips';
 import { readTripMeta as readMetaForAdd } from '../lib/demoTrip';
@@ -15,6 +15,7 @@ import { useFoldablePosture, useRailInsets } from '../lib/layout';
 import { shareImageFile } from '../lib/shareImage';
 import { useThemeColors } from '../lib/theme';
 import { aircraftName } from '../lib/aircraft';
+import { airlineProgrammeForCode } from '../lib/airlineStatus';
 import { airportByCode, airportTimeZone, formatInZone, searchAirports, type Airport } from '../lib/airports';
 import { isDemoLeg, readTripMeta } from '../lib/demoTrip';
 import { setFlightBoardOpen } from '../lib/flightBoard';
@@ -1078,6 +1079,7 @@ function AddFamilySheet({ visible, onClose, onAdded }: { visible: boolean; onClo
   const [date, setDate] = useState('');
   const [time, setTime] = useState('');
   const [needTime, setNeedTime] = useState(false);
+  const [famCal, setFamCal] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const insets = useSafeAreaInsets();
@@ -1087,7 +1089,7 @@ function AddFamilySheet({ visible, onClose, onAdded }: { visible: boolean; onClo
   const timeRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   useEffect(() => {
     if (!visible) return;
-    setWho(''); setFlight(''); setDate(''); setTime(''); setNeedTime(false); setErr(null); setBusy(false);
+    setWho(''); setFlight(''); setDate(''); setTime(''); setNeedTime(false); setErr(null); setBusy(false); setFamCal(false);
   }, [visible]);
   const submit = async () => {
     if (busy) return;
@@ -1127,13 +1129,11 @@ function AddFamilySheet({ visible, onClose, onAdded }: { visible: boolean; onClo
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <View style={{ flex: 1 }}>
               <Text style={s.famLabel}>FLIGHT</Text>
-              <TextInput ref={flightRef} value={flight} onChangeText={setFlight} placeholder="BA 117" placeholderTextColor={p.SUB} autoCapitalize="characters" autoCorrect={false} returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => dateRef.current?.focus()} style={input} />
+              <TextInput ref={flightRef} value={flight} onChangeText={setFlight} placeholder="BA 117" placeholderTextColor={p.SUB} autoCapitalize="characters" autoCorrect={false} returnKeyType="next" submitBehavior="blurAndSubmit" onSubmitEditing={() => { if (!parseFlightDate(date)) setFamCal(true); }} style={input} />
             </View>
-            <View style={{ flex: 1 }}>
-              <Text style={s.famLabel}>DATE</Text>
-              <TextInput ref={dateRef} value={date} onChangeText={setDate} placeholder="20 Dec" placeholderTextColor={p.SUB} autoCorrect={false} returnKeyType="go" onSubmitEditing={() => void submit()} style={input} />
-            </View>
+            <DateField label="DATE" value={date} open={famCal} onOpen={setFamCal} />
           </View>
+          <DateCalendar value={date} onChange={setDate} open={famCal} onOpen={setFamCal} />
           {needTime ? (
             <>
               <Text style={s.famLabel}>LEAVES AT (LOCAL TIME)</Text>
@@ -1219,6 +1219,86 @@ function SwipeToDelete({ children, onDelete, label }: { children: React.ReactNod
 }
 
 /** a From / To box: type a code, an airport or a city and pick from the matches (Oliver 17 Dec: "London Heathrow ... Tromsø ... Gatwick") */
+
+/** A date as a tile; tapping it opens a month calendar right under it (Oliver 17 Dec 2026: "put an actual date
+ *  selector in there"). Value is YYYY-MM-DD (or ''), which parseFlightDate reads as it is. */
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const WEEK = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+const isoOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+export function niceDate(iso: string | null): string {
+  if (!iso) return '';
+  const d = new Date(`${iso}T12:00:00`);
+  return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: d.getFullYear() !== new Date().getFullYear() ? 'numeric' : undefined });
+}
+function DateField({ label, value, open, onOpen }: { label: string; value: string; open: boolean; onOpen: (o: boolean) => void }) {
+  const { s, p } = useFS();
+  const iso = parseFlightDate(value);
+  return (
+    <View style={{ flex: 1 }}>
+      <Text style={s.famLabel}>{label}</Text>
+      <Pressable
+        onPress={() => { Keyboard.dismiss(); onOpen(!open); }}
+        accessibilityRole="button"
+        accessibilityLabel={iso ? `Date, ${niceDate(iso)}` : 'Pick a date'}
+        style={[s.famInput, { borderColor: open ? '#E8501C' : p.LINE, backgroundColor: p.TILE, flexDirection: 'row', alignItems: 'center', gap: 8 }]}
+      >
+        <Ionicons name="calendar-outline" size={18} color={iso ? '#E8501C' : p.SUB} />
+        <Text style={{ fontSize: 16, fontWeight: '700', color: iso ? p.INK : p.SUB, flex: 1 }} numberOfLines={1}>{iso ? niceDate(iso) : 'Pick a date'}</Text>
+      </Pressable>
+    </View>
+  );
+}
+/** The month calendar for DateField, shown full width under the row that holds the date tile. */
+function DateCalendar({ value, onChange, open, onOpen }: { value: string; onChange: (iso: string) => void; open: boolean; onOpen: (o: boolean) => void }) {
+  const { p } = useFS();
+  const iso = parseFlightDate(value);
+  const start = iso ? new Date(`${iso}T12:00:00`) : new Date();
+  const [month, setMonth] = useState(new Date(start.getFullYear(), start.getMonth(), 1));
+  useEffect(() => { if (open) setMonth(new Date(start.getFullYear(), start.getMonth(), 1)); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!open) return null;
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const first = new Date(month.getFullYear(), month.getMonth(), 1);
+  const lead = (first.getDay() + 6) % 7;
+  const daysIn = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
+  const cells: (Date | null)[] = [...Array(lead).fill(null), ...Array.from({ length: daysIn }, (_, i) => new Date(month.getFullYear(), month.getMonth(), i + 1))];
+  while (cells.length % 7) cells.push(null);
+  const canBack = month > new Date(today.getFullYear(), today.getMonth(), 1);
+  return (
+    <View style={{ marginTop: 8, borderRadius: 16, borderWidth: 1, borderColor: p.LINE, backgroundColor: p.TILE, padding: 10 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 6 }}>
+        <Pressable disabled={!canBack} onPress={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))} hitSlop={10} accessibilityLabel="Previous month" style={{ padding: 6, opacity: canBack ? 1 : 0.25 }}>
+          <Ionicons name="chevron-back" size={20} color={p.INK} />
+        </Pressable>
+        <Text style={{ flex: 1, textAlign: 'center', fontSize: 16, fontWeight: '800', color: p.INK }}>{MONTHS[month.getMonth()]} {month.getFullYear()}</Text>
+        <Pressable onPress={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))} hitSlop={10} accessibilityLabel="Next month" style={{ padding: 6 }}>
+          <Ionicons name="chevron-forward" size={20} color={p.INK} />
+        </Pressable>
+      </View>
+      <View style={{ flexDirection: 'row' }}>
+        {WEEK.map((w, i) => <Text key={i} style={{ flex: 1, textAlign: 'center', fontSize: 12, fontWeight: '800', color: p.SUB }}>{w}</Text>)}
+      </View>
+      {Array.from({ length: cells.length / 7 }, (_, r) => (
+        <View key={r} style={{ flexDirection: 'row' }}>
+          {cells.slice(r * 7, r * 7 + 7).map((d, i) => {
+            if (!d) return <View key={i} style={{ flex: 1, height: 40 }} />;
+            const k = isoOf(d);
+            const sel = k === iso;
+            const past = d < today;
+            const isToday = d.getTime() === today.getTime();
+            return (
+              <Pressable key={i} disabled={past} onPress={() => { lightImpact(); onChange(k); onOpen(false); }} accessibilityRole="button" accessibilityLabel={niceDate(k)} style={{ flex: 1, height: 40, alignItems: 'center', justifyContent: 'center' }}>
+                <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: sel ? '#E8501C' : 'transparent', borderWidth: isToday && !sel ? 1.5 : 0, borderColor: '#E8501C' }}>
+                  <Text style={{ fontSize: 15, fontWeight: sel || isToday ? '800' : '600', color: sel ? '#fff' : p.INK, opacity: past ? 0.3 : 1 }}>{d.getDate()}</Text>
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
+      ))}
+    </View>
+  );
+}
+
 function AirportBox({ label, value, onPick, placeholder, editing, onEdit }: { label: string; value: Airport | null; onPick: (a: Airport) => void; placeholder: string; editing: boolean; onEdit: () => void }) {
   const { s, p } = useFS();
   const [text, setText] = useState('');
@@ -1306,6 +1386,7 @@ function AddMyFlightSheet({ visible, onClose, onAdded, trips, nameOf }: { visibl
   const [leaves, setLeaves] = useState('');
   const [lands, setLands] = useState('');
   const [needTimes, setNeedTimes] = useState(false);
+  const [calOpen, setCalOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   /** no trip on those dates: pick one; the flight waiting to go in */
@@ -1319,7 +1400,7 @@ function AddMyFlightSheet({ visible, onClose, onAdded, trips, nameOf }: { visibl
   useEffect(() => {
     if (!visible) return;
     setMode('route'); setFrom(null); setTo(null); setFound(null); setEditing('from');
-    setFlight(''); setDate(''); setLeaves(''); setLands(''); setNeedTimes(false); setErr(null); setBusy(false); setChoose(null);
+    setFlight(''); setDate(''); setLeaves(''); setLands(''); setNeedTimes(false); setErr(null); setBusy(false); setChoose(null); setCalOpen(false);
   }, [visible]);
   const iso = parseFlightDate(date);
   const place = async (m: TripMatch, leg: TransportLeg) => {
@@ -1356,6 +1437,7 @@ function AddMyFlightSheet({ visible, onClose, onAdded, trips, nameOf }: { visibl
     await place(m, leg);
   };
   const findFlights = async () => {
+    Keyboard.dismiss(); setCalOpen(false);
     if (busy) return;
     lightImpact();
     setErr(null);
@@ -1384,6 +1466,7 @@ function AddMyFlightSheet({ visible, onClose, onAdded, trips, nameOf }: { visibl
     });
   };
   const submitNumber = async () => {
+    Keyboard.dismiss(); setCalOpen(false);
     if (busy) return;
     lightImpact();
     setBusy(true);
@@ -1402,22 +1485,14 @@ function AddMyFlightSheet({ visible, onClose, onAdded, trips, nameOf }: { visibl
     await addLeg(r.leg);
   };
   const input = [s.famInput, { color: p.INK, borderColor: p.LINE, backgroundColor: p.TILE }];
+  const calendar = <DateCalendar value={date} open={calOpen} onOpen={setCalOpen} onChange={(d) => { setDate(d); setChoose(null); setFound(null); setErr(null); }} />;
   const dateBox = (
-    <View style={{ flex: 1 }}>
-      <Text style={s.famLabel}>DATE</Text>
-      <TextInput
-        ref={dateRef}
-        value={date}
-        onChangeText={(t) => { setDate(t); setChoose(null); setFound(null); }}
-        onFocus={() => setEditing(null)}
-        placeholder="20 Dec"
-        placeholderTextColor={p.SUB}
-        autoCorrect={false}
-        returnKeyType="go"
-        onSubmitEditing={() => void (mode === 'route' ? findFlights() : submitNumber())}
-        style={input}
-      />
-    </View>
+    <DateField
+      label="DATE"
+      value={date}
+      open={calOpen}
+      onOpen={(o) => { setCalOpen(o); if (o) setEditing(null); }}
+    />
   );
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} supportedOrientations={['portrait', 'landscape']}>
@@ -1441,14 +1516,15 @@ function AddMyFlightSheet({ visible, onClose, onAdded, trips, nameOf }: { visibl
               </Pressable>
             ))}
           </View>
-          <ScrollView keyboardShouldPersistTaps="handled" style={{ flexGrow: 0 }} contentContainerStyle={{ paddingBottom: 4 }}>
+          <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" style={{ flexGrow: 0 }} contentContainerStyle={{ paddingBottom: 4 }}>
             {mode === 'route' ? (
               <>
                 <View style={{ flexDirection: 'row', gap: 10 }}>
-                  <AirportBox label="FROM" value={from} editing={editing === 'from'} onEdit={() => setEditing('from')} onPick={(a) => { setFrom(a); setFound(null); setEditing(to ? null : 'to'); if (to) setTimeout(() => dateRef.current?.focus(), 80); }} placeholder="Heathrow" />
-                  <AirportBox label="TO" value={to} editing={editing === 'to'} onEdit={() => setEditing('to')} onPick={(a) => { setTo(a); setFound(null); setEditing(null); setTimeout(() => dateRef.current?.focus(), 80); }} placeholder="Tromsø" />
+                  <AirportBox label="FROM" value={from} editing={editing === 'from'} onEdit={() => setEditing('from')} onPick={(a) => { setFrom(a); setFound(null); setEditing(to ? null : 'to'); if (to) { Keyboard.dismiss(); if (!parseFlightDate(date)) setCalOpen(true); } }} placeholder="Heathrow" />
+                  <AirportBox label="TO" value={to} editing={editing === 'to'} onEdit={() => setEditing('to')} onPick={(a) => { setTo(a); setFound(null); setEditing(null); Keyboard.dismiss(); if (!parseFlightDate(date)) setCalOpen(true); }} placeholder="Tromsø" />
                 </View>
                 <View style={{ flexDirection: 'row', gap: 10 }}>{dateBox}</View>
+                {calendar}
               </>
             ) : (
               <>
@@ -1456,10 +1532,11 @@ function AddMyFlightSheet({ visible, onClose, onAdded, trips, nameOf }: { visibl
                 <View style={{ flexDirection: 'row', gap: 10 }}>
                   <View style={{ flex: 1 }}>
                     <Text style={s.famLabel}>FLIGHT</Text>
-                    <TextInput value={flight} onChangeText={setFlight} placeholder="BA 612" placeholderTextColor={p.SUB} autoCapitalize="characters" autoCorrect={false} autoFocus returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => dateRef.current?.focus()} style={input} />
+                    <TextInput value={flight} onChangeText={setFlight} placeholder="BA 612" placeholderTextColor={p.SUB} autoCapitalize="characters" autoCorrect={false} autoFocus returnKeyType="next" submitBehavior="blurAndSubmit" onSubmitEditing={() => { if (!parseFlightDate(date)) setCalOpen(true); }} style={input} />
                   </View>
                   {dateBox}
                 </View>
+                {calendar}
                 {needTimes ? (
                   <View style={{ flexDirection: 'row', gap: 10 }}>
                     <View style={{ flex: 1 }}>
@@ -1495,7 +1572,7 @@ function AddMyFlightSheet({ visible, onClose, onAdded, trips, nameOf }: { visibl
                         {x.days > 0 ? <Text style={{ color: p.CORAL, fontSize: 12 }}>{` +${x.days}`}</Text> : null}
                       </Text>
                       <Text style={s.small} numberOfLines={1}>
-                        {[`${x.flight.slice(0, 2)} ${x.flight.slice(2)}`, x.airline, x.aircraft ? aircraftName(x.aircraft) : null].filter(Boolean).join(' · ')}
+                        {[`${x.flight.slice(0, 2)} ${x.flight.slice(2)}`, airlineProgrammeForCode(x.flight.slice(0, 2))?.airlineName ?? x.airline, x.aircraft ? aircraftName(x.aircraft) : null].filter(Boolean).join(' · ')}
                       </Text>
                     </View>
                     <Ionicons name="add-circle" size={24} color={p.CORAL} />
