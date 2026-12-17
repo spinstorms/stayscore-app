@@ -686,3 +686,4 @@ Trips opens on the full planner (journal from its tile), Rate Scout no-prices ca
 2026-12-17T00:48:53Z Prices for your dates: live prices a night on the Map's pins and hotel cards and in Explore search results, with a price filter (Rovaniemi request)
 2026-12-17 Map of [place]: opens on the place on every phone (folded Duo hid the hotels behind the price row; your location no longer pulls the map home; a hotel with no map position no longer opens the card on Four Seasons Koh Samui)
 2026-12-17T01:41:53Z Map on the open iPhone Duo: the dates and price chips sit on one line under the Around pill instead of breaking over two lines in a narrow column
+Map: hotels whose logo plate has no room show their own score pill instead of joining a number bubble, bubbles and pills never sit on each other, and on the open iPhone Duo the map works out where each pin really is, so the picked hotel's plate is no longer hidden as if it were under the stays list

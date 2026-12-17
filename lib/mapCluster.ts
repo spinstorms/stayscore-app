@@ -238,7 +238,7 @@ function overlapClusters(
   const sel = selectedId ? hotels.find((h) => h.id === selectedId) ?? null : null;
   const selBox = sel ? boxOf(sel, true) : null;
   const near: Hotel[] = [];
-  const groups: { lead: Hotel; box: PinBox; list: Hotel[] }[] = [];
+  const groups: { lead: Hotel; box: PinBox; list: Hotel[]; compact?: boolean }[] = [];
   // best first, so each bubble sits where its best hotel is
   const order = hotels.filter((h) => h !== sel).sort((a, b) => (scoreFor(b) ?? -1) - (scoreFor(a) ?? -1));
   for (const h of order) {
@@ -247,9 +247,22 @@ function overlapClusters(
       near.push(h);
       continue;
     }
-    const g = groups.find((x) => collide(x.lead, x.box, h, box, degPerPx));
+    if (!groups.some((x) => collide(x.lead, x.box, h, box, degPerPx))) {
+      groups.push({ lead: h, box, list: [h] });
+      continue;
+    }
+    // no room for its logo plate, but room for its small % pill: show the pill, so a hotel keeps its own score on the
+    // map (Oliver 17 Dec, open Duo over Bangkok: the Mandarin Oriental, Dusit Thani and three more were one "5" bubble
+    // with space round it). Only a hotel with no room even for the pill joins a count bubble.
+    const pillFree =
+      !groups.some((x) => collide(x.lead, x.box, h, PILL_BOX, degPerPx)) && !(sel && selBox && collide(sel, selBox, h, PILL_BOX, degPerPx));
+    if (pillFree) {
+      groups.push({ lead: h, box: PILL_BOX, list: [h], compact: true });
+      continue;
+    }
+    const g = groups.find((x) => collide(x.lead, x.box, h, PILL_BOX, degPerPx)) ?? groups.find((x) => collide(x.lead, x.box, h, box, degPerPx));
     if (g) g.list.push(h);
-    else groups.push({ lead: h, box, list: [h] });
+    else groups.push({ lead: h, box: PILL_BOX, list: [h], compact: true });
   }
   const out: MapClusterItem[] = [];
   const bubble = (id: string, at: Hotel, list: Hotel[]): HotelClusterBubble => ({
@@ -266,7 +279,7 @@ function overlapClusters(
   for (const g of groups) {
     if (g.list.length === 1) {
       const h = g.lead;
-      out.push({ type: 'hotel', id: h.id, hotel: h, lat: h.lat, lng: h.lng, scorePct: scoreFor(h), kind: pinKind(h) });
+      out.push({ type: 'hotel', id: h.id, hotel: h, lat: h.lat, lng: h.lng, scorePct: scoreFor(h), kind: pinKind(h), ...(g.compact ? { compact: true } : {}) });
       continue;
     }
     // a bubble is centred on its point, so it reaches a little below where the plate would have: keep it off the
@@ -292,7 +305,7 @@ function overlapClusters(
       const spot = list.find(
         (h) =>
           !collide(sel, selBox, h, box, degPerPx) &&
-          !out.some((o) => collide(o, o.type === 'cluster' ? BUBBLE_BOX : boxOf((o as HotelScorePin).hotel), h, box, degPerPx))
+          !out.some((o) => collide(o, o.type === 'cluster' ? BUBBLE_BOX : (o as HotelScorePin).compact ? PILL_BOX : boxOf((o as HotelScorePin).hotel), h, box, degPerPx))
       );
       if (!spot) {
         // every one of them sits under the plate (QA 12 Dec, retest: Thailand with Capella picked showed only its plate
@@ -309,11 +322,38 @@ function overlapClusters(
     }
     if (stranded.length) {
       const below = (selBox.down + BUBBLE_BOX.up + GAP) * degPerPx * Math.cos((sel.lat * Math.PI) / 180);
-      out.push({ ...bubble(`cluster:near:${sel.id}:${stranded.length}`, stranded[0], stranded), lat: sel.lat - below, lng: sel.lng });
+      if (stranded.length === 1) {
+        // one hotel is its own % pill there, never a "1" bubble (Oliver 17 Dec, open Duo: an orange "1" under Capella)
+        const h = stranded[0];
+        out.push({ type: 'hotel', id: h.id, hotel: h, lat: sel.lat - below, lng: sel.lng, scorePct: scoreFor(h), kind: pinKind(h), compact: true });
+      } else {
+        out.push({ ...bubble(`cluster:near:${sel.id}:${stranded.length}`, stranded[0], stranded), lat: sel.lat - below, lng: sel.lng });
+      }
     }
   }
-  if (sel) out.push({ type: 'hotel', id: sel.id, hotel: sel, lat: sel.lat, lng: sel.lng, scorePct: scoreFor(sel), kind: pinKind(sel) });
-  return out;
+  // Groups are spaced by their plates, which stand above their point, but a count bubble or a % pill is centred on
+  // it, so two of them can still touch (Oliver 17 Dec, open Duo: a "3" bubble sat on a "2" over the river). Any small
+  // pin touching another small pin joins it, so nothing overlaps.
+  const merged: MapClusterItem[] = [];
+  const small = (o: MapClusterItem) => o.type === 'cluster' || Boolean((o as HotelScorePin).compact);
+  const listOf = (o: MapClusterItem): Hotel[] => (o.type === 'cluster' ? o.hotels : [(o as HotelScorePin).hotel]);
+  const boxOfItem = (o: MapClusterItem) => (o.type === 'cluster' ? BUBBLE_BOX : PILL_BOX);
+  for (const o of out) {
+    if (!small(o)) {
+      merged.push(o);
+      continue;
+    }
+    const i = merged.findIndex((m) => small(m) && collide(m, boxOfItem(m), o, boxOfItem(o), degPerPx));
+    if (i < 0) {
+      merged.push(o);
+      continue;
+    }
+    const m = merged[i];
+    const list = [...listOf(m), ...listOf(o)];
+    merged[i] = { ...bubble(`cluster:px:${listOf(m)[0].id}:${list.length}`, listOf(m)[0], list), lat: m.lat, lng: m.lng };
+  }
+  if (sel) merged.push({ type: 'hotel', id: sel.id, hotel: sel, lat: sel.lat, lng: sel.lng, scorePct: scoreFor(sel), kind: pinKind(sel) });
+  return merged;
 }
 
 /**

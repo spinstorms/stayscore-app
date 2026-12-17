@@ -147,7 +147,7 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
     );
     const currentZoomRef = useRef<number>(startCam.zoom ?? 2);
     // where the map last came to rest (MapKit's own centre), to tell which plates would sit under the top bar
-    const [restCam, setRestCam] = useState<{ lat: number; lng: number; zoom: number } | null>(null);
+    const [restCam, setRestCam] = useState<{ lat: number; lng: number; zoom: number; lonD?: number; latD?: number } | null>(null);
     // the Legal inset is read by the native map when it redraws: a new value redraws it
     const [legalInset, setLegalInset] = useState(() => currentMapBottomInset());
     useEffect(() => onMapInsetChange(setLegalInset), []);
@@ -175,7 +175,28 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
     );
     // the zoom the map reports at rest spans the view's WIDTH (360 deg / 2^zoom across it): measured on the iPad in
     // landscape, where the shorter side put every pin a third too close to the middle (QA 12 Dec, retest)
-    const restWorld = Math.max(320, winW);
+    // MapKit reports its camera for the part of the map inside its own safe area (our leading inset, the side rail,
+    // the top and bottom bars): the centre is that part's middle and the zoom spans that part's width. On the open
+    // iPhone Duo the map also measures those insets about 1.38 x larger than our points (QA 17 Dec: Capella's plate
+    // was left off as if under the stays list, and every pin sat ~1.9 x too far from the middle). The scale is read
+    // from the shape of the area MapKit reports: its width over its height is known from the two spans, and only one
+    // inset scale fits that shape. Elsewhere it comes out at 1.
+    const mkSafe = mapKitSafeArea();
+    const insL = (safeInsets.left ?? 0) + (IOS ? currentMapLeadingInset() : 0);
+    const insR = safeInsets.right ?? 0;
+    const insT = mkSafe?.top ?? safeInsets.top;
+    const insB = (mkSafe?.bottom ?? safeInsets.bottom) + (IOS ? currentMapBottomInset() : 0);
+    const mapInsetScale = (() => {
+      if (!IOS || !restCam?.lonD || !restCam?.latD) return 1;
+      const mercSpan = my(restCam.lat - restCam.latD / 2) - my(restCam.lat + restCam.latD / 2);
+      if (!(mercSpan > 0)) return 1;
+      const aspect = restCam.lonD / 360 / mercSpan;
+      const den = insL + insR - aspect * (insT + insB);
+      if (Math.abs(den) < 40) return 1;
+      const k = (winW - aspect * winH) / den;
+      return Number.isFinite(k) && k > 0.9 && k < 2.5 ? (Math.abs(k - 1) < 0.04 ? 1 : k) : 1;
+    })();
+    const restWorld = Math.max(320, winW - mapInsetScale * (insL + insR));
     const restCamRef = useRef(restCam);
     restCamRef.current = restCam;
     // Visible area (padded, snapped to a coarse grid) so we only build pins near the screen.
@@ -440,9 +461,8 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
       if (!restCam || !c) return null;
       const world = IOS ? restWorld * Math.pow(2, restCam.zoom) : 256 * Math.pow(2, restCam.zoom);
       // MapKit's centre sits in the middle of its safe area; the view's middle is that much off it
-      const s = { ...safeInsets, ...(mapKitSafeArea() ?? {}) };
-      const dy = IOS ? (s.top - s.bottom - currentMapBottomInset()) / 2 : 0;
-      const dx = IOS ? (s.left + currentMapLeadingInset() - s.right) / 2 : 0;
+      const dy = IOS ? (mapInsetScale * (insT - insB)) / 2 : 0;
+      const dx = IOS ? (mapInsetScale * (insL - insR)) / 2 : 0;
       const midY = my(restCam.lat) - dy / world;
       const midX = mx(restCam.lng) - dx / world;
       const at = (lat: number, lng: number) => {
@@ -506,7 +526,7 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
       };
       return { plateOut, pinOut, at, project };
       // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [restCam, coverInsets?.top, coverInsets?.bottom, coverInsets?.left, coverInsets?.right, winW, winH, safeInsets.top, safeInsets.bottom, selectedId, anchorId, JSON.stringify(avoidRects ?? null), leading, resolvePrice]);
+    }, [restCam, coverInsets?.top, coverInsets?.bottom, coverInsets?.left, coverInsets?.right, winW, winH, safeInsets.top, safeInsets.bottom, selectedId, anchorId, JSON.stringify(avoidRects ?? null), leading, resolvePrice, mapInsetScale, restWorld, insL, insR, insT, insB]);
     // A side panel opening or closing (iPad, open Duo) moves the open part of the map: what was in the middle of it
     // stays in the middle (QA 12 Dec, retest: opening the stays panel left the Bali pins underneath it)
     const prevSidesRef = useRef<{ left: number; right: number; lead: number } | null>(null);
@@ -536,7 +556,7 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
       const world = IOS ? restWorld * Math.pow(2, cam.zoom) : 256 * Math.pow(2, cam.zoom);
       // the camera moves by half the change, so the old open middle lands on the new one (less what the native map
       // moved by itself: a new leading inset shifts MapKit's centre by half its change)
-      const shift = (dl - (lead - prev.lead) - dr) / 2;
+      const shift = (dl - mapInsetScale * (lead - prev.lead) - dr) / 2;
       if (Math.abs(shift) < 8) return;
       const x = mx(cam.lng) - shift / world;
       setCamera(cam.lat, lngOf(((x % 1) + 1) % 1), cam.zoom, 450);
@@ -795,8 +815,8 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
         const qz = Math.round(z * 2) / 2;
         setQuantizedZoom((prev) => (prev === qz ? prev : qz));
         if (typeof e.coordinates?.latitude === 'number' && typeof e.coordinates?.longitude === 'number') {
-          const rest = { lat: e.coordinates.latitude, lng: e.coordinates.longitude, zoom: z };
-          setRestCam((prev) => (prev && prev.lat === rest.lat && prev.lng === rest.lng && prev.zoom === rest.zoom ? prev : rest));
+          const rest = { lat: e.coordinates.latitude, lng: e.coordinates.longitude, zoom: z, lonD: e.longitudeDelta, latD: e.latitudeDelta };
+          setRestCam((prev) => (prev && prev.lat === rest.lat && prev.lng === rest.lng && prev.zoom === rest.zoom && prev.latD === rest.latD ? prev : rest));
           updateViewBox(e.coordinates.latitude, e.coordinates.longitude, z, e.latitudeDelta, e.longitudeDelta);
         }
         if (
