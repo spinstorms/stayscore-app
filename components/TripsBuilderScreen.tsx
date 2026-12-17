@@ -67,6 +67,7 @@ import { PaidVsLive } from './PaidVsLive';
 import { WalletPassButton } from './WalletPassButton';
 import FlightTimesStrip from './FlightTimesStrip';
 import LegEditorSheet, { type LegEditorSeed } from './LegEditorSheet';
+import { AddMyFlightSheet, type FlightSheetTarget } from './FlightsScreen';
 import SwipeToDelete from './SwipeToDelete';
 import { directionsDeepLink } from '../lib/directions';
 import { lookupFlightRoute, primeFlightRoutes } from '../lib/flightLookup';
@@ -1373,11 +1374,31 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   const homeCode = () =>
     activeMeta.arrivalLeg?.fromCode || activeMeta.departureLeg?.toCode || homeAirportGuess()?.code || '';
 
-  const openLegEditor = (from: Hotel, to: Hotel) => {
+  // Add a flight here opens the Flights tab's own sheet (Oliver 17 Dec: the trip planner couldn't find BA612
+  // Heathrow to Tromsø when the Flights tab could; one way to add a flight, not two). It starts with the trip's
+  // airports and date filled in and the flight goes straight into this slot.
+  const [flightSheet, setFlightSheet] = useState<{ slot: 'pair' | 'arrival' | 'departure'; from: Hotel; to: Hotel; target: FlightSheetTarget } | null>(null);
+  const stopDates = (id: string) => schedule.find((x) => x.hotel.id === id);
+  const openFlightSheet = (slot: 'pair' | 'arrival' | 'departure', from: Hotel, to: Hotel) => {
+    const name = activeTrip?.name || '';
+    const where =
+      slot === 'arrival'
+        ? t('To {place}', { place: shortPlace(to.location) || to.location })
+        : slot === 'departure'
+        ? t('From {place}', { place: shortPlace(from.location) || from.location })
+        : `${shortPlace(from.location) || from.location} → ${shortPlace(to.location) || to.location}`;
+    const fromCode = slot === 'arrival' ? homeCode() : airportNear(from);
+    const toCode = slot === 'departure' ? homeCode() : airportNear(to);
+    const date = slot === 'arrival' ? stopDates(to.id)?.checkIn : stopDates(from.id)?.checkOut;
+    setFlightSheet({ slot, from, to, target: { label: [name, where].filter(Boolean).join(' · '), fromCode, toCode, date: date || undefined } });
+  };
+
+  const openLegEditor = (from: Hotel, to: Hotel, direct = false) => {
     lightImpact();
     const existing = activeMeta.legsByPair[legPairKey(from.id, to.id)];
     const dist = distanceKmBetween(from, to);
     const defaultMode: TransportMode = dist != null && dist < 80 ? 'transfer' : 'flight';
+    if (!existing && !direct && defaultMode === 'flight') return openFlightSheet('pair', from, to);
     setLegEditor({
       from,
       to,
@@ -1395,11 +1416,12 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     });
   };
 
-  const openEndLegEditor = (slot: 'arrival' | 'departure') => {
+  const openEndLegEditor = (slot: 'arrival' | 'departure', direct = false) => {
     if (!orderedStopHotels.length) return;
     lightImpact();
     const stop = slot === 'arrival' ? orderedStopHotels[0] : orderedStopHotels[orderedStopHotels.length - 1];
     const existing = slot === 'arrival' ? activeMeta.arrivalLeg : activeMeta.departureLeg;
+    if (!existing && !direct) return openFlightSheet(slot, stop, stop);
     setLegEditor({
       from: stop,
       to: stop,
@@ -1440,10 +1462,10 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [linkParams.edit, linkParams.trip, activeTrip?.id, activeMeta, orderedStopHotels]);
 
-  const saveLeg = (leg: TransportLeg) => {
-    if (!activeTrip || !legEditor) return;
-    const key = legPairKey(legEditor.from.id, legEditor.to.id);
-    const slot = legEditor.slot || 'pair';
+  const saveLeg = (leg: TransportLeg, target: { from: Hotel; to: Hotel; slot?: 'pair' | 'arrival' | 'departure' } | null = legEditor) => {
+    if (!activeTrip || !target) return;
+    const key = legPairKey(target.from.id, target.to.id);
+    const slot = target.slot || 'pair';
     updateActiveMeta(activeTrip.id, (cur) =>
       slot === 'arrival'
         ? {
@@ -1458,6 +1480,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
         : { ...cur, legsByPair: { ...cur.legsByPair, [key]: leg } }
     );
     setLegEditor(null);
+    setFlightSheet(null);
     showToast(t('Saved'));
     if (leg.date && leg.departTime) setTimeout(offerTripAlerts, 2700);
   };
@@ -3174,6 +3197,25 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
           </View>
         </View>
       </Modal>
+
+      {/* Add a flight: the same sheet as the Flights tab, for this trip's slot */}
+      <AddMyFlightSheet
+        visible={!!flightSheet}
+        forTrip={flightSheet?.target}
+        onClose={() => setFlightSheet(null)}
+        onPickLeg={(leg) => {
+          if (!flightSheet) return;
+          lightImpact();
+          saveLeg(leg, flightSheet);
+        }}
+        onOther={() => {
+          const f = flightSheet;
+          setFlightSheet(null);
+          if (!f) return;
+          // after the sheet has gone, so the two never sit on top of each other
+          setTimeout(() => (f.slot === 'pair' ? openLegEditor(f.from, f.to, true) : openEndLegEditor(f.slot as 'arrival' | 'departure', true)), 350);
+        }}
+      />
 
       {/* Transport leg editor (its own component: typing doesn't re-render the whole trip) */}
       <LegEditorSheet

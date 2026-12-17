@@ -1373,7 +1373,39 @@ function AirportBox({ label, value, onPick, placeholder, editing, onEdit }: { la
  * day's own times (BA and anyone else); tap yours. Or type the flight number. Either way it goes into the trip on
  * those dates (lib/flightTrips.ts). No times are ever guessed.
  */
-function AddMyFlightSheet({ visible, onClose, onAdded, trips, nameOf }: { visible: boolean; onClose: () => void; onAdded: (key: string) => void; trips: TripCollection[]; nameOf: (stopId: string) => string }) {
+export type FlightSheetTarget = {
+  /** e.g. "Iceland · Getting there", shown under the title */
+  label: string;
+  fromCode?: string;
+  toCode?: string;
+  /** yyyy-mm-dd the trip says this flight is */
+  date?: string;
+};
+
+/**
+ * The trip planner's Add a flight opens this same sheet (Oliver 17 Dec: one way to add a flight, not two). With
+ * `forTrip` the airports and date start filled in from the trip, and the flight goes straight into that trip's
+ * slot through `onPickLeg`; `onOther` opens the old editor for a train, car or ferry.
+ */
+export function AddMyFlightSheet({
+  visible,
+  onClose,
+  onAdded,
+  trips = [],
+  nameOf = (id: string) => id,
+  forTrip,
+  onPickLeg,
+  onOther,
+}: {
+  visible: boolean;
+  onClose: () => void;
+  onAdded?: (key: string) => void;
+  trips?: TripCollection[];
+  nameOf?: (stopId: string) => string;
+  forTrip?: FlightSheetTarget | null;
+  onPickLeg?: (leg: TransportLeg) => void;
+  onOther?: () => void;
+}) {
   const { s, p } = useFS();
   const [mode, setMode] = useState<'route' | 'number'>('route');
   /** which airport box is being typed in (the first one opens ready to type) */
@@ -1399,12 +1431,18 @@ function AddMyFlightSheet({ visible, onClose, onAdded, trips, nameOf }: { visibl
   const own = trips.filter((t) => t.id !== 'trip_showcase_asia_maldives');
   useEffect(() => {
     if (!visible) return;
-    setMode('route'); setFrom(null); setTo(null); setFound(null); setEditing('from');
-    setFlight(''); setDate(''); setLeaves(''); setLands(''); setNeedTimes(false); setErr(null); setBusy(false); setChoose(null); setCalOpen(false);
+    const a = airportByCode(forTrip?.fromCode);
+    const b = airportByCode(forTrip?.toCode);
+    const today = isoOf(new Date());
+    const d = forTrip?.date && /^\d{4}-\d{2}-\d{2}$/.test(forTrip.date) && forTrip.date >= today ? forTrip.date : '';
+    setMode('route'); setFrom(a); setTo(b); setFound(null); setEditing(a ? (b ? null : 'to') : 'from');
+    setFlight(''); setDate(d); setLeaves(''); setLands(''); setNeedTimes(false); setErr(null); setBusy(false); setChoose(null);
+    setCalOpen(!!a && !!b && !d);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible]);
   const iso = parseFlightDate(date);
   const place = async (m: TripMatch, leg: TransportLeg) => {
-    const go = () => void addFlightToTrip(m, leg).then(() => onAdded(flightLegKey(leg)));
+    const go = () => void addFlightToTrip(m, leg).then(() => onAdded?.(flightLegKey(leg)));
     const old = m.existing;
     if (old && old.mode === 'flight' && flightLegKey(old) !== flightLegKey(leg) && old.carrier) {
       const msg = `${m.tripName} already has ${old.carrier.toUpperCase()} as ${m.where}.`;
@@ -1422,6 +1460,11 @@ function AddMyFlightSheet({ visible, onClose, onAdded, trips, nameOf }: { visibl
   };
   /** into the trip on that date, or ask which trip */
   const addLeg = async (leg: TransportLeg, pickTrip?: TripCollection) => {
+    // from the trip planner: straight into the slot it was opened for
+    if (onPickLeg) {
+      onPickLeg(leg);
+      return;
+    }
     const meta = readMetaForAdd(await AsyncStorage.getItem(META_KEY).catch(() => null));
     const day = leg.date || '';
     const m = pickTrip ? matchTrip(day, [pickTrip], meta, nameOf, true) : matchTrip(day, own, meta, nameOf);
@@ -1503,7 +1546,10 @@ function AddMyFlightSheet({ visible, onClose, onAdded, trips, nameOf }: { visibl
             <View style={s.addPlus}>
               <Ionicons name="airplane" size={18} color="#FFFFFF" />
             </View>
-            <Text style={[s.emptyTitle, { flex: 1 }]}>Add a flight</Text>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={s.emptyTitle}>Add a flight</Text>
+              {forTrip?.label ? <Text style={[s.small, { marginTop: 1 }]} numberOfLines={1}>{forTrip.label}</Text> : null}
+            </View>
             <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" hitSlop={10} style={s.cardClose}>
               <Ionicons name="close" size={20} color={p.INK} />
             </Pressable>
@@ -1594,7 +1640,17 @@ function AddMyFlightSheet({ visible, onClose, onAdded, trips, nameOf }: { visibl
                 {busy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={s.famGoText}>{mode === 'route' ? 'Find flights' : 'Add to my trip'}</Text>}
               </Pressable>
             )}
-            <Pressable
+            {onOther ? (
+              <Pressable
+                onPress={() => { lightImpact(); onOther(); }}
+                accessibilityRole="button"
+                hitSlop={6}
+                style={({ pressed }) => ({ marginTop: 14, alignSelf: 'center', opacity: pressed ? 0.6 : 1 })}
+              >
+                <Text style={[s.small, { color: p.CORAL, fontWeight: '800' }]}>Going by train, car or ferry instead?</Text>
+              </Pressable>
+            ) : null}
+            {onOther ? null : <Pressable
               onPress={() => {
                 lightImpact();
                 onClose();
@@ -1605,7 +1661,7 @@ function AddMyFlightSheet({ visible, onClose, onAdded, trips, nameOf }: { visibl
               style={({ pressed }) => ({ marginTop: 14, alignSelf: 'center', opacity: pressed ? 0.6 : 1 })}
             >
               <Text style={[s.small, { color: p.CORAL, fontWeight: '800' }]}>Import a booking email, screenshot or calendar</Text>
-            </Pressable>
+            </Pressable>}
           </ScrollView>
         </View>
       </View>
