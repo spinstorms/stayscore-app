@@ -706,3 +706,4 @@ Plan a trip from a sentence is easy to find: a button in My trips (and the trip 
 17 Dec 2026: iPad Home: trip map grows to fit the flight + check-in panel (Open trip planner was cut off); no 'stand your phone up' tip on iPad/tablets
 17 Dec 2026: airport countdown uses the real drive time (Apple Maps on iPhone with traffic, free OSRM route on Android), distance estimate only as a fallback
 17 Dec 2026: loading screen 'Tonight's score': a different top-scoring hotel (bundled photo, score ring, why it scores) on every launch; tap to skip
+17 Dec 2026: loading screen photo fades smoothly into the navy panel (no hard edge)

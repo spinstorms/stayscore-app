@@ -35,7 +35,6 @@ import { Fonts, useThemeColors } from '../lib/theme';
 import { t } from '../lib/i18n';
 import { dkTone } from '../lib/appearance';
 import { ScoreRing } from './ScoreRing';
-import { SmoothShade } from './SmoothShade';
 import { rememberSplashHotels, splashPhoto, takeSplashHotel, type SplashHotel } from '../lib/splashPick';
 
 const HERO_IMG = require('../assets/images/hero/maldives.jpg');
@@ -246,13 +245,23 @@ export function StayOddsSplashOverlay() {
           accessibilityRole="button"
           accessibilityLabel={`${pick.name}, ${pick.odds} percent StayOdds. ${t('Tap to continue')}`}
         >
-          <View style={{ height: Math.round(winH * 0.6), overflow: 'hidden' }}>
+          {/* the photo fills the top and melts into the navy page (fine bands of navy, so there is no hard edge) */}
+          <View pointerEvents="none" style={[StyleSheet.absoluteFill, { bottom: Math.round(winH * 0.3), overflow: 'hidden' }]}>
             <Animated.Image source={splashPhoto(pick.id)} resizeMode="cover" style={[StyleSheet.absoluteFill, { transform: [{ scale: photoZoom }] }]} />
-            <SmoothShade stops={[[0, 0.45], [0.3, 0], [0.62, 0], [1, 1]]} />
-            <Text style={styles.hotelWordmark}>
-              StayOdds<Text style={{ color: sc.orange }}>.</Text>
-            </Text>
           </View>
+          <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+            {Array.from({ length: 10 }, (_, i) => (
+              <View key={`t${i}`} style={{ position: 'absolute', left: 0, right: 0, top: `${i * 1.4}%`, height: '1.5%', backgroundColor: `rgba(11,23,32,${(0.42 * (1 - i / 10)).toFixed(3)})` }} />
+            ))}
+            {Array.from({ length: 28 }, (_, i) => (
+              <View key={`b${i}`} style={{ position: 'absolute', left: 0, right: 0, top: `${34 + i}%`, height: '1.1%', backgroundColor: `rgba(11,23,32,${Math.pow((i + 1) / 28, 1.6).toFixed(3)})` }} />
+            ))}
+            <View style={{ position: 'absolute', left: 0, right: 0, top: '62%', bottom: 0, backgroundColor: '#0B1720' }} />
+          </View>
+          <Text style={styles.hotelWordmark}>
+            StayOdds<Text style={{ color: sc.orange }}>.</Text>
+          </Text>
+          <View style={{ height: Math.round(winH * 0.6) }} />
           <View style={styles.hotelPanel}>
             <View style={{ marginTop: -70 }}>
               <ScoreRing value={ringVal} size={124} thickness={11} color={sc.orange} track="rgba(255,255,255,0.18)" fill="#0B1720" textColor="#FFFFFF" />
@@ -407,7 +416,7 @@ const styles = StyleSheet.create({
   },
   center: { alignItems: 'center', paddingHorizontal: 12 },
   hotelWordmark: { position: 'absolute', left: 24, top: 64, color: '#FFFFFF', fontSize: 24, fontWeight: '900', letterSpacing: -0.6, fontFamily: Fonts.serifBold },
-  hotelPanel: { flex: 1, alignItems: 'center', paddingHorizontal: 26, paddingBottom: 46, gap: 14, backgroundColor: '#0B1720' },
+  hotelPanel: { flex: 1, alignItems: 'center', paddingHorizontal: 26, paddingBottom: 46, gap: 14 },
   hotelKicker: { color: '#FF8A57', fontSize: 12, fontWeight: '800', letterSpacing: 1.6 },
   hotelName: { marginTop: 6, color: '#FFFFFF', fontSize: 28, fontWeight: '900', textAlign: 'center', letterSpacing: -0.4 },
   hotelPlace: { marginTop: 4, color: 'rgba(255,240,228,0.75)', fontSize: 15, textAlign: 'center' },
