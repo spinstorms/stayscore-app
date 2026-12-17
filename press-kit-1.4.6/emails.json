@@ -2,19 +2,9 @@
  "from": "Oliver, Uncharted Itinerary <hello@uncharteditinerary.com>",
  "appStore": "https://apps.apple.com/gb/app/stayodds-your-travel-sidekick/id6839838086",
  "common": [
-  "I'm Oliver from the travel channel Uncharted Itinerary. We've made StayOdds, a free iPhone app that helps you decide which hotel to book.",
-  "Every luxury hotel gets one score, based on guest reviews, the critics and the hotels we've stayed in ourselves. Put in your dates and you can compare hotels on the map with their prices, or put two side by side, and see pretty quickly which one's worth it.",
-  "Version 1.4.6 is with Apple now and should be out in the next few days. The big new thing is a trip planner: tell it something like \"a week in Thailand in March\" and it plans a route using hotels we've actually stayed in.",
-  "We've also tried to make the most of what iOS can do:",
-  [
-   "Apple Intelligence on the phone. Describe a Home Screen widget, say a countdown to your trip with the weather there, and it builds it for you.",
-   "Look Around on every hotel page, so you can see the street and the front door before you get there.",
-   "Hotel votes in Messages. Send a few options to the group chat and everyone picks their favourite.",
-   "Live Activities, Shortcuts and an Apple Watch app with your next trip.",
-   "Proper layouts for the iPhone Duo. Open it up and the map sits next to your list of hotels."
-  ],
-  "It works on any iPhone with iOS 16.4 or later, plus iPad and Apple Watch. The AI features need an iPhone 15 Pro or newer.",
-  "The banner and some screenshots are below. Happy to send a TestFlight invite or a quick screen recording if that's useful."
+  "I'm Oliver from the travel channel Uncharted Itinerary. We've made StayOdds, a free iPhone app that helps you pick a hotel. Every luxury hotel gets one score, and you can compare them on a map with prices for your dates.",
+  "Version 1.4.6 should be out in the next few days. It plans a whole trip from one line like \"a week in Thailand in March\", and it makes the most of iOS: Apple Intelligence builds you a Home Screen widget from a description, and there's Look Around on every hotel, hotel votes in Messages, Live Activities, an Apple Watch app and proper iPhone Duo layouts.",
+  "Banner and screenshots are below. Happy to send a TestFlight invite if you fancy a go."
  ],
  "outlets": [
   {
