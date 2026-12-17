@@ -384,6 +384,16 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
             setCamera(g.lat, g.lng, gz, 700);
             return;
           }
+          if (!IOS && nextBounds.maxLng - nextBounds.minLng > 180) {
+            // Android (Google Maps): a box wider than half the world can't be slid clear of the side panel, and the
+            // shift for it wrapped the map round to the Americas with Europe and Asia under the panel (Oliver 17 Dec,
+            // open Pixel Fold: "when I open the map it automatically goes to America"). Put the middle of the stays
+            // in the middle of the open part instead, as the iPhone globe does.
+            const mid = staysCentre(nextBounds);
+            const c = shiftForCover(mid.lat, mid.lng, target.zoom, cover);
+            setCamera(c.coordinates.latitude, c.coordinates.longitude, target.zoom, 700);
+            return;
+          }
           const m = forMapKit(target.coordinates.latitude, target.coordinates.longitude, target.zoom);
           setCamera(m.lat, m.lng, target.zoom, 700);
         },

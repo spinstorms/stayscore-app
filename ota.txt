@@ -698,3 +698,4 @@ Plan a trip from a sentence is easy to find: a button in My trips (and the trip 
 17 Dec 2026: the trip planner's Add a flight opens the same sheet as the Flights tab, with the trip's airports and date filled in, and the flight you tap goes straight into that trip (train, car or ferry still open the old form)
 17 Dec 2026: Make a widget: Hotel photos Small or Large (Small is the default and keeps the countdown and weather on the widget; 1.4.7 draws the new small-photo rows)
 17 Dec 2026: Marriott hotels show their own brand logo (Westin, St. Regis, W, Ritz-Carlton and more) instead of Marriott Bonvoy
+17 Dec 2026: Pixel fixes: the world map opens on the hotels (not America) beside the side panel; Explore's hotel half is no longer squeezed on open foldables; My Flights scrolls on wide screens; Make a widget on Home; weather: dew point and grass, tree and weed pollen rings

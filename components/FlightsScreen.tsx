@@ -2109,7 +2109,7 @@ export default function FlightsScreen({ openCarrier, openDate, openTab }: { open
             </View>
           )}
           {/* open screens: the panel is only as tall as its flights (Oliver 14 Dec: one flight left a huge empty panel) */}
-          <ScrollView style={wide ? { flexGrow: 0 } : null} contentContainerStyle={{ padding: 14, paddingRight: 14 + gutter, paddingBottom: wide ? 14 : 30 }} showsVerticalScrollIndicator={false}>
+          <ScrollView style={wide ? { flexGrow: 0, flexShrink: 1 } /* shrink to the panel's maxHeight, or it ran off the screen and never scrolled (Oliver 17 Dec, open Pixel) */ : null} contentContainerStyle={{ padding: 14, paddingRight: 14 + gutter, paddingBottom: wide ? 14 : 30 }} showsVerticalScrollIndicator={false}>
             {header}
             {tabs}
             {tab !== 'passport' ? (

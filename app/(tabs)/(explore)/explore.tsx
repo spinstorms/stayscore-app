@@ -2066,9 +2066,11 @@ const styles = StyleSheet.create({
 
   splitRoot: { flex: 1, flexDirection: 'row', backgroundColor: Colors.sand },
   splitLeft: { width: '42%', minWidth: 320, borderRightWidth: 1, borderRightColor: Colors.border, overflow: 'hidden' },
-  splitLeftHalf: { width: '50%', minWidth: 0 },
-  splitPaneEqual: { flex: 1, minWidth: 0 },
-  splitRight: { flex: 1, minWidth: 0, overflow: 'hidden' },
+  splitLeftHalf: { width: '50%', minWidth: 0, flexGrow: 0, flexShrink: 0 },
+  // flexBasis 0 on both halves (Oliver 17 Dec, open Pixel: the hotel half was squeezed to a sliver, one letter a line):
+  // Yoga's flex: 1 keeps the list's 42% width as its starting size and the hotel half started from its content
+  splitPaneEqual: { flex: 1, flexBasis: 0, flexShrink: 1, minWidth: 0 },
+  splitRight: { flex: 1, flexBasis: 0, flexShrink: 1, minWidth: 0, overflow: 'hidden' },
 
   compareBanner: {
     flexDirection: 'row',

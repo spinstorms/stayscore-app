@@ -1,4 +1,5 @@
 import { TipBubble } from './TipBubble';
+import { widgetMakerAvailable } from './WidgetMakerScreen';
 import { useFlightSoon } from '../lib/tips';
 import { fmtNum, currentMonthName } from '../lib/format';
 import { useRailInsets, useFoldablePosture } from '../lib/layout';
@@ -1051,6 +1052,22 @@ export function TripHome() {
                   photo: null,
                   onPress: () => router.push(routes.insights() as never),
                 },
+                // Oliver 17 Dec (Pixel): "I don't see any way to build your own widget"; it was only in Settings
+                ...(widgetMakerAvailable()
+                  ? [
+                      {
+                        key: 'widget',
+                        label: t('Make a widget'),
+                        sub: t('Home Screen'),
+                        ring: '#E8501A',
+                        icon: 'color-wand-outline' as const,
+                        bg: '#E8501A',
+                        iconColor: '#FFFFFF',
+                        photo: null,
+                        onPress: () => router.push('/widget-maker' as never),
+                      },
+                    ]
+                  : []),
                 {
                   key: 'map',
                   label: t('Map'),
@@ -1062,7 +1079,7 @@ export function TripHome() {
                   photo: require('../assets/images/hero/thumb-seychelles.jpg'),
                   onPress: () => router.push(routes.map() as never),
                 },
-              ].filter((item) => !bigTablet && ['brands', 'insights', 'connectai'].includes(item.key)).map((item) => (
+              ].filter((item) => !bigTablet && ['widget', 'brands', 'insights', 'connectai'].includes(item.key)).map((item) => (
                 <Pressable
                   key={item.key}
                   onPress={() => {

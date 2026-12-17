@@ -56,7 +56,17 @@ export type SeaWx = {
   tideGuide?: boolean;
 };
 /** air quality over the next days: the European index in Europe, the US one elsewhere */
-export type AirWx = { aqi: number; scale: 'eu' | 'us'; /** the worst pollen, when there's enough to notice */ pollen?: { kind: string; level: 'Low' | 'Moderate' | 'High' | 'Very high' } };
+export type PollenLevel = 'None' | 'Low' | 'Moderate' | 'High' | 'Very high';
+export type AirWx = {
+  aqi: number;
+  scale: 'eu' | 'us';
+  /** the worst pollen, when there's enough to notice */
+  pollen?: { kind: string; level: 'Low' | 'Moderate' | 'High' | 'Very high' };
+  /** grass, tree and weed pollen, 0 to 4 (Europe only; Oliver 17 Dec, from Google Weather's pollen rings) */
+  pollenGroups?: { grass: number; tree: number; weed: number };
+};
+/** grains per m³ to a 0 (none) to 4 (very high) step */
+export const pollenStep = (g: number) => (g >= 200 ? 4 : g >= 50 ? 3 : g >= 20 ? 2 : g >= 1 ? 1 : 0);
 export type NowWx = { temp: number; feels: number; humidity: number; wind: number; gusts: number; windDir: number; code: number; isDay: boolean; time: string };
 export type StopDetail = {
   input: WxStopInput;
@@ -164,7 +174,12 @@ async function airFor(s: WxStopInput, from: string, last: string, today: string)
     }
     if (top >= 10) worst = { kind, level: top >= 200 ? 'Very high' : top >= 50 ? 'High' : top >= 20 ? 'Moderate' : 'Low' };
   }
-  return { aqi, scale: eu ? 'eu' : 'us', pollen: worst };
+  const peak = (keys: string[]) =>
+    Math.max(0, ...keys.flatMap((k) => ((h?.[k] as (number | null)[] | undefined) || []).filter((v): v is number => typeof v === 'number')));
+  const pollenGroups = eu
+    ? { grass: pollenStep(peak(['grass_pollen'])), tree: pollenStep(peak(['birch_pollen', 'alder_pollen', 'olive_pollen'])), weed: pollenStep(peak(['ragweed_pollen', 'mugwort_pollen'])) }
+    : undefined;
+  return { aqi, scale: eu ? 'eu' : 'us', pollen: worst, pollenGroups };
 }
 
 /** the usual high on the forecast days: the same dates over the last five years */

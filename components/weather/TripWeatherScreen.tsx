@@ -1201,6 +1201,15 @@ function Tiles({ detail, width }: { detail: StopDetail; width: number }) {
     tiles.push(
       <Tile key="hum" w={w} title={t('Humidity')} sf="humidity" ion="water" foot={hum >= 75 && refHour.temp >= 24 ? t('Sticky. Light, loose clothes help.') : hum <= 35 ? t('Dry air. Drink plenty of water.') : t('Comfortable.')}>
         <Big>{`${hum}%`}</Big>
+        {(() => {
+          // dew point from the temperature and humidity (Magnus formula), as Google Weather shows under humidity
+          const tc = detail.underway && detail.now ? detail.now.temp : refHour.temp;
+          const g = Math.log(Math.max(1, hum) / 100) + (17.62 * tc) / (243.12 + tc);
+          const dew = (243.12 * g) / (17.62 - g);
+          return Number.isFinite(dew) ? (
+            <Text style={{ color: WHITE, fontSize: 15, fontWeight: '700', marginTop: 4, opacity: 0.85 }}>{t('Dew point {t}', { t: showTemp(dew) })}</Text>
+          ) : null;
+        })()}
       </Tile>
     );
     if (refHour.visibility > 0) {
@@ -1223,6 +1232,34 @@ function Tiles({ detail, width }: { detail: StopDetail; width: number }) {
         <Text style={{ color: WHITE, fontSize: 20, fontWeight: '700', marginTop: -2 }}>{t(a.word)}</Text>
         <View style={[{ height: 6, borderRadius: 3, marginTop: 14 }, grad('linear-gradient(to right, #4ADE80, #FACC15, #FB923C, #EF4444, #C026D3)')]}>
           <View style={{ position: 'absolute', left: `${a.frac * 100}%`, top: -3, marginLeft: -6, width: 12, height: 12, borderRadius: 6, backgroundColor: WHITE, borderWidth: 2, borderColor: 'rgba(0,0,0,0.3)' }} />
+        </View>
+      </Tile>
+    );
+  }
+
+  // pollen as three rings, grass, tree and weed (Oliver 17 Dec, from Google Weather on the Pixel)
+  if (detail.air?.pollenGroups) {
+    const pg = detail.air.pollenGroups;
+    const words = ['None', 'Low', 'Moderate', 'High', 'Very high'];
+    const top = Math.max(pg.grass, pg.tree, pg.weed);
+    const ring = (n: number) => (n >= 4 ? '#C026D3' : n === 3 ? '#EF4444' : n === 2 ? '#FB923C' : n === 1 ? '#4ADE80' : 'rgba(255,255,255,0.25)');
+    const rows: [string, keyof typeof Ionicons.glyphMap, number][] = [
+      [t('Grass'), 'leaf-outline', pg.grass],
+      [t('Tree'), 'git-network-outline', pg.tree],
+      [t('Weed'), 'flower-outline', pg.weed],
+    ];
+    tiles.push(
+      <Tile key="pollen" w={w} title={t('Pollen')} sf="allergens" ion="flower-outline" foot={top >= 3 ? t('Bring hay fever tablets if you need them.') : top >= 1 ? t('Low pollen. Most people won\'t notice it.') : t('No pollen to speak of.')}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 }}>
+          {rows.map(([name, icon, n]) => (
+            <View key={name} style={{ alignItems: 'center', gap: 4, flex: 1 }}>
+              <View style={{ width: 42, height: 42, borderRadius: 21, borderWidth: 4, borderColor: ring(n), alignItems: 'center', justifyContent: 'center' }}>
+                <Ionicons name={icon} size={16} color={WHITE} />
+              </View>
+              <Text style={{ color: WHITE, fontSize: 12, fontWeight: '800' }} numberOfLines={1}>{name}</Text>
+              <Text style={{ color: WHITE, fontSize: 11, fontWeight: '600', opacity: 0.8 }} numberOfLines={1}>{t(words[n])}</Text>
+            </View>
+          ))}
         </View>
       </Tile>
     );
