@@ -67,7 +67,7 @@ export function StayOddsSplashOverlay() {
   const [ringVal, setRingVal] = useState(0);
   const photoZoom = useRef(new Animated.Value(1.1)).current;
   const words = useRef(new Animated.Value(0)).current;
-  const { height: winH } = useWindowDimensions();
+  const { width: winW, height: winH } = useWindowDimensions();
   useEffect(() => {
     let on = true;
     void takeSplashHotel().then((p) => on && setPick(p));
@@ -249,7 +249,7 @@ export function StayOddsSplashOverlay() {
         >
           {/* the photo fills the top and melts into the navy page through one smooth gradient */}
           <View pointerEvents="none" style={[StyleSheet.absoluteFill, { bottom: Math.round(winH * 0.3), overflow: 'hidden' }]}>
-            <Animated.Image source={splashPhoto(pick.id)} resizeMode="cover" style={[StyleSheet.absoluteFill, { transform: [{ scale: photoZoom }] }]} />
+            <Animated.Image source={splashPhoto(pick.id)} resizeMode="cover" style={{ position: 'absolute', top: 0, left: 0, width: winW, height: Math.round(winH * 0.7), transform: [{ scale: photoZoom }] }} />
           </View>
           <View
             pointerEvents="none"
