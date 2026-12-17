@@ -37,6 +37,8 @@ import { dkTone } from '../lib/appearance';
 import { ScoreRing } from './ScoreRing';
 import { rememberSplashHotels, splashPhoto, takeSplashHotel, type SplashHotel } from '../lib/splashPick';
 
+const SPLASH_FADE =
+  'linear-gradient(to bottom, rgba(11,23,32,0.45) 0%, rgba(11,23,32,0) 14%, rgba(11,23,32,0) 34%, rgba(11,23,32,0.35) 46%, rgba(11,23,32,0.8) 55%, rgba(11,23,32,1) 63%, rgba(11,23,32,1) 100%)';
 const HERO_IMG = require('../assets/images/hero/maldives.jpg');
 const APP_ICON = require('../assets/images/icon.png');
 
@@ -245,19 +247,20 @@ export function StayOddsSplashOverlay() {
           accessibilityRole="button"
           accessibilityLabel={`${pick.name}, ${pick.odds} percent StayOdds. ${t('Tap to continue')}`}
         >
-          {/* the photo fills the top and melts into the navy page (fine bands of navy, so there is no hard edge) */}
+          {/* the photo fills the top and melts into the navy page through one smooth gradient */}
           <View pointerEvents="none" style={[StyleSheet.absoluteFill, { bottom: Math.round(winH * 0.3), overflow: 'hidden' }]}>
             <Animated.Image source={splashPhoto(pick.id)} resizeMode="cover" style={[StyleSheet.absoluteFill, { transform: [{ scale: photoZoom }] }]} />
           </View>
-          <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-            {Array.from({ length: 10 }, (_, i) => (
-              <View key={`t${i}`} style={{ position: 'absolute', left: 0, right: 0, top: `${i * 1.4}%`, height: '1.5%', backgroundColor: `rgba(11,23,32,${(0.42 * (1 - i / 10)).toFixed(3)})` }} />
-            ))}
-            {Array.from({ length: 28 }, (_, i) => (
-              <View key={`b${i}`} style={{ position: 'absolute', left: 0, right: 0, top: `${34 + i}%`, height: '1.1%', backgroundColor: `rgba(11,23,32,${Math.pow((i + 1) / 28, 1.6).toFixed(3)})` }} />
-            ))}
-            <View style={{ position: 'absolute', left: 0, right: 0, top: '62%', bottom: 0, backgroundColor: '#0B1720' }} />
-          </View>
+          <View
+            pointerEvents="none"
+            style={[
+              StyleSheet.absoluteFill,
+              {
+                backgroundImage: SPLASH_FADE,
+                experimental_backgroundImage: SPLASH_FADE,
+              } as never,
+            ]}
+          />
           <Text style={styles.hotelWordmark}>
             StayOdds<Text style={{ color: sc.orange }}>.</Text>
           </Text>
