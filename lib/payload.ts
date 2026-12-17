@@ -7,6 +7,34 @@ import { BRAND } from './brand';
 import { PLACEHOLDER_IDS } from './placeholders';
 import type { AffiliateDeal, Hotel, VideoItem } from './types';
 
+// Oliver 17 Dec 2026: "Can we add a Westin logo? And not just Marriott". When a hotel's brand is only the Marriott
+// Bonvoy programme but its own name says which Marriott brand it is, use that brand (and its logo). The website build
+// does the same (scripts/build_stayodds_site.py _fix_marriott_brands), so this only matters until the data catches up.
+const MARRIOTT_SUB_BRANDS: [RegExp, string][] = [
+  [/\bjw marriott\b/, 'JW Marriott'],
+  [/\britz-carlton reserve\b/, 'Ritz-Carlton Reserve'],
+  [/\britz-carlton\b/, 'The Ritz-Carlton'],
+  [/\bst\.? regis\b/, 'St. Regis'],
+  [/\bedition\b/, 'EDITION'],
+  [/\bluxury collection\b/, 'The Luxury Collection'],
+  [/\bw (hotel|resort|retreat)|^w [a-z]/, 'W Hotels'],
+  [/\belement by westin\b/, 'Element by Westin'],
+  [/\bwestin\b/, 'Westin'],
+  [/\bfour points\b/, 'Four Points by Sheraton'],
+  [/\bsheraton\b/, 'Sheraton'],
+  [/\ble m[eé]ridien\b/, 'Le Méridien'],
+  [/\brenaissance\b/, 'Renaissance'],
+  [/\baloft\b/, 'Aloft Hotels'],
+  [/\bcourtyard\b/, 'Courtyard by Marriott'],
+];
+export function marriottSubBrand(name: string, brand: string): string {
+  if (!['', 'marriott bonvoy', 'marriott', 'marriott international'].includes(brand.trim().toLowerCase())) return brand;
+  if (!brand.trim()) return brand;
+  const n = name.trim().toLowerCase();
+  for (const [re, sub] of MARRIOTT_SUB_BRANDS) if (re.test(n)) return sub;
+  return brand;
+}
+
 const LIVE_BASE_URL = BRAND.liveApiBaseUrl;
 
 
@@ -408,7 +436,7 @@ export function buildPayload(rawIn: RawDirectory): StayOddsPayload {
       region: canonRegion(String(p.country || ''), String(p.region || '')),
       lat: Number(p.lat || 0),
       lng: Number(p.lng || 0),
-      brand: String(p.brand || ''),
+      brand: marriottSubBrand(String(p.name || ''), String(p.brand || '')),
       // 'from £400 to £700/night', not an en dash (UI text rule; QA 12 Dec 2026)
       priceRange: p.price_tier ? String(p.price_tier).replace(/\s*[–—]\s*/g, ' to ') : undefined,
       reviewedDate: fh?.reviewed_date || undefined,
