@@ -1,13 +1,13 @@
 # StayOdds: every feature waiting for the next build
 
-Made by `scripts/features-list.py` on 16 Dec 2026, 21:47 UTC from `scripts/verify-next-build.py`.
+Made by `scripts/features-list.py` on 17 Dec 2026, 19:38 UTC from `scripts/verify-next-build.py`.
 ✓ = the code is in this repo (checked now). Nothing here is built until Oliver says go; run the check before any build.
 Already built? = checked against the code of the latest builds (iPhone 1.3.9 on the App Store, Android 1.3.9 (20) in closed testing, both from 17f8b2f). Items marked ✓ there are in people's hands already and must not be redone; only **new** items (and any ✗) are for the next build.
 Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.md under the same number.
 
-**163 of 163 ready**
+**164 of 164 ready**
 
-## For the next build (30)
+## For the next build (31)
 
 - **N136** ✓ code written · iPhone: Live Activity header with no flight number saved shows just the route ("KEF → LHR"), not "· KEF → LHR" (Oliver 13 Dec, BA803 home from Reykjavik)
 - **N137** ✓ code written · iPhone: Live Activity push-to-start (iOS 17.2+): the flight card appears on the Lock Screen by itself on the travel day without opening StayOdds, like Flighty. The app sends its pushToStartToken to Supabase (live-activity-push stores it per device); a scheduled run sends an ActivityKit "start" push about 12 h before departure (and a fresh one for the second half of flights over Apple's 8 h limit), then the normal update pushes take over. Oliver 13 Dec: next build, not urgent
@@ -39,6 +39,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 - **N162** ✓ code written · iPhone + Android: My Widget Colour background (Oliver 16 Dec: "nice if you could change the background"): a bright wash of the accent colour on iPhone and Android (the photo choice ships over the air)
 - **N163** ✓ code written · iPhone: iOS 27.3 Siri AI tools (Oliver 16 Dec: "update stuff to fit the new version"): every App Shortcut action is a tool on 27.3 with descriptions for the model, hotels show their branded card, and two new 27.3 actions, Check Hotel Prices (the model fills in the stay dates) and Compare Two Hotels
 - **N164** ✓ code written · iPhone: iOS 27.3 app skills (choose a hotel, hotel prices, on the trip) in Skills.skillsbundle, copied into the app target's Copy Bundle Resources by the config plugin
+- **N165** ✓ code written · iPhone + Android: My Widget hotel photos Small or Large (Oliver 17 Dec: "I don't like how large the hotel image is... the option of small or large"): Small (the new default) shows each hotel as a row with a square photo, logo and score while the countdown and weather stay on the widget; Large keeps the big photo cards. iPhone and Android
 
 ## Every item, with what is already built
 
@@ -207,6 +208,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N162 | My Widget Colour background (Oliver 16 Dec: "nice if you could change the background"): a bright wash of the accent colour on iPhone and Android (the photo choice ships over the air) | iPhone + Android | ✓ | **new** |
 | N163 | iOS 27.3 Siri AI tools (Oliver 16 Dec: "update stuff to fit the new version"): every App Shortcut action is a tool on 27.3 with descriptions for the model, hotels show their branded card, and two new 27.3 actions, Check Hotel Prices (the model fills in the stay dates) and Compare Two Hotels | iPhone | ✓ | **new** |
 | N164 | iOS 27.3 app skills (choose a hotel, hotel prices, on the trip) in Skills.skillsbundle, copied into the app target's Copy Bundle Resources by the config plugin | iPhone | ✓ | **new** |
+| N165 | My Widget hotel photos Small or Large (Oliver 17 Dec: "I don't like how large the hotel image is... the option of small or large"): Small (the new default) shows each hotel as a row with a square photo, logo and score while the countdown and weather stay on the widget; Large keeps the big photo cards. iPhone and Android | iPhone + Android | ✓ | **new** |
 
 ## Already on phones by update (switch fully on with the build where noted)
 

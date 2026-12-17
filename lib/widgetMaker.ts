@@ -196,10 +196,12 @@ export function isHotelsBlock(b: WidgetBlock): boolean {
   return b === 'stops' || b === 'shortlist';
 }
 
-/** big photo cards unless the user asked for a list, or the hotels come after something else */
+/**
+ * big photo cards only when chosen; small photos are the default (Oliver 17 Dec: "I don't like how large the hotel image
+ * is... the option of small or large"). 'list' draws the small photos on 1.4.7 widgets.
+ */
 export function hotelsAsCards(r: Pick<WidgetRecipe, 'blocks' | 'hotelSize'>): boolean {
-  if (r.hotelSize) return r.hotelSize === 'big';
-  return r.blocks.length > 0 && isHotelsBlock(r.blocks[0]);
+  return r.hotelSize === 'big';
 }
 
 function nameFor(s: WidgetSubject, ctx: MakerContext): string {
@@ -225,7 +227,7 @@ export async function recipeFromText(text: string, ctx: MakerContext, base?: Wid
     'blocks, most important first, at most 4, only from: countdown (days to the trip or stay), flight (next flight), ' +
     'weather, score (StayOdds score), price (live price), packing, checkin, stops (the trip\'s hotels), shortlist (saved hotels). ' +
     'look: photo, dark, light or colour (a bright background in the accent colour). accent: coral, navy, gold, sea, forest or plum. ' +
-    'hotels: "big" (large photo cards, for "make the hotels/cards bigger") or "list" (small rows). ' +
+    'hotels: "big" (large photo cards, for "make the hotels/cards/photos bigger") or "list" (small photos, the usual). ' +
     'background: the hotel (H number) whose photo goes behind it, only if asked; leave it out otherwise. ' +
     'blocks may be [] for just the photo and the name. name: 1 to 3 words. ' +
     'Keep everything the request does not mention as it is now. Pick only what the request asks for. Never add anything else.';
@@ -565,7 +567,7 @@ export function resolveCustomWidgets(recipes: WidgetRecipe[], d: ResolveData): W
       }
       // never the same photo and logo twice: when a hotel card already shows the background's hotel, the place's own
       // photo goes behind instead, and the card carries the logo (it showed Moxy Tromsø's photo and logo twice)
-      if (hotelsAsCards(r) && rows?.length && !r.backgroundHotelId && rows.some((x) => (x.imageKey && x.imageKey === base.imageKey) || x.hotelId === base.photoHotelId)) {
+      if (rows?.length && !r.backgroundHotelId && rows.some((x) => (x.imageKey && x.imageKey === base.imageKey) || x.hotelId === base.photoHotelId)) {
         base.regionKey = base.regionKey ?? rows[0].regionKey;
         if (base.regionKey) {
           base.imageKey = undefined;

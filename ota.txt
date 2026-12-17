@@ -696,3 +696,4 @@ Plan a trip from a sentence is easy to find: a button in My trips (and the trip 
 17 Dec 2026: Add a flight searches by airports again (From, To and the date list every flight that day with that day's times; tap yours and it goes into the trip on those dates); a deleted trip's flights leave Flights, widgets and the Lock Screen
 17 Dec 2026: Add a flight has a calendar for the date and the keyboard closes once the airports are picked; flight lists and flight-number times now come from AeroDataBox for that exact date (BA612 shows Heathrow to Tromsø)
 17 Dec 2026: the trip planner's Add a flight opens the same sheet as the Flights tab, with the trip's airports and date filled in, and the flight you tap goes straight into that trip (train, car or ferry still open the old form)
+17 Dec 2026: Make a widget: Hotel photos Small or Large (Small is the default and keeps the countdown and weather on the widget; 1.4.7 draws the new small-photo rows)

@@ -45,6 +45,8 @@ export function widgetMakerAvailable(): boolean {
 type Size = 'small' | 'medium' | 'large';
 /** the Home Screen widgets draw hotel cards and the Colour look from 1.4.6; older builds keep the list and the dark look */
 const CARDS_READY = atLeastVersion(1, 4, 6);
+/** 1.4.7 widgets draw the hotels as rows with bigger square photos (the 'list' style) */
+const SMALL_PHOTOS_READY = atLeastVersion(1, 4, 7);
 const IOS = Platform.OS === 'ios';
 const SF_TO_ION: Record<string, keyof typeof Ionicons.glyphMap> = {
   'airplane.departure': 'airplane',
@@ -90,6 +92,29 @@ function HotelCard({ r, hotelsById, accent, unit, nameSize = 13 }: { r: NonNulla
   );
 }
 
+/** 1.4.7 small photos: a hotel as a row with a square picture, logo and score, as targets/widgets CustomPhotoRow draws it */
+function PhotoRow({ r, hotelsById, accent, unit, ink, thumb, nameSize = 13, scoreRight = false, detail = true }: { r: NonNullable<WidgetCustom['rows']>[number]; hotelsById: Map<string, Hotel>; accent: string; unit: number; ink: string; thumb: number; nameSize?: number; scoreRight?: boolean; detail?: boolean }) {
+  const h = r.hotelId ? hotelsById.get(r.hotelId) : undefined;
+  const uri = h ? widgetPhotoUrl(h) : null;
+  const t = thumb * unit;
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: (thumb >= 70 ? 12 : 8) * unit }}>
+      <View style={{ width: t, height: t, borderRadius: t * 0.18, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.15)' }}>
+        {uri ? <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
+      </View>
+      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+          {h && r.logoKey ? <BrandPlate brand={h.brand} hotelId={h.id} height={thumb >= 70 ? 13 : 11} maxWidth={70} /> : null}
+          {!scoreRight && r.value ? <Text style={{ color: accent, fontSize: nameSize * unit, fontWeight: '900' }}>{r.value}</Text> : null}
+        </View>
+        <Text numberOfLines={thumb >= 46 ? 2 : 1} style={[{ color: ink, fontSize: nameSize * unit, fontWeight: '800', lineHeight: nameSize * unit * 1.15 }, styles.textShadow]}>{r.title}</Text>
+        {detail && thumb >= 70 && r.detail ? <Text numberOfLines={1} style={[styles.tileDetail, { color: 'rgba(255,255,255,0.8)' }]}>{r.detail}</Text> : null}
+      </View>
+      {scoreRight && r.value ? <Text style={{ color: accent, fontSize: (thumb >= 70 ? 20 : 16) * unit, fontWeight: '900' }}>{r.value}</Text> : null}
+    </View>
+  );
+}
+
 function accentColour(w: WidgetCustom): string {
   if (w.look === 'light') return ORANGE;
   return ACCENTS.find((a) => a.id === w.accent)?.colour ?? '#FF8C5A';
@@ -112,6 +137,7 @@ function WidgetPreview({ w, size, hotelsById, width }: { w: WidgetCustom; size: 
   const colour = w.look === 'colour';
   const rows = w.rows ?? [];
   const cards = CARDS_READY && w.rowStyle === 'cards' && rows.length > 0;
+  const photoRows = !cards && SMALL_PHOTOS_READY && rows.length > 0;
   const ink = light ? '#000' : '#fff';
   const accent = accentColour(w);
   const hero = w.hero ?? w.tiles[0];
@@ -164,7 +190,7 @@ function WidgetPreview({ w, size, hotelsById, width }: { w: WidgetCustom; size: 
             {logoHotel ? <BrandPlate brand={logoHotel.brand} hotelId={logoHotel.id} height={15} maxWidth={90} bare={!photo} /> : null}
             <Text numberOfLines={2} style={[styles.title, { color: ink }, shadow]}>{w.title}</Text>
           </View>
-          {size !== 'small' && w.subtitle ? (
+          {size !== 'small' && !(photoRows && size === 'medium') && w.subtitle ? (
             <Text numberOfLines={2} style={[styles.subtitle, { color: light ? 'rgba(0,0,0,0.6)' : 'rgba(255,255,255,0.85)' }, shadow]}>{w.subtitle}</Text>
           ) : null}
         </View>
@@ -192,8 +218,53 @@ function WidgetPreview({ w, size, hotelsById, width }: { w: WidgetCustom; size: 
             )}
           </View>
         ) : null}
-        {!cards ? <View style={{ flex: 1 }} /> : null}
-        {cards ? null : !hero && rows.length && size !== 'large' ? (
+        {photoRows && size === 'small' ? (
+          <View style={{ flex: 1, gap: (hero ? 7 : 5) * unit }}>
+            {rows.slice(0, hero ? 2 : 3).map((r, i) => <PhotoRow key={i} r={r} hotelsById={hotelsById} accent={accent} unit={unit} ink={ink} thumb={hero ? 40 : 32} nameSize={12} detail={false} />)}
+            <View style={{ flex: 1 }} />
+            {hero ? (
+              <Text numberOfLines={1} style={[styles.smallLine, { color: light ? 'rgba(0,0,0,0.8)' : 'rgba(255,255,255,0.92)' }, shadow]}>
+                {hero.label} {heroValue(hero)}
+                {tiles[0] ? `  ·  ${tiles[0].label} ${tiles[0].value}` : ''}
+              </Text>
+            ) : null}
+          </View>
+        ) : photoRows && size === 'medium' ? (
+          <View style={{ flex: 1, flexDirection: 'row', gap: 12 * unit, marginTop: hero ? -4 : 0 }}>
+            {hero ? (
+              <View style={{ width: 98 * unit, justifyContent: 'flex-end' }}>
+                {heroView(30)}
+                {tiles[0] ? <Text numberOfLines={1} style={[styles.smallLine, { color: light ? 'rgba(0,0,0,0.8)' : 'rgba(255,255,255,0.92)' }, shadow]}>{tiles[0].value}</Text> : null}
+              </View>
+            ) : null}
+            {hero ? <View style={{ width: 1, backgroundColor: light ? 'rgba(0,0,0,0.18)' : 'rgba(255,255,255,0.18)', marginVertical: 4 }} /> : null}
+            <View style={{ flex: 1, justifyContent: 'center', gap: 10 * unit }}>
+              {rows.slice(0, 2).map((r, i) => <PhotoRow key={i} r={r} hotelsById={hotelsById} accent={accent} unit={unit} ink={ink} thumb={hero ? 46 : 52} scoreRight />)}
+            </View>
+          </View>
+        ) : photoRows ? (
+          (() => {
+            const top = [hero, ...tiles].filter(Boolean).slice(0, 3) as NonNullable<typeof hero>[];
+            const shown = rows.slice(0, top.length ? 3 : 4);
+            const thumb = shown.length <= 2 ? 84 : shown.length === 3 ? 62 : 52;
+            return (
+              <View style={{ flex: 1, gap: 8 * unit }}>
+                {top.length ? (
+                  <View style={{ flexDirection: 'row', gap: 8 * unit }}>
+                    {top.map((tl, i) => (
+                      <View key={i} style={{ flex: 1, minWidth: 0, flexDirection: 'row', borderRadius: 12, paddingHorizontal: 9, paddingVertical: 7, backgroundColor: light ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.14)' }}>{tileView(tl, i, 18)}</View>
+                    ))}
+                  </View>
+                ) : null}
+                <View style={{ flex: 1, justifyContent: 'space-evenly' }}>
+                  {shown.map((r, i) => <PhotoRow key={i} r={r} hotelsById={hotelsById} accent={accent} unit={unit} ink={ink} thumb={thumb} nameSize={thumb >= 70 ? 16 : 14} scoreRight />)}
+                </View>
+              </View>
+            );
+          })()
+        ) : null}
+        {!cards && !photoRows ? <View style={{ flex: 1 }} /> : null}
+        {cards || photoRows ? null : !hero && rows.length && size !== 'large' ? (
           <View style={{ gap: 6 }}>
             {rows.slice(0, size === 'small' ? 3 : 2).map((r, i) => {
               const h = r.hotelId ? hotelsById.get(r.hotelId) : undefined;
@@ -507,10 +578,10 @@ export default function WidgetMakerScreen() {
               <Text style={[styles.small, { color: secondary }]}>{t('Number 1 is the big one. Up to four, or none for just the photo.')}</Text>
               {CARDS_READY && recipe.blocks.some(isHotelsBlock) ? (
                 <>
-                  <Text style={[styles.h3, { color: label }]}>{t('Hotels')}</Text>
+                  <Text style={[styles.h3, { color: label }]}>{t('Hotel photos')}</Text>
                   <View style={styles.wrap}>
-                    <Chip label={t('Big photos')} icon="images-outline" on={hotelsAsCards(recipe)} onPress={() => change({ hotelSize: 'big' })} dark={isDark} />
-                    <Chip label={t('List')} icon="list-outline" on={!hotelsAsCards(recipe)} onPress={() => change({ hotelSize: 'list' })} dark={isDark} />
+                    <Chip label={t('Small')} icon="list-outline" on={!hotelsAsCards(recipe)} onPress={() => change({ hotelSize: 'list' })} dark={isDark} />
+                    <Chip label={t('Large')} icon="images-outline" on={hotelsAsCards(recipe)} onPress={() => change({ hotelSize: 'big' })} dark={isDark} />
                   </View>
                 </>
               ) : null}

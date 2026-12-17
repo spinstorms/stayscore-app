@@ -2227,13 +2227,33 @@ class MyWidgetProvider : AppWidgetProvider() {
     } else {
       views.setViewVisibility(R.id.cw_summary, View.GONE)
     }
+    // 1.4.7 small photos (Oliver 17 Dec: "the option of small or large"): on a short widget the hotels come first with
+    // their pictures and the big block shrinks to one line under the name; on a tall one the blocks stay and the
+    // hotels get big square pictures under them
+    val photoList = !cards && rows.isNotEmpty() && !tall
+    if (photoList) {
+      views.setViewVisibility(R.id.cw_hero_box, View.GONE)
+      views.setViewVisibility(R.id.cw_side, View.GONE)
+      views.setViewVisibility(R.id.cw_small_line, View.GONE)
+      views.setViewVisibility(R.id.cw_t3, View.GONE)
+      val line = if (hero == null) null else listOfNotNull("${jstr(hero, "label") ?: ""} ${valueOf(hero)}", t1?.let { "${jstr(it, "label") ?: ""} ${valueOf(it)}" }).joinToString("  ·  ")
+      views.setTextViewText(R.id.cw_summary, line ?: "")
+      views.setTextColor(R.id.cw_summary, ink)
+      views.setViewVisibility(R.id.cw_summary, if (line != null) View.VISIBLE else View.GONE)
+    }
+    val thumbDp = when {
+      cards -> 34f
+      photoList -> if (roomy) 50f else 40f
+      rows.size <= 2 -> 72f
+      else -> 52f
+    }
     val rowIds = listOf(
       listOf(R.id.cw_r1, R.id.cw_r1_photo, R.id.cw_r1_title, R.id.cw_r1_detail, R.id.cw_r1_value),
       listOf(R.id.cw_r2, R.id.cw_r2_photo, R.id.cw_r2_title, R.id.cw_r2_detail, R.id.cw_r2_value),
       listOf(R.id.cw_r3, R.id.cw_r3_photo, R.id.cw_r3_title, R.id.cw_r3_detail, R.id.cw_r3_value),
     )
     // the list: on a tall widget under the blocks; on any size when the hotels are all it shows
-    val showRows = !cards && (tall || noHero) && rows.isNotEmpty()
+    val showRows = !cards && rows.isNotEmpty()
     views.setViewVisibility(R.id.cw_rows, if (showRows) View.VISIBLE else View.GONE)
     rowIds.forEachIndexed { i, ids ->
       val r = rows.getOrNull(i)
@@ -2241,7 +2261,14 @@ class MyWidgetProvider : AppWidgetProvider() {
         views.setViewVisibility(ids[0], View.GONE)
       } else {
         views.setViewVisibility(ids[0], View.VISIBLE)
-        applyPhoto(views, ids[1], context, jstr(r, "imageKey"), regionArtFor(context, jstr(r, "regionKey"), R.drawable.widget_neutral), 200)
+        applyPhoto(views, ids[1], context, jstr(r, "imageKey"), regionArtFor(context, jstr(r, "regionKey"), R.drawable.widget_neutral), 300)
+        if (android.os.Build.VERSION.SDK_INT >= 31) {
+          views.setViewLayoutWidth(ids[1], thumbDp, android.util.TypedValue.COMPLEX_UNIT_DIP)
+          views.setViewLayoutHeight(ids[1], thumbDp, android.util.TypedValue.COMPLEX_UNIT_DIP)
+          views.setFloat(ids[2], "setTextSize", if (thumbDp >= 70f) 16f else 13f)
+          views.setFloat(ids[4], "setTextSize", if (thumbDp >= 70f) 20f else 15f)
+        }
+        views.setViewVisibility(ids[3], if (photoList && !roomy) View.GONE else View.VISIBLE)
         views.setTextViewText(ids[2], jstr(r, "title") ?: "")
         views.setTextColor(ids[2], ink)
         views.setTextViewText(ids[3], jstr(r, "detail") ?: "")

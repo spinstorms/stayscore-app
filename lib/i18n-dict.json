@@ -39921,5 +39921,18 @@
   "fa": "مقصد",
   "zh-Hans": "到达",
   "ko": "도착"
+ },
+ "Hotel photos": {
+  "es": "Fotos de hoteles",
+  "pt-BR": "Fotos dos hotéis",
+  "fr": "Photos des hôtels",
+  "de": "Hotelfotos",
+  "it": "Foto degli hotel",
+  "ar": "صور الفنادق",
+  "ja": "ホテルの写真",
+  "id": "Foto hotel",
+  "fa": "عکس‌های هتل",
+  "zh-Hans": "酒店照片",
+  "ko": "호텔 사진"
  }
 }

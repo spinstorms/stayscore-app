@@ -4101,6 +4101,52 @@ private struct CustomRowView: View {
   }
 }
 
+/// 1.4.7 (Oliver 17 Dec: "I prefer the smaller sizes", with a choice of small or large): a hotel as a row with a square
+/// photo, its logo and score on one line and the name under it, so the countdown and weather still fit beside it.
+private struct CustomPhotoRow: View {
+  let row: WidgetCustomRow
+  let accent: Color
+  let light: Bool
+  var thumb: CGFloat = 44
+  var nameSize: CGFloat = 13
+  var showDetail: Bool = true
+  /// the score big on the right (wide widgets) instead of beside the logo
+  var scoreRight: Bool = false
+  var body: some View {
+    HStack(spacing: thumb >= 70 ? 12 : 8) {
+      ZStack {
+        RoundedRectangle(cornerRadius: thumb * 0.18, style: .continuous).fill(Color.white.opacity(0.15))
+        if let img = SharedArtwork.picture(imageKey: row.imageKey, regionKey: row.regionKey) {
+          Color.clear.overlay(Image(uiImage: img).resizable().keepColoursWhenTinted().aspectRatio(contentMode: .fill)).clipped()
+        }
+      }
+      .frame(width: thumb, height: thumb)
+      .clipShape(RoundedRectangle(cornerRadius: thumb * 0.18, style: .continuous))
+      .shadow(color: .black.opacity(0.3), radius: 2, y: 1)
+      VStack(alignment: .leading, spacing: 2) {
+        HStack(spacing: 5) {
+          if SharedArtwork.logo(row.logoKey) != nil {
+            BrandLogoChip(logoKey: row.logoKey, height: thumb >= 70 ? 13 : 11, onPhoto: !light, maxWidthFactor: 5)
+          }
+          if !scoreRight && !row.value.isEmpty {
+            Text(row.value).font(.system(size: nameSize, weight: .black, design: .rounded)).monospacedDigit().foregroundStyle(accent).lineLimit(1)
+          }
+        }
+        // long names wrap onto a second line rather than shrinking ("The Westin Bora Bora Resort & Spa")
+        Text(row.title).font(.system(size: nameSize, weight: .heavy)).foregroundStyle(light ? Color.black : .white)
+          .lineLimit(thumb >= 46 ? 2 : 1).minimumScaleFactor(0.85).fixedSize(horizontal: false, vertical: true)
+        if showDetail && thumb >= 70, let d = row.detail, !d.isEmpty {
+          Text(d).font(.system(size: thumb >= 70 ? 12 : 11, weight: .semibold)).foregroundStyle(light ? Color.black.opacity(0.6) : .white.opacity(0.78)).lineLimit(1)
+        }
+      }
+      Spacer(minLength: 2)
+      if scoreRight && !row.value.isEmpty {
+        Text(row.value).font(.system(size: thumb >= 70 ? 20 : 16, weight: .black, design: .rounded)).foregroundStyle(accent).monospacedDigit().lineLimit(1)
+      }
+    }
+  }
+}
+
 /// 1.4.6 (Oliver 16 Dec: "it'd be nice if you could make the hotels bigger"): a hotel as a big photo card, its
 /// name and logo on the picture and the score in the corner.
 private struct CustomHotelCard: View {
@@ -4148,7 +4194,7 @@ struct MyWidgetView: View {
   private var heroTile: WidgetCustomTile? { w.hero ?? w.tiles.first }
   private var otherTiles: [WidgetCustomTile] { w.hero == nil ? Array(w.tiles.dropFirst()) : w.tiles }
   private var rows: [WidgetCustomRow] { w.rows ?? [] }
-  /// the hotels as big photo cards (1.4.6)
+  /// the hotels as big photo cards (1.4.6); "list" is the small photos (1.4.7)
   private var cards: Bool { w.rowStyle == "cards" && !rows.isEmpty }
   private var colour: Bool { w.look == "colour" }
 
@@ -4233,23 +4279,6 @@ struct MyWidgetView: View {
     .frame(maxHeight: .infinity)
   }
 
-  /// the hotels as a short list without the big block: names and scores
-  private func compactRows(_ n: Int, thumbs: Bool) -> some View {
-    VStack(alignment: .leading, spacing: 6) {
-      ForEach(Array(rows.prefix(n).enumerated()), id: \.offset) { _, r in
-        if thumbs {
-          CustomRowView(row: r, accent: accent, light: light)
-        } else {
-          HStack(spacing: 6) {
-            Text(r.title).font(.system(size: 13, weight: .heavy)).foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.8)
-            Spacer(minLength: 2)
-            Text(r.value).font(.system(size: 13, weight: .black, design: .rounded)).foregroundStyle(accent).monospacedDigit()
-          }
-        }
-      }
-    }
-  }
-
   private var small: some View {
     VStack(alignment: .leading, spacing: 4) {
       header
@@ -4258,9 +4287,17 @@ struct MyWidgetView: View {
           ForEach(Array(rows.prefix(2).enumerated()), id: \.offset) { _, r in CustomHotelCard(row: r, accent: accent, nameSize: 12) }
         }
         .frame(maxHeight: .infinity)
-      } else if heroTile == nil && !rows.isEmpty {
+      } else if !rows.isEmpty {
+        // 1.4.7 small photos: the hotels with their pictures, the countdown and the next block along the bottom
+        let n = heroTile == nil ? 3 : 2
+        VStack(alignment: .leading, spacing: n == 3 ? 5 : 7) {
+          ForEach(Array(rows.prefix(n).enumerated()), id: \.offset) { _, r in
+            CustomPhotoRow(row: r, accent: accent, light: light, thumb: n == 3 ? 32 : 40, nameSize: 12, showDetail: false)
+          }
+        }
+        .padding(.top, 2)
         Spacer(minLength: 0)
-        compactRows(3, thumbs: false)
+        summaryLine
       } else {
         Spacer(minLength: 0)
         smallBottom
@@ -4292,11 +4329,38 @@ struct MyWidgetView: View {
       .padding(14)
       .modifier(CustomShadow(on: !light)))
     }
-    if heroTile == nil && !rows.isEmpty {
-      return AnyView(VStack(alignment: .leading, spacing: 6) {
-        header
-        Spacer(minLength: 0)
-        compactRows(2, thumbs: true)
+    if !rows.isEmpty {
+      // 1.4.7 small photos: the big block on the left, the hotels with their pictures on the right
+      let list = VStack(alignment: .leading, spacing: 10) {
+        ForEach(Array(rows.prefix(2).enumerated()), id: \.offset) { _, r in
+          CustomPhotoRow(row: r, accent: accent, light: light, thumb: 52, nameSize: 13, scoreRight: true)
+        }
+      }
+      if heroTile == nil {
+        return AnyView(VStack(alignment: .leading, spacing: 6) {
+          header
+          Spacer(minLength: 0)
+          list
+          Spacer(minLength: 0)
+        }
+        .padding(14)
+        .modifier(CustomShadow(on: !light)))
+      }
+      return AnyView(HStack(spacing: 12) {
+        VStack(alignment: .leading, spacing: 3) {
+          header
+          Spacer(minLength: 0)
+          heroBlock(30)
+          if let t = otherTiles.first {
+            HStack(spacing: 4) {
+              if let sym = t.symbol { Image(systemName: sym).font(.system(size: 11, weight: .bold)).foregroundStyle(accent) }
+              Text(t.value).font(.system(size: 12, weight: .heavy)).foregroundStyle(ink.opacity(0.9)).lineLimit(1).minimumScaleFactor(0.75)
+            }
+          }
+        }
+        .frame(width: 112, alignment: .leading)
+        Rectangle().fill(ink.opacity(0.18)).frame(width: 1).padding(.vertical, 4)
+        list.frame(maxWidth: .infinity, maxHeight: .infinity)
       }
       .padding(14)
       .modifier(CustomShadow(on: !light)))
@@ -4339,6 +4403,38 @@ struct MyWidgetView: View {
         } else {
           cardRow(rows.prefix(2), nameSize: 18)
         }
+      }
+      .padding(16)
+      .modifier(CustomShadow(on: !light)))
+    }
+    if !rows.isEmpty {
+      // 1.4.7 small photos: every block as a tile across the top, then the hotels as rows with big square pictures
+      let top = Array(([heroTile].compactMap { $0 } + otherTiles).prefix(3))
+      let n = top.isEmpty ? 4 : 3
+      let shown = Array(rows.prefix(n))
+      let thumb: CGFloat = shown.count <= 2 ? 84 : shown.count == 3 ? 62 : 52
+      return AnyView(VStack(alignment: .leading, spacing: 8) {
+        header
+        if let sub = w.subtitle {
+          Text(sub).font(.system(size: 12, weight: .semibold)).foregroundStyle(ink.opacity(0.82)).lineLimit(1)
+        }
+        if !top.isEmpty {
+          HStack(spacing: 8) {
+            ForEach(Array(top.enumerated()), id: \.offset) { _, t in
+              CustomTileView(tile: t, accent: accent, light: light, valueSize: 18)
+                .padding(.horizontal, 9).padding(.vertical, 7)
+                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill((light ? Color.black : Color.white).opacity(0.12)))
+            }
+          }
+        }
+        VStack(alignment: .leading, spacing: 0) {
+          ForEach(Array(shown.enumerated()), id: \.offset) { _, r in
+            Spacer(minLength: 4)
+            CustomPhotoRow(row: r, accent: accent, light: light, thumb: thumb, nameSize: thumb >= 70 ? 16 : 14, scoreRight: true)
+          }
+          Spacer(minLength: 4)
+        }
+        .frame(maxHeight: .infinity)
       }
       .padding(16)
       .modifier(CustomShadow(on: !light)))
