@@ -1,3 +1,4 @@
+import { regionalPhotoForHotel } from '../lib/regionalPhotos';
 import { Ionicons } from '@expo/vector-icons';
 import { atLeastVersion } from '../lib/nativeVersion';
 import { Stack, useLocalSearchParams } from 'expo-router';
@@ -117,6 +118,8 @@ function WidgetPreview({ w, size, hotelsById, width }: { w: WidgetCustom; size: 
   const tiles = w.hero ? w.tiles : w.tiles.slice(1);
   const ph = w.photoHotelId ? hotelsById.get(w.photoHotelId) : undefined;
   const uri = ph ? widgetPhotoUrl(ph) : null;
+  // no hotel behind it (its card already shows that photo): the place's own photo, as the widget draws it
+  const regionPic = !uri && rows[0]?.hotelId ? regionalPhotoForHotel(rows[0].hotelId) : undefined;
   const unit = width / 360;
   const box = size === 'small' ? { width: 170 * unit, height: 170 * unit } : size === 'medium' ? { width: 360 * unit, height: 170 * unit } : { width: 360 * unit, height: 378 * unit };
   const shadow = light ? null : styles.textShadow;
@@ -147,7 +150,7 @@ function WidgetPreview({ w, size, hotelsById, width }: { w: WidgetCustom; size: 
 
   return (
     <View style={[styles.widget, box, { backgroundColor: light ? '#FAF6F0' : colour ? ACCENT_BRIGHT[w.accent ?? 'coral'] ?? ORANGE : ACCENT_DEEP[w.accent ?? 'coral'] ?? '#1D1916' }]}>
-      {photo && uri ? <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
+      {photo && (uri || regionPic) ? <Image source={uri ? { uri } : regionPic} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
       {photo ? (
         <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundImage: 'linear-gradient(to bottom, rgba(0,0,0,0.42) 0%, rgba(0,0,0,0.12) 42%, rgba(0,0,0,0.9) 100%)' } as never]} />
       ) : colour ? (
@@ -427,7 +430,7 @@ export default function WidgetMakerScreen() {
         <View style={[styles.askCard, { backgroundColor: card }]}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <Ionicons name="sparkles" size={18} color={accent} />
-            <Text numberOfLines={1} style={[styles.h2, { color: label, flex: 1 }]}>{recipe ? (isSaved ? t('Editing {0}', { 0: recipe.name }) : t('Change it')) : saved.length ? t('Make a new one') : t('What should it show?')}</Text>
+            <Text numberOfLines={1} style={[styles.h2, { color: label, flex: 1 }]}>{recipe ? (isSaved ? t('Editing {0}', { 0: preview?.title ?? recipe.name }) : t('Change it')) : saved.length ? t('Make a new one') : t('What should it show?')}</Text>
             {recipe ? (
               <Pressable onPress={() => { selectionTick(); setRecipe(null); setJustSaved(false); setText(''); }} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('New widget')} style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
                 <Ionicons name="add" size={16} color={accent} />

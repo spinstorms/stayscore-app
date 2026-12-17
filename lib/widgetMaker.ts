@@ -436,14 +436,17 @@ export function resolveCustomWidgets(recipes: WidgetRecipe[], d: ResolveData): W
 
       if (r.subject.kind === 'trip') {
         const tripId = r.subject.tripId;
-        const t = (tripId ? d.trips.find((x) => x.id === tripId) : null) ?? d.trips[0];
+        const own = tripId ? d.trips.find((x) => x.id === tripId) : undefined;
+        const t = own ?? d.trips[0];
         if (!t) {
           out.push({ ...base, title: r.name, subtitle: 'Add a trip in StayOdds', tiles: [{ label: 'Trip', value: 'No trip yet', symbol: 'suitcase' }], deepLink: 'stayodds://trips' });
           continue;
         }
         const first = t.stops[0];
         const { start, end } = tripWindow(t);
-        base.title = r.name || t.name;
+        // a widget that follows the next trip (or whose trip has gone, like the demo trip) takes that trip's name: it said
+        // "Grand Asia & Maldives" over Moxy Tromsø because the name was saved when the demo trip was next
+        base.title = own ? r.name || t.name : t.name;
         base.subtitle = [t.startLabel, t.stopCount ? `${t.stopCount} hotel${t.stopCount === 1 ? '' : 's'}` : null].filter(Boolean).join(' · ') || undefined;
         base.imageKey = first?.imageKey ?? t.imageKey;
         base.photoHotelId = first?.id;
@@ -559,6 +562,16 @@ export function resolveCustomWidgets(recipes: WidgetRecipe[], d: ResolveData): W
           base.regionKey = v.regionKey ?? base.regionKey;
           base.photoHotelId = bgHotel.id;
         }
+      }
+      // never the same photo and logo twice: when a hotel card already shows the background's hotel, the place's own
+      // photo goes behind instead, and the card carries the logo (it showed Moxy Tromsø's photo and logo twice)
+      if (hotelsAsCards(r) && rows?.length && !r.backgroundHotelId && rows.some((x) => (x.imageKey && x.imageKey === base.imageKey) || x.hotelId === base.photoHotelId)) {
+        base.regionKey = base.regionKey ?? rows[0].regionKey;
+        if (base.regionKey) {
+          base.imageKey = undefined;
+          base.photoHotelId = undefined;
+        }
+        base.logoKey = undefined;
       }
       // no blocks at all is just the photo and its name; blocks with nothing to show yet say so
       if (!tiles.length && !rows?.length && r.blocks.length) tiles.push({ label: 'StayOdds', value: 'Nothing yet', symbol: 'sparkles', detail: 'Add dates, flights or a price watch' });
