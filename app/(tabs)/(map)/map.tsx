@@ -43,6 +43,22 @@ import { openInMaps } from '../../../lib/openInMaps';
 import { loadGuestRanks } from '../../../lib/ranks';
 import { computeStayOdds, getTonePalette, isVisitedProperty } from '../../../lib/scoring';
 import { useStayOdds } from '../../../lib/store';
+import {
+  clearDatePrices,
+  PRICE_LIMIT,
+  pinPrice,
+  priceable,
+  priceHotels,
+  priceSteps,
+  setMaxPerNight,
+  setPriceDates,
+  shortMoney,
+  underCap,
+  useDatePrices,
+  datesShort,
+} from '../../../lib/datePrices';
+import { shortDate } from '../../../lib/dates';
+import { DateRangePicker } from '../../../components/DateRangePicker';
 import { resolveHotelPhotoSource } from '../../../lib/bundledMedia';
 import { Colors, Fonts, useThemeColors } from '../../../lib/theme';
 import type { Hotel } from '../../../lib/types';
@@ -372,9 +388,23 @@ export function WorldMapScreen() {
     [scopeBase, awards, awardMatch, dining, activeTripSet]
   );
 
+  // Prices for your dates (Oliver 17 Dec, Rovaniemi): live prices a night on the pins, and a price cap that hides
+  // hotels over it (or with no rooms those dates)
+  const dp = useDatePrices();
+  const [pricePickerOpen, setPricePickerOpen] = useState(false);
+  // where the price buttons stand on screen: pins keep out from under them, like the "Search this area" pill
+  const priceRowRef = useRef<React.ComponentRef<typeof View> | null>(null);
+  const [priceRect, setPriceRect] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
+  const priceFor = useCallback(
+    (h: Hotel) => pinPrice(h.id, dp),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [dp.prices, dp.currency]
+  );
+
   const visibleHotels = useMemo(
     () =>
       awardMatched.filter((h) => {
+        if (dp.maxPerNight != null && !underCap(h.id, dp)) return false;
         if (activeTripSet) return true;
         if (areaBounds) {
           return (
@@ -388,7 +418,8 @@ export function WorldMapScreen() {
         if (viewport.regionFilter && h.region !== viewport.regionFilter) return false;
         return true;
       }),
-    [awardMatched, viewport, areaBounds, activeTripSet]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [awardMatched, viewport, areaBounds, activeTripSet, dp.maxPerNight, dp.prices]
   );
 
   // Auto-fit map bounds whenever plotting a specific Trip on the full map
@@ -425,6 +456,26 @@ export function WorldMapScreen() {
     },
     [setLastMapCamera]
   );
+
+  // the hotels on screen the live price service can price, nearest the middle first
+  const onScreenPriceable = useMemo(() => {
+    const b = pendingAreaBounds ?? areaBounds;
+    const list = awardMatched.filter(
+      (h) => priceable(h) && (!b || (h.lat >= b.minLat && h.lat <= b.maxLat && h.lng >= b.minLng && h.lng <= b.maxLng))
+    );
+    if (!b) return list;
+    const cy = (b.minLat + b.maxLat) / 2;
+    const cx = (b.minLng + b.maxLng) / 2;
+    return list.sort((a, z) => Math.hypot(a.lat - cy, a.lng - cx) - Math.hypot(z.lat - cy, z.lng - cx));
+  }, [awardMatched, pendingAreaBounds, areaBounds]);
+  const unpricedHere = onScreenPriceable.filter((h) => !(h.id in dp.prices)).length;
+  const pricedHere = onScreenPriceable.filter((h) => h.id in dp.prices);
+  const withRoomsHere = pricedHere.filter((h) => dp.prices[h.id]).length;
+  const steps = priceSteps(dp);
+  const priceHere = useCallback(() => {
+    lightImpact();
+    priceHotels(onScreenPriceable);
+  }, [onScreenPriceable]);
 
   const handleApplySearchArea = useCallback(() => {
     if (!pendingAreaBounds) return;
@@ -1046,6 +1097,13 @@ export function WorldMapScreen() {
             <Text style={[styles.selectedLoc, cardTheme.loc]} numberOfLines={2}>
               {[hotel.location, hotel.country].filter(Boolean).join(", ")}
             </Text>
+            {dp.dates && hotel.id in dp.prices ? (
+              <Text style={[styles.selectedLoc, cardTheme.loc, { fontWeight: '700', marginTop: 3 }]} numberOfLines={1}>
+                {dp.prices[hotel.id]
+                  ? `${shortMoney(dp.prices[hotel.id]!.perNight, dp.currency)} ${t('a night')} · ${t('{0} total', { 0: shortMoney(dp.prices[hotel.id]!.total, dp.currency) })}`
+                  : t('No rooms {0}', { 0: datesShort(dp.dates) })}
+              </Text>
+            ) : null}
           </View>
 
           <View style={styles.oddsRing}>
@@ -1152,6 +1210,7 @@ export function WorldMapScreen() {
           index,
         })}
         renderItem={({ item }) => renderHotelCardItem(item, carouselCardWidth)}
+        extraData={dp}
       />
     );
   };
@@ -1246,6 +1305,11 @@ export function WorldMapScreen() {
                 {[hotel.location, hotel.country].filter(Boolean).join(", ")}
                 {hotel.brand ? ` • ${hotel.brand}` : ''}
               </Text>
+              {dp.dates && dp.prices[hotel.id] ? (
+                <Text style={[styles.stayRowSub, { fontWeight: '800', color: '#E8501A' }]} numberOfLines={1}>
+                  {`${shortMoney(dp.prices[hotel.id]!.perNight, dp.currency)} ${t('a night')}`}
+                </Text>
+              ) : null}
             </View>
             <Ionicons
               name="navigate-outline"
@@ -1381,6 +1445,7 @@ export function WorldMapScreen() {
           }}
           colorFor={colorFor}
           scoreFor={scoreFor}
+          priceFor={priceFor}
           bounds={viewport}
           initialCamera={lastMapCamera}
           onCameraMove={handleCameraMove}
@@ -1394,7 +1459,11 @@ export function WorldMapScreen() {
           places={aroundIsOpen ? aroundPlaces : undefined}
           onPlacePress={handleAroundPlacePress}
           focusId={aroundIsOpen && around ? around.stay.id : null}
-          avoidRects={searchPillOn && !filtersOpen && !awardsOpen && searchRect ? [searchRect] : undefined}
+          avoidRects={
+            filtersOpen || awardsOpen
+              ? undefined
+              : [...(searchPillOn && searchRect ? [searchRect] : []), ...(priceRect && !activeTripSet && !aroundIsOpen ? [priceRect] : [])]
+          }
         />
       ) : (
         <DotMap
@@ -1412,9 +1481,95 @@ export function WorldMapScreen() {
     </View>
   );
 
+  const priceChip = (label: string, onPress: () => void, opts?: { icon?: React.ComponentProps<typeof Ionicons>['name']; strong?: boolean; a11y?: string }) => (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={opts?.a11y ?? label}>
+      <GlassSurface
+        style={styles.reopenPillGlass}
+        fallbackBackground={opts?.strong ? 'rgba(27, 26, 23, 0.94)' : 'rgba(255, 250, 245, 0.94)'}
+        fallbackBorderColor={opts?.strong ? 'rgba(255, 255, 255, 0.25)' : 'rgba(232, 80, 26, 0.35)'}
+        tintColor={opts?.strong ? 'rgba(27, 26, 23, 0.86)' : 'rgba(255, 250, 245, 0.86)'}
+        colorScheme={opts?.strong ? 'dark' : 'light'}
+        interactive
+      >
+        {opts?.icon ? <Ionicons name={opts.icon} size={14} color={opts?.strong ? '#FFFFFF' : '#E8501A'} /> : null}
+        <Text style={[styles.reopenPillText, { color: opts?.strong ? '#FFFFFF' : '#1B1A17' }]}>{label}</Text>
+      </GlassSurface>
+    </Pressable>
+  );
+  const datesLabel = datesShort(dp.dates);
+  const anyPriced = Object.keys(dp.prices).length > 0;
+  const datePriceRow = activeTripSet || aroundIsOpen ? null : (
+    <View
+      ref={priceRowRef}
+      onLayout={() =>
+        priceRowRef.current?.measureInWindow((x, y, w, h) => {
+          if (w > 0 && h > 0) setPriceRect({ x, y, w, h });
+        })
+      }
+      style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, marginTop: searchPillOn || areaBounds ? 8 : 0, paddingHorizontal: 12 }}
+    >
+      {!anyPriced ? (
+        dp.loading ? (
+          priceChip(t('Checking prices…'), () => undefined, { icon: 'hourglass-outline' })
+        ) : dp.dates ? (
+          <>
+            {priceChip(t('Prices for {0}', { 0: datesLabel }), priceHere, { icon: 'pricetag', strong: true })}
+            {priceChip(t('Dates'), () => setPricePickerOpen(true), { icon: 'calendar-outline', a11y: t('Change dates') })}
+          </>
+        ) : (
+          priceChip(t('Prices for your dates'), () => setPricePickerOpen(true), { icon: 'pricetag', strong: true })
+        )
+      ) : (
+        <>
+          {priceChip(
+            dp.loading
+              ? t('Checking prices…')
+              : pricedHere.length
+                ? t('{0} · {1} of {2} free', { 0: datesLabel, 1: withRoomsHere, 2: pricedHere.length })
+                : datesLabel,
+            () => setPricePickerOpen(true),
+            { icon: 'calendar-outline', a11y: t('Change dates') }
+          )}
+          {steps.length
+            ? priceChip(
+                dp.maxPerNight == null ? t('Any price') : t('Under {0}', { 0: shortMoney(dp.maxPerNight, dp.currency) }),
+                () => {
+                  lightImpact();
+                  const order: (number | null)[] = [null, ...steps];
+                  const i = order.indexOf(dp.maxPerNight);
+                  setMaxPerNight(order[(i + 1) % order.length]);
+                },
+                { icon: 'funnel-outline', strong: dp.maxPerNight != null, a11y: t('Price a night, tap to change') }
+              )
+            : null}
+          {unpricedHere > 0 && !dp.loading
+            ? priceChip(t('Price {0} more here', { 0: Math.min(unpricedHere, PRICE_LIMIT) }), priceHere, { icon: 'refresh' })
+            : null}
+          {priceChip('', () => {
+            lightImpact();
+            clearDatePrices();
+          }, { icon: 'close', a11y: t('Hide prices') })}
+        </>
+      )}
+      {dp.busy ? <Text style={{ width: '100%', textAlign: 'center', color: '#FFFFFF', fontSize: 12.5, fontWeight: '700', textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 4 }}>{t('Live prices are busy right now. Try again later.')}</Text> : null}
+      <DateRangePicker
+        visible={pricePickerOpen}
+        checkin={dp.dates?.checkin}
+        checkout={dp.dates?.checkout}
+        onClose={() => setPricePickerOpen(false)}
+        onDone={(ci, co) => {
+          setPricePickerOpen(false);
+          const d = { checkin: ci, checkout: co, adults: dp.dates?.adults ?? 2 };
+          setPriceDates(d);
+          priceHotels(onScreenPriceable, d);
+        }}
+      />
+    </View>
+  );
+
   const searchAreaPill =
     // hidden while the filter panel is open: it sat on the Verified and Awards chips (QA 12 Dec, final)
-    (showSearchArea || areaBounds) && !filtersOpen && !awardsOpen ? (
+    !filtersOpen && !awardsOpen ? (
       <View
         pointerEvents="box-none"
         style={{
@@ -1477,6 +1632,7 @@ export function WorldMapScreen() {
             </GlassSurface>
           </Pressable>
         ) : null}
+        {datePriceRow}
       </View>
     ) : null;
 

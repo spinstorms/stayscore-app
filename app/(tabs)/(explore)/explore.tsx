@@ -45,6 +45,9 @@ import { SearchSuggestions } from '../../../components/SearchSuggestions';
 import { AskStayOdds } from '../../../components/AskStayOdds';
 import { useOnDeviceAI } from '../../../lib/onDeviceAI';
 import { dkTone } from '../../../lib/appearance';
+import { clearDatePrices, PRICE_LIMIT, priceable, priceHotels, priceSteps, setMaxPerNight, setPriceDates, shortMoney, underCap, useDatePrices, datesShort } from '../../../lib/datePrices';
+import { shortDate } from '../../../lib/dates';
+import { DateRangePicker } from '../../../components/DateRangePicker';
 
 /** Words people add around a place ("hotels in Orlando") that no hotel's own text starts with. */
 const SEARCH_FILLER = new Set(['hotel', 'hotels', 'in', 'near', 'the', 'a', 'an', 'at', 'for', 'of', 'to', 'and', '&', 'best', 'top', 'stay', 'stays', 'where', 'show', 'me', 'find', 'around']);
@@ -306,6 +309,18 @@ export function StayOddsHomeScreen() {
           a.name.localeCompare(b.name);
       });
   }, [scopedHotels, region, feature, selectedMonth, listSearch]);
+
+  // Prices for your dates on search results (Oliver 17 Dec, Rovaniemi): the first PRICE_LIMIT results priced on a tap,
+  // the price a night on each card, and a price cap that hides hotels over it
+  const dp = useDatePrices();
+  const [pricePickerOpen, setPricePickerOpen] = useState(false);
+  const shownResults = useMemo(
+    () => (dp.maxPerNight == null ? filtered : filtered.filter((h) => underCap(h.id, dp))),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [filtered, dp.maxPerNight, dp.prices]
+  );
+  const searching = listSearch.trim().length > 0;
+  const resultsPriceable = useMemo(() => filtered.filter(priceable), [filtered]);
 
   // a new search starts at the top of the list (it used to stay wherever you had scrolled to)
   const listRef = useRef<FlatList<Hotel>>(null);
@@ -627,6 +642,18 @@ export function StayOddsHomeScreen() {
               {[h.location, h.country].filter(Boolean).join(", ")}
               {h.brand ? ` · ${h.brand}` : ''}
             </Text>
+            {h.id in dp.prices && dp.dates ? (
+              dp.prices[h.id] ? (
+                <Text style={{ fontSize: 13, color: sc.ink, marginTop: 4, fontWeight: '600' }} numberOfLines={1}>
+                  <Text style={{ fontWeight: '900', color: sc.deep }}>{shortMoney(dp.prices[h.id]!.perNight, dp.currency)}</Text>
+                  {` ${t('a night')} · ${t('{0} total', { 0: shortMoney(dp.prices[h.id]!.total, dp.currency) })}`}
+                </Text>
+              ) : (
+                <Text style={{ fontSize: 12.5, color: sc.muted, marginTop: 4, fontWeight: '600' }}>
+                  {t('No rooms {0}', { 0: `${shortDate(dp.dates.checkin)} – ${shortDate(dp.dates.checkout)}` })}
+                </Text>
+              )
+            ) : null}
           </View>
 
           <Pressable accessibilityRole="button"
@@ -1700,6 +1727,77 @@ export function StayOddsHomeScreen() {
           </ScrollView>
         </>
       ) : null}
+      {searching && resultsPriceable.length ? (() => {
+        const dl = datesShort(dp.dates);
+        const unpriced = resultsPriceable.filter((h) => !(h.id in dp.prices)).length;
+        const priced = resultsPriceable.filter((h) => h.id in dp.prices);
+        const steps = priceSteps(dp);
+        const chip = (label: string, onPress: () => void, icon: React.ComponentProps<typeof Ionicons>['name'], strong = false, a11y?: string) => (
+          <Pressable
+            key={a11y ?? label}
+            onPress={onPress}
+            accessibilityRole="button"
+            accessibilityLabel={a11y ?? label}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 6,
+              paddingHorizontal: 12,
+              paddingVertical: 8,
+              borderRadius: 999,
+              backgroundColor: strong ? '#1B1A17' : isDark ? dkTone('#2B2521') : '#FFFFFF',
+              borderWidth: 1,
+              borderColor: strong ? '#1B1A17' : isDark ? dkTone('#342B24') : '#F2D7C3',
+            }}
+          >
+            <Ionicons name={icon} size={14} color={strong ? '#FFFFFF' : '#E8501A'} />
+            {label ? <Text style={{ fontSize: 13, fontWeight: '800', color: strong ? '#FFFFFF' : colors.inkPrimary }}>{label}</Text> : null}
+          </Pressable>
+        );
+        return (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
+            {dp.loading
+              ? chip(t('Checking prices…'), () => undefined, 'hourglass-outline')
+              : !priced.length
+                ? dp.dates
+                  ? [
+                      chip(t('Prices for {0}', { 0: dl }), () => priceHotels(resultsPriceable), 'pricetag', true),
+                      chip(t('Dates'), () => setPricePickerOpen(true), 'calendar-outline', false, t('Change dates')),
+                    ]
+                  : chip(t('Prices for your dates'), () => setPricePickerOpen(true), 'pricetag', true)
+                : [
+                    chip(t('{0} · {1} of {2} free', { 0: dl, 1: priced.filter((h) => dp.prices[h.id]).length, 2: priced.length }), () => setPricePickerOpen(true), 'calendar-outline', false, t('Change dates')),
+                    steps.length
+                      ? chip(
+                          dp.maxPerNight == null ? t('Any price') : t('Under {0}', { 0: shortMoney(dp.maxPerNight, dp.currency) }),
+                          () => {
+                            const order: (number | null)[] = [null, ...steps];
+                            setMaxPerNight(order[(order.indexOf(dp.maxPerNight) + 1) % order.length]);
+                          },
+                          'funnel-outline',
+                          dp.maxPerNight != null,
+                          t('Price a night, tap to change')
+                        )
+                      : null,
+                    unpriced > 0 ? chip(t('Price {0} more', { 0: Math.min(unpriced, PRICE_LIMIT) }), () => priceHotels(resultsPriceable), 'refresh') : null,
+                    chip('', clearDatePrices, 'close', false, t('Hide prices')),
+                  ]}
+            {dp.busy ? <Text style={{ width: '100%', fontSize: 12.5, color: colors.inkSecondary }}>{t('Live prices are busy right now. Try again later.')}</Text> : null}
+            <DateRangePicker
+              visible={pricePickerOpen}
+              checkin={dp.dates?.checkin}
+              checkout={dp.dates?.checkout}
+              onClose={() => setPricePickerOpen(false)}
+              onDone={(ci, co) => {
+                setPricePickerOpen(false);
+                const d = { checkin: ci, checkout: co, adults: dp.dates?.adults ?? 2 };
+                setPriceDates(d);
+                priceHotels(resultsPriceable, d);
+              }}
+            />
+          </View>
+        );
+      })() : null}
     </View>
   );
 
@@ -1775,13 +1873,13 @@ export function StayOddsHomeScreen() {
         >
           <FlatList
             ref={listRef}
-            data={filtered}
+            data={shownResults}
             keyboardDismissMode="on-drag"
             keyboardShouldPersistTaps="handled"
             onScrollToIndexFailed={(info) => listRef.current?.scrollToOffset({ offset: info.averageItemLength * info.index, animated: false })}
             keyExtractor={(item) => item.id}
             renderItem={renderResult}
-            extraData={resultsStale}
+            extraData={[resultsStale, dp]}
             ListHeaderComponent={listHeader}
             ListEmptyComponent={emptyList}
             ListFooterComponent={listFooter}
@@ -1928,13 +2026,13 @@ export function StayOddsHomeScreen() {
       {iosToolbar}
       <FlatList
         ref={listRef}
-        data={filtered}
+        data={shownResults}
         keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
         onScrollToIndexFailed={(info) => listRef.current?.scrollToOffset({ offset: info.averageItemLength * info.index, animated: false })}
         keyExtractor={(item) => item.id}
         renderItem={renderResult}
-        extraData={resultsStale}
+        extraData={[resultsStale, dp]}
         ListHeaderComponent={listHeader}
         ListEmptyComponent={emptyList}
         ListFooterComponent={listFooter}

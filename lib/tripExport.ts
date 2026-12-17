@@ -287,6 +287,78 @@ export function getCachedLiveStopRate(
   return liveStopRateCache.has(k) ? liveStopRateCache.get(k) : undefined;
 }
 
+/** one hotel's answer from live-hotel-rates, or null when it has no rooms */
+function parseLiveRate(r: any, currency: TripCurrencyCode, fetchedAt?: unknown): LiveStopRate | null {
+  if (!(r && typeof r.total === 'number' && Number.isFinite(r.total) && r.total > 0)) return null;
+  const nights = Math.max(1, Number(r.nights || 1));
+  const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(v) : undefined);
+  const parsed: LiveStopRate = {
+    total: Math.round(r.total),
+    perNight: Math.round(r.perNight || r.total / nights),
+    nights,
+    currency,
+    refundable: Boolean(r.refundable),
+    prepaid: num(r.prepaid),
+    payAtHotel: num(r.payAtHotel),
+    fees: Array.isArray(r.fees) ? r.fees.filter((f: any) => f && typeof f.amount === 'number') : undefined,
+    room: typeof r.room === 'string' ? r.room : undefined,
+    board: typeof r.board === 'string' ? r.board : undefined,
+    offers: num(r.offers),
+    flexibleTotal: num(r.flexibleTotal) ?? null,
+    breakfastTotal: num(r.breakfastTotal) ?? null,
+    lowestWholesale: num(r.lowestWholesale),
+    fetchedAt: typeof fetchedAt === 'string' ? fetchedAt : new Date().toISOString(),
+  };
+  return parsed;
+}
+
+/**
+ * Prices for many hotels at once (the map's "Prices for your dates", search results): the service takes five hotels a
+ * call, so twelve Rovaniemi hotels are three calls. Answers land in the same cache as the hotel page's dates box, so
+ * opening a priced hotel shows its price straight away. A hotel with no rooms is remembered as null; a failed or
+ * capped call is not remembered, so a later look asks again.
+ */
+export async function fetchLiveStopRates(
+  ids: string[],
+  checkIn: string,
+  checkOut: string,
+  currency: TripCurrencyCode,
+  adults = 2
+): Promise<Record<string, LiveStopRate | null>> {
+  const out: Record<string, LiveStopRate | null> = {};
+  const todo: string[] = [];
+  for (const id of Array.from(new Set(ids.filter(Boolean)))) {
+    const k = liveStopRateKey(id, checkIn, checkOut, currency);
+    if (liveStopRateCache.has(k)) out[id] = liveStopRateCache.get(k) ?? null;
+    else todo.push(id);
+  }
+  const batches: string[][] = [];
+  for (let i = 0; i < todo.length; i += 5) batches.push(todo.slice(i, i + 5));
+  await Promise.all(
+    batches.map(async (batch) => {
+      try {
+        const url =
+          `${LIVE_HOTEL_RATES_URL}?hotel_ids=${encodeURIComponent(batch.join(','))}` +
+          `&checkin=${encodeURIComponent(checkIn)}&checkout=${encodeURIComponent(checkOut)}` +
+          `&adults=${adults}&currency=${encodeURIComponent(currency)}`;
+        const res = await fetch(url, { headers: { Accept: 'application/json' } });
+        if (!res.ok) return;
+        const data = await res.json();
+        liveRatesCapped = data?.status === 'cap_reached';
+        if (liveRatesCapped || !data?.rates) return;
+        for (const id of batch) {
+          const parsed = parseLiveRate(data.rates[id], currency, data.fetchedAt);
+          liveStopRateCache.set(liveStopRateKey(id, checkIn, checkOut, currency), parsed);
+          out[id] = parsed;
+        }
+      } catch {
+        /* not remembered: asks again next time */
+      }
+    })
+  );
+  return out;
+}
+
 /** Fetch real-time multi-night hotel price from StayOdds live-hotel-rates edge function. */
 export async function fetchLiveStopRate(
   nuiteeHotelId: string,
@@ -315,27 +387,8 @@ export async function fetchLiveStopRate(
     // live rooms returned" for 18-20 Dec): not "no rooms", and not remembered, so a later look asks again
     liveRatesCapped = data?.status === 'cap_reached';
     if (liveRatesCapped) return null;
-    const r = data?.rates?.[nuiteeHotelId];
-    if (r && typeof r.total === 'number' && Number.isFinite(r.total) && r.total > 0) {
-      const nights = Math.max(1, Number(r.nights || 1));
-      const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(v) : undefined);
-      const parsed: LiveStopRate = {
-        total: Math.round(r.total),
-        perNight: Math.round(r.perNight || r.total / nights),
-        nights,
-        currency,
-        refundable: Boolean(r.refundable),
-        prepaid: num(r.prepaid),
-        payAtHotel: num(r.payAtHotel),
-        fees: Array.isArray(r.fees) ? r.fees.filter((f: any) => f && typeof f.amount === 'number') : undefined,
-        room: typeof r.room === 'string' ? r.room : undefined,
-        board: typeof r.board === 'string' ? r.board : undefined,
-        offers: num(r.offers),
-        flexibleTotal: num(r.flexibleTotal) ?? null,
-        breakfastTotal: num(r.breakfastTotal) ?? null,
-        lowestWholesale: num(r.lowestWholesale),
-        fetchedAt: typeof data?.fetchedAt === 'string' ? data.fetchedAt : new Date().toISOString(),
-      };
+    const parsed = parseLiveRate(data?.rates?.[nuiteeHotelId], currency, data?.fetchedAt);
+    if (parsed) {
       liveStopRateCache.set(k, parsed);
       return parsed;
     }

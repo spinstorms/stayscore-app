@@ -683,3 +683,4 @@ Trips opens on the full planner (journal from its tile), Rate Scout no-prices ca
 2026-12-16T22:40:36Z Everything StayOdds can do: one page listing every feature, from Settings and the Guide
 2026-12-16T22:41:40Z Hotel page: See the entrance before you arrive moved up, first under the scores
 2026-12-16 23:25 Make a widget keeps what the sentence asks for (countdown with the weather now shows the weather)
+2026-12-17T00:48:53Z Prices for your dates: live prices a night on the Map's pins and hotel cards and in Explore search results, with a price filter (Rovaniemi request)

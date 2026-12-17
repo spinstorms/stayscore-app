@@ -95,6 +95,7 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
       initialCamera: persistedCamera,
       onCameraMove,
       scoreFor,
+      priceFor,
       mapStyle,
       satellite,
       pinKind,
@@ -388,9 +389,13 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
       [pinKind]
     );
 
+    // a price a night for your dates (Map's "Prices for your dates"): it rides on the plate beside the % and replaces
+    // the % on the small pills. Plates and the overlap spacing are worked out again when prices arrive.
+    const resolvePrice = useCallback((h: (typeof hotels)[number]): string | null => (priceFor ? priceFor(h) : null), [priceFor]);
     const resolveScore = useCallback(
       (h: (typeof hotels)[number]): number | null => (scoreFor ? scoreFor(h) : null),
-      [scoreFor]
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+      [scoreFor, priceFor]
     );
 
     const iconForKind = useCallback(
@@ -413,7 +418,7 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
       (h: (typeof hotels)[number], selected: boolean) =>
         quantizedZoom < 5
           ? { w: 50, up: 14, down: 14 }
-          : plateBoxFor({ id: h.id, brand: h.brand, name: h.name, pct: resolveScore(h), selected }),
+          : plateBoxFor({ id: h.id, brand: h.brand, name: h.name, pct: resolveScore(h), price: resolvePrice(h), selected }),
       [quantizedZoom, resolveScore]
     );
     // the hotel the map is about: the Around [hotel] stay while its places are up, else the picked one. Its plate is
@@ -479,7 +484,7 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
         const q = project(it.lat, it.lng);
         if (!q) return true;
         const { x, y } = q;
-        const box = plateBoxFor({ id: it.id, brand: it.hotel.brand, name: it.hotel.name, pct: it.scorePct, selected: it.id === selectedId });
+        const box = plateBoxFor({ id: it.id, brand: it.hotel.brand, name: it.hotel.name, pct: it.scorePct, price: resolvePrice(it.hotel), selected: it.id === selectedId });
         if (y - box.up < band.top || y > band.bottom || x - box.w / 2 < band.left || x + box.w / 2 > band.right) return true;
         // the focused hotel's plate stays even under the "Search this area" pill (it is what the map is about)
         // (only an Around hotel: a hotel that is merely picked moves clear instead; QA 12 Dec, final: Siri Sala's plate
@@ -499,7 +504,7 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
       };
       return { plateOut, pinOut, at, project };
       // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [restCam, coverInsets?.top, coverInsets?.bottom, coverInsets?.left, coverInsets?.right, winW, winH, safeInsets.top, safeInsets.bottom, selectedId, anchorId, JSON.stringify(avoidRects ?? null), leading]);
+    }, [restCam, coverInsets?.top, coverInsets?.bottom, coverInsets?.left, coverInsets?.right, winW, winH, safeInsets.top, safeInsets.bottom, selectedId, anchorId, JSON.stringify(avoidRects ?? null), leading, resolvePrice]);
     // A side panel opening or closing (iPad, open Duo) moves the open part of the map: what was in the middle of it
     // stays in the middle (QA 12 Dec, retest: opening the stays panel left the Bali pins underneath it)
     const prevSidesRef = useRef<{ left: number; right: number; lead: number } | null>(null);
@@ -545,7 +550,7 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
           it.type === 'cluster'
             ? { w: 18 + 9 * String(it.count).length, up: 17, down: 17 }
             : quantizedZoom >= 5
-              ? plateBoxFor({ id: it.id, brand: it.hotel.brand, name: it.hotel.name, pct: it.scorePct, selected: it.id === anchorId })
+              ? plateBoxFor({ id: it.id, brand: it.hotel.brand, name: it.hotel.name, pct: it.scorePct, price: resolvePrice(it.hotel), selected: it.id === anchorId })
               : { w: 50, up: 14, down: 14 },
         anchorId
       );
@@ -562,10 +567,10 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
         // Apple HIG (Maps): "clearly identify elements that people select": the picked hotel's plate gets the
         // orange outline. Only that one plate is redrawn (the others come from the cache), and the hotel card opens
         // straight away without waiting for it.
-        return { id: it.id, brand: it.hotel.brand, name: it.hotel.name, pct: it.scorePct, selected: it.id === selectedId };
+        return { id: it.id, brand: it.hotel.brand, name: it.hotel.name, pct: it.scorePct, price: resolvePrice(it.hotel), selected: it.id === selectedId };
       });
       // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [clusterItems, quantizedZoom, selectedId, anchorId, view]);
+    }, [clusterItems, quantizedZoom, selectedId, anchorId, view, resolvePrice]);
     const { icons: plateIcons, factory: plateFactory } = useLogoPinIcons(plateItems, plateItems.length > 0);
 
     // pins drawn on the map: plates (already inside the open part) and pills, bubbles whose middle is in the open part
@@ -603,7 +608,7 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
         if (view?.pinOut(pl.lat, pl.lng)) continue;
         const w = pillW(pl.label);
         const onHotel = plates.find((h) => {
-          const box = plateBoxFor({ id: h.id, brand: h.hotel.brand, name: h.hotel.name, pct: h.scorePct, selected: h.id === selectedId });
+          const box = plateBoxFor({ id: h.id, brand: h.hotel.brand, name: h.hotel.name, pct: h.scorePct, price: resolvePrice(h.hotel), selected: h.id === selectedId });
           return touch(h, box.w, box.up, true, pl, w);
         });
         if (onHotel) {
@@ -628,7 +633,7 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
             const sw = pillW(pl.label) + 22;
             const onPlate = (q: { lat: number; lng: number }) =>
               plates.some((o) => {
-                const box = plateBoxFor({ id: o.id, brand: o.hotel.brand, name: o.hotel.name, pct: o.scorePct, selected: o.id === selectedId });
+                const box = plateBoxFor({ id: o.id, brand: o.hotel.brand, name: o.hotel.name, pct: o.scorePct, price: resolvePrice(o.hotel), selected: o.id === selectedId });
                 return touch(o, box.w, box.up, true, q, sw);
               });
             if (view?.pinOut(spot.lat, spot.lng) || onPlate(spot)) {
@@ -842,7 +847,8 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
             : item.kind === 'ours'
               ? '#C2410C'
               : '#E8501A';
-        const pillText = item.scorePct != null ? `${item.scorePct}%` : '★';
+        const pillPrice = resolvePrice(item.hotel);
+        const pillText = pillPrice ?? (item.scorePct != null ? `${item.scorePct}%` : '★');
         const plate = plateIcons[item.id];
         if (plate) {
           return { id: `logo:${item.id}`, coordinates: { latitude: item.lat, longitude: item.lng }, text: '', icon: plate.ref, anchor: plate.anchor };
@@ -927,7 +933,8 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
         };
       }
       const isSelected = item.id === selectedId;
-      const pct = item.scorePct != null ? `${item.scorePct}% · ` : '';
+      const gPrice = resolvePrice(item.hotel);
+      const pct = `${item.scorePct != null ? `${item.scorePct}% · ` : ''}${gPrice ? `${gPrice} · ` : ''}`;
       const plate = plateIcons[item.id];
       return {
         id: plate ? `logo:${item.id}` : item.id,

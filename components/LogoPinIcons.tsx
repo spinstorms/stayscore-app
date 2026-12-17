@@ -18,6 +18,8 @@ export type LogoPinItem = {
   brand?: string | null;
   name: string;
   pct?: number | null;
+  /** the price a night for the chosen dates ("£480"), in a dark chip after the % (Map's prices for your dates) */
+  price?: string | null;
   /** stop number(s) on trip maps, e.g. "1" or "2–3" */
   num?: string | null;
   /** show the hotel name next to the logo (Explore map); trip maps show the name only when there is no logo */
@@ -86,7 +88,7 @@ function trimCache() {
   }
 }
 const keyOf = (i: LogoPinItem) =>
-  [FULL_SIZE ? 'w2' : 's3', i.id, i.brand || '', i.pct ?? '', i.num ?? '', i.showName ? 1 : 0, i.selected ? 1 : 0, i.pill ? `${i.pill.text}~${i.pill.bg}` : '', i.flag ? `f2:${i.flag.iso}~${i.flag.label}` : '', i.badge ? `b:${i.badge}` : '', i.compact ? 'c' : ''].join('|');
+  [FULL_SIZE ? 'w2' : 's3', i.id, i.brand || '', i.pct ?? '', i.price ?? '', i.num ?? '', i.showName ? 1 : 0, i.selected ? 1 : 0, i.pill ? `${i.pill.text}~${i.pill.bg}` : '', i.flag ? `f2:${i.flag.iso}~${i.flag.label}` : '', i.badge ? `b:${i.badge}` : '', i.compact ? 'c' : ''].join('|');
 
 function shortName(name: string): string {
   // never cut with "…": the plate shows the full first part of the name on up to two lines
@@ -263,6 +265,11 @@ function Plate({ item, onReady }: { item: LogoPinItem; onReady: (view: ViewRef, 
           </Text>
         ) : null}
         {item.pct != null ? <Text style={[styles.pct, cp && styles.pctCp]}>{item.pct}%</Text> : null}
+        {item.price ? (
+          <View style={[styles.priceChip, cp && styles.priceChipCp]}>
+            <Text style={[styles.priceText, cp && styles.priceTextCp]}>{item.price}</Text>
+          </View>
+        ) : null}
       </View>
       <View style={[styles.tip, { borderTopColor: bg }]} />
     </View>
@@ -275,8 +282,8 @@ function Plate({ item, onReady }: { item: LogoPinItem; onReady: (view: ViewRef, 
  * tip is the hotel's point). Used by the Explore map's overlap clustering (lib/mapCluster.ts).
  */
 const plateBoxCache = new Map<string, { w: number; up: number; down: number }>();
-export function plateBoxFor(item: { id: string; brand?: string | null; name: string; pct?: number | null; selected?: boolean }): { w: number; up: number; down: number } {
-  const k = `${FULL_SIZE ? 1 : 0}|${item.id}|${item.brand || ''}|${item.pct ?? ''}|${item.selected ? 1 : 0}`;
+export function plateBoxFor(item: { id: string; brand?: string | null; name: string; pct?: number | null; price?: string | null; selected?: boolean }): { w: number; up: number; down: number } {
+  const k = `${FULL_SIZE ? 1 : 0}|${item.id}|${item.brand || ''}|${item.pct ?? ''}|${item.price ?? ''}|${item.selected ? 1 : 0}`;
   const hit = plateBoxCache.get(k);
   if (hit) return hit;
   let box: { w: number; up: number; down: number };
@@ -291,7 +298,9 @@ export function plateBoxFor(item: { id: string; brand?: string | null; name: str
     const nameW = logo ? 0 : Math.min(150, shortName(item.name).length * 7.6);
     // the % in 20 pt heavy: about 12.5 pt a digit and 17 for the sign
     const pctW = item.pct != null ? String(item.pct).length * 12.5 + 17 : 0;
-    const parts = [logoW, nameW, pctW].filter((x) => x > 0);
+    // the price chip: 15 pt heavy, about 9 pt a character plus 14 of padding
+    const priceW = item.price ? item.price.length * 9 + 14 : 0;
+    const parts = [logoW, nameW, pctW, priceW].filter((x) => x > 0);
     const w = 8 + 11 + parts.reduce((a, b) => a + b, 0) + 6 * Math.max(0, parts.length - 1) + (item.selected ? 4 : 0);
     box = { w: Math.round(w), up: 44 + TIP + (item.selected ? 4 : 0), down: 0 };
   }
@@ -414,6 +423,10 @@ const styles = StyleSheet.create({
   logoBox: { height: 30, justifyContent: 'center' },
   name: { color: '#1B1A17', fontSize: 14, lineHeight: 16, fontWeight: '900', letterSpacing: -0.2, maxWidth: 150, flexShrink: 1 },
   pct: { color: '#E8501A', fontSize: 20, fontWeight: '900', letterSpacing: -0.5 },
+  priceChip: { backgroundColor: '#1B1A17', borderRadius: 9, paddingHorizontal: 7, paddingVertical: 3 },
+  priceChipCp: { borderRadius: 7, paddingHorizontal: 5, paddingVertical: 2 },
+  priceText: { color: '#FFFFFF', fontSize: 15, fontWeight: '900', letterSpacing: -0.2 },
+  priceTextCp: { fontSize: 12 },
   flagWrap: { padding: PAD, alignItems: 'center', alignSelf: 'flex-start', backgroundColor: 'transparent' },
   flagRing: { width: FLAG, height: FLAG, borderRadius: FLAG / 2, backgroundColor: '#FFFFFF', padding: 3, shadowColor: '#000', shadowOpacity: 0.35, shadowRadius: 4, shadowOffset: { width: 0, height: 2 }, elevation: 4 },
   flagDisc: { flex: 1, borderRadius: FLAG / 2, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: '#E9E2D8' },

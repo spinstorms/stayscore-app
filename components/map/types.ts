@@ -42,6 +42,8 @@ export interface HotelMapProps {
   onCameraMove?: (cam: MapCameraState) => void;
   /** StayOdds % score (0-100) for zoomed-in score-pill pins */
   scoreFor?: (h: Hotel) => number | null;
+  /** a short price a night for the chosen dates ("£480"), shown on the pin; null when not priced */
+  priceFor?: (h: Hotel) => string | null;
   /** map imagery style: hybrid (satellite + labels), satellite (imagery only), or standard streets */
   mapStyle?: MapStyleMode;
   /** legacy boolean alias for satellite/hybrid vs street */
