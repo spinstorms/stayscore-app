@@ -38,6 +38,8 @@ export async function startNextFlightLive(opts: { auto?: boolean } = {}): Promis
     const now = Date.now();
     let best: { leg: TransportLeg; tripId: string; dep: number; arr?: number; hotelId?: string } | null = null;
     for (const [tripId, m] of Object.entries(meta)) {
+      // a deleted trip's plan can stay behind in storage: never its flights
+      if (Object.keys(names).length && !names[tripId]) continue;
       // each leg with the hotel it takes you to (none for the flight home)
       const legs: { leg: TransportLeg; hotelId?: string }[] = [
         ...(m?.arrivalLeg ? [{ leg: m.arrivalLeg, hotelId: m.order?.[0] }] : []),
@@ -198,6 +200,7 @@ export async function registerFlightPushToStart(): Promise<void> {
     const now = Date.now();
     const flights: { payload: LiveActivityPayload; departAt: number; arriveAt: number | null }[] = [];
     for (const [tripId, m] of Object.entries(meta)) {
+      if (Object.keys(names).length && !names[tripId]) continue;
       const legs: { leg: TransportLeg; hotelId?: string }[] = [
         ...(m?.arrivalLeg ? [{ leg: m.arrivalLeg, hotelId: m.order?.[0] }] : []),
         ...Object.entries(m?.legsByPair || {}).map(([k, leg]) => ({ leg, hotelId: k.split('__')[1] })),

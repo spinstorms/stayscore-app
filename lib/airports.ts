@@ -451,3 +451,33 @@ export function estimateFlightMinutes(fromCode?: string | null, toCode?: string 
   if (k < 50) return null;
   return Math.round((k / 820) * 60 / 5) * 5 + 30;
 }
+
+const fold = (s: string) => s.toLowerCase().replace(/ø/g, 'o').replace(/æ/g, 'ae').replace(/ß/g, 'ss').normalize('NFD').replace(/[̀-ͯ]/g, '');
+
+/**
+ * Airports for what someone types in a From / To box: the code ("LGW"), the name ("Gatwick", "Tromso"), or the city
+ * ("London" gives Heathrow first, then Gatwick, Stansted...). Best matches first.
+ */
+export function searchAirports(query: string, limit = 5): Airport[] {
+  const q = fold(query.trim());
+  if (!q) return [];
+  const out: { a: Airport; score: number }[] = [];
+  const all: [string, number, number, string][] = [
+    ...Object.entries(A).map(([c, [la, ln, n]]) => [c, la, ln, n] as [string, number, number, string]),
+    ...Object.entries(EXTRA).map(([c, x]) => [c, x.lat, x.lng, x.name] as [string, number, number, string]),
+  ];
+  for (const [code, lat, lng, name] of all) {
+    const n = fold(name);
+    let score = -1;
+    if (code.toLowerCase() === q) score = 100;
+    else if (n === q) score = 90;
+    else if (n.startsWith(q)) score = 70;
+    else if (n.split(/[ ,/()-]+/).some((w) => w.startsWith(q))) score = 60;
+    else if (q.length >= 3 && n.includes(q)) score = 40;
+    if (score < 0) continue;
+    // a city's main airport before its smaller ones
+    score -= (SECONDARY_KM[code] ?? 0) / 10;
+    out.push({ a: { code, lat, lng, name }, score });
+  }
+  return out.sort((x, y) => y.score - x.score || x.a.name.length - y.a.name.length).slice(0, limit).map((x) => x.a);
+}

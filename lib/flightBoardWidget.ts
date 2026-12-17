@@ -141,8 +141,15 @@ export async function buildFlightBoard(
   // the example trip's next flight (TG917 on the demo trip), used only when there's no real flight: the board stayed
   // on "Add a flight to a trip" while that trip and its Live Activity showed TG917 (QA 12 Dec 2026)
   let demoBest: { leg: TransportLeg; hotelId?: string; dep: number } | null = null;
+  // trips that still exist (a deleted trip's plan can stay behind in storage: never its flights)
+  let liveTrips: Set<string> | null = null;
+  try {
+    const arr = JSON.parse((await AsyncStorage.getItem('stayodds_trip_collections_v1').catch(() => null)) || 'null');
+    if (Array.isArray(arr)) liveTrips = new Set(arr.map((x: { id: string }) => x.id));
+  } catch {}
   for (const [tripId, m] of Object.entries(meta)) {
     if (onlyTrip && tripId !== onlyTrip) continue;
+    if (liveTrips && !liveTrips.has(tripId)) continue;
     const order = m?.order || [];
     const legs: { leg?: TransportLeg; hotelId?: string; fromId?: string }[] = [
       { leg: m?.arrivalLeg, hotelId: order[0] },

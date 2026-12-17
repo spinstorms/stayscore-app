@@ -15,11 +15,11 @@ import { useFoldablePosture, useRailInsets } from '../lib/layout';
 import { shareImageFile } from '../lib/shareImage';
 import { useThemeColors } from '../lib/theme';
 import { aircraftName } from '../lib/aircraft';
-import { airportByCode, airportTimeZone, formatInZone } from '../lib/airports';
+import { airportByCode, airportTimeZone, formatInZone, searchAirports, type Airport } from '../lib/airports';
 import { isDemoLeg, readTripMeta } from '../lib/demoTrip';
 import { setFlightBoardOpen } from '../lib/flightBoard';
 import { FLIGHT_COLORS, flightStatusColor } from '../lib/flightColors';
-import { applyLiveTimes, cachedLiveFlight, useLiveFlight, type LiveFlight } from '../lib/flightStatus';
+import { applyLiveTimes, cachedLiveFlight, fetchRouteFlights, routeMissText, useLiveFlight, type LiveFlight, type RouteFlight } from '../lib/flightStatus';
 import { legTimes, useHomeTimeZone, type LegTimes } from '../lib/homeTime';
 import { lightImpact } from '../lib/haptics';
 import { buildPointsMapLayout } from '../lib/staticRouteMap';
@@ -109,7 +109,12 @@ export async function loadAllFlights(homeZone: string): Promise<FlightItem[]> {
   }
   const out: FlightItem[] = [];
   const seen = new Set<string>();
+  let haveNames = false;
+  for (const k of COLLECTIONS_KEYS) if (await AsyncStorage.getItem(k).catch(() => null)) haveNames = true;
   for (const [tripId, m] of Object.entries(meta)) {
+    // a deleted trip's plan can stay behind in storage: its flights are gone with the trip (17 Dec: a deleted trip's
+    // BA 612 still showed in Flights)
+    if (haveNames && !names[tripId] && tripId !== 'trip_showcase_asia_maldives') continue;
     const legs: TransportLeg[] = [
       ...(m?.arrivalLeg ? [m.arrivalLeg] : []),
       ...Object.values(m?.legsByPair || {}),
@@ -1213,9 +1218,89 @@ function SwipeToDelete({ children, onDelete, label }: { children: React.ReactNod
   );
 }
 
-/** your own flight from its number and date; it goes into the trip those dates belong to (lib/flightTrips.ts) */
+/** a From / To box: type a code, an airport or a city and pick from the matches (Oliver 17 Dec: "London Heathrow ... Tromsø ... Gatwick") */
+function AirportBox({ label, value, onPick, placeholder, editing, onEdit }: { label: string; value: Airport | null; onPick: (a: Airport) => void; placeholder: string; editing: boolean; onEdit: () => void }) {
+  const { s, p } = useFS();
+  const [text, setText] = useState('');
+  const ref = useRef<React.ComponentRef<typeof TextInput>>(null);
+  useEffect(() => {
+    if (!editing) return;
+    setText('');
+    const tm = setTimeout(() => ref.current?.focus(), 350);
+    return () => clearTimeout(tm);
+  }, [editing]);
+  const hits = useMemo(() => (editing && text.trim().length >= 2 ? searchAirports(text, 4) : []), [text, editing]);
+  const pick = (a: Airport) => {
+    lightImpact();
+    setText('');
+    onPick(a);
+  };
+  return (
+    <View style={{ flex: 1, minWidth: 0 }}>
+      <Text style={s.famLabel}>{label}</Text>
+      {value && !editing ? (
+        <Pressable
+          onPress={() => {
+            lightImpact();
+            onEdit();
+          }}
+          accessibilityRole="button"
+          accessibilityLabel={`${label} ${value.name}. Change`}
+          style={({ pressed }) => [s.famInput, { borderColor: p.CORAL, backgroundColor: p.TILE, paddingVertical: 7, opacity: pressed ? 0.7 : 1 }]}
+        >
+          <Text style={{ color: p.INK, fontSize: 19, fontWeight: '900', fontFamily: MONO }}>{value.code}</Text>
+          <Text style={[s.small, { fontSize: 12 }]} numberOfLines={1}>{value.name}</Text>
+        </Pressable>
+      ) : (
+        <TextInput
+          ref={ref}
+          value={text}
+          onFocus={onEdit}
+          onChangeText={setText}
+          onSubmitEditing={() => {
+            const best = searchAirports(text, 1)[0];
+            if (best) pick(best);
+          }}
+          placeholder={placeholder}
+          placeholderTextColor={p.SUB}
+          autoCorrect={false}
+          returnKeyType="next"
+          submitBehavior="submit"
+          style={[s.famInput, { color: p.INK, borderColor: p.LINE, backgroundColor: p.TILE }]}
+        />
+      )}
+      {hits.length ? (
+        <View style={{ marginTop: 6, gap: 4 }}>
+          {hits.map((a) => (
+            <Pressable
+              key={a.code}
+              onPress={() => pick(a)}
+              accessibilityRole="button"
+              style={({ pressed }) => ({ paddingVertical: 7, paddingHorizontal: 10, borderRadius: 12, backgroundColor: pressed ? p.LINE : p.TILE })}
+            >
+              <Text style={{ color: p.CORAL, fontWeight: '900', fontSize: 14, fontFamily: MONO }}>{a.code}</Text>
+              <Text style={{ color: p.INK, fontWeight: '700', fontSize: 13 }} numberOfLines={2}>{a.name}</Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+/**
+ * Add a flight (Oliver 17 Dec): where from, where to and the day, then every flight on that route that day with that
+ * day's own times (BA and anyone else); tap yours. Or type the flight number. Either way it goes into the trip on
+ * those dates (lib/flightTrips.ts). No times are ever guessed.
+ */
 function AddMyFlightSheet({ visible, onClose, onAdded, trips, nameOf }: { visible: boolean; onClose: () => void; onAdded: (key: string) => void; trips: TripCollection[]; nameOf: (stopId: string) => string }) {
   const { s, p } = useFS();
+  const [mode, setMode] = useState<'route' | 'number'>('route');
+  /** which airport box is being typed in (the first one opens ready to type) */
+  const [editing, setEditing] = useState<'from' | 'to' | null>('from');
+  const [from, setFrom] = useState<Airport | null>(null);
+  const [to, setTo] = useState<Airport | null>(null);
+  const [found, setFound] = useState<RouteFlight[] | null>(null);
   const [flight, setFlight] = useState('');
   const [date, setDate] = useState('');
   const [leaves, setLeaves] = useState('');
@@ -1223,8 +1308,8 @@ function AddMyFlightSheet({ visible, onClose, onAdded, trips, nameOf }: { visibl
   const [needTimes, setNeedTimes] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  /** no trip on those dates: pick one */
-  const [choose, setChoose] = useState(false);
+  /** no trip on those dates: pick one; the flight waiting to go in */
+  const [choose, setChoose] = useState<TransportLeg | null>(null);
   const insets = useSafeAreaInsets();
   const { height: winH } = useWindowDimensions();
   const dateRef = useRef<React.ComponentRef<typeof TextInput>>(null);
@@ -1233,9 +1318,11 @@ function AddMyFlightSheet({ visible, onClose, onAdded, trips, nameOf }: { visibl
   const own = trips.filter((t) => t.id !== 'trip_showcase_asia_maldives');
   useEffect(() => {
     if (!visible) return;
-    setFlight(''); setDate(''); setLeaves(''); setLands(''); setNeedTimes(false); setErr(null); setBusy(false); setChoose(false);
+    setMode('route'); setFrom(null); setTo(null); setFound(null); setEditing('from');
+    setFlight(''); setDate(''); setLeaves(''); setLands(''); setNeedTimes(false); setErr(null); setBusy(false); setChoose(null);
   }, [visible]);
-  const place = async (m: TripMatch, leg: import('../lib/tripExport').TransportLeg) => {
+  const iso = parseFlightDate(date);
+  const place = async (m: TripMatch, leg: TransportLeg) => {
     const go = () => void addFlightToTrip(m, leg).then(() => onAdded(flightLegKey(leg)));
     const old = m.existing;
     if (old && old.mode === 'flight' && flightLegKey(old) !== flightLegKey(leg) && old.carrier) {
@@ -1252,14 +1339,59 @@ function AddMyFlightSheet({ visible, onClose, onAdded, trips, nameOf }: { visibl
     }
     go();
   };
-  const submit = async (pickTrip?: TripCollection) => {
+  /** into the trip on that date, or ask which trip */
+  const addLeg = async (leg: TransportLeg, pickTrip?: TripCollection) => {
+    const meta = readMetaForAdd(await AsyncStorage.getItem(META_KEY).catch(() => null));
+    const day = leg.date || '';
+    const m = pickTrip ? matchTrip(day, [pickTrip], meta, nameOf, true) : matchTrip(day, own, meta, nameOf);
+    if (!m) {
+      if (!own.length) {
+        setErr('Make a trip first, then add its flights here.');
+        return;
+      }
+      setChoose(leg);
+      setErr(`None of your trips is on ${day.split('-').reverse().slice(0, 2).join('/')}. Which trip is it for?`);
+      return;
+    }
+    await place(m, leg);
+  };
+  const findFlights = async () => {
+    if (busy) return;
+    lightImpact();
+    setErr(null);
+    setChoose(null);
+    setFound(null);
+    if (!from || !to) return setErr('Pick where you fly from and to.');
+    if (!iso) return setErr('Add the date you fly, like 20 Dec.');
+    setBusy(true);
+    const ans = await fetchRouteFlights(from.code, to.code, iso).catch(() => null);
+    setBusy(false);
+    if (ans?.flights) setFound([...ans.flights].sort((a, b) => a.departTime.localeCompare(b.departTime)));
+    else setErr(routeMissText(ans && !ans.flights ? ans.reason : 'offline'));
+  };
+  const pickFound = (x: RouteFlight) => {
+    lightImpact();
+    void addLeg({
+      mode: 'flight',
+      carrier: `${x.flight.slice(0, 2)} ${x.flight.slice(2)}`,
+      date: iso!,
+      fromCode: from!.code,
+      toCode: to!.code,
+      // that date's own timetable
+      departTime: x.departTime,
+      arriveTime: x.arriveTime,
+      aircraft: x.aircraft ? aircraftName(x.aircraft) : undefined,
+    });
+  };
+  const submitNumber = async () => {
     if (busy) return;
     lightImpact();
     setBusy(true);
     setErr(null);
+    setChoose(null);
     const r = await lookupMyFlight({ flight, date, leaves, lands }).catch(() => ({ ok: false as const, reason: 'Something went wrong. Try again.', needTimes: false }));
+    setBusy(false);
     if (!r.ok) {
-      setBusy(false);
       setErr(r.reason);
       if (r.needTimes) {
         setNeedTimes(true);
@@ -1267,27 +1399,31 @@ function AddMyFlightSheet({ visible, onClose, onAdded, trips, nameOf }: { visibl
       }
       return;
     }
-    const meta = readMetaForAdd(await AsyncStorage.getItem(META_KEY).catch(() => null));
-    const iso = r.leg.date || parseFlightDate(date) || '';
-    const m = pickTrip ? matchTrip(iso, [pickTrip], meta, nameOf, true) : matchTrip(iso, own, meta, nameOf);
-    setBusy(false);
-    if (!m) {
-      if (!own.length) {
-        setErr('Make a trip first, then add its flights here.');
-        return;
-      }
-      setChoose(true);
-      setErr(`None of your trips is on ${iso.split('-').reverse().slice(0, 2).join('/')}. Which trip is it for?`);
-      return;
-    }
-    await place(m, r.leg);
+    await addLeg(r.leg);
   };
   const input = [s.famInput, { color: p.INK, borderColor: p.LINE, backgroundColor: p.TILE }];
+  const dateBox = (
+    <View style={{ flex: 1 }}>
+      <Text style={s.famLabel}>DATE</Text>
+      <TextInput
+        ref={dateRef}
+        value={date}
+        onChangeText={(t) => { setDate(t); setChoose(null); setFound(null); }}
+        onFocus={() => setEditing(null)}
+        placeholder="20 Dec"
+        placeholderTextColor={p.SUB}
+        autoCorrect={false}
+        returnKeyType="go"
+        onSubmitEditing={() => void (mode === 'route' ? findFlights() : submitNumber())}
+        style={input}
+      />
+    </View>
+  );
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} supportedOrientations={['portrait', 'landscape']}>
       <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'flex-start', padding: 20, paddingTop: Math.max(insets.top + 12, Math.round(winH * 0.06)) }}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close" />
-        <View style={[s.famSheet, { backgroundColor: p.CARD, borderColor: p.LINE }]}>
+        <View style={[s.famSheet, { backgroundColor: p.CARD, borderColor: p.LINE, maxHeight: winH - Math.max(insets.top + 12, Math.round(winH * 0.06)) - insets.bottom - 20 }]}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <View style={s.addPlus}>
               <Ionicons name="airplane" size={18} color="#FFFFFF" />
@@ -1297,55 +1433,103 @@ function AddMyFlightSheet({ visible, onClose, onAdded, trips, nameOf }: { visibl
               <Ionicons name="close" size={20} color={p.INK} />
             </Pressable>
           </View>
-          <Text style={[s.small, { marginTop: 8 }]}>We find the route and that day's times from the flight number, and add it to the trip on those dates.</Text>
-          <View style={{ flexDirection: 'row', gap: 10 }}>
-            <View style={{ flex: 1 }}>
-              <Text style={s.famLabel}>FLIGHT</Text>
-              <TextInput value={flight} onChangeText={setFlight} placeholder="BA 612" placeholderTextColor={p.SUB} autoCapitalize="characters" autoCorrect={false} autoFocus returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => dateRef.current?.focus()} style={input} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={s.famLabel}>DATE</Text>
-              <TextInput ref={dateRef} value={date} onChangeText={(t) => { setDate(t); setChoose(false); }} placeholder="20 Dec" placeholderTextColor={p.SUB} autoCorrect={false} returnKeyType="go" onSubmitEditing={() => void submit()} style={input} />
-            </View>
+          <View style={[s.seg, { marginTop: 12 }]}>
+            {([['route', 'By airports', 'swap-horizontal'], ['number', 'By flight number', 'keypad-outline']] as const).map(([k, label, icon]) => (
+              <Pressable key={k} onPress={() => { lightImpact(); setMode(k); setErr(null); setChoose(null); }} accessibilityRole="tab" accessibilityState={{ selected: mode === k }} style={[s.segBtn, mode === k && s.segOn]}>
+                <Ionicons name={icon} size={16} color={mode === k ? p.INK : p.SUB} />
+                <Text style={[s.segText, mode === k && { color: p.INK }]} numberOfLines={1}>{label}</Text>
+              </Pressable>
+            ))}
           </View>
-          {needTimes ? (
-            <View style={{ flexDirection: 'row', gap: 10 }}>
-              <View style={{ flex: 1 }}>
-                <Text style={s.famLabel}>LEAVES (LOCAL)</Text>
-                <TextInput ref={leavesRef} value={leaves} onChangeText={setLeaves} placeholder="hh:mm" placeholderTextColor={p.SUB} keyboardType="numbers-and-punctuation" returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => landsRef.current?.focus()} style={input} />
+          <ScrollView keyboardShouldPersistTaps="handled" style={{ flexGrow: 0 }} contentContainerStyle={{ paddingBottom: 4 }}>
+            {mode === 'route' ? (
+              <>
+                <View style={{ flexDirection: 'row', gap: 10 }}>
+                  <AirportBox label="FROM" value={from} editing={editing === 'from'} onEdit={() => setEditing('from')} onPick={(a) => { setFrom(a); setFound(null); setEditing(to ? null : 'to'); if (to) setTimeout(() => dateRef.current?.focus(), 80); }} placeholder="Heathrow" />
+                  <AirportBox label="TO" value={to} editing={editing === 'to'} onEdit={() => setEditing('to')} onPick={(a) => { setTo(a); setFound(null); setEditing(null); setTimeout(() => dateRef.current?.focus(), 80); }} placeholder="Tromsø" />
+                </View>
+                <View style={{ flexDirection: 'row', gap: 10 }}>{dateBox}</View>
+              </>
+            ) : (
+              <>
+                <Text style={[s.small, { marginTop: 10 }]}>We find the route and that day's times from the flight number, and add it to the trip on those dates.</Text>
+                <View style={{ flexDirection: 'row', gap: 10 }}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={s.famLabel}>FLIGHT</Text>
+                    <TextInput value={flight} onChangeText={setFlight} placeholder="BA 612" placeholderTextColor={p.SUB} autoCapitalize="characters" autoCorrect={false} autoFocus returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => dateRef.current?.focus()} style={input} />
+                  </View>
+                  {dateBox}
+                </View>
+                {needTimes ? (
+                  <View style={{ flexDirection: 'row', gap: 10 }}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={s.famLabel}>LEAVES (LOCAL)</Text>
+                      <TextInput ref={leavesRef} value={leaves} onChangeText={setLeaves} placeholder="hh:mm" placeholderTextColor={p.SUB} keyboardType="numbers-and-punctuation" returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => landsRef.current?.focus()} style={input} />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={s.famLabel}>LANDS (LOCAL)</Text>
+                      <TextInput ref={landsRef} value={lands} onChangeText={setLands} placeholder="hh:mm" placeholderTextColor={p.SUB} keyboardType="numbers-and-punctuation" returnKeyType="go" onSubmitEditing={() => void submitNumber()} style={input} />
+                    </View>
+                  </View>
+                ) : null}
+              </>
+            )}
+            {err ? <Text style={[s.small, { color: choose ? p.INK : '#DC2626', marginTop: 10, fontWeight: choose ? '800' : undefined }]}>{err}</Text> : null}
+            {mode === 'route' && found ? (
+              <View style={{ gap: 8, marginTop: 14 }}>
+                <Text style={s.famLabel}>{`FLIGHTS ON ${iso ? new Date(`${iso}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).toUpperCase() : ''}`}</Text>
+                {found.map((x) => (
+                  <Pressable
+                    key={x.flight}
+                    onPress={() => pickFound(x)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${x.airline || ''} ${x.flight}, ${x.departTime} to ${x.arriveTime}`}
+                    style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 16, borderWidth: 1, borderColor: p.LINE, backgroundColor: pressed ? p.LINE : p.TILE })}
+                  >
+                    <View style={{ width: 118, alignItems: 'flex-start', overflow: 'hidden' }}>
+                      <AirlineBadge carrier={x.flight} height={20} />
+                    </View>
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Text style={{ color: p.INK, fontSize: 17, fontWeight: '900', fontFamily: MONO }} numberOfLines={1}>
+                        {x.departTime} → {x.arriveTime}
+                        {x.days > 0 ? <Text style={{ color: p.CORAL, fontSize: 12 }}>{` +${x.days}`}</Text> : null}
+                      </Text>
+                      <Text style={s.small} numberOfLines={1}>
+                        {[`${x.flight.slice(0, 2)} ${x.flight.slice(2)}`, x.airline, x.aircraft ? aircraftName(x.aircraft) : null].filter(Boolean).join(' · ')}
+                      </Text>
+                    </View>
+                    <Ionicons name="add-circle" size={24} color={p.CORAL} />
+                  </Pressable>
+                ))}
+                <Text style={[s.small, { fontSize: 11.5 }]}>That day's times, local at each airport. Tap yours to add it to your trip.</Text>
               </View>
-              <View style={{ flex: 1 }}>
-                <Text style={s.famLabel}>LANDS (LOCAL)</Text>
-                <TextInput ref={landsRef} value={lands} onChangeText={setLands} placeholder="hh:mm" placeholderTextColor={p.SUB} keyboardType="numbers-and-punctuation" returnKeyType="go" onSubmitEditing={() => void submit()} style={input} />
+            ) : null}
+            {choose ? (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
+                {own.map((t) => (
+                  <Pressable key={t.id} onPress={() => void addLeg(choose, t)} accessibilityRole="button" style={({ pressed }) => [s.chip, s.chipOn, { opacity: pressed ? 0.7 : 1 }]}>
+                    <Text style={[s.chipText, { color: p.INK }]} numberOfLines={1}>{t.name}</Text>
+                  </Pressable>
+                ))}
               </View>
-            </View>
-          ) : null}
-          {err ? <Text style={[s.small, { color: choose ? p.INK : '#DC2626', marginTop: 10, fontWeight: choose ? '800' : undefined }]}>{err}</Text> : null}
-          {choose ? (
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
-              {own.map((t) => (
-                <Pressable key={t.id} onPress={() => void submit(t)} accessibilityRole="button" style={({ pressed }) => [s.chip, s.chipOn, { opacity: pressed ? 0.7 : 1 }]}>
-                  <Text style={[s.chipText, { color: p.INK }]} numberOfLines={1}>{t.name}</Text>
-                </Pressable>
-              ))}
-            </View>
-          ) : (
-            <Pressable onPress={() => void submit()} accessibilityRole="button" disabled={busy} style={({ pressed }) => [s.famGo, { backgroundColor: p.CORAL }, (pressed || busy) && { opacity: 0.75 }]}>
-              {busy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={s.famGoText}>Add to my trip</Text>}
+            ) : mode === 'route' && found ? null : (
+              <Pressable onPress={() => void (mode === 'route' ? findFlights() : submitNumber())} accessibilityRole="button" disabled={busy} style={({ pressed }) => [s.famGo, { backgroundColor: p.CORAL }, (pressed || busy) && { opacity: 0.75 }]}>
+                {busy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={s.famGoText}>{mode === 'route' ? 'Find flights' : 'Add to my trip'}</Text>}
+              </Pressable>
+            )}
+            <Pressable
+              onPress={() => {
+                lightImpact();
+                onClose();
+                router.push({ pathname: '/my-trips', params: { add: 'flight' } } as never);
+              }}
+              accessibilityRole="button"
+              hitSlop={6}
+              style={({ pressed }) => ({ marginTop: 14, alignSelf: 'center', opacity: pressed ? 0.6 : 1 })}
+            >
+              <Text style={[s.small, { color: p.CORAL, fontWeight: '800' }]}>Import a booking email, screenshot or calendar</Text>
             </Pressable>
-          )}
-          <Pressable
-            onPress={() => {
-              lightImpact();
-              onClose();
-              router.push({ pathname: '/my-trips', params: { add: 'flight' } } as never);
-            }}
-            accessibilityRole="button"
-            hitSlop={6}
-            style={({ pressed }) => ({ marginTop: 14, alignSelf: 'center', opacity: pressed ? 0.6 : 1 })}
-          >
-            <Text style={[s.small, { color: p.CORAL, fontWeight: '800' }]}>Import a booking email, screenshot or calendar</Text>
-          </Pressable>
+          </ScrollView>
         </View>
       </View>
     </Modal>

@@ -418,6 +418,26 @@ export function StayOddsProvider({ children }: { children: React.ReactNode }) {
         persistCollections(next);
         return next;
       });
+      // its plan (flights, nights) goes with it, so its flights leave Flights, widgets and the Lock Screen too
+      // (17 Dec 2026: a deleted trip's flight still showed in Flights). The example trip keeps its plan for Show again.
+      if (collectionId !== SHOWCASE_TRIP_ID) {
+        void AsyncStorage.getItem('stayodds_trip_plan_meta_v2')
+          .then(async (raw) => {
+            const all = raw ? JSON.parse(raw) : null;
+            if (!all || typeof all !== 'object' || !(collectionId in all)) return;
+            delete all[collectionId];
+            await AsyncStorage.setItem('stayodds_trip_plan_meta_v2', JSON.stringify(all));
+            /* eslint-disable @typescript-eslint/no-require-imports */
+            try {
+              (require('./sync') as typeof import('./sync')).notifyMetaChanged();
+            } catch {}
+            try {
+              (require('./widgetSync') as typeof import('./widgetSync')).resyncWidgetsAndWatch();
+            } catch {}
+            /* eslint-enable @typescript-eslint/no-require-imports */
+          })
+          .catch(() => {});
+      }
     },
     [persistCollections]
   );

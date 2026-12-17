@@ -1,0 +1,16 @@
+By airports
+Por aeropuertos|Por aeroportos|Par aéroports|Nach Flughäfen|Per aeroporti|حسب المطارات|空港から探す|Berdasarkan bandara|بر اساس فرودگاه|按机场|공항으로
+By flight number
+Por número de vuelo|Por número do voo|Par numéro de vol|Nach Flugnummer|Per numero di volo|حسب رقم الرحلة|便名から探す|Berdasarkan nomor penerbangan|بر اساس شماره پرواز|按航班号|항공편 번호로
+Find flights
+Buscar vuelos|Buscar voos|Trouver des vols|Flüge suchen|Trova voli|ابحث عن رحلات|フライトを探す|Cari penerbangan|یافتن پروازها|查找航班|항공편 찾기
+Pick where you fly from and to.
+Elige desde dónde y hacia dónde vuelas.|Escolha de onde e para onde você voa.|Choisissez d'où et vers où vous volez.|Wähle, von wo und wohin du fliegst.|Scegli da dove e per dove voli.|اختر من أين وإلى أين تسافر.|出発地と到着地を選んでください。|Pilih dari mana dan ke mana Anda terbang.|مبدأ و مقصد پرواز را انتخاب کنید.|选择出发地和目的地。|출발지와 도착지를 선택하세요.
+That day's times, local at each airport. Tap yours to add it to your trip.
+Horarios de ese día, hora local de cada aeropuerto. Toca el tuyo para añadirlo a tu viaje.|Horários daquele dia, hora local de cada aeroporto. Toque no seu para adicioná-lo à viagem.|Horaires de ce jour, heure locale de chaque aéroport. Touchez le vôtre pour l'ajouter à votre voyage.|Zeiten für diesen Tag, Ortszeit am jeweiligen Flughafen. Tippe auf deinen Flug, um ihn zur Reise hinzuzufügen.|Orari di quel giorno, ora locale di ogni aeroporto. Tocca il tuo per aggiungerlo al viaggio.|مواعيد ذلك اليوم بالتوقيت المحلي لكل مطار. اضغط على رحلتك لإضافتها.|その日の時刻（各空港の現地時間）。自分の便をタップして旅行に追加。|Jadwal hari itu, waktu setempat di tiap bandara. Ketuk penerbangan Anda untuk menambahkannya.|ساعت‌های همان روز، به وقت محلی هر فرودگاه. روی پرواز خود بزنید تا به سفر اضافه شود.|当天时间，按各机场当地时间。点按你的航班加入行程。|그날의 시간(각 공항 현지 시간). 내 항공편을 탭해 여행에 추가하세요.
+That day’s times, local at each airport. Tap yours, or type the flight number.
+Horarios de ese día, hora local de cada aeropuerto. Toca el tuyo o escribe el número de vuelo.|Horários daquele dia, hora local de cada aeroporto. Toque no seu ou digite o número do voo.|Horaires de ce jour, heure locale de chaque aéroport. Touchez le vôtre ou saisissez le numéro de vol.|Zeiten für diesen Tag, Ortszeit am jeweiligen Flughafen. Tippe auf deinen Flug oder gib die Flugnummer ein.|Orari di quel giorno, ora locale di ogni aeroporto. Tocca il tuo o scrivi il numero di volo.|مواعيد ذلك اليوم بالتوقيت المحلي لكل مطار. اضغط على رحلتك أو اكتب رقمها.|その日の時刻（各空港の現地時間）。自分の便をタップするか便名を入力。|Jadwal hari itu, waktu setempat di tiap bandara. Ketuk penerbangan Anda atau ketik nomornya.|ساعت‌های همان روز، به وقت محلی هر فرودگاه. روی پرواز خود بزنید یا شماره را بنویسید.|当天时间，按各机场当地时间。点按你的航班或输入航班号。|그날의 시간(각 공항 현지 시간). 내 항공편을 탭하거나 번호를 입력하세요.
+FROM
+DESDE|DE|DE|VON|DA|من|出発|DARI|مبدأ|出发|출발
+TO
+A|PARA|À|NACH|A|إلى|到着|KE|مقصد|到达|도착

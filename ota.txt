@@ -693,3 +693,4 @@ Ask StayOdds: northern lights searches only show hotels far enough north to see 
 Plan a trip from a sentence is easy to find: a button in My trips (and the trip row on iPad and the open Duo), and a Plan a trip chip on the Ask StayOdds card on Home
 17 Dec 2026: flight times only for your exact date (no more guessed times); Home box plans a trip (a week in Thailand) or asks for a hotel
 17 Dec 2026: Flights: swipe a flight left to delete it (it comes off its trip too); Add a flight takes the flight number and date and puts it in the trip on those dates (times only from that day's timetable or your booking)
+17 Dec 2026: Add a flight searches by airports again (From, To and the date list every flight that day with that day's times; tap yours and it goes into the trip on those dates); a deleted trip's flights leave Flights, widgets and the Lock Screen

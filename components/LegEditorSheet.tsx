@@ -578,7 +578,7 @@ export default function LegEditorSheet({
                   );
                 })}
                 {routeFlights ? (
-                  <Text style={{ color: c.muted, fontSize: 11 }}>{t('Usual times, local at each airport. Tap yours, or type the flight number.')}</Text>
+                  <Text style={{ color: c.muted, fontSize: 11 }}>{t('That day’s times, local at each airport. Tap yours, or type the flight number.')}</Text>
                 ) : null}
               </View>
             ) : null}
