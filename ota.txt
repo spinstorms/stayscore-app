@@ -709,3 +709,4 @@ Plan a trip from a sentence is easy to find: a button in My trips (and the trip 
 17 Dec 2026: loading screen photo fades smoothly into the navy panel (no hard edge)
 17 Dec 2026: loading screen fade is one smooth gradient
 17 Dec 2026: loading screen photo fills its full height
+17 Dec 2026: loading screen skips 4 hotels whose photo isn't a good welcome picture

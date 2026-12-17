@@ -18,6 +18,10 @@ export type SplashHotel = {
   stayed: boolean;
 };
 
+/** bundled photos that don't make a good welcome picture (checked by eye 17 Dec 2026: a bathroom, a plain block,
+ *  a roof close-up, a plain house); these hotels still appear everywhere else */
+const SKIP = new Set(['element-by-westin-ubud', 'courtyard-seminyak', 'the-temple-house-chengdu', 'otahuna-lodge-christchurch']);
+
 const LIST_KEY = 'stayodds.splashHotels.v1';
 const IDX_KEY = 'stayodds.splashIdx.v1';
 
@@ -29,7 +33,7 @@ function guestSources(h: Hotel): number {
 export function splashCandidates(hotels: Hotel[]): SplashHotel[] {
   const out: (SplashHotel & { n: number })[] = [];
   for (const h of hotels) {
-    if (!CARD_PHOTO_ASSETS[h.id]) continue;
+    if (!CARD_PHOTO_ASSETS[h.id] || SKIP.has(h.id)) continue;
     const critics = (h.officialAwards?.length ?? 0) > 0;
     if (!critics && !h.visitedByUs) continue;
     const n = guestSources(h);
@@ -49,7 +53,7 @@ export async function takeSplashHotel(): Promise<SplashHotel | null> {
     const [raw, idxRaw] = await Promise.all([AsyncStorage.getItem(LIST_KEY), AsyncStorage.getItem(IDX_KEY)]);
     if (!raw) return null;
     const list = JSON.parse(raw) as SplashHotel[];
-    const usable = list.filter((x) => CARD_PHOTO_ASSETS[x.id]);
+    const usable = list.filter((x) => CARD_PHOTO_ASSETS[x.id] && !SKIP.has(x.id));
     if (!usable.length) return null;
     const idx = Number(idxRaw ?? 0) || 0;
     void AsyncStorage.setItem(IDX_KEY, String((idx + 1) % 100000)).catch(() => undefined);
