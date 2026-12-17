@@ -191,7 +191,7 @@ export function SplitComparePane({
               <Ionicons name="expand-outline" size={13} color="#FFFFFF" />
               <Text style={[styles.actionPillText, { color: '#FFFFFF' }]}>Full</Text>
             </Pressable>
-            <Pressable accessibilityRole="button"
+            <Pressable hitSlop={8} accessibilityRole="button"
               onPress={() => {
                 lightImpact();
                 onExitCompare();

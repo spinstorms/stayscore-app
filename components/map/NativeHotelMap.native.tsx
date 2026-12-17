@@ -1,4 +1,5 @@
 import Constants from 'expo-constants';
+import { useReduceMotion } from '../../lib/reduceMotion';
 import { useImage } from 'expo-image';
 import { AppleMaps, GoogleMaps } from 'expo-maps';
 import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
@@ -234,6 +235,10 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
       return minSafe > 60 && minSafe < minView ? Math.min(20, zoom + Math.log2(minView / minSafe)) : zoom;
     };
 
+    // Reduce Motion / Remove animations: the map jumps instead of gliding
+    const stillMap = useReduceMotion();
+    const stillMapRef = useRef(stillMap);
+    stillMapRef.current = stillMap;
     const setCamera = useCallback(
       (lat: number, lng: number, zoom: number, duration = 700) => {
         if (!mountedRef.current) return;
@@ -251,7 +256,7 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
             ).catch(() => {});
           } else {
             Promise.resolve(
-              googleRef.current?.setCameraPosition({ coordinates: coords, zoom, duration })
+              googleRef.current?.setCameraPosition({ coordinates: coords, zoom, duration: stillMapRef.current ? 1 : duration })
             ).catch(() => {});
           }
         } catch {

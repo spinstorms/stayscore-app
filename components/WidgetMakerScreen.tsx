@@ -617,7 +617,7 @@ export default function WidgetMakerScreen() {
               ) : null}
               <View style={{ flexDirection: 'row', gap: 12, paddingTop: 4 }}>
                 {ACCENTS.map((a) => (
-                  <Pressable key={a.id} onPress={() => change({ accent: a.id })} accessibilityRole="button" accessibilityLabel={a.id} style={[styles.swatch, { backgroundColor: a.colour, borderColor: recipe.accent === a.id ? label : 'transparent' }]} />
+                  <Pressable hitSlop={4} key={a.id} onPress={() => change({ accent: a.id })} accessibilityRole="button" accessibilityLabel={a.id} style={[styles.swatch, { backgroundColor: a.colour, borderColor: recipe.accent === a.id ? label : 'transparent' }]} />
                 ))}
               </View>
               <Text style={[styles.h3, { color: label }]}>{t('Name')}</Text>

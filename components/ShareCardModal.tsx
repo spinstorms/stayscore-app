@@ -490,7 +490,7 @@ export function ShareCardModal(props: ShareCardModalProps) {
               {meta.title}
             </Text>
           </View>
-          <Pressable accessibilityRole="button" onPress={onClose} style={styles.closeBtn} accessibilityLabel="Close share modal">
+          <Pressable hitSlop={8} accessibilityRole="button" onPress={onClose} style={styles.closeBtn} accessibilityLabel="Close share modal">
             <Ionicons name="close" size={22} color={Colors.inkPrimary} />
           </Pressable>
         </View>

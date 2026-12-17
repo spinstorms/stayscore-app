@@ -1422,6 +1422,8 @@ export function StayOddsHomeScreen() {
                       numberOfLines={2}
                       adjustsFontSizeToFit
                       minimumFontScale={0.85}
+                      // the bubble is a fixed width: large text sizes split "Maldives" mid-word (17 Dec 2026)
+                      maxFontSizeMultiplier={1.25}
                     >
                       {b.label}
                     </Text>

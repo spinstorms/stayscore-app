@@ -20,12 +20,19 @@ function translateChildren(children: React.ReactNode): React.ReactNode {
   return children;
 }
 
+/**
+ * Text grows with the phone's text size up to 1.6x (about the first accessibility size). Bigger split words and broke
+ * cards on the iPhone simulator (17 Dec 2026). A Text that sets its own maxFontSizeMultiplier keeps it.
+ */
+export const MAX_FONT_SCALE = 1.6;
+
 export const Text = forwardRef<React.ComponentRef<typeof RNText>, TextProps>(function Text(props, ref) {
   const { children, accessibilityLabel, ...rest } = props;
   return (
     <RNText
       ref={ref}
       {...rest}
+      maxFontSizeMultiplier={rest.maxFontSizeMultiplier ?? MAX_FONT_SCALE}
       accessibilityLabel={typeof accessibilityLabel === 'string' ? tr(accessibilityLabel) : accessibilityLabel}
     >
       {translateChildren(children)}
@@ -35,5 +42,5 @@ export const Text = forwardRef<React.ComponentRef<typeof RNText>, TextProps>(fun
 
 export const TextInput = forwardRef<React.ComponentRef<typeof RNTextInput>, TextInputProps>(function TextInput(props, ref) {
   const { placeholder, ...rest } = props;
-  return <RNTextInput ref={ref} {...rest} placeholder={typeof placeholder === 'string' ? tr(placeholder) : placeholder} />;
+  return <RNTextInput ref={ref} {...rest} maxFontSizeMultiplier={rest.maxFontSizeMultiplier ?? MAX_FONT_SCALE} placeholder={typeof placeholder === 'string' ? tr(placeholder) : placeholder} />;
 }) as unknown as typeof RNTextInput;

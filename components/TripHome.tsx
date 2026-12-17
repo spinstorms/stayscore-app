@@ -738,7 +738,7 @@ export function TripHome() {
       >
         <View style={styles.bannerBrandRow}>
           <Image source={require('../assets/images/stayodds-logo.png')} style={styles.bannerLogo} />
-          <Text style={[styles.bannerWordmark, { color: colors.inkPrimary, textShadowColor: 'transparent' }]}>
+          <Text style={[styles.bannerWordmark, { color: colors.inkPrimary, textShadowColor: 'transparent' }]} maxFontSizeMultiplier={1.1} numberOfLines={1} adjustsFontSizeToFit accessibilityRole="header">
             StayOdds<Text style={{ color: '#E8501A' }}>.</Text>
           </Text>
         </View>
@@ -760,7 +760,7 @@ export function TripHome() {
           </Pressable>
 
           {/* one Settings gear instead of separate appearance and language buttons (Oliver 14 Dec: "put it all in one place") */}
-          <Pressable
+          <Pressable hitSlop={8}
             onPress={() => {
               lightImpact();
               router.push('/settings' as never);

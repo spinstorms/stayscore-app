@@ -35,6 +35,7 @@ private struct ShadeImage: View {
     Image(uiImage: ShadeImage.render(stops))
       .resizable()
       .keepColoursWhenTinted()
+      .accessibilityHidden(true)
   }
 
   private static var cache: [String: UIImage] = [:]
@@ -83,6 +84,7 @@ private struct ResortArtworkBackdrop: View {
       // repainting it white (Oliver 16 Dec, StandBy screenshot)
       ShadeImage(stops: [(0, topOpacity), (0.5, 0.42), (1, bottomOpacity)])
     }
+    .accessibilityHidden(true) // decorative: VoiceOver reads the widget's words, not "image"
   }
 }
 
@@ -134,6 +136,7 @@ private struct PhotoBackdrop: View {
       // repainting it as a white wash (Oliver 16 Dec, StandBy screenshot of Head-to-Head)
       ShadeImage(stops: [(0, topOpacity), (0.42, 0.12), (1, bottomOpacity)])
     }
+    .accessibilityHidden(true) // decorative photo: VoiceOver reads the hotel name and score instead
   }
 }
 
@@ -4081,7 +4084,7 @@ private struct CustomRowView: View {
       ZStack {
         RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Color.white.opacity(0.15))
         if let img = SharedArtwork.picture(imageKey: row.imageKey, regionKey: row.regionKey) {
-          Color.clear.overlay(Image(uiImage: img).resizable().keepColoursWhenTinted().aspectRatio(contentMode: .fill)).clipped()
+          Color.clear.overlay(Image(uiImage: img).resizable().keepColoursWhenTinted().aspectRatio(contentMode: .fill)).clipped().accessibilityHidden(true)
         }
       }
       .frame(width: 34, height: 34)
@@ -4117,7 +4120,7 @@ private struct CustomPhotoRow: View {
       ZStack {
         RoundedRectangle(cornerRadius: thumb * 0.18, style: .continuous).fill(Color.white.opacity(0.15))
         if let img = SharedArtwork.picture(imageKey: row.imageKey, regionKey: row.regionKey) {
-          Color.clear.overlay(Image(uiImage: img).resizable().keepColoursWhenTinted().aspectRatio(contentMode: .fill)).clipped()
+          Color.clear.overlay(Image(uiImage: img).resizable().keepColoursWhenTinted().aspectRatio(contentMode: .fill)).clipped().accessibilityHidden(true)
         }
       }
       .frame(width: thumb, height: thumb)
@@ -4157,7 +4160,7 @@ private struct CustomHotelCard: View {
     ZStack(alignment: .bottomLeading) {
       Color.white.opacity(0.12)
       if let img = SharedArtwork.picture(imageKey: row.imageKey, regionKey: row.regionKey) {
-        Color.clear.overlay(Image(uiImage: img).resizable().keepColoursWhenTinted().aspectRatio(contentMode: .fill)).clipped()
+        Color.clear.overlay(Image(uiImage: img).resizable().keepColoursWhenTinted().aspectRatio(contentMode: .fill)).clipped().accessibilityHidden(true)
       }
       LinearGradient(colors: [.clear, .black.opacity(0.85)], startPoint: UnitPoint(x: 0.5, y: 0.35), endPoint: .bottom)
       VStack(alignment: .leading, spacing: 2) {

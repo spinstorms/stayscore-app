@@ -332,10 +332,10 @@ export function WelcomeTour() {
           <View style={styles.iconWrap}>
             <Ionicons name={slide.icon} size={30} color="#FFFFFF" />
           </View>
-          <Text style={styles.big} accessibilityElementsHidden importantForAccessibility="no">
+          <Text style={styles.big} accessibilityElementsHidden importantForAccessibility="no" maxFontSizeMultiplier={1.15}>
             {t(slide.big)}
           </Text>
-          <Text style={[styles.title, { color: colors.inkPrimary }]} accessibilityRole="header">
+          <Text style={[styles.title, { color: colors.inkPrimary }]} accessibilityRole="header" maxFontSizeMultiplier={1.35}>
             {t(slide.title)}
           </Text>
           {/* long pages (the AI page in some languages) scroll inside the card instead of pushing it off the top of the screen */}

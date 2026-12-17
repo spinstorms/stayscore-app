@@ -1,4 +1,5 @@
 import { calendarDaysUntil, flightCountdown as flightCountdownLabel, flightInHours } from '../lib/countdown';
+import { useReduceMotion } from '../lib/reduceMotion';
 import { t } from '../lib/i18n';
 import { Ionicons } from '@expo/vector-icons';
 import { flightStatusColor } from '../lib/flightColors';
@@ -703,6 +704,9 @@ export function TripRouteMap({
     [camera]
   );
 
+  const stillMotion = useReduceMotion();
+  const stillRef = useRef(stillMotion);
+  stillRef.current = stillMotion;
   // where the flyover camera last landed, so long hops (Bangkok → Bali) can rise up, cross and drop in quickly
   const lastFlyRef = useRef<{ lat: number; lng: number } | null>(null);
   const hopTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -714,6 +718,7 @@ export function TripRouteMap({
     (idx: number) => {
       const target = geoStops[idx];
       if (!target || !mountedRef.current) return;
+      const still = stillRef.current;
       const flyCam = {
         coordinates: { latitude: target.lat, longitude: target.lng },
         // 12 rather than street level: far fewer satellite tiles to stream, so each stop lands quickly
@@ -724,12 +729,18 @@ export function TripRouteMap({
           if (IOS) {
             Promise.resolve(appleRef.current?.setCameraPosition(onGlobe(cam))).catch(() => {});
           } else {
-            Promise.resolve(googleRef.current?.setCameraPosition({ ...cam, duration: ms })).catch(() => {});
+            Promise.resolve(googleRef.current?.setCameraPosition({ ...cam, duration: still ? 1 : ms })).catch(() => {});
           }
         } catch {
           // ignore
         }
       };
+      if (still) {
+        // Reduce Motion: no rise-and-drop between stops, the flyover steps straight to each hotel
+        lastFlyRef.current = { lat: target.lat as number, lng: target.lng as number };
+        setCam(flyCam, 1);
+        return;
+      }
       if (hopTimerRef.current) {
         clearTimeout(hopTimerRef.current);
         hopTimerRef.current = null;

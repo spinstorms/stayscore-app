@@ -812,7 +812,7 @@ export function WorldMapScreen() {
   }, [params.near, params.t]);
 
   const nearMeButton = nativeMapAvailable ? (
-    <Pressable
+    <Pressable hitSlop={8}
       style={styles.circleIconBtn}
       onPress={() => void handleNearMe()}
       accessibilityRole="button"
@@ -1933,7 +1933,7 @@ export function WorldMapScreen() {
               {nativeMapAvailable ? (
                 <>
                   {nearMeButton}
-                  <Pressable
+                  <Pressable hitSlop={8}
                     style={styles.circleIconBtn}
                     onPress={handleCycleStyle}
                     accessibilityRole="button"
@@ -1951,7 +1951,7 @@ export function WorldMapScreen() {
                       color="#FFFFFF"
                     />
                   </Pressable>
-                  <Pressable
+                  <Pressable hitSlop={8}
                     style={styles.circleIconBtn}
                     onPress={handleFlyToRegion}
                     accessibilityRole="button"
@@ -1962,7 +1962,7 @@ export function WorldMapScreen() {
                 </>
               ) : null}
 
-              <Pressable
+              <Pressable hitSlop={8}
                 style={styles.circleIconBtn}
                 onPress={() => {
                   lightImpact();
@@ -2130,7 +2130,7 @@ export function WorldMapScreen() {
 
                 {nearMeButton}
                 {nativeMapAvailable ? (
-                  <Pressable
+                  <Pressable hitSlop={8}
                     style={styles.circleIconBtn}
                     onPress={handleCycleStyle}
                     accessibilityRole="button"
@@ -2150,7 +2150,7 @@ export function WorldMapScreen() {
                   </Pressable>
                 ) : null}
 
-                <Pressable
+                <Pressable hitSlop={8}
                   style={styles.circleIconBtn}
                   onPress={() => {
                     lightImpact();
@@ -2222,7 +2222,7 @@ export function WorldMapScreen() {
                     <Text style={styles.miniLegendText}>{t('Global')}</Text>
                   </View>
 
-                  <Pressable accessibilityRole="button"
+                  <Pressable hitSlop={8} accessibilityRole="button"
                     style={styles.smallCloseBtn}
                     onPress={() => {
                       lightImpact();

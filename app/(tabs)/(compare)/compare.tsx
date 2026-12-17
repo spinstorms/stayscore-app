@@ -896,7 +896,7 @@ function CompareScreen() {
                   {isThreeWay ? '2 Hotels' : '3rd'}
                 </Text>
               </Pressable>
-              <Pressable accessibilityRole="button"
+              <Pressable hitSlop={8} accessibilityRole="button"
                 onPress={handleSwap}
                 style={{
                   width: 34,
