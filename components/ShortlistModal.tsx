@@ -9,6 +9,7 @@ import { getMonthShortName } from '../lib/insights';
 import { shareTripShortlist } from '../lib/shareShortlist';
 import { useStayOdds } from '../lib/store';
 import { Fonts, useThemeColors } from '../lib/theme';
+import { t } from '../lib/i18n';
 
 interface ShortlistModalProps {
   visible: boolean;
@@ -82,7 +83,7 @@ export function ShortlistModal({ visible, hotelId, hotelName, onClose }: Shortli
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.backdrop}
       >
-        <Pressable accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close" />
+        <Pressable accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={t('Close')} />
         <View
           style={[
             styles.sheet,
@@ -104,7 +105,7 @@ export function ShortlistModal({ visible, hotelId, hotelName, onClose }: Shortli
               onPress={onClose}
               hitSlop={10}
               style={[styles.closeBtn, { backgroundColor: colors.bgCanvas }]}
-              accessibilityLabel="Close"
+              accessibilityLabel={t('Close')}
             >
               <Ionicons name="close" size={20} color={colors.inkPrimary} />
             </Pressable>

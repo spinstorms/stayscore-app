@@ -23,6 +23,7 @@ import {
   type TransportLeg,
 } from '../lib/tripExport';
 import { useSheetTop } from '../lib/useSheetTop';
+import { t } from '../lib/i18n';
 
 const C = {
   ink: '#1B1A17',
@@ -537,7 +538,7 @@ export function TripShareCardModal(props: TripShareCardModalProps) {
               {tripName}
             </Text>
           </View>
-          <Pressable onPress={onClose} style={styles.closeBtn} accessibilityRole="button" accessibilityLabel="Close">
+          <Pressable onPress={onClose} style={styles.closeBtn} accessibilityRole="button" accessibilityLabel={t('Close')}>
             <Ionicons name="close" size={22} color={C.ink} />
           </Pressable>
         </View>

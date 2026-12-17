@@ -11,6 +11,7 @@ import {
   View,
 } from 'react-native';
 import { lightImpact } from '../lib/haptics';
+import { t } from '../lib/i18n';
 
 interface ExploreCardGalleryProps {
   thumbnail: string;
@@ -115,7 +116,7 @@ export function ExploreCardGallery({
               delayLongPress={320}
               style={{ width, height }}
               accessibilityRole="imagebutton"
-              accessibilityLabel="Open hotel breakdown"
+              accessibilityLabel={t('Open hotel breakdown')}
             >
               <Image
                 source={{ uri: item }}

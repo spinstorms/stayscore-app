@@ -8,6 +8,7 @@ import { AppState, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../lib/TText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { lightImpact } from '../lib/haptics';
+import { t } from '../lib/i18n';
 
 // Oliver 14 Dec: "I don't have these new designs on any of my devices" (updates go out every few minutes, so a
 // 30-minute wait between checks kept phones on older versions): check each time the app comes back, at most every 2 min
@@ -93,11 +94,11 @@ export function UpdateReadyBanner() {
           }}
           style={styles.btn}
           accessibilityRole="button"
-          accessibilityLabel="Restart StayOdds to use the new version"
+          accessibilityLabel={t('Restart StayOdds to use the new version')}
         >
           <Text style={styles.btnText}>Restart</Text>
         </Pressable>
-        <Pressable onPress={() => setHidden(true)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Later">
+        <Pressable onPress={() => setHidden(true)} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('Later')}>
           <Ionicons name="close" size={16} color="#C9BFB3" />
         </Pressable>
       </View>

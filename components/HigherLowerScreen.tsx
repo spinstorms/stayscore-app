@@ -304,7 +304,7 @@ export default function HigherLowerScreen() {
 
       {/* top bar over the photos */}
       <View style={[styles.topBar, { top: insets.top + 6, left: insets.left + 14, right: insets.right + 14 }]} pointerEvents="box-none">
-        <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={() => router.back()} style={styles.glassBtn} hitSlop={8}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('Close')} onPress={() => router.back()} style={styles.glassBtn} hitSlop={8}>
           <Ionicons name="close" size={22} color="#fff" />
         </Pressable>
         <View style={styles.titleWrap} pointerEvents="none">

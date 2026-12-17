@@ -14,6 +14,7 @@ import { computeStayOdds } from '../lib/scoring';
 import { useThemeColors } from '../lib/theme';
 import type { Hotel } from '../lib/types';
 import { dkTone } from '../lib/appearance';
+import { t } from '../lib/i18n';
 
 interface HotelQuickActionsModalProps {
   hotel: Hotel | null;
@@ -72,7 +73,7 @@ export function HotelQuickActionsModal({
       onRequestClose={onClose}
     >
       <View style={styles.backdrop}>
-        <Pressable accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Dismiss" />
+        <Pressable accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={t('Dismiss')} />
 
         <View
           style={[

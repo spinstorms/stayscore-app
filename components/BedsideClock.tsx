@@ -166,7 +166,7 @@ function WakeAlarm({ zone, hotelName }: { zone: string; hotelName: string }) {
     setBusy(true);
     setErr(null);
     const [h, m] = hhmm.split(':').map((x) => parseInt(x, 10));
-    const r = await setWakeAlarm(h, m, `Good morning at ${hotelName}`.slice(0, 60), zone);
+    const r = await setWakeAlarm(h, m, t('Good morning at {name}', { name: hotelName }).slice(0, 60), zone);
     setBusy(false);
     if (r.ok) {
       playChime(); // a soft two-note chime to say it's set (follows the silent switch)

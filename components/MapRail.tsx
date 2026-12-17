@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Pressable, View } from 'react-native';
 
 import { lightImpact } from '../lib/haptics';
+import { t } from '../lib/i18n';
 
 /**
  * The map controls down the left of every board (map style, locate, +, -, close), one size and one rule everywhere
@@ -77,7 +78,7 @@ export function MapRail({ buttons, top, left, bottom }: { buttons: RailButton[];
           }}
           hitSlop={6}
           accessibilityRole="button"
-          accessibilityLabel={b.label}
+          accessibilityLabel={t(b.label)}
           style={{ width: RAIL_BTN, height: RAIL_BTN, alignItems: 'center', justifyContent: 'center' }}
         >
           <Ionicons name={b.icon as never} size={b.size ?? 22} color="#1B1A17" />

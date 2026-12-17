@@ -1,0 +1,278 @@
+On your Lock Screen
+En tu pantalla de bloqueo|Na sua Tela Bloqueada|Sur votre écran verrouillé|Auf deinem Sperrbildschirm|Sulla schermata di blocco|على شاشة القفل|ロック画面に表示中|Di Layar Kunci Anda|روی صفحه قفل شما|已显示在锁定屏幕上|잠금 화면에 표시됨
+Live Activities are off
+Las Actividades en directo están desactivadas|As Atividades ao Vivo estão desativadas|Les Activités en direct sont désactivées|Live-Aktivitäten sind aus|Le Attività in tempo reale sono disattivate|الأنشطة المباشرة متوقفة|ライブアクティビティがオフです|Aktivitas Langsung nonaktif|فعالیت‌های زنده خاموش است|实时活动已关闭|실시간 현황이 꺼져 있습니다
+{flight} {from} → {to} is on your Lock Screen and in the Dynamic Island.
+{flight} {from} → {to} está en tu pantalla de bloqueo y en la Dynamic Island.|{flight} {from} → {to} está na sua Tela Bloqueada e na Dynamic Island.|{flight} {from} → {to} est sur votre écran verrouillé et dans la Dynamic Island.|{flight} {from} → {to} ist auf deinem Sperrbildschirm und in der Dynamic Island.|{flight} {from} → {to} è sulla schermata di blocco e nella Dynamic Island.|{flight} {from} → {to} على شاشة القفل وفي Dynamic Island.|{flight} {from} → {to} がロック画面と Dynamic Island に表示されています。|{flight} {from} → {to} ada di Layar Kunci dan Dynamic Island Anda.|{flight} {from} → {to} روی صفحه قفل و در Dynamic Island است.|{flight} {from} → {to} 已显示在锁定屏幕和灵动岛上。|{flight} {from} → {to}이(가) 잠금 화면과 Dynamic Island에 표시됩니다.
+Turn on Live Activities for StayOdds in Settings.
+Activa las Actividades en directo para StayOdds en Ajustes.|Ative as Atividades ao Vivo do StayOdds nos Ajustes.|Activez les Activités en direct pour StayOdds dans Réglages.|Schalte Live-Aktivitäten für StayOdds in den Einstellungen ein.|Attiva le Attività in tempo reale per StayOdds in Impostazioni.|فعّل الأنشطة المباشرة لـ StayOdds من الإعدادات.|設定で StayOdds のライブアクティビティをオンにしてください。|Aktifkan Aktivitas Langsung untuk StayOdds di Pengaturan.|فعالیت‌های زنده را برای StayOdds در تنظیمات روشن کنید.|请在“设置”中为 StayOdds 开启实时活动。|설정에서 StayOdds의 실시간 현황을 켜세요.
+Live flight notification on
+Notificación de vuelo en directo activada|Notificação de voo ao vivo ativada|Notification de vol en direct activée|Live-Flugbenachrichtigung an|Notifica del volo in diretta attiva|إشعار الرحلة المباشر مفعّل|フライトのライブ通知オン|Notifikasi penerbangan langsung aktif|اعلان زنده پرواز روشن شد|实时航班通知已开启|실시간 항공편 알림 켜짐
+Not available
+No disponible|Indisponível|Non disponible|Nicht verfügbar|Non disponibile|غير متاح|利用できません|Tidak tersedia|در دسترس نیست|不可用|사용할 수 없음
+Your flight is in your notifications with a live countdown.
+Tu vuelo está en las notificaciones con una cuenta atrás en directo.|Seu voo está nas notificações com uma contagem regressiva ao vivo.|Votre vol est dans vos notifications avec un compte à rebours en direct.|Dein Flug ist mit Live-Countdown in deinen Mitteilungen.|Il tuo volo è nelle notifiche con un conto alla rovescia in diretta.|رحلتك في الإشعارات مع عدّ تنازلي مباشر.|フライトがライブカウントダウン付きで通知に表示されています。|Penerbangan Anda ada di notifikasi dengan hitung mundur langsung.|پروازتان با شمارش معکوس زنده در اعلان‌ها است.|你的航班已显示在通知中，附实时倒计时。|항공편이 실시간 카운트다운과 함께 알림에 표시됩니다.
+Allow notifications for StayOdds to see your flight there.
+Permite las notificaciones de StayOdds para ver ahí tu vuelo.|Permita notificações do StayOdds para ver seu voo lá.|Autorisez les notifications de StayOdds pour y voir votre vol.|Erlaube Mitteilungen für StayOdds, um deinen Flug dort zu sehen.|Consenti le notifiche di StayOdds per vedere lì il tuo volo.|اسمح بإشعارات StayOdds لترى رحلتك هناك.|StayOdds の通知を許可すると、そこにフライトが表示されます。|Izinkan notifikasi StayOdds untuk melihat penerbangan Anda di sana.|اعلان‌های StayOdds را مجاز کنید تا پروازتان را آنجا ببینید.|允许 StayOdds 发送通知，即可在那里查看航班。|StayOdds 알림을 허용하면 거기서 항공편을 볼 수 있습니다.
+The pass could not be made just now. Try again in a minute.
+No se ha podido crear el pase. Vuelve a intentarlo en un minuto.|Não foi possível criar o cartão agora. Tente de novo em um minuto.|Impossible de créer la carte pour le moment. Réessayez dans une minute.|Der Pass konnte gerade nicht erstellt werden. Versuch es in einer Minute erneut.|Non è stato possibile creare la carta adesso. Riprova tra un minuto.|تعذّر إنشاء البطاقة الآن. حاول مجددًا بعد دقيقة.|いまはパスを作成できませんでした。1分後にもう一度お試しください。|Pass tidak dapat dibuat saat ini. Coba lagi sebentar lagi.|اکنون ساخت کارت ممکن نشد. یک دقیقه دیگر دوباره امتحان کنید.|暂时无法生成卡券。请一分钟后再试。|지금은 패스를 만들 수 없습니다. 1분 뒤에 다시 시도하세요.
+Open in trip planner
+Abrir en el planificador|Abrir no planejador|Ouvrir dans le planificateur|Im Reiseplaner öffnen|Apri nel pianificatore|افتح في مخطِّط الرحلات|プランナーで開く|Buka di perencana perjalanan|باز کردن در برنامه‌ریز سفر|在行程规划器中打开|여행 플래너에서 열기
+Close the flight
+Cerrar el vuelo|Fechar o voo|Fermer le vol|Flug schließen|Chiudi il volo|أغلق الرحلة|フライトを閉じる|Tutup penerbangan|بستن پرواز|关闭航班|항공편 닫기
+Lands in
+Aterriza en|Pousa em|Atterrit dans|Landet in|Atterra tra|يهبط بعد|着陸まで|Mendarat dalam|فرود تا|距落地|착륙까지
+Landed
+Ha aterrizado|Pousou|Atterri|Gelandet|Atterrato|هبطت|着陸済み|Telah mendarat|فرود آمد|已落地|착륙함
+Departs in
+Sale en|Parte em|Part dans|Abflug in|Parte tra|يقلع بعد|出発まで|Berangkat dalam|حرکت تا|距起飞|출발까지
+SEAT
+ASIENTO|ASSENTO|SIÈGE|SITZ|POSTO|المقعد|座席|KURSI|صندلی|座位|좌석
+PLANE
+AVIÓN|AVIÃO|AVION|FLUGZEUG|AEREO|الطائرة|機材|PESAWAT|هواپیما|机型|기종
+BOOKING CODE
+CÓDIGO DE RESERVA|CÓDIGO DA RESERVA|CODE DE RÉSERVATION|BUCHUNGSCODE|CODICE DI PRENOTAZIONE|رمز الحجز|予約番号|KODE PEMESANAN|کد رزرو|预订代码|예약 번호
+WEATHER
+TIEMPO|CLIMA|MÉTÉO|WETTER|METEO|الطقس|天気|CUACA|آب‌وهوا|天气|날씨
+TIME CHANGE
+CAMBIO DE HORA|FUSO HORÁRIO|DÉCALAGE HORAIRE|ZEITUMSTELLUNG|CAMBIO D'ORA|فرق التوقيت|時差|PERUBAHAN WAKTU|اختلاف ساعت|时差|시차
+Full screen
+Pantalla completa|Tela cheia|Plein écran|Vollbild|Schermo intero|ملء الشاشة|全画面|Layar penuh|تمام‌صفحه|全屏|전체 화면
+Live alert
+Aviso en directo|Alerta ao vivo|Alerte en direct|Live-Hinweis|Avviso in diretta|تنبيه مباشر|ライブ通知|Peringatan langsung|هشدار زنده|实时提醒|실시간 알림
+Live countdown
+Cuenta atrás en directo|Contagem regressiva ao vivo|Compte à rebours en direct|Live-Countdown|Conto alla rovescia in diretta|عدّ تنازلي مباشر|ライブカウントダウン|Hitung mundur langsung|شمارش معکوس زنده|实时倒计时|실시간 카운트다운
+Stop following {name}?
+¿Dejar de seguir a {name}?|Parar de acompanhar {name}?|Ne plus suivre {name} ?|{name} nicht mehr folgen?|Smettere di seguire {name}?|إيقاف متابعة {name}؟|{name}のフォローをやめますか？|Berhenti mengikuti {name}?|دنبال کردن {name} متوقف شود؟|停止关注 {name}？|{name} 팔로우를 중단할까요?
+{flight} comes off your Family flights and the widget.
+{flight} se quitará de Vuelos de la familia y del widget.|{flight} sai dos Voos da família e do widget.|{flight} sera retiré des vols Famille et du widget.|{flight} wird aus deinen Familienflügen und dem Widget entfernt.|{flight} verrà tolto dai voli della Famiglia e dal widget.|ستُزال {flight} من رحلات العائلة ومن الأداة.|{flight}は家族のフライトとウィジェットから外れます。|{flight} akan dihapus dari Penerbangan Keluarga dan widget.|{flight} از پروازهای خانواده و ابزارک حذف می‌شود.|{flight} 将从家人航班和小组件中移除。|{flight}이(가) 가족 항공편과 위젯에서 빠집니다.
+This flight
+Este vuelo|Este voo|Ce vol|Dieser Flug|Questo volo|هذه الرحلة|このフライト|Penerbangan ini|این پرواز|此航班|이 항공편
+Your flight
+Tu vuelo|Seu voo|Votre vol|Dein Flug|Il tuo volo|رحلتك|あなたのフライト|Penerbangan Anda|پرواز شما|你的航班|내 항공편
+Stop following this flight
+Dejar de seguir este vuelo|Parar de acompanhar este voo|Ne plus suivre ce vol|Diesem Flug nicht mehr folgen|Smetti di seguire questo volo|إيقاف متابعة هذه الرحلة|このフライトのフォローをやめる|Berhenti mengikuti penerbangan ini|توقف دنبال کردن این پرواز|停止关注此航班|이 항공편 팔로우 중단
+Example flight from the example trip. Add your own flights in Trips.
+Vuelo de ejemplo del viaje de ejemplo. Añade tus vuelos en Viajes.|Voo de exemplo da viagem de exemplo. Adicione seus voos em Viagens.|Vol d'exemple du voyage d'exemple. Ajoutez vos vols dans Voyages.|Beispielflug aus der Beispielreise. Füge deine eigenen Flüge unter Reisen hinzu.|Volo di esempio dal viaggio di esempio. Aggiungi i tuoi voli in Viaggi.|رحلة جوية نموذجية من الرحلة النموذجية. أضف رحلاتك في الرحلات.|サンプル旅行のサンプルフライトです。自分のフライトは「旅行」で追加してください。|Contoh penerbangan dari contoh perjalanan. Tambahkan penerbangan Anda di Perjalanan.|پرواز نمونه از سفر نمونه. پروازهای خودتان را در «سفرها» اضافه کنید.|这是示例行程中的示例航班。在“行程”中添加你自己的航班。|샘플 여행의 샘플 항공편입니다. 내 항공편은 여행에서 추가하세요.
+My flight log
+Mi diario de vuelos|Meu diário de voos|Mon carnet de vols|Mein Flugbuch|Il mio diario di volo|سجل رحلاتي|フライトログ|Log penerbangan saya|دفترچه پروازهای من|我的飞行记录|내 비행 기록
+{0} FLIGHT LOG
+DIARIO DE VUELOS {0}|DIÁRIO DE VOOS {0}|CARNET DE VOLS {0}|FLUGBUCH {0}|DIARIO DI VOLO {0}|سجل الرحلات {0}|{0} フライトログ|LOG PENERBANGAN {0}|دفترچه پرواز {0}|{0} 飞行记录|{0} 비행 기록
+FLIGHT LOG
+DIARIO DE VUELOS|DIÁRIO DE VOOS|CARNET DE VOLS|FLUGBUCH|DIARIO DI VOLO|سجل الرحلات|フライトログ|LOG PENERBANGAN|دفترچه پرواز|飞行记录|비행 기록
+ALL-TIME
+DE SIEMPRE|DE TODOS OS TEMPOS|DEPUIS TOUJOURS|ALLER ZEITEN|DI SEMPRE|على الإطلاق|通算|SEPANJANG MASA|همه دوران|历来|전체 기간
+Share your flight log
+Compartir tu diario de vuelos|Compartilhar seu diário de voos|Partager votre carnet de vols|Dein Flugbuch teilen|Condividi il tuo diario di volo|شارك سجل رحلاتك|フライトログを共有|Bagikan log penerbangan Anda|اشتراک‌گذاری دفترچه پروازتان|分享你的飞行记录|내 비행 기록 공유
+{0} · {1} BOOKED
+{0} · {1} RESERVADOS|{0} · {1} RESERVADOS|{0} · {1} RÉSERVÉS|{0} · {1} GEBUCHT|{0} · {1} PRENOTATI|{0} · {1} محجوزة|{0} · 予約済み {1}|{0} · {1} DIPESAN|{0} · {1} رزروشده|{0} · 已预订 {1}|{0} · 예약 {1}
+BOOKED
+RESERVADOS|RESERVADOS|RÉSERVÉS|GEBUCHT|PRENOTATI|محجوزة|予約済み|DIPESAN|رزروشده|已预订|예약됨
+NOTHING FLOWN YET
+AÚN SIN VUELOS|NENHUM VOO AINDA|AUCUN VOL POUR L'INSTANT|NOCH NICHTS GEFLOGEN|ANCORA NESSUN VOLO|لا رحلات بعد|まだフライトなし|BELUM ADA PENERBANGAN|هنوز پروازی نیست|尚无飞行记录|아직 비행 기록 없음
+all short haul
+todo de corto radio|tudo de curta distância|que du court-courrier|nur Kurzstrecke|tutto a corto raggio|كلها قصيرة المدى|すべて短距離|semua jarak pendek|همه کوتاه‌برد|全是短途|모두 단거리
+DISTANCE
+DISTANCIA|DISTÂNCIA|DISTANCE|STRECKE|DISTANZA|المسافة|距離|JARAK|مسافت|距离|거리
+a short hop
+un salto corto|um voo curtinho|un saut de puce|ein kurzer Hüpfer|un breve salto|رحلة قصيرة|ひとっ飛び|penerbangan singkat|یک پرواز کوتاه|短途一跳|짧은 비행
+FLIGHT TIME
+TIEMPO DE VUELO|TEMPO DE VOO|TEMPS DE VOL|FLUGZEIT|TEMPO DI VOLO|مدة الطيران|飛行時間|WAKTU TERBANG|زمان پرواز|飞行时间|비행 시간
+AIRPORTS
+AEROPUERTOS|AEROPORTOS|AÉROPORTS|FLUGHÄFEN|AEROPORTI|المطارات|空港|BANDARA|فرودگاه‌ها|机场|공항
+AIRLINES
+AEROLÍNEAS|COMPANHIAS AÉREAS|COMPAGNIES|AIRLINES|COMPAGNIE AEREE|شركات الطيران|航空会社|MASKAPAI|ایرلاین‌ها|航空公司|항공사
+your longest flight
+tu vuelo más largo|seu voo mais longo|votre plus long vol|dein längster Flug|il tuo volo più lungo|أطول رحلاتك|最長のフライト|penerbangan terlama Anda|طولانی‌ترین پرواز شما|你最长的航班|가장 긴 비행
+Show this flight
+Ver este vuelo|Mostrar este voo|Afficher ce vol|Diesen Flug zeigen|Mostra questo volo|اعرض هذه الرحلة|このフライトを表示|Tampilkan penerbangan ini|نمایش این پرواز|显示此航班|이 항공편 보기
+In-flight mode
+Modo en vuelo|Modo em voo|Mode en vol|Im-Flug-Modus|Modalità in volo|وضع أثناء الطيران|機内モード表示|Mode dalam penerbangan|حالت در پرواز|飞行中模式|기내 모드
+Stand your phone half-open on the tray table and it becomes a live flight board: the plane on the map, the countdown and your hotel.
+Deja el móvil medio abierto sobre la bandeja y se convierte en un panel de vuelo en directo: el avión en el mapa, la cuenta atrás y tu hotel.|Deixe o celular meio aberto na mesinha e ele vira um painel de voo ao vivo: o avião no mapa, a contagem regressiva e seu hotel.|Posez votre téléphone entrouvert sur la tablette et il devient un tableau de vol en direct : l'avion sur la carte, le compte à rebours et votre hôtel.|Stell dein Handy halb aufgeklappt auf den Klapptisch, und es wird zur Live-Fluganzeige: das Flugzeug auf der Karte, der Countdown und dein Hotel.|Appoggia il telefono semiaperto sul tavolino e diventa un tabellone del volo in diretta: l'aereo sulla mappa, il conto alla rovescia e il tuo hotel.|ضع هاتفك نصف مفتوح على طاولة المقعد ليصبح لوحة رحلة مباشرة: الطائرة على الخريطة والعدّ التنازلي وفندقك.|スマートフォンを半開きにしてテーブルに立てると、ライブのフライトボードに。地図上の飛行機、カウントダウン、ホテルが表示されます。|Berdirikan ponsel setengah terbuka di meja lipat dan ia menjadi papan penerbangan langsung: pesawat di peta, hitung mundur, dan hotel Anda.|گوشی را نیمه‌باز روی میز صندلی بگذارید تا به تابلوی زنده پرواز تبدیل شود: هواپیما روی نقشه، شمارش معکوس و هتل شما.|把手机半开立在小桌板上，它就变成实时航班看板：地图上的飞机、倒计时和你的酒店。|휴대전화를 반쯤 열어 트레이 테이블에 세우면 실시간 항공편 보드가 됩니다. 지도 위 비행기, 카운트다운, 내 호텔까지.
+A live countdown to take-off and landing, with your gate and the plane along its route.
+Una cuenta atrás en directo hasta el despegue y el aterrizaje, con tu puerta y el avión a lo largo de su ruta.|Uma contagem regressiva ao vivo até a decolagem e o pouso, com seu portão e o avião ao longo da rota.|Un compte à rebours en direct jusqu'au décollage et à l'atterrissage, avec votre porte et l'avion le long de sa route.|Ein Live-Countdown bis Start und Landung, mit deinem Gate und dem Flugzeug auf seiner Route.|Un conto alla rovescia in diretta fino al decollo e all'atterraggio, con il gate e l'aereo lungo la rotta.|عدّ تنازلي مباشر حتى الإقلاع والهبوط، مع بوابتك والطائرة على مسارها.|離陸と着陸までのライブカウントダウン。ゲートと、ルート上の飛行機も表示。|Hitung mundur langsung ke lepas landas dan pendaratan, dengan gerbang Anda dan pesawat di sepanjang rutenya.|شمارش معکوس زنده تا برخاستن و فرود، با گیت شما و هواپیما در مسیرش.|起飞和落地的实时倒计时，显示你的登机口和飞机沿航线的位置。|이륙과 착륙까지의 실시간 카운트다운, 게이트와 경로 위 비행기까지.
+Your next flight and trip on the Home Screen and the Lock Screen.
+Tu próximo vuelo y viaje en la pantalla de inicio y la de bloqueo.|Seu próximo voo e viagem na Tela de Início e na Tela Bloqueada.|Votre prochain vol et voyage sur l'écran d'accueil et l'écran verrouillé.|Dein nächster Flug und deine nächste Reise auf dem Home- und dem Sperrbildschirm.|Il tuo prossimo volo e viaggio nella schermata Home e in quella di blocco.|رحلتك الجوية التالية ورحلتك على الشاشة الرئيسية وشاشة القفل.|次のフライトと旅行をホーム画面とロック画面に。|Penerbangan dan perjalanan berikutnya di Layar Utama dan Layar Kunci.|پرواز و سفر بعدی شما روی صفحه اصلی و صفحه قفل.|在主屏幕和锁定屏幕上显示你的下一个航班和行程。|홈 화면과 잠금 화면에 다음 항공편과 여행 표시.
+Wallet pass
+Pase de Wallet|Cartão da Wallet|Carte Wallet|Wallet-Pass|Carta Wallet|بطاقة Wallet|Wallet パス|Pass Wallet|کارت Wallet|Wallet 卡券|Wallet 패스
+Put the flight in Apple Wallet. It shows up at the airport by itself.
+Añade el vuelo a Apple Wallet. Aparecerá solo en el aeropuerto.|Coloque o voo na Apple Wallet. Ele aparece sozinho no aeroporto.|Ajoutez le vol à Apple Wallet. Il s'affiche tout seul à l'aéroport.|Leg den Flug in Apple Wallet ab. Am Flughafen erscheint er von selbst.|Aggiungi il volo ad Apple Wallet. Comparirà da solo in aeroporto.|أضف الرحلة إلى Apple Wallet. ستظهر تلقائيًا في المطار.|フライトを Apple Wallet に追加。空港で自動的に表示されます。|Masukkan penerbangan ke Apple Wallet. Akan muncul sendiri di bandara.|پرواز را به Apple Wallet اضافه کنید. در فرودگاه خودش ظاهر می‌شود.|把航班添加到 Apple Wallet，到了机场会自动显示。|항공편을 Apple Wallet에 넣으세요. 공항에서 알아서 나타납니다.
+A full-screen departures board for your flight, with the flip clock.
+Un panel de salidas a pantalla completa para tu vuelo, con el reloj de paletas.|Um painel de partidas em tela cheia para o seu voo, com o relógio de palhetas.|Un tableau des départs plein écran pour votre vol, avec l'horloge à palettes.|Eine Abflugtafel im Vollbild für deinen Flug, mit Fallblattuhr.|Un tabellone delle partenze a schermo intero per il tuo volo, con l'orologio a palette.|لوحة مغادرة بملء الشاشة لرحلتك، مع الساعة القلّابة.|フライト用の全画面出発案内板。パタパタ時計付き。|Papan keberangkatan layar penuh untuk penerbangan Anda, dengan jam flip.|تابلوی پروازهای خروجی تمام‌صفحه برای پرواز شما، با ساعت ورقی.|为你的航班提供全屏出发看板，配翻页时钟。|플립 시계가 있는 전체 화면 출발 안내판.
+Add from email, screenshot or calendar
+Añadir desde correo, captura o calendario|Adicionar por e-mail, captura de tela ou calendário|Ajouter depuis un e-mail, une capture ou le calendrier|Aus E-Mail, Screenshot oder Kalender hinzufügen|Aggiungi da e-mail, screenshot o calendario|أضف من البريد أو لقطة شاشة أو التقويم|メール、スクリーンショット、カレンダーから追加|Tambah dari email, tangkapan layar, atau kalender|افزودن از ایمیل، اسکرین‌شات یا تقویم|从邮件、截图或日历添加|이메일, 스크린샷, 캘린더에서 추가
+Import a booking and the flight lands in your trip and here, with times in local and home time.
+Importa una reserva y el vuelo aparece en tu viaje y aquí, con horas locales y de casa.|Importe uma reserva e o voo aparece na sua viagem e aqui, com horários locais e de casa.|Importez une réservation et le vol arrive dans votre voyage et ici, avec les heures locales et de chez vous.|Importiere eine Buchung, und der Flug landet in deiner Reise und hier, mit Orts- und Heimatzeit.|Importa una prenotazione e il volo compare nel tuo viaggio e qui, con orari locali e di casa.|استورد حجزًا لتظهر الرحلة في رحلتك وهنا، بالتوقيت المحلي وتوقيت بلدك.|予約を取り込むと、フライトが旅行とここに入り、現地時刻と自宅の時刻で表示されます。|Impor pemesanan dan penerbangan masuk ke perjalanan Anda dan ke sini, dengan waktu setempat dan waktu rumah.|یک رزرو را وارد کنید تا پرواز در سفرتان و اینجا بنشیند، با ساعت محلی و ساعت خانه.|导入预订后，航班会出现在你的行程和这里，显示当地时间和家乡时间。|예약을 가져오면 항공편이 여행과 여기에 들어오며, 현지 시각과 집 시각으로 표시됩니다.
+Connections
+Conexiones|Conexões|Correspondances|Anschlüsse|Coincidenze|الرحلات المتصلة|乗り継ぎ|Transit|پروازهای اتصالی|转机|환승
+Time on the ground between flights, marked when it is tight or long.
+El tiempo en tierra entre vuelos, marcado cuando es justo o largo.|O tempo em solo entre voos, marcado quando é curto ou longo.|Le temps au sol entre deux vols, signalé quand il est court ou long.|Die Zeit am Boden zwischen Flügen, markiert, wenn sie knapp oder lang ist.|Il tempo a terra tra un volo e l'altro, segnalato quando è stretto o lungo.|الوقت على الأرض بين الرحلات، مع تنبيه حين يكون ضيقًا أو طويلًا.|フライト間の地上での時間。短すぎ・長すぎのときは印が付きます。|Waktu di darat antarpenerbangan, ditandai bila mepet atau lama.|زمان روی زمین بین پروازها، با نشانه وقتی کم یا زیاد است.|航班之间的地面停留时间，过紧或过长时会标出。|항공편 사이 지상 대기 시간. 촉박하거나 길면 표시됩니다.
+Your flights for the year: miles, hours, airports and airlines, ready to share as a picture.
+Tus vuelos del año: millas, horas, aeropuertos y aerolíneas, listos para compartir como imagen.|Seus voos do ano: milhas, horas, aeroportos e companhias, prontos para compartilhar como imagem.|Vos vols de l'année : miles, heures, aéroports et compagnies, prêts à partager en image.|Deine Flüge des Jahres: Meilen, Stunden, Flughäfen und Airlines, bereit zum Teilen als Bild.|I tuoi voli dell'anno: miglia, ore, aeroporti e compagnie, pronti da condividere come immagine.|رحلاتك لهذا العام: الأميال والساعات والمطارات وشركات الطيران، جاهزة للمشاركة كصورة.|1年間のフライト：マイル、時間、空港、航空会社を画像にしてシェア。|Penerbangan Anda tahun ini: mil, jam, bandara, dan maskapai, siap dibagikan sebagai gambar.|پروازهای امسال شما: مایل، ساعت، فرودگاه‌ها و ایرلاین‌ها، آماده اشتراک‌گذاری به‌صورت تصویر.|你今年的航班：里程、时长、机场和航空公司，可生成图片分享。|올해의 항공편: 마일, 시간, 공항, 항공사를 이미지로 공유하세요.
+What Flights can do
+Lo que puede hacer Vuelos|O que Voos pode fazer|Ce que Vols peut faire|Was Flüge kann|Cosa può fare Voli|ما يمكن أن تفعله الرحلات الجوية|フライトでできること|Yang bisa dilakukan Penerbangan|کارهایی که پروازها انجام می‌دهد|“航班”能做什么|항공편으로 할 수 있는 일
+What it can do
+Lo que puede hacer|O que ele faz|Ce qu'il peut faire|Was es kann|Cosa può fare|ما يمكنه فعله|できること|Yang bisa dilakukan|کارهایی که می‌کند|它能做什么|할 수 있는 일
+ON THIS PHONE
+EN ESTE MÓVIL|NESTE CELULAR|SUR CE TÉLÉPHONE|AUF DIESEM HANDY|SU QUESTO TELEFONO|على هذا الهاتف|このスマートフォンで|DI PONSEL INI|روی این گوشی|在此手机上|이 휴대전화에서
+FOLDABLES
+PLEGABLES|DOBRÁVEIS|PLIABLES|FALTBARE GERÄTE|PIEGHEVOLI|الهواتف القابلة للطي|折りたたみ端末|PONSEL LIPAT|گوشی‌های تاشو|折叠屏|폴더블
+Follow a friend's or family member's flight
+Seguir el vuelo de un amigo o familiar|Acompanhar o voo de um amigo ou familiar|Suivre le vol d'un ami ou d'un proche|Den Flug von Freunden oder Familie verfolgen|Segui il volo di un amico o di un familiare|تابع رحلة صديق أو أحد أفراد العائلة|友人や家族のフライトをフォロー|Ikuti penerbangan teman atau keluarga|دنبال کردن پرواز یک دوست یا عضو خانواده|关注朋友或家人的航班|친구나 가족의 항공편 팔로우
+Follow someone's flight
+Seguir el vuelo de alguien|Acompanhar o voo de alguém|Suivre le vol de quelqu'un|Den Flug von jemandem verfolgen|Segui il volo di qualcuno|تابع رحلة شخص ما|誰かのフライトをフォロー|Ikuti penerbangan seseorang|دنبال کردن پرواز کسی|关注某人的航班|다른 사람의 항공편 팔로우
+Their name, flight number and date
+Su nombre, número de vuelo y fecha|Nome, número do voo e data|Son nom, numéro de vol et date|Name, Flugnummer und Datum|Nome, numero del volo e data|الاسم ورقم الرحلة والتاريخ|名前、便名、日付|Nama, nomor penerbangan, dan tanggal|نام، شماره پرواز و تاریخ|姓名、航班号和日期|이름, 편명, 날짜
+We find the route and times from the flight number. It shows in Family and on the Flight board widget.
+Buscamos la ruta y las horas a partir del número de vuelo. Aparece en Familia y en el widget del panel de vuelo.|Encontramos a rota e os horários pelo número do voo. Ele aparece em Família e no widget do painel de voo.|Nous trouvons l'itinéraire et les horaires à partir du numéro de vol. Il s'affiche dans Famille et sur le widget Tableau de vol.|Route und Zeiten finden wir über die Flugnummer. Er erscheint unter Familie und im Fluganzeige-Widget.|Troviamo rotta e orari dal numero del volo. Compare in Famiglia e nel widget del tabellone del volo.|نجد المسار والمواعيد من رقم الرحلة. تظهر في العائلة وفي أداة لوحة الرحلة.|便名からルートと時刻を調べます。家族とフライトボードウィジェットに表示されます。|Kami menemukan rute dan jadwal dari nomor penerbangan. Muncul di Keluarga dan di widget Papan penerbangan.|مسیر و زمان‌ها را از شماره پرواز پیدا می‌کنیم. در «خانواده» و ابزارک تابلوی پرواز نشان داده می‌شود.|我们根据航班号查找航线和时间。它会显示在“家人”和航班看板小组件中。|편명으로 경로와 시간을 찾아 드립니다. 가족과 항공편 보드 위젯에 표시됩니다.
+WHO
+QUIÉN|QUEM|QUI|WER|CHI|من|誰|SIAPA|چه کسی|谁|누구
+Mum, Sam, the in-laws
+Mamá, Sam, los suegros|Mãe, Sam, os sogros|Maman, Sam, la belle-famille|Mama, Sam, die Schwiegereltern|Mamma, Sam, i suoceri|أمي، سام، الأصهار|母、サム、義理の両親|Ibu, Sam, mertua|مامان، سام، خانواده همسر|妈妈、Sam、公婆|엄마, 샘, 시댁 식구
+FLIGHT
+VUELO|VOO|VOL|FLUG|VOLO|الرحلة|便|PENERBANGAN|پرواز|航班|항공편
+DATE
+FECHA|DATA|DATE|DATUM|DATA|التاريخ|日付|TANGGAL|تاریخ|日期|날짜
+LEAVES AT (LOCAL TIME)
+SALE A LAS (HORA LOCAL)|PARTE ÀS (HORA LOCAL)|PART À (HEURE LOCALE)|ABFLUG UM (ORTSZEIT)|PARTE ALLE (ORA LOCALE)|يغادر في (التوقيت المحلي)|出発時刻（現地時間）|BERANGKAT PUKUL (WAKTU SETEMPAT)|ساعت حرکت (به وقت محلی)|出发时间（当地时间）|출발 시각(현지 시각)
+Follow this flight
+Seguir este vuelo|Acompanhar este voo|Suivre ce vol|Diesem Flug folgen|Segui questo volo|تابع هذه الرحلة|このフライトをフォロー|Ikuti penerbangan ini|دنبال کردن این پرواز|关注此航班|이 항공편 팔로우
+Replace {flight}?
+¿Sustituir {flight}?|Substituir {flight}?|Remplacer {flight} ?|{flight} ersetzen?|Sostituire {flight}?|استبدال {flight}؟|{flight}を置き換えますか？|Ganti {flight}?|{flight} جایگزین شود؟|替换 {flight}？|{flight}을(를) 바꿀까요?
+Replace
+Sustituir|Substituir|Remplacer|Ersetzen|Sostituisci|استبدال|置き換える|Ganti|جایگزین کردن|替换|바꾸기
+Going by train, car or ferry instead?
+¿Vas en tren, coche o ferri?|Vai de trem, carro ou balsa?|Vous voyagez plutôt en train, en voiture ou en ferry ?|Lieber mit Zug, Auto oder Fähre?|Viaggi invece in treno, auto o traghetto?|هل ستسافر بالقطار أو السيارة أو العبّارة بدلًا من ذلك؟|電車、車、フェリーで移動しますか？|Naik kereta, mobil, atau feri?|با قطار، خودرو یا کشتی می‌روید؟|改乘火车、汽车或渡轮？|기차, 자동차, 페리로 이동하나요?
+All time
+Desde siempre|Desde sempre|Depuis toujours|Gesamt|Da sempre|على الإطلاق|通算|Sepanjang masa|همه دوران|历来|전체 기간
+My Flights
+Mis vuelos|Meus voos|Mes vols|Meine Flüge|I miei voli|رحلاتي الجوية|マイフライト|Penerbangan Saya|پروازهای من|我的航班|내 항공편
+Add a friend or family member's flight number and date. You'll see it here and on the Flight board widget with live status, gate and landing time.
+Añade el número de vuelo y la fecha de un amigo o familiar. Lo verás aquí y en el widget del panel de vuelo con estado en directo, puerta y hora de llegada.|Adicione o número do voo e a data de um amigo ou familiar. Você verá aqui e no widget do painel de voo, com status ao vivo, portão e hora do pouso.|Ajoutez le numéro de vol et la date d'un ami ou d'un proche. Vous le verrez ici et sur le widget Tableau de vol, avec le statut en direct, la porte et l'heure d'atterrissage.|Füge Flugnummer und Datum von Freunden oder Familie hinzu. Du siehst den Flug hier und im Fluganzeige-Widget mit Live-Status, Gate und Landezeit.|Aggiungi numero del volo e data di un amico o familiare. Lo vedrai qui e nel widget del tabellone del volo con stato in diretta, gate e orario di atterraggio.|أضف رقم رحلة صديق أو أحد أفراد العائلة وتاريخها. ستراها هنا وفي أداة لوحة الرحلة مع الحالة المباشرة والبوابة ووقت الهبوط.|友人や家族の便名と日付を追加すると、こことフライトボードウィジェットに、ライブの状況、ゲート、着陸時刻とともに表示されます。|Tambahkan nomor penerbangan dan tanggal milik teman atau keluarga. Anda akan melihatnya di sini dan di widget Papan penerbangan dengan status langsung, gerbang, dan waktu mendarat.|شماره پرواز و تاریخ یک دوست یا عضو خانواده را اضافه کنید. آن را اینجا و در ابزارک تابلوی پرواز با وضعیت زنده، گیت و زمان فرود می‌بینید.|添加朋友或家人的航班号和日期。你会在这里和航班看板小组件中看到实时状态、登机口和落地时间。|친구나 가족의 편명과 날짜를 추가하세요. 여기와 항공편 보드 위젯에서 실시간 상태, 게이트, 착륙 시각을 볼 수 있습니다.
+Add a flight to a trip, or import a booking email, and it shows here with live status, gate and the flight board.
+Añade un vuelo a un viaje o importa un correo de reserva, y aparecerá aquí con estado en directo, puerta y panel de vuelo.|Adicione um voo a uma viagem ou importe um e-mail de reserva, e ele aparece aqui com status ao vivo, portão e painel do voo.|Ajoutez un vol à un voyage ou importez un e-mail de réservation : il s'affiche ici avec le statut en direct, la porte et le tableau de vol.|Füge einer Reise einen Flug hinzu oder importiere eine Buchungsmail, und er erscheint hier mit Live-Status, Gate und Fluganzeige.|Aggiungi un volo a un viaggio o importa un'e-mail di prenotazione, e comparirà qui con stato in diretta, gate e tabellone del volo.|أضف رحلة جوية إلى رحلة أو استورد بريد حجز، وستظهر هنا مع الحالة المباشرة والبوابة ولوحة الرحلة.|旅行にフライトを追加するか予約メールを取り込むと、ライブの状況、ゲート、フライトボードとともにここに表示されます。|Tambahkan penerbangan ke perjalanan, atau impor email pemesanan, dan akan muncul di sini dengan status langsung, gerbang, dan papan penerbangan.|یک پرواز به سفر اضافه کنید یا ایمیل رزرو را وارد کنید تا اینجا با وضعیت زنده، گیت و تابلوی پرواز نمایش داده شود.|将航班添加到行程，或导入预订邮件，它就会显示在这里，附实时状态、登机口和航班看板。|여행에 항공편을 추가하거나 예약 이메일을 가져오면 실시간 상태, 게이트, 항공편 보드와 함께 여기에 표시됩니다.
+COMING UP
+PRÓXIMOS|PRÓXIMOS|À VENIR|DEMNÄCHST|IN ARRIVO|القادمة|今後の予定|MENDATANG|پیش رو|即将出发|예정
+FLOWN
+VOLADOS|VOADOS|EFFECTUÉS|GEFLOGEN|VOLATI|المنجزة|搭乗済み|SUDAH TERBANG|انجام‌شده|已飞|탑승 완료
+You need a connection to make the pass.
+Necesitas conexión para crear el pase.|Você precisa de conexão para criar o cartão.|Une connexion est nécessaire pour créer la carte.|Für den Pass brauchst du eine Verbindung.|Serve una connessione per creare la carta.|تحتاج إلى اتصال لإنشاء البطاقة.|パスを作成するには接続が必要です。|Anda perlu koneksi untuk membuat pass.|برای ساخت کارت به اینترنت نیاز دارید.|需要联网才能生成卡券。|패스를 만들려면 인터넷 연결이 필요합니다.
+That flight couldn't be added to Wallet just now.
+No se ha podido añadir ese vuelo a Wallet ahora mismo.|Não foi possível adicionar esse voo à Wallet agora.|Impossible d'ajouter ce vol à Wallet pour le moment.|Dieser Flug konnte gerade nicht zu Wallet hinzugefügt werden.|Non è stato possibile aggiungere quel volo a Wallet adesso.|تعذّرت إضافة هذه الرحلة إلى Wallet الآن.|いまはそのフライトを Wallet に追加できませんでした。|Penerbangan itu tidak dapat ditambahkan ke Wallet saat ini.|اکنون افزودن این پرواز به Wallet ممکن نشد.|暂时无法将该航班添加到 Wallet。|지금은 해당 항공편을 Wallet에 추가할 수 없습니다.
+Open this trip in the trip planner
+Abrir este viaje en el planificador|Abrir esta viagem no planejador|Ouvrir ce voyage dans le planificateur|Diese Reise im Reiseplaner öffnen|Apri questo viaggio nel pianificatore|افتح هذه الرحلة في مخطِّط الرحلات|この旅行をプランナーで開く|Buka perjalanan ini di perencana perjalanan|باز کردن این سفر در برنامه‌ریز سفر|在行程规划器中打开此行程|여행 플래너에서 이 여행 열기
+Weather for this trip
+El tiempo para este viaje|Clima para esta viagem|Météo pour ce voyage|Wetter für diese Reise|Meteo per questo viaggio|الطقس لهذه الرحلة|この旅行の天気|Cuaca untuk perjalanan ini|آب‌وهوای این سفر|此行程的天气|이 여행의 날씨
+Add this flight to Apple Wallet
+Añadir este vuelo a Apple Wallet|Adicionar este voo à Apple Wallet|Ajouter ce vol à Apple Wallet|Diesen Flug zu Apple Wallet hinzufügen|Aggiungi questo volo ad Apple Wallet|أضف هذه الرحلة إلى Apple Wallet|このフライトを Apple Wallet に追加|Tambahkan penerbangan ini ke Apple Wallet|افزودن این پرواز به Apple Wallet|将此航班添加到 Apple Wallet|이 항공편을 Apple Wallet에 추가
+Add this flight to Google Wallet
+Añadir este vuelo a Google Wallet|Adicionar este voo à Google Wallet|Ajouter ce vol à Google Wallet|Diesen Flug zu Google Wallet hinzufügen|Aggiungi questo volo a Google Wallet|أضف هذه الرحلة إلى Google Wallet|このフライトを Google ウォレットに追加|Tambahkan penerbangan ini ke Google Wallet|افزودن این پرواز به Google Wallet|将此航班添加到 Google 钱包|이 항공편을 Google 월렛에 추가
+LANDS
+ATERRIZA|POUSA|ATTERRIT|LANDET|ATTERRA|يهبط|着陸|MENDARAT|فرود|落地|착륙
+Drag to move it
+Arrastra para moverlo|Arraste para mover|Faites glisser pour le déplacer|Zum Verschieben ziehen|Trascina per spostarlo|اسحب لتحريكه|ドラッグして移動|Seret untuk memindahkannya|برای جابه‌جایی بکشید|拖动即可移动|드래그해서 이동
+How StayOdds works, the tours and tips again
+Cómo funciona StayOdds, los recorridos y los consejos de nuevo|Como o StayOdds funciona, os tours e as dicas de novo|Comment fonctionne StayOdds, les visites guidées et les astuces à revoir|Wie StayOdds funktioniert, die Touren und Tipps noch einmal|Come funziona StayOdds, i tour e i suggerimenti di nuovo|كيف يعمل StayOdds، والجولات والنصائح من جديد|StayOdds の使い方、ツアーとヒントをもう一度|Cara kerja StayOdds, tur, dan tips lagi|StayOdds چطور کار می‌کند، راهنماها و نکته‌ها دوباره|StayOdds 如何运作，重温导览和提示|StayOdds 사용법, 둘러보기와 팁 다시 보기
+Connect AI
+Conectar IA|Conectar IA|Connecter une IA|KI verbinden|Collega l'IA|ربط الذكاء الاصطناعي|AI を接続|Hubungkan AI|اتصال هوش مصنوعی|连接 AI|AI 연결
+Use StayOdds in ChatGPT, Claude, Gemini or Grok
+Usa StayOdds en ChatGPT, Claude, Gemini o Grok|Use o StayOdds no ChatGPT, Claude, Gemini ou Grok|Utilisez StayOdds dans ChatGPT, Claude, Gemini ou Grok|StayOdds in ChatGPT, Claude, Gemini oder Grok nutzen|Usa StayOdds in ChatGPT, Claude, Gemini o Grok|استخدم StayOdds في ChatGPT أو Claude أو Gemini أو Grok|ChatGPT、Claude、Gemini、Grok で StayOdds を使う|Gunakan StayOdds di ChatGPT, Claude, Gemini, atau Grok|استفاده از StayOdds در ChatGPT، Claude، Gemini یا Grok|在 ChatGPT、Claude、Gemini 或 Grok 中使用 StayOdds|ChatGPT, Claude, Gemini, Grok에서 StayOdds 사용
+Look, language, °C or °F, currency, home time
+Aspecto, idioma, °C o °F, moneda, hora de casa|Aparência, idioma, °C ou °F, moeda, horário de casa|Apparence, langue, °C ou °F, devise, heure de chez vous|Aussehen, Sprache, °C oder °F, Währung, Heimatzeit|Aspetto, lingua, °C o °F, valuta, ora di casa|المظهر واللغة و°م أو °ف والعملة وتوقيت بلدك|外観、言語、°C/°F、通貨、自宅の時刻|Tampilan, bahasa, °C atau °F, mata uang, waktu rumah|ظاهر، زبان، °C یا °F، واحد پول، ساعت خانه|外观、语言、°C 或 °F、货币、家乡时间|모양, 언어, °C 또는 °F, 통화, 집 시각
+GUESTS VS OUR STAY
+HUÉSPEDES VS NUESTRA ESTANCIA|HÓSPEDES VS NOSSA HOSPEDAGEM|CLIENTS VS NOTRE SÉJOUR|GÄSTE VS. UNSER AUFENTHALT|OSPITI VS IL NOSTRO SOGGIORNO|النزلاء مقابل إقامتنا|ゲスト vs 私たちの滞在|TAMU VS MENGINAP KAMI|مهمانان در برابر اقامت ما|住客 VS 我们的入住|투숙객 VS 우리의 숙박
+GUESTS VS CRITICS
+HUÉSPEDES VS CRÍTICOS|HÓSPEDES VS CRÍTICOS|CLIENTS VS CRITIQUES|GÄSTE VS. KRITIKER|OSPITI VS CRITICI|النزلاء مقابل النقّاد|ゲスト vs 評論家|TAMU VS KRITIKUS|مهمانان در برابر منتقدان|住客 VS 评论家|투숙객 VS 평론가
+OK
+Aceptar|OK|OK|OK|OK|حسنًا|OK|OK|باشه|好|확인
+Top: {0} ({1})
+Máximo: {0} ({1})|Máximo: {0} ({1})|Max : {0} ({1})|Höchster: {0} ({1})|Massimo: {0} ({1})|الأعلى: {0} ({1})|最高：{0}（{1}）|Tertinggi: {0} ({1})|بیشترین: {0} ({1})|最高：{0}（{1}）|최고: {0} ({1})
+Lowest: {0}
+Mínimo: {0}|Mínimo: {0}|Min : {0}|Niedrigster: {0}|Minimo: {0}|الأدنى: {0}|最低：{0}|Terendah: {0}|کمترین: {0}|最低：{0}|최저: {0}
+{0} photos
+{0} fotos|{0} fotos|{0} photos|{0} Fotos|{0} foto|{0} صورة|写真{0}枚|{0} foto|{0} عکس|{0} 张照片|사진 {0}장
+{0} · MICHELIN Guide
+{0} · Guía MICHELIN|{0} · Guia MICHELIN|{0} · Guide MICHELIN|{0} · Guide MICHELIN|{0} · Guida MICHELIN|{0} · دليل MICHELIN|{0}・ミシュランガイド|{0} · MICHELIN Guide|{0} · راهنمای MICHELIN|{0} · 米其林指南|{0} · 미쉐린 가이드
+STATUS
+ESTADO|STATUS|STATUT|STATUS|STATO|الحالة|ステータス|STATUS|وضعیت|状态|상태
+GOOD TO KNOW
+CONVIENE SABER|BOM SABER|BON À SAVOIR|GUT ZU WISSEN|BUONO A SAPERSI|معلومات مفيدة|知っておきたいこと|PERLU DIKETAHUI|خوب است بدانید|温馨提示|알아 두면 좋은 점
+Guests' top-rated hotel in {0}.
+El hotel mejor valorado por los huéspedes en {0}.|O hotel mais bem avaliado pelos hóspedes em {0}.|L'hôtel le mieux noté par les clients à {0}.|Das von Gästen am besten bewertete Hotel in {0}.|L'hotel più votato dagli ospiti a {0}.|الفندق الأعلى تقييمًا من النزلاء في {0}.|{0}でゲスト評価が最も高いホテル。|Hotel dengan nilai tamu tertinggi di {0}.|بالاترین امتیاز مهمانان در {0}.|{0} 住客评分最高的酒店。|{0}에서 투숙객 평점이 가장 높은 호텔.
+Compare, widget, insights
+Comparar, widget, datos|Comparar, widget, insights|Comparer, widget, analyses|Vergleichen, Widget, Einblicke|Confronta, widget, approfondimenti|المقارنة والأداة والرؤى|比較、ウィジェット、インサイト|Bandingkan, widget, wawasan|مقایسه، ابزارک، نکته‌ها|比较、小组件、洞察|비교, 위젯, 인사이트
+COMPARE
+COMPARAR|COMPARAR|COMPARER|VERGLEICHEN|CONFRONTA|قارن|比較|BANDINGKAN|مقایسه|比较|비교
+Compare {0} vs. Top Rivals
+Compara {0} con sus principales rivales|Compare {0} com os principais rivais|Comparer {0} à ses principaux rivaux|{0} mit den stärksten Konkurrenten vergleichen|Confronta {0} con i principali rivali|قارن {0} بأبرز منافسيه|{0}を主なライバルと比較|Bandingkan {0} dengan pesaing teratas|مقایسه {0} با رقبای اصلی|将 {0} 与主要对手比较|{0}와(과) 주요 경쟁 호텔 비교
+Compare with {name}
+Comparar con {name}|Comparar com {name}|Comparer avec {name}|Mit {name} vergleichen|Confronta con {name}|قارن مع {name}|{name}と比較|Bandingkan dengan {name}|مقایسه با {name}|与 {name} 比较|{name}와(과) 비교
+{flight} found: {from} → {to}{times}. It matches your details.
+{flight} encontrado: {from} → {to}{times}. Coincide con tus datos.|{flight} encontrado: {from} → {to}{times}. Confere com os seus dados.|{flight} trouvé : {from} → {to}{times}. Il correspond à vos informations.|{flight} gefunden: {from} → {to}{times}. Passt zu deinen Angaben.|{flight} trovato: {from} → {to}{times}. Corrisponde ai tuoi dati.|تم العثور على {flight}: {from} → {to}{times}. تطابق بياناتك.|{flight}が見つかりました：{from} → {to}{times}。入力内容と一致しています。|{flight} ditemukan: {from} → {to}{times}. Cocok dengan data Anda.|{flight} پیدا شد: {from} → {to}{times}. با اطلاعات شما مطابقت دارد.|已找到 {flight}：{from} → {to}{times}。与你填写的信息一致。|{flight} 찾음: {from} → {to}{times}. 입력한 정보와 일치합니다.
+Flight number (filled in when you pick a flight)
+Número de vuelo (se rellena al elegir un vuelo)|Número do voo (preenchido ao escolher um voo)|Numéro de vol (rempli quand vous choisissez un vol)|Flugnummer (wird beim Auswählen eines Flugs ausgefüllt)|Numero del volo (compilato quando scegli un volo)|رقم الرحلة (يُملأ عند اختيار رحلة)|便名（フライトを選ぶと入力されます）|Nomor penerbangan (terisi saat Anda memilih penerbangan)|شماره پرواز (با انتخاب پرواز پر می‌شود)|航班号（选择航班后自动填写）|편명(항공편을 고르면 채워짐)
+Pick the day you fly
+Elige el día en que vuelas|Escolha o dia do voo|Choisissez le jour du vol|Wähle deinen Flugtag|Scegli il giorno del volo|اختر يوم سفرك|搭乗日を選んでください|Pilih hari terbang Anda|روز پروازتان را انتخاب کنید|选择出发日期|비행하는 날을 고르세요
+Flights on this route
+Vuelos en esta ruta|Voos nesta rota|Vols sur cette ligne|Flüge auf dieser Strecke|Voli su questa rotta|رحلات على هذا المسار|この路線のフライト|Penerbangan di rute ini|پروازهای این مسیر|此航线的航班|이 노선의 항공편
+Finding flights…
+Buscando vuelos…|Buscando voos…|Recherche de vols…|Flüge werden gesucht…|Ricerca voli…|جارٍ البحث عن رحلات…|フライトを検索中…|Mencari penerbangan…|در حال یافتن پروازها…|正在查找航班…|항공편 찾는 중…
+Times (local at each airport)
+Horas (locales en cada aeropuerto)|Horários (locais em cada aeroporto)|Horaires (heure locale de chaque aéroport)|Zeiten (Ortszeit am jeweiligen Flughafen)|Orari (locali in ogni aeroporto)|المواعيد (بالتوقيت المحلي لكل مطار)|時刻（各空港の現地時間）|Waktu (setempat di tiap bandara)|زمان‌ها (به وقت محلی هر فرودگاه)|时间（各机场当地时间）|시각(각 공항 현지 시각)
+Date not recognised: try 13 Dec or 13/12/2026
+Fecha no reconocida: prueba 13 dic o 13/12/2026|Data não reconhecida: tente 13 dez ou 13/12/2026|Date non reconnue : essayez 13 déc. ou 13/12/2026|Datum nicht erkannt: Versuch 13. Dez. oder 13.12.2026|Data non riconosciuta: prova 13 dic o 13/12/2026|لم يُتعرَّف على التاريخ: جرّب 13 ديسمبر أو 13/12/2026|日付を認識できません：12月13日 または 13/12/2026 の形で入力してください|Tanggal tidak dikenali: coba 13 Des atau 13/12/2026|تاریخ شناخته نشد: ۱۳ دسامبر یا 13/12/2026 را امتحان کنید|无法识别日期：请试试 12月13日 或 13/12/2026|날짜를 인식하지 못했습니다: 12월 13일 또는 13/12/2026 형식으로 입력해 보세요
+Add the date so the countdown and landing time can show
+Añade la fecha para ver la cuenta atrás y la hora de llegada|Adicione a data para mostrar a contagem regressiva e a hora do pouso|Ajoutez la date pour afficher le compte à rebours et l'heure d'atterrissage|Füge das Datum hinzu, damit Countdown und Landezeit erscheinen|Aggiungi la data per vedere il conto alla rovescia e l'orario di atterraggio|أضف التاريخ ليظهر العدّ التنازلي ووقت الهبوط|日付を追加すると、カウントダウンと着陸時刻が表示されます|Tambahkan tanggal agar hitung mundur dan waktu mendarat dapat tampil|تاریخ را اضافه کنید تا شمارش معکوس و زمان فرود نمایش داده شود|添加日期后即可显示倒计时和落地时间|날짜를 추가하면 카운트다운과 착륙 시각이 표시됩니다
+Flight date
+Fecha del vuelo|Data do voo|Date du vol|Flugdatum|Data del volo|تاريخ الرحلة|搭乗日|Tanggal penerbangan|تاریخ پرواز|航班日期|비행 날짜
+usual for your dates (10-year average)
+lo habitual en tus fechas (media de 10 años)|o normal para as suas datas (média de 10 anos)|habituel pour vos dates (moyenne sur 10 ans)|üblich für deine Daten (10-Jahres-Mittel)|il solito per le tue date (media di 10 anni)|المعتاد في تواريخك (متوسط 10 سنوات)|この時期の平年値（10年平均）|biasanya pada tanggal Anda (rata-rata 10 tahun)|معمول برای تاریخ‌های شما (میانگین ۱۰ ساله)|你出行日期的常年水平（10 年平均）|여행 날짜의 평년값(10년 평균)
+What I paid {0}
+Lo que pagué {0}|O que paguei {0}|Ce que j'ai payé {0}|Was ich bezahlt habe {0}|Quanto ho pagato {0}|ما دفعته {0}|支払った金額 {0}|Yang saya bayar {0}|مبلغی که پرداختم {0}|我支付的 {0}|내가 낸 금액 {0}
+What I paid
+Lo que pagué|O que paguei|Ce que j'ai payé|Was ich bezahlt habe|Quanto ho pagato|ما دفعته|支払った金額|Yang saya bayar|مبلغی که پرداختم|我支付的|내가 낸 금액
+Total for the stay
+Total de la estancia|Total da hospedagem|Total du séjour|Gesamtpreis für den Aufenthalt|Totale del soggiorno|إجمالي الإقامة|滞在の合計|Total untuk menginap|مجموع اقامت|住宿总价|숙박 총액
+Save what you paid
+Guardar lo que pagaste|Salvar o que você pagou|Enregistrer ce que vous avez payé|Speichern, was du bezahlt hast|Salva quanto hai pagato|احفظ ما دفعته|支払った金額を保存|Simpan yang Anda bayar|ذخیره مبلغ پرداختی|保存你支付的金额|낸 금액 저장
++ What I paid
++ Lo que pagué|+ O que paguei|+ Ce que j'ai payé|+ Was ich bezahlt habe|+ Quanto ho pagato|+ ما دفعته|+ 支払った金額|+ Yang saya bayar|+ مبلغی که پرداختم|+ 我支付的|+ 내가 낸 금액
+Your flights show here on the globe
+Tus vuelos aparecen aquí en el globo|Seus voos aparecem aqui no globo|Vos vols s'affichent ici sur le globe|Deine Flüge erscheinen hier auf dem Globus|I tuoi voli compaiono qui sul globo|تظهر رحلاتك هنا على الكرة الأرضية|フライトはここ地球儀に表示されます|Penerbangan Anda tampil di sini pada globe|پروازهای شما اینجا روی کره نمایش داده می‌شوند|你的航班会显示在这个地球上|내 항공편이 여기 지구본에 표시됩니다
+Hidden while the phone is partly closed
+Oculto mientras el móvil está medio cerrado|Oculto enquanto o celular está parcialmente fechado|Masqué quand le téléphone est en partie fermé|Ausgeblendet, solange das Handy halb zugeklappt ist|Nascosto mentre il telefono è parzialmente chiuso|مخفي ما دام الهاتف مغلقًا جزئيًا|スマートフォンが半分閉じている間は非表示|Disembunyikan saat ponsel setengah tertutup|تا وقتی گوشی نیمه‌بسته است پنهان است|手机半合上时隐藏|휴대전화가 반쯤 닫혀 있는 동안 숨김
+Flights
+Vuelos|Voos|Vols|Flüge|Voli|الرحلات الجوية|フライト|Penerbangan|پروازها|航班|항공편
+Weather for your trip
+El tiempo para tu viaje|Clima para sua viagem|Météo pour votre voyage|Wetter für deine Reise|Meteo per il tuo viaggio|الطقس لرحلتك|旅行の天気|Cuaca untuk perjalanan Anda|آب‌وهوای سفر شما|你行程的天气|내 여행의 날씨
+No live prices in the next few weeks
+No hay precios en directo en las próximas semanas|Sem preços ao vivo nas próximas semanas|Aucun prix en direct dans les prochaines semaines|Keine Live-Preise in den nächsten Wochen|Nessun prezzo in tempo reale nelle prossime settimane|لا أسعار مباشرة في الأسابيع القليلة القادمة|今後数週間のライブ料金はありません|Tidak ada harga langsung dalam beberapa minggu ke depan|در چند هفته آینده قیمت زنده‌ای نیست|未来几周暂无实时价格|앞으로 몇 주간 실시간 요금이 없습니다
+Nothing bookable came back for a 4-night stay. Try other dates, more nights or the whole season.
+No hay nada reservable para una estancia de 4 noches. Prueba otras fechas, más noches o toda la temporada.|Nada disponível para reserva numa estadia de 4 noites. Tente outras datas, mais noites ou a temporada inteira.|Rien de réservable pour un séjour de 4 nuits. Essayez d'autres dates, plus de nuits ou toute la saison.|Für 4 Nächte war nichts buchbar. Versuch andere Daten, mehr Nächte oder die ganze Saison.|Nulla di prenotabile per un soggiorno di 4 notti. Prova altre date, più notti o l'intera stagione.|لم يتوفر شيء قابل للحجز لإقامة 4 ليالٍ. جرّب تواريخ أخرى أو ليالي أكثر أو الموسم كله.|4泊で予約できるものはありませんでした。別の日程、泊数を増やす、またはシーズン全体で試してください。|Tidak ada yang bisa dipesan untuk menginap 4 malam. Coba tanggal lain, lebih banyak malam, atau sepanjang musim.|برای اقامت ۴ شبه چیزی قابل رزرو نبود. تاریخ‌های دیگر، شب‌های بیشتر یا کل فصل را امتحان کنید.|4 晚住宿没有可预订的结果。试试其他日期、更多晚数或整个季节。|4박으로 예약 가능한 결과가 없습니다. 다른 날짜, 더 긴 숙박, 또는 시즌 전체로 시도해 보세요.
+Try other dates
+Probar otras fechas|Tentar outras datas|Essayer d'autres dates|Andere Daten versuchen|Prova altre date|جرّب تواريخ أخرى|別の日程を試す|Coba tanggal lain|تاریخ‌های دیگر را امتحان کنید|试试其他日期|다른 날짜로 시도
+Start
+Inicio|Início|Départ|Start|Partenza|البداية|出発|Mulai|شروع|起点|출발
+Finish
+Final|Fim|Arrivée|Ziel|Arrivo|النهاية|到着|Selesai|پایان|终点|도착
+Nothing within 25 miles, so these are a little further.
+No hay nada a menos de 40 km, así que estos están algo más lejos.|Nada num raio de 40 km, então estes ficam um pouco mais longe.|Rien à moins de 40 km, ceux-ci sont donc un peu plus loin.|Nichts im Umkreis von 40 km, daher sind diese etwas weiter weg.|Niente entro 40 km, quindi questi sono un po' più lontani.|لا شيء ضمن 40 كم، لذا هذه أبعد قليلًا.|40 km 以内にないため、少し遠い場所を表示しています。|Tidak ada dalam radius 40 km, jadi ini sedikit lebih jauh.|در شعاع ۴۰ کیلومتری چیزی نیست، پس این‌ها کمی دورترند.|40 公里内没有，所以这些稍远一些。|40km 안에는 없어서 조금 더 먼 곳을 보여 드립니다.
+OPEN
+ABIERTO|ABERTO|OUVERT|GEÖFFNET|APERTO|مفتوح|営業中|BUKA|باز|营业中|영업 중
+GAP
+DIFERENCIA|DIFERENÇA|ÉCART|ABSTAND|DIVARIO|الفارق|差|SELISIH|اختلاف|差距|차이
+STATUS & WORKS
+ESTADO Y OBRAS|STATUS E OBRAS|STATUT ET TRAVAUX|STATUS & BAUARBEITEN|STATO E LAVORI|الحالة والأعمال|ステータスと工事|STATUS & RENOVASI|وضعیت و تعمیرات|状态与施工|상태 및 공사
+STATUS & WORKS • {0}
+ESTADO Y OBRAS • {0}|STATUS E OBRAS • {0}|STATUT ET TRAVAUX • {0}|STATUS & BAUARBEITEN • {0}|STATO E LAVORI • {0}|الحالة والأعمال • {0}|ステータスと工事 • {0}|STATUS & RENOVASI • {0}|وضعیت و تعمیرات • {0}|状态与施工 • {0}|상태 및 공사 • {0}
+OPINION GAP • {0}
+BRECHA DE OPINIÓN • {0}|DIFERENÇA DE OPINIÃO • {0}|ÉCART D'OPINION • {0}|MEINUNGSLÜCKE • {0}|DIVARIO DI OPINIONE • {0}|فجوة الآراء • {0}|評価の差 • {0}|SELISIH OPINI • {0}|اختلاف نظر • {0}|意见差距 • {0}|평가 차이 • {0}
+PROPERTY STATUS & WORKS • {0}
+ESTADO DEL HOTEL Y OBRAS • {0}|STATUS DO HOTEL E OBRAS • {0}|STATUT DE L'ÉTABLISSEMENT ET TRAVAUX • {0}|HOTELSTATUS & BAUARBEITEN • {0}|STATO DELLA STRUTTURA E LAVORI • {0}|حالة الفندق والأعمال • {0}|ホテルのステータスと工事 • {0}|STATUS PROPERTI & RENOVASI • {0}|وضعیت اقامتگاه و تعمیرات • {0}|酒店状态与施工 • {0}|호텔 상태 및 공사 • {0}
+Year-round
+Todo el año|O ano todo|Toute l'année|Ganzjährig|Tutto l'anno|طوال العام|通年|Sepanjang tahun|در تمام سال|全年|연중
+{name}, {n} percent StayOdds.
+{name}, {n} por ciento StayOdds.|{name}, {n} por cento StayOdds.|{name}, {n} pour cent StayOdds.|{name}, {n} Prozent StayOdds.|{name}, {n} per cento StayOdds.|{name}، ‏StayOdds بنسبة {n} بالمئة.|{name}、StayOdds {n}パーセント。|{name}, StayOdds {n} persen.|{name}، StayOdds {n} درصد.|{name}，StayOdds 百分之 {n}。|{name}, StayOdds {n}퍼센트.
+Good morning at {name}
+Buenos días en {name}|Bom dia no {name}|Bonjour au {name}|Guten Morgen im {name}|Buongiorno al {name}|صباح الخير في {name}|{name}でおはようございます|Selamat pagi di {name}|صبح بخیر در {name}|{name} 早安|{name}에서 좋은 아침

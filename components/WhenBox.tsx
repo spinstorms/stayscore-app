@@ -426,7 +426,7 @@ export function WhenBox({
       <View style={styles.adultsRow}>
         <Text style={[styles.adultsLabel, dk?.ink2]}>{t("Adults")}</Text>
         <Pressable accessibilityRole="button"
-          accessibilityLabel="Fewer adults"
+          accessibilityLabel={t('Fewer adults')}
           hitSlop={8}
           onPress={() => update({ ...dates, adults: Math.max(1, dates.adults - 1) })}
           style={[styles.stepBtn, dk?.chip, isDark && { borderColor: '#6B6055', backgroundColor: '#2E2722' }]}
@@ -435,7 +435,7 @@ export function WhenBox({
         </Pressable>
         <Text style={[styles.adultsValue, dk?.ink]}>{dates.adults}</Text>
         <Pressable accessibilityRole="button"
-          accessibilityLabel="More adults"
+          accessibilityLabel={t('More adults')}
           hitSlop={8}
           onPress={() => update({ ...dates, adults: Math.min(8, dates.adults + 1) })}
           style={[styles.stepBtn, dk?.chip, isDark && { borderColor: '#6B6055', backgroundColor: '#2E2722' }]}

@@ -7,6 +7,7 @@ import { openExternalUrl } from '../../lib/api';
 import { Colors } from '../../lib/theme';
 import { youtubeId } from './youtube';
 import { YouTubeFrame } from './YouTubeFrame';
+import { t } from '../../lib/i18n';
 
 /**
  * A video thumbnail that starts playing right where it is when tapped, like the play buttons on
@@ -37,7 +38,7 @@ export function InlineVideo({
         <Pressable
           style={StyleSheet.absoluteFill}
           accessibilityRole="button"
-          accessibilityLabel="Play video"
+          accessibilityLabel={t('Play video')}
           onPress={() => (id ? setPlaying(true) : openExternalUrl(url))}
         >
           {thumb ? <Image source={{ uri: thumb }} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" /> : null}

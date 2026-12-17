@@ -6,6 +6,7 @@ import { demoLiveKind, DemoKind, endDemoLive, onDemoLiveChange, startDemoLive } 
 import { lightImpact } from '../lib/haptics';
 import { useThemeColors } from '../lib/theme';
 import { dkTone } from '../lib/appearance';
+import { t } from '../lib/i18n';
 
 /** While the demo Live Activity (iOS) or countdown notification (Android) is running: say so on Home, with End. */
 export function DemoLiveBanner() {
@@ -62,7 +63,7 @@ export function DemoLiveBanner() {
         }}
         hitSlop={8}
         accessibilityRole="button"
-        accessibilityLabel={hotel ? 'End the demo check-in' : 'End the demo flight'}
+        accessibilityLabel={t(hotel ? 'End the demo check-in' : 'End the demo flight')}
         style={{ paddingHorizontal: 14, height: 34, borderRadius: 999, justifyContent: 'center', backgroundColor: isDark ? dkTone('#2C3A46') : '#FFFFFF' }}
       >
         <Text style={{ color: accent, fontWeight: '800', fontSize: 13 }}>End</Text>

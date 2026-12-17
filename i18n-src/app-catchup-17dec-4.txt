@@ -1,0 +1,330 @@
+usual for your dates, 10-year average
+lo habitual en tus fechas, media de 10 años|o normal para as suas datas, média de 10 anos|habituel pour vos dates, moyenne sur 10 ans|üblich für deine Daten, 10-Jahres-Mittel|il solito per le tue date, media di 10 anni|المعتاد في تواريخك، متوسط 10 سنوات|この時期の平年値、10年平均|biasanya pada tanggal Anda, rata-rata 10 tahun|معمول برای تاریخ‌های شما، میانگین ۱۰ ساله|你出行日期的常年水平，10 年平均|여행 날짜의 평년값, 10년 평균
+forecast, then the usual for your dates
+previsión y luego lo habitual en tus fechas|previsão e depois o normal para as suas datas|prévisions, puis l'habituel pour vos dates|Vorhersage, dann das Übliche für deine Daten|previsioni, poi il solito per le tue date|التوقعات، ثم المعتاد في تواريخك|予報、その後はこの時期の平年値|prakiraan, lalu yang biasa pada tanggal Anda|پیش‌بینی، سپس معمول تاریخ‌های شما|先是预报，之后为常年水平|예보, 이후 평년값
+WEATHER FOR YOUR TRIP
+EL TIEMPO PARA TU VIAJE|CLIMA PARA SUA VIAGEM|MÉTÉO POUR VOTRE VOYAGE|WETTER FÜR DEINE REISE|METEO PER IL TUO VIAGGIO|الطقس لرحلتك|旅行の天気|CUACA UNTUK PERJALANAN ANDA|آب‌وهوای سفر شما|你行程的天气|내 여행의 날씨
+Shows each day
+Muestra cada día|Mostra cada dia|Affiche chaque jour|Zeigt jeden Tag|Mostra ogni giorno|يعرض كل يوم|毎日を表示|Menampilkan setiap hari|هر روز را نشان می‌دهد|显示每一天|날마다 표시
+rain {n} days in 10
+lluvia {n} de cada 10 días|chuva em {n} de cada 10 dias|pluie {n} jours sur 10|Regen an {n} von 10 Tagen|pioggia {n} giorni su 10|مطر في {n} أيام من كل 10|10日中{n}日雨|hujan {n} dari 10 hari|باران {n} روز از ۱۰ روز|10 天中有 {n} 天下雨|10일 중 {n}일 비
+{n}% rain
+{n} % de lluvia|{n}% de chuva|{n} % de pluie|{n} % Regen|{n}% pioggia|احتمال مطر {n}%|降水確率 {n}%|{n}% hujan|{n}٪ باران|{n}% 降雨|강수 {n}%
+More in Weather
+Más en Tiempo|Mais em Clima|Plus dans Météo|Mehr unter Wetter|Altro in Meteo|المزيد في الطقس|天気でもっと見る|Selengkapnya di Cuaca|بیشتر در آب‌وهوا|在“天气”中查看更多|날씨에서 더 보기
+More weather for {city}
+Más sobre el tiempo en {city}|Mais sobre o clima em {city}|Plus de météo pour {city}|Mehr Wetter für {city}|Altro meteo per {city}|المزيد عن طقس {city}|{city}の天気をもっと見る|Cuaca lainnya untuk {city}|آب‌وهوای بیشتر برای {city}|{city} 的更多天气|{city} 날씨 더 보기
+Our Shorts
+Nuestros Shorts|Nossos Shorts|Nos Shorts|Unsere Shorts|I nostri Shorts|مقاطعنا القصيرة|私たちのショート動画|Shorts kami|ویدیوهای کوتاه ما|我们的短视频|우리의 쇼츠
+Previous
+Anterior|Anterior|Précédent|Zurück|Precedente|السابق|前へ|Sebelumnya|قبلی|上一个|이전
+local time
+hora local|hora local|heure locale|Ortszeit|ora locale|التوقيت المحلي|現地時間|waktu setempat|به وقت محلی|当地时间|현지 시각
+Usual daytime high for your dates
+Máxima diurna habitual en tus fechas|Máxima diurna normal para as suas datas|Maximale diurne habituelle pour vos dates|Übliche Tageshöchsttemperatur für deine Daten|Massima diurna abituale per le tue date|درجة الحرارة العظمى المعتادة نهارًا في تواريخك|この時期の平年の日中最高気温|Suhu tertinggi siang yang biasa pada tanggal Anda|بیشینه معمول روز برای تاریخ‌های شما|你出行日期通常的白天最高气温|여행 날짜의 평년 낮 최고기온
+Daytime high, forecast then usual
+Máxima diurna, previsión y luego lo habitual|Máxima diurna, previsão e depois o normal|Maximale diurne, prévision puis habituelle|Tageshöchstwert, erst Vorhersage, dann üblich|Massima diurna, prima previsione poi abituale|العظمى نهارًا، التوقعات ثم المعتاد|日中の最高気温、予報その後平年値|Suhu tertinggi siang, prakiraan lalu yang biasa|بیشینه روز، پیش‌بینی سپس معمول|白天最高气温，先预报后常年|낮 최고기온, 예보 후 평년값
+Forecast daytime high
+Máxima diurna prevista|Máxima diurna prevista|Maximale diurne prévue|Vorhergesagter Tageshöchstwert|Massima diurna prevista|العظمى المتوقعة نهارًا|予報の日中最高気温|Prakiraan suhu tertinggi siang|بیشینه پیش‌بینی‌شده روز|预报白天最高气温|예보 낮 최고기온
+Add a hotel or a flight with dates to see the weather for your trip.
+Añade un hotel o un vuelo con fechas para ver el tiempo de tu viaje.|Adicione um hotel ou um voo com datas para ver o clima da sua viagem.|Ajoutez un hôtel ou un vol avec des dates pour voir la météo de votre voyage.|Füge ein Hotel oder einen Flug mit Daten hinzu, um das Wetter für deine Reise zu sehen.|Aggiungi un hotel o un volo con le date per vedere il meteo del tuo viaggio.|أضف فندقًا أو رحلة جوية بتواريخ لترى طقس رحلتك.|日付付きのホテルかフライトを追加すると、旅行の天気が表示されます。|Tambahkan hotel atau penerbangan dengan tanggal untuk melihat cuaca perjalanan Anda.|یک هتل یا پرواز با تاریخ اضافه کنید تا آب‌وهوای سفرتان را ببینید.|添加带日期的酒店或航班，即可查看行程天气。|날짜가 있는 호텔이나 항공편을 추가하면 여행 날씨를 볼 수 있습니다.
+No weather for these dates
+No hay datos del tiempo para estas fechas|Sem dados de clima para estas datas|Pas de météo pour ces dates|Kein Wetter für diese Daten|Nessun meteo per queste date|لا بيانات طقس لهذه التواريخ|この日程の天気はありません|Tidak ada cuaca untuk tanggal ini|برای این تاریخ‌ها آب‌وهوایی نیست|这些日期暂无天气信息|이 날짜의 날씨 정보가 없습니다
+This stay is over or the weather is not available right now.
+Esta estancia ya ha terminado o el tiempo no está disponible ahora mismo.|Esta hospedagem já terminou ou o clima não está disponível agora.|Ce séjour est terminé ou la météo n'est pas disponible pour le moment.|Dieser Aufenthalt ist vorbei, oder das Wetter ist gerade nicht verfügbar.|Questo soggiorno è terminato o il meteo non è disponibile al momento.|انتهت هذه الإقامة أو أن الطقس غير متاح الآن.|この滞在は終了したか、現在天気を取得できません。|Masa menginap ini sudah selesai atau cuaca sedang tidak tersedia.|این اقامت تمام شده یا آب‌وهوا اکنون در دسترس نیست.|此次住宿已结束，或暂时无法获取天气。|이 숙박은 끝났거나 지금은 날씨를 불러올 수 없습니다.
+AI SUMMARY
+RESUMEN DE IA|RESUMO DE IA|RÉSUMÉ IA|KI-ZUSAMMENFASSUNG|RIEPILOGO IA|ملخّص بالذكاء الاصطناعي|AI による要約|RINGKASAN AI|خلاصه هوش مصنوعی|AI 摘要|AI 요약
+AI IS WRITING A SUMMARY…
+LA IA ESTÁ ESCRIBIENDO UN RESUMEN…|A IA ESTÁ ESCREVENDO UM RESUMO…|L'IA RÉDIGE UN RÉSUMÉ…|KI SCHREIBT EINE ZUSAMMENFASSUNG…|L'IA STA SCRIVENDO UN RIEPILOGO…|الذكاء الاصطناعي يكتب ملخّصًا…|AI が要約を作成中…|AI SEDANG MENULIS RINGKASAN…|هوش مصنوعی در حال نوشتن خلاصه…|AI 正在撰写摘要…|AI가 요약을 쓰는 중…
+Written by AI on your phone, privately and for free, from the figures on this page. It does not forecast anything itself.
+Escrito por IA en tu móvil, en privado y gratis, a partir de los datos de esta página. No hace ninguna previsión por sí mismo.|Escrito por IA no seu celular, de forma privada e grátis, a partir dos números desta página. Não faz nenhuma previsão por conta própria.|Rédigé par l'IA sur votre téléphone, en privé et gratuitement, à partir des chiffres de cette page. Elle ne fait aucune prévision elle-même.|Von KI auf deinem Handy geschrieben, privat und kostenlos, aus den Zahlen auf dieser Seite. Sie sagt selbst nichts vorher.|Scritto dall'IA sul tuo telefono, in privato e gratis, dai dati di questa pagina. Non fa previsioni da sé.|كتبه الذكاء الاصطناعي على هاتفك، بخصوصية ومجانًا، من الأرقام في هذه الصفحة. لا يتنبأ بشيء من تلقاء نفسه.|このページの数値をもとに、スマートフォン上の AI が無料かつプライベートに作成しました。AI 自体は予報を行いません。|Ditulis oleh AI di ponsel Anda, secara privat dan gratis, dari angka di halaman ini. AI tidak membuat prakiraan sendiri.|نوشته‌شده با هوش مصنوعی روی گوشی شما، به‌صورت خصوصی و رایگان، از اعداد همین صفحه. خودش چیزی پیش‌بینی نمی‌کند.|由你手机上的 AI 根据本页数据私密、免费地撰写。它本身不做任何预报。|이 페이지의 수치를 바탕으로 휴대전화의 AI가 무료로, 비공개로 작성했습니다. AI가 직접 예보하지는 않습니다.
+Next 24 hours
+Próximas 24 horas|Próximas 24 horas|Prochaines 24 heures|Nächste 24 Stunden|Prossime 24 ore|الـ 24 ساعة القادمة|今後24時間|24 jam ke depan|۲۴ ساعت آینده|未来 24 小时|향후 24시간
+{day}, the day you arrive
+{day}, el día que llegas|{day}, o dia da sua chegada|{day}, le jour de votre arrivée|{day}, dein Ankunftstag|{day}, il giorno del tuo arrivo|{day}، يوم وصولك|{day}（到着日）|{day}, hari kedatangan Anda|{day}، روز رسیدن شما|{day}，你到达的那天|{day}, 도착하는 날
+Wind
+Viento|Vento|Vent|Wind|Vento|الرياح|風|Angin|باد|风|바람
+{n} mm over these hours
+{n} mm en estas horas|{n} mm nessas horas|{n} mm sur ces heures|{n} mm in diesen Stunden|{n} mm in queste ore|{n} ملم خلال هذه الساعات|この時間帯で {n} mm|{n} mm selama jam-jam ini|{n} میلی‌متر در این ساعت‌ها|这几个小时 {n} 毫米|이 시간 동안 {n}mm
+No rain expected over these hours
+No se espera lluvia en estas horas|Sem chuva prevista nessas horas|Pas de pluie prévue sur ces heures|In diesen Stunden ist kein Regen zu erwarten|Nessuna pioggia prevista in queste ore|لا يُتوقع مطر خلال هذه الساعات|この時間帯は雨の予報なし|Tidak ada hujan yang diperkirakan selama jam-jam ini|در این ساعت‌ها بارانی پیش‌بینی نمی‌شود|这几个小时预计无雨|이 시간 동안 비 소식 없음
+Windiest around {time}, {n} {unit}
+Más viento hacia las {time}, {n} {unit}|Mais vento por volta das {time}, {n} {unit}|Vent le plus fort vers {time}, {n} {unit}|Am windigsten gegen {time}, {n} {unit}|Più vento verso le {time}, {n} {unit}|أشد الرياح نحو {time}، {n} {unit}|{time}ごろ最も風が強く、{n} {unit}|Angin terkencang sekitar {time}, {n} {unit}|بیشترین باد حدود {time}، {n} {unit}|{time} 左右风最大，{n} {unit}|{time}쯤 바람이 가장 강함, {n}{unit}
+Hourly forecast
+Previsión por horas|Previsão por hora|Prévisions heure par heure|Stündliche Vorhersage|Previsioni orarie|التوقعات كل ساعة|1時間ごとの予報|Prakiraan per jam|پیش‌بینی ساعتی|逐小时预报|시간별 예보
+warm for swimming
+cálida para nadar|quente para nadar|chaude pour se baigner|warm zum Schwimmen|calda per nuotare|دافئة للسباحة|泳ぐには暖かい|hangat untuk berenang|برای شنا گرم|适合游泳的温暖水温|수영하기 따뜻함
+fine for swimming
+buena para nadar|boa para nadar|bonne pour se baigner|gut zum Schwimmen|adatta per nuotare|مناسبة للسباحة|泳ぐのにちょうどいい|cocok untuk berenang|برای شنا مناسب|适合游泳|수영하기 괜찮음
+fresh, a wetsuit helps
+fresca, un neopreno ayuda|fresca, um traje de neoprene ajuda|fraîche, une combinaison aide|frisch, ein Neoprenanzug hilft|fresca, una muta aiuta|منعشة، وتساعد بدلة الغوص|冷たいのでウェットスーツがあると安心|sejuk, baju selam membantu|خنک، لباس غواصی کمک می‌کند|偏凉，穿潜水服更好|차가운 편, 웻슈트가 도움 됨
+cold for swimming
+fría para nadar|fria para nadar|froide pour se baigner|kalt zum Schwimmen|fredda per nuotare|باردة للسباحة|泳ぐには冷たい|dingin untuk berenang|برای شنا سرد|游泳偏冷|수영하기 차가움
+, with big waves
+, con olas grandes|, com ondas grandes|, avec de grosses vagues|, mit hohen Wellen|, con onde alte|، مع أمواج عالية|、波が高い|, dengan ombak besar|، با موج‌های بلند|，浪很大|, 파도가 높음
+, and calm
+, y en calma|, e calma|, et calme|, und ruhig|, e calma|، وهادئة|、穏やか|, dan tenang|، و آرام|，海面平静|, 잔잔함
+The sea is usually {temp} then
+El mar suele estar a {temp} en esas fechas|O mar costuma estar a {temp} nessa época|La mer est généralement à {temp} à cette période|Das Meer hat dann meist {temp}|Il mare di solito è a {temp} in quel periodo|تكون حرارة البحر عادةً {temp} في ذلك الوقت|その時期の海水温はふだん {temp}|Laut biasanya {temp} saat itu|دمای دریا در آن زمان معمولًا {temp} است|那时海水通常为 {temp}|그때 바다는 보통 {temp}
+The sea is {temp}
+El mar está a {temp}|O mar está a {temp}|La mer est à {temp}|Das Meer hat {temp}|Il mare è a {temp}|حرارة البحر {temp}|海水温は {temp}|Suhu laut {temp}|دمای دریا {temp} است|海水温度 {temp}|바다 수온 {temp}
+Raining now, easing off around {time}.
+Llueve ahora; amainará hacia las {time}.|Chovendo agora, diminuindo por volta das {time}.|Il pleut, accalmie vers {time}.|Es regnet gerade, lässt gegen {time} nach.|Piove ora, smetterà verso le {time}.|تمطر الآن، وتخف نحو {time}.|現在雨、{time}ごろ弱まる見込み。|Sedang hujan, mereda sekitar {time}.|اکنون باران می‌بارد و حدود {time} کم می‌شود.|正在下雨，约 {time} 减弱。|지금 비가 오며 {time}쯤 잦아듭니다.
+Rain for the next two hours.
+Lluvia durante las próximas dos horas.|Chuva nas próximas duas horas.|Pluie pendant les deux prochaines heures.|Regen in den nächsten zwei Stunden.|Pioggia per le prossime due ore.|مطر خلال الساعتين القادمتين.|今後2時間は雨。|Hujan selama dua jam ke depan.|باران تا دو ساعت آینده.|未来两小时有雨。|앞으로 두 시간 동안 비.
+Rain likely from around {time}.
+Probable lluvia a partir de las {time}.|Chuva provável a partir das {time}.|Pluie probable à partir de {time} environ.|Regen wahrscheinlich ab etwa {time}.|Probabile pioggia da circa le {time}.|مطر محتمل بدءًا من نحو {time}.|{time}ごろから雨の可能性。|Kemungkinan hujan mulai sekitar {time}.|احتمال باران از حدود {time}.|约 {time} 起可能下雨。|{time}쯤부터 비 가능성.
+No rain for the next two hours.
+Sin lluvia en las próximas dos horas.|Sem chuva nas próximas duas horas.|Pas de pluie pendant les deux prochaines heures.|Kein Regen in den nächsten zwei Stunden.|Niente pioggia per le prossime due ore.|لا مطر خلال الساعتين القادمتين.|今後2時間は雨なし。|Tidak ada hujan dalam dua jam ke depan.|تا دو ساعت آینده بارانی نیست.|未来两小时无雨。|앞으로 두 시간 동안 비 없음.
+About as warm as usual for these dates.
+Más o menos tan cálido como suele ser en estas fechas.|Mais ou menos tão quente quanto o normal para estas datas.|À peu près aussi chaud que d'habitude à ces dates.|Etwa so warm wie üblich zu diesen Daten.|Più o meno caldo come al solito in queste date.|دافئ تقريبًا كالمعتاد في هذه التواريخ.|この時期としてはほぼ平年並みの暖かさ。|Kurang lebih sehangat biasanya pada tanggal ini.|تقریبًا به گرمای معمول این تاریخ‌ها.|与这些日期的常年气温相近。|이 시기 평년과 비슷한 기온.
+{n} warmer than usual for these dates.
+{n} más cálido de lo habitual en estas fechas.|{n} mais quente que o normal para estas datas.|{n} de plus que d'habitude à ces dates.|{n} wärmer als üblich zu diesen Daten.|{n} più caldo del solito in queste date.|أدفأ من المعتاد بـ {n} في هذه التواريخ.|この時期の平年より {n} 高い。|{n} lebih hangat dari biasanya pada tanggal ini.|{n} گرم‌تر از معمول این تاریخ‌ها.|比这些日期的常年气温高 {n}。|이 시기 평년보다 {n} 따뜻함.
+{n} cooler than usual for these dates.
+{n} más fresco de lo habitual en estas fechas.|{n} mais frio que o normal para estas datas.|{n} de moins que d'habitude à ces dates.|{n} kühler als üblich zu diesen Daten.|{n} più fresco del solito in queste date.|أبرد من المعتاد بـ {n} في هذه التواريخ.|この時期の平年より {n} 低い。|{n} lebih sejuk dari biasanya pada tanggal ini.|{n} خنک‌تر از معمول این تاریخ‌ها.|比这些日期的常年气温低 {n}。|이 시기 평년보다 {n} 서늘함.
+{day} looks the best day to be outside, {temp} and the least rain.
+{day} parece el mejor día para estar al aire libre: {temp} y la menor lluvia.|{day} parece o melhor dia para ficar ao ar livre: {temp} e a menor chance de chuva.|{day} semble le meilleur jour pour sortir : {temp} et le moins de pluie.|{day} sieht nach dem besten Tag für draußen aus: {temp} und am wenigsten Regen.|{day} sembra il giorno migliore per stare all'aperto: {temp} e meno pioggia.|يبدو {day} أفضل يوم للخروج: {temp} وأقل مطر.|{day}が外で過ごすのに最適な日のようです。{temp}で雨も最も少なめ。|{day} tampaknya hari terbaik untuk di luar, {temp} dan hujan paling sedikit.|{day} بهترین روز برای بیرون بودن به نظر می‌رسد، {temp} و کمترین باران.|{day} 似乎最适合户外活动，{temp}，降雨最少。|{day}이(가) 야외 활동에 가장 좋은 날로 보입니다. {temp}, 비가 가장 적음.
+Dry days all through your stay.
+Días secos durante toda tu estancia.|Dias secos durante toda a hospedagem.|Des jours secs pendant tout votre séjour.|Trockene Tage während deines ganzen Aufenthalts.|Giornate asciutte per tutto il soggiorno.|أيام جافة طوال إقامتك.|滞在中はずっと晴れて乾いた日が続きます。|Hari-hari kering sepanjang masa menginap Anda.|روزهای خشک در تمام مدت اقامت شما.|住宿期间都是干爽天气。|숙박 기간 내내 맑고 건조함.
+Air quality is {w}. Take it easy outdoors on the worst days.
+La calidad del aire es {w}. Tómatelo con calma al aire libre los peores días.|A qualidade do ar está {w}. Vá com calma ao ar livre nos piores dias.|La qualité de l'air est {w}. Ménagez-vous dehors les pires jours.|Die Luftqualität ist {w}. Mach an den schlechtesten Tagen draußen langsam.|La qualità dell'aria è {w}. Vacci piano all'aperto nei giorni peggiori.|جودة الهواء {w}. خفّف نشاطك في الخارج في أسوأ الأيام.|大気質は{w}です。特に悪い日は屋外で無理をしないでください。|Kualitas udara {w}. Jangan terlalu banyak beraktivitas di luar pada hari terburuk.|کیفیت هوا {w} است. در بدترین روزها بیرون کمتر فعالیت کنید.|空气质量{w}。空气最差的日子请减少户外活动。|대기 질이 {w}입니다. 가장 나쁜 날에는 야외 활동을 줄이세요.
+{level} {kind} pollen. Pack hay fever tablets.
+Polen de {kind}: {level}. Lleva antihistamínicos.|Pólen de {kind}: {level}. Leve antialérgicos.|Pollen de {kind} : {level}. Prévoyez des antihistaminiques.|{kind}-Pollen: {level}. Pack Heuschnupfentabletten ein.|Polline di {kind}: {level}. Porta gli antistaminici.|حبوب لقاح {kind}: {level}. احمل أقراص حساسية.|{kind}の花粉：{level}。花粉症の薬を持っていきましょう。|Serbuk sari {kind}: {level}. Bawa obat alergi.|گرده {kind}: {level}. قرص آلرژی همراه داشته باشید.|{kind}花粉：{level}。请带上过敏药。|{kind} 꽃가루: {level}. 알레르기 약을 챙기세요.
+Highlights
+Lo más destacado|Destaques|Points clés|Highlights|In evidenza|أبرز النقاط|ハイライト|Sorotan|نکته‌های مهم|重点|주요 내용
+Your stay at a glance
+Tu estancia de un vistazo|Sua hospedagem num relance|Votre séjour en un coup d'œil|Dein Aufenthalt auf einen Blick|Il tuo soggiorno a colpo d'occhio|إقامتك بنظرة سريعة|滞在をひと目で|Sekilas masa menginap Anda|اقامت شما در یک نگاه|住宿概览|숙박 한눈에 보기
+Daytime high
+Máxima diurna|Máxima diurna|Maximale diurne|Tageshöchstwert|Massima diurna|العظمى نهارًا|日中の最高気温|Suhu tertinggi siang|بیشینه روز|白天最高气温|낮 최고기온
+Night low
+Mínima nocturna|Mínima noturna|Minimale nocturne|Nachttiefstwert|Minima notturna|الصغرى ليلًا|夜間の最低気温|Suhu terendah malam|کمینه شب|夜间最低气温|밤 최저기온
+Chance of rain
+Probabilidad de lluvia|Chance de chuva|Risque de pluie|Regenwahrscheinlichkeit|Probabilità di pioggia|احتمال المطر|降水確率|Peluang hujan|احتمال باران|降雨概率|강수 확률
+Sunshine
+Sol|Sol|Ensoleillement|Sonnenschein|Sole|أشعة الشمس|日照|Sinar matahari|آفتاب|日照|일조
+Your day
+Tu día|Seu dia|Votre journée|Dein Tag|La tua giornata|يومك|あなたの1日|Hari Anda|روز شما|你的这一天|오늘 하루
+Your {n} days
+Tus {n} días|Seus {n} dias|Vos {n} jours|Deine {n} Tage|I tuoi {n} giorni|أيامك الـ {n}|{n}日間|{n} hari Anda|{n} روز شما|你的 {n} 天|{n}일간
+usual for these dates
+lo habitual en estas fechas|o normal para estas datas|habituel à ces dates|üblich zu diesen Daten|il solito in queste date|المعتاد في هذه التواريخ|この時期の平年値|biasanya pada tanggal ini|معمول این تاریخ‌ها|这些日期的常年水平|이 시기 평년값
+forecast, then usual
+previsión y luego lo habitual|previsão e depois o normal|prévision, puis habituel|erst Vorhersage, dann üblich|previsione, poi il solito|التوقعات، ثم المعتاد|予報、その後平年値|prakiraan, lalu yang biasa|پیش‌بینی، سپس معمول|先预报，后常年|예보 후 평년값
+High tide {t}
+Pleamar {t}|Maré alta {t}|Marée haute {t}|Flut {t}|Alta marea {t}|المد العالي {t}|満潮 {t}|Pasang naik {t}|مد {t}|涨潮 {t}|만조 {t}
+low {t}
+bajamar {t}|maré baixa {t}|marée basse {t}|Ebbe {t}|bassa marea {t}|الجزر {t}|干潮 {t}|surut {t}|جزر {t}|退潮 {t}|간조 {t}
+Today's tides here, as a guide: {t}. Your own days' tides show a week before you arrive
+Mareas de hoy aquí, como referencia: {t}. Las de tus días aparecen una semana antes de llegar|Marés de hoje aqui, como referência: {t}. As dos seus dias aparecem uma semana antes da chegada|Marées du jour ici, à titre indicatif : {t}. Celles de vos jours s'affichent une semaine avant votre arrivée|Die heutigen Gezeiten hier, zur Orientierung: {t}. Die Gezeiten für deine Tage erscheinen eine Woche vor der Ankunft|Maree di oggi qui, come riferimento: {t}. Quelle dei tuoi giorni compaiono una settimana prima dell'arrivo|مدّ وجزر اليوم هنا للاسترشاد: {t}. يظهر مدّ وجزر أيامك قبل وصولك بأسبوع|参考までに今日の潮汐：{t}。滞在日の潮汐は到着の1週間前に表示されます|Pasang surut hari ini di sini, sebagai panduan: {t}. Pasang surut hari-hari Anda tampil seminggu sebelum tiba|جزر و مد امروز اینجا، برای راهنمایی: {t}. جزر و مد روزهای شما یک هفته پیش از رسیدن نمایش داده می‌شود|此处今日潮汐，仅供参考：{t}。你行程日期的潮汐会在抵达前一周显示|참고용 오늘의 조석: {t}. 여행 날짜의 조석은 도착 일주일 전에 표시됩니다
+Waves up to {h}: rough for swimming.
+Olas de hasta {h}: mar agitado para nadar.|Ondas de até {h}: mar agitado para nadar.|Vagues jusqu'à {h} : mer agitée pour se baigner.|Wellen bis {h}: zu rau zum Schwimmen.|Onde fino a {h}: mare mosso per nuotare.|أمواج حتى {h}: البحر هائج للسباحة.|波の高さ最大 {h}：泳ぐには荒れています。|Ombak hingga {h}: kurang aman untuk berenang.|موج تا {h}: برای شنا متلاطم است.|浪高可达 {h}：不适合游泳。|파고 최대 {h}: 수영하기에 거침.
+Waves under {h}: calm water.
+Olas de menos de {h}: agua en calma.|Ondas abaixo de {h}: água calma.|Vagues de moins de {h} : eau calme.|Wellen unter {h}: ruhiges Wasser.|Onde sotto {h}: acqua calma.|أمواج أقل من {h}: مياه هادئة.|波の高さ {h} 未満：穏やかです。|Ombak di bawah {h}: air tenang.|موج کمتر از {h}: آب آرام.|浪高低于 {h}：水面平静。|파고 {h} 미만: 잔잔함.
+Waves up to {h}.
+Olas de hasta {h}.|Ondas de até {h}.|Vagues jusqu'à {h}.|Wellen bis {h}.|Onde fino a {h}.|أمواج حتى {h}.|波の高さ最大 {h}。|Ombak hingga {h}.|موج تا {h}.|浪高可达 {h}。|파고 최대 {h}.
+Sea
+Mar|Mar|Mer|Meer|Mare|البحر|海|Laut|دریا|海|바다
+usual sea temperature then
+temperatura habitual del mar en esas fechas|temperatura normal do mar nessa época|température habituelle de la mer à cette période|übliche Meerestemperatur zu der Zeit|temperatura abituale del mare in quel periodo|حرارة البحر المعتادة في ذلك الوقت|その時期の平年の海水温|suhu laut yang biasa saat itu|دمای معمول دریا در آن زمان|那时的常年海水温度|그 시기 평년 수온
+sea temperature
+temperatura del mar|temperatura do mar|température de la mer|Meerestemperatur|temperatura del mare|حرارة البحر|海水温|suhu laut|دمای دریا|海水温度|수온
+{h} h {m} min of daylight
+{h} h {m} min de luz|{h} h {m} min de luz do dia|{h} h {m} min de jour|{h} Std. {m} Min. Tageslicht|{h} h {m} min di luce|{h} س {m} د من ضوء النهار|日照時間 {h}時間{m}分|{h} j {m} mnt siang hari|{h} ساعت و {m} دقیقه روشنایی روز|白昼 {h} 小时 {m} 分钟|낮 {h}시간 {m}분
+Use sun protection {a} to {b}.
+Usa protección solar de {a} a {b}.|Use proteção solar das {a} às {b}.|Protégez-vous du soleil de {a} à {b}.|Sonnenschutz von {a} bis {b}.|Usa la protezione solare dalle {a} alle {b}.|استخدم واقي الشمس من {a} إلى {b}.|{a}〜{b}は日焼け対策を。|Gunakan pelindung matahari pukul {a} sampai {b}.|از {a} تا {b} از ضدآفتاب استفاده کنید.|{a} 至 {b} 请做好防晒。|{a}~{b}에는 자외선 차단을 하세요.
+Usually {w} at midday at this time of year.
+Suele ser {w} a mediodía en esta época del año.|Costuma ser {w} ao meio-dia nesta época do ano.|Généralement {w} à midi à cette période de l'année.|Mittags zu dieser Jahreszeit meist {w}.|Di solito {w} a mezzogiorno in questo periodo dell'anno.|عادةً {w} عند الظهيرة في هذا الوقت من العام.|この時期の正午はふだん{w}。|Biasanya {w} di siang hari pada waktu ini dalam setahun.|در این وقت سال معمولًا ظهرها {w} است.|每年这个时候中午通常为{w}。|이맘때 정오에는 보통 {w}.
+Use sun protection in the middle of the day.
+Usa protección solar en las horas centrales del día.|Use proteção solar no meio do dia.|Protégez-vous du soleil en milieu de journée.|Sonnenschutz um die Mittagszeit.|Usa la protezione solare nelle ore centrali.|استخدم واقي الشمس في منتصف النهار.|日中は日焼け対策を。|Gunakan pelindung matahari di tengah hari.|در میانه روز از ضدآفتاب استفاده کنید.|中午前后请做好防晒。|한낮에는 자외선 차단을 하세요.
+Low all day.
+Bajo todo el día.|Baixo o dia todo.|Faible toute la journée.|Den ganzen Tag niedrig.|Basso tutto il giorno.|منخفض طوال اليوم.|一日中弱い。|Rendah sepanjang hari.|تمام روز کم.|全天较低。|하루 종일 낮음.
+UV index
+Índice UV|Índice UV|Indice UV|UV-Index|Indice UV|مؤشر الأشعة فوق البنفسجية|UV インデックス|Indeks UV|شاخص UV|紫外线指数|자외선 지수
+Strongest wind
+Viento más fuerte|Vento mais forte|Vent le plus fort|Stärkster Wind|Vento più forte|أقوى رياح|最大風速|Angin terkencang|قوی‌ترین باد|最大风力|가장 강한 바람
+Gusts {n} {unit} from the {dir}
+Rachas de {n} {unit} del {dir}|Rajadas de {n} {unit} de {dir}|Rafales de {n} {unit} venant du {dir}|Böen {n} {unit} aus {dir}|Raffiche di {n} {unit} da {dir}|هبّات {n} {unit} من {dir}|{dir}の風、最大瞬間風速 {n} {unit}|Hembusan {n} {unit} dari {dir}|تندباد {n} {unit} از {dir}|{dir}风，阵风 {n} {unit}|{dir}에서 돌풍 {n}{unit}
+Feels like
+Sensación térmica|Sensação térmica|Ressenti|Gefühlt|Percepita|درجة الحرارة المحسوسة|体感温度|Terasa seperti|دمای احساسی|体感温度|체감 온도
+Humidity makes it feel warmer than it is.
+La humedad hace que parezca más calor del que hace.|A umidade faz parecer mais quente do que está.|L'humidité donne une impression de chaleur plus forte.|Die Luftfeuchtigkeit lässt es wärmer wirken, als es ist.|L'umidità lo fa sembrare più caldo di quanto sia.|الرطوبة تجعل الجو يبدو أدفأ مما هو عليه.|湿度のため実際より暑く感じます。|Kelembapan membuatnya terasa lebih hangat dari sebenarnya.|رطوبت باعث می‌شود گرم‌تر از واقعیت حس شود.|湿度让人感觉比实际更热。|습도 때문에 실제보다 덥게 느껴집니다.
+The wind makes it feel cooler than it is.
+El viento hace que parezca más frío del que hace.|O vento faz parecer mais frio do que está.|Le vent donne une impression de fraîcheur plus forte.|Der Wind lässt es kühler wirken, als es ist.|Il vento lo fa sembrare più fresco di quanto sia.|الرياح تجعل الجو يبدو أبرد مما هو عليه.|風のため実際より涼しく感じます。|Angin membuatnya terasa lebih sejuk dari sebenarnya.|باد باعث می‌شود خنک‌تر از واقعیت حس شود.|风让人感觉比实际更凉。|바람 때문에 실제보다 서늘하게 느껴집니다.
+Similar to the actual temperature.
+Parecida a la temperatura real.|Parecida com a temperatura real.|Proche de la température réelle.|Ähnlich wie die tatsächliche Temperatur.|Simile alla temperatura reale.|قريبة من درجة الحرارة الفعلية.|実際の気温とほぼ同じ。|Mirip dengan suhu sebenarnya.|نزدیک به دمای واقعی.|与实际气温相近。|실제 기온과 비슷합니다.
+at the hottest part of the day
+en la hora de más calor|na hora mais quente do dia|au plus chaud de la journée|in der heißesten Zeit des Tages|nelle ore più calde|في أشد أوقات اليوم حرارة|一日で最も暑い時間帯|pada saat terpanas hari itu|در گرم‌ترین ساعت روز|一天中最热的时段|하루 중 가장 더운 때
+Likely on {n} of your {m} days.
+Probable en {n} de tus {m} días.|Provável em {n} dos seus {m} dias.|Probable {n} jours sur {m}.|Wahrscheinlich an {n} deiner {m} Tage.|Probabile in {n} dei tuoi {m} giorni.|محتمل في {n} من أيامك الـ {m}.|{m}日間のうち{n}日は可能性あり。|Kemungkinan pada {n} dari {m} hari Anda.|احتمالاً در {n} روز از {m} روز شما.|你的 {m} 天中可能有 {n} 天。|{m}일 중 {n}일 가능성.
+Rain is unlikely while you are there.
+Es poco probable que llueva durante tu estancia.|É pouco provável que chova durante a sua estadia.|La pluie est peu probable pendant votre séjour.|Regen ist während deines Aufenthalts unwahrscheinlich.|È improbabile che piova durante il soggiorno.|من غير المرجح أن تمطر أثناء وجودك.|滞在中に雨が降る可能性は低いです。|Hujan kecil kemungkinannya selama Anda di sana.|در مدت حضور شما احتمال باران کم است.|你在那里期间不太可能下雨。|머무는 동안 비가 올 가능성은 낮습니다.
+expected over the forecast days
+previstos en los días de la previsión|previstos nos dias da previsão|prévus sur les jours de prévision|in den Vorhersagetagen erwartet|previsti nei giorni di previsione|متوقعة خلال أيام التوقعات|予報期間中に見込まれる量|diperkirakan selama hari prakiraan|در روزهای پیش‌بینی انتظار می‌رود|预报期内预计|예보 기간 동안 예상
+days usually see rain
+días suele llover|dias costuma chover|jours, il pleut généralement|Tagen regnet es meist|giorni di solito piove|أيام تشهد مطرًا عادةً|日はふだん雨|hari biasanya hujan|روز معمولاً باران می‌بارد|天通常会下雨|일은 보통 비가 옵니다
+Humidity
+Humedad|Umidade|Humidité|Luftfeuchtigkeit|Umidità|الرطوبة|湿度|Kelembapan|رطوبت|湿度|습도
+Sticky. Light, loose clothes help.
+Bochornoso. Ayuda la ropa ligera y holgada.|Abafado. Roupas leves e soltas ajudam.|Moite. Des vêtements légers et amples aident.|Schwül. Leichte, weite Kleidung hilft.|Afoso. Aiutano vestiti leggeri e larghi.|رطب ولزج. تساعد الملابس الخفيفة والواسعة.|蒸し暑い。軽くゆったりした服がおすすめ。|Lembap dan gerah. Pakaian ringan dan longgar membantu.|شرجی. لباس سبک و گشاد کمک می‌کند.|闷热。穿轻薄宽松的衣服会舒服些。|끈적함. 가볍고 헐렁한 옷이 좋습니다.
+Dry air. Drink plenty of water.
+Aire seco. Bebe mucha agua.|Ar seco. Beba bastante água.|Air sec. Buvez beaucoup d'eau.|Trockene Luft. Trink viel Wasser.|Aria secca. Bevi molta acqua.|هواء جاف. اشرب الكثير من الماء.|空気が乾燥しています。こまめに水分補給を。|Udara kering. Minum banyak air.|هوای خشک. آب زیاد بنوشید.|空气干燥。多喝水。|건조한 공기. 물을 충분히 마시세요.
+Comfortable.
+Agradable.|Confortável.|Agréable.|Angenehm.|Piacevole.|مريح.|快適。|Nyaman.|مطبوع.|舒适。|쾌적합니다.
+Visibility
+Visibilidad|Visibilidade|Visibilité|Sichtweite|Visibilità|مدى الرؤية|視程|Jarak pandang|دید|能见度|가시거리
+Clear views.
+Buena visibilidad.|Vista limpa.|Vue dégagée.|Klare Sicht.|Vista limpida.|رؤية واضحة.|見通し良好。|Pandangan jelas.|دید واضح.|视野清晰。|시야가 맑습니다.
+A little hazy.
+Algo de calima.|Um pouco nublado.|Légèrement brumeux.|Etwas dunstig.|Un po' foschia.|ضبابي قليلًا.|少しかすんでいます。|Sedikit berkabut.|کمی مه‌آلود.|略有雾霾。|약간 뿌옇습니다.
+Poor visibility, perhaps fog.
+Poca visibilidad, quizá niebla.|Pouca visibilidade, talvez neblina.|Faible visibilité, peut-être du brouillard.|Schlechte Sicht, vielleicht Nebel.|Scarsa visibilità, forse nebbia.|رؤية ضعيفة، ربما ضباب.|視界不良。霧の可能性。|Jarak pandang buruk, mungkin berkabut.|دید ضعیف، شاید مه.|能见度差，可能有雾。|시야가 나쁩니다. 안개일 수 있음.
+Air quality
+Calidad del aire|Qualidade do ar|Qualité de l'air|Luftqualität|Qualità dell'aria|جودة الهواء|大気質|Kualitas udara|کیفیت هوا|空气质量|대기 질
+{level} {kind} pollen.
+Polen de {kind}: {level}.|Pólen de {kind}: {level}.|Pollen de {kind} : {level}.|{kind}-Pollen: {level}.|Polline di {kind}: {level}.|حبوب لقاح {kind}: {level}.|{kind}の花粉：{level}。|Serbuk sari {kind}: {level}.|گرده {kind}: {level}.|{kind}花粉：{level}。|{kind} 꽃가루: {level}.
+Fine for being outside.
+Bien para estar al aire libre.|Bom para ficar ao ar livre.|Bon pour être dehors.|Gut für draußen.|Va bene per stare all'aperto.|مناسب للخروج.|屋外で過ごしても問題ありません。|Aman untuk berada di luar.|برای بیرون بودن مناسب است.|适合户外活动。|야외 활동에 괜찮습니다.
+Sensitive groups should take it easy.
+Las personas sensibles deberían tomárselo con calma.|Pessoas sensíveis devem pegar leve.|Les personnes sensibles devraient se ménager.|Empfindliche Personen sollten es ruhig angehen.|Le persone sensibili dovrebbero andarci piano.|على الفئات الحساسة تخفيف نشاطها.|敏感な方は無理をしないでください。|Kelompok sensitif sebaiknya tidak memaksakan diri.|افراد حساس بهتر است کمتر فعالیت کنند.|敏感人群应减少活动。|민감군은 무리하지 마세요.
+Sunny for most of the day.
+Soleado la mayor parte del día.|Ensolarado a maior parte do dia.|Ensoleillé la majeure partie de la journée.|Den Großteil des Tages sonnig.|Soleggiato per gran parte del giorno.|مشمس معظم اليوم.|一日の大半は晴れ。|Cerah hampir sepanjang hari.|بیشتر روز آفتابی.|大部分时间晴朗。|하루 대부분 맑음.
+Sunny spells between the clouds.
+Ratos de sol entre las nubes.|Períodos de sol entre as nuvens.|Éclaircies entre les nuages.|Sonnige Abschnitte zwischen den Wolken.|Schiarite tra le nuvole.|فترات مشمسة بين الغيوم.|雲の合間に日差し。|Sinar matahari sesekali di antara awan.|آفتاب گاه‌به‌گاه میان ابرها.|云间有阳光。|구름 사이로 햇살.
+Mostly cloudy skies.
+Cielos mayormente nublados.|Céu quase todo nublado.|Ciel plutôt nuageux.|Überwiegend bewölkt.|Cielo per lo più nuvoloso.|سماء غائمة في الغالب.|おおむね曇り。|Sebagian besar berawan.|آسمان بیشتر ابری.|大部分多云。|대체로 흐림.
+of sun a day
+de sol al día|de sol por dia|de soleil par jour|Sonne pro Tag|di sole al giorno|من الشمس يوميًا|1日あたりの日照|sinar matahari per hari|آفتاب در روز|每天日照|하루 일조
+of sun
+de sol|de sol|de soleil|Sonne|di sole|من الشمس|の日照|sinar matahari|آفتاب|日照|일조
+Golden hour
+Hora dorada|Hora dourada|Heure dorée|Goldene Stunde|Ora d'oro|الساعة الذهبية|ゴールデンアワー|Golden hour|ساعت طلایی|黄金时刻|골든아워
+Morning: {a} to {b}
+Mañana: de {a} a {b}|Manhã: das {a} às {b}|Matin : de {a} à {b}|Morgens: {a} bis {b}|Mattina: dalle {a} alle {b}|الصباح: من {a} إلى {b}|朝：{a}〜{b}|Pagi: {a} sampai {b}|صبح: {a} تا {b}|早晨：{a} 至 {b}|아침: {a}~{b}
+to {time}, the best light for photos
+hasta las {time}, la mejor luz para fotos|até as {time}, a melhor luz para fotos|jusqu'à {time}, la meilleure lumière pour les photos|bis {time}, das beste Licht für Fotos|fino alle {time}, la luce migliore per le foto|حتى {time}، أفضل ضوء للتصوير|{time}まで。写真に最適な光|hingga {time}, cahaya terbaik untuk foto|تا {time}، بهترین نور برای عکاسی|至 {time}，最适合拍照的光线|{time}까지, 사진 찍기 가장 좋은 빛
+Bright, moonlit nights.
+Noches claras de luna.|Noites claras de luar.|Nuits claires, éclairées par la lune.|Helle Mondnächte.|Notti luminose di luna.|ليالٍ مضيئة بنور القمر.|月明かりの明るい夜。|Malam terang diterangi bulan.|شب‌های روشن مهتابی.|月光明亮的夜晚。|달빛이 밝은 밤.
+Dark skies, best for stars.
+Cielos oscuros, ideales para ver estrellas.|Céu escuro, ideal para ver estrelas.|Ciel sombre, idéal pour les étoiles.|Dunkler Himmel, ideal für Sterne.|Cieli bui, ideali per le stelle.|سماء مظلمة، مثالية لرؤية النجوم.|暗い夜空で星空観察に最適。|Langit gelap, terbaik untuk melihat bintang.|آسمان تاریک، بهترین برای دیدن ستاره‌ها.|夜空黑暗，最适合观星。|어두운 하늘, 별 보기에 최고.
+Full moon in {n} days.
+Luna llena en {n} días.|Lua cheia em {n} dias.|Pleine lune dans {n} jours.|Vollmond in {n} Tagen.|Luna piena tra {n} giorni.|البدر بعد {n} أيام.|{n}日後に満月。|Bulan purnama dalam {n} hari.|ماه کامل تا {n} روز دیگر.|{n} 天后满月。|{n}일 후 보름달.
+New moon in {n} days, good for stars.
+Luna nueva en {n} días, buena para ver estrellas.|Lua nova em {n} dias, boa para ver estrelas.|Nouvelle lune dans {n} jours, idéal pour les étoiles.|Neumond in {n} Tagen, gut für Sterne.|Luna nuova tra {n} giorni, ottima per le stelle.|المحاق بعد {n} أيام، مناسب لرؤية النجوم.|{n}日後に新月。星空観察に好条件。|Bulan baru dalam {n} hari, bagus untuk melihat bintang.|ماه نو تا {n} روز دیگر، مناسب برای دیدن ستاره‌ها.|{n} 天后新月，适合观星。|{n}일 후 그믐, 별 보기 좋음.
+Usual for these dates
+Lo habitual en estas fechas|O normal para estas datas|Habituel à ces dates|Üblich zu diesen Daten|Il solito in queste date|المعتاد في هذه التواريخ|この時期の平年値|Biasanya pada tanggal ini|معمول این تاریخ‌ها|这些日期的常年水平|이 시기 평년값
+Average of the last {n} years at this spot.
+Media de los últimos {n} años en este lugar.|Média dos últimos {n} anos neste local.|Moyenne des {n} dernières années à cet endroit.|Durchschnitt der letzten {n} Jahre an diesem Ort.|Media degli ultimi {n} anni in questo punto.|متوسط آخر {n} سنوات في هذا المكان.|この地点の過去{n}年の平均。|Rata-rata {n} tahun terakhir di lokasi ini.|میانگین {n} سال گذشته در این نقطه.|此地过去 {n} 年的平均值。|이 지점의 최근 {n}년 평균.
+highs, with lows of {lo}
+de máxima, con mínimas de {lo}|de máxima, com mínimas de {lo}|de maximale, avec des minimales de {lo}|Höchstwerte, Tiefstwerte um {lo}|di massima, con minime di {lo}|عظمى، والصغرى {lo}|の最高気温、最低気温は {lo}|suhu tertinggi, dengan terendah {lo}|بیشینه، با کمینه {lo}|最高气温，最低 {lo}|최고기온, 최저 {lo}
+Weather from Open-Meteo. Within 16 days it is the forecast; further off, the average of the last {n} years for these dates.
+Datos del tiempo de Open-Meteo. A menos de 16 días es la previsión; más adelante, la media de los últimos {n} años en estas fechas.|Clima do Open-Meteo. Até 16 dias é a previsão; mais adiante, a média dos últimos {n} anos para estas datas.|Météo fournie par Open-Meteo. À moins de 16 jours, ce sont les prévisions ; au-delà, la moyenne des {n} dernières années à ces dates.|Wetter von Open-Meteo. Innerhalb von 16 Tagen ist es die Vorhersage, danach der Durchschnitt der letzten {n} Jahre für diese Daten.|Meteo da Open-Meteo. Entro 16 giorni è la previsione; oltre, la media degli ultimi {n} anni per queste date.|الطقس من Open-Meteo. خلال 16 يومًا هي التوقعات؛ وبعد ذلك متوسط آخر {n} سنوات لهذه التواريخ.|天気は Open-Meteo より。16日以内は予報、それ以降はこの時期の過去{n}年の平均です。|Cuaca dari Open-Meteo. Dalam 16 hari berupa prakiraan; lebih jauh, rata-rata {n} tahun terakhir untuk tanggal ini.|آب‌وهوا از Open-Meteo. تا ۱۶ روز پیش‌بینی است؛ دورتر از آن، میانگین {n} سال گذشته برای این تاریخ‌ها.|天气数据来自 Open-Meteo。16 天内为预报，更远则为这些日期过去 {n} 年的平均值。|날씨 제공: Open-Meteo. 16일 이내는 예보, 그 이후는 해당 날짜의 최근 {n}년 평균입니다.
+Weather from Open-Meteo.
+Datos del tiempo de Open-Meteo.|Clima do Open-Meteo.|Météo fournie par Open-Meteo.|Wetter von Open-Meteo.|Meteo da Open-Meteo.|الطقس من Open-Meteo.|天気は Open-Meteo より。|Cuaca dari Open-Meteo.|آب‌وهوا از Open-Meteo.|天气数据来自 Open-Meteo。|날씨 제공: Open-Meteo.
+Opens the full forecast
+Abre la previsión completa|Abre a previsão completa|Ouvre les prévisions complètes|Öffnet die vollständige Vorhersage|Apre le previsioni complete|يفتح التوقعات الكاملة|詳しい予報を開きます|Membuka prakiraan lengkap|پیش‌بینی کامل را باز می‌کند|打开完整预报|전체 예보를 엽니다
+Tap for each hour, sunrise and sunset, wind, UV and an AI summary
+Toca para ver cada hora, amanecer y atardecer, viento, UV y un resumen de IA|Toque para ver cada hora, nascer e pôr do sol, vento, UV e um resumo de IA|Touchez pour chaque heure, lever et coucher du soleil, vent, UV et un résumé IA|Tippe für jede Stunde, Sonnenauf- und -untergang, Wind, UV und eine KI-Zusammenfassung|Tocca per ogni ora, alba e tramonto, vento, UV e un riepilogo IA|اضغط لعرض كل ساعة والشروق والغروب والرياح والأشعة فوق البنفسجية وملخّص بالذكاء الاصطناعي|タップで1時間ごとの天気、日の出と日の入り、風、UV、AI による要約を表示|Ketuk untuk tiap jam, matahari terbit dan terbenam, angin, UV, dan ringkasan AI|برای هر ساعت، طلوع و غروب، باد، UV و خلاصه هوش مصنوعی بزنید|轻点查看逐小时天气、日出日落、风、紫外线和 AI 摘要|탭하면 시간별 날씨, 일출과 일몰, 바람, 자외선, AI 요약을 볼 수 있습니다
+Restaurant
+Restaurante|Restaurante|Restaurant|Restaurant|Ristorante|مطعم|レストラン|Restoran|رستوران|餐厅|레스토랑
+Café
+Cafetería|Café|Café|Café|Caffè|مقهى|カフェ|Kafe|کافه|咖啡馆|카페
+Pub
+Pub|Pub|Pub|Pub|Pub|حانة|パブ|Pub|میخانه|酒吧|펍
+Bar
+Bar|Bar|Bar|Bar|Bar|بار|バー|Bar|بار|酒吧|바
+Museum
+Museo|Museu|Musée|Museum|Museo|متحف|博物館|Museum|موزه|博物馆|박물관
+Gallery
+Galería|Galeria|Galerie|Galerie|Galleria|معرض فني|ギャラリー|Galeri|گالری|美术馆|갤러리
+Viewpoint
+Mirador|Mirante|Point de vue|Aussichtspunkt|Belvedere|نقطة مشاهدة|展望スポット|Titik pandang|نقطه دیدنی|观景点|전망대
+Sight
+Lugar de interés|Ponto turístico|Site|Sehenswürdigkeit|Attrazione|معلم سياحي|名所|Objek wisata|جاذبه|景点|명소
+Hot spring
+Aguas termales|Fonte termal|Source chaude|Thermalquelle|Sorgente termale|ينبوع حار|温泉|Mata air panas|چشمه آب گرم|温泉|온천
+Beach
+Playa|Praia|Plage|Strand|Spiaggia|شاطئ|ビーチ|Pantai|ساحل|海滩|해변
+Waterfall
+Cascada|Cachoeira|Cascade|Wasserfall|Cascata|شلال|滝|Air terjun|آبشار|瀑布|폭포
+Park
+Parque|Parque|Parc|Park|Parco|حديقة|公園|Taman|پارک|公园|공원
+Drizzle
+Llovizna|Garoa|Bruine|Nieselregen|Pioviggine|رذاذ|霧雨|Gerimis|نم‌نم باران|毛毛雨|이슬비
+Watch-outs
+A tener en cuenta|Pontos de atenção|Points de vigilance|Darauf achten|Da tenere d'occhio|نقاط الحذر|注意点|Hal yang perlu diwaspadai|نکته‌های احتیاط|注意事项|주의할 점
+UK (London)
+Reino Unido (Londres)|Reino Unido (Londres)|Royaume-Uni (Londres)|Vereinigtes Königreich (London)|Regno Unito (Londra)|المملكة المتحدة (لندن)|イギリス（ロンドン）|Inggris (London)|بریتانیا (لندن)|英国（伦敦）|영국(런던)
+Central Europe (Paris, Berlin, Rome)
+Europa central (París, Berlín, Roma)|Europa Central (Paris, Berlim, Roma)|Europe centrale (Paris, Berlin, Rome)|Mitteleuropa (Paris, Berlin, Rom)|Europa centrale (Parigi, Berlino, Roma)|وسط أوروبا (باريس، برلين، روما)|中央ヨーロッパ（パリ、ベルリン、ローマ）|Eropa Tengah (Paris, Berlin, Roma)|اروپای مرکزی (پاریس، برلین، رم)|中欧（巴黎、柏林、罗马）|중부 유럽(파리, 베를린, 로마)
+Eastern Europe (Athens)
+Europa del Este (Atenas)|Europa Oriental (Atenas)|Europe de l'Est (Athènes)|Osteuropa (Athen)|Europa orientale (Atene)|شرق أوروبا (أثينا)|東ヨーロッパ（アテネ）|Eropa Timur (Athena)|اروپای شرقی (آتن)|东欧（雅典）|동유럽(아테네)
+US East (New York)
+EE. UU. Este (Nueva York)|EUA Leste (Nova York)|États-Unis Est (New York)|USA Ost (New York)|USA Est (New York)|شرق الولايات المتحدة (نيويورك)|米国東部（ニューヨーク）|AS Timur (New York)|شرق آمریکا (نیویورک)|美国东部（纽约）|미국 동부(뉴욕)
+US Central (Chicago)
+EE. UU. Centro (Chicago)|EUA Central (Chicago)|États-Unis Centre (Chicago)|USA Mitte (Chicago)|USA Centrale (Chicago)|وسط الولايات المتحدة (شيكاغو)|米国中部（シカゴ）|AS Tengah (Chicago)|مرکز آمریکا (شیکاگو)|美国中部（芝加哥）|미국 중부(시카고)
+US Mountain (Denver)
+EE. UU. Montaña (Denver)|EUA Montanha (Denver)|États-Unis Rocheuses (Denver)|USA Rocky Mountains (Denver)|USA Montagne Rocciose (Denver)|منطقة الجبال الأمريكية (دنفر)|米国山岳部（デンバー）|AS Pegunungan (Denver)|کوهستانی آمریکا (دنور)|美国山地（丹佛）|미국 산악(덴버)
+US West (Los Angeles)
+EE. UU. Oeste (Los Ángeles)|EUA Oeste (Los Angeles)|États-Unis Ouest (Los Angeles)|USA West (Los Angeles)|USA Ovest (Los Angeles)|غرب الولايات المتحدة (لوس أنجلوس)|米国西部（ロサンゼルス）|AS Barat (Los Angeles)|غرب آمریکا (لس‌آنجلس)|美国西部（洛杉矶）|미국 서부(로스앤젤레스)
+Brazil (São Paulo)
+Brasil (São Paulo)|Brasil (São Paulo)|Brésil (São Paulo)|Brasilien (São Paulo)|Brasile (San Paolo)|البرازيل (ساو باولو)|ブラジル（サンパウロ）|Brasil (São Paulo)|برزیل (سائوپائولو)|巴西（圣保罗）|브라질(상파울루)
+Indicative Tier
+Nivel orientativo|Nível indicativo|Niveau indicatif|Richtwert-Stufe|Livello indicativo|فئة تقديرية|参考ランク|Tingkat indikatif|رده تقریبی|参考等级|참고 등급
+Standout
+Destacado|Destaque|Remarquable|Herausragend|Eccellente|متميز|際立つ|Unggulan|برجسته|出众|돋보임
+Compare verified Key Facts, Opinion Gap, and beach/transfer trade-offs below.
+Compara abajo los datos clave verificados, la brecha de opinión y las ventajas e inconvenientes de playa y traslado.|Compare abaixo os fatos-chave verificados, a diferença de opinião e os prós e contras de praia e traslado.|Comparez ci-dessous les faits clés vérifiés, l'écart d'opinion et les compromis plage/transfert.|Vergleiche unten geprüfte Eckdaten, Meinungslücke sowie Vor- und Nachteile bei Strand und Transfer.|Confronta qui sotto i dati chiave verificati, il divario di opinione e i compromessi tra spiaggia e trasferimento.|قارن أدناه الحقائق الرئيسية الموثّقة وفجوة الآراء والمفاضلة بين الشاطئ والتنقل.|下で、確認済みの基本情報、評価の差、ビーチと送迎のトレードオフを比較できます。|Bandingkan fakta utama terverifikasi, selisih opini, dan untung-rugi pantai/transfer di bawah.|در پایین، واقعیت‌های کلیدی تأییدشده، اختلاف نظر و بده‌بستان ساحل و جابه‌جایی را مقایسه کنید.|在下方比较已核实的关键信息、意见差距以及海滩与接驳的取舍。|아래에서 검증된 주요 정보, 평가 차이, 해변과 이동의 장단점을 비교하세요.
+Leads on verified StayOdds data across available guest & critic sources.
+Lidera en los datos verificados de StayOdds de las fuentes de huéspedes y críticos disponibles.|Lidera nos dados verificados do StayOdds das fontes de hóspedes e críticos disponíveis.|En tête sur les données StayOdds vérifiées, toutes sources clients et critiques disponibles.|Vorn bei geprüften StayOdds-Daten aus allen verfügbaren Gäste- und Kritikerquellen.|In testa nei dati StayOdds verificati, su tutte le fonti di ospiti e critici disponibili.|يتصدّر في بيانات StayOdds الموثّقة عبر مصادر النزلاء والنقّاد المتاحة.|利用可能なゲストと評論家の情報源をもとにした確認済み StayOdds データでリード。|Unggul pada data StayOdds terverifikasi dari sumber tamu & kritikus yang tersedia.|در داده‌های تأییدشده StayOdds از منابع موجود مهمانان و منتقدان پیشتاز است.|在现有住客和评论家来源的已核实 StayOdds 数据中领先。|이용 가능한 투숙객·평론가 출처의 검증된 StayOdds 데이터에서 앞섭니다.
+Compare verified official awards, key property facts, and live guest ratings — zero fabricated numbers.
+Compara premios oficiales verificados, datos clave del hotel y valoraciones de huéspedes en directo, sin cifras inventadas.|Compare prêmios oficiais verificados, fatos-chave do hotel e avaliações de hóspedes ao vivo, sem números inventados.|Comparez les prix officiels vérifiés, les faits clés de l'établissement et les notes clients en direct, sans aucun chiffre inventé.|Vergleiche geprüfte offizielle Auszeichnungen, wichtige Hotelfakten und aktuelle Gästewertungen, ohne erfundene Zahlen.|Confronta premi ufficiali verificati, dati chiave della struttura e voti degli ospiti in tempo reale, senza numeri inventati.|قارن الجوائز الرسمية الموثّقة والحقائق الرئيسية عن الفندق وتقييمات النزلاء المباشرة، دون أي أرقام مختلقة.|確認済みの公式受賞歴、ホテルの基本情報、最新のゲスト評価を比較。作られた数字は一切ありません。|Bandingkan penghargaan resmi terverifikasi, fakta utama properti, dan nilai tamu terkini, tanpa angka rekaan.|جوایز رسمی تأییدشده، واقعیت‌های کلیدی اقامتگاه و امتیازهای زنده مهمانان را مقایسه کنید، بدون هیچ عدد ساختگی.|比较已核实的官方奖项、酒店关键信息和实时住客评分，绝无编造数字。|검증된 공식 수상 내역, 호텔 주요 정보, 실시간 투숙객 평점을 비교하세요. 지어낸 숫자는 없습니다.
+Country
+País|País|Pays|Land|Paese|البلد|国|Negara|کشور|国家|국가
+Get some daylight, last coffee before 14:00, bed by 22:00 local time
+Toma algo de luz natural, último café antes de las 14:00 y a la cama a las 22:00 hora local|Pegue um pouco de luz natural, último café antes das 14:00 e cama até as 22:00, hora local|Prenez un peu de lumière du jour, dernier café avant 14 h, au lit vers 22 h heure locale|Tageslicht tanken, letzter Kaffee vor 14:00, um 22:00 Ortszeit ins Bett|Prendi un po' di luce, ultimo caffè prima delle 14:00, a letto entro le 22:00 ora locale|تعرّض لضوء النهار، وآخر قهوة قبل 14:00، والنوم بحلول 22:00 بالتوقيت المحلي|日光を浴び、コーヒーは14:00まで、現地時間22:00までに就寝|Kena sinar matahari, kopi terakhir sebelum 14.00, tidur pukul 22.00 waktu setempat|کمی نور روز بگیرید، آخرین قهوه پیش از ۱۴:۰۰، خواب تا ۲۲:۰۰ به وقت محلی|晒晒太阳，14:00 前喝最后一杯咖啡，当地时间 22:00 前睡觉|햇빛을 쬐고, 커피는 14:00 전에, 현지 시각 22:00까지 잠자리에
+No more coffee today, get some daylight, then bed by 22:00 local time
+No más café hoy, toma algo de luz natural y a la cama a las 22:00 hora local|Chega de café hoje, pegue um pouco de luz natural e cama até as 22:00, hora local|Plus de café aujourd'hui, un peu de lumière du jour, puis au lit vers 22 h heure locale|Heute kein Kaffee mehr, Tageslicht tanken, dann um 22:00 Ortszeit ins Bett|Niente più caffè oggi, prendi un po' di luce, poi a letto entro le 22:00 ora locale|لا مزيد من القهوة اليوم، تعرّض لضوء النهار، ثم النوم بحلول 22:00 بالتوقيت المحلي|今日はもうコーヒーは控えて日光を浴び、現地時間22:00までに就寝|Tidak ada kopi lagi hari ini, kena sinar matahari, lalu tidur pukul 22.00 waktu setempat|امروز دیگر قهوه نه، کمی نور روز بگیرید، سپس خواب تا ۲۲:۰۰ به وقت محلی|今天别再喝咖啡，晒晒太阳，当地时间 22:00 前睡觉|오늘은 커피 그만, 햇빛을 쬐고 현지 시각 22:00까지 잠자리에
+Wind down now and sleep by 22:00 local time
+Relájate ya y duerme a las 22:00 hora local|Comece a relaxar agora e durma até as 22:00, hora local|Détendez-vous maintenant et dormez vers 22 h heure locale|Jetzt runterfahren und um 22:00 Ortszeit schlafen|Rilassati ora e dormi entro le 22:00 ora locale|استرخِ الآن ونم بحلول 22:00 بالتوقيت المحلي|そろそろリラックスして、現地時間22:00までに就寝|Mulai bersantai sekarang dan tidur pukul 22.00 waktu setempat|از الان آرام شوید و تا ۲۲:۰۰ به وقت محلی بخوابید|现在开始放松，当地时间 22:00 前入睡|이제 긴장을 풀고 현지 시각 22:00까지 주무세요
+Stay up a little longer, then sleep when you are tired
+Quédate despierto un poco más y duerme cuando estés cansado|Fique acordado um pouco mais e durma quando estiver cansado|Restez éveillé un peu plus longtemps, puis dormez quand vous êtes fatigué|Bleib etwas länger wach und schlaf, wenn du müde bist|Resta sveglio un po' di più, poi dormi quando sei stanco|ابقَ مستيقظًا قليلًا بعد، ثم نم حين تتعب|もう少し起きていて、眠くなったら寝ましょう|Tetap terjaga sedikit lebih lama, lalu tidur saat lelah|کمی بیشتر بیدار بمانید، بعد وقتی خسته شدید بخوابید|再撑一会儿，困了再睡|조금 더 깨어 있다가 피곤하면 주무세요
+Get outside in the evening light and stay up until at least 21:00 local time
+Sal a la luz de la tarde y aguanta despierto al menos hasta las 21:00 hora local|Saia na luz do fim de tarde e fique acordado pelo menos até as 21:00, hora local|Sortez à la lumière du soir et restez éveillé au moins jusqu'à 21 h heure locale|Geh ins Abendlicht und bleib mindestens bis 21:00 Ortszeit wach|Esci alla luce della sera e resta sveglio almeno fino alle 21:00 ora locale|اخرج في ضوء المساء وابقَ مستيقظًا حتى 21:00 بالتوقيت المحلي على الأقل|夕方の光を浴びに外へ出て、現地時間21:00までは起きていましょう|Keluar saat cahaya sore dan tetap terjaga setidaknya hingga 21.00 waktu setempat|در نور عصر بیرون بروید و دست‌کم تا ۲۱:۰۰ به وقت محلی بیدار بمانید|傍晚出门晒晒太阳，至少撑到当地时间 21:00|저녁 햇빛을 쬐러 나가서 현지 시각 21:00까지는 깨어 있으세요
+Follow your travel day
+Sigue tu día de viaje|Acompanhe seu dia de viagem|Suivez votre jour de voyage|Deinen Reisetag begleiten|Segui la tua giornata di viaggio|تابع يوم سفرك|移動日をフォロー|Ikuti hari perjalanan Anda|دنبال کردن روز سفر|跟踪你的出行日|이동하는 날 따라가기
+StayOdds can tell when you've left the airport and reached your hotel, even with the app closed, so your Lock Screen card moves on and you get directions. Your location stays on your phone.
+StayOdds puede saber cuándo has salido del aeropuerto y llegado al hotel, incluso con la app cerrada, para que la tarjeta de la pantalla de bloqueo avance y recibas indicaciones. Tu ubicación no sale de tu móvil.|O StayOdds consegue saber quando você saiu do aeroporto e chegou ao hotel, mesmo com o app fechado, para que o cartão da Tela Bloqueada avance e você receba rotas. Sua localização fica no seu celular.|StayOdds peut savoir quand vous avez quitté l'aéroport et rejoint votre hôtel, même app fermée, pour faire avancer la carte de l'écran verrouillé et vous donner l'itinéraire. Votre position reste sur votre téléphone.|StayOdds erkennt, wann du den Flughafen verlassen und dein Hotel erreicht hast, auch bei geschlossener App, damit deine Sperrbildschirm-Karte weitergeht und du eine Wegbeschreibung bekommst. Dein Standort bleibt auf deinem Handy.|StayOdds può capire quando hai lasciato l'aeroporto e sei arrivato in hotel, anche con l'app chiusa, così la scheda sulla schermata di blocco va avanti e ricevi le indicazioni. La tua posizione resta sul telefono.|يستطيع StayOdds معرفة متى غادرت المطار ووصلت إلى فندقك، حتى والتطبيق مغلق، لتنتقل بطاقة شاشة القفل إلى الخطوة التالية وتحصل على الاتجاهات. يبقى موقعك على هاتفك.|アプリを閉じていても、空港を出てホテルに着いたことを StayOdds が判断し、ロック画面のカードを進めて経路を案内します。位置情報はスマートフォンの外に出ません。|StayOdds dapat mengetahui saat Anda meninggalkan bandara dan tiba di hotel, bahkan saat aplikasi ditutup, sehingga kartu Layar Kunci berlanjut dan Anda mendapat petunjuk arah. Lokasi Anda tetap di ponsel.|StayOdds می‌تواند بفهمد کی از فرودگاه خارج شده‌اید و به هتل رسیده‌اید، حتی وقتی برنامه بسته است، تا کارت صفحه قفل جلو برود و مسیر را دریافت کنید. موقعیت شما روی گوشی‌تان می‌ماند.|即使关闭应用，StayOdds 也能知道你何时离开机场、抵达酒店，让锁定屏幕卡片继续更新并为你导航。你的位置信息只保存在手机上。|앱을 닫아 두어도 StayOdds가 공항을 떠나 호텔에 도착한 때를 알아차려 잠금 화면 카드를 넘기고 길 안내를 드립니다. 위치 정보는 휴대전화에만 남습니다.
+Keep a copy of {name}?
+¿Guardar una copia de {name}?|Guardar uma cópia de {name}?|Garder une copie de {name} ?|Eine Kopie von {name} behalten?|Tenere una copia di {name}?|الاحتفاظ بنسخة من {name}؟|{name}のコピーを保存しますか？|Simpan salinan {name}?|یک نسخه از {name} نگه داشته شود؟|保留 {name} 的副本？|{name}의 사본을 보관할까요?
+the trip
+el viaje|a viagem|le voyage|die Reise|il viaggio|الرحلة|この旅行|perjalanan ini|سفر|该行程|이 여행
+Planning together has finished. Keep the {n} hotels in your own trips?
+La planificación conjunta ha terminado. ¿Guardar los {n} hoteles en tus viajes?|O planejamento em conjunto terminou. Guardar os {n} hotéis nas suas viagens?|La planification à plusieurs est terminée. Garder les {n} hôtels dans vos voyages ?|Die gemeinsame Planung ist beendet. Die {n} Hotels in deinen eigenen Reisen behalten?|La pianificazione insieme è terminata. Tenere i {n} hotel nei tuoi viaggi?|انتهى التخطيط المشترك. هل تحتفظ بالفنادق الـ {n} في رحلاتك؟|一緒の計画が終了しました。{n}軒のホテルを自分の旅行に残しますか？|Perencanaan bersama telah selesai. Simpan {n} hotel di perjalanan Anda sendiri?|برنامه‌ریزی مشترک تمام شد. {n} هتل در سفرهای خودتان نگه داشته شود؟|共同规划已结束。要把这 {n} 家酒店保留在你自己的行程中吗？|함께 계획하기가 끝났습니다. 호텔 {n}곳을 내 여행에 보관할까요?
+Keep a copy
+Guardar una copia|Guardar uma cópia|Garder une copie|Kopie behalten|Tieni una copia|احتفظ بنسخة|コピーを保存|Simpan salinan|نگه داشتن نسخه|保留副本|사본 보관
+Start a FaceTime call first
+Primero inicia una llamada de FaceTime|Primeiro inicie uma chamada de FaceTime|Lancez d'abord un appel FaceTime|Starte zuerst einen FaceTime-Anruf|Avvia prima una chiamata FaceTime|ابدأ مكالمة FaceTime أولًا|先に FaceTime 通話を始めてください|Mulai panggilan FaceTime dulu|اول یک تماس FaceTime شروع کنید|请先发起 FaceTime 通话|먼저 FaceTime 통화를 시작하세요
+Call the people you are travelling with, then tap Plan together again.
+Llama a las personas con las que viajas y vuelve a tocar Planificar juntos.|Ligue para quem vai viajar com você e toque em Planejar juntos de novo.|Appelez vos compagnons de voyage, puis touchez à nouveau Planifier ensemble.|Ruf deine Mitreisenden an und tippe dann erneut auf „Gemeinsam planen“.|Chiama le persone con cui viaggi, poi tocca di nuovo Pianifica insieme.|اتصل بمن تسافر معهم، ثم اضغط «خطّطوا معًا» مرة أخرى.|一緒に旅行する人に電話をかけてから、もう一度「一緒に計画」をタップしてください。|Telepon orang yang bepergian dengan Anda, lalu ketuk Rencanakan bersama lagi.|با همسفرانتان تماس بگیرید، سپس دوباره «برنامه‌ریزی با هم» را بزنید.|先给同行的人打电话，然后再次轻点“一起规划”。|함께 여행하는 사람에게 전화한 뒤 함께 계획하기를 다시 탭하세요.
+SharePlay is turned off
+SharePlay está desactivado|O SharePlay está desativado|SharePlay est désactivé|SharePlay ist ausgeschaltet|SharePlay è disattivato|SharePlay متوقف|SharePlay がオフです|SharePlay nonaktif|SharePlay خاموش است|SharePlay 已关闭|SharePlay가 꺼져 있습니다
+Turn on SharePlay in Settings, FaceTime, SharePlay, then try again.
+Activa SharePlay en Ajustes > FaceTime > SharePlay y vuelve a intentarlo.|Ative o SharePlay em Ajustes > FaceTime > SharePlay e tente de novo.|Activez SharePlay dans Réglages > FaceTime > SharePlay, puis réessayez.|Schalte SharePlay unter Einstellungen > FaceTime > SharePlay ein und versuch es erneut.|Attiva SharePlay in Impostazioni > FaceTime > SharePlay, poi riprova.|فعّل SharePlay من الإعدادات > FaceTime > SharePlay، ثم حاول مجددًا.|設定 > FaceTime > SharePlay でオンにしてから、もう一度お試しください。|Aktifkan SharePlay di Pengaturan > FaceTime > SharePlay, lalu coba lagi.|SharePlay را در تنظیمات > FaceTime > SharePlay روشن کنید و دوباره امتحان کنید.|请在“设置”>“FaceTime 通话”>“同播共享”中开启 SharePlay，然后重试。|설정 > FaceTime > SharePlay에서 켠 뒤 다시 시도하세요.
+Couldn't start SharePlay
+No se ha podido iniciar SharePlay|Não foi possível iniciar o SharePlay|Impossible de lancer SharePlay|SharePlay konnte nicht gestartet werden|Impossibile avviare SharePlay|تعذّر بدء SharePlay|SharePlay を開始できませんでした|Tidak dapat memulai SharePlay|SharePlay شروع نشد|无法启动 SharePlay|SharePlay를 시작할 수 없습니다
+Please try again in a moment.
+Vuelve a intentarlo en un momento.|Tente de novo daqui a pouco.|Veuillez réessayer dans un instant.|Bitte versuch es gleich noch einmal.|Riprova tra un momento.|يرجى المحاولة مجددًا بعد قليل.|しばらくしてからもう一度お試しください。|Silakan coba lagi sebentar lagi.|لطفاً چند لحظه دیگر دوباره امتحان کنید.|请稍后再试。|잠시 후 다시 시도해 주세요.
+No paid rankings · Guests and critics side by side
+Sin rankings pagados · Huéspedes y críticos lado a lado|Sem rankings pagos · Hóspedes e críticos lado a lado|Aucun classement payant · Clients et critiques côte à côte|Keine gekauften Rankings · Gäste und Kritiker nebeneinander|Nessuna classifica a pagamento · Ospiti e critici fianco a fianco|لا تصنيفات مدفوعة · النزلاء والنقّاد جنبًا إلى جنب|有料ランキングなし・ゲストと評論家を並べて比較|Tanpa peringkat berbayar · Tamu dan kritikus berdampingan|بدون رتبه‌بندی پولی · مهمانان و منتقدان کنار هم|没有付费排名 · 住客与评论家并列|유료 순위 없음 · 투숙객과 평론가를 나란히
+No paid rankings
+Sin rankings pagados|Sem rankings pagos|Aucun classement payant|Keine gekauften Rankings|Nessuna classifica a pagamento|لا تصنيفات مدفوعة|有料ランキングなし|Tanpa peringkat berbayar|بدون رتبه‌بندی پولی|没有付费排名|유료 순위 없음
+Guests and critics side by side
+Huéspedes y críticos lado a lado|Hóspedes e críticos lado a lado|Clients et critiques côte à côte|Gäste und Kritiker nebeneinander|Ospiti e critici fianco a fianco|النزلاء والنقّاد جنبًا إلى جنب|ゲストと評論家を並べて比較|Tamu dan kritikus berdampingan|مهمانان و منتقدان کنار هم|住客与评论家并列|투숙객과 평론가를 나란히
+Weather, dining and guest reviews in one place
+El tiempo, restaurantes y opiniones de huéspedes en un solo lugar|Clima, restaurantes e avaliações de hóspedes num só lugar|Météo, restaurants et avis clients au même endroit|Wetter, Restaurants und Gästebewertungen an einem Ort|Meteo, ristoranti e recensioni degli ospiti in un unico posto|الطقس والمطاعم وتقييمات النزلاء في مكان واحد|天気、食事、ゲストレビューを1か所で|Cuaca, tempat makan, dan ulasan tamu di satu tempat|آب‌وهوا، رستوران‌ها و نظرات مهمانان در یک جا|天气、餐饮和住客评价，一处查看|날씨, 식사, 투숙객 리뷰를 한곳에서
+Real guest odds
+Probabilidades reales de los huéspedes|Chances reais dos hóspedes|Les vraies chances selon les clients|Echte Gäste-Chancen|Probabilità reali degli ospiti|احتمالات حقيقية من النزلاء|ゲストによる本当の確率|Peluang nyata dari tamu|احتمال واقعی از نظر مهمانان|真实住客概率|실제 투숙객 확률
+{0} luxury hotels
+{0} hoteles de lujo|{0} hotéis de luxo|{0} hôtels de luxe|{0} Luxushotels|{0} hotel di lusso|{0} فندقًا فاخرًا|{0}軒のラグジュアリーホテル|{0} hotel mewah|{0} هتل لوکس|{0} 家奢华酒店|럭셔리 호텔 {0}곳
+Luxury hotels
+Hoteles de lujo|Hotéis de luxo|Hôtels de luxe|Luxushotels|Hotel di lusso|فنادق فاخرة|ラグジュアリーホテル|Hotel mewah|هتل‌های لوکس|奢华酒店|럭셔리 호텔

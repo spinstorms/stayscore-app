@@ -6,6 +6,7 @@ import { lightImpact } from '../lib/haptics';
 import { addPriceWatch, removePriceWatch, watchKey } from '../lib/priceWatch';
 import type { TripCurrencyCode } from '../lib/tripExport';
 import { Text } from '../lib/TText';
+import { t } from '../lib/i18n';
 
 /**
  * "What I paid" (Oliver 11 Dec, landing in Reykjavik): type in what you paid for a stay and StayOdds compares it with
@@ -120,7 +121,7 @@ export function PaidVsLive({
         <Pressable
           hitSlop={8}
           accessibilityRole="button"
-          accessibilityLabel="Save what you paid"
+          accessibilityLabel={t('Save what you paid')}
           onPress={() => {
             lightImpact();
             const n = Number(text);

@@ -68,7 +68,7 @@ export default function HotelDetailRoute() {
           <Stack.Toolbar.Button
             icon="arrow.left.arrow.right"
             {...btnDark}
-            accessibilityLabel="Compare with another hotel"
+            accessibilityLabel={t('Compare with another hotel')}
             onPress={() => {
               pushToCompare(hotel.id);
               router.push('/compare');

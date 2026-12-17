@@ -1325,7 +1325,7 @@ export function TripHome() {
                         <Pressable
                           style={styles.subChipInline}
                           accessibilityRole="button"
-                          accessibilityLabel="Subscribe on YouTube"
+                          accessibilityLabel={t('Subscribe on YouTube')}
                           onPress={(e) => {
                             e.stopPropagation?.();
                             openExternalUrl(`${BRAND.youtubeChannelUrl}?sub_confirmation=1`);

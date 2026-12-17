@@ -7,6 +7,7 @@ import { Text } from '../lib/TText';
 import type { LegTimes } from '../lib/homeTime';
 import { lightImpact } from '../lib/haptics';
 import { setFlightBoardOpen } from '../lib/flightBoard';
+import { t } from '../lib/i18n';
 
 const MODE_KEY = 'stayodds_flipclock_mode_v1';
 const POS_KEY = 'stayodds_flipclock_offset_v1';
@@ -207,7 +208,7 @@ export function FlipClock({
             onOpenCard();
           }}
           accessibilityRole="button"
-          accessibilityLabel="Show the full flight card"
+          accessibilityLabel={t('Show the full flight card')}
           style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minWidth: 0 }}
         >
           <View style={{ flexShrink: 1, minWidth: 0 }}>
@@ -235,10 +236,10 @@ export function FlipClock({
           ) : null}
         </Pressable>
         {/* the full-screen flight board (tent-mode view) on any phone */}
-        <Pressable onPress={() => { lightImpact(); setFlightBoardOpen(true); }} hitSlop={10} accessibilityRole="button" accessibilityLabel="Open the full-screen flight board" style={{ marginRight: 10 }}>
+        <Pressable onPress={() => { lightImpact(); setFlightBoardOpen(true); }} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('Open the full-screen flight board')} style={{ marginRight: 10 }}>
           <Ionicons name="expand" size={16} color="#FFFFFF" />
         </Pressable>
-        <Pressable onPress={toggle} hitSlop={10} accessibilityRole="button" accessibilityLabel="Make the flight clock smaller">
+        <Pressable onPress={toggle} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('Make the flight clock smaller')}>
           <Ionicons name="chevron-up" size={15} color="#C9BFB3" />
         </Pressable>
       </View>
@@ -249,17 +250,17 @@ export function FlipClock({
     ? `${carrier || 'Flight'} lands in ${left}, at ${local} ${place} time, ${home} ${lt.homeName}`
     : `${carrier || 'Flight'} lands at ${local} ${place} time, ${home ? `${home} ${lt.homeName}, ` : ''}${countdown}`;
   return (
-    <Animated.View style={[styles.box, { top, right }, dragStyle]} accessibilityLabel={a11y} accessibilityHint="Drag to move it" {...responder.panHandlers}>
+    <Animated.View style={[styles.box, { top, right }, dragStyle]} accessibilityLabel={a11y} accessibilityHint={t('Drag to move it')} {...responder.panHandlers}>
       <View style={styles.headRow}>
         <Text style={styles.eyebrow} numberOfLines={1}>
           {inAir ? 'LANDS IN' : `LANDS ${toCode || ''}`}
         </Text>
         {/* the flight number sits under the clock now: beside "LANDS IN" it was cut to "BA…" (Oliver 11 Dec) */}
         <View style={{ flex: 1 }} />
-        <Pressable onPress={() => { lightImpact(); setFlightBoardOpen(true); }} hitSlop={10} accessibilityRole="button" accessibilityLabel="Open the full-screen flight board" style={{ marginRight: 8 }}>
+        <Pressable onPress={() => { lightImpact(); setFlightBoardOpen(true); }} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('Open the full-screen flight board')} style={{ marginRight: 8 }}>
           <Ionicons name="expand" size={15} color="#FFFFFF" />
         </Pressable>
-        <Pressable onPress={toggle} hitSlop={10} accessibilityRole="button" accessibilityLabel="Make the flight clock smaller">
+        <Pressable onPress={toggle} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('Make the flight clock smaller')}>
           <Ionicons name="chevron-up" size={15} color="#C9BFB3" />
         </Pressable>
       </View>
@@ -269,7 +270,7 @@ export function FlipClock({
           onOpenCard();
         }}
         accessibilityRole="button"
-        accessibilityLabel="Show the full flight card"
+        accessibilityLabel={t('Show the full flight card')}
       >
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 3, marginTop: 7 }}>
           <Tiles text={inAir && left ? left : local} big />

@@ -1816,7 +1816,7 @@ export function TripRouteMap({
             }
           }}
           accessibilityRole="button"
-          accessibilityLabel={tourIdx !== null ? 'Stop 3D trip flyover' : 'Fly my trip in 3D'}
+          accessibilityLabel={t(tourIdx !== null ? 'Stop 3D trip flyover' : 'Fly my trip in 3D')}
           onLayout={noteBtn('fly')}
           style={[
             styles.flyBtn,
@@ -1961,7 +1961,7 @@ export function TripRouteMap({
         <Animated.View
           {...(flipClockStrip ? {} : cardDrag.panHandlers)}
           onLayout={flipClockStrip ? (e) => { const h = e.nativeEvent.layout.height; setClockBox((v) => (Math.abs(v - h) > 1 ? h : v)); } : undefined}
-          accessibilityHint={flipClockStrip ? undefined : 'Drag to move it'}
+          accessibilityHint={flipClockStrip ? undefined : t('Drag to move it')}
           // opened from the times strip, the card opens in the strip's own place (same box, Oliver 5 Dec) instead of a
           // remembered dragged spot that could land it down behind the trip sheet
           style={[
@@ -1972,7 +1972,7 @@ export function TripRouteMap({
           ]}
         >
           <View style={styles.dragGrip} />
-          <Pressable onPress={() => setFlightsOpen((o) => !o)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }} accessibilityRole="button" accessibilityLabel={flightsOpen ? 'Hide flights' : 'Show flights'}>
+          <Pressable onPress={() => setFlightsOpen((o) => !o)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }} accessibilityRole="button" accessibilityLabel={t(flightsOpen ? 'Hide flights' : 'Show flights')}>
             <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: isDark ? 'rgba(56,189,248,0.16)' : 'rgba(2,132,199,0.12)', alignItems: 'center', justifyContent: 'center' }}>
               <Ionicons name="airplane" size={12} color={isDark ? '#34C76F' : '#15803D'} />
             </View>
@@ -2029,7 +2029,7 @@ export function TripRouteMap({
             </View>
           ) : null}
           {flightsOpen && hasFlights && !noteHidden ? (
-            <Pressable onPress={dismissNote} style={{ marginTop: 7 }} accessibilityRole="button" accessibilityLabel="Dismiss note">
+            <Pressable onPress={dismissNote} style={{ marginTop: 7 }} accessibilityRole="button" accessibilityLabel={t('Dismiss note')}>
               <Text style={{ color: isDark ? '#C2B9AD' : '#4A443C', fontSize: 11 }}>
                 Times come from your trip; ≈ means estimated. On the day, gate and delays show in green. Check with your airline. ✕
               </Text>
@@ -2063,7 +2063,7 @@ export function TripRouteMap({
               {typeof pickedJourney.progress === 'number' ? (
                 <Text style={{ color: '#0284C7', fontWeight: '900', fontSize: 12 }}>{Math.round(pickedJourney.progress * 100)}%</Text>
               ) : null}
-              <Pressable onPress={() => setPicked(null)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Close flight details">
+              <Pressable onPress={() => setPicked(null)} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('Close flight details')}>
                 <Ionicons name="close" size={20} color={sc.ink} />
               </Pressable>
             </View>
@@ -2110,7 +2110,7 @@ export function TripRouteMap({
               ? 'The plane’s position is estimated from the scheduled times, not live tracking. Check delays with your airline.'
               : 'Flight lines and times come from the details in your trip, not live flight data. Schedules can change, so check with your airline.'}
           </Text>
-          <Pressable onPress={dismissNote} hitSlop={10} accessibilityRole="button" accessibilityLabel="Dismiss note">
+          <Pressable onPress={dismissNote} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('Dismiss note')}>
             <Ionicons name="close" size={16} color="rgba(255,255,255,0.8)" />
           </Pressable>
         </View>

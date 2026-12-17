@@ -816,7 +816,7 @@ export function WorldMapScreen() {
       style={styles.circleIconBtn}
       onPress={() => void handleNearMe()}
       accessibilityRole="button"
-      accessibilityLabel="Show the top-scoring hotels near me"
+      accessibilityLabel={t('Show the top-scoring hotels near me')}
     >
       {locating ? <ActivityIndicator size="small" color="#FFFFFF" /> : <Ionicons name="navigate" size={16} color="#FFFFFF" />}
     </Pressable>
@@ -1138,7 +1138,7 @@ export function WorldMapScreen() {
           <Pressable accessibilityRole="button"
             style={[styles.secondaryBtn, cardTheme.btn, grow]}
             accessibilityLabel={
-              process.env.EXPO_OS === 'ios' ? 'Open in Apple Maps' : 'Open in Google Maps'
+              t(process.env.EXPO_OS === 'ios' ? 'Open in Apple Maps' : 'Open in Google Maps')
             }
             onPress={() => openInMaps(hotel)}
           >
@@ -1161,7 +1161,7 @@ export function WorldMapScreen() {
           <Pressable accessibilityRole="button"
             style={[styles.secondaryBtn, cardTheme.btn, grow, saved && styles.savedBtnActive, saved && cardTheme.saved]}
             onPress={() => handleSavePress(hotel)}
-            accessibilityLabel={saved ? 'Manage saved trips' : 'Save hotel'}
+            accessibilityLabel={t(saved ? 'Manage saved trips' : 'Save hotel')}
           >
             <Ionicons
               name={saved ? 'heart' : 'heart-outline'}
@@ -1639,7 +1639,7 @@ export function WorldMapScreen() {
             }
             onPress={handleApplySearchArea}
             accessibilityRole="button"
-            accessibilityLabel="Search this area"
+            accessibilityLabel={t('Search this area')}
           >
             <GlassSurface
               style={styles.reopenPillGlass}
@@ -1654,7 +1654,7 @@ export function WorldMapScreen() {
             </GlassSurface>
           </Pressable>
         ) : areaBounds ? (
-          <Pressable onPress={handleClearSearchArea} accessibilityRole="button" accessibilityLabel="Clear area filter">
+          <Pressable onPress={handleClearSearchArea} accessibilityRole="button" accessibilityLabel={t('Clear area filter')}>
             <GlassSurface
               style={styles.reopenPillGlass}
               fallbackBackground="rgba(232, 80, 26, 0.94)"
@@ -1699,7 +1699,7 @@ export function WorldMapScreen() {
             setMapGlanceOff(true);
           }}
           accessibilityRole="button"
-          accessibilityLabel="Show hotel details"
+          accessibilityLabel={t('Show hotel details')}
           style={{ position: 'absolute', bottom: Math.max(insets.bottom, 12) + 10, right: rightInset + 14 }}
         >
           <GlassSurface
@@ -1955,7 +1955,7 @@ export function WorldMapScreen() {
                     style={styles.circleIconBtn}
                     onPress={handleFlyToRegion}
                     accessibilityRole="button"
-                    accessibilityLabel="Reset globe view"
+                    accessibilityLabel={t('Reset globe view')}
                   >
                     <Ionicons name="globe-outline" size={16} color="#FFFFFF" />
                   </Pressable>
@@ -1969,7 +1969,7 @@ export function WorldMapScreen() {
                   setAwardsOpen((v) => !v);
                 }}
                 accessibilityRole="button"
-                accessibilityLabel="Filter by awards"
+                accessibilityLabel={t('Filter by awards')}
               >
                 <Ionicons
                   name={awardsOpen || awards.length > 0 ? 'options' : 'options-outline'}
@@ -1985,7 +1985,7 @@ export function WorldMapScreen() {
                   setSheetVisible(false);
                 }}
                 accessibilityRole="button"
-                accessibilityLabel="Collapse map drawer into floating pill"
+                accessibilityLabel={t('Collapse map drawer into floating pill')}
               >
                 <Ionicons name="chevron-back" size={16} color="#FFFFFF" />
                 <Text style={styles.collapseDrawerText}>Hide</Text>
@@ -2037,7 +2037,7 @@ export function WorldMapScreen() {
               <Pressable
                 onPress={() => void handleNearMe()}
                 accessibilityRole="button"
-                accessibilityLabel="Show the top-scoring hotels near me"
+                accessibilityLabel={t('Show the top-scoring hotels near me')}
               >
                 <GlassSurface
                   style={[styles.reopenPillGlass, { paddingHorizontal: 11 }]}
@@ -2157,7 +2157,7 @@ export function WorldMapScreen() {
                     setFiltersOpen((v) => !v);
                   }}
                   accessibilityRole="button"
-                  accessibilityLabel="Toggle map filters"
+                  accessibilityLabel={t('Toggle map filters')}
                 >
                   <Ionicons
                     name={filtersOpen ? 'chevron-up' : 'options-outline'}
@@ -2228,7 +2228,7 @@ export function WorldMapScreen() {
                       lightImpact();
                       setSheetVisible(false);
                     }}
-                    accessibilityLabel="Hide stays panel"
+                    accessibilityLabel={t('Hide stays panel')}
                   >
                     <Ionicons name="close" size={15} color="#CBD5E1" />
                   </Pressable>

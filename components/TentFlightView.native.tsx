@@ -103,7 +103,7 @@ function MapTypeButton({ sat, onToggle, top, right }: { sat: boolean; onToggle: 
     <Pressable
       onPress={onToggle}
       accessibilityRole="button"
-      accessibilityLabel={sat ? 'Show the standard map' : 'Show the satellite map'}
+      accessibilityLabel={t(sat ? 'Show the standard map' : 'Show the satellite map')}
       hitSlop={8}
       style={{ position: 'absolute', top, right, width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(11,10,9,0.78)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' }}
     >
@@ -122,19 +122,19 @@ const FADE_RISE = 100;
 
 /** After landing: zoom to the arrival terminal with indoor levels (Google) and 3D buildings (Apple), and back. */
 function AirportMapPill({ on, terminal, onPress }: { on: boolean; terminal: string | null; onPress: () => void }) {
-  const t = terminal ? ` · T${terminal.replace(/^(Terminal\s*|T)/i, '')}` : '';
+  const tm = terminal ? ` · T${terminal.replace(/^(Terminal\s*|T)/i, '')}` : '';
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityState={{ selected: on }}
-      accessibilityLabel={on ? 'Show the whole trip map' : `Show the airport map${terminal ? `, terminal ${terminal}` : ''}`}
+      accessibilityLabel={on ? t('Show the whole trip map') : t('Show the airport map') + (terminal ? `, ${t('Terminal')} ${terminal}` : '')}
       // one look either way, and the words say what a tap does: a cream "Trip map" read as the map already showing, so
       // tapping it to "stay" there swapped to the satellite trip map (final check 12 Dec, Duo tent)
       style={{ flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: 'rgba(11,10,9,0.82)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)', borderRadius: 999, paddingHorizontal: 14, paddingVertical: 7 }}
     >
       <Ionicons name={on ? 'arrow-back' : 'business'} size={16} color="#FFFFFF" />
-      <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '900' }}>{on ? 'Back to the trip map' : `Show the airport${t}`}</Text>
+      <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '900' }}>{on ? t('Back to the trip map') : t('Show the airport') + tm}</Text>
     </Pressable>
   );
 }
@@ -1409,7 +1409,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
           <Text style={{ color: '#1B1A17', fontSize: 14, fontWeight: '800', flexShrink: 1 }} numberOfLines={1}>{status.text}</Text>
           {/* demo only: step the demo flight on without leaving the board (Oliver 11 Dec) */}
           {active.demo ? (
-            <Pressable onPress={() => { lightImpact(); void demoNextStage(); }} hitSlop={8} accessibilityRole="button" accessibilityLabel="Next stage of the demo flight" style={{ marginLeft: 2, flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#1B1A17', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}>
+            <Pressable onPress={() => { lightImpact(); void demoNextStage(); }} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('Next stage of the demo flight')} style={{ marginLeft: 2, flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#1B1A17', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}>
               <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '900' }}>Next</Text>
               <Ionicons name="play-skip-forward" size={13} color="#FFFFFF" />
             </Pressable>
@@ -1514,16 +1514,16 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
       {lookChip ? (
         <View style={{ position: 'absolute', left: 0, right: 0, bottom: stripH + 10, alignItems: 'center' }} pointerEvents="box-none">
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: 'rgba(11,10,9,0.88)', borderRadius: 999, paddingLeft: 6, paddingRight: 6, paddingVertical: 6, borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' }}>
-            <Pressable onPress={() => step(-1)} hitSlop={6} accessibilityRole="button" accessibilityLabel="Half an hour back" style={styles.step}>
+            <Pressable onPress={() => step(-1)} hitSlop={6} accessibilityRole="button" accessibilityLabel={t('Half an hour back')} style={styles.step}>
               <Ionicons name="remove" size={18} color="#FFFFFF" />
             </Pressable>
             <Ionicons name="time" size={18} color={flightColor} />
             <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '800' }}>{lookChip}</Text>
-            <Pressable onPress={() => step(1)} hitSlop={6} accessibilityRole="button" accessibilityLabel="Half an hour ahead" style={styles.step}>
+            <Pressable onPress={() => step(1)} hitSlop={6} accessibilityRole="button" accessibilityLabel={t('Half an hour ahead')} style={styles.step}>
               <Ionicons name="add" size={18} color="#FFFFFF" />
             </Pressable>
             {looking ? (
-              <Pressable onPress={backToNow} accessibilityRole="button" accessibilityLabel="Back to now" style={{ backgroundColor: '#FFFFFF', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 }}>
+              <Pressable onPress={backToNow} accessibilityRole="button" accessibilityLabel={t('Back to now')} style={{ backgroundColor: '#FFFFFF', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 }}>
                 <Text style={{ color: '#1B1A17', fontSize: 14, fontWeight: '900' }}>Now</Text>
               </Pressable>
             ) : null}
@@ -1531,7 +1531,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
         </View>
       ) : stage === 'before' && !goingHome && partnerOptions('esim', deals, partnerPlace).length ? (
         <View style={{ position: 'absolute', left: 0, right: 0, bottom: stripH + 10, alignItems: 'center' }} pointerEvents="box-none">
-          <Pressable onPress={() => { lightImpact(); setSheet('esim'); }} accessibilityRole="button" accessibilityLabel="Get an eSIM before you fly" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: CORAL, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 }}>
+          <Pressable onPress={() => { lightImpact(); setSheet('esim'); }} accessibilityRole="button" accessibilityLabel={t('Get an eSIM before you fly')} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: CORAL, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 }}>
             <Ionicons name="cellular" size={16} color="#FFFFFF" />
             <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '900' }}>{`Get an eSIM${partnerPlace.country ? ` for ${partnerPlace.country}` : ''} before you fly`}</Text>
           </Pressable>

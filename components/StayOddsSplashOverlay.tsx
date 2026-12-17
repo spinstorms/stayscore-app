@@ -246,7 +246,7 @@ export function StayOddsSplashOverlay() {
           style={StyleSheet.absoluteFill}
           onPress={() => setSkipped(true)}
           accessibilityRole="button"
-          accessibilityLabel={`${pick.name}, ${pick.odds} percent StayOdds. ${t('Tap to continue')}`}
+          accessibilityLabel={`${t('{name}, {n} percent StayOdds.', { name: pick.name, n: pick.odds })} ${t('Tap to continue')}`}
         >
           {/* the photo fills the top and melts into the navy page through one smooth gradient */}
           <View pointerEvents="none" style={[StyleSheet.absoluteFill, { bottom: Math.round(winH * 0.3), overflow: 'hidden' }]}>

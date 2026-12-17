@@ -1,6 +1,7 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../lib/TText';
+import { t } from '../lib/i18n';
 
 /**
  * A progress ring for a 0–100 score, built from two rotating half-discs (no SVG needed).
@@ -70,7 +71,7 @@ export function ScoreRing({
     <View
       style={{ width: size, height: size, borderRadius: half, backgroundColor: track, overflow: 'hidden' }}
       accessibilityRole="image"
-      accessibilityLabel={value != null ? `${caption ?? 'StayOdds score'} ${Math.round(v)} percent` : 'No score yet'}
+      accessibilityLabel={value != null ? `${caption ?? t('StayOdds score')} ${Math.round(v)} ${t('percent')}` : t('No score yet')}
     >
       {/* right half covers 0–180°, left half 180–360° */}
       {right > 0 ? halfDisc(right, 'right') : null}

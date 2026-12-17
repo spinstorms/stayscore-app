@@ -13,6 +13,7 @@ import { computeStayOdds } from '../lib/scoring';
 import { useThemeColors } from '../lib/theme';
 import type { Hotel } from '../lib/types';
 import { dkTone } from '../lib/appearance';
+import { t } from '../lib/i18n';
 
 interface SplitComparePaneProps {
   hotelA: Hotel;
@@ -197,7 +198,7 @@ export function SplitComparePane({
                 onExitCompare();
               }}
               style={[styles.closeBtn, { backgroundColor: sc.pill }]}
-              accessibilityLabel="Exit split compare"
+              accessibilityLabel={t('Exit split compare')}
             >
               <Ionicons name="close" size={16} color={sc.ink} />
             </Pressable>

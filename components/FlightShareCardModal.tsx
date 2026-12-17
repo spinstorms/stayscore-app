@@ -18,6 +18,7 @@ import type { Hotel } from '../lib/types';
 import { useSheetTop } from '../lib/useSheetTop';
 import { BrandPlate } from './BrandPlate';
 import { cardSize } from './ShareCardV2';
+import { t } from '../lib/i18n';
 
 /**
  * Share a flight with friends and family (Oliver 11 Dec, "like Flighty"): a picture card in square, story or wide
@@ -441,7 +442,7 @@ export function FlightShareCardModal({ visible, onClose, info }: { visible: bool
             <Text style={styles.kicker}>SHARE YOUR FLIGHT</Text>
             <Text style={styles.title} numberOfLines={1}>{title}</Text>
           </View>
-          <Pressable onPress={onClose} style={styles.closeBtn} accessibilityRole="button" accessibilityLabel="Close">
+          <Pressable onPress={onClose} style={styles.closeBtn} accessibilityRole="button" accessibilityLabel={t('Close')}>
             <Ionicons name="close" size={22} color="#1B1A17" />
           </Pressable>
         </View>

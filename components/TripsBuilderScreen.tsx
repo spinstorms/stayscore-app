@@ -1782,7 +1782,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
 
   const handleCompareTrip = () => {
     if (orderedStopHotels.length < 2) {
-      Alert.alert('Add 2+ hotels', 'Add at least two hotels to your trip to compare them side by side.');
+      Alert.alert(t('Add 2+ hotels'), t('Add at least two hotels to your trip to compare them side by side.'));
       return;
     }
     lightImpact();
@@ -1980,10 +1980,10 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   };
 
   const handleDeleteTrip = (trip: TripCollection) => {
-    Alert.alert('Delete trip?', `Remove "${trip.name}" from your trips?`, [
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert(t('Delete trip?'), t('Remove “{name}” from your trips?', { name: trip.name }), [
+      { text: t('Cancel'), style: 'cancel' },
       {
-        text: 'Delete',
+        text: t('Delete'),
         style: 'destructive',
         onPress: () => {
           lightImpact();

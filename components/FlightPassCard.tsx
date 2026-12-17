@@ -8,6 +8,7 @@ import type { Hotel } from '../lib/types';
 import { FlightShareCardModal } from './FlightShareCardModal';
 import { airlineCode } from '../lib/aircraft';
 import { AIRLINE_LOGO_ASSETS } from '../lib/airlineLogoAssets';
+import { t } from '../lib/i18n';
 
 // A white airport departures board: it stays white in dark mode too, so it reads like a real board.
 const BOARD = '#FFFFFF';
@@ -271,7 +272,7 @@ export default function FlightPassCard({
               onPress={() => setShareOpen(true)}
               hitSlop={6}
               accessibilityRole="button"
-              accessibilityLabel="Share this flight"
+              accessibilityLabel={t('Share this flight')}
               style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: CORAL, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 }}
             >
               <Ionicons name="share-outline" size={12} color="#FFFFFF" />

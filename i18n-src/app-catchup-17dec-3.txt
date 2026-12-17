@@ -1,0 +1,210 @@
+Show the standard map
+Mostrar el mapa estándar|Mostrar o mapa padrão|Afficher la carte standard|Standardkarte zeigen|Mostra la mappa standard|اعرض الخريطة العادية|標準の地図を表示|Tampilkan peta standar|نمایش نقشه استاندارد|显示标准地图|기본 지도 보기
+Show the satellite map
+Mostrar el mapa satélite|Mostrar o mapa de satélite|Afficher la carte satellite|Satellitenkarte zeigen|Mostra la mappa satellitare|اعرض خريطة القمر الصناعي|航空写真を表示|Tampilkan peta satelit|نمایش نقشه ماهواره‌ای|显示卫星地图|위성 지도 보기
+Show the whole trip map
+Mostrar el mapa de todo el viaje|Mostrar o mapa da viagem inteira|Afficher la carte du voyage entier|Karte der ganzen Reise zeigen|Mostra la mappa dell'intero viaggio|اعرض خريطة الرحلة كاملة|旅行全体の地図を表示|Tampilkan peta seluruh perjalanan|نمایش نقشه کل سفر|显示整个行程的地图|전체 여행 지도 보기
+Show the airport map
+Mostrar el mapa del aeropuerto|Mostrar o mapa do aeroporto|Afficher le plan de l'aéroport|Flughafenkarte zeigen|Mostra la mappa dell'aeroporto|اعرض خريطة المطار|空港の地図を表示|Tampilkan peta bandara|نمایش نقشه فرودگاه|显示机场地图|공항 지도 보기
+Back to the trip map
+Volver al mapa del viaje|Voltar ao mapa da viagem|Retour à la carte du voyage|Zurück zur Reisekarte|Torna alla mappa del viaggio|العودة إلى خريطة الرحلة|旅行の地図に戻る|Kembali ke peta perjalanan|بازگشت به نقشه سفر|返回行程地图|여행 지도로 돌아가기
+Show the airport
+Mostrar el aeropuerto|Mostrar o aeroporto|Afficher l'aéroport|Flughafen zeigen|Mostra l'aeroporto|اعرض المطار|空港を表示|Tampilkan bandara|نمایش فرودگاه|显示机场|공항 보기
+YOUR HOTEL
+TU HOTEL|SEU HOTEL|VOTRE HÔTEL|DEIN HOTEL|IL TUO HOTEL|فندقك|あなたのホテル|HOTEL ANDA|هتل شما|你的酒店|내 호텔
+YOU ARE STAYING AT
+TE ALOJAS EN|VOCÊ VAI SE HOSPEDAR NO|VOUS SÉJOURNEZ À|DU WOHNST IM|SOGGIORNI AL|ستقيم في|宿泊先|ANDA MENGINAP DI|محل اقامت شما|你入住的是|숙소
+Stand your phone up as a tent to open this
+Pon el móvil de pie como una tienda para abrir esto|Deixe o celular em pé como uma tenda para abrir isto|Posez votre téléphone en tente pour ouvrir ceci|Stell dein Handy als Zelt auf, um das zu öffnen|Metti il telefono in piedi a tenda per aprirlo|أوقف هاتفك على شكل خيمة لفتح هذا|スマートフォンをテントのように立てると開きます|Berdirikan ponsel seperti tenda untuk membuka ini|برای باز کردن، گوشی را مثل چادر بایستانید|把手机像帐篷一样立起来即可打开|휴대전화를 텐트 모양으로 세우면 열립니다
+Preview of your last flight
+Vista previa de tu último vuelo|Prévia do seu último voo|Aperçu de votre dernier vol|Vorschau deines letzten Flugs|Anteprima del tuo ultimo volo|معاينة لآخر رحلة لك|前回のフライトのプレビュー|Pratinjau penerbangan terakhir Anda|پیش‌نمایش آخرین پرواز شما|你上一次航班的预览|지난 항공편 미리 보기
+Scheduled
+Programado|Programado|Prévu|Planmäßig|Programmato|مجدول|定刻予定|Terjadwal|طبق برنامه|计划中|예정
+Show the live map
+Mostrar el mapa en directo|Mostrar o mapa ao vivo|Afficher la carte en direct|Live-Karte zeigen|Mostra la mappa in tempo reale|اعرض الخريطة المباشرة|ライブの地図を表示|Tampilkan peta langsung|نمایش نقشه زنده|显示实时地图|실시간 지도 보기
+Show the saved map (works without internet)
+Mostrar el mapa guardado (funciona sin internet)|Mostrar o mapa salvo (funciona sem internet)|Afficher la carte enregistrée (fonctionne sans internet)|Gespeicherte Karte zeigen (funktioniert ohne Internet)|Mostra la mappa salvata (funziona senza internet)|اعرض الخريطة المحفوظة (تعمل دون إنترنت)|保存した地図を表示（オフラインでも使えます）|Tampilkan peta tersimpan (berfungsi tanpa internet)|نمایش نقشه ذخیره‌شده (بدون اینترنت کار می‌کند)|显示已保存的地图（无需联网）|저장된 지도 보기(인터넷 없이 작동)
+Show the board on the outer screen
+Mostrar el panel en la pantalla exterior|Mostrar o painel na tela externa|Afficher le tableau sur l'écran externe|Anzeige auf dem Außendisplay zeigen|Mostra il tabellone sullo schermo esterno|اعرض اللوحة على الشاشة الخارجية|外側の画面にボードを表示|Tampilkan papan di layar luar|نمایش تابلو روی صفحه بیرونی|在外屏上显示看板|바깥 화면에 보드 표시
+Let the screen sleep (saves battery)
+Dejar que la pantalla se apague (ahorra batería)|Deixar a tela apagar (economiza bateria)|Laisser l'écran se mettre en veille (économise la batterie)|Bildschirm ausgehen lassen (spart Akku)|Lascia spegnere lo schermo (risparmia batteria)|اسمح للشاشة بالسكون (يوفّر البطارية)|画面をスリープさせる（バッテリー節約）|Biarkan layar tidur (hemat baterai)|اجازه خاموش شدن صفحه (صرفه‌جویی در باتری)|允许屏幕休眠（省电）|화면 꺼짐 허용(배터리 절약)
+Keep the screen on
+Mantener la pantalla encendida|Manter a tela ligada|Garder l'écran allumé|Bildschirm anlassen|Tieni lo schermo acceso|أبقِ الشاشة مضاءة|画面をつけたままにする|Biarkan layar tetap menyala|روشن نگه داشتن صفحه|保持屏幕常亮|화면 켜 두기
+Show the whole route
+Mostrar toda la ruta|Mostrar a rota inteira|Afficher tout l'itinéraire|Ganze Route zeigen|Mostra l'intera rotta|اعرض المسار كاملًا|ルート全体を表示|Tampilkan seluruh rute|نمایش کل مسیر|显示整条航线|전체 경로 보기
+Follow the plane
+Seguir al avión|Seguir o avião|Suivre l'avion|Dem Flugzeug folgen|Segui l'aereo|تتبّع الطائرة|飛行機を追う|Ikuti pesawat|دنبال کردن هواپیما|跟随飞机|비행기 따라가기
+Zoom in
+Acercar|Aproximar|Zoom avant|Vergrößern|Ingrandisci|تكبير|ズームイン|Perbesar|بزرگ‌نمایی|放大|확대
+Zoom out
+Alejar|Afastar|Zoom arrière|Verkleinern|Riduci|تصغير|ズームアウト|Perkecil|کوچک‌نمایی|缩小|축소
+Close the flight board
+Cerrar el panel de vuelo|Fechar o painel do voo|Fermer le tableau de vol|Fluganzeige schließen|Chiudi il tabellone del volo|أغلق لوحة الرحلة|フライトボードを閉じる|Tutup papan penerbangan|بستن تابلوی پرواز|关闭航班看板|항공편 보드 닫기
+Next stage of the demo flight
+Siguiente fase del vuelo de demostración|Próxima etapa do voo de demonstração|Étape suivante du vol de démonstration|Nächste Phase des Demo-Flugs|Fase successiva del volo dimostrativo|المرحلة التالية من الرحلة التجريبية|デモフライトの次の段階|Tahap berikutnya penerbangan demo|مرحله بعدی پرواز نمایشی|演示航班的下一阶段|데모 항공편 다음 단계
+Show the driver
+Enseñar al conductor|Mostrar ao motorista|Montrer au chauffeur|Dem Fahrer zeigen|Mostra all'autista|اعرضها على السائق|運転手に見せる|Tunjukkan ke sopir|نشان دادن به راننده|给司机看|기사에게 보여 주기
+to take-off
+para el despegue|para a decolagem|avant le décollage|bis zum Start|al decollo|حتى الإقلاع|離陸まで|menuju lepas landas|تا برخاستن|距起飞|이륙까지
+Half an hour back
+Media hora atrás|Meia hora para trás|Une demi-heure en arrière|Eine halbe Stunde zurück|Mezz'ora indietro|نصف ساعة إلى الوراء|30分戻す|Mundur setengah jam|نیم ساعت عقب|后退半小时|30분 뒤로
+Half an hour ahead
+Media hora adelante|Meia hora para frente|Une demi-heure en avant|Eine halbe Stunde vor|Mezz'ora avanti|نصف ساعة إلى الأمام|30分進める|Maju setengah jam|نیم ساعت جلو|前进半小时|30분 앞으로
+Back to now
+Volver a ahora|Voltar para agora|Revenir à maintenant|Zurück zu jetzt|Torna ad adesso|العودة إلى الآن|現在に戻る|Kembali ke sekarang|بازگشت به اکنون|回到现在|지금으로 돌아가기
+Now
+Ahora|Agora|Maintenant|Jetzt|Adesso|الآن|現在|Sekarang|اکنون|现在|지금
+Get an eSIM before you fly
+Consigue una eSIM antes de volar|Compre um eSIM antes de voar|Prenez une eSIM avant de partir|Hol dir vor dem Flug eine eSIM|Prendi una eSIM prima di partire|احصل على شريحة eSIM قبل السفر|出発前に eSIM を入手|Dapatkan eSIM sebelum terbang|پیش از پرواز eSIM بگیرید|起飞前办一张 eSIM|비행 전에 eSIM 받기
+Directions to your hotel
+Cómo llegar a tu hotel|Rotas até o seu hotel|Itinéraire vers votre hôtel|Route zu deinem Hotel|Indicazioni per il tuo hotel|الاتجاهات إلى فندقك|ホテルまでの経路|Petunjuk arah ke hotel Anda|مسیر تا هتل شما|前往酒店的路线|호텔까지 길 안내
+Close for today
+Cerrar por hoy|Fechar por hoje|Fermer pour aujourd'hui|Für heute schließen|Chiudi per oggi|أغلق لهذا اليوم|今日は閉じる|Tutup untuk hari ini|بستن برای امروز|今天先关闭|오늘은 닫기
+Tours
+Excursiones|Passeios|Excursions|Touren|Tour|الجولات|ツアー|Tur|تورها|游览|투어
+· At your hotel
+· En tu hotel|· No seu hotel|· À votre hôtel|· In deinem Hotel|· Al tuo hotel|· في فندقك|・ホテルに到着|· Di hotel Anda|· در هتل شما|· 已到酒店|· 호텔 도착
+At your hotel
+En tu hotel|No seu hotel|À votre hôtel|In deinem Hotel|Al tuo hotel|في فندقك|ホテルに到着|Di hotel Anda|در هتل شما|已到酒店|호텔 도착
+Closed
+Cerrado|Fechado|Fermé|Geschlossen|Chiuso|مغلق|閉店|Tutup|بسته|已关闭|영업 종료
+Close tip
+Cerrar consejo|Fechar dica|Fermer l'astuce|Tipp schließen|Chiudi suggerimento|أغلق النصيحة|ヒントを閉じる|Tutup tips|بستن نکته|关闭提示|팁 닫기
+Check in tonight
+Llegada esta noche|Check-in hoje à noite|Arrivée ce soir|Check-in heute Abend|Check-in stasera|تسجيل الوصول الليلة|今夜チェックイン|Check-in malam ini|ورود امشب|今晚入住|오늘 밤 체크인
+Night {0} of {1}
+Noche {0} de {1}|Noite {0} de {1}|Nuit {0} sur {1}|Nacht {0} von {1}|Notte {0} di {1}|الليلة {0} من {1}|{1}泊中{0}泊目|Malam ke-{0} dari {1}|شب {0} از {1}|第 {0} 晚，共 {1} 晚|{1}박 중 {0}박째
+Check out today
+Salida hoy|Check-out hoje|Départ aujourd'hui|Check-out heute|Check-out oggi|تسجيل المغادرة اليوم|今日チェックアウト|Check-out hari ini|خروج امروز|今天退房|오늘 체크아웃
+Tonight
+Esta noche|Hoje à noite|Ce soir|Heute Abend|Stasera|الليلة|今夜|Malam ini|امشب|今晚|오늘 밤
+Check in
+Llegada|Check-in|Arrivée|Check-in|Check-in|تسجيل الوصول|チェックイン|Check-in|ورود|入住|체크인
+Check out
+Salida|Check-out|Départ|Check-out|Check-out|تسجيل المغادرة|チェックアウト|Check-out|خروج|退房|체크아웃
+Day {0} of {1}
+Día {0} de {1}|Dia {0} de {1}|Jour {0} sur {1}|Tag {0} von {1}|Giorno {0} di {1}|اليوم {0} من {1}|{1}日中{0}日目|Hari ke-{0} dari {1}|روز {0} از {1}|第 {0} 天，共 {1} 天|{1}일 중 {0}일째
+Show the full trip
+Ver el viaje completo|Ver a viagem completa|Afficher le voyage complet|Ganze Reise zeigen|Mostra il viaggio completo|اعرض الرحلة كاملة|旅行全体を表示|Tampilkan seluruh perjalanan|نمایش کل سفر|显示完整行程|전체 여행 보기
+Full trip
+Viaje completo|Viagem completa|Voyage complet|Ganze Reise|Viaggio completo|الرحلة كاملة|旅行全体|Seluruh perjalanan|کل سفر|完整行程|전체 여행
+A travel day
+Un día de viaje|Um dia de viagem|Un jour de voyage|Ein Reisetag|Una giornata di viaggio|يوم سفر|移動日|Hari perjalanan|یک روز سفر|出行日|이동하는 날
+Nothing booked to move today. A whole day to enjoy {0}.
+Hoy no hay traslados reservados. Un día entero para disfrutar de {0}.|Nenhum deslocamento reservado hoje. Um dia inteiro para curtir {0}.|Aucun trajet réservé aujourd'hui. Une journée entière pour profiter de {0}.|Heute steht keine Weiterreise an. Ein ganzer Tag, um {0} zu genießen.|Nessuno spostamento prenotato oggi. Un'intera giornata per goderti {0}.|لا تنقّلات محجوزة اليوم. يوم كامل للاستمتاع بـ {0}.|今日は移動の予定がありません。{0}を一日楽しみましょう。|Tidak ada perpindahan yang dipesan hari ini. Seharian untuk menikmati {0}.|امروز جابه‌جایی رزرو نشده است. یک روز کامل برای لذت بردن از {0}.|今天没有预订的行程。尽情享受 {0} 一整天吧。|오늘은 예약된 이동이 없습니다. {0}을(를) 하루 종일 즐기세요.
+Previous day
+Día anterior|Dia anterior|Jour précédent|Vorheriger Tag|Giorno precedente|اليوم السابق|前の日|Hari sebelumnya|روز قبل|前一天|이전 날
+Next day
+Día siguiente|Próximo dia|Jour suivant|Nächster Tag|Giorno successivo|اليوم التالي|次の日|Hari berikutnya|روز بعد|后一天|다음 날
+The end of the trip
+El final del viaje|O fim da viagem|La fin du voyage|Das Ende der Reise|La fine del viaggio|نهاية الرحلة|旅の終わり|Akhir perjalanan|پایان سفر|行程结束|여행의 끝
+1-night trip
+Viaje de 1 noche|Viagem de 1 noite|Voyage d'1 nuit|Reise mit 1 Nacht|Viaggio di 1 notte|رحلة لليلة واحدة|1泊の旅行|Perjalanan 1 malam|سفر ۱ شبه|1 晚行程|1박 여행
+{0}-night trip
+Viaje de {0} noches|Viagem de {0} noites|Voyage de {0} nuits|Reise mit {0} Nächten|Viaggio di {0} notti|رحلة لـ {0} ليالٍ|{0}泊の旅行|Perjalanan {0} malam|سفر {0} شبه|{0} 晚行程|{0}박 여행
+In {0} days
+En {0} días|Em {0} dias|Dans {0} jours|In {0} Tagen|Tra {0} giorni|بعد {0} أيام|{0}日後|Dalam {0} hari|{0} روز دیگر|{0} 天后|{0}일 후
+Starts today
+Empieza hoy|Começa hoje|Commence aujourd'hui|Beginnt heute|Inizia oggi|تبدأ اليوم|今日から|Dimulai hari ini|از امروز شروع می‌شود|今天开始|오늘 시작
+Just ended
+Acaba de terminar|Acabou de terminar|Vient de se terminer|Gerade zu Ende|Appena concluso|انتهت للتو|終わったばかり|Baru saja berakhir|تازه تمام شد|刚刚结束|방금 끝남
+{0} days ago
+Hace {0} días|Há {0} dias|Il y a {0} jours|Vor {0} Tagen|{0} giorni fa|قبل {0} أيام|{0}日前|{0} hari lalu|{0} روز پیش|{0} 天前|{0}일 전
+Add hotel
+Añadir hotel|Adicionar hotel|Ajouter un hôtel|Hotel hinzufügen|Aggiungi hotel|أضف فندقًا|ホテルを追加|Tambah hotel|افزودن هتل|添加酒店|호텔 추가
+Flights ({0})
+Vuelos ({0})|Voos ({0})|Vols ({0})|Flüge ({0})|Voli ({0})|الرحلات الجوية ({0})|フライト（{0}）|Penerbangan ({0})|پروازها ({0})|航班（{0}）|항공편 ({0})
+Weather
+Tiempo|Clima|Météo|Wetter|Meteo|الطقس|天気|Cuaca|آب‌وهوا|天气|날씨
+Itinerary
+Itinerario|Roteiro|Itinéraire|Reiseverlauf|Itinerario|برنامة الرحلة|旅程|Rencana perjalanan|برنامه سفر|行程安排|일정
+1 stay
+1 estancia|1 hospedagem|1 séjour|1 Aufenthalt|1 soggiorno|إقامة واحدة|1件の滞在|1 menginap|۱ اقامت|1 处住宿|숙박 1곳
+ODDS
+ODDS|ODDS|ODDS|ODDS|ODDS|ODDS|ODDS|ODDS|ODDS|ODDS|ODDS
+{0} hotel{1} match, best first
+Hoteles que coinciden: {0}, los mejores primero|Hotéis que combinam: {0}, os melhores primeiro|Hôtels correspondants : {0}, les meilleurs d'abord|Passende Hotels: {0}, die besten zuerst|Hotel corrispondenti: {0}, prima i migliori|فنادق مطابقة: {0}، الأفضل أولًا|一致するホテル {0}軒、評価の高い順|Hotel yang cocok: {0}, terbaik lebih dulu|هتل‌های مطابق: {0}، بهترین‌ها اول|匹配的酒店：{0} 家，最佳优先|일치하는 호텔 {0}곳, 좋은 순
+Show more ({0})
+Ver más ({0})|Ver mais ({0})|Afficher plus ({0})|Mehr anzeigen ({0})|Mostra altro ({0})|عرض المزيد ({0})|さらに表示（{0}）|Tampilkan lagi ({0})|نمایش بیشتر ({0})|显示更多（{0}）|더 보기 ({0})
+STOP {0} OF {1} · 3D FLYOVER
+PARADA {0} DE {1} · VUELO EN 3D|PARADA {0} DE {1} · SOBREVOO 3D|ÉTAPE {0} SUR {1} · SURVOL 3D|STOPP {0} VON {1} · 3D-ÜBERFLUG|TAPPA {0} DI {1} · SORVOLO 3D|المحطة {0} من {1} · تحليق ثلاثي الأبعاد|{1}か所中{0}か所目・3D フライオーバー|PERHENTIAN {0} DARI {1} · TERBANG 3D|توقف {0} از {1} · پرواز سه‌بعدی|第 {0} 站，共 {1} 站 · 3D 飞越|{1}곳 중 {0}번째 · 3D 플라이오버
+Est.
+Aprox.|Aprox.|Env.|Ca.|Circa|تقريبًا|目安|Perk.|تقریبی|约|약
+Remove “{name}” from your trips?
+¿Quitar «{name}» de tus viajes?|Remover “{name}” das suas viagens?|Retirer « {name} » de vos voyages ?|„{name}“ aus deinen Reisen entfernen?|Rimuovere “{name}” dai tuoi viaggi?|إزالة «{name}» من رحلاتك؟|「{name}」を旅行から削除しますか？|Hapus “{name}” dari perjalanan Anda?|«{name}» از سفرهایتان حذف شود؟|从你的行程中移除“{name}”？|여행에서 “{name}”을(를) 삭제할까요?
+Change this flight
+Cambiar este vuelo|Alterar este voo|Modifier ce vol|Diesen Flug ändern|Modifica questo volo|غيّر هذه الرحلة|このフライトを変更|Ubah penerbangan ini|تغییر این پرواز|更改此航班|이 항공편 변경
+Tap ••• on your trip card to import a booking email, screenshot or calendar event, share the trip to edit together, or sync your devices.
+Toca ••• en la tarjeta del viaje para importar un correo de reserva, una captura o un evento del calendario, compartir el viaje para editarlo juntos o sincronizar tus dispositivos.|Toque em ••• no cartão da viagem para importar um e-mail de reserva, captura de tela ou evento do calendário, compartilhar a viagem para editar juntos ou sincronizar seus aparelhos.|Touchez ••• sur la carte du voyage pour importer un e-mail de réservation, une capture ou un événement du calendrier, partager le voyage pour le modifier à plusieurs, ou synchroniser vos appareils.|Tippe auf ••• auf deiner Reisekarte, um eine Buchungsmail, einen Screenshot oder einen Kalendertermin zu importieren, die Reise zum gemeinsamen Bearbeiten zu teilen oder deine Geräte zu synchronisieren.|Tocca ••• sulla scheda del viaggio per importare un'e-mail di prenotazione, uno screenshot o un evento del calendario, condividere il viaggio per modificarlo insieme o sincronizzare i dispositivi.|اضغط ••• على بطاقة رحلتك لاستيراد بريد حجز أو لقطة شاشة أو حدث تقويم، أو مشاركة الرحلة لتعديلها معًا، أو مزامنة أجهزتك.|旅行カードの ••• をタップすると、予約メール、スクリーンショット、カレンダーの予定の取り込み、一緒に編集するための共有、デバイスの同期ができます。|Ketuk ••• di kartu perjalanan untuk mengimpor email pemesanan, tangkapan layar, atau acara kalender, membagikan perjalanan untuk diedit bersama, atau menyinkronkan perangkat Anda.|روی ••• در کارت سفر بزنید تا ایمیل رزرو، اسکرین‌شات یا رویداد تقویم را وارد کنید، سفر را برای ویرایش مشترک به اشتراک بگذارید یا دستگاه‌هایتان را همگام کنید.|轻点行程卡片上的 •••，可导入预订邮件、截图或日历事件，分享行程一起编辑，或同步你的设备。|여행 카드의 •••를 탭해 예약 이메일, 스크린샷, 캘린더 일정을 가져오거나, 함께 편집하도록 여행을 공유하거나, 기기를 동기화하세요.
+Import Saved ({0})
+Importar guardados ({0})|Importar salvos ({0})|Importer les favoris ({0})|Gespeicherte importieren ({0})|Importa salvati ({0})|استيراد المحفوظات ({0})|保存済みを取り込む（{0}）|Impor tersimpan ({0})|وارد کردن ذخیره‌شده‌ها ({0})|导入已保存（{0}）|저장한 항목 가져오기 ({0})
+Nightly Rate ({0} {1})
+Precio por noche ({0} {1})|Diária ({0} {1})|Tarif par nuit ({0} {1})|Preis pro Nacht ({0} {1})|Tariffa a notte ({0} {1})|سعر الليلة ({0} {1})|1泊料金（{0} {1}）|Tarif per malam ({0} {1})|قیمت هر شب ({0} {1})|每晚价格（{0} {1}）|1박 요금 ({0} {1})
+ADD TO {0}
+AÑADIR A {0}|ADICIONAR A {0}|AJOUTER À {0}|ZU {0} HINZUFÜGEN|AGGIUNGI A {0}|أضف إلى {0}|{0}に追加|TAMBAHKAN KE {0}|افزودن به {0}|添加到 {0}|{0}에 추가
+Trip options
+Opciones del viaje|Opções da viagem|Options du voyage|Reiseoptionen|Opzioni del viaggio|خيارات الرحلة|旅行のオプション|Opsi perjalanan|گزینه‌های سفر|行程选项|여행 옵션
+Every flight in your trips, with live status, gate and the flight board
+Todos los vuelos de tus viajes, con estado en directo, puerta y panel de vuelo|Todos os voos das suas viagens, com status ao vivo, portão e painel do voo|Tous les vols de vos voyages, avec statut en direct, porte et tableau de vol|Alle Flüge deiner Reisen, mit Live-Status, Gate und Fluganzeige|Tutti i voli dei tuoi viaggi, con stato in diretta, gate e tabellone|كل الرحلات الجوية في رحلاتك، مع الحالة المباشرة والبوابة ولوحة الرحلة|旅行のすべてのフライト。ライブの状況、ゲート、フライトボード付き|Semua penerbangan dalam perjalanan Anda, dengan status langsung, gerbang, dan papan penerbangan|همه پروازهای سفرهای شما، با وضعیت زنده، گیت و تابلوی پرواز|行程中的所有航班，附实时状态、登机口和航班看板|여행의 모든 항공편, 실시간 상태, 게이트, 항공편 보드
+Recap
+Resumen|Retrospectiva|Récap|Rückblick|Riepilogo|ملخّص|振り返り|Ringkasan|مرور|回顾|돌아보기
+Calendar
+Calendario|Calendário|Calendrier|Kalender|Calendario|التقويم|カレンダー|Kalender|تقویم|日历|캘린더
+Countdown
+Cuenta atrás|Contagem regressiva|Compte à rebours|Countdown|Conto alla rovescia|العدّ التنازلي|カウントダウン|Hitung mundur|شمارش معکوس|倒计时|카운트다운
+Press and hold a tile to see what it does
+Mantén pulsado un recuadro para ver qué hace|Toque e segure um bloco para ver o que ele faz|Appuyez longuement sur une tuile pour voir ce qu'elle fait|Halte eine Kachel gedrückt, um zu sehen, was sie macht|Tieni premuto un riquadro per vedere cosa fa|اضغط مطولًا على مربع لترى وظيفته|タイルを長押しすると機能がわかります|Tekan lama sebuah ubin untuk melihat fungsinya|یک کاشی را نگه دارید تا ببینید چه می‌کند|长按方块即可查看功能|타일을 길게 누르면 기능을 볼 수 있습니다
+Add to Google Wallet
+Añadir a Google Wallet|Adicionar à Google Wallet|Ajouter à Google Wallet|Zu Google Wallet hinzufügen|Aggiungi a Google Wallet|أضف إلى Google Wallet|Google ウォレットに追加|Tambahkan ke Google Wallet|افزودن به Google Wallet|添加到 Google 钱包|Google 월렛에 추가
+Connect StayOdds to the AI assistant you already use, then ask it things like "best hotels in Bali for a honeymoon". It checks StayOdds scores, prices and what guests say. Claude takes one tap; the others take a minute.
+Conecta StayOdds al asistente de IA que ya usas y pregúntale cosas como «mejores hoteles en Bali para una luna de miel». Consultará las puntuaciones de StayOdds, los precios y lo que dicen los huéspedes. Claude se conecta con un toque; los demás, en un minuto.|Conecte o StayOdds ao assistente de IA que você já usa e pergunte coisas como “melhores hotéis em Bali para lua de mel”. Ele consulta as notas do StayOdds, os preços e o que os hóspedes dizem. O Claude leva um toque; os outros, um minuto.|Connectez StayOdds à l'assistant IA que vous utilisez déjà, puis demandez-lui par exemple « meilleurs hôtels à Bali pour une lune de miel ». Il consulte les scores StayOdds, les prix et l'avis des clients. Claude se connecte en un geste, les autres en une minute.|Verbinde StayOdds mit dem KI-Assistenten, den du schon nutzt, und frag ihn etwa „beste Hotels auf Bali für die Flitterwochen“. Er prüft StayOdds-Scores, Preise und was Gäste sagen. Claude braucht einen Tipp, die anderen eine Minute.|Collega StayOdds all'assistente IA che usi già e chiedigli cose come “i migliori hotel a Bali per la luna di miele”. Controllerà punteggi StayOdds, prezzi e cosa dicono gli ospiti. Con Claude basta un tocco, per gli altri un minuto.|اربط StayOdds بمساعد الذكاء الاصطناعي الذي تستخدمه، ثم اسأله مثلًا «أفضل فنادق بالي لشهر العسل». سيتحقق من نتائج StayOdds والأسعار وآراء النزلاء. يحتاج Claude إلى نقرة واحدة، والبقية إلى دقيقة.|普段使っている AI アシスタントに StayOdds を接続して、「ハネムーンにおすすめのバリのホテル」などと聞いてみましょう。StayOdds のスコア、料金、ゲストの声を調べてくれます。Claude はワンタップ、ほかは1分ほどです。|Hubungkan StayOdds ke asisten AI yang sudah Anda pakai, lalu tanyakan misalnya “hotel terbaik di Bali untuk bulan madu”. Ia memeriksa skor StayOdds, harga, dan apa kata tamu. Claude cukup sekali ketuk; yang lain butuh semenit.|StayOdds را به دستیار هوش مصنوعی‌ای که همین حالا استفاده می‌کنید وصل کنید و از آن بپرسید مثلًا «بهترین هتل‌های بالی برای ماه عسل». امتیازهای StayOdds، قیمت‌ها و نظر مهمانان را بررسی می‌کند. Claude با یک ضربه وصل می‌شود؛ بقیه یک دقیقه.|把 StayOdds 连接到你正在用的 AI 助手，然后问它“巴厘岛最适合蜜月的酒店”之类的问题。它会查询 StayOdds 评分、价格和住客评价。Claude 一键即可，其他助手约需一分钟。|이미 쓰는 AI 어시스턴트에 StayOdds를 연결하고 “신혼여행으로 좋은 발리 호텔” 같은 질문을 해 보세요. StayOdds 점수, 가격, 투숙객 의견을 확인해 줍니다. Claude는 한 번 탭, 나머지는 1분이면 됩니다.
+Build a multi-stop trip on a 3D globe with hotels, flights and transfers, live prices for every night and the weather at each stop. Every flight lands in your Passport, and the trip stays on your Lock Screen, Watch and in the car.
+Crea un viaje con varias paradas en un globo 3D con hoteles, vuelos y traslados, precios en directo para cada noche y el tiempo en cada parada. Cada vuelo queda en tu Pasaporte y el viaje se muestra en tu pantalla de bloqueo, en el Watch y en el coche.|Monte uma viagem com várias paradas num globo 3D, com hotéis, voos e traslados, preços ao vivo para cada noite e o clima em cada parada. Cada voo vai para o seu Passaporte, e a viagem fica na Tela Bloqueada, no Watch e no carro.|Créez un voyage à plusieurs étapes sur un globe 3D avec hôtels, vols et transferts, prix en direct pour chaque nuit et météo à chaque étape. Chaque vol rejoint votre Passeport, et le voyage reste sur votre écran verrouillé, votre Watch et dans la voiture.|Plane eine Reise mit mehreren Stopps auf einem 3D-Globus mit Hotels, Flügen und Transfers, Live-Preisen für jede Nacht und dem Wetter an jedem Stopp. Jeder Flug landet in deinem Pass, und die Reise bleibt auf dem Sperrbildschirm, der Watch und im Auto.|Crea un viaggio con più tappe su un globo 3D con hotel, voli e trasferimenti, prezzi in diretta per ogni notte e il meteo a ogni tappa. Ogni volo finisce nel tuo Passaporto e il viaggio resta sulla schermata di blocco, sul Watch e in auto.|أنشئ رحلة متعددة المحطات على كرة أرضية ثلاثية الأبعاد مع الفنادق والرحلات الجوية والتنقلات، وأسعار مباشرة لكل ليلة، والطقس في كل محطة. كل رحلة جوية تُضاف إلى جوازك، وتبقى الرحلة على شاشة القفل والساعة وفي السيارة.|3D の地球儀で、ホテル、フライト、移動手段を含む周遊旅行を作成。毎晩のライブ料金と各地の天気も。すべてのフライトはパスポートに記録され、旅行はロック画面、Watch、車にも表示されます。|Susun perjalanan multi-perhentian di globe 3D dengan hotel, penerbangan, dan transfer, harga langsung untuk setiap malam, serta cuaca di tiap perhentian. Setiap penerbangan masuk ke Paspor Anda, dan perjalanan tetap tampil di Layar Kunci, Watch, dan mobil.|یک سفر چندمقصدی روی کره سه‌بعدی با هتل‌ها، پروازها و جابه‌جایی‌ها بسازید، با قیمت زنده برای هر شب و آب‌وهوای هر توقف. هر پرواز در گذرنامه شما ثبت می‌شود و سفر روی صفحه قفل، Watch و در خودرو می‌ماند.|在 3D 地球上规划多站行程，包括酒店、航班和接驳，每晚的实时价格和每站天气。每个航班都会记入你的护照，行程会显示在锁定屏幕、Watch 和车上。|3D 지구본에서 호텔, 항공편, 이동 수단으로 여러 곳을 들르는 여행을 만들고, 매일 밤 실시간 요금과 각 경유지 날씨도 확인하세요. 모든 항공편은 여권에 기록되고, 여행은 잠금 화면, Watch, 차에도 표시됩니다.
+All your flights in one place
+Todos tus vuelos en un solo lugar|Todos os seus voos num só lugar|Tous vos vols au même endroit|Alle deine Flüge an einem Ort|Tutti i tuoi voli in un unico posto|كل رحلاتك الجوية في مكان واحد|すべてのフライトを1か所に|Semua penerbangan Anda di satu tempat|همه پروازهای شما در یک جا|所有航班，一处查看|모든 항공편을 한곳에
+Tap the plane at the top of Trips. Every flight from your trips sits on a live globe, with a countdown, the gate when it is known and the weather where you land. Tap a flight to jump to its trip and hotel, and back again.
+Toca el avión en la parte superior de Viajes. Todos los vuelos de tus viajes aparecen en un globo en directo, con cuenta atrás, la puerta cuando se conoce y el tiempo donde aterrizas. Toca un vuelo para ir a su viaje y hotel, y volver.|Toque no avião no topo de Viagens. Todos os voos das suas viagens ficam num globo ao vivo, com contagem regressiva, o portão quando for divulgado e o clima onde você pousa. Toque num voo para ir à viagem e ao hotel, e voltar.|Touchez l'avion en haut de Voyages. Tous les vols de vos voyages sont sur un globe en direct, avec compte à rebours, la porte dès qu'elle est connue et la météo à l'arrivée. Touchez un vol pour passer à son voyage et à son hôtel, puis revenir.|Tippe oben in Reisen auf das Flugzeug. Alle Flüge deiner Reisen liegen auf einem Live-Globus, mit Countdown, dem Gate, sobald es feststeht, und dem Wetter am Zielort. Tippe auf einen Flug, um zu Reise und Hotel zu springen und zurück.|Tocca l'aereo in alto in Viaggi. Tutti i voli dei tuoi viaggi sono su un globo in diretta, con conto alla rovescia, il gate appena si conosce e il meteo dove atterri. Tocca un volo per passare al suo viaggio e hotel, e tornare indietro.|اضغط على الطائرة أعلى الرحلات. كل رحلة جوية من رحلاتك تظهر على كرة أرضية مباشرة، مع عدّ تنازلي والبوابة حين تُعرف والطقس حيث تهبط. اضغط على رحلة للانتقال إلى رحلتها وفندقها، ثم العودة.|「旅行」上部の飛行機をタップ。旅行のすべてのフライトがライブの地球儀に表示され、カウントダウン、決まり次第ゲート、到着地の天気もわかります。フライトをタップすると旅行とホテルに移動し、また戻れます。|Ketuk pesawat di bagian atas Perjalanan. Setiap penerbangan dari perjalanan Anda ada di globe langsung, dengan hitung mundur, gerbang saat sudah diketahui, dan cuaca di tempat Anda mendarat. Ketuk penerbangan untuk melompat ke perjalanan dan hotelnya, lalu kembali.|روی هواپیما در بالای «سفرها» بزنید. همه پروازهای سفرهایتان روی یک کره زنده‌اند، با شمارش معکوس، گیت وقتی مشخص شد و آب‌وهوای مقصد. روی یک پرواز بزنید تا به سفر و هتلش بروید و برگردید.|轻点“行程”顶部的飞机。行程中的每个航班都会显示在实时地球上，附倒计时、公布后的登机口和目的地天气。轻点航班即可跳转到对应行程和酒店，再返回。|여행 상단의 비행기를 탭하세요. 여행의 모든 항공편이 실시간 지구본에 표시되고, 카운트다운, 게이트(확정 시), 도착지 날씨도 볼 수 있습니다. 항공편을 탭하면 해당 여행과 호텔로 갔다가 다시 돌아올 수 있습니다.
+Your year on a globe
+Tu año en un globo|Seu ano num globo|Votre année sur un globe|Dein Jahr auf einem Globus|Il tuo anno su un globo|عامك على كرة أرضية|1年を地球儀で|Setahun Anda di globe|سال شما روی کره|你的一年，尽在地球上|지구본 위의 한 해
+In Flights, tap Passport. The year's routes are drawn on the globe with a round flag for every country, plus your miles, hours in the air, airports and airlines. Tap the share button to send your flight log.
+En Vuelos, toca Pasaporte. Las rutas del año se dibujan en el globo con una bandera redonda por país, además de tus millas, horas en el aire, aeropuertos y aerolíneas. Toca el botón de compartir para enviar tu diario de vuelos.|Em Voos, toque em Passaporte. As rotas do ano aparecem no globo com uma bandeira redonda para cada país, além das suas milhas, horas no ar, aeroportos e companhias. Toque no botão de compartilhar para enviar seu diário de voos.|Dans Vols, touchez Passeport. Les itinéraires de l'année sont tracés sur le globe avec un drapeau rond pour chaque pays, plus vos miles, heures de vol, aéroports et compagnies. Touchez le bouton de partage pour envoyer votre carnet de vols.|Tippe in Flüge auf Pass. Die Routen des Jahres erscheinen auf dem Globus mit einer runden Flagge für jedes Land, dazu deine Meilen, Flugstunden, Flughäfen und Airlines. Tippe auf Teilen, um dein Flugbuch zu senden.|In Voli, tocca Passaporto. Le rotte dell'anno sono disegnate sul globo con una bandiera rotonda per ogni paese, più miglia, ore in volo, aeroporti e compagnie. Tocca il pulsante di condivisione per inviare il tuo diario di volo.|في الرحلات الجوية، اضغط على الجواز. تُرسم مسارات العام على الكرة الأرضية مع علم دائري لكل بلد، إضافة إلى أميالك وساعات الطيران والمطارات وشركات الطيران. اضغط زر المشاركة لإرسال سجل رحلاتك.|フライトで「パスポート」をタップ。1年のルートが国ごとの丸い国旗とともに地球儀に描かれ、マイル、飛行時間、空港、航空会社も表示されます。共有ボタンでフライトログを送れます。|Di Penerbangan, ketuk Paspor. Rute setahun digambar di globe dengan bendera bulat untuk setiap negara, plus mil, jam di udara, bandara, dan maskapai Anda. Ketuk tombol bagikan untuk mengirim log penerbangan.|در «پروازها» روی «گذرنامه» بزنید. مسیرهای سال روی کره با یک پرچم گرد برای هر کشور کشیده می‌شوند، به‌همراه مایل‌ها، ساعت‌های پرواز، فرودگاه‌ها و ایرلاین‌ها. با دکمه اشتراک‌گذاری دفترچه پروازتان را بفرستید.|在“航班”中轻点“护照”。全年航线会画在地球上，每个国家都有圆形国旗，还有你的里程、飞行时长、机场和航空公司。轻点分享按钮即可发送飞行记录。|항공편에서 여권을 탭하세요. 한 해의 경로가 나라마다 둥근 국기와 함께 지구본에 그려지고, 마일, 비행시간, 공항, 항공사도 표시됩니다. 공유 버튼을 눌러 비행 기록을 보내세요.
+Country flags on your trip
+Banderas de los países en tu viaje|Bandeiras dos países na sua viagem|Les drapeaux des pays sur votre voyage|Länderflaggen auf deiner Reise|Bandiere dei paesi sul tuo viaggio|أعلام الدول على رحلتك|旅行先の国旗|Bendera negara di perjalanan Anda|پرچم کشورها روی سفر شما|行程上的国家国旗|여행 경로의 국기
+Zoom out on a trip map and each country on the trip shows its flag and name under its hotels, so a trip like Bangkok, Bali and the Maldives reads at a glance.
+Aleja el mapa de un viaje y cada país mostrará su bandera y su nombre bajo sus hoteles, así un viaje como Bangkok, Bali y Maldivas se entiende de un vistazo.|Afaste o mapa de uma viagem e cada país mostra a bandeira e o nome sob os hotéis, então uma viagem como Bangkok, Bali e Maldivas se entende num relance.|Dézoomez sur la carte d'un voyage : chaque pays affiche son drapeau et son nom sous ses hôtels, et un voyage comme Bangkok, Bali et les Maldives se lit d'un coup d'œil.|Zoome auf einer Reisekarte heraus, und jedes Land zeigt Flagge und Namen unter seinen Hotels, sodass eine Reise wie Bangkok, Bali und die Malediven auf einen Blick lesbar ist.|Allontana la mappa di un viaggio e ogni paese mostra bandiera e nome sotto i suoi hotel, così un viaggio come Bangkok, Bali e Maldive si legge a colpo d'occhio.|صغّر خريطة الرحلة لتعرض كل دولة علمها واسمها تحت فنادقها، فتُقرأ رحلة مثل بانكوك وبالي وجزر المالديف بنظرة واحدة.|旅行の地図をズームアウトすると、各国の国旗と国名がホテルの下に表示され、バンコク、バリ、モルディブのような旅行もひと目でわかります。|Perkecil peta perjalanan dan setiap negara menampilkan bendera dan namanya di bawah hotelnya, sehingga perjalanan seperti Bangkok, Bali, dan Maladewa terbaca sekilas.|نقشه سفر را کوچک کنید تا هر کشور پرچم و نامش را زیر هتل‌هایش نشان دهد؛ این‌طور سفری مثل بانکوک، بالی و مالدیو در یک نگاه خوانده می‌شود.|缩小行程地图，每个国家都会在其酒店下方显示国旗和国名，像曼谷、巴厘岛和马尔代夫这样的行程一眼就能看清。|여행 지도를 축소하면 나라마다 호텔 아래에 국기와 이름이 표시되어 방콕, 발리, 몰디브 같은 여행도 한눈에 보입니다.
+Weather for every stop
+El tiempo en cada parada|Clima em cada parada|La météo à chaque étape|Wetter für jeden Stopp|Meteo per ogni tappa|الطقس في كل محطة|各地の天気|Cuaca untuk setiap perhentian|آب‌وهوای هر توقف|每一站的天气|모든 경유지의 날씨
+Tap the weather button at the top of Trips for the forecast at each stop, with a day-by-day view. Further ahead, you get what the weather is usually like for those dates.
+Toca el botón del tiempo en la parte superior de Viajes para ver la previsión de cada parada, día a día. Para fechas más lejanas, verás el tiempo habitual en esos días.|Toque no botão do clima no topo de Viagens para ver a previsão de cada parada, dia a dia. Para datas mais distantes, você vê como o clima costuma ser nesses dias.|Touchez le bouton météo en haut de Voyages pour les prévisions à chaque étape, jour par jour. Plus loin dans le temps, vous voyez la météo habituelle à ces dates.|Tippe oben in Reisen auf die Wetter-Taste für die Vorhersage an jedem Stopp, Tag für Tag. Weiter in der Zukunft siehst du, wie das Wetter zu diesen Daten üblicherweise ist.|Tocca il pulsante meteo in alto in Viaggi per le previsioni di ogni tappa, giorno per giorno. Più avanti nel tempo, vedi com'è di solito il meteo in quelle date.|اضغط زر الطقس أعلى الرحلات لعرض التوقعات في كل محطة يومًا بيوم. وللتواريخ الأبعد، ترى الطقس المعتاد في تلك الأيام.|「旅行」上部の天気ボタンをタップすると、各地の予報を日ごとに表示。先の日程は、その時期の例年の天気がわかります。|Ketuk tombol cuaca di bagian atas Perjalanan untuk prakiraan di setiap perhentian, hari demi hari. Untuk tanggal yang lebih jauh, Anda melihat cuaca yang biasa pada tanggal tersebut.|روی دکمه آب‌وهوا در بالای «سفرها» بزنید تا پیش‌بینی هر توقف را روزبه‌روز ببینید. برای تاریخ‌های دورتر، آب‌وهوای معمول آن روزها را می‌بینید.|轻点“行程”顶部的天气按钮，可逐日查看每一站的天气预报。更远的日期则显示这些日子通常的天气。|여행 상단의 날씨 버튼을 탭하면 경유지마다 일별 예보를 볼 수 있습니다. 먼 날짜는 그 시기의 평년 날씨를 보여 드립니다.
+Your flight on the Lock Screen
+Tu vuelo en la pantalla de bloqueo|Seu voo na Tela Bloqueada|Votre vol sur l'écran verrouillé|Dein Flug auf dem Sperrbildschirm|Il tuo volo sulla schermata di blocco|رحلتك على شاشة القفل|ロック画面にフライトを|Penerbangan Anda di Layar Kunci|پرواز شما روی صفحه قفل|锁定屏幕上的航班|잠금 화면의 내 항공편
+On the day you fly, a Lock Screen card starts by itself, with the plane moving along the route and the weather where you land. Before then, the Dynamic Island counts down the days. Your hotel's card shows today's weather too.
+El día que vuelas, se activa sola una tarjeta en la pantalla de bloqueo, con el avión avanzando por la ruta y el tiempo donde aterrizas. Antes, la Dynamic Island cuenta los días. La tarjeta de tu hotel también muestra el tiempo de hoy.|No dia do voo, um cartão na Tela Bloqueada começa sozinho, com o avião seguindo a rota e o clima onde você pousa. Antes disso, a Dynamic Island conta os dias. O cartão do hotel também mostra o clima de hoje.|Le jour du vol, une carte sur l'écran verrouillé démarre toute seule, avec l'avion qui avance sur la route et la météo à l'arrivée. Avant, la Dynamic Island compte les jours. La carte de votre hôtel affiche aussi la météo du jour.|Am Flugtag startet eine Sperrbildschirm-Karte von selbst, mit dem Flugzeug auf der Route und dem Wetter am Zielort. Vorher zählt die Dynamic Island die Tage herunter. Die Karte deines Hotels zeigt auch das heutige Wetter.|Il giorno del volo parte da sola una scheda sulla schermata di blocco, con l'aereo che avanza lungo la rotta e il meteo dove atterri. Prima, la Dynamic Island conta i giorni. Anche la scheda dell'hotel mostra il meteo di oggi.|في يوم سفرك، تبدأ بطاقة على شاشة القفل تلقائيًا، والطائرة تتحرك على المسار مع الطقس حيث تهبط. وقبل ذلك، تعدّ Dynamic Island الأيام تنازليًا. وتعرض بطاقة فندقك طقس اليوم أيضًا.|搭乗日には、ロック画面のカードが自動で始まり、ルート上を進む飛行機と到着地の天気が表示されます。それまでは Dynamic Island が日数をカウントダウン。ホテルのカードには今日の天気も表示されます。|Pada hari terbang, kartu Layar Kunci mulai sendiri, dengan pesawat bergerak di sepanjang rute dan cuaca di tempat Anda mendarat. Sebelumnya, Dynamic Island menghitung mundur hari. Kartu hotel Anda juga menampilkan cuaca hari ini.|روز پرواز، یک کارت روی صفحه قفل خودبه‌خود شروع می‌شود، با هواپیمایی که در مسیر حرکت می‌کند و آب‌وهوای مقصد. پیش از آن، Dynamic Island روزها را می‌شمارد. کارت هتل شما هم آب‌وهوای امروز را نشان می‌دهد.|出发当天，锁定屏幕卡片会自动开始，显示飞机沿航线移动和目的地天气。在此之前，灵动岛会倒数天数。酒店卡片也会显示今天的天气。|비행하는 날에는 잠금 화면 카드가 자동으로 시작되어 경로를 따라 움직이는 비행기와 도착지 날씨를 보여 줍니다. 그 전에는 Dynamic Island가 남은 날을 셉니다. 호텔 카드에도 오늘 날씨가 표시됩니다.
+New widgets you can set up
+Nuevos widgets que puedes configurar|Novos widgets que você pode configurar|De nouveaux widgets à configurer|Neue Widgets zum Einrichten|Nuovi widget da configurare|أدوات جديدة يمكنك إعدادها|設定できる新しいウィジェット|Widget baru yang bisa Anda atur|ابزارک‌های جدیدی که می‌توانید تنظیم کنید|可设置的新小组件|설정할 수 있는 새 위젯
+New widgets for trip weather, Passport, Price watch and Packing. Touch and hold any StayOdds widget, tap Edit Widget and choose which trip or hotel it shows. Apple Watch has more complications, and each Watch page names the one below it.
+Nuevos widgets para el tiempo del viaje, Pasaporte, Vigilancia de precios y Equipaje. Mantén pulsado cualquier widget de StayOdds, toca Editar widget y elige qué viaje u hotel muestra. El Apple Watch tiene más complicaciones, y cada página del Watch nombra la siguiente.|Novos widgets para clima da viagem, Passaporte, Alerta de preço e Malas. Toque e segure qualquer widget do StayOdds, toque em Editar Widget e escolha qual viagem ou hotel ele mostra. O Apple Watch tem mais complicações, e cada página do Watch indica a seguinte.|De nouveaux widgets pour la météo du voyage, le Passeport, la Veille des prix et les Bagages. Maintenez un widget StayOdds, touchez Modifier le widget et choisissez le voyage ou l'hôtel affiché. L'Apple Watch a plus de complications, et chaque page de la Watch indique la suivante.|Neue Widgets für Reisewetter, Pass, Preisalarm und Packliste. Halte ein StayOdds-Widget gedrückt, tippe auf „Widget bearbeiten“ und wähle die Reise oder das Hotel. Die Apple Watch hat mehr Komplikationen, und jede Watch-Seite nennt die nächste.|Nuovi widget per meteo del viaggio, Passaporto, Monitoraggio prezzi e Valigia. Tieni premuto un widget StayOdds, tocca Modifica widget e scegli quale viaggio o hotel mostrare. Apple Watch ha più complicazioni e ogni pagina del Watch indica la successiva.|أدوات جديدة لطقس الرحلة والجواز ومراقبة الأسعار والتجهيز للسفر. اضغط مطولًا على أي أداة من StayOdds، ثم اضغط «تحرير الأداة» واختر الرحلة أو الفندق الذي تعرضه. في Apple Watch إضافات أكثر، وكل صفحة في الساعة تذكر الصفحة التالية.|旅行の天気、パスポート、価格ウォッチ、パッキングの新しいウィジェット。StayOdds のウィジェットを長押しして「ウィジェットを編集」をタップし、表示する旅行やホテルを選べます。Apple Watch のコンプリケーションも増え、各ページに次のページ名が表示されます。|Widget baru untuk cuaca perjalanan, Paspor, Pantau harga, dan Packing. Sentuh lama widget StayOdds mana pun, ketuk Edit Widget, lalu pilih perjalanan atau hotel yang ditampilkan. Apple Watch punya lebih banyak komplikasi, dan tiap halaman Watch menyebut halaman di bawahnya.|ابزارک‌های جدید برای آب‌وهوای سفر، گذرنامه، پایش قیمت و بستن چمدان. هر ابزارک StayOdds را نگه دارید، «ویرایش ابزارک» را بزنید و سفر یا هتلی را که نشان می‌دهد انتخاب کنید. Apple Watch کمپلیکیشن‌های بیشتری دارد و هر صفحه Watch نام صفحه بعدی را می‌گوید.|新增行程天气、护照、价格关注和行李清单小组件。长按任意 StayOdds 小组件，轻点“编辑小组件”，选择要显示的行程或酒店。Apple Watch 有更多复杂功能，每个 Watch 页面都会注明下一页。|여행 날씨, 여권, 가격 알림, 짐 싸기용 새 위젯. StayOdds 위젯을 길게 누르고 위젯 편집을 탭해 표시할 여행이나 호텔을 고르세요. Apple Watch에는 컴플리케이션이 더 늘었고, 각 Watch 페이지에 다음 페이지 이름이 표시됩니다.
+Northern Lights hotels
+Hoteles para ver auroras boreales|Hotéis para ver a aurora boreal|Hôtels pour les aurores boréales|Hotels für Nordlichter|Hotel per l'aurora boreale|فنادق الشفق القطبي|オーロラが見られるホテル|Hotel aurora utara|هتل‌های شفق قطبی|北极光酒店|오로라 호텔
+Glass igloos, treehouses and ice hotels in Finnish, Swedish and Norwegian Lapland, scored from guest reviews, critics and YouTube creators who stayed. Search "Lapland" in Explore.
+Iglús de cristal, casas en los árboles y hoteles de hielo en la Laponia finlandesa, sueca y noruega, puntuados por huéspedes, críticos y creadores de YouTube que se alojaron allí. Busca «Laponia» en Explorar.|Iglus de vidro, casas na árvore e hotéis de gelo na Lapônia finlandesa, sueca e norueguesa, avaliados por hóspedes, críticos e criadores do YouTube que se hospedaram lá. Busque “Lapônia” em Explorar.|Igloos de verre, cabanes dans les arbres et hôtels de glace en Laponie finlandaise, suédoise et norvégienne, notés d'après les avis des clients, les critiques et les créateurs YouTube qui y ont séjourné. Cherchez « Laponie » dans Explorer.|Glasiglus, Baumhäuser und Eishotels in Finnisch-, Schwedisch- und Norwegisch-Lappland, bewertet nach Gästen, Kritikern und YouTube-Creators, die dort waren. Suche in Entdecken nach „Lappland“.|Igloo di vetro, case sugli alberi e hotel di ghiaccio nella Lapponia finlandese, svedese e norvegese, valutati da ospiti, critici e creator di YouTube che ci hanno soggiornato. Cerca “Lapponia” in Esplora.|أكواخ إسكيمو زجاجية وبيوت على الأشجار وفنادق جليدية في لابلاند الفنلندية والسويدية والنرويجية، مقيّمة من آراء النزلاء والنقّاد وصنّاع محتوى YouTube الذين أقاموا فيها. ابحث عن «لابلاند» في استكشف.|フィンランド、スウェーデン、ノルウェーのラップランドにあるガラスのイグルー、ツリーハウス、アイスホテル。ゲストレビュー、評論家、実際に泊まった YouTube クリエイターの評価でスコア化。「探す」で「ラップランド」を検索してください。|Iglo kaca, rumah pohon, dan hotel es di Lapland Finlandia, Swedia, dan Norwegia, dinilai dari ulasan tamu, kritikus, dan kreator YouTube yang pernah menginap. Cari “Lapland” di Jelajahi.|ایگلوهای شیشه‌ای، خانه‌های درختی و هتل‌های یخی در لاپلند فنلاند، سوئد و نروژ، با امتیاز از نظر مهمانان، منتقدان و سازندگان YouTube که آنجا اقامت داشته‌اند. در «کاوش» عبارت «لاپلند» را جست‌وجو کنید.|芬兰、瑞典和挪威拉普兰的玻璃屋、树屋和冰酒店，评分来自住客评价、评论家和入住过的 YouTube 创作者。在“探索”中搜索“拉普兰”。|핀란드, 스웨덴, 노르웨이 라플란드의 유리 이글루, 트리하우스, 얼음 호텔. 투숙객 리뷰, 평론가, 직접 묵은 YouTube 크리에이터의 평가로 점수를 매겼습니다. 둘러보기에서 “라플란드”를 검색하세요.
+All flights
+Todos los vuelos|Todos os voos|Tous les vols|Alle Flüge|Tutti i voli|كل الرحلات الجوية|すべてのフライト|Semua penerbangan|همه پروازها|所有航班|모든 항공편
+Late
+Con retraso|Atrasado|En retard|Verspätet|In ritardo|متأخرة|遅延|Terlambat|با تأخیر|延误|지연
+TERMINAL
+TERMINAL|TERMINAL|TERMINAL|TERMINAL|TERMINAL|المبنى|ターミナル|TERMINAL|ترمینال|航站楼|터미널
+ARRIVES T
+LLEGA A T|CHEGA NO T|ARRIVÉE T|ANKUNFT T|ARRIVO T|الوصول إلى المبنى|到着 T|TIBA DI T|ورود به ترمینال|到达 T|도착 T
+BELT
+CINTA|ESTEIRA|TAPIS|GEPÄCKBAND|NASTRO|سير الأمتعة|ターンテーブル|SABUK BAGASI|نوار چمدان|行李转盘|수하물 벨트
+LANDED
+ATERRIZADO|POUSOU|ATTERRI|GELANDET|ATTERRATO|هبطت|着陸済み|TELAH MENDARAT|فرود آمد|已落地|착륙함
+Welcome to
+Bienvenido a|Boas-vindas a|Bienvenue à|Willkommen in|Benvenuto a|مرحبًا بك في|ようこそ|Selamat datang di|خوش آمدید به|欢迎来到|환영합니다
+Add the flight number to see the gate
+Añade el número de vuelo para ver la puerta|Adicione o número do voo para ver o portão|Ajoutez le numéro de vol pour voir la porte|Füge die Flugnummer hinzu, um das Gate zu sehen|Aggiungi il numero del volo per vedere il gate|أضف رقم الرحلة لترى البوابة|便名を追加するとゲートが表示されます|Tambahkan nomor penerbangan untuk melihat gerbang|شماره پرواز را اضافه کنید تا گیت را ببینید|添加航班号即可查看登机口|편명을 추가하면 게이트가 표시됩니다
+Opens this flight in Flights
+Abre este vuelo en Vuelos|Abre este voo em Voos|Ouvre ce vol dans Vols|Öffnet diesen Flug in Flüge|Apre questo volo in Voli|يفتح هذه الرحلة في الرحلات الجوية|このフライトをフライトで開きます|Membuka penerbangan ini di Penerbangan|این پرواز را در «پروازها» باز می‌کند|在“航班”中打开此航班|항공편에서 이 항공편을 엽니다
+Open the trip cover
+Abrir la portada del viaje|Abrir a capa da viagem|Ouvrir la couverture du voyage|Reise-Titelseite öffnen|Apri la copertina del viaggio|افتح غلاف الرحلة|旅行の表紙を開く|Buka sampul perjalanan|باز کردن جلد سفر|打开行程封面|여행 표지 열기

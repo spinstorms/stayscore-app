@@ -908,7 +908,7 @@ function CompareScreen() {
                   alignItems: 'center',
                   justifyContent: 'center',
                 }}
-                accessibilityLabel="Swap hotels"
+                accessibilityLabel={t('Swap hotels')}
               >
                 <Ionicons name="swap-horizontal" size={16} color={sc.ink} />
               </Pressable>
@@ -1114,7 +1114,7 @@ function CompareScreen() {
 
               {/* a round link button, so the pick's name and reason get the width (the "Copy Link" pill squeezed them) */}
               <Pressable accessibilityRole="button"
-                accessibilityLabel={copiedLink ? 'Copied' : 'Copy Link'}
+                accessibilityLabel={t(copiedLink ? 'Copied' : 'Copy Link')}
                 onPress={handleShareVsLink}
                 hitSlop={6}
                 style={{

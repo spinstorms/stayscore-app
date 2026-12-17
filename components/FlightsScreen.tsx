@@ -41,6 +41,7 @@ import type { Hotel } from '../lib/types';
 import { useStayWeather, weatherLine } from './StayWeather';
 import { FlightWalletButton } from './WalletPassButton';
 import { addFlightToWallet, flightCanBePass } from '../lib/walletPass';
+import { t } from '../lib/i18n';
 
 /**
  * Flights (Oliver 13 Dec: "I want a flights tab ... look as much like Flighty as possible without looking like I'm
@@ -274,7 +275,7 @@ function LegRow({ code, place, time, was, note, color, badge, sub, last, onPlace
           onPress={onPlace ? () => { lightImpact(); onPlace(); } : undefined}
           disabled={!onPlace}
           accessibilityRole={onPlace ? 'button' : undefined}
-          accessibilityHint={onPlace ? 'Opens this trip in the trip planner' : undefined}
+          accessibilityHint={onPlace ? t('Opens this trip in the trip planner') : undefined}
           hitSlop={6}
           style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', maxWidth: '100%' }, pressed && { opacity: 0.6 }]}
         >
@@ -386,7 +387,7 @@ function useFlightActions(f: FlightItem, now: number) {
       const { getHomeTimeZone } = require('../lib/homeTime') as typeof import('../lib/homeTime');
       if (liveActivityRunningNow() === true) await endTripLiveActivity().catch(() => false);
       const ok = await startTripLiveActivity(await flightLivePayload(f.leg, f.tripName, undefined, dep, arrRaw && arrRaw > dep ? arrRaw : undefined, await getHomeTimeZone()));
-      Alert.alert(ok ? 'On your Lock Screen' : 'Live Activities are off', ok ? `${flightNo || 'Your flight'} ${f.leg.fromCode} → ${f.leg.toCode} is on your Lock Screen and in the Dynamic Island.` : 'Turn on Live Activities for StayOdds in Settings.');
+      Alert.alert(ok ? t('On your Lock Screen') : t('Live Activities are off'), ok ? t('{flight} {from} → {to} is on your Lock Screen and in the Dynamic Island.', { flight: flightNo || t('Your flight'), from: f.leg.fromCode ?? '', to: f.leg.toCode ?? '' }) : t('Turn on Live Activities for StayOdds in Settings.'));
     } else {
       const { startAndroidLiveFlightNotification } = require('../lib/widgetSync') as typeof import('../lib/widgetSync');
       const ok = await startAndroidLiveFlightNotification({
@@ -407,14 +408,14 @@ function useFlightActions(f: FlightItem, now: number) {
         tripName: f.tripName,
         statusLabel: 'FLIGHT',
       }).catch(() => false);
-      Alert.alert(ok ? 'Live flight notification on' : 'Not available', ok ? 'Your flight is in your notifications with a live countdown.' : 'Allow notifications for StayOdds to see your flight there.');
+      Alert.alert(ok ? t('Live flight notification on') : t('Not available'), ok ? t('Your flight is in your notifications with a live countdown.') : t('Allow notifications for StayOdds to see your flight there.'));
     }
   };
   const wallet = async () => {
     lightImpact();
     const w = require('../lib/walletPass') as typeof import('../lib/walletPass');
     const r = await w.addFlightToWallet(f.leg).catch(() => 'failed' as const);
-    if (r === 'error' || r === 'failed' || r === 'offline' || r === 'busy') Alert.alert('Wallet', 'The pass could not be made just now. Try again in a minute.');
+    if (r === 'error' || r === 'failed' || r === 'offline' || r === 'busy') Alert.alert(t('Wallet'), t('The pass could not be made just now. Try again in a minute.'));
   };
   const canWallet = !f.who && Platform.OS === 'ios' && (require('../lib/walletPass') as typeof import('../lib/walletPass')).flightCanBePass(f.leg);
 
@@ -585,7 +586,7 @@ function HeroCard({ f, width, mapH, now, noActions, noMap, flat, onClose, closeG
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <AirlineBadge carrier={f.leg.carrier} height={26} />
             {onClose ? (
-              <Pressable accessibilityRole="button" accessibilityLabel="Close the flight" hitSlop={10} onPress={() => { lightImpact(); onClose(); }} style={({ pressed }) => [s.cardClose, { opacity: pressed ? 0.7 : 1 }]}>
+              <Pressable accessibilityRole="button" accessibilityLabel={t('Close the flight')} hitSlop={10} onPress={() => { lightImpact(); onClose(); }} style={({ pressed }) => [s.cardClose, { opacity: pressed ? 0.7 : 1 }]}>
                 <Ionicons name="close" size={20} color={p.INK} />
               </Pressable>
             ) : null}
@@ -661,9 +662,9 @@ function HeroCard({ f, width, mapH, now, noActions, noMap, flat, onClose, closeG
           <Pressable
             accessibilityRole="button"
             onPress={() =>
-              Alert.alert(`Stop following ${f.who}?`, `${flightNo || 'This flight'} comes off your Family flights and the widget.`, [
-                { text: 'Cancel', style: 'cancel' },
-                { text: 'Remove', style: 'destructive', onPress: () => void removeFamilyFlight(f.familyId!).then(() => onRemoved?.()) },
+              Alert.alert(t('Stop following {name}?', { name: f.who ?? '' }), t('{flight} comes off your Family flights and the widget.', { flight: flightNo || t('This flight') }), [
+                { text: t('Cancel'), style: 'cancel' },
+                { text: t('Remove'), style: 'destructive', onPress: () => void removeFamilyFlight(f.familyId!).then(() => onRemoved?.()) },
               ])
             }
             style={({ pressed }) => [{ marginTop: 14, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 8, paddingHorizontal: 14 }, pressed && { opacity: 0.6 }]}
@@ -902,7 +903,7 @@ function LogCard({ list, year, now }: { list: FlightItem[]; year: number | 'all'
       </Text>
       <View style={s.rowBetween}>
         <Text style={s.logTitle}>{year === 'all' ? 'ALL-TIME' : year} FLIGHT LOG</Text>
-        <Pressable onPress={share} hitSlop={10} accessibilityRole="button" accessibilityLabel="Share your flight log">
+        <Pressable onPress={share} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('Share your flight log')}>
           <Ionicons name="share-outline" size={22} color="#FFFFFF" />
         </Pressable>
       </View>
@@ -988,7 +989,7 @@ function FeaturesButton() {
   const list = FEATURES.filter((x) => !(x.ios && Platform.OS !== 'ios')).sort((a, b) => (hinge ? Number(!!b.fold) - Number(!!a.fold) : Number(!!a.fold) - Number(!!b.fold)));
   return (
     <>
-      <Pressable onPress={() => { lightImpact(); setOpen(true); }} accessibilityRole="button" accessibilityLabel="What Flights can do" style={({ pressed }) => [s.featBtn, pressed && { opacity: 0.7 }]}>
+      <Pressable onPress={() => { lightImpact(); setOpen(true); }} accessibilityRole="button" accessibilityLabel={t('What Flights can do')} style={({ pressed }) => [s.featBtn, pressed && { opacity: 0.7 }]}>
         <Ionicons name="sparkles" size={15} color={p.CORAL} />
         <Text style={s.featBtnText}>What it can do</Text>
       </Pressable>
@@ -997,7 +998,7 @@ function FeaturesButton() {
           <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 40 }}>
             <View style={s.rowBetween}>
               <Text style={[s.title, { fontSize: 24 }]}>What Flights can do</Text>
-              <Pressable onPress={() => setOpen(false)} accessibilityRole="button" accessibilityLabel="Close" hitSlop={10} style={s.back}>
+              <Pressable onPress={() => setOpen(false)} accessibilityRole="button" accessibilityLabel={t('Close')} hitSlop={10} style={s.back}>
                 <Ionicons name="close" size={22} color={p.INK} />
               </Pressable>
             </View>
@@ -1035,7 +1036,7 @@ function AddFlightBar({ onPress }: { onPress: () => void }) {
         onPress();
       }}
       accessibilityRole="button"
-      accessibilityLabel="Add a flight"
+      accessibilityLabel={t('Add a flight')}
       style={({ pressed }) => [s.addBar, pressed && { opacity: 0.8 }]}
     >
       <View style={s.addPlus}>
@@ -1056,7 +1057,7 @@ function AddFlightBar({ onPress }: { onPress: () => void }) {
 function AddFamilyBar({ onPress }: { onPress: () => void }) {
   const { s, p } = useFS();
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel="Follow a friend's or family member's flight" style={({ pressed }) => [s.addBar, pressed && { opacity: 0.8 }]}>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={t("Follow a friend's or family member's flight")} style={({ pressed }) => [s.addBar, pressed && { opacity: 0.8 }]}>
       <View style={[s.addPlus, { backgroundColor: '#0F766E' }]}>
         <Ionicons name="person-add" size={18} color="#FFFFFF" />
       </View>
@@ -1112,14 +1113,14 @@ function AddFamilySheet({ visible, onClose, onAdded }: { visible: boolean; onClo
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} supportedOrientations={['portrait', 'landscape']}>
       {/* pinned near the top so the keyboard never covers it or moves it about */}
       <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'flex-start', padding: 20, paddingTop: Math.max(insets.top + 12, Math.round(winH * 0.06)) }}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close" />
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={t('Close')} />
         <View style={[s.famSheet, { backgroundColor: p.CARD, borderColor: p.LINE }]}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <View style={[s.addPlus, { backgroundColor: '#0F766E' }]}>
               <Ionicons name="people" size={18} color="#FFFFFF" />
             </View>
             <Text style={[s.emptyTitle, { flex: 1 }]}>Follow someone's flight</Text>
-            <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" hitSlop={10} style={s.cardClose}>
+            <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={t('Close')} hitSlop={10} style={s.cardClose}>
               <Ionicons name="close" size={20} color={p.INK} />
             </Pressable>
           </View>
@@ -1157,7 +1158,7 @@ function askDelete(title: string, body: string, yes: string, onYes: () => void) 
     return;
   }
   Alert.alert(title, body, [
-    { text: 'Cancel', style: 'cancel' },
+    { text: t('Cancel'), style: 'cancel' },
     { text: yes, style: 'destructive', onPress: onYes },
   ]);
 }
@@ -1239,7 +1240,7 @@ function DateField({ label, value, open, onOpen }: { label: string; value: strin
       <Pressable
         onPress={() => { Keyboard.dismiss(); onOpen(!open); }}
         accessibilityRole="button"
-        accessibilityLabel={iso ? `Date, ${niceDate(iso)}` : 'Pick a date'}
+        accessibilityLabel={iso ? `${t('Date')}, ${niceDate(iso)}` : t('Pick a date')}
         style={[s.famInput, { borderColor: open ? '#E8501C' : p.LINE, backgroundColor: p.TILE, flexDirection: 'row', alignItems: 'center', gap: 8 }]}
       >
         <Ionicons name="calendar-outline" size={18} color={iso ? '#E8501C' : p.SUB} />
@@ -1266,11 +1267,11 @@ function DateCalendar({ value, onChange, open, onOpen }: { value: string; onChan
   return (
     <View style={{ marginTop: 8, borderRadius: 16, borderWidth: 1, borderColor: p.LINE, backgroundColor: p.TILE, padding: 10 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 6 }}>
-        <Pressable disabled={!canBack} onPress={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))} hitSlop={10} accessibilityLabel="Previous month" style={{ padding: 6, opacity: canBack ? 1 : 0.25 }}>
+        <Pressable disabled={!canBack} onPress={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))} hitSlop={10} accessibilityLabel={t('Previous month')} style={{ padding: 6, opacity: canBack ? 1 : 0.25 }}>
           <Ionicons name="chevron-back" size={20} color={p.INK} />
         </Pressable>
         <Text style={{ flex: 1, textAlign: 'center', fontSize: 16, fontWeight: '800', color: p.INK }}>{MONTHS[month.getMonth()]} {month.getFullYear()}</Text>
-        <Pressable onPress={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))} hitSlop={10} accessibilityLabel="Next month" style={{ padding: 6 }}>
+        <Pressable onPress={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))} hitSlop={10} accessibilityLabel={t('Next month')} style={{ padding: 6 }}>
           <Ionicons name="chevron-forward" size={20} color={p.INK} />
         </Pressable>
       </View>
@@ -1450,9 +1451,9 @@ export function AddMyFlightSheet({
         if (typeof window !== 'undefined' && window.confirm(`${msg} Replace it with ${leg.carrier}?`)) go();
         return;
       }
-      Alert.alert(`Replace ${old.carrier.toUpperCase()}?`, `${msg} ${leg.carrier} takes its place.`, [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Replace', onPress: go },
+      Alert.alert(t('Replace {flight}?', { flight: old.carrier.toUpperCase() }), `${msg} ${leg.carrier} takes its place.`, [
+        { text: t('Cancel'), style: 'cancel' },
+        { text: t('Replace'), onPress: go },
       ]);
       return;
     }
@@ -1540,7 +1541,7 @@ export function AddMyFlightSheet({
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} supportedOrientations={['portrait', 'landscape']}>
       <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'flex-start', padding: 20, paddingTop: Math.max(insets.top + 12, Math.round(winH * 0.06)) }}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close" />
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={t('Close')} />
         <View style={[s.famSheet, { backgroundColor: p.CARD, borderColor: p.LINE, maxHeight: winH - Math.max(insets.top + 12, Math.round(winH * 0.06)) - insets.bottom - 20 }]}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <View style={s.addPlus}>
@@ -1550,7 +1551,7 @@ export function AddMyFlightSheet({
               <Text style={s.emptyTitle}>Add a flight</Text>
               {forTrip?.label ? <Text style={[s.small, { marginTop: 1 }]} numberOfLines={1}>{forTrip.label}</Text> : null}
             </View>
-            <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" hitSlop={10} style={s.cardClose}>
+            <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={t('Close')} hitSlop={10} style={s.cardClose}>
               <Ionicons name="close" size={20} color={p.INK} />
             </Pressable>
           </View>
@@ -1843,7 +1844,7 @@ export default function FlightsScreen({ openCarrier, openDate, openTab }: { open
   const header = (
     <View style={s.header}>
       {IOS && !WEB ? null : (
-        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} accessibilityRole="button" accessibilityLabel="Back" hitSlop={10} style={s.back}>
+        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} accessibilityRole="button" accessibilityLabel={t('Back')} hitSlop={10} style={s.back}>
           <Ionicons name="chevron-back" size={22} color={p.INK} />
         </Pressable>
       )}
@@ -2081,7 +2082,7 @@ export default function FlightsScreen({ openCarrier, openDate, openTab }: { open
       lightImpact();
       void addFlightToWallet(hero.leg).then((r) => {
         if (r === 'error' || r === 'offline' || r === 'unavailable' || r === 'invalid')
-          Alert.alert('Wallet', r === 'offline' ? 'You need a connection to make the pass.' : "That flight couldn't be added to Wallet just now.");
+          Alert.alert(t('Wallet'), r === 'offline' ? t('You need a connection to make the pass.') : t("That flight couldn't be added to Wallet just now."));
       });
     };
     return (
@@ -2147,7 +2148,7 @@ export default function FlightsScreen({ openCarrier, openDate, openTab }: { open
             {sideBar ? (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Close the flight"
+                accessibilityLabel={t('Close the flight')}
                 hitSlop={8}
                 onPress={() => { lightImpact(); showCard(false); }}
                 style={({ pressed }) => ({ position: 'absolute', zIndex: 5, top: 14, left: winW - 48 - cardX - 24, width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: p.TILE, opacity: pressed ? 0.7 : 1 })}
@@ -2170,14 +2171,14 @@ export default function FlightsScreen({ openCarrier, openDate, openTab }: { open
             {/* the bottom toolbar keeps the system's own Back above it; the left one replaces it, so Back goes first */}
             {/* no Back on the open phone and no X here: the suitcase goes to the trip, a swipe from the edge goes back,
                 and the X lives on the card itself (Oliver 14 Dec) */}
-            {hero?.who ? null : <Stack.Toolbar.Button {...railBtn} iconRenderingMode="template" icon="suitcase" accessibilityLabel="Open this trip in the trip planner" onPress={openPlanner} />}
-            <Stack.Toolbar.Button {...railBtn} iconRenderingMode="template" icon="cloud.sun" accessibilityLabel="Weather for this trip" onPress={openWeather} />
+            {hero?.who ? null : <Stack.Toolbar.Button {...railBtn} iconRenderingMode="template" icon="suitcase" accessibilityLabel={t('Open this trip in the trip planner')} onPress={openPlanner} />}
+            <Stack.Toolbar.Button {...railBtn} iconRenderingMode="template" icon="cloud.sun" accessibilityLabel={t('Weather for this trip')} onPress={openWeather} />
             {hero && !hero.who && flightCanBePass(hero.leg) ? (
               wide || !walletImg ? (
-                <Stack.Toolbar.Button {...railBtn} iconRenderingMode="template" icon="wallet.pass" accessibilityLabel="Add this flight to Apple Wallet" onPress={addWallet} />
+                <Stack.Toolbar.Button {...railBtn} iconRenderingMode="template" icon="wallet.pass" accessibilityLabel={t('Add this flight to Apple Wallet')} onPress={addWallet} />
               ) : (
                 // Wallet's outline with its cards, one colour like the other buttons (Oliver 14 Dec)
-                <Stack.Toolbar.Button {...railBtn} image={walletImg} iconRenderingMode="template" accessibilityLabel="Add this flight to Apple Wallet" onPress={addWallet} />
+                <Stack.Toolbar.Button {...railBtn} image={walletImg} iconRenderingMode="template" accessibilityLabel={t('Add this flight to Apple Wallet')} onPress={addWallet} />
               )
             ) : null}
           </Stack.Toolbar>

@@ -1,6 +1,7 @@
 import React, { memo, useMemo, useRef, useState } from 'react';
 import { LayoutChangeEvent, Pressable, StyleSheet, View } from 'react-native';
 import type { HotelMapProps } from './types';
+import { t } from '../../lib/i18n';
 
 /**
  * Lightweight map of dots, used on web and on Android until a Google Maps key is added.
@@ -58,7 +59,7 @@ export function DotMap({ hotels, selectedId, onSelect, colorFor, bounds }: Hotel
       <Pressable accessibilityRole="button"
         style={StyleSheet.absoluteFill}
         onPress={(e) => pick(e.nativeEvent.locationX, e.nativeEvent.locationY)}
-        accessibilityLabel="Map of hotels. Tap a dot to see the hotel."
+        accessibilityLabel={t('Map of hotels. Tap a dot to see the hotel.')}
       />
     </View>
   );

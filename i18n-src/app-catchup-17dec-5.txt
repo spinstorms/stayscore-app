@@ -1,0 +1,24 @@
+percent
+por ciento|por cento|pour cent|Prozent|per cento|بالمئة|パーセント|persen|درصد|百分比|퍼센트
+forecast
+previsión|previsão|prévision|Vorhersage|previsione|توقعات|予報|prakiraan|پیش‌بینی|预报|예보
+dry
+seco|seco|sec|trocken|asciutto|جاف|雨なし|kering|خشک|干燥|맑음
+usually
+lo habitual|o normal|habituel|üblich|di solito|عادةً|平年|biasanya|معمولاً|通常|평년
+was
+antes|antes|au lieu de|statt|prima|كان|変更前|sebelumnya|قبلاً|原为|변경 전
+cancelled
+cancelado|cancelado|annulé|annulliert|cancellato|أُلغيت|欠航|dibatalkan|لغو شد|已取消|결항
+stays
+estancias|hospedagens|séjours|Aufenthalte|soggiorni|إقامات|件の滞在|menginap|اقامت|次住宿|숙박
+stay
+estancia|hospedagem|séjour|Aufenthalt|soggiorno|إقامة|件の滞在|menginap|اقامت|次住宿|숙박
+/night
+/noche|/noite|/nuit|/Nacht|/notte|/الليلة|/泊|/malam|/شب|/晚|/박
+photos
+fotos|fotos|photos|Fotos|foto|صور|枚の写真|foto|عکس|张照片|장의 사진
+vs
+vs|vs|vs|vs.|vs|مقابل|vs|vs|در برابر|对比|vs
+{0} hotel match, best first
+Hoteles que coinciden: {0}, los mejores primero|Hotéis que combinam: {0}, os melhores primeiro|Hôtels correspondants : {0}, les meilleurs d'abord|Passende Hotels: {0}, die besten zuerst|Hotel corrispondenti: {0}, prima i migliori|فنادق مطابقة: {0}، الأفضل أولًا|一致するホテル {0}軒、評価の高い順|Hotel yang cocok: {0}, terbaik lebih dulu|هتل‌های مطابق: {0}، بهترین‌ها اول|匹配的酒店：{0} 家，最佳优先|일치하는 호텔 {0}곳, 좋은 순

@@ -24,6 +24,7 @@ import {
 import type { StayOddsResult } from '../lib/scoring';
 import { Colors } from '../lib/theme';
 import type { Hotel } from '../lib/types';
+import { t } from '../lib/i18n';
 
 type CardFormat = ShareFormat;
 
@@ -490,7 +491,7 @@ export function ShareCardModal(props: ShareCardModalProps) {
               {meta.title}
             </Text>
           </View>
-          <Pressable hitSlop={8} accessibilityRole="button" onPress={onClose} style={styles.closeBtn} accessibilityLabel="Close share modal">
+          <Pressable hitSlop={8} accessibilityRole="button" onPress={onClose} style={styles.closeBtn} accessibilityLabel={t('Close share modal')}>
             <Ionicons name="close" size={22} color={Colors.inkPrimary} />
           </Pressable>
         </View>

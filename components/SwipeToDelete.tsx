@@ -3,6 +3,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import { Animated, PanResponder, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../lib/TText';
 import { lightImpact, mediumImpact } from '../lib/haptics';
+import { t } from '../lib/i18n';
 
 /** how far the row slides to show its red button */
 const OPEN = 104;
@@ -78,7 +79,7 @@ export default function SwipeToDelete({
       <Animated.View style={{ transform: [{ translateX: x }] }} {...responder.panHandlers}>
         {children}
         {/* while open, a tap on the row closes it instead of opening the row */}
-        {open ? <Pressable style={StyleSheet.absoluteFill} onPress={() => settle(false)} accessibilityLabel="Close" /> : null}
+        {open ? <Pressable style={StyleSheet.absoluteFill} onPress={() => settle(false)} accessibilityLabel={t('Close')} /> : null}
       </Animated.View>
     </View>
   );

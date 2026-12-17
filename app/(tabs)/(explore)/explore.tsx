@@ -663,7 +663,7 @@ export function StayOddsHomeScreen() {
               e.stopPropagation?.();
               handleHeartPress(h);
             }}
-            accessibilityLabel={saved ? 'Manage trip shortlists' : 'Save to shortlist'}
+            accessibilityLabel={t(saved ? 'Manage trip shortlists' : 'Save to shortlist')}
             style={{
               width: 36,
               height: 36,
