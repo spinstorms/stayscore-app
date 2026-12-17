@@ -46,6 +46,15 @@
         "image": "latest"
       },
       "channel": "preview"
+    },
+    "wear": {
+      "extends": "production",
+      "autoIncrement": false,
+      "android": {
+        "buildType": "app-bundle",
+        "gradleCommand": ":wear:bundleRelease",
+        "applicationArchivePath": "android/wear/build/outputs/bundle/release/wear-release.aab"
+      }
     }
   },
   "submit": {

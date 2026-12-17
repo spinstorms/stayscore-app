@@ -2,7 +2,7 @@
   "expo": {
     "name": "StayOdds",
     "slug": "stayodds",
-    "version": "1.4.8",
+    "version": "1.4.9",
     "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "stayodds",
@@ -130,6 +130,7 @@
       "./plugins/withStayOddsWakeAlarm",
       "./plugins/withStayOddsShortcutsAndScan",
       "./plugins/withSharePlay",
+      "./plugins/withWearOs",
       "expo-observe",
       [
         "expo-sensors",

@@ -44,6 +44,9 @@ class StayOddsWidgetBridgeModule : Module() {
       val context = appContext.reactContext ?: return@AsyncFunction
       val prefs = context.getSharedPreferences("stayodds_widget_prefs", Context.MODE_PRIVATE)
       prefs.edit().putString("stayodds_widget_snapshot_v1", json).apply()
+      // StayOdds for Wear OS: the same snapshot goes to the watch app (targets/wear) through the Data Layer. An asset, as
+      // a snapshot can pass a data item's 100 KB limit. Nothing happens when no watch is paired.
+      WearSync.send(context, json)
 
       val appWidgetManager = AppWidgetManager.getInstance(context)
       val providers = listOf(
