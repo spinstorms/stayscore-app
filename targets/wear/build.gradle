@@ -20,24 +20,11 @@ android {
         versionCode 900000000 + parts[0] * 100000 + parts[1] * 1000 + parts[2] * 10
         versionName appVersion
     }
-    signingConfigs {
-        release {
-            // the upload key, from gradle properties or env (set by the local release build); never in the repo
-            def store = System.getenv("STAYODDS_UPLOAD_STORE_FILE") ?: findProperty("STAYODDS_UPLOAD_STORE_FILE")
-            if (store) {
-                storeFile file(store)
-                storePassword System.getenv("STAYODDS_UPLOAD_STORE_PASSWORD") ?: findProperty("STAYODDS_UPLOAD_STORE_PASSWORD")
-                keyAlias System.getenv("STAYODDS_UPLOAD_KEY_ALIAS") ?: findProperty("STAYODDS_UPLOAD_KEY_ALIAS")
-                keyPassword System.getenv("STAYODDS_UPLOAD_KEY_PASSWORD") ?: findProperty("STAYODDS_UPLOAD_KEY_PASSWORD")
-            }
-        }
-    }
     buildTypes {
         release {
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt")
-            if (signingConfigs.release.storeFile) signingConfig signingConfigs.release
         }
     }
     buildFeatures { compose true }
@@ -65,4 +52,11 @@ dependencies {
     implementation "org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.10.2"
     implementation "com.google.guava:guava:33.4.8-android"
     implementation "androidx.concurrent:concurrent-futures-ktx:1.2.0"
+}
+
+// Signing: in an EAS build (`eas build --local --profile wear`) EAS writes its signing script for the phone app; the
+// same script signs the watch bundle with the same upload key, read by Gradle at build time (never stored in the repo).
+def easSigning = rootProject.file("app/eas-build-inject-android-credentials.gradle")
+if (System.getenv("EAS_BUILD_WORKINGDIR") && easSigning.exists()) {
+    apply from: easSigning
 }
