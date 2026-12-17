@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Image, StyleSheet, View, AccessibilityInfo } from 'react-native';
+import { Animated, Easing, Image, Pressable, StyleSheet, View, AccessibilityInfo, useWindowDimensions } from 'react-native';
 import { setSplashVisible } from '../lib/splashState';
 import * as SplashScreen from 'expo-splash-screen';
 
@@ -34,6 +34,9 @@ import { useStayOdds } from '../lib/store';
 import { Fonts, useThemeColors } from '../lib/theme';
 import { t } from '../lib/i18n';
 import { dkTone } from '../lib/appearance';
+import { ScoreRing } from './ScoreRing';
+import { SmoothShade } from './SmoothShade';
+import { rememberSplashHotels, splashPhoto, takeSplashHotel, type SplashHotel } from '../lib/splashPick';
 
 const HERO_IMG = require('../assets/images/hero/maldives.jpg');
 const APP_ICON = require('../assets/images/icon.png');
@@ -57,6 +60,26 @@ export function StayOddsSplashOverlay() {
   const [minBeatDone, setMinBeatDone] = useState(false);
   const [hardCapDone, setHardCapDone] = useState(false);
   const [lineIdx, setLineIdx] = useState(0);
+  // "Tonight's score" (Oliver 17 Dec 2026): a different top-scoring hotel on every launch; undefined = still reading
+  const [pick, setPick] = useState<SplashHotel | null | undefined>(undefined);
+  const [skipped, setSkipped] = useState(false);
+  const [ringVal, setRingVal] = useState(0);
+  const photoZoom = useRef(new Animated.Value(1.1)).current;
+  const words = useRef(new Animated.Value(0)).current;
+  const { height: winH } = useWindowDimensions();
+  useEffect(() => {
+    let on = true;
+    void takeSplashHotel().then((p) => on && setPick(p));
+    const id = setTimeout(() => on && setPick((cur) => (cur === undefined ? null : cur)), 400);
+    return () => {
+      on = false;
+      clearTimeout(id);
+    };
+  }, []);
+  // ready for the next launch: save today's list once the data is in
+  useEffect(() => {
+    if (hotels.length) rememberSplashHotels(hotels);
+  }, [hotels]);
   // the animation and its timers wait until the native key splash has gone, so the overlay is actually seen (QA 12
   // Dec 2026: it ran behind the held native splash and everything faded out together)
   const [live, setLive] = useState(false);
@@ -102,8 +125,27 @@ export function StayOddsSplashOverlay() {
       .then((r) => { if (!r) pulseLoop.start(); })
       .catch(() => pulseLoop.start());
 
-    const beatTimer = setTimeout(() => setMinBeatDone(true), 850);
-    const capTimer = setTimeout(() => setHardCapDone(true), 2600);
+    // a hotel to look at stays a little longer (tap to skip); the plain brand screen keeps its short beat
+    const withHotel = Boolean(pick);
+    const beatTimer = setTimeout(() => setMinBeatDone(true), withHotel ? 1900 : 850);
+    const capTimer = setTimeout(() => setHardCapDone(true), withHotel ? 3400 : 2600);
+    if (pick) {
+      AccessibilityInfo.isReduceMotionEnabled()
+        .catch(() => false)
+        .then((still) => {
+          if (still) {
+            photoZoom.setValue(1);
+            words.setValue(1);
+            setRingVal(pick.odds);
+            return;
+          }
+          Animated.timing(photoZoom, { toValue: 1, duration: 2600, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+          Animated.timing(words, { toValue: 1, duration: 520, delay: 700, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+          const ring = new Animated.Value(0);
+          const sub = ring.addListener(({ value }) => setRingVal(Math.round(value)));
+          Animated.timing(ring, { toValue: pick.odds, duration: 1100, delay: 150, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start(() => ring.removeListener(sub));
+        });
+    }
     const lineTimer = setInterval(() => setLineIdx((i) => (i + 1) % SUBTITLES.length), 1050);
     // the overlay stays in the tree after it fades out (it just draws nothing), so stop its timer and pulse then
     stopRef.current = () => {
@@ -117,9 +159,9 @@ export function StayOddsSplashOverlay() {
       clearTimeout(capTimer);
       clearInterval(lineTimer);
     };
-  }, [live, scale, progress, pulse]);
+  }, [live, scale, progress, pulse, pick, photoZoom, words]);
 
-  const ready = (hotels.length > 0 && minBeatDone) || hardCapDone;
+  const ready = (hotels.length > 0 && (minBeatDone || skipped)) || hardCapDone;
 
   // the screens behind keep a light status bar on the navy splash until it goes (lib/splashState)
   useEffect(() => {
@@ -197,6 +239,43 @@ export function StayOddsSplashOverlay() {
       <View style={styles.meridianH} pointerEvents="none" />
       <View style={styles.meridianV} pointerEvents="none" />
 
+      {pick ? (
+        <Pressable
+          style={StyleSheet.absoluteFill}
+          onPress={() => setSkipped(true)}
+          accessibilityRole="button"
+          accessibilityLabel={`${pick.name}, ${pick.odds} percent StayOdds. ${t('Tap to continue')}`}
+        >
+          <View style={{ height: Math.round(winH * 0.6), overflow: 'hidden' }}>
+            <Animated.Image source={splashPhoto(pick.id)} resizeMode="cover" style={[StyleSheet.absoluteFill, { transform: [{ scale: photoZoom }] }]} />
+            <SmoothShade stops={[[0, 0.45], [0.3, 0], [0.62, 0], [1, 1]]} />
+            <Text style={styles.hotelWordmark}>
+              StayOdds<Text style={{ color: sc.orange }}>.</Text>
+            </Text>
+          </View>
+          <View style={styles.hotelPanel}>
+            <View style={{ marginTop: -70 }}>
+              <ScoreRing value={ringVal} size={124} thickness={11} color={sc.orange} track="rgba(255,255,255,0.18)" fill="#0B1720" textColor="#FFFFFF" />
+            </View>
+            <Animated.View style={{ alignItems: 'center', opacity: words, transform: [{ translateY: words.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }] }}>
+              <Text style={styles.hotelKicker}>{t('TOP SCORE TODAY')}</Text>
+              <Text style={styles.hotelName} numberOfLines={2}>{pick.name}</Text>
+              {pick.place ? <Text style={styles.hotelPlace} numberOfLines={1}>{pick.place}</Text> : null}
+              <View style={styles.chipRow}>
+                <View style={styles.chip}><Text style={styles.chipText}>{t('Guest reviews')}</Text></View>
+                {pick.critics ? <View style={styles.chip}><Text style={styles.chipText}>{t('Critics')}</Text></View> : null}
+                {pick.stayed ? <View style={[styles.chip, { backgroundColor: sc.orange, borderColor: sc.orange }]}><Text style={styles.chipText}>{t('We stayed here')}</Text></View> : null}
+              </View>
+            </Animated.View>
+            <View style={{ flex: 1 }} />
+            <View style={styles.trackA}>
+              <Animated.View style={[styles.progressFill, { width: barWidth, backgroundColor: sc.orange }]} />
+            </View>
+            <Text style={styles.hotelFoot}>{t('A different hotel every time you open StayOdds')}</Text>
+          </View>
+        </Pressable>
+      ) : pick === undefined ? null : (
+      <>
       {/* Option A "Clean compass" (Dec 2026): no photo card, just the brand in the rings */}
       <Animated.View style={[styles.center, { transform: [{ scale }] }]}>
         <Image source={APP_ICON} style={styles.appIcon} />
@@ -223,6 +302,8 @@ export function StayOddsSplashOverlay() {
           </Text>
         </View>
       </Animated.View>
+      </>
+      )}
 
     </Animated.View>
   );
@@ -325,6 +406,15 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   center: { alignItems: 'center', paddingHorizontal: 12 },
+  hotelWordmark: { position: 'absolute', left: 24, top: 64, color: '#FFFFFF', fontSize: 24, fontWeight: '900', letterSpacing: -0.6, fontFamily: Fonts.serifBold },
+  hotelPanel: { flex: 1, alignItems: 'center', paddingHorizontal: 26, paddingBottom: 46, gap: 14, backgroundColor: '#0B1720' },
+  hotelKicker: { color: '#FF8A57', fontSize: 12, fontWeight: '800', letterSpacing: 1.6 },
+  hotelName: { marginTop: 6, color: '#FFFFFF', fontSize: 28, fontWeight: '900', textAlign: 'center', letterSpacing: -0.4 },
+  hotelPlace: { marginTop: 4, color: 'rgba(255,240,228,0.75)', fontSize: 15, textAlign: 'center' },
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, marginTop: 14 },
+  chip: { borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)', backgroundColor: 'rgba(255,255,255,0.08)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
+  chipText: { color: '#FFFFFF', fontSize: 13, fontWeight: '700' },
+  hotelFoot: { color: 'rgba(255,240,228,0.6)', fontSize: 12, textAlign: 'center' },
   appIcon: { width: 84, height: 84, borderRadius: 20, marginBottom: 24 },
   wordmarkA: { color: '#FFF7F0', fontSize: 50, fontWeight: '900', letterSpacing: -1.6, fontFamily: Fonts.serifBold },
   taglineA: { marginTop: 10, color: '#FF8A57', fontSize: 20, fontWeight: '700', textAlign: 'center' },

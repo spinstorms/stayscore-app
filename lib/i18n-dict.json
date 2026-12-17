@@ -40168,5 +40168,44 @@
   "fa": "توقف بعدی",
   "zh-Hans": "下一站",
   "ko": "다음 정류지"
+ },
+ "TOP SCORE TODAY": {
+  "es": "LA MEJOR NOTA DE HOY",
+  "pt-BR": "MELHOR NOTA DE HOJE",
+  "fr": "MEILLEURE NOTE DU JOUR",
+  "de": "TOPWERTUNG HEUTE",
+  "it": "PUNTEGGIO TOP DI OGGI",
+  "ar": "أعلى تقييم اليوم",
+  "ja": "今日のトップスコア",
+  "id": "SKOR TERATAS HARI INI",
+  "fa": "بهترین امتیاز امروز",
+  "zh-Hans": "今日最高分",
+  "ko": "오늘의 최고 점수"
+ },
+ "Tap to continue": {
+  "es": "Toca para continuar",
+  "pt-BR": "Toque para continuar",
+  "fr": "Touchez pour continuer",
+  "de": "Tippen zum Fortfahren",
+  "it": "Tocca per continuare",
+  "ar": "اضغط للمتابعة",
+  "ja": "タップして続ける",
+  "id": "Ketuk untuk lanjut",
+  "fa": "برای ادامه ضربه بزنید",
+  "zh-Hans": "轻点继续",
+  "ko": "탭하여 계속"
+ },
+ "A different hotel every time you open StayOdds": {
+  "es": "Un hotel distinto cada vez que abres StayOdds",
+  "pt-BR": "Um hotel diferente sempre que você abre o StayOdds",
+  "fr": "Un hôtel différent à chaque ouverture de StayOdds",
+  "de": "Bei jedem Öffnen von StayOdds ein anderes Hotel",
+  "it": "Un hotel diverso ogni volta che apri StayOdds",
+  "ar": "فندق مختلف في كل مرة تفتح فيها StayOdds",
+  "ja": "StayOddsを開くたびに違うホテル",
+  "id": "Hotel berbeda setiap kali Anda membuka StayOdds",
+  "fa": "هر بار که StayOdds را باز می‌کنید، هتلی متفاوت",
+  "zh-Hans": "每次打开 StayOdds 都是不同的酒店",
+  "ko": "StayOdds를 열 때마다 다른 호텔"
  }
 }
