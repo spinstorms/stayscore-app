@@ -14,7 +14,7 @@ import { flightLogoKeys } from './aircraft';
 import { AIRLINE_LOGO_ASSETS } from './airlineLogoAssets';
 import { regionalKeyForPlace } from './regionalPhotos';
 import { checkStarlinkStatus } from './flights';
-import { findNearby, getLastLocation, refreshNearbyAlerts } from './nearby';
+import { distanceKm, findNearby, getLastLocation, refreshNearbyAlerts } from './nearby';
 import { computeStayOdds, getVerifiedAwards } from './scoring';
 import type { TripCollection } from './store';
 import { getHomeTimeZone, legTimes } from './homeTime';
@@ -1038,6 +1038,43 @@ export function hotelBrief(id?: string): { name: string; logoKey?: string; stayO
 }
 
 let lastResolveData: import('./widgetMaker').ResolveData | null = null;
+
+/** drive minutes from where the phone is to each departure airport, cached 30 min per airport and rough place */
+const driveCache = new Map<string, { at: number; min: number | null }>();
+async function airportDriveMinutes(
+  legsByTrip: Record<string, WidgetFlightSnapshot[]>,
+  here: { lat: number; lng: number } | null | undefined
+): Promise<Record<string, number>> {
+  const out: Record<string, number> = {};
+  if (!here) return out;
+  const now = Date.now();
+  const codes = new Set<string>();
+  for (const legs of Object.values(legsByTrip)) {
+    for (const l of legs ?? []) {
+      if ((l.mode ?? 'flight') === 'flight' && l.fromCode && l.departureEpochMs && l.departureEpochMs > now && l.departureEpochMs - now < 3 * 86400000) codes.add(l.fromCode);
+    }
+  }
+  if (!codes.size) return out;
+  const { airportByCode } = require('./airports') as typeof import('./airports');
+  const { fetchDirections } = require('./directionsRoute') as typeof import('./directionsRoute');
+  for (const code of codes) {
+    const ap = airportByCode(code);
+    if (!ap) continue;
+    const key = `${code}|${here.lat.toFixed(2)},${here.lng.toFixed(2)}`;
+    const hit = driveCache.get(key);
+    if (hit && now - hit.at < 30 * 60000) {
+      if (hit.min != null) out[code] = hit.min;
+      continue;
+    }
+    const km = distanceKm(here, { lat: ap.lat, lng: ap.lng });
+    if (km > 250 || km < 3) continue;
+    const r = await fetchDirections(here, { lat: ap.lat, lng: ap.lng }, 'drive', ap.name).catch(() => null);
+    const min = r && r.seconds > 0 ? Math.ceil(r.seconds / 60) : null;
+    driveCache.set(key, { at: now, min });
+    if (min != null) out[code] = min;
+  }
+  return out;
+}
 /** N152: a made widget as it will look, from the data of the last widget sync (Make a widget's live preview) */
 export function previewCustomWidget(r: import('./widgetMaker').WidgetRecipe): import('./widgetMaker').WidgetCustom | null {
   if (!lastResolveData) return null;
@@ -1239,6 +1276,9 @@ export async function syncWidgetsAndWatch(args: {
           visual: visualFor,
           here: await getLastLocation().catch(() => null),
         };
+        // real drive times to the airports of flights in the next 3 days: Apple Maps on iPhone (traffic included),
+        // the free OSRM route on Android; the widget falls back to its distance estimate without them
+        lastResolveData.driveMin = await airportDriveMinutes(lastResolveData.legsByTrip, lastResolveData.here).catch(() => ({}));
         if (recipes.length) snapshot.customWidgets = maker.resolveCustomWidgets(recipes, lastResolveData);
       }
     } catch {

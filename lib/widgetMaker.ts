@@ -343,6 +343,8 @@ export interface ResolveData {
   visual: (h: Hotel) => { imageKey?: string; regionKey?: string; logoKey?: string };
   /** the last place StayOdds saw the phone, for the drive to the airport (null without location) */
   here?: { lat: number; lng: number } | null;
+  /** real drive minutes to each departure airport (Apple Maps on iPhone, OSRM on Android), by airport code */
+  driveMin?: Record<string, number>;
 }
 
 /**
@@ -354,7 +356,8 @@ export interface ResolveData {
  */
 export function airportLeaveBy(
   leg: WidgetFlightSnapshot,
-  here?: { lat: number; lng: number } | null
+  here?: { lat: number; lng: number } | null,
+  realDriveMin?: number
 ): { leaveMs: number; atAirportMs: number; bufferMin: number; driveMin: number | null } | null {
   const dep = leg.departureEpochMs;
   if (!dep) return null;
@@ -366,7 +369,9 @@ export function airportLeaveBy(
   const atAirportMs = dep - bufferMin * 60000;
   let driveMin: number | null = null;
   const ap = airportByCode(leg.fromCode);
-  if (here && ap) {
+  // the route's own time (Apple Maps / OSRM) plus 10 min to park or drop off, rounded up to 5 min
+  if (realDriveMin && realDriveMin > 0) driveMin = Math.ceil((realDriveMin + 10) / 5) * 5;
+  else if (here && ap) {
     const R = 6371;
     const dLat = ((ap.lat - here.lat) * Math.PI) / 180;
     const dLng = ((ap.lng - here.lng) * Math.PI) / 180;
@@ -517,7 +522,7 @@ export function resolveCustomWidgets(recipes: WidgetRecipe[], d: ResolveData): W
             const firstFlight = (d.legsByTrip[t.id] ?? []).find(
               (l) => (l.mode ?? 'flight') === 'flight' && (l.departureEpochMs ?? 0) > now && (!start || (l.departureEpochMs ?? 0) < start + 2 * DAY)
             );
-            const leave = firstFlight ? airportLeaveBy(firstFlight, d.here) : null;
+            const leave = firstFlight ? airportLeaveBy(firstFlight, d.here, firstFlight.fromCode ? d.driveMin?.[firstFlight.fromCode] : undefined) : null;
             if (firstFlight && leave && leave.leaveMs > now) {
               const atAirport = `${firstFlight.fromCode ?? 'Airport'} by ${clockAt(leave.atAirportMs, firstFlight.fromCode)}`;
               tiles.push({

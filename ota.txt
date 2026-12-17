@@ -704,3 +704,4 @@ Plan a trip from a sentence is easy to find: a button in My trips (and the trip 
 17 Dec 2026: accessibility: text grows with the phone's text size up to 1.6x; Reduce Motion stops map glides and flyover hops; bigger tap areas on small buttons
 17 Dec 2026: My Widget trip countdown counts to when you leave for the airport (flight time minus 1.5/2/3 h at the airport minus the drive from your last location), not to midnight; after that, to take-off
 17 Dec 2026: iPad Home: trip map grows to fit the flight + check-in panel (Open trip planner was cut off); no 'stand your phone up' tip on iPad/tablets
+17 Dec 2026: airport countdown uses the real drive time (Apple Maps on iPhone with traffic, free OSRM route on Android), distance estimate only as a fallback
