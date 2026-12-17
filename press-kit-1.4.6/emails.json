@@ -3,8 +3,8 @@
  "appStore": "https://apps.apple.com/gb/app/stayodds-your-travel-sidekick/id6839838086",
  "common": [
   "I'm Oliver from the travel channel Uncharted Itinerary. We've made StayOdds, a free iPhone app that helps you pick a hotel. Every luxury hotel gets one score, and you can compare them on a map with prices for your dates.",
-  "Version 1.4.6 should be out in the next few days. It plans a whole trip from one line like \"a week in Thailand in March\", and it makes the most of iOS: Apple Intelligence builds you a Home Screen widget from a description, and there's Look Around on every hotel, hotel votes in Messages, Live Activities, an Apple Watch app and proper iPhone Duo layouts.",
-  "Banner and screenshots are below. Happy to send a TestFlight invite if you fancy a go."
+  "Version 1.4.6 is out now. It plans a whole trip from one line like \"a week in Thailand in March\", and it makes the most of iOS: Apple Intelligence builds you a Home Screen widget from a description, and there's Look Around on every hotel, hotel votes in Messages, Live Activities, an Apple Watch app and proper iPhone Duo layouts.",
+  "Banner and screenshots are below, and it's free on the App Store if you fancy a go."
  ],
  "outlets": [
   {
@@ -33,7 +33,7 @@
    "subject": "StayOdds: App Intents, Shortcuts and on-device AI in a hotel app",
    "angle": "There's a fair bit for Shortcuts fans: hotel scores, your next trip and directions are all App Intents, and the answers come back as cards.",
    "to": "viticci@macstories.net",
-   "toSource": "macstories.net/about (Editor-in-Chief; they only cover apps they've tested, so the TestFlight offer matters)"
+   "toSource": "macstories.net/about (Editor-in-Chief; they only cover apps they have tried, and it is on the App Store)"
   },
   {
    "site": "AppleInsider",
