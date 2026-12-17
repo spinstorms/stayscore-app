@@ -2,50 +2,49 @@
  "from": "Oliver, Uncharted Itinerary <hello@uncharteditinerary.com>",
  "appStore": "https://apps.apple.com/gb/app/stayodds-your-travel-sidekick/id6839838086",
  "common": [
-  "I'm Oliver from the travel channel Uncharted Itinerary. We've made StayOdds, a free iPhone app that helps you pick a hotel. Every luxury hotel gets one score, and you can compare them on a map with prices for your dates.",
-  "Version 1.4.6 is out now. It plans a whole trip from one line like \"a week in Thailand in March\", and it makes the most of iOS: Apple Intelligence builds you a Home Screen widget from a description, and there's Look Around on every hotel, hotel votes in Messages, Live Activities, an Apple Watch app and proper iPhone Duo layouts.",
-  "Banner and screenshots are below, and it's free on the App Store if you fancy a go."
+  "I'm Oliver from the travel channel Uncharted Itinerary. We made a free iPhone app called StayOdds that gives every luxury hotel one score, so you can see which ones are worth it and compare prices on a map.",
+  "1.4.6 just came out. Type \"a week in Thailand in March\" and it plans the trip for you, and Apple Intelligence will build you a Home Screen widget from a quick description. There's also Look Around for every hotel, hotel votes in Messages and an Apple Watch app."
  ],
  "outlets": [
   {
    "site": "9to5Mac",
    "subject": "StayOdds 1.4.6: Apple Intelligence builds your travel widget from one sentence",
-   "angle": "I think your readers would like the widget one most. You just describe it and Apple Intelligence makes it on the phone.",
+   "angle": "I reckon the widget's the one for your readers, and it all happens on the phone.",
    "to": "tips@9to5mac.com",
    "toSource": "9to5mac.com/contact"
   },
   {
    "site": "Cult of Mac",
    "subject": "For Awesome Apps: StayOdds scores 4,300 luxury hotels and lives in your Dynamic Island",
-   "angle": "If it's a fit for Awesome Apps of the Week, the hotel vote in Messages is usually the first thing our friends try.",
+   "angle": "If it fits Awesome Apps, the hotel vote in Messages is what our mates always try first.",
    "to": "news@cultofmac.com",
    "toSource": "cultofmac.com/about"
   },
   {
    "site": "MacRumors",
    "subject": "Hotel app StayOdds is built for the iPhone Duo",
-   "angle": "We've put a lot of work into the iPhone Duo, and every screen has its own folded and open layout.",
+   "angle": "We've put loads of work into the iPhone Duo too: every screen has its own folded and open layout.",
    "to": "tips@macrumors.com",
    "toSource": "macrumors.com/contact.php"
   },
   {
    "site": "MacStories",
    "subject": "StayOdds: App Intents, Shortcuts and on-device AI in a hotel app",
-   "angle": "There's a fair bit for Shortcuts fans: hotel scores, your next trip and directions are all App Intents, and the answers come back as cards.",
+   "angle": "Shortcuts fans might like it: hotel scores, your next trip and directions are all App Intents.",
    "to": "viticci@macstories.net",
    "toSource": "macstories.net/about (Editor-in-Chief; they only cover apps they have tried, and it is on the App Store)"
   },
   {
    "site": "AppleInsider",
    "subject": "StayOdds 1.4.6: compare hotels and prices on one map",
-   "angle": "The bit I use most is comparing hotels on the map once I've put my dates in.",
+   "angle": "The bit I use most is comparing hotels on the map once my dates are in.",
    "to": "news@appleinsider.com",
    "toSource": "appleinsider.com/contact"
   },
   {
    "site": "iDownloadBlog",
    "subject": "Make a Home Screen widget by describing it: StayOdds 1.4.6",
-   "angle": "It could make a nice how-to: go to Settings, tap Make a widget, type what you want, and a few seconds later it's in your widget gallery.",
+   "angle": "Could make a nice how-to: Settings, Make a widget, type what you want, done.",
    "to": "tips@idownloadblog.com",
    "toSource": "idownloadblog.com/contact"
   },
@@ -59,14 +58,14 @@
   {
    "site": "The Mac Observer",
    "subject": "StayOdds: a free hotel app built on Apple Intelligence, widgets and Live Activities",
-   "angle": "The AI features run on the phone, so nothing you ask about your trips leaves it.",
+   "angle": "All the AI runs on the phone, so nothing about your trips leaves it.",
    "to": "web form only: macobserver.com/contact",
    "toSource": "no email address on the site"
   },
   {
    "site": "Apple World Today",
    "subject": "StayOdds 1.4.6 for iPhone, iPad, iPhone Duo and Apple Watch",
-   "angle": "As well as the iPhone and the Duo, there's an iPad layout and an Apple Watch app that shows your next trip.",
+   "angle": "There's an iPad layout too, and the Watch app shows your next trip.",
    "to": "web form only: appleworld.today/contact (says it doesn't accept unsolicited items)",
    "toSource": ""
   }

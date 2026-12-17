@@ -24,8 +24,7 @@ def body(o: dict) -> str:
 <p>{c[0]}</p>
 <p>{c[1]}</p>
 <p>{o['angle']}</p>
-<p>{c[2]}</p>
-<p>App Store: <a href="{d['appStore']}">{d['appStore']}</a></p>
+<p>It's free on the App Store: <a href="{d['appStore']}">{d['appStore']}</a></p>
 <div class="shots">{shot_row}</div>
 <p>Cheers,<br>Oliver</p>"""
 
