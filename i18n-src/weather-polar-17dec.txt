@@ -1,0 +1,12 @@
+Polar night
+Noche polar|Noite polar|Nuit polaire|Polarnacht|Notte polare|الليل القطبي|極夜|Malam kutub|شب قطبی|极夜|극야
+Midnight sun
+Sol de medianoche|Sol da meia-noite|Soleil de minuit|Mitternachtssonne|Sole di mezzanotte|شمس منتصف الليل|白夜|Matahari tengah malam|خورشید نیمه‌شب|午夜太阳|백야
+No sunrise
+Sin amanecer|Sem nascer do sol|Pas de lever du soleil|Kein Sonnenaufgang|Niente alba|لا شروق|日の出なし|Tanpa matahari terbit|بدون طلوع|无日出|일출 없음
+No sunset
+Sin puesta de sol|Sem pôr do sol|Pas de coucher du soleil|Kein Sonnenuntergang|Niente tramonto|لا غروب|日没なし|Tanpa matahari terbenam|بدون غروب|无日落|일몰 없음
+Twilight around midday, dark the rest of the day. Good for seeing the northern lights.
+Crepúsculo hacia mediodía y oscuridad el resto del día. Buen momento para ver auroras boreales.|Crepúsculo perto do meio-dia e escuro no resto do dia. Bom para ver a aurora boreal.|Crépuscule vers midi, nuit le reste du temps. Idéal pour les aurores boréales.|Dämmerung um die Mittagszeit, sonst dunkel. Gut für Nordlichter.|Crepuscolo verso mezzogiorno, buio il resto del giorno. Ideale per l'aurora boreale.|شفق قرابة الظهر وظلام بقية اليوم. وقت جيد لرؤية الشفق القطبي.|昼ごろに薄明、それ以外は暗いまま。オーロラ観賞に好機です。|Senja sekitar tengah hari, gelap sepanjang hari lainnya. Cocok untuk melihat aurora.|گرگ‌ومیش حوالی ظهر و تاریکی بقیهٔ روز. زمان خوبی برای دیدن شفق قطبی.|中午前后有微光，其余时间天黑。适合看北极光。|정오 무렵 잠깐 어스름하고 나머지는 어두워요. 오로라 보기 좋아요.
+Daylight all through the night.
+Luz de día toda la noche.|Luz do dia a noite inteira.|Jour toute la nuit.|Tageslicht die ganze Nacht.|Luce del giorno per tutta la notte.|ضوء النهار طوال الليل.|夜通し明るいままです。|Terang sepanjang malam.|روشنایی روز در تمام شب.|整夜都是白天。|밤새 환해요.

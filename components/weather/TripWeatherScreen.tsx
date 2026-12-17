@@ -21,7 +21,7 @@ import { TRIP_WEATHER_LAST_KEY } from '../../lib/widgetSync';
 import { resolveHotelPhotoSource } from '../../lib/bundledMedia';
 import { regionalPhotoForHotel } from '../../lib/regionalPhotos';
 import {
-  clock, compassPoint, localNow, usesMiles, minutesOf, moonPhase, openTripWeather, showDistance, showSpeed, stopDetail, tripWeatherArgs,
+  clock, compassPoint, localNow, usesMiles, minutesOf, moonPhase, openTripWeather, showDistance, showSnow, showSpeed, stopDetail, tripWeatherArgs,
   type DayDetail, type HourWx, type StopDetail, type WxStopInput,
 } from '../../lib/weatherDetail';
 
@@ -225,7 +225,11 @@ function plainSummary(d: StopDetail): string {
   const hi = avg(d.days.map((x) => x.max));
   const lo = avg(d.days.map((x) => x.min));
   const first = d.days[0];
-  const sun = first.sunrise && first.sunset ? ` The sun rises at ${clock(first.sunrise)} and sets at ${clock(first.sunset)}.` : '';
+  const sun = first.polar === 'night'
+    ? ' It is polar night: the sun stays below the horizon all day.'
+    : first.polar === 'day'
+      ? ' It is the midnight sun: the sun stays up all night.'
+      : first.sunrise && first.sunset ? ` The sun rises at ${clock(first.sunrise)} and sets at ${clock(first.sunset)}.` : '';
   const wet = wetness(d.days);
   const start = wet === 'dry' ? `${feel(hi)} and dry` : `${feel(hi)}, with ${wet}`;
   return `${start}: highs around ${showTemp(hi, false)}, lows of ${showTemp(lo, false)}.${sun}`;
@@ -243,7 +247,13 @@ function factsFor(d: StopDetail): string {
     `Rain: ${wetness(d.days)}`,
     `UV at midday: up to ${Math.round(Math.max(...d.days.map((x) => x.uv)))}`,
   ];
-  if (first.sunrise && first.sunset) lines.push(`Sunrise ${clock(first.sunrise)}, sunset ${clock(first.sunset)}`);
+  if (first.polar === 'night') lines.push('Polar night: the sun does not rise at all');
+  else if (first.polar === 'day') lines.push('Midnight sun: the sun does not set at all');
+  else if (first.sunrise && first.sunset) lines.push(`Sunrise ${clock(first.sunrise)}, sunset ${clock(first.sunset)}`);
+  if (d.snow) {
+    if (d.snow.depthCm >= 1) lines.push(`Snow on the ground: about ${showSnow(d.snow.depthCm)}${d.snow.usual ? ' (last year on these dates)' : ''}`);
+    if (d.snow.freshCm) lines.push(`Fresh snow expected: ${showSnow(d.snow.freshCm)}`);
+  }
   const windy = d.days.filter((x) => (x.wind || 0) >= 30).length;
   if (windy) lines.push(`Windy on ${windy} day${windy > 1 ? 's' : ''}`);
   const wettest = [...d.days].sort((a, b) => b.rain - a.rain)[0];
@@ -831,6 +841,18 @@ function HighlightsCard({ detail }: { detail: StopDetail }) {
     };
     // by the sea, the sea comes first (Oliver 14 Dec)
     seaLine();
+    // snow on the ground matters as much as the forecast in the far north and the mountains (Oliver 17 Dec: Tromsø
+    // showed rain and nothing said there was already snow there)
+    if (detail.snow) {
+      const sn = detail.snow;
+      const fresh = sn.freshCm ? t('{n} of fresh snow expected.', { n: showSnow(sn.freshCm) }) : '';
+      const lying = sn.depthCm >= 1
+        ? sn.usual
+          ? t('Expect snow on the ground: there was about {n} on these dates last year.', { n: showSnow(sn.depthCm) })
+          : t('About {n} of snow on the ground.', { n: showSnow(sn.depthCm) })
+        : '';
+      out.push({ key: 'snow', sf: 'snowflake', ion: 'snow-outline', text: [lying, fresh].filter(Boolean).join(' ') });
+    }
     // rain in the next two hours, during the stay
     if (detail.soon?.length) {
       const nowT = localNow(detail.offsetSec);
@@ -936,7 +958,7 @@ function StayChart({ detail }: { detail: StopDetail }) {
             ))}
             {/* sunshine band and the day names */}
             {days.map((d, i) => {
-              const sunFrac = d.sunshine && d.daylight ? Math.min(1, d.sunshine / d.daylight) : d.rain >= 60 ? 0.25 : d.rain >= 30 ? 0.55 : 0.85;
+              const sunFrac = d.polar === 'night' ? 0 : d.sunshine && d.daylight ? Math.min(1, d.sunshine / d.daylight) : d.rain >= 60 ? 0.25 : d.rain >= 30 ? 0.55 : 0.85;
               return (
                 <View key={`d${d.date}`} style={{ position: 'absolute', left: colW * i, width: colW, bottom: 0, alignItems: 'center', gap: 4 }}>
                   <View style={{ width: colW - 4, height: 5, borderRadius: 3, backgroundColor: `rgba(253,224,71,${(0.15 + sunFrac * 0.75).toFixed(2)})` }} />
@@ -1060,8 +1082,28 @@ function Tiles({ detail, width }: { detail: StopDetail; width: number }) {
     );
   }
 
+  // snow on the ground, near the top in snowy places (Oliver 17 Dec)
+  if (detail.snow) {
+    const sn = detail.snow;
+    tiles.push(
+      <Tile key="snow" w={w} title={t('Snow')} sf="snowflake" ion="snow-outline" foot={sn.freshCm && sn.depthCm >= 1 ? t('{n} of fresh snow expected.', { n: showSnow(sn.freshCm) }) : sn.usual ? t('Last year on these dates.') : sn.depthCm >= 30 ? t('Deep snow. Pack snow boots.') : t('Pack boots with good grip.')}>
+        <Big>{showSnow(sn.depthCm >= 1 ? sn.depthCm : sn.freshCm ?? 0)}</Big>
+        <Text style={{ color: SOFT, fontSize: 13.5, fontWeight: '700' }}>{sn.depthCm >= 1 ? t('on the ground') : t('fresh snow expected')}</Text>
+      </Tile>
+    );
+  }
+
+  // polar night or the midnight sun: no sunrise or sunset to show (Oliver 17 Dec, Tromsø)
+  if (day.polar) {
+    const night = day.polar === 'night';
+    tiles.push(
+      <Tile key="polar" w={w} title={night ? t('Polar night') : t('Midnight sun')} sf={night ? 'moon.stars.fill' : 'sun.max.fill'} ion={night ? 'moon-outline' : 'sunny-outline'} foot={night ? t('Twilight around midday, dark the rest of the day. Good for seeing the northern lights.') : t('Daylight all through the night.')}>
+        <Text style={{ color: WHITE, fontSize: 26, fontWeight: '600' }}>{night ? t('No sunrise') : t('No sunset')}</Text>
+      </Tile>
+    );
+  }
   // sunrise and sunset
-  if (day.sunrise && day.sunset) {
+  else if (day.sunrise && day.sunset) {
     const rise = minutesOf(day.sunrise) ?? 360;
     const set = minutesOf(day.sunset) ?? 1080;
     const nowMin = detail.underway ? minutesOf(nowStr) : null;
@@ -1188,7 +1230,8 @@ function Tiles({ detail, width }: { detail: StopDetail; width: number }) {
 
   // sunshine
   {
-    const sunny = detail.days.filter((d) => d.sunshine != null);
+    // in polar night there's no sun to measure: the Polar night tile says so (it read "Mostly cloudy skies")
+    const sunny = detail.days.filter((d) => d.sunshine != null && d.polar !== 'night');
     if (sunny.length) {
       const hrs = avg(sunny.map((d) => (d.sunshine as number) / 3600));
       const ofDay = avg(sunny.map((d) => (d.daylight ? (d.sunshine as number) / d.daylight : 0)));
@@ -1204,8 +1247,8 @@ function Tiles({ detail, width }: { detail: StopDetail; width: number }) {
     }
   }
 
-  // golden hour: the soft light before sunset and after sunrise, for photos
-  if (day.sunrise && day.sunset) {
+  // golden hour: the soft light before sunset and after sunrise, for photos (none in polar night or the midnight sun)
+  if (day.sunrise && day.sunset && !day.polar) {
     const rise = minutesOf(day.sunrise) ?? 360;
     const set = minutesOf(day.sunset) ?? 1080;
     // nearer the equator the sun drops faster, so the golden light is shorter
@@ -1245,7 +1288,7 @@ function Tiles({ detail, width }: { detail: StopDetail; width: number }) {
   }
 
   // the square tiles with pictures together, then the small ones in pairs, so no tile sits half empty
-  const order = ['sea', 'sun', 'wind', 'moon', 'uv', 'air', 'rain', 'sunshine', 'golden', 'feels', 'hum', 'vis', 'avg'];
+  const order = ['sea', 'sun', 'wind', 'moon', 'snow', 'polar', 'uv', 'air', 'rain', 'sunshine', 'golden', 'feels', 'hum', 'vis', 'avg'];
   const rank = (n: React.ReactNode) => {
     const k = String((n as React.ReactElement)?.key ?? '');
     const i = order.indexOf(k);

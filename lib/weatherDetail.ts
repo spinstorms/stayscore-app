@@ -27,6 +27,21 @@ export type DayDetail = DayWx & {
   mm?: number;
   /** seconds of sunshine */
   sunshine?: number;
+  /** fresh snow expected that day, cm */
+  snowCm?: number;
+  /** above the Arctic or Antarctic circle: the sun never rises (polar night) or never sets (midnight sun) that day.
+   *  Open-Meteo then gives 0 or 24 hours of daylight and a "sunrise" and "sunset" of midnight (Oliver 17 Dec, Tromsø:
+   *  "the sun rises at 00:00 and sets at 00:00") */
+  polar?: 'night' | 'day';
+};
+/** snow lying on the ground (Oliver 17 Dec: Tromsø showed rain and nothing said there was already snow there) */
+export type SnowWx = {
+  /** cm on the ground: the forecast's deepest over the stay, or last year's on the same dates */
+  depthCm: number;
+  /** from last year's same dates, the stay being too far off */
+  usual: boolean;
+  /** fresh snow expected over the stay, cm (forecast only) */
+  freshCm?: number;
 };
 /** the sea off the hotel: none inland */
 export type SeaWx = {
@@ -59,6 +74,7 @@ export type StopDetail = {
   soon?: { time: string; mm: number }[];
   /** the usual high for the forecast days, from the last five years, to say how they compare */
   normalMax?: number;
+  snow?: SnowWx;
 };
 
 const UA = { 'User-Agent': 'StayOdds/1.4 (travel app)', Accept: 'application/json' };
@@ -66,6 +82,13 @@ const num = (v: unknown, d = 0) => (typeof v === 'number' && Number.isFinite(v) 
 const memo = new Map<string, { at: number; v: StopDetail | null }>();
 const lastYear = (iso: string, y = 1) => `${Number(iso.slice(0, 4)) - y}${iso.slice(4)}`.replace(/-02-29$/, '-02-28');
 const inEurope = (lat: number, lng: number) => lat > 34 && lat < 72 && lng > -25 && lng < 45;
+/** polar night or midnight sun from the day's daylight (seconds) */
+const polarOf = (daylight: unknown, rise?: string, set?: string): 'night' | 'day' | undefined => {
+  if (typeof daylight !== 'number') return undefined;
+  if (daylight <= 60) return 'night';
+  if (daylight >= 86340) return 'day';
+  return rise && set && rise === set ? (daylight > 43200 ? 'day' : 'night') : undefined;
+};
 const getJson = async (url: string) => {
   try {
     const r = await fetch(url, { headers: UA });
@@ -167,6 +190,26 @@ async function soonFor(s: WxStopInput): Promise<{ time: string; mm: number }[] |
 }
 const daysBetweenIso = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 864e5);
 
+/** snow on the ground at the hotel (Open-Meteo): the forecast's depth when the stay is close, else last year's on the
+ *  same dates (the ERA5 archive). Left out when there's none to speak of. */
+async function snowFor(s: WxStopInput, from: string, last: string, forecastEnd: string, freshCm: number): Promise<SnowWx | undefined> {
+  const depthOf = (j: any): number => {
+    const v = ((j?.hourly?.snow_depth as (number | null)[] | undefined) || []).filter((x): x is number => typeof x === 'number');
+    return v.length ? Math.max(...v) * 100 : 0;
+  };
+  if (from <= forecastEnd) {
+    const to = last < forecastEnd ? last : forecastEnd;
+    const j = await getJson(`https://api.open-meteo.com/v1/forecast?latitude=${s.lat}&longitude=${s.lng}&timezone=auto&start_date=${from}&end_date=${to}&hourly=snow_depth`);
+    const depthCm = depthOf(j);
+    if (depthCm < 1 && freshCm < 1) return undefined;
+    return { depthCm, usual: false, freshCm: freshCm >= 1 ? freshCm : undefined };
+  }
+  const end = addDaysIso(from, 6) < last ? addDaysIso(from, 6) : last;
+  const j = await getJson(`https://archive-api.open-meteo.com/v1/archive?latitude=${s.lat}&longitude=${s.lng}&timezone=auto&start_date=${lastYear(from)}&end_date=${lastYear(end)}&hourly=snow_depth`);
+  const depthCm = depthOf(j);
+  return depthCm >= 1 ? { depthCm, usual: true } : undefined;
+}
+
 export async function stopDetail(s: WxStopInput): Promise<StopDetail | null> {
   const key = `${s.lat.toFixed(2)},${s.lng.toFixed(2)},${s.checkIn},${s.checkOut}`;
   const hit = memo.get(key);
@@ -188,7 +231,7 @@ export async function stopDetail(s: WxStopInput): Promise<StopDetail | null> {
       const to = last < forecastEnd ? last : forecastEnd;
       const url =
         `https://api.open-meteo.com/v1/forecast?latitude=${s.lat}&longitude=${s.lng}&timezone=auto&start_date=${from}&end_date=${to}` +
-        `&daily=sunrise,sunset,daylight_duration,sunshine_duration,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant,apparent_temperature_max,precipitation_sum` +
+        `&daily=sunrise,sunset,daylight_duration,sunshine_duration,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant,apparent_temperature_max,precipitation_sum,snowfall_sum` +
         `&hourly=temperature_2m,weather_code,precipitation_probability,is_day,uv_index,relative_humidity_2m,visibility,wind_speed_10m,wind_direction_10m,precipitation` +
         (underway ? `&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,is_day,wind_speed_10m,wind_direction_10m,wind_gusts_10m` : '');
       const res = await fetch(url, { headers: UA });
@@ -202,11 +245,13 @@ export async function stopDetail(s: WxStopInput): Promise<StopDetail | null> {
           day.sunrise = d.sunrise?.[i] ?? undefined;
           day.sunset = d.sunset?.[i] ?? undefined;
           day.daylight = num(d.daylight_duration?.[i], 0) || undefined;
+          day.polar = polarOf(d.daylight_duration?.[i], day.sunrise, day.sunset);
           day.wind = num(d.wind_speed_10m_max?.[i]);
           day.gusts = num(d.wind_gusts_10m_max?.[i]);
           day.windDir = num(d.wind_direction_10m_dominant?.[i]);
           day.feelsMax = num(d.apparent_temperature_max?.[i]);
           day.mm = num(d.precipitation_sum?.[i]);
+          day.snowCm = num(d.snowfall_sum?.[i]);
           if (typeof d.sunshine_duration?.[i] === 'number') day.sunshine = d.sunshine_duration[i];
         });
         const h = j?.hourly;
@@ -260,6 +305,7 @@ export async function stopDetail(s: WxStopInput): Promise<StopDetail | null> {
           day.sunrise = shift(d.sunrise?.[i]);
           day.sunset = shift(d.sunset?.[i]);
           day.daylight = num(d.daylight_duration?.[i], 0) || undefined;
+          day.polar = polarOf(d.daylight_duration?.[i], day.sunrise, day.sunset);
         });
       }
     }
@@ -268,13 +314,15 @@ export async function stopDetail(s: WxStopInput): Promise<StopDetail | null> {
   }
   // the extras, side by side; any that fail just leave their tile out
   const fcTo = last < forecastEnd ? last : forecastEnd;
-  const [sea, air, soon, normalMax] = await Promise.all([
+  const freshCm = days.reduce((n, d) => n + (d.snowCm ?? 0), 0);
+  const [sea, air, soon, normalMax, snow] = await Promise.all([
     seaFor(s, from, last, today).catch(() => undefined),
     airFor(s, from, last, today).catch(() => undefined),
     underway ? soonFor(s).catch(() => undefined) : Promise.resolve(undefined),
     from <= forecastEnd && !wx.typical ? normalMaxFor(s, from, fcTo, today).catch(() => undefined) : Promise.resolve(undefined),
+    snowFor(s, from, last, forecastEnd, freshCm).catch(() => undefined),
   ]);
-  const v: StopDetail = { input: s, wx, days, hours, now, offsetSec, underway, sea, air, soon, normalMax };
+  const v: StopDetail = { input: s, wx, days, hours, now, offsetSec, underway, sea, air, soon, normalMax, snow };
   memo.set(key, { at: Date.now(), v });
   return v;
 }
@@ -303,6 +351,14 @@ export function usesMiles(): boolean {
 }
 export function showSpeed(kmh: number): { n: string; unit: string } {
   return usesMiles() ? { n: String(Math.round(kmh / 1.609)), unit: 'mph' } : { n: String(Math.round(kmh)), unit: 'km/h' };
+}
+/** snow depth: inches on a Fahrenheit phone, else cm */
+export function showSnow(cm: number): string {
+  if (usesFahrenheit()) {
+    const inch = cm / 2.54;
+    return `${inch < 1 ? '<1' : Math.round(inch)} in`;
+  }
+  return `${cm < 1 ? '<1' : Math.round(cm)} cm`;
 }
 export function showDistance(m: number): string {
   if (usesMiles()) return `${Math.round(m / 1609)} mi`;

@@ -1,0 +1,18 @@
+{n} of fresh snow expected.
+Se esperan {n} de nieve nueva.|São esperados {n} de neve fresca.|{n} de neige fraîche attendus.|{n} Neuschnee erwartet.|Previsti {n} di neve fresca.|يُتوقع تساقط {n} من الثلج الجديد.|{n}の新雪が予想されます。|Diperkirakan turun salju baru {n}.|انتظار {n} برف تازه می‌رود.|预计会有 {n} 新雪。|{n}의 새 눈이 예상됩니다.
+Expect snow on the ground: there was about {n} on these dates last year.
+Habrá nieve en el suelo: el año pasado había unos {n} en estas fechas.|Deve haver neve no chão: no ano passado havia cerca de {n} nestas datas.|Attendez-vous à de la neige au sol : il y en avait environ {n} à ces dates l'an dernier.|Rechnen Sie mit Schnee: Letztes Jahr lagen an diesen Tagen etwa {n}.|Aspettati neve a terra: l'anno scorso in queste date ce n'erano circa {n}.|توقّع وجود ثلج على الأرض: كان هناك نحو {n} في هذه التواريخ العام الماضي.|地面には雪があるでしょう。昨年の同じ時期は約{n}の積雪でした。|Siap-siap ada salju di tanah: tahun lalu pada tanggal ini sekitar {n}.|انتظار برف روی زمین را داشته باشید: پارسال در همین تاریخ‌ها حدود {n} بود.|地上可能有积雪：去年这几天积雪约 {n}。|땅에 눈이 쌓여 있을 거예요. 작년 이맘때 약 {n} 쌓였습니다.
+About {n} of snow on the ground.
+Unos {n} de nieve en el suelo.|Cerca de {n} de neve no chão.|Environ {n} de neige au sol.|Etwa {n} Schnee liegen.|Circa {n} di neve a terra.|نحو {n} من الثلج على الأرض.|積雪は約{n}です。|Sekitar {n} salju di tanah.|حدود {n} برف روی زمین.|地上积雪约 {n}。|땅에 약 {n}의 눈이 쌓여 있습니다.
+Snow
+Nieve|Neve|Neige|Schnee|Neve|الثلج|雪|Salju|برف|雪|눈
+on the ground
+en el suelo|no chão|au sol|liegt|a terra|على الأرض|積雪|di tanah|روی زمین|积雪|쌓인 눈
+fresh snow expected
+nieve nueva prevista|neve fresca prevista|neige fraîche attendue|Neuschnee erwartet|neve fresca prevista|ثلج جديد متوقع|新雪の予報|salju baru diperkirakan|برف تازه در راه است|预计新雪|새 눈 예보
+Last year on these dates.
+El año pasado en estas fechas.|No ano passado, nestas datas.|L'an dernier à ces dates.|Letztes Jahr an diesen Tagen.|L'anno scorso in queste date.|العام الماضي في هذه التواريخ.|昨年の同じ時期。|Tahun lalu pada tanggal ini.|پارسال در همین تاریخ‌ها.|去年这几天。|작년 이맘때.
+Deep snow. Pack snow boots.
+Nieve profunda. Lleva botas de nieve.|Neve profunda. Leve botas de neve.|Neige épaisse. Prévoyez des bottes de neige.|Tiefer Schnee. Schneestiefel einpacken.|Neve alta. Porta gli stivali da neve.|ثلج كثيف. احزم أحذية الثلج.|深い雪です。スノーブーツを持って行きましょう。|Salju tebal. Bawa sepatu bot salju.|برف عمیق. چکمهٔ برف بردارید.|积雪很深，带上雪地靴。|눈이 깊어요. 방한 부츠를 챙기세요.
+Pack boots with good grip.
+Lleva botas con buen agarre.|Leve botas com boa aderência.|Prévoyez des chaussures qui accrochent bien.|Schuhe mit gutem Profil einpacken.|Porta scarpe con una buona presa.|احزم أحذية جيدة الثبات.|滑りにくい靴を持って行きましょう。|Bawa sepatu bot yang tidak licin.|کفش با چسبندگی خوب بردارید.|带上防滑的靴子。|미끄럼 방지 부츠를 챙기세요.

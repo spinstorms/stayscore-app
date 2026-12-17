@@ -133,13 +133,19 @@ export function DateRangePicker({
             <Ionicons name="chevron-forward" size={22} color={colors.inkPrimary} />
           </Pressable>
         </View>
-        <View style={styles.grid}>
+        {/* one row per week, seven equal columns: a wrapped grid of 1/7 widths could round past the full width and
+            push Sunday onto its own line, so every date sat a day early (Oliver 17 Dec: 18 Dec showed as a Tuesday) */}
+        <View style={styles.row}>
           {DOW.map((d) => (
-            <Text key={d} style={[styles.dow, { color: colors.inkSecondary }]}>
+            <Text key={d} style={[styles.dow, { color: colors.inkSecondary }]} numberOfLines={1}>
               {d}
             </Text>
           ))}
-          {cells.map((d, i) => {
+        </View>
+        {Array.from({ length: Math.ceil(cells.length / 7) }, (_, w) => (
+        <View key={`w${w}`} style={styles.row}>
+          {Array.from({ length: 7 }, (_, k) => cells[w * 7 + k] ?? null).map((d, k) => {
+            const i = w * 7 + k;
             if (!d) return <View key={`e${i}`} style={styles.cell} />;
             const past = d < todayIso;
             const isEdge = d === start || d === end;
@@ -171,6 +177,7 @@ export function DateRangePicker({
             );
           })}
         </View>
+        ))}
         <Pressable
           disabled={!start || !end}
           onPress={() => {
@@ -195,9 +202,9 @@ const styles = StyleSheet.create({
   hint: { fontSize: 13.5, marginTop: 4, marginBottom: 10 },
   monthRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 },
   month: { fontSize: 16, fontWeight: '800' },
-  grid: { flexDirection: 'row', flexWrap: 'wrap' },
-  dow: { width: `${100 / 7}%`, textAlign: 'center', fontSize: 12, fontWeight: '700', paddingVertical: 4 },
-  cell: { width: `${100 / 7}%`, aspectRatio: 1.15, alignItems: 'center', justifyContent: 'center', borderRadius: 10 },
+  row: { flexDirection: 'row' },
+  dow: { flex: 1, flexBasis: 0, textAlign: 'center', fontSize: 12, fontWeight: '700', paddingVertical: 4 },
+  cell: { flex: 1, flexBasis: 0, aspectRatio: 1.15, alignItems: 'center', justifyContent: 'center', borderRadius: 10 },
   edge: { backgroundColor: '#E8501A' },
   day: { fontSize: 15, fontWeight: '600' },
   done: { backgroundColor: '#E8501A', borderRadius: 16, paddingVertical: 14, alignItems: 'center', marginTop: 12 },
