@@ -177,16 +177,24 @@ export interface FlightSchedule {
   arriveTime: string | null;
   /** aircraft type when the lookup knows it ("B789") */
   aircraft?: string | null;
+  /** 'matched': the times that weekday flies; 'usual': the most common times (they can differ by day) */
+  day?: 'matched' | 'usual';
+  /** the airline flies this number at different times on different days */
+  varies?: boolean;
 }
-const SCHED_KEY = 'stayodds_flight_sched_v1';
+// v2: times per weekday (v1 kept one sample day's times for every date: BA612 said 11:40 on a Friday, Oliver 17 Dec 2026)
+const SCHED_KEY = 'stayodds_flight_sched_v2';
 
 /**
  * The usual departure and arrival times for a flight number (local airport times), asked only when someone
  * types the flight number into a trip. Shared and cached on the server for 60 days, and on the phone too.
  */
-export async function fetchFlightSchedule(carrier?: string | null): Promise<FlightSchedule | null> {
-  const flight = normaliseFlightNumber(carrier);
-  if (!flight) return null;
+export async function fetchFlightSchedule(carrier?: string | null, date?: string | null): Promise<FlightSchedule | null> {
+  const flight0 = normaliseFlightNumber(carrier);
+  if (!flight0) return null;
+  const day = date && /^\d{4}-\d{2}-\d{2}/.test(date) ? date.slice(0, 10) : null;
+  // cached per weekday: a flight's times can differ by day
+  const flight = day ? `${flight0}@${new Date(`${day}T12:00:00Z`).getUTCDay()}` : flight0;
   let local: Record<string, { at: number; s: FlightSchedule | null }> = {};
   try {
     local = JSON.parse((await AsyncStorage.getItem(SCHED_KEY)) || '{}') || {};
@@ -198,7 +206,7 @@ export async function fetchFlightSchedule(carrier?: string | null): Promise<Flig
     // 8 s at most (a weak signal used to leave the spinner going and the free route lookup never ran)
     const ctl = new AbortController();
     const timer = setTimeout(() => ctl.abort(), 8000);
-    const r = await fetch(`${URL_BASE}?mode=schedule&flight=${flight}`, { ...AUTH, signal: ctl.signal }).finally(() => clearTimeout(timer));
+    const r = await fetch(`${URL_BASE}?mode=schedule&flight=${flight0}${day ? `&date=${day}` : ''}`, { ...AUTH, signal: ctl.signal }).finally(() => clearTimeout(timer));
     const j = r.ok ? await r.json() : null;
     if (!j) return null;
     const s: FlightSchedule | null = j.status === 'schedule' && j.departTime ? j : null;
@@ -298,37 +306,51 @@ export interface RouteFlight {
   days: number;
   aircraft?: string | null;
 }
-const ROUTE_KEY = 'stayodds_flight_routes_by_airports_v1';
+// v2: per route AND date, with that date's own timetable (v1 kept "usual" times for any date)
+const ROUTE_KEY = 'stayodds_flight_routes_by_date_v2';
+
+/** why there are no times: the app then says "check with your airline", never a guess */
+export type RouteMiss = 'cap_reached' | 'not_yet' | 'plan' | 'not_found' | 'past' | 'need_date' | 'offline';
+export type RouteAnswer = { flights: RouteFlight[] } | { flights: null; reason: RouteMiss };
 
 /**
- * Every flight on a route (LHR → BKK) with its usual local times, so you pick yours instead of typing it
- * (Oliver 15 Dec 2026). One shared lookup per route on the server, kept 60 days, and kept 30 days on the phone.
- * Times are the usual ones; not every flight runs every day, so the app says to check against the booking.
+ * Every flight on a route on one date, with that date's timetable (Oliver 17 Dec 2026: "No guesses ever"). Kept 12
+ * hours on the phone per route and date. No answer means no times: the reason says why.
  */
-export async function fetchRouteFlights(from?: string | null, to?: string | null): Promise<RouteFlight[] | null> {
+export async function fetchRouteFlights(from?: string | null, to?: string | null, date?: string | null): Promise<RouteAnswer | null> {
   const a = (from || '').trim().toUpperCase();
   const b = (to || '').trim().toUpperCase();
   if (!/^[A-Z]{3}$/.test(a) || !/^[A-Z]{3}$/.test(b) || a === b) return null;
-  const key = `${a}${b}`;
-  let local: Record<string, { at: number; f: RouteFlight[] | null }> = {};
+  const day = date && /^\d{4}-\d{2}-\d{2}/.test(date) ? date.slice(0, 10) : null;
+  if (!day) return { flights: null, reason: 'need_date' };
+  const key = `${a}${b}@${day}`;
+  let local: Record<string, { at: number; f: RouteFlight[] }> = {};
   try {
     local = JSON.parse((await AsyncStorage.getItem(ROUTE_KEY)) || '{}') || {};
   } catch {}
   const hit = local[key];
-  if (hit && Date.now() - hit.at < (hit.f?.length ? 30 * 24 : 6) * HOUR) return hit.f;
+  if (hit && Date.now() - hit.at < 12 * HOUR) return { flights: hit.f };
   try {
     const ctl = new AbortController();
-    const timer = setTimeout(() => ctl.abort(), 10000);
-    const r = await fetch(`${URL_BASE}?mode=route&from=${a}&to=${b}`, { ...AUTH, signal: ctl.signal }).finally(() => clearTimeout(timer));
+    const timer = setTimeout(() => ctl.abort(), 12000);
+    const r = await fetch(`${URL_BASE}?mode=route&from=${a}&to=${b}&date=${day}`, { ...AUTH, signal: ctl.signal }).finally(() => clearTimeout(timer));
     const j = r.ok ? await r.json() : null;
-    if (!j) return null;
-    const f: RouteFlight[] | null = j.status === 'route' && Array.isArray(j.flights) && j.flights.length ? j.flights : null;
-    if (f || j.reason === 'not_found') {
-      local[key] = { at: Date.now(), f };
+    if (!j) return { flights: null, reason: 'offline' };
+    if (j.status === 'route' && Array.isArray(j.flights) && j.flights.length) {
+      local[key] = { at: Date.now(), f: j.flights };
       AsyncStorage.setItem(ROUTE_KEY, JSON.stringify(local)).catch(() => {});
+      return { flights: j.flights };
     }
-    return f;
+    const reason: RouteMiss = ['cap_reached', 'not_yet', 'plan', 'not_found', 'past', 'need_date'].includes(j.reason) ? j.reason : 'offline';
+    return { flights: null, reason };
   } catch {
-    return null;
+    return { flights: null, reason: 'offline' };
   }
+}
+
+/** what to say when there are no times for that date */
+export function routeMissText(reason: RouteMiss): string {
+  if (reason === 'need_date') return 'Add the date to see the flights and their times.';
+  if (reason === 'not_found') return 'No flights found on this route that day. Check with your airline.';
+  return 'Sorry, we can’t get the correct times for this date. Please check with your airline.';
 }

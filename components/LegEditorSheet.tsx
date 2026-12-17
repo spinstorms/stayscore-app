@@ -5,7 +5,7 @@ import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, Sc
 import { Text, TextInput } from '../lib/TText';
 import { airportByCode, estimateFlightMinutes } from '../lib/airports';
 import { lookupFlightRoute, normaliseFlightNumber } from '../lib/flightLookup';
-import { fetchFlightSchedule, fetchRouteFlights, type RouteFlight } from '../lib/flightStatus';
+import { fetchFlightSchedule, fetchRouteFlights, routeMissText, type RouteFlight, type RouteMiss } from '../lib/flightStatus';
 import { AirlineBadge } from './AirlineBadge';
 import { isDemoFlight, isDemoLeg } from '../lib/demoTrip';
 import { HOME_ZONES, homeZoneLabel, legTimes, parseDurationMinutes } from '../lib/homeTime';
@@ -224,7 +224,7 @@ export default function LegEditorSheet({
     if (!force && userAirports && normTime(f.departTime) && normTime(f.arriveTime)) return;
     setBusy(true);
     setSchedOffer(null);
-    const sch = await fetchFlightSchedule(flightNo);
+    const sch = await fetchFlightSchedule(flightNo, normDate(f.date) || null);
     const r = sch?.fromCode && sch?.toCode ? null : await lookupFlightRoute(flightNo);
     setBusy(false);
     // the flight number was changed (or another leg opened) while we waited: this answer is for something else
@@ -262,7 +262,24 @@ export default function LegEditorSheet({
     if (sch?.aircraft && !f.aircraft) {
       setF((cur) => (cur && normaliseFlightNumber(cur.carrier) === flightNo && !cur.aircraft ? { ...cur, aircraft: aircraftName(sch.aircraft) } : cur));
     }
-    if (sch?.departTime && sch.arriveTime) {
+    // times only when the airline's data has this flight on this exact date; never another day's times
+    // (Oliver 17 Dec 2026: "You're literally creating a fake time for a flight that people rely on")
+    let datedTimes = sch?.day === 'matched' && Boolean(sch.departTime && sch.arriveTime);
+    const day = normDate(f.date) || null;
+    if (sch && !datedTimes && from && to) {
+      const ans = await fetchRouteFlights(from, to, day);
+      if (liveFlight.current !== flightNo) return;
+      const mine = ans?.flights?.find((x) => x.flight === flightNo);
+      if (mine) {
+        sch.departTime = mine.departTime;
+        sch.arriveTime = mine.arriveTime;
+        sch.day = 'matched';
+        datedTimes = true;
+      } else if (!normTime(f.departTime)) {
+        notes.push(t(routeMissText(ans && !ans.flights ? ans.reason : 'not_found')));
+      }
+    } else if (!datedTimes && !normTime(f.departTime)) notes.push(t(routeMissText(day ? 'not_found' : 'need_date')));
+    if (sch && datedTimes && sch.departTime && sch.arriveTime) {
       const typedDep = normTime(f.departTime);
       const typedArr = normTime(f.arriveTime);
       if (!typedDep) {
@@ -275,19 +292,33 @@ export default function LegEditorSheet({
               }
             : cur
         );
-        notes.push(t('Usual times filled in.'));
+        // times we filled in follow the date: change the day and they are looked up again
+        autoTimes.current = `${sch.departTime}|${sch.arriveTime}`;
+        notes.push(t('Times for that date filled in.'));
       } else if (typedDep !== sch.departTime || (typedArr && typedArr !== sch.arriveTime)) {
         setSchedOffer({ departTime: sch.departTime, arriveTime: sch.arriveTime });
-        notes.push(t('Its usual times are {dep} → {arr}.', { dep: sch.departTime, arr: sch.arriveTime }));
+        notes.push(t('On that date it is timetabled {dep} → {arr}.', { dep: sch.departTime, arr: sch.arriveTime }));
       }
     }
     if (notes.length) setRouteNote(`${notes.join(' ')} ${t('Check against your booking.')}`);
     else if (force && from && to) {
       // found, and it matches what's already there: say so (this used to say "Couldn't find")
-      const times = sch?.departTime && sch.arriveTime ? ` ${sch.departTime} → ${sch.arriveTime}` : '';
+      const times = datedTimes ? ` ${sch!.departTime} → ${sch!.arriveTime}` : '';
       setRouteNote(t('{flight} found: {from} → {to}{times}. It matches your details.', { flight: flightNo, from, to, times }));
     } else if (force) setRouteNote(t('Couldn’t find {flight}. Add the airports from your booking.', { flight: flightNo }));
   };
+  // the times the lookup filled in (not typed): a new date looks them up again for that weekday
+  const autoTimes = useRef<string | null>(null);
+  const legDate = f ? normDate(f.date) : '';
+  useEffect(() => {
+    if (!f || !flightNo || !flying || !legDate || !autoTimes.current) return;
+    if (`${normTime(f.departTime)}|${normTime(f.arriveTime)}` !== autoTimes.current) return;
+    setF((cur) => (cur ? { ...cur, departTime: '', arriveTime: '' } : cur));
+    autoTimes.current = null;
+    const tm = setTimeout(() => void findRoute(false), 300);
+    return () => clearTimeout(tm);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [legDate]);
   useEffect(() => {
     // "BA8" and "BA80" are real flights on other routes: don't look up a number that is still being typed
     if (!flightNo || !flying || !/\d{3}/.test(flightNo)) return;
@@ -301,21 +332,26 @@ export default function LegEditorSheet({
    * yours instead of guessing (Oliver 15 Dec 2026). One shared, cached lookup per route.
    */
   const [routeFlights, setRouteFlights] = useState<RouteFlight[] | null>(null);
+  const [routeMiss, setRouteMiss] = useState<RouteMiss | null>(null);
   const [routeBusy, setRouteBusy] = useState(false);
+  // the date is part of the search: flights and times are that day's own (Oliver 17 Dec 2026: "No guesses ever")
   const routeKey = f && f.mode === 'flight' && airportByCode(f.fromCode) && airportByCode(f.toCode) && f.fromCode.toUpperCase() !== f.toCode.toUpperCase()
-    ? `${f.fromCode.toUpperCase()}${f.toCode.toUpperCase()}`
+    ? `${f.fromCode.toUpperCase()}${f.toCode.toUpperCase()}@${normDate(f.date) || ''}`
     : null;
   const liveRoute = useRef<string | null>(null);
   liveRoute.current = routeKey;
   const demoFlight = Boolean(f && isDemoLeg(f as never) && isDemoFlight(f.carrier, normDate(f.date)));
   useEffect(() => {
     setRouteFlights(null);
+    setRouteMiss(null);
     if (!routeKey || demoFlight) return;
     const tm = setTimeout(async () => {
       setRouteBusy(true);
-      const list = await fetchRouteFlights(routeKey.slice(0, 3), routeKey.slice(3));
+      const ans = await fetchRouteFlights(routeKey.slice(0, 3), routeKey.slice(3, 6), routeKey.slice(7) || null);
       setRouteBusy(false);
-      if (liveRoute.current === routeKey) setRouteFlights(list);
+      if (liveRoute.current !== routeKey || !ans) return;
+      setRouteFlights(ans.flights);
+      setRouteMiss(ans.flights ? null : ans.reason);
     }, 600);
     return () => clearTimeout(tm);
   }, [routeKey, demoFlight]);
@@ -328,13 +364,14 @@ export default function LegEditorSheet({
         ? {
             ...cur,
             carrier: `${x.flight.slice(0, 2)} ${x.flight.slice(2)}`,
+            // that date's own timetable
             departTime: x.departTime,
             arriveTime: x.arriveTime,
             aircraft: cur.aircraft || (x.aircraft ? aircraftName(x.aircraft) : cur.aircraft),
           }
         : cur
     );
-    setRouteNote(t('Usual times for {flight} filled in. Not every flight runs every day: check against your booking.', { flight: `${x.flight.slice(0, 2)} ${x.flight.slice(2)}` }));
+    setRouteNote(t('Times for that date filled in.'));
   };
 
   // live preview: typed arrival wins, then flight length, then a typical time for the distance
@@ -497,6 +534,9 @@ export default function LegEditorSheet({
               </View>
             ) : null}
 
+            {flying && routeKey && routeMiss && !flightNo ? (
+              <Text style={{ color: c.sub, fontSize: 13, lineHeight: 18 }}>{t(routeMissText(routeMiss))}</Text>
+            ) : null}
             {flying && routeKey && (routeBusy || (routeFlights && (!flightNo || routeFlights.some((x) => x.flight === flightNo)))) ? (
               <View style={{ gap: 6 }}>
                 {label(t('Flights on this route'))}
@@ -524,6 +564,7 @@ export default function LegEditorSheet({
                         <AirlineBadge carrier={x.flight} height={24} />
                       </View>
                       <View style={{ flex: 1, minWidth: 0 }}>
+                        {/* that date's own timetable */}
                         <Text style={{ color: c.ink, fontSize: 16, fontWeight: '900' }} numberOfLines={1}>
                           {x.departTime} → {x.arriveTime}
                           {x.days > 0 ? <Text style={{ color: c.orange, fontSize: 12, fontWeight: '900' }}>{` +${x.days}`}</Text> : null}

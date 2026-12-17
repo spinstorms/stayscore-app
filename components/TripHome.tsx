@@ -229,6 +229,14 @@ export function TripHome() {
   const [askOpen, setAskOpen] = useState(false);
   const [askQuery, setAskQuery] = useState('');
   const askable = (q: string) => ai.available && q.trim().split(/\s+/).length >= 3;
+  // one box for both (Oliver 17 Dec 2026: "a double use of that button"): a trip ("a week in Thailand in March",
+  // "10 nights Japan and Bali") opens Plan it like Uncharted Itinerary; a hotel wish still goes to Ask StayOdds
+  const tripLike = (q: string) =>
+    q.trim().split(/\s+/).length >= 2 && /\b(week|weeks|fortnight|nights?|days?|trip|itinerary|route|plan|honeymoon|tour|road ?trip|holiday|getaway|then)\b/i.test(q);
+  const openPlan = (q: string) => {
+    lightImpact();
+    router.push({ pathname: '/plan-like-oliver', params: { q: q.trim() } } as never);
+  };
   // the hint is picked by the field's real width, so it's never cut to "3…" (Duo outer screen, 4 Dec)
   const [searchW, setSearchW] = useState(0);
   const [query, setQuery] = useState(initial);
@@ -528,12 +536,13 @@ export function TripHome() {
               // "quiet beach hotel for two" (QA 12 Dec 2026, iPad)
               const typed = e?.nativeEvent?.text ?? text;
               if (typed !== text) setText(typed);
-              if (askable(typed)) openAsk(typed);
+              if (tripLike(typed)) openPlan(typed);
+              else if (askable(typed)) openAsk(typed);
               else run(typed);
             }}
             onLayout={(e) => setSearchW(e.nativeEvent.layout.width)}
             placeholder={
-              ai.available ? (searchW >= 300 || (searchW === 0 && width >= 430) ? t('Ask: quiet beach hotel for two in May') : t('Ask: quiet beach hotel in May'))
+              ai.available ? (searchW >= 300 || (searchW === 0 && width >= 430) ? t('Plan a trip: a week in Thailand in March') : t('A week in Thailand in March'))
                 : searchW === 0 ? (width < 430 ? t('Maldives in Jan, Bulgari, 3 Keys') : t('Maldives in Jan, Bulgari, 3 MICHELIN Keys'))
                 : searchW >= 345 ? t('Maldives in Jan, Bulgari, 3 MICHELIN Keys')
                 : searchW >= 280 ? t('Maldives in Jan, Bulgari, 3 Keys')
@@ -551,11 +560,11 @@ export function TripHome() {
             style={[styles.searchPillAction, { backgroundColor: '#E8501A' }]}
             accessibilityRole="button"
             onPress={() =>
-              askable(text) ? openAsk(text) : text.trim() && text.trim() !== query ? run(text) : run(nextSurprise(query, hotels))
+              tripLike(text) ? openPlan(text) : askable(text) ? openAsk(text) : text.trim() && text.trim() !== query ? run(text) : run(nextSurprise(query, hotels))
             }
           >
             <Text style={styles.searchPillActionText}>
-              {askable(text) || (text.trim() && text.trim() !== query) ? t('Ask') : t('Surprise')}
+              {tripLike(text) ? t('Plan') : askable(text) || (text.trim() && text.trim() !== query) ? t('Ask') : t('Surprise')}
             </Text>
           </Pressable>
         </View>

@@ -1,0 +1,6 @@
+Add the times from your booking.
+Añade los horarios de tu reserva.|Adicione os horários da sua reserva.|Ajoutez les horaires de votre réservation.|Trag die Zeiten aus deiner Buchung ein.|Aggiungi gli orari della tua prenotazione.|أضف الأوقات من حجزك.|予約の時刻を入力してください。|Tambahkan jam dari pemesananmu.|زمان‌ها را از رزروتان وارد کنید.|请填写预订中的时间。|예약 내역의 시간을 넣어 주세요.
+Times for that date filled in.
+Horarios de esa fecha añadidos.|Horários dessa data preenchidos.|Horaires de cette date ajoutés.|Zeiten für dieses Datum eingetragen.|Orari di quella data inseriti.|تمت إضافة أوقات ذلك التاريخ.|その日の時刻を入力しました。|Jam untuk tanggal itu sudah diisi.|زمان‌های آن تاریخ وارد شد.|已填入该日期的时间。|그 날짜의 시간을 넣었어요.
+On that date it is timetabled {dep} → {arr}.
+Ese día está programado {dep} → {arr}.|Nessa data está programado {dep} → {arr}.|Ce jour-là, il est prévu {dep} → {arr}.|An diesem Tag ist er für {dep} → {arr} geplant.|Quel giorno è previsto {dep} → {arr}.|في ذلك التاريخ موعدها {dep} → {arr}.|その日の時刻表は {dep} → {arr} です。|Pada tanggal itu jadwalnya {dep} → {arr}.|در آن تاریخ زمان‌بندی آن {dep} → {arr} است.|该日期的时刻为 {dep} → {arr}。|그날 시간표는 {dep} → {arr}이에요.

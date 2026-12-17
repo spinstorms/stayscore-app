@@ -86,7 +86,7 @@ export async function addFamilyFlight(input: { who: string; flight: string; date
   if (!date) return { ok: false, reason: 'Add the date they fly, like 20 Dec.' };
   const tm = /^(\d{1,2})[:.]?(\d{2})$/.exec((input.time || '').trim());
   const typedTime = tm && +tm[1] < 24 && +tm[2] < 60 ? `${tm[1].padStart(2, '0')}:${tm[2]}` : undefined;
-  const sch = await fetchFlightSchedule(flight).catch(() => null);
+  const sch = await fetchFlightSchedule(flight, date).catch(() => null);
   const route = sch?.fromCode && sch?.toCode ? null : await lookupFlightRoute(flight).catch(() => null);
   const fromCode = sch?.fromCode || route?.fromCode;
   const toCode = sch?.toCode || route?.toCode;
@@ -100,8 +100,9 @@ export async function addFamilyFlight(input: { who: string; flight: string; date
     date,
     fromCode: fromCode.toUpperCase(),
     toCode: toCode.toUpperCase(),
-    departTime: typedTime || sch?.departTime || undefined,
-    arriveTime: typedTime ? undefined : sch?.arriveTime || undefined,
+    // only that date's own timetable, never another day's times
+    departTime: typedTime || (sch?.day === 'matched' ? sch.departTime : null) || undefined,
+    arriveTime: typedTime ? undefined : (sch?.day === 'matched' ? sch.arriveTime : null) || undefined,
     aircraft: sch?.aircraft || undefined,
   };
   if (!f.arriveTime) {
