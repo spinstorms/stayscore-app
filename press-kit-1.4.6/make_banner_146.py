@@ -56,6 +56,9 @@ def banner():
     old.put(img, a, 1810, 470, 45)
     b = sized(PHONE, "widget-maker.png", 960, 2)
     old.put(img, b, 1420, 560, 45)
+    # Apple Watch, bottom left beside the folded Duo: the Travel page (TG917), captured 14 Dec on the Watch Ultra 4 simulator
+    w = old.device(old.WATCH, old.SRC / "watch-travel-tg917-0900.png", 470, -6)
+    old.put(img, w, 580, H - w.height - 100, 40, 170)
     # headline, left
     x0, y0, size = 100, 100, 112
     icon = Image.open(HERE.parent / "assets" / "images" / "icon.png").convert("RGBA").resize((110, 110), Image.LANCZOS)
