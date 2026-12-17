@@ -4,7 +4,10 @@ import { useImage } from 'expo-image';
 import { router, Stack } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Animated, BackHandler, Easing, Image, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
-import { addFamilyFlight, loadFamilyFlights, removeFamilyFlight } from '../lib/familyFlights';
+import { addFamilyFlight, loadFamilyFlights, parseFlightDate, removeFamilyFlight } from '../lib/familyFlights';
+import { addFlightToTrip, lookupMyFlight, matchTrip, removeFlightFromTrips, type TripMatch } from '../lib/flightTrips';
+import { readTripMeta as readMetaForAdd } from '../lib/demoTrip';
+import type { TripCollection } from '../lib/store';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Clipboard from 'expo-clipboard';
 import ViewShot from 'react-native-view-shot';
@@ -1017,13 +1020,13 @@ function FeaturesButton() {
   );
 }
 
-function AddFlightBar() {
+function AddFlightBar({ onPress }: { onPress: () => void }) {
   const { s, p } = useFS();
   return (
     <Pressable
       onPress={() => {
         lightImpact();
-        router.push({ pathname: '/my-trips', params: { add: 'flight' } } as never);
+        onPress();
       }}
       accessibilityRole="button"
       accessibilityLabel="Add a flight"
@@ -1035,7 +1038,7 @@ function AddFlightBar() {
       <View style={{ flex: 1 }}>
         <Text style={s.addTitle}>Add a flight</Text>
         <Text style={s.small} numberOfLines={1}>
-          Booking email, screenshot or calendar
+          Flight number and date, or a booking email
         </Text>
       </View>
       <Ionicons name="chevron-forward" size={18} color={p.SUB} />
@@ -1142,6 +1145,213 @@ function AddFamilySheet({ visible, onClose, onAdded }: { visible: boolean; onClo
   );
 }
 
+/** web has no Alert buttons: the browser's own confirm */
+function askDelete(title: string, body: string, yes: string, onYes: () => void) {
+  if (WEB) {
+    if (typeof window !== 'undefined' && window.confirm(`${title}\n\n${body}`)) onYes();
+    return;
+  }
+  Alert.alert(title, body, [
+    { text: 'Cancel', style: 'cancel' },
+    { text: yes, style: 'destructive', onPress: onYes },
+  ]);
+}
+
+/** swipe a flight left for Delete (Oliver 17 Dec); a long swipe asks straight away */
+function SwipeToDelete({ children, onDelete, label }: { children: React.ReactNode; onDelete: () => void; label: string }) {
+  const W = 96;
+  const x = useRef(new Animated.Value(0)).current;
+  const open = useRef(false);
+  const del = useRef(onDelete);
+  del.current = onDelete;
+  const snap = useCallback(
+    (to: number) => {
+      open.current = to !== 0;
+      Animated.spring(x, { toValue: to, useNativeDriver: !WEB, bounciness: 0, speed: 22 }).start();
+    },
+    [x],
+  );
+  const pan = useMemo(() => {
+    const wants = (_: unknown, g: { dx: number; dy: number }) => Math.abs(g.dx) > 12 && Math.abs(g.dx) > Math.abs(g.dy) * 1.6 && (g.dx < 0 || open.current);
+    return PanResponder.create({
+      onMoveShouldSetPanResponder: wants,
+      onMoveShouldSetPanResponderCapture: wants,
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderMove: (_, g) => x.setValue(Math.min(0, Math.max(-W * 2, (open.current ? -W : 0) + g.dx))),
+      onPanResponderRelease: (_, g) => {
+        const pos = (open.current ? -W : 0) + g.dx;
+        if (pos < -W * 1.6) {
+          snap(0);
+          del.current();
+        } else snap(pos < -W / 2 ? -W : 0);
+      },
+      onPanResponderTerminate: () => snap(open.current ? -W : 0),
+    });
+  }, [x, snap]);
+  const shown = x.interpolate({ inputRange: [-24, -4], outputRange: [1, 0], extrapolate: 'clamp' });
+  return (
+    <View>
+      <Animated.View style={[StyleSheet.absoluteFill, { flexDirection: 'row', justifyContent: 'flex-end', opacity: shown }]}>
+        <Pressable
+          onPress={() => {
+            lightImpact();
+            snap(0);
+            del.current();
+          }}
+          accessibilityRole="button"
+          accessibilityLabel={`Delete ${label}`}
+          style={({ pressed }) => ({ width: W - 8, borderRadius: 20, backgroundColor: '#DC2626', alignItems: 'center', justifyContent: 'center', gap: 4, opacity: pressed ? 0.8 : 1 })}
+        >
+          <Ionicons name="trash" size={22} color="#FFFFFF" />
+          <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '900' }}>Delete</Text>
+        </Pressable>
+      </Animated.View>
+      <Animated.View style={{ transform: [{ translateX: x }] }} {...pan.panHandlers}>
+        {children}
+      </Animated.View>
+    </View>
+  );
+}
+
+/** your own flight from its number and date; it goes into the trip those dates belong to (lib/flightTrips.ts) */
+function AddMyFlightSheet({ visible, onClose, onAdded, trips, nameOf }: { visible: boolean; onClose: () => void; onAdded: (key: string) => void; trips: TripCollection[]; nameOf: (stopId: string) => string }) {
+  const { s, p } = useFS();
+  const [flight, setFlight] = useState('');
+  const [date, setDate] = useState('');
+  const [leaves, setLeaves] = useState('');
+  const [lands, setLands] = useState('');
+  const [needTimes, setNeedTimes] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  /** no trip on those dates: pick one */
+  const [choose, setChoose] = useState(false);
+  const insets = useSafeAreaInsets();
+  const { height: winH } = useWindowDimensions();
+  const dateRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const leavesRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const landsRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const own = trips.filter((t) => t.id !== 'trip_showcase_asia_maldives');
+  useEffect(() => {
+    if (!visible) return;
+    setFlight(''); setDate(''); setLeaves(''); setLands(''); setNeedTimes(false); setErr(null); setBusy(false); setChoose(false);
+  }, [visible]);
+  const place = async (m: TripMatch, leg: import('../lib/tripExport').TransportLeg) => {
+    const go = () => void addFlightToTrip(m, leg).then(() => onAdded(flightLegKey(leg)));
+    const old = m.existing;
+    if (old && old.mode === 'flight' && flightLegKey(old) !== flightLegKey(leg) && old.carrier) {
+      const msg = `${m.tripName} already has ${old.carrier.toUpperCase()} as ${m.where}.`;
+      if (WEB) {
+        if (typeof window !== 'undefined' && window.confirm(`${msg} Replace it with ${leg.carrier}?`)) go();
+        return;
+      }
+      Alert.alert(`Replace ${old.carrier.toUpperCase()}?`, `${msg} ${leg.carrier} takes its place.`, [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Replace', onPress: go },
+      ]);
+      return;
+    }
+    go();
+  };
+  const submit = async (pickTrip?: TripCollection) => {
+    if (busy) return;
+    lightImpact();
+    setBusy(true);
+    setErr(null);
+    const r = await lookupMyFlight({ flight, date, leaves, lands }).catch(() => ({ ok: false as const, reason: 'Something went wrong. Try again.', needTimes: false }));
+    if (!r.ok) {
+      setBusy(false);
+      setErr(r.reason);
+      if (r.needTimes) {
+        setNeedTimes(true);
+        setTimeout(() => leavesRef.current?.focus(), 100);
+      }
+      return;
+    }
+    const meta = readMetaForAdd(await AsyncStorage.getItem(META_KEY).catch(() => null));
+    const iso = r.leg.date || parseFlightDate(date) || '';
+    const m = pickTrip ? matchTrip(iso, [pickTrip], meta, nameOf, true) : matchTrip(iso, own, meta, nameOf);
+    setBusy(false);
+    if (!m) {
+      if (!own.length) {
+        setErr('Make a trip first, then add its flights here.');
+        return;
+      }
+      setChoose(true);
+      setErr(`None of your trips is on ${iso.split('-').reverse().slice(0, 2).join('/')}. Which trip is it for?`);
+      return;
+    }
+    await place(m, r.leg);
+  };
+  const input = [s.famInput, { color: p.INK, borderColor: p.LINE, backgroundColor: p.TILE }];
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} supportedOrientations={['portrait', 'landscape']}>
+      <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'flex-start', padding: 20, paddingTop: Math.max(insets.top + 12, Math.round(winH * 0.06)) }}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close" />
+        <View style={[s.famSheet, { backgroundColor: p.CARD, borderColor: p.LINE }]}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <View style={s.addPlus}>
+              <Ionicons name="airplane" size={18} color="#FFFFFF" />
+            </View>
+            <Text style={[s.emptyTitle, { flex: 1 }]}>Add a flight</Text>
+            <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" hitSlop={10} style={s.cardClose}>
+              <Ionicons name="close" size={20} color={p.INK} />
+            </Pressable>
+          </View>
+          <Text style={[s.small, { marginTop: 8 }]}>We find the route and that day's times from the flight number, and add it to the trip on those dates.</Text>
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <View style={{ flex: 1 }}>
+              <Text style={s.famLabel}>FLIGHT</Text>
+              <TextInput value={flight} onChangeText={setFlight} placeholder="BA 612" placeholderTextColor={p.SUB} autoCapitalize="characters" autoCorrect={false} autoFocus returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => dateRef.current?.focus()} style={input} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={s.famLabel}>DATE</Text>
+              <TextInput ref={dateRef} value={date} onChangeText={(t) => { setDate(t); setChoose(false); }} placeholder="20 Dec" placeholderTextColor={p.SUB} autoCorrect={false} returnKeyType="go" onSubmitEditing={() => void submit()} style={input} />
+            </View>
+          </View>
+          {needTimes ? (
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <View style={{ flex: 1 }}>
+                <Text style={s.famLabel}>LEAVES (LOCAL)</Text>
+                <TextInput ref={leavesRef} value={leaves} onChangeText={setLeaves} placeholder="hh:mm" placeholderTextColor={p.SUB} keyboardType="numbers-and-punctuation" returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => landsRef.current?.focus()} style={input} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={s.famLabel}>LANDS (LOCAL)</Text>
+                <TextInput ref={landsRef} value={lands} onChangeText={setLands} placeholder="hh:mm" placeholderTextColor={p.SUB} keyboardType="numbers-and-punctuation" returnKeyType="go" onSubmitEditing={() => void submit()} style={input} />
+              </View>
+            </View>
+          ) : null}
+          {err ? <Text style={[s.small, { color: choose ? p.INK : '#DC2626', marginTop: 10, fontWeight: choose ? '800' : undefined }]}>{err}</Text> : null}
+          {choose ? (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
+              {own.map((t) => (
+                <Pressable key={t.id} onPress={() => void submit(t)} accessibilityRole="button" style={({ pressed }) => [s.chip, s.chipOn, { opacity: pressed ? 0.7 : 1 }]}>
+                  <Text style={[s.chipText, { color: p.INK }]} numberOfLines={1}>{t.name}</Text>
+                </Pressable>
+              ))}
+            </View>
+          ) : (
+            <Pressable onPress={() => void submit()} accessibilityRole="button" disabled={busy} style={({ pressed }) => [s.famGo, { backgroundColor: p.CORAL }, (pressed || busy) && { opacity: 0.75 }]}>
+              {busy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={s.famGoText}>Add to my trip</Text>}
+            </Pressable>
+          )}
+          <Pressable
+            onPress={() => {
+              lightImpact();
+              onClose();
+              router.push({ pathname: '/my-trips', params: { add: 'flight' } } as never);
+            }}
+            accessibilityRole="button"
+            hitSlop={6}
+            style={({ pressed }) => ({ marginTop: 14, alignSelf: 'center', opacity: pressed ? 0.6 : 1 })}
+          >
+            <Text style={[s.small, { color: p.CORAL, fontWeight: '800' }]}>Import a booking email, screenshot or calendar</Text>
+          </Pressable>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
 function YearChips({ years, year, onPick }: { years: number[]; year: number | 'all'; onPick: (y: number | 'all') => void }) {
   const { s, p } = useFS();
   return (
@@ -1183,6 +1393,7 @@ export default function FlightsScreen({ openCarrier, openDate, openTab }: { open
   const [flights, setFlights] = useState<FlightItem[] | null>(null);
   const [family, setFamily] = useState<FlightItem[] | null>(null);
   const [addingFamily, setAddingFamily] = useState(false);
+  const [addingMine, setAddingMine] = useState(false);
   const [now, setNow] = useState(Date.now());
   const [pick, setPick] = useState<string | null>(null);
   // wide screens: the card only shows once you tap a flight, then slides away again (Oliver 14 Dec)
@@ -1342,6 +1553,31 @@ export default function FlightsScreen({ openCarrier, openDate, openTab }: { open
       </View>
     ) : null;
 
+  // swipe left to delete: your own flight comes off its trip too; a family flight stops being followed (the example
+  // trip's flights stay, they come back with the example)
+  const deleteFlight = (f: FlightItem) => {
+    const no = (f.leg.carrier || 'this flight').toUpperCase();
+    const done = () => {
+      if (pick === f.key) setPick(null);
+      load();
+    };
+    if (f.familyId) {
+      askDelete(`Stop following ${f.who}?`, `${no} comes off your Family flights and the widget.`, 'Remove', () => void removeFamilyFlight(f.familyId!).then(done));
+      return;
+    }
+    askDelete(`Delete ${no}?`, `It comes off ${f.tripName} too.`, 'Delete', () => void removeFlightFromTrips(f.key).then(done));
+  };
+  const swipeRow = (f: FlightItem, row: React.ReactElement) =>
+    f.demo ? row : (
+      <SwipeToDelete label={(f.leg.carrier || 'flight').toUpperCase()} onDelete={() => deleteFlight(f)}>
+        {row}
+      </SwipeToDelete>
+    );
+  const nameOf = (stopId: string) => {
+    const h = allHotels.find((x) => x.id === baseHotelId(stopId));
+    return h?.location?.split(',')[0]?.trim() || h?.name || 'the next stay';
+  };
+
   const lists = (
     <>
       {live.length ? (
@@ -1350,7 +1586,7 @@ export default function FlightsScreen({ openCarrier, openDate, openTab }: { open
           {live.map((f, i) => (
             <React.Fragment key={f.key}>
               {i > 0 ? <Connection a={live[i - 1]} b={f} /> : null}
-              <FlightRow f={f} now={now} selected={hero?.key === f.key} onPress={() => (!WEB ? pickFlight(f.key) : setPick(f.key))} />
+              {swipeRow(f, <FlightRow f={f} now={now} selected={hero?.key === f.key} onPress={() => (!WEB ? pickFlight(f.key) : setPick(f.key))} />)}
             </React.Fragment>
           ))}
         </View>
@@ -1359,7 +1595,7 @@ export default function FlightsScreen({ openCarrier, openDate, openTab }: { open
         <View style={{ marginTop: 22, gap: 10 }}>
           <Text style={s.section}>FLOWN</Text>
           {past.map((f) => (
-            <FlightRow key={f.key} f={f} now={now} selected={hero?.key === f.key} onPress={() => (!WEB ? pickFlight(f.key) : setPick(f.key))} />
+            <React.Fragment key={f.key}>{swipeRow(f, <FlightRow f={f} now={now} selected={hero?.key === f.key} onPress={() => (!WEB ? pickFlight(f.key) : setPick(f.key))} />)}</React.Fragment>
           ))}
         </View>
       ) : null}
@@ -1388,8 +1624,25 @@ export default function FlightsScreen({ openCarrier, openDate, openTab }: { open
   );
 
 
-  const addBar = tab === 'family' ? <AddFamilyBar onPress={() => { lightImpact(); setAddingFamily(true); }} /> : <AddFlightBar />;
-  const familySheet = <AddFamilySheet visible={addingFamily} onClose={() => setAddingFamily(false)} onAdded={(id) => { setAddingFamily(false); load(); setPick(`fam-${id}`); if (!WEB) { showCard(true); } }} />;
+  const addBar = tab === 'family' ? <AddFamilyBar onPress={() => { lightImpact(); setAddingFamily(true); }} /> : <AddFlightBar onPress={() => setAddingMine(true)} />;
+  const familySheet = (
+    <>
+      <AddFamilySheet visible={addingFamily} onClose={() => setAddingFamily(false)} onAdded={(id) => { setAddingFamily(false); load(); setPick(`fam-${id}`); if (!WEB) { showCard(true); } }} />
+      <AddMyFlightSheet
+        visible={addingMine}
+        trips={tripCollections}
+        nameOf={nameOf}
+        onClose={() => setAddingMine(false)}
+        onAdded={(key) => {
+          setAddingMine(false);
+          setTab('flights');
+          load();
+          setPick(key);
+          if (!WEB) showCard(true);
+        }}
+      />
+    </>
+  );
 
   // the map behind everything, edge to edge (Oliver 14 Dec: "the maps could go straight across the entire screen ...
   // the map should be on top and the card should be drawn over the top", like the trip planner)

@@ -1,0 +1,16 @@
+Flight number and date, or a booking email
+Número de vuelo y fecha, o un email de reserva|Número do voo e data, ou um e-mail de reserva|Numéro de vol et date, ou un e-mail de réservation|Flugnummer und Datum oder eine Buchungs-E-Mail|Numero di volo e data, o un'email di prenotazione|رقم الرحلة والتاريخ، أو بريد الحجز|便名と日付、または予約メール|Nomor penerbangan dan tanggal, atau email pemesanan|شماره پرواز و تاریخ، یا ایمیل رزرو|航班号和日期，或预订邮件|항공편 번호와 날짜 또는 예약 이메일
+We find the route and that day's times from the flight number, and add it to the trip on those dates.
+Buscamos la ruta y los horarios de ese día con el número de vuelo, y lo añadimos al viaje de esas fechas.|Encontramos a rota e os horários daquele dia pelo número do voo e o adicionamos à viagem nessas datas.|Nous trouvons l'itinéraire et les horaires de ce jour grâce au numéro de vol, et l'ajoutons au voyage à ces dates.|Wir finden Strecke und Zeiten für diesen Tag anhand der Flugnummer und fügen ihn der Reise zu diesen Daten hinzu.|Troviamo la rotta e gli orari di quel giorno dal numero di volo e lo aggiungiamo al viaggio in quelle date.|نجد المسار ومواعيد ذلك اليوم من رقم الرحلة، ونضيفها إلى الرحلة في تلك التواريخ.|便名からその日のルートと時刻を調べ、その日程の旅行に追加します。|Kami cari rute dan jadwal hari itu dari nomor penerbangan, lalu menambahkannya ke perjalanan di tanggal tersebut.|مسیر و ساعت‌های همان روز را از شماره پرواز پیدا می‌کنیم و آن را به سفرِ همان تاریخ‌ها اضافه می‌کنیم.|我们根据航班号查找当天的航线和时间，并加入那几天的行程。|항공편 번호로 그날의 노선과 시간을 찾아 해당 날짜의 여행에 추가합니다.
+LEAVES (LOCAL)
+SALE (HORA LOCAL)|PARTE (HORA LOCAL)|DÉPART (HEURE LOCALE)|ABFLUG (ORTSZEIT)|PARTENZA (ORA LOCALE)|الإقلاع (التوقيت المحلي)|出発（現地時間）|BERANGKAT (WAKTU SETEMPAT)|حرکت (به وقت محلی)|起飞（当地时间）|출발(현지 시간)
+LANDS (LOCAL)
+LLEGA (HORA LOCAL)|CHEGA (HORA LOCAL)|ARRIVÉE (HEURE LOCALE)|LANDUNG (ORTSZEIT)|ARRIVO (ORA LOCALE)|الهبوط (التوقيت المحلي)|到着（現地時間）|MENDARAT (WAKTU SETEMPAT)|فرود (به وقت محلی)|降落（当地时间）|도착(현지 시간)
+Add to my trip
+Añadir a mi viaje|Adicionar à minha viagem|Ajouter à mon voyage|Zu meiner Reise hinzufügen|Aggiungi al mio viaggio|أضف إلى رحلتي|旅行に追加|Tambahkan ke perjalanan saya|افزودن به سفرم|加入我的行程|내 여행에 추가
+Import a booking email, screenshot or calendar
+Importar un email de reserva, captura o calendario|Importar e-mail de reserva, captura de tela ou calendário|Importer un e-mail de réservation, une capture ou un calendrier|Buchungs-E-Mail, Screenshot oder Kalender importieren|Importa email di prenotazione, screenshot o calendario|استيراد بريد حجز أو لقطة شاشة أو تقويم|予約メール・スクリーンショット・カレンダーを読み込む|Impor email pemesanan, tangkapan layar, atau kalender|وارد کردن ایمیل رزرو، اسکرین‌شات یا تقویم|导入预订邮件、截图或日历|예약 이메일, 스크린샷 또는 캘린더 가져오기
+Make a trip first, then add its flights here.
+Primero crea un viaje y luego añade aquí sus vuelos.|Crie uma viagem primeiro e depois adicione os voos aqui.|Créez d'abord un voyage, puis ajoutez ses vols ici.|Lege zuerst eine Reise an und füge dann hier ihre Flüge hinzu.|Prima crea un viaggio, poi aggiungi qui i suoi voli.|أنشئ رحلة أولاً، ثم أضف رحلاتها الجوية هنا.|まず旅行を作成してから、ここにフライトを追加してください。|Buat perjalanan dulu, lalu tambahkan penerbangannya di sini.|اول یک سفر بسازید، بعد پروازهایش را اینجا اضافه کنید.|请先创建行程，再在这里添加航班。|먼저 여행을 만든 다음 여기서 항공편을 추가하세요.
+Delete
+Eliminar|Excluir|Supprimer|Löschen|Elimina|حذف|削除|Hapus|حذف|删除|삭제
