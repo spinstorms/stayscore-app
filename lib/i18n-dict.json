@@ -47578,5 +47578,44 @@
   "fa": "بخشی که زمان تا مقصد یا ساعت رسیدن را نشان می‌دهد از عکس صفحه (متن زنده یا Google Lens) یا صفحه وای‌فای کپی کنید و دوباره امتحان کنید.",
   "zh-Hans": "从屏幕照片（实况文本或 Google 智能镜头）或 Wi-Fi 页面复制显示剩余飞行时间或到达时间的部分，然后重试。",
   "ko": "화면 사진(라이브 텍스트 또는 Google 렌즈)이나 Wi-Fi 페이지에서 목적지까지 남은 시간이나 도착 시간을 복사한 뒤 다시 시도하세요."
+ },
+ "Scan the screen": {
+  "es": "Escanear la pantalla",
+  "pt-BR": "Escanear a tela",
+  "fr": "Scanner l’écran",
+  "de": "Bildschirm scannen",
+  "it": "Scansiona lo schermo",
+  "ar": "امسح الشاشة",
+  "ja": "画面をスキャン",
+  "id": "Pindai layar",
+  "fa": "اسکن صفحه",
+  "zh-Hans": "扫描屏幕",
+  "ko": "화면 스캔"
+ },
+ "From a photo": {
+  "es": "Desde una foto",
+  "pt-BR": "De uma foto",
+  "fr": "Depuis une photo",
+  "de": "Aus einem Foto",
+  "it": "Da una foto",
+  "ar": "من صورة",
+  "ja": "写真から",
+  "id": "Dari foto",
+  "fa": "از یک عکس",
+  "zh-Hans": "从照片",
+  "ko": "사진에서"
+ },
+ "Get the time to destination or the arrival time in the picture, as close and straight as you can, and try again.": {
+  "es": "Encuadra el tiempo hasta el destino o la hora de llegada, lo más cerca y recto posible, y vuelve a intentarlo.",
+  "pt-BR": "Enquadre o tempo até o destino ou o horário de chegada, o mais perto e reto possível, e tente de novo.",
+  "fr": "Cadrez le temps jusqu’à destination ou l’heure d’arrivée, d’aussi près et aussi droit que possible, puis réessayez.",
+  "de": "Nimm die Zeit bis zum Ziel oder die Ankunftszeit möglichst nah und gerade auf und versuche es erneut.",
+  "it": "Inquadra il tempo alla destinazione o l’orario di arrivo, il più vicino e dritto possibile, e riprova.",
+  "ar": "صوّر الوقت المتبقي للوصول أو وقت الوصول عن قرب وبشكل مستقيم قدر الإمكان، ثم أعد المحاولة.",
+  "ja": "目的地までの時間か到着時刻を、できるだけ近く、まっすぐ写してもう一度お試しください。",
+  "id": "Foto waktu ke tujuan atau jam tiba sedekat dan selurus mungkin, lalu coba lagi.",
+  "fa": "زمان تا مقصد یا ساعت رسیدن را تا جای ممکن نزدیک و صاف در عکس بگیرید و دوباره امتحان کنید.",
+  "zh-Hans": "尽量靠近、拍正剩余飞行时间或到达时间，然后重试。",
+  "ko": "목적지까지 남은 시간이나 도착 시간을 최대한 가깝고 반듯하게 찍은 뒤 다시 시도하세요."
  }
 }

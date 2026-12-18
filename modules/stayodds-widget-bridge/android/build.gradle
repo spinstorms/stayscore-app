@@ -30,6 +30,8 @@ dependencies {
   implementation 'androidx.window:window:1.4.0'
   // N169: flight updates over Google's push service (Firebase set up in code, no google-services file)
   implementation 'com.google.firebase:firebase-messaging:24.1.0'
+  // N173: on-device text recognition for the plane's flight timer (bundled model, works offline)
+  implementation 'com.google.mlkit:text-recognition:16.0.1'
   implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1'
   // StayOdds for Wear OS: sends the widget snapshot to the watch app (Wearable Data Layer, free, phone to watch only)
   implementation 'com.google.android.gms:play-services-wearable:20.0.1'

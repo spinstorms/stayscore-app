@@ -10,6 +10,7 @@ import ActivityKit
 #if canImport(CoreSpotlight)
 import CoreSpotlight
 import UniformTypeIdentifiers
+import Vision
 
 #endif
 
@@ -581,6 +582,22 @@ public class StayOddsWidgetBridgeModule: Module {
       }
       #endif
       return nil
+    }
+
+    // N173 (Oliver 18 Dec): read the text in a photo of the plane's flight timer (seat-back screen, Wi-Fi portal), on
+    // the phone with Apple's Vision, nothing uploaded. Lines joined with "\n"; "" when nothing is found.
+    AsyncFunction("recognizeText") { (uri: String, promise: Promise) in
+      let path = uri.hasPrefix("file://") ? (URL(string: uri)?.path ?? uri) : uri
+      guard let img = UIImage(contentsOfFile: path)?.cgImage else { promise.resolve(""); return }
+      let req = VNRecognizeTextRequest { r, _ in
+        let lines = (r.results as? [VNRecognizedTextObservation] ?? []).compactMap { $0.topCandidates(1).first?.string }
+        promise.resolve(lines.joined(separator: "\n"))
+      }
+      req.recognitionLevel = .accurate
+      req.usesLanguageCorrection = false
+      DispatchQueue.global(qos: .userInitiated).async {
+        do { try VNImageRequestHandler(cgImage: img, options: [:]).perform([req]) } catch { promise.resolve("") }
+      }
     }
 
     // N172: the widgets' WidgetKit push token (hex), once iOS 26 has given it

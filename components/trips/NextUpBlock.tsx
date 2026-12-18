@@ -296,6 +296,13 @@ export function DelayChips({ carrier, date, liveDelay, light, inAir, arriveMs, s
                   void setManualLanding(carrier, date, r.landAtMs, schedArriveMs).then(() => { bump((x) => x + 1); setOpen(false); });
                 });
               }),
+              // N173 (next build): photograph the screen, or pick a screenshot, and read it on the phone
+              ...(scanAvailable()
+                ? [
+                    chipA(t('Scan the screen'), () => void scanFlightTimer('camera', arriveMs, arriveClock).then((r) => r && setManualLanding(carrier, date, r, schedArriveMs).then(() => { bump((x) => x + 1); setOpen(false); }))),
+                    chipA(t('From a photo'), () => void scanFlightTimer('library', arriveMs, arriveClock).then((r) => r && setManualLanding(carrier, date, r, schedArriveMs).then(() => { bump((x) => x + 1); setOpen(false); }))),
+                  ]
+                : []),
               ...(mineLand != null ? [chipA(t('Use the flight data'), () => moveLanding(null))] : []),
               chipA(t('Cancel'), () => setOpen(false)),
             ]
@@ -330,4 +337,54 @@ export function DelayChips({ carrier, date, liveDelay, light, inAir, arriveMs, s
         : chip(mine ? t('Delayed {n} min (yours) · change', { n: mine }) : t("We're delayed"), () => { lightImpact(); setOpen(true); })}
     </View>
   );
+}
+
+// ---- N173: scan the plane's flight timer (seat-back screen or Wi-Fi portal), read on the phone ----
+type Picker = {
+  requestCameraPermissionsAsync: () => Promise<{ granted: boolean }>;
+  launchCameraAsync: (o: object) => Promise<{ canceled: boolean; assets?: { uri: string }[] }>;
+  launchImageLibraryAsync: (o: object) => Promise<{ canceled: boolean; assets?: { uri: string }[] }>;
+};
+function picker(): Picker | null {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    return require('expo-image-picker') as Picker;
+  } catch {
+    return null;
+  }
+}
+function recognizer(): ((uri: string) => Promise<string>) | null {
+  try {
+    const b = (require('../../lib/widgetSync') as typeof import('../../lib/widgetSync')).getNativeBridgeForFlights?.() as { recognizeText?: (uri: string) => Promise<string> } | null;
+    return b?.recognizeText ? (u: string) => b.recognizeText!(u) : null;
+  } catch {
+    return null;
+  }
+}
+function scanAvailable(): boolean {
+  return !!picker() && !!recognizer();
+}
+async function scanFlightTimer(from: 'camera' | 'library', arriveMs: number, arriveClock?: string): Promise<number | null> {
+  const p = picker();
+  const read = recognizer();
+  if (!p || !read) return null;
+  lightImpact();
+  try {
+    if (from === 'camera') {
+      const perm = await p.requestCameraPermissionsAsync();
+      if (!perm.granted) return null;
+    }
+    const res = from === 'camera' ? await p.launchCameraAsync({ quality: 0.8 }) : await p.launchImageLibraryAsync({ quality: 0.8, mediaTypes: ['images'] });
+    const uri = !res.canceled ? res.assets?.[0]?.uri : undefined;
+    if (!uri) return null;
+    const text = await read(uri);
+    const r = text ? readFlightTimer(text, arriveMs, arriveClock) : null;
+    if (!r) {
+      Alert.alert(t('No flight time found'), t('Get the time to destination or the arrival time in the picture, as close and straight as you can, and try again.'));
+      return null;
+    }
+    return r.landAtMs;
+  } catch {
+    return null;
+  }
 }

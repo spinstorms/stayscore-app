@@ -1,13 +1,13 @@
 # StayOdds: every feature waiting for the next build
 
-Made by `scripts/features-list.py` on 18 Dec 2026, 11:39 UTC from `scripts/verify-next-build.py`.
+Made by `scripts/features-list.py` on 18 Dec 2026, 12:56 UTC from `scripts/verify-next-build.py`.
 ✓ = the code is in this repo (checked now). Nothing here is built until Oliver says go; run the check before any build.
 Already built? = checked against the code of the latest builds (iPhone 1.3.9 on the App Store, Android 1.3.9 (20) in closed testing, both from 17f8b2f). Items marked ✓ there are in people's hands already and must not be redone; only **new** items (and any ✗) are for the next build.
 Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.md under the same number.
 
-**171 of 171 ready**
+**171 of 172 ready** · items marked ✗ still need code
 
-## For the next build (38)
+## For the next build (39)
 
 - **N136** ✓ code written · iPhone: Live Activity header with no flight number saved shows just the route ("KEF → LHR"), not "· KEF → LHR" (Oliver 13 Dec, BA803 home from Reykjavik)
 - **N137** ✓ code written · iPhone: Live Activity push-to-start (iOS 17.2+): the flight card appears on the Lock Screen by itself on the travel day without opening StayOdds, like Flighty. The app sends its pushToStartToken to Supabase (live-activity-push stores it per device); a scheduled run sends an ActivityKit "start" push about 12 h before departure (and a fresh one for the second half of flights over Apple's 8 h limit), then the normal update pushes take over. Oliver 13 Dec: next build, not urgent
@@ -47,6 +47,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 - **N170** ✓ code written · iPhone / Watch: Apple Watch: We're delayed (+15/+30/+60) on the Flights page; moves the Watch and its complications at once, kept across syncs without adding twice, and sent to the phone (Oliver 18 Dec, BA612 on messaging Wi-Fi)
 - **N171** ✓ code written · iPhone: Home Screen widgets follow the Lock Screen card on plane messaging Wi-Fi: the card saves its latest pushed times and the widgets use them for the same flight (Oliver 18 Dec, BA612)
 - **N172** ✓ code written · iPhone: iOS 26 WidgetKit push: the flight widgets (Next leg, Flight board) reload when Supabase sees the flight change, also on plane messaging Wi-Fi; widget extension gets aps-environment (Oliver 18 Dec)
+- **N173** ✗ code still to write · iPhone + Android: Scan the plane's flight timer: camera or photo, read on the phone (iOS Vision, Android ML Kit bundled), sets the landing time; needs expo-image-picker installed (npx expo install expo-image-picker) (Oliver 18 Dec)
 
 ## Every item, with what is already built
 
@@ -223,6 +224,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N170 | Apple Watch: We're delayed (+15/+30/+60) on the Flights page; moves the Watch and its complications at once, kept across syncs without adding twice, and sent to the phone (Oliver 18 Dec, BA612 on messaging Wi-Fi) | iPhone / Watch | ✓ | **new** |
 | N171 | Home Screen widgets follow the Lock Screen card on plane messaging Wi-Fi: the card saves its latest pushed times and the widgets use them for the same flight (Oliver 18 Dec, BA612) | iPhone | ✓ | **new** |
 | N172 | iOS 26 WidgetKit push: the flight widgets (Next leg, Flight board) reload when Supabase sees the flight change, also on plane messaging Wi-Fi; widget extension gets aps-environment (Oliver 18 Dec) | iPhone | ✓ | **new** |
+| N173 | Scan the plane's flight timer: camera or photo, read on the phone (iOS Vision, Android ML Kit bundled), sets the landing time; needs expo-image-picker installed (npx expo install expo-image-picker) (Oliver 18 Dec) | iPhone + Android | ✗ | **new** |
 
 ## Already on phones by update (switch fully on with the build where noted)
 

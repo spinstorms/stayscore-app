@@ -24,6 +24,9 @@ import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import com.google.android.play.core.review.ReviewManagerFactory
 import expo.modules.kotlin.Promise
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
@@ -88,6 +91,20 @@ class StayOddsWidgetBridgeModule : Module() {
 
 
     // ---- best odds near you ----
+
+    // N173: read the text in a photo of the plane's flight timer, on the phone (ML Kit, bundled; nothing uploaded)
+    AsyncFunction("recognizeText") { uri: String, promise: Promise ->
+      val ctx = appContext.reactContext
+      if (ctx == null) { promise.resolve(""); return@AsyncFunction }
+      try {
+        val image = InputImage.fromFilePath(ctx, android.net.Uri.parse(uri))
+        TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS).process(image)
+          .addOnSuccessListener { promise.resolve(it.text) }
+          .addOnFailureListener { promise.resolve("") }
+      } catch (_: Throwable) {
+        promise.resolve("")
+      }
+    }
 
     // N169: Google push for flight updates on plane messaging Wi-Fi
     Function("setFirebaseConfig") { appId: String, apiKey: String, projectId: String, senderId: String ->
