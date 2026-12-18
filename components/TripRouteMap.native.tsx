@@ -54,6 +54,11 @@ export interface TripRouteMapProps {
   refitToken?: number;
   searchPins?: Hotel[];
   focusHotel?: Hotel | null;
+  /** where the phone is, when it's near tonight's hotel on a trip day: the map frames you and the hotel, shows the
+   *  blue dot and what's around, and a Back to the hotel button (Oliver 18 Dec 2026, out in Tromsø) */
+  here?: { lat: number; lng: number } | null;
+  hereHotel?: Hotel | null;
+  onBackToHotel?: (hotel: Hotel) => void;
   onSelectStop?: (hotel: Hotel) => void;
   onSelectSearchPin?: (hotel: Hotel) => void;
   onOpenFullMap?: () => void;
@@ -150,6 +155,9 @@ export function TripRouteMap({
   refitToken = 0,
   searchPins = [],
   focusHotel = null,
+  here = null,
+  hereHotel = null,
+  onBackToHotel,
   onSelectStop,
   onSelectSearchPin,
   onOpenFullMap,
@@ -376,7 +384,7 @@ export function TripRouteMap({
   };
   /** the longitude span across the map the last trip fit asked for (the plates' grouping uses it until the camera reports) */
   const fitSpanRef = useRef<number | null>(null);
-  const camera = useMemo(() => onGlobe(rawCamera()), [geoStops, geoSearchPins, focusHotel, bounds, journeys.length, hotelCards, logoPins, coverRight, coverTop, coverBottom, mapSize.w, mapSize.h, fitView, globeSpan, zoomFix, mkSafe, coverPanel?.w, coverPanel?.h, plateReach, btnBoxes.fly?.y, btnBoxes.fly?.x, legalInset, leadingInset, routeOnly]);
+  const camera = useMemo(() => onGlobe(rawCamera()), [geoStops, geoSearchPins, focusHotel, here?.lat, here?.lng, hereHotel?.id, bounds, journeys.length, hotelCards, logoPins, coverRight, coverTop, coverBottom, mapSize.w, mapSize.h, fitView, globeSpan, zoomFix, mkSafe, coverPanel?.w, coverPanel?.h, plateReach, btnBoxes.fly?.y, btnBoxes.fly?.x, legalInset, leadingInset, routeOnly]);
   /** stops sitting almost on top of each other (e.g. several Bali hotels on a region-wide map) share one pin,
    *  so their labels don't overlap: "2–4 · 93%" instead of three stacked pins */
   // the zoom the map is really showing, in half steps (so a pan doesn't regroup the pins): two stops 1° apart are far
@@ -520,7 +528,9 @@ export function TripRouteMap({
     // foot: fit the stops themselves, plates and all, into the open band between them at the sheet's current height.
     // Framing every flight's airport too (London → Bali) centred the globe on India and pushed the Capella and St. Regis
     // plates off the right edge (QA 12 Dec, iPhone 17); the flights' lines still run off towards their airports.
-    const stopPts = geoStops.filter((h) => Number.isFinite(h.lat as number) && Number.isFinite(h.lng as number));
+    // out and about near tonight's hotel: frame where you are and the hotel, close enough to see the streets round you
+    const nearPts = here && hereHotel && Number.isFinite(hereHotel.lat as number) && Number.isFinite(hereHotel.lng as number) ? [{ lat: here.lat, lng: here.lng }, { lat: hereHotel.lat as number, lng: hereHotel.lng as number }] : null;
+    const stopPts = nearPts ?? geoStops.filter((h) => Number.isFinite(h.lat as number) && Number.isFinite(h.lng as number));
     // (routeOnly: the same fit for the numbered pins, which are small; a side panel counts as cover too)
     if ((logoPins || routeOnly) && !hotelCards && (fullBleed || fillParent) && !geoSearchPins.length && stopPts.length >= 1 && (coverTop > 0 || coverBottom > 0 || (routeOnly && !!coverPanel)) && mapSize.w > coverRight + 200 && mapSize.h > coverTop + coverBottom + 60) {
       const lats = stopPts.map((h) => h.lat as number);
@@ -555,7 +565,7 @@ export function TripRouteMap({
         // stop 5 sat under it). A point just above it keeps its plate (which rises above the point) clear of it.
         const flyB = btnBoxes.fly && (!coverPanel || btnBoxes.fly.x >= coverPanel.w) ? btnBoxes.fly : null;
         const flyCover = flyB ? Math.max(0, H - flyB.y + 6) : 0;
-        const base = { top: coverTop + reach.up + 8, bottom: Math.max(coverBottom + 14, flyCover), left: safe.left + pad, right: Math.max(coverRight, safe.right) + pad };
+        const base = { top: coverTop + reach.up + 8 + (nearPts ? 58 : 0), bottom: Math.max(coverBottom + 14, flyCover), left: safe.left + pad, right: Math.max(coverRight, safe.right) + pad };
         // a sheet standing in the bottom-left corner (open Duo, iPad landscape): the stops go either above it or right of
         // it, whichever open box fits them closer (Oliver's open Duo: a Bangkok plate sat under the sheet)
         const boxes = coverPanel && coverPanel.w > 0 && coverPanel.h > 0
@@ -1712,6 +1722,8 @@ export function TripRouteMap({
             emphasis: (satellite || fullBleed || fillParent ? 'AUTOMATIC' : 'MUTED') as never,
             // our logo plates show the hotels: no second Apple label for the same hotel
             pointsOfInterest: { excluding: ['HOTEL'] } as never,
+            // your own blue dot while you're out near tonight's hotel
+            isMyLocationEnabled: Boolean(here),
             // not read by the map: a changed value makes it redraw and pick up the new Legal inset (iPad landscape:
             // Apple's logo and Legal sat under the trip panel, final check 12 Dec)
             stayoddsLegalInset: legalInset,
@@ -1804,7 +1816,7 @@ export function TripRouteMap({
               onSelectStop(found);
             }
           }}
-          properties={{ mapType: (satellite ? 'HYBRID' : 'NORMAL') as never }}
+          properties={{ mapType: (satellite ? 'HYBRID' : 'NORMAL') as never, isMyLocationEnabled: Boolean(here) }}
           uiSettings={{
             compassEnabled: false,
             mapToolbarEnabled: false,
@@ -1855,6 +1867,23 @@ export function TripRouteMap({
           />
           <Text style={styles.flyBtnText}>
             {tourIdx !== null ? 'Stop Tour' : 'Fly My Trip'}
+          </Text>
+        </Pressable>
+      ) : null}
+
+      {here && hereHotel && onBackToHotel && tourIdx === null ? (
+        <Pressable
+          onPress={() => {
+            lightImpact();
+            onBackToHotel(hereHotel);
+          }}
+          accessibilityRole="button"
+          accessibilityLabel={t('Back to {hotel}', { hotel: hereHotel.name })}
+          style={[styles.backHotelBtn, { top: coverTop + 4, left: safe.left + 14, maxWidth: Math.max(200, mapSize.w - Math.max(coverRight, safe.right) - safe.left - 28) }]}
+        >
+          <Ionicons name="navigate" size={17} color="#FFFFFF" />
+          <Text style={styles.backHotelText} numberOfLines={1}>
+            {t('Back to {hotel}', { hotel: hereHotel.name })}
           </Text>
         </Pressable>
       ) : null}
@@ -2135,6 +2164,22 @@ export function TripRouteMap({
 }
 
 const styles = StyleSheet.create({
+  backHotelBtn: {
+    position: 'absolute',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    height: 46,
+    paddingHorizontal: 16,
+    borderRadius: 23,
+    backgroundColor: '#E8501A',
+    shadowColor: '#000',
+    shadowOpacity: 0.25,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 6,
+  },
+  backHotelText: { color: '#FFFFFF', fontSize: 16, fontWeight: '900', flexShrink: 1 },
   logoPin: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -26,6 +26,9 @@ export interface TripRouteMapProps {
   clockPending?: boolean;
   searchPins?: Hotel[];
   focusHotel?: Hotel | null;
+  here?: { lat: number; lng: number } | null;
+  hereHotel?: Hotel | null;
+  onBackToHotel?: (hotel: Hotel) => void;
   onSelectStop?: (hotel: Hotel) => void;
   onSelectSearchPin?: (hotel: Hotel) => void;
   onOpenFullMap?: () => void;

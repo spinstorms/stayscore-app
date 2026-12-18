@@ -47851,5 +47851,18 @@
   "fa": "زمان‌ها از Transitous (جدول‌های باز، زنده در صورت امکان)",
   "zh-Hans": "时刻来自 Transitous（开放时刻表，可用时为实时）",
   "ko": "Transitous 시간표(공개 시간표, 가능하면 실시간)"
+ },
+ "Back to {hotel}": {
+  "es": "Volver a {hotel}",
+  "pt-BR": "Voltar para {hotel}",
+  "fr": "Retour à {hotel}",
+  "de": "Zurück zum {hotel}",
+  "it": "Torna a {hotel}",
+  "ar": "العودة إلى {hotel}",
+  "ja": "{hotel}へ戻る",
+  "id": "Kembali ke {hotel}",
+  "fa": "بازگشت به {hotel}",
+  "zh-Hans": "返回 {hotel}",
+  "ko": "{hotel}(으)로 돌아가기"
  }
 }

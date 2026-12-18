@@ -14,6 +14,8 @@ import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from '
 import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Animated, FlatList, PanResponder, PermissionsAndroid, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { distanceKm, getCurrentLocation, getLocationStatus } from '../lib/nearby';
+import { directionsToHotel } from '../lib/directionsSheet';
 import { Modal } from './FadeModal';
 import { Text, TextInput } from '../lib/TText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -920,6 +922,37 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
       ),
     [startDateIso, orderedStopHotels, activeMeta.nightsByHotel, activeMeta.rateByHotel, liveRates, currency, fxRates]
   );
+
+  // out and about on a trip day (Oliver 18 Dec 2026 in Tromsø: the map showed the whole trip, not where he was, what
+  // was round him or the way back): tonight's hotel, and where the phone is, checked each minute while Trips is open.
+  // Near the hotel (within 60 km) the map frames you both, with the blue dot and a Back to the hotel button.
+  const todayIso = (() => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  })();
+  const tonightHotel = useMemo(() => schedule.find((s) => s.checkIn <= todayIso && todayIso < s.checkOut)?.hotel ?? null, [schedule, todayIso]);
+  const [here, setHere] = useState<{ lat: number; lng: number } | null>(null);
+  useEffect(() => {
+    if (!tonightHotel) return;
+    let on = true;
+    const look = async () => {
+      const st = await getLocationStatus();
+      if (st !== 'whenInUse' && st !== 'always') return;
+      const at = await getCurrentLocation();
+      // only a real move (150 m) changes the map, so it doesn't creep about under your finger
+      if (on && at) setHere((prev) => (prev && distanceKm(prev, at) < 0.15 ? prev : at));
+    };
+    void look();
+    const id = setInterval(look, 60_000);
+    return () => {
+      on = false;
+      clearInterval(id);
+    };
+  }, [tonightHotel]);
+  const nearHotel =
+    here && tonightHotel && Number.isFinite(tonightHotel.lat as number) && Number.isFinite(tonightHotel.lng as number) && distanceKm(here, { lat: tonightHotel.lat as number, lng: tonightHotel.lng as number }) < 60
+      ? tonightHotel
+      : null;
 
   // the weather is a full page of its own now, like Apple Weather (Oliver 14 Dec: the card was boring)
   const weatherStops = useMemo(() => weatherInputs(schedule.map((it) => ({ hotel: it.hotel, checkIn: it.checkIn, checkOut: it.checkOut }))), [schedule]);
@@ -2550,6 +2583,11 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
             bottomInset={!sideMode && !tripGlance ? (sheetSnap === 'full' ? Math.min(midH, fullH) : sheetSnap === 'peek' ? peekH : Math.min(midH, fullH)) + sheetBottomGap + 12 : sheetBottomGap}
             searchPins={mapSearchResults}
             focusHotel={mapFocusHotel}
+            here={nearHotel ? here : null}
+            hereHotel={nearHotel}
+            onBackToHotel={(h) => {
+              if (Number.isFinite(h.lat as number) && Number.isFinite(h.lng as number)) directionsToHotel({ ...h, lat: h.lat as number, lng: h.lng as number }, computeStayOdds(h).greatStayOdds);
+            }}
             onSelectStop={openHotel}
             onSelectSearchPin={(h) => {
               toggleHotelInCollection(activeTrip.id, h.id);

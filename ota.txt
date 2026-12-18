@@ -736,3 +736,4 @@ Trip map: the airport-to-hotel line is orange and tappable for public transport,
 18 Dec 2026: Bags: big Save bag button at the bottom of the bag form (the corner Save was missed adding an AirTag); Bags card title no longer cut off
 18 Dec 2026: Bags: the bag form scrolls above the keyboard and a swipe tucks the keyboard away, so Save bag is always reachable
 18 Dec 2026: Duo: bag form, share card, hotel list and SharePlay sheets kept clear of the right-hand status rail (Save was hidden under it); Directions: Transit shows every walk and ride in the app (line, stops, live times from Transitous) instead of sending you to Maps
+18 Dec 2026: Trips map on a trip day near tonight's hotel: shows where you are (blue dot), frames you and the hotel so the streets and places round you show, and a Back to {hotel} button that opens directions in the app
