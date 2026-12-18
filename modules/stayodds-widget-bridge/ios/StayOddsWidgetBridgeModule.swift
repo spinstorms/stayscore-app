@@ -122,6 +122,13 @@ final class StayOddsWatchLink: NSObject, WCSessionDelegate {
     handleWatchAction(userInfo)
   }
   private func handleWatchAction(_ message: [String: Any]) {
+    // N170: a delay entered on the Watch, picked up by the app (lib/flightStatus takeWatchDelay) next time it runs
+    if (message["stayodds_action"] as? String) == "delay" {
+      if let data = try? JSONSerialization.data(withJSONObject: message), let s = String(data: data, encoding: .utf8) {
+        UserDefaults.standard.set(s, forKey: "stayodds_watch_delay")
+      }
+      return
+    }
     guard (message["stayodds_action"] as? String) == "startFlight" else { return }
     DispatchQueue.main.async {
       if UIApplication.shared.applicationState == .active {
@@ -574,6 +581,13 @@ public class StayOddsWidgetBridgeModule: Module {
       }
       #endif
       return nil
+    }
+
+    // N170: the last delay entered on the Watch (JSON), cleared once read
+    Function("takeWatchDelay") { () -> String? in
+      let v = UserDefaults.standard.string(forKey: "stayodds_watch_delay")
+      UserDefaults.standard.removeObject(forKey: "stayodds_watch_delay")
+      return v
     }
 
     Function("liveActivityRunning") { () -> Bool in

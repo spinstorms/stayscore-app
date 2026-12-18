@@ -106,6 +106,8 @@ public struct WidgetFlightSnapshot: Codable, Identifiable, Hashable {
   public var airlineLogoKey: String? = nil
   public var aircraftLogoKey: String? = nil
   public var aircraft: String? = nil
+  /// N170: minutes late already in these times (the phone's live data or its "We're delayed")
+  public var delayMinutes: Int? = nil
 
   public var arrivalDate: Date? { arrivalEpochMs.map { Date(timeIntervalSince1970: $0 / 1000) } }
 

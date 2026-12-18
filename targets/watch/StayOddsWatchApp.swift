@@ -95,7 +95,64 @@ final class WatchDataStore: NSObject, ObservableObject, WCSessionDelegate {
     }
   }
 
-  private func applyRawJson(_ raw: String) {
+  // ---- N170 "We're delayed" on the Watch (Oliver 18 Dec, on BA612's messaging Wi-Fi: the phone couldn't get the new
+  // times to the Watch). The delay moves this flight's times on the Watch and its complications at once, is kept
+  // across syncs (only the part the phone hasn't already applied), and goes to the phone, which moves the Lock Screen.
+  private let manualKey = "stayodds_watch_manual_delay"
+  func manualDelay(for f: WidgetFlightSnapshot) -> Int {
+    (UserDefaults(suiteName: stayOddsAppGroup)?.dictionary(forKey: manualKey)?[f.id] as? Int) ?? 0
+  }
+  func setManualDelay(_ minutes: Int, for f: WidgetFlightSnapshot) {
+    guard let d = UserDefaults(suiteName: stayOddsAppGroup) else { return }
+    var m = d.dictionary(forKey: manualKey) ?? [:]
+    // forget delays for flights more than a day old
+    let now = Date().timeIntervalSince1970 * 1000
+    if let legs = snapshot.legs ?? snapshot.flights {
+      let live = Set(legs.filter { ($0.arrivalEpochMs ?? $0.departureEpochMs ?? 0) > now - 86_400_000 }.map { $0.id })
+      m = m.filter { live.contains($0.key) }
+    }
+    if minutes > 0 { m[f.id] = minutes } else { m.removeValue(forKey: f.id) }
+    d.set(m, forKey: manualKey)
+    if let base = d.string(forKey: "stayodds_phone_snapshot") ?? d.string(forKey: stayOddsSnapshotKey) { applyRawJson(base, fromPhone: false) }
+    guard WCSession.isSupported() else { return }
+    let session = WCSession.default
+    let msg: [String: Any] = ["stayodds_action": "delay", "minutes": minutes, "flightCode": f.flightCode, "departureEpochMs": f.departureEpochMs ?? 0, "at": Date().timeIntervalSince1970]
+    if session.isReachable { session.sendMessage(msg, replyHandler: nil) { _ in session.transferUserInfo(msg) } } else { session.transferUserInfo(msg) }
+  }
+  /// the snapshot with the Watch's own delays added (HH:mm texts and moments moved by what the phone hasn't applied)
+  private func withManualDelays(_ raw: String) -> String {
+    guard let m = UserDefaults(suiteName: stayOddsAppGroup)?.dictionary(forKey: manualKey) as? [String: Int], !m.isEmpty,
+          let data = raw.data(using: .utf8), var root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return raw }
+    func shiftClock(_ v: Any?, _ mins: Int) -> Any? {
+      guard let s = v as? String, s.count >= 5 else { return v }
+      let digits = s.drop(while: { !$0.isNumber })
+      let prefix = String(s.prefix(s.count - digits.count))
+      let parts = digits.prefix(5).split(separator: ":")
+      guard parts.count == 2, let h = Int(parts[0]), let mm = Int(parts[1]) else { return v }
+      let t = ((h * 60 + mm + mins) % 1440 + 1440) % 1440
+      return prefix + String(format: "%02d:%02d", t / 60, t % 60) + String(digits.dropFirst(5))
+    }
+    for key in ["legs", "flights"] {
+      guard var arr = root[key] as? [[String: Any]] else { continue }
+      for i in arr.indices {
+        guard let id = arr[i]["id"] as? String, let want = m[id] else { continue }
+        let extra = want - ((arr[i]["delayMinutes"] as? Int) ?? 0)
+        guard extra > 0 else { continue }
+        if let d = arr[i]["departureEpochMs"] as? Double { arr[i]["departureEpochMs"] = d + Double(extra) * 60_000 }
+        if let a = arr[i]["arrivalEpochMs"] as? Double { arr[i]["arrivalEpochMs"] = a + Double(extra) * 60_000 }
+        for k in ["departTime", "arriveLocal", "arriveHome", "arriveHomeHHMM"] { arr[i][k] = shiftClock(arr[i][k], extra) }
+        arr[i]["delayMinutes"] = want
+      }
+      root[key] = arr
+    }
+    guard let out = try? JSONSerialization.data(withJSONObject: root), let s = String(data: out, encoding: .utf8) else { return raw }
+    return s
+  }
+
+  private func applyRawJson(_ incoming: String, fromPhone: Bool = true) {
+    // the phone's own snapshot is kept as it came; what the Watch shows has the Watch's delays on top
+    if fromPhone { UserDefaults(suiteName: stayOddsAppGroup)?.set(incoming, forKey: "stayodds_phone_snapshot") }
+    let raw = withManualDelays(incoming)
     if let defaults = UserDefaults(suiteName: stayOddsAppGroup) {
       defaults.set(raw, forKey: stayOddsSnapshotKey)
     }
@@ -527,6 +584,21 @@ struct FlightsWatchView: View {
           Section {
             WatchFlightPath(flight: next, regionKey: store.snapshot.upcomingTrip?.regionKey)
               .listRowInsets(EdgeInsets())
+          }
+        }
+        // N170: "We're delayed" on the Watch, until take-off
+        if let next = nextFlight, let dep = next.departureDate, Date() > dep.addingTimeInterval(-3 * 3600), Date() < dep.addingTimeInterval(3 * 3600) {
+          Section(store.manualDelay(for: next) > 0 ? "Delayed \(store.manualDelay(for: next)) min (yours)" : "We're delayed") {
+            HStack(spacing: 6) {
+              ForEach([15, 30, 60], id: \.self) { m in
+                Button("+\(m)") { store.setManualDelay(max(store.manualDelay(for: next), next.delayMinutes ?? 0) + m, for: next) }
+                  .font(.system(size: 14, weight: .heavy))
+                  .tint(Color(red: 0.984, green: 0.749, blue: 0.141))
+              }
+            }
+            if store.manualDelay(for: next) > 0 {
+              Button("Clear my delay", role: .destructive) { store.setManualDelay(0, for: next) }
+            }
           }
         }
         Section("Flight Timer") {

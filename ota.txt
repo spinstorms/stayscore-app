@@ -724,3 +724,4 @@ Lock Screen flight card: the server sends live delay, gate and landing time over
 Opening screen footnote clears the navigation bar / home indicator
 Journal: plans lettered A, B, C (hotels keep numbers); Get there with walk, public transport or drive
 Apple Watch, widgets and Wear OS get the new times as soon as the flight data or your own delay changes
+Watch and widgets show the new departure time; a late take-off with no landing estimate moves the landing too (tent board, Lock Screen)

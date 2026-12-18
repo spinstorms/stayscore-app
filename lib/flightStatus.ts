@@ -130,6 +130,9 @@ export async function setManualDelay(carrier: string | undefined, date: string |
   await AsyncStorage.setItem(MANUAL_KEY, JSON.stringify(m)).catch(() => {});
   manualListeners.forEach((f) => f());
   resyncSoon();
+  try {
+    void (require('./widgetSync') as typeof import('./widgetSync')).refreshLiveActivity().catch(() => undefined);
+  } catch {}
 }
 export function manualDelayOf(carrier?: string, date?: string): number {
   const flight = normaliseFlightNumber(carrier);
@@ -229,8 +232,28 @@ async function absorbLiveActivity(): Promise<void> {
   } catch {}
 }
 
+/** N170: a delay entered on the Apple Watch becomes the phone's own "We're delayed" for that flight */
+async function takeWatchDelay(): Promise<void> {
+  try {
+    const b = (require('./widgetSync') as typeof import('./widgetSync')).getNativeBridgeForFlights?.() as { takeWatchDelay?: () => string | null } | null;
+    const raw = b?.takeWatchDelay?.();
+    if (!raw) return;
+    const m = JSON.parse(raw) as { minutes?: number; flightCode?: string; departureEpochMs?: number };
+    if (!m.flightCode || typeof m.minutes !== 'number') return;
+    const d = m.departureEpochMs ? new Date(m.departureEpochMs) : new Date();
+    // the flight's local date isn't sent; the departure day in UTC, and the day before, cover it
+    const iso = (x: Date) => x.toISOString().slice(0, 10);
+    const days = [iso(d), iso(new Date(d.getTime() - 86_400_000))];
+    const cache = await load();
+    const flight = normaliseFlightNumber(m.flightCode);
+    const date = days.find((x) => cache[`${flight}|${x}`]) ?? days[0];
+    await setManualDelay(m.flightCode, date, m.minutes);
+  } catch {}
+}
+
 export async function warmLiveFlightCache(): Promise<void> {
   await load().catch(() => undefined);
+  await takeWatchDelay();
   await absorbLiveActivity();
   await loadManual().catch(() => undefined);
 }
@@ -371,7 +394,11 @@ export function applyLiveTimes(lt: LegTimes, l: LiveFlight | null): LiveLegTimes
   const act = mins(l.depart.actual), sch = mins(l.depart.scheduled);
   const actualLate = act != null && sch != null ? Math.round(act - sch) : null;
   const dDelay = actualLate != null ? (actualLate >= 5 ? actualLate : 0) : l.depart.delay && l.depart.delay >= 5 ? Math.round(l.depart.delay) : 0;
-  const aDelay = l.arrive.delay && l.arrive.delay >= 5 ? Math.round(l.arrive.delay) : 0;
+  // no landing estimate at all from the flight data but a late take-off: land that much later too, until the data says
+  // otherwise (BA612 18 Dec: left 30 min late, the board and Watch still counted to the timetable landing). A real
+  // estimate always wins, so crews making up time still shows (BA800 11 Dec).
+  const noArrivalData = l.arrive.delay == null && (!l.arrive.estimated || l.arrive.estimated === l.arrive.scheduled);
+  const aDelay = l.arrive.delay && l.arrive.delay >= 5 ? Math.round(l.arrive.delay) : noArrivalData && dDelay >= 15 ? dDelay : 0;
   const out: LiveLegTimes = { ...lt, delayMin: dDelay, cancelled: false, tookOff: !!l.depart.runway || l.flightStatus === 'active' };
   // move the trip's time to the flight data's own clock, never by the delay on top of it: a trip that already had the
   // new time saved (BA803 13 Dec: 18:27 in the trip, 37 min late) showed 19:04 on the card (Oliver's phone, 14 Dec)

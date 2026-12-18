@@ -279,6 +279,8 @@ export interface WidgetFlightSnapshot {
   arrivalEpochMs?: number;
   /** "09:00" landing at home, no day marker, for the landing alert */
   arriveHomeHHMM?: string;
+  /** N170: minutes late already in these times (live data or a delay entered on the phone) */
+  delayMinutes?: number;
   /** bundled native logos (airline_tg, aircraft_boeing) and the model "787-9" (1.3.0+ widgets, Watch, Android) */
   airlineLogoKey?: string;
   aircraftLogoKey?: string;
@@ -400,7 +402,10 @@ function toLegSnapshot(id: string, leg: RawLeg, fallbackRoute: string, homeZone?
     arrivePlace: lt?.arrivePlace,
     arrivalEpochMs: lt?.arrive && !lt.estimated ? lt.arrive.getTime() : undefined,
     arriveHomeHHMM: lt?.arriveHome ? lt.arriveHome.replace(/\s*[+-]\d+d$/, '') : undefined,
-    departTime: leg.departTime || undefined,
+    // the new departure time when late, so the Watch's "Departs 09:20" says 09:50 like the phone (Oliver 18 Dec, BA612)
+    departTime: (lt && (lt as { delayMin?: number }).delayMin && lt.departLocal ? lt.departLocal.split(' ')[0] : leg.departTime) || undefined,
+    // N170: how late the phone already made these times, so a delay entered on the Watch isn't added twice
+    delayMinutes: (lt as { delayMin?: number } | null)?.delayMin || undefined,
     dateLabel: legDateLabel(leg.date),
     seat: leg.seat || undefined,
     terminal: leg.terminal || undefined,
@@ -1679,13 +1684,15 @@ async function liveFlightChanges(p: LivePayload): Promise<{ changes: Partial<Liv
   const delay = actM != null && schM != null ? Math.max(0, Math.round(actM - schM)) : Math.max(0, Math.round(l.depart.delay ?? 0));
   // the landing only moves when the flight data moves it: the Lock Screen counted to 10:58 while the island and the
   // card said 10:40 (Oliver 11 Dec, BA800 18 min late leaving)
-  const arrDelay = Math.max(0, Math.round(l.arrive.delay ?? 0));
+  // as applyLiveTimes: a late take-off with no landing estimate lands that much later (BA612, 18 Dec)
+  const noArr = l.arrive.delay == null && (!l.arrive.estimated || l.arrive.estimated === l.arrive.scheduled);
+  const arrDelay = Math.max(0, Math.round(l.arrive.delay ?? 0)) || (noArr && delay >= 15 ? delay : 0);
   const next: Partial<LivePayload> = {
     schedDepartAtMs: schedDep,
     schedArriveAtMs: schedArr,
     delayMinutes: delay >= 5 ? delay : 0,
     departNew: delay >= 5 ? apiClock(l.depart.actual || l.depart.estimated) || '' : '',
-    arriveNew: arrDelay >= 5 && l.arrive.estimated && l.arrive.estimated !== l.arrive.scheduled ? apiClock(l.arrive.estimated) || '' : '',
+    arriveNew: arrDelay >= 5 && l.arrive.estimated && l.arrive.estimated !== l.arrive.scheduled ? apiClock(l.arrive.estimated) || '' : arrDelay >= 15 && noArr && l.arrive.scheduled ? apiClock(addMinutesIso(l.arrive.scheduled, arrDelay)) || '' : '',
     departAtMs: schedDep + (delay >= 5 ? delay * 60000 : 0),
     ...(schedArr ? { arriveAtMs: schedArr + (arrDelay >= 5 ? arrDelay * 60000 : 0) } : {}),
     ...(l.depart.gate ? { gate: l.depart.gate } : {}),
@@ -2087,4 +2094,9 @@ async function registerAndroidFlightPush(bridge: NativeBridge, p: Record<string,
       }),
     });
   } catch {}
+}
+
+function addMinutesIso(iso: string, mins: number): string {
+  const t = Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10), +iso.slice(11, 13), +iso.slice(14, 16)) + mins * 60_000;
+  return new Date(t).toISOString().slice(0, 16);
 }
