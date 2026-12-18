@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { AppState } from 'react-native';
 import { isDemoFlight } from './demoTrip';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { normaliseFlightNumber } from './flightLookup';
@@ -185,7 +186,12 @@ async function fetchLiveFlightRaw(carrier: string | undefined, date: string | un
       if (j && (j.status === 'live' || ['not_found', 'cap_reached', 'departed', 'taxiing'].includes(j.reason))) {
         const before = cache[key]?.data;
         cache[key] = { at: Date.now(), window, data };
-        if (flightChanged(before ?? null, data)) resyncSoon();
+        if (flightChanged(before ?? null, data)) {
+          resyncSoon();
+          // every open screen (tent board, Flights, trip card) redraws now, not at its own next 10-20 min check:
+          // the tent board kept the old times after the Flights screen had the delay (Oliver 18 Dec)
+          setTimeout(() => manualListeners.forEach((f) => f()), 0);
+        }
         AsyncStorage.setItem(CACHE_KEY, JSON.stringify(cache)).catch(() => {});
       }
       return data;
@@ -228,7 +234,10 @@ async function absorbLiveActivity(): Promise<void> {
     };
     cache[key] = { ...hit, at: st.pushedAt, data };
     AsyncStorage.setItem(CACHE_KEY, JSON.stringify(cache)).catch(() => {});
-    if (flightChanged(d, data)) resyncSoon();
+    if (flightChanged(d, data)) {
+      resyncSoon();
+      setTimeout(() => manualListeners.forEach((f) => f()), 0);
+    }
   } catch {}
 }
 
@@ -276,10 +285,15 @@ export function useLiveFlight(carrier?: string, date?: string, depart?: Date, ar
     // and at once when the traveller enters a delay
     const id = setInterval(run, 10 * 60_000);
     manualListeners.add(run);
+    // back to the app (after a while in another app or with the screen off): look again at once
+    const sub = AppState.addEventListener('change', (st) => {
+      if (st === 'active') run();
+    });
     return () => {
       on = false;
       clearInterval(id);
       manualListeners.delete(run);
+      sub.remove();
     };
   }, [carrier, date, t, ta]);
   return live;
