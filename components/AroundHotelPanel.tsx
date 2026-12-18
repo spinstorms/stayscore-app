@@ -54,8 +54,11 @@ export function AroundHotelPanel({
   style,
   maxListHeight,
   onLayout,
+  here = null,
 }: {
   around: AroundStay;
+  /** where you are, when you're out away from the hotel (over ~1 km): the panel opens on what's round you instead */
+  here?: { lat: number; lng: number } | null;
   /** the places now listed (for the map's dots and to fit the camera), with the hotel */
   onPlaces: (stay: Hotel, list: NearPlace[]) => void;
   onClose: () => void;
@@ -65,6 +68,14 @@ export function AroundHotelPanel({
   onLayout?: (e: LayoutChangeEvent) => void;
 }) {
   const { stay, when } = around;
+  // out on a tour (Oliver 18 Dec 2026 in Tromsø: it only ever showed what was round the hotel): what's round you,
+  // with the hotel one tap away
+  const [useMe, setUseMe] = useState(Boolean(here));
+  useEffect(() => {
+    setUseMe(Boolean(here));
+  }, [Boolean(here)]);
+  const me = useMe && here ? here : null;
+  const centre = me ?? { lat: stay.lat, lng: stay.lng };
   const [cat, setCat] = useState<AroundCategory>('top');
   // Wikipedia answers in a second or two, OpenStreetMap can take a while: show what has arrived, add the rest after
   const [wiki, setWiki] = useState<AroundSets | null>(null);
@@ -73,7 +84,7 @@ export function AroundHotelPanel({
 
   useEffect(() => {
     let on = true;
-    const here = { lat: stay.lat, lng: stay.lng };
+    const here = centre;
     setWiki(null);
     setOsm(null);
     setOsmDone(false);
@@ -93,7 +104,7 @@ export function AroundHotelPanel({
       on = false;
       clearTimeout(stop);
     };
-  }, [stay.id, stay.lat, stay.lng]);
+  }, [stay.id, centre.lat, centre.lng]);
 
   const osmLoading = !osmDone;
   const sets = useMemo(() => (wiki ? mergeSets(wiki, osm) : null), [wiki, osm]);
@@ -105,11 +116,14 @@ export function AroundHotelPanel({
   const listMin = maxListHeight ? Math.min(maxListHeight, 4 * 66) : 4 * 66;
   const listKey = list ? `${shownCat}:${list.map((p) => p.id).join(',')}` : '';
   useEffect(() => {
-    if (list) onPlaces(stay, list);
+    // round you: the map fits you (not the hotel) and the places
+    if (list) onPlaces(me ? { ...stay, id: `here:${me.lat.toFixed(3)},${me.lng.toFixed(3)}`, lat: me.lat, lng: me.lng } : stay, list);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [listKey]);
 
-  const photo = useMemo(() => resolveHotelPhotoSource(stay.id, stay.thumbnail), [stay.id, stay.thumbnail]);
+  const hotelPhoto = useMemo(() => resolveHotelPhotoSource(stay.id, stay.thumbnail), [stay.id, stay.thumbnail]);
+  const nearPhoto = me ? list?.find((p) => p.photo)?.photo : null;
+  const photo = nearPhoto ? { uri: nearPhoto } : hotelPhoto;
   const whenTxt =
     when === 'now' ? t('Staying now') : when === 'today' ? t('Arriving today') : when === 'tomorrow' ? t('Arriving tomorrow') : t('You are nearby');
 
@@ -118,7 +132,7 @@ export function AroundHotelPanel({
       <View style={s.hero}>
         {photo ? <Image source={photo} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" transition={150} /> : null}
         <View style={s.shade} />
-        <BrandPlate brand={stay.brand} hotelId={stay.id} height={22} maxWidth={104} style={s.logo} />
+        {me ? null : <BrandPlate brand={stay.brand} hotelId={stay.id} height={22} maxWidth={104} style={s.logo} />}
         <Pressable
           onPress={() => {
             lightImpact();
@@ -132,12 +146,37 @@ export function AroundHotelPanel({
           <Ionicons name="close" size={16} color="#FFFFFF" />
         </Pressable>
         <View style={s.heroText}>
-          <Text style={s.kicker}>{whenTxt.toUpperCase()}</Text>
+          <Text style={s.kicker}>{(me ? t('Where you are now') : whenTxt).toUpperCase()}</Text>
           <Text style={s.title} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
-            {t('Around {hotel}', { hotel: stay.name })}
+            {me ? t('Around you') : t('Around {hotel}', { hotel: stay.name })}
           </Text>
         </View>
       </View>
+
+      {here ? (
+        <View style={s.switchRow}>
+          {[
+            { on: Boolean(me), icon: 'locate' as const, label: t('Around you'), pick: true },
+            { on: !me, icon: 'bed' as const, label: stay.name, pick: false },
+          ].map((o) => (
+            <Pressable
+              key={String(o.pick)}
+              onPress={() => {
+                lightImpact();
+                setUseMe(o.pick);
+              }}
+              accessibilityRole="button"
+              accessibilityState={{ selected: o.on }}
+              style={[s.switchBtn, o.on && s.switchOn]}
+            >
+              <Ionicons name={o.icon} size={14} color={o.on ? '#FFFFFF' : '#FFB38F'} />
+              <Text style={[s.switchTxt, o.on && { color: '#FFFFFF' }]} numberOfLines={1}>
+                {o.label}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={s.chips}>
         {cats.map((c) => {
@@ -169,12 +208,12 @@ export function AroundHotelPanel({
       {list === null || (!list.length && osmLoading) ? (
         <View style={[s.empty, { minHeight: listMin }]}>
           <ActivityIndicator color="#FF8B5E" />
-          <Text style={s.emptyTxt}>{t('Finding places near the hotel…')}</Text>
+          <Text style={s.emptyTxt}>{me ? t('Finding places near you…') : t('Finding places near the hotel…')}</Text>
         </View>
       ) : list.length === 0 ? (
         <View style={[s.empty, { minHeight: listMin }]}>
           <Ionicons name="compass-outline" size={22} color="#8E9AA6" />
-          <Text style={s.emptyTxt}>{t('Nothing listed near the hotel yet.')}</Text>
+          <Text style={s.emptyTxt}>{me ? t('Nothing listed near you yet.') : t('Nothing listed near the hotel yet.')}</Text>
         </View>
       ) : (
         <ScrollView style={maxListHeight ? { maxHeight: maxListHeight, minHeight: listMin } : { flexShrink: 1, flexGrow: 0, minHeight: listMin }} contentContainerStyle={{ paddingBottom: 4 }} showsVerticalScrollIndicator={false}>
@@ -206,7 +245,7 @@ export function AroundHotelPanel({
                     {p.name}
                   </Text>
                   <Text style={s.about} numberOfLines={1}>
-                    {[p.about, t('{d} from the hotel', { d: fmtNearKm(p.km) })].filter(Boolean).join(' · ')}
+                    {[p.about, me ? t('{d} away', { d: fmtNearKm(p.km) }) : t('{d} from the hotel', { d: fmtNearKm(p.km) })].filter(Boolean).join(' · ')}
                   </Text>
                 </View>
                 <Ionicons name="navigate-circle" size={26} color="#FF8B5E" />
@@ -221,7 +260,8 @@ export function AroundHotelPanel({
 }
 
 /** The folded state: a glass pill with the hotel's logo, to open the panel again. */
-export function AroundHotelPill({ around, onPress, style }: { around: AroundStay; onPress: () => void; style?: StyleProp<ViewStyle> }) {
+export function AroundHotelPill({ around, onPress, style, here = null }: { around: AroundStay; onPress: () => void; style?: StyleProp<ViewStyle>; here?: { lat: number; lng: number } | null }) {
+  const label = here ? t('Around you') : t('Around {hotel}', { hotel: around.stay.name });
   return (
     <Pressable
       onPress={() => {
@@ -229,13 +269,13 @@ export function AroundHotelPill({ around, onPress, style }: { around: AroundStay
         onPress();
       }}
       accessibilityRole="button"
-      accessibilityLabel={t('Around {hotel}', { hotel: around.stay.name })}
+      accessibilityLabel={label}
       style={[s.pill, style]}
     >
-      <Ionicons name="compass" size={16} color="#FF8B5E" />
-      <BrandPlate brand={around.stay.brand} hotelId={around.stay.id} height={16} maxWidth={70} />
+      <Ionicons name={here ? 'locate' : 'compass'} size={16} color="#FF8B5E" />
+      {here ? null : <BrandPlate brand={around.stay.brand} hotelId={around.stay.id} height={16} maxWidth={70} />}
       <Text style={s.pillTxt} numberOfLines={1}>
-        {t('Around {hotel}', { hotel: around.stay.name })}
+        {label}
       </Text>
       <Ionicons name="chevron-forward" size={14} color="rgba(255,255,255,0.7)" />
     </Pressable>
@@ -262,6 +302,10 @@ const s = StyleSheet.create({
   heroText: { paddingHorizontal: 14, paddingBottom: 10 },
   kicker: { color: '#FFB38F', fontSize: 11.5, fontWeight: '900', letterSpacing: 0.8 },
   title: { color: '#FFFFFF', fontSize: 21, fontWeight: '900', marginTop: 1 },
+  switchRow: { flexDirection: 'row', gap: 8, paddingHorizontal: 12, paddingTop: 11 },
+  switchBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 36, borderRadius: 18, paddingHorizontal: 10, borderWidth: 1, borderColor: 'rgba(255,179,143,0.45)' },
+  switchOn: { backgroundColor: '#E8501A', borderColor: '#E8501A' },
+  switchTxt: { color: '#FFB38F', fontSize: 13.5, fontWeight: '900', flexShrink: 1 },
   chips: { gap: 7, paddingHorizontal: 12, paddingVertical: 11 },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 11, paddingVertical: 7, borderRadius: 999, borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)', backgroundColor: 'rgba(255,255,255,0.06)' },
   chipOn: { backgroundColor: '#E8501A', borderColor: '#E8501A' },

@@ -1,7 +1,7 @@
 import { fmtNum } from '../../../lib/format';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from '../../../components/SafeImage';
-import { findNearby, getCurrentLocation, getLastLocation, getLocationStatus, requestLocation } from '../../../lib/nearby';
+import { distanceKm, findNearby, getCurrentLocation, getLastLocation, getLocationStatus, requestLocation } from '../../../lib/nearby';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -155,13 +155,42 @@ export function WorldMapScreen() {
   // a hotel or area the map was opened on ("Map of Capella Bangkok", a hotel's "Show on map"): it wins over Around.
   // Around only opens by itself for that same hotel; otherwise it stays folded to its pill and leaves the camera alone
   // (QA 12 Dec, iPad: Map of Capella flew to Bangkok, then Around The St. Regis Bali opened and flew back to Bali)
-  const focusParams = useLocalSearchParams<{ hotel?: string; pick?: string; bounds?: string }>();
+  const focusParams = useLocalSearchParams<{ hotel?: string; pick?: string; bounds?: string; around?: string }>();
   const [mapFocus, setMapFocus] = useState<string | null>(() =>
     focusParams.hotel ? String(focusParams.hotel) : focusParams.pick ? String(focusParams.pick) : focusParams.bounds ? 'area' : null
   );
   const aroundAutoOpen = !mapFocus || (around != null && mapFocus === around.stay.id);
   const aroundAutoOpenRef = useRef(aroundAutoOpen);
   aroundAutoOpenRef.current = aroundAutoOpen;
+  // out away from the trip hotel (over ~1.2 km, under 150 km): Around shows what's round you (Oliver 18 Dec 2026, on a
+  // tour in Tromsø); looked up each time the Map tab comes into view
+  const [meAway, setMeAway] = useState<{ lat: number; lng: number } | null>(null);
+  // the trip map's "What's around you" opens the Map tab with Around open (each tap sends a new value)
+  useEffect(() => {
+    if (focusParams.around) setAroundOpen(true);
+  }, [focusParams.around]);
+  useFocusEffect(
+    useCallback(() => {
+      const st0 = aroundRef.current?.stay;
+      if (!st0 || typeof st0.lat !== 'number' || typeof st0.lng !== 'number') return;
+      let on = true;
+      (async () => {
+        const st = await getLocationStatus();
+        if (st !== 'always' && st !== 'whenInUse') return;
+        const at = await getCurrentLocation();
+        if (!on || !at) return;
+        const km = distanceKm(at, { lat: st0.lat as number, lng: st0.lng as number });
+        setMeAway((prev) => {
+          const next = km > 1.2 && km < 150 ? at : null;
+          if (!next) return null;
+          return prev && distanceKm(prev, next) < 0.2 ? prev : next;
+        });
+      })();
+      return () => {
+        on = false;
+      };
+    }, [around?.stay.id]),
+  );
   const [aroundPlaces, setAroundPlaces] = useState<MapPlace[]>([]);
   const aroundListRef = useRef<NearPlace[]>([]);
   const [aroundCoverH, setAroundCoverH] = useState(0);
@@ -1340,10 +1369,10 @@ export function WorldMapScreen() {
   const aroundIsOpen = Boolean(around) && (aroundOpen ?? (aroundSide && aroundAutoOpen));
   // the folded "Around Moxy Tromsø" pill only while that hotel is on (or just off) the map you're looking at
   // (Oliver 17 Dec 2026: it showed over Rovaniemi because Tromsø was his next trip)
-  const aroundNear = (() => {
+  const nearView = (pt: { lat?: number; lng?: number } | null | undefined) => {
     const vb = pendingAreaBounds ?? fullBounds ?? boundsOfCamera(lastMapCamera) ?? areaBounds;
-    if (!around || !vb) return true;
-    const { lat, lng } = around.stay;
+    if (!pt || !vb) return true;
+    const { lat, lng } = pt;
     if (typeof lat !== 'number' || typeof lng !== 'number') return true;
     const padLat = Math.max(0.3, (vb.maxLat - vb.minLat) * 0.25);
     const padLng = Math.max(0.3, (vb.maxLng - vb.minLng) * 0.25);
@@ -1351,7 +1380,9 @@ export function WorldMapScreen() {
       ? lng >= vb.minLng - padLng && lng <= vb.maxLng + padLng
       : lng >= vb.minLng - padLng || lng <= vb.maxLng + padLng;
     return lat >= vb.minLat - padLat && lat <= vb.maxLat + padLat && inLng;
-  })();
+  };
+  // (or, out on a tour, while where you are is in view)
+  const aroundNear = !around ? true : nearView(around.stay) || (meAway ? nearView(meAway) : false);
   // phones with the Around sheet up: the map is about that hotel, and the "Search this area" pill took most of the strip
   // of map left above the sheet (final check 12 Dec, closed Duo: Capella fitted under the sheet, only place pins above)
   const searchPillOn = showSearchArea && !(aroundIsOpen && !aroundSide);
@@ -1861,6 +1892,7 @@ export function WorldMapScreen() {
         aroundIsOpen ? (
           <AroundHotelPanel
             around={around}
+            here={meAway}
             onPlaces={handleAroundPlaces}
             onClose={() => {
               setAroundOpen(false);
@@ -1897,6 +1929,7 @@ export function WorldMapScreen() {
           >
             <AroundHotelPill
               around={around}
+              here={meAway}
               onPress={() => {
                 setAroundOpen(true);
                 // open Duo / iPad: the map gets the left pane while you look around the hotel (the stays drawer folds to its pill)

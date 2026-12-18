@@ -2588,6 +2588,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
             onBackToHotel={(h) => {
               if (Number.isFinite(h.lat as number) && Number.isFinite(h.lng as number)) directionsToHotel({ ...h, lat: h.lat as number, lng: h.lng as number }, computeStayOdds(h).greatStayOdds);
             }}
+            onAroundHere={() => router.push(`/map?around=${Date.now()}` as never)}
             onSelectStop={openHotel}
             onSelectSearchPin={(h) => {
               toggleHotelInCollection(activeTrip.id, h.id);

@@ -59,6 +59,8 @@ export interface TripRouteMapProps {
   here?: { lat: number; lng: number } | null;
   hereHotel?: Hotel | null;
   onBackToHotel?: (hotel: Hotel) => void;
+  /** out on a tour: open what's round you (the Map tab's Around) */
+  onAroundHere?: () => void;
   onSelectStop?: (hotel: Hotel) => void;
   onSelectSearchPin?: (hotel: Hotel) => void;
   onOpenFullMap?: () => void;
@@ -158,6 +160,7 @@ export function TripRouteMap({
   here = null,
   hereHotel = null,
   onBackToHotel,
+  onAroundHere,
   onSelectStop,
   onSelectSearchPin,
   onOpenFullMap,
@@ -565,7 +568,7 @@ export function TripRouteMap({
         // stop 5 sat under it). A point just above it keeps its plate (which rises above the point) clear of it.
         const flyB = btnBoxes.fly && (!coverPanel || btnBoxes.fly.x >= coverPanel.w) ? btnBoxes.fly : null;
         const flyCover = flyB ? Math.max(0, H - flyB.y + 6) : 0;
-        const base = { top: coverTop + reach.up + 8 + (nearPts ? 58 : 0), bottom: Math.max(coverBottom + 14, flyCover), left: safe.left + pad, right: Math.max(coverRight, safe.right) + pad };
+        const base = { top: coverTop + reach.up + 8 + (nearPts ? (onAroundHere ? 112 : 58) : 0), bottom: Math.max(coverBottom + 14, flyCover), left: safe.left + pad, right: Math.max(coverRight, safe.right) + pad };
         // a sheet standing in the bottom-left corner (open Duo, iPad landscape): the stops go either above it or right of
         // it, whichever open box fits them closer (Oliver's open Duo: a Bangkok plate sat under the sheet)
         const boxes = coverPanel && coverPanel.w > 0 && coverPanel.h > 0
@@ -1887,6 +1890,21 @@ export function TripRouteMap({
           </Text>
         </Pressable>
       ) : null}
+      {here && onAroundHere && tourIdx === null ? (
+        <Pressable
+          onPress={() => {
+            lightImpact();
+            onAroundHere();
+          }}
+          accessibilityRole="button"
+          style={[styles.backHotelBtn, styles.aroundBtn, { top: coverTop + 58, left: safe.left + 14 }]}
+        >
+          <Ionicons name="compass" size={17} color="#FF8B5E" />
+          <Text style={styles.backHotelText} numberOfLines={1}>
+            {t("What's around you")}
+          </Text>
+        </Pressable>
+      ) : null}
 
       {tourIdx !== null && geoStops[tourIdx] && !glance ? (() => {
         const activeStop = geoStops[tourIdx];
@@ -2179,6 +2197,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 3 },
     elevation: 6,
   },
+  aroundBtn: { backgroundColor: 'rgba(13, 21, 28, 0.92)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' },
   backHotelText: { color: '#FFFFFF', fontSize: 16, fontWeight: '900', flexShrink: 1 },
   logoPin: {
     flexDirection: 'row',

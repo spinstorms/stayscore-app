@@ -47968,5 +47968,83 @@
   "fa": "رسیدن به {place}",
   "zh-Hans": "到达 {place}",
   "ko": "{place} 도착"
+ },
+ "Around you": {
+  "es": "A tu alrededor",
+  "pt-BR": "Ao seu redor",
+  "fr": "Autour de vous",
+  "de": "In deiner Nähe",
+  "it": "Intorno a te",
+  "ar": "من حولك",
+  "ja": "周辺",
+  "id": "Di sekitar Anda",
+  "fa": "اطراف شما",
+  "zh-Hans": "你的周边",
+  "ko": "내 주변"
+ },
+ "Where you are now": {
+  "es": "Donde estás ahora",
+  "pt-BR": "Onde você está agora",
+  "fr": "Là où vous êtes",
+  "de": "Wo du gerade bist",
+  "it": "Dove sei ora",
+  "ar": "حيث أنت الآن",
+  "ja": "現在地",
+  "id": "Lokasi Anda sekarang",
+  "fa": "جایی که الان هستید",
+  "zh-Hans": "你现在的位置",
+  "ko": "지금 있는 곳"
+ },
+ "Finding places near you…": {
+  "es": "Buscando lugares cerca de ti…",
+  "pt-BR": "Procurando lugares perto de você…",
+  "fr": "Recherche de lieux près de vous…",
+  "de": "Orte in deiner Nähe werden gesucht…",
+  "it": "Cerco posti vicino a te…",
+  "ar": "جارٍ البحث عن أماكن قريبة منك…",
+  "ja": "近くの場所を検索中…",
+  "id": "Mencari tempat di dekat Anda…",
+  "fa": "در حال یافتن مکان‌های نزدیک شما…",
+  "zh-Hans": "正在查找你附近的地点…",
+  "ko": "주변 장소를 찾는 중…"
+ },
+ "Nothing listed near you yet.": {
+  "es": "Aún no hay nada cerca de ti.",
+  "pt-BR": "Ainda não há nada perto de você.",
+  "fr": "Rien près de vous pour l'instant.",
+  "de": "In deiner Nähe ist noch nichts verzeichnet.",
+  "it": "Ancora niente vicino a te.",
+  "ar": "لا شيء مدرج بالقرب منك بعد.",
+  "ja": "近くにはまだ何もありません。",
+  "id": "Belum ada yang tercantum di dekat Anda.",
+  "fa": "هنوز چیزی نزدیک شما ثبت نشده.",
+  "zh-Hans": "你附近暂无地点。",
+  "ko": "아직 주변에 등록된 곳이 없습니다."
+ },
+ "{d} away": {
+  "es": "a {d}",
+  "pt-BR": "a {d}",
+  "fr": "à {d}",
+  "de": "{d} entfernt",
+  "it": "a {d}",
+  "ar": "على بُعد {d}",
+  "ja": "{d}先",
+  "id": "{d} lagi",
+  "fa": "{d} فاصله",
+  "zh-Hans": "距离 {d}",
+  "ko": "{d} 거리"
+ },
+ "What's around you": {
+  "es": "Qué hay cerca",
+  "pt-BR": "O que há por perto",
+  "fr": "À proximité",
+  "de": "Was ist in der Nähe",
+  "it": "Cosa c'è intorno",
+  "ar": "ما حولك",
+  "ja": "周辺のスポット",
+  "id": "Ada apa di sekitar",
+  "fa": "اطراف شما چه هست",
+  "zh-Hans": "周边有什么",
+  "ko": "주변 둘러보기"
  }
 }

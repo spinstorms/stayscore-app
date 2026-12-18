@@ -29,6 +29,7 @@ export interface TripRouteMapProps {
   here?: { lat: number; lng: number } | null;
   hereHotel?: Hotel | null;
   onBackToHotel?: (hotel: Hotel) => void;
+  onAroundHere?: () => void;
   onSelectStop?: (hotel: Hotel) => void;
   onSelectSearchPin?: (hotel: Hotel) => void;
   onOpenFullMap?: () => void;
