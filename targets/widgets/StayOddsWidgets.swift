@@ -3863,8 +3863,14 @@ struct StayOddsWidgetBundle: WidgetBundle {
     ShortlistWatchlistWidget()
     LatestFilmedWidget()
     HeadToHeadWidget()
-    NextLegWidget()
-    FlightBoardWidget()
+    // N172: on iOS 26 the flight widgets also reload from Supabase's WidgetKit pushes (same kinds, so never twice)
+    if #available(iOS 26.0, *) {
+      NextLegWidgetPush()
+      FlightBoardWidgetPush()
+    } else {
+      NextLegWidget()
+      FlightBoardWidget()
+    }
     TripWeatherWidget()
     PassportWidget()
     PriceWatchWidget()
@@ -4614,4 +4620,26 @@ extension PackingEntry {
     guard let p = packing, p.done < p.total else { return TimelineEntryRelevance(score: 5) }
     return TimelineEntryRelevance(score: p.inDays <= 1 ? 80 : p.inDays <= 3 ? 50 : 10)
   }
+}
+
+
+// ---- N172 (Oliver 18 Dec: "use both systems"): WidgetKit push. Supabase sends a tiny reload push (apns-push-type
+// widgets, the same Apple push path as the Lock Screen card, so it gets through plane messaging Wi-Fi) when the flight
+// changes; the widget then reloads and picks up the card's latest times (SnapshotStore.applyLiveCard, N171). ----
+@available(iOS 26.0, *)
+struct StayOddsWidgetPushHandler: WidgetPushHandler {
+  func pushTokenDidChange(_ pushInfo: WidgetPushInfo, widgets: [WidgetInfo]) {
+    let hex = pushInfo.token.map { String(format: "%02x", $0) }.joined()
+    UserDefaults(suiteName: stayOddsAppGroup)?.set(hex, forKey: "stayodds_widget_push_token")
+  }
+}
+
+@available(iOS 26.0, *)
+struct NextLegWidgetPush: Widget {
+  var body: some WidgetConfiguration { NextLegWidget().body.pushHandler(StayOddsWidgetPushHandler.self) }
+}
+
+@available(iOS 26.0, *)
+struct FlightBoardWidgetPush: Widget {
+  var body: some WidgetConfiguration { FlightBoardWidget().body.pushHandler(StayOddsWidgetPushHandler.self) }
 }

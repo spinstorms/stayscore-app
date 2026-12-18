@@ -726,3 +726,4 @@ Journal: plans lettered A, B, C (hotels keep numbers); Get there with walk, publ
 Apple Watch, widgets and Wear OS get the new times as soon as the flight data or your own delay changes
 Watch and widgets show the new departure time; a late take-off with no landing estimate moves the landing too (tent board, Lock Screen)
 Every open flight screen (tent board, Flights, trip card) updates as soon as new flight data arrives, and on returning to the app
+Your own delay updates the widgets and Apple Watch straight away

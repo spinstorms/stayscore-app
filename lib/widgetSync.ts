@@ -1505,6 +1505,14 @@ async function registerLivePush(bridge: NativeBridge, payload: LiveActivityPaylo
           schedArriveAt: (p as { schedArriveAtMs?: number }).schedArriveAtMs ?? p.arriveAtMs ?? null,
           fromCode: (p as { fromCode?: string }).fromCode ?? null,
           toCode: (p as { toCode?: string }).toCode ?? null,
+          // N172: so the server can also reload the flight widgets with a WidgetKit push
+          widgetToken: (() => {
+            try {
+              return (bridge as { widgetPushToken?: () => string | null }).widgetPushToken?.() ?? null;
+            } catch {
+              return null;
+            }
+          })(),
         },
         departAt: p.departAtMs ?? null,
         arriveAt: p.arriveAtMs ?? null,

@@ -583,6 +583,11 @@ public class StayOddsWidgetBridgeModule: Module {
       return nil
     }
 
+    // N172: the widgets' WidgetKit push token (hex), once iOS 26 has given it
+    Function("widgetPushToken") { () -> String? in
+      UserDefaults(suiteName: "group.com.stayodds.app")?.string(forKey: "stayodds_widget_push_token")
+    }
+
     // N170: the last delay entered on the Watch (JSON), cleared once read
     Function("takeWatchDelay") { () -> String? in
       let v = UserDefaults.standard.string(forKey: "stayodds_watch_delay")

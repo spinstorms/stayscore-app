@@ -130,7 +130,10 @@ export async function setManualDelay(carrier: string | undefined, date: string |
   else delete m[`${flight}|${date}`];
   await AsyncStorage.setItem(MANUAL_KEY, JSON.stringify(m)).catch(() => {});
   manualListeners.forEach((f) => f());
-  resyncSoon();
+  // your own delay reaches the widgets, Apple Watch and Wear OS at once (Oliver 18 Dec)
+  try {
+    (require('./widgetSync') as typeof import('./widgetSync')).resyncWidgetsAndWatch();
+  } catch {}
   try {
     void (require('./widgetSync') as typeof import('./widgetSync')).refreshLiveActivity().catch(() => undefined);
   } catch {}
