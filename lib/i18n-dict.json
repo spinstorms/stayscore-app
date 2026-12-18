@@ -47539,5 +47539,44 @@
   "fa": "تغییر زمان فرود",
   "zh-Hans": "更改降落时间",
   "ko": "착륙 시간 변경"
+ },
+ "Paste the plane's timer": {
+  "es": "Pegar el reloj del avión",
+  "pt-BR": "Colar o tempo do avião",
+  "fr": "Coller l’horaire de l’avion",
+  "de": "Flugzeit des Flugzeugs einfügen",
+  "it": "Incolla il timer dell’aereo",
+  "ar": "الصق مؤقت الطائرة",
+  "ja": "機内のタイマーを貼り付け",
+  "id": "Tempel waktu dari pesawat",
+  "fa": "زمان هواپیما را جای‌گذاری کن",
+  "zh-Hans": "粘贴机上计时",
+  "ko": "기내 타이머 붙여넣기"
+ },
+ "No flight time found": {
+  "es": "No se encontró la hora del vuelo",
+  "pt-BR": "Horário do voo não encontrado",
+  "fr": "Aucune heure de vol trouvée",
+  "de": "Keine Flugzeit gefunden",
+  "it": "Nessun orario di volo trovato",
+  "ar": "لم يُعثر على وقت الرحلة",
+  "ja": "フライト時刻が見つかりません",
+  "id": "Waktu penerbangan tidak ditemukan",
+  "fa": "زمان پرواز پیدا نشد",
+  "zh-Hans": "未找到航班时间",
+  "ko": "비행 시간을 찾지 못했어요"
+ },
+ "Copy the part that says the time to destination or the arrival time, from a photo of the screen (Live Text or Google Lens) or the Wi-Fi page, then try again.": {
+  "es": "Copia la parte que indica el tiempo hasta el destino o la hora de llegada, desde una foto de la pantalla (Texto en vivo o Google Lens) o la página del wifi, y vuelve a intentarlo.",
+  "pt-BR": "Copie a parte que mostra o tempo até o destino ou o horário de chegada, de uma foto da tela (Texto ao Vivo ou Google Lens) ou da página do Wi-Fi, e tente de novo.",
+  "fr": "Copiez la partie indiquant le temps jusqu’à destination ou l’heure d’arrivée, depuis une photo de l’écran (Texte en direct ou Google Lens) ou la page du Wi-Fi, puis réessayez.",
+  "de": "Kopiere die Stelle mit der Zeit bis zum Ziel oder der Ankunftszeit, aus einem Foto des Bildschirms (Live Text oder Google Lens) oder der WLAN-Seite, und versuche es erneut.",
+  "it": "Copia la parte con il tempo alla destinazione o l’orario di arrivo, da una foto dello schermo (Testo attivo o Google Lens) o dalla pagina del Wi-Fi, poi riprova.",
+  "ar": "انسخ الجزء الذي يذكر الوقت المتبقي للوصول أو وقت الوصول، من صورة للشاشة (النص المباشر أو عدسة Google) أو صفحة الواي فاي، ثم أعد المحاولة.",
+  "ja": "画面の写真（テキスト認識表示やGoogleレンズ）またはWi-Fiページから、目的地までの時間か到着時刻の部分をコピーして、もう一度お試しください。",
+  "id": "Salin bagian yang menunjukkan waktu ke tujuan atau jam tiba, dari foto layar (Teks Langsung atau Google Lens) atau halaman Wi-Fi, lalu coba lagi.",
+  "fa": "بخشی که زمان تا مقصد یا ساعت رسیدن را نشان می‌دهد از عکس صفحه (متن زنده یا Google Lens) یا صفحه وای‌فای کپی کنید و دوباره امتحان کنید.",
+  "zh-Hans": "从屏幕照片（实况文本或 Google 智能镜头）或 Wi-Fi 页面复制显示剩余飞行时间或到达时间的部分，然后重试。",
+  "ko": "화면 사진(라이브 텍스트 또는 Google 렌즈)이나 Wi-Fi 페이지에서 목적지까지 남은 시간이나 도착 시간을 복사한 뒤 다시 시도하세요."
  }
 }

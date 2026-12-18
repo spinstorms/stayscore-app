@@ -1,7 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
+import * as Clipboard from 'expo-clipboard';
+import { readFlightTimer } from '../../lib/flightTimerText';
 import { Text } from '../../lib/TText';
 import { resolveHotelPhotoSource } from '../../lib/bundledMedia';
 import { calendarDaysUntil, flightCountdown, flightInHours, tripCountdown } from '../../lib/countdown';
@@ -203,7 +205,7 @@ export function NextUpBlock({
             {tileBlock}
           </View>
         </Pressable>
-        {canReportDelay ? <DelayChips carrier={f.leg.carrier} date={f.leg.date} liveDelay={lt.delayMin || 0} inAir={inAir} arriveMs={lt.arrive?.getTime()} schedArriveMs={planArr} /> : null}
+        {canReportDelay ? <DelayChips carrier={f.leg.carrier} date={f.leg.date} liveDelay={lt.delayMin || 0} inAir={inAir} arriveMs={lt.arrive?.getTime()} schedArriveMs={planArr} arriveClock={lt.arriveLocal?.split(' ')[0]} /> : null}
       </View>
     );
   }
@@ -258,7 +260,7 @@ export function NextUpBlock({
  * card, Lock Screen and widgets at once; the real data takes over when it shows a bigger delay or the take-off.
  * Inline chips (an alert can't hold four choices on Android).
  */
-export function DelayChips({ carrier, date, liveDelay, light, inAir, arriveMs, schedArriveMs }: { carrier?: string; date?: string; liveDelay: number; /** on a light card (the Flights screen) */ light?: boolean; /** in the air: the chips move the landing */ inAir?: boolean; arriveMs?: number; schedArriveMs?: number }) {
+export function DelayChips({ carrier, date, liveDelay, light, inAir, arriveMs, schedArriveMs, arriveClock }: { carrier?: string; date?: string; liveDelay: number; /** on a light card (the Flights screen) */ light?: boolean; /** in the air: the chips move the landing */ inAir?: boolean; arriveMs?: number; schedArriveMs?: number; /** the landing on the destination's clock, to read an "Arrival 14:05" */ arriveClock?: string }) {
   const [open, setOpen] = useState(false);
   const [, bump] = useState(0);
   const mine = manualDelayOf(carrier, date);
@@ -281,6 +283,19 @@ export function DelayChips({ carrier, date, liveDelay, light, inAir, arriveMs, s
               chipA(t('{n} min', { n: '−5' }), () => moveLanding(-5), true),
               chipA(t('+{n} min', { n: 5 }), () => moveLanding(5), true),
               chipA(t('+{n} min', { n: 15 }), () => moveLanding(15), true),
+              // copy the plane's own timer (Live Text on a photo of the seat-back screen, Google Lens, or the Wi-Fi
+              // portal page) and paste it here (Oliver 18 Dec)
+              chipA(t('Paste the plane\'s timer'), () => {
+                lightImpact();
+                void Clipboard.getStringAsync().then((txt) => {
+                  const r = txt ? readFlightTimer(txt, arriveMs, arriveClock) : null;
+                  if (!r) {
+                    Alert.alert(t('No flight time found'), t('Copy the part that says the time to destination or the arrival time, from a photo of the screen (Live Text or Google Lens) or the Wi-Fi page, then try again.'));
+                    return;
+                  }
+                  void setManualLanding(carrier, date, r.landAtMs, schedArriveMs).then(() => { bump((x) => x + 1); setOpen(false); });
+                });
+              }),
               ...(mineLand != null ? [chipA(t('Use the flight data'), () => moveLanding(null))] : []),
               chipA(t('Cancel'), () => setOpen(false)),
             ]

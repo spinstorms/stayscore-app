@@ -729,3 +729,4 @@ Every open flight screen (tent board, Flights, trip card) updates as soon as new
 Your own delay updates the widgets and Apple Watch straight away
 Lock Screen: the landing time at home moves with the new landing time
 In the air: change the landing time yourself (−15/−5/+5/+15 min) on the trip and Flights cards
+In the air: paste the plane's own flight timer (from a photo with Live Text / Google Lens, or the Wi-Fi page) to set the landing time
