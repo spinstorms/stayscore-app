@@ -1,3 +1,4 @@
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Image, Pressable, StyleSheet, View, AccessibilityInfo, useWindowDimensions } from 'react-native';
 import { setSplashVisible } from '../lib/splashState';
@@ -72,8 +73,10 @@ export function StayOddsSplashOverlay() {
   const photoZoom = useRef(new Animated.Value(1.1)).current;
   const words = useRef(new Animated.Value(0)).current;
   const { width: winW, height: winH } = useWindowDimensions();
+  // the footnote clears the home indicator / Android's navigation bar, with room to spare (Oliver 18 Dec, Pixel)
+  const safeBottom = useSafeAreaInsets().bottom;
   // photo height follows the room the panel needs (see the spacer below)
-  const splashTop = Math.round(Math.max(winH * 0.34, Math.min(winH * 0.6, winH - 380)));
+  const splashTop = Math.round(Math.max(winH * 0.34, Math.min(winH * 0.6, winH - 380 - safeBottom)));
   const splashPhotoH = Math.min(winH, splashTop + Math.round(winH * 0.1));
   useEffect(() => {
     let on = true;
@@ -288,7 +291,7 @@ export function StayOddsSplashOverlay() {
               tablets in landscape) it shrinks so the panel's ~380 pt (ring, name, chips, bar, footnote) always fits
               (Oliver 18 Dec: the footnote ran off the bottom on the Duo) */}
           <View style={{ height: splashTop }} />
-          <View style={styles.hotelPanel}>
+          <View style={[styles.hotelPanel, { paddingBottom: Math.max(safeBottom, 16) + 34 }]}>
             <View style={{ marginTop: -70 }}>
               <ScoreRing value={ringVal} size={124} thickness={11} color={sc.orange} track="rgba(255,255,255,0.18)" fill="#0B1720" textColor="#FFFFFF" />
             </View>
