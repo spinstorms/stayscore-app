@@ -20,6 +20,9 @@ export function redirectSystemPath({ path }: { path: string; initial: boolean })
       importWebTrip(tm[1]);
       return '/my-trips';
     }
+    // Sync my devices QR (stayodds.com/link?c=..&k=..), opened by the iPhone camera as a universal link
+    const lk = path.match(/^(?:https?:\/\/(?:www\.)?stayodds\.com)?\/?link\/?[?#](.*)$/i);
+    if (lk) return `/link?${lk[1]}`;
     // stayodds.com hotel pages (universal links, and the App Clip handing over to the full app): /stayodds/<slug>/
     const hp = path.match(/^(?:https?:\/\/(?:www\.)?stayodds\.com)?\/?stayodds\/([^/?#]+)/i);
     if (hp) return `/hotel/${hp[1]}`;

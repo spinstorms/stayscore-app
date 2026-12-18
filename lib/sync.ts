@@ -262,7 +262,9 @@ export async function linkToSpace(space: SyncSpace): Promise<boolean> {
 
 export function spaceLink(space: SyncSpace, kind: 'link' | 'join', tripName?: string): string {
   const q = `c=${encodeURIComponent(space.code)}&k=${encodeURIComponent(space.key)}`;
-  if (kind === 'link') return `stayodds://link?${q}`;
+  // a web link, so any camera can open it: iPhones go straight into the app (universal link), Android cameras open
+  // stayodds.com/link, whose button opens the app (a stayodds:// QR did nothing on Android, Oliver 18 Dec)
+  if (kind === 'link') return `https://stayodds.com/link?${q}`;
   return `https://stayodds.com/join?${q}${tripName ? `&n=${encodeURIComponent(tripName)}` : ''}`;
 }
 

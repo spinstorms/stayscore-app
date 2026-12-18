@@ -3,7 +3,7 @@ import * as Clipboard from 'expo-clipboard';
 import { shareImageFile } from '../lib/shareImage';
 import QRCode from 'qrcode';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Image, Modal, Platform, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Image, Modal, Platform, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View, PixelRatio } from 'react-native';
 import { Text } from '../lib/TText';
 import ViewShot from 'react-native-view-shot';
 import { factsFor, loadShareFacts, ShareFormat, Verdict, verdictFor } from '../lib/shareCard';
@@ -69,34 +69,21 @@ export function QrMatrixBox({ value, size = 96 }: { value: string; size?: number
   }, [value]);
 
   if (!matrix) return null;
-  const pad = 6;
-  const inner = size - pad * 2;
-  const cell = inner / matrix.dim;
+  // whole-pixel modules and a 4-module white border (the QR standard's quiet zone): fractional module sizes left
+  // hairline gaps between rows and the 6 px border was too thin, so Android cameras couldn't read it (Oliver 18 Dec)
+  const px = PixelRatio.get();
+  const cell = Math.max(1, Math.floor(((size * px) / (matrix.dim + 8)))) / px;
+  const inner = cell * matrix.dim;
+  const quiet = cell * 4;
+  const box = inner + quiet * 2;
 
   return (
-    <View
-      style={{
-        width: size,
-        height: size,
-        backgroundColor: '#FFFFFF',
-        borderRadius: 10,
-        padding: pad,
-        justifyContent: 'center',
-        alignItems: 'center',
-      }}
-    >
+    <View style={{ width: box, height: box, backgroundColor: '#FFFFFF', borderRadius: 10, padding: quiet }}>
       <View style={{ width: inner, height: inner }}>
         {matrix.rows.map((row, r) => (
           <View key={r} style={{ flexDirection: 'row', height: cell }}>
             {row.map((bit, c) => (
-              <View
-                key={c}
-                style={{
-                  width: cell,
-                  height: cell,
-                  backgroundColor: bit ? '#071323' : '#FFFFFF',
-                }}
-              />
+              <View key={c} style={{ width: cell, height: cell, backgroundColor: bit ? '#000000' : '#FFFFFF' }} />
             ))}
           </View>
         ))}

@@ -71,7 +71,7 @@ export function SyncShareModal({
   };
 
   const linkDevice = async () => {
-    const m = linkText.match(/[?&]c=([^&\s]+)&k=([^&\s]+)/);
+    const m = linkText.match(/[?&#]c=([^&\s]+)&k=([^&\s#]+)/);
     if (!m) {
       setMessage(t('Paste the link from your other device.'));
       return;
@@ -166,7 +166,7 @@ export function SyncShareModal({
               </View>
               {showQr && deviceLink ? (
                 <View style={{ alignItems: 'center', gap: 8, marginTop: 6 }}>
-                  <QrMatrixBox value={deviceLink} size={200} />
+                  <QrMatrixBox value={deviceLink} size={240} />
                   <Text style={[styles.small, { color: colors.inkSecondary, textAlign: 'center' }]}>
                     {t('Scan this with the camera on your other phone or tablet. It opens StayOdds and links the two.')}
                   </Text>
