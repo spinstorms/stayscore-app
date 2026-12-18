@@ -137,7 +137,7 @@ export function TripBagsCard({
           <Text style={{ color: c.deep, fontSize: 11, fontWeight: '900', letterSpacing: 1.4 }} numberOfLines={1}>
             {t('Your bags').toUpperCase()}
           </Text>
-          <Text style={{ color: c.ink, fontSize: compact ? 19 : 21, fontWeight: '900', letterSpacing: -0.3, marginTop: 1 }} numberOfLines={1}>
+          <Text style={{ color: c.ink, fontSize: compact ? 19 : 21, fontWeight: '900', letterSpacing: -0.3, marginTop: 1 }} numberOfLines={2}>
             {bags.length === 0 ? t('Keep track of your bags') : bags.length === 1 ? t('1 bag') : t('{n} bags', { n: bags.length })}
           </Text>
         </View>
@@ -525,6 +525,20 @@ function BagForm({
               </Text>
             </>
           ) : null}
+
+          {/* a big Save at the end of the form too: the small one in the corner was missed (Oliver 18 Dec, adding an AirTag) */}
+          <Pressable
+            onPress={() => {
+              lightImpact();
+              save();
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={t('Save bag')}
+            style={{ marginTop: 28, borderRadius: 16, backgroundColor: ORANGE, paddingVertical: 16, alignItems: 'center', flexDirection: 'row', justifyContent: 'center', gap: 8 }}
+          >
+            <Ionicons name="checkmark-circle" size={20} color="#FFFFFF" />
+            <Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '900' }}>{t('Save bag')}</Text>
+          </Pressable>
 
           {bag ? (
             <Pressable

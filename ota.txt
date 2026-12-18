@@ -733,3 +733,4 @@ In the air: paste the plane's own flight timer (from a photo with Live Text / Go
 Trip map: the airport-to-hotel line is orange and tappable for public transport, taxi/car or walking directions; journal arrival/departure rows get an Airport to hotel button
 18 Dec 2026: 1.5.0 code on every phone that can take it (flight timer scan button shows from 1.5.0; fixes a type slip on the Next up delay chips)
 18 Dec 2026: Android flight push turned on (Firebase project stayodds-7b78f); phones register for server pushes once the server key is set
+18 Dec 2026: Bags: big Save bag button at the bottom of the bag form (the corner Save was missed adding an AirTag); Bags card title no longer cut off

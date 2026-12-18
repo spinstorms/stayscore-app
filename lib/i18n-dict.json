@@ -47682,5 +47682,18 @@
   "fa": "از {hotel} تا فرودگاه",
   "zh-Hans": "{hotel}到机场",
   "ko": "{hotel}에서 공항까지"
+ },
+ "Save bag": {
+  "es": "Guardar maleta",
+  "pt-BR": "Salvar mala",
+  "fr": "Enregistrer le bagage",
+  "de": "Gepäck speichern",
+  "it": "Salva bagaglio",
+  "ar": "حفظ الحقيبة",
+  "ja": "バッグを保存",
+  "id": "Simpan tas",
+  "fa": "ذخیره چمدان",
+  "zh-Hans": "保存行李",
+  "ko": "가방 저장"
  }
 }
