@@ -97,6 +97,29 @@ function withManual(l: LiveFlight | null, key: string): LiveFlight | null {
   const arr = aBase ? { ...l.arrive, delay: Math.max(Math.round(l.arrive.delay ?? 0), 0) + extra, estimated: addMinutes(aBase, extra) } : l.arrive;
   return { ...l, depart: dep, arrive: arr };
 }
+/** a new delay, time, gate, belt or status: the widgets, Apple Watch and Wear OS should hear about it */
+function flightChanged(a: LiveFlight | null, b: LiveFlight | null): boolean {
+  if (!b) return false;
+  if (!a) return true;
+  const k = (l: LiveFlight) => [l.flightStatus, l.depart.delay, l.depart.estimated, l.depart.actual, l.depart.runway, l.depart.gate, l.arrive.delay, l.arrive.estimated, l.arrive.baggage].join('|');
+  return k(a) !== k(b);
+}
+/**
+ * Widgets, the Apple Watch app and its complications, and Wear OS read the flight from the shared snapshot, which was
+ * only rebuilt when trips changed, so the watch kept the timetable while the phone showed the delay (Oliver 18 Dec,
+ * BA612 30 min late). Now any change in the flight data rebuilds it (at most once every 20 s).
+ */
+let resyncTimer: ReturnType<typeof setTimeout> | null = null;
+function resyncSoon() {
+  if (resyncTimer) return;
+  resyncTimer = setTimeout(() => {
+    resyncTimer = null;
+    try {
+      (require('./widgetSync') as typeof import('./widgetSync')).resyncWidgetsAndWatch();
+    } catch {}
+  }, 20_000);
+}
+
 /** Set (min > 0) or clear (0) a delay the traveller was told about, for one flight on one date */
 export async function setManualDelay(carrier: string | undefined, date: string | undefined, min: number): Promise<void> {
   const flight = normaliseFlightNumber(carrier);
@@ -106,6 +129,7 @@ export async function setManualDelay(carrier: string | undefined, date: string |
   else delete m[`${flight}|${date}`];
   await AsyncStorage.setItem(MANUAL_KEY, JSON.stringify(m)).catch(() => {});
   manualListeners.forEach((f) => f());
+  resyncSoon();
 }
 export function manualDelayOf(carrier?: string, date?: string): number {
   const flight = normaliseFlightNumber(carrier);
@@ -156,7 +180,9 @@ async function fetchLiveFlightRaw(carrier: string | undefined, date: string | un
       const data: LiveFlight | null = fresh ?? cache[key]?.data ?? null;
       // only remember answers that came from a lookup window (not "too early"), so we ask again later
       if (j && (j.status === 'live' || ['not_found', 'cap_reached', 'departed', 'taxiing'].includes(j.reason))) {
+        const before = cache[key]?.data;
         cache[key] = { at: Date.now(), window, data };
+        if (flightChanged(before ?? null, data)) resyncSoon();
         AsyncStorage.setItem(CACHE_KEY, JSON.stringify(cache)).catch(() => {});
       }
       return data;
@@ -199,6 +225,7 @@ async function absorbLiveActivity(): Promise<void> {
     };
     cache[key] = { ...hit, at: st.pushedAt, data };
     AsyncStorage.setItem(CACHE_KEY, JSON.stringify(cache)).catch(() => {});
+    if (flightChanged(d, data)) resyncSoon();
   } catch {}
 }
 
