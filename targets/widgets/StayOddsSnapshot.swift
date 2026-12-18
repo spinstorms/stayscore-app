@@ -83,7 +83,7 @@ public struct WidgetFlightSnapshot: Codable, Identifiable, Hashable {
   public let flightCode: String
   public let route: String
   public let duration: String?
-  public let departureEpochMs: Double?
+  public var departureEpochMs: Double?
   public let starlinkStatus: String? // "live" | "rolling_out" | "none"
   public let starlinkBadge: String?
   public var mode: String? = nil // flight | seaplane | boat | train | transfer
@@ -611,7 +611,38 @@ public enum SnapshotStore {
     else {
       return .placeholder
     }
-    return applyFocus(decoded)
+    return applyLiveCard(applyFocus(decoded))
+  }
+
+  /// N171 (Oliver 18 Dec, BA612 on messaging Wi-Fi: the phone's widgets kept the timetable). The Lock Screen card keeps
+  /// getting the flight's new times through Apple's push service even when the phone has no internet; it saves the
+  /// last state it drew (LiveCardStore in StayOddsLiveActivity.swift). The widgets take the new take-off, landing and
+  /// delay from it for the same flight when it's newer than the app's own snapshot.
+  public static func applyLiveCard(_ snap: StayOddsWidgetSnapshot) -> StayOddsWidgetSnapshot {
+    guard let d = UserDefaults(suiteName: stayOddsAppGroup)?.dictionary(forKey: "stayodds_live_card_state"),
+          let from = d["fromCode"] as? String, let to = d["toCode"] as? String,
+          let pushed = d["savedAt"] as? Double, pushed >= snap.updatedAt,
+          let depAt = d["departAt"] as? Double else { return snap }
+    var out = snap
+    func fix(_ legs: [WidgetFlightSnapshot]?) -> [WidgetFlightSnapshot]? {
+      guard var legs = legs else { return nil }
+      for i in legs.indices {
+        let l = legs[i]
+        guard l.fromCode == from, l.toCode == to, let dep = l.departureEpochMs, abs(dep - depAt) < 12 * 3600 * 1000 else { continue }
+        legs[i].departureEpochMs = depAt
+        if let a = d["arriveAt"] as? Double { legs[i].arrivalEpochMs = a }
+        if let dn = d["departNew"] as? String, !dn.isEmpty { legs[i].departTime = dn }
+        if let an = d["arriveNew"] as? String, !an.isEmpty, let cur = l.arriveLocal {
+          let rest = cur.drop(while: { !$0.isNumber }).dropFirst(5)
+          legs[i].arriveLocal = an + rest
+        }
+        if let dm = d["delayMinutes"] as? Int { legs[i].delayMinutes = dm }
+      }
+      return legs
+    }
+    out.legs = fix(snap.legs)
+    out.flights = fix(snap.flights)
+    return out
   }
 }
 

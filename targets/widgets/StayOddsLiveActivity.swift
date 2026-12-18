@@ -1712,6 +1712,7 @@ struct StayOddsTripLiveActivity: Widget {
 
   static func configuration() -> ActivityConfiguration<StayOddsTripAttributes> {
     ActivityConfiguration(for: StayOddsTripAttributes.self) { context in
+      let _ = LiveCardStore.save(context)
       let m = LiveModel(context: context)
       // N84 (Oliver 9 Dec): one journey layout for every flight stage and the hotel; the drive card keeps its own
       let hotel = m.phase == "stay" || m.phase == "checkin"
@@ -2000,3 +2001,29 @@ private struct WatchSmallLiveView: View {
 }
 
 #endif
+
+
+/// N171: the flight card's latest pushed times, saved for the Home Screen widgets (SnapshotStore.applyLiveCard), so they
+/// follow a delay on plane messaging Wi-Fi like the card does. Saved when the card is drawn; a new state reloads the
+/// widgets once.
+@available(iOS 16.2, *)
+enum LiveCardStore {
+  @discardableResult
+  static func save(_ context: ActivityViewContext<StayOddsTripAttributes>) -> Bool {
+    let st = context.state
+    guard let dep = st.departAt, let from = context.attributes.fromCode, let to = context.attributes.toCode,
+          let defaults = UserDefaults(suiteName: stayOddsAppGroup) else { return false }
+    var o: [String: Any] = ["fromCode": from, "toCode": to, "departAt": dep.timeIntervalSince1970 * 1000]
+    if let a = st.arriveAt { o["arriveAt"] = a.timeIntervalSince1970 * 1000 }
+    if let v = st.delayMinutes { o["delayMinutes"] = v }
+    if let v = st.departNew { o["departNew"] = v }
+    if let v = st.arriveNew { o["arriveNew"] = v }
+    let sig = "\(from)\(to)\(o["departAt"] ?? "")\(o["arriveAt"] ?? "")\(st.delayMinutes ?? 0)\(st.departNew ?? "")\(st.arriveNew ?? "")"
+    if defaults.string(forKey: "stayodds_live_card_sig") == sig { return false }
+    o["savedAt"] = (st.pushedAt ?? Date()).timeIntervalSince1970 * 1000
+    defaults.set(o, forKey: "stayodds_live_card_state")
+    defaults.set(sig, forKey: "stayodds_live_card_sig")
+    WidgetCenter.shared.reloadAllTimelines()
+    return true
+  }
+}
