@@ -718,3 +718,4 @@ Gate: keep asking every 10 min in the last 45 min before departure until there i
 Delays after the timetable departure show; Sync QR uses a web link any camera can open, with a proper white border
 We're delayed chips on the flight card; on the ground until take-off (runway), not pushback
 Trip journal: add any address (search and pick), shown on the map
+Opening screen fits short wide screens (iPhone Duo open, tablets in landscape)

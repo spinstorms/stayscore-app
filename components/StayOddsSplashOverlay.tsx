@@ -38,8 +38,11 @@ import { ScoreRing } from './ScoreRing';
 import { Image as ExpoImage } from 'expo-image';
 import { rememberSplashHotels, splashPhoto, takeSplashHotel, type SplashHotel } from '../lib/splashPick';
 
-const SPLASH_FADE =
-  'linear-gradient(to bottom, rgba(11,23,32,0.45) 0%, rgba(11,23,32,0) 14%, rgba(11,23,32,0) 34%, rgba(11,23,32,0.35) 46%, rgba(11,23,32,0.8) 55%, rgba(11,23,32,1) 63%, rgba(11,23,32,1) 100%)';
+// the fade scales with the photo's height (e = where the photo ends, as a share of the screen; 0.7 on tall phones)
+const splashFade = (e: number) => {
+  const p = (x: number) => `${Math.round(x * e * 100)}%`;
+  return `linear-gradient(to bottom, rgba(11,23,32,0.45) 0%, rgba(11,23,32,0) ${p(0.2)}, rgba(11,23,32,0) ${p(0.486)}, rgba(11,23,32,0.35) ${p(0.657)}, rgba(11,23,32,0.8) ${p(0.786)}, rgba(11,23,32,1) ${p(0.9)}, rgba(11,23,32,1) 100%)`;
+};
 const HERO_IMG = require('../assets/images/hero/maldives.jpg');
 const APP_ICON = require('../assets/images/icon.png');
 
@@ -69,6 +72,9 @@ export function StayOddsSplashOverlay() {
   const photoZoom = useRef(new Animated.Value(1.1)).current;
   const words = useRef(new Animated.Value(0)).current;
   const { width: winW, height: winH } = useWindowDimensions();
+  // photo height follows the room the panel needs (see the spacer below)
+  const splashTop = Math.round(Math.max(winH * 0.34, Math.min(winH * 0.6, winH - 380)));
+  const splashPhotoH = Math.min(winH, splashTop + Math.round(winH * 0.1));
   useEffect(() => {
     let on = true;
     void takeSplashHotel().then((p) => on && setPick(p));
@@ -249,8 +255,8 @@ export function StayOddsSplashOverlay() {
           accessibilityLabel={`${t('{name}, {n} percent StayOdds.', { name: pick.name, n: pick.odds })} ${t('Tap to continue')}`}
         >
           {/* the photo fills the top and melts into the navy page through one smooth gradient */}
-          <View pointerEvents="none" style={[StyleSheet.absoluteFill, { bottom: Math.round(winH * 0.3), overflow: 'hidden' }]}>
-            <Animated.View style={{ position: 'absolute', top: 0, left: 0, width: winW, height: Math.round(winH * 0.7), transform: [{ scale: photoZoom }] }}>
+          <View pointerEvents="none" style={[StyleSheet.absoluteFill, { bottom: winH - splashPhotoH, overflow: 'hidden' }]}>
+            <Animated.View style={{ position: 'absolute', top: 0, left: 0, width: winW, height: splashPhotoH, transform: [{ scale: photoZoom }] }}>
               {/* the bundled photo shows at once; the full-size original (fetched on the last launch) takes over so it is
                   sharp on big screens like the 13" iPad Pro */}
               <ExpoImage
@@ -270,15 +276,18 @@ export function StayOddsSplashOverlay() {
             style={[
               StyleSheet.absoluteFill,
               {
-                backgroundImage: SPLASH_FADE,
-                experimental_backgroundImage: SPLASH_FADE,
+                backgroundImage: splashFade(splashPhotoH / Math.max(1, winH)),
+                experimental_backgroundImage: splashFade(splashPhotoH / Math.max(1, winH)),
               } as never,
             ]}
           />
           <Text style={styles.hotelWordmark}>
             StayOdds<Text style={{ color: sc.orange }}>.</Text>
           </Text>
-          <View style={{ height: Math.round(winH * 0.6) }} />
+          {/* the photo takes 60% of the height on tall phones; on short wide screens (iPhone Duo open, iPad and Android
+              tablets in landscape) it shrinks so the panel's ~380 pt (ring, name, chips, bar, footnote) always fits
+              (Oliver 18 Dec: the footnote ran off the bottom on the Duo) */}
+          <View style={{ height: splashTop }} />
           <View style={styles.hotelPanel}>
             <View style={{ marginTop: -70 }}>
               <ScoreRing value={ringVal} size={124} thickness={11} color={sc.orange} track="rgba(255,255,255,0.18)" fill="#0B1720" textColor="#FFFFFF" />
@@ -433,7 +442,7 @@ const styles = StyleSheet.create({
   },
   center: { alignItems: 'center', paddingHorizontal: 12 },
   hotelWordmark: { position: 'absolute', left: 24, top: 64, color: '#FFFFFF', fontSize: 24, fontWeight: '900', letterSpacing: -0.6, fontFamily: Fonts.serifBold },
-  hotelPanel: { flex: 1, alignItems: 'center', paddingHorizontal: 26, paddingBottom: 46, gap: 14 },
+  hotelPanel: { flex: 1, alignItems: 'center', paddingHorizontal: 26, paddingBottom: 40, gap: 12 },
   hotelKicker: { color: '#FF8A57', fontSize: 12, fontWeight: '800', letterSpacing: 1.6 },
   hotelName: { marginTop: 6, color: '#FFFFFF', fontSize: 28, fontWeight: '900', textAlign: 'center', letterSpacing: -0.4 },
   hotelPlace: { marginTop: 4, color: 'rgba(255,240,228,0.75)', fontSize: 15, textAlign: 'center' },
