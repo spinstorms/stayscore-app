@@ -90,7 +90,10 @@ async function fetchLiveFlightRaw(carrier: string | undefined, date: string | un
   const window: Entry['window'] = inE ? 'E' : inM ? 'M' : toGo > 2 * HOUR ? 'A' : toGo > 90 * MIN ? 'B' : toGo > 45 * MIN ? 'C' : toGo > 0 ? 'G' : 'D';
   const order = { A: 0, B: 1, C: 2, G: 3, D: 4, M: 5, E: 6 } as const;
   const hit = cache[key];
-  if (hit && order[hit.window] >= order[window]) return hit.data;
+  // last 45 min with no gate yet: ask again every 10 min (the server looks again every 15), not once (Oliver 18 Dec,
+  // BA612 boarded showing "Gate TBC")
+  const gRetry = window === 'G' && hit?.window === 'G' && !hit.data?.depart?.gate && Date.now() - hit.at >= 10 * MIN;
+  if (hit && !gRetry && order[hit.window] >= order[window]) return hit.data;
   if (hit && window === 'G' && hit.data?.depart?.gate) return hit.data;
   if (key in inflight) return inflight[key];
   inflight[key] = (async () => {
