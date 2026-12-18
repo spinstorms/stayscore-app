@@ -8,6 +8,7 @@ import { onDirections, type DirectionsTarget } from '../lib/directionsSheet';
 import { lightImpact, selectionTick } from '../lib/haptics';
 import { t } from '../lib/i18n';
 import { getCurrentLocation, getLastLocation, getLocationStatus, requestLocation } from '../lib/nearby';
+import type { LatLng as Pt } from '../lib/roadTrip';
 import { haversineKm, type LatLng } from '../lib/roadTrip';
 import { Text } from '../lib/TText';
 import { useThemeColors } from '../lib/theme';
@@ -41,6 +42,69 @@ const STEP_ICON: Record<StepIcon, keyof typeof Ionicons.glyphMap> = {
 type Loc = { state: 'finding' } | { state: 'ok'; at: LatLng } | { state: 'off' };
 type RouteState = { state: 'loading' } | { state: 'ok'; route: DirectionsRoute } | { state: 'none' };
 
+/** keep the screen on while live directions run (Apple Maps does the same); quietly nothing on a build without it */
+function keepAwake(on: boolean) {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const k = require('expo-keep-awake') as { activateKeepAwakeAsync?: (tag?: string) => Promise<void>; deactivateKeepAwake?: (tag?: string) => Promise<void> };
+    if (on) void k.activateKeepAwakeAsync?.('stayodds-directions').catch(() => {});
+    else void k.deactivateKeepAwake?.('stayodds-directions')?.catch?.(() => {});
+  } catch {
+    // no keep-awake on this build
+  }
+}
+
+type Track = { offBy: number; along: number; total: number; remaining: number; lineIdx: number; nextIdx: number; toNext: number };
+
+/**
+ * Where you are along the route: the nearest point on the line, how far you've come and have left, how far off the
+ * line you are, and the next turn with the distance to it (each step starts where the steps before it add up to).
+ */
+function trackRoute(route: DirectionsRoute, p: Pt): Track | null {
+  const L = route.line;
+  if (L.length < 2) return null;
+  const M = 111320;
+  const cos = Math.cos((p.lat * Math.PI) / 180);
+  const xy = (q: Pt) => [(q.lng - p.lng) * M * cos, (q.lat - p.lat) * M];
+  let best = Infinity;
+  let along = 0;
+  let lineIdx = 0;
+  let cum = 0;
+  for (let i = 0; i < L.length - 1; i++) {
+    const [ax, ay] = xy(L[i]);
+    const [bx, by] = xy(L[i + 1]);
+    const dx = bx - ax;
+    const dy = by - ay;
+    const len2 = dx * dx + dy * dy;
+    const len = Math.sqrt(len2);
+    const tt = len2 > 0 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / len2)) : 0;
+    const d = Math.hypot(ax + tt * dx, ay + tt * dy);
+    if (d < best) {
+      best = d;
+      along = cum + tt * len;
+      lineIdx = i;
+    }
+    cum += len;
+  }
+  const total = cum;
+  const stepSum = route.steps.reduce((a, st) => a + (st.meters || 0), 0);
+  const scale = stepSum > 0 ? total / stepSum : 1;
+  let start = 0;
+  let nextIdx = -1;
+  let toNext = 0;
+  for (let i = 0; i < route.steps.length; i++) {
+    const at = start * scale;
+    if (i > 0 && at > along + 8) {
+      nextIdx = i;
+      toNext = at - along;
+      break;
+    }
+    start += route.steps[i].meters || 0;
+  }
+  if (nextIdx < 0) toNext = Math.max(0, total - along);
+  return { offBy: best, along, total, remaining: Math.max(0, total - along), lineIdx, nextIdx, toNext };
+}
+
 /** Mounted once at the app root (app/_layout.tsx); opened with showDirections() from lib/directionsSheet.ts. */
 export function DirectionsHost() {
   const [open, setOpen] = useState<{ target: DirectionsTarget | null; n: number }>({ target: null, n: 0 });
@@ -65,6 +129,12 @@ export function DirectionsSheet({ target, onClose }: { target: DirectionsTarget 
   // Arrive 23:18" sat under Start in Maps)
   const [footerH, setFooterH] = useState(0);
   const [routes, setRoutes] = useState<Partial<Record<TravelMode, RouteState>>>({});
+  // live directions inside StayOdds (Oliver 18 Dec 2026 in Tromsø: the sheet was only a preview and didn't move with
+  // him): Go follows you, shows the next turn and how far to it, the time left, and finds a new way if you leave it
+  const [going, setGoing] = useState(false);
+  const [liveAt, setLive] = useState<Pt | null>(null);
+  const [arrived, setArrived] = useState(false);
+  const offCount = useRef(0);
   const key = target ? `${target.lat},${target.lng}` : '';
   const live = useRef(key);
   live.current = key;
@@ -137,7 +207,58 @@ export function DirectionsSheet({ target, onClose }: { target: DirectionsTarget 
   const cur = routes[mode];
   const route = cur?.state === 'ok' ? cur.route : null;
   const line = useMemo(() => route?.line ?? [], [route]);
-  const mapH = Math.round(Math.min(460, Math.max(240, win.height * 0.42)));
+
+  // where you are, every 3 s while going (screen kept on)
+  useEffect(() => {
+    if (!going || !target) return;
+    let on = true;
+    keepAwake(true);
+    const tick = async () => {
+      const at = await getCurrentLocation();
+      if (on && at) setLive(at);
+    };
+    void tick();
+    const id = setInterval(tick, 3000);
+    return () => {
+      on = false;
+      clearInterval(id);
+      keepAwake(false);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [going, key]);
+  const track = useMemo(() => (going && route && liveAt ? trackRoute(route, liveAt) : null), [going, route, liveAt]);
+  useEffect(() => {
+    if (!going || !liveAt || !target) return;
+    if (haversineKm(liveAt, target) * 1000 < 35) {
+      setArrived(true);
+      return;
+    }
+    // off the line twice running (60 m, more for a long drive's rough line): a new way from here
+    if (!track || mode === 'transit') return;
+    if (track.offBy > (mode === 'drive' ? 90 : 60)) offCount.current += 1;
+    else offCount.current = 0;
+    if (offCount.current >= 2) {
+      offCount.current = 0;
+      setLoc({ state: 'ok', at: liveAt });
+      setRoutes((r) => ({ ...r, [mode]: undefined }));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [liveAt, track]);
+  const startGo = useCallback(() => {
+    lightImpact();
+    setArrived(false);
+    offCount.current = 0;
+    setGoing(true);
+  }, []);
+  const endGo = useCallback(() => {
+    selectionTick();
+    setGoing(false);
+    setLive(null);
+    setArrived(false);
+  }, []);
+  // the line still ahead of you, from where you are
+  const shownLine = useMemo(() => (going && track && liveAt ? [liveAt, ...line.slice(track.lineIdx + 1)] : line), [going, track, liveAt, line]);
+  const mapH = Math.round(going ? Math.max(300, win.height * 0.5) : Math.min(460, Math.max(240, win.height * 0.42)));
   const hasLogo = Boolean(target && brandLogoSource(target.brand, target.hotelId));
   const wide = win.width >= 600;
   const transitHere = canShowTransit();
@@ -208,9 +329,10 @@ export function DirectionsSheet({ target, onClose }: { target: DirectionsTarget 
         <View style={[styles.root, { backgroundColor: colors.bgCanvas }]}>
           <View style={{ height: mapH + (Platform.OS === 'android' ? insets.top : 0), overflow: 'hidden' }}>
             <DirectionsMap
-              from={from}
+              from={going && liveAt ? liveAt : from}
               to={target}
-              line={line}
+              line={shownLine}
+              follow={going ? (liveAt ?? from) : null}
               destId={target.hotelId || `place:${target.name}`}
               destBrand={target.brand}
               destName={target.name}
@@ -238,6 +360,20 @@ export function DirectionsSheet({ target, onClose }: { target: DirectionsTarget 
             contentContainerStyle={[styles.body, wide && styles.bodyWide, { paddingBottom: Math.max(110 + insets.bottom, footerH + 28) }]}
             showsVerticalScrollIndicator={false}
           >
+            {going ? (
+              <GoPanel
+                route={route}
+                track={track}
+                live={liveAt}
+                arrived={arrived}
+                name={target.name}
+                status={status}
+                arriveLabel={arriveLabel}
+                isDark={isDark}
+                colors={colors}
+              />
+            ) : (
+              <>
             {/* where you're going: the hotel's own logo, or the place's photo */}
             <View style={styles.headRow}>
               {!hasLogo && target.photo ? <Image source={{ uri: target.photo }} style={styles.photo} contentFit="cover" transition={150} /> : null}
@@ -326,6 +462,9 @@ export function DirectionsSheet({ target, onClose }: { target: DirectionsTarget 
               </View>
             ) : null}
 
+              </>
+            )}
+
             {route ? (
               <Text style={[styles.credit, { color: colors.inkMuted }]}>
                 {route.source === 'apple' ? t('Route from Apple Maps') : route.source === 'transitous' ? t('Times from Transitous (open timetables, live where available)') : t('Route from OpenStreetMap (OSRM)')}
@@ -338,14 +477,31 @@ export function DirectionsSheet({ target, onClose }: { target: DirectionsTarget 
             onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height); setFooterH((v) => (Math.abs(v - h) < 2 ? v : h)); }}
             style={[styles.footer, { paddingBottom: Math.max(16, insets.bottom + 8), backgroundColor: colors.bgCanvas, borderTopColor: colors.borderSoft }]}
           >
-            <Pressable onPress={startInMaps} accessibilityRole="button" style={styles.startBtn}>
-              <Ionicons name="navigate" size={18} color="#FFFFFF" />
-              <Text style={styles.startText}>{t('Start in Maps')}</Text>
+            {going ? (
+              <Pressable onPress={endGo} accessibilityRole="button" style={[styles.startBtn, { backgroundColor: '#1B1A17' }]}>
+                <Ionicons name="stop" size={18} color="#FFFFFF" />
+                <Text style={styles.startText}>{t('End')}</Text>
+              </Pressable>
+            ) : route && !tooFar ? (
+              <Pressable onPress={startGo} accessibilityRole="button" accessibilityLabel={t('Go: live directions here')} style={[styles.startBtn, { paddingHorizontal: 26 }]}>
+                <Ionicons name="navigate" size={18} color="#FFFFFF" />
+                <Text style={styles.startText}>{t('Go')}</Text>
+              </Pressable>
+            ) : null}
+            <Pressable onPress={startInMaps} accessibilityRole="button" style={route && !tooFar ? styles.mapsBtn : styles.startBtn}>
+              {route && !tooFar ? null : <Ionicons name="navigate" size={18} color="#FFFFFF" />}
+              <Text style={route && !tooFar ? styles.mapsText : styles.startText}>{t('Start in Maps')}</Text>
             </Pressable>
             {/* no line cap: on a 6.3-inch iPhone it needs three lines and was cut at two (QA 12 Dec 2026); the footer
                 measures itself, so the list above keeps clear of the taller note */}
             <Text style={[styles.footNote, { color: colors.inkMuted }]}>
-              {Platform.OS === 'ios' ? t('Opens Apple Maps for spoken turn-by-turn and CarPlay') : t('Opens Google Maps for spoken turn-by-turn and Android Auto')}
+              {route && !tooFar
+                ? Platform.OS === 'ios'
+                  ? t('Go follows you here. Maps adds voice and CarPlay.')
+                  : t('Go follows you here. Maps adds voice and Android Auto.')
+                : Platform.OS === 'ios'
+                  ? t('Opens Apple Maps for spoken turn-by-turn and CarPlay')
+                  : t('Opens Google Maps for spoken turn-by-turn and Android Auto')}
             </Text>
           </View>
         </View>
@@ -384,6 +540,78 @@ function TransitCard({ onOpen, driveLine, isDark, colors }: { onOpen: () => void
         <Ionicons name="train-outline" size={18} color={CORAL} />
         <Text style={styles.transitBtnText}>{t('Open in Maps for trains and buses')}</Text>
       </Pressable>
+    </View>
+  );
+}
+
+function GoPanel({ route, track, live, arrived, name, status, arriveLabel, isDark, colors }: { route: DirectionsRoute | null; track: Track | null; live: Pt | null; arrived: boolean; name: string; status: React.ReactNode; arriveLabel: string; isDark: boolean; colors: Palette }) {
+  const card = { backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : '#FFFFFF', borderColor: colors.borderSoft };
+  if (arrived) {
+    return (
+      <View style={[styles.goCard, card]}>
+        <View style={[styles.goIcon, { backgroundColor: CORAL }]}>
+          <Ionicons name="flag" size={30} color="#FFFFFF" />
+        </View>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={[styles.goBig, { color: colors.inkPrimary }]}>{t("You've arrived")}</Text>
+          <Text style={[styles.goText, { color: colors.inkSecondary }]} numberOfLines={2}>{name}</Text>
+        </View>
+      </View>
+    );
+  }
+  if (!route) return <>{status}</>;
+  if (!live) {
+    return (
+      <View style={styles.statusRow}>
+        <ActivityIndicator color={CORAL} />
+        <Text style={[styles.statusText, { color: colors.inkSecondary }]}>{t('Finding where you are')}</Text>
+      </View>
+    );
+  }
+  const left = track && track.total > 0 ? route.seconds * (track.remaining / track.total) : route.seconds;
+  const summary = (
+    <Text style={[styles.goSummary, { color: colors.inkSecondary }]}>
+      {t('{time} left', { time: fmtDuration(left) })}
+      {track ? `  ·  ${fmtDistance(track.remaining)}` : ''}
+      {route.mode === 'transit' && arriveLabel ? `  ·  ${arriveLabel}` : ''}
+    </Text>
+  );
+  if (route.mode === 'transit' && route.legs?.length) {
+    const now = Date.now();
+    const leg = route.legs.find((l) => l.arriveAt > now) ?? route.legs[route.legs.length - 1];
+    return (
+      <View style={{ gap: 12 }}>
+        <Text style={[styles.kicker, { color: CORAL }]}>{t('Now')}</Text>
+        <View style={[styles.steps, card]}>
+          <LegRow leg={leg} last clock={fmtClock} isDark={isDark} colors={colors} />
+        </View>
+        {summary}
+      </View>
+    );
+  }
+  const next = track && track.nextIdx >= 0 ? route.steps[track.nextIdx] : null;
+  const then = track && track.nextIdx >= 0 ? route.steps[track.nextIdx + 1] : null;
+  const icon = next ? STEP_ICON[next.icon] : 'flag';
+  return (
+    <View style={{ gap: 12 }}>
+      <View style={[styles.goCard, card]}>
+        <View style={[styles.goIcon, !next && { backgroundColor: CORAL }]}>
+          <Ionicons name={icon} size={32} color={next ? CORAL : '#FFFFFF'} />
+        </View>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={[styles.goBig, { color: colors.inkPrimary }]}>{track ? fmtDistance(track.toNext) : ''}</Text>
+          <Text style={[styles.goText, { color: colors.inkPrimary }]} numberOfLines={3}>
+            {next ? next.text : t('Arrive at {place}', { place: name })}
+          </Text>
+          {next?.road ? <Text style={[styles.stepRoad, { color: colors.inkSecondary }]} numberOfLines={1}>{next.road}</Text> : null}
+        </View>
+      </View>
+      {then ? (
+        <Text style={[styles.goThen, { color: colors.inkSecondary }]} numberOfLines={2}>
+          {t('Then')}: {then.text}
+        </Text>
+      ) : null}
+      {summary}
     </View>
   );
 }
@@ -543,5 +771,13 @@ const styles = StyleSheet.create({
   footer: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 12, paddingHorizontal: 20, borderTopWidth: StyleSheet.hairlineWidth, flexDirection: 'row', alignItems: 'center', gap: 14 },
   startBtn: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: CORAL, borderRadius: 999, paddingHorizontal: 18, height: 46 },
   startText: { color: '#FFFFFF', fontSize: 16, fontWeight: '900' },
+  mapsBtn: { height: 46, borderRadius: 999, paddingHorizontal: 14, borderWidth: 1.5, borderColor: CORAL, alignItems: 'center', justifyContent: 'center' },
+  mapsText: { color: CORAL, fontSize: 15, fontWeight: '800' },
+  goCard: { flexDirection: 'row', alignItems: 'center', gap: 16, borderRadius: 20, borderWidth: 1, padding: 16 },
+  goIcon: { width: 62, height: 62, borderRadius: 31, backgroundColor: 'rgba(232,80,26,0.12)', alignItems: 'center', justifyContent: 'center' },
+  goBig: { fontSize: 34, lineHeight: 40, fontWeight: '900', letterSpacing: -0.8 },
+  goText: { fontSize: 19, lineHeight: 25, fontWeight: '800' },
+  goThen: { fontSize: 16, lineHeight: 21, fontWeight: '700', paddingHorizontal: 4 },
+  goSummary: { fontSize: 18, fontWeight: '800', paddingHorizontal: 4 },
   footNote: { flex: 1, fontSize: 13, lineHeight: 17, fontWeight: '600' },
 });

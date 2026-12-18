@@ -22,7 +22,7 @@ const YOU = '#0A84FF';
  * hotel's own brand logo plate at the end (the same plates as the trip maps). iPhone: Apple Maps; Android: Google
  * Maps, with the You pill drawn as a picture there (Google Maps has no text markers).
  */
-export default function DirectionsMap({ from, to, line, destId, destBrand, destName, destPct, walking, isDark, coverTop = 0 }: DirectionsMapProps) {
+export default function DirectionsMap({ from, to, line, destId, destBrand, destName, destPct, walking, isDark, coverTop = 0, follow = null }: DirectionsMapProps) {
   const appleRef = useRef<AppleMaps.MapView | null>(null);
   const googleRef = useRef<GoogleMaps.MapView | null>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
@@ -42,8 +42,11 @@ export default function DirectionsMap({ from, to, line, destId, destBrand, destN
   const destIcon = icons[destId];
   const youIcon = icons['pill:you'];
 
-  const fitKey = `${line.length}|${line[0]?.lat}|${line[line.length - 1]?.lng}|${from?.lat}|${to.lat}|${size.w}x${size.h}|${coverTop}|${safeKey}`;
+  const fitKey = `${follow ? `f${follow.lat.toFixed(5)},${follow.lng.toFixed(5)}` : ''}|${line.length}|${line[0]?.lat}|${line[line.length - 1]?.lng}|${from?.lat}|${to.lat}|${size.w}x${size.h}|${coverTop}|${safeKey}`;
   const camera = useMemo(() => {
+    // live directions: a few streets round where you are, centred on you
+    // (straight onto you: the measured Apple offset is for the route view's size and zoom, and threw this ~1 km north)
+    if (follow) return { coordinates: { latitude: follow.lat, longitude: follow.lng }, zoom: IOS ? 16.2 : 16.5 };
     const pts: LatLng[] = line.length ? [...line, to] : ([from, to].filter(Boolean) as LatLng[]);
     const b = boundsOf(pts);
     // a little room round the route, and never closer than a few streets
@@ -81,7 +84,9 @@ export default function DirectionsMap({ from, to, line, destId, destBrand, destN
   useEffect(() => {
     if (!ready) return;
     const move = () => {
-      if (IOS) {
+      if (IOS && follow) {
+        Promise.resolve(appleRef.current?.setCameraPosition(camera)).catch(() => {});
+      } else if (IOS) {
         const cam = fix.adjust(camera);
         fix.markSent(cam);
         Promise.resolve(appleRef.current?.setCameraPosition(cam)).catch(() => {});

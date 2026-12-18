@@ -15,4 +15,6 @@ export type DirectionsMapProps = {
   isDark: boolean;
   /** room the overlaid header covers at the top of the map */
   coverTop?: number;
+  /** live directions: keep the map on this point (where you are now), close in, as you move */
+  follow?: LatLng | null;
 };
