@@ -171,7 +171,7 @@ fun Wordmark(size: TextUnit = 12.sp) {
 @Composable
 fun ScoreRing(score: Int?, size: Dp, stroke: Dp = 4.dp, color: Color = Coral, label: String? = null, textSize: TextUnit = 15.sp) {
     Box(
-        Modifier.size(size).semantics { contentDescription = score?.let { "StayOdds $it percent" } ?: "No score yet" },
+        Modifier.size(size).semantics { contentDescription = score?.let { t(R.string.a11y_score, it) } ?: t(R.string.a11y_no_score) },
         contentAlignment = Alignment.Center,
     ) {
         Canvas(Modifier.matchParentSize()) {
@@ -192,7 +192,7 @@ fun ScoreRing(score: Int?, size: Dp, stroke: Dp = 4.dp, color: Color = Coral, la
 fun ScorePill(score: Int?, small: Boolean = false) {
     Box(
         Modifier.clip(CircleShape).background(Coral).padding(horizontal = if (small) 6.dp else 8.dp, vertical = 2.dp)
-            .semantics { contentDescription = score?.let { "StayOdds $it percent" } ?: "No score yet" },
+            .semantics { contentDescription = score?.let { t(R.string.a11y_score, it) } ?: t(R.string.a11y_no_score) },
     ) {
         Text(pct(score), color = Color.White, fontSize = if (small) 11.sp else 13.sp, fontWeight = FontWeight.Black, maxLines = 1)
     }
@@ -230,12 +230,12 @@ fun NextPagePill(title: String, first: Boolean = false, bedside: Boolean = false
                 .clip(CircleShape)
                 .background(if (bedside) Color(0xFF120C06) else Pill)
                 .border(1.dp, if (bedside) Amber.copy(alpha = 0.2f) else Color(0xFF333333), CircleShape)
-                .clickable(onClickLabel = "Next page, $title", role = Role.Button, onClick = onClick)
+                .clickable(onClickLabel = t(R.string.next_page, title), role = Role.Button, onClick = onClick)
                 .padding(horizontal = 14.dp, vertical = 7.dp)
-                .semantics(mergeDescendants = true) { contentDescription = "Next page, $title" },
+                .semantics(mergeDescendants = true) { contentDescription = t(R.string.next_page, title) },
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (first) Text("1 of 6 · ", color = ink.copy(alpha = 0.45f), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            if (first) Text(t(R.string.page_position, 1, 6) + " · ", color = ink.copy(alpha = 0.45f), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             Text(title, color = ink.copy(alpha = if (bedside) 0.8f else 0.92f), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
             Spacer(Modifier.width(4.dp))
             Icon(R.drawable.ic_chevron_down, if (bedside) Amber else Apricot, 14.dp)
@@ -274,9 +274,9 @@ fun HotelRow(
 ) {
     PhotoBackdrop(
         pic, Modifier.fillMaxWidth().heightIn(min = 64.dp)
-            .clickable(onClickLabel = "Open $name", role = Role.Button, onClick = onClick)
+            .clickable(onClickLabel = t(R.string.open_x, name), role = Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) {
-                contentDescription = listOfNotNull(number?.let { "Stop $it" }, name, detail, score?.let { "StayOdds $it percent" }).joinToString(", ")
+                contentDescription = listOfNotNull(number?.let { t(R.string.stop_n, it) }, name, detail, score?.let { t(R.string.a11y_score, it) }).joinToString(", ")
             },
         allowRegion = allowRegion,
         fade = listOf(Color.Black.copy(alpha = 0.35f), Color.Black.copy(alpha = 0.8f)),
@@ -308,7 +308,7 @@ fun openOnPhone(ctx: android.content.Context, link: String?) {
     try {
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(link)).addCategory(Intent.CATEGORY_BROWSABLE)
         RemoteActivityHelper(ctx).startRemoteActivity(intent)
-        android.widget.Toast.makeText(ctx, "Opening on your phone", android.widget.Toast.LENGTH_SHORT).show()
+        android.widget.Toast.makeText(ctx, t(R.string.opening_phone), android.widget.Toast.LENGTH_SHORT).show()
     } catch (_: Throwable) {}
 }
 
@@ -324,7 +324,7 @@ fun openDirections(ctx: android.content.Context, name: String, lat: Double?, lng
         val web = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/maps/dir/?api=1&destination=$lat,$lng&travelmode=driving&destination_place_id=${Uri.encode(name)}"))
             .addCategory(Intent.CATEGORY_BROWSABLE)
         RemoteActivityHelper(ctx).startRemoteActivity(web)
-        android.widget.Toast.makeText(ctx, "Directions open on your phone", android.widget.Toast.LENGTH_SHORT).show()
+        android.widget.Toast.makeText(ctx, t(R.string.directions_phone), android.widget.Toast.LENGTH_SHORT).show()
     } catch (_: Throwable) {}
 }
 

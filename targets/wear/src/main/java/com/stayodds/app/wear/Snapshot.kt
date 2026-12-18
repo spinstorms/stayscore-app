@@ -126,8 +126,8 @@ data class Leg(
     /** "Departs 21:35 LHR · T5" */
     val departingLine: String?
         get() {
-            val t = departTime?.takeIf { it.isNotBlank() } ?: return null
-            var s = "Departs $t"
+            val time = departTime?.takeIf { it.isNotBlank() } ?: return null
+            var s = t(R.string.departs_x, time)
             if (!fromCode.isNullOrBlank()) s += " $fromCode"
             if (!terminal.isNullOrBlank()) s += " · T" + terminal.replace("Terminal ", "").replace("T", "")
             return s
@@ -137,7 +137,7 @@ data class Leg(
     val landingLine: String?
         get() {
             val local = arriveLocal ?: return null
-            var s = "Lands $local"
+            var s = t(R.string.lands_x, local)
             if (arrivePlace != null) s += " $arrivePlace"
             if (arriveHome != null && homeName != null && arriveHome != local) s += " · $arriveHome $homeName"
             return s
@@ -145,7 +145,8 @@ data class Leg(
 
     val modeLabel: String
         get() = when (mode) {
-            "seaplane" -> "Seaplane"; "boat" -> "Boat"; "train" -> "Train"; "transfer" -> "Transfer"; else -> "Flight"
+            "seaplane" -> t(R.string.mode_seaplane); "boat" -> t(R.string.mode_boat); "train" -> t(R.string.mode_train)
+            "transfer" -> t(R.string.mode_transfer); else -> t(R.string.mode_flight)
         }
 }
 
@@ -370,7 +371,7 @@ data class Snapshot(
      */
     fun hotelPick(now: Long, slot: Int): HotelPick? {
         val trip = nextTripStop(now)
-        val near = nearby.firstOrNull()?.let { HotelPick(it.id, it.name, it.stayOdds, "Near you · ${it.location}", it.pic, it.logoKey) }
+        val near = nearby.firstOrNull()?.let { HotelPick(it.id, it.name, it.stayOdds, t(R.string.near_you_x, it.location), it.pic, it.logoKey) }
         if (slot % 2 == 1 && near != null && near.id != trip?.id) return near
         trip?.let { return it }
         near?.let { return it }
@@ -380,9 +381,9 @@ data class Snapshot(
     }
 
     private fun scoresLine(h: Hotel): String = when {
-        h.guestScore != null && h.criticScore != null -> "Guests ${h.guestScore}% · Critics ${h.criticScore}%"
-        h.guestScore != null -> "Guests ${h.guestScore}% · ${h.location}"
-        h.criticScore != null -> "Critics ${h.criticScore}% · ${h.location}"
+        h.guestScore != null && h.criticScore != null -> t(R.string.guests_x, h.guestScore) + " · " + t(R.string.critics_x, h.criticScore)
+        h.guestScore != null -> t(R.string.guests_x, h.guestScore) + " · " + h.location
+        h.criticScore != null -> t(R.string.critics_x, h.criticScore) + " · " + h.location
         else -> h.location
     }
 
@@ -402,13 +403,13 @@ data class Snapshot(
             ci != null -> {
                 val days = java.time.temporal.ChronoUnit.DAYS.between(today, ci).toInt()
                 when {
-                    days <= 0 -> "Staying now"
-                    days == 1 -> "Check-in tomorrow"
-                    days < 15 -> "Check-in in $days days"
-                    else -> "Check-in ${st.checkInLabel ?: ""}".trim()
+                    days <= 0 -> t(R.string.staying_now)
+                    days == 1 -> t(R.string.checkin_tomorrow)
+                    days < 15 -> tq(R.plurals.checkin_in_days, days)
+                    else -> t(R.string.check_in_x, st.checkInLabel ?: "").trim()
                 }
             }
-            pick.trip.daysUntil != null -> if (pick.trip.daysUntil == 0) "Today" else "In ${pick.trip.daysUntil} days"
+            pick.trip.daysUntil != null -> if (pick.trip.daysUntil == 0) t(R.string.today) else tq(R.plurals.in_days, pick.trip.daysUntil)
             else -> st.location
         }
         val pic = if (st.pic.imageKey == null && st.pic.regionKey == null) pick.trip.pic else st.pic

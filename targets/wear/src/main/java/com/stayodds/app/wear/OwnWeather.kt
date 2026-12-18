@@ -40,7 +40,7 @@ object OwnWeather {
 
     /** before 4 am the morning that matters is today's; after that, tomorrow's */
     fun morning(now: ZonedDateTime): Pair<String, String> =
-        if (now.hour < 4) now.toLocalDate().toString() to "This morning" else now.toLocalDate().plusDays(1).toString() to "Tomorrow"
+        if (now.hour < 4) now.toLocalDate().toString() to t(R.string.this_morning) else now.toLocalDate().plusDays(1).toString() to t(R.string.tomorrow)
 
     suspend fun refreshIfNeeded(ctx: Context, snap: Snapshot?, stop: Stop?, morning: String): Boolean {
         stop ?: return false

@@ -8,6 +8,7 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <application
+        android:name=".WearApp"
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
@@ -46,7 +47,7 @@
         <service
             android:name=".TripTileService"
             android:exported="true"
-            android:label="StayOdds trip countdown"
+            android:label="@string/label_trip_countdown"
             android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
             <intent-filter>
                 <action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" />
@@ -56,7 +57,7 @@
         <service
             android:name=".StayTileService"
             android:exported="true"
-            android:label="StayOdds tonight's stay"
+            android:label="@string/label_tonight"
             android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
             <intent-filter>
                 <action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" />
@@ -66,7 +67,7 @@
         <service
             android:name=".FlightTileService"
             android:exported="true"
-            android:label="StayOdds flight board"
+            android:label="@string/label_flight_board"
             android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
             <intent-filter>
                 <action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" />
@@ -76,7 +77,7 @@
         <service
             android:name=".NearYouTileService"
             android:exported="true"
-            android:label="StayOdds best near you"
+            android:label="@string/label_best_near"
             android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
             <intent-filter>
                 <action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" />
@@ -86,7 +87,7 @@
         <service
             android:name=".WeatherTileService"
             android:exported="true"
-            android:label="StayOdds trip weather"
+            android:label="@string/label_weather"
             android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
             <intent-filter>
                 <action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" />
@@ -96,7 +97,7 @@
         <service
             android:name=".TaxiTileService"
             android:exported="true"
-            android:label="StayOdds taxi card"
+            android:label="@string/label_taxi"
             android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
             <intent-filter>
                 <action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" />
@@ -109,7 +110,7 @@
             android:name=".CountdownComplicationService"
             android:exported="true"
             android:icon="@drawable/ic_suitcase"
-            android:label="StayOdds trip countdown"
+            android:label="@string/label_trip_countdown"
             android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
             <intent-filter>
                 <action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST" />
@@ -121,7 +122,7 @@
             android:name=".HotelScoreComplicationService"
             android:exported="true"
             android:icon="@drawable/ic_star"
-            android:label="StayOdds hotel score"
+            android:label="@string/label_hotel_score"
             android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
             <intent-filter>
                 <action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST" />
@@ -133,7 +134,7 @@
             android:name=".NextLegComplicationService"
             android:exported="true"
             android:icon="@drawable/ic_plane"
-            android:label="StayOdds next leg"
+            android:label="@string/label_next_leg"
             android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
             <intent-filter>
                 <action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST" />
@@ -145,7 +146,7 @@
             android:name=".NearYouComplicationService"
             android:exported="true"
             android:icon="@drawable/ic_near"
-            android:label="StayOdds best near you"
+            android:label="@string/label_best_near"
             android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
             <intent-filter>
                 <action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST" />
@@ -157,7 +158,7 @@
             android:name=".TaxiComplicationService"
             android:exported="true"
             android:icon="@drawable/ic_car"
-            android:label="StayOdds taxi card"
+            android:label="@string/label_taxi"
             android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
             <intent-filter>
                 <action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST" />
@@ -169,7 +170,7 @@
             android:name=".WeatherComplicationService"
             android:exported="true"
             android:icon="@drawable/ic_wx_partly"
-            android:label="StayOdds trip weather"
+            android:label="@string/label_weather"
             android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
             <intent-filter>
                 <action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST" />
@@ -181,7 +182,7 @@
             android:name=".TopPickComplicationService"
             android:exported="true"
             android:icon="@drawable/ic_crown"
-            android:label="StayOdds top pick"
+            android:label="@string/label_top_pick"
             android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
             <intent-filter>
                 <action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST" />
@@ -193,7 +194,7 @@
             android:name=".FlightBoardComplicationService"
             android:exported="true"
             android:icon="@drawable/ic_takeoff"
-            android:label="StayOdds flight board"
+            android:label="@string/label_flight_board"
             android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
             <intent-filter>
                 <action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST" />
@@ -205,7 +206,7 @@
             android:name=".CompareComplicationService"
             android:exported="true"
             android:icon="@drawable/ic_compare"
-            android:label="StayOdds head to head"
+            android:label="@string/label_head_to_head"
             android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
             <intent-filter>
                 <action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST" />
@@ -217,7 +218,7 @@
             android:name=".PassportComplicationService"
             android:exported="true"
             android:icon="@drawable/ic_globe"
-            android:label="StayOdds passport"
+            android:label="@string/label_passport"
             android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
             <intent-filter>
                 <action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST" />
@@ -229,7 +230,7 @@
             android:name=".PriceWatchComplicationService"
             android:exported="true"
             android:icon="@drawable/ic_tag"
-            android:label="StayOdds price watch"
+            android:label="@string/label_price_watch"
             android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
             <intent-filter>
                 <action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST" />
@@ -241,7 +242,7 @@
             android:name=".PackingComplicationService"
             android:exported="true"
             android:icon="@drawable/ic_suitcase"
-            android:label="StayOdds packing"
+            android:label="@string/label_packing"
             android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
             <intent-filter>
                 <action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST" />

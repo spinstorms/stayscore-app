@@ -164,7 +164,7 @@ abstract class StayTile : TileService() {
                 .setColorFilter(LayoutElementBuilders.ColorFilter.Builder().setTint(argb(f.kickerColor.toInt())).build()).build())
             col.addContent(spacer(2f))
         }
-        col.addContent(text(f.kicker.uppercase(), 11f, if (f.light) 0xFFE5532EL else f.kickerColor, LayoutElementBuilders.FONT_WEIGHT_BOLD, 1))
+        col.addContent(text(f.kicker.uppercase(appLocale()), 11f, if (f.light) 0xFFE5532EL else f.kickerColor, LayoutElementBuilders.FONT_WEIGHT_BOLD, 1))
         col.addContent(spacer(1f))
         col.addContent(text(f.title, f.titleSize, ink, LayoutElementBuilders.FONT_WEIGHT_BOLD, if (f.light) 3 else 2))
         f.big?.let { col.addContent(text(it, 30f, f.bigColor, LayoutElementBuilders.FONT_WEIGHT_BOLD, 1)) }
@@ -209,26 +209,25 @@ abstract class StayTile : TileService() {
     }
 }
 
-private const val NO_PHONE = "Open StayOdds on your phone once"
 
 /** Trip countdown: your next trip on its photo, the ring filling over the last month */
 class TripTileService : StayTile() {
     override fun face(ctx: Context, snap: Snapshot?, now: Long): TileFace {
-        val t = snap?.upcomingTrip
-            ?: return TileFace("StayOdds", title = if (snap == null) "Open the app" else "No trip yet", sub = if (snap == null) NO_PHONE else "Plan one on your phone",
-                icon = R.drawable.ic_suitcase, page = "trips", description = "No trip planned")
-        val start = t.startMs()
+        val trip = snap?.upcomingTrip
+            ?: return TileFace("StayOdds", title = t(if (snap == null) R.string.open_the_app else R.string.no_trip_yet), sub = t(if (snap == null) R.string.no_phone else R.string.plan_on_phone),
+                icon = R.drawable.ic_suitcase, page = "trips", description = t(R.string.no_trip_planned))
+        val start = trip.startMs()
         val big = when {
-            start != null && start > now -> countdownText(start - now).let { if (it.endsWith("days")) it else "in $it" }
-            t.daysUntil != null -> plural(t.daysUntil, "day")
+            start != null && start > now -> countdownText(start - now).let { if (start - now > 36 * 3_600_000L) it else t(R.string.in_x, it) }
+            trip.daysUntil != null -> tq(R.plurals.days, trip.daysUntil)
             else -> null
         }
         return TileFace(
-            kicker = if (t.isDemo) "Example trip" else if (start != null && start <= now) "On your trip" else "Next trip", title = t.name, big = big,
-            sub = listOfNotNull(plural(t.stopCount, "stop"), t.tripScore?.let { "$it% StayOdds" }).joinToString(" · "),
-            foot = t.startLabel, pic = t.cover,
+            kicker = t(if (trip.isDemo) R.string.example_trip else if (start != null && start <= now) R.string.on_your_trip else R.string.next_trip), title = trip.name, big = big,
+            sub = listOfNotNull(tq(R.plurals.stops, trip.stopCount), trip.tripScore?.let { "$it% StayOdds" }).joinToString(" · "),
+            foot = trip.startLabel, pic = trip.cover,
             ring = start?.let { if (it > now) 1f - ((it - now).toFloat() / (30 * 86_400_000f)).coerceIn(0f, 1f) else 1f },
-            icon = R.drawable.ic_suitcase, page = "trips", description = "${t.name}, ${big ?: ""}", freshMs = 60 * 60_000L,
+            icon = R.drawable.ic_suitcase, page = "trips", description = "${trip.name}, ${big ?: ""}", freshMs = 60 * 60_000L,
         )
     }
 }
@@ -237,15 +236,15 @@ class TripTileService : StayTile() {
 class StayTileService : StayTile() {
     override fun face(ctx: Context, snap: Snapshot?, now: Long): TileFace {
         val h = snap?.hotelPick(now, ((now / 1_800_000L) % 2).toInt())
-            ?: return TileFace("StayOdds", title = if (snap == null) "Open the app" else "Save a hotel", sub = if (snap == null) NO_PHONE else "Its score shows here",
-                icon = R.drawable.ic_bed, page = "trips", description = "No hotel yet")
+            ?: return TileFace("StayOdds", title = t(if (snap == null) R.string.open_the_app else R.string.save_a_hotel), sub = t(if (snap == null) R.string.no_phone else R.string.its_score_here),
+                icon = R.drawable.ic_bed, page = "trips", description = t(R.string.no_hotel_yet))
         val parts = h.detail.split(" · ")
         return TileFace(
             kicker = parts.first(), title = h.name, titleSize = 17f, big = pct(h.stayOdds), bigColor = APRICOT,
             sub = "StayOdds", foot = parts.drop(1).joinToString(" · ").ifBlank { null },
             pic = h.pic, ring = (h.stayOdds ?: 0) / 100f, logoKey = h.logoKey, icon = R.drawable.ic_bed,
             page = h.id?.let { if (snap.known(it) != null) "hotel:$it" else "trips" } ?: "trips",
-            description = "${h.name}, StayOdds ${h.stayOdds ?: "no score"} percent", freshMs = 30 * 60_000L,
+            description = "${h.name}, " + (h.stayOdds?.let { t(R.string.a11y_score, it) } ?: t(R.string.a11y_no_score)), freshMs = 30 * 60_000L,
         )
     }
 }
@@ -254,25 +253,25 @@ class StayTileService : StayTile() {
 class FlightTileService : StayTile() {
     override fun face(ctx: Context, snap: Snapshot?, now: Long): TileFace {
         val b = snap?.boardNow(now)
-            ?: return TileFace("Flight board", title = "No flights today", sub = if (snap == null) NO_PHONE else "Add a flight in StayOdds", icon = R.drawable.ic_plane,
-                page = "flights", description = "No flights today")
+            ?: return TileFace(t(R.string.flight_board), title = t(R.string.no_flights_today), sub = t(if (snap == null) R.string.no_phone else R.string.add_a_flight), icon = R.drawable.ic_plane,
+                page = "flights", description = t(R.string.no_flights_today))
         val st = boardStatus(b, now)
         val stage = b.stage(now)
         val line = when (stage) {
-            Stage.BEFORE, Stage.BOARDING -> "Departs in ${countdownText(b.departMs - now)}"
-            Stage.AIR -> "${if (b.isFlight) "Lands" else "Arrives"} in ${countdownText(b.arriveMs - now)}"
-            Stage.LANDED -> b.hotelName?.let { "Next: $it" } ?: "Arrived"
+            Stage.BEFORE, Stage.BOARDING -> t(R.string.departs_in_x, countdownText(b.departMs - now))
+            Stage.AIR -> t(if (b.isFlight) R.string.lands_in_x else R.string.arrives_in_x, countdownText(b.arriveMs - now))
+            Stage.LANDED -> b.hotelName?.let { t(R.string.next_x, it) } ?: t(R.string.st_arrived)
         }
         val chips = when (stage) {
-            Stage.LANDED -> listOfNotNull("BELT" to (b.baggage ?: "TBC"), b.arriveTerminal?.let { "TERM" to it })
-            else -> listOfNotNull(b.terminal?.let { "TERM" to it }, "GATE" to (b.gate ?: "TBC"), b.seat?.let { "SEAT" to it })
+            Stage.LANDED -> listOfNotNull(t(R.string.belt_caps) to (b.baggage ?: t(R.string.tbc)), b.arriveTerminal?.let { t(R.string.term_caps) to it })
+            else -> listOfNotNull(b.terminal?.let { t(R.string.term_caps) to it }, t(R.string.gate_caps) to (b.gate ?: t(R.string.tbc)), b.seat?.let { t(R.string.seat_caps) to it })
         }
         return TileFace(
             kicker = "${b.flightCode} · ${st.words}", kickerColor = st.color, title = "${b.fromCode} → ${b.toCode}", titleSize = 24f,
             sub = "${b.departTime ?: ""} → ${b.arriveTime ?: ""}".trim(), chips = chips, foot = line,
             pic = b.pic, ring = when (stage) { Stage.AIR -> b.progress(now); Stage.LANDED -> 1f; else -> 1f - ((b.departMs - now).toFloat() / 86_400_000f).coerceIn(0f, 1f) },
             ringColor = st.color, logoKey = b.airlineLogoKey, icon = modeIcon(b.mode), page = "flights",
-            description = "${b.flightCode} ${st.words}, ${b.fromCode} to ${b.toCode}. $line", freshMs = 5 * 60_000L,
+            description = "${b.flightCode} ${st.words}, " + t(R.string.a_to_b, b.fromCode, b.toCode) + ". $line", freshMs = 5 * 60_000L,
         )
     }
 }
@@ -282,13 +281,13 @@ class NearYouTileService : StayTile() {
     override fun face(ctx: Context, snap: Snapshot?, now: Long): TileFace {
         val near = snap?.nearby.orEmpty()
         val h = near.firstOrNull()
-            ?: return TileFace("Best near you", title = "Nothing near yet", sub = if (snap == null) NO_PHONE else "Open StayOdds on your phone with location on",
-                icon = R.drawable.ic_near, page = "nearby", description = "No hotels near you yet")
+            ?: return TileFace(t(R.string.best_near_you), title = t(R.string.nothing_near), sub = t(if (snap == null) R.string.no_phone else R.string.turn_on_location),
+                icon = R.drawable.ic_near, page = "nearby", description = t(R.string.no_near_yet))
         return TileFace(
-            kicker = "Best near you", title = h.name, titleSize = 17f, big = pct(h.stayOdds), bigColor = APRICOT,
-            sub = h.location.ifBlank { h.country }, foot = near.getOrNull(1)?.let { "Then ${shortName(it.name)} ${pct(it.stayOdds)}" },
+            kicker = t(R.string.best_near_you), title = h.name, titleSize = 17f, big = pct(h.stayOdds), bigColor = APRICOT,
+            sub = h.location.ifBlank { h.country }, foot = near.getOrNull(1)?.let { t(R.string.then_x, "${shortName(it.name)} ${pct(it.stayOdds)}") },
             pic = h.pic, ring = (h.stayOdds ?: 0) / 100f, logoKey = h.logoKey, icon = R.drawable.ic_near, page = "nearby",
-            description = "Best near you: ${h.name}, ${h.stayOdds ?: "no"} percent",
+            description = t(R.string.best_near_you) + ": ${h.name}, " + (h.stayOdds?.let { t(R.string.a11y_score, it) } ?: t(R.string.a11y_no_score)),
         )
     }
 }
@@ -300,11 +299,11 @@ class WeatherTileService : StayTile() {
         val s = wx?.current(now)
         val days = if (wx != null && s != null) wx.daysAhead(s, now) else emptyList()
         val d = days.firstOrNull()
-        if (wx == null || s == null || d == null) return TileFace("Trip weather", title = "No forecast yet", sub = if (snap == null) NO_PHONE else "Add dates to your trip on your phone",
-            icon = R.drawable.ic_wx_partly, page = "weather", description = "No trip weather yet")
+        if (wx == null || s == null || d == null) return TileFace(t(R.string.trip_weather), title = t(R.string.no_forecast), sub = t(if (snap == null) R.string.no_phone else R.string.add_dates),
+            icon = R.drawable.ic_wx_partly, page = "weather", description = t(R.string.no_trip_weather))
         return TileFace(
             kicker = Wx.words(d.code), title = s.place, titleSize = 17f, big = wx.temp(d.hi),
-            sub = "L ${wx.temp(d.lo)}" + (if (d.rain >= 30) " · ${d.rain}% rain" else "") + (s.sea?.let { " · Sea ${wx.temp(it)}" } ?: ""),
+            sub = t(R.string.low_x, wx.temp(d.lo)) + (if (d.rain >= 30) " · " + t(R.string.rain_pct, d.rain) else "") + (s.sea?.let { " · " + t(R.string.sea_x, wx.temp(it)) } ?: ""),
             days = days.drop(1).take(3).map { Triple(dayLetter(it.date), Wx.icon(it.code), wx.temp(it.hi)) },
             pic = s.pic, icon = Wx.icon(d.code), logoKey = null, page = "weather",
             description = "${s.place}: ${Wx.words(d.code)}, ${wx.temp(d.hi)}", freshMs = 60 * 60_000L,
@@ -316,16 +315,16 @@ class WeatherTileService : StayTile() {
 class TaxiTileService : StayTile() {
     override fun face(ctx: Context, snap: Snapshot?, now: Long): TileFace {
         val stop = snap?.currentStop(now, demo = true)
-            ?: return TileFace("Taxi card", title = "Your hotel shows here", sub = if (snap == null) NO_PHONE else "Add a trip on your phone", icon = R.drawable.ic_car,
-                page = "taxi", description = "Taxi card")
+            ?: return TileFace(t(R.string.page_taxi), title = t(R.string.hotel_shows_here), sub = t(if (snap == null) R.string.no_phone else R.string.add_trip_on_phone), icon = R.drawable.ic_car,
+                page = "taxi", description = t(R.string.page_taxi))
         val ex = snap.extras?.stay(stop.id)
         val lang = ex?.lang ?: TaxiWords.lang(stop.country)
         val local = ex?.localName?.takeIf { it.isNotBlank() && it != stop.name }
         return TileFace(
             kicker = ex?.head ?: TaxiWords.head(lang, stop.country) ?: "Please take me to", title = local ?: stop.name, titleSize = if ((local ?: stop.name).length > 22) 17f else 21f,
-            sub = if (local != null) stop.name else stop.place, foot = "Tap to show the driver",
+            sub = if (local != null) stop.name else stop.place, foot = t(R.string.tap_show_driver),
             pic = stop.pic, icon = R.drawable.ic_car, logoKey = stop.logoKey, page = "taxi", light = true,
-            description = "Taxi card for ${stop.name}", freshMs = 3 * 3_600_000L,
+            description = t(R.string.taxi_card_for, stop.name), freshMs = 3 * 3_600_000L,
         )
     }
 }

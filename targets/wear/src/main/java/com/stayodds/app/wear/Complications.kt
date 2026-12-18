@@ -69,8 +69,8 @@ fun countdown(atMs: Long, around: String? = null, style: TimeDifferenceStyle = T
     // the face editor draws previews at its own fixed time, so a live countdown there would read "Now": write it out
     if (inPreview.get() == true) {
         val now = System.currentTimeMillis()
-        val t = if (style == TimeDifferenceStyle.SHORT_SINGLE_UNIT) shortLeft(atMs, now) ?: "now" else countdownText(atMs - now)
-        return plain(around?.replace("^1", t) ?: t)
+        val left = if (style == TimeDifferenceStyle.SHORT_SINGLE_UNIT) shortLeft(atMs, now) ?: t(R.string.short_now) else countdownText(atMs - now)
+        return plain(around?.replace("^1", left) ?: left)
     }
     return TimeDifferenceComplicationText.Builder(style, CountDownTimeReference(Instant.ofEpochMilli(atMs)))
         .apply { around?.let { setText(it) } }

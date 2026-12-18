@@ -39,6 +39,7 @@ import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -103,11 +104,11 @@ fun ListScreen(content: ScalingLazyListScope.() -> Unit) {
 /** A trip header card: photo, the StayOdds wordmark, name, score and countdown */
 @Composable
 fun TripHeaderCard(trip: Trip, onClick: (() -> Unit)? = null) {
-    val desc = listOfNotNull(trip.name, trip.tripScore?.let { "trip score $it percent" }, trip.daysUntil?.let { "in $it days" }, plural(trip.stopCount, "stop")).joinToString(", ")
+    val desc = listOfNotNull(trip.name, trip.tripScore?.let { t(R.string.a11y_trip_score, it) }, trip.daysUntil?.let { tq(R.plurals.in_days, it) }, tq(R.plurals.stops, trip.stopCount)).joinToString(", ")
     PhotoBackdrop(
         trip.cover,
         Modifier.fillMaxWidth().height(104.dp)
-            .let { if (onClick != null) it.clickable(onClickLabel = "Open ${trip.name}", role = Role.Button, onClick = onClick) else it }
+            .let { if (onClick != null) it.clickable(onClickLabel = t(R.string.open_x, trip.name), role = Role.Button, onClick = onClick) else it }
             .semantics(mergeDescendants = true) { contentDescription = desc },
         fade = listOf(Color.Black.copy(alpha = 0.25f), Color.Black.copy(alpha = 0.85f)),
     ) {
@@ -118,7 +119,7 @@ fun TripHeaderCard(trip: Trip, onClick: (() -> Unit)? = null) {
                 trip.tripScore?.let { Text("$it%", color = Apricot, fontSize = 16.sp, fontWeight = FontWeight.Black) }
             }
             Text(
-                trip.daysUntil?.let { "In $it days · ${plural(trip.stopCount, "stop")}" } ?: plural(trip.stopCount, "stop"),
+                trip.daysUntil?.let { tq(R.plurals.in_days, it) + " · " + tq(R.plurals.stops, trip.stopCount) } ?: tq(R.plurals.stops, trip.stopCount),
                 color = Apricot, fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
             )
         }
@@ -130,15 +131,15 @@ fun TripsPage() {
     val app = LocalApp.current
     val trips = app.snap?.allTrips.orEmpty()
     ListScreen {
-        item { PageTitle("Trips") }
+        item { PageTitle(t(R.string.page_trips)) }
         if (trips.isEmpty()) {
             item {
-                InfoText(if (app.snap != null) "Add a trip on StayOdds on your phone to see your stops here." else "Open StayOdds on your phone to send your trips and scores to your watch.")
+                InfoText(if (app.snap != null) t(R.string.empty_trips) else t(R.string.empty_not_synced))
             }
         } else {
             trips.forEach { t -> item(key = "trip-${t.id}") { TripHeaderCard(t) { app.go("trip/${t.id}") } } }
         }
-        item { Gap(4.dp); NextPagePill("Travel", first = true) { app.page(1) } }
+        item { Gap(4.dp); NextPagePill(t(R.string.page_travel), first = true) { app.page(1) } }
     }
 }
 
@@ -149,28 +150,28 @@ fun TripDetailScreen(tripId: String) {
     val snap = app.snap
     val ctx = LocalContext.current
     val trip = snap?.allTrips?.firstOrNull { it.id == tripId } ?: snap?.upcomingTrip?.takeIf { it.id == tripId }
-    if (trip == null) { ListScreen { item { InfoText("This trip isn't on your watch any more.") } }; return }
+    if (trip == null) { ListScreen { item { InfoText(t(R.string.gone_trip)) } }; return }
     val wx = snap?.weatherFor(trip)
     ListScreen {
         item { TripHeaderCard(trip) }
-        item { SectionTitle("Itinerary") }
+        item { SectionTitle(t(R.string.section_itinerary)) }
         trip.stops.forEachIndexed { i, s ->
             item(key = "stop-$i") {
                 HotelRow(
-                    s.name, listOfNotNull(s.checkInLabel, "${s.nights}n", s.location.takeIf { it.isNotBlank() }).joinToString(" · "),
+                    s.name, listOfNotNull(s.checkInLabel, t(R.string.nights_short, s.nights), s.location.takeIf { it.isNotBlank() }).joinToString(" · "),
                     s.stayOdds, s.pic, s.logoKey, number = i + 1,
                 ) { app.go("stop/${trip.id}/$i") }
             }
         }
         if (wx != null && wx.stops.isNotEmpty()) {
-            item { SectionTitle("Weather") }
+            item { SectionTitle(t(R.string.section_weather)) }
             item { WeatherSummaryRow(wx) { app.go("weather/${trip.id}") } }
         }
         trip.topRated?.let { top ->
-            item { SectionTitle("Top-rated in ${top.country}") }
+            item { SectionTitle(t(R.string.top_rated_in, top.country)) }
             item { HotelRow(top.name, top.location, top.stayOdds, top.pic, top.logoKey) { app.go("hotel/${top.id}") } }
         }
-        item { Gap(2.dp); ActionChip("Open on phone", R.drawable.ic_phone, CardBg) { openOnPhone(ctx, "stayodds://my-trips?trip=${android.net.Uri.encode(trip.id)}") } }
+        item { Gap(2.dp); ActionChip(t(R.string.open_on_phone), R.drawable.ic_phone, CardBg) { openOnPhone(ctx, "stayodds://my-trips?trip=${android.net.Uri.encode(trip.id)}") } }
     }
 }
 
@@ -181,10 +182,10 @@ fun StopScreen(tripId: String, index: Int) {
     val ctx = LocalContext.current
     val trip = app.snap?.allTrips?.firstOrNull { it.id == tripId } ?: app.snap?.upcomingTrip
     val stop = trip?.stops?.getOrNull(index)
-    if (stop == null) { ListScreen { item { InfoText("This stop isn't on your watch any more.") } }; return }
+    if (stop == null) { ListScreen { item { InfoText(t(R.string.gone_stop)) } }; return }
     val known = app.snap?.known(stop.id)
     ListScreen {
-        item { SectionTitle("Stop ${index + 1}") }
+        item { SectionTitle(t(R.string.stop_n, index + 1)) }
         item { HotelHeader(stop.name, stop.pic, stop.logoKey, allowRegion = true) }
         item { Text(stop.place, color = Sub, fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
         item {
@@ -192,15 +193,15 @@ fun StopScreen(tripId: String, index: Int) {
                 ScoreRing(stop.stayOdds, 54.dp, 5.dp, textSize = 17.sp, label = "STAYODDS")
                 Spacer(Modifier.width(10.dp))
                 Column {
-                    stop.checkInLabel?.let { Text("Check-in $it", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold) }
-                    Text(plural(stop.nights, "night"), color = Apricot, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    stop.checkInLabel?.let { Text(t(R.string.check_in_x, it), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold) }
+                    Text(tq(R.plurals.nights, stop.nights), color = Apricot, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
-        if (stop.lat != null && stop.lng != null) item { ActionChip("Directions", R.drawable.ic_car) { openDirections(ctx, stop.name, stop.lat, stop.lng) } }
-        if (known != null) item { ActionChip("Guest & critic scores", R.drawable.ic_chart, CardBg) { app.go("hotel/${known.id}") } }
-        item { ActionChip("Taxi card", R.drawable.ic_car, CardBg) { app.go("taxi/${stop.id}") } }
-        item { ActionChip("Open on phone", R.drawable.ic_phone, CardBg) { openOnPhone(ctx, stop.deepLink ?: "stayodds://hotel/${android.net.Uri.encode(stop.id)}") } }
+        if (stop.lat != null && stop.lng != null) item { ActionChip(t(R.string.directions), R.drawable.ic_car) { openDirections(ctx, stop.name, stop.lat, stop.lng) } }
+        if (known != null) item { ActionChip(t(R.string.guest_critic_scores), R.drawable.ic_chart, CardBg) { app.go("hotel/${known.id}") } }
+        item { ActionChip(t(R.string.page_taxi), R.drawable.ic_car, CardBg) { app.go("taxi/${stop.id}") } }
+        item { ActionChip(t(R.string.open_on_phone), R.drawable.ic_phone, CardBg) { openOnPhone(ctx, stop.deepLink ?: "stayodds://hotel/${android.net.Uri.encode(stop.id)}") } }
     }
 }
 
@@ -224,9 +225,9 @@ fun HotelScreen(id: String) {
     val app = LocalApp.current
     val ctx = LocalContext.current
     val h = app.snap?.known(id)
-    if (h == null) { ListScreen { item { InfoText("This hotel isn't on your watch any more.") } }; return }
+    if (h == null) { ListScreen { item { InfoText(t(R.string.gone_hotel)) } }; return }
     ListScreen {
-        item { SectionTitle("Scorecard") }
+        item { SectionTitle(t(R.string.scorecard)) }
         item { HotelHeader(h.name, h.pic, h.logoKey, allowRegion = false) }
         if (h.place.isNotBlank()) item { Text(h.place, color = Sub, fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
         item {
@@ -241,21 +242,21 @@ fun HotelScreen(id: String) {
         }
         item {
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(CardBg).padding(horizontal = 16.dp, vertical = 8.dp)) {
-                ScoreFact("GUESTS", pct(h.guestScore), Modifier.weight(1f))
+                ScoreFact(t(R.string.guests_caps), pct(h.guestScore), Modifier.weight(1f))
                 // N79: no bare dash when a hotel has no critics' score yet
-                h.criticScore?.let { ScoreFact("CRITICS", "$it%", Modifier.weight(1f), end = true) }
+                h.criticScore?.let { ScoreFact(t(R.string.critics_caps), "$it%", Modifier.weight(1f), end = true) }
             }
         }
         h.ourStay?.let { ours ->
             item {
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(CardBg).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("OUR STAY", color = Sub, fontSize = 10.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
+                    Text(t(R.string.our_stay_caps), color = Sub, fontSize = 10.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
                     Text(ours, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Black)
                 }
             }
         }
         h.awardLabel?.let { item { Text(it, color = Apricot, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) } }
-        item { ActionChip("Open on phone", R.drawable.ic_phone) { openOnPhone(ctx, h.deepLink ?: "stayodds://hotel/${android.net.Uri.encode(h.id)}") } }
+        item { ActionChip(t(R.string.open_on_phone), R.drawable.ic_phone) { openOnPhone(ctx, h.deepLink ?: "stayodds://hotel/${android.net.Uri.encode(h.id)}") } }
     }
 }
 
@@ -278,19 +279,19 @@ fun TravelPage() {
     val board = snap?.boardNow(now)
     val next = snap?.nextFlight(now)
     ListScreen {
-        item { PageTitle("Travel") }
+        item { PageTitle(t(R.string.page_travel)) }
         if (board != null) item { FlightBoardCard(board, now) }
         else if (next != null) item { FlightPathCard(next, snap.upcomingTrip?.pic?.copy(imageKey = null, photoUrl = null), now) }
-        item { SectionTitle("Flight timer") }
+        item { SectionTitle(t(R.string.flight_timer)) }
         item { FlightTimerCard(now) }
-        item { SectionTitle("Getting around") }
+        item { SectionTitle(t(R.string.getting_around)) }
         val legs = snap?.legs.orEmpty()
         if (legs.isEmpty()) {
-            item { InfoText("Add flights, seaplanes, boats or transfers in StayOdds Trips (or import a booking) to see them here.", size = 12.sp) }
+            item { InfoText(t(R.string.empty_legs), size = 12.sp) }
         } else {
             legs.forEach { l -> item(key = "leg-${l.id}") { LegRow(l, now) } }
         }
-        item { Gap(4.dp); NextPagePill("Taxi card") { app.page(2) } }
+        item { Gap(4.dp); NextPagePill(t(R.string.page_taxi)) { app.page(2) } }
     }
     @Suppress("UNUSED_EXPRESSION") ctx
 }
@@ -306,7 +307,7 @@ fun FlightBoardCard(b: Board, now: Long) {
     PhotoBackdrop(
         b.pic.copy(imageKey = null, photoUrl = null).takeIf { it.regionKey != null } ?: b.pic,
         Modifier.fillMaxWidth().semantics(mergeDescendants = true) {
-            contentDescription = "${b.flightCode}, ${st.words}, ${b.fromCode} ${b.departTime ?: ""} to ${b.toCode} ${b.arriveTime ?: ""}"
+            contentDescription = "${b.flightCode}, ${st.words}, " + t(R.string.a_to_b, "${b.fromCode} ${b.departTime ?: ""}", "${b.toCode} ${b.arriveTime ?: ""}")
         },
         fade = listOf(Color.Black.copy(alpha = 0.6f), Color.Black.copy(alpha = 0.45f), Color.Black.copy(alpha = 0.88f)),
     ) {
@@ -329,20 +330,20 @@ fun FlightBoardCard(b: Board, now: Long) {
             }
             Gap(4.dp)
             val left = when (stage) {
-                Stage.BEFORE, Stage.BOARDING -> "Departs in" to watchCountdown(b.departMs, now)
-                Stage.AIR -> (if (b.isFlight) "Lands in" else "Arrives in") to watchCountdown(b.arriveMs, now)
+                Stage.BEFORE, Stage.BOARDING -> t(R.string.departs_in) to watchCountdown(b.departMs, now)
+                Stage.AIR -> t(if (b.isFlight) R.string.lands_in else R.string.arrives_in) to watchCountdown(b.arriveMs, now)
                 Stage.LANDED -> null
             }
             left?.let { (w, t) ->
-                Row(verticalAlignment = Alignment.Bottom) {
+                Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
                     Text(w, color = Color.White.copy(alpha = 0.92f), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.width(4.dp))
                     Text(t, color = Apricot, fontSize = 16.sp, fontWeight = FontWeight.Black)
                 }
             }
             val facts = when (stage) {
-                Stage.LANDED -> listOfNotNull(b.baggage?.let { "BELT" to it } ?: ("BELT" to "TBC"), b.arriveTerminal?.let { "TERMINAL" to it })
-                else -> listOfNotNull(b.terminal?.let { "TERMINAL" to it }, ("GATE" to (b.gate ?: "TBC")), b.seat?.let { "SEAT" to it })
+                Stage.LANDED -> listOfNotNull(t(R.string.belt_caps) to (b.baggage ?: t(R.string.tbc)), b.arriveTerminal?.let { t(R.string.terminal_caps) to it })
+                else -> listOfNotNull(b.terminal?.let { t(R.string.terminal_caps) to it }, (t(R.string.gate_caps) to (b.gate ?: t(R.string.tbc))), b.seat?.let { t(R.string.seat_caps) to it })
             }
             Gap(6.dp)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -393,6 +394,8 @@ fun PathRow(from: String?, to: String?, p: Float, icon: Int = R.drawable.ic_plan
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
         Text(from ?: "", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Black)
         Canvas(Modifier.weight(1f).height(30.dp).padding(horizontal = 5.dp)) {
+          // right to left (Arabic, Persian): the codes swap sides, so the plane flies the other way
+          scale(if (layoutDirection == LayoutDirection.Rtl) -1f else 1f, 1f) {
             val w = size.width; val h = size.height
             val start = Offset(3f, h - 3f); val end = Offset(w - 3f, h - 3f); val ctrl = Offset(w / 2, -h * 0.5f)
             val path = Path().apply { moveTo(start.x, start.y); quadraticTo(ctrl.x, ctrl.y, end.x, end.y) }
@@ -413,6 +416,7 @@ fun PathRow(from: String?, to: String?, p: Float, icon: Int = R.drawable.ic_plan
                     with(plane) { draw(Size(s, s), colorFilter = ColorFilter.tint(Color.White)) }
                 }
             }
+          }
         }
         Text(to ?: "", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Black)
     }
@@ -436,8 +440,8 @@ fun FlightPathCard(f: Leg, regionPic: Pic?, now: Long) {
             }
             PathRow(f.fromCode, f.toCode, p)
             when {
-                dep != null && dep > now -> CountLine("Departs in", watchCountdown(dep, now))
-                arr != null && arr > now -> CountLine("Lands in", watchCountdown(arr, now))
+                dep != null && dep > now -> CountLine(t(R.string.departs_in), watchCountdown(dep, now))
+                arr != null && arr > now -> CountLine(t(R.string.lands_in), watchCountdown(arr, now))
             }
             f.departingLine?.let { Text(it, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
             f.landingLine?.let { Text(it, color = Color.White.copy(alpha = 0.8f), fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 2) }
@@ -465,13 +469,13 @@ fun FlightTimerCard(now: Long) {
     val s = maxOf(0L, elapsed / 1000)
     val text = String.format(Locale.UK, "%02d:%02d:%02d", s / 3600, (s % 3600) / 60, s % 60)
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(CardBg).padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(text, color = Apricot, fontSize = 26.sp, fontWeight = FontWeight.Black, modifier = Modifier.semantics { contentDescription = "Flight timer ${s / 3600} hours ${(s % 3600) / 60} minutes" })
+        Text(text, color = Apricot, fontSize = 26.sp, fontWeight = FontWeight.Black, modifier = Modifier.semantics { contentDescription = t(R.string.timer_a11y, (s / 3600).toInt(), ((s % 3600) / 60).toInt()) })
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            SmallButton(if (running) "Pause" else "Start", Coral) {
+            SmallButton(t(if (running) R.string.timer_pause else R.string.timer_start), Coral) {
                 if (running) { paused = now - start; start = 0 } else { start = now - paused }
                 FlightTimer.set(ctx, start, paused)
             }
-            if (elapsed > 0) SmallButton("Reset", Color(0xFF3A3532)) { start = 0; paused = 0; FlightTimer.set(ctx, 0, 0) }
+            if (elapsed > 0) SmallButton(t(R.string.timer_reset), Color(0xFF3A3532)) { start = 0; paused = 0; FlightTimer.set(ctx, 0, 0) }
         }
     }
 }
@@ -502,11 +506,11 @@ fun LegRow(l: Leg, now: Long) {
         l.landingLine?.let { Text(it, color = Apricot, fontSize = 11.sp, fontWeight = FontWeight.Bold) }
         val d = l.departMs
         if (d != null && d > now) {
-            Row { Text("In ", color = Apricot, fontSize = 12.sp, fontWeight = FontWeight.Bold); Text(watchCountdown(d, now), color = Apricot, fontSize = 12.sp, fontWeight = FontWeight.Black) }
+            Text(t(R.string.in_x, watchCountdown(d, now)), color = Apricot, fontSize = 12.sp, fontWeight = FontWeight.Black)
         } else if (l.dateLabel != null || l.departTime != null) {
             Text(listOfNotNull(l.dateLabel, l.departTime).joinToString(" · "), color = Sub, fontSize = 10.sp)
         }
-        l.seat?.let { Text("Seat $it", color = Sub, fontSize = 10.sp) }
+        l.seat?.let { Text(t(R.string.seat_x, it), color = Sub, fontSize = 10.sp) }
         l.starlinkBadge?.let {
             Text(it, color = Color(0xFF5EEAD4), fontSize = 10.sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(top = 2.dp).clip(CircleShape).background(Color(0xFF143833)).padding(horizontal = 6.dp, vertical = 2.dp))
@@ -533,9 +537,9 @@ fun TaxiPage(pickedId: String? = null, showPill: Boolean = true) {
             if (stop == null) {
                 Column(Modifier.fillMaxSize().padding(horizontal = 26.dp, vertical = 30.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                     Icon(R.drawable.ic_car, Apricot, 28.dp)
-                    Text("Taxi card", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                    InfoText(if (app.snap != null) "Add a trip on StayOdds on your phone and your hotel shows here in the local language, ready for the driver." else "Open StayOdds on your phone to send your trip to your watch.", size = 12.sp)
-                    if (showPill) { Gap(6.dp); NextPagePill("Bedside clock") { app.page(3) } }
+                    Text(t(R.string.page_taxi), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    InfoText(if (app.snap != null) t(R.string.taxi_empty) else t(R.string.empty_not_synced), size = 12.sp)
+                    if (showPill) { Gap(6.dp); NextPagePill(t(R.string.page_bedside)) { app.page(3) } }
                 }
             } else {
                 TaxiCard(stop, app.snap?.extras?.stay(stop.id), dim, many = (trip?.stops?.size ?: 0) > 1 && showPill, showPill = showPill)
@@ -565,7 +569,7 @@ private fun TaxiCard(stop: Stop, extra: StayExtra?, dim: Boolean, many: Boolean,
         }
         Gap(3.dp)
         CompositionLocalProvider(LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
-            Column(Modifier.weight(1f).fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = "Taxi card: $big. ${address ?: ""}" }) {
+            Column(Modifier.weight(1f).fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = t(R.string.page_taxi) + ": $big. ${address ?: ""}" }) {
                 BasicText(
                     big, style = TextStyle(color = ink, fontWeight = FontWeight.ExtraBold, lineHeight = 1.05.em()),
                     autoSize = TextAutoSize.StepBased(minFontSize = 15.sp, maxFontSize = 40.sp, stepSize = 1.sp),
@@ -588,7 +592,7 @@ private fun TaxiCard(stop: Stop, extra: StayExtra?, dim: Boolean, many: Boolean,
             if (big != stop.name) Text(stop.name, color = ink.copy(alpha = 0.75f), fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (stop.place.isNotBlank()) Text(stop.place, color = ink.copy(alpha = 0.6f), fontSize = 11.sp, maxLines = 1, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-        if (extra?.translated == true) Text("Name translated on your phone", color = ink.copy(alpha = 0.5f), fontSize = 9.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+        if (extra?.translated == true) Text(t(R.string.taxi_translated), color = ink.copy(alpha = 0.5f), fontSize = 9.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         // hidden in Always On, so the driver sees only the card
         if (!dim && showPill) {
             Gap(3.dp)
@@ -596,13 +600,13 @@ private fun TaxiCard(stop: Stop, extra: StayExtra?, dim: Boolean, many: Boolean,
                 if (many) {
                     Box(
                         Modifier.size(32.dp).clip(CircleShape).background(TaxiCoral.copy(alpha = 0.12f))
-                            .clickable(onClickLabel = "Taxi card for another hotel", role = Role.Button) { app.go("taxipick") }
-                            .semantics { contentDescription = "Other hotels" },
+                            .clickable(onClickLabel = t(R.string.taxi_other_a11y), role = Role.Button) { app.go("taxipick") }
+                            .semantics { contentDescription = t(R.string.other_hotels) },
                         contentAlignment = Alignment.Center,
                     ) { Icon(R.drawable.ic_list, TaxiCoral, 16.dp) }
                     Spacer(Modifier.width(6.dp))
                 }
-                Box { NextPagePill("Bedside", fill = false) { app.page(3) } }
+                Box { NextPagePill(t(R.string.page_bedside_short), fill = false) { app.page(3) } }
             }
         }
     }
@@ -616,7 +620,7 @@ fun TaxiPickScreen() {
     val app = LocalApp.current
     val trip = app.snap?.stayTrip(demo = true)
     ListScreen {
-        item { PageTitle("Taxi to") }
+        item { PageTitle(t(R.string.taxi_to)) }
         trip?.stops?.forEach { st ->
             item(key = st.id) {
                 HotelRow(st.name, listOfNotNull(st.checkInLabel, st.location.takeIf { it.isNotBlank() }).joinToString(" · "), st.stayOdds, st.pic, st.logoKey) {
@@ -646,15 +650,15 @@ fun BedsidePage() {
     val day = remember(stop?.id, app.snap, wxVersion, morning) { OwnWeather.forecast(ctx, app.snap, stop)?.days?.firstOrNull { it.date == morning } }
     LaunchedEffect(stop?.id, morning) { if (OwnWeather.refreshIfNeeded(ctx, app.snap, stop, morning)) wxVersion++ }
     val twelve = !android.text.format.DateFormat.is24HourFormat(ctx)
-    val time = here.format(DateTimeFormatter.ofPattern(if (twelve) "h:mm" else "HH:mm", Locale.getDefault()))
-    val ampm = if (twelve) here.format(DateTimeFormatter.ofPattern("a", Locale.getDefault())) else null
-    val dayLine = here.format(DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.UK))
+    val time = here.format(DateTimeFormatter.ofPattern(if (twelve) "h:mm" else "HH:mm", appLocale()))
+    val ampm = if (twelve) here.format(DateTimeFormatter.ofPattern("a", appLocale())) else null
+    val dayLine = here.format(DateTimeFormatter.ofPattern(android.text.format.DateFormat.getBestDateTimePattern(appLocale(), "EEEEdMMMM"), appLocale()))
     val away = zone.rules.getOffset(Instant.ofEpochMilli(now)) != ZoneId.systemDefault().rules.getOffset(Instant.ofEpochMilli(now))
     val alpha = if (app.ambient) 0.6f else 0.92f
     ScreenScaffold(timeText = {}) {
         Column(
             Modifier.fillMaxSize().background(Color.Black).padding(start = 22.dp, end = 22.dp, top = 20.dp, bottom = 8.dp)
-                .semantics(mergeDescendants = true) { contentDescription = "Bedside clock, $time ${ampm ?: ""}, $dayLine" },
+                .semantics(mergeDescendants = true) { contentDescription = t(R.string.page_bedside) + ", $time ${ampm ?: ""}, $dayLine" },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Spacer(Modifier.weight(0.3f))
@@ -663,7 +667,7 @@ fun BedsidePage() {
                 ampm?.let { Text(" $it", color = Amber.copy(alpha = alpha), fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(bottom = 10.dp)) }
             }
             Text(dayLine, color = Amber.copy(alpha = alpha * 0.6f), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-            if (away && stop != null && stop.location.isNotBlank()) Text("${stop.location} time", color = Amber.copy(alpha = alpha * 0.45f), fontSize = 11.sp, maxLines = 1)
+            if (away && stop != null && stop.location.isNotBlank()) Text(t(R.string.zone_time, stop.location), color = Amber.copy(alpha = alpha * 0.45f), fontSize = 11.sp, maxLines = 1)
             Spacer(Modifier.weight(0.4f))
             if (day?.sunrise != null || day?.maxC != null) {
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.Top) {
@@ -671,7 +675,7 @@ fun BedsidePage() {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Icon(R.drawable.ic_sunrise, Amber.copy(alpha = alpha), 16.dp)
                             Text(sr, color = Amber.copy(alpha = alpha), fontSize = 17.sp, fontWeight = FontWeight.Medium)
-                            Text("Sunrise", color = Amber.copy(alpha = alpha * 0.6f), fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                            Text(t(R.string.sunrise), color = Amber.copy(alpha = alpha * 0.6f), fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
                     tempRange(day.maxC, day.minC, app.snap?.tripWeather?.fahrenheit)?.let { temps ->
@@ -679,8 +683,8 @@ fun BedsidePage() {
                             Icon(Wx.icon(day.code), Amber.copy(alpha = alpha), 16.dp)
                             Text(temps, color = Amber.copy(alpha = alpha), fontSize = 17.sp, fontWeight = FontWeight.Medium, maxLines = 1)
                             var line = morningLabel
-                            day.code?.let { line += ", " + Wx.words(it).lowercase(Locale.UK) }
-                            day.rainPct?.takeIf { it >= 40 }?.let { line += ", ${it.toInt()}% rain" }
+                            day.code?.let { line += t(R.string.list_sep) + Wx.words(it).lowercase(appLocale()) }
+                            day.rainPct?.takeIf { it >= 40 }?.let { line += t(R.string.list_sep) + t(R.string.rain_pct, it.toInt()) }
                             Text(line, color = Amber.copy(alpha = alpha * 0.6f), fontSize = 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                         }
                     }
@@ -694,9 +698,9 @@ fun BedsidePage() {
                     Text(stop.name, color = Amber.copy(alpha = 0.5f), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                 }
             } else {
-                Text("Add a trip on your phone for your hotel's time and weather", color = Amber.copy(alpha = 0.45f), fontSize = 10.sp, textAlign = TextAlign.Center)
+                Text(t(R.string.bedside_empty), color = Amber.copy(alpha = 0.45f), fontSize = 10.sp, textAlign = TextAlign.Center)
             }
-            if (!app.ambient) { Gap(3.dp); NextPagePill("Near you", bedside = true) { app.page(4) } } else Gap(30.dp)
+            if (!app.ambient) { Gap(3.dp); NextPagePill(t(R.string.page_near), bedside = true) { app.page(4) } } else Gap(30.dp)
         }
     }
 }
@@ -708,7 +712,8 @@ fun tempRange(hi: Double?, lo: Double?, phoneF: Boolean? = null): String? {
     fun one(c: Double) = "${Math.round(if (f) c * 9 / 5 + 32 else c)}°${if (f) "F" else "C"}"
     if (hi == null) return lo?.let(::one)
     if (lo == null) return one(hi)
-    return "${Math.round(if (f) hi * 9 / 5 + 32 else hi)}° / ${one(lo)}"
+    // isolated left to right, so Arabic and Persian keep high before low
+    return "\u2066${Math.round(if (f) hi * 9 / 5 + 32 else hi)}° / ${one(lo)}\u2069"
 }
 
 // MARK: Near you (page 5) and Shortlist (page 6)
@@ -719,9 +724,9 @@ fun NearbyPage() {
     val ctx = LocalContext.current
     val near = app.snap?.nearby.orEmpty()
     ListScreen {
-        item { PageTitle("Near you") }
+        item { PageTitle(t(R.string.page_near)) }
         if (near.isEmpty()) {
-            item { InfoText("Open StayOdds on your phone with location on to see the best hotels near you.") }
+            item { InfoText(t(R.string.near_empty)) }
         } else {
             // 1.3.8: the country photo only for the first row with no photo of its own, so one photo never repeats
             val firstWithout = near.indexOfFirst { !PhotoStore.hasOwn(ctx, it.pic) }
@@ -729,7 +734,7 @@ fun NearbyPage() {
                 item(key = "near-${h.id}") { HotelRow(h.name, h.location, h.stayOdds, h.pic, h.logoKey, allowRegion = i == firstWithout) { app.go("hotel/${h.id}") } }
             }
         }
-        item { Gap(4.dp); NextPagePill("Shortlist") { app.page(5) } }
+        item { Gap(4.dp); NextPagePill(t(R.string.page_shortlist)) { app.page(5) } }
     }
 }
 
@@ -738,8 +743,8 @@ fun ShortlistPage() {
     val app = LocalApp.current
     val list = app.snap?.shortlist.orEmpty()
     ListScreen {
-        item { PageTitle("Shortlist") }
-        if (list.isEmpty()) item { InfoText("Save hotels in StayOdds on your phone to see them here.") }
+        item { PageTitle(t(R.string.page_shortlist)) }
+        if (list.isEmpty()) item { InfoText(t(R.string.shortlist_empty)) }
         list.forEach { h -> item(key = "short-${h.id}") { HotelRow(h.name, h.country, h.stayOdds, h.pic, h.logoKey) { app.go("hotel/${h.id}") } } }
     }
 }
@@ -752,8 +757,8 @@ fun WeatherSummaryRow(wx: TripWeather, onClick: () -> Unit) {
     val stop = wx.current(now) ?: return
     val d = wx.daysAhead(stop, now).firstOrNull()
     PhotoBackdrop(
-        stop.pic, Modifier.fillMaxWidth().heightIn(min = 60.dp).clickable(onClickLabel = "Trip weather", role = Role.Button, onClick = onClick)
-            .semantics(mergeDescendants = true) { contentDescription = "Weather in ${stop.place}: ${d?.let { Wx.words(it.code) + ", " + wx.temp(it.hi) } ?: ""}" },
+        stop.pic, Modifier.fillMaxWidth().heightIn(min = 60.dp).clickable(onClickLabel = t(R.string.trip_weather), role = Role.Button, onClick = onClick)
+            .semantics(mergeDescendants = true) { contentDescription = t(R.string.weather_in, stop.place, d?.let { Wx.words(it.code) + ", " + wx.temp(it.hi) } ?: "") },
     ) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
             d?.let { Icon(Wx.icon(it.code), Color.White, 26.dp) }
@@ -775,9 +780,9 @@ fun WeatherScreen(tripId: String?) {
     val wx = app.snap?.weatherFor(trip) ?: app.snap?.tripWeather
     val now = rememberNow(600_000L)
     ListScreen {
-        item { PageTitle("Trip weather") }
+        item { PageTitle(t(R.string.trip_weather)) }
         if (wx == null || wx.stops.isEmpty()) {
-            item { InfoText("Add dates to your trip on your phone to see the weather at each hotel.") }
+            item { InfoText(t(R.string.weather_empty)) }
             return@ListScreen
         }
         item { Text(wx.tripName, color = Sub, fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
@@ -792,7 +797,7 @@ fun WeatherScreen(tripId: String?) {
                             Logo(s.logoKey, 11.dp)
                             if (s.logoKey != null) Spacer(Modifier.width(5.dp))
                             Text(s.place, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Black, maxLines = 1, modifier = Modifier.weight(1f))
-                            s.sea?.let { Text("Sea ${wx.temp(it)}", color = Color(0xFF7DD3FC), fontSize = 11.sp, fontWeight = FontWeight.Bold) }
+                            s.sea?.let { Text(t(R.string.sea_x, wx.temp(it)), color = Color(0xFF7DD3FC), fontSize = 11.sp, fontWeight = FontWeight.Bold) }
                         }
                         Text(s.dates, color = Apricot, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                         Gap(4.dp)

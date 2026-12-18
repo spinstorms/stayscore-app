@@ -1,12 +1,43 @@
 package com.stayodds.app.wear
 
+import android.content.Context
 import java.text.NumberFormat
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import java.util.Locale
 
-/** Words and numbers shared by the app, complications and tiles (British English, as the Apple Watch). */
+/** Words and numbers shared by the app, complications and tiles, in the watch's language (res/values-*). */
+
+/** the app's context, set by WearApp, so tiles, complications and screens read words from the same resources */
+object Tx {
+    @Volatile var ctx: Context? = null
+    @Volatile private var cached: Pair<String, Context>? = null
+
+    /**
+     * The app context in the language StayOdds is set to. A language chosen for this app alone (Android 13+ per-app
+     * language) is not always applied to the Application's resources, so tiles and complications would stay in the
+     * system language; build a context for it instead.
+     */
+    fun words(): Context {
+        val base = ctx!!
+        if (android.os.Build.VERSION.SDK_INT < 33) return base
+        val chosen = try { base.getSystemService(android.app.LocaleManager::class.java)?.applicationLocales } catch (_: Throwable) { null }
+        if (chosen == null || chosen.isEmpty) return base
+        val tag = chosen.toLanguageTags()
+        cached?.let { if (it.first == tag) return it.second }
+        val conf = android.content.res.Configuration(base.resources.configuration).apply { setLocales(chosen) }
+        val c = base.createConfigurationContext(conf)
+        cached = tag to c
+        return c
+    }
+}
+
+fun t(id: Int, vararg a: Any): String = Tx.words().getString(id, *a)
+
+/** the language StayOdds shows, for dates and day names */
+fun appLocale(): Locale = try { Tx.words().resources.configuration.locales[0] } catch (_: Throwable) { Locale.getDefault() }
+fun tq(id: Int, n: Int): String = Tx.words().resources.getQuantityString(id, n, n)
 
 /** "97%", or "-" with no score */
 fun pct(v: Int?): String = v?.let { "$it%" } ?: "-"
@@ -15,11 +46,11 @@ fun pct(v: Int?): String = v?.let { "$it%" } ?: "-"
 fun shortLeft(atMs: Long?, now: Long): String? {
     atMs ?: return null
     val secs = (atMs - now) / 1000
-    if (secs <= 0) return "now"
+    if (secs <= 0) return t(R.string.short_now)
     val hours = secs / 3600
-    if (hours < 1) return "${maxOf(1, secs / 60)}m"
-    if (hours < 48) return "${hours}h"
-    return "${hours / 24}d"
+    if (hours < 1) return t(R.string.short_m, maxOf(1, secs / 60).toInt())
+    if (hours < 48) return t(R.string.short_h, hours.toInt())
+    return t(R.string.short_d, (hours / 24).toInt())
 }
 
 /**
@@ -35,22 +66,20 @@ fun watchCountdown(atMs: Long, now: Long): String {
     }
     val days = maxOf(1, ChronoUnit.DAYS.between(localDay(now), localDay(atMs)).toInt())
     return when {
-        days > 365 -> "${Math.round(days / 30.44)} months"
-        secs >= 72 * 3600 -> "$days days"
-        else -> "${secs / 3600} h"
+        days > 365 -> tq(R.plurals.months, Math.round(days / 30.44).toInt())
+        secs >= 72 * 3600 -> tq(R.plurals.days, days)
+        else -> t(R.string.hours_h, (secs / 3600).toInt())
     }
 }
 
 /** "3 days", "5 hr 20 min", "12 min" */
 fun countdownText(leftMs: Long): String {
-    if (leftMs <= 0) return "Now"
-    if (leftMs > 36 * 3_600_000L) return "${Math.ceil(leftMs / 86_400_000.0).toInt()} days"
-    val h = leftMs / 3_600_000L
-    val m = (leftMs % 3_600_000L) / 60_000L
-    return if (h > 0) "$h hr $m min" else "$m min"
+    if (leftMs <= 0) return t(R.string.now)
+    if (leftMs > 36 * 3_600_000L) return tq(R.plurals.days, Math.ceil(leftMs / 86_400_000.0).toInt())
+    val h = (leftMs / 3_600_000L).toInt()
+    val m = ((leftMs % 3_600_000L) / 60_000L).toInt()
+    return if (h > 0) t(R.string.hr_min, h, m) else t(R.string.min_n, m)
 }
-
-fun plural(n: Int, one: String, many: String = one + "s") = "$n ${if (n == 1) one else many}"
 
 /** "£7,349"; "£12k" when `short` and it's 10,000 or more */
 fun money(symbol: String, v: Int, short: Boolean = false): String {
@@ -63,13 +92,13 @@ fun grouped(v: Int): String = NumberFormat.getIntegerInstance(Locale.UK).format(
 /** "20 to 24 Jan" (or "28 Jan to 2 Feb") from two yyyy-MM-dd dates */
 fun stayDates(inIso: String, outIso: String): String? = try {
     val a = LocalDate.parse(inIso); val b = LocalDate.parse(outIso)
-    val f = DateTimeFormatter.ofPattern("d MMM", Locale.UK)
-    if (a.month == b.month) "${a.dayOfMonth} to ${b.format(f)}" else "${a.format(f)} to ${b.format(f)}"
+    val f = DateTimeFormatter.ofPattern(android.text.format.DateFormat.getBestDateTimePattern(appLocale(), "dMMM"), appLocale())
+    t(R.string.date_range, a.format(f), b.format(f))
 } catch (_: Throwable) { null }
 
 fun lapsText(laps: Double): String = if (laps >= 10) "${Math.round(laps)}" else String.format(Locale.UK, "%.1f", laps)
 
-fun whenWords(days: Int): String = if (days <= 0) "today" else if (days == 1) "tomorrow" else "in $days days"
+fun whenWords(days: Int): String = if (days <= 0) t(R.string.when_today) else if (days == 1) t(R.string.when_tomorrow) else tq(R.plurals.when_in_days, days)
 
 /** "Four Seasons Resort Koh Samui" -> "Koh Samui" (head to head, where two names share a line) */
 fun shortName(name: String): String {
@@ -79,22 +108,22 @@ fun shortName(name: String): String {
 }
 
 /** "Mon" for a yyyy-MM-dd day */
-fun dayLetter(iso: String): String = try { LocalDate.parse(iso).format(DateTimeFormatter.ofPattern("EEE", Locale.UK)) } catch (_: Throwable) { "" }
+fun dayLetter(iso: String): String = try { LocalDate.parse(iso).format(DateTimeFormatter.ofPattern("EEE", appLocale())) } catch (_: Throwable) { "" }
 
 /** Weather words and icon for a WMO code (the app's weather page, WxLook) */
 object Wx {
     fun words(code: Int): String = when {
-        code >= 95 -> "Storms"
-        code == 85 || code == 86 || code in 71..77 -> "Snow"
-        code == 65 || code == 82 -> "Heavy rain"
-        code in 80..81 -> "Showers"
-        code in 61..67 -> "Rain"
-        code in 51..57 -> "Drizzle"
-        code == 45 || code == 48 -> "Fog"
-        code == 3 -> "Cloudy"
-        code == 2 -> "Partly cloudy"
-        code == 1 -> "Mostly sunny"
-        else -> "Sunny"
+        code >= 95 -> t(R.string.wx_storms)
+        code == 85 || code == 86 || code in 71..77 -> t(R.string.wx_snow)
+        code == 65 || code == 82 -> t(R.string.wx_heavy_rain)
+        code in 80..81 -> t(R.string.wx_showers)
+        code in 61..67 -> t(R.string.wx_rain)
+        code in 51..57 -> t(R.string.wx_drizzle)
+        code == 45 || code == 48 -> t(R.string.wx_fog)
+        code == 3 -> t(R.string.wx_cloudy)
+        code == 2 -> t(R.string.wx_partly_cloudy)
+        code == 1 -> t(R.string.wx_mostly_sunny)
+        else -> t(R.string.wx_sunny)
     }
 
     fun icon(code: Int?): Int = when {
@@ -118,22 +147,22 @@ const val APRICOT = 0xFFFF8C5AL
 const val CORAL = 0xFFE8501AL
 
 fun boardStatus(b: Board, now: Long): BoardStatus {
-    if (b.cancelled) return BoardStatus("Cancelled", RED, R.drawable.ic_close)
+    if (b.cancelled) return BoardStatus(t(R.string.st_cancelled), RED, R.drawable.ic_close)
     val stage = b.stage(now)
     if (!b.isFlight) return when (stage) {
-        Stage.LANDED -> BoardStatus("Arrived", GREEN, R.drawable.ic_check)
-        Stage.AIR -> BoardStatus(if (b.mode == "boat") "At sea" else if (b.mode == "seaplane") "In the air" else "On the way", GREEN, modeIcon(b.mode))
-        Stage.BOARDING -> BoardStatus(if (b.mode == "train") "Leaving soon" else "Boarding", APRICOT, modeIcon(b.mode))
-        Stage.BEFORE -> BoardStatus("On time", GREEN, modeIcon(b.mode))
+        Stage.LANDED -> BoardStatus(t(R.string.st_arrived), GREEN, R.drawable.ic_check)
+        Stage.AIR -> BoardStatus(t(if (b.mode == "boat") R.string.st_at_sea else if (b.mode == "seaplane") R.string.st_in_air else R.string.st_on_way), GREEN, modeIcon(b.mode))
+        Stage.BOARDING -> BoardStatus(t(if (b.mode == "train") R.string.st_leaving_soon else R.string.st_boarding), APRICOT, modeIcon(b.mode))
+        Stage.BEFORE -> BoardStatus(t(R.string.st_on_time), GREEN, modeIcon(b.mode))
     }
     return when (stage) {
-        Stage.LANDED -> BoardStatus(b.baggage?.let { "Landed · Belt $it" } ?: "Landed", GREEN, R.drawable.ic_landing)
-        Stage.AIR -> BoardStatus("In the air", GREEN, R.drawable.ic_plane)
-        Stage.BOARDING -> BoardStatus("Boarding", APRICOT, R.drawable.ic_walk)
+        Stage.LANDED -> BoardStatus(b.baggage?.let { t(R.string.st_landed_belt, it) } ?: t(R.string.st_landed), GREEN, R.drawable.ic_landing)
+        Stage.AIR -> BoardStatus(t(R.string.st_in_air), GREEN, R.drawable.ic_plane)
+        Stage.BOARDING -> BoardStatus(t(R.string.st_boarding), APRICOT, R.drawable.ic_walk)
         Stage.BEFORE -> {
             val d = b.delayMinutes
-            if (d != null && d >= 5) BoardStatus("Delayed ${if (d >= 60) "${d / 60}h ${d % 60}m" else "${d}m"}", APRICOT, R.drawable.ic_clock)
-            else BoardStatus("On time", GREEN, R.drawable.ic_takeoff)
+            if (d != null && d >= 5) BoardStatus(t(R.string.st_delayed, if (d >= 60) t(R.string.dur_hm, d / 60, d % 60) else t(R.string.dur_m, d)), APRICOT, R.drawable.ic_clock)
+            else BoardStatus(t(R.string.st_on_time), GREEN, R.drawable.ic_takeoff)
         }
     }
 }
