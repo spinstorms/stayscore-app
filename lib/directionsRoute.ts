@@ -32,7 +32,7 @@ export type DirectionsRoute = {
   meters: number | null;
   line: LatLng[];
   steps: RouteStep[];
-  source: 'apple' | 'osrm';
+  source: 'apple' | 'osrm' | 'transitous';
   /**
    * Walk only: no footpath route joins up from exactly where the phone is (an airport airside, a motorway services),
    * so the way is the nearest path that does, or, failing that, the roads at walking pace. Shown as "about".
@@ -41,6 +41,30 @@ export type DirectionsRoute = {
   /** transit only: when to leave and arrive (ms since 1970) */
   departAt?: number;
   arriveAt?: number;
+  /** transit only: each walk and ride, with the line, its stops and times (Transitous) */
+  legs?: TransitLeg[];
+};
+
+export type TransitLeg = {
+  kind: 'walk' | 'ride';
+  /** BUS, TRAM, SUBWAY, RAIL, FERRY ... (Transitous mode names) */
+  mode: string;
+  /** the line's own name, e.g. "26" or "Piccadilly" */
+  line: string;
+  /** the line's colour from the operator, '#RRGGBB', when it has one */
+  color: string | null;
+  textColor: string | null;
+  headsign: string;
+  agency: string;
+  fromName: string;
+  toName: string;
+  departAt: number;
+  arriveAt: number;
+  /** stops ridden past before getting off */
+  stops: number;
+  meters: number;
+  /** minutes late (+) or early (-) from live data, when the operator sends it */
+  lateMin: number | null;
 };
 
 type NativeDirections = {
@@ -69,9 +93,132 @@ export function hasAppleDirections(): boolean {
   return typeof native()?.route === 'function';
 }
 
-/** Public transport times can be shown in the app (Apple Maps only; OSRM has no transit). */
+/**
+ * Public transport can be shown in the app on every phone: Transitous (free, open data, live times where operators
+ * send them) gives the lines and stops, Apple Maps the time when Transitous has nothing (Oliver 18 Dec 2026: Transit
+ * sent him out to Maps for the lines in Tromsø).
+ */
 export function canShowTransit(): boolean {
-  return hasAppleDirections();
+  return true;
+}
+
+/** Google's encoded polyline, at Transitous' precision (7). */
+function decodeLine(str: string, precision = 7): LatLng[] {
+  const f = Math.pow(10, precision);
+  const out: LatLng[] = [];
+  let i = 0;
+  let lat = 0;
+  let lng = 0;
+  while (i < str.length) {
+    for (const which of [0, 1]) {
+      let b = 0;
+      let shift = 0;
+      let res = 0;
+      do {
+        b = str.charCodeAt(i++) - 63;
+        res |= (b & 0x1f) << shift;
+        shift += 5;
+      } while (b >= 0x20 && i < str.length);
+      const d = res & 1 ? ~(res >> 1) : res >> 1;
+      if (which === 0) lat += d;
+      else lng += d;
+    }
+    out.push({ lat: lat / f, lng: lng / f });
+  }
+  return out;
+}
+
+type TxPlace = { name?: string };
+type TxLeg = {
+  mode?: string;
+  from?: TxPlace;
+  to?: TxPlace;
+  startTime?: string;
+  endTime?: string;
+  scheduledStartTime?: string;
+  realTime?: boolean;
+  headsign?: string;
+  routeShortName?: string;
+  displayName?: string;
+  routeLongName?: string;
+  routeColor?: string;
+  routeTextColor?: string;
+  agencyName?: string;
+  intermediateStops?: unknown[];
+  distance?: number;
+  legGeometry?: { points?: string; precision?: number; length?: number };
+};
+type TxItinerary = { duration?: number; startTime?: string; endTime?: string; transfers?: number; legs?: TxLeg[] };
+
+/**
+ * Public transport through Transitous (transitous.org: a free, community-run router over operators' open timetables,
+ * with live times where they publish them). No key, no cost. Null when it has no route or the phone is offline.
+ */
+async function transitousRoute(from: LatLng, to: LatLng): Promise<DirectionsRoute | null> {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 12000);
+  try {
+    const q = `fromPlace=${from.lat.toFixed(5)},${from.lng.toFixed(5)}&toPlace=${to.lat.toFixed(5)},${to.lng.toFixed(5)}`;
+    const res = await fetch(`https://api.transitous.org/api/v1/plan?${q}`, { signal: ctl.signal, headers: { 'User-Agent': 'StayOdds app (stayodds.com)' } });
+    if (!res.ok) return null;
+    const j = (await res.json()) as { itineraries?: TxItinerary[] };
+    const now = Date.now() - 60_000;
+    // the soonest one you can still catch that actually uses a bus, train or boat
+    const its = (j.itineraries ?? [])
+      .filter((it) => (it.legs ?? []).some((l) => l.mode && l.mode !== 'WALK') && Date.parse(it.startTime ?? '') >= now)
+      .sort((a, b) => Date.parse(a.endTime ?? '') - Date.parse(b.endTime ?? ''));
+    const it = its[0];
+    if (!it?.legs?.length) return null;
+    const line: LatLng[] = [];
+    const legs: TransitLeg[] = [];
+    let meters = 0;
+    for (const l of it.legs) {
+      const pts = l.legGeometry?.points ? decodeLine(l.legGeometry.points, l.legGeometry.precision ?? 7) : [];
+      line.push(...pts);
+      const walk = !l.mode || l.mode === 'WALK';
+      // rides carry no distance: measure the line itself
+      let m = l.distance ?? 0;
+      if (!m) for (let k = 1; k < pts.length; k++) m += haversineKm(pts[k - 1], pts[k]) * 1000;
+      meters += m;
+      const dep = Date.parse(l.startTime ?? '');
+      const sched = Date.parse(l.scheduledStartTime ?? '');
+      // a walk between two platforms of one stop ("Skippergata -> Skippergata") isn't worth a row
+      if (walk && (l.from?.name ?? '') === (l.to?.name ?? '') && m < 80) continue;
+      legs.push({
+        kind: walk ? 'walk' : 'ride',
+        mode: l.mode ?? 'WALK',
+        line: l.routeShortName || l.displayName || l.routeLongName || '',
+        color: l.routeColor ? `#${l.routeColor.replace('#', '')}` : null,
+        textColor: l.routeTextColor ? `#${l.routeTextColor.replace('#', '')}` : null,
+        headsign: l.headsign ?? '',
+        agency: l.agencyName ?? '',
+        fromName: l.from?.name === 'START' ? '' : (l.from?.name ?? ''),
+        toName: l.to?.name === 'END' ? '' : (l.to?.name ?? ''),
+        departAt: dep,
+        arriveAt: Date.parse(l.endTime ?? ''),
+        stops: Array.isArray(l.intermediateStops) ? l.intermediateStops.length + 1 : 0,
+        meters: m,
+        lateMin: !walk && l.realTime && Number.isFinite(sched) && Number.isFinite(dep) ? Math.round((dep - sched) / 60000) : null,
+      });
+    }
+    const departAt = Date.parse(it.startTime ?? '');
+    const arriveAt = Date.parse(it.endTime ?? '');
+    return {
+      mode: 'transit',
+      seconds: it.duration ?? (arriveAt - departAt) / 1000,
+      meters: meters || null,
+      line: thinLine(line, 400),
+      steps: [],
+      source: 'transitous',
+      departAt,
+      arriveAt,
+      legs,
+    };
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 export function cancelDirections(): void {
@@ -265,6 +412,11 @@ async function osrmRoute(from: LatLng, to: LatLng, mode: 'drive' | 'walk', destN
  * Null when no route is found or the phone is offline.
  */
 export async function fetchDirections(from: LatLng, to: LatLng, mode: TravelMode, destName = ''): Promise<DirectionsRoute | null> {
+  // public transport: the lines and stops from Transitous first, Apple's time-only answer if it has nothing
+  if (mode === 'transit') {
+    const tx = await transitousRoute(from, to);
+    if (tx) return tx;
+  }
   if (hasAppleDirections()) {
     try {
       const r = await appleRoute(from, to, mode);

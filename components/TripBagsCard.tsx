@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Alert, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { airlineCode } from '../lib/aircraft';
 import { AIRLINE_LOGO_ASSETS } from '../lib/airlineLogoAssets';
 import { lightImpact, selectionTick } from '../lib/haptics';
@@ -343,7 +344,11 @@ function BagEditor({
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
       <KeyboardAvoidingView style={{ flex: 1, backgroundColor: bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         {/* keyed, so each opening starts from the bag as saved */}
-        {visible ? <BagForm key={bag?.id ?? 'new'} bag={bag} c={c} onClose={onClose} onSave={onSave} onDelete={onDelete} /> : null}
+        {/* the iPhone Duo's status rail runs down the right edge over full-width sheets: a native safe-area box keeps
+            the whole form, Save included, clear of it (Oliver 18 Dec 2026, Save hidden under the rail) */}
+        <SafeAreaView edges={['right', 'left']} mode="padding" style={{ flex: 1 }}>
+          {visible ? <BagForm key={bag?.id ?? 'new'} bag={bag} c={c} onClose={onClose} onSave={onSave} onDelete={onDelete} /> : null}
+        </SafeAreaView>
       </KeyboardAvoidingView>
     </Modal>
   );

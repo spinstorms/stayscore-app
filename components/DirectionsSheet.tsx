@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { openDirections } from '../lib/directions';
-import { cancelDirections, canShowTransit, fetchDirections, fmtClock, fmtDistance, fmtDuration, type DirectionsRoute, type RouteStep, type StepIcon, type TravelMode } from '../lib/directionsRoute';
+import { cancelDirections, canShowTransit, fetchDirections, fmtClock, fmtDistance, fmtDuration, type DirectionsRoute, type RouteStep, type StepIcon, type TransitLeg, type TravelMode } from '../lib/directionsRoute';
 import { onDirections, type DirectionsTarget } from '../lib/directionsSheet';
 import { lightImpact, selectionTick } from '../lib/haptics';
 import { t } from '../lib/i18n';
@@ -156,6 +156,12 @@ export function DirectionsSheet({ target, onClose }: { target: DirectionsTarget 
     return t('Arrive {time}', { time: fmtClock(arrive) });
   })();
 
+  // public transport times on the place's own clock (a phone still on home time showed "Leave 18:06" for a 17:06 bus)
+  const placeClock = (ms: number) => {
+    if (destZone && zoneOffsetMinutes(destZone, new Date(ms)) !== zoneOffsetMinutes(deviceTimeZone(), new Date(ms))) return formatInZone(new Date(ms), destZone) || fmtClock(ms);
+    return fmtClock(ms);
+  };
+
   let status: React.ReactNode = null;
   if (loc.state === 'finding' || cur?.state === 'loading' || (from && !tooFar && !cur && !(mode === 'transit' && !transitHere))) {
     status = (
@@ -292,7 +298,9 @@ export function DirectionsSheet({ target, onClose }: { target: DirectionsTarget 
                 ) : null}
                 {route.mode === 'transit' && route.departAt ? (
                   <Text style={[styles.sub, { color: colors.inkSecondary, marginTop: 6 }]}>
-                    {t('Leave {time} by public transport. Start in Maps for the lines and stops.', { time: fmtClock(route.departAt) })}
+                    {route.legs?.length
+                      ? t('Leave {time}', { time: placeClock(route.departAt) })
+                      : t('Leave {time} by public transport. Start in Maps for the lines and stops.', { time: fmtClock(route.departAt) })}
                   </Text>
                 ) : null}
               </View>
@@ -308,9 +316,19 @@ export function DirectionsSheet({ target, onClose }: { target: DirectionsTarget 
               </View>
             ) : null}
 
+            {/* public transport inside the app: every walk and ride, the line in its own colour, its stops and live times
+                (Oliver 18 Dec 2026 in Tromsø: Transit wanted to take him out to Maps) */}
+            {route?.legs?.length ? (
+              <View style={[styles.steps, { backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : '#FFFFFF', borderColor: colors.borderSoft }]}>
+                {route.legs.map((l, i) => (
+                  <LegRow key={i} leg={l} last={i === route.legs!.length - 1} clock={placeClock} isDark={isDark} colors={colors} />
+                ))}
+              </View>
+            ) : null}
+
             {route ? (
               <Text style={[styles.credit, { color: colors.inkMuted }]}>
-                {route.source === 'apple' ? t('Route from Apple Maps') : t('Route from OpenStreetMap (OSRM)')}
+                {route.source === 'apple' ? t('Route from Apple Maps') : route.source === 'transitous' ? t('Times from Transitous (open timetables, live where available)') : t('Route from OpenStreetMap (OSRM)')}
               </Text>
             ) : null}
           </ScrollView>
@@ -366,6 +384,86 @@ function TransitCard({ onOpen, driveLine, isDark, colors }: { onOpen: () => void
         <Ionicons name="train-outline" size={18} color={CORAL} />
         <Text style={styles.transitBtnText}>{t('Open in Maps for trains and buses')}</Text>
       </Pressable>
+    </View>
+  );
+}
+
+const RIDE_ICON: Record<string, keyof typeof Ionicons.glyphMap> = {
+  BUS: 'bus',
+  COACH: 'bus',
+  TRAM: 'train',
+  SUBWAY: 'subway',
+  METRO: 'subway',
+  RAIL: 'train',
+  REGIONAL_RAIL: 'train',
+  HIGHSPEED_RAIL: 'train',
+  LONG_DISTANCE: 'train',
+  NIGHT_RAIL: 'train',
+  SUBURBAN: 'train',
+  FERRY: 'boat',
+  AIRPLANE: 'airplane',
+  FUNICULAR: 'train',
+  AERIAL_LIFT: 'swap-vertical',
+};
+
+function LegRow({ leg, last, clock, isDark, colors }: { leg: TransitLeg; last: boolean; clock: (ms: number) => string; isDark: boolean; colors: Palette }) {
+  const border = !last && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border };
+  if (leg.kind === 'walk') {
+    const mins = Math.max(1, Math.round((leg.arriveAt - leg.departAt) / 60000));
+    const where = leg.toName ? t('Walk to {place}', { place: leg.toName }) : t('Walk to the door');
+    return (
+      <View style={[styles.step, border]}>
+        <View style={styles.stepIcon}>
+          <Ionicons name="walk" size={20} color={CORAL} />
+        </View>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={[styles.stepText, { color: colors.inkPrimary }]}>{where}</Text>
+          <Text style={[styles.stepRoad, { color: colors.inkSecondary }]}>
+            {t('{m} min', { m: mins })}
+            {leg.meters > 0 ? ` · ${fmtDistance(leg.meters)}` : ''}
+          </Text>
+        </View>
+      </View>
+    );
+  }
+  const bg = leg.color && leg.color.length === 7 ? leg.color : CORAL;
+  const fg = leg.textColor && leg.textColor.length === 7 ? leg.textColor : '#FFFFFF';
+  const late = leg.lateMin;
+  return (
+    <View style={[styles.step, border, { alignItems: 'flex-start' }]}>
+      <View style={[styles.stepIcon, { backgroundColor: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(232,80,26,0.12)' }]}>
+        <Ionicons name={RIDE_ICON[leg.mode] ?? 'bus'} size={20} color={CORAL} />
+      </View>
+      <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          {leg.line ? (
+            <View style={[styles.lineBadge, { backgroundColor: bg }]}>
+              <Text style={[styles.lineBadgeText, { color: fg }]} numberOfLines={1}>
+                {leg.line}
+              </Text>
+            </View>
+          ) : null}
+          {leg.headsign ? (
+            <Text style={[styles.stepText, { color: colors.inkPrimary, flexShrink: 1 }]} numberOfLines={2}>
+              {t('towards {place}', { place: leg.headsign })}
+            </Text>
+          ) : null}
+        </View>
+        <Text style={[styles.stepRoad, { color: colors.inkPrimary }]}>
+          {clock(leg.departAt)}  {t('from {place}', { place: leg.fromName })}
+        </Text>
+        <Text style={[styles.stepRoad, { color: colors.inkSecondary }]}>
+          {clock(leg.arriveAt)}  {t('get off at {place}', { place: leg.toName })}
+          {leg.stops > 0 ? ` · ${leg.stops === 1 ? t('1 stop') : t('{n} stops', { n: leg.stops })}` : ''}
+        </Text>
+        {late != null && late !== 0 ? (
+          <Text style={[styles.stepRoad, { color: late > 0 ? colors.amber : '#1F8A4C', fontWeight: '800' }]}>
+            {late > 0 ? t('Live: {m} min late', { m: late }) : t('Live: {m} min early', { m: -late })}
+          </Text>
+        ) : late === 0 ? (
+          <Text style={[styles.stepRoad, { color: '#1F8A4C', fontWeight: '800' }]}>{t('Live: on time')}</Text>
+        ) : null}
+      </View>
     </View>
   );
 }
@@ -439,6 +537,8 @@ const styles = StyleSheet.create({
   stepText: { fontSize: 17, lineHeight: 22, fontWeight: '700' },
   stepRoad: { fontSize: 15, lineHeight: 20, fontWeight: '600', marginTop: 2 },
   stepDist: { fontSize: 15, fontWeight: '700' },
+  lineBadge: { minWidth: 34, height: 28, borderRadius: 8, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center' },
+  lineBadgeText: { fontSize: 16, fontWeight: '900' },
   credit: { fontSize: 12, fontWeight: '600', textAlign: 'center' },
   footer: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 12, paddingHorizontal: 20, borderTopWidth: StyleSheet.hairlineWidth, flexDirection: 'row', alignItems: 'center', gap: 14 },
   startBtn: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: CORAL, borderRadius: 999, paddingHorizontal: 18, height: 46 },

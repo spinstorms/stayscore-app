@@ -4,6 +4,7 @@ import { shareImageFile } from '../lib/shareImage';
 import QRCode from 'qrcode';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Image, Modal, Platform, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View, PixelRatio } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Text } from '../lib/TText';
 import ViewShot from 'react-native-view-shot';
 import { factsFor, loadShareFacts, ShareFormat, Verdict, verdictFor } from '../lib/shareCard';
@@ -471,7 +472,8 @@ export function ShareCardModal(props: ShareCardModalProps) {
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
       <View style={styles.modalWrap}>
-        <View style={[styles.modalHeader, sheetTop ? { paddingTop: sheetTop + 10 } : null]}>
+        {/* the iPhone Duo's status rail runs down the right edge over full-width sheets: a native safe-area box keeps this bar's right-hand button clear of it (Oliver 18 Dec, Save hidden under the rail) */}
+        <SafeAreaView edges={['right']} mode="padding" style={[styles.modalHeader, sheetTop ? { paddingTop: sheetTop + 10 } : null]}>
           <View style={{ flex: 1 }}>
             <Text style={styles.modalEyebrow}>STAYODDS SHARE CARD</Text>
             <Text style={styles.modalTitle} numberOfLines={1}>
@@ -481,7 +483,7 @@ export function ShareCardModal(props: ShareCardModalProps) {
           <Pressable hitSlop={8} accessibilityRole="button" onPress={onClose} style={styles.closeBtn} accessibilityLabel={t('Close share modal')}>
             <Ionicons name="close" size={22} color={Colors.inkPrimary} />
           </Pressable>
-        </View>
+        </SafeAreaView>
 
         <ScrollView contentContainerStyle={styles.scrollBody} showsVerticalScrollIndicator={false}>
           <View style={styles.formatRow}>

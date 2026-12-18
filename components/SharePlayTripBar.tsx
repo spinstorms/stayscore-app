@@ -9,7 +9,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { SymbolView } from 'expo-symbols';
 import React, { useMemo, useState } from 'react';
 import { FlatList, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets, SafeAreaView } from 'react-native-safe-area-context';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { lightImpact, selectionTick } from '../lib/haptics';
 import { t } from '../lib/i18n';
@@ -275,12 +275,13 @@ function AddHotelSheet({
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
       <View style={{ flex: 1, backgroundColor: bg, paddingTop: 16 }}>
-        <View style={styles.sheetHead}>
+        {/* the iPhone Duo's status rail runs down the right edge over full-width sheets: a native safe-area box keeps this bar's right-hand button clear of it (Oliver 18 Dec, Save hidden under the rail) */}
+        <SafeAreaView edges={['right']} mode="padding" style={styles.sheetHead}>
           <Text style={[styles.sheetTitle, { color: ink }]}>{t('Add a hotel for everyone')}</Text>
           <Pressable accessibilityRole="button" onPress={onClose} hitSlop={10}>
             <Text style={{ color: CORAL, fontSize: 16, fontWeight: '800' }}>{t('Done')}</Text>
           </Pressable>
-        </View>
+        </SafeAreaView>
         <View style={[styles.search, { backgroundColor: field }]}>
           <Ionicons name="search" size={16} color={sub} />
           <TextInput

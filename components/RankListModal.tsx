@@ -4,6 +4,7 @@ import { fmtNum } from '../lib/format';
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Text } from '../lib/TText';
 
 import { Colors, useThemeColors } from '../lib/theme';
@@ -78,7 +79,8 @@ export function RankListModal({
   return (
     <Modal visible={!!listKey} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
       <View style={[styles.sheet, dk?.sheet, sheetTop ? { paddingTop: sheetTop } : null]}>
-        <View style={[styles.head, dk?.head]}>
+        {/* the iPhone Duo's status rail runs down the right edge over full-width sheets: a native safe-area box keeps this bar's right-hand button clear of it (Oliver 18 Dec, Save hidden under the rail) */}
+        <SafeAreaView edges={['right']} mode="padding" style={[styles.head, dk?.head]}>
           <View style={{ flex: 1 }}>
             <Text style={[styles.title, dk?.ink]}>{d ? t(d.title) : failed ? t('Couldn’t load this list') : ''}</Text>
             {d ? <Text style={[styles.sub, dk?.muted]}>{d.rows.length} {t('hotels ranked by guest score (20+ reviews)')}</Text> : null}
@@ -86,7 +88,7 @@ export function RankListModal({
           <Pressable onPress={onClose} style={[styles.x, dk?.x]} accessibilityRole="button" accessibilityLabel={t('Close')}>
             <Ionicons name="close" size={22} color={isDark ? c.inkPrimary : Colors.inkPrimary} />
           </Pressable>
-        </View>
+        </SafeAreaView>
         {!d && !failed ? <ActivityIndicator style={{ marginTop: 30 }} color={Colors.accent} /> : null}
         <ScrollView ref={scroller} contentContainerStyle={{ paddingBottom: 40 }}>
           {d?.rows.map((r, i) => {
