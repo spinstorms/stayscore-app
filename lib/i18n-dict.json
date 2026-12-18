@@ -47617,5 +47617,70 @@
   "fa": "زمان تا مقصد یا ساعت رسیدن را تا جای ممکن نزدیک و صاف در عکس بگیرید و دوباره امتحان کنید.",
   "zh-Hans": "尽量靠近、拍正剩余飞行时间或到达时间，然后重试。",
   "ko": "목적지까지 남은 시간이나 도착 시간을 최대한 가깝고 반듯하게 찍은 뒤 다시 시도하세요."
+ },
+ "{from} to {to}": {
+  "es": "{from} a {to}",
+  "pt-BR": "{from} até {to}",
+  "fr": "{from} → {to}",
+  "de": "{from} nach {to}",
+  "it": "Da {from} a {to}",
+  "ar": "من {from} إلى {to}",
+  "ja": "{from}から{to}へ",
+  "id": "{from} ke {to}",
+  "fa": "از {from} تا {to}",
+  "zh-Hans": "{from} 到 {to}",
+  "ko": "{from}에서 {to}까지"
+ },
+ "{km} km. Pick how you want to get there; your maps app shows the times.": {
+  "es": "{km} km. Elige cómo llegar; tu app de mapas muestra los horarios.",
+  "pt-BR": "{km} km. Escolha como chegar; seu app de mapas mostra os horários.",
+  "fr": "{km} km. Choisissez comment y aller ; votre app de cartes affiche les horaires.",
+  "de": "{km} km. Wähle, wie du hinkommst; deine Karten-App zeigt die Zeiten.",
+  "it": "{km} km. Scegli come arrivarci; l’app delle mappe mostra gli orari.",
+  "ar": "{km} كم. اختر طريقة الوصول، وسيعرض تطبيق الخرائط الأوقات.",
+  "ja": "{km} km。行き方を選ぶと、地図アプリに所要時間が表示されます。",
+  "id": "{km} km. Pilih cara ke sana; aplikasi peta menampilkan waktunya.",
+  "fa": "{km} کیلومتر. روش رفتن را انتخاب کنید؛ برنامه نقشه زمان‌ها را نشان می‌دهد.",
+  "zh-Hans": "{km} 公里。选择出行方式，地图应用会显示时间。",
+  "ko": "{km}km. 이동 방법을 고르면 지도 앱에 소요 시간이 표시돼요."
+ },
+ "Airport": {
+  "es": "Aeropuerto",
+  "pt-BR": "Aeroporto",
+  "fr": "Aéroport",
+  "de": "Flughafen",
+  "it": "Aeroporto",
+  "ar": "المطار",
+  "ja": "空港",
+  "id": "Bandara",
+  "fa": "فرودگاه",
+  "zh-Hans": "机场",
+  "ko": "공항"
+ },
+ "Airport to {hotel}": {
+  "es": "Del aeropuerto a {hotel}",
+  "pt-BR": "Do aeroporto ao {hotel}",
+  "fr": "De l’aéroport à {hotel}",
+  "de": "Vom Flughafen zum {hotel}",
+  "it": "Dall’aeroporto a {hotel}",
+  "ar": "من المطار إلى {hotel}",
+  "ja": "空港から{hotel}へ",
+  "id": "Bandara ke {hotel}",
+  "fa": "از فرودگاه تا {hotel}",
+  "zh-Hans": "机场到{hotel}",
+  "ko": "공항에서 {hotel}까지"
+ },
+ "{hotel} to the airport": {
+  "es": "De {hotel} al aeropuerto",
+  "pt-BR": "Do {hotel} ao aeroporto",
+  "fr": "De {hotel} à l’aéroport",
+  "de": "Vom {hotel} zum Flughafen",
+  "it": "Da {hotel} all’aeroporto",
+  "ar": "من {hotel} إلى المطار",
+  "ja": "{hotel}から空港へ",
+  "id": "{hotel} ke bandara",
+  "fa": "از {hotel} تا فرودگاه",
+  "zh-Hans": "{hotel}到机场",
+  "ko": "{hotel}에서 공항까지"
  }
 }

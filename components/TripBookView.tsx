@@ -9,7 +9,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Animated, Easing, PanResponder, Platform, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
-import { openDirections } from '../lib/directions';
+import { chooseTransfer, openDirections } from '../lib/directions';
+import { airportByCode } from '../lib/airports';
 import { placesAround, type AroundPlace } from '../lib/aroundYou';
 import { findAddress } from '../lib/travelExtras';
 import { newPlanId, normaliseTime, sortPlans, useDayPlans, type DayPlan } from '../lib/dayPlans';
@@ -336,6 +337,24 @@ export function TripBookView({
     const route = l.leg.fromCode && l.leg.toCode ? `${l.leg.fromCode} → ${l.leg.toCode}` : [l.from?.location, l.to?.location].filter(Boolean).join(' → ');
     const times = l.leg.departTime ? `${l.leg.departTime}${l.leg.arriveTime ? ` → ${l.leg.arriveTime}` : ''}` : null;
     const title = l.id === 'arrive' ? t('Getting there') : l.id === 'depart' ? t('Going home') : t(m?.label || 'Transfer');
+    // the airport and the hotel are two places: a button for the trip between them, by public transport or car
+    // (Oliver 18 Dec, Tromsø: the map had them on top of each other)
+    const airJ = journeys.find((j) => j.id === `${l.id}:air`);
+    const geoH = (h?: Hotel) => (h && Number.isFinite(h.lat as number) && Number.isFinite(h.lng as number) ? { lat: h.lat as number, lng: h.lng as number, name: h.name, label: h.name } : null);
+    const apOf = (code?: string | null) => {
+      const a = airportByCode(code);
+      return a ? { lat: a.lat, lng: a.lng, name: `${a.code} ${t('Airport')}`, label: `${t('Airport')} ${a.code}` } : null;
+    };
+    const arrAp = air ? apOf(l.leg.toCode || airJ?.to.code) : null;
+    const depAp = air ? apOf(l.leg.fromCode || airJ?.from.code) : null;
+    const hIn = geoH(l.to);
+    const hOut = geoH(l.from);
+    const transfer =
+      arrAp && hIn
+        ? { from: arrAp, to: hIn, label: t('Airport to {hotel}', { hotel: hIn.name }) }
+        : depAp && hOut
+          ? { from: hOut, to: depAp, label: t('{hotel} to the airport', { hotel: hOut.name }) }
+          : null;
     return (
       <View key={l.id} style={s.row}>
         <View style={[s.rowIcon, { backgroundColor: air ? '#0B3B5C' : colors.accentSoft }]}>
@@ -351,6 +370,19 @@ export function TripBookView({
           <Text style={[s.rowSub, { color: sub }]}>
             {[l.leg.carrier, route, times].filter(Boolean).join(' · ')}
           </Text>
+          {transfer ? (
+            <Pressable
+              onPress={() => {
+                lightImpact();
+                chooseTransfer(transfer.from, transfer.to, t, (a, b, c) => Alert.alert(a, b, c));
+              }}
+              accessibilityRole="button"
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', marginTop: 8, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, backgroundColor: colors.accentSoft }}
+            >
+              <Ionicons name="bus-outline" size={15} color={colors.accent} />
+              <Text style={{ color: colors.accent, fontWeight: '700', fontSize: 13 }}>{transfer.label}</Text>
+            </Pressable>
+          ) : null}
         </View>
       </View>
     );

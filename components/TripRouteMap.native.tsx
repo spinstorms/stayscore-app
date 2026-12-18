@@ -8,7 +8,8 @@ import { aircraftName } from '../lib/aircraft';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppleMaps, GoogleMaps } from 'expo-maps';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Platform, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Alert, Animated, Platform, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { chooseTransfer } from '../lib/directions';
 import { Text } from '../lib/TText';
 import { useDragOffset } from '../lib/useDragOffset';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -265,6 +266,19 @@ export function TripRouteMap({
     if (!id && raw.startsWith('airport:')) {
       const code = raw.slice(8);
       id = journeys.find((j) => j.kind === 'flight' && j.leg && (j.from.code === code || j.to.code === code))?.id || null;
+    }
+    // the line between an airport and a hotel: how to get between them, by public transport or car (Oliver 18 Dec)
+    const g = id ? journeys.find((x) => x.id === id && x.kind === 'ground') : null;
+    if (g) {
+      const apEnd = g.from.code ? g.from : g.to.code ? g.to : null;
+      const other = apEnd === g.from ? g.to : g.from;
+      const hotel = geoStops.find((h) => Math.abs((h.lat as number) - other.lat) < 1e-4 && Math.abs((h.lng as number) - other.lng) < 1e-4);
+      lightImpact();
+      const inbound = apEnd === g.from;
+      const apPt = apEnd ? { lat: apEnd.lat, lng: apEnd.lng, label: `${t('Airport')} ${apEnd.code}`, name: `${apEnd.code} ${t('Airport')}` } : { lat: g.from.lat, lng: g.from.lng, label: t('Start'), name: t('Start') };
+      const hPt = { lat: other.lat, lng: other.lng, label: hotel?.name || t('Hotel'), name: hotel?.name || t('Hotel') };
+      chooseTransfer(inbound ? apPt : hPt, inbound ? hPt : apPt, t, (a, b, c) => Alert.alert(a, b, c));
+      return true;
     }
     const j = id ? journeys.find((x) => x.id === id && x.kind === 'flight') : null;
     if (!j) return false;
@@ -1027,8 +1041,9 @@ export function TripRouteMap({
         // flights follow a rough usual route around closed airspace; ground transfers stay straight
         coordinates: (j.kind === 'flight' ? smoothFlightPath(j.from, j.to) : [j.from, j.to]).map((p) => ({ latitude: p.lat, longitude: p.lng })),
         // flights in the one flight colour (lib/flightStatus.ts): green on time, amber / red when late
-        color: j.kind === 'flight' ? flightStatusColor(null) + (j.estimated ? '73' : '') : 'rgba(255,255,255,0.85)',
-        width: j.kind === 'flight' ? (j.estimated ? 2 : 3) : 2,
+        color: j.kind === 'flight' ? flightStatusColor(null) + (j.estimated ? '73' : '') : '#E8501A',
+        // the airport to hotel transfer stands out too, and can be tapped for bus or car directions
+        width: j.kind === 'flight' ? (j.estimated ? 2 : 3) : 3,
         flight: j.kind === 'flight',
       })),
     [journeys]

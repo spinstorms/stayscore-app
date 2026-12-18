@@ -730,3 +730,4 @@ Your own delay updates the widgets and Apple Watch straight away
 Lock Screen: the landing time at home moves with the new landing time
 In the air: change the landing time yourself (−15/−5/+5/+15 min) on the trip and Flights cards
 In the air: paste the plane's own flight timer (from a photo with Live Text / Google Lens, or the Wi-Fi page) to set the landing time
+Trip map: the airport-to-hotel line is orange and tappable for public transport, taxi/car or walking directions; journal arrival/departure rows get an Airport to hotel button
