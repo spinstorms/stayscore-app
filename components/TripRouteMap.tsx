@@ -65,7 +65,7 @@ export interface TripRouteMapProps {
   /** native only: the flyover started or stopped */
   onTourChange?: (touring: boolean) => void;
   /** native only: the day's plans with a place (trip journal), numbered as in the plan list */
-  planPins?: { id: string; num: number; lat: number; lng: number; title: string }[];
+  planPins?: { id: string; num: number; /** shown on the pin instead of num: A, B, C so a day's plans never share a number with the trip's stops (Oliver 18 Dec) */ label?: string; lat: number; lng: number; title: string }[];
 }
 
 /** Same shape as the native map's journeys (TripRouteMap.native.tsx). */

@@ -8,7 +8,8 @@
  */
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, Easing, PanResponder, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Alert, Animated, Easing, PanResponder, Platform, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { openDirections } from '../lib/directions';
 import { placesAround, type AroundPlace } from '../lib/aroundYou';
 import { findAddress } from '../lib/travelExtras';
 import { newPlanId, normaliseTime, sortPlans, useDayPlans, type DayPlan } from '../lib/dayPlans';
@@ -32,6 +33,8 @@ import { SHOWCASE_ID } from '../lib/demoTrip';
 import { setJournalExampleFrom, useJournalExampleFrom } from '../lib/journalMode';
 import { BoardsJournalSwitch, useFoldedNow } from './BoardsJournalSwitch';
 
+/** a day's plans are lettered A, B, C: the trip's stops (hotels) already use 1, 2, 3 on the same map (Oliver 18 Dec) */
+const planLetter = (i: number) => (i < 26 ? String.fromCharCode(65 + i) : String(i + 1));
 const ORANGE = '#E8501A';
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -482,7 +485,7 @@ export function TripBookView({
             {dayPlans.map((p, i) => (
               <Pressable key={p.id} onPress={() => openEdit(p)} accessibilityRole="button" accessibilityLabel={`${p.time ? `${p.time}, ` : ''}${p.title}. ${t('Tap to change')}`} style={[s.planRow, { borderColor: pageBorder }]}>
                 <View style={[s.planNum, { backgroundColor: ORANGE }]}>
-                  <Text style={s.planNumTxt}>{i + 1}</Text>
+                  <Text style={s.planNumTxt}>{planLetter(i)}</Text>
                 </View>
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text style={[s.rowTitle, { color: ink }]} numberOfLines={2}>
@@ -492,6 +495,33 @@ export function TripBookView({
                     {[p.time || t('Any time'), p.place && p.place.name !== p.title ? p.place.name : null].filter(Boolean).join(' · ')}
                   </Text>
                 </View>
+                {/* route options to the plan's place (Oliver 18 Dec): walking, driving or public transport, in the phone's
+                    own maps app (Apple Maps / Google Maps) */}
+                {p.place && typeof p.place.lat === 'number' && typeof p.place.lng === 'number' ? (
+                  <Pressable
+                    onPress={() => {
+                      lightImpact();
+                      const go = (mode: 'walk' | 'drive' | 'transit') => void openDirections(p.place!.lat as number, p.place!.lng as number, p.place!.name, mode);
+                      Alert.alert(
+                        t('Get there'),
+                        p.place!.address ? `${p.place!.name} · ${p.place!.address}` : p.place!.name,
+                        [
+                          { text: t('Walk'), onPress: () => go('walk') },
+                          { text: t('Public transport'), onPress: () => go('transit') },
+                          { text: t('Drive or taxi'), onPress: () => go('drive') },
+                          ...(Platform.OS === 'ios' ? [{ text: t('Cancel'), style: 'cancel' as const }] : []),
+                        ],
+                        { cancelable: true },
+                      );
+                    }}
+                    hitSlop={8}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${t('Get there')}: ${p.place.name}`}
+                    style={s.planDel}
+                  >
+                    <Ionicons name="navigate-circle" size={24} color={ORANGE} />
+                  </Pressable>
+                ) : null}
                 <Pressable onPress={() => removePlan(p)} hitSlop={10} accessibilityRole="button" accessibilityLabel={`${t('Remove')} ${p.title}`} style={s.planDel}>
                   <Ionicons name="close" size={18} color={muted} />
                 </Pressable>
@@ -543,7 +573,7 @@ export function TripBookView({
             noFlightNote
             onSelectStop={onOpenHotel}
             // the day's plans with a place, numbered as in the list on the left
-            planPins={dayPlans.flatMap((p, i) => (p.place && typeof p.place.lat === 'number' && typeof p.place.lng === 'number' ? [{ id: p.id, num: i + 1, lat: p.place.lat, lng: p.place.lng, title: p.title }] : []))}
+            planPins={dayPlans.flatMap((p, i) => (p.place && typeof p.place.lat === 'number' && typeof p.place.lng === 'number' ? [{ id: p.id, num: i + 1, label: planLetter(i), lat: p.place.lat, lng: p.place.lng, title: p.title }] : []))}
           />
           )}
           <View pointerEvents="none" style={s.mapTag}>

@@ -103,7 +103,7 @@ export interface TripRouteMapProps {
   /** the flyover started or stopped */
   onTourChange?: (touring: boolean) => void;
   /** the day's plans with a place (the trip journal): small numbered pins, the numbers as in the plan list */
-  planPins?: { id: string; num: number; lat: number; lng: number; title: string }[];
+  planPins?: { id: string; num: number; /** shown on the pin instead of num: A, B, C so a day's plans never share a number with the trip's stops (Oliver 18 Dec) */ label?: string; lat: number; lng: number; title: string }[];
 }
 
 export interface TripJourneyPoint {
@@ -1364,11 +1364,11 @@ export function TripRouteMap({
   };
   const pillItems = useMemo<LogoPinItem[]>(() => {
     // (on iPhone and iPad only the journal's plan numbers are drawn as pills: MapKit's own text marker is a balloon)
-    if (IOS) return geoPlanPins.map((p) => ({ id: `plan:${p.id}`, name: '', pill: { text: String(p.num), bg: '#E8501A' } }));
+    if (IOS) return geoPlanPins.map((p) => ({ id: `plan:${p.id}`, name: '', pill: { text: p.label ?? String(p.num), bg: '#E8501A' } }));
     return [
       ...stopPins.map(({ h, nums, odds }) => ({ id: `stop:${h.id}`, name: '', pill: { text: String(stopPillText(nums, odds, h.name)), bg: '#E8501A' } })),
       ...airportPins.map((p) => ({ id: `airport:${p.code}`, name: '', pill: { text: String(glance ? p.code : `✈ ${p.code}`), bg: '#0B3B5C' } })),
-      ...geoPlanPins.map((p) => ({ id: `plan:${p.id}`, name: '', pill: { text: String(p.num), bg: '#E8501A' } })),
+      ...geoPlanPins.map((p) => ({ id: `plan:${p.id}`, name: '', pill: { text: p.label ?? String(p.num), bg: '#E8501A' } })),
       ...livePlanes.filter((p) => p.label).map((p) => ({ id: `pill:${p.id}`, name: '', pill: { text: String(p.label), bg: '#0284C7' } })),
       ...(glance ? [] : flightLabels).filter((p) => p.label).map((p) => ({ id: `pill:${p.id}`, name: '', pill: { text: String(p.label), bg: '#0284C7' } })),
     ];
@@ -1646,7 +1646,7 @@ export function TripRouteMap({
             } : {
               id: `plan:${p.id}`,
               coordinates: { latitude: p.lat, longitude: p.lng },
-              text: String(p.num),
+              text: p.label ?? String(p.num),
               backgroundColor: '#E8501A',
               textColor: '#FFFFFF',
               anchor: { x: 0.5, y: 0.5 },
@@ -1747,7 +1747,7 @@ export function TripRouteMap({
             ...geoPlanPins.filter((p) => pillIcons[`plan:${p.id}`]).map((p) => ({
               id: `plan:${p.id}`,
               coordinates: { latitude: p.lat, longitude: p.lng },
-              title: `${p.num}. ${p.title}`,
+              title: `${p.label ?? p.num}. ${p.title}`,
               icon: pillIcons[`plan:${p.id}`].ref,
               anchor: { x: 0.5, y: 0.5 },
               zIndex: 15,

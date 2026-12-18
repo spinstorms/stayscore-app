@@ -47448,5 +47448,44 @@
   "fa": "این نشانی پیدا نشد. خیابان و شهر را امتحان کنید.",
   "zh-Hans": "找不到该地址。请尝试街道和城镇。",
   "ko": "주소를 찾지 못했어요. 거리와 도시로 다시 해 보세요."
+ },
+ "Get there": {
+  "es": "Cómo llegar",
+  "pt-BR": "Como chegar",
+  "fr": "S’y rendre",
+  "de": "Hinkommen",
+  "it": "Come arrivare",
+  "ar": "كيف تصل",
+  "ja": "行き方",
+  "id": "Rute ke sana",
+  "fa": "مسیر رفتن",
+  "zh-Hans": "前往",
+  "ko": "가는 길"
+ },
+ "Public transport": {
+  "es": "Transporte público",
+  "pt-BR": "Transporte público",
+  "fr": "Transports en commun",
+  "de": "Öffentliche Verkehrsmittel",
+  "it": "Mezzi pubblici",
+  "ar": "المواصلات العامة",
+  "ja": "公共交通機関",
+  "id": "Transportasi umum",
+  "fa": "حمل‌ونقل عمومی",
+  "zh-Hans": "公共交通",
+  "ko": "대중교통"
+ },
+ "Drive or taxi": {
+  "es": "Coche o taxi",
+  "pt-BR": "Carro ou táxi",
+  "fr": "Voiture ou taxi",
+  "de": "Auto oder Taxi",
+  "it": "Auto o taxi",
+  "ar": "سيارة أو تاكسي",
+  "ja": "車またはタクシー",
+  "id": "Mobil atau taksi",
+  "fa": "خودرو یا تاکسی",
+  "zh-Hans": "开车或打车",
+  "ko": "자동차 또는 택시"
  }
 }

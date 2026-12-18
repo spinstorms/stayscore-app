@@ -722,3 +722,4 @@ Opening screen fits short wide screens (iPhone Duo open, tablets in landscape)
 Flights: We're delayed on the flight card, on the ground until take-off, card X clear of the side buttons on the Duo
 Lock Screen flight card: the server sends live delay, gate and landing time over plane messaging Wi-Fi
 Opening screen footnote clears the navigation bar / home indicator
+Journal: plans lettered A, B, C (hotels keep numbers); Get there with walk, public transport or drive
