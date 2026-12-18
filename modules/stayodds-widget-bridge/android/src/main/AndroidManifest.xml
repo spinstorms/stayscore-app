@@ -23,6 +23,14 @@
     <receiver
       android:name="com.stayodds.widgetbridge.StayOddsCheckinReceiver"
       android:exported="false" />
+    <!-- N169: flight updates from Supabase over Google's push service (works on plane messaging Wi-Fi) -->
+    <service
+      android:name="com.stayodds.widgetbridge.StayOddsFcmService"
+      android:exported="false">
+      <intent-filter>
+        <action android:name="com.google.firebase.MESSAGING_EVENT" />
+      </intent-filter>
+    </service>
     <!-- N92: moves the live flight notification on (plane position, Departs → Lands → Welcome) -->
     <receiver
       android:name="com.stayodds.widgetbridge.StayOddsLiveFlightReceiver"

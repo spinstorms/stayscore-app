@@ -1860,12 +1860,19 @@ export async function startAndroidLiveFlightNotification(payload: {
   gate?: string;
   seat?: string;
   hotelName?: string;
+  /** N169: for the server's flight updates over Google push */
+  flightNumber?: string;
+  flightDate?: string;
+  schedDepartAtMs?: number;
+  schedArriveAtMs?: number;
 }): Promise<boolean> {
   if (Platform.OS !== 'android') return false;
   try {
     const bridge = getNativeBridge();
     if (!bridge?.startLiveFlightNotification) return false;
-    return await bridge.startLiveFlightNotification(payload);
+    const ok = await bridge.startLiveFlightNotification(payload);
+    if (ok) void registerAndroidFlightPush(bridge, payload as unknown as Record<string, unknown>);
+    return ok;
   } catch {
     return false;
   }
@@ -2044,4 +2051,40 @@ export function getNativeBridgeForFlights(): unknown {
   } catch {
     return null;
   }
+}
+
+/**
+ * N169: hand the flight to Supabase with this phone's Google push token, so the live flight notification gets the
+ * delay, gate and new times every few minutes, also on plane messaging Wi-Fi. Off until the Firebase keys are in
+ * lib/brand.ts and the build has fcmToken.
+ */
+async function registerAndroidFlightPush(bridge: NativeBridge, p: Record<string, unknown>): Promise<void> {
+  const fb = (BRAND as { firebaseAndroid?: { appId: string; apiKey: string; projectId: string; senderId: string } }).firebaseAndroid;
+  const b = bridge as unknown as { setFirebaseConfig?: (a: string, k: string, pr: string, s: string) => void; fcmToken?: () => Promise<string | null> };
+  if (!fb?.appId || !b.setFirebaseConfig || !b.fcmToken) return;
+  try {
+    b.setFirebaseConfig(fb.appId, fb.apiKey, fb.projectId, fb.senderId);
+    const token = await b.fcmToken();
+    if (!token) return;
+    await fetch(LIVE_PUSH_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: BRAND.supabasePublishableKey, Authorization: `Bearer ${BRAND.supabasePublishableKey}` },
+      body: JSON.stringify({
+        action: 'register_android',
+        token,
+        departAt: p.departAtMs ?? null,
+        arriveAt: p.arriveAtMs ?? null,
+        targetAt: p.arriveAtMs ?? p.targetTimestampMs ?? p.departAtMs,
+        state: {
+          flightNumber: p.flightNumber ?? null,
+          flightDate: p.flightDate ?? null,
+          schedDepartAt: p.schedDepartAtMs ?? p.departAtMs ?? null,
+          schedArriveAt: p.schedArriveAtMs ?? p.arriveAtMs ?? null,
+          fromCode: p.fromCode ?? null,
+          toCode: p.toCode ?? null,
+          gate: p.gate ?? null,
+        },
+      }),
+    });
+  } catch {}
 }

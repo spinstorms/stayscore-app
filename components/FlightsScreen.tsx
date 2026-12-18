@@ -409,6 +409,10 @@ function useFlightActions(f: FlightItem, now: number) {
         seat: f.leg.seat,
         tripName: f.tripName,
         statusLabel: 'FLIGHT',
+        flightNumber: f.leg.carrier,
+        flightDate: f.leg.date,
+        schedDepartAtMs: f.lt.depart?.getTime(),
+        schedArriveAtMs: f.lt.arrive?.getTime(),
       }).catch(() => false);
       Alert.alert(ok ? t('Live flight notification on') : t('Not available'), ok ? t('Your flight is in your notifications with a live countdown.') : t('Allow notifications for StayOdds to see your flight there.'));
     }

@@ -1957,6 +1957,9 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
               gate: leg.gate,
               seat: leg.seat,
               hotelName: next.hotel.name,
+              flightNumber: leg.carrier,
+              flightDate: leg.date,
+              schedDepartAtMs: flt.depart?.getTime(),
               ...flightLogoKeys(leg.carrier, leg.aircraft),
             }
           : {}),

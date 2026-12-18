@@ -89,6 +89,16 @@ class StayOddsWidgetBridgeModule : Module() {
 
     // ---- best odds near you ----
 
+    // N169: Google push for flight updates on plane messaging Wi-Fi
+    Function("setFirebaseConfig") { appId: String, apiKey: String, projectId: String, senderId: String ->
+      appContext.reactContext?.let { FlightPush.saveConfig(it, appId, apiKey, projectId, senderId) }
+      Unit
+    }
+    AsyncFunction("fcmToken") { promise: Promise ->
+      val ctx = appContext.reactContext
+      if (ctx == null) promise.resolve(null) else FlightPush.token(ctx) { promise.resolve(it) }
+    }
+
     // N139: Pixel Fold tent mode, the flight board on the outer screen while the phone is open
     AsyncFunction("rearDisplayStatus") { promise: Promise -> RearDisplay.status { promise.resolve(it) } }
     AsyncFunction("startRearDisplay") { promise: Promise -> RearDisplay.start(appContext.currentActivity) { promise.resolve(it) } }
