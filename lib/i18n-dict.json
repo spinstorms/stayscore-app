@@ -47370,5 +47370,57 @@
   "fa": "هتل‌های مطابق: {0}، بهترین‌ها اول",
   "zh-Hans": "匹配的酒店：{0} 家，最佳优先",
   "ko": "일치하는 호텔 {0}곳, 좋은 순"
+ },
+ "We're delayed": {
+  "es": "Vamos con retraso",
+  "pt-BR": "Estamos atrasados",
+  "fr": "Nous avons du retard",
+  "de": "Wir haben Verspätung",
+  "it": "Siamo in ritardo",
+  "ar": "رحلتنا متأخرة",
+  "ja": "遅れています",
+  "id": "Kami terlambat",
+  "fa": "پرواز ما تأخیر دارد",
+  "zh-Hans": "我们延误了",
+  "ko": "지연되고 있어요"
+ },
+ "+{n} min": {
+  "es": "+{n} min",
+  "pt-BR": "+{n} min",
+  "fr": "+{n} min",
+  "de": "+{n} Min.",
+  "it": "+{n} min",
+  "ar": "+{n} د",
+  "ja": "+{n}分",
+  "id": "+{n} mnt",
+  "fa": "+{n} دقیقه",
+  "zh-Hans": "+{n} 分钟",
+  "ko": "+{n}분"
+ },
+ "Clear my delay": {
+  "es": "Quitar mi retraso",
+  "pt-BR": "Remover meu atraso",
+  "fr": "Effacer mon retard",
+  "de": "Meine Verspätung löschen",
+  "it": "Cancella il mio ritardo",
+  "ar": "إزالة التأخير الذي أدخلته",
+  "ja": "入力した遅延を消す",
+  "id": "Hapus keterlambatan saya",
+  "fa": "حذف تأخیر من",
+  "zh-Hans": "清除我的延误",
+  "ko": "내 지연 지우기"
+ },
+ "Delayed {n} min (yours) · change": {
+  "es": "Retraso de {n} min (tuyo) · cambiar",
+  "pt-BR": "Atraso de {n} min (seu) · alterar",
+  "fr": "Retard de {n} min (le vôtre) · modifier",
+  "de": "{n} Min. verspätet (deine Angabe) · ändern",
+  "it": "Ritardo di {n} min (tuo) · modifica",
+  "ar": "تأخير {n} د (من إدخالك) · تغيير",
+  "ja": "{n}分遅延（入力値）・変更",
+  "id": "Terlambat {n} mnt (milik Anda) · ubah",
+  "fa": "تأخیر {n} دقیقه (از شما) · تغییر",
+  "zh-Hans": "延误 {n} 分钟（你填写的）· 修改",
+  "ko": "{n}분 지연(직접 입력) · 변경"
  }
 }

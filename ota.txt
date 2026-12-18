@@ -716,3 +716,4 @@ Plan a trip from a sentence is easy to find: a button in My trips (and the trip 
 18 Dec 2026: the phone sends each hotel's photo link to the Wear OS watch, so watch pages, tiles and complications show the hotel's own photo
 Gate: keep asking every 10 min in the last 45 min before departure until there is one
 Delays after the timetable departure show; Sync QR uses a web link any camera can open, with a proper white border
+We're delayed chips on the flight card; on the ground until take-off (runway), not pushback

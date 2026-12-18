@@ -7,7 +7,7 @@ import { resolveHotelPhotoSource } from '../../lib/bundledMedia';
 import { calendarDaysUntil, flightCountdown, flightInHours, tripCountdown } from '../../lib/countdown';
 import { sortPlans, useDayPlans } from '../../lib/dayPlans';
 import { flightStatusColor } from '../../lib/flightColors';
-import { applyLiveTimes, useLiveFlight } from '../../lib/flightStatus';
+import { applyLiveTimes, manualDelayOf, setManualDelay, useLiveFlight } from '../../lib/flightStatus';
 import { lightImpact } from '../../lib/haptics';
 import { legTimes, useHomeTimeZone, type LegTimes } from '../../lib/homeTime';
 import { t } from '../../lib/i18n';
@@ -121,7 +121,13 @@ export function NextUpBlock({
   if (f && planned) {
     const lt = applyLiveTimes(planned, live);
     // still on the ground after a delay: keep counting down to the new departure, not flying (Oliver 13 Dec, BA803 28 min late)
-    const inAir = pick.kind === 'air' && !(lt.delayMin && !lt.tookOff && lt.depart && lt.depart.getTime() > now);
+    // and still on the ground when the data hasn't seen a take-off (BA612 18 Dec: pushed back, then held 25 min by
+    // a runway closure)
+    const heldOnGround = !!live && !lt.tookOff && live.flightStatus === 'scheduled';
+    const inAir = pick.kind === 'air' && !heldOnGround && !(lt.delayMin && !lt.tookOff && lt.depart && lt.depart.getTime() > now);
+    // "We're delayed": from 3 h before the timetable departure until take-off, for a delay the feeds haven't caught
+    const planDep = planned.depart?.getTime();
+    const canReportDelay = !inAir && !!f.leg.carrier && !!f.leg.date && !lt.cancelled && planDep != null && now > planDep - 3 * 3600000 && now < planDep + 3 * 3600000;
     const route = `${f.fromCode || f.leg.fromCode || ''} → ${f.toCode || f.leg.toCode || ''}`;
     const terminal = live?.depart.terminal || f.leg.terminal;
     const gate = live?.depart.gate || f.leg.gate;
@@ -195,6 +201,7 @@ export function NextUpBlock({
             {tileBlock}
           </View>
         </Pressable>
+        {canReportDelay ? <DelayChips carrier={f.leg.carrier} date={f.leg.date} liveDelay={lt.delayMin || 0} /> : null}
       </View>
     );
   }
@@ -241,5 +248,43 @@ export function NextUpBlock({
       </View>
       {photo ? <Image source={photo} style={{ width: compact ? 48 : 58, height: compact ? 48 : 58, borderRadius: 12 }} contentFit="cover" /> : null}
     </Pressable>
+  );
+}
+
+/**
+ * "We're delayed" (Oliver 18 Dec, BA612): the traveller's own delay while the flight feeds still say on time. Moves the
+ * card, Lock Screen and widgets at once; the real data takes over when it shows a bigger delay or the take-off.
+ * Inline chips (an alert can't hold four choices on Android).
+ */
+function DelayChips({ carrier, date, liveDelay }: { carrier?: string; date?: string; liveDelay: number }) {
+  const [open, setOpen] = useState(false);
+  const [, bump] = useState(0);
+  const mine = manualDelayOf(carrier, date);
+  const set = (m: number) => {
+    lightImpact();
+    void setManualDelay(carrier, date, m).then(() => {
+      bump((x) => x + 1);
+      setOpen(false);
+      void (require('../../lib/widgetSync') as typeof import('../../lib/widgetSync')).refreshLiveActivity().catch(() => undefined);
+    });
+  };
+  const base = Math.max(mine, liveDelay);
+  const chip = (label: string, onPress: () => void, strong?: boolean) => (
+    <Pressable key={label} onPress={onPress} accessibilityRole="button" style={{ paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, backgroundColor: strong ? '#FBBF24' : 'rgba(251,191,36,0.16)', borderWidth: 1, borderColor: 'rgba(251,191,36,0.55)' }}>
+      <Text style={{ color: strong ? '#1B1A17' : '#FBBF24', fontSize: 13, fontWeight: '800' }}>{label}</Text>
+    </Pressable>
+  );
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
+      {open
+        ? [
+            chip(t('+{n} min', { n: 15 }), () => set(base + 15), true),
+            chip(t('+{n} min', { n: 30 }), () => set(base + 30), true),
+            chip(t('+{n} min', { n: 60 }), () => set(base + 60), true),
+            ...(mine ? [chip(t('Clear my delay'), () => set(0))] : []),
+            chip(t('Cancel'), () => setOpen(false)),
+          ]
+        : chip(mine ? t('Delayed {n} min (yours) · change', { n: mine }) : t("We're delayed"), () => { lightImpact(); setOpen(true); })}
+    </View>
   );
 }

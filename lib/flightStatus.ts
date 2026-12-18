@@ -19,7 +19,8 @@ const AUTH = { headers: { apikey: BRAND.supabasePublishableKey, Authorization: `
 export interface LiveFlight {
   flightStatus: string | null;
   fetchedAt: string;
-  depart: { terminal: string | null; gate: string | null; delay: number | null; scheduled: string | null; estimated: string | null; actual: string | null };
+  /** actual = left the gate; runway = took off (from 18 Dec; a runway closure kept BA612 taxiing 25 min after pushback) */
+  depart: { terminal: string | null; gate: string | null; delay: number | null; scheduled: string | null; estimated: string | null; actual: string | null; runway?: string | null };
   arrive: { terminal: string | null; gate: string | null; baggage: string | null; delay: number | null; scheduled: string | null; estimated: string | null };
 }
 
@@ -63,7 +64,51 @@ function withDelayTimes(l: LiveFlight | null): LiveFlight | null {
 }
 
 export async function fetchLiveFlight(carrier: string | undefined, date: string | undefined, depart: Date | undefined, arrive?: Date): Promise<LiveFlight | null> {
-  return withDelayTimes(await fetchLiveFlightRaw(carrier, date, depart, arrive));
+  await loadManual();
+  const flight = normaliseFlightNumber(carrier);
+  return withManual(withDelayTimes(await fetchLiveFlightRaw(carrier, date, depart, arrive)), flight && date ? `${flight}|${date}` : '');
+}
+
+// ---- "We're delayed" (Oliver 18 Dec, BA612 held by a runway closure while both feeds still said on time) ----
+// A delay the traveller enters by hand. It only ever makes the flight later than the data says, and it stops
+// counting once the data catches up (a bigger delay, or the take-off time) or after 12 hours.
+const MANUAL_KEY = 'stayodds.flightManualDelay.v1';
+let manual: Record<string, { min: number; at: number }> | null = null;
+const manualListeners = new Set<() => void>();
+async function loadManual() {
+  if (manual) return manual;
+  try {
+    manual = JSON.parse((await AsyncStorage.getItem(MANUAL_KEY)) || '{}') || {};
+  } catch {
+    manual = {};
+  }
+  for (const [k, v] of Object.entries(manual!)) if (Date.now() - v.at > 12 * HOUR) delete manual![k];
+  return manual!;
+}
+function withManual(l: LiveFlight | null, key: string): LiveFlight | null {
+  const m = key && manual ? manual[key] : undefined;
+  if (!l || !m || l.depart.runway || l.flightStatus === 'active' || l.flightStatus === 'landed') return l;
+  const live = Math.round(l.depart.delay ?? 0);
+  if (live >= m.min || !l.depart.scheduled) return l;
+  const extra = m.min - live;
+  const dep = { ...l.depart, delay: m.min, estimated: addMinutes(l.depart.scheduled, m.min) };
+  const aBase = l.arrive.estimated && l.arrive.estimated.length >= 16 ? l.arrive.estimated : l.arrive.scheduled;
+  const arr = aBase ? { ...l.arrive, delay: Math.max(Math.round(l.arrive.delay ?? 0), 0) + extra, estimated: addMinutes(aBase, extra) } : l.arrive;
+  return { ...l, depart: dep, arrive: arr };
+}
+/** Set (min > 0) or clear (0) a delay the traveller was told about, for one flight on one date */
+export async function setManualDelay(carrier: string | undefined, date: string | undefined, min: number): Promise<void> {
+  const flight = normaliseFlightNumber(carrier);
+  if (!flight || !date) return;
+  const m = await loadManual();
+  if (min > 0) m[`${flight}|${date}`] = { min: Math.round(min), at: Date.now() };
+  else delete m[`${flight}|${date}`];
+  await AsyncStorage.setItem(MANUAL_KEY, JSON.stringify(m)).catch(() => {});
+  manualListeners.forEach((f) => f());
+}
+export function manualDelayOf(carrier?: string, date?: string): number {
+  const flight = normaliseFlightNumber(carrier);
+  return flight && date && manual ? manual[`${flight}|${date}`]?.min ?? 0 : 0;
 }
 
 async function fetchLiveFlightRaw(carrier: string | undefined, date: string | undefined, depart: Date | undefined, arrive?: Date): Promise<LiveFlight | null> {
@@ -95,7 +140,7 @@ async function fetchLiveFlightRaw(carrier: string | undefined, date: string | un
   // BA612 boarded showing "Gate TBC")
   const gRetry = (window === 'G' && hit?.window === 'G' && !hit.data?.depart?.gate && Date.now() - hit.at >= 10 * MIN)
     // past the timetable departure and not taken off yet: ask every 10 min so a delay shows
-    || ((window === 'H' || window === 'D') && !!hit && !hit.data?.depart?.actual && Date.now() - hit.at >= 10 * MIN);
+    || ((window === 'H' || window === 'D') && !!hit && !hit.data?.depart?.runway && hit.data?.flightStatus !== 'active' && Date.now() - hit.at >= 10 * MIN);
   if (hit && !gRetry && order[hit.window] >= order[window]) return hit.data;
   if (hit && window === 'G' && hit.data?.depart?.gate) return hit.data;
   if (key in inflight) return inflight[key];
@@ -127,12 +172,13 @@ async function fetchLiveFlightRaw(carrier: string | undefined, date: string | un
 /** Read the saved answers from the phone before something synchronous needs cachedLiveFlight (the widgets) */
 export async function warmLiveFlightCache(): Promise<void> {
   await load().catch(() => undefined);
+  await loadManual().catch(() => undefined);
 }
 
 export function cachedLiveFlight(carrier?: string, date?: string): LiveFlight | null {
   const flight = normaliseFlightNumber(carrier);
   if (!mem || !flight || !date) return null;
-  return mem[`${flight}|${date}`]?.data ?? null;
+  return withManual(mem[`${flight}|${date}`]?.data ?? null, `${flight}|${date}`);
 }
 
 export function useLiveFlight(carrier?: string, date?: string, depart?: Date, arrive?: Date): LiveFlight | null {
@@ -143,11 +189,14 @@ export function useLiveFlight(carrier?: string, date?: string, depart?: Date, ar
     let on = true;
     const run = () => fetchLiveFlight(carrier, date, t ? new Date(t) : undefined, ta ? new Date(ta) : undefined).then((d) => on && setLive(d));
     run();
-    // re-check every 20 min while the screen is open (the cache means this only calls out when a window opens)
-    const id = setInterval(run, 20 * 60_000);
+    // re-check every 10 min while the screen is open (the cache means this only calls out when a window opens),
+    // and at once when the traveller enters a delay
+    const id = setInterval(run, 10 * 60_000);
+    manualListeners.add(run);
     return () => {
       on = false;
       clearInterval(id);
+      manualListeners.delete(run);
     };
   }, [carrier, date, t, ta]);
   return live;
@@ -263,7 +312,7 @@ export function applyLiveTimes(lt: LegTimes, l: LiveFlight | null): LiveLegTimes
   const actualLate = act != null && sch != null ? Math.round(act - sch) : null;
   const dDelay = actualLate != null ? (actualLate >= 5 ? actualLate : 0) : l.depart.delay && l.depart.delay >= 5 ? Math.round(l.depart.delay) : 0;
   const aDelay = l.arrive.delay && l.arrive.delay >= 5 ? Math.round(l.arrive.delay) : 0;
-  const out: LiveLegTimes = { ...lt, delayMin: dDelay, cancelled: false, tookOff: act != null || l.flightStatus === 'active' };
+  const out: LiveLegTimes = { ...lt, delayMin: dDelay, cancelled: false, tookOff: !!l.depart.runway || l.flightStatus === 'active' };
   // move the trip's time to the flight data's own clock, never by the delay on top of it: a trip that already had the
   // new time saved (BA803 13 Dec: 18:27 in the trip, 37 min late) showed 19:04 on the card (Oliver's phone, 14 Dec)
   const clockOf = (iso: string | null) => (iso && iso.length >= 16 ? iso.slice(11, 16) : null);
