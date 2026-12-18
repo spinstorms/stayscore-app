@@ -7,7 +7,7 @@ import { resolveHotelPhotoSource } from '../../lib/bundledMedia';
 import { calendarDaysUntil, flightCountdown, flightInHours, tripCountdown } from '../../lib/countdown';
 import { sortPlans, useDayPlans } from '../../lib/dayPlans';
 import { flightStatusColor } from '../../lib/flightColors';
-import { applyLiveTimes, manualDelayOf, setManualDelay, useLiveFlight } from '../../lib/flightStatus';
+import { applyLiveTimes, manualDelayOf, manualLandingOf, setManualDelay, setManualLanding, useLiveFlight } from '../../lib/flightStatus';
 import { lightImpact } from '../../lib/haptics';
 import { legTimes, useHomeTimeZone, type LegTimes } from '../../lib/homeTime';
 import { t } from '../../lib/i18n';
@@ -127,7 +127,9 @@ export function NextUpBlock({
     const inAir = pick.kind === 'air' && !heldOnGround && !(lt.delayMin && !lt.tookOff && lt.depart && lt.depart.getTime() > now);
     // "We're delayed": from 3 h before the timetable departure until take-off, for a delay the feeds haven't caught
     const planDep = planned.depart?.getTime();
-    const canReportDelay = !inAir && !!f.leg.carrier && !!f.leg.date && !lt.cancelled && planDep != null && now > planDep - 3 * 3600000 && now < planDep + 3 * 3600000;
+    // before take-off: a later departure; in the air: move the landing (Oliver 18 Dec: keep it in flight too)
+    const planArr = planned.arrive?.getTime();
+    const canReportDelay = !!f.leg.carrier && !!f.leg.date && !lt.cancelled && planDep != null && now > planDep - 3 * 3600000 && now < (inAir && planArr ? planArr + 2 * 3600000 : planDep + 3 * 3600000);
     const route = `${f.fromCode || f.leg.fromCode || ''} → ${f.toCode || f.leg.toCode || ''}`;
     const terminal = live?.depart.terminal || f.leg.terminal;
     const gate = live?.depart.gate || f.leg.gate;
@@ -201,7 +203,7 @@ export function NextUpBlock({
             {tileBlock}
           </View>
         </Pressable>
-        {canReportDelay ? <DelayChips carrier={f.leg.carrier} date={f.leg.date} liveDelay={lt.delayMin || 0} /> : null}
+        {canReportDelay ? <DelayChips carrier={f.leg.carrier} date={f.leg.date} liveDelay={lt.delayMin || 0} inAir={inAir} arriveMs={lt.arrive?.getTime()} schedArriveMs={planArr} /> : null}
       </View>
     );
   }
@@ -256,10 +258,36 @@ export function NextUpBlock({
  * card, Lock Screen and widgets at once; the real data takes over when it shows a bigger delay or the take-off.
  * Inline chips (an alert can't hold four choices on Android).
  */
-export function DelayChips({ carrier, date, liveDelay, light }: { carrier?: string; date?: string; liveDelay: number; /** on a light card (the Flights screen) */ light?: boolean }) {
+export function DelayChips({ carrier, date, liveDelay, light, inAir, arriveMs, schedArriveMs }: { carrier?: string; date?: string; liveDelay: number; /** on a light card (the Flights screen) */ light?: boolean; /** in the air: the chips move the landing */ inAir?: boolean; arriveMs?: number; schedArriveMs?: number }) {
   const [open, setOpen] = useState(false);
   const [, bump] = useState(0);
   const mine = manualDelayOf(carrier, date);
+  if (inAir && arriveMs && schedArriveMs) {
+    const mineLand = manualLandingOf(carrier, date);
+    const moveLanding = (d: number | null) => {
+      lightImpact();
+      void setManualLanding(carrier, date, d == null ? null : arriveMs + d * 60000, schedArriveMs).then(() => { bump((x) => x + 1); setOpen(false); });
+    };
+    const chipA = (label: string, onPress: () => void, strong?: boolean) => (
+      <Pressable key={label} onPress={onPress} accessibilityRole="button" style={{ paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, backgroundColor: strong ? '#FBBF24' : light ? 'rgba(232,140,0,0.12)' : 'rgba(251,191,36,0.16)', borderWidth: 1, borderColor: light ? 'rgba(200,120,0,0.45)' : 'rgba(251,191,36,0.55)' }}>
+        <Text style={{ color: strong ? '#1B1A17' : light ? '#8A4B00' : '#FBBF24', fontSize: 13, fontWeight: '800' }}>{label}</Text>
+      </Pressable>
+    );
+    return (
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
+        {open
+          ? [
+              chipA(t('{n} min', { n: '−15' }), () => moveLanding(-15), true),
+              chipA(t('{n} min', { n: '−5' }), () => moveLanding(-5), true),
+              chipA(t('+{n} min', { n: 5 }), () => moveLanding(5), true),
+              chipA(t('+{n} min', { n: 15 }), () => moveLanding(15), true),
+              ...(mineLand != null ? [chipA(t('Use the flight data'), () => moveLanding(null))] : []),
+              chipA(t('Cancel'), () => setOpen(false)),
+            ]
+          : chipA(mineLand != null ? t('Landing time set by you · change') : t('Change landing time'), () => { lightImpact(); setOpen(true); })}
+      </View>
+    );
+  }
   const set = (m: number) => {
     lightImpact();
     void setManualDelay(carrier, date, m).then(() => {

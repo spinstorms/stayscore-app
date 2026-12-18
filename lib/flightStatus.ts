@@ -75,7 +75,7 @@ export async function fetchLiveFlight(carrier: string | undefined, date: string 
 // A delay the traveller enters by hand. It only ever makes the flight later than the data says, and it stops
 // counting once the data catches up (a bigger delay, or the take-off time) or after 12 hours.
 const MANUAL_KEY = 'stayodds.flightManualDelay.v1';
-let manual: Record<string, { min: number; at: number }> | null = null;
+let manual: Record<string, { min: number; at: number; /** in the air: landing this many min after the timetable (can be early, < 0) */ land?: number }> | null = null;
 const manualListeners = new Set<() => void>();
 async function loadManual() {
   if (manual) return manual;
@@ -89,7 +89,11 @@ async function loadManual() {
 }
 function withManual(l: LiveFlight | null, key: string): LiveFlight | null {
   const m = key && manual ? manual[key] : undefined;
-  if (!l || !m || l.depart.runway || l.flightStatus === 'active' || l.flightStatus === 'landed') return l;
+  // in the air: the landing time the traveller set (from the seat-back screen or Wi-Fi portal) wins until landing
+  if (l && m && typeof m.land === 'number' && l.flightStatus !== 'landed' && l.arrive.scheduled) {
+    return { ...l, arrive: { ...l.arrive, delay: m.land, estimated: addMinutes(l.arrive.scheduled, m.land) } };
+  }
+  if (!l || !m || !m.min || l.depart.runway || l.flightStatus === 'active' || l.flightStatus === 'landed') return l;
   const live = Math.round(l.depart.delay ?? 0);
   if (live >= m.min || !l.depart.scheduled) return l;
   const extra = m.min - live;
@@ -126,8 +130,10 @@ export async function setManualDelay(carrier: string | undefined, date: string |
   const flight = normaliseFlightNumber(carrier);
   if (!flight || !date) return;
   const m = await loadManual();
-  if (min > 0) m[`${flight}|${date}`] = { min: Math.round(min), at: Date.now() };
-  else delete m[`${flight}|${date}`];
+  const k0 = `${flight}|${date}`;
+  if (min > 0) m[k0] = { ...(m[k0] ?? {}), min: Math.round(min), at: Date.now() };
+  else if (typeof m[k0]?.land === 'number') m[k0] = { ...m[k0], min: 0 };
+  else delete m[k0];
   await AsyncStorage.setItem(MANUAL_KEY, JSON.stringify(m)).catch(() => {});
   manualListeners.forEach((f) => f());
   // your own delay reaches the widgets, Apple Watch and Wear OS at once (Oliver 18 Dec)
@@ -138,6 +144,33 @@ export async function setManualDelay(carrier: string | undefined, date: string |
     void (require('./widgetSync') as typeof import('./widgetSync')).refreshLiveActivity().catch(() => undefined);
   } catch {}
 }
+/**
+ * In the air (Oliver 18 Dec): set when you'll land, e.g. from the seat-back map or the Wi-Fi portal's flight timer.
+ * landAtMs = the new landing moment; schedArriveMs = the timetable landing. null clears it.
+ */
+export async function setManualLanding(carrier: string | undefined, date: string | undefined, landAtMs: number | null, schedArriveMs?: number): Promise<void> {
+  const flight = normaliseFlightNumber(carrier);
+  if (!flight || !date) return;
+  const m = await loadManual();
+  const k = `${flight}|${date}`;
+  if (landAtMs == null || !schedArriveMs) {
+    if (m[k]) delete m[k].land;
+  } else {
+    m[k] = { ...(m[k] ?? { min: 0 }), land: Math.round((landAtMs - schedArriveMs) / 60000), at: Date.now() };
+  }
+  await AsyncStorage.setItem(MANUAL_KEY, JSON.stringify(m)).catch(() => {});
+  manualListeners.forEach((f) => f());
+  try {
+    (require('./widgetSync') as typeof import('./widgetSync')).resyncWidgetsAndWatch();
+    void (require('./widgetSync') as typeof import('./widgetSync')).refreshLiveActivity().catch(() => undefined);
+  } catch {}
+}
+export function manualLandingOf(carrier?: string, date?: string): number | null {
+  const flight = normaliseFlightNumber(carrier);
+  const v = flight && date && manual ? manual[`${flight}|${date}`]?.land : undefined;
+  return typeof v === 'number' ? v : null;
+}
+
 export function manualDelayOf(carrier?: string, date?: string): number {
   const flight = normaliseFlightNumber(carrier);
   return flight && date && manual ? manual[`${flight}|${date}`]?.min ?? 0 : 0;

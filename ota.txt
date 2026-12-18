@@ -728,3 +728,4 @@ Watch and widgets show the new departure time; a late take-off with no landing e
 Every open flight screen (tent board, Flights, trip card) updates as soon as new flight data arrives, and on returning to the app
 Your own delay updates the widgets and Apple Watch straight away
 Lock Screen: the landing time at home moves with the new landing time
+In the air: change the landing time yourself (−15/−5/+5/+15 min) on the trip and Flights cards

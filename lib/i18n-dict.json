@@ -47487,5 +47487,57 @@
   "fa": "خودرو یا تاکسی",
   "zh-Hans": "开车或打车",
   "ko": "자동차 또는 택시"
+ },
+ "{n} min": {
+  "es": "{n} min",
+  "pt-BR": "{n} min",
+  "fr": "{n} min",
+  "de": "{n} Min.",
+  "it": "{n} min",
+  "ar": "{n} د",
+  "ja": "{n}分",
+  "id": "{n} mnt",
+  "fa": "{n} دقیقه",
+  "zh-Hans": "{n} 分钟",
+  "ko": "{n}분"
+ },
+ "Use the flight data": {
+  "es": "Usar los datos del vuelo",
+  "pt-BR": "Usar os dados do voo",
+  "fr": "Utiliser les données du vol",
+  "de": "Flugdaten verwenden",
+  "it": "Usa i dati del volo",
+  "ar": "استخدم بيانات الرحلة",
+  "ja": "フライトデータを使う",
+  "id": "Pakai data penerbangan",
+  "fa": "استفاده از داده‌های پرواز",
+  "zh-Hans": "使用航班数据",
+  "ko": "항공편 데이터 사용"
+ },
+ "Landing time set by you · change": {
+  "es": "Hora de llegada indicada por ti · cambiar",
+  "pt-BR": "Horário de pouso definido por você · alterar",
+  "fr": "Heure d’atterrissage saisie par vous · modifier",
+  "de": "Landezeit von dir · ändern",
+  "it": "Orario di atterraggio impostato da te · modifica",
+  "ar": "وقت الهبوط من إدخالك · تغيير",
+  "ja": "着陸時刻（入力値）・変更",
+  "id": "Waktu mendarat dari Anda · ubah",
+  "fa": "زمان فرود از شما · تغییر",
+  "zh-Hans": "你设置的降落时间 · 修改",
+  "ko": "직접 정한 착륙 시간 · 변경"
+ },
+ "Change landing time": {
+  "es": "Cambiar hora de llegada",
+  "pt-BR": "Alterar horário de pouso",
+  "fr": "Modifier l’heure d’atterrissage",
+  "de": "Landezeit ändern",
+  "it": "Cambia orario di atterraggio",
+  "ar": "تغيير وقت الهبوط",
+  "ja": "着陸時刻を変更",
+  "id": "Ubah waktu mendarat",
+  "fa": "تغییر زمان فرود",
+  "zh-Hans": "更改降落时间",
+  "ko": "착륙 시간 변경"
  }
 }

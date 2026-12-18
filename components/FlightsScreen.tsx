@@ -618,8 +618,8 @@ function HeroCard({ f, width, mapH, now, noActions, noMap, flat, onClose, closeG
 
         {/* "We're delayed" here too (Oliver 18 Dec): from 3 h before the timetable departure until take-off, your own
             delay while the flight data still says on time */}
-        {!f.who && !f.demo && !cancelled && f.leg.carrier && f.leg.date && stage !== 'air' && stage !== 'landed' && stage !== 'past' && now > f.dep - 3 * 3600000 && now < f.dep + 3 * 3600000 ? (
-          <DelayChips carrier={f.leg.carrier} date={f.leg.date} liveDelay={delay} light={!p.dark} />
+        {!f.who && !f.demo && !cancelled && f.leg.carrier && f.leg.date && stage !== 'landed' && stage !== 'past' && now > f.dep - 3 * 3600000 && (stage === 'air' || now < f.dep + 3 * 3600000) ? (
+          <DelayChips carrier={f.leg.carrier} date={f.leg.date} liveDelay={delay} light={!p.dark} inAir={stage === 'air'} arriveMs={arr} schedArriveMs={arr - Math.round(live?.arrive.delay ?? 0) * 60000} />
         ) : null}
 
         {/* Apple's own Add to Apple Wallet button, with the planner's note: flight details for the Lock Screen, never a
