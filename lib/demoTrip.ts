@@ -380,7 +380,7 @@ export interface DayPlan {
   /** HH:MM, local time; none for "some time that day" */
   time?: string;
   title: string;
-  place?: { name: string; lat?: number; lng?: number };
+  place?: { name: string; lat?: number; lng?: number; address?: string };
   /** an example from the demo trip: shown with an Example tag, never copied into a real trip and never synced */
   demo?: boolean;
 }

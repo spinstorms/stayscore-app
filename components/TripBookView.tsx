@@ -10,6 +10,7 @@ import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Easing, PanResponder, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { placesAround, type AroundPlace } from '../lib/aroundYou';
+import { findAddress } from '../lib/travelExtras';
 import { newPlanId, normaliseTime, sortPlans, useDayPlans, type DayPlan } from '../lib/dayPlans';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { lightImpact } from '../lib/haptics';
@@ -169,6 +170,15 @@ export function TripBookView({
   };
   // places near tonight's hotel to pick from (Wikipedia's free list, the same one Around you uses)
   const [near, setNear] = useState<{ key: string; list: AroundPlace[]; loading: boolean }>({ key: '', list: [], loading: false });
+  // "Add an address" (Oliver 18 Dec): type any address or place and pick the match, so it goes on the map
+  const [addr, setAddr] = useState<{ q: string; list: { name: string; address: string; lat: number; lng: number }[]; loading: boolean; none: boolean }>({ q: '', list: [], loading: false, none: false });
+  const searchAddress = () => {
+    const q = addr.q.trim();
+    if (q.length < 3) return;
+    lightImpact();
+    setAddr({ ...addr, loading: true, none: false, list: [] });
+    void findAddress(q, nearHotel && Number.isFinite(nearHotel.lat) ? { lat: nearHotel.lat, lng: nearHotel.lng } : undefined).then((list) => setAddr((a) => ({ ...a, list, loading: false, none: !list.length })));
+  };
 
   // page geometry: the hinge is the middle of the window; each page keeps half the fold gap clear of it
   const edge = 12;
@@ -616,13 +626,51 @@ export function TripBookView({
                 <View style={[s.placeChip, { borderColor: ORANGE, alignSelf: 'flex-start' }]}>
                   <Ionicons name="location" size={15} color={ORANGE} />
                   <Text style={{ color: ink, fontSize: 15, fontWeight: '700', flexShrink: 1 }} numberOfLines={1}>
-                    {editor.place.name}
+                    {editor.place.address ? `${editor.place.name} · ${editor.place.address}` : editor.place.name}
                   </Text>
                   <Pressable onPress={() => setEditor({ ...editor, place: undefined })} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('Remove')}>
                     <Ionicons name="close" size={16} color={muted} />
                   </Pressable>
                 </View>
               ) : null}
+              <View style={{ gap: 8 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                  <Ionicons name="map-outline" size={20} color={sub} />
+                  <TextInput
+                    value={addr.q}
+                    onChangeText={(v) => setAddr({ ...addr, q: v, none: false })}
+                    placeholder={t('Add an address, e.g. Storgata 1, Tromsø')}
+                    placeholderTextColor={muted}
+                    returnKeyType="search"
+                    onSubmitEditing={searchAddress}
+                    autoCorrect={false}
+                    style={[s.input, { flex: 1, color: ink, borderColor: pageBorder }]}
+                  />
+                  <Pressable onPress={searchAddress} disabled={addr.q.trim().length < 3} accessibilityRole="button" accessibilityLabel={t('Find')} style={[s.placeChip, { borderColor: ORANGE, opacity: addr.q.trim().length < 3 ? 0.45 : 1 }]}>
+                    <Text style={{ color: ORANGE, fontSize: 15, fontWeight: '800' }}>{t('Find')}</Text>
+                  </Pressable>
+                </View>
+                {addr.loading ? <ActivityIndicator color={ORANGE} style={{ alignSelf: 'flex-start' }} /> : null}
+                {addr.none ? <Text style={[s.rowSub, { color: muted }]}>{t("Couldn't find that address. Try the street and town.")}</Text> : null}
+                {addr.list.map((r, i) => (
+                  <Pressable
+                    key={`${r.lat},${r.lng},${i}`}
+                    onPress={() => {
+                      lightImpact();
+                      setEditor({ ...editor, title: editor.title.trim() ? editor.title : r.name, place: { name: r.name, address: r.address, lat: r.lat, lng: r.lng } });
+                      setAddr({ q: '', list: [], loading: false, none: false });
+                    }}
+                    accessibilityRole="button"
+                    style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 }}
+                  >
+                    <Ionicons name="location" size={18} color={ORANGE} />
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Text style={{ color: ink, fontSize: 15, fontWeight: '700' }} numberOfLines={1}>{r.name}</Text>
+                      {r.address ? <Text style={[s.rowSub, { color: sub }]} numberOfLines={2}>{r.address}</Text> : null}
+                    </View>
+                  </Pressable>
+                ))}
+              </View>
               {nearHotel ? (
                 <View style={{ gap: 8 }}>
                   <Text style={[s.rowSub, { color: sub }]}>{t('Places near {0}', { 0: nearHotel.name })}</Text>

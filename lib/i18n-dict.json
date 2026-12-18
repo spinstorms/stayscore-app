@@ -47422,5 +47422,31 @@
   "fa": "تأخیر {n} دقیقه (از شما) · تغییر",
   "zh-Hans": "延误 {n} 分钟（你填写的）· 修改",
   "ko": "{n}분 지연(직접 입력) · 변경"
+ },
+ "Add an address, e.g. Storgata 1, Tromsø": {
+  "es": "Añade una dirección, p. ej. Storgata 1, Tromsø",
+  "pt-BR": "Adicione um endereço, ex.: Storgata 1, Tromsø",
+  "fr": "Ajoutez une adresse, p. ex. Storgata 1, Tromsø",
+  "de": "Adresse hinzufügen, z. B. Storgata 1, Tromsø",
+  "it": "Aggiungi un indirizzo, es. Storgata 1, Tromsø",
+  "ar": "أضف عنوانًا، مثل Storgata 1, Tromsø",
+  "ja": "住所を追加（例：Storgata 1, Tromsø）",
+  "id": "Tambahkan alamat, mis. Storgata 1, Tromsø",
+  "fa": "یک نشانی اضافه کنید، مثلاً Storgata 1, Tromsø",
+  "zh-Hans": "添加地址，例如 Storgata 1, Tromsø",
+  "ko": "주소 추가 (예: Storgata 1, Tromsø)"
+ },
+ "Couldn't find that address. Try the street and town.": {
+  "es": "No encontramos esa dirección. Prueba con la calle y la ciudad.",
+  "pt-BR": "Não encontramos esse endereço. Tente a rua e a cidade.",
+  "fr": "Adresse introuvable. Essayez la rue et la ville.",
+  "de": "Adresse nicht gefunden. Versuche Straße und Ort.",
+  "it": "Indirizzo non trovato. Prova con via e città.",
+  "ar": "تعذّر العثور على العنوان. جرّب الشارع والمدينة.",
+  "ja": "住所が見つかりませんでした。通り名と町名で試してください。",
+  "id": "Alamat tidak ditemukan. Coba nama jalan dan kota.",
+  "fa": "این نشانی پیدا نشد. خیابان و شهر را امتحان کنید.",
+  "zh-Hans": "找不到该地址。请尝试街道和城镇。",
+  "ko": "주소를 찾지 못했어요. 거리와 도시로 다시 해 보세요."
  }
 }

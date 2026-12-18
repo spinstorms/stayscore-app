@@ -429,3 +429,30 @@ export function weatherWords(code: number | null): { label: string; icon: string
   if (code <= 77 || code === 85 || code === 86) return { label: t('Snow'), icon: 'snow' };
   return { label: t('Storms'), icon: 'thunderstorm' };
 }
+
+
+/**
+ * Find an address or place by what was typed (the trip journal's "Add an address", Oliver 18 Dec: a Northern Lights
+ * tour's meeting point in Tromsø wasn't in the nearby list). OpenStreetMap's free search, one call, results near
+ * the trip's hotel first when we know where that is.
+ */
+export async function findAddress(q: string, near?: { lat: number; lng: number }): Promise<{ name: string; address: string; lat: number; lng: number }[]> {
+  const text = q.trim();
+  if (text.length < 3) return [];
+  const box = near ? `&viewbox=${near.lng - 0.6},${near.lat + 0.4},${near.lng + 0.6},${near.lat - 0.4}` : '';
+  try {
+    const j = await osmJson(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(text)}&format=jsonv2&addressdetails=1&limit=6${box}&accept-language=en`);
+    if (!Array.isArray(j)) return [];
+    return j
+      .map((r: any) => {
+        const lat = Number(r?.lat), lng = Number(r?.lon);
+        const full = String(r?.display_name || '');
+        const parts = full.split(', ');
+        const name = String(r?.name || parts[0] || text);
+        return { name, address: parts.slice(r?.name ? 1 : 0, 5).join(', '), lat, lng };
+      })
+      .filter((x) => Number.isFinite(x.lat) && Number.isFinite(x.lng));
+  } catch {
+    return [];
+  }
+}
