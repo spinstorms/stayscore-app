@@ -719,3 +719,4 @@ Delays after the timetable departure show; Sync QR uses a web link any camera ca
 We're delayed chips on the flight card; on the ground until take-off (runway), not pushback
 Trip journal: add any address (search and pick), shown on the map
 Opening screen fits short wide screens (iPhone Duo open, tablets in landscape)
+Flights: We're delayed on the flight card, on the ground until take-off, card X clear of the side buttons on the Duo

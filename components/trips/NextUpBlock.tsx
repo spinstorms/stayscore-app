@@ -256,7 +256,7 @@ export function NextUpBlock({
  * card, Lock Screen and widgets at once; the real data takes over when it shows a bigger delay or the take-off.
  * Inline chips (an alert can't hold four choices on Android).
  */
-function DelayChips({ carrier, date, liveDelay }: { carrier?: string; date?: string; liveDelay: number }) {
+export function DelayChips({ carrier, date, liveDelay, light }: { carrier?: string; date?: string; liveDelay: number; /** on a light card (the Flights screen) */ light?: boolean }) {
   const [open, setOpen] = useState(false);
   const [, bump] = useState(0);
   const mine = manualDelayOf(carrier, date);
@@ -270,8 +270,8 @@ function DelayChips({ carrier, date, liveDelay }: { carrier?: string; date?: str
   };
   const base = Math.max(mine, liveDelay);
   const chip = (label: string, onPress: () => void, strong?: boolean) => (
-    <Pressable key={label} onPress={onPress} accessibilityRole="button" style={{ paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, backgroundColor: strong ? '#FBBF24' : 'rgba(251,191,36,0.16)', borderWidth: 1, borderColor: 'rgba(251,191,36,0.55)' }}>
-      <Text style={{ color: strong ? '#1B1A17' : '#FBBF24', fontSize: 13, fontWeight: '800' }}>{label}</Text>
+    <Pressable key={label} onPress={onPress} accessibilityRole="button" style={{ paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, backgroundColor: strong ? '#FBBF24' : light ? 'rgba(232,140,0,0.12)' : 'rgba(251,191,36,0.16)', borderWidth: 1, borderColor: light ? 'rgba(200,120,0,0.45)' : 'rgba(251,191,36,0.55)' }}>
+      <Text style={{ color: strong ? '#1B1A17' : light ? '#8A4B00' : '#FBBF24', fontSize: 13, fontWeight: '800' }}>{label}</Text>
     </Pressable>
   );
   return (

@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
 import { useImage } from 'expo-image';
 import { router, Stack } from 'expo-router';
+import { DelayChips } from './trips/NextUpBlock';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Animated, BackHandler, Easing, Image, Keyboard, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { addFamilyFlight, loadFamilyFlights, parseFlightDate, removeFamilyFlight } from '../lib/familyFlights';
@@ -156,7 +157,8 @@ export async function loadFamilyFlightItems(homeZone: string): Promise<FlightIte
 type Stage = 'upcoming' | 'boarding' | 'air' | 'landed' | 'past';
 function stageOf(f: FlightItem, now: number, live: LiveFlight | null): Stage {
   if (live?.flightStatus === 'landed' || now >= f.arr) return now - f.arr > 6 * 60 * MIN ? 'past' : 'landed';
-  if (now >= f.dep) return 'air';
+  // past the departure time but the flight data hasn't seen a take-off: still on the ground (BA612 18 Dec, runway closed)
+  if (now >= f.dep) return live && live.flightStatus === 'scheduled' && !live.depart.runway && now < f.dep + 3 * 60 * MIN ? 'boarding' : 'air';
   if (f.dep - now < 45 * MIN) return 'boarding';
   return 'upcoming';
 }
@@ -609,6 +611,12 @@ function HeroCard({ f, width, mapH, now, noActions, noMap, flat, onClose, closeG
           </View>
           {stage !== 'past' && stage !== 'landed' && !cancelled ? <Flaps text={countdown(goal - now)} size={24} /> : <Text style={[s.bannerBig, { color }]}>{clock(arr, f.leg.toCode)}</Text>}
         </View>
+
+        {/* "We're delayed" here too (Oliver 18 Dec): from 3 h before the timetable departure until take-off, your own
+            delay while the flight data still says on time */}
+        {!f.who && !f.demo && !cancelled && f.leg.carrier && f.leg.date && stage !== 'air' && stage !== 'landed' && stage !== 'past' && now > f.dep - 3 * 3600000 && now < f.dep + 3 * 3600000 ? (
+          <DelayChips carrier={f.leg.carrier} date={f.leg.date} liveDelay={delay} light={!p.dark} />
+        ) : null}
 
         {/* Apple's own Add to Apple Wallet button, with the planner's note: flight details for the Lock Screen, never a
             boarding pass. Right under the status so it's seen without scrolling (Oliver 14 Dec: "higher up") */}
@@ -2151,14 +2159,16 @@ export default function FlightsScreen({ openCarrier, openDate, openTab }: { open
                 accessibilityLabel={t('Close the flight')}
                 hitSlop={8}
                 onPress={() => { lightImpact(); showCard(false); }}
-                style={({ pressed }) => ({ position: 'absolute', zIndex: 5, top: 14, left: winW - 48 - cardX - 24, width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: p.TILE, opacity: pressed ? 0.7 : 1 })}
+                // just left of the rail's column, at the card's top: in the rail's own column the system toolbar's lower
+                // buttons covered it (Oliver 18 Dec, iPhone Duo)
+                style={({ pressed }) => ({ position: 'absolute', zIndex: 5, top: 14, left: Math.min(cardW - 48 - 16, winW - 48 - 24 - 12 - cardX - 48), width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: p.TILE, opacity: pressed ? 0.7 : 1 })}
               >
                 <Ionicons name="close" size={22} color={p.INK} />
               </Pressable>
             ) : null}
             <ScrollView showsVerticalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e) => (cardAtTop.current = e.nativeEvent.contentOffset.y <= 2)}>
               <View {...(wide ? pan : sheetPan).panHandlers}>
-                <HeroCard key={hero.key} f={hero} onRemoved={load} width={cardW - gutter} now={now} noMap flat onClose={sideBar ? undefined : () => showCard(false)} closeGap={sideBar ? Math.max(0, cardX + cardW - (winW - 48 - 24)) + 8 : 0} />
+                <HeroCard key={hero.key} f={hero} onRemoved={load} width={cardW - gutter} now={now} noMap flat onClose={sideBar ? undefined : () => showCard(false)} closeGap={sideBar ? Math.max(0, cardX + cardW - (winW - 48 - 24 - 12 - 48)) + 8 : 0} />
                 {wide ? null : <View style={{ height: 16 }} />}
               </View>
             </ScrollView>
