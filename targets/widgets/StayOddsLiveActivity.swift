@@ -2018,7 +2018,13 @@ enum LiveCardStore {
     if let v = st.delayMinutes { o["delayMinutes"] = v }
     if let v = st.departNew { o["departNew"] = v }
     if let v = st.arriveNew { o["arriveNew"] = v }
-    let sig = "\(from)\(to)\(o["departAt"] ?? "")\(o["arriveAt"] ?? "")\(st.delayMinutes ?? 0)\(st.departNew ?? "")\(st.arriveNew ?? "")"
+    // N175: the gate, terminals, belt and cancellation too, so the Flight Board widget matches the Lock Screen
+    if let v = st.gate, !v.isEmpty { o["gate"] = v }
+    if let v = context.attributes.terminal, !v.isEmpty { o["terminal"] = v }
+    if let v = st.arriveTerminal, !v.isEmpty { o["arriveTerminal"] = v }
+    if let v = st.baggage, !v.isEmpty { o["baggage"] = v }
+    if st.cancelled == true { o["cancelled"] = true }
+    let sig = "\(from)\(to)\(o["departAt"] ?? "")\(o["arriveAt"] ?? "")\(st.delayMinutes ?? 0)\(st.departNew ?? "")\(st.arriveNew ?? "")\(st.gate ?? "")\(context.attributes.terminal ?? "")\(st.arriveTerminal ?? "")\(st.baggage ?? "")\(st.cancelled == true)"
     if defaults.string(forKey: "stayodds_live_card_sig") == sig { return false }
     o["savedAt"] = (st.pushedAt ?? Date()).timeIntervalSince1970 * 1000
     defaults.set(o, forKey: "stayodds_live_card_state")

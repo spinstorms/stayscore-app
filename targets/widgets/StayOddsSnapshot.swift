@@ -173,8 +173,8 @@ public struct WidgetFlightBoard: Codable, Hashable {
   public var departWas: String? = nil
   public var arriveTime: String? = nil
   public var arriveWas: String? = nil
-  public let departEpochMs: Double
-  public let arriveEpochMs: Double
+  public var departEpochMs: Double
+  public var arriveEpochMs: Double
   public var terminal: String? = nil
   public var gate: String? = nil
   public var seat: String? = nil
@@ -642,6 +642,27 @@ public enum SnapshotStore {
     }
     out.legs = fix(snap.legs)
     out.flights = fix(snap.flights)
+    // N175: the Flight Board widget takes the same delay, new times, gate, terminals and belt as the Next Leg widget
+    func board(_ b: WidgetFlightBoard?) -> WidgetFlightBoard? {
+      guard var b = b, b.isFlight, b.fromCode == from, b.toCode == to, abs(b.departEpochMs - depAt) < 12 * 3600 * 1000 else { return b }
+      if b.departEpochMs != depAt, b.departWas == nil { b.departWas = b.departTime }
+      b.departEpochMs = depAt
+      if let a = d["arriveAt"] as? Double {
+        if b.arriveEpochMs != a, b.arriveWas == nil { b.arriveWas = b.arriveTime }
+        b.arriveEpochMs = a
+      }
+      if let dn = d["departNew"] as? String, !dn.isEmpty { b.departTime = dn }
+      if let an = d["arriveNew"] as? String, !an.isEmpty { b.arriveTime = an }
+      if let dm = d["delayMinutes"] as? Int { b.delayMinutes = dm }
+      if let g = d["gate"] as? String { b.gate = g }
+      if let t = d["terminal"] as? String { b.terminal = t }
+      if let t = d["arriveTerminal"] as? String { b.arriveTerminal = t }
+      if let bg = d["baggage"] as? String { b.baggage = bg }
+      if d["cancelled"] as? Bool == true { b.cancelled = true }
+      return b
+    }
+    out.flightBoard = board(snap.flightBoard)
+    if let m = snap.flightBoardByTrip { out.flightBoardByTrip = m.mapValues { board($0) } }
     return out
   }
 }
