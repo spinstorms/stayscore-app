@@ -43,8 +43,9 @@ import java.time.Instant
  * - GOAL_PROGRESS: packing and passport, a ring towards a goal
  * - MONOCHROMATIC_IMAGE: the icon alone
  * - SMALL_IMAGE: the hotel's own photo (SmallImageType.PHOTO) at 36,000 px, else the icon
- * - PHOTO_IMAGE: the hotel's photo at 90,000 px, for faces with a photo slot or background
- * Text slots also carry the photo as their small image, so faces that show one put the hotel beside the text.
+ * - PHOTO_IMAGE: the hotel's photo 454 x 454 as JPEG bytes, sharp as a full-screen face background
+ * Long text slots also carry the photo (400 x 400 JPEG) as their small image, so faces can put the hotel behind or
+ * beside the text, as the Apple Watch's photo complications do.
  */
 data class Spec(
     val short: ComplicationText,
@@ -90,6 +91,8 @@ fun tapFor(ctx: Context, page: String): PendingIntent = PendingIntent.getActivit
     ctx, page.hashCode(), MainActivity.intent(ctx, page), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
 )
 
+private const val CARD_SIDE = 400
+
 /** builds the complication data for one shape; photos are decoded once per request and shared */
 class Shapes(private val ctx: Context, private val preview: Boolean) {
     private val photos = HashMap<String, Bitmap?>()
@@ -106,6 +109,16 @@ class Shapes(private val ctx: Context, private val preview: Boolean) {
         else SmallImage.Builder(Icon.createWithResource(ctx, spec.icon), SmallImageType.ICON).build()
     }
 
+    /**
+     * The photo behind a long text card (Apple's photo complication with text over it): 400 x 400 so a face can fill a
+     * full-width card without blowing it up, sent as JPEG bytes so it stays small over the binder.
+     */
+    private fun card(spec: Spec): SmallImage {
+        val b = photo(spec.pic, PhotoStore.PHOTO_IMAGE_AREA) ?: return small(spec)
+        val jpg = PhotoStore.jpeg(PhotoStore.cover(b, CARD_SIDE, CARD_SIDE))
+        return SmallImage.Builder(Icon.createWithData(jpg, 0, jpg.size), SmallImageType.PHOTO).build()
+    }
+
     fun build(spec: Spec, type: ComplicationType, tap: PendingIntent?): ComplicationData {
         val desc = plain(spec.description)
         val mono = MonochromaticImage.Builder(Icon.createWithResource(ctx, spec.icon)).build()
@@ -118,7 +131,7 @@ class Shapes(private val ctx: Context, private val preview: Boolean) {
             ComplicationType.LONG_TEXT -> LongTextComplicationData.Builder(spec.long, desc)
                 .apply { spec.longTitle?.let { setTitle(it) } }
                 .setMonochromaticImage(mono)
-                .apply { if (hasPhoto) setSmallImage(small(spec)) }
+                .apply { if (hasPhoto) setSmallImage(card(spec)) }
                 .setTapAction(tap).build()
             ComplicationType.RANGED_VALUE -> {
                 val r = spec.ring ?: return NoDataComplicationData()
@@ -146,8 +159,10 @@ class Shapes(private val ctx: Context, private val preview: Boolean) {
             ComplicationType.MONOCHROMATIC_IMAGE -> MonochromaticImageComplicationData.Builder(mono, desc).setTapAction(tap).build()
             ComplicationType.SMALL_IMAGE -> SmallImageComplicationData.Builder(small(spec), desc).setTapAction(tap).build()
             ComplicationType.PHOTO_IMAGE -> {
+                // full screen sharp on a 454 px watch: sent as JPEG bytes, so a big photo stays small over the binder
                 val b = photo(spec.pic, PhotoStore.PHOTO_IMAGE_AREA) ?: return NoDataComplicationData()
-                PhotoImageComplicationData.Builder(Icon.createWithBitmap(PhotoStore.cover(b, 299, 299)), desc).setTapAction(tap).build()
+                val jpg = PhotoStore.jpeg(PhotoStore.cover(b, PhotoStore.PHOTO_IMAGE_SIDE, PhotoStore.PHOTO_IMAGE_SIDE))
+                PhotoImageComplicationData.Builder(Icon.createWithData(jpg, 0, jpg.size), desc).setTapAction(tap).build()
             }
             else -> NoDataComplicationData()
         }

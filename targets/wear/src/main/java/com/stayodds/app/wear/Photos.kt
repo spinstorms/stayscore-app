@@ -28,7 +28,7 @@ import kotlin.math.sqrt
  * Sizes (same idea as the Apple Watch's WatchPhotos, N57: big images made complications fail and show grey):
  * - saved on the watch: at most 640 px on the long side, JPEG 85 (about 40 KB each)
  * - complication photos (SMALL_IMAGE and the photo beside text): 36,000 px, as the Apple Watch
- * - PHOTO_IMAGE complications (full-slot or background photos): 90,000 px (300 x 300)
+ * - PHOTO_IMAGE complications (full-slot or background photos): 454 x 454, sent as JPEG bytes (about 40 KB)
  * - tile backgrounds: 256 x 256 JPEG, darkened, sent to the tile as encoded bytes (about 15 KB)
  * - in-app headers and rows: 120,000 px (the Apple Watch app's WatchThumb budget)
  *
@@ -37,7 +37,8 @@ import kotlin.math.sqrt
  */
 object PhotoStore {
     const val COMPLICATION_AREA = 36_000
-    const val PHOTO_IMAGE_AREA = 90_000
+    const val PHOTO_IMAGE_SIDE = 454
+    const val PHOTO_IMAGE_AREA = 640 * 640  // the saved photo uncut, so the 454 crop is not blown up
     const val APP_AREA = 120_000
     const val TILE_SIDE = 256
     private const val SAVED_SIDE = 640
@@ -174,6 +175,10 @@ object PhotoStore {
     }
 
     /** a centred square (or any shape) crop at exactly w x h */
+    /** JPEG bytes for a complication photo that would be too big as a raw bitmap */
+    fun jpeg(b: Bitmap, quality: Int = 88): ByteArray =
+        ByteArrayOutputStream().use { o -> b.compress(Bitmap.CompressFormat.JPEG, quality, o); o.toByteArray() }
+
     fun cover(b: Bitmap, w: Int, h: Int): Bitmap {
         val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val scale = maxOf(w.toFloat() / b.width, h.toFloat() / b.height)
