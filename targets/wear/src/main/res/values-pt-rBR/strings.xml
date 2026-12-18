@@ -273,4 +273,8 @@
         <item quantity="many">Check-in em %d dias</item>
         <item quantity="other">Check-in em %d dias</item>
     </plurals>
+    <string name="we_are_delayed">Estamos atrasados</string>
+    <string name="delayed_yours">Atraso de %1$d min (seu)</string>
+    <string name="delay_clear">Limpar meu atraso</string>
+    <string name="delay_add_a11y">Adicionar %1$d minutos de atraso</string>
 </resources>

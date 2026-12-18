@@ -273,4 +273,8 @@
         <item quantity="many">Llegada en %d días</item>
         <item quantity="other">Llegada en %d días</item>
     </plurals>
+    <string name="we_are_delayed">Vamos con retraso</string>
+    <string name="delayed_yours">Retraso de %1$d min (tuyo)</string>
+    <string name="delay_clear">Quitar mi retraso</string>
+    <string name="delay_add_a11y">Añadir %1$d minutos de retraso</string>
 </resources>

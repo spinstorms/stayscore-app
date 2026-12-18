@@ -43,6 +43,8 @@ class StayOddsWidgetBridgeModule : Module() {
 
     // N66: the Android widgets carry each hotel's own logo (drawable logo_h_<id>)
     Function("hotelLogosV1") { true }
+    // the last "We're delayed" from the Wear OS watch (JSON), cleared once read; lib/flightStatus takeWatchDelay
+    Function("takeWatchDelay") { -> appContext.reactContext?.let { WearDelayListener.take(it) } }
     AsyncFunction("syncSnapshot") { json: String, _appGroup: String ->
       val context = appContext.reactContext ?: return@AsyncFunction
       val prefs = context.getSharedPreferences("stayodds_widget_prefs", Context.MODE_PRIVATE)

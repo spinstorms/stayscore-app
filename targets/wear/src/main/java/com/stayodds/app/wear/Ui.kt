@@ -82,6 +82,7 @@ data class AppData(
     val ambient: Boolean,
     val go: (String) -> Unit,
     val page: (Int) -> Unit,
+    val reload: () -> Unit = {},
 )
 
 val LocalApp = staticCompositionLocalOf { AppData(null, 0, false, {}, {}) }

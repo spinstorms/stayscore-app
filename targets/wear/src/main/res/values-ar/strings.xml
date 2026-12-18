@@ -297,4 +297,8 @@
         <item quantity="many">الوصول بعد %d يومًا</item>
         <item quantity="other">الوصول بعد %d يوم</item>
     </plurals>
+    <string name="we_are_delayed">لدينا تأخير</string>
+    <string name="delayed_yours">تأخير %1$d د (من إدخالك)</string>
+    <string name="delay_clear">امسح تأخيري</string>
+    <string name="delay_add_a11y">أضف %1$d دقيقة تأخير</string>
 </resources>

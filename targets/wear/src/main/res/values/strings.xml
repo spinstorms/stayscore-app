@@ -265,4 +265,8 @@
         <item quantity="one">Check-in in %d day</item>
         <item quantity="other">Check-in in %d days</item>
     </plurals>
+    <string name="we_are_delayed">We\'re delayed</string>
+    <string name="delayed_yours">Delayed %1$d min (yours)</string>
+    <string name="delay_clear">Clear my delay</string>
+    <string name="delay_add_a11y">Add %1$d minutes of delay</string>
 </resources>

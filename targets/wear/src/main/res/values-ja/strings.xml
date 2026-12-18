@@ -257,4 +257,8 @@
     <plurals name="checkin_in_days">
         <item quantity="other">%d日後にチェックイン</item>
     </plurals>
+    <string name="we_are_delayed">遅れています</string>
+    <string name="delayed_yours">%1$d分の遅れ（自分で入力）</string>
+    <string name="delay_clear">遅れをクリア</string>
+    <string name="delay_add_a11y">%1$d分の遅れを追加</string>
 </resources>

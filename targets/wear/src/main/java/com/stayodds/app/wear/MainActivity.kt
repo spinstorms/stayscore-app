@@ -122,6 +122,7 @@ fun StayOddsWear(target: String?, ambient: Boolean, consumed: () -> Unit) {
         ambient = ambient,
         go = { route -> nav.navigate(route) },
         page = { i -> scope.launch { pager.animateScrollToPage(i) } },
+        reload = { snap = SnapshotStore.load(context) },
     )
     MaterialTheme(colorScheme = StayScheme) {
         CompositionLocalProvider(LocalApp provides app) {

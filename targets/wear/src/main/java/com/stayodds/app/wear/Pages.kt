@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -282,6 +283,11 @@ fun TravelPage() {
         item { PageTitle(t(R.string.page_travel)) }
         if (board != null) item { FlightBoardCard(board, now) }
         else if (next != null) item { FlightPathCard(next, snap.upcomingTrip?.pic?.copy(imageKey = null, photoUrl = null), now) }
+        // "We're delayed" (the Apple Watch's N170), from 3 h before to 3 h after the timetable departure
+        val dFlight = board?.takeIf { it.isFlight }?.let { it.flightCode to it.departMs } ?: next?.departMs?.let { next.flightCode to it }
+        if (dFlight != null && dFlight.first.isNotBlank() && now > dFlight.second - 3 * 3_600_000L && now < dFlight.second + 3 * 3_600_000L) {
+            item { DelayCard(dFlight.first, dFlight.second, board?.delayMinutes ?: 0) }
+        }
         item { SectionTitle(t(R.string.flight_timer)) }
         item { FlightTimerCard(now) }
         item { SectionTitle(t(R.string.getting_around)) }
@@ -476,6 +482,37 @@ fun FlightTimerCard(now: Long) {
                 FlightTimer.set(ctx, start, paused)
             }
             if (elapsed > 0) SmallButton(t(R.string.timer_reset), Color(0xFF3A3532)) { start = 0; paused = 0; FlightTimer.set(ctx, 0, 0) }
+        }
+    }
+}
+
+/** +15 / +30 / +60 and Clear: kept on the watch and sent to the phone (ManualDelay) */
+@Composable
+fun DelayCard(flightCode: String, departMs: Long, dataDelay: Int) {
+    val ctx = LocalContext.current
+    val app = LocalApp.current
+    var mine by remember(flightCode) { mutableIntStateOf(ManualDelay.minutes(ctx, flightCode)) }
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(CardBg).padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(if (mine > 0) t(R.string.delayed_yours, mine) else t(R.string.we_are_delayed), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(6.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            for (m in listOf(15, 30, 60)) {
+                Text(
+                    "+$m", color = Color(0xFF1A1208), fontSize = 14.sp, fontWeight = FontWeight.Black,
+                    modifier = Modifier.clip(CircleShape).background(Color(0xFFFBBF24))
+                        .clickable(role = Role.Button) {
+                            // on top of the delay already shown, so +15 on a 20 min delay means 35 (as on the Apple Watch)
+                            val v = maxOf(mine, dataDelay) + m
+                            ManualDelay.set(ctx, flightCode, departMs, v); mine = v; app.reload()
+                        }
+                        .semantics { contentDescription = t(R.string.delay_add_a11y, m) }
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                )
+            }
+        }
+        if (mine > 0) {
+            Spacer(Modifier.height(6.dp))
+            SmallButton(t(R.string.delay_clear), Color(0xFF6B2A24)) { ManualDelay.set(ctx, flightCode, departMs, 0); mine = 0; app.reload() }
         }
     }
 }

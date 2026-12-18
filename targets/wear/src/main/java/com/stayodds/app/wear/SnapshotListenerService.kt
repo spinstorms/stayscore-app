@@ -31,7 +31,7 @@ class SnapshotListenerService : WearableListenerService() {
 suspend fun readAsset(context: Context, asset: Asset): Boolean = try {
     val fd = Wearable.getDataClient(context).getFdForAsset(asset).await()
     val json = fd.inputStream.use { it.readBytes().toString(Charsets.UTF_8) }
-    SnapshotStore.save(context, json)
+    ManualDelay.fromPhone(context, json)
     refreshSurfaces(context)
     // the hotel photos the new snapshot names; when any arrive, the tiles and complications redraw with them
     if (PhotoStore.fetchMissing(context, SnapshotStore.load(context))) refreshSurfaces(context)
