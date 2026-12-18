@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- logos, airline plates and region photos are looked up by name at run time; keep them when resources are shrunk -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/logo_*,@drawable/airline_*,@drawable/aircraft_*,@drawable/region_*,@drawable/ic_*,@drawable/tile_preview*" />

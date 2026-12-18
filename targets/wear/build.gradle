@@ -17,7 +17,7 @@ android {
         applicationId "com.stayodds.app"
         minSdk 30
         targetSdk 36
-        versionCode 900000000 + parts[0] * 100000 + parts[1] * 1000 + parts[2] * 10
+        versionCode 900000000 + parts[0] * 100000 + parts[1] * 1000 + parts[2] * 10 + 1 // +1: watch-only rebuild of 1.4.9
         versionName appVersion
     }
     buildTypes {
@@ -47,7 +47,8 @@ dependencies {
     implementation "androidx.wear.protolayout:protolayout-expression:1.4.2"
     implementation "androidx.wear.protolayout:protolayout-material3:1.4.2"
     implementation "androidx.wear.watchface:watchface-complications-data-source-ktx:1.3.0"
-    implementation "androidx.wear:wear-remote-interactions:1.1.0"
+    implementation "androidx.wear:wear:1.4.0"
+    implementation "androidx.wear:wear-remote-interactions:1.2.0"
     implementation "com.google.android.gms:play-services-wearable:20.0.1"
     implementation "org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.10.2"
     implementation "com.google.guava:guava:33.4.8-android"

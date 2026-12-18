@@ -1,9 +1,7 @@
 package com.stayodds.app.wear
 
-import android.content.ComponentName
 import android.content.Context
 import androidx.wear.tiles.TileService
-import androidx.wear.watchface.complications.datasource.ComplicationDataSourceUpdateRequester
 import com.google.android.gms.wearable.Asset
 import com.google.android.gms.wearable.DataEvent
 import com.google.android.gms.wearable.DataEventBuffer
@@ -18,7 +16,7 @@ import kotlinx.coroutines.tasks.await
 
 const val SNAPSHOT_PATH = "/stayodds/snapshot"
 
-/** Receives the phone's snapshot (phone side: StayOddsWidgetBridgeModule.syncSnapshot) and refreshes the tile and complication. */
+/** Receives the phone's snapshot (phone side: WearSync.kt) and refreshes the tiles and complications, then fetches photos. */
 class SnapshotListenerService : WearableListenerService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -35,6 +33,8 @@ suspend fun readAsset(context: Context, asset: Asset): Boolean = try {
     val json = fd.inputStream.use { it.readBytes().toString(Charsets.UTF_8) }
     SnapshotStore.save(context, json)
     refreshSurfaces(context)
+    // the hotel photos the new snapshot names; when any arrive, the tiles and complications redraw with them
+    if (PhotoStore.fetchMissing(context, SnapshotStore.load(context))) refreshSurfaces(context)
     true
 } catch (_: Throwable) {
     false
@@ -51,8 +51,8 @@ suspend fun pullLatest(context: Context): Boolean = try {
 }
 
 fun refreshSurfaces(context: Context) {
-    try { TileService.getUpdater(context).requestUpdate(TripTileService::class.java) } catch (_: Throwable) {}
-    try {
-        ComplicationDataSourceUpdateRequester.create(context, ComponentName(context, CountdownComplicationService::class.java)).requestUpdateAll()
-    } catch (_: Throwable) {}
+    for (t in TILE_SERVICES) {
+        try { TileService.getUpdater(context).requestUpdate(t) } catch (_: Throwable) {}
+    }
+    refreshComplications(context)
 }
