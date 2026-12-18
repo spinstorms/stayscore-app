@@ -420,7 +420,7 @@ function BagForm({
             <Text style={{ color: ORANGE, fontSize: 17, fontWeight: '800' }}>{t('Save')}</Text>
           </Pressable>
         </View>
-        <ScrollView contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: 40 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" automaticallyAdjustKeyboardInsets>
           {/* a big picture of the bag at the top, so the sheet isn't a bare form */}
           <View style={{ alignItems: 'center', marginTop: 14 }}>
             <View style={{ width: 84, height: 84, borderRadius: 26, backgroundColor: ORANGE, alignItems: 'center', justifyContent: 'center' }}>
