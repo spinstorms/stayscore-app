@@ -14,7 +14,7 @@ YANG BISA KAMU LAKUKAN
 • Tunjukkan alamat hotelmu dalam bahasa setempat ke sopir taksi
 
 DIBUAT UNTUK LAYAR BESAR & MODE GELAP
-Dirancang untuk ponsel lipat dan tablet, juga ponsel biasa: perbandingan berdampingan & Insights dua kolom di ponsel lipat terbuka, rel samping di Pixel Fold, tata letak penuh di tablet, dan Mode Gelap menyeluruh.
+Dirancang untuk ponsel lipat dan tablet, juga ponsel biasa: perbandingan berdampingan & Insights dua kolom di ponsel lipat terbuka, rel samping di Galaxy Z Fold / Pixel Fold, tata letak penuh di tablet, dan Mode Gelap menyeluruh.
 
 DI PERGELANGAN TANGANMU
 StayOdds untuk Wear OS menampilkan penerbangan berikutnya, hitung mundur perjalanan, hotel malam ini, dan daftar pilihanmu di jam tangan, lengkap dengan Kartu dan hitung mundur di tampilan jam.

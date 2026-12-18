@@ -14,7 +14,7 @@ O QUE VOCÊ PODE FAZER
 • Mostre ao taxista o endereço do seu hotel no idioma local
 
 FEITO PARA TELAS GRANDES E MODO ESCURO
-Pensado para dobráveis e tablets, além de celulares: comparações lado a lado e Insights em duas colunas em dobráveis abertos, barra lateral no Pixel Fold, layout completo em tablets e Modo Escuro completo.
+Pensado para dobráveis e tablets, além de celulares: comparações lado a lado e Insights em duas colunas em dobráveis abertos, barra lateral no Galaxy Z Fold / Pixel Fold, layout completo em tablets e Modo Escuro completo.
 
 NO SEU PULSO
 O StayOdds para Wear OS leva ao seu relógio o próximo voo, a contagem regressiva da viagem, o hotel desta noite e sua lista de favoritos, com um Bloco e uma contagem regressiva no mostrador.

@@ -14,7 +14,7 @@ WHAT YOU CAN DO
 • Show a taxi driver your hotel's address in the local language
 
 MADE FOR BIG SCREENS & DARK MODE
-Built natively for phones, foldables and tablets: side-by-side comparisons and dual-column Guest Insights on open foldables, native system rail and hinge-aware layouts on Pixel Fold, full split-pane views on tablets, and adaptive Dark Mode across every screen.
+Built natively for phones, foldables and tablets: side-by-side comparisons and dual-column Guest Insights on open foldables, native system rail and hinge-aware layouts on Android foldables like Galaxy Z Fold and Pixel Fold, full split-pane views on tablets, and adaptive Dark Mode across every screen.
 
 ON YOUR WRIST
 StayOdds for Wear OS puts your next flight, trip countdown, tonight's hotel and your shortlist on your watch, with a Tile and a watch face countdown.

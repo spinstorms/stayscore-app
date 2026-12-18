@@ -14,7 +14,7 @@ COSA PUOI FARE
 • Mostra al tassista l'indirizzo del tuo hotel nella lingua locale
 
 PENSATA PER GLI SCHERMI GRANDI E MODALITÀ SCURA
-Creata per pieghevoli e tablet oltre che per smartphone: confronti fianco a fianco e Insights a due colonne su pieghevole aperto, barra laterale su Pixel Fold, layout completo su tablet e Modalità Scura integrale.
+Creata per pieghevoli e tablet oltre che per smartphone: confronti fianco a fianco e Insights a due colonne su pieghevole aperto, barra laterale su Galaxy Z Fold / Pixel Fold, layout completo su tablet e Modalità Scura integrale.
 
 AL TUO POLSO
 StayOdds per Wear OS porta sull'orologio il tuo prossimo volo, il conto alla rovescia del viaggio, l'hotel di stasera e la tua selezione, con un Riquadro e il conto alla rovescia sul quadrante.
