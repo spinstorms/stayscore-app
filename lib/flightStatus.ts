@@ -65,6 +65,7 @@ function withDelayTimes(l: LiveFlight | null): LiveFlight | null {
 
 export async function fetchLiveFlight(carrier: string | undefined, date: string | undefined, depart: Date | undefined, arrive?: Date): Promise<LiveFlight | null> {
   await loadManual();
+  await absorbLiveActivity();
   const flight = normaliseFlightNumber(carrier);
   return withManual(withDelayTimes(await fetchLiveFlightRaw(carrier, date, depart, arrive)), flight && date ? `${flight}|${date}` : '');
 }
@@ -170,8 +171,40 @@ async function fetchLiveFlightRaw(carrier: string | undefined, date: string | un
 
 /** The last live answer already saved for this flight (no network), or null. For widget snapshots built in sync code. */
 /** Read the saved answers from the phone before something synchronous needs cachedLiveFlight (the widgets) */
+/**
+ * N168: on plane messaging Wi-Fi the app can't reach the flight data, but the Lock Screen card keeps getting it from
+ * Supabase through Apple's push service. Take what the card was last pushed (delay, gate, new times, belt) into the
+ * app's saved answer, when it's newer. Does nothing before the build with liveActivityState.
+ */
+async function absorbLiveActivity(): Promise<void> {
+  try {
+    const b = (require('./widgetSync') as typeof import('./widgetSync')).getNativeBridgeForFlights?.() as { liveActivityState?: () => string | null } | null;
+    const raw = b?.liveActivityState?.();
+    if (!raw) return;
+    const st = JSON.parse(raw) as { pushedAt?: number; delayMinutes?: number; departNew?: string; arriveNew?: string; gate?: string; baggage?: string; arriveTerminal?: string; cancelled?: boolean };
+    const cur = JSON.parse((await AsyncStorage.getItem('stayodds_live_payload_v1')) || 'null') as { flightNumber?: string; flightDate?: string } | null;
+    const flight = normaliseFlightNumber(cur?.flightNumber);
+    if (!st.pushedAt || !flight || !cur?.flightDate) return;
+    const cache = await load();
+    const key = `${flight}|${cur.flightDate}`;
+    const hit = cache[key];
+    if (!hit?.data || hit.at >= st.pushedAt) return;
+    const at = (iso: string | null, clock?: string) => (iso && clock && /^\d{2}:\d{2}$/.test(clock) ? `${iso.slice(0, 11)}${clock}` : iso);
+    const d = hit.data;
+    const data: LiveFlight = {
+      ...d,
+      flightStatus: st.cancelled ? 'cancelled' : d.flightStatus,
+      depart: { ...d.depart, gate: st.gate || d.depart.gate, delay: typeof st.delayMinutes === 'number' ? st.delayMinutes : d.depart.delay, estimated: st.departNew ? at(d.depart.scheduled, st.departNew) : d.depart.estimated },
+      arrive: { ...d.arrive, baggage: st.baggage || d.arrive.baggage, terminal: st.arriveTerminal ? st.arriveTerminal.replace(/^T(?=\d)/, '') : d.arrive.terminal, estimated: st.arriveNew ? at(d.arrive.scheduled, st.arriveNew) : d.arrive.estimated },
+    };
+    cache[key] = { ...hit, at: st.pushedAt, data };
+    AsyncStorage.setItem(CACHE_KEY, JSON.stringify(cache)).catch(() => {});
+  } catch {}
+}
+
 export async function warmLiveFlightCache(): Promise<void> {
   await load().catch(() => undefined);
+  await absorbLiveActivity();
   await loadManual().catch(() => undefined);
 }
 

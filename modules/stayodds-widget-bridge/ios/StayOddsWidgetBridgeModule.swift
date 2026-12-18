@@ -551,6 +551,31 @@ public class StayOddsWidgetBridgeModule: Module {
 
     // Is a StayOdds Live Activity really on the Lock Screen? The app used to trust its own timer, so after the card
     // was swiped away (or the app reinstalled) it still said "Demo flight · live now" with nothing showing.
+    // N168 (Oliver 18 Dec, messaging Wi-Fi): what the running flight card was last pushed (delay, gate, new times,
+    // belt), so the app shows it too when it has no internet of its own on plane Wi-Fi. JSON, or nil.
+    Function("liveActivityState") { () -> String? in
+      #if canImport(ActivityKit)
+      if #available(iOS 16.2, *) {
+        guard let a = Activity<StayOddsTripAttributes>.activities.first(where: { $0.activityState == .active || $0.activityState == .stale }) else { return nil }
+        let c = a.content.state
+        var o: [String: Any] = [:]
+        if let v = c.pushedAt { o["pushedAt"] = v.timeIntervalSince1970 * 1000 }
+        if let v = c.departAt { o["departAt"] = v.timeIntervalSince1970 * 1000 }
+        if let v = c.arriveAt { o["arriveAt"] = v.timeIntervalSince1970 * 1000 }
+        if let v = c.delayMinutes { o["delayMinutes"] = v }
+        if let v = c.departNew { o["departNew"] = v }
+        if let v = c.arriveNew { o["arriveNew"] = v }
+        if let v = c.gate { o["gate"] = v }
+        if let v = c.baggage { o["baggage"] = v }
+        if let v = c.arriveTerminal { o["arriveTerminal"] = v }
+        if let v = c.cancelled { o["cancelled"] = v }
+        guard let data = try? JSONSerialization.data(withJSONObject: o) else { return nil }
+        return String(data: data, encoding: .utf8)
+      }
+      #endif
+      return nil
+    }
+
     Function("liveActivityRunning") { () -> Bool in
       #if canImport(ActivityKit)
       if #available(iOS 16.2, *) {

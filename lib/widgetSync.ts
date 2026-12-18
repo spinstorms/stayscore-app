@@ -1493,6 +1493,13 @@ async function registerLivePush(bridge: NativeBridge, payload: LiveActivityPaylo
           // N140: 1.4.0+ cards (they have the push-to-start function) go stale 15 minutes after a push to hand over to
           // Apple's moving bar; older cards read stale as landed, so they keep the landing time
           shortStale: typeof (bridge as { liveActivityPushToStartToken?: unknown }).liveActivityPushToStartToken === 'function',
+          // so the server can look the flight up itself every 5 minutes and push it over messaging Wi-Fi (Oliver 18 Dec)
+          flightNumber: (p as { flightNumber?: string }).flightNumber ?? null,
+          flightDate: (p as { flightDate?: string }).flightDate ?? null,
+          schedDepartAt: (p as { schedDepartAtMs?: number }).schedDepartAtMs ?? p.departAtMs ?? null,
+          schedArriveAt: (p as { schedArriveAtMs?: number }).schedArriveAtMs ?? p.arriveAtMs ?? null,
+          fromCode: (p as { fromCode?: string }).fromCode ?? null,
+          toCode: (p as { toCode?: string }).toCode ?? null,
         },
         departAt: p.departAtMs ?? null,
         arriveAt: p.arriveAtMs ?? null,
@@ -2028,4 +2035,13 @@ export function setMapLeadingInset(points: number): void {
     return;
   }
   applyLeadingInset(points);
+}
+
+/** the native bridge for lib/flightStatus (N141), without an import cycle */
+export function getNativeBridgeForFlights(): unknown {
+  try {
+    return getNativeBridge();
+  } catch {
+    return null;
+  }
 }
