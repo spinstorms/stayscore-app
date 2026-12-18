@@ -473,6 +473,8 @@ export interface LiveActivityPayload {
   departAtMs?: number;
   arriveAtMs?: number;
   homeArrive?: string;
+  /** the timetable's "12:55 at home", so a later landing moves it (BA612 18 Dec: card said 14:05 there but 12:55 at home) */
+  homeArriveBase?: string;
   imageKey?: string;
   regionKey?: string;
   nights?: number;
@@ -1484,6 +1486,7 @@ async function registerLivePush(bridge: NativeBridge, payload: LiveActivityPaylo
           hasStarlink: Boolean((payload as { hasStarlink?: boolean }).hasStarlink),
           stayOdds: payload.stayOdds ?? null,
           homeArrive: (p as { homeArrive?: string }).homeArrive ?? null,
+          homeArriveBase: (p as { homeArriveBase?: string; homeArrive?: string }).homeArriveBase ?? (p as { homeArrive?: string }).homeArrive ?? null,
           gate: (p as { gate?: string }).gate ?? null,
           // kept by the server once it passes them through (docs/live-activity-push.patch)
           delayMinutes: (p as { delayMinutes?: number }).delayMinutes ?? null,
@@ -1695,7 +1698,19 @@ async function liveFlightChanges(p: LivePayload): Promise<{ changes: Partial<Liv
   // as applyLiveTimes: a late take-off with no landing estimate lands that much later (BA612, 18 Dec)
   const noArr = l.arrive.delay == null && (!l.arrive.estimated || l.arrive.estimated === l.arrive.scheduled);
   const arrDelay = Math.max(0, Math.round(l.arrive.delay ?? 0)) || (noArr && delay >= 15 ? delay : 0);
+  // the home-time landing moves with the landing (it was left on the timetable while the local one moved)
+  const homeBase = p.homeArriveBase ?? p.homeArrive;
+  // how much later than the timetable it lands: the estimate itself when there is one, else the delay
+  const estMin = l.arrive.estimated && l.arrive.scheduled && l.arrive.estimated.length >= 16 && l.arrive.scheduled.length >= 16
+    ? Math.round((Date.parse(`${l.arrive.estimated.slice(0, 16)}:00Z`) - Date.parse(`${l.arrive.scheduled.slice(0, 16)}:00Z`)) / 60000) : null;
+  const landLate = estMin != null && estMin !== 0 ? estMin : arrDelay;
+  const homeMoved = homeBase && /^\d{1,2}:\d{2}/.test(homeBase) ? homeBase.replace(/^(\d{1,2}):(\d{2})/, (_m, h, m) => {
+    const t = (((+h * 60 + +m + landLate) % 1440) + 1440) % 1440;
+    return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
+  }) : undefined;
   const next: Partial<LivePayload> = {
+    ...(homeBase ? { homeArriveBase: homeBase } : {}),
+    ...(homeMoved ? { homeArrive: homeMoved } : {}),
     schedDepartAtMs: schedDep,
     schedArriveAtMs: schedArr,
     delayMinutes: delay >= 5 ? delay : 0,
