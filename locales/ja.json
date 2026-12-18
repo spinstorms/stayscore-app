@@ -1,7 +1,9 @@
 {
  "ios": {
   "CFBundleDisplayName": "StayOdds",
-  "NSLocationWhenInUseUsageDescription": "StayOdds はホテルマップ上に現在地を表示し、近くの高級ホテルを探せるようにします。位置情報は端末の外に送られません。"
+  "NSLocationWhenInUseUsageDescription": "StayOdds はホテルマップ上に現在地を表示し、近くの高級ホテルを探せるようにします。位置情報は端末の外に送られません。",
+  "NSCameraUsageDescription": "StayOddsはカメラを使って、印刷された予約確認書や機内スクリーンのフライトタイマーを読み取り、旅程と着陸時刻を正しく保ちます。画像は端末上で読み取られ、アップロードされることはありません。",
+  "NSPhotoLibraryUsageDescription": "StayOddsは選んだ写真からフライトタイマーを読み取り、着陸時刻を正しく保ちます。写真は端末上で読み取られ、アップロードされることはありません。"
  },
  "android": {
   "app_name": "StayOdds"

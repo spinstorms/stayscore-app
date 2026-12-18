@@ -162,6 +162,14 @@
           "recordAudioAndroid": false,
           "enableBackgroundPlayback": false
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "StayOdds uses the camera to read a printed booking confirmation or the flight timer on the plane's screen, so your trip and landing time stay right. The picture is read on your phone and never uploaded.",
+          "photosPermission": "StayOdds reads the flight timer from a photo you choose, so your landing time stays right. The photo is read on your phone and never uploaded.",
+          "microphonePermission": false
+        }
       ]
     ],
     "experiments": {

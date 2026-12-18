@@ -1,7 +1,9 @@
 {
  "ios": {
   "CFBundleDisplayName": "StayOdds",
-  "NSLocationWhenInUseUsageDescription": "StayOdds 可以在酒店地图上显示你的位置，帮你找到附近的奢华酒店。你的位置信息只保留在设备上。"
+  "NSLocationWhenInUseUsageDescription": "StayOdds 可以在酒店地图上显示你的位置，帮你找到附近的奢华酒店。你的位置信息只保留在设备上。",
+  "NSCameraUsageDescription": "StayOdds 使用相机读取打印的预订确认单或机上屏幕的飞行计时，让你的行程和落地时间保持准确。图片在你的手机上读取，绝不会上传。",
+  "NSPhotoLibraryUsageDescription": "StayOdds 从你选择的照片中读取飞行计时，让你的落地时间保持准确。照片在你的手机上读取，绝不会上传。"
  },
  "android": {
   "app_name": "StayOdds"

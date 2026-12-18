@@ -15,7 +15,7 @@ const path = require('path');
 const { withAndroidManifest, withDangerousMod, withInfoPlist, withStringsXml } = require('@expo/config-plugins');
 
 const CAMERA_TEXT =
-  'StayOdds uses the camera to read a printed booking confirmation, so its flights and hotel dates go straight into your trip. The picture is read on your phone and never uploaded.';
+  "StayOdds uses the camera to read a printed booking confirmation or the flight timer on the plane's screen, so your trip and landing time stay right. The picture is read on your phone and never uploaded.";
 
 // type suffix -> JS route in lib/quickActions.ts; Android link path
 const ACTIONS = [

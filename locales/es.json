@@ -1,7 +1,9 @@
 {
  "ios": {
   "CFBundleDisplayName": "StayOdds",
-  "NSLocationWhenInUseUsageDescription": "StayOdds puede mostrar dónde estás en el mapa de hoteles para que encuentres hoteles de lujo cerca. Tu ubicación no sale de tu dispositivo."
+  "NSLocationWhenInUseUsageDescription": "StayOdds puede mostrar dónde estás en el mapa de hoteles para que encuentres hoteles de lujo cerca. Tu ubicación no sale de tu dispositivo.",
+  "NSCameraUsageDescription": "StayOdds usa la cámara para leer una confirmación de reserva impresa o el contador de vuelo de la pantalla del avión, para que tu viaje y tu hora de llegada estén al día. La imagen se lee en tu teléfono y nunca se sube.",
+  "NSPhotoLibraryUsageDescription": "StayOdds lee el contador de vuelo de la foto que elijas, para que tu hora de llegada esté al día. La foto se lee en tu teléfono y nunca se sube."
  },
  "android": {
   "app_name": "StayOdds"

@@ -1,7 +1,9 @@
 {
  "ios": {
   "CFBundleDisplayName": "StayOdds",
-  "NSLocationWhenInUseUsageDescription": "StayOdds dapat menampilkan lokasimu di peta hotel agar kamu menemukan hotel mewah di dekatmu. Lokasimu tetap di perangkatmu."
+  "NSLocationWhenInUseUsageDescription": "StayOdds dapat menampilkan lokasimu di peta hotel agar kamu menemukan hotel mewah di dekatmu. Lokasimu tetap di perangkatmu.",
+  "NSCameraUsageDescription": "StayOdds memakai kamera untuk membaca konfirmasi pemesanan cetak atau penghitung waktu penerbangan di layar pesawat, agar perjalanan dan waktu mendarat Anda tetap tepat. Gambar dibaca di ponsel Anda dan tidak pernah diunggah.",
+  "NSPhotoLibraryUsageDescription": "StayOdds membaca penghitung waktu penerbangan dari foto yang Anda pilih, agar waktu mendarat tetap tepat. Foto dibaca di ponsel Anda dan tidak pernah diunggah."
  },
  "android": {
   "app_name": "StayOdds"

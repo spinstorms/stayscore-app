@@ -299,8 +299,8 @@ export function DelayChips({ carrier, date, liveDelay, light, inAir, arriveMs, s
               // N173 (next build): photograph the screen, or pick a screenshot, and read it on the phone
               ...(scanAvailable()
                 ? [
-                    chipA(t('Scan the screen'), () => void scanFlightTimer('camera', arriveMs, arriveClock).then((r) => r && setManualLanding(carrier, date, r, schedArriveMs).then(() => { bump((x) => x + 1); setOpen(false); }))),
-                    chipA(t('From a photo'), () => void scanFlightTimer('library', arriveMs, arriveClock).then((r) => r && setManualLanding(carrier, date, r, schedArriveMs).then(() => { bump((x) => x + 1); setOpen(false); }))),
+                    chipA(t('Scan the screen'), () => void scanFlightTimer('camera', arriveMs, arriveClock).then((r) => { if (r != null) void setManualLanding(carrier, date, r, schedArriveMs).then(() => { bump((x) => x + 1); setOpen(false); }); })),
+                    chipA(t('From a photo'), () => void scanFlightTimer('library', arriveMs, arriveClock).then((r) => { if (r != null) void setManualLanding(carrier, date, r, schedArriveMs).then(() => { bump((x) => x + 1); setOpen(false); }); })),
                   ]
                 : []),
               ...(mineLand != null ? [chipA(t('Use the flight data'), () => moveLanding(null))] : []),
