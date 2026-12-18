@@ -3863,14 +3863,10 @@ struct StayOddsWidgetBundle: WidgetBundle {
     ShortlistWatchlistWidget()
     LatestFilmedWidget()
     HeadToHeadWidget()
-    // N172: on iOS 26 the flight widgets also reload from Supabase's WidgetKit pushes (same kinds, so never twice)
-    if #available(iOS 26.0, *) {
-      NextLegWidgetPush()
-      FlightBoardWidgetPush()
-    } else {
-      NextLegWidget()
-      FlightBoardWidget()
-    }
+    // N172: on iOS 26 the flight widgets also reload from Supabase's WidgetKit pushes (one widget of each kind:
+    // the choice is made inside NextLegWidgetAuto / FlightBoardWidgetAuto)
+    NextLegWidgetAuto()
+    FlightBoardWidgetAuto()
     TripWeatherWidget()
     PassportWidget()
     PriceWatchWidget()
@@ -4642,4 +4638,26 @@ struct NextLegWidgetPush: Widget {
 @available(iOS 26.0, *)
 struct FlightBoardWidgetPush: Widget {
   var body: some WidgetConfiguration { FlightBoardWidget().body.pushHandler(StayOddsWidgetPushHandler.self) }
+}
+
+/// N172: the push version on iOS 26, the plain one before. The widget list takes no if/else, but a widget body with an
+/// explicit `return` in each branch of an `#available` check does (Swift's opaque-type availability rule).
+struct NextLegWidgetAuto: Widget {
+  var body: some WidgetConfiguration {
+    if #available(iOS 26.0, *) {
+      return NextLegWidget().body.pushHandler(StayOddsWidgetPushHandler.self)
+    } else {
+      return NextLegWidget().body
+    }
+  }
+}
+
+struct FlightBoardWidgetAuto: Widget {
+  var body: some WidgetConfiguration {
+    if #available(iOS 26.0, *) {
+      return FlightBoardWidget().body.pushHandler(StayOddsWidgetPushHandler.self)
+    } else {
+      return FlightBoardWidget().body
+    }
+  }
 }

@@ -17,7 +17,7 @@ android {
         applicationId "com.stayodds.app"
         minSdk 30
         targetSdk 36
-        versionCode 900000000 + parts[0] * 100000 + parts[1] * 1000 + parts[2] * 10 + 3 // +3: third watch-only rebuild of 1.4.9 (remove at 1.5.0)
+        versionCode 900000000 + parts[0] * 100000 + parts[1] * 1000 + parts[2] * 10
         versionName appVersion
     }
     buildTypes {
