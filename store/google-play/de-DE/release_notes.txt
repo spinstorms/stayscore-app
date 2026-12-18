@@ -1,9 +1,4 @@
-Neu in StayOdds 1.4.9:
-• StayOdds für Wear OS: Flug, Reise-Countdown und Hotels auf der Uhr, mit Kachel und Countdown-Zifferblatt
-• Bei jedem Öffnen begrüßt dich ein Top-Hotel
-• Flughafen-Countdown mit echter Fahrzeit
-• Dein Gepäck: jede Tasche samt Tracker bei deiner Reise
-• Warum dieser Score? auf jeder Hotelseite
-• Höher oder niedriger, ein Hotel-Ratespiel
-• Größere Fotokarten und farbige Hintergründe in Mein Widget
-• Klarere TalkBack-Labels, ruhigere Bildschirme mit „Animationen entfernen“
+Neu in StayOdds 1.5.0:
+• Flug-Hinweise im kostenlosen Messaging-WLAN an Bord: Verspätungen, Gate-Änderungen, neue Landezeiten und dein Gepäckband erreichen dein Handy
+• Fotografiere den Flug-Timer am Sitzbildschirm, und StayOdds stellt deine Landezeit ein. Das Foto wird auf dem Handy gelesen und nie hochgeladen
+• Wear OS: Tippe auf „Wir haben Verspätung“ (+15, +30 oder +60 Min.), und Uhr und Handy übernehmen die neuen Zeiten

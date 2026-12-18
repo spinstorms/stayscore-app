@@ -1,9 +1,4 @@
-Yang baru di StayOdds 1.4.9:
-• StayOdds untuk Wear OS: penerbangan dan hotel di jam tangan, dengan Kartu dan hitung mundur di tampilan jam
-• Hotel berskor top menyambutmu tiap buka aplikasi
-• Hitung mundur bandara dengan waktu tempuh nyata
-• Tasmu: tiap tas dan pelacaknya di perjalanan
-• Kenapa skor ini? di tiap halaman hotel
-• Lebih Tinggi atau Rendah, game tebak hotel
-• Kartu foto lebih besar & latar berwarna di Widget saya
-• Label TalkBack lebih jelas, layar lebih tenang dengan Hapus animasi
+Baru di StayOdds 1.5.0:
+• Peringatan penerbangan lewat Wi‑Fi pesan gratis di pesawat: keterlambatan, perubahan gerbang, waktu mendarat baru, dan sabuk bagasi tetap sampai ke ponsel
+• Foto timer penerbangan di layar kursi dan StayOdds mengatur waktu mendarat. Foto dibaca di ponsel dan tidak pernah diunggah
+• Wear OS: ketuk Kami terlambat (+15, +30, atau +60 mnt) dan jam serta ponsel pindah ke waktu baru

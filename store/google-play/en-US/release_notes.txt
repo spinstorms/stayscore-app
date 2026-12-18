@@ -1,9 +1,4 @@
-New in StayOdds 1.4.9:
-• StayOdds for Wear OS: your flight, trip countdown and hotels on your watch, with a Tile and watch face countdown
-• A top-scoring hotel greets you whenever you open the app
-• Airport countdown with the real drive time
-• Your bags: keep each bag and its tracker with your trip
-• Why this score? on every hotel page
-• Higher or Lower, a hotel guessing game
-• Bigger photo cards and color backgrounds in My Widget
-• Clearer TalkBack labels, calmer screens with Remove animations
+New in StayOdds 1.5.0:
+• Flight alerts on the plane's free messaging Wi-Fi: delays, gate changes, new landing times and your bag belt still reach your phone, and the flight notification keeps up
+• Photograph the seat-back flight timer and StayOdds sets your landing time. The photo is read on your phone and never uploaded
+• Wear OS: tap We're delayed (+15, +30 or +60 min) and your watch and phone both move to the new times

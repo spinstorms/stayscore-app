@@ -1,9 +1,4 @@
-Novedades en StayOdds 1.4.9:
-• StayOdds para Wear OS: tu vuelo y hoteles en el reloj, con tarjeta y esfera con cuenta atrás
-• Un hotel top te recibe al abrir la app
-• Cuenta atrás al aeropuerto con el tiempo real en coche
-• Tus maletas: cada una con su localizador en tu viaje
-• ¿Por qué esta puntuación? en cada hotel
-• Más alto o más bajo, un juego de adivinar hoteles
-• Fotos más grandes y fondos de color en Mi widget
-• TalkBack más claro, pantallas más calmadas con Quitar animaciones
+Novedades de StayOdds 1.5.0:
+• Avisos de vuelo con el Wi‑Fi gratuito de mensajería del avión: retrasos, cambios de puerta, nuevas horas de aterrizaje y tu cinta de equipaje llegan a tu móvil
+• Haz una foto del temporizador de vuelo del asiento y StayOdds ajusta tu hora de aterrizaje. La foto se lee en el móvil y nunca se sube
+• Wear OS: toca «Vamos con retraso» (+15, +30 o +60 min) y reloj y móvil pasan a las nuevas horas
