@@ -88,10 +88,10 @@ Oliver's call (19 Dec): keep both complications (Next leg = whole journey incl. 
 landing; Flight board = one flight's gate, delays and belt), but when flying they show exactly the same thing.
 Files: `targets/watch-widgets/StayOddsWatchWidgets.swift` (`InAirComplication`, used by Next leg and Flight board),
 `targets/wear/src/main/java/com/stayodds/app/wear/ComplicationServices.kt` (Flight board AIR = Next leg AIR).
-- [ ] Apple Watch, every family (rectangular, circular, corner, inline): Next leg and Flight board identical in the air: airline logo (full-colour faces) + small plane, flight number, time left counting down, "TOS → WAW lands 18:50", progress bar.
-- [ ] Both landing times on both complications: destination local and the home clock from the app's home time zone, e.g. "TOS → WAW  18:50 · 17:50 UK" (inline: "LO 492 · lands 18:50 (17:50 UK)"). Home time hidden only when it equals the local one. Check it fits on 41 mm and 49 mm (minimumScaleFactor 0.7). Mockup: artboard F in the "StayOdds Live Activity redesign" canvas.
-- [ ] Wear OS: same for both (plane icon, time left, route + both landing times, green ring).
-- [ ] Status colours on both complications (plane, flight number, bar, ring): green on time, amber 15+ min late, red 45+ min late or cancelled, the same rule as lib/flightColors.ts. Try a delayed flight in the simulator.
+- [x] Apple Watch, every family (rectangular, circular, corner, inline): Next leg and Flight board identical in the air: airline logo (full-colour faces) + small plane, flight number, time left counting down, "TOS → WAW lands 18:50", progress bar.
+- [x] Both landing times on both complications: destination local and the home clock from the app's home time zone, e.g. "TOS → WAW  18:50 · 17:50 UK" (inline: "LO 492 · lands 18:50 (17:50 UK)"). Home time hidden only when it equals the local one. Check it fits on 41 mm and 49 mm (minimumScaleFactor 0.7). Mockup: artboard F in the "StayOdds Live Activity redesign" canvas.
+- [x] Wear OS: same for both (plane icon, time left, route + both landing times, green ring).
+- [x] Status colours on both complications (plane, flight number, bar, ring): green on time, amber 15+ min late, red 45+ min late or cancelled, the same rule as lib/flightColors.ts. Try a delayed flight in the simulator.
 - [ ] These are complications only: the Live Activity (Lock Screen card, Dynamic Island, the Watch Smart Stack copy of the card) is untouched.
 - [ ] Both update over plane messaging Wi-Fi: check how pushed times reach the watch (N170 manual delay, N171/N175 Live Activity card store on the phone). Both complications read the same `SnapshotStore`, so a fix must reach that store; if the watch can't get pushed times while the phone app sleeps, find the free route (WidgetKit push on watchOS, or the phone forwarding the Live Activity push) and add it to the next build.
 
@@ -106,6 +106,14 @@ Files: `components/trips/TripFlightCard.tsx` (new), `components/TripsBuilderScre
 - [ ] Trip area: every flight with a number shows as the dark airline-logo card (one per flight; LO 492 and LO 1285 as two cards under "GOING HOME · 19 DEC"), status dot in the flight colour, tap opens Flights. "Connection" and "Change" buttons work; swipe to remove still works. Legs without a flight number (boats, drives, flights with no number) keep the old slim row.
 - [ ] Your bags in the trip planner: one line "On LO 492 + LO 1285 to LHR" (the cards are just above, never twice on one screen). Elsewhere (no trip area above) it shows the flight cards. After landing at a connection the bag reminder follows the next flight; "Landed? Check your bags" is for the final landing.
 - [ ] Phone, Duo folded/open, iPad, Android, Pixel Fold, light and dark mode.
+
+## 15. Done 19 Dec evening (Claude Code on the Mac)
+- [x] Simulator-checked: Apple Watch complication on Ultra 4 49 mm and Series 12 42 mm (LOT logo, amber plane at about 27%, "22:52 WAW", "21:52 UK"); Wear OS flight card "21:52 at home", amber plane and "In the air". Screenshots sent to Oliver.
+- [x] N179 moving plane on watch complications (timeline entries every few minutes), N180 Lock Screen columns with no lines + home time under the route, N181 home time and flight colour in both watch apps, N182 watch apps open on the flight while travelling, N183 Android 16 Live Update permission. All in 1.5.1.
+- [x] OTA: Android starts the live flight notification by itself within 12 h of take-off (it only started from a tap before, so LO 1285 was never tracked).
+- [x] OTA: trip heading "GETTING THERE · …" no longer cut off on the folded Duo (wraps; narrow columns get round + and pencil buttons); open Duo flight card X in its own strip, never over the GATE badge.
+- [ ] Android phone: check the automatic flight notification on a real flight (Pixel Fold emulator only had a 1.4.9 release without a flight in the next 12 h).
+- [ ] Google Wallet publishing access: business profile filled in, waiting for Oliver's support phone number, then the request (helper session).
 
 ## Not done yet (ideas waiting for Oliver)
 Oliver (19 Dec): no total redesign. The current Live Activity, Dynamic Island and widgets work; only small changes. Check everything in the simulator before suggesting more.
