@@ -65,14 +65,15 @@ export function StopControls({
       {paid}
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6, flexWrap: 'wrap' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, borderWidth: 1, borderColor: c.btnBorder, backgroundColor: c.btnBg, paddingHorizontal: 4, paddingVertical: 3 }}>
-          <Pressable onPress={tap(() => onNights(-1))} hitSlop={6} accessibilityRole="button" accessibilityLabel={t('One night fewer')} style={{ width: 26, height: 26, alignItems: 'center', justifyContent: 'center' }}>
-            <Ionicons name="remove" size={15} color={c.ink} />
+          <Pressable onPress={tap(() => onNights(-1))} hitSlop={6} accessibilityRole="button" accessibilityLabel={t('One night fewer')} style={{ width: 38, height: 38, alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name="remove" size={20} color={c.ink} />
           </Pressable>
-          <Text style={{ color: c.ink, fontSize: 13, fontWeight: '800', minWidth: 62, textAlign: 'center' }}>
+          {/* bigger, so changing the nights is easy to find and tap (Oliver 19 Dec: "how do I edit the length of my trip") */}
+          <Text style={{ color: c.ink, fontSize: 15, fontWeight: '800', minWidth: 74, textAlign: 'center' }}>
             {nights === 1 ? t('1 night') : t('{n} nights', { n: nights })}
           </Text>
-          <Pressable onPress={tap(() => onNights(1))} hitSlop={6} accessibilityRole="button" accessibilityLabel={t('One night more')} style={{ width: 26, height: 26, alignItems: 'center', justifyContent: 'center' }}>
-            <Ionicons name="add" size={15} color={c.ink} />
+          <Pressable onPress={tap(() => onNights(1))} hitSlop={6} accessibilityRole="button" accessibilityLabel={t('One night more')} style={{ width: 38, height: 38, alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name="add" size={20} color={c.ink} />
           </Pressable>
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>

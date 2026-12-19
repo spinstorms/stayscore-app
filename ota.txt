@@ -740,3 +740,4 @@ Trip map: the airport-to-hotel line is orange and tappable for public transport,
 18 Dec 2026: Directions: Go gives live directions inside StayOdds (follows you on the map, next turn and how far to it, time left, a new way if you leave the route, screen kept on); Start in Maps stays for voice and CarPlay
 18 Dec 2026: Map: Around you: when you're out away from your hotel, Around shows places near where you are (food, sights, coffee), with a switch back to the hotel; trip map gets a What's around you button
 2026-12-19T02:01Z Add a flight: Warsaw and 300 more airports, no guessed home airport, typing a new airport clears the old results, sheets clear of the Duo rail
+2026-12-19T02:05Z Every airport in the world (7,900 with codes) in Add a flight search; bigger nights stepper on each stop

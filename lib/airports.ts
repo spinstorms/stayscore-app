@@ -3,6 +3,22 @@
  * Coordinates are approximate airport centres. A code not listed simply isn't drawn.
  */
 import { MORE_AIRPORTS as M } from './airportsMore';
+import { WORLD_AIRPORTS, WORLD_TZ } from './airportsWorld';
+
+/** Every airport in the world with an IATA code (Oliver 19 Dec 2026: "any airport code or any city in the world"),
+ *  read from the bundled list the first time it's needed. A and M keep their own hand-written names. */
+type WorldAp = { lat: number; lng: number; name: string; country: string; tz?: string };
+let WORLD: Record<string, WorldAp> | null = null;
+function world(): Record<string, WorldAp> {
+  if (WORLD) return WORLD;
+  const w: Record<string, WorldAp> = {};
+  for (const line of WORLD_AIRPORTS.split('\n')) {
+    const [c, la, ln, name, country, tz] = line.split('|');
+    if (c) w[c] = { lat: Number(la), lng: Number(ln), name, country, tz: tz ? WORLD_TZ[Number(tz)] : undefined };
+  }
+  WORLD = w;
+  return w;
+}
 
 const A: Record<string, [number, number, string]> = {
   // United Kingdom & Ireland
@@ -201,6 +217,8 @@ export function airportByCode(code?: string | null): Airport | null {
   if (a) return { code: c, lat: a[0], lng: a[1], name: a[2] };
   const m = M[c];
   if (m) return { code: c, lat: m[0], lng: m[1], name: m[2] };
+  const w = world()[c];
+  if (w) return { code: c, lat: w.lat, lng: w.lng, name: w.name };
   const x = EXTRA[c];
   return x ? { code: c, lat: x.lat, lng: x.lng, name: x.name } : null;
 }
@@ -226,7 +244,7 @@ const COUNTRY_TZ: Record<string, string> = {
 /** Remember an airport we didn't bundle, with its time zone when the country has just one. */
 export function registerAirport(code: string, lat: number, lng: number, name: string, countryIso?: string): void {
   const c = code.trim().toUpperCase();
-  if (!/^[A-Z]{3}$/.test(c) || A[c] || M[c]) return;
+  if (!/^[A-Z]{3}$/.test(c) || A[c] || M[c] || world()[c]) return;
   EXTRA[c] = { lat, lng, name, tz: countryIso ? COUNTRY_TZ[countryIso.toUpperCase()] : undefined };
 }
 
@@ -345,7 +363,7 @@ const TZ: Record<string, string> = {
 export function airportTimeZone(code?: string | null): string | null {
   if (!code) return null;
   const c = code.trim().toUpperCase();
-  return TZ[c] ?? M[c]?.[3] ?? EXTRA[c]?.tz ?? null;
+  return TZ[c] ?? M[c]?.[3] ?? EXTRA[c]?.tz ?? world()[c]?.tz ?? null;
 }
 
 /** The airport's country (two-letter code) from its time zone, for the Passport's round flags (Oliver 15 Dec). */
@@ -473,8 +491,12 @@ export function searchAirports(query: string, limit = 5): Airport[] {
   const all: [string, number, number, string][] = [
     ...Object.entries(A).map(([c, [la, ln, n]]) => [c, la, ln, n] as [string, number, number, string]),
     ...Object.entries(M).map(([c, [la, ln, n]]) => [c, la, ln, n] as [string, number, number, string]),
-    ...Object.entries(EXTRA).map(([c, x]) => [c, x.lat, x.lng, x.name] as [string, number, number, string]),
   ];
+  const seen = new Set(all.map((x) => x[0]));
+  // the rest of the world after the main airports, so "London" still puts Heathrow first
+  for (const [c, w] of Object.entries(world())) if (!seen.has(c)) { seen.add(c); all.push([c, w.lat, w.lng, w.name]); }
+  for (const [c, x] of Object.entries(EXTRA)) if (!seen.has(c)) all.push([c, x.lat, x.lng, x.name]);
+  const main = new Set([...Object.keys(A), ...Object.keys(M)]);
   for (const [code, lat, lng, name] of all) {
     const n = fold(name);
     let score = -1;
@@ -486,6 +508,7 @@ export function searchAirports(query: string, limit = 5): Airport[] {
     if (score < 0) continue;
     // a city's main airport before its smaller ones
     score -= (SECONDARY_KM[code] ?? 0) / 10;
+    if (score > 0 && score < 100 && main.has(code)) score = Math.min(99, score + 25);
     out.push({ a: { code, lat, lng, name }, score });
   }
   return out.sort((x, y) => y.score - x.score || x.a.name.length - y.a.name.length).slice(0, limit).map((x) => x.a);
