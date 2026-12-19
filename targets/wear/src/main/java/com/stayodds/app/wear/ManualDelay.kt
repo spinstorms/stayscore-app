@@ -73,6 +73,9 @@ object ManualDelay {
                 for (i in 0 until arr.length()) {
                     val o = arr.optJSONObject(i) ?: continue
                     val want = m.optJSONObject(key(o.optString("flightCode")))?.optInt("minutes", 0) ?: 0
+                    // a delay you set only holds until 45 min after the delayed departure, then the flight data takes
+                    // over, so it never holds a flight that's gone (Oliver 19 Dec: Next leg stuck on LO 492)
+                    if (o.has("departureEpochMs") && !o.isNull("departureEpochMs") && System.currentTimeMillis() > o.optDouble("departureEpochMs") + (want + 45) * 60_000.0) continue
                     val extra = want - o.optInt("delayMinutes", 0)
                     if (extra <= 0) continue
                     for (k in listOf("departureEpochMs", "arrivalEpochMs")) if (o.has(k) && !o.isNull(k)) o.put(k, o.optDouble(k) + extra * 60_000.0)
@@ -82,8 +85,9 @@ object ManualDelay {
             }
             root.optJSONObject("flightBoard")?.let { b ->
                 val want = m.optJSONObject(key(b.optString("flightCode")))?.optInt("minutes", 0) ?: 0
+                val gone = b.has("departEpochMs") && !b.isNull("departEpochMs") && System.currentTimeMillis() > b.optDouble("departEpochMs") + (want + 45) * 60_000.0
                 val extra = want - b.optInt("delayMinutes", 0)
-                if (extra > 0) {
+                if (extra > 0 && !gone) {
                     if (b.isNull("departWas") || !b.has("departWas")) b.put("departWas", b.opt("departTime"))
                     if (b.isNull("arriveWas") || !b.has("arriveWas")) b.put("arriveWas", b.opt("arriveTime"))
                     for (k in listOf("departEpochMs", "arriveEpochMs")) if (b.has(k) && !b.isNull(k)) b.put(k, b.optDouble(k) + extra * 60_000.0)

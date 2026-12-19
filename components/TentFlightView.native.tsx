@@ -343,6 +343,27 @@ function planeHeading(path: { lat: number; lng: number }[], progress: number): n
   return ((Math.round(deg / 10) * 10) % 360 + 360) % 360;
 }
 
+/** The phone's GPS fix every 30 s while in the air, if location is allowed (no internet needed; a fix can take a few
+ * minutes by a window). Null until there is one. */
+function useGpsFix(on: boolean): { lat: number; lng: number; at: number } | null {
+  const [fix, setFix] = useState<{ lat: number; lng: number; at: number } | null>(null);
+  useEffect(() => {
+    if (!on) return;
+    let stop = false;
+    const nearby = require('../lib/nearby') as typeof import('../lib/nearby');
+    const look = async () => {
+      const st = await nearby.getLocationStatus().catch(() => 'unavailable');
+      if (st !== 'whenInUse' && st !== 'always') return;
+      const loc = await Promise.race([nearby.getCurrentLocation(), new Promise<null>((r) => setTimeout(() => r(null), 25000))]).catch(() => null);
+      if (!stop && loc) setFix({ lat: loc.lat, lng: loc.lng, at: Date.now() });
+    };
+    void look();
+    const id = setInterval(() => void look(), 30000);
+    return () => { stop = true; clearInterval(id); };
+  }, [on]);
+  return on ? fix : null;
+}
+
 /** The plane marker as a picture: the green rounded square (with the flight code beside it on Android, as before) and
  * the plane inside turned to `heading`. Map markers can't be rotated in expo-maps, so the glyph is turned and captured. */
 const planeIconCache = new Map<string, ImageRef>();
@@ -376,9 +397,11 @@ function usePlaneIcon(heading: number, bg: string, label: string): { icon: Image
       <View ref={ref} collapsable={false} style={{ padding: 4, alignSelf: 'flex-start', backgroundColor: 'transparent' }}>
         {/* white plate, plane in the flight colour, ring in the flight colour: the plane stands out from the flown line
             in the same colour (Oliver 13 Dec: "orange line and orange plane meld into one") */}
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, height: 28, minWidth: 28, paddingHorizontal: label ? 7 : 0, justifyContent: 'center', borderRadius: label ? 14 : 8, backgroundColor: '#FFFFFF', borderWidth: 2.5, borderColor: bg, shadowColor: '#000', shadowOpacity: 0.35, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 4 }}>
-          <Ionicons name="airplane" size={16} color="#1B1A17" style={{ transform: [{ rotate: `${heading - 90}deg` }] }} />
-          {label ? <Text style={{ color: '#1B1A17', fontSize: 13, fontWeight: '800' }} numberOfLines={1}>{label}</Text> : null}
+        {/* a plane on a circle in the flight colour with a white rim, no box (Oliver 19 Dec, LO 1285: "a plane on a
+            circle or even just the plane outline, it doesn't need to be in a box"); the rim keeps it apart from the line */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, height: 30, minWidth: 30, paddingHorizontal: label ? 8 : 0, justifyContent: 'center', borderRadius: 15, backgroundColor: bg, borderWidth: 2.5, borderColor: '#FFFFFF', shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 4 }}>
+          <Ionicons name="airplane" size={17} color="#FFFFFF" style={{ transform: [{ rotate: `${heading - 90}deg` }] }} />
+          {label ? <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '800' }} numberOfLines={1}>{label}</Text> : null}
         </View>
       </View>
     </View>
@@ -997,21 +1020,39 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
   const score = stay ? computeStayOdds(stay).greatStayOdds : null;
 
   const path = useMemo(() => (from && to ? smoothFlightPath({ lat: from.lat, lng: from.lng }, { lat: to.lat, lng: to.lng }) : []), [from, to]);
-  const plane = path.length >= 2 ? alongRoute(path, progress) : null;
+  // the phone's own GPS, which works on a plane without internet, puts the plane where it really is when it gets a fix
+  // near the route (Oliver 19 Dec on LO 1285); otherwise, or while looking back or ahead in time, the timetable does
+  const gps = useGpsFix(stage === 'air' && !active.demo);
+  const gpsOn = useMemo(() => {
+    if (!gps || lookMs !== 0 || path.length < 2 || now - gps.at > 3 * 60000) return null;
+    const legs = path.slice(1).map((p, k) => distKm(path[k], p));
+    const total = legs.reduce((a, x) => a + x, 0);
+    let best = Infinity, bestAt = 0, run = 0;
+    path.forEach((p, k) => {
+      const d = distKm(p, gps);
+      if (d < best) { best = d; bestAt = run; }
+      if (k < legs.length) run += legs[k];
+    });
+    // a fix far off the route, or still at the departure airport (a cached ground fix), isn't the plane
+    if (best > 250 || (from && distKm(gps, from) < 25 && now - dep > 20 * 60000)) return null;
+    return { at: { lat: gps.lat, lng: gps.lng }, progress: Math.max(0, Math.min(1, bestAt / Math.max(1, total))) };
+  }, [gps, lookMs, path, now, from, dep]);
+  const routeProgress = gpsOn?.progress ?? progress;
+  const plane = gpsOn ? gpsOn.at : path.length >= 2 ? alongRoute(path, progress) : null;
   // the plane faces along the route where it is now (Oliver 11 Dec: it always pointed east on a north-west to south-east line)
-  const heading = useMemo(() => planeHeading(path, progress), [path, progress]);
+  const heading = useMemo(() => planeHeading(path, routeProgress), [path, routeProgress]);
   // flown part coral, the rest white: split the path at the plane
   // the path point just behind the plane, by distance (as alongRoute places it), not by point count
   const planeSeg = useMemo(() => {
     if (path.length < 2) return 0;
     const legs = path.slice(1).map((p, k) => distKm(path[k], p));
-    let want = Math.min(1, Math.max(0, progress)) * legs.reduce((a, x) => a + x, 0);
+    let want = Math.min(1, Math.max(0, routeProgress)) * legs.reduce((a, x) => a + x, 0);
     for (let k = 0; k < legs.length; k++) {
       if (want <= legs[k]) return k;
       want -= legs[k];
     }
     return legs.length - 1;
-  }, [path, progress]);
+  }, [path, routeProgress]);
   const split = useMemo(() => {
     if (!plane || path.length < 2) return { flown: [], ahead: path };
     return { flown: [...path.slice(0, planeSeg + 1), plane], ahead: [plane, ...path.slice(planeSeg + 1)] };
@@ -1182,7 +1223,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
   // the plane sits at `progress` of the path's LENGTH (alongRoute), so what's left is the rest of that length. Counting
   // from the point at progress × the number of points made it climb while the plane moved (5,707 then 5,709, 5,711 mi)
   const pathKm = useMemo(() => path.slice(1).reduce((km, p, k) => km + distKm(path[k], p), 0), [path]);
-  const remainingKm = plane && path.length >= 2 ? Math.max(0, pathKm * (1 - progress)) : null;
+  const remainingKm = plane && path.length >= 2 ? Math.max(0, pathKm * (1 - routeProgress)) : null;
   // the demo shows the trip's own TG917 clocks (21:35 to 15:00, moved by a delay) at every stage, like its Lock Screen
   // card and widget: worked out from each stage's replayed times they changed every stage (retest 12 Dec)
   const demoLeg = active.demo ? SHOWCASE_DEMO_META.arrivalLeg : null;

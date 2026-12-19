@@ -346,6 +346,13 @@ export function TripRouteMap({
     }
     return [...seen.values()];
   }, [journeys]);
+  // where a flight meets a ground transfer (TOS airport to the Moxy): the airport's label stands at that join on every
+  // map, the trip card's too, so the lines meet at a named stop instead of a rough corner (Oliver 19 Dec)
+  const junctionPins = useMemo(() => {
+    const flightCodes = new Set(journeys.filter((j) => j.kind === 'flight').flatMap((j) => [j.from.code, j.to.code]).filter(Boolean));
+    const groundCodes = new Set(journeys.filter((j) => j.kind !== 'flight').flatMap((j) => [j.from.code, j.to.code]).filter(Boolean));
+    return airportPins.filter((p) => p.code && flightCodes.has(p.code) && groundCodes.has(p.code));
+  }, [airportPins, journeys]);
 
   const bounds = useMemo(() => {
     // Home map with hotel cards: a trip spread across countries (e.g. Bangkok → Bali → Maldives) would zoom out to the
@@ -1640,7 +1647,7 @@ export function TripRouteMap({
               textColor: '#FFFFFF',
               anchor: { x: 0.5, y: 0.5 },
             })),
-            ...(routeOnly ? [] : airportPins).filter((p) => !hiddenIds.has(`airport:${p.code}`)).map((p) => ({
+            ...(routeOnly ? junctionPins : airportPins).filter((p) => !hiddenIds.has(`airport:${p.code}`)).map((p) => ({
               id: `airport:${p.code}`,
               coordinates: { latitude: p.lat, longitude: p.lng },
               text: glance ? p.code : `✈ ${p.code}`,
@@ -1766,7 +1773,7 @@ export function TripRouteMap({
                   zIndex: 20 + i,
                 };
               }),
-            ...(routeOnly ? [] : airportPins).filter((p) => !hiddenIds.has(`airport:${p.code}`) && pillIcons[`airport:${p.code}`]).map((p) => ({
+            ...(routeOnly ? junctionPins : airportPins).filter((p) => !hiddenIds.has(`airport:${p.code}`) && pillIcons[`airport:${p.code}`]).map((p) => ({
               id: `airport:${p.code}`,
               coordinates: { latitude: p.lat, longitude: p.lng },
               title: `✈ ${p.code}`,

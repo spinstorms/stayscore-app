@@ -762,3 +762,4 @@ Android: your next flight now starts the live flight notification by itself with
 Trip flights heading no longer cut off on narrow screens (round + and pencil buttons, heading may wrap); the flight card's close X on the open Duo sits in its own strip, clear of the GATE badge
 Home flight card: after landing at a connection it moves straight on to the next flight (Warsaw showed Welcome to Warsaw with LO 1285 still to board); AT HOME no longer runs off the card
 Trip flight headings: with large text the Connection and Change buttons become round icons and the heading text stops growing, so it no longer crowds the side of the screen
+2026-12-19T21:55Z Android delay chips no longer go grey; no Landed in the air after a late take-off; plane on a circle; GPS moves the plane in flight; airport labels where flights meet transfers

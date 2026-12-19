@@ -477,7 +477,14 @@ export function applyLiveTimes(lt: LegTimes, l: LiveFlight | null): LiveLegTimes
   // landing only moves when the flight data says so (crews often make up a few minutes in the air)
   const arrSched = clockOf(l.arrive.scheduled);
   const arrEst = clockOf(l.arrive.estimated);
-  const arrTarget = aDelay || (arrEst && arrSched && arrEst !== arrSched) ? arrEst ?? (arrSched && shiftClock(arrSched, aDelay)) ?? null : null;
+  let arrTarget = aDelay || (arrEst && arrSched && arrEst !== arrSched) ? arrEst ?? (arrSched && shiftClock(arrSched, aDelay)) ?? null : null;
+  // after a late take-off it can't land sooner than the timetable's flying time allows (about 20 minutes made up):
+  // LO 1285 on 19 Dec took off 39 min late while the data still said 22:04, and the card said "Landed" in the air
+  if (out.tookOff && l.flightStatus !== 'landed' && arrSched && dDelay - 20 >= 5) {
+    const mins = (c: string) => { const [h, m] = c.split(':').map(Number); return h * 60 + m; };
+    const estLate = arrTarget ? ((((mins(arrTarget) - mins(arrSched)) % 1440) + 2160) % 1440) - 720 : 0;
+    if (dDelay - 20 > estLate) arrTarget = shiftClock(arrSched, dDelay - 20) ?? arrTarget;
+  }
   const aMove = arrTarget && !lt.estimated ? moveBy(arrTarget, lt.arriveLocal) : 0;
   if (aMove && lt.arriveLocal) {
     out.arriveLocal = shiftClock(lt.arriveLocal, aMove);

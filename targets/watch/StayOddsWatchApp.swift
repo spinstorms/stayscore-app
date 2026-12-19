@@ -136,6 +136,10 @@ final class WatchDataStore: NSObject, ObservableObject, WCSessionDelegate {
       guard var arr = root[key] as? [[String: Any]] else { continue }
       for i in arr.indices {
         guard let id = arr[i]["id"] as? String, let want = m[id] else { continue }
+        // a delay you set only holds until the plane has left: 45 minutes after the delayed departure the flight data
+        // takes over, so it never holds a flight that's gone (Oliver 19 Dec: LO 492's watch delay kept Next leg off
+        // the connection, LO 1285, for the rest of the day)
+        if let d = arr[i]["departureEpochMs"] as? Double, Date().timeIntervalSince1970 * 1000 > d + Double(want + 45) * 60_000 { continue }
         let extra = want - ((arr[i]["delayMinutes"] as? Int) ?? 0)
         guard extra > 0 else { continue }
         if let d = arr[i]["departureEpochMs"] as? Double { arr[i]["departureEpochMs"] = d + Double(extra) * 60_000 }
@@ -587,17 +591,20 @@ struct FlightsWatchView: View {
           }
         }
         // N170: "We're delayed" on the Watch, until take-off
-        if let next = nextFlight, let dep = next.departureDate, Date() > dep.addingTimeInterval(-3 * 3600), Date() < dep.addingTimeInterval(3 * 3600) {
+        // shown near departure, and always while a delay you set is on, so it can be taken off (Oliver 19 Dec: "no way
+        // to remove the delay on the watch if you hit it by mistake")
+        if let next = nextFlight, let dep = next.departureDate, store.manualDelay(for: next) > 0 || (Date() > dep.addingTimeInterval(-3 * 3600) && Date() < dep.addingTimeInterval(3 * 3600)) {
           Section(store.manualDelay(for: next) > 0 ? "Delayed \(store.manualDelay(for: next)) min (yours)" : "Running late? Set a delay") {
+            if store.manualDelay(for: next) > 0 {
+              Button("Remove my delay", role: .destructive) { store.setManualDelay(0, for: next) }
+                .font(.system(size: 15, weight: .heavy))
+            }
             HStack(spacing: 6) {
               ForEach([15, 30, 60], id: \.self) { m in
                 Button("+\(m)") { store.setManualDelay(max(store.manualDelay(for: next), next.delayMinutes ?? 0) + m, for: next) }
                   .font(.system(size: 14, weight: .heavy))
                   .tint(Color(red: 0.984, green: 0.749, blue: 0.141))
               }
-            }
-            if store.manualDelay(for: next) > 0 {
-              Button("Clear my delay", role: .destructive) { store.setManualDelay(0, for: next) }
             }
           }
         }

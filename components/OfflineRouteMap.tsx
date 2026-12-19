@@ -153,8 +153,8 @@ export function OfflineRouteMap({
       {pl ? (
         <View style={{ position: 'absolute', left: pl.x - 16, top: pl.y - 16, width: 32, height: 32, alignItems: 'center', justifyContent: 'center' }}>
           {planeIcon ?? (
-            <View style={{ width: 30, height: 30, borderRadius: 9, backgroundColor: '#FFFFFF', borderWidth: 2.5, borderColor: flightColor, alignItems: 'center', justifyContent: 'center' }}>
-              <Ionicons name="airplane" size={16} color="#1B1A17" style={{ transform: [{ rotate: `${heading - 90}deg` }] }} />
+            <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: flightColor, borderWidth: 2.5, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 4 }}>
+              <Ionicons name="airplane" size={17} color="#FFFFFF" style={{ transform: [{ rotate: `${heading - 90}deg` }] }} />
             </View>
           )}
         </View>

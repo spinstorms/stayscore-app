@@ -120,6 +120,18 @@ Files: `components/trips/TripFlightCard.tsx` (new), `components/TripsBuilderScre
 - [ ] TO DO (Oliver 19 Dec, WAW): "Running late? Set a delay" / "Landing time wrong? Set it" gave a GREY SCREEN on his phone when pressed (components/trips/NextUpBlock.tsx DelayChips; check the Flights page and the Home/Next up card on iPhone and Duo, release build 1.5.0/1.5.1; suspect expo-image-picker require in scanAvailable() on a build without the native module, or the chip row overflowing). Not reproduced yet on the Duo dev build.
 - [ ] TO DO: LO 1285 WAW→LHR was delayed but the app showed it on time. Check useLiveFlight refresh for the second flight of a connection before departure (cache age, which leg gets looked up) without paid lookups in tests.
 
+## 15. Late evening fixes (Oliver on LO 1285, 19 Dec 21:50 UK)
+- [ ] Android grey screen on the delay chips: `Cannot find native module 'ExponentImagePicker'` (Expo error reports, Pixel 11 Pro Fold, 1.4.9 + OTA). NextUpBlock `picker()` now uses `optionalPackage` (lib/nativeOptional.ts). Check on Android 1.4.9 and 1.5.1 and iPhone 1.5.x: chips open, scan options only where the module exists.
+- [ ] "Landed" in the air: after a late take-off the landing can't be sooner than (take-off delay − 20 min) late (lib/flightStatus.ts applyLiveTimes, server live-activity-push). Server also sends `phase` "air"/"landed" from the flight data. LO 1285: took off 39 min late, data said 22:04, now ~22:19+.
+- [ ] Flight map plane: flight-colour circle with a white rim and white plane (TentFlightView usePlaneIcon, OfflineRouteMap).
+- [ ] GPS on the plane: `useGpsFix` in TentFlightView (every 30 s while in the air, location allowed, no internet needed); a fix within 250 km of the route moves the plane and the flown line; ignored when looking back/ahead in time or when it's a cached fix at the departure airport. Test in the simulator with a GPX route.
+- [ ] Trip card map: airport label where a flight meets a ground transfer (`junctionPins`, TripRouteMap.native), so TOS → Moxy lines meet at a named stop.
+- [ ] NEXT BUILD N184: watch delay holds only until 45 min after the delayed departure, then the next leg takes over; "Remove my delay" always there while one is set (Apple Watch + Wear OS). Also check the phone picks up the watch's delay/removal (WCSession transferUserInfo when the app is closed).
+
+## To build next (Oliver 19 Dec, researched, not started)
+- Offline SATELLITE maps for every flight, downloaded automatically before departure on Wi-Fi: a corridor along the route at zoom 5–10, Flighty-style follow zoom on the plane. Licence first: EOX "Sentinel-2 cloudless 2016" is CC BY 4.0 (later years CC BY-NC-SA, not for a commercial app); Esri/Apple/Google satellite tiles can't be cached for offline use. Check size (aim < 30 MB a flight), storage clean-up after landing, and the free-tier/bandwidth rules (tiles come from EOX, not our servers).
+- Dotted line for the part still to fly (LOT style) with solid flown part, on the flight map and Lock Screen card, only if it stays clear at small sizes.
+
 ## Not done yet (ideas waiting for Oliver)
 Oliver (19 Dec): no total redesign. The current Live Activity, Dynamic Island and widgets work; only small changes. Check everything in the simulator before suggesting more.
 - Live Activity Lock Screen card redesign: mockups in the "StayOdds Live Activity redesign" canvas (plain LOT-style

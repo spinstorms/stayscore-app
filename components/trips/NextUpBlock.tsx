@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { readFlightTimer } from '../../lib/flightTimerText';
+import { optionalPackage } from '../../lib/nativeOptional';
 import { Text } from '../../lib/TText';
 import { resolveHotelPhotoSource } from '../../lib/bundledMedia';
 import { calendarDaysUntil, flightCountdown, flightInHours, tripCountdown } from '../../lib/countdown';
@@ -363,12 +364,10 @@ type Picker = {
   launchImageLibraryAsync: (o: object) => Promise<{ canceled: boolean; assets?: { uri: string }[] }>;
 };
 function picker(): Picker | null {
-  try {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    return require('expo-image-picker') as Picker;
-  } catch {
-    return null;
-  }
+  // the shared optional-module check: on a build without the camera module (Android 1.4.9), requiring the package
+  // throws while loading, which Metro reports as fatal even inside try/catch, and the delay chips went grey
+  // (Oliver 19 Dec, Pixel Fold: "Cannot find native module 'ExponentImagePicker'")
+  return optionalPackage<Picker>('ExponentImagePicker', () => require('expo-image-picker'));
 }
 function recognizer(): ((uri: string) => Promise<string>) | null {
   try {
