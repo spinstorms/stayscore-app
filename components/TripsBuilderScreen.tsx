@@ -682,7 +682,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     [orderedStopHotels]
   );
   const hasTopMap = Boolean(!embedded && activeTrip && hasGeoStops);
-  const { height: winH } = useWindowDimensions();
+  const { height: winH, fontScale } = useWindowDimensions();
   // One card (approved design, 12 Dec 2026): a left side panel on iPad, the open Duo and any landscape or wide screen,
   // a bottom sheet on a phone held upright
   const landscapePhone = winW > winH && winH < 520 && winW >= 560 && !embedded;
@@ -2208,7 +2208,8 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
       const head = [slot === 'arrival' ? t('Getting there') : slot === 'departure' ? t('Going home') : route, when].filter(Boolean).join(' · ');
       // a narrow column (the folded Duo, a phone, the side panel) keeps the heading whole: round icon buttons (names
       // still read out), and the heading may take a second line (it read "GETTING THE…" on the Duo, 19 Dec)
-      const iconOnly = (sidePanelW ?? winW) < 430;
+      // also with large text (Oliver 19 Dec: the words crowded the heading on his phone): judged by width per text size
+      const iconOnly = (sidePanelW ?? winW) / Math.max(1, fontScale) < 430;
       const small = (icon: string, label: string, onTap: () => void) => (
         <Pressable
           onPress={() => { lightImpact(); onTap(); }}
@@ -2218,14 +2219,14 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
           style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: iconOnly ? 7 : 10, paddingVertical: 5, borderRadius: 999, borderWidth: 1, borderColor: cc.line, opacity: pressed ? 0.6 : 1 })}
         >
           <Ionicons name={icon as never} size={iconOnly ? 16 : 14} color={cc.ink} />
-          {iconOnly ? null : <Text style={{ color: cc.ink, fontSize: 12.5, fontWeight: '800' }}>{label}</Text>}
+          {iconOnly ? null : <Text style={{ color: cc.ink, fontSize: 12.5, fontWeight: '800' }} maxFontSizeMultiplier={1.2}>{label}</Text>}
         </Pressable>
       );
       return (
         <SwipeToDelete key={key} label={t('Remove')} onDelete={() => swipeDeleteLeg(slot, from, to ?? undefined)}>
           <View style={{ marginVertical: compactCard ? 6 : 8 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 }}>
-              <Text style={{ flex: 1, color: cc.sub, fontSize: 12, fontWeight: '900', letterSpacing: 1 }} numberOfLines={2}>
+              <Text style={{ flex: 1, color: cc.sub, fontSize: 12, fontWeight: '900', letterSpacing: 1 }} numberOfLines={2} maxFontSizeMultiplier={1.2}>
                 {head.toUpperCase()}
               </Text>
               {small('add', t('Connection'), () => openFlightSheet(slot, from, to || from, chain[chain.length - 1]))}
