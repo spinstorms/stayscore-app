@@ -48046,5 +48046,31 @@
   "fa": "اطراف شما چه هست",
   "zh-Hans": "周边有什么",
   "ko": "주변 둘러보기"
+ },
+ "City or code": {
+  "es": "Ciudad o código",
+  "pt-BR": "Cidade ou código",
+  "fr": "Ville ou code",
+  "de": "Stadt oder Code",
+  "it": "Città o codice",
+  "ar": "المدينة أو الرمز",
+  "ja": "都市名またはコード",
+  "id": "Kota atau kode",
+  "fa": "شهر یا کد",
+  "zh-Hans": "城市或代码",
+  "ko": "도시 또는 코드"
+ },
+ "No airport found for \"{q}\". Try the city name or its 3-letter code.": {
+  "es": "No hay ningún aeropuerto para \"{q}\". Prueba con el nombre de la ciudad o su código de 3 letras.",
+  "pt-BR": "Nenhum aeroporto encontrado para \"{q}\". Tente o nome da cidade ou o código de 3 letras.",
+  "fr": "Aucun aéroport trouvé pour « {q} ». Essayez le nom de la ville ou son code à 3 lettres.",
+  "de": "Kein Flughafen für „{q}“ gefunden. Versuche den Städtenamen oder den 3-Buchstaben-Code.",
+  "it": "Nessun aeroporto trovato per \"{q}\". Prova con il nome della città o il codice di 3 lettere.",
+  "ar": "لا يوجد مطار باسم \"{q}\". جرّب اسم المدينة أو رمزها المكوّن من 3 أحرف.",
+  "ja": "「{q}」に一致する空港がありません。都市名か3文字のコードで試してください。",
+  "id": "Tidak ada bandara untuk \"{q}\". Coba nama kota atau kode 3 hurufnya.",
+  "fa": "فرودگاهی برای «{q}» پیدا نشد. نام شهر یا کد سه‌حرفی آن را امتحان کنید.",
+  "zh-Hans": "找不到“{q}”对应的机场。请试试城市名或三字母代码。",
+  "ko": "\"{q}\"에 해당하는 공항이 없습니다. 도시 이름이나 3자리 코드로 입력해 보세요."
  }
 }

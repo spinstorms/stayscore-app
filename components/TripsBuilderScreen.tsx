@@ -1420,8 +1420,9 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
         : slot === 'departure'
         ? t('From {place}', { place: shortPlace(from.location) || from.location })
         : `${shortPlace(from.location) || from.location} → ${shortPlace(to.location) || to.location}`;
-    const fromCode = slot === 'arrival' ? homeCode() : airportNear(from);
-    const toCode = slot === 'departure' ? homeCode() : airportNear(to);
+    // Oliver 19 Dec (Tromsø, flying home via Warsaw): never guess the far end (home); only the airport by the hotel
+    const fromCode = slot === 'arrival' ? '' : airportNear(from);
+    const toCode = slot === 'departure' ? '' : airportNear(to);
     const date = slot === 'arrival' ? stopDates(to.id)?.checkIn : stopDates(from.id)?.checkOut;
     setFlightSheet({ slot, from, to, target: { label: [name, where].filter(Boolean).join(' · '), fromCode, toCode, date: date || undefined } });
   };

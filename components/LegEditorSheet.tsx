@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { aircraftName } from '../lib/aircraft';
 import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -442,6 +443,8 @@ export default function LegEditorSheet({
   return (
     <Modal visible transparent animationType="slide" statusBarTranslucent onRequestClose={onClose}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.backdrop}>
+        {/* Duo: clear of the status rail down the right edge (Oliver 19 Dec, close X under it) */}
+        <SafeAreaView edges={['right', 'left']} mode="padding" style={{ flex: 1, justifyContent: 'flex-end' }}>
         <Pressable accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={onClose} />
         <View style={[styles.card, { backgroundColor: c.pageBg, borderColor: c.cardBorder }]}>
           <View style={styles.head}>
@@ -782,6 +785,7 @@ export default function LegEditorSheet({
             ) : null}
           </View>
         </View>
+      </SafeAreaView>
       </KeyboardAvoidingView>
       {f ? (
         <DateRangePicker

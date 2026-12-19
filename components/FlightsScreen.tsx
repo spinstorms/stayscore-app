@@ -9,7 +9,7 @@ import { addFamilyFlight, loadFamilyFlights, parseFlightDate, removeFamilyFlight
 import { addFlightToTrip, lookupMyFlight, matchTrip, removeFlightFromTrips, type TripMatch } from '../lib/flightTrips';
 import { readTripMeta as readMetaForAdd } from '../lib/demoTrip';
 import type { TripCollection } from '../lib/store';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Clipboard from 'expo-clipboard';
 import ViewShot from 'react-native-view-shot';
 import { useFoldablePosture, useRailInsets } from '../lib/layout';
@@ -1006,7 +1006,7 @@ function FeaturesButton() {
         <Text style={s.featBtnText}>What it can do</Text>
       </Pressable>
       <Modal visible={open} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setOpen(false)}>
-        <View style={{ flex: 1, backgroundColor: p.BG }}>
+        <SafeAreaView edges={['right', 'left']} mode="padding" style={{ flex: 1, backgroundColor: p.BG }}>
           <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 40 }}>
             <View style={s.rowBetween}>
               <Text style={[s.title, { fontSize: 24 }]}>What Flights can do</Text>
@@ -1033,7 +1033,7 @@ function FeaturesButton() {
               ))}
             </View>
           </ScrollView>
-        </View>
+        </SafeAreaView>
       </Modal>
     </>
   );
@@ -1124,7 +1124,8 @@ function AddFamilySheet({ visible, onClose, onAdded }: { visible: boolean; onClo
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} supportedOrientations={['portrait', 'landscape']}>
       {/* pinned near the top so the keyboard never covers it or moves it about */}
-      <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'flex-start', padding: 20, paddingTop: Math.max(insets.top + 12, Math.round(winH * 0.06)) }}>
+      {/* Duo: clear of the status rail down the right edge (Oliver 19 Dec, close and By flight number under it) */}
+      <SafeAreaView edges={['right', 'left']} mode="padding" style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'flex-start', padding: 20, paddingTop: Math.max(insets.top + 12, Math.round(winH * 0.06)) }}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={t('Close')} />
         <View style={[s.famSheet, { backgroundColor: p.CARD, borderColor: p.LINE }]}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -1158,7 +1159,7 @@ function AddFamilySheet({ visible, onClose, onAdded }: { visible: boolean; onClo
             {busy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={s.famGoText}>Follow this flight</Text>}
           </Pressable>
         </View>
-      </View>
+      </SafeAreaView>
     </Modal>
   );
 }
@@ -1376,6 +1377,8 @@ function AirportBox({ label, value, onPick, placeholder, editing, onEdit }: { la
             </Pressable>
           ))}
         </View>
+      ) : editing && text.trim().length >= 3 ? (
+        <Text style={[s.small, { marginTop: 6 }]}>{t('No airport found for "{q}". Try the city name or its 3-letter code.', { q: text.trim() })}</Text>
       ) : null}
     </View>
   );
@@ -1552,7 +1555,8 @@ export function AddMyFlightSheet({
   );
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} supportedOrientations={['portrait', 'landscape']}>
-      <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'flex-start', padding: 20, paddingTop: Math.max(insets.top + 12, Math.round(winH * 0.06)) }}>
+      {/* Duo: clear of the status rail down the right edge (Oliver 19 Dec, close and By flight number under it) */}
+      <SafeAreaView edges={['right', 'left']} mode="padding" style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'flex-start', padding: 20, paddingTop: Math.max(insets.top + 12, Math.round(winH * 0.06)) }}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={t('Close')} />
         <View style={[s.famSheet, { backgroundColor: p.CARD, borderColor: p.LINE, maxHeight: winH - Math.max(insets.top + 12, Math.round(winH * 0.06)) - insets.bottom - 20 }]}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -1579,8 +1583,8 @@ export function AddMyFlightSheet({
             {mode === 'route' ? (
               <>
                 <View style={{ flexDirection: 'row', gap: 10 }}>
-                  <AirportBox label="FROM" value={from} editing={editing === 'from'} onEdit={() => setEditing('from')} onPick={(a) => { setFrom(a); setFound(null); setEditing(to ? null : 'to'); if (to) { Keyboard.dismiss(); if (!parseFlightDate(date)) setCalOpen(true); } }} placeholder="Heathrow" />
-                  <AirportBox label="TO" value={to} editing={editing === 'to'} onEdit={() => setEditing('to')} onPick={(a) => { setTo(a); setFound(null); setEditing(null); Keyboard.dismiss(); if (!parseFlightDate(date)) setCalOpen(true); }} placeholder="Tromsø" />
+                  <AirportBox label="FROM" value={from} editing={editing === 'from'} onEdit={() => { setEditing('from'); setFrom(null); setFound(null); }} onPick={(a) => { setFrom(a); setFound(null); setEditing(to ? null : 'to'); if (to) { Keyboard.dismiss(); if (!parseFlightDate(date)) setCalOpen(true); } }} placeholder={t('City or code')} />
+                  <AirportBox label="TO" value={to} editing={editing === 'to'} onEdit={() => { setEditing('to'); setTo(null); setFound(null); }} onPick={(a) => { setTo(a); setFound(null); setEditing(null); Keyboard.dismiss(); if (!parseFlightDate(date)) setCalOpen(true); }} placeholder={t('City or code')} />
                 </View>
                 <View style={{ flexDirection: 'row', gap: 10 }}>{dateBox}</View>
                 {calendar}
@@ -1677,7 +1681,7 @@ export function AddMyFlightSheet({
             </Pressable>}
           </ScrollView>
         </View>
-      </View>
+      </SafeAreaView>
     </Modal>
   );
 }

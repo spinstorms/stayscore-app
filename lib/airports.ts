@@ -2,6 +2,8 @@
  * Major airports by IATA code, for drawing flights on the trip map (e.g. LHR → KEF).
  * Coordinates are approximate airport centres. A code not listed simply isn't drawn.
  */
+import { MORE_AIRPORTS as M } from './airportsMore';
+
 const A: Record<string, [number, number, string]> = {
   // United Kingdom & Ireland
   LHR: [51.47, -0.4543, 'London Heathrow'],
@@ -197,6 +199,8 @@ export function airportByCode(code?: string | null): Airport | null {
   const c = code.trim().toUpperCase();
   const a = A[c];
   if (a) return { code: c, lat: a[0], lng: a[1], name: a[2] };
+  const m = M[c];
+  if (m) return { code: c, lat: m[0], lng: m[1], name: m[2] };
   const x = EXTRA[c];
   return x ? { code: c, lat: x.lat, lng: x.lng, name: x.name } : null;
 }
@@ -222,7 +226,7 @@ const COUNTRY_TZ: Record<string, string> = {
 /** Remember an airport we didn't bundle, with its time zone when the country has just one. */
 export function registerAirport(code: string, lat: number, lng: number, name: string, countryIso?: string): void {
   const c = code.trim().toUpperCase();
-  if (!/^[A-Z]{3}$/.test(c) || A[c]) return;
+  if (!/^[A-Z]{3}$/.test(c) || A[c] || M[c]) return;
   EXTRA[c] = { lat, lng, name, tz: countryIso ? COUNTRY_TZ[countryIso.toUpperCase()] : undefined };
 }
 
@@ -238,13 +242,17 @@ function km(aLat: number, aLng: number, bLat: number, bLng: number): number {
  * Smaller second airports of a city: they count as this much further away, so the main international airport comes
  * first when both are near (retest 12 Dec: Add flight offered Don Mueang, DMK, for Bangkok instead of Suvarnabhumi).
  */
-const SECONDARY_KM: Record<string, number> = { DMK: 60, LGW: 40, STN: 50, LTN: 50, LCY: 30, ORY: 35, LIN: 40 };
+const SECONDARY_KM: Record<string, number> = {
+  DMK: 60, LGW: 40, STN: 50, LTN: 50, LCY: 30, ORY: 35, LIN: 40, SEN: 60, BGY: 50, CIA: 40, TSF: 40, WMI: 50, CRL: 50,
+  TRF: 80, BMA: 50, RKV: 50, SAW: 50, SHA: 50, PKX: 40, GMP: 60, ITM: 40, LGA: 30, DCA: 40, BWI: 40, OAK: 30, SJC: 30,
+  AEP: 30, DWC: 40, SHJ: 40, RTM: 40, TFN: 10, BHD: 10,
+};
 
 /** The closest listed airport to a point (e.g. a hotel), if one is within maxKm; a city's main airport goes first. */
 export function nearestAirport(lat: number, lng: number, maxKm = 220): Airport | null {
   let best: Airport | null = null;
   let bestD = Infinity;
-  for (const [code, [la, ln, name]] of Object.entries(A)) {
+  for (const [code, [la, ln, name]] of [...Object.entries(A), ...Object.entries(M)] as [string, [number, number, string]][]) {
     const d = km(lat, lng, la, ln);
     if (d >= maxKm) continue;
     const rank = d + (SECONDARY_KM[code] ?? 0);
@@ -263,7 +271,7 @@ export function airportsInText(text?: string | null): Airport[] {
   const re = /\b([A-Z]{3})\b/g;
   let m: RegExpExecArray | null;
   while ((m = re.exec(text))) {
-    const a = airportByCode(m[1]);
+    const a = M[m[1]] ? null : airportByCode(m[1]);
     if (a && !found.some((f) => f.a.code === a.code)) found.push({ at: m.index, a });
   }
   const low = text.toLowerCase();
@@ -337,7 +345,7 @@ const TZ: Record<string, string> = {
 export function airportTimeZone(code?: string | null): string | null {
   if (!code) return null;
   const c = code.trim().toUpperCase();
-  return TZ[c] ?? EXTRA[c]?.tz ?? null;
+  return TZ[c] ?? M[c]?.[3] ?? EXTRA[c]?.tz ?? null;
 }
 
 /** The airport's country (two-letter code) from its time zone, for the Passport's round flags (Oliver 15 Dec). */
@@ -452,7 +460,7 @@ export function estimateFlightMinutes(fromCode?: string | null, toCode?: string 
   return Math.round((k / 820) * 60 / 5) * 5 + 30;
 }
 
-const fold = (s: string) => s.toLowerCase().replace(/ø/g, 'o').replace(/æ/g, 'ae').replace(/ß/g, 'ss').normalize('NFD').replace(/[̀-ͯ]/g, '');
+const fold = (s: string) => s.toLowerCase().replace(/ø/g, 'o').replace(/ł/g, 'l').replace(/æ/g, 'ae').replace(/ß/g, 'ss').normalize('NFD').replace(/[̀-ͯ]/g, '');
 
 /**
  * Airports for what someone types in a From / To box: the code ("LGW"), the name ("Gatwick", "Tromso"), or the city
@@ -464,6 +472,7 @@ export function searchAirports(query: string, limit = 5): Airport[] {
   const out: { a: Airport; score: number }[] = [];
   const all: [string, number, number, string][] = [
     ...Object.entries(A).map(([c, [la, ln, n]]) => [c, la, ln, n] as [string, number, number, string]),
+    ...Object.entries(M).map(([c, [la, ln, n]]) => [c, la, ln, n] as [string, number, number, string]),
     ...Object.entries(EXTRA).map(([c, x]) => [c, x.lat, x.lng, x.name] as [string, number, number, string]),
   ];
   for (const [code, lat, lng, name] of all) {
