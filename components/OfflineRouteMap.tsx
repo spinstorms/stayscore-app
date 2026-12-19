@@ -9,6 +9,7 @@ import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Image, PanResponder, View } from 'react-native';
 import { OFFLINE_TILES, OFFLINE_TILE_N, OFFLINE_TILE_PX } from '../lib/offlineMapTiles';
+import { SAT_CREDIT, SAT_MAX_Z, SAT_MIN_Z, satUri, useSatelliteTiles } from '../lib/satelliteCorridor';
 import { Text } from '../lib/TText';
 
 type LL = { lat: number; lng: number };
@@ -94,13 +95,36 @@ export function OfflineRouteMap({
     return { base, cx: (minX + maxX) / 2, cy: (minY + maxY) / 2, openW, openH, dl };
   }, [path, width, height, cover.top, cover.left, cover.right, cover.bottom]);
 
-  const scale = Math.max(width / WORLD, Math.min(24, frame.base * k * Math.pow(2, zoom ?? 0)));
   const toWorld = (p: LL) => {
     const m = merc(p);
     return { x: frame.dl && m.x < WORLD / 2 ? m.x + WORLD : m.x, y: m.y };
   };
-  // the middle of the open part of the screen holds the plane (follow, or zoomed in) or the middle of the route
-  const mid = plane && (follow || scale > frame.base * 1.5) ? toWorld(plane) : { x: frame.cx, y: frame.cy };
+  // Follow, like Flighty (Oliver 19 Dec): close in on the plane and the next stretch of the route (about 900 km, the
+  // next hour or so) instead of the whole flight, with the plane kept on screen as it moves. Never closer than ~500 km
+  // across, so there is always land to see.
+  const followFrame = useMemo(() => {
+    if (!follow || !plane) return null;
+    const P = toWorld(plane);
+    const kmPx = WORLD / (40075 * Math.max(0.2, Math.cos((plane.lat * Math.PI) / 180)));
+    let minX = P.x, maxX = P.x, minY = P.y, maxY = P.y;
+    let km = 0;
+    for (let i = 1; i < ahead.length && km < 900; i++) {
+      const a = ahead[i - 1], b = ahead[i];
+      km += 111 * Math.hypot(b.lat - a.lat, (b.lng - a.lng) * Math.cos((a.lat * Math.PI) / 180));
+      const q = toWorld(b);
+      minX = Math.min(minX, q.x); maxX = Math.max(maxX, q.x); minY = Math.min(minY, q.y); maxY = Math.max(maxY, q.y);
+    }
+    const span = 500 * kmPx;
+    const w = Math.max(span, maxX - minX), h = Math.max(span, maxY - minY);
+    const base = Math.min((frame.openW * 0.8) / w, (frame.openH * 0.75) / h);
+    return { base, cx: (minX + maxX) / 2, cy: (minY + maxY) / 2 };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [follow, plane?.lat, plane?.lng, ahead, frame]);
+
+  const scale = Math.max(width / WORLD, Math.min(24, (followFrame?.base ?? frame.base) * k * Math.pow(2, zoom ?? 0)));
+  // the middle of the open part of the screen holds the plane and what's ahead (follow), the plane (zoomed in) or the
+  // middle of the route
+  const mid = followFrame ? { x: followFrame.cx, y: followFrame.cy } : plane && scale > frame.base * 1.5 ? toWorld(plane) : { x: frame.cx, y: frame.cy };
   const ox = cover.left + frame.openW / 2 - mid.x * scale + pan.x;
   const oy = cover.top + frame.openH / 2 - mid.y * scale + pan.y;
   const wrap = (p: LL) => {
@@ -117,6 +141,27 @@ export function OfflineRouteMap({
   for (let c = firstCol; c <= lastCol; c++) {
     const tx = ((c % OFFLINE_TILE_N) + OFFLINE_TILE_N) % OFFLINE_TILE_N;
     for (let r = firstRow; r <= lastRow; r++) tiles.push({ key: `${c}_${r}`, src: OFFLINE_TILES[tx][r], left: ox + c * tile, top: oy + r * tile });
+  }
+
+  // the satellite strip saved before take-off (lib/satelliteCorridor), over the built-in map where it has tiles: the
+  // zoom that fits the screen, with the one below it underneath to fill any gaps
+  useSatelliteTiles();
+  const sat: { key: string; uri: string; left: number; top: number; size: number }[] = [];
+  const zFit = Math.log2((WORLD * scale) / 256);
+  const zTop = Math.max(SAT_MIN_Z, Math.min(SAT_MAX_Z, Math.ceil(zFit - 0.25)));
+  for (const z of zTop > SAT_MIN_Z ? [zTop - 1, zTop] : [zTop]) {
+    const n = 2 ** z;
+    const ts = (WORLD * scale) / n;
+    const c0 = Math.floor(-ox / ts), c1 = Math.floor((width - ox) / ts);
+    const r0 = Math.max(0, Math.floor(-oy / ts)), r1 = Math.min(n - 1, Math.floor((height - oy) / ts));
+    if ((c1 - c0 + 1) * (r1 - r0 + 1) > 120) continue;
+    for (let c = c0; c <= c1; c++) {
+      const x = ((c % n) + n) % n;
+      for (let r = r0; r <= r1; r++) {
+        const uri = satUri(z, x, r);
+        if (uri) sat.push({ key: `s${z}_${c}_${r}`, uri, left: ox + c * ts, top: oy + r * ts, size: ts });
+      }
+    }
   }
 
   const seg = (a: LL, b: LL, color: string, th: number, key: string) => {
@@ -146,6 +191,9 @@ export function OfflineRouteMap({
       {tiles.map((t) => (
         <Image key={t.key} source={t.src} fadeDuration={0} style={{ position: 'absolute', left: t.left, top: t.top, width: tile + 0.5, height: tile + 0.5 }} />
       ))}
+      {sat.map((t) => (
+        <Image key={t.key} source={{ uri: t.uri }} fadeDuration={0} style={{ position: 'absolute', left: t.left, top: t.top, width: t.size + 0.5, height: t.size + 0.5 }} />
+      ))}
       {ahead.slice(1).map((b, i) => seg(ahead[i], b, 'rgba(255,255,255,0.75)', 3, `a${i}`))}
       {flown.slice(1).map((b, i) => seg(flown[i], b, flightColor, 5, `f${i}`))}
       {pin(from, fromCode, 'from')}
@@ -158,6 +206,9 @@ export function OfflineRouteMap({
             </View>
           )}
         </View>
+      ) : null}
+      {sat.length ? (
+        <Text style={{ position: 'absolute', right: cover.right + 6, bottom: cover.bottom + 4, color: 'rgba(255,255,255,0.7)', fontSize: 9 }}>{SAT_CREDIT}</Text>
       ) : null}
     </View>
   );

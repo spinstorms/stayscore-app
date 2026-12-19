@@ -44,6 +44,7 @@ import { useStayWeather, weatherLine } from './StayWeather';
 import { FlightWalletButton } from './WalletPassButton';
 import { addFlightToWallet, flightCanBePass } from '../lib/walletPass';
 import { t } from '../lib/i18n';
+import { prepareSatelliteForRoute } from '../lib/satelliteCorridor';
 
 /**
  * Flights (Oliver 13 Dec: "I want a flights tab ... look as much like Flighty as possible without looking like I'm
@@ -184,10 +185,16 @@ function landedNote(live: { arrive: { delay: number | null } } | null, delay: nu
 function endDiffs(live: LiveFlight | null, delay: number, known?: number): { depDiff: number; arrDiff: number } {
   const isoMin = (v?: string | null) => (v && v.length >= 16 ? Date.UTC(+v.slice(0, 4), +v.slice(5, 7) - 1, +v.slice(8, 10), +v.slice(11, 13), +v.slice(14, 16)) / MIN : null);
   const between = (a?: number | null, b?: number | null) => (a != null && b != null ? Math.round(a - b) : null);
-  return {
-    depDiff: between(isoMin(live?.depart.actual) ?? isoMin(live?.depart.estimated), isoMin(live?.depart.scheduled)) ?? delay,
-    arrDiff: between(isoMin(live?.arrive.estimated), isoMin(live?.arrive.scheduled)) ?? Math.round(live?.arrive.delay ?? known ?? 0),
-  };
+  const depDiff = between(isoMin(live?.depart.actual) ?? isoMin(live?.depart.estimated), isoMin(live?.depart.scheduled)) ?? delay;
+  let arrDiff = between(isoMin(live?.arrive.estimated), isoMin(live?.arrive.scheduled)) ?? Math.round(live?.arrive.delay ?? known ?? 0);
+  // the same rule as the times shown (applyLiveTimes): once a flight has taken off late it can make up about 20
+  // minutes in the air, not more, so a stale "early" estimate can't win (Oliver 19 Dec, LO 1285: off 39 min late,
+  // the page said "LHR 21:37 · 23m Early")
+  const tookOff = !!live?.depart.actual || !!live?.depart.runway || live?.flightStatus === 'active';
+  if (tookOff && live?.flightStatus !== 'landed' && depDiff - 20 > arrDiff) arrDiff = depDiff - 20;
+  // and if the timetable says a long way early while the flight left late, the estimate is out of date: never "early"
+  if (tookOff && depDiff >= 15 && arrDiff < 0) arrDiff = Math.max(0, depDiff - 20);
+  return { depDiff, arrDiff };
 }
 
 /** "2h 37m", "58m" */
@@ -579,6 +586,12 @@ function HeroCard({ f, width, mapH, now, noActions, noMap, flat, onClose, closeG
   const progress = stage === 'air' ? Math.min(1, (now - dep) / (arr - dep)) : stage === 'landed' || stage === 'past' ? 1 : null;
   const from = airportByCode(f.leg.fromCode);
   const to = airportByCode(f.leg.toCode);
+  // save the satellite strip along the route on Wi-Fi in the two days before take-off, for the offline flight map
+  const soon = (stage === 'upcoming' || stage === 'boarding') && dep - now < 48 * 3600000;
+  useEffect(() => {
+    if (soon && !f.demo) void prepareSatelliteForRoute(from, to);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [soon, f.leg.fromCode, f.leg.toCode]);
   const miles = flightMiles(f.leg);
   const d = dayParts(item);
   const gate = live?.depart.gate || (f.leg as TransportLeg & { gate?: string }).gate;

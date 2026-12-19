@@ -1049,9 +1049,13 @@ export function TripRouteMap({
       const a = polylineCoords[k];
       if (Math.abs(a.latitude - b.latitude) < 1e-5 && Math.abs(a.longitude - b.longitude) < 1e-5) return [];
       if (groupOf.has(k) && groupOf.get(k) === groupOf.get(k + 1)) return [];
+      // a leg that a ground transfer already draws (airport to the Moxy) is left to the transfer: the two lines of
+      // different widths on top of each other made a rough, doubled join (Oliver 19 Dec, Tromsø trip map)
+      const near = (p: { lat: number; lng: number }, q: { latitude: number; longitude: number }) => Math.abs(p.lat - q.latitude) < 0.03 && Math.abs(p.lng - q.longitude) < 0.03;
+      if (journeys.some((j) => j.kind !== 'flight' && ((near(j.from, a) && near(j.to, b)) || (near(j.from, b) && near(j.to, a))))) return [];
       return [{ id: k === 0 ? 'trip-route' : `trip-route:${k}`, coordinates: [a, b] }];
     });
-  }, [polylineCoords, stopPins]);
+  }, [polylineCoords, stopPins, journeys]);
 
   // flights (curved, great-circle), ground transfers from the airport in a thin light line
   const journeyLines = useMemo(
@@ -1700,7 +1704,7 @@ export function TripRouteMap({
               id: l.id,
               coordinates: l.coordinates,
               color: l.color,
-              width: l.width,
+              width: l.flight ? l.width : 3.5,
               contourStyle: (l.flight ? 'GEODESIC' : 'STRAIGHT') as never,
             })),
             ...routeSegs.map((seg) => ({ ...seg, color: '#E8501A', width: 3.5 })),
@@ -1811,7 +1815,7 @@ export function TripRouteMap({
               id: l.id,
               coordinates: l.coordinates,
               color: l.color,
-              width: l.flight ? 5 : 3,
+              width: l.flight ? 5 : 6,
               geodesic: l.flight,
             })),
             ...routeSegs.map((seg) => ({ ...seg, color: '#E8501A', width: 6, geodesic: true })),

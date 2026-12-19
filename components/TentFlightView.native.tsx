@@ -51,6 +51,7 @@ import { setHeldMapInset, rearDisplayAvailable, startRearDisplay, stopRearDispla
 import { useKeepScreenOn } from '../lib/screenBrightness';
 import { useOnline } from '../lib/network';
 import { OfflineRouteMap } from './OfflineRouteMap';
+import { prepareSatelliteForRoute } from '../lib/satelliteCorridor';
 
 /**
  * Tent mode flight tracker (Oliver 11 Dec, "like Flighty"): stand the iPhone Duo / a foldable up half-folded on the
@@ -904,6 +905,11 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
   const dep = lt.depart?.getTime() ?? now;
   const arr = lt.arrive?.getTime() ?? dep + 3 * 3600000;
   const stage: 'before' | 'air' | 'landed' = now < dep ? 'before' : now < arr ? 'air' : 'landed';
+  // the satellite strip for the saved map, fetched on Wi-Fi before take-off (lib/satelliteCorridor)
+  useEffect(() => {
+    if (stage === 'before' && !active.demo && !active.preview) void prepareSatelliteForRoute(from, to);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stage, leg.fromCode, leg.toCode]);
   // the hinge as a time dial (Oliver 11 Dec): in the air, open the phone wider and the plane runs ahead along the route
   // (fold it back and it goes back towards take-off); the angle when the board opened is "now". About 50° of hinge
   // covers the rest of the flight. "Now" puts it back.
