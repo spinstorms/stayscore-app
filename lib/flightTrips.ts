@@ -114,6 +114,14 @@ export function matchTrip(date: string, trips: TripCollection[], meta: Record<st
         const pair = legPairKey(stops[bi], stops[bi + 1]);
         mt = { tripId: t.id, tripName: t.name, slot: { kind: 'pair', pair }, where: `${nameOf(stops[bi])} to ${nameOf(stops[bi + 1])}`, existing: m?.legsByPair?.[pair] };
       }
+      // one hotel (no move between stays), or no move near that date: the nearer end of the trip. A one-stop trip with
+      // a flight mid-stay found nothing, so tapping the trip did nothing (Oliver 19 Dec, Tromsø flight home on Norway)
+      if (!mt) {
+        const home = Date.parse(end) - Date.parse(date) <= Date.parse(date) - Date.parse(start);
+        mt = home
+          ? { tripId: t.id, tripName: t.name, slot: { kind: 'departure' }, where: 'your flight home', existing: m?.departureLeg }
+          : { tripId: t.id, tripName: t.name, slot: { kind: 'arrival' }, where: 'your flight there', existing: m?.arrivalLeg };
+      }
     }
     if (!mt) continue;
     const dist = date < start ? Date.parse(start) - Date.parse(date) : date > end ? Date.parse(date) - Date.parse(end) : 0;
