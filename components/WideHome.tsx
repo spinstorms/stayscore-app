@@ -50,13 +50,20 @@ export function useTripFlights(trips: TripCollection[]): { best: NextFlight | nu
           const m = meta?.[tr.id];
           if (!m) continue;
           const legs: TransportLeg[] = allTripLegs(m);
-          for (const leg of legs) {
-            if (leg.mode !== 'flight' || !leg.date) continue;
-            const at = new Date(`${leg.date}T${leg.departTime || '12:00'}:00`).getTime();
+          const times = legs
+            .filter((leg) => leg.mode === 'flight' && !!leg.date)
+            .map((leg) => {
+              const lt = legTimes(leg, 'Europe/London');
+              const at = lt.depart?.getTime() ?? new Date(`${leg.date}T${leg.departTime || '12:00'}:00`).getTime();
+              return { leg, at, lands: lt.arrive?.getTime() ?? at + 4 * 3600000 };
+            });
+          for (const { leg, at, lands } of times) {
             // keep a flight until 3 h after it lands, so the Home card can follow it in the air and after landing
             // (Oliver 11 Dec on BA800: it dropped off at take-off, so the card never showed "in the air")
-            const lands = legTimes(leg, 'Europe/London').arrive?.getTime() ?? at + 4 * 3600000;
             if (!Number.isFinite(at) || lands + 3 * 3600000 < now) continue;
+            // once it has landed, a connection (a later flight of this trip leaving within 12 h) takes over straight
+            // away: at Warsaw the card still said "Welcome to Warsaw" for LO 492 with LO 1285 to board (Oliver 19 Dec)
+            if (lands <= now && times.some((o) => o.leg !== leg && o.at > at && o.at - now < 12 * 3600000 && o.lands > now)) continue;
             const demo = isDemoLeg(leg);
             const f = { leg, tripId: tr.id, at, demo };
             if (!byTrip[tr.id] || at < byTrip[tr.id].at) byTrip[tr.id] = f;
@@ -963,8 +970,9 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
         ) : null}
       </View>
       {/* row 2: departs (local) · at home, same label-over-value as the island */}
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' }}>
-        <View>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', gap: 12 }}>
+        {/* this side gives way (shrinks its text) so AT HOME never runs off the card (Oliver 19 Dec, "Welcome to Warsaw") */}
+        <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={{ color: dayOf ? '#FFB547' : '#C9BFB3', fontSize: 11, fontWeight: '900', letterSpacing: 0.8 }}>{departLabel}</Text>
           {stage === 'before' ? (
             <Text style={{ color: '#FFFFFF', fontSize: 26, fontWeight: '900', fontVariant: ['tabular-nums'] }}>
@@ -972,7 +980,7 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
               {newDepart && leg.departTime ? <Text style={{ color: '#8A7F75', fontSize: 15, textDecorationLine: 'line-through' }}>  {leg.departTime}</Text> : null}
             </Text>
           ) : (
-            <Text style={{ color: '#FFFFFF', fontSize: 26, fontWeight: '900', fontVariant: ['tabular-nums'] }} numberOfLines={1}>
+            <Text style={{ color: '#FFFFFF', fontSize: 26, fontWeight: '900', fontVariant: ['tabular-nums'] }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
               {stage === 'air' ? hm((arrMs ?? 0) - now) : `${t('Welcome to')} ${lt.arrivePlace || leg.toCode || ''}`}
             </Text>
           )}
