@@ -73,6 +73,12 @@ export async function startNextFlightLive(opts: { auto?: boolean } = {}): Promis
           | { mode?: string; flightNumber?: string; fromCode?: string; flightDate?: string; departAtMs?: number; arriveAtMs?: number; phase?: string | null }
           | null;
         const sameLeg = cur?.mode === 'flight' && cur.fromCode === best.leg.fromCode && cur.flightDate === best.leg.date;
+        // a card Apple started by itself (push-to-start) for this flight: the app has no payload for it (or an old
+        // flight's), so nothing fed it the gate. Take it on instead of leaving it (Oliver 19 Dec, LO 492 "Gate –").
+        if (!sameLeg && (!cur || cur.mode === 'flight') && best.dep - now < 12 * 3600000) {
+          const { adoptRunningFlightLive } = require('./widgetSync') as typeof import('./widgetSync');
+          return adoptRunningFlightLive(await flightLivePayload(best.leg, names[best.tripId] || 'Your trip', best.hotelId, best.dep, best.arr, home));
+        }
         const stale =
           sameLeg &&
           ((cur!.flightNumber || '') !== (best.leg.carrier || '') ||

@@ -48228,5 +48228,31 @@
   "fa": "فرود {time}",
   "zh-Hans": "{time} 降落",
   "ko": "{time} 도착"
+ },
+ "Nearby": {
+  "es": "Cerca",
+  "pt-BR": "Por perto",
+  "fr": "À proximité",
+  "de": "In der Nähe",
+  "it": "Nei dintorni",
+  "ar": "بالقرب منك",
+  "ja": "周辺",
+  "id": "Di sekitar",
+  "fa": "اطراف",
+  "zh-Hans": "附近",
+  "ko": "주변"
+ },
+ "Opens the flight details": {
+  "es": "Abre los detalles del vuelo",
+  "pt-BR": "Abre os detalhes do voo",
+  "fr": "Ouvre les détails du vol",
+  "de": "Öffnet die Flugdetails",
+  "it": "Apre i dettagli del volo",
+  "ar": "يفتح تفاصيل الرحلة",
+  "ja": "フライトの詳細を開く",
+  "id": "Membuka detail penerbangan",
+  "fa": "جزئیات پرواز را باز می‌کند",
+  "zh-Hans": "打开航班详情",
+  "ko": "항공편 세부 정보 열기"
  }
 }

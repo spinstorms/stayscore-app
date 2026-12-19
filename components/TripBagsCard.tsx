@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -159,7 +160,18 @@ export function TripBagsCard({
 
       {/* the flight the bags are on */}
       {flight && bags.length ? (
-        <View style={{ marginTop: 14, backgroundColor: c.nextBg, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 11, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        // tap for the flight's details, like every flight card in a trip (Oliver 19 Dec, on LO 492: "I should be able to
+        // click on the flight card in trips and go to the flight details")
+        <Pressable
+          onPress={() => {
+            lightImpact();
+            router.push({ pathname: '/flights', params: { carrier: flight.leg.carrier || '', date: flight.leg.date || '' } } as never);
+          }}
+          accessibilityRole="button"
+          accessibilityLabel={flight.label}
+          accessibilityHint={t('Opens the flight details')}
+          style={({ pressed }) => ({ marginTop: 14, backgroundColor: c.nextBg, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 11, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: pressed ? 0.8 : 1 })}
+        >
           <View style={{ backgroundColor: '#FFFFFF', borderRadius: 9, height: 34, minWidth: 34, paddingHorizontal: airline ? 8 : 0, alignItems: 'center', justifyContent: 'center' }}>
             {airline ? (
               <Image source={airline.src} style={{ height: 20, width: Math.min(20 * airline.ratio, 84) }} resizeMode="contain" />
@@ -168,11 +180,11 @@ export function TripBagsCard({
             )}
           </View>
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={{ color: c.nextInk, fontSize: 16, fontWeight: '800' }} numberOfLines={1}>
+            <Text style={{ color: c.nextInk, fontSize: 16, fontWeight: '800' }} numberOfLines={2}>
               {flight.label}
             </Text>
             {flight.arrive ? (
-              <Text style={{ color: c.nextSub, fontSize: 13, fontWeight: '600', marginTop: 2 }} numberOfLines={1}>
+              <Text style={{ color: c.nextSub, fontSize: 13, fontWeight: '600', marginTop: 2 }} numberOfLines={2}>
                 {landed
                   ? t('Landed {time} local time', { time: flight.arriveLocal || hhmm(flight.arrive) })
                   : `${t('Lands {time} local time', { time: flight.arriveLocal || hhmm(flight.arrive) })}${flight.arrivePlace ? ` · ${flight.arrivePlace}` : ''}`}
@@ -180,7 +192,8 @@ export function TripBagsCard({
             ) : null}
           </View>
           {!landed && flight.arrive ? <Ionicons name="notifications" size={17} color={c.nextKicker} accessibilityLabel={t('Bag reminder set')} /> : null}
-        </View>
+          <Ionicons name="chevron-forward" size={16} color={c.nextSub} />
+        </Pressable>
       ) : null}
 
       {/* landing day */}

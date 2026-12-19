@@ -1739,6 +1739,26 @@ async function liveFlightChanges(p: LivePayload): Promise<{ changes: Partial<Liv
   return { changes, alert };
 }
 
+/**
+ * A flight card Apple put on the Lock Screen by itself (N137 push-to-start) is unknown to the app: no saved payload, so
+ * the app never fed it the gate, and its own server registration had no flight number, so the server couldn't either
+ * (Oliver 19 Dec, LO 492: gate E20 known, Lock Screen "Gate –"). Take it on: save this flight's payload as the running
+ * card's, register its update token with the full flight details, then refresh it (gate, delay, new times) now.
+ */
+export async function adoptRunningFlightLive(payload: LiveActivityPayload): Promise<boolean> {
+  if (Platform.OS !== 'ios') return false;
+  try {
+    const bridge = getNativeBridge();
+    if (!bridge?.updateLiveActivity) return false;
+    await AsyncStorage.setItem(LIVE_PAYLOAD_KEY, JSON.stringify({ ...payload, phase: null }));
+    void registerLivePush(bridge, payload);
+    await refreshLiveActivity();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export async function refreshLiveActivity(): Promise<void> {
   if (Platform.OS !== 'ios') return;
   void startStayLiveIfDue().catch(() => undefined);

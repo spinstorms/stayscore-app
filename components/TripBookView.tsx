@@ -364,8 +364,13 @@ export function TripBookView({
         : depAp && hOut
           ? { from: hOut, to: depAp, label: t('{hotel} to the airport', { hotel: hOut.name }) }
           : null;
+    // a flight opens its details, like every flight card in a trip (Oliver 19 Dec)
+    const openFlight = air && l.leg.carrier ? () => {
+      lightImpact();
+      router.push({ pathname: '/flights', params: { carrier: l.leg.carrier || '', date: l.leg.date || '' } } as never);
+    } : undefined;
     return (
-      <View key={l.id} style={s.row}>
+      <Pressable key={l.id} style={s.row} onPress={openFlight} disabled={!openFlight} accessibilityRole={openFlight ? 'button' : undefined} accessibilityHint={openFlight ? t('Opens the flight details') : undefined}>
         <View style={[s.rowIcon, { backgroundColor: air ? '#0B3B5C' : colors.accentSoft }]}>
           <Ionicons name={(m?.icon as keyof typeof Ionicons.glyphMap) || 'car-outline'} size={18} color={air ? '#FFFFFF' : colors.accent} />
         </View>
@@ -393,7 +398,8 @@ export function TripBookView({
             </Pressable>
           ) : null}
         </View>
-      </View>
+        {openFlight ? <Ionicons name="chevron-forward" size={16} color={sub} style={{ alignSelf: 'center' }} /> : null}
+      </Pressable>
     );
   };
   const hotelRow = (st: ScheduledStop, kind: 'in' | 'out') => (

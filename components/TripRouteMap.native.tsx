@@ -25,10 +25,11 @@ import { brandLogoSource, currentMapBottomInset, currentMapLeadingInset, hotelLo
 import { MapKitSafeProbe, mapKitSafeArea } from './map/MapKitSafeProbe';
 import { useFocusEffect } from 'expo-router';
 import { plateBoxFor, useLogoPinIcons, type LogoPinItem } from './LogoPinIcons';
+import { BrandPlate } from './BrandPlate';
 import { countryName, flagEmoji, isoForCountry } from '../lib/regionFlags';
 import { legTimes, useHomeTimeZone } from '../lib/homeTime';
 import { applyLiveTimes, useLiveFlight } from '../lib/flightStatus';
-import type { TransportLeg } from '../lib/tripExport';
+import { baseHotelId, type TransportLeg } from '../lib/tripExport';
 import FlightTimesStrip from './FlightTimesStrip';
 import FlightPassCard from './FlightPassCard';
 import { FlipClock } from './FlipClock';
@@ -1874,36 +1875,43 @@ export function TripRouteMap({
         </Pressable>
       ) : null}
 
-      {here && hereHotel && onBackToHotel && tourIdx === null ? (
-        <Pressable
-          onPress={() => {
-            lightImpact();
-            onBackToHotel(hereHotel);
-          }}
-          accessibilityRole="button"
-          accessibilityLabel={t('Back to {hotel}', { hotel: hereHotel.name })}
-          style={[styles.backHotelBtn, { top: coverTop + 4, left: safe.left + 14, maxWidth: Math.max(200, mapSize.w - Math.max(coverRight, safe.right) - safe.left - 28) }]}
-        >
-          <Ionicons name="navigate" size={17} color="#FFFFFF" />
-          <Text style={styles.backHotelText} numberOfLines={1}>
-            {t('Back to {hotel}', { hotel: hereHotel.name })}
-          </Text>
-        </Pressable>
-      ) : null}
-      {here && onAroundHere && tourIdx === null ? (
-        <Pressable
-          onPress={() => {
-            lightImpact();
-            onAroundHere();
-          }}
-          accessibilityRole="button"
-          style={[styles.backHotelBtn, styles.aroundBtn, { top: coverTop + 58, left: safe.left + 14 }]}
-        >
-          <Ionicons name="compass" size={17} color="#FF8B5E" />
-          <Text style={styles.backHotelText} numberOfLines={1}>
-            {t("What's around you")}
-          </Text>
-        </Pressable>
+      {/* side by side and small, so they don't cover the map (Oliver 19 Dec, Tromsø: the two long buttons stacked
+          over the map). The hotel button carries the hotel's own logo; the full words stay for VoiceOver. */}
+      {here && tourIdx === null && ((hereHotel && onBackToHotel) || onAroundHere) ? (
+        <View style={{ position: 'absolute', top: coverTop + 4, left: safe.left + 14, flexDirection: 'row', gap: 8, maxWidth: Math.max(200, mapSize.w - Math.max(coverRight, safe.right) - safe.left - 28) }}>
+          {hereHotel && onBackToHotel ? (
+            <Pressable
+              onPress={() => {
+                lightImpact();
+                onBackToHotel(hereHotel);
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={t('Back to {hotel}', { hotel: hereHotel.name })}
+              style={({ pressed }) => [styles.backHotelBtn, styles.mapChip, { opacity: pressed ? 0.85 : 1 }]}
+            >
+              <Ionicons name="navigate" size={16} color="#FFFFFF" />
+              {brandLogoSource(hereHotel.brand, baseHotelId(hereHotel.id), true) ? (
+                <BrandPlate brand={hereHotel.brand} hotelId={baseHotelId(hereHotel.id)} height={15} maxWidth={78} />
+              ) : (
+                <Text style={styles.backHotelText} numberOfLines={1}>{t('Hotel')}</Text>
+              )}
+            </Pressable>
+          ) : null}
+          {onAroundHere ? (
+            <Pressable
+              onPress={() => {
+                lightImpact();
+                onAroundHere();
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={t("What's around you")}
+              style={({ pressed }) => [styles.backHotelBtn, styles.aroundBtn, styles.mapChip, { opacity: pressed ? 0.85 : 1 }]}
+            >
+              <Ionicons name="compass" size={17} color="#FF8B5E" />
+              <Text style={styles.backHotelText} numberOfLines={1}>{t('Nearby')}</Text>
+            </Pressable>
+          ) : null}
+        </View>
       ) : null}
 
       {tourIdx !== null && geoStops[tourIdx] && !glance ? (() => {
@@ -2197,6 +2205,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 3 },
     elevation: 6,
   },
+  mapChip: { position: 'relative', height: 40, paddingHorizontal: 13, borderRadius: 20, gap: 7 },
   aroundBtn: { backgroundColor: 'rgba(13, 21, 28, 0.92)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' },
   backHotelText: { color: '#FFFFFF', fontSize: 16, fontWeight: '900', flexShrink: 1 },
   logoPin: {
