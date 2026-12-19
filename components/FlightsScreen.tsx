@@ -2266,7 +2266,9 @@ export default function FlightsScreen({ openCarrier, openDate, openTab }: { open
             ]}
           >
             {/* the handle: pull down to put the card away, or tap the cross */}
-            <View {...(wide ? pan : sheetPan).panHandlers} style={{ paddingTop: 8, paddingBottom: 2, alignItems: 'center' }}>
+            {/* on the Duo the strip is tall enough to hold the X, so the X never sits over the card as it scrolls (it
+                covered the GATE badge, Oliver 19 Dec) */}
+            <View {...(wide ? pan : sheetPan).panHandlers} style={{ paddingTop: 8, paddingBottom: 2, alignItems: 'center', minHeight: sideBar ? 66 : undefined }}>
               <View style={{ width: 44, height: 5, borderRadius: 3, backgroundColor: p.LINE }} />
             </View>
             {/* iPhone Duo: the card's X stands in line with the rail's buttons, the same size, at the card's top
@@ -2279,14 +2281,14 @@ export default function FlightsScreen({ openCarrier, openDate, openTab }: { open
                 onPress={() => { lightImpact(); showCard(false); }}
                 // just left of the rail's column, at the card's top: in the rail's own column the system toolbar's lower
                 // buttons covered it (Oliver 18 Dec, iPhone Duo)
-                style={({ pressed }) => ({ position: 'absolute', zIndex: 5, top: 14, left: Math.min(cardW - 48 - 16, winW - 48 - 24 - 12 - cardX - 48), width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: p.TILE, opacity: pressed ? 0.7 : 1 })}
+                style={({ pressed }) => ({ position: 'absolute', zIndex: 5, top: 12, left: Math.min(cardW - 48 - 16, winW - 48 - 24 - 12 - cardX - 48), width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: p.TILE, opacity: pressed ? 0.7 : 1 })}
               >
                 <Ionicons name="close" size={22} color={p.INK} />
               </Pressable>
             ) : null}
             <ScrollView showsVerticalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e) => (cardAtTop.current = e.nativeEvent.contentOffset.y <= 2)}>
               <View {...(wide ? pan : sheetPan).panHandlers}>
-                <HeroCard key={hero.key} f={hero} onRemoved={load} width={cardW - gutter} now={now} noMap flat onClose={sideBar ? undefined : () => showCard(false)} closeGap={sideBar ? Math.max(0, cardX + cardW - (winW - 48 - 24 - 12 - 48)) + 8 : 0} />
+                <HeroCard key={hero.key} f={hero} onRemoved={load} width={cardW - gutter} now={now} noMap flat onClose={sideBar ? undefined : () => showCard(false)} closeGap={0} />
                 {wide ? null : <View style={{ height: 16 }} />}
               </View>
             </ScrollView>

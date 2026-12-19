@@ -759,3 +759,4 @@ Trip map: the airport-to-hotel line is orange and tappable for public transport,
 2026-12-19T18:53:22Z Trip weather: stop lines (LO 492 lands 18:50) wrap to two lines instead of cutting off
 2026-12-19T19:07:09Z Flight page: your home time always shown; each end coloured early/late with Flighty-style notes; Waiting to take off; list row per-end colours; airline logo for any flight number length
 Android: your next flight now starts the live flight notification by itself within 12 hours of take-off (and each connection after the one before lands), as the iPhone Lock Screen card does
+Trip flights heading no longer cut off on narrow screens (round + and pencil buttons, heading may wrap); the flight card's close X on the open Duo sits in its own strip, clear of the GATE badge
