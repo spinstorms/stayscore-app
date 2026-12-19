@@ -503,7 +503,7 @@ function StopCard({ stop, detail, selected, onPress }: { stop: WxStopInput; deta
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={{ color: WHITE, fontSize: 22, fontWeight: '800' }} numberOfLines={1}>{stop.name}</Text>
             <StayingAt stop={stop} />
-            <Text style={{ color: SOFT, fontSize: 13.5, fontWeight: '600', marginTop: 2 }} numberOfLines={1}>{stayLabel(stop)}</Text>
+            <Text style={{ color: SOFT, fontSize: 13.5, fontWeight: '600', marginTop: 2 }} numberOfLines={2}>{stayLabel(stop)}</Text>
           </View>
           <Text style={{ color: WHITE, fontSize: 44, fontWeight: '300', lineHeight: 50 }}>{h ? showTemp(h.temp, false) : '–'}</Text>
         </View>
@@ -1494,7 +1494,7 @@ export function TripWeatherTeaser({ title, stops }: { title: string; stops: WxSt
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={{ color: WHITE, fontSize: 19, fontWeight: '800' }} numberOfLines={1}>{s.name}</Text>
                 <StayingAt stop={s} size={13} />
-                <Text style={{ color: SOFT, fontSize: 13, fontWeight: '600' }} numberOfLines={1}>{`${stayLabel(s)} · ${t(words(h.code, h.isDay))}`}</Text>
+                <Text style={{ color: SOFT, fontSize: 13, fontWeight: '600' }} numberOfLines={2}>{`${stayLabel(s)} · ${t(words(h.code, h.isDay))}`}</Text>
               </View>
               <WxIcon code={h.code} isDay={h.isDay} size={26} />
               <Text style={{ color: WHITE, fontSize: 30, fontWeight: '300', width: 62, textAlign: 'right' }}>{showTemp(h.temp, false)}</Text>
