@@ -1050,16 +1050,16 @@ private struct JTile<V: View>: View {
   init(_ label: String, @ViewBuilder value: () -> V) { self.label = label; self.value = value() }
   var body: some View {
     VStack(alignment: .leading, spacing: island ? 0 : 1) {
-      Text(label).font(.system(size: 11, weight: .bold)).foregroundStyle(LiveBrand.sand)
+      // plain columns, no line and no boxes, like an airline's own card: no shaded boxes (Oliver 19 Dec, LOT's
+      // "DEPARTS 20:15 · TERM A · GATE 15N" looks much better than grey tiles)
+      Text(label.uppercased()).font(.system(size: 11, weight: .heavy)).kerning(0.6).foregroundStyle(LiveBrand.sand)
         .lineLimit(1).minimumScaleFactor(0.8)
       value
-        .font(.system(size: island ? 14 : 16, weight: .black, design: .rounded)).monospacedDigit()
+        .font(.system(size: island ? 15 : 20, weight: .black, design: .rounded)).monospacedDigit()
         .lineLimit(1).minimumScaleFactor(0.6)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
-    .padding(.horizontal, 9).padding(.vertical, island ? 2.5 : 6)
-    .background(island ? Color.white.opacity(0.09) : Color.black.opacity(0.28), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-    .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Color.white.opacity(island ? 0 : 0.07), lineWidth: 1))
+    .padding(.vertical, island ? 1 : 2)
     .fixedSize(horizontal: false, vertical: true)
   }
 }
@@ -1301,7 +1301,7 @@ private struct FlightJourneyLockScreen: View {
   }
 
   @ViewBuilder private var tiles: some View {
-    HStack(spacing: 6) {
+    HStack(alignment: .top, spacing: 12) {
       if m.phase == "air" {
         JTile("Lands in") { JTimer(goal: m.arrive ?? m.s.targetDate, width: 110) }
         if m.hasWx { JTile(m.a.toCity ?? "Weather") { m.wxValue } }
@@ -1356,7 +1356,7 @@ private struct HotelJourneyLockScreen: View {
   @ViewBuilder private var tiles: some View {
     let n = max(1, m.a.nights ?? 1)
     let i = min(n, max(1, m.s.nightIndex ?? 1))
-    HStack(spacing: 6) {
+    HStack(alignment: .top, spacing: 12) {
       if stay {
         JTile("Tonight") { JText("Night \(i) of \(n)") }
         JTile("Check-out") { JText(HotelJourneyLockScreen.hm.string(from: m.s.targetDate)) }

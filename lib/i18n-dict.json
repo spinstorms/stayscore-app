@@ -48462,5 +48462,18 @@
   "fa": "در انتظار برخاستن",
   "zh-Hans": "等待起飞",
   "ko": "이륙 대기 중"
+ },
+ "now {time}": {
+  "es": "ahora {time}",
+  "pt-BR": "agora {time}",
+  "fr": "maintenant {time}",
+  "de": "jetzt {time}",
+  "it": "ora {time}",
+  "ar": "الآن {time}",
+  "ja": "現在 {time}",
+  "id": "sekarang {time}",
+  "fa": "اکنون {time}",
+  "zh-Hans": "现在 {time}",
+  "ko": "지금 {time}"
  }
 }

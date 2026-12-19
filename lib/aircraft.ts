@@ -50,7 +50,9 @@ export function aircraftShort(raw?: string | null): string {
 /** "TG917", "TG 917", "Thai TG917" → "TG"; '' when no airline code can be found. */
 export function airlineCode(carrier?: string | null): string {
   const s = (carrier || '').toUpperCase();
-  const m = s.match(/\b([A-Z][A-Z0-9]|[0-9][A-Z])\s?-?\d{1,4}[A-Z]?\b/);
+  // any length of number: a typo or a code-share number with 5 digits still names the airline (Oliver 19 Dec: one LOT
+  // flight showed the logo, the next didn't)
+  const m = s.match(/\b([A-Z][A-Z0-9]|[0-9][A-Z])\s?-?\d{1,6}[A-Z]?\b/);
   if (m) return m[1];
   const only = s.trim().match(/^([A-Z][A-Z0-9]|[0-9][A-Z])$/);
   if (only) return only[1];

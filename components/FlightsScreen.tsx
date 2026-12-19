@@ -180,6 +180,16 @@ function landedNote(live: { arrive: { delay: number | null } } | null, delay: nu
   return late >= 5 ? `${late >= 60 ? `${Math.floor(late / 60)}h ${String(late % 60).padStart(2, '0')}m` : `${late}m`} late` : 'On time';
 }
 
+/** minutes each end is off the timetable, from the flight data's own clocks (real or estimated), else the delay known */
+function endDiffs(live: LiveFlight | null, delay: number, known?: number): { depDiff: number; arrDiff: number } {
+  const isoMin = (v?: string | null) => (v && v.length >= 16 ? Date.UTC(+v.slice(0, 4), +v.slice(5, 7) - 1, +v.slice(8, 10), +v.slice(11, 13), +v.slice(14, 16)) / MIN : null);
+  const between = (a?: number | null, b?: number | null) => (a != null && b != null ? Math.round(a - b) : null);
+  return {
+    depDiff: between(isoMin(live?.depart.actual) ?? isoMin(live?.depart.estimated), isoMin(live?.depart.scheduled)) ?? delay,
+    arrDiff: between(isoMin(live?.arrive.estimated), isoMin(live?.arrive.scheduled)) ?? Math.round(live?.arrive.delay ?? known ?? 0),
+  };
+}
+
 /** "2h 37m", "58m" */
 function span(ms: number): string {
   const m = Math.max(0, Math.round(ms / MIN));
@@ -305,7 +315,7 @@ function LegRow({ code, place, time, was, note, color, badge, sub, last, onPlace
           </Text>
           {was ? <Text style={s.was}>{was}</Text> : null}
         </View>
-        <Text style={s.small} numberOfLines={1}>
+        <Text style={s.small} numberOfLines={2}>
           {[note, sub].filter(Boolean).join(' · ')}
         </Text>
       </View>
@@ -582,10 +592,13 @@ function HeroCard({ f, width, mapH, now, noActions, noMap, flat, onClose, closeG
   const { openBoard, lockScreen, canWallet } = useFlightActions(f, now);
   // Flighty-style ends (Oliver 19 Dec, LO 492: "15:29 16m Early · 2h 37m ago", "19:05 15m Late · Arrives in 58m"):
   // each end in its own status colour, the timetable time struck through when the real or estimated one differs
-  const depDiff = f.lt.depart ? Math.round((dep - f.lt.depart.getTime()) / MIN) : delay;
-  const arrDiff = f.lt.arrive && !f.lt.estimated ? Math.round((arr - f.lt.arrive.getTime()) / MIN) : Math.round(live?.arrive.delay ?? 0);
+  const { depDiff, arrDiff } = endDiffs(live, delay, lt.delayMin);
   const depColor = cancelled ? FLIGHT_COLORS.veryLate : flightStatusColor(Math.max(0, depDiff));
   const arrColor = cancelled ? FLIGHT_COLORS.veryLate : flightStatusColor(Math.max(0, arrDiff));
+  // your home clock is always on show (Oliver 19 Dec: "the local time where you are from showing at all times ... during
+  // the flight and everywhere"): beside each end's time, and now, in the status line
+  const homeZone = useHomeTimeZone();
+  const homeNow = homeZone && homeZone !== airportTimeZone(f.leg.toCode) ? `${lt.homeName} ${formatInZone(new Date(now), homeZone).split(' ')[0]}` : null;
   const depNote = [offsetNote(depDiff), stage === 'upcoming' || stage === 'boarding' ? t('in {n}', { n: span(dep - now) }) : t('{n} ago', { n: span(now - dep) })].join(' · ');
   const arrNote = [offsetNote(arrDiff), stage === 'landed' || stage === 'past' ? t('Arrived {n} ago', { n: span(now - arr) }) : t('Arrives in {n}', { n: span(arr - now) })].join(' · ');
   // the weather where you land, that day: forecast when it's close, else what that date is usually like (Oliver 14 Dec)
@@ -630,6 +643,7 @@ function HeroCard({ f, width, mapH, now, noActions, noMap, flat, onClose, closeG
             </Text>
             <Text style={s.bannerSub} numberOfLines={1}>
               {stage === 'landed' || stage === 'past' ? landedNote(live, delay) : statusLabel(stage, delay, cancelled)}
+              {homeNow ? ` · ${t('now {time}', { time: homeNow })}` : ''}
               {stage === 'landed' && belt ? ` · bags on belt ${belt}` : ''}
             </Text>
           </View>
@@ -655,9 +669,9 @@ function HeroCard({ f, width, mapH, now, noActions, noMap, flat, onClose, closeG
           time={lt.departLocal || clock(dep, f.leg.fromCode)}
           was={Math.abs(depDiff) >= 5 && f.leg.departTime ? f.leg.departTime : null}
           note={depNote}
+          sub={[lt.departHome ? t('{time} at home', { time: lt.departHome.split(' ')[0] }) : null, gate && terminal ? `Terminal ${terminal}` : null].filter(Boolean).join(' · ') || null}
           color={depColor}
           badge={gate ? { k: 'GATE', v: gate } : terminal ? { k: 'TERMINAL', v: terminal } : null}
-          sub={gate && terminal ? `Terminal ${terminal}` : null}
         />
         {lt.durationLabel || miles ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4, marginBottom: 2 }}>
@@ -673,7 +687,7 @@ function HeroCard({ f, width, mapH, now, noActions, noMap, flat, onClose, closeG
           time={lt.arriveLocal || clock(arr, f.leg.toCode)}
           was={Math.abs(arrDiff) >= 5 && f.leg.arriveTime ? f.leg.arriveTime : null}
           note={arrNote}
-          sub={stage !== 'landed' && stage !== 'past' && lt.arriveHome && lt.diffLabel !== 'same time' ? t('{time} at home', { time: lt.arriveHome }) : null}
+          sub={lt.arriveHome && lt.diffLabel !== 'same time' ? t('{time} at home', { time: lt.arriveHome }) : null}
           color={arrColor}
           badge={belt ? { k: 'BELT', v: belt } : live?.arrive.gate ? { k: 'GATE', v: live.arrive.gate } : null}
           last
@@ -805,6 +819,10 @@ function FlightRow({ f, now, selected, onPress }: { f: FlightItem; now: number; 
   const delay = delayOf(live);
   const cancelled = live?.flightStatus === 'cancelled';
   const color = stage === 'past' ? p.SUB : flightStatusColor(delay, cancelled);
+  // each end in its own colour, as on the card (left early green, landing late amber)
+  const ends = endDiffs(live, delay, rlt.delayMin);
+  const depC = stage === 'past' || cancelled ? color : flightStatusColor(Math.max(0, ends.depDiff));
+  const arrC = stage === 'past' || cancelled ? color : flightStatusColor(Math.max(0, ends.arrDiff));
   const d = dayParts(f);
   const u = until(f, now, stage);
   const from = airportByCode(f.leg.fromCode);
@@ -837,14 +855,14 @@ function FlightRow({ f, now, selected, onPress }: { f: FlightItem; now: number; 
         </Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
           <View style={s.timeChip}>
-            <Ionicons name="arrow-up-circle" size={15} color={color} />
+            <Ionicons name="arrow-up-circle" size={15} color={depC} />
             <Text style={s.chipCode}>{f.leg.fromCode}</Text>
-            <Text style={[s.chipTime, { color }]}>{rlt.departLocal || clock(f.dep, f.leg.fromCode)}</Text>
+            <Text style={[s.chipTime, { color: depC }]}>{rlt.departLocal || clock(f.dep, f.leg.fromCode)}</Text>
           </View>
           <View style={s.timeChip}>
-            <Ionicons name="arrow-down-circle" size={15} color={color} />
+            <Ionicons name="arrow-down-circle" size={15} color={arrC} />
             <Text style={s.chipCode}>{f.leg.toCode}</Text>
-            <Text style={[s.chipTime, { color }]}>{rlt.arriveLocal || clock(f.arr, f.leg.toCode)}</Text>
+            <Text style={[s.chipTime, { color: arrC }]}>{rlt.arriveLocal || clock(f.arr, f.leg.toCode)}</Text>
           </View>
         </View>
       </View>
