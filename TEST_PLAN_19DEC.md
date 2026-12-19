@@ -115,6 +115,11 @@ Files: `components/trips/TripFlightCard.tsx` (new), `components/TripsBuilderScre
 - [ ] Android phone: check the automatic flight notification on a real flight (Pixel Fold emulator only had a 1.4.9 release without a flight in the next 12 h).
 - [ ] Google Wallet publishing access: business profile filled in, waiting for Oliver's support phone number, then the request (helper session).
 
+- [x] 1.5.1 uploaded 19 Dec: iPhone to TestFlight (20:41), Android to Play internal (20:48), Wear OS 1.5.1 to the Play Wear OS internal track (eas.json submit profile `wear`, `--profile wear`). Not submitted for review.
+- [x] OTA: Home flight card moves on to the connection once the flight before lands (was "Welcome to Warsaw" with LO 1285 to board); AT HOME no longer runs off the card (components/WideHome.tsx useTripFlights).
+- [ ] TO DO (Oliver 19 Dec, WAW): "Running late? Set a delay" / "Landing time wrong? Set it" gave a GREY SCREEN on his phone when pressed (components/trips/NextUpBlock.tsx DelayChips; check the Flights page and the Home/Next up card on iPhone and Duo, release build 1.5.0/1.5.1; suspect expo-image-picker require in scanAvailable() on a build without the native module, or the chip row overflowing). Not reproduced yet on the Duo dev build.
+- [ ] TO DO: LO 1285 WAW→LHR was delayed but the app showed it on time. Check useLiveFlight refresh for the second flight of a connection before departure (cache age, which leg gets looked up) without paid lookups in tests.
+
 ## Not done yet (ideas waiting for Oliver)
 Oliver (19 Dec): no total redesign. The current Live Activity, Dynamic Island and widgets work; only small changes. Check everything in the simulator before suggesting more.
 - Live Activity Lock Screen card redesign: mockups in the "StayOdds Live Activity redesign" canvas (plain LOT-style
