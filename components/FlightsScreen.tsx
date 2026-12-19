@@ -1484,6 +1484,11 @@ export function AddMyFlightSheet({
     const meta = readMetaForAdd(await AsyncStorage.getItem(META_KEY).catch(() => null));
     const day = leg.date || '';
     const m = pickTrip ? matchTrip(day, [pickTrip], meta, nameOf, true) : matchTrip(day, own, meta, nameOf);
+    if (!m && pickTrip) {
+      // never silent: a picked trip that still can't take it says so (Oliver 19 Dec, tapping Norway did nothing)
+      setErr(`Couldn't place it in ${pickTrip.name}. Open the trip and add it from its flight home or flight there.`);
+      return;
+    }
     if (!m) {
       if (!own.length) {
         setErr('Make a trip first, then add its flights here.');
@@ -1647,7 +1652,7 @@ export function AddMyFlightSheet({
             {choose ? (
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
                 {own.map((t) => (
-                  <Pressable key={t.id} onPress={() => void addLeg(choose, t)} accessibilityRole="button" style={({ pressed }) => [s.chip, s.chipOn, { opacity: pressed ? 0.7 : 1 }]}>
+                  <Pressable key={t.id} onPress={() => { lightImpact(); void addLeg(choose, t); }} accessibilityRole="button" style={({ pressed }) => [s.chip, s.chipOn, { opacity: pressed ? 0.7 : 1 }]}>
                     <Text style={[s.chipText, { color: p.INK }]} numberOfLines={1}>{t.name}</Text>
                   </Pressable>
                 ))}
