@@ -15,7 +15,7 @@ import { DemoTripRibbon } from './DemoTripRibbon';
 import { computeStayOdds } from '../lib/scoring';
 import type { TripCollection } from '../lib/store';
 import { useThemeColors } from '../lib/theme';
-import type { TransportLeg } from '../lib/tripExport';
+import { allTripLegs, type TransportLeg } from '../lib/tripExport';
 import type { Hotel, VideoItem } from '../lib/types';
 import { openExternalUrl } from '../lib/api';
 import { legTimes, useHomeTimeZone } from '../lib/homeTime';
@@ -49,7 +49,7 @@ export function useTripFlights(trips: TripCollection[]): { best: NextFlight | nu
         for (const tr of trips) {
           const m = meta?.[tr.id];
           if (!m) continue;
-          const legs: TransportLeg[] = [m.arrivalLeg, ...Object.values(m.legsByPair || {}), m.departureLeg].filter(Boolean) as TransportLeg[];
+          const legs: TransportLeg[] = allTripLegs(m);
           for (const leg of legs) {
             if (leg.mode !== 'flight' || !leg.date) continue;
             const at = new Date(`${leg.date}T${leg.departTime || '12:00'}:00`).getTime();

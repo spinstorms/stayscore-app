@@ -3,7 +3,7 @@ import { isDemoLeg } from './demoTrip';
 import { autoLiveEnabled } from './liveSettings';
 import { AppState, Platform } from 'react-native';
 import { getHomeTimeZone, legTimes } from './homeTime';
-import type { TransportLeg } from './tripExport';
+import { legFlights, type TransportLeg } from './tripExport';
 import { cacheWidgetPhoto, hotelBrief, liveActivityRunningNow, startTripLiveActivity } from './widgetSync';
 import type { LiveActivityPayload } from './widgetSync';
 import { airportByCode } from './airports';
@@ -42,9 +42,10 @@ export async function startNextFlightLive(opts: { auto?: boolean } = {}): Promis
       if (Object.keys(names).length && !names[tripId]) continue;
       // each leg with the hotel it takes you to (none for the flight home)
       const legs: { leg: TransportLeg; hotelId?: string }[] = [
-        ...(m?.arrivalLeg ? [{ leg: m.arrivalLeg, hotelId: m.order?.[0] }] : []),
-        ...Object.entries(m?.legsByPair || {}).map(([k, leg]) => ({ leg, hotelId: k.split('__')[1] })),
-        ...(m?.departureLeg ? [{ leg: m.departureLeg }] : []),
+        // connections too: each flight of a journey, the hotel only on the one that lands there
+        ...legFlights(m?.arrivalLeg).map((leg, i, a) => ({ leg, hotelId: i === a.length - 1 ? m.order?.[0] : undefined })),
+        ...Object.entries(m?.legsByPair || {}).flatMap(([k, l]) => legFlights(l).map((leg, i, a) => ({ leg, hotelId: i === a.length - 1 ? k.split('__')[1] : undefined }))),
+        ...legFlights(m?.departureLeg).map((leg) => ({ leg, hotelId: undefined as string | undefined })),
       ];
       for (const { leg, hotelId } of legs) {
         if (leg.mode !== 'flight' || isDemoLeg(leg)) continue;
@@ -202,9 +203,10 @@ export async function registerFlightPushToStart(): Promise<void> {
     for (const [tripId, m] of Object.entries(meta)) {
       if (Object.keys(names).length && !names[tripId]) continue;
       const legs: { leg: TransportLeg; hotelId?: string }[] = [
-        ...(m?.arrivalLeg ? [{ leg: m.arrivalLeg, hotelId: m.order?.[0] }] : []),
-        ...Object.entries(m?.legsByPair || {}).map(([k, leg]) => ({ leg, hotelId: k.split('__')[1] })),
-        ...(m?.departureLeg ? [{ leg: m.departureLeg }] : []),
+        // connections too: each flight of a journey, the hotel only on the one that lands there
+        ...legFlights(m?.arrivalLeg).map((leg, i, a) => ({ leg, hotelId: i === a.length - 1 ? m.order?.[0] : undefined })),
+        ...Object.entries(m?.legsByPair || {}).flatMap(([k, l]) => legFlights(l).map((leg, i, a) => ({ leg, hotelId: i === a.length - 1 ? k.split('__')[1] : undefined }))),
+        ...legFlights(m?.departureLeg).map((leg) => ({ leg, hotelId: undefined as string | undefined })),
       ];
       for (const { leg, hotelId } of legs) {
         if (leg.mode !== 'flight' || isDemoLeg(leg)) continue;

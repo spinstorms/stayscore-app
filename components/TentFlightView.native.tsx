@@ -27,7 +27,7 @@ import { onFlightBoard, onFlightBoardPreview, onTryBoardFeature, setFlightBoardO
 import { computeStayOdds } from '../lib/scoring';
 import { useStayOdds } from '../lib/store';
 import { Text } from '../lib/TText';
-import type { TransportLeg } from '../lib/tripExport';
+import { allTripLegs, type TransportLeg } from '../lib/tripExport';
 import type { Hotel } from '../lib/types';
 import { useLogoPinIcons, type LogoPinItem } from './LogoPinIcons';
 import { BrandPlate } from './BrandPlate';
@@ -215,7 +215,7 @@ function useActiveFlight(homeZone: string): Active | null {
           let best: (Active & { at: number }) | null = null;
           let next: (Active & { at: number }) | null = null;
           for (const [tripId, m] of Object.entries(meta || {})) {
-            const legs = [m?.arrivalLeg, ...Object.values(m?.legsByPair || {}), m?.departureLeg].filter(Boolean) as TransportLeg[];
+            const legs = allTripLegs(m);
             const startCode = String(legs.find((l) => l.mode === 'flight' && l.fromCode)?.fromCode || '').toUpperCase();
             for (const leg of legs) {
               if (startCode && String(leg.toCode || '').toUpperCase() === startCode) homewardLegs.add(leg);

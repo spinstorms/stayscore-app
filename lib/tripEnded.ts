@@ -7,13 +7,15 @@
  *  - the landing time (with any known delay) being 10 minutes away or past.
  */
 import { legTimes } from './homeTime';
-import type { TransportLeg, TripPlanMeta } from './tripExport';
+import { legFlights, type TransportLeg, type TripPlanMeta } from './tripExport';
 
 const MIN = 60000;
 
 /** the trip's flight home, when it has one with a time */
 function homeLeg(meta: TripPlanMeta | null | undefined): TransportLeg | null {
-  const leg = meta?.departureLeg;
+  // the last flight of the journey home (via Warsaw: the one that lands at home)
+  const chain = legFlights(meta?.departureLeg);
+  const leg = chain[chain.length - 1];
   if (!leg || (leg.mode && leg.mode !== 'flight') || !leg.date) return null;
   return leg;
 }

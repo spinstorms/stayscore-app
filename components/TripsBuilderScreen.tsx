@@ -47,7 +47,10 @@ import {
   baseHotelId,
   isRepeatStay,
   legPairKey,
+  allTripLegs,
+  chainLegs,
   flightLegKey,
+  legFlights,
   liveStopRateKey,
   orderedStopIds,
   REPEAT_STAY_SEP,
@@ -548,7 +551,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   // ticks once a minute while one of this trip's flights is in the air (or about to be), to move the plane on the map
   const [nowTick, setNowTick] = useState(() => Date.now());
   const flightToday = useMemo(() => {
-    const legs = [activeMeta.arrivalLeg, activeMeta.departureLeg, ...Object.values(activeMeta.legsByPair || {})];
+    const legs = allTripLegs(activeMeta);
     const today = new Date();
     const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     const days = [iso(new Date(today.getTime() - 86400000)), iso(today)];
@@ -1412,7 +1415,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   // airports and date filled in and the flight goes straight into this slot.
   const [flightSheet, setFlightSheet] = useState<{ slot: 'pair' | 'arrival' | 'departure'; from: Hotel; to: Hotel; target: FlightSheetTarget } | null>(null);
   const stopDates = (id: string) => schedule.find((x) => x.hotel.id === id);
-  const openFlightSheet = (slot: 'pair' | 'arrival' | 'departure', from: Hotel, to: Hotel) => {
+  const openFlightSheet = (slot: 'pair' | 'arrival' | 'departure', from: Hotel, to: Hotel, after?: TransportLeg) => {
     const name = activeTrip?.name || '';
     const where =
       slot === 'arrival'
@@ -1424,6 +1427,11 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     const fromCode = slot === 'arrival' ? '' : airportNear(from);
     const toCode = slot === 'departure' ? '' : airportNear(to);
     const date = slot === 'arrival' ? stopDates(to.id)?.checkIn : stopDates(from.id)?.checkOut;
+    // the next flight of a journey: from where the last one lands, that day, and the far end left open
+    if (after) {
+      setFlightSheet({ slot, from, to, target: { label: [name, t('Connecting flight')].filter(Boolean).join(' · '), fromCode: after.toCode || '', toCode: '', date: after.date || date || undefined } });
+      return;
+    }
     setFlightSheet({ slot, from, to, target: { label: [name, where].filter(Boolean).join(' · '), fromCode, toCode, date: date || undefined } });
   };
 
@@ -1496,12 +1504,26 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [linkParams.edit, linkParams.trip, activeTrip?.id, activeMeta, orderedStopHotels]);
 
-  const saveLeg = (leg: TransportLeg, target: { from: Hotel; to: Hotel; slot?: 'pair' | 'arrival' | 'departure' } | null = legEditor) => {
+  const saveLeg = (
+    raw: TransportLeg,
+    target: { from: Hotel; to: Hotel; slot?: 'pair' | 'arrival' | 'departure' } | null = legEditor,
+    /** 'add': a flight from Add a flight joins the one already there as a connection (Oliver 19 Dec: TOS to WAW, then
+     * WAW to LHR, both on the way home); 'edit': the editor changes the first flight and keeps its connections */
+    how: 'edit' | 'add' = 'edit',
+  ) => {
     if (!activeTrip || !target) return;
     const key = legPairKey(target.from.id, target.to.id);
     const slot = target.slot || 'pair';
-    updateActiveMeta(activeTrip.id, (cur) =>
-      slot === 'arrival'
+    updateActiveMeta(activeTrip.id, (cur) => {
+      const old = slot === 'arrival' ? cur.arrivalLeg : slot === 'departure' ? cur.departureLeg : cur.legsByPair[key];
+      const flying = (l?: TransportLeg) => !!l && (l.mode === 'flight' || l.mode === 'seaplane');
+      const leg: TransportLeg =
+        how === 'add' && old && flying(old) && flying(raw)
+          ? chainLegs([old, raw])
+          : how === 'edit' && old?.connections?.length && !raw.connections
+          ? { ...raw, connections: old.connections }
+          : raw;
+      return slot === 'arrival'
         ? {
             ...cur,
             arrivalLeg: leg,
@@ -1511,12 +1533,12 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
           }
         : slot === 'departure'
         ? { ...cur, departureLeg: leg }
-        : { ...cur, legsByPair: { ...cur.legsByPair, [key]: leg } }
-    );
+        : { ...cur, legsByPair: { ...cur.legsByPair, [key]: leg } };
+    });
     setLegEditor(null);
     setFlightSheet(null);
     showToast(t('Saved'));
-    if (leg.date && leg.departTime) setTimeout(offerTripAlerts, 2700);
+    if (raw.date && raw.departTime) setTimeout(offerTripAlerts, 2700);
   };
 
   // what the editor opens with
@@ -1663,6 +1685,15 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
         c2 = addDaysIso(c2, n);
       }
       let unplaced = 0;
+      // a booking with two flights the same way (TOS to WAW, WAW to LHR) is one journey: the second joins the first
+      // instead of overwriting it (Oliver 19 Dec)
+      const join = (old: TransportLeg | undefined, leg: TransportLeg): TransportLeg => {
+        const air = (l?: TransportLeg) => !!l && (l.mode === 'flight' || l.mode === 'seaplane');
+        if (!old || !air(old) || !air(leg) || !leg.date) return leg;
+        const days = legFlights(old).map((x) => x.date).filter(Boolean) as string[];
+        const close = days.some((d) => Math.abs(Date.parse(d) - Date.parse(leg.date!)) <= 86400000);
+        return close ? chainLegs([old, leg]) : leg;
+      };
       for (const lg of legs) {
         const leg: TransportLeg = {
           mode: lg.mode,
@@ -1681,7 +1712,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
           terminal: lg.terminal,
         };
         if (!sched.length) {
-          next.arrivalLeg = leg;
+          next.arrivalLeg = join(next.arrivalLeg, leg);
           continue;
         }
         if (!lg.date) {
@@ -1699,9 +1730,9 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
           continue;
         }
         if (lg.date <= sched[0].checkIn) {
-          next.arrivalLeg = leg;
+          next.arrivalLeg = join(next.arrivalLeg, leg);
         } else if (lg.date >= sched[sched.length - 1].checkOut) {
-          next.departureLeg = leg;
+          next.departureLeg = join(next.departureLeg, leg);
         } else {
           let best = 0;
           let bestD = Infinity;
@@ -1712,8 +1743,8 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
               best = i;
             }
           }
-          if (sched.length >= 2) next.legsByPair[legPairKey(sched[best].id, sched[best + 1].id)] = leg;
-          else next.departureLeg = leg;
+          if (sched.length >= 2) next.legsByPair[legPairKey(sched[best].id, sched[best + 1].id)] = join(next.legsByPair[legPairKey(sched[best].id, sched[best + 1].id)], leg);
+          else next.departureLeg = join(next.departureLeg, leg);
         }
       }
       if (unplaced) setTimeout(() => showToast(t('Some transport had no date; open a stop to add it')), 2800);
@@ -2135,8 +2166,10 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
         <LegRow key={key} icon={slot === 'departure' ? 'home-outline' : 'add-circle-outline'} text={text} empty c={cc} compact={compactCard} onPress={onPress} edge={edge} />
       );
     }
-    const route =
-      leg.fromCode && leg.toCode ? `${leg.fromCode} → ${leg.toCode}` : slot === 'pair' && to ? `${shortPlace(from.location)} → ${shortPlace(to.location)}` : '';
+    // a journey of several flights shows all its airports and flight numbers (TOS → WAW → LHR · LO 492 + LO 1285)
+    const chain = legFlights(leg);
+    const codes = chain.every((x) => x.fromCode && x.toCode) ? [chain[0].fromCode, ...chain.map((x) => x.toCode)].join(' → ') : '';
+    const route = codes || (slot === 'pair' && to ? `${shortPlace(from.location)} → ${shortPlace(to.location)}` : '');
     const when = leg.date ? `${dayMonth(leg.date)}${leg.departTime ? ` ${leg.departTime}` : ''}` : '';
     const text = [slot === 'arrival' ? t('Getting there') : slot === 'departure' ? t('Going home') : null, route, when].filter(Boolean).join(' · ');
     const legKey = `${key}:${leg.carrier || ''}`;
@@ -2146,7 +2179,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
       <SwipeToDelete key={key} label={t('Remove')} onDelete={() => swipeDeleteLeg(slot, from, to ?? undefined)}>
         <LegRow
           icon={(modeObj?.icon as string) || 'airplane-outline'}
-          code={leg.carrier || modeObj?.label}
+          code={chain.length > 1 ? chain.map((x) => x.carrier).filter(Boolean).join(' + ') || modeObj?.label : leg.carrier || modeObj?.label}
           text={text || t('Tap to add the time')}
           c={cc}
           compact={compactCard}
@@ -2159,18 +2192,37 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
         >
           {isAir ? (
             <>
-              <FlightTimesStrip
-                compact
-                lt={legTimes(leg, homeZone)}
-                fromCode={leg.fromCode}
-                toCode={leg.toCode}
-                colors={{ ink: cc.ink, sub: cc.sub, accent: cc.green, bg: cc.rowBg, border: cc.line }}
-                flight={leg.carrier}
-                date={leg.date}
-                stayHotel={stayHotel}
-                fromHotel={fromHotel}
-                onPress={onPress}
-              />
+              {chain.map((f, fi) => (
+                <View key={flightLegKey(f)} style={fi ? { marginTop: 8 } : undefined}>
+                  <FlightTimesStrip
+                    compact
+                    lt={legTimes(f, homeZone)}
+                    fromCode={f.fromCode}
+                    toCode={f.toCode}
+                    colors={{ ink: cc.ink, sub: cc.sub, accent: cc.green, bg: cc.rowBg, border: cc.line }}
+                    flight={f.carrier}
+                    date={f.date}
+                    stayHotel={fi === chain.length - 1 ? stayHotel : null}
+                    fromHotel={fi === 0 ? fromHotel : null}
+                    onPress={onPress}
+                  />
+                </View>
+              ))}
+              {/* another flight on the same journey (Oliver 19 Dec: home via Warsaw is two flights) */}
+              <Pressable
+                onPress={() => {
+                  lightImpact();
+                  openFlightSheet(slot, from, to || from, chain[chain.length - 1]);
+                }}
+                accessibilityRole="button"
+                style={({ pressed }) => [{ marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 14, backgroundColor: cc.rowBg, borderWidth: 1, borderColor: cc.line }, pressed && { opacity: 0.7 }]}
+              >
+                <Ionicons name="add-circle-outline" size={15} color={cc.ink} />
+                <Text style={{ flex: 1, color: cc.ink, fontSize: 13.5, fontWeight: '800' }} numberOfLines={1}>
+                  {t('Add a connecting flight')}
+                </Text>
+                <Ionicons name="chevron-forward" size={15} color={cc.sub} />
+              </Pressable>
               {/* live status, gate, the board, Lock Screen and Wallet live on the flight's card in Flights; the planner
                   keeps the planning details above (Oliver 14 Dec: one place for each job) */}
               {/* the row itself opens Flights, so changing the flight lives here */}
@@ -3127,7 +3179,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
             homeAirport={homeCode()}
             odds={avgOdds}
             total={totalLine}
-            flights={[activeMeta.arrivalLeg, activeMeta.departureLeg, ...Object.values(activeMeta.legsByPair || {})].filter((l) => l && (l.mode === 'flight' || l.mode === 'seaplane')).length}
+            flights={allTripLegs(activeMeta).filter((l) => l.mode === 'flight' || l.mode === 'seaplane').length}
             onSwitch={() => { setCoverOpen(false); setRenaming(null); setTimeout(() => setSwitcherOpen(true), 350); }}
             onAddHotel={() => { setCoverOpen(false); setPickerSearch(''); setTimeout(() => setPickerOpen(true), 350); }}
             onFlights={() => { setCoverOpen(false); setTimeout(() => router.push('/flights' as never), 350); }}
@@ -3249,7 +3301,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
         onPickLeg={(leg) => {
           if (!flightSheet) return;
           lightImpact();
-          saveLeg(leg, flightSheet);
+          saveLeg(leg, flightSheet, 'add');
         }}
         onOther={() => {
           const f = flightSheet;

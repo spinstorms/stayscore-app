@@ -15,7 +15,7 @@ import { applyLiveTimes, fetchLiveFlight } from './flightStatus';
 import { getHomeTimeZone, legTimes } from './homeTime';
 import { regionalKeyNear } from './regionalPhotos';
 import { loadFamilyFlights } from './familyFlights';
-import type { TransportLeg } from './tripExport';
+import { legFlights, type TransportLeg } from './tripExport';
 
 export interface WidgetFlightBoard {
   /** "BA800|2026-12-11" (or "demo") */
@@ -152,9 +152,10 @@ export async function buildFlightBoard(
     if (liveTrips && !liveTrips.has(tripId)) continue;
     const order = m?.order || [];
     const legs: { leg?: TransportLeg; hotelId?: string; fromId?: string }[] = [
-      { leg: m?.arrivalLeg, hotelId: order[0] },
-      ...Object.entries(m?.legsByPair || {}).map(([k, leg]) => ({ leg, hotelId: k.split('__')[1], fromId: k.split('__')[0] })),
-      { leg: m?.departureLeg, fromId: order[order.length - 1] },
+      // each flight of a journey (connections too): the hotel on the one that lands there, the stay left on the first
+      ...legFlights(m?.arrivalLeg).map((leg, i, a) => ({ leg, hotelId: i === a.length - 1 ? order[0] : undefined })),
+      ...Object.entries(m?.legsByPair || {}).flatMap(([k, l]) => legFlights(l).map((leg, i, a) => ({ leg, hotelId: i === a.length - 1 ? k.split('__')[1] : undefined, fromId: i === 0 ? k.split('__')[0] : undefined }))),
+      ...legFlights(m?.departureLeg).map((leg, i) => ({ leg, fromId: i === 0 ? order[order.length - 1] : undefined })),
     ];
     for (const { leg, hotelId, fromId } of legs) {
       if (!leg || !leg.date || !leg.departTime) continue;

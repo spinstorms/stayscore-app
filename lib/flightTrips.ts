@@ -12,7 +12,8 @@ import { lookupFlightRoute, normaliseFlightNumber } from './flightLookup';
 import { fetchFlightSchedule } from './flightStatus';
 import { tripStartDate } from './packing';
 import type { TripCollection } from './store';
-import { addDaysIso, flightLegKey, legPairKey, orderedStopIds, type TransportLeg, type TripPlanMeta } from './tripExport';
+import { airportByCode } from './airports';
+import { addDaysIso, chainLegs, flightLegKey, legFlights, legPairKey, orderedStopIds, type TransportLeg, type TripPlanMeta } from './tripExport';
 
 const META_KEY = 'stayodds_trip_plan_meta_v2';
 
@@ -42,19 +43,31 @@ export async function removeFlightFromTrips(key: string): Promise<number> {
     if (!m) continue;
     let hit = false;
     const next: TripPlanMeta = { ...m, legsByPair: { ...(m.legsByPair || {}) } };
-    if (m.arrivalLeg && flightLegKey(m.arrivalLeg) === key) {
-      delete next.arrivalLeg;
+    // a journey keeps its other flights when one of them goes (delete the WAW to LHR connection, keep TOS to WAW)
+    const without = (leg?: TransportLeg): TransportLeg | undefined | false => {
+      const all = legFlights(leg);
+      if (!all.some((x) => flightLegKey(x) === key)) return false;
+      const rest = all.filter((x) => flightLegKey(x) !== key);
+      return rest.length ? chainLegs(rest) : undefined;
+    };
+    const a = without(m.arrivalLeg);
+    if (a !== false) {
+      if (a) next.arrivalLeg = a;
+      else delete next.arrivalLeg;
       hit = true;
     }
-    if (m.departureLeg && flightLegKey(m.departureLeg) === key) {
-      delete next.departureLeg;
+    const d = without(m.departureLeg);
+    if (d !== false) {
+      if (d) next.departureLeg = d;
+      else delete next.departureLeg;
       hit = true;
     }
     for (const [pk, leg] of Object.entries(m.legsByPair || {})) {
-      if (leg && flightLegKey(leg) === key) {
-        delete next.legsByPair[pk];
-        hit = true;
-      }
+      const r = without(leg);
+      if (r === false) continue;
+      if (r) next.legsByPair[pk] = r;
+      else delete next.legsByPair[pk];
+      hit = true;
     }
     if (hit) {
       meta[id] = next;
@@ -75,14 +88,85 @@ export interface TripMatch {
   where: string;
   /** the flight already in that place, if any (replacing it needs a yes) */
   existing?: TransportLeg;
+  /** the new flight connects with the one already there (lands where it leaves, same or next day): add it, ask nothing */
+  joins?: boolean;
+  /** the journey it joins sits in the wrong place (out of the trip's own airport saved as the flight there): move it */
+  moveFrom?: Slot;
+}
+
+/** Lands where the other leaves (or leaves where it lands), on the same day or the next. */
+function connects(existing: TransportLeg | undefined, leg: TransportLeg): boolean {
+  const all = legFlights(existing);
+  if (!all.length || all.some((x) => flightLegKey(x) === flightLegKey(leg))) return false;
+  const first = all[0];
+  const last = all[all.length - 1];
+  const near = (a?: string, b?: string) => !!a && !!b && (a === b || addDaysIso(a, 1) === b);
+  const up = (c?: string) => (c || '').toUpperCase();
+  if (up(last.toCode) && up(last.toCode) === up(leg.fromCode) && near(last.date, leg.date)) return true;
+  if (up(first.fromCode) && up(first.fromCode) === up(leg.toCode) && near(leg.date, first.date)) return true;
+  return false;
+}
+
+type LatLng = { lat: number; lng: number };
+
+/** 'leaving' when the flight leaves from by the trip's stays, 'coming' when it lands there, else null */
+function directionOf(leg: TransportLeg, pts: LatLng[]): 'leaving' | 'coming' | null {
+  const km = (c?: string) => {
+    const a = airportByCode(c);
+    return a && pts.length ? Math.min(...pts.map((q) => kmBetween(a, q))) : Infinity;
+  };
+  const dFrom = km(leg.fromCode);
+  const dTo = km(leg.toCode);
+  if (dFrom < 400 && dFrom < dTo / 2) return 'leaving';
+  if (dTo < 400 && dTo < dFrom / 2) return 'coming';
+  return null;
+}
+
+function kmBetween(a: LatLng, b: LatLng): number {
+  const r = Math.PI / 180;
+  const h = Math.sin(((b.lat - a.lat) * r) / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(((b.lng - a.lng) * r) / 2) ** 2;
+  return 12742 * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 
 /** Which trip, and which place in it, a flight on this date belongs to (the day before the trip starts to the day after it ends). */
-export function matchTrip(date: string, trips: TripCollection[], meta: Record<string, TripPlanMeta>, nameOf: (hotelId: string) => string, /** a trip the person picked: place it whatever its dates */ anyDate = false): TripMatch | null {
+export function matchTrip(
+  date: string,
+  trips: TripCollection[],
+  meta: Record<string, TripPlanMeta>,
+  nameOf: (hotelId: string) => string,
+  /** a trip the person picked: place it whatever its dates */ anyDate = false,
+  /** the flight itself and where each stay is: a connection joins its journey, and the airports say there or home */
+  opts?: { leg?: TransportLeg; placeOf?: (stopId: string) => LatLng | null | undefined },
+): TripMatch | null {
   let best: { m: TripMatch; dist: number } | null = null;
+  const leg = opts?.leg;
   for (const t of trips) {
     if (t.id === SHOWCASE_ID) continue;
     const m = meta[t.id];
+    const pts = opts?.placeOf
+      ? orderedStopIds(t.hotelIds, m?.order).map((id) => opts.placeOf!(id)).filter((x): x is LatLng => !!x && Number.isFinite(x.lat) && Number.isFinite(x.lng))
+      : [];
+    // 1. it connects with a flight already in this trip (TOS to WAW is there, WAW to LHR joins it)
+    if (leg) {
+      const slots: [Slot, string, TransportLeg | undefined][] = [
+        [{ kind: 'arrival' }, 'your flight there', m?.arrivalLeg],
+        [{ kind: 'departure' }, 'your flight home', m?.departureLeg],
+        ...Object.entries(m?.legsByPair || {}).map(([pair, l]): [Slot, string, TransportLeg | undefined] => [{ kind: 'pair', pair }, `${nameOf(pair.split('__')[0])} to ${nameOf(pair.split('__')[1])}`, l]),
+      ];
+      const hit = slots.find(([, , l]) => connects(l, leg));
+      if (hit) {
+        const first = legFlights(hit[2])[0];
+        const dir = first ? directionOf(first, pts) : null;
+        // a journey out of the trip's own airport saved as the flight there (Oliver 19 Dec, LO 492) moves to the flight home
+        if (hit[0].kind === 'arrival' && dir === 'leaving' && !m?.departureLeg) {
+          return { tripId: t.id, tripName: t.name, slot: { kind: 'departure' }, where: 'your flight home', existing: hit[2], joins: true, moveFrom: hit[0] };
+        }
+        if (hit[0].kind === 'departure' && dir === 'coming' && !m?.arrivalLeg) {
+          return { tripId: t.id, tripName: t.name, slot: { kind: 'arrival' }, where: 'your flight there', existing: hit[2], joins: true, moveFrom: hit[0] };
+        }
+        return { tripId: t.id, tripName: t.name, slot: hit[0], where: hit[1], existing: hit[2], joins: true };
+      }
+    }
     const start = tripStartDate(m) || (anyDate ? date : '');
     if (!start) continue;
     const stops = orderedStopIds(t.hotelIds, m?.order);
@@ -124,6 +208,13 @@ export function matchTrip(date: string, trips: TripCollection[], meta: Record<st
       }
     }
     if (!mt) continue;
+    // 2. arriving or leaving, from the airports: a flight out of the trip's own airport is the flight home, whatever
+    // the dates say (Oliver 19 Dec: TOS to WAW went in as "your flight there" on a trip with no start date)
+    if (leg && mt.slot.kind !== 'pair') {
+      const dir = directionOf(leg, pts);
+      if (dir === 'leaving') mt = { tripId: t.id, tripName: t.name, slot: { kind: 'departure' }, where: 'your flight home', existing: m?.departureLeg };
+      else if (dir === 'coming') mt = { tripId: t.id, tripName: t.name, slot: { kind: 'arrival' }, where: 'your flight there', existing: m?.arrivalLeg };
+    }
     const dist = date < start ? Date.parse(start) - Date.parse(date) : date > end ? Date.parse(date) - Date.parse(end) : 0;
     if (!best || dist < best.dist) best = { m: mt, dist };
   }
@@ -176,16 +267,50 @@ export async function lookupMyFlight(input: { flight: string; date: string; leav
   };
 }
 
-/** Puts the flight in its place in the trip (replacing what was there). */
-export async function addFlightToTrip(match: TripMatch, leg: TransportLeg): Promise<void> {
+/** Puts the flight in its place in the trip: 'add' keeps what was there and makes one journey of them (a connection or a
+ * second flight that day), 'replace' swaps it out. */
+export async function addFlightToTrip(match: TripMatch, leg: TransportLeg, how: 'add' | 'replace' = match.joins ? 'add' : 'replace'): Promise<void> {
   const meta = await readMeta();
   const cur: TripPlanMeta = meta[match.tripId] || { nightsByHotel: {}, rateByHotel: {}, order: [], legsByPair: {} };
   const next: TripPlanMeta = { ...cur, legsByPair: { ...(cur.legsByPair || {}) } };
+  // the journey moves out of its wrong place first (a start date it set by being there goes with it)
+  if (match.moveFrom?.kind === 'arrival' && cur.arrivalLeg) {
+    if (next.startDate && next.startDate === legFlights(cur.arrivalLeg)[0]?.date) delete next.startDate;
+    next.departureLeg = cur.arrivalLeg;
+    delete next.arrivalLeg;
+  } else if (match.moveFrom?.kind === 'departure' && cur.departureLeg) {
+    next.arrivalLeg = cur.departureLeg;
+    delete next.departureLeg;
+  }
+  // the same flight is in one place only: adding it again (into its right place) takes it out of the old one
+  const key = flightLegKey(leg);
+  const strip = (l?: TransportLeg) => {
+    const all = legFlights(l);
+    if (!all.some((x) => flightLegKey(x) === key)) return l;
+    const rest = all.filter((x) => flightLegKey(x) !== key);
+    return rest.length ? chainLegs(rest) : undefined;
+  };
+  if (match.slot.kind !== 'arrival' && next.arrivalLeg && strip(next.arrivalLeg) !== next.arrivalLeg) {
+    if (next.startDate && next.startDate === leg.date && !strip(next.arrivalLeg)) delete next.startDate;
+    next.arrivalLeg = strip(next.arrivalLeg);
+    if (!next.arrivalLeg) delete next.arrivalLeg;
+  }
+  if (match.slot.kind !== 'departure' && next.departureLeg) {
+    next.departureLeg = strip(next.departureLeg);
+    if (!next.departureLeg) delete next.departureLeg;
+  }
+  for (const [pk, l] of Object.entries(next.legsByPair)) {
+    if (match.slot.kind === 'pair' && match.slot.pair === pk) continue;
+    const r = strip(l);
+    if (r) next.legsByPair[pk] = r;
+    else delete next.legsByPair[pk];
+  }
+  const put = (old?: TransportLeg) => (how === 'add' && old ? chainLegs([old, leg]) : leg);
   if (match.slot.kind === 'arrival') {
-    next.arrivalLeg = leg;
-    if (!next.startDate && leg.date) next.startDate = leg.date;
-  } else if (match.slot.kind === 'departure') next.departureLeg = leg;
-  else next.legsByPair[match.slot.pair] = leg;
+    next.arrivalLeg = put(next.arrivalLeg);
+    if (!next.startDate && next.arrivalLeg.date) next.startDate = next.arrivalLeg.date;
+  } else if (match.slot.kind === 'departure') next.departureLeg = put(next.departureLeg);
+  else next.legsByPair[match.slot.pair] = put(cur.legsByPair?.[match.slot.pair]);
   meta[match.tripId] = next;
   await writeMeta(meta);
 }

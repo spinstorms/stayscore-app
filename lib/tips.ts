@@ -17,7 +17,7 @@ import { onFlightBoard } from './flightBoard';
 import { legTimes, useHomeTimeZone } from './homeTime';
 import { useFoldablePosture } from './layout';
 import { usePrivacyFold } from './privacyFold';
-import type { TransportLeg } from './tripExport';
+import { allTripLegs, type TransportLeg } from './tripExport';
 
 const PREFIX = 'stayodds_tip_v1_';
 const WELCOME_SEEN_KEY = 'stayodds_welcome_tour_v1';
@@ -173,7 +173,7 @@ export function useFlightSoon(days = 2): boolean {
         const now = Date.now();
         let found = false;
         for (const m of Object.values(meta || {})) {
-          const legs = [m?.arrivalLeg, ...Object.values(m?.legsByPair || {}), m?.departureLeg].filter(Boolean) as TransportLeg[];
+          const legs = allTripLegs(m);
           for (const leg of legs) {
             if (leg.mode !== 'flight' || !leg.date || !leg.departTime || isDemoLeg(leg)) continue;
             const dep = legTimes(leg, homeZone).depart?.getTime();

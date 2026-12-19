@@ -744,3 +744,4 @@ Trip map: the airport-to-hotel line is orange and tappable for public transport,
 2026-12-19T02:22Z iPad/Mac: six top-left circles become one More menu (Discover + Guide/Settings)
 2026-12-19T11:50Z Add a flight: picking a one-hotel trip now saves the flight (was doing nothing)
 2026-12-19T11:50Z Add a flight: trip buttons tap feedback, never fail silently
+2026-12-19T12:12Z Flights: several flights per journey (connections), right slot from the airports, imports keep both flights, everywhere shows them

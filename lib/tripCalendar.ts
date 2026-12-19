@@ -13,7 +13,7 @@ import { airportByCode } from './airports';
 import { legTimes } from './homeTime';
 import { t } from './i18n';
 import { optionalPackage } from './nativeOptional';
-import type { ScheduledStop, TransportLeg, TripPlanMeta } from './tripExport';
+import { legFlights, type ScheduledStop, type TransportLeg, type TripPlanMeta } from './tripExport';
 
 type CalPkg = typeof import('expo-calendar');
 
@@ -108,18 +108,17 @@ export async function addTripToCalendar(opts: { tripId: string; schedule: Schedu
   if (!C) return { ...out, status: 'unavailable' };
 
   const items: Item[] = [];
-  const arrive = legItem('arrival', opts.meta.arrivalLeg, opts.homeZone);
-  if (arrive) items.push(arrive);
+  // each flight of a journey is its own event (connections too)
+  const legItems = (id: string, leg?: TransportLeg) => legFlights(leg).map((f, i) => legItem(i ? `${id}#${i}` : id, f, opts.homeZone)).filter((x): x is Item => !!x);
+  items.push(...legItems('arrival', opts.meta.arrivalLeg));
   for (const st of opts.schedule) {
     const s = stayItem(st);
     if (s) items.push(s);
   }
   for (const [pair, leg] of Object.entries(opts.meta.legsByPair || {})) {
-    const l = legItem(pair, leg, opts.homeZone);
-    if (l) items.push(l);
+    items.push(...legItems(pair, leg));
   }
-  const home = legItem('departure', opts.meta.departureLeg, opts.homeZone);
-  if (home) items.push(home);
+  items.push(...legItems('departure', opts.meta.departureLeg));
   if (!items.length) return { ...out, status: 'nothing' };
 
   try {

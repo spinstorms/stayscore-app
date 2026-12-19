@@ -19,7 +19,7 @@ import { buildPointsMapLayout } from '../lib/staticRouteMap';
 import { SHOWCASE_TRIP_ID, type TripCollection } from '../lib/store';
 import { Text } from '../lib/TText';
 import { useThemeColors } from '../lib/theme';
-import { baseHotelId, legPairKey, type ScheduledStop, type TransportLeg, type TripPlanMeta } from '../lib/tripExport';
+import { baseHotelId, legFlights, legPairKey, type ScheduledStop, type TransportLeg, type TripPlanMeta } from '../lib/tripExport';
 import { useSheetTop } from '../lib/useSheetTop';
 import { BrandPlate } from './BrandPlate';
 import { Image as Photo } from './SafeImage';
@@ -122,7 +122,7 @@ export interface RecapData {
 export function buildRecap(schedule: ScheduledStop[], meta: TripPlanMeta): RecapData | null {
   if (!schedule.length) return null;
   const between = schedule.slice(0, -1).map((s, i) => meta.legsByPair?.[legPairKey(s.hotel.id, schedule[i + 1].hotel.id)]);
-  const legs = [meta.arrivalLeg, ...between, meta.departureLeg].filter((l): l is TransportLeg => Boolean(l && (l.mode === 'flight' || l.mode === 'seaplane')));
+  const legs = [...legFlights(meta.arrivalLeg), ...between.flatMap((l) => legFlights(l)), ...legFlights(meta.departureLeg)].filter((l): l is TransportLeg => Boolean(l && (l.mode === 'flight' || l.mode === 'seaplane')));
   const flights: RecapFlight[] = legs.map((leg, i) => {
     const A = airportByCode(leg.fromCode);
     const B = airportByCode(leg.toCode);

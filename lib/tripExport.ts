@@ -118,6 +118,36 @@ export interface TransportLeg {
   gate?: string;
   /** aircraft type, typed or looked up ("787-9", "A350") */
   aircraft?: string;
+  /** the onward flights of the same journey, in order (TOS to WAW, then WAW to LHR): a connection never replaces the
+   * first flight (Oliver 19 Dec: "I should be able to add as many flights on a day as possible") */
+  connections?: TransportLeg[];
+}
+
+/** A journey's flights in order: the leg itself, then its connections (each without nested connections). */
+export function legFlights(leg?: TransportLeg | null): TransportLeg[] {
+  if (!leg) return [];
+  const { connections, ...first } = leg;
+  return [first, ...(connections || []).map(({ connections: _c, ...x }) => x)];
+}
+
+/** Every flight / boat / train in a trip plan, connections included, in trip order. */
+export function allTripLegs(m?: Partial<TripPlanMeta> | null): TransportLeg[] {
+  if (!m) return [];
+  return [...legFlights(m.arrivalLeg), ...Object.values(m.legsByPair || {}).flatMap((l) => legFlights(l)), ...legFlights(m.departureLeg)];
+}
+
+/** One journey from several flights: sorted by date and time, duplicates dropped, the first holding the rest. */
+export function chainLegs(legs: TransportLeg[]): TransportLeg {
+  const seen = new Set<string>();
+  const flat = legs.flatMap((l) => legFlights(l)).filter((l) => {
+    const k = flightLegKey(l);
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+  flat.sort((a, b) => `${a.date || ''} ${a.departTime || ''}`.localeCompare(`${b.date || ''} ${b.departTime || ''}`));
+  const [first, ...rest] = flat;
+  return rest.length ? { ...first, connections: rest } : first;
 }
 
 export interface TripPlanMeta {

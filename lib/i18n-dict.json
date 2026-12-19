@@ -48072,5 +48072,70 @@
   "fa": "فرودگاهی برای «{q}» پیدا نشد. نام شهر یا کد سه‌حرفی آن را امتحان کنید.",
   "zh-Hans": "找不到“{q}”对应的机场。请试试城市名或三字母代码。",
   "ko": "\"{q}\"에 해당하는 공항이 없습니다. 도시 이름이나 3자리 코드로 입력해 보세요."
+ },
+ "Connecting flight": {
+  "es": "Vuelo de conexión",
+  "pt-BR": "Voo de conexão",
+  "fr": "Vol de correspondance",
+  "de": "Anschlussflug",
+  "it": "Volo in coincidenza",
+  "ar": "رحلة ربط",
+  "ja": "乗り継ぎ便",
+  "id": "Penerbangan lanjutan",
+  "fa": "پرواز اتصالی",
+  "zh-Hans": "转机航班",
+  "ko": "연결 항공편"
+ },
+ "Add a connecting flight": {
+  "es": "Añadir un vuelo de conexión",
+  "pt-BR": "Adicionar um voo de conexão",
+  "fr": "Ajouter un vol de correspondance",
+  "de": "Anschlussflug hinzufügen",
+  "it": "Aggiungi un volo in coincidenza",
+  "ar": "إضافة رحلة ربط",
+  "ja": "乗り継ぎ便を追加",
+  "id": "Tambah penerbangan lanjutan",
+  "fa": "افزودن پرواز اتصالی",
+  "zh-Hans": "添加转机航班",
+  "ko": "연결 항공편 추가"
+ },
+ "Add as another flight": {
+  "es": "Añadir como otro vuelo",
+  "pt-BR": "Adicionar como outro voo",
+  "fr": "Ajouter comme autre vol",
+  "de": "Als weiteren Flug hinzufügen",
+  "it": "Aggiungi come altro volo",
+  "ar": "إضافة كرحلة أخرى",
+  "ja": "別の便として追加",
+  "id": "Tambah sebagai penerbangan lain",
+  "fa": "افزودن به‌عنوان پرواز دیگر",
+  "zh-Hans": "作为另一个航班添加",
+  "ko": "다른 항공편으로 추가"
+ },
+ "Add {flight}?": {
+  "es": "¿Añadir {flight}?",
+  "pt-BR": "Adicionar {flight}?",
+  "fr": "Ajouter {flight} ?",
+  "de": "{flight} hinzufügen?",
+  "it": "Aggiungere {flight}?",
+  "ar": "إضافة {flight}؟",
+  "ja": "{flight}を追加しますか？",
+  "id": "Tambah {flight}?",
+  "fa": "{flight} افزوده شود؟",
+  "zh-Hans": "添加 {flight}？",
+  "ko": "{flight}을(를) 추가할까요?"
+ },
+ "Replace {flight}": {
+  "es": "Reemplazar {flight}",
+  "pt-BR": "Substituir {flight}",
+  "fr": "Remplacer {flight}",
+  "de": "{flight} ersetzen",
+  "it": "Sostituisci {flight}",
+  "ar": "استبدال {flight}",
+  "ja": "{flight}を置き換え",
+  "id": "Ganti {flight}",
+  "fa": "جایگزینی {flight}",
+  "zh-Hans": "替换 {flight}",
+  "ko": "{flight} 교체"
  }
 }

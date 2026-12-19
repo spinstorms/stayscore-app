@@ -26,7 +26,7 @@ import { legTimes, useHomeTimeZone, type LegTimes } from '../lib/homeTime';
 import { lightImpact } from '../lib/haptics';
 import { buildPointsMapLayout } from '../lib/staticRouteMap';
 import { Text } from '../lib/TText';
-import { baseHotelId, flightLegKey, type TransportLeg, type TripPlanMeta } from '../lib/tripExport';
+import { allTripLegs, baseHotelId, flightLegKey, type TransportLeg, type TripPlanMeta } from '../lib/tripExport';
 import { AirlineBadge } from './AirlineBadge';
 import PassportGlobe from './PassportGlobe';
 import FlightCardMap from './FlightCardMap';
@@ -119,9 +119,7 @@ export async function loadAllFlights(homeZone: string): Promise<FlightItem[]> {
     // BA 612 still showed in Flights)
     if (haveNames && !names[tripId] && tripId !== 'trip_showcase_asia_maldives') continue;
     const legs: TransportLeg[] = [
-      ...(m?.arrivalLeg ? [m.arrivalLeg] : []),
-      ...Object.values(m?.legsByPair || {}),
-      ...(m?.departureLeg ? [m.departureLeg] : []),
+      ...allTripLegs(m),
     ];
     for (const leg of legs) {
       if (!leg || leg.mode !== 'flight' || !leg.fromCode || !leg.toCode) continue;
@@ -1409,6 +1407,7 @@ export function AddMyFlightSheet({
   onAdded,
   trips = [],
   nameOf = (id: string) => id,
+  placeOf,
   forTrip,
   onPickLeg,
   onOther,
@@ -1418,6 +1417,8 @@ export function AddMyFlightSheet({
   onAdded?: (key: string) => void;
   trips?: TripCollection[];
   nameOf?: (stopId: string) => string;
+  /** where each stay is: a flight out of the trip's own airport goes in as the flight home */
+  placeOf?: (stopId: string) => { lat: number; lng: number } | null | undefined;
   forTrip?: FlightSheetTarget | null;
   onPickLeg?: (leg: TransportLeg) => void;
   onOther?: () => void;
@@ -1458,21 +1459,24 @@ export function AddMyFlightSheet({
   }, [visible]);
   const iso = parseFlightDate(date);
   const place = async (m: TripMatch, leg: TransportLeg) => {
-    const go = () => void addFlightToTrip(m, leg).then(() => onAdded?.(flightLegKey(leg)));
+    const go = (how: 'add' | 'replace') => void addFlightToTrip(m, leg, how).then(() => onAdded?.(flightLegKey(leg)));
     const old = m.existing;
-    if (old && old.mode === 'flight' && flightLegKey(old) !== flightLegKey(leg) && old.carrier) {
-      const msg = `${m.tripName} already has ${old.carrier.toUpperCase()} as ${m.where}.`;
-      if (WEB) {
-        if (typeof window !== 'undefined' && window.confirm(`${msg} Replace it with ${leg.carrier}?`)) go();
-        return;
-      }
-      Alert.alert(t('Replace {flight}?', { flight: old.carrier.toUpperCase() }), `${msg} ${leg.carrier} takes its place.`, [
-        { text: t('Cancel'), style: 'cancel' },
-        { text: t('Replace'), onPress: go },
-      ]);
+    // a connection (lands where the other leaves, same or next day) just joins its journey
+    if (m.joins || !old || old.mode !== 'flight' || !old.carrier || flightLegKey(old) === flightLegKey(leg)) {
+      go(m.joins ? 'add' : 'replace');
       return;
     }
-    go();
+    // any other flight already there: keep both by default (Oliver 19 Dec: "as many flights on a day as possible")
+    const msg = `${m.tripName} already has ${old.carrier.toUpperCase()} as ${m.where}. Add ${leg.carrier} as another flight, or put it in its place?`;
+    if (WEB) {
+      if (typeof window !== 'undefined' && window.confirm(`${msg}\n\nOK adds it as another flight.`)) go('add');
+      return;
+    }
+    Alert.alert(t('Add {flight}?', { flight: String(leg.carrier || '').toUpperCase() }), msg, [
+      { text: t('Add as another flight'), onPress: () => go('add') },
+      { text: t('Replace {flight}', { flight: old.carrier.toUpperCase() }), style: 'destructive', onPress: () => go('replace') },
+      { text: t('Cancel'), style: 'cancel' },
+    ]);
   };
   /** into the trip on that date, or ask which trip */
   const addLeg = async (leg: TransportLeg, pickTrip?: TripCollection) => {
@@ -1483,7 +1487,8 @@ export function AddMyFlightSheet({
     }
     const meta = readMetaForAdd(await AsyncStorage.getItem(META_KEY).catch(() => null));
     const day = leg.date || '';
-    const m = pickTrip ? matchTrip(day, [pickTrip], meta, nameOf, true) : matchTrip(day, own, meta, nameOf);
+    const opts = { leg, placeOf };
+    const m = pickTrip ? matchTrip(day, [pickTrip], meta, nameOf, true, opts) : matchTrip(day, own, meta, nameOf, false, opts);
     if (!m && pickTrip) {
       // never silent: a picked trip that still can't take it says so (Oliver 19 Dec, tapping Norway did nothing)
       setErr(`Couldn't place it in ${pickTrip.name}. Open the trip and add it from its flight home or flight there.`);
@@ -1971,6 +1976,10 @@ export default function FlightsScreen({ openCarrier, openDate, openTab }: { open
         visible={addingMine}
         trips={tripCollections}
         nameOf={nameOf}
+        placeOf={(stopId) => {
+          const h = allHotels.find((x) => x.id === baseHotelId(stopId));
+          return h && Number.isFinite(h.lat) && Number.isFinite(h.lng) ? { lat: h.lat, lng: h.lng } : null;
+        }}
         onClose={() => setAddingMine(false)}
         onAdded={(key) => {
           setAddingMine(false);

@@ -17,7 +17,7 @@ import { readTripMeta } from './demoTrip';
 import { legTimes } from './homeTime';
 import { t } from './i18n';
 import { cancelTripAlert, scheduleTripAlert } from './localNotifications';
-import { flightLegKey, type TransportLeg } from './tripExport';
+import { allTripLegs, flightLegKey, type TransportLeg } from './tripExport';
 
 export const TRIP_BAGS_KEY = 'stayodds_trip_bags_v1';
 /** the landing reminder already scheduled per trip: { [tripId]: { key, id } } */
@@ -175,7 +175,7 @@ export function flightsOfMeta(meta: {
   legsByPair?: Record<string, TransportLeg>;
 } | null | undefined): BagFlight[] {
   if (!meta) return [];
-  const legs = [meta.arrivalLeg, ...Object.values(meta.legsByPair || {}), meta.departureLeg].filter(
+  const legs = allTripLegs(meta).filter(
     (l): l is TransportLeg => !!l && (l.mode === 'flight' || l.mode === 'seaplane')
   );
   return legs.map((leg) => ({ leg, fromCode: leg.fromCode, toCode: leg.toCode }));

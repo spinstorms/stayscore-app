@@ -20,7 +20,7 @@ import { t } from '../lib/i18n';
 import { useFoldablePosture, useRailInsets } from '../lib/layout';
 import { computeStayOdds } from '../lib/scoring';
 import { useThemeColors } from '../lib/theme';
-import { addDaysIso, baseHotelId, TRANSPORT_MODES, type ScheduledStop, type TransportLeg } from '../lib/tripExport';
+import { addDaysIso, baseHotelId, legFlights, TRANSPORT_MODES, type ScheduledStop, type TransportLeg } from '../lib/tripExport';
 import { Text } from '../lib/TText';
 import type { Hotel } from '../lib/types';
 import { AirlineBadge } from './AirlineBadge';
@@ -78,7 +78,11 @@ function buildDays(schedule: ScheduledStop[], arrivalLeg?: TransportLeg, departu
   const firstIn = schedule[0].checkIn;
   const lastOut = schedule[schedule.length - 1].checkOut;
   const arrDate = arrivalLeg?.date && ISO.test(arrivalLeg.date) ? arrivalLeg.date : firstIn;
-  const depDate = departureLeg?.date && ISO.test(departureLeg.date) ? departureLeg.date : lastOut;
+  const depChain = legFlights(departureLeg);
+  const depLast = depChain[depChain.length - 1];
+  // the journey home ends on its last flight's day (a connection the morning after still shows)
+  const depDate = depLast?.date && ISO.test(depLast.date) ? depLast.date : lastOut;
+  const on = (leg: TransportLeg, fallback: string) => (leg.date && ISO.test(leg.date) ? leg.date : fallback);
   const start = arrDate < firstIn ? arrDate : firstIn;
   const end = depDate > lastOut ? depDate : lastOut;
   const days: Day[] = [];
@@ -87,15 +91,20 @@ function buildDays(schedule: ScheduledStop[], arrivalLeg?: TransportLeg, departu
     const checkOut = schedule.find((s) => s.checkOut === d);
     const checkIns = schedule.filter((s) => s.checkIn === d);
     const legs: DayLeg[] = [];
-    if (arrivalLeg && arrDate === d) legs.push({ id: 'arrive', leg: arrivalLeg, to: schedule[0].hotel });
-    legsBetween.forEach((leg, i) => {
-      if (!leg) return;
-      const on = leg.date && ISO.test(leg.date) ? leg.date : schedule[i].checkOut;
-      if (on === d) legs.push({ id: `leg${i}`, leg, from: schedule[i].hotel, to: schedule[i + 1]?.hotel });
+    // every flight of a journey on its own day (connections too: TOS to WAW, then WAW to LHR)
+    legFlights(arrivalLeg).forEach((leg, j, all) => {
+      if (on(leg, firstIn) === d) legs.push({ id: j ? `arrive#${j}` : 'arrive', leg, to: j === all.length - 1 ? schedule[0].hotel : undefined });
     });
-    if (departureLeg && depDate === d) legs.push({ id: 'depart', leg: departureLeg, from: schedule[schedule.length - 1].hotel });
+    legsBetween.forEach((l, i) => {
+      legFlights(l).forEach((leg, j, all) => {
+        if (on(leg, schedule[i].checkOut) === d) legs.push({ id: j ? `leg${i}#${j}` : `leg${i}`, leg, from: j === 0 ? schedule[i].hotel : undefined, to: j === all.length - 1 ? schedule[i + 1]?.hotel : undefined });
+      });
+    });
+    depChain.forEach((leg, j) => {
+      if (on(leg, lastOut) === d) legs.push({ id: j ? `depart#${j}` : 'depart', leg, from: j === 0 ? schedule[schedule.length - 1].hotel : undefined });
+    });
     legs.sort((a, b) => (a.leg.departTime || '99').localeCompare(b.leg.departTime || '99'));
-    const journeyKeys = legs.map((l) => l.id);
+    const journeyKeys = [...new Set(legs.map((l) => l.id.split('#')[0]))];
     // no flight typed in yet: the likely route home / out is still that day's journey
     if (d === start && !arrivalLeg) journeyKeys.push('arrive');
     if (d === end && !departureLeg) journeyKeys.push('depart');
@@ -336,7 +345,7 @@ export function TripBookView({
     const air = l.leg.mode === 'flight' || l.leg.mode === 'seaplane';
     const route = l.leg.fromCode && l.leg.toCode ? `${l.leg.fromCode} → ${l.leg.toCode}` : [l.from?.location, l.to?.location].filter(Boolean).join(' → ');
     const times = l.leg.departTime ? `${l.leg.departTime}${l.leg.arriveTime ? ` → ${l.leg.arriveTime}` : ''}` : null;
-    const title = l.id === 'arrive' ? t('Getting there') : l.id === 'depart' ? t('Going home') : t(m?.label || 'Transfer');
+    const title = l.id.includes('#') ? t('Connecting flight') : l.id === 'arrive' ? t('Getting there') : l.id === 'depart' ? t('Going home') : t(m?.label || 'Transfer');
     // the airport and the hotel are two places: a button for the trip between them, by public transport or car
     // (Oliver 18 Dec, Tromsø: the map had them on top of each other)
     const airJ = journeys.find((j) => j.id === `${l.id}:air`);

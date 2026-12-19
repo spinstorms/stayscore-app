@@ -4,7 +4,7 @@ import { BRAND } from './brand';
 import { buildWatchExtras } from './watchExtras';
 import { flagForCountry, flagForRegion } from './regionFlags';
 import { autoLiveEnabled } from './liveSettings';
-import { baseHotelId, orderedStopIds } from './tripExport';
+import { baseHotelId, legFlights, orderedStopIds, type TransportLeg } from './tripExport';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState, Platform } from 'react-native';
 import { BRAND_LOGO_ASSETS, CARD_PHOTO_ASSETS } from './bundledMedia';
@@ -437,15 +437,18 @@ async function readTripLegs(tripId: string | undefined, hotelIds: string[], byId
     const out: WidgetFlightSnapshot[] = [];
     const first = byId.get(baseHotelId(order[0]));
     const last = byId.get(baseHotelId(order[order.length - 1]));
-    if (meta.arrivalLeg && first) out.push(toLegSnapshot('arrival', meta.arrivalLeg, `→ ${widgetCity(first.location, first.country) || first.country}`, home));
+    // a journey's connections are their own rows (TOS to WAW, then WAW to LHR)
+    const each = (id: string, leg: TransportLeg, label: string) =>
+      legFlights(leg).forEach((f, i) => out.push(toLegSnapshot(i ? `${id}#${i}` : id, f, label, home)));
+    if (meta.arrivalLeg && first) each('arrival', meta.arrivalLeg, `→ ${widgetCity(first.location, first.country) || first.country}`);
     for (let i = 0; i < order.length - 1; i++) {
       const leg = legs[`${order[i]}__${order[i + 1]}`];
       const from = byId.get(baseHotelId(order[i]));
       const to = byId.get(baseHotelId(order[i + 1]));
       if (!leg || !from || !to) continue;
-      out.push(toLegSnapshot(`${order[i]}__${order[i + 1]}`, leg, `${widgetCity(from.location, from.country) || from.country} → ${widgetCity(to.location, to.country) || to.country}`, home));
+      each(`${order[i]}__${order[i + 1]}`, leg, `${widgetCity(from.location, from.country) || from.country} → ${widgetCity(to.location, to.country) || to.country}`);
     }
-    if (meta.departureLeg && last) out.push(toLegSnapshot('departure', meta.departureLeg, `${widgetCity(last.location, last.country) || last.country} →`, home));
+    if (meta.departureLeg && last) each('departure', meta.departureLeg, `${widgetCity(last.location, last.country) || last.country} →`);
     return out.slice(0, 10);
   } catch {
     return [];

@@ -4,7 +4,7 @@ import { airportByCode } from './airports';
 import { isDemoLeg, readTripMeta } from './demoTrip';
 import { legTimes } from './homeTime';
 import { computeStayOdds } from './scoring';
-import type { TransportLeg } from './tripExport';
+import { allTripLegs, type TransportLeg } from './tripExport';
 import type { Hotel } from './types';
 import { t } from './i18n';
 
@@ -40,7 +40,7 @@ export async function syncTripFences(hotels: Hotel[], trips: { id: string; hotel
   const byId = new Map(hotels.map((h) => [h.id, h]));
   const fences: Record<string, unknown>[] = [];
   for (const [tripId, m] of Object.entries(meta || {})) {
-    const legs = [m?.arrivalLeg, ...Object.values(m?.legsByPair || {}), m?.departureLeg].filter(Boolean) as TransportLeg[];
+    const legs = allTripLegs(m);
     for (const leg of legs) {
       if (leg.mode !== 'flight' || !leg.date || !leg.departTime || isDemoLeg(leg)) continue;
       const lt = legTimes(leg, homeZone);
