@@ -557,7 +557,7 @@ export function routeMissText(reason: RouteMiss): string {
 export function heldOnGroundByData(l: LiveFlight | null | undefined, depMs: number | null | undefined, now = Date.now()): boolean {
   if (!l || l.flightStatus !== 'scheduled' || l.depart.runway || depMs == null) return false;
   const seen = Date.parse(l.fetchedAt);
-  // only while that reading is fresh: on plane Wi-Fi no newer data may come, and an hour-old "scheduled" must not keep
+  // only while that reading is fresh: on plane Wi-Fi no newer data may come, and a reading over 20 minutes old must not keep
   // a flight on the ground for the rest of the trip
-  return Number.isFinite(seen) && seen > depMs + 10 * 60000 && now - seen < 45 * 60000;
+  return Number.isFinite(seen) && seen > depMs + 10 * 60000 && now - seen < 20 * 60000;
 }

@@ -180,6 +180,19 @@ function landedNote(live: { arrive: { delay: number | null } } | null, delay: nu
   return late >= 5 ? `${late >= 60 ? `${Math.floor(late / 60)}h ${String(late % 60).padStart(2, '0')}m` : `${late}m`} late` : 'On time';
 }
 
+/** "2h 37m", "58m" */
+function span(ms: number): string {
+  const m = Math.max(0, Math.round(ms / MIN));
+  return m >= 60 ? `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m` : `${m}m`;
+}
+
+/** "16m early", "15m late" or "On time" (within 5 minutes) */
+function offsetNote(diff: number): string {
+  if (diff <= -5) return t('{n} early', { n: span(-diff * MIN) });
+  if (diff >= 5) return t('{n} late', { n: span(diff * MIN) });
+  return t('On time');
+}
+
 function countdown(ms: number): string {
   const m = Math.max(0, Math.round(ms / MIN));
   const d = Math.floor(m / 1440);
@@ -567,6 +580,14 @@ function HeroCard({ f, width, mapH, now, noActions, noMap, flat, onClose, closeG
   const editLeg = f.demo || !f.tripId ? undefined : () => router.push({ pathname: '/my-trips', params: { trip: f.tripId, edit: flightLegKey(f.leg) } } as never);
 
   const { openBoard, lockScreen, canWallet } = useFlightActions(f, now);
+  // Flighty-style ends (Oliver 19 Dec, LO 492: "15:29 16m Early · 2h 37m ago", "19:05 15m Late · Arrives in 58m"):
+  // each end in its own status colour, the timetable time struck through when the real or estimated one differs
+  const depDiff = f.lt.depart ? Math.round((dep - f.lt.depart.getTime()) / MIN) : delay;
+  const arrDiff = f.lt.arrive && !f.lt.estimated ? Math.round((arr - f.lt.arrive.getTime()) / MIN) : Math.round(live?.arrive.delay ?? 0);
+  const depColor = cancelled ? FLIGHT_COLORS.veryLate : flightStatusColor(Math.max(0, depDiff));
+  const arrColor = cancelled ? FLIGHT_COLORS.veryLate : flightStatusColor(Math.max(0, arrDiff));
+  const depNote = [offsetNote(depDiff), stage === 'upcoming' || stage === 'boarding' ? t('in {n}', { n: span(dep - now) }) : t('{n} ago', { n: span(now - dep) })].join(' · ');
+  const arrNote = [offsetNote(arrDiff), stage === 'landed' || stage === 'past' ? t('Arrived {n} ago', { n: span(now - arr) }) : t('Arrives in {n}', { n: span(arr - now) })].join(' · ');
   // the weather where you land, that day: forecast when it's close, else what that date is usually like (Oliver 14 Dec)
   const arrDay = new Date(arr);
   const arrIso = `${arrDay.getFullYear()}-${String(arrDay.getMonth() + 1).padStart(2, '0')}-${String(arrDay.getDate()).padStart(2, '0')}`;
@@ -605,14 +626,14 @@ function HeroCard({ f, width, mapH, now, noActions, noMap, flat, onClose, closeG
         <View style={[s.banner, { backgroundColor: `${color}1F`, borderColor: `${color}55` }]}>
           <View style={{ flexShrink: 1 }}>
             <Text style={[s.bannerTitle, { color }]}>
-              {stage === 'air' ? 'Lands in' : stage === 'landed' || stage === 'past' ? 'Landed' : cancelled ? 'Cancelled' : 'Departs in'}
+              {stage === 'air' ? 'Lands in' : stage === 'landed' || stage === 'past' ? 'Landed' : cancelled ? 'Cancelled' : now >= dep ? t('Waiting to take off') : 'Departs in'}
             </Text>
             <Text style={s.bannerSub} numberOfLines={1}>
               {stage === 'landed' || stage === 'past' ? landedNote(live, delay) : statusLabel(stage, delay, cancelled)}
               {stage === 'landed' && belt ? ` · bags on belt ${belt}` : ''}
             </Text>
           </View>
-          {stage !== 'past' && stage !== 'landed' && !cancelled ? <Flaps text={countdown(goal - now)} size={24} /> : <Text style={[s.bannerBig, { color }]}>{clock(arr, f.leg.toCode)}</Text>}
+          {stage !== 'past' && stage !== 'landed' && !cancelled && !(stage === 'boarding' && now >= dep) ? <Flaps text={countdown(goal - now)} size={24} /> : <Text style={[s.bannerBig, { color }]}>{clock(arr, f.leg.toCode)}</Text>}
         </View>
 
         {/* "We're delayed" here too (Oliver 18 Dec): from 3 h before the timetable departure until take-off, your own
@@ -632,9 +653,9 @@ function HeroCard({ f, width, mapH, now, noActions, noMap, flat, onClose, closeG
           onPlace={!f.tripId ? undefined : () => router.push({ pathname: '/my-trips', params: { trip: f.tripId } } as never)}
           place={from?.name || lt.departPlace || ''}
           time={lt.departLocal || clock(dep, f.leg.fromCode)}
-          was={delay >= 5 && f.leg.departTime ? f.leg.departTime : null}
-          note={stage === 'upcoming' || stage === 'boarding' ? (delay >= 5 ? `${delay}m late` : 'On time') : 'Departed'}
-          color={color}
+          was={Math.abs(depDiff) >= 5 && f.leg.departTime ? f.leg.departTime : null}
+          note={depNote}
+          color={depColor}
           badge={gate ? { k: 'GATE', v: gate } : terminal ? { k: 'TERMINAL', v: terminal } : null}
           sub={gate && terminal ? `Terminal ${terminal}` : null}
         />
@@ -650,8 +671,10 @@ function HeroCard({ f, width, mapH, now, noActions, noMap, flat, onClose, closeG
           onPlace={!f.tripId ? undefined : () => router.push({ pathname: '/my-trips', params: { trip: f.tripId } } as never)}
           place={to?.name || lt.arrivePlace || ''}
           time={lt.arriveLocal || clock(arr, f.leg.toCode)}
-          note={stage === 'landed' || stage === 'past' ? 'Arrived' : lt.arriveHome && lt.diffLabel !== 'same time' ? `${lt.arriveHome} at home` : 'Arrives'}
-          color={color}
+          was={Math.abs(arrDiff) >= 5 && f.leg.arriveTime ? f.leg.arriveTime : null}
+          note={arrNote}
+          sub={stage !== 'landed' && stage !== 'past' && lt.arriveHome && lt.diffLabel !== 'same time' ? t('{time} at home', { time: lt.arriveHome }) : null}
+          color={arrColor}
           badge={belt ? { k: 'BELT', v: belt } : live?.arrive.gate ? { k: 'GATE', v: live.arrive.gate } : null}
           last
         />
@@ -2440,7 +2463,7 @@ function mk(p: Pal) {
   code: { color: p.INK, fontSize: 32, fontWeight: '900', letterSpacing: -1.5 },
   city: { color: p.SUB, fontSize: 13.5, fontWeight: '700', marginTop: -2 },
   time: { color: p.INK, fontSize: 18, fontWeight: '800', marginTop: 6, fontVariant: ['tabular-nums'] },
-  was: { color: FLIGHT_COLORS.late, fontSize: 12.5, fontWeight: '700', textDecorationLine: 'line-through' },
+  was: { color: p.SUB, fontSize: 14, fontWeight: '700', textDecorationLine: 'line-through' },
   bar: { height: 4, borderRadius: 2, backgroundColor: p.LINE, marginTop: 16, overflow: 'hidden' },
   barFill: { height: 4, borderRadius: 2 },
   countRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 18, paddingTop: 16, borderTopWidth: 1, borderTopColor: p.LINE },
