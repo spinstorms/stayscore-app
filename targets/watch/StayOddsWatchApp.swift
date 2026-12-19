@@ -588,7 +588,7 @@ struct FlightsWatchView: View {
         }
         // N170: "We're delayed" on the Watch, until take-off
         if let next = nextFlight, let dep = next.departureDate, Date() > dep.addingTimeInterval(-3 * 3600), Date() < dep.addingTimeInterval(3 * 3600) {
-          Section(store.manualDelay(for: next) > 0 ? "Delayed \(store.manualDelay(for: next)) min (yours)" : "We're delayed") {
+          Section(store.manualDelay(for: next) > 0 ? "Delayed \(store.manualDelay(for: next)) min (yours)" : "Running late? Set a delay") {
             HStack(spacing: 6) {
               ForEach([15, 30, 60], id: \.self) { m in
                 Button("+\(m)") { store.setManualDelay(max(store.manualDelay(for: next), next.delayMinutes ?? 0) + m, for: next) }

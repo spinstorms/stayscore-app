@@ -265,7 +265,7 @@
         <item quantity="one">ورود %d روز دیگر</item>
         <item quantity="other">ورود %d روز دیگر</item>
     </plurals>
-    <string name="we_are_delayed">تأخیر داریم</string>
+    <string name="we_are_delayed">تأخیر دارید؟ تنظیم کنید</string>
     <string name="delayed_yours">%1$d دقیقه تأخیر (وارد‌شده توسط شما)</string>
     <string name="delay_clear">پاک کردن تأخیر من</string>
     <string name="delay_add_a11y">افزودن %1$d دقیقه تأخیر</string>

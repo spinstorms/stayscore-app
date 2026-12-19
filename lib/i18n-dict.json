@@ -48254,5 +48254,57 @@
   "fa": "جزئیات پرواز را باز می‌کند",
   "zh-Hans": "打开航班详情",
   "ko": "항공편 세부 정보 열기"
+ },
+ "Running late? Set a delay": {
+  "es": "¿Con retraso? Indica el retraso",
+  "pt-BR": "Atrasado? Defina o atraso",
+  "fr": "En retard ? Indiquez le retard",
+  "de": "Verspätung? Selbst eintragen",
+  "it": "In ritardo? Imposta il ritardo",
+  "ar": "متأخر؟ حدّد التأخير",
+  "ja": "遅れている？遅延を設定",
+  "id": "Terlambat? Atur penundaan",
+  "fa": "تأخیر دارید؟ تنظیم کنید",
+  "zh-Hans": "晚点了？设置延误",
+  "ko": "늦어지나요? 지연 설정"
+ },
+ "Landing time wrong? Set it": {
+  "es": "¿Hora de llegada errónea? Corrígela",
+  "pt-BR": "Horário de pouso errado? Ajuste",
+  "fr": "Heure d'atterrissage fausse ? Corrigez-la",
+  "de": "Landezeit falsch? Selbst eintragen",
+  "it": "Orario di atterraggio errato? Correggilo",
+  "ar": "وقت الهبوط خطأ؟ عدّله",
+  "ja": "着陸時刻が違う？設定する",
+  "id": "Waktu mendarat salah? Atur",
+  "fa": "زمان فرود اشتباه است؟ تنظیم کنید",
+  "zh-Hans": "降落时间不对？手动设置",
+  "ko": "착륙 시간이 틀렸나요? 설정"
+ },
+ "Lets you set the delay or landing time yourself when the airline hasn’t updated it": {
+  "es": "Te permite indicar tú el retraso o la hora de llegada si la aerolínea no la ha actualizado",
+  "pt-BR": "Permite definir você mesmo o atraso ou horário de pouso quando a companhia não atualizou",
+  "fr": "Permet d'indiquer vous-même le retard ou l'heure d'atterrissage si la compagnie ne l'a pas mise à jour",
+  "de": "Damit tragen Sie Verspätung oder Landezeit selbst ein, wenn die Airline sie nicht aktualisiert hat",
+  "it": "Ti permette di impostare tu il ritardo o l'orario di atterraggio se la compagnia non l'ha aggiornato",
+  "ar": "يتيح لك تحديد التأخير أو وقت الهبوط بنفسك عندما لا تحدّثه شركة الطيران",
+  "ja": "航空会社が更新していないとき、遅延や着陸時刻を自分で設定できます",
+  "id": "Atur sendiri penundaan atau waktu mendarat jika maskapai belum memperbaruinya",
+  "fa": "وقتی ایرلاین به‌روز نکرده، خودتان تأخیر یا زمان فرود را تنظیم کنید",
+  "zh-Hans": "航空公司未更新时，可自行设置延误或降落时间",
+  "ko": "항공사가 업데이트하지 않았을 때 지연이나 착륙 시간을 직접 설정합니다"
+ },
+ "Add it by flight number and your booking’s times": {
+  "es": "Añádelo con el número de vuelo y los horarios de tu reserva",
+  "pt-BR": "Adicione pelo número do voo e os horários da reserva",
+  "fr": "Ajoutez-le avec le numéro de vol et les horaires de votre réservation",
+  "de": "Mit Flugnummer und den Zeiten aus Ihrer Buchung hinzufügen",
+  "it": "Aggiungilo con il numero di volo e gli orari della prenotazione",
+  "ar": "أضفها برقم الرحلة وأوقات حجزك",
+  "ja": "便名と予約の時刻で追加",
+  "id": "Tambahkan dengan nomor penerbangan dan waktu pemesanan",
+  "fa": "با شماره پرواز و زمان‌های رزرو اضافه کنید",
+  "zh-Hans": "用航班号和预订时间添加",
+  "ko": "항공편 번호와 예약 시간으로 추가"
  }
 }

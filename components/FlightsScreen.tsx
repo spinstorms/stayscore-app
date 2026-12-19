@@ -1275,7 +1275,9 @@ function DateCalendar({ value, onChange, open, onOpen }: { value: string; onChan
   const daysIn = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
   const cells: (Date | null)[] = [...Array(lead).fill(null), ...Array.from({ length: daysIn }, (_, i) => new Date(month.getFullYear(), month.getMonth(), i + 1))];
   while (cells.length % 7) cells.push(null);
-  const canBack = month > new Date(today.getFullYear(), today.getMonth(), 1);
+  // flights already flown can be added too (Oliver 19 Dec: "how did I magically get to Norway? I can't add a flight in the
+  // past"): two years back, for the trip and the Passport
+  const canBack = month > new Date(today.getFullYear() - 2, today.getMonth(), 1);
   return (
     <View style={{ marginTop: 8, borderRadius: 16, borderWidth: 1, borderColor: p.LINE, backgroundColor: p.TILE, padding: 10 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 6 }}>
@@ -1296,7 +1298,7 @@ function DateCalendar({ value, onChange, open, onOpen }: { value: string; onChan
             if (!d) return <View key={i} style={{ flex: 1, height: 40 }} />;
             const k = isoOf(d);
             const sel = k === iso;
-            const past = d < today;
+            const past = d < new Date(today.getFullYear() - 2, today.getMonth(), today.getDate());
             const isToday = d.getTime() === today.getTime();
             return (
               <Pressable key={i} disabled={past} onPress={() => { lightImpact(); onChange(k); onOpen(false); }} accessibilityRole="button" accessibilityLabel={niceDate(k)} style={{ flex: 1, height: 40, alignItems: 'center', justifyContent: 'center' }}>
@@ -1455,7 +1457,8 @@ export function AddMyFlightSheet({
     const a = airportByCode(forTrip?.fromCode);
     const b = airportByCode(forTrip?.toCode);
     const today = isoOf(new Date());
-    const d = forTrip?.date && /^\d{4}-\d{2}-\d{2}$/.test(forTrip.date) && forTrip.date >= today ? forTrip.date : '';
+    // the slot's own date, past ones too (the flight there for a trip that has started)
+    const d = forTrip?.date && /^\d{4}-\d{2}-\d{2}$/.test(forTrip.date) ? forTrip.date : '';
     setMode('route'); setFrom(a); setTo(b); setFound(null); setEditing(a ? (b ? null : 'to') : 'from');
     setFlight(''); setDate(d); setLeaves(''); setLands(''); setNeedTimes(false); setErr(null); setBusy(false); setChoose(null); setAsNewTrip(false);
     setCalOpen(!!a && !!b && !d);
@@ -1660,6 +1663,16 @@ export function AddMyFlightSheet({
               </Pressable>
             ) : null}
             {err ? <Text style={[s.small, { color: choose ? p.INK : '#DC2626', marginTop: 10, fontWeight: choose ? '800' : undefined }]}>{err}</Text> : null}
+            {mode === 'route' && err && !found && !choose && !busy && iso ? (
+              <Pressable
+                onPress={() => { lightImpact(); setMode('number'); setErr(null); setNeedTimes(true); }}
+                accessibilityRole="button"
+                style={({ pressed }) => ({ marginTop: 10, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, opacity: pressed ? 0.6 : 1 })}
+              >
+                <Ionicons name="keypad-outline" size={16} color={p.CORAL} />
+                <Text style={[s.small, { color: p.CORAL, fontWeight: '800' }]}>{t('Add it by flight number and your booking’s times')}</Text>
+              </Pressable>
+            ) : null}
             {mode === 'route' && found ? (
               <View style={{ gap: 8, marginTop: 14 }}>
                 <Text style={s.famLabel}>{`FLIGHTS ON ${iso ? new Date(`${iso}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).toUpperCase() : ''}`}</Text>

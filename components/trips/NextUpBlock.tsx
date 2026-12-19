@@ -255,6 +255,23 @@ export function NextUpBlock({
   );
 }
 
+/** The closed button: grey outline with a clock, so it reads as "tap to set it yourself", never as a status that says the
+ * flight IS late (Oliver 19 Dec: "it looks like it is telling us the flight is delayed"). Yellow only once you've set one. */
+function DelayTrigger({ label, set, light, onPress }: { label: string; set: boolean; light?: boolean; onPress: () => void }) {
+  const ink = set ? (light ? '#8A4B00' : '#FBBF24') : light ? '#4A4640' : 'rgba(255,255,255,0.82)';
+  return (
+    <Pressable
+      onPress={() => { lightImpact(); onPress(); }}
+      accessibilityRole="button"
+      accessibilityHint={t('Lets you set the delay or landing time yourself when the airline hasn’t updated it')}
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, borderWidth: 1, borderColor: set ? (light ? 'rgba(200,120,0,0.45)' : 'rgba(251,191,36,0.55)') : light ? 'rgba(27,26,23,0.18)' : 'rgba(255,255,255,0.22)', backgroundColor: set ? (light ? 'rgba(232,140,0,0.12)' : 'rgba(251,191,36,0.16)') : 'transparent', opacity: pressed ? 0.7 : 1 })}
+    >
+      <Ionicons name={set ? 'time' : 'create-outline'} size={14} color={ink} />
+      <Text style={{ color: ink, fontSize: 13, fontWeight: '800' }}>{label}</Text>
+    </Pressable>
+  );
+}
+
 /**
  * "We're delayed" (Oliver 18 Dec, BA612): the traveller's own delay while the flight feeds still say on time. Moves the
  * card, Lock Screen and widgets at once; the real data takes over when it shows a bigger delay or the take-off.
@@ -306,7 +323,7 @@ export function DelayChips({ carrier, date, liveDelay, light, inAir, arriveMs, s
               ...(mineLand != null ? [chipA(t('Use the flight data'), () => moveLanding(null))] : []),
               chipA(t('Cancel'), () => setOpen(false)),
             ]
-          : chipA(mineLand != null ? t('Landing time set by you · change') : t('Change landing time'), () => { lightImpact(); setOpen(true); })}
+          : <DelayTrigger label={mineLand != null ? t('Landing time set by you · change') : t('Landing time wrong? Set it')} set={mineLand != null} light={light} onPress={() => setOpen(true)} />}
       </View>
     );
   }
@@ -334,7 +351,7 @@ export function DelayChips({ carrier, date, liveDelay, light, inAir, arriveMs, s
             ...(mine ? [chip(t('Clear my delay'), () => set(0))] : []),
             chip(t('Cancel'), () => setOpen(false)),
           ]
-        : chip(mine ? t('Delayed {n} min (yours) · change', { n: mine }) : t("We're delayed"), () => { lightImpact(); setOpen(true); })}
+        : <DelayTrigger label={mine ? t('Delayed {n} min (yours) · change', { n: mine }) : t('Running late? Set a delay')} set={!!mine} light={light} onPress={() => setOpen(true)} />}
     </View>
   );
 }

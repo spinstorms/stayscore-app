@@ -265,7 +265,7 @@
         <item quantity="one">Check-in in %d Tag</item>
         <item quantity="other">Check-in in %d Tagen</item>
     </plurals>
-    <string name="we_are_delayed">Wir haben Verspätung</string>
+    <string name="we_are_delayed">Verspätung? Selbst eintragen</string>
     <string name="delayed_yours">%1$d Min. Verspätung (Ihre)</string>
     <string name="delay_clear">Meine Verspätung löschen</string>
     <string name="delay_add_a11y">%1$d Minuten Verspätung hinzufügen</string>

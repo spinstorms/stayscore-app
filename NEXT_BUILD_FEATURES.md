@@ -1,13 +1,13 @@
 # StayOdds: every feature waiting for the next build
 
-Made by `scripts/features-list.py` on 18 Dec 2026, 15:00 UTC from `scripts/verify-next-build.py`.
+Made by `scripts/features-list.py` on 19 Dec 2026, 15:12 UTC from `scripts/verify-next-build.py`.
 ✓ = the code is in this repo (checked now). Nothing here is built until Oliver says go; run the check before any build.
 Already built? = checked against the code of the latest builds (iPhone 1.3.9 on the App Store, Android 1.3.9 (20) in closed testing, both from 17f8b2f). Items marked ✓ there are in people's hands already and must not be redone; only **new** items (and any ✗) are for the next build.
 Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.md under the same number.
 
-**174 of 174 ready**
+**175 of 175 ready**
 
-## For the next build (41)
+## For the next build (42)
 
 - **N136** ✓ code written · iPhone: Live Activity header with no flight number saved shows just the route ("KEF → LHR"), not "· KEF → LHR" (Oliver 13 Dec, BA803 home from Reykjavik)
 - **N137** ✓ code written · iPhone: Live Activity push-to-start (iOS 17.2+): the flight card appears on the Lock Screen by itself on the travel day without opening StayOdds, like Flighty. The app sends its pushToStartToken to Supabase (live-activity-push stores it per device); a scheduled run sends an ActivityKit "start" push about 12 h before departure (and a fresh one for the second half of flights over Apple's 8 h limit), then the normal update pushes take over. Oliver 13 Dec: next build, not urgent
@@ -50,6 +50,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 - **N173** ✓ code written · iPhone + Android: Scan the plane's flight timer: camera or photo, read on the phone (iOS Vision, Android ML Kit bundled), sets the landing time; needs expo-image-picker installed (npx expo install expo-image-picker) (Oliver 18 Dec)
 - **N174** ✓ code written · Android: Wear OS: We're delayed (+15/+30/+60, Clear) on the Travel page, like the Apple Watch N170: moves the watch, tiles and complications at once, kept across syncs, sent to the phone over the Data Layer and taken by takeWatchDelay (Oliver 18 Dec)
 - **N175** ✓ code written · iPhone: Flight Board widget follows the Lock Screen card too (N171 only did Next Leg): delay, new departure and landing, gate, terminals, belt and cancellation from the pushed Live Activity state (Oliver 18 Dec)
+- **N176** ✓ code written · iPhone / Watch: Watches say "Running late? Set a delay" instead of "We're delayed", which read as if the flight was late (Apple Watch and Wear OS, all languages; Oliver 19 Dec)
 
 ## Every item, with what is already built
 
@@ -229,6 +230,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N173 | Scan the plane's flight timer: camera or photo, read on the phone (iOS Vision, Android ML Kit bundled), sets the landing time; needs expo-image-picker installed (npx expo install expo-image-picker) (Oliver 18 Dec) | iPhone + Android | ✓ | **new** |
 | N174 | Wear OS: We're delayed (+15/+30/+60, Clear) on the Travel page, like the Apple Watch N170: moves the watch, tiles and complications at once, kept across syncs, sent to the phone over the Data Layer and taken by takeWatchDelay (Oliver 18 Dec) | Android | ✓ | **new for Android** |
 | N175 | Flight Board widget follows the Lock Screen card too (N171 only did Next Leg): delay, new departure and landing, gate, terminals, belt and cancellation from the pushed Live Activity state (Oliver 18 Dec) | iPhone | ✓ | **new** |
+| N176 | Watches say "Running late? Set a delay" instead of "We're delayed", which read as if the flight was late (Apple Watch and Wear OS, all languages; Oliver 19 Dec) | iPhone / Watch | ✓ | **new** |
 
 ## Already on phones by update (switch fully on with the build where noted)
 

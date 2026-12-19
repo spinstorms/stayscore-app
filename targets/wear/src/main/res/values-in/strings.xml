@@ -257,7 +257,7 @@
     <plurals name="checkin_in_days">
         <item quantity="other">Check-in dalam %d hari</item>
     </plurals>
-    <string name="we_are_delayed">Kami terlambat</string>
+    <string name="we_are_delayed">Terlambat? Atur penundaan</string>
     <string name="delayed_yours">Terlambat %1$d mnt (milik Anda)</string>
     <string name="delay_clear">Hapus keterlambatan saya</string>
     <string name="delay_add_a11y">Tambah keterlambatan %1$d menit</string>

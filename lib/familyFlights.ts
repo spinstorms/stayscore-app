@@ -54,7 +54,9 @@ export function parseFlightDate(text: string): string | null {
   };
   const guessYear = (mo: number, d: number) => {
     const y = now.getFullYear();
-    return new Date(y, mo - 1, d + 2) < now ? y + 1 : y;
+    // the nearest one: a date up to six months gone is this year's (a flight already flown, Oliver 19 Dec: 18 Dec typed
+    // on the 19th went to next year), further back is next year's
+    return new Date(y, mo - 1, d) < new Date(now.getFullYear(), now.getMonth() - 6, now.getDate()) ? y + 1 : y;
   };
   if (m) {
     const d = +m[1];

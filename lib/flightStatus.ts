@@ -544,5 +544,6 @@ export async function fetchRouteFlights(from?: string | null, to?: string | null
 export function routeMissText(reason: RouteMiss): string {
   if (reason === 'need_date') return 'Add the date to see the flights and their times.';
   if (reason === 'not_found') return 'No flights found on this route that day. Check with your airline.';
+  if (reason === 'past') return 'We can’t find that day’s flights any more. Add it by flight number with the times from your booking.';
   return 'Sorry, we can’t get the correct times for this date. Please check with your airline.';
 }

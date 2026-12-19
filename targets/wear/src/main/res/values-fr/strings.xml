@@ -273,7 +273,7 @@
         <item quantity="many">Arrivée dans %d jours</item>
         <item quantity="other">Arrivée dans %d jours</item>
     </plurals>
-    <string name="we_are_delayed">Nous avons du retard</string>
+    <string name="we_are_delayed">En retard ? Indiquer le retard</string>
     <string name="delayed_yours">Retard de %1$d min (le vôtre)</string>
     <string name="delay_clear">Effacer mon retard</string>
     <string name="delay_add_a11y">Ajouter %1$d minutes de retard</string>

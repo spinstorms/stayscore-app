@@ -749,3 +749,4 @@ Trip map: the airport-to-hotel line is orange and tappable for public transport,
 2026-12-19T14:45Z Live Activity: a flight card Apple started by itself is taken on by the app (gate, delays, server look-ups); trip flight cards open the flight details; trip map Back to hotel and Nearby side by side and compact
 2026-12-19T14:55Z Trip map: folded screen and phones show two round icon buttons (back to hotel, around you); open screen and iPad keep the words
 2026-12-19T15:00Z Passport globe: Flighty-style glowing route lines and bigger airport dots; country flags only while there are few, lines and dots past that
+2026-12-19T15:25Z Add a flight: past dates (two years back) in the calendar and typed dates, a past route that can't be listed offers adding by flight number with your booking's times; delay button reads 'Running late? Set a delay' in a neutral outline so it never looks like the flight is delayed
