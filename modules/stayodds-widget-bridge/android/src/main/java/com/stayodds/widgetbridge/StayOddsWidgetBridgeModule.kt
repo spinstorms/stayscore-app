@@ -561,7 +561,12 @@ internal fun buildFlightProgressNotification(
     )
     .setProgress(progress)
   val planeRes = context.resources.getIdentifier("stayodds_plane", "drawable", context.packageName)
-  if (planeRes != 0) style.setProgressTrackerIcon(android.graphics.drawable.Icon.createWithResource(context, planeRes))
+  // the plane on a circle with a white rim, so it stands apart from the bar in the same colour (Oliver 19 Dec, Pixel
+  // Fold: "the plane looks like it is part of the line")
+  if (planeRes != 0) {
+    try { style.setProgressTrackerIcon(android.graphics.drawable.Icon.createWithBitmap(planeBadge(context, planeRes, coral))) }
+    catch (_: Throwable) { style.setProgressTrackerIcon(android.graphics.drawable.Icon.createWithResource(context, planeRes)) }
+  }
   // the big airport codes at each end of the bar, as on the iPhone card
   try {
     if (from.isNotEmpty()) style.setProgressStartIcon(android.graphics.drawable.Icon.createWithBitmap(codeBadge(from, coral)))
@@ -676,20 +681,42 @@ internal fun buildFlightProgressNotification(
   return b.build()
 }
 
-/** A small rounded badge with an airport code ("LHR") for each end of the progress bar. */
+/** A round badge with an airport code ("LHR") for each end of the progress bar. Android draws these in a square, so
+ * the badge is square and the code is sized to fit (a wide badge came out squashed, "WAV", Oliver 19 Dec). */
 private fun codeBadge(code: String, color: Int): android.graphics.Bitmap {
-  val w = 120
-  val h = 72
-  val bmp = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
+  val size = 96
+  val bmp = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888)
   val c = android.graphics.Canvas(bmp)
   val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
   p.color = color
-  c.drawRoundRect(0f, 0f, w.toFloat(), h.toFloat(), 22f, 22f, p)
+  c.drawCircle(size / 2f, size / 2f, size / 2f, p)
   p.color = Color.WHITE
   p.textAlign = android.graphics.Paint.Align.CENTER
   p.typeface = android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD)
-  p.textSize = 40f
-  val y = h / 2f - (p.descent() + p.ascent()) / 2f
-  c.drawText(code.take(4).uppercase(), w / 2f, y, p)
+  val text = code.take(4).uppercase()
+  p.textSize = 34f
+  val maxW = size * 0.78f
+  val tw = p.measureText(text)
+  if (tw > maxW) p.textSize = p.textSize * maxW / tw
+  val y = size / 2f - (p.descent() + p.ascent()) / 2f
+  c.drawText(text, size / 2f, y, p)
+  return bmp
+}
+
+/** The moving plane: white plane on a circle in the flight colour, with a white rim. */
+private fun planeBadge(context: android.content.Context, planeRes: Int, color: Int): android.graphics.Bitmap {
+  val size = 96
+  val bmp = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888)
+  val c = android.graphics.Canvas(bmp)
+  val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+  p.color = Color.WHITE
+  c.drawCircle(size / 2f, size / 2f, size / 2f, p)
+  p.color = color
+  c.drawCircle(size / 2f, size / 2f, size / 2f - 7f, p)
+  val d = context.resources.getDrawable(planeRes, null).mutate()
+  d.setTint(Color.WHITE)
+  val inset = 24
+  d.setBounds(inset, inset, size - inset, size - inset)
+  d.draw(c)
   return bmp
 }

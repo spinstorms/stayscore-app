@@ -1314,7 +1314,8 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
       : stage === 'air'
         ? [
             hotelFact,
-            { k: sameClock ? `${lt.arrivePlace || leg.toCode} & ${lt.homeName}` : lt.arrivePlace || leg.toCode || '', v: destNow },
+            // one name when the destination and home share the clock and the name ("UK & UK", 19 Dec on LO 1285)
+            { k: sameClock && (lt.arrivePlace || leg.toCode) !== lt.homeName ? `${lt.arrivePlace || leg.toCode} & ${lt.homeName}` : lt.arrivePlace || leg.toCode || '', v: destNow },
             sameClock ? null : { k: lt.homeName || 'Home', v: zoneNow(homeZone) },
             remainingKm != null ? { k: 'Remaining distance', v: fmtDist(remainingKm) } : null,
           ]

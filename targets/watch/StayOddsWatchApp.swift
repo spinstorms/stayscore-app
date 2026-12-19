@@ -601,7 +601,8 @@ struct FlightsWatchView: View {
             }
             HStack(spacing: 6) {
               ForEach([15, 30, 60], id: \.self) { m in
-                Button("+\(m)") { store.setManualDelay(max(store.manualDelay(for: next), next.delayMinutes ?? 0) + m, for: next) }
+                // at most 3 hours in all, however often it's tapped (Oliver 19 Dec: LO 1285 ended up "departs 01:30")
+                Button("+\(m)") { store.setManualDelay(min(180, max(store.manualDelay(for: next), next.delayMinutes ?? 0) + m), for: next) }
                   .font(.system(size: 14, weight: .heavy))
                   .tint(Color(red: 0.984, green: 0.749, blue: 0.141))
               }

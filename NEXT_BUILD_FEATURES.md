@@ -1,13 +1,13 @@
 # StayOdds: every feature waiting for the next build
 
-Made by `scripts/features-list.py` on 19 Dec 2026, 21:52 UTC from `scripts/verify-next-build.py`.
+Made by `scripts/features-list.py` on 19 Dec 2026, 22:03 UTC from `scripts/verify-next-build.py`.
 ✓ = the code is in this repo (checked now). Nothing here is built until Oliver says go; run the check before any build.
 Already built? = checked against the code of the latest builds (iPhone 1.3.9 on the App Store, Android 1.3.9 (20) in closed testing, both from 17f8b2f). Items marked ✓ there are in people's hands already and must not be redone; only **new** items (and any ✗) are for the next build.
 Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.md under the same number.
 
-**183 of 183 ready**
+**184 of 184 ready**
 
-## For the next build (50)
+## For the next build (51)
 
 - **N136** ✓ code written · iPhone: Live Activity header with no flight number saved shows just the route ("KEF → LHR"), not "· KEF → LHR" (Oliver 13 Dec, BA803 home from Reykjavik)
 - **N137** ✓ code written · iPhone: Live Activity push-to-start (iOS 17.2+): the flight card appears on the Lock Screen by itself on the travel day without opening StayOdds, like Flighty. The app sends its pushToStartToken to Supabase (live-activity-push stores it per device); a scheduled run sends an ActivityKit "start" push about 12 h before departure (and a fresh one for the second half of flights over Apple's 8 h limit), then the normal update pushes take over. Oliver 13 Dec: next build, not urgent
@@ -58,7 +58,8 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 - **N181** ✓ code written · iPhone / Watch: Home time always on the watches: Wear OS flight card "21:52 at home" (12 languages); Apple Watch app and Wear plane in the flight colour, Wear "In the air" amber/red when late (Oliver 19 Dec: home time "indispensable")
 - **N182** ✓ code written · iPhone / Watch: Watch apps open on the flight while travelling (3 h before take-off to 1 h after landing), above the hotel, on Apple Watch and Wear OS; a complication tap still opens its own page (Oliver 19 Dec)
 - **N183** ✓ code written · Both: Android 16 Live Update for the flight: POST_PROMOTED_NOTIFICATIONS permission so the status-bar chip shows, as Google Wallet's does (Oliver 19 Dec)
-- **N184** ✓ code written · iPhone / Watch: Watch delay you set: holds only until 45 min after the delayed departure (then the flight data and the next leg take over), and Remove my delay is always there while one is set (Apple Watch and Wear OS; Oliver 19 Dec, LO 492 delay kept Next leg off LO 1285)
+- **N184** ✓ code written · iPhone / Watch: Watch delay you set: at most 3 hours however often tapped, holds only until 45 min after the delayed departure (then the flight data and the next leg take over), and Remove my delay is always there while one is set (Apple Watch and Wear OS; Oliver 19 Dec, LO 492 delay kept Next leg off LO 1285)
+- **N186** ✓ code written · Android: Android flight notification (Live Update): airport codes in round badges sized to fit (WAW was squashed to WAV) and the plane on a white-rimmed circle so it stands out from the bar (Oliver 19 Dec, Pixel Fold)
 
 ## Every item, with what is already built
 
@@ -246,7 +247,8 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N181 | Home time always on the watches: Wear OS flight card "21:52 at home" (12 languages); Apple Watch app and Wear plane in the flight colour, Wear "In the air" amber/red when late (Oliver 19 Dec: home time "indispensable") | iPhone / Watch | ✓ | **new** |
 | N182 | Watch apps open on the flight while travelling (3 h before take-off to 1 h after landing), above the hotel, on Apple Watch and Wear OS; a complication tap still opens its own page (Oliver 19 Dec) | iPhone / Watch | ✓ | **new** |
 | N183 | Android 16 Live Update for the flight: POST_PROMOTED_NOTIFICATIONS permission so the status-bar chip shows, as Google Wallet's does (Oliver 19 Dec) | Both | ✓ | **new** |
-| N184 | Watch delay you set: holds only until 45 min after the delayed departure (then the flight data and the next leg take over), and Remove my delay is always there while one is set (Apple Watch and Wear OS; Oliver 19 Dec, LO 492 delay kept Next leg off LO 1285) | iPhone / Watch | ✓ | **new** |
+| N184 | Watch delay you set: at most 3 hours however often tapped, holds only until 45 min after the delayed departure (then the flight data and the next leg take over), and Remove my delay is always there while one is set (Apple Watch and Wear OS; Oliver 19 Dec, LO 492 delay kept Next leg off LO 1285) | iPhone / Watch | ✓ | **new** |
+| N186 | Android flight notification (Live Update): airport codes in round badges sized to fit (WAW was squashed to WAV) and the plane on a white-rimmed circle so it stands out from the bar (Oliver 19 Dec, Pixel Fold) | Android | ✓ | **new for Android** |
 
 ## Already on phones by update (switch fully on with the build where noted)
 

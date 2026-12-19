@@ -34,6 +34,7 @@ object ManualDelay {
     }
 
     fun set(context: Context, flightCode: String, departMs: Long?, minutes: Int) {
+        @Suppress("NAME_SHADOWING") val minutes = minutes.coerceIn(0, 180) // at most 3 hours in all (Oliver 19 Dec)
         val now = System.currentTimeMillis()
         val m = all(context)
         // forget delays for flights more than a day old

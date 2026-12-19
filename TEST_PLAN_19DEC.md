@@ -128,6 +128,14 @@ Files: `components/trips/TripFlightCard.tsx` (new), `components/TripsBuilderScre
 - [ ] Trip card map: airport label where a flight meets a ground transfer (`junctionPins`, TripRouteMap.native), so TOS → Moxy lines meet at a named stop.
 - [ ] NEXT BUILD N184: watch delay holds only until 45 min after the delayed departure, then the next leg takes over; "Remove my delay" always there while one is set (Apple Watch + Wear OS). Also check the phone picks up the watch's delay/removal (WCSession transferUserInfo when the app is closed).
 
+## 16. From Oliver's screenshots on LO 1285 (22:00 UK)
+- [ ] OTA: Lock Screen / island city is the town ("Welcome to London"), not the zone name ("Welcome to UK") (lib/liveFlight.ts uses airportTown).
+- [ ] OTA: flight board clock label no longer "UK & UK" when destination and home share the name (TentFlightView).
+- [ ] BUG for you (not fixed): Flights page at 21:24 UK showed "LHR 21:37 · 23m Early · Arrives in 1h 12m" and "Landing in 1h 2m" while the Lock Screen card said 22:00. 21:24 + 1h12 = 22:36, so the 21:37 label looks an hour off (zone?) and "Early" is wrong after a 39-min-late take-off (server: runway 20:54 WAW, arrive est 22:04). Check the Flighty-style ends (0f377d7, 9c6e410) with that data; the late-take-off rule (applyLiveTimes) now gives ~22:19.
+- [ ] NEXT BUILD N184 (updated): watch delay capped at 3 h; the Watch showed LO 1285 "Departs 01:30 WAW, lands 03:15 UK" after repeated taps.
+- [ ] NEXT BUILD N186: Android Live Update badges square/round with fitted codes, plane on a white-rimmed circle.
+- [ ] Android: Live Update said "Lands 22:00 UK" all flight: no server pushes on Android until Firebase (N169) is set up; the app only refreshes when opened. Set up Firebase with Oliver.
+
 ## To build next (Oliver 19 Dec, researched, not started)
 - Offline SATELLITE maps for every flight, downloaded automatically before departure on Wi-Fi: a corridor along the route at zoom 5–10, Flighty-style follow zoom on the plane. Licence first: EOX "Sentinel-2 cloudless 2016" is CC BY 4.0 (later years CC BY-NC-SA, not for a commercial app); Esri/Apple/Google satellite tiles can't be cached for offline use. Check size (aim < 30 MB a flight), storage clean-up after landing, and the free-tier/bandwidth rules (tiles come from EOX, not our servers).
 - Dotted line for the part still to fly (LOT style) with solid flown part, on the flight map and Lock Screen card, only if it stays clear at small sizes.

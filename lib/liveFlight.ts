@@ -1,3 +1,4 @@
+import { airportTown } from './legSlots';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { isDemoLeg } from './demoTrip';
 import { autoLiveEnabled } from './liveSettings';
@@ -209,8 +210,9 @@ export async function flightLivePayload(leg: TransportLeg, tripName: string, hot
       targetTimestampMs: arr ?? dep,
       fromCode: leg.fromCode,
       toCode: leg.toCode,
-      fromCity: lt.departPlace,
-      toCity: lt.arrivePlace,
+      // the city on the card ("Welcome to London"), not the time zone's short name (it said "Welcome to UK", 19 Dec)
+      fromCity: airportTown(leg.fromCode) || lt.departPlace,
+      toCity: airportTown(leg.toCode) || lt.arrivePlace,
       departTime: leg.departTime,
       // the landing time the app worked out, not the one saved: a booking email gave BA803 (17:50 Reykjavik) "10:40",
       // which the app ignores (it shows 20:40) but the Lock Screen and island said "Lands 10:40" (Oliver 13 Dec)
