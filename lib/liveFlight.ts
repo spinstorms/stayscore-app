@@ -87,7 +87,10 @@ export async function startNextFlightLive(opts: { auto?: boolean } = {}): Promis
         // countdown), as soon as that flight has landed (Oliver 19 Dec in Warsaw: "we have another leg, it should be
         // showing more information about the other leg")
         const curLanded = cur?.mode === 'flight' && !sameLeg && (cur.phase === 'landed' || (cur.arriveAtMs != null && cur.arriveAtMs <= now));
-        if (curLanded) {
+        // the landed card (Welcome, belt) stays while it's useful: swap once the next flight is within 4 hours, or an
+        // hour after landing (a next flight that evening or tomorrow shouldn't wipe the belt at the airport)
+        const landedAt = cur?.arriveAtMs ?? now;
+        if (curLanded && (best.dep - now <= 4 * 3600000 || now - landedAt >= 3600000)) {
           const { endTripLiveActivity } = require('./widgetSync') as typeof import('./widgetSync');
           await endTripLiveActivity().catch(() => false);
           const ok = await startNextFlightLive();
@@ -233,7 +236,9 @@ export async function registerFlightPushToStart(): Promise<void> {
         if (leg.mode !== 'flight' || isDemoLeg(leg)) continue;
         const lt = legTimes(leg, home);
         const dep = lt.depart?.getTime();
-        if (!dep || dep < now + 30 * 60000 || dep > now + 7 * 86400000) continue;
+        // flights from the last 6 hours go too: the server never starts a card for them (it does that only 30+ minutes
+        // ahead), but a connection's card waits until the flight before it lands (Oliver 19 Dec, TOS → WAW → LHR)
+        if (!dep || dep < now - 6 * 3600000 || dep > now + 7 * 86400000) continue;
         const arrRaw = lt.arrive && !lt.estimated ? lt.arrive.getTime() : undefined;
         const arr = arrRaw != null && arrRaw > dep ? arrRaw : undefined;
         const payload = await flightLivePayload(leg, names[tripId] || 'Your trip', hotelId, dep, arr, home);

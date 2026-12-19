@@ -157,7 +157,7 @@ type Stage = 'upcoming' | 'boarding' | 'air' | 'landed' | 'past';
 function stageOf(f: FlightItem, now: number, live: LiveFlight | null): Stage {
   if (live?.flightStatus === 'landed' || now >= f.arr) return now - f.arr > 6 * 60 * MIN ? 'past' : 'landed';
   // past the departure time but the flight data hasn't seen a take-off: still on the ground (BA612 18 Dec, runway closed)
-  if (now >= f.dep) return heldOnGroundByData(live, f.dep) && now < f.dep + 3 * 60 * MIN ? 'boarding' : 'air';
+  if (now >= f.dep) return heldOnGroundByData(live, f.dep, now) && now < f.dep + 3 * 60 * MIN ? 'boarding' : 'air';
   if (f.dep - now < 45 * MIN) return 'boarding';
   return 'upcoming';
 }

@@ -554,8 +554,10 @@ export function routeMissText(reason: RouteMiss): string {
  * says "scheduled" for every flight, and on a plane's messaging Wi-Fi it can't be refreshed, so it never keeps a flight
  * on the ground (Oliver 19 Dec, LO 492: the flight page said "Boarding, departs in 00:00" 45 minutes into the flight).
  */
-export function heldOnGroundByData(l: LiveFlight | null | undefined, depMs: number | null | undefined): boolean {
+export function heldOnGroundByData(l: LiveFlight | null | undefined, depMs: number | null | undefined, now = Date.now()): boolean {
   if (!l || l.flightStatus !== 'scheduled' || l.depart.runway || depMs == null) return false;
   const seen = Date.parse(l.fetchedAt);
-  return Number.isFinite(seen) && seen > depMs + 10 * 60000;
+  // only while that reading is fresh: on plane Wi-Fi no newer data may come, and an hour-old "scheduled" must not keep
+  // a flight on the ground for the rest of the trip
+  return Number.isFinite(seen) && seen > depMs + 10 * 60000 && now - seen < 45 * 60000;
 }
