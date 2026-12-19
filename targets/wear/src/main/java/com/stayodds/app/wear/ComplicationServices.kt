@@ -182,7 +182,9 @@ class FlightBoardComplicationService : StayComplication() {
         return when (stage) {
             Stage.AIR -> Spec(
                 short = countdown(b.arriveMs, style = TimeDifferenceStyle.SHORT_SINGLE_UNIT), shortTitle = plain(t(if (b.isFlight) R.string.c_lands else R.string.c_arrives)),
-                long = countdown(b.arriveMs, "$route · " + t(R.string.c_t_left)), longTitle = plain("${b.flightCode} · ${st.words}"),
+                // the board is a clock and the facts, the Next leg the route and progress, so the two differ in the air
+                // (Oliver 19 Dec, mirrors the Apple Watch N177)
+                long = countdown(b.arriveMs, t(R.string.c_lands_in_t) + (b.arriveTerminal?.let { " · T$it" } ?: " · ${b.toCode} ${b.arriveTime ?: ""}".trimEnd())), longTitle = plain("${b.flightCode} · ${st.words}"),
                 description = "${b.flightCode} ${st.words}, " + t(R.string.lands_x, b.arriveTime ?: ""), icon = st.icon, pic = pic,
                 ring = Ring((now - b.departMs) / 60_000f, 0f, (b.arriveMs - b.departMs) / 60_000f, intArrayOf(GREEN.toInt()), b.departMs, b.arriveMs),
                 ringText = countdown(b.arriveMs, style = TimeDifferenceStyle.SHORT_SINGLE_UNIT),

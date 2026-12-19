@@ -159,6 +159,7 @@
     <string name="c_trip">REISE</string>
     <string name="c_in_t">In ^1</string>
     <string name="c_in_t_lower">in ^1</string>
+    <string name="c_lands_in_t">Landet in ^1</string>
     <string name="c_t_left">noch ^1</string>
     <string name="c_score">WERT</string>
     <string name="c_odds">ODDS</string>

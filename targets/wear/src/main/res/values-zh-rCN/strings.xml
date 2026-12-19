@@ -159,6 +159,7 @@
     <string name="c_trip">行程</string>
     <string name="c_in_t">^1后</string>
     <string name="c_in_t_lower">^1后</string>
+    <string name="c_lands_in_t">^1后降落</string>
     <string name="c_t_left">还剩^1</string>
     <string name="c_score">评分</string>
     <string name="c_odds">ODDS</string>

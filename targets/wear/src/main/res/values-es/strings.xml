@@ -159,6 +159,7 @@
     <string name="c_trip">VIAJE</string>
     <string name="c_in_t">En ^1</string>
     <string name="c_in_t_lower">en ^1</string>
+    <string name="c_lands_in_t">Aterriza en ^1</string>
     <string name="c_t_left">quedan ^1</string>
     <string name="c_score">NOTA</string>
     <string name="c_odds">ODDS</string>

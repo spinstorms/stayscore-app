@@ -1,0 +1,93 @@
+# Test plan: changes made on 19 Dec 2026 (cloud chat while Oliver flew TOS → WAW → LHR)
+
+For Claude Code on Oliver's Mac. Everything below went out as over-the-air updates on branch
+`app-duo-foldables-and-website-parity` (commits eb08750 → bf4d04e), except the items marked **NEXT BUILD**, which need
+native code and are rows N176 and N177 in `scripts/verify-next-build.py`. Two server changes went live on Supabase
+(`flight-status` and `live-activity-push`, repo spinstorms/uncharted-itinerary-live, main).
+
+Test every item on **iPhone (incl. iPhone Duo folded and open) and Android (Pixel Fold folded and open)**. The app code
+is shared, so a difference between the two is a bug. Oliver's rule: fix the general rule, never a one-off for one flight.
+
+Steps for you:
+1. `git pull` both repos. `npx tsc --noEmit` and `npx eslint` on the files listed below (they passed in the cloud).
+2. `python3 scripts/verify-next-build.py`: everything must be ✓ (it was, including N176 and N177).
+3. Build locally for the simulator / emulator (NOT an EAS cloud build) and check the native items N176 and N177 compile:
+   `targets/watch-widgets/StayOddsWatchWidgets.swift` and `targets/wear/.../ComplicationServices.kt` were edited without a compiler.
+4. Work through the checks below and tick them off here. Fix anything that fails and ship it as OTA (append to ota.txt).
+
+---
+
+## 1. Flights land in the right part of a trip (every trip, every flight)
+Files: `lib/legSlots.ts` (new), `lib/flightTrips.ts` (`matchTrip`), `lib/demoTrip.ts` (`readTripMeta` tidies),
+`components/TripsBuilderScreen.tsx` (effect after `hotelById` saves the tidy).
+- [ ] A trip that started on day 1 with one hotel: add a flight on day 2 out of that city → goes in **Going home**, not Getting there.
+- [ ] Add the connection (e.g. WAW → LHR after TOS → WAW): it joins the same journey ("LO 492 + LO 1285").
+- [ ] A journey saved earlier in Getting there that leaves from by the hotel moves to Going home by itself on next open (no data lost).
+- [ ] A real flight there (lands by the hotel, on the first day) stays in Getting there.
+- [ ] Unit check (esbuild harness used in the cloud): `tidyLegSlots` with and without stay positions; `airportTown('WAW')` = Warsaw, `JFK` = New York.
+
+## 2. "Start a new trip" option when adding a flight
+File: `components/FlightsScreen.tsx` (AddMyFlightSheet).
+- [ ] Checkbox "Start a new trip with this flight": the flight becomes its own trip named "<town> to <town>".
+- [ ] "New trip" chip in the which-trip chooser; "Start a new trip" in the add/replace alert.
+- [ ] New strings translated (lib/i18n-dict.json) in every app language.
+
+## 3. Weather for connection and landing cities
+Files: `components/trips/TripWeatherCard.tsx` (`journeyWeatherStops`), `lib/weatherDetail.ts` (`WxStopInput.flight`),
+`components/weather/TripWeatherScreen.tsx` (`stayLabel`), TripsBuilderScreen and FlightsScreen weather buttons.
+- [ ] Trip with TOS → WAW → LHR: weather card and page list Tromsø, Warsaw ("LO 492 lands 18:50") and London, in date order.
+- [ ] A destination within 80 km of a hotel isn't listed twice; past legs drop off.
+
+## 4. Live Activity gate (iOS) and server look-ups
+App: `lib/liveFlight.ts` (auto path adopts a running card), `lib/widgetSync.ts` (`adoptRunningFlightLive`).
+Server: `live-activity-push` keeps push-to-start rows as kind "sent" and fills flight number/date in `register` and `tick` (`enrichFromStart`).
+- [ ] A card Apple starts by push-to-start gets the gate within 5 minutes, with the app closed.
+- [ ] Opening the app with such a card running fills the gate at once and registers full state.
+- [ ] Android ongoing flight notification shows the gate too (it is started by the app and updated over FCM via `register_android`).
+
+## 5. Trip flight cards open the flight details
+Files: `components/TripBagsCard.tsx`, `components/TripBookView.tsx`.
+- [ ] Tap the airline card under Your bags → Flights screen for that flight. Same for flight rows in the open-book view.
+- [ ] Route and landing text wrap to two lines instead of cutting off.
+
+## 6. Trip map buttons
+File: `components/TripRouteMap.native.tsx`.
+- [ ] Folded screen / phone: two round icon buttons (navigate arrow = back to hotel, compass = what's around you), no words.
+- [ ] Open Duo / Pixel Fold / iPad (window ≥ 700 pt): same buttons with their words. VoiceOver/TalkBack read full names.
+
+## 7. Passport globe
+File: `components/PassportGlobe.native.tsx`.
+- [ ] Glowing route lines (wide soft line under a bright one) on iPhone AND Android.
+- [ ] Country flags shown while ≤ 8 countries and ≤ 14 routes; past that only lines and airport dots.
+
+## 8. Past flights can be added
+Files: `components/FlightsScreen.tsx` (DateCalendar two years back, prefill keeps past dates, "Add it by flight number" link),
+`lib/familyFlights.ts` (`parseFlightDate`: dates up to 6 months ago stay this year), `lib/flightStatus.ts` (`routeMissText('past')`).
+Server: `flight-status` route mode asks AeroDataBox up to a year back.
+- [ ] Add BA 612 LHR → TOS on 18 Dec 2026 (Oliver's lost flight there): it fills Getting there and the Passport line LHR–TOS appears.
+- [ ] Typing "18 Dec" or "18/12" on 19 Dec means 2026, not 2027.
+- [ ] Route search on a past date with no results offers "Add it by flight number and your booking's times".
+
+## 9. Delay button wording
+File: `components/trips/NextUpBlock.tsx` (`DelayTrigger`).
+- [ ] Closed button: grey outline, pencil, "Running late? Set a delay" (in the air: "Landing time wrong? Set it"). Turns yellow only once set.
+- [ ] **NEXT BUILD N176**: Apple Watch and Wear OS say "Running late? Set a delay" (all Wear languages).
+
+## 10. "In the air" once departure passes
+Files: `lib/flightStatus.ts` (`heldOnGroundByData`), `components/FlightsScreen.tsx` (`stageOf`), `components/trips/NextUpBlock.tsx`.
+- [ ] With flight data fetched before departure saying "scheduled", the flight page and trip card switch to In the air at the departure time (was stuck on "Boarding, departs in 00:00").
+- [ ] Data fetched 10+ min after departure still saying scheduled (runway hold, BA612 18 Dec case) keeps it on the ground.
+
+## 11. Offline flight map zoom and button help
+Files: `components/OfflineRouteMap.tsx` (PanResponder pinch/drag, `zoom`, `follow`), `components/TentFlightView.native.tsx`, `components/MapRail.tsx`.
+- [ ] Airplane mode, flight board: pinch zooms, drag pans, + / − and the follow button work and recentre.
+- [ ] Long-press any rail button shows its label for about 2 seconds.
+
+## 12. Watch complications (NEXT BUILD N177)
+- [ ] Apple Watch in the air: Next leg = airline logo + countdown + progress bar; Flight board = logo + status, times, "Lands in" clock + arrival terminal.
+- [ ] Wear OS in the air: Flight board long text "Lands in …" (+ T terminal), Next leg keeps route + time left.
+
+## Not done yet (ideas waiting for Oliver)
+- Live Activity Lock Screen card redesign: mockups in the "StayOdds Live Activity redesign" canvas (plain LOT-style
+  columns, straight route line with a moving plane). Needs Oliver's pick, then native work and a next-build row.
+- Lock Screen card / widget weather for connection cities (native).

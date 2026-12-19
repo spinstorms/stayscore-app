@@ -159,6 +159,7 @@
     <string name="c_trip">سفر</string>
     <string name="c_in_t">^1 دیگر</string>
     <string name="c_in_t_lower">^1 دیگر</string>
+    <string name="c_lands_in_t">فرود تا ^1</string>
     <string name="c_t_left">^1 مانده</string>
     <string name="c_score">امتیاز</string>
     <string name="c_odds">ODDS</string>

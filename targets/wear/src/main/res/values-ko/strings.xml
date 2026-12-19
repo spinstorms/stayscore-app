@@ -159,6 +159,7 @@
     <string name="c_trip">여행</string>
     <string name="c_in_t">^1 후</string>
     <string name="c_in_t_lower">^1 후</string>
+    <string name="c_lands_in_t">^1 후 착륙</string>
     <string name="c_t_left">^1 남음</string>
     <string name="c_score">점수</string>
     <string name="c_odds">ODDS</string>

@@ -159,6 +159,7 @@
     <string name="c_trip">旅行</string>
     <string name="c_in_t">あと^1</string>
     <string name="c_in_t_lower">あと^1</string>
+    <string name="c_lands_in_t">^1後に着陸</string>
     <string name="c_t_left">残り^1</string>
     <string name="c_score">スコア</string>
     <string name="c_odds">ODDS</string>

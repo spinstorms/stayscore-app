@@ -159,6 +159,7 @@
     <string name="c_trip">TRIP</string>
     <string name="c_in_t">Dalam ^1</string>
     <string name="c_in_t_lower">dalam ^1</string>
+    <string name="c_lands_in_t">Mendarat dalam ^1</string>
     <string name="c_t_left">sisa ^1</string>
     <string name="c_score">SKOR</string>
     <string name="c_odds">ODDS</string>

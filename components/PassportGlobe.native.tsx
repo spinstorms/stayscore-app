@@ -127,7 +127,11 @@ export default function PassportGlobe({ flights, dark, height, edge }: { flights
           colorScheme={(dark ? 'DARK' : 'LIGHT') as never}
           properties={{ mapType: 'NORMAL' } as never}
           markers={[...airports.filter(([code]) => tagIcons[`pp:ap:${code}`]).map(([code, p]) => ({ id: `pp:ap:${code}`, coordinates: { latitude: p.lat, longitude: p.lng }, title: code, icon: tagIcons[`pp:ap:${code}`].ref, anchor: { x: 0.5, y: 0.5 } })), ...flagMarkers] as never}
-          polylines={lines.map((l) => ({ ...l, color: dark ? '#D6E6FF' : 'rgba(11,59,92,0.75)', width: 5, geodesic: true }))}
+          // the same Flighty look as iPhone: a soft wide glow under a bright line (Oliver 19 Dec, mirrored on Android)
+          polylines={[
+            ...lines.map((l) => ({ ...l, id: `${l.id}:glow`, color: dark ? 'rgba(170,205,255,0.28)' : 'rgba(11,59,92,0.16)', width: 14, geodesic: true })),
+            ...lines.map((l) => ({ ...l, color: dark ? 'rgba(240,246,255,0.98)' : 'rgba(11,59,92,0.85)', width: 5, geodesic: true })),
+          ]}
           uiSettings={{ compassEnabled: false, myLocationButtonEnabled: false, mapToolbarEnabled: false, zoomControlsEnabled: false } as never}
         />
       )}

@@ -751,3 +751,4 @@ Trip map: the airport-to-hotel line is orange and tappable for public transport,
 2026-12-19T15:00Z Passport globe: Flighty-style glowing route lines and bigger airport dots; country flags only while there are few, lines and dots past that
 2026-12-19T15:25Z Add a flight: past dates (two years back) in the calendar and typed dates, a past route that can't be listed offers adding by flight number with your booking's times; delay button reads 'Running late? Set a delay' in a neutral outline so it never looks like the flight is delayed
 2026-12-19T17:45Z Flight page and trip card go to In the air once the departure time passes unless fresh flight data says it's still on the ground; the saved (offline) flight map pinches, drags and follows the + and − buttons; hold any map button to see what it does
+2026-12-19T17:55Z Passport globe glow lines on Android too
