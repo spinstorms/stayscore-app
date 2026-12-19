@@ -62,6 +62,12 @@
       "ios": {
         "ascAppId": "6839838086"
       }
+    },
+    "wear": {
+      "android": {
+        "track": "wear:internal",
+        "releaseStatus": "completed"
+      }
     }
   }
 }
