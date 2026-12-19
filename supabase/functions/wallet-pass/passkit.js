@@ -465,17 +465,15 @@ export function normaliseFlight(body) {
 
 /**
  * The links under a flight card (Oliver 19 Dec, after LOT's iPhone pass: Share Flight Tracker, Go to airport in Maps,
- * Explore London): follow the flight on a free public tracker, directions to the departure airport, a look at where
- * you land, and the flight in StayOdds. Shared by the Apple and Google cards.
+ * Explore London): directions to the departure airport, a look at where you land, and the flight in StayOdds, which
+ * tracks it live (Oliver 19 Dec: no outside trackers, send people to the app). Shared by the Apple and Google cards.
  */
 export function flightLinks(f) {
-  const code = f.flightNumber.replace(/\s+/g, '').toLowerCase();
   const airport = (name, iata) => (name ? (/airport/i.test(name) ? name : `${name} Airport`) : `${iata} Airport`);
   const fromAirport = airport(f.fromName, f.from);
   const toPlace = f.toName || f.to;
   const geo = f.fromLat != null ? `${f.fromLat},${f.fromLng}` : null;
   return {
-    tracker: `https://www.flightradar24.com/data/flights/${code}`,
     fromAirport,
     toPlace,
     appleDirections: `https://maps.apple.com/?daddr=${encodeURIComponent(geo || fromAirport)}&dirflg=d`,
@@ -535,7 +533,6 @@ export function flightPassJson(f, opts) {
   const link = (key, label, url, text) => ({ key, label, value: url, attributedValue: `<a href="${url}">${text}</a>` });
   const back = [
     { key: 'notBoarding', label: 'NOT A BOARDING PASS', value: `Your flight details from StayOdds. To board, use the boarding pass from ${f.airlineName || 'your airline'}.` },
-    link('tracker', 'FOLLOW THIS FLIGHT', links.tracker, `Track ${f.flightNumber} on Flightradar24`),
     link('toAirport', 'GO TO THE AIRPORT', links.appleDirections, `Directions to ${links.fromAirport}`),
     { key: 'route', label: 'ROUTE', value: [`${f.fromName || f.from} (${f.from})`, `${f.toName || f.to} (${f.to})`].join('\nto ') },
   ];
@@ -579,7 +576,7 @@ export function flightPassJson(f, opts) {
   if (f.fromLat != null) pass.locations = [{ latitude: f.fromLat, longitude: f.fromLng, relevantText: `${f.flightNumber} to ${f.toName || f.to}` }];
   if (opts.appStoreId) {
     pass.associatedStoreIdentifiers = [opts.appStoreId];
-    // the app's button on the pass opens this flight in StayOdds
+    // the app's button on the pass opens this flight in StayOdds, where it's tracked live
     pass.appLaunchURL = links.app;
   }
   return pass;

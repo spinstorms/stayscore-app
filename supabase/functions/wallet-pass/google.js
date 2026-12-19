@@ -158,13 +158,12 @@ export function googleFlight(f, issuer = ISSUER_ID) {
     ]),
     linksModuleData: {
       uris: [
-        { id: 'track', uri: links.tracker, description: `Track ${f.flightNumber} on Flightradar24` },
         { id: 'airport', uri: links.googleDirections, description: `Directions to ${links.fromAirport}` },
         { id: 'explore', uri: links.googleExplore, description: `Explore ${links.toPlace}` },
         { id: 'app', uri: 'https://stayodds.com/', description: 'Made in StayOdds. Not a boarding pass.' },
       ],
     },
-    appLinkData: appLink('Open this flight in StayOdds'),
+    appLinkData: appLink(`Track ${f.flightNumber} live in StayOdds`),
   };
   return { classes: [{ id: `${issuer}.stayodds_flight`, issuerName: 'StayOdds', hexBackgroundColor: NAVY, classTemplateInfo: front([['dep', 'arr'], ['term', 'gate']]) }], object };
 }
