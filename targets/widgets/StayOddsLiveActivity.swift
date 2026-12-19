@@ -1221,6 +1221,12 @@ private struct JRoute: View {
            + Text(m.arriveClock).foregroundColor(.white).fontWeight(.bold)
            + Text(LiveModel.dayTag(m.s.arriveNew ?? m.a.arriveTime).map { " \($0)" } ?? "").foregroundColor(LiveBrand.sand))
             .font(.system(size: 13, weight: .semibold)).monospacedDigit().lineLimit(1)
+          // your home clock right under the landing, always (Oliver 19 Dec: "the local time where you are from showing at
+          // all times ... during the flight")
+          if !island, let home = m.homeClockIfDifferent {
+            (Text(home).foregroundColor(.white).fontWeight(.bold) + Text(" at home").foregroundColor(LiveBrand.sand))
+              .font(.system(size: 13, weight: .semibold)).monospacedDigit().lineLimit(1)
+          }
         }
       }
     }
@@ -1307,7 +1313,8 @@ private struct FlightJourneyLockScreen: View {
         if m.hasWx { JTile(m.a.toCity ?? "Weather") { m.wxValue } }
         else if let t = m.s.arriveTerminal { JTile("Arrival") { JText("T\(t)") } }
         else if let seat = m.a.seat { JTile("Seat") { JText(seat) } }
-        if let home = m.homeClockIfDifferent { JTile("At home") { JText(home) } }
+        // home's landing time sits under the route on the card (never twice), so the island keeps it as a tile
+        if island, let home = m.homeClockIfDifferent { JTile("At home") { JText(home) } }
         else if let odds = m.s.stayOdds, let hotel = m.a.hotelName { JTile("Then") { JText("\(hotel.split(separator: " ").prefix(2).joined(separator: " ")) \(odds)%") } }
       } else if m.phase == "landed" {
         if let hotel = m.a.hotelName { JTile("Your hotel") { JText(hotel) } }

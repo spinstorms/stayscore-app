@@ -758,3 +758,4 @@ Trip map: the airport-to-hotel line is orange and tappable for public transport,
 2026-12-19T18:48:26Z Live Activity: landed card stays until the next flight is near; connection cards start after landing; In the air not held by stale data
 2026-12-19T18:53:22Z Trip weather: stop lines (LO 492 lands 18:50) wrap to two lines instead of cutting off
 2026-12-19T19:07:09Z Flight page: your home time always shown; each end coloured early/late with Flighty-style notes; Waiting to take off; list row per-end colours; airline logo for any flight number length
+Android: your next flight now starts the live flight notification by itself within 12 hours of take-off (and each connection after the one before lands), as the iPhone Lock Screen card does

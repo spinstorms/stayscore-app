@@ -277,4 +277,5 @@
     <string name="delayed_yours">Atraso de %1$d min (seu)</string>
     <string name="delay_clear">Limpar meu atraso</string>
     <string name="delay_add_a11y">Adicionar %1$d minutos de atraso</string>
+    <string name="time_at_home">%1$s em casa</string>
 </resources>

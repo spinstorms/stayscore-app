@@ -61,6 +61,7 @@ export async function startNextFlightLive(opts: { auto?: boolean } = {}): Promis
       }
     }
     if (!best) return false;
+    if (Platform.OS === 'android') return await startAndroidFlight(best, names[best.tripId] || 'Your trip', home, now, !!opts.auto);
     if (opts.auto) {
       // Oliver 11 Dec, flying BA800 in a few hours with nothing on his Lock Screen: the automatic start only ran on
       // the Trips screen with that trip picked. Now any app open within 12 hours of a real flight starts it, once per
@@ -121,9 +122,55 @@ export async function startNextFlightLive(opts: { auto?: boolean } = {}): Promis
   }
 }
 
-/** iPhone: start the next real flight's Live Activity by itself when the app opens or comes back to the front. */
+/**
+ * Android: the next real flight as the live flight notification (the plane on a progress bar, a Live Update chip on
+ * Android 16), started by itself within 12 hours of take-off, as the iPhone's Lock Screen card is. Before, Android only
+ * showed it after a tap on the Flights page, so LO 1285 was never tracked (Oliver 19 Dec). Once per flight, so a
+ * notification swiped away stays away; a connection's next flight gets its own once the one before has landed.
+ */
+async function startAndroidFlight(best: { leg: TransportLeg; dep: number; arr?: number; hotelId?: string }, tripName: string, home: string, now: number, auto: boolean): Promise<boolean> {
+  if (auto && best.dep - now > 12 * 3600000) return false;
+  const key = `liveFlightAuto:${best.leg.carrier || ''}:${best.leg.date || ''}:${best.leg.fromCode || ''}`;
+  if (auto && (await AsyncStorage.getItem(key).catch(() => null))) return false;
+  const p = await flightLivePayload(best.leg, tripName, best.hotelId, best.dep, best.arr, home);
+  const { startAndroidLiveFlightNotification } = require('./widgetSync') as typeof import('./widgetSync');
+  const ok = await startAndroidLiveFlightNotification({
+    title: `${best.leg.fromCode || ''} → ${best.leg.toCode || ''}`,
+    subtitle: p.subtitle || '',
+    targetTimestampMs: best.dep > now ? best.dep : best.arr ?? best.dep,
+    deepLink: 'stayodds://flights',
+    flightCode: (best.leg.carrier || '').toUpperCase() || undefined,
+    fromCode: best.leg.fromCode,
+    toCode: best.leg.toCode,
+    departTime: p.departTime,
+    arriveTime: p.arriveTime,
+    departAtMs: best.dep,
+    arriveAtMs: best.arr,
+    homeArrive: p.homeArrive,
+    imageKey: p.imageKey,
+    tripName,
+    statusLabel: 'FLIGHT',
+    airlineLogoKey: p.airlineLogoKey,
+    aircraftLogoKey: p.aircraftLogoKey,
+    aircraft: p.aircraft,
+    toCity: p.toCity,
+    terminal: p.terminal,
+    gate: p.gate,
+    seat: p.seat,
+    hotelName: p.hotelName,
+    flightNumber: best.leg.carrier,
+    flightDate: best.leg.date,
+    schedDepartAtMs: best.dep,
+    schedArriveAtMs: best.arr,
+  }).catch(() => false);
+  if (ok && auto) await AsyncStorage.setItem(key, '1').catch(() => undefined);
+  return ok;
+}
+
+/** Start the next real flight's Live Activity (iPhone) or live flight notification (Android) by itself when the app
+ *  opens or comes back to the front. */
 export function watchFlightLive(): () => void {
-  if (Platform.OS !== 'ios') return () => undefined;
+  if (Platform.OS !== 'ios' && Platform.OS !== 'android') return () => undefined;
   const run = () => {
     void autoLiveEnabled().then((on) => (on ? startNextFlightLive({ auto: true }) : false)).catch(() => false);
     void autoLiveEnabled().then((on) => (on ? registerFlightPushToStart() : undefined)).catch(() => undefined);

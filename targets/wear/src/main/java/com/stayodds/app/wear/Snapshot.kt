@@ -331,6 +331,14 @@ data class Snapshot(
         .filter { (it.arriveMs ?: it.departMs?.plus(4 * 3_600_000L) ?: Long.MIN_VALUE) > now }
         .minByOrNull { it.departMs ?: Long.MAX_VALUE }
 
+    /** travelling: from 3 h before a flight leaves until 1 h after it lands. The app then opens on the flight, above
+     *  the hotel (Oliver 19 Dec: "if you're flying, the flight information should be the top") */
+    fun travelling(now: Long): Boolean = legs.any { l ->
+        val d = l.departMs ?: return@any false
+        val a = l.arriveMs ?: (d + 4 * 3_600_000L)
+        now >= d - 3 * 3_600_000L && now <= a + 3_600_000L
+    }
+
     /** the board's flight while it is still on the board (until 3 h after landing) */
     fun boardNow(now: Long): Board? = board?.takeIf { it.isCurrent(now) }
 

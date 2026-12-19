@@ -165,7 +165,8 @@ fun boardStatus(b: Board, now: Long): BoardStatus {
     }
     return when (stage) {
         Stage.LANDED -> BoardStatus(b.baggage?.let { t(R.string.st_landed_belt, it) } ?: t(R.string.st_landed), GREEN, R.drawable.ic_landing)
-        Stage.AIR -> BoardStatus(t(R.string.st_in_air), GREEN, R.drawable.ic_plane)
+        // in the flight colour: amber once the landing is 15+ min late (Oliver 19 Dec, same as the Apple Watch)
+        Stage.AIR -> BoardStatus(t(R.string.st_in_air), flightTint(b.delayMinutes, b.cancelled), R.drawable.ic_plane)
         Stage.BOARDING -> BoardStatus(t(R.string.st_boarding), APRICOT, R.drawable.ic_walk)
         Stage.BEFORE -> {
             val d = b.delayMinutes

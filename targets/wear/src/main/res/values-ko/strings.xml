@@ -261,4 +261,5 @@
     <string name="delayed_yours">%1$d분 지연(직접 입력)</string>
     <string name="delay_clear">내 지연 지우기</string>
     <string name="delay_add_a11y">%1$d분 지연 추가</string>
+    <string name="time_at_home">집 %1$s</string>
 </resources>

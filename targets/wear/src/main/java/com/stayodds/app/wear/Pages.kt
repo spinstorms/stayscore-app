@@ -281,7 +281,10 @@ fun TravelPage() {
     val next = snap?.nextFlight(now)
     ListScreen {
         item { PageTitle(t(R.string.page_travel)) }
-        if (board != null) item { FlightBoardCard(board, now) }
+        if (board != null) item {
+            val same = snap.legs?.firstOrNull { it.flightCode.replace(" ", "") == board.flightCode.replace(" ", "") && it.fromCode == board.fromCode }
+            FlightBoardCard(board, now, homeLanding(same ?: snap.nextLeg(now), board.arriveTime ?: ""))
+        }
         else if (next != null) item { FlightPathCard(next, snap.upcomingTrip?.pic?.copy(imageKey = null, photoUrl = null), now) }
         // "We're delayed" (the Apple Watch's N170), from 3 h before to 3 h after the timetable departure
         val dFlight = board?.takeIf { it.isFlight }?.let { it.flightCode to it.departMs } ?: next?.departMs?.let { next.flightCode to it }
@@ -307,7 +310,7 @@ fun TravelPage() {
  * times when it moved), the plane on its curve, and gate, terminal, seat or the belt and arrival terminal after landing.
  */
 @Composable
-fun FlightBoardCard(b: Board, now: Long) {
+fun FlightBoardCard(b: Board, now: Long, home: String? = null) {
     val st = boardStatus(b, now)
     val stage = b.stage(now)
     PhotoBackdrop(
@@ -329,10 +332,16 @@ fun FlightBoardCard(b: Board, now: Long) {
                 Text(st.words.substringBefore(" · "), color = Color(st.color), fontSize = 11.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Gap(4.dp)
-            PathRow(b.fromCode, b.toCode, if (stage == Stage.LANDED) 1f else b.progress(now), modeIcon(b.mode))
+            // the plane and the flown line in the flight's colour, as on the Apple Watch (green, amber 15+ min late, red 45+)
+            PathRow(b.fromCode, b.toCode, if (stage == Stage.LANDED) 1f else b.progress(now), modeIcon(b.mode), Color(flightTint(b.delayMinutes, b.cancelled)))
             Row(Modifier.fillMaxWidth()) {
                 TimeCell(b.departTime, b.departWas, b.fromCity, Alignment.Start, Modifier.weight(1f))
                 TimeCell(b.arriveTime, b.arriveWas, b.toCity, Alignment.End, Modifier.weight(1f))
+            }
+            // your home clock under the landing, always (Oliver 19 Dec: "the local time where you are from ... at all times")
+            home?.let {
+                Text(t(R.string.time_at_home, it.substringBefore(" ")), color = Color.White.copy(alpha = 0.85f), fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold, maxLines = 1, textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.fillMaxWidth())
             }
             Gap(4.dp)
             val left = when (stage) {
@@ -395,7 +404,7 @@ private fun FactTile(k: String, v: String, modifier: Modifier) {
 
 /** N11: LHR ⟶ BKK as a plane on a curve, the flown part in coral, the plane tilted along the path */
 @Composable
-fun PathRow(from: String?, to: String?, p: Float, icon: Int = R.drawable.ic_plane) {
+fun PathRow(from: String?, to: String?, p: Float, icon: Int = R.drawable.ic_plane, tint: Color = Coral) {
     val plane = painterResource(icon)
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
         Text(from ?: "", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Black)
@@ -409,13 +418,13 @@ fun PathRow(from: String?, to: String?, p: Float, icon: Int = R.drawable.ic_plan
             val pm = PathMeasure().apply { setPath(path, false) }
             val flown = Path()
             pm.getSegment(0f, pm.length * p, flown, true)
-            drawPath(flown, Coral, style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round))
+            drawPath(flown, tint, style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round))
             val q = 1 - p
             val pt = Offset(q * q * start.x + 2 * q * p * ctrl.x + p * p * end.x, q * q * start.y + 2 * q * p * ctrl.y + p * p * end.y)
             val dx = 2 * q * (ctrl.x - start.x) + 2 * p * (end.x - ctrl.x)
             val dy = 2 * q * (ctrl.y - start.y) + 2 * p * (end.y - ctrl.y)
             val r = 8.dp.toPx()
-            drawCircle(Coral, r, pt)
+            drawCircle(tint, r, pt)
             val s = 11.dp.toPx()
             translate(pt.x - s / 2, pt.y - s / 2) {
                 rotate(Math.toDegrees(atan2(dy, dx).toDouble()).toFloat() + 90f, pivot = Offset(s / 2, s / 2)) {

@@ -1,13 +1,13 @@
 # StayOdds: every feature waiting for the next build
 
-Made by `scripts/features-list.py` on 19 Dec 2026, 18:08 UTC from `scripts/verify-next-build.py`.
+Made by `scripts/features-list.py` on 19 Dec 2026, 19:29 UTC from `scripts/verify-next-build.py`.
 ✓ = the code is in this repo (checked now). Nothing here is built until Oliver says go; run the check before any build.
 Already built? = checked against the code of the latest builds (iPhone 1.3.9 on the App Store, Android 1.3.9 (20) in closed testing, both from 17f8b2f). Items marked ✓ there are in people's hands already and must not be redone; only **new** items (and any ✗) are for the next build.
 Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.md under the same number.
 
-**177 of 177 ready**
+**182 of 182 ready**
 
-## For the next build (44)
+## For the next build (49)
 
 - **N136** ✓ code written · iPhone: Live Activity header with no flight number saved shows just the route ("KEF → LHR"), not "· KEF → LHR" (Oliver 13 Dec, BA803 home from Reykjavik)
 - **N137** ✓ code written · iPhone: Live Activity push-to-start (iOS 17.2+): the flight card appears on the Lock Screen by itself on the travel day without opening StayOdds, like Flighty. The app sends its pushToStartToken to Supabase (live-activity-push stores it per device); a scheduled run sends an ActivityKit "start" push about 12 h before departure (and a fresh one for the second half of flights over Apple's 8 h limit), then the normal update pushes take over. Oliver 13 Dec: next build, not urgent
@@ -53,6 +53,11 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 - **N176** ✓ code written · iPhone / Watch: Watches say "Running late? Set a delay" instead of "We're delayed", which read as if the flight was late (Apple Watch and Wear OS, all languages; Oliver 19 Dec)
 - **N177** ✓ code written · iPhone / Watch: In the air, the Next leg and Flight board complications show exactly the same thing on Apple Watch and Wear OS: a small plane (plus the airline logo on full-colour Apple Watch faces), flight number, time left counting down, route with BOTH landing times (destination local and home clock, e.g. 18:50 · 17:50 UK) and the progress bar, all in the flight status colour (green on time, amber 15+ min late, red 45+ or cancelled) (Oliver 19 Dec, LO 492)
 - **N178** ✓ code written · iPhone: Landed Lock Screen card: home clock on its own line under Welcome to <city> instead of a lone grey box (box kept only beside a baggage belt) (Oliver 19 Dec, Warsaw)
+- **N179** ✓ code written · iPhone / Watch: The plane MOVES on watch complications: in-air timeline entries every few minutes, a plane on a track (Apple Watch rectangular), landing time and home time under it (Oliver 19 Dec: "never stuck")
+- **N180** ✓ code written · iPhone: Lock Screen card: plain LOT-style columns with no separating lines; home landing time under the route ("21:52 at home"), the At home tile only in the Dynamic Island (Oliver 19 Dec)
+- **N181** ✓ code written · iPhone / Watch: Home time always on the watches: Wear OS flight card "21:52 at home" (12 languages); Apple Watch app and Wear plane in the flight colour, Wear "In the air" amber/red when late (Oliver 19 Dec: home time "indispensable")
+- **N182** ✓ code written · iPhone / Watch: Watch apps open on the flight while travelling (3 h before take-off to 1 h after landing), above the hotel, on Apple Watch and Wear OS; a complication tap still opens its own page (Oliver 19 Dec)
+- **N183** ✓ code written · Both: Android 16 Live Update for the flight: POST_PROMOTED_NOTIFICATIONS permission so the status-bar chip shows, as Google Wallet's does (Oliver 19 Dec)
 
 ## Every item, with what is already built
 
@@ -235,6 +240,11 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N176 | Watches say "Running late? Set a delay" instead of "We're delayed", which read as if the flight was late (Apple Watch and Wear OS, all languages; Oliver 19 Dec) | iPhone / Watch | ✓ | **new** |
 | N177 | In the air, the Next leg and Flight board complications show exactly the same thing on Apple Watch and Wear OS: a small plane (plus the airline logo on full-colour Apple Watch faces), flight number, time left counting down, route with BOTH landing times (destination local and home clock, e.g. 18:50 · 17:50 UK) and the progress bar, all in the flight status colour (green on time, amber 15+ min late, red 45+ or cancelled) (Oliver 19 Dec, LO 492) | iPhone / Watch | ✓ | **new** |
 | N178 | Landed Lock Screen card: home clock on its own line under Welcome to <city> instead of a lone grey box (box kept only beside a baggage belt) (Oliver 19 Dec, Warsaw) | iPhone | ✓ | **new** |
+| N179 | The plane MOVES on watch complications: in-air timeline entries every few minutes, a plane on a track (Apple Watch rectangular), landing time and home time under it (Oliver 19 Dec: "never stuck") | iPhone / Watch | ✓ | **new** |
+| N180 | Lock Screen card: plain LOT-style columns with no separating lines; home landing time under the route ("21:52 at home"), the At home tile only in the Dynamic Island (Oliver 19 Dec) | iPhone | ✓ | **new** |
+| N181 | Home time always on the watches: Wear OS flight card "21:52 at home" (12 languages); Apple Watch app and Wear plane in the flight colour, Wear "In the air" amber/red when late (Oliver 19 Dec: home time "indispensable") | iPhone / Watch | ✓ | **new** |
+| N182 | Watch apps open on the flight while travelling (3 h before take-off to 1 h after landing), above the hotel, on Apple Watch and Wear OS; a complication tap still opens its own page (Oliver 19 Dec) | iPhone / Watch | ✓ | **new** |
+| N183 | Android 16 Live Update for the flight: POST_PROMOTED_NOTIFICATIONS permission so the status-bar chip shows, as Google Wallet's does (Oliver 19 Dec) | Both | ✓ | **new** |
 
 ## Already on phones by update (switch fully on with the build where noted)
 

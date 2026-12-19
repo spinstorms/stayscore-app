@@ -261,4 +261,5 @@
     <string name="delayed_yours">延误 %1$d 分钟（你输入的）</string>
     <string name="delay_clear">清除我的延误</string>
     <string name="delay_add_a11y">增加 %1$d 分钟延误</string>
+    <string name="time_at_home">家中 %1$s</string>
 </resources>

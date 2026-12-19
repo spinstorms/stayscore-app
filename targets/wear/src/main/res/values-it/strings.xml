@@ -277,4 +277,5 @@
     <string name="delayed_yours">Ritardo di %1$d min (tuo)</string>
     <string name="delay_clear">Cancella il mio ritardo</string>
     <string name="delay_add_a11y">Aggiungi %1$d minuti di ritardo</string>
+    <string name="time_at_home">%1$s a casa</string>
 </resources>

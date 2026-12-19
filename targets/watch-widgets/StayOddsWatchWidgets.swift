@@ -96,9 +96,22 @@ struct WatchComplicationProvider: TimelineProvider {
     for d in [snap?.nextLeg?.departureDate, snap?.nextLeg?.arrivalDate].compactMap({ $0 }) where d > now && d < now.addingTimeInterval(6 * 3600) {
       entries.append(WatchComplicationEntry(date: d, snapshot: snap, slot: entries.count))
     }
+    if let d = snap?.nextLeg?.departureDate, let a = snap?.nextLeg?.arrivalDate { entries += inAirSteps(d, a, now: now, snap: snap, from: entries.count) }
     entries.sort { $0.date < $1.date }
     completion(Timeline(entries: entries, policy: .atEnd))
   }
+}
+
+/// while a flight is in the air (or about to be), an entry every few minutes up to landing, so the plane on the line
+/// moves along with the flight (Oliver 19 Dec). At most 72 steps and never closer than 5 minutes apart.
+func inAirSteps(_ depart: Date, _ arrive: Date, now: Date, snap: StayOddsWidgetSnapshot?, from slot: Int) -> [WatchComplicationEntry] {
+  let start = max(now, depart), span = arrive.timeIntervalSince(start)
+  guard span > 0, arrive.timeIntervalSince(now) < 20 * 3600 else { return [] }
+  let step = max(300, span / 72)
+  var out: [WatchComplicationEntry] = []
+  var t = start.addingTimeInterval(step)
+  while t < arrive { out.append(WatchComplicationEntry(date: t, snapshot: snap, slot: slot + out.count)); t = t.addingTimeInterval(step) }
+  return out
 }
 
 /// N3 + N6: in the Smart Stack (and on faces that show backgrounds) each complication sits on the hotel's own photo,
@@ -479,7 +492,7 @@ struct NextLegComplicationView: View {
     let dep = leg?.departureDate, arr = leg?.arrivalDate
     // N95: in the air, then the hotel once you've landed (like the folded trip planner)
     if let d = dep, let a = arr, a > d, entry.date >= d, entry.date < a {
-      InFlightComplication(leg: leg!, depart: d, arrive: a)
+      InFlightComplication(leg: leg!, depart: d, arrive: a, at: entry.date)
     } else if let a = arr, entry.date >= a, let stop = entry.snapshot?.upcomingTrip?.stops.first {
       LandedHotelComplication(stop: stop, place: leg?.arrivePlace ?? leg?.toCode)
     } else {
@@ -554,6 +567,8 @@ struct InAirComplication: View {
   var delay: Int? = nil
   let depart: Date
   let arrive: Date
+  /// the time this entry is drawn for: the plane sits where the flight is then (timelines add one every few minutes)
+  var at: Date = Date()
   /// both landing times, never one alone (Oliver 19 Dec: "it should show both arrival times... also the UK time")
   private var landsLine: String { home.map { "\(lands) · \($0)" } ?? "lands \(lands)" }
   var body: some View {
@@ -566,15 +581,23 @@ struct InAirComplication: View {
             Image(uiImage: logo).resizable().scaledToFit().frame(height: 10)
               .padding(.horizontal, 4).padding(.vertical, 2).background(Capsule().fill(Color.white))
           }
-          Image(systemName: "airplane").font(.system(size: 11, weight: .bold)).foregroundStyle(tint)
           Text(code.isEmpty ? "IN THE AIR" : code).font(.system(size: 11, weight: .black)).foregroundStyle(tint).lineLimit(1)
           Spacer(minLength: 2)
-          Text(timerInterval: Date()...max(Date(), arrive), countsDown: true).font(.system(size: 11, weight: .bold, design: .rounded)).monospacedDigit().multilineTextAlignment(.trailing).frame(maxWidth: 56)
+          Text(timerInterval: at...max(at, arrive), countsDown: true).font(.system(size: 11, weight: .bold, design: .rounded)).monospacedDigit().multilineTextAlignment(.trailing).frame(maxWidth: 56)
         }
-        Text("\(fromCode) → \(toCode)  \(landsLine)").font(.system(size: 12.5, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
-        ProgressView(timerInterval: depart...arrive, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
-          // the one flight colour (lib/flightColors.ts): green on time, amber late, red very late
-          .progressViewStyle(.linear).tint(tint)
+        // the plane on the route line, where the flight is now (Oliver 19 Dec: "I don't want it stuck and stationary")
+        PlaneTrack(progress: flightProgress(depart, arrive, at: at), tint: tint).frame(height: 13)
+        // both landing times: where you land, in the status colour, and at home (Oliver 19 Dec)
+        HStack(alignment: .firstTextBaseline, spacing: 3) {
+          Text(lands).font(.system(size: 17, weight: .black, design: .rounded)).monospacedDigit().foregroundStyle(tint)
+          Text(toCode).font(.system(size: 10, weight: .bold)).foregroundStyle(.secondary)
+          Spacer(minLength: 4)
+          if let h = home?.split(separator: " ", maxSplits: 1).map(String.init), h.count == 2 {
+            Text(h[0]).font(.system(size: 17, weight: .black, design: .rounded)).monospacedDigit()
+            Text(h[1]).font(.system(size: 10, weight: .bold)).foregroundStyle(.secondary)
+          }
+        }
+        .lineLimit(1).minimumScaleFactor(0.7)
       }
     case .accessoryInline:
       Label("\(code) · lands \(lands)\(home.map { " (\($0))" } ?? "")", systemImage: "airplane")
@@ -593,6 +616,34 @@ struct InAirComplication: View {
   }
 }
 
+/// how far through the flight `at` is, 0 to 1
+func flightProgress(_ depart: Date, _ arrive: Date, at: Date) -> Double {
+  let span = arrive.timeIntervalSince(depart)
+  guard span > 0 else { return 0 }
+  return min(1, max(0, at.timeIntervalSince(depart) / span))
+}
+
+/// the route line with the plane on it: flown part solid in the status colour, the rest dotted
+struct PlaneTrack: View {
+  let progress: Double
+  let tint: Color
+  var body: some View {
+    GeometryReader { g in
+      let w = g.size.width, h = g.size.height, d = h
+      let x = d / 2 + (w - d) * progress
+      ZStack(alignment: .leading) {
+        Path { p in p.move(to: CGPoint(x: 0, y: h / 2)); p.addLine(to: CGPoint(x: w, y: h / 2)) }
+          .stroke(Color.white.opacity(0.35), style: StrokeStyle(lineWidth: 1.5, dash: [2.5, 2.5]))
+        Capsule().fill(tint).frame(width: max(0, x), height: 3).offset(y: 0)
+        Circle().fill(tint).frame(width: d, height: d)
+          .overlay(Image(systemName: "airplane").font(.system(size: d * 0.6, weight: .black)).foregroundStyle(.black))
+          .position(x: x, y: h / 2)
+      }
+      .widgetAccentable()
+    }
+  }
+}
+
 /// "17:50 UK": the landing on the home clock, when it differs from the local one
 func homeLanding(_ leg: WidgetFlightSnapshot?, local: String) -> String? {
   guard let h = leg?.arriveHome?.split(separator: " ").first.map(String.init), !h.isEmpty, h != local, let name = leg?.homeName, !name.isEmpty else { return nil }
@@ -604,10 +655,11 @@ struct InFlightComplication: View {
   let leg: WidgetFlightSnapshot
   let depart: Date
   let arrive: Date
+  var at: Date = Date()
   var body: some View {
     let lands = leg.arriveLocal?.split(separator: " ").first.map(String.init) ?? ""
     InAirComplication(code: leg.flightCode, logoKey: leg.airlineLogoKey, fromCode: leg.fromCode ?? "", toCode: leg.toCode ?? "",
-                      lands: lands, home: homeLanding(leg, local: lands), delay: leg.delayMinutes, depart: depart, arrive: arrive)
+                      lands: lands, home: homeLanding(leg, local: lands), delay: leg.delayMinutes, depart: depart, arrive: arrive, at: at)
   }
 }
 
@@ -948,6 +1000,7 @@ struct WatchExtrasProvider: TimelineProvider {
       for d in [b.boardingDate, b.departDate, b.arriveDate, b.expiresDate] where d > now && d < now.addingTimeInterval(6 * 3600) {
         entries.append(WatchComplicationEntry(date: d, snapshot: snap, slot: entries.count))
       }
+      entries += inAirSteps(b.departDate, b.arriveDate, now: now, snap: snap, from: entries.count)
     }
     entries.sort { $0.date < $1.date }
     completion(Timeline(entries: entries, policy: .atEnd))
@@ -1123,7 +1176,7 @@ struct FlightBoardComplicationView: View {
       // the home landing comes from the same flight in the trip's legs (the board has no home clock of its own)
       let same = (entry.snapshot?.legs ?? []).first { $0.flightCode.replacingOccurrences(of: " ", with: "") == b.flightCode.replacingOccurrences(of: " ", with: "") && $0.fromCode == b.fromCode }
       InAirComplication(code: b.flightCode, logoKey: b.airlineLogoKey, fromCode: b.fromCode, toCode: b.toCode,
-                        lands: b.arriveTime ?? "", home: homeLanding(same ?? entry.snapshot?.nextLeg, local: b.arriveTime ?? ""), delay: b.delayMinutes, depart: b.departDate, arrive: b.arriveDate)
+                        lands: b.arriveTime ?? "", home: homeLanding(same ?? entry.snapshot?.nextLeg, local: b.arriveTime ?? ""), delay: b.delayMinutes, depart: b.departDate, arrive: b.arriveDate, at: entry.date)
     } else {
       boardBody(b, status: status, stage: stage)
     }

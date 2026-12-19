@@ -55,6 +55,13 @@ class MainActivity : ComponentActivity() {
         setContent { StayOddsWear(target.value, ambient.value) { target.value = null } }
     }
 
+    // every time the app comes to the front while you're travelling, it opens on the flight (unless a complication or
+    // tile asked for another page)
+    override fun onResume() {
+        super.onResume()
+        if (target.value == null && SnapshotStore.load(this)?.travelling(System.currentTimeMillis()) == true) target.value = "flights"
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)

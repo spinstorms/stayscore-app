@@ -716,6 +716,12 @@ struct FlightsWatchView: View {
 /// coral, the plane tilted along the path, departs-in / lands-in countdown. Redraws every 30 seconds.
 struct WatchFlightPath: View {
   let flight: WidgetFlightSnapshot
+  /// the plane and flown line in the flight's colour, as on the complications and Wear OS (Oliver 19 Dec): green on
+  /// time, amber 15+ min late, red 45+
+  private var pathTint: Color {
+    let d = flight.delayMinutes ?? 0
+    return d >= 45 ? Color(red: 1, green: 0.318, blue: 0.278) : d >= 15 ? Color(red: 1, green: 0.639, blue: 0.102) : Color(red: 0.204, green: 0.780, blue: 0.435)
+  }
   /** C+: the destination's picture behind the card (bundled region artwork on the Watch) */
   var regionKey: String? = nil
 
@@ -757,9 +763,9 @@ struct WatchFlightPath: View {
                 .stroke(Color.white.opacity(0.3), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [2, 4]))
               Path { path in path.move(to: start); path.addQuadCurve(to: end, control: ctrl) }
                 .trim(from: 0, to: p)
-                .stroke(coral, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                .stroke(pathTint, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
               ZStack {
-                Circle().fill(coral).frame(width: 16, height: 16)
+                Circle().fill(pathTint).frame(width: 16, height: 16)
                 Image(systemName: "airplane").font(.system(size: 8, weight: .black)).foregroundStyle(.white)
                   .rotationEffect(.radians(atan2(Double(dy), Double(dx))))
               }
@@ -873,6 +879,8 @@ extension View {
 struct StayOddsWatchApp: App {
   @StateObject private var store = WatchDataStore()
   @State private var page: WatchPage = .trips
+  /// when a complication last opened a page (that page wins over "open on the flight")
+  @State private var linkedAt = Date.distantPast
 
   var body: some Scene {
     WindowGroup {
@@ -886,8 +894,15 @@ struct StayOddsWatchApp: App {
         ShortlistWatchView(store: store).tag(WatchPage.shortlist)
       }
       .tabViewStyle(.verticalPage)
+      // while you're travelling (3 h before a flight leaves until 1 h after it lands) the app opens on the flight, above
+      // the hotel (Oliver 19 Dec: "if you're flying, the flight information should be the top")
+      .onAppear { if travelling(store.snapshot) { page = .flights } }
+      .onReceive(NotificationCenter.default.publisher(for: WKApplication.didBecomeActiveNotification)) { _ in
+        if travelling(store.snapshot), Date().timeIntervalSince(linkedAt) > 3 { page = .flights }
+      }
       // 1.3.5: the Taxi card complication opens stayodds-watch://taxi (and the clock stayodds-watch://bedside)
       .onOpenURL { url in
+        linkedAt = Date()
         switch url.host {
         case "taxi": page = .taxi
         case "bedside": page = .bedside
@@ -909,6 +924,15 @@ struct StayOddsWatchApp: App {
   }
 }
 
+
+/// from 3 h before a flight leaves until 1 h after it lands
+func travelling(_ snap: StayOddsWidgetSnapshot, now: Date = Date()) -> Bool {
+  (snap.legs ?? snap.flights ?? []).contains { l in
+    guard let d = l.departureDate else { return false }
+    let a = l.arrivalDate ?? d.addingTimeInterval(4 * 3600)
+    return now >= d.addingTimeInterval(-3 * 3600) && now <= a.addingTimeInterval(3600)
+  }
+}
 
 /// N79 (Oliver 9 Dec: Watch said "Departs in 5089:54:35"): a ticking timer only inside the last 24 hours;
 /// then "30 h" up to 3 days, then "212 days" (months only past a year), so each flight in a list reads differently.
