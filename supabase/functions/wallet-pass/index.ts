@@ -18,7 +18,7 @@ import forge from 'npm:node-forge@1.4.4';
 import * as fflate from 'npm:fflate@0.8.4';
 import jpeg from 'npm:jpeg-js@0.4.4';
 import { createPassKit, createSigner, normaliseFlight, normaliseInput, normaliseStatusCard, DEFAULTS } from './passkit.js';
-import { googleFlight, googleSaveUrl, googleSigner, googleStatus, googleStay } from './google.js';
+import { airlineLogoSource, googleFlight, googleSaveUrl, googleSigner, googleStatus, googleStay } from './google.js';
 
 const kit = createPassKit({ forge, fflate, jpeg });
 
@@ -187,6 +187,12 @@ Deno.serve(async (req) => {
       return json(503, { error: 'Google Wallet is not set up yet.' });
     }
     try {
+      if (body.kind === 'flight') {
+        // the airline's logo on the card only when stayodds.com has one (Google refuses a pass whose picture is missing)
+        const f = parsedG.flight;
+        const code = f.airline || (f.flightNumber.match(/^([A-Z0-9]{2})\s?\d/) || [])[1] || '';
+        f.hasAirlineLogo = code ? await fetch(airlineLogoSource(code), { method: 'HEAD', signal: AbortSignal.timeout(2500) }).then((r) => r.ok).catch(() => false) : false;
+      }
       const pass = body.kind === 'status' ? googleStatus(parsedG.card) : body.kind === 'flight' ? googleFlight(parsedG.flight) : googleStay(parsedG.stay);
       return json(200, { saveUrl: await googleSaveUrl(gs, pass), id: pass.object.id });
     } catch (e) {

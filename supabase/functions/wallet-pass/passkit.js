@@ -463,6 +463,29 @@ export function normaliseFlight(body) {
   };
 }
 
+/**
+ * The links under a flight card (Oliver 19 Dec, after LOT's iPhone pass: Share Flight Tracker, Go to airport in Maps,
+ * Explore London): follow the flight on a free public tracker, directions to the departure airport, a look at where
+ * you land, and the flight in StayOdds. Shared by the Apple and Google cards.
+ */
+export function flightLinks(f) {
+  const code = f.flightNumber.replace(/\s+/g, '').toLowerCase();
+  const airport = (name, iata) => (name ? (/airport/i.test(name) ? name : `${name} Airport`) : `${iata} Airport`);
+  const fromAirport = airport(f.fromName, f.from);
+  const toPlace = f.toName || f.to;
+  const geo = f.fromLat != null ? `${f.fromLat},${f.fromLng}` : null;
+  return {
+    tracker: `https://www.flightradar24.com/data/flights/${code}`,
+    fromAirport,
+    toPlace,
+    appleDirections: `https://maps.apple.com/?daddr=${encodeURIComponent(geo || fromAirport)}&dirflg=d`,
+    googleDirections: `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(geo || fromAirport)}`,
+    appleExplore: `https://maps.apple.com/?q=${encodeURIComponent(toPlace)}`,
+    googleExplore: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(toPlace)}`,
+    app: `stayodds://flights?carrier=${encodeURIComponent(f.flightNumber.replace(/\s+/g, ''))}&date=${f.date}`,
+  };
+}
+
 export function flightPassJson(f, opts) {
   const { ink: _i, wash: _w, ...theme } = THEMES.peach;
   const dep = f.departTime ? hotelTime(f.date, f.departTime, f.fromZone) : hotelTime(f.date, '00:00', f.fromZone);
@@ -508,15 +531,19 @@ export function flightPassJson(f, opts) {
   const onFront = new Set([...secondary, ...auxiliary].map((x) => x.key));
   const [yy, mm, dd] = f.date.split('-').map(Number);
   const dayLabel = new Date(Date.UTC(yy, mm - 1, dd)).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).replace(',', '').toUpperCase();
+  const links = flightLinks(f);
+  const link = (key, label, url, text) => ({ key, label, value: url, attributedValue: `<a href="${url}">${text}</a>` });
   const back = [
     { key: 'notBoarding', label: 'NOT A BOARDING PASS', value: `Your flight details from StayOdds. To board, use the boarding pass from ${f.airlineName || 'your airline'}.` },
+    link('tracker', 'FOLLOW THIS FLIGHT', links.tracker, `Track ${f.flightNumber} on Flightradar24`),
+    link('toAirport', 'GO TO THE AIRPORT', links.appleDirections, `Directions to ${links.fromAirport}`),
     { key: 'route', label: 'ROUTE', value: [`${f.fromName || f.from} (${f.from})`, `${f.toName || f.to} (${f.to})`].join('\nto ') },
   ];
   if (f.bookingRef && !onFront.has('ref')) back.push({ key: 'refBack', label: 'BOOKING REFERENCE', value: f.bookingRef });
   for (const x of extras) if (!onFront.has(x.key)) back.push({ ...x, key: `${x.key}Back` });
   if (f.aircraft && !onFront.has('aircraft')) back.push({ key: 'aircraftBack', label: 'AIRCRAFT', value: f.aircraft });
   if (duration) back.push({ key: 'durationBack', label: 'FLIGHT TIME', value: duration });
-  back.push({ key: 'arrival', label: 'WHERE YOU LAND', value: `https://maps.apple.com/?q=${encodeURIComponent(f.toName || f.to)}`, attributedValue: `<a href="https://maps.apple.com/?q=${encodeURIComponent(f.toName || f.to)}">${f.toName || f.to} in Maps</a>` });
+  back.push(link('arrival', 'WHERE YOU LAND', links.appleExplore, `Explore ${links.toPlace} in Maps`));
   if (f.programme && (f.tier || f.number)) {
     back.push({ key: 'loyalty', label: f.programme.toUpperCase(), value: [f.tier, f.number ? `Member number ${f.number}` : '', 'Added by you in StayOdds, for your own reference.'].filter(Boolean).join('\n') });
   }
@@ -550,7 +577,11 @@ export function flightPassJson(f, opts) {
   };
   if (opts.logoText) pass.logoText = opts.logoText;
   if (f.fromLat != null) pass.locations = [{ latitude: f.fromLat, longitude: f.fromLng, relevantText: `${f.flightNumber} to ${f.toName || f.to}` }];
-  if (opts.appStoreId) pass.associatedStoreIdentifiers = [opts.appStoreId];
+  if (opts.appStoreId) {
+    pass.associatedStoreIdentifiers = [opts.appStoreId];
+    // the app's button on the pass opens this flight in StayOdds
+    pass.appLaunchURL = links.app;
+  }
   return pass;
 }
 

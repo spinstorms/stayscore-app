@@ -10,10 +10,34 @@
  * Never a boarding pass: a flight is a card with its details, like on iPhone.
  */
 
+import { flightLinks } from './passkit.js';
+
 export const ISSUER_ID = '3388000000023250912';
 const LOGO = 'https://stayodds.com/assets/stayodds-apple-touch-icon.png';
 const PEACH = '#ffefe4';
 const CORAL = '#e8501a';
+const NAVY = '#1f2a44';
+const PACKAGE = 'com.stayodds.app';
+
+/**
+ * Flight cards in the airline's own colour (Oliver 19 Dec, after LOT's Google Wallet card), dark enough for white
+ * writing; any other airline gets a deep navy. Google picks the text colour from the background.
+ */
+const AIRLINE_COLOURS = {
+  AA: '#0a4a8a', AC: '#d22630', AF: '#002157', AY: '#0b1560', AZ: '#0a2d73', BA: '#0b2d6b', CX: '#005d63', DL: '#003366',
+  EI: '#006a4e', EK: '#c8102e', ET: '#1a6b35', EY: '#7a5c2e', FI: '#0a3a7a', FR: '#073590', GA: '#005e6a', IB: '#c8102e',
+  JL: '#b00000', KE: '#0a4fa3', KL: '#0072b5', LH: '#05164d', LO: '#11397e', LX: '#d0021b', MH: '#00205b', NH: '#13448f',
+  OS: '#c8102e', QF: '#c00000', QR: '#5c0632', RJ: '#7a1d2e', SK: '#000f4f', SN: '#003366', SQ: '#1d2b5c', TG: '#4b0f6b',
+  TK: '#c8102e', TP: '#c8102e', U2: '#e05206', UA: '#002244', VN: '#00557f', VS: '#b0002a', W6: '#a3005f', WY: '#8a1538',
+};
+/** the airline's IATA code: sent by the app, else the start of the flight number ("LO 1285") */
+const airlineCode = (f) => f.airline || (f.flightNumber.match(/^([A-Z0-9]{2})\s?\d/) || [])[1] || '';
+/** the airline's wordmark (stayodds.com's public logo set) padded onto a white circle for Google's round logo */
+export const airlineLogoSource = (code) => `https://raw.githubusercontent.com/spinstorms/uncharted-itinerary-live/main/data/airline-logos/${code}.png`;
+const airlineLogo = (code) =>
+  `https://wsrv.nl/?url=${encodeURIComponent(`wsrv.nl/?url=${airlineLogoSource(code).replace(/^https:\/\//, '')}&w=160&h=160&fit=inside&output=png`)}&w=220&h=220&fit=contain&cbg=white&we&output=png`;
+/** the Open StayOdds button on Android (or the Play Store if the app isn't there) */
+const appLink = (what) => ({ androidAppLinkInfo: { title: str('StayOdds'), description: str(what), appTarget: { packageName: PACKAGE } } });
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -94,6 +118,7 @@ export function googleStay(stay, issuer = ISSUER_ID) {
         { id: 'app', uri: 'https://stayodds.com/', description: 'Made in StayOdds' },
       ],
     },
+    appLinkData: appLink('Open your trip in StayOdds'),
   };
   const pairs = [['in', 'out'], stay.stayOdds != null ? ['nights', 'odds'] : null].filter(Boolean);
   return { classes: [{ id: `${issuer}.stayodds_stay`, issuerName: 'StayOdds', hexBackgroundColor: PEACH, classTemplateInfo: front(pairs) }], object };
@@ -102,12 +127,15 @@ export function googleStay(stay, issuer = ISSUER_ID) {
 /** a flight (normaliseFlight's shape): its details, never a boarding pass */
 export function googleFlight(f, issuer = ISSUER_ID) {
   const serial = safeId(`flight-${f.flightNumber}-${f.date}`);
+  const code = airlineCode(f);
+  const links = flightLinks(f);
   const object = {
     id: `${issuer}.${serial}`,
     classId: `${issuer}.stayodds_flight`,
     state: 'ACTIVE',
-    hexBackgroundColor: PEACH,
-    logo: img(LOGO, 'StayOdds'),
+    hexBackgroundColor: AIRLINE_COLOURS[code] || NAVY,
+    // the airline's logo when stayodds.com has it (index.ts checks first), else the StayOdds mark
+    logo: f.hasAirlineLogo && code ? img(airlineLogo(code), f.airlineName || code) : img(LOGO, 'StayOdds'),
     cardTitle: str(f.airlineName ? `${f.airlineName} ${f.flightNumber}` : f.flightNumber),
     subheader: str(dayText(f.date)),
     header: str(`${f.fromName || f.from} to ${f.toName || f.to}`),
@@ -128,9 +156,17 @@ export function googleFlight(f, issuer = ISSUER_ID) {
       { header: f.programme ? `${f.programme} (added by you)` : 'Status', body: f.programme ? [f.tier, f.number].filter(Boolean).join(' · ') : '' },
       { header: 'Photo', body: f.photoCredit },
     ]),
-    linksModuleData: { uris: [{ id: 'app', uri: 'https://stayodds.com/', description: 'Made in StayOdds. Not a boarding pass.' }] },
+    linksModuleData: {
+      uris: [
+        { id: 'track', uri: links.tracker, description: `Track ${f.flightNumber} on Flightradar24` },
+        { id: 'airport', uri: links.googleDirections, description: `Directions to ${links.fromAirport}` },
+        { id: 'explore', uri: links.googleExplore, description: `Explore ${links.toPlace}` },
+        { id: 'app', uri: 'https://stayodds.com/', description: 'Made in StayOdds. Not a boarding pass.' },
+      ],
+    },
+    appLinkData: appLink('Open this flight in StayOdds'),
   };
-  return { classes: [{ id: `${issuer}.stayodds_flight`, issuerName: 'StayOdds', hexBackgroundColor: PEACH, classTemplateInfo: front([['dep', 'arr'], ['term', 'gate']]) }], object };
+  return { classes: [{ id: `${issuer}.stayodds_flight`, issuerName: 'StayOdds', hexBackgroundColor: NAVY, classTemplateInfo: front([['dep', 'arr'], ['term', 'gate']]) }], object };
 }
 
 /** the traveller's own airline status card */

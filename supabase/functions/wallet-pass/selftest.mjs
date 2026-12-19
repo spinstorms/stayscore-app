@@ -258,6 +258,16 @@ check(fl.ok, 'flight input accepted');
 const flPass = await runOther('flight', await kit.buildFlight(fl.flight, { signer, logoBytes: airlineLogo }));
 check(flPass.relevantDate === '2027-03-10T15:45:00+00:00' && flPass.locations?.length === 1, `flight: relevant at departure (${flPass.relevantDate}) near the airport`);
 check(/NOT A BOARDING PASS/.test(JSON.stringify(flPass.eventTicket.backFields)), 'flight: back says it is not a boarding pass');
+check(/flightradar24\.com\/data\/flights\/rj111/.test(JSON.stringify(flPass.eventTicket.backFields)) && /Directions to London Heathrow Airport/.test(JSON.stringify(flPass.eventTicket.backFields)), 'flight: back has the tracker and airport directions');
+check(flPass.appLaunchURL === 'stayodds://flights?carrier=RJ111&date=2027-03-10', `flight: opens in StayOdds (${flPass.appLaunchURL})`);
+{
+  const { googleFlight } = await import('./google.js');
+  const g = googleFlight({ ...fl.flight, hasAirlineLogo: true });
+  check(g.object.hexBackgroundColor === '#7a1d2e' && /airline-logos%2FRJ\.png/.test(g.object.logo.sourceUri.uri), 'google flight: airline colour and logo');
+  check(g.object.linksModuleData.uris.length === 4 && g.object.appLinkData.androidAppLinkInfo.appTarget.packageName === 'com.stayodds.app', 'google flight: links and Open StayOdds');
+  const g2 = googleFlight({ ...fl.flight, airline: '', airlineName: '', hasAirlineLogo: false, flightNumber: 'ZZ 1' });
+  check(g2.object.hexBackgroundColor === '#1f2a44' && /stayodds/.test(g2.object.logo.sourceUri.uri), 'google flight: unknown airline gets navy and the StayOdds mark');
+}
 
 console.log(failures ? `\n${failures} check(s) FAILED` : '\nall checks passed');
 console.log(`passes and their unpacked files: ${out}`);
