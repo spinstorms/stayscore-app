@@ -530,6 +530,7 @@ struct NextLegComplicationView: View {
 /// N95: in the air. The bar and ring are Apple's timer progress views, so they move on their own all flight.
 struct InFlightComplication: View {
   @Environment(\.widgetFamily) var family
+  @Environment(\.widgetRenderingMode) var renderingMode
   let leg: WidgetFlightSnapshot
   let depart: Date
   let arrive: Date
@@ -538,7 +539,13 @@ struct InFlightComplication: View {
     case .accessoryRectangular:
       VStack(alignment: .leading, spacing: 2) {
         HStack(spacing: 4) {
-          Image(systemName: "airplane").font(.system(size: 11, weight: .bold)).foregroundStyle(orange)
+          // the airline's logo on full-colour faces, like the Flight board (Oliver 19 Dec on LO 492: "I like the airline logo")
+          if renderingMode == .fullColor, let logo = WatchPhotos.logo(leg.airlineLogoKey) {
+            Image(uiImage: logo).resizable().scaledToFit().frame(height: 10)
+              .padding(.horizontal, 4).padding(.vertical, 2).background(Capsule().fill(Color.white))
+          } else {
+            Image(systemName: "airplane").font(.system(size: 11, weight: .bold)).foregroundStyle(orange)
+          }
           Text(leg.flightCode.isEmpty ? "IN THE AIR" : leg.flightCode).font(.system(size: 11, weight: .black)).foregroundStyle(orange).lineLimit(1)
           Spacer(minLength: 2)
           Text(timerInterval: Date()...max(Date(), arrive), countsDown: true).font(.system(size: 11, weight: .bold, design: .rounded)).monospacedDigit().multilineTextAlignment(.trailing).frame(maxWidth: 56)
@@ -1090,8 +1097,18 @@ struct FlightBoardComplicationView: View {
         Text("\(b.fromCode) \(b.departTime ?? "")  →  \(b.toCode) \(b.arriveTime ?? "")")
           .font(.system(size: 13, weight: .bold, design: .rounded)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.8)
         if stage == .air {
-          ProgressView(timerInterval: b.departDate...b.arriveDate, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
-            .progressViewStyle(.linear).tint(boardGreen)
+          // the board is the facts and a clock, the Next leg the progress bar, so the two don't look the same
+          // (Oliver 19 Dec: "they seem like replications of each other... there should def be a clock on it")
+          HStack(spacing: 4) {
+            Text(b.isFlight ? "Lands in" : "Arrives in").font(.system(size: 11.5, weight: .semibold)).foregroundStyle(.secondary)
+            Text(timerInterval: Date()...max(Date(), b.arriveDate), countsDown: true)
+              .font(.system(size: 13, weight: .heavy, design: .rounded)).monospacedDigit().foregroundStyle(boardGreen).widgetAccentable()
+              .frame(maxWidth: 62, alignment: .leading)
+            Spacer(minLength: 2)
+            if let t = b.arriveTerminal, !t.isEmpty {
+              Text("T\(t)").font(.system(size: 11.5, weight: .bold)).foregroundStyle(.secondary).lineLimit(1)
+            }
+          }
         } else {
           FitLine(text: detail(b, stage: stage, gate: gate), weight: .semibold).foregroundStyle(.secondary)
         }

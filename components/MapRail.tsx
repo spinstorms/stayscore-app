@@ -1,5 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
+import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
+import { Text } from '../lib/TText';
 
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
@@ -56,7 +58,20 @@ export function railWidth(buttons: RailButton[], top: number, bottom: number): n
 
 export function MapRail({ buttons, top, left, bottom }: { buttons: RailButton[]; top: number; left: number; bottom: number }) {
   const { shown, row } = railLayout(buttons, top, bottom);
+  // hold a button to see what it does (Oliver 19 Dec on the folded Duo: "what do all the buttons do?")
+  const [tip, setTip] = useState<string | null>(null);
+  useEffect(() => {
+    if (!tip) return;
+    const id = setTimeout(() => setTip(null), 2200);
+    return () => clearTimeout(id);
+  }, [tip]);
   return (
+    <>
+    {tip ? (
+      <View pointerEvents="none" style={{ position: 'absolute', top: row ? top + RAIL_BTN + PAD * 2 + 8 : top, left: row ? left : left + RAIL_W + 8, maxWidth: 260, backgroundColor: 'rgba(11,10,9,0.9)', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, zIndex: 50 }}>
+        <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '700' }}>{tip}</Text>
+      </View>
+    ) : null}
     <View
       style={{
         position: 'absolute',
@@ -76,6 +91,10 @@ export function MapRail({ buttons, top, left, bottom }: { buttons: RailButton[];
             lightImpact();
             b.onPress();
           }}
+          onLongPress={() => {
+            lightImpact();
+            setTip(t(b.label));
+          }}
           hitSlop={6}
           accessibilityRole="button"
           accessibilityLabel={t(b.label)}
@@ -85,5 +104,6 @@ export function MapRail({ buttons, top, left, bottom }: { buttons: RailButton[];
         </Pressable>
       ))}
     </View>
+    </>
   );
 }

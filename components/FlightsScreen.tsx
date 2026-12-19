@@ -22,7 +22,7 @@ import { airportByCode, airportTimeZone, formatInZone, searchAirports, type Airp
 import { isDemoLeg, readTripMeta } from '../lib/demoTrip';
 import { setFlightBoardOpen } from '../lib/flightBoard';
 import { FLIGHT_COLORS, flightStatusColor } from '../lib/flightColors';
-import { applyLiveTimes, cachedLiveFlight, fetchRouteFlights, routeMissText, useLiveFlight, type LiveFlight, type RouteFlight } from '../lib/flightStatus';
+import { applyLiveTimes, cachedLiveFlight, heldOnGroundByData, fetchRouteFlights, routeMissText, useLiveFlight, type LiveFlight, type RouteFlight } from '../lib/flightStatus';
 import { legTimes, useHomeTimeZone, type LegTimes } from '../lib/homeTime';
 import { lightImpact } from '../lib/haptics';
 import { buildPointsMapLayout } from '../lib/staticRouteMap';
@@ -157,7 +157,7 @@ type Stage = 'upcoming' | 'boarding' | 'air' | 'landed' | 'past';
 function stageOf(f: FlightItem, now: number, live: LiveFlight | null): Stage {
   if (live?.flightStatus === 'landed' || now >= f.arr) return now - f.arr > 6 * 60 * MIN ? 'past' : 'landed';
   // past the departure time but the flight data hasn't seen a take-off: still on the ground (BA612 18 Dec, runway closed)
-  if (now >= f.dep) return live && live.flightStatus === 'scheduled' && !live.depart.runway && now < f.dep + 3 * 60 * MIN ? 'boarding' : 'air';
+  if (now >= f.dep) return heldOnGroundByData(live, f.dep) && now < f.dep + 3 * 60 * MIN ? 'boarding' : 'air';
   if (f.dep - now < 45 * MIN) return 'boarding';
   return 'upcoming';
 }

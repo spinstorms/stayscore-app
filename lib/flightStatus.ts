@@ -547,3 +547,15 @@ export function routeMissText(reason: RouteMiss): string {
   if (reason === 'past') return 'We can’t find that day’s flights any more. Add it by flight number with the times from your booking.';
   return 'Sorry, we can’t get the correct times for this date. Please check with your airline.';
 }
+
+/**
+ * Still on the ground past the departure time, by the flight data? Only when that data was looked at well after the
+ * departure time and still saw no take-off (BA612 18 Dec, held by a runway closure). Data fetched before the departure
+ * says "scheduled" for every flight, and on a plane's messaging Wi-Fi it can't be refreshed, so it never keeps a flight
+ * on the ground (Oliver 19 Dec, LO 492: the flight page said "Boarding, departs in 00:00" 45 minutes into the flight).
+ */
+export function heldOnGroundByData(l: LiveFlight | null | undefined, depMs: number | null | undefined): boolean {
+  if (!l || l.flightStatus !== 'scheduled' || l.depart.runway || depMs == null) return false;
+  const seen = Date.parse(l.fetchedAt);
+  return Number.isFinite(seen) && seen > depMs + 10 * 60000;
+}

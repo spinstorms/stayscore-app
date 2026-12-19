@@ -9,7 +9,7 @@ import { resolveHotelPhotoSource } from '../../lib/bundledMedia';
 import { calendarDaysUntil, flightCountdown, flightInHours, tripCountdown } from '../../lib/countdown';
 import { sortPlans, useDayPlans } from '../../lib/dayPlans';
 import { flightStatusColor } from '../../lib/flightColors';
-import { applyLiveTimes, manualDelayOf, manualLandingOf, setManualDelay, setManualLanding, useLiveFlight } from '../../lib/flightStatus';
+import { applyLiveTimes, heldOnGroundByData, manualDelayOf, manualLandingOf, setManualDelay, setManualLanding, useLiveFlight } from '../../lib/flightStatus';
 import { lightImpact } from '../../lib/haptics';
 import { legTimes, useHomeTimeZone, type LegTimes } from '../../lib/homeTime';
 import { t } from '../../lib/i18n';
@@ -125,7 +125,7 @@ export function NextUpBlock({
     // still on the ground after a delay: keep counting down to the new departure, not flying (Oliver 13 Dec, BA803 28 min late)
     // and still on the ground when the data hasn't seen a take-off (BA612 18 Dec: pushed back, then held 25 min by
     // a runway closure)
-    const heldOnGround = !!live && !lt.tookOff && live.flightStatus === 'scheduled';
+    const heldOnGround = !lt.tookOff && heldOnGroundByData(live, lt.depart?.getTime() ?? planned.depart?.getTime());
     const inAir = pick.kind === 'air' && !heldOnGround && !(lt.delayMin && !lt.tookOff && lt.depart && lt.depart.getTime() > now);
     // "We're delayed": from 3 h before the timetable departure until take-off, for a delay the feeds haven't caught
     const planDep = planned.depart?.getTime();

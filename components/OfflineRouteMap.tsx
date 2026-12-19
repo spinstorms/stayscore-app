@@ -6,8 +6,8 @@
  * rest white), the two airports and the plane, framed on the whole route inside the open part of the screen.
  */
 import { Ionicons } from '@expo/vector-icons';
-import React, { useMemo } from 'react';
-import { Image, View } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Image, PanResponder, View } from 'react-native';
 import { OFFLINE_TILES, OFFLINE_TILE_N, OFFLINE_TILE_PX } from '../lib/offlineMapTiles';
 import { Text } from '../lib/TText';
 
@@ -21,7 +21,7 @@ function merc(p: LL): { x: number; y: number } {
 }
 
 export function OfflineRouteMap({
-  width, height, cover, path, flown, ahead, plane, heading, from, to, fromCode, toCode, flightColor, planeIcon,
+  width, height, cover, path, flown, ahead, plane, heading, from, to, fromCode, toCode, flightColor, planeIcon, zoom, follow,
 }: {
   width: number;
   height: number;
@@ -39,31 +39,74 @@ export function OfflineRouteMap({
   toCode: string;
   flightColor: string;
   planeIcon?: React.ReactNode;
+  /** the board's + and − buttons: each step doubles or halves the scale */
+  zoom?: number;
+  /** keep the plane in the middle (the board's follow button) */
+  follow?: boolean;
 }) {
+  // pinch to zoom and drag to move, like a seat-back map (Oliver 19 Dec on LO 492: "why can't I zoom in on the maps?").
+  // The tiles are sharp to about 2x; further in they soften but the route, airports and plane stay crisp.
+  const [k, setK] = useState(1);
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const g = useRef({ d0: 0, k0: 1, p0: { x: 0, y: 0 }, k: 1, pan: { x: 0, y: 0 } });
+  g.current.k = k;
+  g.current.pan = pan;
+  // the follow button or the + and − buttons put the map back on the route or the plane
+  useEffect(() => { setPan({ x: 0, y: 0 }); }, [follow, zoom]);
+  const responder = useMemo(() => {
+    const dist = (ts: { pageX: number; pageY: number }[]) => (ts.length >= 2 ? Math.hypot(ts[0].pageX - ts[1].pageX, ts[0].pageY - ts[1].pageY) : 0);
+    return PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: (_e, gs) => Math.abs(gs.dx) + Math.abs(gs.dy) > 4 || gs.numberActiveTouches > 1,
+      onPanResponderGrant: (e) => {
+        g.current.d0 = dist(e.nativeEvent.touches as never);
+        g.current.k0 = g.current.k;
+        g.current.p0 = g.current.pan;
+      },
+      onPanResponderMove: (e, gs) => {
+        const ts = e.nativeEvent.touches as unknown as { pageX: number; pageY: number }[];
+        if (ts.length >= 2) {
+          const d = dist(ts);
+          if (!g.current.d0) { g.current.d0 = d; g.current.k0 = g.current.k; return; }
+          setK(Math.max(0.25, Math.min(32, (g.current.k0 * d) / g.current.d0)));
+        } else {
+          g.current.d0 = 0;
+          setPan({ x: g.current.p0.x + gs.dx, y: g.current.p0.y + gs.dy });
+        }
+      },
+      onPanResponderRelease: () => { g.current.d0 = 0; },
+      onPanResponderTerminationRequest: () => false,
+    });
+  }, []);
   const frame = useMemo(() => {
     // the route in world pixels; a route across the date line is shifted so it stays in one piece
     let pts = path.map(merc);
     const xs0 = pts.map((p) => p.x);
-    if (Math.max(...xs0) - Math.min(...xs0) > WORLD / 2) pts = pts.map((p) => ({ x: p.x < WORLD / 2 ? p.x + WORLD : p.x, y: p.y }));
+    const dl = xs0.length > 0 && Math.max(...xs0) - Math.min(...xs0) > WORLD / 2;
+    if (dl) pts = pts.map((p) => ({ x: p.x < WORLD / 2 ? p.x + WORLD : p.x, y: p.y }));
     const xs = pts.map((p) => p.x);
     const ys = pts.map((p) => p.y);
     const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
     const openW = Math.max(80, width - cover.left - cover.right);
     const openH = Math.max(80, height - cover.top - cover.bottom);
     // fit the route with room for the airport pills, never closer than the tiles look sharp (2x), never past a world
-    const scale = Math.min(2, Math.max(width / WORLD, Math.min((openW * 0.8) / Math.max(1, maxX - minX), (openH * 0.75) / Math.max(1, maxY - minY))));
-    const cx = (minX + maxX) / 2;
-    const cy = (minY + maxY) / 2;
-    const ox = cover.left + openW / 2 - cx * scale;
-    const oy = cover.top + openH / 2 - cy * scale;
-    const wrap = (p: LL) => {
-      const m = merc(p);
-      return { x: (xs0.length && Math.max(...xs0) - Math.min(...xs0) > WORLD / 2 && m.x < WORLD / 2 ? m.x + WORLD : m.x) * scale + ox, y: m.y * scale + oy };
-    };
-    return { scale, ox, oy, wrap };
+    const base = Math.min(2, Math.max(width / WORLD, Math.min((openW * 0.8) / Math.max(1, maxX - minX), (openH * 0.75) / Math.max(1, maxY - minY))));
+    return { base, cx: (minX + maxX) / 2, cy: (minY + maxY) / 2, openW, openH, dl };
   }, [path, width, height, cover.top, cover.left, cover.right, cover.bottom]);
 
-  const { scale, ox, oy, wrap } = frame;
+  const scale = Math.max(width / WORLD, Math.min(24, frame.base * k * Math.pow(2, zoom ?? 0)));
+  const toWorld = (p: LL) => {
+    const m = merc(p);
+    return { x: frame.dl && m.x < WORLD / 2 ? m.x + WORLD : m.x, y: m.y };
+  };
+  // the middle of the open part of the screen holds the plane (follow, or zoomed in) or the middle of the route
+  const mid = plane && (follow || scale > frame.base * 1.5) ? toWorld(plane) : { x: frame.cx, y: frame.cy };
+  const ox = cover.left + frame.openW / 2 - mid.x * scale + pan.x;
+  const oy = cover.top + frame.openH / 2 - mid.y * scale + pan.y;
+  const wrap = (p: LL) => {
+    const m = toWorld(p);
+    return { x: m.x * scale + ox, y: m.y * scale + oy };
+  };
   const tile = OFFLINE_TILE_PX * scale;
   // only the tiles on screen (and the world repeated to the east for routes over the date line)
   const tiles: { key: string; src: { uri: string }; left: number; top: number }[] = [];
@@ -99,7 +142,7 @@ export function OfflineRouteMap({
   const pl = plane ? wrap(plane) : null;
 
   return (
-    <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width, height, overflow: 'hidden', backgroundColor: '#111B26' }}>
+    <View {...responder.panHandlers} style={{ position: 'absolute', left: 0, top: 0, width, height, overflow: 'hidden', backgroundColor: '#111B26' }}>
       {tiles.map((t) => (
         <Image key={t.key} source={t.src} fadeDuration={0} style={{ position: 'absolute', left: t.left, top: t.top, width: tile + 0.5, height: tile + 0.5 }} />
       ))}

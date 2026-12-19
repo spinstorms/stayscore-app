@@ -1394,6 +1394,8 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
             fromCode={String(leg.fromCode || '').toUpperCase()}
             toCode={String(leg.toCode || '').toUpperCase()}
             flightColor={flightColor}
+            zoom={zoomBias}
+            follow={follow}
           />
         ) : null}
       </View>
