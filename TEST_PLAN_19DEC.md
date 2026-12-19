@@ -104,7 +104,7 @@ Files: `lib/liveFlight.ts` (auto path), `targets/widgets/StayOddsLiveActivity.sw
 ## 14. Flight cards in the trip and Your bags (OTA)
 Files: `components/trips/TripFlightCard.tsx` (new), `components/TripsBuilderScreen.tsx` (`renderLegRow`), `components/TripBagsCard.tsx`, `lib/tripBags.ts` (`bagJourney`, connection-aware `nextBagFlight`).
 - [ ] Trip area: every flight with a number shows as the dark airline-logo card (one per flight; LO 492 and LO 1285 as two cards under "GOING HOME · 19 DEC"), status dot in the flight colour, tap opens Flights. "Connection" and "Change" buttons work; swipe to remove still works. Legs without a flight number (boats, drives, flights with no number) keep the old slim row.
-- [ ] Your bags: shows the whole journey's flights (LO 492 and LO 1285). After landing at a connection the bag reminder follows the next flight; "Landed? Check your bags" is for the final landing.
+- [ ] Your bags in the trip planner: one line "On LO 492 + LO 1285 to LHR" (the cards are just above, never twice on one screen). Elsewhere (no trip area above) it shows the flight cards. After landing at a connection the bag reminder follows the next flight; "Landed? Check your bags" is for the final landing.
 - [ ] Phone, Duo folded/open, iPad, Android, Pixel Fold, light and dark mode.
 
 ## Not done yet (ideas waiting for Oliver)

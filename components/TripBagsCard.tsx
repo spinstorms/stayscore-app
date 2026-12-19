@@ -68,7 +68,10 @@ export function TripBagsCard({
   flights,
   c: cProp,
   compact,
+  flightsShownAbove,
 }: {
+  /** the trip area already shows these flights as cards: one short line here instead, never the same thing twice */
+  flightsShownAbove?: boolean;
   tripId: string;
   /** the trip's flights (the planner's nextUpFlights fit); left out, they're read from the saved trip plan */
   flights?: BagFlight[];
@@ -163,7 +166,16 @@ export function TripBagsCard({
 
       {/* the flights the bags are on: the whole journey, connections included, each as its own flight card (Oliver
           19 Dec in Warsaw: LO 1285 to Heathrow was missing); tap one for its details */}
-      {journey.length && bags.length
+      {journey.length && bags.length && flightsShownAbove ? (
+        <View style={{ marginTop: 12, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Ionicons name="airplane" size={15} color={c.sub} />
+          <Text style={{ flex: 1, color: c.sub, fontSize: 14, fontWeight: '700' }} numberOfLines={2}>
+            {t('On {flights} to {to}', { flights: journey.map((f) => f.leg.carrier?.trim()).filter(Boolean).join(' + '), to: journey[journey.length - 1].toCode || '' })}
+          </Text>
+          {flight && !landed && flight.arrive ? <Ionicons name="notifications" size={16} color={c.deep} accessibilityLabel={t('Bag reminder set')} /> : null}
+        </View>
+      ) : null}
+      {journey.length && bags.length && !flightsShownAbove
         ? journey.map((f, i) => (
             <TripFlightCard
               key={`${f.leg.carrier || ''}|${f.leg.date || ''}|${f.fromCode}`}

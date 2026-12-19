@@ -754,3 +754,4 @@ Trip map: the airport-to-hotel line is orange and tappable for public transport,
 2026-12-19T17:55Z Passport globe glow lines on Android too
 2026-12-19T18:15Z Lock Screen card: after a flight lands, the next flight of the journey takes over (gate, departure, countdown); the take-over of cards Apple started only runs when no other card could be showing
 2026-12-19T18:35Z Trip area and Your bags: every flight as the dark airline-logo card with a status dot (one card per flight of a journey); bags follow a connection
+2026-12-19T18:45Z Your bags in the trip: one line naming the flights instead of repeating the flight cards

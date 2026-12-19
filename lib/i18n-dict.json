@@ -48345,5 +48345,18 @@
   "fa": "حرکت {time} · {n} دقیقه تأخیر",
   "zh-Hans": "{time} 出发 · 晚 {n} 分钟",
   "ko": "{time} 출발 · {n}분 지연"
+ },
+ "On {flights} to {to}": {
+  "es": "En {flights} a {to}",
+  "pt-BR": "No {flights} para {to}",
+  "fr": "Sur {flights} vers {to}",
+  "de": "Mit {flights} nach {to}",
+  "it": "Su {flights} per {to}",
+  "ar": "على {flights} إلى {to}",
+  "ja": "{flights} で {to} へ",
+  "id": "Di {flights} ke {to}",
+  "fa": "با {flights} به {to}",
+  "zh-Hans": "搭乘 {flights} 前往 {to}",
+  "ko": "{flights} 편으로 {to}행"
  }
 }
