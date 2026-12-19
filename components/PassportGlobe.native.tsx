@@ -82,7 +82,10 @@ export default function PassportGlobe({ flights, dark, height, edge }: { flights
     [airports, countries],
   );
   const { icons: tagIcons, factory: tagFactory } = useLogoPinIcons(tagItems);
-  const flagMarkers = countries
+  // flags while there are few enough to read; past that it's Flighty's look, lines and dots only (Oliver 19 Dec: "we
+  // can have the flags as well, unless it gets too big and then it just becomes lines")
+  const showFlags = countries.length <= 8 && lines.length <= 14;
+  const flagMarkers = (showFlags ? countries : [])
     .filter((c) => tagIcons[`pp:fl:${c.iso}`])
     .map((c) => { const ic = tagIcons[`pp:fl:${c.iso}`]; return { id: `pp:fl:${c.iso}`, coordinates: { latitude: c.lat, longitude: c.lng }, title: countryName(c.iso), icon: ic.ref, anchor: ic.anchor }; });
   const style = [styles.wrap, edge ? { flex: 1, borderRadius: 0 } : height ? { height } : { flex: 1 }];
@@ -106,8 +109,12 @@ export default function PassportGlobe({ flights, dark, height, edge }: { flights
           // Apple's map takes pictures as annotations (markers draw its own red pin)
           annotations={flagMarkers.map((m) => ({ id: m.id, coordinates: m.coordinates, text: '', icon: m.icon, anchor: m.anchor })) as never}
           // thin pale arcs and small dots, calm on the satellite globe (no code labels crowding Asia)
-          circles={airports.map(([code, p]) => ({ id: `pp:ap:${code}`, center: { latitude: p.lat, longitude: p.lng }, radius: 55000, color: '#9CC8FF', lineColor: '#FFFFFF', lineWidth: 1.5 }))}
-          polylines={lines.map((l) => ({ ...l, color: 'rgba(214,230,255,0.92)', width: 2.5, contourStyle: 'GEODESIC' as never }))}
+          circles={airports.map(([code, p]) => ({ id: `pp:ap:${code}`, center: { latitude: p.lat, longitude: p.lng }, radius: showFlags ? 45000 : 60000, color: '#B9D7FF', lineColor: '#FFFFFF', lineWidth: 2 }))}
+          // Flighty's Passport: a soft wide glow under a bright line on every route
+          polylines={[
+            ...lines.map((l) => ({ ...l, id: `${l.id}:glow`, color: 'rgba(170,205,255,0.28)', width: 9, contourStyle: 'GEODESIC' as never })),
+            ...lines.map((l) => ({ ...l, color: 'rgba(240,246,255,0.98)', width: 3, contourStyle: 'GEODESIC' as never })),
+          ]}
           properties={{ mapType: 'HYBRID', elevation: 'REALISTIC', pointsOfInterest: { including: [] } } as never}
           uiSettings={{ compassEnabled: false, scaleBarEnabled: false, myLocationButtonEnabled: false, togglePitchEnabled: false } as never}
         />
