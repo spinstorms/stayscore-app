@@ -12,7 +12,7 @@ import { lookupFlightRoute, normaliseFlightNumber } from './flightLookup';
 import { fetchFlightSchedule } from './flightStatus';
 import { tripStartDate } from './packing';
 import type { TripCollection } from './store';
-import { airportByCode } from './airports';
+import { directionOf, type LatLng } from './legSlots';
 import { addDaysIso, chainLegs, flightLegKey, legFlights, legPairKey, orderedStopIds, type TransportLeg, type TripPlanMeta } from './tripExport';
 
 const META_KEY = 'stayodds_trip_plan_meta_v2';
@@ -107,27 +107,6 @@ function connects(existing: TransportLeg | undefined, leg: TransportLeg): boolea
   return false;
 }
 
-type LatLng = { lat: number; lng: number };
-
-/** 'leaving' when the flight leaves from by the trip's stays, 'coming' when it lands there, else null */
-function directionOf(leg: TransportLeg, pts: LatLng[]): 'leaving' | 'coming' | null {
-  const km = (c?: string) => {
-    const a = airportByCode(c);
-    return a && pts.length ? Math.min(...pts.map((q) => kmBetween(a, q))) : Infinity;
-  };
-  const dFrom = km(leg.fromCode);
-  const dTo = km(leg.toCode);
-  if (dFrom < 400 && dFrom < dTo / 2) return 'leaving';
-  if (dTo < 400 && dTo < dFrom / 2) return 'coming';
-  return null;
-}
-
-function kmBetween(a: LatLng, b: LatLng): number {
-  const r = Math.PI / 180;
-  const h = Math.sin(((b.lat - a.lat) * r) / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(((b.lng - a.lng) * r) / 2) ** 2;
-  return 12742 * Math.asin(Math.min(1, Math.sqrt(h)));
-}
-
 /** Which trip, and which place in it, a flight on this date belongs to (the day before the trip starts to the day after it ends). */
 export function matchTrip(
   date: string,
@@ -158,7 +137,10 @@ export function matchTrip(
         const first = legFlights(hit[2])[0];
         const dir = first ? directionOf(first, pts) : null;
         // a journey out of the trip's own airport saved as the flight there (Oliver 19 Dec, LO 492) moves to the flight home
-        if (hit[0].kind === 'arrival' && dir === 'leaving' && !m?.departureLeg) {
+        // (or, with no stay positions, a journey after the trip's first day: you were already there)
+        const started = tripStartDate(m);
+        const late = !!started && !!first?.date && first.date > started;
+        if (hit[0].kind === 'arrival' && (dir === 'leaving' || (dir !== 'coming' && late)) && !m?.departureLeg) {
           return { tripId: t.id, tripName: t.name, slot: { kind: 'departure' }, where: 'your flight home', existing: hit[2], joins: true, moveFrom: hit[0] };
         }
         if (hit[0].kind === 'departure' && dir === 'coming' && !m?.arrivalLeg) {
@@ -198,10 +180,11 @@ export function matchTrip(
         const pair = legPairKey(stops[bi], stops[bi + 1]);
         mt = { tripId: t.id, tripName: t.name, slot: { kind: 'pair', pair }, where: `${nameOf(stops[bi])} to ${nameOf(stops[bi + 1])}`, existing: m?.legsByPair?.[pair] };
       }
-      // one hotel (no move between stays), or no move near that date: the nearer end of the trip. A one-stop trip with
-      // a flight mid-stay found nothing, so tapping the trip did nothing (Oliver 19 Dec, Tromsø flight home on Norway)
+      // one hotel (no move between stays), or no move near that date. The trip has already started, so you're there:
+      // a flight now is the way home, never the way there (Oliver 19 Dec: LO 492 the day after Norway started went in as
+      // "Getting there" because the nearer end was the start). Only a flight on the first day is the flight there.
       if (!mt) {
-        const home = Date.parse(end) - Date.parse(date) <= Date.parse(date) - Date.parse(start);
+        const home = date > start;
         mt = home
           ? { tripId: t.id, tripName: t.name, slot: { kind: 'departure' }, where: 'your flight home', existing: m?.departureLeg }
           : { tripId: t.id, tripName: t.name, slot: { kind: 'arrival' }, where: 'your flight there', existing: m?.arrivalLeg };

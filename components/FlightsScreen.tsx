@@ -7,6 +7,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, Alert, Animated, BackHandler, Easing, Image, Keyboard, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { addFamilyFlight, loadFamilyFlights, parseFlightDate, removeFamilyFlight } from '../lib/familyFlights';
 import { addFlightToTrip, lookupMyFlight, matchTrip, removeFlightFromTrips, type TripMatch } from '../lib/flightTrips';
+import { airportTown } from '../lib/legSlots';
 import { readTripMeta as readMetaForAdd } from '../lib/demoTrip';
 import type { TripCollection } from '../lib/store';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -31,7 +32,7 @@ import { AirlineBadge } from './AirlineBadge';
 import PassportGlobe from './PassportGlobe';
 import FlightCardMap from './FlightCardMap';
 import { openTripWeather, type WxStopInput } from '../lib/weatherDetail';
-import { weatherInputs } from './trips/TripWeatherCard';
+import { journeyWeatherStops, weatherInputs } from './trips/TripWeatherCard';
 import { tripStartDate, tripStopDates } from '../lib/packing';
 import { useStayOdds } from '../lib/store';
 import { useScreenStatusBar } from '../lib/useScreenStatusBar';
@@ -1440,6 +1441,9 @@ export function AddMyFlightSheet({
   const [err, setErr] = useState<string | null>(null);
   /** no trip on those dates: pick one; the flight waiting to go in */
   const [choose, setChoose] = useState<TransportLeg | null>(null);
+  /** this flight starts a trip of its own instead of joining one (Oliver 19 Dec: "maybe that should be an option") */
+  const [asNewTrip, setAsNewTrip] = useState(false);
+  const { createTripCollection } = useStayOdds();
   const insets = useSafeAreaInsets();
   const { height: winH } = useWindowDimensions();
   const dateRef = useRef<React.ComponentRef<typeof TextInput>>(null);
@@ -1453,11 +1457,22 @@ export function AddMyFlightSheet({
     const today = isoOf(new Date());
     const d = forTrip?.date && /^\d{4}-\d{2}-\d{2}$/.test(forTrip.date) && forTrip.date >= today ? forTrip.date : '';
     setMode('route'); setFrom(a); setTo(b); setFound(null); setEditing(a ? (b ? null : 'to') : 'from');
-    setFlight(''); setDate(d); setLeaves(''); setLands(''); setNeedTimes(false); setErr(null); setBusy(false); setChoose(null);
+    setFlight(''); setDate(d); setLeaves(''); setLands(''); setNeedTimes(false); setErr(null); setBusy(false); setChoose(null); setAsNewTrip(false);
     setCalOpen(!!a && !!b && !d);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible]);
   const iso = parseFlightDate(date);
+  /** a trip of its own, named from the airports ("Warsaw to London"), with this flight as its way there */
+  const startNewTrip = async (leg: TransportLeg) => {
+    const name = `${airportTown(leg.fromCode)} ${t('to')} ${airportTown(leg.toCode)}`;
+    const created = createTripCollection(name);
+    if (!created) {
+      setErr(t("Couldn't start a new trip. Try again."));
+      return;
+    }
+    await addFlightToTrip({ tripId: created.id, tripName: created.name, slot: { kind: 'arrival' }, where: 'your flight there' }, leg, 'replace');
+    onAdded?.(flightLegKey(leg));
+  };
   const place = async (m: TripMatch, leg: TransportLeg) => {
     const go = (how: 'add' | 'replace') => void addFlightToTrip(m, leg, how).then(() => onAdded?.(flightLegKey(leg)));
     const old = m.existing;
@@ -1474,6 +1489,7 @@ export function AddMyFlightSheet({
     }
     Alert.alert(t('Add {flight}?', { flight: String(leg.carrier || '').toUpperCase() }), msg, [
       { text: t('Add as another flight'), onPress: () => go('add') },
+      { text: t('Start a new trip'), onPress: () => void startNewTrip(leg) },
       { text: t('Replace {flight}', { flight: old.carrier.toUpperCase() }), style: 'destructive', onPress: () => go('replace') },
       { text: t('Cancel'), style: 'cancel' },
     ]);
@@ -1483,6 +1499,10 @@ export function AddMyFlightSheet({
     // from the trip planner: straight into the slot it was opened for
     if (onPickLeg) {
       onPickLeg(leg);
+      return;
+    }
+    if (asNewTrip && !pickTrip) {
+      await startNewTrip(leg);
       return;
     }
     const meta = readMetaForAdd(await AsyncStorage.getItem(META_KEY).catch(() => null));
@@ -1624,6 +1644,21 @@ export function AddMyFlightSheet({
                 ) : null}
               </>
             )}
+            {!onPickLeg && own.length ? (
+              <Pressable
+                onPress={() => { lightImpact(); setAsNewTrip((v) => !v); setChoose(null); setErr(null); }}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: asNewTrip }}
+                accessibilityHint={t('Off: the flight joins the trip on those dates, or its journey home')}
+                style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 12, opacity: pressed ? 0.7 : 1 })}
+              >
+                <Ionicons name={asNewTrip ? 'checkbox' : 'square-outline'} size={22} color={asNewTrip ? p.CORAL : p.SUB} />
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={{ color: p.INK, fontSize: 15, fontWeight: '800' }}>{t('Start a new trip with this flight')}</Text>
+                  <Text style={[s.small, { marginTop: 1 }]}>{asNewTrip ? t('It becomes a trip of its own, named after the airports') : t('Otherwise it joins your trip on those dates, or its journey home')}</Text>
+                </View>
+              </Pressable>
+            ) : null}
             {err ? <Text style={[s.small, { color: choose ? p.INK : '#DC2626', marginTop: 10, fontWeight: choose ? '800' : undefined }]}>{err}</Text> : null}
             {mode === 'route' && found ? (
               <View style={{ gap: 8, marginTop: 14 }}>
@@ -1661,6 +1696,10 @@ export function AddMyFlightSheet({
                     <Text style={[s.chipText, { color: p.INK }]} numberOfLines={1}>{t.name}</Text>
                   </Pressable>
                 ))}
+                <Pressable onPress={() => { lightImpact(); void startNewTrip(choose); }} accessibilityRole="button" style={({ pressed }) => [s.chip, { borderColor: p.CORAL, opacity: pressed ? 0.7 : 1, flexDirection: 'row', alignItems: 'center', gap: 4 }]}>
+                  <Ionicons name="add" size={15} color={p.CORAL} />
+                  <Text style={[s.chipText, { color: p.CORAL }]} numberOfLines={1}>{t('New trip')}</Text>
+                </Pressable>
               </View>
             ) : mode === 'route' && found ? null : (
               <Pressable onPress={() => void (mode === 'route' ? findFlights() : submitNumber())} accessibilityRole="button" disabled={busy} style={({ pressed }) => [s.famGo, { backgroundColor: p.CORAL }, (pressed || busy) && { opacity: 0.75 }]}>
@@ -2090,7 +2129,10 @@ export default function FlightsScreen({ openCarrier, openDate, openTab }: { open
           const m = readTripMeta(raw)[hero.tripId];
           const stays = trip && m ? tripStopDates(trip, m, allHotels, tripStartDate(m)) : [];
           const today = new Date().toISOString().slice(0, 10);
-          const fromTrip = weatherInputs(stays.filter((st) => st.checkOut > today).map((st) => ({ hotel: st.hotel, checkIn: st.checkIn, checkOut: st.checkOut })));
+          const ahead = stays.filter((st) => st.checkOut > today).map((st) => ({ hotel: st.hotel, checkIn: st.checkIn, checkOut: st.checkOut }));
+          // the stays, plus where the flights take you in between and at the end (Warsaw on TOS to WAW to LHR)
+          const fromTrip = [...weatherInputs(ahead), ...journeyWeatherStops(m, stays.map((st) => ({ hotel: st.hotel, checkIn: st.checkIn, checkOut: st.checkOut })), today)]
+            .sort((a, b) => a.checkIn.localeCompare(b.checkIn) || (a.flight ? 1 : 0) - (b.flight ? 1 : 0));
           if (fromTrip.length) return fromTrip;
           for (const st of fromFlights) {
             const near = stays.filter((h) => h.hotel.lat != null && h.hotel.lng != null && Math.abs((h.hotel.lat as number) - st.lat) + Math.abs((h.hotel.lng as number) - st.lng) < 3);

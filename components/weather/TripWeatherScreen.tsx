@@ -188,6 +188,8 @@ function stayLabel(s: WxStopInput): string {
     const part = (o: Intl.DateTimeFormatOptions) => d.toLocaleDateString(undefined, { ...o, timeZone: 'UTC' });
     return [part({ weekday: 'short' }).replace(/[.,]/g, ''), String(d.getUTCDate()), withMonth ? part({ month: 'short' }).replace('.', '') : ''].filter(Boolean).join(' ');
   };
+  // a place on the way (a connection, or where the flight home lands): the day and the flight, not a stay
+  if (s.flight) return `${fmt(s.checkIn, true)} · ${s.flight}`;
   return `${fmt(s.checkIn, s.checkIn.slice(0, 7) !== s.checkOut.slice(0, 7))} ${t('to')} ${fmt(s.checkOut, true)}`;
 }
 

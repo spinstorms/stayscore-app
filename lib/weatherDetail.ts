@@ -10,7 +10,7 @@ import { usesFahrenheit } from './temperature';
  * when a stay is within about 16 days (with each hour, sunrise, sunset, wind and the conditions right now), and for a
  * stay further off the 10-year average for those dates plus last year's sunrise and sunset (they barely move).
  */
-export type WxStopInput = { key: string; name: string; lat: number; lng: number; checkIn: string; checkOut: string; /** the hotel you stay at there */ hotel?: string; hotelId?: string; brand?: string };
+export type WxStopInput = { key: string; name: string; lat: number; lng: number; checkIn: string; checkOut: string; /** the hotel you stay at there */ hotel?: string; hotelId?: string; brand?: string; /** a place you fly to or through, not a stay: "LO 1285 lands 18:25" */ flight?: string };
 
 export type HourWx = { time: string; temp: number; code: number; rain: number; isDay: boolean; uv: number; humidity: number; visibility: number; /** km/h */ wind: number; windDir: number; /** rain that hour, mm */ mm: number };
 export type DayDetail = DayWx & {

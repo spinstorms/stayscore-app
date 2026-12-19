@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState, Platform } from 'react-native';
 import type { TransportLeg, TripPlanMeta } from './tripExport';
 import { legPairKey } from './tripExport';
+import { tidyAllLegSlots } from './legSlots';
 import { cacheWidgetPhoto, endAndroidLiveFlightNotification, endTripLiveActivity, liveActivityRunningNow, startAndroidLiveFlightNotification, startTripLiveActivity, updateLiveActivityState } from './widgetSync';
 import { regionalPhotoUrl } from './regionalPhotos';
 
@@ -69,7 +70,8 @@ export function readTripMeta(raw: string | null): Record<string, TripPlanMeta> {
   } catch {
     m = {};
   }
-  return withShowcaseDemo(m) ?? m;
+  // every journey in its right place (a flight home saved as "Getting there"): read-only here, the planner saves it
+  return tidyAllLegSlots(withShowcaseDemo(m) ?? m);
 }
 
 // ---- Demo Live Activity: shown once, so people can see it working; clearly labelled DEMO and easy to end ----

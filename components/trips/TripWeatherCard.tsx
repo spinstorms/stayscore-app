@@ -1,4 +1,6 @@
-import { baseHotelId } from '../../lib/tripExport';
+import { addDaysIso, allTripLegs, baseHotelId, type TripPlanMeta } from '../../lib/tripExport';
+import { airportByCode } from '../../lib/airports';
+import { airportTown, kmBetween } from '../../lib/legSlots';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Linking, Platform, Pressable, View } from 'react-native';
@@ -285,4 +287,38 @@ export function weatherInputs(stops: WeatherStop[]): import('../../lib/weatherDe
   return stops
     .filter((s) => s.hotel.lat != null && s.hotel.lng != null && s.checkIn && s.checkOut)
     .map((s) => ({ key: `${s.hotel.id}@${s.checkIn}`, name: townOf(s.hotel), lat: s.hotel.lat as number, lng: s.hotel.lng as number, checkIn: s.checkIn, checkOut: s.checkOut, hotel: s.hotel.name, hotelId: baseHotelId(s.hotel.id), brand: s.hotel.brand }));
+}
+
+/**
+ * The places a trip's flights take you that aren't stays: a connection (Warsaw on TOS to WAW to LHR) and where the
+ * flight home lands (London). Oliver 19 Dec, Tromsø: "seeing as we're flying to Warsaw, I expect to see the weather in
+ * Warsaw". For every trip: each flight from today on whose airport is not by one of the stays. A connection covers the
+ * day until the next flight leaves; anywhere else, the day you land.
+ */
+export function journeyWeatherStops(meta: TripPlanMeta | null | undefined, stays: WeatherStop[], today: string): import('../../lib/weatherDetail').WxStopInput[] {
+  if (!meta) return [];
+  const pts = stays.filter((s) => s.hotel.lat != null && s.hotel.lng != null).map((s) => ({ lat: s.hotel.lat as number, lng: s.hotel.lng as number }));
+  const flights = allTripLegs(meta)
+    .filter((l) => (l.mode === 'flight' || l.mode === 'seaplane') && l.date && /^\d{4}-\d{2}-\d{2}$/.test(l.date) && l.toCode)
+    .sort((a, b) => `${a.date} ${a.departTime || ''}`.localeCompare(`${b.date} ${b.departTime || ''}`));
+  const out: import('../../lib/weatherDetail').WxStopInput[] = [];
+  const seen = new Set<string>();
+  flights.forEach((f, i) => {
+    const ap = airportByCode(f.toCode);
+    if (!ap) return;
+    // over by now: the next flight out of there has gone too
+    const next = flights.slice(i + 1).find((n) => (n.fromCode || '').toUpperCase() === ap.code);
+    const checkIn = f.date as string;
+    const checkOut = next?.date && next.date > checkIn ? next.date : addDaysIso(checkIn, 1);
+    if (checkOut <= today) return;
+    // a stay there already has its weather
+    if (pts.some((q) => kmBetween(ap, q) < 80)) return;
+    const k = `${ap.code}@${checkIn}`;
+    if (seen.has(k)) return;
+    seen.add(k);
+    const carrier = (f.carrier || '').toUpperCase();
+    const lands = f.arriveTime ? t('lands {time}', { time: f.arriveTime }) : t('lands');
+    out.push({ key: `fly-${k}`, name: airportTown(ap.code), lat: ap.lat, lng: ap.lng, checkIn, checkOut, flight: [carrier, lands].filter(Boolean).join(' ') });
+  });
+  return out;
 }

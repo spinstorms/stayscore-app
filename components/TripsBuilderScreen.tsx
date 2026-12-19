@@ -94,7 +94,8 @@ import { TripShareCardModal } from './TripShareCardModal';
 import { SharePlayTripBar } from './SharePlayTripBar';
 import { buildRecap, TripRecapButton, TripRecapModal } from './TripRecap';
 import { tripCardColors } from './trips/tripCardColors';
-import { weatherInputs } from './trips/TripWeatherCard';
+import { journeyWeatherStops, weatherInputs } from './trips/TripWeatherCard';
+import { tidyAllLegSlots } from '../lib/legSlots';
 import { TripWeatherTeaser } from './weather/TripWeatherScreen';
 import { TripBagsCard } from './TripBagsCard';
 import { openTripWeather } from '../lib/weatherDetail';
@@ -513,6 +514,23 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     () => (activeTrip ? metaMap[activeTrip.id] || EMPTY_META : EMPTY_META),
     [activeTrip, metaMap]
   );
+
+  // every trip's journeys in their right places, for every trip and every flight (Oliver 19 Dec, Tromsø: LO 492 +
+  // LO 1285 home sat in "Getting there"): from the airports by each stay, else the dates. Saved once when it moves.
+  useEffect(() => {
+    if (!metaReady || !hotelById.size) return;
+    const ptsOf = (tripId: string) => {
+      const trip = tripCollections.find((c) => c.id === tripId);
+      if (!trip) return [];
+      return orderedStopIds(trip.hotelIds, metaMap[tripId]?.order)
+        .map((id) => hotelById.get(baseHotelId(id)) || hotelById.get(id))
+        .filter((h): h is Hotel => !!h && Number.isFinite(h.lat as number) && Number.isFinite(h.lng as number))
+        .map((h) => ({ lat: h.lat as number, lng: h.lng as number }));
+    };
+    const tidy = tidyAllLegSlots(metaMap, ptsOf);
+    if (tidy !== metaMap) persistMeta((prev) => tidyAllLegSlots(prev, ptsOf));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [metaReady, metaMap, hotelById, tripCollections]);
 
   const startDateIso = useMemo(
     () =>
@@ -958,7 +976,14 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
       : null;
 
   // the weather is a full page of its own now, like Apple Weather (Oliver 14 Dec: the card was boring)
-  const weatherStops = useMemo(() => weatherInputs(schedule.map((it) => ({ hotel: it.hotel, checkIn: it.checkIn, checkOut: it.checkOut }))), [schedule]);
+  // plus the places the flights take you that aren't stays: a connection (Warsaw) and where the flight home lands
+  // (Oliver 19 Dec, flying TOS to WAW to LHR: "I expect to see the weather in Warsaw"), in date order
+  const weatherStops = useMemo(() => {
+    const stays = schedule.map((it) => ({ hotel: it.hotel, checkIn: it.checkIn, checkOut: it.checkOut }));
+    const today = new Date().toISOString().slice(0, 10);
+    const all = [...weatherInputs(stays), ...journeyWeatherStops(activeMeta, stays, today)];
+    return all.sort((a, b) => a.checkIn.localeCompare(b.checkIn) || (a.flight ? 1 : 0) - (b.flight ? 1 : 0));
+  }, [schedule, activeMeta]);
   useEffect(() => {
     if (!weatherOpen) return;
     setWeatherOpen(false);
