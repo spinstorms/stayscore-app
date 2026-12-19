@@ -20,8 +20,6 @@ export const DARK_CIRCLE = '#3A302A';
 
 export function RailShortcuts({ onDarkBackdrop = false }: { onDarkBackdrop?: boolean } = {}) {
   const router = useRouter();
-  const { height, width } = useWindowDimensions();
-  const insets = useSafeAreaInsets();
   // the round glass buttons drew a dark icon on grey glass at night (QA 12 Dec 2026): icons follow Light / Dark
   const { isDark } = useThemeColors();
   // the Map tab's globe, space and satellite views stay dark in Light mode too: light icons there (QA 12 Dec, final)
@@ -31,38 +29,27 @@ export function RailShortcuts({ onDarkBackdrop = false }: { onDarkBackdrop?: boo
   const btn = isDark ? ({ variant: 'prominent', tintColor: DARK_CIRCLE } as const) : ({ tintColor: tint } as const);
   if (!IOS) return null;
 
-  const hasDuoRail = insets.right > 40 || insets.left > 40;
-  // phones get one menu: four separate buttons crowd the centred StayOdds wordmark (Explore) on iPhone
-  const compactRail = hasDuoRail || height < 760 || width < 600;
-
-  if (compactRail) {
-    return (
-      <Stack.Toolbar placement="left" tintColor={tint}>
-        <Stack.Toolbar.Menu icon={isDark ? 'ellipsis' : 'ellipsis.circle'} {...btn} accessibilityLabel={t('Insights, Watch, Deals & Holidays')}>
-          <Stack.Toolbar.MenuAction
-            icon="chart.bar"
-            onPress={() => router.push(routes.insights() as never)}
-          >
+  // One "More" button on every screen size (Oliver 19 Dec 2026, iPad / Mac: six round buttons in the top-left corner
+  // "look really ugly ... we need to streamline it"). Watch and Settings also sit on Home's top right; the menu groups
+  // the rest into two short sections so the corner stays one quiet glass button.
+  return (
+    <Stack.Toolbar placement="left" tintColor={tint}>
+      <Stack.Toolbar.Menu icon="square.grid.2x2" {...btn} accessibilityLabel={t('More from StayOdds')}>
+        <Stack.Toolbar.Menu inline title={t('Discover')}>
+          <Stack.Toolbar.MenuAction icon="chart.bar" onPress={() => router.push(routes.insights() as never)}>
             {t('Insights')}
           </Stack.Toolbar.MenuAction>
-          <Stack.Toolbar.MenuAction
-            icon="play.circle"
-            onPress={() => router.push(routes.watch() as never)}
-          >
+          <Stack.Toolbar.MenuAction icon="play.circle" onPress={() => router.push(routes.watch() as never)}>
             {t('Watch our stays')}
           </Stack.Toolbar.MenuAction>
-          <Stack.Toolbar.MenuAction
-            icon="tag"
-            onPress={() => router.push(routes.deals() as never)}
-          >
+          <Stack.Toolbar.MenuAction icon="tag" onPress={() => router.push(routes.deals() as never)}>
             {t('Deals')}
           </Stack.Toolbar.MenuAction>
-          <Stack.Toolbar.MenuAction
-            icon="gift"
-            onPress={() => router.push(routes.holidays() as never)}
-          >
+          <Stack.Toolbar.MenuAction icon="gift" onPress={() => router.push(routes.holidays() as never)}>
             {t('Holiday dates')}
           </Stack.Toolbar.MenuAction>
+        </Stack.Toolbar.Menu>
+        <Stack.Toolbar.Menu inline>
           {/* the Guide on every device (its only door was Home's shortcut chips, hidden on big tablets; QA 12 Dec 2026) */}
           <Stack.Toolbar.MenuAction icon="questionmark.circle" onPress={() => openGuide()}>
             {t('Guide')}
@@ -72,35 +59,7 @@ export function RailShortcuts({ onDarkBackdrop = false }: { onDarkBackdrop?: boo
             {t('Settings')}
           </Stack.Toolbar.MenuAction>
         </Stack.Toolbar.Menu>
-      </Stack.Toolbar>
-    );
-  }
-
-  return (
-    <Stack.Toolbar placement="left" tintColor={tint}>
-      <Stack.Toolbar.Button {...btn}
-        icon="chart.bar"
-        accessibilityLabel={t('Insights')}
-        onPress={() => router.push(routes.insights() as never)}
-      />
-      <Stack.Toolbar.Button {...btn}
-        icon="play.circle"
-        accessibilityLabel={t('Watch our stays')}
-        onPress={() => router.push(routes.watch() as never)}
-      />
-      <Stack.Toolbar.Button {...btn}
-        icon="tag"
-        accessibilityLabel={t('Deals')}
-        onPress={() => router.push(routes.deals() as never)}
-      />
-      <Stack.Toolbar.Button {...btn}
-        icon="gift"
-        accessibilityLabel={t('Holiday dates')}
-        onPress={() => router.push(routes.holidays() as never)}
-      />
-      {/* the Guide on iPad and other big screens, where Home's shortcut chips (its only door) are hidden (QA 12 Dec 2026) */}
-      <Stack.Toolbar.Button {...btn} icon="questionmark.circle" accessibilityLabel={t('Guide')} onPress={() => openGuide()} />
-      <Stack.Toolbar.Button {...btn} icon="gearshape" accessibilityLabel={t('Settings')} onPress={() => router.push('/settings' as never)} />
+      </Stack.Toolbar.Menu>
     </Stack.Toolbar>
   );
 }
@@ -168,24 +127,26 @@ export function TripsToolbar({ onCommand }: { onCommand: (c: 'import' | 'trips' 
         <Stack.Toolbar.MenuAction icon="person.2" onPress={() => onCommand('share')}>
           {t('Plan together · sync devices')}
         </Stack.Toolbar.MenuAction>
-        <Stack.Toolbar.MenuAction icon="chart.bar" onPress={() => router.push(routes.insights() as never)}>
-          {t('Insights')}
-        </Stack.Toolbar.MenuAction>
-        <Stack.Toolbar.MenuAction icon="play.circle" onPress={() => router.push(routes.watch() as never)}>
-          {t('Watch our stays')}
-        </Stack.Toolbar.MenuAction>
-        <Stack.Toolbar.MenuAction icon="tag" onPress={() => router.push(routes.deals() as never)}>
-          {t('Deals')}
-        </Stack.Toolbar.MenuAction>
-        <Stack.Toolbar.MenuAction icon="gift" onPress={() => router.push(routes.holidays() as never)}>
-          {t('Holiday dates')}
-        </Stack.Toolbar.MenuAction>
-        <Stack.Toolbar.MenuAction icon="questionmark.circle" onPress={() => openGuide()}>
-          {t('Guide')}
-        </Stack.Toolbar.MenuAction>
-        <Stack.Toolbar.MenuAction icon="gearshape" onPress={() => router.push('/settings' as never)}>
-          {t('Settings')}
-        </Stack.Toolbar.MenuAction>
+        <Stack.Toolbar.Menu inline title={t('More from StayOdds')}>
+          <Stack.Toolbar.MenuAction icon="chart.bar" onPress={() => router.push(routes.insights() as never)}>
+            {t('Insights')}
+          </Stack.Toolbar.MenuAction>
+          <Stack.Toolbar.MenuAction icon="play.circle" onPress={() => router.push(routes.watch() as never)}>
+            {t('Watch our stays')}
+          </Stack.Toolbar.MenuAction>
+          <Stack.Toolbar.MenuAction icon="tag" onPress={() => router.push(routes.deals() as never)}>
+            {t('Deals')}
+          </Stack.Toolbar.MenuAction>
+          <Stack.Toolbar.MenuAction icon="gift" onPress={() => router.push(routes.holidays() as never)}>
+            {t('Holiday dates')}
+          </Stack.Toolbar.MenuAction>
+          <Stack.Toolbar.MenuAction icon="questionmark.circle" onPress={() => openGuide()}>
+            {t('Guide')}
+          </Stack.Toolbar.MenuAction>
+          <Stack.Toolbar.MenuAction icon="gearshape" onPress={() => router.push('/settings' as never)}>
+            {t('Settings')}
+          </Stack.Toolbar.MenuAction>
+        </Stack.Toolbar.Menu>
       </Stack.Toolbar.Menu>
       {/* Flights, under the three dots (Oliver 14 Dec: the little plane beside the search bar was easy to miss) */}
       {oneButton ? null : <Stack.Toolbar.Button {...btn} iconRenderingMode="template" icon="airplane" accessibilityLabel={t('Flights')} onPress={() => router.push('/flights' as never)} />}

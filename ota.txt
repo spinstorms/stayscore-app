@@ -741,3 +741,4 @@ Trip map: the airport-to-hotel line is orange and tappable for public transport,
 18 Dec 2026: Map: Around you: when you're out away from your hotel, Around shows places near where you are (food, sights, coffee), with a switch back to the hotel; trip map gets a What's around you button
 2026-12-19T02:01Z Add a flight: Warsaw and 300 more airports, no guessed home airport, typing a new airport clears the old results, sheets clear of the Duo rail
 2026-12-19T02:05Z Every airport in the world (7,900 with codes) in Add a flight search; bigger nights stepper on each stop
+2026-12-19T02:22Z iPad/Mac: six top-left circles become one More menu (Discover + Guide/Settings)
