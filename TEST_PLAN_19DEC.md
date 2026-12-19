@@ -91,10 +91,12 @@ Files: `targets/watch-widgets/StayOddsWatchWidgets.swift` (`InAirComplication`, 
 - [ ] Apple Watch, every family (rectangular, circular, corner, inline): Next leg and Flight board identical in the air: airline logo (full-colour faces) + small plane, flight number, time left counting down, "TOS → WAW lands 18:50", progress bar.
 - [ ] Both landing times on both complications: destination local and the home clock from the app's home time zone, e.g. "TOS → WAW  18:50 · 17:50 UK" (inline: "LO 492 · lands 18:50 (17:50 UK)"). Home time hidden only when it equals the local one. Check it fits on 41 mm and 49 mm (minimumScaleFactor 0.7). Mockup: artboard F in the "StayOdds Live Activity redesign" canvas.
 - [ ] Wear OS: same for both (plane icon, time left, route + both landing times, green ring).
+- [ ] Status colours on both complications (plane, flight number, bar, ring): green on time, amber 15+ min late, red 45+ min late or cancelled, the same rule as lib/flightColors.ts. Try a delayed flight in the simulator.
 - [ ] These are complications only: the Live Activity (Lock Screen card, Dynamic Island, the Watch Smart Stack copy of the card) is untouched.
 - [ ] Both update over plane messaging Wi-Fi: check how pushed times reach the watch (N170 manual delay, N171/N175 Live Activity card store on the phone). Both complications read the same `SnapshotStore`, so a fix must reach that store; if the watch can't get pushed times while the phone app sleeps, find the free route (WidgetKit push on watchOS, or the phone forwarding the Live Activity push) and add it to the next build.
 
 ## Not done yet (ideas waiting for Oliver)
+Oliver (19 Dec): no total redesign. The current Live Activity, Dynamic Island and widgets work; only small changes. Check everything in the simulator before suggesting more.
 - Live Activity Lock Screen card redesign: mockups in the "StayOdds Live Activity redesign" canvas (plain LOT-style
   columns, straight route line with a moving plane). Needs Oliver's pick, then native work and a next-build row.
 - Lock Screen card / widget weather for connection cities (native).

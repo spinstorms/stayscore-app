@@ -1,14 +1,15 @@
 # StayOdds: every feature waiting for the next build
 
-Made by `scripts/features-list.py` on 19 Dec 2026, 18:05 UTC from `scripts/verify-next-build.py`.
+Made by `scripts/features-list.py` on 19 Dec 2026, 18:07 UTC from `scripts/verify-next-build.py`.
 ✓ = the code is in this repo (checked now). Nothing here is built until Oliver says go; run the check before any build.
 Already built? = checked against the code of the latest builds (iPhone 1.3.9 on the App Store, Android 1.3.9 (20) in closed testing, both from 17f8b2f). Items marked ✓ there are in people's hands already and must not be redone; only **new** items (and any ✗) are for the next build.
 Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.md under the same number.
 
-**176 of 176 ready**
+**175 of 176 ready** · items marked ✗ still need code
 
-## For the next build (43)
+## For the next build (44)
 
+- **N100** ✗ code still to write · iPhone / Watch: One flight colour everywhere: green on time, amber 15+ min late, red 45+ or cancelled, also in the air (no blue). Live Activity line, plane and bags, the Home Screen in-air widget bar and the Watch flight bar match the app (Oliver 11 Dec)
 - **N136** ✓ code written · iPhone: Live Activity header with no flight number saved shows just the route ("KEF → LHR"), not "· KEF → LHR" (Oliver 13 Dec, BA803 home from Reykjavik)
 - **N137** ✓ code written · iPhone: Live Activity push-to-start (iOS 17.2+): the flight card appears on the Lock Screen by itself on the travel day without opening StayOdds, like Flighty. The app sends its pushToStartToken to Supabase (live-activity-push stores it per device); a scheduled run sends an ActivityKit "start" push about 12 h before departure (and a fresh one for the second half of flights over Apple's 8 h limit), then the normal update pushes take over. Oliver 13 Dec: next build, not urgent
 - **N138** ✓ code written · iPhone: In-air Live Activity: no stranded plane on the moving bar (a Live Activity can't move a picture between pushes, so with no Wi-Fi the plane sat near the start while the bar filled, Oliver 13 Dec); landed widget row shows TERMINAL 5 when the app sends T5
@@ -51,7 +52,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 - **N174** ✓ code written · Android: Wear OS: We're delayed (+15/+30/+60, Clear) on the Travel page, like the Apple Watch N170: moves the watch, tiles and complications at once, kept across syncs, sent to the phone over the Data Layer and taken by takeWatchDelay (Oliver 18 Dec)
 - **N175** ✓ code written · iPhone: Flight Board widget follows the Lock Screen card too (N171 only did Next Leg): delay, new departure and landing, gate, terminals, belt and cancellation from the pushed Live Activity state (Oliver 18 Dec)
 - **N176** ✓ code written · iPhone / Watch: Watches say "Running late? Set a delay" instead of "We're delayed", which read as if the flight was late (Apple Watch and Wear OS, all languages; Oliver 19 Dec)
-- **N177** ✓ code written · iPhone / Watch: In the air, the Next leg and Flight board complications show exactly the same thing on Apple Watch and Wear OS: a small plane (plus the airline logo on full-colour Apple Watch faces), flight number, time left counting down, route with BOTH landing times (destination local and home clock, e.g. 18:50 · 17:50 UK) and the progress bar (Oliver 19 Dec, LO 492)
+- **N177** ✓ code written · iPhone / Watch: In the air, the Next leg and Flight board complications show exactly the same thing on Apple Watch and Wear OS: a small plane (plus the airline logo on full-colour Apple Watch faces), flight number, time left counting down, route with BOTH landing times (destination local and home clock, e.g. 18:50 · 17:50 UK) and the progress bar, all in the flight status colour (green on time, amber 15+ min late, red 45+ or cancelled) (Oliver 19 Dec, LO 492)
 
 ## Every item, with what is already built
 
@@ -154,7 +155,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N97 | Background location for the travel day: geofences round the arrival airport (leaving it moves the Lock Screen card to landed + "On the way to" the hotel, notification with directions) and the hotel (arriving ends the flight card, welcome notification), with the app closed; iOS region monitoring + Android geofencing, Always asked once after an explanation; last location kept for widgets offline (Oliver 11 Dec) | iPhone + Android | ✓ | ✓ in both 1.3.9 builds |
 | N98 | Price-drop alerts with the app closed: the app hands its price alerts (and the price you paid, from + What I paid) to the phone, which checks each stay about every 12 hours in the background (iOS background refresh, Android WorkManager) and notifies when it is 5% and at least 10 lower; drops it announced are not announced again in the app (Oliver 11 Dec) | iPhone + Android | ✓ | ✓ in both 1.3.9 builds |
 | N99 | iPhone Home Screen flight widget follows the flight: In the air with a lands-in timer and a bar that moves by itself, then Landed with the arrival line for 3 h; redraws at take-off and landing. Also fixes two compile errors in the N96 Watch code (private LiveModel; no if/else in the widget list, so the Live Activity is iOS 18+ and the bridge skips iOS 17) (Oliver 11 Dec) | iPhone | ✓ | ✓ in iPhone 1.3.9 |
-| N100 | One flight colour everywhere: green on time, amber 15+ min late, red 45+ or cancelled, also in the air (no blue). Live Activity line, plane and bags, the Home Screen in-air widget bar and the Watch flight bar match the app (Oliver 11 Dec) | iPhone / Watch | ✓ | ✓ in iPhone 1.3.9 |
+| N100 | One flight colour everywhere: green on time, amber 15+ min late, red 45+ or cancelled, also in the air (no blue). Live Activity line, plane and bags, the Home Screen in-air widget bar and the Watch flight bar match the app (Oliver 11 Dec) | iPhone / Watch | ✗ | ✓ in iPhone 1.3.9 |
 | N101 | On-device translation (Apple Translation iOS 18+, ML Kit Android, free): taxi card translates the hotel name when the map has no local name; Local phrases pill and sheet on the Around you board | iPhone + Android | ✓ | ✓ in both 1.3.9 builds |
 | N102 | Wake-up alarm on the bedside clock (AlarmKit iOS 26+, Clock app on Android) | iPhone + Android | ✓ | ✓ in both 1.3.9 builds |
 | N103 | Travel Focus filter: StayOdds widgets show only the current trip | iPhone | ✓ | ✓ in iPhone 1.3.9 |
@@ -232,7 +233,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N174 | Wear OS: We're delayed (+15/+30/+60, Clear) on the Travel page, like the Apple Watch N170: moves the watch, tiles and complications at once, kept across syncs, sent to the phone over the Data Layer and taken by takeWatchDelay (Oliver 18 Dec) | Android | ✓ | **new for Android** |
 | N175 | Flight Board widget follows the Lock Screen card too (N171 only did Next Leg): delay, new departure and landing, gate, terminals, belt and cancellation from the pushed Live Activity state (Oliver 18 Dec) | iPhone | ✓ | **new** |
 | N176 | Watches say "Running late? Set a delay" instead of "We're delayed", which read as if the flight was late (Apple Watch and Wear OS, all languages; Oliver 19 Dec) | iPhone / Watch | ✓ | **new** |
-| N177 | In the air, the Next leg and Flight board complications show exactly the same thing on Apple Watch and Wear OS: a small plane (plus the airline logo on full-colour Apple Watch faces), flight number, time left counting down, route with BOTH landing times (destination local and home clock, e.g. 18:50 · 17:50 UK) and the progress bar (Oliver 19 Dec, LO 492) | iPhone / Watch | ✓ | **new** |
+| N177 | In the air, the Next leg and Flight board complications show exactly the same thing on Apple Watch and Wear OS: a small plane (plus the airline logo on full-colour Apple Watch faces), flight number, time left counting down, route with BOTH landing times (destination local and home clock, e.g. 18:50 · 17:50 UK) and the progress bar, all in the flight status colour (green on time, amber 15+ min late, red 45+ or cancelled) (Oliver 19 Dec, LO 492) | iPhone / Watch | ✓ | **new** |
 
 ## Already on phones by update (switch fully on with the build where noted)
 

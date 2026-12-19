@@ -145,6 +145,14 @@ const val GREEN = 0xFF34C76FL
 const val RED = 0xFFFF453AL
 const val APRICOT = 0xFFFF8C5AL
 const val CORAL = 0xFFE8501AL
+const val AMBER = 0xFFFFA31AL
+
+/** The one flight colour rule (lib/flightColors.ts): green on time, amber 15+ min late, red 45+ min late or cancelled */
+fun flightTint(delay: Int?, cancelled: Boolean = false): Long = when {
+    cancelled || (delay ?: 0) >= 45 -> RED
+    (delay ?: 0) >= 15 -> AMBER
+    else -> GREEN
+}
 
 fun boardStatus(b: Board, now: Long): BoardStatus {
     if (b.cancelled) return BoardStatus(t(R.string.st_cancelled), RED, R.drawable.ic_close)

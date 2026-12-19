@@ -73,11 +73,14 @@ class NextLegComplicationService : StayComplication() {
             val lands = leg.arriveLocal?.substringBefore(" ") ?: ""
             // both landing times: the destination's and the home clock's (Oliver 19 Dec)
             val home = homeLanding(leg, lands)
+            // the status colour for the ring: the board's delay when it's this flight (Oliver 19 Dec)
+            val sameBoard = snap?.board?.takeIf { it.flightCode.replace(" ", "") == leg.flightCode.replace(" ", "") }
+            val tint = flightTint(sameBoard?.delayMinutes, sameBoard?.cancelled == true)
             return Spec(
                 short = countdown(arr, style = TimeDifferenceStyle.SHORT_SINGLE_UNIT), shortTitle = plain(t(R.string.c_lands)),
                 long = countdown(arr, "${leg.fromCode ?: ""} → ${leg.toCode ?: ""} " + t(R.string.lands_x, lands) + (home?.let { " · $it" } ?: "") + " · " + t(R.string.c_t_left)), longTitle = plain(leg.flightCode.ifBlank { t(R.string.st_in_air) }),
                 description = "${leg.flightCode}, " + t(R.string.st_in_air) + ", " + t(R.string.lands_x, lands), icon = R.drawable.ic_plane, pic = pic,
-                ring = Ring((now - dep) / 60_000f, 0f, (arr - dep) / 60_000f, intArrayOf(GREEN.toInt()), dep, arr), ringText = countdown(arr, style = TimeDifferenceStyle.SHORT_SINGLE_UNIT),
+                ring = Ring((now - dep) / 60_000f, 0f, (arr - dep) / 60_000f, intArrayOf(tint.toInt()), dep, arr), ringText = countdown(arr, style = TimeDifferenceStyle.SHORT_SINGLE_UNIT),
             )
         }
         val stop = snap?.upcomingTrip?.stops?.firstOrNull()
@@ -191,7 +194,7 @@ class FlightBoardComplicationService : StayComplication() {
                 short = countdown(b.arriveMs, style = TimeDifferenceStyle.SHORT_SINGLE_UNIT), shortTitle = plain(t(R.string.c_lands)),
                 long = countdown(b.arriveMs, "${b.fromCode} → ${b.toCode} " + t(R.string.lands_x, b.arriveTime ?: "") + (home?.let { " · $it" } ?: "") + " · " + t(R.string.c_t_left)), longTitle = plain(b.flightCode.ifBlank { t(R.string.st_in_air) }),
                 description = "${b.flightCode}, " + t(R.string.st_in_air) + ", " + t(R.string.lands_x, b.arriveTime ?: ""), icon = R.drawable.ic_plane, pic = pic,
-                ring = Ring((now - b.departMs) / 60_000f, 0f, (b.arriveMs - b.departMs) / 60_000f, intArrayOf(GREEN.toInt()), b.departMs, b.arriveMs),
+                ring = Ring((now - b.departMs) / 60_000f, 0f, (b.arriveMs - b.departMs) / 60_000f, intArrayOf(flightTint(b.delayMinutes, b.cancelled).toInt()), b.departMs, b.arriveMs),
                 ringText = countdown(b.arriveMs, style = TimeDifferenceStyle.SHORT_SINGLE_UNIT),
               )
             } else Spec(

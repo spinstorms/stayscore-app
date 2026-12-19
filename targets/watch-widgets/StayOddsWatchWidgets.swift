@@ -531,6 +531,15 @@ struct NextLegComplicationView: View {
 /// LO 492: "they should both show the same information when flying... a little airplane... the time left"): the airline
 /// logo (full colour) and a small plane, the flight number, the time left counting down, the route with the landing time
 /// and the progress bar. The bar, ring and clock are Apple's timer views, so they move on their own all flight.
+/// The one flight colour rule (lib/flightColors.ts): green on time, amber 15+ min late, red 45+ min late or cancelled
+func flightStatusTint(delay: Int?, cancelled: Bool? = nil) -> Color {
+  if cancelled == true { return Color(red: 1.0, green: 0.318, blue: 0.278) }
+  let d = delay ?? 0
+  if d >= 45 { return Color(red: 1.0, green: 0.318, blue: 0.278) }
+  if d >= 15 { return Color(red: 1.0, green: 0.639, blue: 0.102) }
+  return Color(red: 0.204, green: 0.780, blue: 0.435)
+}
+
 struct InAirComplication: View {
   @Environment(\.widgetFamily) var family
   @Environment(\.widgetRenderingMode) var renderingMode
@@ -541,11 +550,14 @@ struct InAirComplication: View {
   let lands: String
   /// the landing on the home clock with its name, "17:50 UK" (nil when it's the same as the local time)
   var home: String? = nil
+  /// minutes late, for the status colour of the plane, flight number, clock, bar and ring (Oliver 19 Dec)
+  var delay: Int? = nil
   let depart: Date
   let arrive: Date
   /// both landing times, never one alone (Oliver 19 Dec: "it should show both arrival times... also the UK time")
   private var landsLine: String { home.map { "\(lands) · \($0)" } ?? "lands \(lands)" }
   var body: some View {
+    let tint = flightStatusTint(delay: delay)
     switch family {
     case .accessoryRectangular:
       VStack(alignment: .leading, spacing: 2) {
@@ -554,28 +566,28 @@ struct InAirComplication: View {
             Image(uiImage: logo).resizable().scaledToFit().frame(height: 10)
               .padding(.horizontal, 4).padding(.vertical, 2).background(Capsule().fill(Color.white))
           }
-          Image(systemName: "airplane").font(.system(size: 11, weight: .bold)).foregroundStyle(orange)
-          Text(code.isEmpty ? "IN THE AIR" : code).font(.system(size: 11, weight: .black)).foregroundStyle(orange).lineLimit(1)
+          Image(systemName: "airplane").font(.system(size: 11, weight: .bold)).foregroundStyle(tint)
+          Text(code.isEmpty ? "IN THE AIR" : code).font(.system(size: 11, weight: .black)).foregroundStyle(tint).lineLimit(1)
           Spacer(minLength: 2)
           Text(timerInterval: Date()...max(Date(), arrive), countsDown: true).font(.system(size: 11, weight: .bold, design: .rounded)).monospacedDigit().multilineTextAlignment(.trailing).frame(maxWidth: 56)
         }
         Text("\(fromCode) → \(toCode)  \(landsLine)").font(.system(size: 12.5, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
         ProgressView(timerInterval: depart...arrive, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
-          // the one flight colour (lib/flightColors.ts): green on time
-          .progressViewStyle(.linear).tint(Color(red: 0.204, green: 0.780, blue: 0.435))
+          // the one flight colour (lib/flightColors.ts): green on time, amber late, red very late
+          .progressViewStyle(.linear).tint(tint)
       }
     case .accessoryInline:
       Label("\(code) · lands \(lands)\(home.map { " (\($0))" } ?? "")", systemImage: "airplane")
     case .accessoryCorner:
       Image(systemName: "airplane").font(.system(size: 16, weight: .bold))
-        .widgetLabel { ProgressView(timerInterval: depart...arrive, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }.tint(orange) }
+        .widgetLabel { ProgressView(timerInterval: depart...arrive, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }.tint(tint) }
     default:
       ProgressView(timerInterval: depart...arrive, countsDown: false) {
         Image(systemName: "airplane")
       } currentValueLabel: {
         Image(systemName: "airplane").font(.system(size: 13, weight: .bold))
       }
-      .progressViewStyle(.circular).tint(orange)
+      .progressViewStyle(.circular).tint(tint)
       .widgetLabel { Text(timerInterval: Date()...max(Date(), arrive), countsDown: true) }
     }
   }
@@ -595,7 +607,7 @@ struct InFlightComplication: View {
   var body: some View {
     let lands = leg.arriveLocal?.split(separator: " ").first.map(String.init) ?? ""
     InAirComplication(code: leg.flightCode, logoKey: leg.airlineLogoKey, fromCode: leg.fromCode ?? "", toCode: leg.toCode ?? "",
-                      lands: lands, home: homeLanding(leg, local: lands), depart: depart, arrive: arrive)
+                      lands: lands, home: homeLanding(leg, local: lands), delay: leg.delayMinutes, depart: depart, arrive: arrive)
   }
 }
 
@@ -1111,7 +1123,7 @@ struct FlightBoardComplicationView: View {
       // the home landing comes from the same flight in the trip's legs (the board has no home clock of its own)
       let same = (entry.snapshot?.legs ?? []).first { $0.flightCode.replacingOccurrences(of: " ", with: "") == b.flightCode.replacingOccurrences(of: " ", with: "") && $0.fromCode == b.fromCode }
       InAirComplication(code: b.flightCode, logoKey: b.airlineLogoKey, fromCode: b.fromCode, toCode: b.toCode,
-                        lands: b.arriveTime ?? "", home: homeLanding(same ?? entry.snapshot?.nextLeg, local: b.arriveTime ?? ""), depart: b.departDate, arrive: b.arriveDate)
+                        lands: b.arriveTime ?? "", home: homeLanding(same ?? entry.snapshot?.nextLeg, local: b.arriveTime ?? ""), delay: b.delayMinutes, depart: b.departDate, arrive: b.arriveDate)
     } else {
       boardBody(b, status: status, stage: stage)
     }
