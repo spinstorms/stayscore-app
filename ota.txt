@@ -747,3 +747,4 @@ Trip map: the airport-to-hotel line is orange and tappable for public transport,
 2026-12-19T12:12Z Flights: several flights per journey (connections), right slot from the airports, imports keep both flights, everywhere shows them
 2026-12-19T13:30Z Trips: every flight journey goes in its right place (Going home vs Getting there) by the airports and dates, for every trip, and wrongly placed ones move by themselves; Add a flight can start a new trip; trip weather adds connection and landing cities (Warsaw, London)
 2026-12-19T14:45Z Live Activity: a flight card Apple started by itself is taken on by the app (gate, delays, server look-ups); trip flight cards open the flight details; trip map Back to hotel and Nearby side by side and compact
+2026-12-19T14:55Z Trip map: folded screen and phones show two round icon buttons (back to hotel, around you); open screen and iPad keep the words

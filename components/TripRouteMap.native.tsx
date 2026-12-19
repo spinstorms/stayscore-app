@@ -25,11 +25,10 @@ import { brandLogoSource, currentMapBottomInset, currentMapLeadingInset, hotelLo
 import { MapKitSafeProbe, mapKitSafeArea } from './map/MapKitSafeProbe';
 import { useFocusEffect } from 'expo-router';
 import { plateBoxFor, useLogoPinIcons, type LogoPinItem } from './LogoPinIcons';
-import { BrandPlate } from './BrandPlate';
 import { countryName, flagEmoji, isoForCountry } from '../lib/regionFlags';
 import { legTimes, useHomeTimeZone } from '../lib/homeTime';
 import { applyLiveTimes, useLiveFlight } from '../lib/flightStatus';
-import { baseHotelId, type TransportLeg } from '../lib/tripExport';
+import type { TransportLeg } from '../lib/tripExport';
 import FlightTimesStrip from './FlightTimesStrip';
 import FlightPassCard from './FlightPassCard';
 import { FlipClock } from './FlipClock';
@@ -1875,44 +1874,46 @@ export function TripRouteMap({
         </Pressable>
       ) : null}
 
-      {/* side by side and small, so they don't cover the map (Oliver 19 Dec, Tromsø: the two long buttons stacked
-          over the map). The hotel button carries the hotel's own logo; the full words stay for VoiceOver. */}
-      {here && tourIdx === null && ((hereHotel && onBackToHotel) || onAroundHere) ? (
-        <View style={{ position: 'absolute', top: coverTop + 4, left: safe.left + 14, flexDirection: 'row', gap: 8, maxWidth: Math.max(200, mapSize.w - Math.max(coverRight, safe.right) - safe.left - 28) }}>
-          {hereHotel && onBackToHotel ? (
-            <Pressable
-              onPress={() => {
-                lightImpact();
-                onBackToHotel(hereHotel);
-              }}
-              accessibilityRole="button"
-              accessibilityLabel={t('Back to {hotel}', { hotel: hereHotel.name })}
-              style={({ pressed }) => [styles.backHotelBtn, styles.mapChip, { opacity: pressed ? 0.85 : 1 }]}
-            >
-              <Ionicons name="navigate" size={16} color="#FFFFFF" />
-              {brandLogoSource(hereHotel.brand, baseHotelId(hereHotel.id), true) ? (
-                <BrandPlate brand={hereHotel.brand} hotelId={baseHotelId(hereHotel.id)} height={15} maxWidth={78} />
-              ) : (
-                <Text style={styles.backHotelText} numberOfLines={1}>{t('Hotel')}</Text>
-              )}
-            </Pressable>
-          ) : null}
-          {onAroundHere ? (
-            <Pressable
-              onPress={() => {
-                lightImpact();
-                onAroundHere();
-              }}
-              accessibilityRole="button"
-              accessibilityLabel={t("What's around you")}
-              style={({ pressed }) => [styles.backHotelBtn, styles.aroundBtn, styles.mapChip, { opacity: pressed ? 0.85 : 1 }]}
-            >
-              <Ionicons name="compass" size={17} color="#FF8B5E" />
-              <Text style={styles.backHotelText} numberOfLines={1}>{t('Nearby')}</Text>
-            </Pressable>
-          ) : null}
-        </View>
-      ) : null}
+      {/* side by side, so they don't cover the map (Oliver 19 Dec, Tromsø). Folded screen and phones: two round icon
+          buttons, no words ("just the location arrow and the around you icon"). Open screen and iPad: with their words.
+          VoiceOver reads the full names either way. */}
+      {here && tourIdx === null && ((hereHotel && onBackToHotel) || onAroundHere) ? (() => {
+        const roomy = winWd >= 700;
+        return (
+          <View style={{ position: 'absolute', top: coverTop + 4, left: safe.left + 14, flexDirection: 'row', gap: 10, maxWidth: Math.max(200, mapSize.w - Math.max(coverRight, safe.right) - safe.left - 28) }}>
+            {hereHotel && onBackToHotel ? (
+              <Pressable
+                onPress={() => {
+                  lightImpact();
+                  onBackToHotel(hereHotel);
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={t('Back to {hotel}', { hotel: hereHotel.name })}
+                hitSlop={6}
+                style={({ pressed }) => [styles.backHotelBtn, roomy ? styles.mapChip : styles.mapRound, { opacity: pressed ? 0.85 : 1 }]}
+              >
+                <Ionicons name="navigate" size={roomy ? 16 : 20} color="#FFFFFF" />
+                {roomy ? <Text style={styles.backHotelText} numberOfLines={1}>{t('Back to {hotel}', { hotel: hereHotel.name })}</Text> : null}
+              </Pressable>
+            ) : null}
+            {onAroundHere ? (
+              <Pressable
+                onPress={() => {
+                  lightImpact();
+                  onAroundHere();
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={t("What's around you")}
+                hitSlop={6}
+                style={({ pressed }) => [styles.backHotelBtn, styles.aroundBtn, roomy ? styles.mapChip : styles.mapRound, { opacity: pressed ? 0.85 : 1 }]}
+              >
+                <Ionicons name="compass" size={roomy ? 17 : 22} color="#FF8B5E" />
+                {roomy ? <Text style={styles.backHotelText} numberOfLines={1}>{t("What's around you")}</Text> : null}
+              </Pressable>
+            ) : null}
+          </View>
+        );
+      })() : null}
 
       {tourIdx !== null && geoStops[tourIdx] && !glance ? (() => {
         const activeStop = geoStops[tourIdx];
@@ -2205,7 +2206,8 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 3 },
     elevation: 6,
   },
-  mapChip: { position: 'relative', height: 40, paddingHorizontal: 13, borderRadius: 20, gap: 7 },
+  mapChip: { position: 'relative', height: 42, paddingHorizontal: 14, borderRadius: 21, gap: 7, flexShrink: 1 },
+  mapRound: { position: 'relative', width: 46, height: 46, paddingHorizontal: 0, borderRadius: 23, justifyContent: 'center', gap: 0 },
   aroundBtn: { backgroundColor: 'rgba(13, 21, 28, 0.92)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' },
   backHotelText: { color: '#FFFFFF', fontSize: 16, fontWeight: '900', flexShrink: 1 },
   logoPin: {
