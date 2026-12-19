@@ -539,8 +539,12 @@ struct InAirComplication: View {
   let fromCode: String
   let toCode: String
   let lands: String
+  /// the landing on the home clock with its name, "17:50 UK" (nil when it's the same as the local time)
+  var home: String? = nil
   let depart: Date
   let arrive: Date
+  /// both landing times, never one alone (Oliver 19 Dec: "it should show both arrival times... also the UK time")
+  private var landsLine: String { home.map { "\(lands) · \($0)" } ?? "lands \(lands)" }
   var body: some View {
     switch family {
     case .accessoryRectangular:
@@ -555,13 +559,13 @@ struct InAirComplication: View {
           Spacer(minLength: 2)
           Text(timerInterval: Date()...max(Date(), arrive), countsDown: true).font(.system(size: 11, weight: .bold, design: .rounded)).monospacedDigit().multilineTextAlignment(.trailing).frame(maxWidth: 56)
         }
-        Text("\(fromCode) → \(toCode)  lands \(lands)").font(.system(size: 12.5, weight: .bold)).lineLimit(1).minimumScaleFactor(0.8)
+        Text("\(fromCode) → \(toCode)  \(landsLine)").font(.system(size: 12.5, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
         ProgressView(timerInterval: depart...arrive, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
           // the one flight colour (lib/flightColors.ts): green on time
           .progressViewStyle(.linear).tint(Color(red: 0.204, green: 0.780, blue: 0.435))
       }
     case .accessoryInline:
-      Label("\(code) · lands \(lands)", systemImage: "airplane")
+      Label("\(code) · lands \(lands)\(home.map { " (\($0))" } ?? "")", systemImage: "airplane")
     case .accessoryCorner:
       Image(systemName: "airplane").font(.system(size: 16, weight: .bold))
         .widgetLabel { ProgressView(timerInterval: depart...arrive, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }.tint(orange) }
@@ -577,14 +581,21 @@ struct InAirComplication: View {
   }
 }
 
+/// "17:50 UK": the landing on the home clock, when it differs from the local one
+func homeLanding(_ leg: WidgetFlightSnapshot?, local: String) -> String? {
+  guard let h = leg?.arriveHome?.split(separator: " ").first.map(String.init), !h.isEmpty, h != local, let name = leg?.homeName, !name.isEmpty else { return nil }
+  return "\(h) \(name)"
+}
+
 /// N95: Next leg in the air
 struct InFlightComplication: View {
   let leg: WidgetFlightSnapshot
   let depart: Date
   let arrive: Date
   var body: some View {
+    let lands = leg.arriveLocal?.split(separator: " ").first.map(String.init) ?? ""
     InAirComplication(code: leg.flightCode, logoKey: leg.airlineLogoKey, fromCode: leg.fromCode ?? "", toCode: leg.toCode ?? "",
-                      lands: leg.arriveLocal?.split(separator: " ").first.map(String.init) ?? "", depart: depart, arrive: arrive)
+                      lands: lands, home: homeLanding(leg, local: lands), depart: depart, arrive: arrive)
   }
 }
 
@@ -1097,8 +1108,10 @@ struct FlightBoardComplicationView: View {
     let stage = b.stage(at: entry.date)
     if stage == .air && b.isFlight && b.cancelled != true {
       // the same as Next leg in the air (Oliver 19 Dec)
+      // the home landing comes from the same flight in the trip's legs (the board has no home clock of its own)
+      let same = (entry.snapshot?.legs ?? []).first { $0.flightCode.replacingOccurrences(of: " ", with: "") == b.flightCode.replacingOccurrences(of: " ", with: "") && $0.fromCode == b.fromCode }
       InAirComplication(code: b.flightCode, logoKey: b.airlineLogoKey, fromCode: b.fromCode, toCode: b.toCode,
-                        lands: b.arriveTime ?? "", depart: b.departDate, arrive: b.arriveDate)
+                        lands: b.arriveTime ?? "", home: homeLanding(same ?? entry.snapshot?.nextLeg, local: b.arriveTime ?? ""), depart: b.departDate, arrive: b.arriveDate)
     } else {
       boardBody(b, status: status, stage: stage)
     }

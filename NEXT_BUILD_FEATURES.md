@@ -1,6 +1,6 @@
 # StayOdds: every feature waiting for the next build
 
-Made by `scripts/features-list.py` on 19 Dec 2026, 18:02 UTC from `scripts/verify-next-build.py`.
+Made by `scripts/features-list.py` on 19 Dec 2026, 18:05 UTC from `scripts/verify-next-build.py`.
 ✓ = the code is in this repo (checked now). Nothing here is built until Oliver says go; run the check before any build.
 Already built? = checked against the code of the latest builds (iPhone 1.3.9 on the App Store, Android 1.3.9 (20) in closed testing, both from 17f8b2f). Items marked ✓ there are in people's hands already and must not be redone; only **new** items (and any ✗) are for the next build.
 Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.md under the same number.
@@ -51,7 +51,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 - **N174** ✓ code written · Android: Wear OS: We're delayed (+15/+30/+60, Clear) on the Travel page, like the Apple Watch N170: moves the watch, tiles and complications at once, kept across syncs, sent to the phone over the Data Layer and taken by takeWatchDelay (Oliver 18 Dec)
 - **N175** ✓ code written · iPhone: Flight Board widget follows the Lock Screen card too (N171 only did Next Leg): delay, new departure and landing, gate, terminals, belt and cancellation from the pushed Live Activity state (Oliver 18 Dec)
 - **N176** ✓ code written · iPhone / Watch: Watches say "Running late? Set a delay" instead of "We're delayed", which read as if the flight was late (Apple Watch and Wear OS, all languages; Oliver 19 Dec)
-- **N177** ✓ code written · iPhone / Watch: In the air, the Next leg and Flight board complications show exactly the same thing on Apple Watch and Wear OS: a small plane (plus the airline logo on full-colour Apple Watch faces), flight number, time left counting down, route with landing time and the progress bar (Oliver 19 Dec, LO 492)
+- **N177** ✓ code written · iPhone / Watch: In the air, the Next leg and Flight board complications show exactly the same thing on Apple Watch and Wear OS: a small plane (plus the airline logo on full-colour Apple Watch faces), flight number, time left counting down, route with BOTH landing times (destination local and home clock, e.g. 18:50 · 17:50 UK) and the progress bar (Oliver 19 Dec, LO 492)
 
 ## Every item, with what is already built
 
@@ -232,7 +232,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N174 | Wear OS: We're delayed (+15/+30/+60, Clear) on the Travel page, like the Apple Watch N170: moves the watch, tiles and complications at once, kept across syncs, sent to the phone over the Data Layer and taken by takeWatchDelay (Oliver 18 Dec) | Android | ✓ | **new for Android** |
 | N175 | Flight Board widget follows the Lock Screen card too (N171 only did Next Leg): delay, new departure and landing, gate, terminals, belt and cancellation from the pushed Live Activity state (Oliver 18 Dec) | iPhone | ✓ | **new** |
 | N176 | Watches say "Running late? Set a delay" instead of "We're delayed", which read as if the flight was late (Apple Watch and Wear OS, all languages; Oliver 19 Dec) | iPhone / Watch | ✓ | **new** |
-| N177 | In the air, the Next leg and Flight board complications show exactly the same thing on Apple Watch and Wear OS: a small plane (plus the airline logo on full-colour Apple Watch faces), flight number, time left counting down, route with landing time and the progress bar (Oliver 19 Dec, LO 492) | iPhone / Watch | ✓ | **new** |
+| N177 | In the air, the Next leg and Flight board complications show exactly the same thing on Apple Watch and Wear OS: a small plane (plus the airline logo on full-colour Apple Watch faces), flight number, time left counting down, route with BOTH landing times (destination local and home clock, e.g. 18:50 · 17:50 UK) and the progress bar (Oliver 19 Dec, LO 492) | iPhone / Watch | ✓ | **new** |
 
 ## Already on phones by update (switch fully on with the build where noted)
 

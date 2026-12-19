@@ -71,9 +71,11 @@ class NextLegComplicationService : StayComplication() {
         val pic = snap?.upcomingTrip?.cover
         if (leg != null && dep != null && arr != null && arr > dep && now >= dep && now < arr) {
             val lands = leg.arriveLocal?.substringBefore(" ") ?: ""
+            // both landing times: the destination's and the home clock's (Oliver 19 Dec)
+            val home = homeLanding(leg, lands)
             return Spec(
                 short = countdown(arr, style = TimeDifferenceStyle.SHORT_SINGLE_UNIT), shortTitle = plain(t(R.string.c_lands)),
-                long = countdown(arr, "${leg.fromCode ?: ""} → ${leg.toCode ?: ""} " + t(R.string.lands_x, lands) + " · " + t(R.string.c_t_left)), longTitle = plain(leg.flightCode.ifBlank { t(R.string.st_in_air) }),
+                long = countdown(arr, "${leg.fromCode ?: ""} → ${leg.toCode ?: ""} " + t(R.string.lands_x, lands) + (home?.let { " · $it" } ?: "") + " · " + t(R.string.c_t_left)), longTitle = plain(leg.flightCode.ifBlank { t(R.string.st_in_air) }),
                 description = "${leg.flightCode}, " + t(R.string.st_in_air) + ", " + t(R.string.lands_x, lands), icon = R.drawable.ic_plane, pic = pic,
                 ring = Ring((now - dep) / 60_000f, 0f, (arr - dep) / 60_000f, intArrayOf(GREEN.toInt()), dep, arr), ringText = countdown(arr, style = TimeDifferenceStyle.SHORT_SINGLE_UNIT),
             )
@@ -182,13 +184,17 @@ class FlightBoardComplicationService : StayComplication() {
         return when (stage) {
             // in the air exactly what Next leg shows (Oliver 19 Dec: both the same when flying, a little plane and the
             // time left), so nobody wonders which one is right; mirrors the Apple Watch's InAirComplication
-            Stage.AIR -> if (b.isFlight) Spec(
+            Stage.AIR -> if (b.isFlight) {
+              val same = snap?.legs?.firstOrNull { it.flightCode.replace(" ", "") == b.flightCode.replace(" ", "") && it.fromCode == b.fromCode }
+              val home = homeLanding(same ?: snap?.nextLeg(now), b.arriveTime ?: "")
+              Spec(
                 short = countdown(b.arriveMs, style = TimeDifferenceStyle.SHORT_SINGLE_UNIT), shortTitle = plain(t(R.string.c_lands)),
-                long = countdown(b.arriveMs, "${b.fromCode} → ${b.toCode} " + t(R.string.lands_x, b.arriveTime ?: "") + " · " + t(R.string.c_t_left)), longTitle = plain(b.flightCode.ifBlank { t(R.string.st_in_air) }),
+                long = countdown(b.arriveMs, "${b.fromCode} → ${b.toCode} " + t(R.string.lands_x, b.arriveTime ?: "") + (home?.let { " · $it" } ?: "") + " · " + t(R.string.c_t_left)), longTitle = plain(b.flightCode.ifBlank { t(R.string.st_in_air) }),
                 description = "${b.flightCode}, " + t(R.string.st_in_air) + ", " + t(R.string.lands_x, b.arriveTime ?: ""), icon = R.drawable.ic_plane, pic = pic,
                 ring = Ring((now - b.departMs) / 60_000f, 0f, (b.arriveMs - b.departMs) / 60_000f, intArrayOf(GREEN.toInt()), b.departMs, b.arriveMs),
                 ringText = countdown(b.arriveMs, style = TimeDifferenceStyle.SHORT_SINGLE_UNIT),
-            ) else Spec(
+              )
+            } else Spec(
                 short = countdown(b.arriveMs, style = TimeDifferenceStyle.SHORT_SINGLE_UNIT), shortTitle = plain(t(R.string.c_arrives)),
                 long = countdown(b.arriveMs, "$route · " + t(R.string.c_t_left)), longTitle = plain("${b.flightCode} · ${st.words}"),
                 description = "${b.flightCode} ${st.words}, " + t(R.string.lands_x, b.arriveTime ?: ""), icon = st.icon, pic = pic,
@@ -295,4 +301,11 @@ class PackingComplicationService : StayComplication() {
             goal = p.done.toFloat() to maxOf(1, p.total).toFloat(),
         )
     }
+}
+
+/** "17:50 UK": the landing on the home clock (the app's home time zone), when it differs from the local landing time */
+fun homeLanding(leg: Leg?, local: String): String? {
+    val h = leg?.arriveHome?.substringBefore(" ")?.takeIf { it.isNotBlank() } ?: return null
+    val name = leg.homeName?.takeIf { it.isNotBlank() } ?: return null
+    return if (h == local) null else "$h $name"
 }
