@@ -1275,6 +1275,9 @@ private struct FlightJourneyLockScreen: View {
       } else {
         JHero("WELCOME TO", m.a.toCity ?? m.a.toCode ?? "", size: 34) {
           if !m.arriveClock.isEmpty { (Text("Landed ") + Text(m.arriveClock).foregroundColor(.white).bold()) }
+          // home's clock on its own line, not in a grey box with nothing beside it (Oliver 19 Dec, Warsaw: "a lot of
+          // empty space... might look better without the grey shaded area")
+          if let home = m.homeClockIfDifferent { (Text("At home ") + Text(home).foregroundColor(.white).bold()) }
           if m.hasWx { m.wxLine }
           else if let t = m.s.arriveTerminal { (Text("Terminal ") + Text(t).foregroundColor(.white).bold()) }
         }
@@ -1310,7 +1313,8 @@ private struct FlightJourneyLockScreen: View {
         if let hotel = m.a.hotelName { JTile("Your hotel") { JText(hotel) } }
         if let odds = m.s.stayOdds { JTile("StayOdds") { JText("\(odds)%", tint: LiveBrand.apricot) } }
         if let belt = m.s.baggage { JTile("Belt") { JText(belt) } }
-        else if let home = m.homeClockIfDifferent { JTile("At home") { JText(home) } }
+        // with a belt the hero is BAGS, so home's clock stays here; without one it's in the hero's lines
+        if m.s.baggage != nil, let home = m.homeClockIfDifferent { JTile("At home") { JText(home) } }
       } else {
         JTile("Terminal") { JText(m.a.terminal ?? "—") }
         if !(m.phase == "boarding" && m.s.gate != nil) || m.isDelayed || m.isCancelled {

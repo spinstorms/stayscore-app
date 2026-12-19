@@ -75,9 +75,24 @@ export async function startNextFlightLive(opts: { auto?: boolean } = {}): Promis
         const sameLeg = cur?.mode === 'flight' && cur.fromCode === best.leg.fromCode && cur.flightDate === best.leg.date;
         // a card Apple started by itself (push-to-start) for this flight: the app has no payload for it (or an old
         // flight's), so nothing fed it the gate. Take it on instead of leaving it (Oliver 19 Dec, LO 492 "Gate –").
-        if (!sameLeg && (!cur || cur.mode === 'flight') && best.dep - now < 12 * 3600000) {
+        // Only when the app knows of no card that could still be showing: none saved, or one for a flight that ended
+        // 6+ hours ago. A card's flight number and airports are fixed when it starts, so taking on the card of a
+        // flight that has just landed would mix two flights on one card.
+        const curOver = cur?.mode === 'flight' && (cur.arriveAtMs ?? (cur.departAtMs ?? 0) + 3 * 3600000) < now - 6 * 3600000;
+        if (!sameLeg && (!cur || curOver) && best.dep - now < 12 * 3600000) {
           const { adoptRunningFlightLive } = require('./widgetSync') as typeof import('./widgetSync');
           return adoptRunningFlightLive(await flightLivePayload(best.leg, names[best.tripId] || 'Your trip', best.hotelId, best.dep, best.arr, home));
+        }
+        // a connection: the card of the flight that just landed makes way for the next flight's card (gate, departure,
+        // countdown), as soon as that flight has landed (Oliver 19 Dec in Warsaw: "we have another leg, it should be
+        // showing more information about the other leg")
+        const curLanded = cur?.mode === 'flight' && !sameLeg && (cur.phase === 'landed' || (cur.arriveAtMs != null && cur.arriveAtMs <= now));
+        if (curLanded) {
+          const { endTripLiveActivity } = require('./widgetSync') as typeof import('./widgetSync');
+          await endTripLiveActivity().catch(() => false);
+          const ok = await startNextFlightLive();
+          if (ok) await AsyncStorage.setItem(`liveFlightAuto:${best.leg.carrier || ''}:${best.leg.date || ''}:${best.leg.fromCode || ''}`, '1').catch(() => undefined);
+          return ok;
         }
         const stale =
           sameLeg &&

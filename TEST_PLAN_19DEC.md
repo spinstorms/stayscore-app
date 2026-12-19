@@ -95,6 +95,12 @@ Files: `targets/watch-widgets/StayOddsWatchWidgets.swift` (`InAirComplication`, 
 - [ ] These are complications only: the Live Activity (Lock Screen card, Dynamic Island, the Watch Smart Stack copy of the card) is untouched.
 - [ ] Both update over plane messaging Wi-Fi: check how pushed times reach the watch (N170 manual delay, N171/N175 Live Activity card store on the phone). Both complications read the same `SnapshotStore`, so a fix must reach that store; if the watch can't get pushed times while the phone app sleeps, find the free route (WidgetKit push on watchOS, or the phone forwarding the Live Activity push) and add it to the next build.
 
+## 13. Connections on the Lock Screen card (OTA) and the landed card (NEXT BUILD N178)
+Files: `lib/liveFlight.ts` (auto path), `targets/widgets/StayOddsLiveActivity.swift` (landed hero).
+- [ ] TOS → WAW → LHR: once LO 492 has landed, opening the app ends its card and starts LO 1285's (departs, terminal, gate, countdown). Also check the server/push-to-start side when the app stays closed after landing; add a server rule if the next card doesn't appear.
+- [ ] The take-over fix (section 4) never puts one flight's times on another flight's card: it only runs when the app knows of no card, or of one for a flight that ended 6+ hours ago.
+- [ ] N178: landed card without a belt shows "Landed 18:50 / At home 17:50 / weather or terminal" beside Welcome to Warsaw, no lone grey box. With a belt, the BAGS hero keeps its tiles.
+
 ## Not done yet (ideas waiting for Oliver)
 Oliver (19 Dec): no total redesign. The current Live Activity, Dynamic Island and widgets work; only small changes. Check everything in the simulator before suggesting more.
 - Live Activity Lock Screen card redesign: mockups in the "StayOdds Live Activity redesign" canvas (plain LOT-style
