@@ -83,9 +83,14 @@ Files: `components/OfflineRouteMap.tsx` (PanResponder pinch/drag, `zoom`, `follo
 - [ ] Airplane mode, flight board: pinch zooms, drag pans, + / − and the follow button work and recentre.
 - [ ] Long-press any rail button shows its label for about 2 seconds.
 
-## 12. Watch complications (NEXT BUILD N177)
-- [ ] Apple Watch in the air: Next leg = airline logo + countdown + progress bar; Flight board = logo + status, times, "Lands in" clock + arrival terminal.
-- [ ] Wear OS in the air: Flight board long text "Lands in …" (+ T terminal), Next leg keeps route + time left.
+## 12. Watch complications in the air (NEXT BUILD N177)
+Oliver's call (19 Dec): keep both complications (Next leg = whole journey incl. boats/trains and the hotel after
+landing; Flight board = one flight's gate, delays and belt), but when flying they show exactly the same thing.
+Files: `targets/watch-widgets/StayOddsWatchWidgets.swift` (`InAirComplication`, used by Next leg and Flight board),
+`targets/wear/src/main/java/com/stayodds/app/wear/ComplicationServices.kt` (Flight board AIR = Next leg AIR).
+- [ ] Apple Watch, every family (rectangular, circular, corner, inline): Next leg and Flight board identical in the air: airline logo (full-colour faces) + small plane, flight number, time left counting down, "TOS → WAW lands 18:50", progress bar.
+- [ ] Wear OS: same for both (plane icon, time left, route + landing time, green ring).
+- [ ] Both update over plane messaging Wi-Fi: check how pushed times reach the watch (N170 manual delay, N171/N175 Live Activity card store on the phone). Both complications read the same `SnapshotStore`, so a fix must reach that store; if the watch can't get pushed times while the phone app sleeps, find the free route (WidgetKit push on watchOS, or the phone forwarding the Live Activity push) and add it to the next build.
 
 ## Not done yet (ideas waiting for Oliver)
 - Live Activity Lock Screen card redesign: mockups in the "StayOdds Live Activity redesign" canvas (plain LOT-style

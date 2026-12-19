@@ -180,11 +180,17 @@ class FlightBoardComplicationService : StayComplication() {
         val route = "${b.fromCode} ${b.departTime ?: ""} → ${b.toCode} ${b.arriveTime ?: ""}".replace("  ", " ")
         val pic = b.pic
         return when (stage) {
-            Stage.AIR -> Spec(
-                short = countdown(b.arriveMs, style = TimeDifferenceStyle.SHORT_SINGLE_UNIT), shortTitle = plain(t(if (b.isFlight) R.string.c_lands else R.string.c_arrives)),
-                // the board is a clock and the facts, the Next leg the route and progress, so the two differ in the air
-                // (Oliver 19 Dec, mirrors the Apple Watch N177)
-                long = countdown(b.arriveMs, t(R.string.c_lands_in_t) + (b.arriveTerminal?.let { " · T$it" } ?: " · ${b.toCode} ${b.arriveTime ?: ""}".trimEnd())), longTitle = plain("${b.flightCode} · ${st.words}"),
+            // in the air exactly what Next leg shows (Oliver 19 Dec: both the same when flying, a little plane and the
+            // time left), so nobody wonders which one is right; mirrors the Apple Watch's InAirComplication
+            Stage.AIR -> if (b.isFlight) Spec(
+                short = countdown(b.arriveMs, style = TimeDifferenceStyle.SHORT_SINGLE_UNIT), shortTitle = plain(t(R.string.c_lands)),
+                long = countdown(b.arriveMs, "${b.fromCode} → ${b.toCode} " + t(R.string.lands_x, b.arriveTime ?: "") + " · " + t(R.string.c_t_left)), longTitle = plain(b.flightCode.ifBlank { t(R.string.st_in_air) }),
+                description = "${b.flightCode}, " + t(R.string.st_in_air) + ", " + t(R.string.lands_x, b.arriveTime ?: ""), icon = R.drawable.ic_plane, pic = pic,
+                ring = Ring((now - b.departMs) / 60_000f, 0f, (b.arriveMs - b.departMs) / 60_000f, intArrayOf(GREEN.toInt()), b.departMs, b.arriveMs),
+                ringText = countdown(b.arriveMs, style = TimeDifferenceStyle.SHORT_SINGLE_UNIT),
+            ) else Spec(
+                short = countdown(b.arriveMs, style = TimeDifferenceStyle.SHORT_SINGLE_UNIT), shortTitle = plain(t(R.string.c_arrives)),
+                long = countdown(b.arriveMs, "$route · " + t(R.string.c_t_left)), longTitle = plain("${b.flightCode} · ${st.words}"),
                 description = "${b.flightCode} ${st.words}, " + t(R.string.lands_x, b.arriveTime ?: ""), icon = st.icon, pic = pic,
                 ring = Ring((now - b.departMs) / 60_000f, 0f, (b.arriveMs - b.departMs) / 60_000f, intArrayOf(GREEN.toInt()), b.departMs, b.arriveMs),
                 ringText = countdown(b.arriveMs, style = TimeDifferenceStyle.SHORT_SINGLE_UNIT),

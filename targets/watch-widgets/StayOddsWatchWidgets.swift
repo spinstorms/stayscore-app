@@ -527,11 +527,18 @@ struct NextLegComplicationView: View {
   }
 }
 
-/// N95: in the air. The bar and ring are Apple's timer progress views, so they move on their own all flight.
-struct InFlightComplication: View {
+/// In the air, Next leg and Flight board show exactly the same thing, so nobody wonders which is right (Oliver 19 Dec on
+/// LO 492: "they should both show the same information when flying... a little airplane... the time left"): the airline
+/// logo (full colour) and a small plane, the flight number, the time left counting down, the route with the landing time
+/// and the progress bar. The bar, ring and clock are Apple's timer views, so they move on their own all flight.
+struct InAirComplication: View {
   @Environment(\.widgetFamily) var family
   @Environment(\.widgetRenderingMode) var renderingMode
-  let leg: WidgetFlightSnapshot
+  let code: String
+  let logoKey: String?
+  let fromCode: String
+  let toCode: String
+  let lands: String
   let depart: Date
   let arrive: Date
   var body: some View {
@@ -539,24 +546,22 @@ struct InFlightComplication: View {
     case .accessoryRectangular:
       VStack(alignment: .leading, spacing: 2) {
         HStack(spacing: 4) {
-          // the airline's logo on full-colour faces, like the Flight board (Oliver 19 Dec on LO 492: "I like the airline logo")
-          if renderingMode == .fullColor, let logo = WatchPhotos.logo(leg.airlineLogoKey) {
+          if renderingMode == .fullColor, let logo = WatchPhotos.logo(logoKey) {
             Image(uiImage: logo).resizable().scaledToFit().frame(height: 10)
               .padding(.horizontal, 4).padding(.vertical, 2).background(Capsule().fill(Color.white))
-          } else {
-            Image(systemName: "airplane").font(.system(size: 11, weight: .bold)).foregroundStyle(orange)
           }
-          Text(leg.flightCode.isEmpty ? "IN THE AIR" : leg.flightCode).font(.system(size: 11, weight: .black)).foregroundStyle(orange).lineLimit(1)
+          Image(systemName: "airplane").font(.system(size: 11, weight: .bold)).foregroundStyle(orange)
+          Text(code.isEmpty ? "IN THE AIR" : code).font(.system(size: 11, weight: .black)).foregroundStyle(orange).lineLimit(1)
           Spacer(minLength: 2)
           Text(timerInterval: Date()...max(Date(), arrive), countsDown: true).font(.system(size: 11, weight: .bold, design: .rounded)).monospacedDigit().multilineTextAlignment(.trailing).frame(maxWidth: 56)
         }
-        Text("\(leg.fromCode ?? "") → \(leg.toCode ?? "")  lands \(leg.arriveLocal?.split(separator: " ").first.map(String.init) ?? "")").font(.system(size: 12.5, weight: .bold)).lineLimit(1).minimumScaleFactor(0.8)
+        Text("\(fromCode) → \(toCode)  lands \(lands)").font(.system(size: 12.5, weight: .bold)).lineLimit(1).minimumScaleFactor(0.8)
         ProgressView(timerInterval: depart...arrive, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
           // the one flight colour (lib/flightColors.ts): green on time
           .progressViewStyle(.linear).tint(Color(red: 0.204, green: 0.780, blue: 0.435))
       }
     case .accessoryInline:
-      Label("\(leg.flightCode) · lands \(leg.arriveLocal?.split(separator: " ").first.map(String.init) ?? "")", systemImage: "airplane")
+      Label("\(code) · lands \(lands)", systemImage: "airplane")
     case .accessoryCorner:
       Image(systemName: "airplane").font(.system(size: 16, weight: .bold))
         .widgetLabel { ProgressView(timerInterval: depart...arrive, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }.tint(orange) }
@@ -569,6 +574,17 @@ struct InFlightComplication: View {
       .progressViewStyle(.circular).tint(orange)
       .widgetLabel { Text(timerInterval: Date()...max(Date(), arrive), countsDown: true) }
     }
+  }
+}
+
+/// N95: Next leg in the air
+struct InFlightComplication: View {
+  let leg: WidgetFlightSnapshot
+  let depart: Date
+  let arrive: Date
+  var body: some View {
+    InAirComplication(code: leg.flightCode, logoKey: leg.airlineLogoKey, fromCode: leg.fromCode ?? "", toCode: leg.toCode ?? "",
+                      lands: leg.arriveLocal?.split(separator: " ").first.map(String.init) ?? "", depart: depart, arrive: arrive)
   }
 }
 
@@ -1079,6 +1095,16 @@ struct FlightBoardComplicationView: View {
 
   @ViewBuilder private func board(_ b: WidgetFlightBoard, status: BoardStatus) -> some View {
     let stage = b.stage(at: entry.date)
+    if stage == .air && b.isFlight && b.cancelled != true {
+      // the same as Next leg in the air (Oliver 19 Dec)
+      InAirComplication(code: b.flightCode, logoKey: b.airlineLogoKey, fromCode: b.fromCode, toCode: b.toCode,
+                        lands: b.arriveTime ?? "", depart: b.departDate, arrive: b.arriveDate)
+    } else {
+      boardBody(b, status: status, stage: stage)
+    }
+  }
+
+  @ViewBuilder private func boardBody(_ b: WidgetFlightBoard, status: BoardStatus, stage: WidgetFlightBoard.Stage) -> some View {
     let gate = b.gate.map { "Gate \($0)" }
     switch family {
     case .accessoryRectangular:
@@ -1097,18 +1123,8 @@ struct FlightBoardComplicationView: View {
         Text("\(b.fromCode) \(b.departTime ?? "")  →  \(b.toCode) \(b.arriveTime ?? "")")
           .font(.system(size: 13, weight: .bold, design: .rounded)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.8)
         if stage == .air {
-          // the board is the facts and a clock, the Next leg the progress bar, so the two don't look the same
-          // (Oliver 19 Dec: "they seem like replications of each other... there should def be a clock on it")
-          HStack(spacing: 4) {
-            Text(b.isFlight ? "Lands in" : "Arrives in").font(.system(size: 11.5, weight: .semibold)).foregroundStyle(.secondary)
-            Text(timerInterval: Date()...max(Date(), b.arriveDate), countsDown: true)
-              .font(.system(size: 13, weight: .heavy, design: .rounded)).monospacedDigit().foregroundStyle(boardGreen).widgetAccentable()
-              .frame(maxWidth: 62, alignment: .leading)
-            Spacer(minLength: 2)
-            if let t = b.arriveTerminal, !t.isEmpty {
-              Text("T\(t)").font(.system(size: 11.5, weight: .bold)).foregroundStyle(.secondary).lineLimit(1)
-            }
-          }
+          ProgressView(timerInterval: b.departDate...b.arriveDate, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
+            .progressViewStyle(.linear).tint(boardGreen)
         } else {
           FitLine(text: detail(b, stage: stage, gate: gate), weight: .semibold).foregroundStyle(.secondary)
         }
