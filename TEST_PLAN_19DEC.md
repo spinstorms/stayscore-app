@@ -101,6 +101,12 @@ Files: `lib/liveFlight.ts` (auto path), `targets/widgets/StayOddsLiveActivity.sw
 - [ ] The take-over fix (section 4) never puts one flight's times on another flight's card: it only runs when the app knows of no card, or of one for a flight that ended 6+ hours ago.
 - [ ] N178: landed card without a belt shows "Landed 18:50 / At home 17:50 / weather or terminal" beside Welcome to Warsaw, no lone grey box. With a belt, the BAGS hero keeps its tiles.
 
+## 14. Flight cards in the trip and Your bags (OTA)
+Files: `components/trips/TripFlightCard.tsx` (new), `components/TripsBuilderScreen.tsx` (`renderLegRow`), `components/TripBagsCard.tsx`, `lib/tripBags.ts` (`bagJourney`, connection-aware `nextBagFlight`).
+- [ ] Trip area: every flight with a number shows as the dark airline-logo card (one per flight; LO 492 and LO 1285 as two cards under "GOING HOME · 19 DEC"), status dot in the flight colour, tap opens Flights. "Connection" and "Change" buttons work; swipe to remove still works. Legs without a flight number (boats, drives, flights with no number) keep the old slim row.
+- [ ] Your bags: shows the whole journey's flights (LO 492 and LO 1285). After landing at a connection the bag reminder follows the next flight; "Landed? Check your bags" is for the final landing.
+- [ ] Phone, Duo folded/open, iPad, Android, Pixel Fold, light and dark mode.
+
 ## Not done yet (ideas waiting for Oliver)
 Oliver (19 Dec): no total redesign. The current Live Activity, Dynamic Island and widgets work; only small changes. Check everything in the simulator before suggesting more.
 - Live Activity Lock Screen card redesign: mockups in the "StayOdds Live Activity redesign" canvas (plain LOT-style

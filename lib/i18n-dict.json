@@ -48306,5 +48306,44 @@
   "fa": "با شماره پرواز و زمان‌های رزرو اضافه کنید",
   "zh-Hans": "用航班号和预订时间添加",
   "ko": "항공편 번호와 예약 시간으로 추가"
+ },
+ "Connection": {
+  "es": "Conexión",
+  "pt-BR": "Conexão",
+  "fr": "Correspondance",
+  "de": "Anschluss",
+  "it": "Coincidenza",
+  "ar": "رحلة ربط",
+  "ja": "乗り継ぎ",
+  "id": "Transit",
+  "fa": "پرواز اتصالی",
+  "zh-Hans": "转机",
+  "ko": "연결편"
+ },
+ "Departs {time}": {
+  "es": "Sale a las {time}",
+  "pt-BR": "Parte às {time}",
+  "fr": "Départ {time}",
+  "de": "Abflug {time}",
+  "it": "Parte alle {time}",
+  "ar": "يغادر {time}",
+  "ja": "{time} 出発",
+  "id": "Berangkat {time}",
+  "fa": "حرکت {time}",
+  "zh-Hans": "{time} 出发",
+  "ko": "{time} 출발"
+ },
+ "Departs {time} · {n} min late": {
+  "es": "Sale a las {time} · {n} min tarde",
+  "pt-BR": "Parte às {time} · {n} min atrasado",
+  "fr": "Départ {time} · {n} min de retard",
+  "de": "Abflug {time} · {n} Min. später",
+  "it": "Parte alle {time} · {n} min di ritardo",
+  "ar": "يغادر {time} · تأخير {n} د",
+  "ja": "{time} 出発 · {n}分遅れ",
+  "id": "Berangkat {time} · terlambat {n} mnt",
+  "fa": "حرکت {time} · {n} دقیقه تأخیر",
+  "zh-Hans": "{time} 出发 · 晚 {n} 分钟",
+  "ko": "{time} 출발 · {n}분 지연"
  }
 }

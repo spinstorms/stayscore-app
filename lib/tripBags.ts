@@ -191,33 +191,61 @@ export async function loadTripFlights(tripId: string): Promise<BagFlight[]> {
   }
 }
 
+type Timed = { f: BagFlight; lt: ReturnType<typeof legTimes> };
+const fromOf = (x: Timed) => (x.f.fromCode || x.f.leg.fromCode || '').toUpperCase();
+const toOf = (x: Timed) => (x.f.toCode || x.f.leg.toCode || '').toUpperCase();
+const depOf = (x: Timed) => x.lt.depart?.getTime() ?? Date.parse(`${x.f.leg.date || '9999-12-31'}T12:00:00`);
+const arrOf = (x: Timed) => x.lt.arrive?.getTime() ?? depOf(x) + 3 * 3600000;
+/** b is a connection after a: it leaves from where a lands, within a day */
+const connects = (a: Timed, b: Timed) => !!toOf(a) && toOf(a) === fromOf(b) && depOf(b) >= arrOf(a) - 3600000 && depOf(b) - arrOf(a) < 24 * 3600000;
+
+function asNext(x: Timed): NextBagFlight {
+  const from = x.f.fromCode || x.f.leg.fromCode || '';
+  const to = x.f.toCode || x.f.leg.toCode || '';
+  const route = from && to ? `${from} → ${to}` : from || to;
+  const label = [x.f.leg.carrier?.trim(), route].filter(Boolean).join(' · ');
+  return { leg: x.f.leg, fromCode: from, toCode: to, depart: x.lt.depart, arrive: x.lt.arrive, arrivePlace: x.lt.arrivePlace, arriveLocal: x.lt.arriveHHMM, label };
+}
+
+function timedFlights(flights: BagFlight[], homeZone: string): Timed[] {
+  return flights
+    .map((f) => ({ f, lt: legTimes({ ...f.leg, fromCode: f.fromCode || f.leg.fromCode, toCode: f.toCode || f.leg.toCode }, homeZone) }))
+    .sort((a, b) => depOf(a) - depOf(b));
+}
+
+/** index of the flight the bags are on now (see nextBagFlight), or -1 */
+function currentIndex(timed: Timed[], now: number): number {
+  return timed.findIndex((x, i) => {
+    const keep = x.lt.arrive ? x.lt.arrive.getTime() + 6 * 3600000 > now : x.lt.depart ? x.lt.depart.getTime() + 3 * 3600000 > now : x.f.leg.date ? x.f.leg.date >= isoDay(new Date(now)) : false;
+    if (!keep) return false;
+    // landed at a connection: the bags go on with the next flight (Oliver 19 Dec in Warsaw: LO 1285 to Heathrow was
+    // missing while the card still showed the landed LO 492)
+    const next = timed[i + 1];
+    if (x.lt.arrive && x.lt.arrive.getTime() <= now && next && connects(x, next)) return false;
+    return true;
+  });
+}
+
 /**
  * The flight the bags are on: the one in the air or still to land (kept until 6 hours after landing, so the
- * "Landed?" line stays while you wait at the belt), else the next one to leave.
+ * "Landed?" line stays while you wait at the belt, unless it was a connection), else the next one to leave.
  */
 export function nextBagFlight(flights: BagFlight[], homeZone: string, now = Date.now()): NextBagFlight | null {
-  const timed = flights
-    .map((f) => {
-      const lt = legTimes({ ...f.leg, fromCode: f.fromCode || f.leg.fromCode, toCode: f.toCode || f.leg.toCode }, homeZone);
-      return { f, lt };
-    })
-    .filter(({ f, lt }) => {
-      if (lt.arrive) return lt.arrive.getTime() + 6 * 3600000 > now;
-      if (lt.depart) return lt.depart.getTime() + 3 * 3600000 > now;
-      return f.leg.date ? f.leg.date >= isoDay(new Date(now)) : false;
-    })
-    .sort((a, b) => {
-      const ta = a.lt.depart?.getTime() ?? Date.parse(`${a.f.leg.date || '9999-12-31'}T12:00:00`);
-      const tb = b.lt.depart?.getTime() ?? Date.parse(`${b.f.leg.date || '9999-12-31'}T12:00:00`);
-      return ta - tb;
-    });
-  const hit = timed[0];
-  if (!hit) return null;
-  const from = hit.f.fromCode || hit.f.leg.fromCode || '';
-  const to = hit.f.toCode || hit.f.leg.toCode || '';
-  const route = from && to ? `${from} → ${to}` : from || to;
-  const label = [hit.f.leg.carrier?.trim(), route].filter(Boolean).join(' · ');
-  return { leg: hit.f.leg, fromCode: from, toCode: to, depart: hit.lt.depart, arrive: hit.lt.arrive, arrivePlace: hit.lt.arrivePlace, arriveLocal: hit.lt.arriveHHMM, label };
+  const timed = timedFlights(flights, homeZone);
+  const i = currentIndex(timed, now);
+  return i < 0 ? null : asNext(timed[i]);
+}
+
+/** Every flight of the journey the bags are on, connections included, in order (TOS → WAW, then WAW → LHR). */
+export function bagJourney(flights: BagFlight[], homeZone: string, now = Date.now()): NextBagFlight[] {
+  const timed = timedFlights(flights, homeZone);
+  const i = currentIndex(timed, now);
+  if (i < 0) return [];
+  let lo = i;
+  let hi = i;
+  while (lo > 0 && connects(timed[lo - 1], timed[lo])) lo--;
+  while (hi < timed.length - 1 && connects(timed[hi], timed[hi + 1])) hi++;
+  return timed.slice(lo, hi + 1).map(asNext);
 }
 
 /** Landing day: the flight lands today (phone's clock) or landed in the last 6 hours. */

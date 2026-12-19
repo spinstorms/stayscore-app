@@ -21,6 +21,7 @@ import {
   linkDaysLeft,
   loadTripFlights,
   newBagId,
+  bagJourney,
   nextBagFlight,
   openFinder,
   removeTripBag,
@@ -34,6 +35,7 @@ import {
   type TripBag,
 } from '../lib/tripBags';
 import { Text, TextInput } from '../lib/TText';
+import { TripFlightCard } from './trips/TripFlightCard';
 import { tripCardColors, type TripCardColors } from './trips/tripCardColors';
 
 const ORANGE = '#E8501A';
@@ -96,6 +98,7 @@ export function TripBagsCard({
 
   const allFlights = flights ?? stored;
   const flight = useMemo(() => nextBagFlight(allFlights, homeZone, now), [allFlights, homeZone, now]);
+  const journey = useMemo(() => bagJourney(allFlights, homeZone, now), [allFlights, homeZone, now]);
   const landingDay = isLandingDay(flight, now);
   const landed = hasLanded(flight, now);
   const finder = finderName();
@@ -158,43 +161,21 @@ export function TripBagsCard({
         </Pressable>
       </View>
 
-      {/* the flight the bags are on */}
-      {flight && bags.length ? (
-        // tap for the flight's details, like every flight card in a trip (Oliver 19 Dec, on LO 492: "I should be able to
-        // click on the flight card in trips and go to the flight details")
-        <Pressable
-          onPress={() => {
-            lightImpact();
-            router.push({ pathname: '/flights', params: { carrier: flight.leg.carrier || '', date: flight.leg.date || '' } } as never);
-          }}
-          accessibilityRole="button"
-          accessibilityLabel={flight.label}
-          accessibilityHint={t('Opens the flight details')}
-          style={({ pressed }) => ({ marginTop: 14, backgroundColor: c.nextBg, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 11, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: pressed ? 0.8 : 1 })}
-        >
-          <View style={{ backgroundColor: '#FFFFFF', borderRadius: 9, height: 34, minWidth: 34, paddingHorizontal: airline ? 8 : 0, alignItems: 'center', justifyContent: 'center' }}>
-            {airline ? (
-              <Image source={airline.src} style={{ height: 20, width: Math.min(20 * airline.ratio, 84) }} resizeMode="contain" />
-            ) : (
-              <Ionicons name="airplane" size={18} color={c.nextBg} />
-            )}
-          </View>
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={{ color: c.nextInk, fontSize: 16, fontWeight: '800' }} numberOfLines={2}>
-              {flight.label}
-            </Text>
-            {flight.arrive ? (
-              <Text style={{ color: c.nextSub, fontSize: 13, fontWeight: '600', marginTop: 2 }} numberOfLines={2}>
-                {landed
-                  ? t('Landed {time} local time', { time: flight.arriveLocal || hhmm(flight.arrive) })
-                  : `${t('Lands {time} local time', { time: flight.arriveLocal || hhmm(flight.arrive) })}${flight.arrivePlace ? ` · ${flight.arrivePlace}` : ''}`}
-              </Text>
-            ) : null}
-          </View>
-          {!landed && flight.arrive ? <Ionicons name="notifications" size={17} color={c.nextKicker} accessibilityLabel={t('Bag reminder set')} /> : null}
-          <Ionicons name="chevron-forward" size={16} color={c.nextSub} />
-        </Pressable>
-      ) : null}
+      {/* the flights the bags are on: the whole journey, connections included, each as its own flight card (Oliver
+          19 Dec in Warsaw: LO 1285 to Heathrow was missing); tap one for its details */}
+      {journey.length && bags.length
+        ? journey.map((f, i) => (
+            <TripFlightCard
+              key={`${f.leg.carrier || ''}|${f.leg.date || ''}|${f.fromCode}`}
+              leg={{ ...f.leg, fromCode: f.fromCode, toCode: f.toCode }}
+              c={c}
+              homeZone={homeZone}
+              now={now}
+              style={{ marginTop: i ? 8 : 14 }}
+              right={flight && f.label === flight.label && !landed && f.arrive ? <Ionicons name="notifications" size={17} color={c.nextKicker} accessibilityLabel={t('Bag reminder set')} /> : undefined}
+            />
+          ))
+        : null}
 
       {/* landing day */}
       {landingDay && bags.length ? (

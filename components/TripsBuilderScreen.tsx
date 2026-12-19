@@ -95,6 +95,7 @@ import { SharePlayTripBar } from './SharePlayTripBar';
 import { buildRecap, TripRecapButton, TripRecapModal } from './TripRecap';
 import { tripCardColors } from './trips/tripCardColors';
 import { journeyWeatherStops, weatherInputs } from './trips/TripWeatherCard';
+import { TripFlightCard } from './trips/TripFlightCard';
 import { tidyAllLegSlots } from '../lib/legSlots';
 import { TripWeatherTeaser } from './weather/TripWeatherScreen';
 import { TripBagsCard } from './TripBagsCard';
@@ -2200,6 +2201,40 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     const legKey = `${key}:${leg.carrier || ''}`;
     const stayHotel = slot === 'arrival' ? from : slot === 'pair' ? to : null;
     const fromHotel = slot === 'arrival' ? null : from;
+    // flights with numbers: the same dark card as Your bags, one per flight, under the slot's name (Oliver 19 Dec in
+    // Warsaw: "we should have that as the design for showing all flights... in the trip area"). Each card opens the
+    // flight in Flights; the small buttons add a connection or change the flight.
+    if (isAir && chain.every((f) => f.carrier)) {
+      const head = [slot === 'arrival' ? t('Getting there') : slot === 'departure' ? t('Going home') : route, when].filter(Boolean).join(' · ');
+      const small = (icon: string, label: string, onTap: () => void) => (
+        <Pressable
+          onPress={() => { lightImpact(); onTap(); }}
+          accessibilityRole="button"
+          accessibilityLabel={label}
+          hitSlop={8}
+          style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, borderWidth: 1, borderColor: cc.line, opacity: pressed ? 0.6 : 1 })}
+        >
+          <Ionicons name={icon as never} size={14} color={cc.ink} />
+          <Text style={{ color: cc.ink, fontSize: 12.5, fontWeight: '800' }}>{label}</Text>
+        </Pressable>
+      );
+      return (
+        <SwipeToDelete key={key} label={t('Remove')} onDelete={() => swipeDeleteLeg(slot, from, to ?? undefined)}>
+          <View style={{ marginVertical: compactCard ? 6 : 8 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 }}>
+              <Text style={{ flex: 1, color: cc.sub, fontSize: 12, fontWeight: '900', letterSpacing: 1 }} numberOfLines={1}>
+                {head.toUpperCase()}
+              </Text>
+              {small('add', t('Connection'), () => openFlightSheet(slot, from, to || from, chain[chain.length - 1]))}
+              {small('create-outline', t('Change'), onPress)}
+            </View>
+            {chain.map((f, fi) => (
+              <TripFlightCard key={flightLegKey(f)} leg={f} c={cc} homeZone={homeZone} style={fi ? { marginTop: 8 } : undefined} />
+            ))}
+          </View>
+        </SwipeToDelete>
+      );
+    }
     return (
       <SwipeToDelete key={key} label={t('Remove')} onDelete={() => swipeDeleteLeg(slot, from, to ?? undefined)}>
         <LegRow
