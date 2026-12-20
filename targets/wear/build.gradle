@@ -17,7 +17,7 @@ android {
         applicationId "com.stayodds.app"
         minSdk 30
         targetSdk 36
-        versionCode 900000000 + parts[0] * 100000 + parts[1] * 1000 + parts[2] * 10
+        versionCode 900000000 + parts[0] * 100000 + parts[1] * 1000 + parts[2] * 10 + ((System.getenv("WEAR_REBUILD") ?: "0") as Integer)  // WEAR_REBUILD=1..9: a second Wear upload of the same version (20 Dec)
         versionName appVersion
     }
     buildTypes {
