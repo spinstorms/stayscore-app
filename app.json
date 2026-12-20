@@ -121,16 +121,6 @@
               "scheme": "https",
               "host": "stayodds.com",
               "pathPrefix": "/stayodds/"
-            },
-            {
-              "scheme": "https",
-              "host": "www.stayodds.com",
-              "pathPrefix": "/link"
-            },
-            {
-              "scheme": "https",
-              "host": "www.stayodds.com",
-              "pathPrefix": "/stayodds/"
             }
           ],
           "category": [
