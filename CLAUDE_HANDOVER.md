@@ -2,6 +2,8 @@
 
 - 20 Dec (later): Flights weather OTA. FlightRow shows StayWeatherLine for the landing city; HeroCard shows TripWeatherTeaser (new heading/marginTop props) with the landing as a stop and drops the WEATHER tile; span() reads days (>= 7 days whole days, else 2d 13h). Still to do: Flighty-style Add a flight, app-wide bounce.
 
+- 20 Dec (later still): app-wide motion first pass is on branch motion-preview (NOT shipped): components/Motion.tsx (PressableBounce spring press, Rise staggered entrance, reduce-motion aware), used in Flights rows/actions/add bars, Explore result cards, trip StopRow/stops; Android Stack + TabStack animation 'ios_from_right'. Waiting for Oliver's OK on the recordings before merging and adding an ota.txt line. Shared-element transitions need a native build (Reanimated static flag).
+
 **19 Dec 2026 21:55 UK (cloud chat, Oliver on LO 1285):** see TEST_PLAN_19DEC.md section 15 and 'To build next': Android grey screen fixed (ExponentImagePicker via optionalPackage), no 'Landed' in the air after a late take-off (app + server phase), plane on a circle, GPS plane position in flight, airport labels at flight/transfer joins, N184 watch delay expiry + Remove my delay. Next: offline satellite corridor maps (licence notes in the test plan).
 
 **19 Dec 2026, TEST FIRST: read TEST_PLAN_19DEC.md.** Every change made from the cloud that day (OTA + two Supabase functions + next-build N176/N177), with files and checks for iPhone, Duo, Android and Pixel Fold. Wear OS now mirrors N177 (Flight board 'Lands in' clock).
