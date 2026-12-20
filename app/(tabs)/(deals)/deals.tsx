@@ -3,6 +3,7 @@ import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
 import React, { useMemo, useState } from 'react';
 import { Platform, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { PressableBounce } from '../../../components/Motion';
 import { Text, TextInput } from '../../../lib/TText';
 import { lazyTab } from '../../../components/LazyTab';
 import { QuickFeedbackModal, RequestResortModal } from '../../../components/SupportModals';
@@ -126,20 +127,20 @@ export function DealsScreen({ embedded = false }: { embedded?: boolean } = {}) {
 
       {/* shelf chips + search */}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[s.chips, { paddingHorizontal: horizontalPadding }]}>
-        <Pressable accessibilityRole="button" onPress={() => setActive(null)} style={[s.chip, { borderColor: c.line, backgroundColor: !active ? c.ink : c.card }]}>
+        <PressableBounce scaleTo={0.94} accessibilityRole="button" onPress={() => setActive(null)} style={[s.chip, { borderColor: c.line, backgroundColor: !active ? c.ink : c.card }]}>
           <Text style={[s.chipText, { color: !active ? c.page : c.ink }]}>{t('All')}</Text>
-        </Pressable>
+        </PressableBounce>
         {SHELVES.filter((sh) => deals.some((d) => (d.category === 'Our sites' || !OWN_SITE.test(d.url || '')) && shelfOf(d) === sh.id)).map((sh) => {
           const on = active === sh.id;
           return (
-            <Pressable accessibilityRole="button"
+            <PressableBounce scaleTo={0.94} accessibilityRole="button"
               key={sh.id}
               onPress={() => setActive(on ? null : sh.id)}
               style={[s.chip, { borderColor: c.line, backgroundColor: on ? c.ink : c.card }]}
               accessibilityState={{ selected: on }}
             >
               <Text style={[s.chipText, { color: on ? c.page : c.ink }]}>{t(sh.title)}</Text>
-            </Pressable>
+            </PressableBounce>
           );
         })}
       </ScrollView>
@@ -195,14 +196,14 @@ export function DealsScreen({ embedded = false }: { embedded?: boolean } = {}) {
                       <Text style={[s.badge, { color: c.coral, backgroundColor: c.soft }]}>{d.badge}</Text>
                     ) : null}
                     {d.promoCode ? (
-                      <Pressable accessibilityRole="button" onPress={() => void copy(d)} style={[s.code, { backgroundColor: c.soft, marginTop: 8, alignSelf: 'flex-start', gap: 10 }]} accessibilityLabel={`${t('Copy code')} ${d.promoCode}`}>
+                      <PressableBounce scaleTo={0.94} wrapStyle={{ marginTop: 8, alignSelf: 'flex-start' }} accessibilityRole="button" onPress={() => void copy(d)} style={[s.code, { backgroundColor: c.soft, gap: 10 }]} accessibilityLabel={`${t('Copy code')} ${d.promoCode}`}>
                         <Text style={[s.codeText, { color: c.ink, fontSize: 14 }]}>{d.promoCode}</Text>
                         <View style={[s.copyBtn, { paddingVertical: 5, backgroundColor: copiedId === d.id ? '#16A34A' : c.ink }]}>
                           <Text style={{ color: copiedId === d.id ? '#FFFFFF' : c.page, fontWeight: '800', fontSize: 12 }}>
                             {copiedId === d.id ? t('Copied ✓') : t('Copy')}
                           </Text>
                         </View>
-                      </Pressable>
+                      </PressableBounce>
                     ) : null}
                   </View>
                   <View style={[s.get, { borderColor: c.ink }]}>
@@ -220,12 +221,12 @@ export function DealsScreen({ embedded = false }: { embedded?: boolean } = {}) {
       {/* footer */}
       <View style={{ paddingHorizontal: horizontalPadding, marginTop: 28, gap: 12 }}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-          <Pressable accessibilityRole="button" onPress={() => setRequestOpen(true)} style={[s.footBtn, { backgroundColor: c.coral, borderColor: c.coral }]}>
+          <PressableBounce scaleTo={0.94} accessibilityRole="button" onPress={() => setRequestOpen(true)} style={[s.footBtn, { backgroundColor: c.coral, borderColor: c.coral }]}>
             <Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 13 }}>+ {t('Request a Resort')}</Text>
-          </Pressable>
-          <Pressable accessibilityRole="button" onPress={() => setFeedbackOpen(true)} style={[s.footBtn, { backgroundColor: c.card, borderColor: c.line }]}>
+          </PressableBounce>
+          <PressableBounce scaleTo={0.94} accessibilityRole="button" onPress={() => setFeedbackOpen(true)} style={[s.footBtn, { backgroundColor: c.card, borderColor: c.line }]}>
             <Text style={{ color: c.ink, fontWeight: '700', fontSize: 13 }}>{t('Send Feedback')}</Text>
-          </Pressable>
+          </PressableBounce>
         </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
           <Pressable accessibilityRole="button" onPress={() => openExternalUrl(BRAND.aboutUrl)}>

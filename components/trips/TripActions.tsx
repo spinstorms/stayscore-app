@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { Pressable, View } from 'react-native';
+import { PressableBounce } from '../Motion';
 import { Text } from '../../lib/TText';
 import { lightImpact } from '../../lib/haptics';
 import { t } from '../../lib/i18n';
@@ -46,11 +47,11 @@ export function TripActions({
   return (
     <View onLayout={(e) => setRowW(Math.round(e.nativeEvent.layout.width))} style={{ flexDirection: 'row', alignItems: 'center', gap: compact ? 8 : 10 }}>
       {roundAdd ? (
-        <Pressable onPress={tap(onAdd)} accessibilityRole="button" accessibilityLabel={t('Add')} style={[round, { backgroundColor: c.orange, borderColor: c.orange }]}>
+        <PressableBounce scaleTo={0.94} onPress={tap(onAdd)} accessibilityRole="button" accessibilityLabel={t('Add')} style={[round, { backgroundColor: c.orange, borderColor: c.orange }]}>
           <Ionicons name="add" size={22} color="#FFFFFF" />
-        </Pressable>
+        </PressableBounce>
       ) : (
-        <Pressable
+        <PressableBounce scaleTo={0.95} wrapStyle={{ flex: 1 }}
           onPress={tap(onAdd)}
           accessibilityRole="button"
           accessibilityLabel={t('Add')}
@@ -60,10 +61,10 @@ export function TripActions({
           <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '800' }} numberOfLines={1}>
             {t('Add')}
           </Text>
-        </Pressable>
+        </PressableBounce>
       )}
       {canFly ? (
-        <Pressable
+        <PressableBounce scaleTo={0.95} wrapStyle={{ flex: roundAdd ? 1 : 1.6 }}
           onPress={tap(onFly)}
           accessibilityRole="button"
           accessibilityLabel={touring ? t('Stop Tour') : t('Fly My Trip')}
@@ -85,21 +86,21 @@ export function TripActions({
           <Text style={{ color: '#FFFFFF', fontSize: compact ? 14 : 15, fontWeight: '800' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
             {touring ? t('Stop Tour') : t('Fly My Trip')}
           </Text>
-        </Pressable>
+        </PressableBounce>
       ) : null}
       {!compact ? (
         <>
-          <Pressable onPress={tap(onTogether)} accessibilityRole="button" accessibilityLabel={t('Plan together')} style={round}>
+          <PressableBounce scaleTo={0.94} onPress={tap(onTogether)} accessibilityRole="button" accessibilityLabel={t('Plan together')} style={round}>
             <Ionicons name="people" size={18} color={c.ink} />
-          </Pressable>
-          <Pressable onPress={tap(onShare)} disabled={!canShare} accessibilityRole="button" accessibilityLabel={t('Share')} style={[round, { opacity: canShare ? 1 : 0.45 }]}>
+          </PressableBounce>
+          <PressableBounce scaleTo={0.94} onPress={tap(onShare)} disabled={!canShare} accessibilityRole="button" accessibilityLabel={t('Share')} style={[round, { opacity: canShare ? 1 : 0.45 }]}>
             <Ionicons name="share-outline" size={18} color={c.ink} />
-          </Pressable>
+          </PressableBounce>
         </>
       ) : null}
-      <Pressable onPress={tap(onMore)} accessibilityRole="button" accessibilityLabel={t('More')} style={round}>
+      <PressableBounce scaleTo={0.94} onPress={tap(onMore)} accessibilityRole="button" accessibilityLabel={t('More')} style={round}>
         <Ionicons name="ellipsis-horizontal" size={18} color={c.ink} />
-      </Pressable>
+      </PressableBounce>
     </View>
   );
 }

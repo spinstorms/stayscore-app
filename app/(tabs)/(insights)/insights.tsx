@@ -7,6 +7,7 @@ import { shareImageFile } from '../../../lib/shareImage';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Image } from '../../../components/SafeImage';
 import { ActivityIndicator, Modal, Platform, Pressable, RefreshControl, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { PressableBounce } from '../../../components/Motion';
 import { Text, TextInput } from '../../../lib/TText';
 import ViewShot from 'react-native-view-shot';
 import { openExternalUrl } from '../../../lib/api';
@@ -134,9 +135,9 @@ export function InsightsScreen() {
     return (
       <View style={styles.center}>
         <Text style={styles.sub}>Insights couldn't load. Check your connection and pull to refresh.</Text>
-        <Pressable accessibilityRole="button" onPress={refresh} style={styles.cta}>
+        <PressableBounce wrapStyle={{ alignSelf: 'flex-start' }} accessibilityRole="button" onPress={refresh} style={styles.cta}>
           <Text style={styles.ctaText}>Try again</Text>
-        </Pressable>
+        </PressableBounce>
       </View>
     );
   }
@@ -217,14 +218,14 @@ export function InsightsScreen() {
           // guests' three favourite hotels, in photos
           <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
             {d.favourites.slice(0, 3).map((f) => (
-              <Pressable key={f.id} onPress={() => open(f.id)} accessibilityRole="button" accessibilityLabel={`${f.name}, ${f.g} out of 100`} style={{ flex: 1, height: twoCol ? 170 : 120, borderRadius: 16, overflow: 'hidden', backgroundColor: '#2A231E', justifyContent: 'flex-end' }}>
+              <PressableBounce scaleTo={0.97} wrapStyle={{ flex: 1 }} key={f.id} onPress={() => open(f.id)} accessibilityRole="button" accessibilityLabel={`${f.name}, ${f.g} out of 100`} style={{ flex: 1, height: twoCol ? 170 : 120, borderRadius: 16, overflow: 'hidden', backgroundColor: '#2A231E', justifyContent: 'flex-end' }}>
                 <Image source={photoFor(f.id)} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
                 <SmoothShade stops={[[0.0, 0.0], [0.25, 0.0], [0.5, 0.15], [0.75, 0.55], [1.0, 0.85]]} />
                 <View style={{ padding: 9 }}>
                   <Text style={{ color: '#FF8B5E', fontSize: 18, fontWeight: '900' }}>{f.g}</Text>
                   <Text style={{ color: "#FFFFFF", fontSize: f.name.length > 26 ? 10.5 : 11.5, fontWeight: "800" }} numberOfLines={3}>{f.name}</Text>
                 </View>
-              </Pressable>
+              </PressableBounce>
             ))}
           </View>
         ) : null}
@@ -306,7 +307,7 @@ export function InsightsScreen() {
               : undefined;
             const logoUrl = b.logo ? (b.logo.startsWith('http') ? b.logo : `${SITE_URL}${b.logo}`) : null;
             return (
-              <Pressable accessibilityRole="button"
+              <PressableBounce scaleTo={0.97} accessibilityRole="button"
                 key={b.brand}
                 onPress={() => {
                   if (brandKeyMatch) setBrand(brandKeyMatch);
@@ -355,7 +356,7 @@ export function InsightsScreen() {
                     {b.n} hotels · Range {b.min}–{b.max} →
                   </Text>
                 </View>
-              </Pressable>
+              </PressableBounce>
             );
           })}
         </ScrollView>
@@ -429,12 +430,12 @@ export function InsightsScreen() {
         sub="Highest guest score from 500 or more reviews, so a handful of reviews can't put a hotel at the top. Ties are ordered by number of reviews.">
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
           {d.favourites.map((f, i) => (
-            <Pressable
+            <PressableBounce scaleTo={0.97} wrapStyle={{ flexBasis: twoCol ? '31%' : '47%', flexGrow: 1 }}
               key={f.id}
               onPress={() => open(f.id)}
               accessibilityRole="button"
               accessibilityLabel={`${i + 1}. ${f.name}, ${f.g} out of 100 from ${f.rc} reviews`}
-              style={{ flexBasis: twoCol ? '31%' : '47%', flexGrow: 1, height: 190, borderRadius: 18, overflow: 'hidden', backgroundColor: '#2A231E', justifyContent: 'flex-end' }}
+              style={{ height: 190, borderRadius: 18, overflow: 'hidden', backgroundColor: '#2A231E', justifyContent: 'flex-end' }}
             >
               <Image source={photoFor(f.id)} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
               <SmoothShade stops={[[0.0, 0.2], [0.25, 0.0], [0.5, 0.1], [0.75, 0.5], [1.0, 0.85]]} />
@@ -450,7 +451,7 @@ export function InsightsScreen() {
                 <Text style={{ color: '#FFFFFF', fontSize: 13.5, fontWeight: '800' }} numberOfLines={2}>{f.name}</Text>
                 <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: 11 }} numberOfLines={1}>{f.where} · {n(f.rc)} reviews</Text>
               </View>
-            </Pressable>
+            </PressableBounce>
           ))}
         </View>
       </Panel>
@@ -597,9 +598,9 @@ export function InsightsScreen() {
 
       <Panel eyebrow="For hotels" title="Run a hotel? Ask us for your full comparison."
         sub="How guests rate you against the hotels next door, the critics and others at your price. Hotels can't pay to change a score.">
-        <Pressable accessibilityRole="button" style={styles.cta} onPress={() => openExternalUrl('mailto:hello@uncharteditinerary.com?subject=StayOdds%20hotel%20comparison')}>
+        <PressableBounce wrapStyle={{ alignSelf: 'flex-start' }} accessibilityRole="button" style={styles.cta} onPress={() => openExternalUrl('mailto:hello@uncharteditinerary.com?subject=StayOdds%20hotel%20comparison')}>
           <Text style={styles.ctaText}>Get in touch</Text>
-        </Pressable>
+        </PressableBounce>
       </Panel>
 
       <Text style={styles.foot}>
@@ -676,14 +677,14 @@ function Panel({ eyebrow, title, sub, children, link: linkOverride }: { eyebrow:
       </ViewShot>
       {/* Same two buttons as the website: a share card (picture) and a link to this insight */}
       <View style={styles.shareRow}>
-        <Pressable onPress={share} style={[styles.sharePill, styles.sharePillMain]} accessibilityRole="button" accessibilityLabel={`${t('Share')}: ${t(title)}`}>
+        <PressableBounce scaleTo={0.94} onPress={share} style={[styles.sharePill, styles.sharePillMain]} accessibilityRole="button" accessibilityLabel={`${t('Share')}: ${t(title)}`}>
           {busy ? <ActivityIndicator size="small" color="#FFFFFF" /> : <Ionicons name="share-outline" size={16} color="#FFFFFF" />}
           <Text style={[styles.sharePillText, { color: '#FFFFFF' }]}>{t('Share')}</Text>
-        </Pressable>
-        <Pressable onPress={copyLink} style={styles.sharePill} accessibilityRole="button" accessibilityLabel={`${t('Copy link')}: ${t(title)}`}>
+        </PressableBounce>
+        <PressableBounce scaleTo={0.94} onPress={copyLink} style={styles.sharePill} accessibilityRole="button" accessibilityLabel={`${t('Copy link')}: ${t(title)}`}>
           <Ionicons name={copied ? 'checkmark' : 'link-outline'} size={16} color={isDark ? '#F5F2EC' : '#141210'} />
           <Text style={styles.sharePillText}>{copied ? t('Copied') : t('Copy link')}</Text>
-        </Pressable>
+        </PressableBounce>
       </View>
     </View>
   );
@@ -960,10 +961,10 @@ function BrandTabs({ index, value, onChange }: { index: BrandIndex; value: strin
   const chip = (k: string, label: string, n?: number) => {
     const on = value === k;
     return (
-      <Pressable key={k} onPress={() => onChange(k)} style={[styles.bChip, on && styles.bChipOn]} accessibilityRole="tab" accessibilityState={{ selected: on }}>
+      <PressableBounce scaleTo={0.94} key={k} onPress={() => onChange(k)} style={[styles.bChip, on && styles.bChipOn]} accessibilityRole="tab" accessibilityState={{ selected: on }}>
         <Text style={[styles.bChipText, on && { color: '#FFFFFF' }]}>{label}</Text>
         {n ? <Text style={[styles.bChipN, on && { color: '#FFFFFF' }]}>{n}</Text> : null}
-      </Pressable>
+      </PressableBounce>
     );
   };
   const pickedOutside = value !== 'all' && index.tabs[value] && index.tabs[value].kind === 'brand' && (!showTop || !top.includes(value));
@@ -1237,7 +1238,7 @@ function BrandView({ brandKey, open, openList }: { brandKey: string; open: (id: 
             score={h.g} value={String(h.g)} />
         ))}
         {!all && d.hotels.length > 15 ? (
-          <Pressable accessibilityRole="button" onPress={() => setAll(true)} style={styles.bMore}><Text style={styles.bChipText}>Show all {d.hotels.length} hotels</Text></Pressable>
+          <PressableBounce scaleTo={0.94} wrapStyle={{ alignSelf: 'flex-start', marginTop: 8 }} accessibilityRole="button" onPress={() => setAll(true)} style={[styles.bMore, { marginTop: 0 }]}><Text style={styles.bChipText}>Show all {d.hotels.length} hotels</Text></PressableBounce>
         ) : null}
       </Panel>
       {d.countries.length >= 2 ? (

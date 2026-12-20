@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Pressable, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { FadeInDown, ReduceMotion, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import Animated, { Easing, FadeInDown, ReduceMotion, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useReduceMotion } from '../lib/reduceMotion';
 
 /**
@@ -10,10 +10,11 @@ import { useReduceMotion } from '../lib/reduceMotion';
  * Both stay still when the phone's Reduce Motion (iOS) or Remove animations (Android) setting is on.
  */
 
-const PRESS = { damping: 16, stiffness: 420, mass: 0.6 };
-const RELEASE = { damping: 11, stiffness: 260, mass: 0.7 };
+// a firm dip, then a springy overshoot on release (Oliver 20 Dec: "more like an animation")
+const PRESS = { damping: 18, stiffness: 500, mass: 0.6 };
+const RELEASE = { damping: 7, stiffness: 220, mass: 0.7 };
 
-export function PressableBounce({ scaleTo = 0.965, wrapStyle, onPressIn, onPressOut, ...rest }: PressableProps & {
+export function PressableBounce({ scaleTo = 0.95, wrapStyle, onPressIn, onPressOut, ...rest }: PressableProps & {
   /** how far it dips while pressed (0.965 cards, 0.94 small buttons) */
   scaleTo?: number;
   /** layout for the moving wrapper (flex, margins), when the card sits in a row */
@@ -42,11 +43,11 @@ export function PressableBounce({ scaleTo = 0.965, wrapStyle, onPressIn, onPress
 /** the entrance for the i-th card on a page: a short rise with a soft spring, staggered; only the first few animate */
 export function riseIn(i: number) {
   return FadeInDown.springify()
-    .damping(18)
-    .stiffness(170)
-    .mass(0.8)
-    .withInitialValues({ opacity: 0, transform: [{ translateY: 18 }] })
-    .delay(Math.min(i, 7) * 45)
+    .damping(13)
+    .stiffness(120)
+    .mass(0.9)
+    .withInitialValues({ opacity: 0, transform: [{ translateY: 44 }] })
+    .delay(80 + Math.min(i, 7) * 70)
     .reduceMotion(ReduceMotion.System);
 }
 
@@ -58,4 +59,47 @@ export function Rise({ i = 0, style, children }: { i?: number; style?: StyleProp
       {children}
     </Animated.View>
   );
+}
+
+/**
+ * Every page: its content floats up and settles with a soft spring as it opens, and again each time you come back to a
+ * tab (Oliver 20 Dec: "every page has a nice animation", Android looked still). Used as the navigators' screenLayout,
+ * so new pages get it too.
+ */
+export function ScreenEnter({ navigation, replayOnFocus = false, children }: { navigation?: { addListener: (e: 'focus', cb: () => void) => () => void }; replayOnFocus?: boolean; children: React.ReactNode }) {
+  const still = useReduceMotion();
+  const y = useSharedValue(still ? 0 : 34);
+  const o = useSharedValue(still ? 1 : 0);
+  const sc = useSharedValue(still ? 1 : 0.97);
+  const first = useRef(true);
+  const stillRef = useRef(still);
+  stillRef.current = still;
+  const play = () => {
+    if (stillRef.current) {
+      y.value = 0;
+      o.value = 1;
+      sc.value = 1;
+      return;
+    }
+    y.value = 34;
+    o.value = 0;
+    sc.value = 0.97;
+    y.value = withSpring(0, { damping: 15, stiffness: 140, mass: 0.9 });
+    sc.value = withSpring(1, { damping: 15, stiffness: 140, mass: 0.9 });
+    o.value = withTiming(1, { duration: 280, easing: Easing.out(Easing.cubic) });
+  };
+  useEffect(() => {
+    play();
+    if (!replayOnFocus || !navigation) return;
+    return navigation.addListener('focus', () => {
+      if (first.current) {
+        first.current = false;
+        return;
+      }
+      play();
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const anim = useAnimatedStyle(() => ({ flex: 1, opacity: o.value, transform: [{ translateY: y.value }, { scale: sc.value }] }));
+  return <Animated.View style={anim}>{children}</Animated.View>;
 }

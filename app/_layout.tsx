@@ -1,3 +1,4 @@
+import { ScreenEnter } from '../components/Motion';
 import { Stack, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect } from 'react';
@@ -147,6 +148,8 @@ function RootStack() {
 
   return (
     <Stack
+      // every page's content floats up as it opens, on top of the slide-in (Oliver 20 Dec)
+      screenLayout={({ navigation, children }) => <ScreenEnter navigation={navigation}>{children}</ScreenEnter>}
       screenOptions={({ navigation }) => ({
         headerStyle: { backgroundColor: colors.bgWhite },
         headerTintColor: colors.accent,

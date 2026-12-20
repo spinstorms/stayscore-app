@@ -8,6 +8,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { buildCompareInsights, type CompareInsight } from '../../../lib/compareInsights';
 import { loadGuestRanks } from '../../../lib/ranks';
 import { ActivityIndicator, FlatList, Modal, Platform, Pressable, RefreshControl, ScrollView, Share, StyleSheet, View } from 'react-native';
+import { PressableBounce } from '../../../components/Motion';
 import { Text, TextInput } from '../../../lib/TText';
 import { ShareCardModal } from '../../../components/ShareCardModal';
 import { getHotelVideoUrl, openExternalUrl } from '../../../lib/api';
@@ -328,7 +329,7 @@ function CompareScreen() {
       topCompareTies === 1 &&
       selectedOdds?.greatStayOdds === topCompareOdds;
     return (
-      <Pressable
+      <PressableBounce scaleTo={0.97} wrapStyle={{ flex: 1 }}
         onPress={() => {
           lightImpact();
           setPickerTarget(side);
@@ -455,7 +456,7 @@ function CompareScreen() {
             {selected ? `${selected.location}, ${selected.country}` : `Search ${hotels.length ? hotels.length.toLocaleString('en-GB') + ' ' : ''}luxury hotels`}
           </Text>
         </View>
-      </Pressable>
+      </PressableBounce>
     );
   };
 
@@ -810,38 +811,38 @@ function CompareScreen() {
 
           <View style={styles.ctaRow}>
             {hotel.bookingUrl ? (
-              <Pressable accessibilityRole="button"
+              <PressableBounce scaleTo={0.95} wrapStyle={{ flex: 1 }} accessibilityRole="button"
                 style={[styles.btnPrimary, { flex: 1, backgroundColor: sc.orange, borderRadius: 999 }]}
                 onPress={() => openExternalUrl(hotel.bookingUrl)}
               >
                 <Ionicons name="bed-outline" size={15} color="#FFFFFF" />
                 <Text style={styles.btnPrimaryText}>{t('Check Live Rates')}</Text>
-              </Pressable>
+              </PressableBounce>
             ) : null}
             {videoUrl && !filmUrl ? (
-              <Pressable accessibilityRole="button" style={[styles.btnDark, { borderRadius: 999 }]} onPress={() => openExternalUrl(videoUrl)}>
+              <PressableBounce scaleTo={0.94} accessibilityRole="button" style={[styles.btnDark, { borderRadius: 999 }]} onPress={() => openExternalUrl(videoUrl)}>
                 <Ionicons name="logo-youtube" size={15} color="#FFFFFF" />
                 <Text style={styles.btnDarkText}>{t('Watch')}</Text>
-              </Pressable>
+              </PressableBounce>
             ) : null}
           </View>
 
-          <Pressable accessibilityRole="button"
-            style={[styles.btnOutline, { backgroundColor: sc.pill, borderColor: sc.border, borderRadius: 999 }]}
+          <PressableBounce scaleTo={0.97} wrapStyle={{ marginTop: 8 }} accessibilityRole="button"
+            style={[styles.btnOutline, { backgroundColor: sc.pill, borderColor: sc.border, borderRadius: 999, marginTop: 0 }]}
             onPress={() => router.push({ pathname: '/hotel/[id]', params: { id: hotel.id } })}
           >
             <Text style={[styles.btnOutlineText, { color: sc.ink }]}>{t('Open Full Breakdown')}</Text>
             <Ionicons name="arrow-forward" size={14} color={sc.orange} />
-          </Pressable>
+          </PressableBounce>
 
-          <Pressable accessibilityRole="button"
+          <PressableBounce scaleTo={0.94} wrapStyle={{ alignSelf: 'flex-start', marginTop: 8 }} accessibilityRole="button"
             onPress={() => openExternalUrl(getTripAdvisorUrl(hotel))}
             style={{
               alignSelf: 'flex-start',
               flexDirection: 'row',
               alignItems: 'center',
               gap: 4,
-              marginTop: 8,
+              marginTop: 0,
               paddingVertical: 4,
               paddingHorizontal: 9,
               borderRadius: 999,
@@ -852,7 +853,7 @@ function CompareScreen() {
           >
             <Text style={{ fontSize: 11.5, fontWeight: '600', color: sc.muted }}>TripAdvisor</Text>
             <Ionicons name="open-outline" size={11.5} color={sc.muted} />
-          </Pressable>
+          </PressableBounce>
         </View>
       </View>
     );
@@ -877,7 +878,7 @@ function CompareScreen() {
               </Text>
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, flexWrap: 'wrap' }}>
-              <Pressable accessibilityRole="button"
+              <PressableBounce scaleTo={0.94} accessibilityRole="button"
                 onPress={handleToggleThreeWay}
                 style={{
                   flexDirection: 'row',
@@ -895,7 +896,7 @@ function CompareScreen() {
                 <Text style={{ color: sc.ink, fontSize: 12, fontWeight: '700' }}>
                   {isThreeWay ? '2 Hotels' : '3rd'}
                 </Text>
-              </Pressable>
+              </PressableBounce>
               <Pressable hitSlop={8} accessibilityRole="button"
                 onPress={handleSwap}
                 style={{
@@ -912,7 +913,7 @@ function CompareScreen() {
               >
                 <Ionicons name="swap-horizontal" size={16} color={sc.ink} />
               </Pressable>
-              <Pressable accessibilityRole="button"
+              <PressableBounce scaleTo={0.94} accessibilityRole="button"
                 onPress={() => {
                   lightImpact();
                   setShowShareModal(true);
@@ -929,7 +930,7 @@ function CompareScreen() {
               >
                 <Ionicons name="share-outline" size={14} color="#FFFFFF" />
                 <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '800' }}>Share Card</Text>
-              </Pressable>
+              </PressableBounce>
             </View>
           </View>
 
@@ -974,13 +975,13 @@ function CompareScreen() {
           </View>
 
           {/* Hideable Curated Matchups Drawer */}
-          <Pressable accessibilityRole="button"
+          <PressableBounce scaleTo={0.97} wrapStyle={{ marginTop: 12 }} accessibilityRole="button"
             onPress={() => {
               lightImpact();
               setShowMatchups((v) => !v);
             }}
             style={{
-              marginTop: 12,
+              marginTop: 0,
               flexDirection: 'row',
               alignItems: 'center',
               justifyContent: 'space-between',
@@ -998,7 +999,7 @@ function CompareScreen() {
             <Text style={{ color: sc.orange, fontSize: 12, fontWeight: '800', marginLeft: 8 }}>
               {showMatchups ? 'Hide ▴' : 'Show ▾'}
             </Text>
-          </Pressable>
+          </PressableBounce>
 
           {showMatchups ? (
             <ScrollView
@@ -1013,7 +1014,7 @@ function CompareScreen() {
                 { label: 'Capella Bangkok vs Aman Tokyo', a: 'capella-bangkok', b: 'aman-tokyo' },
                 { label: 'Amanzoe vs FS Astir Palace', a: 'amanzoe', b: 'four-seasons-astir-palace-athens' },
               ].map((m) => (
-                <Pressable accessibilityRole="button"
+                <PressableBounce scaleTo={0.94} accessibilityRole="button"
                   key={m.label}
                   onPress={() => {
                     lightImpact();
@@ -1034,7 +1035,7 @@ function CompareScreen() {
                   }}
                 >
                   <Text style={{ color: sc.ink, fontSize: 12, fontFamily: Fonts.sansSemi, fontWeight: '700' }}>{m.label}</Text>
-                </Pressable>
+                </PressableBounce>
               ))}
             </ScrollView>
           ) : null}
@@ -1184,7 +1185,7 @@ function CompareScreen() {
                 <Text style={[styles.pickFoot, { color: sc.muted, marginTop: 10 }]}>Worked out from the guest reviews, critics, our stays, awards, prices and seasons on StayOdds. Nothing is estimated.</Text>
               </View>
             ) : (
-              <Pressable
+              <PressableBounce scaleTo={0.97}
                 style={[styles.genBtn, { backgroundColor: sc.orange, borderRadius: 999 }]}
                 accessibilityRole="button"
                 onPress={async () => {
@@ -1200,7 +1201,7 @@ function CompareScreen() {
               >
                 <Ionicons name="sparkles" size={16} color="#FFFFFF" />
                 <Text style={styles.genBtnText}>{t('Generate insights for these hotels')}</Text>
-              </Pressable>
+              </PressableBounce>
             )}
           </View>
         ) : null}

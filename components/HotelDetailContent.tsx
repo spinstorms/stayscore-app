@@ -9,6 +9,7 @@ import { useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { recordHotelView } from '../lib/recentHotels';
 import { ActionSheetIOS, Alert, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { PressableBounce } from './Motion';
 import { Text } from '../lib/TText';
 import { pinHotelToWidget, pinnedWidgetHotels, unpinHotelFromWidget } from '../lib/widgetSync';
 import { ScoreRing } from './ScoreRing';
@@ -414,7 +415,7 @@ export function HotelDetailContent({
         </Text>
       </View>
       {videoUrl ? (
-        <Pressable
+        <PressableBounce scaleTo={0.97} wrapStyle={{ flexGrow: 1, minWidth: 92 }}
           onPress={() => {
             lightImpact();
             if (duoSpread) {
@@ -433,7 +434,7 @@ export function HotelDetailContent({
           <Text style={[styles.scStatSub, { color: sc.sub }]} numberOfLines={1}>
             {t('Filmed stay')}
           </Text>
-        </Pressable>
+        </PressableBounce>
       ) : null}
     </View>
   );
@@ -456,7 +457,7 @@ export function HotelDetailContent({
             ? t('Before book')
             : t(d.label);
         return (
-          <Pressable
+          <PressableBounce scaleTo={0.94} wrapStyle={{ flex: 1 }}
             key={d.key}
             onPress={() => {
               lightImpact();
@@ -473,7 +474,7 @@ export function HotelDetailContent({
             <Text style={[styles.segLabel, { color: on ? '#FFFFFF' : sc.ink }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.88}>
               {shortLabel}
             </Text>
-          </Pressable>
+          </PressableBounce>
         );
       })}
     </View>
@@ -552,7 +553,7 @@ export function HotelDetailContent({
   const quickActionBar = (
     <View style={styles.qaRow}>
       {quickTiles.map((q) => (
-        <Pressable
+        <PressableBounce scaleTo={0.94} wrapStyle={{ flex: 1, minWidth: 0 }}
           key={q.key}
           accessibilityRole="button"
           accessibilityLabel={q.key === 'dir' ? `${t('Directions')}: ${hotel.name}` : q.label}
@@ -574,7 +575,7 @@ export function HotelDetailContent({
           <Text style={[styles.qaText, { color: q.primary ? '#FFFFFF' : q.on ? (isDark ? '#FB7185' : '#BE123C') : sc.ink }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
             {q.label}
           </Text>
-        </Pressable>
+        </PressableBounce>
       ))}
     </View>
   );
@@ -820,13 +821,13 @@ export function HotelDetailContent({
             {/* only where there's no bottom bar: on the Fold both showed "Check Live Prices" at once (9 Dec) */}
             {isSidePane || tabletopSplit ? (
               <View style={{ flexDirection: 'row', gap: 8 }}>
-                <Pressable
+                <PressableBounce scaleTo={0.97} wrapStyle={{ flex: 1.2 }}
                   style={[styles.scPrimaryCta, { backgroundColor: sc.orange, flex: 1.2 }]}
                   onPress={openPricesTab}
                   accessibilityRole="button"
                 >
                   <Text style={styles.scPrimaryCtaText}>{t('Check Live Prices')}</Text>
-                </Pressable>
+                </PressableBounce>
               </View>
             ) : null}
 
@@ -1065,13 +1066,13 @@ export function HotelDetailContent({
             </View>
           ) : null}
           {extras?.waterPolicy ? (
-            <Pressable accessibilityRole="button" style={[styles.soFactTile, { backgroundColor: isDark ? dkTone('#2B2521') : '#FAF6F0', borderColor: sc.border }]} onPress={() => openExternalUrl(extras.waterPolicy!.url)}>
+            <PressableBounce scaleTo={0.97} wrapStyle={{ flexBasis: '47%', flexGrow: 1 }} accessibilityRole="button" style={[styles.soFactTile, { backgroundColor: isDark ? dkTone('#2B2521') : '#FAF6F0', borderColor: sc.border }, { flexBasis: 'auto' }]} onPress={() => openExternalUrl(extras.waterPolicy!.url)}>
               <Text style={[styles.factKicker, { color: sc.muted }]}>DRINKING WATER</Text>
               <Text style={[styles.soFactValue, { fontSize: 13, color: sc.ink }]}>{extras.waterPolicy.status}</Text>
               <Text style={[styles.factNote, { color: sc.sub }]} numberOfLines={3}>
                 {extras.waterPolicy.summary} Source: isthewaterfree.com
               </Text>
-            </Pressable>
+            </PressableBounce>
           ) : extras?.water ? (
             <View style={[styles.soFactTile, { backgroundColor: isDark ? dkTone('#2B2521') : '#FAF6F0', borderColor: sc.border }]}>
               <Text style={[styles.factKicker, { color: sc.muted }]}>DRINKING WATER</Text>
@@ -1088,11 +1089,11 @@ export function HotelDetailContent({
             </View>
           ) : null}
           {extras?.dining?.length ? (
-            <Pressable accessibilityRole="button" style={[styles.soFactTile, { backgroundColor: isDark ? dkTone('#2B2521') : '#FAF6F0', borderColor: sc.border }]} onPress={() => openExternalUrl(extras.dining![0].url)}>
+            <PressableBounce scaleTo={0.97} wrapStyle={{ flexBasis: '47%', flexGrow: 1 }} accessibilityRole="button" style={[styles.soFactTile, { backgroundColor: isDark ? dkTone('#2B2521') : '#FAF6F0', borderColor: sc.border }, { flexBasis: 'auto' }]} onPress={() => openExternalUrl(extras.dining![0].url)}>
               <Text style={[styles.factKicker, { color: sc.muted }]}>DINE AT THE HOTEL</Text>
               <Text style={[styles.soFactValue, { fontSize: 13, color: sc.ink }]}>{extras.dining[0].name}</Text>
               <Text style={[styles.factNote, { color: sc.sub }]}>{extras.dining[0].distinction} · MICHELIN Guide</Text>
-            </Pressable>
+            </PressableBounce>
           ) : null}
           {/* only when there's news (open, works, closed): "No Confirmed Works Listed" is already in the panel below */}
           {propStatus.tone !== 'neutral' ? (
@@ -1545,13 +1546,13 @@ export function HotelDetailContent({
               : t('Pick your dates')}
         </Text>
       </View>
-      <Pressable
+      <PressableBounce scaleTo={0.94} wrapStyle={{ flexShrink: 0 }}
         style={[styles.stickyCtaBtn, { backgroundColor: sc.orange, flexShrink: 0 }]}
         onPress={openPricesTab}
         accessibilityRole="button"
       >
         <Text style={styles.stickyCtaText}>{t('Check Live Prices')}</Text>
-      </Pressable>
+      </PressableBounce>
     </View>
   ) : null;
 

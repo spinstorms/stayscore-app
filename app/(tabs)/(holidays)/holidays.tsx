@@ -2,6 +2,7 @@ import { Image } from '../../../components/SafeImage';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { PressableBounce } from '../../../components/Motion';
 import { Text } from '../../../lib/TText';
 import { michelinKeys, w50Rank, type DiningMap } from '../../../lib/awards';
 import { resolveHotelPhotoSource } from '../../../lib/bundledMedia';
@@ -194,7 +195,7 @@ export function HolidaysScreen({ embedded }: { embedded?: boolean } = {}) {
         {dates.map((d) => {
           const on = d.key === cur;
           return (
-            <Pressable accessibilityRole="button"
+            <PressableBounce scaleTo={0.94} accessibilityRole="button"
               key={d.key}
               onPress={() => setCur(d.key)}
               style={[styles.q, { backgroundColor: on ? sc.orange : sc.cardBg, borderColor: on ? sc.orange : sc.cardBorder }]}
@@ -204,7 +205,7 @@ export function HolidaysScreen({ embedded }: { embedded?: boolean } = {}) {
               <Text style={[styles.qDates, { color: on ? 'rgba(255,255,255,0.88)' : sc.sub }]}>
                 {t('{0} to {1}', { 0: shortDate(d.checkin), 1: shortDate(d.checkout) })}
               </Text>
-            </Pressable>
+            </PressableBounce>
           );
         })}
       </ScrollView>
@@ -216,7 +217,7 @@ export function HolidaysScreen({ embedded }: { embedded?: boolean } = {}) {
         {FILTERS.map(([f, label]) => {
           const on = filter === f;
           return (
-            <Pressable accessibilityRole="button"
+            <PressableBounce scaleTo={0.94} accessibilityRole="button"
               key={f || 'all'}
               onPress={() => {
                 setFilter(f);
@@ -226,7 +227,7 @@ export function HolidaysScreen({ embedded }: { embedded?: boolean } = {}) {
               accessibilityState={{ selected: on }}
             >
               <Text style={[styles.filterText, { color: on ? sc.pageBg : sc.ink }]}>{label}</Text>
-            </Pressable>
+            </PressableBounce>
           );
         })}
       </ScrollView>
@@ -234,7 +235,7 @@ export function HolidaysScreen({ embedded }: { embedded?: boolean } = {}) {
         {['', ...regions].map((r) => {
           const on = region === r;
           return (
-            <Pressable accessibilityRole="button"
+            <PressableBounce scaleTo={0.94} accessibilityRole="button"
               key={r || 'all'}
               onPress={() => {
                 setRegion(r);
@@ -243,7 +244,7 @@ export function HolidaysScreen({ embedded }: { embedded?: boolean } = {}) {
               style={[styles.region, { backgroundColor: on ? sc.pillBg : 'transparent', borderColor: on ? sc.orange : sc.cardBorder }]}
             >
               <Text style={[styles.regionText, { color: on ? sc.deep : sc.sub }]}>{r || t('All regions')}</Text>
-            </Pressable>
+            </PressableBounce>
           );
         })}
       </ScrollView>
@@ -270,9 +271,9 @@ export function HolidaysScreen({ embedded }: { embedded?: boolean } = {}) {
             ))}
           </View>
           {favMatch.length > limit ? (
-            <Pressable accessibilityRole="button" style={[styles.more, { backgroundColor: sc.cardBg, borderColor: sc.cardBorder }]} onPress={() => setLimit(limit + PAGE)}>
+            <PressableBounce scaleTo={0.94} wrapStyle={{ alignSelf: 'center', marginTop: 10 }} accessibilityRole="button" style={[styles.more, { backgroundColor: sc.cardBg, borderColor: sc.cardBorder, marginTop: 0 }]} onPress={() => setLimit(limit + PAGE)}>
               <Text style={[styles.moreText, { color: sc.deep }]}>Show more ({favMatch.length - limit} more)</Text>
-            </Pressable>
+            </PressableBounce>
           ) : null}
         </View>
       ) : null}

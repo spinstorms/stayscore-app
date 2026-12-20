@@ -3,6 +3,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Alert, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View } from 'react-native';
+import { PressableBounce } from './Motion';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { airlineCode } from '../lib/aircraft';
 import { AIRLINE_LOGO_ASSETS } from '../lib/airlineLogoAssets';
@@ -149,7 +150,7 @@ export function TripBagsCard({
             {bags.length === 0 ? t('Keep track of your bags') : bags.length === 1 ? t('1 bag') : t('{n} bags', { n: bags.length })}
           </Text>
         </View>
-        <Pressable
+        <PressableBounce scaleTo={0.94}
           onPress={() => {
             lightImpact();
             setEditing('new');
@@ -161,7 +162,7 @@ export function TripBagsCard({
         >
           <Ionicons name="add" size={17} color={c.deep} />
           <Text style={{ color: c.deep, fontSize: 14, fontWeight: '800' }}>{t('Add')}</Text>
-        </Pressable>
+        </PressableBounce>
       </View>
 
       {/* the flights the bags are on: the whole journey, connections included, each as its own flight card (Oliver
@@ -191,20 +192,20 @@ export function TripBagsCard({
 
       {/* landing day */}
       {landingDay && bags.length ? (
-        <Pressable
+        <PressableBounce scaleTo={0.97} wrapStyle={{ marginTop: 10 }}
           onPress={() => {
             lightImpact();
             void openFinder();
           }}
           accessibilityRole="button"
-          style={{ marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: c.warnBg, borderRadius: 14, paddingHorizontal: 13, paddingVertical: 11 }}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: c.warnBg, borderRadius: 14, paddingHorizontal: 13, paddingVertical: 11 }}
         >
           <Ionicons name="checkmark-circle" size={22} color={c.warnText} />
           <Text style={{ flex: 1, color: c.warnText, fontSize: 15, fontWeight: '800' }}>
             {t('Landed? Check your bags are with you in {app}', { app: finder })}
           </Text>
           <Ionicons name="chevron-forward" size={16} color={c.warnText} />
-        </Pressable>
+        </PressableBounce>
       ) : null}
 
       {/* the bags */}
@@ -215,7 +216,7 @@ export function TripBagsCard({
             const bits = [b.type === 'cabin' ? t('Cabin') : t('Checked'), trackerWords(b.tracker)];
             if (b.shareLink) bits.push(days === 0 ? t('link may have expired') : days ? (days === 1 ? t('link for 1 more day') : t('link for {n} more days', { n: days })) : t('link added'));
             return (
-              <Pressable
+              <PressableBounce scaleTo={0.97}
                 key={b.id}
                 onPress={() => {
                   lightImpact();
@@ -255,7 +256,7 @@ export function TripBagsCard({
                 </View>
                 {b.shareLink ? <Ionicons name="link" size={17} color={c.deep} /> : null}
                 <Ionicons name="chevron-forward" size={16} color={c.muted} />
-              </Pressable>
+              </PressableBounce>
             );
           })}
         </View>
@@ -268,7 +269,7 @@ export function TripBagsCard({
       {/* actions */}
       {bags.length ? (
         <View style={{ marginTop: 12, gap: 8 }}>
-          <Pressable
+          <PressableBounce
             onPress={() => {
               lightImpact();
               void openFinder();
@@ -278,8 +279,8 @@ export function TripBagsCard({
           >
             <Ionicons name="locate" size={18} color="#FFFFFF" />
             <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '800' }}>{t('Open {app}', { app: finder })}</Text>
-          </Pressable>
-          <Pressable
+          </PressableBounce>
+          <PressableBounce
             onPress={onShare}
             accessibilityRole="button"
             style={({ pressed }) => ({
@@ -297,7 +298,7 @@ export function TripBagsCard({
           >
             <Ionicons name="share-outline" size={18} color={c.deep} />
             <Text style={{ color: c.deep, fontSize: 16, fontWeight: '800' }}>{t('Share location with the airline')}</Text>
-          </Pressable>
+          </PressableBounce>
         </View>
       ) : null}
 
@@ -456,7 +457,7 @@ function BagForm({
             {BAG_TYPES.map((o) => {
               const active = type === o.key;
               return (
-                <Pressable
+                <PressableBounce scaleTo={0.94} wrapStyle={{ flex: 1 }}
                   key={o.key}
                   onPress={() => {
                     selectionTick();
@@ -468,7 +469,7 @@ function BagForm({
                 >
                   <Ionicons name={bagIcon({ type: o.key })} size={16} color={active ? '#FFFFFF' : c.deep} />
                   <Text style={{ color: active ? '#FFFFFF' : c.ink, fontSize: 15, fontWeight: '800' }}>{t(o.label)}</Text>
-                </Pressable>
+                </PressableBounce>
               );
             })}
           </View>
@@ -478,7 +479,7 @@ function BagForm({
             {BAG_TRACKERS.map((o) => {
               const active = tracker === o.key;
               return (
-                <Pressable
+                <PressableBounce scaleTo={0.94}
                   key={o.key}
                   onPress={() => {
                     selectionTick();
@@ -489,7 +490,7 @@ function BagForm({
                   style={chip(active)}
                 >
                   <Text style={{ color: active ? '#FFFFFF' : c.ink, fontSize: 15, fontWeight: '800' }}>{o.key === 'airtag' || o.key === 'tile' ? o.label : t(o.label)}</Text>
-                </Pressable>
+                </PressableBounce>
               );
             })}
           </View>
@@ -538,18 +539,18 @@ function BagForm({
           ) : null}
 
           {/* a big Save at the end of the form too: the small one in the corner was missed (Oliver 18 Dec, adding an AirTag) */}
-          <Pressable
+          <PressableBounce wrapStyle={{ marginTop: 28 }}
             onPress={() => {
               lightImpact();
               save();
             }}
             accessibilityRole="button"
             accessibilityLabel={t('Save bag')}
-            style={{ marginTop: 28, borderRadius: 16, backgroundColor: ORANGE, paddingVertical: 16, alignItems: 'center', flexDirection: 'row', justifyContent: 'center', gap: 8 }}
+            style={{ borderRadius: 16, backgroundColor: ORANGE, paddingVertical: 16, alignItems: 'center', flexDirection: 'row', justifyContent: 'center', gap: 8 }}
           >
             <Ionicons name="checkmark-circle" size={20} color="#FFFFFF" />
             <Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '900' }}>{t('Save bag')}</Text>
-          </Pressable>
+          </PressableBounce>
 
           {bag ? (
             <Pressable

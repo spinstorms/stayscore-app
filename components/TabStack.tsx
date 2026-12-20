@@ -1,3 +1,4 @@
+import { ScreenEnter } from './Motion';
 import { Stack } from 'expo-router';
 import { dkTone } from '../lib/appearance';
 import React from 'react';
@@ -91,6 +92,8 @@ export function TabStack({
   const compactChrome = hideHeader || (!iosTransparent && Boolean(transparentHeader)) || (process.env.EXPO_OS !== 'ios' && isSplitScreen);
   return (
     <Stack
+      // each tab's page floats in when you open it and whenever you come back to the tab (Oliver 20 Dec)
+      screenLayout={({ navigation, children }) => <ScreenEnter navigation={navigation} replayOnFocus>{children}</ScreenEnter>}
       screenOptions={{
         headerStyle: { backgroundColor: iosTransparent ? 'transparent' : t.header },
         headerTransparent: iosTransparent,

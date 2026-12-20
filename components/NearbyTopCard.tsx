@@ -5,6 +5,7 @@ import { Image as ExpoImage } from './SafeImage';
 import { useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, AppState, Platform, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { PressableBounce } from './Motion';
 import { Text } from '../lib/TText';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { lightImpact } from '../lib/haptics';
@@ -164,9 +165,9 @@ export function NearbyTopCard({
   if (noLoc && !squares) {
     if (status === 'denied') return null;
     return (
-      <Pressable
+      <PressableBounce scaleTo={0.97} wrapStyle={{ marginTop: 14 }}
         onPress={allow}
-        style={[styles.ask, { backgroundColor: cardBg, borderColor: border }]}
+        style={[styles.ask, { marginTop: 0, backgroundColor: cardBg, borderColor: border }]}
         accessibilityRole="button"
         accessibilityLabel={t('Show the top-scoring hotels near me')}
       >
@@ -180,7 +181,7 @@ export function NearbyTopCard({
           </Text>
         </View>
         {busy ? <ActivityIndicator color="#E8501A" /> : <Ionicons name="chevron-forward" size={18} color={colors.inkSecondary} />}
-      </Pressable>
+      </PressableBounce>
     );
   }
 
@@ -192,7 +193,7 @@ export function NearbyTopCard({
           {noLoc ? t('Top picks') : t('Near you')}
         </Text>
         {alerts.supported && (alerts.enabled || alertCardDismissed) ? (
-          <Pressable
+          <PressableBounce scaleTo={0.94}
             onPress={() => void toggleAlerts(!alerts.enabled)}
             hitSlop={8}
             accessibilityRole="switch"
@@ -202,9 +203,9 @@ export function NearbyTopCard({
           >
             <Ionicons name={alerts.enabled ? 'notifications' : 'notifications-outline'} size={14} color={alerts.enabled ? '#FFFFFF' : '#E8501A'} />
             <Text style={[styles.mapLinkText, alerts.enabled ? { color: '#FFFFFF' } : null]}>{t('Alerts')}</Text>
-          </Pressable>
+          </PressableBounce>
         ) : null}
-        <Pressable
+        <PressableBounce scaleTo={0.94}
           onPress={() => {
             lightImpact();
             router.navigate({ pathname: '/map', params: { near: '1', t: String(Date.now()) } } as never);
@@ -216,12 +217,12 @@ export function NearbyTopCard({
         >
           <Ionicons name="map-outline" size={14} color="#E8501A" />
           <Text style={styles.mapLinkText}>{t('Map')}</Text>
-        </Pressable>
+        </PressableBounce>
       </View>
       {squares && noLoc && nearbySupported() && status !== 'denied' && status !== 'restricted' && status !== 'unavailable' ? (
-        <Pressable
+        <PressableBounce scaleTo={0.97} wrapStyle={{ marginBottom: 8 }}
           onPress={allow}
-          style={[styles.ask, { marginTop: 0, marginBottom: 8, padding: 10, backgroundColor: cardBg, borderColor: border }]}
+          style={[styles.ask, { marginTop: 0, marginBottom: 0, padding: 10, backgroundColor: cardBg, borderColor: border }]}
           accessibilityRole="button"
           accessibilityLabel={t('Show the top-scoring hotels near me')}
         >
@@ -230,7 +231,7 @@ export function NearbyTopCard({
           </View>
           <Text style={{ flex: 1, color: colors.inkPrimary, fontSize: 13, fontWeight: '700' }}>{t('Turn on location to see the best odds near you')}</Text>
           {busy ? <ActivityIndicator color="#E8501A" /> : <Ionicons name="chevron-forward" size={16} color={colors.inkSecondary} />}
-        </Pressable>
+        </PressableBounce>
       ) : null}
       {squares ? (
         (() => {
@@ -247,7 +248,7 @@ export function NearbyTopCard({
             <View onLayout={(e) => setGridW(e.nativeEvent.layout.width)} style={{ flexDirection: 'row', flexWrap: 'wrap', gap }}>
               {size
                 ? items.map((n) => (
-                    <Pressable
+                    <PressableBounce scaleTo={0.97}
                       key={n.hotel.id}
                       onPress={() => onOpen(n.hotel)}
                       style={{ width: size }}
@@ -270,7 +271,7 @@ export function NearbyTopCard({
                       <Text style={{ color: colors.inkSecondary, fontSize: 11 }} numberOfLines={1}>
                         {n.sub}
                       </Text>
-                    </Pressable>
+                    </PressableBounce>
                   ))
                 : null}
             </View>
@@ -280,7 +281,7 @@ export function NearbyTopCard({
         // Android light (Material You): a list with score rings
         <View style={{ gap: 8 }}>
           {nearby.slice(0, 5).map((n) => (
-            <Pressable
+            <PressableBounce scaleTo={0.97}
               key={n.hotel.id}
               onPress={() => onOpen(n.hotel)}
               style={styles.listRow}
@@ -306,13 +307,13 @@ export function NearbyTopCard({
                 </Text>
               </View>
               <ScoreRing value={n.score} size={54} thickness={6} fill="#FFFFFF" track="#F6D9CB" color="#C2410C" label={`${n.score}`} />
-            </Pressable>
+            </PressableBounce>
           ))}
         </View>
       ) : (
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingRight: 8 }}>
         {nearby.map((n, i) => (
-          <Pressable
+          <PressableBounce scaleTo={0.97}
             key={n.hotel.id}
             onPress={() => onOpen(n.hotel)}
             style={[styles.card, { backgroundColor: cardBg, borderColor: border }]}
@@ -345,7 +346,7 @@ export function NearbyTopCard({
                 {nearMeta(n.distanceKm, n.hotel)}
               </Text>
             </View>
-          </Pressable>
+          </PressableBounce>
         ))}
       </ScrollView>
       )}

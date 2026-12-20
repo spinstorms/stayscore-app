@@ -6,6 +6,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { Image as ExpoImage } from './SafeImage';
 import { Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { PressableBounce } from './Motion';
 import { Text } from '../lib/TText';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { demoFlightState, isDemoLeg, onDemoLiveChange, readTripMeta, type DemoFlightState } from '../lib/demoTrip';
@@ -103,7 +104,7 @@ export function useTripList(hotels: Hotel[], trips: TripCollection[]): TripColle
 /** Flights (Oliver 13 Dec): next to Share on the Home flight cards, opens every flight in your trips */
 function FlightsChip() {
   return (
-    <Pressable
+    <PressableBounce scaleTo={0.94}
       onPress={() => {
         lightImpact();
         (require('expo-router') as typeof import('expo-router')).router.push('/flights' as never);
@@ -115,7 +116,7 @@ function FlightsChip() {
     >
       <Ionicons name="airplane" size={14} color="#FFFFFF" />
       <Text style={{ color: '#FFFFFF', fontSize: 12.5, fontWeight: '900' }}>{t('Flights')}</Text>
-    </Pressable>
+    </PressableBounce>
   );
 }
 
@@ -127,7 +128,7 @@ function ShareFlightChip({ leg, stayHotel, demo = false }: { leg: TransportLeg; 
   if (!leg.fromCode || !leg.toCode) return null;
   return (
     <>
-      <Pressable
+      <PressableBounce scaleTo={0.94}
         onPress={() => {
           lightImpact();
           setOpen(true);
@@ -139,7 +140,7 @@ function ShareFlightChip({ leg, stayHotel, demo = false }: { leg: TransportLeg; 
       >
         <Ionicons name="share-outline" size={14} color="#FFFFFF" />
         <Text style={{ color: '#FFFFFF', fontSize: 12.5, fontWeight: '900' }}>{t('Share')}</Text>
-      </Pressable>
+      </PressableBounce>
       {open ? (
         <FlightShareCardModal
           visible
@@ -180,7 +181,7 @@ export function NextFlightCard({ hotels, trips, onOpen, fill = false }: { hotels
   const days = next ? Math.floor((new Date(next.leg.date + 'T00:00:00').getTime() - new Date(new Date().toDateString()).getTime()) / 86400000) : null;
   const when = days == null ? '' : days <= 0 ? t('TODAY') : days === 1 ? t('TOMORROW') : `${t('IN')} ${days} ${t('DAYS')}`;
   return (
-    <Pressable
+    <PressableBounce scaleTo={0.97} wrapStyle={fill ? { flex: 1 } : undefined}
       onPress={() => {
         lightImpact();
         onOpen();
@@ -243,7 +244,7 @@ export function NextFlightCard({ hotels, trips, onOpen, fill = false }: { hotels
           </View>
         </>
       )}
-    </Pressable>
+    </PressableBounce>
   );
 }
 
@@ -313,7 +314,7 @@ export function NextHotelCard({ hotels, trips, onOpen, height = 150 }: { hotels:
   const odds = computeStayOdds(hotel).greatStayOdds;
   const d = start && /^\d{4}-\d{2}-\d{2}$/.test(start) ? `${Number(start.slice(8, 10))} ${MONTHS[Number(start.slice(5, 7)) - 1]}` : null;
   return (
-    <Pressable
+    <PressableBounce scaleTo={0.97}
       onPress={() => {
         lightImpact();
         onOpen();
@@ -339,7 +340,7 @@ export function NextHotelCard({ hotels, trips, onOpen, height = 150 }: { hotels:
           {[d, `${nights} ${nights === 1 ? t('night') : t('nights')}`].filter(Boolean).join(' · ')}
         </Text>
       </View>
-    </Pressable>
+    </PressableBounce>
   );
 }
 
@@ -361,14 +362,14 @@ export function CheckInCard({ hotels, trips, tripId, onOpen, fill = false, margi
   // calendar days, the same count as the trip card (noon + ceil said one more; QA 12 Dec)
   const checkInDays = start && /^\d{4}-\d{2}-\d{2}$/.test(start) ? calendarDaysUntil(start) : null;
   return (
-    <Pressable
+    <PressableBounce scaleTo={0.97} wrapStyle={{ flex: fill ? 1 : undefined, marginBottom }}
     onPress={() => {
       lightImpact();
       onOpen();
     }}
     accessibilityRole="button"
     accessibilityLabel={`${t('Checking in at')} ${hotel.name}${d ? `, ${d}` : ''}, ${nights} ${nights === 1 ? t('night') : t('nights')}${odds != null ? `, ${odds}% StayOdds` : ''}`}
-    style={{ minHeight: 200, borderRadius: Platform.OS === 'android' ? 28 : 32, overflow: 'hidden', backgroundColor: '#000000', padding: 16, justifyContent: 'space-between', gap: 14, flex: fill ? 1 : undefined, marginBottom }}
+    style={{ minHeight: 200, borderRadius: Platform.OS === 'android' ? 28 : 32, overflow: 'hidden', backgroundColor: '#000000', padding: 16, justifyContent: 'space-between', gap: 14, flex: fill ? 1 : undefined }}
   >
     <ExpoImage source={resolveHotelPhotoSource(hotel.id, hotel.thumbnail)} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
     <SmoothShade stops={[[0.0, 0.72], [0.22, 0.45], [0.45, 0.42], [0.7, 0.78], [1.0, 0.92]]} />
@@ -406,7 +407,7 @@ export function CheckInCard({ hotels, trips, tripId, onOpen, fill = false, margi
         ) : null}
       </View>
     </View>
-  </Pressable>
+  </PressableBounce>
   );
 }
 
@@ -448,7 +449,7 @@ export function NextTripPanel({ hotels, trips, onOpen, horizontal = false, compa
       <View style={{ flexDirection: 'row' }}>
         <TripMapTile hotels={hotels} trips={trips} tripId={trip.id} height={horizontal ? 104 : 130} onOpen={onOpen} flex={1} glance />
       </View>
-      <Pressable
+      <PressableBounce
         onPress={() => {
           lightImpact();
           onOpen();
@@ -458,7 +459,7 @@ export function NextTripPanel({ hotels, trips, onOpen, horizontal = false, compa
       >
         <Ionicons name="globe-outline" size={17} color="#FFFFFF" />
         <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '900' }}>{t('Open trip planner')}</Text>
-      </Pressable>
+      </PressableBounce>
     </View>
   );
 
@@ -489,7 +490,7 @@ export function NextTripPanel({ hotels, trips, onOpen, horizontal = false, compa
               </View>
             ) : null}
           </View>
-          <Pressable
+          <PressableBounce
             onPress={() => {
               lightImpact();
               onOpen();
@@ -499,7 +500,7 @@ export function NextTripPanel({ hotels, trips, onOpen, horizontal = false, compa
           >
             <Ionicons name="globe-outline" size={20} color="#FFFFFF" />
             <Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '900' }}>{t('Open trip planner')}</Text>
-          </Pressable>
+          </PressableBounce>
         </>
       ) : horizontal ? (
         <View style={{ flexDirection: 'row', gap: 12, alignItems: 'stretch' }}>
@@ -513,7 +514,7 @@ export function NextTripPanel({ hotels, trips, onOpen, horizontal = false, compa
           {hotelBlock}
           {compact ? null : <View style={{ flex: 1 }} />}
           {compact ? (
-            <Pressable
+            <PressableBounce
               onPress={() => {
                 lightImpact();
                 onOpen();
@@ -523,7 +524,7 @@ export function NextTripPanel({ hotels, trips, onOpen, horizontal = false, compa
             >
               <Ionicons name="globe-outline" size={20} color="#FFFFFF" />
               <Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '900' }}>{t('Open trip planner')}</Text>
-            </Pressable>
+            </PressableBounce>
           ) : (
             mapAndButton
           )}
@@ -563,7 +564,7 @@ export function LatestFilms({ hotels, videos, height = 240, fill = false, titleC
       </View>
       <View style={{ flexDirection: 'row', gap: small ? 10 : 16, flex: fill ? 1 : undefined, minHeight: fill ? height : undefined }}>
         {films.map((v, i) => (
-          <Pressable
+          <PressableBounce scaleTo={0.97} wrapStyle={{ flex: 1 }}
             key={v.id}
             onPress={() => {
               lightImpact();
@@ -592,7 +593,7 @@ export function LatestFilms({ hotels, videos, height = 240, fill = false, titleC
               ) : null}
               {/* no view totals on videos (Oliver 5 Dec): a low count looks bad */}
             </View>
-          </Pressable>
+          </PressableBounce>
         ))}
       </View>
     </View>
@@ -614,7 +615,7 @@ function TripPager({ list, idx, onPick, right, alignLeft = false }: { list: Trip
                   <Ionicons name="chevron-back" size={17} color="#FFFFFF" />
                 </Pressable>
                 {list.map((tr, i) => (
-                  <Pressable
+                  <PressableBounce scaleTo={0.94}
                     key={tr.id}
                     onPress={() => {
                       lightImpact();
@@ -627,7 +628,7 @@ function TripPager({ list, idx, onPick, right, alignLeft = false }: { list: Trip
                     <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '900' }} numberOfLines={1}>
                       {tr.name}
                     </Text>
-                  </Pressable>
+                  </PressableBounce>
                 ))}
                 <Pressable onPress={() => step(1)} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('Next trip')} style={{ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.1)' }}>
                   <Ionicons name="chevron-forward" size={17} color="#FFFFFF" />
@@ -783,14 +784,14 @@ function TripBoxCard({ hotels, trips, onOpen, compact = false }: { hotels: Hotel
     const s2 = st.map((h) => computeStayOdds(h).greatStayOdds).filter((x): x is number => typeof x === 'number');
     const score = s2.length ? Math.round(s2.reduce((a, b) => a + b, 0) / s2.length) : null;
     return (
-      <Pressable
+      <PressableBounce scaleTo={0.97} wrapStyle={{ marginBottom: 16 }}
         onPress={() => {
           lightImpact();
           onOpen();
         }}
         accessibilityRole="button"
         accessibilityLabel={`${trip.name}. ${t('Trip score')} ${score ?? ''} percent`}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#000000', borderRadius: 28, paddingHorizontal: 18, paddingVertical: 14, marginBottom: 16 }}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#000000', borderRadius: 28, paddingHorizontal: 18, paddingVertical: 14 }}
       >
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={{ color: '#FFB547', fontSize: 11, fontWeight: '900', letterSpacing: 0.8 }} numberOfLines={1}>
@@ -802,7 +803,7 @@ function TripBoxCard({ hotels, trips, onOpen, compact = false }: { hotels: Hotel
           </Text>
         </View>
         {score != null ? <Text style={{ color: '#FF8B5E', fontSize: 30, fontWeight: '900' }}>{score}%</Text> : null}
-      </Pressable>
+      </PressableBounce>
     );
   }
   if (!next || next.tripId !== trip.id) {
@@ -935,7 +936,7 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
         ? `${t('IN THE AIR')} · ${t('LANDS IN')}`
         : t('LANDED');
   return (
-    <Pressable
+    <PressableBounce scaleTo={0.97} wrapStyle={{ marginBottom, flex: fill ? 1 : undefined }}
       onPress={() => {
         lightImpact();
         onOpen();
@@ -943,7 +944,7 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
       accessibilityRole="button"
       accessibilityLabel={`${trip.name}. ${[leg.carrier, leg.fromCode && leg.toCode ? `${leg.fromCode} to ${leg.toCode}` : null].filter(Boolean).join(', ')}. ${t('Trip score')} ${tripScore ?? ''} percent`}
       android_ripple={{ color: 'rgba(255,255,255,0.12)' }}
-      style={{ backgroundColor: '#000000', borderRadius: Platform.OS === 'android' ? 28 : 32, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 14, marginBottom, gap: 12, flex: fill ? 1 : undefined }}
+      style={{ backgroundColor: '#000000', borderRadius: Platform.OS === 'android' ? 28 : 32, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 14, gap: 12, flex: fill ? 1 : undefined }}
     >
       {/* row 1, as in the island: photo ring · flight + route · city over the landing flaps */}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -1029,7 +1030,7 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
         <FlightsChip />
         <ShareFlightChip leg={leg} stayHotel={photo ?? null} demo={demo} />
       </View>
-    </Pressable>
+    </PressableBounce>
   );
 }
 

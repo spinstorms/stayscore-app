@@ -8,6 +8,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { PressableBounce } from './Motion';
 import { openExternalUrl } from '../lib/api';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { lightImpact } from '../lib/haptics';
@@ -144,7 +145,7 @@ export function RateScoutHomeCard({
   const card = (
     <View style={[s.card, dk?.card, side ? s.cardBeside : null]}>
       {/* no prices beside Ask StayOdds: the photo takes the spare height instead of a big empty white box (Oliver 15 Dec, Pixel Fold) */}
-      <Pressable onPress={() => onOpenHotel(h)} accessibilityRole="button" accessibilityLabel={`${t('Rate Scout')}: ${h.name}`} style={noPrices && side ? { flex: 1 } : undefined}>
+      <PressableBounce scaleTo={0.97} wrapStyle={noPrices && side ? { flex: 1 } : undefined} onPress={() => onOpenHotel(h)} accessibilityRole="button" accessibilityLabel={`${t('Rate Scout')}: ${h.name}`} style={noPrices && side ? { flex: 1 } : undefined}>
         <View style={[s.hero, noPrices && side ? { flex: 1, minHeight: 120 } : null]}>
           {photo ? <ExpoImage source={photo as any} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
           <View style={s.shade} />
@@ -160,7 +161,7 @@ export function RateScoutHomeCard({
             {odds != null ? <Text style={s.odds}>{`  ${odds}%`}</Text> : null}
           </Text>
         </View>
-      </Pressable>
+      </PressableBounce>
       <View style={s.body}>
         {noPrices ? (
           <>
@@ -169,16 +170,16 @@ export function RateScoutHomeCard({
               <Text style={[s.noneHead, dk?.ink]}>{t('No live prices in the next few weeks')}</Text>
             </View>
             <Text style={[s.muted, dk?.muted]}>{t('Nothing bookable came back for a 4-night stay. Try other dates, more nights or the whole season.')}</Text>
-            <Pressable
+            <PressableBounce wrapStyle={{ marginTop: 8 }}
               onPress={() => {
                 lightImpact();
                 onOpenHotel(h);
               }}
-              style={s.btn}
+              style={[s.btn, { marginTop: 0 }]}
               accessibilityRole="button"
             >
               <Text style={s.btnTxt}>{t('Try other dates')}</Text>
-            </Pressable>
+            </PressableBounce>
           </>
         ) : res.state !== 'ok' || !best ? (
           <View style={s.loading}>
@@ -228,16 +229,16 @@ export function RateScoutHomeCard({
               </View>
             ) : null}
             {pk ? (
-              <Pressable
+              <PressableBounce wrapStyle={{ marginTop: 8 }}
                 onPress={() => {
                   lightImpact();
                   openExternalUrl(pk.rate.url);
                 }}
-                style={s.btn}
+                style={[s.btn, { marginTop: 0 }]}
                 accessibilityRole="link"
               >
                 <Text style={s.btnTxt}>{t('Book with VIP perks')} ↗</Text>
-              </Pressable>
+              </PressableBounce>
             ) : null}
             <Pressable onPress={() => onOpenHotel(h)} style={pk ? s.link : s.btn} accessibilityRole="button">
               <Text style={pk ? [s.linkTxt, dk?.muted] : s.btnTxt}>{t('See all dates and prices')}</Text>
@@ -330,7 +331,7 @@ export function RateScoutTile({
           ? t('VIP perks, same price')
           : t('VIP perks, {0} more', { 0: money(diff, best!.currency) });
   return (
-    <Pressable
+    <PressableBounce scaleTo={0.97} wrapStyle={{ flex: 1 }}
       onPress={() => {
         lightImpact();
         onOpenHotel(h);
@@ -392,7 +393,7 @@ export function RateScoutTile({
           </Pressable>
         ) : null}
       </View>
-    </Pressable>
+    </PressableBounce>
   );
 }
 

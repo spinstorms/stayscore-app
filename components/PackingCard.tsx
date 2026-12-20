@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
+import { PressableBounce } from './Motion';
 import { affiliateUrl } from '../lib/affiliate';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { lightImpact } from '../lib/haptics';
@@ -192,7 +193,7 @@ export function PackingCard({
                   const on = ticks.includes(it.id);
                   const deal = it.deal ? dealById.get(it.deal) : undefined;
                   return (
-                    <Pressable
+                    <PressableBounce scaleTo={0.97}
                       key={it.id}
                       onPress={() => toggle(it.id)}
                       accessibilityRole="checkbox"
@@ -234,7 +235,7 @@ export function PackingCard({
                           </Pressable>
                         ) : null}
                       </View>
-                    </Pressable>
+                    </PressableBounce>
                   );
                 })}
               </View>

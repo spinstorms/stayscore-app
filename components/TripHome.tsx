@@ -10,6 +10,7 @@ import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Image as ExpoImage } from './SafeImage';
 import { Animated, Image, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { PressableBounce } from './Motion';
 import { Modal } from './FadeModal';
 import { Text, TextInput } from '../lib/TText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -324,7 +325,7 @@ export function TripHome() {
     const gapDelta = o.opinionGap.delta100;
     const best = getBestMonths(h);
     return (
-      <Pressable
+      <PressableBounce scaleTo={0.97} wrapStyle={twoCol ? { flexGrow: 1, flexBasis: '45%', minWidth: 0 } : { marginBottom: 10 }}
         key={h.id}
         style={[
           styles.card,
@@ -334,7 +335,8 @@ export function TripHome() {
             borderRadius: 20,
             padding: 12,
           },
-          twoCol && styles.cardHalf,
+          { marginBottom: 0 },
+          twoCol && { flex: 1 },
         ]}
         onPress={() => open(h)}
         accessibilityRole="button"
@@ -398,7 +400,7 @@ export function TripHome() {
           <Text style={[styles.scoreNum, { color: '#E8501A', fontWeight: '900' }]}>{odds ? `${odds}%` : '—'}</Text>
           <Text style={[styles.scoreLbl, { color: '#C2410C', fontWeight: '800', fontSize: 11 }]}>ODDS</Text>
         </View>
-      </Pressable>
+      </PressableBounce>
     );
   };
   const filmedStays = useMemo(
@@ -560,7 +562,7 @@ export function TripHome() {
             autoComplete="off"
             accessibilityLabel="Describe your trip in plain English"
           />
-          <Pressable
+          <PressableBounce scaleTo={0.94}
             style={[styles.searchPillAction, { backgroundColor: '#E8501A' }]}
             accessibilityRole="button"
             onPress={() =>
@@ -570,7 +572,7 @@ export function TripHome() {
             <Text style={styles.searchPillActionText}>
               {tripLike(text) ? t('Plan') : askable(text) || (text.trim() && text.trim() !== query) ? t('Ask') : t('Surprise')}
             </Text>
-          </Pressable>
+          </PressableBounce>
         </View>
   );
   return (
@@ -746,7 +748,7 @@ export function TripHome() {
         {headerSearch ? searchPill : null}
 
         <View style={styles.headerPillsLeft}>
-          <Pressable
+          <PressableBounce scaleTo={0.94}
             onPress={() => {
               lightImpact();
               router.push(routes.watch() as never);
@@ -757,7 +759,7 @@ export function TripHome() {
           >
             <Ionicons name="logo-youtube" size={16} color="#FFFFFF" />
             <Text style={styles.ytTopPillText}>{t('Watch')}</Text>
-          </Pressable>
+          </PressableBounce>
 
           {/* one Settings gear instead of separate appearance and language buttons (Oliver 14 Dec: "put it all in one place") */}
           <Pressable hitSlop={8}
@@ -817,7 +819,7 @@ export function TripHome() {
                     {results.length} hotel{results.length === 1 ? '' : 's'} match, best first
                   </Text>
                   {resultsArea ? (
-                    <Pressable
+                    <PressableBounce scaleTo={0.94}
                       accessibilityRole="button"
                       accessibilityLabel={t('Show {area} on the map').replace('{area}', query)}
                       onPress={() => {
@@ -833,19 +835,19 @@ export function TripHome() {
                       <Text style={{ color: isDark ? dkTone('#1B1A17') : '#FFFFFF', fontWeight: '700', fontSize: 15 }} numberOfLines={1}>
                         {t('Map of {area}').replace('{area}', query.length > 22 ? `${query.slice(0, 21)}…` : query)}
                       </Text>
-                    </Pressable>
+                    </PressableBounce>
                   ) : null}
                 </View>
                 <View style={twoCol ? styles.grid : undefined}>
                   {results.slice(0, limit).map((h) => renderCard(h))}
                 </View>
                 {results.length > limit ? (
-                  <Pressable accessibilityRole="button"
+                  <PressableBounce scaleTo={0.94} wrapStyle={{ alignSelf: 'center', marginTop: 4 }} accessibilityRole="button"
                     style={[styles.more, { borderColor: colors.sandBorder }]}
                     onPress={() => setLimit(limit + SHOW)}
                   >
                     <Text style={[styles.moreText, { color: colors.inkPrimary }]}>Show more ({results.length - limit})</Text>
-                  </Pressable>
+                  </PressableBounce>
                 ) : null}
               </>
             ) : (
@@ -1084,7 +1086,7 @@ export function TripHome() {
                   onPress: () => router.push(routes.map() as never),
                 },
               ].filter((item) => !bigTablet && ['widget', 'brands', 'insights', 'connectai'].includes(item.key)).map((item) => (
-                <Pressable
+                <PressableBounce scaleTo={0.94}
                   key={item.key}
                   onPress={() => {
                     lightImpact();
@@ -1120,7 +1122,7 @@ export function TripHome() {
                   <Text style={{ fontSize: 13, fontWeight: '800', color: colors.inkPrimary }} numberOfLines={1}>
                     {item.label}
                   </Text>
-                </Pressable>
+                </PressableBounce>
               ))}
             </ScrollView>
             )}
@@ -1144,13 +1146,12 @@ export function TripHome() {
                 {twoCol ? (
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
                     {topRatedHotels.slice(0, duoOpen ? 2 : width >= 1024 ? 8 : 4).map(({ hotel: h, odds }) => (
-                      <Pressable accessibilityRole="button"
+                      <PressableBounce scaleTo={0.97} wrapStyle={{ flexGrow: 1, flexBasis: width >= 1024 ? '22%' : '45%' }} accessibilityRole="button"
                         key={h.id}
                         onPress={() => open(h)}
                         style={{
-                          // grow to fill the row: fixed percentages plus the 12 pt gaps left a 45 pt right margin on iPad (QA 12 Dec)
-                          flexGrow: 1,
-                          flexBasis: width >= 1024 ? '22%' : '45%',
+                          // grow to fill the row: fixed percentages plus the 12 pt gaps left a 45 pt right margin on iPad (QA 12 Dec); grow + basis live on the bounce wrapper
+                          alignSelf: 'stretch',
                           height: 164,
                           borderRadius: 20,
                           overflow: 'hidden',
@@ -1190,13 +1191,13 @@ export function TripHome() {
                             {h.location ? `${h.location}, ${h.country}` : h.country}
                           </Text>
                         </View>
-                      </Pressable>
+                      </PressableBounce>
                     ))}
                   </View>
                 ) : (
                   <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingRight: 8 }}>
                     {topRatedHotels.slice(0, 6).map(({ hotel: h, odds }) => (
-                      <Pressable accessibilityRole="button"
+                      <PressableBounce scaleTo={0.97} accessibilityRole="button"
                         key={h.id}
                         onPress={() => open(h)}
                         style={{
@@ -1230,7 +1231,7 @@ export function TripHome() {
                             {h.country}
                           </Text>
                         </View>
-                      </Pressable>
+                      </PressableBounce>
                     ))}
                   </ScrollView>
                 )}
@@ -1284,7 +1285,7 @@ export function TripHome() {
                   : require('../assets/images/hero/bali.jpg');
 
                 return (
-                  <Pressable accessibilityRole="button"
+                  <PressableBounce scaleTo={0.97} wrapStyle={{ width: '100%' }} accessibilityRole="button"
                     onPress={() => {
                       lightImpact();
                       openExternalUrl(v.url);
@@ -1378,7 +1379,7 @@ export function TripHome() {
                         {v.title}
                       </Text>
                     </View>
-                  </Pressable>
+                  </PressableBounce>
                 );
               })() : null}
             </View>
