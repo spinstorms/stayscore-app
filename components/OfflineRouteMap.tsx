@@ -149,7 +149,10 @@ export function OfflineRouteMap({
   const sat: { key: string; uri: string; left: number; top: number; size: number }[] = [];
   const zFit = Math.log2((WORLD * scale) / 256);
   const zTop = Math.max(SAT_MIN_Z, Math.min(SAT_MAX_Z, Math.ceil(zFit - 0.25)));
-  for (const z of zTop > SAT_MIN_Z ? [zTop - 1, zTop] : [zTop]) {
+  // never stretched into a blur: past about 1.5x the sharpest saved level the plain map shows instead (Oliver 20 Dec:
+  // "those NASA satellite images look really low quality ... we don't want blurry imagery")
+  const satSharp = zFit <= SAT_MAX_Z + 0.6;
+  for (const z of !satSharp ? [] : zTop > SAT_MIN_Z ? [zTop - 1, zTop] : [zTop]) {
     const n = 2 ** z;
     const ts = (WORLD * scale) / n;
     const c0 = Math.floor(-ox / ts), c1 = Math.floor((width - ox) / ts);

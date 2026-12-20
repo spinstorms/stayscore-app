@@ -604,6 +604,11 @@ struct FlightsWatchView: View {
                 // at most 3 hours in all, however often it's tapped (Oliver 19 Dec: LO 1285 ended up "departs 01:30")
                 Button("+\(m)") { store.setManualDelay(min(180, max(store.manualDelay(for: next), next.delayMinutes ?? 0) + m), for: next) }
                   .font(.system(size: 14, weight: .heavy))
+                  .frame(maxWidth: .infinity)
+                  // a bordered style gives each button its own tap: in a List row plain buttons ALL fire on one tap, so
+                  // "+60" added 15 + 30 + 60 (found 20 Dec on the Ultra simulator; LO 1285's watch said "departs 01:30")
+                  .buttonStyle(.bordered)
+                  .buttonBorderShape(.capsule)
                   .tint(Color(red: 0.984, green: 0.749, blue: 0.141))
               }
             }
@@ -623,12 +628,14 @@ struct FlightsWatchView: View {
                 }
                 timerRunning.toggle()
               }
+              .buttonStyle(.bordered) // own tap each: plain buttons in one List row all fire together (20 Dec)
               .tint(Color(red: 0.910, green: 0.314, blue: 0.102))
               if elapsedSeconds > 0 {
                 Button("Reset") {
                   timerRunning = false
                   elapsedSeconds = 0
                 }
+                .buttonStyle(.bordered)
               }
             }
           }
