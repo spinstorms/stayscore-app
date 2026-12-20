@@ -1903,9 +1903,11 @@ export default function FlightsScreen({ openCarrier, openDate, openTab }: { open
   const showCard = useCallback(
     (on: boolean) => {
       setCardOpen(on);
+      wideY.setValue(wideMax.current);
       Animated.timing(slide, { toValue: on ? 1 : 0, duration: on ? 420 : 300, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
       if (!on) drag.setValue(0);
     },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [slide, drag]
   );
   const pickFlight = useCallback(
@@ -1970,6 +1972,55 @@ export default function FlightsScreen({ openCarrier, openDate, openTab }: { open
         },
       }),
     [sheetY, snapSheet]
+  );
+  // open screens: the card rests halfway down and drags up from anywhere on it to the list's top, then scrolls; pull it
+  // down from its resting place to put it away (Oliver 20 Dec, open Duo: "I can't drag the whole card up")
+  const wideY = useRef(new Animated.Value(0)).current; // 0 up, wideMax.current resting
+  const wideMax = useRef(0);
+  const wideAt = useRef(0);
+  const wideBase = useRef(0);
+  const [wideUp, setWideUp] = useState(false);
+  useEffect(() => {
+    const id = wideY.addListener(({ value }) => {
+      wideAt.current = value;
+      const up = value < 4;
+      setWideUp((u) => (u === up ? u : up));
+    });
+    return () => wideY.removeListener(id);
+  }, [wideY]);
+  const snapWide = useCallback((up: boolean) => {
+    Animated.spring(wideY, { toValue: up ? 0 : wideMax.current, useNativeDriver: false, bounciness: 4 }).start();
+  }, [wideY]);
+  const widePan = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (_e, g) =>
+          Math.abs(g.dy) > 8 && Math.abs(g.dy) > Math.abs(g.dx) * 1.5 && ((g.dy > 0 && cardAtTop.current) || (g.dy < 0 && wideAt.current > 4)),
+        onPanResponderTerminationRequest: () => false,
+        onPanResponderGrant: () => {
+          wideY.stopAnimation();
+          wideBase.current = wideAt.current;
+        },
+        onPanResponderMove: (_e, g) => {
+          const v = wideBase.current + g.dy;
+          wideY.setValue(Math.max(0, Math.min(wideMax.current, v)));
+          drag.setValue(Math.max(0, v - wideMax.current));
+        },
+        onPanResponderRelease: (_e, g) => {
+          const v = wideBase.current + g.dy;
+          if (v - wideMax.current > 90 || (v >= wideMax.current && g.vy > 0.8)) {
+            Animated.timing(drag, { toValue: 600, duration: 220, useNativeDriver: false }).start(() => showCard(false));
+            return;
+          }
+          Animated.spring(drag, { toValue: 0, useNativeDriver: false }).start();
+          snapWide(g.vy < -0.5 ? true : g.vy > 0.5 ? false : v < wideMax.current / 2);
+        },
+        onPanResponderTerminate: () => {
+          Animated.spring(drag, { toValue: 0, useNativeDriver: false }).start();
+          snapWide(wideAt.current < wideMax.current / 2);
+        },
+      }),
+    [wideY, drag, showCard, snapWide]
   );
   const [yearPick, setYearPick] = useState<number | 'all' | null>(null);
   // two views, like Flighty's My Flights and Passport tabs (Oliver 13 Dec: the list sat confusingly below the log)
@@ -2197,8 +2248,15 @@ export default function FlightsScreen({ openCarrier, openDate, openTab }: { open
     // the low resting place: the panel's top about two thirds of the way down
     peekRef.current = wide ? 0 : Math.max(0, Math.round(winH * 0.64 - listTop));
     const cardX = wide ? rightX : 11;
-    const cardW = wide ? winW - rightX - pad : panelW;
-    const cardY = wide ? cardTop : listTop;
+    // open Duo: the card stops short of the clock and button column on the right, so dragged right up it never runs
+    // under them (Oliver 20 Dec)
+    const cardW = wide ? winW - rightX - (sideBar ? sideBar + 6 : pad) : panelW;
+    // open screens: the card's box starts at the list's top and rests pushed down to cardTop
+    const cardY = listTop;
+    if (wideMax.current !== (wide ? Math.max(0, cardTop - listTop) : 0)) {
+      wideMax.current = wide ? Math.max(0, cardTop - listTop) : 0;
+      if (!wideUp) wideY.setValue(wideMax.current);
+    }
     // the open part of the screen the route or globe should sit in
     const openX = wide ? rightX : 0;
     const openW = wide ? winW - rightX : winW;
@@ -2335,14 +2393,14 @@ export default function FlightsScreen({ openCarrier, openDate, openTab }: { open
               {
                 position: 'absolute', left: cardX, top: cardY, bottom: sheetBottom, width: cardW, backgroundColor: p.CARD,
                 opacity: slide,
-                transform: [{ translateY: Animated.add(Animated.add(slide.interpolate({ inputRange: [0, 1], outputRange: [winH - cardY, 0] }), drag), wide ? 0 : sheetY) }],
+                transform: [{ translateY: Animated.add(Animated.add(slide.interpolate({ inputRange: [0, 1], outputRange: [winH - cardY, 0] }), drag), wide ? wideY : sheetY) }],
               },
             ]}
           >
             {/* the handle: pull down to put the card away, or tap the cross */}
             {/* on the Duo the strip is tall enough to hold the X, so the X never sits over the card as it scrolls (it
                 covered the GATE badge, Oliver 19 Dec) */}
-            <View {...(wide ? pan : sheetPan).panHandlers} style={{ paddingTop: 8, paddingBottom: 2, alignItems: 'center', minHeight: sideBar && !duoRail ? 66 : undefined }}>
+            <View {...(wide ? widePan : sheetPan).panHandlers} style={{ paddingTop: 8, paddingBottom: 2, alignItems: 'center', minHeight: sideBar && !duoRail ? 66 : undefined }}>
               <View style={{ width: 44, height: 5, borderRadius: 3, backgroundColor: p.LINE }} />
             </View>
             {/* iPhone Duo: the card's X stands in line with the rail's buttons, the same size, at the card's top
@@ -2360,8 +2418,8 @@ export default function FlightsScreen({ openCarrier, openDate, openTab }: { open
                 <Ionicons name="close" size={22} color={p.INK} />
               </Pressable>
             ) : null}
-            <ScrollView showsVerticalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e) => (cardAtTop.current = e.nativeEvent.contentOffset.y <= 2)}>
-              <View {...(wide ? pan : sheetPan).panHandlers}>
+            <ScrollView scrollEnabled={!wide || wideUp} showsVerticalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e) => (cardAtTop.current = e.nativeEvent.contentOffset.y <= 2)}>
+              <View {...(wide ? widePan : sheetPan).panHandlers}>
                 <HeroCard key={hero.key} f={hero} onRemoved={load} width={cardW - gutter} now={now} noMap flat onClose={sideBar ? undefined : () => showCard(false)} closeGap={0} />
                 {wide ? null : <View style={{ height: 16 }} />}
               </View>
@@ -2605,7 +2663,7 @@ function mk(p: Pal) {
   statValue: { color: p.CORAL, fontSize: 20, fontWeight: '900' },
   statLabel: { color: p.SUB, fontSize: 10.5, fontWeight: '800', letterSpacing: 0.8, marginTop: 2 },
   section: { color: p.INK, fontSize: 18, fontWeight: '700', letterSpacing: -0.2, marginLeft: 4 },
-  row: { flexDirection: 'row', gap: 14, backgroundColor: p.BG, paddingVertical: 12, paddingHorizontal: 6, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: p.LINE },
+  row: { flexDirection: 'row', gap: 14, backgroundColor: p.BG, paddingVertical: 12, paddingLeft: 6, paddingRight: 14, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: p.LINE },
   date: { width: 52, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(232,80,26,0.16)', borderRadius: 14, paddingVertical: 8 },
   dateMon: { color: p.CORAL, fontSize: 11, fontWeight: '900', letterSpacing: 1 },
   dateDay: { color: p.INK, fontSize: 20, fontWeight: '900', lineHeight: 28 },

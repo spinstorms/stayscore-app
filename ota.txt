@@ -782,3 +782,4 @@ Flight countdowns and times in the flight colour (green on time, amber late, red
 In-flight board: 'to Bangkok' again (was 'to GMT'), and the countdown and both times in the flight colour
 Flights restyle: lighter type, plain rows, 'Coming up' headings; folded Duo buttons sit in the sheet's own margin and move with it (X lined up with them)
 Flights weather: each coming flight shows the weather where it lands; the card has the trip planner's tappable weather card (WEATHER WHEN YOU LAND); long waits read in days (26 days, 2d 13h), not 629h
+Flights, open Duo and wide screens: the flight card drags up from anywhere to the list's top, then scrolls; pull down to lower or put away; the card stops short of the clock and button column; row text sits further from the right edge
