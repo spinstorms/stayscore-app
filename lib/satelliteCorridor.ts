@@ -6,7 +6,9 @@
  * map). EOX Sentinel-2 cloudless was the first plan, but since June 2026 it needs a paid licence for commercial apps.
  * Phones download the tiles straight from NASA, so nothing passes through our GitHub or Supabase bandwidth.
  *
- * Only a strip along the route, zooms 3 to 7 (about 1.2 km a pixel at 7), at most ~500 tiles (~10 MB), on Wi-Fi only.
+ * Only a strip along the route, zooms 3 to 7 (about 1.2 km a pixel at 7), at most ~500 tiles (~10 MB). Mobile data is fine too
+ * (Oliver 20 Dec: a changed flight with no Wi-Fi shouldn't leave you with no satellite map): on mobile data it saves zooms
+ * 3 to 6 (about half the tiles, ~1 to 4 MB), and Wi-Fi tops up zoom 7 later.
  * The tiles are kept in one shared folder, so flights over the same area reuse them.
  */
 import { useEffect, useState } from 'react';
@@ -157,7 +159,7 @@ export function corridorTiles(path: LL[]): { z: number; x: number; y: number }[]
 const running = new Set<string>();
 
 /**
- * Saves the strip for a flight, once, on Wi-Fi (never on mobile data or roaming). Safe to call on every render of a
+ * Saves the strip for a flight, once, on any connection (on mobile data without the most detailed zoom). Safe to call on every render of a
  * flight screen: it does nothing if the strip is saved or a download for it is running.
  */
 export async function prepareSatelliteForRoute(from: LL | null | undefined, to: LL | null | undefined): Promise<void> {
@@ -167,15 +169,16 @@ export async function prepareSatelliteForRoute(from: LL | null | undefined, to: 
   const id = `${from.lat.toFixed(2)},${from.lng.toFixed(2)}>${to.lat.toFixed(2)},${to.lng.toFixed(2)}`;
   if (running.has(id)) return;
   const have = loadSaved();
-  const want = corridorTiles(greatCircle(from, to)).filter((t) => !have.has(satKey(t.z, t.x, t.y)));
-  if (!want.length) return;
+  let wifi = false;
   try {
     const st = N ? await N.getNetworkStateAsync() : null;
     if (!st || st.isConnected === false || st.isInternetReachable === false) return;
-    if (st.type !== N!.NetworkStateType.WIFI && st.type !== N!.NetworkStateType.ETHERNET) return;
+    wifi = st.type === N!.NetworkStateType.WIFI || st.type === N!.NetworkStateType.ETHERNET;
   } catch {
     return;
   }
+  const want = corridorTiles(greatCircle(from, to)).filter((t) => !have.has(satKey(t.z, t.x, t.y)) && (wifi || t.z < SAT_MAX_Z));
+  if (!want.length) return;
   const d = folder();
   if (!d) return;
   running.add(id);

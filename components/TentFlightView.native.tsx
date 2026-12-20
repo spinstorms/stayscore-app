@@ -907,7 +907,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
   const stage: 'before' | 'air' | 'landed' = now < dep ? 'before' : now < arr ? 'air' : 'landed';
   // the satellite strip for the saved map, fetched on Wi-Fi before take-off (lib/satelliteCorridor)
   useEffect(() => {
-    if (stage === 'before' && !active.demo && !active.preview) void prepareSatelliteForRoute(from, to);
+    if ((stage === 'before' || stage === 'air') && !active.demo && !active.preview) void prepareSatelliteForRoute(from, to);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stage, leg.fromCode, leg.toCode]);
   // the hinge as a time dial (Oliver 11 Dec): in the air, open the phone wider and the plane runs ahead along the route
@@ -1288,11 +1288,11 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
   const fadeH = short ? 70 : 110;
   // the shared rail (components/MapRail): its buttons, and how much of the top left it takes, so the pills sit beside it
   const flightRail: RailButton[] = [
-    { k: 'sat', icon: sat ? 'map' : 'globe', label: sat ? 'Show the standard map' : 'Show the satellite map', onPress: toggleSat },
-    { k: 'saved', icon: savedMap ? 'cloud-done-outline' : 'cloud-offline-outline', label: savedMap ? 'Show the live map' : 'Show the saved map (works without internet)', onPress: () => setSavedPick(!savedMap) },
+    { k: 'sat', icon: sat ? 'map' : 'globe', label: sat ? 'Show the standard map' : 'Show the satellite map', done: sat ? 'Standard map' : 'Satellite map (needs internet)', onPress: toggleSat },
+    { k: 'saved', icon: savedMap ? 'cloud-done-outline' : 'cloud-offline-outline', label: savedMap ? 'Show the live map' : 'Show the saved map (works without internet)', done: savedMap ? 'Live map (needs internet)' : 'Saved map: works without internet', onPress: () => setSavedPick(!savedMap) },
     ...(rearOk ? [{ k: 'rear', icon: 'phone-portrait-outline', label: 'Show the board on the outer screen', onPress: () => { void startRearDisplay(); } }] : []),
-    { k: 'awake', icon: keepOn ? 'sunny' : 'moon', label: keepOn ? 'Let the screen sleep (saves battery)' : 'Keep the screen on', optional: true, onPress: () => { lightImpact(); setKeepOn((v) => !v); lastAsk.current = Date.now(); } },
-    { k: 'follow', icon: follow ? 'contract' : 'locate', label: follow ? 'Show the whole route' : 'Follow the plane', onPress: () => setFollow((f) => !f) },
+    { k: 'awake', icon: keepOn ? 'sunny' : 'moon', label: keepOn ? 'Let the screen sleep (saves battery)' : 'Keep the screen on', done: keepOn ? 'Screen can sleep (saves battery)' : 'Screen stays on', optional: true, onPress: () => { lightImpact(); setKeepOn((v) => !v); lastAsk.current = Date.now(); } },
+    { k: 'follow', icon: follow ? 'contract' : 'locate', label: follow ? 'Show the whole route' : 'Follow the plane', done: follow ? 'Whole route' : 'Following the plane', onPress: () => setFollow((f) => !f) },
     { k: 'in', icon: 'add', size: 24, label: 'Zoom in', optional: true, onPress: () => setZoomBias((z) => Math.min(8, z + 1)) },
     { k: 'out', icon: 'remove', size: 24, label: 'Zoom out', optional: true, onPress: () => setZoomBias((z) => Math.max(-6, z - 1)) },
     { k: 'close', icon: 'close', label: 'Close the flight board', onPress: onHide },
@@ -1798,7 +1798,7 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode, atH
   const W = mapSize.w || win.width;
   const Hm = mapSize.h || win.height;
   const aroundRail: RailButton[] = [
-    { k: 'sat', icon: sat ? 'map' : 'globe', label: sat ? 'Show the standard map' : 'Show the satellite map', onPress: toggleSat },
+    { k: 'sat', icon: sat ? 'map' : 'globe', label: sat ? 'Show the standard map' : 'Show the satellite map', done: sat ? 'Standard map' : 'Satellite map (needs internet)', onPress: toggleSat },
     { k: 'nav', icon: 'navigate', label: 'Directions to your hotel', onPress: () => directionsToHotel(stay) },
     { k: 'close', icon: 'close', label: 'Close for today', onPress: onHide },
   ];

@@ -585,7 +585,8 @@ function HeroCard({ f, width, mapH, now, noActions, noMap, flat, onClose, closeG
   const from = airportByCode(f.leg.fromCode);
   const to = airportByCode(f.leg.toCode);
   // save the satellite strip along the route on Wi-Fi in the two days before take-off, for the offline flight map
-  const soon = (stage === 'upcoming' || stage === 'boarding') && dep - now < 48 * 3600000;
+  // and in the air too, on plane Wi-Fi
+  const soon = (stage === 'upcoming' || stage === 'boarding' || stage === 'air') && dep - now < 48 * 3600000;
   useEffect(() => {
     if (soon && !f.demo) void prepareSatelliteForRoute(from, to);
     // eslint-disable-next-line react-hooks/exhaustive-deps

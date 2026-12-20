@@ -20,7 +20,7 @@ export const RAIL_W = 52;
 const PAD = 6;
 const GAP = 2;
 
-export type RailButton = { k: string; icon: string; label: string; onPress: () => void; size?: number; /** dropped first when there's no room (zoom) */ optional?: boolean };
+export type RailButton = { k: string; icon: string; label: string; onPress: () => void; /** said for a moment after a tap: what is on now (Oliver 20 Dec: "not obvious what they do") */ done?: string; size?: number; /** dropped first when there's no room (zoom) */ optional?: boolean };
 
 /** how tall the rail will be, and what it shows, for a column starting at `top` that must end above `bottom` */
 export function railLayout(buttons: RailButton[], top: number, bottom: number): { shown: RailButton[]; row: boolean; height: number } {
@@ -90,6 +90,7 @@ export function MapRail({ buttons, top, left, bottom }: { buttons: RailButton[];
           onPress={() => {
             lightImpact();
             b.onPress();
+            if (b.done) setTip(t(b.done));
           }}
           onLongPress={() => {
             lightImpact();

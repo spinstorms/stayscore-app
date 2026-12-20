@@ -768,3 +768,4 @@ Trip flight headings: with large text the Connection and Change buttons become r
 One landing time everywhere: a flight leaving 15+ min late never shows landing sooner than the timetable plus the delay less 20 min, before or after take-off (a stale early estimate showed 23m Early); same rule as the Lock Screen card
 Flights page Early/Late label follows the same never-early-after-leaving-late rule as the shown times
 Home flight card counts down to the live landing (not the timetable) and drops the LANDS tile that showed a stale estimate; the Lock Screen card uses the same landing rule as the Flights page
+Satellite strip for the offline flight map also downloads on mobile data (most detailed level on Wi-Fi only) and in the air; flight board buttons say what they did when tapped
