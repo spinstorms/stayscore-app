@@ -808,6 +808,15 @@ struct WatchFlightPath: View {
         if let landing = flight.landingLine {
           Text(landing).font(.system(size: 10, weight: .bold)).foregroundStyle(.white.opacity(0.8)).lineLimit(2)
         }
+        // home's clock now, while the flight or the Watch is on another clock (1.5.3, Oliver 20 Dec: "the local time of
+        // the origin of the app remains visible at all times")
+        if let tz = flight.homeZoneIfAway {
+          HStack(spacing: 3) {
+            Text("\(flight.homeName ?? "Home") now").foregroundStyle(.white.opacity(0.8))
+            Text(now, format: WidgetFlightSnapshot.homeClockStyle(tz)).foregroundStyle(apricot).monospacedDigit()
+          }
+          .font(.system(size: 11, weight: .bold)).lineLimit(1)
+        }
       }
       .padding(10)
       .background(

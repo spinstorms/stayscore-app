@@ -17,7 +17,8 @@ import { checkStarlinkStatus } from './flights';
 import { distanceKm, findNearby, getLastLocation, refreshNearbyAlerts } from './nearby';
 import { computeStayOdds, getVerifiedAwards } from './scoring';
 import type { TripCollection } from './store';
-import { getHomeTimeZone, legTimes } from './homeTime';
+import { awayFromHome, getHomeTimeZone, legTimes } from './homeTime';
+import { zoneShortName } from './airports';
 import type { Hotel, VideoItem } from './types';
 import type { WidgetFlightBoard } from './flightBoardWidget';
 import { stopWeather } from './packing';
@@ -271,6 +272,8 @@ export interface WidgetFlightSnapshot {
   arriveHome?: string;
   /** home short name, e.g. "UK" */
   homeName?: string;
+  homeTz?: string;
+  homeAway?: boolean;
   /** destination vs home, e.g. "+8h" */
   zoneDiff?: string;
   /** e.g. "Singapore" */
@@ -399,6 +402,9 @@ function toLegSnapshot(id: string, leg: RawLeg, fallbackRoute: string, homeZone?
     arriveHome: lt?.arriveHome ? `${lt.estimated ? '≈' : ''}${lt.arriveHome}` : undefined,
     homeName: lt?.homeName,
     zoneDiff: lt?.diffLabel,
+    // 1.5.3: the watch and widgets show home's clock live while away (Oliver 20 Dec)
+    homeTz: homeZone || undefined,
+    homeAway: homeZone ? awayFromHome(leg.fromCode, leg.toCode, homeZone) : undefined,
     arrivePlace: lt?.arrivePlace,
     arrivalEpochMs: lt?.arrive && !lt.estimated ? lt.arrive.getTime() : undefined,
     arriveHomeHHMM: lt?.arriveHome ? lt.arriveHome.replace(/\s*[+-]\d+d$/, '') : undefined,
@@ -456,6 +462,10 @@ async function readTripLegs(tripId: string | undefined, hotelIds: string[], byId
 }
 
 export interface LiveActivityPayload {
+  /** 1.5.3: home's zone and short name, and whether the flight touches another clock (the live home clock) */
+  homeTz?: string;
+  homeName?: string;
+  homeAway?: boolean;
   tripName: string;
   title: string;
   subtitle: string;
@@ -1506,6 +1516,9 @@ async function registerLivePush(bridge: NativeBridge, payload: LiveActivityPaylo
           wxTemp: (p as { wxTemp?: string }).wxTemp ?? null,
           wxSymbol: (p as { wxSymbol?: string }).wxSymbol ?? null,
           wxWords: (p as { wxWords?: string }).wxWords ?? null,
+          homeTz: (p as { homeTz?: string }).homeTz ?? null,
+          homeName: (p as { homeName?: string }).homeName ?? null,
+          homeAway: Boolean((p as { homeAway?: boolean }).homeAway),
           // N140: 1.4.0+ cards (they have the push-to-start function) go stale 15 minutes after a push to hand over to
           // Apple's moving bar; older cards read stale as landed, so they keep the landing time
           shortStale: typeof (bridge as { liveActivityPushToStartToken?: unknown }).liveActivityPushToStartToken === 'function',
@@ -1537,6 +1550,16 @@ async function registerLivePush(bridge: NativeBridge, payload: LiveActivityPaylo
   }
 }
 
+/** home's time zone for the Lock Screen card's live "at home" clock; homeAway when either airport is on another clock */
+async function liveHomeFields(p: { fromCode?: string; toCode?: string }): Promise<{ homeTz?: string; homeName?: string; homeAway?: boolean }> {
+  try {
+    const z = await getHomeTimeZone();
+    return { homeTz: z, homeName: zoneShortName(z), homeAway: awayFromHome(p.fromCode, p.toCode, z) };
+  } catch {
+    return {};
+  }
+}
+
 export async function startTripLiveActivity(payload: LiveActivityPayload): Promise<boolean> {
   if (Platform.OS !== 'ios') return false;
   try {
@@ -1546,6 +1569,8 @@ export async function startTripLiveActivity(payload: LiveActivityPayload): Promi
     // Screen and island blank (build 32, Oliver 4 Dec). Until a build sizes it down (liveActivityFitsPhotos), send
     // no saved photo and let the native side use the 640 px destination photo bundled with the app.
     const fits = typeof (bridge as { liveActivityFitsPhotos?: () => boolean }).liveActivityFitsPhotos === 'function';
+    // 1.5.3: home's clock, so the card shows the time back home live (Oliver 20 Dec: "visible at all times")
+    payload = { ...payload, ...(await liveHomeFields(payload)) };
     // 1.4.2: the weather where you land, or today's at the hotel (older builds ignore these fields)
     if (!(payload as { wxTemp?: string }).wxTemp) {
       const wx = liveWeatherFor(payload);
@@ -1560,6 +1585,9 @@ export async function startTripLiveActivity(payload: LiveActivityPayload): Promi
     });
     if (ok) void AsyncStorage.setItem(LIVE_PAYLOAD_KEY, JSON.stringify({ ...payload, phase: null })).catch(() => undefined);
     if (ok && payload.mode === 'flight') void registerLivePush(bridge, payload);
+    // a new card starts from the timetable: give it the saved delay and new times straight away, not at the next look-up
+    // (20 Dec, Duo simulator: a fresh LO 9285 card said 00:15 / 02:00 while the app said 00:54 / 02:19)
+    if (ok && payload.mode === 'flight') setTimeout(() => void refreshLiveActivity().catch(() => undefined), 1500);
     return ok;
   } catch {
     return false;
@@ -1729,6 +1757,8 @@ async function liveFlightChanges(p: LivePayload): Promise<{ changes: Partial<Liv
     arriveNew: moved && l.arrive.scheduled ? apiClock(addMinutesIso(l.arrive.scheduled, arrDelay)) || '' : '',
     departAtMs: schedDep + (delay >= 5 ? delay * 60000 : 0),
     ...(schedArr ? { arriveAtMs: schedArr + (moved ? arrDelay * 60000 : 0) } : {}),
+    // older cards count down to this, so it moves with the landing too (it stayed on the timetable, 20 Dec)
+    ...(schedArr && p.mode === 'flight' ? { targetTimestampMs: schedArr + (moved ? arrDelay * 60000 : 0) } : {}),
     ...(l.depart.gate ? { gate: l.depart.gate } : {}),
     ...(l.arrive.baggage ? { baggage: l.arrive.baggage } : {}),
     ...(l.arrive.terminal ? { arriveTerminal: /^\d+[A-Z]?$/i.test(String(l.arrive.terminal).trim()) ? `T${String(l.arrive.terminal).trim()}` : l.arrive.terminal } : {}),
@@ -1758,7 +1788,10 @@ export async function adoptRunningFlightLive(payload: LiveActivityPayload): Prom
   try {
     const bridge = getNativeBridge();
     if (!bridge?.updateLiveActivity) return false;
+    payload = { ...payload, ...(await liveHomeFields(payload)) };
     await AsyncStorage.setItem(LIVE_PAYLOAD_KEY, JSON.stringify({ ...payload, phase: null }));
+    // a card Apple started has no home clock: give it one
+    await bridge.updateLiveActivity({ homeTz: payload.homeTz, homeName: payload.homeName, homeAway: payload.homeAway }).catch(() => false);
     void registerLivePush(bridge, payload);
     await refreshLiveActivity();
     return true;

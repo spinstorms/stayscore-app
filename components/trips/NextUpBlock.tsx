@@ -12,7 +12,7 @@ import { sortPlans, useDayPlans } from '../../lib/dayPlans';
 import { flightStatusColor } from '../../lib/flightColors';
 import { applyLiveTimes, heldOnGroundByData, manualDelayOf, manualLandingOf, setManualDelay, setManualLanding, useLiveFlight } from '../../lib/flightStatus';
 import { lightImpact } from '../../lib/haptics';
-import { legTimes, useHomeTimeZone, type LegTimes } from '../../lib/homeTime';
+import { awayFromHome, legTimes, type LegTimes, useHomeNow, useHomeTimeZone } from '../../lib/homeTime';
 import { t } from '../../lib/i18n';
 import { baseHotelId, type ScheduledStop, type TransportLeg } from '../../lib/tripExport';
 import type { Hotel } from '../../lib/types';
@@ -111,6 +111,8 @@ export function NextUpBlock({
   const f = pick && (pick.kind === 'flight' || pick.kind === 'air') ? pick.f : null;
   const planned = useMemo(() => (f ? legTimes(f.leg, homeZone) : null), [f, homeZone]);
   const live = useLiveFlight(f?.leg.carrier, f?.leg.date, planned?.depart);
+  // the clock at home, live, whenever the flight touches another clock (Oliver 20 Dec: home time at all times)
+  const homeNow = useHomeNow(homeZone, f ? awayFromHome(f.leg.fromCode, f.leg.toCode, homeZone) : false);
   const { plans } = useDayPlans(tripId);
 
   if (!pick) return null;
@@ -162,6 +164,7 @@ export function NextUpBlock({
         <Tiles text={tiles} big={!compact} mid={compact} />
         <Text style={[sub, { marginTop: 5, color: lt.delayMin || lt.cancelled ? '#FBBF24' : c.nextSub, fontSize: 11.5 }]} numberOfLines={1}>
           {inAir ? `${t('Lands')} ${(lt.arriveLocal || '').split(' ')[0]} ${t('local')}` : countdown}
+          {homeNow ? ` · ${t('now {time}', { time: `${planned.homeName} ${homeNow}` })}` : ''}
         </Text>
       </View>
     ) : null;

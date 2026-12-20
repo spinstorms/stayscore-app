@@ -8,6 +8,7 @@ import {
   formatInZone,
   localTimeToDate,
   zoneDifferenceLabel,
+  zoneOffsetMinutes,
   zoneShortName,
 } from './airports';
 
@@ -54,6 +55,30 @@ export function useHomeTimeZone(): string {
     };
   }, []);
   return zone;
+}
+
+/**
+ * The time back home is shown on every flight screen while any part of the trip runs on another clock (Oliver 20 Dec:
+ * "the local time of the origin of the app remains visible at all times ... we want to know what time is back home").
+ * Away = the departure airport, the arrival airport or the phone itself is on a different clock from home right now.
+ */
+export function awayFromHome(fromCode: string | null | undefined, toCode: string | null | undefined, homeZone: string, at = new Date()): boolean {
+  const home = zoneOffsetMinutes(homeZone, at);
+  for (const z of [airportTimeZone(fromCode), airportTimeZone(toCode), deviceTimeZone()]) {
+    if (z && zoneOffsetMinutes(z, at) !== home) return true;
+  }
+  return false;
+}
+
+/** "00:31", the clock at home now, ticking every 20 seconds; '' while not away (see awayFromHome). */
+export function useHomeNow(homeZone: string, away: boolean): string {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!away) return;
+    const id = setInterval(() => setNow(Date.now()), 20000);
+    return () => clearInterval(id);
+  }, [away]);
+  return away ? formatInZone(new Date(now), homeZone).split(' ')[0] : '';
 }
 
 /** Common home zones for the picker. */

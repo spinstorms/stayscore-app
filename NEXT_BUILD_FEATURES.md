@@ -1,13 +1,13 @@
 # StayOdds: every feature waiting for the next build
 
-Made by `scripts/features-list.py` on 20 Dec 2026, 00:45 UTC from `scripts/verify-next-build.py`.
+Made by `scripts/features-list.py` on 20 Dec 2026, 01:10 UTC from `scripts/verify-next-build.py`.
 ✓ = the code is in this repo (checked now). Nothing here is built until Oliver says go; run the check before any build.
 Already built? = checked against the code of the latest builds (iPhone 1.3.9 on the App Store, Android 1.3.9 (20) in closed testing, both from 17f8b2f). Items marked ✓ there are in people's hands already and must not be redone; only **new** items (and any ✗) are for the next build.
 Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.md under the same number.
 
-**186 of 186 ready**
+**188 of 188 ready**
 
-## For the next build (53)
+## For the next build (55)
 
 - **N136** ✓ code written · iPhone: Live Activity header with no flight number saved shows just the route ("KEF → LHR"), not "· KEF → LHR" (Oliver 13 Dec, BA803 home from Reykjavik)
 - **N137** ✓ code written · iPhone: Live Activity push-to-start (iOS 17.2+): the flight card appears on the Lock Screen by itself on the travel day without opening StayOdds, like Flighty. The app sends its pushToStartToken to Supabase (live-activity-push stores it per device); a scheduled run sends an ActivityKit "start" push about 12 h before departure (and a fresh one for the second half of flights over Apple's 8 h limit), then the normal update pushes take over. Oliver 13 Dec: next build, not urgent
@@ -62,6 +62,8 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 - **N186** ✓ code written · Android: Android flight notification (Live Update): airport codes in round badges sized to fit (WAW was squashed to WAV) and the plane on a white-rimmed circle so it stands out from the bar (Oliver 19 Dec, Pixel Fold)
 - **N187** ✓ code written · iPhone / Watch: Apple Watch: +15/+30/+60 and Start/Reset are separate bordered buttons, so one tap only presses one (a plain List row fired all three: +60 added 105 min; found 20 Dec on the Ultra simulator)
 - **N188** ✓ code written · iPhone: iPhone Lock Screen: live times (delay, new departure and landing) update the flight card that is showing, not an ended one still in the list (Lock Screen said 00:15 / 02:00 while the app said 00:54 / 02:19; 20 Dec)
+- **N189** ✓ code written · iPhone / Watch: Home clock live everywhere while away (Oliver 20 Dec: "the local time of the origin of the app remains visible at all times"): Lock Screen, Dynamic Island and Watch Smart Stack card ("UK now 01:05", ticks by itself), Apple Watch flight card and face complications
+- **N190** ✓ code written · iPhone / Watch: Watch flight complications (Next leg, Flight board) rank first in the Smart Stack from 3 h before take-off until 30 min after landing; Lock Screen countdowns follow the delayed landing
 
 ## Every item, with what is already built
 
@@ -253,6 +255,8 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N186 | Android flight notification (Live Update): airport codes in round badges sized to fit (WAW was squashed to WAV) and the plane on a white-rimmed circle so it stands out from the bar (Oliver 19 Dec, Pixel Fold) | Android | ✓ | **new for Android** |
 | N187 | Apple Watch: +15/+30/+60 and Start/Reset are separate bordered buttons, so one tap only presses one (a plain List row fired all three: +60 added 105 min; found 20 Dec on the Ultra simulator) | iPhone / Watch | ✓ | **new** |
 | N188 | iPhone Lock Screen: live times (delay, new departure and landing) update the flight card that is showing, not an ended one still in the list (Lock Screen said 00:15 / 02:00 while the app said 00:54 / 02:19; 20 Dec) | iPhone | ✓ | **new** |
+| N189 | Home clock live everywhere while away (Oliver 20 Dec: "the local time of the origin of the app remains visible at all times"): Lock Screen, Dynamic Island and Watch Smart Stack card ("UK now 01:05", ticks by itself), Apple Watch flight card and face complications | iPhone / Watch | ✓ | **new** |
+| N190 | Watch flight complications (Next leg, Flight board) rank first in the Smart Stack from 3 h before take-off until 30 min after landing; Lock Screen countdowns follow the delayed landing | iPhone / Watch | ✓ | **new** |
 
 ## Already on phones by update (switch fully on with the build where noted)
 

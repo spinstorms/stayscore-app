@@ -71,9 +71,21 @@ struct WatchComplicationEntry: TimelineEntry {
   var slot: Int = 0
   /** N65: the hotel chosen for this complication in the face editor; nil = automatic (next trip / near you) */
   var pickedId: String? = nil
+  /// a flight complication: it asks the Smart Stack to put it first from 3 hours before take-off until just after landing
+  /// (Oliver 20 Dec: "when flying ... the flight time information should be the one that appears at the top")
+  var flight = false
+  var relevance: TimelineEntryRelevance? {
+    guard flight, let leg = snapshot?.nextLeg, let d = leg.departureDate else { return nil }
+    let a = leg.arrivalDate ?? d.addingTimeInterval(3 * 3600)
+    let from = d.addingTimeInterval(-3 * 3600), to = a.addingTimeInterval(30 * 60)
+    if date >= from && date < to { return TimelineEntryRelevance(score: 100, duration: to.timeIntervalSince(date)) }
+    return TimelineEntryRelevance(score: 0)
+  }
 }
 
 struct WatchComplicationProvider: TimelineProvider {
+  /// flight complications rank themselves first while you travel (see WatchComplicationEntry.relevance)
+  var flight = false
   func placeholder(in context: Context) -> WatchComplicationEntry {
     WatchComplicationEntry(date: Date(), snapshot: .placeholder)
   }
@@ -98,6 +110,16 @@ struct WatchComplicationProvider: TimelineProvider {
     }
     if let d = snap?.nextLeg?.departureDate, let a = snap?.nextLeg?.arrivalDate { entries += inAirSteps(d, a, now: now, snap: snap, from: entries.count) }
     entries.sort { $0.date < $1.date }
+    if flight {
+      for k in entries.indices { entries[k].flight = true }
+      // an entry at the start of the "flight first" window, so the Smart Stack moves it up on time
+      if let d = snap?.nextLeg?.departureDate, d.addingTimeInterval(-3 * 3600) > now, d.addingTimeInterval(-3 * 3600) < now.addingTimeInterval(6 * 3600) {
+        var e = WatchComplicationEntry(date: d.addingTimeInterval(-3 * 3600), snapshot: snap, slot: entries.count)
+        e.flight = true
+        entries.append(e)
+        entries.sort { $0.date < $1.date }
+      }
+    }
     completion(Timeline(entries: entries, policy: .atEnd))
   }
 }
@@ -522,8 +544,12 @@ struct NextLegComplicationView: View {
           }
         }
         Text(leg?.route ?? "Add travel in StayOdds").font(.system(size: 12.5, weight: .bold)).lineLimit(1)
-        FitLine(text: [leg?.dateLabel, leg?.departTime, leg?.seat.map { "Seat \($0)" }].compactMap { $0 }.joined(separator: " · "), weight: .semibold)
-          .foregroundStyle(.secondary)
+        HStack(spacing: 4) {
+          FitLine(text: [leg?.dateLabel, leg?.departTime, leg?.seat.map { "Seat \($0)" }].compactMap { $0 }.joined(separator: " · "), weight: .semibold)
+            .foregroundStyle(.secondary)
+          // home's clock while away, live (1.5.3)
+          if let tz = leg?.homeZoneIfAway { Spacer(minLength: 2); HomeClockNow(tz: tz, name: leg?.homeName ?? "Home", size: 12.5) }
+        }
       }
     case .accessoryInline:
       Label("\(leg?.route ?? "StayOdds")\(left.map { " · \($0)" } ?? "")", systemImage: leg?.symbolName ?? "airplane")
@@ -565,6 +591,9 @@ struct InAirComplication: View {
   var home: String? = nil
   /// minutes late, for the status colour of the plane, flight number, clock, bar and ring (Oliver 19 Dec)
   var delay: Int? = nil
+  /// home's clock, shown live when there's no separate home landing time (landing at home from abroad)
+  var homeTz: TimeZone? = nil
+  var homeName: String = "Home"
   let depart: Date
   let arrive: Date
   /// the time this entry is drawn for: the plane sits where the flight is then (timelines add one every few minutes)
@@ -595,6 +624,8 @@ struct InAirComplication: View {
           if let h = home?.split(separator: " ", maxSplits: 1).map(String.init), h.count == 2 {
             Text(h[0]).font(.system(size: 17, weight: .black, design: .rounded)).monospacedDigit()
             Text(h[1]).font(.system(size: 10, weight: .bold)).foregroundStyle(.secondary)
+          } else if let tz = homeTz {
+            HomeClockNow(tz: tz, name: homeName)
           }
         }
         .lineLimit(1).minimumScaleFactor(0.7)
@@ -612,6 +643,23 @@ struct InAirComplication: View {
       }
       .progressViewStyle(.circular).tint(tint)
       .widgetLabel { Text(timerInterval: Date()...max(Date(), arrive), countsDown: true) }
+    }
+  }
+}
+
+/// "UK 01:05": home's clock, live, ticking on the face by itself (1.5.3, Oliver 20 Dec: home time visible at all times)
+struct HomeClockNow: View {
+  let tz: TimeZone
+  let name: String
+  var size: CGFloat = 17
+  var body: some View {
+    HStack(alignment: .firstTextBaseline, spacing: 3) {
+      Group {
+        if #available(watchOS 11.0, *) { Text(.currentDate, format: WidgetFlightSnapshot.homeClockStyle(tz)) }
+        else { Text(Date(), format: WidgetFlightSnapshot.homeClockStyle(tz)) }
+      }
+      .font(.system(size: size, weight: .black, design: .rounded)).monospacedDigit()
+      Text(name).font(.system(size: 10, weight: .bold)).foregroundStyle(.secondary)
     }
   }
 }
@@ -659,7 +707,8 @@ struct InFlightComplication: View {
   var body: some View {
     let lands = leg.arriveLocal?.split(separator: " ").first.map(String.init) ?? ""
     InAirComplication(code: leg.flightCode, logoKey: leg.airlineLogoKey, fromCode: leg.fromCode ?? "", toCode: leg.toCode ?? "",
-                      lands: lands, home: homeLanding(leg, local: lands), delay: leg.delayMinutes, depart: depart, arrive: arrive, at: at)
+                      lands: lands, home: homeLanding(leg, local: lands), delay: leg.delayMinutes, homeTz: leg.homeZoneIfAway, homeName: leg.homeName ?? "Home",
+                      depart: depart, arrive: arrive, at: at)
   }
 }
 
@@ -694,7 +743,7 @@ struct LandedHotelComplication: View {
 struct NextLegComplication: Widget {
   let kind = "StayOddsWatchFlightStarlink"
   var body: some WidgetConfiguration {
-    StaticConfiguration(kind: kind, provider: WatchComplicationProvider()) { entry in
+    StaticConfiguration(kind: kind, provider: WatchComplicationProvider(flight: true)) { entry in
       NextLegComplicationView(entry: entry).facePhoto(photoKey: tripPhotoKey(entry.snapshot), regionKey: entry.snapshot?.upcomingTrip?.regionKey).containerBackground(for: .widget) { ComplicationBackdrop(photoKey: tripPhotoKey(entry.snapshot), regionKey: entry.snapshot?.upcomingTrip?.regionKey) }
     }
     .configurationDisplayName("Next leg")
@@ -982,6 +1031,8 @@ extension StayOddsWidgetSnapshot {
 }
 
 struct WatchExtrasProvider: TimelineProvider {
+  /// the flight board ranks itself first in the Smart Stack while you travel
+  var flight = false
   func placeholder(in context: Context) -> WatchComplicationEntry {
     WatchComplicationEntry(date: Date(), snapshot: .watchSample)
   }
@@ -1003,6 +1054,7 @@ struct WatchExtrasProvider: TimelineProvider {
       entries += inAirSteps(b.departDate, b.arriveDate, now: now, snap: snap, from: entries.count)
     }
     entries.sort { $0.date < $1.date }
+    if flight { for k in entries.indices { entries[k].flight = true } }
     completion(Timeline(entries: entries, policy: .atEnd))
   }
 }
@@ -1176,7 +1228,8 @@ struct FlightBoardComplicationView: View {
       // the home landing comes from the same flight in the trip's legs (the board has no home clock of its own)
       let same = (entry.snapshot?.legs ?? []).first { $0.flightCode.replacingOccurrences(of: " ", with: "") == b.flightCode.replacingOccurrences(of: " ", with: "") && $0.fromCode == b.fromCode }
       InAirComplication(code: b.flightCode, logoKey: b.airlineLogoKey, fromCode: b.fromCode, toCode: b.toCode,
-                        lands: b.arriveTime ?? "", home: homeLanding(same ?? entry.snapshot?.nextLeg, local: b.arriveTime ?? ""), delay: b.delayMinutes, depart: b.departDate, arrive: b.arriveDate, at: entry.date)
+                        lands: b.arriveTime ?? "", home: homeLanding(same ?? entry.snapshot?.nextLeg, local: b.arriveTime ?? ""), delay: b.delayMinutes,
+                        homeTz: (same ?? entry.snapshot?.nextLeg)?.homeZoneIfAway, homeName: (same ?? entry.snapshot?.nextLeg)?.homeName ?? "Home", depart: b.departDate, arrive: b.arriveDate, at: entry.date)
     } else {
       boardBody(b, status: status, stage: stage)
     }
@@ -1270,7 +1323,7 @@ struct FlightBoardComplicationView: View {
 struct FlightBoardComplication: Widget {
   let kind = "StayOddsWatchFlightBoard"
   var body: some WidgetConfiguration {
-    StaticConfiguration(kind: kind, provider: WatchExtrasProvider()) { entry in
+    StaticConfiguration(kind: kind, provider: WatchExtrasProvider(flight: true)) { entry in
       let b = boardFlight(entry)
       FlightBoardComplicationView(entry: entry)
         .widgetURL(URL(string: "stayodds-watch://flights"))

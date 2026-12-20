@@ -97,6 +97,10 @@ public struct WidgetFlightSnapshot: Codable, Identifiable, Hashable {
   public var arriveHome: String? = nil
   public var homeName: String? = nil
   public var zoneDiff: String? = nil
+  /// 1.5.3: home's time zone ("Europe/London") and whether either airport is on another clock, for a live home clock
+  /// on the watch and widgets (Oliver 20 Dec: "the local time of the origin of the app remains visible at all times")
+  public var homeTz: String? = nil
+  public var homeAway: Bool? = nil
   public var arrivePlace: String? = nil
   /** real landing moment (only when the flight's times are known), for the Watch flight path */
   public var arrivalEpochMs: Double? = nil
@@ -886,3 +890,16 @@ public struct FlightLogoStrip: View {
   }
 }
 #endif
+
+
+/// The home clock is shown when the flight or the device is on a different clock from home (1.5.3)
+public extension WidgetFlightSnapshot {
+  var homeZoneIfAway: TimeZone? {
+    guard let id = homeTz, let tz = TimeZone(identifier: id) else { return nil }
+    return homeAway == true || tz.secondsFromGMT() != TimeZone.current.secondsFromGMT() ? tz : nil
+  }
+  /// "01:05"-style 24-hour clock at home for live text
+  static func homeClockStyle(_ tz: TimeZone) -> Date.FormatStyle {
+    Date.FormatStyle(locale: Locale(identifier: "en_GB"), timeZone: tz).hour(.twoDigits(amPM: .omitted)).minute(.twoDigits)
+  }
+}

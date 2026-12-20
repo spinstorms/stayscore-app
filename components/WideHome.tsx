@@ -18,7 +18,7 @@ import { useThemeColors } from '../lib/theme';
 import { allTripLegs, type TransportLeg } from '../lib/tripExport';
 import type { Hotel, VideoItem } from '../lib/types';
 import { openExternalUrl } from '../lib/api';
-import { legTimes, useHomeTimeZone } from '../lib/homeTime';
+import { awayFromHome, legTimes, useHomeNow, useHomeTimeZone } from '../lib/homeTime';
 import { applyLiveTimes, useLiveFlight } from '../lib/flightStatus';
 import { FlightShareCardModal } from './FlightShareCardModal';
 import { Tiles } from './FlipClock';
@@ -858,6 +858,8 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
   const demo = trip.id === 'trip_showcase_asia_maldives';
   const label = demo ? t('DEMO TRIP') : t('YOUR TRIP');
   const lt = legTimes(leg, homeZone);
+  // the clock at home, live, whenever any part of the flight is on another clock (Oliver 20 Dec: home time at all times)
+  const homeNow = useHomeNow(homeZone, awayFromHome(leg.fromCode, leg.toCode, homeZone));
   const city = (lt.arrivePlace || leg.toCode || '').toUpperCase();
   const photo = stops[0];
   const ring = compact ? 50 : 56;
@@ -991,6 +993,13 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
           <View style={{ alignItems: 'flex-end' }}>
             <Text style={{ color: '#C9BFB3', fontSize: 11, fontWeight: '900', letterSpacing: 0.8 }}>{t('AT HOME')}</Text>
             <Text style={{ color: '#FFB38F', fontSize: 26, fontWeight: '900', fontVariant: ['tabular-nums'] }}>{homeTime}</Text>
+            {homeNow ? <Text style={{ color: '#C9BFB3', fontSize: 12, fontWeight: '800', fontVariant: ['tabular-nums'] }}>{t('now {time}', { time: homeNow })}</Text> : null}
+          </View>
+        ) : homeNow ? (
+          // landing at home (Warsaw to London): the time there now, as the phone may still be on the other clock
+          <View style={{ alignItems: 'flex-end' }}>
+            <Text style={{ color: '#C9BFB3', fontSize: 11, fontWeight: '900', letterSpacing: 0.8 }}>{t('AT HOME')}</Text>
+            <Text style={{ color: '#FFB38F', fontSize: 26, fontWeight: '900', fontVariant: ['tabular-nums'] }}>{homeNow}</Text>
           </View>
         ) : sameZone && lt.durationLabel && stage === 'before' ? (
           <View style={{ alignItems: 'flex-end' }}>

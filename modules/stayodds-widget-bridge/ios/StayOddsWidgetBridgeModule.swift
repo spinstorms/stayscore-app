@@ -474,7 +474,7 @@ public class StayOddsWidgetBridgeModule: Module {
           hotelLogoKey: str("hotelLogoKey"),
           destFlag: str("destFlag")
         )
-        let state = StayOddsTripAttributes.ContentState(
+        var state = StayOddsTripAttributes.ContentState(
           subtitle: subtitle,
           targetDate: targetDate,
           stayOdds: stayOdds,
@@ -496,6 +496,9 @@ public class StayOddsWidgetBridgeModule: Module {
           wxSymbol: str("wxSymbol"),
           wxWords: str("wxWords")
         )
+        state.homeTz = str("homeTz")
+        state.homeName = str("homeName")
+        state.homeAway = payload["homeAway"] as? Bool
         // a flight goes stale when it lands, which flips the card to "Welcome to …" even if the app isn't opened
         let stale = liveStaleDate(depart: date("departAtMs"), arrive: date("arriveAtMs"), target: targetDate)
         let content = ActivityContent(state: state, staleDate: stale)
@@ -550,6 +553,9 @@ public class StayOddsWidgetBridgeModule: Module {
         if let v = str("wxTemp") { st.wxTemp = v }
         if let v = str("wxSymbol") { st.wxSymbol = v }
         if let v = str("wxWords") { st.wxWords = v }
+        if let v = str("homeTz") { st.homeTz = v }
+        if let v = str("homeName") { st.homeName = v }
+        if let v = payload["homeAway"] as? Bool { st.homeAway = v }
         let alert: AlertConfiguration? = (payload["alertTitle"] as? String).map {
           AlertConfiguration(title: LocalizedStringResource(stringLiteral: $0), body: LocalizedStringResource(stringLiteral: (payload["alertBody"] as? String) ?? ""), sound: .default)
         }

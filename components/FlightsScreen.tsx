@@ -23,7 +23,7 @@ import { isDemoLeg, readTripMeta } from '../lib/demoTrip';
 import { setFlightBoardOpen } from '../lib/flightBoard';
 import { FLIGHT_COLORS, flightStatusColor } from '../lib/flightColors';
 import { applyLiveTimes, cachedLiveFlight, heldOnGroundByData, fetchRouteFlights, routeMissText, useLiveFlight, type LiveFlight, type RouteFlight } from '../lib/flightStatus';
-import { legTimes, useHomeTimeZone, type LegTimes } from '../lib/homeTime';
+import { awayFromHome, legTimes, useHomeTimeZone, type LegTimes } from '../lib/homeTime';
 import { lightImpact } from '../lib/haptics';
 import { buildPointsMapLayout } from '../lib/staticRouteMap';
 import { Text } from '../lib/TText';
@@ -610,7 +610,9 @@ function HeroCard({ f, width, mapH, now, noActions, noMap, flat, onClose, closeG
   // your home clock is always on show (Oliver 19 Dec: "the local time where you are from showing at all times ... during
   // the flight and everywhere"): beside each end's time, and now, in the status line
   const homeZone = useHomeTimeZone();
-  const homeNow = homeZone && homeZone !== airportTimeZone(f.leg.toCode) ? `${lt.homeName} ${formatInZone(new Date(now), homeZone).split(' ')[0]}` : null;
+  // the clock at home whenever any part of this flight is on another clock (it was only when landing abroad, so WAW to
+  // LHR showed no home time while you sat in Warsaw; Oliver 20 Dec: home time at all times)
+  const homeNow = homeZone && awayFromHome(f.leg.fromCode, f.leg.toCode, homeZone) ? `${lt.homeName} ${formatInZone(new Date(now), homeZone).split(' ')[0]}` : null;
   const depNote = [offsetNote(depDiff), stage === 'upcoming' || stage === 'boarding' ? t('in {n}', { n: span(dep - now) }) : t('{n} ago', { n: span(now - dep) })].join(' · ');
   const arrNote = [offsetNote(arrDiff), stage === 'landed' || stage === 'past' ? t('Arrived {n} ago', { n: span(now - arr) }) : t('Arrives in {n}', { n: span(arr - now) })].join(' · ');
   // the weather where you land, that day: forecast when it's close, else what that date is usually like (Oliver 14 Dec)

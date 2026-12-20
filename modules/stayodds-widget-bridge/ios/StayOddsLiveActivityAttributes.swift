@@ -41,6 +41,11 @@ public struct StayOddsTripAttributes: ActivityAttributes {
     public var wxSymbol: String?
     /** "Showers", "Sunny" */
     public var wxWords: String?
+    // 1.5.3 (Oliver 20 Dec: "the local time of the origin of the app remains visible at all times"): home's time zone
+    // ("Europe/London") and short name ("UK"), for a live home clock; homeAway when either airport is on another clock
+    public var homeTz: String?
+    public var homeName: String?
+    public var homeAway: Bool?
 
     public init(
       subtitle: String,

@@ -73,7 +73,7 @@ private func duoTimerGoal(_ m: LiveModel) -> Date? {
   // Oliver 4 Dec: the hotel check-in island looks like the flight one (time to check-in big on top, flag below),
   // not the check-in clock time, which read like a countdown ("01 45")
   let goal: Date
-  if m.hasRoute { goal = m.beforeDeparture ? (m.depart ?? m.s.targetDate) : m.s.targetDate }
+  if m.hasRoute { goal = m.beforeDeparture ? (m.depart ?? m.s.targetDate) : (m.arrive ?? m.s.targetDate) }
   else if !m.isFlight { goal = m.s.targetDate }
   else { return nil }
   let left = goal.timeIntervalSinceNow
@@ -273,6 +273,31 @@ private struct LiveModel {
   var homeClockIfDifferent: String? { homeClock.flatMap { $0 == arriveClock ? nil : $0 } }
   var arriveClock: String { LiveModel.clock(s.arriveNew ?? a.arriveTime) }
   var homeClock: String? { s.homeArrive.map { LiveModel.clock($0) }.flatMap { $0.isEmpty ? nil : $0 } }
+  /// 1.5.3: home's clock, live, whenever the flight or the phone is on another clock (Oliver 20 Dec: "the local time of
+  /// the origin of the app remains visible at all times ... we want to know what time is back home")
+  var homeZone: TimeZone? {
+    guard let id = s.homeTz, let tz = TimeZone(identifier: id) else { return nil }
+    return s.homeAway == true || tz.secondsFromGMT() != TimeZone.current.secondsFromGMT() ? tz : nil
+  }
+  var homeName: String { s.homeName ?? "Home" }
+}
+
+/// "00:31" at home, ticking by itself on the Lock Screen, island and watch (iOS 18 / watchOS 11 live date text)
+@available(iOS 16.2, *)
+private struct HomeNow: View {
+  let tz: TimeZone
+  /// "01:04", 24-hour with a leading zero like every other time in StayOdds ("1:04" from the short time style)
+  static func style(_ tz: TimeZone) -> Date.FormatStyle {
+    Date.FormatStyle(locale: Locale(identifier: "en_GB"), timeZone: tz).hour(.twoDigits(amPM: .omitted)).minute(.twoDigits)
+  }
+  var body: some View {
+    if #available(iOS 18.0, watchOS 11.0, *) {
+      Text(.currentDate, format: HomeNow.style(tz))
+        .monospacedDigit()
+    } else {
+      Text(Date(), format: HomeNow.style(tz))
+    }
+  }
 }
 
 /// Flighty-style route: departure code + time, a curved dotted path with the flown part in coral and the plane on it,
@@ -503,7 +528,7 @@ private struct DuoShortTrailing: View {
   let m: LiveModel
   let tint: Color
   var body: some View {
-    let goal = max(Date(), m.hasRoute && m.beforeDeparture ? (m.depart ?? m.s.targetDate) : m.s.targetDate)
+    let goal = max(Date(), m.hasRoute && m.beforeDeparture ? (m.depart ?? m.s.targetDate) : (m.arrive ?? m.s.targetDate))
     let fresh = m.s.pushedAt.map { Date().timeIntervalSince($0) < 12 * 60 } ?? false
     Group {
       if duoTimerGoal(m) != nil {
@@ -1188,6 +1213,14 @@ private struct JRoute: View {
         if !m.departClock.isEmpty {
           Text("\(m.beforeDeparture ? "leaves" : "left") \(m.leftClock)").font(.system(size: 13, weight: .semibold)).foregroundStyle(LiveBrand.sand).monospacedDigit()
         }
+        // the time back home now, live, under the departure (the landing side has home's landing time)
+        if !island, let tz = m.homeZone {
+          HStack(spacing: 3) {
+            Text("\(m.homeName) now").foregroundStyle(LiveBrand.sand)
+            HomeNow(tz: tz).foregroundStyle(.white).fontWeight(.bold)
+          }
+          .font(.system(size: 13, weight: .semibold)).lineLimit(1)
+        }
       }
       GeometryReader { g in
         let p = max(0.04, min(0.96, m.progress))
@@ -1283,7 +1316,8 @@ private struct FlightJourneyLockScreen: View {
           if !m.arriveClock.isEmpty { (Text("Landed ") + Text(m.arriveClock).foregroundColor(.white).bold()) }
           // home's clock on its own line, not in a grey box with nothing beside it (Oliver 19 Dec, Warsaw: "a lot of
           // empty space... might look better without the grey shaded area")
-          if let home = m.homeClockIfDifferent { (Text("At home ") + Text(home).foregroundColor(.white).bold()) }
+          if let tz = m.homeZone { HStack(spacing: 3) { Text("\(m.homeName) now"); HomeNow(tz: tz).foregroundStyle(.white).fontWeight(.bold) } }
+          else if let home = m.homeClockIfDifferent { (Text("At home ") + Text(home).foregroundColor(.white).bold()) }
           if m.hasWx { m.wxLine }
           else if let t = m.s.arriveTerminal { (Text("Terminal ") + Text(t).foregroundColor(.white).bold()) }
         }
@@ -1314,14 +1348,16 @@ private struct FlightJourneyLockScreen: View {
         else if let t = m.s.arriveTerminal { JTile("Arrival") { JText("T\(t)") } }
         else if let seat = m.a.seat { JTile("Seat") { JText(seat) } }
         // home's landing time sits under the route on the card (never twice), so the island keeps it as a tile
-        if island, let home = m.homeClockIfDifferent { JTile("At home") { JText(home) } }
+        if island, let tz = m.homeZone { JTile("\(m.homeName) now") { HomeNow(tz: tz).font(.system(size: 20, weight: .black, design: .rounded)).foregroundStyle(.white).lineLimit(1) } }
+        else if island, let home = m.homeClockIfDifferent { JTile("At home") { JText(home) } }
         else if let odds = m.s.stayOdds, let hotel = m.a.hotelName { JTile("Then") { JText("\(hotel.split(separator: " ").prefix(2).joined(separator: " ")) \(odds)%") } }
       } else if m.phase == "landed" {
         if let hotel = m.a.hotelName { JTile("Your hotel") { JText(hotel) } }
         if let odds = m.s.stayOdds { JTile("StayOdds") { JText("\(odds)%", tint: LiveBrand.apricot) } }
         if let belt = m.s.baggage { JTile("Belt") { JText(belt) } }
         // with a belt the hero is BAGS, so home's clock stays here; without one it's in the hero's lines
-        if m.s.baggage != nil, let home = m.homeClockIfDifferent { JTile("At home") { JText(home) } }
+        if m.s.baggage != nil, let tz = m.homeZone { JTile("\(m.homeName) now") { HomeNow(tz: tz).font(.system(size: 20, weight: .black, design: .rounded)).foregroundStyle(.white).lineLimit(1) } }
+        else if m.s.baggage != nil, let home = m.homeClockIfDifferent { JTile("At home") { JText(home) } }
       } else {
         JTile("Terminal") { JText(m.a.terminal ?? "—") }
         if !(m.phase == "boarding" && m.s.gate != nil) || m.isDelayed || m.isCancelled {
@@ -1477,7 +1513,7 @@ private struct IslandFact: View {
       VStack(alignment: .leading, spacing: 0) {
         Text(m.beforeDeparture ? "DEPARTS IN" : "LANDS IN")
           .font(.system(size: 11, weight: .heavy)).kerning(0.6).foregroundStyle(LiveBrand.sand)
-        Text(timerInterval: Date()...max(Date(), m.beforeDeparture ? (m.depart ?? m.s.targetDate) : m.s.targetDate), countsDown: true)
+        Text(timerInterval: Date()...max(Date(), m.beforeDeparture ? (m.depart ?? m.s.targetDate) : (m.arrive ?? m.s.targetDate)), countsDown: true)
           .font(.system(size: 22, weight: .black, design: .rounded)).foregroundStyle(.white)
           .monospacedDigit().lineLimit(1).multilineTextAlignment(.leading)
           .fixedSize(horizontal: false, vertical: true) // the island squeezes height: never shrink the time
@@ -1864,7 +1900,14 @@ struct StayOddsTripLiveActivity: Widget {
               HStack(alignment: .lastTextBaseline) {
                 IslandFact(m: m)
                 Spacer(minLength: 8)
-                if let t = parts.first, !t.isEmpty {
+                if let tz = m.homeZone {
+                  // home's clock now, live (1.5.3, Oliver 20 Dec)
+                  VStack(alignment: .trailing, spacing: 0) {
+                    Text("\(m.homeName.uppercased()) NOW")
+                      .font(.system(size: 11, weight: .heavy)).kerning(0.6).foregroundStyle(LiveBrand.sand)
+                    HomeNow(tz: tz).font(.system(size: 22, weight: .black, design: .rounded)).foregroundStyle(LiveBrand.peach).lineLimit(1)
+                  }
+                } else if let t = parts.first, !t.isEmpty {
                   VStack(alignment: .trailing, spacing: 0) {
                     Text(parts.count > 1 ? parts[1].uppercased() : "AT HOME")
                       .font(.system(size: 11, weight: .heavy)).kerning(0.6).foregroundStyle(LiveBrand.sand)
@@ -1882,7 +1925,7 @@ struct StayOddsTripLiveActivity: Widget {
                 .lineLimit(1).fixedSize()
               Group {
                 if m.hasRoute {
-                  Text(timerInterval: Date()...max(Date(), m.beforeDeparture ? (m.depart ?? m.s.targetDate) : m.s.targetDate), countsDown: true)
+                  Text(timerInterval: Date()...max(Date(), m.beforeDeparture ? (m.depart ?? m.s.targetDate) : (m.arrive ?? m.s.targetDate)), countsDown: true)
                 } else {
                   StayCountdown(goal: m.s.targetDate)
                 }
@@ -2001,6 +2044,10 @@ private struct WatchSmallLiveView: View {
         if !m.beforeDeparture, let d = m.depart, let r = m.arrive, r > d {
           ProgressView(timerInterval: d...r, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
             .progressViewStyle(.linear).tint(m.statusColor)
+        }
+        if let tz = m.homeZone {
+          HStack(spacing: 3) { Text("\(m.homeName) now").foregroundStyle(LiveBrand.sand); HomeNow(tz: tz).foregroundStyle(.white).fontWeight(.bold) }
+            .font(.system(size: 11, weight: .semibold)).lineLimit(1)
         }
       } else {
         Text(timerInterval: Date()...max(Date(), m.s.targetDate), countsDown: true)

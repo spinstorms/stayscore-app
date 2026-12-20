@@ -771,3 +771,4 @@ Home flight card counts down to the live landing (not the timetable) and drops t
 Satellite strip for the offline flight map also downloads on mobile data (most detailed level on Wi-Fi only) and in the air; flight board buttons say what they did when tapped
 Offline flight map: NASA satellite picture only at zooms where it stays sharp; closer in, the plain saved map shows instead of a blur
 Lock Screen flight card: late times are checked against what the card shows, and only the newest server registration is kept, so the card can't stay on the timetable
+Home clock shown live on the Flights page, home flight card and Next up while away; fresh Lock Screen card takes the delay at once; landing countdown follows the delay
