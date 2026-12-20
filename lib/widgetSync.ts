@@ -1824,8 +1824,9 @@ export async function refreshLiveActivity(): Promise<void> {
     let shown = p;
     try {
       const raw = (bridge as { liveActivityState?: () => string | null }).liveActivityState?.();
-      const c = raw ? (JSON.parse(raw) as { departNew?: string; arriveNew?: string; delayMinutes?: number }) : null;
-      if (c) shown = { ...p, departNew: c.departNew ?? '', arriveNew: c.arriveNew ?? '', delayMinutes: c.delayMinutes ?? 0 };
+      const c = raw ? (JSON.parse(raw) as { departNew?: string; arriveNew?: string; delayMinutes?: number; departAt?: number; arriveAt?: number }) : null;
+      // the card's own take-off and landing too: its countdown kept the timetable 02:00 for a 02:19 landing (20 Dec)
+      if (c) shown = { ...p, departNew: c.departNew ?? '', arriveNew: c.arriveNew ?? '', delayMinutes: c.delayMinutes ?? 0, ...(c.departAt ? { departAtMs: c.departAt } : {}), ...(c.arriveAt ? { arriveAtMs: c.arriveAt } : {}) };
     } catch {
       // older builds: the saved copy only
     }
