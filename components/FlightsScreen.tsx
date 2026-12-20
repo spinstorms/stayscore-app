@@ -2246,7 +2246,9 @@ export default function FlightsScreen({ openCarrier, openDate, openTab }: { open
     const panelW = wide ? leftW : winW - 22;
     // iPhone: only the Duo (status bar down one side) puts the toolbar's buttons in a column on the right; every other
     // iPhone has them along the bottom, so a gutter there left an empty strip down the list and card (15 Dec, iPhone 17 Pro)
-    const gutter = wide ? 0 : IOS ? (sideBar ? 58 : 0) : 62;
+    // Android's buttons sit in a row along the top, so no strip there either: it cut the card's text short ("On time ·
+    // now U...", "TG917 · FRI ...") on Oliver's phone (20 Dec)
+    const gutter = wide ? 0 : IOS ? (sideBar ? 58 : 0) : 0;
     // the low resting place: the panel's top about two thirds of the way down
     peekRef.current = wide ? 0 : Math.max(0, Math.round(winH * 0.64 - listTop));
     const cardX = wide ? rightX : 11;
