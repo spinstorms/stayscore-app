@@ -42,15 +42,23 @@ fun tq(id: Int, n: Int): String = Tx.words().resources.getQuantityString(id, n, 
 /** "97%", or "-" with no score */
 fun pct(v: Int?): String = v?.let { "$it%" } ?: "-"
 
-/** "now", "45m", "5h", "3d" (the Apple complications' countdown) */
+/** "now", "45m", "5h", "2d 10h", "9d" (the Apple complications' countdown) */
 fun shortLeft(atMs: Long?, now: Long): String? {
     atMs ?: return null
     val secs = (atMs - now) / 1000
     if (secs <= 0) return t(R.string.short_now)
     val hours = secs / 3600
     if (hours < 1) return t(R.string.short_m, maxOf(1, secs / 60).toInt())
-    if (hours < 48) return t(R.string.short_h, hours.toInt())
+    if (hours < 24) return t(R.string.short_h, hours.toInt())
+    // days and hours up to a week ("2d 10h"), never "58h" (Oliver 20 Dec), as the phone's Flights page
+    if (hours < 168) return daysHours(hours)
     return t(R.string.short_d, (hours / 24).toInt())
+}
+
+/** "2d 10h" (or "2d" on the hour) */
+fun daysHours(hours: Long): String {
+    val d = t(R.string.short_d, (hours / 24).toInt())
+    return if (hours % 24 == 0L) d else d + " " + t(R.string.short_h, (hours % 24).toInt())
 }
 
 /**
@@ -67,15 +75,16 @@ fun watchCountdown(atMs: Long, now: Long): String {
     val days = maxOf(1, ChronoUnit.DAYS.between(localDay(now), localDay(atMs)).toInt())
     return when {
         days > 365 -> tq(R.plurals.months, Math.round(days / 30.44).toInt())
-        secs >= 72 * 3600 -> tq(R.plurals.days, days)
-        else -> t(R.string.hours_h, (secs / 3600).toInt())
+        secs >= 7 * 86_400 -> tq(R.plurals.days, days)
+        else -> daysHours(secs / 3600)
     }
 }
 
 /** "3 days", "5 hr 20 min", "12 min" */
 fun countdownText(leftMs: Long): String {
     if (leftMs <= 0) return t(R.string.now)
-    if (leftMs > 36 * 3_600_000L) return tq(R.plurals.days, Math.ceil(leftMs / 86_400_000.0).toInt())
+    if (leftMs >= 7 * 86_400_000L) return tq(R.plurals.days, Math.ceil(leftMs / 86_400_000.0).toInt())
+    if (leftMs >= 86_400_000L) return daysHours(leftMs / 3_600_000L)
     val h = (leftMs / 3_600_000L).toInt()
     val m = ((leftMs % 3_600_000L) / 60_000L).toInt()
     return if (h > 0) t(R.string.hr_min, h, m) else t(R.string.min_n, m)

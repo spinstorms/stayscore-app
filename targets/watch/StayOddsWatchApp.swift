@@ -1015,10 +1015,12 @@ struct WatchCountdown: View {
       let days = max(1, cal.dateComponents([.day], from: cal.startOfDay(for: now), to: cal.startOfDay(for: to)).day ?? 1)
       if days > 365 {
         Text("\(Int((Double(days) / 30.44).rounded())) months")
-      } else if secs >= 72 * 3_600 {
+      } else if secs >= 7 * 86_400 {
         Text("\(days) days")
       } else {
-        Text("\(Int(secs / 3_600)) h")
+        // a day to a week: days and hours ("2d 10h"), never "58 h" (Oliver 20 Dec), as the phone's Flights page
+        let h = Int(secs / 3_600)
+        Text(h % 24 == 0 ? "\(h / 24)d" : "\(h / 24)d \(h % 24)h")
       }
     }
   }

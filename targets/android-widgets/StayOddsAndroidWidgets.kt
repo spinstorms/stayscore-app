@@ -2163,7 +2163,9 @@ class MyWidgetProvider : AppWidgetProvider() {
     if (ms.isNaN()) return v
     val left = ms.toLong() - System.currentTimeMillis()
     if (left <= 0) return v
-    if (left > 36 * 3_600_000L) return "${Math.ceil(left / 86_400_000.0).toInt()} days"
+    if (left >= 7 * 86_400_000L) return "${Math.ceil(left / 86_400_000.0).toInt()} days"
+    // a day to a week: "2d 10h", as the phone's Flights page and the watches (Oliver 20 Dec)
+    if (left >= 86_400_000L) { val hrs = left / 3_600_000L; return if (hrs % 24 == 0L) "${hrs / 24}d" else "${hrs / 24}d ${hrs % 24}h" }
     val h = left / 3_600_000L
     val m = (left % 3_600_000L) / 60_000L
     return if (h > 0) "$h hr $m min" else "$m min"

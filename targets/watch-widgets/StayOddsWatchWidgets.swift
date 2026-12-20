@@ -226,7 +226,9 @@ private func countdown(to date: Date?, from now: Date) -> String? {
   if secs <= 0 { return "now" }
   let hours = Int(secs / 3600)
   if hours < 1 { return "\(max(1, Int(secs / 60)))m" }
-  if hours < 48 { return "\(hours)h" }
+  if hours < 24 { return "\(hours)h" }
+  // days and hours up to a week ("2d 10h"), never "58h" (Oliver 20 Dec), the same as the phone's Flights page
+  if hours < 168 { return hours % 24 == 0 ? "\(hours / 24)d" : "\(hours / 24)d \(hours % 24)h" }
   return "\(hours / 24)d"
 }
 
