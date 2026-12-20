@@ -1218,6 +1218,12 @@ async function applyTripPlan(trip: WidgetTripSnapshot | null, tripId?: string): 
       if (days >= 0) {
         trip.daysUntil = days;
         trip.isUrgent = days <= 7;
+      } else {
+        // started already: "now" while it lasts, no countdown once it's over (20 Dec watch sim: a trip under way showed
+        // "In 346 days", the month guess rolled on to next December)
+        const total = trip.stops.reduce((n, st) => n + (st.nights || 0), 0);
+        trip.daysUntil = -days <= Math.max(1, total) ? 0 : null;
+        trip.isUrgent = trip.daysUntil === 0;
       }
       trip.startLabel = `${d} ${MONTH_SHORT[mo - 1]} ${y}`;
       let cursor = start;

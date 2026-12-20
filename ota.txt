@@ -774,3 +774,4 @@ Lock Screen flight card: late times are checked against what the card shows, and
 Home clock shown live on the Flights page, home flight card and Next up while away; fresh Lock Screen card takes the delay at once; landing countdown follows the delay
 Lock Screen countdown follows the delayed landing (card's own times compared, not only the saved copy)
 Watch delay set in the air moves only the landing on the phone too; drive time to the airport sent to the watches
+Trips under way count as now on widgets and watches (no more 'In 346 days'); finished trips drop the countdown

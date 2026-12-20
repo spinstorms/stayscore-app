@@ -1268,6 +1268,18 @@ struct FlightBoardComplicationView: View {
         if stage == .air {
           ProgressView(timerInterval: b.departDate...b.arriveDate, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
             .progressViewStyle(.linear).tint(boardGreen)
+        } else if stage != .landed, b.departDate > entry.date, b.departDate.timeIntervalSince(entry.date) < 24 * 3600 {
+          // before take-off: a live ticking "time to departure" stays on the right (Oliver 20 Dec: keep the clock
+          // on there), the drive, gate and terminal on the left
+          HStack(spacing: 4) {
+            // a plain line here: FitLine's ViewThatFits beside the timer dropped the drive
+            Text(detail(b, stage: stage, gate: gate, withLeft: false)).font(.system(size: 11, weight: .semibold))
+              .lineLimit(1).minimumScaleFactor(0.75).foregroundStyle(.secondary).layoutPriority(1)
+            Spacer(minLength: 2)
+            Text(timerInterval: entry.date...b.departDate, countsDown: true)
+              .font(.system(size: 12.5, weight: .heavy, design: .rounded)).monospacedDigit().multilineTextAlignment(.trailing)
+              .frame(width: 54, alignment: .trailing).lineLimit(1).minimumScaleFactor(0.7)
+          }
         } else {
           FitLine(text: detail(b, stage: stage, gate: gate), weight: .semibold).foregroundStyle(.secondary)
         }
@@ -1297,16 +1309,17 @@ struct FlightBoardComplicationView: View {
     }
   }
 
-  private func detail(_ b: WidgetFlightBoard, stage: WidgetFlightBoard.Stage, gate: String?) -> String {
+  private func detail(_ b: WidgetFlightBoard, stage: WidgetFlightBoard.Stage, gate: String?, withLeft: Bool = true) -> String {
     switch stage {
     case .landed:
       // the baggage belt first and in full: the status chip cut it to "Landed · Be…" (20 Dec watch sim)
       return [b.baggage.map { "Bags: belt \($0)" }, b.arriveTerminal.map { "Terminal \($0)" }, b.hotelName].compactMap { $0 }.joined(separator: " · ")
     case .boarding, .before:
-      let left = countdown(to: b.departDate, from: entry.date).map { "Departs in \($0)" }
+      let left = withLeft ? countdown(to: b.departDate, from: entry.date).map { "Departs in \($0)" } : nil
       // on the way: the drive to the airport first (Oliver 20 Dec), the seat makes room for it
       if stage == .before, let d = b.driveMinutes, d > 0 {
-        return ["\(d) min drive", gate, b.terminal.map { "T\($0)" }, left].compactMap { $0 }.joined(separator: " · ")
+        // gate first (it matters most at the airport), then the drive in short so both fit beside the live timer
+        return [gate, withLeft ? "\(d) min drive" : "\(d)m drive", b.terminal.map { "T\($0)" }, left].compactMap { $0 }.joined(separator: " · ")
       }
       return [gate, b.terminal.map { "T\($0)" }, left, b.seat.map { "Seat \($0)" }].compactMap { $0 }.joined(separator: " · ")
     case .air:

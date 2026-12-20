@@ -120,7 +120,7 @@ fun TripHeaderCard(trip: Trip, onClick: (() -> Unit)? = null) {
                 trip.tripScore?.let { Text("$it%", color = Apricot, fontSize = 16.sp, fontWeight = FontWeight.Black) }
             }
             Text(
-                trip.daysUntil?.let { tq(R.plurals.in_days, it) + " · " + tq(R.plurals.stops, trip.stopCount) } ?: tq(R.plurals.stops, trip.stopCount),
+                trip.daysUntil?.let { (if (it <= 0) t(R.string.today) else tq(R.plurals.in_days, it)) + " · " + tq(R.plurals.stops, trip.stopCount) } ?: tq(R.plurals.stops, trip.stopCount),
                 color = Apricot, fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
             )
         }
