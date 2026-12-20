@@ -172,3 +172,16 @@ Oliver (19 Dec): no total redesign. The current Live Activity, Dynamic Island an
 - [ ] N186 Android round badges on the emulator: compiles; not seen on screen yet.
 - [ ] 1.5.2 built locally and uploaded for testing (iOS TestFlight, Android and Wear internal). Not submitted for review.
 - [ ] Delete the TEST Tromsø trip on the Duo in-app (its card is registered with the server as LO 9285 until it "lands").
+
+## 20. 20 Dec (Claude Code on the Mac): home clock everywhere, 1.5.3 to Apple
+
+Oliver: "the local time of the origin of the app remains visible at all times." Home's clock now shows live, ticking by itself, whenever the flight or the phone is on another clock from home:
+- App (OTA): Flights page, the flight trip card (WideHome FlightIslandCard: "now 01:05" under the home landing; AT HOME slot when you land at home) and Next up ("· now UK 01:05").
+- 1.5.3 native: Lock Screen card ("UK now 01:05" in the left column), Dynamic Island (in the air and landed), the watch Smart Stack card, the Apple Watch app flight card ("UK now 01:05") and the Next leg / Flight board face complications (when there's no separate home landing time).
+- Server live-activity-push keeps homeTz/homeName/homeAway on every 5-minute push (uil 6ab57bb).
+- Checked on the Duo sim Lock Screen: left 00:54, UK now 01:05, lands 02:19 (TEST LO 9285, 39 min late).
+- Fixed: the Lock Screen "Lands in" countdown counted to the timetable landing (02:00) instead of 02:19. Native countdowns now use the moved landing, and the app also moves targetTimestampMs for older cards (OTA).
+- Watch complications: Next leg and Flight board already show the moving plane on the route line plus the time left (Apple's timer views, they move with no app open; delays arrive by the server APNs push over plane messaging Wi-Fi). 1.5.3 adds TimelineEntryRelevance score 100 from 3 h before take-off to 30 min after landing, so the Smart Stack puts the flight first (N190).
+- Version 1.5.3: iOS built locally, uploaded, version created at Apple with What's New in 13 languages (store/i18n-1.5.3), submitted for review on Oliver's "submit it straight away". Android and Wear 1.5.3 to Play internal only (Android production waits for the 1.4.9 review).
+- Still to check on real devices: the home clock on a real Lock Screen and watch face on the next trip; Wear OS and Android notification home clock are not in 1.5.3 yet (they show home landing time only).
+- Satellite: sharper free imagery (EOX Sentinel-2 cloudless, Oliver OK'd free non-commercial sources) not done yet.

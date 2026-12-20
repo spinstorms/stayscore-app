@@ -460,6 +460,14 @@ fun FlightPathCard(f: Leg, regionPic: Pic?, now: Long) {
             }
             f.departingLine?.let { Text(it, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
             f.landingLine?.let { Text(it, color = Color.White.copy(alpha = 0.8f), fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 2) }
+            // home's clock now, while away (1.5.3, same as the Apple Watch)
+            f.homeZoneIfAway?.let { tz ->
+                val clock = java.text.SimpleDateFormat("HH:mm", java.util.Locale.UK).apply { timeZone = tz }.format(java.util.Date(now))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(t(R.string.home_now_x, f.homeName ?: "Home") + " ", color = Color.White.copy(alpha = 0.8f), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text(clock, color = Apricot, fontSize = 11.sp, fontWeight = FontWeight.Black)
+                }
+            }
         }
     }
 }

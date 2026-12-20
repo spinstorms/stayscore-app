@@ -262,4 +262,5 @@
     <string name="delay_clear">Hapus keterlambatan saya</string>
     <string name="delay_add_a11y">Tambah keterlambatan %1$d menit</string>
     <string name="time_at_home">%1$s di rumah</string>
+    <string name="home_now_x">Sekarang di %1$s</string>
 </resources>

@@ -120,8 +120,20 @@ data class Leg(
     val airlineLogoKey: String?,
     val aircraftLogoKey: String?,
     val aircraft: String?,
+    /** 1.5.3: home's time zone and whether the trip or the watch is on another clock (Oliver 20 Dec: home time always visible) */
+    val homeTz: String? = null,
+    val homeAway: Boolean? = null,
 ) {
     val isFlight get() = mode == "flight"
+
+    /** home's zone while away, for a live "UK now 01:05" line */
+    val homeZoneIfAway: java.util.TimeZone?
+        get() {
+            val id = homeTz?.takeIf { it.isNotBlank() } ?: return null
+            val tz = java.util.TimeZone.getTimeZone(id)
+            val now = System.currentTimeMillis()
+            return if (homeAway == true || tz.getOffset(now) != java.util.TimeZone.getDefault().getOffset(now)) tz else null
+        }
 
     /** "Departs 21:35 LHR · T5" */
     val departingLine: String?
@@ -497,6 +509,7 @@ data class Snapshot(
             arriveHome = o.str("arriveHome"), homeName = o.str("homeName"), arrivePlace = o.str("arrivePlace"),
             fromCode = o.str("fromCode"), toCode = o.str("toCode"), airlineLogoKey = o.str("airlineLogoKey"),
             aircraftLogoKey = o.str("aircraftLogoKey"), aircraft = o.str("aircraft"),
+            homeTz = o.str("homeTz"), homeAway = if (o.has("homeAway")) o.optBoolean("homeAway") else null,
         )
 
         private fun board(o: JSONObject) = Board(

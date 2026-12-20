@@ -270,4 +270,5 @@
     <string name="delay_clear">پاک کردن تأخیر من</string>
     <string name="delay_add_a11y">افزودن %1$d دقیقه تأخیر</string>
     <string name="time_at_home">%1$s در خانه</string>
+    <string name="home_now_x">اکنون در %1$s</string>
 </resources>
