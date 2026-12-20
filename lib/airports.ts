@@ -452,11 +452,23 @@ export function formatInZone(at: Date, timeZone: string, refDateIso?: string): s
 }
 
 /** Short place name for a zone: "UK", "Singapore", "New York". */
-export function zoneShortName(timeZone: string): string {
-  const special: Record<string, string> = { 'Europe/London': 'UK', 'America/New_York': 'New York', 'America/Los_Angeles': 'LA', 'Asia/Makassar': 'Bali' };
+export function zoneShortName(timeZone: string, at = new Date()): string {
+  // short enough for a watch face and a widget (Oliver 20 Dec: "if they're in New York, it says EST and not New York
+  // time, as that would knock the writing off the widget"): the zone's own abbreviation (EST/EDT, PST, CET, AEDT, IST),
+  // else a short code; never a long city name
+  if (timeZone === 'Europe/London') return 'UK';
+  for (const loc of ['en-US', 'en-GB', 'en-AU', 'en-IN', 'en-NZ', 'en-ZA']) {
+    try {
+      const part = new Intl.DateTimeFormat(loc, { timeZone, timeZoneName: 'short' }).formatToParts(at).find((p) => p.type === 'timeZoneName')?.value;
+      if (part && /^[A-Z]{2,5}$/.test(part) && part !== 'UTC') return part;
+    } catch {
+      // an engine without that locale: try the next
+    }
+  }
+  const special: Record<string, string> = { 'Asia/Makassar': 'Bali', 'Asia/Dubai': 'UAE', 'Asia/Singapore': 'SG', 'Asia/Hong_Kong': 'HK', 'Asia/Tokyo': 'JST', 'Asia/Bangkok': 'BKK', 'Asia/Kuala_Lumpur': 'MY' };
   if (special[timeZone]) return special[timeZone];
-  const last = timeZone.split('/').pop() || timeZone;
-  return last.replace(/_/g, ' ');
+  const last = (timeZone.split('/').pop() || timeZone).replace(/_/g, ' ');
+  return last.length <= 6 ? last : last.slice(0, 3).toUpperCase();
 }
 
 /** Hours between two zones right now, e.g. "+8h" (Singapore vs UK in winter). */
