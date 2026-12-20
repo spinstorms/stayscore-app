@@ -765,3 +765,4 @@ Trip flight headings: with large text the Connection and Change buttons become r
 2026-12-19T21:55Z Android delay chips no longer go grey; no Landed in the air after a late take-off; plane on a circle; GPS moves the plane in flight; airport labels where flights meet transfers
 2026-12-19T22:10Z Lock Screen says Welcome to London (the city, not UK); flight board clock no longer UK & UK
 2026-12-19T22:20Z Flighty-style follow zoom, offline satellite strip along the route (NASA, Wi-Fi only), no Early after a late take-off, cleaner airport to hotel line on the trip map
+One landing time everywhere: a flight leaving 15+ min late never shows landing sooner than the timetable plus the delay less 20 min, before or after take-off (a stale early estimate showed 23m Early); same rule as the Lock Screen card
