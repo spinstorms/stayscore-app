@@ -89,10 +89,17 @@ export function SyncShareModal({
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
-      <Pressable accessibilityRole="button" style={styles.backdrop} onPress={onClose} accessibilityLabel={t('Close')}>
-        <Pressable accessibilityRole="button"
-          style={[styles.sheet, { backgroundColor: isDark ? dkTone('#171412') : '#FBF7F2', paddingBottom: insets.bottom + 16 }]}
-          onPress={() => {}}
+      {/* the backdrop is a sibling, not a wrapper: a Pressable around the sheet took the touch and the list never
+          scrolled to the QR code (Oliver 20 Dec, folded Duo) */}
+      <View style={styles.backdrop}>
+        <Pressable accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={t('Close')} />
+        <View
+          style={[
+            styles.sheet,
+            { backgroundColor: isDark ? dkTone('#171412') : '#FBF7F2', paddingBottom: insets.bottom + 16 },
+            // folded iPhone Duo: stop short of the clock column on the right, as the Flights card does
+            insets.right > 40 ? { marginRight: insets.right + 6, borderBottomRightRadius: 26 } : null,
+          ]}
         >
           <ScrollView contentContainerStyle={{ gap: 14 }} showsVerticalScrollIndicator={false}>
             <View style={styles.headRow}>
@@ -204,8 +211,8 @@ export function SyncShareModal({
 
             {message ? <Text style={[styles.body, { color: colors.inkPrimary, textAlign: 'center' }]}>{message}</Text> : null}
           </ScrollView>
-        </Pressable>
-      </Pressable>
+        </View>
+      </View>
     </Modal>
   );
 }

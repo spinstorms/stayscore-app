@@ -3785,12 +3785,13 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
         animationType="fade"
         onRequestClose={() => setActionsMenuOpen(false)}
       >
-        <Pressable accessibilityRole="button" style={styles.modalBackdrop} onPress={() => setActionsMenuOpen(false)}>
+        <View style={styles.modalBackdrop}>
+          {/* the backdrop beside the card, not around it, so the options list scrolls (a wrapping Pressable kept the touch) */}
+          <Pressable accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={() => setActionsMenuOpen(false)} accessibilityLabel={t('Close')} />
           {/* the list is taller than a phone in landscape or the open Duo: the card keeps its rounded top and bottom inside
               the safe area and the options scroll (Oliver 13 Dec: "that card has no top and no bottom") */}
-          <Pressable accessibilityRole="button"
+          <View
             style={[styles.modalCard, { backgroundColor: sc.cardBg, borderColor: sc.cardBorder, paddingHorizontal: 0, paddingBottom: 0, maxHeight: winH - insets.top - insets.bottom - 40, overflow: 'hidden' }]}
-            onPress={() => {}}
           >
             <Text style={[styles.modalTitle, { color: sc.ink, paddingHorizontal: 20 }]}>{t('Trip options')}</Text>
             <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ gap: 10, paddingHorizontal: 20, paddingBottom: 20 }} showsVerticalScrollIndicator={false}>
@@ -3883,8 +3884,8 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
               <Text style={[styles.secondaryCtaText, { color: '#DC2626', fontSize: 14.5 }]}>{t('Delete trip')}</Text>
             </Pressable>
             </ScrollView>
-          </Pressable>
-        </Pressable>
+          </View>
+        </View>
       </Modal>
     </View>
   );
