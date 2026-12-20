@@ -777,3 +777,4 @@ Watch delay set in the air moves only the landing on the phone too; drive time t
 Trips under way count as now on widgets and watches (no more 'In 346 days'); finished trips drop the countdown
 Sharper offline satellite on the flight map: Sentinel-2 cloudless (10 m) up to zoom 9, on Wi-Fi
 Home time zone names are short everywhere (EST, PST, CET, AEDT, UK) so they fit watch faces and widgets
+Demo hotel card shows the Capella's own photo (it showed the Thailand picture)

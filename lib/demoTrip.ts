@@ -234,6 +234,8 @@ export async function demoNextStage(): Promise<string | null> {
 export async function startDemoHotelLive(): Promise<boolean> {
   if (Platform.OS !== 'ios') return false;
   const target = Date.now() + 150 * 60000;
+  // the Capella's own photo saved for the card first, else it showed the Thailand picture (Oliver 20 Dec)
+  await cacheWidgetPhoto('h_capella-bangkok', 'https://uncharteditinerary.com/assets/card-photos/capella-bangkok.webp').catch(() => undefined);
   const hh = new Date(target);
   const checkIn = `${String(hh.getHours()).padStart(2, '0')}:${String(hh.getMinutes()).padStart(2, '0')}`;
   const ok = await startTripLiveActivity({
