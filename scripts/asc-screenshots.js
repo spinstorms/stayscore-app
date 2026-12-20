@@ -119,8 +119,9 @@ async function main() {
   if (cfg.mode === 'resubmit') {
     // Pull cfg.version back from App Review (if it is waiting/in review), attach build cfg.build, and only send it
     // for review again when cfg.submit is true. Oliver 10 Dec 2026: swap build 46 for 48 (matching island).
-    const v = vers.find((x) => x.attributes.versionString === cfg.version);
-    if (!v) throw new Error(`no version ${cfg.version}`);
+    // cfg.pullFrom: the version now in review is pulled back and takes the new number (20 Dec: 1.5.4 out, 1.5.5 in)
+    const v = vers.find((x) => x.attributes.versionString === (cfg.pullFrom || cfg.version));
+    if (!v) throw new Error(`no version ${cfg.pullFrom || cfg.version}`);
     const subs = (await api('GET', `/v1/reviewSubmissions?filter[app]=${app.id}&filter[platform]=IOS&limit=20`)).data;
     for (const s of subs) console.log('submission', s.id, s.attributes.state, s.attributes.submittedDate || '');
     for (const id of cfg.cancelIds || []) {  // other submissions to pull back, e.g. a header/search-art one blocking the version
@@ -143,6 +144,19 @@ async function main() {
         const st = (await api('GET', `/v1/appStoreVersions/${v.id}`)).data.attributes;
         console.log('version state', st.appStoreState || st.appVersionState);
         if (!['WAITING_FOR_REVIEW', 'IN_REVIEW'].includes(st.appStoreState)) break;
+      }
+    }
+    if (cfg.pullFrom) {
+      await api('PATCH', `/v1/appStoreVersions/${v.id}`, { data: { type: 'appStoreVersions', id: v.id, attributes: { versionString: cfg.version } } });
+      console.log('renamed', cfg.pullFrom, 'to', cfg.version);
+    }
+    if (cfg.textDir) {
+      const locs = (await api('GET', `/v1/appStoreVersions/${v.id}/appStoreVersionLocalizations`)).data;
+      for (const l of locs) {
+        const f = path.join(cfg.textDir, `${l.attributes.locale}.json`);
+        if (!fs.existsSync(f)) continue;
+        await api('PATCH', `/v1/appStoreVersionLocalizations/${l.id}`, { data: { type: 'appStoreVersionLocalizations', id: l.id, attributes: JSON.parse(fs.readFileSync(f, 'utf8')) } });
+        console.log('text written', l.attributes.locale);
       }
     }
     if (cfg.build) {

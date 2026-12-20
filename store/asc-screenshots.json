@@ -1,7 +1,10 @@
 {
   "mode": "resubmit",
-  "version": "1.5.4",
-  "build": 82,
+  "pullFrom": "1.5.4",
+  "cancel": true,
+  "version": "1.5.5",
+  "build": 83,
+  "textDir": "store/i18n-1.5.5",
   "clipFrom": "1.5.0",
   "submit": true
 }
