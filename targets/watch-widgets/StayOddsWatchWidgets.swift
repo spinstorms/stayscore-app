@@ -509,6 +509,19 @@ struct NextLegComplicationView: View {
   @Environment(\.widgetRenderingMode) var renderingMode
   let entry: WatchComplicationEntry
 
+  /// where a tap goes: the taxi card once the face shows your hotel (the address for the driver), otherwise the flight
+  /// page, which has home's clock now (Oliver 20 Dec: the face opened on Trips; one link per widget, Apple's rule)
+  static func link(_ entry: WatchComplicationEntry) -> URL? {
+    let leg = entry.snapshot?.nextLeg
+    if let a = leg?.arrivalDate, entry.date >= a.addingTimeInterval(45 * 60), entry.snapshot?.upcomingTrip?.stops.first != nil {
+      return URL(string: "stayodds-watch://taxi")
+    }
+    if let a = leg?.arrivalDate, entry.date >= a, entry.snapshot?.flightBoard == nil, entry.snapshot?.upcomingTrip?.stops.first != nil {
+      return URL(string: "stayodds-watch://taxi")
+    }
+    return URL(string: "stayodds-watch://flights")
+  }
+
   var body: some View {
     let leg = entry.snapshot?.nextLeg
     let dep = leg?.departureDate, arr = leg?.arrivalDate
@@ -521,7 +534,7 @@ struct NextLegComplicationView: View {
       // baggage, it should be hotel directions and information about the hotel")
       FlightBoardComplicationView(entry: entry)
     } else if let a = arr, entry.date >= a, let stop = entry.snapshot?.upcomingTrip?.stops.first {
-      LandedHotelComplication(stop: stop, place: leg?.arrivePlace ?? leg?.toCode).widgetURL(URL(string: "stayodds-watch://taxi")) // tap: the taxi card, the hotel address for the driver (20 Dec)
+      LandedHotelComplication(stop: stop, place: leg?.arrivePlace ?? leg?.toCode) // tap: the taxi card (link() below)
     } else if let b = entry.snapshot?.flightBoard, entry.date < b.expiresDate, let leg,
               b.flightCode.replacingOccurrences(of: " ", with: "") == leg.flightCode.replacingOccurrences(of: " ", with: "") {
       // before take-off, Next leg shows the same as Flight board: gate, terminal, boarding, time left, the drive there
@@ -632,11 +645,14 @@ struct InAirComplication: View {
           Text(lands).font(.system(size: 17, weight: .black, design: .rounded)).monospacedDigit().foregroundStyle(tint)
           Text(toCode).font(.system(size: 10, weight: .bold)).foregroundStyle(.secondary)
           Spacer(minLength: 4)
-          if let h = home?.split(separator: " ", maxSplits: 1).map(String.init), h.count == 2 {
+          // the time at home right now, live (Oliver 20 Dec: "the whole point was for me to know what time it is at home
+          // when crossing time zones and multiple flights"); the landing time at home is in the watch app's flight card
+          if let tz = homeTz {
+            // smaller than the landing time: arriving matters more, home is there for a glance (Oliver 20 Dec)
+            HomeClockNow(tz: tz, name: "\(homeName) now", size: 13).frame(width: 78, alignment: .trailing).layoutPriority(-1)
+          } else if let h = home?.split(separator: " ", maxSplits: 1).map(String.init), h.count == 2 {
             Text(h[0]).font(.system(size: 17, weight: .black, design: .rounded)).monospacedDigit()
             Text(h[1]).font(.system(size: 10, weight: .bold)).foregroundStyle(.secondary)
-          } else if let tz = homeTz {
-            HomeClockNow(tz: tz, name: homeName)
           }
         }
         .lineLimit(1).minimumScaleFactor(0.7)
@@ -755,7 +771,7 @@ struct NextLegComplication: Widget {
   let kind = "StayOddsWatchFlightStarlink"
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: kind, provider: WatchComplicationProvider(flight: true)) { entry in
-      NextLegComplicationView(entry: entry).facePhoto(photoKey: tripPhotoKey(entry.snapshot), regionKey: entry.snapshot?.upcomingTrip?.regionKey).containerBackground(for: .widget) { ComplicationBackdrop(photoKey: tripPhotoKey(entry.snapshot), regionKey: entry.snapshot?.upcomingTrip?.regionKey) }
+      NextLegComplicationView(entry: entry).widgetURL(NextLegComplicationView.link(entry)).facePhoto(photoKey: tripPhotoKey(entry.snapshot), regionKey: entry.snapshot?.upcomingTrip?.regionKey).containerBackground(for: .widget) { ComplicationBackdrop(photoKey: tripPhotoKey(entry.snapshot), regionKey: entry.snapshot?.upcomingTrip?.regionKey) }
     }
     .configurationDisplayName("Next leg")
     .description("Count down to your next flight, seaplane, boat, train or drive.")
@@ -1263,6 +1279,9 @@ struct FlightBoardComplicationView: View {
           // just "Landed" here: the belt has the line below to itself
           Text(stage == .landed ? (status.words.components(separatedBy: " · ").first ?? status.words) : status.words).font(.system(size: 11, weight: .heavy)).foregroundStyle(status.color).lineLimit(1).minimumScaleFactor(0.8).widgetAccentable()
         }
+        // home's clock is left off here: before take-off it's in the watch app (tap through), and on the in-flight face
+        // (Oliver 20 Dec: "you can drop the local time from the on the way complication ... I do want it to remain on the
+        // in-flight screen")
         Text("\(b.fromCode) \(b.departTime ?? "")  →  \(b.toCode) \(b.arriveTime ?? "")")
           .font(.system(size: 13, weight: .bold, design: .rounded)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.8)
         if stage == .air {

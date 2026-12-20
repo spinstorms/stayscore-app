@@ -1614,6 +1614,17 @@ class NextLegWidgetProvider : AppWidgetProvider() {
     }
     views.setTextViewText(R.id.nl_when, whenText ?: "")
     views.setViewVisibility(R.id.nl_when, if (whenText != null) View.VISIBLE else View.GONE)
+    // in the air while away: home's clock, ticking by itself (a TextClock on the home zone), smaller than the landing
+    // time (Oliver 20 Dec: "the whole point was for me to know what time it is at home when crossing time zones")
+    val homeTz = jstr(leg, "homeTz")
+    val homeAway = leg.optBoolean("homeAway", false)
+    val showHome = stage == "air" && homeAway && homeTz != null && !small
+    if (showHome) {
+      views.setString(R.id.nl_home_clock, "setTimeZone", homeTz)
+      views.setTextViewText(R.id.nl_home_label, "${jstr(leg, "homeName") ?: "Home"} now")
+    }
+    views.setViewVisibility(R.id.nl_home_label, if (showHome) View.VISIBLE else View.GONE)
+    views.setViewVisibility(R.id.nl_home_clock, if (showHome) View.VISIBLE else View.GONE)
     manager.updateAppWidget(id, views)
   }
 }

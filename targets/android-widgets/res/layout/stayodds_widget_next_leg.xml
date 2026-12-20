@@ -37,6 +37,8 @@
 
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:gravity="center_vertical" android:orientation="horizontal">
       <TextView android:id="@+id/nl_facts" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:ellipsize="end" android:fontFamily="sans-serif-medium" android:maxLines="1" android:text="Seat 2A   T2" android:textColor="#D9FFFFFF" android:textSize="12sp" />
+      <TextView android:id="@+id/nl_home_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="3dp" android:fontFamily="sans-serif-medium" android:maxLines="1" android:text="UK now" android:textColor="#D9FFFFFF" android:textSize="12sp" android:visibility="gone" />
+      <TextClock android:id="@+id/nl_home_clock" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="10dp" android:fontFamily="sans-serif-black" android:format12Hour="HH:mm" android:format24Hour="HH:mm" android:maxLines="1" android:textColor="#FFFFFF" android:textSize="12sp" android:visibility="gone" />
       <TextView android:id="@+id/nl_when" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-black" android:maxLines="1" android:text="In 3 days" android:textColor="#FFC45C" android:textSize="12sp" />
       <Chronometer android:id="@+id/nl_timer" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-black" android:textColor="#FFC45C" android:textSize="12sp" android:visibility="gone" />
     </LinearLayout>

@@ -2,13 +2,14 @@
  * Satellite pictures along the route, saved before take-off so the offline flight map shows real land and sea in plane
  * mode (Oliver 19 Dec on LO 1285: "offline satellite maps should be automatic for flights").
  *
- * Source: NASA GIBS, Blue Marble Next Generation (free and open, NASA asks only for the acknowledgement shown on the
- * map). EOX Sentinel-2 cloudless was the first plan, but since June 2026 it needs a paid licence for commercial apps.
- * Phones download the tiles straight from NASA, so nothing passes through our GitHub or Supabase bandwidth.
+ * Source: EOX Sentinel-2 cloudless 2025 (10 m a pixel; CC BY-NC-SA 4.0, free for non-commercial use: StayOdds is free
+ * with no ads or sales, and Oliver approved it on 20 Dec after NASA's Blue Marble, about 500 m a pixel, looked blurry
+ * when zoomed in). The credit on the map is the one EOX asks for. Phones download the tiles straight from EOX, so
+ * nothing passes through our GitHub or Supabase bandwidth.
  *
- * Only a strip along the route, zooms 3 to 7 (about 1.2 km a pixel at 7), at most ~500 tiles (~10 MB). Mobile data is fine too
- * (Oliver 20 Dec: a changed flight with no Wi-Fi shouldn't leave you with no satellite map): on mobile data it saves zooms
- * 3 to 6 (about half the tiles, ~1 to 4 MB), and Wi-Fi tops up zoom 7 later.
+ * Only a strip along the route, zooms 3 to 9 (about 300 m a pixel at 9), at most ~1,300 tiles (~25 MB). Mobile data is fine
+ * too (Oliver 20 Dec: a changed flight with no Wi-Fi shouldn't leave you with no satellite map): on mobile data it saves
+ * zooms 3 to 6 (~1 to 4 MB), and Wi-Fi tops up zooms 7 to 9 later.
  * The tiles are kept in one shared folder, so flights over the same area reuse them.
  */
 import { useEffect, useState } from 'react';
@@ -20,13 +21,15 @@ type NetPkg = typeof import('expo-network');
 
 const IS_WEB = process.env.EXPO_OS === 'web';
 const URL = (z: number, x: number, y: number) =>
-  `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_NextGeneration/default/GoogleMapsCompatible_Level8/${z}/${y}/${x}.jpeg`;
-export const SAT_ZOOMS = [3, 4, 5, 6, 7];
+  `https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2025_3857/default/g/${z}/${y}/${x}.jpg`;
+export const SAT_ZOOMS = [3, 4, 5, 6, 7, 8, 9];
 export const SAT_MIN_Z = 3;
-export const SAT_MAX_Z = 7;
-export const SAT_CREDIT = 'Imagery: NASA GIBS, Blue Marble';
-const MAX_TILES = 520;
-const CACHE_LIMIT = 4000;
+export const SAT_MAX_Z = 9;
+/** the highest zoom saved on mobile data */
+const MOBILE_MAX_Z = 6;
+export const SAT_CREDIT = 'Sentinel-2 cloudless by EOX (Copernicus Sentinel data 2025)';
+const MAX_TILES = 1300;
+const CACHE_LIMIT = 6000;
 
 function fs(): FsPkg | null {
   if (IS_WEB) return null;
@@ -51,7 +54,14 @@ function folder() {
   const F = fs();
   if (!F) return null;
   try {
-    const d = new F.Directory(F.Paths.document, 'sat-tiles');
+    // a new folder for the Sentinel-2 tiles; the old Blue Marble one is cleared once
+    try {
+      const old = new F.Directory(F.Paths.document, 'sat-tiles');
+      if (old.exists) old.delete();
+    } catch {
+      // nothing to clear
+    }
+    const d = new F.Directory(F.Paths.document, 'sat-tiles-s2');
     if (!d.exists) d.create();
     return d;
   } catch {
@@ -177,7 +187,7 @@ export async function prepareSatelliteForRoute(from: LL | null | undefined, to: 
   } catch {
     return;
   }
-  const want = corridorTiles(greatCircle(from, to)).filter((t) => !have.has(satKey(t.z, t.x, t.y)) && (wifi || t.z < SAT_MAX_Z));
+  const want = corridorTiles(greatCircle(from, to)).filter((t) => !have.has(satKey(t.z, t.x, t.y)) && (wifi || t.z <= MOBILE_MAX_Z));
   if (!want.length) return;
   const d = folder();
   if (!d) return;
@@ -195,7 +205,7 @@ export async function prepareSatelliteForRoute(from: LL | null | undefined, to: 
           have.add(k);
           if (++since >= 25) { since = 0; notify(); }
         } catch {
-          // a missing tile (open sea at a zoom NASA skips) or a dropped connection: the built-in map shows there
+          // a missing tile or a dropped connection: the built-in map shows there
         }
       }
     };
