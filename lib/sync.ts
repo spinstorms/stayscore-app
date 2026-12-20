@@ -43,6 +43,30 @@ interface PersonalDoc {
   trips: TripCollection[];
   meta: Record<string, unknown>;
   updatedAt: number;
+  /** shared trips this person is in (trip id → its space), so a linked device joins them too (Oliver 20 Dec: the
+   * shared "Thailand New Year" trip was the only one missing on his linked phone). Older apps ignore it. */
+  shared?: Record<string, SyncSpace>;
+}
+
+/** the shared trips' spaces, without this phone's version bookkeeping */
+function sharedSpaces(shared: SharedMap): Record<string, SyncSpace> {
+  const out: Record<string, SyncSpace> = {};
+  for (const [id, e] of Object.entries(shared)) out[id] = { code: e.code, key: e.key };
+  return out;
+}
+
+/** joins the shared trips the other device is in and this one isn't yet; syncShared then fetches them */
+async function adoptShared(remoteDoc: PersonalDoc | null, shared: SharedMap): Promise<void> {
+  const theirs = remoteDoc?.shared;
+  if (!theirs || typeof theirs !== 'object') return;
+  let added = false;
+  for (const [id, sp] of Object.entries(theirs)) {
+    if (shared[id] || !sp || typeof sp.code !== 'string' || typeof sp.key !== 'string') continue;
+    if (Object.values(shared).some((e) => e.code === sp.code)) continue;
+    shared[id] = { code: sp.code, key: sp.key, version: null, lastHash: '' };
+    added = true;
+  }
+  if (added) await writeShared(shared);
 }
 
 interface TripDoc {
@@ -313,6 +337,9 @@ async function syncPersonal(shared: SharedMap) {
   const remote = await getSpace(space);
   let remoteDoc = remote && isPersonalDoc(remote.data) ? remote.data : null;
   let remoteVersion = remote?.version ?? null;
+  await adoptShared(remoteDoc, shared);
+  // the other device's copy doesn't list a trip this phone shares yet (apps before this change): send ours
+  const sharedMissing = Object.keys(shared).some((id) => !remoteDoc?.shared?.[id]);
 
   if (remoteDoc && remoteVersion !== st.version) {
     if (st.dirty) {
@@ -328,10 +355,11 @@ async function syncPersonal(shared: SharedMap) {
         trips: [...remoteDoc.trips, ...local.trips.filter((t) => t.id === SHOWCASE_ID || sharedIds.has(t.id))],
       });
       await writeMeta({ ...meta, ...remoteDoc.meta });
-      await writeState({ ...st, version: remoteVersion, dirty: false, lastSyncedAt: Date.now() });
+      // still dirty when our shared trips are missing there, so the next run sends them (after this copy is in)
+      await writeState({ ...st, version: remoteVersion, dirty: sharedMissing, lastSyncedAt: Date.now() });
       return;
     }
-  } else if (!st.dirty && remoteDoc) {
+  } else if (!st.dirty && remoteDoc && !sharedMissing) {
     await writeState({ ...st, lastSyncedAt: Date.now() });
     return;
   }
@@ -342,7 +370,7 @@ async function syncPersonal(shared: SharedMap) {
   const trips = fresh.trips.filter((t) => t.id !== SHOWCASE_ID && !sharedIds.has(t.id));
   const metaOut: Record<string, unknown> = {};
   for (const t of trips) if (freshMeta[t.id]) metaOut[t.id] = freshMeta[t.id];
-  const doc: PersonalDoc = { v: 1, shortlist: fresh.shortlist, trips, meta: metaOut, updatedAt: Date.now() };
+  const doc: PersonalDoc = { v: 1, shortlist: fresh.shortlist, trips, meta: metaOut, updatedAt: Date.now(), shared: sharedSpaces(shared) };
   let put = await putSpace(space, 'personal', doc, remoteVersion);
   if (put.conflict && isPersonalDoc(put.data)) {
     remoteDoc = put.data;
@@ -352,6 +380,7 @@ async function syncPersonal(shared: SharedMap) {
       trips: mergeTrips(doc.trips, remoteDoc.trips, true),
       shortlist: Array.from(new Set([...doc.shortlist, ...remoteDoc.shortlist])),
       meta: { ...remoteDoc.meta, ...doc.meta },
+      shared: { ...(remoteDoc.shared ?? {}), ...(doc.shared ?? {}) },
     };
     put = await putSpace(space, 'personal', merged, remoteVersion);
   }
@@ -367,7 +396,26 @@ async function syncShared(shared: SharedMap) {
   let changed = false;
   for (const [tripId, entry] of Object.entries(shared)) {
     const local = handlers.getLocal().trips.find((t) => t.id === tripId);
-    if (!local) continue;
+    if (!local) {
+      // a shared trip learnt from the other device: bring it onto this phone
+      try {
+        const remote = await getSpace(entry);
+        if (remote && isTripDoc(remote.data)) {
+          const doc = remote.data;
+          applySharedTrip({ ...doc.trip, id: tripId });
+          if (doc.meta) {
+            meta[tripId] = doc.meta;
+            metaChanged = true;
+          }
+          entry.version = remote.version;
+          entry.lastHash = hash({ trip: { ...doc.trip, id: tripId }, meta: doc.meta ?? null });
+          changed = true;
+        }
+      } catch {
+        // try again next time
+      }
+      continue;
+    }
     const localDoc = { trip: local, meta: meta[tripId] ?? null };
     const localHash = hash(localDoc);
     try {

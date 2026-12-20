@@ -788,3 +788,4 @@ Flights on Android phones: no empty strip down the right, so the card and rows n
 App-wide motion: every page floats in with a spring, cards rise in one after another, 100+ cards and buttons bounce when pressed, Android pages slide like iPhone, web photos ease in (Reduce Motion keeps it all still)
 Trip planner card: no fade under the header when the list scrolls, just the thin line (Oliver: didn't like the gradient)
 Sync & share and Trip options sheets scroll again (the QR code and Delete trip were cut off on the folded Duo); Sync & share stops short of the Duo's clock column
+Sync my devices: shared trips (Plan together) now reach your linked devices too; before, a linked phone got every trip except the shared ones
