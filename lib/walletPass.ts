@@ -275,8 +275,11 @@ async function requestAndAdd(body: Record<string, unknown>): Promise<WalletResul
     const sheetReady = jwt && m?.savePassesJwt ? await m.canSaveGooglePasses?.().catch(() => false) : false;
     if (jwt && sheetReady && m?.savePassesJwt) {
       try {
+        const t0 = Date.now();
         const r = await m.savePassesJwt(jwt);
-        if (r === 'added' || r === 'cancelled' || r === 'busy') return r;
+        // a 'cancelled' inside 1.5 s means Google closed the sheet before anyone saw it (no account, Wallet not
+        // set up): use the link, which tells the traveller what to do. A real tap on Cancel takes longer.
+        if (r === 'added' || r === 'busy' || (r === 'cancelled' && Date.now() - t0 > 1500)) return r;
       } catch {
         // fall through to the link
       }
