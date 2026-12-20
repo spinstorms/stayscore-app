@@ -779,3 +779,4 @@ Sharper offline satellite on the flight map: Sentinel-2 cloudless (10 m) up to z
 Home time zone names are short everywhere (EST, PST, CET, AEDT, UK) so they fit watch faces and widgets
 Demo hotel card shows the Capella's own photo (it showed the Thailand picture)
 Flight countdowns and times in the flight colour (green on time, amber late, red very late) on the flight screen and Next up
+In-flight board: 'to Bangkok' again (was 'to GMT'), and the countdown and both times in the flight colour

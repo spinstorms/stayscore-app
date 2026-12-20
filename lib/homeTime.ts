@@ -9,7 +9,7 @@ import {
   localTimeToDate,
   zoneDifferenceLabel,
   zoneOffsetMinutes,
-  zoneShortName,
+  zoneShortName, zonePlaceName,
 } from './airports';
 
 /**
@@ -156,7 +156,8 @@ export interface LegTimes {
 /** Short place for an airport. Asia/Makassar is nicknamed "Bali", which is wrong for Lombok (LOP), Labuan Bajo (LBJ)
  *  and the rest of central Indonesia, so those airports use their own name (QA 12 Dec 2026, iPad demo trip). */
 function placeForAirport(code: string | undefined, zone: string): string {
-  const zoneName = zoneShortName(zone);
+  // a place, not a clock code: "to Bangkok", never "to BKK" or "to GMT" (20 Dec)
+  const zoneName = zonePlaceName(zone);
   const a = code ? airportByCode(code) : null;
   // the time zone's city is only the right name when the airport is in it: Trat, Koh Samui and Phuket share
   // Bangkok's zone (Oliver 14 Dec: a Trat flight read "Bangkok to Bangkok"), Lombok shares "Bali"'s

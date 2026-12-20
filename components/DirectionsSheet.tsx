@@ -16,7 +16,7 @@ import { BrandPlate } from './BrandPlate';
 import DirectionsMap from './DirectionsMap';
 import { Image } from './SafeImage';
 import { brandLogoSource } from '../lib/widgetSync';
-import { airportTimeZone, deviceTimeZone, formatInZone, nearestAirport, zoneOffsetMinutes, zoneShortName } from '../lib/airports';
+import { airportTimeZone, deviceTimeZone, formatInZone, nearestAirport, zoneOffsetMinutes, zonePlaceName } from '../lib/airports';
 
 const CORAL = '#E8501A';
 /** further than this and a road route makes no sense (another country, across the sea): we say so instead */
@@ -272,7 +272,7 @@ export function DirectionsSheet({ target, onClose }: { target: DirectionsTarget 
     const at = new Date(arrive);
     if (destZone && zoneOffsetMinutes(destZone, at) !== zoneOffsetMinutes(here, at)) {
       const time = formatInZone(at, destZone);
-      if (time) return t('Arrive {time}', { time: `${time} ${t('{place} time', { place: zoneShortName(destZone) })}` });
+      if (time) return t('Arrive {time}', { time: `${time} ${t('{place} time', { place: zonePlaceName(destZone) })}` });
     }
     return t('Arrive {time}', { time: fmtClock(arrive) });
   })();

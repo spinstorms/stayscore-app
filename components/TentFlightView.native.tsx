@@ -1510,10 +1510,10 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', paddingHorizontal: sidePad }} pointerEvents="none">
           <View style={{ minWidth: 80 }}>
             <Text style={{ color: '#FFFFFF', fontSize: codeSize, fontWeight: '800', letterSpacing: -0.5 }}>{leg.fromCode || ''}</Text>
-            <Text style={{ fontSize: timeSize, fontWeight: '700', fontVariant: ['tabular-nums'], color: departWas ? AMBER : CORAL_SOFT }}>{depClock || '--:--'}</Text>
+            <Text style={{ fontSize: timeSize, fontWeight: '700', fontVariant: ['tabular-nums'], color: flightColor }}>{depClock || '--:--'}</Text>
           </View>
           <View style={{ flex: 1, alignItems: 'center' }}>
-            <Text style={{ color: '#FFFFFF', fontSize: heroSize, fontWeight: '700', fontVariant: ['tabular-nums'] }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+            <Text style={{ color: stage === 'landed' ? '#FFFFFF' : flightColor, fontSize: heroSize, fontWeight: '700', fontVariant: ['tabular-nums'] }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
               {/* in the air it follows the time dial: look 1 h ahead and 1 h less is left (Oliver 11 Dec) */}
               {stage === 'landed' ? 'Landed' : hm(stage === 'before' ? dep - now : Math.max(0, arr - shownNow))}
             </Text>
@@ -1523,7 +1523,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
           </View>
           <View style={{ minWidth: 80, alignItems: 'flex-end' }}>
             <Text style={{ color: '#FFFFFF', fontSize: codeSize, fontWeight: '800', letterSpacing: -0.5 }}>{leg.toCode || ''}</Text>
-            <Text style={{ fontSize: timeSize, fontWeight: '700', fontVariant: ['tabular-nums'], color: CORAL_SOFT }}>{arrClock || '--:--'}</Text>
+            <Text style={{ fontSize: timeSize, fontWeight: '700', fontVariant: ['tabular-nums'], color: flightColor }}>{arrClock || '--:--'}</Text>
           </View>
         </View>
         <View style={{ marginHorizontal: sidePad, marginTop: short ? 4 : 10, marginBottom: short ? 6 : 14 }} pointerEvents="none">
