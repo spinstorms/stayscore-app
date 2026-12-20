@@ -98,6 +98,7 @@ import { journeyWeatherStops, weatherInputs } from './trips/TripWeatherCard';
 import { TripFlightCard } from './trips/TripFlightCard';
 import { tidyAllLegSlots } from '../lib/legSlots';
 import { TripWeatherTeaser } from './weather/TripWeatherScreen';
+import { Rise } from './Motion';
 import { TripBagsCard } from './TripBagsCard';
 import { openTripWeather } from '../lib/weatherDetail';
 import { TripLine } from './trips/TripLine';
@@ -2325,7 +2326,8 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
         ? `Est. ${fmtMoney(stopCost)} (${fmtMoney(nightlyRate)}/nt)`
         : h.priceRange || `+ Set nightly rate (${curSymbol.trim()})`;
     return (
-      <SwipeToDelete key={h.id} label={t('Remove')} onDelete={() => swipeDeleteStop(h)}>
+      <Rise key={h.id} i={idx}>
+      <SwipeToDelete label={t('Remove')} onDelete={() => swipeDeleteStop(h)}>
         <StopRow
           num={item.stopNumber}
           hotel={h}
@@ -2375,6 +2377,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
           />
         </StopRow>
       </SwipeToDelete>
+      </Rise>
     );
   };
 

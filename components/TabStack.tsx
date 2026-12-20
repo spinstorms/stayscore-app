@@ -99,7 +99,7 @@ export function TabStack({
         headerTitleAlign: 'left',
         headerShadowVisible: false,
         headerShown: iosTransparent ? true : !compactChrome,
-        animation: process.env.EXPO_OS === 'android' ? 'slide_from_right' : 'default',
+        animation: process.env.EXPO_OS === 'android' ? 'ios_from_right' : 'default',
         ...(iosTransparent ? { scrollEdgeEffects: { top: scrollEdge ?? ('hidden' as const) } } : null),
         contentStyle: {
           // On iPhone Duo (iOS 27), UINavigationBar starts below the ~18pt top bezel safe area.

@@ -42,6 +42,7 @@ import { tripCardColors } from './trips/tripCardColors';
 import type { Hotel } from '../lib/types';
 import { StayWeatherLine, useStayWeather, weatherLine } from './StayWeather';
 import { TripWeatherTeaser } from './weather/TripWeatherScreen';
+import { PressableBounce, Rise } from './Motion';
 import { FlightWalletButton } from './WalletPassButton';
 import { addFlightToWallet, flightCanBePass } from '../lib/walletPass';
 import { t } from '../lib/i18n';
@@ -832,7 +833,7 @@ function Pill({ icon, color, label, onPress, disabled }: { icon: keyof typeof Io
 function Action({ icon, label, sub, onPress }: { icon: keyof typeof Ionicons.glyphMap; label: string; sub: string; onPress: () => void }) {
   const { s, p } = useFS();
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => [s.action, pressed && { opacity: 0.6 }]}>
+    <PressableBounce wrapStyle={{ flex: 1 }} scaleTo={0.95} onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => [s.action, { flex: undefined }, pressed && { opacity: 0.85 }]}>
       <View style={s.rowBetween}>
         <Ionicons name={icon} size={22} color={p.INK} />
         <Ionicons name="chevron-forward" size={16} color={p.SUB} />
@@ -843,7 +844,7 @@ function Action({ icon, label, sub, onPress }: { icon: keyof typeof Ionicons.gly
       <Text style={s.small} numberOfLines={1}>
         {sub}
       </Text>
-    </Pressable>
+    </PressableBounce>
   );
 }
 
@@ -883,7 +884,7 @@ function FlightRow({ f, now, selected, onPress }: { f: FlightItem; now: number; 
   const iso = (ms: number) => { const x = new Date(ms); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
   const rowWx = useStayWeather(to?.lat, to?.lng, stage === 'past' ? undefined : iso(f.arr), iso(f.arr + 24 * 3600 * 1000));
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [s.row, selected && { backgroundColor: p.TILE, borderRadius: 14, borderBottomColor: 'transparent' }, pressed && { opacity: 0.75 }, stage === 'past' && { opacity: 0.75 }]}>
+    <PressableBounce scaleTo={0.975} onPress={onPress} accessibilityRole="button" style={({ pressed }) => [s.row, selected && { backgroundColor: p.TILE, borderRadius: 14, borderBottomColor: 'transparent' }, pressed && { opacity: 0.75 }, stage === 'past' && { opacity: 0.75 }]}>
       <View style={s.until}>
         <Text style={[s.untilN, (stage === 'air' || stage === 'landed') && { color }]} numberOfLines={1} adjustsFontSizeToFit>
           {u.n}
@@ -907,7 +908,9 @@ function FlightRow({ f, now, selected, onPress }: { f: FlightItem; now: number; 
           {f.who ? <Text style={{ color: '#0F766E' }}>{`${f.who}  `}</Text> : null}
           {title}
         </Text>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
+        {/* when the two times wrap (narrow Android), the gap between the lines isn't counted in the row's height and the
+            weather line was cut off (Oliver 20 Dec, Pixel): the space between wrapped lines comes from padding instead */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: 14, rowGap: 0, flexWrap: 'wrap' }}>
           <View style={s.timeChip}>
             <Ionicons name="arrow-up-circle" size={15} color={depC} />
             <Text style={s.chipCode}>{f.leg.fromCode}</Text>
@@ -922,7 +925,7 @@ function FlightRow({ f, now, selected, onPress }: { f: FlightItem; now: number; 
         {/* the weather where it lands, like the stays in the trip planner (Oliver 20 Dec) */}
         {stage === 'past' ? null : <StayWeatherLine wx={rowWx} ink={p.INK} sub={p.SUB} size={12.5} />}
       </View>
-    </Pressable>
+    </PressableBounce>
   );
 }
 
@@ -1142,7 +1145,7 @@ function FeaturesButton({ round }: { round?: boolean } = {}) {
 function AddFlightBar({ onPress }: { onPress: () => void }) {
   const { s, p } = useFS();
   return (
-    <Pressable
+    <PressableBounce scaleTo={0.97}
       onPress={() => {
         lightImpact();
         onPress();
@@ -1161,7 +1164,7 @@ function AddFlightBar({ onPress }: { onPress: () => void }) {
         </Text>
       </View>
       <Ionicons name="chevron-forward" size={18} color={p.SUB} />
-    </Pressable>
+    </PressableBounce>
   );
 }
 
@@ -1169,7 +1172,7 @@ function AddFlightBar({ onPress }: { onPress: () => void }) {
 function AddFamilyBar({ onPress }: { onPress: () => void }) {
   const { s, p } = useFS();
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={t("Follow a friend's or family member's flight")} style={({ pressed }) => [s.addBar, pressed && { opacity: 0.8 }]}>
+    <PressableBounce scaleTo={0.97} onPress={onPress} accessibilityRole="button" accessibilityLabel={t("Follow a friend's or family member's flight")} style={({ pressed }) => [s.addBar, pressed && { opacity: 0.8 }]}>
       <View style={[s.addPlus, { backgroundColor: '#0F766E' }]}>
         <Ionicons name="person-add" size={18} color="#FFFFFF" />
       </View>
@@ -1180,7 +1183,7 @@ function AddFamilyBar({ onPress }: { onPress: () => void }) {
         </Text>
       </View>
       <Ionicons name="chevron-forward" size={18} color={p.SUB} />
-    </Pressable>
+    </PressableBounce>
   );
 }
 
@@ -2144,7 +2147,7 @@ export default function FlightsScreen({ openCarrier, openDate, openTab }: { open
           {live.map((f, i) => (
             <React.Fragment key={f.key}>
               {i > 0 ? <Connection a={live[i - 1]} b={f} /> : null}
-              {swipeRow(f, <FlightRow f={f} now={now} selected={hero?.key === f.key} onPress={() => (!WEB ? pickFlight(f.key) : setPick(f.key))} />)}
+              <Rise i={i}>{swipeRow(f, <FlightRow f={f} now={now} selected={hero?.key === f.key} onPress={() => (!WEB ? pickFlight(f.key) : setPick(f.key))} />)}</Rise>
             </React.Fragment>
           ))}
         </View>
@@ -2152,8 +2155,8 @@ export default function FlightsScreen({ openCarrier, openDate, openTab }: { open
       {past.length ? (
         <View style={{ marginTop: 20, gap: 2 }}>
           <Text style={[s.section, { marginBottom: 4 }]}>{t('Flown')}</Text>
-          {past.map((f) => (
-            <React.Fragment key={f.key}>{swipeRow(f, <FlightRow f={f} now={now} selected={hero?.key === f.key} onPress={() => (!WEB ? pickFlight(f.key) : setPick(f.key))} />)}</React.Fragment>
+          {past.map((f, i) => (
+            <Rise key={f.key} i={live.length + i}>{swipeRow(f, <FlightRow f={f} now={now} selected={hero?.key === f.key} onPress={() => (!WEB ? pickFlight(f.key) : setPick(f.key))} />)}</Rise>
           ))}
         </View>
       ) : null}
@@ -2584,7 +2587,7 @@ function mk(p: Pal) {
   untilN: { color: p.INK, fontSize: 24, fontWeight: '600', letterSpacing: -0.5 },
   untilU: { color: p.SUB, fontSize: 10, fontWeight: '600', letterSpacing: 0.6 },
   rowTitle: { color: p.INK, fontSize: 15.5, fontWeight: '600', letterSpacing: -0.2 },
-  timeChip: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  timeChip: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 2 },
   chipCode: { color: p.SUB, fontSize: 13, fontWeight: '500' },
   chipTime: { fontSize: 14, fontWeight: '600', fontVariant: ['tabular-nums'] },
   conn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 26, marginVertical: -2 },

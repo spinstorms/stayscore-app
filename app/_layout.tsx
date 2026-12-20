@@ -152,7 +152,8 @@ function RootStack() {
         headerTintColor: colors.accent,
         headerTitleStyle: { fontWeight: '700', color: colors.inkPrimary, fontFamily: Fonts.sansBold },
         headerShadowVisible: false,
-        animation: Platform.OS === 'android' ? 'fade_from_bottom' : 'default',
+        // one push for every page on Android, like iOS's: slides in from the right over the page before (Oliver 20 Dec)
+        animation: Platform.OS === 'android' ? 'ios_from_right' : 'default',
         contentStyle: { backgroundColor: colors.bgCanvas, ...sidePadding, ...bottomPad },
         // At night the native Back was a pale grey "< Back" pill with dark text on every pushed screen (road trip,
         // collections, award lists...; QA 12 Dec 2026). In dark mode on iOS each pushed screen gets the hotel page's

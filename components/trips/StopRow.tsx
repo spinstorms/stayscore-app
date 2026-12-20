@@ -1,3 +1,4 @@
+import { PressableBounce } from '../Motion';
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { Pressable, View } from 'react-native';
@@ -61,7 +62,9 @@ export function StopRow({
   return (
     <View style={{ backgroundColor: c.card }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: compact ? 9 : 12, paddingVertical: compact ? 5 : 7 }}>
-        <Pressable
+        <PressableBounce
+          wrapStyle={{ flex: 1, minWidth: 0 }}
+          scaleTo={0.97}
           onPress={() => {
             lightImpact();
             onOpen();
@@ -91,7 +94,7 @@ export function StopRow({
             </Text>
           </View>
           <Text style={{ color: c.orange, fontSize: compact ? 15 : 17, fontWeight: '900' }}>{odds != null ? `${odds}%` : '—'}</Text>
-        </Pressable>
+        </PressableBounce>
         <Pressable
           onPress={() => {
             lightImpact();
