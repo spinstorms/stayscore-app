@@ -522,7 +522,10 @@ public class StayOddsWidgetBridgeModule: Module {
     AsyncFunction("updateLiveActivity") { (payload: [String: Any]) -> Bool in
       #if canImport(ActivityKit)
       if #available(iOS 16.2, *) {
-        guard let activity = Activity<StayOddsTripAttributes>.activities.first else { return false }
+        // the card that is SHOWING: ended cards stay in this list for hours, so `.first` could be yesterday's card and
+        // the late times never reached the Lock Screen (20 Dec, Duo simulator: app 00:54 / 02:19, Lock Screen 00:15 / 02:00)
+        let running = Activity<StayOddsTripAttributes>.activities.filter { $0.activityState == .active || $0.activityState == .stale }
+        guard let activity = running.first(where: { $0.attributes.mode == "flight" || payload["departAtMs"] == nil && payload["delayMinutes"] == nil }) ?? running.first else { return false }
         func str(_ k: String) -> String? { (payload[k] as? String).flatMap { $0.isEmpty ? nil : $0 } }
         func date(_ k: String) -> Date? { (payload[k] as? Double).map { Date(timeIntervalSince1970: $0 / 1000.0) } }
         var st = activity.content.state

@@ -1460,9 +1460,14 @@ export async function cacheWidgetPhoto(key: string, url: string): Promise<void> 
  * Function allowance, Apple's push service), text only, a few hundred bytes a push. Builds before N35 do nothing.
  */
 const LIVE_PUSH_URL = 'https://yfupehkygkkccybefuam.supabase.co/functions/v1/live-activity-push';
+// only the newest registration is sent: the start's (timetable times) and the live refresh's (late times) both wait for
+// Apple's token and raced, so the server could keep the timetable and its 5-minute push put 00:15 / 02:00 back on the
+// Lock Screen while the app said 00:54 / 02:19 (20 Dec, LO 1285 replayed on the Duo simulator)
+let livePushSeq = 0;
 async function registerLivePush(bridge: NativeBridge, payload: LiveActivityPayload): Promise<void> {
   const b = bridge as { liveActivityPushToken?: () => string | null };
   if (typeof b.liveActivityPushToken !== 'function') return;
+  const seq = ++livePushSeq;
   let token: string | null = null;
   // Apple hands the token over a moment after the activity starts
   for (let i = 0; i < 15 && !token; i++) {
@@ -1473,7 +1478,7 @@ async function registerLivePush(bridge: NativeBridge, payload: LiveActivityPaylo
       return;
     }
   }
-  if (!token) return;
+  if (!token || seq !== livePushSeq) return;
   const p = payload as LiveActivityPayload & { departAtMs?: number; arriveAtMs?: number; flightCode?: string };
   try {
     await fetch(LIVE_PUSH_URL, {
@@ -1781,7 +1786,17 @@ export async function refreshLiveActivity(): Promise<void> {
     }
     if (p.mode !== 'flight' || !p.departAtMs) return;
     // N84: live gate / delay / belt first, so the stage below uses the new departure time
-    const live = await liveFlightChanges(p).catch(() => null);
+    // compare with what the card really shows, not only the saved copy: a card started (or taken on) from the timetable
+    // kept 00:15 / 02:00 while the saved copy already had 00:54 / 02:19, so nothing was ever sent (20 Dec, Duo simulator)
+    let shown = p;
+    try {
+      const raw = (bridge as { liveActivityState?: () => string | null }).liveActivityState?.();
+      const c = raw ? (JSON.parse(raw) as { departNew?: string; arriveNew?: string; delayMinutes?: number }) : null;
+      if (c) shown = { ...p, departNew: c.departNew ?? '', arriveNew: c.arriveNew ?? '', delayMinutes: c.delayMinutes ?? 0 };
+    } catch {
+      // older builds: the saved copy only
+    }
+    const live = await liveFlightChanges(shown).catch(() => null);
     if (live) {
       const ok = await bridge.updateLiveActivity({ ...live.changes, ...(live.alert ?? {}) });
       if (ok) {

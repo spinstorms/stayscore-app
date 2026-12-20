@@ -770,3 +770,4 @@ Flights page Early/Late label follows the same never-early-after-leaving-late ru
 Home flight card counts down to the live landing (not the timetable) and drops the LANDS tile that showed a stale estimate; the Lock Screen card uses the same landing rule as the Flights page
 Satellite strip for the offline flight map also downloads on mobile data (most detailed level on Wi-Fi only) and in the air; flight board buttons say what they did when tapped
 Offline flight map: NASA satellite picture only at zooms where it stays sharp; closer in, the plain saved map shows instead of a blur
+Lock Screen flight card: late times are checked against what the card shows, and only the newest server registration is kept, so the card can't stay on the timetable
