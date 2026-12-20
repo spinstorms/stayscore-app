@@ -714,7 +714,7 @@ private struct FlightPhotoLockScreen: View {
       HStack(spacing: 6) {
         Text(m.beforeDeparture ? "Departs in" : "Lands in").font(.system(size: 13, weight: .semibold)).foregroundStyle(.white)
         Text(timerInterval: Date()...goal, countsDown: true)
-          .font(.system(size: 13, weight: .bold, design: .rounded)).monospacedDigit().foregroundStyle(.white)
+          .font(.system(size: 13, weight: .bold, design: .rounded)).monospacedDigit().foregroundStyle(m.statusColor)
           .frame(maxWidth: 70, alignment: .leading)
         if let home = m.s.homeArrive {
           Text("· \(home.replacingOccurrences(of: " at home", with: " home"))").font(.system(size: 13, weight: .medium))
@@ -792,7 +792,7 @@ private struct FlightLockScreen: View {
             .foregroundStyle(LiveBrand.sand)
           Text(timerInterval: Date()...max(Date(), m.beforeDeparture ? (m.depart ?? m.s.targetDate) : (m.arrive ?? m.s.targetDate)), countsDown: true)
             .font(.system(size: 20, weight: .black, design: .rounded))
-            .foregroundStyle(.white)
+            .foregroundStyle(m.statusColor)
             .monospacedDigit()
         }
         Spacer()
@@ -1111,9 +1111,12 @@ private struct JText: View {
 private struct JTimer: View {
   let goal: Date
   var width: CGFloat = 86
+  /// the flight colour: green on time, amber 15+ min late, red 45+ (Oliver 20 Dec: "those colors should be used with the
+  /// times, not just white")
+  var tint: Color = .white
   var body: some View {
     Text(timerInterval: Date()...max(Date(), goal), countsDown: true)
-      .monospacedDigit().foregroundStyle(.white)
+      .monospacedDigit().foregroundStyle(tint)
       .frame(maxWidth: width, alignment: .leading)
   }
 }
@@ -1211,7 +1214,7 @@ private struct JRoute: View {
       VStack(alignment: .leading, spacing: island ? 0 : 2) {
         Text(m.a.fromCode ?? "").font(.system(size: island ? 22 : 30, weight: .black)).foregroundStyle(.white)
         if !m.departClock.isEmpty {
-          Text("\(m.beforeDeparture ? "leaves" : "left") \(m.leftClock)").font(.system(size: 13, weight: .semibold)).foregroundStyle(LiveBrand.sand).monospacedDigit()
+          Text("\(m.beforeDeparture ? "leaves" : "left") \(m.leftClock)").font(.system(size: island ? 15 : 13, weight: .semibold)).foregroundStyle(LiveBrand.sand).monospacedDigit()
         }
         // the time back home now, live, under the departure (the landing side has home's landing time)
         if !island, let tz = m.homeZone {
@@ -1251,9 +1254,10 @@ private struct JRoute: View {
         Text(m.a.toCode ?? "").font(.system(size: island ? 22 : 30, weight: .black)).foregroundStyle(.white)
         if !m.arriveClock.isEmpty {
           (Text("lands ").foregroundColor(LiveBrand.sand)
-           + Text(m.arriveClock).foregroundColor(.white).fontWeight(.bold)
+           + Text(m.arriveClock).foregroundColor(m.statusColor).fontWeight(.bold)
            + Text(LiveModel.dayTag(m.s.arriveNew ?? m.a.arriveTime).map { " \($0)" } ?? "").foregroundColor(LiveBrand.sand))
-            .font(.system(size: 13, weight: .semibold)).monospacedDigit().lineLimit(1)
+            // in the island the landing is as big as the tiles below, so home's clock is never bigger (Oliver 20 Dec)
+            .font(.system(size: island ? 15 : 13, weight: .semibold)).monospacedDigit().lineLimit(1)
           // your home clock right under the landing, always (Oliver 19 Dec: "the local time where you are from showing at
           // all times ... during the flight")
           if !island, let home = m.homeClockIfDifferent {
@@ -1325,17 +1329,17 @@ private struct FlightJourneyLockScreen: View {
     } else if m.isDelayed {
       JHero("NEW TIME", LiveModel.clock(m.s.departNew).isEmpty ? m.departClock : LiveModel.clock(m.s.departNew), tint: m.statusColor) {
         if !m.departClock.isEmpty, m.s.departNew != nil { (Text("was ") + Text(m.departClock).strikethrough()) }
-        HStack(spacing: 4) { Text("in"); JTimer(goal: departGoal).fontWeight(.bold) }
+        HStack(spacing: 4) { Text("in"); JTimer(goal: departGoal, tint: m.statusColor).fontWeight(.bold) }
       }
     } else if m.phase == "boarding", let gate = m.s.gate, !gate.isEmpty {
       JHero("GATE", gate, tint: LiveBrand.go) {
-        if !m.departClock.isEmpty { (Text("Departs ") + Text(m.departClock).foregroundColor(.white).bold()) }
-        HStack(spacing: 4) { Text("in"); JTimer(goal: departGoal).fontWeight(.bold) }
+        if !m.departClock.isEmpty { (Text("Departs ") + Text(m.departClock).foregroundColor(m.statusColor).bold()) }
+        HStack(spacing: 4) { Text("in"); JTimer(goal: departGoal, tint: m.statusColor).fontWeight(.bold) }
       }
     } else {
-      JHero(m.phase == "boarding" ? "BOARDING · DEPARTS" : "DEPARTS", m.departClock.isEmpty ? "—" : m.departClock) {
+      JHero(m.phase == "boarding" ? "BOARDING · DEPARTS" : "DEPARTS", m.departClock.isEmpty ? "—" : m.departClock, tint: m.statusColor) {
         if let city = m.a.toCity { (Text("to ") + Text(city).foregroundColor(.white).bold() + (m.hasWx ? Text("  ") + m.wxValue.bold() : Text(""))) }
-        HStack(spacing: 4) { Text("in"); JTimer(goal: departGoal).fontWeight(.bold) }
+        HStack(spacing: 4) { Text("in"); JTimer(goal: departGoal, tint: m.statusColor).fontWeight(.bold) }
       }
     }
   }
@@ -1343,20 +1347,21 @@ private struct FlightJourneyLockScreen: View {
   @ViewBuilder private var tiles: some View {
     HStack(alignment: .top, spacing: 12) {
       if m.phase == "air" {
-        JTile("Lands in") { JTimer(goal: m.arrive ?? m.s.targetDate, width: 110) }
+        JTile("Lands in") { JTimer(goal: m.arrive ?? m.s.targetDate, width: 110, tint: m.statusColor) }
         if m.hasWx { JTile(m.a.toCity ?? "Weather") { m.wxValue } }
         else if let t = m.s.arriveTerminal { JTile("Arrival") { JText("T\(t)") } }
         else if let seat = m.a.seat { JTile("Seat") { JText(seat) } }
         // home's landing time sits under the route on the card (never twice), so the island keeps it as a tile
-        if island, let tz = m.homeZone { JTile("\(m.homeName) now") { HomeNow(tz: tz).font(.system(size: 20, weight: .black, design: .rounded)).foregroundStyle(.white).lineLimit(1) } }
+        if island, let tz = m.homeZone { JTile("\(m.homeName) now") { HomeNow(tz: tz).foregroundStyle(.white) } }
         else if island, let home = m.homeClockIfDifferent { JTile("At home") { JText(home) } }
         else if let odds = m.s.stayOdds, let hotel = m.a.hotelName { JTile("Then") { JText("\(hotel.split(separator: " ").prefix(2).joined(separator: " ")) \(odds)%") } }
       } else if m.phase == "landed" {
         if let hotel = m.a.hotelName { JTile("Your hotel") { JText(hotel) } }
         if let odds = m.s.stayOdds { JTile("StayOdds") { JText("\(odds)%", tint: LiveBrand.apricot) } }
-        if let belt = m.s.baggage { JTile("Belt") { JText(belt) } }
+        // no Belt tile: the big BAGS "Belt 7" already says it (Oliver 20 Dec: never the same thing twice), and the hotel
+        // name gets the room
         // with a belt the hero is BAGS, so home's clock stays here; without one it's in the hero's lines
-        if m.s.baggage != nil, let tz = m.homeZone { JTile("\(m.homeName) now") { HomeNow(tz: tz).font(.system(size: 20, weight: .black, design: .rounded)).foregroundStyle(.white).lineLimit(1) } }
+        if m.s.baggage != nil, let tz = m.homeZone { JTile("\(m.homeName) now") { HomeNow(tz: tz).foregroundStyle(.white) } }
         else if m.s.baggage != nil, let home = m.homeClockIfDifferent { JTile("At home") { JText(home) } }
       } else {
         JTile("Terminal") { JText(m.a.terminal ?? "—") }
@@ -1367,9 +1372,9 @@ private struct FlightJourneyLockScreen: View {
           JTile("Lands") { JText(landsValue, tint: m.statusColor) }
         } else if let seat = m.a.seat {
           JTile("Seat") { JText(seat) }
-          if m.phase == "boarding", m.s.gate != nil { JTile("Lands") { JText(landsValue) } }
+          if m.phase == "boarding", m.s.gate != nil { JTile("Lands") { JText(landsValue, tint: m.statusColor) } }
         } else {
-          JTile("Lands") { JText(landsValue) }
+          JTile("Lands") { JText(landsValue, tint: m.statusColor) }
         }
       }
     }
@@ -1514,7 +1519,7 @@ private struct IslandFact: View {
         Text(m.beforeDeparture ? "DEPARTS IN" : "LANDS IN")
           .font(.system(size: 11, weight: .heavy)).kerning(0.6).foregroundStyle(LiveBrand.sand)
         Text(timerInterval: Date()...max(Date(), m.beforeDeparture ? (m.depart ?? m.s.targetDate) : (m.arrive ?? m.s.targetDate)), countsDown: true)
-          .font(.system(size: 22, weight: .black, design: .rounded)).foregroundStyle(.white)
+          .font(.system(size: 22, weight: .black, design: .rounded)).foregroundStyle(m.statusColor)
           .monospacedDigit().lineLimit(1).multilineTextAlignment(.leading)
           .fixedSize(horizontal: false, vertical: true) // the island squeezes height: never shrink the time
           // a fixed width: a timer asks for its widest possible text, so it would shrink or push everything out
@@ -1845,12 +1850,13 @@ struct StayOddsTripLiveActivity: Widget {
             // route always stays whole, DEMO stays whenever it fits, the flight number goes first
             let route = "\(m.a.fromCode ?? "") → \(m.a.toCode ?? "")"
             let demo = m.isDemo ? " · DEMO" : ""
+            // Oliver 20 Dec: the same line at the same size in every stage (it was "TG917 · DEMO · LHR → BKK" landed but
+            // "LHR → BKK · DEMO", smaller, when delayed): always flight · route, DEMO last and the first thing dropped
             ViewThatFits(in: .horizontal) {
-              Text("\(m.flightNo)\(demo) · \(route)").font(.system(size: 13, weight: .bold)).fixedSize()
-              Text("\(m.flightNo)\(demo) · \(route)").font(.system(size: 11.5, weight: .bold)).fixedSize()
-              Text("\(route)\(demo)").font(.system(size: 13, weight: .bold)).fixedSize()
-              Text("\(route)\(demo)").font(.system(size: 11, weight: .bold)).fixedSize()
-              Text("\(route)\(demo)").font(.system(size: 13, weight: .bold)).lineLimit(1).minimumScaleFactor(0.6)
+              Text("\(m.flightNo) · \(route)\(demo)").font(.system(size: 13, weight: .bold)).fixedSize()
+              Text("\(m.flightNo) · \(route)").font(.system(size: 13, weight: .bold)).fixedSize()
+              Text(route).font(.system(size: 13, weight: .bold)).fixedSize()
+              Text(route).font(.system(size: 13, weight: .bold)).lineLimit(1).minimumScaleFactor(0.6)
             }
             .foregroundStyle(.white.opacity(0.75))
             .frame(maxWidth: .infinity, alignment: .center)
@@ -1931,7 +1937,7 @@ struct StayOddsTripLiveActivity: Widget {
                 }
               }
                 .font(.system(size: m.hasRoute ? 24 : 15, weight: .black, design: .rounded))
-                .foregroundStyle(.white)
+                .foregroundStyle(m.hasRoute ? m.statusColor : .white)
                 .monospacedDigit()
                 .lineLimit(1).minimumScaleFactor(0.7)
               Spacer(minLength: 4)
@@ -2038,7 +2044,7 @@ private struct WatchSmallLiveView: View {
           Text(m.beforeDeparture ? "Leaves in" : "Lands in").font(.system(size: 11, weight: .semibold)).foregroundStyle(LiveBrand.sand)
           Spacer(minLength: 4)
           Text(timerInterval: Date()...max(Date(), goal), countsDown: true)
-            .font(.system(size: 20, weight: .black, design: .rounded)).monospacedDigit().foregroundStyle(.white)
+            .font(.system(size: 20, weight: .black, design: .rounded)).monospacedDigit().foregroundStyle(m.statusColor)
             .multilineTextAlignment(.trailing).lineLimit(1).minimumScaleFactor(0.6)
         }
         if !m.beforeDeparture, let d = m.depart, let r = m.arrive, r > d {

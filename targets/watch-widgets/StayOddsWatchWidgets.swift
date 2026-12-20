@@ -635,7 +635,7 @@ struct InAirComplication: View {
           }
           Text(code.isEmpty ? "IN THE AIR" : code).font(.system(size: 11, weight: .black)).foregroundStyle(tint).lineLimit(1)
           Spacer(minLength: 2)
-          Text(timerInterval: at...max(at, arrive), countsDown: true).font(.system(size: 11, weight: .bold, design: .rounded)).monospacedDigit().multilineTextAlignment(.trailing).frame(maxWidth: 56)
+          Text(timerInterval: at...max(at, arrive), countsDown: true).font(.system(size: 11, weight: .bold, design: .rounded)).monospacedDigit().foregroundStyle(tint).multilineTextAlignment(.trailing).frame(maxWidth: 56)
         }
         // the plane on the route line, where the flight is now (Oliver 19 Dec: "I don't want it stuck and stationary")
         // a little clear space above it so the plane's circle never touches the airline logo (Oliver 20 Dec)
@@ -1297,6 +1297,8 @@ struct FlightBoardComplicationView: View {
             Spacer(minLength: 2)
             Text(timerInterval: entry.date...b.departDate, countsDown: true)
               .font(.system(size: 12.5, weight: .heavy, design: .rounded)).monospacedDigit().multilineTextAlignment(.trailing)
+              // the flight colour: green on time, amber 15+ min late, red 45+ (Oliver 20 Dec)
+              .foregroundStyle(status.color)
               .frame(width: 54, alignment: .trailing).lineLimit(1).minimumScaleFactor(0.7)
           }
         } else {

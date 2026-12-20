@@ -829,12 +829,12 @@ struct WatchFlightPath: View {
           HStack(spacing: 4) {
             // N127: white with a shadow (grey .secondary vanished on the destination photo, QA 12 Dec 2026)
             Text("Departs in").font(.system(size: 11, weight: .bold)).foregroundStyle(.white.opacity(0.92)).shadow(color: .black.opacity(0.7), radius: 2)
-            WatchCountdown(to: d, now: now).font(.system(size: 14, weight: .black, design: .rounded)).foregroundStyle(apricot).monospacedDigit()
+            WatchCountdown(to: d, now: now).font(.system(size: 14, weight: .black, design: .rounded)).foregroundStyle(pathTint).monospacedDigit()
           }
         } else if let a = arr, a > now {
           HStack(spacing: 4) {
             Text("Lands in").font(.system(size: 11, weight: .bold)).foregroundStyle(.white.opacity(0.92)).shadow(color: .black.opacity(0.7), radius: 2)
-            WatchCountdown(to: a, now: now).font(.system(size: 14, weight: .black, design: .rounded)).foregroundStyle(apricot).monospacedDigit()
+            WatchCountdown(to: a, now: now).font(.system(size: 14, weight: .black, design: .rounded)).foregroundStyle(pathTint).monospacedDigit()
           }
         }
         if let departing = flight.departingLine {

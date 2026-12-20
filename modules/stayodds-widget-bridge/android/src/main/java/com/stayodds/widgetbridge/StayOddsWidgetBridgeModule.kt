@@ -546,7 +546,15 @@ internal fun buildFlightProgressNotification(
   val now = System.currentTimeMillis()
   val total = 1000
   val progress = (((now - departMs).toDouble() / (arriveMs - departMs).toDouble()) * total).toInt().coerceIn(0, total)
-  val coral = Color.parseColor("#E8501A")
+  // the flight colour (Oliver 20 Dec): green on time, amber 15+ min late, red 45+, from the new times against the
+  // timetable ones (the server's flight pushes move departAt/arriveAt, the timetable stays in schedDepartAtMs/schedArriveAtMs)
+  val schedMs = ((if (now < departMs) payload["schedDepartAtMs"] else payload["schedArriveAtMs"]) as? Number)?.toLong()
+  val lateMin = schedMs?.let { (((if (now < departMs) departMs else arriveMs) - it) / 60000).toInt() } ?: 0
+  val coral = when {
+    lateMin >= 45 -> Color.parseColor("#FF5147")
+    lateMin >= 15 -> Color.parseColor("#FFA31A")
+    else -> Color.parseColor("#34C76F")
+  }
   val apricot = Color.parseColor("#FF8C5A")
   val from = (payload["fromCode"] as? String).orEmpty()
   val to = (payload["toCode"] as? String).orEmpty()

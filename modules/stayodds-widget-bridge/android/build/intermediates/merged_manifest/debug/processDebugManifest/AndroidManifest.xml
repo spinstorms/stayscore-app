@@ -1,14 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.stayodds.widgetbridge" >
-
-    <uses-sdk android:minSdkVersion="24" />
+    xmlns:tools="http://schemas.android.com/tools"
+    package="com.stayodds.widgetbridge" > <!-- ML Kit GenAI needs Android 8; the app still installs on older phones and simply hides the AI features there -->
+    <uses-sdk
+        android:minSdkVersion="24"
+        tools:overrideLibrary="com.google.mlkit.genai.prompt, com.google.mlkit.genai.common" />
 
     <application>
 
         <!-- best odds near you: geofence alerts, and re-adding the geofences after the phone restarts -->
         <receiver
             android:name="com.stayodds.widgetbridge.StayOddsGeofenceReceiver"
+            android:exported="false" />
+        <!-- N97: travel-day fences (left the arrival airport, reached the hotel) -->
+        <receiver
+            android:name="com.stayodds.widgetbridge.StayOddsTripFenceReceiver"
             android:exported="false" />
         <receiver
             android:name="com.stayodds.widgetbridge.StayOddsBootReceiver"
@@ -21,6 +27,31 @@
         <!-- check-in reminders: 3 days and 48 hours before each planned stay -->
         <receiver
             android:name="com.stayodds.widgetbridge.StayOddsCheckinReceiver"
+            android:exported="false" />
+        <!-- N169: flight updates from Supabase over Google's push service (works on plane messaging Wi-Fi) -->
+        <service
+            android:name="com.stayodds.widgetbridge.StayOddsFcmService"
+            android:exported="false" >
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+        <!-- "We're delayed" from the Wear OS watch (Data Layer path /stayodds/delay) -->
+        <service
+            android:name="com.stayodds.widgetbridge.WearDelayListener"
+            android:exported="true" >
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.DATA_CHANGED" />
+
+                <data
+                    android:host="*"
+                    android:pathPrefix="/stayodds/delay"
+                    android:scheme="wear" />
+            </intent-filter>
+        </service>
+        <!-- N92: moves the live flight notification on (plane position, Departs → Lands → Welcome) -->
+        <receiver
+            android:name="com.stayodds.widgetbridge.StayOddsLiveFlightReceiver"
             android:exported="false" />
         <!-- Quick Settings tile: best hotel near me -->
         <service

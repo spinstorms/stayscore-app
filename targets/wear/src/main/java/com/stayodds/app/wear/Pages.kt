@@ -335,8 +335,11 @@ fun FlightBoardCard(b: Board, now: Long, home: String? = null, homeLeg: Leg? = n
             // the plane and the flown line in the flight's colour, as on the Apple Watch (green, amber 15+ min late, red 45+)
             PathRow(b.fromCode, b.toCode, if (stage == Stage.LANDED) 1f else b.progress(now), modeIcon(b.mode), Color(flightTint(b.delayMinutes, b.cancelled)))
             Row(Modifier.fillMaxWidth()) {
-                TimeCell(b.departTime, b.departWas, b.fromCity, Alignment.Start, Modifier.weight(1f))
-                TimeCell(b.arriveTime, b.arriveWas, b.toCity, Alignment.End, Modifier.weight(1f))
+                // the times in the flight colour: green on time, amber 15+ min late, red 45+ (Oliver 20 Dec: "those colors
+                // should be used with the times, not just white")
+                val tint = Color(flightTint(b.delayMinutes, b.cancelled))
+                TimeCell(b.departTime, b.departWas, b.fromCity, Alignment.Start, Modifier.weight(1f), tint)
+                TimeCell(b.arriveTime, b.arriveWas, b.toCity, Alignment.End, Modifier.weight(1f), tint)
             }
             // one line: home's clock now on the left, the landing on home's clock on the right (Oliver 19 and 20 Dec: home time
             // at all times; one row so the round screen doesn't cut it)
@@ -364,7 +367,7 @@ fun FlightBoardCard(b: Board, now: Long, home: String? = null, homeLeg: Leg? = n
                 Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
                     Text(w, color = Color.White.copy(alpha = 0.92f), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.width(4.dp))
-                    Text(t, color = Apricot, fontSize = 16.sp, fontWeight = FontWeight.Black)
+                    Text(t, color = Color(flightTint(b.delayMinutes, b.cancelled)), fontSize = 16.sp, fontWeight = FontWeight.Black)
                 }
             }
             val facts = when (stage) {
@@ -389,14 +392,14 @@ fun FlightBoardCard(b: Board, now: Long, home: String? = null, homeLeg: Leg? = n
 }
 
 @Composable
-private fun TimeCell(time: String?, was: String?, city: String?, align: Alignment.Horizontal, modifier: Modifier) {
+private fun TimeCell(time: String?, was: String?, city: String?, align: Alignment.Horizontal, modifier: Modifier, tint: Color = Color.White) {
     Column(modifier, horizontalAlignment = align) {
         Row(verticalAlignment = Alignment.Bottom) {
             if (was != null && was != time) {
                 Text(was, color = Sub, fontSize = 10.sp, textDecoration = TextDecoration.LineThrough)
                 Spacer(Modifier.width(3.dp))
             }
-            Text(time ?: "", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Black)
+            Text(time ?: "", color = tint, fontSize = 14.sp, fontWeight = FontWeight.Black)
         }
         city?.let { Text(it, color = Sub, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
     }
@@ -488,7 +491,7 @@ private fun CountLine(words: String, time: String) {
     Row(verticalAlignment = Alignment.Bottom) {
         Text(words, color = Color.White.copy(alpha = 0.92f), fontSize = 11.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.width(4.dp))
-        Text(time, color = Apricot, fontSize = 15.sp, fontWeight = FontWeight.Black)
+        Text(time, color = Color(flightTint(0)), fontSize = 15.sp, fontWeight = FontWeight.Black) // flight colour (no delay known here)
     }
 }
 

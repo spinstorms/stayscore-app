@@ -1194,6 +1194,9 @@ class FlightBoardWidgetProvider : AppWidgetProvider() {
       views.setChronometer(R.id.fb_hero_timer, android.os.SystemClock.elapsedRealtime() + (target - now), null, true)
       views.setChronometerCountDown(R.id.fb_hero_timer, true)
     }
+    // the countdown and the times in the flight colour: green on time, amber 15+ min late, red 45+ (Oliver 20 Dec:
+    // "those colors should be used with the times, not just white")
+    views.setTextColor(R.id.fb_hero_timer, color)
     views.setViewVisibility(R.id.fb_hero_timer, if (live) View.VISIBLE else View.GONE)
     views.setViewVisibility(R.id.fb_hero, if (live) View.GONE else View.VISIBLE)
     val days = ((dep - now) / (24 * 60 * MIN)).toInt()
@@ -1215,8 +1218,9 @@ class FlightBoardWidgetProvider : AppWidgetProvider() {
           setSpan(android.text.style.RelativeSizeSpan(0.75f), 0, was.length, 0)
         } else depTime
       )
-      views.setTextColor(R.id.fb_dep_time, if (was != null) LATE else TIME)
+      views.setTextColor(R.id.fb_dep_time, color)
       views.setTextViewText(R.id.fb_arr_time, s(b, "arriveTime") ?: "--:--")
+      views.setTextColor(R.id.fb_arr_time, color)
       views.setTextViewText(R.id.fb_caption, when (stage) {
         "air" -> "to $toCity"
         "landed" -> "in $toCity"
@@ -1602,6 +1606,18 @@ class NextLegWidgetProvider : AppWidgetProvider() {
       else -> "before"
     }
     val code = jstr(leg, "flightCode")?.takeIf { it != modeLabel(mode) } ?: modeLabel(mode)
+    // the flight colour for the times, countdown and route line: green on time, amber 15+ min late, red 45+, from the
+    // live board when it is this flight (Oliver 20 Dec: "those colors should be used with the times, not just white")
+    val board = snap?.optJSONObject("flightBoard")?.takeIf { jstr(it, "flightCode")?.replace(" ", "") == jstr(leg, "flightCode")?.replace(" ", "") }
+    val delay = board?.optInt("delayMinutes", 0) ?: 0
+    val tint = when {
+      board?.optBoolean("cancelled", false) == true || delay >= 45 -> 0xFFFF5147.toInt()
+      delay >= 15 -> 0xFFFFA31A.toInt()
+      else -> 0xFF34C76F.toInt()
+    }
+    views.setTextColor(R.id.nl_timer, tint)
+    views.setTextColor(R.id.nl_dep_time, tint)
+    views.setTextColor(R.id.nl_time_small, tint)
     val tag = when (stage) {
       "air" -> if (mode == null || mode == "flight" || mode == "seaplane") "In the air" else "On the way"
       "landed" -> "Arrived"
@@ -1617,7 +1633,12 @@ class NextLegWidgetProvider : AppWidgetProvider() {
     views.setTextViewTextSize(R.id.nl_route, TypedValue.COMPLEX_UNIT_SP, if (small) 17f else if (heightDp >= 200) 26f else 22f)
     val landing = landingLine(leg)
     val showLanding = landing != null && (!small || heightDp >= 170)
-    views.setTextViewText(R.id.nl_landing, landing ?: "")
+    val localLand = jstr(leg, "arriveLocal")
+    views.setTextViewText(R.id.nl_landing, if (landing != null && localLand != null && landing.indexOf(localLand) >= 0) android.text.SpannableString(landing).apply {
+      val i = landing.indexOf(localLand)
+      setSpan(android.text.style.ForegroundColorSpan(tint), i, i + localLand.length, 0)
+      setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), i, i + localLand.length, 0)
+    } else landing ?: "")
     views.setViewVisibility(R.id.nl_landing, if (showLanding) View.VISIBLE else View.GONE)
 
     val departTime = jstr(leg, "departTime")
@@ -1656,7 +1677,7 @@ class NextLegWidgetProvider : AppWidgetProvider() {
         // across it"); redrawn every 5 min in the air. The plain bar stays only if the drawing fails.
         // portrait phones lay the widget out at its MIN width: draw to that so the disc stays round
         val trackW = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)?.takeIf { it > 0 } ?: widthDp
-        val track = lineTrack(context, trackW - 28, p / 1000f, 0xFFE8501A.toInt(), mode)
+        val track = lineTrack(context, trackW - 28, p / 1000f, tint, mode)
         if (track != null) {
           views.setImageViewBitmap(R.id.nl_track, track)
           views.setViewVisibility(R.id.nl_track, View.VISIBLE)
