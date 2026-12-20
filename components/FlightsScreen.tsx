@@ -907,7 +907,9 @@ function FlightRow({ f, now, selected, onPress }: { f: FlightItem; now: number; 
           {f.who ? <Text style={{ color: '#0F766E' }}>{`${f.who}  `}</Text> : null}
           {title}
         </Text>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
+        {/* when the two times wrap (narrow Android), the gap between the lines isn't counted in the row's height and the
+            weather line was cut off (Oliver 20 Dec, Pixel): the space between wrapped lines comes from padding instead */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: 14, rowGap: 0, flexWrap: 'wrap' }}>
           <View style={s.timeChip}>
             <Ionicons name="arrow-up-circle" size={15} color={depC} />
             <Text style={s.chipCode}>{f.leg.fromCode}</Text>
@@ -2584,7 +2586,7 @@ function mk(p: Pal) {
   untilN: { color: p.INK, fontSize: 24, fontWeight: '600', letterSpacing: -0.5 },
   untilU: { color: p.SUB, fontSize: 10, fontWeight: '600', letterSpacing: 0.6 },
   rowTitle: { color: p.INK, fontSize: 15.5, fontWeight: '600', letterSpacing: -0.2 },
-  timeChip: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  timeChip: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 2 },
   chipCode: { color: p.SUB, fontSize: 13, fontWeight: '500' },
   chipTime: { fontSize: 14, fontWeight: '600', fontVariant: ['tabular-nums'] },
   conn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 26, marginVertical: -2 },
