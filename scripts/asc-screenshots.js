@@ -105,6 +105,17 @@ async function main() {
   }
 
 
+  if (cfg.mode === 'rename' || cfg.renameFrom) {
+    // a version that was never submitted takes the next number (20 Dec: 1.5.3 had a watch bug, 1.5.4 goes instead)
+    const v = vers.find((x) => x.attributes.versionString === cfg.renameFrom);
+    if (v && !vers.some((x) => x.attributes.versionString === cfg.version)) {
+      await api('PATCH', `/v1/appStoreVersions/${v.id}`, { data: { type: 'appStoreVersions', id: v.id, attributes: { versionString: cfg.version } } });
+      console.log('renamed', cfg.renameFrom, 'to', cfg.version);
+      vers.find((x) => x.id === v.id).attributes.versionString = cfg.version;
+    } else console.log('rename skipped', cfg.renameFrom, '->', cfg.version);
+    if (cfg.mode === 'rename') return;
+  }
+
   if (cfg.mode === 'resubmit') {
     // Pull cfg.version back from App Review (if it is waiting/in review), attach build cfg.build, and only send it
     // for review again when cfg.submit is true. Oliver 10 Dec 2026: swap build 46 for 48 (matching island).

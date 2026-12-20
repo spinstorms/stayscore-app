@@ -1,4 +1,6 @@
 {
-  "mode": "status",
-  "versions": 2
+  "mode": "version",
+  "renameFrom": "1.5.3",
+  "version": "1.5.4",
+  "textDir": "store/i18n-1.5.4"
 }
