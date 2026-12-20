@@ -36,6 +36,8 @@ function SafeImageImpl(props: ImageProps) {
     <RawImage
       {...props}
       placeholder={placeholder}
+      // photos ease in when they finish downloading instead of snapping in (Oliver 20 Dec: nothing should just flash up)
+      transition={props.transition ?? 220}
       placeholderContentFit={props.placeholderContentFit ?? (placeholder ? 'cover' : undefined)}
       onLayout={handleLayout}
     />
