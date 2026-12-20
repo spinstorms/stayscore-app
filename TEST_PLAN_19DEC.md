@@ -195,6 +195,7 @@ Oliver: "the local time of the origin of the app remains visible at all times." 
 - Satellite: sharper free imagery (EOX Sentinel-2 cloudless, Oliver OK'd free non-commercial sources) not done yet.
 
 ## 22. 20 Dec, 1.5.6 (replaces 1.5.5 in review; Android and Wear 1.5.6 on Play internal)
+- [ ] N203 island and Lock Screen line up: tiles left, centred and flush right under the status pill (UK NOW under BKK and its landing time). The plane is a round badge at the end of the line, not set into it. The facts beside the big value sit on one line ("to Bangkok 32°  in 2:57", "Departs 21:35  in 24:48", "was 21:35  in 1:04"). Landed: hotel and score in one tile. Check all five demo stages and delayed (red at 45m) on the island and the Lock Screen.
 
 Check on your devices:
 - Held-open island in the air: "<home> now" is the same size as the other values, the landing time as big (home never bigger than arrival).
