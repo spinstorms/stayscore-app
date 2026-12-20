@@ -869,10 +869,13 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
     return () => clearInterval(id);
   }, []);
   const demoSt = useDemoFlightState(demo);
-  const depMs = lt.depart?.getTime();
-  const arrMs = lt.arrive && !lt.estimated ? lt.arrive.getTime() : depMs ? depMs + 3 * 3600000 : undefined;
   // with the landing time, so the Home card also gets the halfway check and the baggage belt after landing
   const live = useLiveFlight(demo ? undefined : leg.carrier, leg.date, lt.depart ?? undefined, lt.arrive && !lt.estimated ? lt.arrive : undefined);
+  // the live times (late take-off, new landing) drive the countdown and the air/landed switch too, so "lands in" counts
+  // to the same landing as the flaps, the Flights page and the Lock Screen (Oliver 19 Dec, LO 1285)
+  const liveLt = applyLiveTimes(lt, live);
+  const depMs = liveLt.depart?.getTime();
+  const arrMs = liveLt.arrive && !lt.estimated ? liveLt.arrive.getTime() : depMs ? depMs + 3 * 3600000 : undefined;
   const dayOf = !demo && depMs != null && arrMs != null && now > depMs - 24 * 3600000 && now < arrMs + 3 * 3600000;
   const stage: 'before' | 'air' | 'landed' = !dayOf || now < (depMs ?? 0) ? 'before' : now < (arrMs ?? 0) ? 'air' : 'landed';
   const hm = (ms: number) => {
@@ -892,8 +895,6 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
     return `${String(Math.floor(tot / 60)).padStart(2, '0')}:${String(tot % 60).padStart(2, '0')}`;
   };
   const newDepart = delay ? hhmm(live?.depart.estimated) : demoLate ? plusMin(leg.departTime, demoLate) : null;
-  // landing moves too when the airline has moved it; the same live times as the trip planner and map clock
-  const liveLt = applyLiveTimes(lt, live);
   const landLocal = plusMin((liveLt.arriveLocal || leg.arriveTime || '').split(' ')[0], demoLate) || '';
   // landing in home's time zone (Reykjavik in winter): no second, identical "at home" time; the flight length instead
   const sameZone = lt.diffLabel === 'same time';
@@ -913,7 +914,8 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
           { k: t('ARRIVES T'), v: live?.arrive.terminal || '' },
           { k: t('BELT'), v: live?.arrive.baggage || '' },
           { k: t('SEAT'), v: stage === 'air' ? leg.seat || '' : '' },
-          ...(stage === 'air' && hhmm(live?.arrive.estimated) ? [{ k: t('LANDS'), v: hhmm(live?.arrive.estimated)! }] : []),
+          // no LANDS tile: the flaps above already show the landing, from the same live times (it read the raw estimate,
+          // "LANDS 01:37" under flaps saying 02:19 after a 39 min late take-off; Oliver 19 Dec, LO 1285)
         ].filter((x) => x.v);
   // the demo flight playing: the card follows it like the Lock Screen card (final test 12 Dec: Home said "Demo flight is
   // live" while this card said "Departs in 209 days")
@@ -926,7 +928,7 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
     : !dayOf
     ? `${t('DEPARTS')}${when}`
     : stage === 'before'
-      ? `${t('DEPARTS')} · ${t('IN')} ${hm((depMs ?? 0) + delay * 60000 - now).toUpperCase()}`
+      ? `${t('DEPARTS')} · ${t('IN')} ${hm((depMs ?? 0) - now).toUpperCase()}`
       : stage === 'air'
         ? `${t('IN THE AIR')} · ${t('LANDS IN')}`
         : t('LANDED');

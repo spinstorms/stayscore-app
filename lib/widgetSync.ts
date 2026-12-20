@@ -1696,17 +1696,20 @@ async function liveFlightChanges(p: LivePayload): Promise<{ changes: Partial<Liv
   const iso = (x: string | null | undefined) => (x && x.length >= 16 ? Date.UTC(+x.slice(0, 4), +x.slice(5, 7) - 1, +x.slice(8, 10), +x.slice(11, 13), +x.slice(14, 16)) / 60000 : null);
   const actM = iso(l.depart.actual), schM = iso(l.depart.scheduled);
   const delay = actM != null && schM != null ? Math.max(0, Math.round(actM - schM)) : Math.max(0, Math.round(l.depart.delay ?? 0));
-  // the landing only moves when the flight data moves it: the Lock Screen counted to 10:58 while the island and the
-  // card said 10:40 (Oliver 11 Dec, BA800 18 min late leaving)
-  // as applyLiveTimes: a late take-off with no landing estimate lands that much later (BA612, 18 Dec)
+  // ONE landing rule, the same as applyLiveTimes (lib/flightStatus.ts) and the server's live-activity-push, so the Lock
+  // Screen, Flights page, watch and Android show one arrival time (Oliver 19 Dec, LO 1285: card 22:00, Flights 21:37,
+  // landed after 22:00). Minutes late (negative = early): the estimate when it differs from the timetable, else the
+  // arrival delay, else a 15+ min late departure carried over; leaving 15+ min late it never lands sooner than the
+  // timetable plus (that delay - 20), and never early.
   const noArr = l.arrive.delay == null && (!l.arrive.estimated || l.arrive.estimated === l.arrive.scheduled);
-  const arrDelay = Math.max(0, Math.round(l.arrive.delay ?? 0)) || (noArr && delay >= 15 ? delay : 0);
-  // the home-time landing moves with the landing (it was left on the timetable while the local one moved)
-  const homeBase = p.homeArriveBase ?? p.homeArrive;
-  // how much later than the timetable it lands: the estimate itself when there is one, else the delay
   const estMin = l.arrive.estimated && l.arrive.scheduled && l.arrive.estimated.length >= 16 && l.arrive.scheduled.length >= 16
     ? Math.round((Date.parse(`${l.arrive.estimated.slice(0, 16)}:00Z`) - Date.parse(`${l.arrive.scheduled.slice(0, 16)}:00Z`)) / 60000) : null;
-  const landLate = estMin != null && estMin !== 0 ? estMin : arrDelay;
+  const fromData = estMin != null && estMin !== 0 ? estMin : typeof l.arrive.delay === 'number' ? Math.round(l.arrive.delay) : noArr && delay >= 15 ? delay : 0;
+  const arrDelay = l.flightStatus !== 'landed' && delay >= 15 ? Math.max(fromData, delay - 20, 0) : fromData;
+  const moved = Math.abs(arrDelay) >= 5;
+  // the home-time landing moves with the landing (it was left on the timetable while the local one moved)
+  const homeBase = p.homeArriveBase ?? p.homeArrive;
+  const landLate = arrDelay;
   const homeMoved = homeBase && /^\d{1,2}:\d{2}/.test(homeBase) ? homeBase.replace(/^(\d{1,2}):(\d{2})/, (_m, h, m) => {
     const t = (((+h * 60 + +m + landLate) % 1440) + 1440) % 1440;
     return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
@@ -1718,9 +1721,9 @@ async function liveFlightChanges(p: LivePayload): Promise<{ changes: Partial<Liv
     schedArriveAtMs: schedArr,
     delayMinutes: delay >= 5 ? delay : 0,
     departNew: delay >= 5 ? apiClock(l.depart.actual || l.depart.estimated) || '' : '',
-    arriveNew: arrDelay >= 5 && l.arrive.estimated && l.arrive.estimated !== l.arrive.scheduled ? apiClock(l.arrive.estimated) || '' : arrDelay >= 15 && noArr && l.arrive.scheduled ? apiClock(addMinutesIso(l.arrive.scheduled, arrDelay)) || '' : '',
+    arriveNew: moved && l.arrive.scheduled ? apiClock(addMinutesIso(l.arrive.scheduled, arrDelay)) || '' : '',
     departAtMs: schedDep + (delay >= 5 ? delay * 60000 : 0),
-    ...(schedArr ? { arriveAtMs: schedArr + (arrDelay >= 5 ? arrDelay * 60000 : 0) } : {}),
+    ...(schedArr ? { arriveAtMs: schedArr + (moved ? arrDelay * 60000 : 0) } : {}),
     ...(l.depart.gate ? { gate: l.depart.gate } : {}),
     ...(l.arrive.baggage ? { baggage: l.arrive.baggage } : {}),
     ...(l.arrive.terminal ? { arriveTerminal: /^\d+[A-Z]?$/i.test(String(l.arrive.terminal).trim()) ? `T${String(l.arrive.terminal).trim()}` : l.arrive.terminal } : {}),
