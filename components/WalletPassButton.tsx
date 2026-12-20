@@ -167,7 +167,7 @@ function WalletGlyph({ size }: { size: number }) {
  */
 const WALLET_LABEL = () => (googleWallet ? t('Add to Google Wallet') : t('Add to Apple Wallet'));
 // iPhone only: Android's Google Wallet says itself when the pass is saved
-const WALLET_ADDED = () => t('Added to Apple Wallet');
+const WALLET_ADDED = () => (googleWallet ? t('Added to Google Wallet') : t('Added to Apple Wallet'));
 
 /** Google Wallet's mark: four overlapping cards in Google's blue, red, yellow and green */
 function GoogleWalletGlyph({ size }: { size: number }) {

@@ -270,7 +270,10 @@ async function requestAndAdd(body: Record<string, unknown>): Promise<WalletResul
     if (!saveUrl || !saveUrl.startsWith('https://pay.google.com/')) return 'error';
     // N204: Google Wallet's sheet over the app (1.5.8+); the browser link below if that can't be done
     const jwt = saveUrl.split('/gp/v/save/')[1];
-    if (jwt && m?.savePassesJwt) {
+    // only when Google Wallet can save here (Play services up to date, a Google account on the phone): otherwise
+    // the sheet would close at once with nothing shown, so the link handles it (it explains what is missing)
+    const sheetReady = jwt && m?.savePassesJwt ? await m.canSaveGooglePasses?.().catch(() => false) : false;
+    if (jwt && sheetReady && m?.savePassesJwt) {
       try {
         const r = await m.savePassesJwt(jwt);
         if (r === 'added' || r === 'cancelled' || r === 'busy') return r;

@@ -48566,5 +48566,18 @@
   "fa": "دنبال کردن هواپیما",
   "zh-Hans": "正在跟随飞机",
   "ko": "비행기를 따라가는 중"
+ },
+ "Added to Google Wallet": {
+  "es": "Añadido a Google Wallet",
+  "pt-BR": "Adicionado à Google Wallet",
+  "fr": "Ajouté à Google Wallet",
+  "de": "Zu Google Wallet hinzugefügt",
+  "it": "Aggiunto a Google Wallet",
+  "ar": "أُضيف إلى Google Wallet",
+  "ja": "Google ウォレットに追加しました",
+  "id": "Ditambahkan ke Google Wallet",
+  "fa": "به Google Wallet افزوده شد",
+  "zh-Hans": "已添加到 Google 钱包",
+  "ko": "Google 월렛에 추가됨"
  }
 }

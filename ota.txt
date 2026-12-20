@@ -789,3 +789,4 @@ App-wide motion: every page floats in with a spring, cards rise in one after ano
 Trip planner card: no fade under the header when the list scrolls, just the thin line (Oliver: didn't like the gradient)
 Sync & share and Trip options sheets scroll again (the QR code and Delete trip were cut off on the folded Duo); Sync & share stops short of the Duo's clock column
 Sync my devices: shared trips (Plan together) now reach your linked devices too; before, a linked phone got every trip except the shared ones
+2026-12-20T21:38Z Android Wallet: says Added to Google Wallet (not Apple) and only opens Google's in-app sheet when Wallet can save on that phone; otherwise the save link as before
