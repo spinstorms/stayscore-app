@@ -283,7 +283,7 @@ fun TravelPage() {
         item { PageTitle(t(R.string.page_travel)) }
         if (board != null) item {
             val same = snap.legs?.firstOrNull { it.flightCode.replace(" ", "") == board.flightCode.replace(" ", "") && it.fromCode == board.fromCode }
-            FlightBoardCard(board, now, homeLanding(same ?: snap.nextLeg(now), board.arriveTime ?: ""))
+            FlightBoardCard(board, now, homeLanding(same ?: snap.nextLeg(now), board.arriveTime ?: ""), same ?: snap.nextLeg(now))
         }
         else if (next != null) item { FlightPathCard(next, snap.upcomingTrip?.pic?.copy(imageKey = null, photoUrl = null), now) }
         // "We're delayed" (the Apple Watch's N170), from 3 h before take-off until landing (in the air it moves only the landing)
@@ -310,7 +310,7 @@ fun TravelPage() {
  * times when it moved), the plane on its curve, and gate, terminal, seat or the belt and arrival terminal after landing.
  */
 @Composable
-fun FlightBoardCard(b: Board, now: Long, home: String? = null) {
+fun FlightBoardCard(b: Board, now: Long, home: String? = null, homeLeg: Leg? = null) {
     val st = boardStatus(b, now)
     val stage = b.stage(now)
     PhotoBackdrop(
@@ -338,10 +338,19 @@ fun FlightBoardCard(b: Board, now: Long, home: String? = null) {
                 TimeCell(b.departTime, b.departWas, b.fromCity, Alignment.Start, Modifier.weight(1f))
                 TimeCell(b.arriveTime, b.arriveWas, b.toCity, Alignment.End, Modifier.weight(1f))
             }
-            // your home clock under the landing, always (Oliver 19 Dec: "the local time where you are from ... at all times")
-            home?.let {
-                Text(t(R.string.time_at_home, it.substringBefore(" ")), color = Color.White.copy(alpha = 0.85f), fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold, maxLines = 1, textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.fillMaxWidth())
+            // one line: home's clock now on the left, the landing on home's clock on the right (Oliver 19 and 20 Dec: home time
+            // at all times; one row so the round screen doesn't cut it)
+            val nowTz = homeLeg?.homeZoneIfAway
+            if (home != null || nowTz != null) Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                nowTz?.let { tz ->
+                    val clock = java.text.SimpleDateFormat("HH:mm", java.util.Locale.UK).apply { timeZone = tz }.format(java.util.Date(now))
+                    Text(t(R.string.home_now_x, homeLeg.homeName ?: "Home") + " ", color = Color.White.copy(alpha = 0.8f), fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    Text(clock, color = Apricot, fontSize = 11.sp, fontWeight = FontWeight.Black, maxLines = 1)
+                }
+                Spacer(Modifier.weight(1f))
+                home?.let {
+                    Text(t(R.string.time_at_home, it.substringBefore(" ")), color = Color.White.copy(alpha = 0.85f), fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                }
             }
             Gap(4.dp)
             val left = when (stage) {
