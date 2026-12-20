@@ -786,3 +786,4 @@ Flights, open Duo and wide screens: the flight card drags up from anywhere to th
 Flights rows on narrow Android: when the two times wrap, the weather line is no longer cut off
 Flights on Android phones: no empty strip down the right, so the card and rows no longer cut text short (On time · now UK, flight dates)
 App-wide motion: every page floats in with a spring, cards rise in one after another, 100+ cards and buttons bounce when pressed, Android pages slide like iPhone, web photos ease in (Reduce Motion keeps it all still)
+Trip planner card: no fade under the header when the list scrolls, just the thin line (Oliver: didn't like the gradient)

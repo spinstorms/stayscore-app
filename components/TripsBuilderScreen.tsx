@@ -2907,11 +2907,8 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
               {renderCardBody()}
             </ScrollView>
             {cardScrolled ? (
-              <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: cc.line }}>
-                {[0.92, 0.75, 0.56, 0.38, 0.22, 0.1].map((o) => (
-                  <View key={o} style={{ height: 3, backgroundColor: cc.card, opacity: o }} />
-                ))}
-              </View>
+              // just the hairline: the stepped fade under it showed as bands (Oliver 20 Dec, Android: "I don't like that")
+              <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: cc.line }} />
             ) : null}
             </View>
             <View
