@@ -17,7 +17,7 @@
       <TextView android:id="@+id/wx_place" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:fontFamily="sans-serif-black" android:maxLines="1" android:text="Bangkok" android:textColor="#FFFFFF" android:textSize="17sp" />
       <ImageView android:id="@+id/wx_logo" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:adjustViewBounds="true" android:contentDescription="Hotel" android:visibility="gone" />
       <TextView android:id="@+id/wx_hotel" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:fontFamily="sans-serif-medium" android:maxLines="1" android:text="" android:textColor="#EBFFFFFF" android:textSize="12sp" />
-      <View android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
+      <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
       <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
         <TextView android:id="@+id/wx_temp" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-light" android:includeFontPadding="false" android:text="35°" android:textColor="#FFFFFF" android:textSize="40sp" />
         <TextView android:id="@+id/wx_icon" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:text="🌧️" android:textSize="22sp" />
