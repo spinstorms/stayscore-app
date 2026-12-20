@@ -194,6 +194,16 @@ Oliver: "the local time of the origin of the app remains visible at all times." 
 - Still to check on real devices: the home clock on a real Lock Screen and watch face on the next trip; Wear OS and Android notification home clock are not in 1.5.3 yet (they show home landing time only).
 - Satellite: sharper free imagery (EOX Sentinel-2 cloudless, Oliver OK'd free non-commercial sources) not done yet.
 
+## 22. 20 Dec, 1.5.6 (replaces 1.5.5 in review; Android and Wear 1.5.6 on Play internal)
+
+Check on your devices:
+- Held-open island in the air: "<home> now" is the same size as the other values, the landing time as big (home never bigger than arrival).
+- Held-open island landed: big "Belt 7" with no second Belt tile; the hotel name has room.
+- The flight line under the camera is always "TG917 · LHR → BKK · DEMO" at one size (DEMO goes first when it doesn't fit).
+- Countdowns, departure and landing times are green on time, amber 15+ min late, red 45+: Live Activity, Lock Screen, Flights page flip clock, Next up, Android widgets and live notification, Wear, Apple Watch.
+- Wear flight card: "UK now 02:33" on the left, "Lands 11:03 UK" on the right; Android Next flight widget has the plane moving along a line.
+- Demo hotel card shows the Capella photo, not the Thailand picture (over the air).
+
 ## 21. 20 Dec, 1.5.5 (replaces 1.5.4 in review)
 
 Check on your devices:
