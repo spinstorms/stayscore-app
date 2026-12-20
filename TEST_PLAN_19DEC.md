@@ -193,3 +193,15 @@ Oliver: "the local time of the origin of the app remains visible at all times." 
   - iOS 1.5.4 submitted for App Review (Oliver: "put the latest version without the bugs live"). Android and Wear 1.5.4 to Play internal only.
 - Still to check on real devices: the home clock on a real Lock Screen and watch face on the next trip; Wear OS and Android notification home clock are not in 1.5.3 yet (they show home landing time only).
 - Satellite: sharper free imagery (EOX Sentinel-2 cloudless, Oliver OK'd free non-commercial sources) not done yet.
+
+## 21. 20 Dec, 1.5.5 (replaces 1.5.4 in review)
+
+Check on your devices:
+- Apple Watch face, Next leg, before take-off: route, gate, drive and a ticking countdown. No home clock here (your call); tap opens the flight page, which shows home now.
+- In the air: landing time big, "<home> now" smaller and ticking (e.g. "02:09 UK now"). Home zone names are short: EST, PST, CET, AEDT, UK.
+- Landed: belt and terminal for 45 min, then the hotel (photo, score, nights); tap opens the taxi card.
+- Wear OS: the same Next leg, home now in the flight complication title; flight card shows "UK now 02:14   10:44 at home" on one row.
+- Android Next flight widget (4x2 or bigger) in the air: "<home> now 02:14" ticking beside the lands-in timer.
+- Flight map satellite looks sharper on Wi-Fi (Sentinel-2 cloudless, zoom up to 9).
+- A trip under way says Today, not "In 346 days" (phone widgets and Wear).
+
