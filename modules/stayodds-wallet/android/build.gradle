@@ -1,0 +1,20 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'com.stayodds.wallet'
+version = '1.0.0'
+
+android {
+  namespace 'com.stayodds.wallet'
+  defaultConfig {
+    versionCode 1
+    versionName '1.0.0'
+  }
+}
+
+dependencies {
+  // N204: Google Wallet's own "Add to Google Wallet" sheet inside the app (the pass is still signed on our server)
+  implementation 'com.google.android.gms:play-services-pay:16.5.0'
+}

@@ -1,7 +1,10 @@
 {
-  "platforms": ["apple"],
+  "platforms": ["apple", "android"],
   "apple": {
     "modules": ["StayOddsWalletModule"],
     "podspecPath": "StayOddsWallet.podspec"
+  },
+  "android": {
+    "modules": ["com.stayodds.wallet.StayOddsWalletModule"]
   }
 }

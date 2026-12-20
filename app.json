@@ -2,7 +2,7 @@
   "expo": {
     "name": "StayOdds",
     "slug": "stayodds",
-    "version": "1.5.7",
+    "version": "1.5.8",
     "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "stayodds",
@@ -106,6 +106,38 @@
         "android.permission.ACTIVITY_RECOGNITION",
         "android.permission.SYSTEM_ALERT_WINDOW",
         "android.permission.WRITE_SETTINGS"
+      ],
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "stayodds.com",
+              "pathPrefix": "/link"
+            },
+            {
+              "scheme": "https",
+              "host": "stayodds.com",
+              "pathPrefix": "/stayodds/"
+            },
+            {
+              "scheme": "https",
+              "host": "www.stayodds.com",
+              "pathPrefix": "/link"
+            },
+            {
+              "scheme": "https",
+              "host": "www.stayodds.com",
+              "pathPrefix": "/stayodds/"
+            }
+          ],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
+        }
       ]
     },
     "web": {

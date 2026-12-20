@@ -33,6 +33,9 @@ import { widgetLogoKey } from './widgetSync';
 type NativeWallet = {
   canAddPasses?: () => Promise<boolean>;
   addPass?: (base64: string) => Promise<string>;
+  /** Android 1.5.8+ (N204): Google Wallet's own sheet for a server-signed pass */
+  savePassesJwt?: (jwt: string) => Promise<string>;
+  canSaveGooglePasses?: () => Promise<boolean>;
 };
 
 /** 'opened': Android handed the pass to Google Wallet, which says itself whether it was saved */
@@ -46,7 +49,7 @@ const ENDPOINT = `${BRAND.supabaseUrl}/functions/v1/wallet-pass`;
 let cached: NativeWallet | null | undefined;
 function mod(): NativeWallet | null {
   if (cached !== undefined) return cached;
-  if (Platform.OS !== 'ios') return (cached = null);
+  if (Platform.OS !== 'ios' && Platform.OS !== 'android') return (cached = null);
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { requireOptionalNativeModule } = require('expo-modules-core');
@@ -265,6 +268,16 @@ async function requestAndAdd(body: Record<string, unknown>): Promise<WalletResul
   }
   if (googleWallet) {
     if (!saveUrl || !saveUrl.startsWith('https://pay.google.com/')) return 'error';
+    // N204: Google Wallet's sheet over the app (1.5.8+); the browser link below if that can't be done
+    const jwt = saveUrl.split('/gp/v/save/')[1];
+    if (jwt && m?.savePassesJwt) {
+      try {
+        const r = await m.savePassesJwt(jwt);
+        if (r === 'added' || r === 'cancelled' || r === 'busy') return r;
+      } catch {
+        // fall through to the link
+      }
+    }
     try {
       await Linking.openURL(saveUrl);
       return 'opened';
