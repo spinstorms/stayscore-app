@@ -230,7 +230,7 @@ function clock(at: number, code?: string): string {
 }
 
 /** split-flap style digits: each character on its own dark tile */
-function Flaps({ text, size = 30 }: { text: string; size?: number }) {
+function Flaps({ text, size = 30, color }: { text: string; size?: number; color?: string }) {
   const { s, p } = useFS();
   return (
     <View style={{ flexDirection: 'row', gap: 3 }}>
@@ -240,7 +240,7 @@ function Flaps({ text, size = 30 }: { text: string; size?: number }) {
         ) : /[0-9]/.test(ch) ? (
           <View key={i} style={[s.flap, { width: size * 0.78, height: size * 1.2, borderRadius: size * 0.16 }]}>
             <View style={[s.flapSeam, { top: size * 0.6 }]} />
-            <Text style={{ color: p.dark ? p.SAND : p.INK, fontFamily: MONO, fontWeight: '800', fontSize: size }}>{ch}</Text>
+            <Text style={{ color: color ?? (p.dark ? p.SAND : p.INK), fontFamily: MONO, fontWeight: '800', fontSize: size }}>{ch}</Text>
           </View>
         ) : (
           <Text key={i} style={{ color: p.SUB, fontFamily: MONO, fontWeight: '800', fontSize: size * 0.7, alignSelf: 'center' }}>
@@ -661,7 +661,7 @@ function HeroCard({ f, width, mapH, now, noActions, noMap, flat, onClose, closeG
               {stage === 'landed' && belt ? ` · bags on belt ${belt}` : ''}
             </Text>
           </View>
-          {stage !== 'past' && stage !== 'landed' && !cancelled && !(stage === 'boarding' && now >= dep) ? <Flaps text={countdown(goal - now)} size={24} /> : <Text style={[s.bannerBig, { color }]}>{clock(arr, f.leg.toCode)}</Text>}
+          {stage !== 'past' && stage !== 'landed' && !cancelled && !(stage === 'boarding' && now >= dep) ? <Flaps text={countdown(goal - now)} size={24} color={color} /> : <Text style={[s.bannerBig, { color }]}>{clock(arr, f.leg.toCode)}</Text>}
         </View>
 
         {/* "We're delayed" here too (Oliver 18 Dec): from 3 h before the timetable departure until take-off, your own

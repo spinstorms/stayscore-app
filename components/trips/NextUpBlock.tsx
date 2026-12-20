@@ -162,7 +162,7 @@ export function NextUpBlock({
     const tileBlock = tiles ? (
       <View style={{ alignItems: 'flex-end', marginTop: compact ? 12 : 0 }}>
         <Tiles text={tiles} big={!compact} mid={compact} />
-        <Text style={[sub, { marginTop: 5, color: lt.delayMin || lt.cancelled ? '#FBBF24' : c.nextSub, fontSize: 11.5 }]} numberOfLines={1}>
+        <Text style={[sub, { marginTop: 5, color: flightStatusColor(lt.delayMin, lt.cancelled), fontSize: 11.5 }]} numberOfLines={1}>
           {inAir ? `${t('Lands')} ${(lt.arriveLocal || '').split(' ')[0]} ${t('local')}` : countdown}
           {homeNow ? ` · ${t('now {time}', { time: `${planned.homeName} ${homeNow}` })}` : ''}
         </Text>
