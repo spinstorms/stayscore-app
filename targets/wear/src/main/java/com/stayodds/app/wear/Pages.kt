@@ -348,8 +348,10 @@ fun FlightBoardCard(b: Board, now: Long, home: String? = null, homeLeg: Leg? = n
                     Text(clock, color = Apricot, fontSize = 11.sp, fontWeight = FontWeight.Black, maxLines = 1)
                 }
                 Spacer(Modifier.weight(1f))
+                // "Lands 10:44 UK": the landing on home's clock, said as a landing so it can't be read as a second "now"
+                // (Oliver 20 Dec: "why are there two different times")
                 home?.let {
-                    Text(t(R.string.time_at_home, it.substringBefore(" ")), color = Color.White.copy(alpha = 0.85f), fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    Text(t(R.string.lands_x, it), color = Color.White.copy(alpha = 0.85f), fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                 }
             }
             Gap(4.dp)

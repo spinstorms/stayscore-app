@@ -74,6 +74,49 @@ internal fun loadWidgetPhoto(context: Context, imageKey: String?, maxPx: Int = 1
   }
 }
 
+/** A straight route line: dashed ahead, the flown part solid, and the plane (or boat, train, car) in a white disc where
+ *  you are now. The Next flight widget's version of the Flight board's arc (Oliver 20 Dec). */
+internal fun lineTrack(context: Context, widthDp: Int, progress: Float, color: Int, mode: String?): Bitmap? {
+  return try {
+    val d = context.resources.displayMetrics.density
+    val scale = minOf(d, 1000f / maxOf(1, widthDp))
+    val w = maxOf(60, (widthDp * scale).toInt())
+    val h = (24 * scale).toInt()
+    val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+    val c = Canvas(out)
+    val r = 10f * scale
+    val y = h / 2f
+    val x0 = r
+    val x1 = w - r
+    val x = x0 + (x1 - x0) * progress.coerceIn(0f, 1f)
+    val faint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+      style = Paint.Style.STROKE; strokeWidth = 2.5f * scale; strokeCap = Paint.Cap.ROUND; this.color = 0x59FFFFFF
+      pathEffect = android.graphics.DashPathEffect(floatArrayOf(1f * scale, 5f * scale), 0f)
+    }
+    c.drawLine(x, y, x1, y, faint)
+    val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 3.5f * scale; strokeCap = Paint.Cap.ROUND; this.color = color }
+    c.drawLine(x0, y, x, y, line)
+    c.drawCircle(x0, y, 3.5f * scale, Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color })
+    c.drawCircle(x1, y, 3.5f * scale, Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = 0x80FFFFFF.toInt() })
+    c.drawCircle(x, y, r, Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = 0xFFFFFFFF.toInt(); setShadowLayer(2f * scale, 0f, 0f, 0x66000000) })
+    val vehicle = when (mode) {
+      "boat" -> R.drawable.stayodds_mode_boat
+      "train" -> R.drawable.stayodds_mode_train
+      "transfer" -> R.drawable.stayodds_mode_car
+      else -> R.drawable.stayodds_plane
+    }
+    context.getDrawable(vehicle)?.mutate()?.let { v ->
+      v.setTint(color)
+      val pr = (7f * scale).toInt()
+      v.setBounds((x - pr).toInt(), (y - pr).toInt(), (x + pr).toInt(), (y + pr).toInt())
+      v.draw(c)
+    }
+    out
+  } catch (_: Throwable) {
+    null
+  }
+}
+
 /** The photo into any ImageView of the widget (two hotels side by side use smaller copies), else the fallback art. */
 internal fun applyPhoto(views: RemoteViews, viewId: Int, context: Context, imageKey: String?, fallbackRes: Int, maxPx: Int = 1000) {
   val bmp = loadWidgetPhoto(context, imageKey, maxPx)
@@ -1486,7 +1529,9 @@ class NextLegWidgetProvider : AppWidgetProvider() {
       val arr = jlong(leg, "arrivalEpochMs")
       listOfNotNull(dep, arr, arr?.plus(181 * MIN), if (arr == null) dep?.plus(61 * MIN) else null)
     }.filter { it > now }
-    val next = (marks + (now + 6 * 60 * MIN)).minOrNull() ?: return
+    // every 5 min in the air, so the plane moves along the line
+    val flying = legs.any { leg -> val d = jlong(leg, "departureEpochMs"); val a = jlong(leg, "arrivalEpochMs"); d != null && a != null && now in d until a }
+    val next = (marks + (now + 6 * 60 * MIN) + (if (flying) listOf(now + 5 * MIN) else emptyList())).minOrNull() ?: return
     am.set(android.app.AlarmManager.RTC, next, tickIntent(context, ids))
   }
 
@@ -1531,6 +1576,7 @@ class NextLegWidgetProvider : AppWidgetProvider() {
     views.setOnClickPendingIntent(R.id.nl_root, deepLinkPendingIntent(context, "stayodds://trips", 151))
     views.setViewVisibility(R.id.nl_timer, View.GONE)
     views.setViewVisibility(R.id.nl_progress, View.GONE)
+    views.setViewVisibility(R.id.nl_track, View.GONE)
 
     if (leg == null) {
       views.setTextViewText(R.id.nl_eyebrow, "✈ NEXT FLIGHT OR TRANSFER")
@@ -1606,8 +1652,18 @@ class NextLegWidgetProvider : AppWidgetProvider() {
         views.setViewVisibility(R.id.nl_timer, View.VISIBLE)
         val d = dep ?: now
         val p = if (a > d) (((now - d).toFloat() / (a - d)) * 1000).toInt().coerceIn(0, 1000) else 0
-        views.setProgressBar(R.id.nl_progress, 1000, p, false)
-        views.setViewVisibility(R.id.nl_progress, View.VISIBLE)
+        // the plane moving along the route, as on the iPhone widget (Oliver 20 Dec: "where's the little aeroplane moving
+        // across it"); redrawn every 5 min in the air. The plain bar stays only if the drawing fails.
+        // portrait phones lay the widget out at its MIN width: draw to that so the disc stays round
+        val trackW = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)?.takeIf { it > 0 } ?: widthDp
+        val track = lineTrack(context, trackW - 28, p / 1000f, 0xFFE8501A.toInt(), mode)
+        if (track != null) {
+          views.setImageViewBitmap(R.id.nl_track, track)
+          views.setViewVisibility(R.id.nl_track, View.VISIBLE)
+        } else {
+          views.setProgressBar(R.id.nl_progress, 1000, p, false)
+          views.setViewVisibility(R.id.nl_progress, View.VISIBLE)
+        }
       }
       "landed" -> whenText = if (to != null) "Welcome to $to" else "Landed"
       else -> whenText = "On the way"
