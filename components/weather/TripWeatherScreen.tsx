@@ -1454,7 +1454,7 @@ function Footer({ detail }: { detail: StopDetail }) {
 }
 
 /** the trip's weather in the planner: a small sky with each stop, which opens the full page (Oliver 14 Dec) */
-export function TripWeatherTeaser({ title, stops }: { title: string; stops: WxStopInput[] }) {
+export function TripWeatherTeaser({ title, stops, heading, marginTop = 14 }: { title: string; stops: WxStopInput[]; /** the small caps line at the top (Flights: WEATHER WHEN YOU LAND) */ heading?: string; marginTop?: number }) {
   const [details, setDetails] = useState<Record<string, StopDetail | null>>({});
   useTempUnit();
   const sig = stops.map((s) => `${s.key}@${s.checkIn}-${s.checkOut}`).join('|');
@@ -1478,13 +1478,13 @@ export function TripWeatherTeaser({ title, stops }: { title: string; stops: WxSt
       accessibilityRole="button"
       accessibilityLabel={t('Weather for your trip')}
       accessibilityHint={t('Opens the full forecast')}
-      style={({ pressed }) => ({ marginTop: 14, borderRadius: 22, overflow: 'hidden', opacity: pressed ? 0.85 : 1 })}
+      style={({ pressed }) => ({ marginTop, borderRadius: 22, overflow: 'hidden', opacity: pressed ? 0.85 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] })}
     >
       <SkyBackdrop sky={skyFor(firstHero.code, firstHero.isDay)} />
       <View style={{ padding: 16, gap: 10 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Glyph sf="cloud.sun.fill" ion="partly-sunny" color={SOFT} />
-          <Text style={{ flex: 1, color: SOFT, fontSize: 13, fontWeight: '800', letterSpacing: 0.8 }} numberOfLines={1}>{t('WEATHER FOR YOUR TRIP')}</Text>
+          <Text style={{ flex: 1, color: SOFT, fontSize: 13, fontWeight: '800', letterSpacing: 0.8 }} numberOfLines={1}>{heading ?? t('WEATHER FOR YOUR TRIP')}</Text>
           <Ionicons name="chevron-forward" size={18} color={WHITE} />
         </View>
         {shown.map((s) => {

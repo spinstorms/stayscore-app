@@ -40,7 +40,8 @@ import { setStatusBarStyle } from 'expo-status-bar';
 import { useFocusEffect } from 'expo-router';
 import { tripCardColors } from './trips/tripCardColors';
 import type { Hotel } from '../lib/types';
-import { useStayWeather, weatherLine } from './StayWeather';
+import { StayWeatherLine, useStayWeather, weatherLine } from './StayWeather';
+import { TripWeatherTeaser } from './weather/TripWeatherScreen';
 import { FlightWalletButton } from './WalletPassButton';
 import { addFlightToWallet, flightCanBePass } from '../lib/walletPass';
 import { t } from '../lib/i18n';
@@ -198,6 +199,9 @@ function endDiffs(live: LiveFlight | null, delay: number, known?: number): { dep
 /** "2h 37m", "58m" */
 function span(ms: number): string {
   const m = Math.max(0, Math.round(ms / MIN));
+  // whole days from a week away, days and hours inside that, so it matches the Departs in banner (Oliver 20 Dec: "in 629h 07m" read badly)
+  if (m >= 7 * 1440) return t('{n} days', { n: Math.floor(m / 1440) });
+  if (m >= 1440) return `${Math.floor(m / 1440)}d ${Math.floor((m % 1440) / 60)}h`;
   return m >= 60 ? `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m` : `${m}m`;
 }
 
@@ -624,6 +628,15 @@ function HeroCard({ f, width, mapH, now, noActions, noMap, flat, onClose, closeG
   })();
   const arrWx = useStayWeather(to?.lat, to?.lng, stage === 'past' ? undefined : arrIso, nextIso);
   const arrLine = arrWx ? weatherLine(arrWx) : null;
+  // the landing as a weather stop: the day you land and the next few, labelled with the flight ("TG 917 lands 16:00")
+  const landStop = useMemo<WxStopInput | null>(() => {
+    if (stage === 'past' || !to) return null;
+    const out = new Date(arr + 4 * 24 * 3600 * 1000);
+    const outIso = `${out.getFullYear()}-${String(out.getMonth() + 1).padStart(2, '0')}-${String(out.getDate()).padStart(2, '0')}`;
+    const lands = lt.arriveLocal || clock(arr, f.leg.toCode);
+    return { key: `land-${to.code}-${arrIso}`, name: placeName(f.lt.arrivePlace, to.name, to.code), lat: to.lat, lng: to.lng, checkIn: arrIso, checkOut: outIso, flight: t('{flight} lands {time}', { flight: flightNo || t('Flight'), time: lands }) };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stage === 'past', to?.code, arrIso, flightNo, lt.arriveLocal]);
 
   return (
     <View style={[s.hero, { width }, flat && { borderWidth: 0, borderRadius: 0 }]}>
@@ -706,13 +719,16 @@ function HeroCard({ f, width, mapH, now, noActions, noMap, flat, onClose, closeG
           badge={belt ? { k: 'BELT', v: belt } : live?.arrive.gate ? { k: 'GATE', v: live.arrive.gate } : null}
           last
         />
+        {/* the weather where you land, as the trip planner shows it: sky, icon, big temperature; tap for the full page
+            (Oliver 20 Dec: "why not have the little preview and you can click on it to get more") */}
+        {landStop ? <TripWeatherTeaser title={placeName(f.lt.arrivePlace, to?.name, f.leg.toCode)} stops={[landStop]} heading={t('WEATHER WHEN YOU LAND')} /> : null}
         <View style={s.tiles}>
           {/* seat, plane and booking code always have a space, filled in from the flight's editor in the trip
               (Oliver 14 Dec: "there should be a space for it") */}
           {f.who ? null : <Tile label="SEAT" value={f.leg.seat} empty="Add your seat" onAdd={editLeg} />}
           <Tile label="PLANE" value={f.leg.aircraft ? aircraftName(f.leg.aircraft) : null} empty={editLeg ? 'Add the plane' : 'Shown when known'} onAdd={editLeg} />
           {f.who ? null : <Tile label="BOOKING CODE" value={f.leg.bookingRef} copy empty="Add the code" onAdd={editLeg} />}
-          <Tile label={arrLine ? `WEATHER ON LANDING · ${arrLine.tag.toUpperCase()}` : 'WEATHER'} value={arrLine?.text} />
+          {landStop ? null : <Tile label={arrLine ? `WEATHER ON LANDING · ${arrLine.tag.toUpperCase()}` : 'WEATHER'} value={arrLine?.text} />}
           <Tile label="TIME CHANGE" value={lt.diffLabel && lt.diffLabel !== 'same time' ? lt.diffLabel : null} />
         </View>
 
@@ -864,6 +880,8 @@ function FlightRow({ f, now, selected, onPress }: { f: FlightItem; now: number; 
   const from = airportByCode(f.leg.fromCode);
   const to = airportByCode(f.leg.toCode);
   const title = `${placeName(f.lt.departPlace, from?.name, f.leg.fromCode)} to ${placeName(f.lt.arrivePlace, to?.name, f.leg.toCode)}`;
+  const iso = (ms: number) => { const x = new Date(ms); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
+  const rowWx = useStayWeather(to?.lat, to?.lng, stage === 'past' ? undefined : iso(f.arr), iso(f.arr + 24 * 3600 * 1000));
   return (
     <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [s.row, selected && { backgroundColor: p.TILE, borderRadius: 14, borderBottomColor: 'transparent' }, pressed && { opacity: 0.75 }, stage === 'past' && { opacity: 0.75 }]}>
       <View style={s.until}>
@@ -901,6 +919,8 @@ function FlightRow({ f, now, selected, onPress }: { f: FlightItem; now: number; 
             <Text style={[s.chipTime, { color: arrC }]}>{rlt.arriveLocal || clock(f.arr, f.leg.toCode)}</Text>
           </View>
         </View>
+        {/* the weather where it lands, like the stays in the trip planner (Oliver 20 Dec) */}
+        {stage === 'past' ? null : <StayWeatherLine wx={rowWx} ink={p.INK} sub={p.SUB} size={12.5} />}
       </View>
     </Pressable>
   );
