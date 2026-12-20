@@ -182,6 +182,14 @@ Oliver: "the local time of the origin of the app remains visible at all times." 
 - Checked on the Duo sim Lock Screen: left 00:54, UK now 01:05, lands 02:19 (TEST LO 9285, 39 min late).
 - Fixed: the Lock Screen "Lands in" countdown counted to the timetable landing (02:00) instead of 02:19. Native countdowns now use the moved landing, and the app also moves targetTimestampMs for older cards (OTA).
 - Watch complications: Next leg and Flight board already show the moving plane on the route line plus the time left (Apple's timer views, they move with no app open; delays arrive by the server APNs push over plane messaging Wi-Fi). 1.5.3 adds TimelineEntryRelevance score 100 from 3 h before take-off to 30 min after landing, so the Smart Stack puts the flight first (N190).
-- Version 1.5.3: iOS built locally, uploaded, version created at Apple with What's New in 13 languages (store/i18n-1.5.3), submitted for review on Oliver's "submit it straight away". Android and Wear 1.5.3 to Play internal only (Android production waits for the 1.4.9 review).
+- Version 1.5.3: built and uploaded on all three (iOS build 81 TestFlight, Android and Wear on Play internal) but NOT submitted: sim testing found watch bugs, so 1.5.3 stays TestFlight only and the unsubmitted App Store version was renamed 1.5.4 (What's New in 13 languages, store/i18n-1.5.4).
+- 1.5.4 (N192 to N195, checked on the Ultra 4 sim with TEST BA 9 LHR→BKK and LO 9285 data):
+  - "We're delayed" +60 in the air moves only the landing (18:05 Bangkok · 11:05 UK); the plane keeps its place. The buttons now stay until landing. Same on Wear OS and the phone.
+  - Flight board moves with a watch delay, so Next leg and Flight board always match (green under 15 min, amber 15 to 44, red 45+ on both).
+  - Before take-off Next leg shows the board: "35 min drive · Gate B42 · T5". Landed: "Landed", "Bags: belt 14 · Terminal 1". 45 min after landing it moves on to the hotel ("Welcome to Bangkok", hotel, score, nights); tapping opens the taxi card with the address in Thai. Flights only (no hotel): the board stays.
+  - Flying somewhere other than home shows both clocks: "16:58 BKK" and "09:58 UK" (home = the user's home zone, not always UK).
+  - Plane circle sits 3 pt lower, clear of the airline logo. Other StayOdds complications still draw in the face editor.
+  - Watch app opens on the right page from a cold start; "In 0 days" now reads "Now"/"Tomorrow".
+  - iOS 1.5.4 submitted for App Review (Oliver: "put the latest version without the bugs live"). Android and Wear 1.5.4 to Play internal only.
 - Still to check on real devices: the home clock on a real Lock Screen and watch face on the next trip; Wear OS and Android notification home clock are not in 1.5.3 yet (they show home landing time only).
 - Satellite: sharper free imagery (EOX Sentinel-2 cloudless, Oliver OK'd free non-commercial sources) not done yet.
