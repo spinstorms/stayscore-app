@@ -69,7 +69,7 @@ export function Rise({ i = 0, style, children }: { i?: number; style?: StyleProp
 export function ScreenEnter({ navigation, replayOnFocus = false, children }: { navigation?: { addListener: (e: 'focus', cb: () => void) => () => void }; replayOnFocus?: boolean; children: React.ReactNode }) {
   const still = useReduceMotion();
   const y = useSharedValue(still ? 0 : 34);
-  const o = useSharedValue(still ? 1 : 0);
+  const o = useSharedValue(still ? 1 : 0.35);
   const sc = useSharedValue(still ? 1 : 0.97);
   const first = useRef(true);
   const stillRef = useRef(still);
@@ -82,7 +82,7 @@ export function ScreenEnter({ navigation, replayOnFocus = false, children }: { n
       return;
     }
     y.value = 34;
-    o.value = 0;
+    o.value = 0.35;
     sc.value = 0.97;
     y.value = withSpring(0, { damping: 15, stiffness: 140, mass: 0.9 });
     sc.value = withSpring(1, { damping: 15, stiffness: 140, mass: 0.9 });
