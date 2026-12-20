@@ -6,6 +6,7 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, NativeScrollEvent, NativeSyntheticEvent, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { PressableBounce } from '../../../components/Motion';
 import { Text } from '../../../lib/TText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AroundHotelPanel, AroundHotelPill, mapPlacesFor, useAroundStay } from '../../../components/AroundHotelPanel';
@@ -1152,7 +1153,7 @@ export function WorldMapScreen() {
         </Pressable>
 
         <View style={[styles.actionRow, cardWidth ? { flexWrap: 'nowrap' } : null]}>
-          <Pressable accessibilityRole="button"
+          <PressableBounce scaleTo={0.95} wrapStyle={cardWidth ? { flex: 1 } : { flexGrow: 1, minWidth: 160 }} accessibilityRole="button"
             style={[styles.primaryBtn, cardWidth ? { flex: 1 } : { flexGrow: 1, minWidth: 160, alignItems: 'center', justifyContent: 'center' }]}
             onPress={() => {
               lightImpact();
@@ -1162,9 +1163,9 @@ export function WorldMapScreen() {
             <Text style={styles.primaryBtnText} numberOfLines={1} adjustsFontSizeToFit={Boolean(cardWidth)} minimumFontScale={0.88}>
               {t('Full Breakdown →')}
             </Text>
-          </Pressable>
+          </PressableBounce>
 
-          <Pressable accessibilityRole="button"
+          <PressableBounce scaleTo={0.94} wrapStyle={grow} accessibilityRole="button"
             style={[styles.secondaryBtn, cardTheme.btn, grow]}
             accessibilityLabel={
               t(process.env.EXPO_OS === 'ios' ? 'Open in Apple Maps' : 'Open in Google Maps')
@@ -1173,9 +1174,9 @@ export function WorldMapScreen() {
           >
             <Ionicons name="navigate-outline" size={14} color={cardTheme.icon} />
             <Text style={[styles.secondaryBtnText, cardTheme.btnText]}>{t('Maps')}</Text>
-          </Pressable>
+          </PressableBounce>
 
-          <Pressable accessibilityRole="button"
+          <PressableBounce scaleTo={0.94} wrapStyle={grow} accessibilityRole="button"
             style={[styles.secondaryBtn, cardTheme.btn, grow]}
             onPress={() => {
               lightImpact();
@@ -1185,9 +1186,9 @@ export function WorldMapScreen() {
           >
             <Ionicons name="git-compare-outline" size={14} color={cardTheme.icon} />
             <Text style={[styles.secondaryBtnText, cardTheme.btnText]}>VS</Text>
-          </Pressable>
+          </PressableBounce>
 
-          <Pressable accessibilityRole="button"
+          <PressableBounce scaleTo={0.94} wrapStyle={grow} accessibilityRole="button"
             style={[styles.secondaryBtn, cardTheme.btn, grow, saved && styles.savedBtnActive, saved && cardTheme.saved]}
             onPress={() => handleSavePress(hotel)}
             accessibilityLabel={t(saved ? 'Manage saved trips' : 'Save hotel')}
@@ -1197,7 +1198,7 @@ export function WorldMapScreen() {
               size={15}
               color={saved ? '#E11D48' : cardTheme.icon}
             />
-          </Pressable>
+          </PressableBounce>
         </View>
       </View>
     );
@@ -1322,7 +1323,7 @@ export function WorldMapScreen() {
         const iconBg = saved ? '#E11D48' : isOurs ? '#EA580C' : '#0F766E';
 
         return (
-          <Pressable accessibilityRole="button"
+          <PressableBounce scaleTo={0.97} accessibilityRole="button"
             key={hotel.id}
             onPress={() => {
               setCarouselAnchor({ lat: hotel.lat, lng: hotel.lng });
@@ -1353,7 +1354,7 @@ export function WorldMapScreen() {
               size={15}
               color={active ? '#FF8B5E' : 'rgba(255,255,255,0.45)'}
             />
-          </Pressable>
+          </PressableBounce>
         );
       })}
     </ScrollView>
@@ -1818,7 +1819,7 @@ export function WorldMapScreen() {
                       {active.standout || active.verdict || `${active.location}, ${active.country}`}
                     </Text>
                   </View>
-                  <Pressable accessibilityRole="button"
+                  <PressableBounce scaleTo={0.94} accessibilityRole="button"
                     onPress={() => {
                       lightImpact();
                       router.push({ pathname: '/hotel/[id]', params: { id: active.id } } as never);
@@ -1826,7 +1827,7 @@ export function WorldMapScreen() {
                     style={{ backgroundColor: '#E8501A', borderRadius: 999, paddingHorizontal: 11, paddingVertical: 6 }}
                   >
                     <Text style={{ color: '#FFFFFF', fontSize: 11.5, fontWeight: '800' }}>{t('Details')} →</Text>
-                  </Pressable>
+                  </PressableBounce>
                 </View>
 
                 {quickList.length ? (

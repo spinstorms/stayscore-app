@@ -8,6 +8,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React from 'react';
 import { Image, Pressable, View } from 'react-native';
+import { PressableBounce } from '../Motion';
 import { airlineCode } from '../../lib/aircraft';
 import { AIRLINE_LOGO_ASSETS } from '../../lib/airlineLogoAssets';
 import { flightStatusColor } from '../../lib/flightColors';
@@ -63,7 +64,7 @@ export function TripFlightCard({
             landsAt ? t('lands {time}', { time: landsAt }) : null,
           ].filter(Boolean).join(' · ');
   return (
-    <Pressable
+    <PressableBounce scaleTo={0.97} wrapStyle={style}
       onPress={() => {
         lightImpact();
         router.push({ pathname: '/flights', params: { carrier: leg.carrier || '', date: leg.date || '' } } as never);
@@ -71,7 +72,7 @@ export function TripFlightCard({
       accessibilityRole="button"
       accessibilityLabel={`${label}. ${status}`}
       accessibilityHint={t('Opens the flight details')}
-      style={({ pressed }) => [{ backgroundColor: c.nextBg, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 11, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: pressed ? 0.8 : 1 }, style]}
+      style={({ pressed }) => [{ backgroundColor: c.nextBg, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 11, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: pressed ? 0.8 : 1 }]}
     >
       <View style={{ backgroundColor: '#FFFFFF', borderRadius: 9, height: 34, minWidth: 34, paddingHorizontal: airline ? 8 : 0, alignItems: 'center', justifyContent: 'center' }}>
         {airline ? (
@@ -95,6 +96,6 @@ export function TripFlightCard({
       </View>
       {right}
       <Ionicons name="chevron-forward" size={16} color={c.nextSub} />
-    </Pressable>
+    </PressableBounce>
   );
 }

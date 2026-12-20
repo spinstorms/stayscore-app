@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
+import { PressableBounce } from '../Motion';
 import * as Clipboard from 'expo-clipboard';
 import { readFlightTimer } from '../../lib/flightTimerText';
 import { optionalPackage } from '../../lib/nativeOptional';
@@ -191,7 +192,7 @@ export function NextUpBlock({
     );
     return (
       <View>
-        <Pressable
+        <PressableBounce scaleTo={0.97}
           onPress={() => {
             lightImpact();
             // the planner plans, Flights follows the flight: this opens the flight's card there, with live status,
@@ -208,7 +209,7 @@ export function NextUpBlock({
             {lead}
             {tileBlock}
           </View>
-        </Pressable>
+        </PressableBounce>
         {canReportDelay ? <DelayChips carrier={f.leg.carrier} date={f.leg.date} liveDelay={lt.delayMin || 0} inAir={inAir} arriveMs={lt.arrive?.getTime()} schedArriveMs={planArr} arriveClock={lt.arriveLocal?.split(' ')[0]} /> : null}
       </View>
     );
@@ -224,7 +225,7 @@ export function NextUpBlock({
   const ink = light ? c.ink : c.nextInk;
   const subC = light ? c.sub : c.nextSub;
   return (
-    <Pressable
+    <PressableBounce scaleTo={0.97}
       onPress={() => {
         lightImpact();
         onOpenHotel(h);
@@ -255,7 +256,7 @@ export function NextUpBlock({
         </Text>
       </View>
       {photo ? <Image source={photo} style={{ width: compact ? 48 : 58, height: compact ? 48 : 58, borderRadius: 12 }} contentFit="cover" /> : null}
-    </Pressable>
+    </PressableBounce>
   );
 }
 
@@ -264,7 +265,7 @@ export function NextUpBlock({
 function DelayTrigger({ label, set, light, onPress }: { label: string; set: boolean; light?: boolean; onPress: () => void }) {
   const ink = set ? (light ? '#8A4B00' : '#FBBF24') : light ? '#4A4640' : 'rgba(255,255,255,0.82)';
   return (
-    <Pressable
+    <PressableBounce scaleTo={0.94}
       onPress={() => { lightImpact(); onPress(); }}
       accessibilityRole="button"
       accessibilityHint={t('Lets you set the delay or landing time yourself when the airline hasn’t updated it')}
@@ -272,7 +273,7 @@ function DelayTrigger({ label, set, light, onPress }: { label: string; set: bool
     >
       <Ionicons name={set ? 'time' : 'create-outline'} size={14} color={ink} />
       <Text style={{ color: ink, fontSize: 13, fontWeight: '800' }}>{label}</Text>
-    </Pressable>
+    </PressableBounce>
   );
 }
 
@@ -292,9 +293,9 @@ export function DelayChips({ carrier, date, liveDelay, light, inAir, arriveMs, s
       void setManualLanding(carrier, date, d == null ? null : arriveMs + d * 60000, schedArriveMs).then(() => { bump((x) => x + 1); setOpen(false); });
     };
     const chipA = (label: string, onPress: () => void, strong?: boolean) => (
-      <Pressable key={label} onPress={onPress} accessibilityRole="button" style={{ paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, backgroundColor: strong ? '#FBBF24' : light ? 'rgba(232,140,0,0.12)' : 'rgba(251,191,36,0.16)', borderWidth: 1, borderColor: light ? 'rgba(200,120,0,0.45)' : 'rgba(251,191,36,0.55)' }}>
+      <PressableBounce scaleTo={0.94} key={label} onPress={onPress} accessibilityRole="button" style={{ paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, backgroundColor: strong ? '#FBBF24' : light ? 'rgba(232,140,0,0.12)' : 'rgba(251,191,36,0.16)', borderWidth: 1, borderColor: light ? 'rgba(200,120,0,0.45)' : 'rgba(251,191,36,0.55)' }}>
         <Text style={{ color: strong ? '#1B1A17' : light ? '#8A4B00' : '#FBBF24', fontSize: 13, fontWeight: '800' }}>{label}</Text>
-      </Pressable>
+      </PressableBounce>
     );
     return (
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
@@ -341,9 +342,9 @@ export function DelayChips({ carrier, date, liveDelay, light, inAir, arriveMs, s
   };
   const base = Math.max(mine, liveDelay);
   const chip = (label: string, onPress: () => void, strong?: boolean) => (
-    <Pressable key={label} onPress={onPress} accessibilityRole="button" style={{ paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, backgroundColor: strong ? '#FBBF24' : light ? 'rgba(232,140,0,0.12)' : 'rgba(251,191,36,0.16)', borderWidth: 1, borderColor: light ? 'rgba(200,120,0,0.45)' : 'rgba(251,191,36,0.55)' }}>
+    <PressableBounce scaleTo={0.94} key={label} onPress={onPress} accessibilityRole="button" style={{ paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, backgroundColor: strong ? '#FBBF24' : light ? 'rgba(232,140,0,0.12)' : 'rgba(251,191,36,0.16)', borderWidth: 1, borderColor: light ? 'rgba(200,120,0,0.45)' : 'rgba(251,191,36,0.55)' }}>
       <Text style={{ color: strong ? '#1B1A17' : light ? '#8A4B00' : '#FBBF24', fontSize: 13, fontWeight: '800' }}>{label}</Text>
-    </Pressable>
+    </PressableBounce>
   );
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>

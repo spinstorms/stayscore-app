@@ -4,6 +4,7 @@ import { SymbolView } from 'expo-symbols';
 import { router, Stack } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Easing, FlatList, Linking, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { PressableBounce } from '../Motion';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { lightImpact } from '../../lib/haptics';
 import { t } from '../../lib/i18n';
@@ -485,7 +486,7 @@ function StopCard({ stop, detail, selected, onPress }: { stop: WxStopInput; deta
   const h = detail ? heroOf(detail) : null;
   const sky = skyFor(h?.code ?? 1, h?.isDay ?? true);
   return (
-    <Pressable
+    <PressableBounce scaleTo={0.97}
       onPress={onPress}
       accessibilityRole="button"
       accessibilityState={{ selected }}
@@ -512,7 +513,7 @@ function StopCard({ stop, detail, selected, onPress }: { stop: WxStopInput; deta
           {h ? <Text style={{ color: WHITE, fontSize: 14, fontWeight: '700' }}>{`H:${showTemp(h.hi, false)}  L:${showTemp(h.lo, false)}`}</Text> : null}
         </View>
       </View>
-    </Pressable>
+    </PressableBounce>
   );
 }
 
@@ -750,7 +751,7 @@ function HourlyCard({ detail }: { detail: StopDetail }) {
     <Card title={t('Hourly forecast')} sf="clock" ion="time-outline">
       <View style={{ flexDirection: 'row', gap: 6, marginTop: -2, marginBottom: 10 }}>
         {views.map((v) => (
-          <Pressable
+          <PressableBounce scaleTo={0.94}
             key={v.key}
             onPress={() => {
               lightImpact();
@@ -761,7 +762,7 @@ function HourlyCard({ detail }: { detail: StopDetail }) {
             style={{ paddingHorizontal: 13, paddingVertical: 6, borderRadius: 999, backgroundColor: view === v.key ? 'rgba(255,255,255,0.92)' : 'rgba(255,255,255,0.12)' }}
           >
             <Text style={{ color: view === v.key ? '#1C2442' : WHITE, fontSize: 13.5, fontWeight: '800' }}>{v.label}</Text>
-          </Pressable>
+          </PressableBounce>
         ))}
       </View>
       <Text style={{ color: SOFT, fontSize: 14, fontWeight: '600', marginBottom: 6 }} numberOfLines={1}>{sub}</Text>
@@ -1436,7 +1437,7 @@ function Footer({ detail }: { detail: StopDetail }) {
           ? t('Weather from Open-Meteo. Within 16 days it is the forecast; further off, the average of the last {n} years for these dates.', { n: String(detail.wx.years || 10) })
           : t('Weather from Open-Meteo.')}
       </Text>
-      <Pressable
+      <PressableBounce scaleTo={0.94}
         onPress={() => {
           lightImpact();
           const web = `https://www.google.com/search?q=${encodeURIComponent(`weather ${detail.input.name}`)}`;
@@ -1448,7 +1449,7 @@ function Footer({ detail }: { detail: StopDetail }) {
       >
         <Ionicons name="open-outline" size={15} color={WHITE} />
         <Text style={{ color: WHITE, fontSize: 14, fontWeight: '700' }}>{Platform.OS === 'ios' ? t('More in Weather') : t('More weather for {city}', { city: detail.input.name })}</Text>
-      </Pressable>
+      </PressableBounce>
     </View>
   );
 }
@@ -1470,7 +1471,7 @@ export function TripWeatherTeaser({ title, stops, heading, marginTop = 14 }: { t
   if (!shown.length) return null;
   const firstHero = heroOf(details[shown[0].key] as StopDetail);
   return (
-    <Pressable
+    <PressableBounce scaleTo={0.97} wrapStyle={{ marginTop }}
       onPress={() => {
         lightImpact();
         openTripWeather(title, shown);
@@ -1478,7 +1479,7 @@ export function TripWeatherTeaser({ title, stops, heading, marginTop = 14 }: { t
       accessibilityRole="button"
       accessibilityLabel={t('Weather for your trip')}
       accessibilityHint={t('Opens the full forecast')}
-      style={({ pressed }) => ({ marginTop, borderRadius: 22, overflow: 'hidden', opacity: pressed ? 0.85 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] })}
+      style={({ pressed }) => ({ borderRadius: 22, overflow: 'hidden', opacity: pressed ? 0.85 : 1 })}
     >
       <SkyBackdrop sky={skyFor(firstHero.code, firstHero.isDay)} />
       <View style={{ padding: 16, gap: 10 }}>
@@ -1503,6 +1504,6 @@ export function TripWeatherTeaser({ title, stops, heading, marginTop = 14 }: { t
         })}
         <Text style={{ color: SOFT, fontSize: 12.5, fontWeight: '700' }}>{t('Tap for each hour, sunrise and sunset, wind, UV and an AI summary')}</Text>
       </View>
-    </Pressable>
+    </PressableBounce>
   );
 }

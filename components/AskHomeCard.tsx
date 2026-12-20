@@ -7,6 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { router } from 'expo-router';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { PressableBounce } from './Motion';
 import { t } from '../lib/i18n';
 import { useOnDeviceAI } from '../lib/onDeviceAI';
 import { Text } from '../lib/TText';
@@ -36,15 +37,15 @@ export function AskHomeCard({ onAsk }: { onAsk: (q: string) => void }) {
         <Text style={s.sub}>{ai.available ? t('Matched from StayOdds scores, on this device with {0}', { 0: engine }) : t('Matched from StayOdds scores')}</Text>
         <View style={s.chips}>
           {EXAMPLES.map((q) => (
-            <Pressable key={q} onPress={() => onAsk(t(q))} style={({ pressed }) => [s.chip, pressed && { opacity: 0.7 }]} accessibilityRole="button">
+            <PressableBounce scaleTo={0.97} key={q} onPress={() => onAsk(t(q))} style={({ pressed }) => [s.chip, pressed && { opacity: 0.7 }]} accessibilityRole="button">
               <Text style={s.chipText} numberOfLines={1}>
                 “{t(q)}”
               </Text>
               <Ionicons name="arrow-forward" size={14} color="#fff" />
-            </Pressable>
+            </PressableBounce>
           ))}
           {/* a whole trip from one sentence goes straight to the planner (Oliver 17 Dec 2026: "I don't even know where that is") */}
-          <Pressable
+          <PressableBounce scaleTo={0.97}
             onPress={() => router.push({ pathname: '/plan-like-oliver', params: { q: t('A week in Thailand in March') } } as never)}
             style={({ pressed }) => [s.chip, { backgroundColor: '#E8501A', borderColor: '#E8501A' }, pressed && { opacity: 0.7 }]}
             accessibilityRole="button"
@@ -55,7 +56,7 @@ export function AskHomeCard({ onAsk }: { onAsk: (q: string) => void }) {
               {t('Plan a trip')}: “{t('A week in Thailand in March')}”
             </Text>
             <Ionicons name="arrow-forward" size={14} color="#fff" />
-          </Pressable>
+          </PressableBounce>
         </View>
       </View>
     </View>

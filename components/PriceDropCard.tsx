@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useIsFocused } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { AppState, Pressable, StyleSheet, Switch, View } from 'react-native';
+import { PressableBounce } from './Motion';
 import { t } from '../lib/i18n';
 import { Text } from '../lib/TText';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
@@ -47,7 +48,7 @@ export function PriceDropCards({ hotels, trips = [], onOpenHotel }: { hotels: Ho
           const line = bookedDropLine(w);
           const src = resolveHotelPhotoSource(w.hotelId, h?.thumbnail);
           return (
-            <Pressable
+            <PressableBounce scaleTo={0.97}
               key={watchKey(w)}
               style={styles.card}
               onPress={() => {
@@ -92,12 +93,12 @@ export function PriceDropCards({ hotels, trips = [], onOpenHotel }: { hotels: Ho
               <Pressable accessibilityRole="button" hitSlop={10} onPress={() => markDropSeen(watchKey(w))} accessibilityLabel={t('Dismiss')} style={styles.close}>
                 <Ionicons name="close" size={18} color="#3F5D49" />
               </Pressable>
-            </Pressable>
+            </PressableBounce>
           );
         }
         const src = resolveHotelPhotoSource(w.hotelId, h?.thumbnail);
         return (
-          <Pressable
+          <PressableBounce scaleTo={0.97}
             key={watchKey(w)}
             style={styles.card}
             onPress={() => {
@@ -135,7 +136,7 @@ export function PriceDropCards({ hotels, trips = [], onOpenHotel }: { hotels: Ho
             <Pressable accessibilityRole="button" hitSlop={10} onPress={() => markDropSeen(watchKey(w))} accessibilityLabel={t('Dismiss')} style={styles.close}>
               <Ionicons name="close" size={18} color="#3F5D49" />
             </Pressable>
-          </Pressable>
+          </PressableBounce>
         );
       })}
       {bookedStays.length ? <BookedWatchRow stays={bookedStays} hotels={byId} open={openList} onToggle={() => setOpenList((v) => !v)} /> : null}

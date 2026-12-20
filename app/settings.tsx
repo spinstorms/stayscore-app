@@ -1,6 +1,7 @@
 import { Stack, router } from 'expo-router';
 import React, { useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { PressableBounce } from '../components/Motion';
 import { AILogoRow } from '../components/AILogos';
 import { ORANGE, SettingsGroup, SettingsItem, useSettingsPalette } from '../components/SettingsList';
 import { widgetMakerAvailable } from '../components/WidgetMakerScreen';
@@ -94,7 +95,7 @@ export default function SettingsScreen() {
         contentContainerStyle={{ paddingHorizontal: 16, paddingLeft: 16 + insets.left, paddingRight: 16 + insets.right, paddingTop: 8, paddingBottom: insets.bottom + 40, gap: Platform.OS === 'ios' ? 30 : 24, maxWidth: 720, width: '100%', alignSelf: 'center' }}
       >
         {/* Connect your AI: StayOdds inside ChatGPT, Claude and the rest (Oliver 15 Dec: "easy to connect them and find out what they do") */}
-        <Pressable
+        <PressableBounce scaleTo={0.97}
           onPress={() => router.push('/connect-ai' as never)}
           accessibilityRole="button"
           accessibilityLabel={t('Connect your AI')}
@@ -107,7 +108,7 @@ export default function SettingsScreen() {
             <AILogoRow size={30} style={{ marginTop: 10 }} />
             <Text style={[st.heroLink, { color: isDark ? '#FF7A45' : ORANGE }]}>{t('Set it up in a minute')}</Text>
           </View>
-        </Pressable>
+        </PressableBounce>
 
         <SettingsGroup title={t('General')}>
           <SettingsItem ion="contrast-outline" md="contrast" title={t('Appearance')} value={LOOKS.find((l) => l.k === look)?.label} onPress={() => toggle('look')} chevron={exp('look')} />

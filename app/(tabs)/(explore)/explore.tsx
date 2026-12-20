@@ -11,6 +11,7 @@ import { ActivityIndicator, FlatList, Keyboard, Pressable, RefreshControl, Scrol
 import { Text, TextInput } from '../../../lib/TText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ExploreCardGallery } from '../../../components/ExploreCardGallery';
+import { PressableBounce, Rise } from '../../../components/Motion';
 import { HotelDetailContent } from '../../../components/HotelDetailContent';
 import { HotelQuickActionsModal } from '../../../components/HotelQuickActionsModal';
 import { lazyTab } from '../../../components/LazyTab';
@@ -547,7 +548,7 @@ export function StayOddsHomeScreen() {
   // look ready to tap (a tap on one does nothing, see handleOpenHotel)
   const resultsStale = listSearch !== search;
   const renderResult = (p: { item: Hotel; index: number }) => (
-    <View style={resultsStale ? { opacity: 0.35 } : undefined}>{renderCard(p)}</View>
+    <Rise i={p.index} style={resultsStale ? { opacity: 0.35 } : undefined}>{renderCard(p)}</Rise>
   );
   const renderCard = ({ item: h, index }: { item: Hotel; index: number }) => {
     const o = computeStayOdds(h);
@@ -576,7 +577,7 @@ export function StayOddsHomeScreen() {
     };
 
     return (
-      <Pressable accessibilityRole="button"
+      <PressableBounce scaleTo={0.97} accessibilityRole="button"
         onPress={() => handleOpenHotel(h)}
         onLongPress={handleCardLongPress}
         delayLongPress={320}
@@ -835,7 +836,7 @@ export function StayOddsHomeScreen() {
             </Pressable>
           ) : null}
         </View>
-      </Pressable>
+      </PressableBounce>
     );
   };
 
