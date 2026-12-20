@@ -146,9 +146,14 @@ async function main() {
       }
     }
     if (cfg.build) {
-      const builds = (await api('GET', `/v1/builds?filter[app]=${app.id}&filter[preReleaseVersion.version]=${cfg.version}&sort=-uploadedDate&limit=10`)).data;
-      console.log('builds', builds.map((b) => `${b.attributes.version}:${b.attributes.processingState}`).join(', '));
-      const b = builds.find((x) => x.attributes.version === String(cfg.build) && x.attributes.processingState === 'VALID');
+      // wait up to 40 min for Apple to finish processing a build uploaded just before this run
+      let b;
+      for (let i = 0; i < 80 && !b; i++) {
+        const builds = (await api('GET', `/v1/builds?filter[app]=${app.id}&filter[preReleaseVersion.version]=${cfg.version}&sort=-uploadedDate&limit=10`)).data;
+        console.log('builds', builds.map((x) => `${x.attributes.version}:${x.attributes.processingState}`).join(', '));
+        b = builds.find((x) => x.attributes.version === String(cfg.build) && x.attributes.processingState === 'VALID');
+        if (!b) await new Promise((r) => setTimeout(r, 30000));
+      }
       if (!b) throw new Error(`build ${cfg.build} not VALID yet`);
       await api('PATCH', `/v1/appStoreVersions/${v.id}/relationships/build`, { data: { type: 'builds', id: b.id } });
       console.log('build attached', b.attributes.version);

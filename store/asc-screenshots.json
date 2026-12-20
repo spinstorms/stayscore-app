@@ -1,6 +1,7 @@
 {
-  "mode": "version",
-  "renameFrom": "1.5.3",
+  "mode": "resubmit",
   "version": "1.5.4",
-  "textDir": "store/i18n-1.5.4"
+  "build": 82,
+  "clipFrom": "1.5.0",
+  "submit": true
 }
