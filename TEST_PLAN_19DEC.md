@@ -161,3 +161,14 @@ Oliver (19 Dec): no total redesign. The current Live Activity, Dynamic Island an
 - Live Activity Lock Screen card redesign: mockups in the "StayOdds Live Activity redesign" canvas (plain LOT-style
   columns, straight route line with a moving plane). Needs Oliver's pick, then native work and a next-build row.
 - Lock Screen card / widget weather for connection cities (native).
+
+## 19. 20 Dec 01:00 to 02:00 (Claude Code on the Mac): simulator tests, then 1.5.2
+
+- [x] Flight board buttons say what they did when tapped (Standard map / Satellite map, Saved map / Live map, Screen stays on / can sleep, Following the plane / Whole route), all 12 languages. Sun/moon icon kept (Oliver).
+- [x] Satellite strip downloads on mobile data too (most detailed level on Wi-Fi only) and also once in the air. WAW-LHR is about 0.6 MB.
+- [x] Saved map shows the NASA picture only where it stays sharp; zoomed in further it uses the plain saved map instead of a blur (Oliver: "really low quality").
+- [x] Apple Watch (Ultra sim): delay capped at 180 min, Remove my delay works. FOUND AND FIXED (N187, native): +15/+30/+60 sat in one List row and one tap fired all three (+60 gave 105). Now separate bordered buttons; +60 gives 60. Same fix for Start/Reset on the Flight Timer.
+- [x] iPhone Lock Screen (Duo sim, LO 9285 replay): FOUND AND FIXED. Card showed the timetable (left 00:15, lands 02:00) while the app said 00:54 / 02:19. Three causes: the native update went to `activities.first` (can be an ended card, N188, native); the app compared with its saved copy, not the card (OTA); two server registrations raced (OTA). After the fix: left 00:54, lands 02:19, amber. screenshots/20dec/lock-screen-before.png and lock-screen-fixed.png.
+- [ ] N186 Android round badges on the emulator: compiles; not seen on screen yet.
+- [ ] 1.5.2 built locally and uploaded for testing (iOS TestFlight, Android and Wear internal). Not submitted for review.
+- [ ] Delete the TEST Tromsø trip on the Duo in-app (its card is registered with the server as LO 9285 until it "lands").
