@@ -37,6 +37,7 @@ import {
 } from '../lib/tripBags';
 import { Text, TextInput } from '../lib/TText';
 import { TripFlightCard } from './trips/TripFlightCard';
+import { useSheetTop } from '../lib/useSheetTop';
 import { tripCardColors, type TripCardColors } from './trips/tripCardColors';
 
 const ORANGE = '#E8501A';
@@ -347,9 +348,11 @@ function BagEditor({
   onDelete: (id: string) => void | Promise<void>;
 }) {
   const bg = c.dark ? '#141210' : '#F6F1EA';
+  // Android draws this sheet full screen, under the status bar: Cancel and Save went under the clock (20 Dec)
+  const sheetTop = useSheetTop();
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
-      <KeyboardAvoidingView style={{ flex: 1, backgroundColor: bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={{ flex: 1, backgroundColor: bg, paddingTop: Platform.OS === 'android' ? sheetTop : 0 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         {/* keyed, so each opening starts from the bag as saved */}
         {/* the iPhone Duo's status rail runs down the right edge over full-width sheets: a native safe-area box keeps
             the whole form, Save included, clear of it (Oliver 18 Dec 2026, Save hidden under the rail) */}
