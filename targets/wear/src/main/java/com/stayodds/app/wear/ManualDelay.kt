@@ -76,9 +76,19 @@ object ManualDelay {
                     val want = m.optJSONObject(key(o.optString("flightCode")))?.optInt("minutes", 0) ?: 0
                     // a delay you set only holds until 45 min after the delayed departure, then the flight data takes
                     // over, so it never holds a flight that's gone (Oliver 19 Dec: Next leg stuck on LO 492)
-                    if (o.has("departureEpochMs") && !o.isNull("departureEpochMs") && System.currentTimeMillis() > o.optDouble("departureEpochMs") + (want + 45) * 60_000.0) continue
                     val extra = want - o.optInt("delayMinutes", 0)
                     if (extra <= 0) continue
+                    val nowMs = System.currentTimeMillis()
+                    // already in the air: only the landing moves, so the plane stays put on the line (20 Dec); holds until the new landing
+                    if (o.has("departureEpochMs") && !o.isNull("departureEpochMs") && nowMs >= o.optDouble("departureEpochMs")) {
+                        if (o.has("arrivalEpochMs") && !o.isNull("arrivalEpochMs")) {
+                            if (nowMs > o.optDouble("arrivalEpochMs") + extra * 60_000.0) continue
+                            o.put("arrivalEpochMs", o.optDouble("arrivalEpochMs") + extra * 60_000.0)
+                        }
+                        for (k in listOf("arriveLocal", "arriveHome", "arriveHomeHHMM")) if (o.has(k)) o.put(k, shiftClock(o.opt(k), extra))
+                        o.put("delayMinutes", want)
+                        continue
+                    }
                     for (k in listOf("departureEpochMs", "arrivalEpochMs")) if (o.has(k) && !o.isNull(k)) o.put(k, o.optDouble(k) + extra * 60_000.0)
                     for (k in listOf("departTime", "arriveLocal", "arriveHome", "arriveHomeHHMM")) if (o.has(k)) o.put(k, shiftClock(o.opt(k), extra))
                     o.put("delayMinutes", want)
@@ -86,13 +96,21 @@ object ManualDelay {
             }
             root.optJSONObject("flightBoard")?.let { b ->
                 val want = m.optJSONObject(key(b.optString("flightCode")))?.optInt("minutes", 0) ?: 0
-                val gone = b.has("departEpochMs") && !b.isNull("departEpochMs") && System.currentTimeMillis() > b.optDouble("departEpochMs") + (want + 45) * 60_000.0
                 val extra = want - b.optInt("delayMinutes", 0)
+                val nowMs = System.currentTimeMillis()
+                val dep = if (b.has("departEpochMs") && !b.isNull("departEpochMs")) b.optDouble("departEpochMs") else 0.0
+                val arr = if (b.has("arriveEpochMs") && !b.isNull("arriveEpochMs")) b.optDouble("arriveEpochMs") else 0.0
+                val airborne = dep > 0 && nowMs >= dep
+                val gone = if (airborne) nowMs > arr + maxOf(extra, 0) * 60_000.0 else dep > 0 && nowMs > dep + (want + 45) * 60_000.0
                 if (extra > 0 && !gone) {
-                    if (b.isNull("departWas") || !b.has("departWas")) b.put("departWas", b.opt("departTime"))
                     if (b.isNull("arriveWas") || !b.has("arriveWas")) b.put("arriveWas", b.opt("arriveTime"))
-                    for (k in listOf("departEpochMs", "arriveEpochMs")) if (b.has(k) && !b.isNull(k)) b.put(k, b.optDouble(k) + extra * 60_000.0)
-                    for (k in listOf("departTime", "arriveTime")) if (b.has(k)) b.put(k, shiftClock(b.opt(k), extra))
+                    if (!airborne) {
+                        if (b.isNull("departWas") || !b.has("departWas")) b.put("departWas", b.opt("departTime"))
+                        if (dep > 0) b.put("departEpochMs", dep + extra * 60_000.0)
+                        if (b.has("departTime")) b.put("departTime", shiftClock(b.opt("departTime"), extra))
+                    }
+                    if (arr > 0) b.put("arriveEpochMs", arr + extra * 60_000.0)
+                    if (b.has("arriveTime")) b.put("arriveTime", shiftClock(b.opt("arriveTime"), extra))
                     b.put("delayMinutes", want)
                 }
             }

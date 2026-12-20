@@ -292,6 +292,12 @@ async function takeWatchDelay(): Promise<void> {
     const cache = await load();
     const flight = normaliseFlightNumber(m.flightCode);
     const date = days.find((x) => cache[`${flight}|${x}`]) ?? days[0];
+    // set in the air: only the landing moves (minutes after the timetable landing), the same as the watch does, so the
+    // plane keeps its place on the line everywhere (20 Dec watch sim: +60 in the air sent the plane back to the start)
+    if (m.departureEpochMs && Date.now() >= m.departureEpochMs) {
+      await setManualLanding(m.flightCode, date, m.minutes > 0 ? 1 + m.minutes * 60000 : null, 1);
+      return;
+    }
     await setManualDelay(m.flightCode, date, m.minutes);
   } catch {}
 }

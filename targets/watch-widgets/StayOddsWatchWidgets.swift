@@ -105,7 +105,7 @@ struct WatchComplicationProvider: TimelineProvider {
       entries.append(WatchComplicationEntry(date: now.addingTimeInterval(Double(i) * 1800), snapshot: snap, slot: i))
     }
     // N95: swap exactly at take-off and at landing (flight -> in the air -> your hotel)
-    for d in [snap?.nextLeg?.departureDate, snap?.nextLeg?.arrivalDate].compactMap({ $0 }) where d > now && d < now.addingTimeInterval(6 * 3600) {
+    for d in [snap?.nextLeg?.departureDate, snap?.nextLeg?.arrivalDate, snap?.nextLeg?.arrivalDate?.addingTimeInterval(45 * 60)].compactMap({ $0 }) where d > now && d < now.addingTimeInterval(6 * 3600) {
       entries.append(WatchComplicationEntry(date: d, snapshot: snap, slot: entries.count))
     }
     if let d = snap?.nextLeg?.departureDate, let a = snap?.nextLeg?.arrivalDate { entries += inAirSteps(d, a, now: now, snap: snap, from: entries.count) }
@@ -515,8 +515,18 @@ struct NextLegComplicationView: View {
     // N95: in the air, then the hotel once you've landed (like the folded trip planner)
     if let d = dep, let a = arr, a > d, entry.date >= d, entry.date < a {
       InFlightComplication(leg: leg!, depart: d, arrive: a, at: entry.date)
+    } else if let a = arr, entry.date >= a, entry.date < a.addingTimeInterval(45 * 60), let leg, let b = entry.snapshot?.flightBoard,
+              entry.date < b.expiresDate, b.flightCode.replacingOccurrences(of: " ", with: "") == leg.flightCode.replacingOccurrences(of: " ", with: "") {
+      // just landed: the baggage belt first, the same as Flight board, then your hotel (Oliver 20 Dec: "After the
+      // baggage, it should be hotel directions and information about the hotel")
+      FlightBoardComplicationView(entry: entry)
     } else if let a = arr, entry.date >= a, let stop = entry.snapshot?.upcomingTrip?.stops.first {
-      LandedHotelComplication(stop: stop, place: leg?.arrivePlace ?? leg?.toCode)
+      LandedHotelComplication(stop: stop, place: leg?.arrivePlace ?? leg?.toCode).widgetURL(URL(string: "stayodds-watch://taxi")) // tap: the taxi card, the hotel address for the driver (20 Dec)
+    } else if let b = entry.snapshot?.flightBoard, entry.date < b.expiresDate, let leg,
+              b.flightCode.replacingOccurrences(of: " ", with: "") == leg.flightCode.replacingOccurrences(of: " ", with: "") {
+      // before take-off, Next leg shows the same as Flight board: gate, terminal, boarding, time left, the drive there
+      // (Oliver 20 Dec: both should "say the same thing and show the same thing")
+      FlightBoardComplicationView(entry: entry)
     } else {
       beforeView(leg: leg, left: countdown(to: dep, from: entry.date))
     }
@@ -545,7 +555,7 @@ struct NextLegComplicationView: View {
         }
         Text(leg?.route ?? "Add travel in StayOdds").font(.system(size: 12.5, weight: .bold)).lineLimit(1)
         HStack(spacing: 4) {
-          FitLine(text: [leg?.dateLabel, leg?.departTime, leg?.seat.map { "Seat \($0)" }].compactMap { $0 }.joined(separator: " · "), weight: .semibold)
+          FitLine(text: [leg?.dateLabel, leg?.departTime, leg?.driveMinutes.map { "\($0) min drive" } ?? leg?.seat.map { "Seat \($0)" }].compactMap { $0 }.joined(separator: " · "), weight: .semibold)
             .foregroundStyle(.secondary)
           // home's clock while away, live (1.5.3)
           if let tz = leg?.homeZoneIfAway { Spacer(minLength: 2); HomeClockNow(tz: tz, name: leg?.homeName ?? "Home", size: 12.5) }
@@ -615,7 +625,8 @@ struct InAirComplication: View {
           Text(timerInterval: at...max(at, arrive), countsDown: true).font(.system(size: 11, weight: .bold, design: .rounded)).monospacedDigit().multilineTextAlignment(.trailing).frame(maxWidth: 56)
         }
         // the plane on the route line, where the flight is now (Oliver 19 Dec: "I don't want it stuck and stationary")
-        PlaneTrack(progress: flightProgress(depart, arrive, at: at), tint: tint).frame(height: 13)
+        // a little clear space above it so the plane's circle never touches the airline logo (Oliver 20 Dec)
+        PlaneTrack(progress: flightProgress(depart, arrive, at: at), tint: tint).frame(height: 13).padding(.top, 3)
         // both landing times: where you land, in the status colour, and at home (Oliver 19 Dec)
         HStack(alignment: .firstTextBaseline, spacing: 3) {
           Text(lands).font(.system(size: 17, weight: .black, design: .rounded)).monospacedDigit().foregroundStyle(tint)
@@ -1249,7 +1260,8 @@ struct FlightBoardComplicationView: View {
           }
           Text(b.flightCode).font(.system(size: 11, weight: .black)).foregroundStyle(orange).lineLimit(1)
           Spacer(minLength: 2)
-          Text(status.words).font(.system(size: 11, weight: .heavy)).foregroundStyle(status.color).lineLimit(1).minimumScaleFactor(0.8).widgetAccentable()
+          // just "Landed" here: the belt has the line below to itself
+          Text(stage == .landed ? (status.words.components(separatedBy: " · ").first ?? status.words) : status.words).font(.system(size: 11, weight: .heavy)).foregroundStyle(status.color).lineLimit(1).minimumScaleFactor(0.8).widgetAccentable()
         }
         Text("\(b.fromCode) \(b.departTime ?? "")  →  \(b.toCode) \(b.arriveTime ?? "")")
           .font(.system(size: 13, weight: .bold, design: .rounded)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.8)
@@ -1288,9 +1300,14 @@ struct FlightBoardComplicationView: View {
   private func detail(_ b: WidgetFlightBoard, stage: WidgetFlightBoard.Stage, gate: String?) -> String {
     switch stage {
     case .landed:
-      return [b.arriveTerminal.map { "Terminal \($0)" }, b.hotelName].compactMap { $0 }.joined(separator: " · ")
+      // the baggage belt first and in full: the status chip cut it to "Landed · Be…" (20 Dec watch sim)
+      return [b.baggage.map { "Bags: belt \($0)" }, b.arriveTerminal.map { "Terminal \($0)" }, b.hotelName].compactMap { $0 }.joined(separator: " · ")
     case .boarding, .before:
       let left = countdown(to: b.departDate, from: entry.date).map { "Departs in \($0)" }
+      // on the way: the drive to the airport first (Oliver 20 Dec), the seat makes room for it
+      if stage == .before, let d = b.driveMinutes, d > 0 {
+        return ["\(d) min drive", gate, b.terminal.map { "T\($0)" }, left].compactMap { $0 }.joined(separator: " · ")
+      }
       return [gate, b.terminal.map { "T\($0)" }, left, b.seat.map { "Seat \($0)" }].compactMap { $0 }.joined(separator: " · ")
     case .air:
       return ""

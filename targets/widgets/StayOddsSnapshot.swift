@@ -101,6 +101,8 @@ public struct WidgetFlightSnapshot: Codable, Identifiable, Hashable {
   /// on the watch and widgets (Oliver 20 Dec: "the local time of the origin of the app remains visible at all times")
   public var homeTz: String? = nil
   public var homeAway: Bool? = nil
+  /// 1.5.4: minutes to drive to the departure airport from where the phone is
+  public var driveMinutes: Int? = nil
   public var arrivePlace: String? = nil
   /** real landing moment (only when the flight's times are known), for the Watch flight path */
   public var arrivalEpochMs: Double? = nil
@@ -121,6 +123,8 @@ public struct WidgetFlightSnapshot: Codable, Identifiable, Hashable {
     var s = "Departs \(time)"
     if let from = fromCode, !from.isEmpty { s += " \(from)" }
     if let t = terminal, !t.isEmpty { s += " · T\(t.replacingOccurrences(of: "Terminal ", with: "").replacingOccurrences(of: "T", with: ""))" }
+    // on the way to the airport: how long the drive is (1.5.4, Oliver 20 Dec)
+    if let d = driveMinutes, d > 0, (departureDate ?? .distantPast) > Date() { s += " · \(d) min drive" }
     return s
   }
 
@@ -192,6 +196,8 @@ public struct WidgetFlightBoard: Codable, Hashable {
   public var imageKey: String? = nil
   public var regionKey: String? = nil
   public var demo: Bool? = nil
+  /// 1.5.4: minutes to drive to the departure airport from where the phone is
+  public var driveMinutes: Int? = nil
   public var deepLink: String? = nil
 
   public var departDate: Date { Date(timeIntervalSince1970: departEpochMs / 1000) }

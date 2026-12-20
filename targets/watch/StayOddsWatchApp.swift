@@ -139,15 +139,50 @@ final class WatchDataStore: NSObject, ObservableObject, WCSessionDelegate {
         // a delay you set only holds until the plane has left: 45 minutes after the delayed departure the flight data
         // takes over, so it never holds a flight that's gone (Oliver 19 Dec: LO 492's watch delay kept Next leg off
         // the connection, LO 1285, for the rest of the day)
-        if let d = arr[i]["departureEpochMs"] as? Double, Date().timeIntervalSince1970 * 1000 > d + Double(want + 45) * 60_000 { continue }
+        let nowMs = Date().timeIntervalSince1970 * 1000
         let extra = want - ((arr[i]["delayMinutes"] as? Int) ?? 0)
         guard extra > 0 else { continue }
+        // already in the air: a delay only moves the landing, so the plane stays where it is on the line (20 Dec sim:
+        // +60 in the air moved the take-off too and the plane jumped back to the start). It holds until the new landing.
+        if let d = arr[i]["departureEpochMs"] as? Double, nowMs >= d {
+          if let a = arr[i]["arrivalEpochMs"] as? Double {
+            if nowMs > a + Double(extra) * 60_000 { continue }
+            arr[i]["arrivalEpochMs"] = a + Double(extra) * 60_000
+          }
+          for k in ["arriveLocal", "arriveHome", "arriveHomeHHMM"] { arr[i][k] = shiftClock(arr[i][k], extra) }
+          arr[i]["delayMinutes"] = want
+          continue
+        }
         if let d = arr[i]["departureEpochMs"] as? Double { arr[i]["departureEpochMs"] = d + Double(extra) * 60_000 }
         if let a = arr[i]["arrivalEpochMs"] as? Double { arr[i]["arrivalEpochMs"] = a + Double(extra) * 60_000 }
         for k in ["departTime", "arriveLocal", "arriveHome", "arriveHomeHHMM"] { arr[i][k] = shiftClock(arr[i][k], extra) }
         arr[i]["delayMinutes"] = want
       }
       root[key] = arr
+    }
+    // the Flight board moves with it, so Next leg and Flight board always show the same times and colour (20 Dec)
+    if var b = root["flightBoard"] as? [String: Any], let code = b["flightCode"] as? String {
+      let norm = { (x: String) in x.replacingOccurrences(of: " ", with: "").uppercased() }
+      let legs = ((root["legs"] as? [[String: Any]]) ?? []) + ((root["flights"] as? [[String: Any]]) ?? [])
+      if let id = legs.first(where: { norm(($0["flightCode"] as? String) ?? "") == norm(code) })?["id"] as? String, let want = m[id] {
+        let nowMs = Date().timeIntervalSince1970 * 1000
+        let extra = want - ((b["delayMinutes"] as? Int) ?? 0)
+        let dep = (b["departEpochMs"] as? Double) ?? 0, arrv = (b["arriveEpochMs"] as? Double) ?? 0
+        let airborne = dep > 0 && nowMs >= dep
+        let gone = airborne ? nowMs > arrv + Double(max(extra, 0)) * 60_000 : dep > 0 && nowMs > dep + Double(want + 45) * 60_000
+        if extra > 0 && !gone {
+          if b["arriveWas"] == nil || b["arriveWas"] is NSNull { b["arriveWas"] = b["arriveTime"] }
+          if !airborne {
+            if b["departWas"] == nil || b["departWas"] is NSNull { b["departWas"] = b["departTime"] }
+            b["departEpochMs"] = dep + Double(extra) * 60_000
+            b["departTime"] = shiftClock(b["departTime"], extra)
+          }
+          b["arriveEpochMs"] = arrv + Double(extra) * 60_000
+          b["arriveTime"] = shiftClock(b["arriveTime"], extra)
+          b["delayMinutes"] = want
+          root["flightBoard"] = b
+        }
+      }
     }
     guard let out = try? JSONSerialization.data(withJSONObject: root), let s = String(data: out, encoding: .utf8) else { return raw }
     return s
@@ -346,7 +381,7 @@ struct TripHeaderCard: View {
               .accessibilityLabel("Trip score \(score) percent")
           }
         }
-        Text(trip.daysUntil.map { "In \($0) days · \(trip.stopCount) stop\(trip.stopCount == 1 ? "" : "s")" } ?? "\(trip.stopCount) stop\(trip.stopCount == 1 ? "" : "s")")
+        Text(trip.daysUntil.map { ($0 <= 0 ? "Now" : $0 == 1 ? "Tomorrow" : "In \($0) days") + " · \(trip.stopCount) stop\(trip.stopCount == 1 ? "" : "s")" } ?? "\(trip.stopCount) stop\(trip.stopCount == 1 ? "" : "s")")
           .font(.caption2)
           .foregroundStyle(apricot)
       }
@@ -593,7 +628,7 @@ struct FlightsWatchView: View {
         // N170: "We're delayed" on the Watch, until take-off
         // shown near departure, and always while a delay you set is on, so it can be taken off (Oliver 19 Dec: "no way
         // to remove the delay on the watch if you hit it by mistake")
-        if let next = nextFlight, let dep = next.departureDate, store.manualDelay(for: next) > 0 || (Date() > dep.addingTimeInterval(-3 * 3600) && Date() < dep.addingTimeInterval(3 * 3600)) {
+        if let next = nextFlight, let dep = next.departureDate, store.manualDelay(for: next) > 0 || (Date() > dep.addingTimeInterval(-3 * 3600) && Date() < max(dep.addingTimeInterval(3 * 3600), next.arrivalDate ?? dep)) {
           Section(store.manualDelay(for: next) > 0 ? "Delayed \(store.manualDelay(for: next)) min (yours)" : "Running late? Set a delay") {
             if store.manualDelay(for: next) > 0 {
               Button("Remove my delay", role: .destructive) { store.setManualDelay(0, for: next) }
@@ -905,6 +940,11 @@ struct StayOddsWatchApp: App {
   @State private var page: WatchPage = .trips
   /// when a complication last opened a page (that page wins over "open on the flight")
   @State private var linkedAt = Date.distantPast
+  /// open a page now and once more just after, so a cold start can't drop it
+  private func go(_ p: WatchPage) {
+    page = p
+    DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { page = p }
+  }
 
   var body: some Scene {
     WindowGroup {
@@ -920,22 +960,24 @@ struct StayOddsWatchApp: App {
       .tabViewStyle(.verticalPage)
       // while you're travelling (3 h before a flight leaves until 1 h after it lands) the app opens on the flight, above
       // the hotel (Oliver 19 Dec: "if you're flying, the flight information should be the top")
-      .onAppear { if travelling(store.snapshot) { page = .flights } }
+      // set again a moment later: on a cold start the page view ignores a change made as it appears (20 Dec watch sim:
+      // it opened on Trips mid-flight, and a complication's link to the taxi card landed on Trips)
+      .onAppear { if travelling(store.snapshot) { go(.flights) } }
       .onReceive(NotificationCenter.default.publisher(for: WKApplication.didBecomeActiveNotification)) { _ in
-        if travelling(store.snapshot), Date().timeIntervalSince(linkedAt) > 3 { page = .flights }
+        if travelling(store.snapshot), Date().timeIntervalSince(linkedAt) > 3 { go(.flights) }
       }
       // 1.3.5: the Taxi card complication opens stayodds-watch://taxi (and the clock stayodds-watch://bedside)
       .onOpenURL { url in
         linkedAt = Date()
         switch url.host {
-        case "taxi": page = .taxi
-        case "bedside": page = .bedside
+        case "taxi": go(.taxi)
+        case "bedside": go(.bedside)
         // 1.4.2 complications: Flight board, Passport and Price watch open Flights; Top pick and Head to head the
         // shortlist; Packing the trips
-        case "flights": page = .flights
-        case "shortlist": page = .shortlist
-        case "trips": page = .trips
-        case "nearby": page = .nearby
+        case "flights": go(.flights)
+        case "shortlist": go(.shortlist)
+        case "trips": go(.trips)
+        case "nearby": go(.nearby)
         default: break
         }
       }

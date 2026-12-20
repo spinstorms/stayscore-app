@@ -271,4 +271,5 @@
     <string name="delay_add_a11y">Add %1$d minutes of delay</string>
     <string name="time_at_home">%1$s at home</string>
     <string name="home_now_x">%1$s now</string>
+    <string name="drive_min_x">%1$d min drive</string>
 </resources>

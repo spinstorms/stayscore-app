@@ -249,6 +249,8 @@ export interface WidgetFilmSnapshot {
 
 export interface WidgetFlightSnapshot {
   id: string;
+  /** minutes to drive from where the phone is to the departure airport (1.5.4: watches show it before take-off) */
+  driveMinutes?: number;
   flightCode: string;
   route: string;
   fromCode?: string;
@@ -1349,6 +1351,10 @@ export async function syncWidgetsAndWatch(args: {
         // real drive times to the airports of flights in the next 3 days: Apple Maps on iPhone (traffic included),
         // the free OSRM route on Android; the widget falls back to its distance estimate without them
         lastResolveData.driveMin = await airportDriveMinutes(lastResolveData.legsByTrip, lastResolveData.here).catch(() => ({}));
+        // the same drive times on the flight itself, so both watches show "35 min drive" before take-off (Oliver 20 Dec)
+        const dm = (lastResolveData.driveMin ?? {}) as Record<string, number>;
+        for (const l of [...(snapshot.legs ?? []), ...(snapshot.flights ?? [])]) if (l.fromCode && typeof dm[l.fromCode] === 'number') l.driveMinutes = dm[l.fromCode];
+        if (snapshot.flightBoard && typeof dm[snapshot.flightBoard.fromCode] === 'number') snapshot.flightBoard.driveMinutes = dm[snapshot.flightBoard.fromCode];
         if (recipes.length) snapshot.customWidgets = maker.resolveCustomWidgets(recipes, lastResolveData);
       }
     } catch {

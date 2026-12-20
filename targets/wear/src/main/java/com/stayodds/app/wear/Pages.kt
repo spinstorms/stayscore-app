@@ -286,9 +286,9 @@ fun TravelPage() {
             FlightBoardCard(board, now, homeLanding(same ?: snap.nextLeg(now), board.arriveTime ?: ""))
         }
         else if (next != null) item { FlightPathCard(next, snap.upcomingTrip?.pic?.copy(imageKey = null, photoUrl = null), now) }
-        // "We're delayed" (the Apple Watch's N170), from 3 h before to 3 h after the timetable departure
+        // "We're delayed" (the Apple Watch's N170), from 3 h before take-off until landing (in the air it moves only the landing)
         val dFlight = board?.takeIf { it.isFlight }?.let { it.flightCode to it.departMs } ?: next?.departMs?.let { next.flightCode to it }
-        if (dFlight != null && dFlight.first.isNotBlank() && now > dFlight.second - 3 * 3_600_000L && now < dFlight.second + 3 * 3_600_000L) {
+        if (dFlight != null && dFlight.first.isNotBlank() && now > dFlight.second - 3 * 3_600_000L && now < maxOf(dFlight.second + 3 * 3_600_000L, board?.arriveMs ?: next?.arriveMs ?: 0L)) {
             item { DelayCard(dFlight.first, dFlight.second, board?.delayMinutes ?: 0) }
         }
         item { SectionTitle(t(R.string.flight_timer)) }

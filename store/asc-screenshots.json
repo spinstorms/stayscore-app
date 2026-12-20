@@ -1,7 +1,4 @@
 {
-  "mode": "resubmit",
-  "version": "1.5.3",
-  "build": "81",
-  "clipFrom": "1.5.0",
-  "submit": true
+  "mode": "status",
+  "versions": 2
 }

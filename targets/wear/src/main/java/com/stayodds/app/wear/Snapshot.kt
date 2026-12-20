@@ -123,6 +123,7 @@ data class Leg(
     /** 1.5.3: home's time zone and whether the trip or the watch is on another clock (Oliver 20 Dec: home time always visible) */
     val homeTz: String? = null,
     val homeAway: Boolean? = null,
+    val driveMinutes: Int? = null,
 ) {
     val isFlight get() = mode == "flight"
 
@@ -142,6 +143,9 @@ data class Leg(
             var s = t(R.string.departs_x, time)
             if (!fromCode.isNullOrBlank()) s += " $fromCode"
             if (!terminal.isNullOrBlank()) s += " · T" + terminal.replace("Terminal ", "").replace("T", "")
+            // on the way to the airport: how long the drive is (1.5.4, Oliver 20 Dec)
+            val d = driveMinutes
+            if (d != null && d > 0 && (departMs ?: 0L) > System.currentTimeMillis()) s += " · " + t(R.string.drive_min_x, d)
             return s
         }
 
@@ -510,6 +514,7 @@ data class Snapshot(
             fromCode = o.str("fromCode"), toCode = o.str("toCode"), airlineLogoKey = o.str("airlineLogoKey"),
             aircraftLogoKey = o.str("aircraftLogoKey"), aircraft = o.str("aircraft"),
             homeTz = o.str("homeTz"), homeAway = if (o.has("homeAway")) o.optBoolean("homeAway") else null,
+            driveMinutes = if (o.has("driveMinutes") && !o.isNull("driveMinutes")) o.optInt("driveMinutes") else null,
         )
 
         private fun board(o: JSONObject) = Board(

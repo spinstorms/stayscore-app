@@ -28,6 +28,8 @@ export interface WidgetFlightBoard {
   /** bundled airline_<iata> logo */
   airlineLogoKey?: string;
   fromCode: string;
+  /** minutes to drive from where the phone is to the departure airport (1.5.4: on the watch faces before take-off) */
+  driveMinutes?: number;
   toCode: string;
   fromCity?: string;
   toCity?: string;
