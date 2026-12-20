@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
-import { useImage } from 'expo-image';
+import { Image as ExpoImage, useImage } from 'expo-image';
 import { router, Stack } from 'expo-router';
 import { DelayChips } from './trips/NextUpBlock';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -766,6 +766,28 @@ function flightWeatherStops(flights: FlightItem[], tripId: string): WxStopInput[
   return out.filter((st) => st.checkOut > today);
 }
 
+/** a round button in the folded Duo's rail, inside the sheet's right margin (Oliver 20 Dec, from Flighty: the buttons sit
+ *  in the card's own area and ride up and down with it): white with a hairline edge, like Flighty's X and ... */
+function RailRound({ icon, color, label, onPress, children }: { icon?: keyof typeof Ionicons.glyphMap; color?: string; label: string; onPress: () => void; children?: React.ReactNode }) {
+  const { p } = useFS();
+  return (
+    <Pressable
+      onPress={() => { lightImpact(); onPress(); }}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      hitSlop={6}
+      style={({ pressed }) => ({
+        width: 50, height: 50, borderRadius: 25, alignItems: 'center', justifyContent: 'center',
+        backgroundColor: p.CARD, borderWidth: StyleSheet.hairlineWidth, borderColor: p.dark ? 'rgba(255,255,255,0.18)' : 'rgba(0,0,0,0.16)',
+        shadowColor: '#000', shadowOpacity: p.dark ? 0 : 0.08, shadowRadius: 6, shadowOffset: { width: 0, height: 2 },
+        transform: [{ scale: pressed ? 0.94 : 1 }],
+      })}
+    >
+      {children ?? <Ionicons name={icon!} size={22} color={color ?? p.INK} />}
+    </Pressable>
+  );
+}
+
 /** a round control in the Flights rail */
 /** the trip planner's Android map button: a 46 point round dark pill with a coloured icon (TripsBuilderScreen top row) */
 function Pill({ icon, color, label, onPress, disabled }: { icon: keyof typeof Ionicons.glyphMap; color: string; label: string; onPress: () => void; disabled?: boolean }) {
@@ -843,7 +865,7 @@ function FlightRow({ f, now, selected, onPress }: { f: FlightItem; now: number; 
   const to = airportByCode(f.leg.toCode);
   const title = `${placeName(f.lt.departPlace, from?.name, f.leg.fromCode)} to ${placeName(f.lt.arrivePlace, to?.name, f.leg.toCode)}`;
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [s.row, selected && { borderColor: p.CORAL, borderWidth: 2 }, pressed && { opacity: 0.75 }, stage === 'past' && { opacity: 0.75 }]}>
+    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [s.row, selected && { backgroundColor: p.TILE, borderRadius: 14, borderBottomColor: 'transparent' }, pressed && { opacity: 0.75 }, stage === 'past' && { opacity: 0.75 }]}>
       <View style={s.until}>
         <Text style={[s.untilN, (stage === 'air' || stage === 'landed') && { color }]} numberOfLines={1} adjustsFontSizeToFit>
           {u.n}
@@ -1048,17 +1070,21 @@ const FEATURES: { icon: keyof typeof Ionicons.glyphMap; title: string; body: str
   { icon: 'globe-outline', title: 'Passport', body: 'Your flights for the year: miles, hours, airports and airlines, ready to share as a picture.', tint: '#B9400F' },
 ];
 
-function FeaturesButton() {
+function FeaturesButton({ round }: { round?: boolean } = {}) {
   const { s, p } = useFS();
   const [open, setOpen] = useState(false);
   const { hinge } = useFoldablePosture();
   const list = FEATURES.filter((x) => !(x.ios && Platform.OS !== 'ios')).sort((a, b) => (hinge ? Number(!!b.fold) - Number(!!a.fold) : Number(!!a.fold) - Number(!!b.fold)));
   return (
     <>
-      <Pressable onPress={() => { lightImpact(); setOpen(true); }} accessibilityRole="button" accessibilityLabel={t('What Flights can do')} style={({ pressed }) => [s.featBtn, pressed && { opacity: 0.7 }]}>
-        <Ionicons name="sparkles" size={15} color={p.CORAL} />
-        <Text style={s.featBtnText}>What it can do</Text>
-      </Pressable>
+      {round ? (
+        <RailRound icon="sparkles" color={p.CORAL} label={t('What Flights can do')} onPress={() => setOpen(true)} />
+      ) : (
+        <Pressable onPress={() => { lightImpact(); setOpen(true); }} accessibilityRole="button" accessibilityLabel={t('What Flights can do')} style={({ pressed }) => [s.featBtn, pressed && { opacity: 0.7 }]}>
+          <Ionicons name="sparkles" size={15} color={p.CORAL} />
+          <Text style={s.featBtnText}>What it can do</Text>
+        </Pressable>
+      )}
       <Modal visible={open} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setOpen(false)}>
         <SafeAreaView edges={['right', 'left']} mode="padding" style={{ flex: 1, backgroundColor: p.BG }}>
           <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 40 }}>
@@ -1894,8 +1920,15 @@ export default function FlightsScreen({ openCarrier, openDate, openTab }: { open
   const peekRef = useRef(0);
   const sheetAt = useRef(0);
   const sheetBase = useRef(0);
+  // folded Duo rail: the bottom buttons stop taking taps once the sheet has pushed them away (they fade out)
+  const duoPushRef = useRef(1e6);
+  const [railHidden, setRailHidden] = useState(false);
   useEffect(() => {
-    const id = sheetY.addListener(({ value }) => (sheetAt.current = value));
+    const id = sheetY.addListener(({ value }) => {
+      sheetAt.current = value;
+      const hide = value > duoPushRef.current + 25;
+      setRailHidden((h) => (h === hide ? h : hide));
+    });
     return () => sheetY.removeListener(id);
   }, [sheetY]);
   const snapSheet = useCallback((low: boolean) => {
@@ -1959,6 +1992,9 @@ export default function FlightsScreen({ openCarrier, openDate, openTab }: { open
   // wide screens (the open Duo, iPad, Fold, landscape): two columns that use the whole width (Oliver 13 Dec: "a huge
   // amount of black space at the side ... a waste of space")
   const wide = avail >= 820;
+  // folded iPhone Duo: our own rail inside the sheet's right margin, riding with it, instead of the system's header Back
+  // and bottom toolbar, which stayed put while the sheet moved (Oliver 20 Dec, from Flighty)
+  const duoRail = IOS && !WEB && !!sideBar && !wide;
   const pad = 16;
   const leftW = wide ? Math.round(Math.min(500, Math.max(360, avail * 0.42))) : avail - pad * 2;
   const rightW = wide ? avail - leftW - pad * 3 + sideBar : avail - pad * 2;
@@ -1983,7 +2019,7 @@ export default function FlightsScreen({ openCarrier, openDate, openTab }: { open
       )}
       <Text style={[s.title, { flexShrink: 1 }]} numberOfLines={1} adjustsFontSizeToFit>My Flights</Text>
       <View style={{ flex: 1 }} />
-      <FeaturesButton />
+      {duoRail ? null : <FeaturesButton />}
     </View>
   );
 
@@ -2032,8 +2068,8 @@ export default function FlightsScreen({ openCarrier, openDate, openTab }: { open
   const lists = (
     <>
       {live.length ? (
-        <View style={{ marginTop: 22, gap: 10 }}>
-          <Text style={s.section}>COMING UP</Text>
+        <View style={{ marginTop: 20, gap: 2 }}>
+          <Text style={[s.section, { marginBottom: 4 }]}>{t('Coming up')}</Text>
           {live.map((f, i) => (
             <React.Fragment key={f.key}>
               {i > 0 ? <Connection a={live[i - 1]} b={f} /> : null}
@@ -2043,8 +2079,8 @@ export default function FlightsScreen({ openCarrier, openDate, openTab }: { open
         </View>
       ) : null}
       {past.length ? (
-        <View style={{ marginTop: 22, gap: 10 }}>
-          <Text style={s.section}>FLOWN</Text>
+        <View style={{ marginTop: 20, gap: 2 }}>
+          <Text style={[s.section, { marginBottom: 4 }]}>{t('Flown')}</Text>
           {past.map((f) => (
             <React.Fragment key={f.key}>{swipeRow(f, <FlightRow f={f} now={now} selected={hero?.key === f.key} onPress={() => (!WEB ? pickFlight(f.key) : setPick(f.key))} />)}</React.Fragment>
           ))}
@@ -2175,6 +2211,10 @@ export default function FlightsScreen({ openCarrier, openDate, openTab }: { open
       : { x: 24, y: top + 12, w: winW - 88, h: Math.max(160, listTop - top - 40) };
     const sheet = null;
     const sheetBottom = wide ? panelBottom : 34;
+    // folded Duo rail: the sheet offset at which its top two buttons (Back or X, What it can do) reach the bottom group
+    const duoBottomN = hero && tab !== 'passport' ? (hero.who ? 0 : 1) + 1 + (!hero.who && flightCanBePass(hero.leg) ? 1 : 0) : 0;
+    const duoPushAt = winH - sheetBottom - 18 - (duoBottomN * 50 + Math.max(0, duoBottomN - 1) * 12) - (listTop + 16 + 112 + 12);
+    duoPushRef.current = duoPushAt;
     // light mode: pale glass with black icons, dark mode: white icons (Oliver 14 Dec, from Flighty in daylight)
     const railBtn = { tintColor: wide || p.dark ? '#FFFFFF' : '#1B1714' };
     const openPlanner = () => {
@@ -2282,12 +2322,12 @@ export default function FlightsScreen({ openCarrier, openDate, openTab }: { open
             {/* the handle: pull down to put the card away, or tap the cross */}
             {/* on the Duo the strip is tall enough to hold the X, so the X never sits over the card as it scrolls (it
                 covered the GATE badge, Oliver 19 Dec) */}
-            <View {...(wide ? pan : sheetPan).panHandlers} style={{ paddingTop: 8, paddingBottom: 2, alignItems: 'center', minHeight: sideBar ? 66 : undefined }}>
+            <View {...(wide ? pan : sheetPan).panHandlers} style={{ paddingTop: 8, paddingBottom: 2, alignItems: 'center', minHeight: sideBar && !duoRail ? 66 : undefined }}>
               <View style={{ width: 44, height: 5, borderRadius: 3, backgroundColor: p.LINE }} />
             </View>
             {/* iPhone Duo: the card's X stands in line with the rail's buttons, the same size, at the card's top
                 (Oliver 14 Dec: "in alignment with the others, the same size, not next to the airline logo") */}
-            {sideBar ? (
+            {sideBar && !duoRail ? (
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={t('Close the flight')}
@@ -2310,7 +2350,34 @@ export default function FlightsScreen({ openCarrier, openDate, openTab }: { open
         )}
         {/* the same rail as the trip planner (Oliver 14 Dec: "make it look the same as the trip planner"): the
             system's own glass buttons on iPhone, Back first; a matching rail on Android */}
-        {!hero ? null : IOS ? (
+        {duoRail ? (
+          <>
+            {/* no system header or toolbar here: their Back and buttons stayed put while the sheet moved */}
+            <Stack.Screen options={{ headerShown: false }} />
+            {/* top: Back (or X with a flight open) and What it can do, at the sheet's top corner, moving with it */}
+            <Animated.View pointerEvents="box-none" style={{ position: 'absolute', zIndex: 20, left: winW - Math.round(sideBar / 2) - 28, top: listTop + 16, gap: 12, transform: [{ translateY: sheetY }] }}>
+              {cardOpen ? (
+                <RailRound icon="close" label={t('Close the flight')} onPress={() => showCard(false)} />
+              ) : (
+                <RailRound icon="chevron-back" label={t('Back')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
+              )}
+              <FeaturesButton round />
+            </Animated.View>
+            {/* bottom: the trip, its weather and Wallet, at the sheet's bottom corner */}
+            {hero && tab !== 'passport' ? (
+              // pushed down out of the way when the sheet comes down into their space, so they never sit on the top two
+              <Animated.View pointerEvents={railHidden ? 'none' : 'box-none'} style={{ position: 'absolute', zIndex: 20, left: winW - Math.round(sideBar / 2) - 28, bottom: sheetBottom + 18, gap: 12, opacity: sheetY.interpolate({ inputRange: [duoPushAt, duoPushAt + 50], outputRange: [1, 0], extrapolate: 'clamp' }), transform: [{ translateY: sheetY.interpolate({ inputRange: [duoPushAt, duoPushAt + 2000], outputRange: [0, 2000], extrapolateLeft: 'clamp' }) }] }}>
+                {hero.who ? null : <RailRound icon="briefcase-outline" label={t('Open this trip in the trip planner')} onPress={openPlanner} />}
+                <RailRound icon="partly-sunny-outline" label={t('Weather for this trip')} onPress={openWeather} />
+                {!hero.who && flightCanBePass(hero.leg) ? (
+                  <RailRound label={t('Add this flight to Apple Wallet')} onPress={addWallet}>
+                    {walletImg ? <ExpoImage source={walletImg} style={{ width: 26, height: 26 }} tintColor={p.INK} contentFit="contain" /> : <Ionicons name="wallet-outline" size={22} color={p.INK} />}
+                  </RailRound>
+                ) : null}
+              </Animated.View>
+            ) : null}
+          </>
+        ) : !hero ? null : IOS ? (
           <Stack.Toolbar placement={wide ? "left" : "bottom"} tintColor="#FFFFFF">
             {/* the bottom toolbar keeps the system's own Back above it; the left one replaces it, so Back goes first */}
             {/* no Back on the open phone and no X here: the suitcase goes to the trip, a swipe from the edge goes back,
@@ -2425,37 +2492,37 @@ function mk(p: Pal) {
   featGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 18 },
   featTile: { flexGrow: 1, flexBasis: 280, backgroundColor: p.CARD, borderRadius: 20, padding: 16, borderWidth: 1, borderColor: p.LINE, gap: 6 },
   featIcon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  featTitle: { color: p.INK, fontSize: 16, fontWeight: '900', marginTop: 6 },
+  featTitle: { color: p.INK, fontSize: 16, fontWeight: '700', marginTop: 6 },
   featBody: { color: p.SUB, fontSize: 14, fontWeight: '600', lineHeight: 21 },
   seg: { flexDirection: 'row', backgroundColor: p.TILE, borderRadius: 14, padding: 4, marginBottom: 14 },
   segBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, paddingVertical: 10, borderRadius: 11 },
   segOn: { backgroundColor: p.CARD, shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } },
-  segText: { color: p.SUB, fontSize: 14, fontWeight: '800' },
+  segText: { color: p.SUB, fontSize: 14, fontWeight: '600' },
   logRoute: { color: 'rgba(255,255,255,0.7)', fontSize: 11.5, fontWeight: '900', letterSpacing: 1, marginBottom: 10 },
   logFoot: { color: 'rgba(255,255,255,0.55)', fontSize: 10.5, fontWeight: '900', letterSpacing: 1.4, marginTop: 18, fontFamily: MONO },
   tagPill: { alignSelf: 'flex-start', borderWidth: 1.5, borderColor: '#FCD34D', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 },
   tagText: { color: '#FCD34D', fontSize: 11, fontWeight: '900', letterSpacing: 1 },
   until: { width: 58, alignItems: 'center', justifyContent: 'center' },
-  untilN: { color: p.INK, fontSize: 24, fontWeight: '900', letterSpacing: -0.5 },
-  untilU: { color: p.SUB, fontSize: 10, fontWeight: '900', letterSpacing: 0.8 },
-  rowTitle: { color: p.INK, fontSize: 16, fontWeight: '900', letterSpacing: -0.3 },
+  untilN: { color: p.INK, fontSize: 24, fontWeight: '600', letterSpacing: -0.5 },
+  untilU: { color: p.SUB, fontSize: 10, fontWeight: '600', letterSpacing: 0.6 },
+  rowTitle: { color: p.INK, fontSize: 15.5, fontWeight: '600', letterSpacing: -0.2 },
   timeChip: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  chipCode: { color: p.SUB, fontSize: 13.5, fontWeight: '800' },
-  chipTime: { fontSize: 14.5, fontWeight: '900', fontVariant: ['tabular-nums'] },
+  chipCode: { color: p.SUB, fontSize: 13, fontWeight: '500' },
+  chipTime: { fontSize: 14, fontWeight: '600', fontVariant: ['tabular-nums'] },
   conn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 26, marginVertical: -2 },
   connLine: { position: 'absolute', left: 42, top: -10, bottom: -10, width: 2 },
-  heroTitle: { color: p.INK, fontSize: 22, fontWeight: '900', letterSpacing: -0.6, marginTop: 2 },
+  heroTitle: { color: p.INK, fontSize: 22, fontWeight: '700', letterSpacing: -0.4, marginTop: 2 },
   banner: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginTop: 16, borderRadius: 18, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 12 },
-  bannerTitle: { fontSize: 16, fontWeight: '900' },
+  bannerTitle: { fontSize: 16, fontWeight: '700' },
   bannerSub: { color: p.INK, fontSize: 13, fontWeight: '700', marginTop: 2, opacity: 0.85 },
   bannerBig: { fontSize: 22, fontWeight: '900' },
   arcCode: { position: 'absolute', bottom: -4, color: p.SUB, fontSize: 12, fontWeight: '900', letterSpacing: 0.8 },
   leg: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: p.LINE },
   legPlace: { color: p.SUB, fontSize: 13.5, fontWeight: '700' },
-  legTime: { fontSize: 30, fontWeight: '900', letterSpacing: -1, fontVariant: ['tabular-nums'] },
+  legTime: { fontSize: 30, fontWeight: '700', letterSpacing: -0.6, fontVariant: ['tabular-nums'] },
   badge: { minWidth: 76, alignItems: 'center', backgroundColor: '#E8501A', borderRadius: 14, paddingHorizontal: 10, paddingVertical: 8 },
   badgeK: { color: 'rgba(255,255,255,0.85)', fontSize: 10.5, fontWeight: '900', letterSpacing: 1 },
-  badgeV: { color: '#FFFFFF', fontSize: 20, fontWeight: '900' },
+  badgeV: { color: '#FFFFFF', fontSize: 20, fontWeight: '700' },
   glowCard: { borderRadius: 26, padding: 20, overflow: 'hidden' },
   glow: { position: 'absolute', width: 340, height: 340, borderRadius: 170, opacity: 0.7 },
   logTitle: { color: '#FFFFFF', fontSize: 17, fontWeight: '900', letterSpacing: 1.2 },
@@ -2470,9 +2537,9 @@ function mk(p: Pal) {
   longNote: { color: 'rgba(214,226,255,0.85)', fontSize: 14, fontWeight: '700', marginTop: 4 },
   longBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 16, backgroundColor: 'rgba(255,255,255,0.14)', borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' },
   longBtnText: { color: '#FFFFFF', fontSize: 14.5, fontWeight: '800' },
-  addBar: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: p.CARD, borderRadius: 18, padding: 12, borderWidth: 1, borderColor: p.LINE },
-  addPlus: { width: 38, height: 38, borderRadius: 19, backgroundColor: '#E8501A', alignItems: 'center', justifyContent: 'center' },
-  addTitle: { color: p.INK, fontSize: 14.5, fontWeight: '900' },
+  addBar: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingHorizontal: 4, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: p.LINE },
+  addPlus: { width: 32, height: 32, borderRadius: 16, backgroundColor: '#E8501A', alignItems: 'center', justifyContent: 'center' },
+  addTitle: { color: p.CORAL, fontSize: 15, fontWeight: '600' },
   famSheet: { width: '100%', maxWidth: 460, borderRadius: 26, padding: 20, borderWidth: 1 },
   famLabel: { color: p.SUB, fontSize: 11.5, fontWeight: '900', letterSpacing: 0.8, marginTop: 14, marginBottom: 6 },
   famInput: { borderWidth: 1, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, fontSize: 16, fontWeight: '700' },
@@ -2483,14 +2550,14 @@ function mk(p: Pal) {
   chipText: { color: p.SUB, fontSize: 14.5, fontWeight: '800' },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 14 },
   back: { width: 38, height: 38, borderRadius: 19, backgroundColor: p.TILE, alignItems: 'center', justifyContent: 'center' },
-  title: { color: p.INK, fontSize: 26, fontWeight: '900', letterSpacing: -0.6 },
+  title: { color: p.INK, fontSize: 25, fontWeight: '700', letterSpacing: -0.4 },
   hero: { backgroundColor: p.CARD, borderRadius: 26, overflow: 'hidden', borderWidth: 1, borderColor: p.LINE },
   panel: { backgroundColor: p.BG, borderRadius: 30, overflow: 'hidden', shadowColor: '#000', shadowOpacity: 0.28, shadowRadius: 18, shadowOffset: { width: 0, height: 6 }, elevation: 10 },
   rail: { position: "absolute", width: 46, paddingVertical: 6, gap: 4, borderRadius: 23, backgroundColor: "rgba(28,24,22,0.82)", borderWidth: StyleSheet.hairlineWidth, borderColor: "rgba(255,255,255,0.18)", alignItems: "center", shadowColor: "#000", shadowOpacity: 0.3, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 8 },
   heroBody: { padding: 18 },
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   flightNo: { color: p.INK, fontSize: 17, fontWeight: '900', letterSpacing: -0.3 },
-  small: { color: p.SUB, fontSize: 13, fontWeight: '600' },
+  small: { color: p.SUB, fontSize: 12.5, fontWeight: '400' },
   statusPill: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, borderWidth: 1, paddingHorizontal: 11, paddingVertical: 6 },
   statusDot: { width: 8, height: 8, borderRadius: 4 },
   statusText: { fontSize: 13, fontWeight: '800' },
@@ -2509,7 +2576,7 @@ function mk(p: Pal) {
   tile: { backgroundColor: p.TILE, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10, minWidth: '30%', flexGrow: 1 },
   tileLabel: { color: p.SUB, fontSize: 11, fontWeight: '800', letterSpacing: 0.8 },
   tileEmpty: { fontSize: 15, fontWeight: '800' },
-  tileValue: { color: p.INK, fontSize: 17, fontWeight: '900', marginTop: 2 },
+  tileValue: { color: p.INK, fontSize: 17, fontWeight: '700', marginTop: 2 },
   actions: { flexDirection: 'row', gap: 8, marginTop: 8 },
   action: { flex: 1, gap: 2, backgroundColor: p.CARD, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 11, borderWidth: 1, borderColor: p.LINE },
   actionText: { color: p.INK, fontSize: 14.5, fontWeight: '800', marginTop: 8 },
@@ -2517,14 +2584,14 @@ function mk(p: Pal) {
   stat: { flex: 1, backgroundColor: p.CARD, borderRadius: 18, paddingVertical: 14, paddingHorizontal: 10, borderWidth: 1, borderColor: p.LINE },
   statValue: { color: p.CORAL, fontSize: 20, fontWeight: '900' },
   statLabel: { color: p.SUB, fontSize: 10.5, fontWeight: '800', letterSpacing: 0.8, marginTop: 2 },
-  section: { color: p.SUB, fontSize: 13, fontWeight: '900', letterSpacing: 1.4, marginLeft: 4 },
-  row: { flexDirection: 'row', gap: 14, backgroundColor: p.CARD, borderRadius: 20, padding: 14, borderWidth: 1, borderColor: p.LINE },
+  section: { color: p.INK, fontSize: 18, fontWeight: '700', letterSpacing: -0.2, marginLeft: 4 },
+  row: { flexDirection: 'row', gap: 14, backgroundColor: p.BG, paddingVertical: 12, paddingHorizontal: 6, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: p.LINE },
   date: { width: 52, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(232,80,26,0.16)', borderRadius: 14, paddingVertical: 8 },
   dateMon: { color: p.CORAL, fontSize: 11, fontWeight: '900', letterSpacing: 1 },
   dateDay: { color: p.INK, fontSize: 20, fontWeight: '900', lineHeight: 28 },
   dateWk: { color: p.SUB, fontSize: 10.5, fontWeight: '800', letterSpacing: 0.8 },
   rowFlight: { color: p.INK, fontSize: 14, fontWeight: '900' },
-  rowStatus: { fontSize: 12.5, fontWeight: '800' },
+  rowStatus: { fontSize: 12.5, fontWeight: '600' },
   rowRoute: { color: p.INK, fontSize: 18, fontWeight: '900', letterSpacing: -0.5 },
   rowTimes: { color: p.SAND, fontSize: 14, fontWeight: '800', fontVariant: ['tabular-nums'] },
   mapPill: { backgroundColor: p.CARD, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 3, borderWidth: 1, borderColor: p.LINE },
@@ -2535,7 +2602,7 @@ function mk(p: Pal) {
   mapChipText: { color: p.INK, fontSize: 12.5, fontWeight: '800' },
   mapFade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 40, backgroundColor: 'rgba(23,21,19,0.35)' },
   empty: { alignItems: 'center', gap: 10, backgroundColor: p.CARD, borderRadius: 24, padding: 26, borderWidth: 1, borderColor: p.LINE },
-  emptyTitle: { color: p.INK, fontSize: 17, fontWeight: '900' },
+  emptyTitle: { color: p.INK, fontSize: 17, fontWeight: '700' },
   emptyBtn: { marginTop: 6, backgroundColor: p.CORAL, borderRadius: 999, paddingHorizontal: 18, paddingVertical: 10 },
   emptyBtnText: { color: '#1B0F08', fontWeight: '900', fontSize: 13.5 },
 });
