@@ -190,10 +190,8 @@ function endDiffs(live: LiveFlight | null, delay: number, known?: number): { dep
   // the same rule as the times shown (applyLiveTimes): once a flight has taken off late it can make up about 20
   // minutes in the air, not more, so a stale "early" estimate can't win (Oliver 19 Dec, LO 1285: off 39 min late,
   // the page said "LHR 21:37 · 23m Early")
-  const tookOff = !!live?.depart.actual || !!live?.depart.runway || live?.flightStatus === 'active';
-  if (tookOff && live?.flightStatus !== 'landed' && depDiff - 20 > arrDiff) arrDiff = depDiff - 20;
-  // and if the timetable says a long way early while the flight left late, the estimate is out of date: never "early"
-  if (tookOff && depDiff >= 15 && arrDiff < 0) arrDiff = Math.max(0, depDiff - 20);
+  // Before take-off too, once it leaves 15+ min late (same as applyLiveTimes and the server, one arrival time everywhere)
+  if (live?.flightStatus !== 'landed' && depDiff >= 15) arrDiff = Math.max(arrDiff, depDiff - 20, 0);
   return { depDiff, arrDiff };
 }
 

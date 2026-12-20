@@ -485,7 +485,8 @@ export function applyLiveTimes(lt: LegTimes, l: LiveFlight | null): LiveLegTimes
   if (l.flightStatus !== 'landed' && arrSched && dDelay >= 15) {
     const mins = (c: string) => { const [h, m] = c.split(':').map(Number); return h * 60 + m; };
     const estLate = arrTarget ? ((((mins(arrTarget) - mins(arrSched)) % 1440) + 2160) % 1440) - 720 : 0;
-    if (dDelay - 20 > estLate) arrTarget = shiftClock(arrSched, dDelay - 20) ?? arrTarget;
+    const floor = Math.max(0, dDelay - 20); // never early after leaving late
+    if (floor > estLate) arrTarget = floor ? shiftClock(arrSched, floor) ?? arrTarget : arrSched;
   }
   const aMove = arrTarget && !lt.estimated ? moveBy(arrTarget, lt.arriveLocal) : 0;
   if (aMove && lt.arriveLocal) {
