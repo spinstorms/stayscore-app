@@ -748,13 +748,18 @@ private struct PlaneBar: View {
     GeometryReader { g in
       ZStack(alignment: .leading) {
         Capsule().fill(Color.white.opacity(0.28)).frame(height: 4)
-        Capsule().fill(LiveBrand.coral).frame(width: max(4, g.size.width * m.progress), height: 4)
-        Image(systemName: "airplane").font(.system(size: 12, weight: .black)).foregroundStyle(.white)
-          .offset(x: min(g.size.width - 14, max(0, g.size.width * m.progress - 7)))
+        // the plane as its own badge at the end of the flown line, in the flight colour (Oliver 20 Dec)
+        Capsule().fill(m.statusColor).frame(width: max(0, min(g.size.width - 20, g.size.width * m.progress - 10) - 3), height: 4)
+        ZStack {
+          Circle().fill(Color.black).frame(width: 22, height: 22)
+          Circle().fill(m.statusColor).frame(width: 18, height: 18)
+          Image(systemName: "airplane").font(.system(size: 11, weight: .bold)).foregroundStyle(.white)
+        }
+        .offset(x: min(g.size.width - 22, max(0, g.size.width * m.progress - 11)))
       }
-      .frame(height: 14)
+      .frame(height: 22)
     }
-    .frame(height: 14)
+    .frame(height: 22)
   }
 }
 
@@ -1070,20 +1075,28 @@ private struct CheckInLockScreen: View {
 private struct JTile<V: View>: View {
   let label: String
   let value: V
+  /// where the tile sits in its column: the island lines its outer tiles up under the airports above (Oliver 20 Dec:
+  /// "UK now ... surely it should be under the BKK arrival time")
+  var align: HorizontalAlignment = .leading
   /// Oliver 10 Dec: the held-open island is the Lock Screen card, so it uses this same tile, a little tighter, on black
   @Environment(\.jIsland) private var island
-  init(_ label: String, @ViewBuilder value: () -> V) { self.label = label; self.value = value() }
+  init(_ label: String, align: HorizontalAlignment = .leading, @ViewBuilder value: () -> V) { self.label = label; self.align = align; self.value = value() }
+  private var frameAlign: Alignment { align == .trailing ? .trailing : align == .center ? .center : .leading }
   var body: some View {
-    VStack(alignment: .leading, spacing: island ? 0 : 1) {
+    VStack(alignment: align, spacing: island ? 0 : 1) {
       // plain columns, no line and no boxes, like an airline's own card: no shaded boxes (Oliver 19 Dec, LOT's
       // "DEPARTS 20:15 · TERM A · GATE 15N" looks much better than grey tiles)
       Text(label.uppercased()).font(.system(size: 11, weight: .heavy)).kerning(0.6).foregroundStyle(LiveBrand.sand)
         .lineLimit(1).minimumScaleFactor(0.8)
       value
         .font(.system(size: island ? 15 : 20, weight: .black, design: .rounded)).monospacedDigit()
+        // a live clock or timer reserves room for its widest value, so it is pushed to the tile's edge too, or "02:51"
+        // stopped short of the right edge under BKK
+        .multilineTextAlignment(align == .trailing ? .trailing : align == .center ? .center : .leading)
+        .frame(maxWidth: .infinity, alignment: frameAlign)
         .lineLimit(1).minimumScaleFactor(0.6)
     }
-    .frame(maxWidth: .infinity, alignment: .leading)
+    .frame(maxWidth: .infinity, alignment: frameAlign)
     .padding(.vertical, island ? 1 : 2)
     .fixedSize(horizontal: false, vertical: true)
   }
@@ -1115,9 +1128,11 @@ private struct JTimer: View {
   /// times, not just white")
   var tint: Color = .white
   var body: some View {
+    // a fixed width: Apple's live timer asks for far more room than it draws, so with only a maximum the one-line
+    // "to Bangkok 32°  in 2:57:53" never fitted and fell back to two lines (20 Dec)
     Text(timerInterval: Date()...max(Date(), goal), countsDown: true)
       .monospacedDigit().foregroundStyle(tint)
-      .frame(maxWidth: width, alignment: .leading)
+      .frame(width: width, alignment: .leading)
   }
 }
 
@@ -1186,7 +1201,7 @@ private struct JHero<Side: View>: View {
   }
   @Environment(\.jIsland) private var island
   var body: some View {
-    HStack(alignment: .bottom, spacing: 14) {
+    HStack(alignment: .bottom, spacing: island ? 10 : 14) {
       VStack(alignment: .leading, spacing: 0) {
         Text(label).font(.system(size: 11, weight: .heavy)).kerning(0.9).foregroundStyle(LiveBrand.sand)
         Text(value).font(.system(size: island ? size * 0.62 : size, weight: .black, design: .rounded)).monospacedDigit()
@@ -1194,10 +1209,17 @@ private struct JHero<Side: View>: View {
           .shadow(color: tint == .white ? .clear : tint.opacity(0.35), radius: 8)
       }
       .layoutPriority(1)
-      VStack(alignment: .leading, spacing: island ? 0 : 2) { side }
-        .font(.system(size: island ? 12.5 : 14, weight: .semibold)).foregroundStyle(LiveBrand.sand)
+      // the facts beside the big value on one line when they fit ("Departs 21:35  in 24:48"), stacked only when they
+      // don't (Oliver 20 Dec: "you don't need to have [them] on separate lines ... so much space wasted")
+      ViewThatFits(in: .horizontal) {
+        HStack(alignment: .firstTextBaseline, spacing: island ? 7 : 10) { side }.fixedSize()
+        VStack(alignment: .leading, spacing: island ? 0 : 2) { side }
+      }
+        .font(.system(size: island ? 13.5 : 15, weight: .semibold)).foregroundStyle(LiveBrand.sand)
         .lineLimit(1).minimumScaleFactor(0.7)
-        .padding(.bottom, island ? 2 : 4)
+        .padding(.bottom, island ? 3 : 6)
+        // ahead of the spacer, which otherwise took half the room and forced the lines onto two
+        .layoutPriority(0.5)
       Spacer(minLength: 0)
     }
     .fixedSize(horizontal: false, vertical: true)
@@ -1238,18 +1260,23 @@ private struct JRoute: View {
             ProgressView(timerInterval: d...r, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
               .progressViewStyle(.linear).tint(m.statusColor).frame(height: 3)
           } else {
-            Capsule().fill(m.statusColor).frame(width: g.size.width * p, height: 3)
+            // the flown line stops short of the plane's badge, so the plane is an icon at its end, not drawn into it
+            // (Oliver 20 Dec: "separate it so it's not part of the line but an icon at the end")
+            Capsule().fill(m.statusColor).frame(width: max(0, min(g.size.width - 20, g.size.width * p - 10) - 3), height: 3)
           }
           if !inAir || m.fresh {
-            Image(systemName: "airplane").font(.system(size: 14, weight: .black)).foregroundStyle(m.statusColor)
-              .shadow(color: m.statusColor.opacity(0.6), radius: 4)
-              .offset(x: min(g.size.width - 16, max(0, g.size.width * p - 8)))
+            ZStack {
+              Circle().fill(Color.black).frame(width: 22, height: 22)
+              Circle().fill(m.statusColor).frame(width: 18, height: 18)
+              Image(systemName: "airplane").font(.system(size: 11, weight: .bold)).foregroundStyle(.white)
+            }
+            .offset(x: min(g.size.width - 22, max(0, g.size.width * p - 11)))
           }
         }
-        .frame(height: 16).frame(maxHeight: .infinity, alignment: .center)
+        .frame(height: 22).frame(maxHeight: .infinity, alignment: .center)
       }
-      .frame(height: 16)
-      .padding(.bottom, 12)
+      .frame(height: 22)
+      .padding(.bottom, 9)
       VStack(alignment: .trailing, spacing: island ? 0 : 2) {
         Text(m.a.toCode ?? "").font(.system(size: island ? 22 : 30, weight: .black)).foregroundStyle(.white)
         if !m.arriveClock.isEmpty {
@@ -1312,12 +1339,12 @@ private struct FlightJourneyLockScreen: View {
     } else if m.phase == "landed" {
       if let belt = m.s.baggage {
         JHero("BAGS", "Belt \(belt)", tint: m.statusColor) {
-          if !m.arriveClock.isEmpty { (Text("Landed ") + Text(m.arriveClock).foregroundColor(.white).bold()) }
+          if !m.arriveClock.isEmpty { (Text("Landed ") + Text(m.arriveClock).foregroundColor(m.statusColor).bold()) }
           if let t = m.s.arriveTerminal { (Text("Terminal ") + Text(t).foregroundColor(.white).bold()) }
         }
       } else {
         JHero("WELCOME TO", m.a.toCity ?? m.a.toCode ?? "", size: 34) {
-          if !m.arriveClock.isEmpty { (Text("Landed ") + Text(m.arriveClock).foregroundColor(.white).bold()) }
+          if !m.arriveClock.isEmpty { (Text("Landed ") + Text(m.arriveClock).foregroundColor(m.statusColor).bold()) }
           // home's clock on its own line, not in a grey box with nothing beside it (Oliver 19 Dec, Warsaw: "a lot of
           // empty space... might look better without the grey shaded area")
           if let tz = m.homeZone { HStack(spacing: 3) { Text("\(m.homeName) now"); HomeNow(tz: tz).foregroundStyle(.white).fontWeight(.bold) } }
@@ -1329,17 +1356,17 @@ private struct FlightJourneyLockScreen: View {
     } else if m.isDelayed {
       JHero("NEW TIME", LiveModel.clock(m.s.departNew).isEmpty ? m.departClock : LiveModel.clock(m.s.departNew), tint: m.statusColor) {
         if !m.departClock.isEmpty, m.s.departNew != nil { (Text("was ") + Text(m.departClock).strikethrough()) }
-        HStack(spacing: 4) { Text("in"); JTimer(goal: departGoal, tint: m.statusColor).fontWeight(.bold) }
+        HStack(spacing: 4) { Text("in"); JTimer(goal: departGoal, width: 58, tint: m.statusColor).fontWeight(.bold) }
       }
     } else if m.phase == "boarding", let gate = m.s.gate, !gate.isEmpty {
       JHero("GATE", gate, tint: LiveBrand.go) {
         if !m.departClock.isEmpty { (Text("Departs ") + Text(m.departClock).foregroundColor(m.statusColor).bold()) }
-        HStack(spacing: 4) { Text("in"); JTimer(goal: departGoal, tint: m.statusColor).fontWeight(.bold) }
+        HStack(spacing: 4) { Text("in"); JTimer(goal: departGoal, width: 58, tint: m.statusColor).fontWeight(.bold) }
       }
     } else {
       JHero(m.phase == "boarding" ? "BOARDING · DEPARTS" : "DEPARTS", m.departClock.isEmpty ? "—" : m.departClock, tint: m.statusColor) {
-        if let city = m.a.toCity { (Text("to ") + Text(city).foregroundColor(.white).bold() + (m.hasWx ? Text("  ") + m.wxValue.bold() : Text(""))) }
-        HStack(spacing: 4) { Text("in"); JTimer(goal: departGoal, tint: m.statusColor).fontWeight(.bold) }
+        if let city = m.a.toCity { (Text("to ") + Text(city).foregroundColor(.white).bold() + (m.hasWx ? Text(" ") + m.wxValue.bold() : Text(""))) }
+        HStack(spacing: 4) { Text("in"); JTimer(goal: departGoal, width: 58, tint: m.statusColor).fontWeight(.bold) }
       }
     }
   }
@@ -1348,33 +1375,48 @@ private struct FlightJourneyLockScreen: View {
     HStack(alignment: .top, spacing: 12) {
       if m.phase == "air" {
         JTile("Lands in") { JTimer(goal: m.arrive ?? m.s.targetDate, width: 110, tint: m.statusColor) }
-        if m.hasWx { JTile(m.a.toCity ?? "Weather") { m.wxValue } }
-        else if let t = m.s.arriveTerminal { JTile("Arrival") { JText("T\(t)") } }
-        else if let seat = m.a.seat { JTile("Seat") { JText(seat) } }
-        // home's landing time sits under the route on the card (never twice), so the island keeps it as a tile
-        if island, let tz = m.homeZone { JTile("\(m.homeName) now") { HomeNow(tz: tz).foregroundStyle(.white) } }
-        else if island, let home = m.homeClockIfDifferent { JTile("At home") { JText(home) } }
+        if m.hasWx { JTile(m.a.toCity ?? "Weather", align: island ? .center : .leading) { m.wxValue } }
+        else if let t = m.s.arriveTerminal { JTile("Arrival", align: island ? .center : .leading) { JText("T\(t)") } }
+        else if let seat = m.a.seat { JTile("Seat", align: island ? .center : .leading) { JText(seat) } }
+        // home's landing time sits under the route on the card (never twice), so the island keeps it as a tile, right
+        // under BKK and its landing time
+        if island, let tz = m.homeZone { JTile("\(m.homeName) now", align: .trailing) { HomeNow(tz: tz).foregroundStyle(.white) } }
+        else if island, let home = m.homeClockIfDifferent { JTile("At home", align: .trailing) { JText(home) } }
         else if let odds = m.s.stayOdds, let hotel = m.a.hotelName { JTile("Then") { JText("\(hotel.split(separator: " ").prefix(2).joined(separator: " ")) \(odds)%") } }
       } else if m.phase == "landed" {
-        if let hotel = m.a.hotelName { JTile("Your hotel") { JText(hotel) } }
-        if let odds = m.s.stayOdds { JTile("StayOdds") { JText("\(odds)%", tint: LiveBrand.apricot) } }
+        // in the island the hotel and its score share one tile, so the name keeps the row's size (three tiles squeezed
+        // "Capella Bangkok" smaller than the rest, Oliver 20 Dec)
+        if island, let hotel = m.a.hotelName {
+          JTile("Your hotel") {
+            if let odds = m.s.stayOdds { Text(hotel).foregroundColor(.white) + Text("  \(odds)%").foregroundColor(LiveBrand.apricot) }
+            else { JText(hotel) }
+          }
+        } else {
+          if let hotel = m.a.hotelName { JTile("Your hotel") { JText(hotel) } }
+          if let odds = m.s.stayOdds { JTile("StayOdds") { JText("\(odds)%", tint: LiveBrand.apricot) } }
+        }
         // no Belt tile: the big BAGS "Belt 7" already says it (Oliver 20 Dec: never the same thing twice), and the hotel
         // name gets the room
         // with a belt the hero is BAGS, so home's clock stays here; without one it's in the hero's lines
-        if m.s.baggage != nil, let tz = m.homeZone { JTile("\(m.homeName) now") { HomeNow(tz: tz).foregroundStyle(.white) } }
-        else if m.s.baggage != nil, let home = m.homeClockIfDifferent { JTile("At home") { JText(home) } }
+        if m.s.baggage != nil, let tz = m.homeZone { JTile("\(m.homeName) now", align: island ? .trailing : .leading) { HomeNow(tz: tz).foregroundStyle(.white) } }
+        else if m.s.baggage != nil, let home = m.homeClockIfDifferent { JTile("At home", align: island ? .trailing : .leading) { JText(home) } }
       } else {
+        // the island lines its tiles up with the card above: first on the left, middle centred, last flush right under
+        // the status pill (Oliver 20 Dec: "check alignments of all designs")
+        let mid: HorizontalAlignment = island ? .center : .leading
+        let end: HorizontalAlignment = island ? .trailing : .leading
         JTile("Terminal") { JText(m.a.terminal ?? "—") }
         if !(m.phase == "boarding" && m.s.gate != nil) || m.isDelayed || m.isCancelled {
-          JTile("Gate") { JText(m.s.gate ?? "—") }
+          JTile("Gate", align: mid) { JText(m.s.gate ?? "—") }
         }
         if m.isDelayed {
-          JTile("Lands") { JText(landsValue, tint: m.statusColor) }
+          JTile("Lands", align: end) { JText(landsValue, tint: m.statusColor) }
         } else if let seat = m.a.seat {
-          JTile("Seat") { JText(seat) }
-          if m.phase == "boarding", m.s.gate != nil { JTile("Lands") { JText(landsValue, tint: m.statusColor) } }
+          let landsToo = m.phase == "boarding" && m.s.gate != nil
+          JTile("Seat", align: landsToo ? mid : end) { JText(seat) }
+          if landsToo { JTile("Lands", align: end) { JText(landsValue, tint: m.statusColor) } }
         } else {
-          JTile("Lands") { JText(landsValue, tint: m.statusColor) }
+          JTile("Lands", align: end) { JText(landsValue, tint: m.statusColor) }
         }
       }
     }
