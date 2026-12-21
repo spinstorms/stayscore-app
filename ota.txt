@@ -817,3 +817,4 @@ From Oliver's Fold video: Home has a solid strip behind the clock on Android; em
 Map opens on your own part of the world (was the Atlantic and America on the Fold for someone in the UK)
 Android Street View opens each hotel's own picked view facing the building, and hides the card where Google has no view (data from the website's streetview-points job)
 Award chips name their list (No. 6 · T+L World's Best 2026) and open that list in the app when tapped (Explore, Compare, hotel page, Critics and awards)
+Android speed: frosted rail blur off (it redrew every tab and the map each frame, making tab switching slow on 1.5.9)

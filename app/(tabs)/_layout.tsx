@@ -32,7 +32,9 @@ const TABS: { name: string; label: string; ion: IonName; ionOn: IonName; wideOnl
 
 // Real frosted blur behind the unfolded rail needs the ExpoBlur native module (1.5.9 builds on). Older builds that get
 // this code over the air don't have it, so they keep the see-through rail without blur.
-const BLUR_OK = Platform.OS === 'android' && requireOptionalNativeModule('ExpoBlur') != null;
+// OFF (Oliver 22 Dec 2026: 1.5.9 "very slow", tab switching laggy). The blur target re-draws every tab, map included,
+// into a bitmap on every frame, which is far too heavy on a Fold. The rail keeps its see-through look without blur.
+const BLUR_OK = false && Platform.OS === 'android' && requireOptionalNativeModule('ExpoBlur') != null;
 
 // The rail has to sit outside the blurred area, so with blur the navigator draws no bar and hands its props up here.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
