@@ -76,6 +76,12 @@ export function StayOddsHomeScreen() {
   const { isBook, foldGap } = useFoldablePosture();
   // the split's real width (onLayout), so both halves get fixed sizes instead of flex guesses (see splitLeftW below)
   const [splitW, setSplitW] = useState(0);
+  // Android split: the hotel half starts level with the list's first card (under the wordmark), not up at the top
+  // (Oliver 21 Dec: "it doesn't have the same shape at the top")
+  const wordmarkRef = useRef<React.ElementRef<typeof View>>(null);
+  const rightPaneRef = useRef<React.ElementRef<typeof View>>(null);
+  const [listCardTop, setListCardTop] = useState(0);
+  const [rightTop, setRightTop] = useState(0);
   const {
     hotels,
     visitedCount,
@@ -931,7 +937,11 @@ export function StayOddsHomeScreen() {
   const listHeader = (
     <View style={[styles.navyHeaderPanel, { backgroundColor: colors.sand }]}>
       {!IOS && isSplitScreen ? (
-        <View style={{ marginTop: 6, marginBottom: 8 }}>
+        <View
+          ref={wordmarkRef}
+          style={{ marginTop: 6, marginBottom: 8 }}
+          onLayout={() => wordmarkRef.current?.measureInWindow((_x, y, _w, h) => setListCardTop(Math.round(y + h + 8)))}
+        >
           <StayOddsWordmark />
         </View>
       ) : null}
@@ -1928,7 +1938,10 @@ export function StayOddsHomeScreen() {
 
         {/* the hotel half gets the list's margins (Oliver 21 Dec: the halves were the same width but the hotel ran to the
             screen edge while the list had margins, so it still looked squashed and uneven) */}
-        <View style={[styles.splitRight, { paddingHorizontal: 14, paddingTop: 12 }, halfW > 0 && { width: halfW, minWidth: halfW, maxWidth: halfW, flexGrow: 0, flexShrink: 0, flexBasis: halfW }]}>
+        <View
+          ref={rightPaneRef}
+          onLayout={() => rightPaneRef.current?.measureInWindow((_x, y) => setRightTop(Math.round(y)))}
+          style={[styles.splitRight, { paddingHorizontal: 14, paddingTop: !IOS && listCardTop > rightTop ? listCardTop - rightTop : 12 }, halfW > 0 && { width: halfW, minWidth: halfW, maxWidth: halfW, flexGrow: 0, flexShrink: 0, flexBasis: halfW }]}>
           {activeBrandInsights ? (
             <View
               style={{
