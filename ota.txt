@@ -800,3 +800,4 @@ Android Map: World view slides clear of the side panel at the zoom Google really
 Android Map: World view re-aims at the zoom Google really draws, so it opens on Europe on any screen
 Explore on open foldables/tablets: hotel half gets the list's margins and a rounded photo, so both halves match; Street View opens Google's view nearest the hotel (was your own location on Android); no gradient on the Street View card, words on a dark panel
 Android Explore split: hotel half starts level with the list's first card
+Android design pass (Material 3 / Google quality): clock and battery readable on every light tab (the map's white status bar no longer sticks), Hub's empty top band gone, every animated button answers a 48 dp touch

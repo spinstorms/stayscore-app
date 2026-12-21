@@ -44,7 +44,9 @@ export function UnchartedHubBar({
   const PAD = 4;
   const segW = barW > 0 ? (barW - PAD * 2) / ITEMS.length : 0;
   const compact = barW > 0 && barW < 340;
-  const topPad = Math.max(insets.top, 8) + (process.env.EXPO_OS === 'ios' && width >= 580 ? 52 : 6);
+  // Android: the page (TabStack) already clears the status bar, with a header on phones or top padding on open
+  // foldables, so adding it again left an empty band above the bar (Material 3 audit 21 Dec, Pixel Fold)
+  const topPad = process.env.EXPO_OS === 'android' ? 4 : Math.max(insets.top, 8) + (width >= 580 ? 52 : 6);
 
   useEffect(() => {
     if (segW > 0) {

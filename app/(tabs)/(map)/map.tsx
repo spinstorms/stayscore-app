@@ -4,6 +4,7 @@ import { Image } from '../../../components/SafeImage';
 import { distanceKm, findNearby, getCurrentLocation, getLastLocation, getLocationStatus, requestLocation } from '../../../lib/nearby';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useIsFocused } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, NativeScrollEvent, NativeSyntheticEvent, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { PressableBounce } from '../../../components/Motion';
@@ -326,6 +327,9 @@ export function WorldMapScreen() {
   const { isDark: uiDarkForBar } = useThemeColors();
   const barStyle: 'light' | 'dark' = mapStyle === 'standard' && !uiDarkForBar ? 'dark' : 'light';
   useScreenStatusBar(barStyle);
+  // Android keeps every tab mounted and the last <StatusBar> mounted wins, so the map's white clock stayed on Compare
+  // and Hub (white on cream, Material 3 audit 21 Dec). Only the focused map sets it.
+  const mapFocused = useIsFocused();
   useEffect(() => setMapBackdropDark(barStyle === 'light'), [barStyle]);
   const [shortlistTarget, setShortlistTarget] = useState<{ id: string; name: string } | null>(null);
 
@@ -877,7 +881,7 @@ export function WorldMapScreen() {
   if (loading && !hotels.length) {
     return (
       <View style={styles.center}>
-        <StatusBar style={barStyle} />
+        {mapFocused ? <StatusBar style={barStyle} /> : null}
         <ActivityIndicator size="large" color={Colors.uncharted} />
         <Text style={styles.loadingText}>{t('Plotting luxury stays worldwide…')}</Text>
       </View>
@@ -1723,7 +1727,7 @@ export function WorldMapScreen() {
   if (isTabletop && !mapGlanceOff) {
     return (
       <View style={styles.screen}>
-        <StatusBar style={barStyle} />
+        {mapFocused ? <StatusBar style={barStyle} /> : null}
         {mapCanvas}
         <Pressable
           onPress={() => {
@@ -1752,7 +1756,7 @@ export function WorldMapScreen() {
   if (isTabletop) {
     return (
       <View style={styles.screen}>
-        <StatusBar style={barStyle} />
+        {mapFocused ? <StatusBar style={barStyle} /> : null}
         <View style={styles.tabletopTop}>
           {mapCanvas}
           {rightControls}
@@ -1883,7 +1887,7 @@ export function WorldMapScreen() {
 
   return (
     <View style={styles.screen}>
-      <StatusBar style={barStyle} />
+      {mapFocused ? <StatusBar style={barStyle} /> : null}
       <MapKitSafeProbe onChange={setMkSafe} />
 
       {mapCanvas}

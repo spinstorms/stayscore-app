@@ -667,7 +667,7 @@ export function StayOddsHomeScreen() {
             ) : null}
           </View>
 
-          <Pressable accessibilityRole="button"
+          <Pressable hitSlop={10} accessibilityRole="button"
             onPress={(e) => {
               e.stopPropagation?.();
               handleHeartPress(h);

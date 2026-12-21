@@ -1,5 +1,5 @@
-import React, { useEffect, useRef } from 'react';
-import { Platform, Pressable, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Platform, Pressable, type Insets, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { Easing, FadeInDown, ReduceMotion, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
 import { useReduceMotion } from '../lib/reduceMotion';
 
@@ -23,10 +23,23 @@ export function PressableBounce({ scaleTo = 0.95, wrapStyle, onPressIn, onPressO
   const still = useReduceMotion();
   const s = useSharedValue(1);
   const anim = useAnimatedStyle(() => ({ transform: [{ scale: s.value }] }));
+  // Android: every button answers a touch at least 48 x 48 dp (Google's core quality Touch_Target_Size and Material 3),
+  // however small it is drawn; the extra is invisible (Material 3 audit 21 Dec: chips and icon buttons were 25 to 36 dp)
+  const [slop, setSlop] = useState<Insets | undefined>(undefined);
+  const autoSlop = Platform.OS === 'android' && rest.hitSlop == null;
   return (
     <Animated.View style={[wrapStyle, anim]}>
       <Pressable
         {...rest}
+        hitSlop={autoSlop ? slop : rest.hitSlop}
+        onLayout={(e) => {
+          rest.onLayout?.(e);
+          if (!autoSlop) return;
+          const { width, height } = e.nativeEvent.layout;
+          const v = Math.max(0, Math.ceil((48 - height) / 2));
+          const h = Math.max(0, Math.ceil((48 - width) / 2));
+          if (v || h) setSlop((o) => (o && o.top === v && o.left === h ? o : { top: v, bottom: v, left: h, right: h }));
+        }}
         onPressIn={(e) => {
           if (!still) s.value = withSpring(scaleTo, PRESS);
           onPressIn?.(e);
