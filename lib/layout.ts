@@ -240,7 +240,13 @@ export function useFoldablePosture(): {
   wasPartial.current = partialNow;
   // gravity decides tent vs book (see gravityAlongHinge); the sensor only runs while a hinge is open
   const upright = useHingeUpright(Boolean(hinge && !hingeIsShut(hinge)));
-  const hingeAxis = upright == null ? null : upright ? 'upright' : 'level';
+  // Android (build 1.5.9+, patched expo-hinge): Google's own fold direction from Jetpack WindowManager, as its
+  // fold-aware guide defines the postures: half open + hinge across the window = tabletop, down the window = book. It
+  // replaces the gravity guess (which read a phone held open and tilted back as a tabletop, Oliver 21 Dec). Older
+  // builds send no direction and keep the gravity reading.
+  const googleDir = Platform.OS === 'android' ? (hinge as (Hinge & { orientation?: string | null }) | null)?.orientation : null;
+  const hingeAxis: 'upright' | 'level' | null =
+    googleDir === 'vertical' ? 'upright' : googleDir === 'horizontal' ? 'level' : upright == null ? null : upright ? 'upright' : 'level';
 
   let posture: FoldablePosture = 'standard';
   if (hinge) {

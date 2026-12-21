@@ -580,7 +580,8 @@ function TentFlightViewInner() {
   // journal is still on the trip page under the board's ✕. The simulator has no motion sensor and keeps the window rule.
   // (no sensor at all, as in the simulator, is the same: a fold opens the boards and the switch is there for the journal;
   // before, a simulator fold showed the plain trip page with no switch anywhere)
-  const noGravity = fold.gravitySource === 'none' || fold.gravitySource === 'pending' || fold.gravitySource === 'unavailable' || (fold.gravitySource === 'reading' && !fold.hingeAxis);
+  // nothing tells tent from book: no fold direction from Google (older builds) and no gravity reading yet
+  const noGravity = !fold.hingeAxis;
   // any fold at all (book, tent or tabletop); the journal / boards choice (lib/journalMode) holds while it lasts
   const folded = Boolean(hg && !hingeIsShut(hg) && (fold.isTabletop || fold.isBook || hg.angle > 190));
   const pick = useJournalChoice();

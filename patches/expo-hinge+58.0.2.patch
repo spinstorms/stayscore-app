@@ -1,0 +1,1523 @@
+diff --git a/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/results.bin b/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/results.bin
+new file mode 100644
+index 0000000..7ed749e
+--- /dev/null
++++ b/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/results.bin
+@@ -0,0 +1 @@
++o/bundleLibRuntimeToDirDebug
+diff --git a/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/ExpoHingeModule$attach$1.dex b/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/ExpoHingeModule$attach$1.dex
+new file mode 100644
+index 0000000..264b4d0
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/ExpoHingeModule$attach$1.dex differ
+diff --git a/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/ExpoHingeModule$definition$1$10.dex b/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/ExpoHingeModule$definition$1$10.dex
+new file mode 100644
+index 0000000..bbc6093
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/ExpoHingeModule$definition$1$10.dex differ
+diff --git a/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/ExpoHingeModule$definition$1$3$1$1.dex b/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/ExpoHingeModule$definition$1$3$1$1.dex
+new file mode 100644
+index 0000000..a815421
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/ExpoHingeModule$definition$1$3$1$1.dex differ
+diff --git a/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/ExpoHingeModule$definition$1$3$1.dex b/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/ExpoHingeModule$definition$1$3$1.dex
+new file mode 100644
+index 0000000..095c4bc
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/ExpoHingeModule$definition$1$3$1.dex differ
+diff --git a/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/ExpoHingeModule$definition$1$5$1$1.dex b/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/ExpoHingeModule$definition$1$5$1$1.dex
+new file mode 100644
+index 0000000..4cc228c
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/ExpoHingeModule$definition$1$5$1$1.dex differ
+diff --git a/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/ExpoHingeModule$definition$1$5$1.dex b/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/ExpoHingeModule$definition$1$5$1.dex
+new file mode 100644
+index 0000000..5be4dc0
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/ExpoHingeModule$definition$1$5$1.dex differ
+diff --git a/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/ExpoHingeModule$definition$1$7$1.dex b/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/ExpoHingeModule$definition$1$7$1.dex
+new file mode 100644
+index 0000000..11e1f45
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/ExpoHingeModule$definition$1$7$1.dex differ
+diff --git a/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/ExpoHingeModule$definition$1$9.dex b/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/ExpoHingeModule$definition$1$9.dex
+new file mode 100644
+index 0000000..7cf3d1f
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/ExpoHingeModule$definition$1$9.dex differ
+diff --git a/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$Constant$1.dex b/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$Constant$1.dex
+new file mode 100644
+index 0000000..1dc19e8
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$Constant$1.dex differ
+diff --git a/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$Function$1.dex b/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$Function$1.dex
+new file mode 100644
+index 0000000..c3241a4
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$Function$1.dex differ
+diff --git a/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$Function$2.dex b/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$Function$2.dex
+new file mode 100644
+index 0000000..a4929c3
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$Function$2.dex differ
+diff --git a/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$Function$3.dex b/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$Function$3.dex
+new file mode 100644
+index 0000000..2f28c50
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$Function$3.dex differ
+diff --git a/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$Function$4.dex b/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$Function$4.dex
+new file mode 100644
+index 0000000..0c78268
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$Function$4.dex differ
+diff --git a/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$FunctionWithoutArgs$1.dex b/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$FunctionWithoutArgs$1.dex
+new file mode 100644
+index 0000000..61aa6fb
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$FunctionWithoutArgs$1.dex differ
+diff --git a/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$OnActivityEntersBackground$1.dex b/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$OnActivityEntersBackground$1.dex
+new file mode 100644
+index 0000000..b04b04e
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$OnActivityEntersBackground$1.dex differ
+diff --git a/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$OnActivityEntersForeground$1.dex b/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$OnActivityEntersForeground$1.dex
+new file mode 100644
+index 0000000..dd15392
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$OnActivityEntersForeground$1.dex differ
+diff --git a/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$OnCreate$1.dex b/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$OnCreate$1.dex
+new file mode 100644
+index 0000000..fddab49
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$OnCreate$1.dex differ
+diff --git a/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$OnDestroy$1.dex b/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$OnDestroy$1.dex
+new file mode 100644
+index 0000000..7d0732f
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$OnDestroy$1.dex differ
+diff --git a/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/ExpoHingeModule.dex b/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/ExpoHingeModule.dex
+new file mode 100644
+index 0000000..a36e448
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/ExpoHingeModule.dex differ
+diff --git a/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/ExpoHingeModuleKt.dex b/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/ExpoHingeModuleKt.dex
+new file mode 100644
+index 0000000..ec19ea9
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/ExpoHingeModuleKt.dex differ
+diff --git a/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/HingeObserver$Companion.dex b/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/HingeObserver$Companion.dex
+new file mode 100644
+index 0000000..11dc96b
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/HingeObserver$Companion.dex differ
+diff --git a/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/HingeObserver$attach$1$1.dex b/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/HingeObserver$attach$1$1.dex
+new file mode 100644
+index 0000000..888663b
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/HingeObserver$attach$1$1.dex differ
+diff --git a/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/HingeObserver$attach$1.dex b/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/HingeObserver$attach$1.dex
+new file mode 100644
+index 0000000..c8dd379
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/HingeObserver$attach$1.dex differ
+diff --git a/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/HingeObserver.dex b/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/HingeObserver.dex
+new file mode 100644
+index 0000000..e44ed8b
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/HingeObserver.dex differ
+diff --git a/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/HingeState$__Pika.dex b/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/HingeState$__Pika.dex
+new file mode 100644
+index 0000000..f68be1e
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/HingeState$__Pika.dex differ
+diff --git a/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/HingeState.dex b/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/HingeState.dex
+new file mode 100644
+index 0000000..20c2adb
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/HingeState.dex differ
+diff --git a/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/HingeStatus.dex b/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/HingeStatus.dex
+new file mode 100644
+index 0000000..6ab4e0f
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/HingeStatus.dex differ
+diff --git a/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/HingeWorkletListeners.dex b/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/HingeWorkletListeners.dex
+new file mode 100644
+index 0000000..a6140b3
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_dex/expo/modules/hinge/HingeWorkletListeners.dex differ
+diff --git a/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_global-synthetics/expo/modules/hinge/ExpoHingeModule$$InternalSyntheticLambda$2$2eb919d259afb6d0d37946eefec50b7922d9321ffb2cf1abab7afc7290be39ea$0.globals b/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_global-synthetics/expo/modules/hinge/ExpoHingeModule$$InternalSyntheticLambda$2$2eb919d259afb6d0d37946eefec50b7922d9321ffb2cf1abab7afc7290be39ea$0.globals
+new file mode 100644
+index 0000000..cf6ce7d
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/bundleLibRuntimeToDirDebug_global-synthetics/expo/modules/hinge/ExpoHingeModule$$InternalSyntheticLambda$2$2eb919d259afb6d0d37946eefec50b7922d9321ffb2cf1abab7afc7290be39ea$0.globals differ
+diff --git a/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/desugar_graph.bin b/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/desugar_graph.bin
+new file mode 100644
+index 0000000..601f245
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/.transforms/23350740be308830faaca82e70088888/transformed/bundleLibRuntimeToDirDebug/desugar_graph.bin differ
+diff --git a/node_modules/expo-hinge/android/build/intermediates/aapt_friendly_merged_manifests/debug/processDebugManifest/aapt/AndroidManifest.xml b/node_modules/expo-hinge/android/build/intermediates/aapt_friendly_merged_manifests/debug/processDebugManifest/aapt/AndroidManifest.xml
+new file mode 100644
+index 0000000..ba1e5ad
+--- /dev/null
++++ b/node_modules/expo-hinge/android/build/intermediates/aapt_friendly_merged_manifests/debug/processDebugManifest/aapt/AndroidManifest.xml
+@@ -0,0 +1,7 @@
++<?xml version="1.0" encoding="utf-8"?>
++<manifest xmlns:android="http://schemas.android.com/apk/res/android"
++    package="expo.modules.hinge" >
++
++    <uses-sdk android:minSdkVersion="24" />
++
++</manifest>
+\ No newline at end of file
+diff --git a/node_modules/expo-hinge/android/build/intermediates/aapt_friendly_merged_manifests/debug/processDebugManifest/aapt/output-metadata.json b/node_modules/expo-hinge/android/build/intermediates/aapt_friendly_merged_manifests/debug/processDebugManifest/aapt/output-metadata.json
+new file mode 100644
+index 0000000..bf419a7
+--- /dev/null
++++ b/node_modules/expo-hinge/android/build/intermediates/aapt_friendly_merged_manifests/debug/processDebugManifest/aapt/output-metadata.json
+@@ -0,0 +1,18 @@
++{
++  "version": 3,
++  "artifactType": {
++    "type": "AAPT_FRIENDLY_MERGED_MANIFESTS",
++    "kind": "Directory"
++  },
++  "applicationId": "expo.modules.hinge",
++  "variantName": "debug",
++  "elements": [
++    {
++      "type": "SINGLE",
++      "filters": [],
++      "attributes": [],
++      "outputFile": "AndroidManifest.xml"
++    }
++  ],
++  "elementType": "File"
++}
+\ No newline at end of file
+diff --git a/node_modules/expo-hinge/android/build/intermediates/aar_main_jar/debug/syncDebugLibJars/classes.jar b/node_modules/expo-hinge/android/build/intermediates/aar_main_jar/debug/syncDebugLibJars/classes.jar
+new file mode 100644
+index 0000000..9feb4e4
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/intermediates/aar_main_jar/debug/syncDebugLibJars/classes.jar differ
+diff --git a/node_modules/expo-hinge/android/build/intermediates/aar_metadata/debug/writeDebugAarMetadata/aar-metadata.properties b/node_modules/expo-hinge/android/build/intermediates/aar_metadata/debug/writeDebugAarMetadata/aar-metadata.properties
+new file mode 100644
+index 0000000..b4c821b
+--- /dev/null
++++ b/node_modules/expo-hinge/android/build/intermediates/aar_metadata/debug/writeDebugAarMetadata/aar-metadata.properties
+@@ -0,0 +1,7 @@
++aarFormatVersion=1.0
++aarMetadataVersion=1.0
++minCompileSdk=37
++minCompileMinorSdk=0
++minCompileSdkExtension=0
++minAndroidGradlePluginVersion=1.0.0
++coreLibraryDesugaringEnabled=false
+diff --git a/node_modules/expo-hinge/android/build/intermediates/android_res_source_set_path_map/debug/mapDebugSourceSetPaths/file-map.txt b/node_modules/expo-hinge/android/build/intermediates/android_res_source_set_path_map/debug/mapDebugSourceSetPaths/file-map.txt
+new file mode 100644
+index 0000000..50bb641
+--- /dev/null
++++ b/node_modules/expo-hinge/android/build/intermediates/android_res_source_set_path_map/debug/mapDebugSourceSetPaths/file-map.txt
+@@ -0,0 +1,9 @@
++expo.modules.hinge.expo-hinge-pngs-0 /Users/oliver/Documents/Claude/stayscore-app/node_modules/expo-hinge/android/build/generated/res/pngs/debug
++expo.modules.hinge.expo-hinge-updated_navigation_xml-1 /Users/oliver/Documents/Claude/stayscore-app/node_modules/expo-hinge/android/build/generated/updated_navigation_xml/debug
++expo.modules.hinge.expo-hinge-mergeDebugResources-2 /Users/oliver/Documents/Claude/stayscore-app/node_modules/expo-hinge/android/build/intermediates/incremental/debug/mergeDebugResources/merged.dir
++expo.modules.hinge.expo-hinge-mergeDebugResources-3 /Users/oliver/Documents/Claude/stayscore-app/node_modules/expo-hinge/android/build/intermediates/incremental/debug/mergeDebugResources/stripped.dir
++expo.modules.hinge.expo-hinge-debug-4 /Users/oliver/Documents/Claude/stayscore-app/node_modules/expo-hinge/android/build/intermediates/merged_res/debug/mergeDebugResources
++expo.modules.hinge.expo-hinge-debug-5 /Users/oliver/Documents/Claude/stayscore-app/node_modules/expo-hinge/android/build/intermediates/packaged_res/debug/packageDebugResources
++expo.modules.hinge.expo-hinge-debug-6 /Users/oliver/Documents/Claude/stayscore-app/node_modules/expo-hinge/android/src/debug/res
++expo.modules.hinge.expo-hinge-main-7 /Users/oliver/Documents/Claude/stayscore-app/node_modules/expo-hinge/android/src/main/res
++gradleHome-0 /Users/oliver/.gradle
+\ No newline at end of file
+diff --git a/node_modules/expo-hinge/android/build/intermediates/annotation_processor_list/debug/javaPreCompileDebug/annotationProcessors.json b/node_modules/expo-hinge/android/build/intermediates/annotation_processor_list/debug/javaPreCompileDebug/annotationProcessors.json
+new file mode 100644
+index 0000000..9e26dfe
+--- /dev/null
++++ b/node_modules/expo-hinge/android/build/intermediates/annotation_processor_list/debug/javaPreCompileDebug/annotationProcessors.json
+@@ -0,0 +1 @@
++{}
+\ No newline at end of file
+diff --git a/node_modules/expo-hinge/android/build/intermediates/annotation_processor_list/release/javaPreCompileRelease/annotationProcessors.json b/node_modules/expo-hinge/android/build/intermediates/annotation_processor_list/release/javaPreCompileRelease/annotationProcessors.json
+new file mode 100644
+index 0000000..9e26dfe
+--- /dev/null
++++ b/node_modules/expo-hinge/android/build/intermediates/annotation_processor_list/release/javaPreCompileRelease/annotationProcessors.json
+@@ -0,0 +1 @@
++{}
+\ No newline at end of file
+diff --git a/node_modules/expo-hinge/android/build/intermediates/annotations_typedef_file/debug/extractDebugAnnotations/typedefs.txt b/node_modules/expo-hinge/android/build/intermediates/annotations_typedef_file/debug/extractDebugAnnotations/typedefs.txt
+new file mode 100644
+index 0000000..e69de29
+diff --git a/node_modules/expo-hinge/android/build/intermediates/compile_library_classes_jar/debug/bundleLibCompileToJarDebug/classes.jar b/node_modules/expo-hinge/android/build/intermediates/compile_library_classes_jar/debug/bundleLibCompileToJarDebug/classes.jar
+new file mode 100644
+index 0000000..404b5d9
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/intermediates/compile_library_classes_jar/debug/bundleLibCompileToJarDebug/classes.jar differ
+diff --git a/node_modules/expo-hinge/android/build/intermediates/compile_library_classes_jar/release/bundleLibCompileToJarRelease/classes.jar b/node_modules/expo-hinge/android/build/intermediates/compile_library_classes_jar/release/bundleLibCompileToJarRelease/classes.jar
+new file mode 100644
+index 0000000..61ee00f
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/intermediates/compile_library_classes_jar/release/bundleLibCompileToJarRelease/classes.jar differ
+diff --git a/node_modules/expo-hinge/android/build/intermediates/compile_r_class_jar/debug/generateDebugRFile/R.jar b/node_modules/expo-hinge/android/build/intermediates/compile_r_class_jar/debug/generateDebugRFile/R.jar
+new file mode 100644
+index 0000000..bf0f1af
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/intermediates/compile_r_class_jar/debug/generateDebugRFile/R.jar differ
+diff --git a/node_modules/expo-hinge/android/build/intermediates/compile_r_class_jar/release/generateReleaseRFile/R.jar b/node_modules/expo-hinge/android/build/intermediates/compile_r_class_jar/release/generateReleaseRFile/R.jar
+new file mode 100644
+index 0000000..bf0f1af
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/intermediates/compile_r_class_jar/release/generateReleaseRFile/R.jar differ
+diff --git a/node_modules/expo-hinge/android/build/intermediates/compile_symbol_list/debug/generateDebugRFile/R.txt b/node_modules/expo-hinge/android/build/intermediates/compile_symbol_list/debug/generateDebugRFile/R.txt
+new file mode 100644
+index 0000000..e69de29
+diff --git a/node_modules/expo-hinge/android/build/intermediates/compile_symbol_list/release/generateReleaseRFile/R.txt b/node_modules/expo-hinge/android/build/intermediates/compile_symbol_list/release/generateReleaseRFile/R.txt
+new file mode 100644
+index 0000000..e69de29
+diff --git a/node_modules/expo-hinge/android/build/intermediates/incremental/debug-mergeJavaRes/merge-state b/node_modules/expo-hinge/android/build/intermediates/incremental/debug-mergeJavaRes/merge-state
+new file mode 100644
+index 0000000..db6fa40
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/intermediates/incremental/debug-mergeJavaRes/merge-state differ
+diff --git a/node_modules/expo-hinge/android/build/intermediates/incremental/debug/packageDebugResources/compile-file-map.properties b/node_modules/expo-hinge/android/build/intermediates/incremental/debug/packageDebugResources/compile-file-map.properties
+new file mode 100644
+index 0000000..1ac92db
+--- /dev/null
++++ b/node_modules/expo-hinge/android/build/intermediates/incremental/debug/packageDebugResources/compile-file-map.properties
+@@ -0,0 +1 @@
++#Fri Dec 18 14:51:10 GMT 2026
+diff --git a/node_modules/expo-hinge/android/build/intermediates/incremental/debug/packageDebugResources/merger.xml b/node_modules/expo-hinge/android/build/intermediates/incremental/debug/packageDebugResources/merger.xml
+new file mode 100644
+index 0000000..cae8951
+--- /dev/null
++++ b/node_modules/expo-hinge/android/build/intermediates/incremental/debug/packageDebugResources/merger.xml
+@@ -0,0 +1,2 @@
++<?xml version="1.0" encoding="utf-8"?>
++<merger version="3"><dataSet aapt-namespace="http://schemas.android.com/apk/res-auto" config="main$Generated" generated="true" ignore_pattern="!.svn:!.git:!.ds_store:!*.scc:.*:&lt;dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~"><source path="/Users/oliver/Documents/Claude/stayscore-app/node_modules/expo-hinge/android/src/main/res"/></dataSet><dataSet aapt-namespace="http://schemas.android.com/apk/res-auto" config="main" generated-set="main$Generated" ignore_pattern="!.svn:!.git:!.ds_store:!*.scc:.*:&lt;dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~:!&lt;dir>navigation"><source path="/Users/oliver/Documents/Claude/stayscore-app/node_modules/expo-hinge/android/src/main/res"/></dataSet><dataSet aapt-namespace="http://schemas.android.com/apk/res-auto" config="debug$Generated" generated="true" ignore_pattern="!.svn:!.git:!.ds_store:!*.scc:.*:&lt;dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~"><source path="/Users/oliver/Documents/Claude/stayscore-app/node_modules/expo-hinge/android/src/debug/res"/></dataSet><dataSet aapt-namespace="http://schemas.android.com/apk/res-auto" config="debug" generated-set="debug$Generated" ignore_pattern="!.svn:!.git:!.ds_store:!*.scc:.*:&lt;dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~:!&lt;dir>navigation"><source path="/Users/oliver/Documents/Claude/stayscore-app/node_modules/expo-hinge/android/src/debug/res"/></dataSet><dataSet aapt-namespace="http://schemas.android.com/apk/res-auto" config="generated$Generated" generated="true" ignore_pattern="!.svn:!.git:!.ds_store:!*.scc:.*:&lt;dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~"/><dataSet aapt-namespace="http://schemas.android.com/apk/res-auto" config="generated" generated-set="generated$Generated" ignore_pattern="!.svn:!.git:!.ds_store:!*.scc:.*:&lt;dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~:!&lt;dir>navigation"/><mergedItems/></merger>
+\ No newline at end of file
+diff --git a/node_modules/expo-hinge/android/build/intermediates/incremental/mergeDebugAssets/merger.xml b/node_modules/expo-hinge/android/build/intermediates/incremental/mergeDebugAssets/merger.xml
+new file mode 100644
+index 0000000..5ffafda
+--- /dev/null
++++ b/node_modules/expo-hinge/android/build/intermediates/incremental/mergeDebugAssets/merger.xml
+@@ -0,0 +1,2 @@
++<?xml version="1.0" encoding="utf-8"?>
++<merger version="3"><dataSet config="main" ignore_pattern="!.svn:!.git:!.ds_store:!*.scc:.*:&lt;dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~"><source path="/Users/oliver/Documents/Claude/stayscore-app/node_modules/expo-hinge/android/src/main/assets"/></dataSet><dataSet config="debug" ignore_pattern="!.svn:!.git:!.ds_store:!*.scc:.*:&lt;dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~"><source path="/Users/oliver/Documents/Claude/stayscore-app/node_modules/expo-hinge/android/src/debug/assets"/></dataSet></merger>
+\ No newline at end of file
+diff --git a/node_modules/expo-hinge/android/build/intermediates/incremental/mergeDebugJniLibFolders/merger.xml b/node_modules/expo-hinge/android/build/intermediates/incremental/mergeDebugJniLibFolders/merger.xml
+new file mode 100644
+index 0000000..c61f215
+--- /dev/null
++++ b/node_modules/expo-hinge/android/build/intermediates/incremental/mergeDebugJniLibFolders/merger.xml
+@@ -0,0 +1,2 @@
++<?xml version="1.0" encoding="utf-8"?>
++<merger version="3"><dataSet config="main" ignore_pattern="!.svn:!.git:!.ds_store:!*.scc:.*:&lt;dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~"><source path="/Users/oliver/Documents/Claude/stayscore-app/node_modules/expo-hinge/android/src/main/jniLibs"/></dataSet><dataSet config="debug" ignore_pattern="!.svn:!.git:!.ds_store:!*.scc:.*:&lt;dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~"><source path="/Users/oliver/Documents/Claude/stayscore-app/node_modules/expo-hinge/android/src/debug/jniLibs"/></dataSet></merger>
+\ No newline at end of file
+diff --git a/node_modules/expo-hinge/android/build/intermediates/incremental/release/packageReleaseResources/compile-file-map.properties b/node_modules/expo-hinge/android/build/intermediates/incremental/release/packageReleaseResources/compile-file-map.properties
+new file mode 100644
+index 0000000..dfcbb89
+--- /dev/null
++++ b/node_modules/expo-hinge/android/build/intermediates/incremental/release/packageReleaseResources/compile-file-map.properties
+@@ -0,0 +1 @@
++#Sun Dec 20 02:10:52 GMT 2026
+diff --git a/node_modules/expo-hinge/android/build/intermediates/incremental/release/packageReleaseResources/merger.xml b/node_modules/expo-hinge/android/build/intermediates/incremental/release/packageReleaseResources/merger.xml
+new file mode 100644
+index 0000000..b515d0d
+--- /dev/null
++++ b/node_modules/expo-hinge/android/build/intermediates/incremental/release/packageReleaseResources/merger.xml
+@@ -0,0 +1,2 @@
++<?xml version="1.0" encoding="utf-8"?>
++<merger version="3"><dataSet aapt-namespace="http://schemas.android.com/apk/res-auto" config="main$Generated" generated="true" ignore_pattern="!.svn:!.git:!.ds_store:!*.scc:.*:&lt;dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~"><source path="/Users/oliver/Documents/Claude/stayscore-app/node_modules/expo-hinge/android/src/main/res"/></dataSet><dataSet aapt-namespace="http://schemas.android.com/apk/res-auto" config="main" generated-set="main$Generated" ignore_pattern="!.svn:!.git:!.ds_store:!*.scc:.*:&lt;dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~:!&lt;dir>navigation"><source path="/Users/oliver/Documents/Claude/stayscore-app/node_modules/expo-hinge/android/src/main/res"/></dataSet><dataSet aapt-namespace="http://schemas.android.com/apk/res-auto" config="release$Generated" generated="true" ignore_pattern="!.svn:!.git:!.ds_store:!*.scc:.*:&lt;dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~"><source path="/Users/oliver/Documents/Claude/stayscore-app/node_modules/expo-hinge/android/src/release/res"/></dataSet><dataSet aapt-namespace="http://schemas.android.com/apk/res-auto" config="release" generated-set="release$Generated" ignore_pattern="!.svn:!.git:!.ds_store:!*.scc:.*:&lt;dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~:!&lt;dir>navigation"><source path="/Users/oliver/Documents/Claude/stayscore-app/node_modules/expo-hinge/android/src/release/res"/></dataSet><dataSet aapt-namespace="http://schemas.android.com/apk/res-auto" config="generated$Generated" generated="true" ignore_pattern="!.svn:!.git:!.ds_store:!*.scc:.*:&lt;dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~"/><dataSet aapt-namespace="http://schemas.android.com/apk/res-auto" config="generated" generated-set="generated$Generated" ignore_pattern="!.svn:!.git:!.ds_store:!*.scc:.*:&lt;dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~:!&lt;dir>navigation"/><mergedItems/></merger>
+\ No newline at end of file
+diff --git a/node_modules/expo-hinge/android/build/intermediates/java_res/debug/processDebugJavaRes/out/META-INF/expo-hinge_debug.kotlin_module b/node_modules/expo-hinge/android/build/intermediates/java_res/debug/processDebugJavaRes/out/META-INF/expo-hinge_debug.kotlin_module
+new file mode 100644
+index 0000000..70e3e38
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/intermediates/java_res/debug/processDebugJavaRes/out/META-INF/expo-hinge_debug.kotlin_module differ
+diff --git a/node_modules/expo-hinge/android/build/intermediates/local_only_symbol_list/debug/parseDebugLocalResources/R-def.txt b/node_modules/expo-hinge/android/build/intermediates/local_only_symbol_list/debug/parseDebugLocalResources/R-def.txt
+new file mode 100644
+index 0000000..78ac5b8
+--- /dev/null
++++ b/node_modules/expo-hinge/android/build/intermediates/local_only_symbol_list/debug/parseDebugLocalResources/R-def.txt
+@@ -0,0 +1,2 @@
++R_DEF: Internal format may change without notice
++local
+diff --git a/node_modules/expo-hinge/android/build/intermediates/local_only_symbol_list/release/parseReleaseLocalResources/R-def.txt b/node_modules/expo-hinge/android/build/intermediates/local_only_symbol_list/release/parseReleaseLocalResources/R-def.txt
+new file mode 100644
+index 0000000..78ac5b8
+--- /dev/null
++++ b/node_modules/expo-hinge/android/build/intermediates/local_only_symbol_list/release/parseReleaseLocalResources/R-def.txt
+@@ -0,0 +1,2 @@
++R_DEF: Internal format may change without notice
++local
+diff --git a/node_modules/expo-hinge/android/build/intermediates/manifest_merge_blame_file/debug/processDebugManifest/manifest-merger-blame-debug-report.txt b/node_modules/expo-hinge/android/build/intermediates/manifest_merge_blame_file/debug/processDebugManifest/manifest-merger-blame-debug-report.txt
+new file mode 100644
+index 0000000..a49236e
+--- /dev/null
++++ b/node_modules/expo-hinge/android/build/intermediates/manifest_merge_blame_file/debug/processDebugManifest/manifest-merger-blame-debug-report.txt
+@@ -0,0 +1,9 @@
++1<?xml version="1.0" encoding="utf-8"?>
++2<manifest xmlns:android="http://schemas.android.com/apk/res/android"
++3    package="expo.modules.hinge" >
++4
++5    <uses-sdk android:minSdkVersion="24" />
++5-->INJECTED
++5-->INJECTED
++6
++7</manifest>
+diff --git a/node_modules/expo-hinge/android/build/intermediates/merged_java_res/debug/mergeDebugJavaResource/feature-expo-hinge.jar b/node_modules/expo-hinge/android/build/intermediates/merged_java_res/debug/mergeDebugJavaResource/feature-expo-hinge.jar
+new file mode 100644
+index 0000000..9bc158e
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/intermediates/merged_java_res/debug/mergeDebugJavaResource/feature-expo-hinge.jar differ
+diff --git a/node_modules/expo-hinge/android/build/intermediates/merged_manifest/debug/processDebugManifest/AndroidManifest.xml b/node_modules/expo-hinge/android/build/intermediates/merged_manifest/debug/processDebugManifest/AndroidManifest.xml
+new file mode 100644
+index 0000000..ba1e5ad
+--- /dev/null
++++ b/node_modules/expo-hinge/android/build/intermediates/merged_manifest/debug/processDebugManifest/AndroidManifest.xml
+@@ -0,0 +1,7 @@
++<?xml version="1.0" encoding="utf-8"?>
++<manifest xmlns:android="http://schemas.android.com/apk/res/android"
++    package="expo.modules.hinge" >
++
++    <uses-sdk android:minSdkVersion="24" />
++
++</manifest>
+\ No newline at end of file
+diff --git a/node_modules/expo-hinge/android/build/intermediates/navigation_json/debug/extractDeepLinksDebug/navigation.json b/node_modules/expo-hinge/android/build/intermediates/navigation_json/debug/extractDeepLinksDebug/navigation.json
+new file mode 100644
+index 0000000..0637a08
+--- /dev/null
++++ b/node_modules/expo-hinge/android/build/intermediates/navigation_json/debug/extractDeepLinksDebug/navigation.json
+@@ -0,0 +1 @@
++[]
+\ No newline at end of file
+diff --git a/node_modules/expo-hinge/android/build/intermediates/nested_resources_validation_report/debug/generateDebugResources/nestedResourcesValidationReport.txt b/node_modules/expo-hinge/android/build/intermediates/nested_resources_validation_report/debug/generateDebugResources/nestedResourcesValidationReport.txt
+new file mode 100644
+index 0000000..08f4ebe
+--- /dev/null
++++ b/node_modules/expo-hinge/android/build/intermediates/nested_resources_validation_report/debug/generateDebugResources/nestedResourcesValidationReport.txt
+@@ -0,0 +1 @@
++0 Warning/Error
+\ No newline at end of file
+diff --git a/node_modules/expo-hinge/android/build/intermediates/nested_resources_validation_report/release/generateReleaseResources/nestedResourcesValidationReport.txt b/node_modules/expo-hinge/android/build/intermediates/nested_resources_validation_report/release/generateReleaseResources/nestedResourcesValidationReport.txt
+new file mode 100644
+index 0000000..08f4ebe
+--- /dev/null
++++ b/node_modules/expo-hinge/android/build/intermediates/nested_resources_validation_report/release/generateReleaseResources/nestedResourcesValidationReport.txt
+@@ -0,0 +1 @@
++0 Warning/Error
+\ No newline at end of file
+diff --git a/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/META-INF/expo-hinge_debug.kotlin_module b/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/META-INF/expo-hinge_debug.kotlin_module
+new file mode 100644
+index 0000000..70e3e38
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/META-INF/expo-hinge_debug.kotlin_module differ
+diff --git a/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/ExpoHingeModule$attach$1.class b/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/ExpoHingeModule$attach$1.class
+new file mode 100644
+index 0000000..236d261
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/ExpoHingeModule$attach$1.class differ
+diff --git a/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/ExpoHingeModule$definition$1$10.class b/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/ExpoHingeModule$definition$1$10.class
+new file mode 100644
+index 0000000..92e078c
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/ExpoHingeModule$definition$1$10.class differ
+diff --git a/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/ExpoHingeModule$definition$1$3$1$1.class b/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/ExpoHingeModule$definition$1$3$1$1.class
+new file mode 100644
+index 0000000..1cc67df
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/ExpoHingeModule$definition$1$3$1$1.class differ
+diff --git a/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/ExpoHingeModule$definition$1$3$1.class b/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/ExpoHingeModule$definition$1$3$1.class
+new file mode 100644
+index 0000000..53cf792
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/ExpoHingeModule$definition$1$3$1.class differ
+diff --git a/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/ExpoHingeModule$definition$1$5$1$1.class b/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/ExpoHingeModule$definition$1$5$1$1.class
+new file mode 100644
+index 0000000..9e5ddcb
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/ExpoHingeModule$definition$1$5$1$1.class differ
+diff --git a/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/ExpoHingeModule$definition$1$5$1.class b/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/ExpoHingeModule$definition$1$5$1.class
+new file mode 100644
+index 0000000..a7760f9
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/ExpoHingeModule$definition$1$5$1.class differ
+diff --git a/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/ExpoHingeModule$definition$1$7$1.class b/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/ExpoHingeModule$definition$1$7$1.class
+new file mode 100644
+index 0000000..6e76416
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/ExpoHingeModule$definition$1$7$1.class differ
+diff --git a/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/ExpoHingeModule$definition$1$9.class b/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/ExpoHingeModule$definition$1$9.class
+new file mode 100644
+index 0000000..06f5300
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/ExpoHingeModule$definition$1$9.class differ
+diff --git a/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$Constant$1.class b/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$Constant$1.class
+new file mode 100644
+index 0000000..95afcc4
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$Constant$1.class differ
+diff --git a/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$Function$1.class b/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$Function$1.class
+new file mode 100644
+index 0000000..1657a9c
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$Function$1.class differ
+diff --git a/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$Function$2.class b/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$Function$2.class
+new file mode 100644
+index 0000000..58e02d3
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$Function$2.class differ
+diff --git a/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$Function$3.class b/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$Function$3.class
+new file mode 100644
+index 0000000..4e3b1a4
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$Function$3.class differ
+diff --git a/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$Function$4.class b/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$Function$4.class
+new file mode 100644
+index 0000000..30eb5af
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$Function$4.class differ
+diff --git a/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$FunctionWithoutArgs$1.class b/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$FunctionWithoutArgs$1.class
+new file mode 100644
+index 0000000..10429fc
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$FunctionWithoutArgs$1.class differ
+diff --git a/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$OnActivityEntersBackground$1.class b/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$OnActivityEntersBackground$1.class
+new file mode 100644
+index 0000000..5ca979f
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$OnActivityEntersBackground$1.class differ
+diff --git a/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$OnActivityEntersForeground$1.class b/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$OnActivityEntersForeground$1.class
+new file mode 100644
+index 0000000..03d653f
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$OnActivityEntersForeground$1.class differ
+diff --git a/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$OnCreate$1.class b/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$OnCreate$1.class
+new file mode 100644
+index 0000000..d388a12
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$OnCreate$1.class differ
+diff --git a/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$OnDestroy$1.class b/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$OnDestroy$1.class
+new file mode 100644
+index 0000000..3deeb24
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$OnDestroy$1.class differ
+diff --git a/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/ExpoHingeModule.class b/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/ExpoHingeModule.class
+new file mode 100644
+index 0000000..91d5d64
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/ExpoHingeModule.class differ
+diff --git a/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/ExpoHingeModuleKt.class b/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/ExpoHingeModuleKt.class
+new file mode 100644
+index 0000000..e767bb4
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/ExpoHingeModuleKt.class differ
+diff --git a/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/HingeObserver$Companion.class b/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/HingeObserver$Companion.class
+new file mode 100644
+index 0000000..b40423a
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/HingeObserver$Companion.class differ
+diff --git a/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/HingeObserver$attach$1$1.class b/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/HingeObserver$attach$1$1.class
+new file mode 100644
+index 0000000..6c41da4
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/HingeObserver$attach$1$1.class differ
+diff --git a/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/HingeObserver$attach$1.class b/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/HingeObserver$attach$1.class
+new file mode 100644
+index 0000000..80feed1
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/HingeObserver$attach$1.class differ
+diff --git a/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/HingeObserver.class b/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/HingeObserver.class
+new file mode 100644
+index 0000000..6ba3d0e
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/HingeObserver.class differ
+diff --git a/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/HingeState$__Pika.class b/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/HingeState$__Pika.class
+new file mode 100644
+index 0000000..0a519a2
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/HingeState$__Pika.class differ
+diff --git a/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/HingeState.class b/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/HingeState.class
+new file mode 100644
+index 0000000..f2debeb
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/HingeState.class differ
+diff --git a/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/HingeStatus.class b/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/HingeStatus.class
+new file mode 100644
+index 0000000..3214343
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/HingeStatus.class differ
+diff --git a/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/HingeWorkletListeners.class b/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/HingeWorkletListeners.class
+new file mode 100644
+index 0000000..b0b8a19
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/expo/modules/hinge/HingeWorkletListeners.class differ
+diff --git a/node_modules/expo-hinge/android/build/intermediates/symbol_list_with_package_name/debug/generateDebugRFile/package-aware-r.txt b/node_modules/expo-hinge/android/build/intermediates/symbol_list_with_package_name/debug/generateDebugRFile/package-aware-r.txt
+new file mode 100644
+index 0000000..021b87d
+--- /dev/null
++++ b/node_modules/expo-hinge/android/build/intermediates/symbol_list_with_package_name/debug/generateDebugRFile/package-aware-r.txt
+@@ -0,0 +1 @@
++expo.modules.hinge
+diff --git a/node_modules/expo-hinge/android/build/intermediates/symbol_list_with_package_name/release/generateReleaseRFile/package-aware-r.txt b/node_modules/expo-hinge/android/build/intermediates/symbol_list_with_package_name/release/generateReleaseRFile/package-aware-r.txt
+new file mode 100644
+index 0000000..021b87d
+--- /dev/null
++++ b/node_modules/expo-hinge/android/build/intermediates/symbol_list_with_package_name/release/generateReleaseRFile/package-aware-r.txt
+@@ -0,0 +1 @@
++expo.modules.hinge
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/inputs/source-to-output.tab b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/inputs/source-to-output.tab
+new file mode 100644
+index 0000000..b560261
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/inputs/source-to-output.tab differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/inputs/source-to-output.tab.keystream b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/inputs/source-to-output.tab.keystream
+new file mode 100644
+index 0000000..152bfea
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/inputs/source-to-output.tab.keystream differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/inputs/source-to-output.tab.keystream.len b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/inputs/source-to-output.tab.keystream.len
+new file mode 100644
+index 0000000..62cf1e5
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/inputs/source-to-output.tab.keystream.len differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/inputs/source-to-output.tab.len b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/inputs/source-to-output.tab.len
+new file mode 100644
+index 0000000..a9f80ae
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/inputs/source-to-output.tab.len differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/inputs/source-to-output.tab.values.at b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/inputs/source-to-output.tab.values.at
+new file mode 100644
+index 0000000..97dc7a0
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/inputs/source-to-output.tab.values.at differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/inputs/source-to-output.tab_i b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/inputs/source-to-output.tab_i
+new file mode 100644
+index 0000000..d84be3a
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/inputs/source-to-output.tab_i differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/inputs/source-to-output.tab_i.len b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/inputs/source-to-output.tab_i.len
+new file mode 100644
+index 0000000..131e265
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/inputs/source-to-output.tab_i.len differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab
+new file mode 100644
+index 0000000..bf83a00
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab.keystream b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab.keystream
+new file mode 100644
+index 0000000..e41faf2
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab.keystream differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab.keystream.len b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab.keystream.len
+new file mode 100644
+index 0000000..b35d19a
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab.keystream.len differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab.len b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab.len
+new file mode 100644
+index 0000000..817b326
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab.len differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab.values.at b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab.values.at
+new file mode 100644
+index 0000000..92b2b7d
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab.values.at differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab_i b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab_i
+new file mode 100644
+index 0000000..5f16d83
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab_i differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab_i.len b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab_i.len
+new file mode 100644
+index 0000000..131e265
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab_i.len differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab
+new file mode 100644
+index 0000000..6501e09
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab.keystream b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab.keystream
+new file mode 100644
+index 0000000..e41faf2
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab.keystream differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab.keystream.len b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab.keystream.len
+new file mode 100644
+index 0000000..b35d19a
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab.keystream.len differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab.len b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab.len
+new file mode 100644
+index 0000000..817b326
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab.len differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab.values.at b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab.values.at
+new file mode 100644
+index 0000000..a1386b5
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab.values.at differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab_i b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab_i
+new file mode 100644
+index 0000000..5f16d83
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab_i differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab_i.len b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab_i.len
+new file mode 100644
+index 0000000..131e265
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab_i.len differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab
+new file mode 100644
+index 0000000..c36af3c
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab.keystream b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab.keystream
+new file mode 100644
+index 0000000..087156c
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab.keystream differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab.keystream.len b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab.keystream.len
+new file mode 100644
+index 0000000..5318c25
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab.keystream.len differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab.len b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab.len
+new file mode 100644
+index 0000000..8d483a8
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab.len differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab.values.at b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab.values.at
+new file mode 100644
+index 0000000..0a4edb8
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab.values.at differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab_i b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab_i
+new file mode 100644
+index 0000000..13c0154
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab_i differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab_i.len b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab_i.len
+new file mode 100644
+index 0000000..131e265
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab_i.len differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/package-parts.tab b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/package-parts.tab
+new file mode 100644
+index 0000000..bdf584a
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/package-parts.tab differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/package-parts.tab.keystream b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/package-parts.tab.keystream
+new file mode 100644
+index 0000000..d61286c
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/package-parts.tab.keystream differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/package-parts.tab.keystream.len b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/package-parts.tab.keystream.len
+new file mode 100644
+index 0000000..066dfb4
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/package-parts.tab.keystream.len differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/package-parts.tab.len b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/package-parts.tab.len
+new file mode 100644
+index 0000000..2a17e6e
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/package-parts.tab.len differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/package-parts.tab.values.at b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/package-parts.tab.values.at
+new file mode 100644
+index 0000000..46d6744
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/package-parts.tab.values.at differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/package-parts.tab_i b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/package-parts.tab_i
+new file mode 100644
+index 0000000..9a73d2b
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/package-parts.tab_i differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/package-parts.tab_i.len b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/package-parts.tab_i.len
+new file mode 100644
+index 0000000..131e265
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/package-parts.tab_i.len differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab
+new file mode 100644
+index 0000000..8473f72
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab.keystream b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab.keystream
+new file mode 100644
+index 0000000..6d8a073
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab.keystream differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab.keystream.len b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab.keystream.len
+new file mode 100644
+index 0000000..18a21e6
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab.keystream.len differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab.len b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab.len
+new file mode 100644
+index 0000000..eb0b8a0
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab.len differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab.values.at b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab.values.at
+new file mode 100644
+index 0000000..9dd1cd6
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab.values.at differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab_i b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab_i
+new file mode 100644
+index 0000000..a56fd8c
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab_i differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab_i.len b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab_i.len
+new file mode 100644
+index 0000000..131e265
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab_i.len differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/source-to-classes.tab b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/source-to-classes.tab
+new file mode 100644
+index 0000000..c59baea
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/source-to-classes.tab differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/source-to-classes.tab.keystream b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/source-to-classes.tab.keystream
+new file mode 100644
+index 0000000..152bfea
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/source-to-classes.tab.keystream differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/source-to-classes.tab.keystream.len b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/source-to-classes.tab.keystream.len
+new file mode 100644
+index 0000000..62cf1e5
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/source-to-classes.tab.keystream.len differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/source-to-classes.tab.len b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/source-to-classes.tab.len
+new file mode 100644
+index 0000000..a9f80ae
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/source-to-classes.tab.len differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/source-to-classes.tab.values.at b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/source-to-classes.tab.values.at
+new file mode 100644
+index 0000000..b545fd2
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/source-to-classes.tab.values.at differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/source-to-classes.tab_i b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/source-to-classes.tab_i
+new file mode 100644
+index 0000000..d84be3a
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/source-to-classes.tab_i differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/source-to-classes.tab_i.len b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/source-to-classes.tab_i.len
+new file mode 100644
+index 0000000..131e265
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/source-to-classes.tab_i.len differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/subtypes.tab b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/subtypes.tab
+new file mode 100644
+index 0000000..a991e5c
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/subtypes.tab differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/subtypes.tab.keystream b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/subtypes.tab.keystream
+new file mode 100644
+index 0000000..0b7f308
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/subtypes.tab.keystream differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/subtypes.tab.keystream.len b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/subtypes.tab.keystream.len
+new file mode 100644
+index 0000000..eea1308
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/subtypes.tab.keystream.len differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/subtypes.tab.len b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/subtypes.tab.len
+new file mode 100644
+index 0000000..9e27f73
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/subtypes.tab.len differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/subtypes.tab.values.at b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/subtypes.tab.values.at
+new file mode 100644
+index 0000000..ef56545
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/subtypes.tab.values.at differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/subtypes.tab_i b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/subtypes.tab_i
+new file mode 100644
+index 0000000..c99b3f5
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/subtypes.tab_i differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/subtypes.tab_i.len b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/subtypes.tab_i.len
+new file mode 100644
+index 0000000..131e265
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/subtypes.tab_i.len differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/supertypes.tab b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/supertypes.tab
+new file mode 100644
+index 0000000..f4e238c
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/supertypes.tab differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/supertypes.tab.keystream b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/supertypes.tab.keystream
+new file mode 100644
+index 0000000..bd88757
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/supertypes.tab.keystream differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/supertypes.tab.keystream.len b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/supertypes.tab.keystream.len
+new file mode 100644
+index 0000000..f07dea1
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/supertypes.tab.keystream.len differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/supertypes.tab.len b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/supertypes.tab.len
+new file mode 100644
+index 0000000..93a595b
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/supertypes.tab.len differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/supertypes.tab.values.at b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/supertypes.tab.values.at
+new file mode 100644
+index 0000000..2777ce4
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/supertypes.tab.values.at differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/supertypes.tab_i b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/supertypes.tab_i
+new file mode 100644
+index 0000000..80e35d0
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/supertypes.tab_i differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/supertypes.tab_i.len b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/supertypes.tab_i.len
+new file mode 100644
+index 0000000..131e265
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/supertypes.tab_i.len differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/counters.tab b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/counters.tab
+new file mode 100644
+index 0000000..c393a51
+--- /dev/null
++++ b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/counters.tab
+@@ -0,0 +1,2 @@
++3
++0
+\ No newline at end of file
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/file-to-id.tab b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/file-to-id.tab
+new file mode 100644
+index 0000000..4797a11
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/file-to-id.tab differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/file-to-id.tab.keystream b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/file-to-id.tab.keystream
+new file mode 100644
+index 0000000..152bfea
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/file-to-id.tab.keystream differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/file-to-id.tab.keystream.len b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/file-to-id.tab.keystream.len
+new file mode 100644
+index 0000000..62cf1e5
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/file-to-id.tab.keystream.len differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/file-to-id.tab.len b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/file-to-id.tab.len
+new file mode 100644
+index 0000000..a9f80ae
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/file-to-id.tab.len differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/file-to-id.tab.values.at b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/file-to-id.tab.values.at
+new file mode 100644
+index 0000000..9f383b5
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/file-to-id.tab.values.at differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/file-to-id.tab_i b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/file-to-id.tab_i
+new file mode 100644
+index 0000000..d84be3a
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/file-to-id.tab_i differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/file-to-id.tab_i.len b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/file-to-id.tab_i.len
+new file mode 100644
+index 0000000..131e265
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/file-to-id.tab_i.len differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/id-to-file.tab b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/id-to-file.tab
+new file mode 100644
+index 0000000..51100fb
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/id-to-file.tab differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/id-to-file.tab.keystream b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/id-to-file.tab.keystream
+new file mode 100644
+index 0000000..636f34a
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/id-to-file.tab.keystream differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/id-to-file.tab.keystream.len b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/id-to-file.tab.keystream.len
+new file mode 100644
+index 0000000..29ce11c
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/id-to-file.tab.keystream.len differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/id-to-file.tab.len b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/id-to-file.tab.len
+new file mode 100644
+index 0000000..a9f80ae
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/id-to-file.tab.len differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/id-to-file.tab.values.at b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/id-to-file.tab.values.at
+new file mode 100644
+index 0000000..09a61d9
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/id-to-file.tab.values.at differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/id-to-file.tab_i b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/id-to-file.tab_i
+new file mode 100644
+index 0000000..e9905b3
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/id-to-file.tab_i differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/id-to-file.tab_i.len b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/id-to-file.tab_i.len
+new file mode 100644
+index 0000000..131e265
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/id-to-file.tab_i.len differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/lookups.tab b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/lookups.tab
+new file mode 100644
+index 0000000..cd459a1
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/lookups.tab differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/lookups.tab.keystream b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/lookups.tab.keystream
+new file mode 100644
+index 0000000..03c8d1f
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/lookups.tab.keystream differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/lookups.tab.keystream.len b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/lookups.tab.keystream.len
+new file mode 100644
+index 0000000..239fb3c
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/lookups.tab.keystream.len differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/lookups.tab.len b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/lookups.tab.len
+new file mode 100644
+index 0000000..a1161ad
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/lookups.tab.len differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/lookups.tab.values.at b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/lookups.tab.values.at
+new file mode 100644
+index 0000000..d6cf27d
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/lookups.tab.values.at differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/lookups.tab_i b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/lookups.tab_i
+new file mode 100644
+index 0000000..7d1a6db
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/lookups.tab_i differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/lookups.tab_i.len b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/lookups.tab_i.len
+new file mode 100644
+index 0000000..131e265
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/lookups.tab_i.len differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/last-build.bin b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/last-build.bin
+new file mode 100644
+index 0000000..40a4df1
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/cacheable/last-build.bin differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/classpath-snapshot/shrunk-classpath-snapshot.bin b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/classpath-snapshot/shrunk-classpath-snapshot.bin
+new file mode 100644
+index 0000000..6eb87ae
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileDebugKotlin/classpath-snapshot/shrunk-classpath-snapshot.bin differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/inputs/source-to-output.tab b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/inputs/source-to-output.tab
+new file mode 100644
+index 0000000..08be471
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/inputs/source-to-output.tab differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/inputs/source-to-output.tab.keystream b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/inputs/source-to-output.tab.keystream
+new file mode 100644
+index 0000000..152bfea
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/inputs/source-to-output.tab.keystream differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/inputs/source-to-output.tab.keystream.len b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/inputs/source-to-output.tab.keystream.len
+new file mode 100644
+index 0000000..62cf1e5
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/inputs/source-to-output.tab.keystream.len differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/inputs/source-to-output.tab.len b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/inputs/source-to-output.tab.len
+new file mode 100644
+index 0000000..a9f80ae
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/inputs/source-to-output.tab.len differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/inputs/source-to-output.tab.values.at b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/inputs/source-to-output.tab.values.at
+new file mode 100644
+index 0000000..bdf8650
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/inputs/source-to-output.tab.values.at differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/inputs/source-to-output.tab_i b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/inputs/source-to-output.tab_i
+new file mode 100644
+index 0000000..d84be3a
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/inputs/source-to-output.tab_i differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/inputs/source-to-output.tab_i.len b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/inputs/source-to-output.tab_i.len
+new file mode 100644
+index 0000000..131e265
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/inputs/source-to-output.tab_i.len differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab
+new file mode 100644
+index 0000000..bf83a00
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab.keystream b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab.keystream
+new file mode 100644
+index 0000000..e41faf2
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab.keystream differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab.keystream.len b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab.keystream.len
+new file mode 100644
+index 0000000..b35d19a
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab.keystream.len differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab.len b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab.len
+new file mode 100644
+index 0000000..817b326
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab.len differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab.values.at b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab.values.at
+new file mode 100644
+index 0000000..92b2b7d
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab.values.at differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab_i b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab_i
+new file mode 100644
+index 0000000..5f16d83
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab_i differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab_i.len b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab_i.len
+new file mode 100644
+index 0000000..131e265
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab_i.len differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab
+new file mode 100644
+index 0000000..6501e09
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab.keystream b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab.keystream
+new file mode 100644
+index 0000000..e41faf2
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab.keystream differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab.keystream.len b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab.keystream.len
+new file mode 100644
+index 0000000..b35d19a
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab.keystream.len differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab.len b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab.len
+new file mode 100644
+index 0000000..817b326
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab.len differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab.values.at b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab.values.at
+new file mode 100644
+index 0000000..a1386b5
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab.values.at differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab_i b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab_i
+new file mode 100644
+index 0000000..5f16d83
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab_i differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab_i.len b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab_i.len
+new file mode 100644
+index 0000000..131e265
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab_i.len differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab
+new file mode 100644
+index 0000000..c36af3c
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab.keystream b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab.keystream
+new file mode 100644
+index 0000000..087156c
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab.keystream differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab.keystream.len b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab.keystream.len
+new file mode 100644
+index 0000000..5318c25
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab.keystream.len differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab.len b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab.len
+new file mode 100644
+index 0000000..8d483a8
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab.len differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab.values.at b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab.values.at
+new file mode 100644
+index 0000000..0a4edb8
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab.values.at differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab_i b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab_i
+new file mode 100644
+index 0000000..13c0154
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab_i differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab_i.len b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab_i.len
+new file mode 100644
+index 0000000..131e265
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab_i.len differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/package-parts.tab b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/package-parts.tab
+new file mode 100644
+index 0000000..bdf584a
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/package-parts.tab differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/package-parts.tab.keystream b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/package-parts.tab.keystream
+new file mode 100644
+index 0000000..d61286c
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/package-parts.tab.keystream differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/package-parts.tab.keystream.len b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/package-parts.tab.keystream.len
+new file mode 100644
+index 0000000..066dfb4
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/package-parts.tab.keystream.len differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/package-parts.tab.len b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/package-parts.tab.len
+new file mode 100644
+index 0000000..2a17e6e
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/package-parts.tab.len differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/package-parts.tab.values.at b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/package-parts.tab.values.at
+new file mode 100644
+index 0000000..46d6744
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/package-parts.tab.values.at differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/package-parts.tab_i b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/package-parts.tab_i
+new file mode 100644
+index 0000000..9a73d2b
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/package-parts.tab_i differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/package-parts.tab_i.len b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/package-parts.tab_i.len
+new file mode 100644
+index 0000000..131e265
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/package-parts.tab_i.len differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab
+new file mode 100644
+index 0000000..a5e5f91
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab.keystream b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab.keystream
+new file mode 100644
+index 0000000..6d8a073
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab.keystream differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab.keystream.len b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab.keystream.len
+new file mode 100644
+index 0000000..18a21e6
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab.keystream.len differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab.len b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab.len
+new file mode 100644
+index 0000000..eb0b8a0
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab.len differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab.values.at b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab.values.at
+new file mode 100644
+index 0000000..e417a21
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab.values.at differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab_i b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab_i
+new file mode 100644
+index 0000000..a56fd8c
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab_i differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab_i.len b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab_i.len
+new file mode 100644
+index 0000000..131e265
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab_i.len differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/source-to-classes.tab b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/source-to-classes.tab
+new file mode 100644
+index 0000000..c59baea
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/source-to-classes.tab differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/source-to-classes.tab.keystream b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/source-to-classes.tab.keystream
+new file mode 100644
+index 0000000..152bfea
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/source-to-classes.tab.keystream differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/source-to-classes.tab.keystream.len b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/source-to-classes.tab.keystream.len
+new file mode 100644
+index 0000000..62cf1e5
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/source-to-classes.tab.keystream.len differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/source-to-classes.tab.len b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/source-to-classes.tab.len
+new file mode 100644
+index 0000000..a9f80ae
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/source-to-classes.tab.len differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/source-to-classes.tab.values.at b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/source-to-classes.tab.values.at
+new file mode 100644
+index 0000000..b545fd2
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/source-to-classes.tab.values.at differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/source-to-classes.tab_i b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/source-to-classes.tab_i
+new file mode 100644
+index 0000000..d84be3a
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/source-to-classes.tab_i differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/source-to-classes.tab_i.len b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/source-to-classes.tab_i.len
+new file mode 100644
+index 0000000..131e265
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/source-to-classes.tab_i.len differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/subtypes.tab b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/subtypes.tab
+new file mode 100644
+index 0000000..a991e5c
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/subtypes.tab differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/subtypes.tab.keystream b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/subtypes.tab.keystream
+new file mode 100644
+index 0000000..0b7f308
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/subtypes.tab.keystream differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/subtypes.tab.keystream.len b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/subtypes.tab.keystream.len
+new file mode 100644
+index 0000000..eea1308
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/subtypes.tab.keystream.len differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/subtypes.tab.len b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/subtypes.tab.len
+new file mode 100644
+index 0000000..9e27f73
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/subtypes.tab.len differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/subtypes.tab.values.at b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/subtypes.tab.values.at
+new file mode 100644
+index 0000000..ef56545
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/subtypes.tab.values.at differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/subtypes.tab_i b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/subtypes.tab_i
+new file mode 100644
+index 0000000..c99b3f5
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/subtypes.tab_i differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/subtypes.tab_i.len b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/subtypes.tab_i.len
+new file mode 100644
+index 0000000..131e265
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/subtypes.tab_i.len differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/supertypes.tab b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/supertypes.tab
+new file mode 100644
+index 0000000..f4e238c
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/supertypes.tab differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/supertypes.tab.keystream b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/supertypes.tab.keystream
+new file mode 100644
+index 0000000..bd88757
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/supertypes.tab.keystream differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/supertypes.tab.keystream.len b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/supertypes.tab.keystream.len
+new file mode 100644
+index 0000000..f07dea1
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/supertypes.tab.keystream.len differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/supertypes.tab.len b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/supertypes.tab.len
+new file mode 100644
+index 0000000..93a595b
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/supertypes.tab.len differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/supertypes.tab.values.at b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/supertypes.tab.values.at
+new file mode 100644
+index 0000000..2777ce4
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/supertypes.tab.values.at differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/supertypes.tab_i b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/supertypes.tab_i
+new file mode 100644
+index 0000000..80e35d0
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/supertypes.tab_i differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/supertypes.tab_i.len b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/supertypes.tab_i.len
+new file mode 100644
+index 0000000..131e265
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/supertypes.tab_i.len differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/counters.tab b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/counters.tab
+new file mode 100644
+index 0000000..c393a51
+--- /dev/null
++++ b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/counters.tab
+@@ -0,0 +1,2 @@
++3
++0
+\ No newline at end of file
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/file-to-id.tab b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/file-to-id.tab
+new file mode 100644
+index 0000000..4797a11
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/file-to-id.tab differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/file-to-id.tab.keystream b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/file-to-id.tab.keystream
+new file mode 100644
+index 0000000..152bfea
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/file-to-id.tab.keystream differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/file-to-id.tab.keystream.len b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/file-to-id.tab.keystream.len
+new file mode 100644
+index 0000000..62cf1e5
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/file-to-id.tab.keystream.len differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/file-to-id.tab.len b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/file-to-id.tab.len
+new file mode 100644
+index 0000000..a9f80ae
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/file-to-id.tab.len differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/file-to-id.tab.values.at b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/file-to-id.tab.values.at
+new file mode 100644
+index 0000000..9f383b5
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/file-to-id.tab.values.at differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/file-to-id.tab_i b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/file-to-id.tab_i
+new file mode 100644
+index 0000000..d84be3a
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/file-to-id.tab_i differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/file-to-id.tab_i.len b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/file-to-id.tab_i.len
+new file mode 100644
+index 0000000..131e265
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/file-to-id.tab_i.len differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/id-to-file.tab b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/id-to-file.tab
+new file mode 100644
+index 0000000..51100fb
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/id-to-file.tab differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/id-to-file.tab.keystream b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/id-to-file.tab.keystream
+new file mode 100644
+index 0000000..636f34a
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/id-to-file.tab.keystream differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/id-to-file.tab.keystream.len b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/id-to-file.tab.keystream.len
+new file mode 100644
+index 0000000..29ce11c
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/id-to-file.tab.keystream.len differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/id-to-file.tab.len b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/id-to-file.tab.len
+new file mode 100644
+index 0000000..a9f80ae
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/id-to-file.tab.len differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/id-to-file.tab.values.at b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/id-to-file.tab.values.at
+new file mode 100644
+index 0000000..09a61d9
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/id-to-file.tab.values.at differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/id-to-file.tab_i b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/id-to-file.tab_i
+new file mode 100644
+index 0000000..e9905b3
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/id-to-file.tab_i differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/id-to-file.tab_i.len b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/id-to-file.tab_i.len
+new file mode 100644
+index 0000000..131e265
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/id-to-file.tab_i.len differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/lookups.tab b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/lookups.tab
+new file mode 100644
+index 0000000..cd459a1
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/lookups.tab differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/lookups.tab.keystream b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/lookups.tab.keystream
+new file mode 100644
+index 0000000..03c8d1f
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/lookups.tab.keystream differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/lookups.tab.keystream.len b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/lookups.tab.keystream.len
+new file mode 100644
+index 0000000..239fb3c
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/lookups.tab.keystream.len differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/lookups.tab.len b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/lookups.tab.len
+new file mode 100644
+index 0000000..a1161ad
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/lookups.tab.len differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/lookups.tab.values.at b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/lookups.tab.values.at
+new file mode 100644
+index 0000000..d6cf27d
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/lookups.tab.values.at differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/lookups.tab_i b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/lookups.tab_i
+new file mode 100644
+index 0000000..7d1a6db
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/lookups.tab_i differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/lookups.tab_i.len b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/lookups.tab_i.len
+new file mode 100644
+index 0000000..131e265
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/lookups.tab_i.len differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/last-build.bin b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/last-build.bin
+new file mode 100644
+index 0000000..17278d7
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/cacheable/last-build.bin differ
+diff --git a/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/classpath-snapshot/shrunk-classpath-snapshot.bin b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/classpath-snapshot/shrunk-classpath-snapshot.bin
+new file mode 100644
+index 0000000..487dfa5
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/kotlin/compileReleaseKotlin/classpath-snapshot/shrunk-classpath-snapshot.bin differ
+diff --git a/node_modules/expo-hinge/android/build/outputs/aar/expo-hinge-debug.aar b/node_modules/expo-hinge/android/build/outputs/aar/expo-hinge-debug.aar
+new file mode 100644
+index 0000000..9d7bc48
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/outputs/aar/expo-hinge-debug.aar differ
+diff --git a/node_modules/expo-hinge/android/build/outputs/logs/manifest-merger-debug-report.txt b/node_modules/expo-hinge/android/build/outputs/logs/manifest-merger-debug-report.txt
+new file mode 100644
+index 0000000..fee00f7
+--- /dev/null
++++ b/node_modules/expo-hinge/android/build/outputs/logs/manifest-merger-debug-report.txt
+@@ -0,0 +1,16 @@
++-- Merging decision tree log ---
++manifest
++ADDED from /Users/oliver/Documents/Claude/stayscore-app/node_modules/expo-hinge/android/src/main/AndroidManifest.xml:1:1-2:12
++INJECTED from /Users/oliver/Documents/Claude/stayscore-app/node_modules/expo-hinge/android/src/main/AndroidManifest.xml:1:1-2:12
++	package
++		INJECTED from /Users/oliver/Documents/Claude/stayscore-app/node_modules/expo-hinge/android/src/main/AndroidManifest.xml
++	xmlns:android
++		ADDED from /Users/oliver/Documents/Claude/stayscore-app/node_modules/expo-hinge/android/src/main/AndroidManifest.xml:1:11-69
++uses-sdk
++INJECTED from /Users/oliver/Documents/Claude/stayscore-app/node_modules/expo-hinge/android/src/main/AndroidManifest.xml reason: use-sdk injection requested
++INJECTED from /Users/oliver/Documents/Claude/stayscore-app/node_modules/expo-hinge/android/src/main/AndroidManifest.xml
++INJECTED from /Users/oliver/Documents/Claude/stayscore-app/node_modules/expo-hinge/android/src/main/AndroidManifest.xml
++	android:targetSdkVersion
++		INJECTED from /Users/oliver/Documents/Claude/stayscore-app/node_modules/expo-hinge/android/src/main/AndroidManifest.xml
++	android:minSdkVersion
++		INJECTED from /Users/oliver/Documents/Claude/stayscore-app/node_modules/expo-hinge/android/src/main/AndroidManifest.xml
+diff --git a/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/META-INF/expo-hinge_debug.kotlin_module b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/META-INF/expo-hinge_debug.kotlin_module
+new file mode 100644
+index 0000000..70e3e38
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/META-INF/expo-hinge_debug.kotlin_module differ
+diff --git a/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/ExpoHingeModule$attach$1.class b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/ExpoHingeModule$attach$1.class
+new file mode 100644
+index 0000000..236d261
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/ExpoHingeModule$attach$1.class differ
+diff --git a/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/ExpoHingeModule$definition$1$10.class b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/ExpoHingeModule$definition$1$10.class
+new file mode 100644
+index 0000000..92e078c
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/ExpoHingeModule$definition$1$10.class differ
+diff --git a/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/ExpoHingeModule$definition$1$3$1$1.class b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/ExpoHingeModule$definition$1$3$1$1.class
+new file mode 100644
+index 0000000..1cc67df
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/ExpoHingeModule$definition$1$3$1$1.class differ
+diff --git a/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/ExpoHingeModule$definition$1$3$1.class b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/ExpoHingeModule$definition$1$3$1.class
+new file mode 100644
+index 0000000..53cf792
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/ExpoHingeModule$definition$1$3$1.class differ
+diff --git a/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/ExpoHingeModule$definition$1$5$1$1.class b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/ExpoHingeModule$definition$1$5$1$1.class
+new file mode 100644
+index 0000000..9e5ddcb
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/ExpoHingeModule$definition$1$5$1$1.class differ
+diff --git a/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/ExpoHingeModule$definition$1$5$1.class b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/ExpoHingeModule$definition$1$5$1.class
+new file mode 100644
+index 0000000..a7760f9
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/ExpoHingeModule$definition$1$5$1.class differ
+diff --git a/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/ExpoHingeModule$definition$1$7$1.class b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/ExpoHingeModule$definition$1$7$1.class
+new file mode 100644
+index 0000000..6e76416
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/ExpoHingeModule$definition$1$7$1.class differ
+diff --git a/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/ExpoHingeModule$definition$1$9.class b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/ExpoHingeModule$definition$1$9.class
+new file mode 100644
+index 0000000..06f5300
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/ExpoHingeModule$definition$1$9.class differ
+diff --git a/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$Constant$1.class b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$Constant$1.class
+new file mode 100644
+index 0000000..95afcc4
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$Constant$1.class differ
+diff --git a/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$Function$1.class b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$Function$1.class
+new file mode 100644
+index 0000000..1657a9c
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$Function$1.class differ
+diff --git a/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$Function$2.class b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$Function$2.class
+new file mode 100644
+index 0000000..58e02d3
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$Function$2.class differ
+diff --git a/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$Function$3.class b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$Function$3.class
+new file mode 100644
+index 0000000..4e3b1a4
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$Function$3.class differ
+diff --git a/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$Function$4.class b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$Function$4.class
+new file mode 100644
+index 0000000..30eb5af
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$Function$4.class differ
+diff --git a/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$FunctionWithoutArgs$1.class b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$FunctionWithoutArgs$1.class
+new file mode 100644
+index 0000000..10429fc
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$FunctionWithoutArgs$1.class differ
+diff --git a/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$OnActivityEntersBackground$1.class b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$OnActivityEntersBackground$1.class
+new file mode 100644
+index 0000000..5ca979f
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$OnActivityEntersBackground$1.class differ
+diff --git a/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$OnActivityEntersForeground$1.class b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$OnActivityEntersForeground$1.class
+new file mode 100644
+index 0000000..03d653f
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$OnActivityEntersForeground$1.class differ
+diff --git a/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$OnCreate$1.class b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$OnCreate$1.class
+new file mode 100644
+index 0000000..d388a12
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$OnCreate$1.class differ
+diff --git a/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$OnDestroy$1.class b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$OnDestroy$1.class
+new file mode 100644
+index 0000000..3deeb24
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$OnDestroy$1.class differ
+diff --git a/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/ExpoHingeModule.class b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/ExpoHingeModule.class
+new file mode 100644
+index 0000000..91d5d64
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/ExpoHingeModule.class differ
+diff --git a/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/ExpoHingeModuleKt.class b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/ExpoHingeModuleKt.class
+new file mode 100644
+index 0000000..e767bb4
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/ExpoHingeModuleKt.class differ
+diff --git a/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/HingeObserver$Companion.class b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/HingeObserver$Companion.class
+new file mode 100644
+index 0000000..b40423a
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/HingeObserver$Companion.class differ
+diff --git a/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/HingeObserver$attach$1$1.class b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/HingeObserver$attach$1$1.class
+new file mode 100644
+index 0000000..6c41da4
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/HingeObserver$attach$1$1.class differ
+diff --git a/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/HingeObserver$attach$1.class b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/HingeObserver$attach$1.class
+new file mode 100644
+index 0000000..80feed1
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/HingeObserver$attach$1.class differ
+diff --git a/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/HingeObserver.class b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/HingeObserver.class
+new file mode 100644
+index 0000000..6ba3d0e
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/HingeObserver.class differ
+diff --git a/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/HingeState$__Pika.class b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/HingeState$__Pika.class
+new file mode 100644
+index 0000000..0a519a2
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/HingeState$__Pika.class differ
+diff --git a/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/HingeState.class b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/HingeState.class
+new file mode 100644
+index 0000000..f2debeb
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/HingeState.class differ
+diff --git a/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/HingeStatus.class b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/HingeStatus.class
+new file mode 100644
+index 0000000..3214343
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/HingeStatus.class differ
+diff --git a/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/HingeWorkletListeners.class b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/HingeWorkletListeners.class
+new file mode 100644
+index 0000000..b0b8a19
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/debug/expo/modules/hinge/HingeWorkletListeners.class differ
+diff --git a/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/META-INF/expo-hinge_release.kotlin_module b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/META-INF/expo-hinge_release.kotlin_module
+new file mode 100644
+index 0000000..70e3e38
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/META-INF/expo-hinge_release.kotlin_module differ
+diff --git a/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/ExpoHingeModule$attach$1.class b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/ExpoHingeModule$attach$1.class
+new file mode 100644
+index 0000000..236d261
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/ExpoHingeModule$attach$1.class differ
+diff --git a/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/ExpoHingeModule$definition$1$10.class b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/ExpoHingeModule$definition$1$10.class
+new file mode 100644
+index 0000000..92e078c
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/ExpoHingeModule$definition$1$10.class differ
+diff --git a/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/ExpoHingeModule$definition$1$3$1$1.class b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/ExpoHingeModule$definition$1$3$1$1.class
+new file mode 100644
+index 0000000..1cc67df
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/ExpoHingeModule$definition$1$3$1$1.class differ
+diff --git a/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/ExpoHingeModule$definition$1$3$1.class b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/ExpoHingeModule$definition$1$3$1.class
+new file mode 100644
+index 0000000..53cf792
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/ExpoHingeModule$definition$1$3$1.class differ
+diff --git a/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/ExpoHingeModule$definition$1$5$1$1.class b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/ExpoHingeModule$definition$1$5$1$1.class
+new file mode 100644
+index 0000000..9e5ddcb
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/ExpoHingeModule$definition$1$5$1$1.class differ
+diff --git a/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/ExpoHingeModule$definition$1$5$1.class b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/ExpoHingeModule$definition$1$5$1.class
+new file mode 100644
+index 0000000..a7760f9
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/ExpoHingeModule$definition$1$5$1.class differ
+diff --git a/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/ExpoHingeModule$definition$1$7$1.class b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/ExpoHingeModule$definition$1$7$1.class
+new file mode 100644
+index 0000000..6e76416
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/ExpoHingeModule$definition$1$7$1.class differ
+diff --git a/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/ExpoHingeModule$definition$1$9.class b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/ExpoHingeModule$definition$1$9.class
+new file mode 100644
+index 0000000..06f5300
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/ExpoHingeModule$definition$1$9.class differ
+diff --git a/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$Constant$1.class b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$Constant$1.class
+new file mode 100644
+index 0000000..95afcc4
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$Constant$1.class differ
+diff --git a/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$Function$1.class b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$Function$1.class
+new file mode 100644
+index 0000000..1657a9c
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$Function$1.class differ
+diff --git a/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$Function$2.class b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$Function$2.class
+new file mode 100644
+index 0000000..58e02d3
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$Function$2.class differ
+diff --git a/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$Function$3.class b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$Function$3.class
+new file mode 100644
+index 0000000..4e3b1a4
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$Function$3.class differ
+diff --git a/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$Function$4.class b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$Function$4.class
+new file mode 100644
+index 0000000..30eb5af
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$Function$4.class differ
+diff --git a/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$FunctionWithoutArgs$1.class b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$FunctionWithoutArgs$1.class
+new file mode 100644
+index 0000000..10429fc
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$FunctionWithoutArgs$1.class differ
+diff --git a/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$OnActivityEntersBackground$1.class b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$OnActivityEntersBackground$1.class
+new file mode 100644
+index 0000000..5ca979f
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$OnActivityEntersBackground$1.class differ
+diff --git a/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$OnActivityEntersForeground$1.class b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$OnActivityEntersForeground$1.class
+new file mode 100644
+index 0000000..03d653f
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$OnActivityEntersForeground$1.class differ
+diff --git a/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$OnCreate$1.class b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$OnCreate$1.class
+new file mode 100644
+index 0000000..d388a12
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$OnCreate$1.class differ
+diff --git a/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$OnDestroy$1.class b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$OnDestroy$1.class
+new file mode 100644
+index 0000000..3deeb24
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/ExpoHingeModule$definition$lambda$9$$inlined$OnDestroy$1.class differ
+diff --git a/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/ExpoHingeModule.class b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/ExpoHingeModule.class
+new file mode 100644
+index 0000000..d0abe10
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/ExpoHingeModule.class differ
+diff --git a/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/ExpoHingeModuleKt.class b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/ExpoHingeModuleKt.class
+new file mode 100644
+index 0000000..2f58990
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/ExpoHingeModuleKt.class differ
+diff --git a/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/HingeObserver$Companion.class b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/HingeObserver$Companion.class
+new file mode 100644
+index 0000000..3df3738
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/HingeObserver$Companion.class differ
+diff --git a/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/HingeObserver$attach$1$1.class b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/HingeObserver$attach$1$1.class
+new file mode 100644
+index 0000000..0522d60
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/HingeObserver$attach$1$1.class differ
+diff --git a/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/HingeObserver$attach$1.class b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/HingeObserver$attach$1.class
+new file mode 100644
+index 0000000..80feed1
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/HingeObserver$attach$1.class differ
+diff --git a/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/HingeObserver.class b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/HingeObserver.class
+new file mode 100644
+index 0000000..a890b1b
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/HingeObserver.class differ
+diff --git a/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/HingeState$__Pika.class b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/HingeState$__Pika.class
+new file mode 100644
+index 0000000..9f97612
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/HingeState$__Pika.class differ
+diff --git a/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/HingeState.class b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/HingeState.class
+new file mode 100644
+index 0000000..863d398
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/HingeState.class differ
+diff --git a/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/HingeStatus.class b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/HingeStatus.class
+new file mode 100644
+index 0000000..9dee13f
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/HingeStatus.class differ
+diff --git a/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/HingeWorkletListeners.class b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/HingeWorkletListeners.class
+new file mode 100644
+index 0000000..17351bd
+Binary files /dev/null and b/node_modules/expo-hinge/android/build/tmp/kotlin-classes/release/expo/modules/hinge/HingeWorkletListeners.class differ
+diff --git a/node_modules/expo-hinge/android/src/main/java/expo/modules/hinge/HingeObserver.kt b/node_modules/expo-hinge/android/src/main/java/expo/modules/hinge/HingeObserver.kt
+index 6c56174..e23f6c5 100644
+--- a/node_modules/expo-hinge/android/src/main/java/expo/modules/hinge/HingeObserver.kt
++++ b/node_modules/expo-hinge/android/src/main/java/expo/modules/hinge/HingeObserver.kt
+@@ -30,7 +30,10 @@ internal enum class HingeStatus(val value: String) : Enumerable {
+ @OptimizedRecord
+ internal data class HingeState(
+   @Field val angle: Double,
+-  @Field val status: HingeStatus
++  @Field val status: HingeStatus,
++  // StayOdds patch: which way the fold runs across the window ("horizontal" = tabletop, "vertical" = book), from
++  // Jetpack WindowManager's FoldingFeature, as Google's fold-aware guidance defines the postures
++  @Field val orientation: String? = null
+ ) : Record
+ 
+ /**
+@@ -50,6 +53,7 @@ internal class HingeObserver(private val sensorManager: SensorManager?) : Sensor
+   private val lock = Any()
+   private var angle: Float? = null
+   private var foldingState: FoldingFeature.State? = null
++  private var foldingOrientation: FoldingFeature.Orientation? = null
+   private var currentHinge: HingeState? = null
+   private var activity: WeakReference<Activity>? = null
+   private var windowLayoutJob: Job? = null
+@@ -69,7 +73,11 @@ internal class HingeObserver(private val sensorManager: SensorManager?) : Sensor
+     this.activity = WeakReference(activity)
+     windowLayoutJob = scope.launch {
+       WindowInfoTracker.getOrCreate(activity).windowLayoutInfo(activity).collect { layoutInfo ->
+-        updateFoldingState(layoutInfo.displayFeatures.filterIsInstance<FoldingFeature>().firstOrNull()?.state)
++        val feature = layoutInfo.displayFeatures.filterIsInstance<FoldingFeature>().firstOrNull()
++        update {
++          foldingState = feature?.state
++          foldingOrientation = feature?.orientation
++        }
+       }
+     }
+   }
+@@ -103,6 +111,7 @@ internal class HingeObserver(private val sensorManager: SensorManager?) : Sensor
+   internal fun reset() = update {
+     angle = null
+     foldingState = null
++    foldingOrientation = null
+   }
+ 
+   private inline fun update(block: () -> Unit) {
+@@ -125,6 +134,11 @@ internal class HingeObserver(private val sensorManager: SensorManager?) : Sensor
+       FoldingFeature.State.HALF_OPENED -> HingeStatus.PARTIALLY_OPEN
+       else -> HingeStatus.UNKNOWN
+     }
+-    return HingeState(angle.toDouble(), status)
++    val orientation = when (foldingOrientation) {
++      FoldingFeature.Orientation.HORIZONTAL -> "horizontal"
++      FoldingFeature.Orientation.VERTICAL -> "vertical"
++      else -> null
++    }
++    return HingeState(angle.toDouble(), status, orientation)
+   }
+ }
