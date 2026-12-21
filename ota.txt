@@ -801,3 +801,4 @@ Android Map: World view re-aims at the zoom Google really draws, so it opens on 
 Explore on open foldables/tablets: hotel half gets the list's margins and a rounded photo, so both halves match; Street View opens Google's view nearest the hotel (was your own location on Android); no gradient on the Street View card, words on a dark panel
 Android Explore split: hotel half starts level with the list's first card
 Android design pass (Material 3 / Google quality): clock and battery readable on every light tab (the map's white status bar no longer sticks), Hub's empty top band gone, every animated button answers a 48 dp touch
+2026-12-21 Explore on unfolded foldables: list and hotel columns meet at the real fold (list no longer runs over the hinge), smaller gap right of the fold

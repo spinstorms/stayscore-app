@@ -7,7 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { Image } from '../../../components/SafeImage';
-import { ActivityIndicator, FlatList, Keyboard, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, FlatList, Keyboard, Pressable, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Text, TextInput } from '../../../lib/TText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ExploreCardGallery } from '../../../components/ExploreCardGallery';
@@ -73,7 +73,11 @@ export function StayOddsHomeScreen() {
   const router = useRouter();
   const { colors, isDark } = useThemeColors();
   const { isSplitScreen, isWideDesktop } = useAdaptiveLayout();
-  const { isBook, foldGap } = useFoldablePosture();
+  const { isBook, foldGap, hinge, isUnfolded } = useFoldablePosture();
+  const { width: winW } = useWindowDimensions();
+  // where the split starts on screen (after the side menu), so the two columns can meet at the real fold
+  const splitRootRef = useRef<React.ElementRef<typeof View>>(null);
+  const [splitX, setSplitX] = useState(0);
   // the split's real width (onLayout), so both halves get fixed sizes instead of flex guesses (see splitLeftW below)
   const [splitW, setSplitW] = useState(0);
   // Android split: the hotel half starts level with the list's first card (under the wordmark), not up at the top
@@ -1880,13 +1884,21 @@ export function StayOddsHomeScreen() {
     // Flex sizes are worked out from the content, and a pane whose content was laid out for the folded screen kept it.
     // Both halves now get fixed widths from the split's measured width, the same every time the screen settles.
     const halfW = splitW > 0 && (isBook || !isWideDesktop) ? Math.floor((splitW - creaseWidth) / 2) : 0;
+    // Oliver 21 Dec (real Pixel Fold, marked-up screenshot): halving the space after the side menu put the split well to
+    // the right of the fold, so the list ran over the hinge and the hotel column was narrower. On a foldable the hinge
+    // sits in the middle of the window, so the list ends just before it and the hotel column starts just after it.
+    const onFold = Boolean(hinge) && isUnfolded && splitW > 0;
+    const leftW = onFold ? Math.max(300, Math.floor(winW / 2 - splitX - creaseWidth / 2)) : halfW;
+    const rightW = onFold ? Math.max(300, splitW - leftW - creaseWidth) : halfW;
 
     return (
       <View
+        ref={splitRootRef}
         style={[styles.splitRoot, { backgroundColor: colors.sand }]}
         onLayout={(e) => {
           const w = Math.round(e.nativeEvent.layout.width);
           setSplitW((v) => (Math.abs(v - w) < 2 ? v : w));
+          splitRootRef.current?.measureInWindow((x) => setSplitX((v) => (Math.abs(v - x) < 2 ? v : Math.round(x))));
         }}
       >
         {iosToolbar}
@@ -1896,7 +1908,7 @@ export function StayOddsHomeScreen() {
             { borderRightColor: colors.border },
             isBook ? styles.splitPaneEqual : !isWideDesktop && styles.splitLeftHalf,
             creaseWidth > 0 && { borderRightWidth: 0 },
-            halfW > 0 && { width: halfW, minWidth: halfW, maxWidth: halfW, flexGrow: 0, flexShrink: 0, flexBasis: halfW },
+            leftW > 0 && { width: leftW, minWidth: leftW, maxWidth: leftW, flexGrow: 0, flexShrink: 0, flexBasis: leftW },
           ]}
         >
           <FlatList
@@ -1941,7 +1953,7 @@ export function StayOddsHomeScreen() {
         <View
           ref={rightPaneRef}
           onLayout={() => rightPaneRef.current?.measureInWindow((_x, y) => setRightTop(Math.round(y)))}
-          style={[styles.splitRight, { paddingHorizontal: 14, paddingTop: !IOS && listCardTop > rightTop ? listCardTop - rightTop : 12 }, halfW > 0 && { width: halfW, minWidth: halfW, maxWidth: halfW, flexGrow: 0, flexShrink: 0, flexBasis: halfW }]}>
+          style={[styles.splitRight, { paddingLeft: onFold ? 6 : 14, paddingRight: 14, paddingTop: !IOS && listCardTop > rightTop ? listCardTop - rightTop : 12 }, rightW > 0 && { width: rightW, minWidth: rightW, maxWidth: rightW, flexGrow: 0, flexShrink: 0, flexBasis: rightW }]}>
           {activeBrandInsights ? (
             <View
               style={{
