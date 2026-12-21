@@ -1,7 +1,7 @@
 import { requireOptionalNativeModule } from 'expo';
 import { useHinge, type Hinge } from 'expo-hinge';
-import { useEffect, useRef, useState } from 'react';
-import { Dimensions, Platform, useWindowDimensions } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Dimensions, Platform, useWindowDimensions, type LayoutChangeEvent, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export type FoldablePosture = 'tabletop' | 'book' | 'flat' | 'closed' | 'standard';
@@ -417,4 +417,31 @@ export function isRatedHotel(h: { overall: number | null; scores: unknown }): bo
 
 export function isVisitedHotel(h: { visitedByUs?: boolean; coverageType?: string }): boolean {
   return h.visitedByUs !== false && h.coverageType !== 'Global Directory';
+}
+
+/**
+ * Two columns that meet at the real fold (Oliver 21 Dec, Pixel Fold): halving the space after the side menu put the split
+ * well right of the hinge, so the left column ran over it and the right one was narrower. On a book foldable the hinge
+ * sits in the middle of the window, so the left column ends `gap / 2` before it and the right one starts `gap / 2` after.
+ * Elsewhere (iPad, desktop, folded) it gives two equal halves. Put `ref` and `onLayout` on the row that holds both.
+ */
+export function useFoldColumns(gap: number) {
+  const { hinge, isUnfolded } = useFoldablePosture();
+  const { width: winW } = useWindowDimensions();
+  const ref = useRef<React.ElementRef<typeof View>>(null);
+  const [box, setBox] = useState({ x: 0, w: 0 });
+  const onLayout = (e: LayoutChangeEvent) => {
+    const w = Math.round(e.nativeEvent.layout.width);
+    ref.current?.measureInWindow((x: number) => {
+      const nx = Math.round(x);
+      setBox((b) => (Math.abs(b.w - w) < 2 && Math.abs(b.x - nx) < 2 ? b : { x: nx, w }));
+    });
+  };
+  const { x, w } = box;
+  if (!w) return { ref, onLayout, left: 0, right: 0 };
+  const half = Math.floor((w - gap) / 2);
+  const hingeX = winW / 2;
+  const onFold = Boolean(hinge) && isUnfolded && hingeX > x + 280 && hingeX < x + w - 280;
+  const left = onFold ? Math.floor(hingeX - x - gap / 2) : half;
+  return { ref, onLayout, left, right: Math.max(0, w - left - gap) };
 }
