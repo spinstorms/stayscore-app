@@ -171,7 +171,7 @@ export default function FlightCardMap({ from, to, width, height, progress, color
           cameraPosition={firstCam.current}
           // the trip planner's map on Android: Google's ordinary map in the app's light or dark (Oliver 14 Dec)
           colorScheme={(dark ? 'DARK' : 'LIGHT') as never}
-          properties={{ mapType: 'NORMAL' } as never}
+          properties={{ mapType: 'HYBRID' } as never}
           polylines={lines.map((l) => ({ ...l, color: dark ? l.color : l.id === 'fc:all' ? 'rgba(11,59,92,0.75)' : l.color, width: l.width * 2, geodesic: true }))}
           markers={[...flagMarks.map((f) => ({ ...f, zIndex: 4 })), ...tags.filter((t) => tagIcons[t.id]).map((t) => ({ id: t.id, coordinates: { latitude: t.p.lat, longitude: t.p.lng }, title: t.text, icon: tagIcons[t.id].ref, anchor: { x: 0.5, y: 0.5 }, zIndex: 5 }))] as never}
           uiSettings={{ compassEnabled: false, myLocationButtonEnabled: false, mapToolbarEnabled: false, zoomControlsEnabled: false } as never}

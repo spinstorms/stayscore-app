@@ -413,7 +413,7 @@ export default function RoadTripMap({ line, start, finish, stops, nights, focus,
           polylines={coords.length >= 2 ? [{ id: 'road', coordinates: coords, color: CORAL, width: 4.5 }] : []}
           onAnnotationClick={(a) => pick(typeof a.id === 'string' ? a.id : undefined)}
           properties={{
-            mapType: 'STANDARD' as never,
+            mapType: 'HYBRID' as never,
             elevation: 'REALISTIC' as never,
             emphasis: 'MUTED' as never,
             pointsOfInterest: { excluding: ['HOTEL'] } as never,
@@ -450,7 +450,7 @@ export default function RoadTripMap({ line, start, finish, stops, nights, focus,
           ]}
           polylines={coords.length >= 2 ? [{ id: 'road', coordinates: coords, color: CORAL, width: 8 }] : []}
           onMarkerClick={(m) => pick(typeof m.id === 'string' ? m.id : undefined)}
-          properties={{ mapType: 'NORMAL' as never }}
+          properties={{ mapType: 'HYBRID' as never }}
           uiSettings={{ compassEnabled: false, mapToolbarEnabled: false, zoomControlsEnabled: false }}
         />
       )}

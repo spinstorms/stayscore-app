@@ -1730,7 +1730,7 @@ export function TripRouteMap({
             }
           }}
           properties={{
-            mapType: (satellite || fullBleed || fillParent ? 'HYBRID' : 'STANDARD') as never,
+            mapType: 'HYBRID' as never, // satellite with labels by default everywhere (Oliver 21 Dec)
             elevation: 'REALISTIC' as never,
             // HIG Maps: muted base map so the route and logo plates stand out (standard map only)
             emphasis: (satellite || fullBleed || fillParent ? 'AUTOMATIC' : 'MUTED') as never,
@@ -1830,7 +1830,7 @@ export function TripRouteMap({
               onSelectStop(found);
             }
           }}
-          properties={{ mapType: (satellite ? 'HYBRID' : 'NORMAL') as never, isMyLocationEnabled: Boolean(here) }}
+          properties={{ mapType: 'HYBRID' as never, isMyLocationEnabled: Boolean(here) }}
           uiSettings={{
             compassEnabled: false,
             mapToolbarEnabled: false,

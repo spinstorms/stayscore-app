@@ -125,7 +125,7 @@ export default function PassportGlobe({ flights, dark, height, edge }: { flights
           cameraPosition={cam}
           // the trip planner's map on Android: Google's ordinary map in the app's light or dark (Oliver 14 Dec)
           colorScheme={(dark ? 'DARK' : 'LIGHT') as never}
-          properties={{ mapType: 'NORMAL' } as never}
+          properties={{ mapType: 'HYBRID' } as never}
           markers={[...airports.filter(([code]) => tagIcons[`pp:ap:${code}`]).map(([code, p]) => ({ id: `pp:ap:${code}`, coordinates: { latitude: p.lat, longitude: p.lng }, title: code, icon: tagIcons[`pp:ap:${code}`].ref, anchor: { x: 0.5, y: 0.5 } })), ...flagMarkers] as never}
           // the same Flighty look as iPhone: a soft wide glow under a bright line (Oliver 19 Dec, mirrored on Android)
           polylines={[

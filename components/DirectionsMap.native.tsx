@@ -134,7 +134,7 @@ export default function DirectionsMap({ from, to, line, destId, destBrand, destN
           ]}
           polylines={coords.length >= 2 ? [{ id: 'route', coordinates: coords, color, width: 6 }] : []}
           properties={{
-            mapType: 'STANDARD' as never,
+            mapType: 'HYBRID' as never,
             elevation: 'REALISTIC' as never,
             emphasis: 'MUTED' as never,
             pointsOfInterest: { excluding: ['HOTEL'] } as never,
@@ -156,7 +156,7 @@ export default function DirectionsMap({ from, to, line, destId, destBrand, destN
               : []),
           ]}
           polylines={coords.length >= 2 ? [{ id: 'route', coordinates: coords, color, width: 11 }] : []}
-          properties={{ mapType: 'NORMAL' as never }}
+          properties={{ mapType: 'HYBRID' as never }}
           uiSettings={{ compassEnabled: false, mapToolbarEnabled: false, zoomControlsEnabled: false, myLocationButtonEnabled: false }}
         />
       )}
