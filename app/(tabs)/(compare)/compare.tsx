@@ -21,7 +21,7 @@ import {
   getPartnerPrograms,
   getVerifiedRoomTip,
 } from '../../../lib/insights';
-import { formatPersonalScore, useAdaptiveLayout, useFoldablePosture, useFoldColumns } from '../../../lib/layout';
+import { formatPersonalScore, useAdaptiveLayout, useFoldablePosture } from '../../../lib/layout';
 import { lightImpact } from '../../../lib/haptics';
 import { formatCriticSlot, getPropertyStatusMeta } from '../../../lib/propertyStatus';
 import { computeStayOdds, getTonePalette, getTripAdvisorUrl, isVisitedProperty } from '../../../lib/scoring';
@@ -98,8 +98,7 @@ function CompareScreen() {
   };
   const { foldGap } = useFoldablePosture();
   const splitGap = Math.max(12, foldGap);
-  // the two hotel cards meet at the real fold on an unfolded foldable (Oliver 21 Dec), not halfway across the space after the side menu
-  const foldCols = useFoldColumns(splitGap);
+  // Compare keeps two equal cards: meeting at the fold made one card narrower, which looked lopsided (Oliver 21 Dec, Pixel Fold)
   const {
     hotels,
     compareA,
@@ -515,7 +514,7 @@ function CompareScreen() {
           },
           isSplitScreen && !isThreeWay && styles.vsCardHalf,
           isSplitScreen && !isThreeWay && gridWidth > 0
-            ? { width: foldCols.left ? (side === 'A' ? foldCols.left : foldCols.right) - horizontalPadding : (gridWidth - 2 * horizontalPadding - splitGap) / 2 }
+            ? { width: (gridWidth - 2 * horizontalPadding - splitGap) / 2 }
             : null,
         ]}
       >
@@ -1210,11 +1209,7 @@ function CompareScreen() {
 
         {hotelA && hotelB && oddsA && oddsB ? (
           <View
-            ref={foldCols.ref}
-            onLayout={(e) => {
-              setGridWidth(e.nativeEvent.layout.width);
-              foldCols.onLayout(e);
-            }}
+            onLayout={(e) => setGridWidth(e.nativeEvent.layout.width)}
             style={[
               styles.vsGrid,
               isSplitScreen && !isThreeWay ? [styles.vsGridRow, { gap: splitGap }] : styles.vsGridCol,

@@ -1105,7 +1105,8 @@ export function DuoHomeTop({ hotels, detailedHotels, trips, topPicks, onOpenHote
   const firstTrip = useTripList(hotels, trips)[0];
   const bookFlight = useNextFlight(trips);
   const bookTrip = bookFlight ? trips.find((tr) => tr.id === bookFlight.tripId) : undefined;
-  const cols = useFoldColumns(Math.max(16, gap));
+  // equal halves, not split at the fold: the map and Score of the Day read as a matched pair (Oliver 21 Dec, Pixel Fold)
+  const cols = useFoldColumns(Math.max(16, gap), false);
   if (mode === 'book') {
     // the map and Score of the Day sit side by side at exactly the same height (Oliver: always the same size)
     const mapH = Math.max(280, Math.round(screenH * 0.4));

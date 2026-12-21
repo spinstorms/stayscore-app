@@ -425,7 +425,7 @@ export function isVisitedHotel(h: { visitedByUs?: boolean; coverageType?: string
  * sits in the middle of the window, so the left column ends `gap / 2` before it and the right one starts `gap / 2` after.
  * Elsewhere (iPad, desktop, folded) it gives two equal halves. Put `ref` and `onLayout` on the row that holds both.
  */
-export function useFoldColumns(gap: number) {
+export function useFoldColumns(gap: number, atFold = true) {
   const { hinge, isUnfolded } = useFoldablePosture();
   const { width: winW } = useWindowDimensions();
   const ref = useRef<React.ElementRef<typeof View>>(null);
@@ -441,7 +441,7 @@ export function useFoldColumns(gap: number) {
   if (!w) return { ref, onLayout, left: 0, right: 0 };
   const half = Math.floor((w - gap) / 2);
   const hingeX = winW / 2;
-  const onFold = Boolean(hinge) && isUnfolded && hingeX > x + 280 && hingeX < x + w - 280;
+  const onFold = atFold && Boolean(hinge) && isUnfolded && hingeX > x + 280 && hingeX < x + w - 280;
   const left = onFold ? Math.floor(hingeX - x - gap / 2) : half;
   return { ref, onLayout, left, right: Math.max(0, w - left - gap) };
 }
