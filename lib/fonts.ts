@@ -5,7 +5,7 @@ import { Platform, StyleSheet, type TextStyle } from 'react-native';
  * scores; Plus Jakarta Sans for everything else. iPhone keeps Apple's own font (custom fonts there were dropped on
  * 30 Nov). Both ship inside the app, so they load instantly and work offline.
  */
-export const CUSTOM_FONTS = Platform.OS === 'android';
+export const CUSTOM_FONTS = false; // Oliver 21 Dec: Newsreader + Jakarta felt fussy; Android keeps Roboto (bold, confident, easy to read)
 
 export const FONT_FILES: Record<string, number> = CUSTOM_FONTS
   ? {

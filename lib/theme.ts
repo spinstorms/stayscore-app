@@ -2,7 +2,7 @@ import { Platform, useColorScheme } from 'react-native';
 import { toneFor, useAppearanceMode, type DarkVariant } from './appearance';
 
 // Android: Newsreader serif for hotel names and scores, Plus Jakarta Sans for the rest (lib/fonts.ts). iPhone: Apple's font.
-const ANDROID_FONTS = Platform.OS === 'android';
+const ANDROID_FONTS = false; // Roboto on Android (Oliver 21 Dec), Apple's font on iPhone
 export const Fonts = {
   serif: ANDROID_FONTS ? 'Newsreader_600SemiBold' : undefined,
   serifBold: ANDROID_FONTS ? 'Newsreader_600SemiBold' : undefined,

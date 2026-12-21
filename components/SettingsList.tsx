@@ -36,7 +36,7 @@ export function useSettingsPalette(): SettingsPalette {
   // Material 3 roles from the StayOdds orange seed (surfaceContainer behind, surfaceBright tiles)
   return isDark
     ? { bg: '#1A1110', cell: '#2B211E', sep: 'transparent', label: '#F1DFDA', secondary: '#D8C2BB', tertiary: '#A08D87', header: '#FFB59B', icon: '#D8C2BB', pressed: '#3A2E2A' }
-    : { bg: '#F6EBE7', cell: '#FFFBFF', sep: 'transparent', label: '#231917', secondary: '#53433E', tertiary: '#85736D', header: '#A33A0F', icon: '#53433E', pressed: '#EADFDB' };
+    : { bg: '#FCFAF6', cell: '#F3ECE3', sep: 'transparent', label: '#231917', secondary: '#53433E', tertiary: '#85736D', header: '#A33A0F', icon: '#53433E', pressed: '#E8DFD4' };
 }
 
 type ItemProps = {
