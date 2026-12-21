@@ -797,3 +797,4 @@ Android: trip card no longer sits on the taskbar; Explore halves fixed widths on
 Android Map: World view opens on the stays (Europe/Asia), not over Canada; Android page and card entrances longer and clearly visible, still smooth
 Android Map: World view faces your own part of the world (from the phone's time zone), so the UK opens on Europe
 Android Map: World view slides clear of the side panel at the zoom Google really draws (it swung ~160° west onto America)
+Android Map: World view re-aims at the zoom Google really draws, so it opens on Europe on any screen

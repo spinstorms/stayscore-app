@@ -239,6 +239,7 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
     const stillMap = useReduceMotion();
     const stillMapRef = useRef(stillMap);
     stillMapRef.current = stillMap;
+    const googleWorldAimRef = useRef<{ lat: number; lng: number; zoom: number; cover: { top: number; right: number; bottom: number; left: number }; at: number } | null>(null);
     const setCamera = useCallback(
       (lat: number, lng: number, zoom: number, duration = 700) => {
         if (!mountedRef.current) return;
@@ -426,6 +427,10 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
             const gMin = Math.log2(Math.max(256, winH) / 256) + 0.15;
             const z = Math.max(target.zoom, gMin);
             const c = shiftForCover(mid.lat, mid.lng, z, cover);
+            // and if Google still draws it closer than asked (it did on the open Pixel 10 Pro Fold: asked 1.9, drew
+            // 3.1), the first camera report after landing re-aims the slide at the zoom it really drew (see
+            // handleCameraEvent)
+            googleWorldAimRef.current = { lat: mid.lat, lng: mid.lng, zoom: z, cover, at: Date.now() };
             setCamera(c.coordinates.latitude, c.coordinates.longitude, z, 700);
             return;
           }
@@ -891,6 +896,15 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
         const aim = lastAimRef.current;
         if (IOS && aim) fix.onCameraMove(e, typeof e.zoom === 'number' && Math.abs(e.zoom - aim.zoom) < 0.15);
         const z = typeof e.zoom === 'number' && !Number.isNaN(e.zoom) ? e.zoom : currentZoomRef.current;
+        const wa = googleWorldAimRef.current;
+        if (!IOS && wa) {
+          if (Date.now() - wa.at > 4000) googleWorldAimRef.current = null;
+          else if (Date.now() - wa.at > 650 && z > wa.zoom + 0.25) {
+            googleWorldAimRef.current = null;
+            const c = shiftForCover(wa.lat, wa.lng, z, wa.cover);
+            setCamera(c.coordinates.latitude, c.coordinates.longitude, z, 350);
+          }
+        }
         currentZoomRef.current = z;
         const qz = Math.round(z * 2) / 2;
         setQuantizedZoom((prev) => (prev === qz ? prev : qz));
