@@ -796,3 +796,4 @@ Android map: clusters show their number and hotels without a logo show their % o
 Android: trip card no longer sits on the taskbar; Explore halves fixed widths on open foldables (no narrow bar after opening/closing); in-flight board only opens on a real fold (150° or less), not a phone held open; calmer, smoother entrance animations
 Android Map: World view opens on the stays (Europe/Asia), not over Canada; Android page and card entrances longer and clearly visible, still smooth
 Android Map: World view faces your own part of the world (from the phone's time zone), so the UK opens on Europe
+Android Map: World view slides clear of the side panel at the zoom Google really draws (it swung ~160° west onto America)

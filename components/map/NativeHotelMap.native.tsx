@@ -420,8 +420,13 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
             const whole = nextBounds.maxLng - nextBounds.minLng > 300;
             const homeLng = Math.max(-150, Math.min(150, (-new Date().getTimezoneOffset() / 60) * 15));
             const mid = whole ? { lat: 28, lng: homeLng } : flatStaysCentre(nextBounds);
-            const c = shiftForCover(mid.lat, mid.lng, target.zoom, cover);
-            setCamera(c.coordinates.latitude, c.coordinates.longitude, target.zoom, 700);
+            // Google Maps won't zoom out past the world filling the map's height, so a World fit asking for 1.2 was
+            // drawn nearer 2, and the slide clear of the side panel, worked out at 1.2, swung the map ~160° west onto
+            // the Americas (the real cause of "it opens on America", 17 and 21 Dec). Slide at the zoom Google draws.
+            const gMin = Math.log2(Math.max(256, winH) / 256) + 0.15;
+            const z = Math.max(target.zoom, gMin);
+            const c = shiftForCover(mid.lat, mid.lng, z, cover);
+            setCamera(c.coordinates.latitude, c.coordinates.longitude, z, 700);
             return;
           }
           const m = forMapKit(target.coordinates.latitude, target.coordinates.longitude, target.zoom);
