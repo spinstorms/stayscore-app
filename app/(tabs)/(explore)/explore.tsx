@@ -610,11 +610,12 @@ export function StayOddsHomeScreen() {
           <View style={{ alignItems: 'flex-start' }}>
             <Text
               style={{
-                fontSize: 40,
+                fontSize: Fonts.serif ? 46 : 40,
                 fontWeight: '900',
+                fontFamily: Fonts.serif,
                 color: sc.orange,
-                letterSpacing: -1.8,
-                lineHeight: 42,
+                letterSpacing: Fonts.serif ? -1.2 : -1.8,
+                lineHeight: Fonts.serif ? 48 : 42,
               }}
             >
               {o.greatStayOdds != null ? `${o.greatStayOdds}%` : topAward ? '★' : '—'}
@@ -636,11 +637,12 @@ export function StayOddsHomeScreen() {
             <Text
               style={{
                 // long names a little smaller over up to three lines, not "Resort & S…" (QA 12 Dec 2026)
-                fontSize: h.name.length > 38 ? 16 : 17.5,
+                fontSize: (h.name.length > 38 ? 16 : 17.5) + (Fonts.serif ? 1.5 : 0),
                 fontWeight: '800',
+                fontFamily: Fonts.serif,
                 color: sc.ink,
-                lineHeight: h.name.length > 38 ? 19.5 : 21,
-                letterSpacing: -0.3,
+                lineHeight: (h.name.length > 38 ? 19.5 : 21) + (Fonts.serif ? 1.5 : 0),
+                letterSpacing: Fonts.serif ? -0.1 : -0.3,
               }}
               numberOfLines={3}
             >

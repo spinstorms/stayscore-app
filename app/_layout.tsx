@@ -24,6 +24,8 @@ import { restoreAppearance } from '../lib/appearance';
 import { noteAppOpened } from '../lib/storeReview';
 import { installNotificationRouting } from '../lib/localNotifications';
 import { dkTone } from '../lib/appearance';
+import { useFonts } from 'expo-font';
+import { CUSTOM_FONTS, FONT_FILES, markFontsReady } from '../lib/fonts';
 
 // Debug builds only: two native notices filled the yellow "Open debugger to view warnings" banner and hid real ones
 // (QA 12 Dec 2026). "(ADVICE) ... has a shadow set" is React Native's performance tip for shadows on views without
@@ -47,6 +49,11 @@ function RootLayout() {
   // the whole app redraws in the new language when it changes
   const lang = useLanguage();
   const { isDark } = useThemeColors();
+  // Android: Newsreader + Plus Jakarta Sans ship inside the app; wait the moment they take to load so text never jumps
+  const [fontsLoaded, fontError] = useFonts(FONT_FILES);
+  const fontsDone = !CUSTOM_FONTS || fontsLoaded || Boolean(fontError);
+  if (fontsDone && CUSTOM_FONTS && fontsLoaded) markFontsReady();
+  if (!fontsDone) return null;
 
   return (
     <SafeAreaProvider>

@@ -1,3 +1,4 @@
+import { Fonts } from '../lib/theme';
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../lib/TText';
@@ -89,7 +90,7 @@ export function ScoreRing({
           justifyContent: 'center',
         }}
       >
-        <Text style={{ color: textColor, fontWeight: '900', fontSize: size * 0.27 }} numberOfLines={1} adjustsFontSizeToFit>
+        <Text style={{ color: textColor, fontWeight: '900', fontFamily: Fonts.serif, fontSize: size * (Fonts.serif ? 0.3 : 0.27) }} numberOfLines={1} adjustsFontSizeToFit>
           {label ?? (value != null ? `${Math.round(v)}%` : '—')}
         </Text>
         {caption && size >= 110 ? (

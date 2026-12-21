@@ -1,6 +1,7 @@
 import React, { forwardRef } from 'react';
 import { Text as RNText, TextInput as RNTextInput, type TextInputProps, type TextProps } from 'react-native';
 import { tr } from './i18n';
+import { withAppFont } from './fonts';
 
 /**
  * The app's Text: the same as React Native's, but any English text inside it is shown in the chosen
@@ -32,6 +33,7 @@ export const Text = forwardRef<React.ComponentRef<typeof RNText>, TextProps>(fun
     <RNText
       ref={ref}
       {...rest}
+      style={withAppFont(rest.style)}
       maxFontSizeMultiplier={rest.maxFontSizeMultiplier ?? MAX_FONT_SCALE}
       accessibilityLabel={typeof accessibilityLabel === 'string' ? tr(accessibilityLabel) : accessibilityLabel}
     >
@@ -42,5 +44,5 @@ export const Text = forwardRef<React.ComponentRef<typeof RNText>, TextProps>(fun
 
 export const TextInput = forwardRef<React.ComponentRef<typeof RNTextInput>, TextInputProps>(function TextInput(props, ref) {
   const { placeholder, ...rest } = props;
-  return <RNTextInput ref={ref} {...rest} maxFontSizeMultiplier={rest.maxFontSizeMultiplier ?? MAX_FONT_SCALE} placeholder={typeof placeholder === 'string' ? tr(placeholder) : placeholder} />;
+  return <RNTextInput ref={ref} {...rest} style={withAppFont(rest.style)} maxFontSizeMultiplier={rest.maxFontSizeMultiplier ?? MAX_FONT_SCALE} placeholder={typeof placeholder === 'string' ? tr(placeholder) : placeholder} />;
 }) as unknown as typeof RNTextInput;

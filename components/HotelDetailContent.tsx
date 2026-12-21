@@ -1780,13 +1780,13 @@ const lightStyles = StyleSheet.create({
     paddingVertical: 5,
     borderRadius: 999,
   },
-  scTitle: {
+  scTitle: { fontFamily: Fonts.serif,
     fontSize: 24,
     fontWeight: '800',
     lineHeight: 28,
     letterSpacing: -0.4,
   },
-  scTitleCompact: {
+  scTitleCompact: { fontFamily: Fonts.serif,
     fontSize: 20,
     fontWeight: '800',
     lineHeight: 24,

@@ -13,7 +13,7 @@ import { fmtNum } from '../lib/format';
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
 import { computeStayOdds } from '../lib/scoring';
-import { useThemeColors } from '../lib/theme';
+import { Fonts, useThemeColors } from '../lib/theme';
 import type { TripCollection } from '../lib/store';
 import type { Hotel } from '../lib/types';
 import { ScoreRing } from './ScoreRing';
@@ -310,7 +310,7 @@ function PhotoTile({
           </Text>
         ) : null}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 6, marginTop: 2 }}>
-          <Text style={{ color: '#FF8B5E', fontSize: height > 270 ? 50 : 42, fontWeight: '900', letterSpacing: -1.5 }} numberOfLines={1} adjustsFontSizeToFit>
+          <Text style={{ color: '#FF8B5E', fontSize: (height > 270 ? 50 : 42) + (Fonts.serif ? 4 : 0), fontWeight: '900', fontFamily: Fonts.serif, letterSpacing: Fonts.serif ? -1 : -1.5 }} numberOfLines={1} adjustsFontSizeToFit>
             {pct != null ? `${pct}%` : '—'}
           </Text>
           {/* narrow tiles (Duo outer screen, small phones): shrink the caption instead of letting it run off the photo */}
@@ -329,7 +329,7 @@ function PhotoTile({
         <View style={{ gap: 2 }} onLayout={(e) => setNameH(Math.round(e.nativeEvent.layout.height))}>
           {/* never a word broken across lines ("Mandapa" / ", a Ritz-" on Oliver's open Duo, 12 Dec): the size comes down
               until the longest word fits the tile */}
-          <Text style={{ color: '#FFFFFF', fontSize: titleSize, fontWeight: '900' }} numberOfLines={narrow ? 4 : 2}>
+          <Text style={{ color: '#FFFFFF', fontSize: titleSize + (Fonts.serif ? 1 : 0), fontWeight: '900', fontFamily: Fonts.serif }} numberOfLines={narrow ? 4 : 2}>
             {title}
           </Text>
           {sub ? (

@@ -1,14 +1,16 @@
 import { Platform, useColorScheme } from 'react-native';
 import { toneFor, useAppearanceMode, type DarkVariant } from './appearance';
 
+// Android: Newsreader serif for hotel names and scores, Plus Jakarta Sans for the rest (lib/fonts.ts). iPhone: Apple's font.
+const ANDROID_FONTS = Platform.OS === 'android';
 export const Fonts = {
-  serif: undefined,
-  serifBold: undefined,
-  sans: undefined,
-  sansRegular: undefined,
-  sansSemi: undefined,
-  sansBold: undefined,
-  sansExtra: undefined,
+  serif: ANDROID_FONTS ? 'Newsreader_600SemiBold' : undefined,
+  serifBold: ANDROID_FONTS ? 'Newsreader_600SemiBold' : undefined,
+  sans: ANDROID_FONTS ? 'PlusJakartaSans_500Medium' : undefined,
+  sansRegular: ANDROID_FONTS ? 'PlusJakartaSans_400Regular' : undefined,
+  sansSemi: ANDROID_FONTS ? 'PlusJakartaSans_600SemiBold' : undefined,
+  sansBold: ANDROID_FONTS ? 'PlusJakartaSans_700Bold' : undefined,
+  sansExtra: ANDROID_FONTS ? 'PlusJakartaSans_800ExtraBold' : undefined,
 } as const;
 
 export const LightColors = {
