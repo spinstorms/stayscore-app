@@ -16,8 +16,8 @@ import { BRAND } from './brand';
  * Google Maps fell back to the phone's own location (Oliver 21 Dec). Hotels not in the file keep the old link.
  */
 type Point = [string, number] | 0;
-const SV_KEY = 'stayodds.streetviewPoints.v1';
-const SV_TTL = 3 * 24 * 60 * 60 * 1000;
+const SV_KEY = 'stayodds.streetviewPoints.v2';
+const SV_TTL = 24 * 60 * 60 * 1000; // a day, so hand-picked entrances reach phones quickly
 let svPoints: Record<string, Point> | null = null;
 let svLoading: Promise<Record<string, Point> | null> | null = null;
 
