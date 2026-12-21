@@ -265,6 +265,16 @@ export function useFoldablePosture(): {
       posture = 'flat';
     }
   }
+  // Android (Oliver 21 Dec, real Fold): Android calls ANY fold that isn't flat "half opened", and a phone held open in
+  // the hand rests at 160-175 degrees. Lying back in the hand the hinge is level, so the open phone counted as a
+  // tabletop and the in-flight board kept popping up. A real laptop / tabletop pose is well folded: enter it at 150
+  // degrees or less and leave it above 160, so only a deliberate fold opens the boards.
+  const wasTabletop = useRef(false);
+  if (Platform.OS === 'android' && posture === 'tabletop' && knownAngle && hinge!.angle <= 190) {
+    const limit = wasTabletop.current ? 160 : 150;
+    if (hinge!.angle > limit) posture = width >= 600 ? 'flat' : 'standard';
+  }
+  wasTabletop.current = posture === 'tabletop';
 
   // and a short settle: a new half-open posture only counts once it has held for 400 ms (going flat or closed is at once).
   // `raw` is a const on purpose: the effect below runs after this render, and reading the reassigned `posture` there
@@ -278,7 +288,8 @@ export function useFoldablePosture(): {
       setSettled(raw);
       return;
     }
-    const tm = setTimeout(() => setSettled(raw), 400);
+    // a tabletop on Android settles over a longer moment, so passing through the pose while moving the phone doesn't count
+    const tm = setTimeout(() => setSettled(raw), Platform.OS === 'android' && raw === 'tabletop' ? 900 : 400);
     return () => clearTimeout(tm);
   }, [raw, settled]);
   posture = (raw === 'book' || raw === 'tabletop') && settled !== raw ? (settled === 'book' || settled === 'tabletop' ? settled : width >= 600 ? 'flat' : 'standard') : raw;

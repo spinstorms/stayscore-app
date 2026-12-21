@@ -793,3 +793,4 @@ Sync my devices: shared trips (Plan together) now reach your linked devices too;
 Android Wallet: if Google closes its Add to Wallet sheet at once (no account or Wallet not set up), the save link opens instead of nothing happening
 Android: Add a bag sheet starts below the status bar, so Cancel and Save are no longer under the clock
 Android map: clusters show their number and hotels without a logo show their % or price, as on iPhone (were plain dots); place pins numbered too
+Android: trip card no longer sits on the taskbar; Explore halves fixed widths on open foldables (no narrow bar after opening/closing); in-flight board only opens on a real fold (150° or less), not a phone held open; calmer, smoother entrance animations

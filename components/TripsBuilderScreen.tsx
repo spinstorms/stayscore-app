@@ -728,7 +728,9 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   const peekH = cardHeadH && cardActH ? cardHeadH + cardActH : 124;
   // bottom of the search bar (measured)
   const [topStackBottom, setTopStackBottom] = useState(0);
-  const sheetBottomGap = Math.max(insets.bottom, barSpace, 10);
+  // Android's bottom inset is exactly the taskbar / gesture bar, so the card sat right on it (Oliver 21 Dec, open Fold):
+  // keep a 12 dp gap above it, as the home indicator's inset gives on iPhone
+  const sheetBottomGap = Math.max(insets.bottom + (Platform.OS === 'android' ? 12 : 0), barSpace, 10);
   // the trip page's header and map are always dark: white status bar text while it's on screen, in light mode too
   // (Oliver 11 Dec, folded Duo: the clock was black on the dark header). On iPhone the root stack's "(tabs)" screen
   // decides the status bar (react-native-screens stops there: the native tab bar doesn't pass it on, and a

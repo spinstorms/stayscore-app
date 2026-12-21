@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
-import { Pressable, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { Easing, FadeInDown, ReduceMotion, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import { Platform, Pressable, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
+import Animated, { Easing, FadeInDown, ReduceMotion, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
 import { useReduceMotion } from '../lib/reduceMotion';
 
 /**
@@ -41,7 +41,18 @@ export function PressableBounce({ scaleTo = 0.95, wrapStyle, onPressIn, onPressO
 }
 
 /** the entrance for the i-th card on a page: a short rise with a soft spring, staggered; only the first few animate */
+// Android (Oliver 21 Dec: "some are not exactly that smooth"): a bouncy spring on eight cards at once, while the list is
+// still being built, dropped frames there. Android gets a calm eased glide instead, a shorter rise and tighter stagger.
+const ANDROID = Platform.OS === 'android';
+
 export function riseIn(i: number) {
+  if (ANDROID) {
+    return FadeInDown.duration(340)
+      .easing(Easing.out(Easing.cubic))
+      .withInitialValues({ opacity: 0, transform: [{ translateY: 24 }] })
+      .delay(60 + Math.min(i, 5) * 50)
+      .reduceMotion(ReduceMotion.System);
+  }
   return FadeInDown.springify()
     .damping(13)
     .stiffness(120)
@@ -68,9 +79,9 @@ export function Rise({ i = 0, style, children }: { i?: number; style?: StyleProp
  */
 export function ScreenEnter({ navigation, replayOnFocus = false, children }: { navigation?: { addListener: (e: 'focus', cb: () => void) => () => void }; replayOnFocus?: boolean; children: React.ReactNode }) {
   const still = useReduceMotion();
-  const y = useSharedValue(still ? 0 : 34);
+  const y = useSharedValue(still ? 0 : ANDROID ? 18 : 34);
   const o = useSharedValue(still ? 1 : 0.35);
-  const sc = useSharedValue(still ? 1 : 0.97);
+  const sc = useSharedValue(still || ANDROID ? 1 : 0.97);
   const first = useRef(true);
   const stillRef = useRef(still);
   stillRef.current = still;
@@ -79,6 +90,16 @@ export function ScreenEnter({ navigation, replayOnFocus = false, children }: { n
       y.value = 0;
       o.value = 1;
       sc.value = 1;
+      return;
+    }
+    if (ANDROID) {
+      // no whole-page scale on Android: scaling a page with a map and photos redraws all of it every frame (choppy);
+      // a short eased glide and fade, started a frame late so it doesn't fight the page being built
+      y.value = 18;
+      o.value = 0.4;
+      sc.value = 1;
+      y.value = withDelay(32, withTiming(0, { duration: 320, easing: Easing.out(Easing.cubic) }));
+      o.value = withDelay(32, withTiming(1, { duration: 260, easing: Easing.out(Easing.quad) }));
       return;
     }
     y.value = 34;
@@ -100,6 +121,6 @@ export function ScreenEnter({ navigation, replayOnFocus = false, children }: { n
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const anim = useAnimatedStyle(() => ({ flex: 1, opacity: o.value, transform: [{ translateY: y.value }, { scale: sc.value }] }));
+  const anim = useAnimatedStyle(() => (ANDROID ? { flex: 1, opacity: o.value, transform: [{ translateY: y.value }] } : { flex: 1, opacity: o.value, transform: [{ translateY: y.value }, { scale: sc.value }] }));
   return <Animated.View style={anim}>{children}</Animated.View>;
 }

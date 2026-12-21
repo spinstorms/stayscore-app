@@ -74,6 +74,8 @@ export function StayOddsHomeScreen() {
   const { colors, isDark } = useThemeColors();
   const { isSplitScreen, isWideDesktop } = useAdaptiveLayout();
   const { isBook, foldGap } = useFoldablePosture();
+  // the split's real width (onLayout), so both halves get fixed sizes instead of flex guesses (see splitLeftW below)
+  const [splitW, setSplitW] = useState(0);
   const {
     hotels,
     visitedCount,
@@ -1864,9 +1866,19 @@ export function StayOddsHomeScreen() {
     const showSplitCompare =
       compareMode === 'active' && selectedHotel && compareSecondHotel && selectedHotel.id !== compareSecondHotel.id;
     const creaseWidth = isBook ? foldGap : foldGap > 0 ? foldGap : 0;
+    // Oliver 21 Dec (open Pixel Fold, again after 17 Dec): opening and closing the phone left one half as a narrow bar.
+    // Flex sizes are worked out from the content, and a pane whose content was laid out for the folded screen kept it.
+    // Both halves now get fixed widths from the split's measured width, the same every time the screen settles.
+    const halfW = splitW > 0 && (isBook || !isWideDesktop) ? Math.floor((splitW - creaseWidth) / 2) : 0;
 
     return (
-      <View style={[styles.splitRoot, { backgroundColor: colors.sand }]}>
+      <View
+        style={[styles.splitRoot, { backgroundColor: colors.sand }]}
+        onLayout={(e) => {
+          const w = Math.round(e.nativeEvent.layout.width);
+          setSplitW((v) => (Math.abs(v - w) < 2 ? v : w));
+        }}
+      >
         {iosToolbar}
         <View
           style={[
@@ -1874,6 +1886,7 @@ export function StayOddsHomeScreen() {
             { borderRightColor: colors.border },
             isBook ? styles.splitPaneEqual : !isWideDesktop && styles.splitLeftHalf,
             creaseWidth > 0 && { borderRightWidth: 0 },
+            halfW > 0 && { width: halfW, minWidth: halfW, maxWidth: halfW, flexGrow: 0, flexShrink: 0, flexBasis: halfW },
           ]}
         >
           <FlatList
@@ -1913,7 +1926,7 @@ export function StayOddsHomeScreen() {
           />
         ) : null}
 
-        <View style={styles.splitRight}>
+        <View style={[styles.splitRight, halfW > 0 && { width: halfW, minWidth: halfW, maxWidth: halfW, flexGrow: 0, flexShrink: 0, flexBasis: halfW }]}>
           {activeBrandInsights ? (
             <View
               style={{
