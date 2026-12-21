@@ -803,3 +803,4 @@ Android Explore split: hotel half starts level with the list's first card
 Android design pass (Material 3 / Google quality): clock and battery readable on every light tab (the map's white status bar no longer sticks), Hub's empty top band gone, every animated button answers a 48 dp touch
 2026-12-21 Explore on unfolded foldables: list and hotel columns meet at the real fold (list no longer runs over the hinge), smaller gap right of the fold
 2026-12-21 Home on unfolded foldables: map and Score of the Day columns meet at the real fold (shared useFoldColumns)
+2026-12-21 Compare on unfolded foldables: the two hotel cards meet at the real fold
