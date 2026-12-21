@@ -813,3 +813,4 @@ Android rail: slimmer, softer shadow, selected tab in StayOdds orange (no wallpa
 Design clean-up from the Antigravity review: scores orange everywhere (Map list, Rate Scout), thin warm borders instead of thick orange, Explore card facts on one line (two pills max), Map panel 94%, dark status bar on cream tabs, Compare photo not repeated, demo ribbon clear of the stops pill, Score of the Day uses checked face photos
 Android type: Newsreader serif for hotel names and scores, Plus Jakarta Sans for everything else (iPhone keeps Apple's font)
 Android: back to Roboto (Oliver didn't like Newsreader/Jakarta); Settings uses the new light page with soft warm cards instead of pink + white boxes
+From Oliver's Fold video: Home has a solid strip behind the clock on Android; empty map areas say no hotels here instead of a blank panel; trip card says NEXT FLIGHT (was cut to NEXT UP · FLI…); map card label readable on dark

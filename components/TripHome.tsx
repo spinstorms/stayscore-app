@@ -576,6 +576,7 @@ export function TripHome() {
         </View>
   );
   return (
+    <View style={{ flex: 1 }}>
     <ScrollView
       ref={scrollRef}
       style={[styles.screen, { backgroundColor: colors.sand }]}
@@ -1391,6 +1392,9 @@ export function TripHome() {
       </View>
       </View>
     </ScrollView>
+    {/* Android: page text scrolled up under the clock and battery (Oliver's Fold video, 21 Dec); a solid strip behind the status bar */}
+    {Platform.OS === 'android' ? <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top, backgroundColor: colors.sand }} /> : null}
+    </View>
   );
 }
 

@@ -1127,7 +1127,7 @@ export function WorldMapScreen() {
                 <Ionicons name="bed" size={11} color="#FFFFFF" />
               </View>
               <Text
-                style={[styles.selectedTier, { color: isOurs ? '#C2410C' : '#9A3412' }]}
+                style={[styles.selectedTier, { color: isOurs ? '#FF8A5B' : '#F2A27E' }]}
                 numberOfLines={2}
               >
                 {o.tierLabel}
@@ -1322,6 +1322,16 @@ export function WorldMapScreen() {
       showsVerticalScrollIndicator={false}
       contentContainerStyle={styles.staysListContent}
     >
+      {leadFirst(inViewHotels ?? globeList ?? visibleHotels).length === 0 ? (
+        // zoomed into a patch with no hotels the panel was a big empty black box (Oliver's Fold video, 21 Dec)
+        <View style={{ alignItems: 'center', paddingVertical: 28, paddingHorizontal: 16, gap: 8 }}>
+          <Ionicons name="bed-outline" size={26} color="rgba(255,255,255,0.55)" />
+          <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '700', textAlign: 'center' }}>No StayOdds hotels just here</Text>
+          <Text style={{ color: 'rgba(255,255,255,0.68)', fontSize: 13, textAlign: 'center', lineHeight: 18 }}>
+            Zoom out or pick World above to see the nearest ones.
+          </Text>
+        </View>
+      ) : null}
       {leadFirst(inViewHotels ?? globeList ?? visibleHotels).slice(0, 60).map((hotel) => {
         const active = selectedHotel?.id === hotel.id;
         const saved = shortlistSet.has(hotel.id);

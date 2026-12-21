@@ -171,8 +171,9 @@ export function NextUpBlock({
     ) : null;
     const lead = (
       <View style={{ flexShrink: 1, minWidth: 0, flex: 1 }}>
-        <Text style={kicker} numberOfLines={1}>
-          {inAir ? `${t('In the air').toUpperCase()}${f.leg.carrier ? ` · ${f.leg.carrier}` : ''}` : `${t('Next up').toUpperCase()} · ${t('Flight').toUpperCase()}`}
+        {/* the clock beside it squeezed 'NEXT UP · FLIGHT' to 'NEXT UP · FLI…' on the Fold (Oliver's video, 21 Dec) */}
+        <Text style={kicker} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+          {inAir ? `${t('In the air').toUpperCase()}${f.leg.carrier ? ` · ${f.leg.carrier}` : ''}` : t('Next flight').toUpperCase()}
           {/* opens the flight's card in Flights: the arrow sits after the label, clear of the clock (Oliver 14 Dec) */}
           {'  ›'}
         </Text>
