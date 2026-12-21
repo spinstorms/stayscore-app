@@ -6,7 +6,7 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useIsFocused } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, NativeScrollEvent, NativeSyntheticEvent, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, FlatList, NativeScrollEvent, NativeSyntheticEvent, PixelRatio, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { PressableBounce } from '../../../components/Motion';
 import { Text } from '../../../lib/TText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -1098,7 +1098,8 @@ export function WorldMapScreen() {
     const isOurs = isVisitedProperty(hotel);
     const isActive = selectedHotel?.id === hotel.id;
     // in the narrow iPad side panel the buttons wrap onto two rows and fill them; carousel cards stay on one row
-    const grow = cardWidth ? null : { flexGrow: 1 };
+    const bigText = PixelRatio.getFontScale() > 1.15;
+    const grow = cardWidth && !bigText ? null : { flexGrow: 1 };
 
     return (
       <View
@@ -1156,15 +1157,17 @@ export function WorldMapScreen() {
           </View>
         </Pressable>
 
-        <View style={[styles.actionRow, cardWidth ? { flexWrap: 'nowrap' } : null]}>
-          <PressableBounce scaleTo={0.95} wrapStyle={cardWidth ? { flex: 1 } : { flexGrow: 1, minWidth: 160 }} accessibilityRole="button"
-            style={[styles.primaryBtn, cardWidth ? { flex: 1 } : { flexGrow: 1, minWidth: 160, alignItems: 'center', justifyContent: 'center' }]}
+        {/* bigger text (Oliver 21 Dec, his mum's Pixel): Android shrank "Full Breakdown" to an unreadable sliver to fit one
+            row, so at large text sizes it takes its own full-width row and the other buttons sit under it */}
+        <View style={[styles.actionRow, cardWidth && !bigText ? { flexWrap: 'nowrap' } : null]}>
+          <PressableBounce scaleTo={0.95} wrapStyle={bigText ? { width: '100%' } : cardWidth ? { flex: 1 } : { flexGrow: 1, minWidth: 160 }} accessibilityRole="button"
+            style={[styles.primaryBtn, bigText ? { width: '100%' } : cardWidth ? { flex: 1 } : { flexGrow: 1, minWidth: 160, alignItems: 'center', justifyContent: 'center' }]}
             onPress={() => {
               lightImpact();
               router.push({ pathname: '/hotel/[id]', params: { id: hotel.id } });
             }}
           >
-            <Text style={styles.primaryBtnText} numberOfLines={1} adjustsFontSizeToFit={Boolean(cardWidth)} minimumFontScale={0.88}>
+            <Text style={styles.primaryBtnText} numberOfLines={1} adjustsFontSizeToFit={Boolean(cardWidth) && !bigText} minimumFontScale={0.88}>
               {t('Full Breakdown →')}
             </Text>
           </PressableBounce>

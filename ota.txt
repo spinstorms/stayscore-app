@@ -806,3 +806,4 @@ Android design pass (Material 3 / Google quality): clock and battery readable on
 2026-12-21 Compare on unfolded foldables: the two hotel cards meet at the real fold
 2026-12-21 Home and Compare on unfolded foldables back to two equal columns (Explore keeps the split at the fold)
 2026-12-21 Bigger text on phones: Compare header buttons move under the title, flight card drops the STAYODDS label so the trip name fits
+2026-12-21 Bigger text on phones: Map card Full Breakdown gets its own row (Android shrank it unreadable), Trips Next up flight puts the route above the clock

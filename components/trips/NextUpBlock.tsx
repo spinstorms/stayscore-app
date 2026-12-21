@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
-import { Alert, Pressable, View } from 'react-native';
+import { Alert, PixelRatio, Pressable, View } from 'react-native';
 import { PressableBounce } from '../Motion';
 import * as Clipboard from 'expo-clipboard';
 import { readFlightTimer } from '../../lib/flightTimerText';
@@ -205,7 +205,9 @@ export function NextUpBlock({
           style={box}
         >
           {/* the departure clock beside the route, on small screens too, so Next up stays one short block */}
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: compact ? 8 : 12 }}>
+          {/* at bigger text sizes (Oliver 21 Dec, his mum's Pixel) the route squeezed to "N… BR 6…" beside the clock, so the
+              route sits above the clock instead */}
+          <View style={PixelRatio.getFontScale() > 1.15 ? { gap: 10 } : { flexDirection: 'row', alignItems: 'center', gap: compact ? 8 : 12 }}>
             {lead}
             {tileBlock}
           </View>
