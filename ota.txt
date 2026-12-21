@@ -794,3 +794,4 @@ Android Wallet: if Google closes its Add to Wallet sheet at once (no account or 
 Android: Add a bag sheet starts below the status bar, so Cancel and Save are no longer under the clock
 Android map: clusters show their number and hotels without a logo show their % or price, as on iPhone (were plain dots); place pins numbered too
 Android: trip card no longer sits on the taskbar; Explore halves fixed widths on open foldables (no narrow bar after opening/closing); in-flight board only opens on a real fold (150° or less), not a phone held open; calmer, smoother entrance animations
+Android Map: World view opens on the stays (Europe/Asia), not over Canada; Android page and card entrances longer and clearly visible, still smooth

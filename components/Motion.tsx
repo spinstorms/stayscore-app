@@ -47,10 +47,12 @@ const ANDROID = Platform.OS === 'android';
 
 export function riseIn(i: number) {
   if (ANDROID) {
-    return FadeInDown.duration(340)
-      .easing(Easing.out(Easing.cubic))
-      .withInitialValues({ opacity: 0, transform: [{ translateY: 24 }] })
-      .delay(60 + Math.min(i, 5) * 50)
+    // Oliver 21 Dec (2): the calm 24 dp glide read as "just popping up". A longer, clearly visible rise with a soft
+    // ease-out (fast start, long settle), still timing rather than a spring so it stays smooth while the list builds
+    return FadeInDown.duration(520)
+      .easing(Easing.bezier(0.16, 1, 0.3, 1))
+      .withInitialValues({ opacity: 0, transform: [{ translateY: 56 }] })
+      .delay(70 + Math.min(i, 6) * 75)
       .reduceMotion(ReduceMotion.System);
   }
   return FadeInDown.springify()
@@ -79,8 +81,8 @@ export function Rise({ i = 0, style, children }: { i?: number; style?: StyleProp
  */
 export function ScreenEnter({ navigation, replayOnFocus = false, children }: { navigation?: { addListener: (e: 'focus', cb: () => void) => () => void }; replayOnFocus?: boolean; children: React.ReactNode }) {
   const still = useReduceMotion();
-  const y = useSharedValue(still ? 0 : ANDROID ? 18 : 34);
-  const o = useSharedValue(still ? 1 : 0.35);
+  const y = useSharedValue(still ? 0 : ANDROID ? 48 : 34);
+  const o = useSharedValue(still ? 1 : ANDROID ? 0 : 0.35);
   const sc = useSharedValue(still || ANDROID ? 1 : 0.97);
   const first = useRef(true);
   const stillRef = useRef(still);
@@ -95,11 +97,11 @@ export function ScreenEnter({ navigation, replayOnFocus = false, children }: { n
     if (ANDROID) {
       // no whole-page scale on Android: scaling a page with a map and photos redraws all of it every frame (choppy);
       // a short eased glide and fade, started a frame late so it doesn't fight the page being built
-      y.value = 18;
-      o.value = 0.4;
+      y.value = 48;
+      o.value = 0;
       sc.value = 1;
-      y.value = withDelay(32, withTiming(0, { duration: 320, easing: Easing.out(Easing.cubic) }));
-      o.value = withDelay(32, withTiming(1, { duration: 260, easing: Easing.out(Easing.quad) }));
+      y.value = withDelay(32, withTiming(0, { duration: 480, easing: Easing.bezier(0.16, 1, 0.3, 1) }));
+      o.value = withDelay(32, withTiming(1, { duration: 300, easing: Easing.out(Easing.quad) }));
       return;
     }
     y.value = 34;

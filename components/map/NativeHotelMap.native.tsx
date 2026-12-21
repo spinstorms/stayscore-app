@@ -338,6 +338,22 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
       if (n < 3 || Math.hypot(x, y, z) < 1e-6) return { lat: (b.minLat + b.maxLat) / 2, lng: (b.minLng + b.maxLng) / 2 };
       return { lat: Math.atan2(z, Math.hypot(x, y)) / r, lng: Math.atan2(y, x) / r };
     };
+    const flatStaysCentre = (b: MapBounds) => {
+      const r = Math.PI / 180;
+      let sx = 0;
+      let sy = 0;
+      let sl = 0;
+      let n = 0;
+      for (const h of hotelsRef.current ?? []) {
+        if (h.lat < b.minLat || h.lat > b.maxLat || h.lng < b.minLng || h.lng > b.maxLng) continue;
+        sx += Math.cos(h.lng * r);
+        sy += Math.sin(h.lng * r);
+        sl += h.lat;
+        n += 1;
+      }
+      if (n < 3 || Math.hypot(sx, sy) < 1e-6) return { lat: (b.minLat + b.maxLat) / 2, lng: (b.minLng + b.maxLng) / 2 };
+      return { lat: Math.max(-35, Math.min(45, sl / n)), lng: Math.atan2(sy, sx) / r };
+    };
     const globeCamera = (lat: number, lng: number, zoom: number, cover: { top: number; right: number; bottom: number; left: number }) => {
       const R = (1.1 * Math.max(320, winW) * Math.pow(2, zoom)) / (2 * Math.PI);
       const turn = (pts: number) => (Math.asin(Math.max(-0.8, Math.min(0.8, pts / R))) * 180) / Math.PI;
@@ -394,7 +410,11 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
             // shift for it wrapped the map round to the Americas with Europe and Asia under the panel (Oliver 17 Dec,
             // open Pixel Fold: "when I open the map it automatically goes to America"). Put the middle of the stays
             // in the middle of the open part instead, as the iPhone globe does.
-            const mid = staysCentre(nextBounds);
+            // the flat map's own middle of the stays: their mean latitude and the circular mean of their longitudes.
+            // The globe's 3D mean (staysCentre) lands near the North Pole for stays spread round the world, which on
+            // Google's flat map opened the World view over Canada and Greenland (Oliver 21 Dec, open Pixel Fold:
+            // "it's moving over to Nantucket"; not the GPS: the emulator in the UK did the same)
+            const mid = flatStaysCentre(nextBounds);
             const c = shiftForCover(mid.lat, mid.lng, target.zoom, cover);
             setCamera(c.coordinates.latitude, c.coordinates.longitude, target.zoom, 700);
             return;
