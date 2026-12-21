@@ -60,6 +60,11 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.wear.compose.foundation.lazy.ScalingLazyListScope
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material3.ScreenScaffold
@@ -84,11 +89,24 @@ fun rememberNow(periodMs: Long = 1000L): Long {
     return now
 }
 
+/** for the pages drawn at a fixed size (taxi card, bedside clock): their words are already large, so the phone's
+ *  font size can make them a little bigger but never push them past the round screen (1.4.9 rejected 21 Dec, large
+ *  font size cut text off) */
+@Composable
+fun FixedPageText(content: @Composable () -> Unit) {
+    val d = LocalDensity.current
+    CompositionLocalProvider(LocalDensity provides Density(d.density, minOf(d.fontScale, 1.06f))) { content() }
+}
+
 /** a scrolling list page: the Crown scrolls it, the scroll bar shows on the edge */
 @Composable
 fun ListScreen(content: ScalingLazyListScope.() -> Unit) {
     val state = rememberScalingLazyListState(initialCenterItemIndex = 0)
-    ScreenScaffold(scrollState = state, contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 30.dp, bottom = 40.dp)) { pad ->
+    // margins in proportion to the screen, as Wear's round-screen layout asks (1.4.9 rejected 21 Dec, "Watch shapes":
+    // text met the round edge), so cards and text stay inside the circle on any watch size
+    val cfg = LocalConfiguration.current
+    val side = (cfg.screenWidthDp * 0.1f).dp
+    ScreenScaffold(scrollState = state, contentPadding = PaddingValues(start = side, end = side, top = (cfg.screenHeightDp * 0.14f).dp, bottom = (cfg.screenHeightDp * 0.22f).dp)) { pad ->
         ScalingLazyColumn(
             state = state,
             modifier = Modifier.fillMaxSize().background(Color.Black),
@@ -325,12 +343,12 @@ fun FlightBoardCard(b: Board, now: Long, home: String? = null, homeLeg: Leg? = n
                 AirlinePlate(b.airlineLogoKey, 11.dp, modeIcon(b.mode))
                 Spacer(Modifier.width(6.dp))
                 Text(b.flightCode, color = Apricot, fontSize = 12.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false)
-                Spacer(Modifier.weight(1f).width(4.dp))
+                Spacer(Modifier.weight(1f).width(6.dp))
                 Icon(st.icon, Color(st.color), 12.dp)
-                Spacer(Modifier.width(3.dp))
-                // the belt has its own box below, so the header keeps just the status
-                Text(st.words.substringBefore(" · "), color = Color(st.color), fontSize = 11.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
+            // the status on its own line, so a large font size never cuts it off (1.4.9 rejected 21 Dec); the belt has
+            // its own box below, so this keeps just the status
+            Text(st.words.substringBefore(" · "), color = Color(st.color), fontSize = 11.sp, fontWeight = FontWeight.Black, modifier = Modifier.fillMaxWidth().padding(top = 2.dp))
             Gap(4.dp)
             // the plane and the flown line in the flight's colour, as on the Apple Watch (green, amber 15+ min late, red 45+)
             PathRow(b.fromCode, b.toCode, if (stage == Stage.LANDED) 1f else b.progress(now), modeIcon(b.mode), Color(flightTint(b.delayMinutes, b.cancelled)))
@@ -347,14 +365,14 @@ fun FlightBoardCard(b: Board, now: Long, home: String? = null, homeLeg: Leg? = n
             if (home != null || nowTz != null) Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 nowTz?.let { tz ->
                     val clock = java.text.SimpleDateFormat("HH:mm", java.util.Locale.UK).apply { timeZone = tz }.format(java.util.Date(now))
-                    Text(t(R.string.home_now_x, homeLeg.homeName ?: "Home") + " ", color = Color.White.copy(alpha = 0.8f), fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                    Text(clock, color = Apricot, fontSize = 11.sp, fontWeight = FontWeight.Black, maxLines = 1)
+                    Text(t(R.string.home_now_x, homeLeg.homeName ?: "Home") + " ", color = Color.White.copy(alpha = 0.8f), fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 2)
+                    Text(clock, color = Apricot, fontSize = 11.sp, fontWeight = FontWeight.Black, maxLines = 2)
                 }
                 Spacer(Modifier.weight(1f))
                 // "Lands 10:44 UK": the landing on home's clock, said as a landing so it can't be read as a second "now"
                 // (Oliver 20 Dec: "why are there two different times")
                 home?.let {
-                    Text(t(R.string.lands_x, it), color = Color.White.copy(alpha = 0.85f), fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    Text(t(R.string.lands_x, it), color = Color.White.copy(alpha = 0.85f), fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 2)
                 }
             }
             Gap(4.dp)
@@ -383,7 +401,7 @@ fun FlightBoardCard(b: Board, now: Long, home: String? = null, homeLeg: Leg? = n
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Logo(b.hotelLogoKey, 12.dp)
                     Spacer(Modifier.width(5.dp))
-                    Text(b.hotelName, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    Text(b.hotelName, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                     b.stayOdds?.let { Text("$it%", color = Apricot, fontSize = 12.sp, fontWeight = FontWeight.Black) }
                 }
             }
@@ -401,7 +419,7 @@ private fun TimeCell(time: String?, was: String?, city: String?, align: Alignmen
             }
             Text(time ?: "", color = tint, fontSize = 14.sp, fontWeight = FontWeight.Black)
         }
-        city?.let { Text(it, color = Sub, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        city?.let { Text(it, color = Sub, fontSize = 10.sp, maxLines = 2, overflow = TextOverflow.Ellipsis) }
     }
 }
 
@@ -412,7 +430,7 @@ private fun FactTile(k: String, v: String, modifier: Modifier) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(k, color = Sub, fontSize = 8.sp, fontWeight = FontWeight.Black, maxLines = 1)
-        Text(v, color = Color.White, fontSize = if (v.length > 5) 11.sp else 14.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(v, color = Color.White, fontSize = if (v.length > 5) 11.sp else 14.sp, fontWeight = FontWeight.Black, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -472,7 +490,7 @@ fun FlightPathCard(f: Leg, regionPic: Pic?, now: Long) {
                 dep != null && dep > now -> CountLine(t(R.string.departs_in), watchCountdown(dep, now))
                 arr != null && arr > now -> CountLine(t(R.string.lands_in), watchCountdown(arr, now))
             }
-            f.departingLine?.let { Text(it, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
+            f.departingLine?.let { Text(it, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 2) }
             f.landingLine?.let { Text(it, color = Color.White.copy(alpha = 0.8f), fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 2) }
             // home's clock now, while away (1.5.3, same as the Apple Watch)
             f.homeZoneIfAway?.let { tz ->
@@ -566,8 +584,8 @@ fun LegRow(l: Leg, now: Long) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AirlinePlate(l.airlineLogoKey, 11.dp, modeIcon(l.mode))
             Spacer(Modifier.width(6.dp))
-            Text(l.flightCode.ifBlank { l.modeLabel }, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Black, maxLines = 1, modifier = Modifier.weight(1f))
-            l.duration?.let { Text(it, color = Sub, fontSize = 10.sp, maxLines = 1) }
+            Text(l.flightCode.ifBlank { l.modeLabel }, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Black, maxLines = 2, modifier = Modifier.weight(1f))
+            l.duration?.let { Text(it, color = Sub, fontSize = 10.sp, maxLines = 2) }
         }
         Text(l.route, color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp)
         l.departingLine?.let { Text(it, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold) }
@@ -600,17 +618,19 @@ fun TaxiPage(pickedId: String? = null, showPill: Boolean = true) {
     val stop = pickedId?.let { id -> trip?.stops?.firstOrNull { it.id == id } } ?: app.snap?.currentStop(now, demo = true)
     val dim = app.ambient
     val bg = if (stop != null && !dim) Color.White else Color.Black
-    ScreenScaffold(timeText = {}) {
+    val scroll = rememberScrollState()
+    ScreenScaffold(timeText = {}, scrollState = scroll) {
         Box(Modifier.fillMaxSize().background(bg)) {
             if (stop == null) {
-                Column(Modifier.fillMaxSize().padding(horizontal = 26.dp, vertical = 30.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                // the empty page scrolls, so at any font size every word and the next-page button can be reached
+                Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = 26.dp, vertical = 30.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                     Icon(R.drawable.ic_car, Apricot, 28.dp)
                     Text(t(R.string.page_taxi), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                     InfoText(if (app.snap != null) t(R.string.taxi_empty) else t(R.string.empty_not_synced), size = 12.sp)
                     if (showPill) { Gap(6.dp); NextPagePill(t(R.string.page_bedside)) { app.page(3) } }
                 }
             } else {
-                TaxiCard(stop, app.snap?.extras?.stay(stop.id), dim, many = (trip?.stops?.size ?: 0) > 1 && showPill, showPill = showPill)
+                FixedPageText { TaxiCard(stop, app.snap?.extras?.stay(stop.id), dim, many = (trip?.stops?.size ?: 0) > 1 && showPill, showPill = showPill) }
             }
         }
     }
@@ -627,7 +647,7 @@ private fun TaxiCard(stop: Stop, extra: StayExtra?, dim: Boolean, many: Boolean,
     val big = localName ?: stop.name
     val head = extra?.head ?: TaxiWords.head(lang, stop.country) ?: "Please take me to"
     val rtl = TaxiWords.rtl(lang) && (localName != null || address != null)
-    Column(Modifier.fillMaxSize().padding(start = 22.dp, end = 22.dp, top = 30.dp, bottom = if (showPill && !dim) 8.dp else 26.dp)) {
+    Column(Modifier.fillMaxSize().padding(start = 30.dp, end = 30.dp, top = 30.dp, bottom = if (showPill && !dim) 16.dp else 30.dp)) {
         CompositionLocalProvider(LocalLayoutDirection provides if (TaxiWords.rtl(lang) && head != "Please take me to") LayoutDirection.Rtl else LayoutDirection.Ltr) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp)) {
                 Icon(R.drawable.ic_car, accent, 13.dp)
@@ -723,9 +743,9 @@ fun BedsidePage() {
     val dayLine = here.format(DateTimeFormatter.ofPattern(android.text.format.DateFormat.getBestDateTimePattern(appLocale(), "EEEEdMMMM"), appLocale()))
     val away = zone.rules.getOffset(Instant.ofEpochMilli(now)) != ZoneId.systemDefault().rules.getOffset(Instant.ofEpochMilli(now))
     val alpha = if (app.ambient) 0.6f else 0.92f
-    ScreenScaffold(timeText = {}) {
+    FixedPageText { ScreenScaffold(timeText = {}) {
         Column(
-            Modifier.fillMaxSize().background(Color.Black).padding(start = 22.dp, end = 22.dp, top = 20.dp, bottom = 8.dp)
+            Modifier.fillMaxSize().background(Color.Black).padding(start = 26.dp, end = 26.dp, top = 20.dp, bottom = 16.dp)
                 .semantics(mergeDescendants = true) { contentDescription = t(R.string.page_bedside) + ", $time ${ampm ?: ""}, $dayLine" },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -770,7 +790,7 @@ fun BedsidePage() {
             }
             if (!app.ambient) { Gap(3.dp); NextPagePill(t(R.string.page_near), bedside = true) { app.page(4) } } else Gap(30.dp)
         }
-    }
+    } }
 }
 
 /** "12° / 4°C": the high without its unit, the low with it, in the watch's own unit */
@@ -832,7 +852,7 @@ fun WeatherSummaryRow(wx: TripWeather, onClick: () -> Unit) {
             d?.let { Icon(Wx.icon(it.code), Color.White, 26.dp) }
             Spacer(Modifier.width(8.dp))
             Column(Modifier.weight(1f)) {
-                Text(stop.place, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Black, maxLines = 1)
+                Text(stop.place, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Black, maxLines = 2)
                 d?.let { Text(Wx.words(it.code), color = Apricot, fontSize = 11.sp, fontWeight = FontWeight.SemiBold) }
             }
             d?.let { Text(wx.temp(it.hi), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Black) }
@@ -864,7 +884,7 @@ fun WeatherScreen(tripId: String?) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Logo(s.logoKey, 11.dp)
                             if (s.logoKey != null) Spacer(Modifier.width(5.dp))
-                            Text(s.place, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Black, maxLines = 1, modifier = Modifier.weight(1f))
+                            Text(s.place, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Black, maxLines = 2, modifier = Modifier.weight(1f))
                             s.sea?.let { Text(t(R.string.sea_x, wx.temp(it)), color = Color(0xFF7DD3FC), fontSize = 11.sp, fontWeight = FontWeight.Bold) }
                         }
                         Text(s.dates, color = Apricot, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)

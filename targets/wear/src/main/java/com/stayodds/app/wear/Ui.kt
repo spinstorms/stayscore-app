@@ -237,7 +237,7 @@ fun NextPagePill(title: String, first: Boolean = false, bedside: Boolean = false
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (first) Text(t(R.string.page_position, 1, 6) + " · ", color = ink.copy(alpha = 0.45f), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-            Text(title, color = ink.copy(alpha = if (bedside) 0.8f else 0.92f), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Text(title, color = ink.copy(alpha = if (bedside) 0.8f else 0.92f), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 2)
             Spacer(Modifier.width(4.dp))
             Icon(R.drawable.ic_chevron_down, if (bedside) Amber else Apricot, 14.dp)
         }
@@ -254,7 +254,7 @@ fun ActionChip(label: String, icon: Int, color: Color = Coral, onClick: () -> Un
     ) {
         Icon(icon, Color.White, 18.dp)
         Spacer(Modifier.width(8.dp))
-        Text(label, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(label, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 2)
     }
 }
 
@@ -289,7 +289,7 @@ fun HotelRow(
                     (number?.let { "$it. " } ?: "") + name, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold,
                     maxLines = 2, overflow = TextOverflow.Ellipsis,
                 )
-                if (!detail.isNullOrBlank()) Text(detail, color = Color.White.copy(alpha = 0.75f), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (!detail.isNullOrBlank()) Text(detail, color = Color.White.copy(alpha = 0.75f), fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             Spacer(Modifier.width(6.dp))
             Text(pct(score), color = Apricot, fontSize = 15.sp, fontWeight = FontWeight.Black)

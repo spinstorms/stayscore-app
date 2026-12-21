@@ -473,6 +473,9 @@ class StayOddsWidgetBridgeModule : Module() {
         .setOnlyAlertOnce(true)
         .setContentIntent(pending)
         .setCategory(NotificationCompat.CATEGORY_REMINDER)
+        // with StayOdds on the watch, the watch shows its own Ongoing Activity for the flight instead of this copy
+        // (Wear quality, 1.4.9 rejected 21 Dec; targets/wear FlightOngoing.kt excludes this tag)
+        .extend(NotificationCompat.WearableExtender().setBridgeTag("stayodds_flight"))
       val leftMs = (targetMs ?: 0L) - System.currentTimeMillis()
       if (targetMs != null && leftMs >= 24 * 3600 * 1000L) {
         // a day or more out: "in 2 days" (a ticking clock read "49:12:03"), matching the iPhone (Oliver 14 Dec)
@@ -630,6 +633,8 @@ internal fun buildFlightProgressNotification(
     .setContentIntent(pending)
     .setCategory(android.app.Notification.CATEGORY_PROGRESS)
     .setStyle(style)
+    @Suppress("DEPRECATION")
+    b.extend(android.app.Notification.WearableExtender().setBridgeTag("stayodds_flight"))
   val goalMs = if (phase == "before") departMs else arriveMs
   val daysAway = ((goalMs - now) / (24 * 3600 * 1000L)).toInt()
   if (phase != "landed" && daysAway >= 1) {

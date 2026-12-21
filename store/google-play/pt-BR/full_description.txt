@@ -17,7 +17,7 @@ FEITO PARA TELAS GRANDES E MODO ESCURO
 Pensado para dobráveis e tablets, além de celulares: comparações lado a lado e Insights em duas colunas em dobráveis abertos, barra lateral no Galaxy Z Fold / Pixel Fold, layout completo em tablets e Modo Escuro completo.
 
 NO SEU PULSO
-O StayOdds para Wear OS leva ao seu relógio o próximo voo, a contagem regressiva da viagem, o hotel desta noite e sua lista de favoritos, com um Bloco e uma contagem regressiva no mostrador.
+O StayOdds para Wear OS leva ao seu relógio o próximo voo, a contagem regressiva da viagem, o hotel desta noite e sua lista de favoritos. Adicione complicações do StayOdds ao mostrador (próximo trecho, painel do voo, contagem regressiva, hotel desta noite com a nota StayOdds), deslize até os Blocos do StayOdds e, durante o voo, o mostrador exibe uma atividade de voo em andamento.
 
 FÁCIL PARA TODOS
 Rótulos claros do TalkBack em cada botão e foto, texto que aumenta com o tamanho da fonte escolhido e telas mais calmas com Remover animações ativado.

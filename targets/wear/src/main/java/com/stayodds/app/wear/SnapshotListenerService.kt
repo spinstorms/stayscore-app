@@ -55,4 +55,5 @@ fun refreshSurfaces(context: Context) {
         try { TileService.getUpdater(context).requestUpdate(t) } catch (_: Throwable) {}
     }
     refreshComplications(context)
+    try { FlightOngoing.update(context) } catch (_: Throwable) {}
 }

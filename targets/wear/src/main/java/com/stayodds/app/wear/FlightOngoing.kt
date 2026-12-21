@@ -1,0 +1,103 @@
+package com.stayodds.app.wear
+
+import android.Manifest
+import android.app.AlarmManager
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
+import androidx.wear.ongoing.OngoingActivity
+import androidx.wear.ongoing.Status
+import androidx.wear.phone.interactions.notifications.BridgingConfig
+import androidx.wear.phone.interactions.notifications.BridgingManager
+
+/**
+ * The flight as a Wear OS Ongoing Activity, from 3 h before take-off until 1 h after landing (Snapshot.travelling).
+ * Google's Wear quality rules (1.4.9 rejected 21 Dec, "Missing ongoing activity"): while something is ongoing, the
+ * watch face shows the app's ongoing icon, recent apps shows the app's chip, and a tile in the carousel points at it.
+ * The phone's live flight notification carries the bridge tag [BRIDGE_TAG]; with this app on the watch it isn't
+ * mirrored (this activity replaces it), and without the app the watch still gets the phone's notification.
+ */
+object FlightOngoing {
+    const val BRIDGE_TAG = "stayodds_flight"
+    private const val CHANNEL = "stayodds_flight_ongoing"
+    private const val ID = 4201
+
+    fun excludePhoneCopy(ctx: Context) {
+        try {
+            BridgingManager.fromContext(ctx).setConfig(BridgingConfig.Builder(ctx, true).addExcludedTag(BRIDGE_TAG).build())
+        } catch (_: Throwable) {}
+    }
+
+    fun update(ctx: Context) {
+        val nm = ctx.getSystemService(NotificationManager::class.java) ?: return
+        val now = System.currentTimeMillis()
+        val snap = SnapshotStore.load(ctx)
+        schedule(ctx, snap, now)
+        val allowed = Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        val b = snap?.boardNow(now)
+        if (snap == null || !snap.travelling(now) || b == null || b.demo || !allowed) {
+            nm.cancel(ID)
+            return
+        }
+        nm.createNotificationChannel(NotificationChannel(CHANNEL, t(R.string.flight_board), NotificationManager.IMPORTANCE_DEFAULT))
+        val st = boardStatus(b, now)
+        val line = when (b.stage(now)) {
+            Stage.BEFORE, Stage.BOARDING -> t(R.string.departs_in_x, countdownText(b.departMs - now))
+            Stage.AIR -> t(if (b.isFlight) R.string.lands_in_x else R.string.arrives_in_x, countdownText(b.arriveMs - now))
+            Stage.LANDED -> b.hotelName?.let { t(R.string.next_x, it) } ?: t(R.string.st_arrived)
+        }
+        val title = "${b.flightCode} · ${b.fromCode} → ${b.toCode}"
+        val open = PendingIntent.getActivity(ctx, ID, MainActivity.intent(ctx, "flights"), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val builder = NotificationCompat.Builder(ctx, CHANNEL)
+            .setSmallIcon(modeIcon(b.mode))
+            .setContentTitle(title)
+            .setContentText("${st.words} · $line")
+            .setCategory(NotificationCompat.CATEGORY_TRANSPORT)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setSilent(true)
+            .setContentIntent(open)
+            .setTimeoutAfter((b.arriveMs + 3_600_000L - now).coerceAtLeast(60_000L))
+        val status = Status.Builder().addTemplate("#t# · #s#")
+            .addPart("t", Status.TextPart(b.flightCode))
+            .addPart("s", Status.TextPart(st.words))
+            .build()
+        OngoingActivity.Builder(ctx, ID, builder)
+            .setStaticIcon(modeIcon(b.mode))
+            .setTouchIntent(open)
+            .setStatus(status)
+            .setTitle(title)
+            .setCategory(NotificationCompat.CATEGORY_TRANSPORT)
+            .build()
+            .apply(ctx)
+        nm.notify(ID, builder.build())
+    }
+
+    /** wake at the next edge (3 h before take-off, landing + 1 h) and every 15 min while travelling, so it appears,
+     *  keeps its status and goes on time even when the phone sends nothing new */
+    private fun schedule(ctx: Context, snap: Snapshot?, now: Long) {
+        val am = ctx.getSystemService(AlarmManager::class.java) ?: return
+        val pi = PendingIntent.getBroadcast(ctx, ID, Intent(ctx, FlightOngoingReceiver::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val edges = snap?.legs.orEmpty().flatMap { l ->
+            val d = l.departMs ?: return@flatMap emptyList<Long>()
+            listOf(d - 3 * 3_600_000L, (l.arriveMs ?: (d + 4 * 3_600_000L)) + 3_600_000L + 1_000L)
+        }.filter { it > now }
+        val next = if (snap?.travelling(now) == true) now + 15 * 60_000L else edges.minOrNull()
+        if (next == null) { am.cancel(pi); return }
+        am.setAndAllowWhileIdle(AlarmManager.RTC, next, pi)
+    }
+}
+
+class FlightOngoingReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        FlightOngoing.update(context)
+        refreshSurfaces(context)
+    }
+}

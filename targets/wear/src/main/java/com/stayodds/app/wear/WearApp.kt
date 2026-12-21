@@ -7,5 +7,7 @@ class WearApp : Application() {
     override fun onCreate() {
         super.onCreate()
         Tx.ctx = this
+        FlightOngoing.excludePhoneCopy(this)
+        FlightOngoing.update(this)
     }
 }

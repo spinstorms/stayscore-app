@@ -213,6 +213,8 @@ abstract class StayTile : TileService() {
 /** Trip countdown: your next trip on its photo, the ring filling over the last month */
 class TripTileService : StayTile() {
     override fun face(ctx: Context, snap: Snapshot?, now: Long): TileFace {
+        // travelling: the flight's Ongoing Activity is what's on, so the trip tile shows it (and opens on it)
+        if (snap?.travelling(now) == true && snap.boardNow(now)?.demo == false) return flightFace(snap, now)
         val trip = snap?.upcomingTrip
             ?: return TileFace("StayOdds", title = t(if (snap == null) R.string.open_the_app else R.string.no_trip_yet), sub = t(if (snap == null) R.string.no_phone else R.string.plan_on_phone),
                 icon = R.drawable.ic_suitcase, page = "trips", description = t(R.string.no_trip_planned))
@@ -251,7 +253,13 @@ class StayTileService : StayTile() {
 
 /** Flight board: status, route, times, gate, terminal and seat (belt after landing), progress round the edge */
 class FlightTileService : StayTile() {
-    override fun face(ctx: Context, snap: Snapshot?, now: Long): TileFace {
+    override fun face(ctx: Context, snap: Snapshot?, now: Long): TileFace = flightFace(snap, now)
+}
+
+/** the flight tile's face; the Trips tile shows it too while you're travelling, so the tile in the carousel points at
+ *  the flight's Ongoing Activity (Wear quality, 1.4.9 rejected 21 Dec) */
+fun flightFace(snap: Snapshot?, now: Long): TileFace {
+    run {
         val b = snap?.boardNow(now)
             ?: return TileFace(t(R.string.flight_board), title = t(R.string.no_flights_today), sub = t(if (snap == null) R.string.no_phone else R.string.add_a_flight), icon = R.drawable.ic_plane,
                 page = "flights", description = t(R.string.no_flights_today))

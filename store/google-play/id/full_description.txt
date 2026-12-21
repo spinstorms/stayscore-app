@@ -17,7 +17,7 @@ DIBUAT UNTUK LAYAR BESAR & MODE GELAP
 Dirancang untuk ponsel lipat dan tablet, juga ponsel biasa: perbandingan berdampingan & Insights dua kolom di ponsel lipat terbuka, rel samping di Galaxy Z Fold / Pixel Fold, tata letak penuh di tablet, dan Mode Gelap menyeluruh.
 
 DI PERGELANGAN TANGANMU
-StayOdds untuk Wear OS menampilkan penerbangan berikutnya, hitung mundur perjalanan, hotel malam ini, dan daftar pilihanmu di jam tangan, lengkap dengan Kartu dan hitung mundur di tampilan jam.
+StayOdds untuk Wear OS menampilkan penerbangan berikutnya, hitung mundur perjalanan, hotel malam ini, dan daftar pilihan Anda di jam tangan. Tambahkan komplikasi StayOdds ke tampilan jam (perjalanan berikutnya, papan penerbangan, hitung mundur, hotel malam ini dengan skor StayOdds), geser ke Kartu StayOdds, dan saat terbang, aktivitas penerbangan yang sedang berlangsung tampil di tampilan jam.
 
 MUDAH UNTUK SEMUA
 Label TalkBack yang jelas di setiap tombol dan foto, teks yang ikut membesar sesuai pengaturan ukuran font, dan layar yang lebih tenang saat Hapus animasi aktif.

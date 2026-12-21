@@ -52,6 +52,10 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         lifecycle.addObserver(AmbientLifecycleObserver(this, ambientCallback))
         target.value = intent?.getStringExtra(EXTRA_PAGE)
+        // the flight's Ongoing Activity is a notification: ask once (Wear OS 4+)
+        if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 1)
+        }
         setContent { StayOddsWear(target.value, ambient.value) { target.value = null } }
     }
 
@@ -60,6 +64,11 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         if (target.value == null && SnapshotStore.load(this)?.travelling(System.currentTimeMillis()) == true) target.value = "flights"
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        FlightOngoing.update(this)
     }
 
     override fun onNewIntent(intent: Intent) {
