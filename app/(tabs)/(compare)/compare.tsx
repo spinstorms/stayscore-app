@@ -7,7 +7,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { buildCompareInsights, type CompareInsight } from '../../../lib/compareInsights';
 import { loadGuestRanks } from '../../../lib/ranks';
-import { ActivityIndicator, FlatList, Modal, Platform, Pressable, RefreshControl, ScrollView, Share, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, FlatList, Modal, Platform, Pressable, RefreshControl, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { PressableBounce } from '../../../components/Motion';
 import { Text, TextInput } from '../../../lib/TText';
 import { ShareCardModal } from '../../../components/ShareCardModal';
@@ -98,6 +98,8 @@ function CompareScreen() {
   };
   const { foldGap } = useFoldablePosture();
   const splitGap = Math.max(12, foldGap);
+  const { width: compareWinW, fontScale } = useWindowDimensions();
+  const stackHeader = compareWinW < 600 && fontScale > 1.1;
   // Compare keeps two equal cards: meeting at the fold made one card narrower, which looked lopsided (Oliver 21 Dec, Pixel Fold)
   const {
     hotels,
@@ -869,8 +871,10 @@ function CompareScreen() {
       >
         <View style={[styles.arenaHeader, { backgroundColor: colors.sand, paddingHorizontal: horizontalPadding, paddingBottom: 10 }]}>
           {/* Clean Single-Row Editorial Header */}
-          <View style={[styles.arenaTitleRow, { alignItems: 'center', marginBottom: 14 }]}>
-            <View style={{ flex: 1, minWidth: 0 }}>
+          {/* bigger text on a phone (Oliver 21 Dec, his mum's Pixel): the title wrapped to three lines beside the buttons, so
+              the buttons move under the title instead */}
+          <View style={[styles.arenaTitleRow, { alignItems: 'center', marginBottom: 14 }, stackHeader && { flexDirection: 'column', alignItems: 'flex-start', gap: 10 }]}>
+            <View style={stackHeader ? { alignSelf: 'stretch' } : { flex: 1, minWidth: 0 }}>
               <Text style={[styles.arenaEyebrow, { color: sc.deep }]}>
                 HEAD-TO-HEAD ARENA
               </Text>

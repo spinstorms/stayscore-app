@@ -6,7 +6,7 @@ import { SmoothShade } from './SmoothShade';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { Image as ExpoImage } from './SafeImage';
-import { Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { PixelRatio, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { PressableBounce } from './Motion';
 import { Text } from '../lib/TText';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
@@ -1026,7 +1026,8 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
         <Text numberOfLines={2} style={{ flex: 1 }}>
           <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '800' }}>{trip.name}  </Text>
           {tripScore != null ? <Text style={{ color: '#FF8B5E', fontSize: 14, fontWeight: '900' }}>{tripScore}%</Text> : null}
-          {tripScore != null ? <Text style={{ color: '#C9BFB3', fontSize: 11, fontWeight: '900', letterSpacing: 0.6 }}> STAYODDS</Text> : null}
+          {/* the STAYODDS label goes at bigger text sizes, so the trip name and score fit (Oliver 21 Dec, his mum's Pixel) */}
+          {tripScore != null && PixelRatio.getFontScale() <= 1.1 ? <Text style={{ color: '#C9BFB3', fontSize: 11, fontWeight: '900', letterSpacing: 0.6 }}> STAYODDS</Text> : null}
         </Text>
         <FlightsChip />
         <ShareFlightChip leg={leg} stayHotel={photo ?? null} demo={demo} />
