@@ -363,7 +363,7 @@ export function useSideInsetStyle() {
 /** Width of the floating rail on unfolded Android (the pill plus its margins). */
 export const ANDROID_RAIL_WIDTH = 96;
 /** the Android rail pill itself (ANDROID_RAIL_WIDTH = 10 margin + pill + 6 gap) */
-export const ANDROID_RAIL_PILL = 80;
+export const ANDROID_RAIL_PILL = 72; // slimmer floating pill (Oliver 21 Dec)
 /** height of the floating bottom bar on a folded Android phone */
 export const ANDROID_BAR_HEIGHT = 64;
 

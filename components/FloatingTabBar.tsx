@@ -231,7 +231,9 @@ export const FloatingTabBar = memo(function FloatingTabBar({
       alive = false;
     };
   }, []);
-  const m3ActivePill = isDark ? '#E8501A' : monet ? monet.accentSoft + 'EE' : '#FFC4A8';
+  // Selected tab is always StayOdds orange: the wallpaper (Material You) colour came out pale blue or lilac and clashed
+  void monet;
+  const m3ActivePill = isDark ? 'rgba(255, 90, 36, 0.22)' : 'rgba(232, 80, 26, 0.13)';
 
   return (
     <View
@@ -302,7 +304,7 @@ export const FloatingTabBar = memo(function FloatingTabBar({
             }
           };
 
-          const tint = focused ? (isDark ? '#FFFFFF' : '#7C2D12') : isDark ? 'rgba(255,255,255,0.72)' : '#5A4A42';
+          const tint = focused ? (isDark ? '#FF7A47' : '#D9480F') : isDark ? 'rgba(255,255,255,0.62)' : '#736760';
 
           return (
             <TabItem
@@ -416,11 +418,11 @@ const styles = StyleSheet.create({
     position: 'relative',
     borderRadius: 36,
     borderWidth: 1,
-    elevation: 10,
+    elevation: 3,
     shadowColor: '#1A110B',
-    shadowOpacity: 0.18,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 5 },
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
     overflow: 'hidden',
   },
   railPill: {

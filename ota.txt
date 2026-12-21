@@ -809,3 +809,4 @@ Android design pass (Material 3 / Google quality): clock and battery readable on
 2026-12-21 Bigger text on phones: Map card Full Breakdown gets its own row (Android shrank it unreadable), Trips Next up flight puts the route above the clock
 2026-12-21 Maps default to satellite with labels: trip maps (Android too), road trip, directions, flight card, passport globe
 Android: unfolded rail frosted and see-through (real blur from 1.5.9), Android light pages a shade lighter
+Android rail: slimmer, softer shadow, selected tab in StayOdds orange (no wallpaper blue), grey for the rest
