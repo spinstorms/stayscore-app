@@ -1,9 +1,11 @@
-import { Platform } from 'react-native';
+import { Platform, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
 import { FloatingTabBar } from '../../components/FloatingTabBar';
 import { NativeTabs } from 'expo-router/native-tabs';
-import React, { useCallback, useMemo } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { requireOptionalNativeModule } from 'expo-modules-core';
+import { BlurTargetView } from 'expo-blur';
 import { Easing } from 'react-native';
 import { useAdaptiveLayout } from '../../lib/layout';
 import { useThemeColors } from '../../lib/theme';
@@ -27,6 +29,25 @@ const TABS: { name: string; label: string; ion: IonName; ionOn: IonName; wideOnl
   { name: '(holidays)', label: 'Holidays', ion: 'gift-outline', ionOn: 'gift', wideOnly: true },
 ];
 
+// Real frosted blur behind the unfolded rail needs the ExpoBlur native module (1.5.9 builds on). Older builds that get
+// this code over the air don't have it, so they keep the see-through rail without blur.
+const BLUR_OK = Platform.OS === 'android' && requireOptionalNativeModule('ExpoBlur') != null;
+
+// The rail has to sit outside the blurred area, so with blur the navigator draws no bar and hands its props up here.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function TabBarBridge({ props, onProps }: { props: any; onProps: (p: any) => void }) {
+  const latest = useRef(props);
+  latest.current = props;
+  useEffect(() => {
+    onProps({
+      state: props.state,
+      emitter: latest.current.emitter,
+      navigateToTab: (k: string) => latest.current.navigateToTab?.(k),
+    });
+  }, [props.state, onProps]);
+  return null;
+}
+
 const TAB_TRANSITION_SPEC = {
   animation: 'timing' as const,
   config: {
@@ -40,6 +61,13 @@ export default function TabsLayout() {
   const { colors } = useThemeColors();
 
   const labelled = useMemo(() => TABS.map((t) => ({ ...t, label: tr(t.label) })), []);
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const blurTarget = useRef<React.ComponentRef<typeof View>>(null);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const [barProps, setBarProps] = useState<any>(null);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const renderBridge = useCallback((props: any) => <TabBarBridge props={props} onProps={setBarProps} />, []);
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const renderTabBar = useCallback(
@@ -112,9 +140,9 @@ export default function TabsLayout() {
     );
   }
 
-  return (
+  const tabs = (
     <Tabs
-      tabBar={renderTabBar}
+      tabBar={BLUR_OK ? renderBridge : renderTabBar}
       screenOptions={{
         headerShown: false,
         sceneStyle: { backgroundColor: colors.bgCanvas },
@@ -136,5 +164,25 @@ export default function TabsLayout() {
         />
       ))}
     </Tabs>
+  );
+
+  if (!BLUR_OK) return tabs;
+  return (
+    <View style={{ flex: 1 }}>
+      <BlurTargetView ref={blurTarget} style={{ flex: 1 }}>
+        {tabs}
+      </BlurTargetView>
+      {barProps ? (
+        <FloatingTabBar
+          key={isSplitScreen ? 'rail' : 'bar'}
+          state={barProps.state}
+          tabs={labelled}
+          rail={isSplitScreen}
+          navigateToTab={barProps.navigateToTab}
+          emitter={barProps.emitter}
+          blurTarget={blurTarget}
+        />
+      ) : null}
+    </View>
   );
 }

@@ -1,4 +1,4 @@
-import { useColorScheme } from 'react-native';
+import { Platform, useColorScheme } from 'react-native';
 import { toneFor, useAppearanceMode, type DarkVariant } from './appearance';
 
 export const Fonts = {
@@ -35,7 +35,8 @@ export const LightColors = {
   unchartedTint: '#FFF5EE',
   unchartedBorder: '#FFD4C2',
   // - Comparing and choosing (Compare): warm sand
-  sand: '#F7F0E3',
+  // Android light pages read better a shade lighter (Oliver, 21 Dec 2026); iPhone keeps the warm sand
+  sand: Platform.OS === 'android' ? '#FCFAF6' : '#F7F0E3',
   sandCard: '#FFFBF4',
   sandBorder: '#E7DCC8',
 

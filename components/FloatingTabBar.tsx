@@ -4,6 +4,7 @@ import { openGuide } from './GuideSheet';
 import { useRouter } from 'expo-router';
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { LayoutChangeEvent, Pressable, StyleSheet, View } from 'react-native';
+import { BlurView } from 'expo-blur';
 import { Modal } from './FadeModal';
 import { Text } from '../lib/TText';
 import { t as tr } from '../lib/i18n';
@@ -123,6 +124,7 @@ export const FloatingTabBar = memo(function FloatingTabBar({
   rail,
   navigateToTab,
   emitter,
+  blurTarget,
 }: {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   state: any;
@@ -131,6 +133,8 @@ export const FloatingTabBar = memo(function FloatingTabBar({
   navigateToTab?: (routeKey: string) => void;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   emitter?: any;
+  /** Set when the build has native blur: the rail frosts whatever is behind it */
+  blurTarget?: React.RefObject<React.ComponentRef<typeof View> | null>;
 }) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -210,8 +214,14 @@ export const FloatingTabBar = memo(function FloatingTabBar({
   }));
 
   // 1.2.0 Android look: dark = photo-led cinema (direction A), light = Material You tonal (direction B)
-  const m3Surface = isDark ? 'rgba(33, 26, 22, 0.97)' : 'rgba(246, 230, 221, 0.98)';
-  const m3Outline = isDark ? 'rgba(255, 226, 209, 0.13)' : 'rgba(120, 68, 42, 0.12)';
+  // Unfolded rail: frosted and see-through so the map and photos show softly behind it; the phone bar stays solid
+  const frosted = rail && !!blurTarget;
+  const m3Surface = rail
+    ? frosted
+      ? (isDark ? 'rgba(33, 26, 22, 0.42)' : 'rgba(255, 248, 243, 0.42)')
+      : (isDark ? 'rgba(33, 26, 22, 0.80)' : 'rgba(255, 246, 240, 0.80)')
+    : (isDark ? 'rgba(33, 26, 22, 0.97)' : 'rgba(255, 246, 240, 0.98)');
+  const m3Outline = isDark ? 'rgba(255, 226, 209, 0.16)' : rail ? 'rgba(120, 68, 42, 0.10)' : 'rgba(120, 68, 42, 0.12)';
   // Android 12+: the active pill takes the phone's Material You wallpaper accent; icons keep StayOdds colours
   const [monet, setMonet] = useState<MaterialYouPalette | null>(null);
   useEffect(() => {
@@ -242,6 +252,16 @@ export const FloatingTabBar = memo(function FloatingTabBar({
           },
         ]}
       >
+        {frosted ? (
+          <BlurView
+            pointerEvents="none"
+            blurTarget={blurTarget}
+            blurMethod="dimezisBlurViewSdk31Plus"
+            intensity={70}
+            tint={isDark ? 'dark' : 'light'}
+            style={StyleSheet.absoluteFill}
+          />
+        ) : null}
         {/* Single spring-gliding rounded capsule indicator — never square, never flashes */}
         <Animated.View
           pointerEvents="none"

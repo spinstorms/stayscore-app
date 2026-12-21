@@ -2,7 +2,7 @@
   "expo": {
     "name": "StayOdds",
     "slug": "stayodds",
-    "version": "1.5.8",
+    "version": "1.5.9",
     "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "stayodds",
