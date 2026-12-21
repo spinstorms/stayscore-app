@@ -1,4 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
+import { AwardLink } from './AwardLink';
+import { awardShortLabel } from '../lib/awards';
 import { Image } from './SafeImage';
 import React, { useEffect, useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -263,11 +265,11 @@ export function SplitComparePane({
                     </View>
                   ) : null}
                   {o.officialAwards[0]?.label ? (
-                    <View style={[styles.factPill, { backgroundColor: sc.pill }]}>
+                    <AwardLink award={o.officialAwards[0]} style={[styles.factPill, { backgroundColor: sc.pill }]}>
                       <Text style={[styles.factPillText, { color: sc.deep, fontWeight: '700' }]} numberOfLines={1}>
-                        {o.officialAwards[0].label}
+                        {awardShortLabel(o.officialAwards[0])}
                       </Text>
-                    </View>
+                    </AwardLink>
                   ) : null}
                 </View>
               </Pressable>

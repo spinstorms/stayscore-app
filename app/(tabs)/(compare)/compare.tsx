@@ -1,4 +1,6 @@
 import { AICompareVerdict } from '../../../components/AIInsightCard';
+import { AwardLink } from '../../../components/AwardLink';
+import { awardShortLabel } from '../../../lib/awards';
 import { countryFilter } from '../../../lib/countrySearch';
 import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
@@ -624,11 +626,11 @@ function CompareScreen() {
               </Text>
             </View>
             {o.officialAwards[0]?.label ? (
-              <View style={{ backgroundColor: sc.pill, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 }}>
+              <AwardLink award={o.officialAwards[0]} style={{ backgroundColor: sc.pill, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 }}>
                 <Text style={{ fontSize: 11.5, fontWeight: '700', color: sc.deep }} numberOfLines={1}>
-                  {o.officialAwards[0].label}
+                  {awardShortLabel(o.officialAwards[0])}
                 </Text>
-              </View>
+              </AwardLink>
             ) : null}
             {partnerInfo.preferredProgram ? (
               <View style={{ backgroundColor: sc.pill, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 }}>

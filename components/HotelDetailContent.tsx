@@ -1,4 +1,6 @@
 import { galleryWithoutHero } from '../lib/heroPhotos';
+import { AwardLink } from './AwardLink';
+import { awardListHref, awardListIdOf, awardShortLabel } from '../lib/awards';
 import { fmtNum } from '../lib/format';
 import { TipBubble } from './TipBubble';
 import { useIsFoldable } from '../lib/tips';
@@ -397,14 +399,14 @@ export function HotelDetailContent({
         </View>
       ) : null}
       {o.officialAwards[0]?.label ? (
-        <View style={[styles.scStatPill, { backgroundColor: sc.pill }]}>
+        <AwardLink award={o.officialAwards[0]} style={[styles.scStatPill, { backgroundColor: sc.pill }]}>
           <Text style={[styles.scStatBig, { color: sc.deep }]} numberOfLines={1}>
-            {o.officialAwards[0].label}
+            {awardShortLabel(o.officialAwards[0])}
           </Text>
           <Text style={[styles.scStatSub, { color: sc.sub }]} numberOfLines={1}>
-            {t('Official Award')}
+            {awardListIdOf(o.officialAwards[0]) ? `${t('Official Award')} ›` : t('Official Award')}
           </Text>
-        </View>
+        </AwardLink>
       ) : null}
       <View style={[styles.scStatPill, { backgroundColor: sc.pill }]}>
         <Text style={[styles.scStatBig, { color: sc.deep }]} numberOfLines={1}>
@@ -1303,7 +1305,7 @@ export function HotelDetailContent({
       {o.officialAwards.length + o.editorialRatings.length + o.youtubeReviews.length > 0 ? (
       <Group title={t('Critics and awards')} c={secC}>
         {o.officialAwards.map((aw, idx) => (
-          <LinkRow key={`aw-${aw.label}-${idx}`} c={secC} icon="ribbon-outline" iconColor="#B45309" label={`${aw.label}${aw.year && !String(aw.label).includes(String(aw.year)) ? ` (${aw.year})` : ''}`} body={aw.awardBody || undefined} external onPress={aw.sourceUrl ? () => openExternalUrl(aw.sourceUrl) : undefined} />
+          <LinkRow key={`aw-${aw.label}-${idx}`} c={secC} icon="ribbon-outline" iconColor="#B45309" label={`${aw.label}${aw.year && !String(aw.label).includes(String(aw.year)) ? ` (${aw.year})` : ''}`} body={aw.awardBody || undefined} external={!awardListIdOf(aw)} onPress={awardListIdOf(aw) ? () => router.push(awardListHref(awardListIdOf(aw)!) as never) : aw.sourceUrl ? () => openExternalUrl(aw.sourceUrl) : undefined} />
         ))}
         {o.editorialRatings.map((item, idx) => {
           const unverified = isScoreUnverified(item);

@@ -1,4 +1,6 @@
 import { fmtNum } from '../../../lib/format';
+import { AwardLink } from '../../../components/AwardLink';
+import { awardShortLabel } from '../../../lib/awards';
 import { fuzzyMatch } from '../../../lib/fuzzy';
 import { areaFor, inArea } from '../../../lib/placeAreas';
 import { countryFilter } from '../../../lib/countrySearch';
@@ -720,11 +722,11 @@ export function StayOddsHomeScreen() {
           </View>
 
           {topAward && !tripMonth && !isCompareSecond ? (
-            <View style={{ backgroundColor: sc.pill, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 }}>
+            <AwardLink award={o.officialAwards?.[0]} style={{ backgroundColor: sc.pill, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 }}>
               <Text style={{ fontSize: 11.5, fontWeight: '700', color: sc.deep }} numberOfLines={1}>
-                {topAward}
+                {o.officialAwards?.[0] ? awardShortLabel(o.officialAwards[0]) : topAward}
               </Text>
-            </View>
+            </AwardLink>
           ) : null}
 
           {tripMonth ? (

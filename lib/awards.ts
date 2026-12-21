@@ -200,3 +200,40 @@ export function applyAwardFilters(
     ? list.filter((h) => sel.some((f) => f.test(h, dining)))
     : list.filter((h) => sel.every((f) => f.test(h, dining)));
 }
+
+type AwardLike = { awardBody?: string | null; label?: string | null; year?: string | number | null };
+
+/** Which StayOdds award list a hotel's award belongs to (null for one-off awards with no list in the app). */
+export function awardListIdOf(a: AwardLike): AwardListId | null {
+  const text = `${a.awardBody || ''} ${a.label || ''}`;
+  if (/50\s*best/i.test(a.awardBody || '') && /No\.\s*\d+\s+in the World/i.test(a.label || '')) return 'w50';
+  if (/travel\s*\+\s*leisure/i.test(a.awardBody || '') && /No\.\s*\d+\s+Hotel in the World/i.test(a.label || '')) return 'tl100';
+  if (/la\s*liste/i.test(text)) return 'laliste';
+  const k = String(a.label || '').match(/([123])\s*michelin\s*key/i);
+  if (k && /michelin/i.test(text)) return `michelin${k[1]}` as AwardListId;
+  return null;
+}
+
+/**
+ * A chip that says which list it is (Oliver 21 Dec: "No. 6 Hotel in the World" didn't say whose list).
+ * T+L and World's 50 Best ranks name the list; everything else keeps its own label.
+ */
+export function awardShortLabel(a: AwardLike): string {
+  const label = String(a.label || '').trim();
+  const id = awardListIdOf(a);
+  const year = String(a.year || '').match(/\d{4}/)?.[0] || label.match(/\((\d{4})\)/)?.[1] || '';
+  if (id === 'tl100') {
+    const n = label.match(/No\.\s*(\d+)/i)?.[1];
+    return `No. ${n} · T+L World's Best${year ? ` ${year}` : ''}`;
+  }
+  if (id === 'w50') {
+    const n = label.match(/No\.\s*(\d+)/i)?.[1];
+    return `No. ${n} · World's 50 Best Hotels${year ? ` ${year}` : ''}`;
+  }
+  return label;
+}
+
+/** The in-app page for that list (app/awards.tsx). */
+export function awardListHref(id: AwardListId): string {
+  return `/awards?list=${id}`;
+}
