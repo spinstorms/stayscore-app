@@ -194,7 +194,7 @@ export function RateScoutHomeCard({
                 {t('{0} to {1}', { 0: fmtDate(best.checkIn), 1: fmtDate(best.checkOut) })}
               </Text>
               <Private align="right">
-                <Text style={[s.price, isDark && { color: '#4ADE80' }]}>{moneyRaw(best.total, best.currency)}</Text>
+                <Text style={[s.price, isDark && { color: '#F5EDE6' }]}>{moneyRaw(best.total, best.currency)}</Text>
               </Private>
             </View>
             {pk ? (
@@ -207,7 +207,7 @@ export function RateScoutHomeCard({
                 </View>
                 <Text style={[s.perksBody, dk?.muted]}>{what ? `${t('Includes')}: ${what}` : t('Perks for this hotel are listed on the WhataHotel! booking page.')}</Text>
                 {diff != null ? (
-                  <Text style={[s.perksBody, { color: diff <= 0 ? (isDark ? '#4ADE80' : '#0F7A5C') : isDark ? '#B5A89C' : '#6B6058', fontWeight: '600' }]}>
+                  <Text style={[s.perksBody, { color: diff <= 0 ? (isDark ? '#FF9A6B' : '#C2410C') : isDark ? '#B5A89C' : '#6B6058', fontWeight: '600' }]}>
                     {diff < 0
                       ? t('{0} less than the standard rate, and the perks are included.', { 0: money(-diff, best.currency) })
                       : diff === 0
@@ -276,8 +276,8 @@ const s = StyleSheet.create({
   noneHead: { fontSize: 16, fontWeight: '700', color: '#1F1A16', flexShrink: 1 },
   row: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
   dates: { fontSize: 19, fontWeight: '700', color: '#1B1A17' },
-  price: { fontSize: 24, fontWeight: '800', color: '#0F7A5C' },
-  perks: { borderWidth: 2, borderColor: ACCENT, backgroundColor: '#FFF4EC', borderRadius: 14, padding: 10, gap: 3, marginTop: 4 },
+  price: { fontSize: 24, fontWeight: '800', color: '#1B1A17' },
+  perks: { borderWidth: 1, borderColor: '#F2B89F', backgroundColor: '#FFF4EC', borderRadius: 14, padding: 10, gap: 3, marginTop: 4 },
   perksHead: { fontSize: 16, fontWeight: '800', color: '#C2410C', flexShrink: 1 },
   perksBody: { fontSize: 14, lineHeight: 20, color: '#6B6058' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 },

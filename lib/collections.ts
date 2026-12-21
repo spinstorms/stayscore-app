@@ -99,6 +99,12 @@ export function useCollections(): HotelCollection[] {
 /** Sharp (1500px+, landscape) photos for the big collection cards, picked from each hotel's own gallery and measured
  *  (6 Dec 2026; the bundled card copies are 800px and looked soft on iPad and the Duo). Same list as the website. */
 let sharp: Record<string, string> | null = null;
+/** True when the hotel has a checked "face" photo (hero-photos.json: the picture chosen as its face, usually outside). */
+export function hasHeroPhoto(hotelId: string): boolean {
+  sharpPhotoUri(hotelId);
+  return Boolean(hero && hero[hotelId]);
+}
+
 /** The 1500 px+ official photo we found for a hotel (collection-photos.json), or null. */
 export function sharpPhotoUri(hotelId: string): string | null {
   collectionPhoto(hotelId, null);

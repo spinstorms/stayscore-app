@@ -601,8 +601,8 @@ export function StayOddsHomeScreen() {
             padding: 14,
             gap: 10,
           },
-          active && { borderColor: sc.orange, borderWidth: 2 },
-          isCompareSecond && { borderColor: colors.accent, borderWidth: 2 },
+          active && { borderColor: isDark ? 'rgba(255,122,71,0.55)' : '#F2B89F', borderWidth: 1, backgroundColor: isDark ? dkTone('#2A201A') : '#FFF6F0' },
+          isCompareSecond && { borderColor: colors.accent, borderWidth: 1 },
         ]}
       >
         {/* Top Score + Identity Row (ShareCardV2 SingleCard aesthetic) */}
@@ -717,32 +717,7 @@ export function StayOddsHomeScreen() {
             </Text>
           </View>
 
-          {o.firstHand ? (
-            <View style={{ backgroundColor: sc.pill, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 }}>
-              <Text style={{ fontSize: 11.5, fontWeight: '600', color: sc.ink }}>
-                <Text style={{ fontWeight: '800', color: sc.deep }}>
-                  {o.personalScoreLabel
-                    ? o.personalScoreLabel.replace(/ /g, '')
-                    : `${formatPersonalScore(h.overall)}/5`}
-                </Text>{' '}
-                My Stay
-              </Text>
-            </View>
-          ) : null}
-
-          {o.verifiedGuest ? (
-            <View style={{ backgroundColor: sc.pill, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 }}>
-              <Text style={{ fontSize: 11.5, fontWeight: '600', color: sc.ink }}>
-                <Text style={{ fontWeight: '800', color: sc.deep }}>
-                  {o.verifiedGuest.rating.toFixed(1)}/{o.verifiedGuest.scale}
-                </Text>{' '}
-                Guests
-                {o.verifiedGuest.reviewCount ? ` · ${fmtNum(o.verifiedGuest.reviewCount)}` : ''}
-              </Text>
-            </View>
-          ) : null}
-
-          {topAward ? (
+          {topAward && !tripMonth && !isCompareSecond ? (
             <View style={{ backgroundColor: sc.pill, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 }}>
               <Text style={{ fontSize: 11.5, fontWeight: '700', color: sc.deep }} numberOfLines={1}>
                 {topAward}
@@ -780,25 +755,36 @@ export function StayOddsHomeScreen() {
             </View>
           ) : null}
 
-          <Pressable accessibilityRole="button"
-            onPress={(e) => {
-              e.stopPropagation?.();
-              openExternalUrl(getTripAdvisorUrl(h));
-            }}
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 3,
-              backgroundColor: sc.pill,
-              borderRadius: 999,
-              paddingHorizontal: 9,
-              paddingVertical: 5,
-            }}
-          >
-            <Text style={{ fontSize: 11, fontWeight: '700', color: sc.muted }}>TripAdvisor</Text>
-            <Ionicons name="open-outline" size={11} color={sc.muted} />
-          </Pressable>
         </View>
+
+        {/* One quiet line of facts instead of a row of pills (Oliver 21 Dec) */}
+        <Text style={{ fontSize: 12.5, color: sc.sub, lineHeight: 17 }} numberOfLines={2}>
+          {o.verifiedGuest ? (
+            <Text>
+              <Text style={{ fontWeight: '800', color: sc.ink }}>
+                {o.verifiedGuest.rating.toFixed(1)}/{o.verifiedGuest.scale}
+              </Text>{' '}
+              guests{o.verifiedGuest.reviewCount ? ` (${fmtNum(o.verifiedGuest.reviewCount)})` : ''}
+              {'  ·  '}
+            </Text>
+          ) : null}
+          {o.firstHand ? (
+            <Text>
+              <Text style={{ fontWeight: '800', color: sc.ink }}>
+                {o.personalScoreLabel ? o.personalScoreLabel.replace(/ /g, '') : `${formatPersonalScore(h.overall)}/5`}
+              </Text>{' '}
+              our stay{'  ·  '}
+            </Text>
+          ) : null}
+          <Text
+            accessibilityRole="link"
+            suppressHighlighting
+            onPress={() => openExternalUrl(getTripAdvisorUrl(h))}
+            style={{ fontWeight: '700', color: sc.muted, textDecorationLine: 'underline' }}
+          >
+            TripAdvisor
+          </Text>
+        </Text>
 
         {/* Clean Unobstructed Rounded Photo Gallery */}
         <View

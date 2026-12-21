@@ -810,3 +810,4 @@ Android design pass (Material 3 / Google quality): clock and battery readable on
 2026-12-21 Maps default to satellite with labels: trip maps (Android too), road trip, directions, flight card, passport globe
 Android: unfolded rail frosted and see-through (real blur from 1.5.9), Android light pages a shade lighter
 Android rail: slimmer, softer shadow, selected tab in StayOdds orange (no wallpaper blue), grey for the rest
+Design clean-up from the Antigravity review: scores orange everywhere (Map list, Rate Scout), thin warm borders instead of thick orange, Explore card facts on one line (two pills max), Map panel 94%, dark status bar on cream tabs, Compare photo not repeated, demo ribbon clear of the stops pill, Score of the Day uses checked face photos

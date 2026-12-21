@@ -8,7 +8,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../lib/TText';
 import { resolveHotelPhotoSource, sharpHotelPhoto } from '../lib/bundledMedia';
-import { sharpPhotoUri } from '../lib/collections';
+import { hasHeroPhoto, sharpPhotoUri } from '../lib/collections';
 import { fmtNum } from '../lib/format';
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
@@ -47,8 +47,10 @@ function useSotdPick(hotels: Hotel[]) {
   return useMemo(() => {
     // Only hotels rated on Tripadvisor AND Google, scoring 90%+ and backed by critics or our own stay.
     // Hotels we stayed in and filmed alternate with critics' favourites, and the pick moves on every day.
-    const ranked = hotels
-      .filter((h) => bestEvidence(h) && ((h.officialAwards?.length ?? 0) > 0 || h.visitedByUs))
+    // Only hotels with a checked face photo (usually outside): Element Bali's bathroom shower came up on 21 Dec.
+    const pickable = hotels.filter((h) => bestEvidence(h) && ((h.officialAwards?.length ?? 0) > 0 || h.visitedByUs));
+    const withFace = pickable.filter((h) => hasHeroPhoto(h.id));
+    const ranked = (withFace.length >= 10 ? withFace : pickable)
       .map((h) => ({ h, odds: computeStayOdds(h).greatStayOdds ?? 0, n: sourceNames(h).length }))
       .filter((x) => x.odds >= 90)
       .sort((a, b) => b.n - a.n || b.odds - a.odds || a.h.id.localeCompare(b.h.id));

@@ -6,6 +6,7 @@ import { NativeTabs } from 'expo-router/native-tabs';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { requireOptionalNativeModule } from 'expo-modules-core';
 import { BlurTargetView } from 'expo-blur';
+import { setStatusBarStyle } from 'expo-status-bar';
 import { Easing } from 'react-native';
 import { useAdaptiveLayout } from '../../lib/layout';
 import { useThemeColors } from '../../lib/theme';
@@ -140,8 +141,23 @@ export default function TabsLayout() {
     );
   }
 
+  // Android: a white clock from the map, a flight page or a photo viewer could stay on Compare, Insights and Hub,
+  // invisible on the cream page. Every plain page tab puts the dark clock back when it opens (the Map and Trips tabs
+  // keep setting their own over their maps).
+  const { isDark } = useThemeColors();
+  const tabListeners = useCallback(
+    ({ route }: { route: { name: string } }) => ({
+      focus: () => {
+        if (route.name === '(map)' || route.name === '(trips)') return;
+        setStatusBarStyle(isDark ? 'light' : 'dark', true);
+      },
+    }),
+    [isDark]
+  );
+
   const tabs = (
     <Tabs
+      screenListeners={tabListeners}
       tabBar={BLUR_OK ? renderBridge : renderTabBar}
       screenOptions={{
         headerShown: false,

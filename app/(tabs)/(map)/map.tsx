@@ -532,7 +532,7 @@ export function WorldMapScreen() {
   const savedKey = shortlist.join(',');
   const colorFor = useCallback(
     (h: Hotel) =>
-      shortlistSet.has(h.id) ? '#E11D48' : isVisitedProperty(h) ? '#EA580C' : '#0F766E',
+      shortlistSet.has(h.id) ? '#E11D48' : isVisitedProperty(h) ? '#EA580C' : '#9A3412',
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [savedKey]
   );
@@ -1327,7 +1327,7 @@ export function WorldMapScreen() {
         const saved = shortlistSet.has(hotel.id);
         const isOurs = isVisitedProperty(hotel);
         const pct = scoreFor(hotel);
-        const iconBg = saved ? '#E11D48' : isOurs ? '#EA580C' : '#0F766E';
+        const iconBg = saved ? '#E11D48' : isOurs ? '#EA580C' : '#9A3412';
 
         return (
           <PressableBounce scaleTo={0.97} accessibilityRole="button"
@@ -1743,7 +1743,7 @@ export function WorldMapScreen() {
         >
           <GlassSurface
             style={[styles.tabletopPill, { position: 'relative', top: 0, left: 0 }]}
-            fallbackBackground="rgba(13, 21, 28, 0.86)"
+            fallbackBackground="rgba(13, 21, 28, 0.94)"
             fallbackBorderColor="rgba(255, 255, 255, 0.16)"
             tintColor="rgba(13, 21, 28, 0.45)"
             colorScheme="dark"
@@ -1766,7 +1766,7 @@ export function WorldMapScreen() {
           {searchAreaPill}
           <GlassSurface
             style={[styles.tabletopPill, { top: Math.max(insets.top, 12) + 8, left: leftInset }]}
-            fallbackBackground="rgba(13, 21, 28, 0.86)"
+            fallbackBackground="rgba(13, 21, 28, 0.94)"
             fallbackBorderColor="rgba(255, 255, 255, 0.16)"
             tintColor="rgba(13, 21, 28, 0.45)"
             colorScheme="dark"
@@ -2062,7 +2062,7 @@ export function WorldMapScreen() {
             >
               <GlassSurface
                 style={styles.reopenPillGlass}
-                fallbackBackground="rgba(13, 21, 28, 0.88)"
+                fallbackBackground="rgba(13, 21, 28, 0.94)"
                 fallbackBorderColor="rgba(255, 255, 255, 0.18)"
                 tintColor="rgba(13, 21, 28, 0.45)"
                 colorScheme="dark"
@@ -2082,7 +2082,7 @@ export function WorldMapScreen() {
               >
                 <GlassSurface
                   style={[styles.reopenPillGlass, { paddingHorizontal: 11 }]}
-                  fallbackBackground="rgba(13, 21, 28, 0.88)"
+                  fallbackBackground="rgba(13, 21, 28, 0.94)"
                   fallbackBorderColor="rgba(255, 255, 255, 0.18)"
                   tintColor="rgba(13, 21, 28, 0.45)"
                   colorScheme="dark"
@@ -2103,7 +2103,7 @@ export function WorldMapScreen() {
               >
                 <GlassSurface
                   style={[styles.reopenPillGlass, { paddingHorizontal: 11 }]}
-                  fallbackBackground="rgba(13, 21, 28, 0.88)"
+                  fallbackBackground="rgba(13, 21, 28, 0.94)"
                   fallbackBorderColor="rgba(255, 255, 255, 0.18)"
                   tintColor="rgba(13, 21, 28, 0.45)"
                   colorScheme="dark"
@@ -2142,7 +2142,7 @@ export function WorldMapScreen() {
           >
             <GlassSurface
               style={styles.mobileHeaderGlass}
-              fallbackBackground="rgba(13, 21, 28, 0.86)"
+              fallbackBackground="rgba(13, 21, 28, 0.94)"
               fallbackBorderColor="rgba(255, 255, 255, 0.16)"
               tintColor="rgba(13, 21, 28, 0.48)"
               colorScheme="dark"
@@ -2259,7 +2259,7 @@ export function WorldMapScreen() {
                   <View style={[styles.miniLegendRow, shortLandscape && { display: 'none' }]}>
                     <View style={[styles.legendDot, { backgroundColor: '#EA580C' }]} />
                     <Text style={styles.miniLegendText}>{t('Verified')}</Text>
-                    <View style={[styles.legendDot, { backgroundColor: '#0F766E' }]} />
+                    <View style={[styles.legendDot, { backgroundColor: '#9A3412' }]} />
                     <Text style={styles.miniLegendText}>{t('Global')}</Text>
                   </View>
 
@@ -2323,7 +2323,7 @@ export function WorldMapScreen() {
             >
               <GlassSurface
                 style={styles.reopenPillGlass}
-                fallbackBackground="rgba(13, 21, 28, 0.88)"
+                fallbackBackground="rgba(13, 21, 28, 0.94)"
                 fallbackBorderColor="rgba(255, 255, 255, 0.18)"
                 tintColor="rgba(13, 21, 28, 0.45)"
                 colorScheme="dark"
@@ -2447,7 +2447,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     width: 344,
     zIndex: 25,
-    backgroundColor: 'rgba(13, 21, 28, 0.88)',
+    backgroundColor: 'rgba(13, 21, 28, 0.94)',
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.15)',
     borderRadius: 26,
@@ -2768,8 +2768,8 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 4 },
   },
   selectedCardActive: {
-    borderColor: '#E8501A',
-    borderWidth: 2,
+    borderColor: '#F2B89F',
+    borderWidth: 1,
   },
   selectedTop: {
     flexDirection: 'row',

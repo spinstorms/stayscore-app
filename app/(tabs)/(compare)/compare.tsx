@@ -344,8 +344,8 @@ function CompareScreen() {
             borderRadius: 22,
             overflow: 'hidden',
             backgroundColor: isDark ? dkTone('#26211D') : '#2C241E',
-            borderWidth: isLeading ? 2 : 1,
-            borderColor: isLeading ? sc.orange : sc.border,
+            borderWidth: isLeading ? 1.5 : 1,
+            borderColor: isLeading ? '#F2B89F' : sc.border,
             position: 'relative',
             justifyContent: 'space-between',
             padding: 14,
@@ -509,8 +509,8 @@ function CompareScreen() {
           styles.vsCard,
           {
             backgroundColor: sc.bg,
-            borderColor: isOddsWinner ? sc.orange : sc.border,
-            borderWidth: isOddsWinner ? 2 : 1,
+            borderColor: isOddsWinner ? (isDark ? 'rgba(255,122,71,0.5)' : '#F2B89F') : sc.border,
+            borderWidth: 1,
             borderRadius: 24,
             padding: 14,
           },
@@ -520,25 +520,9 @@ function CompareScreen() {
             : null,
         ]}
       >
-        {/* Unobstructed ShareCardV2 Rounded Photo + Winner Pill */}
-        <View
-          style={{
-            height: 178,
-            borderRadius: 18,
-            overflow: 'hidden',
-            backgroundColor: '#1D1916',
-            position: 'relative',
-          }}
-        >
-          <Image
-            source={resolveHotelPhotoSource(hotel.id, hotel.thumbnail)}
-            style={styles.cardHeroImg}
-            contentFit="cover"
-            cachePolicy="memory-disk"
-            priority="high"
-            transition={150}
-          />
-          <View style={styles.cardHeroTopBadges}>
+        {/* Badges + film (the photo is already in the A vs B picker above, so it isn't repeated here) */}
+        <View style={{ gap: 10 }}>
+          <View style={[styles.cardHeroTopBadges, { position: 'relative', top: 0, left: 0, right: 0 }]}>
             {isOddsWinner ? (
               <View style={{ backgroundColor: sc.orange, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999 }}>
                 <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '800' }}>Higher StayOdds</Text>
@@ -573,9 +557,7 @@ function CompareScreen() {
                 openExternalUrl(filmUrl);
               }}
               style={({ pressed }) => ({
-                position: 'absolute',
-                left: 12,
-                bottom: 12,
+                alignSelf: 'flex-start',
                 flexDirection: 'row',
                 alignItems: 'center',
                 gap: 7,
@@ -1071,8 +1053,8 @@ function CompareScreen() {
                 marginHorizontal: horizontalPadding,
                 marginBottom: 14,
                 backgroundColor: sc.bg,
-                borderColor: sc.orange,
-                borderWidth: 2,
+                borderColor: isDark ? 'rgba(255,122,71,0.5)' : '#F2B89F',
+                borderWidth: 1,
                 borderRadius: 20,
                 paddingHorizontal: 16,
                 paddingVertical: 13,
