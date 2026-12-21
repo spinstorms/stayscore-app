@@ -29,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -261,7 +262,9 @@ fun HotelScreen(id: String) {
         }
         item {
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(CardBg).padding(horizontal = 16.dp, vertical = 8.dp)) {
-                ScoreFact(t(R.string.guests_caps), pct(h.guestScore), Modifier.weight(1f))
+                // a lone Guests score sits in the middle (Oliver 21 Dec, real Pixel Watch: alone on the left it looked off)
+                val alone = h.criticScore == null
+                ScoreFact(t(R.string.guests_caps), pct(h.guestScore), Modifier.weight(1f), center = alone)
                 // N79: no bare dash when a hotel has no critics' score yet
                 h.criticScore?.let { ScoreFact(t(R.string.critics_caps), "$it%", Modifier.weight(1f), end = true) }
             }
@@ -280,8 +283,8 @@ fun HotelScreen(id: String) {
 }
 
 @Composable
-private fun ScoreFact(label: String, value: String, modifier: Modifier, end: Boolean = false) {
-    Column(modifier.semantics(mergeDescendants = true) { }, horizontalAlignment = if (end) Alignment.End else Alignment.Start) {
+private fun ScoreFact(label: String, value: String, modifier: Modifier, end: Boolean = false, center: Boolean = false) {
+    Column(modifier.semantics(mergeDescendants = true) { }, horizontalAlignment = if (center) Alignment.CenterHorizontally else if (end) Alignment.End else Alignment.Start) {
         Text(label, color = Sub, fontSize = 10.sp, fontWeight = FontWeight.Black)
         Text(value, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Black)
     }
@@ -362,18 +365,19 @@ fun FlightBoardCard(b: Board, now: Long, home: String? = null, homeLeg: Leg? = n
             // one line: home's clock now on the left, the landing on home's clock on the right (Oliver 19 and 20 Dec: home time
             // at all times; one row so the round screen doesn't cut it)
             val nowTz = homeLeg?.homeZoneIfAway
-            if (home != null || nowTz != null) Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                nowTz?.let { tz ->
-                    val clock = java.text.SimpleDateFormat("HH:mm", java.util.Locale.UK).apply { timeZone = tz }.format(java.util.Date(now))
-                    Text(t(R.string.home_now_x, homeLeg.homeName ?: "Home") + " ", color = Color.White.copy(alpha = 0.8f), fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 2)
-                    Text(clock, color = Apricot, fontSize = 11.sp, fontWeight = FontWeight.Black, maxLines = 2)
+            // two short centred lines: on the real Pixel Watch (Oliver 21 Dec) "UK now 17:05" and "Lands 09:00" side by side
+            // squeezed together and "Lands" wrapped, so each gets its own line in the middle, where the round screen is widest
+            if (nowTz != null) {
+                val clock = java.text.SimpleDateFormat("HH:mm", java.util.Locale.UK).apply { timeZone = nowTz }.format(java.util.Date(now))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                    Text(t(R.string.home_now_x, homeLeg.homeName ?: "Home") + " ", color = Color.White.copy(alpha = 0.8f), fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    Text(clock, color = Apricot, fontSize = 11.sp, fontWeight = FontWeight.Black, maxLines = 1)
                 }
-                Spacer(Modifier.weight(1f))
-                // "Lands 10:44 UK": the landing on home's clock, said as a landing so it can't be read as a second "now"
-                // (Oliver 20 Dec: "why are there two different times")
-                home?.let {
-                    Text(t(R.string.lands_x, it), color = Color.White.copy(alpha = 0.85f), fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 2)
-                }
+            }
+            // "Lands 10:44 UK": the landing on home's clock, said as a landing so it can't be read as a second "now"
+            // (Oliver 20 Dec: "why are there two different times")
+            home?.let {
+                Text(t(R.string.lands_x, it), color = Color.White.copy(alpha = 0.85f), fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 2, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             }
             Gap(4.dp)
             val left = when (stage) {
@@ -661,13 +665,17 @@ private fun TaxiCard(stop: Stop, extra: StayExtra?, dim: Boolean, many: Boolean,
                 BasicText(
                     big, style = TextStyle(color = ink, fontWeight = FontWeight.ExtraBold, lineHeight = 1.05.em()),
                     autoSize = TextAutoSize.StepBased(minFontSize = 15.sp, maxFontSize = 40.sp, stepSize = 1.sp),
-                    modifier = Modifier.fillMaxWidth().weight(if (address != null) 0.62f else 1f),
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.fillMaxWidth().weight(if (address != null) 0.62f else 1f).clipToBounds(),
                 )
                 if (address != null) {
                     BasicText(
                         address, style = TextStyle(color = ink, fontWeight = FontWeight.Bold),
-                        autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = 24.sp, stepSize = 1.sp),
-                        modifier = Modifier.fillMaxWidth().weight(0.38f),
+                        autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 24.sp, stepSize = 1.sp),
+                        // a long local address (Thai, real Pixel Watch, Oliver 21 Dec) spilled under the divider and the hotel's
+                        // logo even at the smallest size: it now ends in "…" inside its own space
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.fillMaxWidth().weight(0.38f).clipToBounds(),
                     )
                 }
             }
