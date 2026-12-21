@@ -727,6 +727,41 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
     );
     const placeGroupLookup = useMemo(() => new Map(placePins.filter((p) => p.group).map((p) => [p.id, p])), [placePins]);
 
+    // Android: Google Maps has no text markers, so clusters and hotels without a logo plate were plain dots (Oliver
+    // 21 Dec: "the way the hotels are shown on Android is different"). They are now the iPhone's number bubbles and
+    // % / price pills, drawn as pictures. Each picture is keyed by its text and colour, so "4" in orange is drawn once
+    // and shared by every bubble that shows it.
+    const pillOf = useCallback(
+      (item: (typeof drawnItems)[number]): { text: string; bg: string } | null => {
+        if (item.type === 'cluster') {
+          return { text: String(item.count), bg: item.hasSaved ? '#E11D48' : item.hasOurs ? '#E8501A' : '#3A342E' };
+        }
+        if (plateIcons[item.id]) return null;
+        const price = resolvePrice(item.hotel);
+        const text = price ?? (item.scorePct != null ? `${item.scorePct}%` : '★');
+        const bg = item.id === selectedId ? '#1B1A17' : item.kind === 'saved' ? '#E11D48' : item.kind === 'ours' ? '#C2410C' : '#E8501A';
+        return { text, bg };
+      },
+      [plateIcons, resolvePrice, selectedId]
+    );
+    const pillItems = useMemo<LogoPinItem[]>(() => {
+      if (IOS) return [];
+      const seen = new Set<string>();
+      const out: LogoPinItem[] = [];
+      const add = (pill: { text: string; bg: string } | null) => {
+        if (!pill) return;
+        const id = `pill:${pill.text}~${pill.bg}`;
+        if (seen.has(id)) return;
+        seen.add(id);
+        out.push({ id, name: '', pill });
+      };
+      for (const it of drawnItems) add(pillOf(it));
+      for (const p of placePins) add({ text: p.label, bg: p.color });
+      return out;
+    }, [drawnItems, placePins, pillOf]);
+    const { icons: pillIcons, factory: pillFactory } = useLogoPinIcons(pillItems, pillItems.length > 0);
+    const pillIcon = (pill: { text: string; bg: string } | null) => (pill ? pillIcons[`pill:${pill.text}~${pill.bg}`] : undefined);
+
     const clusterLookup = useMemo(() => {
       const map = new Map<string, HotelClusterBubble>();
       for (const item of clusterItems) {
@@ -959,12 +994,14 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
     const googleMarkers = drawnItems.map((item) => {
       if (item.type === 'cluster') {
         const k: PinKind = item.hasSaved ? 'saved' : item.hasOurs ? 'ours' : 'global';
+        const pi = pillIcon(pillOf(item));
         return {
-          id: item.id,
+          // a new id once the bubble's picture is ready, so the map swaps the dot for it
+          id: pi ? `pill:${item.id}` : item.id,
           coordinates: { latitude: item.lat, longitude: item.lng },
           title: `${item.count} stays`,
           snippet: 'Tap to zoom in & view StayOdds % scores',
-          icon: iconForKind(k),
+          icon: pi ? pi.ref : iconForKind(k),
           anchor: { x: 0.5, y: 0.5 },
           zIndex: 10,
         };
@@ -973,25 +1010,28 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
       const gPrice = resolvePrice(item.hotel);
       const pct = `${item.scorePct != null ? `${item.scorePct}% · ` : ''}${gPrice ? `${gPrice} · ` : ''}`;
       const plate = plateIcons[item.id];
+      const pi = plate ? undefined : pillIcon(pillOf(item));
       return {
-        id: plate ? `logo:${item.id}` : item.id,
+        id: plate ? `logo:${item.id}` : pi ? `pill:${item.id}` : item.id,
         coordinates: { latitude: item.lat, longitude: item.lng },
         title: `${pct}${item.hotel.name}`,
         snippet: `${item.hotel.location}, ${item.hotel.country}`,
-        icon: plate ? plate.ref : iconForKind(item.kind),
+        icon: plate ? plate.ref : pi ? pi.ref : iconForKind(item.kind),
         anchor: plate ? plate.anchor : { x: 0.5, y: 0.5 },
         zIndex: isSelected ? 30 : item.kind === 'ours' ? 5 : 1,
       };
     });
 
     for (const p of placePins) {
+      // the numbered place pins as the iPhone's numbered pills (they were Google's plain red pin)
+      const pi = pillIcon({ text: p.label, bg: p.color });
       googleMarkers.push({
-        id: p.id,
+        id: pi ? `pill:${p.id}` : p.id,
         coordinates: { latitude: p.lat, longitude: p.lng },
         title: `${p.label}. ${p.name}`,
         snippet: p.about ?? '',
-        icon: undefined as never,
-        anchor: { x: 0.5, y: 1 },
+        icon: (pi ? pi.ref : undefined) as never,
+        anchor: pi ? { x: 0.5, y: 0.5 } : { x: 0.5, y: 1 },
         zIndex: 20,
       });
     }
@@ -999,13 +1039,14 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
     return (
       <>
       {plateFactory}
+      {pillFactory}
       <GoogleMaps.View
         ref={googleRef}
         style={StyleSheet.absoluteFill}
         cameraPosition={startCam}
         colorScheme={styleMode === 'standard' ? ('FOLLOW_SYSTEM' as never) : ('DARK' as never)}
         markers={googleMarkers}
-        onMarkerClick={(m) => handleItemTap(m.id)}
+        onMarkerClick={(m) => handleItemTap(m.id?.replace(/^pill:/, ''))}
         onCameraMove={handleCameraEvent}
         properties={{
           mapType: googleMapType as never,

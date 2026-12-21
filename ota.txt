@@ -792,3 +792,4 @@ Sync my devices: shared trips (Plan together) now reach your linked devices too;
 2026-12-20T21:38Z Android Wallet: says Added to Google Wallet (not Apple) and only opens Google's in-app sheet when Wallet can save on that phone; otherwise the save link as before
 Android Wallet: if Google closes its Add to Wallet sheet at once (no account or Wallet not set up), the save link opens instead of nothing happening
 Android: Add a bag sheet starts below the status bar, so Cancel and Save are no longer under the clock
+Android map: clusters show their number and hotels without a logo show their % or price, as on iPhone (were plain dots); place pins numbered too
