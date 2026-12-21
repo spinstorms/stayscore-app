@@ -815,3 +815,4 @@ Android type: Newsreader serif for hotel names and scores, Plus Jakarta Sans for
 Android: back to Roboto (Oliver didn't like Newsreader/Jakarta); Settings uses the new light page with soft warm cards instead of pink + white boxes
 From Oliver's Fold video: Home has a solid strip behind the clock on Android; empty map areas say no hotels here instead of a blank panel; trip card says NEXT FLIGHT (was cut to NEXT UP · FLI…); map card label readable on dark
 Map opens on your own part of the world (was the Atlantic and America on the Fold for someone in the UK)
+Android Street View opens each hotel's own picked view facing the building, and hides the card where Google has no view (data from the website's streetview-points job)

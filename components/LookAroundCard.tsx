@@ -33,13 +33,13 @@ export function LookAroundCard({ hotel, c }: { hotel: Hotel; c: SectionColors })
     setAvailable(false);
     setSnap(null);
     if (!lookAroundSupported()) return;
-    void hasLookAround(lat, lng).then((yes) => {
+    void hasLookAround(lat, lng, hotel.id).then((yes) => {
       if (live) setAvailable(yes);
     });
     return () => {
       live = false;
     };
-  }, [lat, lng]);
+  }, [lat, lng, hotel.id]);
 
   // iPhone: the street-level picture, made once the card has its width
   useEffect(() => {
@@ -67,7 +67,7 @@ export function LookAroundCard({ hotel, c }: { hotel: Hotel; c: SectionColors })
       onLayout={onLayout}
       onPress={() => {
         lightImpact();
-        void openLookAround(lat, lng, hotel.name);
+        void openLookAround(lat, lng, hotel.name, hotel.id);
       }}
       accessibilityRole="button"
       accessibilityLabel={t('{0}: see the street and entrance of {1}', { 0: label, 1: hotel.name })}
