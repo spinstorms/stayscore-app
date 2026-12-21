@@ -1926,7 +1926,9 @@ export function StayOddsHomeScreen() {
           />
         ) : null}
 
-        <View style={[styles.splitRight, halfW > 0 && { width: halfW, minWidth: halfW, maxWidth: halfW, flexGrow: 0, flexShrink: 0, flexBasis: halfW }]}>
+        {/* the hotel half gets the list's margins (Oliver 21 Dec: the halves were the same width but the hotel ran to the
+            screen edge while the list had margins, so it still looked squashed and uneven) */}
+        <View style={[styles.splitRight, { paddingHorizontal: 14, paddingTop: 12 }, halfW > 0 && { width: halfW, minWidth: halfW, maxWidth: halfW, flexGrow: 0, flexShrink: 0, flexBasis: halfW }]}>
           {activeBrandInsights ? (
             <View
               style={{

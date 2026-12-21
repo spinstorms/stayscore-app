@@ -74,16 +74,13 @@ export function LookAroundCard({ hotel, c }: { hotel: Hotel; c: SectionColors })
       style={({ pressed }) => [s.card, { borderColor: c.border, backgroundColor: c.isDark ? '#1D1916' : '#2A2420', opacity: pressed ? 0.92 : 1 }]}
     >
       {photo ? <Image source={photo as never} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" transition={snap ? 260 : 0} /> : null}
-      {/* soft fade so the words stay readable on any street */}
-      <View pointerEvents="none" style={[s.fade, { height: 120, opacity: 0.22 }]} />
-      <View pointerEvents="none" style={[s.fade, { height: 86, opacity: 0.3 }]} />
-      <View pointerEvents="none" style={[s.fade, { height: 54, opacity: 0.34 }]} />
 
       <View style={s.pill}>
         <Ionicons name={ios ? 'binoculars' : 'walk'} size={13} color="#fff" />
         <Text style={s.pillTxt}>{label.toUpperCase()}</Text>
       </View>
 
+      {/* no gradient (Oliver 21 Dec): the words sit on their own dark rounded panel, so they read on any street */}
       <View style={s.bottom}>
         <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
           <BrandPlate brand={hotel.brand} hotelId={hotel.id} height={12} maxWidth={90} />
@@ -108,7 +105,6 @@ const s = StyleSheet.create({
     marginTop: 12,
     marginBottom: 4,
   },
-  fade: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: '#0C0907' },
   pill: {
     position: 'absolute',
     top: 12,
@@ -122,7 +118,20 @@ const s = StyleSheet.create({
     backgroundColor: 'rgba(12,9,7,0.55)',
   },
   pillTxt: { color: '#fff', fontSize: 11.5, fontWeight: '800', letterSpacing: 0.8 },
-  bottom: { position: 'absolute', left: 14, right: 14, bottom: 14, flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
+  bottom: {
+    position: 'absolute',
+    left: 12,
+    right: 12,
+    bottom: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingLeft: 14,
+    paddingRight: 8,
+    paddingVertical: 10,
+    borderRadius: Platform.OS === 'android' ? 20 : 16,
+    backgroundColor: 'rgba(12,9,7,0.66)',
+  },
   title: { color: '#fff', fontSize: 18, fontWeight: '800', letterSpacing: -0.2 },
   go: {
     width: 44,

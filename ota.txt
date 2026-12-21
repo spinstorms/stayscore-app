@@ -798,3 +798,4 @@ Android Map: World view opens on the stays (Europe/Asia), not over Canada; Andro
 Android Map: World view faces your own part of the world (from the phone's time zone), so the UK opens on Europe
 Android Map: World view slides clear of the side panel at the zoom Google really draws (it swung ~160° west onto America)
 Android Map: World view re-aims at the zoom Google really draws, so it opens on Europe on any screen
+Explore on open foldables/tablets: hotel half gets the list's margins and a rounded photo, so both halves match; Street View opens Google's view nearest the hotel (was your own location on Android); no gradient on the Street View card, words on a dark panel

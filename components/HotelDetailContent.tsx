@@ -851,7 +851,7 @@ export function HotelDetailContent({
               onLongPress={() => void pinToWidget()} delayLongPress={380} onPress={() => setPhotoAt(0)}
               accessibilityRole="imagebutton"
               accessibilityLabel={`${hotel.name}, ${t('Photos')}`}
-              style={styles.bHeroWrap}
+              style={[styles.bHeroWrap, isSidePane && { borderRadius: 24 }]}
             >
               <Image
                 source={resolveHotelPhotoSource(hotel.id, hotel.thumbnail)}

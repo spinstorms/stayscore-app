@@ -86,9 +86,12 @@ export async function openLookAround(lat: number, lng: number, name?: string): P
       return false;
     }
   }
+  // Google's own Maps URL for Street View: Google Maps finds the nearest view to the hotel. The old
+  // google.streetview:cbll link opened Google Maps on the phone's own location when there was no view right at the
+  // spot (Oliver 21 Dec, Pixel Fold); a resort's door is often well off the road.
   const urls = [
-    `google.streetview:cbll=${lat},${lng}`,
     `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${lat},${lng}`,
+    `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(name ? name : `${lat},${lng}`)}`,
   ];
   for (const u of urls) {
     try {
