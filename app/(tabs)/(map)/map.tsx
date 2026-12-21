@@ -627,7 +627,22 @@ export function WorldMapScreen() {
         if (o.viewportId !== 'world' || o.area || o.trip || o.searchShown || o.bounds || (o.zoom ?? 0) >= 5) return;
         openAimAtRef.current = Date.now();
         suppressAreaPrompt();
-        mapRef.current?.flyToBounds(o.viewport);
+        // open on the user's own part of the world when we know it: the whole-world fit came out centred on the
+        // Atlantic and America on the Fold, for someone in the UK (Oliver's video, 21 Dec)
+        void getLastLocation().then((me) => {
+          const o2 = openStateRef.current;
+          if (o2.viewportId !== 'world' || o2.area || o2.trip || o2.searchShown || o2.bounds) return;
+          if (me) {
+            mapRef.current?.flyToBounds({
+              minLat: Math.max(-60, me.lat - 16),
+              maxLat: Math.min(72, me.lat + 16),
+              minLng: me.lng - 28,
+              maxLng: me.lng + 28,
+            } as never);
+          } else {
+            mapRef.current?.flyToBounds(o2.viewport);
+          }
+        });
       }, 250);
       // a screen kept alive in another tab (the trip page) can set the shared inset while the Map is in front, which
       // put Apple's mark mid-left behind the stays panel (final check 12 Dec, z-ipad-02 / z-ipad-03b): ours wins here
