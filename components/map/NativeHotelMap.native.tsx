@@ -414,7 +414,12 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
             // The globe's 3D mean (staysCentre) lands near the North Pole for stays spread round the world, which on
             // Google's flat map opened the World view over Canada and Greenland (Oliver 21 Dec, open Pixel Fold:
             // "it's moving over to Nantucket"; not the GPS: the emulator in the UK did the same)
-            const mid = flatStaysCentre(nextBounds);
+            // The whole World (Oliver 21 Dec, second look: with so many US stays even their flat mean sat over the
+            // Atlantic and opened on America): face your own part of the world, from the phone's time zone (15° of
+            // longitude an hour, no GPS needed), so a phone in the UK opens on Europe with Asia to the right.
+            const whole = nextBounds.maxLng - nextBounds.minLng > 300;
+            const homeLng = Math.max(-150, Math.min(150, (-new Date().getTimezoneOffset() / 60) * 15));
+            const mid = whole ? { lat: 28, lng: homeLng } : flatStaysCentre(nextBounds);
             const c = shiftForCover(mid.lat, mid.lng, target.zoom, cover);
             setCamera(c.coordinates.latitude, c.coordinates.longitude, target.zoom, 700);
             return;
