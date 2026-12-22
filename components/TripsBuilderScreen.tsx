@@ -8,7 +8,7 @@ import { mapKitSafeArea } from './map/MapKitSafeProbe';
 import { mapLeadingInsetSupported, resyncWidgetsAndWatch, setMapBottomInset, saveStaySchedule, widgetCity, widgetLogoKey, startAndroidLiveFlightNotification, startTripLiveActivity, widgetImageKey } from '../lib/widgetSync';
 import { fmtNum } from '../lib/format';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../lib/SystemIcon';
 import { Image } from './SafeImage';
 import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';

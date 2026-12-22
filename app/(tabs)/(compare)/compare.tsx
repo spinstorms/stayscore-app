@@ -2,7 +2,7 @@ import { AICompareVerdict } from '../../../components/AIInsightCard';
 import { AwardLink } from '../../../components/AwardLink';
 import { awardShortLabel } from '../../../lib/awards';
 import { countryFilter } from '../../../lib/countrySearch';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../../../lib/SystemIcon';
 import * as Clipboard from 'expo-clipboard';
 import { Image } from '../../../components/SafeImage';
 import { useLocalSearchParams, useRouter } from 'expo-router';

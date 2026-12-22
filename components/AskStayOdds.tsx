@@ -3,7 +3,7 @@
  * critics"). On-device AI turns it into filters, the app picks matching hotels from its own data and ranks them by
  * real scores, then the AI adds one line on why each fits. Nothing leaves the phone and no figure is invented.
  */
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../lib/SystemIcon';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';

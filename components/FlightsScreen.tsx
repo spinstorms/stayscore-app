@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../lib/SystemIcon';
 import { Image as ExpoImage, useImage } from 'expo-image';
 import { router, Stack } from 'expo-router';
 import { DelayChips } from './trips/NextUpBlock';
@@ -2264,7 +2264,9 @@ export default function FlightsScreen({ openCarrier, openDate, openTab }: { open
     // under them (Oliver 20 Dec)
     const cardW = wide ? winW - rightX - (sideBar ? sideBar + 6 : pad) : panelW;
     // open screens: the card's box starts at the list's top and rests pushed down to cardTop
-    const cardY = listTop;
+    // Android's round buttons sit along the top right, so on open screens the card starts below them, not under them
+    // (Oliver 22 Dec: they covered the airline logo and the X)
+    const cardY = !IOS && wide ? Math.max(listTop, insets.top + 12 + 52 + 12) : listTop;
     if (wideMax.current !== (wide ? Math.max(0, cardTop - listTop) : 0)) {
       wideMax.current = wide ? Math.max(0, cardTop - listTop) : 0;
       if (!wideUp) wideY.setValue(wideMax.current);
@@ -2403,9 +2405,11 @@ export default function FlightsScreen({ openCarrier, openDate, openTab }: { open
               s.panel,
               sheet,
               {
-                position: 'absolute', left: cardX, top: cardY, bottom: sheetBottom, width: cardW, backgroundColor: p.CARD,
+                // open screens: resting low, the card's top moves down and its bottom stays put, so it floats with all four
+                // corners showing instead of running off the bottom (Oliver 22 Dec, open Pixel: "I expect that to be floating too")
+                position: 'absolute', left: cardX, top: (wide ? Animated.add(wideY, cardY) : cardY) as never, bottom: sheetBottom, width: cardW, backgroundColor: p.CARD,
                 opacity: slide,
-                transform: [{ translateY: Animated.add(Animated.add(slide.interpolate({ inputRange: [0, 1], outputRange: [winH - cardY, 0] }), drag), wide ? wideY : sheetY) }],
+                transform: [{ translateY: Animated.add(Animated.add(slide.interpolate({ inputRange: [0, 1], outputRange: [winH - cardY, 0] }), drag), wide ? 0 : sheetY) }],
               },
             ]}
           >

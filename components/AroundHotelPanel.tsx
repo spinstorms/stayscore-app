@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../lib/SystemIcon';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
 import { AROUND_CATEGORIES, aroundStay, mergeSets, osmSets, wikiSets, type AroundCategory, type AroundSets, type NearPlace } from '../lib/aroundYou';

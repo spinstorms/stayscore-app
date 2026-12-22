@@ -5,7 +5,7 @@
  * so it works anywhere, like a seat-back screen: the land and sea, the route (flown part in the flight colour, the
  * rest white), the two airports and the plane, framed on the whole route inside the open part of the screen.
  */
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../lib/SystemIcon';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Image, PanResponder, View } from 'react-native';
 import { OFFLINE_TILES, OFFLINE_TILE_N, OFFLINE_TILE_PX } from '../lib/offlineMapTiles';

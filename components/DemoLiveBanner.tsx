@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../lib/SystemIcon';
 import React, { useEffect, useState } from 'react';
 import { AppState, Platform, Pressable, View } from 'react-native';
 import { Text } from '../lib/TText';

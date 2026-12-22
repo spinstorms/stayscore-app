@@ -4,7 +4,7 @@
  * it, led by a small lock, like a redacted line. The content keeps its space, so nothing on the screen jumps.
  * Open the phone fully and the real numbers fade back.
  */
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../lib/SystemIcon';
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { t } from '../lib/i18n';

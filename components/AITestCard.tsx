@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../lib/SystemIcon';
 import React, { useState } from 'react';
 import { AskStayOdds } from './AskStayOdds';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';

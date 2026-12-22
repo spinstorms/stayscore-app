@@ -6,7 +6,7 @@
  * optional time and place), numbered in time order, with an Add to this day button; the example trip carries example plans. Swipe, or tap the arrows, and both pages turn together a day at a time.
  * Nothing sits in the crease: each page stops foldGap/2 short of the middle of the window, where the hinge is.
  */
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../lib/SystemIcon';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Animated, Easing, PanResponder, Platform, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { chooseTransfer, openDirections } from '../lib/directions';

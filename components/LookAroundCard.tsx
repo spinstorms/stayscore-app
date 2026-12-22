@@ -4,7 +4,7 @@
  * Android: the hotel's photo with Street View on tap (Google Maps). Hidden when there is no imagery (iPhone) or on
  * an older build without the native part, so phones on the old binary see nothing new and nothing breaks.
  */
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../lib/SystemIcon';
 import React, { useEffect, useState } from 'react';
 import { Platform, Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';

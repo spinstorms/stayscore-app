@@ -4,7 +4,7 @@
  * area and in Your bags (Oliver 19 Dec in Warsaw: "I really like this design for the flight information in the baggage
  * area... we should have that as the design for showing all flights").
  */
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../../lib/SystemIcon';
 import { router } from 'expo-router';
 import React from 'react';
 import { Image, Pressable, View } from 'react-native';

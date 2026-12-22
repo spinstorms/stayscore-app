@@ -4,7 +4,7 @@ import { widgetMakerAvailable } from './WidgetMakerScreen';
 import { useFlightSoon } from '../lib/tips';
 import { fmtNum, currentMonthName } from '../lib/format';
 import { useRailInsets, useFoldablePosture } from '../lib/layout';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../lib/SystemIcon';
 import { useIsFocused, useLocalSearchParams, usePathname, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useMemo, useRef, useState } from 'react';

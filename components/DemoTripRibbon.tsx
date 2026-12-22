@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../lib/SystemIcon';
 import React from 'react';
 import { Pressable, View } from 'react-native';
 import { SHOWCASE_ID } from '../lib/demoTrip';

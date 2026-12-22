@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../../lib/SystemIcon';
 import { useReduceMotion } from '../../lib/reduceMotion';
 import { SymbolView } from 'expo-symbols';
 import { router, Stack } from 'expo-router';

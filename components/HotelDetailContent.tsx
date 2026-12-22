@@ -5,7 +5,7 @@ import { fmtNum } from '../lib/format';
 import { TipBubble } from './TipBubble';
 import { useIsFoldable } from '../lib/tips';
 import { FeatureTip } from './FeatureTip';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../lib/SystemIcon';
 import { Image } from './SafeImage';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';

@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../lib/SystemIcon';
 import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { showTemp, stopWeather, summarise, type StopWx } from '../lib/packing';

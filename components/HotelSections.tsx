@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../lib/SystemIcon';
 import { GAP_COLORS, gapBand } from '../lib/agreement';
 import { Image as ExpoImage } from './SafeImage';
 import React from 'react';

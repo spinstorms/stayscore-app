@@ -4,7 +4,7 @@
  * on why it's in and a link to his video. "Make it a trip" puts it in the Trip Planner with the nights and start date.
  * The phone's AI only reads the sentence (places, month); the route, nights and scores are plain code over our data.
  */
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../lib/SystemIcon';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';

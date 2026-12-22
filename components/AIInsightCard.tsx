@@ -5,7 +5,7 @@
  *   rate lookup; the AI only adds a one-line summary when the phone has it). Rate Scout works on every phone.
  * Hidden parts: the AI rows don't appear on phones without on-device AI; Rate Scout needs a bookable listing.
  */
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../lib/SystemIcon';
 import React, { useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { openExternalUrl } from '../lib/api';

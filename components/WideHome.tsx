@@ -1,7 +1,7 @@
 import { calendarDaysUntil } from '../lib/countdown';
 import { useFoldColumns } from '../lib/layout';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../lib/SystemIcon';
 import { SmoothShade } from './SmoothShade';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useFocusEffect } from 'expo-router';

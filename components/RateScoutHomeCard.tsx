@@ -5,7 +5,7 @@
  * Gentle on the rate services: 4 stays, once a day per hotel (kept on the phone), only while Home is showing.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../lib/SystemIcon';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { PressableBounce } from './Motion';

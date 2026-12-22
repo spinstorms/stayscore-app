@@ -1,5 +1,5 @@
 import { fmtNum } from '../../../lib/format';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../../../lib/SystemIcon';
 import { Image } from '../../../components/SafeImage';
 import { distanceKm, findNearby, getCurrentLocation, getLastLocation, getLocationStatus, requestLocation } from '../../../lib/nearby';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';

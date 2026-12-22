@@ -1,5 +1,6 @@
 import { Platform, View } from 'react-native';
-import { Ionicons, MaterialIcons } from '@expo/vector-icons';
+import { MaterialIcons } from '@expo/vector-icons';
+import { Ionicons } from '../../lib/SystemIcon';
 import { Tabs } from 'expo-router';
 import { FloatingTabBar } from '../../components/FloatingTabBar';
 import { NativeTabs } from 'expo-router/native-tabs';

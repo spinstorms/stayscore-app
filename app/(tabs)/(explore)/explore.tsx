@@ -5,7 +5,7 @@ import { fuzzyMatch } from '../../../lib/fuzzy';
 import { areaFor, inArea } from '../../../lib/placeAreas';
 import { countryFilter } from '../../../lib/countrySearch';
 import { pickRoadPhoto, ROAD_PHOTOS } from '../../../lib/roadPhotos';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../../../lib/SystemIcon';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { Image } from '../../../components/SafeImage';

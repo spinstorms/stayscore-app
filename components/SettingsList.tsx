@@ -1,4 +1,5 @@
-import { Ionicons, MaterialIcons } from '@expo/vector-icons';
+import { MaterialIcons } from '@expo/vector-icons';
+import { Ionicons } from '../lib/SystemIcon';
 import React from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../lib/TText';

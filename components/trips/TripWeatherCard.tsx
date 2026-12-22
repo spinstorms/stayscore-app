@@ -1,7 +1,7 @@
 import { addDaysIso, allTripLegs, baseHotelId, type TripPlanMeta } from '../../lib/tripExport';
 import { airportByCode } from '../../lib/airports';
 import { airportTown, kmBetween } from '../../lib/legSlots';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../../lib/SystemIcon';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Linking, Platform, Pressable, View } from 'react-native';
 import { lightImpact } from '../../lib/haptics';

@@ -1,5 +1,5 @@
 import { regionalPhotoForHotel } from '../lib/regionalPhotos';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../lib/SystemIcon';
 import { atLeastVersion } from '../lib/nativeVersion';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';

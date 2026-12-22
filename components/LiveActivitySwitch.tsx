@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../lib/SystemIcon';
 import { Platform, Pressable, StyleSheet, Switch, View } from 'react-native';
 import { useAirlineStatuses } from '../lib/airlineStatus';
 import { useLoyaltyStatuses } from '../lib/loyalty';

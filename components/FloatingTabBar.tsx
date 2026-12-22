@@ -1,4 +1,5 @@
-import { Ionicons, MaterialIcons } from '@expo/vector-icons';
+import { MaterialIcons } from '@expo/vector-icons';
+import { Ionicons } from '../lib/SystemIcon';
 import { openFeedback, openSuggestHotel } from './SupportModals';
 import { openGuide } from './GuideSheet';
 import { useRouter } from 'expo-router';

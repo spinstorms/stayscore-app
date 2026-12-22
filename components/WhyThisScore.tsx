@@ -7,7 +7,7 @@
  * - Every other phone, or when the check fails, gets the plain version built here from the same figures.
  * Worked out once per hotel and kept in memory.
  */
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../lib/SystemIcon';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, LayoutAnimation, Pressable, StyleSheet, View } from 'react-native';
 import { fmtNum } from '../lib/format';

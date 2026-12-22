@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { flightStatusColor } from '../lib/flightColors';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../lib/SystemIcon';
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Dimensions, PanResponder, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../lib/TText';

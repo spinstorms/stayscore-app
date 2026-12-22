@@ -3,7 +3,7 @@
  * "maybe put the AI thing next to it"). A real hotel photo, the engine it runs on, and four example requests that
  * open Ask with one tap. Ask also works without the phone's AI (plain-words search), so the card shows everywhere.
  */
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../lib/SystemIcon';
 import React from 'react';
 import { router } from 'expo-router';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';

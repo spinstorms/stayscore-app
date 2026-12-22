@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../lib/SystemIcon';
 import { StatusBar } from 'expo-status-bar';
 import { showTemp } from '../lib/temperature';
 import React, { useEffect, useState } from 'react';

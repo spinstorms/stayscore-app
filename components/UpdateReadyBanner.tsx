@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../lib/SystemIcon';
 import * as Updates from 'expo-updates';
 import { refreshLiveActivity } from '../lib/widgetSync';
 import { syncTripFences } from '../lib/tripFences';

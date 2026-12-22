@@ -1,7 +1,7 @@
 import { fmtNum } from '../../../lib/format';
 import { SmoothShade } from '@/components/SmoothShade';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../../../lib/SystemIcon';
 import * as Clipboard from 'expo-clipboard';
 import { shareImageFile } from '../../../lib/shareImage';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';

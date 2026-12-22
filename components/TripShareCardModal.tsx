@@ -1,5 +1,5 @@
 import { fmtNum } from '../lib/format';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../lib/SystemIcon';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { regionalPhotoForHotel } from '../lib/regionalPhotos';
 import { brandLogoSource } from '../lib/widgetSync';

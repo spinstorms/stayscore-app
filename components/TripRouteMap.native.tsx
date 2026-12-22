@@ -1,7 +1,7 @@
 import { calendarDaysUntil, flightCountdown as flightCountdownLabel, flightInHours } from '../lib/countdown';
 import { useReduceMotion } from '../lib/reduceMotion';
 import { t } from '../lib/i18n';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../lib/SystemIcon';
 import { flightStatusColor } from '../lib/flightColors';
 import { fmtNum } from '../lib/format';
 import { aircraftName } from '../lib/aircraft';

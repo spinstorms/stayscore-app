@@ -5,7 +5,7 @@
  *   StayOdds % and everyone's hearts. Tapping a hotel opens it on every phone; + adds a hotel for everyone.
  * Shows nothing on Android, the web and builds without the SharePlay module.
  */
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../lib/SystemIcon';
 import { SymbolView } from 'expo-symbols';
 import React, { useMemo, useState } from 'react';
 import { FlatList, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';

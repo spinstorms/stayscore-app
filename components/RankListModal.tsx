@@ -1,7 +1,7 @@
 import { fmtNum } from '../lib/format';
 // The full list behind every "3rd of 28": every hotel in that list ranked by guests, this hotel highlighted.
 // Same lists as stayodds.com (/insights/ranks/), rebuilt with the website.
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../lib/SystemIcon';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
