@@ -1,13 +1,13 @@
 # StayOdds: every feature waiting for the next build
 
-Made by `scripts/features-list.py` on 22 Dec 2026, 14:50 UTC from `scripts/verify-next-build.py`.
+Made by `scripts/features-list.py` on 22 Dec 2026, 21:24 UTC from `scripts/verify-next-build.py`.
 ✓ = the code is in this repo (checked now). Nothing here is built until Oliver says go; run the check before any build.
 Already built? = checked against the code of the latest builds (iPhone 1.3.9 on the App Store, Android 1.3.9 (20) in closed testing, both from 17f8b2f). Items marked ✓ there are in people's hands already and must not be redone; only **new** items (and any ✗) are for the next build.
 Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.md under the same number.
 
-**210 of 210 ready**
+**211 of 211 ready**
 
-## For the next build (77)
+## For the next build (78)
 
 - **N136** ✓ code written · iPhone: Live Activity header with no flight number saved shows just the route ("KEF → LHR"), not "· KEF → LHR" (Oliver 13 Dec, BA803 home from Reykjavik)
 - **N137** ✓ code written · iPhone: Live Activity push-to-start (iOS 17.2+): the flight card appears on the Lock Screen by itself on the travel day without opening StayOdds, like Flighty. The app sends its pushToStartToken to Supabase (live-activity-push stores it per device); a scheduled run sends an ActivityKit "start" push about 12 h before departure (and a fresh one for the second half of flights over Apple's 8 h limit), then the normal update pushes take over. Oliver 13 Dec: next build, not urgent
@@ -86,6 +86,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 - **N210** ✓ code written · Android: Android widgets fit every size (Oliver 22 Dec): width read as drawn on an upright phone (MIN_WIDTH, not the landscape MAX_WIDTH), so narrow widgets switch to their small layouts; Flight board sizes its codes and countdown to the width and drops the hotel logo under 320 dp; card titles keep a readable size; hotel rows drop the logo on narrow widgets
 - **N211** ✓ code written · Android: Android trip and shortlist widgets: hotel rows take their full height, the summary gets what is left (no half-cut last row on tall widgets)
 - **N212** ✓ code written · Android: Android Pinned Hotel widget: no "null" after the country when a hotel has no score gap; long names keep to two lines above the arrows so the country line shows
+- **N213** ✓ code written · Android: Android Flight board widget: the plane in its white circle is never cut off at the start or end of the arc (the arc keeps a disc width from every edge; Oliver 22 Dec, BR 68 board on the Pixel Fold)
 
 ## Every item, with what is already built
 
@@ -301,6 +302,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N210 | Android widgets fit every size (Oliver 22 Dec): width read as drawn on an upright phone (MIN_WIDTH, not the landscape MAX_WIDTH), so narrow widgets switch to their small layouts; Flight board sizes its codes and countdown to the width and drops the hotel logo under 320 dp; card titles keep a readable size; hotel rows drop the logo on narrow widgets | Android | ✓ | **new for Android** |
 | N211 | Android trip and shortlist widgets: hotel rows take their full height, the summary gets what is left (no half-cut last row on tall widgets) | Android | ✓ | **new for Android** |
 | N212 | Android Pinned Hotel widget: no "null" after the country when a hotel has no score gap; long names keep to two lines above the arrows so the country line shows | Android | ✓ | **new for Android** |
+| N213 | Android Flight board widget: the plane in its white circle is never cut off at the start or end of the arc (the arc keeps a disc width from every edge; Oliver 22 Dec, BR 68 board on the Pixel Fold) | Android | ✓ | **new for Android** |
 
 ## Already on phones by update (switch fully on with the build where noted)
 

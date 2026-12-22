@@ -152,6 +152,9 @@ Files: `components/trips/TripFlightCard.tsx` (new), `components/TripsBuilderScre
 - [ ] Android FCM on a phone: install 1.5.1 from Play internal on the Pixel Fold, open StayOdds once, then health should show fcmPhones ≥ 1 within the 12 h before a flight; a server tick then moves the notification's landing time.
 - Test numbers: flight numbers have at most 4 digits; "LO 91285" is rejected by normaliseFlightNumber, so test flights use LO 9285 / LO 9492 with a cache entry in window E (never refetched, no paid lookups).
 
+## 18. 22 Dec: Flight board widget plane cut off (Android)
+- [ ] NEXT BUILD N213: on the Android Flight board Home Screen widget (BR 68 LHR→BKK, 23 days out) the plane's white circle at the start of the arc was cut in half by the bottom and left edges. The arc now keeps a disc's width from every edge (StayOddsAndroidWidgets.kt track()). Check in the emulator at progress 0, 0.5 and 0.99, in the small and large widget, and the Pixel Fold folded/open. Check the iPhone Flight board widget, Live Activity and watch for the same clipping too.
+
 ## To build next (Oliver 19 Dec, researched, not started)
 - Offline SATELLITE maps for every flight, downloaded automatically before departure on Wi-Fi: a corridor along the route at zoom 5–10, Flighty-style follow zoom on the plane. Licence first: EOX "Sentinel-2 cloudless 2016" is CC BY 4.0 (later years CC BY-NC-SA, not for a commercial app); Esri/Apple/Google satellite tiles can't be cached for offline use. Check size (aim < 30 MB a flight), storage clean-up after landing, and the free-tier/bandwidth rules (tiles come from EOX, not our servers).
 - Dotted line for the part still to fly (LOT style) with solid flown part, on the flight map and Lock Screen card, only if it stays clear at small sizes.

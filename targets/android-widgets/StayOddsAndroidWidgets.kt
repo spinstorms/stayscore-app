@@ -1089,11 +1089,18 @@ class FlightBoardWidgetProvider : AppWidgetProvider() {
       val h = maxOf(12, (heightDp * scale).toInt())
       val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
       val c = Canvas(out)
-      val pad = 5f * scale
-      val y0 = h - 3.5f * scale
+      // the plane's white disc (radius 10) must fit inside the picture at every point of the arc: at the start it sat
+      // 3.5 px from the bottom and 5 px from the left, so the widget cut the circle in half before take-off (Oliver
+      // 22 Dec, Pixel Fold, BR 68 board). Ends and top of the arc are kept a disc's width from every edge.
+      val r = 10f * scale
+      val edge = r + 2.5f * scale
+      val pad = edge
+      val y0 = h - edge
+      val apex = maxOf(edge, h * 0.225f - 1.75f * scale)
       val path = android.graphics.Path().apply {
         moveTo(pad, y0)
-        quadTo(w / 2f, -h * 0.55f, w - pad, y0)
+        // a quadratic's middle sits halfway between its ends and its control point
+        quadTo(w / 2f, 2f * apex - y0, w - pad, y0)
       }
       val faint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE; strokeWidth = 2.5f * scale; strokeCap = Paint.Cap.ROUND
@@ -1114,7 +1121,6 @@ class FlightBoardWidgetProvider : AppWidgetProvider() {
         val pos = FloatArray(2)
         val tan = FloatArray(2)
         pm.getPosTan(pm.length * t, pos, tan)
-        val r = 10f * scale
         val disc = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = 0xFFFFFFFF.toInt(); setShadowLayer(2f * scale, 0f, 0f, 0x66000000) }
         c.drawCircle(pos[0], pos[1], r, disc)
         // a plane points along the arc; a boat, train or car (1.4.2: the board shows any journey) stays upright
