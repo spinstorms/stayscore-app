@@ -803,7 +803,7 @@ class PinnedHotelWidgetProvider : AppWidgetProvider() {
     val expanded = isExpandedWidget(options)
 
     val name = hotel?.optString("name")?.takeIf { it.isNotBlank() } ?: "Capella Bangkok"
-    val country = hotel?.optString("country")?.takeIf { it.isNotBlank() } ?: "Thailand"
+    val country = jstr(hotel, "country") ?: "Thailand"
     val odds = if (hotel != null && !hotel.isNull("stayOdds")) "${hotel.optInt("stayOdds")}%" else "97%"
     // N60 (Oliver 5 Dec): one reason line instead of "Guests 99% · Critics —": your stay, else an award,
     // else the critics' score, else nothing. Never repeats the big number, never shows a dash.
@@ -816,7 +816,8 @@ class PinnedHotelWidgetProvider : AppWidgetProvider() {
       criticPct != null -> "Critics $criticPct%"
       else -> ""
     }
-    val gap = hotel?.optString("gapLabel")?.takeIf { it.isNotBlank() } ?: ""
+    // N212 (Oliver 22 Dec, Moxy Tromsø "Norway · null"): a JSON null reads as the word "null"
+    val gap = jstr(hotel, "gapLabel") ?: ""
     val link = hotel?.optString("deepLink")?.takeIf { it.isNotBlank() } ?: "stayodds://explore"
 
     val detail = if (expanded) {
@@ -841,6 +842,9 @@ class PinnedHotelWidgetProvider : AppWidgetProvider() {
     }
     views.setOnClickPendingIntent(R.id.widget_root, deepLinkPendingIntent(context, link, 10200 + id))
     applyCardScale(views, options)
+    // N212 (Oliver 22 Dec, "Hyatt Place Bangkok Sukhumvit" on a 2x2): with the arrows at the bottom a three-line name
+    // pushed the country line out of sight; two lines and an ellipsis on all but the tallest widgets
+    views.setInt(R.id.widget_title, "setMaxLines", if (count > 1 && widgetHeightDp(options) < 260) 2 else 3)
     manager.updateAppWidget(id, views)
   }
 }

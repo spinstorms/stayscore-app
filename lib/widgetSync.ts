@@ -225,7 +225,8 @@ export interface WidgetHotelSnapshot extends WidgetVisual {
   guestScore: number | null;
   criticScore: number | null;
   gapDelta: number | null;
-  gapLabel: string | null;
+  /** left out when there is no gap: Android printed a JSON null as the word "null" (Oliver 22 Dec, Moxy Tromsø) */
+  gapLabel?: string | null;
   awardLabel: string | null;
   deepLink: string;
   /** our own stay score when we stayed there, e.g. "24/25" */
@@ -864,7 +865,7 @@ function hotelSnapshot(h: Hotel): WidgetHotelSnapshot {
     guestScore: odds.guest100 ?? null,
     criticScore: odds.critic100 ?? null,
     gapDelta: delta ?? null,
-    gapLabel,
+    gapLabel: gapLabel ?? undefined,
     awardLabel: widgetAwardLabel(awards[0]),
     deepLink: `stayodds://hotel/${encodeURIComponent(h.id)}`,
     ourStay: odds.personalScore25 != null ? `${odds.personalScore25}/${odds.personalScoreMax || 25}` : null,
