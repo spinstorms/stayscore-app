@@ -8,7 +8,7 @@
  * comes from the data, and the instructions forbid inventing facts.
  */
 import { useEffect, useState } from 'react';
-import { closeEnough } from './fuzzy';
+import { closeEnough, fuzzyMatch, normText } from './fuzzy';
 import { Platform } from 'react-native';
 import { getLanguage, LANGUAGES, t } from './i18n';
 import { getBestMonths, getGuestProfile, getPartnerPrograms, getRoomTipInfo } from './insights';
@@ -727,12 +727,158 @@ function askMust(q: string): Pick<AskFilters, 'beach' | 'ski' | 'month' | 'auror
   return out;
 }
 
+/** Words that describe a stay rather than name a hotel or a place. */
+const GENERIC_WORDS = new Set([
+  'best', 'top', 'good', 'great', 'nice', 'hotel', 'hotels', 'resort', 'resorts', 'stay', 'stays', 'place', 'places', 'the',
+  'a', 'an', 'in', 'near', 'around', 'at', 'on', 'to', 'for', 'with', 'and', 'or', 'of', 'me', 'show', 'find', 'want', 'looking',
+  'luxury', 'luxurious', 'boutique', 'cheap', 'cheapest', 'affordable', 'budget', 'five', 'star', 'design', 'modern', 'historic',
+  'couple', 'couples', 'honeymoon', 'kids', 'friends', 'weekend', 'week', 'night', 'nights', 'trip', 'holiday', 'break',
+  'quiet', 'romantic', 'family', 'beach', 'beachfront', 'spa', 'pool', 'pools', 'view', 'views', 'villa', 'villas', 'city',
+  'ski', 'safari', 'island', 'islands', 'rooftop', 'bar', 'restaurant', 'food', 'adults', 'only', 'what', 'where', 'is', 'are',
+  'which', 'should', 'i', 'we', 'my', 'our', 'can', 'you', 'recommend', 'suggest', 'please', 'any', 'some', 'most', 'rated',
+  'more', 'other', 'others', 'another', 'else', 'next', 'similar', 'alternative', 'alternatives', 'cheaper', 'also', 'again',
+  'like', 'this', 'that', 'these', 'those', 'one', 'ones', 'something', 'anything', 'there', 'here', 'around', 'than',
+  'mountain', 'mountains', 'lake', 'lakes', 'lakeside', 'sea', 'seaside', 'ocean', 'golf', 'wine', 'garden', 'gardens',
+  'countryside', 'desert', 'jungle', 'forest', 'river', 'overwater', 'treehouse', 'eco', 'wellness', 'retreat', 'lodge',
+  'lodges', 'camp', 'castle', 'chalet', 'chalets', 'riad', 'riads', 'ryokan', 'apartment', 'hostel', 'inn', 'cottage',
+  'manor', 'farm', 'vineyard', 'surf', 'diving', 'snorkelling', 'snorkeling', 'hiking', 'walking', 'cosy', 'cozy',
+  'small', 'big', 'large', 'new', 'old', 'unique', 'stunning', 'beautiful', 'amazing', 'sunset', 'sunrise', 'northern',
+  'lights', 'aurora', 'hot', 'springs', 'onsen', 'all', 'inclusive', 'dog', 'pet', 'friendly', 'accessible', 'infinity',
+  'private', 'plunge', 'adults-only', 'kid', 'children', 'party', 'nightlife', 'shopping', 'centre', 'center', 'central',
+  'airport', 'station', 'old town', 'town', 'village', 'coast', 'coastal', 'bay', 'cliff', 'cliffs', 'hill', 'hills',
+  'stars', 'review', 'reviews', 'guests', 'critics', 'score', 'scores', 'price', 'prices', 'under', 'over', 'less', 'per',
+  ...Object.keys(MONTHS),
+]);
+
+/**
+ * A hotel named in the request ("Capella Bangkok", "four seasons jimbaran"): those hotels, best first, when the words
+ * that aren't places or describing words pick out a few hotels by name. Without this a hotel's own name only found
+ * hotels if it happened to contain a place.
+ */
+export function hotelsNamedIn(query: string, hotels: Hotel[], limit = 8): Hotel[] {
+  // the words after "in" / "near" are the place you want, not a hotel's name ("best hotel in morroko")
+  const asked = placeAskedFor(query);
+  const askedWords = new Set(asked ? asked.split(' ') : []);
+  const words = normText(query).split(' ').filter((w) => w && !GENERIC_WORDS.has(w) && !askedWords.has(w));
+  if (!words.length) return [];
+  const names = placeNames(hotels);
+  // at least one word must be neither a place nor a describing word: that's the hotel's own name
+  const nameWords = words.filter((w) => w.length >= 3 && !names.all.has(w) && !closestPlace(w, names));
+  if (!nameWords.length) return [];
+  // close matches only: the start of a word in the hotel's name, or one letter off a whole word of five or more
+  const wordHit = (w: string, hw: string[]) => hw.some((x) => x.startsWith(w) || (w.length >= 5 && x.length >= 5 && closeEnough(w, x, 1)));
+  const hits = hotels.filter((h) => {
+    const nameW = normText(`${h.name} ${h.brand || ''}`).split(' ');
+    const allW = [...nameW, ...normText(`${h.location || ''} ${h.country || ''}`).split(' ')];
+    return nameWords.every((w) => wordHit(w, nameW)) && words.every((w) => wordHit(w, allW));
+  });
+  if (!hits.length || hits.length > 20) return [];
+  const want = words.join(' ');
+  return hits
+    .map((h) => ({ h, s: computeStayOdds(h).overallIndex ?? 0, exact: normText(h.name).includes(want) ? 1 : 0 }))
+    .sort((a, b) => b.exact - a.exact || b.s - a.s)
+    .slice(0, limit)
+    .map((x) => x.h);
+}
+
+/** The place the request asks about ("... in Morroco with a pool" → "morroco"), when it names one after in/near/to. */
+function placeAskedFor(query: string): string | null {
+  const q = ` ${normText(query)} `;
+  const m = q.match(/ (?:in|near|around|to|at|on|visit|visiting) (?:the )?([a-z][a-z ]{2,40}?)(?= (?:with|for|that|under|below|in|during|this|next|from|and|where) | $)/g);
+  if (!m) return null;
+  const last = m[m.length - 1].trim().replace(/^(?:in|near|around|to|at|on|visit|visiting) (?:the )?/, '');
+  const words = last.split(' ').filter((w) => !GENERIC_WORDS.has(w));
+  return words.length ? words.join(' ') : null;
+}
+
+/** Is this phrase a place StayOdds has hotels in (as typed, or once a small typo is put right)? */
+function knownPlace(phrase: string, hotels: Hotel[]): boolean {
+  const names = placeNames(hotels);
+  if (names.all.has(phrase) || Object.keys(PLACE_GROUPS).some((k) => phrase.includes(k))) return true;
+  const fixed = normText(fixPlaceTypos(phrase, hotels));
+  if (names.all.has(fixed)) return true;
+  // every word a place, or the phrase finds hotels by name or brand ("Four Seasons")
+  return fixed.split(' ').every((w) => names.all.has(w)) || hotels.some((h) => fuzzyMatch(`${h.name} ${h.brand || ''}`, fixed));
+}
+
+/** Places and hotels that look like what was typed, for "Did you mean…": closest spelling first, then most hotels. */
+export function didYouMean(phrase: string, hotels: Hotel[], max = 4): string[] {
+  const p = normText(phrase);
+  if (p.length < 3) return [];
+  const labels = new Map<string, { label: string; count: number; big: boolean }>();
+  const add = (raw: string | null | undefined, big: boolean, country?: string | null) => {
+    const name = String(raw || '').trim();
+    // a town shows its country too ("Porvoo, Finland"), so you can tell where each guess is
+    const label = !big && country && normText(country) !== normText(name) ? `${name}, ${country}` : name;
+    const k = normText(name);
+    if (k.length < 3) return;
+    const cur = labels.get(k);
+    if (cur) {
+      cur.count += 1;
+      if (big && !cur.big) (cur.big = true, cur.label = name);
+    } else labels.set(k, { label, count: 1, big });
+  };
+  for (const h of hotels) {
+    add(h.country, true);
+    add(h.region, true);
+    for (const part of String(h.location || '').split(',')) add(part, false, h.country);
+  }
+  const dist = (a: string, b: string) => {
+    for (let d = 0; d <= 4; d++) if (closeEnough(a, b, d)) return d;
+    return 99;
+  };
+  const maxD = p.length >= 6 ? 3 : 2;
+  const scored: { label: string; rank: number }[] = [];
+  labels.forEach((v, k) => {
+    let d = dist(p, k);
+    if (d > maxD) d = p.length >= 4 && k.startsWith(p.slice(0, 3)) && Math.abs(k.length - p.length) <= 3 ? maxD + 0.5 : 99;
+    // countries and regions, and places with many StayOdds hotels, come first among equally close spellings
+    if (d < 99) scored.push({ label: v.label, rank: d - (v.big ? 0.75 : 0) - Math.min(0.5, Math.log10(v.count) / 4) });
+  });
+  for (const h of hotels) {
+    const n = normText(h.name);
+    if (n.split(' ').some((w) => w.length >= 4 && dist(p, w) <= 1)) scored.push({ label: h.name, rank: 1.5 });
+  }
+  scored.sort((a, b) => a.rank - b.rank);
+  const out: string[] = [];
+  for (const x of scored) if (!out.some((o) => normText(o) === normText(x.label))) out.push(x.label);
+  return out.slice(0, max);
+}
+
+/**
+ * For any search box: the place asked for ("... in morroko") when StayOdds doesn't know it, with what it might be.
+ * `nothingFound`: the search came back empty, so a short request (one to three words) is checked as a whole too.
+ */
+export function searchUnsure(query: string, hotels: Hotel[], nothingFound = false): { asked: string; options: string[] } | null {
+  const asked = placeAskedFor(query);
+  if (asked && !knownPlace(asked, hotels)) return { asked, options: didYouMean(asked, hotels) };
+  if (!nothingFound) return null;
+  const words = normText(query).split(' ').filter((w) => w && !GENERIC_WORDS.has(w));
+  if (!words.length || words.length > 3) return null;
+  const phrase = words.join(' ');
+  return { asked: phrase, options: didYouMean(phrase, hotels) };
+}
+
+/** After a search that wasn't sure where you meant: the place as typed and what it might be (else null). */
+let askUnsure: { asked: string; options: string[] } | null = null;
+export function askUnsurePlace(): { asked: string; options: string[] } | null {
+  return askUnsure;
+}
+
 /**
  * Ask's search: the model's filters first, then ever looser ones, so a sensible request always finds hotels. Each step
  * keeps the place when it can: all words, then the place without feature words, then the plain-words reading of the
  * request, then that place alone.
  */
 export function askSearch(query: string, hotels: Hotel[], ai: AskFilters | null, limit = 8): Hotel[] {
+  askUnsure = null;
+  const named = hotelsNamedIn(query, hotels, limit);
+  if (named.length) {
+    lastAsk = { f: { place: undefined }, shown: named.map((h) => h.id), at: Date.now() };
+    return named;
+  }
+  const asked = placeAskedFor(query);
+  const unknownPlace = asked && !knownPlace(asked, hotels) ? asked : null;
   query = fixPlaceTypos(query, hotels);
   const plain = plainFilters(query, hotels);
   const q = ` ${norm(query).replace(/[^a-z0-9 -]/g, ' ')} `;
@@ -767,6 +913,9 @@ export function askSearch(query: string, hotels: Hotel[], ai: AskFilters | null,
   const must = askMust(q);
   for (const step of steps) {
     const f = { ...step, ...must };
+    // a place was asked for that we don't know: never answer with hotels from anywhere (Mozambique for "morrocco",
+    // Oliver's dad 22 Dec 2026); offer what it might be instead
+    if (unknownPlace && !hasWhere(f)) continue;
     const list = applyFilters(hotels, f, limit);
     if (list.length) {
       // remember the place for a follow-up; a question with no place doesn't replace the last one
@@ -775,6 +924,7 @@ export function askSearch(query: string, hotels: Hotel[], ai: AskFilters | null,
       return list;
     }
   }
+  if (unknownPlace) askUnsure = { asked: unknownPlace, options: didYouMean(unknownPlace, hotels) };
   return [];
 }
 

@@ -74,7 +74,16 @@ const PLACES: { re: RegExp; region?: string; excludeCountries?: string[]; includ
   { re: /\b(?:indonesia|lombok)\b/i, region: 'Asia', search: 'Indonesia', label: 'Indonesia' },
   { re: /\b(?:japan|tokyo|kyoto|niseko)\b/i, region: 'Asia', search: 'Japan', label: 'Japan' },
   { re: /\b(?:thailand|phuket|bangkok|koh samui)\b/i, region: 'Asia', search: 'Thailand', label: 'Thailand' },
-  { re: /\b(?:dubai|abu dhabi|uae|oman|qatar|doha|middle east)\b/i, region: 'Middle East', label: 'Middle East' },
+  // each country its own place: "Dubai" listed every Middle East hotel, "Morocco" every hotel in Africa (Mozambique first,
+  // Oliver's dad 22 Dec 2026). Only the region's own name shows the whole region.
+  { re: /\b(?:dubai)\b/i, region: 'Middle East', search: 'Dubai', label: 'Dubai' },
+  { re: /\b(?:abu dhabi)\b/i, region: 'Middle East', search: 'Abu Dhabi', label: 'Abu Dhabi' },
+  { re: /\b(?:uae|united arab emirates|emirates)\b/i, region: 'Middle East', search: 'United Arab Emirates', label: 'United Arab Emirates' },
+  { re: /\b(?:oman|muscat)\b/i, region: 'Middle East', search: 'Oman', label: 'Oman' },
+  { re: /\b(?:qatar|doha)\b/i, region: 'Middle East', search: 'Qatar', label: 'Qatar' },
+  { re: /\b(?:saudi arabia|alula|al ula|riyadh|jeddah)\b/i, region: 'Middle East', search: 'Saudi Arabia', label: 'Saudi Arabia' },
+  { re: /\b(?:jordan|petra|wadi rum)\b/i, search: 'Jordan', label: 'Jordan' },
+  { re: /\bmiddle east\b/i, region: 'Middle East', label: 'Middle East' },
   { re: /\b(?:greece|santorini|mykonos|athens|crete)\b/i, region: 'Europe', search: 'Greece', label: 'Greece' },
   { re: /\b(?:italy|amalfi|como|tuscany|rome|milan|venice|florence|sicily)\b/i, region: 'Europe', search: 'Italy', label: 'Italy' },
   { re: /\b(?:france|paris|riviera|provence|courchevel)\b/i, region: 'Europe', search: 'France', label: 'France' },
@@ -84,8 +93,22 @@ const PLACES: { re: RegExp; region?: string; excludeCountries?: string[]; includ
   { re: /\b(?:united kingdom|\buk\b|london|scotland|cotswolds)\b/i, region: 'Europe', search: 'United Kingdom', label: 'United Kingdom' },
   { re: /\b(?:turkey|bodrum|istanbul)\b/i, region: 'Europe', search: 'Turkey', label: 'Turkey' },
   { re: /\b(?:egypt|red sea|cairo)\b/i, region: 'Middle East', search: 'Egypt', label: 'Egypt' },
-  { re: /\b(?:africa|south africa|kenya|tanzania|botswana|morocco|marrakech)\b/i, region: 'Africa', label: 'Africa' },
-  { re: /\b(?:australia|new zealand|fiji|pacific)\b/i, region: 'Australia & Pacific', label: 'Australia & Pacific' },
+  { re: /\b(?:morocco|marrakech|marrakesh|fes|fez|essaouira|atlas mountains)\b/i, search: 'Morocco', label: 'Morocco' },
+  { re: /\b(?:south africa|cape town|kruger|franschhoek|stellenbosch|sabi sand)\b/i, search: 'South Africa', label: 'South Africa' },
+  { re: /\b(?:kenya|masai mara|maasai mara|nairobi)\b/i, search: 'Kenya', label: 'Kenya' },
+  { re: /\b(?:tanzania|serengeti|zanzibar|ngorongoro|kilimanjaro)\b/i, search: 'Tanzania', label: 'Tanzania' },
+  { re: /\b(?:botswana|okavango)\b/i, search: 'Botswana', label: 'Botswana' },
+  { re: /\b(?:namibia|sossusvlei)\b/i, search: 'Namibia', label: 'Namibia' },
+  { re: /\b(?:rwanda)\b/i, search: 'Rwanda', label: 'Rwanda' },
+  { re: /\b(?:zambia)\b/i, search: 'Zambia', label: 'Zambia' },
+  { re: /\b(?:zimbabwe|victoria falls)\b/i, search: 'Zimbabwe', label: 'Zimbabwe' },
+  { re: /\b(?:mozambique)\b/i, search: 'Mozambique', label: 'Mozambique' },
+  { re: /\b(?:madagascar)\b/i, search: 'Madagascar', label: 'Madagascar' },
+  { re: /\b(?:uganda)\b/i, search: 'Uganda', label: 'Uganda' },
+  { re: /\bafrica\b/i, region: 'Africa', label: 'Africa' },
+  { re: /\b(?:new zealand|queenstown|auckland)\b/i, search: 'New Zealand', label: 'New Zealand' },
+  { re: /\b(?:australia|sydney|melbourne|great barrier reef|uluru|tasmania)\b/i, search: 'Australia', label: 'Australia' },
+  { re: /\bpacific\b/i, region: 'Australia & Pacific', label: 'Australia & Pacific' },
   { re: /\beurope\b/i, region: 'Europe', label: 'Europe' },
   { re: /\basia\b/i, region: 'Asia', label: 'Asia' },
   { re: /\b(?:americas|usa|united states|california|new york|hawaii|costa rica)\b/i, region: 'Americas', label: 'Americas' },
@@ -333,6 +356,13 @@ const hotelText = (h: Hotel) =>
 export function lowestGbp(h: Hotel): number | null {
   const m = String(h.priceRange || '').match(/£\s*([\d,]+)/);
   return m ? Number(m[1].replace(/,/g, '')) : null;
+}
+
+/** matchTrip, and whether the hotels only came from the forgiving (typo) match, so the screen can offer "Did you mean". */
+export function matchTripInfo(hotels: Hotel[], q: TripQuery): { list: Hotel[]; loose: boolean } {
+  const exact = matchTripWith(hotels, q, false);
+  if (exact.length || !q.search.trim()) return { list: exact, loose: false };
+  return { list: matchTripWith(hotels, q, true), loose: true };
 }
 
 export function matchTrip(hotels: Hotel[], q: TripQuery): Hotel[] {

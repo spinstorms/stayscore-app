@@ -11,7 +11,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
-import { askSearch, fixPlaceTypos, queryToFilters, whyEachFits, askAllShownPlace } from '../lib/onDeviceAI';
+import { askSearch, askUnsurePlace, fixPlaceTypos, queryToFilters, whyEachFits, askAllShownPlace } from '../lib/onDeviceAI';
 import { nightsFromWords } from '../lib/planLikeOliver';
 import { computeStayOdds } from '../lib/scoring';
 import { useStayOdds } from '../lib/store';
@@ -28,7 +28,11 @@ function SheetBox({ style, children }: { style: any; children: React.ReactNode }
   return <View style={style}>{children}</View>;
 }
 
-export function AskStayOdds({ query, visible, onClose }: { query: string; visible: boolean; onClose: () => void }) {
+export function AskStayOdds({ query: asked, visible, onClose }: { query: string; visible: boolean; onClose: () => void }) {
+  // a "Did you mean" tap asks again with the place put right, inside the same sheet
+  const [query, setQuery] = useState(asked);
+  useEffect(() => setQuery(asked), [asked, visible]);
+  const [unsure, setUnsure] = useState<{ asked: string; options: string[] } | null>(null);
   const { hotels } = useStayOdds();
   const { colors } = useThemeColors();
   const insets = useSafeAreaInsets();
@@ -52,6 +56,7 @@ export function AskStayOdds({ query, visible, onClose }: { query: string; visibl
         const list = askSearch(query, hotels, f, 8);
         if (!live) return;
         setResults(list);
+        setUnsure(list.length ? null : askUnsurePlace());
         setAllShown(list.length ? null : askAllShownPlace());
         setState('done');
         const w = await whyEachFits(query, list).catch(() => ({}));
@@ -89,7 +94,33 @@ export function AskStayOdds({ query, visible, onClose }: { query: string; visibl
         <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
           {state === 'busy' ? <ActivityIndicator color="#C2410C" style={{ marginTop: 30 }} /> : null}
           {state === 'error' ? <Text style={[s.empty, { color: sub }]}>{t('Couldn’t answer that just now. Please try again.')}</Text> : null}
-          {state === 'done' && !results.length ? <Text style={[s.empty, { color: sub }]}>{allShown ? t('That’s every StayOdds hotel in {0} we have. Try another place.', { 0: allShown.replace(/\b\w/g, (c) => c.toUpperCase()) }) : t('No StayOdds hotels match that yet. Try fewer details.')}</Text> : null}
+          {state === 'done' && !results.length && unsure ? (
+            // not sure where you meant: offer the closest places and hotels instead of hotels from anywhere
+            <View style={{ gap: 12, marginTop: 18 }}>
+              <Text style={[s.empty, { color: ink, marginTop: 0 }]}>
+                {unsure.options.length
+                  ? t('Not sure where “{0}” is. Did you mean:', { 0: unsure.asked })
+                  : t('StayOdds doesn’t have hotels in “{0}” yet. Try a nearby town or the country.', { 0: unsure.asked })}
+              </Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 10 }}>
+                {unsure.options.map((o) => (
+                  <Pressable
+                    key={o}
+                    accessibilityRole="button"
+                    onPress={() => {
+                      lightImpact();
+                      const re = new RegExp(unsure.asked.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+                      setQuery(re.test(query) ? query.replace(re, o) : `${query.trim()} ${o}`);
+                    }}
+                    style={({ pressed }) => ({ paddingHorizontal: 16, paddingVertical: 10, borderRadius: 999, backgroundColor: '#E8501A', opacity: pressed ? 0.8 : 1 })}
+                  >
+                    <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '800' }}>{o}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            </View>
+          ) : null}
+          {state === 'done' && !results.length && !unsure ? <Text style={[s.empty, { color: sub }]}>{allShown ? t('That’s every StayOdds hotel in {0} we have. Try another place.', { 0: allShown.replace(/\b\w/g, (c) => c.toUpperCase()) }) : t('No StayOdds hotels match that yet. Try fewer details.')}</Text> : null}
           {results.map((h) => {
             const o = computeStayOdds(h);
             return (

@@ -25,7 +25,8 @@ import { suggestSearches } from '../lib/searchSuggest';
 import { SearchSuggestions } from './SearchSuggestions';
 import { useStayOdds } from '../lib/store';
 import { Colors, Fonts, useThemeColors } from '../lib/theme';
-import { matchTrip, nextSurprise, parseTripQuery, sortTripResults } from '../lib/tripQuery';
+import { matchTrip, matchTripInfo, nextSurprise, parseTripQuery, sortTripResults } from '../lib/tripQuery';
+import { fixPlaceTypos, hotelsNamedIn, searchUnsure } from '../lib/onDeviceAI';
 import type { Hotel } from '../lib/types';
 import { routes } from '../lib/nav';
 import { openExternalUrl } from '../lib/api';
@@ -248,11 +249,24 @@ export function TripHome() {
   const [limit, setLimit] = useState(SHOW);
   const [homeFeedTab, setHomeFeedTab] = useState<'top' | 'filmed'>('top');
 
-  const parsed = useMemo(() => parseTripQuery(query), [query]);
-  const results = useMemo(
-    () => (query ? sortTripResults(matchTrip(hotels, parsed), parsed, guest) : []),
-    [hotels, parsed, query]
+  // the search box without the phone's AI (Oliver 23 Dec 2026: "we don't want to have 0 results and we don't want to have
+  // the wrong place"): a hotel named in the words is shown first; misspelt places are put right; and a place we don't
+  // know gets "Did you mean" choices instead of hotels from somewhere else
+  const named = useMemo(() => (query && hotels.length ? hotelsNamedIn(query, hotels, 40) : []), [query, hotels]);
+  const parsed = useMemo(() => parseTripQuery(query && hotels.length ? fixPlaceTypos(query, hotels) : query), [query, hotels]);
+  const placeUnsure = useMemo(() => (query && hotels.length && !named.length ? searchUnsure(query, hotels) : null), [query, hotels, named]);
+  const tripMatch = useMemo(
+    () => (query && !named.length && !placeUnsure ? matchTripInfo(hotels, parsed) : { list: [] as Hotel[], loose: false }),
+    [hotels, parsed, query, named, placeUnsure]
   );
+  const tripResults = useMemo(() => sortTripResults(tripMatch.list, parsed, guest), [tripMatch, parsed]);
+  const results = named.length ? named : tripResults;
+  // nothing found, or only loose typo matches ("morroko" found Morro Jable in Spain): offer what it might be
+  const unsure = useMemo(
+    () => placeUnsure ?? (query && hotels.length && (!results.length || tripMatch.loose) ? searchUnsure(query, hotels, true) : null),
+    [placeUnsure, query, hotels, results.length, tripMatch.loose]
+  );
+  const understoodChips = named.length ? [`🏨 "${query}"`] : parsed.chips;
   const resultsArea = useMemo(() => (results.length ? searchAreaBounds(results) : null), [results]);
   // predictive search while typing: "sing" offers Singapore (Oliver, 6 Dec 2026)
   const suggestions = useMemo(() => (text.trim().length >= 2 && text.trim() !== query ? suggestSearches(hotels, text) : []), [hotels, text, query]);
@@ -796,7 +810,7 @@ export function TripHome() {
           <View style={styles.section} onLayout={(e) => { layoutY.current.section = e.nativeEvent.layout.y; scrollToResults(); }}>
             <View style={styles.understood}>
               <Text style={[styles.understoodLabel, { color: colors.inkSecondary }]}>{t('We understood:')}</Text>
-              {parsed.chips.map((c) => (
+              {understoodChips.map((c) => (
                 <Text
                   key={c}
                   style={[
@@ -815,6 +829,27 @@ export function TripHome() {
               <Text style={[styles.sub, { color: colors.inkSecondary }]}>{t('Getting the latest hotels…')}</Text>
             ) : results.length ? (
               <>
+                {unsure && unsure.options.length ? (
+                  <View style={{ gap: 10, marginBottom: 8 }}>
+                    <Text style={[styles.sub, { color: colors.inkPrimary }]}>{t('Did you mean:')}</Text>
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+                      {unsure.options.map((o) => (
+                        <PressableBounce
+                          scaleTo={0.94}
+                          key={o}
+                          accessibilityRole="button"
+                          onPress={() => {
+                            const re = new RegExp(unsure.asked.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+                            run(re.test(query) ? query.replace(re, o) : o);
+                          }}
+                          style={({ pressed }) => ({ paddingHorizontal: 16, paddingVertical: 10, borderRadius: 999, backgroundColor: '#E8501A', opacity: pressed ? 0.85 : 1 })}
+                        >
+                          <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '800' }}>{o}</Text>
+                        </PressableBounce>
+                      ))}
+                    </View>
+                  </View>
+                ) : null}
                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
                   <Text style={[styles.h2, { color: colors.inkPrimary, flexShrink: 1 }]}>
                     {results.length} hotel{results.length === 1 ? '' : 's'} match, best first
@@ -851,6 +886,30 @@ export function TripHome() {
                   </PressableBounce>
                 ) : null}
               </>
+            ) : unsure ? (
+              <View style={{ gap: 12 }}>
+                <Text style={[styles.sub, { color: colors.inkPrimary }]}>
+                  {unsure.options.length
+                    ? t('Not sure where “{0}” is. Did you mean:', { 0: unsure.asked })
+                    : t('StayOdds doesn’t have hotels in “{0}” yet. Try a nearby town or the country.', { 0: unsure.asked })}
+                </Text>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+                  {unsure.options.map((o) => (
+                    <PressableBounce
+                      scaleTo={0.94}
+                      key={o}
+                      accessibilityRole="button"
+                      onPress={() => {
+                        const re = new RegExp(unsure.asked.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+                        run(re.test(query) ? query.replace(re, o) : o);
+                      }}
+                      style={({ pressed }) => ({ paddingHorizontal: 16, paddingVertical: 10, borderRadius: 999, backgroundColor: '#E8501A', opacity: pressed ? 0.85 : 1 })}
+                    >
+                      <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '800' }}>{o}</Text>
+                    </PressableBounce>
+                  ))}
+                </View>
+              </View>
             ) : (
               <Text style={[styles.sub, { color: colors.inkSecondary }]}>
                 {t('No hotels match all of that. Try fewer details, e.g. just the place and month.')}
