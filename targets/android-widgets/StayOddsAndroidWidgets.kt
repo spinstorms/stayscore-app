@@ -232,9 +232,11 @@ internal fun fillHotelRows(context: Context, views: RemoteViews, items: List<JSO
   }
   val h = widgetHeightDp(options)
   val big = h >= 260
-  val rowH = if (big) 52 else 44
+  // N210: on a narrow widget a name can take two lines
+  val rowH = (if (big) 52 else 44) + (if (widgetWidthDp(options) < 220) 10 else 0)
   // room under the top row and the title (and anything the caller keeps above the rows)
-  val free = h - 28 - 26 - (if (big) 34 else 26) - reserveDp
+  // N210 (22 Dec): 16 dp more margin; on a 4x3 the third row's lower half was cut off
+  val free = h - 28 - 26 - (if (big) 34 else 26) - reserveDp - 16
   // N81: with text kept above (reserveDp), only add rows that really fit; forcing one row hid the last text line
   val n = maxOf(if (reserveDp > 0) 0 else 1, minOf(items.size, 6, free / rowH))
   if (n == 0) {
@@ -687,11 +689,19 @@ class TripCountdownWidgetProvider : AppWidgetProvider() {
       // the trip's hotels as rows (score, name, logo) under the summary, as many as fit
       // N81 (Oliver 9 Dec, Pixel Fold): the "Lands …" line was cut in half by the hotel row. Count each text line at the
       // size applyCardScale really uses, plus the airline logo row above the title.
-      val summaryLines = detail.count { it == '\n' } + 1
+      // N210 (Oliver 22 Dec): count the lines the title and summary really wrap to at this width, or the last hotel row
+      // is cut off at the bottom on narrow, tall widgets
       val hDp = widgetHeightDp(options)
+      val textW = maxOf(80, widgetWidthDp(options) - 28).toFloat()
+      val narrow = widgetWidthDp(options) < 220
+      val detailSp = if (hDp >= 260) (if (narrow) 13.5f else 15.5f) else if (hDp >= 170) (if (narrow) 12f else 13.5f) else 12f
+      val titleSp = if (hDp >= 260) (if (narrow) 18f else 22f) else if (hDp >= 170) (if (narrow) 15f else 19f) else 16f
+      fun wrapped(t: String, sp: Float) = t.split('\n').sumOf { line -> maxOf(1, kotlin.math.ceil(line.length * sp * 0.55f / textW).toInt()) }
+      val summaryLines = wrapped(detail, detailSp)
+      val titleExtra = (minOf(3, wrapped(title, titleSp)) - 1) * (titleSp * 1.35f).toInt()
       val lineDp = if (hDp >= 260) 23 else if (hDp >= 170) 20 else 18
       val logoRowDp = if (nextLeg != null) 40 else 0
-      fillHotelRows(context, views, jsonList(trip.optJSONArray("stops")), options, 3300, reserveDp = summaryLines * lineDp + 6 + logoRowDp + (if (count > 1) 30 else 0))
+      fillHotelRows(context, views, jsonList(trip.optJSONArray("stops")), options, 3300, reserveDp = summaryLines * lineDp + 6 + logoRowDp + titleExtra + (if (count > 1) 30 else 0))
     }
     if (count > 1) {
       views.setViewVisibility(R.id.widget_nav_bar, View.VISIBLE)
@@ -1806,7 +1816,8 @@ class HeadToHeadWidgetProvider : AppWidgetProvider() {
       val win = if (aWins) a else b
       val lose = if (aWins) b else a
       applyPhoto(views, R.id.h2h_a_art, context, jstr(win, "imageKey"), regionArtFor(context, jstr(win, "regionKey"), R.drawable.widget_neutral))
-      views.setViewVisibility(R.id.h2h_eyebrow, View.VISIBLE)
+      // N210 (22 Dec): the small orange label could not be read over the photo; the VS line says what it is
+      views.setViewVisibility(R.id.h2h_eyebrow, View.GONE)
       views.setViewVisibility(R.id.h2h_a_logo, View.GONE)
       views.setTextViewText(R.id.h2h_a_score, pctText(win))
       views.setTextColor(R.id.h2h_a_score, APRICOT_TEXT)
