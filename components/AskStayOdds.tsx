@@ -11,7 +11,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
-import { askSearch, queryToFilters, whyEachFits, askAllShownPlace } from '../lib/onDeviceAI';
+import { askSearch, fixPlaceTypos, queryToFilters, whyEachFits, askAllShownPlace } from '../lib/onDeviceAI';
 import { nightsFromWords } from '../lib/planLikeOliver';
 import { computeStayOdds } from '../lib/scoring';
 import { useStayOdds } from '../lib/store';
@@ -47,7 +47,7 @@ export function AskStayOdds({ query, visible, onClose }: { query: string; visibl
     (async () => {
       try {
         // the phone's AI turns the sentence into filters; if it can't answer, the plain-words filters still find hotels
-        const f = await queryToFilters(query).catch(() => null);
+        const f = await queryToFilters(fixPlaceTypos(query, hotels)).catch(() => null);
         // the model's filters first, then looser ones (askSearch), so a sensible request always finds hotels
         const list = askSearch(query, hotels, f, 8);
         if (!live) return;

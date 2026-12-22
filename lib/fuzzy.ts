@@ -13,7 +13,7 @@ export function normText(s: string): string {
 }
 
 /** Edit distance with swapped neighbours counting as one (optimal string alignment), stopping early past max. */
-function closeEnough(a: string, b: string, max: number): boolean {
+export function closeEnough(a: string, b: string, max: number): boolean {
   if (Math.abs(a.length - b.length) > max) return false;
   const n = a.length;
   const m = b.length;

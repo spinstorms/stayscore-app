@@ -8,6 +8,7 @@
  * comes from the data, and the instructions forbid inventing facts.
  */
 import { useEffect, useState } from 'react';
+import { closeEnough } from './fuzzy';
 import { Platform } from 'react-native';
 import { getLanguage, LANGUAGES, t } from './i18n';
 import { getBestMonths, getGuestProfile, getPartnerPrograms, getRoomTipInfo } from './insights';
@@ -587,6 +588,45 @@ const PLAIN_FEATURES = ['adults-only', 'overwater', 'ski', 'beach', 'family', 's
  * Filters without the AI, for when the phone's model can't answer (no Apple Intelligence or Gemini Nano, or it
  * fails): the longest place name from StayOdds' own hotels that appears in the request, plus feature words.
  */
+/** Every place name the hotels carry (country, region, each part of the location), normalised, longer than 3 letters. */
+function placeNames(hotels: Hotel[]): Set<string> {
+  const names = new Set<string>();
+  for (const h of hotels) {
+    for (const part of [h.country, h.region, ...String(h.location || '').split(',')]) {
+      const n = norm(part).replace(/[^a-z0-9 -]/g, ' ').replace(/\s+/g, ' ').trim();
+      if (n.length > 3) names.add(n);
+    }
+  }
+  return names;
+}
+
+/** The place name a misspelt word is meant to be ("morrocco" → "morocco", "maldivs" → "maldives"), or null. */
+function closestPlace(word: string, names: Set<string>): string | null {
+  if (word.length < 5 || names.has(word)) return null;
+  const max = word.length >= 7 ? 2 : 1;
+  let best: string | null = null;
+  for (const n of names) {
+    if (n.includes(' ') || n[0] !== word[0] || Math.abs(n.length - word.length) > max) continue;
+    if (closeEnough(word, n, max) && (!best || Math.abs(n.length - word.length) < Math.abs(best.length - word.length))) best = n;
+  }
+  return best;
+}
+
+/**
+ * The request with misspelt place names put right, so "best hotel in morrocco" searches Morocco. Without this the place
+ * matched nothing, the search dropped it and listed the best hotels anywhere (Mozambique first, Oliver's dad 22 Dec 2026).
+ * Ordinary words are left alone: only a word that is not itself a place and sits close to one is changed.
+ */
+export function fixPlaceTypos(query: string, hotels: Hotel[]): string {
+  const names = placeNames(hotels);
+  const common = /^(hotel|hotels|resort|resorts|beach|quiet|luxury|cheap|cheaper|family|couple|romantic|best|great|nice|with|near|under|around|march|april|month|summer|winter|spring|autumn|views?|places?|stays?|villas?|chalet|safari|island|islands|city|cities)$/;
+  return query.replace(/[A-Za-zÀ-ÿ]{5,}/g, (w) => {
+    const n = norm(w);
+    if (common.test(n)) return w;
+    return closestPlace(n, names) ?? w;
+  });
+}
+
 export function plainFilters(query: string, hotels: Hotel[]): AskFilters {
   const q = ` ${norm(query).replace(/[^a-z0-9 -]/g, ' ')} `;
   const names = new Set<string>();
@@ -622,6 +662,9 @@ export function plainFilters(query: string, hotels: Hotel[]): AskFilters {
 export function tidyFilters(f: AskFilters, query: string, hotels: Hotel[]): AskFilters {
   const q = ` ${norm(query)} `;
   const out: AskFilters = { ...f };
+  // the model copies a misspelt place as typed ("Morrocco"), which matches no hotel: put it right first
+  if (out.place) out.place = fixPlaceTypos(out.place, hotels);
+  if (out.country) out.country = fixPlaceTypos(out.country, hotels);
   const placeRaw = norm(out.place).trim();
   if (placeRaw) {
     const group = Object.entries(PLACE_GROUPS).find(([k]) => placeRaw.includes(k));
@@ -680,6 +723,7 @@ function askMust(q: string): Pick<AskFilters, 'beach' | 'ski' | 'month' | 'auror
  * request, then that place alone.
  */
 export function askSearch(query: string, hotels: Hotel[], ai: AskFilters | null, limit = 8): Hotel[] {
+  query = fixPlaceTypos(query, hotels);
   const plain = plainFilters(query, hotels);
   const q = ` ${norm(query).replace(/[^a-z0-9 -]/g, ' ')} `;
   const hasWhere = (f: AskFilters | null) => Boolean(f && (f.place || f.country || f.countries?.length || f.brand));

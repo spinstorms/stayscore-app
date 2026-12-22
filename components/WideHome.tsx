@@ -658,15 +658,15 @@ export function WideHomeTop({ hotels, detailedHotels, trips, onOpenHotel, onOpen
   // the map grows to fit the flight and check-in panel over it: at 560 the panel ran off the bottom and cut the
   // Open trip planner button in half (Oliver's iPad, 17 Dec 2026)
   const [panelH, setPanelH] = useState(0);
-  const mapH = landscape ? Math.max(560, panelH ? panelH + 64 + 16 : 0) : 580;
+  const mapH = landscape ? Math.max(520, panelH) : 580;
   const { colors } = useThemeColors();
   const list = useTripList(hotels, trips);
   const [sel, setSel] = useState(0);
   const idx = list.length ? Math.min(sel, list.length - 1) : 0;
   const cur = list[idx];
   const flights = useTripFlights(trips);
-  const panelW = landscape ? 440 : 400;
   const { width: winW, height: winH } = useWindowDimensions();
+  const panelW = landscape ? Math.min(440, Math.round(winW * 0.36)) : 400;
   // an open foldable (Pixel Fold, Galaxy Fold): roughly square and under 900dp across, so a slightly shorter map
   const foldOpen = Math.min(winW, winH) < 900 && Math.max(winW, winH) / Math.min(winW, winH) < 1.35;
   if (Platform.OS === 'android' && foldOpen) {
@@ -704,19 +704,24 @@ export function WideHomeTop({ hotels, detailedHotels, trips, onOpenHotel, onOpen
         {/* Gemini review (Oliver 5 Dec): the hotel shows as its small logo pin, not a big name card (the panel on the
             right already names it); the trip chips sit in the map's top-left corner, with Fly my trip under them */}
         {landscape ? (
-          <TripMapTile hotels={hotels} trips={trips} tripId={cur?.id} height={mapH} onOpen={onOpenTrips} flex={1} logoPins coverRight={panelW + 28} flyTop={list.length > 1 ? 62 : 12}>
-            <TripPager list={list} idx={idx} onPick={setSel} right={panelW + 28} alignLeft />
-            <View
-              style={{ position: 'absolute', right: 14, top: 64, width: panelW }}
-              pointerEvents="box-none"
-              onLayout={(e) => {
-                const h = Math.ceil(e.nativeEvent.layout.height);
-                if (Math.abs(h - panelH) > 2) setPanelH(h);
-              }}
-            >
-              <NextTripPanel hotels={hotels} trips={trips} tripId={cur?.id} onOpen={onOpenTrips} compact />
-            </View>
-          </TripMapTile>
+          // the flight and check-in panel sits beside the globe, not on it: over the map it hid the right of the trip,
+          // and more so with big text (Oliver's dad, iPad Pro landscape, 22 Dec 2026). The map is as tall as the panel.
+          <View style={{ flex: 1, flexDirection: 'row', gap: 14, alignItems: 'stretch' }}>
+            <TripMapTile hotels={hotels} trips={trips} tripId={cur?.id} height={mapH} onOpen={onOpenTrips} flex={1} logoPins flyTop={list.length > 1 ? 62 : 12}>
+              <TripPager list={list} idx={idx} onPick={setSel} right={0} alignLeft />
+            </TripMapTile>
+            {cur ? (
+              <View
+                style={{ width: panelW, alignSelf: 'flex-start' }}
+                onLayout={(e) => {
+                  const h = Math.ceil(e.nativeEvent.layout.height);
+                  if (Math.abs(h - panelH) > 2) setPanelH(h);
+                }}
+              >
+                <NextTripPanel hotels={hotels} trips={trips} tripId={cur.id} onOpen={onOpenTrips} compact />
+              </View>
+            ) : null}
+          </View>
         ) : (
           // portrait (QA 12 Dec): the panel over the globe left a narrow strip where the stops' plates overlapped and ran
           // under it, so the globe takes the full width and the flight and check-in sit side by side underneath
