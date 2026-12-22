@@ -1,6 +1,6 @@
 import { AppleMaps, GoogleMaps } from 'expo-maps';
 import React, { useEffect, useMemo, useRef } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { PixelRatio, Platform, StyleSheet, View } from 'react-native';
 import { smoothFlightPath } from '../lib/flightPath';
 import { appleZoomFor } from './map/types';
 import { useLogoPinIcons } from './LogoPinIcons';
@@ -172,7 +172,12 @@ export default function FlightCardMap({ from, to, width, height, progress, color
           // the trip planner's map on Android: Google's ordinary map in the app's light or dark (Oliver 14 Dec)
           colorScheme={(dark ? 'DARK' : 'LIGHT') as never}
           properties={{ mapType: 'HYBRID' } as never}
-          polylines={lines.map((l) => ({ ...l, color: dark ? l.color : l.id === 'fc:all' ? 'rgba(11,59,92,0.75)' : l.color, width: l.width * 2, geodesic: true }))}
+          // Oliver 22 Dec 2026: "a really narrow blue line, not very obvious". Google's Android map takes the width in
+          // screen pixels, so 6 was about 2 points on a phone. Points now, and a white edge so it reads on satellite.
+          polylines={[
+            { id: 'fc:edge', coordinates: coords, color: 'rgba(255,255,255,0.85)', width: 8 * PixelRatio.get(), geodesic: true },
+            ...lines.map((l) => ({ ...l, color: dark ? l.color : l.id === 'fc:all' ? '#0B3B5C' : l.color, width: (l.id === 'fc:all' ? 5 : 6) * PixelRatio.get(), geodesic: true })),
+          ]}
           markers={[...flagMarks.map((f) => ({ ...f, zIndex: 4 })), ...tags.filter((t) => tagIcons[t.id]).map((t) => ({ id: t.id, coordinates: { latitude: t.p.lat, longitude: t.p.lng }, title: t.text, icon: tagIcons[t.id].ref, anchor: { x: 0.5, y: 0.5 }, zIndex: 5 }))] as never}
           uiSettings={{ compassEnabled: false, myLocationButtonEnabled: false, mapToolbarEnabled: false, zoomControlsEnabled: false } as never}
         />

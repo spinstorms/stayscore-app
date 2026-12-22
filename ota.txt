@@ -819,3 +819,4 @@ Android Street View opens each hotel's own picked view facing the building, and 
 Award chips name their list (No. 6 · T+L World's Best 2026) and open that list in the app when tapped (Explore, Compare, hotel page, Critics and awards)
 Android speed: frosted rail blur off (it redrew every tab and the map each frame, making tab switching slow on 1.5.9)
 Street View: fetch the new list (Google street imagery only, no visitors' indoor 360s; Four Seasons Bangkok faces its front gate), refresh daily
+2026-12-22T01:42Z Insights crash fix (award links from the website), guard screen, white cards everywhere, thicker Android flight lines, white Flights panel, latest-film widget matches films to hotels by name

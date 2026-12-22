@@ -8,7 +8,7 @@ import { aircraftName } from '../lib/aircraft';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppleMaps, GoogleMaps } from 'expo-maps';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Animated, Platform, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Alert, Animated, PixelRatio, Platform, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { chooseTransfer } from '../lib/directions';
 import { Text } from '../lib/TText';
 import { useDragOffset } from '../lib/useDragOffset';
@@ -1815,10 +1815,11 @@ export function TripRouteMap({
               id: l.id,
               coordinates: l.coordinates,
               color: l.color,
-              width: l.flight ? 5 : 6,
+              // Google's Android map takes screen pixels: 5 was under 2 points on a phone (Oliver 22 Dec: "really narrow")
+              width: 5 * PixelRatio.get(),
               geodesic: l.flight,
             })),
-            ...routeSegs.map((seg) => ({ ...seg, color: '#E8501A', width: 6, geodesic: true })),
+            ...routeSegs.map((seg) => ({ ...seg, color: '#E8501A', width: 5 * PixelRatio.get(), geodesic: true })),
           ]}
           {...({ onPolylineClick: (e: { id?: string }) => pickFromId(e?.id) } as object)}
           onMarkerClick={(m0) => {

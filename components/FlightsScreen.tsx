@@ -64,7 +64,7 @@ const IOS = process.env.EXPO_OS === 'ios';
 const WEB = process.env.EXPO_OS === 'web';
 
 type Pal = { BG: string; CARD: string; LINE: string; INK: string; SUB: string; SAND: string; TILE: string; CORAL: string; DOT: string; dark: boolean };
-const LIGHT: Pal = { BG: '#FAF6F0', CARD: '#FFFFFF', LINE: '#ECE0D3', INK: '#1B1A17', SUB: '#6B6157', SAND: '#C2410C', TILE: '#F6EFE6', CORAL: '#E8501A', DOT: 'rgba(27,26,23,0.22)', dark: false };
+const LIGHT: Pal = { BG: '#FFFFFF', CARD: '#FFFFFF', LINE: '#ECE0D3', INK: '#1B1A17', SUB: '#6B6157', SAND: '#C2410C', TILE: '#F6EFE6', CORAL: '#E8501A', DOT: 'rgba(27,26,23,0.22)', dark: false };
 const DARK: Pal = { BG: '#14110F', CARD: '#1F1A17', LINE: 'rgba(255,255,255,0.08)', INK: '#FFFFFF', SUB: '#A9A097', SAND: '#E9D9C4', TILE: 'rgba(255,255,255,0.06)', CORAL: '#FF8B5E', DOT: 'rgba(255,255,255,0.28)', dark: true };
 const MONO = Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' });
 const MIN = 60000;

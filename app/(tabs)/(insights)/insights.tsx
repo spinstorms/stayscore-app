@@ -13,7 +13,7 @@ import ViewShot from 'react-native-view-shot';
 import { openExternalUrl } from '../../../lib/api';
 import { useAdaptiveLayout } from '../../../lib/layout';
 import { ordinal } from '../../../lib/ranks';
-import { INSIGHTS_PAGE_URL, loadSiteInsights, SITE_URL, TIER_ORDER, type RangeStat, type SiteInsights } from '../../../lib/siteInsights';
+import { awardHref, awardText, INSIGHTS_PAGE_URL, loadSiteInsights, SITE_URL, TIER_ORDER, type RangeStat, type SiteInsights } from '../../../lib/siteInsights';
 import { resolveBrandLogoSource, resolveHotelPhotoSource } from '../../../lib/bundledMedia';
 import { useStayOdds } from '../../../lib/store';
 import { t } from '../../../lib/i18n';
@@ -235,7 +235,7 @@ export function InsightsScreen() {
       {bIndex ? <BrandTabs index={bIndex} value={brand} onChange={setBrand} /> : null}
       <View style={twoCol ? styles.contentTwoCol : { width: '100%', gap: 14 }}>
       {brand !== 'all' ? (
-        <BrandView key={brand} brandKey={brand} open={open} openList={(id) => rankListFor(id, 'area').then((k) => k && setRankList({ key: k, me: id }))} />
+        <InsightsGuard key={brand}><BrandView brandKey={brand} open={open} openList={(id) => rankListFor(id, 'area').then((k) => k && setRankList({ key: k, me: id }))} /></InsightsGuard>
       ) : (
       <>
       {bIndex && bIndex.value && bIndex.value.length ? (
@@ -260,11 +260,20 @@ export function InsightsScreen() {
                 </View>
               </View>
               <View style={styles.tags}>
-                {r.awards.map((a) => (
-                  <Text key={a} style={styles.tag}>
-                    {a.replace(' (2026)', '').replace('in the World', "World's 50 Best").replace(/^No\. (\d+) World's 50 Best$/, "World's 50 Best #$1")}
-                  </Text>
-                ))}
+                {(r.awards || []).map((a, i) => {
+                  const label = awardText(a).replace(' (2026)', '').replace('in the World', "World's 50 Best").replace(/^No\. (\d+) World's 50 Best$/, "World's 50 Best #$1");
+                  const href = awardHref(a);
+                  if (!label) return null;
+                  return (
+                    <Text
+                      key={`${label}-${i}`}
+                      style={styles.tag}
+                      onPress={href ? () => openExternalUrl(href.startsWith('http') ? href : SITE_URL + href) : undefined}
+                    >
+                      {href ? `${label} ›` : label}
+                    </Text>
+                  );
+                })}
               </View>
               <View style={styles.track}>
                 <View style={[styles.trackFill, { width: `${pct}%` }]} />
@@ -875,14 +884,48 @@ function makeStyles(isDark: boolean) {
 const LIGHT_STYLES = makeStyles(false);
 const DARK_STYLES = makeStyles(true);
 
-export default lazyTab(withRailShortcuts(InsightsScreen));
+/** A website data change must never take the app down: show a retry card instead of the grey crash screen. */
+class InsightsGuard extends React.Component<{ children: React.ReactNode }, { failed: boolean; tries: number }> {
+  state = { failed: false, tries: 0 };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch(e: unknown) {
+    console.warn('Insights render failed', e);
+  }
+  render() {
+    if (!this.state.failed) return <React.Fragment key={this.state.tries}>{this.props.children}</React.Fragment>;
+    return (
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12 }}>
+        <Text style={{ fontSize: 16, fontWeight: '800', color: '#1D1916', textAlign: 'center' }}>{t("Insights couldn't open just now.")}</Text>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => this.setState((s) => ({ failed: false, tries: s.tries + 1 }))}
+          style={{ backgroundColor: Colors.accent, borderRadius: 999, paddingHorizontal: 22, paddingVertical: 12 }}
+        >
+          <Text style={{ color: '#FFFFFF', fontWeight: '800' }}>{t('Try again')}</Text>
+        </Pressable>
+      </View>
+    );
+  }
+}
+
+function GuardedInsightsScreen() {
+  return (
+    <InsightsGuard>
+      <InsightsScreen />
+    </InsightsGuard>
+  );
+}
+
+export default lazyTab(withRailShortcuts(GuardedInsightsScreen));
 
 
 // ---- Brand and hotel-group tabs (same data as stayodds.com/insights/brands/) ------------------------------------------
 type BrandIndex = { order: string[]; groups: string[]; tabs: Record<string, { name: string; kind: string; n: number; median: number }>; value?: { key: string; brand: string; group: string; n: number; price: number; vs: number }[] };
 type BHotel = {
   id: string; name: string; where: string; country: string; g: number; rc: number; brand: string;
-  local: { rank: number; of: number; in: string } | null; awards: string[]; ours: number | null; tel: number | null;
+  local: { rank: number; of: number; in: string } | null; awards: (string | { t?: string; href?: string })[]; ours: number | null; tel: number | null;
   beaten: { id: string; name: string; g: number } | null;
 };
 type BrandData = {
@@ -1233,7 +1276,7 @@ function BrandView({ brandKey, open, openList }: { brandKey: string; open: (id: 
         {shown.map((h, i) => (
           <BRow key={h.id} rank={i + 1} title={h.name} onPress={() => open(h.id)}
             sub={`${h.where} · ${n(h.rc)} reviews${group ? ` · ${h.brand}` : ''}`}
-            chips={[...(h.local ? [`${ordn(h.local.rank)} of ${h.local.of} in ${h.local.in}`] : []), ...h.awards, ...(h.ours != null ? [`Our stay ${h.ours}`] : [])]}
+            chips={[...(h.local ? [`${ordn(h.local.rank)} of ${h.local.of} in ${h.local.in}`] : []), ...(h.awards || []).map(awardText).filter(Boolean), ...(h.ours != null ? [`Our stay ${h.ours}`] : [])]}
             onFirstChip={h.local ? () => openList(h.id) : undefined}
             score={h.g} value={String(h.g)} />
         ))}

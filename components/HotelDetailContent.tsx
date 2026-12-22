@@ -348,10 +348,10 @@ export function HotelDetailContent({
         pageBg: '#141210',
       }
     : {
-        bg: '#FFEFE4',
-        border: '#F2D7C3',
-        card: '#FFFFFF',
-        pill: '#FFFFFF',
+        bg: '#FFFFFF',
+        border: '#E6D6C5',
+        card: '#F6EFE6',
+        pill: '#F6EFE6',
         ink: '#1B1A17',
         sub: '#4A443C',
         muted: '#6B6257',

@@ -575,9 +575,9 @@ export function StayOddsHomeScreen() {
     const tripBestSeason = tripMonth ? isBestInMonth(h, tripMonth) : null;
 
     const sc = {
-      bg: isDark ? dkTone('#1F1B18') : '#FFEFE4',
-      border: isDark ? dkTone('#342B24') : '#F2D7C3',
-      pill: isDark ? dkTone('#2B2521') : '#FFFFFF',
+      bg: isDark ? dkTone('#1F1B18') : '#FFFFFF',
+      border: isDark ? dkTone('#342B24') : '#E6D6C5',
+      pill: isDark ? dkTone('#2B2521') : '#F6EFE6',
       ink: isDark ? '#F5F2EC' : '#1B1A17',
       sub: isDark ? '#C2B9AD' : '#4A443C',
       muted: isDark ? '#948B80' : '#6B6257',

@@ -24,7 +24,7 @@ export interface HotelRef {
 }
 
 export interface SiteInsights {
-  disappoint: { id: string; name: string; guest: number; reviews: number; rank: number; of: number; group: string; awards: string[] }[];
+  disappoint: { id: string; name: string; guest: number; reviews: number; rank: number; of: number; group: string; awards: SiteAward[] }[];
   brands: (RangeStat & { brand: string; best: string; worst: string; logo?: string })[];
   tiers: Record<string, RangeStat>;
   scatter: { id: string; n: string; c: number; g: number }[];
@@ -117,6 +117,18 @@ export async function loadSiteInsights(options?: { force?: boolean }): Promise<S
     // no bundled copy
   }
   return fetchFresh();
+}
+
+/** An award as the website sends it: plain text before 21 Dec 2026, then { t: label, href: its list page }. */
+export type SiteAward = string | { t?: string; href?: string } | null | undefined;
+/** The award's label, whichever shape the website sent (an object straight into <Text> crashes the screen). */
+export function awardText(a: SiteAward): string {
+  if (typeof a === 'string') return a;
+  return a && typeof a.t === 'string' ? a.t : '';
+}
+/** The award's list page on stayodds.com, when the website gives one. */
+export function awardHref(a: SiteAward): string | null {
+  return a && typeof a === 'object' && typeof a.href === 'string' && a.href ? a.href : null;
 }
 
 /** Order the website uses for the awards chart. */

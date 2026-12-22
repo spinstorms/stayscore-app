@@ -58,8 +58,8 @@ function matchesHotelQuery(h: Hotel, rawQuery: string, all?: Hotel[]): boolean {
 /** shown while Compare is first built and while the hotels load, so the tab never opens blank (QA 12 Dec 2026) */
 function ComparePlaceholder() {
   const { colors, isDark } = useThemeColors();
-  const card = isDark ? dkTone('#1F1B18') : '#FFEFE4';
-  const line = isDark ? dkTone('#2B2521') : '#F6DCC9';
+  const card = isDark ? dkTone('#1F1B18') : '#FFFFFF';
+  const line = isDark ? dkTone('#2B2521') : '#EFE5D8';
   return (
     <View style={{ flex: 1, backgroundColor: colors.sand, paddingHorizontal: 16, paddingTop: 18, gap: 14 }}>
       <View style={{ height: 12, width: 150, borderRadius: 6, backgroundColor: line }} />
@@ -88,9 +88,9 @@ function CompareScreen() {
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const localPrice = useLocalPriceRange();
   const sc = {
-    bg: isDark ? dkTone('#1F1B18') : '#FFEFE4',
-    border: isDark ? dkTone('#342B24') : '#F2D7C3',
-    pill: isDark ? dkTone('#2B2521') : '#FFFFFF',
+    bg: isDark ? dkTone('#1F1B18') : '#FFFFFF',
+    border: isDark ? dkTone('#342B24') : '#E6D6C5',
+    pill: isDark ? dkTone('#2B2521') : '#F6EFE6',
     ink: isDark ? '#F5F2EC' : '#1B1A17',
     sub: isDark ? '#C2B9AD' : '#4A443C',
     muted: isDark ? '#948B80' : '#6B6257',

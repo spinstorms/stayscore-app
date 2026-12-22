@@ -1,4 +1,5 @@
 import Constants from 'expo-constants';
+import { hotelForFilm } from './filmMatch';
 import { atLeastVersion } from './nativeVersion';
 import { BRAND } from './brand';
 import { buildWatchExtras } from './watchExtras';
@@ -974,12 +975,7 @@ export function buildWidgetSnapshot(args: {
   let latestFilm: WidgetFilmSnapshot | null = null;
   const firstVideo = videos[0];
   if (firstVideo) {
-    const linkedHotel = hotels.find(
-      (h) =>
-        h.visitedByUs &&
-        (firstVideo.title.toLowerCase().includes(h.name.toLowerCase()) ||
-          (h.videoId && firstVideo.id && h.videoId === firstVideo.id))
-    );
+    const linkedHotel = hotelForFilm(firstVideo, hotels);
     latestFilm = {
       id: firstVideo.id,
       title: firstVideo.title,

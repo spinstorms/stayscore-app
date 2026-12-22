@@ -3,6 +3,7 @@
  * same code runs on the phone and in scripts/snapshot-data.mjs, which prepares the bundled copy
  * at build time; the phone then has nothing to work out on first launch.
  */
+import { hotelForFilm } from './filmMatch';
 import { BRAND } from './brand';
 import { PLACEHOLDER_IDS } from './placeholders';
 import type { AffiliateDeal, Hotel, VideoItem } from './types';
@@ -497,6 +498,11 @@ export function buildPayload(rawIn: RawDirectory): StayOddsPayload {
     };
   });
 
+  // our own hotels whose review row has no video id get their film from the channel list by title (Reykjavik EDITION, 22 Dec)
+  for (const v of videosRes.videos || []) {
+    const h = hotelForFilm(v, hotels.filter((x) => !x.videoId));
+    if (h && v.id) h.videoId = v.id;
+  }
   const visitedCount = hotels.filter((h) => h.visitedByUs).length;
   const payload: StayOddsPayload = {
     hotels,

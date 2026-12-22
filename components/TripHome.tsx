@@ -330,8 +330,8 @@ export function TripHome() {
         style={[
           styles.card,
           {
-            backgroundColor: isDark ? dkTone('#251F1B') : '#FFEFE4',
-            borderColor: isDark ? dkTone('#3E322A') : '#F2D7C3',
+            backgroundColor: isDark ? dkTone('#251F1B') : '#FFFFFF',
+            borderColor: isDark ? dkTone('#3E322A') : '#E6D6C5',
             borderRadius: 20,
             padding: 12,
           },
