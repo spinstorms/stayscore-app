@@ -821,9 +821,19 @@ export function widgetCity(location: string, country: string): string {
  * "TA'AKTANA, a Luxury Collection Hotel" → "TA'AKTANA", so a name is never cut to "..." (Oliver 4 Dec).
  * The app and website keep the full name.
  */
-export function widgetName(name: string): string {
+export function widgetName(name: string, location?: string): string {
   const short = (name || '').split(/,\s+an?\s+/i)[0].trim();
-  return short.length >= 3 ? short : name;
+  if (short.length < 3) return name;
+  // Oliver 22 Dec: "Hyatt Place Bangkok Sukhumvit" ran to "Bangkok Sukhu..." on the Pinned Hotel widget. A long name
+  // that carries its city and then a district stops at the city: "Hyatt Place Bangkok". Only one trailing word goes,
+  // so "Four Seasons Resort Koh Samui" and names without the city stay as they are.
+  if (short.length > 22 && location) {
+    for (const place of location.split(/[,/]/).map((x) => x.trim()).filter((x) => x.length >= 3)) {
+      const m = short.match(new RegExp(`^(.+?\\b${place.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})\\s+([^\\s]+)$`, 'i'));
+      if (m && m[1].split(/\s+/).length >= 2 && !/^(resort|retreat|hotel|lodge|spa|villas?|palace|residences?|suites|camp|club|inn|house|beach|island)$/i.test(m[2])) return m[1];
+    }
+  }
+  return short;
 }
 
 export function visualFor(h: Hotel): WidgetVisual {
@@ -858,7 +868,7 @@ function hotelSnapshot(h: Hotel): WidgetHotelSnapshot {
   const gapLabel = delta != null ? (delta > 0 ? `Guests +${delta}` : delta < 0 ? `Critics +${-delta}` : 'Critics agree') : null;
   return {
     id: h.id,
-    name: widgetName(h.name),
+    name: widgetName(h.name, h.location),
     location: widgetCity(h.location, h.country),
     country: h.country,
     stayOdds: odds.greatStayOdds,
@@ -882,7 +892,7 @@ function buildTripSnapshot(trip: TripCollection, hotels: Hotel[], byId: Map<stri
     .filter((h): h is Hotel => Boolean(h))
     .map((h) => ({
       id: h.id,
-      name: widgetName(h.name),
+      name: widgetName(h.name, h.location),
       location: widgetCity(h.location, h.country),
       country: h.country,
       stayOdds: computeStayOdds(h).greatStayOdds,

@@ -1,4 +1,4 @@
-New in StayOdds 1.6.4:
+New in StayOdds 1.6.5:
 • Home screen widgets fit whatever size you drag them to, and the Flight board widget loads on Android 16
 • Add to Google Wallet opens inside the app
 • stayodds.com links open straight in the app

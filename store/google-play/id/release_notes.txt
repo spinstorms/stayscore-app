@@ -1,4 +1,4 @@
-Baru di StayOdds 1.6.4:
+Baru di StayOdds 1.6.5:
 • Widget menyesuaikan ukuran apa pun, dan widget Papan penerbangan kini terbuka di Android 16
 • Tambahkan ke Google Wallet terbuka di dalam aplikasi
 • Tautan stayodds.com langsung membuka aplikasi
