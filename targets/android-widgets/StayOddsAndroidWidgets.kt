@@ -697,7 +697,7 @@ class TripCountdownWidgetProvider : AppWidgetProvider() {
       val detailSp = if (hDp >= 260) (if (narrow) 13.5f else 15.5f) else if (hDp >= 170) (if (narrow) 12f else 13.5f) else 12f
       val titleSp = if (hDp >= 260) (if (narrow) 18f else 22f) else if (hDp >= 170) (if (narrow) 15f else 19f) else 16f
       fun wrapped(t: String, sp: Float) = t.split('\n').sumOf { line -> maxOf(1, kotlin.math.ceil(line.length * sp * 0.55f / textW).toInt()) }
-      val summaryLines = wrapped(detail, detailSp)
+      val summaryLines = wrapped(detail.toString(), detailSp)
       val titleExtra = (minOf(3, wrapped(title, titleSp)) - 1) * (titleSp * 1.35f).toInt()
       val lineDp = if (hDp >= 260) 23 else if (hDp >= 170) 20 else 18
       val logoRowDp = if (nextLeg != null) 40 else 0
