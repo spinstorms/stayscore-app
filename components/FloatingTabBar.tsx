@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, MaterialIcons } from '@expo/vector-icons';
 import { openFeedback, openSuggestHotel } from './SupportModals';
 import { openGuide } from './GuideSheet';
 import { useRouter } from 'expo-router';
@@ -22,6 +22,8 @@ export type FloatingTab = {
   label: string;
   ion: keyof typeof Ionicons.glyphMap;
   ionOn: keyof typeof Ionicons.glyphMap;
+  /** Google's Material icon, used in place of the Ionicon (Oliver 22 Dec: the system's own icons on Android) */
+  md?: keyof typeof MaterialIcons.glyphMap;
   wideOnly?: boolean;
 };
 
@@ -92,7 +94,7 @@ const TabItem = memo(function TabItem({
     >
       <Animated.View style={[styles.itemInner, itemAnimStyle]}>
         <Animated.View style={[rail ? styles.railIndicatorSlot : styles.barIndicatorSlot, iconAnimStyle]}>
-          <Ionicons name={focused ? tab.ionOn : tab.ion} size={focused ? 21 : 20} color={tint} />
+          {tab.md ? <MaterialIcons name={tab.md} size={focused ? 24 : 23} color={tint} /> : <Ionicons name={focused ? tab.ionOn : tab.ion} size={focused ? 21 : 20} color={tint} />}
         </Animated.View>
         <Text
           style={[
@@ -377,7 +379,7 @@ export const FloatingTabBar = memo(function FloatingTabBar({
   );
 });
 
-const MORE_TAB: FloatingTab = { name: 'more', label: 'More', ion: 'grid-outline', ionOn: 'grid' };
+const MORE_TAB: FloatingTab = { name: 'more', label: 'More', ion: 'grid-outline', ionOn: 'grid', md: 'apps' };
 const MORE_ITEMS: { key: string; label: string; sub: string; ion: keyof typeof Ionicons.glyphMap; colour: string; href: () => string; action?: () => void }[] = [
   { key: 'watch', label: 'Watch', sub: 'Our hotel films and travel shorts', ion: 'play', colour: '#E11D2E', href: routes.watch },
   { key: 'deals', label: 'Deals', sub: 'Codes, points cards and our kit', ion: 'pricetag', colour: '#E8501A', href: routes.deals },

@@ -1,5 +1,5 @@
 import { Platform, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, MaterialIcons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
 import { FloatingTabBar } from '../../components/FloatingTabBar';
 import { NativeTabs } from 'expo-router/native-tabs';
@@ -15,19 +15,22 @@ import { t as tr } from '../../lib/i18n';
 const IOS = process.env.EXPO_OS === 'ios';
 
 type IonName = keyof typeof Ionicons.glyphMap;
+type MdName = keyof typeof MaterialIcons.glyphMap;
 // Standardize folded phones & iPhone Duo primary rail to the exact same 5 core tabs:
 // Home, Trips, Explore, Map, Compare.
 // Insights, Watch, Deals, and Holidays sit in the secondary shortcut rail (wideOnly on Android, RailShortcuts on iOS).
-const TABS: { name: string; label: string; ion: IonName; ionOn: IonName; wideOnly?: boolean }[] = [
-  { name: '(trip)', label: 'Home', ion: 'home-outline', ionOn: 'home' },
-  { name: '(trips)', label: 'Trips', ion: 'briefcase-outline', ionOn: 'briefcase' },
-  { name: '(explore)', label: 'Explore', ion: 'search-outline', ionOn: 'search' },
-  { name: '(map)', label: 'Map', ion: 'map-outline', ionOn: 'map' },
-  { name: '(compare)', label: 'Compare', ion: 'git-compare-outline', ionOn: 'git-compare' },
-  { name: '(insights)', label: 'Insights', ion: 'stats-chart-outline', ionOn: 'stats-chart', wideOnly: true },
-  { name: '(watch)', label: 'Watch', ion: 'play-circle-outline', ionOn: 'play-circle', wideOnly: true },
-  { name: '(deals)', label: 'Deals', ion: 'pricetag-outline', ionOn: 'pricetag', wideOnly: true },
-  { name: '(holidays)', label: 'Holidays', ion: 'gift-outline', ionOn: 'gift', wideOnly: true },
+// md: Google's own Material icon for the tab, drawn on Android so its bar matches the Pixel's system apps (Oliver 22 Dec:
+// "use the exact same icons that they actually use"); the iPhone uses Apple's SF Symbols in the NativeTabs below
+const TABS: { name: string; label: string; ion: IonName; ionOn: IonName; md: MdName; wideOnly?: boolean }[] = [
+  { name: '(trip)', label: 'Home', ion: 'home-outline', ionOn: 'home', md: 'home' },
+  { name: '(trips)', label: 'Trips', ion: 'briefcase-outline', ionOn: 'briefcase', md: 'work' },
+  { name: '(explore)', label: 'Explore', ion: 'search-outline', ionOn: 'search', md: 'search' },
+  { name: '(map)', label: 'Map', ion: 'map-outline', ionOn: 'map', md: 'map' },
+  { name: '(compare)', label: 'Compare', ion: 'git-compare-outline', ionOn: 'git-compare', md: 'compare-arrows' },
+  { name: '(insights)', label: 'Insights', ion: 'stats-chart-outline', ionOn: 'stats-chart', md: 'insights', wideOnly: true },
+  { name: '(watch)', label: 'Watch', ion: 'play-circle-outline', ionOn: 'play-circle', md: 'play-circle', wideOnly: true },
+  { name: '(deals)', label: 'Deals', ion: 'pricetag-outline', ionOn: 'pricetag', md: 'sell', wideOnly: true },
+  { name: '(holidays)', label: 'Holidays', ion: 'gift-outline', ionOn: 'gift', md: 'redeem', wideOnly: true },
 ];
 
 // Real frosted blur behind the unfolded rail needs the ExpoBlur native module (1.5.9 builds on). Older builds that get
@@ -177,7 +180,7 @@ export default function TabsLayout() {
           options={{
             title: tr(t.label),
             ...(t.wideOnly && !isSplitScreen ? { tabBarButton: () => null, tabBarItemStyle: { display: 'none' as const } } : null),
-            tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? t.ionOn : t.ion} size={22} color={color as string} />,
+            tabBarIcon: ({ color }) => <MaterialIcons name={t.md} size={24} color={color as string} />,
           }}
         />
       ))}
