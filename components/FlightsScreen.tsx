@@ -807,7 +807,8 @@ function RailRound({ icon, color, label, onPress, children }: { icon?: keyof typ
 
 /** a round control in the Flights rail */
 /** the trip planner's Android map button: a 46 point round dark pill with a coloured icon (TripsBuilderScreen top row) */
-function Pill({ icon, color, label, onPress, disabled }: { icon: keyof typeof Ionicons.glyphMap; color: string; label: string; onPress: () => void; disabled?: boolean }) {
+// text: a short word beside the icon (Oliver 22 Dec: the round Trip, Weather and Wallet buttons were unclear on Android)
+function Pill({ icon, color, label, text, onPress, disabled }: { icon: keyof typeof Ionicons.glyphMap; color: string; label: string; text?: string; onPress: () => void; disabled?: boolean }) {
   return (
     <Pressable
       onPress={() => {
@@ -819,13 +820,14 @@ function Pill({ icon, color, label, onPress, disabled }: { icon: keyof typeof Io
       accessibilityLabel={label}
       accessibilityState={{ disabled: !!disabled }}
       style={({ pressed }) => ({
-        width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center',
+        minWidth: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 7, paddingHorizontal: text ? 16 : 0,
         backgroundColor: 'rgba(26, 24, 22, 0.84)', borderWidth: 1, borderColor: 'rgba(255, 255, 255, 0.22)',
         shadowColor: '#000', shadowOpacity: 0.14, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 4,
         opacity: disabled ? 0.4 : pressed ? 0.75 : 1,
       })}
     >
       <Ionicons name={icon} size={19} color={color} />
+      {text ? <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '700' }}>{t(text)}</Text> : null}
     </Pressable>
   );
 }
@@ -2495,9 +2497,9 @@ export default function FlightsScreen({ openCarrier, openDate, openTab }: { open
           // the trip planner's own Android buttons: round dark pills in a row along the top, coloured icons (Oliver 14 Dec:
           // "they should look the same"); no Back here, the system back and the header arrow do that
           <View style={{ position: 'absolute', flexDirection: 'row', gap: 8, alignItems: 'center', top: insets.top + 12, right: 12 + (wide ? sideBar || 0 : 0) }}>
-            {hero?.who ? null : <Pill icon="briefcase" color="#FF8B5E" label="Open this trip in the trip planner" disabled={!hero} onPress={openPlanner} />}
-            <Pill icon="partly-sunny" color="#F2A33A" label="Weather for this trip" disabled={!hero} onPress={openWeather} />
-            {hero && !hero.who && flightCanBePass(hero.leg) ? <Pill icon="wallet" color="#FFFFFF" label="Add this flight to Google Wallet" onPress={addWallet} /> : null}
+            {hero?.who ? null : <Pill icon="briefcase" color="#FF8B5E" label="Open this trip in the trip planner" text="Trip" disabled={!hero} onPress={openPlanner} />}
+            <Pill icon="partly-sunny" color="#F2A33A" label="Weather for this trip" text="Weather" disabled={!hero} onPress={openWeather} />
+            {hero && !hero.who && flightCanBePass(hero.leg) ? <Pill icon="wallet" color="#FFFFFF" label="Add this flight to Google Wallet" text="Wallet" onPress={addWallet} /> : null}
           </View>
         )}
       </View>
