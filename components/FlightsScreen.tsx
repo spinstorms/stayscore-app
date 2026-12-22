@@ -2226,7 +2226,9 @@ export default function FlightsScreen({ openCarrier, openDate, openTab }: { open
   const rightX = panelX + leftW + pad;
   const cardTop = Math.round(winH * 0.5);
   // the panels run nearly to the bottom edge, like the trip planner's card (Oliver 14 Dec: space left below them)
-  const panelBottom = Math.max(12, Math.round(insets.bottom * 0.35));
+  // Android draws under the taskbar, so the panels stop above it with a gap and show their bottom corners, floating
+  // like the trip planner's card (Oliver 22 Dec, open Pixel: they looked fixed to the bottom of the screen)
+  const panelBottom = Platform.OS === 'android' ? insets.bottom + 16 : Math.max(16, Math.round(insets.bottom * 0.35));
   const backMap = (box: { x: number; y: number; w: number; h: number }, mapH = winH, north = 0, flyLift = 0, bleed?: { x: number; y: number }) =>
     tab === 'passport' ? (
       <PassportGlobe flights={yearList} dark={p.dark} edge />

@@ -824,3 +824,4 @@ Street View: fetch the new list (Google street imagery only, no visitors' indoor
 2026-12-22T14:59Z Flights 'What it can do': title clear of the Android status bar, new 'On the plane's Wi-Fi' and Google Wallet cards
 2026-12-22T15:02Z Flights sheet fix + plane Wi-Fi card to 1.6.3 and older; the new 1.6.4 build gets no duplicate update
 2026-12-22T15:33Z Widgets: long hotel names stop at the city (Hyatt Place Bangkok Sukhumvit -> Hyatt Place Bangkok)
+2026-12-22 18:34 Home tab icon is a house; Flights panels float above the Android taskbar

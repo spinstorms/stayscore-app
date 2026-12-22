@@ -19,7 +19,7 @@ type IonName = keyof typeof Ionicons.glyphMap;
 // Home, Trips, Explore, Map, Compare.
 // Insights, Watch, Deals, and Holidays sit in the secondary shortcut rail (wideOnly on Android, RailShortcuts on iOS).
 const TABS: { name: string; label: string; ion: IonName; ionOn: IonName; wideOnly?: boolean }[] = [
-  { name: '(trip)', label: 'Home', ion: 'sparkles-outline', ionOn: 'sparkles' },
+  { name: '(trip)', label: 'Home', ion: 'home-outline', ionOn: 'home' },
   { name: '(trips)', label: 'Trips', ion: 'briefcase-outline', ionOn: 'briefcase' },
   { name: '(explore)', label: 'Explore', ion: 'search-outline', ionOn: 'search' },
   { name: '(map)', label: 'Map', ion: 'map-outline', ionOn: 'map' },
@@ -120,7 +120,7 @@ export default function TabsLayout() {
         minimizeBehavior="onScrollDown"
       >
         <NativeTabs.Trigger name="(trip)">
-          <NativeTabs.Trigger.Icon sf={{ default: 'sparkles', selected: 'sparkles' }} md="auto_awesome" />
+          <NativeTabs.Trigger.Icon sf={{ default: 'house', selected: 'house.fill' }} md="home" />
           <NativeTabs.Trigger.Label>{tr('Home')}</NativeTabs.Trigger.Label>
         </NativeTabs.Trigger>
         <NativeTabs.Trigger name="(trips)">
