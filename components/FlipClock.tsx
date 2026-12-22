@@ -28,7 +28,9 @@ function FlipDigit({ ch, big, mid = false }: { ch: string; big: boolean; mid?: b
   return (
     <View style={[styles.tile, { width: w, height: h, borderRadius: big ? 6 : 5 }]}>
       <View style={[styles.tileTop, { height: h / 2 }]} />
+      {/* fixed-size tile, so the digit stays its size too: with big text it was cut in half (Oliver's dad's iPad, 22 Dec) */}
       <Animated.Text
+        allowFontScaling={false}
         style={[
           styles.digit,
           { fontSize: mid ? 21 : big ? 27 : 17, lineHeight: h, fontFamily: MONO, transform: [{ perspective: 300 }, { scaleY: flip }] },
@@ -46,7 +48,7 @@ export function Tiles({ text, big, mid = false }: { text: string; big: boolean; 
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: big || mid ? 3 : 2 }}>
       {text.split('').map((c, i) =>
         c === ':' ? (
-          <Text key={`c${i}`} style={[styles.colon, { fontSize: mid ? 18 : big ? 22 : 15, fontFamily: MONO }]}>
+          <Text key={`c${i}`} allowFontScaling={false} style={[styles.colon, { fontSize: mid ? 18 : big ? 22 : 15, fontFamily: MONO }]}>
             :
           </Text>
         ) : (

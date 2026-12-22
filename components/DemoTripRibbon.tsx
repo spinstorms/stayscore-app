@@ -17,7 +17,7 @@ export function DemoTripRibbon({ tripId, floating = false }: { tripId?: string |
   return (
     <View
       pointerEvents="box-none"
-      style={floating ? { position: 'absolute', left: 12, right: 12, bottom: 66, zIndex: 6, alignItems: 'flex-start' } : { marginBottom: 10 }}
+      style={floating ? { position: 'absolute', left: 12, right: 12, bottom: 82, zIndex: 6, alignItems: 'flex-start' } : { marginBottom: 10 }}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, paddingLeft: 12, paddingRight: 8, borderRadius: 16, backgroundColor: 'rgba(232,80,26,0.95)' }}>
         <Ionicons name="sparkles" size={16} color="#FFFFFF" />

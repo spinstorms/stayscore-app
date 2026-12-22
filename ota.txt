@@ -832,3 +832,4 @@ Street View: fetch the new list (Google street imagery only, no visitors' indoor
 2026-12-22 19:10 Flight card floats folded too; its X sits beside the airline logo, no empty strip
 2026-12-22 19:10 Folded Android: flight card floats above the navigation bar
 2026-12-22 22:41 Ask puts misspelt places right (morrocco finds Morocco); iPad landscape Home: trip panel beside the globe, not over it
+2026-12-22 22:43 Flip clock digits stay whole with big text; demo banner clear of the trip bar
