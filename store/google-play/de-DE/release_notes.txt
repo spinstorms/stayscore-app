@@ -1,4 +1,4 @@
-Neu in StayOdds 1.6.2:
+Neu in StayOdds 1.6.3:
 • Widgets passen in jede Größe, auf die du sie ziehst, und das Flugtafel-Widget lädt unter Android 16
 • „Zu Google Wallet hinzufügen“ öffnet sich direkt in der App
 • Links zu stayodds.com öffnen sofort die App

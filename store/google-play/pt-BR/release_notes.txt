@@ -1,4 +1,4 @@
-Novidades do StayOdds 1.6.2:
+Novidades do StayOdds 1.6.3:
 • Os widgets se ajustam a qualquer tamanho e o widget Painel de voos carrega no Android 16
 • Adicionar à Carteira do Google abre dentro do app
 • Links do stayodds.com abrem direto no app

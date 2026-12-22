@@ -157,13 +157,14 @@
       android:textColor="#EFECE7"
       android:textSize="12sp" />
 
-    <!-- hotel rows (score, name, brand logo), sized to fill the widget; replaces the plain text list -->
+    <!-- hotel rows (score, name, brand logo); replaces the plain text list -->
+    <!-- N210 (Oliver 22 Dec): rows take their full height and the summary above gets what is left. With both on
+         weight 1 they split the space in half and the last row was cut off on tall widgets. -->
     <LinearLayout
       android:id="@+id/widget_rows"
       android:layout_width="match_parent"
-      android:layout_height="0dp"
+      android:layout_height="wrap_content"
       android:layout_marginTop="6dp"
-      android:layout_weight="1"
       android:orientation="vertical"
       android:visibility="gone" />
 
