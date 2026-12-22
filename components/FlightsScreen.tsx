@@ -2304,7 +2304,8 @@ export default function FlightsScreen({ openCarrier, openDate, openTab }: { open
       ? { x: winW / 2 - 60 - 380, y: winH / 2 - Math.round((openH - top - 40) * 0.75), w: 760, h: Math.max(200, Math.round((openH - top - 40) * 1.5)) }
       : { x: 24, y: top + 12, w: winW - 88, h: Math.max(160, listTop - top - 40) };
     const sheet = null;
-    const sheetBottom = wide ? panelBottom : 34;
+    // Android folded too: clear of the navigation bar, so the card floats there as well (Oliver 22 Dec, closed Pixel)
+    const sheetBottom = wide || !IOS ? panelBottom : 34;
     // folded Duo rail: the sheet offset at which its top two buttons (Back or X, What it can do) reach the bottom group
     const duoBottomN = hero && tab !== 'passport' ? (hero.who ? 0 : 1) + 1 + (!hero.who && flightCanBePass(hero.leg) ? 1 : 0) : 0;
     const duoPushAt = winH - sheetBottom - 18 - (duoBottomN * 50 + Math.max(0, duoBottomN - 1) * 12) - (listTop + 16 + 112 + 12);
