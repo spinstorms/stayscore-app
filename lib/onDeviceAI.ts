@@ -588,24 +588,34 @@ const PLAIN_FEATURES = ['adults-only', 'overwater', 'ski', 'beach', 'family', 's
  * Filters without the AI, for when the phone's model can't answer (no Apple Intelligence or Gemini Nano, or it
  * fails): the longest place name from StayOdds' own hotels that appears in the request, plus feature words.
  */
-/** Every place name the hotels carry (country, region, each part of the location), normalised, longer than 3 letters. */
-function placeNames(hotels: Hotel[]): Set<string> {
-  const names = new Set<string>();
+/** Place names the hotels carry, normalised, longer than 3 letters: countries and regions, and towns (location parts). */
+function placeNames(hotels: Hotel[]): { big: Set<string>; all: Set<string> } {
+  const big = new Set<string>();
+  const all = new Set<string>();
+  const clean = (x?: string | null) => norm(x).replace(/[^a-z0-9 -]/g, ' ').replace(/\s+/g, ' ').trim();
   for (const h of hotels) {
-    for (const part of [h.country, h.region, ...String(h.location || '').split(',')]) {
-      const n = norm(part).replace(/[^a-z0-9 -]/g, ' ').replace(/\s+/g, ' ').trim();
-      if (n.length > 3) names.add(n);
+    for (const part of [h.country, h.region]) {
+      const n = clean(part);
+      if (n.length > 3) (big.add(n), all.add(n));
+    }
+    for (const part of String(h.location || '').split(',')) {
+      const n = clean(part);
+      if (n.length > 3) all.add(n);
     }
   }
-  return names;
+  return { big, all };
 }
 
-/** The place name a misspelt word is meant to be ("morrocco" → "morocco", "maldivs" → "maldives"), or null. */
-function closestPlace(word: string, names: Set<string>): string | null {
-  if (word.length < 5 || names.has(word)) return null;
+/**
+ * The place name a misspelt word is meant to be ("morrocco" → "morocco", "maldivs" → "maldives"), or null. Short
+ * words only match countries and regions, so an ordinary word one letter off a small town ("pools" / Poole) is left.
+ */
+function closestPlace(word: string, names: { big: Set<string>; all: Set<string> }): string | null {
+  if (word.length < 5 || names.all.has(word)) return null;
+  const pool = word.length >= 7 ? names.all : names.big;
   const max = word.length >= 7 ? 2 : 1;
   let best: string | null = null;
-  for (const n of names) {
+  for (const n of pool) {
     if (n.includes(' ') || n[0] !== word[0] || Math.abs(n.length - word.length) > max) continue;
     if (closeEnough(word, n, max) && (!best || Math.abs(n.length - word.length) < Math.abs(best.length - word.length))) best = n;
   }

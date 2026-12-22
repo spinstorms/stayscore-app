@@ -42,6 +42,7 @@ import {
   useRailInsets,
 } from '../../../lib/layout';
 import { openInMaps } from '../../../lib/openInMaps';
+import { homeAreaNow, loadHomeArea, type HomeArea } from '../../../lib/homeArea';
 import { loadGuestRanks } from '../../../lib/ranks';
 import { computeStayOdds, getTonePalette, isVisitedProperty } from '../../../lib/scoring';
 import { useStayOdds } from '../../../lib/store';
@@ -307,6 +308,19 @@ export function WorldMapScreen() {
 
   // before a hotel is picked, the card is the stay nearest where the map opens (final check 12 Dec, fin-duo-03: the
   // fixed TA'AKTANA card sat over a map of Bangkok for ~2 s until the "near you" pick came in)
+  // the first open: straight onto your own area (last GPS fix, else the phone's country), worked out before the map
+  // draws so it never starts on the world and flies across (Oliver 22 Dec 2026)
+  const [homeCam, setHomeCam] = useState<HomeArea | null | undefined>(() => (lastMapCamera ? null : homeAreaNow()));
+  useEffect(() => {
+    if (homeCam !== undefined || !hotels.length) return;
+    let live = true;
+    void loadHomeArea(hotels).then((a) => live && setHomeCam(a));
+    const t = setTimeout(() => live && setHomeCam((c) => (c === undefined ? null : c)), 600);
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
+  }, [homeCam, hotels]);
   const [openCam] = useState(() => lastMapCamera);
   const openNearestId = useMemo(() => {
     if (selectedMapHotelId || !openCam || typeof openCam.latitude !== 'number' || typeof openCam.longitude !== 'number' || (openCam.zoom ?? 0) < 5) return null;
@@ -624,6 +638,8 @@ export function WorldMapScreen() {
       // the map each time the tab opens (final check 12 Dec, z-ipad-03 / -06: it stayed on the Pacific from before)
       const aimT = setTimeout(() => {
         const o = openStateRef.current;
+        // it opened on your own area (or where you left it): leave it there, no fly
+        if (homeAreaNow()) return;
         if (o.viewportId !== 'world' || o.area || o.trip || o.searchShown || o.bounds || (o.zoom ?? 0) >= 5) return;
         openAimAtRef.current = Date.now();
         suppressAreaPrompt();
@@ -1524,7 +1540,7 @@ export function WorldMapScreen() {
 
   const mapCanvas = (
     <View style={StyleSheet.absoluteFill}>
-      {nativeMapAvailable ? (
+      {nativeMapAvailable && !lastMapCamera && homeCam === undefined && !params.bounds && !params.hotel && !params.near ? null : nativeMapAvailable ? (
         <NativeHotelMap
           ref={mapRef}
           hotels={visibleHotels}
@@ -1538,7 +1554,7 @@ export function WorldMapScreen() {
           scoreFor={scoreFor}
           priceFor={priceFor}
           bounds={viewport}
-          initialCamera={lastMapCamera}
+          initialCamera={lastMapCamera ?? (homeCam ? { latitude: homeCam.latitude, longitude: homeCam.longitude, zoom: homeCam.zoom } : null)}
           onCameraMove={handleCameraMove}
           mapStyle={mapStyle}
           pinKind={pinKind}
