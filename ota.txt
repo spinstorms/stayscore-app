@@ -829,3 +829,4 @@ Street View: fetch the new list (Google street imagery only, no visitors' indoor
 2026-12-22 18:50 Every icon uses Google Material on Android and Apple SF Symbols on iPhone; open-screen flight card floats and starts below Android's buttons
 2026-12-22 18:52 Award Lists show a country photo while hotel photos load; Keys lists no longer say 156 of 155
 2026-12-22 19:02 Android Flights buttons say Trip, Weather and Wallet
+2026-12-22 19:10 Flight card floats folded too; its X sits beside the airline logo, no empty strip

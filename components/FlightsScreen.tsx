@@ -2407,38 +2407,23 @@ export default function FlightsScreen({ openCarrier, openDate, openTab }: { open
               s.panel,
               sheet,
               {
-                // open screens: resting low, the card's top moves down and its bottom stays put, so it floats with all four
-                // corners showing instead of running off the bottom (Oliver 22 Dec, open Pixel: "I expect that to be floating too")
-                position: 'absolute', left: cardX, top: (wide ? Animated.add(wideY, cardY) : cardY) as never, bottom: sheetBottom, width: cardW, backgroundColor: p.CARD,
+                // resting low, the card's top moves down and its bottom stays put, so it floats with all four corners showing
+                // instead of running off the bottom, open or folded (Oliver 22 Dec: "I expect that to be floating too")
+                position: 'absolute', left: cardX, top: Animated.add(wide ? wideY : sheetY, cardY) as never, bottom: sheetBottom, width: cardW, backgroundColor: p.CARD,
                 opacity: slide,
-                transform: [{ translateY: Animated.add(Animated.add(slide.interpolate({ inputRange: [0, 1], outputRange: [winH - cardY, 0] }), drag), wide ? 0 : sheetY) }],
+                transform: [{ translateY: Animated.add(Animated.add(slide.interpolate({ inputRange: [0, 1], outputRange: [winH - cardY, 0] }), drag), 0) }],
               },
             ]}
           >
             {/* the handle: pull down to put the card away, or tap the cross */}
-            {/* on the Duo the strip is tall enough to hold the X, so the X never sits over the card as it scrolls (it
-                covered the GATE badge, Oliver 19 Dec) */}
-            <View {...(wide ? widePan : sheetPan).panHandlers} style={{ paddingTop: 8, paddingBottom: 2, alignItems: 'center', minHeight: sideBar && !duoRail ? 66 : undefined }}>
+            <View {...(wide ? widePan : sheetPan).panHandlers} style={{ paddingTop: 8, paddingBottom: 2, alignItems: 'center' }}>
               <View style={{ width: 44, height: 5, borderRadius: 3, backgroundColor: p.LINE }} />
             </View>
-            {/* iPhone Duo: the card's X stands in line with the rail's buttons, the same size, at the card's top
-                (Oliver 14 Dec: "in alignment with the others, the same size, not next to the airline logo") */}
-            {sideBar && !duoRail ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t('Close the flight')}
-                hitSlop={8}
-                onPress={() => { lightImpact(); showCard(false); }}
-                // just left of the rail's column, at the card's top: in the rail's own column the system toolbar's lower
-                // buttons covered it (Oliver 18 Dec, iPhone Duo)
-                style={({ pressed }) => ({ position: 'absolute', zIndex: 5, top: 12, left: Math.min(cardW - 48 - 16, winW - 48 - 24 - 12 - cardX - 48), width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: p.TILE, opacity: pressed ? 0.7 : 1 })}
-              >
-                <Ionicons name="close" size={22} color={p.INK} />
-              </Pressable>
-            ) : null}
+            {/* the X sits in the card's own top row, beside the airline logo, so no empty strip above it (Oliver 22 Dec: "a lot
+                of space ... a blank space which could be used"); the folded Duo keeps its X in the rail */}
             <ScrollView scrollEnabled={!wide || wideUp} showsVerticalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e) => (cardAtTop.current = e.nativeEvent.contentOffset.y <= 2)}>
               <View {...(wide ? widePan : sheetPan).panHandlers}>
-                <HeroCard key={hero.key} f={hero} onRemoved={load} width={cardW - gutter} now={now} noMap flat onClose={sideBar ? undefined : () => showCard(false)} closeGap={0} />
+                <HeroCard key={hero.key} f={hero} onRemoved={load} width={cardW - gutter} now={now} noMap flat onClose={duoRail ? undefined : () => showCard(false)} closeGap={0} />
                 {wide ? null : <View style={{ height: 16 }} />}
               </View>
             </ScrollView>
