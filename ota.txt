@@ -822,3 +822,4 @@ Street View: fetch the new list (Google street imagery only, no visitors' indoor
 2026-12-22T01:42Z Insights crash fix (award links from the website), guard screen, white cards everywhere, thicker Android flight lines, white Flights panel, latest-film widget matches films to hotels by name
 2026-12-22T14:50Z Widgets: no 'null' after the country on the Pinned Hotel widget when a hotel has no score gap
 2026-12-22T14:59Z Flights 'What it can do': title clear of the Android status bar, new 'On the plane's Wi-Fi' and Google Wallet cards
+2026-12-22T15:02Z Flights sheet fix + plane Wi-Fi card to 1.6.3 and older; the new 1.6.4 build gets no duplicate update
