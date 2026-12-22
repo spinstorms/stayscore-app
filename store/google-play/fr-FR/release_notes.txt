@@ -1,4 +1,6 @@
-Nouveautés de StayOdds 1.5.0 :
-• Alertes de vol sur le Wi‑Fi messagerie gratuit de l'avion : retards, changements de porte, nouvelles heures d'atterrissage et tapis à bagages arrivent sur votre téléphone
-• Photographiez le minuteur de vol de l'écran du siège et StayOdds règle votre heure d'atterrissage. La photo est lue sur le téléphone, jamais envoyée
-• Wear OS : touchez « On a du retard » (+15, +30 ou +60 min) et montre et téléphone passent aux nouvelles heures
+Nouveautés de StayOdds 1.6.1 :
+• Les widgets s’adaptent à toutes les tailles et le widget Tableau des vols se charge sous Android 16
+• « Ajouter à Google Wallet » s’ouvre dans l’app
+• Les liens stayodds.com ouvrent directement l’app
+• Wear OS : votre vol s’affiche sur le cadran de 3 heures avant le décollage à une heure après l’atterrissage, et le texte tient sur les écrans ronds quelle que soit la taille de police
+• Cartes satellite avec les scores, pensées pour les pliables

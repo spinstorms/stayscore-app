@@ -1,4 +1,6 @@
-Novidades do StayOdds 1.5.0:
-• Alertas de voo no Wi‑Fi gratuito de mensagens do avião: atrasos, mudanças de portão, novos horários de pouso e a esteira de bagagem chegam ao celular
-• Fotografe o cronômetro de voo na tela do assento e o StayOdds ajusta seu horário de pouso. A foto é lida no celular e nunca é enviada
-• Wear OS: toque em "Estamos atrasados" (+15, +30 ou +60 min) e relógio e celular passam aos novos horários
+Novidades do StayOdds 1.6.1:
+• Os widgets se ajustam a qualquer tamanho e o widget Painel de voos carrega no Android 16
+• Adicionar à Carteira do Google abre dentro do app
+• Links do stayodds.com abrem direto no app
+• Wear OS: seu voo aparece no mostrador de 3 horas antes da decolagem até uma hora depois do pouso, e o texto cabe em telas redondas em qualquer tamanho de fonte
+• Mapas de satélite com as pontuações, feitos para dobráveis

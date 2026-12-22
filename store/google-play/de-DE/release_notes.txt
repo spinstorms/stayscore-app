@@ -1,4 +1,6 @@
-Neu in StayOdds 1.5.0:
-• Flug-Hinweise im kostenlosen Messaging-WLAN an Bord: Verspätungen, Gate-Änderungen, neue Landezeiten und dein Gepäckband erreichen dein Handy
-• Fotografiere den Flug-Timer am Sitzbildschirm, und StayOdds stellt deine Landezeit ein. Das Foto wird auf dem Handy gelesen und nie hochgeladen
-• Wear OS: Tippe auf „Wir haben Verspätung“ (+15, +30 oder +60 Min.), und Uhr und Handy übernehmen die neuen Zeiten
+Neu in StayOdds 1.6.1:
+• Widgets passen in jede Größe, auf die du sie ziehst, und das Flugtafel-Widget lädt unter Android 16
+• „Zu Google Wallet hinzufügen“ öffnet sich direkt in der App
+• Links zu stayodds.com öffnen sofort die App
+• Wear OS: Dein Flug erscheint auf dem Zifferblatt, von 3 Stunden vor dem Abflug bis eine Stunde nach der Landung, und Texte passen auf runde Displays bei jeder Schriftgröße
+• Satellitenkarten mit Score-Pins, gemacht für Foldables
