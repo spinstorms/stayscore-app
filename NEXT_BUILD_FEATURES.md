@@ -1,13 +1,13 @@
 # StayOdds: every feature waiting for the next build
 
-Made by `scripts/features-list.py` on 22 Dec 2026, 12:18 UTC from `scripts/verify-next-build.py`.
+Made by `scripts/features-list.py` on 22 Dec 2026, 13:26 UTC from `scripts/verify-next-build.py`.
 ✓ = the code is in this repo (checked now). Nothing here is built until Oliver says go; run the check before any build.
 Already built? = checked against the code of the latest builds (iPhone 1.3.9 on the App Store, Android 1.3.9 (20) in closed testing, both from 17f8b2f). Items marked ✓ there are in people's hands already and must not be redone; only **new** items (and any ✗) are for the next build.
 Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.md under the same number.
 
-**207 of 207 ready**
+**208 of 208 ready**
 
-## For the next build (74)
+## For the next build (75)
 
 - **N136** ✓ code written · iPhone: Live Activity header with no flight number saved shows just the route ("KEF → LHR"), not "· KEF → LHR" (Oliver 13 Dec, BA803 home from Reykjavik)
 - **N137** ✓ code written · iPhone: Live Activity push-to-start (iOS 17.2+): the flight card appears on the Lock Screen by itself on the travel day without opening StayOdds, like Flighty. The app sends its pushToStartToken to Supabase (live-activity-push stores it per device); a scheduled run sends an ActivityKit "start" push about 12 h before departure (and a fresh one for the second half of flights over Apple's 8 h limit), then the normal update pushes take over. Oliver 13 Dec: next build, not urgent
@@ -83,6 +83,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 - **N207** ✓ code written · Android: Wear OS quality fixes Google asked for (1.4.9 rejected 21 Dec): the flight is an Ongoing Activity from 3 h before take-off to 1 h after landing (watch face icon, recent apps chip, Trips tile shows the flight) and the phone copy is not mirrored; list pages keep 10% margins on round screens; Taxi card and Bedside clock never outgrow the screen at large font sizes; flight status on its own line; Play description names the complications in all 14 languages
 - **N208** ✓ code written · Both: Android unfolded rail stays the small floating pill but frosted: real blur of the screen behind it (expo-blur BlurTargetView, Android 12+), see-through fallback on older builds; Android light pages a shade lighter (Oliver 21 Dec)
 - **N209** ✓ code written · Android: Android Flight board widget loads on Android 16 (its spacers were still plain View, so the home screen showed "Can't load widget"; Oliver 22 Dec)
+- **N210** ✓ code written · Android: Android widgets fit every size (Oliver 22 Dec): width read as drawn on an upright phone (MIN_WIDTH, not the landscape MAX_WIDTH), so narrow widgets switch to their small layouts; Flight board sizes its codes and countdown to the width and drops the hotel logo under 320 dp; card titles keep a readable size; hotel rows drop the logo on narrow widgets
 
 ## Every item, with what is already built
 
@@ -295,6 +296,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N207 | Wear OS quality fixes Google asked for (1.4.9 rejected 21 Dec): the flight is an Ongoing Activity from 3 h before take-off to 1 h after landing (watch face icon, recent apps chip, Trips tile shows the flight) and the phone copy is not mirrored; list pages keep 10% margins on round screens; Taxi card and Bedside clock never outgrow the screen at large font sizes; flight status on its own line; Play description names the complications in all 14 languages | Android | ✓ | **new for Android** |
 | N208 | Android unfolded rail stays the small floating pill but frosted: real blur of the screen behind it (expo-blur BlurTargetView, Android 12+), see-through fallback on older builds; Android light pages a shade lighter (Oliver 21 Dec) | Both | ✓ | **new** |
 | N209 | Android Flight board widget loads on Android 16 (its spacers were still plain View, so the home screen showed "Can't load widget"; Oliver 22 Dec) | Android | ✓ | **new for Android** |
+| N210 | Android widgets fit every size (Oliver 22 Dec): width read as drawn on an upright phone (MIN_WIDTH, not the landscape MAX_WIDTH), so narrow widgets switch to their small layouts; Flight board sizes its codes and countdown to the width and drops the hotel logo under 320 dp; card titles keep a readable size; hotel rows drop the logo on narrow widgets | Android | ✓ | **new for Android** |
 
 ## Already on phones by update (switch fully on with the build where noted)
 

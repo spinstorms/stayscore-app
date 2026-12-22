@@ -137,10 +137,23 @@ internal fun applyLogo(views: RemoteViews, viewId: Int, context: Context, key: S
   return plate != null
 }
 
-/** The widget's width in dp (as the weather widget reads it). */
+/**
+ * The widget's width in dp as it is drawn on an upright phone. Android gives MIN_WIDTH for portrait and MAX_WIDTH for
+ * landscape, so MAX_WIDTH made every widget think it was wider than it is: on Oliver's phone (22 Dec) the Flight board
+ * never switched to its small layout and the countdown ran into the airport codes. Use the portrait width.
+ */
 internal fun widgetWidthDp(options: Bundle?): Int =
-  options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 0)?.takeIf { it > 0 }
-    ?: options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250) ?: 250
+  options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)?.takeIf { it > 0 }
+    ?: options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 0)?.takeIf { it > 0 } ?: 250
+
+/**
+ * N210 (Oliver 22 Dec): one-line big text sized to the room it has (about 0.6 em a character in the black font), so a
+ * long value shrinks instead of running off the edge. autoSizeTextType does not work with wrap_content heights.
+ */
+internal fun fitTextSp(views: RemoteViews, viewId: Int, text: String, boxDp: Float, maxSp: Float, minSp: Float = 14f) {
+  val sp = (boxDp / (maxOf(1, text.length) * 0.6f)).coerceIn(minSp, maxSp)
+  views.setTextViewTextSize(viewId, TypedValue.COMPLEX_UNIT_SP, sp)
+}
 
 /** A string field, null when missing, blank or "null". */
 internal fun jstr(o: JSONObject?, k: String): String? =
@@ -199,6 +212,12 @@ internal fun applyCardScale(views: RemoteViews, options: Bundle?) {
   // Oliver, 9 Dec 2026 (Pixel Fold): on 2x2 widgets the label shrank to "…" between the logo and the score
   val w = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0) ?: 0
   views.setViewVisibility(R.id.widget_eyebrow, if (w in 1..219) View.INVISIBLE else View.VISIBLE)
+  // N210 (Oliver 22 Dec): the title used to shrink itself to tiny type on narrow widgets (smaller than the line under
+  // it); now it keeps a readable size and wraps to three lines
+  if (w in 1..219) {
+    views.setTextViewTextSize(R.id.widget_title, TypedValue.COMPLEX_UNIT_SP, if (big) 18f else 15f)
+    views.setTextViewTextSize(R.id.widget_detail, TypedValue.COMPLEX_UNIT_SP, if (big) 13.5f else 12f)
+  }
 }
 
 /**
@@ -231,7 +250,8 @@ internal fun fillHotelRows(context: Context, views: RemoteViews, items: List<JSO
     row.setTextViewTextSize(R.id.row_pct, TypedValue.COMPLEX_UNIT_SP, if (big) 15f else 13f)
     val key = item.optString("logoKey")
     val res = if (key.isBlank()) 0 else context.resources.getIdentifier(key, "drawable", context.packageName)
-    val rowPlate = if (res != 0) logoPlate(context, res, 15f, 70f) else null
+    // N210 (Oliver 22 Dec): on a narrow widget the logo squeezed the name to a letter a line ("Capell / a Bang")
+    val rowPlate = if (res != 0 && widgetWidthDp(options) >= 220) logoPlate(context, res, 15f, 70f) else null
     if (rowPlate != null) {
       row.setImageViewBitmap(R.id.row_logo, rowPlate)
       row.setViewVisibility(R.id.row_logo_plate, View.VISIBLE)
@@ -1109,8 +1129,7 @@ class FlightBoardWidgetProvider : AppWidgetProvider() {
 
   private fun render(context: Context, manager: AppWidgetManager, id: Int) {
     val options = manager.getAppWidgetOptions(id)
-    val widthDp = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 0)?.takeIf { it > 0 }
-      ?: options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250) ?: 250
+    val widthDp = widgetWidthDp(options)
     val small = widthDp < 230
     val views = RemoteViews(context.packageName, if (small) R.layout.stayodds_widget_flight_board_small else R.layout.stayodds_widget_flight_board)
     val now = System.currentTimeMillis()
@@ -1180,7 +1199,10 @@ class FlightBoardWidgetProvider : AppWidgetProvider() {
     views.setTextViewText(R.id.fb_to, s(b, "toCode") ?: "")
 
     // the hotel this flight takes you to: its brand logo on a plate and its StayOdds %
-    val hotel = plate(context, s(b, "hotelLogoKey"), if (small) 15f else 16f, if (small) 74f else 84f)
+    // N210 (Oliver 22 Dec): under 320 dp wide there is no room for the airline, the flight, the status, the hotel's
+    // logo and its % on one line, so the hotel logo goes (the % stays)
+    val medium = !small && widthDp < 320
+    val hotel = if (medium) null else plate(context, s(b, "hotelLogoKey"), if (small) 15f else 16f, if (small) 74f else 84f)
     if (hotel != null) views.setImageViewBitmap(R.id.fb_hotel_logo, hotel)
     views.setViewVisibility(R.id.fb_hotel_logo, if (hotel != null) View.VISIBLE else View.GONE)
     val pct = if (b.has("stayOdds") && !b.isNull("stayOdds")) "${b.optInt("stayOdds")}%" else null
@@ -1200,7 +1222,30 @@ class FlightBoardWidgetProvider : AppWidgetProvider() {
     views.setViewVisibility(R.id.fb_hero_timer, if (live) View.VISIBLE else View.GONE)
     views.setViewVisibility(R.id.fb_hero, if (live) View.GONE else View.VISIBLE)
     val days = ((dep - now) / (24 * 60 * MIN)).toInt()
-    views.setTextViewText(R.id.fb_hero, if (stage == "landed") (if (flight) "Landed" else "Arrived") else if (days >= 1) "In $days ${if (days == 1) "day" else "days"}" else hm(target - now))
+    val heroText = if (stage == "landed") (if (flight) "Landed" else "Arrived") else if (days >= 1) "In $days ${if (days == 1) "day" else "days"}" else hm(target - now)
+    views.setTextViewText(R.id.fb_hero, heroText)
+    if (small) {
+      val len = if (live) 8 else heroText.length
+      val heroSp = ((widthDp - 28) / (len * 0.6f)).coerceIn(14f, 24f)
+      views.setTextViewTextSize(R.id.fb_hero, TypedValue.COMPLEX_UNIT_SP, heroSp)
+      views.setTextViewTextSize(R.id.fb_hero_timer, TypedValue.COMPLEX_UNIT_SP, heroSp)
+    } else {
+      // N210 (Oliver 22 Dec): the big countdown sits between the two airport codes; size the codes and the countdown to
+      // the width so "In 24 days" never runs into LHR or BKK
+      val codeSp = if (medium) 24f else 30f
+      val avail = widthDp - 32 - 2 * codeSp * 2.05f - 14
+      val len = if (live) 8 else heroText.length
+      val heroSp = (avail / (len * 0.6f)).coerceIn(14f, if (medium) 22f else 28f)
+      views.setTextViewTextSize(R.id.fb_from, TypedValue.COMPLEX_UNIT_SP, codeSp)
+      views.setTextViewTextSize(R.id.fb_to, TypedValue.COMPLEX_UNIT_SP, codeSp)
+      views.setTextViewTextSize(R.id.fb_hero, TypedValue.COMPLEX_UNIT_SP, heroSp)
+      views.setTextViewTextSize(R.id.fb_hero_timer, TypedValue.COMPLEX_UNIT_SP, heroSp)
+      if (medium) {
+        views.setTextViewTextSize(R.id.fb_dep_time, TypedValue.COMPLEX_UNIT_SP, 14f)
+        views.setTextViewTextSize(R.id.fb_arr_time, TypedValue.COMPLEX_UNIT_SP, 14f)
+        views.setTextViewTextSize(R.id.fb_code, TypedValue.COMPLEX_UNIT_SP, 15f)
+      }
+    }
 
     val progress = if (arr > dep) ((now - dep).toFloat() / (arr - dep)).coerceIn(0f, 1f) else 0f
     val trackBmp = track(context, maxOf(80, widthDp - if (small) 26 else 32), if (small) 20 else 26, progress, stage == "landed", color, mode)
@@ -1318,8 +1363,7 @@ class TripWeatherWidgetProvider : AppWidgetProvider() {
 
   private fun render(context: Context, manager: AppWidgetManager, id: Int) {
     val options = manager.getAppWidgetOptions(id)
-    val widthDp = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 0)?.takeIf { it > 0 }
-      ?: options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250) ?: 250
+    val widthDp = widgetWidthDp(options)
     val views = RemoteViews(context.packageName, R.layout.stayodds_widget_weather)
     val wx = scopedSnapshot(context, id)?.optJSONObject("tripWeather") // N149 (Oliver 14 Dec): this widget's trip
     val stops = jsonList(wx?.optJSONArray("stops"))
@@ -1437,6 +1481,8 @@ class TopPickWidgetProvider : AppWidgetProvider() {
     }
     applyBackdrop(views, context, jstr(h, "imageKey"), regionArtFor(context, jstr(h, "regionKey"), R.drawable.widget_neutral))
     applyLogo(views, R.id.tp_logo, context, jstr(h, "logoKey"), 16f, 76f)
+    // N210 (Oliver 22 Dec): on a 2-column widget the logo leaves "T…" of TOP PICK, so the logo speaks for itself
+    views.setViewVisibility(R.id.tp_eyebrow, if (widthDp < 220) View.INVISIBLE else View.VISIBLE)
     val big = heightDp >= 200
     views.setTextViewText(R.id.tp_score, pctText(h))
     views.setTextViewTextSize(R.id.tp_score, TypedValue.COMPLEX_UNIT_SP, if (big) 52f else 40f)
@@ -2185,6 +2231,7 @@ class MyWidgetProvider : AppWidgetProvider() {
       views.setTextViewText(R.id.cw_title, "Make your own widget")
       views.setTextViewText(R.id.cw_hero_label, "MY WIDGET")
       views.setTextViewText(R.id.cw_hero_value, "Say what you want")
+      fitTextSp(views, R.id.cw_hero_value, "Say what you want", widgetWidthDp(options) - 28f, 30f)
       views.setTextViewText(R.id.cw_hero_detail, "Open StayOdds, tap Make a widget")
       views.setViewVisibility(R.id.cw_hero_detail, View.VISIBLE)
       views.setOnClickPendingIntent(R.id.cw_root, deepLinkPendingIntent(context, "stayodds://widget-maker", 260))
@@ -2240,6 +2287,8 @@ class MyWidgetProvider : AppWidgetProvider() {
 
     // wide: two blocks beside the big one; narrow: one short line under it; tall: a third block and the hotels
     val t1 = rest.getOrNull(0)
+    val heroBox = if (roomy && t1 != null) (widthDp - 38f) * 1.3f / 2.3f else widthDp - 28f
+    fitTextSp(views, R.id.cw_hero_value, valueOf(hero), heroBox, 34f, 16f)
     val t2 = rest.getOrNull(1)
     if (roomy && t1 != null) {
       views.setViewVisibility(R.id.cw_side, View.VISIBLE)
