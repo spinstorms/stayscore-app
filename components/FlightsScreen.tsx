@@ -1082,11 +1082,14 @@ function LongestCard({ list, year, onOpen }: { list: FlightItem[]; year: number 
 /** foldables only: the tent-mode flight board we already have, told the way Flighty tells it */
 /** every flight feature in one place, so people find them (Oliver 13 Dec: "We want people to know about all the
  * features"). Opened from the button beside the title. The foldable one leads on a Duo or foldable. */
-const FEATURES: { icon: keyof typeof Ionicons.glyphMap; title: string; body: string; tint: string; fold?: boolean; ios?: boolean }[] = [
+const FEATURES: { icon: keyof typeof Ionicons.glyphMap; title: string; body: string; tint: string; fold?: boolean; ios?: boolean; android?: boolean }[] = [
   { icon: 'tablet-landscape-outline', title: 'In-flight mode', body: 'Stand your phone half-open on the tray table and it becomes a live flight board: the plane on the map, the countdown and your hotel.', tint: '#0F766E', fold: true },
   { icon: 'phone-portrait-outline', title: 'Lock Screen and Dynamic Island', body: 'A live countdown to take-off and landing, with your gate and the plane along its route.', tint: '#3B6CF0', ios: true },
   { icon: 'grid-outline', title: 'Widgets', body: 'Your next flight and trip on the Home Screen and the Lock Screen.', tint: '#7C3AED' },
   { icon: 'wallet-outline', title: 'Wallet pass', body: 'Put the flight in Apple Wallet. It shows up at the airport by itself.', tint: '#16A34A', ios: true },
+  { icon: 'wallet-outline', title: 'Google Wallet', body: 'Add the flight to Google Wallet, ready to open at the airport.', tint: '#16A34A', android: true },
+  // Oliver 22 Dec: say what works on the plane's free messaging Wi-Fi (N168 Live Activity push, N169 Android push, the flight timer reader)
+  { icon: 'wifi-outline', title: "On the plane's Wi-Fi", body: "On free messaging Wi-Fi, delays, the gate and new landing times still reach you. Copy the flight timer from the Wi-Fi page and the countdown follows the plane.", tint: '#0284C7' },
   { icon: 'tv-outline', title: 'Flight board', body: 'A full-screen departures board for your flight, with the flip clock.', tint: '#E8501A' },
   { icon: 'mail-outline', title: 'Add from email, screenshot or calendar', body: 'Import a booking and the flight lands in your trip and here, with times in local and home time.', tint: '#C2410C' },
   { icon: 'swap-vertical-outline', title: 'Connections', body: 'Time on the ground between flights, marked when it is tight or long.', tint: '#DC2626' },
@@ -1097,7 +1100,8 @@ function FeaturesButton({ round }: { round?: boolean } = {}) {
   const { s, p } = useFS();
   const [open, setOpen] = useState(false);
   const { hinge } = useFoldablePosture();
-  const list = FEATURES.filter((x) => !(x.ios && Platform.OS !== 'ios')).sort((a, b) => (hinge ? Number(!!b.fold) - Number(!!a.fold) : Number(!!a.fold) - Number(!!b.fold)));
+  const insets = useSafeAreaInsets();
+  const list = FEATURES.filter((x) => !(x.ios && Platform.OS !== 'ios') && !(x.android && Platform.OS !== 'android')).sort((a, b) => (hinge ? Number(!!b.fold) - Number(!!a.fold) : Number(!!a.fold) - Number(!!b.fold)));
   return (
     <>
       {round ? (
@@ -1110,7 +1114,8 @@ function FeaturesButton({ round }: { round?: boolean } = {}) {
       )}
       <Modal visible={open} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setOpen(false)}>
         <SafeAreaView edges={['right', 'left']} mode="padding" style={{ flex: 1, backgroundColor: p.BG }}>
-          <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 40 }}>
+          {/* Android's page sheet is full screen: the title sat under the clock on the Pixel (Oliver 22 Dec) */}
+          <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 20 + (Platform.OS === 'android' ? insets.top : 0), paddingBottom: 40 + (Platform.OS === 'android' ? insets.bottom : 0) }}>
             <View style={s.rowBetween}>
               <Text style={[s.title, { fontSize: 24 }]}>What Flights can do</Text>
               <Pressable onPress={() => setOpen(false)} accessibilityRole="button" accessibilityLabel={t('Close')} hitSlop={10} style={s.back}>

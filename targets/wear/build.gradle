@@ -25,6 +25,8 @@ android {
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt")
+            // Play warned on 1.6.3 (22 Dec): native code without debug symbols; ship the symbol table for crash reports
+            ndk { debugSymbolLevel 'SYMBOL_TABLE' }
         }
     }
     buildFeatures { compose true }
