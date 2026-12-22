@@ -104,7 +104,7 @@ export const AWARD_LISTS: {
     short: '3 Keys',
     title: '2026 MICHELIN Guide: 3 Keys',
     officialTotal: 155,
-    note: (n) => `${n} of 155 three-Key hotels, ordered by verified guest score.`,
+    note: (n) => keyNote(n, 155, 'three-Key'),
     sourceUrl: 'https://guide.michelin.com/en/article/travel/all-the-key-hotels-in-the-world-michelin-guide',
   },
   {
@@ -112,7 +112,7 @@ export const AWARD_LISTS: {
     short: '2 Keys',
     title: '2026 MICHELIN Guide: 2 Keys',
     officialTotal: 657,
-    note: (n) => `${n} of 657 two-Key hotels, ordered by verified guest score.`,
+    note: (n) => keyNote(n, 657, 'two-Key'),
     sourceUrl: 'https://guide.michelin.com/en/article/travel/all-the-key-hotels-in-the-world-michelin-guide',
   },
   {
@@ -120,7 +120,7 @@ export const AWARD_LISTS: {
     short: '1 Key',
     title: '2026 MICHELIN Guide: 1 Key',
     officialTotal: 2017,
-    note: (n) => `${n} of 2,017 one-Key hotels, ordered by verified guest score.`,
+    note: (n) => keyNote(n, 2017, 'one-Key'),
     sourceUrl: 'https://guide.michelin.com/en/article/travel/all-the-key-hotels-in-the-world-michelin-guide',
   },
 ];
@@ -236,4 +236,9 @@ export function awardShortLabel(a: AwardLike): string {
 /** The in-app page for that list (app/awards.tsx). */
 export function awardListHref(id: AwardListId): string {
   return `/awards?list=${id}`;
+}
+
+/** "120 of 155 three-Key hotels", or "All 156" once we hold every one (Oliver 22 Dec: it read "156 of 155") */
+function keyNote(n: number, total: number, label: string): string {
+  return n >= total ? `All ${n.toLocaleString('en-GB')} ${label} hotels, ordered by verified guest score.` : `${n} of ${total.toLocaleString('en-GB')} ${label} hotels, ordered by verified guest score.`;
 }

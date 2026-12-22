@@ -827,3 +827,4 @@ Street View: fetch the new list (Google street imagery only, no visitors' indoor
 2026-12-22 18:34 Home tab icon is a house; Flights panels float above the Android taskbar
 2026-12-22 18:42 Android tab bar and rail use Google's Material icons
 2026-12-22 18:50 Every icon uses Google Material on Android and Apple SF Symbols on iPhone; open-screen flight card floats and starts below Android's buttons
+2026-12-22 18:52 Award Lists show a country photo while hotel photos load; Keys lists no longer say 156 of 155

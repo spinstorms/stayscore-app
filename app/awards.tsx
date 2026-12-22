@@ -7,6 +7,9 @@ import { Text } from '../lib/TText';
 import { useThemeColors } from '../lib/theme';
 import { openExternalUrl } from '../lib/api';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
+// a bundled photo of the hotel's country shows at once, and stays if the hotel's own photo can't load (Oliver 22 Dec: on
+// mobile data the Award Lists had empty photo boxes)
+import { regionalPhotoForHotel, regionalPhotoForPlace } from '../lib/regionalPhotos';
 import {
   AWARD_LISTS,
   LALISTE_EXPLAINER,
@@ -58,7 +61,7 @@ export default function AwardListsScreen() {
     return (
       <Pressable accessibilityRole="button" style={[styles.row, card, cols > 1 && { flex: 1, marginHorizontal: 4.5, padding: 14 }]} onPress={() => router.push({ pathname: '/hotel/[id]', params: { id: item.id } })}>
         <Text style={styles.rank}>{rankNum}</Text>
-        <Image source={resolveHotelPhotoSource(item.id, item.thumbnail)} style={[styles.thumb, cols > 1 && { width: 84, height: 84, borderRadius: 14 }]} contentFit="cover" cachePolicy="memory-disk" />
+        <Image source={resolveHotelPhotoSource(item.id, item.thumbnail)} placeholder={regionalPhotoForHotel(item.id) ?? regionalPhotoForPlace(item.country)} placeholderContentFit="cover" style={[styles.thumb, cols > 1 && { width: 84, height: 84, borderRadius: 14 }]} contentFit="cover" cachePolicy="memory-disk" />
         <View style={styles.rowBody}>
           <Text style={[styles.name, ink, item.name.length > 40 && { fontSize: 14 }]} numberOfLines={3}>
             {item.name}
