@@ -10,7 +10,7 @@ import { fmtNum } from '../lib/format';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '../lib/SystemIcon';
 import { Image } from './SafeImage';
-import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Animated, FlatList, PanResponder, PermissionsAndroid, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -720,6 +720,8 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   // doesn't look sliced ("Ratchaprasong" / "96%" cut at the top, Oliver's folded Duo 12 Dec)
   const [cardScrolled, setCardScrolled] = useState(false);
   const [cardLeadH, setCardLeadH] = useState(0);
+  // Next up on its own (0 when there is none)
+  const [cardNextH, setCardNextH] = useState(0);
   const [cardActH, setCardActH] = useState(0);
   // the card's list at its full height: the side panel is only as tall as its content (iPad 13 upright left an empty
   // gap under the stops, QA 12 Dec), the map gets the room below it
@@ -766,7 +768,10 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
       return () => setScreenFocused(false);
     }, [])
   );
-  const midWant = cardHeadH && cardLeadH && cardActH ? cardHeadH + cardLeadH + 8 + cardActH : Math.round(winH * 0.48);
+  // on a small screen the card opens at the trip line, Next up and the actions, so the map shows; the stops are a swipe
+  // up (Oliver 23 Dec, folded Duo: "it takes up all the space")
+  const midLeadH = compactCard && !sideMode && cardNextH > 20 ? cardNextH : cardLeadH;
+  const midWant = cardHeadH && cardLeadH && cardActH ? cardHeadH + midLeadH + 8 + cardActH : Math.round(winH * (compactCard ? 0.34 : 0.48));
   const midH = isTabletop
     ? Math.max(240, Math.round(winH * 0.46) - Math.round(foldGap / 2))
     : Math.max(peekH + 60, Math.min(midWant, Math.round(winH * (compactCard ? 0.6 : 0.62))));
@@ -774,6 +779,12 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   const [pageH, setPageH] = useState(0);
   const fullH = Math.max(landscapePhone ? 160 : 420, Math.round((pageH || winH) - sheetBottomGap - (Math.max(insets.top, 20) + 54)));
   const [sheetSnap, setSheetSnap] = useState<'peek' | 'mid' | 'full'>('mid');
+  // left tall, then off to another tab: small screens come back to the opening height (a hotel page doesn't reset it)
+  const segs = useSegments() as string[];
+  const onOtherTab = segs[0] === '(tabs)' && !!segs[1] && segs[1] !== '(trips)';
+  useEffect(() => {
+    if (onOtherTab && compactCard && !embedded) setSheetSnap('mid');
+  }, [onOtherTab, compactCard, embedded]);
   // the side panel: from level with the search bar to the foot of the page, full height, all of the trip in it
   const topStackY = Math.max(insets.top, 12) + (process.env.EXPO_OS === 'ios' && twoCol ? 62 : twoCol ? 10 : landscapePhone ? 10 : 58);
   const panelLeft = 10 + (embedded ? 0 : railInsets.left);
@@ -2447,15 +2458,22 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
             setCardLeadH((o) => (Math.abs(o - v) < 2 ? o : v));
           }}
         >
-          <NextUpBlock
-            tripId={activeTrip.id}
-            flights={nextUpFlights}
-            schedule={schedule}
-            compact={compactCard}
-            c={cc}
-            onOpenHotel={openHotel}
-            recap={<TripRecapButton trip={activeTrip} meta={activeMeta} schedule={schedule} part="card" />}
-          />
+          <View
+            onLayout={(e) => {
+              const v = Math.round(e.nativeEvent.layout.height);
+              setCardNextH((o) => (Math.abs(o - v) < 2 ? o : v));
+            }}
+          >
+            <NextUpBlock
+              tripId={activeTrip.id}
+              flights={nextUpFlights}
+              schedule={schedule}
+              compact={compactCard}
+              c={cc}
+              onOpenHotel={openHotel}
+              recap={<TripRecapButton trip={activeTrip} meta={activeMeta} schedule={schedule} part="card" />}
+            />
+          </View>
           <View style={{ height: 10 }} />
           {first ? (
             <>
