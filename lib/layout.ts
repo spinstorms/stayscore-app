@@ -1,6 +1,6 @@
 import { requireOptionalNativeModule } from 'expo';
-import { useHinge, type Hinge } from 'expo-hinge';
-import React, { useEffect, useRef, useState } from 'react';
+import { addHingeListener, getHinge, type Hinge } from 'expo-hinge';
+import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Dimensions, Platform, useWindowDimensions, type LayoutChangeEvent, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -197,6 +197,56 @@ export function hingeIsShut(h: { angle?: number; status?: string } | null | unde
 /** 40pt clearance band around the horizontal/vertical fold hinge so controls never sit on the crease. */
 export const FOLD_DIVISION_BAND = 40;
 
+// ---------------------------------------------------------------------------------------------------------------
+// The hinge for LAYOUT (Oliver's Duo, 23 Dec: "takes a few seconds to realise it's an open display and then redraws").
+// The hinge reports every degree or so. expo-hinge's useHinge redrew every screen that asks for the posture on each
+// report: Home redrew in full about 19 times during one unfold, and the new screen size waited its turn behind them.
+// Layout only cares when the angle passes one of the limits used below, so screens hear about those moments only.
+// The angle in the value is the one at the last such moment: for the live angle use expo-hinge's useHinge.
+// ---------------------------------------------------------------------------------------------------------------
+type DirectedHinge = Hinge & { orientation?: string | null };
+/** every angle test in this file and its users; if you compare hinge.angle with a new limit, add it here */
+function hingeKey(h: DirectedHinge | null): string {
+  if (!h) return 'none';
+  const a = h.angle;
+  // under 15 degrees is 'closed' whatever the exact angle; 150 / 160 are Android's tabletop limits
+  const past = [a > 0 && h.status !== 'closed', a >= 15, a > 170, a > 176, a > 190, ...(Platform.OS === 'android' ? [a > 150, a > 160] : [])];
+  return `${h.status}|${h.orientation ?? ''}|${past.map(Number).join('')}`;
+}
+function readHinge(): Hinge | null {
+  try {
+    return getHinge();
+  } catch {
+    return null;
+  }
+}
+let layoutHinge: Hinge | null | undefined;
+let layoutHingeOn = false;
+const layoutHingeListeners = new Set<() => void>();
+function noteHinge(h: Hinge | null) {
+  if (layoutHinge !== undefined && hingeKey(h) === hingeKey(layoutHinge)) return;
+  layoutHinge = h;
+  layoutHingeListeners.forEach((l) => l());
+}
+function subscribeLayoutHinge(l: () => void) {
+  layoutHingeListeners.add(l);
+  if (!layoutHingeOn) {
+    layoutHingeOn = true;
+    addHingeListener((e) => noteHinge(e.hinge));
+    noteHinge(readHinge()); // it may have moved between the first draw and now
+  }
+  return () => {
+    layoutHingeListeners.delete(l);
+  };
+}
+function layoutHingeNow(): Hinge | null {
+  if (layoutHinge === undefined) layoutHinge = readHinge();
+  return layoutHinge;
+}
+function useLayoutHinge(): Hinge | null {
+  return useSyncExternalStore(subscribeLayoutHinge, layoutHingeNow, layoutHingeNow);
+}
+
 /**
  * Unified foldable & iPhone Duo posture hook powered by `expo-hinge` (iOS 27.1+ UIHingeInteraction
  * & Android Jetpack WindowManager FoldingFeature) + `react-native-safe-area-context`.
@@ -217,7 +267,7 @@ export function useFoldablePosture(): {
 } {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const hinge: Hinge | null = useHinge();
+  const hinge = useLayoutHinge();
 
   const verticalBarEdge: VerticalBarEdge =
     insets.left > 40 ? 'left' : insets.right > 40 ? 'right' : null;

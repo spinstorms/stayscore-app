@@ -22,6 +22,7 @@ import { alongRoute, distKm, smoothFlightPath } from '../lib/flightPath';
 import { applyLiveTimes, useLiveFlight } from '../lib/flightStatus';
 import { lightImpact } from '../lib/haptics';
 import { legTimes, useHomeTimeZone } from '../lib/homeTime';
+import { useHinge } from 'expo-hinge';
 import { gravityAlongHinge, useFoldablePosture, useHingeGravity, hingeIsShut } from '../lib/layout';
 import { useScreenReader } from '../lib/screenReader';
 import { onFlightBoard, onFlightBoardPreview, onTryBoardFeature, setFlightBoardOpen, setTravelBoardsOpen } from '../lib/flightBoard';
@@ -483,7 +484,7 @@ function useDemoHotel(): boolean {
 /** "Stand your phone up as a tent" pill with what the hinge and gravity report, so a tent that isn't recognised can be
  * read off the screen. Its own component: gravity updates ~3 times a second and only this pill should redraw. */
 function TentHint({ fold, win }: { fold: ReturnType<typeof useFoldablePosture>; win: { width: number; height: number } }) {
-  const hg = fold.hinge;
+  const hg = useHinge(); // the live angle, for the readout
   const win0 = win;
   const grav = useHingeGravity(Boolean(hg && !hingeIsShut(hg)));
   return (
@@ -916,7 +917,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
   // (fold it back and it goes back towards take-off); the angle when the board opened is "now". About 50° of hinge
   // covers the rest of the flight. "Now" puts it back.
   const foldNow = useFoldablePosture();
-  const hingeAngle = foldNow.hinge?.angle ?? null;
+  const hingeAngle = useHinge()?.angle ?? null; // the live angle: useFoldablePosture only follows the layout limits
   // N139 (Oliver 13 Dec, Pixel Fold): a phone that folds inwards lights its inside screen as soon as it opens a little,
   // so the board ended up inside the tent. On the inside screen, half open, move the board to the outer screen
   // (Android's rear display mode; the system asks to turn the phone round). Once per board, and a rail button.

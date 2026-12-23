@@ -62,7 +62,8 @@ function recompute() {
     masked = h.angle >= PRIVACY_MASK_FROM && h.angle <= PRIVACY_MASK_TO;
   }
   const hidden = preview || (enabled && masked);
-  if (hidden !== snap.hidden || h !== snap.hinge || enabled !== snap.enabled || preview !== snap.preview) {
+  // prices only care whether they are hidden: a new angle on its own redraws nothing
+  if (hidden !== snap.hidden || Boolean(h) !== Boolean(snap.hinge) || enabled !== snap.enabled || preview !== snap.preview) {
     snap = { hidden, hinge: h, enabled, preview };
     listeners.forEach((l) => l());
   }
@@ -103,7 +104,7 @@ const getSnap = () => snap;
 
 /**
  * { hidden } is true while prices and booking references should be masked (phone partly closed, see the thresholds
- * above). Also returns the raw hinge, and whether the feature is switched on.
+ * above). Also returns the hinge (null = none; its angle is not kept live), and whether the feature is switched on.
  */
 export function usePrivacyFold(): Snap {
   return useSyncExternalStore(subscribe, getSnap, getSnap);

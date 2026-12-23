@@ -10,6 +10,7 @@ import { BlurTargetView } from 'expo-blur';
 import { setStatusBarStyle } from 'expo-status-bar';
 import { Easing } from 'react-native';
 import { useAdaptiveLayout } from '../../lib/layout';
+import { useDuoRailAtLaunch } from '../../lib/duoRail';
 import { useThemeColors } from '../../lib/theme';
 import { t as tr } from '../../lib/i18n';
 
@@ -64,6 +65,7 @@ const TAB_TRANSITION_SPEC = {
 };
 
 export default function TabsLayout() {
+  useDuoRailAtLaunch();
   const { isSplitScreen } = useAdaptiveLayout();
   const { colors } = useThemeColors();
 
