@@ -1,5 +1,5 @@
 import { AppleMaps, GoogleMaps } from 'expo-maps';
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { airportByCode, airportCountry } from '../lib/airports';
 import { countryName, flagEmoji } from '../lib/regionFlags';
@@ -14,6 +14,7 @@ import { useLogoPinIcons } from './LogoPinIcons';
  * globe, one line per route, a code on each airport. Follows the year picked in the Passport.
  */
 export default function PassportGlobe({ flights, dark, height, edge }: { flights: FlightItem[]; dark: boolean; height?: number; edge?: boolean }) {
+  const [landscape, setLandscape] = useState<boolean | null>(null);
   const { lines, airports, cam } = useMemo(() => {
     const seen = new Set<string>();
     const lines: { id: string; coordinates: { latitude: number; longitude: number }[] }[] = [];
@@ -54,11 +55,13 @@ export default function PassportGlobe({ flights, dark, height, edge }: { flights
     // centred on itself. Apple Maps drops a region that reaches a pole (it then showed Antarctica, Oliver's phone
     // 14 Dec), so the span always stops 6 degrees short of the nearer pole.
     const cLat = spread > 25 ? Math.max(-25, Math.min(25, lat)) : Math.max(-70, Math.min(70, lat));
-    const widest = Math.log2(360 / Math.min(359, 2 * (84 - Math.abs(cLat))));
+    // A map wider than it is tall (open Duo, iPad on its side): Apple stretches the span sideways to fill it, and past
+    // about 130 degrees it drops the region and shows the Americas (23 Dec, London to Bali). 104 draws the same globe.
+    const widest = Math.log2(360 / Math.min(landscape ? 104 : 359, 2 * (84 - Math.abs(cLat))));
     const want = spread > 25 ? (Platform.OS === 'ios' ? widest : 0.5) : spread > 10 ? 2.5 : 3.5;
     const zoom = Platform.OS === 'ios' ? Math.max(want, widest) : want;
     return { lines, airports: [...ap.entries()], cam: { coordinates: { latitude: cLat, longitude: lng }, zoom } };
-  }, [flights]);
+  }, [flights, landscape]);
 
   // one round flag per country you flew to or from, in the middle of its airports, with the country's name under it
   // (Oliver 15 Dec, from Tripsy's visited-countries globe)
@@ -97,9 +100,9 @@ export default function PassportGlobe({ flights, dark, height, edge }: { flights
     );
   }
   return (
-    <View style={style}>
+    <View style={style} onLayout={(e) => setLandscape(e.nativeEvent.layout.width > e.nativeEvent.layout.height)}>
       {tagFactory}
-      {Platform.OS === 'ios' ? (
+      {Platform.OS === 'ios' && landscape === null ? null : Platform.OS === 'ios' ? (
         <AppleMaps.View
           key={`${cam.zoom}|${lines.map((l) => l.id).join("|")}`}
           style={StyleSheet.absoluteFill}

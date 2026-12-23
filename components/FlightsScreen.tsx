@@ -4,7 +4,7 @@ import { Image as ExpoImage, useImage } from 'expo-image';
 import { router, Stack } from 'expo-router';
 import { DelayChips } from './trips/NextUpBlock';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Animated, BackHandler, Easing, Image, Keyboard, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Alert, Animated, BackHandler, Easing, Image, Keyboard, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text as RawText, TextInput, useWindowDimensions, View } from 'react-native';
 import { addFamilyFlight, loadFamilyFlights, parseFlightDate, removeFamilyFlight } from '../lib/familyFlights';
 import { addFlightToTrip, lookupMyFlight, matchTrip, removeFlightFromTrips, type TripMatch } from '../lib/flightTrips';
 import { airportTown } from '../lib/legSlots';
@@ -18,7 +18,7 @@ import { shareImageFile } from '../lib/shareImage';
 import { useThemeColors } from '../lib/theme';
 import { aircraftName } from '../lib/aircraft';
 import { airlineProgrammeForCode } from '../lib/airlineStatus';
-import { airportByCode, airportTimeZone, formatInZone, searchAirports, type Airport } from '../lib/airports';
+import { airportByCode, airportCountry, airportTimeZone, formatInZone, searchAirports, type Airport } from '../lib/airports';
 import { isDemoLeg, readTripMeta } from '../lib/demoTrip';
 import { setFlightBoardOpen } from '../lib/flightBoard';
 import { FLIGHT_COLORS, flightStatusColor } from '../lib/flightColors';
@@ -27,6 +27,9 @@ import { awayFromHome, legTimes, useHomeTimeZone, type LegTimes } from '../lib/h
 import { lightImpact } from '../lib/haptics';
 import { buildPointsMapLayout } from '../lib/staticRouteMap';
 import { Text } from '../lib/TText';
+import { FLAG_IMAGES } from '../lib/flagImages';
+import { countryName, flagEmoji } from '../lib/regionFlags';
+import { useReduceMotion } from '../lib/reduceMotion';
 import { allTripLegs, baseHotelId, flightLegKey, type TransportLeg, type TripPlanMeta } from '../lib/tripExport';
 import { AirlineBadge } from './AirlineBadge';
 import PassportGlobe from './PassportGlobe';
@@ -963,6 +966,130 @@ function GlowCard({ light, base, deep, children, style }: { light: string; base:
   return <View style={[s.glowCard, { backgroundColor: base, backgroundImage: css, experimental_backgroundImage: css } as never, style]}>{children}</View>;
 }
 
+/** one 0 to 1 run when a card appears; already at 1 when the phone asks for less motion */
+function useArrive(ms: number): Animated.Value {
+  const still = useReduceMotion();
+  const [v] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    if (still) {
+      v.setValue(1);
+      return;
+    }
+    const run = Animated.timing(v, { toValue: 1, duration: ms, easing: Easing.linear, useNativeDriver: true });
+    run.start();
+    return () => run.stop();
+  }, [still, v, ms]);
+  return v;
+}
+
+const FLAP_COLS = 24;
+/** one empty row on top and one empty column each side, clear of the card's round corners, then up to four flights */
+const FLAP_ROWS = 5;
+const FLAP_H = 20;
+const FLAP_GAP = 2;
+const FLAP_ROLL = 'ABCDEFGHIJKLMNOPRSTUVWY0123456789';
+/** an airport departure board across the top of the flight log, spelling out your own flights: time, city, flight number.
+ * The letters roll and settle from left to right as the card appears; below it empty tiles fade out behind the numbers
+ * (Oliver 23 Dec, from Flighty's Passport page: "looked cool"). Only decoration: screen readers skip it. */
+const DepartureBoard = React.memo(function DepartureBoard({ lines }: { lines: string[] }) {
+  const still = useReduceMotion();
+  const [width, setWidth] = useState(0);
+  const [tick, setTick] = useState(0);
+  const last = FLAP_COLS + FLAP_ROWS * 3 + 6;
+  useEffect(() => {
+    if (still || !width) return;
+    const id = setInterval(() => setTick((n) => { if (n >= last) clearInterval(id); return n + 1; }), 45);
+    return () => clearInterval(id);
+  }, [still, width, last]);
+  const w = (width - FLAP_GAP * (FLAP_COLS - 1)) / FLAP_COLS;
+  const letter = (x: number, y: number): string => {
+    const ch = lines[y - 1]?.[x - 1] ?? ' ';
+    if (still || ch === ' ') return ch;
+    const settles = x + y * 3 + 6;
+    if (tick >= settles) return ch;
+    return tick < settles - 9 ? ' ' : FLAP_ROLL[(tick * 7 + x * 5 + y * 11) % FLAP_ROLL.length];
+  };
+  return (
+    <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={StyleSheet.absoluteFill} onLayout={(e) => setWidth(Math.round(e.nativeEvent.layout.width))}>
+      {width
+        ? Array.from({ length: lines.length + 7 }, (_, y) => (
+            <View key={y} style={{ flexDirection: 'row', gap: FLAP_GAP, marginBottom: FLAP_GAP, opacity: y <= lines.length ? 1 : 0.62 - (y - lines.length - 1) * 0.1 }}>
+              {Array.from({ length: FLAP_COLS }, (_c, x) => (
+                <View key={x} style={{ width: w, height: FLAP_H, borderRadius: 3.5, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(60,12,0,0.3)' }}>
+                  {y <= lines.length ? <RawText allowFontScaling={false} style={{ color: '#FFE3CF', fontFamily: MONO, fontSize: Math.min(15, w * 0.95), lineHeight: FLAP_H, fontWeight: '700', includeFontPadding: false }}>{letter(x, y)}</RawText> : null}
+                  {y <= lines.length ? <View style={{ position: 'absolute', left: 0, right: 0, top: FLAP_H / 2 - 0.5, height: 1, backgroundColor: 'rgba(90,24,4,0.55)' }} /> : null}
+                </View>
+              ))}
+            </View>
+          ))
+        : null}
+    </View>
+  );
+});
+
+/** the countries you flew to and from, as round flags */
+function FlagRow({ isos }: { isos: string[] }) {
+  const { s } = useFS();
+  const shown = isos.slice(0, isos.length > 6 ? 5 : 6);
+  const more = isos.length - shown.length;
+  return (
+    <View style={s.flagRow}>
+      <View accessible accessibilityLabel={isos.map(countryName).join(', ')} style={{ flexDirection: 'row', gap: 6 }}>
+        {shown.map((iso) => (
+          <View key={iso} style={s.flagRing}>
+            {FLAG_IMAGES[iso] ? <Image source={{ uri: FLAG_IMAGES[iso] }} style={{ width: 26, height: 26, borderRadius: 13 }} /> : <RawText allowFontScaling={false} style={{ fontSize: 18 }}>{flagEmoji(iso)}</RawText>}
+          </View>
+        ))}
+        {more > 0 ? (
+          <View style={[s.flagRing, { backgroundColor: 'rgba(60,12,0,0.45)' }]}>
+            <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '800' }}>+{more}</Text>
+          </View>
+        ) : null}
+      </View>
+      <Text style={s.flagBrand}>StayOdds</Text>
+    </View>
+  );
+}
+
+/** the longest flight drawn as an arc; the plane takes off along it as the card appears and stays at the top */
+function LongArc({ from, to }: { from: string; to: string }) {
+  const { s } = useFS();
+  const go = useArrive(1500);
+  const w = 118;
+  const base = 52;
+  const at = (k: number) => ({ x: 6 + (w - 12) * k, y: base - 4 * 42 * k * (1 - k) });
+  const steps = [0, 0.1, 0.2, 0.3, 0.4, 0.5];
+  const ease = Easing.out(Easing.cubic);
+  const ks = steps.map((q) => 0.5 * ease(q * 2));
+  const tilt = (k: number) => `${(Math.atan2(-4 * 42 * (1 - 2 * k), w - 12) * 180) / Math.PI}deg`;
+  const range = steps.map((q) => q * 2);
+  return (
+    <View pointerEvents="none" style={{ width: w, height: base + 26 }}>
+      {Array.from({ length: 19 }, (_, i) => {
+        const d = at((i + 1) / 20);
+        return <View key={i} style={{ position: 'absolute', left: d.x - 1.5, top: d.y - 1.5, width: 3, height: 3, borderRadius: 1.5, backgroundColor: 'rgba(214,226,255,0.6)' }} />;
+      })}
+      {[at(0), at(1)].map((d, i) => (
+        <View key={i} style={{ position: 'absolute', left: d.x - 5, top: d.y - 5, width: 10, height: 10, borderRadius: 5, backgroundColor: '#FFFFFF' }} />
+      ))}
+      <Animated.View
+        style={{
+          position: 'absolute', left: -14, top: -14, width: 28, height: 28, borderRadius: 14, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center',
+          transform: [
+            { translateX: go.interpolate({ inputRange: range, outputRange: ks.map((k) => at(k).x) }) },
+            { translateY: go.interpolate({ inputRange: range, outputRange: ks.map((k) => at(k).y) }) },
+            { rotate: go.interpolate({ inputRange: range, outputRange: ks.map(tilt) }) },
+          ],
+        }}
+      >
+        <Ionicons name="airplane" size={16} color="#223C8C" />
+      </Animated.View>
+      <Text style={[s.longCode, { left: 0 }]}>{from}</Text>
+      <Text style={[s.longCode, { right: 0 }]}>{to}</Text>
+    </View>
+  );
+}
+
 const EARTH_MI = 24901;
 function airlineOf(leg: TransportLeg): string {
   return ((leg.carrier || '').toUpperCase().match(/^[A-Z0-9]{2}(?=\s?\d)/)?.[0] ?? (leg.carrier || '').toUpperCase().slice(0, 2)) || '';
@@ -986,12 +1113,16 @@ function LogCard({ list, year, now }: { list: FlightItem[]; year: number | 'all'
   const airlines = new Set(sel.map((f) => airlineOf(f.leg)).filter(Boolean)).size;
   const laps = miles / EARTH_MI;
   const shot = useRef<React.ComponentRef<typeof ViewShot>>(null);
-  // the airports in the order you flew them, like a stamp strip: LHR ✈ BKK ✈ DPS
-  const route: string[] = [];
-  for (const f of sel) {
-    if (route[route.length - 1] !== f.leg.fromCode) route.push(f.leg.fromCode || '');
-    route.push(f.leg.toCode || '');
-  }
+  const countries = [...new Set(sel.flatMap((f) => [airportCountry(f.leg.fromCode), airportCountry(f.leg.toCode)]).filter((c): c is string => !!c))];
+  // the board's lines, in columns: 10:40 TROMSO    BA612. The next flights, or the last ones once they are all flown
+  const nextUp = sel.findIndex((f) => f.dep > now);
+  const first = Math.max(0, Math.min(nextUp < 0 ? sel.length : nextUp, sel.length - (FLAP_ROWS - 1)));
+  const board = sel.slice(first, first + FLAP_ROWS - 1).map((f) => {
+    const code = (f.leg.toCode || '').toUpperCase();
+    const town = placeName(airportTown(code), airportByCode(code)?.name, code).toUpperCase();
+    return `${clock(f.dep, f.leg.fromCode || undefined)} ${(town.length > 9 ? code : town).padEnd(9)} ${(f.leg.carrier || '').toUpperCase().replace(/\s+/g, '').slice(0, 6)}`;
+  });
+  if (!board.length) board.push('NO FLIGHTS YET');
   const share = async () => {
     lightImpact();
     try {
@@ -1004,9 +1135,8 @@ function LogCard({ list, year, now }: { list: FlightItem[]; year: number | 'all'
   return (
     <ViewShot ref={shot} options={{ format: 'png', quality: 1 }}>
     <GlowCard light="#D9662E" base="#B2420F" deep="#64190A">
-      <Text style={s.logRoute} numberOfLines={1}>
-        {route.filter(Boolean).join('  ✈  ')}
-      </Text>
+      <DepartureBoard key={`${year}`} lines={board} />
+      <View style={{ height: Math.min(FLAP_ROWS, board.length + 1) * (FLAP_H + FLAP_GAP) - 6 }} />
       <View style={s.rowBetween}>
         <Text style={s.logTitle}>{year === 'all' ? 'ALL-TIME' : year} FLIGHT LOG</Text>
         <Pressable onPress={share} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('Share your flight log')}>
@@ -1044,7 +1174,7 @@ function LogCard({ list, year, now }: { list: FlightItem[]; year: number | 'all'
           <Text style={s.logMid}>{airlines}</Text>
         </View>
       </View>
-      <Text style={s.logFoot}>STAYODDS · {sel.length} FLIGHTS · {airports} AIRPORTS</Text>
+      <FlagRow isos={countries} />
     </GlowCard>
     </ViewShot>
   );
@@ -1060,10 +1190,15 @@ function LongestCard({ list, year, onOpen }: { list: FlightItem[]; year: number 
   return (
     <Pressable onPress={() => onOpen(top.key)} accessibilityRole="button">
       <GlowCard light="#3F62CF" base="#223C8C" deep="#0D1740">
-        <Text style={s.logBigger}>{hm(top.arr - top.dep)}</Text>
-        <Text style={s.longTitle}>your longest flight</Text>
+        <View style={[s.rowBetween, { alignItems: 'flex-start', gap: 12 }]}>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={s.logBigger} numberOfLines={1} adjustsFontSizeToFit>{hm(top.arr - top.dep)}</Text>
+            <Text style={s.longTitle}>your longest flight</Text>
+          </View>
+          <LongArc key={top.key} from={top.leg.fromCode || ''} to={top.leg.toCode || ''} />
+        </View>
         <Text style={s.longNote} numberOfLines={1}>
-          {[`${top.leg.fromCode} → ${top.leg.toCode}`, (top.leg.carrier || '').toUpperCase(), mi ? `${mi.toLocaleString('en-GB')} mi` : null].filter(Boolean).join(' · ')}
+          {[(top.leg.carrier || '').toUpperCase(), mi ? `${mi.toLocaleString('en-GB')} mi` : null].filter(Boolean).join(' · ')}
         </Text>
         <View style={s.longBtn}>
           <Text style={s.longBtnText}>Show this flight</Text>
@@ -2214,7 +2349,7 @@ export default function FlightsScreen({ openCarrier, openDate, openTab }: { open
   );
 
   const log = list.length ? (
-    <View style={{ gap: 12, marginTop: 18 }}>
+    <View style={{ gap: 12, marginTop: 4 }}>
       <YearChips years={years} year={year} onPick={setYearPick} />
       <LogCard list={list} year={year} now={now} />
       <LongestCard list={list} year={year} onOpen={(k) => { setPick(k); setTab('flights'); if (!WEB) { showCard(true); } }} />
@@ -2621,8 +2756,10 @@ function mk(p: Pal) {
   segBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, paddingVertical: 10, borderRadius: 11 },
   segOn: { backgroundColor: p.CARD, shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } },
   segText: { color: p.SUB, fontSize: 14, fontWeight: '600' },
-  logRoute: { color: 'rgba(255,255,255,0.7)', fontSize: 11.5, fontWeight: '900', letterSpacing: 1, marginBottom: 10 },
-  logFoot: { color: 'rgba(255,255,255,0.55)', fontSize: 10.5, fontWeight: '900', letterSpacing: 1.4, marginTop: 18, fontFamily: MONO },
+  flagRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 18 },
+  flagRing: { width: 30, height: 30, borderRadius: 15, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  flagBrand: { color: 'rgba(255,255,255,0.85)', fontSize: 14, fontWeight: '800' },
+  longCode: { position: 'absolute', bottom: 0, color: '#FFFFFF', fontSize: 13, fontWeight: '800' },
   tagPill: { alignSelf: 'flex-start', borderWidth: 1.5, borderColor: '#FCD34D', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 },
   tagText: { color: '#FCD34D', fontSize: 11, fontWeight: '900', letterSpacing: 1 },
   until: { width: 58, alignItems: 'center', justifyContent: 'center' },

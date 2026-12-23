@@ -127,7 +127,7 @@ export function tidyAllLegSlots<T extends Record<string, TripPlanMeta>>(all: T, 
  * The place name of an airport for a weather card: "Warsaw Chopin" is Warsaw, "London Heathrow" is London.
  * Cities of more than one word are kept whole.
  */
-const MULTI = ['New York', 'Los Angeles', 'San Francisco', 'San Diego', 'San Jose', 'Las Vegas', 'Hong Kong', 'Kuala Lumpur', 'Abu Dhabi', 'Rio de Janeiro', 'Sao Paulo', 'São Paulo', 'Buenos Aires', 'Mexico City', 'Cape Town', 'Tel Aviv', 'Ho Chi Minh', 'Salt Lake City', 'St Petersburg', 'Saint Petersburg', 'Palma de Mallorca', 'Gran Canaria', 'Santo Domingo', 'Punta Cana', 'Kota Kinabalu', 'Le Mans', 'La Palma', 'Las Palmas', 'Santa Cruz', 'Phu Quoc', 'Koh Samui', 'Ko Samui', 'Chiang Mai', 'Port Louis', 'Dar es Salaam', 'Addis Ababa'];
+const MULTI = ['New York', 'Los Angeles', 'San Francisco', 'San Diego', 'San Jose', 'Las Vegas', 'Hong Kong', 'Kuala Lumpur', 'Abu Dhabi', 'Rio de Janeiro', 'Sao Paulo', 'São Paulo', 'Buenos Aires', 'Mexico City', 'Cape Town', 'Tel Aviv', 'Ho Chi Minh', 'Salt Lake City', 'St Petersburg', 'Saint Petersburg', 'Palma de Mallorca', 'Gran Canaria', 'Santo Domingo', 'Punta Cana', 'Kota Kinabalu', 'Le Mans', 'La Palma', 'Las Palmas', 'Santa Cruz', 'Phu Quoc', 'Koh Samui', 'Ko Samui', 'Chiang Mai', 'Port Louis', 'Dar es Salaam', 'Addis Ababa', 'Labuan Bajo'];
 export function airportTown(code?: string): string {
   const a = airportByCode(code);
   if (!a) return (code || '').toUpperCase();
