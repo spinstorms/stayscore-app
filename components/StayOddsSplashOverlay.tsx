@@ -1,7 +1,7 @@
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Image, Pressable, StyleSheet, View, AccessibilityInfo, useWindowDimensions } from 'react-native';
-import { setSplashVisible } from '../lib/splashState';
+import { markSplash, setSplashVisible } from '../lib/splashState';
 import * as SplashScreen from 'expo-splash-screen';
 
 // Keep the native key splash up until this overlay has painted: the native splash used to go as soon as the first
@@ -95,7 +95,10 @@ export function StayOddsSplashOverlay() {
   // Dec 2026: it ran behind the held native splash and everything faded out together)
   const [live, setLive] = useState(false);
   const goLive = useRef(() => {
-    void hideNativeSplash().then(() => setLive(true));
+    void hideNativeSplash().then(() => {
+      setLive(true);
+      markSplash('keyGone');
+    });
   }).current;
   useEffect(() => {
     const id = setTimeout(goLive, 4000);
@@ -177,6 +180,7 @@ export function StayOddsSplashOverlay() {
   // the screens behind keep a light status bar on the navy splash until it goes (lib/splashState)
   useEffect(() => {
     setSplashVisible(!ready);
+    if (ready) markSplash('leaving');
   }, [ready]);
 
   useEffect(() => {

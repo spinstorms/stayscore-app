@@ -80,8 +80,9 @@ export function UpdateReadyBanner() {
   }, []);
 
   if (!Updates.isEnabled || !isUpdatePending || hidden) return null;
+  // clear of the side the Duo keeps for its camera and clock: they covered Restart while folded (23 Dec)
   return (
-    <View pointerEvents="box-none" style={[styles.wrap, { top: insets.top + 8 }]}>
+    <View pointerEvents="box-none" style={[styles.wrap, { top: insets.top + 8, left: insets.left + 12, right: insets.right + 12 }]}>
       <View style={[styles.bar, Platform.OS === 'android' ? styles.android : styles.ios]} accessibilityRole="alert">
         <Ionicons name="sparkles" size={16} color="#FF8B5E" />
         <Text style={styles.text} numberOfLines={2}>
@@ -107,7 +108,7 @@ export function UpdateReadyBanner() {
 }
 
 const styles = StyleSheet.create({
-  wrap: { position: 'absolute', left: 12, right: 12, alignItems: 'center', zIndex: 1000, elevation: 1000 },
+  wrap: { position: 'absolute', alignItems: 'center', zIndex: 1000, elevation: 1000 },
   bar: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -15,6 +15,33 @@ export function setSplashVisible(v: boolean) {
   listeners.forEach((l) => l(v));
 }
 
+type SplashMoment = 'keyGone' | 'leaving';
+const passed = new Set<SplashMoment>();
+const waiting = new Map<() => void, SplashMoment>();
+
+/** 'keyGone': the native key splash has gone and our splash is showing. 'leaving': our splash starts to fade. */
+export function markSplash(moment: SplashMoment) {
+  if (passed.has(moment)) return;
+  passed.add(moment);
+  [...waiting].forEach(([run, m]) => {
+    if (m !== moment) return;
+    waiting.delete(run);
+    run();
+  });
+}
+
+/** Runs once at that moment of the splash, or straight away if it has passed. Returns a way to cancel. */
+export function whenSplash(moment: SplashMoment, run: () => void): () => void {
+  if (passed.has(moment)) {
+    run();
+    return () => undefined;
+  }
+  waiting.set(run, moment);
+  return () => {
+    waiting.delete(run);
+  };
+}
+
 export function useSplashVisible(): boolean {
   const [v, setV] = useState(visible);
   useEffect(() => {
