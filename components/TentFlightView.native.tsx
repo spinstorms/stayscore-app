@@ -23,6 +23,7 @@ import { applyLiveTimes, useLiveFlight } from '../lib/flightStatus';
 import { lightImpact } from '../lib/haptics';
 import { legTimes, useHomeTimeZone } from '../lib/homeTime';
 import { gravityAlongHinge, useFoldablePosture, useHingeGravity, hingeIsShut } from '../lib/layout';
+import { useScreenReader } from '../lib/screenReader';
 import { onFlightBoard, onFlightBoardPreview, onTryBoardFeature, setFlightBoardOpen, setTravelBoardsOpen } from '../lib/flightBoard';
 import { computeStayOdds } from '../lib/scoring';
 import { useStayOdds } from '../lib/store';
@@ -988,6 +989,8 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
   // buttons, the Boards | Journal switch, the shortcut pills and the time dial go after a few seconds without a touch and
   // the strip and the hotel stay; any tap brings everything back. Before take-off and after landing nothing hides.
   const [calm, setCalm] = useState(false);
+  // with VoiceOver or TalkBack on nothing hides: a screen reader can't tap a button that has gone, Close included
+  const reader = useScreenReader();
   const calmTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const wake = () => {
     setCalm(false);
@@ -1105,7 +1108,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
   // looking along the flight (the hinge, or - and +) keeps the board calm too: the pill at the top says where you'll be
   // (Oliver 23 Dec, his Duo: "when you start scrolling ... the information comes back up, taking up all the space")
   const looking = Math.abs(lookMs) >= 60000;
-  const quiet = calm && stage === 'air' && !taxi && !sheet && !askSleep;
+  const quiet = calm && !reader && stage === 'air' && !taxi && !sheet && !askSleep;
   // in the air the map is framed for the calm board and stays put when the controls come and go over it (his Bangkok pin
   // was under the strip: room was kept for buttons that had faded)
   const calmStrip = useRef(0);
@@ -1342,7 +1345,10 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
   const railTop = insets.top + 10 + swOff;
   const railBottom = win.height - (stripH || win.height * 0.3) - fadeH - 40;
   const railRight = insets.left + 10 + railWidth(flightRail, railTop, railBottom) + 10;
+  // the Duo's clock column only takes the top of its edge, so the strip along the foot runs under it to the corner; everywhere
+  // else (a phone on its side: camera one end, Android's navigation buttons the other) each end keeps its own space
   const sidePad = Math.max(18, insets.left + 14);
+  const sidePadR = Platform.OS === 'ios' && insets.left < 20 ? 18 : Math.max(18, insets.right + 14);
   const driveMin = stay && to ? Math.max(5, Math.round(((distKm({ lat: to.lat, lng: to.lng }, { lat: stay.lat, lng: stay.lng }) * 1.25) / 60) * 12) * 5) : null;
   type Fact = { k: string; v: string; dim?: boolean; hl?: boolean; hotel?: Hotel; onPress?: () => void };
   // the hotel you're flying to, with its logo and StayOdds %, first in the row at every stage: StayOdds' own touch
@@ -1550,7 +1556,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
           <Fade height={fadeH + 4} />
         </View>
         <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 4, bottom: 0, backgroundColor: 'rgb(5,5,6)' }} />
-        <View style={{ flexDirection: 'row', alignItems: 'flex-end', paddingHorizontal: sidePad }} pointerEvents="none">
+        <View style={{ flexDirection: 'row', alignItems: 'flex-end', paddingLeft: sidePad, paddingRight: sidePadR }} pointerEvents="none">
           <View style={{ minWidth: 80 }}>
             <Text style={{ color: '#FFFFFF', fontSize: codeSize, fontWeight: '800', letterSpacing: -0.5 }}>{leg.fromCode || ''}</Text>
             <Text style={{ fontSize: timeSize, fontWeight: '700', fontVariant: ['tabular-nums'], color: flightColor }}>{depClock || '--:--'}</Text>
@@ -1569,10 +1575,10 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
             <Text style={{ fontSize: timeSize, fontWeight: '700', fontVariant: ['tabular-nums'], color: flightColor }}>{arrClock || '--:--'}</Text>
           </View>
         </View>
-        <View style={{ marginHorizontal: sidePad, marginTop: short ? 4 : 10, marginBottom: short ? 6 : 14 }} pointerEvents="none">
+        <View style={{ marginLeft: sidePad, marginRight: sidePadR, marginTop: short ? 4 : 10, marginBottom: short ? 6 : 14 }} pointerEvents="none">
           <ProfileCurve progress={progress} stage={stage} h={short ? 18 : 34} color={flightColor} />
         </View>
-        <View style={{ flexDirection: 'row', justifyContent: 'center', paddingHorizontal: sidePad }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'center', paddingLeft: sidePad, paddingRight: sidePadR }}>
           {facts.map((x, i) => (
             <Pressable
               key={x.k}
@@ -1596,7 +1602,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
           ))}
         </View>
         {jetLine && !quiet ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, marginTop: short ? 5 : 10, paddingHorizontal: sidePad }} pointerEvents="none">
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, marginTop: short ? 5 : 10, paddingLeft: sidePad, paddingRight: sidePadR }} pointerEvents="none">
             {/* two lines at a readable size rather than one line shrunk to nothing (Oliver 11 Dec, iPhone 17 Pro Max) */}
             <Ionicons name="moon" size={Math.max(15, factSize * 0.55)} color={SUB} />
             <Text style={{ color: SUB, fontSize: Math.max(14, factSize * 0.55), lineHeight: Math.max(14, factSize * 0.55) * 1.3, fontWeight: '600', flexShrink: 1, textAlign: 'center' }} numberOfLines={short ? 1 : 2} adjustsFontSizeToFit={short} minimumFontScale={0.85}>{jetLine}</Text>
@@ -1632,7 +1638,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
       ) : arrival ? (
         <View style={{ position: 'absolute', left: 0, right: 0, bottom: stripH + 10 }} pointerEvents="box-none">
           {/* the row starts right of the control column, which it ran under ("Type C, F" cut at the edge, Oliver's Duo 12 Dec) */}
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingLeft: insets.left + 72, paddingRight: sidePad, flexGrow: 1, justifyContent: 'center' }}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingLeft: insets.left + 72, paddingRight: sidePadR, flexGrow: 1, justifyContent: 'center' }}>
             {([
               { i: 'flag', t: `Welcome to ${arrival.country}` },
               { i: 'cellular', t: `eSIM, or ${arrival.sim}`, k: 'esim' },
@@ -1895,12 +1901,14 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode, atH
   const placeW = (() => {
     const base = wide ? 150 : 128;
     const n = Math.max(1, list.length);
-    const room = win.width - 2 * Math.max(18, insets.left + 14) - 8 * (n - 1) - insets.right;
+    const room = win.width - Math.max(18, insets.left + 14) - Math.max(18, insets.right + 14) - 8 * (n - 1);
     const share = Math.floor(room / n);
     // one or two places: bigger cards across the band instead of one small card and empty black
     return share > base ? Math.min(n <= 2 ? 380 : 300, share) : base;
   })();
+  // each end its own margin, as on the flight strip
   const padX = Math.max(18, insets.left + 14);
+  const padR = Platform.OS === 'ios' && insets.left < 20 ? 18 : Math.max(18, insets.right + 14);
   // a short screen (the Duo's tent is ~460 pt a half) keeps the cards low so the map gets well over half
   const placeH = Math.round(Math.max(wide ? 92 : 100, Math.min(Hm < 1000 && wide ? 104 : 150, placeW * 0.6)));
   return (
@@ -2002,11 +2010,11 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode, atH
         <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 40, bottom: 0, backgroundColor: 'rgb(5,5,6)' }} />
         {/* compact, so the map keeps most of the tent (Oliver 12 Dec: "the bottom panel takes too much of the screen"):
             the title on one line, then ONE sideways row of chips (phrases, weather, the board's actions), then the cards */}
-        <Text style={{ color: '#FFFFFF', fontSize: 21, fontWeight: '800', paddingHorizontal: padX, marginBottom: 8 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+        <Text style={{ color: '#FFFFFF', fontSize: 21, fontWeight: '800', paddingLeft: padX, paddingRight: padR, marginBottom: 8 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
           {atHotelArea ? `Around you in ${stay.location || 'town'}` : `Around your hotel in ${stay.location || 'town'}`}
           {atHotelArea ? <Text style={{ color: SUB, fontSize: 14, fontWeight: '600' }}>{fromHotelKm < 0.05 ? '  ·  At your hotel' : `  ·  ${fmtKm(fromHotelKm)} from your hotel`}</Text> : null}
         </Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginBottom: 10 }} contentContainerStyle={{ alignItems: 'center', gap: 10, paddingHorizontal: padX }}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginBottom: 10 }} contentContainerStyle={{ alignItems: 'center', gap: 10, paddingLeft: padX, paddingRight: padR }}>
           {phrasesLang(stay.country) ? <PhrasesPill lang={phrasesLang(stay.country)!} onPress={() => setPhrases(true)} /> : null}
           {wx ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -2030,7 +2038,7 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode, atH
               ))
             : null}
         </ScrollView>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: padX }}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingLeft: padX, paddingRight: padR }}>
           {list.map((p, i) => (
             <Pressable key={p.id} onPress={() => { lightImpact(); directionsToPlace(p); }} accessibilityRole="button" accessibilityLabel={`${p.name}, ${fmtKm(p.km)}. Directions`} style={{ width: placeW, height: placeH, borderRadius: 14, overflow: 'hidden', backgroundColor: '#2A221D' }}>
               <ExpoImage source={{ uri: p.photo }} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
@@ -2049,7 +2057,7 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode, atH
           ))}
         </ScrollView>
         {food.length ? (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 8, flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: padX }}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 8, flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingLeft: padX, paddingRight: padR }}>
             {food.map((p) => (
               <Pressable
                 key={p.id}

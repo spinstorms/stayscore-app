@@ -3,7 +3,7 @@ import { Ionicons } from '../lib/SystemIcon';
 import { Image as ExpoImage, useImage } from 'expo-image';
 import { router, Stack } from 'expo-router';
 import { DelayChips } from './trips/NextUpBlock';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Animated, BackHandler, Easing, Image, Keyboard, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { addFamilyFlight, loadFamilyFlights, parseFlightDate, removeFamilyFlight } from '../lib/familyFlights';
 import { addFlightToTrip, lookupMyFlight, matchTrip, removeFlightFromTrips, type TripMatch } from '../lib/flightTrips';
@@ -1922,6 +1922,8 @@ export default function FlightsScreen({ openCarrier, openDate, openTab }: { open
   // iPhone Duo: the status bar runs down one side. Like Flighty's map, the flight card runs right up to that edge
   // and starts just under the clock and signal, instead of leaving an empty strip (Oliver 13 Dec)
   const sideBar = insets.right > 40 ? insets.right : 0;
+  // the same column whichever edge it is on, for the choices that only ask whether there is one
+  const sideCol = Math.max(insets.left, insets.right) > 40 ? Math.max(insets.left, insets.right) : 0;
   const { width: winW, height: winH } = useWindowDimensions();
   const home = useHomeTimeZone();
   const [flights, setFlights] = useState<FlightItem[] | null>(null);
@@ -2100,9 +2102,34 @@ export default function FlightsScreen({ openCarrier, openDate, openTab }: { open
   // wide screens (the open Duo, iPad, Fold, landscape): two columns that use the whole width (Oliver 13 Dec: "a huge
   // amount of black space at the side ... a waste of space")
   const wide = avail >= 820;
+  const cardTop = Math.round(winH * 0.5);
+  const listTop = wide ? top + 10 + (IOS && !sideCol ? 48 : 0) : Math.round(winH * 0.4);
+  // where the cards rest: open screens push the flight card down to cardTop; narrow ones can go low, about two thirds down
+  const wideRest = wide ? Math.max(0, cardTop - listTop) : 0;
+  const lowRest = wide ? 0 : Math.max(0, Math.round(winH * 0.64 - listTop));
+  // folding or unfolding puts the card back at its opening height: it came out of a fold full height, over the route
+  // (Oliver 23 Dec, Duo and Android folds)
+  const wasWide = useRef<boolean | null>(null);
+  const cardScroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  useLayoutEffect(() => {
+    const turned = wasWide.current !== wide;
+    const moved = wideMax.current !== wideRest;
+    wasWide.current = wide;
+    wideMax.current = wideRest;
+    peekRef.current = lowRest;
+    if (turned) {
+      wideY.stopAnimation();
+      sheetY.stopAnimation();
+      wideY.setValue(wideRest);
+      sheetY.setValue(cardOpen ? lowRest : 0);
+      drag.setValue(0);
+      cardScroll.current?.scrollTo({ y: 0, animated: false });
+      cardAtTop.current = true;
+    } else if (moved && !wideUp) wideY.setValue(wideRest);
+  }, [wide, wideRest, lowRest, cardOpen, wideUp, wideY, sheetY, drag]);
   // folded iPhone Duo: our own rail inside the sheet's right margin, riding with it, instead of the system's header Back
   // and bottom toolbar, which stayed put while the sheet moved (Oliver 20 Dec, from Flighty)
-  const duoRail = IOS && !WEB && !!sideBar && !wide;
+  const duoRail = IOS && !WEB && !!sideCol && !wide;
   const pad = 16;
   const leftW = wide ? Math.round(Math.min(500, Math.max(360, avail * 0.42))) : avail - pad * 2;
   const rightW = wide ? avail - leftW - pad * 3 + sideBar : avail - pad * 2;
@@ -2253,7 +2280,6 @@ export default function FlightsScreen({ openCarrier, openDate, openTab }: { open
   const heroColor = flightStatusColor(delayOf(heroLive), heroLive?.flightStatus === 'cancelled');
   const panelX = rail.left + pad;
   const rightX = panelX + leftW + pad;
-  const cardTop = Math.round(winH * 0.5);
   // the panels run nearly to the bottom edge, like the trip planner's card (Oliver 14 Dec: space left below them)
   // Android draws under the taskbar, so the panels stop above it with a gap and show their bottom corners, floating
   // like the trip planner's card (Oliver 22 Dec, open Pixel: they looked fixed to the bottom of the screen)
@@ -2276,30 +2302,27 @@ export default function FlightsScreen({ openCarrier, openDate, openTab }: { open
     // it and the rail in its own column on the right ("I wanted the card to be thin, like on the trip planner")
     // the trip planner's card, folded (Oliver 14 Dec: "copy the exact design of the trip planner"): about 700 of the
     // 905 points wide, from 40% of the way down to about 65 points above the bottom, the rail in the column beside it
-    const listTop = wide ? top + 10 + (IOS && !sideBar ? 48 : 0) : Math.round(winH * 0.4);
-    const listX = wide ? panelX : 11;
+    // Android on its side: the navigation buttons or the camera take one edge, so each side keeps its own space there (the
+    // Duo's card runs under its clock column on purpose, see sideBar)
+    const edgeL = IOS ? 0 : insets.left;
+    const edgeR = IOS ? 0 : insets.right;
+    const listX = wide ? panelX : 11 + edgeL;
     // narrow, like Flighty folded: the panel runs nearly edge to edge and the rail's buttons sit in a gutter inside its
     // right side, which the text stays out of, so nothing overlaps until the card is dragged (Oliver 14 Dec)
-    const panelW = wide ? leftW : winW - 22;
+    const panelW = wide ? leftW : winW - 22 - edgeL - edgeR;
     // iPhone: only the Duo (status bar down one side) puts the toolbar's buttons in a column on the right; every other
     // iPhone has them along the bottom, so a gutter there left an empty strip down the list and card (15 Dec, iPhone 17 Pro)
     // Android's buttons sit in a row along the top, so no strip there either: it cut the card's text short ("On time ·
     // now U...", "TG917 · FRI ...") on Oliver's phone (20 Dec)
-    const gutter = wide ? 0 : IOS ? (sideBar ? 58 : 0) : 0;
-    // the low resting place: the panel's top about two thirds of the way down
-    peekRef.current = wide ? 0 : Math.max(0, Math.round(winH * 0.64 - listTop));
-    const cardX = wide ? rightX : 11;
+    const gutter = wide ? 0 : IOS ? (sideCol ? 58 : 0) : 0;
+    const cardX = wide ? rightX : 11 + edgeL;
     // open Duo: the card stops short of the clock and button column on the right, so dragged right up it never runs
     // under them (Oliver 20 Dec)
-    const cardW = wide ? winW - rightX - (sideBar ? sideBar + 6 : pad) : panelW;
+    const cardW = wide ? winW - rightX - (sideBar && IOS ? sideBar + 6 : pad + insets.right) : panelW;
     // open screens: the card's box starts at the list's top and rests pushed down to cardTop
     // Android's round buttons sit along the top right, so on open screens the card starts below them, not under them
     // (Oliver 22 Dec: they covered the airline logo and the X)
     const cardY = !IOS && wide ? Math.max(listTop, insets.top + 12 + 52 + 12) : listTop;
-    if (wideMax.current !== (wide ? Math.max(0, cardTop - listTop) : 0)) {
-      wideMax.current = wide ? Math.max(0, cardTop - listTop) : 0;
-      if (!wideUp) wideY.setValue(wideMax.current);
-    }
     // the open part of the screen the route or globe should sit in
     const openX = wide ? rightX : 0;
     const openW = wide ? winW - rightX : winW;
@@ -2403,7 +2426,7 @@ export default function FlightsScreen({ openCarrier, openDate, openTab }: { open
         <Animated.View style={{ position: 'absolute', left: globeOnly && mapLeft > 0 ? 0 : mapLeft, top: mapTop as never, width: globeOnly && mapLeft > 0 ? winW + 2 * mapLeft : winW, height: mapH, backgroundColor: IOS && wide && !flatRoute ? 'transparent' : '#000' }}>
           {/* Oliver's Duo 14 Dec, 20:15 ("the globe still has a crop on the side"): zoomed in, the globe is bigger than
               the moved map and was cut where it ends; with a card open the map now runs past every edge of the screen */}
-          {backMap(box, mapH, wide ? 0 : 14, Math.round(mapH / 2 - (listTop + peekRef.current) / 2), IOS && wide && !flatRoute && !globeOnly ? { x: Math.abs(mapLeft), y: 0 } : undefined)}
+          {backMap(box, mapH, wide ? 0 : 14, Math.round(mapH / 2 - (listTop + lowRest) / 2), IOS && wide && !flatRoute && !globeOnly ? { x: Math.abs(mapLeft), y: 0 } : undefined)}
         </Animated.View>
         {/* the list floats over the map, like the trip planner's card */}
         <Animated.View pointerEvents={cardOpen && !wide ? 'none' : 'auto'} style={[s.panel, sheet, wide ? { position: 'absolute', left: listX, top: listTop, maxHeight: winH - listTop - sheetBottom, width: panelW } : { position: 'absolute', left: listX, top: listTop, bottom: sheetBottom, width: panelW }, wide ? null : { opacity: slide.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 0, 0] }), transform: [{ translateY: sheetY }] }]}>
@@ -2450,7 +2473,7 @@ export default function FlightsScreen({ openCarrier, openDate, openTab }: { open
             </View>
             {/* the X sits in the card's own top row, beside the airline logo, so no empty strip above it (Oliver 22 Dec: "a lot
                 of space ... a blank space which could be used"); the folded Duo keeps its X in the rail */}
-            <ScrollView scrollEnabled={!wide || wideUp} showsVerticalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e) => (cardAtTop.current = e.nativeEvent.contentOffset.y <= 2)}>
+            <ScrollView ref={cardScroll} scrollEnabled={!wide || wideUp} showsVerticalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e) => (cardAtTop.current = e.nativeEvent.contentOffset.y <= 2)}>
               <View {...(wide ? widePan : sheetPan).panHandlers}>
                 <HeroCard key={hero.key} f={hero} onRemoved={load} width={cardW - gutter} now={now} noMap flat onClose={duoRail ? undefined : () => showCard(false)} closeGap={0} />
                 {wide ? null : <View style={{ height: 16 }} />}
@@ -2465,7 +2488,7 @@ export default function FlightsScreen({ openCarrier, openDate, openTab }: { open
             {/* no system header or toolbar here: their Back and buttons stayed put while the sheet moved */}
             <Stack.Screen options={{ headerShown: false }} />
             {/* top: Back (or X with a flight open) and What it can do, at the sheet's top corner, moving with it */}
-            <Animated.View pointerEvents="box-none" style={{ position: 'absolute', zIndex: 20, left: winW - Math.round(sideBar / 2) - 28, top: listTop + 16, gap: 12, transform: [{ translateY: sheetY }] }}>
+            <Animated.View pointerEvents="box-none" style={{ position: 'absolute', zIndex: 20, left: winW - Math.round(sideCol / 2) - 28, top: listTop + 16, gap: 12, transform: [{ translateY: sheetY }] }}>
               {cardOpen ? (
                 <RailRound icon="close" label={t('Close the flight')} onPress={() => showCard(false)} />
               ) : (
@@ -2476,7 +2499,7 @@ export default function FlightsScreen({ openCarrier, openDate, openTab }: { open
             {/* bottom: the trip, its weather and Wallet, at the sheet's bottom corner */}
             {hero && tab !== 'passport' ? (
               // pushed down out of the way when the sheet comes down into their space, so they never sit on the top two
-              <Animated.View pointerEvents={railHidden ? 'none' : 'box-none'} style={{ position: 'absolute', zIndex: 20, left: winW - Math.round(sideBar / 2) - 28, bottom: sheetBottom + 18, gap: 12, opacity: sheetY.interpolate({ inputRange: [duoPushAt, duoPushAt + 50], outputRange: [1, 0], extrapolate: 'clamp' }), transform: [{ translateY: sheetY.interpolate({ inputRange: [duoPushAt, duoPushAt + 2000], outputRange: [0, 2000], extrapolateLeft: 'clamp' }) }] }}>
+              <Animated.View pointerEvents={railHidden ? 'none' : 'box-none'} style={{ position: 'absolute', zIndex: 20, left: winW - Math.round(sideCol / 2) - 28, bottom: sheetBottom + 18, gap: 12, opacity: sheetY.interpolate({ inputRange: [duoPushAt, duoPushAt + 50], outputRange: [1, 0], extrapolate: 'clamp' }), transform: [{ translateY: sheetY.interpolate({ inputRange: [duoPushAt, duoPushAt + 2000], outputRange: [0, 2000], extrapolateLeft: 'clamp' }) }] }}>
                 {hero.who ? null : <RailRound icon="briefcase-outline" label={t('Open this trip in the trip planner')} onPress={openPlanner} />}
                 <RailRound icon="partly-sunny-outline" label={t('Weather for this trip')} onPress={openWeather} />
                 {!hero.who && flightCanBePass(hero.leg) ? (
@@ -2510,7 +2533,7 @@ export default function FlightsScreen({ openCarrier, openDate, openTab }: { open
           // didn't fit with Android
           // the trip planner's own Android buttons: round dark pills in a row along the top, coloured icons (Oliver 14 Dec:
           // "they should look the same"); no Back here, the system back and the header arrow do that
-          <View style={{ position: 'absolute', flexDirection: 'row', gap: 8, alignItems: 'center', top: insets.top + 12, right: 12 + (wide ? sideBar || 0 : 0) }}>
+          <View style={{ position: 'absolute', flexDirection: 'row', gap: 8, alignItems: 'center', top: insets.top + 12, right: 12 + insets.right }}>
             {hero?.who ? null : <Pill icon="briefcase" color="#FF8B5E" label="Open this trip in the trip planner" text="Trip" disabled={!hero} onPress={openPlanner} />}
             <Pill icon="partly-sunny" color="#F2A33A" label="Weather for this trip" text="Weather" disabled={!hero} onPress={openWeather} />
             {hero && !hero.who && flightCanBePass(hero.leg) ? <Pill icon="wallet" color="#FFFFFF" label="Add this flight to Google Wallet" text="Wallet" onPress={addWallet} /> : null}

@@ -97,8 +97,10 @@ export function SyncShareModal({
           style={[
             styles.sheet,
             { backgroundColor: isDark ? dkTone('#171412') : '#FBF7F2', paddingBottom: insets.bottom + 16 },
-            // folded iPhone Duo: stop short of the clock column on the right, as the Flights card does
+            // folded iPhone Duo: stop short of the clock column, as the Flights card does; Android on its side: the same for
+            // the navigation buttons, whichever edge they are on
             insets.right > 40 ? { marginRight: insets.right + 6, borderBottomRightRadius: 26 } : null,
+            insets.left > 40 ? { marginLeft: insets.left + 6, borderBottomLeftRadius: 26 } : null,
           ]}
         >
           <ScrollView contentContainerStyle={{ gap: 14 }} showsVerticalScrollIndicator={false}>

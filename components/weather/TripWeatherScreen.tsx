@@ -320,7 +320,7 @@ export default function TripWeatherScreen() {
   // iPhone Duo: the status bar runs down one side; the X sits in that column under the clock and signal, where
   // Flights keeps its buttons (Oliver 14 Dec: "the X should be on the rail side")
   const { height } = useWindowDimensions();
-  const sideBar = insets.right > 40 ? insets.right : 0;
+  const sideBar = Math.max(insets.left, insets.right) > 40;
   const closePos = { top: insets.top + 10, right: (insets.right || 0) + 16 };
   // folded Duo: Back sits in the system's own side rail (a native toolbar button), the same spot Trips' menu uses, so a
   // taller island just moves it with the rail (Oliver 15 Dec: "put the back button on the iOS rail ... don't add buttons
@@ -524,17 +524,20 @@ function StopPage({ stop, detail, width, wideLayout, title }: { stop: WxStopInpu
   const hero = detail ? heroOf(detail) : null;
   const sky = skyFor(hero?.code ?? 1, hero?.isDay ?? false);
   // keep the words clear of the Duo's status column on the right; the sky still runs under it
-  const railR = insets.right > 40 ? insets.right : 0;
-  const contentW = Math.min(width - 32 - railR, 760);
+  // (Android on its side has the camera or the navigation buttons on one edge, so each side is its own; with the list of
+  // places on the left, that column already keeps clear of the left edge)
+  const railR = insets.right;
+  const railL = wideLayout ? 0 : insets.left;
+  const contentW = Math.min(width - 32 - railL - railR, 760);
   const heroFade = scrollY.interpolate({ inputRange: [0, 140], outputRange: [1, 0], extrapolate: 'clamp' });
   const heroLift = scrollY.interpolate({ inputRange: [0, 140], outputRange: [0, -30], extrapolate: 'clamp' });
   const compactIn = scrollY.interpolate({ inputRange: [110, 170], outputRange: [0, 1], extrapolate: 'clamp' });
   const topPad = insets.top + (wideLayout ? 30 : 56);
   // one place on the open screen: two columns, so nothing is stretched across the whole width (Oliver 14 Dec)
-  const twoCol = !wideLayout && width - railR >= 640;
+  const twoCol = !wideLayout && width - railL - railR >= 640;
   const colGap = 18;
-  const leftW = twoCol ? Math.round((width - railR - 48 - colGap) * 0.44) : 0;
-  const rightW = twoCol ? width - railR - 48 - colGap - leftW : 0;
+  const leftW = twoCol ? Math.round((width - railL - railR - 48 - colGap) * 0.44) : 0;
+  const rightW = twoCol ? width - railL - railR - 48 - colGap - leftW : 0;
 
   const heroBits = (
     <>
@@ -572,14 +575,14 @@ function StopPage({ stop, detail, width, wideLayout, title }: { stop: WxStopInpu
       {/* the short line that takes the hero's place as you scroll, as Apple's does, over a band of sky so the cards
           slide under it */}
       <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top + 84, zIndex: 4, opacity: twoCol ? 0 : compactIn }, grad(`linear-gradient(to bottom, ${sky.top} 0%, ${sky.top} 70%, rgba(0,0,0,0) 100%)`)]} />
-      <Animated.View pointerEvents="none" style={{ position: 'absolute', top: insets.top + 8, left: 70, right: 70 + railR, zIndex: 5, alignItems: 'center', opacity: twoCol ? 0 : compactIn }}>
+      <Animated.View pointerEvents="none" style={{ position: 'absolute', top: insets.top + 8, left: 70 + railL, right: 70 + railR, zIndex: 5, alignItems: 'center', opacity: twoCol ? 0 : compactIn }}>
         <Text style={{ color: WHITE, fontSize: 26, fontWeight: '600' }} numberOfLines={1}>{stop.name}</Text>
         {hero ? <Text style={{ color: SOFT, fontSize: 16, fontWeight: '600' }} numberOfLines={1}>{`${showTemp(hero.temp, false)}  |  ${t(words(hero.code, hero.isDay))}`}</Text> : null}
       </Animated.View>
       <Animated.ScrollView
         scrollEventThrottle={16}
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true })}
-        contentContainerStyle={twoCol ? { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 50, paddingLeft: 24, paddingRight: railR + 24, flexDirection: 'row', alignItems: 'flex-start', gap: colGap } : { paddingTop: topPad, paddingBottom: insets.bottom + 70, paddingRight: railR, alignItems: 'center' }}
+        contentContainerStyle={twoCol ? { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 50, paddingLeft: railL + 24, paddingRight: railR + 24, flexDirection: 'row', alignItems: 'flex-start', gap: colGap } : { paddingTop: topPad, paddingBottom: insets.bottom + 70, paddingLeft: railL, paddingRight: railR, alignItems: 'center' }}
         showsVerticalScrollIndicator={false}
       >
         {twoCol ? (

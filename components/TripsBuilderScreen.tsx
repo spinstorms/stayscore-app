@@ -788,6 +788,15 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   useEffect(() => {
     if (onOtherTab && opensSmall && !embedded) setSheetSnap('mid');
   }, [onOtherTab, opensSmall, embedded]);
+  // folded, unfolded or turned: the card starts again at its opening height, not the tall or tiny one left on the other
+  // screen (Oliver 23 Dec, Duo and Android folds)
+  const cardShape = sideMode ? 'side' : winW < 520 ? 'small' : 'middle';
+  const lastCardShape = useRef(cardShape);
+  useEffect(() => {
+    if (lastCardShape.current === cardShape) return;
+    lastCardShape.current = cardShape;
+    setSheetSnap('mid');
+  }, [cardShape]);
   // the side panel: from level with the search bar to the foot of the page, full height, all of the trip in it
   const topStackY = Math.max(insets.top, 12) + (process.env.EXPO_OS === 'ios' && twoCol ? 62 : twoCol ? 10 : landscapePhone ? 10 : 58);
   const panelLeft = 10 + (embedded ? 0 : railInsets.left);
