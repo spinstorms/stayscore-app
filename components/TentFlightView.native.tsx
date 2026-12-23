@@ -983,6 +983,24 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
     return jetLagPlan(homeZone, destZone, zoneAt, Number.isFinite(arrH) ? arrH : null);
   }, [destZone, homeZone, dep, lt.depart?.getTime(), lt.arrive?.getTime(), active.demo]);
   const [taxi, setTaxi] = useState(false);
+  // calm board in the air (Oliver 23 Dec, his Duo in tent mode: "way too much going on ... can barely see the map"; "on a
+  // flight we don't need the extra info, but I do want it on the ground"): like Apple's own tent flight board, the
+  // buttons, the Boards | Journal switch, the shortcut pills and the time dial go after a few seconds without a touch and
+  // the strip and the hotel stay; any tap brings everything back. Before take-off and after landing nothing hides.
+  const [calm, setCalm] = useState(false);
+  const calmTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const wake = () => {
+    setCalm(false);
+    if (calmTimer.current) clearTimeout(calmTimer.current);
+    calmTimer.current = setTimeout(() => setCalm(true), 6000);
+  };
+  useEffect(() => {
+    wake();
+    return () => {
+      if (calmTimer.current) clearTimeout(calmTimer.current);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   // Airport map (after landing): close on the arrival terminal, standard map, indoor levels where the map has them.
   // Where we know the terminal (lib/airportTerminals) the landed board opens straight onto it at indoor zoom (Oliver
   // 11 Dec: "it should zoom right into the airport map"); the pill then toggles back to the airport and hotel.
@@ -1332,7 +1350,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
             { k: lt.arrivePlace || 'Local time', v: destNow },
             hotelFact,
           ];
-  const facts = factsRaw.filter((x): x is Fact => Boolean(x));
+  const factsAll = factsRaw.filter((x): x is Fact => Boolean(x));
   // after landing, the tip for the time it is there now (it said "no coffee after 14:00" at 15:08, final test 12 Dec)
   const landedHour = parseInt((zoneNow(toZone) || '').slice(0, 2), 10);
   const jetLine = jet ? `Jet lag, ${jet.shiftHours}h ${jet.direction === 'east' ? 'ahead' : 'behind'}: ${stage === 'landed' ? jetLagFirstDayTip(jet.direction, Number.isFinite(landedHour) ? landedHour : null) : jet.onBoard}` : null;
@@ -1343,6 +1361,9 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
   const arrival = stage === 'landed' ? arrivalAny : null;
   const partnerPlace = { country: stay?.country ?? arrivalAny?.country ?? null, city: lt.arrivePlace || stay?.location || null };
   const looking = Math.abs(lookMs) >= 60000;
+  const quiet = calm && stage === 'air' && !looking && !taxi && !sheet && !askSleep;
+  // the strip keeps every figure, calm or not: the hotel's logo and score stay on the flight screen (Oliver 23 Dec)
+  const facts = factsAll;
   const lookChip = stage === 'air' && plane ? (looking ? `${lookMs > 0 ? `In ${hm(lookMs)}` : `${hm(-lookMs)} ago`} · ${overPlace(plane.lat, plane.lng)}` : `Now · ${overPlace(plane.lat, plane.lng)}`) : null;
   const flownLine = split.flown.map((p) => ({ latitude: p.lat, longitude: p.lng }));
   // a new id every 0.2 % of the route: the maps keep an overlay with the same id as it was, so the line stood still
@@ -1371,7 +1392,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
   ) : null;
 
   return (
-    <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
+    <View style={StyleSheet.absoluteFill} pointerEvents="box-none" onTouchStart={wake}>
       <View
         ref={frameRef}
         style={[StyleSheet.absoluteFill, { backgroundColor: '#0B0A09' }]}
@@ -1459,7 +1480,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
           <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: status.color }} />
           <Text style={{ color: '#1B1A17', fontSize: 14, fontWeight: '800', flexShrink: 1 }} numberOfLines={1}>{status.text}</Text>
           {/* demo only: step the demo flight on without leaving the board (Oliver 11 Dec) */}
-          {active.demo ? (
+          {active.demo && !quiet ? (
             <Pressable onPress={() => { lightImpact(); void demoNextStage(); }} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('Next stage of the demo flight')} style={{ marginLeft: 2, flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#1B1A17', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}>
               <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '900' }}>Next</Text>
               <Ionicons name="play-skip-forward" size={13} color="#FFFFFF" />
@@ -1467,7 +1488,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
           ) : null}
         </View>
         {/* the tent's "next trip" board: switch to Around the next hotel, its taxi card or the bedside clock (12 Dec) */}
-        {switchRow.length ? (
+        {switchRow.length && !quiet ? (
           <View style={{ marginTop: 8, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: 8 }}>
             {switchRow.map((it) => (
               <Pressable key={it.k} onPress={() => { lightImpact(); it.on(); }} accessibilityRole="button" accessibilityLabel={it.label} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(11,10,9,0.82)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 }}>
@@ -1490,13 +1511,13 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
         ) : null}
       </View>
       {/* top LEFT: the Duo keeps its clock and wifi pill on the right edge, which the controls kept running into (Oliver 11 Dec) */}
-      {foldedNow ? (
+      {foldedNow && !quiet ? (
         <View style={{ position: 'absolute', top: insets.top + 10, left: insets.left + 10 }}>
           <BoardsJournalSwitch value="boards" />
         </View>
       ) : null}
       {/* the shared rail rule (components/MapRail): ends above the fade over the band, + and - go first when short */}
-      <MapRail top={railTop} left={insets.left + 10} bottom={railBottom} buttons={flightRail} />
+      {quiet ? null : <MapRail top={railTop} left={insets.left + 10} bottom={railBottom} buttons={flightRail} />}
 
       {/* the band, as Flighty: a fade from the map into black, the curve edge to edge, the airport codes inside its ends
           with their times just under, the time left in the middle, and three facts along the bottom */}
@@ -1553,7 +1574,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
             </Pressable>
           ))}
         </View>
-        {jetLine ? (
+        {jetLine && !quiet ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, marginTop: short ? 5 : 10, paddingHorizontal: sidePad }} pointerEvents="none">
             {/* two lines at a readable size rather than one line shrunk to nothing (Oliver 11 Dec, iPhone 17 Pro Max) */}
             <Ionicons name="moon" size={Math.max(15, factSize * 0.55)} color={SUB} />
@@ -1562,7 +1583,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
         ) : null}
       </View>
       {/* above the strip: the time dial's "where you'll be", or after landing the arrival card */}
-      {lookChip ? (
+      {quiet ? null : lookChip ? (
         <View style={{ position: 'absolute', left: 0, right: 0, bottom: stripH + 10, alignItems: 'center' }} pointerEvents="box-none">
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: 'rgba(11,10,9,0.88)', borderRadius: 999, paddingLeft: 6, paddingRight: 6, paddingVertical: 6, borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' }}>
             <Pressable onPress={() => step(-1)} hitSlop={6} accessibilityRole="button" accessibilityLabel={t('Half an hour back')} style={styles.step}>
