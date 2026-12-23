@@ -5,7 +5,7 @@ import { AppleMaps, GoogleMaps } from 'expo-maps';
 import { Image as ExpoImage, type ImageRef } from 'expo-image';
 import { captureRef } from 'react-native-view-shot';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Image, Keyboard, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { type GestureResponderEvent, Image, Keyboard, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { getJournalChoice, setJournalChoice, useJournalChoice } from '../lib/journalMode';
@@ -994,6 +994,19 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
     if (calmTimer.current) clearTimeout(calmTimer.current);
     calmTimer.current = setTimeout(() => setCalm(true), 6000);
   };
+  // while it is calm only a tap brings the controls back; moving the map with a finger leaves it calm
+  const touch = useRef<{ x: number; y: number; at: number } | null>(null);
+  const onTouchStart = (e: GestureResponderEvent) => {
+    if (!calm) wake();
+    const n = e.nativeEvent;
+    touch.current = n.touches.length > 1 ? null : { x: n.pageX, y: n.pageY, at: Date.now() };
+  };
+  const onTouchEnd = (e: GestureResponderEvent) => {
+    const from0 = touch.current;
+    touch.current = null;
+    const n = e.nativeEvent;
+    if (from0 && Date.now() - from0.at < 500 && Math.hypot(n.pageX - from0.x, n.pageY - from0.y) < 12) wake();
+  };
   useEffect(() => {
     wake();
     return () => {
@@ -1089,6 +1102,16 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
   // either orientation. Before take-off the whole route; in the air the plane in the middle with the way ahead in view;
   // after landing close on the airport and the hotel.
   const [stripH, setStripH] = useState(0);
+  // looking along the flight (the hinge, or - and +) keeps the board calm too: the pill at the top says where you'll be
+  // (Oliver 23 Dec, his Duo: "when you start scrolling ... the information comes back up, taking up all the space")
+  const looking = Math.abs(lookMs) >= 60000;
+  const quiet = calm && stage === 'air' && !taxi && !sheet && !askSleep;
+  // in the air the map is framed for the calm board and stays put when the controls come and go over it (his Bangkok pin
+  // was under the strip: room was kept for buttons that had faded)
+  const calmStrip = useRef(0);
+  if (quiet && stripH) calmStrip.current = stripH;
+  const camStripH = stage === 'air' && calmStrip.current ? calmStrip.current : stripH;
+  const camTop = stage === 'air' ? 58 : (stage === 'landed' || switchRow?.length ? 108 : 62) + (ownRow ? SWITCH_H + 8 : 0);
   // the map's real size (Oliver 11 Dec: on the half-open Duo the fit used the whole window, so the destination ran off
   // the right edge); the map is drawn only once this is known, so its first camera already fits
   const [mapSize, setMapSize] = useState({ w: 0, h: 0 });
@@ -1096,7 +1119,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
   useClearMapInset();
   // Apple's map centres inside its safe area: the Duo's clock column on the right pushed the plane under the buttons
   const { ref: frameRef, onLayout: measureFrame, safe, safeKey } = useMapSafeArea();
-  const chipRoom = stage === 'air' || stage === 'before' ? 58 : stage === 'landed' ? 52 : 0;
+  const chipRoom = stage === 'air' ? 30 : stage === 'before' ? 58 : stage === 'landed' ? 52 : 0;
   const baseCamera = useMemo(() => {
     if (!from || !to || !(mapSize.w > 0 && mapSize.h > 0) || (IOS && !safe)) return null;
     const W = mapSize.w;
@@ -1104,11 +1127,11 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
     // the open part of the map: under the flight pill (and the landed pills), right of the control column, above the
     // bottom band and the chip that sits on it
     const cover = {
-      top: insets.top + (stage === 'landed' || switchRow?.length ? 108 : 62) + (ownRow ? SWITCH_H + 8 : 0),
-      left: insets.left + 74,
+      top: insets.top + camTop,
+      left: insets.left + (stage === 'air' ? 20 : 74),
       // (the switch sits over the column's top on a fold; the column itself is no wider)
       right: insets.right + 20,
-      bottom: Math.min(H * 0.62, (stripH || H * (H < 560 ? 0.45 : 0.3)) + chipRoom),
+      bottom: Math.min(H * 0.62, (camStripH || H * (H < 560 ? 0.45 : 0.3)) + chipRoom),
     };
     // a phone on its side: the band and chip took all but ~100 pt, too short for London → Bangkok, so Apple's map (which
     // won't zoom out past one world across) threw the fit away and the plane ran off-screen (Oliver 11 Dec). Keep at
@@ -1131,7 +1154,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
       const minW = W * 0.34;
       if (W - cover.left - cover.right < minW) {
         const k = (W - minW) / Math.max(1, cover.left + cover.right);
-        cover.left = Math.max(insets.left + 74, cover.left * k);
+        cover.left = Math.max(insets.left + (stage === 'air' ? 20 : 74), cover.left * k);
         cover.right *= k;
       }
     }
@@ -1178,7 +1201,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
     }
     return fit([{ lat: from.lat, lng: from.lng }, { lat: to.lat, lng: to.lng }, ...(stay ? [{ lat: stay.lat, lng: stay.lng }] : []), ...path.filter((_, k) => k % 6 === 0)], 9, 0.5);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [from, to, stage, follow, plane?.lat, plane?.lng, planeSeg, mapSize.w, mapSize.h, stripH, chipRoom, insets.top, insets.left, insets.right, stay?.id, showAirportMap, terminalAt?.lat, terminalAt?.lng, safeKey, ownRow]);
+  }, [from, to, stage, follow, plane?.lat, plane?.lng, planeSeg, mapSize.w, mapSize.h, camStripH, camTop, chipRoom, insets.top, insets.left, insets.right, stay?.id, showAirportMap, terminalAt?.lat, terminalAt?.lng, safeKey, ownRow]);
   const appleRef = useRef<React.ComponentRef<typeof AppleMaps.View>>(null);
   const googleRef = useRef<React.ComponentRef<typeof GoogleMaps.View>>(null);
   // + and − on the controls nudge the framing closer or further out; a new stage starts from the automatic framing
@@ -1360,8 +1383,6 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
   const arrivalAny = goingHome ? null : arrivalInfo(stay?.country, destZone);
   const arrival = stage === 'landed' ? arrivalAny : null;
   const partnerPlace = { country: stay?.country ?? arrivalAny?.country ?? null, city: lt.arrivePlace || stay?.location || null };
-  const looking = Math.abs(lookMs) >= 60000;
-  const quiet = calm && stage === 'air' && !looking && !taxi && !sheet && !askSleep;
   // the strip keeps every figure, calm or not: the hotel's logo and score stay on the flight screen (Oliver 23 Dec)
   const facts = factsAll;
   const lookChip = stage === 'air' && plane ? (looking ? `${lookMs > 0 ? `In ${hm(lookMs)}` : `${hm(-lookMs)} ago`} · ${overPlace(plane.lat, plane.lng)}` : `Now · ${overPlace(plane.lat, plane.lng)}`) : null;
@@ -1392,7 +1413,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
   ) : null;
 
   return (
-    <View style={StyleSheet.absoluteFill} pointerEvents="box-none" onTouchStart={wake}>
+    <View style={StyleSheet.absoluteFill} pointerEvents="box-none" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
       <View
         ref={frameRef}
         style={[StyleSheet.absoluteFill, { backgroundColor: '#0B0A09' }]}
@@ -1449,10 +1470,10 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
             width={mapSize.w}
             height={mapSize.h}
             cover={{
-              top: insets.top + (switchRow?.length ? 108 : 62) + (ownRow ? SWITCH_H + 8 : 0),
-              left: insets.left + 74,
+              top: insets.top + camTop,
+              left: insets.left + (stage === 'air' ? 20 : 74),
               right: insets.right + 20,
-              bottom: Math.max(0, Math.min(mapSize.h * 0.62, (stripH || mapSize.h * 0.3) + chipRoom, mapSize.h - 140)),
+              bottom: Math.max(0, Math.min(mapSize.h * 0.62, (camStripH || mapSize.h * 0.3) + chipRoom, mapSize.h - 140)),
             }}
             path={path}
             flown={stage === 'air' ? split.flown : []}
@@ -1473,12 +1494,12 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
       {/* Flighty layout (Oliver 11 Dec): the map fills the screen, controls in one glass column on the right, the flight
           as a little pill at the top, and a full-width dark band at the bottom with the profile curve edge to edge */}
       {/* beside the switch on a wide screen; on a narrow one (an iPhone upright) the row under it, right of the rail */}
-      <View style={{ position: 'absolute', top: insets.top + 10 + (ownRow ? SWITCH_H + 8 : 0), left: foldedNow && !ownRow ? Math.max(insets.left + 20 + SWITCH_W, railRight) : railRight, right: insets.right + 10, alignItems: 'center' }} pointerEvents="box-none">
+      <View style={{ position: 'absolute', top: insets.top + 10 + (ownRow && !quiet ? SWITCH_H + 8 : 0), left: quiet ? insets.left + 10 : foldedNow && !ownRow ? Math.max(insets.left + 20 + SWITCH_W, railRight) : railRight, right: insets.right + 10, alignItems: 'center' }} pointerEvents="box-none">
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(245,240,232,0.92)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 }}>
           {airline ? <Image source={airline.src} style={{ height: 16, width: Math.min(16 * airline.ratio, 100) }} resizeMode="contain" /> : <Ionicons name="airplane" size={15} color={CORAL} />}
           <Text style={{ color: '#1B1A17', fontSize: 15, fontWeight: '900' }}>{code}</Text>
           <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: status.color }} />
-          <Text style={{ color: '#1B1A17', fontSize: 14, fontWeight: '800', flexShrink: 1 }} numberOfLines={1}>{status.text}</Text>
+          <Text style={{ color: '#1B1A17', fontSize: 14, fontWeight: '800', flexShrink: 1 }} numberOfLines={1}>{quiet && looking && lookChip ? lookChip : status.text}</Text>
           {/* demo only: step the demo flight on without leaving the board (Oliver 11 Dec) */}
           {active.demo && !quiet ? (
             <Pressable onPress={() => { lightImpact(); void demoNextStage(); }} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('Next stage of the demo flight')} style={{ marginLeft: 2, flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#1B1A17', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}>

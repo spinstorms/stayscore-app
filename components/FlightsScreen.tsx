@@ -36,7 +36,7 @@ import { journeyWeatherStops, weatherInputs } from './trips/TripWeatherCard';
 import { tripStartDate, tripStopDates } from '../lib/packing';
 import { useStayOdds } from '../lib/store';
 import { useScreenStatusBar } from '../lib/useScreenStatusBar';
-import { setStatusBarStyle } from 'expo-status-bar';
+import { StatusBar } from 'expo-status-bar';
 import { useFocusEffect, useNavigation } from 'expo-router';
 import { tripCardColors } from './trips/tripCardColors';
 import type { Hotel } from '../lib/types';
@@ -885,8 +885,12 @@ function FlightRow({ f, now, selected, onPress }: { f: FlightItem; now: number; 
   const title = `${placeName(f.lt.departPlace, from?.name, f.leg.fromCode)} to ${placeName(f.lt.arrivePlace, to?.name, f.leg.toCode)}`;
   const iso = (ms: number) => { const x = new Date(ms); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
   const rowWx = useStayWeather(to?.lat, to?.lng, stage === 'past' ? undefined : iso(f.arr), iso(f.arr + 24 * 3600 * 1000));
+  // the weather line comes in after the row is drawn; on the live Android build the row kept its old height and cut the
+  // line in half (23 Dec, Pixel Fold), so ask for the room it needs outright
+  const { fontScale } = useWindowDimensions();
+  const rowMin = Math.round(38 + 78 * Math.max(1, Math.min(fontScale, 1.6)));
   return (
-    <PressableBounce scaleTo={0.975} onPress={onPress} accessibilityRole="button" style={({ pressed }) => [s.row, selected && { backgroundColor: p.TILE, borderRadius: 14, borderBottomColor: 'transparent' }, pressed && { opacity: 0.75 }, stage === 'past' && { opacity: 0.75 }]}>
+    <PressableBounce scaleTo={0.975} onPress={onPress} accessibilityRole="button" style={({ pressed }) => [s.row, rowWx ? { minHeight: rowMin } : null, selected && { backgroundColor: p.TILE, borderRadius: 14, borderBottomColor: 'transparent' }, pressed && { opacity: 0.75 }, stage === 'past' && { opacity: 0.75 }]}>
       <View style={s.until}>
         <Text style={[s.untilN, (stage === 'air' || stage === 'landed') && { color }]} numberOfLines={1} adjustsFontSizeToFit>
           {u.n}
@@ -1127,6 +1131,7 @@ function FeaturesButton({ round }: { round?: boolean } = {}) {
   const list = FEATURES.filter((x) => !(x.ios && Platform.OS !== 'ios') && !(x.android && Platform.OS !== 'android')).sort((a, b) => (hinge ? Number(!!b.fold) - Number(!!a.fold) : Number(!!a.fold) - Number(!!b.fold)));
   return (
     <>
+      {open && Platform.OS === 'android' ? <StatusBar style={darkTheme ? 'light' : 'dark'} /> : null}
       {round ? (
         <RailRound icon="sparkles" color={p.CORAL} label={t('What Flights can do')} onPress={() => setOpen(true)} />
       ) : (
@@ -1901,13 +1906,14 @@ export default function FlightsScreen({ openCarrier, openDate, openTab }: { open
   // the globe and space behind the status bar are always dark: white clock, signal and Wi-Fi, in light mode too
   // (Oliver 14 Dec, folded Duo: only the green battery ring showed)
   useScreenStatusBar('light');
-  const { isDark: darkTheme } = useThemeColors();
+  // Android: a mounted <StatusBar> is what lasts. Setting the style once lost to the Trips tab under this page, whose own
+  // <StatusBar> goes as this one opens and handed the clock back to black on the dark map (23 Dec, Pixel Fold)
+  const [pageFocused, setPageFocused] = useState(false);
   useFocusEffect(
     useCallback(() => {
-      if (process.env.EXPO_OS !== 'android') return undefined;
-      setStatusBarStyle('light');
-      return () => setStatusBarStyle(darkTheme ? 'light' : 'dark');
-    }, [darkTheme])
+      setPageFocused(true);
+      return () => setPageFocused(false);
+    }, [])
   );
   const { s, p } = useFS();
   const insets = useSafeAreaInsets();
@@ -2383,6 +2389,7 @@ export default function FlightsScreen({ openCarrier, openDate, openTab }: { open
     };
     return (
       <View style={{ flex: 1, backgroundColor: '#000' }}>
+        {pageFocused && Platform.OS === 'android' ? <StatusBar style="light" /> : null}
         {familySheet}
         {/* a zoomed-out globe is always drawn in the middle of its map, so the map itself is moved: same size as the
             screen, its middle in the middle of the open space, so the globe is never under the list (Oliver 14 Dec) */}
@@ -2516,6 +2523,7 @@ export default function FlightsScreen({ openCarrier, openDate, openTab }: { open
   if (wide) {
     return (
       <View style={{ flex: 1, backgroundColor: p.BG, flexDirection: 'row', paddingLeft: rail.left + pad, gap: pad }}>
+        {pageFocused && Platform.OS === 'android' ? <StatusBar style="light" /> : null}
         {familySheet}
         {tab === 'passport' ? (
           // the globe fills the whole right half, up to the edge and under the status bar, like Flighty's Passport

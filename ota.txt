@@ -838,3 +838,4 @@ Street View: fetch the new list (Google street imagery only, no visitors' indoor
 Tent flight board in the air: buttons, switch, pills and time dial fade after 6 seconds so the map shows; the hotel and strip stay; a tap brings everything back. On the ground nothing hides.
 What Flights can do sheet: clock, Wi-Fi and signal go dark on the white sheet and back to white when it closes.
 Trips on small screens (folded Duo, small phones): the trip card opens small, with the trip line, what's next and the buttons, so the map shows; swipe up for the stops. Coming back from another tab opens it small again.
+Tent flight board stays calm while you look along the flight: the pill at the top says where you'll be, dragging the map leaves it calm, and the destination stays above the strip. Android: Trips opens small on a closed Fold too, white clock on My Flights, room for the weather line.
