@@ -37,7 +37,7 @@ import { tripStartDate, tripStopDates } from '../lib/packing';
 import { useStayOdds } from '../lib/store';
 import { useScreenStatusBar } from '../lib/useScreenStatusBar';
 import { setStatusBarStyle } from 'expo-status-bar';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useNavigation } from 'expo-router';
 import { tripCardColors } from './trips/tripCardColors';
 import type { Hotel } from '../lib/types';
 import { StayWeatherLine, useStayWeather, weatherLine } from './StayWeather';
@@ -1103,6 +1103,27 @@ function FeaturesButton({ round }: { round?: boolean } = {}) {
   const [open, setOpen] = useState(false);
   const { hinge } = useFoldablePosture();
   const insets = useSafeAreaInsets();
+  const { isDark: darkTheme } = useThemeColors();
+  // the sheet is light in light mode, so the clock, Wi-Fi and signal go dark while it is open, then back to the Flights
+  // page's white (Oliver 23 Dec, folded Duo: the Wi-Fi in the side ring was white on white). A page sheet doesn't take
+  // the status bar on iOS, so this sets it on the screen underneath, as useScreenStatusBar does.
+  const navigation = useNavigation();
+  useEffect(() => {
+    if (process.env.EXPO_OS !== 'ios') return undefined;
+    type Nav = { getParent?: () => Nav | undefined; setOptions?: (o: object) => void };
+    const set = (v: string) => {
+      for (let n: Nav | undefined = navigation as unknown as Nav; n; n = n.getParent?.()) {
+        try {
+          n.setOptions?.({ statusBarStyle: v });
+        } catch {
+          // not a native stack screen
+        }
+      }
+    };
+    if (!open) return undefined;
+    set(darkTheme ? 'light' : 'dark');
+    return () => set('light');
+  }, [open, darkTheme, navigation]);
   const list = FEATURES.filter((x) => !(x.ios && Platform.OS !== 'ios') && !(x.android && Platform.OS !== 'android')).sort((a, b) => (hinge ? Number(!!b.fold) - Number(!!a.fold) : Number(!!a.fold) - Number(!!b.fold)));
   return (
     <>
