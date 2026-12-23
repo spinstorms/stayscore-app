@@ -955,23 +955,12 @@ function Connection({ a, b }: { a: FlightItem; b: FlightItem }) {
   );
 }
 
-/** a card with a soft two-colour glow, standing in for a gradient (no gradient library in the app) */
-function GlowCard({ base, glowA, glowB, children, style }: { base: string; glowA: string; glowB: string; children: React.ReactNode; style?: object }) {
-  const { s, p } = useFS();
-  return (
-    <View style={[s.glowCard, { backgroundColor: base }, style]}>
-      {/* soft glows: rings of falling strength, so the colour fades instead of ending in a hard circle */}
-      {Array.from({ length: 9 }, (_, i) => {
-        const d = 620 - i * 60;
-        return <View key={`a${i}`} pointerEvents="none" style={{ position: 'absolute', width: d, height: d, borderRadius: d / 2, backgroundColor: glowA, opacity: 0.09, top: -d / 2 + 10, right: -d / 2 + 30 }} />;
-      })}
-      {Array.from({ length: 8 }, (_, i) => {
-        const d = 560 - i * 60;
-        return <View key={`b${i}`} pointerEvents="none" style={{ position: 'absolute', width: d, height: d, borderRadius: d / 2, backgroundColor: glowB, opacity: 0.1, bottom: -d / 2 + 10, left: -d / 2 + 20 }} />;
-      })}
-      {children}
-    </View>
-  );
+/** a card with one smooth gradient, light in the top right corner to deep in the bottom left (Oliver 23 Dec: no visible
+ * rings). React Native draws it itself, on iPhone and Android. */
+function GlowCard({ light, base, deep, children, style }: { light: string; base: string; deep: string; children: React.ReactNode; style?: object }) {
+  const { s } = useFS();
+  const css = `linear-gradient(to bottom left, ${light} 0%, ${base} 45%, ${deep} 100%)`;
+  return <View style={[s.glowCard, { backgroundColor: base, backgroundImage: css, experimental_backgroundImage: css } as never, style]}>{children}</View>;
 }
 
 const EARTH_MI = 24901;
@@ -1014,7 +1003,7 @@ function LogCard({ list, year, now }: { list: FlightItem[]; year: number | 'all'
   };
   return (
     <ViewShot ref={shot} options={{ format: 'png', quality: 1 }}>
-    <GlowCard base="#B9400F" glowA="#FF9A5C" glowB="#5C1405">
+    <GlowCard light="#D9662E" base="#B2420F" deep="#64190A">
       <Text style={s.logRoute} numberOfLines={1}>
         {route.filter(Boolean).join('  ✈  ')}
       </Text>
@@ -1070,7 +1059,7 @@ function LongestCard({ list, year, onOpen }: { list: FlightItem[]; year: number 
   const mi = flightMiles(top.leg);
   return (
     <Pressable onPress={() => onOpen(top.key)} accessibilityRole="button">
-      <GlowCard base="#1A2F6B" glowA="#4C7DFF" glowB="#0A1233">
+      <GlowCard light="#3F62CF" base="#223C8C" deep="#0D1740">
         <Text style={s.logBigger}>{hm(top.arr - top.dep)}</Text>
         <Text style={s.longTitle}>your longest flight</Text>
         <Text style={s.longNote} numberOfLines={1}>
