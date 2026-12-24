@@ -851,3 +851,4 @@ Compare: the map, its distances and the neighbours to compare are now in all 11 
 Compare map: when the free map service is down, the town, shops and beach now come from a backup in about 5 seconds instead of a long wait, sights show straight away, and the town centre is the one your hotels are in.
 Compare map: a steadier backup fills in the town centre, shops and nearest beach when the main map service is down.
 Compare map: the town centre is always the town in the hotels' own address.
+Suggest a hotel and Feedback: on a closed iPhone Duo the form now sits clear of the rail, so the close button can always be tapped.

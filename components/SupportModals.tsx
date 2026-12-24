@@ -5,6 +5,14 @@ import { Text, TextInput } from '../lib/TText';
 import { BRAND } from '../lib/brand';
 import { Colors, useThemeColors } from '../lib/theme';
 import { t } from '../lib/i18n';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+/** Keeps the form clear of the iPhone Duo's rail (a side safe-area inset when closed), the notch and the home bar,
+ *  so the close button is never underneath them. */
+function useBackdropInsets() {
+  const i = useSafeAreaInsets();
+  return { paddingLeft: 18 + i.left, paddingRight: 18 + i.right, paddingTop: 18 + i.top, paddingBottom: 18 + i.bottom };
+}
 
 /** Open "Suggest a hotel" or "Send feedback" from anywhere (tour, Home, Guide, Explore). */
 type SupportKind = 'hotel' | 'feedback';
@@ -51,6 +59,7 @@ interface RequestResortModalProps {
 }
 
 export function RequestResortModal({ visible, onClose }: RequestResortModalProps) {
+  const pad = useBackdropInsets();
   const dk = useFormDark();
   const [resortName, setResortName] = useState('');
   const [destination, setDestination] = useState('');
@@ -110,7 +119,7 @@ export function RequestResortModal({ visible, onClose }: RequestResortModalProps
     <Modal visible={visible} transparent animationType="fade" onRequestClose={resetAndClose}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={styles.backdrop}
+        style={[styles.backdrop, pad]}
       >
         <View style={[styles.card, dk?.card]}>
           <View style={styles.head}>
@@ -193,6 +202,7 @@ interface QuickFeedbackModalProps {
 }
 
 export function QuickFeedbackModal({ visible, onClose }: QuickFeedbackModalProps) {
+  const pad = useBackdropInsets();
   const dk = useFormDark();
   const [useful, setUseful] = useState<'Feature idea' | "Something's wrong" | 'Other' | null>(null);
   const [comment, setComment] = useState('');
@@ -255,7 +265,7 @@ export function QuickFeedbackModal({ visible, onClose }: QuickFeedbackModalProps
     <Modal visible={visible} transparent animationType="fade" onRequestClose={resetAndClose}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={styles.backdrop}
+        style={[styles.backdrop, pad]}
       >
         <View style={[styles.card, dk?.card]}>
           <View style={styles.head}>
