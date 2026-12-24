@@ -15,3 +15,10 @@ Each frame's screen hole is exactly the device's screenshot size, so a simulator
 
 `python3 -c "from bezel import compose; ..."`: `compose(frame_png, PIL.Image(screenshot))` returns the framed RGBA image.
 All other colours and landscape versions are in Oliver's Documents/Claude/apple-bezels (Duo) and the original .dmg files in his Downloads.
+
+## Android and Wear OS (Oliver, 24 Dec 2026: "official Apple templates and for Android too. No generic frames")
+
+- Phones, foldables, tablets: Google's own frames in Android Studio (`device-art-resources`), used through `framed()` in
+  `promo-artwork/make_site_android_149.py`. The Fold emulator's outer screen (1080 x 2364) fits `pixel_10_pro_fold/closed` exactly.
+- Watch: Google's Pixel Watch picture (`promo-artwork/wear-pixelwatch/make.py`). Never `wear-framed/` (a drawn watch, not for use).
+- Wear OS store pictures stay as plain captures with no frame.
