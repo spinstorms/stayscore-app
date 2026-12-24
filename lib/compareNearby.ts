@@ -151,7 +151,8 @@ export function pickCentre(towns: P[], villages: P[], shop: LatLng | null, mid: 
   const town = near(real, mid);
   if (town && distanceKm(mid, town) <= 15) return town;
   // no town of its own (Koh Samui): the village round the main shops, else the one nearest the hotels
-  return near(villages, shop ?? mid);
+  // (a shopping centre a drive away says nothing about where the hotels are)
+  return near(villages, shop && distanceKm(mid, shop) <= 8 ? shop : mid);
 }
 
 export function pickShopping(shops: P[], mid: LatLng): P | null {
@@ -235,7 +236,7 @@ export async function nearbyRows(hs: Hotel[], onRows: (rows: NearRow[]) => void)
   const ask = (at: LatLng, wants: Want[], w: Want, n: number) =>
     photon(at, w.tags, w.radius, n).catch(async () => {
       backup = true;
-      const all = await searchPlaces(at, w, hs.filter((h) => distanceKm(at, h) <= TOGETHER_KM).map((h) => h.location || '')).catch(() => {
+      const all = await searchPlaces(at, w, hs.filter((h) => distanceKm(at, h) <= TOGETHER_KM).map((h) => (h.country && !(h.location || '').includes(h.country) ? `${h.location || ''}, ${h.country}` : h.location || ''))).catch(() => {
         if (!backups.has(at)) backups.set(at, backupPlaces(at, wants));
         return backups.get(at)!;
       });
