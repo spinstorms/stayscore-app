@@ -16,8 +16,8 @@
     <string name="a11y_score">StayOdds %1$d persen</string>
     <string name="a11y_no_score">Belum ada skor</string>
     <string name="a11y_trip_score">Skor perjalanan %1$d persen</string>
-    <string name="empty_trips">Tambahkan perjalanan di StayOdds pada ponsel untuk melihat pemberhentian di sini.</string>
-    <string name="empty_not_synced">Buka StayOdds di ponsel untuk mengirim perjalanan dan skor ke jam tangan.</string>
+    <string name="empty_trips">Tambahkan perjalanan di StayOdds pada ponsel.</string>
+    <string name="empty_not_synced">Buka StayOdds di ponsel untuk sinkronisasi.</string>
     <string name="gone_trip">Perjalanan ini sudah tidak ada di jam.</string>
     <string name="gone_stop">Pemberhentian ini sudah tidak ada di jam.</string>
     <string name="gone_hotel">Hotel ini sudah tidak ada di jam.</string>
@@ -36,7 +36,7 @@
     <string name="our_stay_caps">MENGINAP KAMI</string>
     <string name="flight_timer">Pengatur waktu terbang</string>
     <string name="getting_around">Berkeliling</string>
-    <string name="empty_legs">Tambahkan penerbangan, pesawat amfibi, kapal, atau transfer di Perjalanan StayOdds (atau impor pemesanan) untuk melihatnya di sini.</string>
+    <string name="empty_legs">Tambahkan rute di StayOdds pada ponsel.</string>
     <string name="departs_in">Berangkat dalam</string>
     <string name="lands_in">Mendarat dalam</string>
     <string name="arrives_in">Tiba dalam</string>
@@ -56,7 +56,7 @@
     <string name="timer_reset">Atur ulang</string>
     <string name="in_x">Dalam %1$s</string>
     <string name="seat_x">Kursi %1$s</string>
-    <string name="taxi_empty">Tambahkan perjalanan di StayOdds pada ponsel, dan hotel Anda muncul di sini dalam bahasa setempat, siap ditunjukkan ke sopir.</string>
+    <string name="taxi_empty">Tambahkan perjalanan di ponsel untuk melihat hotel dalam bahasa setempat.</string>
     <string name="taxi_translated">Nama diterjemahkan di ponsel</string>
     <string name="taxi_other_a11y">Kartu taksi untuk hotel lain</string>
     <string name="other_hotels">Hotel lain</string>
@@ -66,11 +66,11 @@
     <string name="rain_pct">%1$d%% hujan</string>
     <string name="list_sep">", "</string>
     <string name="bedside_empty">Tambahkan perjalanan di ponsel untuk waktu dan cuaca hotel Anda</string>
-    <string name="near_empty">Buka StayOdds di ponsel dengan lokasi aktif untuk melihat hotel terbaik di dekat Anda.</string>
-    <string name="shortlist_empty">Simpan hotel di StayOdds pada ponsel untuk melihatnya di sini.</string>
+    <string name="near_empty">Buka StayOdds di ponsel dengan lokasi aktif.</string>
+    <string name="shortlist_empty">Simpan hotel di StayOdds pada ponsel.</string>
     <string name="trip_weather">Cuaca perjalanan</string>
     <string name="weather_in">Cuaca di %1$s: %2$s</string>
-    <string name="weather_empty">Tambahkan tanggal perjalanan di ponsel untuk melihat cuaca di setiap hotel.</string>
+    <string name="weather_empty">Tambahkan tanggal perjalanan di ponsel.</string>
     <string name="sea_x">Laut %1$s</string>
     <string name="opening_phone">Membuka di ponsel</string>
     <string name="directions_phone">Petunjuk arah dibuka di ponsel</string>

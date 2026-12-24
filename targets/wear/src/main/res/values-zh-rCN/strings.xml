@@ -16,8 +16,8 @@
     <string name="a11y_score">StayOdds 百分之%1$d</string>
     <string name="a11y_no_score">暂无评分</string>
     <string name="a11y_trip_score">行程评分百分之%1$d</string>
-    <string name="empty_trips">在手机上的 StayOdds 添加行程，即可在这里看到各站。</string>
-    <string name="empty_not_synced">在手机上打开 StayOdds，把行程和评分发送到手表。</string>
+    <string name="empty_trips">在手机上的 StayOdds 添加行程。</string>
+    <string name="empty_not_synced">在手机上打开 StayOdds 进行同步。</string>
     <string name="gone_trip">此行程已不在手表上。</string>
     <string name="gone_stop">此站已不在手表上。</string>
     <string name="gone_hotel">此酒店已不在手表上。</string>
@@ -36,7 +36,7 @@
     <string name="our_stay_caps">我们的入住</string>
     <string name="flight_timer">飞行计时</string>
     <string name="getting_around">交通</string>
-    <string name="empty_legs">在 StayOdds 行程中添加航班、水上飞机、船或接送（或导入预订），即可在这里看到。</string>
+    <string name="empty_legs">在手机上的 StayOdds 添加交通。</string>
     <string name="departs_in">距起飞</string>
     <string name="lands_in">距落地</string>
     <string name="arrives_in">距到达</string>
@@ -56,7 +56,7 @@
     <string name="timer_reset">重置</string>
     <string name="in_x">%1$s后</string>
     <string name="seat_x">座位 %1$s</string>
-    <string name="taxi_empty">在手机上的 StayOdds 添加行程，酒店会以当地语言显示在这里，方便给司机看。</string>
+    <string name="taxi_empty">在手机上添加行程，即可以当地语言显示酒店。</string>
     <string name="taxi_translated">名称已在手机上翻译</string>
     <string name="taxi_other_a11y">其他酒店的出租车卡片</string>
     <string name="other_hotels">其他酒店</string>
@@ -66,11 +66,11 @@
     <string name="rain_pct">降雨%1$d%%</string>
     <string name="list_sep">，</string>
     <string name="bedside_empty">在手机上添加行程，查看酒店当地时间和天气</string>
-    <string name="near_empty">开启定位后在手机上打开 StayOdds，查看你附近的最佳酒店。</string>
-    <string name="shortlist_empty">在手机上的 StayOdds 收藏酒店，即可在这里看到。</string>
+    <string name="near_empty">开启定位，在手机上打开 StayOdds。</string>
+    <string name="shortlist_empty">在手机上的 StayOdds 收藏酒店。</string>
     <string name="trip_weather">行程天气</string>
     <string name="weather_in">%1$s天气：%2$s</string>
-    <string name="weather_empty">在手机上为行程添加日期，查看每家酒店的天气。</string>
+    <string name="weather_empty">在手机上为行程添加日期。</string>
     <string name="sea_x">海水 %1$s</string>
     <string name="opening_phone">正在手机上打开</string>
     <string name="directions_phone">路线将在手机上打开</string>

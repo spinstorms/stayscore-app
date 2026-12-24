@@ -236,8 +236,11 @@ fun NextPagePill(title: String, first: Boolean = false, bedside: Boolean = false
                 .semantics(mergeDescendants = true) { contentDescription = t(R.string.next_page, title) },
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (first) Text(t(R.string.page_position, 1, 7) + " · ", color = ink.copy(alpha = 0.45f), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-            Text(title, color = ink.copy(alpha = if (bedside) 0.8f else 0.92f), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 2)
+            // one whole line: "1 of 7 · Travel" when it fits, else just the page's name (a long word broke in two)
+            FitText(
+                listOfNotNull(if (first) t(R.string.page_position, 1, 7) + " · " + title else null, title), max = 12f, min = 10f,
+                color = ink.copy(alpha = if (bedside) 0.8f else 0.92f), weight = FontWeight.SemiBold, modifier = Modifier.weight(1f, fill = false),
+            )
             Spacer(Modifier.width(4.dp))
             Icon(R.drawable.ic_chevron_down, if (bedside) Amber else Apricot, 14.dp)
         }

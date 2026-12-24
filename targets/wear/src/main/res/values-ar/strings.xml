@@ -16,8 +16,8 @@
     <string name="a11y_score">StayOdds %1$d بالمئة</string>
     <string name="a11y_no_score">لا توجد نتيجة بعد</string>
     <string name="a11y_trip_score">نتيجة الرحلة %1$d بالمئة</string>
-    <string name="empty_trips">أضف رحلة في StayOdds على هاتفك لترى محطاتك هنا.</string>
-    <string name="empty_not_synced">افتح StayOdds على هاتفك لإرسال رحلاتك ونتائجك إلى ساعتك.</string>
+    <string name="empty_trips">أضف رحلة في StayOdds على هاتفك.</string>
+    <string name="empty_not_synced">افتح StayOdds على هاتفك للمزامنة.</string>
     <string name="gone_trip">لم تعد هذه الرحلة على ساعتك.</string>
     <string name="gone_stop">لم تعد هذه المحطة على ساعتك.</string>
     <string name="gone_hotel">لم يعد هذا الفندق على ساعتك.</string>
@@ -36,7 +36,7 @@
     <string name="our_stay_caps">إقامتنا</string>
     <string name="flight_timer">مؤقت الرحلة</string>
     <string name="getting_around">التنقل</string>
-    <string name="empty_legs">أضف رحلات طيران أو طائرات مائية أو قوارب أو تنقلات في رحلات StayOdds (أو استورد حجزًا) لتراها هنا.</string>
+    <string name="empty_legs">أضف تنقلاتك في StayOdds على هاتفك.</string>
     <string name="departs_in">يقلع بعد</string>
     <string name="lands_in">يهبط بعد</string>
     <string name="arrives_in">يصل بعد</string>
@@ -56,7 +56,7 @@
     <string name="timer_reset">إعادة ضبط</string>
     <string name="in_x">بعد %1$s</string>
     <string name="seat_x">المقعد %1$s</string>
-    <string name="taxi_empty">أضف رحلة في StayOdds على هاتفك ليظهر فندقك هنا باللغة المحلية، جاهزًا للسائق.</string>
+    <string name="taxi_empty">أضف رحلة على هاتفك لترى فندقك باللغة المحلية.</string>
     <string name="taxi_translated">تُرجم الاسم على هاتفك</string>
     <string name="taxi_other_a11y">بطاقة التاكسي لفندق آخر</string>
     <string name="other_hotels">فنادق أخرى</string>
@@ -66,11 +66,11 @@
     <string name="rain_pct">%1$d%% مطر</string>
     <string name="list_sep">"، "</string>
     <string name="bedside_empty">أضف رحلة على هاتفك لترى وقت فندقك وطقسه</string>
-    <string name="near_empty">افتح StayOdds على هاتفك مع تشغيل الموقع لترى أفضل الفنادق بالقرب منك.</string>
-    <string name="shortlist_empty">احفظ فنادق في StayOdds على هاتفك لتراها هنا.</string>
+    <string name="near_empty">افتح StayOdds على هاتفك مع تشغيل الموقع.</string>
+    <string name="shortlist_empty">احفظ فنادق في StayOdds على هاتفك.</string>
     <string name="trip_weather">طقس الرحلة</string>
     <string name="weather_in">الطقس في %1$s: %2$s</string>
-    <string name="weather_empty">أضف تواريخ لرحلتك على هاتفك لترى الطقس عند كل فندق.</string>
+    <string name="weather_empty">أضف تواريخ لرحلتك على هاتفك.</string>
     <string name="sea_x">البحر %1$s</string>
     <string name="opening_phone">جارٍ الفتح على هاتفك</string>
     <string name="directions_phone">تُفتح الاتجاهات على هاتفك</string>

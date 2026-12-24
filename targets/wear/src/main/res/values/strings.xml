@@ -16,8 +16,8 @@
     <string name="a11y_score">StayOdds %1$d percent</string>
     <string name="a11y_no_score">No score yet</string>
     <string name="a11y_trip_score">Trip score %1$d percent</string>
-    <string name="empty_trips">Add a trip on StayOdds on your phone to see your stops here.</string>
-    <string name="empty_not_synced">Open StayOdds on your phone to send your trips and scores to your watch.</string>
+    <string name="empty_trips">Add a trip in StayOdds on your phone.</string>
+    <string name="empty_not_synced">Open StayOdds on your phone to sync.</string>
     <string name="gone_trip">This trip isn\'t on your watch any more.</string>
     <string name="gone_stop">This stop isn\'t on your watch any more.</string>
     <string name="gone_hotel">This hotel isn\'t on your watch any more.</string>
@@ -36,7 +36,7 @@
     <string name="our_stay_caps">OUR STAY</string>
     <string name="flight_timer">Flight timer</string>
     <string name="getting_around">Getting around</string>
-    <string name="empty_legs">Add flights, seaplanes, boats or transfers in StayOdds Trips (or import a booking) to see them here.</string>
+    <string name="empty_legs">Add travel in StayOdds on your phone.</string>
     <string name="departs_in">Departs in</string>
     <string name="lands_in">Lands in</string>
     <string name="arrives_in">Arrives in</string>
@@ -56,7 +56,7 @@
     <string name="timer_reset">Reset</string>
     <string name="in_x">In %1$s</string>
     <string name="seat_x">Seat %1$s</string>
-    <string name="taxi_empty">Add a trip on StayOdds on your phone and your hotel shows here in the local language, ready for the driver.</string>
+    <string name="taxi_empty">Add a trip on your phone to see your hotel in the local language.</string>
     <string name="taxi_translated">Name translated on your phone</string>
     <string name="taxi_other_a11y">Taxi card for another hotel</string>
     <string name="other_hotels">Other hotels</string>
@@ -66,11 +66,11 @@
     <string name="rain_pct">%1$d%% rain</string>
     <string name="list_sep">", "</string>
     <string name="bedside_empty">Add a trip on your phone for your hotel\'s time and weather</string>
-    <string name="near_empty">Open StayOdds on your phone with location on to see the best hotels near you.</string>
-    <string name="shortlist_empty">Save hotels in StayOdds on your phone to see them here.</string>
+    <string name="near_empty">Open StayOdds on your phone with location on.</string>
+    <string name="shortlist_empty">Save hotels in StayOdds on your phone.</string>
     <string name="trip_weather">Trip weather</string>
     <string name="weather_in">Weather in %1$s: %2$s</string>
-    <string name="weather_empty">Add dates to your trip on your phone to see the weather at each hotel.</string>
+    <string name="weather_empty">Add dates to your trip on your phone.</string>
     <string name="sea_x">Sea %1$s</string>
     <string name="opening_phone">Opening on your phone</string>
     <string name="directions_phone">Directions open on your phone</string>

@@ -16,8 +16,8 @@
     <string name="a11y_score">StayOdds %1$d per cento</string>
     <string name="a11y_no_score">Nessun punteggio</string>
     <string name="a11y_trip_score">Punteggio del viaggio %1$d per cento</string>
-    <string name="empty_trips">Aggiungi un viaggio su StayOdds sul telefono per vedere qui le tue tappe.</string>
-    <string name="empty_not_synced">Apri StayOdds sul telefono per inviare viaggi e punteggi all\'orologio.</string>
+    <string name="empty_trips">Aggiungi un viaggio in StayOdds sul telefono.</string>
+    <string name="empty_not_synced">Apri StayOdds sul telefono per sincronizzare.</string>
     <string name="gone_trip">Questo viaggio non è più sull\'orologio.</string>
     <string name="gone_stop">Questa tappa non è più sull\'orologio.</string>
     <string name="gone_hotel">Questo hotel non è più sull\'orologio.</string>
@@ -36,7 +36,7 @@
     <string name="our_stay_caps">IL NOSTRO SOGGIORNO</string>
     <string name="flight_timer">Timer di volo</string>
     <string name="getting_around">Spostamenti</string>
-    <string name="empty_legs">Aggiungi voli, idrovolanti, barche o trasferimenti in Viaggi di StayOdds (o importa una prenotazione) per vederli qui.</string>
+    <string name="empty_legs">Aggiungi spostamenti in StayOdds sul telefono.</string>
     <string name="departs_in">Parte tra</string>
     <string name="lands_in">Atterra tra</string>
     <string name="arrives_in">Arriva tra</string>
@@ -56,7 +56,7 @@
     <string name="timer_reset">Azzera</string>
     <string name="in_x">Tra %1$s</string>
     <string name="seat_x">Posto %1$s</string>
-    <string name="taxi_empty">Aggiungi un viaggio su StayOdds sul telefono e il tuo hotel apparirà qui nella lingua locale, pronto per l\'autista.</string>
+    <string name="taxi_empty">Aggiungi un viaggio sul telefono per vedere l\'hotel nella lingua locale.</string>
     <string name="taxi_translated">Nome tradotto sul telefono</string>
     <string name="taxi_other_a11y">Biglietto per il taxi di un altro hotel</string>
     <string name="other_hotels">Altri hotel</string>
@@ -66,11 +66,11 @@
     <string name="rain_pct">%1$d%% pioggia</string>
     <string name="list_sep">", "</string>
     <string name="bedside_empty">Aggiungi un viaggio sul telefono per ora e meteo del tuo hotel</string>
-    <string name="near_empty">Apri StayOdds sul telefono con la posizione attiva per vedere i migliori hotel vicino a te.</string>
-    <string name="shortlist_empty">Salva hotel su StayOdds sul telefono per vederli qui.</string>
+    <string name="near_empty">Apri StayOdds sul telefono con la posizione attiva.</string>
+    <string name="shortlist_empty">Salva hotel in StayOdds sul telefono.</string>
     <string name="trip_weather">Meteo del viaggio</string>
     <string name="weather_in">Meteo a %1$s: %2$s</string>
-    <string name="weather_empty">Aggiungi le date al viaggio sul telefono per vedere il meteo di ogni hotel.</string>
+    <string name="weather_empty">Aggiungi le date al viaggio sul telefono.</string>
     <string name="sea_x">Mare %1$s</string>
     <string name="opening_phone">Apertura sul telefono</string>
     <string name="directions_phone">Le indicazioni si aprono sul telefono</string>

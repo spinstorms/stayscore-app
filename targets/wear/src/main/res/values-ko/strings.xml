@@ -16,8 +16,8 @@
     <string name="a11y_score">StayOdds %1$d퍼센트</string>
     <string name="a11y_no_score">아직 점수 없음</string>
     <string name="a11y_trip_score">여행 점수 %1$d퍼센트</string>
-    <string name="empty_trips">휴대폰의 StayOdds에서 여행을 추가하면 여기에 일정이 표시됩니다.</string>
-    <string name="empty_not_synced">휴대폰에서 StayOdds를 열어 여행과 점수를 워치로 보내세요.</string>
+    <string name="empty_trips">휴대폰의 StayOdds에서 여행을 추가하세요.</string>
+    <string name="empty_not_synced">휴대폰에서 StayOdds를 열어 동기화하세요.</string>
     <string name="gone_trip">이 여행은 더 이상 워치에 없습니다.</string>
     <string name="gone_stop">이 일정은 더 이상 워치에 없습니다.</string>
     <string name="gone_hotel">이 호텔은 더 이상 워치에 없습니다.</string>
@@ -36,7 +36,7 @@
     <string name="our_stay_caps">저희 숙박</string>
     <string name="flight_timer">비행 타이머</string>
     <string name="getting_around">이동</string>
-    <string name="empty_legs">StayOdds 여행에서 항공편, 수상비행기, 배, 이동편을 추가하거나 예약을 가져오면 여기에 표시됩니다.</string>
+    <string name="empty_legs">휴대폰의 StayOdds에서 이동편을 추가하세요.</string>
     <string name="departs_in">출발까지</string>
     <string name="lands_in">착륙까지</string>
     <string name="arrives_in">도착까지</string>
@@ -56,7 +56,7 @@
     <string name="timer_reset">재설정</string>
     <string name="in_x">%1$s 후</string>
     <string name="seat_x">좌석 %1$s</string>
-    <string name="taxi_empty">휴대폰의 StayOdds에서 여행을 추가하면 호텔이 현지 언어로 여기에 표시되어 기사에게 보여 줄 수 있습니다.</string>
+    <string name="taxi_empty">휴대폰에서 여행을 추가하면 호텔이 현지 언어로 표시됩니다.</string>
     <string name="taxi_translated">휴대폰에서 이름 번역됨</string>
     <string name="taxi_other_a11y">다른 호텔 택시 카드</string>
     <string name="other_hotels">기타 호텔</string>
@@ -66,11 +66,11 @@
     <string name="rain_pct">비 %1$d%%</string>
     <string name="list_sep">", "</string>
     <string name="bedside_empty">휴대폰에서 여행을 추가하면 호텔 시간과 날씨가 표시됩니다</string>
-    <string name="near_empty">위치를 켜고 휴대폰에서 StayOdds를 열면 주변 최고의 호텔이 표시됩니다.</string>
-    <string name="shortlist_empty">휴대폰의 StayOdds에서 호텔을 저장하면 여기에 표시됩니다.</string>
+    <string name="near_empty">위치를 켜고 휴대폰에서 StayOdds를 여세요.</string>
+    <string name="shortlist_empty">휴대폰의 StayOdds에서 호텔을 저장하세요.</string>
     <string name="trip_weather">여행 날씨</string>
     <string name="weather_in">%1$s 날씨: %2$s</string>
-    <string name="weather_empty">휴대폰에서 여행 날짜를 추가하면 호텔별 날씨가 표시됩니다.</string>
+    <string name="weather_empty">휴대폰에서 여행 날짜를 추가하세요.</string>
     <string name="sea_x">바다 %1$s</string>
     <string name="opening_phone">휴대폰에서 여는 중</string>
     <string name="directions_phone">길찾기가 휴대폰에서 열립니다</string>

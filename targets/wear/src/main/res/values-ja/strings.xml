@@ -16,8 +16,8 @@
     <string name="a11y_score">StayOdds %1$dパーセント</string>
     <string name="a11y_no_score">スコアはまだありません</string>
     <string name="a11y_trip_score">旅行スコア%1$dパーセント</string>
-    <string name="empty_trips">スマートフォンのStayOddsで旅行を追加すると、ここに滞在先が表示されます。</string>
-    <string name="empty_not_synced">スマートフォンでStayOddsを開くと、旅行とスコアがウォッチに届きます。</string>
+    <string name="empty_trips">スマホのStayOddsで旅行を追加してください。</string>
+    <string name="empty_not_synced">スマホでStayOddsを開くと同期します。</string>
     <string name="gone_trip">この旅行はウォッチにもうありません。</string>
     <string name="gone_stop">この滞在先はウォッチにもうありません。</string>
     <string name="gone_hotel">このホテルはウォッチにもうありません。</string>
@@ -36,7 +36,7 @@
     <string name="our_stay_caps">私たちの宿泊</string>
     <string name="flight_timer">フライトタイマー</string>
     <string name="getting_around">移動</string>
-    <string name="empty_legs">StayOddsのトリップでフライト、水上飛行機、船、送迎を追加（または予約を取り込み）すると、ここに表示されます。</string>
+    <string name="empty_legs">スマホのStayOddsで移動を追加してください。</string>
     <string name="departs_in">出発まで</string>
     <string name="lands_in">着陸まで</string>
     <string name="arrives_in">到着まで</string>
@@ -56,7 +56,7 @@
     <string name="timer_reset">リセット</string>
     <string name="in_x">あと%1$s</string>
     <string name="seat_x">座席 %1$s</string>
-    <string name="taxi_empty">スマートフォンのStayOddsで旅行を追加すると、ホテルが現地の言葉でここに表示され、運転手に見せられます。</string>
+    <string name="taxi_empty">スマホで旅行を追加すると、ホテルが現地の言葉で表示されます。</string>
     <string name="taxi_translated">名前はスマホで翻訳</string>
     <string name="taxi_other_a11y">別のホテルのタクシーカード</string>
     <string name="other_hotels">その他のホテル</string>
@@ -66,11 +66,11 @@
     <string name="rain_pct">雨%1$d%%</string>
     <string name="list_sep">、</string>
     <string name="bedside_empty">スマホで旅行を追加すると、ホテルの時刻と天気が表示されます</string>
-    <string name="near_empty">位置情報をオンにしてスマホでStayOddsを開くと、近くのおすすめホテルが表示されます。</string>
-    <string name="shortlist_empty">スマホのStayOddsでホテルを保存すると、ここに表示されます。</string>
+    <string name="near_empty">位置情報をオンにしてスマホでStayOddsを開いてください。</string>
+    <string name="shortlist_empty">スマホのStayOddsでホテルを保存してください。</string>
     <string name="trip_weather">旅先の天気</string>
     <string name="weather_in">%1$sの天気：%2$s</string>
-    <string name="weather_empty">スマホで旅行に日付を追加すると、各ホテルの天気が表示されます。</string>
+    <string name="weather_empty">スマホで旅行の日付を追加してください。</string>
     <string name="sea_x">海 %1$s</string>
     <string name="opening_phone">スマホで開いています</string>
     <string name="directions_phone">経路はスマホで開きます</string>
