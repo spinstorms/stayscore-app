@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { estimateFlightMinutes, homeAirportGuess, nearestAirport } from './airports';
-import { overpass, placesAround } from './aroundYou';
+import { nominatimSearch, overpass, placesAround } from './aroundYou';
 import { distanceKm, type LatLng } from './nearby';
 import type { Hotel } from './types';
 
@@ -36,10 +36,12 @@ const KEY = 'stayodds_compare_near_v4';
 type P = LatLng & { name: string; value: string; big: boolean };
 
 /** "Thongson Beach (Nudist Beach)": the name without what is in brackets */
-const tidyName = (n: unknown) => String(n || '').replace(/\s*\([^)]*\)\s*$/, '');
+const tidyName = (n: unknown) => String(n || '').replace(/\s*\([^)]*\)\s*$/, '').replace(/\s+Municipality$/, '');
+/** flats and hotels that the map has down as a beach */
+const NOT_A_BEACH = /\b(apartments?|estate|hotel|resort|villas?|residences?|condo\w*)\b/i;
 
 /** readable names only, and never a point without a place */
-const readable = (p: P) => Boolean(p.name) && !/[^\u0000-\u024F\u2010-\u2027]/.test(p.name) && Number.isFinite(p.lat) && Number.isFinite(p.lng);
+const readable = (p: P) => Boolean(p.name) && !(p.value === 'beach' && NOT_A_BEACH.test(p.name)) && !/[^\u0000-\u024F\u2010-\u2027]/.test(p.name) && Number.isFinite(p.lat) && Number.isFinite(p.lng);
 
 /** Photon answers one phone's questions one after another (about a second each), so they wait in line here too. */
 let line: Promise<unknown> = Promise.resolve();
@@ -59,7 +61,29 @@ function photon(at: LatLng, tags: string[], radius: number, limit: number): Prom
   return next;
 }
 
-/** The same places from the public map servers, all in one question, for when Photon doesn't answer. */
+/**
+ * The first backup: OpenStreetMap's own search, a word at a time (one a second is its rule). It has no word for "every
+ * town", so a town is looked up by the name in the hotels' own addresses.
+ */
+async function searchPlaces(at: LatLng, w: Want, addresses: string[]): Promise<P[]> {
+  const words = w.tags.filter((x) => x !== 'place:town' && x !== 'place:city').map((x) => ({ q: x.split(':')[1].replace('_', ' '), town: false }));
+  if (w.tags.includes('place:town')) {
+    const names = addresses.map((x) => x.split(',').map((y) => y.trim()).filter(Boolean)).map((x) => (x.length > 2 ? `${x[0]}, ${x[x.length - 1]}` : x.join(', ')));
+    [...new Set(names)].filter(Boolean).forEach((q) => words.push({ q, town: true }));
+  }
+  const out: P[] = [];
+  for (const { q, town } of words) {
+    for (const e of await nominatimSearch(q, at, w.radius * 1000)) {
+      const kind = String(town ? e.addresstype : e.type);
+      if (town ? !/^(city|town|village|municipality)$/.test(kind) : !w.tags.some((x) => x === `${e.category}:${kind}`)) continue;
+      const b = (e.boundingbox ?? []).map(Number);
+      out.push({ name: tidyName(e.name), value: town ? 'town' : kind, lat: Number(e.lat), lng: Number(e.lon), big: b.length === 4 && Math.abs((b[1] - b[0]) * (b[3] - b[2])) > 1.2e-6 });
+    }
+  }
+  return out.filter(readable);
+}
+
+/** The last resort: the same places from the public map servers, all in one question, for when Photon doesn't answer. */
 type Want = { tags: string[]; radius: number };
 async function backupPlaces(at: LatLng, wants: Want[]): Promise<P[]> {
   const parts = wants.flatMap((w) => w.tags.map((x) => {
@@ -187,7 +211,7 @@ export function flightBetween(a: LatLng, b: LatLng): number | null {
   return estimateFlightMinutes(nearestAirport(a.lat, a.lng)?.code, nearestAirport(b.lat, b.lng)?.code);
 }
 
-const NOT_A_SIGHT = /\b(accident|incident|crash|flight \d+|airport|airline|island|town|village|city|district|neighbou?rhood|embassy|headquarters|tournament|festival|battle|station|bombing|earthquake|comune|commune|municipality|peninsula|province|region|subdistrict)\b/i;
+const NOT_A_SIGHT = /\b(accident|incident|crash|flight \d+|airport|airline|island|town|village|city|district|neighbou?rhood|embassy|headquarters|tournament|festival|battle|station|bombing|eruption|volcanic|diocese|earthquake|comune|commune|municipality|peninsula|province|region|subdistrict)\b/i;
 
 /**
  * Everything else round the hotels, a line at a time through `onRows` as the answers come in. `complete` is false when
@@ -205,12 +229,16 @@ export async function nearbyRows(hs: Hotel[], onRows: (rows: NearRow[]) => void)
   const sights: NearRow[] = [];
   const say = () => onRows([...rows, ...sights]);
   let complete = true;
-  // one question to the backup covers everything wanted round a place, so it is asked once for each
+  let backup = false;
+  // one question to the last resort covers everything wanted round a place, so it is asked once for each
   const backups = new Map<LatLng, Promise<P[]>>();
   const ask = (at: LatLng, wants: Want[], w: Want, n: number) =>
     photon(at, w.tags, w.radius, n).catch(async () => {
-      if (!backups.has(at)) backups.set(at, backupPlaces(at, wants));
-      const all = await backups.get(at)!;
+      backup = true;
+      const all = await searchPlaces(at, w, hs.filter((h) => distanceKm(at, h) <= TOGETHER_KM).map((h) => h.location || '')).catch(() => {
+        if (!backups.has(at)) backups.set(at, backupPlaces(at, wants));
+        return backups.get(at)!;
+      });
       return all.filter((p) => w.tags.some((x) => x.endsWith(`:${p.value}`)) && distanceKm(at, p) <= w.radius).sort((a, b) => distanceKm(at, a) - distanceKm(at, b)).slice(0, n);
     }).catch(() => { complete = false; return [] as P[]; });
   const tidy = (p: P): P => ({ ...p, name: p.name.replace(/^(Baan|Ban)\s+/, '') });
@@ -276,7 +304,8 @@ export async function nearbyRows(hs: Hotel[], onRows: (rows: NearRow[]) => void)
     try {
       const c = JSON.parse((await AsyncStorage.getItem(KEY)) || '{}') as Record<string, { at: number; rows: NearRow[] }>;
       for (const k of Object.keys(c)) if (Date.now() - c[k].at > TTL) delete c[k];
-      c[cell] = { at: Date.now(), rows: out };
+      // the backup knows a little less: kept for a day, not a month
+      c[cell] = { at: Date.now() - (backup ? TTL - 24 * 3600 * 1000 : 0), rows: out };
       await AsyncStorage.setItem(KEY, JSON.stringify(c));
     } catch {
       // fine

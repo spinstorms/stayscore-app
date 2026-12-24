@@ -266,6 +266,25 @@ function boxAround(here: LatLng, m: number) {
   return { w: here.lng - dLng, e: here.lng + dLng, s: here.lat - dLat, n: here.lat + dLat };
 }
 
+/** What OpenStreetMap's own search finds for a word or a place name, in a box round a point. Throws when it doesn't answer. */
+export async function nominatimSearch(q: string, here: LatLng, m: number): Promise<any[]> {
+  await nomiTurn();
+  const b = boxAround(here, m);
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 7000);
+  try {
+    const r = await fetch(
+      `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&format=jsonv2&limit=40&bounded=1&accept-language=en&viewbox=${b.w.toFixed(5)},${b.n.toFixed(5)},${b.e.toFixed(5)},${b.s.toFixed(5)}`,
+      { headers: { Accept: 'application/json', 'User-Agent': UA, Referer: REFERER }, signal: ctl.signal }
+    );
+    if (!r.ok) throw new Error(`nominatim ${r.status}`);
+    const j = await r.json();
+    return Array.isArray(j) ? j : [];
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 function aboutOf(kind: string, cuisine?: string, cat?: AroundCategory): string | null {
   const base = ABOUT_OSM[kind] || (kind ? kind.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase()) : null);
   const cu = typeof cuisine === 'string' ? cuisine.split(';')[0].replace(/_/g, ' ') : '';
@@ -326,20 +345,28 @@ export function overpass(body: string, timeoutMs = 20000): Promise<any | null> {
     };
     const timer = setTimeout(() => finish(null), timeoutMs);
     OVERPASS.forEach((url, i) => {
-      fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json', 'User-Agent': UA, Referer: REFERER },
-        body: `data=${encodeURIComponent(body)}`,
-        signal: ctls[i].signal,
-      })
-        .then(async (r) => {
+      // a full server says so at once and asks to be tried again a little later: twice, waiting longer each time
+      const go = (tries: number): Promise<any | null> =>
+        fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json', 'User-Agent': UA, Referer: REFERER },
+          body: `data=${encodeURIComponent(body)}`,
+          signal: ctls[i].signal,
+        }).then(async (r) => {
+          if (r.status === 429 || (r.status >= 502 && r.status <= 504)) {
+            if (__DEV__) console.log('[around] overpass busy', url, r.status, tries);
+            if (tries >= 2) return null;
+            await new Promise((ok) => setTimeout(ok, tries ? 4000 : 1500));
+            return done ? null : go(tries + 1);
+          }
           if (!r.ok || !(r.headers.get('content-type') || '').includes('json')) {
             if (__DEV__) console.log('[around] overpass', url, r.status);
             return null;
           }
           const j = await r.json();
           return Array.isArray(j?.elements) && j.elements.length ? j : null;
-        })
+        });
+      go(0)
         .catch(() => null)
         .then((j) => {
           if (j) finish(j);
