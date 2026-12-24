@@ -29,6 +29,9 @@ internal object FitWords {
     "Hyatt Regency" to "Hyatt", "Hyatt Centric" to "Hyatt", "JW Marriott" to "JW",
     "Closest to the airport" to "Nearest airport", "Shorter flight from home" to "Shorter flight",
     "Shortest flight from home" to "Shortest flight", "StayOdds winner" to "Winner", "Trip starts" to "Starts",
+    // the lines a widget shows before there is anything to show
+    "Plan a trip in StayOdds and its packing list shows here" to "Plan a trip in StayOdds", "Compare two hotels in StayOdds and the winner shows here" to "Compare two hotels in StayOdds",
+    "Latest Uncharted Itinerary Stay" to "Our latest film",
     "Watch our latest luxury hotel review" to "Watch the film", "times round the world" to "times round Earth",
   )
   private val plainWords = setOf("resort", "hotel", "hôtel", "resorts", "hotels", "clifftop", "beach", "spa", "residences", "suites", "villas", "lodge", "boutique")

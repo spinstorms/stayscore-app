@@ -905,7 +905,7 @@ class ShortlistWatchlistWidgetProvider : AppWidgetProvider() {
           append("$odds · ${h.optString("name")}")
         }
       } else {
-        append("Save luxury hotels in StayOdds to compare side-by-side.")
+        append("Tap the heart on a hotel in StayOdds")
       }
     }
 
@@ -913,7 +913,7 @@ class ShortlistWatchlistWidgetProvider : AppWidgetProvider() {
     applyBackdrop(views, context, firstSaved?.optString("imageKey"), regionArtFor(context, firstSaved?.optString("regionKey"), R.drawable.widget_neutral))
     applyBrandLogo(views, context, firstSaved?.optString("logoKey"))
     views.setTextViewText(R.id.widget_eyebrow, "WATCHLIST")
-    views.setTextViewText(R.id.widget_title, "Top Saved Resorts")
+    views.setTextViewText(R.id.widget_title, if (count > 0) "Top Saved Resorts" else "Save hotels to compare")
     views.setTextViewText(R.id.widget_badge, if (count > 0) "$count" else "VS")
     views.setTextViewText(R.id.widget_detail, lines)
     applyCardScale(views, options)
@@ -928,7 +928,7 @@ class ShortlistWatchlistWidgetProvider : AppWidgetProvider() {
     val rowsShown = !slim && fillHotelRows(context, views, jsonList(list), options, 3100)
     views.setViewVisibility(R.id.widget_detail, if (rowsShown) View.GONE else View.VISIBLE)
     views.setOnClickPendingIntent(R.id.widget_root, deepLinkPendingIntent(context, "stayodds://compare", 103))
-    manager.updateAppWidget(id, fitWidget(context, views, manager.getAppWidgetOptions(id), if (slim) R.id.widget_aircraft_plate else R.id.widget_title))
+    manager.updateAppWidget(id, fitWidget(context, views, manager.getAppWidgetOptions(id), if (slim || count == 0) R.id.widget_aircraft_plate else R.id.widget_title))
   }
 }
 
@@ -1689,7 +1689,7 @@ class NextLegWidgetProvider : AppWidgetProvider() {
     if (leg == null) {
       views.setTextViewText(R.id.nl_eyebrow, "✈ NEXT FLIGHT OR TRANSFER")
       views.setViewVisibility(R.id.nl_airline, View.GONE)
-      views.setTextViewText(R.id.nl_route, "Nothing booked yet")
+      views.setTextViewText(R.id.nl_route, if (widthDp < 140) "No flight yet" else "Nothing booked yet") // the long line was cut at 110 dp
       views.setTextViewTextSize(R.id.nl_route, TypedValue.COMPLEX_UNIT_SP, if (small) 16f else 20f)
       views.setTextViewText(R.id.nl_landing, "Add a flight, boat or transfer to your trip and it shows here")
       views.setViewVisibility(R.id.nl_landing, View.VISIBLE)
