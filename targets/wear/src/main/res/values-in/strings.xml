@@ -246,7 +246,7 @@
         <item quantity="other">%d malam</item>
     </plurals>
     <plurals name="stops">
-        <item quantity="other">%d pemberhentian</item>
+        <item quantity="other">%d tujuan</item>
     </plurals>
     <plurals name="flights">
         <item quantity="other">%d penerbangan</item>

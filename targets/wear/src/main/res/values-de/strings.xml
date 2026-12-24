@@ -5,7 +5,7 @@
     <string name="page_travel">Unterwegs</string>
     <string name="page_taxi">Taxikarte</string>
     <string name="page_bedside">Nachttischuhr</string>
-    <string name="page_bedside_short">Nachttisch</string>
+    <string name="page_bedside_short">Uhr</string>
     <string name="page_near">In der Nähe</string>
     <string name="page_shortlist">Merkliste</string>
     <string name="page_compare">Vergleich</string>
@@ -62,7 +62,7 @@
     <string name="other_hotels">Andere Hotels</string>
     <string name="taxi_to">Taxi zu</string>
     <string name="zone_time">Zeit in %1$s</string>
-    <string name="sunrise">Sonnenaufgang</string>
+    <string name="sunrise">Aufgang</string>
     <string name="rain_pct">%1$d%% Regen</string>
     <string name="list_sep">", "</string>
     <string name="bedside_empty">Füge auf dem Handy eine Reise hinzu für Uhrzeit und Wetter deines Hotels</string>
@@ -199,7 +199,7 @@
     <string name="tap_compare">Tippe bei einem Hotel auf Vergleichen</string>
     <string name="compare_two">Vergleiche zwei Hotels</string>
     <string name="no_comparison">Noch kein Vergleich</string>
-    <string name="head_to_head">Direktvergleich</string>
+    <string name="head_to_head">Duell</string>
     <string name="dead_heat">Gleichstand</string>
     <string name="wins_by">%1$s gewinnt mit %2$d</string>
     <string name="year_in_flights">Dein Flugjahr</string>

@@ -259,7 +259,8 @@ fun ActionChip(label: String, icon: Int, color: Color = Coral, onClick: () -> Un
     ) {
         Icon(icon, Color.White, 18.dp)
         Spacer(Modifier.width(8.dp))
-        Text(label, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        // one whole line where it fits (a long word used to break in two at the largest text size)
+        FitText(listOf(label), max = 14f, min = 12f, color = Color.White, weight = FontWeight.Bold, modifier = Modifier.weight(1f, fill = false))
     }
 }
 

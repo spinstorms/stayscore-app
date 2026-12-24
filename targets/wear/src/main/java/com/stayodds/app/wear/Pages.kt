@@ -390,10 +390,11 @@ fun FlightBoardCard(b: Board, now: Long, home: String? = null, homeLeg: Leg? = n
             // squeezed together and "Lands" wrapped, so each gets its own line in the middle, where the round screen is widest
             if (nowTz != null) {
                 val clock = java.text.SimpleDateFormat("HH:mm", java.util.Locale.UK).apply { timeZone = nowTz }.format(java.util.Date(now))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                    Text(t(R.string.home_now_x, homeLeg.homeName ?: "Home") + " ", color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    Text(clock, color = Apricot, fontSize = 12.sp, fontWeight = FontWeight.Black)
-                }
+                // one text, so a narrow screen breaks the line between words and never inside the time (it broke "14:1 / 7")
+                Text(androidx.compose.ui.text.buildAnnotatedString {
+                    append(t(R.string.home_now_x, homeLeg.homeName ?: "Home") + " ")
+                    pushStyle(androidx.compose.ui.text.SpanStyle(color = Apricot, fontWeight = FontWeight.Black)); append(clock); pop()
+                }, color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             }
             // "Lands 10:44 UK": the landing on home's clock, said as a landing so it can't be read as a second "now"
             // (Oliver 20 Dec: "why are there two different times")
@@ -524,10 +525,11 @@ fun FlightPathCard(f: Leg, regionPic: Pic?, now: Long) {
             // home's clock now, while away (1.5.3, same as the Apple Watch)
             f.homeZoneIfAway?.let { tz ->
                 val clock = java.text.SimpleDateFormat("HH:mm", java.util.Locale.UK).apply { timeZone = tz }.format(java.util.Date(now))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(t(R.string.home_now_x, f.homeName ?: "Home") + " ", color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    Text(clock, color = Apricot, fontSize = 12.sp, fontWeight = FontWeight.Black)
-                }
+                // one text, so a narrow screen breaks the line between words and never inside the time (it broke "14:1 / 7")
+                Text(androidx.compose.ui.text.buildAnnotatedString {
+                    append(t(R.string.home_now_x, f.homeName ?: "Home") + " ")
+                    pushStyle(androidx.compose.ui.text.SpanStyle(color = Apricot, fontWeight = FontWeight.Black)); append(clock); pop()
+                }, color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             }
         }
     }
