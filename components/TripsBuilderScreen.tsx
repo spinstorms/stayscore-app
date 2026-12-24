@@ -10,7 +10,8 @@ import { fmtNum } from '../lib/format';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '../lib/SystemIcon';
 import { Image } from './SafeImage';
-import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter, useSegments } from 'expo-router';
+import { useScreenStatusBar } from '../lib/useScreenStatusBar';
+import { useFocusEffect, useLocalSearchParams, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Animated, FlatList, PanResponder, PermissionsAndroid, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -737,33 +738,9 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   // keep a 12 dp gap above it, as the home indicator's inset gives on iPhone
   const sheetBottomGap = Math.max(insets.bottom + (Platform.OS === 'android' ? 12 : 0), barSpace, 10);
   // the trip page's header and map are always dark: white status bar text while it's on screen, in light mode too
-  // (Oliver 11 Dec, folded Duo: the clock was black on the dark header). On iPhone the root stack's "(tabs)" screen
-  // decides the status bar (react-native-screens stops there: the native tab bar doesn't pass it on, and a
-  // <StatusBar> from expo-status-bar only reaches modals), so set it on that screen while this page is focused.
-  const navigation = useNavigation();
-  useFocusEffect(
-    useCallback(() => {
-      if (embedded || process.env.EXPO_OS !== 'ios') return undefined;
-      type Nav = { getParent?: () => Nav | undefined; setOptions?: (o: object) => void };
-      // every screen from this one up to the root: which of them iOS asks depends on how the navigators nest (the
-      // top one alone didn't reach it, Oliver 11 Dec, iPhone 17 Pro Max: clock still black on the globe)
-      const chain: Nav[] = [];
-      for (let p: Nav | undefined = navigation as unknown as Nav; p; p = p.getParent?.()) chain.push(p);
-      // the book-posture journal is a cream page in light mode: dark status bar text there (final QA 12 Dec: white on cream)
-      const style = isDark ? 'light' : isBook && !bookOff ? 'dark' : hasTopMap ? 'light' : 'dark';
-      const set = (v: string) => {
-        for (const n of chain) {
-          try {
-            n.setOptions?.({ statusBarStyle: v });
-          } catch {
-            // not a native stack screen
-          }
-        }
-      };
-      set(style);
-      return () => set('auto');
-    }, [navigation, hasTopMap, isDark, embedded, isBook, bookOff]),
-  );
+  // (Oliver 11 Dec, folded Duo: the clock was black on the dark header). See lib/useScreenStatusBar.ts.
+  // the book-posture journal is a cream page in light mode: dark status bar text there (final QA 12 Dec: white on cream)
+  useScreenStatusBar(embedded ? null : isDark ? 'light' : isBook && !bookOff ? 'dark' : hasTopMap ? 'light' : 'dark');
   const [screenFocused, setScreenFocused] = useState(false);
   useFocusEffect(
     useCallback(() => {

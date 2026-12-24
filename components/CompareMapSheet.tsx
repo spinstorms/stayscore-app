@@ -74,7 +74,6 @@ export function CompareMapCard({ hotels, onOpenChange }: { hotels: Hotel[]; onOp
   }, []);
   const placed = useMemo(() => hotels.filter((h) => Number.isFinite(h.lat) && Number.isFinite(h.lng) && (h.lat || h.lng)), [hotels]);
   const pins = useMemo(() => mapHotels(placed), [placed]);
-  // far apart: the way from one to the next, on the globe
   const arcs = useMemo(() => (hotelsTogether(pins) ? [] : pins.slice(1).map((h, i) => ({ id: `way:${i}`, path: greatCircle(pins[i], h) as LatLng[], color: '#FFFFFF' }))), [pins]);
   const first = useMemo(() => (placed.length > 1 ? instantRows(placed)[0] ?? null : null), [placed]);
   if (placed.length < 2) return null;
@@ -95,7 +94,7 @@ export function CompareMapCard({ hotels, onOpenChange }: { hotels: Hotel[]; onOp
         style={[styles.card, { borderColor: isDark ? '#342B24' : '#E6D6C5', backgroundColor: colors.bgWhite }]}
       >
         <View style={styles.cardMap}>
-          {show && !open ? <CompareMap hotels={pins} places={[]} lines={arcs} fit={pins} isDark={isDark} preview /> : null}
+          {show && !open ? <CompareMap key={pins.map((p) => p.id).join('|')} hotels={pins} places={[]} lines={arcs} fit={pins} isDark={isDark} still /> : null}
         </View>
         <View style={styles.cardFoot}>
           <View style={{ flex: 1, minWidth: 0 }}>
@@ -282,7 +281,7 @@ function Sheet({ hotels, pins, onClose }: { hotels: Hotel[]; pins: CompareMapHot
 
 const styles = StyleSheet.create({
   card: { borderRadius: 22, overflow: 'hidden', borderWidth: 1 },
-  cardMap: { height: 200, backgroundColor: '#2C4A3E' },
+  cardMap: { height: 220, overflow: 'hidden', backgroundColor: '#2C4A3E' },
   cardFoot: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 },
   cardTitle: { fontSize: 17, fontWeight: '800' },
   cardSub: { fontSize: 13.5, lineHeight: 18, marginTop: 2 },

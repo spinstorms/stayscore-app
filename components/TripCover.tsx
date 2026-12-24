@@ -1,7 +1,8 @@
 import { Ionicons } from '../lib/SystemIcon';
 import { Image } from 'expo-image';
 import React, { useMemo } from 'react';
-import { Modal, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Modal } from './SheetModal';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { airportCountry } from '../lib/airports';
 import { FLAG_IMAGES } from '../lib/flagImages';
@@ -116,7 +117,7 @@ export function TripCover({
   );
 
   return (
-    <Modal visible={visible} animationType="slide" presentationStyle={Platform.OS === 'ios' ? 'pageSheet' : 'fullScreen'} onRequestClose={onClose}>
+    <Modal bar="light" visible={visible} animationType="slide" presentationStyle={Platform.OS === 'ios' ? 'pageSheet' : 'fullScreen'} onRequestClose={onClose}>
       <View style={{ flex: 1, backgroundColor: '#2B2B2E' }}>
         {photo ? <Image source={photo} style={[StyleSheet.absoluteFill, { height: 560 }]} contentFit="cover" transition={200} /> : null}
         {/* the photo fades into the dark grey below it, so the white text and buttons always read */}

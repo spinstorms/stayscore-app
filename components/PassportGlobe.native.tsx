@@ -1,4 +1,4 @@
-import { AppleMaps, GoogleMaps } from 'expo-maps';
+import { GoogleMaps } from 'expo-maps';
 import React, { useMemo, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { airportByCode, airportCountry } from '../lib/airports';
@@ -7,6 +7,7 @@ import { smoothFlightPath } from '../lib/flightPath';
 import { Text } from '../lib/TText';
 import type { FlightItem } from './FlightsScreen';
 import { useLogoPinIcons } from './LogoPinIcons';
+import ApplePinMap from './map/ApplePinMap';
 
 /**
  * Passport: a live globe with every route you've flown or booked (Oliver 13 Dec: "the other half of the screen should
@@ -103,7 +104,7 @@ export default function PassportGlobe({ flights, dark, height, edge }: { flights
     <View style={style} onLayout={(e) => setLandscape(e.nativeEvent.layout.width > e.nativeEvent.layout.height)}>
       {tagFactory}
       {Platform.OS === 'ios' && landscape === null ? null : Platform.OS === 'ios' ? (
-        <AppleMaps.View
+        <ApplePinMap
           key={`${cam.zoom}|${lines.map((l) => l.id).join("|")}`}
           style={StyleSheet.absoluteFill}
           cameraPosition={cam}

@@ -1,7 +1,8 @@
 import { Ionicons } from '../lib/SystemIcon';
 import { useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Modal } from './SheetModal';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { lightImpact, selectionTick } from '../lib/haptics';

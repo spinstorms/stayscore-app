@@ -1584,6 +1584,8 @@ export async function startTripLiveActivity(payload: LiveActivityPayload): Promi
   try {
     const bridge = getNativeBridge();
     if (!bridge?.startLiveActivity) return false;
+    // never a flight more than a day away: Apple's timer counts it in hours ("548:41:45", Oliver 24 Dec 2026)
+    if (payload.mode === 'flight' && payload.departAtMs != null && payload.departAtMs - Date.now() > 24 * 3600000) return false;
     // Live Activities don't draw a photo bigger than their own frame, so the 1200 px widget copy left the Lock
     // Screen and island blank (build 32, Oliver 4 Dec). Until a build sizes it down (liveActivityFitsPhotos), send
     // no saved photo and let the native side use the 640 px destination photo bundled with the app.
@@ -1902,6 +1904,17 @@ export function liveActivityRunningNow(): boolean | null {
     return typeof fn === 'function' ? Boolean(fn()) : null;
   } catch {
     return null;
+  }
+}
+
+/** Takes down a card for a flight more than a day away, started before 24 Dec 2026 ("in 548:41:45"). It starts again by itself on the day. */
+export async function endFarOffFlightLive(): Promise<void> {
+  if (Platform.OS !== 'ios' || liveActivityRunningNow() !== true) return;
+  try {
+    const cur = JSON.parse((await AsyncStorage.getItem(LIVE_PAYLOAD_KEY)) || 'null') as LiveActivityPayload | null;
+    if (cur?.mode === 'flight' && cur.departAtMs != null && cur.departAtMs - Date.now() > 24 * 3600000) await endTripLiveActivity();
+  } catch {
+    // leave it
   }
 }
 

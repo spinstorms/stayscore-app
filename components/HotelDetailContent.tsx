@@ -892,6 +892,11 @@ export function HotelDetailContent({
                   </View>
                 </>
               ) : null}
+              {/* folded Duo: the clock and Wi-Fi sit on the photo's right edge, so it fades to the app's own light or dark there
+                  and they read on any photo (Oliver 24 Dec 2026) */}
+              {Platform.OS === 'ios' && railR > 40 ? (
+                <View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, right: 0, width: railR + 36, experimental_backgroundImage: isDark ? 'linear-gradient(to left, rgba(20,18,16,0.82) 0%, rgba(20,18,16,0.7) 55%, rgba(20,18,16,0) 100%)' : 'linear-gradient(to left, rgba(255,252,247,0.86) 0%, rgba(255,252,247,0.72) 55%, rgba(255,252,247,0) 100%)' } as never} />
+              ) : null}
               {/* top-left: clear of the side rail (folded Duo) and of the Android score over the photo */}
               <View pointerEvents="none" style={{ position: 'absolute', left: 12 + railL, top: 12 }}>
                 <GapPanel hotel={hotel} compact />

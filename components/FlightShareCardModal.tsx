@@ -1,6 +1,7 @@
 import { Ionicons } from '../lib/SystemIcon';
 import React, { useRef, useState } from 'react';
-import { ActivityIndicator, Image, type ImageSourcePropType, Modal, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Image, type ImageSourcePropType, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Modal } from './SheetModal';
 import ViewShot from 'react-native-view-shot';
 import { Text } from '../lib/TText';
 import { airlineCode } from '../lib/aircraft';

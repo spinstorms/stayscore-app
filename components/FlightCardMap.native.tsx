@@ -1,4 +1,4 @@
-import { AppleMaps, GoogleMaps } from 'expo-maps';
+import { GoogleMaps } from 'expo-maps';
 import React, { useEffect, useMemo, useRef } from 'react';
 import { PixelRatio, Platform, StyleSheet, View } from 'react-native';
 import { smoothFlightPath } from '../lib/flightPath';
@@ -6,6 +6,7 @@ import { appleZoomFor } from './map/types';
 import { useLogoPinIcons } from './LogoPinIcons';
 import { airportCountry } from '../lib/airports';
 import { countryName, flagEmoji } from '../lib/regionFlags';
+import ApplePinMap from './map/ApplePinMap';
 
 type P = { lat: number; lng: number };
 
@@ -150,7 +151,7 @@ export default function FlightCardMap({ from, to, width, height, progress, color
       {tagFactory}
       {flagFactory}
       {Platform.OS === 'ios' ? (
-        <AppleMaps.View
+        <ApplePinMap
           key={key}
           ref={appleRef}
           style={bleed && isOpen ? { position: 'absolute', left: -bleed.x, top: -bleed.y, width: width + 2 * bleed.x, height: height + 2 * bleed.y } : StyleSheet.absoluteFill}
@@ -158,7 +159,8 @@ export default function FlightCardMap({ from, to, width, height, progress, color
           colorScheme={'DARK' as never}
           // (without a markers list Apple's map drew no annotations at all: the airport tags never showed either)
           markers={[]}
-          annotations={[...flagMarks, ...tags.map((t) => ({ id: t.id, coordinates: { latitude: t.p.lat, longitude: t.p.lng }, text: t.text, backgroundColor: '#0B3B5C', textColor: '#FFFFFF', anchor: { x: 0.5, y: 0.5 } }))] as never}
+          // (no title: Apple's map wrote the country's name a second time under the flag)
+          annotations={[...flagMarks.map((f) => ({ ...f, title: undefined })), ...tags.map((t) => ({ id: t.id, coordinates: { latitude: t.p.lat, longitude: t.p.lng }, text: t.text, backgroundColor: '#0B3B5C', textColor: '#FFFFFF', anchor: { x: 0.5, y: 0.5 } }))] as never}
           polylines={lines.map((l) => ({ ...l, contourStyle: 'GEODESIC' as never }))}
           properties={{ mapType: 'HYBRID', elevation: 'REALISTIC', pointsOfInterest: { including: [] } } as never}
           uiSettings={{ compassEnabled: false, scaleBarEnabled: false, myLocationButtonEnabled: false, togglePitchEnabled: false } as never}

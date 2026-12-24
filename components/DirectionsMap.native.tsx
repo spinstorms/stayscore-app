@@ -9,6 +9,7 @@ import { useAppleCameraFix } from './map/useAppleCameraFix';
 import { useLogoPinIcons, type LogoPinItem } from './LogoPinIcons';
 import { useClearMapInset } from './map/useClearMapInset';
 import type { DirectionsMapProps } from './DirectionsMap.types';
+import ApplePinMap from './map/ApplePinMap';
 
 export type { DirectionsMapProps } from './DirectionsMap.types';
 
@@ -117,7 +118,7 @@ export default function DirectionsMap({ from, to, line, destId, destBrand, destN
     >
       {factory}
       {!ready ? null : IOS ? (
-        <AppleMaps.View
+        <ApplePinMap
           ref={appleRef}
           style={StyleSheet.absoluteFill}
           cameraPosition={initialCamera.current}

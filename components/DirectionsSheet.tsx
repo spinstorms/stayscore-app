@@ -1,6 +1,7 @@
 import { Ionicons } from '../lib/SystemIcon';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Modal } from './SheetModal';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { openDirections } from '../lib/directions';
 import { cancelDirections, canShowTransit, fetchDirections, fmtClock, fmtDistance, fmtDuration, type DirectionsRoute, type RouteStep, type StepIcon, type TransitLeg, type TravelMode } from '../lib/directionsRoute';

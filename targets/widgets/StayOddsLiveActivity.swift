@@ -47,6 +47,23 @@ struct StayCountdown: View {
   }
 }
 
+/// A flight countdown: Apple's ticking timer inside the last day, whole days before that. The timer only knows hours, so
+/// a flight three weeks away read "in 548:41:45" (Oliver 24 Dec 2026: "It should be showing 22 days").
+/// Calendar days, the same as the widgets' "In 22 days".
+struct FlightCountdown: View {
+  let goal: Date
+  var body: some View {
+    let left = goal.timeIntervalSinceNow
+    if left > 24 * 3600 {
+      let cal = Calendar.current
+      let days = max(1, cal.dateComponents([.day], from: cal.startOfDay(for: Date()), to: cal.startOfDay(for: goal)).day ?? 1)
+      Text(days == 1 ? "1 day" : "\(days) days").lineLimit(1)
+    } else {
+      Text(timerInterval: Date()...max(Date(), goal), countsDown: true)
+    }
+  }
+}
+
 // Apple's limited-width rule (HIG Live Activities): in landscape, on the Duo, or with two Live Activities, the
 // compact and minimal views must fit a 28 pt circle. This shows `short` there (iOS 27+, isDynamicIslandLimitedInWidth)
 // and `full` everywhere else. That's what cut "1:29:12" to "1:29:..." in the side island.
@@ -713,7 +730,7 @@ private struct FlightPhotoLockScreen: View {
       // 4. one line: the live countdown, then home time
       HStack(spacing: 6) {
         Text(m.beforeDeparture ? "Departs in" : "Lands in").font(.system(size: 13, weight: .semibold)).foregroundStyle(.white)
-        Text(timerInterval: Date()...goal, countsDown: true)
+        FlightCountdown(goal: goal)
           .font(.system(size: 13, weight: .bold, design: .rounded)).monospacedDigit().foregroundStyle(m.statusColor)
           .frame(maxWidth: 70, alignment: .leading)
         if let home = m.s.homeArrive {
@@ -795,7 +812,7 @@ private struct FlightLockScreen: View {
           Text(m.beforeDeparture ? "DEPARTS IN" : "LANDS IN")
             .font(.system(size: 11, weight: .heavy))
             .foregroundStyle(LiveBrand.sand)
-          Text(timerInterval: Date()...max(Date(), m.beforeDeparture ? (m.depart ?? m.s.targetDate) : (m.arrive ?? m.s.targetDate)), countsDown: true)
+          FlightCountdown(goal: m.beforeDeparture ? (m.depart ?? m.s.targetDate) : (m.arrive ?? m.s.targetDate))
             .font(.system(size: 20, weight: .black, design: .rounded))
             .foregroundStyle(m.statusColor)
             .monospacedDigit()
@@ -865,7 +882,7 @@ private struct StayLockScreen: View {
           Text(m.s.statusLabel.uppercased())
             .font(.system(size: 11, weight: .heavy))
             .foregroundStyle(LiveBrand.sand)
-          Text(timerInterval: Date()...max(Date(), m.s.targetDate), countsDown: true)
+          FlightCountdown(goal: m.s.targetDate)
             .font(.system(size: 18, weight: .black, design: .rounded))
             .foregroundStyle(.white)
             .monospacedDigit()
@@ -924,7 +941,7 @@ private struct BoardingLockScreen: View {
             .font(.system(size: 13, weight: .semibold)).foregroundStyle(.white.opacity(0.85)).lineLimit(1).minimumScaleFactor(0.7)
           HStack(spacing: 5) {
             Text("Departs in").font(.system(size: 13, weight: .semibold)).foregroundStyle(.white)
-            Text(timerInterval: Date()...max(Date(), m.depart ?? m.s.targetDate), countsDown: true)
+            FlightCountdown(goal: m.depart ?? m.s.targetDate)
               .font(.system(size: 17, weight: .black, design: .rounded)).foregroundStyle(LiveBrand.amber).monospacedDigit()
               .frame(maxWidth: 76, alignment: .trailing)
           }
@@ -1130,7 +1147,7 @@ private struct JTimer: View {
   var body: some View {
     // a fixed width: Apple's live timer asks for far more room than it draws, so with only a maximum the one-line
     // "to Bangkok 32°  in 2:57:53" never fitted and fell back to two lines (20 Dec)
-    Text(timerInterval: Date()...max(Date(), goal), countsDown: true)
+    FlightCountdown(goal: goal)
       .monospacedDigit().foregroundStyle(tint)
       .frame(width: width, alignment: .leading)
   }
@@ -1560,7 +1577,7 @@ private struct IslandFact: View {
       VStack(alignment: .leading, spacing: 0) {
         Text(m.beforeDeparture ? "DEPARTS IN" : "LANDS IN")
           .font(.system(size: 11, weight: .heavy)).kerning(0.6).foregroundStyle(LiveBrand.sand)
-        Text(timerInterval: Date()...max(Date(), m.beforeDeparture ? (m.depart ?? m.s.targetDate) : (m.arrive ?? m.s.targetDate)), countsDown: true)
+        FlightCountdown(goal: m.beforeDeparture ? (m.depart ?? m.s.targetDate) : (m.arrive ?? m.s.targetDate))
           .font(.system(size: 22, weight: .black, design: .rounded)).foregroundStyle(m.statusColor)
           .monospacedDigit().lineLimit(1).multilineTextAlignment(.leading)
           .fixedSize(horizontal: false, vertical: true) // the island squeezes height: never shrink the time
@@ -1671,8 +1688,8 @@ private struct HMTimer: View {
   var body: some View {
     let left = goal.timeIntervalSinceNow
     let range = Date()...max(Date().addingTimeInterval(1), goal)
-    if left >= 99 * 3600 {
-      // more than four days out: whole days, there's no ticking needed
+    if left > 24 * 3600 {
+      // more than a day out: whole days, there's no ticking needed
       HStack(alignment: .lastTextBaseline, spacing: 0) {
         Text("\(Int(left / 86400))").font(.system(size: size, weight: .black, design: .rounded)).foregroundStyle(tint)
         unit("d")
@@ -1973,7 +1990,7 @@ struct StayOddsTripLiveActivity: Widget {
                 .lineLimit(1).fixedSize()
               Group {
                 if m.hasRoute {
-                  Text(timerInterval: Date()...max(Date(), m.beforeDeparture ? (m.depart ?? m.s.targetDate) : (m.arrive ?? m.s.targetDate)), countsDown: true)
+                  FlightCountdown(goal: m.beforeDeparture ? (m.depart ?? m.s.targetDate) : (m.arrive ?? m.s.targetDate))
                 } else {
                   StayCountdown(goal: m.s.targetDate)
                 }
@@ -2085,7 +2102,7 @@ private struct WatchSmallLiveView: View {
         HStack(alignment: .firstTextBaseline) {
           Text(m.beforeDeparture ? "Leaves in" : "Lands in").font(.system(size: 11, weight: .semibold)).foregroundStyle(LiveBrand.sand)
           Spacer(minLength: 4)
-          Text(timerInterval: Date()...max(Date(), goal), countsDown: true)
+          FlightCountdown(goal: goal)
             .font(.system(size: 20, weight: .black, design: .rounded)).monospacedDigit().foregroundStyle(m.statusColor)
             .multilineTextAlignment(.trailing).lineLimit(1).minimumScaleFactor(0.6)
         }
@@ -2098,7 +2115,7 @@ private struct WatchSmallLiveView: View {
             .font(.system(size: 11, weight: .semibold)).lineLimit(1)
         }
       } else {
-        Text(timerInterval: Date()...max(Date(), m.s.targetDate), countsDown: true)
+        FlightCountdown(goal: m.s.targetDate)
           .font(.system(size: 20, weight: .black, design: .rounded)).monospacedDigit().foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6)
       }
     }

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { FlatList, Image, Modal, NativeScrollEvent, NativeSyntheticEvent, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { useNavigation } from 'expo-router';
+import { useOverlayStatusBar } from '../lib/useScreenStatusBar';
 import { Text } from '../lib/TText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { t } from '../lib/i18n';
@@ -35,27 +35,8 @@ export function PhotoViewerModal({
     if (start != null) setI(start);
   }, [start]);
 
-  // iOS asks the screen under the modal for its status bar style (view-controller-based appearance), and a hotel
-  // page's style won over the modal's own <StatusBar> on iPhone (dark clock on the black gallery, QA 12 Dec 2026).
-  // While the viewer is open the screen itself is set to light, and handed back when it closes.
-  const navigation = useNavigation();
-  const open = start != null;
-  useEffect(() => {
-    if (process.env.EXPO_OS !== 'ios' || !open) return undefined;
-    const nav = navigation as unknown as { setOptions?: (o: object) => void };
-    try {
-      nav.setOptions?.({ statusBarStyle: 'light' });
-    } catch {
-      // not a native stack screen
-    }
-    return () => {
-      try {
-        nav.setOptions?.({ statusBarStyle: undefined });
-      } catch {
-        // not a native stack screen
-      }
-    };
-  }, [open, navigation]);
+  // iOS asks the page under the viewer for the clock's colour, so the page goes white while the black gallery is open
+  useOverlayStatusBar(start != null, 'light');
 
   const go = (k: number) => {
     const n = (k + photos.length) % photos.length;

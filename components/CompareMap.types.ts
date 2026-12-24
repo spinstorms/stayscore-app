@@ -11,6 +11,6 @@ export type CompareMapProps = {
   fit: LatLng[];
   isDark: boolean;
   coverTop?: number;
-  /** the small preview on the Compare page: no gestures, tighter margins */
-  preview?: boolean;
+  /** the card on the Compare page: aimed once at the hotels, then never moved, by hand or by code */
+  still?: boolean;
 };

@@ -20,6 +20,7 @@ import { StayOddsSplashOverlay } from '../components/StayOddsSplashOverlay';
 import { SupportHost } from '../components/SupportModals';
 import { DirectionsHost } from '../components/DirectionsSheet';
 import { Colors, Fonts, useThemeColors } from '../lib/theme';
+import { useStatusBarLook } from '../lib/useScreenStatusBar';
 import { restoreAppearance } from '../lib/appearance';
 import { noteAppOpened } from '../lib/storeReview';
 import { installNotificationRouting } from '../lib/localNotifications';
@@ -139,6 +140,8 @@ function RootStack() {
   const sidePadding = useSideInsetStyle();
   const insets = useSafeAreaInsets();
   const { colors, isDark } = useThemeColors();
+  // the clock and Wi-Fi follow StayOdds' own look on every page (lib/useScreenStatusBar.ts)
+  const statusBarStyle = useStatusBarLook(isDark);
   // Android draws edge to edge: keep pushed screens (hotel pages, award lists) above the navigation bar
   const bottomPad = process.env.EXPO_OS === 'android' ? { paddingBottom: insets.bottom } : null;
 
@@ -162,6 +165,7 @@ function RootStack() {
         headerTintColor: colors.accent,
         headerTitleStyle: { fontWeight: '700', color: colors.inkPrimary, fontFamily: Fonts.sansBold },
         headerShadowVisible: false,
+        ...(Platform.OS === 'ios' ? { statusBarStyle } : null),
         // one push for every page on Android, like iOS's: slides in from the right over the page before (Oliver 20 Dec)
         animation: Platform.OS === 'android' ? 'ios_from_right' : 'default',
         contentStyle: { backgroundColor: colors.bgCanvas, ...sidePadding, ...bottomPad },

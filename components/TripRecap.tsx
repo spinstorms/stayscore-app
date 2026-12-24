@@ -3,7 +3,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import { ActivityIndicator, Image, Modal, Platform, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Image, Platform, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Modal } from './SheetModal';
 import ViewShot from 'react-native-view-shot';
 import { airlineCode } from '../lib/aircraft';
 import { AIRLINE_LOGO_ASSETS } from '../lib/airlineLogoAssets';
@@ -653,7 +654,7 @@ export function TripRecapModal({ visible, onClose, trip, data }: { visible: bool
   };
 
   return (
-    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
+    <Modal bar="light" visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
       {/* a page sheet leaves the status bar over the black strip above the sheet: white text there (Oliver 11 Dec) */}
       {visible && Platform.OS === 'ios' ? <StatusBar style="light" /> : null}
       {/* an iPhone/iPad page sheet already starts below the status bar, so the window's top inset only added an empty

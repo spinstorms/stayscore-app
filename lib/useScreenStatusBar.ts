@@ -1,35 +1,83 @@
 import { useFocusEffect, useNavigation } from 'expo-router';
-import { useCallback } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { useSplashVisible } from './splashState';
 
 /**
- * The status bar style for a tab screen on iPhone and iPad. With native tabs, iOS asks the root stack's "(tabs)" screen
- * (expo-status-bar's <StatusBar> only reaches modals), so this sets `statusBarStyle` on every navigator from this
- * screen up while it is focused, and hands back to 'auto' when it isn't (the trip page does the same,
- * components/TripsBuilderScreen.tsx). QA 12 Dec: the Map tab's clock was black on the satellite map.
+ * The one place that decides the colour of the clock, Wi-Fi, signal and battery on iPhone and iPad.
+ *
+ * Every page follows StayOdds' own look by itself: dark on the light pages, white on the dark ones, and it changes with
+ * the Appearance setting. A page that is always dark (map, flights, weather) says so with useScreenStatusBar('light').
+ *
+ * Never hand a page back to 'auto': iOS reads 'auto' from the PHONE's Dark Mode, so with the phone dark and StayOdds
+ * light the clock and Wi-Fi went white on cream (Oliver 24 Dec 2026: "it's something which comes up often"). And with
+ * native tabs all the tabs share one screen, so a page closing must not undo the page that has just opened: each page
+ * holds a claim, and the newest claim still open wins.
+ *
+ * (iOS asks the root stack's "(tabs)" screen, not expo-status-bar's <StatusBar>, which only reaches full-screen modals;
+ * so the style goes on every navigator from the page up.)
  */
-export function useScreenStatusBar(style: 'light' | 'dark' | 'auto') {
+type Style = 'light' | 'dark';
+type Nav = { getParent?: () => Nav | undefined; setOptions?: (o: object) => void };
+type Claim = { navs: Nav[]; style: Style };
+
+const IOS = process.env.EXPO_OS === 'ios';
+let look: Style = 'dark';
+const claims: Claim[] = [];
+/** screens no claim holds any more: they keep following the look */
+const free = new Set<Nav>();
+
+const put = (n: Nav, statusBarStyle: Style) => {
+  try {
+    n.setOptions?.({ statusBarStyle });
+  } catch {
+    free.delete(n); // closed, or not a native stack screen
+  }
+};
+function apply() {
+  free.forEach((n) => put(n, look));
+  claims.forEach((c) => c.navs.forEach((n) => put(n, c.style)));
+}
+function claim(navigation: unknown, style: Style, over = false): () => void {
+  // something over a page (which may sit outside the page's navigator, as the directions sheet does) covers that page too
+  const navs: Nav[] = over ? [...(claims[claims.length - 1]?.navs ?? [])] : [];
+  for (let n = navigation as Nav | undefined; n; n = n.getParent?.()) navs.push(n);
+  const mine: Claim = { navs, style };
+  claims.push(mine);
+  navs.forEach((n) => free.delete(n));
+  apply();
+  return () => {
+    const i = claims.indexOf(mine);
+    if (i >= 0) claims.splice(i, 1);
+    navs.forEach((n) => free.add(n));
+    apply();
+  };
+}
+
+/** Root layout: StayOdds' own look. Also give the result to the root stack's screenOptions, for pages with no claim. */
+export function useStatusBarLook(isDark: boolean): Style {
+  const style: Style = isDark ? 'light' : 'dark';
+  useEffect(() => {
+    look = style;
+    if (IOS) apply();
+  }, [style]);
+  return style;
+}
+
+/** This page's own colour while it is on screen (null: it isn't a page of its own just now). */
+export function useScreenStatusBar(style: Style | null) {
   const navigation = useNavigation();
   // light on the navy launch splash, then the screen's own style once it has gone
   const splash = useSplashVisible();
-  const eff = splash ? 'light' : style;
-  useFocusEffect(
-    useCallback(() => {
-      if (process.env.EXPO_OS !== 'ios') return undefined;
-      type Nav = { getParent?: () => Nav | undefined; setOptions?: (o: object) => void };
-      const chain: Nav[] = [];
-      for (let p: Nav | undefined = navigation as unknown as Nav; p; p = p.getParent?.()) chain.push(p);
-      const set = (v: string) => {
-        for (const n of chain) {
-          try {
-            n.setOptions?.({ statusBarStyle: v });
-          } catch {
-            // not a native stack screen
-          }
-        }
-      };
-      set(eff);
-      return () => set('auto');
-    }, [navigation, eff])
-  );
+  const eff = style && splash ? 'light' : style;
+  useFocusEffect(useCallback(() => (IOS && eff ? claim(navigation, eff) : undefined), [navigation, eff]));
+  // closed for good: nothing left to colour (runs after the claim above has gone)
+  useEffect(() => () => void free.delete(navigation as unknown as Nav), [navigation]);
+}
+
+/** A sheet or viewer over the page: its colour while `on`, then the page's again. */
+export function useOverlayStatusBar(on: boolean, style: Style) {
+  const navigation = useNavigation();
+  const nav = useRef(navigation);
+  nav.current = navigation;
+  useEffect(() => (IOS && on ? claim(nav.current, style, true) : undefined), [on, style]);
 }

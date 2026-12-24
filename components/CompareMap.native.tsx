@@ -8,26 +8,32 @@ import { appleCameraForView, cameraForView } from './map/types';
 import { useAppleCameraFix } from './map/useAppleCameraFix';
 import { useClearMapInset } from './map/useClearMapInset';
 import { useMapSafeArea } from './map/useMapSafeArea';
+import ApplePinMap from './map/ApplePinMap';
 
+const NOTHING = { top: 0, right: 0, bottom: 0, left: 0 };
 const IOS = process.env.EXPO_OS === 'ios' && parseInt(String(Platform.Version), 10) >= 17;
 
 /**
  * The comparison map: each hotel on its brand logo plate, the airport, town centre, shops and sights round them, and a
  * line from every hotel to the place you tapped. Same camera handling as the directions map (DirectionsMap.native.tsx).
  */
-export default function CompareMap({ hotels, places, lines, fit, isDark, coverTop = 0, preview = false }: CompareMapProps) {
+export default function CompareMap({ hotels, places, lines, fit, isDark, coverTop = 0, still = false }: CompareMapProps) {
   const appleRef = useRef<AppleMaps.MapView | null>(null);
   const googleRef = useRef<GoogleMaps.MapView | null>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
-  useClearMapInset(!preview);
-  const { ref: frameRef, onLayout: measureFrame, safe, safeKey } = useMapSafeArea();
+  useClearMapInset(true);
+  const { ref: frameRef, onLayout: measureFrame, safe: measured, safeKey: measuredKey } = useMapSafeArea();
+  // the card starts below the bottom of the screen, which read as "covered up": the camera was aimed to clear it and
+  // went to Antarctica as the page scrolled (Oliver 24 Dec 2026). Nothing covers the card.
+  const safe = still ? NOTHING : measured;
+  const safeKey = still ? '' : measuredKey;
 
   const plates = useMemo<LogoPinItem[]>(
     () => [
-      ...hotels.map((h) => ({ id: h.id, brand: h.brand ?? null, name: h.name, pct: h.pct ?? null, showName: !h.brand, compact: preview })),
+      ...hotels.map((h) => ({ id: h.id, brand: h.brand ?? null, name: h.name, pct: h.pct ?? null, showName: !h.brand, compact: still })),
       ...(IOS ? [] : places.map((p) => ({ id: `pill:${p.id}:${p.name}`, name: '', pill: { text: p.name, bg: p.bg } }))),
     ],
-    [hotels, places, preview],
+    [hotels, places, still],
   );
   const { icons, factory } = useLogoPinIcons(plates, true);
 
@@ -39,7 +45,7 @@ export default function CompareMap({ hotels, places, lines, fit, isDark, coverTo
     const box = { minLat: b.minLat - padLat, maxLat: b.maxLat + padLat, minLng: b.minLng - padLng, maxLng: b.maxLng + padLng };
     // plates stand above their point and are up to 200 pt wide: room for them at the top and sides
     const side = Math.min(100, size.w * 0.2);
-    const cover = { top: 60 + coverTop, right: side, bottom: preview ? 36 : 34, left: side };
+    const cover = { top: 60 + coverTop, right: side, bottom: 34, left: side };
     const view = cameraForView(box, size.w, size.h, cover, 15);
     return IOS ? { ...view, zoom: appleCameraForView(box, size.w, size.h, cover, 15, safe).zoom } : view;
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -52,7 +58,7 @@ export default function CompareMap({ hotels, places, lines, fit, isDark, coverTo
   if (ready) made.current = true;
 
   useEffect(() => {
-    if (!ready) return undefined;
+    if (!ready || still) return undefined;
     const move = () => {
       if (IOS) {
         const cam = fix.adjust(camera);
@@ -67,16 +73,7 @@ export default function CompareMap({ hotels, places, lines, fit, isDark, coverTo
       clearTimeout(b);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [camera, ready, fix.version]);
-
-  // Apple's map never shows any label if its very first draw already has picture pins (the second time a map is opened
-  // they are ready at once), so they go on a moment after the map does
-  const [pinsOn, setPinsOn] = useState(!IOS);
-  useEffect(() => {
-    if (!ready || pinsOn) return undefined;
-    const id = setTimeout(() => setPinsOn(true), 350);
-    return () => clearTimeout(id);
-  }, [ready, pinsOn]);
+  }, [camera, ready, still, fix.version]);
 
   const at = (p: { lat: number; lng: number }) => ({ latitude: p.lat, longitude: p.lng });
   const polylines = lines.map((l) => ({ id: l.id, coordinates: l.path.map(at), color: l.color, width: IOS ? 5 : 10 }));
@@ -84,8 +81,8 @@ export default function CompareMap({ hotels, places, lines, fit, isDark, coverTo
   return (
     <View
       ref={frameRef}
-      style={StyleSheet.absoluteFill}
-      pointerEvents={preview ? 'none' : 'auto'}
+      style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]}
+      pointerEvents={still ? 'none' : 'auto'}
       onLayout={(e) => {
         measureFrame();
         const { width, height } = e.nativeEvent.layout;
@@ -94,14 +91,14 @@ export default function CompareMap({ hotels, places, lines, fit, isDark, coverTo
     >
       {factory}
       {!ready ? null : IOS ? (
-        <AppleMaps.View
+        <ApplePinMap
           ref={appleRef}
           style={StyleSheet.absoluteFill}
           cameraPosition={initialCamera.current}
-          onCameraMove={fix.onCameraMove as never}
+          onCameraMove={still ? undefined : (fix.onCameraMove as never)}
           colorScheme={(isDark ? 'DARK' : 'LIGHT') as never}
           markers={[]}
-          annotations={!pinsOn ? [] : [
+          annotations={[
             ...places.map((p) => ({ id: p.id, coordinates: at(p), text: p.name, backgroundColor: p.bg, textColor: '#FFFFFF', anchor: { x: 0.5, y: 0 } })),
             ...hotels.map((h) => {
               const icon = icons[h.id];

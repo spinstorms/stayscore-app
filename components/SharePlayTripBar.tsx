@@ -8,7 +8,8 @@
 import { Ionicons } from '../lib/SystemIcon';
 import { SymbolView } from 'expo-symbols';
 import React, { useMemo, useState } from 'react';
-import { FlatList, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Modal } from './SheetModal';
 import { useSafeAreaInsets, SafeAreaView } from 'react-native-safe-area-context';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { lightImpact, selectionTick } from '../lib/haptics';

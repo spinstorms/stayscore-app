@@ -173,6 +173,8 @@ async function startAndroidFlight(best: { leg: TransportLeg; dep: number; arr?: 
 export function watchFlightLive(): () => void {
   if (Platform.OS !== 'ios' && Platform.OS !== 'android') return () => undefined;
   const run = () => {
+    const { endFarOffFlightLive } = require('./widgetSync') as typeof import('./widgetSync');
+    void endFarOffFlightLive();
     void autoLiveEnabled().then((on) => (on ? startNextFlightLive({ auto: true }) : false)).catch(() => false);
     void autoLiveEnabled().then((on) => (on ? registerFlightPushToStart() : undefined)).catch(() => undefined);
   };

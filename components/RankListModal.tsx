@@ -3,7 +3,8 @@ import { fmtNum } from '../lib/format';
 // Same lists as stayodds.com (/insights/ranks/), rebuilt with the website.
 import { Ionicons } from '../lib/SystemIcon';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Modal } from './SheetModal';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Text } from '../lib/TText';
 

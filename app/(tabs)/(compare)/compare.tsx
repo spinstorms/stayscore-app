@@ -9,10 +9,12 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { buildCompareInsights, type CompareInsight } from '../../../lib/compareInsights';
 import { loadGuestRanks } from '../../../lib/ranks';
-import { ActivityIndicator, FlatList, Modal, Platform, Pressable, RefreshControl, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, FlatList, Platform, Pressable, RefreshControl, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Modal } from '../../../components/SheetModal';
 import { PressableBounce } from '../../../components/Motion';
 import { Text, TextInput } from '../../../lib/TText';
 import { BrandPlate } from '../../../components/BrandPlate';
+import { CompareExamples } from '../../../components/CompareExamples';
 import { CompareMapCard } from '../../../components/CompareMapSheet';
 import { ShareCardModal } from '../../../components/ShareCardModal';
 import { getHotelVideoUrl, openExternalUrl } from '../../../lib/api';
@@ -144,8 +146,8 @@ function CompareScreen() {
   const [inlineSearchB, setInlineSearchB] = useState('');
   const [inlineSearchC, setInlineSearchC] = useState('');
   const [copiedLink, setCopiedLink] = useState(false);
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const [showShareModal, setShowShareModal] = useState(false);
-  const [showMatchups, setShowMatchups] = useState(false);
 
   // Support shareable deep-links (?a=slug1&b=slug2&c=slug3). Each link is applied once: the tab keeps its old
   // params, and re-applying them whenever the hotel list refreshed (live prices) put a stale hotel back over the
@@ -880,6 +882,7 @@ function CompareScreen() {
   return (
     <View style={[styles.screen, { backgroundColor: colors.sand }]}>
       <ScrollView
+        ref={scrollRef}
         contentContainerStyle={{ paddingBottom: 36 }}
         keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.accent} />}
@@ -1011,71 +1014,17 @@ function CompareScreen() {
           {/* where they are, and which is closest to what (Oliver 24 Dec 2026) */}
           {mapHotels.length > 1 ? <CompareMapCard hotels={mapHotels} onOpenChange={setMapOpen} /> : null}
 
-          {/* Hideable Curated Matchups Drawer */}
-          <PressableBounce scaleTo={0.97} wrapStyle={{ marginTop: 12 }} accessibilityRole="button"
-            onPress={() => {
-              lightImpact();
-              setShowMatchups((v) => !v);
+          {/* two hotels near each other, in a few places (Oliver 24 Dec 2026) */}
+          <CompareExamples
+            hotels={hotels}
+            current={[compareA, compareB, compareC]}
+            onPick={(a, b) => {
+              setCompareA(a);
+              setCompareB(b);
+              setCompareC(null);
+              scrollRef.current?.scrollTo({ y: 0, animated: true });
             }}
-            style={{
-              marginTop: 0,
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              paddingHorizontal: 14,
-              paddingVertical: 10,
-              borderRadius: 15,
-              backgroundColor: sc.pill,
-              borderWidth: 1,
-              borderColor: sc.border,
-            }}
-          >
-            <Text style={{ color: sc.sub, fontSize: 12.5, fontWeight: '700', flex: 1 }}>
-              ✨ Curated Matchups: FS Jimbaran vs St. Regis, W Maldives vs Soneva Jani and more
-            </Text>
-            <Text style={{ color: sc.orange, fontSize: 12, fontWeight: '800', marginLeft: 8 }}>
-              {showMatchups ? 'Hide ▴' : 'Show ▾'}
-            </Text>
-          </PressableBounce>
-
-          {showMatchups ? (
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{ gap: 7, paddingTop: 10, paddingBottom: 2 }}
-            >
-              {[
-                { label: 'FS Jimbaran vs St. Regis Bali', a: 'four-seasons-jimbaran', b: 'st-regis-bali' },
-                { label: 'W Maldives vs Soneva Jani', a: 'w-maldives', b: 'soneva-jani' },
-                { label: "The Sira vs TA'AKTANA", a: 'the-sira-lombok', b: 'taaktana-labuan-bajo' },
-                { label: 'Capella Bangkok vs Aman Tokyo', a: 'capella-bangkok', b: 'aman-tokyo' },
-                { label: 'Amanzoe vs FS Astir Palace', a: 'amanzoe', b: 'four-seasons-astir-palace-athens' },
-              ].map((m) => (
-                <PressableBounce scaleTo={0.94} accessibilityRole="button"
-                  key={m.label}
-                  onPress={() => {
-                    lightImpact();
-                    if (hotels.some((x) => x.id === m.a) && hotels.some((x) => x.id === m.b)) {
-                      setCompareA(m.a);
-                      setCompareB(m.b);
-                      setCompareC(null);
-                      setShowMatchups(false);
-                    }
-                  }}
-                  style={{
-                    paddingHorizontal: 12,
-                    paddingVertical: 7,
-                    borderRadius: 999,
-                    backgroundColor: sc.bg,
-                    borderWidth: 1,
-                    borderColor: sc.border,
-                  }}
-                >
-                  <Text style={{ color: sc.ink, fontSize: 12, fontFamily: Fonts.sansSemi, fontWeight: '700' }}>{m.label}</Text>
-                </PressableBounce>
-              ))}
-            </ScrollView>
-          ) : null}
+          />
         </View>
 
         {/* Option A Compact No-Image Winner Verdict Strip */}

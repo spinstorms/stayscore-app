@@ -4,7 +4,8 @@ import { Image as ExpoImage, useImage } from 'expo-image';
 import { router, Stack } from 'expo-router';
 import { DelayChips } from './trips/NextUpBlock';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Animated, BackHandler, Easing, Image, Keyboard, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text as RawText, TextInput, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Alert, Animated, BackHandler, Easing, Image, Keyboard, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text as RawText, TextInput, useWindowDimensions, View } from 'react-native';
+import { Modal } from './SheetModal';
 import { addFamilyFlight, loadFamilyFlights, parseFlightDate, removeFamilyFlight } from '../lib/familyFlights';
 import { addFlightToTrip, lookupMyFlight, matchTrip, removeFlightFromTrips, type TripMatch } from '../lib/flightTrips';
 import { airportTown } from '../lib/legSlots';
@@ -40,7 +41,7 @@ import { tripStartDate, tripStopDates } from '../lib/packing';
 import { useStayOdds } from '../lib/store';
 import { useScreenStatusBar } from '../lib/useScreenStatusBar';
 import { StatusBar } from 'expo-status-bar';
-import { useFocusEffect, useNavigation } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { tripCardColors } from './trips/tripCardColors';
 import type { Hotel } from '../lib/types';
 import { StayWeatherLine, useStayWeather, weatherLine } from './StayWeather';
@@ -419,6 +420,15 @@ function useFlightActions(f: FlightItem, now: number) {
   const lockScreen = async () => {
     lightImpact();
     if (Platform.OS === 'ios') {
+      // Apple takes a Lock Screen card down after some hours, and a far-off flight's read "in 548:41:45" (Oliver 24 Dec 2026)
+      if (dep - Date.now() > 24 * 3600000) {
+        const days = Math.round((new Date(dep).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 86400000);
+        Alert.alert(
+          days > 1 ? t('Your flight is in {n} days', { n: days }) : t('Your flight is tomorrow'),
+          t('Its Lock Screen card starts when you open StayOdds in the 12 hours before take-off. Until then, the Next flight widget counts the days.'),
+        );
+        return;
+      }
       const { flightLivePayload } = require('../lib/liveFlight') as typeof import('../lib/liveFlight');
       const { startTripLiveActivity, endTripLiveActivity, liveActivityRunningNow } = require('../lib/widgetSync') as typeof import('../lib/widgetSync');
       const { getHomeTimeZone } = require('../lib/homeTime') as typeof import('../lib/homeTime');
@@ -904,7 +914,7 @@ function FlightRow({ f, now, selected, onPress }: { f: FlightItem; now: number; 
         <View style={s.rowBetween}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}>
             <AirlineBadge carrier={f.leg.carrier} height={18} />
-            <Text style={[s.small, { flexShrink: 1 }]} numberOfLines={1}>
+            <Text style={[s.small, { flexShrink: 1 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
               {[(f.leg.carrier || 'Flight').toUpperCase(), `${d.wk.slice(0, 3)} ${d.day} ${d.mon}`].join(' · ')}
             </Text>
           </View>
@@ -912,7 +922,7 @@ function FlightRow({ f, now, selected, onPress }: { f: FlightItem; now: number; 
             {stage === 'landed' || stage === 'past' ? landedNote(live, delay) : statusLabel(stage, delay, cancelled)}
           </Text>
         </View>
-        <Text style={s.rowTitle} numberOfLines={1}>
+        <Text style={s.rowTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
           {/* whose flight it is, first and in the Family colour (Family tab) */}
           {f.who ? <Text style={{ color: '#0F766E' }}>{`${f.who}  `}</Text> : null}
           {title}
@@ -1232,26 +1242,6 @@ function FeaturesButton({ round }: { round?: boolean } = {}) {
   const { hinge } = useFoldablePosture();
   const insets = useSafeAreaInsets();
   const { isDark: darkTheme } = useThemeColors();
-  // the sheet is light in light mode, so the clock, Wi-Fi and signal go dark while it is open, then back to the Flights
-  // page's white (Oliver 23 Dec, folded Duo: the Wi-Fi in the side ring was white on white). A page sheet doesn't take
-  // the status bar on iOS, so this sets it on the screen underneath, as useScreenStatusBar does.
-  const navigation = useNavigation();
-  useEffect(() => {
-    if (process.env.EXPO_OS !== 'ios') return undefined;
-    type Nav = { getParent?: () => Nav | undefined; setOptions?: (o: object) => void };
-    const set = (v: string) => {
-      for (let n: Nav | undefined = navigation as unknown as Nav; n; n = n.getParent?.()) {
-        try {
-          n.setOptions?.({ statusBarStyle: v });
-        } catch {
-          // not a native stack screen
-        }
-      }
-    };
-    if (!open) return undefined;
-    set(darkTheme ? 'light' : 'dark');
-    return () => set('light');
-  }, [open, darkTheme, navigation]);
   const list = FEATURES.filter((x) => !(x.ios && Platform.OS !== 'ios') && !(x.android && Platform.OS !== 'android')).sort((a, b) => (hinge ? Number(!!b.fold) - Number(!!a.fold) : Number(!!a.fold) - Number(!!b.fold)));
   return (
     <>
@@ -2628,7 +2618,7 @@ export default function FlightsScreen({ openCarrier, openDate, openTab }: { open
                 <RailRound icon="partly-sunny-outline" label={t('Weather for this trip')} onPress={openWeather} />
                 {!hero.who && flightCanBePass(hero.leg) ? (
                   <RailRound label={t('Add this flight to Apple Wallet')} onPress={addWallet}>
-                    {walletImg ? <ExpoImage source={walletImg} style={{ width: 26, height: 26 }} tintColor={p.INK} contentFit="contain" /> : <Ionicons name="wallet-outline" size={22} color={p.INK} />}
+                    {walletImg ? <ExpoImage source={require('../assets/rail/wallet-rail.png')} style={{ width: 26, height: 26 }} tintColor={p.INK} contentFit="contain" /> : <Ionicons name="wallet-outline" size={22} color={p.INK} />}
                   </RailRound>
                 ) : null}
               </Animated.View>

@@ -101,8 +101,9 @@ export function StayOddsProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [compareA, setCompareA] = useState('taaktana-labuan-bajo');
-  const [compareB, setCompareB] = useState('st-regis-bali');
+  // near each other, so the map says something (Oliver 24 Dec 2026)
+  const [compareA, setCompareA] = useState('vana-belle-a-luxury-collection-resort');
+  const [compareB, setCompareB] = useState('kimpton-kitalay-samui');
   const [compareC, setCompareC] = useState<string | null>(null);
   const [shortlist, setShortlist] = useState<string[]>([]);
   const [tripCollections, setTripCollections] = useState<TripCollection[]>([]);

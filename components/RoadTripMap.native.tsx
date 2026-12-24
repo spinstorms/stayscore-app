@@ -10,6 +10,7 @@ import { useClearMapInset } from './map/useClearMapInset';
 import { useMapSafeArea } from './map/useMapSafeArea';
 import { LOGO_PINS_FULL_SIZE, useLogoPinIcons, type LogoPinItem } from './LogoPinIcons';
 import type { RoadTripMapProps } from './RoadTripMap.types';
+import ApplePinMap from './map/ApplePinMap';
 
 export type { RoadTripMapProps } from './RoadTripMap.types';
 
@@ -386,7 +387,7 @@ export default function RoadTripMap({ line, start, finish, stops, nights, focus,
       {logoFactory}
       {pillFactory}
       {!ready ? null : IOS ? (
-        <AppleMaps.View
+        <ApplePinMap
           ref={appleRef}
           style={StyleSheet.absoluteFill}
           cameraPosition={initialCamera.current}
