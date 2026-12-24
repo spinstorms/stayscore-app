@@ -89,7 +89,7 @@ abstract class StayTile : TileService() {
     override fun onTileResourcesRequest(requestParams: RequestBuilders.ResourcesRequest): ListenableFuture<ResourceBuilders.Resources> {
         val f = current()
         val b = ResourceBuilders.Resources.Builder().setVersion(requestParams.version)
-        val map = f.map?.let { CompareMap.draw(this, it, false) }?.let { PhotoStore.jpeg(it, 82) }
+        val map = f.map?.let { CompareMap.draw(this, it, false, box = true) }?.let { PhotoStore.jpeg(it, 82) }
         if (map != null) {
             b.addIdToImageMapping("map", ResourceBuilders.ImageResource.Builder().setInlineResource(
                 ResourceBuilders.InlineImageResource.Builder().setData(map).setWidthPx(CompareMap.SIDE).setHeightPx(CompareMap.SIDE)
@@ -169,7 +169,7 @@ abstract class StayTile : TileService() {
                     .setSemantics(ModifiersBuilders.Semantics.Builder().setContentDescription(f.description).build())
                     .build()
             )
-        if (f.map != null && CompareMap.draw(this, f.map, false) != null) {
+        if (f.map != null && CompareMap.draw(this, f.map, false, box = true) != null) {
             root.addContent(LayoutElementBuilders.Image.Builder().setResourceId("map").setWidth(expand()).setHeight(expand())
                 .setContentScaleMode(LayoutElementBuilders.CONTENT_SCALE_MODE_CROP).build())
             // the circle narrows towards the foot: CompareMap.foot sizes every line to the width it has there
@@ -230,19 +230,39 @@ abstract class StayTile : TileService() {
         val footTall = 3f + 12f * fontScale * 1.22f
         // the column stands in the middle, so its lowest line meets the circle at half its height
         fun chord(total: Float): Float { val r = screenDp / 2 - (if (f.ring != null) 8f else 3f); val d = total / 2; return if (d >= r) 0f else 2 * kotlin.math.sqrt(r * r - d * d) }
-        // the last line (lands in, trip name) comes before the photo: the photo is only there when every word still stands
-        // whole inside the circle with it
-        val foot = f.foot?.takeIf { chord(words + footTall) >= width(it, 12f) }
-        val said = words + (if (foot != null) footTall else 0f)
-        val band = if (hasBg) listOf(52f, 42f, 32f).firstOrNull { h -> chord(said + h + 6f).let { it >= maxOf(width(f.sub?.takeIf { showSub } ?: "", 13f), width(foot ?: "", 12f)) && it >= 90f } } ?: 0f else 0f
+        // Every tile with a photo shows it, as a picture in its own box on the black tile (WO-V13: never behind the words).
+        // To make room the last line (trip name, date) goes first, then the small line under the name; a flight keeps its
+        // "lands in" line. The photo is left out only when the words alone fill the circle
+        val footOk = f.foot?.takeIf { chord(words + footTall) >= width(it, 12f) }
+        var foot = footOk; var band = 0f
+        if (hasBg) run {
+            val tries = buildList { add(true to showSub); if (footOk != null && f.chips.isEmpty()) add(false to showSub); if (showSub && f.chips.isEmpty()) add(false to false) }
+            for ((keepFoot, sub) in tries) for (h in listOf(52f, 44f, 36f, 30f)) {
+                val ft = footOk?.takeIf { keepFoot }
+                val total = wordsFor(titleSize, sub, chips.isNotEmpty()) + (if (ft != null) footTall else 0f) + h + 6f
+                // the lowest line of the column, which meets the circle where it is narrowest
+                val low = when {
+                    ft != null -> width(ft, 12f)
+                    f.days.isNotEmpty() -> 44f * f.days.size
+                    chips.isNotEmpty() -> chipW * chips.size + 4f * (chips.size - 1)
+                    sub && f.sub != null -> minOf(width(f.sub, 13f), wide)
+                    f.big != null -> width(f.big, bigSize)
+                    else -> minOf(width(f.title, titleSize), wide)
+                }
+                // the photo's corners stay well clear of the ring and the round edge
+                val clear = if (f.ring != null) 14f else 6f
+                if (total + clear <= room && chord(total + clear) >= maxOf(low + 6f, 96f + clear)) { band = h; foot = ft; showSub = sub; return@run }
+            }
+        }
         val showBand = band > 0f
+        val said = wordsFor(titleSize, showSub, chips.isNotEmpty()) + (if (foot != null) footTall else 0f)
         val tallest = said + (if (showBand) band + 6f else 0f)
         f.ring?.let { root.addContent(ring(it, f.ringColor, if (f.light) 0x22000000L else 0x40FFFFFFL)) }
 
         val col = LayoutElementBuilders.Column.Builder().setWidth(expand()).setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
             .setModifiers(ModifiersBuilders.Modifiers.Builder().setPadding(ModifiersBuilders.Padding.Builder().setStart(dp(26f)).setEnd(dp(26f)).build()).build())
         if (showBand) {
-            col.addContent(LayoutElementBuilders.Image.Builder().setResourceId("bg").setWidth(dp(minOf(150f, chord(tallest) - 8f))).setHeight(dp(band))
+            col.addContent(LayoutElementBuilders.Image.Builder().setResourceId("bg").setWidth(dp(minOf(150f, chord(tallest + (if (f.ring != null) 14f else 6f)) - 8f))).setHeight(dp(band))
                 .setContentScaleMode(LayoutElementBuilders.CONTENT_SCALE_MODE_CROP)
                 .setModifiers(ModifiersBuilders.Modifiers.Builder().setBackground(ModifiersBuilders.Background.Builder()
                     .setCorner(ModifiersBuilders.Corner.Builder().setRadius(dp(14f)).build()).build()).build())

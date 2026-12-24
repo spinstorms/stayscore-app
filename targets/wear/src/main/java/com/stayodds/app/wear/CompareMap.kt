@@ -156,18 +156,23 @@ object CompareMap {
      * The finished SIDE x SIDE picture with its dark foot for the words. Null when the hotels have no positions, or when
      * the satellite tiles aren't saved yet and `fetch` is off or fails.
      */
-    fun draw(ctx: Context, c: Compare?, fetch: Boolean): Bitmap? = try { c?.let { make(ctx, pins(it), fetch) } } catch (_: Throwable) { null }
+    fun draw(ctx: Context, c: Compare?, fetch: Boolean, box: Boolean = false): Bitmap? = try { c?.let { make(ctx, pins(it), fetch, box) } } catch (_: Throwable) { null }
 
     /** saves the satellite picture for the snapshot's pair; true when it is new, so the tile can redraw */
     suspend fun prepare(ctx: Context, snap: Snapshot?): Boolean {
         val c = snap?.compare ?: return false
-        return withContext(Dispatchers.IO) { mutex.withLock { draw(ctx, c, false) == null && draw(ctx, c, true) != null } }
+        return withContext(Dispatchers.IO) { mutex.withLock {
+            // the page's picture and the tile's boxed one are saved separately
+            val page = draw(ctx, c, false) == null && draw(ctx, c, true) != null
+            val tile = draw(ctx, c, false, box = true) == null && draw(ctx, c, true, box = true) != null
+            page || tile
+        } }
     }
 
     /** changes when the pair, a score or the saved picture does */
-    fun version(ctx: Context, c: Compare?): String = if (c == null) "none" else "v2|${c.a.id}|${c.b.id}|${c.a.stayOdds}|${c.b.stayOdds}|${c.a.lat}|${c.b.lat}|${draw(ctx, c, false) != null}"
+    fun version(ctx: Context, c: Compare?): String = if (c == null) "none" else "v3|${c.a.id}|${c.b.id}|${c.a.stayOdds}|${c.b.stayOdds}|${c.a.lat}|${c.b.lat}|${draw(ctx, c, false, box = true) != null}"
 
-    private fun make(ctx: Context, pins: List<Pin>, fetch: Boolean): Bitmap? {
+    private fun make(ctx: Context, pins: List<Pin>, fetch: Boolean, box: Boolean = false): Bitmap? {
         if (pins.size < 2) return null
         val s = SIDE / 200f
         val top = pins.mapNotNull { it.score }.maxOrNull()
@@ -180,8 +185,10 @@ object CompareMap {
         // clear of the round edge: the plates sit in the wide middle of the screen, above the words
         // Google's "Watch shapes" rule (WO-V16, 1.4.9 rejected 21 Dec): nothing may meet the round edge. The margin grows
         // until every corner of both plates is inside the circle, and the right side stays clear of the page dots
-        var side = plates.maxOf { it.width } / 2f + 19f * s
-        val head = 42f * s; val foot = SIDE - 122f * s
+        // on the tile the map is a box (see below): the plates stand whole inside that box
+        val edge = 32f * s; val inset = edge + 5f * s
+        var side = plates.maxOf { it.width } / 2f + (if (box) inset + 2f * s else 19f * s)
+        val head = if (box) inset else 42f * s; val foot = SIDE - 122f * s
         val dx = abs(xs[0] - xs[1]); val dy = abs(ys[0] - ys[1])
         // the pictures are 10 m a dot: never closer than about 5 m a pixel, or it turns to mush
         val closest = 5.0 / (40_075_017.0 * cos(Math.toRadians(pins[0].lat)))
@@ -194,13 +201,13 @@ object CompareMap {
         fun inside(f: DoubleArray, l: Double, north: Int): Boolean = pins.indices.all { i ->
             val x = (xs[i] - f[1]) / f[0]; val y = (ys[i] - f[2]) / f[0] - (if (i == north) l else 0.0)
             val c = SIDE / 2.0; val r = c - 9 * s; val w = plates[i].width / 2.0 - 3 * s
-            listOf(x - w to y - high, x + w to y - high, x - w to y - tip, x + w to y - tip).all { (px, py) -> (px - c).pow(2) + (py - c).pow(2) <= r * r }
+            listOf(x - w to y - high, x + w to y - high, x - w to y - tip, x + w to y - tip).all { (px, py) -> if (box) px >= inset - 3 * s && px <= SIDE - inset + 3 * s && py >= inset - 1 else (px - c).pow(2) + (py - c).pow(2) <= r * r }
         }
         // a plate that would cover the other stands higher on a stem; the southern hotel keeps its place
         fun lift(k: Double) = if (dx / k < (plates[0].width + plates[1].width) / 2.0 + 5 * s && dy / k < high + 4 * s) high + 4 * s - dy / k else 0.0
         val north = if (ys[0] <= ys[1]) 0 else 1
         var f = fit(0.0)
-        for (step in 0..12) {
+        for (step in 0..(if (box) 24 else 12)) {
             f = fit(0.0)
             val up = lift(f[0])
             if (up > 0) f = fit(up)
@@ -213,8 +220,15 @@ object CompareMap {
         val c = Canvas(out)
         val side0 = SIDE.toFloat()
         c.drawRect(0f, 0f, side0, side0, Paint().apply {
-            shader = LinearGradient(0f, 0f, 0f, side0, intArrayOf(0x66000000, 0, 0, 0xFF000000.toInt(), 0xFF000000.toInt()), floatArrayOf(0f, 0.2f, 0.44f, WORDS_TOP - 0.01f, 1f), Shader.TileMode.CLAMP)
+            shader = LinearGradient(0f, 0f, 0f, side0, if (box) intArrayOf(0x33000000, 0, 0, 0x40000000, 0x40000000) else intArrayOf(0x66000000, 0, 0, 0xFF000000.toInt(), 0xFF000000.toInt()), floatArrayOf(0f, 0.2f, 0.44f, WORDS_TOP - 0.01f, 1f), Shader.TileMode.CLAMP)
         })
+        // the tile (WO-V13, a tile's background is black): the map is a picture in its own rounded box that stands whole
+        // inside the round screen, black all round it; the name plates stand on it
+        if (box) c.drawPath(Path().apply {
+            fillType = Path.FillType.EVEN_ODD
+            addRect(0f, 0f, side0, side0, Path.Direction.CW)
+            addRoundRect(RectF(edge, edge, SIDE - edge, SIDE * WORDS_TOP - 5 * s), 14 * s, 14 * s, Path.Direction.CW)
+        }, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF000000.toInt() })
         val white = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt(); setShadowLayer(3 * s, 0f, s, 0x59000000) }
         for (i in pins.indices.sortedBy { ys[it] }) {
             val x = ((xs[i] - f[1]) / f[0]).toFloat(); val y = ((ys[i] - f[2]) / f[0]).toFloat()

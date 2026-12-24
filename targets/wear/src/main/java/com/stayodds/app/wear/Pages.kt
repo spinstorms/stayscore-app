@@ -938,6 +938,8 @@ fun ComparePage() {
     }
     val map by androidx.compose.runtime.produceState<android.graphics.Bitmap?>(null, c, app.photoVersion) {
         value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { CompareMap.draw(ctx, c, false) ?: CompareMap.draw(ctx, c, true) }
+        // the tile's own picture of the same map (in a box), saved while the watch is in hand
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { CompareMap.draw(ctx, c, false, box = true) ?: CompareMap.draw(ctx, c, true, box = true) }
     }
     val far = CompareMap.apart(c, app.snap.miles)
     // A page like the others (Oliver 24 Dec: the map filled the whole screen and its words ran out to the round edge,
