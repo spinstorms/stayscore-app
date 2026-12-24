@@ -729,7 +729,8 @@ function StayOddsHomeScreen() {
                 lineHeight: (h.name.length > 38 ? 19.5 : 21) + (Fonts.serif ? 1.5 : 0),
                 letterSpacing: Fonts.serif ? -0.1 : -0.3,
               }}
-              numberOfLines={3}
+              // five lines in the narrow list column of an unfolded phone: "Collection Res…" was cut there (Oliver 24 Dec)
+              numberOfLines={5}
             >
               {h.name}
             </Text>
@@ -739,7 +740,7 @@ function StayOddsHomeScreen() {
                 color: sc.sub,
                 marginTop: 2,
               }}
-              numberOfLines={2}
+              numberOfLines={4}
             >
               {[h.location, h.country].filter(Boolean).join(", ")}
               {h.brand ? ` · ${h.brand}` : ''}
@@ -1158,7 +1159,7 @@ function StayOddsHomeScreen() {
               if (typed.trim()) addRecentSearch(typed);
               if (askable) setAskOpen(true);
             }}
-            placeholder={t('Search Maldives, Bali, Aman')}
+            placeholder={isSplitScreen && winW < 900 ? t('Search {0}luxury hotels', { 0: '' }) : t('Search Maldives, Bali, Aman')}
             placeholderTextColor="#8B8176"
             style={[styles.searchInput, { color: '#1B1A17', paddingVertical: 4 }]}
             returnKeyType="search"

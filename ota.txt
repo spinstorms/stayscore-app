@@ -852,3 +852,4 @@ Compare map: when the free map service is down, the town, shops and beach now co
 Compare map: a steadier backup fills in the town centre, shops and nearest beach when the main map service is down.
 Compare map: the town centre is always the town in the hotels' own address.
 Suggest a hotel and Feedback: on a closed iPhone Duo the form now sits clear of the rail, so the close button can always be tapped.
+Explore on an unfolded phone: hotel names, places and the search hint in the list column are shown in full, never cut with dots.
