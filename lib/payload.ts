@@ -338,6 +338,24 @@ function takeaway(v: unknown): string {
   return t.length < 4 || /^(none|n\/a|null|all)$/i.test(t) ? '' : t;
 }
 
+/**
+ * Notes on a hotel we have not stayed at must never read as our own words (Oliver 24 Dec 2026: "Room design feels dated
+ * to me" on Vana Belle): first-person wording is taken out, with nobody named in its place.
+ */
+export function thirdPerson(v: string): string {
+  let t = v
+    .replace(/\s+(?:to|for) me\b/gi, '')
+    .replace(/\bin my (?:opinion|view|experience),?\s*/gi, '')
+    .replace(/\bI (?:found|thought|felt|think|feel|would say)(?: that)?\s+/g, '')
+    .replace(/\s+(?:that )?I(?:'|\u2019)ve (?:ever )?(?:stayed|been)(?: in| at| to)?\b/g, '')
+    .replace(/\b([Oo])ne of my\b/g, '$1ne of the')
+    .replace(/\bmy\b/g, 'the')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+  if (t) t = t.charAt(0).toUpperCase() + t.slice(1);
+  return t;
+}
+
 /** Turns the raw tables into the app's hotel list. Pure and fast: also used for the bundled snapshot. */
 export function buildPayload(rawIn: RawDirectory): StayOddsPayload {
   const raw = foldMerged(rawIn);
@@ -463,8 +481,8 @@ export function buildPayload(rawIn: RawDirectory): StayOddsPayload {
       verdict: String(fh?.verdict || ''),
       whereWeDiffer: String(fh?.where_we_differ || ''),
       // junk left by a bad write (Ritz-Carlton Fari had just "E" and "A") shows nothing rather than a stray letter
-      standout: takeaway(f.standout),
-      watchOut: takeaway(f.watch_out),
+      standout: fh ? takeaway(f.standout) : thirdPerson(takeaway(f.standout)),
+      watchOut: fh ? takeaway(f.watch_out) : thirdPerson(takeaway(f.watch_out)),
       keyFacts: {
         poolHeating: f.pool_heating || undefined,
         beachOrReef: f.beach_or_reef || undefined,

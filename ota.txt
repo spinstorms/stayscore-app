@@ -854,3 +854,4 @@ Compare map: the town centre is always the town in the hotels' own address.
 Suggest a hotel and Feedback: on a closed iPhone Duo the form now sits clear of the rail, so the close button can always be tapped.
 Explore on an unfolded phone: hotel names, places and the search hint in the list column are shown in full, never cut with dots.
 Compare reads like the share card: each hotel's facts as large pills, room tip, key facts and watch-out in plain boxes with a bold lead, the verdict as 'The difference', insights in the same style; the small tables and grey notes are gone.
+Watch-outs and highlights on hotels we have not stayed at never read in the first person ("feels dated to me" becomes "feels dated"), with nobody named.
