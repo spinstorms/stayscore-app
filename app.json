@@ -154,6 +154,7 @@
       "./plugins/withStayOddsShortcutsAndScan",
       "./plugins/withSharePlay",
       "./plugins/withWearOs",
+      "./plugins/withShrinkResources",
       "expo-observe",
       [
         "expo-sensors",
