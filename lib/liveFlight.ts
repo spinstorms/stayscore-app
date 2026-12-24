@@ -1,4 +1,5 @@
 import { airportTown } from './legSlots';
+import { widgetName } from './widgetName';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { isDemoLeg } from './demoTrip';
 import { autoLiveEnabled } from './liveSettings';
@@ -158,7 +159,7 @@ async function startAndroidFlight(best: { leg: TransportLeg; dep: number; arr?: 
     terminal: p.terminal,
     gate: p.gate,
     seat: p.seat,
-    hotelName: p.hotelName,
+    hotelName: p.hotelName ? widgetName(p.hotelName) : undefined,
     flightNumber: best.leg.carrier,
     flightDate: best.leg.date,
     schedDepartAtMs: best.dep,
@@ -231,7 +232,7 @@ export async function flightLivePayload(leg: TransportLeg, tripName: string, hot
       flightNumber: leg.carrier,
       flightDate: leg.date,
       ...flightLogoKeys(leg.carrier, leg.aircraft, (c) => !!AIRLINE_LOGO_ASSETS[c]),
-      ...(dest ? { hotelName: dest.name, hotelLogoKey: dest.logoKey, stayOdds: dest.stayOdds ?? undefined } : {}),
+      ...(dest ? { hotelName: widgetName(dest.name, dest.city), hotelLogoKey: dest.logoKey, stayOdds: dest.stayOdds ?? undefined } : {}),
     };
 }
 

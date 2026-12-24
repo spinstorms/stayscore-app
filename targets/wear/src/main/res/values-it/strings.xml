@@ -8,6 +8,8 @@
     <string name="page_bedside_short">Comodino</string>
     <string name="page_near">Vicino a te</string>
     <string name="page_shortlist">Preferiti</string>
+    <string name="page_compare">Confronta</string>
+    <string name="x_apart">Distanza %1$s</string>
     <string name="page_position">%1$d di %2$d</string>
     <string name="next_page">Pagina successiva, %1$s</string>
     <string name="open_x">Apri %1$s</string>
@@ -228,6 +230,7 @@
     <string name="label_weather">StayOdds meteo del viaggio</string>
     <string name="label_top_pick">StayOdds scelta top</string>
     <string name="label_flight_board">StayOdds tabellone del volo</string>
+    <string name="label_compare_map">StayOdds mappa di confronto</string>
     <string name="label_head_to_head">StayOdds testa a testa</string>
     <string name="label_passport">StayOdds passaporto</string>
     <string name="label_price_watch">StayOdds monitoraggio prezzi</string>

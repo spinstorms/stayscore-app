@@ -1,3 +1,4 @@
+import { widgetName as widgetHotelName, withWidgetNames } from './widgetName';
 import Constants from 'expo-constants';
 import { hotelForFilm } from './filmMatch';
 import { atLeastVersion } from './nativeVersion';
@@ -24,6 +25,7 @@ import type { Hotel, VideoItem } from './types';
 import type { WidgetFlightBoard } from './flightBoardWidget';
 import { stopWeather } from './packing';
 import { usesFahrenheit } from './temperature';
+import { fmtRoadKm, usesMiles } from './units';
 import { allWatchedPrices, packingFor, passportFor, priceWatchFor, type WidgetPacking, type WidgetPassport, type WidgetPriceWatch } from './widgetExtras';
 
 export const APP_GROUP_ID = 'group.com.stayodds.app';
@@ -232,11 +234,16 @@ export interface WidgetHotelSnapshot extends WidgetVisual {
   /** our own stay score when we stayed there, e.g. "24/25" */
   ourStay?: string | null;
   ourStay100?: number | null;
+  /** where it is, for the comparison map widget (1.6.6); left out when we have no position */
+  lat?: number;
+  lng?: number;
 }
 
 export interface WidgetCompareSnapshot {
   a: WidgetHotelSnapshot;
   b: WidgetHotelSnapshot;
+  /** which is closest to the airport, or the shorter flight, as on the Compare page (1.6.6 comparison map widget) */
+  closest?: { id: string; label: string; detail: string };
 }
 
 export interface WidgetFilmSnapshot {
@@ -307,6 +314,8 @@ export interface StayOddsWidgetSnapshot {
   legs?: WidgetFlightSnapshot[];
   /** the two hotels last compared (1.2.0+) */
   compare?: WidgetCompareSnapshot | null;
+  /** distances in miles (else km), for the comparison map widget (1.6.6) */
+  miles?: boolean;
   /** top-scoring hotels near the user's last known position (1.2.0+) */
   nearby?: WidgetHotelSnapshot[];
   /** every trip of the user's own, soonest first, for flipping between trips on widgets and the Watch (1.2.1+) */
@@ -816,25 +825,8 @@ export function widgetCity(location: string, country: string): string {
   return last.toLowerCase() === (country || '').trim().toLowerCase() ? '' : last;
 }
 
-/**
- * The hotel's own name for the widgets' one line: "The Sira, a Luxury Collection Resort & Spa" → "The Sira",
- * "TA'AKTANA, a Luxury Collection Hotel" → "TA'AKTANA", so a name is never cut to "..." (Oliver 4 Dec).
- * The app and website keep the full name.
- */
-export function widgetName(name: string, location?: string): string {
-  const short = (name || '').split(/,\s+an?\s+/i)[0].trim();
-  if (short.length < 3) return name;
-  // Oliver 22 Dec: "Hyatt Place Bangkok Sukhumvit" ran to "Bangkok Sukhu..." on the Pinned Hotel widget. A long name
-  // that carries its city and then a district stops at the city: "Hyatt Place Bangkok". Only one trailing word goes,
-  // so "Four Seasons Resort Koh Samui" and names without the city stay as they are.
-  if (short.length > 22 && location) {
-    for (const place of location.split(/[,/]/).map((x) => x.trim()).filter((x) => x.length >= 3)) {
-      const m = short.match(new RegExp(`^(.+?\\b${place.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})\\s+([^\\s]+)$`, 'i'));
-      if (m && m[1].split(/\s+/).length >= 2 && !/^(resort|retreat|hotel|lodge|spa|villas?|palace|residences?|suites|camp|club|inn|house|beach|island)$/i.test(m[2])) return m[1];
-    }
-  }
-  return short;
-}
+/** The hotel's own name for the widgets (lib/widgetName.ts); the app and website keep the full name. */
+export const widgetName = (name: string, location?: string): string => widgetHotelName(name || '', location);
 
 export function visualFor(h: Hotel): WidgetVisual {
   return {
@@ -880,8 +872,28 @@ function hotelSnapshot(h: Hotel): WidgetHotelSnapshot {
     deepLink: `stayodds://hotel/${encodeURIComponent(h.id)}`,
     ourStay: odds.personalScore25 != null ? `${odds.personalScore25}/${odds.personalScoreMax || 25}` : null,
     ourStay100: odds.ours100 ?? null,
+    ...(Number.isFinite(h.lat) && Number.isFinite(h.lng) && (h.lat || h.lng) ? { lat: h.lat, lng: h.lng } : {}),
     ...visualFor(h),
   };
+}
+
+/** The comparison map's second line, the same answer as the card on the Compare page. */
+function compareClosest(a: Hotel, b: Hotel): WidgetCompareSnapshot['closest'] {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { instantRows } = require('./compareNearby') as typeof import('./compareNearby');
+    const hs = [a, b];
+    if (hs.some((h) => !Number.isFinite(h.lat) || !Number.isFinite(h.lng) || (!h.lat && !h.lng))) return undefined;
+    const row = instantRows(hs)[0];
+    if (!row || row.closest.length !== 1) return undefined;
+    const w = row.closest[0];
+    const m = row.minutes?.[w];
+    const km = row.km[w];
+    if (m != null) return { id: hs[w].id, label: 'Shorter flight from home', detail: m % 60 ? `about ${Math.floor(m / 60)}h ${m % 60}m` : `about ${m / 60}h` };
+    return km != null ? { id: hs[w].id, label: 'Closest to the airport', detail: fmtRoadKm(km) } : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 function buildTripSnapshot(trip: TripCollection, hotels: Hotel[], byId: Map<string, Hotel>): WidgetTripSnapshot {
@@ -980,7 +992,7 @@ export function buildWidgetSnapshot(args: {
   const [ca, cb] = args.compareIds ?? [];
   const ha = ca ? byId.get(ca) : undefined;
   const hb = cb ? byId.get(cb) : undefined;
-  if (ha && hb && ha.id !== hb.id) compare = { a: hotelSnapshot(ha), b: hotelSnapshot(hb) };
+  if (ha && hb && ha.id !== hb.id) compare = { a: hotelSnapshot(ha), b: hotelSnapshot(hb), closest: compareClosest(ha, hb) };
 
   // 3. Latest filmed review
   let latestFilm: WidgetFilmSnapshot | null = null;
@@ -1000,6 +1012,7 @@ export function buildWidgetSnapshot(args: {
 
   return {
     updatedAt: Date.now(),
+    miles: usesMiles(),
     upcomingTrip,
     trips,
     shortlist: mappedShortlist,
@@ -1353,6 +1366,7 @@ export async function syncWidgetsAndWatch(args: {
           // the example trip isn't in `trips` (no reminders for it), but a widget may still be made about it
           trips: [...(snapshot.trips ?? []), ...(snapshot.upcomingTrip && !(snapshot.trips ?? []).some((x) => x.id === snapshot.upcomingTrip!.id) ? [snapshot.upcomingTrip] : [])],
           shortlist: snapshot.shortlist,
+          compare: snapshot.compare ?? null,
           legsByTrip: { ...(snapshot.legsByTrip ?? {}), ...(nextId && snapshot.legs ? { [nextId]: snapshot.legs } : {}) },
           weatherByTrip: { ...(snapshot.tripWeatherByTrip ?? {}), ...(nextId ? { [nextId]: snapshot.tripWeather ?? null } : {}) },
           packingByTrip: { ...(snapshot.packingByTrip ?? {}), ...(snapshot.packing ? { [snapshot.packing.tripId]: snapshot.packing } : {}) },
@@ -1383,8 +1397,10 @@ export async function syncWidgetsAndWatch(args: {
     // Wear OS 1.4.9 watch: the hotel photos' web addresses, so the watch downloads them itself (the phone build sends it
     // only this JSON). A new optional field; iOS and older builds ignore it.
     addWatchPhotoUrls(snapshot, args.hotels);
-    const json = JSON.stringify(snapshot);
-    const hash = JSON.stringify({ ...snapshot, updatedAt: 0 });
+    // every name in its widget form, so nothing on a widget or a watch is ever cut off
+    const named = withWidgetNames(snapshot);
+    const json = JSON.stringify(named);
+    const hash = JSON.stringify({ ...named, updatedAt: 0 });
     const bridge = getNativeBridge();
 
     if (hash !== lastPayloadHash) {
@@ -1433,6 +1449,8 @@ export async function syncWidgetsAndWatch(args: {
         .map((h) => ({
           id: h.id,
           n: h.name,
+          // the name as widgets write it, only where it differs
+          ...(widgetHotelName(h.name, h.location) !== h.name ? { w: widgetHotelName(h.name, h.location) } : null),
           l: h.location,
           c: h.country,
           s: computeStayOdds(h).greatStayOdds,

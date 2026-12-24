@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- N149 (Oliver 14 Dec): long-press, pencil: choose what this widget shows (StayOddsWidgetConfigActivity); adding stays one step -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+  android:configure="com.stayodds.app.widgets.StayOddsWidgetConfigActivity"
+  android:widgetFeatures="reconfigurable|configuration_optional"
+  android:initialLayout="@layout/stayodds_widget_loading"
+  android:previewLayout="@layout/stayodds_widget_compare_map_preview"
+  android:minWidth="140dp"
+  android:minHeight="140dp"
+  android:minResizeWidth="110dp"
+  android:minResizeHeight="140dp"
+  android:targetCellWidth="4"
+  android:targetCellHeight="2"
+  android:resizeMode="horizontal|vertical"
+  android:updatePeriodMillis="14400000"
+  android:description="@string/widget_desc_compare_map"
+  android:widgetCategory="home_screen" />

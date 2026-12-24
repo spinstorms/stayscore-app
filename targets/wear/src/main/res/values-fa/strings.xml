@@ -8,6 +8,8 @@
     <string name="page_bedside_short">کنار تخت</string>
     <string name="page_near">نزدیک شما</string>
     <string name="page_shortlist">فهرست منتخب</string>
+    <string name="page_compare">مقایسه</string>
+    <string name="x_apart">فاصله %1$s</string>
     <string name="page_position">%1$d از %2$d</string>
     <string name="next_page">صفحه بعد، %1$s</string>
     <string name="open_x">باز کردن %1$s</string>
@@ -228,6 +230,7 @@
     <string name="label_weather">StayOdds آب‌وهوای سفر</string>
     <string name="label_top_pick">StayOdds انتخاب برتر</string>
     <string name="label_flight_board">StayOdds تابلوی پرواز</string>
+    <string name="label_compare_map">StayOdds نقشه مقایسه</string>
     <string name="label_head_to_head">StayOdds رودررو</string>
     <string name="label_passport">StayOdds گذرنامه</string>
     <string name="label_price_watch">StayOdds پیگیری قیمت</string>

@@ -141,7 +141,7 @@ class StayOddsWidgetConfigActivity : Activity() {
     "TripWeatherWidgetProvider", "PackingWidgetProvider" -> Kind.TRIP
     "DriveHotelWidgetProvider" -> Kind.STOP
     "TopPickWidgetProvider", "ShortlistWatchlistWidgetProvider" -> Kind.HOTELS
-    "HeadToHeadWidgetProvider" -> Kind.COMPARE
+    "HeadToHeadWidgetProvider", "CompareMapWidgetProvider" -> Kind.COMPARE
     "PriceWatchWidgetProvider" -> Kind.WATCH
     "MyWidgetProvider" -> Kind.CUSTOM
     else -> Kind.NONE

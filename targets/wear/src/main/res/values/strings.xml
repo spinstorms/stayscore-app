@@ -8,6 +8,8 @@
     <string name="page_bedside_short">Bedside</string>
     <string name="page_near">Near you</string>
     <string name="page_shortlist">Shortlist</string>
+    <string name="page_compare">Compare</string>
+    <string name="x_apart">%1$s apart</string>
     <string name="page_position">%1$d of %2$d</string>
     <string name="next_page">Next page, %1$s</string>
     <string name="open_x">Open %1$s</string>
@@ -228,6 +230,7 @@
     <string name="label_weather">StayOdds trip weather</string>
     <string name="label_top_pick">StayOdds top pick</string>
     <string name="label_flight_board">StayOdds flight board</string>
+    <string name="label_compare_map">StayOdds comparison map</string>
     <string name="label_head_to_head">StayOdds head to head</string>
     <string name="label_passport">StayOdds passport</string>
     <string name="label_price_watch">StayOdds price watch</string>

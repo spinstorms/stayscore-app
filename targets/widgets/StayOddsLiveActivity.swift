@@ -870,10 +870,7 @@ private struct StayLockScreen: View {
           Text(m.a.tripName.uppercased()).font(.system(size: 11, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.7)
         }
         .foregroundStyle(LiveBrand.apricot)
-        Text(m.a.title)
-          .font(.system(size: 16, weight: .black))
-          .foregroundStyle(.white)
-          .lineLimit(1).minimumScaleFactor(0.7)
+        LiveTitle(m.a.title, 16)
         Text(m.s.subtitle)
           .font(.system(size: 11.5, weight: .semibold))
           .foregroundStyle(.white.opacity(0.75))
@@ -1014,7 +1011,7 @@ private struct NightsLockScreen: View {
           }.layoutPriority(1)
         }
       }
-      Text(m.a.title).font(.system(size: 20, weight: .black)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
+      LiveTitle(m.a.title, 20)
       HStack(alignment: .center) {
         HStack(spacing: 5) {
           ForEach(1...min(n, 10), id: \.self) { k in
@@ -1063,8 +1060,7 @@ private struct CheckInLockScreen: View {
       }
       Text("Checking in at")
         .font(.system(size: 12, weight: .semibold)).foregroundStyle(LiveBrand.sand)
-      Text(m.a.title)
-        .font(.system(size: 21, weight: .black)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
+      LiveTitle(m.a.title, 21)
       HStack(alignment: .firstTextBaseline) {
         Text(m.s.subtitle).font(.system(size: 11.5, weight: .semibold)).foregroundStyle(.white.opacity(0.8)).lineLimit(1).minimumScaleFactor(0.7)
         Spacer()
@@ -1399,17 +1395,19 @@ private struct FlightJourneyLockScreen: View {
         // under BKK and its landing time
         if island, let tz = m.homeZone { JTile("\(m.homeName) now", align: .trailing) { HomeNow(tz: tz).foregroundStyle(.white) } }
         else if island, let home = m.homeClockIfDifferent { JTile("At home", align: .trailing) { JText(home) } }
-        else if let odds = m.s.stayOdds, let hotel = m.a.hotelName { JTile("Then") { JText("\(hotel.split(separator: " ").prefix(2).joined(separator: " ")) \(odds)%") } }
+        else if let odds = m.s.stayOdds, let hotel = m.a.hotelName { JTile("Then \(odds)%") { Fit(hotel, island ? 15 : 18, .black, design: .rounded, least: 0.6).foregroundStyle(.white) } }
       } else if m.phase == "landed" {
         // in the island the hotel and its score share one tile, so the name keeps the row's size (three tiles squeezed
         // "Capella Bangkok" smaller than the rest, Oliver 20 Dec)
         if island, let hotel = m.a.hotelName {
           JTile("Your hotel") {
-            if let odds = m.s.stayOdds { Text(hotel).foregroundColor(.white) + Text("  \(odds)%").foregroundColor(LiveBrand.apricot) }
-            else { JText(hotel) }
+            HStack(spacing: 6) {
+              Fit(hotel, 15, .black, design: .rounded, least: 0.7).foregroundStyle(.white)
+              if let odds = m.s.stayOdds { Text("\(odds)%").foregroundStyle(LiveBrand.apricot).fixedSize() }
+            }
           }
         } else {
-          if let hotel = m.a.hotelName { JTile("Your hotel") { JText(hotel) } }
+          if let hotel = m.a.hotelName { JTile("Your hotel") { Fit(hotel, 20, .black, design: .rounded, least: 0.65).foregroundStyle(.white) } }
           if let odds = m.s.stayOdds { JTile("StayOdds") { JText("\(odds)%", tint: LiveBrand.apricot) } }
         }
         // no Belt tile: the big BAGS "Belt 7" already says it (Oliver 20 Dec: never the same thing twice), and the hotel
@@ -1486,8 +1484,7 @@ private struct HotelJourneyLockScreen: View {
               .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Color.white.opacity(0.18), lineWidth: 1))
           }
           VStack(alignment: .leading, spacing: 1) {
-            Text(m.a.title).font(.system(size: 17, weight: .black)).foregroundStyle(.white)
-              .lineLimit(1).minimumScaleFactor(0.65)
+            LiveTitle(m.a.title, 17)
             countdown
           }
           Spacer(minLength: 0)
@@ -1525,8 +1522,7 @@ private struct HotelJourneyLockScreen: View {
               }
             }
           }
-          Text(m.a.title).font(.system(size: 19, weight: .black)).foregroundStyle(.white)
-            .lineLimit(1).minimumScaleFactor(0.65)
+          LiveTitle(m.a.title, 19)
             .shadow(color: .black.opacity(0.4), radius: 3)
           countdown
         }
@@ -1589,6 +1585,21 @@ private struct IslandFact: View {
 }
 
 /// N84: one slim chip ("Gate B32"): the held-open island has room for one short line under the big fact, no more
+/// N221: a hotel's name is never cut: it shortens to the brand and the area ("Four Seasons Jimbaran"); a route stays whole
+@available(iOS 16.2, *)
+private struct LiveTitle: View {
+  let text: String
+  let size: CGFloat
+  init(_ text: String, _ size: CGFloat) { self.text = text; self.size = size }
+  var body: some View {
+    if text.contains("→") {
+      Text(text).font(.system(size: size, weight: .black)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.5)
+    } else {
+      Fit(text, size, .black, least: 0.75).foregroundStyle(.white)
+    }
+  }
+}
+
 @available(iOS 16.2, *)
 private struct IslandTile<V: View>: View {
   let label: String
@@ -1616,7 +1627,10 @@ private struct IslandTiles: View {
         if let hotel = m.a.hotelName {
           // the hotel you land into and its score in one chip (no hotel logo on flight islands: too busy, Oliver 4 Dec)
           IslandTile("Your hotel") {
-            Text(hotel).foregroundColor(.white) + Text(m.s.stayOdds.map { "  \($0)%" } ?? "").foregroundColor(LiveBrand.apricot)
+            HStack(spacing: 5) {
+              Fit(hotel, 14, .black, design: .rounded, least: 0.75).foregroundStyle(.white)
+              if let odds = m.s.stayOdds { Text("\(odds)%").foregroundStyle(LiveBrand.apricot).fixedSize() }
+            }
           }
         }
       } else if m.isDelayed {
@@ -1929,10 +1943,7 @@ struct StayOddsTripLiveActivity: Widget {
             // hotel cards: the brand logo above the hotel name, as in the mock-ups (Oliver 4 Dec: "the logo in the
             // live activity when expanded")
             VStack(alignment: .leading, spacing: 4) {
-              Text(m.a.title)
-                .font(.system(size: 16, weight: .black))
-                .foregroundStyle(.white)
-                .lineLimit(1).minimumScaleFactor(0.7)
+              LiveTitle(m.a.title, 16)
               if !m.s.subtitle.isEmpty {
                 Text(m.s.subtitle)
                   .font(.system(size: 11, weight: .semibold))
@@ -2095,7 +2106,7 @@ private struct WatchSmallLiveView: View {
         Text(m.statusText).font(.system(size: 11, weight: .bold)).foregroundStyle(m.statusColor).lineLimit(1)
       }
       if m.isFlight, m.phase == "landed" {
-        Text(m.a.hotelName ?? "Welcome").font(.system(size: 15, weight: .bold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
+        LiveTitle(m.a.hotelName ?? "Welcome", 15)
         if let odds = m.s.stayOdds { Text("\(odds)% StayOdds").font(.system(size: 12, weight: .bold)).foregroundStyle(LiveBrand.apricot) }
       } else if m.isFlight {
         let goal = m.beforeDeparture ? (m.depart ?? m.s.targetDate) : (m.arrive ?? m.s.targetDate)

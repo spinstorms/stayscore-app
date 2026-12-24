@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -34,6 +35,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
@@ -127,21 +129,21 @@ fun TripHeaderCard(trip: Trip, onClick: (() -> Unit)? = null) {
     val desc = listOfNotNull(trip.name, trip.tripScore?.let { t(R.string.a11y_trip_score, it) }, trip.daysUntil?.let { tq(R.plurals.in_days, it) }, tq(R.plurals.stops, trip.stopCount)).joinToString(", ")
     PhotoBackdrop(
         trip.cover,
-        Modifier.fillMaxWidth().height(104.dp)
+        Modifier.fillMaxWidth().heightIn(min = 104.dp)
             .let { if (onClick != null) it.clickable(onClickLabel = t(R.string.open_x, trip.name), role = Role.Button, onClick = onClick) else it }
             .semantics(mergeDescendants = true) { contentDescription = desc },
         fade = listOf(Color.Black.copy(alpha = 0.25f), Color.Black.copy(alpha = 0.85f)),
     ) {
         Column(Modifier.align(Alignment.BottomStart).padding(horizontal = 14.dp, vertical = 10.dp)) {
             Wordmark(11.sp)
-            Row(verticalAlignment = Alignment.Bottom) {
-                Text(trip.name, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Black, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            // the name has the whole width and wraps, so it is never cut short; the score sits beside the countdown
+            Text(trip.name, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Black, maxLines = 4, overflow = TextOverflow.Ellipsis)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) { Text(
+                trip.daysUntil?.let { (if (it <= 0) t(R.string.today) else tq(R.plurals.in_days, it)) + " · " + tq(R.plurals.stops, trip.stopCount) } ?: tq(R.plurals.stops, trip.stopCount),
+                color = Apricot, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f),
+            )
                 trip.tripScore?.let { Text("$it%", color = Apricot, fontSize = 16.sp, fontWeight = FontWeight.Black) }
             }
-            Text(
-                trip.daysUntil?.let { (if (it <= 0) t(R.string.today) else tq(R.plurals.in_days, it)) + " · " + tq(R.plurals.stops, trip.stopCount) } ?: tq(R.plurals.stops, trip.stopCount),
-                color = Apricot, fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
-            )
         }
     }
 }
@@ -229,12 +231,13 @@ fun StopScreen(tripId: String, index: Int) {
 @Composable
 fun HotelHeader(name: String, pic: Pic?, logoKey: String?, allowRegion: Boolean) {
     PhotoBackdrop(
-        pic, Modifier.fillMaxWidth().height(96.dp).semantics(mergeDescendants = true) { contentDescription = name },
+        pic, Modifier.fillMaxWidth().heightIn(min = 96.dp).semantics(mergeDescendants = true) { contentDescription = name },
         allowRegion = allowRegion, fade = listOf(Color.Black.copy(alpha = 0.1f), Color.Black.copy(alpha = 0.78f)),
     ) {
         Column(Modifier.align(Alignment.BottomStart).padding(horizontal = 14.dp, vertical = 9.dp)) {
             Logo(logoKey, 16.dp)
-            Text(name, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Black, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (logoKey != null) Gap(3.dp)
+            Text(name, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Black, maxLines = 4, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -252,7 +255,7 @@ fun HotelScreen(id: String) {
         if (h.place.isNotBlank()) item { Text(h.place, color = Sub, fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
         item {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
-                ScoreRing(h.stayOdds, 62.dp, 6.dp, textSize = 20.sp, label = "STAYODDS")
+                ScoreRing(h.stayOdds, 78.dp, 6.dp, textSize = 20.sp, label = "StayOdds")
                 h.gapLabel?.let {
                     Spacer(Modifier.width(8.dp))
                     Text(it, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold,
@@ -386,10 +389,10 @@ fun FlightBoardCard(b: Board, now: Long, home: String? = null, homeLeg: Leg? = n
                 Stage.LANDED -> null
             }
             left?.let { (w, t) ->
-                Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
-                    Text(w, color = Color.White.copy(alpha = 0.92f), fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.width(4.dp))
-                    Text(t, color = Color(flightTint(b.delayMinutes, b.cancelled)), fontSize = 16.sp, fontWeight = FontWeight.Black)
+                // the words above the time, so neither wraps in the middle ("197 / days") at a large text size
+                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+                    Text(w, color = Color.White.copy(alpha = 0.92f), fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                    Text(t, color = Color(flightTint(b.delayMinutes, b.cancelled)), fontSize = 18.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
                 }
             }
             val facts = when (stage) {
@@ -397,8 +400,17 @@ fun FlightBoardCard(b: Board, now: Long, home: String? = null, homeLeg: Leg? = n
                 else -> listOfNotNull(b.terminal?.let { t(R.string.terminal_caps) to it }, (t(R.string.gate_caps) to (b.gate ?: t(R.string.tbc))), b.seat?.let { t(R.string.seat_caps) to it })
             }
             Gap(6.dp)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            // side by side when there is room, else one under the other: labels stay readable and whole
+            if (facts.size < 3 && LocalDensity.current.fontScale < 1.1f) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 facts.forEach { (k, v) -> FactTile(k, v, Modifier.weight(1f)) }
+            } else Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                facts.forEach { (k, v) ->
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color.White.copy(alpha = 0.12f)).padding(horizontal = 10.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(k, color = Sub, fontSize = 10.sp, letterSpacing = 0.sp, fontWeight = FontWeight.Black)
+                        Spacer(Modifier.width(8.dp))
+                        Text(v, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
+                    }
+                }
             }
             if (stage == Stage.LANDED && b.hotelName != null) {
                 Gap(6.dp)
@@ -433,47 +445,43 @@ private fun FactTile(k: String, v: String, modifier: Modifier) {
         modifier.clip(RoundedCornerShape(10.dp)).background(Color.White.copy(alpha = 0.12f)).padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(k, color = Sub, fontSize = 8.sp, fontWeight = FontWeight.Black, maxLines = 1)
+        Text(k, color = Sub, fontSize = 10.sp, letterSpacing = 0.sp, fontWeight = FontWeight.Black, maxLines = 1)
         Text(v, color = Color.White, fontSize = if (v.length > 5) 11.sp else 14.sp, fontWeight = FontWeight.Black, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 
-/** N11: LHR ⟶ BKK as a plane on a curve, the flown part in coral, the plane tilted along the path */
+/**
+ * The route line across the whole card with the plane on it, and LHR and BKK under its ends: the Apple Watch
+ * complication's flat line (Oliver 24 Dec: on the old curve the plane sat on the code and the time before take-off, and
+ * between the codes the line was too short to see it move). The disc stays inside the line; the flown part is solid in
+ * the flight's colour, the rest dotted.
+ */
 @Composable
 fun PathRow(from: String?, to: String?, p: Float, icon: Int = R.drawable.ic_plane, tint: Color = Coral) {
     val plane = painterResource(icon)
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-        Text(from ?: "", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Black)
-        Canvas(Modifier.weight(1f).height(30.dp).padding(horizontal = 5.dp)) {
+    Column(Modifier.fillMaxWidth()) {
+        Canvas(Modifier.fillMaxWidth().height(20.dp)) {
           // right to left (Arabic, Persian): the codes swap sides, so the plane flies the other way
           scale(if (layoutDirection == LayoutDirection.Rtl) -1f else 1f, 1f) {
-            val w = size.width; val h = size.height
-            val start = Offset(3f, h - 3f); val end = Offset(w - 3f, h - 3f); val ctrl = Offset(w / 2, -h * 0.5f)
-            val path = Path().apply { moveTo(start.x, start.y); quadraticTo(ctrl.x, ctrl.y, end.x, end.y) }
-            drawPath(path, Color.White.copy(alpha = 0.35f), style = Stroke(1.5.dp.toPx(), cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(2.dp.toPx(), 4.dp.toPx()))))
-            val pm = PathMeasure().apply { setPath(path, false) }
-            val flown = Path()
-            pm.getSegment(0f, pm.length * p, flown, true)
-            drawPath(flown, tint, style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round))
-            val q = 1 - p
-            val pt = Offset(q * q * start.x + 2 * q * p * ctrl.x + p * p * end.x, q * q * start.y + 2 * q * p * ctrl.y + p * p * end.y)
-            val dx = 2 * q * (ctrl.x - start.x) + 2 * p * (end.x - ctrl.x)
-            val dy = 2 * q * (ctrl.y - start.y) + 2 * p * (end.y - ctrl.y)
-            val r = 8.dp.toPx()
-            drawCircle(tint, r, pt)
-            val s = 11.dp.toPx()
-            translate(pt.x - s / 2, pt.y - s / 2) {
-                rotate(Math.toDegrees(atan2(dy, dx).toDouble()).toFloat() + 90f, pivot = Offset(s / 2, s / 2)) {
-                    with(plane) { draw(Size(s, s), colorFilter = ColorFilter.tint(Color.White)) }
-                }
+            val w = size.width; val y = size.height / 2; val r = 8.5.dp.toPx()
+            val x = r + (w - 2 * r) * p.coerceIn(0f, 1f)
+            drawLine(Color.White.copy(alpha = 0.45f), Offset(x, y), Offset(w, y), 1.5.dp.toPx(), StrokeCap.Round, PathEffect.dashPathEffect(floatArrayOf(2.dp.toPx(), 4.dp.toPx())))
+            if (p > 0f) drawLine(tint, Offset(0f, y), Offset(x, y), 3.dp.toPx(), StrokeCap.Round)
+            drawCircle(tint, r, Offset(x, y))
+            val s = 12.dp.toPx()
+            translate(x - s / 2, y - s / 2) {
+                rotate(90f, pivot = Offset(s / 2, s / 2)) { with(plane) { draw(Size(s, s), colorFilter = ColorFilter.tint(Color.White)) } }
             }
           }
         }
-        Text(to ?: "", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Black)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(from ?: "", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Black)
+            Text(to ?: "", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Black)
+        }
     }
 }
 
-/** the next flight as a plane on a curve on the destination's photo, with departs-in / lands-in */
+/** the next flight as a plane on its route line on the destination's photo, with departs-in / lands-in */
 @Composable
 fun FlightPathCard(f: Leg, regionPic: Pic?, now: Long) {
     val dep = f.departMs; val arr = f.arriveMs
@@ -487,7 +495,7 @@ fun FlightPathCard(f: Leg, regionPic: Pic?, now: Long) {
                 AirlinePlate(f.airlineLogoKey, 10.dp)
                 Spacer(Modifier.width(6.dp))
                 Text(f.flightCode, color = Apricot, fontSize = 12.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
-                f.starlinkBadge?.let { Text(it, color = Color(0xFF5EEAD4), fontSize = 9.sp, fontWeight = FontWeight.Bold) }
+                f.starlinkBadge?.let { Text(it, color = Color(0xFF5EEAD4), fontSize = 10.sp, fontWeight = FontWeight.Bold) }
             }
             PathRow(f.fromCode, f.toCode, p)
             when {
@@ -653,10 +661,10 @@ private fun TaxiCard(stop: Stop, extra: StayExtra?, dim: Boolean, many: Boolean,
     val rtl = TaxiWords.rtl(lang) && (localName != null || address != null)
     Column(Modifier.fillMaxSize().padding(start = 30.dp, end = 30.dp, top = 30.dp, bottom = if (showPill && !dim) 16.dp else 30.dp)) {
         CompositionLocalProvider(LocalLayoutDirection provides if (TaxiWords.rtl(lang) && head != "Please take me to") LayoutDirection.Rtl else LayoutDirection.Ltr) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
                 Icon(R.drawable.ic_car, accent, 13.dp)
                 Spacer(Modifier.width(4.dp))
-                Text(head, color = accent, fontSize = 13.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                FitText(listOf(head), 13f, 10f, accent, FontWeight.Black, Modifier.weight(1f, fill = false))
             }
         }
         Gap(3.dp)
@@ -685,10 +693,10 @@ private fun TaxiCard(stop: Stop, extra: StayExtra?, dim: Boolean, many: Boolean,
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
             Logo(stop.logoKey, 12.dp, tint = ink)
             if (stop.logoKey != null && big != stop.name) Spacer(Modifier.width(5.dp))
-            if (big != stop.name) Text(stop.name, color = ink.copy(alpha = 0.75f), fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (big != stop.name) FitText(listOf(stop.name, shortName(stop.name)), 12f, 10f, ink.copy(alpha = 0.75f), FontWeight.Bold, Modifier.weight(1f, fill = false))
         }
         if (stop.place.isNotBlank()) Text(stop.place, color = ink.copy(alpha = 0.6f), fontSize = 11.sp, maxLines = 1, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-        if (extra?.translated == true) Text(t(R.string.taxi_translated), color = ink.copy(alpha = 0.5f), fontSize = 9.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+        if (extra?.translated == true) Text(t(R.string.taxi_translated), color = ink.copy(alpha = 0.5f), fontSize = 10.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         // hidden in Always On, so the driver sees only the card
         if (!dim && showPill) {
             Gap(3.dp)
@@ -751,37 +759,39 @@ fun BedsidePage() {
     val dayLine = here.format(DateTimeFormatter.ofPattern(android.text.format.DateFormat.getBestDateTimePattern(appLocale(), "EEEEdMMMM"), appLocale()))
     val away = zone.rules.getOffset(Instant.ofEpochMilli(now)) != ZoneId.systemDefault().rules.getOffset(Instant.ofEpochMilli(now))
     val alpha = if (app.ambient) 0.6f else 0.92f
+    // small round watches: a little less of everything, so nothing is pushed past the edge (WO-V16)
+    val tight = LocalConfiguration.current.screenHeightDp < 210
+    fun date(skeleton: String) = here.format(DateTimeFormatter.ofPattern(android.text.format.DateFormat.getBestDateTimePattern(appLocale(), skeleton), appLocale()))
     FixedPageText { ScreenScaffold(timeText = {}) {
         Column(
-            Modifier.fillMaxSize().background(Color.Black).padding(start = 26.dp, end = 26.dp, top = 20.dp, bottom = 16.dp)
+            Modifier.fillMaxSize().background(Color.Black).padding(start = 24.dp, end = 24.dp, top = if (tight) 10.dp else 18.dp, bottom = if (tight) 10.dp else 16.dp)
                 .semantics(mergeDescendants = true) { contentDescription = t(R.string.page_bedside) + ", $time ${ampm ?: ""}, $dayLine" },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Spacer(Modifier.weight(0.3f))
             Row(verticalAlignment = Alignment.Bottom) {
-                Text(time, color = Amber.copy(alpha = alpha), fontSize = 46.sp, fontWeight = FontWeight.Light, maxLines = 1)
-                ampm?.let { Text(" $it", color = Amber.copy(alpha = alpha), fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(bottom = 10.dp)) }
+                Text(time, color = Amber.copy(alpha = alpha), fontSize = if (tight) 38.sp else 44.sp, lineHeight = if (tight) 36.sp else 48.sp, fontWeight = FontWeight.Light, maxLines = 1)
+                ampm?.let { Text(" $it", color = Amber.copy(alpha = alpha), fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(bottom = if (tight) 5.dp else 8.dp)) }
             }
-            Text(dayLine, color = Amber.copy(alpha = alpha * 0.6f), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-            if (away && stop != null && stop.location.isNotBlank()) Text(t(R.string.zone_time, stop.location), color = Amber.copy(alpha = alpha * 0.45f), fontSize = 11.sp, maxLines = 1)
+            FitText(listOf(dayLine, date("EEEdMMMM"), date("EEEdMMM")), 13f, 12f, Amber.copy(alpha = alpha * 0.6f), FontWeight.SemiBold)
+            if (away && stop != null && stop.location.isNotBlank()) FitText(listOf(t(R.string.zone_time, stop.location), stop.location), 11f, 10f, Amber.copy(alpha = alpha * 0.45f), FontWeight.Medium)
             Spacer(Modifier.weight(0.4f))
             if (day?.sunrise != null || day?.maxC != null) {
-                Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.Top) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Top) {
                     day.sunrise?.let { sr ->
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(R.drawable.ic_sunrise, Amber.copy(alpha = alpha), 16.dp)
-                            Text(sr, color = Amber.copy(alpha = alpha), fontSize = 17.sp, fontWeight = FontWeight.Medium)
-                            Text(t(R.string.sunrise), color = Amber.copy(alpha = alpha * 0.6f), fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                        Column(Modifier.weight(0.8f), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Icon(R.drawable.ic_sunrise, Amber.copy(alpha = alpha), if (tight) 13.dp else 16.dp)
+                            FitText(listOf(sr), 17f, 12f, Amber.copy(alpha = alpha), FontWeight.Medium)
+                            FitText(listOf(t(R.string.sunrise)), 11f, 10f, Amber.copy(alpha = alpha * 0.6f), FontWeight.SemiBold)
                         }
                     }
                     tempRange(day.maxC, day.minC, app.snap?.tripWeather?.fahrenheit)?.let { temps ->
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(Wx.icon(day.code), Amber.copy(alpha = alpha), 16.dp)
-                            Text(temps, color = Amber.copy(alpha = alpha), fontSize = 17.sp, fontWeight = FontWeight.Medium, maxLines = 1)
-                            var line = morningLabel
-                            day.code?.let { line += t(R.string.list_sep) + Wx.words(it).lowercase(appLocale()) }
-                            day.rainPct?.takeIf { it >= 40 }?.let { line += t(R.string.list_sep) + t(R.string.rain_pct, it.toInt()) }
-                            Text(line, color = Amber.copy(alpha = alpha * 0.6f), fontSize = 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                        Column(Modifier.weight(1.2f), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Icon(Wx.icon(day.code), Amber.copy(alpha = alpha), if (tight) 13.dp else 16.dp)
+                            FitText(listOf(temps), 17f, 12f, Amber.copy(alpha = alpha), FontWeight.Medium)
+                            val words = day.code?.let { t(R.string.list_sep) + Wx.words(it).lowercase(appLocale()) }.orEmpty()
+                            val rain = day.rainPct?.takeIf { it >= 40 }?.let { t(R.string.list_sep) + t(R.string.rain_pct, it.toInt()) }.orEmpty()
+                            FitText(listOf(morningLabel + words + rain, morningLabel + rain, morningLabel + words, morningLabel), 11f, 10f, Amber.copy(alpha = alpha * 0.6f), FontWeight.SemiBold)
                         }
                     }
                 }
@@ -791,7 +801,7 @@ fun BedsidePage() {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Logo(stop.logoKey, 11.dp, tint = Amber.copy(alpha = 0.5f))
                     Spacer(Modifier.width(5.dp))
-                    Text(stop.name, color = Amber.copy(alpha = 0.5f), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    FitText(listOf(stop.name, shortName(stop.name)), 11f, 10f, Amber.copy(alpha = 0.5f), FontWeight.SemiBold, Modifier.weight(1f, fill = false))
                 }
             } else {
                 Text(t(R.string.bedside_empty), color = Amber.copy(alpha = 0.45f), fontSize = 10.sp, textAlign = TextAlign.Center)
@@ -842,6 +852,58 @@ fun ShortlistPage() {
         item { PageTitle(t(R.string.page_shortlist)) }
         if (list.isEmpty()) item { InfoText(t(R.string.shortlist_empty)) }
         list.forEach { h -> item(key = "short-${h.id}") { HotelRow(h.name, h.country, h.stayOdds, h.pic, h.logoKey) { app.go("hotel/${h.id}") } } }
+        item { Gap(4.dp); NextPagePill(t(R.string.page_compare)) { app.page(6) } }
+    }
+}
+
+// MARK: Compare (page 7): the two hotels you last compared on a satellite map that fills the screen
+
+@Composable
+fun ComparePage() {
+    val app = LocalApp.current
+    val ctx = LocalContext.current
+    val c = app.snap?.compare
+    if (c == null) {
+        ListScreen { item { PageTitle(t(R.string.page_compare)) }; item { InfoText(t(R.string.compare_two) + ". " + t(R.string.tap_compare)) } }
+        return
+    }
+    val map by androidx.compose.runtime.produceState<android.graphics.Bitmap?>(null, c, app.photoVersion) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { CompareMap.draw(ctx, c, false) ?: CompareMap.draw(ctx, c, true) }
+    }
+    val far = CompareMap.apart(c, app.snap.miles)
+    val h = LocalConfiguration.current.screenHeightDp
+    Box(
+        Modifier.fillMaxSize().background(CardDeep).clickable(onClickLabel = t(R.string.head_to_head)) { app.go("compare") }
+            .semantics(mergeDescendants = true) {},
+    ) {
+        val m = map
+        if (m != null) androidx.compose.foundation.Image(m.asImageBitmap(), listOf(c.a, c.b).joinToString(", ") { "${it.name} ${pct(it.stayOdds)}" }, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+        else PhotoBackdrop((if ((c.b.stayOdds ?: 0) > (c.a.stayOdds ?: 0)) c.b else c.a).pic, Modifier.fillMaxSize()) {}
+        // the circle narrows towards the foot: CompareMap.foot sizes every line to the width it has there
+        FixedPageText {
+            val lines = CompareMap.foot(c, far?.let { t(R.string.x_apart, it) }, h.toFloat(), LocalDensity.current.fontScale, dots = true)
+            Column(Modifier.align(Alignment.TopCenter).padding(top = (h * CompareMap.WORDS_TOP).dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                lines.forEach { l ->
+                    Text(l.text, color = if (l.gold) Apricot else Color.White, fontSize = l.sp.sp, lineHeight = (l.sp * CompareMap.LINE).sp, fontWeight = FontWeight.Bold, letterSpacing = 0.sp, textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
+                }
+            }
+        }
+    }
+}
+
+/** a tap on the map: both hotels, each opening its scores, and who took the satellite picture */
+@Composable
+fun CompareScreen() {
+    val app = LocalApp.current
+    val c = app.snap?.compare
+    ListScreen {
+        item { PageTitle(t(R.string.head_to_head)) }
+        if (c != null) {
+            listOf(c.a, c.b).forEach { h -> item(key = "cmp-${h.id}") { HotelRow(h.name, h.location, h.stayOdds, h.pic, h.logoKey) { app.go("hotel/${h.id}") } } }
+            CompareMap.words(c)?.let { (n, l) -> item { InfoText("$n: $l", color = Color.White) } }
+            CompareMap.apart(c, app.snap.miles)?.let { item { InfoText(t(R.string.x_apart, it), color = Color.White) } }
+            item { InfoText(CompareMap.CREDIT, size = 10.sp) }
+        }
     }
 }
 
@@ -904,7 +966,7 @@ fun WeatherScreen(tripId: String?) {
                                     Icon(Wx.icon(d.code), Color.White, 18.dp)
                                     Text(wx.temp(d.hi), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Black)
                                     Text(wx.temp(d.lo), color = Sub, fontSize = 10.sp)
-                                    if (d.rain >= 30) Text("${d.rain}%", color = Color(0xFF7DD3FC), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                    if (d.rain >= 30) Text("${d.rain}%", color = Color(0xFF7DD3FC), fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                 }
                             }
                         }

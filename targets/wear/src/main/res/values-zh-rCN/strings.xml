@@ -8,6 +8,8 @@
     <string name="page_bedside_short">床头</string>
     <string name="page_near">你附近</string>
     <string name="page_shortlist">心愿单</string>
+    <string name="page_compare">对比</string>
+    <string name="x_apart">相距 %1$s</string>
     <string name="page_position">%1$d/%2$d</string>
     <string name="next_page">下一页，%1$s</string>
     <string name="open_x">打开%1$s</string>
@@ -228,6 +230,7 @@
     <string name="label_weather">StayOdds 行程天气</string>
     <string name="label_top_pick">StayOdds 首选</string>
     <string name="label_flight_board">StayOdds 航班看板</string>
+    <string name="label_compare_map">StayOdds 对比地图</string>
     <string name="label_head_to_head">StayOdds 正面对决</string>
     <string name="label_passport">StayOdds 护照</string>
     <string name="label_price_watch">StayOdds 价格关注</string>

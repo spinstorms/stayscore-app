@@ -10,7 +10,6 @@ import java.time.ZoneId
 // Before the phone has synced each says so, never sample data; the face editor's preview uses Samples.
 
 private val NOT_SYNCED get() = t(R.string.c_not_synced)
-private fun firstWord(s: String, max: Int = 7) = s.split(" ").firstOrNull { it.isNotBlank() }?.take(max) ?: s.take(max)
 private fun nextMidnight(now: Long): Long = LocalDate.ofInstant(java.time.Instant.ofEpochMilli(now), ZoneId.systemDefault()).plusDays(1)
     .atTime(0, 1).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
 
@@ -27,14 +26,14 @@ class CountdownComplicationService : StayComplication() {
         val pic = trip.cover
         return if (start != null && start > now) Spec(
             short = countdown(start, style = TimeDifferenceStyle.SHORT_SINGLE_UNIT), shortTitle = plain(t(R.string.c_trip)),
-            long = countdown(start, t(R.string.c_in_t) + " · $stops"), longTitle = plain(trip.name + (trip.tripScore?.let { " · $it%" } ?: "")),
+            long = countdown(start, t(R.string.c_in_t) + " · $stops"), longTitle = plain(FitWords.named(trip.name, trip.tripScore?.let { "$it%" }, FitWords.TITLE)),
             description = "${trip.name}, " + (trip.daysUntil?.let { tq(R.plurals.in_days, it) } ?: ""), icon = R.drawable.ic_suitcase, pic = pic,
             ring = approachRing(start, now, 30 * 86_400_000L), ringText = countdown(start, style = TimeDifferenceStyle.SHORT_SINGLE_UNIT),
         ) else {
             val days = trip.daysUntil
             Spec(
                 short = plain(days?.let { t(R.string.short_d, it) } ?: pct(trip.tripScore)), shortTitle = plain(t(if (days != null) R.string.c_trip else R.string.c_score)),
-                long = plain(days?.let { tq(R.plurals.in_days, it) + " · $stops" } ?: stops), longTitle = plain(trip.name + (trip.tripScore?.let { " · $it%" } ?: "")),
+                long = plain(days?.let { tq(R.plurals.in_days, it) + " · $stops" } ?: stops), longTitle = plain(FitWords.named(trip.name, trip.tripScore?.let { "$it%" }, FitWords.TITLE)),
                 description = trip.tripScore?.let { t(R.string.a11y_trip_score, it) } ?: trip.name, icon = R.drawable.ic_suitcase, pic = pic,
                 ring = Ring((trip.tripScore ?: 0).toFloat(), 0f, 100f), ringText = plain(pct(trip.tripScore)),
             )
@@ -54,7 +53,7 @@ class HotelScoreComplicationService : StayComplication() {
                 t(R.string.no_hotel_yet), R.drawable.ic_star, ring = Ring(0f, 0f, 100f))
         return Spec(
             short = plain(pct(h.stayOdds)), shortTitle = plain(t(R.string.c_odds)),
-            long = plain(h.detail), longTitle = plain(h.name + (h.stayOdds?.let { " · $it%" } ?: "")),
+            long = plain(FitWords.facts(h.detail.split(" · "), FitWords.LINE)), longTitle = plain(FitWords.named(h.name, h.stayOdds?.let { "$it%" }, FitWords.TITLE)),
             description = "${h.name}, " + (h.stayOdds?.let { t(R.string.a11y_score, it) } ?: t(R.string.a11y_no_score)), icon = R.drawable.ic_star, pic = h.pic,
             ring = Ring((h.stayOdds ?: 0).toFloat(), 0f, 100f), ringText = plain(h.stayOdds?.toString() ?: "-"),
         )
@@ -80,7 +79,7 @@ class NextLegComplicationService : StayComplication() {
             val tint = flightTint(sameBoard?.delayMinutes, sameBoard?.cancelled == true)
             return Spec(
                 short = countdown(arr, style = TimeDifferenceStyle.SHORT_SINGLE_UNIT), shortTitle = plain(t(R.string.c_lands)),
-                long = countdown(arr, "${leg.fromCode ?: ""} → ${leg.toCode ?: ""} " + t(R.string.lands_x, lands) + (home?.let { " · $it" } ?: "") + " · " + t(R.string.c_t_left)), longTitle = homeNowTitle(leg.flightCode.ifBlank { t(R.string.st_in_air) }, leg),
+                long = countdown(arr, airLine(leg.toCode, lands, home)), longTitle = homeNowTitle(leg.flightCode.ifBlank { t(R.string.st_in_air) }, leg),
                 description = "${leg.flightCode}, " + t(R.string.st_in_air) + ", " + t(R.string.lands_x, lands), icon = R.drawable.ic_plane, pic = pic,
                 ring = Ring((now - dep) / 60_000f, 0f, (arr - dep) / 60_000f, intArrayOf(tint.toInt()), dep, arr), ringText = countdown(arr, style = TimeDifferenceStyle.SHORT_SINGLE_UNIT),
             )
@@ -94,7 +93,7 @@ class NextLegComplicationService : StayComplication() {
             val place = leg.arrivePlace ?: leg.toCode
             return Spec(
                 short = plain(pct(stop.stayOdds)), shortTitle = plain(t(R.string.c_hotel)),
-                long = plain(stop.name + (stop.stayOdds?.let { " · $it%" } ?: "")), longTitle = plain(place?.let { t(R.string.welcome_to, it) } ?: t(R.string.your_hotel)),
+                long = plain(FitWords.named(stop.name, stop.stayOdds?.let { "$it%" }, FitWords.LINE)), longTitle = plain(place?.let { p -> t(R.string.welcome_to, p).takeIf { it.length <= FitWords.TITLE } ?: FitWords.within(p, FitWords.TITLE) } ?: t(R.string.your_hotel)),
                 description = t(R.string.st_landed) + ". " + t(R.string.your_hotel) + ": ${stop.name}", icon = R.drawable.ic_bed, pic = stop.pic,
                 ring = Ring((stop.stayOdds ?: 0).toFloat(), 0f, 100f), ringText = plain(pct(stop.stayOdds)),
             )
@@ -103,11 +102,11 @@ class NextLegComplicationService : StayComplication() {
         val detail = listOfNotNull(leg.dateLabel, leg.departTime, leg.seat?.let { t(R.string.seat_x, it) }).joinToString(" · ")
         val code = leg.flightCode.ifBlank { leg.modeLabel }
         return if (dep != null && dep > now) Spec(
-            short = countdown(dep, style = TimeDifferenceStyle.SHORT_SINGLE_UNIT), shortTitle = plain(code.take(7)),
-            long = countdown(dep, "${leg.route} · " + t(R.string.c_in_t_lower)), longTitle = plain(listOf(code, detail).filter { it.isNotBlank() }.joinToString(" · ")),
+            short = countdown(dep, style = TimeDifferenceStyle.SHORT_SINGLE_UNIT), shortTitle = plain(FitWords.code(code, t(R.string.c_next))),
+            long = countdown(dep, FitWords.facts(listOf(leg.route), FitWords.LINE, t(R.string.c_in_t_lower))), longTitle = plain(FitWords.facts(listOf(code) + detail.split(" · "), FitWords.TITLE)),
             description = "$code ${leg.route}", icon = icon, pic = pic,
             ring = approachRing(dep, now, 24 * 3_600_000L), ringText = countdown(dep, style = TimeDifferenceStyle.SHORT_SINGLE_UNIT),
-        ) else Spec(plain(code.take(7)), null, plain(leg.route), plain(detail.ifBlank { code }), "$code ${leg.route}", icon, pic)
+        ) else Spec(plain(FitWords.code(code, t(R.string.c_next))), null, plain(FitWords.within(leg.route, FitWords.LINE) ?: leg.route), plain(FitWords.facts(detail.ifBlank { code }.split(" · "), FitWords.TITLE)), "$code ${leg.route}", icon, pic)
     }
 }
 
@@ -120,7 +119,7 @@ class NearYouComplicationService : StayComplication() {
             ?: return Spec(plain("-"), plain(t(R.string.c_near)), plain(if (snap == null) NOT_SYNCED else t(R.string.turn_on_location)), plain(t(R.string.best_near_you)), t(R.string.no_near_yet), R.drawable.ic_near, ring = Ring(0f, 0f, 100f))
         return Spec(
             short = plain(pct(h.stayOdds)), shortTitle = plain(t(R.string.c_near)),
-            long = plain(h.name + (h.location.takeIf { it.isNotBlank() }?.let { " · $it" } ?: "")), longTitle = plain(t(R.string.best_near_you) + " · ${pct(h.stayOdds)}"),
+            long = plain(FitWords.within(h.name, FitWords.LINE) ?: h.name), longTitle = plain(FitWords.named(t(R.string.best_near_you), pct(h.stayOdds), FitWords.TITLE)),
             description = t(R.string.best_near_you) + ": ${h.name}, " + (h.stayOdds?.let { t(R.string.a11y_score, it) } ?: t(R.string.a11y_no_score)), icon = R.drawable.ic_near, pic = h.pic,
             ring = Ring((h.stayOdds ?: 0).toFloat(), 0f, 100f), ringText = plain(h.stayOdds?.toString() ?: "-"),
         )
@@ -137,7 +136,7 @@ class TaxiComplicationService : StayComplication() {
         val local = snap?.extras?.stay(stop?.id)?.localName
         return Spec(
             short = plain(t(R.string.c_taxi)), shortTitle = null,
-            long = plain(local ?: stop?.name ?: t(R.string.your_hotel)), longTitle = plain(t(R.string.page_taxi)),
+            long = plain((local?.takeIf { it.length <= FitWords.LINE } ?: stop?.name)?.let { FitWords.within(it, FitWords.LINE) } ?: t(R.string.your_hotel)), longTitle = plain(t(R.string.page_taxi)),
             description = stop?.let { t(R.string.taxi_card_for, it.name) } ?: t(R.string.page_taxi), icon = R.drawable.ic_car, pic = stop?.pic,
         )
     }
@@ -155,8 +154,8 @@ class WeatherComplicationService : StayComplication() {
         if (wx == null || stop == null || day == null) return Spec(plain("-"), plain(t(R.string.c_wx)), plain(if (snap == null) NOT_SYNCED else t(R.string.add_dates_short)), plain(t(R.string.trip_weather)), t(R.string.no_trip_weather), R.drawable.ic_wx_partly)
         val next = wx.daysAhead(stop, now).drop(1).take(2).joinToString("  ") { "${dayLetter(it.date)} ${wx.temp(it.hi)}" }
         return Spec(
-            short = plain(wx.temp(day.hi)), shortTitle = plain(firstWord(stop.place)),
-            long = plain(Wx.words(day.code) + if (next.isNotEmpty()) " · $next" else " · " + t(R.string.low_x, wx.temp(day.lo))), longTitle = plain("${stop.place} ${wx.temp(day.hi)}"),
+            short = plain(wx.temp(day.hi)), shortTitle = plain(FitWords.tiny(stop.place, t(R.string.c_wx))),
+            long = plain(FitWords.facts(listOf(Wx.words(day.code), next.ifEmpty { t(R.string.low_x, wx.temp(day.lo)) }), FitWords.LINE)), longTitle = plain(FitWords.named(stop.place, wx.temp(day.hi), FitWords.TITLE)),
             description = "${stop.place}: ${Wx.words(day.code)}, ${wx.temp(day.hi)}", icon = Wx.icon(day.code), pic = stop.pic,
         )
     }
@@ -171,7 +170,7 @@ class TopPickComplicationService : StayComplication() {
             ?: return Spec(plain("-"), plain(t(R.string.c_top)), plain(if (snap == null) NOT_SYNCED else t(R.string.best_saved_here)), plain(t(R.string.top_pick)), t(R.string.no_saved_yet), R.drawable.ic_crown, ring = Ring(0f, 0f, 100f))
         return Spec(
             short = plain(pct(h.stayOdds)), shortTitle = plain(t(R.string.c_top)),
-            long = plain(listOfNotNull(h.location.takeIf { it.isNotBlank() }, h.awardLabel).joinToString(" · ").ifBlank { h.country }), longTitle = plain(h.name + (h.stayOdds?.let { " · $it%" } ?: "")),
+            long = plain(FitWords.facts(listOf(h.location, h.awardLabel), FitWords.LINE).ifBlank { h.country }), longTitle = plain(FitWords.named(h.name, h.stayOdds?.let { "$it%" }, FitWords.TITLE)),
             description = t(R.string.top_pick) + ": ${h.name}, " + (h.stayOdds?.let { t(R.string.a11y_score, it) } ?: t(R.string.a11y_no_score)), icon = R.drawable.ic_crown, pic = h.pic,
             ring = Ring((h.stayOdds ?: 0).toFloat(), 0f, 100f), ringText = plain(h.stayOdds?.toString() ?: "-"),
         )
@@ -202,21 +201,21 @@ fun boardSpec(snap: Snapshot?, now: Long): Spec {
           val home = homeLanding(same ?: snap?.nextLeg(now), b.arriveTime ?: "")
           Spec(
             short = countdown(b.arriveMs, style = TimeDifferenceStyle.SHORT_SINGLE_UNIT), shortTitle = plain(t(R.string.c_lands)),
-            long = countdown(b.arriveMs, "${b.fromCode} → ${b.toCode} " + t(R.string.lands_x, b.arriveTime ?: "") + (home?.let { " · $it" } ?: "") + " · " + t(R.string.c_t_left)), longTitle = homeNowTitle(b.flightCode.ifBlank { t(R.string.st_in_air) }, same ?: snap?.nextLeg(now)),
+            long = countdown(b.arriveMs, airLine(b.toCode, b.arriveTime ?: "", home)), longTitle = homeNowTitle(b.flightCode.ifBlank { t(R.string.st_in_air) }, same ?: snap?.nextLeg(now)),
             description = "${b.flightCode}, " + t(R.string.st_in_air) + ", " + t(R.string.lands_x, b.arriveTime ?: ""), icon = R.drawable.ic_plane, pic = pic,
             ring = Ring((now - b.departMs) / 60_000f, 0f, (b.arriveMs - b.departMs) / 60_000f, intArrayOf(flightTint(b.delayMinutes, b.cancelled).toInt()), b.departMs, b.arriveMs),
             ringText = countdown(b.arriveMs, style = TimeDifferenceStyle.SHORT_SINGLE_UNIT),
           )
         } else Spec(
             short = countdown(b.arriveMs, style = TimeDifferenceStyle.SHORT_SINGLE_UNIT), shortTitle = plain(t(R.string.c_arrives)),
-            long = countdown(b.arriveMs, "$route · " + t(R.string.c_t_left)), longTitle = plain("${b.flightCode} · ${st.words}"),
+            long = countdown(b.arriveMs, FitWords.facts(listOf("${b.fromCode} → ${b.toCode}"), FitWords.LINE, t(R.string.c_t_left))), longTitle = plain(FitWords.facts(listOf(b.flightCode, st.words), FitWords.TITLE)),
             description = "${b.flightCode} ${st.words}, " + t(R.string.lands_x, b.arriveTime ?: ""), icon = st.icon, pic = pic,
             ring = Ring((now - b.departMs) / 60_000f, 0f, (b.arriveMs - b.departMs) / 60_000f, intArrayOf(GREEN.toInt()), b.departMs, b.arriveMs),
             ringText = countdown(b.arriveMs, style = TimeDifferenceStyle.SHORT_SINGLE_UNIT),
         )
         Stage.LANDED -> Spec(
-            short = plain(b.baggage ?: t(R.string.c_landed)), shortTitle = plain(if (b.baggage != null) t(R.string.c_belt) else b.flightCode.take(7)),
-            long = plain(listOfNotNull(b.arriveTerminal?.let { t(R.string.terminal_x, it) }, b.hotelName).joinToString(" · ").ifBlank { route }), longTitle = plain("${b.flightCode} · ${st.words}"),
+            short = plain(b.baggage ?: t(R.string.c_landed)), shortTitle = plain(if (b.baggage != null) t(R.string.c_belt) else FitWords.code(b.flightCode, t(R.string.c_flight))),
+            long = plain(FitWords.facts(listOf(b.arriveTerminal?.let { terminalShort(it) }, b.hotelName?.let { FitWords.within(it, 22) }), FitWords.LINE).ifBlank { route }), longTitle = plain(FitWords.facts(listOf(b.flightCode, st.words), FitWords.TITLE)),
             description = "${b.flightCode} ${st.words}", icon = st.icon, pic = pic,
             ring = Ring(1f, 0f, 1f, intArrayOf(GREEN.toInt())), ringText = plain(b.baggage ?: "✓"),
         )
@@ -224,12 +223,13 @@ fun boardSpec(snap: Snapshot?, now: Long): Spec {
             val gate = b.gate?.let { t(R.string.gate_x, it) }
             // the drive to the airport while you're on your way (Oliver 20 Dec), from the matching leg
 val drive = snap?.legs?.firstOrNull { it.flightCode.replace(" ", "") == b.flightCode.replace(" ", "") }?.driveMinutes?.takeIf { it > 0 && b.departMs > now }
-val detail = listOfNotNull(gate, drive?.let { t(R.string.drive_min_x, it) }, b.terminal?.let { "T$it" }, if (drive == null) b.seat?.let { t(R.string.seat_x, it) } else null).joinToString(" · ")
+val detail = listOfNotNull(gate, drive?.let { t(R.string.drive_min_x, it) }, b.terminal?.let { terminalShort(it) }, if (drive == null) b.seat?.let { t(R.string.seat_x, it) } else null).joinToString(" · ")
             Spec(
                 short = b.gate?.let { plain(it) } ?: countdown(b.departMs, style = TimeDifferenceStyle.SHORT_SINGLE_UNIT),
-                shortTitle = plain(if (b.gate != null) t(R.string.c_gate) else b.flightCode.take(7)),
-                long = countdown(b.departMs, listOf(route, detail).filter { it.isNotBlank() }.joinToString(" · ") + " · " + t(R.string.c_in_t_lower)),
-                longTitle = plain("${b.flightCode} · ${st.words}"),
+                shortTitle = plain(if (b.gate != null) t(R.string.c_gate) else FitWords.code(b.flightCode, t(R.string.c_flight))),
+                // the gate leads, then the drive; the route goes with them only when there is neither
+                long = countdown(b.departMs, FitWords.facts(if (detail.isBlank()) listOf("${b.fromCode} → ${b.toCode}") else detail.split(" · "), FitWords.LINE, t(R.string.c_in_t_lower))),
+                longTitle = plain(FitWords.facts(listOf(b.flightCode, st.words), FitWords.TITLE)),
                 description = "${b.flightCode} ${st.words}${gate?.let { ", $it" } ?: ""}", icon = st.icon, pic = pic,
                 ring = approachRing(b.departMs, now, 24 * 3_600_000L).copy(colors = intArrayOf(st.color.toInt())),
                 ringText = countdown(b.departMs, style = TimeDifferenceStyle.SHORT_SINGLE_UNIT),
@@ -240,7 +240,7 @@ val detail = listOfNotNull(gate, drive?.let { t(R.string.drive_min_x, it) }, b.t
 
 /** 9. Head to head: the two hotels you last compared, their scores and which one wins */
 class CompareComplicationService : StayComplication() {
-    override fun page(snap: Snapshot?, now: Long) = "shortlist"
+    override fun page(snap: Snapshot?, now: Long) = "compare"
     override fun sample(now: Long) = spec(Samples.snapshot(now), now)
     override fun spec(snap: Snapshot?, now: Long): Spec {
         val c = snap?.compare
@@ -250,9 +250,9 @@ class CompareComplicationService : StayComplication() {
         val second = if (sb > sa) c.a else c.b
         val tie = sa == sb
         return Spec(
-            short = plain(t(R.string.c_vs, first.stayOdds?.toString() ?: "-", second.stayOdds?.toString() ?: "-")), shortTitle = plain(if (tie) t(R.string.c_tie) else firstWord(shortName(first.name))),
-            long = plain(t(R.string.c_vs, "${shortName(first.name)} ${pct(first.stayOdds)}", "${shortName(second.name)} ${pct(second.stayOdds)}")),
-            longTitle = plain(t(R.string.head_to_head) + " · " + if (tie) t(R.string.dead_heat) else "+${kotlin.math.abs(sa - sb)}"),
+            short = plain(t(R.string.c_vs, first.stayOdds?.toString() ?: "-", second.stayOdds?.toString() ?: "-")), shortTitle = plain(if (tie) t(R.string.c_tie) else FitWords.tiny(shortName(first.name), t(R.string.c_h2h))),
+            long = plain(vsLine(first, second)),
+            longTitle = plain(FitWords.facts(listOf(FitWords.within(shortName(first.name), FitWords.TITLE)?.takeIf { vsLine(first, second).length < 14 } ?: CompareMap.apart(c, snap.miles)?.let { t(R.string.x_apart, it) } ?: t(R.string.head_to_head), if (tie) t(R.string.dead_heat) else "+${kotlin.math.abs(sa - sb)}"), FitWords.TITLE)),
             description = if (tie) t(R.string.dead_heat) else t(R.string.wins_by, shortName(first.name), kotlin.math.abs(sa - sb)), icon = R.drawable.ic_compare, pic = first.pic,
             ring = Ring((first.stayOdds ?: 0).toFloat(), 0f, 100f), ringText = plain("${first.stayOdds ?: "-"}"),
         )
@@ -269,8 +269,8 @@ class PassportComplicationService : StayComplication() {
         val goal = maxOf(1.0, Math.ceil(p.laps)).toFloat()
         return Spec(
             short = plain("${lapsText(p.laps)}×"), shortTitle = plain(t(R.string.c_laps)),
-            long = plain(tq(R.plurals.flights, p.flights) + " · " + t(R.string.miles_short, grouped(p.miles)) + " · " + t(R.string.hours_h, p.hours)),
-            longTitle = plain(t(R.string.passport) + " ${p.year} · " + t(R.string.laps_x, lapsText(p.laps))),
+            long = plain(FitWords.facts(listOf(tq(R.plurals.flights, p.flights), t(R.string.miles_short, grouped(p.miles)), t(R.string.hours_h, p.hours)), FitWords.LINE)),
+            longTitle = plain(FitWords.facts(listOf(t(R.string.passport) + " ${p.year}", t(R.string.laps_x, lapsText(p.laps))), FitWords.TITLE)),
             description = t(R.string.passport_a11y, tq(R.plurals.flights, p.flights), grouped(p.miles), lapsText(p.laps), p.year.toString()), icon = R.drawable.ic_globe,
             ring = Ring(p.laps.toFloat(), 0f, goal), ringText = plain(lapsText(p.laps)), goal = p.laps.toFloat() to goal,
         )
@@ -290,8 +290,8 @@ class PriceWatchComplicationService : StayComplication() {
         val head = t(if (w.suggest) R.string.next_stay else if (w.booked) R.string.booked_price else R.string.price_watch)
         return Spec(
             short = plain(money(w.symbol, if (w.saved > 0) w.saved else w.total, short = true)), shortTitle = plain(t(if (w.saved > 0) R.string.c_less else if (w.up > 0) R.string.c_more else R.string.c_now)),
-            long = plain(listOfNotNull(change ?: t(if (w.suggest) R.string.tap_to_watch else R.string.no_change), stayDates(w.checkIn, w.checkOut)).joinToString(" · ")),
-            longTitle = plain("${shortName(w.hotelName)} ${money(w.symbol, w.total)}"),
+            long = plain(FitWords.facts(listOf(change ?: t(if (w.suggest) R.string.tap_to_watch else R.string.no_change), stayDates(w.checkIn, w.checkOut)), FitWords.LINE)),
+            longTitle = plain(FitWords.named(shortName(w.hotelName), money(w.symbol, w.total), FitWords.TITLE)),
             description = "$head: ${w.hotelName}, ${money(w.symbol, w.total)}${change?.let { ", $it" } ?: ""}",
             icon = if (w.saved > 0) R.drawable.ic_arrow_down else if (w.up > 0) R.drawable.ic_arrow_up else R.drawable.ic_tag, pic = pic,
         )
@@ -308,13 +308,26 @@ class PackingComplicationService : StayComplication() {
         val pic = snap.allTrips.firstOrNull { it.id == p.tripId }?.cover ?: snap.upcomingTrip?.cover
         return Spec(
             short = plain(if (p.allPacked) "✓" else "${p.done}/${p.total}"), shortTitle = plain(t(R.string.c_packed)),
-            long = plain((if (p.allPacked) t(R.string.all_packed) else t(R.string.n_of_m_packed, p.done, p.total)) + " · " + whenWords(p.inDays)), longTitle = plain(t(R.string.packing) + " · ${p.tripName}"),
+            long = plain(FitWords.facts(listOf(if (p.allPacked) t(R.string.all_packed) else t(R.string.n_of_m_packed, p.done, p.total), whenWords(p.inDays)), FitWords.LINE)), longTitle = plain(FitWords.within(p.tripName, FitWords.TITLE) ?: t(R.string.packing)),
             description = "${p.tripName}: " + (if (p.allPacked) t(R.string.all_packed) else t(R.string.n_of_m_packed, p.done, p.total)) + ", " + whenWords(p.inDays),
             icon = if (p.allPacked) R.drawable.ic_check else R.drawable.ic_suitcase, pic = pic,
             ring = Ring(p.done.toFloat(), 0f, maxOf(1, p.total).toFloat()), ringText = plain(if (p.allPacked) "✓" else "${p.done}/${p.total}"),
             goal = p.done.toFloat() to maxOf(1, p.total).toFloat(),
         )
     }
+}
+
+/** in the air: both landing times and the time left, "BKK 15:00 · 09:00 UK · 5h left"; the home one goes first if there is no room */
+private fun airLine(to: String?, lands: String, home: String?): String {
+    val here = listOfNotNull(to?.takeIf { it.isNotBlank() }, lands).joinToString(" ")
+    return FitWords.facts(listOf(here, home), FitWords.LINE + 5, t(R.string.c_t_left))
+}
+
+/** "Mandarin 95% v Iberostar 93%", or the scores alone when the names are too long (the winner is then in the title) */
+private fun vsLine(first: Hotel, second: Hotel): String {
+    val a = FitWords.within(shortName(first.name), 10); val b = FitWords.within(shortName(second.name), 10)
+    val s = if (a != null && b != null) t(R.string.c_vs, "$a ${pct(first.stayOdds)}", "$b ${pct(second.stayOdds)}") else ""
+    return s.takeIf { it.isNotEmpty() && it.length <= FitWords.LINE + 2 } ?: t(R.string.c_vs, pct(first.stayOdds), pct(second.stayOdds))
 }
 
 /** "17:50 UK": the landing on the home clock (the app's home time zone), when it differs from the local landing time */

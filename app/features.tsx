@@ -1,11 +1,12 @@
+import { Image } from 'expo-image';
 import { Stack, router } from 'expo-router';
 import React from 'react';
-import { Alert, Platform, ScrollView, View } from 'react-native';
+import { Alert, Platform, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ORANGE, SettingsGroup, SettingsItem, useSettingsPalette } from '../components/SettingsList';
 import { openTravelBoards } from '../components/TravelBoardsButton';
 import { queueTripsCommand } from '../components/TripsBuilderScreen';
-import { widgetMakerAvailable } from '../components/WidgetMakerScreen';
+import { MAP_READY, widgetMakerAvailable } from '../components/WidgetMakerScreen';
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
 import { postcardAvailable } from '../lib/postcard';
@@ -95,6 +96,7 @@ function sections(): { title: string; rows: Row[] }[] {
             ? t('Touch and hold an empty part of the Home Screen, tap Edit, then Add Widget, and choose StayOdds. The Lock Screen has StayOdds widgets too.')
             : t('Touch and hold an empty part of the Home Screen, tap Widgets, then find StayOdds.'),
         },
+        ...(MAP_READY ? [{ ion: 'git-compare-outline', md: 'compare-arrows', title: t('Comparison map widget'), sub: t('Your two hotels on a map, on your Home Screen'), how: t('Add a StayOdds widget and choose Comparison map. Press and hold it to pick the two hotels.') }] : []),
         ...(IOS
           ? [
               { ion: 'moon-outline', md: 'bedtime', title: t('StandBy'), sub: t('Your trip on the bedside clock'), how: t('Add a StayOdds widget, then charge your iPhone on its side with the screen locked. Swipe up on a widget in StandBy to pick StayOdds.') },
@@ -174,6 +176,21 @@ export default function FeaturesScreen() {
         <Text style={{ fontSize: 17, lineHeight: 23, color: c.secondary, marginHorizontal: 4, marginBottom: 6 }}>
           {t('Tap any feature to open it. The ones outside the app say where to find them.')}
         </Text>
+        <Pressable
+          onPress={() => {
+            lightImpact();
+            router.push('/compare' as never);
+          }}
+          accessibilityRole="button"
+          accessibilityLabel={t('See two hotels on one map')}
+          style={{ borderRadius: 24, borderCurve: 'continuous', overflow: 'hidden', backgroundColor: c.cell, marginBottom: 10 }}
+        >
+          <Image source={require('../assets/images/feature-compare-map.webp')} style={{ width: '100%', aspectRatio: IOS ? 2480 / 1266 : 1744 / 1030 }} contentFit="cover" />
+          <View style={{ padding: 16, gap: 3 }}>
+            <Text style={{ fontSize: 20, fontWeight: '700', color: c.label }}>{t('See two hotels on one map')}</Text>
+            <Text style={{ fontSize: 15, lineHeight: 20, color: c.secondary }}>{t('How far apart they are, and which is closer to the airport, the beach and town')}</Text>
+          </View>
+        </Pressable>
         {sections().map((s) => (
           <View key={s.title}>
             <SettingsGroup title={s.title}>

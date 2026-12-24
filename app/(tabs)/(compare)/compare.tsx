@@ -14,7 +14,7 @@ import { Modal } from '../../../components/SheetModal';
 import { PressableBounce } from '../../../components/Motion';
 import { Text, TextInput } from '../../../lib/TText';
 import { BrandPlate } from '../../../components/BrandPlate';
-import { CompareExamples } from '../../../components/CompareExamples';
+import { CompareNeighboursSheet, NeighboursButton, useNeighboursUsed } from '../../../components/CompareExamples';
 import { CompareMapCard } from '../../../components/CompareMapSheet';
 import { ShareCardModal } from '../../../components/ShareCardModal';
 import { getHotelVideoUrl, openExternalUrl } from '../../../lib/api';
@@ -141,6 +141,13 @@ function CompareScreen() {
 
   const [pickerTarget, setPickerTarget] = useState<PickerTarget>(null);
   const [pickerQuery, setPickerQuery] = useState('');
+  // two hotels near each other, in a few places: a button here until it has been used, then one in the hotel picker
+  const [neighboursOpen, setNeighboursOpen] = useState(false);
+  const [neighboursUsed, markNeighboursUsed] = useNeighboursUsed();
+  const openNeighbours = () => {
+    setNeighboursOpen(true);
+    markNeighboursUsed();
+  };
   const [pickerScope, setPickerScope] = useState<'all' | 'visited' | 'global' | 'saved'>('all');
   const [inlineSearchA, setInlineSearchA] = useState('');
   const [inlineSearchB, setInlineSearchB] = useState('');
@@ -374,7 +381,7 @@ function CompareScreen() {
       </>
     );
     return (
-      <PressableBounce scaleTo={0.97} wrapStyle={size === 'winner' ? { alignSelf: 'stretch' } : { flex: 1 }}
+      <PressableBounce scaleTo={0.97} wrapStyle={size === 'winner' ? { alignSelf: 'stretch' } : isSplitScreen ? { flexGrow: 1, flexShrink: 1, flexBasis: 0, width: 0, minWidth: 0 } : { flex: 1 }}
         onPress={() => {
           lightImpact();
           setPickerTarget(side);
@@ -1014,17 +1021,7 @@ function CompareScreen() {
           {/* where they are, and which is closest to what (Oliver 24 Dec 2026) */}
           {mapHotels.length > 1 ? <CompareMapCard hotels={mapHotels} onOpenChange={setMapOpen} /> : null}
 
-          {/* two hotels near each other, in a few places (Oliver 24 Dec 2026) */}
-          <CompareExamples
-            hotels={hotels}
-            current={[compareA, compareB, compareC]}
-            onPick={(a, b) => {
-              setCompareA(a);
-              setCompareB(b);
-              setCompareC(null);
-              scrollRef.current?.scrollTo({ y: 0, animated: true });
-            }}
-          />
+          {neighboursUsed === false ? <NeighboursButton onPress={openNeighbours} style={{ marginTop: 14 }} /> : null}
         </View>
 
         {/* Option A Compact No-Image Winner Verdict Strip */}
@@ -1226,6 +1223,20 @@ function CompareScreen() {
         />
       ) : null}
 
+      <CompareNeighboursSheet
+        visible={neighboursOpen}
+        onClose={() => setNeighboursOpen(false)}
+        hotels={hotels}
+        current={[compareA, compareB, compareC]}
+        onPick={(a, b) => {
+          setNeighboursOpen(false);
+          setCompareA(a);
+          setCompareB(b);
+          setCompareC(null);
+          scrollRef.current?.scrollTo({ y: 0, animated: true });
+        }}
+      />
+
       <Modal
         visible={pickerTarget !== null}
         animationType="slide"
@@ -1284,6 +1295,18 @@ function CompareScreen() {
             data={pickerList}
             keyExtractor={(item) => item.id}
             keyboardShouldPersistTaps="handled"
+            ListHeaderComponent={
+              neighboursUsed && !pickerQuery ? (
+                <NeighboursButton
+                  style={{ marginHorizontal: 16, marginBottom: 8 }}
+                  onPress={() => {
+                    setPickerTarget(null);
+                    // one sheet at a time: iOS drops a sheet opened while another is still closing
+                    setTimeout(openNeighbours, 450);
+                  }}
+                />
+              ) : undefined
+            }
             ListEmptyComponent={
               <View style={styles.emptyBox}>
                 <Text style={styles.emptyText}>

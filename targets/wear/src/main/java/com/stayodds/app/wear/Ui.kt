@@ -184,7 +184,7 @@ fun ScoreRing(score: Int?, size: Dp, stroke: Dp = 4.dp, color: Color = Coral, la
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(score?.toString() ?: "-", color = Color.White, fontSize = textSize, fontWeight = FontWeight.Black, maxLines = 1)
-            if (label != null) Text(label, color = Sub, fontSize = 7.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            if (label != null) Text(label, color = Sub, fontSize = 10.sp, letterSpacing = 0.sp, lineHeight = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
         }
     }
 }
@@ -219,7 +219,7 @@ fun PageTitle(text: String) {
 }
 
 /**
- * N148: a small "Travel ⌄" pill at the foot of every page but the last, so the six pages are easy to find. "1 of 6 · "
+ * N148: a small "Travel ⌄" pill at the foot of every page but the last, so the seven pages are easy to find. "1 of 6 · "
  * on the first page says how many there are; the bedside clock's own version is dim amber so it never lights a room.
  */
 @Composable
@@ -236,7 +236,7 @@ fun NextPagePill(title: String, first: Boolean = false, bedside: Boolean = false
                 .semantics(mergeDescendants = true) { contentDescription = t(R.string.next_page, title) },
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (first) Text(t(R.string.page_position, 1, 6) + " · ", color = ink.copy(alpha = 0.45f), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            if (first) Text(t(R.string.page_position, 1, 7) + " · ", color = ink.copy(alpha = 0.45f), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             Text(title, color = ink.copy(alpha = if (bedside) 0.8f else 0.92f), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 2)
             Spacer(Modifier.width(4.dp))
             Icon(R.drawable.ic_chevron_down, if (bedside) Amber else Apricot, 14.dp)
@@ -255,6 +255,26 @@ fun ActionChip(label: String, icon: Int, color: Color = Coral, onClick: () -> Un
         Icon(icon, Color.White, 18.dp)
         Spacer(Modifier.width(8.dp))
         Text(label, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 2)
+    }
+}
+
+/**
+ * One line that is never cut (Wear quality WO-V1, WO-V16): the first of `options` that fits the width between `max` and
+ * `min` sp, so a long line says less before it gets too small to read. Give the fullest wording first.
+ */
+@Composable
+fun FitText(options: List<String>, max: Float, min: Float, color: Color, weight: FontWeight, modifier: Modifier = Modifier) {
+    val m = androidx.compose.ui.text.rememberTextMeasurer()
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
+        val room = constraints.maxWidth
+        fun style(sp: Float) = androidx.compose.ui.text.TextStyle(color = color, fontSize = sp.sp, fontWeight = weight, letterSpacing = 0.sp)
+        fun size(s: String): Float? {
+            var sp = max
+            while (sp >= min) { if (m.measure(s, style(sp), softWrap = false, maxLines = 1).size.width <= room) return sp; sp -= 0.5f }
+            return null
+        }
+        val pick = options.firstNotNullOfOrNull { s -> size(s)?.let { s to it } } ?: (options.last() to min)
+        androidx.compose.foundation.text.BasicText(pick.first, style = style(pick.second), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -283,16 +303,20 @@ fun HotelRow(
         fade = listOf(Color.Black.copy(alpha = 0.35f), Color.Black.copy(alpha = 0.8f)),
     ) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+            // the name has the whole width and wraps, so it is never cut short at a large text size; the score sits beside the place
             Column(Modifier.weight(1f)) {
                 Logo(logoKey, 13.dp)
+                if (logoKey != null) Gap(3.dp)
                 Text(
                     (number?.let { "$it. " } ?: "") + name, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold,
-                    maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    maxLines = 4, overflow = TextOverflow.Ellipsis,
                 )
-                if (!detail.isNullOrBlank()) Text(detail, color = Color.White.copy(alpha = 0.75f), fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(detail.orEmpty(), color = Color.White.copy(alpha = 0.75f), fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    Spacer(Modifier.width(6.dp))
+                    Text(pct(score), color = Apricot, fontSize = 15.sp, fontWeight = FontWeight.Black)
+                }
             }
-            Spacer(Modifier.width(6.dp))
-            Text(pct(score), color = Apricot, fontSize = 15.sp, fontWeight = FontWeight.Black)
         }
     }
 }

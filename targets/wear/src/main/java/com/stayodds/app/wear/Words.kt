@@ -237,3 +237,80 @@ object TaxiWords {
 
     fun rtl(lang: String?) = lang in setOf("ar", "he", "fa", "ur", "dv")
 }
+
+/**
+ * N221 (Oliver 24 Dec: nothing cut off, nothing with "…" in it; "make names shorter on small widgets and complications"):
+ * a watch face cuts a line that is too long for its slot and never tells the app, so every line is made to fit first.
+ * The same rules as the Apple Watch (FitWords): the chain in one word and the area, then fewer words, always whole ones.
+ */
+object FitWords {
+    /** the two lines of a rectangular slot, and a small round slot's label */
+    const val TITLE = 23
+    const val LINE = 27
+    const val TINY = 7
+    private val brief = listOf(
+        "Mandarin Oriental" to "Mandarin", "InterContinental" to "InterCon", "Waldorf Astoria" to "Waldorf", "Iberostar Selection" to "Iberostar",
+        "The Ritz-Carlton" to "Ritz-Carlton", "The St. Regis" to "St. Regis", "The Luxury Collection" to "Luxury Collection",
+        "Steigenberger Icon" to "Steigenberger", "Sofitel Legend" to "Sofitel", "Radisson Collection" to "Radisson", "Radisson Blu" to "Radisson",
+        "DoubleTree by Hilton" to "DoubleTree", "Hyatt Regency" to "Hyatt", "Hyatt Centric" to "Hyatt", "JW Marriott" to "JW",
+    )
+    private val plainWords = setOf("resort", "hotel", "hôtel", "resorts", "hotels", "clifftop", "beach", "spa", "residences", "suites", "villas", "lodge", "boutique")
+    private val joiners = setOf("and", "&", "at", "in", "of", "the", "to", "by", "or", "for", "with", "de", "la", "le", "a", "·", "-", "–", "+", "is", "from", "on", "vs",
+        "los", "las", "san", "santa", "saint", "st.", "koh", "phu", "ras", "abu", "hong", "kuala", "buenos", "cape", "port", "golden", "punta", "costa", "new", "el", "icon",
+        "del", "des", "du", "di", "da", "der", "von", "y", "e")
+    private val kinds = setOf("the", "château", "chateau", "hotel", "hôtel", "villa", "villas", "casa", "palazzo", "castello", "schloss", "resort", "grand", "park", "royal", "new", "our", "my") + joiners
+
+    fun briefer(text: String): String {
+        var s = text
+        for ((long, short) in brief) s = s.replace(long, short, ignoreCase = true)
+        val w = s.split(" ").filter { it.isNotEmpty() }.toMutableList()
+        if (w.size > 2 && w[0] == "The") w.removeAt(0)
+        while (w.size > 2 && (w.last().lowercase() in plainWords || w.last() == "&")) w.removeAt(w.size - 1)
+        return w.joinToString(" ").ifEmpty { text }
+    }
+
+    /** the name in at most `n` letters, in whole words; null when not even its first word fits */
+    fun within(text: String, n: Int): String? {
+        if (text.length <= n) return text
+        val b = briefer(text)
+        if (b.length <= n) return b
+        val at = b.indexOf(' ')
+        if (at > 0 && b.substring(0, at).lowercase() in kinds && b.length - at - 1 <= n) return b.substring(at + 1)
+        val w = b.split(" ").toMutableList()
+        while (w.size > 1) {
+            w.removeAt(w.size - 1)
+            while (w.size > 1 && (w.last().lowercase() in joiners || w.last().toIntOrNull() != null)) w.removeAt(w.size - 1)
+            val s = w.joinToString(" ").trimEnd(' ', ',', '·', '-', '&')
+            if (s.length in 2..n && !(w.size == 1 && s.lowercase() in kinds)) return s
+        }
+        if (at > 0 && (b.substring(0, at).lowercase() in kinds)) return within(b.substring(at + 1), n)
+        return null
+    }
+
+    /** a name and what must stay beside it: "Mandarin Pudong · 92%", or the second part alone */
+    fun named(name: String, tail: String?, n: Int): String {
+        if (tail.isNullOrBlank()) return within(name, n) ?: name
+        val s = within(name, n - tail.length - 3) ?: return tail
+        return "$s · $tail"
+    }
+
+    /** as many of these facts as fit, the first ones first; "^1" stands for a time left of up to 7 letters */
+    fun facts(list: List<String?>, n: Int, last: String? = null): String {
+        fun len(s: String) = s.replace("^1", "23h 59m").length
+        val all = list.filterNot { it.isNullOrBlank() }.map { it!! }
+        for (k in all.size downTo 0) {
+            val s = (all.take(k) + listOfNotNull(last)).joinToString(" · ")
+            if (s.isNotEmpty() && len(s) <= n) return s
+        }
+        return last ?: all.firstOrNull()?.let { within(it, n) ?: it } ?: ""
+    }
+
+    /** a word for a small round slot, whole or not at all */
+    fun tiny(text: String, instead: String): String = text.split(" ", ",").firstOrNull { it.isNotBlank() }?.takeIf { it.length <= TINY && it.lowercase() !in kinds } ?: instead
+
+    /** "TG 917" as it is, "SQ12345" without its space, else the other word */
+    fun code(text: String, instead: String): String = text.takeIf { it.length in 1..TINY } ?: text.replace(" ", "").takeIf { it.length in 1..TINY } ?: instead
+}
+
+/** "T4" or "T4 North", but "Satellite" on its own */
+fun terminalShort(x: String): String = if (x.firstOrNull()?.isDigit() == true || x.length <= 2) "T$x" else x

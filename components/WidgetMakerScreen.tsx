@@ -6,6 +6,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BrandPlate } from './BrandPlate';
+import CompareMap from './CompareMap';
 import { Image } from './SafeImage';
 import { ORANGE } from './SettingsList';
 import { lightImpact, selectionTick } from '../lib/haptics';
@@ -47,6 +48,8 @@ type Size = 'small' | 'medium' | 'large';
 const CARDS_READY = atLeastVersion(1, 4, 6);
 /** 1.4.7 widgets draw the hotels as rows with bigger square photos (the 'list' style) */
 const SMALL_PHOTOS_READY = atLeastVersion(1, 4, 7);
+/** 1.6.6 widgets draw the map look (the hotels on a satellite map) */
+export const MAP_READY = atLeastVersion(1, 6, 6);
 const IOS = Platform.OS === 'ios';
 const SF_TO_ION: Record<string, keyof typeof Ionicons.glyphMap> = {
   'airplane.departure': 'airplane',
@@ -66,6 +69,8 @@ const SF_TO_ION: Record<string, keyof typeof Ionicons.glyphMap> = {
   'cloud.snow.fill': 'snow',
   'cloud.bolt.rain.fill': 'thunderstorm',
   suitcase: 'briefcase',
+  airplane: 'airplane',
+  'arrow.left.arrow.right': 'swap-horizontal',
   sparkles: 'sparkles',
 };
 const ACCENT_DEEP: Record<string, string> = { coral: '#1D1916', navy: '#0D1A3D', gold: '#382908', sea: '#052E38', forest: '#0D2E1A', plum: '#2E123D' };
@@ -174,6 +179,25 @@ function WidgetPreview({ w, size, hotelsById, width }: { w: WidgetCustom; size: 
         {hero.detail ? <Text numberOfLines={1} style={[styles.tileDetail, { color: light ? 'rgba(0,0,0,0.6)' : 'rgba(255,255,255,0.85)', fontSize: 12 }]}>{hero.detail}</Text> : null}
       </View>
     ) : null;
+
+  // 1.6.6 the map look: the map with the hotels' logos on it, the blocks in a dark panel underneath, as the widgets draw it
+  if (w.look === 'map' && w.pins?.length) {
+    const pins = w.pins.map((p) => ({ id: p.id, name: p.name, brand: hotelsById.get(p.id)?.brand ?? null, pct: p.score ?? null, lat: p.lat, lng: p.lng, color: ORANGE }));
+    const line = [hero, ...tiles].filter(Boolean) as NonNullable<typeof hero>[];
+    return (
+      <View style={[styles.widget, box, { backgroundColor: '#1D1916' }]}>
+        <View style={{ flex: 1 }} pointerEvents="none">
+          <CompareMap key={`${size}|${pins.map((p) => p.id).join('|')}`} hotels={pins} places={[]} lines={[]} fit={pins} isDark still />
+        </View>
+        <View style={{ paddingHorizontal: 14 * unit, paddingVertical: 9 * unit, gap: 5 }}>
+          <Text numberOfLines={size === 'small' ? 2 : 1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.title, { color: '#fff', fontSize: size === 'small' ? 13 : 15 }]}>{w.title}</Text>
+          {size === 'small'
+            ? line[0] ? <Text numberOfLines={1} style={[styles.smallLine, { color: accent }]}>{line[0].label} {heroValue(line[0])}</Text> : null
+            : line.length ? <View style={{ flexDirection: 'row', gap: 10 }}>{line.slice(0, 3).map((tl, i) => tileView(tl, i, 16))}</View> : null}
+        </View>
+      </View>
+    );
+  }
 
   return (
     <View style={[styles.widget, box, { backgroundColor: light ? '#FAF6F0' : colour ? ACCENT_BRIGHT[w.accent ?? 'coral'] ?? ORANGE : ACCENT_DEEP[w.accent ?? 'coral'] ?? '#1D1916' }]}>
@@ -402,7 +426,7 @@ export default function WidgetMakerScreen() {
     try {
       const { recipe: made, usedAI } = await recipeFromText(q, ctx, recipe);
       // before 1.4.6 the widgets have no Colour look or hotel cards: keep to what the Home Screen can draw
-      const r: WidgetRecipe = CARDS_READY ? made : { ...made, look: made.look === 'colour' ? 'dark' : made.look };
+      const r: WidgetRecipe = CARDS_READY ? (made.look === 'map' && !MAP_READY ? { ...made, look: 'photo' } : made) : { ...made, look: made.look === 'colour' ? 'dark' : made.look };
       setRecipe(r);
       setText('');
       setNote(usedAI ? null : ai.available ? t('Made from your words. Change anything below.') : t('Pick what it shows below.'));
@@ -428,7 +452,9 @@ export default function WidgetMakerScreen() {
   };
 
   const setSubject = (s: WidgetSubject, name: string) => {
-    change({ subject: s, name, blocks: recipe?.blocks.length ? recipe.blocks : defaultBlocks(s) });
+    // a comparison starts with its own blocks (how far apart, who is closest) and the map; leaving it drops them again
+    const pairChange = s.kind === 'compare' || recipe?.subject.kind === 'compare';
+    change({ subject: s, name, blocks: recipe?.blocks.length && !pairChange ? recipe.blocks : defaultBlocks(s), ...(s.kind === 'compare' && MAP_READY ? { look: 'map' as const } : {}) });
   };
 
   const save = async () => {
@@ -444,15 +470,16 @@ export default function WidgetMakerScreen() {
     ...ctx.trips.slice(0, 8).map((tr) => ({ s: { kind: 'trip', tripId: tr.id } as WidgetSubject, name: tr.name, key: `t-${tr.id}`, icon: 'map-outline' as const })),
     ...ctx.hotels.slice(0, 10).map((h) => ({ s: { kind: 'hotel', hotelId: h.id } as WidgetSubject, name: h.name, key: `h-${h.id}`, icon: 'bed-outline' as const })),
     { s: { kind: 'shortlist' }, name: t('My shortlist'), key: 'shortlist', icon: 'heart-outline' },
+    { s: { kind: 'compare' }, name: t('Your comparison'), key: 'compare', icon: 'swap-horizontal-outline' },
   ];
-  const subjectKey = (s?: WidgetSubject) => (!s ? '' : s.kind === 'shortlist' ? 'shortlist' : s.kind === 'hotel' ? `h-${s.hotelId}` : s.tripId ? `t-${s.tripId}` : 'next');
+  const subjectKey = (s?: WidgetSubject) => (!s ? '' : s.kind === 'compare' ? 'compare' : s.kind === 'shortlist' ? 'shortlist' : s.kind === 'hotel' ? `h-${s.hotelId}` : s.tripId ? `t-${s.tripId}` : 'next');
 
   const previewW = Math.min(winW - 32 - insets.left - insets.right, 420);
 
   /** photos to put behind it: this trip's hotels first, then the user's other trip and shortlist hotels */
   const bgChoices = useMemo(() => {
     const s = recipe?.subject;
-    const own = !s ? [] : s.kind === 'hotel' ? [s.hotelId] : s.kind === 'shortlist' ? shortlist : (s.tripId ? tripCollections.find((x) => x.id === s.tripId) : tripCollections[0])?.hotelIds ?? [];
+    const own = !s || s.kind === 'compare' ? [] : s.kind === 'hotel' ? [s.hotelId] : s.kind === 'shortlist' ? shortlist : (s.tripId ? tripCollections.find((x) => x.id === s.tripId) : tripCollections[0])?.hotelIds ?? [];
     const ids = [...new Set([...own, ...ctx.hotels.map((h) => h.id)])];
     return ids.map((id) => hotelsById.get(id)).filter((h): h is Hotel => Boolean(h && widgetPhotoUrl(h))).slice(0, 16);
   }, [recipe?.subject, shortlist, tripCollections, ctx.hotels, hotelsById]);
@@ -588,8 +615,8 @@ export default function WidgetMakerScreen() {
               ) : null}
               <Text style={[styles.h3, { color: label }]}>{t('Look')}</Text>
               <View style={styles.wrap}>
-                {(CARDS_READY ? (['photo', 'colour', 'dark', 'light'] as const) : (['photo', 'dark', 'light'] as const)).map((l) => (
-                  <Chip key={l} label={l === 'photo' ? t('Photo') : l === 'colour' ? t('Colour') : l === 'dark' ? t('Dark') : t('Light')} icon={l === 'photo' ? 'image-outline' : l === 'colour' ? 'color-palette-outline' : l === 'dark' ? 'moon-outline' : 'sunny-outline'} on={recipe.look === l} onPress={() => change({ look: l })} dark={isDark} />
+                {(MAP_READY ? (['photo', 'map', 'colour', 'dark', 'light'] as const) : CARDS_READY ? (['photo', 'colour', 'dark', 'light'] as const) : (['photo', 'dark', 'light'] as const)).map((l) => (
+                  <Chip key={l} label={l === 'photo' ? t('Photo') : l === 'map' ? t('Map') : l === 'colour' ? t('Colour') : l === 'dark' ? t('Dark') : t('Light')} icon={l === 'photo' ? 'image-outline' : l === 'map' ? 'map-outline' : l === 'colour' ? 'color-palette-outline' : l === 'dark' ? 'moon-outline' : 'sunny-outline'} on={recipe.look === l} onPress={() => change({ look: l })} dark={isDark} />
                 ))}
               </View>
               {recipe.look === 'photo' && bgChoices.length > 1 ? (

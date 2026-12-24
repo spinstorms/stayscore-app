@@ -34,9 +34,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * StayOdds on Wear OS: the Apple Watch app's six pages, top to bottom, the Crown or a swipe moving between them
- * (Trips, Travel, Taxi card, Bedside clock, Near you, Shortlist), each opening its details. Complications and tiles
- * open the matching page (extra "page": trips, flights, taxi, bedside, nearby, shortlist, weather, hotel:<id>).
+ * StayOdds on Wear OS: the Apple Watch app's seven pages, top to bottom, the Crown or a swipe moving between them
+ * (Trips, Travel, Taxi card, Bedside clock, Near you, Shortlist, Compare), each opening its details. Complications and tiles
+ * open the matching page (extra "page": trips, flights, taxi, bedside, nearby, shortlist, compare, weather, hotel:<id>).
  */
 class MainActivity : ComponentActivity() {
     private val target = mutableStateOf<String?>(null)
@@ -79,7 +79,7 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_PAGE = "page"
-        val PAGES = listOf("trips", "flights", "taxi", "bedside", "nearby", "shortlist")
+        val PAGES = listOf("trips", "flights", "taxi", "bedside", "nearby", "shortlist", "compare")
 
         fun intent(ctx: Context, page: String): Intent =
             Intent(ctx, MainActivity::class.java).putExtra(EXTRA_PAGE, page).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
@@ -119,7 +119,7 @@ fun StayOddsWear(target: String?, ambient: Boolean, consumed: () -> Unit) {
             }
         }
     }
-    val pager = rememberPagerState(pageCount = { 6 })
+    val pager = rememberPagerState(pageCount = { 7 })
     val nav = rememberSwipeDismissableNavController()
     LaunchedEffect(target) {
         val t = target ?: return@LaunchedEffect
@@ -154,7 +154,8 @@ fun StayOddsWear(target: String?, ambient: Boolean, consumed: () -> Unit) {
                                         2 -> TaxiPage()
                                         3 -> BedsidePage()
                                         4 -> NearbyPage()
-                                        else -> ShortlistPage()
+                                        5 -> ShortlistPage()
+                                        else -> ComparePage()
                                     }
                                 }
                             }
@@ -164,6 +165,7 @@ fun StayOddsWear(target: String?, ambient: Boolean, consumed: () -> Unit) {
                     composable("stop/{trip}/{i}") { StopScreen(it.arguments?.getString("trip").orEmpty(), it.arguments?.getString("i")?.toIntOrNull() ?: 0) }
                     composable("hotel/{id}") { HotelScreen(it.arguments?.getString("id").orEmpty()) }
                     composable("weather/{trip}") { WeatherScreen(it.arguments?.getString("trip")) }
+                    composable("compare") { CompareScreen() }
                     composable("taxipick") { TaxiPickScreen() }
                     composable("taxi/{id}") { TaxiPage(it.arguments?.getString("id"), showPill = false) }
                 }

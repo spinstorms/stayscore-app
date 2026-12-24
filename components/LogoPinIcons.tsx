@@ -35,6 +35,8 @@ export type LogoPinItem = {
   badge?: string | null;
   /** a smaller plate for small maps (folded Duo, a phone on its side): number, a smaller logo and a smaller % */
   compact?: boolean;
+  /** stands this many points higher on a thin stem, so its plate clears another one right beside it (comparison map) */
+  lift?: number;
 };
 
 /** w / h: the picture's size in points (with its shadow room), so the map can keep other labels off it */
@@ -88,7 +90,7 @@ function trimCache() {
   }
 }
 const keyOf = (i: LogoPinItem) =>
-  [FULL_SIZE ? 'w2' : 's3', i.id, i.brand || '', i.pct ?? '', i.price ?? '', i.num ?? '', i.showName ? 1 : 0, i.selected ? 1 : 0, i.pill ? `${i.pill.text}~${i.pill.bg}` : '', i.flag ? `f2:${i.flag.iso}~${i.flag.label}` : '', i.badge ? `b:${i.badge}` : '', i.compact ? 'c' : ''].join('|');
+  [FULL_SIZE ? 'w2' : 's3', i.id, i.brand || '', i.pct ?? '', i.price ?? '', i.num ?? '', i.showName ? 1 : 0, i.selected ? 1 : 0, i.pill ? `${i.pill.text}~${i.pill.bg}` : '', i.flag ? `f2:${i.flag.iso}~${i.flag.label}` : '', i.badge ? `b:${i.badge}` : '', i.compact ? 'c' : '', i.lift ? `l${i.lift}` : ''].join('|');
 
 function shortName(name: string): string {
   // never cut with "…": the plate shows the full first part of the name on up to two lines
@@ -272,6 +274,7 @@ function Plate({ item, onReady }: { item: LogoPinItem; onReady: (view: ViewRef, 
         ) : null}
       </View>
       <View style={[styles.tip, { borderTopColor: bg }]} />
+      {item.lift ? <View style={{ width: 3, height: item.lift, marginTop: -3, borderBottomLeftRadius: 2, borderBottomRightRadius: 2, backgroundColor: bg }} /> : null}
     </View>
   );
 }

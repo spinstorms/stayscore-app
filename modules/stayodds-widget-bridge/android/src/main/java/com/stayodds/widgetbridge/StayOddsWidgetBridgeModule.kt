@@ -68,6 +68,7 @@ class StayOddsWidgetBridgeModule : Module() {
         "com.stayodds.app.widgets.TopPickWidgetProvider",
         "com.stayodds.app.widgets.NextLegWidgetProvider",
         "com.stayodds.app.widgets.HeadToHeadWidgetProvider",
+        "com.stayodds.app.widgets.CompareMapWidgetProvider",
         "com.stayodds.app.widgets.PassportWidgetProvider",
         "com.stayodds.app.widgets.PriceWatchWidgetProvider",
         "com.stayodds.app.widgets.PackingWidgetProvider",

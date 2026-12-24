@@ -48579,5 +48579,83 @@
   "fa": "به Google Wallet افزوده شد",
   "zh-Hans": "已添加到 Google 钱包",
   "ko": "Google 월렛에 추가됨"
+ },
+ "Your comparison": {
+  "es": "Tu comparación",
+  "pt-BR": "Sua comparação",
+  "fr": "Votre comparaison",
+  "de": "Dein Vergleich",
+  "it": "Il tuo confronto",
+  "ar": "مقارنتك",
+  "ja": "あなたの比較",
+  "id": "Perbandingan Anda",
+  "fa": "مقایسهٔ شما",
+  "zh-Hans": "你的对比",
+  "ko": "내 비교"
+ },
+ "See two hotels on one map": {
+  "es": "Ve dos hoteles en un mismo mapa",
+  "pt-BR": "Veja dois hotéis no mesmo mapa",
+  "fr": "Voyez deux hôtels sur une même carte",
+  "de": "Zwei Hotels auf einer Karte",
+  "it": "Due hotel sulla stessa mappa",
+  "ar": "شاهد فندقين على خريطة واحدة",
+  "ja": "2つのホテルを1つの地図で",
+  "id": "Lihat dua hotel di satu peta",
+  "fa": "دو هتل روی یک نقشه",
+  "zh-Hans": "在一张地图上看两家酒店",
+  "ko": "호텔 두 곳을 한 지도에서"
+ },
+ "How far apart they are, and which is closer to the airport, the beach and town": {
+  "es": "A qué distancia están y cuál queda más cerca del aeropuerto, la playa y el centro",
+  "pt-BR": "A distância entre eles e qual fica mais perto do aeroporto, da praia e do centro",
+  "fr": "La distance entre eux, et lequel est le plus près de l’aéroport, de la plage et du centre",
+  "de": "Wie weit sie auseinanderliegen und welches näher an Flughafen, Strand und Ort ist",
+  "it": "Quanto distano e quale è più vicino ad aeroporto, spiaggia e centro",
+  "ar": "المسافة بينهما، وأيهما أقرب إلى المطار والشاطئ ووسط المدينة",
+  "ja": "2軒の距離と、空港・ビーチ・街に近いのはどちらか",
+  "id": "Jarak keduanya, dan mana yang lebih dekat ke bandara, pantai, dan kota",
+  "fa": "فاصلهٔ آن‌ها و اینکه کدام به فرودگاه، ساحل و مرکز شهر نزدیک‌تر است",
+  "zh-Hans": "两家相距多远，哪家离机场、海滩和市区更近",
+  "ko": "두 호텔의 거리와 공항, 해변, 시내에 더 가까운 곳"
+ },
+ "Comparison map widget": {
+  "es": "Widget de mapa comparativo",
+  "pt-BR": "Widget de mapa comparativo",
+  "fr": "Widget carte comparative",
+  "de": "Widget mit Vergleichskarte",
+  "it": "Widget mappa di confronto",
+  "ar": "أداة خريطة المقارنة",
+  "ja": "比較マップウィジェット",
+  "id": "Widget peta perbandingan",
+  "fa": "ابزارک نقشهٔ مقایسه",
+  "zh-Hans": "对比地图小组件",
+  "ko": "비교 지도 위젯"
+ },
+ "Your two hotels on a map, on your Home Screen": {
+  "es": "Tus dos hoteles en un mapa, en la pantalla de inicio",
+  "pt-BR": "Seus dois hotéis num mapa, na tela inicial",
+  "fr": "Vos deux hôtels sur une carte, sur l’écran d’accueil",
+  "de": "Deine zwei Hotels auf einer Karte auf dem Home-Bildschirm",
+  "it": "I tuoi due hotel su una mappa, nella schermata Home",
+  "ar": "فندقاك على خريطة في شاشتك الرئيسية",
+  "ja": "2つのホテルを地図でホーム画面に",
+  "id": "Dua hotel Anda di peta, di layar utama",
+  "fa": "دو هتل شما روی نقشه، در صفحهٔ اصلی",
+  "zh-Hans": "主屏幕上的地图，显示你的两家酒店",
+  "ko": "홈 화면 지도에 표시되는 두 호텔"
+ },
+ "Add a StayOdds widget and choose Comparison map. Press and hold it to pick the two hotels.": {
+  "es": "Añade un widget de StayOdds y elige Mapa comparativo. Mantenlo pulsado para elegir los dos hoteles.",
+  "pt-BR": "Adicione um widget do StayOdds e escolha o mapa comparativo. Toque e segure para escolher os dois hotéis.",
+  "fr": "Ajoutez un widget StayOdds et choisissez la carte comparative. Maintenez-le appuyé pour choisir les deux hôtels.",
+  "de": "Füge ein StayOdds-Widget hinzu und wähle die Vergleichskarte. Halte es gedrückt, um die zwei Hotels auszuwählen.",
+  "it": "Aggiungi un widget StayOdds e scegli la mappa di confronto. Tienilo premuto per scegliere i due hotel.",
+  "ar": "أضف أداة StayOdds واختر خريطة المقارنة. اضغط عليها مطولاً لاختيار الفندقين.",
+  "ja": "StayOddsのウィジェットを追加して比較マップを選びます。長押しすると2つのホテルを選べます。",
+  "id": "Tambahkan widget StayOdds dan pilih peta perbandingan. Tekan lama untuk memilih dua hotel.",
+  "fa": "یک ابزارک StayOdds اضافه کنید و نقشهٔ مقایسه را برگزینید. برای انتخاب دو هتل، آن را نگه دارید.",
+  "zh-Hans": "添加 StayOdds 小组件并选择对比地图。长按即可选择两家酒店。",
+  "ko": "StayOdds 위젯을 추가하고 비교 지도를 선택하세요. 길게 눌러 두 호텔을 고르세요."
  }
 }

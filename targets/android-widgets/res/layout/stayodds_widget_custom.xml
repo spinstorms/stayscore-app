@@ -11,7 +11,7 @@
   <ImageView android:id="@+id/widget_bg_art" android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="" android:scaleType="centerCrop" android:src="@drawable/widget_neutral" />
   <ImageView android:id="@+id/cw_shade" android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="" android:scaleType="fitXY" android:src="@drawable/stayodds_board_shade" />
 
-  <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="14dp">
+  <LinearLayout android:id="@+id/widget_body" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="14dp">
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="top" android:orientation="horizontal">
       <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
         <ImageView android:id="@+id/cw_logo" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginBottom="3dp" android:adjustViewBounds="true" android:contentDescription="" android:visibility="gone" />
@@ -21,7 +21,7 @@
     </LinearLayout>
 
     <!-- 1.4.6: the hotels as big photo cards (Oliver 16 Dec: "make the hotels bigger"), on every size -->
-    <TextView android:id="@+id/cw_summary" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:ellipsize="end" android:fontFamily="sans-serif-black" android:maxLines="1" android:shadowColor="#8C000000" android:shadowDy="1" android:shadowRadius="3" android:textColor="#EBFFFFFF" android:textSize="12sp" android:visibility="gone" />
+    <TextView android:id="@+id/cw_summary" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:ellipsize="end" android:fontFamily="sans-serif-black" android:maxLines="2" android:shadowColor="#8C000000" android:shadowDy="1" android:shadowRadius="3" android:textColor="#EBFFFFFF" android:textSize="12sp" android:visibility="gone" />
     <LinearLayout android:id="@+id/cw_cards" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layout_marginTop="6dp" android:orientation="vertical" android:visibility="gone">
       <LinearLayout android:id="@+id/cw_cards_a" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal">
       <FrameLayout android:id="@+id/cw_ca1" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginEnd="6dp" android:background="@drawable/stayodds_widget_row_bg" android:clipToOutline="true" android:visibility="gone">
@@ -64,24 +64,24 @@
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="bottom" android:orientation="horizontal">
       <LinearLayout android:id="@+id/cw_hero_box" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1.3" android:orientation="vertical">
         <TextView android:id="@+id/cw_hero_label" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:fontFamily="sans-serif-black" android:letterSpacing="0.04" android:maxLines="1" android:text="TRIP STARTS" android:textColor="#FF8C5A" android:textSize="11sp" />
-        <TextView android:id="@+id/cw_hero_value" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:fontFamily="sans-serif-black" android:includeFontPadding="false" android:maxLines="1" android:shadowColor="#8C000000" android:shadowDy="1" android:shadowRadius="3" android:text="35 days" android:textColor="#FFFFFF" android:textSize="30sp" />
+        <TextView android:id="@+id/cw_hero_value" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:fontFamily="sans-serif-black" android:includeFontPadding="false" android:maxLines="2" android:shadowColor="#8C000000" android:shadowDy="1" android:shadowRadius="3" android:text="35 days" android:textColor="#FFFFFF" android:textSize="30sp" />
         <TextView android:id="@+id/cw_hero_detail" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:fontFamily="sans-serif-medium" android:maxLines="1" android:text="" android:textColor="#D9FFFFFF" android:textSize="12sp" android:visibility="gone" />
       </LinearLayout>
       <LinearLayout android:id="@+id/cw_side" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="10dp" android:orientation="vertical" android:visibility="gone">
         <TextView android:id="@+id/cw_t1_label" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:fontFamily="sans-serif-black" android:maxLines="1" android:textColor="#FF8C5A" android:textSize="11sp" />
-        <TextView android:id="@+id/cw_t1_value" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:fontFamily="sans-serif-black" android:maxLines="1" android:textColor="#FFFFFF" android:textSize="17sp" />
+        <TextView android:id="@+id/cw_t1_value" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:fontFamily="sans-serif-black" android:maxLines="2" android:textColor="#FFFFFF" android:textSize="17sp" />
         <TextView android:id="@+id/cw_t2_label" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:ellipsize="end" android:fontFamily="sans-serif-black" android:maxLines="1" android:textColor="#FF8C5A" android:textSize="11sp" android:visibility="gone" />
-        <TextView android:id="@+id/cw_t2_value" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:fontFamily="sans-serif-black" android:maxLines="1" android:textColor="#FFFFFF" android:textSize="17sp" android:visibility="gone" />
+        <TextView android:id="@+id/cw_t2_value" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:fontFamily="sans-serif-black" android:maxLines="2" android:textColor="#FFFFFF" android:textSize="17sp" android:visibility="gone" />
       </LinearLayout>
     </LinearLayout>
-    <TextView android:id="@+id/cw_small_line" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:ellipsize="end" android:fontFamily="sans-serif-black" android:maxLines="1" android:textColor="#EBFFFFFF" android:textSize="12sp" android:visibility="gone" />
+    <TextView android:id="@+id/cw_small_line" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:ellipsize="end" android:fontFamily="sans-serif-black" android:maxLines="2" android:textColor="#EBFFFFFF" android:textSize="12sp" android:visibility="gone" />
     <TextView android:id="@+id/cw_t3" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:ellipsize="end" android:fontFamily="sans-serif-black" android:maxLines="1" android:textColor="#EBFFFFFF" android:textSize="13sp" android:visibility="gone" />
 
     <LinearLayout android:id="@+id/cw_rows" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:orientation="vertical" android:visibility="gone">
       <LinearLayout android:id="@+id/cw_r1" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="5dp" android:gravity="center_vertical" android:orientation="horizontal" android:visibility="gone">
         <ImageView android:id="@+id/cw_r1_photo" android:layout_width="44dp" android:layout_height="44dp" android:background="@drawable/stayodds_widget_row_bg" android:clipToOutline="true" android:contentDescription="" android:scaleType="centerCrop" />
         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:layout_weight="1" android:orientation="vertical">
-          <TextView android:id="@+id/cw_r1_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:fontFamily="sans-serif-black" android:maxLines="1" android:textColor="#FFFFFF" android:textSize="13sp" />
+          <TextView android:id="@+id/cw_r1_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:fontFamily="sans-serif-black" android:maxLines="2" android:textColor="#FFFFFF" android:textSize="13sp" />
           <TextView android:id="@+id/cw_r1_detail" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:fontFamily="sans-serif-medium" android:maxLines="1" android:textColor="#C7FFFFFF" android:textSize="11sp" />
         </LinearLayout>
         <TextView android:id="@+id/cw_r1_value" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:fontFamily="sans-serif-black" android:textColor="#FF8C5A" android:textSize="15sp" />
@@ -89,7 +89,7 @@
       <LinearLayout android:id="@+id/cw_r2" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="5dp" android:gravity="center_vertical" android:orientation="horizontal" android:visibility="gone">
         <ImageView android:id="@+id/cw_r2_photo" android:layout_width="44dp" android:layout_height="44dp" android:background="@drawable/stayodds_widget_row_bg" android:clipToOutline="true" android:contentDescription="" android:scaleType="centerCrop" />
         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:layout_weight="1" android:orientation="vertical">
-          <TextView android:id="@+id/cw_r2_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:fontFamily="sans-serif-black" android:maxLines="1" android:textColor="#FFFFFF" android:textSize="13sp" />
+          <TextView android:id="@+id/cw_r2_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:fontFamily="sans-serif-black" android:maxLines="2" android:textColor="#FFFFFF" android:textSize="13sp" />
           <TextView android:id="@+id/cw_r2_detail" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:fontFamily="sans-serif-medium" android:maxLines="1" android:textColor="#C7FFFFFF" android:textSize="11sp" />
         </LinearLayout>
         <TextView android:id="@+id/cw_r2_value" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:fontFamily="sans-serif-black" android:textColor="#FF8C5A" android:textSize="15sp" />
@@ -97,7 +97,7 @@
       <LinearLayout android:id="@+id/cw_r3" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="5dp" android:gravity="center_vertical" android:orientation="horizontal" android:visibility="gone">
         <ImageView android:id="@+id/cw_r3_photo" android:layout_width="44dp" android:layout_height="44dp" android:background="@drawable/stayodds_widget_row_bg" android:clipToOutline="true" android:contentDescription="" android:scaleType="centerCrop" />
         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:layout_weight="1" android:orientation="vertical">
-          <TextView android:id="@+id/cw_r3_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:fontFamily="sans-serif-black" android:maxLines="1" android:textColor="#FFFFFF" android:textSize="13sp" />
+          <TextView android:id="@+id/cw_r3_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:fontFamily="sans-serif-black" android:maxLines="2" android:textColor="#FFFFFF" android:textSize="13sp" />
           <TextView android:id="@+id/cw_r3_detail" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:fontFamily="sans-serif-medium" android:maxLines="1" android:textColor="#C7FFFFFF" android:textSize="11sp" />
         </LinearLayout>
         <TextView android:id="@+id/cw_r3_value" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:fontFamily="sans-serif-black" android:textColor="#FF8C5A" android:textSize="15sp" />

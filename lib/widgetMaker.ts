@@ -10,22 +10,25 @@
  * only chooses blocks, it never writes a number. The finished cards go to the widgets as snapshot.customWidgets and
  * the "My Widget" widget draws one (iPhone, iPad, Lock Screen, Android).
  */
+import { widgetName } from './widgetName';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { generate, aiStatus } from './onDeviceAI';
 import { computeStayOdds } from './scoring';
+import { distanceKm } from './nearby';
+import { fmtRoadKm } from './units';
 import { airportByCode, airportCountry, airportTimeZone } from './airports';
 import type { Hotel } from './types';
-import type { WidgetFlightSnapshot, WidgetTripSnapshot, WidgetHotelSnapshot, WidgetTripWeather } from './widgetSync';
+import type { WidgetFlightSnapshot, WidgetTripSnapshot, WidgetHotelSnapshot, WidgetTripWeather, WidgetCompareSnapshot } from './widgetSync';
 import type { WidgetPacking, WidgetPriceWatch } from './widgetExtras';
 
 export const WIDGET_RECIPES_KEY = 'stayodds_widget_recipes_v1';
 
-export type WidgetBlock = 'countdown' | 'score' | 'flight' | 'weather' | 'price' | 'packing' | 'checkin' | 'stops' | 'shortlist';
+export type WidgetBlock = 'countdown' | 'score' | 'flight' | 'weather' | 'price' | 'packing' | 'checkin' | 'stops' | 'shortlist' | 'apart' | 'closest';
 export type WidgetAccent = 'coral' | 'navy' | 'gold' | 'sea' | 'forest' | 'plum';
-export type WidgetLook = 'photo' | 'dark' | 'light' | 'colour';
+export type WidgetLook = 'photo' | 'dark' | 'light' | 'colour' | 'map';
 /** how a widget's hotels look: big photo cards, or a list with small pictures (1.4.6 widgets draw the cards) */
 export type WidgetHotelSize = 'big' | 'list';
-export type WidgetSubject = { kind: 'trip'; tripId?: string } | { kind: 'hotel'; hotelId: string } | { kind: 'shortlist' };
+export type WidgetSubject = { kind: 'trip'; tripId?: string } | { kind: 'hotel'; hotelId: string } | { kind: 'shortlist' } | { kind: 'compare' };
 
 export interface WidgetRecipe {
   id: string;
@@ -54,6 +57,8 @@ export const BLOCKS: { id: WidgetBlock; label: string; icon: string; words: RegE
   { id: 'checkin', label: 'Check-in', icon: 'key-outline', words: /check.?in|arriv/i },
   { id: 'stops', label: 'Trip hotels', icon: 'bed-outline', words: /hotels on|each hotel|stops|itinerary|every hotel|all (the )?hotels|\b(trip|my|the) (hotel )?cards\b|\bthe hotels\b/i },
   { id: 'shortlist', label: 'Shortlist', icon: 'heart-outline', words: /shortlist|saved|favourite|favorite|wish ?list/i },
+  { id: 'apart', label: 'How far apart', icon: 'swap-horizontal-outline', words: /how far|apart|distance|between them/i },
+  { id: 'closest', label: 'Who is closest', icon: 'location-outline', words: /closest|nearest|closer|nearer/i },
 ];
 
 export const ACCENTS: { id: WidgetAccent; colour: string }[] = [
@@ -150,13 +155,14 @@ export function plainRecipe(text: string, ctx: MakerContext, base?: WidgetRecipe
   const found = BLOCKS.filter((b) => b.words.test(text)).map((b) => b.id);
   const named = /background|backdrop|behind|photo of|picture of/i.test(text) && base ? null : findNamed(text, ctx);
   const subject: WidgetSubject =
+    (/\bcompar|\bversus\b|\bvs\b|head.?to.?head/i.test(text) ? { kind: 'compare' } : null) ??
     named ??
     (found.includes('shortlist') ? { kind: 'shortlist' } : base?.subject ?? (ctx.trips.length ? { kind: 'trip' } : ctx.hotels[0] ? { kind: 'hotel', hotelId: ctx.hotels[0].id } : { kind: 'shortlist' }));
   let blocks = found.length ? (base && !/\b(only|just)\b/i.test(text) ? [...base.blocks, ...found.filter((b) => !base.blocks.includes(b))] : found) : base?.blocks ?? defaultBlocks(subject);
   // "make the hotels / cards bigger" on a widget without them: put the hotels in
   if (/\b(big|bigger|large|larger|huge)\b/i.test(text) && /hotel|card/i.test(text) && !blocks.some(isHotelsBlock)) blocks = [subject.kind === 'shortlist' ? 'shortlist' : 'stops', ...blocks];
   blocks = fitBlocks(subject, blocks, Boolean(base));
-  const look: WidgetLook = /\b(dark|black|night)\b/i.test(text) ? 'dark' : /\b(light|white|clean)\b/i.test(text) ? 'light' : /\b(colou?r(ful)?|bright|vivid|bold)\b/i.test(text) ? 'colour' : /photo|picture|image/i.test(text) ? 'photo' : base?.look ?? 'photo';
+  const look: WidgetLook = /\b(map|satellite)\b/i.test(text) ? 'map' : /\b(dark|black|night)\b/i.test(text) ? 'dark' : /\b(light|white|clean)\b/i.test(text) ? 'light' : /\b(colou?r(ful)?|bright|vivid|bold)\b/i.test(text) ? 'colour' : /photo|picture|image/i.test(text) ? 'photo' : base?.look ?? (subject.kind === 'compare' ? 'map' : 'photo');
   const hotelSize: WidgetHotelSize | undefined = /\b(big|bigger|large|larger|huge|giant|full)\b/i.test(text) ? 'big' : /\b(small|smaller|compact|list|tiny)\b/i.test(text) ? 'list' : base?.hotelSize;
   const bgNamed = /background|backdrop|behind|photo of|picture of/i.test(text) ? findNamed(text, { trips: [], hotels: ctx.hotels }) : null;
   const backgroundHotelId = bgNamed?.kind === 'hotel' ? bgNamed.hotelId : base?.backgroundHotelId;
@@ -177,6 +183,7 @@ export function plainRecipe(text: string, ctx: MakerContext, base?: WidgetRecipe
 }
 
 export function defaultBlocks(s: WidgetSubject): WidgetBlock[] {
+  if (s.kind === 'compare') return ['apart', 'closest', 'score'];
   if (s.kind === 'shortlist') return ['shortlist', 'score'];
   if (s.kind === 'hotel') return ['score', 'price', 'checkin'];
   return ['countdown', 'flight', 'weather', 'score'];
@@ -187,7 +194,8 @@ export function defaultBlocks(s: WidgetSubject): WidgetBlock[] {
  * widget is just the photo and its name (Oliver 16 Dec: turning off the last block used to switch all the others on).
  */
 export function fitBlocks(s: WidgetSubject, blocks: WidgetBlock[], keepEmpty = false): WidgetBlock[] {
-  const ok = (b: WidgetBlock) => (s.kind === 'shortlist' ? ['shortlist', 'score', 'price'].includes(b) : s.kind === 'hotel' ? b !== 'stops' && b !== 'shortlist' && b !== 'packing' : b !== 'shortlist');
+  const pair = (b: WidgetBlock) => b === 'apart' || b === 'closest';
+  const ok = (b: WidgetBlock) => (s.kind === 'compare' ? pair(b) || b === 'score' || b === 'price' || b === 'stops' : pair(b) ? false : s.kind === 'shortlist' ? ['shortlist', 'score', 'price'].includes(b) : s.kind === 'hotel' ? b !== 'stops' && b !== 'shortlist' && b !== 'packing' : b !== 'shortlist');
   const out = [...new Set(blocks)].filter(ok).slice(0, 4);
   return out.length || keepEmpty ? out : defaultBlocks(s);
 }
@@ -206,6 +214,7 @@ export function hotelsAsCards(r: Pick<WidgetRecipe, 'blocks' | 'hotelSize'>): bo
 }
 
 function nameFor(s: WidgetSubject, ctx: MakerContext): string {
+  if (s.kind === 'compare') return 'Your comparison';
   if (s.kind === 'shortlist') return 'My shortlist';
   if (s.kind === 'hotel') return ctx.hotels.find((h) => h.id === s.hotelId)?.name ?? 'Hotel';
   return (s.tripId ? ctx.trips.find((t) => t.id === s.tripId)?.name : null) ?? 'Next trip';
@@ -223,11 +232,11 @@ export async function recipeFromText(text: string, ctx: MakerContext, base?: Wid
   const hotels = ctx.hotels.slice(0, 30).map((h, i) => `H${i + 1}: ${h.name}`).join('\n');
   const instructions =
     'You design a small phone widget for a hotel app. Reply with ONE line of JSON and nothing else, in this shape: ' +
-    '{"subject":"T1"|"H3"|"next"|"shortlist","blocks":["countdown"],"look":"photo","accent":"coral","hotels":"big","background":"H2","name":"short name"}. ' +
-    'subject: a trip (T number), a hotel (H number), "next" for the next trip, or "shortlist". ' +
+    '{"subject":"T1"|"H3"|"next"|"shortlist"|"compare","blocks":["countdown"],"look":"photo","accent":"coral","hotels":"big","background":"H2","name":"short name"}. ' +
+    'subject: a trip (T number), a hotel (H number), "next" for the next trip, "shortlist", or "compare" (the two hotels last compared). ' +
     'blocks, most important first, at most 4, only from: countdown (days to the trip or stay), flight (next flight), ' +
-    'weather, score (StayOdds score), price (live price), packing, checkin, stops (the trip\'s hotels), shortlist (saved hotels). ' +
-    'look: photo, dark, light or colour (a bright background in the accent colour). accent: coral, navy, gold, sea, forest or plum. ' +
+    'weather, score (StayOdds score), price (live price), packing, checkin, stops (the trip\'s hotels), shortlist (saved hotels), and for compare only: apart (how far apart the two hotels are), closest (which is closest to the airport). ' +
+    'look: photo, map (a satellite map with the hotels on it), dark, light or colour (a bright background in the accent colour). accent: coral, navy, gold, sea, forest or plum. ' +
     'hotels: "big" (large photo cards, for "make the hotels/cards/photos bigger") or "list" (small photos, the usual). ' +
     'background: the hotel (H number) whose photo goes behind it, only if asked; leave it out otherwise. ' +
     'blocks may be [] for just the photo and the name. name: 1 to 3 words. ' +
@@ -250,7 +259,7 @@ export async function recipeFromText(text: string, ctx: MakerContext, base?: Wid
     const asked = [...aiAsked, ...wordsAsked];
     // [] is "just the photo" only when changing a widget that had blocks, or when the words asked for no blocks
     const blocks = Array.isArray(j.blocks) && j.blocks.length === 0 && base ? [] : fitBlocks(subject, asked.length ? asked : plain.blocks);
-    const look = (['photo', 'dark', 'light', 'colour'] as const).find((l) => l === j.look) ?? plain.look;
+    const look = (['photo', 'map', 'dark', 'light', 'colour'] as const).find((l) => l === j.look) ?? plain.look;
     const accent = ACCENTS.find((a) => a.id === j.accent)?.id ?? plain.accent;
     const hotelSize = j.hotels === 'big' || j.hotels === 'list' ? j.hotels : plain.hotelSize;
     const bg = j.background ? subjectFrom(String(j.background), ctx) : null;
@@ -263,6 +272,7 @@ export async function recipeFromText(text: string, ctx: MakerContext, base?: Wid
 }
 
 function subjectCode(s: WidgetSubject, ctx: MakerContext): string {
+  if (s.kind === 'compare') return 'compare';
   if (s.kind === 'shortlist') return 'shortlist';
   if (s.kind === 'hotel') {
     const i = ctx.hotels.findIndex((h) => h.id === s.hotelId);
@@ -274,6 +284,7 @@ function subjectCode(s: WidgetSubject, ctx: MakerContext): string {
 
 function subjectFrom(code: string, ctx: MakerContext): WidgetSubject | null {
   const c = code.trim().toUpperCase();
+  if (c === 'COMPARE') return { kind: 'compare' };
   if (c === 'SHORTLIST') return { kind: 'shortlist' };
   if (c === 'NEXT') return { kind: 'trip' };
   const t = c.match(/^T(\d+)$/);
@@ -309,6 +320,15 @@ export interface CustomRow {
   regionKey?: string;
   logoKey?: string;
 }
+/** a hotel on the map look, with its logo and score */
+export interface CustomPin {
+  id: string;
+  name: string;
+  logoKey?: string;
+  score?: number;
+  lat: number;
+  lng: number;
+}
 /** the same fields as WidgetCustom in targets/widgets/StayOddsSnapshot.swift */
 export interface WidgetCustom {
   id: string;
@@ -325,6 +345,8 @@ export interface WidgetCustom {
   hero?: CustomTile;
   tiles: CustomTile[];
   rows?: CustomRow[];
+  /** 1.6.6 the map look: the hotels on a satellite map */
+  pins?: CustomPin[];
   deepLink?: string;
   relevance?: number;
   /** for the in-app preview only: whose photo is behind it */
@@ -334,6 +356,8 @@ export interface WidgetCustom {
 export interface ResolveData {
   trips: WidgetTripSnapshot[];
   shortlist: WidgetHotelSnapshot[];
+  /** the two hotels last compared */
+  compare?: WidgetCompareSnapshot | null;
   legsByTrip: Record<string, WidgetFlightSnapshot[]>;
   weatherByTrip: Record<string, WidgetTripWeather | null>;
   packingByTrip: Record<string, WidgetPacking | null>;
@@ -471,6 +495,9 @@ function flightTile(legs: WidgetFlightSnapshot[] | undefined, asHero: boolean): 
   };
 }
 
+/** "Vana Belle, a Luxury Collection Resort, Koh Samui" reads "Vana Belle" */
+const shortHotelName = (n: string): string => widgetName(n);
+
 function priceTile(watches: WidgetPriceWatch[], hotelIds: string[]): CustomTile | null {
   const w = watches.find((p) => hotelIds.includes(p.hotelId));
   if (!w) return null;
@@ -491,6 +518,7 @@ export function resolveCustomWidgets(recipes: WidgetRecipe[], d: ResolveData): W
     try {
       const tiles: CustomTile[] = [];
       let rows: CustomRow[] | undefined;
+      let onMap: { id: string; name: string; logoKey?: string; stayOdds?: number | null; lat?: number; lng?: number }[] = [];
       let relevance = 10;
       const base: Omit<WidgetCustom, 'tiles'> = { id: r.id, name: r.name, title: r.name, accent: r.accent, look: r.look, rowStyle: hotelsAsCards(r) ? 'cards' : 'list' };
 
@@ -503,6 +531,7 @@ export function resolveCustomWidgets(recipes: WidgetRecipe[], d: ResolveData): W
           continue;
         }
         const first = t.stops[0];
+        onMap = t.stops;
         const { start, end } = tripWindow(t);
         // a widget that follows the next trip (or whose trip has gone, like the demo trip) takes that trip's name: it said
         // "Grand Asia & Maldives" over Moxy Tromsø because the name was saved when the demo trip was next
@@ -583,6 +612,7 @@ export function resolveCustomWidgets(recipes: WidgetRecipe[], d: ResolveData): W
         const h = d.hotelsById.get(hid);
         if (!h) continue;
         const v = d.visual(h);
+        onMap = [{ id: h.id, name: h.name, logoKey: v.logoKey, stayOdds: computeStayOdds(h).greatStayOdds, lat: h.lat, lng: h.lng }];
         base.title = r.name || h.name;
         base.subtitle = [h.location, h.country].filter(Boolean).join(', ');
         base.imageKey = v.imageKey;
@@ -614,9 +644,42 @@ export function resolveCustomWidgets(recipes: WidgetRecipe[], d: ResolveData): W
             if (ft) tiles.push(ft);
           }
         }
+      } else if (r.subject.kind === 'compare') {
+        const pair = d.compare;
+        if (!pair) {
+          out.push({ ...base, look: r.look === 'map' ? 'dark' : r.look, title: r.name, subtitle: 'Compare two hotels in StayOdds', tiles: [{ label: 'Compare', value: 'Pick two hotels', symbol: 'arrow.left.arrow.right' }], deepLink: 'stayodds://compare' });
+          continue;
+        }
+        const { a, b: other } = pair;
+        const best = (a.stayOdds ?? 0) === (other.stayOdds ?? 0) ? null : (a.stayOdds ?? 0) > (other.stayOdds ?? 0) ? a : other;
+        onMap = [a, other];
+        base.title = r.name && r.name !== 'Your comparison' ? r.name : `${shortHotelName(a.name)} or ${shortHotelName(other.name)}`;
+        const lead = best ?? a;
+        base.imageKey = lead.imageKey;
+        base.regionKey = lead.regionKey;
+        base.photoHotelId = lead.id;
+        base.deepLink = 'stayodds://compare';
+        for (const b of r.blocks) {
+          if (b === 'apart' && a.lat != null && a.lng != null && other.lat != null && other.lng != null) {
+            tiles.push({ label: 'Apart', value: fmtRoadKm(distanceKm({ lat: a.lat, lng: a.lng }, { lat: other.lat, lng: other.lng })), symbol: 'arrow.left.arrow.right' });
+          } else if (b === 'closest' && pair.closest) {
+            const c = pair.closest;
+            tiles.push({ label: c.label, value: shortHotelName((c.id === a.id ? a : other).name), symbol: 'airplane', detail: c.detail });
+          } else if (b === 'score') {
+            const pts = Math.abs((a.stayOdds ?? 0) - (other.stayOdds ?? 0));
+            if (best) tiles.push({ label: 'StayOdds winner', value: shortHotelName(best.name), symbol: 'star.fill', detail: `${best.stayOdds}%, ${pts} ${pts === 1 ? 'point' : 'points'} ahead` });
+            else if (a.stayOdds != null) tiles.push({ label: 'StayOdds', value: `Both ${a.stayOdds}%`, symbol: 'star.fill', detail: 'Level' });
+          } else if (b === 'price') {
+            const pt = priceTile(d.priceWatches, [a.id, other.id]);
+            if (pt) tiles.push(pt);
+          } else if (b === 'stops') {
+            rows = [a, other].map((h) => ({ hotelId: h.id, title: h.name, value: h.stayOdds != null ? `${h.stayOdds}%` : '', detail: [h.location, h.country].filter(Boolean).join(', '), imageKey: h.imageKey, regionKey: h.regionKey, logoKey: h.logoKey }));
+          }
+        }
       } else {
         base.title = r.name || 'My shortlist';
         const list = d.shortlist.slice(0, 4);
+        onMap = list;
         base.subtitle = `${d.shortlist.length} saved hotel${d.shortlist.length === 1 ? '' : 's'}`;
         base.imageKey = list[0]?.imageKey;
         base.photoHotelId = list[0]?.id;
@@ -630,6 +693,19 @@ export function resolveCustomWidgets(recipes: WidgetRecipe[], d: ResolveData): W
           } else if (b === 'shortlist') {
             rows = list.map((h) => ({ hotelId: h.id, title: h.name, value: h.stayOdds != null ? `${h.stayOdds}%` : '', detail: [h.location, h.country].filter(Boolean).join(', '), imageKey: h.imageKey, regionKey: h.regionKey, logoKey: h.logoKey }));
           }
+        }
+      }
+      // the map look: every hotel with a position, on a satellite map; the photo look when none has one
+      let pins: CustomPin[] | undefined;
+      if (r.look === 'map') {
+        const seen = new Set<string>();
+        pins = onMap
+          .filter((h) => typeof h.lat === 'number' && typeof h.lng === 'number' && (h.lat || h.lng) && !seen.has(h.id) && Boolean(seen.add(h.id)))
+          .slice(0, 6)
+          .map((h) => ({ id: h.id, name: shortHotelName(h.name), logoKey: h.logoKey, score: h.stayOdds != null ? Math.round(h.stayOdds) : undefined, lat: h.lat!, lng: h.lng! }));
+        if (!pins.length) {
+          pins = undefined;
+          base.look = 'photo';
         }
       }
       // the photo the user chose goes behind it, whatever it is about
@@ -656,7 +732,7 @@ export function resolveCustomWidgets(recipes: WidgetRecipe[], d: ResolveData): W
       if (!tiles.length && !rows?.length && r.blocks.length) tiles.push({ label: 'StayOdds', value: 'Nothing yet', symbol: 'sparkles', detail: 'Add dates, flights or a price watch' });
       // the first tile is the big one; the rest sit beside or under it
       const [hero, ...rest] = tiles;
-      out.push({ ...base, hero: hero ?? undefined, tiles: rest, rows: rows?.length ? rows : undefined, relevance });
+      out.push({ ...base, hero: hero ?? undefined, tiles: rest, rows: rows?.length ? rows : undefined, pins, relevance });
     } catch {
       // one broken recipe never stops the others
     }

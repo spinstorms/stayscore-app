@@ -48,7 +48,12 @@ data class TileFace(
     val freshMs: Long = 30 * 60_000L,
     /** the taxi card: black on white, with the photo as a band at the top */
     val light: Boolean = false,
+    /** the comparison map: its finished picture fills the tile, the words sit at its foot */
+    val map: Compare? = null,
 )
+
+/** Wear OS's largest text setting */
+private const val MAX_FONT = 1.24f
 
 abstract class StayTile : TileService() {
     abstract fun face(ctx: Context, snap: Snapshot?, now: Long): TileFace
@@ -59,11 +64,13 @@ abstract class StayTile : TileService() {
     }
 
     private fun version(f: TileFace): String =
-        listOf(PhotoStore.version(this, f.pic), f.logoKey ?: "", f.icon?.toString() ?: "", f.days.joinToString { it.second.toString() }, f.light.toString()).joinToString("|").hashCode().toString()
+        listOf(PhotoStore.version(this, f.pic), f.logoKey ?: "", f.icon?.toString() ?: "", f.days.joinToString { it.second.toString() }, f.light.toString(), f.map?.let { CompareMap.version(this, it) } ?: "").joinToString("|").hashCode().toString()
 
     override fun onTileRequest(requestParams: RequestBuilders.TileRequest): ListenableFuture<TileBuilders.Tile> {
         val f = current()
-        val layout = layout(f)
+        val dc = requestParams.deviceConfiguration
+        val cfg = resources.configuration
+        val layout = layout(f, (dc.screenHeightDp.takeIf { it > 0 } ?: cfg.screenHeightDp).toFloat(), maxOf(dc.fontScale, cfg.fontScale, MAX_FONT))
         return Futures.immediateFuture(
             TileBuilders.Tile.Builder()
                 .setResourcesVersion(version(f))
@@ -76,6 +83,13 @@ abstract class StayTile : TileService() {
     override fun onTileResourcesRequest(requestParams: RequestBuilders.ResourcesRequest): ListenableFuture<ResourceBuilders.Resources> {
         val f = current()
         val b = ResourceBuilders.Resources.Builder().setVersion(requestParams.version)
+        val map = f.map?.let { CompareMap.draw(this, it, false) }?.let { PhotoStore.jpeg(it, 82) }
+        if (map != null) {
+            b.addIdToImageMapping("map", ResourceBuilders.ImageResource.Builder().setInlineResource(
+                ResourceBuilders.InlineImageResource.Builder().setData(map).setWidthPx(CompareMap.SIDE).setHeightPx(CompareMap.SIDE)
+                    .setFormat(ResourceBuilders.IMAGE_FORMAT_UNDEFINED).build()
+            ).build())
+        }
         val bg = if (f.light) PhotoStore.tileBackground(this, f.pic, darkness = 0.25f) else PhotoStore.tileBackground(this, f.pic)
         if (bg != null) {
             b.addIdToImageMapping("bg", ResourceBuilders.ImageResource.Builder().setInlineResource(
@@ -114,7 +128,9 @@ abstract class StayTile : TileService() {
         return box.build()
     }
 
-    private fun layout(f: TileFace): LayoutElement {
+    /** the watch's own size (the app's configuration can be out of date). The words are always sized for the largest text
+     *  setting, because a tile already drawn is not asked for again when the text size changes */
+    private fun layout(f: TileFace, screenDp: Float, fontScale: Float): LayoutElement {
         val ink = if (f.light) 0xFF000000L else 0xFFFFFFFFL
         val subInk = if (f.light) 0xFF555555L else 0xFFD9D2CAL
         val root = LayoutElementBuilders.Box.Builder().setWidth(expand()).setHeight(expand())
@@ -133,7 +149,33 @@ abstract class StayTile : TileService() {
                     .setSemantics(ModifiersBuilders.Semantics.Builder().setContentDescription(f.description).build())
                     .build()
             )
+        if (f.map != null && CompareMap.draw(this, f.map, false) != null) {
+            root.addContent(LayoutElementBuilders.Image.Builder().setResourceId("map").setWidth(expand()).setHeight(expand())
+                .setContentScaleMode(LayoutElementBuilders.CONTENT_SCALE_MODE_CROP).build())
+            // the circle narrows towards the foot: CompareMap.foot sizes every line to the width it has there
+            val foot = LayoutElementBuilders.Column.Builder().setWidth(expand()).setHeight(expand()).setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
+                .addContent(spacer(screenDp * CompareMap.WORDS_TOP))
+            CompareMap.foot(f.map, f.big?.takeIf { !it.endsWith("%") }, screenDp, fontScale).forEach { foot.addContent(text(it.text, it.sp, if (it.gold) APRICOT else 0xFFFFFFFFL)) }
+            return root.addContent(foot.build()).build()
+        }
         val hasBg = PhotoStore.bitmap(this, f.pic, 1000) != null
+        val logo = Logos.get(this, f.logoKey)
+        // WO-V16: the height the words need at the largest text size. The last line, then the taxi card's photo, are
+        // left out when they can't be shown whole (they are on the page a tap opens)
+        val wide = screenDp - 52f
+        val pen = android.graphics.Paint().apply { typeface = android.graphics.Typeface.DEFAULT_BOLD; textSize = 100f }
+        fun width(s: String, size: Float) = pen.measureText(s) / 100f * size * fontScale
+        fun tall(s: String, size: Float, max: Int) = size * fontScale * 1.22f * kotlin.math.ceil(width(s, size) * 1.05f / wide).toInt().coerceIn(1, max)
+        val words = 18f + tall(f.kicker, 11f, 1) + 1f + tall(f.title, f.titleSize, if (f.light) 3 else 2) + (f.big?.let { tall(it, 30f, 1) } ?: 0f) +
+            (f.sub?.let { 1f + tall(it, 13f, 2) } ?: 0f) + (if (f.chips.isEmpty()) 0f else 11f + 24f * fontScale * 1.22f) + (if (f.days.isEmpty()) 0f else 21f + 23f * fontScale * 1.22f)
+        val footTall = 3f + 11f * fontScale * 1.22f
+        // the column stands in the middle, so its lowest line meets the circle at half its height
+        fun chord(total: Float): Float { val r = screenDp / 2 - (if (f.ring != null) 8f else 3f); val d = total / 2; return if (d >= r) 0f else 2 * kotlin.math.sqrt(r * r - d * d) }
+        // the tallest photo that leaves every word inside the circle
+        val band = if (f.light && hasBg) listOf(52f, 42f, 32f).firstOrNull { h -> chord(words + h + 6f).let { it >= width(f.sub ?: "", 13f) && it >= 90f } } ?: 0f else 0f
+        val showBand = band > 0f
+        val tallest = words + (if (showBand) band + 6f else 0f)
+        val foot = f.foot?.takeIf { chord(tallest + footTall) >= width(it, 11f) }
         if (hasBg && !f.light) {
             root.addContent(LayoutElementBuilders.Image.Builder().setResourceId("bg").setWidth(expand()).setHeight(expand())
                 .setContentScaleMode(LayoutElementBuilders.CONTENT_SCALE_MODE_CROP).build())
@@ -142,8 +184,8 @@ abstract class StayTile : TileService() {
 
         val col = LayoutElementBuilders.Column.Builder().setWidth(expand()).setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
             .setModifiers(ModifiersBuilders.Modifiers.Builder().setPadding(ModifiersBuilders.Padding.Builder().setStart(dp(26f)).setEnd(dp(26f)).build()).build())
-        if (f.light && hasBg) {
-            col.addContent(LayoutElementBuilders.Image.Builder().setResourceId("bg").setWidth(dp(150f)).setHeight(dp(52f))
+        if (showBand) {
+            col.addContent(LayoutElementBuilders.Image.Builder().setResourceId("bg").setWidth(dp(minOf(150f, chord(tallest) - 8f))).setHeight(dp(band))
                 .setContentScaleMode(LayoutElementBuilders.CONTENT_SCALE_MODE_CROP)
                 .setModifiers(ModifiersBuilders.Modifiers.Builder().setBackground(ModifiersBuilders.Background.Builder()
                     .setCorner(ModifiersBuilders.Corner.Builder().setRadius(dp(14f)).build()).build()).build())
@@ -151,7 +193,6 @@ abstract class StayTile : TileService() {
             col.addContent(spacer(6f))
         }
         // the hotel's or airline's logo, else the feature's icon
-        val logo = Logos.get(this, f.logoKey)
         if (logo != null) {
             val aspect = logo.first.width.toFloat() / maxOf(1, logo.first.height)
             val h = 15f
@@ -176,11 +217,11 @@ abstract class StayTile : TileService() {
                 if (i > 0) row.addContent(LayoutElementBuilders.Spacer.Builder().setWidth(dp(4f)).build())
                 row.addContent(
                     LayoutElementBuilders.Column.Builder().setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
-                        .setWidth(dp(46f))
+                        .setWidth(dp(if (f.chips.size > 2) 48f else 60f))
                         .setModifiers(ModifiersBuilders.Modifiers.Builder()
                             .setBackground(ModifiersBuilders.Background.Builder().setColor(argb(0x33FFFFFF)).setCorner(ModifiersBuilders.Corner.Builder().setRadius(dp(9f)).build()).build())
                             .setPadding(ModifiersBuilders.Padding.Builder().setTop(dp(3f)).setBottom(dp(3f)).build()).build())
-                        .addContent(text(k, 8f, 0xFFD9D2CAL, LayoutElementBuilders.FONT_WEIGHT_BOLD))
+                        .addContent(text(k, 10f, 0xFFD9D2CAL, LayoutElementBuilders.FONT_WEIGHT_BOLD))
                         .addContent(text(v, 14f, 0xFFFFFFFFL, LayoutElementBuilders.FONT_WEIGHT_BOLD))
                         .build()
                 )
@@ -203,7 +244,7 @@ abstract class StayTile : TileService() {
             }
             col.addContent(row.build())
         }
-        f.foot?.let { col.addContent(spacer(3f)); col.addContent(text(it, 11f, if (f.light) 0xFF777777L else 0xFFFF8C5AL, LayoutElementBuilders.FONT_WEIGHT_MEDIUM, 1)) }
+        foot?.let { col.addContent(spacer(3f)); col.addContent(text(it, 11f, if (f.light) 0xFF777777L else 0xFFFF8C5AL, LayoutElementBuilders.FONT_WEIGHT_MEDIUM, 1)) }
         root.addContent(col.build())
         return root.build()
     }
@@ -337,9 +378,28 @@ class TaxiTileService : StayTile() {
     }
 }
 
+/** Comparison map: the two hotels you last compared on a satellite picture, how far apart and which is closest to the airport */
+class CompareTileService : StayTile() {
+    override fun face(ctx: Context, snap: Snapshot?, now: Long): TileFace {
+        val c = snap?.compare
+            ?: return TileFace("StayOdds", title = t(R.string.compare_two), sub = t(if (snap == null) R.string.no_phone else R.string.tap_compare),
+                icon = R.drawable.ic_compare, page = "compare", description = t(R.string.no_comparison))
+        val sa = c.a.stayOdds ?: 0; val sb = c.b.stayOdds ?: 0
+        val far = CompareMap.apart(c, snap.miles)?.let { t(R.string.x_apart, it) }
+        // no picture yet (offline, or no positions): the leader on its own photo
+        val lead = if (sb > sa) c.b else c.a; val other = if (sb > sa) c.a else c.b
+        return TileFace(
+            kicker = t(R.string.head_to_head), title = lead.name, titleSize = 17f, big = far ?: pct(lead.stayOdds), bigColor = APRICOT,
+            foot = "${shortName(other.name)} ${pct(other.stayOdds)}", pic = lead.pic, icon = R.drawable.ic_compare, logoKey = lead.logoKey, page = "compare", map = c,
+            description = "${c.a.name} ${pct(c.a.stayOdds)}, ${c.b.name} ${pct(c.b.stayOdds)}" + (far?.let { ", $it" } ?: "") + (CompareMap.words(c)?.let { (n, l) -> ". $n: $l" } ?: ""),
+            freshMs = 6 * 3_600_000L,
+        )
+    }
+}
+
 val TILE_SERVICES = listOf(
     TripTileService::class.java, StayTileService::class.java, FlightTileService::class.java,
-    NearYouTileService::class.java, WeatherTileService::class.java, TaxiTileService::class.java,
+    NearYouTileService::class.java, WeatherTileService::class.java, TaxiTileService::class.java, CompareTileService::class.java,
 )
 
 @Suppress("unused") private val keepWrap = wrap()

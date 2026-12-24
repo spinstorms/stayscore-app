@@ -35,6 +35,7 @@ suspend fun readAsset(context: Context, asset: Asset): Boolean = try {
     refreshSurfaces(context)
     // the hotel photos the new snapshot names; when any arrive, the tiles and complications redraw with them
     if (PhotoStore.fetchMissing(context, SnapshotStore.load(context))) refreshSurfaces(context)
+    if (CompareMap.prepare(context, SnapshotStore.load(context))) refreshSurfaces(context)
     true
 } catch (_: Throwable) {
     false

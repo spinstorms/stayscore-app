@@ -372,7 +372,7 @@ struct TripHeaderCard: View {
           Image(uiImage: logo).resizable().aspectRatio(contentMode: .fit).frame(height: 11)
         }
         HStack(alignment: .firstTextBaseline) {
-          Text(trip.name).font(.system(size: 14, weight: .black)).foregroundStyle(.white).lineLimit(2)
+          Fit(trip.name, 14, .black, lines: 2).foregroundStyle(.white)
           Spacer(minLength: 2)
           if let score = trip.tripScore {
             Text("\(score)%")
@@ -410,7 +410,7 @@ struct TripDetailWatchView: View {
                 if let logo = SharedArtwork.logo(stop.logoKey) {
                   BareMark(image: logo, height: 14, onPhoto: true, maxWidthFactor: 6)
                 }
-                Text("\(idx + 1). \(stop.name)").font(.system(size: 13, weight: .bold)).lineLimit(2)
+                Fit("\(idx + 1). \(stop.name)", 13, .bold, lines: 3)
                 Text([stop.checkInLabel, "\(stop.nights)n", stop.location].compactMap { $0 }.joined(separator: " · "))
                   .font(.caption2).foregroundStyle(.secondary)
               }
@@ -432,7 +432,7 @@ struct TripDetailWatchView: View {
                 if let logo = SharedArtwork.logo(top.logoKey) {
                   BareMark(image: logo, height: 14, onPhoto: true, maxWidthFactor: 6)
                 }
-                Text(top.name).font(.system(size: 13, weight: .bold)).lineLimit(2)
+                Fit(top.name, 13, .bold, lines: 2)
               }
               Spacer()
               Text(top.stayOdds.map { "\($0)%" } ?? "—")
@@ -539,7 +539,7 @@ struct NearbyWatchView: View {
                   if let logo = SharedArtwork.logo(hotel.logoKey) {
                     BareMark(image: logo, height: 14, onPhoto: true, maxWidthFactor: 6)
                   }
-                  Text(hotel.name).font(.system(size: 13, weight: .bold)).lineLimit(2)
+                  Fit(hotel.name, 13, .bold, lines: 2)
                   Text(hotel.location).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
                 }
                 Spacer()
@@ -564,10 +564,13 @@ struct NearbyWatchView: View {
 
 struct ShortlistWatchView: View {
   @ObservedObject var store: WatchDataStore
+  /// moves the TabView on to the Compare page
+  var onNext: () -> Void = {}
 
   var body: some View {
     NavigationStack {
-      List(store.snapshot.shortlist) { hotel in
+      List {
+        ForEach(store.snapshot.shortlist) { hotel in
         NavigationLink {
           HotelScoreWatchView(hotel: hotel)
         } label: {
@@ -576,7 +579,7 @@ struct ShortlistWatchView: View {
               if let logo = SharedArtwork.logo(hotel.logoKey) {
                 BareMark(image: logo, height: 14, onPhoto: true, maxWidthFactor: 6)
               }
-              Text(hotel.name).font(.system(size: 13, weight: .bold)).lineLimit(2)
+              Fit(hotel.name, 13, .bold, lines: 2)
               Text(hotel.country).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
             }
             Spacer()
@@ -585,9 +588,259 @@ struct ShortlistWatchView: View {
               .foregroundStyle(coral)
           }
         }
+        }
+        NextPagePill(title: "Compare", action: onNext).nextPageRow()
       }
       .navigationTitle("Shortlist")
     }
+  }
+}
+
+// MARK: Compare (page 7, Oliver 24 Dec 2026: "Surely you can create functionality where the watches also show the same
+// information"): the two hotels you last compared on a satellite picture, how far apart they are and which is closest
+// to the airport. The map never zooms or pans, so the Crown always scrolls the page.
+
+/// a hotel's logo and score on a white plate whose tip is on the hotel, as on the iPhone
+private struct WatchMapPlate: View {
+  let pin: WidgetMapPin
+  let best: Bool
+  let lift: CGFloat
+  /// smaller plates on the small Watches, so neither covers the other's stem
+  static let k: CGFloat = min(1, WKInterfaceDevice.current().screenBounds.width / 198)
+  static let height: CGFloat = (23 * k).rounded(), tip: CGFloat = 5
+
+  static func markWidth(_ pin: WidgetMapPin) -> CGFloat {
+    guard let img = SharedArtwork.logo(pin.logoKey), img.size.height > 0 else { return min(62, CGFloat(pin.name.count) * 5.6) * k }
+    return min(11 * img.size.width / img.size.height, 54) * k + (SharedArtwork.isPaleLogo(pin.logoKey, img) ? 7 : 0)
+  }
+  static func width(_ pin: WidgetMapPin) -> CGFloat { markWidth(pin) + ((pin.score == nil ? 0 : 33) + 12) * k }
+
+  var body: some View {
+    VStack(spacing: 0) {
+      HStack(spacing: 4) {
+        if let img = SharedArtwork.logo(pin.logoKey) {
+          let pale = SharedArtwork.isPaleLogo(pin.logoKey, img)
+          Image(uiImage: img).resizable().interpolation(.high).scaledToFit()
+            .frame(width: Self.markWidth(pin) - (pale ? 7 : 0), height: 11 * Self.k)
+            .padding(.horizontal, pale ? 3.5 : 0).padding(.vertical, 2)
+            .background(RoundedRectangle(cornerRadius: 4, style: .continuous).fill(pale ? Color(red: 0.114, green: 0.098, blue: 0.086) : .clear))
+        } else {
+          Text(pin.name).font(.system(size: 10 * Self.k, weight: .black)).foregroundStyle(.black).lineLimit(2).minimumScaleFactor(0.7).frame(maxWidth: 62 * Self.k)
+        }
+        if let v = pin.score {
+          Text("\(v)%").font(.system(size: 12.5 * Self.k, weight: .black, design: .rounded))
+            .foregroundStyle(best ? coral : Color(red: 0.42, green: 0.36, blue: 0.31)).fixedSize()
+        }
+      }
+      .padding(.horizontal, 6 * Self.k)
+      .frame(height: Self.height)
+      .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(.white))
+      Path { p in p.move(to: .zero); p.addLine(to: CGPoint(x: 10, y: 0)); p.addLine(to: CGPoint(x: 5, y: Self.tip)); p.closeSubpath() }
+        .fill(.white).frame(width: 10, height: Self.tip)
+      if lift > 0 { Capsule().fill(.white).frame(width: 2.5, height: lift + 2).padding(.top, -2) }
+    }
+    .shadow(color: .black.opacity(0.35), radius: 2.5, y: 1)
+    .fixedSize()
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(pin.score.map { "\(pin.name), \($0) percent" } ?? pin.name)
+  }
+}
+
+/// Apple has no satellite map on the Watch (MapKit falls back to its dark road map), so the picture is stitched once from
+/// EOxCloudless 2016 tiles (CC BY 4.0, the only year free for a commercial app; credited at the foot of the page), the
+/// same as the Android watch, and kept. Without a connection Apple's own map stays.
+private enum WatchSatellite {
+  static let credit = "Satellite picture: EOxCloudless by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2016 & 2017)"
+
+  static func picture(_ r: MKMapRect, size: CGSize) async -> UIImage? {
+    let scale: CGFloat = 2, world = MKMapSize.world.width
+    let dir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("compare-maps", isDirectory: true)
+    let file = dir.appendingPathComponent("v1_\(Int(r.minX))_\(Int(r.minY))_\(Int(r.width))_\(Int(size.width))x\(Int(size.height)).jpg")
+    if let d = try? Data(contentsOf: file), let img = UIImage(data: d) { return img }
+    let k = r.width / Double(size.width * scale) // map points in one pixel
+    let z = min(14, max(1, Int((log2(world / (256 * k)) - 0.3).rounded(.up))))
+    let n = 1 << z, side = world / Double(n)
+    let xs = Int(floor(r.minX / side))...Int(floor(r.maxX / side))
+    let ys = max(0, Int(floor(r.minY / side)))...min(n - 1, Int(floor(r.maxY / side)))
+    guard xs.count * ys.count <= 30 else { return nil }
+    var tiles: [(Int, Int, UIImage)] = []
+    await withTaskGroup(of: (Int, Int, UIImage?).self) { g in
+      for y in ys {
+        for x in xs {
+          g.addTask {
+            guard let u = URL(string: "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/\(z)/\(y)/\(((x % n) + n) % n).jpg"),
+                  let (d, res) = try? await URLSession.shared.data(for: URLRequest(url: u, timeoutInterval: 20)), (res as? HTTPURLResponse)?.statusCode == 200 else { return (x, y, nil) }
+            return (x, y, UIImage(data: d))
+          }
+        }
+      }
+      for await t in g { if let i = t.2 { tiles.append((t.0, t.1, i)) } }
+    }
+    // a hole in the map is worse than Apple's road map
+    guard tiles.count == xs.count * ys.count else { return nil }
+    let w = Int(size.width * scale), h = Int(size.height * scale)
+    guard let c = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return nil }
+    c.interpolationQuality = .high
+    for (x, y, img) in tiles {
+      guard let cg = img.cgImage else { return nil }
+      // whole pixels, so no seams show between the tiles; the drawing's y runs up from the foot
+      let x0 = ((Double(x) * side - r.minX) / k).rounded(), x1 = ((Double(x + 1) * side - r.minX) / k).rounded()
+      let y0 = ((Double(y) * side - r.minY) / k).rounded(), y1 = ((Double(y + 1) * side - r.minY) / k).rounded()
+      c.draw(cg, in: CGRect(x: x0, y: Double(h) - y1, width: x1 - x0, height: y1 - y0))
+    }
+    guard let out = c.makeImage() else { return nil }
+    let img = UIImage(cgImage: out)
+    try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    try? img.jpegData(compressionQuality: 0.88)?.write(to: file)
+    return img
+  }
+}
+
+private struct WatchCompareMap: View {
+  @State private var satellite: UIImage?
+  let pins: [WidgetMapPin]
+  let size: CGSize
+
+  /// the part of the world that fits both hotels with their whole plates, and how high the northern plate stands so it
+  /// never covers the other
+  private var frame: (rect: MKMapRect, lift: [CGFloat]) {
+    let world = MKMapSize.world.width
+    var pts = pins.map { MKMapPoint(CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lng)) }
+    // hotels either side of the date line: go the short way round
+    if abs(pts[0].x - pts[1].x) > world / 2 { pts = pts.map { $0.x < world / 2 ? MKMapPoint(x: $0.x + world, y: $0.y) : $0 } }
+    let widths = pins.map(WatchMapPlate.width)
+    let side = Double((widths.max() ?? 60) / 2 + 6), plate = Double(WatchMapPlate.height + WatchMapPlate.tip)
+    let dx = abs(pts[0].x - pts[1].x), dy = abs(pts[0].y - pts[1].y)
+    let nearest = 9.0 * MKMapPointsPerMeterAtLatitude(pins[0].lat) // the pictures are 10 m a dot: any closer turns to mush
+    func fit(_ up: Double) -> (Double, MKMapRect) {
+      let top = plate + 6 + up, foot = 14.0
+      let w = max(20, Double(size.width) - side * 2), h = max(16, Double(size.height) - top - foot)
+      let k = min(max(dx / w, dy / h, nearest), world / Double(max(size.width, size.height)))
+      let cx = (pts[0].x + pts[1].x) / 2, cy = (pts[0].y + pts[1].y) / 2
+      return (k, MKMapRect(x: cx - k * Double(size.width) / 2, y: cy - k * (top + h / 2), width: k * Double(size.width), height: k * Double(size.height)))
+    }
+    func lift(_ k: Double) -> Double {
+      dx / k < Double(widths[0] + widths[1]) / 2 + 5 && dy / k < plate + 4 ? plate + 4 - dy / k : 0
+    }
+    let first = fit(0), up = lift(first.0)
+    let r = up > 0 ? fit(up) : first
+    let north = pts[0].y <= pts[1].y ? 0 : 1
+    return (r.1, pins.indices.map { $0 == north ? CGFloat(lift(r.0)) : 0 })
+  }
+
+  var body: some View {
+    let f = frame, top = pins.compactMap(\.score).max()
+    ZStack(alignment: .topLeading) {
+      if let satellite {
+        Image(uiImage: satellite).resizable().frame(width: size.width, height: size.height)
+        // the southern hotel is drawn last, over the other's stem
+        ForEach(Array(pins.enumerated()).sorted { $0.element.lat > $1.element.lat }, id: \.element.id) { i, p in
+          let at = point(p, in: f.rect)
+          WatchMapPlate(pin: p, best: p.score == top, lift: f.lift[i])
+            .position(x: at.x, y: at.y - (WatchMapPlate.height + WatchMapPlate.tip + f.lift[i]) / 2)
+        }
+      } else {
+        Map(initialPosition: .rect(f.rect), interactionModes: []) {
+          ForEach(Array(pins.enumerated()), id: \.element.id) { i, p in
+            Annotation("", coordinate: CLLocationCoordinate2D(latitude: p.lat, longitude: p.lng), anchor: .bottom) {
+              WatchMapPlate(pin: p, best: p.score == top, lift: f.lift[i])
+            }
+          }
+        }
+      }
+    }
+    .frame(width: size.width, height: size.height)
+    .clipped()
+    // a new pair is a new map: the first position is only read once
+    .id(pins.map { "\($0.id)\($0.lat)\($0.lng)" }.joined())
+    .allowsHitTesting(false)
+    .task(id: pins.map { "\($0.id)\($0.lat)\($0.lng)" }.joined()) {
+      satellite = nil
+      satellite = await WatchSatellite.picture(f.rect, size: size)
+    }
+  }
+
+  private func point(_ p: WidgetMapPin, in r: MKMapRect) -> CGPoint {
+    let m = MKMapPoint(CLLocationCoordinate2D(latitude: p.lat, longitude: p.lng))
+    let x = m.x < r.minX ? m.x + MKMapSize.world.width : m.x
+    return CGPoint(x: (x - r.minX) / r.width * Double(size.width), y: (m.y - r.minY) / r.height * Double(size.height))
+  }
+}
+
+struct CompareWatchView: View {
+  @ObservedObject var store: WatchDataStore
+
+  private func words(_ pair: WidgetCompareSnapshot) -> (name: String, line: String)? {
+    if let c = pair.closest { return ((c.id == pair.a.id ? pair.a : pair.b).name.components(separatedBy: ",")[0], "\(c.label), \(c.detail)") }
+    let a = pair.a.stayOdds ?? 0, b = pair.b.stayOdds ?? 0
+    guard a != b else { return nil }
+    return ((a > b ? pair.a : pair.b).name.components(separatedBy: ",")[0], "StayOdds winner, +\(abs(a - b))")
+  }
+
+  var body: some View {
+    NavigationStack {
+      let pair = store.snapshot.compare
+      let screen = WKInterfaceDevice.current().screenBounds.size
+      ScrollView {
+        VStack(alignment: .leading, spacing: 8) {
+          if let pair {
+            let pins = pair.pins
+            if !pins.isEmpty {
+              WatchCompareMap(pins: pins, size: CGSize(width: screen.width, height: (screen.height * 0.47).rounded()))
+                .ignoresSafeArea(edges: .horizontal)
+              HStack(alignment: .center, spacing: 9) {
+                if let far = pair.apart(miles: store.snapshot.miles ?? (Locale.current.measurementSystem != .metric)) {
+                  VStack(alignment: .leading, spacing: 0) {
+                    Text(far).font(.system(size: 17, weight: .black, design: .rounded))
+                    Text("apart").font(.system(size: 12, weight: .bold)).foregroundStyle(.secondary)
+                  }
+                  .fixedSize()
+                }
+                if let w = words(pair) {
+                  VStack(alignment: .leading, spacing: 1) {
+                    Fit(w.name, 14, .bold, lines: 2)
+                    // one row where it fits, else two: never cut short
+                    ViewThatFits(in: .horizontal) {
+                      Text(w.line).font(.system(size: 12, weight: .semibold)).fixedSize()
+                      Text(w.line).font(.system(size: 11, weight: .semibold)).fixedSize()
+                      Text(w.line).font(.system(size: 12, weight: .semibold)).lineLimit(2)
+                    }
+                    .foregroundStyle(apricot)
+                  }
+                }
+              }
+              .padding(.horizontal, 10)
+              .accessibilityElement(children: .combine)
+            }
+            ForEach([pair.a, pair.b]) { hotel in
+              NavigationLink { HotelScoreWatchView(hotel: hotel) } label: { row(hotel) }.buttonStyle(.plain).padding(.horizontal, 6)
+            }
+            if !pair.pins.isEmpty { Text(WatchSatellite.credit).font(.system(size: 10)).foregroundStyle(.secondary).padding(.horizontal, 10) }
+          } else {
+            Text("Compare two hotels in StayOdds on your iPhone and they show here on the map.")
+              .font(.footnote).foregroundStyle(.secondary).padding(.horizontal, 10)
+          }
+        }
+        .padding(.bottom, 10)
+      }
+      .navigationTitle("Compare")
+    }
+  }
+
+  private func row(_ hotel: WidgetHotelSnapshot) -> some View {
+    HStack {
+      VStack(alignment: .leading, spacing: 2) {
+        if let logo = SharedArtwork.logo(hotel.logoKey) { BareMark(image: logo, height: 14, onPhoto: true, maxWidthFactor: 6) }
+        Fit(hotel.name, 13, .bold, lines: 2)
+        Text(hotel.location).font(.caption2).foregroundStyle(.white.opacity(0.75)).lineLimit(1)
+      }
+      Spacer()
+      Text(hotel.stayOdds.map { "\($0)%" } ?? "—").font(.system(size: 15, weight: .black, design: .rounded)).foregroundStyle(apricot)
+        .shadow(color: .black.opacity(0.6), radius: 2)
+    }
+    .padding(.horizontal, 11).padding(.vertical, 9)
+    .frame(maxWidth: .infinity, minHeight: 58)
+    .background(NearbyRowPhoto(hotel: hotel))
   }
 }
 
@@ -762,8 +1015,8 @@ struct FlightsWatchView: View {
   }
 }
 
-/// N11: the flight as a plane on a curve (same design as the iPhone Live Activity): LHR ⟶ BKK, the flown part in
-/// coral, the plane tilted along the path, departs-in / lands-in countdown. Redraws every 30 seconds.
+/// N11: the flight as a plane on a straight line (same design as the complications): LHR ⟶ BKK, the flown part in
+/// the flight's colour, departs-in / lands-in countdown. Redraws every 30 seconds.
 struct WatchFlightPath: View {
   let flight: WidgetFlightSnapshot
   /// the plane and flown line in the flight's colour, as on the complications and Wear OS (Oliver 19 Dec): green on
@@ -797,32 +1050,29 @@ struct WatchFlightPath: View {
             Text(badge).font(.system(size: 9, weight: .bold)).foregroundStyle(Color(red: 0.369, green: 0.918, blue: 0.831))
           }
         }
-        HStack(alignment: .center, spacing: 6) {
-          Text(flight.fromCode ?? "").font(.system(size: 17, weight: .black, design: .rounded))
-          GeometryReader { geo in
-            let w = geo.size.width, h = geo.size.height
-            let start = CGPoint(x: 3, y: h - 3), end = CGPoint(x: w - 3, y: h - 3), ctrl = CGPoint(x: w / 2, y: -h * 0.5)
-            let pt = CGPoint(
-              x: (1 - p) * (1 - p) * start.x + 2 * (1 - p) * p * ctrl.x + p * p * end.x,
-              y: (1 - p) * (1 - p) * start.y + 2 * (1 - p) * p * ctrl.y + p * p * end.y
-            )
-            let dx = 2 * (1 - p) * (ctrl.x - start.x) + 2 * p * (end.x - ctrl.x)
-            let dy = 2 * (1 - p) * (ctrl.y - start.y) + 2 * p * (end.y - ctrl.y)
-            ZStack {
-              Path { path in path.move(to: start); path.addQuadCurve(to: end, control: ctrl) }
-                .stroke(Color.white.opacity(0.3), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [2, 4]))
-              Path { path in path.move(to: start); path.addQuadCurve(to: end, control: ctrl) }
-                .trim(from: 0, to: p)
-                .stroke(pathTint, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
-              ZStack {
-                Circle().fill(pathTint).frame(width: 16, height: 16)
-                Image(systemName: "airplane").font(.system(size: 8, weight: .black)).foregroundStyle(.white)
-                  .rotationEffect(.radians(atan2(Double(dy), Double(dx))))
-              }
-              .position(pt)
+        // the complications' straight line, the whole width of the card with the codes under its ends (Oliver 24 Dec, as on
+        // Wear OS): on the old curve the plane sat on the code before take-off
+        GeometryReader { geo in
+          let w = geo.size.width, y = geo.size.height / 2, r: CGFloat = 8.5
+          let x = r + (w - 2 * r) * p
+          ZStack {
+            Path { path in path.move(to: CGPoint(x: x, y: y)); path.addLine(to: CGPoint(x: w, y: y)) }
+              .stroke(Color.white.opacity(0.45), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [2, 4]))
+            if p > 0 {
+              Path { path in path.move(to: CGPoint(x: 1.5, y: y)); path.addLine(to: CGPoint(x: x, y: y)) }
+                .stroke(pathTint, style: StrokeStyle(lineWidth: 3, lineCap: .round))
             }
+            ZStack {
+              Circle().fill(pathTint).frame(width: 2 * r, height: 2 * r)
+              Image(systemName: "airplane").font(.system(size: 9.5, weight: .black)).foregroundStyle(.white)
+            }
+            .position(x: x, y: y)
           }
-          .frame(height: 26)
+        }
+        .frame(height: 19)
+        HStack {
+          Text(flight.fromCode ?? "").font(.system(size: 17, weight: .black, design: .rounded))
+          Spacer()
           Text(flight.toCode ?? "").font(.system(size: 17, weight: .black, design: .rounded))
         }
         if let d = dep, d > now {
@@ -871,19 +1121,19 @@ struct WatchFlightPath: View {
 
 /// The pages of the Watch app, top to bottom (the Digital Crown moves between them)
 enum WatchPage: Hashable {
-  case trips, flights, taxi, bedside, nearby, shortlist
+  case trips, flights, taxi, bedside, nearby, shortlist, compare
 }
 
 /// N148 (Oliver 14 Dec, option A of the mock-up): a small "Flights ⌄" pill at the foot of every page but the last.
-/// Nobody could tell the Watch app has six pages, and the Crown felt inconsistent: the long pages (Trips, Flights,
+/// Nobody could tell the Watch app has seven pages, and the Crown felt inconsistent: the long pages (Trips, Flights,
 /// Nearby) scroll their own list first and only then move on. As the last row of those lists the pill appears just as
 /// the Crown is about to change page, which explains it; on the fixed pages (taxi, bedside) it sits in the bottom safe
-/// area. Tapping it moves on too. "1 of 6 · " on the first page says how many there are. No permanent page marker of our
+/// area. Tapping it moves on too. "1 of 7 · " on the first page says how many there are. No permanent page marker of our
 /// own: watchOS already shows its page indicator beside the Crown while it turns, and .verticalPage has no setting to
 /// keep it up (.indexViewStyle only applies to the horizontal .page style), so a second marker would only clash with it.
 struct NextPagePill: View {
   let title: String
-  /// the first page adds a dim "1 of 6 · "
+  /// the first page adds a dim "1 of 7 · "
   var first: Bool = false
   /// the bedside clock's own version: dim amber on near-black, so it never lights up a dark room
   var bedside: Bool = false
@@ -900,7 +1150,7 @@ struct NextPagePill: View {
       } label: {
         HStack(spacing: 0) {
           if first {
-            Text("1 of 6 · ").foregroundStyle(ink.opacity(0.45))
+            Text("1 of 7 · ").foregroundStyle(ink.opacity(0.45))
           }
           Text(title).foregroundStyle(ink.opacity(bedside ? 0.8 : 0.92))
           Image(systemName: "chevron.down")
@@ -955,7 +1205,8 @@ struct StayOddsWatchApp: App {
         TaxiCardPage(store: store, onNext: { page = .bedside }).tag(WatchPage.taxi)
         BedsideClockPage(store: store, onNext: { page = .nearby }).tag(WatchPage.bedside)
         NearbyWatchView(store: store, onNext: { page = .shortlist }).tag(WatchPage.nearby)
-        ShortlistWatchView(store: store).tag(WatchPage.shortlist)
+        ShortlistWatchView(store: store, onNext: { page = .compare }).tag(WatchPage.shortlist)
+        CompareWatchView(store: store).tag(WatchPage.compare)
       }
       .tabViewStyle(.verticalPage)
       // while you're travelling (3 h before a flight leaves until 1 h after it lands) the app opens on the flight, above
@@ -976,6 +1227,7 @@ struct StayOddsWatchApp: App {
         // shortlist; Packing the trips
         case "flights": go(.flights)
         case "shortlist": go(.shortlist)
+        case "compare": go(.compare)
         case "trips": go(.trips)
         case "nearby": go(.nearby)
         default: break
@@ -1386,7 +1638,7 @@ struct TaxiCardPage: View {
                       if let logo = SharedArtwork.logo(st.logoKey) {
                         BareMark(image: logo, height: 13, onPhoto: true, maxWidthFactor: 6)
                       }
-                      Text(st.name).font(.system(size: 14, weight: .bold)).lineLimit(2)
+                      Fit(st.name, 14, .bold, lines: 2)
                       Text([st.checkInLabel, st.location].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
                         .font(.caption2).foregroundStyle(.secondary)
                     }
@@ -1627,7 +1879,7 @@ struct BedsideClockPage: View {
         if let stop {
           HStack(spacing: 5) {
             TaxiLogo(key: stop.logoKey, ink: bedsideAmber, height: 11)
-            Text(stop.name).font(.system(size: 11, weight: .semibold)).lineLimit(1)
+            Fit(stop.name, 11, .semibold)
           }
           .opacity(0.5)
         } else {

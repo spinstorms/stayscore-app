@@ -1,4 +1,5 @@
 import AppIntents
+import MapKit
 import SwiftUI
 import UIKit
 import WidgetKit
@@ -454,8 +455,7 @@ struct TripIdeaPanel: View {
           BareMark(image: img, height: compact ? 15 : 18, maxWidthFactor: compact ? 4.5 : 6)
         }
         if !compact || SharedArtwork.logo(hotel.logoKey) == nil {
-          Text(hotel.name).font(.system(size: compact ? 12 : 13, weight: .bold)).foregroundStyle(.white)
-            .lineLimit(compact ? 2 : 1).minimumScaleFactor(0.8).fixedSize(horizontal: false, vertical: true)
+          Fit(hotel.name, compact ? 12 : 13, .bold, lines: compact ? 2 : 1).foregroundStyle(.white)
         }
         Spacer(minLength: 0)
         if let odds = hotel.stayOdds {
@@ -464,8 +464,7 @@ struct TripIdeaPanel: View {
         }
       }
       if !compact {
-        Text([hotel.location, hotel.country].filter { !$0.isEmpty }.joined(separator: ", "))
-          .font(.system(size: 11, weight: .semibold)).foregroundStyle(.white.opacity(0.8)).lineLimit(1)
+        Fit([hotel.location, hotel.country].filter { !$0.isEmpty }.joined(separator: ", "), 11, .semibold).foregroundStyle(.white.opacity(0.8))
       }
     }
     .padding(.horizontal, compact ? 0 : 8).padding(.vertical, compact ? 0 : 6)
@@ -515,45 +514,20 @@ struct TripCountdownWidgetView: View {
   @Environment(\.widgetFamily) var family
   let entry: TripCountdownEntry
 
-  var body: some View {
-    Group {
-      switch family {
-      case .accessoryCircular:
-        ZStack {
-          AccessoryWidgetBackground()
-          VStack(spacing: 1) {
-            Text(entry.trip?.daysUntil.map { ToGo(days: $0).short } ?? "\(entry.trip?.stopCount ?? 0)")
-              .font(.system(size: 16, weight: .black, design: .rounded))
-            Text(entry.trip?.daysUntil != nil ? "TRIP" : "STOPS")
-              .font(.system(size: 11, weight: .bold))
-          }
-        }
-      case .accessoryRectangular:
-        VStack(alignment: .leading, spacing: 2) {
-          Text("STAYODDS TRIP").font(.system(size: 11, weight: .heavy)).foregroundStyle(.secondary)
-          Text(entry.trip?.name ?? "Plan a Trip").font(.system(size: 13, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
-          if let days = entry.trip?.daysUntil {
-            Text("\(ToGo(days: days).tripPhrase) · \(entry.trip?.stopCount ?? 0) stops").font(.system(size: 11)).lineLimit(1).minimumScaleFactor(0.8)
-          } else {
-            Text("\(entry.trip?.stopCount ?? 0) luxury stops").font(.system(size: 11))
-          }
-        }
-      case .systemMedium:
-        VStack(alignment: .leading, spacing: 8) {
+  private func mediumTrip(_ n: Int, flight: Bool = true) -> some View {
+        VStack(alignment: .leading, spacing: n < 3 ? 3 : 6) {
           HStack(alignment: .top) {
             VStack(alignment: .leading, spacing: 3) {
               CPlusMark(size: 11)
-              Text(entry.trip?.name ?? "Plan Your Trip")
-                .font(.system(size: 17, weight: .black))
+              Fit(entry.trip?.name ?? "Plan Your Trip", 17, .black, lines: 2, least: 0.7)
                 .foregroundStyle(.white)
                 .shadow(color: .black.opacity(0.4), radius: 2, y: 1)
-                .lineLimit(1).minimumScaleFactor(0.7)
             }
             Spacer()
             TripFlipper(index: entry.index, total: entry.total)
             if let days = entry.trip?.daysUntil {
-              VStack(alignment: .trailing, spacing: 3) {
-                BareCount(text: ToGo(days: days).value, size: 32)
+              VStack(alignment: .trailing, spacing: n < 3 ? 1 : 3) {
+                BareCount(text: ToGo(days: days).value, size: n < 3 ? 24 : 32)
                 ViewThatFits(in: .horizontal) {
                   Text(ToGo(days: days).label)
                   Text(ToGo(days: days).unit)
@@ -563,13 +537,13 @@ struct TripCountdownWidgetView: View {
             }
           }
           Spacer(minLength: 2)
-          if let stops = entry.trip?.stops.prefix(3), !stops.isEmpty {
+          if let stops = entry.trip?.stops.prefix(n), !stops.isEmpty {
             VStack(spacing: 4) {
               ForEach(Array(stops.enumerated()), id: \.element.id) { idx, stop in
                 HStack(spacing: 6) {
                   Text("\(idx + 1)").font(.system(size: 11, weight: .black)).foregroundStyle(Brand.espresso)
                     .frame(width: 15, height: 15).modifier(AccentSafeFill(color: Brand.apricot, shape: .circle))
-                  Text(stop.name).font(.system(size: 12, weight: .bold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
+                  Fit(stop.name, 12, .bold, least: 0.7).foregroundStyle(.white)
                   Spacer()
                   if let odds = stop.stayOdds {
                     Text("\(odds)%").font(.system(size: 11, weight: .black)).foregroundStyle(Brand.apricot)
@@ -577,7 +551,7 @@ struct TripCountdownWidgetView: View {
                 }
               }
               // N135: with one or two stops the panel had room to spare: the next flight goes under them
-              if stops.count <= 2, let leg = entry.nextLeg, let d = leg.departureDate, d > entry.date {
+              if flight, stops.count <= 2, let leg = entry.nextLeg, let d = leg.departureDate, d > entry.date {
                 HStack(spacing: 6) {
                   if SharedArtwork.logo(leg.airlineLogoKey) != nil {
                     FlightLogoStrip(airlineKey: leg.airlineLogoKey, aircraftKey: nil, aircraft: nil, height: 13)
@@ -596,27 +570,25 @@ struct TripCountdownWidgetView: View {
                 }
               }
             }
-            .padding(.horizontal, 8).padding(.vertical, 6)
+            .padding(.horizontal, 8).padding(.vertical, n < 3 ? 4 : 6)
             .cplusPanel(10)
           }
           if entry.trip == nil, let idea = entry.idea { TripIdeaPanel(hotel: idea, compact: false) }
         }
-        .padding(14)
-        .photoWhenBackgroundRemoved(imageKey: entry.photoKey, regionKey: entry.photoRegion)
-        .containerBackground(for: .widget) {
-          PhotoBackdrop(imageKey: entry.photoKey, regionKey: entry.photoRegion, topOpacity: 0.42, bottomOpacity: 0.86)
-        }
-      case .systemLarge:
+  }
+
+  private func largeTrip(_ n: Int, top: Bool) -> some View {
         VStack(alignment: .leading, spacing: 8) {
           HStack(alignment: .top) {
             VStack(alignment: .leading, spacing: 3) {
               CPlusMark(size: 11)
-              Text(entry.trip?.name ?? "Plan Your Trip")
-                .font(.system(size: 19, weight: .black)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
-              if let start = entry.trip?.startLabel {
-                Text(start).font(.system(size: 11, weight: .semibold)).foregroundStyle(.white.opacity(0.85))
+              Fit(entry.trip?.name ?? "Plan Your Trip", 19, .black, lines: 2, least: 0.7).foregroundStyle(.white)
+              HStack(spacing: 8) {
+                if let start = entry.trip?.startLabel {
+                  Text(start).font(.system(size: 11, weight: .semibold)).foregroundStyle(.white.opacity(0.85)).fixedSize()
+                }
+                TripFlipper(index: entry.index, total: entry.total)
               }
-              TripFlipper(index: entry.index, total: entry.total)
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {
@@ -636,17 +608,13 @@ struct TripCountdownWidgetView: View {
           // N135: no empty panel when there are no stops
           if !(entry.trip?.stops ?? []).isEmpty {
           VStack(spacing: 5) {
-            ForEach(Array((entry.trip?.stops ?? []).prefix(4).enumerated()), id: \.element.id) { idx, stop in
+            ForEach(Array((entry.trip?.stops ?? []).prefix(n).enumerated()), id: \.element.id) { idx, stop in
               HStack(spacing: 7) {
                 Text("\(idx + 1)").font(.system(size: 11, weight: .black)).foregroundStyle(Brand.espresso)
                   .frame(width: 16, height: 16).modifier(AccentSafeFill(color: Brand.apricot, shape: .circle))
                 VStack(alignment: .leading, spacing: 0) {
                   // never "The St. Regis Bali Re…" (Oliver: no truncation): one line if it fits, otherwise two smaller lines
-                  ViewThatFits(in: .horizontal) {
-                    Text(stop.name).font(.system(size: 12.5, weight: .bold)).lineLimit(1).fixedSize()
-                    Text(stop.name).font(.system(size: 11, weight: .bold)).lineLimit(2).fixedSize(horizontal: false, vertical: true)
-                  }
-                  .foregroundStyle(.white)
+                  Fit(stop.name, 12.5, .bold, lines: 2, least: 0.85).foregroundStyle(.white)
                   // N135: "Wed 10 Dec · 3n · R…" beside a wide logo: the place drops out before anything is cut
                   ViewThatFits(in: .horizontal) {
                     Text([stop.checkInLabel, "\(stop.nights)n", stop.location].compactMap { $0 }.joined(separator: " · ")).fixedSize()
@@ -700,18 +668,21 @@ struct TripCountdownWidgetView: View {
                 }
               }
               if let landing = leg.landingLine {
-                Text(landing).font(.system(size: 11, weight: .bold)).foregroundStyle(Brand.apricot).lineLimit(1).minimumScaleFactor(0.7)
+                LandingFit(landing, 11, .bold).foregroundStyle(Brand.apricot)
               }
             }
             .padding(.horizontal, 8).padding(.vertical, 6)
             .cplusPanel(10)
           }
-          if let top = entry.trip?.topRated {
+          if top, let top = entry.trip?.topRated {
             HStack(spacing: 6) {
-              Text("TOP-RATED IN \(top.country.uppercased())").font(.system(size: 11, weight: .heavy)).foregroundStyle(Brand.apricot)
+              ViewThatFits(in: .horizontal) {
+                Text("TOP-RATED IN \(top.country.uppercased())").fixedSize()
+                Text("TOP-RATED").fixedSize()
+              }
+              .font(.system(size: 11, weight: .heavy)).foregroundStyle(Brand.apricot)
               // the full hotel name over two lines rather than "Siri Sala Private Thai…"
-              Text(top.name).font(.system(size: 11, weight: .bold)).foregroundStyle(.white)
-                .lineLimit(2).fixedSize(horizontal: false, vertical: true)
+              Fit(top.name, 11, .bold, lines: 2).foregroundStyle(.white)
               Spacer()
               Text(pct(top.stayOdds)).font(.system(size: 11, weight: .black)).foregroundStyle(.white)
             }
@@ -720,6 +691,42 @@ struct TripCountdownWidgetView: View {
           }
           if entry.trip == nil, let idea = entry.idea { TripIdeaPanel(hotel: idea, compact: false) }
         }
+  }
+
+  var body: some View {
+    Group {
+      switch family {
+      case .accessoryCircular:
+        ZStack {
+          AccessoryWidgetBackground()
+          VStack(spacing: 1) {
+            Text(entry.trip?.daysUntil.map { ToGo(days: $0).short } ?? "\(entry.trip?.stopCount ?? 0)")
+              .font(.system(size: 16, weight: .black, design: .rounded))
+            Text(entry.trip?.daysUntil != nil ? "TRIP" : "STOPS")
+              .font(.system(size: 11, weight: .bold))
+          }
+        }
+      case .accessoryRectangular:
+        VStack(alignment: .leading, spacing: 2) {
+          Text("STAYODDS TRIP").font(.system(size: 11, weight: .heavy)).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
+          Fit(entry.trip?.name ?? "Plan a Trip", 13, .bold, least: 0.7)
+          if let days = entry.trip?.daysUntil {
+            Text("\(ToGo(days: days).tripPhrase) · \(entry.trip?.stopCount ?? 0) stops").font(.system(size: 11)).lineLimit(1).minimumScaleFactor(0.8)
+          } else {
+            Text("\(entry.trip?.stopCount ?? 0) luxury stops").font(.system(size: 11))
+          }
+        }
+      case .systemMedium:
+        // three stops when they fit whole, two on the smallest iPhones
+        ViewThatFits(in: .vertical) { mediumTrip(3); mediumTrip(2); mediumTrip(2, flight: false); mediumTrip(1, flight: false) }
+        .padding(14)
+        .photoWhenBackgroundRemoved(imageKey: entry.photoKey, regionKey: entry.photoRegion)
+        .containerBackground(for: .widget) {
+          PhotoBackdrop(imageKey: entry.photoKey, regionKey: entry.photoRegion, topOpacity: 0.42, bottomOpacity: 0.86)
+        }
+      case .systemLarge:
+        // everything when it fits; then without the top-rated line, then fewer stops: whole rows go, nothing is cut
+        ViewThatFits(in: .vertical) { largeTrip(4, top: true); largeTrip(4, top: false); largeTrip(3, top: false); largeTrip(2, top: false) }
         .padding(14)
         .photoWhenBackgroundRemoved(imageKey: entry.photoKey, regionKey: entry.photoRegion)
         .containerBackground(for: .widget) {
@@ -729,9 +736,9 @@ struct TripCountdownWidgetView: View {
         if let leg = entry.nextLeg, let d = leg.departureDate, d > entry.date {
           Label("\(leg.modeLabel) \(leg.flightCode) \(d.formatted(date: .omitted, time: .shortened))", systemImage: leg.symbolName)
         } else if let days = entry.trip?.daysUntil {
-          Label("\(ToGo(days: days).short) · \(entry.trip?.name ?? "StayOdds trip")", systemImage: "airplane")
+          FitInline(entry.trip?.name ?? "StayOdds trip", head: "\(ToGo(days: days).short) · ", symbol: "airplane")
         } else {
-          Label(entry.trip?.name ?? "StayOdds", systemImage: "suitcase")
+          FitInline(entry.trip?.name ?? "StayOdds", symbol: "suitcase")
         }
       default: // systemSmall (also StandBy and CarPlay)
         // "7 MONTHS TO GO" / "12 DAYS TO GO" read as one line on a departures board: the flaps, then the words stacked
@@ -768,8 +775,7 @@ struct TripCountdownWidgetView: View {
               HStack(alignment: .center, spacing: 5) { BareCount(text: ToGo(days: days).value, size: 30); words }
               VStack(alignment: .leading, spacing: 0) {
                 BareCount(text: ToGo(days: days).value, size: 34)
-                Text(ToGo(days: days).label)
-                  .font(.system(size: 12, weight: .heavy)).foregroundStyle(CPlus.amber).lineLimit(1).minimumScaleFactor(0.85)
+                Fit(ToGo(days: days).label, 12, .heavy, least: 0.85).foregroundStyle(CPlus.amber)
               }
             }
           }
@@ -780,8 +786,7 @@ struct TripCountdownWidgetView: View {
                 // at most 4.5x as wide as tall, so a wordmark (EDITION) and the score always fit the small width
                 BareMark(image: img, height: 16, maxWidthFactor: 4.5)
               } else {
-                Text(stop.name).font(.system(size: 12, weight: .bold)).foregroundStyle(.white)
-                  .lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                Fit(stop.name, 12, .bold, lines: 2).foregroundStyle(.white)
               }
               if let odds = stop.stayOdds {
                 Text("\(odds)%").font(.system(size: 20, weight: .black, design: .rounded)).foregroundStyle(Brand.apricot)
@@ -790,13 +795,9 @@ struct TripCountdownWidgetView: View {
             }
           }
           if entry.trip == nil, let idea = entry.idea { TripIdeaPanel(hotel: idea, compact: true) }
-          Text(entry.trip?.name ?? "Plan a Trip")
-            .font(.system(size: 15, weight: .black))
+          Fit(entry.trip?.name ?? "Plan a Trip", 15, .black, lines: 2, least: 0.7)
             .foregroundStyle(.white)
             .shadow(color: .black.opacity(0.45), radius: 2, y: 1)
-            .lineLimit(2)
-            .minimumScaleFactor(0.7)
-            .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14)
@@ -819,6 +820,8 @@ struct TripCountdownWidget: Widget {
     .configurationDisplayName("Trip Countdown")
     .description("See your next trip: days to go, each stop's score, the next flight or transfer, and the top hotel there.")
     .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .accessoryCircular, .accessoryRectangular, .accessoryInline])
+    // the padding inside is the margin: with the system's as well, names had 81 points of a 141 point widget
+    .contentMarginsDisabled()
     // CarPlay and StandBy strip widget backgrounds unless told not to: keep the hotel artwork
     .containerBackgroundRemovable(false)
   }
@@ -1013,11 +1016,8 @@ struct PinnedHotelWidgetView: View {
         Image(systemName: r.icon)
           .font(.system(size: 12, weight: .bold))
           .foregroundStyle(onPhoto ? Brand.apricot : Brand.coral)
-        Text(r.text)
-          .font(.system(size: 13, weight: .bold))
+        Fit(r.text, 13, .bold, lines: 2)
           .foregroundStyle(ink)
-          .lineLimit(2).minimumScaleFactor(0.8)
-          .fixedSize(horizontal: false, vertical: true)
       }
       .shadow(color: .black.opacity(onPhoto ? 0.5 : 0), radius: 2)
       // N61: breathing room under the name (Oliver 5 Dec: it sat too close)
@@ -1079,18 +1079,10 @@ struct PinnedHotelWidgetView: View {
             .shadow(color: .black.opacity(onPhoto ? 0.5 : 0), radius: 2)
             .fixedSize()
           // two lines, never "Maison Mystiqu…" (Oliver 5 Dec)
-          Text(h.name)
-            .font(.system(size: 13.5, weight: .black))
+          Fit(h.name, 13.5, .black, lines: 2, least: 0.7)
             .foregroundStyle(ink)
-            .lineLimit(2).minimumScaleFactor(0.7)
-            .fixedSize(horizontal: false, vertical: true)
-          // city, country only ("Bangkok, Thailand"): the app sends the city alone, never the full address (Oliver 4 Dec)
-          Text([h.location, h.country].filter { !$0.isEmpty }.joined(separator: ", "))
-            .font(.system(size: 11, weight: .semibold))
-            .foregroundStyle(sub)
-            // N59: two lines, never "Englefield Green, U…" (Oliver 5 Dec)
-            .lineLimit(2).minimumScaleFactor(0.8)
-            .fixedSize(horizontal: false, vertical: true)
+          // city, country ("Bangkok, Thailand"), or the city alone where both don't fit on the line
+          Fit([h.location, h.country].filter { !$0.isEmpty }.joined(separator: ", "), 11, .semibold, least: 0.9).foregroundStyle(sub)
         }
       } else {
         // N62 (Oliver 5 Dec): the score sat on the name's baseline and looked out of line. Now it's centred on the
@@ -1102,9 +1094,8 @@ struct PinnedHotelWidgetView: View {
             .shadow(color: .black.opacity(onPhoto ? 0.5 : 0), radius: 2)
             .fixedSize()
           VStack(alignment: .leading, spacing: 3) {
-            Text(h.name).font(.system(size: 14, weight: .black)).foregroundStyle(ink).lineLimit(2).minimumScaleFactor(0.7)
-            Text([h.location, h.country].filter { !$0.isEmpty }.joined(separator: ", "))
-              .font(.system(size: 11, weight: .semibold)).foregroundStyle(sub).lineLimit(2).minimumScaleFactor(0.7)
+            Fit(h.name, 14, .black, lines: 2, least: 0.7).foregroundStyle(ink)
+            Fit([h.location, h.country].filter { !$0.isEmpty }.joined(separator: ", "), 11, .semibold, lines: 2, least: 0.7).foregroundStyle(sub)
           }
         }
         reasonLine(h)
@@ -1148,6 +1139,8 @@ struct PinnedHotelWidget: Widget {
     .configurationDisplayName("Hotel Score")
     .description("See a hotel's StayOdds score and why: guests, critics and our own stay. Choose Photo, Light, Dark or Minimal.")
     .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
+    // the padding inside is the margin: with the system's as well, names had 81 points of a 141 point widget
+    .contentMarginsDisabled()
     // CarPlay and StandBy strip widget backgrounds unless told not to: keep the hotel artwork
     .containerBackgroundRemovable(false)
   }
@@ -1188,7 +1181,7 @@ struct ShortlistWatchlistView: View {
       VStack(alignment: .leading, spacing: 1) {
         Text("STAYODDS WATCHLIST").font(.system(size: 11, weight: .heavy))
         ForEach(Array(entry.hotels.prefix(2))) { h in
-          Text("\(h.name) \(pct(h.stayOdds))").font(.system(size: 12, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
+          Fit(h.name, 12, .bold, tail: " \(pct(h.stayOdds))").frame(maxWidth: .infinity, alignment: .leading)
         }
       }
       .containerBackground(for: .widget) { Color.clear }
@@ -1215,8 +1208,7 @@ struct ShortlistWatchlistView: View {
           VStack(alignment: .leading, spacing: 3) {
             BrandLogoChip(logoKey: h.logoKey, height: 18)
             // two lines in its column rather than "Capella Bang…" (Oliver: no truncation)
-            Text(h.name).font(.system(size: 12, weight: .heavy)).foregroundStyle(.white)
-              .lineLimit(2).fixedSize(horizontal: false, vertical: true)
+            Fit(h.name, 12, .heavy, lines: 2).foregroundStyle(.white)
             Text(h.stayOdds.map { "\($0)%" } ?? "—")
               .font(.system(size: 18, weight: .black, design: .rounded))
               .foregroundStyle(Brand.amber)
@@ -1244,8 +1236,7 @@ struct ShortlistWatchlistView: View {
       ForEach(Array(entry.hotels.prefix(3))) { h in
         HStack(alignment: .firstTextBaseline, spacing: 4) {
           // full names over up to two lines, never "Capella Bang…" (Oliver: no truncation)
-          Text(h.name).font(.system(size: 11, weight: .bold)).foregroundStyle(.white)
-            .lineLimit(3).minimumScaleFactor(0.85).fixedSize(horizontal: false, vertical: true)
+          Fit(h.name, 11, .bold, lines: 2, least: 0.88).foregroundStyle(.white)
           Spacer(minLength: 2)
           Text(h.stayOdds.map { "\($0)%" } ?? "—")
             .font(.system(size: 11, weight: .black, design: .rounded))
@@ -1264,8 +1255,12 @@ struct ShortlistWatchlistView: View {
     .widgetURL(URL(string: "stayodds://compare"))
   }
 
-  private var fullBody: some View {
-    let limit = family == .systemLarge ? 5 : 3
+  /// as many whole rows as the height takes
+  @ViewBuilder private var fullBody: some View {
+    if family == .systemLarge { ViewThatFits(in: .vertical) { fullBody(5); fullBody(4); fullBody(3) } } else { fullBody(3) }
+  }
+
+  private func fullBody(_ limit: Int) -> some View {
     let large = family == .systemLarge
     return VStack(alignment: .leading, spacing: 8) {
       HStack {
@@ -1285,11 +1280,10 @@ struct ShortlistWatchlistView: View {
               // one line if it fits, else two smaller lines, never "The St. Regis…"
               ViewThatFits(in: .horizontal) {
                 Text(h.name).font(.system(size: large ? 14 : 12.5, weight: .bold)).lineLimit(1).fixedSize()
-                Text(h.name).font(.system(size: large ? 12.5 : 11, weight: .bold)).lineLimit(large ? 2 : 3).minimumScaleFactor(0.85)
-                  .fixedSize(horizontal: false, vertical: true)
+                Fit(h.name, large ? 12.5 : 11, .bold, lines: large ? 2 : 3, least: 0.85)
               }
               .foregroundStyle(.white)
-              Text(h.country).font(.system(size: large ? 12 : 11, weight: .medium)).foregroundStyle(.white.opacity(0.8)).lineLimit(1).minimumScaleFactor(0.7)
+              Fit(h.country, large ? 12 : 11, .medium, least: 0.7).foregroundStyle(.white.opacity(0.8))
             }
             .layoutPriority(1)
             Spacer(minLength: 4)
@@ -1336,6 +1330,8 @@ struct ShortlistWatchlistWidget: Widget {
     .configurationDisplayName("Shortlist Watchlist")
     .description("Compare your top saved resorts side by side.")
     .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .accessoryRectangular])
+    // the padding inside is the margin: with the system's as well, names had 81 points of a 141 point widget
+    .contentMarginsDisabled()
     // CarPlay and StandBy strip widget backgrounds unless told not to: keep the hotel artwork
     .containerBackgroundRemovable(false)
   }
@@ -1386,15 +1382,19 @@ struct LatestFilmedView: View {
       Text("NEW FILM").font(.system(size: 11, weight: .heavy)).tracking(0.4).foregroundStyle(.white)
         .padding(.horizontal, 6).padding(.vertical, 2)
         .background(Capsule().fill(Brand.coral))
-      // never "Is This Bingin's…" (Oliver: no truncation): the whole title if it fits, else the part before
-      // " | " (YouTube titles end in "| Hotel name"), else that part a size smaller
-      let shortTitle = f.title.components(separatedBy: " | ").first ?? f.title
+      // never "Is This Bingin's…": the whole title if it fits, else the part before " | ", else before the colon; and a
+      // title's own dots become a comma ("Luxury Marriott... Worth £300?")
+      let full = f.title.replacingOccurrences(of: "…", with: "...").replacingOccurrences(of: "... ", with: ", ").replacingOccurrences(of: "...", with: "")
+      let part = full.components(separatedBy: " | ").first ?? full
+      let short = part.components(separatedBy: ": ").first ?? part
       ViewThatFits(in: .vertical) {
-        filmTitle(f.title, size: 14)
-        filmTitle(shortTitle, size: 14)
-        filmTitle(shortTitle, size: 12)
+        filmTitle(full, size: 14)
+        filmTitle(part, size: 14)
+        filmTitle(part, size: 12)
+        filmTitle(short, size: 14)
+        filmTitle(short, size: 12)
+        filmTitle(FitWords.shorter(short).first { $0.count <= 34 } ?? short, size: 12)
       }
-      .layoutPriority(1)
       HStack(spacing: 4) {
         Image(systemName: "play.circle.fill").font(.system(size: 12)).foregroundStyle(Brand.coral)
         ViewThatFits(in: .horizontal) {
@@ -1423,6 +1423,8 @@ struct LatestFilmedWidget: Widget {
     .configurationDisplayName("Latest Filmed Review")
     .description("Watch the newest Uncharted Itinerary hotel review.")
     .supportedFamilies([.systemSmall, .systemMedium])
+    // the padding inside is the margin: with the system's as well, names had 81 points of a 141 point widget
+    .contentMarginsDisabled()
     // CarPlay and StandBy strip widget backgrounds unless told not to: keep the hotel artwork
     .containerBackgroundRemovable(false)
   }
@@ -1457,8 +1459,8 @@ struct HeadToHeadView: View {
       let aWins = (pair.a.stayOdds ?? 0) >= (pair.b.stayOdds ?? 0)
       VStack(alignment: .leading, spacing: 1) {
         Text("HEAD-TO-HEAD").font(.system(size: 11, weight: .heavy))
-        Text("\(pair.a.name) \(pct(pair.a.stayOdds))\(aWins ? " ✓" : "")").font(.system(size: 12, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
-        Text("\(pair.b.name) \(pct(pair.b.stayOdds))\(aWins ? "" : " ✓")").font(.system(size: 12, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
+        Fit(pair.a.name, 12, .bold, tail: " \(pct(pair.a.stayOdds))\(aWins ? " ✓" : "")").frame(maxWidth: .infinity, alignment: .leading)
+        Fit(pair.b.name, 12, .bold, tail: " \(pct(pair.b.stayOdds))\(aWins ? "" : " ✓")").frame(maxWidth: .infinity, alignment: .leading)
       }
       .containerBackground(for: .widget) { Color.clear }
       .widgetURL(URL(string: "stayodds://compare"))
@@ -1482,12 +1484,11 @@ struct HeadToHeadView: View {
       }
       Spacer(minLength: 0)
       Text(pct(win.stayOdds)).font(.system(size: 24, weight: .black, design: .rounded)).foregroundStyle(Brand.apricot)
-      Text(win.name).font(.system(size: 11.5, weight: .black)).foregroundStyle(.white).lineLimit(2).minimumScaleFactor(0.8)
+      Fit(win.name, 11.5, .black, lines: 2).foregroundStyle(.white)
       HStack(alignment: .firstTextBaseline, spacing: 4) {
         Text("VS").font(.system(size: 11, weight: .black)).foregroundStyle(.white.opacity(0.75))
         // name and score in full over two lines, never "The St. Regis Bali Resort…" with the score lost
-        Text("\(lose.name) \(pct(lose.stayOdds))").font(.system(size: 11, weight: .bold)).foregroundStyle(.white.opacity(0.85))
-          .lineLimit(2).minimumScaleFactor(0.85).fixedSize(horizontal: false, vertical: true)
+        Fit(lose.name, 11, .bold, lines: 2, least: 0.88, tail: " \(pct(lose.stayOdds))").foregroundStyle(.white.opacity(0.85))
       }
       if lead > 0 {
         Text("+\(lead) pts ahead").font(.system(size: 12, weight: .black)).foregroundStyle(Brand.apricot)
@@ -1518,6 +1519,8 @@ struct HeadToHeadView: View {
           .frame(width: 34, height: 34)
           .background(Brand.espresso, in: Circle())
           .overlay(Circle().stroke(Color.white.opacity(0.6), lineWidth: 1))
+          // above the middle: on the smallest iPhones it sat on the second hotel's score
+          .offset(y: -16)
       )
       .containerBackground(for: .widget) { Brand.espresso }
       .widgetURL(URL(string: "stayodds://compare"))
@@ -1544,11 +1547,8 @@ struct HeadToHeadView: View {
         .font(.system(size: 26, weight: .black, design: .rounded))
         .foregroundStyle(winner ? Brand.apricot : .white)
         .minimumScaleFactor(0.7)
-      Text(h.name)
-        .font(.system(size: 12, weight: .black))
+      Fit(h.name, 12, .black, lines: 2)
         .foregroundStyle(.white)
-        .lineLimit(2)
-        .minimumScaleFactor(0.8)
         .multilineTextAlignment(.leading)
       if winner && lead > 0 {
         Text("+\(lead) pts ahead").font(.system(size: 12, weight: .black)).foregroundStyle(Brand.apricot)
@@ -1568,13 +1568,367 @@ struct HeadToHeadView: View {
 struct HeadToHeadWidget: Widget {
   let kind = "HeadToHeadWidget"
   var body: some WidgetConfiguration {
-    AppIntentConfiguration(kind: kind, intent: CompareHotelsIntent.self, provider: ScopedProvider<HeadToHeadProvider, CompareHotelsIntent>(base: HeadToHeadProvider())) { entry in
+    AppIntentConfiguration(kind: kind, intent: CompareWidgetIntent.self, provider: ScopedProvider<HeadToHeadProvider, CompareWidgetIntent>(base: HeadToHeadProvider())) { entry in
       HeadToHeadView(entry: entry)
     }
     .configurationDisplayName("Head-to-Head")
     .description("See the two hotels you last compared and which one scores higher.")
     .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular])
     // CarPlay and StandBy strip widget backgrounds unless told not to: keep the hotel artwork
+    .containerBackgroundRemovable(false)
+    .contentMarginsDisabled()
+  }
+}
+
+// MARK: - N215 Comparison map (Oliver 24 Dec 2026: "Could we make a widget out of this as well?")
+//
+// The Compare page's satellite map on the Home Screen: both hotels' logos and scores where they really are, how far
+// apart they are and which is closest to the airport. Apple's map is drawn once by MKMapSnapshotter in the timeline,
+// kept in the app group, and never zooms or moves. My Widget uses the same map for its "map" look.
+
+struct WidgetMapPicture {
+  let image: UIImage
+  /// where each pin's hotel is on the picture, in points, in the order of the pins
+  let points: [CGPoint]
+}
+
+private enum MapPlate {
+  static func isPale(_ key: String?, _ img: UIImage) -> Bool { SharedArtwork.isPaleLogo(key, img) }
+  static func logoHeight(_ small: Bool) -> CGFloat { small ? 11 : 15 }
+  static func logoWidth(_ img: UIImage, small: Bool) -> CGFloat {
+    let a = img.size.height > 0 ? img.size.width / img.size.height : 3
+    return min(logoHeight(small) * a, small ? 58 : 84)
+  }
+  /// the plate as MapPlateView lays it out, so the map can keep two of them apart
+  static func size(_ p: WidgetMapPin, small: Bool) -> CGSize {
+    let score: CGFloat = p.score == nil ? 0 : (small ? 29 : 39)
+    let mark = SharedArtwork.logo(p.logoKey).map { logoWidth($0, small: small) + (isPale(p.logoKey, $0) ? 7 : 0) } ?? min(small ? 66 : 96, CGFloat(p.name.count) * (small ? 5.6 : 6.8))
+    return CGSize(width: mark + score + (small ? 12 : 16) + (score > 0 ? 4 : 0), height: small ? 23 : 30)
+  }
+  static let tip: CGFloat = 5
+
+  /// a plate that would cover another stands higher on a stem; the southern hotel keeps its place
+  static func lifts(_ pins: [WidgetMapPin], at pts: [CGPoint], small: Bool) -> [CGFloat] {
+    var out = [CGFloat](repeating: 0, count: pins.count)
+    var set: [(p: CGPoint, s: CGSize, l: CGFloat)] = []
+    for i in pins.indices.sorted(by: { pts[$0].y > pts[$1].y }) {
+      let s = size(pins[i], small: small)
+      var l: CGFloat = 0
+      for o in set.sorted(by: { $0.p.y - $0.l > $1.p.y - $1.l }) {
+        let top = o.p.y - o.l - o.s.height - tip
+        if abs(o.p.x - pts[i].x) < (o.s.width + s.width) / 2 + 5, pts[i].y - l > top - 4, pts[i].y - l - s.height - tip < o.p.y - o.l + 4 {
+          l = pts[i].y - (top - 4)
+        }
+      }
+      out[i] = l
+      set.append((pts[i], s, l))
+    }
+    return out
+  }
+}
+
+enum WidgetMapMaker {
+  private struct Saved: Codable { let x: [Double]; let y: [Double] }
+
+  private static func folder() -> URL? {
+    guard let base = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: stayOddsAppGroup) else { return nil }
+    let d = base.appendingPathComponent("widget-maps", isDirectory: true)
+    try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
+    return d
+  }
+
+  /// the part of the world that fits every hotel with room for its whole plate, clear of the edges
+  static func rect(_ pins: [WidgetMapPin], size: CGSize, small: Bool) -> MKMapRect {
+    let world = MKMapSize.world.width
+    var pts = pins.map { MKMapPoint(CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lng)) }
+    // hotels either side of the date line: go the short way round
+    if let lo = pts.map(\.x).min(), let hi = pts.map(\.x).max(), hi - lo > world / 2 { pts = pts.map { $0.x < world / 2 ? MKMapPoint(x: $0.x + world, y: $0.y) : $0 } }
+    let sizes = pins.map { MapPlate.size($0, small: small) }
+    let side = max(14, (sizes.map(\.width).max() ?? 60) / 2 + 5)
+    let minX = pts.map(\.x).min()!, maxX = pts.map(\.x).max()!, minY = pts.map(\.y).min()!, maxY = pts.map(\.y).max()!
+    // never closer than about 1.6 m a point: a street or two around the hotel
+    let perMetre = MKMapPointsPerMeterAtLatitude(pins[0].lat)
+    func fit(_ up: CGFloat) -> (k: Double, r: MKMapRect) {
+      let top = Double((sizes.map(\.height).max() ?? 30) + MapPlate.tip + 6 + up), foot = 18.0
+      let w = max(20, Double(size.width - side * 2)), h = max(16, Double(size.height) - top - foot)
+      let k = min(max((maxX - minX) / w, (maxY - minY) / h, 1.6 * perMetre), world / Double(max(size.width, size.height)))
+      let cx = (minX + maxX) / 2, cy = (minY + maxY) / 2
+      // the middle of the free part of the picture sits over the middle of the hotels
+      let y0 = cy - k * (top + h / 2)
+      return (k, MKMapRect(x: cx - k * Double(size.width) / 2, y: y0, width: k * Double(size.width), height: k * Double(size.height)))
+    }
+    let first = fit(0)
+    let on = pts.map { CGPoint(x: ($0.x - first.r.minX) / first.k, y: ($0.y - first.r.minY) / first.k) }
+    let up = MapPlate.lifts(pins, at: on, small: small).max() ?? 0
+    return up > 0 ? fit(min(up, size.height * 0.3)).r : first.r
+  }
+
+  static func picture(_ pins: [WidgetMapPin], size: CGSize, small: Bool) async -> WidgetMapPicture? {
+    guard !pins.isEmpty, size.width > 40, size.height > 40 else { return nil }
+    let key = "v1_\(Int(size.width))x\(Int(size.height))_" + pins.map { "\($0.id)_\(Int($0.lat * 10000))_\(Int($0.lng * 10000))" }.joined(separator: "_")
+    var hash: UInt64 = 5381
+    for b in key.utf8 { hash = hash &* 33 &+ UInt64(b) }
+    let file = folder()?.appendingPathComponent("m\(hash).jpg"), side = folder()?.appendingPathComponent("m\(hash).json")
+    if let file, let side, let d = try? Data(contentsOf: file), let raw = UIImage(data: d), let cg = raw.cgImage, let j = try? Data(contentsOf: side),
+       let p = try? JSONDecoder().decode(Saved.self, from: j), p.x.count == pins.count, p.y.count == pins.count {
+      // a saved picture comes back at one dot a point: give it its size again, or every pin lands in the wrong place
+      let img = UIImage(cgImage: cg, scale: CGFloat(cg.width) / size.width, orientation: .up)
+      return WidgetMapPicture(image: img, points: zip(p.x, p.y).map { CGPoint(x: $0, y: $1) })
+    }
+    let o = MKMapSnapshotter.Options()
+    o.size = size
+    o.mapRect = rect(pins, size: size, small: small)
+    let c = MKHybridMapConfiguration(elevationStyle: .flat)
+    c.pointOfInterestFilter = .excludingAll // the two hotels are the only things marked
+    o.preferredConfiguration = c
+    o.traitCollection = UITraitCollection(displayScale: size.width > 400 ? 2 : 3)
+    guard let snap = try? await MKMapSnapshotter(options: o).start() else { return nil }
+    let pts = pins.map { snap.point(for: CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lng)) }
+    if let file, let side, let jpg = snap.image.jpegData(compressionQuality: 0.88), let j = try? JSONEncoder().encode(Saved(x: pts.map { Double($0.x) }, y: pts.map { Double($0.y) })) {
+      // a handful of maps at most: the oldest go first
+      if let dir = folder(), let all = try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: [.contentModificationDateKey]), all.count > 40 {
+        func when(_ u: URL) -> Date { (try? u.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast }
+        for u in all.sorted(by: { when($0) < when($1) }).prefix(all.count - 30) { try? FileManager.default.removeItem(at: u) }
+      }
+      try? jpg.write(to: file)
+      try? j.write(to: side)
+    }
+    return WidgetMapPicture(image: snap.image, points: pts)
+  }
+}
+
+/// A hotel's logo and score on a white plate whose tip is on the hotel
+private struct MapPlateView: View {
+  let pin: WidgetMapPin
+  let best: Bool
+  let small: Bool
+  let lift: CGFloat
+  @Environment(\.widgetRenderingMode) private var mode
+
+  private var plate: some View {
+    let tinted = mode != .fullColor
+    return HStack(spacing: 4) {
+      if let img = SharedArtwork.logo(pin.logoKey) {
+        Image(uiImage: img).resizable().interpolation(.high).keepColoursWhenTinted().scaledToFit()
+          .frame(width: MapPlate.logoWidth(img, small: small), height: MapPlate.logoHeight(small))
+          .padding(.horizontal, MapPlate.isPale(pin.logoKey, img) ? 3.5 : 0)
+          .padding(.vertical, 2)
+          .background {
+            if !tinted, MapPlate.isPale(pin.logoKey, img) { RoundedRectangle(cornerRadius: 4, style: .continuous).fill(Brand.espresso) }
+          }
+      } else {
+        Fit(pin.name, small ? 11 : 12.5, .black, lines: 2, least: 0.7).foregroundStyle(tinted ? .white : .black).frame(maxWidth: small ? 66 : 96)
+      }
+      if let v = pin.score {
+        Text("\(v)%").font(.system(size: small ? 12.5 : 16.5, weight: .black, design: .rounded))
+          .foregroundStyle(tinted ? .white : best ? Brand.coral : Color(red: 0.42, green: 0.36, blue: 0.31)).fixedSize()
+      }
+    }
+    .padding(.horizontal, small ? 6 : 8)
+    .frame(height: small ? 23 : 30)
+    .background(RoundedRectangle(cornerRadius: small ? 7 : 9, style: .continuous).fill(tinted ? Color.black.opacity(0.7) : .white))
+  }
+
+  var body: some View {
+    VStack(spacing: 0) {
+      plate
+      MapTip().fill(mode != .fullColor ? Color.black.opacity(0.7) : .white).frame(width: 10, height: MapPlate.tip)
+      if lift > 0 { Capsule().fill(.white).frame(width: 2.5, height: lift + 2).padding(.top, -2) }
+    }
+    .shadow(color: .black.opacity(0.35), radius: 2.5, y: 1)
+    .fixedSize()
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(pin.score.map { "\(pin.name), \($0) percent" } ?? pin.name)
+  }
+}
+
+private struct MapTip: Shape {
+  func path(in r: CGRect) -> Path {
+    Path { p in p.move(to: CGPoint(x: r.minX, y: r.minY)); p.addLine(to: CGPoint(x: r.maxX, y: r.minY)); p.addLine(to: CGPoint(x: r.midX, y: r.maxY)); p.closeSubpath() }
+  }
+}
+
+/// The satellite picture with every hotel's plate standing on it
+private struct WidgetMapView: View {
+  let map: WidgetMapPicture
+  let pins: [WidgetMapPin]
+  let small: Bool
+
+  var body: some View {
+    let lifts = MapPlate.lifts(pins, at: map.points, small: small)
+    let top = pins.compactMap(\.score).max()
+    GeometryReader { g in
+      // the picture was made for this size; if the system gives a slightly different one, the plates follow it
+      let s = max(g.size.width / max(map.image.size.width, 1), g.size.height / max(map.image.size.height, 1))
+      let dx = (g.size.width - map.image.size.width * s) / 2, dy = (g.size.height - map.image.size.height * s) / 2
+      ZStack(alignment: .topLeading) {
+        Image(uiImage: map.image).resizable().keepColoursWhenTinted()
+          .frame(width: map.image.size.width * s, height: map.image.size.height * s).offset(x: dx, y: dy)
+        ForEach(Array(pins.enumerated()).sorted { map.points[$0.offset].y < map.points[$1.offset].y }, id: \.element.id) { i, p in
+          let h = (small ? 23 : 30) + MapPlate.tip + lifts[i]
+          MapPlateView(pin: p, best: p.score == top, small: small, lift: lifts[i])
+            .position(x: dx + map.points[i].x * s, y: dy + map.points[i].y * s - h / 2)
+        }
+      }
+      .frame(width: g.size.width, height: g.size.height, alignment: .topLeading)
+      .clipped()
+    }
+  }
+}
+
+/// How tall the dark panel under the map is; the map picture is made for what is left
+private enum MapPanel {
+  static func height(_ f: WidgetFamily, total: CGFloat) -> CGFloat {
+    switch f {
+    case .systemSmall: return 60
+    case .systemMedium: return 54
+    case .systemLarge: return 92
+    default: return 100
+    }
+  }
+  static func mapSize(_ f: WidgetFamily, _ display: CGSize) -> CGSize { CGSize(width: display.width, height: display.height - height(f, total: display.height)) }
+}
+
+struct CompareMapEntry: TimelineEntry {
+  let date: Date
+  let pair: WidgetCompareSnapshot?
+  var map: WidgetMapPicture? = nil
+  var miles = false
+  var pins: [WidgetMapPin] = []
+}
+
+@available(iOS 17.0, *)
+struct CompareMapProvider: AppIntentTimelineProvider {
+  /// the widget gallery, before the app has any comparison of your own
+  private static let sample = WidgetCompareSnapshot(
+    a: WidgetHotelSnapshot(id: "bulgari-resort-bali", name: "Bulgari Resort Bali", location: "Uluwatu", country: "Indonesia", stayOdds: 93, guestScore: nil, criticScore: nil, gapDelta: nil, gapLabel: nil, awardLabel: nil, deepLink: "stayodds://compare", regionKey: "bali", logoKey: "logo_bulgari_hotels", lat: -8.8428662, lng: 115.1219814),
+    b: WidgetHotelSnapshot(id: "the-ungasan-bali", name: "The Ungasan", location: "Uluwatu", country: "Indonesia", stayOdds: 91, guestScore: nil, criticScore: nil, gapDelta: nil, gapLabel: nil, awardLabel: nil, deepLink: "stayodds://compare", regionKey: "bali", logoKey: "logo_h_the_ungasan_bali", lat: -8.8462653, lng: 115.1495677))
+
+  private func entry(_ c: CompareWidgetIntent, _ context: Context) async -> CompareMapEntry {
+    let snap = SnapshotStore.$scope.withValue(c.widgetScope) { SnapshotStore.loadIfSynced() }
+    let pair = snap?.compare ?? (context.isPreview ? Self.sample : nil)
+    let pins = pair?.pins ?? []
+    let map = pins.isEmpty || Extras.isAccessory(context.family) ? nil
+      : await WidgetMapMaker.picture(pins, size: MapPanel.mapSize(context.family, context.displaySize), small: context.family == .systemSmall)
+    return CompareMapEntry(date: Date(), pair: pair, map: map, miles: snap?.miles ?? (Locale.current.measurementSystem != .metric), pins: pins)
+  }
+  func placeholder(in context: Context) -> CompareMapEntry { CompareMapEntry(date: Date(), pair: Self.sample) }
+  func snapshot(for configuration: CompareWidgetIntent, in context: Context) async -> CompareMapEntry { await entry(configuration, context) }
+  func timeline(for configuration: CompareWidgetIntent, in context: Context) async -> Timeline<CompareMapEntry> {
+    let e = await entry(configuration, context)
+    // no picture yet (offline): try again in a quarter of an hour, else twice a day is plenty, the map doesn't change
+    return Timeline(entries: [e], policy: .after(Date().addingTimeInterval(e.map == nil && !e.pins.isEmpty ? 900 : 12 * 3600)))
+  }
+}
+
+struct CompareMapView: View {
+  @Environment(\.widgetFamily) var family
+  let entry: CompareMapEntry
+
+  var body: some View {
+    if let map = entry.map, let pair = entry.pair {
+      GeometryReader { g in
+        VStack(spacing: 0) {
+          WidgetMapView(map: map, pins: entry.pins, small: family == .systemSmall)
+            .frame(height: g.size.height - MapPanel.height(family, total: g.size.height))
+          panel(pair).frame(height: MapPanel.height(family, total: g.size.height))
+        }
+      }
+      .containerBackground(for: .widget) { Brand.espresso }
+      .widgetURL(URL(string: "stayodds://compare"))
+    } else {
+      // no map yet (offline, or a hotel without a position): the two photos, as Head-to-Head draws them
+      HeadToHeadView(entry: HeadToHeadEntry(date: entry.date, pair: entry.pair))
+    }
+  }
+
+  private func short(_ id: String) -> String { entry.pins.first { $0.id == id }?.name ?? "" }
+
+  @ViewBuilder private func panel(_ pair: WidgetCompareSnapshot) -> some View {
+    let far = pair.apart(miles: entry.miles) ?? ""
+    switch family {
+    case .systemSmall:
+      VStack(alignment: .leading, spacing: 1) {
+        Text("\(far) apart").font(.system(size: 15, weight: .black, design: .rounded)).foregroundStyle(.white)
+        if let c = pair.closest {
+          Text(c.label.lowercased().hasPrefix("short") ? "Shorter flight:" : "Nearer the airport:").font(.system(size: 11, weight: .semibold)).foregroundStyle(.white.opacity(0.75)).fixedSize()
+          Fit(short(c.id), 12, .black, least: 0.85).foregroundStyle(Brand.apricot)
+        } else if let w = lead(pair) {
+          Text("Leads by \(w.by.replacingOccurrences(of: " ahead", with: "")):").font(.system(size: 11, weight: .semibold)).foregroundStyle(.white.opacity(0.75)).fixedSize()
+          Fit(w.name, 12, .black, least: 0.85).foregroundStyle(Brand.apricot)
+        }
+      }
+      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading).padding(.horizontal, 13)
+    case .systemMedium:
+      HStack(spacing: 12) {
+        VStack(alignment: .leading, spacing: 0) {
+          Text(far).font(.system(size: 19, weight: .black, design: .rounded)).foregroundStyle(.white)
+          Text("apart").font(.system(size: 11, weight: .bold)).foregroundStyle(.white.opacity(0.7))
+        }
+        .fixedSize()
+        if let c = pair.closest {
+          Rectangle().fill(.white.opacity(0.18)).frame(width: 1, height: 26)
+          VStack(alignment: .leading, spacing: 1) {
+            Fit(short(c.id), 14, .black, least: 0.75).foregroundStyle(.white)
+            Fit("\(c.label), \(c.detail)", 11.5, .bold, least: 0.75).foregroundStyle(Brand.apricot)
+          }
+        } else if let w = lead(pair) {
+          Rectangle().fill(.white.opacity(0.18)).frame(width: 1, height: 26)
+          VStack(alignment: .leading, spacing: 1) {
+            Fit(w.name, 14, .black, least: 0.75).foregroundStyle(.white)
+            Fit("StayOdds winner, \(w.by)", 11.5, .bold, least: 0.75).foregroundStyle(Brand.apricot)
+          }
+        }
+        Spacer(minLength: 0)
+      }
+      .frame(maxHeight: .infinity).padding(.horizontal, 16)
+    default:
+      HStack(alignment: .center, spacing: 14) {
+        // only as wide as the number, so both hotel names get the room to show whole
+        block("arrow.left.arrow.right", "Apart", far, nil).fixedSize(horizontal: true, vertical: false)
+        if let c = pair.closest { block("airplane", c.label, short(c.id), c.detail) }
+        winner(pair)
+      }
+      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading).padding(.horizontal, 16)
+    }
+  }
+
+  /// the higher score, for a pair chosen on the widget itself (the app works out the airport only for the last pair)
+  private func lead(_ pair: WidgetCompareSnapshot) -> (name: String, by: String)? {
+    let a = pair.a.stayOdds ?? 0, b = pair.b.stayOdds ?? 0
+    guard a != b else { return nil }
+    return (short(a > b ? pair.a.id : pair.b.id), "\(abs(a - b)) \(abs(a - b) == 1 ? "point" : "points") ahead")
+  }
+
+  @ViewBuilder private func winner(_ pair: WidgetCompareSnapshot) -> some View {
+    let a = pair.a.stayOdds ?? 0, b = pair.b.stayOdds ?? 0
+    if a != b { block("star.fill", "StayOdds winner", short(a > b ? pair.a.id : pair.b.id), "+\(abs(a - b)) \(abs(a - b) == 1 ? "point" : "points")") }
+    else if a > 0 { block("star.fill", "StayOdds", "Both \(a)%", "Level") }
+  }
+
+  private func block(_ symbol: String, _ label: String, _ value: String, _ detail: String?) -> some View {
+    VStack(alignment: .leading, spacing: 2) {
+      HStack(alignment: .firstTextBaseline, spacing: 4) {
+        Image(systemName: symbol).font(.system(size: 11, weight: .bold)).foregroundStyle(Brand.apricot)
+        Fit(label, 11.5, .bold, least: 0.85).foregroundStyle(.white.opacity(0.75))
+      }
+      Fit(value, 16, .black, lines: 2, least: 0.7).foregroundStyle(.white)
+      if let detail { Fit(detail, 12.5, .heavy).foregroundStyle(Brand.apricot) }
+    }
+    .frame(maxWidth: .infinity, alignment: .topLeading)
+  }
+}
+
+@available(iOS 17.0, *)
+struct CompareMapWidget: Widget {
+  let kind = "CompareMapWidget"
+  var body: some WidgetConfiguration {
+    AppIntentConfiguration(kind: kind, intent: CompareWidgetIntent.self, provider: CompareMapProvider()) { entry in
+      CompareMapView(entry: entry)
+    }
+    .configurationDisplayName("Comparison map")
+    .description("See two hotels on a satellite map: where each one is, how far apart, and which is closest to the airport.")
+    .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .systemExtraLarge])
     .containerBackgroundRemovable(false)
     .contentMarginsDisabled()
   }
@@ -1645,7 +1999,7 @@ struct NextLegView: View {
         case .accessoryRectangular:
           VStack(alignment: .leading, spacing: 1) {
             Label(leg.modeLabel.uppercased(), systemImage: leg.symbolName).font(.system(size: 11, weight: .heavy))
-            Text(legLine(leg)).font(.system(size: 13, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
+            Fit(legLine(leg), 13, .bold, least: 0.7)
             if let d = leg.departureDate, d > entry.date {
               LegWhen(to: d, now: entry.date).font(.system(size: 11, weight: .semibold))
             } else {
@@ -1675,12 +2029,10 @@ struct NextLegView: View {
             Spacer(minLength: 0)
             HStack(alignment: .center, spacing: 8) {
               VStack(alignment: .leading, spacing: 1) {
-                Text([leg.flightCode == leg.modeLabel ? leg.modeLabel : leg.flightCode, leg.dateLabel].compactMap { $0 }.joined(separator: " · ").uppercased())
-                  .font(.system(size: 11, weight: .heavy)).foregroundStyle(CPlus.amber).lineLimit(1).minimumScaleFactor(0.7)
-                Text(leg.route).font(.system(size: family == .systemSmall ? 17 : 22, weight: .black)).foregroundStyle(.white)
-                  .lineLimit(1).minimumScaleFactor(0.7)
+                Fit([leg.flightCode == leg.modeLabel ? leg.modeLabel : leg.flightCode, leg.dateLabel].compactMap { $0 }.joined(separator: " · ").uppercased(), 11, .heavy, least: 0.7).foregroundStyle(CPlus.amber)
+                Fit(leg.route, family == .systemSmall ? 17 : 22, .black, least: 0.7).foregroundStyle(.white)
                 if family != .systemSmall, let landing = leg.landingLine {
-                  Text(landing).font(.system(size: 11, weight: .semibold)).foregroundStyle(.white.opacity(0.85)).lineLimit(1).minimumScaleFactor(0.7)
+                  LandingFit(landing, 11, .semibold).foregroundStyle(.white.opacity(0.85))
                 }
               }
               if family != .systemSmall, let t = leg.departTime {
@@ -1722,7 +2074,7 @@ struct NextLegView: View {
         case .accessoryRectangular:
           VStack(alignment: .leading) {
             Text("STAYODDS").font(.system(size: 11, weight: .heavy))
-            Text("Add flights or transfers to your trip").font(.system(size: 12, weight: .semibold)).lineLimit(2).minimumScaleFactor(0.7)
+            Fit("Add flights or transfers to your trip", 12, .semibold, lines: 2, least: 0.7)
           }
         default:
           VStack(alignment: .leading, spacing: 6) {
@@ -1803,13 +2155,13 @@ struct TopPickView: View {
         .gaugeStyle(.accessoryCircularCapacity)
       case .accessoryRectangular:
         VStack(alignment: .leading, spacing: 1) {
-          Text("STAYODDS · TOP PICK").font(.system(size: 11, weight: .heavy))
-          Text(h?.name ?? "Shortlist a hotel").font(.system(size: 13, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
+          Text("STAYODDS · TOP PICK").font(.system(size: 11, weight: .heavy)).frame(maxWidth: .infinity, alignment: .leading)
+          Fit(h?.name ?? "Shortlist a hotel", 13, .bold, least: 0.7)
           Text([h?.stayOdds.map { "\($0)%" }, h?.guestScore.map { "Guests \($0)" }].compactMap { $0 }.joined(separator: " · "))
             .font(.system(size: 11, weight: .semibold))
         }
       case .accessoryInline:
-        Text(h.map { "\($0.name) \($0.stayOdds.map { "\($0)%" } ?? "")" } ?? "StayOdds top pick")
+        FitInline(h?.name ?? "StayOdds top pick", tail: h?.stayOdds.map { " \($0)%" } ?? "", plain: "Top pick")
       default:
         // StandBy and the Home Screen: the score, big
         VStack(alignment: .leading, spacing: 2) {
@@ -1818,8 +2170,9 @@ struct TopPickView: View {
           Text(pct(h?.stayOdds)).font(.system(size: 44, weight: .black, design: .rounded)).foregroundStyle(Brand.apricot)
             .minimumScaleFactor(0.6)
           // StandBy and CarPlay scale this small widget up: Apple asks for big, glanceable text there
-          Text(h?.name ?? "Shortlist a hotel").font(.system(size: 16, weight: .black)).foregroundStyle(.white).lineLimit(2).minimumScaleFactor(0.75)
+          Fit(h?.name ?? "Shortlist a hotel", 16, .black, lines: 2, least: 0.75).foregroundStyle(.white)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14)
       }
     }
@@ -1890,6 +2243,8 @@ struct NearMeEntry: TimelineEntry {
 private struct NearMeCatalogRow: Decodable {
   let id: String
   let n: String
+  /// the name as widgets write it (lib/widgetName.ts), only where it differs
+  let w: String?
   let l: String?
   let c: String?
   let s: Int?
@@ -1915,7 +2270,7 @@ struct NearMeProvider: TimelineProvider {
       guard let s = r.s, let a = r.a, let o = r.o else { return nil }
       let km = distanceKm(lat, lng, a, o)
       let place = [r.l, r.c].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ")
-      return NearMeHotel(id: r.id, name: r.n, place: place, score: s, km: km, lat: a, lng: o)
+      return NearMeHotel(id: r.id, name: r.w ?? r.n, place: place, score: s, km: km, lat: a, lng: o)
     }
     for radius in [25.0, 60.0, 150.0, 300.0, 500.0] {
       let inRange = all.filter { $0.km <= radius }
@@ -1989,27 +2344,7 @@ struct NearMeView: View {
   @Environment(\.widgetFamily) var family
   let entry: NearMeEntry
 
-  var body: some View {
-    let top = entry.hotels.first
-    Group {
-      switch family {
-      case .accessoryCircular:
-        Gauge(value: Double(top?.score ?? 0), in: 0...100) {
-          Image(systemName: "location.fill")
-        } currentValueLabel: {
-          Text(top.map { "\($0.score)" } ?? "—").font(.system(size: 15, weight: .black, design: .rounded))
-        }
-        .gaugeStyle(.accessoryCircularCapacity)
-      case .accessoryRectangular:
-        VStack(alignment: .leading, spacing: 1) {
-          Label("BEST NEAR YOU", systemImage: "location.fill").font(.system(size: 11, weight: .heavy))
-          Text(top?.name ?? "Open StayOdds").font(.system(size: 13, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
-          Text([top.map { "\($0.score)%" }, top.flatMap { kmLabel($0.km) }].compactMap { $0 }.joined(separator: " · "))
-            .font(.system(size: 11, weight: .semibold))
-        }
-      case .accessoryInline:
-        Label(top.map { "\($0.score)% \($0.name)" } ?? "Best near you", systemImage: "location.fill")
-      case .systemMedium, .systemLarge:
+  private func list(_ n: Int) -> some View {
         VStack(alignment: .leading, spacing: 6) {
           HStack(spacing: 5) {
             Image(systemName: entry.hasLocation || entry.hotels.isEmpty ? "location.fill" : "heart.fill")
@@ -2023,7 +2358,7 @@ struct NearMeView: View {
               .font(.system(size: 13, weight: .semibold)).foregroundStyle(.white)
             Spacer()
           } else {
-            ForEach(entry.hotels.prefix(3), id: \.id) { h in
+            ForEach(entry.hotels.prefix(n), id: \.id) { h in
               // N64 (Oliver 5 Dec): the directions button sat on top of the name. It now has its own place at the
               // end of the row, so the name stops before it (two links side by side, never one inside the other).
               HStack(spacing: 8) {
@@ -2035,8 +2370,7 @@ struct NearMeView: View {
                       .frame(width: 58, alignment: .leading)
                     // never under 11 pt: long names wrap to a second line, and a long place drops its country
                     VStack(alignment: .leading, spacing: 0) {
-                      Text(h.name).font(.system(size: 13, weight: .bold)).foregroundStyle(.white)
-                        .lineLimit(2).minimumScaleFactor(0.85).fixedSize(horizontal: false, vertical: true)
+                      Fit(h.name, 13, .bold, lines: 2, least: 0.85).foregroundStyle(.white)
                       ViewThatFits(in: .horizontal) {
                         Text([kmLabel(h.km), h.place].compactMap { $0 }.joined(separator: " · ")).lineLimit(1)
                         Text([kmLabel(h.km), h.place.components(separatedBy: ", ").first].compactMap { $0 }.joined(separator: " · ")).lineLimit(1)
@@ -2063,12 +2397,36 @@ struct NearMeView: View {
             }
             Spacer(minLength: 0)
             if !entry.hasLocation {
-              Text("Turn on location for hotels near you")
-                .font(.system(size: 11, weight: .semibold)).foregroundStyle(.white.opacity(0.8)).lineLimit(1).minimumScaleFactor(0.85)
+              Fit("Turn on location for hotels near you", 11, .semibold, least: 0.85).foregroundStyle(.white.opacity(0.8))
             }
           }
         }
         .padding(14)
+  }
+
+  var body: some View {
+    let top = entry.hotels.first
+    Group {
+      switch family {
+      case .accessoryCircular:
+        Gauge(value: Double(top?.score ?? 0), in: 0...100) {
+          Image(systemName: "location.fill")
+        } currentValueLabel: {
+          Text(top.map { "\($0.score)" } ?? "—").font(.system(size: 15, weight: .black, design: .rounded))
+        }
+        .gaugeStyle(.accessoryCircularCapacity)
+      case .accessoryRectangular:
+        VStack(alignment: .leading, spacing: 1) {
+          Label("BEST NEAR YOU", systemImage: "location.fill").font(.system(size: 11, weight: .heavy)).frame(maxWidth: .infinity, alignment: .leading)
+          Fit(top?.name ?? "Open StayOdds", 13, .bold, least: 0.7)
+          Text([top.map { "\($0.score)%" }, top.flatMap { kmLabel($0.km) }].compactMap { $0 }.joined(separator: " · "))
+            .font(.system(size: 11, weight: .semibold))
+        }
+      case .accessoryInline:
+        FitInline(top?.name ?? "Best near you", head: top.map { "\($0.score)% " } ?? "", symbol: "location.fill")
+      case .systemMedium, .systemLarge:
+        // three hotels when all three fit whole, else two
+        ViewThatFits(in: .vertical) { list(3); list(2) }
       default:
         // systemSmall: Home Screen, StandBy and CarPlay
         VStack(alignment: .leading, spacing: 2) {
@@ -2085,13 +2443,16 @@ struct NearMeView: View {
             .font(.system(size: 40, weight: .black, design: .rounded))
             .foregroundStyle(Brand.apricot)
             .minimumScaleFactor(0.6)
-          Text(top?.name ?? "Open StayOdds to find top hotels near you")
-            .font(.system(size: 16, weight: .black)).foregroundStyle(.white).lineLimit(2).minimumScaleFactor(0.75)
+          if let top {
+            Fit(top.name, 16, .black, lines: 2, least: 0.75).foregroundStyle(.white)
+          } else {
+            Fit("Open StayOdds to find top hotels near you", 14, .black, lines: 3, least: 0.8).foregroundStyle(.white)
+          }
           if let km = top.flatMap({ kmLabel($0.km) }) {
             Text(km).font(.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.8))
           } else if shortlist {
-            Text("Turn on location for hotels near you").font(.system(size: 11, weight: .semibold))
-              .foregroundStyle(.white.opacity(0.8)).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+            Fit("Turn on location for hotels near you", 11, .semibold, lines: 2)
+              .foregroundStyle(.white.opacity(0.8))
           }
         }
         .padding(14)
@@ -2199,13 +2560,14 @@ struct DriveHotelView: View {
         Text("\(odds)%").font(.system(size: 40, weight: .black, design: .rounded)).foregroundStyle(Brand.apricot)
           .minimumScaleFactor(0.6)
       }
-      Text(s?.name ?? "Add a trip in StayOdds").font(.system(size: 16, weight: .black)).foregroundStyle(.white).lineLimit(2).minimumScaleFactor(0.75)
+      Fit(s?.name ?? "Add a trip in StayOdds", 16, .black, lines: 2, least: 0.75).foregroundStyle(.white)
       HStack(spacing: 4) {
         Image(systemName: "arrow.triangle.turn.up.right.diamond.fill").font(.system(size: 11))
         Text(s == nil ? "Plan a trip" : (entry.lat == nil ? "Open trip" : "Drive there")).font(.system(size: 11, weight: .heavy))
       }
       .foregroundStyle(.white.opacity(0.9))
     }
+    .frame(maxWidth: .infinity, alignment: .leading)
     .padding(14)
     .photoWhenBackgroundRemoved(imageKey: s?.imageKey, regionKey: s?.regionKey)
     .containerBackground(for: .widget) {
@@ -2427,7 +2789,7 @@ private struct BoardHotel: View {
         if let img = SharedArtwork.logo(b.hotelLogoKey) {
           BareMark(image: img, height: logoHeight, maxWidthFactor: 4.5)
         } else if let n = b.hotelName {
-          Text(n).font(.system(size: 12, weight: .heavy)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.75)
+          Fit(n, 12, .heavy, least: 0.75).foregroundStyle(.white)
         }
         if let s = b.stayOdds {
           Text("\(s)%").font(.system(size: logoHeight * 0.95, weight: .black, design: .rounded)).foregroundStyle(Brand.apricot)
@@ -2456,7 +2818,12 @@ private struct BoardHero: View {
         Text(timerInterval: now...max(now, b.arriveDate), countsDown: true)
       case .before, .boarding:
         if b.departDate.timeIntervalSince(now) > 24 * 3600 {
-          LegWhen(to: b.departDate, now: now, bare: bare)
+          // the small one said "Flight in 196 da…": without the word when both don't fit
+          ViewThatFits(in: .horizontal) {
+            LegWhen(to: b.departDate, now: now, bare: bare).fixedSize()
+            LegWhen(to: b.departDate, now: now, bare: true).fixedSize()
+            LegWhen(to: b.departDate, now: now, bare: true)
+          }
         } else {
           Text(timerInterval: now...max(now, b.departDate), countsDown: true)
         }
@@ -2478,12 +2845,12 @@ private struct BoardCode: View {
   var body: some View {
     VStack(alignment: alignment, spacing: 0) {
       // a place name ("KOH CHANG") for a boat or car shrinks further than an airport code
-      Text(code).font(.system(size: code.count > 4 ? size * 0.7 : size, weight: .black)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.5)
+      Fit(code, code.count > 4 ? size * 0.7 : size, .black, least: 0.5).foregroundStyle(.white)
       HStack(spacing: 4) {
         if let w = was, !w.isEmpty {
           Text(w).font(.system(size: 11, weight: .bold)).strikethrough().foregroundStyle(BoardInk.sub)
         }
-        Text(time ?? "--:--").font(.system(size: size * 0.52, weight: .bold, design: .rounded)).monospacedDigit()
+        Text(time ?? "--:--").font(.system(size: max(13, size * 0.52), weight: .bold, design: .rounded)).monospacedDigit()
           .foregroundStyle(was == nil ? BoardInk.time : BoardInk.late)
       }
       .lineLimit(1).minimumScaleFactor(0.7)
@@ -2505,8 +2872,7 @@ struct FlightBoardView: View {
           Image(systemName: "airplane.departure").font(.system(size: 22, weight: .bold)).foregroundStyle(Brand.apricot)
           Spacer(minLength: 0)
           Text("Your flight board").font(.system(size: 17, weight: .black)).foregroundStyle(.white)
-          Text("Add a flight to a trip in StayOdds and it shows here, live.")
-            .font(.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.85)).lineLimit(3).minimumScaleFactor(0.8)
+          Fit("Add a flight to a trip in StayOdds and it shows here, live.", 12, .semibold, lines: 3).foregroundStyle(.white.opacity(0.85))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14)
@@ -2533,8 +2899,7 @@ struct FlightBoardView: View {
           Circle().fill(ink).frame(width: 7, height: 7)
           // N135: after landing the big word says Landed and the belt has its own tile, so the pill says how on time
           let pill = stage == .landed && b.cancelled != true ? b.statusText(.before) : b.statusText(stage)
-          Text(b.demo == true ? "Demo · \(pill)" : pill)
-            .font(.system(size: 12, weight: .heavy)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.75)
+          Fit(b.demo == true ? "Demo · \(pill)" : pill, 12, .heavy, least: 0.75).foregroundStyle(.white)
         }
         .padding(.horizontal, 8).padding(.vertical, 3)
         .background(Capsule().fill(Color.black.opacity(0.45)))
@@ -2559,6 +2924,23 @@ struct FlightBoardView: View {
     }
   }
 
+  private func factsRow(_ facts: [(String, String)], _ b: WidgetFlightBoard, _ size: CGFloat) -> some View {
+    HStack(spacing: 0) {
+      ForEach(Array(facts.enumerated()), id: \.offset) { i, f in
+        HStack(spacing: 5) {
+          if !f.0.isEmpty { Text(f.0).font(.system(size: 11, weight: .heavy)).foregroundStyle(BoardInk.sub) }
+          Text(f.1).font(.system(size: size, weight: .black, design: .rounded))
+            .foregroundStyle(f.0 == "BELT" && f.1 != "TBC" ? Brand.apricot : .white)
+        }
+        .fixedSize()
+        Spacer(minLength: 10)
+      }
+      if facts.isEmpty { Spacer(minLength: 0) }
+      // N135: the bar beside the facts ran into the hotel logo, and the arc above already shows the flight's progress
+      BoardHotel(b: b, logoHeight: size).fixedSize()
+    }
+  }
+
   private func medium(_ b: WidgetFlightBoard, _ stage: WidgetFlightBoard.Stage) -> some View {
     let ink = BoardInk.status(b)
     return VStack(alignment: .leading, spacing: 0) {
@@ -2567,30 +2949,27 @@ struct FlightBoardView: View {
       header(b, stage, compact: false)
       Spacer(minLength: 4)
       HStack(alignment: .bottom, spacing: 6) {
-        BoardCode(code: b.fromCode, time: b.departTime, was: b.departWas, size: 30)
+        BoardCode(code: b.fromCode, time: b.departTime, was: b.departWas, size: 26)
         VStack(spacing: 0) {
           BoardHero(b: b, stage: stage, now: entry.date, size: 30, bare: true, alignment: .center)
-          Text(heroCaption(b, stage)).font(.system(size: 12, weight: .semibold)).foregroundStyle(BoardInk.sub).lineLimit(1).minimumScaleFactor(0.8)
+          Fit(heroCaption(b, stage), 12, .semibold).foregroundStyle(BoardInk.sub)
         }
         .frame(maxWidth: .infinity)
-        BoardCode(code: b.toCode, time: b.arriveTime, was: b.arriveWas, size: 30, alignment: .trailing)
+        BoardCode(code: b.toCode, time: b.arriveTime, was: b.arriveWas, size: 26, alignment: .trailing)
       }
-      BoardTrack(progress: b.progress(at: entry.date), landed: stage == .landed, color: ink, symbol: b.symbolName)
-        .frame(height: 20)
-        .padding(.top, 5)
+      BoardTrack(progress: b.progress(at: entry.date), landed: stage == .landed, color: ink, symbol: b.symbolName, plane: 18, contained: true)
+        // the plane inside its own strip: half way it sat on "to Fuerteventura"
+        .frame(height: 25)
+        .padding(.top, 1)
       Spacer(minLength: 4)
-      HStack(spacing: 0) {
-        ForEach(Array(b.facts(stage).enumerated()), id: \.offset) { i, f in
-          HStack(spacing: 5) {
-            Text(f.0).font(.system(size: 11, weight: .heavy)).foregroundStyle(BoardInk.sub)
-            Text(f.1).font(.system(size: 15, weight: .black, design: .rounded))
-              .foregroundStyle(f.0 == "BELT" && f.1 != "TBC" ? Brand.apricot : .white)
-          }
-          .lineLimit(1).minimumScaleFactor(0.7)
-          .frame(maxWidth: .infinity, alignment: i == 0 ? .leading : .center)
-        }
-        // N135: the bar beside the facts ran into the hotel logo, and the arc above already shows the flight's progress
-        BoardHotel(b: b, logoHeight: 15).fixedSize()
+      // every fact whole, or a shorter label ("T 4 North"), or one fact fewer: never "TERMI… 4 N…"
+      let all = b.facts(stage)
+      let short = all.map { f in (f.0 == "TERMINAL" ? (f.1.first?.isNumber == true && f.1.count <= 2 ? "" : "TERM") : f.0, f.0 == "TERMINAL" && f.1.first?.isNumber == true && f.1.count <= 2 ? "T" + f.1 : f.1) }
+      ViewThatFits(in: .horizontal) {
+        factsRow(all, b, 15); factsRow(short, b, 15); factsRow(short, b, 13)
+        factsRow(Array(short.dropFirst(short.count > 2 ? 1 : 0)), b, 14)
+        factsRow(Array(short.suffix(1)), b, 14)
+        factsRow([], b, 14)
       }
     }
     .padding(.horizontal, 15)
@@ -2618,9 +2997,7 @@ struct FlightBoardView: View {
       HStack(spacing: 5) {
         Circle().fill(ink).frame(width: 7, height: 7)
         // N135: under the big "Landed", the line gives the belt and terminal rather than "Landed" again
-        Text(stage == .landed && b.cancelled != true && b.isFlight ? landedLine(b) : b.statusText(stage))
-          .font(.system(size: 12, weight: .heavy)).foregroundStyle(.white.opacity(0.92))
-          .lineLimit(1).minimumScaleFactor(0.7)
+        Fit(stage == .landed && b.cancelled != true && b.isFlight ? landedLine(b) : b.statusText(stage), 12, .heavy, least: 0.7).foregroundStyle(.white.opacity(0.92))
       }
       Spacer(minLength: 2)
       BoardHotel(b: b, logoHeight: 14)
@@ -2715,8 +3092,7 @@ struct TripWeatherView: View {
       Image(systemName: "cloud.sun.fill").symbolRenderingMode(.multicolor).font(.system(size: 24))
       Spacer(minLength: 0)
       Text("Trip weather").font(.system(size: 17, weight: .black)).foregroundStyle(.white)
-      Text("Add a hotel with dates to a trip in StayOdds to see its weather here.")
-        .font(.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.85)).lineLimit(3).minimumScaleFactor(0.8)
+      Fit("Add a hotel with dates to a trip in StayOdds to see its weather here.", 12, .semibold, lines: 3).foregroundStyle(.white.opacity(0.85))
     }
     .frame(maxWidth: .infinity, alignment: .leading)
     .padding(14)
@@ -2734,25 +3110,30 @@ struct TripWeatherView: View {
     } else if let h = s.hotel {
       HStack(spacing: 4) {
         Image(systemName: "bed.double.fill").font(.system(size: height * 0.7, weight: .bold)).foregroundStyle(Brand.apricot)
-        Text(h).font(.system(size: height * 0.8, weight: .bold)).foregroundStyle(.white.opacity(0.92)).lineLimit(1).minimumScaleFactor(0.7)
+        Fit(h, height * 0.8, .bold, least: 0.7).foregroundStyle(.white.opacity(0.92))
       }
     }
   }
 
   private func small(_ wx: WidgetTripWeather, _ s: WidgetWeatherStop) -> some View {
+    // N221: on the smallest iPhones the hotel's logo, then the high and low go, so nothing runs to the edge
+    ViewThatFits(in: .vertical) { small(wx, s, logo: true, range: true); small(wx, s, logo: false, range: true); small(wx, s, logo: false, range: false) }
+  }
+
+  private func small(_ wx: WidgetTripWeather, _ s: WidgetWeatherStop, logo: Bool, range: Bool) -> some View {
     let (d, words) = headline(wx, s)
     return VStack(alignment: .leading, spacing: 2) {
       HStack(alignment: .top) {
-        Text(s.place).font(.system(size: 17, weight: .black)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
-        Spacer(minLength: 4)
+        Fit(s.place, 17, .black, lines: 2, least: 0.6).foregroundStyle(.white)
+        Spacer(minLength: 2)
         if let d { WxSymbol(code: d.code, size: 20) }
       }
-      hotelMark(s, height: 14)
+      if logo { hotelMark(s, height: 14) }
       Spacer(minLength: 0)
       if let d {
-        Text(wx.temp(d.hi)).font(.system(size: 44, weight: .light, design: .rounded)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
-        Text(words).font(.system(size: 13, weight: .bold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.8)
-        Text("H:\(wx.temp(d.hi))  L:\(wx.temp(d.lo))").font(.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.85))
+        Fit(wx.temp(d.hi), 34, .light, design: .rounded, least: 0.7).foregroundStyle(.white)
+        Fit(words, 13, .bold).foregroundStyle(.white)
+        if range { Text("H:\(wx.temp(d.hi))  L:\(wx.temp(d.lo))").font(.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.85)) }
       }
     }
     .padding(14)
@@ -2778,15 +3159,19 @@ struct TripWeatherView: View {
   private func medium(_ wx: WidgetTripWeather, _ s: WidgetWeatherStop) -> some View {
     let (d, words) = headline(wx, s)
     return HStack(alignment: .center, spacing: 10) {
-      VStack(alignment: .leading, spacing: 2) {
-        Text(s.place).font(.system(size: 17, weight: .black)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
-        hotelMark(s, height: 13)
-        Spacer(minLength: 0)
-        if let d {
-          Text(wx.temp(d.hi)).font(.system(size: 40, weight: .light, design: .rounded)).foregroundStyle(.white).lineLimit(1)
-          Text(words).font(.system(size: 12.5, weight: .bold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.8)
+      ViewThatFits(in: .vertical) {
+        ForEach([true, false], id: \.self) { logo in
+          VStack(alignment: .leading, spacing: 2) {
+            Fit(s.place, 17, .black, lines: 2, least: 0.75).foregroundStyle(.white)
+            if logo { hotelMark(s, height: 13) }
+            Spacer(minLength: 0)
+            if let d {
+              Fit(wx.temp(d.hi), logo ? 40 : 34, .light, design: .rounded).foregroundStyle(.white)
+              Fit(words, 12.5, .bold).foregroundStyle(.white)
+            }
+            Fit(s.dates, 11, .semibold, least: 0.7).foregroundStyle(.white.opacity(0.8))
+          }
         }
-        Text(s.dates).font(.system(size: 11, weight: .semibold)).foregroundStyle(.white.opacity(0.8)).lineLimit(1).minimumScaleFactor(0.7)
       }
       .frame(width: 118, alignment: .leading)
       dayStrip(wx, s, count: 5, big: false)
@@ -2796,13 +3181,18 @@ struct TripWeatherView: View {
     .padding(14)
   }
 
+  /// as many of the trip's other stops as fit whole
   private func large(_ wx: WidgetTripWeather, _ s: WidgetWeatherStop) -> some View {
+    ViewThatFits(in: .vertical) { large(wx, s, 3); large(wx, s, 2); large(wx, s, 1); large(wx, s, 0) }
+  }
+
+  private func large(_ wx: WidgetTripWeather, _ s: WidgetWeatherStop, _ n: Int) -> some View {
     let (d, words) = headline(wx, s)
     return VStack(alignment: .leading, spacing: 8) {
       HStack(alignment: .top) {
         VStack(alignment: .leading, spacing: 2) {
-          Text(wx.tripName.uppercased()).font(.system(size: 11, weight: .heavy)).foregroundStyle(Brand.apricot).lineLimit(1)
-          Text(s.place).font(.system(size: 22, weight: .black)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
+          Fit(wx.tripName.uppercased(), 11, .heavy).foregroundStyle(Brand.apricot)
+          Fit(s.place, 22, .black, least: 0.7).foregroundStyle(.white)
           hotelMark(s, height: 15)
           Text(s.dates).font(.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.8))
         }
@@ -2818,18 +3208,18 @@ struct TripWeatherView: View {
         }
       }
       dayStrip(wx, s, count: 6, big: true)
-        .padding(.vertical, 10)
+        .padding(.vertical, 8)
         .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color.black.opacity(0.3)))
       // the rest of the trip, a line each
-      let rest = wx.stops.filter { $0.id != s.id && $0.checkOut > s.checkIn }.prefix(3)
+      let rest = wx.stops.filter { $0.id != s.id && $0.checkOut > s.checkIn }.prefix(n)
       if !rest.isEmpty {
         VStack(spacing: 0) {
           ForEach(Array(rest), id: \.id) { o in
             let od = o.days.first
             HStack(spacing: 8) {
               VStack(alignment: .leading, spacing: 0) {
-                Text(o.place).font(.system(size: 14, weight: .black)).foregroundStyle(.white).lineLimit(1)
-                Text(o.dates).font(.system(size: 11, weight: .semibold)).foregroundStyle(.white.opacity(0.75)).lineLimit(1)
+                Fit(o.place, 14, .black).foregroundStyle(.white)
+                Fit(o.dates, 11, .semibold).foregroundStyle(.white.opacity(0.75))
               }
               Spacer(minLength: 4)
               if let od {
@@ -2838,7 +3228,7 @@ struct TripWeatherView: View {
                   .font(.system(size: 13, weight: .heavy)).foregroundStyle(.white).frame(minWidth: 70, alignment: .trailing)
               }
             }
-            .padding(.vertical, 6)
+            .padding(.vertical, 4)
           }
         }
       }
@@ -2852,18 +3242,18 @@ struct TripWeatherView: View {
     return VStack(alignment: .leading, spacing: 1) {
       HStack(spacing: 4) {
         Image(systemName: d.map { WxLook.symbol($0.code) } ?? "cloud.sun.fill")
-        Text(s.place).font(.system(size: 14, weight: .black)).lineLimit(1)
+        Fit(s.place, 14, .black)
         Spacer(minLength: 2)
         if let d { Text(wx.temp(d.hi)).font(.system(size: 15, weight: .black, design: .rounded)) }
       }
-      Text(words).font(.system(size: 12, weight: .semibold)).lineLimit(1)
-      if let d { Text("H:\(wx.temp(d.hi)) L:\(wx.temp(d.lo))\(d.rain >= 30 ? " · \(d.rain / 10 * 10)% rain" : "")").font(.system(size: 12, weight: .semibold)).foregroundStyle(.secondary).lineLimit(1) }
+      Fit(words, 12, .semibold)
+      if let d { Fit("H:\(wx.temp(d.hi)) L:\(wx.temp(d.lo))\(d.rain >= 30 ? " · \(d.rain / 10 * 10)% rain" : "")", 12, .semibold).foregroundStyle(.secondary) }
     }
   }
 
   private func lockInline(_ wx: WidgetTripWeather, _ s: WidgetWeatherStop) -> some View {
     let (d, _) = headline(wx, s)
-    return Label("\(s.place) \(d.map { wx.temp($0.hi) } ?? "")", systemImage: d.map { WxLook.symbol($0.code) } ?? "cloud.sun.fill")
+    return FitInline(s.place, tail: d.map { " " + wx.temp($0.hi) } ?? "", symbol: d.map { WxLook.symbol($0.code) } ?? "cloud.sun.fill")
   }
 
   private func lockCircle(_ wx: WidgetTripWeather, _ s: WidgetWeatherStop) -> some View {
@@ -3022,21 +3412,21 @@ private struct ExtrasEmpty: View {
   var body: some View {
     switch family {
     case .accessoryInline:
-      Label(short, systemImage: symbol)
+      FitInline(short, symbol: symbol)
     case .accessoryCircular:
       Image(systemName: symbol).font(.system(size: 22, weight: .semibold))
     case .accessoryRectangular:
       VStack(alignment: .leading, spacing: 1) {
         Label(title, systemImage: symbol).font(.system(size: 14, weight: .black)).lineLimit(1)
-        Text(line).font(.system(size: 12, weight: .semibold)).lineLimit(2).minimumScaleFactor(0.85)
+        Fit(line, 12, .semibold, lines: 2, least: 0.85)
       }
       .frame(maxWidth: .infinity, alignment: .leading)
     default:
       VStack(alignment: .leading, spacing: 6) {
         Image(systemName: symbol).font(.system(size: 24, weight: .bold)).foregroundStyle(Brand.apricot)
         Spacer(minLength: 0)
-        Text(title).font(.system(size: 17, weight: .black)).foregroundStyle(.white).lineLimit(2).minimumScaleFactor(0.8)
-        Text(line).font(.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.85)).lineLimit(3).minimumScaleFactor(0.8)
+        Fit(title, 17, .black, lines: 2).foregroundStyle(.white)
+        Fit(line, 12, .semibold, lines: 3).foregroundStyle(.white.opacity(0.85))
       }
       .frame(maxWidth: .infinity, alignment: .leading)
       .padding(14)
@@ -3134,7 +3524,7 @@ struct PassportView: View {
       if let p = entry.passport {
         switch family {
         case .accessoryRectangular: lockRect(p)
-        case .accessoryInline: Label("\(Extras.laps(p.laps)) in \(String(p.year))", systemImage: "airplane")
+        case .accessoryInline: FitInline("\(Extras.laps(p.laps)) in \(String(p.year))", symbol: "airplane")
         case .accessoryCircular: lockCircle(p)
         case .systemLarge: large(p)
         case .systemMedium: medium(p)
@@ -3156,18 +3546,17 @@ struct PassportView: View {
   }
 
   private func header(_ p: WidgetPassport, long: Bool) -> some View {
-    Text(long ? "YOUR \(String(p.year)) IN THE AIR" : "\(String(p.year)) IN THE AIR")
-      .font(.system(size: long ? 12 : 11, weight: .heavy)).foregroundStyle(Brand.apricot).lineLimit(1)
+    Fit(long ? "YOUR \(String(p.year)) IN THE AIR" : "\(String(p.year)) IN THE AIR", long ? 12 : 11, .heavy).foregroundStyle(Brand.apricot)
   }
 
   private func small(_ p: WidgetPassport) -> some View {
     VStack(alignment: .leading, spacing: 2) {
       header(p, long: false)
       Spacer(minLength: 0)
-      Text(Extras.number(p.miles)).font(.system(size: 34, weight: .black, design: .rounded)).foregroundStyle(.white)
-        .monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
-      Text("miles, \(p.flights) flights").font(.system(size: 12, weight: .heavy)).foregroundStyle(.white.opacity(0.85)).lineLimit(1).minimumScaleFactor(0.8)
-      Text(Extras.laps(p.laps)).font(.system(size: 13, weight: .bold)).foregroundStyle(.white).lineLimit(2).minimumScaleFactor(0.8)
+      Fit(Extras.number(p.miles), 34, .black, design: .rounded, least: 0.6).foregroundStyle(.white)
+        .monospacedDigit()
+      Fit("miles, \(p.flights) flights", 12, .heavy).foregroundStyle(.white.opacity(0.85))
+      Fit(Extras.laps(p.laps), 13, .bold, lines: 2).foregroundStyle(.white)
       Spacer(minLength: 4)
       StampStrip(route: p.route, size: 12)
     }
@@ -3176,20 +3565,23 @@ struct PassportView: View {
   }
 
   private func medium(_ p: WidgetPassport) -> some View {
-    VStack(alignment: .leading, spacing: 6) {
+    ViewThatFits(in: .vertical) { medium(p, 38, gap: 5); medium(p, 32, gap: 3, two: true) }
+  }
+
+  private func medium(_ p: WidgetPassport, _ number: CGFloat, gap: CGFloat, two: Bool = false) -> some View {
+    VStack(alignment: .leading, spacing: gap) {
       HStack(alignment: .top, spacing: 10) {
         VStack(alignment: .leading, spacing: 1) {
           header(p, long: true)
-          Text(Extras.number(p.miles)).font(.system(size: 38, weight: .black, design: .rounded)).foregroundStyle(.white)
-            .monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
-          Text("miles · \(Extras.laps(p.laps))").font(.system(size: 13, weight: .bold)).foregroundStyle(.white.opacity(0.92))
-            .lineLimit(2).minimumScaleFactor(0.8)
+          Fit(Extras.number(p.miles), number, .black, design: .rounded, least: 0.6).foregroundStyle(.white)
+            .monospacedDigit()
+          Fit("miles · \(Extras.laps(p.laps))", 13, .bold, lines: 2).foregroundStyle(.white.opacity(0.92))
         }
         Spacer(minLength: 4)
-        VStack(alignment: .trailing, spacing: 5) {
+        VStack(alignment: .trailing, spacing: gap) {
           PassportStat(value: "\(p.flights)", label: "FLIGHTS", alignment: .trailing)
           PassportStat(value: "\(p.hours)", label: "HOURS", alignment: .trailing)
-          PassportStat(value: "\(p.airports)", label: "AIRPORTS", alignment: .trailing)
+          if !two { PassportStat(value: "\(p.airports)", label: "AIRPORTS", alignment: .trailing) }
         }
       }
       Spacer(minLength: 0)
@@ -3203,8 +3595,8 @@ struct PassportView: View {
     VStack(alignment: .leading, spacing: 10) {
       header(p, long: true)
       VStack(alignment: .leading, spacing: 0) {
-        Text(Extras.number(p.miles)).font(.system(size: 56, weight: .black, design: .rounded)).foregroundStyle(.white)
-          .monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
+        Fit(Extras.number(p.miles), 56, .black, design: .rounded, least: 0.6).foregroundStyle(.white)
+          .monospacedDigit()
         Text("miles").font(.system(size: 15, weight: .heavy)).foregroundStyle(.white.opacity(0.85))
       }
       Label(Extras.laps(p.laps), systemImage: "globe.europe.africa.fill")
@@ -3228,8 +3620,8 @@ struct PassportView: View {
   private func lockRect(_ p: WidgetPassport) -> some View {
     VStack(alignment: .leading, spacing: 1) {
       Label("\(String(p.year)) in the air", systemImage: "airplane").font(.system(size: 14, weight: .black)).lineLimit(1)
-      Text("\(Extras.number(p.miles)) miles · \(p.flights) flights").font(.system(size: 12, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
-      Text(Extras.laps(p.laps)).font(.system(size: 12, weight: .semibold)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
+      Fit("\(Extras.number(p.miles)) miles · \(p.flights) flights", 12, .semibold)
+      Fit(Extras.laps(p.laps), 12, .semibold).foregroundStyle(.secondary)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
   }
@@ -3296,7 +3688,7 @@ struct PriceWatchView: View {
       if let w = entry.watch {
         switch family {
         case .accessoryRectangular: lockRect(w)
-        case .accessoryInline: Label("\(Extras.money(w.symbol, w.total)) · \(Extras.shortName(w.hotelName))", systemImage: diff(w) > 0 ? "arrow.down.circle.fill" : "tag.fill")
+        case .accessoryInline: FitInline(Extras.shortName(w.hotelName), head: "\(Extras.money(w.symbol, w.total)) · ", symbol: diff(w) > 0 ? "arrow.down.circle.fill" : "tag.fill")
         case .systemMedium: medium(w)
         default: small(w)
         }
@@ -3360,8 +3752,7 @@ struct PriceWatchView: View {
     if SharedArtwork.logo(entry.look?.logoKey) != nil {
       LogoPlate(logoKey: entry.look?.logoKey, height: height)
     } else {
-      Text(Extras.shortName(w.hotelName)).font(.system(size: nameSize, weight: .black)).foregroundStyle(.white)
-        .lineLimit(2).minimumScaleFactor(0.75)
+      Fit(Extras.shortName(w.hotelName), nameSize, .black, lines: 2, least: 0.75).foregroundStyle(.white)
     }
   }
 
@@ -3369,16 +3760,21 @@ struct PriceWatchView: View {
 
   private func small(_ w: WidgetPriceWatch) -> some View {
     VStack(alignment: .leading, spacing: 2) {
-      HStack(alignment: .top, spacing: 4) {
-        mark(w, height: 17, nameSize: 15)
-        Spacer(minLength: 2)
-        badge(w)
+      if SharedArtwork.logo(entry.look?.logoKey) != nil {
+        // the logo and the badge side by side where both fit whole, else the logo alone
+        ViewThatFits(in: .horizontal) {
+          HStack(alignment: .top, spacing: 4) { mark(w, height: 17, nameSize: 15); Spacer(minLength: 2); badge(w).fixedSize() }
+          mark(w, height: 17, nameSize: 15)
+        }
+      } else {
+        // a name takes the whole width: beside the badge it was cut to "Mandari n Orie…"
+        mark(w, height: 17, nameSize: 14)
       }
       Spacer(minLength: 0)
-      Text(Extras.money(w.symbol, w.total)).font(.system(size: 30, weight: .black, design: .rounded)).foregroundStyle(.white)
-        .monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
-      Text(savedLine(w)).font(.system(size: 12, weight: .heavy)).foregroundStyle(savedColour(w)).lineLimit(2).minimumScaleFactor(0.8)
-      Text(Extras.range(w.checkIn, w.checkOut)).font(.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.85)).lineLimit(1)
+      Fit(Extras.money(w.symbol, w.total), 30, .black, design: .rounded, least: 0.6).foregroundStyle(.white)
+        .monospacedDigit()
+      Fit(savedLine(w), 12, .heavy, lines: 2).foregroundStyle(savedColour(w))
+      Fit(Extras.range(w.checkIn, w.checkOut), 12, .semibold).foregroundStyle(.white.opacity(0.85))
         .padding(.top, 2)
     }
     .padding(14)
@@ -3396,16 +3792,14 @@ struct PriceWatchView: View {
       Spacer(minLength: 4)
       HStack(alignment: .bottom, spacing: 10) {
         VStack(alignment: .leading, spacing: 2) {
-          Text(w.hotelName).font(.system(size: 16, weight: .black)).foregroundStyle(.white).lineLimit(2).minimumScaleFactor(0.75)
-          Text(n > 0 ? "\(Extras.range(w.checkIn, w.checkOut)) · \(n) \(n == 1 ? "night" : "nights")" : Extras.range(w.checkIn, w.checkOut))
-            .font(.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.85)).lineLimit(1).minimumScaleFactor(0.8)
+          Fit(w.hotelName, 16, .black, lines: 2, least: 0.75).foregroundStyle(.white)
+          Fit(n > 0 ? "\(Extras.range(w.checkIn, w.checkOut)) · \(n) \(n == 1 ? "night" : "nights")" : Extras.range(w.checkIn, w.checkOut), 12, .semibold).foregroundStyle(.white.opacity(0.85))
         }
         Spacer(minLength: 4)
         VStack(alignment: .trailing, spacing: 1) {
-          Text(Extras.money(w.symbol, w.total)).font(.system(size: 34, weight: .black, design: .rounded)).foregroundStyle(.white)
-            .monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
-          Text(savedLine(w)).font(.system(size: 12, weight: .heavy)).foregroundStyle(savedColour(w))
-            .multilineTextAlignment(.trailing).lineLimit(2).minimumScaleFactor(0.8)
+          Fit(Extras.money(w.symbol, w.total), 34, .black, design: .rounded, least: 0.6).foregroundStyle(.white)
+            .monospacedDigit()
+          Fit(savedLine(w), 12, .heavy, lines: 2, align: .trailing).foregroundStyle(savedColour(w))
         }
         .frame(maxWidth: 160, alignment: .trailing)
       }
@@ -3418,11 +3812,10 @@ struct PriceWatchView: View {
     VStack(alignment: .leading, spacing: 1) {
       HStack(spacing: 4) {
         Image(systemName: diff(w) > 0 ? "arrow.down.circle.fill" : "tag.fill")
-        Text(Extras.shortName(w.hotelName)).font(.system(size: 14, weight: .black)).lineLimit(1)
+        Fit(Extras.shortName(w.hotelName), 14, .black)
       }
-      Text("\(Extras.money(w.symbol, w.total)) · \(Extras.range(w.checkIn, w.checkOut))")
-        .font(.system(size: 13, weight: .heavy, design: .rounded)).lineLimit(1).minimumScaleFactor(0.8)
-      Text(shortSaved(w)).font(.system(size: 12, weight: .semibold)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
+      Fit("\(Extras.money(w.symbol, w.total)) · \(Extras.range(w.checkIn, w.checkOut))", 13, .heavy, design: .rounded)
+      Fit(shortSaved(w), 12, .semibold).foregroundStyle(.secondary)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
   }
@@ -3514,7 +3907,7 @@ struct PackingView: View {
       if let p = entry.packing {
         switch family {
         case .accessoryRectangular: lockRect(p)
-        case .accessoryInline: Label("\(packedLine(p)) for \(p.tripName)", systemImage: "suitcase.fill")
+        case .accessoryInline: FitInline(packedLine(p), symbol: "suitcase.fill")
         case .accessoryCircular: lockCircle(p)
         case .systemMedium: medium(p)
         default: small(p)
@@ -3548,8 +3941,8 @@ struct PackingView: View {
 
   private func small(_ p: WidgetPacking) -> some View {
     VStack(alignment: .leading, spacing: 4) {
-      Text(p.tripName).font(.system(size: 17, weight: .black)).foregroundStyle(.white).lineLimit(2).minimumScaleFactor(0.75)
-      Text(when).font(.system(size: 13, weight: .heavy)).foregroundStyle(Brand.apricot).lineLimit(1).minimumScaleFactor(0.8)
+      Fit(p.tripName, 17, .black, lines: 2, least: 0.75).foregroundStyle(.white)
+      Fit(when, 13, .heavy).foregroundStyle(Brand.apricot)
       Spacer(minLength: 0)
       HStack(alignment: .center, spacing: 10) {
         ZStack {
@@ -3559,12 +3952,13 @@ struct PackingView: View {
         }
         .frame(width: 52, height: 52)
         VStack(alignment: .leading, spacing: 0) {
-          Text("\(p.done) of \(p.total)").font(.system(size: 20, weight: .black, design: .rounded)).foregroundStyle(.white)
-            .monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
+          Fit("\(p.done) of \(p.total)", 20, .black, design: .rounded, least: 0.6).foregroundStyle(.white)
+            .monospacedDigit()
           Text("packed").font(.system(size: 12, weight: .bold)).foregroundStyle(.white.opacity(0.85))
         }
       }
     }
+    .frame(maxWidth: .infinity, alignment: .leading)
     .padding(14)
     .cplusPanel()
   }
@@ -3583,10 +3977,9 @@ struct PackingView: View {
       VStack(alignment: .leading, spacing: 3) {
         BrandLogoChip(logoKey: entry.logoKey, height: 17, maxWidthFactor: 4.5)
         Spacer(minLength: 0)
-        Text(p.tripName).font(.system(size: 20, weight: .black)).foregroundStyle(.white).lineLimit(2).minimumScaleFactor(0.7)
-        Text(when).font(.system(size: 14, weight: .heavy)).foregroundStyle(Brand.apricot).lineLimit(1)
-        Text(left == 0 ? "Everything is packed" : "\(left) \(left == 1 ? "thing" : "things") left to pack")
-          .font(.system(size: 13, weight: .semibold)).foregroundStyle(.white.opacity(0.88)).lineLimit(1).minimumScaleFactor(0.8)
+        Fit(p.tripName, 20, .black, lines: 2, least: 0.7).foregroundStyle(.white)
+        Fit(when, 14, .heavy).foregroundStyle(Brand.apricot)
+        Fit(left == 0 ? "Everything is packed" : "\(left) \(left == 1 ? "thing" : "things") left to pack", 13, .semibold).foregroundStyle(.white.opacity(0.88))
       }
       .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -3598,11 +3991,11 @@ struct PackingView: View {
     VStack(alignment: .leading, spacing: 2) {
       HStack(spacing: 4) {
         Image(systemName: "suitcase.fill")
-        Text(p.tripName).font(.system(size: 14, weight: .black)).lineLimit(1)
+        Fit(p.tripName, 14, .black)
         Spacer(minLength: 2)
-        Text(entry.days >= 2 ? "\(entry.days)d" : when).font(.system(size: 12, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.7)
+        Fit(entry.days >= 2 ? "\(entry.days)d" : when, 12, .heavy, least: 0.7)
       }
-      Text(packedLine(p)).font(.system(size: 12, weight: .semibold)).lineLimit(1)
+      Fit(packedLine(p), 12, .semibold)
       ProgressView(value: p.fraction).progressViewStyle(.linear).tint(Brand.coral)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
@@ -3805,7 +4198,9 @@ struct CompareHotelQuery: EntityQuery {
 }
 
 @available(iOS 17.0, *)
-struct CompareHotelsIntent: ScopedIntent {
+// Never the name of an intent in targets/app (the app has its own for Siri): iOS then looks this widget's settings up
+// in the app, finds the wrong one, and the widget stays a grey placeholder (found 24 Dec 2026)
+struct CompareWidgetIntent: ScopedIntent {
   static var title: LocalizedStringResource = "Choose Hotels to Compare"
   static var description = IntentDescription("Your last comparison, or two hotels from your shortlist.")
   @Parameter(title: "First hotel")
@@ -3863,6 +4258,7 @@ struct StayOddsWidgetBundle: WidgetBundle {
     ShortlistWatchlistWidget()
     LatestFilmedWidget()
     HeadToHeadWidget()
+    CompareMapWidget()
     // N172: on iOS 26 the flight widgets also reload from Supabase's WidgetKit pushes (one widget of each kind:
     // the choice is made inside NextLegWidgetAuto / FlightBoardWidgetAuto)
     NextLegWidgetAuto()
@@ -3915,11 +4311,9 @@ struct InAirLegView: View {
         }
       }
       Spacer(minLength: 0)
-      Text(landed ? "LANDED" : "IN THE AIR · LANDS IN")
-        .font(.system(size: 11, weight: .heavy)).foregroundStyle(CPlus.amber).lineLimit(1).minimumScaleFactor(0.7)
+      Fit(landed ? "LANDED" : "IN THE AIR · LANDS IN", 11, .heavy, least: 0.7).foregroundStyle(CPlus.amber)
       if landed {
-        Text(leg.route).font(.system(size: small ? 20 : 24, weight: .black)).foregroundStyle(.white)
-          .lineLimit(1).minimumScaleFactor(0.6)
+        Fit(leg.route, small ? 20 : 24, .black, least: 0.6).foregroundStyle(.white)
       } else {
         Text(timerInterval: now...arr, countsDown: true)
           .font(.system(size: small ? 26 : 32, weight: .black, design: .rounded)).monospacedDigit()
@@ -3927,8 +4321,11 @@ struct InAirLegView: View {
       }
       ProgressView(timerInterval: dep...arr, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
         .progressViewStyle(.linear).tint(onTime)
-      Text(landed ? (leg.landingLine ?? leg.flightCode) : "\(leg.flightCode) · \(leg.route)")
-        .font(.system(size: 11, weight: .bold)).foregroundStyle(.white.opacity(0.85)).lineLimit(1).minimumScaleFactor(0.7)
+      Group {
+        if landed, let l = leg.landingLine { LandingFit(l, 11, .bold) }
+        else { Fit("\(leg.flightCode) · \(leg.route)", 11, .bold, least: 0.7) }
+      }
+      .foregroundStyle(.white.opacity(0.85))
     }
   }
 }
@@ -3979,6 +4376,8 @@ struct MyWidgetEntry: TimelineEntry {
   let relevance: TimelineEntryRelevance?
   /// nothing made yet: invite the user to make one
   var noneMade = false
+  /// 1.6.6 the map look's satellite picture
+  var map: WidgetMapPicture? = nil
 }
 
 @available(iOS 17.0, *)
@@ -4012,40 +4411,49 @@ struct MyWidgetIntent: WidgetConfigurationIntent {
 
 @available(iOS 17.0, *)
 struct MyWidgetProvider: AppIntentTimelineProvider {
-  private func entry(_ c: MyWidgetIntent, preview: Bool) -> MyWidgetEntry {
+  private func entry(_ c: MyWidgetIntent, _ context: Context, preview: Bool) async -> MyWidgetEntry {
     let all = SnapshotStore.loadIfSynced()?.customWidgets ?? []
     let w = all.first(where: { $0.id == c.widget?.id }) ?? all.first
     if w == nil && preview { return MyWidgetEntry(date: Date(), widget: .sample, relevance: nil) }
     let rel = w?.relevance.map { TimelineEntryRelevance(score: Float($0)) }
-    return MyWidgetEntry(date: Date(), widget: w, relevance: rel, noneMade: w == nil)
+    var map: WidgetMapPicture?
+    if w?.look == "map", let pins = w?.pins, !pins.isEmpty, !Extras.isAccessory(context.family) {
+      map = await WidgetMapMaker.picture(pins, size: MapPanel.mapSize(context.family, context.displaySize), small: context.family == .systemSmall)
+    }
+    return MyWidgetEntry(date: Date(), widget: w, relevance: rel, noneMade: w == nil, map: map)
   }
   func placeholder(in context: Context) -> MyWidgetEntry { MyWidgetEntry(date: Date(), widget: .sample, relevance: nil) }
-  func snapshot(for configuration: MyWidgetIntent, in context: Context) async -> MyWidgetEntry { entry(configuration, preview: context.isPreview) }
+  func snapshot(for configuration: MyWidgetIntent, in context: Context) async -> MyWidgetEntry { await entry(configuration, context, preview: context.isPreview) }
   func timeline(for configuration: MyWidgetIntent, in context: Context) async -> Timeline<MyWidgetEntry> {
     // countdowns tick by themselves (Text(date, style:)); the app refreshes the values when they change
-    Timeline(entries: [entry(configuration, preview: false)], policy: .after(Date().addingTimeInterval(3 * 3600)))
+    let e = await entry(configuration, context, preview: false)
+    let waiting = e.map == nil && e.widget?.look == "map" // offline: the photo look until the map can be drawn
+    return Timeline(entries: [e], policy: .after(Date().addingTimeInterval(waiting ? 900 : 3 * 3600)))
   }
 }
 
 private struct CustomHeroValue: View {
   let tile: WidgetCustomTile
   let size: CGFloat
+  var lines: Int = 1
   var body: some View {
     if let ms = tile.countdownMs {
       let d = Date(timeIntervalSince1970: ms / 1000)
       if d.timeIntervalSinceNow > 36 * 3600 {
         let days = Int(ceil(d.timeIntervalSinceNow / 86400))
-        Text("\(days) days").font(.system(size: size, weight: .black, design: .rounded)).monospacedDigit()
-          .lineLimit(1).minimumScaleFactor(0.5)
+        Fit("\(days) days", size, .black, design: .rounded, least: 0.5).monospacedDigit()
       } else if d.timeIntervalSinceNow > 0 {
         Text(d, style: .relative).font(.system(size: size * 0.8, weight: .black, design: .rounded)).monospacedDigit()
           .lineLimit(1).minimumScaleFactor(0.5).frame(maxWidth: .infinity, alignment: .leading)
       } else {
-        Text(tile.value).font(.system(size: size, weight: .black, design: .rounded)).lineLimit(1).minimumScaleFactor(0.5)
+        Fit(tile.value, size, .black, design: .rounded, least: 0.5)
       }
     } else {
-      Text(tile.value).font(.system(size: size, weight: .black, design: .rounded)).monospacedDigit()
-        .lineLimit(1).minimumScaleFactor(0.5)
+      if lines > 1 && tile.value.count > 12 && tile.value.contains(" ") && tile.value.first?.isLetter == true && !tile.value.hasPrefix("in ") {
+        Fit(tile.value, min(size * 0.8, 14), .black, design: .rounded, lines: lines, least: 0.72)
+      } else {
+        Fit(tile.value, size, .black, design: .rounded, least: 0.5).monospacedDigit()
+      }
     }
   }
 }
@@ -4055,6 +4463,8 @@ private struct CustomTileView: View {
   let accent: Color
   let light: Bool
   var valueSize: CGFloat = 17
+  /// a hotel's name as the value goes over two lines ("Mandarin Oriental" over "Pudong")
+  var valueLines: Int = 1
   var body: some View {
     VStack(alignment: .leading, spacing: 2) {
       HStack(spacing: 4) {
@@ -4063,14 +4473,13 @@ private struct CustomTileView: View {
         } else if let s = tile.symbol {
           Image(systemName: s).font(.system(size: 11, weight: .bold)).foregroundStyle(accent)
         }
-        Text(tile.label.uppercased()).font(.system(size: 11, weight: .heavy)).kerning(0.4)
-          .foregroundStyle(light ? Color.black.opacity(0.55) : .white.opacity(0.75)).lineLimit(1)
+        Fit(tile.label.uppercased(), 11, .heavy).kerning(0.4)
+          .foregroundStyle(light ? Color.black.opacity(0.55) : .white.opacity(0.75))
       }
-      CustomHeroValue(tile: tile, size: valueSize)
+      CustomHeroValue(tile: tile, size: valueSize, lines: valueLines)
         .foregroundStyle(light ? Color.black : .white)
       if let d = tile.detail, !d.isEmpty {
-        Text(d).font(.system(size: 11, weight: .semibold)).foregroundStyle(light ? Color.black.opacity(0.6) : .white.opacity(0.8))
-          .lineLimit(1).minimumScaleFactor(0.8)
+        Fit(d, 11, .semibold).foregroundStyle(light ? Color.black.opacity(0.6) : .white.opacity(0.8))
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
@@ -4095,13 +4504,13 @@ private struct CustomRowView: View {
         if SharedArtwork.logo(row.logoKey) != nil {
           BrandLogoChip(logoKey: row.logoKey, height: 12, onPhoto: !light, maxWidthFactor: 5)
         }
-        Text(row.title).font(.system(size: 13, weight: .heavy)).foregroundStyle(light ? Color.black : .white).lineLimit(1)
+        Fit(row.title, 13, .heavy).foregroundStyle(light ? Color.black : .white)
         if let d = row.detail, !d.isEmpty {
-          Text(d).font(.system(size: 11, weight: .semibold)).foregroundStyle(light ? Color.black.opacity(0.6) : .white.opacity(0.78)).lineLimit(1)
+          Fit(d, 11, .semibold).foregroundStyle(light ? Color.black.opacity(0.6) : .white.opacity(0.78))
         }
       }
       Spacer(minLength: 4)
-      Text(row.value).font(.system(size: 15, weight: .black, design: .rounded)).foregroundStyle(accent).monospacedDigit().lineLimit(1)
+      Fit(row.value, 15, .black, design: .rounded).foregroundStyle(accent).monospacedDigit()
     }
   }
 }
@@ -4117,6 +4526,12 @@ private struct CustomPhotoRow: View {
   var showDetail: Bool = true
   /// the score big on the right (wide widgets) instead of beside the logo
   var scoreRight: Bool = false
+  var nameLines: Int? = nil
+  var logoFactor: CGFloat = 5
+  private var score: some View {
+    Text(row.value).font(.system(size: nameSize, weight: .black, design: .rounded)).monospacedDigit().foregroundStyle(accent).fixedSize()
+  }
+
   var body: some View {
     HStack(spacing: thumb >= 70 ? 12 : 8) {
       ZStack {
@@ -4129,24 +4544,25 @@ private struct CustomPhotoRow: View {
       .clipShape(RoundedRectangle(cornerRadius: thumb * 0.18, style: .continuous))
       .shadow(color: .black.opacity(0.3), radius: 2, y: 1)
       VStack(alignment: .leading, spacing: 2) {
-        HStack(spacing: 5) {
-          if SharedArtwork.logo(row.logoKey) != nil {
-            BrandLogoChip(logoKey: row.logoKey, height: thumb >= 70 ? 13 : 11, onPhoto: !light, maxWidthFactor: 5)
+        // N221: the score always shows; a wide logo that leaves no room for it goes
+        ViewThatFits(in: .horizontal) {
+          HStack(spacing: 5) {
+            if SharedArtwork.logo(row.logoKey) != nil {
+              BrandLogoChip(logoKey: row.logoKey, height: thumb >= 70 ? 13 : 11, onPhoto: !light, maxWidthFactor: logoFactor)
+            }
+            if !scoreRight && !row.value.isEmpty { score }
           }
-          if !scoreRight && !row.value.isEmpty {
-            Text(row.value).font(.system(size: nameSize, weight: .black, design: .rounded)).monospacedDigit().foregroundStyle(accent).lineLimit(1)
-          }
+          HStack(spacing: 5) { if !scoreRight && !row.value.isEmpty { score } }
         }
         // long names wrap onto a second line rather than shrinking ("The Westin Bora Bora Resort & Spa")
-        Text(row.title).font(.system(size: nameSize, weight: .heavy)).foregroundStyle(light ? Color.black : .white)
-          .lineLimit(thumb >= 46 ? 2 : 1).minimumScaleFactor(0.85).fixedSize(horizontal: false, vertical: true)
+        Fit(row.title, nameSize, .heavy, lines: nameLines ?? (thumb >= 46 ? 2 : 1), least: 0.8).foregroundStyle(light ? Color.black : .white)
         if showDetail && thumb >= 70, let d = row.detail, !d.isEmpty {
-          Text(d).font(.system(size: thumb >= 70 ? 12 : 11, weight: .semibold)).foregroundStyle(light ? Color.black.opacity(0.6) : .white.opacity(0.78)).lineLimit(1)
+          Fit(d, thumb >= 70 ? 12 : 11, .semibold).foregroundStyle(light ? Color.black.opacity(0.6) : .white.opacity(0.78))
         }
       }
       Spacer(minLength: 2)
       if scoreRight && !row.value.isEmpty {
-        Text(row.value).font(.system(size: thumb >= 70 ? 20 : 16, weight: .black, design: .rounded)).foregroundStyle(accent).monospacedDigit().lineLimit(1)
+        Fit(row.value, thumb >= 70 ? 20 : 16, .black, design: .rounded).foregroundStyle(accent).monospacedDigit()
       }
     }
   }
@@ -4158,6 +4574,7 @@ private struct CustomHotelCard: View {
   let row: WidgetCustomRow
   let accent: Color
   var nameSize: CGFloat = 13
+  var lines: Int = 2
   var body: some View {
     ZStack(alignment: .bottomLeading) {
       Color.white.opacity(0.12)
@@ -4169,8 +4586,7 @@ private struct CustomHotelCard: View {
         if SharedArtwork.logo(row.logoKey) != nil {
           BrandLogoChip(logoKey: row.logoKey, height: 11, onPhoto: true, maxWidthFactor: 5)
         }
-        Text(row.title).font(.system(size: nameSize, weight: .black)).foregroundStyle(.white)
-          .lineLimit(2).minimumScaleFactor(0.75).shadow(color: .black.opacity(0.5), radius: 2, y: 1)
+        Fit(row.title, nameSize, .black, lines: lines, least: 0.75).foregroundStyle(.white).shadow(color: .black.opacity(0.5), radius: 2, y: 1)
       }
       .padding(8)
     }
@@ -4193,7 +4609,7 @@ struct MyWidgetView: View {
 
   private var w: WidgetCustom { entry.widget ?? .sample }
   private var light: Bool { w.look == "light" }
-  private var photo: Bool { (w.look ?? "photo") == "photo" }
+  private var photo: Bool { (w.look ?? "photo") == "photo" || (w.look == "map" && entry.map == nil) }
   private var accent: Color { light ? Brand.coral : CustomLook.accent(w.accent) }
   private var ink: Color { light ? .black : .white }
   private var heroTile: WidgetCustomTile? { w.hero ?? w.tiles.first }
@@ -4208,6 +4624,14 @@ struct MyWidgetView: View {
       if entry.noneMade {
         ExtrasEmpty(family: family, symbol: "wand.and.stars", title: "Make your own widget",
                     line: "Open StayOdds, tap Make a widget and say what you want to see.", short: "Make a widget in StayOdds")
+      } else if let map = entry.map, let pins = w.pins {
+        GeometryReader { g in
+          VStack(spacing: 0) {
+            WidgetMapView(map: map, pins: pins, small: family == .systemSmall)
+              .frame(height: g.size.height - MapPanel.height(family, total: g.size.height))
+            mapPanel.frame(height: MapPanel.height(family, total: g.size.height))
+          }
+        }
       } else {
         switch family {
         case .accessoryRectangular: lockRect
@@ -4226,6 +4650,8 @@ struct MyWidgetView: View {
         PhotoBackdrop(imageKey: nil, regionKey: "maldives", topOpacity: 0.5, bottomOpacity: 0.92)
       } else if photo {
         PhotoBackdrop(imageKey: w.imageKey, regionKey: w.regionKey, topOpacity: 0.42, bottomOpacity: 0.9)
+      } else if entry.map != nil {
+        CustomLook.deep(w.accent)
       } else if renderingMode == .vibrant {
         Color.clear
       } else if light {
@@ -4239,13 +4665,53 @@ struct MyWidgetView: View {
     .widgetURL(URL(string: entry.noneMade ? "stayodds://widget-maker" : (w.deepLink ?? "stayodds://")))
   }
 
-  @ViewBuilder private var header: some View {
+  /// 1.6.6 the map look: the name and the blocks under the map
+  @ViewBuilder private var mapPanel: some View {
+    let all = [heroTile].compactMap { $0 } + otherTiles
+    switch family {
+    case .systemSmall:
+      VStack(alignment: .leading, spacing: 1) {
+        Fit(w.title, 13, .black, lines: 2, least: 0.75).foregroundStyle(.white)
+        if let h = all.first {
+          HStack(spacing: 4) {
+            Fit(h.label, 11, .bold).foregroundStyle(.white.opacity(0.75))
+            CustomHeroValue(tile: h, size: 13).foregroundStyle(accent)
+          }
+        }
+      }
+      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading).padding(.horizontal, 13)
+    case .systemMedium:
+      HStack(spacing: 10) {
+        if all.count < 3 {
+          Fit(w.title, 14, .black, lines: 2, least: 0.75).foregroundStyle(.white)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        ForEach(Array(all.prefix(3).enumerated()), id: \.offset) { _, t in
+          CustomTileView(tile: WidgetCustomTile(label: t.label, value: t.value, symbol: t.symbol, detail: nil, countdownMs: t.countdownMs, airlineLogoKey: t.airlineLogoKey), accent: accent, light: false, valueSize: 15, valueLines: 2)
+        }
+      }
+      .frame(maxHeight: .infinity).padding(.horizontal, 14)
+    default:
+      VStack(alignment: .leading, spacing: 6) {
+        Fit(w.title, 16, .black, least: 0.75).foregroundStyle(.white)
+        HStack(alignment: .top, spacing: 10) {
+          ForEach(Array(all.prefix(family == .systemExtraLarge ? 4 : 3).enumerated()), id: \.offset) { _, t in
+            CustomTileView(tile: t, accent: accent, light: false, valueSize: 16, valueLines: 2)
+          }
+        }
+      }
+      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading).padding(.horizontal, 16)
+    }
+  }
+
+  @ViewBuilder private var header: some View { header(lines: 2) }
+  @ViewBuilder private func header(lines: Int) -> some View {
     HStack(alignment: .top, spacing: 6) {
       VStack(alignment: .leading, spacing: 3) {
         if SharedArtwork.logo(w.logoKey) != nil {
           if photo { LogoPlate(logoKey: w.logoKey, height: 15) } else { BrandLogoChip(logoKey: w.logoKey, height: 15, onPhoto: !light) }
         }
-        Text(w.title).font(.system(size: 15, weight: .black)).foregroundStyle(ink).lineLimit(2).minimumScaleFactor(0.75)
+        Fit(w.title, 15, .black, lines: lines, least: 0.75).foregroundStyle(ink)
       }
       Spacer(minLength: 0)
     }
@@ -4256,11 +4722,11 @@ struct MyWidgetView: View {
       if let h = heroTile {
         HStack(spacing: 4) {
           if let s = h.symbol { Image(systemName: s).font(.system(size: 12, weight: .bold)).foregroundStyle(accent) }
-          Text(h.label.uppercased()).font(.system(size: 11, weight: .heavy)).kerning(0.4).foregroundStyle(ink.opacity(0.75)).lineLimit(1)
+          Fit(h.label.uppercased(), 11, .heavy).kerning(0.4).foregroundStyle(ink.opacity(0.75))
         }
         CustomHeroValue(tile: h, size: size).foregroundStyle(ink)
         if let d = h.detail, !d.isEmpty {
-          Text(d).font(.system(size: 12, weight: .semibold)).foregroundStyle(ink.opacity(0.8)).lineLimit(1).minimumScaleFactor(0.8)
+          Fit(d, 12, .semibold).foregroundStyle(ink.opacity(0.8))
         }
       }
     }
@@ -4271,8 +4737,14 @@ struct MyWidgetView: View {
     if let h = heroTile {
       HStack(spacing: 4) {
         if let s = h.symbol { Image(systemName: s).font(.system(size: 11, weight: .bold)).foregroundStyle(accent) }
-        Text(otherTiles.first.map { "\(h.label) \(h.value)  ·  \($0.label) \($0.value)" } ?? "\(h.label) \(h.value)")
-          .font(.system(size: 12, weight: .heavy)).foregroundStyle(ink.opacity(0.92)).lineLimit(1).minimumScaleFactor(0.75)
+        // both blocks, or the big one, or just its value ("in 198 days"): never "Trip starts in 19…"
+        ViewThatFits(in: .horizontal) {
+          if let o = otherTiles.first { Text("\(h.label) \(h.value)  ·  \(FitWords.briefer(o.label) ?? o.label) \(o.value)").fixedSize() }
+          Text("\(h.label) \(h.value)").fixedSize()
+          Text(h.value).fixedSize()
+          Text(h.value).lineLimit(1).minimumScaleFactor(0.5)
+        }
+        .font(.system(size: 12, weight: .heavy)).foregroundStyle(ink.opacity(0.92))
       }
     }
   }
@@ -4286,18 +4758,19 @@ struct MyWidgetView: View {
 
   private var small: some View {
     VStack(alignment: .leading, spacing: 4) {
-      header
+      header(lines: rows.isEmpty ? 2 : 1)
       if cards {
         VStack(spacing: 6) {
-          ForEach(Array(rows.prefix(2).enumerated()), id: \.offset) { _, r in CustomHotelCard(row: r, accent: accent, nameSize: 12) }
+          ForEach(Array(rows.prefix(2).enumerated()), id: \.offset) { _, r in CustomHotelCard(row: r, accent: accent, nameSize: 12, lines: 1) }
         }
         .frame(maxHeight: .infinity)
       } else if !rows.isEmpty {
         // 1.4.7 small photos: the hotels with their pictures, the countdown and the next block along the bottom
         let n = heroTile == nil ? 3 : 2
+        let long = rows.prefix(n).contains { ($0.title.split(separator: " ").first?.count ?? 0) > 10 }
         VStack(alignment: .leading, spacing: n == 3 ? 5 : 7) {
           ForEach(Array(rows.prefix(n).enumerated()), id: \.offset) { _, r in
-            CustomPhotoRow(row: r, accent: accent, light: light, thumb: n == 3 ? 32 : 40, nameSize: 12, showDetail: false)
+            CustomPhotoRow(row: r, accent: accent, light: light, thumb: n == 3 || long ? 30 : 38, nameSize: 12, showDetail: false)
           }
         }
         .padding(.top, 2)
@@ -4317,7 +4790,7 @@ struct MyWidgetView: View {
       if let t = otherTiles.first {
         HStack(spacing: 4) {
           if let s = t.symbol { Image(systemName: s).font(.system(size: 11, weight: .bold)).foregroundStyle(accent) }
-          Text("\(t.label) \(t.value)").font(.system(size: 12, weight: .heavy)).foregroundStyle(ink.opacity(0.9)).lineLimit(1).minimumScaleFactor(0.75)
+          Fit(t.value, 12, .heavy, least: 0.75).foregroundStyle(ink.opacity(0.9))
         }
       }
   }
@@ -4338,7 +4811,7 @@ struct MyWidgetView: View {
       // 1.4.7 small photos: the big block on the left, the hotels with their pictures on the right
       let list = VStack(alignment: .leading, spacing: 10) {
         ForEach(Array(rows.prefix(2).enumerated()), id: \.offset) { _, r in
-          CustomPhotoRow(row: r, accent: accent, light: light, thumb: 52, nameSize: 13, scoreRight: true)
+          CustomPhotoRow(row: r, accent: accent, light: light, thumb: 48, nameSize: 13, scoreRight: heroTile == nil, nameLines: 2, logoFactor: 3.2)
         }
       }
       if heroTile == nil {
@@ -4359,11 +4832,11 @@ struct MyWidgetView: View {
           if let t = otherTiles.first {
             HStack(spacing: 4) {
               if let sym = t.symbol { Image(systemName: sym).font(.system(size: 11, weight: .bold)).foregroundStyle(accent) }
-              Text(t.value).font(.system(size: 12, weight: .heavy)).foregroundStyle(ink.opacity(0.9)).lineLimit(1).minimumScaleFactor(0.75)
+              Fit(t.value, 12, .heavy, least: 0.75).foregroundStyle(ink.opacity(0.9))
             }
           }
         }
-        .frame(width: 112, alignment: .leading)
+        .frame(width: 104, alignment: .leading)
         Rectangle().fill(ink.opacity(0.18)).frame(width: 1).padding(.vertical, 4)
         list.frame(maxWidth: .infinity, maxHeight: .infinity)
       }
@@ -4373,12 +4846,17 @@ struct MyWidgetView: View {
     return AnyView(mediumTiles)
   }
 
+  /// with each block's small line when it fits, else without
   private var mediumTiles: some View {
+    ViewThatFits(in: .vertical) { mediumTiles(detail: true, lines: 2); mediumTiles(detail: false, lines: 2); mediumTiles(detail: false, lines: 1) }
+  }
+
+  private func mediumTiles(detail: Bool, lines: Int) -> some View {
     VStack(alignment: .leading, spacing: 6) {
       HStack(alignment: .top) {
-        header
+        header(lines: lines)
         if let sub = w.subtitle {
-          Text(sub).font(.system(size: 11, weight: .semibold)).foregroundStyle(ink.opacity(0.8)).lineLimit(2)
+          Fit(sub, 11, .semibold, lines: 2).foregroundStyle(ink.opacity(0.8))
             .multilineTextAlignment(.trailing).frame(maxWidth: 130, alignment: .trailing)
         }
       }
@@ -4386,7 +4864,7 @@ struct MyWidgetView: View {
       HStack(alignment: .bottom, spacing: 10) {
         heroBlock(32).frame(maxWidth: .infinity, alignment: .leading)
         ForEach(Array(otherTiles.prefix(2).enumerated()), id: \.offset) { _, t in
-          CustomTileView(tile: t, accent: accent, light: light, valueSize: 17)
+          CustomTileView(tile: detail ? t : WidgetCustomTile(label: t.label, value: t.value, symbol: t.symbol, detail: nil, countdownMs: t.countdownMs, airlineLogoKey: t.airlineLogoKey), accent: accent, light: light, valueSize: 17, valueLines: 2)
         }
       }
     }
@@ -4399,7 +4877,7 @@ struct MyWidgetView: View {
       return AnyView(VStack(alignment: .leading, spacing: 8) {
         header
         if let sub = w.subtitle {
-          Text(sub).font(.system(size: 12, weight: .semibold)).foregroundStyle(ink.opacity(0.82)).lineLimit(1)
+          Fit(sub, 12, .semibold).foregroundStyle(ink.opacity(0.82))
         }
         summaryLine
         if rows.count > 2 {
@@ -4418,15 +4896,20 @@ struct MyWidgetView: View {
       let n = top.isEmpty ? 4 : 3
       let shown = Array(rows.prefix(n))
       let thumb: CGFloat = shown.count <= 2 ? 84 : shown.count == 3 ? 62 : 52
-      return AnyView(VStack(alignment: .leading, spacing: 8) {
+      return AnyView(ViewThatFits(in: .vertical) { largeRows(top, shown, thumb); largeRows(top, shown, min(thumb, 50)); largeRows(top, Array(shown.prefix(2)), 50) }) }
+    return AnyView(largeTiles)
+  }
+
+  private func largeRows(_ top: [WidgetCustomTile], _ shown: [WidgetCustomRow], _ thumb: CGFloat) -> some View {
+      VStack(alignment: .leading, spacing: 8) {
         header
         if let sub = w.subtitle {
-          Text(sub).font(.system(size: 12, weight: .semibold)).foregroundStyle(ink.opacity(0.82)).lineLimit(1)
+          Fit(sub, 12, .semibold).foregroundStyle(ink.opacity(0.82))
         }
         if !top.isEmpty {
           HStack(spacing: 8) {
             ForEach(Array(top.enumerated()), id: \.offset) { _, t in
-              CustomTileView(tile: t, accent: accent, light: light, valueSize: 18)
+              CustomTileView(tile: t, accent: accent, light: light, valueSize: 16, valueLines: 2)
                 .padding(.horizontal, 9).padding(.vertical, 7)
                 .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill((light ? Color.black : Color.white).opacity(0.12)))
             }
@@ -4442,23 +4925,25 @@ struct MyWidgetView: View {
         .frame(maxHeight: .infinity)
       }
       .padding(16)
-      .modifier(CustomShadow(on: !light)))
-    }
-    return AnyView(largeTiles)
+      .modifier(CustomShadow(on: !light))
   }
 
   private var largeTiles: some View {
+    ViewThatFits(in: .vertical) { largeTiles(40, 4); largeTiles(32, 4); largeTiles(36, 2) }
+  }
+
+  private func largeTiles(_ hero: CGFloat, _ n: Int) -> some View {
     VStack(alignment: .leading, spacing: 8) {
       header
       if let sub = w.subtitle {
-        Text(sub).font(.system(size: 12, weight: .semibold)).foregroundStyle(ink.opacity(0.82)).lineLimit(1)
+        Fit(sub, 12, .semibold).foregroundStyle(ink.opacity(0.82))
       }
       Spacer(minLength: 0)
-      heroBlock(40)
+      heroBlock(hero)
       if !otherTiles.isEmpty {
         LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], alignment: .leading, spacing: 10) {
-          ForEach(Array(otherTiles.prefix(4).enumerated()), id: \.offset) { _, t in
-            CustomTileView(tile: t, accent: accent, light: light, valueSize: 18)
+          ForEach(Array(otherTiles.prefix(n).enumerated()), id: \.offset) { _, t in
+            CustomTileView(tile: t, accent: accent, light: light, valueSize: 18, valueLines: 2)
           }
         }
       }
@@ -4474,6 +4959,22 @@ struct MyWidgetView: View {
     .modifier(CustomShadow(on: !light))
   }
 
+  private func sideColumn(_ n: Int) -> some View {
+      VStack(alignment: .leading, spacing: 14) {
+        LazyVGrid(columns: [GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14)], alignment: .leading, spacing: 14) {
+          ForEach(Array(otherTiles.prefix(4).enumerated()), id: \.offset) { _, t in
+            CustomTileView(tile: t, accent: accent, light: light, valueSize: 22, valueLines: 2)
+          }
+        }
+        if let rows = w.rows, !rows.isEmpty {
+          VStack(spacing: 8) {
+            ForEach(Array(rows.prefix(n).enumerated()), id: \.offset) { _, r in CustomRowView(row: r, accent: accent, light: light) }
+          }
+        }
+        Spacer(minLength: 0)
+      }
+  }
+
   /// iPad: the photo on the left, everything else beside it
   private var extraLarge: some View {
     HStack(spacing: 0) {
@@ -4481,8 +4982,8 @@ struct MyWidgetView: View {
         PhotoBackdrop(imageKey: w.imageKey, regionKey: w.regionKey, topOpacity: 0.3, bottomOpacity: 0.85)
         VStack(alignment: .leading, spacing: 6) {
           if SharedArtwork.logo(w.logoKey) != nil { LogoPlate(logoKey: w.logoKey, height: 22) }
-          Text(w.title).font(.system(size: 26, weight: .black)).foregroundStyle(.white).lineLimit(2).minimumScaleFactor(0.7)
-          if let sub = w.subtitle { Text(sub).font(.system(size: 14, weight: .semibold)).foregroundStyle(.white.opacity(0.85)).lineLimit(2) }
+          Fit(w.title, 26, .black, lines: 2, least: 0.7).foregroundStyle(.white)
+          if let sub = w.subtitle { Fit(sub, 14, .semibold, lines: 2).foregroundStyle(.white.opacity(0.85)) }
           if let h = heroTile {
             CustomHeroValue(tile: h, size: 48).foregroundStyle(.white).padding(.top, 4)
             Text(h.label).font(.system(size: 13, weight: .heavy)).foregroundStyle(CustomLook.accent(w.accent))
@@ -4493,19 +4994,7 @@ struct MyWidgetView: View {
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity)
       .clipped()
-      VStack(alignment: .leading, spacing: 14) {
-        LazyVGrid(columns: [GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14)], alignment: .leading, spacing: 14) {
-          ForEach(Array(otherTiles.prefix(4).enumerated()), id: \.offset) { _, t in
-            CustomTileView(tile: t, accent: accent, light: light, valueSize: 22)
-          }
-        }
-        if let rows = w.rows, !rows.isEmpty {
-          VStack(spacing: 8) {
-            ForEach(Array(rows.prefix(4).enumerated()), id: \.offset) { _, r in CustomRowView(row: r, accent: accent, light: light) }
-          }
-        }
-        Spacer(minLength: 0)
-      }
+      ViewThatFits(in: .vertical) { sideColumn(4); sideColumn(3); sideColumn(2); sideColumn(1) }
       .padding(20)
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
       .background(light ? AnyShapeStyle(Brand.sand) : AnyShapeStyle(CustomLook.deep(w.accent).opacity(photo ? 0.92 : 0.0)))
@@ -4514,7 +5003,7 @@ struct MyWidgetView: View {
 
   private var lockRect: some View {
     VStack(alignment: .leading, spacing: 1) {
-      Text(w.title).font(.system(size: 14, weight: .black)).lineLimit(1)
+      Fit(w.title, 14, .black)
       if let h = heroTile {
         HStack(spacing: 4) {
           if let s = h.symbol { Image(systemName: s) }
@@ -4523,7 +5012,7 @@ struct MyWidgetView: View {
         .font(.system(size: 13, weight: .heavy))
       }
       if let t = otherTiles.first {
-        Text("\(t.label) \(t.value)").font(.system(size: 12, weight: .semibold)).foregroundStyle(.secondary).lineLimit(1)
+        Fit(t.value, 12, .semibold).foregroundStyle(.secondary)
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
@@ -4533,7 +5022,7 @@ struct MyWidgetView: View {
     if let h = heroTile, let ms = h.countdownMs, Date(timeIntervalSince1970: ms / 1000) > Date() {
       Label { Text("\(w.title) ") + Text(Date(timeIntervalSince1970: ms / 1000), style: .relative) } icon: { Image(systemName: h.symbol ?? "sparkles") }
     } else {
-      Label("\(w.title) · \(heroTile?.value ?? "")", systemImage: heroTile?.symbol ?? "sparkles")
+      FitInline(w.title, tail: (heroTile?.value).map { " · " + $0 } ?? "", symbol: heroTile?.symbol ?? "sparkles")
     }
   }
 }

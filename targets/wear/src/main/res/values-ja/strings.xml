@@ -8,6 +8,8 @@
     <string name="page_bedside_short">時計</string>
     <string name="page_near">近く</string>
     <string name="page_shortlist">お気に入り</string>
+    <string name="page_compare">比較</string>
+    <string name="x_apart">%1$s離れています</string>
     <string name="page_position">%1$d/%2$d</string>
     <string name="next_page">次のページ、%1$s</string>
     <string name="open_x">%1$sを開く</string>
@@ -228,6 +230,7 @@
     <string name="label_weather">StayOdds 旅先の天気</string>
     <string name="label_top_pick">StayOdds イチオシ</string>
     <string name="label_flight_board">StayOdds フライトボード</string>
+    <string name="label_compare_map">StayOdds 比較マップ</string>
     <string name="label_head_to_head">StayOdds 直接対決</string>
     <string name="label_passport">StayOdds パスポート</string>
     <string name="label_price_watch">StayOdds 価格ウォッチ</string>

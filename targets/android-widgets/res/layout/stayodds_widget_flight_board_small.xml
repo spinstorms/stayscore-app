@@ -24,10 +24,12 @@
     android:src="@drawable/stayodds_board_shade" />
 
   <LinearLayout
+    android:id="@+id/fb_pad"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:padding="13dp">
+    android:paddingHorizontal="13dp"
+    android:paddingVertical="11dp">
 
     <LinearLayout
       android:layout_width="match_parent"
@@ -60,7 +62,7 @@
     <LinearLayout
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
-      android:layout_marginTop="4dp"
+      android:layout_marginTop="2dp"
       android:orientation="horizontal">
 
       <TextView
@@ -72,7 +74,7 @@
         android:includeFontPadding="false"
         android:text="LHR"
         android:textColor="#FFFFFF"
-        android:textSize="22sp" />
+        android:textSize="20sp" />
 
       <TextView
         android:id="@+id/fb_to"
@@ -82,14 +84,13 @@
         android:includeFontPadding="false"
         android:text="KEF"
         android:textColor="#FFFFFF"
-        android:textSize="22sp" />
+        android:textSize="20sp" />
     </LinearLayout>
 
     <ImageView
       android:id="@+id/fb_track"
       android:layout_width="match_parent"
-      android:layout_height="20dp"
-      android:layout_marginTop="3dp"
+      android:layout_height="24dp"
       android:contentDescription=""
       android:scaleType="fitXY"
       android:src="@drawable/stayodds_board_track_preview" />
@@ -98,10 +99,10 @@
       android:id="@+id/fb_hero_timer"
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
-      android:layout_marginTop="2dp"
+      android:layout_marginTop="0dp"
       android:fontFamily="sans-serif-medium"
       android:textColor="#FFFFFF"
-      android:textSize="24sp"
+      android:textSize="20sp"
       android:textStyle="bold"
       android:visibility="gone" />
 
@@ -109,12 +110,12 @@
       android:id="@+id/fb_hero"
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
-      android:layout_marginTop="2dp"
+      android:layout_marginTop="0dp"
       android:fontFamily="sans-serif-medium"
       android:maxLines="1"
       android:text="2h 03m"
       android:textColor="#FFFFFF"
-      android:textSize="24sp"
+      android:textSize="20sp"
       android:textStyle="bold" />
 
     <TextView

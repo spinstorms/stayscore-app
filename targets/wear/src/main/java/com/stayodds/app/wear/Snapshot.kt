@@ -53,6 +53,8 @@ data class Hotel(
     val ourStay: String?,
     val logoKey: String?,
     val pic: Pic,
+    val lat: Double? = null,
+    val lng: Double? = null,
 ) {
     val place: String get() = listOf(location, country).filter { it.isNotBlank() }.distinct().joinToString(", ")
 }
@@ -273,7 +275,8 @@ data class Packing(val tripId: String, val tripName: String, val done: Int, val 
     val allPacked get() = total > 0 && done >= total
 }
 
-data class Compare(val a: Hotel, val b: Hotel)
+/** `closest`: the hotel's id, "Closest to the airport", "6.9 mi" (1.6.6+) */
+data class Compare(val a: Hotel, val b: Hotel, val closest: Triple<String, String, String>? = null)
 
 /** The taxi card and bedside clock extras from the phone (lib/watchExtras.ts) */
 data class StayExtra(
@@ -304,6 +307,8 @@ data class Snapshot(
     val legs: List<Leg>,
     val board: Board?,
     val compare: Compare?,
+    /** distances in miles, else kilometres (1.6.6+) */
+    val miles: Boolean,
     val tripWeather: TripWeather?,
     val weatherByTrip: Map<String, TripWeather>,
     val passport: Passport?,
@@ -453,8 +458,9 @@ data class Snapshot(
                 board = o.optJSONObject("flightBoard")?.let(::board),
                 compare = o.optJSONObject("compare")?.let { c ->
                     val a = c.optJSONObject("a")?.let(::hotel); val b = c.optJSONObject("b")?.let(::hotel)
-                    if (a != null && b != null) Compare(a, b) else null
+                    if (a != null && b != null) Compare(a, b, c.optJSONObject("closest")?.let { n -> n.str("id")?.let { Triple(it, n.str("label") ?: "", n.str("detail") ?: "") } }) else null
                 },
+                miles = if (o.has("miles")) o.optBoolean("miles") else java.util.Locale.getDefault().country in setOf("GB", "US"),
                 tripWeather = o.optJSONObject("tripWeather")?.let(::weather),
                 weatherByTrip = o.optJSONObject("tripWeatherByTrip")?.let { m ->
                     m.keys().asSequence().mapNotNull { k -> m.optJSONObject(k)?.let { k to weather(it) } }.toMap()
@@ -487,7 +493,7 @@ data class Snapshot(
             id = o.optString("id"), name = o.optString("name"), location = o.optString("location"), country = o.optString("country"),
             stayOdds = o.int("stayOdds"), guestScore = o.int("guestScore"), criticScore = o.int("criticScore"),
             gapLabel = o.str("gapLabel"), awardLabel = o.str("awardLabel"), deepLink = o.str("deepLink"), ourStay = o.str("ourStay"),
-            logoKey = o.str("logoKey"), pic = pic(o),
+            logoKey = o.str("logoKey"), pic = pic(o), lat = o.dbl("lat"), lng = o.dbl("lng"),
         )
 
         private fun stop(o: JSONObject) = Stop(

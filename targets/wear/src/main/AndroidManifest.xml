@@ -107,6 +107,17 @@
             <meta-data android:name="androidx.wear.tiles.PREVIEW" android:resource="@drawable/tile_preview_taxi" />
         </service>
 
+        <service
+            android:name=".CompareTileService"
+            android:exported="true"
+            android:label="@string/label_compare_map"
+            android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
+            <intent-filter>
+                <action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" />
+            </intent-filter>
+            <meta-data android:name="androidx.wear.tiles.PREVIEW" android:resource="@drawable/tile_preview_compare" />
+        </service>
+
         <!-- Complications: the twelve Apple Watch complications, same order -->
         <service
             android:name=".CountdownComplicationService"

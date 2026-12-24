@@ -25,6 +25,7 @@
     android:src="@drawable/stayodds_board_shade" />
 
   <LinearLayout
+    android:id="@+id/widget_body"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"

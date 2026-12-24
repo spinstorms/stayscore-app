@@ -11,10 +11,10 @@
   <ImageView android:id="@+id/widget_bg_art" android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="" android:scaleType="centerCrop" android:src="@drawable/widget_neutral" />
   <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="" android:scaleType="fitXY" android:src="@drawable/stayodds_board_shade" />
 
-  <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="horizontal" android:padding="14dp">
+  <LinearLayout android:id="@+id/widget_body" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="horizontal" android:padding="14dp">
 
     <LinearLayout android:id="@+id/wx_left" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:orientation="vertical">
-      <TextView android:id="@+id/wx_place" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:fontFamily="sans-serif-black" android:maxLines="1" android:text="Bangkok" android:textColor="#FFFFFF" android:textSize="17sp" />
+      <TextView android:id="@+id/wx_place" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:fontFamily="sans-serif-black" android:maxLines="2" android:text="Bangkok" android:textColor="#FFFFFF" android:textSize="17sp" />
       <ImageView android:id="@+id/wx_logo" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:adjustViewBounds="true" android:contentDescription="Hotel" android:visibility="gone" />
       <TextView android:id="@+id/wx_hotel" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:fontFamily="sans-serif-medium" android:maxLines="1" android:text="" android:textColor="#EBFFFFFF" android:textSize="12sp" />
       <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />

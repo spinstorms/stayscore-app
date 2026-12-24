@@ -1,13 +1,13 @@
 # StayOdds: every feature waiting for the next build
 
-Made by `scripts/features-list.py` on 24 Dec 2026, 00:40 UTC from `scripts/verify-next-build.py`.
+Made by `scripts/features-list.py` on 24 Dec 2026, 03:03 UTC from `scripts/verify-next-build.py`.
 ✓ = the code is in this repo (checked now). Nothing here is built until Oliver says go; run the check before any build.
 Already built? = checked against the code of the latest builds (iPhone 1.3.9 on the App Store, Android 1.3.9 (20) in closed testing, both from 17f8b2f). Items marked ✓ there are in people's hands already and must not be redone; only **new** items (and any ✗) are for the next build.
 Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.md under the same number.
 
-**212 of 212 ready**
+**219 of 219 ready**
 
-## For the next build (79)
+## For the next build (86)
 
 - **N136** ✓ code written · iPhone: Live Activity header with no flight number saved shows just the route ("KEF → LHR"), not "· KEF → LHR" (Oliver 13 Dec, BA803 home from Reykjavik)
 - **N137** ✓ code written · iPhone: Live Activity push-to-start (iOS 17.2+): the flight card appears on the Lock Screen by itself on the travel day without opening StayOdds, like Flighty. The app sends its pushToStartToken to Supabase (live-activity-push stores it per device); a scheduled run sends an ActivityKit "start" push about 12 h before departure (and a fresh one for the second half of flights over Apple's 8 h limit), then the normal update pushes take over. Oliver 13 Dec: next build, not urgent
@@ -88,6 +88,13 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 - **N212** ✓ code written · Android: Android Pinned Hotel widget: no "null" after the country when a hotel has no score gap; long names keep to two lines above the arrows so the country line shows
 - **N213** ✓ code written · Android: Android Flight board widget: the plane in its white circle is never cut off at the start or end of the arc (the arc keeps a disc width from every edge; Oliver 22 Dec, BR 68 board on the Pixel Fold)
 - **N214** ✓ code written · iPhone: iPhone Live Activity (Lock Screen, Dynamic Island, Watch and CarPlay): a flight more than a day away says "22 days", never "548:41:45" (Oliver 24 Dec)
+- **N215** ✓ code written · iPhone + Android: Comparison map widget (Oliver 24 Dec: "Could we make a widget out of this as well?"): two hotels on a satellite map with their logos and scores, how far apart, which is closest to the airport; iPhone small to extra large and Android; press and hold to pick the two hotels
+- **N216** ✓ code written · iPhone + Android: Make-it-yourself widget: a Map look (your hotels on a satellite map) and "Your comparison" as something to make it about (Oliver 24 Dec), iPhone and Android
+- **N217** ✓ code written · iPhone: Head-to-Head widget on iPhone: no longer stuck on grey bars (the app and its widget had a setting with the same name, so iOS looked up the wrong one; found 24 Dec)
+- **N218** ✓ code written · iPhone / Watch: Apple Watch: a Compare page (the two hotels on a map, how far apart, which is nearer the airport), the Compare complication says how far apart they are, and the flight card draws the plane on a full-width straight line above the codes, as the complications do (Oliver 24 Dec)
+- **N219** ✓ code written · Both: Wear OS: a Compare page and tile (12 languages); nothing cut off on the smallest round watch with the largest text (names in full, tiles leave out a line they cannot show whole); the plane flies along a full-width line above the airport codes and never covers them (Oliver 24 Dec)
+- **N220** ✓ code written · Android: Android small Flight board widget: every line whole down to the smallest size (tighter edges on short widgets; the example flight says "In the air" in full)
+- **N221** ✓ code written · iPhone + Android: Names and text are never cut off on any widget or watch complication, on both phones and watches: hotel names shorten to the brand and the local area ("Four Seasons Jimbaran"), scores always show, map logos are always whole, and very large phone text no longer pushes words out of small Android widgets (Oliver 24 Dec)
 
 ## Every item, with what is already built
 
@@ -305,6 +312,13 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N212 | Android Pinned Hotel widget: no "null" after the country when a hotel has no score gap; long names keep to two lines above the arrows so the country line shows | Android | ✓ | **new for Android** |
 | N213 | Android Flight board widget: the plane in its white circle is never cut off at the start or end of the arc (the arc keeps a disc width from every edge; Oliver 22 Dec, BR 68 board on the Pixel Fold) | Android | ✓ | **new for Android** |
 | N214 | iPhone Live Activity (Lock Screen, Dynamic Island, Watch and CarPlay): a flight more than a day away says "22 days", never "548:41:45" (Oliver 24 Dec) | iPhone | ✓ | **new** |
+| N215 | Comparison map widget (Oliver 24 Dec: "Could we make a widget out of this as well?"): two hotels on a satellite map with their logos and scores, how far apart, which is closest to the airport; iPhone small to extra large and Android; press and hold to pick the two hotels | iPhone + Android | ✓ | **new** |
+| N216 | Make-it-yourself widget: a Map look (your hotels on a satellite map) and "Your comparison" as something to make it about (Oliver 24 Dec), iPhone and Android | iPhone + Android | ✓ | **new** |
+| N217 | Head-to-Head widget on iPhone: no longer stuck on grey bars (the app and its widget had a setting with the same name, so iOS looked up the wrong one; found 24 Dec) | iPhone | ✓ | **new** |
+| N218 | Apple Watch: a Compare page (the two hotels on a map, how far apart, which is nearer the airport), the Compare complication says how far apart they are, and the flight card draws the plane on a full-width straight line above the codes, as the complications do (Oliver 24 Dec) | iPhone / Watch | ✓ | **new** |
+| N219 | Wear OS: a Compare page and tile (12 languages); nothing cut off on the smallest round watch with the largest text (names in full, tiles leave out a line they cannot show whole); the plane flies along a full-width line above the airport codes and never covers them (Oliver 24 Dec) | Both | ✓ | **new** |
+| N220 | Android small Flight board widget: every line whole down to the smallest size (tighter edges on short widgets; the example flight says "In the air" in full) | Android | ✓ | **new for Android** |
+| N221 | Names and text are never cut off on any widget or watch complication, on both phones and watches: hotel names shorten to the brand and the local area ("Four Seasons Jimbaran"), scores always show, map logos are always whole, and very large phone text no longer pushes words out of small Android widgets (Oliver 24 Dec) | iPhone + Android | ✓ | **new** |
 
 ## Already on phones by update (switch fully on with the build where noted)
 

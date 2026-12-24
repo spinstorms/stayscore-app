@@ -61,11 +61,52 @@ public struct WidgetHotelSnapshot: Codable, Identifiable, Hashable {
   public var regionKey: String? = nil
   public var logoKey: String? = nil
   public var brand: String? = nil
+  /// where it is, for the comparison map widget (1.6.6+)
+  public var lat: Double? = nil
+  public var lng: Double? = nil
 }
 
+public struct WidgetCompareClosest: Codable, Hashable {
+  public let id: String
+  public let label: String
+  public let detail: String
+}
+/// A hotel on a widget's satellite map: its logo and score stand where it is (1.6.6+)
+public struct WidgetMapPin: Codable, Hashable {
+  public let id: String
+  public let name: String
+  public var logoKey: String? = nil
+  public var score: Int? = nil
+  public let lat: Double
+  public let lng: Double
+}
 public struct WidgetCompareSnapshot: Codable, Hashable {
   public let a: WidgetHotelSnapshot
   public let b: WidgetHotelSnapshot
+  /// which is closest to the airport, or the shorter flight (1.6.6+)
+  public var closest: WidgetCompareClosest? = nil
+
+  /// both hotels with their positions, or nothing when either has none
+  public var pins: [WidgetMapPin] {
+    let p = [a, b].compactMap { h -> WidgetMapPin? in
+      guard let la = h.lat, let ln = h.lng else { return nil }
+      return WidgetMapPin(id: h.id, name: h.name, logoKey: h.logoKey, score: h.stayOdds, lat: la, lng: ln)
+    }
+    return p.count == 2 ? p : []
+  }
+
+  /// "1.6 mi": how far apart the two are in a straight line
+  public func apart(miles: Bool) -> String? {
+    let p = pins
+    guard p.count == 2 else { return nil }
+    let r = Double.pi / 180
+    let dLat = (p[1].lat - p[0].lat) * r, dLng = (p[1].lng - p[0].lng) * r
+    let h = pow(sin(dLat / 2), 2) + cos(p[0].lat * r) * cos(p[1].lat * r) * pow(sin(dLng / 2), 2)
+    let km = 2 * 6371.0 * asin(min(1, sqrt(h)))
+    let v = miles ? km / 1.609344 : km
+    let n = v < 10 ? String(format: "%.1f", v) : Int(v.rounded()).formatted(.number.locale(Locale(identifier: "en_GB")))
+    return "\(n) \(miles ? "mi" : "km")"
+  }
 }
 
 public struct WidgetFilmSnapshot: Codable, Identifiable, Hashable {
@@ -455,6 +496,8 @@ public struct WidgetCustom: Codable, Hashable, Identifiable {
   public var deepLink: String? = nil
   /// 0 to 100: how much it matters today, for the Smart Stack (travel day high)
   public var relevance: Double? = nil
+  /// 1.6.6 the "map" look: the hotels on a satellite map
+  public var pins: [WidgetMapPin]? = nil
   /// 1.4.6: "cards" draws the hotels as big photo cards on every size; "list" (or unset) as rows
   public var rowStyle: String? = nil
 
@@ -476,6 +519,8 @@ public struct StayOddsWidgetSnapshot: Codable {
   public var flights: [WidgetFlightSnapshot]?
   public var legs: [WidgetFlightSnapshot]? = nil
   public var compare: WidgetCompareSnapshot? = nil
+  /// distances in miles, else kilometres (1.6.6+)
+  public var miles: Bool? = nil
   /// top-scoring hotels near the user's last known position (1.2.0+)
   public var nearby: [WidgetHotelSnapshot]? = nil
   /// every trip of the user's own, soonest first (1.2.1+)
@@ -732,7 +777,10 @@ extension StayOddsWidgetSnapshot {
     if let a = s.compareA, let b = s.compareB, a != b {
       let pool = shortlist + allTrips.flatMap { $0.topRated.map { [$0] } ?? [] }
       if let ha = pool.first(where: { $0.id == a }), let hb = pool.first(where: { $0.id == b }) {
+        let was = snap.compare
         snap.compare = WidgetCompareSnapshot(a: ha, b: hb)
+        // the app works out the airport for the last pair compared; keep it when that is the pair chosen here
+        if let was, Set([was.a.id, was.b.id]) == Set([ha.id, hb.id]) { snap.compare?.closest = was.closest }
       }
     }
     if let k = s.watchKey, let w = priceWatches?.first(where: { $0.watchKey == k }) {
@@ -783,6 +831,26 @@ extension StayOddsWidgetSnapshot {
 /// Pictures for widgets and the Watch: a hotel photo saved by the app, else bundled destination artwork.
 public enum SharedArtwork {
   #if canImport(UIKit)
+  private static var pale: [String: Bool] = [:]
+  /// a white or pale logo (The Ungasan) can't be read on a white plate: it stands on a dark chip, as in the app
+  public static func isPaleLogo(_ key: String?, _ img: UIImage) -> Bool {
+    guard let key else { return false }
+    if let hit = pale[key] { return hit }
+    let w = 48, h = 24
+    var px = [UInt8](repeating: 0, count: w * h * 4)
+    guard let cg = img.cgImage, let c = CGContext(data: &px, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return false }
+    c.draw(cg, in: CGRect(x: 0, y: 0, width: w, height: h))
+    var ink = 0, light = 0.0
+    for i in stride(from: 0, to: px.count, by: 4) where px[i + 3] >= 110 {
+      ink += 1
+      light += (0.299 * Double(px[i]) + 0.587 * Double(px[i + 1]) + 0.114 * Double(px[i + 2])) / Double(px[i + 3])
+    }
+    // a badge that fills its whole picture brings its own background
+    let r = ink > 0 && ink < w * h * 9 / 10 && light / Double(ink) > 0.63
+    pale[key] = r
+    return r
+  }
+
   public static func cachedPhoto(_ key: String?) -> UIImage? {
     guard let key = key, !key.isEmpty,
           let base = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: stayOddsAppGroup) else { return nil }
@@ -907,5 +975,194 @@ public extension WidgetFlightSnapshot {
   /// "01:05"-style 24-hour clock at home for live text
   static func homeClockStyle(_ tz: TimeZone) -> Date.FormatStyle {
     Date.FormatStyle(locale: Locale(identifier: "en_GB"), timeZone: tz).hour(.twoDigits(amPM: .omitted)).minute(.twoDigits)
+  }
+}
+
+// MARK: - Text that is never cut
+
+/// Words that always fit whole (Oliver 24 Dec 2026: "I don't want anything cut off or missing, or anything with ... in it").
+/// SwiftUI's own lineLimit ends a long line in "…". This tries the words on one line, then broken between words over the
+/// lines allowed, then a little smaller, and only then with fewer words at the end; it picks the first that fits the width.
+enum FitWords {
+  /// `text` over `n` lines, broken between words so the longest line is as short as it can be; nil when it has too few words
+  static func broken(_ text: String, _ n: Int) -> String? {
+    if n <= 1 { return text }
+    // a dot between two facts is the place to break, and never starts a line: "Jimbaran Bay" over "10 to 13 Jul"
+    if n == 2 { let f = text.components(separatedBy: " · "); if f.count == 2 { return f[0] + "\n" + f[1] } }
+    let w = text.split(separator: " ").map(String.init)
+    guard w.count >= n else { return nil }
+    if n == 2 {
+      let cuts = (1..<w.count).map { i in (w[..<i].joined(separator: " "), w[i...].joined(separator: " ")) }
+      // even lines, leaning to the longer one first so a brand stays together: "Mandarin Oriental / Pudong"
+      let cost = { (c: (String, String)) in Double(max(c.0.count, c.1.count)) + (c.0.count < c.1.count ? 2.5 : 0) }
+      return cuts.min { cost($0) < cost($1) }.map { $0.0 + "\n" + $0.1 }
+    }
+    var best: String? = nil, size = Int.max
+    for i in 1...(w.count - n + 1) {
+      let head = w[..<i].joined(separator: " ")
+      guard let rest = broken(w[i...].joined(separator: " "), n - 1) else { continue }
+      let longest = ([head] + rest.components(separatedBy: "\n")).map(\.count).max() ?? 0
+      if longest < size { size = longest; best = head + "\n" + rest }
+    }
+    return best
+  }
+
+  private static let joiners: Set<String> = ["and", "&", "at", "in", "of", "the", "to", "by", "or", "for", "with", "de", "la", "le", "a", "·", "-", "–", "+", "is", "from", "on", "vs", "los", "las", "san", "santa", "saint", "st.", "koh", "phu", "ras", "abu", "hong", "kuala", "buenos", "cape", "port", "golden", "punta", "costa", "new", "el", "icon", "del", "des", "du", "di", "da", "der", "von", "y", "e"]
+
+  /// a kind of place says nothing alone: never "Château 91%"
+  private static let kinds: Set<String> = ["the", "château", "chateau", "hotel", "hôtel", "villa", "villas", "casa", "palazzo", "castello", "schloss", "resort", "grand", "park", "royal", "new", "san", "saint", "st.", "santa", "le", "la", "el", "our", "my", "lands"]
+
+  /// the same words with fewer and fewer at the end, never ending on "and", a comma or a bare number ("Flight in 196")
+  static func shorter(_ text: String) -> [String] {
+    var w = text.split(separator: " ").map(String.init), out: [String] = []
+    let loose = { (x: String) in joiners.contains(x.lowercased()) || Double(x.replacingOccurrences(of: ",", with: "")) != nil }
+    while w.count > 1 {
+      w.removeLast()
+      while w.count > 1, let l = w.last, loose(l) { w.removeLast() }
+      let t = w.joined(separator: " ").trimmingCharacters(in: CharacterSet(charactersIn: " ,·-–&"))
+      if w.contains(where: { !loose($0) }), t.count >= 3, !(w.count == 1 && kinds.contains(t.lowercased())) { out.append(t) }
+    }
+    // nothing shorter is left of "Château Lafaurie-Peyraguey" by its words: "Lafaurie-Peyraguey", then "Lafaurie"
+    if out.isEmpty, let sp = text.firstIndex(of: " "), kinds.contains(text[..<sp].lowercased()) {
+      let rest = String(text[text.index(after: sp)...])
+      if rest.count > 4 { out.append(rest); if !rest.contains(" "), let h = rest.firstIndex(of: "-"), rest[..<h].count > 4 { out.append(String(rest[..<h])) } else { out += shorter(rest) } }
+    }
+    return out
+  }
+
+  /// The same thing said shorter, for the small widgets and the watch faces (Oliver 24 Dec: "smartly make rules up, make
+  /// names shorter on small widgets and complications"): the chain in one word and the area, "Mandarin Pudong",
+  /// "InterCon Phu Quoc", "Iberostar Fuerteventura"; and the usual block labels.
+  private static let brief: [(String, String)] = [
+    ("Mandarin Oriental", "Mandarin"), ("InterContinental", "InterCon"), ("Waldorf Astoria", "Waldorf"), ("Iberostar Selection", "Iberostar"),
+    ("The Ritz-Carlton", "Ritz-Carlton"), ("The St. Regis", "St. Regis"), ("The Luxury Collection", "Luxury Collection"), ("Steigenberger Icon", "Steigenberger"),
+    ("Sofitel Legend", "Sofitel"), ("Radisson Collection", "Radisson"), ("Radisson Blu", "Radisson"), ("DoubleTree by Hilton", "DoubleTree"),
+    ("Hyatt Regency", "Hyatt"), ("Hyatt Centric", "Hyatt"), ("JW Marriott", "JW"), ("Renaissance", "Renaissance"), ("Six Senses", "Six Senses"),
+    ("Closest to the airport", "Nearest airport"), ("Shorter flight from home", "Shorter flight"), ("Shortest flight from home", "Shortest flight"),
+    ("StayOdds winner", "Winner"), ("Trip starts", "Starts"),
+  ]
+  private static let plainWords: Set<String> = ["resort", "hotel", "hôtel", "resorts", "hotels", "clifftop", "beach", "spa", "residences", "suites", "villas", "lodge", "boutique"]
+  static func briefer(_ text: String) -> String? {
+    var t = text
+    for (long, short) in brief {
+      if let at = t.range(of: long, options: .caseInsensitive) {
+        t.replaceSubrange(at, with: t[at] == t[at].uppercased() && t[at] != t[at].lowercased() ? short.uppercased() : short)
+      }
+    }
+    var w = t.split(separator: " ").map(String.init)
+    if w.count > 2, w[0] == "The" { w.removeFirst() }
+    while w.count > 2, let l = w.last, plainWords.contains(l.lowercased()) || l == "&" { w.removeLast() }
+    t = w.joined(separator: " ")
+    return t == text || t.isEmpty ? nil : t
+  }
+
+  /// The curved label round a corner or bezel takes plain words only, so the name is cut to a length that always fits:
+  /// the whole name, the short one, or fewer words.
+  static func within(_ text: String, _ n: Int) -> String {
+    if text.count <= n { return text }
+    let b = briefer(text) ?? text
+    if b.count <= n { return b }
+    // "Château Lafaurie-Peyraguey" → "Lafaurie-Peyraguey" before a kind of place on its own
+    if let sp = b.firstIndex(of: " "), kinds.contains(b[..<sp].lowercased()) {
+      let rest = String(b[b.index(after: sp)...])
+      if rest.count <= n { return rest }
+    }
+    let all = shorter(b)
+    if let fits = all.first(where: { $0.count <= n }) { return fits }
+    // "Hotel The Celestine" → "The Celestine"
+    if let sp = b.firstIndex(of: " "), kinds.contains(b[..<sp].lowercased()) { return within(String(b[b.index(after: sp)...]), n) }
+    return all.last ?? b
+  }
+
+  struct Option: Hashable { let text: String; let scale: CGFloat }
+  static func options(_ text: String, tail: String, lines: Int, least: CGFloat) -> [Option] {
+    var o: [Option] = []
+    let mid = (1 + least) / 2, brief = briefer(text)
+    func add(_ t: String, _ s: CGFloat) { for n in 1...max(1, lines) { if let b = broken(t, n) { o.append(Option(text: b + tail, scale: s)) } } }
+    add(text, 1); add(text, mid)
+    if let brief { add(brief, 1); add(brief, mid) }
+    add(text, least)
+    if let brief { add(brief, least) }
+    // a touch smaller before a word goes: the area at the end says the most
+    add(brief ?? text, least * 0.92)
+    // a long double name breaks after its hyphen: "Château Lafaurie-" over "Peyraguey"
+    if lines > 1, let h = (brief ?? text).lastIndex(of: "-") {
+      let t = brief ?? text, a = t[...h], b = t[t.index(after: h)...]
+      if a.count > 4, b.count > 3 { for s in [1, least, least * 0.92] { o.append(Option(text: a + "\n" + b + tail, scale: s)) } }
+    }
+    if lines > 1, let t = brief ?? Optional(text), let sp = t.firstIndex(of: " "), kinds.contains(t[..<sp].lowercased()), let h = t.lastIndex(of: "-"), h > sp {
+      o.append(Option(text: t[t.index(after: sp)...h] + "\n" + t[t.index(after: h)...] + tail, scale: least))
+    }
+    for t in shorter(brief ?? text) { if let b = broken(t, min(lines, t.split(separator: " ").count)) { o.append(Option(text: b + tail, scale: least)) } }
+    return o
+  }
+}
+
+struct Fit: View {
+  let text: String
+  let size: CGFloat
+  var weight: Font.Weight = .bold
+  var design: Font.Design = .default
+  var lines: Int = 1
+  /// the smallest it may get, as a share of `size` (never under about 9.5 points)
+  var least: CGFloat = 0.8
+  /// kept whole after the words, however short they get (" 92%")
+  var tail: String = ""
+  var align: TextAlignment = .leading
+  init(_ text: String, _ size: CGFloat, _ weight: Font.Weight = .bold, design: Font.Design = .default, lines: Int = 1, least: CGFloat = 0.8, tail: String = "", align: TextAlignment = .leading) {
+    self.text = text; self.size = size; self.weight = weight; self.design = design; self.lines = lines
+    self.least = min(1, max(least, 9.5 / size)); self.tail = tail; self.align = align
+  }
+  var body: some View {
+    let o = FitWords.options(text, tail: tail, lines: lines, least: least)
+    ViewThatFits(in: .horizontal) {
+      ForEach(Array(o.enumerated()), id: \.offset) { _, c in
+        Text(c.text).font(.system(size: size * c.scale, weight: weight, design: design)).multilineTextAlignment(align).lineLimit(nil).fixedSize()
+      }
+      // one long word: only as much smaller as it needs ("Steigenberger" on the smallest iPhone)
+      if let word = o.last(where: { !$0.text.contains("\n") })?.text {
+        ForEach([0.92, 0.84, 0.76, 0.68], id: \.self) { k in
+          Text(word).font(.system(size: size * least * k, weight: weight, design: design)).fixedSize()
+        }
+      }
+      let last = lines > 1 ? FitWords.broken(FitWords.briefer(text) ?? text, 2).map { $0 + tail } : nil
+      Text(last ?? o.filter { !$0.text.contains("\n") }.last?.text ?? text + tail).font(.system(size: size * least, weight: weight, design: design)).multilineTextAlignment(align).lineLimit(last == nil ? 1 : 2).minimumScaleFactor(0.4)
+    }
+    .accessibilityElement(children: .ignore).accessibilityLabel(Text(text + tail))
+  }
+}
+
+/// "Lands 15:00 +1d San Miguel de Allende · 09:00 +1d UK": whole, or without the time at home, or without the place
+struct LandingFit: View {
+  let line: String, size: CGFloat, weight: Font.Weight
+  init(_ line: String, _ size: CGFloat, _ weight: Font.Weight) { self.line = line; self.size = size; self.weight = weight }
+  var body: some View {
+    let here = line.components(separatedBy: " · ").first ?? line
+    let time = here.range(of: #"^\D*\d{1,2}[:.]\d{2}( ?[AaPp][Mm])?( [+-]\d+d)?"#, options: .regularExpression).map { String(here[$0]) } ?? here
+    ViewThatFits(in: .horizontal) {
+      ForEach(Array([(line, 1.0), (line, 0.9), (here, 1), (here, 0.9), (time, 1)].enumerated()), id: \.offset) { _, o in
+        Text(o.0).font(.system(size: size * o.1, weight: weight)).fixedSize()
+      }
+    }
+    .accessibilityElement(children: .ignore).accessibilityLabel(Text(line))
+  }
+}
+
+/// The line above the Lock Screen clock is one short run of text: the words as they are, else with fewer at the end.
+struct FitInline: View {
+  let head: String, text: String, tail: String, symbol: String?
+  /// said when no name fits: "Top pick 91%"
+  var plain: String = ""
+  init(_ text: String, head: String = "", tail: String = "", symbol: String? = nil, plain: String = "") { self.text = text; self.head = head; self.tail = tail; self.symbol = symbol; self.plain = plain }
+  var body: some View {
+    let extra = (head + plain + tail).trimmingCharacters(in: CharacterSet(charactersIn: " ·"))
+    // one flat list that is never empty (ViewThatFits stops the widget when its last group has nothing in it)
+    let names = [text, FitWords.briefer(text)].compactMap { $0 } + FitWords.shorter(FitWords.briefer(text) ?? text).filter { $0.count >= 5 }
+    let all = names.map { head + $0 + tail } + (extra.isEmpty ? [] : [extra])
+    ViewThatFits(in: .horizontal) {
+      ForEach(Array(all.enumerated()), id: \.offset) { _, t in
+        if let symbol { Label(t, systemImage: symbol) } else { Text(t) }
+      }
+    }
   }
 }

@@ -8,6 +8,8 @@
     <string name="page_bedside_short">Chevet</string>
     <string name="page_near">Près de vous</string>
     <string name="page_shortlist">Favoris</string>
+    <string name="page_compare">Comparer</string>
+    <string name="x_apart">À %1$s</string>
     <string name="page_position">%1$d sur %2$d</string>
     <string name="next_page">Page suivante, %1$s</string>
     <string name="open_x">Ouvrir %1$s</string>
@@ -228,6 +230,7 @@
     <string name="label_weather">StayOdds météo du voyage</string>
     <string name="label_top_pick">StayOdds notre choix</string>
     <string name="label_flight_board">StayOdds tableau de vol</string>
+    <string name="label_compare_map">StayOdds carte comparative</string>
     <string name="label_head_to_head">StayOdds face-à-face</string>
     <string name="label_passport">StayOdds passeport</string>
     <string name="label_price_watch">StayOdds suivi des prix</string>

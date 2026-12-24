@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- N221: what a widget shows in the moment before it has drawn itself: the StayOdds mark, never sample hotels or scores -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@android:id/background"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="@drawable/stayodds_widget_bg"
+  android:clipToOutline="true">
+
+  <ImageView
+    android:layout_width="84dp"
+    android:layout_height="20dp"
+    android:layout_gravity="center"
+    android:contentDescription="StayOdds"
+    android:scaleType="fitCenter"
+    android:src="@drawable/stayodds_logo_white" />
+</FrameLayout>

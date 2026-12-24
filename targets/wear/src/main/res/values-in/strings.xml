@@ -8,6 +8,8 @@
     <string name="page_bedside_short">Jam tidur</string>
     <string name="page_near">Di dekat Anda</string>
     <string name="page_shortlist">Daftar Pilihan</string>
+    <string name="page_compare">Bandingkan</string>
+    <string name="x_apart">Berjarak %1$s</string>
     <string name="page_position">%1$d dari %2$d</string>
     <string name="next_page">Halaman berikutnya, %1$s</string>
     <string name="open_x">Buka %1$s</string>
@@ -228,6 +230,7 @@
     <string name="label_weather">StayOdds cuaca perjalanan</string>
     <string name="label_top_pick">StayOdds pilihan utama</string>
     <string name="label_flight_board">StayOdds papan penerbangan</string>
+    <string name="label_compare_map">StayOdds peta perbandingan</string>
     <string name="label_head_to_head">StayOdds head to head</string>
     <string name="label_passport">StayOdds paspor</string>
     <string name="label_price_watch">StayOdds pantau harga</string>
