@@ -1,1 +1,1 @@
-{"mode":"status","versions":2}
+{"mode": "version", "version": "1.6.6", "build": "88", "textDir": "store/i18n-1.6.6", "sets": {"APP_IPHONE_67": "app-store-screenshots/1.6.6/iphone-6.9", "APP_IPHONE_61": "app-store-screenshots/1.6.6/iphone-6.1"}, "setLocales": ["en-US"]}
