@@ -267,4 +267,6 @@
     <string name="time_at_home">家中 %1$s</string>
     <string name="home_now_x">%1$s 现在</string>
     <string name="drive_min_x">车程 %1$d 分钟</string>
+    <string name="notify_hint">允许通知，即可在表盘上持续显示</string>
+    <string name="notify_allow">允许</string>
 </resources>

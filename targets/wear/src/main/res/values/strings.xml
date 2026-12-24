@@ -275,4 +275,6 @@
     <string name="time_at_home">%1$s at home</string>
     <string name="home_now_x">%1$s now</string>
     <string name="drive_min_x">%1$d min drive</string>
+    <string name="notify_hint">Allow notifications to keep this on your watch face</string>
+    <string name="notify_allow">Allow</string>
 </resources>

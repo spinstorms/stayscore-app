@@ -1,6 +1,5 @@
-Nouveautés de StayOdds 1.6.5 :
-• Les widgets s’adaptent à toutes les tailles et le widget Tableau des vols se charge sous Android 16
-• « Ajouter à Google Wallet » s’ouvre dans l’app
-• Les liens stayodds.com ouvrent directement l’app
-• Wear OS : votre vol s’affiche sur le cadran de 3 heures avant le décollage à une heure après l’atterrissage, et le texte tient sur les écrans ronds quelle que soit la taille de police
-• Cartes satellite avec les scores, pensées pour les pliables
+Nouveautés de StayOdds 1.6.7 :
+• Wear OS : le texte tient sur chaque écran de la montre, quelle que soit la taille de police, sans coupure sur les écrans ronds
+• Wear OS : votre vol, ou le minuteur de vol de la montre, s'affiche sur le cadran comme activité en cours
+• Comparer : voyez sur une carte satellite où se trouvent deux hôtels, sur téléphone et montre
+• Widgets et complications : des noms d'hôtels plus courts et plus clairs

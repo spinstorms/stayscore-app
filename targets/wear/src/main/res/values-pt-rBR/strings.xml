@@ -283,4 +283,6 @@
     <string name="time_at_home">%1$s em casa</string>
     <string name="home_now_x">Agora em %1$s</string>
     <string name="drive_min_x">%1$d min de carro</string>
+    <string name="notify_hint">Permita as notificações para manter isto no mostrador</string>
+    <string name="notify_allow">Permitir</string>
 </resources>

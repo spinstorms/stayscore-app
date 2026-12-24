@@ -1,6 +1,5 @@
-Neu in StayOdds 1.6.5:
-• Widgets passen in jede Größe, auf die du sie ziehst, und das Flugtafel-Widget lädt unter Android 16
-• „Zu Google Wallet hinzufügen“ öffnet sich direkt in der App
-• Links zu stayodds.com öffnen sofort die App
-• Wear OS: Dein Flug erscheint auf dem Zifferblatt, von 3 Stunden vor dem Abflug bis eine Stunde nach der Landung, und Texte passen auf runde Displays bei jeder Schriftgröße
-• Satellitenkarten mit Score-Pins, gemacht für Foldables
+Neu in StayOdds 1.6.7:
+• Wear OS: Text passt auf jedem Uhrenbildschirm bei jeder Schriftgröße, nichts wird auf runden Displays abgeschnitten
+• Wear OS: Dein Flug oder der Flug-Timer der Uhr erscheint als laufende Aktivität auf dem Zifferblatt
+• Vergleichen: Sieh auf einer Satellitenkarte, wo zwei Hotels liegen, auf Handy und Uhr
+• Widgets und Komplikationen: kürzere, klarere Hotelnamen

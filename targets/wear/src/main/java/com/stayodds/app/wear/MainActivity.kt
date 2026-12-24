@@ -49,6 +49,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        with(androidx.core.splashscreen.SplashScreen) { installSplashScreen() } // WO-V15
         super.onCreate(savedInstanceState)
         lifecycle.addObserver(AmbientLifecycleObserver(this, ambientCallback))
         target.value = intent?.getStringExtra(EXTRA_PAGE)
@@ -63,7 +64,9 @@ class MainActivity : ComponentActivity() {
     // tile asked for another page)
     override fun onResume() {
         super.onResume()
-        if (target.value == null && SnapshotStore.load(this)?.travelling(System.currentTimeMillis()) == true) target.value = "flights"
+        // back from Settings with notifications now allowed: the ongoing activity must appear at once (WO-V4)
+        runCatching { FlightOngoing.update(this) }
+        if (target.value == null && (SnapshotStore.load(this)?.let { it.travelling(System.currentTimeMillis()) || it.ongoing(System.currentTimeMillis()) != null } == true || FlightTimer.startedAt(this) > 0)) target.value = "flights"
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
@@ -129,6 +132,8 @@ fun StayOddsWear(target: String?, ambient: Boolean, consumed: () -> Unit) {
             i >= 0 -> pager.scrollToPage(i)
             t == "weather" -> nav.navigate("weather/_")
             t.startsWith("hotel:") -> nav.navigate("hotel/${t.removePrefix("hotel:")}")
+            // any inner screen by its route (trip/<id>, stop/<trip>/<i>, weather/<trip>, compare, taxipick): used by the tests
+            t.startsWith("go:") -> runCatching { nav.navigate(t.removePrefix("go:")) }
         }
         consumed()
     }

@@ -267,4 +267,6 @@
     <string name="time_at_home">自宅 %1$s</string>
     <string name="home_now_x">%1$sの現在時刻</string>
     <string name="drive_min_x">車で%1$d分</string>
+    <string name="notify_hint">通知を許可すると、ウォッチフェイスに表示されます</string>
+    <string name="notify_allow">許可</string>
 </resources>

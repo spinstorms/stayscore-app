@@ -18,7 +18,8 @@ import androidx.wear.phone.interactions.notifications.BridgingConfig
 import androidx.wear.phone.interactions.notifications.BridgingManager
 
 /**
- * The flight as a Wear OS Ongoing Activity, from 3 h before take-off until 1 h after landing (Snapshot.travelling).
+ * The flight (the phone's demo flight too) as a Wear OS Ongoing Activity, from 3 h before take-off until 1 h after
+ * landing (Snapshot.ongoing), and the watch's own flight timer while it runs.
  * Google's Wear quality rules (1.4.9 rejected 21 Dec, "Missing ongoing activity"): while something is ongoing, the
  * watch face shows the app's ongoing icon, recent apps shows the app's chip, and a tile in the carousel points at it.
  * The phone's live flight notification carries the bridge tag [BRIDGE_TAG]; with this app on the watch it isn't
@@ -28,6 +29,7 @@ object FlightOngoing {
     const val BRIDGE_TAG = "stayodds_flight"
     private const val CHANNEL = "stayodds_flight_ongoing"
     private const val ID = 4201
+    private const val TIMER_ID = 4202
 
     fun excludePhoneCopy(ctx: Context) {
         try {
@@ -41,11 +43,14 @@ object FlightOngoing {
         val snap = SnapshotStore.load(ctx)
         schedule(ctx, snap, now)
         val allowed = Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
-        val b = snap?.boardNow(now)
-        if (snap == null || !snap.travelling(now) || b == null || b.demo || !allowed) {
+        val b = snap?.ongoing(now)
+        if (b == null || !allowed) {
             nm.cancel(ID)
+            // no flight: the flight timer, while it runs, is what's ongoing
+            if (allowed) timer(ctx, nm) else nm.cancel(TIMER_ID)
             return
         }
+        nm.cancel(TIMER_ID) // one at a time: the flight comes first
         nm.createNotificationChannel(NotificationChannel(CHANNEL, t(R.string.flight_board), NotificationManager.IMPORTANCE_DEFAULT))
         val st = boardStatus(b, now)
         val line = when (b.stage(now)) {
@@ -54,9 +59,12 @@ object FlightOngoing {
             Stage.LANDED -> b.hotelName?.let { t(R.string.next_x, it) } ?: t(R.string.st_arrived)
         }
         val title = "${b.flightCode} · ${b.fromCode} → ${b.toCode}"
+        // never the plain plane: on a watch face that is the sign for aeroplane mode (Oliver, 24 Dec). A flight shows
+        // a plane taking off over its runway line, the same icon for the whole activity
+        val icon = if (modeIcon(b.mode) != R.drawable.ic_plane) modeIcon(b.mode) else R.drawable.ic_takeoff
         val open = PendingIntent.getActivity(ctx, ID, MainActivity.intent(ctx, "flights"), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val builder = NotificationCompat.Builder(ctx, CHANNEL)
-            .setSmallIcon(modeIcon(b.mode))
+            .setSmallIcon(icon)
             .setContentTitle(title)
             .setContentText("${st.words} · $line")
             .setCategory(NotificationCompat.CATEGORY_TRANSPORT)
@@ -70,7 +78,7 @@ object FlightOngoing {
             .addPart("s", Status.TextPart(st.words))
             .build()
         OngoingActivity.Builder(ctx, ID, builder)
-            .setStaticIcon(modeIcon(b.mode))
+            .setStaticIcon(icon)
             .setTouchIntent(open)
             .setStatus(status)
             .setTitle(title)
@@ -78,6 +86,26 @@ object FlightOngoing {
             .build()
             .apply(ctx)
         nm.notify(ID, builder.build())
+    }
+
+    private fun timer(ctx: Context, nm: NotificationManager) {
+        val start = FlightTimer.startedAt(ctx)
+        if (start <= 0L) { nm.cancel(TIMER_ID); return }
+        nm.createNotificationChannel(NotificationChannel(CHANNEL, t(R.string.flight_board), NotificationManager.IMPORTANCE_DEFAULT))
+        val title = t(R.string.flight_timer)
+        val open = PendingIntent.getActivity(ctx, TIMER_ID, MainActivity.intent(ctx, "flights"), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val builder = NotificationCompat.Builder(ctx, CHANNEL)
+            .setSmallIcon(R.drawable.ic_takeoff).setContentTitle(title)
+            .setWhen(start).setShowWhen(true).setUsesChronometer(true)
+            .setCategory(NotificationCompat.CATEGORY_STOPWATCH)
+            .setOngoing(true).setOnlyAlertOnce(true).setSilent(true).setContentIntent(open)
+        val zero = android.os.SystemClock.elapsedRealtime() - (System.currentTimeMillis() - start)
+        OngoingActivity.Builder(ctx, TIMER_ID, builder)
+            .setStaticIcon(R.drawable.ic_takeoff).setTouchIntent(open).setTitle(title)
+            .setStatus(Status.Builder().addPart("t", Status.StopwatchPart(zero)).build())
+            .setCategory(NotificationCompat.CATEGORY_STOPWATCH)
+            .build().apply(ctx)
+        nm.notify(TIMER_ID, builder.build())
     }
 
     /** wake at the next edge (3 h before take-off, landing + 1 h) and every 15 min while travelling, so it appears,
@@ -89,7 +117,7 @@ object FlightOngoing {
             val d = l.departMs ?: return@flatMap emptyList<Long>()
             listOf(d - 3 * 3_600_000L, (l.arriveMs ?: (d + 4 * 3_600_000L)) + 3_600_000L + 1_000L)
         }.filter { it > now }
-        val next = if (snap?.travelling(now) == true) now + 15 * 60_000L else edges.minOrNull()
+        val next = if (snap?.travelling(now) == true || snap?.ongoing(now) != null) now + 15 * 60_000L else edges.minOrNull()
         if (next == null) { am.cancel(pi); return }
         am.setAndAllowWhileIdle(AlarmManager.RTC, next, pi)
     }

@@ -17,7 +17,7 @@ PENSÉE POUR LES GRANDS ÉCRANS ET LE MODE SOMBRE
 Conçue pour les pliables et les tablettes comme pour les téléphones : comparaisons côte à côte et Insights sur deux colonnes sur pliable ouvert, barre latérale sur Galaxy Z Fold / Pixel Fold, mise en page complète sur tablette et mode sombre intégral.
 
 À VOTRE POIGNET
-StayOdds pour Wear OS affiche sur votre montre votre prochain vol, le compte à rebours du voyage, l'hôtel de ce soir et votre sélection. Ajoutez les complications StayOdds à votre cadran (prochaine étape, tableau du vol, compte à rebours, hôtel de ce soir et son score StayOdds), balayez jusqu'aux Tuiles StayOdds et, pendant le vol, une activité de vol en cours s'affiche sur le cadran.
+StayOdds pour Wear OS affiche sur votre montre votre prochain vol, le compte à rebours du voyage, l'hôtel de ce soir et votre sélection. Ajoutez les complications StayOdds à votre cadran (prochaine étape, tableau du vol, compte à rebours, hôtel de ce soir et son score StayOdds), balayez jusqu'aux Tuiles (Tiles) StayOdds et, pendant le vol, une activité de vol en cours s'affiche sur le cadran.
 
 ACCESSIBLE À TOUS
 Des libellés TalkBack clairs sur chaque bouton et chaque photo, un texte qui suit votre réglage de taille de police et des écrans plus calmes quand Supprimer les animations est activé.

@@ -79,7 +79,8 @@ object CompareMap {
      * The words at the foot, each sized to the width the circle has at that height, so nothing meets the round edge at
      * any text size (WO-V1, WO-V16) and nothing is under 12 sp (WO-V14). When a line can't fit, it says less rather than
      * being cut: first the airport miles go, then the hotel's last words, then the airport line. Everything is in full
-     * on the details screen. `dots`: the page dots stand at the right edge beside the first line.
+     * on the details screen. Each line keeps 7% of the screen clear on both sides (Oliver 24 Dec: the words ran too
+     * wide). `dots`: the page dots stand at the right edge beside the first line.
      */
     fun foot(c: Compare, far: String?, screenDp: Float, fontScale: Float, dots: Boolean = false): List<Line> {
         val p = Paint().apply { typeface = Typeface.DEFAULT_BOLD; textSize = 100f }
@@ -90,7 +91,7 @@ object CompareMap {
                 var size = max
                 while (true) {
                     val low = y + size * fontScale * LINE - r
-                    val room = if (low >= r) 0f else 2 * sqrt(r * r - low * low) - screenDp * (if (dots && y < screenDp * 0.66f) 0.16f else 0.05f)
+                    val room = if (low >= r) 0f else 2 * sqrt(r * r - low * low) - screenDp * (if (dots && y < screenDp * 0.66f) 0.2f else 0.14f)
                     if (p.measureText(t) / 100f * size * fontScale * 1.02f <= room) break
                     size -= 0.5f
                     if (size < 12f) return null
@@ -127,7 +128,9 @@ object CompareMap {
         val logo = Logos.get(ctx, p.logoKey)?.first
         val name = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF000000.toInt(); textSize = 11f * s; typeface = Typeface.create("sans-serif-black", Typeface.NORMAL) }
         val score = Paint(name).apply { color = if (best) 0xFFE8501A.toInt() else 0xFF6B5C4F.toInt(); textSize = 13.5f * s }
-        val label = TextUtils.ellipsize(p.name, name, 74f * s, TextUtils.TruncateAt.END).toString()
+        // never "…" (WO-V1): the short name, in letters small enough to fit the plate whole
+        val label = shortName(p.name)
+        while (name.measureText(label) > 74f * s && name.textSize > 6.5f * s) name.textSize -= 0.5f * s
         var lw = name.measureText(label); var lh = 0f
         if (logo != null && logo.width > 0 && logo.height > 0) {
             val k = minOf(12.5f * s / logo.height, 58f * s / logo.width)

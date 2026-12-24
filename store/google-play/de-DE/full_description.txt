@@ -17,7 +17,7 @@ FÜR GROSSE BILDSCHIRME & DARK MODE
 Gemacht für Foldables und Tablets ebenso wie für Smartphones: Vergleiche nebeneinander und zweispaltige Insights auf dem geöffneten Foldable, Seitenleiste auf Galaxy Z Fold / Pixel Fold, volles Tablet-Layout und durchgehender Dark Mode.
 
 AM HANDGELENK
-StayOdds für Wear OS bringt Ihren nächsten Flug, den Reise-Countdown, das Hotel für heute Nacht und Ihre Favoritenliste auf Ihre Uhr. Fügen Sie StayOdds-Komplikationen zu Ihrem Zifferblatt hinzu (nächste Etappe, Fluganzeige, Reise-Countdown, Hotel für heute Nacht mit StayOdds-Score), wischen Sie zu den StayOdds-Kacheln, und während des Flugs zeigt das Zifferblatt eine laufende Flugaktivität.
+StayOdds für Wear OS bringt Ihren nächsten Flug, den Reise-Countdown, das Hotel für heute Nacht und Ihre Favoritenliste auf Ihre Uhr. Fügen Sie StayOdds-Komplikationen (Complications) zu Ihrem Zifferblatt hinzu (nächste Etappe, Fluganzeige, Reise-Countdown, Hotel für heute Nacht mit StayOdds-Score), wischen Sie zu den StayOdds-Kacheln (Tiles), und während des Flugs zeigt das Zifferblatt eine laufende Flugaktivität.
 
 EINFACH FÜR ALLE
 Klare TalkBack-Beschriftungen für jede Taste und jedes Foto, Text, der mit Ihrer Schriftgröße mitwächst, und ruhigere Bildschirme, wenn „Animationen entfernen“ aktiviert ist.

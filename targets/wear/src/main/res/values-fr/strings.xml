@@ -283,4 +283,6 @@
     <string name="time_at_home">%1$s chez vous</string>
     <string name="home_now_x">%1$s maintenant</string>
     <string name="drive_min_x">%1$d min de route</string>
+    <string name="notify_hint">Autorisez les notifications pour le garder sur le cadran</string>
+    <string name="notify_allow">Autoriser</string>
 </resources>

@@ -59,7 +59,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.wear.compose.material3.Text
 import androidx.wear.remote.interactions.RemoteActivityHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -133,7 +132,7 @@ fun Logo(key: String?, height: Dp, modifier: Modifier = Modifier, tint: Color? =
         bmp.asImageBitmap(), contentDescription = null,
         colorFilter = if (!solid && tint != null) ColorFilter.tint(tint) else null,
         contentScale = ContentScale.Fit,
-        modifier = modifier.width(w.dp).height(w.dp / maxOf(aspect, 0.1f)).let { if (solid) it.clip(RoundedCornerShape(3.dp)) else it },
+        modifier = modifier.edgeSafe().width(w.dp).height(w.dp / maxOf(aspect, 0.1f)).let { if (solid) it.clip(RoundedCornerShape(3.dp)) else it },
     )
 }
 
@@ -143,7 +142,7 @@ fun AirlinePlate(key: String?, height: Dp = 12.dp, icon: Int = R.drawable.ic_pla
     val ctx = LocalContext.current
     val logo = remember(key) { Logos.get(ctx, key) }
     if (logo != null) {
-        Box(Modifier.clip(CircleShape).background(Color.White).padding(horizontal = 5.dp, vertical = 3.dp)) {
+        Box(Modifier.edgeSafe().clip(CircleShape).background(Color.White).padding(horizontal = 5.dp, vertical = 3.dp)) {
             val aspect = logo.first.width.toFloat() / maxOf(1, logo.first.height)
             val w = minOf(52f, height.value * aspect)
             Image(logo.first.asImageBitmap(), null, contentScale = ContentScale.Fit, modifier = Modifier.width(w.dp).height((w / aspect).dp))
@@ -155,7 +154,7 @@ fun AirlinePlate(key: String?, height: Dp = 12.dp, icon: Int = R.drawable.ic_pla
 
 @Composable
 fun Icon(res: Int, tint: Color, size: Dp, modifier: Modifier = Modifier) {
-    Image(painterResource(res), contentDescription = null, colorFilter = ColorFilter.tint(tint), modifier = modifier.size(size))
+    Image(painterResource(res), contentDescription = null, colorFilter = ColorFilter.tint(tint), modifier = modifier.edgeSafe().size(size))
 }
 
 /** "StayOdds." in white with the orange dot */
@@ -171,8 +170,10 @@ fun Wordmark(size: TextUnit = 12.sp) {
 /** a score ring: the StayOdds score as a share of the circle, the number in the middle */
 @Composable
 fun ScoreRing(score: Int?, size: Dp, stroke: Dp = 4.dp, color: Color = Coral, label: String? = null, textSize: TextUnit = 15.sp) {
+    // the ring grows with the text size setting, so the number and the word under it always sit clear of the ring
+    val ring = size * androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f)
     Box(
-        Modifier.size(size).semantics { contentDescription = score?.let { t(R.string.a11y_score, it) } ?: t(R.string.a11y_no_score) },
+        Modifier.edgeSafe(round = true).size(ring).semantics { contentDescription = score?.let { t(R.string.a11y_score, it) } ?: t(R.string.a11y_no_score) },
         contentAlignment = Alignment.Center,
     ) {
         Canvas(Modifier.matchParentSize()) {
@@ -184,7 +185,7 @@ fun ScoreRing(score: Int?, size: Dp, stroke: Dp = 4.dp, color: Color = Coral, la
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(score?.toString() ?: "-", color = Color.White, fontSize = textSize, fontWeight = FontWeight.Black, maxLines = 1)
-            if (label != null) Text(label, color = Sub, fontSize = 10.sp, letterSpacing = 0.sp, lineHeight = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+            if (label != null) Text(label, color = Sub, fontSize = 12.sp, letterSpacing = 0.sp, lineHeight = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
         }
     }
 }
@@ -192,10 +193,10 @@ fun ScoreRing(score: Int?, size: Dp, stroke: Dp = 4.dp, color: Color = Coral, la
 @Composable
 fun ScorePill(score: Int?, small: Boolean = false) {
     Box(
-        Modifier.clip(CircleShape).background(Coral).padding(horizontal = if (small) 6.dp else 8.dp, vertical = 2.dp)
+        Modifier.edgeSafe().clip(CircleShape).background(Coral).padding(horizontal = if (small) 6.dp else 8.dp, vertical = 2.dp)
             .semantics { contentDescription = score?.let { t(R.string.a11y_score, it) } ?: t(R.string.a11y_no_score) },
     ) {
-        Text(pct(score), color = Color.White, fontSize = if (small) 11.sp else 13.sp, fontWeight = FontWeight.Black, maxLines = 1)
+        Text(pct(score), color = Color.White, fontSize = if (small) 12.sp else 13.sp, fontWeight = FontWeight.Black, maxLines = 1)
     }
 }
 
@@ -203,8 +204,8 @@ fun ScorePill(score: Int?, small: Boolean = false) {
 @Composable
 fun SectionTitle(text: String, modifier: Modifier = Modifier) {
     Text(
-        text.uppercase(), color = Apricot, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 0.6.sp,
-        textAlign = TextAlign.Center, maxLines = 2,
+        text.uppercase(), color = Apricot, fontSize = 12.sp, fontWeight = FontWeight.Black, letterSpacing = 0.6.sp,
+        textAlign = TextAlign.Center,
         modifier = modifier.fillMaxWidth().padding(top = 6.dp, bottom = 1.dp).semantics { heading() },
     )
 }
@@ -227,11 +228,12 @@ fun NextPagePill(title: String, first: Boolean = false, bedside: Boolean = false
     val ink = if (bedside) Amber else Color.White
     Box(if (fill) Modifier.fillMaxWidth() else Modifier, contentAlignment = Alignment.Center) {
         Row(
-            Modifier
+            Modifier.edgeSafe()
                 .clip(CircleShape)
                 .background(if (bedside) Color(0xFF120C06) else Pill)
                 .border(1.dp, if (bedside) Amber.copy(alpha = 0.2f) else Color(0xFF333333), CircleShape)
                 .clickable(onClickLabel = t(R.string.next_page, title), role = Role.Button, onClick = onClick)
+                .heightIn(min = 48.dp)   // Wear quality WO-V2: touch targets of at least 48 dp
                 .padding(horizontal = 14.dp, vertical = 7.dp)
                 .semantics(mergeDescendants = true) { contentDescription = t(R.string.next_page, title) },
             verticalAlignment = Alignment.CenterVertically,
@@ -251,13 +253,13 @@ fun NextPagePill(title: String, first: Boolean = false, bedside: Boolean = false
 @Composable
 fun ActionChip(label: String, icon: Int, color: Color = Coral, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 44.dp).clip(CircleShape).background(color)
+        Modifier.edgeSafe().fillMaxWidth().heightIn(min = 48.dp).clip(CircleShape).background(color)
             .clickable(role = Role.Button, onClickLabel = label, onClick = onClick).padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
     ) {
         Icon(icon, Color.White, 18.dp)
         Spacer(Modifier.width(8.dp))
-        Text(label, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 2)
+        Text(label, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -270,14 +272,18 @@ fun FitText(options: List<String>, max: Float, min: Float, color: Color, weight:
     val m = androidx.compose.ui.text.rememberTextMeasurer()
     androidx.compose.foundation.layout.BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
         val room = constraints.maxWidth
-        fun style(sp: Float) = androidx.compose.ui.text.TextStyle(color = color, fontSize = sp.sp, fontWeight = weight, letterSpacing = 0.sp)
+        // measured in the font the words are drawn in
+        val base = androidx.wear.compose.material3.LocalTextStyle.current
+        fun style(sp: Float) = base.merge(androidx.compose.ui.text.TextStyle(color = color, fontSize = sp.sp, fontWeight = weight, letterSpacing = 0.sp))
         fun size(s: String): Float? {
             var sp = max
-            while (sp >= min) { if (m.measure(s, style(sp), softWrap = false, maxLines = 1).size.width <= room) return sp; sp -= 0.5f }
+            while (sp >= min) { if (m.measure(s, style(sp), softWrap = false, maxLines = 1).size.width <= room - 2) return sp; sp -= 0.5f }
             return null
         }
-        val pick = options.firstNotNullOfOrNull { s -> size(s)?.let { s to it } } ?: (options.last() to min)
-        androidx.compose.foundation.text.BasicText(pick.first, style = style(pick.second), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+        val fits = options.firstNotNullOfOrNull { s -> size(s)?.let { s to it } }
+        val pick = fits ?: (options.last() to min)
+        // nothing fits on one line: it wraps, never "…"
+        Text(pick.first, color = color, fontSize = pick.second.sp, fontWeight = weight, letterSpacing = 0.sp, textAlign = TextAlign.Center, maxLines = if (fits != null) 1 else Int.MAX_VALUE, softWrap = fits == null)
     }
 }
 
@@ -312,10 +318,9 @@ fun HotelRow(
                 if (logoKey != null) Gap(3.dp)
                 Text(
                     (number?.let { "$it. " } ?: "") + name, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold,
-                    maxLines = 4, overflow = TextOverflow.Ellipsis,
                 )
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(detail.orEmpty(), color = Color.White.copy(alpha = 0.75f), fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    Text(detail.orEmpty(), color = Color.White.copy(alpha = 0.75f), fontSize = 12.sp, modifier = Modifier.weight(1f))
                     Spacer(Modifier.width(6.dp))
                     Text(pct(score), color = Apricot, fontSize = 15.sp, fontWeight = FontWeight.Black)
                 }

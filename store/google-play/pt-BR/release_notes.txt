@@ -1,6 +1,5 @@
-Novidades do StayOdds 1.6.5:
-• Os widgets se ajustam a qualquer tamanho e o widget Painel de voos carrega no Android 16
-• Adicionar à Carteira do Google abre dentro do app
-• Links do stayodds.com abrem direto no app
-• Wear OS: seu voo aparece no mostrador de 3 horas antes da decolagem até uma hora depois do pouso, e o texto cabe em telas redondas em qualquer tamanho de fonte
-• Mapas de satélite com as pontuações, feitos para dobráveis
+Novidades do StayOdds 1.6.7:
+• Wear OS: o texto cabe em todas as telas do relógio com qualquer tamanho de fonte, sem cortes em telas redondas
+• Wear OS: seu voo, ou o cronômetro de voo do relógio, aparece no mostrador como atividade em andamento
+• Comparar: veja em um mapa de satélite onde ficam dois hotéis, no celular e no relógio
+• Widgets e complicações: nomes de hotéis mais curtos e claros

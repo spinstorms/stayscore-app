@@ -16,8 +16,11 @@ WHAT YOU CAN DO
 MADE FOR BIG SCREENS & DARK MODE
 Built natively for phones, foldables and tablets: side-by-side comparisons and dual-column Guest Insights on open foldables, native system rail and hinge-aware layouts on Android foldables like Galaxy Z Fold and Pixel Fold, full split-pane views on tablets, and adaptive Dark Mode across every screen.
 
-ON YOUR WRIST
-StayOdds for Wear OS puts your next flight, trip countdown, tonight's hotel and your shortlist on your watch. Add StayOdds complications to your watch face (next leg, flight board, trip countdown, tonight's hotel and its StayOdds score), swipe to the StayOdds Tiles, and while you fly a live flight activity shows on the watch face.
+ON YOUR WRIST: WEAR OS APP, TILES AND COMPLICATIONS
+StayOdds for Wear OS puts your next flight, trip countdown, tonight's hotel and your shortlist on your watch.
+• Complications: add any of 12 StayOdds complications to your watch face: trip countdown, hotel score, next leg, flight board, best nearby, taxi card, weather, top pick, head-to-head, passport, price watch and packing.
+• Tiles: swipe to 7 StayOdds Tiles: trip countdown, tonight's hotel, flight board, best nearby, trip weather, taxi card and comparison map.
+• Ongoing activity: while you fly, or while the watch's flight timer runs, it stays on your watch face as an ongoing activity.
 
 EASY FOR EVERYONE
 Clear TalkBack labels on every button and photo, text that grows with your font size setting, and calmer screens when Remove animations is on.

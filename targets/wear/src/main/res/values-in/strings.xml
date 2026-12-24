@@ -267,4 +267,6 @@
     <string name="time_at_home">%1$s di rumah</string>
     <string name="home_now_x">Sekarang di %1$s</string>
     <string name="drive_min_x">%1$d mnt berkendara</string>
+    <string name="notify_hint">Izinkan notifikasi agar ini tetap di tampilan jam</string>
+    <string name="notify_allow">Izinkan</string>
 </resources>

@@ -307,4 +307,6 @@
     <string name="time_at_home">%1$s في الوطن</string>
     <string name="home_now_x">الآن في %1$s</string>
     <string name="drive_min_x">%1$d د بالسيارة</string>
+    <string name="notify_hint">اسمح بالإشعارات ليبقى هذا على وجه الساعة</string>
+    <string name="notify_allow">سماح</string>
 </resources>

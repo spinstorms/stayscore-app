@@ -283,4 +283,6 @@
     <string name="time_at_home">%1$s a casa</string>
     <string name="home_now_x">Ora in %1$s</string>
     <string name="drive_min_x">%1$d min in auto</string>
+    <string name="notify_hint">Consenti le notifiche per tenerlo sul quadrante</string>
+    <string name="notify_allow">Consenti</string>
 </resources>

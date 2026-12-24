@@ -13,6 +13,10 @@ import androidx.wear.protolayout.LayoutElementBuilders.LayoutElement
 import androidx.wear.protolayout.ModifiersBuilders
 import androidx.wear.protolayout.ResourceBuilders
 import androidx.wear.protolayout.TimelineBuilders
+import androidx.wear.protolayout.TypeBuilders
+import androidx.wear.protolayout.expression.DynamicBuilders.DynamicInstant
+import androidx.wear.protolayout.expression.DynamicBuilders.DynamicInt32
+import androidx.wear.protolayout.expression.DynamicBuilders.DynamicString
 import androidx.wear.tiles.RequestBuilders
 import androidx.wear.tiles.TileBuilders
 import androidx.wear.tiles.TileService
@@ -48,6 +52,8 @@ data class TileFace(
     val freshMs: Long = 30 * 60_000L,
     /** the taxi card: black on white, with the photo as a band at the top */
     val light: Boolean = false,
+    /** `big` counts up from this moment */
+    val ticking: Long? = null,
     /** the comparison map: its finished picture fills the tile, the words sit at its foot */
     val map: Compare? = null,
 )
@@ -106,12 +112,25 @@ abstract class StayTile : TileService() {
     private fun resImage(id: Int) = ResourceBuilders.ImageResource.Builder()
         .setAndroidResourceByResId(ResourceBuilders.AndroidImageResourceByResId.Builder().setResourceId(id).build()).build()
 
+    /** never "…" and never a cut word (Wear quality WO-V1, rejected 23 Dec): the caller sizes each line to the room it
+     *  has ([fit]); should a line still be longer than measured, it wraps onto another line instead of being cut */
     private fun text(s: String, size: Float, color: Long, bold: Int = LayoutElementBuilders.FONT_WEIGHT_BOLD, lines: Int = 1): LayoutElement =
-        LayoutElementBuilders.Text.Builder().setText(s).setMaxLines(lines)
-            .setOverflow(LayoutElementBuilders.TEXT_OVERFLOW_ELLIPSIZE)
+        LayoutElementBuilders.Text.Builder().setText(s).setMaxLines(lines + 2)
+            .setOverflow(LayoutElementBuilders.TEXT_OVERFLOW_TRUNCATE)
             .setMultilineAlignment(LayoutElementBuilders.TEXT_ALIGN_CENTER)
             .setFontStyle(LayoutElementBuilders.FontStyle.Builder().setSize(sp(size)).setWeight(bold).setColor(argb(color.toInt())).build())
             .build()
+
+    private fun ticker(start: Long, color: Long): LayoutElement {
+        val run = DynamicInstant.withSecondsPrecision(java.time.Instant.ofEpochMilli(start)).durationUntil(DynamicInstant.platformTimeWithSecondsPrecision())
+        val two = DynamicInt32.IntFormatter.Builder().setMinIntegerDigits(2).build()
+        val clock = run.toIntHours().format().concat(DynamicString.constant(":")).concat(run.minutesPart.format(two)).concat(DynamicString.constant(":")).concat(run.secondsPart.format(two))
+        return LayoutElementBuilders.Text.Builder()
+            .setText(TypeBuilders.StringProp.Builder("0:00:00").setDynamicValue(clock).build())
+            .setLayoutConstraintsForDynamicText(TypeBuilders.StringLayoutConstraint.Builder("00:00:00").build())
+            .setFontStyle(LayoutElementBuilders.FontStyle.Builder().setSize(sp(30f)).setWeight(LayoutElementBuilders.FONT_WEIGHT_BOLD).setColor(argb(color.toInt())).build())
+            .build()
+    }
 
     private fun spacer(h: Float): LayoutElement = LayoutElementBuilders.Spacer.Builder().setHeight(dp(h)).build()
 
@@ -136,7 +155,7 @@ abstract class StayTile : TileService() {
         val root = LayoutElementBuilders.Box.Builder().setWidth(expand()).setHeight(expand())
             .setModifiers(
                 ModifiersBuilders.Modifiers.Builder()
-                    .setBackground(ModifiersBuilders.Background.Builder().setColor(argb(if (f.light) 0xFFFFFFFF.toInt() else 0xFF141210.toInt())).build())
+                    .setBackground(ModifiersBuilders.Background.Builder().setColor(argb(if (f.light) 0xFFFFFFFF.toInt() else 0xFF000000.toInt())).build())
                     .setClickable(
                         ModifiersBuilders.Clickable.Builder().setId("open").setOnClick(
                             ActionBuilders.LaunchAction.Builder().setAndroidActivity(
@@ -164,18 +183,57 @@ abstract class StayTile : TileService() {
         // left out when they can't be shown whole (they are on the page a tap opens)
         val wide = screenDp - 52f
         val pen = android.graphics.Paint().apply { typeface = android.graphics.Typeface.DEFAULT_BOLD; textSize = 100f }
-        fun width(s: String, size: Float) = pen.measureText(s) / 100f * size * fontScale
-        fun tall(s: String, size: Float, max: Int) = size * fontScale * 1.22f * kotlin.math.ceil(width(s, size) * 1.05f / wide).toInt().coerceIn(1, max)
-        val words = 18f + tall(f.kicker, 11f, 1) + 1f + tall(f.title, f.titleSize, if (f.light) 3 else 2) + (f.big?.let { tall(it, 30f, 1) } ?: 0f) +
-            (f.sub?.let { 1f + tall(it, 13f, 2) } ?: 0f) + (if (f.chips.isEmpty()) 0f else 11f + 24f * fontScale * 1.22f) + (if (f.days.isEmpty()) 0f else 21f + 23f * fontScale * 1.22f)
-        val footTall = 3f + 11f * fontScale * 1.22f
+        // measured on the watch's tile font the words come out about a fifth narrower than this pen draws them: 0.9 keeps a margin
+        fun width(s: String, size: Float) = pen.measureText(s) / 100f * size * fontScale * 0.9f
+        /** lines the words take at this size, wrapped word by word as the watch does (a word wider than the line breaks) */
+        fun linesOf(s: String, size: Float): Int {
+            var n = 1; var x = 0f; val gap = width(" ", size)
+            for (w in s.split(' ').filter { it.isNotEmpty() }) {
+                val ww = width(w, size)
+                if (x > 0f && x + gap + ww > wide) { n++; x = 0f }
+                if (ww > wide) { n += (ww / wide).toInt(); x = ww % wide } else x += (if (x > 0f) gap else 0f) + ww
+            }
+            return n
+        }
+        /** the largest size, from [from] down to [min], at which the words take no more than [max] lines */
+        fun fit(s: String, from: Float, max: Int, min: Float = 12f): Float { var z = from; while (z > min && linesOf(s, z) > max) z -= 1f; return z }
+        fun tall(s: String, size: Float) = size * fontScale * 1.22f * linesOf(s, size)
+        val kicker = f.kicker.uppercase(appLocale())
+        val kickerSize = fit(kicker, 12f, 1, 12f)
+        val bigSize = f.big?.let { fit(it, 30f, 1, 16f) } ?: 30f
+        fun wordsFor(titleSize: Float, sub: Boolean, chips: Boolean) = 18f + tall(kicker, kickerSize) + 1f + tall(f.title, titleSize) + (f.big?.let { tall(it, bigSize) } ?: 0f) +
+            (if (sub && f.sub != null) 1f + tall(f.sub, 13f) else 0f) + (if (!chips) 0f else 11f + 26f * fontScale * 1.22f) + (if (f.days.isEmpty()) 0f else 21f + 25f * fontScale * 1.22f)
+        // the column must stand inside the circle with every line whole: the name takes two lines at its own size, then
+        // gets smaller (never under 12sp, WO-V14), then takes a third line, and last the small line under it is left out
+        val room = screenDp - (if (f.ring != null) 30f else 20f)
+        var titleSize = f.titleSize; var showSub = f.sub != null
+        run {
+            // first with the name near its own size (one line, then more), and only then smaller
+            for (sub in listOf(true, false)) for (floor in listOf(maxOf(12f, f.titleSize * 0.8f), 12f)) for (max in listOf(1, 2, 3, 4)) {
+                val z = fit(f.title, f.titleSize, max, floor)
+                if (linesOf(f.title, z) <= max && wordsFor(z, sub, f.chips.isNotEmpty()) <= room) { titleSize = z; showSub = sub && f.sub != null; return@run }
+            }
+            titleSize = 12f; showSub = false
+        }
+        // the chips (terminal, gate, seat) stand low in the circle, where it is narrower: each is as wide as the circle
+        // allows there, and the last one is left out when its words would not fit whole (it is on the page a tap opens)
+        var chips = f.chips; var chipW = 0f
+        while (chips.isNotEmpty()) {
+            val r = screenDp / 2 - (if (f.ring != null) 10f else 4f); val d = wordsFor(titleSize, showSub, true) / 2
+            val across = if (d >= r) 0f else 2 * kotlin.math.sqrt(r * r - d * d)
+            chipW = minOf(if (chips.size > 2) 48f else 60f, (minOf(wide, across - 6f) - 4f * (chips.size - 1)) / chips.size)
+            if (chipW >= chips.maxOf { (k, v) -> maxOf(width(k, 12f), width(v, 14f)) } * 1.06f + 8f) break
+            chips = chips.dropLast(1)
+        }
+        val words = wordsFor(titleSize, showSub, chips.isNotEmpty())
+        val footTall = 3f + 12f * fontScale * 1.22f
         // the column stands in the middle, so its lowest line meets the circle at half its height
         fun chord(total: Float): Float { val r = screenDp / 2 - (if (f.ring != null) 8f else 3f); val d = total / 2; return if (d >= r) 0f else 2 * kotlin.math.sqrt(r * r - d * d) }
         // the tallest photo that leaves every word inside the circle
-        val band = if (f.light && hasBg) listOf(52f, 42f, 32f).firstOrNull { h -> chord(words + h + 6f).let { it >= width(f.sub ?: "", 13f) && it >= 90f } } ?: 0f else 0f
+        val band = if (f.light && hasBg) listOf(52f, 42f, 32f).firstOrNull { h -> chord(words + h + 6f).let { it >= width(f.sub?.takeIf { showSub } ?: "", 13f) && it >= 90f } } ?: 0f else 0f
         val showBand = band > 0f
         val tallest = words + (if (showBand) band + 6f else 0f)
-        val foot = f.foot?.takeIf { chord(tallest + footTall) >= width(it, 11f) }
+        val foot = f.foot?.takeIf { chord(tallest + footTall) >= width(it, 12f) }
         if (hasBg && !f.light) {
             root.addContent(LayoutElementBuilders.Image.Builder().setResourceId("bg").setWidth(expand()).setHeight(expand())
                 .setContentScaleMode(LayoutElementBuilders.CONTENT_SCALE_MODE_CROP).build())
@@ -205,23 +263,24 @@ abstract class StayTile : TileService() {
                 .setColorFilter(LayoutElementBuilders.ColorFilter.Builder().setTint(argb(f.kickerColor.toInt())).build()).build())
             col.addContent(spacer(2f))
         }
-        col.addContent(text(f.kicker.uppercase(appLocale()), 11f, if (f.light) 0xFFE5532EL else f.kickerColor, LayoutElementBuilders.FONT_WEIGHT_BOLD, 1))
+        col.addContent(text(kicker, kickerSize, if (f.light) 0xFFE5532EL else f.kickerColor, LayoutElementBuilders.FONT_WEIGHT_BOLD, 1))
         col.addContent(spacer(1f))
-        col.addContent(text(f.title, f.titleSize, ink, LayoutElementBuilders.FONT_WEIGHT_BOLD, if (f.light) 3 else 2))
-        f.big?.let { col.addContent(text(it, 30f, f.bigColor, LayoutElementBuilders.FONT_WEIGHT_BOLD, 1)) }
-        f.sub?.let { col.addContent(spacer(1f)); col.addContent(text(it, 13f, subInk, LayoutElementBuilders.FONT_WEIGHT_MEDIUM, 2)) }
-        if (f.chips.isNotEmpty()) {
+        col.addContent(text(f.title, titleSize, ink, LayoutElementBuilders.FONT_WEIGHT_BOLD, linesOf(f.title, titleSize)))
+        f.big?.takeIf { f.ticking != null }?.let { col.addContent(ticker(f.ticking!!, f.bigColor)) }
+        f.big?.takeIf { f.ticking == null }?.let { col.addContent(text(it, bigSize, f.bigColor, LayoutElementBuilders.FONT_WEIGHT_BOLD, 1)) }
+        f.sub?.takeIf { showSub }?.let { col.addContent(spacer(1f)); col.addContent(text(it, 13f, subInk, LayoutElementBuilders.FONT_WEIGHT_MEDIUM, linesOf(it, 13f))) }
+        if (chips.isNotEmpty()) {
             col.addContent(spacer(5f))
             val row = LayoutElementBuilders.Row.Builder().setVerticalAlignment(LayoutElementBuilders.VERTICAL_ALIGN_CENTER)
-            f.chips.forEachIndexed { i, (k, v) ->
+            chips.forEachIndexed { i, (k, v) ->
                 if (i > 0) row.addContent(LayoutElementBuilders.Spacer.Builder().setWidth(dp(4f)).build())
                 row.addContent(
                     LayoutElementBuilders.Column.Builder().setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
-                        .setWidth(dp(if (f.chips.size > 2) 48f else 60f))
+                        .setWidth(dp(chipW))
                         .setModifiers(ModifiersBuilders.Modifiers.Builder()
                             .setBackground(ModifiersBuilders.Background.Builder().setColor(argb(0x33FFFFFF)).setCorner(ModifiersBuilders.Corner.Builder().setRadius(dp(9f)).build()).build())
                             .setPadding(ModifiersBuilders.Padding.Builder().setTop(dp(3f)).setBottom(dp(3f)).build()).build())
-                        .addContent(text(k, 10f, 0xFFD9D2CAL, LayoutElementBuilders.FONT_WEIGHT_BOLD))
+                        .addContent(text(k, 12f, 0xFFD9D2CAL, LayoutElementBuilders.FONT_WEIGHT_BOLD))
                         .addContent(text(v, 14f, 0xFFFFFFFFL, LayoutElementBuilders.FONT_WEIGHT_BOLD))
                         .build()
                 )
@@ -235,7 +294,7 @@ abstract class StayTile : TileService() {
                 if (i > 0) row.addContent(LayoutElementBuilders.Spacer.Builder().setWidth(dp(10f)).build())
                 row.addContent(
                     LayoutElementBuilders.Column.Builder().setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
-                        .addContent(text(day, 10f, 0xFFD9D2CAL, LayoutElementBuilders.FONT_WEIGHT_BOLD))
+                        .addContent(text(day, 12f, 0xFFD9D2CAL, LayoutElementBuilders.FONT_WEIGHT_BOLD))
                         .addContent(LayoutElementBuilders.Image.Builder().setResourceId("wx$i").setWidth(dp(16f)).setHeight(dp(16f))
                             .setColorFilter(LayoutElementBuilders.ColorFilter.Builder().setTint(argb(0xFFFFFFFF.toInt())).build()).build())
                         .addContent(text(temp, 13f, 0xFFFFFFFFL, LayoutElementBuilders.FONT_WEIGHT_BOLD))
@@ -244,7 +303,7 @@ abstract class StayTile : TileService() {
             }
             col.addContent(row.build())
         }
-        foot?.let { col.addContent(spacer(3f)); col.addContent(text(it, 11f, if (f.light) 0xFF777777L else 0xFFFF8C5AL, LayoutElementBuilders.FONT_WEIGHT_MEDIUM, 1)) }
+        foot?.let { col.addContent(spacer(3f)); col.addContent(text(it, 12f, if (f.light) 0xFF777777L else 0xFFFF8C5AL, LayoutElementBuilders.FONT_WEIGHT_MEDIUM, 1)) }
         root.addContent(col.build())
         return root.build()
     }
@@ -255,7 +314,8 @@ abstract class StayTile : TileService() {
 class TripTileService : StayTile() {
     override fun face(ctx: Context, snap: Snapshot?, now: Long): TileFace {
         // travelling: the flight's Ongoing Activity is what's on, so the trip tile shows it (and opens on it)
-        if (snap?.travelling(now) == true && snap.boardNow(now)?.demo == false) return flightFace(snap, now)
+        if (snap?.ongoing(now) != null) return flightFace(snap, now)
+        timerFace(ctx)?.let { return it }
         val trip = snap?.upcomingTrip
             ?: return TileFace("StayOdds", title = t(if (snap == null) R.string.open_the_app else R.string.no_trip_yet), sub = t(if (snap == null) R.string.no_phone else R.string.plan_on_phone),
                 icon = R.drawable.ic_suitcase, page = "trips", description = t(R.string.no_trip_planned))
@@ -294,7 +354,15 @@ class StayTileService : StayTile() {
 
 /** Flight board: status, route, times, gate, terminal and seat (belt after landing), progress round the edge */
 class FlightTileService : StayTile() {
-    override fun face(ctx: Context, snap: Snapshot?, now: Long): TileFace = flightFace(snap, now)
+    override fun face(ctx: Context, snap: Snapshot?, now: Long): TileFace =
+        if (snap?.ongoing(now) == null) timerFace(ctx) ?: flightFace(snap, now) else flightFace(snap, now)
+}
+
+/** the flight timer while it runs, ticking on the tile, so the tile points at that Ongoing Activity too */
+fun timerFace(ctx: Context): TileFace? {
+    val start = FlightTimer.startedAt(ctx).takeIf { it > 0 } ?: return null
+    return TileFace(kicker = "StayOdds", title = t(R.string.flight_timer), titleSize = 17f, big = "0:00:00", ticking = start, icon = R.drawable.ic_plane,
+        page = "flights", description = t(R.string.flight_timer), freshMs = 60 * 60_000L)
 }
 
 /** the flight tile's face; the Trips tile shows it too while you're travelling, so the tile in the carousel points at
@@ -372,7 +440,7 @@ class TaxiTileService : StayTile() {
         return TileFace(
             kicker = ex?.head ?: TaxiWords.head(lang, stop.country) ?: "Please take me to", title = local ?: stop.name, titleSize = if ((local ?: stop.name).length > 22) 17f else 21f,
             sub = if (local != null) stop.name else stop.place, foot = t(R.string.tap_show_driver),
-            pic = stop.pic, icon = R.drawable.ic_car, logoKey = stop.logoKey, page = "taxi", light = true,
+            pic = stop.pic, icon = R.drawable.ic_car, logoKey = stop.logoKey, page = "taxi",   // dark like every tile (Wear quality WO-V13: black background for all apps and tiles)
             description = t(R.string.taxi_card_for, stop.name), freshMs = 3 * 3_600_000L,
         )
     }

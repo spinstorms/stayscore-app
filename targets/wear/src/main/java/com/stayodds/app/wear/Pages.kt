@@ -62,16 +62,19 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
+import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
+import androidx.wear.compose.foundation.lazy.TransformingLazyColumnScope
+import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
+import androidx.wear.compose.material3.lazy.TransformationSpec
+import androidx.wear.compose.material3.lazy.rememberTransformationSpec
+import androidx.wear.compose.material3.lazy.transformedHeight
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.wear.compose.foundation.lazy.ScalingLazyListScope
-import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material3.ScreenScaffold
-import androidx.wear.compose.material3.Text
 import kotlinx.coroutines.delay
 import java.time.Instant
 import java.time.ZoneId
@@ -92,33 +95,42 @@ fun rememberNow(periodMs: Long = 1000L): Long {
     return now
 }
 
-/** for the pages drawn at a fixed size (taxi card, bedside clock): their words are already large, so the phone's
- *  font size can make them a little bigger but never push them past the round screen (1.4.9 rejected 21 Dec, large
- *  font size cut text off) */
-@Composable
-fun FixedPageText(content: @Composable () -> Unit) {
-    val d = LocalDensity.current
-    CompositionLocalProvider(LocalDensity provides Density(d.density, minOf(d.fontScale, 1.06f))) { content() }
+/** the items of a [ListScreen]: each shrinks and dims a little towards the round edge, as Wear's own lists do */
+class ListItems(private val scope: TransformingLazyColumnScope, private val spec: TransformationSpec) {
+    fun item(key: Any? = null, content: @Composable () -> Unit) = scope.item(key = key) {
+        Box(
+            Modifier.fillMaxWidth().transformedHeight(this, spec)
+                .graphicsLayer { with(spec) { applyContainerTransformation(scrollProgress) } },
+            contentAlignment = Alignment.Center,
+        ) { content() }
+    }
 }
 
-/** a scrolling list page: the Crown scrolls it, the scroll bar shows on the edge */
+/** a scrolling list page: the Crown scrolls it, the scroll bar shows on the edge. Words, logos and buttons that would
+ *  meet the round edge or the clock fade out until they fit whole (EdgeSafe.kt) */
 @Composable
-fun ListScreen(content: ScalingLazyListScope.() -> Unit) {
-    val state = rememberScalingLazyListState(initialCenterItemIndex = 0)
+fun ListScreen(background: Color = Color.Black, clock: Boolean = true, top: Float = 0.15f, content: ListItems.() -> Unit) {
+    val state = rememberTransformingLazyColumnState()
+    val spec = rememberTransformationSpec()
     // margins in proportion to the screen, as Wear's round-screen layout asks (1.4.9 rejected 21 Dec, "Watch shapes":
     // text met the round edge), so cards and text stay inside the circle on any watch size
     val cfg = LocalConfiguration.current
     val side = (cfg.screenWidthDp * 0.1f).dp
-    ScreenScaffold(scrollState = state, contentPadding = PaddingValues(start = side, end = side, top = (cfg.screenHeightDp * 0.14f).dp, bottom = (cfg.screenHeightDp * 0.22f).dp)) { pad ->
-        ScalingLazyColumn(
-            state = state,
-            modifier = Modifier.fillMaxSize().background(Color.Black),
-            contentPadding = pad,
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            content = content,
-        )
+    // the last item can always be scrolled up to where the screen is wide
+    val pads = PaddingValues(start = side, end = side, top = (cfg.screenHeightDp * top).dp, bottom = (cfg.screenHeightDp * 0.3f).dp)
+    val body: @Composable androidx.compose.foundation.layout.BoxScope.(PaddingValues) -> Unit = { pad ->
+        CompositionLocalProvider(LocalEdgeFade provides if (clock) EdgeFade.EDGE_AND_CLOCK else EdgeFade.EDGE) {
+            TransformingLazyColumn(
+                state = state,
+                modifier = Modifier.fillMaxSize().background(background),
+                contentPadding = pad,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) { ListItems(this, spec).content() }
+        }
     }
+    if (clock) ScreenScaffold(scrollState = state, contentPadding = pads, content = body)
+    else ScreenScaffold(scrollState = state, contentPadding = pads, timeText = {}, content = body)
 }
 
 // MARK: Trips (page 1)
@@ -135,11 +147,11 @@ fun TripHeaderCard(trip: Trip, onClick: (() -> Unit)? = null) {
         fade = listOf(Color.Black.copy(alpha = 0.25f), Color.Black.copy(alpha = 0.85f)),
     ) {
         Column(Modifier.align(Alignment.BottomStart).padding(horizontal = 14.dp, vertical = 10.dp)) {
-            Wordmark(11.sp)
+            Wordmark(12.sp)
             // the name has the whole width and wraps, so it is never cut short; the score sits beside the countdown
-            Text(trip.name, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Black, maxLines = 4, overflow = TextOverflow.Ellipsis)
+            Text(trip.name, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Black)
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) { Text(
-                trip.daysUntil?.let { (if (it <= 0) t(R.string.today) else tq(R.plurals.in_days, it)) + " · " + tq(R.plurals.stops, trip.stopCount) } ?: tq(R.plurals.stops, trip.stopCount),
+                trip.daysUntil?.let { (if (it <= 0) t(R.string.today) else tq(R.plurals.in_days, it)) + " · " + tq(R.plurals.stops, trip.stopCount).replace(' ', '\u00A0') } ?: tq(R.plurals.stops, trip.stopCount),
                 color = Apricot, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f),
             )
                 trip.tripScore?.let { Text("$it%", color = Apricot, fontSize = 16.sp, fontWeight = FontWeight.Black) }
@@ -211,10 +223,10 @@ fun StopScreen(tripId: String, index: Int) {
         item { HotelHeader(stop.name, stop.pic, stop.logoKey, allowRegion = true) }
         item { Text(stop.place, color = Sub, fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
         item {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
-                ScoreRing(stop.stayOdds, 54.dp, 5.dp, textSize = 17.sp, label = "STAYODDS")
-                Spacer(Modifier.width(10.dp))
-                Column {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+                ScoreRing(stop.stayOdds, 72.dp, 5.dp, textSize = 18.sp, label = "StayOdds")
+                Spacer(Modifier.height(6.dp))
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     stop.checkInLabel?.let { Text(t(R.string.check_in_x, it), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold) }
                     Text(tq(R.plurals.nights, stop.nights), color = Apricot, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 }
@@ -237,7 +249,7 @@ fun HotelHeader(name: String, pic: Pic?, logoKey: String?, allowRegion: Boolean)
         Column(Modifier.align(Alignment.BottomStart).padding(horizontal = 14.dp, vertical = 9.dp)) {
             Logo(logoKey, 16.dp)
             if (logoKey != null) Gap(3.dp)
-            Text(name, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Black, maxLines = 4, overflow = TextOverflow.Ellipsis)
+            Text(name, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Black)
         }
     }
 }
@@ -254,10 +266,11 @@ fun HotelScreen(id: String) {
         item { HotelHeader(h.name, h.pic, h.logoKey, allowRegion = false) }
         if (h.place.isNotBlank()) item { Text(h.place, color = Sub, fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
         item {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
+            // the ring alone in the middle, its note under it: beside each other they met the round edge at large text
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
                 ScoreRing(h.stayOdds, 78.dp, 6.dp, textSize = 20.sp, label = "StayOdds")
                 h.gapLabel?.let {
-                    Spacer(Modifier.width(8.dp))
+                    Spacer(Modifier.height(6.dp))
                     Text(it, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold,
                         modifier = Modifier.clip(CircleShape).background(Color.White.copy(alpha = 0.16f)).padding(horizontal = 8.dp, vertical = 3.dp))
                 }
@@ -275,7 +288,7 @@ fun HotelScreen(id: String) {
         h.ourStay?.let { ours ->
             item {
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(CardBg).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(t(R.string.our_stay_caps), color = Sub, fontSize = 10.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
+                    Text(t(R.string.our_stay_caps), color = Sub, fontSize = 12.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
                     Text(ours, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Black)
                 }
             }
@@ -288,7 +301,7 @@ fun HotelScreen(id: String) {
 @Composable
 private fun ScoreFact(label: String, value: String, modifier: Modifier, end: Boolean = false, center: Boolean = false) {
     Column(modifier.semantics(mergeDescendants = true) { }, horizontalAlignment = if (center) Alignment.CenterHorizontally else if (end) Alignment.End else Alignment.Start) {
-        Text(label, color = Sub, fontSize = 10.sp, fontWeight = FontWeight.Black)
+        Text(label, color = Sub, fontSize = 12.sp, fontWeight = FontWeight.Black)
         Text(value, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Black)
     }
 }
@@ -317,6 +330,9 @@ fun TravelPage() {
         }
         item { SectionTitle(t(R.string.flight_timer)) }
         item { FlightTimerCard(now) }
+        // the flight or the timer shows on the watch face as an ongoing activity, which is a notification: when that is
+        // switched off, say so and give the way to switch it on (never silently missing, WO-V4)
+        if ((board != null || FlightTimer.startedAt(ctx) > 0) && now > 0 && !notificationsAllowed(ctx)) item { NotifyHint() }
         item { SectionTitle(t(R.string.getting_around)) }
         val legs = snap?.legs.orEmpty()
         if (legs.isEmpty()) {
@@ -345,16 +361,15 @@ fun FlightBoardCard(b: Board, now: Long, home: String? = null, homeLeg: Leg? = n
         fade = listOf(Color.Black.copy(alpha = 0.6f), Color.Black.copy(alpha = 0.45f), Color.Black.copy(alpha = 0.88f)),
     ) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+            androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(2.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                 AirlinePlate(b.airlineLogoKey, 11.dp, modeIcon(b.mode))
-                Spacer(Modifier.width(6.dp))
                 Text(b.flightCode, color = Apricot, fontSize = 12.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false)
-                Spacer(Modifier.weight(1f).width(6.dp))
                 Icon(st.icon, Color(st.color), 12.dp)
             }
             // the status on its own line, so a large font size never cuts it off (1.4.9 rejected 21 Dec); the belt has
             // its own box below, so this keeps just the status
-            Text(st.words.substringBefore(" · "), color = Color(st.color), fontSize = 11.sp, fontWeight = FontWeight.Black, modifier = Modifier.fillMaxWidth().padding(top = 2.dp))
+            Text(st.words.substringBefore(" · "), color = Color(st.color), fontSize = 12.sp, fontWeight = FontWeight.Black, modifier = Modifier.fillMaxWidth().padding(top = 2.dp))
             Gap(4.dp)
             // the plane and the flown line in the flight's colour, as on the Apple Watch (green, amber 15+ min late, red 45+)
             PathRow(b.fromCode, b.toCode, if (stage == Stage.LANDED) 1f else b.progress(now), modeIcon(b.mode), Color(flightTint(b.delayMinutes, b.cancelled)))
@@ -362,8 +377,9 @@ fun FlightBoardCard(b: Board, now: Long, home: String? = null, homeLeg: Leg? = n
                 // the times in the flight colour: green on time, amber 15+ min late, red 45+ (Oliver 20 Dec: "those colors
                 // should be used with the times, not just white")
                 val tint = Color(flightTint(b.delayMinutes, b.cancelled))
-                TimeCell(b.departTime, b.departWas, b.fromCity, Alignment.Start, Modifier.weight(1f), tint)
-                TimeCell(b.arriveTime, b.arriveWas, b.toCity, Alignment.End, Modifier.weight(1f), tint)
+                val late = (b.departWas != null && b.departWas != b.departTime) || (b.arriveWas != null && b.arriveWas != b.arriveTime)
+                TimeCell(b.departTime, b.departWas, b.fromCity, Alignment.Start, Modifier.weight(1f), tint, late)
+                TimeCell(b.arriveTime, b.arriveWas, b.toCity, Alignment.End, Modifier.weight(1f), tint, late)
             }
             // one line: home's clock now on the left, the landing on home's clock on the right (Oliver 19 and 20 Dec: home time
             // at all times; one row so the round screen doesn't cut it)
@@ -373,14 +389,14 @@ fun FlightBoardCard(b: Board, now: Long, home: String? = null, homeLeg: Leg? = n
             if (nowTz != null) {
                 val clock = java.text.SimpleDateFormat("HH:mm", java.util.Locale.UK).apply { timeZone = nowTz }.format(java.util.Date(now))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                    Text(t(R.string.home_now_x, homeLeg.homeName ?: "Home") + " ", color = Color.White.copy(alpha = 0.8f), fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                    Text(clock, color = Apricot, fontSize = 11.sp, fontWeight = FontWeight.Black, maxLines = 1)
+                    Text(t(R.string.home_now_x, homeLeg.homeName ?: "Home") + " ", color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text(clock, color = Apricot, fontSize = 12.sp, fontWeight = FontWeight.Black)
                 }
             }
             // "Lands 10:44 UK": the landing on home's clock, said as a landing so it can't be read as a second "now"
             // (Oliver 20 Dec: "why are there two different times")
             home?.let {
-                Text(t(R.string.lands_x, it), color = Color.White.copy(alpha = 0.85f), fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 2, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                Text(t(R.string.lands_x, it), color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             }
             Gap(4.dp)
             val left = when (stage) {
@@ -406,7 +422,7 @@ fun FlightBoardCard(b: Board, now: Long, home: String? = null, homeLeg: Leg? = n
             } else Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 facts.forEach { (k, v) ->
                     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color.White.copy(alpha = 0.12f)).padding(horizontal = 10.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(k, color = Sub, fontSize = 10.sp, letterSpacing = 0.sp, fontWeight = FontWeight.Black)
+                        Text(k, color = Sub, fontSize = 12.sp, letterSpacing = 0.sp, fontWeight = FontWeight.Black)
                         Spacer(Modifier.width(8.dp))
                         Text(v, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
                     }
@@ -417,7 +433,7 @@ fun FlightBoardCard(b: Board, now: Long, home: String? = null, homeLeg: Leg? = n
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Logo(b.hotelLogoKey, 12.dp)
                     Spacer(Modifier.width(5.dp))
-                    Text(b.hotelName, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    Text(b.hotelName, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                     b.stayOdds?.let { Text("$it%", color = Apricot, fontSize = 12.sp, fontWeight = FontWeight.Black) }
                 }
             }
@@ -426,16 +442,13 @@ fun FlightBoardCard(b: Board, now: Long, home: String? = null, homeLeg: Leg? = n
 }
 
 @Composable
-private fun TimeCell(time: String?, was: String?, city: String?, align: Alignment.Horizontal, modifier: Modifier, tint: Color = Color.White) {
+private fun TimeCell(time: String?, was: String?, city: String?, align: Alignment.Horizontal, modifier: Modifier, tint: Color = Color.White, wasLine: Boolean = false) {
     Column(modifier, horizontalAlignment = align) {
-        Row(verticalAlignment = Alignment.Bottom) {
-            if (was != null && was != time) {
-                Text(was, color = Sub, fontSize = 10.sp, textDecoration = TextDecoration.LineThrough)
-                Spacer(Modifier.width(3.dp))
-            }
-            Text(time ?: "", color = tint, fontSize = 14.sp, fontWeight = FontWeight.Black)
-        }
-        city?.let { Text(it, color = Sub, fontSize = 10.sp, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+        // the old time sits on its own line above the new one: side by side, a late arrival broke in the middle of the
+        // number at the largest text size ("15:5" over "0", seen 24 Dec). A time never wraps.
+        if (wasLine) Text(if (was != null && was != time) was else " ", color = Sub, fontSize = 12.sp, textDecoration = TextDecoration.LineThrough, softWrap = false, maxLines = 1)
+        Text(time ?: "", color = tint, fontSize = 14.sp, fontWeight = FontWeight.Black, softWrap = false, maxLines = 1)
+        city?.let { Text(it, color = Sub, fontSize = 12.sp, textAlign = if (align == Alignment.End) TextAlign.End else TextAlign.Start) }
     }
 }
 
@@ -445,8 +458,8 @@ private fun FactTile(k: String, v: String, modifier: Modifier) {
         modifier.clip(RoundedCornerShape(10.dp)).background(Color.White.copy(alpha = 0.12f)).padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(k, color = Sub, fontSize = 10.sp, letterSpacing = 0.sp, fontWeight = FontWeight.Black, maxLines = 1)
-        Text(v, color = Color.White, fontSize = if (v.length > 5) 11.sp else 14.sp, fontWeight = FontWeight.Black, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(k, color = Sub, fontSize = 12.sp, letterSpacing = 0.sp, fontWeight = FontWeight.Black, maxLines = 1)
+        Text(v, color = Color.White, fontSize = if (v.length > 5) 12.sp else 14.sp, fontWeight = FontWeight.Black)
     }
 }
 
@@ -460,7 +473,8 @@ private fun FactTile(k: String, v: String, modifier: Modifier) {
 fun PathRow(from: String?, to: String?, p: Float, icon: Int = R.drawable.ic_plane, tint: Color = Coral) {
     val plane = painterResource(icon)
     Column(Modifier.fillMaxWidth()) {
-        Canvas(Modifier.fillMaxWidth().height(20.dp)) {
+        // whole or not at all: the plane is never half under the clock or half off the round edge
+        Canvas(Modifier.edgeSafe().fillMaxWidth().height(20.dp)) {
           // right to left (Arabic, Persian): the codes swap sides, so the plane flies the other way
           scale(if (layoutDirection == LayoutDirection.Rtl) -1f else 1f, 1f) {
             val w = size.width; val y = size.height / 2; val r = 8.5.dp.toPx()
@@ -495,21 +509,21 @@ fun FlightPathCard(f: Leg, regionPic: Pic?, now: Long) {
                 AirlinePlate(f.airlineLogoKey, 10.dp)
                 Spacer(Modifier.width(6.dp))
                 Text(f.flightCode, color = Apricot, fontSize = 12.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
-                f.starlinkBadge?.let { Text(it, color = Color(0xFF5EEAD4), fontSize = 10.sp, fontWeight = FontWeight.Bold) }
+                f.starlinkBadge?.let { Text(it, color = Color(0xFF5EEAD4), fontSize = 12.sp, fontWeight = FontWeight.Bold) }
             }
             PathRow(f.fromCode, f.toCode, p)
             when {
                 dep != null && dep > now -> CountLine(t(R.string.departs_in), watchCountdown(dep, now))
                 arr != null && arr > now -> CountLine(t(R.string.lands_in), watchCountdown(arr, now))
             }
-            f.departingLine?.let { Text(it, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 2) }
-            f.landingLine?.let { Text(it, color = Color.White.copy(alpha = 0.8f), fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 2) }
+            f.departingLine?.let { Text(it, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold) }
+            f.landingLine?.let { Text(it, color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp, fontWeight = FontWeight.Bold) }
             // home's clock now, while away (1.5.3, same as the Apple Watch)
             f.homeZoneIfAway?.let { tz ->
                 val clock = java.text.SimpleDateFormat("HH:mm", java.util.Locale.UK).apply { timeZone = tz }.format(java.util.Date(now))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(t(R.string.home_now_x, f.homeName ?: "Home") + " ", color = Color.White.copy(alpha = 0.8f), fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                    Text(clock, color = Apricot, fontSize = 11.sp, fontWeight = FontWeight.Black)
+                    Text(t(R.string.home_now_x, f.homeName ?: "Home") + " ", color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text(clock, color = Apricot, fontSize = 12.sp, fontWeight = FontWeight.Black)
                 }
             }
         }
@@ -519,7 +533,7 @@ fun FlightPathCard(f: Leg, regionPic: Pic?, now: Long) {
 @Composable
 private fun CountLine(words: String, time: String) {
     Row(verticalAlignment = Alignment.Bottom) {
-        Text(words, color = Color.White.copy(alpha = 0.92f), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        Text(words, color = Color.White.copy(alpha = 0.92f), fontSize = 12.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.width(4.dp))
         Text(time, color = Color(flightTint(0)), fontSize = 15.sp, fontWeight = FontWeight.Black) // flight colour (no delay known here)
     }
@@ -537,12 +551,18 @@ fun FlightTimerCard(now: Long) {
     val text = String.format(Locale.UK, "%02d:%02d:%02d", s / 3600, (s % 3600) / 60, s % 60)
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(CardBg).padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(text, color = Apricot, fontSize = 26.sp, fontWeight = FontWeight.Black, modifier = Modifier.semantics { contentDescription = t(R.string.timer_a11y, (s / 3600).toInt(), ((s % 3600) / 60).toInt()) })
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        // the buttons share the card's width and go one under the other when they can't stand side by side whole
+        // (small watch, large text, long words such as "Zurücksetzen"): never squeezed, never cut (WO-V1)
+        @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             SmallButton(t(if (running) R.string.timer_pause else R.string.timer_start), Coral) {
+                val starting = !running
                 if (running) { paused = now - start; start = 0 } else { start = now - paused }
                 FlightTimer.set(ctx, start, paused)
+                if (starting) askNotifications(ctx) // it shows on the watch face as ongoing
+                refreshSurfaces(ctx)
             }
-            if (elapsed > 0) SmallButton(t(R.string.timer_reset), Color(0xFF3A3532)) { start = 0; paused = 0; FlightTimer.set(ctx, 0, 0) }
+            if (elapsed > 0) SmallButton(t(R.string.timer_reset), Color(0xFF3A3532)) { start = 0; paused = 0; FlightTimer.set(ctx, 0, 0); refreshSurfaces(ctx) }
         }
     }
 }
@@ -556,18 +576,19 @@ fun DelayCard(flightCode: String, departMs: Long, dataDelay: Int) {
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(CardBg).padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(if (mine > 0) t(R.string.delayed_yours, mine) else t(R.string.we_are_delayed), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(6.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        // three equal shares of the card, so they always fit its width whatever the watch or text size (WO-V1)
+        Row(Modifier.fillMaxWidth().edgeSafe(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             for (m in listOf(15, 30, 60)) {
                 Text(
-                    "+$m", color = Color(0xFF1A1208), fontSize = 14.sp, fontWeight = FontWeight.Black,
-                    modifier = Modifier.clip(CircleShape).background(Color(0xFFFBBF24))
+                    "+$m", color = Color(0xFF1A1208), fontSize = 14.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center, softWrap = false, maxLines = 1,
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp).clip(CircleShape).background(Color(0xFFFBBF24))
                         .clickable(role = Role.Button) {
                             // on top of the delay already shown, so +15 on a 20 min delay means 35 (as on the Apple Watch)
                             val v = maxOf(mine, dataDelay) + m
                             ManualDelay.set(ctx, flightCode, departMs, v); mine = v; app.reload()
                         }
                         .semantics { contentDescription = t(R.string.delay_add_a11y, m) }
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                        .padding(horizontal = 2.dp, vertical = 15.dp),
                 )
             }
         }
@@ -578,11 +599,39 @@ fun DelayCard(flightCode: String, departMs: Long, dataDelay: Int) {
     }
 }
 
+fun notificationsAllowed(ctx: android.content.Context): Boolean =
+    android.os.Build.VERSION.SDK_INT < 33 || ctx.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED
+
+@Composable
+fun NotifyHint() {
+    val ctx = LocalContext.current
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(CardBg).padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(t(R.string.notify_hint), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(6.dp))
+        SmallButton(t(R.string.notify_allow), Coral) {
+            // the hint only shows once the system's own question has been refused (the app asks at launch and on
+            // Start), and Android stops showing that question after two refusals, so go straight to the settings
+            runCatching {
+                ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, ctx.packageName).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+            }.onFailure {
+                runCatching { ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + ctx.packageName)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            }
+        }
+    }
+}
+
+private fun askNotifications(ctx: android.content.Context) {
+    val a = ctx as? android.app.Activity ?: return
+    if (android.os.Build.VERSION.SDK_INT >= 33 && a.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED)
+        a.requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 1)
+}
+
 @Composable
 private fun SmallButton(label: String, color: Color, onClick: () -> Unit) {
     Text(
         label, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold,
-        modifier = Modifier.clip(CircleShape).background(color).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp),
+        softWrap = false, maxLines = 1, textAlign = TextAlign.Center,
+        modifier = Modifier.edgeSafe().widthIn(min = 48.dp).heightIn(min = 48.dp).clip(CircleShape).background(color).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 14.dp, vertical = 16.dp),   // 48 dp (WO-V2)
     )
 }
 
@@ -593,24 +642,26 @@ fun LegRow(l: Leg, now: Long) {
         Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(CardBg).padding(horizontal = 12.dp, vertical = 8.dp)
             .semantics(mergeDescendants = true) { contentDescription = "${l.modeLabel} ${l.flightCode}, ${l.route}, ${l.departingLine ?: ""}" },
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        // logo, code and duration each stay whole: what doesn't fit beside the others goes on the next line, and a
+        // flight code is never broken in two (WO-V1)
+        @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(2.dp), itemVerticalAlignment = Alignment.CenterVertically) {
             AirlinePlate(l.airlineLogoKey, 11.dp, modeIcon(l.mode))
-            Spacer(Modifier.width(6.dp))
-            Text(l.flightCode.ifBlank { l.modeLabel }, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Black, maxLines = 2, modifier = Modifier.weight(1f))
-            l.duration?.let { Text(it, color = Sub, fontSize = 10.sp, maxLines = 2) }
+            Text(l.flightCode.ifBlank { l.modeLabel }, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Black, softWrap = l.flightCode.isBlank(), maxLines = if (l.flightCode.isBlank()) Int.MAX_VALUE else 1)
+            l.duration?.let { Text(it, color = Sub, fontSize = 12.sp, softWrap = false, maxLines = 1) }
         }
         Text(l.route, color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp)
-        l.departingLine?.let { Text(it, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold) }
-        l.landingLine?.let { Text(it, color = Apricot, fontSize = 11.sp, fontWeight = FontWeight.Bold) }
+        l.departingLine?.let { Text(it, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold) }
+        l.landingLine?.let { Text(it, color = Apricot, fontSize = 12.sp, fontWeight = FontWeight.Bold) }
         val d = l.departMs
         if (d != null && d > now) {
             Text(t(R.string.in_x, watchCountdown(d, now)), color = Apricot, fontSize = 12.sp, fontWeight = FontWeight.Black)
         } else if (l.dateLabel != null || l.departTime != null) {
-            Text(listOfNotNull(l.dateLabel, l.departTime).joinToString(" · "), color = Sub, fontSize = 10.sp)
+            Text(listOfNotNull(l.dateLabel, l.departTime).joinToString(" · "), color = Sub, fontSize = 12.sp)
         }
-        l.seat?.let { Text(t(R.string.seat_x, it), color = Sub, fontSize = 10.sp) }
+        l.seat?.let { Text(t(R.string.seat_x, it), color = Sub, fontSize = 12.sp) }
         l.starlinkBadge?.let {
-            Text(it, color = Color(0xFF5EEAD4), fontSize = 10.sp, fontWeight = FontWeight.Bold,
+            Text(it, color = Color(0xFF5EEAD4), fontSize = 12.sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(top = 2.dp).clip(CircleShape).background(Color(0xFF143833)).padding(horizontal = 6.dp, vertical = 2.dp))
         }
     }
@@ -629,85 +680,89 @@ fun TaxiPage(pickedId: String? = null, showPill: Boolean = true) {
     val trip = app.snap?.stayTrip(demo = true)
     val stop = pickedId?.let { id -> trip?.stops?.firstOrNull { it.id == id } } ?: app.snap?.currentStop(now, demo = true)
     val dim = app.ambient
-    val bg = if (stop != null && !dim) Color.White else Color.Black
-    val scroll = rememberScrollState()
-    ScreenScaffold(timeText = {}, scrollState = scroll) {
-        Box(Modifier.fillMaxSize().background(bg)) {
-            if (stop == null) {
-                // the empty page scrolls, so at any font size every word and the next-page button can be reached
-                Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = 26.dp, vertical = 30.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                    Icon(R.drawable.ic_car, Apricot, 28.dp)
-                    Text(t(R.string.page_taxi), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                    InfoText(if (app.snap != null) t(R.string.taxi_empty) else t(R.string.empty_not_synced), size = 12.sp)
-                    if (showPill) { Gap(6.dp); NextPagePill(t(R.string.page_bedside)) { app.page(3) } }
-                }
-            } else {
-                FixedPageText { TaxiCard(stop, app.snap?.extras?.stay(stop.id), dim, many = (trip?.stops?.size ?: 0) > 1 && showPill, showPill = showPill) }
-            }
+    if (stop == null) {
+        ListScreen(clock = false, top = 0.2f) {
+            item { Icon(R.drawable.ic_car, Apricot, 28.dp) }
+            item { Text(t(R.string.page_taxi), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold) }
+            item { InfoText(if (app.snap != null) t(R.string.taxi_empty) else t(R.string.empty_not_synced), size = 12.sp) }
+            if (showPill) item { NextPagePill(t(R.string.page_bedside)) { app.page(3) } }
         }
+        return
+    }
+    TaxiCard(stop, app.snap?.extras?.stay(stop.id), dim, many = (trip?.stops?.size ?: 0) > 1 && showPill, showPill = showPill)
+}
+
+/** the biggest size from `max` down to `min` sp at which `text` breaks no word and stays within `tall` px, `wide` px */
+@Composable
+private fun biggest(text: String, max: Int, min: Int, weight: FontWeight, wide: Int, tall: Float): Int {
+    val m = androidx.compose.ui.text.rememberTextMeasurer()
+    val scale = LocalDensity.current
+    return remember(text, wide, tall, scale) {
+        (max downTo min).firstOrNull { sp ->
+            val st = TextStyle(fontSize = sp.sp, fontWeight = weight)
+            text.split(' ').all { w -> m.measure(w, st, softWrap = false).size.width <= wide } &&
+                m.measure(text, st, constraints = androidx.compose.ui.unit.Constraints(maxWidth = wide)).size.height <= tall
+        } ?: min
     }
 }
 
+/** the card scrolls, so the whole address and every button can be read at any text size; nothing ends in "…" */
 @Composable
 private fun TaxiCard(stop: Stop, extra: StayExtra?, dim: Boolean, many: Boolean, showPill: Boolean) {
     val app = LocalApp.current
-    val ink = if (dim) Color.White else Color.Black
-    val accent = if (dim) Apricot else TaxiCoral
+    // white words on black, like every other page (Wear quality WO-V13: a black background for all apps; Oliver 24 Dec)
+    val ink = Color.White
+    val accent = Apricot
     val lang = extra?.lang ?: TaxiWords.lang(stop.country)
     val localName = extra?.localName?.takeIf { it.isNotBlank() && it != stop.name }
     val address = extra?.localAddress?.takeIf { it.isNotBlank() }
     val big = localName ?: stop.name
     val head = extra?.head ?: TaxiWords.head(lang, stop.country) ?: "Please take me to"
     val rtl = TaxiWords.rtl(lang) && (localName != null || address != null)
-    Column(Modifier.fillMaxSize().padding(start = 30.dp, end = 30.dp, top = 30.dp, bottom = if (showPill && !dim) 16.dp else 30.dp)) {
-        CompositionLocalProvider(LocalLayoutDirection provides if (TaxiWords.rtl(lang) && head != "Please take me to") LayoutDirection.Rtl else LayoutDirection.Ltr) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
-                Icon(R.drawable.ic_car, accent, 13.dp)
-                Spacer(Modifier.width(4.dp))
-                FitText(listOf(head), 13f, 10f, accent, FontWeight.Black, Modifier.weight(1f, fill = false))
-            }
-        }
-        Gap(3.dp)
-        CompositionLocalProvider(LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
-            Column(Modifier.weight(1f).fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = t(R.string.page_taxi) + ": $big. ${address ?: ""}" }) {
-                BasicText(
-                    big, style = TextStyle(color = ink, fontWeight = FontWeight.ExtraBold, lineHeight = 1.05.em()),
-                    autoSize = TextAutoSize.StepBased(minFontSize = 15.sp, maxFontSize = 40.sp, stepSize = 1.sp),
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.fillMaxWidth().weight(if (address != null) 0.62f else 1f).clipToBounds(),
-                )
-                if (address != null) {
-                    BasicText(
-                        address, style = TextStyle(color = ink, fontWeight = FontWeight.Bold),
-                        autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 24.sp, stepSize = 1.sp),
-                        // a long local address (Thai, real Pixel Watch, Oliver 21 Dec) spilled under the divider and the hotel's
-                        // logo even at the smallest size: it now ends in "…" inside its own space
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.fillMaxWidth().weight(0.38f).clipToBounds(),
-                    )
+    val cfg = LocalConfiguration.current
+    val d = LocalDensity.current
+    val wide = with(d) { (cfg.screenWidthDp * 0.8f).dp.roundToPx() - 8.dp.roundToPx() }
+    val high = with(d) { cfg.screenHeightDp.dp.toPx() }
+    val nameSp = biggest(big, 30, 16, FontWeight.ExtraBold, wide, high * if (address != null) 0.3f else 0.42f)
+    val addressSp = if (address != null) biggest(address, 20, 13, FontWeight.Bold, wide, high * 0.26f) else 13
+    ListScreen {
+        item {
+            CompositionLocalProvider(LocalLayoutDirection provides if (TaxiWords.rtl(lang) && head != "Please take me to") LayoutDirection.Rtl else LayoutDirection.Ltr) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp)) {
+                    Icon(R.drawable.ic_car, accent, 13.dp)
+                    Spacer(Modifier.width(4.dp))
+                    FitText(listOf(head), 13f, 10f, accent, FontWeight.Black, Modifier.weight(1f, fill = false))
                 }
             }
         }
-        Box(Modifier.fillMaxWidth().height(1.dp).background(ink.copy(alpha = 0.18f)))
-        Gap(2.dp)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-            Logo(stop.logoKey, 12.dp, tint = ink)
-            if (stop.logoKey != null && big != stop.name) Spacer(Modifier.width(5.dp))
-            if (big != stop.name) FitText(listOf(stop.name, shortName(stop.name)), 12f, 10f, ink.copy(alpha = 0.75f), FontWeight.Bold, Modifier.weight(1f, fill = false))
+        item {
+            CompositionLocalProvider(LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp).semantics(mergeDescendants = true) { contentDescription = t(R.string.page_taxi) + ": $big. ${address ?: ""}" }) {
+                    Text(big, color = ink, fontSize = nameSp.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.sp, lineHeight = 1.1.em(), modifier = Modifier.fillMaxWidth())
+                    if (address != null) { Gap(3.dp); Text(address, color = ink, fontSize = addressSp.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.sp, lineHeight = 1.2.em(), modifier = Modifier.fillMaxWidth()) }
+                }
+            }
         }
-        if (stop.place.isNotBlank()) Text(stop.place, color = ink.copy(alpha = 0.6f), fontSize = 11.sp, maxLines = 1, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-        if (extra?.translated == true) Text(t(R.string.taxi_translated), color = ink.copy(alpha = 0.5f), fontSize = 10.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+        item {
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.edgeSafe().fillMaxWidth().height(1.dp).background(ink.copy(alpha = 0.18f)))
+                Gap(3.dp)
+                Logo(stop.logoKey, 12.dp, tint = ink)
+                if (big != stop.name) Text(stop.name, color = ink.copy(alpha = 0.75f), fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                if (stop.place.isNotBlank()) Text(stop.place, color = ink.copy(alpha = 0.65f), fontSize = 12.sp, textAlign = TextAlign.Center)
+                if (extra?.translated == true) Text(t(R.string.taxi_translated), color = ink.copy(alpha = 0.65f), fontSize = 12.sp, textAlign = TextAlign.Center)
+            }
+        }
         // hidden in Always On, so the driver sees only the card
-        if (!dim && showPill) {
-            Gap(3.dp)
-            Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+        if (!dim && showPill) item {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                 if (many) {
                     Box(
-                        Modifier.size(32.dp).clip(CircleShape).background(TaxiCoral.copy(alpha = 0.12f))
+                        Modifier.edgeSafe(round = true).size(48.dp).clip(CircleShape).background(Pill)
                             .clickable(onClickLabel = t(R.string.taxi_other_a11y), role = Role.Button) { app.go("taxipick") }
                             .semantics { contentDescription = t(R.string.other_hotels) },
                         contentAlignment = Alignment.Center,
-                    ) { Icon(R.drawable.ic_list, TaxiCoral, 16.dp) }
+                    ) { Icon(R.drawable.ic_list, Apricot, 18.dp) }
                     Spacer(Modifier.width(6.dp))
                 }
                 Box { NextPagePill(t(R.string.page_bedside_short), fill = false) { app.page(3) } }
@@ -759,56 +814,56 @@ fun BedsidePage() {
     val dayLine = here.format(DateTimeFormatter.ofPattern(android.text.format.DateFormat.getBestDateTimePattern(appLocale(), "EEEEdMMMM"), appLocale()))
     val away = zone.rules.getOffset(Instant.ofEpochMilli(now)) != ZoneId.systemDefault().rules.getOffset(Instant.ofEpochMilli(now))
     val alpha = if (app.ambient) 0.6f else 0.92f
-    // small round watches: a little less of everything, so nothing is pushed past the edge (WO-V16)
     val tight = LocalConfiguration.current.screenHeightDp < 210
     fun date(skeleton: String) = here.format(DateTimeFormatter.ofPattern(android.text.format.DateFormat.getBestDateTimePattern(appLocale(), skeleton), appLocale()))
-    FixedPageText { ScreenScaffold(timeText = {}) {
-        Column(
-            Modifier.fillMaxSize().background(Color.Black).padding(start = 24.dp, end = 24.dp, top = if (tight) 10.dp else 18.dp, bottom = if (tight) 10.dp else 16.dp)
-                .semantics(mergeDescendants = true) { contentDescription = t(R.string.page_bedside) + ", $time ${ampm ?: ""}, $dayLine" },
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Spacer(Modifier.weight(0.3f))
-            Row(verticalAlignment = Alignment.Bottom) {
-                Text(time, color = Amber.copy(alpha = alpha), fontSize = if (tight) 38.sp else 44.sp, lineHeight = if (tight) 36.sp else 48.sp, fontWeight = FontWeight.Light, maxLines = 1)
-                ampm?.let { Text(" $it", color = Amber.copy(alpha = alpha), fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(bottom = if (tight) 5.dp else 8.dp)) }
-            }
-            FitText(listOf(dayLine, date("EEEdMMMM"), date("EEEdMMM")), 13f, 12f, Amber.copy(alpha = alpha * 0.6f), FontWeight.SemiBold)
-            if (away && stop != null && stop.location.isNotBlank()) FitText(listOf(t(R.string.zone_time, stop.location), stop.location), 11f, 10f, Amber.copy(alpha = alpha * 0.45f), FontWeight.Medium)
-            Spacer(Modifier.weight(0.4f))
-            if (day?.sunrise != null || day?.maxC != null) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Top) {
-                    day.sunrise?.let { sr ->
-                        Column(Modifier.weight(0.8f), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(R.drawable.ic_sunrise, Amber.copy(alpha = alpha), if (tight) 13.dp else 16.dp)
-                            FitText(listOf(sr), 17f, 12f, Amber.copy(alpha = alpha), FontWeight.Medium)
-                            FitText(listOf(t(R.string.sunrise)), 11f, 10f, Amber.copy(alpha = alpha * 0.6f), FontWeight.SemiBold)
-                        }
-                    }
-                    tempRange(day.maxC, day.minC, app.snap?.tripWeather?.fahrenheit)?.let { temps ->
-                        Column(Modifier.weight(1.2f), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(Wx.icon(day.code), Amber.copy(alpha = alpha), if (tight) 13.dp else 16.dp)
-                            FitText(listOf(temps), 17f, 12f, Amber.copy(alpha = alpha), FontWeight.Medium)
-                            val words = day.code?.let { t(R.string.list_sep) + Wx.words(it).lowercase(appLocale()) }.orEmpty()
-                            val rain = day.rainPct?.takeIf { it >= 40 }?.let { t(R.string.list_sep) + t(R.string.rain_pct, it.toInt()) }.orEmpty()
-                            FitText(listOf(morningLabel + words + rain, morningLabel + rain, morningLabel + words, morningLabel), 11f, 10f, Amber.copy(alpha = alpha * 0.6f), FontWeight.SemiBold)
-                        }
+    val soft = Amber.copy(alpha = alpha * 0.7f)
+    // it scrolls, so at the largest text size nothing is squeezed or pushed past the edge
+    ListScreen(clock = false, top = 0.2f) {
+        item {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = t(R.string.page_bedside) + ", $time ${ampm ?: ""}, $dayLine" }) {
+                // the time and its AM or PM are one thing: shown together or not at all, and sized to the width the round
+                // screen has there (on the smallest watch at the largest text the time had faded and left "PM" alone)
+                Row(Modifier.padding(horizontal = 14.dp).edgeSafe(), verticalAlignment = Alignment.Bottom) {
+                    CompositionLocalProvider(LocalEdgeFade provides EdgeFade.OFF) {
+                        FitText(listOf(time), if (tight) 36f else 42f, 22f, Amber.copy(alpha = alpha), FontWeight.Light, Modifier.weight(1f, fill = false))
+                        ampm?.let { Text(" $it", color = Amber.copy(alpha = alpha), fontSize = 14.sp, fontWeight = FontWeight.Medium, softWrap = false, maxLines = 1, modifier = Modifier.padding(bottom = if (tight) 5.dp else 8.dp)) }
                     }
                 }
+                FitText(listOf(dayLine, date("EEEdMMMM"), date("EEEdMMM")), 13f, 12f, soft, FontWeight.SemiBold)
+                if (away && stop != null && stop.location.isNotBlank()) FitText(listOf(t(R.string.zone_time, stop.location), stop.location), 11f, 10f, soft, FontWeight.Medium)
             }
-            Spacer(Modifier.weight(0.3f))
-            if (stop != null) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Logo(stop.logoKey, 11.dp, tint = Amber.copy(alpha = 0.5f))
-                    Spacer(Modifier.width(5.dp))
-                    FitText(listOf(stop.name, shortName(stop.name)), 11f, 10f, Amber.copy(alpha = 0.5f), FontWeight.SemiBold, Modifier.weight(1f, fill = false))
-                }
-            } else {
-                Text(t(R.string.bedside_empty), color = Amber.copy(alpha = 0.45f), fontSize = 10.sp, textAlign = TextAlign.Center)
-            }
-            if (!app.ambient) { Gap(3.dp); NextPagePill(t(R.string.page_near), bedside = true) { app.page(4) } } else Gap(30.dp)
         }
-    } }
+        if (day?.sunrise != null || day?.maxC != null) item {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Top) {
+                day.sunrise?.let { sr ->
+                    Column(Modifier.weight(0.8f), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(R.drawable.ic_sunrise, Amber.copy(alpha = alpha), if (tight) 13.dp else 16.dp)
+                        FitText(listOf(sr), 17f, 12f, Amber.copy(alpha = alpha), FontWeight.Medium)
+                        FitText(listOf(t(R.string.sunrise)), 11f, 10f, soft, FontWeight.SemiBold)
+                    }
+                }
+                tempRange(day.maxC, day.minC, app.snap?.tripWeather?.fahrenheit)?.let { temps ->
+                    Column(Modifier.weight(1.2f), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(Wx.icon(day.code), Amber.copy(alpha = alpha), if (tight) 13.dp else 16.dp)
+                        FitText(listOf(temps), 17f, 12f, Amber.copy(alpha = alpha), FontWeight.Medium)
+                        val words = day.code?.let { t(R.string.list_sep) + Wx.words(it).lowercase(appLocale()) }.orEmpty()
+                        val rain = day.rainPct?.takeIf { it >= 40 }?.let { t(R.string.list_sep) + t(R.string.rain_pct, it.toInt()) }.orEmpty()
+                        FitText(listOf(morningLabel + words + rain, morningLabel + rain, morningLabel + words, morningLabel), 11f, 10f, soft, FontWeight.SemiBold)
+                    }
+                }
+            }
+        }
+        item {
+            if (stop != null) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                    Logo(stop.logoKey, 11.dp, tint = soft)
+                    Spacer(Modifier.width(5.dp))
+                    FitText(listOf(stop.name, shortName(stop.name)), 11f, 10f, soft, FontWeight.SemiBold, Modifier.weight(1f, fill = false))
+                }
+            } else InfoText(t(R.string.bedside_empty), color = soft, size = 12.sp)
+        }
+        if (!app.ambient) item { NextPagePill(t(R.string.page_near), bedside = true) { app.page(4) } }
+    }
 }
 
 /** "12° / 4°C": the high without its unit, the low with it, in the watch's own unit */
@@ -856,7 +911,7 @@ fun ShortlistPage() {
     }
 }
 
-// MARK: Compare (page 7): the two hotels you last compared on a satellite map that fills the screen
+// MARK: Compare (page 7): the two hotels you last compared on a satellite map card, the words under it
 
 @Composable
 fun ComparePage() {
@@ -871,23 +926,33 @@ fun ComparePage() {
         value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { CompareMap.draw(ctx, c, false) ?: CompareMap.draw(ctx, c, true) }
     }
     val far = CompareMap.apart(c, app.snap.miles)
-    val h = LocalConfiguration.current.screenHeightDp
-    Box(
-        Modifier.fillMaxSize().background(CardDeep).clickable(onClickLabel = t(R.string.head_to_head)) { app.go("compare") }
-            .semantics(mergeDescendants = true) {},
-    ) {
-        val m = map
-        if (m != null) androidx.compose.foundation.Image(m.asImageBitmap(), listOf(c.a, c.b).joinToString(", ") { "${it.name} ${pct(it.stayOdds)}" }, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
-        else PhotoBackdrop((if ((c.b.stayOdds ?: 0) > (c.a.stayOdds ?: 0)) c.b else c.a).pic, Modifier.fillMaxSize()) {}
-        // the circle narrows towards the foot: CompareMap.foot sizes every line to the width it has there
-        FixedPageText {
-            val lines = CompareMap.foot(c, far?.let { t(R.string.x_apart, it) }, h.toFloat(), LocalDensity.current.fontScale, dots = true)
-            Column(Modifier.align(Alignment.TopCenter).padding(top = (h * CompareMap.WORDS_TOP).dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                lines.forEach { l ->
-                    Text(l.text, color = if (l.gold) Apricot else Color.White, fontSize = l.sp.sp, lineHeight = (l.sp * CompareMap.LINE).sp, fontWeight = FontWeight.Bold, letterSpacing = 0.sp, textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
+    // A page like the others (Oliver 24 Dec: the map filled the whole screen and its words ran out to the round edge,
+    // unlike every other page). The map is a square card that sits whole inside the circle; the words scroll under it
+    // at the watch's own text size.
+    val side = (LocalConfiguration.current.screenWidthDp * 0.8f).dp
+    val says = listOf(c.a, c.b).joinToString(", ") { "${it.name} ${pct(it.stayOdds)}" }
+    // the plates are drawn inside the circle within the card (CompareMap), so the card is judged as that circle
+    ListScreen(clock = false, top = 0.1f) {
+        item(key = "map") {
+            Box(
+                Modifier.edgeSafe(round = true).size(side).clip(RoundedCornerShape(20.dp)).background(CardDeep)
+                    .clickable(onClickLabel = t(R.string.head_to_head), role = Role.Button) { app.go("compare") },
+            ) {
+                val m = map
+                if (m != null) androidx.compose.foundation.Image(m.asImageBitmap(), says, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+                else PhotoBackdrop((if ((c.b.stayOdds ?: 0) > (c.a.stayOdds ?: 0)) c.b else c.a).pic, Modifier.fillMaxSize()) {}
+            }
+        }
+        CompareMap.words(c)?.let { (n, l) ->
+            item(key = "who") {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(n, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                    Text(l, color = Apricot, fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                 }
             }
         }
+        far?.let { item(key = "far") { InfoText(t(R.string.x_apart, it), color = Color.White, size = 15.sp) } }
+        item(key = "more") { ActionChip(t(R.string.head_to_head), R.drawable.ic_chart, CardBg) { app.go("compare") } }
     }
 }
 
@@ -902,7 +967,7 @@ fun CompareScreen() {
             listOf(c.a, c.b).forEach { h -> item(key = "cmp-${h.id}") { HotelRow(h.name, h.location, h.stayOdds, h.pic, h.logoKey) { app.go("hotel/${h.id}") } } }
             CompareMap.words(c)?.let { (n, l) -> item { InfoText("$n: $l", color = Color.White) } }
             CompareMap.apart(c, app.snap.miles)?.let { item { InfoText(t(R.string.x_apart, it), color = Color.White) } }
-            item { InfoText(CompareMap.CREDIT, size = 10.sp) }
+            item { InfoText(CompareMap.CREDIT, size = 12.sp) }
         }
     }
 }
@@ -922,8 +987,8 @@ fun WeatherSummaryRow(wx: TripWeather, onClick: () -> Unit) {
             d?.let { Icon(Wx.icon(it.code), Color.White, 26.dp) }
             Spacer(Modifier.width(8.dp))
             Column(Modifier.weight(1f)) {
-                Text(stop.place, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Black, maxLines = 2)
-                d?.let { Text(Wx.words(it.code), color = Apricot, fontSize = 11.sp, fontWeight = FontWeight.SemiBold) }
+                Text(stop.place, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Black)
+                d?.let { Text(Wx.words(it.code), color = Apricot, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
             }
             d?.let { Text(wx.temp(it.hi), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Black) }
         }
@@ -954,19 +1019,19 @@ fun WeatherScreen(tripId: String?) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Logo(s.logoKey, 11.dp)
                             if (s.logoKey != null) Spacer(Modifier.width(5.dp))
-                            Text(s.place, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Black, maxLines = 2, modifier = Modifier.weight(1f))
-                            s.sea?.let { Text(t(R.string.sea_x, wx.temp(it)), color = Color(0xFF7DD3FC), fontSize = 11.sp, fontWeight = FontWeight.Bold) }
+                            Text(s.place, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
+                            s.sea?.let { Text(t(R.string.sea_x, wx.temp(it)), color = Color(0xFF7DD3FC), fontSize = 12.sp, fontWeight = FontWeight.Bold) }
                         }
-                        Text(s.dates, color = Apricot, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                        Text(s.dates, color = Apricot, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                         Gap(4.dp)
                         Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                             days.take(3).forEach { d ->
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Text(dayLetter(d.date), color = Sub, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                    Text(dayLetter(d.date), color = Sub, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                     Icon(Wx.icon(d.code), Color.White, 18.dp)
                                     Text(wx.temp(d.hi), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Black)
-                                    Text(wx.temp(d.lo), color = Sub, fontSize = 10.sp)
-                                    if (d.rain >= 30) Text("${d.rain}%", color = Color(0xFF7DD3FC), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                    Text(wx.temp(d.lo), color = Sub, fontSize = 12.sp)
+                                    if (d.rain >= 30) Text("${d.rain}%", color = Color(0xFF7DD3FC), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                 }
                             }
                         }

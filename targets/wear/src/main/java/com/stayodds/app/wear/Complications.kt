@@ -106,7 +106,7 @@ class Shapes(private val ctx: Context, private val preview: Boolean) {
     private fun small(spec: Spec): SmallImage {
         val b = photo(spec.pic, PhotoStore.COMPLICATION_AREA)
         return if (b != null) SmallImage.Builder(Icon.createWithBitmap(PhotoStore.cover(b, 189, 189)), SmallImageType.PHOTO).build()
-        else SmallImage.Builder(Icon.createWithResource(ctx, spec.icon), SmallImageType.ICON).build()
+        else SmallImage.Builder(Icon.createWithResource(ctx, faceIcon(spec.icon)), SmallImageType.ICON).build()
     }
 
     /**
@@ -121,7 +121,7 @@ class Shapes(private val ctx: Context, private val preview: Boolean) {
 
     fun build(spec: Spec, type: ComplicationType, tap: PendingIntent?): ComplicationData {
         val desc = plain(spec.description)
-        val mono = MonochromaticImage.Builder(Icon.createWithResource(ctx, spec.icon)).build()
+        val mono = MonochromaticImage.Builder(Icon.createWithResource(ctx, faceIcon(spec.icon))).build()
         val hasPhoto = spec.pic != null && photo(spec.pic, PhotoStore.COMPLICATION_AREA) != null
         return when (type) {
             ComplicationType.SHORT_TEXT -> ShortTextComplicationData.Builder(spec.short, desc)
@@ -224,3 +224,6 @@ fun refreshComplications(context: Context) {
         try { ComplicationDataSourceUpdateRequester.create(context, ComponentName(context, c)).requestUpdateAll() } catch (_: Throwable) {}
     }
 }
+
+/** on a watch face the plain plane is the sign for aeroplane mode, so a flight shows the plane taking off (Oliver, 24 Dec) */
+fun faceIcon(icon: Int): Int = if (icon == R.drawable.ic_plane) R.drawable.ic_takeoff else icon

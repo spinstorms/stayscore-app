@@ -1,13 +1,13 @@
 # StayOdds: every feature waiting for the next build
 
-Made by `scripts/features-list.py` on 24 Dec 2026, 03:03 UTC from `scripts/verify-next-build.py`.
+Made by `scripts/features-list.py` on 24 Dec 2026, 08:19 UTC from `scripts/verify-next-build.py`.
 ✓ = the code is in this repo (checked now). Nothing here is built until Oliver says go; run the check before any build.
 Already built? = checked against the code of the latest builds (iPhone 1.3.9 on the App Store, Android 1.3.9 (20) in closed testing, both from 17f8b2f). Items marked ✓ there are in people's hands already and must not be redone; only **new** items (and any ✗) are for the next build.
 Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.md under the same number.
 
-**219 of 219 ready**
+**220 of 220 ready**
 
-## For the next build (86)
+## For the next build (87)
 
 - **N136** ✓ code written · iPhone: Live Activity header with no flight number saved shows just the route ("KEF → LHR"), not "· KEF → LHR" (Oliver 13 Dec, BA803 home from Reykjavik)
 - **N137** ✓ code written · iPhone: Live Activity push-to-start (iOS 17.2+): the flight card appears on the Lock Screen by itself on the travel day without opening StayOdds, like Flighty. The app sends its pushToStartToken to Supabase (live-activity-push stores it per device); a scheduled run sends an ActivityKit "start" push about 12 h before departure (and a fresh one for the second half of flights over Apple's 8 h limit), then the normal update pushes take over. Oliver 13 Dec: next build, not urgent
@@ -95,6 +95,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 - **N219** ✓ code written · Both: Wear OS: a Compare page and tile (12 languages); nothing cut off on the smallest round watch with the largest text (names in full, tiles leave out a line they cannot show whole); the plane flies along a full-width line above the airport codes and never covers them (Oliver 24 Dec)
 - **N220** ✓ code written · Android: Android small Flight board widget: every line whole down to the smallest size (tighter edges on short widgets; the example flight says "In the air" in full)
 - **N221** ✓ code written · iPhone + Android: Names and text are never cut off on any widget or watch complication, on both phones and watches: hotel names shorten to the brand and the local area ("Four Seasons Jimbaran"), scores always show, map logos are always whole, and very large phone text no longer pushes words out of small Android widgets (Oliver 24 Dec)
+- **N222** ✓ code written · Both: Wear OS, for Google's 24 Dec rejection: no text is ever cut by the round screen or the clock at any text size (lists scroll, a line that would meet the edge fades out whole, Taxi and Bedside scroll instead of shrinking); the flight shows as an ongoing activity for the example flight too, and the watch's own flight timer is an ongoing activity with a ticking tile (Oliver 24 Dec)
 
 ## Every item, with what is already built
 
@@ -319,6 +320,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N219 | Wear OS: a Compare page and tile (12 languages); nothing cut off on the smallest round watch with the largest text (names in full, tiles leave out a line they cannot show whole); the plane flies along a full-width line above the airport codes and never covers them (Oliver 24 Dec) | Both | ✓ | **new** |
 | N220 | Android small Flight board widget: every line whole down to the smallest size (tighter edges on short widgets; the example flight says "In the air" in full) | Android | ✓ | **new for Android** |
 | N221 | Names and text are never cut off on any widget or watch complication, on both phones and watches: hotel names shorten to the brand and the local area ("Four Seasons Jimbaran"), scores always show, map logos are always whole, and very large phone text no longer pushes words out of small Android widgets (Oliver 24 Dec) | iPhone + Android | ✓ | **new** |
+| N222 | Wear OS, for Google's 24 Dec rejection: no text is ever cut by the round screen or the clock at any text size (lists scroll, a line that would meet the edge fades out whole, Taxi and Bedside scroll instead of shrinking); the flight shows as an ongoing activity for the example flight too, and the watch's own flight timer is an ongoing activity with a ticking tile (Oliver 24 Dec) | Both | ✓ | **new** |
 
 ## Already on phones by update (switch fully on with the build where noted)
 

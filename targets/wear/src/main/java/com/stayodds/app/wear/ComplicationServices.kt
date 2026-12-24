@@ -80,7 +80,7 @@ class NextLegComplicationService : StayComplication() {
             return Spec(
                 short = countdown(arr, style = TimeDifferenceStyle.SHORT_SINGLE_UNIT), shortTitle = plain(t(R.string.c_lands)),
                 long = countdown(arr, airLine(leg.toCode, lands, home)), longTitle = homeNowTitle(leg.flightCode.ifBlank { t(R.string.st_in_air) }, leg),
-                description = "${leg.flightCode}, " + t(R.string.st_in_air) + ", " + t(R.string.lands_x, lands), icon = R.drawable.ic_plane, pic = pic,
+                description = "${leg.flightCode}, " + t(R.string.st_in_air) + ", " + t(R.string.lands_x, lands), icon = R.drawable.ic_takeoff, pic = pic,
                 ring = Ring((now - dep) / 60_000f, 0f, (arr - dep) / 60_000f, intArrayOf(tint.toInt()), dep, arr), ringText = countdown(arr, style = TimeDifferenceStyle.SHORT_SINGLE_UNIT),
             )
         }
@@ -98,7 +98,7 @@ class NextLegComplicationService : StayComplication() {
                 ring = Ring((stop.stayOdds ?: 0).toFloat(), 0f, 100f), ringText = plain(pct(stop.stayOdds)),
             )
         }
-        if (leg == null) return Spec(plain("-"), plain(t(R.string.c_next)), plain(if (snap == null) NOT_SYNCED else t(R.string.add_travel)), plain(t(R.string.next_leg)), t(R.string.no_travel), R.drawable.ic_plane)
+        if (leg == null) return Spec(plain("-"), plain(t(R.string.c_next)), plain(if (snap == null) NOT_SYNCED else t(R.string.add_travel)), plain(t(R.string.next_leg)), t(R.string.no_travel), R.drawable.ic_takeoff)
         val detail = listOfNotNull(leg.dateLabel, leg.departTime, leg.seat?.let { t(R.string.seat_x, it) }).joinToString(" · ")
         val code = leg.flightCode.ifBlank { leg.modeLabel }
         return if (dep != null && dep > now) Spec(
@@ -188,7 +188,7 @@ class FlightBoardComplicationService : StayComplication() {
 /** Flight board: shared with Next leg, so both say the same before take-off and at the belt (Oliver 20 Dec) */
 fun boardSpec(snap: Snapshot?, now: Long): Spec {
     val b = snap?.boardNow(now)
-        ?: return Spec(plain("-"), plain(t(R.string.c_flight)), plain(if (snap == null) NOT_SYNCED else t(R.string.add_a_flight)), plain(t(R.string.no_flights_today)), t(R.string.no_flights_today), R.drawable.ic_plane)
+        ?: return Spec(plain("-"), plain(t(R.string.c_flight)), plain(if (snap == null) NOT_SYNCED else t(R.string.add_a_flight)), plain(t(R.string.no_flights_today)), t(R.string.no_flights_today), R.drawable.ic_takeoff)
     val st = boardStatus(b, now)
     val stage = b.stage(now)
     val route = "${b.fromCode} ${b.departTime ?: ""} → ${b.toCode} ${b.arriveTime ?: ""}".replace("  ", " ")
@@ -202,7 +202,7 @@ fun boardSpec(snap: Snapshot?, now: Long): Spec {
           Spec(
             short = countdown(b.arriveMs, style = TimeDifferenceStyle.SHORT_SINGLE_UNIT), shortTitle = plain(t(R.string.c_lands)),
             long = countdown(b.arriveMs, airLine(b.toCode, b.arriveTime ?: "", home)), longTitle = homeNowTitle(b.flightCode.ifBlank { t(R.string.st_in_air) }, same ?: snap?.nextLeg(now)),
-            description = "${b.flightCode}, " + t(R.string.st_in_air) + ", " + t(R.string.lands_x, b.arriveTime ?: ""), icon = R.drawable.ic_plane, pic = pic,
+            description = "${b.flightCode}, " + t(R.string.st_in_air) + ", " + t(R.string.lands_x, b.arriveTime ?: ""), icon = R.drawable.ic_takeoff, pic = pic,
             ring = Ring((now - b.departMs) / 60_000f, 0f, (b.arriveMs - b.departMs) / 60_000f, intArrayOf(flightTint(b.delayMinutes, b.cancelled).toInt()), b.departMs, b.arriveMs),
             ringText = countdown(b.arriveMs, style = TimeDifferenceStyle.SHORT_SINGLE_UNIT),
           )

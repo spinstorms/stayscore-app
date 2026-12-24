@@ -275,4 +275,6 @@
     <string name="time_at_home">%1$s zu Hause</string>
     <string name="home_now_x">%1$s jetzt</string>
     <string name="drive_min_x">%1$d Min. Fahrt</string>
+    <string name="notify_hint">Erlaube Mitteilungen, damit das auf dem Zifferblatt bleibt</string>
+    <string name="notify_allow">Erlauben</string>
 </resources>

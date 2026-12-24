@@ -360,6 +360,13 @@ data class Snapshot(
         now >= d - 3 * 3_600_000L && now <= a + 3_600_000L
     }
 
+    /** the flight that is happening now (3 h before take-off to 1 h after landing), the phone's demo flight too: the
+     *  watch face, recent apps and the tiles all show it. Google's reviewers only ever have the demo flight, and while
+     *  it was left out they could never see the Ongoing Activity (rejected 21 and 24 Dec 2026) */
+    fun ongoing(now: Long): Board? = boardNow(now)?.takeIf { b ->
+        !b.cancelled && now >= b.departMs - 3 * 3_600_000L && now <= b.arriveMs + 3_600_000L
+    }
+
     /** the board's flight while it is still on the board (until 3 h after landing) */
     fun boardNow(now: Long): Board? = board?.takeIf { it.isCurrent(now) }
 

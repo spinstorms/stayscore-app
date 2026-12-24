@@ -267,4 +267,6 @@
     <string name="time_at_home">집 %1$s</string>
     <string name="home_now_x">%1$s 현재</string>
     <string name="drive_min_x">차로 %1$d분</string>
+    <string name="notify_hint">알림을 허용하면 워치 페이스에 계속 표시됩니다</string>
+    <string name="notify_allow">허용</string>
 </resources>

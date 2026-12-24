@@ -1,6 +1,5 @@
-Baru di StayOdds 1.6.5:
-• Widget menyesuaikan ukuran apa pun, dan widget Papan penerbangan kini terbuka di Android 16
-• Tambahkan ke Google Wallet terbuka di dalam aplikasi
-• Tautan stayodds.com langsung membuka aplikasi
-• Wear OS: penerbangan Anda tampil di tampilan jam dari 3 jam sebelum lepas landas hingga satu jam setelah mendarat, dan teks muat di layar bulat dengan ukuran huruf apa pun
-• Peta satelit dengan skor, dibuat untuk ponsel lipat
+Baru di StayOdds 1.6.7:
+• Wear OS: teks pas di setiap layar jam dengan ukuran font apa pun, tanpa terpotong di layar bulat
+• Wear OS: penerbanganmu, atau timer penerbangan di jam, tampil di tampilan jam sebagai aktivitas berlangsung
+• Bandingkan: lihat lokasi dua hotel di peta satelit, di ponsel dan jam
+• Widget dan komplikasi: nama hotel lebih pendek dan jelas
