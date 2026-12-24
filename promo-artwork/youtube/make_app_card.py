@@ -21,14 +21,15 @@ b = (REPO / "scripts/youtube/badges").as_uri()
 html = f"""<!doctype html><meta charset=utf-8>
 <link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,500..800&display=block">
 <style>*{{margin:0;box-sizing:border-box}}body{{width:3840px;height:2160px;font-family:Inter;font-optical-sizing:auto;position:relative}}
-.card{{position:absolute;right:120px;bottom:120px;width:1800px;height:1000px;border-radius:80px;background:#FBF7F2;
+.card{{position:absolute;right:100px;bottom:120px;width:1840px;height:1000px;border-radius:80px;background:#FBF7F2;
 box-shadow:0 24px 110px rgba(0,0,0,.42);padding:80px;display:flex;justify-content:space-between}}
 .l{{display:flex;flex-direction:column;justify-content:space-between;height:840px}}
-.w{{display:flex;align-items:center;gap:30px;font-size:92px;font-weight:700;letter-spacing:-.02em;color:#1B2A42}}
-.w img{{width:148px;height:148px}}
-h1{{font-size:108px;line-height:1;font-weight:750;letter-spacing:-.03em;color:#1F1A16}}
-.u{{font-size:90px;line-height:1;font-weight:750;letter-spacing:-.025em;color:#E04E1B;margin-top:26px}}
-.b{{display:flex;flex-direction:column;gap:38px;align-items:flex-start}}.b img{{height:156px;display:block}}
+.w{{display:flex;align-items:center;gap:34px;font-size:108px;font-weight:700;letter-spacing:-.02em;color:#1B2A42}}
+.w img{{width:176px;height:176px}}
+h1{{font-size:140px;line-height:1;font-weight:750;letter-spacing:-.03em;color:#1F1A16}}
+.u{{font-size:95px;line-height:1;font-weight:750;letter-spacing:-.025em;color:#E04E1B;margin-top:34px}}
+/* side by side: the official badges differ in width, so stacked at one height they look like different sizes (Oliver) */
+.b{{display:flex;gap:30px}}.b img{{height:120px;display:block}}
 .r{{width:779px;height:840px;background:#fff;border-radius:56px;text-align:center}}
 .r svg{{display:block;width:779px;height:779px}}
 .r p{{margin-top:-26px;font-size:48px;line-height:1;font-weight:650;letter-spacing:-.01em;color:#5E534A}}</style>
