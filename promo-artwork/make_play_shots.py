@@ -1,7 +1,7 @@
 """StayOdds Google Play phone screenshots (9 Dec 2026). Same look as the App Store set (make_store_shots_v9.py): one big
 two-line headline, one phone, nothing else on top. The screens are real captures from the Android app on the Pixel
 Fold emulator's outer screen (1080 x 2364, demo-mode status bar at 9:00) in promo-artwork/real-dec9-android/.
-The phone is drawn here (a plain modern Android phone: thin black bezel, centred punch-hole camera), no brand marks.
+The phone is Google's official Pixel 10 Pro Fold frame from Android Studio, folded. Never a drawn or generic one.
 Run on the Mac with Pillow:
   python3 promo-artwork/make_play_shots.py -> final-play/phone/NN.png (1440 x 2560, 9:16, what Play asks for)"""
 import sys
@@ -37,21 +37,10 @@ def clean_status(img):
 
 
 def android_phone(screen):
-    """A phone around the screen: 26 px black bezel, rounded corners, small centred camera hole."""
-    sw, sh = screen.size
-    bez, r = 26, 118
-    W, H = sw + 2 * bez, sh + 2 * bez
-    ph = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    d = ImageDraw.Draw(ph)
-    d.rounded_rectangle((0, 0, W - 1, H - 1), radius=r + bez, fill=(18, 18, 20, 255))
-    d.rounded_rectangle((3, 3, W - 4, H - 4), radius=r + bez - 3, outline=(70, 66, 64, 255), width=3)
-    m = Image.new("L", screen.size, 0)
-    ImageDraw.Draw(m).rounded_rectangle((0, 0, sw - 1, sh - 1), radius=r, fill=255)
-    ph.paste(screen.convert("RGB"), (bez, bez), m)
-    cx, cy, cr = W // 2, bez + 74, 22
-    d.ellipse((cx - cr, cy - cr, cx + cr, cy + cr), fill=(8, 8, 10, 255))
-    d.ellipse((cx - 8, cy - 8, cx - 2, cy - 2), fill=(40, 44, 60, 255))
-    return ph
+    """The capture in Google's official Pixel 10 Pro Fold frame, folded (Android Studio's device-art-resources). Oliver:
+    never a drawn or generic frame. The frame's screen is exactly the emulator's 1080 x 2364 outer screen."""
+    from make_site_android_149 import SHUT, framed
+    return framed(screen, SHUT)
 
 
 def make(src, l1, l2, W, H, first):

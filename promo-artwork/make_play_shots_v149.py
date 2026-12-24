@@ -1,5 +1,5 @@
 """StayOdds Google Play phone screenshots for 1.4.9 (17 Dec 2026): the make_play_shots.py look (two-line headline, one
-Android phone, no brand marks) with the new design. Captures: promo-artwork/real-dec17-android (Pixel 10 Pro Fold
+Android phone in Google's official frame) with the new design. Captures: promo-artwork/real-dec17-android (Pixel 10 Pro Fold
 emulator, outer screen 1080 x 2364, StayOdds with the latest over-the-air update, demo-mode status bar 09:00).
   python3 promo-artwork/make_play_shots_v149.py -> promo-artwork/final-play-149/phone/NN-name.png (1440 x 2560)"""
 import sys
