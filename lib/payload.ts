@@ -343,17 +343,26 @@ function takeaway(v: unknown): string {
  * to me" on Vana Belle): first-person wording is taken out, with nobody named in its place.
  */
 export function thirdPerson(v: string): string {
-  let t = v
-    .replace(/\s+(?:to|for) me\b/gi, '')
-    .replace(/\bin my (?:opinion|view|experience),?\s*/gi, '')
+  if (!FIRST_PERSON.test(v)) return v;
+  // a creator's quote or a video title stays exactly as it was said
+  return v.split(/("[^"]*"?|\u201c[^\u201d]*\u201d?)/).map((part, i) => (i % 2 ? part : reword(part))).join('');
+}
+const FIRST_PERSON = /\b(?:I|I['\u2019](?:m|ve|d|ll)|me|my|mine|myself)\b/;
+function reword(v: string): string {
+  if (!FIRST_PERSON.test(v)) return v;
+  return v
+    .replace(/\s+(?:to|for) me\b/g, '')
+    .replace(/\b[Ii]n my (?:opinion|view|experience),?\s*/g, '')
     .replace(/\bI (?:found|thought|felt|think|feel|would say)(?: that)?\s+/g, '')
-    .replace(/\s+(?:that )?I(?:'|\u2019)ve (?:ever )?(?:stayed|been)(?: in| at| to)?\b/g, '')
-    .replace(/\b([Oo])ne of my\b/g, '$1ne of the')
-    .replace(/\bmy\b/g, 'the')
-    .replace(/\s{2,}/g, ' ')
-    .trim();
-  if (t) t = t.charAt(0).toUpperCase() + t.slice(1);
-  return t;
+    .replace(/\bI (believe|know|love|like|prefer|recommend)\b/g, 'the reviewer $1s')
+    .replace(/\bmy (review|visit)\b/g, 'the $1')
+    .replace(/\bI['\u2019]ve\b/g, 'the reviewer has')
+    .replace(/\bI['\u2019]m\b/g, 'the reviewer is')
+    .replace(/\bI['\u2019](?:d|ll)\b/g, 'the reviewer would')
+    .replace(/\bI\b/g, 'the reviewer')
+    .replace(/\b(?:me|myself)\b/g, 'the reviewer')
+    .replace(/\b(?:my|mine)\b/g, "the reviewer's")
+    .replace(/(^|[.:\u2022]\s+)([a-z])/g, (_m, a: string, b: string) => a + b.toUpperCase());
 }
 
 /** Turns the raw tables into the app's hotel list. Pure and fast: also used for the bundled snapshot. */
@@ -401,7 +410,7 @@ export function buildPayload(rawIn: RawDirectory): StayOddsPayload {
         sourceUrl: r.source_url,
         rawScore: r.raw_score,
         normalized100: r.normalized_100,
-        takeaway: r.takeaway,
+        takeaway: r.takeaway ? thirdPerson(String(r.takeaway)) : r.takeaway,
       },
     ]);
   });
@@ -415,7 +424,7 @@ export function buildPayload(rawIn: RawDirectory): StayOddsPayload {
         creatorName: r.creator_name,
         sourceUrl: r.source_url,
         sentiment: r.sentiment,
-        takeaway: r.takeaway,
+        takeaway: r.takeaway ? thirdPerson(String(r.takeaway)) : r.takeaway,
       },
     ]);
   });
@@ -493,7 +502,7 @@ export function buildPayload(rawIn: RawDirectory): StayOddsPayload {
         f.operating_status || f.renovations_extensions || f.nearby_construction
           ? {
               operatingStatus: f.operating_status || undefined,
-              renovationsExtensions: f.renovations_extensions || undefined,
+              renovationsExtensions: f.renovations_extensions ? thirdPerson(String(f.renovations_extensions)) : undefined,
               nearbyConstruction: f.nearby_construction || undefined,
               sourceUrl: f.status_source_url || undefined,
               sourceNote: f.status_source_note || undefined,
