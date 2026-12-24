@@ -1,3 +1,12 @@
+**24 Dec 2026 04:00 UK (Claude Code on the Mac): 1.6.6 ON TESTING EVERYWHERE, nothing sent for review.** iPhone 1.6.6 (88) on TestFlight, Android phone 1.6.6 (88) on Play internal testing, Wear 1.6.6 (900106060) on wear:internal. Files and logs in ~/stayodds-builds. Google's pending 1.6.4/1.6.5 review is untouched (Oliver: leave it). Apple review only after Oliver says yes to the design.
+
+- New in 1.6.6: comparison map widget (iPhone, Android, both watches, My Widget), short hotel names on widgets, watches and Live Activities only (brand + local area, "Four Seasons Jimbaran"), nothing cut at the largest text, whole lines when nothing is saved, Android widget picker previews, straight flight line on Wear like the Apple Watch, iPhone Head-to-Head widget no longer stuck grey.
+- Lock Screen flight card: Apple cuts anything over 160 pt. `Under160` in targets/widgets/StayOddsLiveActivity.swift picks a tighter card; keep it when adding lines.
+- Android local builds now need more Gradle memory or R8/lint fails with Metaspace: GRADLE_OPTS="-Dorg.gradle.jvmargs='-Xmx4096m -XX:MaxMetaspaceSize=1536m'". Local iOS builds need EXPO_NO_CAPABILITY_SYNC=1. A second Wear upload of the same version needs WEAR_REBUILD=1.
+- Compare map (OTA d3df3f6a): Photon (photon.komoot.io) was down; one 4.5 s failure now rests it for 5 minutes and one Overpass question fills in the town, shops and beach. Sights (Wikipedia) show first. Saved answers key is stayodds_compare_near_v4.
+- WAITING ON OLIVER: publishing 39 corrected hotel positions (Bulgari Bali and others) to the website data; look at the Compare store pictures in promo-artwork/final-compare-166 (not uploaded to any listing); an iPhone version of them needs a Pro Max simulator allowed.
+- NOT checked: the new builds on real devices, iPad, Wear pages with data in German.
+
 **23 Dec 2026 19:00 (Claude Code on the Mac): CALM TENT FLIGHT BOARD, small Trips card on small screens, Android fixes. All live as OTAs (last commit 6e6f6a89, run 51350949753 succeeded). app.json is 1.6.5; the OTA list tops out at 1.6.4.**
 
 - Tent flight board (components/TentFlightView.native.tsx, TentFlightBoard): in the air it goes quiet after 6 s and shows only the map, a status pill and the facts strip, hotel logo and score included (Oliver wants the hotel kept). Folding the hinge or dragging the map leaves it quiet; only a short tap brings the controls back. On the ground everything stays. On foldables the board opens only in a real tent posture or from Travel boards.
