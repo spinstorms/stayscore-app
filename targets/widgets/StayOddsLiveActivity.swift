@@ -1213,11 +1213,12 @@ private struct JHero<Side: View>: View {
     self.label = label; self.value = value; self.tint = tint; self.size = size; self.side = side()
   }
   @Environment(\.jIsland) private var island
+  @Environment(\.jTight) private var tight
   var body: some View {
     HStack(alignment: .bottom, spacing: island ? 10 : 14) {
       VStack(alignment: .leading, spacing: 0) {
         Text(label).font(.system(size: 11, weight: .heavy)).kerning(0.9).foregroundStyle(LiveBrand.sand)
-        Text(value).font(.system(size: island ? size * 0.62 : size, weight: .black, design: .rounded)).monospacedDigit()
+        Text(value).font(.system(size: island ? size * 0.62 : size * [1, 0.86, 0.74][tight], weight: .black, design: .rounded)).monospacedDigit()
           .foregroundStyle(tint).lineLimit(1).minimumScaleFactor(0.55)
           .shadow(color: tint == .white ? .clear : tint.opacity(0.35), radius: 8)
       }
@@ -1244,10 +1245,11 @@ private struct JHero<Side: View>: View {
 private struct JRoute: View {
   let m: LiveModel
   @Environment(\.jIsland) private var island
+  @Environment(\.jTight) private var tight
   var body: some View {
     HStack(alignment: .bottom, spacing: 10) {
-      VStack(alignment: .leading, spacing: island ? 0 : 2) {
-        Text(m.a.fromCode ?? "").font(.system(size: island ? 22 : 30, weight: .black)).foregroundStyle(.white)
+      VStack(alignment: .leading, spacing: island || tight > 0 ? 0 : 2) {
+        Text(m.a.fromCode ?? "").font(.system(size: island ? 22 : [30, 27, 24][tight], weight: .black)).foregroundStyle(.white)
         if !m.departClock.isEmpty {
           Text("\(m.beforeDeparture ? "leaves" : "left") \(m.leftClock)").font(.system(size: island ? 15 : 13, weight: .semibold)).foregroundStyle(LiveBrand.sand).monospacedDigit()
         }
@@ -1290,8 +1292,8 @@ private struct JRoute: View {
       }
       .frame(height: 22)
       .padding(.bottom, 9)
-      VStack(alignment: .trailing, spacing: island ? 0 : 2) {
-        Text(m.a.toCode ?? "").font(.system(size: island ? 22 : 30, weight: .black)).foregroundStyle(.white)
+      VStack(alignment: .trailing, spacing: island || tight > 0 ? 0 : 2) {
+        Text(m.a.toCode ?? "").font(.system(size: island ? 22 : [30, 27, 24][tight], weight: .black)).foregroundStyle(.white)
         if !m.arriveClock.isEmpty {
           (Text("lands ").foregroundColor(LiveBrand.sand)
            + Text(m.arriveClock).foregroundColor(m.statusColor).fontWeight(.bold)
@@ -1307,6 +1309,21 @@ private struct JRoute: View {
         }
       }
     }
+  }
+}
+
+/// How much the Lock Screen flight card is squeezed: 0 as drawn, 1 and 2 smaller (see Under160).
+private struct JTightKey: EnvironmentKey { static let defaultValue = 0 }
+private extension EnvironmentValues { var jTight: Int { get { self[JTightKey.self] } set { self[JTightKey.self] = newValue } } }
+
+/// iOS cuts a Lock Screen card off at 160 pt. The flight card passed it with a belt number, or with home's clock under
+/// the route, so what is inside always hears "160 at most" and a ViewThatFits picks the first size that is whole.
+@available(iOS 16.2, *)
+private struct Under160: Layout {
+  private func ask(_ p: ProposedViewSize) -> ProposedViewSize { ProposedViewSize(width: p.width, height: min(p.height ?? 160, 160)) }
+  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize { subviews.first?.sizeThatFits(ask(proposal)) ?? .zero }
+  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(width: bounds.width, height: min(max(bounds.height, 0), 160)))
   }
 }
 
@@ -1330,15 +1347,21 @@ private struct FlightJourneyLockScreen: View {
       }
       .environment(\.jIsland, true)
     } else {
-      VStack(alignment: .leading, spacing: 0) {
-        JHeader(m: m, route: m.phase != "air")
-        Spacer(minLength: 6)
-        hero
-        Spacer(minLength: 8)
-        tiles
-      }
-      .padding(.horizontal, 15).padding(.vertical, 13)
+      Under160 { ViewThatFits(in: .vertical) { card(0); card(1); card(2) } }
     }
+  }
+
+  private func card(_ tight: Int) -> some View {
+    VStack(alignment: .leading, spacing: 0) {
+      JHeader(m: m, route: m.phase != "air")
+      Spacer(minLength: [6, 4, 2][tight])
+      hero
+      Spacer(minLength: [8, 5, 4][tight])
+      tiles
+    }
+    .padding(.horizontal, 15).padding(.vertical, [13, 11, 9][tight])
+    .fixedSize(horizontal: false, vertical: true)
+    .environment(\.jTight, tight)
   }
 
   @ViewBuilder private var hero: some View {

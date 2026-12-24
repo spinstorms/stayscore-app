@@ -1183,7 +1183,7 @@ struct TopPickComplicationView: View {
           }
         }
         Fit(h?.name ?? (entry.snapshot == nil ? "Open StayOdds on iPhone" : "Save a hotel"), 13, .bold)
-        FitLine(text: h.map { [$0.location, $0.awardLabel].compactMap { $0 }.joined(separator: " · ") } ?? "Your best saved hotel shows here", weight: .semibold)
+        FitLine(text: h.map { [$0.location, $0.awardLabel].compactMap { $0 }.joined(separator: " · ") } ?? "Your best one shows here", weight: .semibold)
           .foregroundStyle(.secondary)
       }
     case .accessoryInline:
@@ -1669,7 +1669,7 @@ struct PackingComplicationView: View {
             .gaugeStyle(.accessoryLinearCapacity).tint(orange).widgetAccentable()
         } else {
           Fit("Nothing to pack yet", 13, .bold)
-          FitLine(text: entry.snapshot == nil ? "Open StayOdds on iPhone" : "Start a packing list for your trip", weight: .semibold).foregroundStyle(.secondary)
+          FitLine(text: entry.snapshot == nil ? "Open StayOdds on iPhone" : "Start a packing list", weight: .semibold).foregroundStyle(.secondary)
         }
       }
     case .accessoryInline:

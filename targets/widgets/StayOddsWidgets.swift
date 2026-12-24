@@ -1177,7 +1177,14 @@ struct ShortlistWatchlistView: View {
   }
 
   var body: some View {
-    if family == .accessoryRectangular {
+    if entry.hotels.isEmpty {
+      ExtrasEmpty(family: family, symbol: "heart.fill", title: family == .accessoryRectangular ? "Watchlist" : "Save hotels to compare",
+                  line: family == .systemSmall ? "Tap the heart on a hotel in StayOdds." : "Tap the heart on a hotel in StayOdds and it shows here.", short: "Tap the heart on a hotel in StayOdds")
+        .containerBackground(for: .widget) {
+          if family == .accessoryRectangular { Color.clear } else { PhotoBackdrop(imageKey: nil, regionKey: "bali", topOpacity: 0.5, bottomOpacity: 0.9) }
+        }
+        .widgetURL(URL(string: "stayodds://compare"))
+    } else if family == .accessoryRectangular {
       VStack(alignment: .leading, spacing: 1) {
         Text("STAYODDS WATCHLIST").font(.system(size: 11, weight: .heavy))
         ForEach(Array(entry.hotels.prefix(2))) { h in
@@ -1188,7 +1195,7 @@ struct ShortlistWatchlistView: View {
       .widgetURL(URL(string: "stayodds://compare"))
     } else if family == .systemSmall {
       smallBody
-    } else if family == .systemMedium && !entry.hotels.isEmpty {
+    } else if family == .systemMedium {
       tilesBody
     } else {
       fullBody
@@ -1242,9 +1249,6 @@ struct ShortlistWatchlistView: View {
             .font(.system(size: 11, weight: .black, design: .rounded))
             .foregroundStyle(Brand.apricot)
         }
-      }
-      if entry.hotels.isEmpty {
-        Text("Save hotels in StayOdds to watch them here.").font(.system(size: 11, weight: .bold)).foregroundStyle(.white)
       }
     }
     .padding(12)
@@ -1464,6 +1468,10 @@ struct HeadToHeadView: View {
       }
       .containerBackground(for: .widget) { Color.clear }
       .widgetURL(URL(string: "stayodds://compare"))
+    } else if family == .accessoryRectangular {
+      ExtrasEmpty(family: family, symbol: "scalemass.fill", title: "Head-to-head", line: "", short: "Compare two hotels in StayOdds")
+        .containerBackground(for: .widget) { Color.clear }
+        .widgetURL(URL(string: "stayodds://compare"))
     } else if family == .systemSmall, let pair = entry.pair {
       smallBody(pair)
     } else {
@@ -2871,7 +2879,7 @@ struct FlightBoardView: View {
         VStack(alignment: .leading, spacing: 6) {
           Image(systemName: "airplane.departure").font(.system(size: 22, weight: .bold)).foregroundStyle(Brand.apricot)
           Spacer(minLength: 0)
-          Text("Your flight board").font(.system(size: 17, weight: .black)).foregroundStyle(.white)
+          Fit("Your flight board", 17, .black, lines: 2).foregroundStyle(.white)
           Fit("Add a flight to a trip in StayOdds and it shows here, live.", 12, .semibold, lines: 3).foregroundStyle(.white.opacity(0.85))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -3087,7 +3095,15 @@ struct TripWeatherView: View {
     .widgetURL(URL(string: wx?.deepLink ?? "stayodds://trip-weather"))
   }
 
-  private var empty: some View {
+  @ViewBuilder private var empty: some View {
+    if family == .accessoryRectangular || family == .accessoryInline || family == .accessoryCircular {
+      ExtrasEmpty(family: family, symbol: "cloud.sun.fill", title: "Trip weather", line: "", short: "Add a hotel with dates to a trip", inline: "Trip weather")
+    } else {
+      emptyTile
+    }
+  }
+
+  private var emptyTile: some View {
     VStack(alignment: .leading, spacing: 6) {
       Image(systemName: "cloud.sun.fill").symbolRenderingMode(.multicolor).font(.system(size: 24))
       Spacer(minLength: 0)
@@ -3408,17 +3424,23 @@ private struct ExtrasEmpty: View {
   let title: String
   let line: String
   let short: String
+  /// the few words beside the clock on the Lock Screen
+  var inline: String? = nil
 
   var body: some View {
     switch family {
     case .accessoryInline:
-      FitInline(short, symbol: symbol)
+      FitInline(inline ?? short, symbol: symbol)
     case .accessoryCircular:
       Image(systemName: symbol).font(.system(size: 22, weight: .semibold))
     case .accessoryRectangular:
       VStack(alignment: .leading, spacing: 1) {
-        Label(title, systemImage: symbol).font(.system(size: 14, weight: .black)).lineLimit(1)
-        Fit(line, 12, .semibold, lines: 2, least: 0.85)
+        HStack(spacing: 5) {
+          Image(systemName: symbol).font(.system(size: 13, weight: .black))
+          Fit(title, 14, .black, least: 0.75)
+        }
+        // the short line: the long one stopped half way through a sentence here
+        Fit(short, 12, .semibold, lines: 2, least: 0.85)
       }
       .frame(maxWidth: .infinity, alignment: .leading)
     default:
@@ -3532,7 +3554,7 @@ struct PassportView: View {
         }
       } else {
         ExtrasEmpty(family: family, symbol: "globe.europe.africa.fill", title: "Your year in the air",
-                    line: "Add flights to a trip to see your year.", short: "Add flights to see your year")
+                    line: "Add your flights to see your year.", short: "Add your flights to see your year", inline: "Add your flights")
       }
     }
     .containerBackground(for: .widget) {
@@ -3694,7 +3716,7 @@ struct PriceWatchView: View {
         }
       } else {
         ExtrasEmpty(family: family, symbol: "tag.fill", title: "Price watch",
-                    line: "Watch a hotel's price for your dates in StayOdds and it shows here.", short: "Watch a hotel's price in StayOdds")
+                    line: "Watch a hotel's price for your dates in StayOdds and it shows here.", short: "Watch a hotel's price in StayOdds", inline: "Watch a hotel's price")
       }
     }
     .containerBackground(for: .widget) {
@@ -3914,7 +3936,7 @@ struct PackingView: View {
         }
       } else {
         ExtrasEmpty(family: family, symbol: "suitcase.fill", title: "Packing",
-                    line: "Plan a trip with dates in StayOdds and tick things off as you pack.", short: "Plan a trip to start packing")
+                    line: "Plan a trip with dates in StayOdds and tick things off as you pack.", short: "Plan a trip to start packing", inline: "Plan a trip")
       }
     }
     .containerBackground(for: .widget) {
@@ -4623,7 +4645,7 @@ struct MyWidgetView: View {
     Group {
       if entry.noneMade {
         ExtrasEmpty(family: family, symbol: "wand.and.stars", title: "Make your own widget",
-                    line: "Open StayOdds, tap Make a widget and say what you want to see.", short: "Make a widget in StayOdds")
+                    line: "Open StayOdds, tap Make a widget and say what you want to see.", short: "Make a widget in StayOdds", inline: "Make a widget")
       } else if let map = entry.map, let pins = w.pins {
         GeometryReader { g in
           VStack(spacing: 0) {
