@@ -41,6 +41,7 @@ import type { Hotel } from '../../../lib/types';
 import { lazyTab } from '../../../components/LazyTab';
 import { withRailShortcuts } from '../../../components/RailShortcuts';
 import { t } from '../../../lib/i18n';
+import { colPills, factsFor, loadShareFacts, verdictFor } from '../../../lib/shareCard';
 import { dkTone } from '../../../lib/appearance';
 import { useSheetTop } from '../../../lib/useSheetTop';
 
@@ -117,6 +118,13 @@ function CompareScreen() {
   const { foldGap } = useFoldablePosture();
   const splitGap = Math.max(12, foldGap);
   const { width: compareWinW, fontScale } = useWindowDimensions();
+  // Compare reads like the share card (Oliver 24 Dec 2026, iPad: "the amount of small text hard to read"): the same facts
+  // as its white pills, and one white box per thing worth knowing with a bold lead, at reading size
+  const [shareRaw, setShareRaw] = useState<Awaited<ReturnType<typeof loadShareFacts>> | null>(null);
+  useEffect(() => { let on = true; loadShareFacts().then((r) => { if (on) setShareRaw(r); }); return () => { on = false; }; }, []);
+  const cmpWide = compareWinW >= 700;
+  const bodyFs = cmpWide ? 16 : 14.5;
+  const pillFs = cmpWide ? 14.5 : 13;
   // Compare keeps two equal cards: meeting at the fold made one card narrower, which looked lopsided (Oliver 21 Dec, Pixel Fold)
   const {
     hotels,
@@ -633,14 +641,14 @@ function CompareScreen() {
               {o.greatStayOdds != null ? `${o.greatStayOdds}%` : '—'}
             </Text>
             <View style={{ backgroundColor: sc.pill, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 }}>
-              <Text style={{ fontSize: 11, fontWeight: '800', color: sc.deep }}>{o.statusBadge}</Text>
+              <Text style={{ fontSize: pillFs - 1, fontWeight: '800', color: sc.deep }}>{o.statusBadge}</Text>
             </View>
           </View>
 
-          <Text style={{ fontSize: 19, fontWeight: '800', color: sc.ink, lineHeight: 23, letterSpacing: -0.3 }}>
+          <Text style={{ fontSize: cmpWide ? 23 : 20, fontWeight: '800', color: sc.ink, lineHeight: cmpWide ? 28 : 25, letterSpacing: -0.3 }}>
             {hotel.name}
           </Text>
-          <Text style={{ fontSize: 12.5, color: sc.sub, lineHeight: 17 }}>
+          <Text style={{ fontSize: pillFs, color: sc.sub, lineHeight: Math.round(pillFs * 1.4) }}>
             {[hotel.location, hotel.country].filter(Boolean).join(", ")}
             {hotel.priceRange ? ` · ${localPrice(hotel.priceRange)}` : ''}
             {brandInfo.primaryBrand !== 'Independent & Boutique'
@@ -648,193 +656,77 @@ function CompareScreen() {
               : ''}
           </Text>
 
-          {/* Crisp Pure-White Fact Pills (ShareCardV2 Signature) */}
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4, marginBottom: 8 }}>
-            {o.verifiedGuest ? (
-              <View style={{ backgroundColor: sc.pill, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 }}>
-                <Text style={{ fontSize: 11.5, fontWeight: '600', color: sc.ink }}>
-                  <Text style={{ fontWeight: '800', color: sc.deep }}>
-                    {o.verifiedGuest.rating.toFixed(1)}/{o.verifiedGuest.scale}
-                  </Text>{' '}
-                  Guests
-                </Text>
-              </View>
-            ) : null}
-            <View style={{ backgroundColor: sc.pill, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 }}>
-              <Text style={{ fontSize: 11.5, fontWeight: '700', color: sc.ink }}>
-                ☀ {bestMonths.shortLabel}
-              </Text>
-            </View>
-            {o.officialAwards[0]?.label ? (
-              <AwardLink award={o.officialAwards[0]} style={{ backgroundColor: sc.pill, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 }}>
-                <Text style={{ fontSize: 11.5, fontWeight: '700', color: sc.deep }}>
-                  {awardShortLabel(o.officialAwards[0])}
-                </Text>
-              </AwardLink>
-            ) : null}
-            {partnerInfo.preferredProgram ? (
-              <View style={{ backgroundColor: sc.pill, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 }}>
-                <Text style={{ fontSize: 11.5, fontWeight: '700', color: sc.deep }}>✨ {partnerInfo.preferredProgram}</Text>
-              </View>
-            ) : null}
-            {guestProfile.badgeLabel ? (
-              <View style={{ backgroundColor: sc.pill, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 }}>
-                <Text style={{ fontSize: 11.5, fontWeight: '600', color: sc.sub }}>{guestProfile.badgeLabel}</Text>
-              </View>
-            ) : null}
-          </View>
-
-          {/* Property Status & Works Strip */}
-          <View style={[styles.statusBox, { backgroundColor: sc.pill, borderColor: statusBorder }]}>
-            <View style={styles.statusBoxHead}>
-              <Text style={[styles.statusBoxTitle, { color: statusInk }]}>PROPERTY STATUS &amp; WORKS</Text>
-              <Text style={[styles.statusBoxBadge, { color: statusInk }]}>{st.badge}</Text>
-            </View>
-            <Text style={[styles.statusBoxText, { color: sc.sub }]}>{st.shortSummary}</Text>
-            {st.sourceUrl ? (
-              <Pressable accessibilityRole="button" onPress={() => openExternalUrl(st.sourceUrl)} style={{ marginTop: 4 }}>
-                <Text style={styles.statusSourceLink}>Verified source ↗</Text>
-              </Pressable>
-            ) : null}
-          </View>
-
-          {/* Opinion Gap Callout */}
-          <View style={[styles.opinionMiniBox, { backgroundColor: sc.pill, borderColor: sc.border }]}>
-            <Text style={[styles.opinionMiniTitle, { color: sc.ink }]}>{o.opinionGap.title}</Text>
-            <Text style={[styles.opinionMiniText, { color: sc.sub }]}>{o.opinionGap.headline}</Text>
-          </View>
-
-          <View style={[styles.metricsBox, { backgroundColor: sc.pill, borderColor: sc.border }]}>
-            {renderMetricRow(
-              o.scoreTrack === 'verified' ? 'StayOdds (Uncharted Verified)' : o.scoreTrackLabel,
-              oddsA?.greatStayOdds,
-              oddsB?.greatStayOdds,
-              oddsA?.greatStayOdds != null ? `${oddsA.greatStayOdds}%` : 'Live',
-              oddsB?.greatStayOdds != null ? `${oddsB.greatStayOdds}%` : 'Live',
-              side,
-              oddsC?.greatStayOdds,
-              oddsC?.greatStayOdds != null ? `${oddsC.greatStayOdds}%` : 'Live'
-            )}
-            {renderMetricRow(
-              'My Stay',
-              oddsA?.firstHand ? oddsA.ours100 : null,
-              oddsB?.firstHand ? oddsB.ours100 : null,
-              oddsA?.personalScoreLabel || (oddsA?.visited ? 'Filmed (Unscored)' : 'Not Visited'),
-              oddsB?.personalScoreLabel || (oddsB?.visited ? 'Filmed (Unscored)' : 'Not Visited'),
-              side,
-              oddsC?.firstHand ? oddsC.ours100 : null,
-              oddsC?.personalScoreLabel || (oddsC?.visited ? 'Filmed (Unscored)' : 'Not Visited')
-            )}
-            {renderMetricRow(
-              'Guest & Critic Consensus',
-              oddsA?.marketOdds,
-              oddsB?.marketOdds,
-              oddsA?.marketOdds != null ? `${oddsA.marketOdds}%` : '—',
-              oddsB?.marketOdds != null ? `${oddsB.marketOdds}%` : '—',
-              side,
-              oddsC?.marketOdds,
-              oddsC?.marketOdds != null ? `${oddsC.marketOdds}%` : '—'
-            )}
-            {renderMetricRow(
-              'Critics / Other Reviews',
-              oddsA?.critic100,
-              oddsB?.critic100,
-              oddsA ? formatCriticSlot(oddsA).full : 'None listed',
-              oddsB ? formatCriticSlot(oddsB).full : 'None listed',
-              side,
-              oddsC?.critic100,
-              oddsC ? formatCriticSlot(oddsC).full : 'None listed'
-            )}
-            {renderMetricRow(
-              'Guest Reviews',
-              oddsA?.guest100,
-              oddsB?.guest100,
-              oddsA?.verifiedGuest
-                ? `${oddsA.verifiedGuest.rating.toFixed(1)} / ${oddsA.verifiedGuest.scale}`
-                : 'Live Google',
-              oddsB?.verifiedGuest
-                ? `${oddsB.verifiedGuest.rating.toFixed(1)} / ${oddsB.verifiedGuest.scale}`
-                : 'Live Google',
-              side,
-              oddsC?.guest100,
-              oddsC?.verifiedGuest
-                ? `${oddsC.verifiedGuest.rating.toFixed(1)} / ${oddsC.verifiedGuest.scale}`
-                : 'Live Google'
-            )}
-            {(oddsA?.firstHand || oddsB?.firstHand || (isThreeWay && oddsC?.firstHand)) ? (
+          {/* the share card's pills, at reading size */}
+          {(() => {
+            const F = factsFor(hotel, o, shareRaw);
+            const pill = { backgroundColor: sc.pill, borderRadius: 999, paddingHorizontal: 13, paddingVertical: 7 } as const;
+            const txt = { fontSize: pillFs, fontWeight: '600', color: sc.ink } as const;
+            const bold = { fontWeight: '800', color: sc.deep } as const;
+            const box = { backgroundColor: sc.pill, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12 } as const;
+            const body = { fontSize: bodyFs, lineHeight: Math.round(bodyFs * 1.4), color: sc.ink } as const;
+            const facts = o.keyFacts.filter((kf) => kf.label !== 'Price Tier').slice(0, 3);
+            return (
               <>
-                {renderMetricRow(
-                  'Rooms & Villas',
-                  oddsA?.firstHand ? hotelA?.scores?.rooms : null,
-                  oddsB?.firstHand ? hotelB?.scores?.rooms : null,
-                  oddsA?.firstHand && hotelA?.scores?.rooms != null ? `${formatPersonalScore(hotelA.scores.rooms)} / 5` : '—',
-                  oddsB?.firstHand && hotelB?.scores?.rooms != null ? `${formatPersonalScore(hotelB.scores.rooms)} / 5` : '—',
-                  side,
-                  oddsC?.firstHand ? hotelC?.scores?.rooms : null,
-                  oddsC?.firstHand && hotelC?.scores?.rooms != null ? `${formatPersonalScore(hotelC.scores.rooms)} / 5` : '—'
-                )}
-                {renderMetricRow(
-                  'Service',
-                  oddsA?.firstHand ? hotelA?.scores?.service : null,
-                  oddsB?.firstHand ? hotelB?.scores?.service : null,
-                  oddsA?.firstHand && hotelA?.scores?.service != null ? `${formatPersonalScore(hotelA.scores.service)} / 5` : '—',
-                  oddsB?.firstHand && hotelB?.scores?.service != null ? `${formatPersonalScore(hotelB.scores.service)} / 5` : '—',
-                  side,
-                  oddsC?.firstHand ? hotelC?.scores?.service : null,
-                  oddsC?.firstHand && hotelC?.scores?.service != null ? `${formatPersonalScore(hotelC.scores.service)} / 5` : '—'
-                )}
-                {renderMetricRow(
-                  'Value for Money',
-                  oddsA?.firstHand ? hotelA?.scores?.value : null,
-                  oddsB?.firstHand ? hotelB?.scores?.value : null,
-                  oddsA?.firstHand && hotelA?.scores?.value != null ? `${formatPersonalScore(hotelA.scores.value)} / 5` : '—',
-                  oddsB?.firstHand && hotelB?.scores?.value != null ? `${formatPersonalScore(hotelB.scores.value)} / 5` : '—',
-                  side,
-                  oddsC?.firstHand ? hotelC?.scores?.value : null,
-                  oddsC?.firstHand && hotelC?.scores?.value != null ? `${formatPersonalScore(hotelC.scores.value)} / 5` : '—'
-                )}
-              </>
-            ) : null}
-            <View style={[styles.metricRow, { borderBottomColor: sc.border }]}>
-              <Text style={[styles.metricLabel, { color: sc.sub }]}>{t("Best Dry Months")}</Text>
-              <Text style={[styles.metricVal, { color: sc.ink }]}>☀ {bestMonths.shortLabel}</Text>
-            </View>
-            {hotel.priceRange ? (
-              <View style={[styles.metricRow, { borderBottomColor: sc.border }]}>
-                <Text style={[styles.metricLabel, { color: sc.sub }]}>Indicative Price Tier</Text>
-                <Text style={[styles.metricVal, { color: sc.ink }]}>{localPrice(hotel.priceRange)}</Text>
-              </View>
-            ) : null}
-          </View>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 6 }}>
+                  {colPills(F, 6).map((runs, i) => (
+                    <View key={i} style={pill}>
+                      <Text style={txt}>{runs.map((r, k) => <Text key={k} style={r.b ? bold : undefined}>{r.t}</Text>)}</Text>
+                    </View>
+                  ))}
+                  <View style={pill}>
+                    <Text style={txt}>☀ <Text style={bold}>{bestMonths.shortLabel}</Text></Text>
+                  </View>
+                  {o.officialAwards[0]?.label ? (
+                    <AwardLink award={o.officialAwards[0]} style={pill}>
+                      <Text style={[txt, bold]}>{awardShortLabel(o.officialAwards[0])}</Text>
+                    </AwardLink>
+                  ) : null}
+                  {partnerInfo.preferredProgram ? (
+                    <View style={pill}>
+                      <Text style={[txt, bold]}>✨ {partnerInfo.preferredProgram}</Text>
+                    </View>
+                  ) : null}
+                  {guestProfile.badgeLabel ? (
+                    <View style={pill}>
+                      <Text style={txt}>{guestProfile.badgeLabel}</Text>
+                    </View>
+                  ) : null}
+                </View>
 
-          <View style={[styles.noteBox, { backgroundColor: isDark ? sc.bg : Colors.bgWarm, borderColor: sc.border }]}>
-            <Text style={styles.noteTitle}>How StayOdds % Is Calculated</Text>
-            <Text style={styles.noteBody}>{o.equationSummary}</Text>
-            {roomTip ? (
-              <>
-                <Text style={[styles.noteTitle, { marginTop: 8, color: sc.deep }]}>🛏️ First-Hand Room Tip</Text>
-                <Text style={styles.noteBody}>{roomTip}</Text>
+                {/* one white box per thing worth knowing, with a bold lead like the card's "The difference" */}
+                <View style={{ gap: 8, marginTop: 10, marginBottom: 4 }}>
+                  {/* only when there is something to say: "no works listed" is not news */}
+                  {st.tone !== 'neutral' && !/^no confirmed/i.test(st.shortSummary || '') ? (
+                    <View style={[box, { borderWidth: 1, borderColor: statusBorder }]}>
+                      <Text style={body}><Text style={{ fontWeight: '800', color: statusInk }}>{st.badge}: </Text>{st.shortSummary}</Text>
+                      {st.sourceUrl ? (
+                        <Pressable accessibilityRole="button" onPress={() => openExternalUrl(st.sourceUrl)} style={{ marginTop: 6 }}>
+                          <Text style={[styles.statusSourceLink, { fontSize: pillFs }]}>Verified source ↗</Text>
+                        </Pressable>
+                      ) : null}
+                    </View>
+                  ) : null}
+                  {roomTip ? (
+                    <View style={box}>
+                      <Text style={body}><Text style={{ fontWeight: '800', color: sc.deep }}>{t('Room tip')}: </Text>{roomTip}</Text>
+                    </View>
+                  ) : null}
+                  {facts.length ? (
+                    <View style={[box, { gap: 6 }]}>
+                      {facts.map((kf) => (
+                        <Text key={kf.label} style={body}><Text style={{ fontWeight: '800' }}>{kf.label}: </Text>{kf.value}</Text>
+                      ))}
+                    </View>
+                  ) : null}
+                  {hotel.watchOut ? (
+                    <View style={box}>
+                      <Text style={body}><Text style={{ fontWeight: '800', color: Colors.amber }}>{t('Watch-Out')}: </Text>{t(hotel.watchOut)}</Text>
+                    </View>
+                  ) : null}
+                </View>
               </>
-            ) : null}
-            {/* the price already has its own row in the table above */}
-            {o.keyFacts.filter((kf) => kf.label !== 'Price Tier').length > 0 ? (
-              <View style={{ marginTop: 8, gap: 4 }}>
-                <Text style={[styles.noteTitle, { color: sc.sub }]}>Verified Key Facts</Text>
-                {o.keyFacts.filter((kf) => kf.label !== 'Price Tier').slice(0, 3).map((kf) => (
-                  <Text key={kf.label} style={styles.noteBody}>
-                    <Text style={{ fontWeight: '700' }}>{kf.label}: </Text>
-                    {kf.value}
-                  </Text>
-                ))}
-              </View>
-            ) : null}
-            {hotel.watchOut ? (
-              <>
-                <Text style={[styles.noteTitle, { marginTop: 8, color: Colors.amber }]}>{t("Watch-Out")}</Text>
-                <Text style={styles.noteBody}>{t(hotel.watchOut)}</Text>
-              </>
-            ) : null}
-          </View>
+            );
+          })()}
 
           <View style={styles.ctaRow}>
             {hotel.bookingUrl ? (
@@ -870,15 +762,15 @@ function CompareScreen() {
               alignItems: 'center',
               gap: 4,
               marginTop: 0,
-              paddingVertical: 4,
-              paddingHorizontal: 9,
+              paddingVertical: 7,
+              paddingHorizontal: 13,
               borderRadius: 999,
               borderWidth: 1,
               borderColor: sc.border,
               backgroundColor: sc.pill,
             }}
           >
-            <Text style={{ fontSize: 11.5, fontWeight: '600', color: sc.muted }}>TripAdvisor</Text>
+            <Text style={{ fontSize: pillFs, fontWeight: '600', color: sc.sub }}>TripAdvisor</Text>
             <Ionicons name="open-outline" size={11.5} color={sc.muted} />
           </PressableBounce>
         </View>
@@ -1085,14 +977,19 @@ function CompareScreen() {
                   </Text>
                   {/* two lines for the name and three for the reason: one line cut them to "TA'AKTANA, a Lu…" and
                       "91% for T…" (QA 12 Dec 2026) */}
-                  <Text style={{ fontSize: 16, fontWeight: '800', color: sc.ink, lineHeight: 20 }}>
+                  <Text style={{ fontSize: cmpWide ? 21 : 18, fontWeight: '800', color: sc.ink, lineHeight: cmpWide ? 26 : 23 }}>
                     {isClearWin && winEntry ? winEntry.hotel.name : pick.title}
                   </Text>
-                  {pick.why[0] ? (
-                    <Text style={{ fontSize: 12.5, color: sc.sub, marginTop: 2, lineHeight: 17 }}>
-                      {pick.why[0]}
-                    </Text>
-                  ) : null}
+                  {(() => {
+                    const runs = verdictFor(candidates.map((c) => factsFor(c.hotel, c.odds, shareRaw))).runs;
+                    return (
+                      <Text style={{ fontSize: bodyFs, color: sc.ink, marginTop: 3, lineHeight: Math.round(bodyFs * 1.4) }}>
+                        {runs.length ? runs.map((r, k) => (
+                          <Text key={k} style={r.b ? { fontWeight: '800', color: r.c === 'accent' ? sc.orange : sc.ink } : undefined}>{r.t}</Text>
+                        )) : pick.why[0]}
+                      </Text>
+                    );
+                  })()}
                 </View>
               </View>
 
@@ -1151,21 +1048,24 @@ function CompareScreen() {
                         styles.genRow,
                         {
                           backgroundColor: sc.pill,
-                          borderRadius: 14,
-                          padding: 11,
+                          borderRadius: 16,
+                          paddingHorizontal: 14,
+                          paddingVertical: 12,
                           marginBottom: 0,
                         },
                       ]}
                     >
                       <Text style={styles.genIcon}>{g.icon}</Text>
                       <View style={{ flex: 1, minWidth: 0 }}>
-                        <Text style={[styles.genTitle, { color: sc.ink }]}>{g.title}</Text>
-                        <Text style={[styles.genText, { color: sc.sub }]}>{g.text}</Text>
+                        <Text style={{ fontSize: bodyFs, lineHeight: Math.round(bodyFs * 1.4), color: sc.ink }}>
+                          <Text style={{ fontWeight: '800' }}>{g.title}: </Text>
+                          {g.text}
+                        </Text>
                       </View>
                     </View>
                   ))}
                 </View>
-                <Text style={[styles.pickFoot, { color: sc.muted, marginTop: 10 }]}>Worked out from the guest reviews, critics, our stays, awards, prices and seasons on StayOdds. Nothing is estimated.</Text>
+                <Text style={[styles.pickFoot, { color: sc.sub, marginTop: 10, fontSize: pillFs, lineHeight: Math.round(pillFs * 1.4) }]}>Worked out from the guest reviews, critics, our stays, awards, prices and seasons on StayOdds. Nothing is estimated.</Text>
               </View>
             ) : (
               <PressableBounce scaleTo={0.97}
