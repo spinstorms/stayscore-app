@@ -312,7 +312,7 @@ async function nominatimOne(here: LatLng, cat: AroundCategory, word: string, m: 
 // to all of them at once and the first proper answer wins; the others are cancelled.
 const OVERPASS = ['https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
 
-function overpass(body: string, timeoutMs = 20000): Promise<any | null> {
+export function overpass(body: string, timeoutMs = 20000): Promise<any | null> {
   const ctls = OVERPASS.map(() => new AbortController());
   return new Promise((resolve) => {
     let left = OVERPASS.length;
