@@ -39,6 +39,7 @@ import { routes } from '../../../lib/nav';
 import { computeStayOdds, getTripAdvisorUrl, isVisitedProperty } from '../../../lib/scoring';
 import { shareTripShortlist } from '../../../lib/shareShortlist';
 import { useStayOdds } from '../../../lib/store';
+import { useScreenStatusBar } from '../../../lib/useScreenStatusBar';
 import { useCollections } from '../../../lib/collections';
 import { resolveHotelPhotoSource } from '../../../lib/bundledMedia';
 import { Colors, Fonts, useThemeColors } from '../../../lib/theme';
@@ -71,9 +72,89 @@ const IOS = process.env.EXPO_OS === 'ios';
 const stripEmoji = (s: string) => s.replace(/^[^A-Za-z0-9']+\s*/, '');
 const TRENDING_DESTINATIONS = ['Maldives', 'Kyoto', 'Amalfi', 'Bali', 'Bora Bora', 'Swiss Alps'];
 
-export function StayOddsHomeScreen() {
+export /**
+ * Explore's opening order (our own stays first, then the highest StayOdds), worked out once per hotel list and kept
+ * outside the screen. It was worked out during the first draw, for all 4,344 hotels, and again each time React started
+ * that draw over, so Explore opened on a blank page (Oliver 24 Dec 2026: "a white screen for a couple of seconds").
+ */
+const ODDS_BY_LIST = new WeakMap<Hotel[], Map<string, ReturnType<typeof computeStayOdds>>>();
+const ORDER_BY_LIST = new WeakMap<Hotel[], Hotel[]>();
+function oddsCacheFor(hotels: Hotel[]) {
+  let c = ODDS_BY_LIST.get(hotels);
+  if (!c) ODDS_BY_LIST.set(hotels, (c = new Map()));
+  return c;
+}
+function exploreOrder(hotels: Hotel[]): Hotel[] {
+  const done = ORDER_BY_LIST.get(hotels);
+  if (done) return done;
+  const cache = oddsCacheFor(hotels);
+  const rows = hotels.map((h) => {
+    let o = cache.get(h.id);
+    if (!o) cache.set(h.id, (o = computeStayOdds(h)));
+    return { h, tier: o.firstHand ? 2 : o.visited ? 1 : 0, score: o.greatStayOdds ?? -1, reviews: h.verifiedGuest?.licensed?.reviewCount ?? 0 };
+  });
+  rows.sort((a, b) => b.tier - a.tier || b.score - a.score || b.reviews - a.reviews || a.h.name.localeCompare(b.h.name));
+  const list = rows.map((r) => r.h);
+  ORDER_BY_LIST.set(hotels, list);
+  return list;
+}
+
+/** What Explore shows while it is being built: its own dark panel and hotel cards in outline, never a blank page. */
+function ExplorePlaceholder() {
+  const { colors, isDark } = useThemeColors();
+  const { hotels } = useStayOdds();
+  const { isSplitScreen, horizontalPadding } = useAdaptiveLayout();
+  // get the order ready while another tab is showing, a few hotels at a time so nothing stutters
+  useEffect(() => {
+    if (!hotels.length || ORDER_BY_LIST.has(hotels)) return undefined;
+    const cache = oddsCacheFor(hotels);
+    let i = 0;
+    let timer: ReturnType<typeof setTimeout>;
+    const step = () => {
+      const until = Date.now() + 6;
+      while (i < hotels.length && Date.now() < until) {
+        const h = hotels[i++];
+        if (!cache.has(h.id)) cache.set(h.id, computeStayOdds(h));
+      }
+      if (i < hotels.length) timer = setTimeout(step, 24);
+      else exploreOrder(hotels);
+    };
+    timer = setTimeout(step, 1200);
+    return () => clearTimeout(timer);
+  }, [hotels]);
+  const card = isDark ? dkTone('#1F1B18') : '#FFFFFF';
+  const line = isDark ? dkTone('#2B2521') : '#EFE5D8';
+  const bar = 'rgba(255,255,255,0.12)';
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.sand, paddingHorizontal: horizontalPadding, paddingTop: 12, gap: 14, overflow: 'hidden' }}>
+      <View style={{ width: isSplitScreen ? '46%' : '100%', gap: 14 }}>
+        <View style={{ backgroundColor: '#1D1916', borderRadius: 24, padding: 14, gap: 12 }}>
+          <Text style={{ fontSize: 11, fontWeight: '800', letterSpacing: 1.2, color: '#FF8C5A' }}>
+            {hotels.length ? `EXPLORE ${fmtNum(hotels.length)} LUXURY STAYS` : 'EXPLORE'}
+          </Text>
+          <View style={{ height: 44, borderRadius: 16, backgroundColor: bar }} />
+          <View style={{ flexDirection: 'row', gap: 12 }}>
+            {[0, 1, 2, 3, 4].map((i) => <View key={i} style={{ width: 58, height: 58, borderRadius: 29, backgroundColor: bar }} />)}
+          </View>
+        </View>
+        {[0, 1, 2].map((i) => (
+          <View key={i} style={{ borderRadius: 24, backgroundColor: card, borderWidth: 1, borderColor: line, overflow: 'hidden' }}>
+            <View style={{ height: 180, backgroundColor: line }} />
+            <View style={{ padding: 16, gap: 9 }}>
+              <View style={{ height: 18, width: '68%', borderRadius: 6, backgroundColor: line }} />
+              <View style={{ height: 12, width: '42%', borderRadius: 6, backgroundColor: line }} />
+            </View>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+function StayOddsHomeScreen() {
   const router = useRouter();
   const { colors, isDark } = useThemeColors();
+  useScreenStatusBar(isDark ? 'light' : 'dark');
   const { isSplitScreen, isWideDesktop } = useAdaptiveLayout();
   const { isBook, foldGap, hinge, isUnfolded } = useFoldablePosture();
   const { width: winW } = useWindowDimensions();
@@ -218,7 +299,7 @@ export function StayOddsHomeScreen() {
     return ['All', ...ordered];
   }, [scopedHotels]);
 
-  const oddsCache = useMemo(() => new Map<string, ReturnType<typeof computeStayOdds>>(), [hotels]);
+  const oddsCache = oddsCacheFor(hotels);
   const oddsOf = (h: Hotel) => {
     let o = oddsCache.get(h.id);
     if (!o) {
@@ -235,6 +316,8 @@ export function StayOddsHomeScreen() {
     return new RegExp(`(^|[^\\p{L}\\p{N}])${esc}`, 'u').test(text);
   };
   const filtered = useMemo(() => {
+    // the plain list, as Explore opens: already sorted while Home was up (see exploreOrder)
+    if (scopedHotels === hotels && region === 'All' && feature === 'all' && selectedMonth <= 0 && !listSearch.trim()) return exploreOrder(hotels);
     // a country in the listSearch shows that country only (Oliver 10 Dec); the rest of the words match as before
     const cf = countryFilter(listSearch, hotels);
     const q = cf.rest.trim().toLowerCase();
@@ -2333,4 +2416,4 @@ const styles = StyleSheet.create({
   taChipText: { fontSize: 11, fontFamily: Fonts.sansBold, fontWeight: '700' },
 });
 
-export default lazyTab(withRailShortcuts(StayOddsHomeScreen));
+export default lazyTab(withRailShortcuts(StayOddsHomeScreen), ExplorePlaceholder, 3500);

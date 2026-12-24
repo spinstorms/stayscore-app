@@ -1,5 +1,5 @@
 import { useFocusEffect } from 'expo-router';
-import React, { startTransition, useCallback, useState } from 'react';
+import React, { startTransition, useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { useThemeColors } from '../lib/theme';
 
@@ -10,8 +10,11 @@ import { useThemeColors } from '../lib/theme';
  *
  * Mounting is scheduled on the next animation frame inside React's concurrent startTransition
  * so the tab bar capsule glide and cross-fade start immediately without dropping tap frames.
+ *
+ * `readyAfter` (Explore, 24 Dec 2026): build the tab in the background this long after the app opened, once the phone
+ * is idle, so the first tap on it shows the finished page. React does it in small slices, so Home keeps moving.
  */
-export function lazyTab<P extends object>(Screen: React.ComponentType<P>, Placeholder?: React.ComponentType) {
+export function lazyTab<P extends object>(Screen: React.ComponentType<P>, Placeholder?: React.ComponentType, readyAfter?: number) {
   function LazyTabScreen(props: P) {
     const [opened, setOpened] = useState(false);
     const { colors } = useThemeColors();
@@ -26,6 +29,19 @@ export function lazyTab<P extends object>(Screen: React.ComponentType<P>, Placeh
         return () => cancelAnimationFrame(raf);
       }, [opened])
     );
+    useEffect(() => {
+      if (opened || !readyAfter) return undefined;
+      let idle: number | undefined;
+      const timer = setTimeout(() => {
+        const build = () => startTransition(() => setOpened(true));
+        if (typeof requestIdleCallback === 'function') idle = requestIdleCallback(build, { timeout: 4000 });
+        else build();
+      }, readyAfter);
+      return () => {
+        clearTimeout(timer);
+        if (idle !== undefined) cancelIdleCallback(idle);
+      };
+    }, [opened]);
     // a tab can show its own placeholder while it is built, so it never opens blank (QA 12 Dec 2026: Compare)
     if (!opened) return Placeholder ? <Placeholder /> : <View style={{ flex: 1, backgroundColor: colors.bgCanvas }} />;
     return <Screen {...props} />;

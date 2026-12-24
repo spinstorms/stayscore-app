@@ -106,7 +106,7 @@ export function hasHeroPhoto(hotelId: string): boolean {
 }
 
 /** The 1500 px+ official photo we found for a hotel (collection-photos.json), or null. */
-export function sharpPhotoUri(hotelId: string): string | null {
+export function sharpPhotoUri(hotelId: string, big = false): string | null {
   collectionPhoto(hotelId, null);
   // the full-size original of the hotel's own card photo first (Oliver 14 Dec: Score of the Day picked Park Hyatt
   // Hadahaa's entrance because it was the biggest gallery photo, not the aerial view the card uses)
@@ -123,7 +123,8 @@ export function sharpPhotoUri(hotelId: string): string | null {
   // big screens only (iPad, open foldables): the full-size original of the card photo from the hotel's gallery, for
   // hotels where the gallery's first photo was checked to be the very same picture (scripts/match-gallery-photos.py,
   // 17 Dec 2026). Phones keep the lighter 800 px copy, as these originals are often 3000 px and a few MB each.
-  if (bigScreen()) {
+  // `big`: a photo drawn right across the screen (Compare, share cards) wants it on phones too (Oliver 24 Dec 2026)
+  if (big || bigScreen()) {
     if (!gallerySame) {
       try {
         // eslint-disable-next-line @typescript-eslint/no-require-imports

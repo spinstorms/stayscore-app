@@ -8,7 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Text } from '../lib/TText';
 import ViewShot from 'react-native-view-shot';
 import { factsFor, loadShareFacts, ShareFormat, Verdict, verdictFor } from '../lib/shareCard';
-import { CompareCard, SingleCard } from './ShareCardV2';
+import { CompareCard, sharpPhotosReady, SingleCard } from './ShareCardV2';
 import { useSheetTop } from '../lib/useSheetTop';
 import { openExternalUrl } from '../lib/api';
 import { getCleanCardPhotoUrl } from '../lib/insights';
@@ -153,6 +153,8 @@ export function ShareCardModal(props: ShareCardModalProps) {
         showToast('Deep link copied! Open on iOS/Android or live web to export the image.');
         return;
       }
+      // the picture people get has the full-size photos, not the small copies shown while they download
+      await sharpPhotosReady(cardList.map((F) => (F.sharp !== F.photo ? F.sharp : null)));
       const uri = await shotRef.current?.capture?.();
       if (!uri) throw new Error('Capture returned empty URI');
 
@@ -476,7 +478,7 @@ export function ShareCardModal(props: ShareCardModalProps) {
         <SafeAreaView edges={['right']} mode="padding" style={[styles.modalHeader, sheetTop ? { paddingTop: sheetTop + 10 } : null]}>
           <View style={{ flex: 1 }}>
             <Text style={styles.modalEyebrow}>STAYODDS SHARE CARD</Text>
-            <Text style={styles.modalTitle} numberOfLines={1}>
+            <Text style={styles.modalTitle}>
               {meta.title}
             </Text>
           </View>

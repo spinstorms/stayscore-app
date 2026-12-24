@@ -12,10 +12,14 @@ import { loadGuestRanks } from '../../../lib/ranks';
 import { ActivityIndicator, FlatList, Modal, Platform, Pressable, RefreshControl, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { PressableBounce } from '../../../components/Motion';
 import { Text, TextInput } from '../../../lib/TText';
+import { BrandPlate } from '../../../components/BrandPlate';
+import { CompareMapCard } from '../../../components/CompareMapSheet';
 import { ShareCardModal } from '../../../components/ShareCardModal';
 import { getHotelVideoUrl, openExternalUrl } from '../../../lib/api';
 import { BRAND } from '../../../lib/brand';
-import { resolveHotelPhotoSource } from '../../../lib/bundledMedia';
+import { resolveHotelPhotoSource, sharpHotelPhoto } from '../../../lib/bundledMedia';
+import { sharpPhotoUri } from '../../../lib/collections';
+import { useScreenStatusBar } from '../../../lib/useScreenStatusBar';
 import {
   getBestMonths,
   getBrandCategories,
@@ -56,6 +60,12 @@ function matchesHotelQuery(h: Hotel, rawQuery: string, all?: Hotel[]): boolean {
 }
 
 /** shown while Compare is first built and while the hotels load, so the tab never opens blank (QA 12 Dec 2026) */
+/** the photo's own shade: a little at the top for the button, more at the bottom for the name and the % */
+const SHADE = 'linear-gradient(to bottom, rgba(18,15,13,0.38) 0%, rgba(18,15,13,0.06) 34%, rgba(18,15,13,0.84) 100%)';
+/** the share card's own orange, and a light version of the share card's quiet taupe */
+const PCT_ORANGE = '#E8501A';
+const PCT_QUIET = '#DDD0C1';
+
 function ComparePlaceholder() {
   const { colors, isDark } = useThemeColors();
   const card = isDark ? dkTone('#1F1B18') : '#FFFFFF';
@@ -83,6 +93,10 @@ function CompareScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ a?: string; b?: string; c?: string }>();
   const { colors, isDark } = useThemeColors();
+  // dark clock on this cream page: 'auto' follows the phone, so with the phone in Dark and StayOdds in Light it was white
+  // on cream (Oliver 24 Dec 2026)
+  const [mapOpen, setMapOpen] = useState(false); // light clock over the comparison map
+  useScreenStatusBar(isDark || mapOpen ? 'light' : 'dark');
   // every box on Compare follows Light / Dark (QA 12 Dec 2026: white stats table with near-white text in dark mode)
   const Colors = colors;
   const styles = useMemo(() => makeStyles(colors), [colors]);
@@ -101,7 +115,6 @@ function CompareScreen() {
   const { foldGap } = useFoldablePosture();
   const splitGap = Math.max(12, foldGap);
   const { width: compareWinW, fontScale } = useWindowDimensions();
-  const stackHeader = compareWinW < 600 && fontScale > 1.1;
   // Compare keeps two equal cards: meeting at the fold made one card narrower, which looked lopsided (Oliver 21 Dec, Pixel Fold)
   const {
     hotels,
@@ -116,6 +129,8 @@ function CompareScreen() {
     refresh,
   } = useStayOdds();
   const { isSplitScreen, horizontalPadding } = useAdaptiveLayout();
+  // three hotels need the longer button row too (folded Duo: the title broke into "Compar e 3 Stays")
+  const stackHeader = compareWinW < 600 && (fontScale > 1.1 || Boolean(compareC));
   // Measured width of the cards row. Cards get an explicit width when side by side, because on
   // Android a long unbroken line inside a card could stop flex from shrinking it and push the
   // second hotel off screen.
@@ -172,6 +187,7 @@ function CompareScreen() {
     [hotels, compareC]
   );
   const isThreeWay = Boolean(hotelC);
+  const mapHotels = useMemo(() => [hotelA, hotelB, hotelC].filter((h): h is Hotel => Boolean(h)), [hotelA, hotelB, hotelC]);
   // new hotels picked: clear the old insights
   useEffect(() => setGenInsights(null), [hotelA?.id, hotelB?.id, hotelC?.id]);
 
@@ -327,14 +343,36 @@ function CompareScreen() {
     selectedOdds: ReturnType<typeof computeStayOdds> | null,
     _query: string,
     _setQuery: (v: string) => void,
-    _matches: Hotel[]
+    _matches: Hotel[],
+    size: 'winner' | 'other' | 'even' = 'even'
   ) => {
     const isLeading =
       topCompareOdds != null &&
       topCompareTies === 1 &&
       selectedOdds?.greatStayOdds === topCompareOdds;
+    const nameAbove = size === 'winner' && !isSplitScreen;
+    const pctSize = size === 'winner' ? (isSplitScreen ? 84 : 68) : size === 'other' ? (isSplitScreen ? 44 : 38) : isSplitScreen ? 54 : 46;
+    const name = (
+      <>
+        {selected ? <BrandPlate brand={selected.brand} hotelId={selected.id} height={size === 'winner' ? 18 : 13} maxWidth={size === 'winner' ? 120 : 84} style={{ alignSelf: 'flex-start', marginBottom: 6 }} /> : null}
+        <Text
+          style={{
+            color: '#FFFFFF',
+            fontSize: size === 'winner' ? (isSplitScreen ? 28 : 23) : isSplitScreen ? 19 : 17.5,
+            fontWeight: '800',
+            fontFamily: Fonts.serifBold,
+            lineHeight: size === 'winner' ? (isSplitScreen ? 33 : 27) : 22,
+            textShadowColor: 'rgba(0,0,0,0.45)',
+            textShadowOffset: { width: 0, height: 1 },
+            textShadowRadius: 6,
+          }}
+        >
+          {selected ? selected.name : `Tap to pick Hotel ${side}`}
+        </Text>
+      </>
+    );
     return (
-      <PressableBounce scaleTo={0.97} wrapStyle={{ flex: 1 }}
+      <PressableBounce scaleTo={0.97} wrapStyle={size === 'winner' ? { alignSelf: 'stretch' } : { flex: 1 }}
         onPress={() => {
           lightImpact();
           setPickerTarget(side);
@@ -342,7 +380,8 @@ function CompareScreen() {
         style={({ pressed }) => [
           {
             flex: 1,
-            minHeight: isSplitScreen ? 182 : 158,
+            // stacked: the winner is the big one, so it is plain at a glance (Oliver 24 Dec 2026)
+            minHeight: size === 'winner' ? (isSplitScreen ? 236 : 218) : size === 'other' ? (isSplitScreen ? 150 : 122) : isSplitScreen ? 190 : 164,
             borderRadius: 22,
             overflow: 'hidden',
             backgroundColor: isDark ? dkTone('#26211D') : '#2C241E',
@@ -359,7 +398,9 @@ function CompareScreen() {
       >
         {selected ? (
           <Image
-            source={resolveHotelPhotoSource(selected.id, selected.thumbnail)}
+            // right across the screen: the full-size original from the hotel's photo host, over our 800 px copy
+            {...sharpHotelPhoto(selected.id, selected.thumbnail, sharpPhotoUri(selected.id, true))}
+            placeholderContentFit="cover"
             style={StyleSheet.absoluteFill}
             contentFit="cover"
             cachePolicy="memory-disk"
@@ -370,7 +411,8 @@ function CompareScreen() {
         <View
           style={[
             StyleSheet.absoluteFill,
-            { backgroundColor: 'rgba(18, 15, 13, 0.44)' },
+            // dark only behind the words, so the photo itself keeps its colours
+            { backgroundImage: SHADE, experimental_backgroundImage: SHADE } as object,
           ]}
         />
 
@@ -416,50 +458,39 @@ function CompareScreen() {
             ) : null}
           </View>
 
-          {selectedOdds?.greatStayOdds != null ? (
-            <View
-              style={{
-                backgroundColor: sc.orange,
-                paddingHorizontal: 11,
-                paddingVertical: 4,
-                borderRadius: 999,
-              }}
-            >
-              <Text style={{ color: '#FFFFFF', fontSize: 13.5, fontWeight: '900', letterSpacing: -0.3 }}>
-                {selectedOdds.greatStayOdds}%
-              </Text>
-            </View>
-          ) : null}
         </View>
 
-        {/* Bottom Row: Hotel Title + Location */}
-        <View style={{ zIndex: 2, paddingTop: 22 }}>
-          <Text
-            style={{
-              color: '#FFFFFF',
-              fontSize: 18,
-              fontWeight: '800',
-              fontFamily: Fonts.serifBold,
-              lineHeight: 22,
-              textShadowColor: 'rgba(0,0,0,0.45)',
-              textShadowOffset: { width: 0, height: 1 },
-              textShadowRadius: 6,
-            }}
-            numberOfLines={2}
-          >
-            {selected ? selected.name : `Tap to pick Hotel ${side}`}
-          </Text>
-          <Text
-            style={{
-              color: 'rgba(255,255,255,0.88)',
-              fontSize: 12,
-              fontWeight: '600',
-              marginTop: 2,
-            }}
-            numberOfLines={1}
-          >
-            {selected ? `${selected.location}, ${selected.country}` : `Search ${hotels.length ? hotels.length.toLocaleString('en-GB') + ' ' : ''}luxury hotels`}
-          </Text>
+        {/* Bottom Row: the hotel, and its StayOdds big enough to compare from arm's length. Names are never cut short
+            (Oliver 24 Dec 2026): on a narrow screen the winner's gets the full width, with the % on the line below */}
+        <View style={{ zIndex: 2, paddingTop: 14 }}>
+          {nameAbove ? name : null}
+          <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 12 }}>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              {nameAbove ? null : name}
+              <Text style={{ color: 'rgba(255,255,255,0.92)', fontSize: 12.5, lineHeight: 17, fontWeight: '600', marginTop: 2, marginBottom: nameAbove ? 8 : 0 }}>
+                {selected ? `${selected.location}, ${selected.country}` : `Search ${hotels.length ? hotels.length.toLocaleString('en-GB') + ' ' : ''}luxury hotels`}
+              </Text>
+            </View>
+            {selectedOdds?.greatStayOdds != null ? (
+              <Text
+                maxFontSizeMultiplier={1.2}
+                accessibilityLabel={`${selectedOdds.greatStayOdds}% StayOdds`}
+                style={{
+                  // the same rule as the share card: orange for the best, quiet for the ones it beat (all orange when level)
+                  color: topCompareTies === 1 && !isLeading ? PCT_QUIET : PCT_ORANGE,
+                  fontSize: pctSize,
+                  lineHeight: pctSize,
+                  fontWeight: '900',
+                  letterSpacing: size === 'winner' ? -3 : -1.5,
+                  textShadowColor: 'rgba(0,0,0,0.55)',
+                  textShadowOffset: { width: 0, height: 2 },
+                  textShadowRadius: 10,
+                }}
+              >
+                {selectedOdds.greatStayOdds}%
+              </Text>
+            ) : null}
+          </View>
         </View>
       </PressableBounce>
     );
@@ -597,7 +628,7 @@ function CompareScreen() {
             </View>
           </View>
 
-          <Text style={{ fontSize: 19, fontWeight: '800', color: sc.ink, lineHeight: 23, letterSpacing: -0.3 }} numberOfLines={2}>
+          <Text style={{ fontSize: 19, fontWeight: '800', color: sc.ink, lineHeight: 23, letterSpacing: -0.3 }}>
             {hotel.name}
           </Text>
           <Text style={{ fontSize: 12.5, color: sc.sub, lineHeight: 17 }}>
@@ -627,7 +658,7 @@ function CompareScreen() {
             </View>
             {o.officialAwards[0]?.label ? (
               <AwardLink award={o.officialAwards[0]} style={{ backgroundColor: sc.pill, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 }}>
-                <Text style={{ fontSize: 11.5, fontWeight: '700', color: sc.deep }} numberOfLines={1}>
+                <Text style={{ fontSize: 11.5, fontWeight: '700', color: sc.deep }}>
                   {awardShortLabel(o.officialAwards[0])}
                 </Text>
               </AwardLink>
@@ -925,19 +956,33 @@ function CompareScreen() {
 
           {/* Photo-First VS Stage */}
           <View style={{ position: 'relative' }}>
-            <View
-              style={[
-                styles.selectorRow,
-                isSplitScreen && !isThreeWay && { gap: splitGap },
-                (!isSplitScreen || isThreeWay) && styles.selectorCol,
-              ]}
-            >
-              {renderSelectorBlock('A', hotelA, oddsA, inlineSearchA, setInlineSearchA, inlineMatchesA)}
-              {renderSelectorBlock('B', hotelB, oddsB, inlineSearchB, setInlineSearchB, inlineMatchesB)}
-              {isThreeWay
-                ? renderSelectorBlock('C', hotelC, oddsC, inlineSearchC, setInlineSearchC, inlineMatchesC)
-                : null}
-            </View>
+            {(() => {
+              const slots = [
+                { side: 'A' as const, h: hotelA, o: oddsA, q: inlineSearchA, set: setInlineSearchA, m: inlineMatchesA },
+                { side: 'B' as const, h: hotelB, o: oddsB, q: inlineSearchB, set: setInlineSearchB, m: inlineMatchesB },
+                ...(isThreeWay ? [{ side: 'C' as const, h: hotelC, o: oddsC, q: inlineSearchC, set: setInlineSearchC, m: inlineMatchesC }] : []),
+              ];
+              const draw = (x: (typeof slots)[number], size: 'winner' | 'other' | 'even') => (
+                <React.Fragment key={x.side}>{renderSelectorBlock(x.side, x.h, x.o, x.q, x.set, x.m, size)}</React.Fragment>
+              );
+              const winner = topCompareTies === 1 ? slots.find((x) => x.o?.greatStayOdds === topCompareOdds) : undefined;
+              // two hotels side by side stay the same size; stacked, the winner goes on top and bigger, and with room for it
+              // the other two share a row, so the map and the comparison aren't pushed down the page
+              if (!winner || (isSplitScreen && !isThreeWay)) {
+                return (
+                  <View style={[styles.selectorRow, isSplitScreen && !isThreeWay && { gap: splitGap }, (!isSplitScreen || isThreeWay) && styles.selectorCol]}>
+                    {slots.map((x) => draw(x, 'even'))}
+                  </View>
+                );
+              }
+              const rest = slots.filter((x) => x !== winner);
+              return (
+                <View style={[styles.selectorRow, styles.selectorCol]}>
+                  {draw(winner, 'winner')}
+                  {isSplitScreen ? <View style={[styles.selectorRow, { gap: splitGap }]}>{rest.map((x) => draw(x, 'other'))}</View> : rest.map((x) => draw(x, 'other'))}
+                </View>
+              );
+            })()}
             {isSplitScreen && !isThreeWay ? (
               <View
                 pointerEvents="none"
@@ -963,6 +1008,9 @@ function CompareScreen() {
             ) : null}
           </View>
 
+          {/* where they are, and which is closest to what (Oliver 24 Dec 2026) */}
+          {mapHotels.length > 1 ? <CompareMapCard hotels={mapHotels} onOpenChange={setMapOpen} /> : null}
+
           {/* Hideable Curated Matchups Drawer */}
           <PressableBounce scaleTo={0.97} wrapStyle={{ marginTop: 12 }} accessibilityRole="button"
             onPress={() => {
@@ -982,7 +1030,7 @@ function CompareScreen() {
               borderColor: sc.border,
             }}
           >
-            <Text style={{ color: sc.sub, fontSize: 12.5, fontWeight: '700', flex: 1 }} numberOfLines={2}>
+            <Text style={{ color: sc.sub, fontSize: 12.5, fontWeight: '700', flex: 1 }}>
               ✨ Curated Matchups: FS Jimbaran vs St. Regis, W Maldives vs Soneva Jani and more
             </Text>
             <Text style={{ color: sc.orange, fontSize: 12, fontWeight: '800', marginLeft: 8 }}>
@@ -1091,11 +1139,11 @@ function CompareScreen() {
                   </Text>
                   {/* two lines for the name and three for the reason: one line cut them to "TA'AKTANA, a Lu…" and
                       "91% for T…" (QA 12 Dec 2026) */}
-                  <Text style={{ fontSize: 16, fontWeight: '800', color: sc.ink, lineHeight: 20 }} numberOfLines={3}>
+                  <Text style={{ fontSize: 16, fontWeight: '800', color: sc.ink, lineHeight: 20 }}>
                     {isClearWin && winEntry ? winEntry.hotel.name : pick.title}
                   </Text>
                   {pick.why[0] ? (
-                    <Text style={{ fontSize: 12.5, color: sc.sub, marginTop: 2, lineHeight: 17 }} numberOfLines={3}>
+                    <Text style={{ fontSize: 12.5, color: sc.sub, marginTop: 2, lineHeight: 17 }}>
                       {pick.why[0]}
                     </Text>
                   ) : null}
@@ -1312,10 +1360,10 @@ function CompareScreen() {
                     transition={120}
                   />
                   <View style={{ flex: 1 }}>
-                    <Text style={styles.pickerName} numberOfLines={1}>
+                    <Text style={styles.pickerName}>
                       {item.name}
                     </Text>
-                    <Text style={styles.pickerLoc} numberOfLines={1}>
+                    <Text style={styles.pickerLoc}>
                       {[item.location, item.country].filter(Boolean).join(", ")} · {o.tierLabel}
                     </Text>
                   </View>

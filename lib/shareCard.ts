@@ -1,5 +1,6 @@
 import { fmtNum } from './format';
 /** Share cards v2 (Nov 2026): the same facts and wording as the website's cards (assets/stayodds-share-card.js). */
+import { sharpPhotoUri } from './collections';
 import { getPropertyStatusMeta } from './propertyStatus';
 import type { StayOddsResult } from './scoring';
 import type { Hotel } from './types';
@@ -26,6 +27,8 @@ export interface CardFacts {
   where: string;
   brand: string;
   photo: string;
+  /** the full-size original of the same picture, drawn over `photo` once it has downloaded */
+  sharp?: string | null;
   score: number | null;
   g: Src[];
   reviews: number;
@@ -97,6 +100,7 @@ export function factsFor(h: Hotel, o: StayOddsResult | null | undefined, raw?: R
     where: f.w || [h.location, h.country].filter(Boolean).join(', '),
     brand: f.b || '',
     photo,
+    sharp: sharpPhotoUri(h.id, true),
     score,
     g,
     reviews,

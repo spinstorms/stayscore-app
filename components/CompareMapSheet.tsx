@@ -1,0 +1,307 @@
+import { Ionicons } from '@expo/vector-icons';
+import React, { useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StatusBar } from 'expo-status-bar';
+import { flightBetween, hotelsTogether, instantRows, nearbyRows, type NearKind, type NearRow } from '../lib/compareNearby';
+import { lightImpact, selectionTick } from '../lib/haptics';
+import { greatCircle } from '../lib/satelliteCorridor';
+import { t } from '../lib/i18n';
+import { distanceKm, type LatLng } from '../lib/nearby';
+import { computeStayOdds } from '../lib/scoring';
+import { Text } from '../lib/TText';
+import { useThemeColors } from '../lib/theme';
+import type { Hotel } from '../lib/types';
+import { fmtNearKm, fmtRoadKm } from '../lib/units';
+import { brandLogoSource } from '../lib/widgetSync';
+import { BrandPlate } from './BrandPlate';
+import CompareMap from './CompareMap';
+import type { CompareMapHotel, CompareMapPlace } from './CompareMap.types';
+import { PressableBounce } from './Motion';
+import { Image } from './SafeImage';
+
+/** each hotel keeps one colour on the map lines and in the table */
+const HOTEL_COLORS = ['#E8501A', '#0B7A7A', '#6D4BC3'];
+const KIND: Record<NearKind, { icon: keyof typeof Ionicons.glyphMap; bg: string; label: string }> = {
+  flight: { icon: 'time', bg: '#1F5FA8', label: 'Flight from home' },
+  airport: { icon: 'airplane', bg: '#1F5FA8', label: 'Airport' },
+  centre: { icon: 'business', bg: '#3A3530', label: 'Town centre' },
+  shopping: { icon: 'bag-handle', bg: '#A8327A', label: 'Shopping' },
+  beach: { icon: 'umbrella', bg: '#0E86A8', label: 'Nearest beach' },
+  sight: { icon: 'camera', bg: '#7A5A12', label: 'Worth seeing' },
+};
+const dist = (km: number) => (km < 1 ? fmtNearKm(km) : fmtRoadKm(km));
+const flightTime = (m: number) => (m % 60 ? t('about {h}h {m}m', { h: Math.floor(m / 60), m: m % 60 }) : t('about {h}h', { h: m / 60 }));
+/** "Vana Belle, a Luxury Collection Resort, Koh Samui" reads "Vana Belle" */
+export const shortHotel = (n: string) => n.split(/,|\s[-–—|]\s/)[0].trim();
+
+function useRows(hotels: Hotel[], ask: boolean): { rows: NearRow[]; loading: boolean; failed: boolean; retry: () => void } {
+  const key = hotels.map((h) => h.id).join('|');
+  const instant = useMemo(() => instantRows(hotels), [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [got, setGot] = useState<{ key: string; rows: NearRow[]; complete: boolean; done: boolean } | null>(null);
+  const [go, setGo] = useState(0);
+  useEffect(() => {
+    if (!ask) return undefined;
+    let on = true;
+    nearbyRows(hotels, (rows) => on && setGot({ key, rows, complete: true, done: false }))
+      .then((r) => on && setGot({ key, ...r, done: true }))
+      .catch(() => on && setGot({ key, rows: [], complete: false, done: true }));
+    return () => { on = false; };
+  }, [key, ask, go]); // eslint-disable-line react-hooks/exhaustive-deps
+  const mine = got?.key === key ? got : null;
+  return {
+    rows: [...instant, ...(mine?.rows ?? [])],
+    loading: ask && !mine?.done,
+    failed: Boolean(mine?.done && !mine.complete),
+    retry: () => { setGot(null); setGo((n) => n + 1); },
+  };
+}
+
+function mapHotels(hotels: Hotel[]): CompareMapHotel[] {
+  return hotels.map((h, i) => ({ id: h.id, name: shortHotel(h.name), brand: brandLogoSource(h.brand, h.id, false) ? h.brand ?? h.name : null, pct: computeStayOdds(h).greatStayOdds, lat: h.lat, lng: h.lng, color: HOTEL_COLORS[i] }));
+}
+
+/** The card on the Compare page: a small live map of the hotels that opens the full one. */
+export function CompareMapCard({ hotels, onOpenChange }: { hotels: Hotel[]; onOpenChange?: (open: boolean) => void }) {
+  const { colors, isDark } = useThemeColors();
+  const [open, setOpenState] = useState(false);
+  const setOpen = (v: boolean) => { setOpenState(v); onOpenChange?.(v); };
+  const [show, setShow] = useState(false);
+  // the page and its photos first, the little map just after
+  useEffect(() => {
+    const id = setTimeout(() => setShow(true), 700);
+    return () => clearTimeout(id);
+  }, []);
+  const placed = useMemo(() => hotels.filter((h) => Number.isFinite(h.lat) && Number.isFinite(h.lng) && (h.lat || h.lng)), [hotels]);
+  const pins = useMemo(() => mapHotels(placed), [placed]);
+  // far apart: the way from one to the next, on the globe
+  const arcs = useMemo(() => (hotelsTogether(pins) ? [] : pins.slice(1).map((h, i) => ({ id: `way:${i}`, path: greatCircle(pins[i], h) as LatLng[], color: '#FFFFFF' }))), [pins]);
+  const first = useMemo(() => (placed.length > 1 ? instantRows(placed)[0] ?? null : null), [placed]);
+  if (placed.length < 2) return null;
+  const win = first && first.closest.length === 1 ? first.closest[0] : null;
+  const line = first && win != null
+    ? first.minutes
+      ? t(placed.length > 2 ? '{hotel} is the shortest flight from home, {time}' : '{hotel} is the shorter flight from home, {time}', { hotel: shortHotel(placed[win].name), time: flightTime(first.minutes[win]!) })
+      : t('{hotel} is closest to the airport, {distance} away', { hotel: shortHotel(placed[win].name), distance: dist(first.km[win]!) })
+    : t('How far each one is from the airport, town, shops and sights');
+  return (
+    <>
+      <PressableBounce
+        scaleTo={0.98}
+        wrapStyle={{ marginTop: 12 }}
+        accessibilityRole="button"
+        accessibilityLabel={t('See these hotels on the map')}
+        onPress={() => { lightImpact(); setOpen(true); }}
+        style={[styles.card, { borderColor: isDark ? '#342B24' : '#E6D6C5', backgroundColor: colors.bgWhite }]}
+      >
+        <View style={styles.cardMap}>
+          {show && !open ? <CompareMap hotels={pins} places={[]} lines={arcs} fit={pins} isDark={isDark} preview /> : null}
+        </View>
+        <View style={styles.cardFoot}>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={[styles.cardTitle, { color: colors.inkPrimary }]}>{placed.length === 3 ? t('See all three on the map') : t('See both on the map')}</Text>
+            <Text style={[styles.cardSub, { color: colors.inkSecondary }]}>{line}</Text>
+          </View>
+          <View style={styles.cardGo}><Ionicons name="map" size={18} color="#FFFFFF" /></View>
+        </View>
+      </PressableBounce>
+      <Modal visible={open} animationType="slide" presentationStyle="fullScreen" statusBarTranslucent={Platform.OS === 'android'} navigationBarTranslucent={Platform.OS === 'android'} onRequestClose={() => setOpen(false)} supportedOrientations={['portrait', 'portrait-upside-down', 'landscape', 'landscape-left', 'landscape-right']}>
+        <SafeAreaProvider>{open ? <Sheet hotels={placed} pins={pins} onClose={() => setOpen(false)} /> : null}</SafeAreaProvider>
+      </Modal>
+    </>
+  );
+}
+
+function Sheet({ hotels, pins, onClose }: { hotels: Hotel[]; pins: CompareMapHotel[]; onClose: () => void }) {
+  const { colors, isDark } = useThemeColors();
+  const insets = useSafeAreaInsets();
+  const { width, height } = useWindowDimensions();
+  const wide = width >= 640 && width > height;
+  const { rows, loading, failed, retry } = useRows(hotels, true);
+  const together = hotelsTogether(hotels);
+  const [picked, setPicked] = useState<string | null>(null);
+  // far apart: the hotel the map has flown to
+  const [near, setNear] = useState<number | null>(null);
+  const row = rows.find((r) => r.id === picked) ?? null;
+
+  const pin = (r: NearRow, p: LatLng & { name: string }, i: number): CompareMapPlace => ({ id: `${r.id}:${i}`, name: r.kind === 'airport' || r.kind === 'flight' ? `✈ ${p.name}` : p.name, lat: p.lat, lng: p.lng, bg: KIND[r.kind].bg });
+  const placesOf = (r: NearRow): CompareMapPlace[] => {
+    const seen = new Set<string>();
+    return (r.place ? [r.place] : r.own ?? []).flatMap((p, i) => (p && !seen.has(p.name) && seen.add(p.name) ? [pin(r, p, i)] : []));
+  };
+  const rowIds = rows.map((r) => r.id).join('|');
+  // everything on the map to begin with; one place and its lines once a row is tapped
+  const { places, lines, fit } = useMemo((): { places: CompareMapPlace[]; lines: { id: string; path: LatLng[]; color: string }[]; fit: LatLng[] } => {
+    if (near != null) {
+      // one of two hotels far apart: its own surroundings, with a line to the place tapped
+      const mine = rows.flatMap((r) => (r.own?.[near] ? [{ r, p: r.own[near]! }] : []));
+      const to = mine.find((m) => m.r.id === picked);
+      const shown = to ? [to] : mine;
+      return { places: shown.map(({ r, p }) => pin(r, p, near)), lines: to ? [{ id: 'own', path: [pins[near], to.p], color: pins[near].color }] : [], fit: [pins[near], ...shown.map((m) => m.p)] };
+    }
+    if (!row) {
+      // a narrow map has no room for the names too: there they come one at a time, when a row is tapped
+      // (nor one right behind a hotel's plate, where only half of it could be read)
+      const reach = Math.max(...pins.flatMap((a) => pins.map((b) => distanceKm(a, b))));
+      const all = together && wide ? rows.filter((r) => r.kind !== 'beach').flatMap(placesOf).filter((p) => pins.every((h) => distanceKm(h, p) > reach * 0.1)) : [];
+      return {
+        places: all,
+        // far apart: the way between them
+        lines: together ? [] : pins.slice(1).map((h, i) => ({ id: `way:${i}`, path: greatCircle(pins[i], h) as LatLng[], color: '#FFFFFF' })),
+        fit: [...pins, ...all.filter((p) => !p.id.startsWith('sight'))],
+      };
+    }
+    const to = pins.map((_, i) => row.place ?? row.own?.[i] ?? null);
+    return {
+      places: placesOf(row),
+      lines: pins.flatMap((h, i) => (to[i] ? [{ id: h.id, path: row.kind === 'flight' ? (greatCircle(to[i]!, h) as LatLng[]) : [h, to[i]!], color: h.color }] : [])),
+      fit: [...pins, ...to.flatMap((p) => (p ? [p] : []))],
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [row, near, picked, rowIds, pins, together, wide]);
+  const goTo = (i: number | null, id: string | null) => { selectionTick(); setNear(i); setPicked(id); };
+
+  const ink = colors.inkPrimary;
+  const sub = colors.inkSecondary;
+  const line = isDark ? '#342B24' : '#E9DDCF';
+  const pairs = pins.flatMap((a, i) => pins.slice(i + 1).map((b) => ({ a, b, km: distanceKm(a, b), fly: together ? null : flightBetween(a, b) })));
+  const mapTop = wide ? 0 : insets.top;
+
+  const panel = (
+    <ScrollView
+      style={{ flex: 1 }}
+      contentInsetAdjustmentBehavior="never"
+      contentContainerStyle={{ padding: 16, paddingTop: wide ? Math.max(insets.top, 14) + 54 : 16, paddingLeft: 16 + insets.left, paddingRight: 16 + (wide ? 0 : insets.right), paddingBottom: insets.bottom + 24, gap: 12 }}
+    >
+      <Text style={[styles.title, { color: ink }]}>{pins.length === 3 ? t('Where the three hotels are') : t('Where the two hotels are')}</Text>
+      {/* the hotels, in the colours of their lines */}
+      <View style={styles.cols}>
+        {pins.map((h, i) => (
+          <Pressable
+            key={h.id}
+            disabled={together}
+            accessibilityRole={together ? undefined : 'button'}
+            accessibilityLabel={together ? h.name : t('Show {hotel} on the map', { hotel: h.name })}
+            onPress={() => goTo(near === i ? null : i, null)}
+            style={[styles.head, { borderTopColor: h.color, backgroundColor: near === i ? (isDark ? '#3A2F26' : '#FFE9DC') : colors.bgWhite }]}
+          >
+            <BrandPlate brand={hotels[i].brand} hotelId={h.id} height={16} maxWidth={78} />
+            <Text style={[styles.headName, { color: ink }]}>{h.name}</Text>
+            {together ? null : <Text style={{ color: sub, fontSize: 12.5, lineHeight: 16 }}>{[hotels[i].location, hotels[i].country].filter((x, n, l) => x && l.indexOf(x) === n).join(', ')}</Text>}
+          </Pressable>
+        ))}
+      </View>
+      {together ? null : (
+        <Text style={{ color: sub, fontSize: 14, lineHeight: 19 }}>
+          {near != null ? t('Tap {hotel} again to see them all.', { hotel: pins[near].name }) : t('These are far apart, so each one is measured to its own airport, town, shops and beach. Tap a hotel to fly to it.')}
+        </Text>
+      )}
+      {rows.map((r) => {
+        const k = KIND[r.kind];
+        // far apart, a row has a place for each hotel, so it is the cells that go to the map
+        const byCell = !together && !r.place;
+        const on = r.id === picked && !byCell;
+        const name = r.kind === 'flight' ? t('Flight from {place}', { place: r.place!.name }) : r.place?.name ?? null;
+        return (
+          <PressableBounce
+            key={r.id}
+            scaleTo={0.98}
+            accessibilityRole="button"
+            accessibilityState={{ selected: on }}
+            accessibilityLabel={`${name ?? t(k.label)}. ${pins.map((h, i) => (r.km[i] != null ? `${h.name} ${dist(r.km[i]!)}` : '')).join(', ')}`}
+            disabled={byCell}
+            onPress={() => goTo(null, on ? null : r.id)}
+            style={[styles.row, { backgroundColor: colors.bgWhite, borderColor: on ? k.bg : line, borderWidth: on ? 2 : 1, padding: on ? 11 : 12 }]}
+          >
+            <View style={styles.rowTop}>
+              {r.photo ? <Image source={{ uri: r.photo }} style={styles.photo} contentFit="cover" cachePolicy="memory-disk" /> : <View style={[styles.icon, { backgroundColor: k.bg }]}><Ionicons name={k.icon} size={17} color="#FFFFFF" /></View>}
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={[styles.rowName, { color: ink }]}>{name ?? t(k.label)}</Text>
+                {name && r.kind !== 'flight' ? <Text style={[styles.rowKind, { color: sub }]}>{t(k.label)}</Text> : null}
+              </View>
+              {byCell ? null : <Ionicons name={on ? 'contract-outline' : 'git-network-outline'} size={17} color={on ? k.bg : sub} />}
+            </View>
+            <View style={styles.cols}>
+              {pins.map((h, i) => {
+                const win = r.closest.includes(i);
+                const value = r.minutes ? (r.minutes[i] != null ? flightTime(r.minutes[i]!) : t('None')) : r.km[i] != null ? dist(r.km[i]!) : t('None near');
+                const at = byCell && near === i && picked === r.id;
+                return (
+                  <Pressable key={h.id} disabled={!byCell || r.km[i] == null} onPress={() => goTo(i, at ? null : r.id)} accessibilityRole={byCell ? 'button' : undefined} style={[styles.cell, { borderWidth: 2, borderColor: at ? ink : 'transparent', backgroundColor: win ? h.color : isDark ? '#2B2521' : '#F6EFE6' }]}>
+                    <Text style={[styles.km, { color: win ? '#FFFFFF' : ink }]} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
+                    {!r.place && r.own?.[i] ? <Text style={[styles.own, { color: win ? '#FFFFFF' : sub }]}>{r.own[i]!.name}</Text> : null}
+                    {win ? <Text style={styles.closest}>{r.minutes ? t('Shortest') : r.closest.length > 1 ? t('Joint closest') : t('Closest')}</Text> : null}
+                  </Pressable>
+                );
+              })}
+            </View>
+          </PressableBounce>
+        );
+      })}
+      {loading ? (
+        <View style={styles.wait}><ActivityIndicator color={colors.accent} /><Text style={{ color: sub, fontSize: 14 }}>{t('Finding the town, shops and sights')}</Text></View>
+      ) : null}
+      {failed ? (
+        <Pressable accessibilityRole="button" onPress={retry} style={[styles.wait, { borderRadius: 14, backgroundColor: colors.bgWhite }]}>
+          <Ionicons name="refresh" size={17} color={colors.accent} />
+          <Text style={{ color: ink, fontSize: 14, fontWeight: '700', flexShrink: 1 }}>{t("Some places didn't load. Tap to try again")}</Text>
+        </Pressable>
+      ) : null}
+      <View style={[styles.row, { backgroundColor: colors.bgWhite, borderColor: line, borderWidth: 1, padding: 12, gap: 8 }]}>
+        <Text style={[styles.rowName, { color: ink }]}>{t('From one hotel to another')}</Text>
+        {pairs.map((p) => (
+          <View key={p.a.id + p.b.id} style={styles.pair}>
+            <Text style={{ flex: 1, color: sub, fontSize: 14, lineHeight: 19 }}>{t('{a} to {b}', { a: p.a.name, b: p.b.name })}</Text>
+            <View style={{ alignItems: 'flex-end' }}>
+              <Text style={{ color: ink, fontSize: 15, fontWeight: '800' }}>{dist(p.km)}</Text>
+              {p.fly ? <Text style={{ color: sub, fontSize: 12.5 }}>{t('{time} flight', { time: flightTime(p.fly) })}</Text> : null}
+            </View>
+          </View>
+        ))}
+      </View>
+      <Text style={{ color: sub, fontSize: 12.5, lineHeight: 17 }}>{together ? t('Distances are in a straight line, so the drive is a little longer. Places from OpenStreetMap and Wikipedia.') : t('Distances are in a straight line. Flight times are estimates for a direct flight; many routes need a change. Places from OpenStreetMap.')}</Text>
+    </ScrollView>
+  );
+  const map = (
+    <View style={wide ? { flex: 1 } : { height: Math.round(height * 0.44) }}>
+      <CompareMap hotels={pins} places={places} lines={lines} fit={fit} isDark={isDark} coverTop={mapTop} />
+    </View>
+  );
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.sand, flexDirection: wide ? 'row' : 'column' }}>
+      <StatusBar style="light" />
+      {wide ? <View style={{ width: Math.min(430, Math.round(width * 0.46)) + insets.left }}>{panel}</View> : null}
+      {map}
+      {wide ? null : panel}
+      <Pressable accessibilityRole="button" accessibilityLabel={t('Close')} onPress={onClose} hitSlop={10} style={[styles.close, { top: Math.max(insets.top, 14), left: 14 + insets.left }]}>
+        <Ionicons name="close" size={22} color="#1B1A17" />
+      </Pressable>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: { borderRadius: 22, overflow: 'hidden', borderWidth: 1 },
+  cardMap: { height: 200, backgroundColor: '#2C4A3E' },
+  cardFoot: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 },
+  cardTitle: { fontSize: 17, fontWeight: '800' },
+  cardSub: { fontSize: 13.5, lineHeight: 18, marginTop: 2 },
+  cardGo: { width: 42, height: 42, borderRadius: 21, backgroundColor: '#E8501A', alignItems: 'center', justifyContent: 'center' },
+  title: { fontSize: 22, fontWeight: '800' },
+  cols: { flexDirection: 'row', gap: 8 },
+  head: { flex: 1, borderTopWidth: 5, borderRadius: 14, padding: 10, gap: 6, justifyContent: 'space-between' },
+  headName: { fontSize: 13.5, fontWeight: '800', lineHeight: 17 },
+  row: { borderRadius: 18, gap: 10 },
+  rowTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  icon: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  photo: { width: 52, height: 44, borderRadius: 12 },
+  rowName: { fontSize: 16, fontWeight: '800', lineHeight: 20 },
+  rowKind: { fontSize: 13, marginTop: 1 },
+  cell: { flex: 1, borderRadius: 12, paddingVertical: 8, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center', minHeight: 44 },
+  km: { fontSize: 17, fontWeight: '900' },
+  own: { fontSize: 11.5, textAlign: 'center', lineHeight: 14, marginTop: 2 },
+  closest: { color: '#FFFFFF', fontSize: 11.5, fontWeight: '800', marginTop: 1 },
+  wait: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, padding: 14 },
+  pair: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  close: { position: 'absolute', width: 40, height: 40, borderRadius: 20, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 6 },
+});

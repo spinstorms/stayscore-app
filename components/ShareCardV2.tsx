@@ -1,5 +1,5 @@
 import { fmtNum } from '../lib/format';
-import React from 'react';
+import React, { useState } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 import { Text } from '../lib/TText';
 import {
@@ -73,11 +73,22 @@ function Header({ u, size, tag }: { u: number; size: number; tag: string }) {
     </View>
   );
 }
-function Photo({ uri, style, u, footer, badge, radius }: { uri: string; style: any; u: number; footer?: boolean; badge?: string; radius: number }) {
+/** The full-size photos already drawn, so sharing can wait for them (components/ShareCardModal.tsx). */
+const READY = new Set<string>();
+const sharpReady = (u: string) => { READY.add(u); };
+export async function sharpPhotosReady(urls: (string | null | undefined)[], ms = 6000): Promise<void> {
+  const want = urls.filter((u): u is string => Boolean(u));
+  const until = Date.now() + ms;
+  while (want.some((u) => !READY.has(u)) && Date.now() < until) await new Promise((r) => setTimeout(r, 120));
+}
+function Photo({ uri, sharp, style, u, footer, badge, radius }: { uri: string; sharp?: string | null; style: any; u: number; footer?: boolean; badge?: string; radius: number }) {
   const fs = 19 * u * (footer ? 1 : 0.9);
   return (
     <View style={[{ borderRadius: radius, overflow: 'hidden', backgroundColor: '#F6C9AD' }, style]}>
       {uri ? <Image source={{ uri }} style={StyleSheet.absoluteFill} resizeMode="cover" /> : null}
+      {sharp && sharp !== uri ? (
+        <Image source={{ uri: sharp }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} onLoadEnd={() => sharpReady(sharp)} />
+      ) : null}
       {badge ? (
         <View style={{ position: 'absolute', top: 14 * u, left: 14 * u, backgroundColor: C.orange, borderRadius: 999, paddingHorizontal: 13 * u, paddingVertical: 6 * u }}>
           <Text style={{ color: '#fff', fontWeight: '800', fontSize: 16 * u }}>{badge}</Text>
@@ -114,7 +125,7 @@ export function SingleCard({ F, format, w }: { F: CardFacts; format: ShareFormat
           <Header u={u} size={40} tag="STAYODDS SCORE" />
           <View style={{ gap: 14 * u }}>
             <Text style={{ fontSize: 200 * u, fontWeight: '900', color: C.orange, letterSpacing: -8 * u, lineHeight: 210 * u }}>{score(F)}</Text>
-            <Text style={{ fontSize: 60 * u, fontWeight: '800', color: C.ink, lineHeight: 66 * u }} numberOfLines={2}>{F.name}</Text>
+            <Text style={{ fontSize: 60 * u, fontWeight: '800', color: C.ink, lineHeight: 66 * u }} numberOfLines={3} adjustsFontSizeToFit minimumFontScale={0.6}>{F.name}</Text>
             <Text style={{ fontSize: 25 * u, color: C.sub }} numberOfLines={1}>{sub}</Text>
             {F.closed ? <Text style={{ fontSize: 24 * u, fontWeight: '800', color: '#B91C1C' }}>{F.closed}</Text> : null}
             <Pills pills={pills} fs={23 * u} />
@@ -122,7 +133,7 @@ export function SingleCard({ F, format, w }: { F: CardFacts; format: ShareFormat
           </View>
           <View />
         </View>
-        <Photo uri={F.photo} style={{ flex: 1 }} u={u} footer radius={32 * u} />
+        <Photo uri={F.photo} sharp={F.sharp} style={{ flex: 1 }} u={u} footer radius={32 * u} />
       </View>
     );
   }
@@ -133,14 +144,14 @@ export function SingleCard({ F, format, w }: { F: CardFacts; format: ShareFormat
       {story ? (
         <View style={{ gap: 8 * u }}>
           <Text style={{ fontSize: 250 * u, fontWeight: '900', color: C.orange, letterSpacing: -9 * u, lineHeight: 260 * u }}>{score(F)}</Text>
-          <Text style={{ fontSize: 70 * u, fontWeight: '800', color: C.ink, lineHeight: 76 * u }} numberOfLines={2}>{F.name}</Text>
+          <Text style={{ fontSize: 70 * u, fontWeight: '800', color: C.ink, lineHeight: 76 * u }} numberOfLines={3} adjustsFontSizeToFit minimumFontScale={0.6}>{F.name}</Text>
           <Text style={{ fontSize: 28 * u, color: C.sub }} numberOfLines={1}>{sub}</Text>
         </View>
       ) : (
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 22 * u }}>
           <Text style={{ fontSize: 160 * u, fontWeight: '900', color: C.orange, letterSpacing: -6 * u, lineHeight: 160 * u }}>{score(F)}</Text>
           <View style={{ flex: 1, paddingBottom: 14 * u }}>
-            <Text style={{ fontSize: 48 * u, fontWeight: '800', color: C.ink, lineHeight: 52 * u }} numberOfLines={2}>{F.name}</Text>
+            <Text style={{ fontSize: 48 * u, fontWeight: '800', color: C.ink, lineHeight: 52 * u }} numberOfLines={3} adjustsFontSizeToFit minimumFontScale={0.6}>{F.name}</Text>
             <Text style={{ fontSize: 21 * u, color: C.sub }} numberOfLines={1}>{sub}</Text>
           </View>
         </View>
@@ -148,12 +159,12 @@ export function SingleCard({ F, format, w }: { F: CardFacts; format: ShareFormat
       {F.closed ? <Text style={{ fontSize: (story ? 26 : 21) * u, fontWeight: '800', color: '#B91C1C' }}>{F.closed}</Text> : null}
       <Pills pills={pills} fs={(story ? 26 : 21) * u} />
       <Text style={{ fontSize: (story ? 23 : 18) * u, color: C.muted, lineHeight: (story ? 32 : 25) * u }} numberOfLines={3}>{builtFrom(F)}</Text>
-      <Photo uri={F.photo} style={{ flex: 1, minHeight: 120 * u }} u={u} footer radius={(story ? 34 : 28) * u} />
+      <Photo uri={F.photo} sharp={F.sharp} style={{ flex: 1, minHeight: 120 * u }} u={u} footer radius={(story ? 34 : 28) * u} />
     </View>
   );
 }
 
-function Column({ F, v, u, s, row, photoH, maxPills }: { F: CardFacts; v: Verdict; u: number; s: number; row: boolean; photoH: number; maxPills: number }) {
+function Column({ F, v, u, s, row, photoH, maxPills, infoH, onInfoH }: { F: CardFacts; v: Verdict; u: number; s: number; row: boolean; photoH: number; maxPills: number; infoH?: number; onInfoH?: (h: number) => void }) {
   const isWin = v.winner === F.id;
   const quiet = (v.winner && !isWin) || v.quiet.includes(F.id);
   const badge = v.badge && v.badge.id === F.id ? v.badge.t : undefined;
@@ -161,8 +172,8 @@ function Column({ F, v, u, s, row, photoH, maxPills }: { F: CardFacts; v: Verdic
   const info = (
     <View style={{ gap: 6 * k, flex: row ? 1 : undefined }}>
       <Text style={{ fontSize: (isWin ? 96 : 84) * k, fontWeight: '900', color: quiet ? C.quiet : C.orange, letterSpacing: -3 * k, lineHeight: (isWin ? 98 : 86) * k }}>{score(F)}</Text>
-      <Text style={{ fontSize: 28 * k, fontWeight: '800', color: C.ink, lineHeight: 32 * k }} numberOfLines={2}>{F.name}</Text>
-      <Text style={{ fontSize: 17 * k, color: C.sub, lineHeight: 22 * k }} numberOfLines={2}>
+      <Text style={{ fontSize: 28 * k, fontWeight: '800', color: C.ink, lineHeight: 32 * k }}>{F.name}</Text>
+      <Text style={{ fontSize: 17 * k, color: C.sub, lineHeight: 22 * k }}>
         {F.where}
         {F.gbp ? ` · from £${fmtNum(F.gbp)} a night` : ''}
       </Text>
@@ -173,15 +184,19 @@ function Column({ F, v, u, s, row, photoH, maxPills }: { F: CardFacts; v: Verdic
   if (row) {
     return (
       <View style={{ flexDirection: 'row', gap: 26 * k, alignItems: 'center', flex: 1, maxHeight: photoH }}>
-        <Photo uri={F.photo} style={{ width: '46%', height: '100%' }} u={k} badge={badge} radius={22 * k} />
+        <Photo uri={F.photo} sharp={F.sharp} style={{ width: '46%', height: '100%' }} u={k} badge={badge} radius={22 * k} />
         {info}
       </View>
     );
   }
   return (
     <View style={{ flex: 1, gap: 18 * k }}>
-      <Photo uri={F.photo} style={{ flex: 1, minHeight: 90 * u, maxHeight: photoH }} u={k} badge={badge} radius={22 * k} />
-      {info}
+      <Photo uri={F.photo} sharp={F.sharp} style={{ flex: 1, minHeight: 90 * u, maxHeight: photoH }} u={k} badge={badge} radius={22 * k} />
+      {/* every column keeps the room the longest one needs, so the photos are all exactly the same size (Oliver 24 Dec
+          2026: the winner's bigger % and two-line name made its photo shorter than the others) */}
+      <View style={{ minHeight: infoH }}>
+        <View onLayout={(e) => onInfoH?.(e.nativeEvent.layout.height)}>{info}</View>
+      </View>
     </View>
   );
 }
@@ -189,6 +204,10 @@ function Column({ F, v, u, s, row, photoH, maxPills }: { F: CardFacts; v: Verdic
 export function CompareCard({ list, v, format, w }: { list: CardFacts[]; v: Verdict; format: ShareFormat; w: number }) {
   const { W, H, u } = cardSize(format, w);
   const n = list.length;
+  // the text block's height in each column, for this card size: the tallest sets the room in all of them
+  const infoKey = `${format}|${w}`;
+  const [heights, setHeights] = useState<Record<string, number>>({});
+  const infoH = Math.max(0, ...list.map((F) => heights[`${infoKey}|${F.id}`] ?? 0)) || undefined;
   const story = format === '9:16';
   const wide = format === '16:9';
   const tag = n === 2 ? 'HEAD TO HEAD' : 'TOP 3 COMPARED';
@@ -200,13 +219,13 @@ export function CompareCard({ list, v, format, w }: { list: CardFacts[]; v: Verd
   return (
     <View style={{ width: W, height: H, backgroundColor: C.bg, overflow: 'hidden', paddingHorizontal: pad, paddingTop: (wide ? 56 : story ? 72 : 48) * u, paddingBottom: (story ? 52 : wide ? 44 : 36) * u, gap: (story ? 26 : 18) * u }}>
       <Header u={u} size={wide ? 38 : story ? 40 : 32} tag={tag} />
-      <Text style={{ fontSize: tfs, fontWeight: '800', color: C.ink, lineHeight: tfs * 1.12 }} numberOfLines={2}>{v.title}</Text>
+      <Text style={{ fontSize: tfs, fontWeight: '800', color: C.ink, lineHeight: tfs * 1.12 }}>{v.title}</Text>
       <View style={{ flex: 1, justifyContent: 'center', gap: (story ? (n === 2 ? 44 : 26) : 0) * u }}>
         {story ? (
           list.map((F) => <Column key={F.id} F={F} v={v} u={u} s={s} row photoH={photoH} maxPills={3} />)
         ) : (
           <View style={{ flex: 1, flexDirection: 'row', gap: (wide ? 40 : n === 2 ? 28 : 20) * u }}>
-            {list.map((F) => <Column key={F.id} F={F} v={v} u={u} s={s} row={false} photoH={photoH} maxPills={4} />)}
+            {list.map((F) => <Column key={F.id} F={F} v={v} u={u} s={s} row={false} photoH={photoH} maxPills={4} infoH={infoH} onInfoH={(h) => setHeights((p) => (Math.abs((p[`${infoKey}|${F.id}`] ?? 0) - h) < 0.5 ? p : { ...p, [`${infoKey}|${F.id}`]: h }))} />)}
           </View>
         )}
       </View>
