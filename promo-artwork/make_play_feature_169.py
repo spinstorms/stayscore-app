@@ -15,9 +15,9 @@ from make_header_v13 import headline
 
 K = 4; W, H = 1024 * K, 500 * K
 A = ROOT / "site-android-149"
-PHONE = sys.argv[2] if len(sys.argv) > 2 else str(A / "pixel10-hotel.png")
+PHONE = str(ROOT / "play-169" / "pixel10-hotel-169.png")   # 1.6.9 capture, 24 Dec
 FOLD = sys.argv[3] if len(sys.argv) > 3 else str(A / "fold-folded-hotel.png")
-OPEN = str(A / "fold-open-compare.png")
+OPEN = str(ROOT / "play-169" / "fold-open-compare-map-169.png")   # 1.6.9 Compare map with distances
 TILE = ROOT / "play-169" / "wear" / "v169-wear-4-tile-stay.png"
 BASE = ROOT / "wear-pixelwatch" / "_base_pixel_watch_5_curry.jpg"
 CX, CY, R_GLASS, R_SCREEN, R_CASE = 360, 362, 249, 238, 266   # from wear-pixelwatch/make.py
