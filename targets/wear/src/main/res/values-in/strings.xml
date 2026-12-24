@@ -269,4 +269,13 @@
     <string name="drive_min_x">%1$d mnt berkendara</string>
     <string name="notify_hint">Izinkan notifikasi agar ini tetap di tampilan jam</string>
     <string name="notify_allow">Izinkan</string>
+    <string name="phone_missing">StayOdds belum ada di ponselmu</string>
+    <string name="get_app">Pasang app</string>
+    <string name="desc_tile_trip">Hari menuju perjalanan berikutnya</string>
+    <string name="desc_tile_stay">Hotel malam ini dan skornya</string>
+    <string name="desc_tile_flight">Gerbang, jam, dan status penerbanganmu</string>
+    <string name="desc_tile_near">Hotel terbaik di dekatmu</string>
+    <string name="desc_tile_weather">Cuaca di tempatmu menginap</string>
+    <string name="desc_tile_taxi">Nama hotel untuk ditunjukkan ke sopir</string>
+    <string name="desc_tile_compare">Dua hotel di peta</string>
 </resources>

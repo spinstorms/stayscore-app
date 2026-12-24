@@ -285,4 +285,13 @@
     <string name="drive_min_x">%1$d min de carro</string>
     <string name="notify_hint">Permita as notificações para manter isto no mostrador</string>
     <string name="notify_allow">Permitir</string>
+    <string name="phone_missing">O StayOdds ainda não está no seu celular</string>
+    <string name="get_app">Baixar app</string>
+    <string name="desc_tile_trip">Dias para sua próxima viagem</string>
+    <string name="desc_tile_stay">O hotel desta noite e sua nota</string>
+    <string name="desc_tile_flight">Portão, horários e status do seu voo</string>
+    <string name="desc_tile_near">O melhor hotel perto de você</string>
+    <string name="desc_tile_weather">O clima onde você vai ficar</string>
+    <string name="desc_tile_taxi">O nome do hotel para mostrar ao motorista</string>
+    <string name="desc_tile_compare">Dois hotéis em um mapa</string>
 </resources>

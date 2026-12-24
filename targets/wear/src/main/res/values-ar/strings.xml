@@ -309,4 +309,13 @@
     <string name="drive_min_x">%1$d د بالسيارة</string>
     <string name="notify_hint">اسمح بالإشعارات ليبقى هذا على وجه الساعة</string>
     <string name="notify_allow">سماح</string>
+    <string name="phone_missing">StayOdds غير مثبّت على هاتفك بعد</string>
+    <string name="get_app">تنزيل التطبيق</string>
+    <string name="desc_tile_trip">الأيام حتى رحلتك القادمة</string>
+    <string name="desc_tile_stay">فندق الليلة وتقييمه</string>
+    <string name="desc_tile_flight">بوابة رحلتك ومواعيدها وحالتها</string>
+    <string name="desc_tile_near">أفضل فندق بالقرب منك</string>
+    <string name="desc_tile_weather">الطقس في مكان إقامتك</string>
+    <string name="desc_tile_taxi">اسم فندقك لعرضه على السائق</string>
+    <string name="desc_tile_compare">فندقان على الخريطة</string>
 </resources>

@@ -277,4 +277,13 @@
     <string name="drive_min_x">%1$d دقیقه رانندگی</string>
     <string name="notify_hint">برای ماندن روی صفحهٔ ساعت، اعلان‌ها را مجاز کنید</string>
     <string name="notify_allow">اجازه</string>
+    <string name="phone_missing">StayOdds هنوز روی تلفن شما نیست</string>
+    <string name="get_app">دریافت برنامه</string>
+    <string name="desc_tile_trip">روزهای مانده تا سفر بعدی</string>
+    <string name="desc_tile_stay">هتل امشب و امتیاز آن</string>
+    <string name="desc_tile_flight">گیت، زمان‌ها و وضعیت پرواز شما</string>
+    <string name="desc_tile_near">بهترین هتل نزدیک شما</string>
+    <string name="desc_tile_weather">هوای محل اقامت شما</string>
+    <string name="desc_tile_taxi">نام هتل برای نشان دادن به راننده</string>
+    <string name="desc_tile_compare">دو هتل روی نقشه</string>
 </resources>

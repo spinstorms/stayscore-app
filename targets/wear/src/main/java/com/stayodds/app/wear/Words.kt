@@ -92,8 +92,20 @@ fun countdownText(leftMs: Long): String {
 
 /** "£7,349"; "£12k" when `short` and it's 10,000 or more */
 fun money(symbol: String, v: Int, short: Boolean = false): String {
-    if (short && v >= 10_000) return "$symbol${Math.round(v / 1000.0)}k"
+    if (short) {
+        // a complication's short text holds 7 characters: "£1,250", "HK$12k", and with a long currency sign the number alone
+        val n = if (v >= 10_000) "${Math.round(v / 1000.0)}k" else NumberFormat.getIntegerInstance(Locale.UK).format(v)
+        val plain = if (v >= 10_000) n else v.toString()
+        return listOf(symbol + n, symbol + plain, n, plain).first { it.length <= 7 || it === plain }
+    }
     return symbol + NumberFormat.getIntegerInstance(Locale.UK).format(v)
+}
+
+private val TWELVE = Regex("""^\s*(\d{1,2})[:.](\d{2})\s*([AaPp])\.?\s*[Mm]?\.?\s*$""")
+fun clock24(s: String?): String? {
+    val m = TWELVE.find(s ?: return null) ?: return s
+    val h = m.groupValues[1].toInt() % 12 + if (m.groupValues[3].lowercase() == "p") 12 else 0
+    return String.format(Locale.UK, "%02d:%s", h, m.groupValues[2])
 }
 
 fun grouped(v: Int): String = NumberFormat.getIntegerInstance(Locale.UK).format(v)

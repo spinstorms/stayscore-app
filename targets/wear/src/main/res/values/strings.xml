@@ -277,4 +277,13 @@
     <string name="drive_min_x">%1$d min drive</string>
     <string name="notify_hint">Allow notifications to keep this on your watch face</string>
     <string name="notify_allow">Allow</string>
+    <string name="phone_missing">StayOdds isn\'t on your phone yet</string>
+    <string name="get_app">Get the app</string>
+    <string name="desc_tile_trip">Days to your next trip</string>
+    <string name="desc_tile_stay">Tonight\'s hotel and its score</string>
+    <string name="desc_tile_flight">Your flight\'s gate, times and status</string>
+    <string name="desc_tile_near">The best hotel near you</string>
+    <string name="desc_tile_weather">The weather where you\'re staying</string>
+    <string name="desc_tile_taxi">Your hotel\'s name to show a driver</string>
+    <string name="desc_tile_compare">Two hotels on a map</string>
 </resources>

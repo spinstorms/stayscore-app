@@ -164,12 +164,14 @@ fun TripHeaderCard(trip: Trip, onClick: (() -> Unit)? = null) {
 fun TripsPage() {
     val app = LocalApp.current
     val trips = app.snap?.allTrips.orEmpty()
+    val noPhoneApp = phoneAppMissing()
     ListScreen {
         item { PageTitle(t(R.string.page_trips)) }
         if (trips.isEmpty()) {
             item {
                 InfoText(if (app.snap != null) t(R.string.empty_trips) else t(R.string.empty_not_synced))
             }
+            if (app.snap == null && noPhoneApp) item { PhoneAppHint() }
         } else {
             trips.forEach { t -> item(key = "trip-${t.id}") { TripHeaderCard(t) { app.go("trip/${t.id}") } } }
         }
@@ -443,6 +445,7 @@ fun FlightBoardCard(b: Board, now: Long, home: String? = null, homeLeg: Leg? = n
 
 @Composable
 private fun TimeCell(time: String?, was: String?, city: String?, align: Alignment.Horizontal, modifier: Modifier, tint: Color = Color.White, wasLine: Boolean = false) {
+    val time = clock24(time); val was = clock24(was)
     Column(modifier, horizontalAlignment = align) {
         // the old time sits on its own line above the new one: side by side, a late arrival broke in the middle of the
         // number at the largest text size ("15:5" over "0", seen 24 Dec). A time never wraps.
@@ -601,6 +604,17 @@ fun DelayCard(flightCode: String, departMs: Long, dataDelay: Int) {
 
 fun notificationsAllowed(ctx: android.content.Context): Boolean =
     android.os.Build.VERSION.SDK_INT < 33 || ctx.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED
+
+/** WO-P5: StayOdds is not on the phone: say so, with a button that opens its store page there */
+@Composable
+fun PhoneAppHint() {
+    val ctx = LocalContext.current
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(CardBg).padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(t(R.string.phone_missing), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(6.dp))
+        SmallButton(t(R.string.get_app), Coral) { openStoreOnPhone(ctx) }
+    }
+}
 
 @Composable
 fun NotifyHint() {

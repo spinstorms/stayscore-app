@@ -1,0 +1,46 @@
+{
+ "from": "Oliver, Uncharted Itinerary <hello@uncharteditinerary.com>",
+ "appStore": "https://apps.apple.com/gb/app/stayodds-your-travel-sidekick/id6839838086",
+ "status": "DRAFTS, not sent. Send only after Apple approves 1.6.6 and Oliver says yes.",
+ "common": [
+  "I'm Oliver from the travel channel Uncharted Itinerary. We make a free iPhone app called StayOdds that gives every luxury hotel one score, so you can see which ones are worth the money.",
+  "1.6.6 is out today. Pick two or three hotels and it puts them on one satellite map, with how far each is from the airport and the town. We added it because that's the first thing people ask us about any hotel we film. There's a Compare widget for the Home Screen and Apple Watch too."
+ ],
+ "outlets": [
+  {
+   "site": "9to5Mac",
+   "subject": "StayOdds 1.6.6: compare hotels on a satellite map, on iPhone and Apple Watch",
+   "angle": "The watch widget might be the one for your readers: the same head to head on your wrist.",
+   "to": "tips@9to5mac.com",
+   "toSource": "9to5mac.com/contact"
+  },
+  {
+   "site": "Cult of Mac",
+   "subject": "For Awesome Apps: StayOdds now shows which hotel is closer to the airport",
+   "angle": "If it fits Awesome Apps, the map is what our mates poke at first.",
+   "to": "news@cultofmac.com",
+   "toSource": "cultofmac.com/about"
+  },
+  {
+   "site": "MacRumors",
+   "subject": "Hotel app StayOdds 1.6.6 opens in the right layout on iPhone Duo",
+   "angle": "We've kept at the iPhone Duo: it now opens in the right layout straight away, folded or open.",
+   "to": "tips@macrumors.com",
+   "toSource": "macrumors.com/contact.php"
+  },
+  {
+   "site": "AppleInsider",
+   "subject": "StayOdds 1.6.6: two hotels, one satellite map",
+   "angle": "I use this more than anything else in the app now. Two resorts on one island can be an hour apart.",
+   "to": "news@appleinsider.com",
+   "toSource": "appleinsider.com/contact"
+  },
+  {
+   "site": "iDownloadBlog",
+   "subject": "Compare hotels on a map before you book: StayOdds 1.6.6",
+   "angle": "Could make a quick how-to: Compare, pick two hotels, tap the map.",
+   "to": "tips@idownloadblog.com",
+   "toSource": "idownloadblog.com/contact"
+  }
+ ]
+}

@@ -40,6 +40,12 @@ module.exports = function withWearOs(config) {
     async (mod) => {
       const root = mod.modRequest.projectRoot;
       copyDir(path.join(root, 'targets', 'wear'), path.join(mod.modRequest.platformProjectRoot, 'wear'));
+      // WO-P5: the phone app names itself, so the watch can tell when StayOdds is missing on the phone and offer to install it
+      const res = path.join(mod.modRequest.platformProjectRoot, 'app', 'src', 'main', 'res');
+      fs.mkdirSync(path.join(res, 'values'), { recursive: true });
+      fs.mkdirSync(path.join(res, 'raw'), { recursive: true });
+      fs.writeFileSync(path.join(res, 'values', 'wear.xml'), '<?xml version="1.0" encoding="utf-8"?>\n<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@array/android_wear_capabilities">\n    <string-array name="android_wear_capabilities">\n        <item>stayodds_phone_app</item>\n    </string-array>\n</resources>\n');
+      fs.writeFileSync(path.join(res, 'raw', 'wear_keep.xml'), '<?xml version="1.0" encoding="utf-8"?>\n<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@array/android_wear_capabilities" />\n');
       return mod;
     },
   ]);

@@ -134,7 +134,7 @@ class Shapes(private val ctx: Context, private val preview: Boolean) {
                 .apply { if (hasPhoto) setSmallImage(card(spec)) }
                 .setTapAction(tap).build()
             ComplicationType.RANGED_VALUE -> {
-                val r = spec.ring ?: return NoDataComplicationData()
+                val r = spec.ring ?: Ring(0f, 0f, 100f) // nothing to show yet: an empty ring around the short text, never a blank slot
                 val b = if (r.fromMs != null && r.toMs != null && Build.VERSION.SDK_INT >= 33 && !preview) {
                     // fills by itself: minutes since take-off, read from the watch's own clock
                     val dyn = DynamicInstant.withSecondsPrecision(Instant.ofEpochMilli(r.fromMs))
@@ -148,7 +148,7 @@ class Shapes(private val ctx: Context, private val preview: Boolean) {
                     .setTapAction(tap).build()
             }
             ComplicationType.GOAL_PROGRESS -> {
-                val (v, goal) = spec.goal ?: return NoDataComplicationData()
+                val (v, goal) = spec.goal ?: (0f to 1f)
                 GoalProgressComplicationData.Builder(v, maxOf(goal, 0.01f), desc)
                     .setText(spec.ringText ?: spec.short)
                     .apply { spec.shortTitle?.let { setTitle(it) } }
@@ -160,7 +160,7 @@ class Shapes(private val ctx: Context, private val preview: Boolean) {
             ComplicationType.SMALL_IMAGE -> SmallImageComplicationData.Builder(small(spec), desc).setTapAction(tap).build()
             ComplicationType.PHOTO_IMAGE -> {
                 // full screen sharp on a 454 px watch: sent as JPEG bytes, so a big photo stays small over the binder
-                val b = photo(spec.pic, PhotoStore.PHOTO_IMAGE_AREA) ?: return NoDataComplicationData()
+                val b = photo(spec.pic, PhotoStore.PHOTO_IMAGE_AREA) ?: photo(Pic(null, null, "thailand"), PhotoStore.PHOTO_IMAGE_AREA) ?: return NoDataComplicationData()
                 val jpg = PhotoStore.jpeg(PhotoStore.cover(b, PhotoStore.PHOTO_IMAGE_SIDE, PhotoStore.PHOTO_IMAGE_SIDE))
                 PhotoImageComplicationData.Builder(Icon.createWithData(jpg, 0, jpg.size), desc).setTapAction(tap).build()
             }

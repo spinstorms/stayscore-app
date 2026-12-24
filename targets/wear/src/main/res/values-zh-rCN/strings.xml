@@ -269,4 +269,13 @@
     <string name="drive_min_x">车程 %1$d 分钟</string>
     <string name="notify_hint">允许通知，即可在表盘上持续显示</string>
     <string name="notify_allow">允许</string>
+    <string name="phone_missing">手机上还没有 StayOdds</string>
+    <string name="get_app">获取应用</string>
+    <string name="desc_tile_trip">距下次旅行的天数</string>
+    <string name="desc_tile_stay">今晚的酒店及其评分</string>
+    <string name="desc_tile_flight">航班的登机口、时间和状态</string>
+    <string name="desc_tile_near">你附近最好的酒店</string>
+    <string name="desc_tile_weather">住宿地的天气</string>
+    <string name="desc_tile_taxi">给司机看的酒店名称</string>
+    <string name="desc_tile_compare">地图上的两家酒店</string>
 </resources>

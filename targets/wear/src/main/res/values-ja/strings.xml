@@ -269,4 +269,13 @@
     <string name="drive_min_x">車で%1$d分</string>
     <string name="notify_hint">通知を許可すると、ウォッチフェイスに表示されます</string>
     <string name="notify_allow">許可</string>
+    <string name="phone_missing">スマートフォンに StayOdds がまだありません</string>
+    <string name="get_app">アプリを入手</string>
+    <string name="desc_tile_trip">次の旅行までの日数</string>
+    <string name="desc_tile_stay">今夜のホテルとそのスコア</string>
+    <string name="desc_tile_flight">フライトのゲート、時刻、状況</string>
+    <string name="desc_tile_near">近くで一番のホテル</string>
+    <string name="desc_tile_weather">滞在先の天気</string>
+    <string name="desc_tile_taxi">運転手に見せるホテル名</string>
+    <string name="desc_tile_compare">2 つのホテルを地図で</string>
 </resources>

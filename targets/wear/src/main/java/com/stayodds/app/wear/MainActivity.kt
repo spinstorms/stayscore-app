@@ -53,6 +53,9 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         lifecycle.addObserver(AmbientLifecycleObserver(this, ambientCallback))
         target.value = intent?.getStringExtra(EXTRA_PAGE)
+        // a fresh start while you're travelling opens on the flight. Coming back to the app later keeps the screen
+        // you left open (WO-V5), so this is not done again in onResume
+        if (savedInstanceState == null && target.value == null && (SnapshotStore.load(this)?.let { it.travelling(System.currentTimeMillis()) || it.ongoing(System.currentTimeMillis()) != null } == true || FlightTimer.startedAt(this) > 0)) target.value = "flights"
         // the flight's Ongoing Activity is a notification: ask once (Wear OS 4+)
         if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
             requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 1)
@@ -60,13 +63,10 @@ class MainActivity : ComponentActivity() {
         setContent { StayOddsWear(target.value, ambient.value) { target.value = null } }
     }
 
-    // every time the app comes to the front while you're travelling, it opens on the flight (unless a complication or
-    // tile asked for another page)
     override fun onResume() {
         super.onResume()
         // back from Settings with notifications now allowed: the ongoing activity must appear at once (WO-V4)
         runCatching { FlightOngoing.update(this) }
-        if (target.value == null && (SnapshotStore.load(this)?.let { it.travelling(System.currentTimeMillis()) || it.ongoing(System.currentTimeMillis()) != null } == true || FlightTimer.startedAt(this) > 0)) target.value = "flights"
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {

@@ -49,6 +49,8 @@
         <!-- Tiles: one for each Apple Watch Smart Stack widget -->
         <service
             android:name=".TripTileService"
+            android:icon="@drawable/ic_suitcase"
+            android:description="@string/desc_tile_trip"
             android:exported="true"
             android:label="@string/label_trip_countdown"
             android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
@@ -59,6 +61,8 @@
         </service>
         <service
             android:name=".StayTileService"
+            android:icon="@drawable/ic_bed"
+            android:description="@string/desc_tile_stay"
             android:exported="true"
             android:label="@string/label_tonight"
             android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
@@ -69,6 +73,8 @@
         </service>
         <service
             android:name=".FlightTileService"
+            android:icon="@drawable/ic_takeoff"
+            android:description="@string/desc_tile_flight"
             android:exported="true"
             android:label="@string/label_flight_board"
             android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
@@ -79,6 +85,8 @@
         </service>
         <service
             android:name=".NearYouTileService"
+            android:icon="@drawable/ic_near"
+            android:description="@string/desc_tile_near"
             android:exported="true"
             android:label="@string/label_best_near"
             android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
@@ -89,6 +97,8 @@
         </service>
         <service
             android:name=".WeatherTileService"
+            android:icon="@drawable/ic_wx_partly"
+            android:description="@string/desc_tile_weather"
             android:exported="true"
             android:label="@string/label_weather"
             android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
@@ -99,6 +109,8 @@
         </service>
         <service
             android:name=".TaxiTileService"
+            android:icon="@drawable/ic_car"
+            android:description="@string/desc_tile_taxi"
             android:exported="true"
             android:label="@string/label_taxi"
             android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
@@ -110,6 +122,8 @@
 
         <service
             android:name=".CompareTileService"
+            android:icon="@drawable/ic_compare"
+            android:description="@string/desc_tile_compare"
             android:exported="true"
             android:label="@string/label_compare_map"
             android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">

@@ -345,6 +345,35 @@ fun openOnPhone(ctx: android.content.Context, link: String?) {
     } catch (_: Throwable) {}
 }
 
+const val PHONE_CAPABILITY = "stayodds_phone_app"
+
+/** WO-P5: true when a phone is paired but no phone on this watch has StayOdds (the phone app names itself in its wear.xml) */
+@Composable
+fun phoneAppMissing(): Boolean {
+    val ctx = LocalContext.current
+    val missing by androidx.compose.runtime.produceState(false) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching {
+                com.google.android.gms.tasks.Tasks.await(
+                    com.google.android.gms.wearable.Wearable.getCapabilityClient(ctx).getCapability(PHONE_CAPABILITY, com.google.android.gms.wearable.CapabilityClient.FILTER_ALL),
+                    5, java.util.concurrent.TimeUnit.SECONDS,
+                ).nodes.isEmpty()
+            }.getOrDefault(false)
+        }
+    }
+    return missing
+}
+
+/** opens StayOdds' store page on the phone: Google Play, or the App Store on an iPhone */
+fun openStoreOnPhone(ctx: android.content.Context) {
+    val ios = runCatching { androidx.wear.phone.interactions.PhoneTypeHelper.getPhoneDeviceType(ctx) == androidx.wear.phone.interactions.PhoneTypeHelper.DEVICE_TYPE_IOS }.getOrDefault(false)
+    val uri = if (ios) "https://apps.apple.com/app/id6839838086" else "market://details?id=" + ctx.packageName
+    try {
+        RemoteActivityHelper(ctx).startRemoteActivity(Intent(Intent.ACTION_VIEW, Uri.parse(uri)).addCategory(Intent.CATEGORY_BROWSABLE))
+        android.widget.Toast.makeText(ctx, t(R.string.opening_phone), android.widget.Toast.LENGTH_SHORT).show()
+    } catch (_: Throwable) {}
+}
+
 /** directions to a hotel: Google Maps on the watch when it is there, else on the phone */
 fun openDirections(ctx: android.content.Context, name: String, lat: Double?, lng: Double?) {
     if (lat == null || lng == null) return

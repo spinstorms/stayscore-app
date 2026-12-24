@@ -96,7 +96,8 @@ abstract class StayTile : TileService() {
                     .setFormat(ResourceBuilders.IMAGE_FORMAT_UNDEFINED).build()
             ).build())
         }
-        val bg = if (f.light) PhotoStore.tileBackground(this, f.pic, darkness = 0.25f) else PhotoStore.tileBackground(this, f.pic)
+        // WO-V13: a tile's background is black. The photo is a picture on it (a rounded band above the words), never behind them
+        val bg = PhotoStore.tileBackground(this, f.pic, darkness = 0.25f)
         if (bg != null) {
             b.addIdToImageMapping("bg", ResourceBuilders.ImageResource.Builder().setInlineResource(
                 ResourceBuilders.InlineImageResource.Builder().setData(bg).setWidthPx(PhotoStore.TILE_SIDE).setHeightPx(PhotoStore.TILE_SIDE)
@@ -229,15 +230,13 @@ abstract class StayTile : TileService() {
         val footTall = 3f + 12f * fontScale * 1.22f
         // the column stands in the middle, so its lowest line meets the circle at half its height
         fun chord(total: Float): Float { val r = screenDp / 2 - (if (f.ring != null) 8f else 3f); val d = total / 2; return if (d >= r) 0f else 2 * kotlin.math.sqrt(r * r - d * d) }
-        // the tallest photo that leaves every word inside the circle
-        val band = if (f.light && hasBg) listOf(52f, 42f, 32f).firstOrNull { h -> chord(words + h + 6f).let { it >= width(f.sub?.takeIf { showSub } ?: "", 13f) && it >= 90f } } ?: 0f else 0f
+        // the last line (lands in, trip name) comes before the photo: the photo is only there when every word still stands
+        // whole inside the circle with it
+        val foot = f.foot?.takeIf { chord(words + footTall) >= width(it, 12f) }
+        val said = words + (if (foot != null) footTall else 0f)
+        val band = if (hasBg) listOf(52f, 42f, 32f).firstOrNull { h -> chord(said + h + 6f).let { it >= maxOf(width(f.sub?.takeIf { showSub } ?: "", 13f), width(foot ?: "", 12f)) && it >= 90f } } ?: 0f else 0f
         val showBand = band > 0f
-        val tallest = words + (if (showBand) band + 6f else 0f)
-        val foot = f.foot?.takeIf { chord(tallest + footTall) >= width(it, 12f) }
-        if (hasBg && !f.light) {
-            root.addContent(LayoutElementBuilders.Image.Builder().setResourceId("bg").setWidth(expand()).setHeight(expand())
-                .setContentScaleMode(LayoutElementBuilders.CONTENT_SCALE_MODE_CROP).build())
-        }
+        val tallest = said + (if (showBand) band + 6f else 0f)
         f.ring?.let { root.addContent(ring(it, f.ringColor, if (f.light) 0x22000000L else 0x40FFFFFFL)) }
 
         val col = LayoutElementBuilders.Column.Builder().setWidth(expand()).setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)

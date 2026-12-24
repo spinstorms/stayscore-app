@@ -165,7 +165,7 @@ object CompareMap {
     }
 
     /** changes when the pair, a score or the saved picture does */
-    fun version(ctx: Context, c: Compare?): String = if (c == null) "none" else "${c.a.id}|${c.b.id}|${c.a.stayOdds}|${c.b.stayOdds}|${c.a.lat}|${c.b.lat}|${draw(ctx, c, false) != null}"
+    fun version(ctx: Context, c: Compare?): String = if (c == null) "none" else "v2|${c.a.id}|${c.b.id}|${c.a.stayOdds}|${c.b.stayOdds}|${c.a.lat}|${c.b.lat}|${draw(ctx, c, false) != null}"
 
     private fun make(ctx: Context, pins: List<Pin>, fetch: Boolean): Bitmap? {
         if (pins.size < 2) return null
@@ -213,7 +213,7 @@ object CompareMap {
         val c = Canvas(out)
         val side0 = SIDE.toFloat()
         c.drawRect(0f, 0f, side0, side0, Paint().apply {
-            shader = LinearGradient(0f, 0f, 0f, side0, intArrayOf(0x66000000, 0, 0, 0xE6000000.toInt(), 0xF5000000.toInt()), floatArrayOf(0f, 0.2f, 0.5f, 0.68f, 1f), Shader.TileMode.CLAMP)
+            shader = LinearGradient(0f, 0f, 0f, side0, intArrayOf(0x66000000, 0, 0, 0xFF000000.toInt(), 0xFF000000.toInt()), floatArrayOf(0f, 0.2f, 0.44f, WORDS_TOP - 0.01f, 1f), Shader.TileMode.CLAMP)
         })
         val white = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt(); setShadowLayer(3 * s, 0f, s, 0x59000000) }
         for (i in pins.indices.sortedBy { ys[it] }) {
