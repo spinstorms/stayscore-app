@@ -171,7 +171,9 @@ export interface Verdict {
   runs: Run[];
   badge: { id: string; t: string } | null;
 }
-export function verdictFor(list: CardFacts[]): Verdict {
+/** `money` puts prices in the reader's own currency on screen; a shared card stays in pounds for everyone who sees it */
+const POUNDS = (gbp: number) => `£${num(gbp)}`;
+export function verdictFor(list: CardFacts[], money: (gbp: number) => string = POUNDS): Verdict {
   const out: Verdict = { winner: null, quiet: [], title: '', runs: [], badge: null };
   const scored = list.filter((e) => e.score != null && !e.closed).sort((a, b) => (b.score as number) - (a.score as number));
   const closed = list.filter((e) => e.closed);
@@ -200,7 +202,7 @@ export function verdictFor(list: CardFacts[]): Verdict {
     out.runs.push({ t: why.length ? `: ${why.slice(0, 2).join(', and ')}.` : '.' });
     if (top.gbp && second.gbp && top.gbp !== second.gbp) {
       const d = Math.abs(top.gbp - second.gbp);
-      out.runs.push({ t: top.gbp < second.gbp ? ` It's also £${num(d)} a night cheaper.` : ` It costs £${num(d)} a night more.` });
+      out.runs.push({ t: top.gbp < second.gbp ? ` It's also ${money(d)} a night cheaper.` : ` It costs ${money(d)} a night more.` });
     }
   } else if (scored.length >= 2) {
     const tied = scored.filter((e) => e.score === top.score);
@@ -225,7 +227,7 @@ export function verdictFor(list: CardFacts[]): Verdict {
       s1 = tied.length === 2 ? `${most.name} has ${num(most.reviews - next.reviews)} more reviews behind it` : `${most.name} has the most reviews behind it`;
     }
     if (cheap && dear && cheap.gbp !== dear.gbp) {
-      const d = `£${num((dear.gbp as number) - (cheap.gbp as number))}`;
+      const d = money((dear.gbp as number) - (cheap.gbp as number));
       if (cheap === most && s1) s1 += tied.length === 2 ? ` and costs ${d} less a night` : ' and the lowest price';
       else sents.push(tied.length === 2 ? `${cheap.name} is ${d} a night cheaper` : `${cheap.name} has the lowest price`);
     }

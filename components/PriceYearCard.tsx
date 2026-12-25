@@ -20,7 +20,8 @@ import { PriceBars, PriceKey } from './PriceBars';
 
 type Dates = { checkin: string; checkout: string } | null;
 
-export function PriceYearCard({ hotel, c: base, dates, onPickDates }: { hotel: Hotel; c: SectionColors; dates: Dates; onPickDates: (checkin: string, checkout: string) => void }) {
+/** `chart` sits at the top of Prices, `dates` (how good the chosen dates are) under the box where they are chosen */
+export function PriceYearCard({ part, hotel, c: base, dates, onPickDates }: { part: 'chart' | 'dates'; hotel: Hotel; c: SectionColors; dates: Dates; onPickDates: (checkin: string, checkout: string) => void }) {
   // white in the light theme, so the sand bars show
   const c = useMemo(() => (base.isDark ? base : { ...base, card: '#FFFFFF' }), [base]);
   const y = useHotelYear(hotel.id);
@@ -35,6 +36,17 @@ export function PriceYearCard({ hotel, c: base, dates, onPickDates }: { hotel: H
     return peaks(y, eventsFor(hotel, [y0 - 1, y0, y0 + 1]));
   }, [y, hotel]);
   if (!y || !money) return null;
+
+  if (part === 'dates') {
+    return (
+      <View style={{ gap: 12, marginTop: 12 }}>
+        <YourDates hotel={hotel} c={c} dates={dates} money={money} onPickDates={onPickDates} />
+        <Text style={{ fontSize: 13, lineHeight: 18, color: c.muted, paddingHorizontal: 4 }}>
+          {t('Typical prices a night for two, checked every week. For the price today, pick your dates above.')}
+        </Text>
+      </View>
+    );
+  }
 
   const today = todayIso();
   const { low, high } = extremes(y, today);
@@ -77,7 +89,7 @@ export function PriceYearCard({ hotel, c: base, dates, onPickDates }: { hotel: H
   };
 
   return (
-    <View style={{ gap: 12, marginTop: 12 }}>
+    <View style={{ gap: 12, marginBottom: 12 }}>
       <View style={card}>
         <Text style={[st.h, { color: c.ink }]} accessibilityRole="header">{t('A year of prices')}</Text>
         <Text style={[st.sub, { color: c.sub }]}>
@@ -152,11 +164,6 @@ export function PriceYearCard({ hotel, c: base, dates, onPickDates }: { hotel: H
           </Text>
         </View>
       ) : null}
-
-      <YourDates hotel={hotel} c={c} dates={dates} money={money} onPickDates={onPickDates} />
-      <Text style={{ fontSize: 13, lineHeight: 18, color: c.muted, paddingHorizontal: 4 }}>
-        {t('Typical prices a night for two, checked every week. For the price today, pick your dates above.')}
-      </Text>
     </View>
   );
 }

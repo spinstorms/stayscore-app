@@ -17,7 +17,7 @@ import { BrandPlate } from '../../../components/BrandPlate';
 import { CompareNeighboursSheet, NeighboursButton, useNeighboursUsed } from '../../../components/CompareExamples';
 import { CompareMapCard } from '../../../components/CompareMapSheet';
 import { ComparePriceYear } from '../../../components/ComparePriceYear';
-import { todayIso, usePriceYearFile } from '../../../lib/priceYear';
+import { todayIso, useGuideMoney, usePriceYearFile } from '../../../lib/priceYear';
 import { yearPrices } from '../../../lib/priceYearMath';
 import { ShareCardModal } from '../../../components/ShareCardModal';
 import { getHotelVideoUrl, openExternalUrl } from '../../../lib/api';
@@ -217,6 +217,7 @@ function CompareScreen() {
   const oddsC = useMemo(() => (hotelC ? computeStayOdds(hotelC) : null), [hotelC]);
   // where every hotel has a year of prices, the pills and the verdict use it, so they agree with the price card
   const { file: yearFile } = usePriceYearFile();
+  const verdictMoney = useGuideMoney();
   const yearFacts = useMemo(() => {
     const l = priceHotels.map((h) => factsFor(h, computeStayOdds(h), shareRaw));
     return yearPrices(l, yearFile, todayIso());
@@ -920,11 +921,6 @@ function CompareScreen() {
               </View>
             ) : null}
           </View>
-
-          {/* where they are, and which is closest to what (Oliver 24 Dec 2026) */}
-          {mapHotels.length > 1 ? <CompareMapCard hotels={mapHotels} onOpenChange={setMapOpen} /> : null}
-
-          {neighboursUsed === false ? <NeighboursButton onPress={openNeighbours} style={{ marginTop: 14 }} /> : null}
         </View>
 
         {/* Option A Compact No-Image Winner Verdict Strip */}
@@ -993,7 +989,7 @@ function CompareScreen() {
                     {isClearWin && winEntry ? winEntry.hotel.name : pick.title}
                   </Text>
                   {(() => {
-                    const runs = verdictFor(candidates.map((c) => yearFacts.find((x) => x.id === c.hotel.id) ?? factsFor(c.hotel, c.odds, shareRaw))).runs;
+                    const runs = verdictFor(candidates.map((c) => yearFacts.find((x) => x.id === c.hotel.id) ?? factsFor(c.hotel, c.odds, shareRaw)), verdictMoney ?? undefined).runs;
                     return (
                       <Text style={{ fontSize: bodyFs, color: sc.ink, marginTop: 3, lineHeight: Math.round(bodyFs * 1.4) }}>
                         {runs.length ? runs.map((r, k) => (
@@ -1028,6 +1024,13 @@ function CompareScreen() {
         })() : null}
 
         {priceHotels.length > 1 ? <ComparePriceYear hotels={priceHotels} sc={sc} isDark={isDark} style={{ marginHorizontal: horizontalPadding, marginBottom: 14 }} /> : null}
+
+        <View style={{ paddingHorizontal: horizontalPadding, marginBottom: 14 }}>
+          {/* where they are, and which is closest to what (Oliver 24 Dec 2026) */}
+          {mapHotels.length > 1 ? <CompareMapCard hotels={mapHotels} onOpenChange={setMapOpen} /> : null}
+
+          {neighboursUsed === false ? <NeighboursButton onPress={openNeighbours} style={{ marginTop: 14 }} /> : null}
+        </View>
 
         {hotelA && hotelB ? (
           <View style={{ marginHorizontal: horizontalPadding }}>

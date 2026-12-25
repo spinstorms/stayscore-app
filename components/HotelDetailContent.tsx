@@ -202,6 +202,7 @@ export function HotelDetailContent({
   const [bodyY, setBodyY] = useState(0);
   const [tabsH, setTabsH] = useState(0);
   const [pricesY, setPricesY] = useState(0);
+  const [datesY, setDatesY] = useState(0); // the dates box, inside Prices
   // a trip stop opens straight on Prices with its exact dates (when=YYYY-MM-DD_YYYY-MM-DD)
   const [tab, setTab] = useState<DetailTab>(() => (when && when.includes('_') ? 'prices' : 'scores'));
   const [photoAt, setPhotoAt] = useState<number | null>(null);
@@ -382,15 +383,17 @@ export function HotelDetailContent({
   const openPricesTab = () => {
     lightImpact();
     setTab('prices');
-    setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, bodyY + pricesY - 8), animated: true }), 80);
+    setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, bodyY + pricesY + datesY - 8), animated: true }), 80);
   };
   // Opened with travel dates: go straight to the prices section once it has been laid out
-  const pricesJumped = useRef(false);
+  const pricesJumped = useRef(0);
   useEffect(() => {
-    if (pricesJumped.current || !(when && when.includes('_')) || !pricesY || !bodyY) return;
-    pricesJumped.current = true;
-    setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, bodyY + pricesY - 8), animated: false }), 60);
-  }, [when, pricesY, bodyY]);
+    if (!(when && when.includes('_')) || !pricesY || !bodyY || !datesY) return;
+    // the street view and the chart above can arrive a moment later and push the box down: follow it, but only at first
+    if (pricesJumped.current && Date.now() - pricesJumped.current > 2500) return;
+    pricesJumped.current ||= Date.now();
+    setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, bodyY + pricesY + datesY - 8), animated: false }), 60);
+  }, [when, pricesY, bodyY, datesY]);
 
   // Compact ShareCardV2 stat pills (pure white rounded badges with burnt orange values)
   const statPills = (
@@ -1050,6 +1053,57 @@ export function HotelDetailContent({
           (Oliver 16 Dec: "such a cool feature"); takes no room where there's no imagery */}
       {hasCoords ? <LookAroundCard hotel={hotel} c={secC} /> : null}
       <AIInsightCard hotel={hotel} c={secC} part="ask" />
+      {/* prices near the top, the year's chart first (Oliver 25 Dec 2026: "higher up on the page and not hidden at the bottom") */}
+      <View onLayout={(e) => setPricesY(e.nativeEvent.layout.y)}>
+      <View style={{ marginTop: 22, marginBottom: 2, paddingHorizontal: 4 }}>
+        <Text style={[styles.groupHead, { color: sc.ink }]} accessibilityRole="header">{t('Prices')}</Text>
+      </View>
+        <PriceYearCard
+          part="chart"
+          hotel={hotel}
+          c={secC}
+          dates={barDates}
+          onPickDates={(a, b) => {
+            pickDates(a, b);
+            setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, bodyY + pricesY + datesY - 8), animated: true }), 80);
+          }}
+        />
+        <View onLayout={(e) => setDatesY(e.nativeEvent.layout.y)} style={[styles.sectionCard, { backgroundColor: sc.card, borderColor: sc.border }]}>
+          {/* the group heading above already says Prices (it showed twice, QA 12 Dec 2026) */}
+          {hotel.priceRange ? <Text style={[styles.subtitle, { color: sc.sub }]}>From {hotel.priceRange}</Text> : null}
+          <TipBubble tip="fold-hide-prices" when={isFoldable} />
+          <WhenBox
+            bookingUrl={hotel.bookingUrl}
+            priceFrom={hotel.priceRange ? hotel.priceRange.replace(/\s*\/\s*night/i, '') : undefined}
+            when={pickedWhen ?? when}
+            nuiteeHotelId={hotel.nuiteeHotelId || undefined}
+            searchQuery={[hotel.name, hotel.location, hotel.country].filter(Boolean).join(', ')}
+            hotelName={hotel.name}
+            brand={hotel.brand}
+            hotelId={hotel.id}
+            city={[hotel.location, hotel.country].filter(Boolean).join(', ')}
+            onDatesChange={setBarDates}
+          />
+        </View>
+        <PriceYearCard
+          part="dates"
+          hotel={hotel}
+          c={secC}
+          dates={barDates}
+          onPickDates={(a, b) => {
+            pickDates(a, b);
+            setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, bodyY + pricesY + datesY - 8), animated: true }), 80);
+          }}
+        />
+        <PerksYearCard
+          hotelId={hotel.id}
+          c={secC}
+          onPickDates={(a, b) => {
+            pickDates(a, b);
+            setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, bodyY + pricesY + datesY - 8), animated: true }), 80);
+          }}
+        />
+      </View>
       {o.firstHand ? ourStayGroup : guestGroup}
       {(hotel.standout || hotel.watchOut) && !takeawaysInVerdict ? (
         <Group title={t('Key takeaways')} c={secC}>
@@ -1507,46 +1561,6 @@ export function HotelDetailContent({
           </View>
         );
       })()}
-      <View onLayout={(e) => setPricesY(e.nativeEvent.layout.y)}>
-      <View style={{ marginTop: 22, marginBottom: 2, paddingHorizontal: 4 }}>
-        <Text style={[styles.groupHead, { color: sc.ink }]} accessibilityRole="header">{t('Prices')}</Text>
-        
-      </View>
-        <View style={[styles.sectionCard, { backgroundColor: sc.card, borderColor: sc.border }]}>
-          {/* the group heading above already says Prices (it showed twice, QA 12 Dec 2026) */}
-          {hotel.priceRange ? <Text style={[styles.subtitle, { color: sc.sub }]}>From {hotel.priceRange}</Text> : null}
-          <TipBubble tip="fold-hide-prices" when={isFoldable} />
-          <WhenBox
-            bookingUrl={hotel.bookingUrl}
-            priceFrom={hotel.priceRange ? hotel.priceRange.replace(/\s*\/\s*night/i, '') : undefined}
-            when={pickedWhen ?? when}
-            nuiteeHotelId={hotel.nuiteeHotelId || undefined}
-            searchQuery={[hotel.name, hotel.location, hotel.country].filter(Boolean).join(', ')}
-            hotelName={hotel.name}
-            brand={hotel.brand}
-            hotelId={hotel.id}
-            city={[hotel.location, hotel.country].filter(Boolean).join(', ')}
-            onDatesChange={setBarDates}
-          />
-        </View>
-        <PriceYearCard
-          hotel={hotel}
-          c={secC}
-          dates={barDates}
-          onPickDates={(a, b) => {
-            pickDates(a, b);
-            setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, bodyY + pricesY - 8), animated: true }), 80);
-          }}
-        />
-        <PerksYearCard
-          hotelId={hotel.id}
-          c={secC}
-          onPickDates={(a, b) => {
-            pickDates(a, b);
-            setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, bodyY + pricesY - 8), animated: true }), 80);
-          }}
-        />
-      </View>
       </View>
     </ScrollView>
   );
