@@ -2056,6 +2056,7 @@ class WindowSeatWidgetProvider : AppWidgetProvider() {
     val (cols, stops) = when (kind) {
       "sunset" -> intArrayOf(0xFF2B3A8C.toInt(), 0xFFC2456B.toInt(), 0xFFFF9A3D.toInt(), 0xFFFFC971.toInt()) to floatArrayOf(0f, 0.48f, 0.78f, 1f)
       "sunrise" -> intArrayOf(0xFF3E6BB8.toInt(), 0xFFF2A48B.toInt(), 0xFFFFE09A.toInt()) to floatArrayOf(0f, 0.55f, 1f)
+      "night" -> intArrayOf(0xFF070C26.toInt(), 0xFF18235A.toInt(), 0xFF3C4C93.toInt()) to floatArrayOf(0f, 0.6f, 1f)
       else -> intArrayOf(0xFF2F7FD6.toInt(), 0xFFA9D8F7.toInt()) to floatArrayOf(0f, 1f)
     }
     c.drawRect(r, Paint().apply { shader = android.graphics.LinearGradient(0f, r.top, 0f, r.bottom, cols, stops, android.graphics.Shader.TileMode.CLAMP) })
@@ -2067,10 +2068,30 @@ class WindowSeatWidgetProvider : AppWidgetProvider() {
       }
       c.drawPath(peak(1f), fill.apply { color = 0xFF35506E.toInt() })
       c.drawPath(peak(0.32f), fill.apply { color = 0xFFFFFFFF.toInt() })
+    } else if (kind == "shade") {
+      // the side out of the sun: blue sky and a cloud, no sun
+      val cw = r.width() * 0.62f
+      val x = r.centerX() - r.width() * 0.04f
+      val base = r.bottom - r.height() * 0.34f
+      fill.color = 0xFFFFFFFF.toInt()
+      c.drawRoundRect(x - cw / 2, base - cw * 0.34f, x + cw / 2, base, cw * 0.17f, cw * 0.17f, fill)
+      c.drawCircle(x - cw * 0.06f, base - cw * 0.33f, cw * 0.25f, fill)
+      c.drawCircle(x + cw * 0.2f, base - cw * 0.23f, cw * 0.17f, fill)
+    } else if (kind == "night") {
+      // dark all the way: a crescent moon and a few stars
+      fill.color = 0xFFFFFFFF.toInt()
+      for ((sx, sy, sr) in listOf(Triple(0.24f, 0.2f, 0.025f), Triple(0.72f, 0.16f, 0.02f), Triple(0.2f, 0.52f, 0.02f), Triple(0.8f, 0.6f, 0.025f), Triple(0.45f, 0.7f, 0.018f))) {
+        c.drawCircle(r.left + r.width() * sx, r.top + r.height() * sy, r.width() * sr, fill)
+      }
+      val mr = r.width() * 0.2f
+      val my = r.top + r.height() * 0.42f
+      val moon = android.graphics.Path().apply { addCircle(r.centerX(), my, mr, android.graphics.Path.Direction.CW) }
+      moon.op(android.graphics.Path().apply { addCircle(r.centerX() + mr * 0.5f, my - mr * 0.4f, mr * 0.85f, android.graphics.Path.Direction.CW) }, android.graphics.Path.Op.DIFFERENCE)
+      c.drawPath(moon, fill.apply { color = 0xFFFFF2C4.toInt() })
     } else {
       c.drawCircle(r.centerX(), r.bottom - r.height() * 0.17f - r.width() * 0.22f, r.width() * 0.22f, fill.apply { color = 0xFFFFF2C4.toInt() })
     }
-    c.drawRect(r.left, r.bottom - r.height() * 0.12f, r.right, r.bottom, fill.apply { color = 0x73FFFFFF })
+    c.drawRect(r.left, r.bottom - r.height() * 0.12f, r.right, r.bottom, fill.apply { color = if (kind == "night") 0x33FFFFFF else 0x73FFFFFF })
     return out
   }
 

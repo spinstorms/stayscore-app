@@ -341,11 +341,21 @@ public struct WidgetPassport: Codable, Hashable {
 /// 1.7.0: which side of the plane to sit on for the next flight (lib/widgetExtras.ts windowSeatFor)
 public struct WidgetWindowSeat: Codable, Hashable {
   public struct Sight: Codable, Hashable {
-    /// sunset | sunrise | sight
+    /// sunset | sunrise | sight, and from 1.7.3 shade (the side out of the sun) | night (dark all the way)
     public let kind: String
     public let name: String
     /// "15:52 HND"
     public let time: String
+
+    public var symbol: String {
+      switch kind {
+      case "sunset": return "sunset.fill"
+      case "sunrise": return "sunrise.fill"
+      case "shade": return "cloud.fill"
+      case "night": return "moon.stars.fill"
+      default: return "mountain.2.fill"
+      }
+    }
   }
   public let flight: String
   public var airlineLogoKey: String? = nil
@@ -362,6 +372,8 @@ public struct WidgetWindowSeat: Codable, Hashable {
   public var date: String? = nil
 
   public var arrive: Date { Date(timeIntervalSince1970: arrMs / 1000) }
+  /// dark all the way: either side is fine, so the arrow points both ways
+  public var arrow: String { see.first?.kind == "night" ? "arrow.left.and.right" : side == "left" ? "arrow.left" : "arrow.right" }
 
   public static var sample: WidgetWindowSeat {
     WidgetWindowSeat(flight: "JL 114", airlineLogoKey: "airline_jl", from: "ITM", to: "HND", regionKey: "japan", side: "left",

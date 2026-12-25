@@ -1580,7 +1580,7 @@ struct WindowSeatComplicationView: View {
   var body: some View {
     let w = entry.snapshot?.windowSeat.flatMap { $0.arrive > entry.date ? $0 : nil }
     let first = w?.see.first
-    let symbol = first?.kind == "sunset" ? "sunset.fill" : first?.kind == "sunrise" ? "sunrise.fill" : first == nil ? "airplane" : "mountain.2.fill"
+    let symbol = first?.symbol ?? "airplane"
     switch family {
     case .accessoryRectangular:
       VStack(alignment: .leading, spacing: 1) {
@@ -1598,7 +1598,7 @@ struct WindowSeatComplicationView: View {
       VStack(spacing: 1) {
         Image(systemName: symbol).font(.system(size: 15, weight: .bold)).foregroundStyle(orange)
         if let w {
-          Image(systemName: w.side == "left" ? "arrow.left" : "arrow.right").font(.system(size: 14, weight: .black))
+          Image(systemName: w.arrow).font(.system(size: 14, weight: .black))
           .widgetAccentable()
         }
       }

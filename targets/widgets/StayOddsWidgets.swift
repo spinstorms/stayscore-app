@@ -3717,6 +3717,7 @@ private struct PlaneWindow: View {
     switch kind {
     case "sunset": return [.init(color: Color(red: 0.169, green: 0.227, blue: 0.549), location: 0), .init(color: Color(red: 0.761, green: 0.271, blue: 0.420), location: 0.48), .init(color: Color(red: 1, green: 0.604, blue: 0.239), location: 0.78), .init(color: Color(red: 1, green: 0.788, blue: 0.443), location: 1)]
     case "sunrise": return [.init(color: Color(red: 0.243, green: 0.420, blue: 0.722), location: 0), .init(color: Color(red: 0.949, green: 0.643, blue: 0.545), location: 0.55), .init(color: Color(red: 1, green: 0.878, blue: 0.604), location: 1)]
+    case "night": return [.init(color: Color(red: 0.027, green: 0.047, blue: 0.149), location: 0), .init(color: Color(red: 0.094, green: 0.137, blue: 0.353), location: 0.6), .init(color: Color(red: 0.235, green: 0.298, blue: 0.576), location: 1)]
     default: return [.init(color: Color(red: 0.184, green: 0.498, blue: 0.839), location: 0), .init(color: Color(red: 0.663, green: 0.847, blue: 0.969), location: 1)]
     }
   }
@@ -3727,11 +3728,38 @@ private struct PlaneWindow: View {
       if kind == "sight" {
         Peak().fill(Color(red: 0.208, green: 0.314, blue: 0.431)).frame(width: w * 1.25, height: h * 0.56)
         Peak().fill(.white).frame(width: w * 1.25 * 0.32, height: h * 0.56 * 0.32).offset(y: -h * 0.56 * 0.68)
+      } else if kind == "shade" {
+        // the side out of the sun: blue sky and a cloud, no sun
+        cloud(w * 0.62).offset(x: -w * 0.04, y: -h * 0.34)
+      } else if kind == "night" {
+        moonAndStars(w, h)
       } else {
         Circle().fill(Color(red: 1, green: 0.949, blue: 0.769)).frame(width: w * 0.44, height: w * 0.44).offset(y: -h * 0.17)
       }
-      Rectangle().fill(.white.opacity(0.45)).frame(height: h * 0.12)
+      Rectangle().fill(.white.opacity(kind == "night" ? 0.2 : 0.45)).frame(height: h * 0.12)
     }
+  }
+
+  private func cloud(_ w: CGFloat) -> some View {
+    ZStack(alignment: .bottom) {
+      Capsule().frame(width: w, height: w * 0.34)
+      Circle().frame(width: w * 0.5, height: w * 0.5).offset(x: -w * 0.06, y: -w * 0.08)
+      Circle().frame(width: w * 0.34, height: w * 0.34).offset(x: w * 0.2, y: -w * 0.06)
+    }
+    .foregroundStyle(.white)
+  }
+
+  /// dark all the way: a crescent moon and a few stars
+  private func moonAndStars(_ w: CGFloat, _ h: CGFloat) -> some View {
+    let stars: [(CGFloat, CGFloat, CGFloat)] = [(0.24, 0.2, 0.05), (0.72, 0.16, 0.04), (0.2, 0.52, 0.04), (0.8, 0.6, 0.05), (0.45, 0.7, 0.035)]
+    return ZStack(alignment: .topLeading) {
+      ForEach(Array(stars.enumerated()), id: \.offset) { _, s in
+        Circle().fill(.white).frame(width: w * s.2, height: w * s.2).offset(x: w * s.0, y: h * s.1)
+      }
+      Image(systemName: "moon.fill").font(.system(size: w * 0.42, weight: .bold)).foregroundStyle(Color(red: 1, green: 0.949, blue: 0.769))
+        .frame(width: w, height: h * 0.84)
+    }
+    .frame(width: w, height: h, alignment: .topLeading)
   }
 
   private struct Peak: Shape {
@@ -3787,7 +3815,7 @@ struct WindowSeatView: View {
   }
 
   private func symbol(_ s: WidgetWindowSeat.Sight) -> String {
-    s.kind == "sunset" ? "sunset.fill" : s.kind == "sunrise" ? "sunrise.fill" : "mountain.2.fill"
+    s.symbol
   }
 
   /// each step down is a whole layout (a smaller window, then the time beside it): never text over the edge
@@ -3904,7 +3932,7 @@ struct WindowSeatView: View {
     VStack(spacing: 1) {
       Image(systemName: symbol(first)).font(.system(size: 18, weight: .bold))
       // an arrow says it in every language
-      Image(systemName: w.side == "left" ? "arrow.left" : "arrow.right").font(.system(size: 16, weight: .black))
+      Image(systemName: w.arrow).font(.system(size: 16, weight: .black))
     }
     .accessibilityElement(children: .ignore)
     .accessibilityLabel("\(w.title), \(first.name)")

@@ -38,7 +38,7 @@ export interface WidgetWindowSeat {
   short: string;
   /** "Your seat 14A is on this side." or "Window seats are A." */
   seat?: string;
-  /** 1.7.2 draws 'shade' and 'night'; older widgets get the nearest picture they have */
+  /** 1.7.3 draws 'shade' (a cloud) and 'night' (a moon); older widgets get the nearest picture they have */
   see: { kind: 'sunset' | 'sunrise' | 'sight' | 'shade' | 'night'; name: string; time: string }[];
   arrMs: number;
   carrier: string;
@@ -121,7 +121,7 @@ export async function windowSeatFor(homeZone: string): Promise<WidgetWindowSeat 
     const left = pick?.side !== 'right';
     const mine = seatSide(f.leg.seat, f.leg.aircraft);
     const letter = pick ? windowLetter(pick.side, f.leg.aircraft) : '';
-    const knows = atLeastVersion(1, 7, 2);
+    const knows = atLeastVersion(1, 7, 3);
     const carrier = (f.leg.carrier || '').toUpperCase();
     return {
       flight: carrier.replace(/^([A-Z0-9]{2})\s?(\d)/, '$1 $2'),

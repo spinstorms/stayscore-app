@@ -289,7 +289,12 @@ class WindowSeatComplicationService : StayComplication() {
             short = plain(FitWords.within(w.short, 7) ?: w.short), shortTitle = null,
             long = plain(if (w.time.isNotBlank() && name.length + w.time.length + 3 <= FitWords.LINE) "$name · ${w.time}" else name),
             longTitle = plain(FitWords.within(w.title, FitWords.TITLE) ?: w.title),
-            description = "${w.flight}. ${w.title}: ${w.sight} ${w.time}", icon = if (w.kind == "sight") R.drawable.ic_mountain else R.drawable.ic_sunrise,
+            description = "${w.flight}. ${w.title}: ${w.sight} ${w.time}", icon = when (w.kind) {
+                "sight" -> R.drawable.ic_mountain
+                "shade" -> R.drawable.ic_wx_cloud
+                "night" -> R.drawable.ic_moon
+                else -> R.drawable.ic_sunrise
+            },
         )
     }
 }
