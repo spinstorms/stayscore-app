@@ -1591,18 +1591,14 @@ struct WindowSeatComplicationView: View {
         Fit(first?.name ?? "Which side to sit on", 14, .bold)
         FitLine(text: w.map { [first?.time ?? "", $0.flight].filter { !$0.isEmpty }.joined(separator: " · ") } ?? (entry.snapshot == nil ? "Open StayOdds on iPhone" : "Add a flight in StayOdds"), weight: .semibold).foregroundStyle(.secondary)
       }
+      .frame(maxWidth: .infinity, alignment: .leading)
     case .accessoryInline:
       FitChoiceInline([w.flatMap { w in first.map { "\(w.short): \($0.name)" } }, w?.title, w?.short, w == nil ? "Window seat" : nil], symbol: symbol)
     default:
       VStack(spacing: 1) {
         Image(systemName: symbol).font(.system(size: 15, weight: .bold)).foregroundStyle(orange)
         if let w {
-          HStack(spacing: 1) {
-            if w.side == "left" { Image(systemName: "arrow.left") }
-            Text(w.side == "left" ? "L" : "R")
-            if w.side != "left" { Image(systemName: "arrow.right") }
-          }
-          .font(.system(size: 12, weight: .black))
+          Image(systemName: w.side == "left" ? "arrow.left" : "arrow.right").font(.system(size: 14, weight: .black))
           .widgetAccentable()
         }
       }

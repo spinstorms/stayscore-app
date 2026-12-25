@@ -1,3 +1,5 @@
+import { flightPlusKey } from './flightStatus';
+import { cardPlus } from './flightPlus';
 import { widgetName as widgetHotelName, withWidgetNames } from './widgetName';
 import Constants from 'expo-constants';
 import { hotelForFilm } from './filmMatch';
@@ -1528,8 +1530,10 @@ async function registerLivePush(bridge: NativeBridge, payload: LiveActivityPaylo
       return;
     }
   }
-  if (!token || seq !== livePushSeq) return;
-  const p = payload as LiveActivityPayload & { departAtMs?: number; arriveAtMs?: number; flightCode?: string };
+  if (!token) return;
+  const p = payload as LiveActivityPayload & { departAtMs?: number; arriveAtMs?: number; flightCode?: string; flightNumber?: string; flightDate?: string };
+  const plus = await cardPlus(flightPlusKey(p.flightNumber, p.flightDate)).catch(() => ({}));
+  if (seq !== livePushSeq) return;
   try {
     await fetch(LIVE_PUSH_URL, {
       method: 'POST',
@@ -1539,6 +1543,7 @@ async function registerLivePush(bridge: NativeBridge, payload: LiveActivityPaylo
         token,
         // a push replaces the island's whole state, so Supabase keeps what the app started it with
         state: {
+          ...plus,
           subtitle: payload.subtitle ?? '',
           statusLabel: payload.statusLabel ?? 'FLIGHT',
           hasStarlink: Boolean((payload as { hasStarlink?: boolean }).hasStarlink),
@@ -2224,6 +2229,7 @@ async function registerAndroidFlightPush(bridge: NativeBridge, p: Record<string,
     b.setFirebaseConfig(fb.appId, fb.apiKey, fb.projectId, fb.senderId);
     const token = await b.fcmToken();
     if (!token) return;
+    const plus = await cardPlus(flightPlusKey(p.flightNumber as string | undefined, p.flightDate as string | undefined));
     await fetch(LIVE_PUSH_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', apikey: BRAND.supabasePublishableKey, Authorization: `Bearer ${BRAND.supabasePublishableKey}` },
@@ -2234,6 +2240,7 @@ async function registerAndroidFlightPush(bridge: NativeBridge, p: Record<string,
         arriveAt: p.arriveAtMs ?? null,
         targetAt: p.arriveAtMs ?? p.targetTimestampMs ?? p.departAtMs,
         state: {
+          ...plus,
           flightNumber: p.flightNumber ?? null,
           flightDate: p.flightDate ?? null,
           schedDepartAt: p.schedDepartAtMs ?? p.departAtMs ?? null,

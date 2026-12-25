@@ -1,4 +1,4 @@
-import { liveFlightAllowed } from './flightPlus';
+import { flightPass, liveFlightAllowed } from './flightPlus';
 import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 import { isDemoFlight } from './demoTrip';
@@ -221,7 +221,8 @@ async function fetchLiveFlightRaw(carrier: string | undefined, date: string | un
   inflight[key] = (async () => {
     try {
       const u = `${URL_BASE}?flight=${flight}&date=${date}&departUtc=${encodeURIComponent(depart.toISOString())}${arrive ? `&arriveUtc=${encodeURIComponent(arrive.toISOString())}` : ''}`;
-      const r = await fetch(u, AUTH);
+      const paid = await flightPass();
+      const r = await fetch(u, paid ? { headers: { ...AUTH.headers, 'x-stayodds-pass': paid } } : AUTH);
       const j = r.ok ? await r.json() : null;
       const fresh: LiveFlight | null = j?.status === 'live' ? j : null;
       // a window that gives nothing new (server says departed / cap reached) keeps the last real answer: the tent

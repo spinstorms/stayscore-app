@@ -3755,13 +3755,18 @@ struct WindowSeatView: View {
       if let w = entry.seat, let first = w.see.first {
         switch family {
         case .accessoryRectangular: lockRect(w, first)
-        case .accessoryInline: FitInline("\(w.short): \(first.name)", symbol: symbol(first))
+        case .accessoryInline:
+          ViewThatFits(in: .horizontal) {
+            Label("\(w.short): \(first.name)", systemImage: symbol(first))
+            Label(w.title, systemImage: symbol(first))
+            Label(w.short, systemImage: symbol(first))
+          }
         case .accessoryCircular: lockCircle(w, first)
         case .systemMedium: medium(w, first)
         default: small(w, first)
         }
       } else {
-        ExtrasEmpty(family: family, symbol: "airplane", title: "The best window seat",
+        ExtrasEmpty(family: family, symbol: "airplane", title: Extras.isAccessory(family) ? "Window seat" : "The best window seat",
                     line: "Add a flight to see which side to sit on.", short: "Add a flight to see which side", inline: "Add a flight")
       }
     }
@@ -3785,34 +3790,59 @@ struct WindowSeatView: View {
     s.kind == "sunset" ? "sunset.fill" : s.kind == "sunrise" ? "sunrise.fill" : "mountain.2.fill"
   }
 
+  /// each step down is a whole layout (a smaller window, then the time beside it): never text over the edge
   private func small(_ w: WidgetWindowSeat, _ first: WidgetWindowSeat.Sight) -> some View {
-    VStack(alignment: .leading, spacing: 2) {
-      HStack(alignment: .top, spacing: 6) {
-        PlaneWindow(kind: first.kind, width: 42)
-        Spacer(minLength: 0)
-        VStack(alignment: .trailing, spacing: 5) {
-          FlightLogoStrip(airlineKey: w.airlineLogoKey, aircraftKey: nil, aircraft: nil, height: 14)
-          Fit(w.flight, 13, .heavy, align: .trailing).foregroundStyle(.white.opacity(0.9))
-        }
-      }
-      Spacer(minLength: 2)
-      Fit(w.title, 18, .black, lines: 2, least: 0.75).foregroundStyle(.white)
-      Fit(first.name, 14, .heavy, least: 0.75).foregroundStyle(Brand.apricot)
-      if !first.time.isEmpty { Fit(first.time, 12, .bold).foregroundStyle(.white.opacity(0.85)) }
+    ViewThatFits(in: .vertical) {
+      smallFace(w, first, pane: 44, title: 18, below: true)
+      smallFace(w, first, pane: 34, title: 17, below: true)
+      smallFace(w, first, pane: 36, title: 17, below: false)
+      smallFace(w, first, pane: 30, title: 15, below: false)
     }
-    .frame(maxWidth: .infinity, alignment: .leading)
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
     .padding(14)
     .cplusPanel()
   }
 
+  private func smallFace(_ w: WidgetWindowSeat, _ first: WidgetWindowSeat.Sight, pane: CGFloat, title: CGFloat, below: Bool) -> some View {
+    VStack(alignment: .leading, spacing: 2) {
+      HStack(alignment: .top, spacing: 6) {
+        PlaneWindow(kind: first.kind, width: pane)
+        VStack(alignment: .trailing, spacing: 3) {
+          logo(w, [14, 11, 9])
+          Fit(w.flight, 13, .heavy, align: .trailing).foregroundStyle(.white.opacity(0.9))
+          if !below, !first.time.isEmpty { Fit(first.time, 12, .bold, align: .trailing).foregroundStyle(.white.opacity(0.85)) }
+        }
+        .frame(maxWidth: .infinity, alignment: .trailing)
+      }
+      Spacer(minLength: 2)
+      Fit(w.title, title, .black, lines: 2, least: 0.75).foregroundStyle(.white)
+      Fit(first.name, 14, .heavy, least: 0.75).foregroundStyle(Brand.apricot)
+      if below, !first.time.isEmpty { Fit(first.time, 12, .bold).foregroundStyle(.white.opacity(0.85)) }
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+  }
+
+  /// the airline's logo at the largest of these heights that fits (some are very wide: Japan Airlines)
+  @ViewBuilder private func logo(_ w: WidgetWindowSeat, _ heights: [CGFloat]) -> some View {
+    if SharedArtwork.logo(w.airlineLogoKey) != nil {
+      ViewThatFits(in: .horizontal) {
+        ForEach(heights, id: \.self) { FlightLogoStrip(airlineKey: w.airlineLogoKey, aircraftKey: nil, aircraft: nil, height: $0).fixedSize() }
+        Color.clear.frame(width: 0, height: 0)
+      }
+    }
+  }
+
   private func medium(_ w: WidgetWindowSeat, _ first: WidgetWindowSeat.Sight) -> some View {
-    HStack(spacing: 14) {
+    let route = "\(w.from) → \(w.to)"
+    return HStack(spacing: 14) {
       PlaneWindow(kind: first.kind, width: 78)
       VStack(alignment: .leading, spacing: 3) {
-        HStack(spacing: 8) {
-          Fit("\(w.flight)  \(w.from) to \(w.to)", 13, .heavy, least: 0.85).foregroundStyle(.white.opacity(0.9))
-          Spacer(minLength: 0)
-          FlightLogoStrip(airlineKey: w.airlineLogoKey, aircraftKey: nil, aircraft: nil, height: 15)
+        ViewThatFits(in: .horizontal) {
+          mediumTop("\(w.flight)  \(route)", w, 15)
+          mediumTop("\(w.flight)  \(route)", w, 11)
+          mediumTop(route, w, 13)
+          mediumTop(route, w, 9)
+          Fit(route, 13, .heavy).foregroundStyle(.white.opacity(0.9))
         }
         Spacer(minLength: 0)
         Fit(w.title, 22, .black, least: 0.75).foregroundStyle(.white)
@@ -3828,14 +3858,33 @@ struct WindowSeatView: View {
     .cplusPanel()
   }
 
+  private func mediumTop(_ words: String, _ w: WidgetWindowSeat, _ height: CGFloat) -> some View {
+    HStack(spacing: 8) {
+      Text(words).font(.system(size: 13, weight: .heavy)).foregroundStyle(.white.opacity(0.9)).fixedSize()
+      Spacer(minLength: 0)
+      FlightLogoStrip(airlineKey: w.airlineLogoKey, aircraftKey: nil, aircraft: nil, height: height).fixedSize()
+    }
+  }
+
+  /// whole names only: smaller, then without the time; a second sight too long even for that is left out
   private func rows(_ list: [WidgetWindowSeat.Sight]) -> some View {
     VStack(alignment: .leading, spacing: 2) {
-      ForEach(Array(list.enumerated()), id: \.offset) { _, x in
-        HStack(alignment: .firstTextBaseline, spacing: 6) {
-          Fit(x.name, 15, .heavy, least: 0.75).foregroundStyle(Brand.apricot)
-          if !x.time.isEmpty { Text(x.time).font(.system(size: 13, weight: .bold)).foregroundStyle(.white.opacity(0.9)).fixedSize() }
+      ForEach(Array(list.enumerated()), id: \.offset) { i, x in
+        ViewThatFits(in: .horizontal) {
+          row(x, 15, time: true)
+          row(x, 13, time: true)
+          row(x, 11.5, time: true)
+          row(x, 12.5, time: false)
+          if i == 0 { Fit(x.name, 13, .heavy, least: 0.75).foregroundStyle(Brand.apricot) } else { Color.clear.frame(width: 0, height: 0) }
         }
       }
+    }
+  }
+
+  private func row(_ x: WidgetWindowSeat.Sight, _ size: CGFloat, time: Bool) -> some View {
+    HStack(alignment: .firstTextBaseline, spacing: 6) {
+      Text(x.name).font(.system(size: size, weight: .heavy)).foregroundStyle(Brand.apricot).fixedSize()
+      if time, !x.time.isEmpty { Text(x.time).font(.system(size: min(13, size), weight: .bold)).foregroundStyle(.white.opacity(0.9)).fixedSize() }
     }
   }
 
@@ -3853,13 +3902,9 @@ struct WindowSeatView: View {
 
   private func lockCircle(_ w: WidgetWindowSeat, _ first: WidgetWindowSeat.Sight) -> some View {
     VStack(spacing: 1) {
-      Image(systemName: symbol(first)).font(.system(size: 17, weight: .bold))
-      HStack(spacing: 2) {
-        if w.side == "left" { Image(systemName: "arrow.left") }
-        Text(w.side == "left" ? "L" : "R")
-        if w.side != "left" { Image(systemName: "arrow.right") }
-      }
-      .font(.system(size: 12, weight: .black))
+      Image(systemName: symbol(first)).font(.system(size: 18, weight: .bold))
+      // an arrow says it in every language
+      Image(systemName: w.side == "left" ? "arrow.left" : "arrow.right").font(.system(size: 16, weight: .black))
     }
     .accessibilityElement(children: .ignore)
     .accessibilityLabel("\(w.title), \(first.name)")

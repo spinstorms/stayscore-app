@@ -65,6 +65,9 @@ class StayOddsPurchasesModule : Module() {
 
     AsyncFunction("active") { promise: Promise -> owned { ids -> if (ids == null) promise.reject("offline", "Google Play did not answer", null) else promise.resolve(ids) } }
 
+    /** Google's token for each subscription, for our server to check with Google */
+    AsyncFunction("proofs") { promise: Promise -> paid { list -> promise.resolve(list.orEmpty().map { it.purchaseToken }) } }
+
     AsyncFunction("restore") { promise: Promise -> owned { ids -> promise.resolve(ids != null) } }
 
     AsyncFunction("manage") {
@@ -88,7 +91,9 @@ class StayOddsPurchasesModule : Module() {
   }
 
   /** what this Google account has now; Google cancels a purchase that isn't acknowledged within three days */
-  private fun owned(done: (List<String>?) -> Unit) {
+  private fun owned(done: (List<String>?) -> Unit) = paid { list -> done(list?.flatMap { it.products }) }
+
+  private fun paid(done: (List<Purchase>?) -> Unit) {
     withClient({ done(null) }) { c ->
       c.queryPurchasesAsync(QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.SUBS).build()) { r, list ->
         if (r.responseCode != BillingResponseCode.OK) {
@@ -96,7 +101,7 @@ class StayOddsPurchasesModule : Module() {
         } else {
           val paid = list.filter { it.purchaseState == Purchase.PurchaseState.PURCHASED }
           paid.forEach { acknowledge(c, it) }
-          done(paid.flatMap { it.products })
+          done(paid)
         }
       }
     }

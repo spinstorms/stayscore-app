@@ -3,6 +3,7 @@ import { ActivityIndicator, Alert, Linking, Platform, Pressable, View } from 're
 import { buyFlightPlus, restoreFlightPlus, useFlightPlus, type PlusProduct } from '../../lib/flightPlus';
 import { lightImpact } from '../../lib/haptics';
 import { t } from '../../lib/i18n';
+import { Ionicons } from '../../lib/SystemIcon';
 import { Text } from '../../lib/TText';
 
 const per = (p: PlusProduct) =>
@@ -32,7 +33,19 @@ export function PlusOffer({ p, title, body, products }: { p: OfferColours; title
   return (
     <View style={{ marginTop: 14, padding: 16, borderRadius: 22, backgroundColor: p.TILE }}>
       <Text style={{ color: p.INK, fontSize: 19, fontWeight: '900' }}>{title}</Text>
-      <Text style={{ color: p.SUB, fontSize: 15, fontWeight: '600', marginTop: 4, lineHeight: 21 }}>
+      {/* the main reason to pay (Oliver 25 Dec): it keeps working in the air without buying Wi-Fi */}
+      <View accessible style={{ flexDirection: 'row', gap: 12, marginTop: 12, padding: 14, borderRadius: 16, backgroundColor: '#C2410C22', borderWidth: 1.5, borderColor: '#C2410C' }}>
+        <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: '#C2410C', alignItems: 'center', justifyContent: 'center' }}>
+          <Ionicons name="wifi" size={22} color="#FFFFFF" />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={{ color: p.INK, fontSize: 17, fontWeight: '800', lineHeight: 22 }}>{t('Live in the air on free messaging Wi-Fi')}</Text>
+          <Text style={{ color: p.INK, fontSize: 15, fontWeight: '500', marginTop: 3, lineHeight: 21 }}>
+            {t('Many airlines give you free Wi-Fi just for messages. That\'s enough to keep your Lock Screen up to date until you land. No paid Wi-Fi needed.')}
+          </Text>
+        </View>
+      </View>
+      <Text style={{ color: p.SUB, fontSize: 15, fontWeight: '600', marginTop: 12, lineHeight: 21 }}>
         {body}
       </Text>
       <View style={{ gap: 8, marginTop: 12 }}>

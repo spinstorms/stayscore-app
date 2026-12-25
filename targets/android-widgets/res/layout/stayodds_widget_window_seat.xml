@@ -14,7 +14,7 @@
     <ImageView android:id="@+id/ws_pane" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="14dp" android:layout_marginBottom="4dp" android:adjustViewBounds="true" android:contentDescription="" android:src="@drawable/stayodds_window_preview" />
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
       <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
-        <TextView android:id="@+id/ws_flight" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:ellipsize="end" android:fontFamily="sans-serif-black" android:maxLines="1" android:text="JL 114  ITM to HND" android:textColor="#E6FFFFFF" android:textSize="12sp" />
+        <TextView android:id="@+id/ws_flight" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:ellipsize="end" android:fontFamily="sans-serif-black" android:maxLines="1" android:text="JL 114  ITM → HND" android:textColor="#E6FFFFFF" android:textSize="12sp" />
         <ImageView android:id="@+id/ws_logo" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:contentDescription="" android:visibility="gone" />
       </LinearLayout>
       <TextView android:id="@+id/ws_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:fontFamily="sans-serif-black" android:includeFontPadding="false" android:maxLines="2" android:text="Sit on the left" android:textColor="#FFFFFF" android:textSize="21sp" />

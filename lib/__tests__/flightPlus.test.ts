@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 // @ts-ignore
-import { plusIcon, plusLocked, readPlusFlags } from '../flightPlusRules.ts';
+import { plusIcon, plusLocked, readPass, readPlusFlags } from '../flightPlusRules.ts';
 
 const item = { id: 'plus.year', price: '£9.99' };
 const base = { on: true, owned: false, products: [item], freeFlights: 2, used: ['BA1|2026-01-01', 'BA2|2026-01-02'] };
@@ -32,4 +32,9 @@ test('paid icons: hidden until on sale, then locked, open for buyers and on test
   assert.equal(plusIcon({ ...off, owned: true }), 'open');
   assert.equal(plusIcon({ ...off, iconPreview: true }), 'open');
   assert.deepEqual(readPlusFlags({ icons: { preview: ['1.7.0'] } }, 'ios').iconPreview, ['1.7.0']);
+});
+
+test('a pass is only what the server gave', () => {
+  assert.deepEqual(readPass('{"ok":true,"pass":"1.a","until":5}'), { pass: '1.a', until: 5 });
+  for (const x of [null, '', 'x', '{"ok":false,"reason":"not_bought"}', '{"pass":"a"}', '{"ok":false,"pass":"a","until":5}']) assert.equal(readPass(x), null);
 });

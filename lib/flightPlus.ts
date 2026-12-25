@@ -8,13 +8,18 @@
  * It only ever locks when all of this is true: the website says on, this build can sell (1.7.0+), the store really has
  * something to buy, the store answered that this person hasn't bought it, and their free flights are used up. Any
  * doubt (no signal, store down, old build) leaves flight tracking open.
+ *
+ * The server checks too: it asks Apple or Google about the purchase and gives this phone a pass for live lookups
+ * (flightPass below; supabase/functions/flight-plus in the website repo). Without a pass live lookups still work, but
+ * only from the free share of the month's lookups, so paying people never run out because of free use.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { requireOptionalNativeModule } from 'expo';
 import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 import { nativeVersion } from './nativeVersion';
-import { plusLocked, readPlusFlags, type PlusFlags, type PlusProduct } from './flightPlusRules';
+import { BRAND } from './brand';
+import { plusLocked, readPass, readPlusFlags, type PlusFlags, type PlusPass, type PlusProduct } from './flightPlusRules';
 
 export type { PlusProduct } from './flightPlusRules';
 
@@ -22,6 +27,7 @@ type NativePurchases = {
   products(ids: string[]): Promise<PlusProduct[]>;
   buy(id: string): Promise<'bought' | 'cancelled' | 'pending' | 'failed'>;
   active(): Promise<string[]>;
+  proofs?(): Promise<string[]>;
   restore(): Promise<boolean>;
   manage(): Promise<void>;
   addListener?(name: 'onPurchasesChanged', cb: () => void): { remove(): void };
@@ -32,6 +38,8 @@ const FLAGS_URL = 'https://stayodds.com/data/app-flags.json';
 const FLAGS_KEY = 'stayodds.appFlags.v1';
 const OWNED_KEY = 'stayodds.flightPlusOwned.v1';
 const USED_KEY = 'stayodds.flightPlusUsed.v1';
+const PASS_KEY = 'stayodds.flightPlusPass.v1';
+const PASS_URL = 'https://yfupehkygkkccybefuam.supabase.co/functions/v1/flight-plus';
 const HOUR = 3600_000;
 
 export type PlusState = { on: boolean; owned: boolean; products: PlusProduct[]; freeFlights: number; used: string[]; iconPreview: boolean };
@@ -120,6 +128,52 @@ export async function liveFlightAllowed(key: string): Promise<boolean> {
   return true;
 }
 
+let pass: PlusPass | null | undefined;
+let passing: Promise<string | null> | null = null;
+let passTriedAt = 0;
+
+/** This phone's pass for live lookups, or null. Only asked for when something was bought; renewed a day before it ends. */
+export async function flightPass(): Promise<string | null> {
+  if (!native?.proofs || !(await refreshFlightPlus()).owned) return null;
+  if (pass === undefined) pass = readPass(await AsyncStorage.getItem(PASS_KEY).catch(() => null));
+  const now = Date.now();
+  if (pass && pass.until - now > 24 * HOUR) return pass.pass;
+  const still = pass && pass.until > now ? pass.pass : null;
+  // the server not answering is asked again after ten minutes, not on every lookup
+  if (now - passTriedAt < HOUR / 6) return still;
+  passing ??= (async () => {
+    passTriedAt = Date.now();
+    try {
+      const proofs = await native.proofs!();
+      if (!proofs.length) return still;
+      const r = await fetch(PASS_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: BRAND.supabasePublishableKey, Authorization: `Bearer ${BRAND.supabasePublishableKey}` },
+        body: JSON.stringify({ platform: Platform.OS, proofs }),
+      });
+      const next = r.ok ? readPass(await r.text()) : null;
+      if (!next) return still;
+      pass = next;
+      await AsyncStorage.setItem(PASS_KEY, JSON.stringify(next)).catch(() => undefined);
+      return next.pass;
+    } catch {
+      return still;
+    }
+  })().finally(() => {
+    passing = null;
+  });
+  return passing;
+}
+
+/** For the Lock Screen card our server keeps up to date: a locked flight says so, a paid one brings its pass. */
+export async function cardPlus(key: string | null): Promise<{ noLive?: true; plusPass?: string }> {
+  if (!native || !key) return {};
+  const s = await refreshFlightPlus();
+  if (plusLocked(s, key)) return { noLive: true };
+  const p = await flightPass();
+  return p ? { plusPass: p } : {};
+}
+
 export function useFlightPlus(key?: string | null) {
   const [s, setS] = useState(state);
   useEffect(() => {
@@ -136,7 +190,10 @@ export function useFlightPlus(key?: string | null) {
 export async function buyFlightPlus(id: string) {
   if (!native) return 'failed' as const;
   const r = await native.buy(id).catch(() => 'failed' as const);
-  if (r === 'bought') await refreshFlightPlus(true);
+  if (r === 'bought') {
+    passTriedAt = 0;
+    if ((await refreshFlightPlus(true)).owned) void flightPass();
+  }
   return r;
 }
 

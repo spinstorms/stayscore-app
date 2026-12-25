@@ -2,7 +2,8 @@ import ExpoModulesCore
 import StoreKit
 
 /// Subscriptions through the App Store (StoreKit 2), for lib/flightPlus.ts. Nothing here runs unless the paywall is
-/// switched on (stayodds.com/data/app-flags.json); there is no account and no server, Apple keeps the record.
+/// switched on (stayodds.com/data/app-flags.json). There is no account: Apple keeps the record, and `proofs` lets our
+/// server check it (supabase/functions/flight-plus in the website repo).
 public class StayOddsPurchasesModule: Module {
   private var updates: Task<Void, Never>?
 
@@ -68,6 +69,15 @@ public class StayOddsPurchasesModule: Module {
         if case .verified(let t) = r, t.revocationDate == nil { ids.append(t.productID) }
       }
       return ids
+    }
+
+    /// what this person has now, signed by Apple, for the server to check
+    AsyncFunction("proofs") { () async -> [String] in
+      var out: [String] = []
+      for await r in Transaction.currentEntitlements {
+        if case .verified(let t) = r, t.revocationDate == nil { out.append(r.jwsRepresentation) }
+      }
+      return out
     }
 
     AsyncFunction("restore") { () async -> Bool in

@@ -3,7 +3,7 @@ import React, { useMemo, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { airportByCode, airportCountry } from '../lib/airports';
 import { countryName, flagEmoji } from '../lib/regionFlags';
-import { smoothFlightPath } from '../lib/flightPath';
+import { distKm, smoothFlightPath } from '../lib/flightPath';
 import { Text } from '../lib/TText';
 import type { FlightItem } from './FlightsScreen';
 import { useLogoPinIcons } from './LogoPinIcons';
@@ -75,21 +75,33 @@ export default function PassportGlobe({ flights, dark, height, edge }: { flights
       c.lat += p.lat; c.lng += p.lng; c.n += 1;
       by.set(iso, c);
     }
-    return [...by.entries()].map(([iso, c]) => ({ iso, lat: c.lat / c.n, lng: c.lng / c.n }));
-  }, [airports]);
+    // most flown first
+    const times = new Map<string, number>();
+    for (const f of flights) for (const iso of [airportCountry(f.leg.fromCode), airportCountry(f.leg.toCode)]) if (iso) times.set(iso, (times.get(iso) ?? 0) + 1);
+    return [...by.entries()]
+      .map(([iso, c]) => ({ iso, lat: c.lat / c.n, lng: c.lng / c.n }))
+      .sort((a, b) => (times.get(b.iso) ?? 0) - (times.get(a.iso) ?? 0));
+  }, [airports, flights]);
+  // names under the flags while there are few enough to read; past that small flags on their own, and where countries
+  // crowd together (Europe) the ones you fly to most (Oliver 25 Dec: "we should have country flags on the passport";
+  // they used to vanish past 8 countries). Every flag is in the row on the flight log.
+  const named = countries.length <= 8 && lines.length <= 14;
+  const flagged = useMemo(() => {
+    if (named) return countries;
+    const kept: typeof countries = [];
+    for (const c of countries) if (kept.every((k) => distKm(k, c) > 950)) kept.push(c);
+    return kept;
+  }, [countries, named]);
   // Android: the planner's navy plane tags, not Google's red pins (Oliver 14 Dec, Pixel Fold); the flags on both
   const tagItems = useMemo(
     () => [
       ...(Platform.OS !== 'ios' ? airports.map(([code]) => ({ id: `pp:ap:${code}`, name: '', pill: { text: `✈ ${code}`, bg: '#0B3B5C' } })) : []),
-      ...countries.map((c) => ({ id: `pp:fl:${c.iso}`, name: '', flag: { iso: c.iso, emoji: flagEmoji(c.iso), label: countryName(c.iso) } })),
+      ...flagged.map((c) => ({ id: `pp:fl:${c.iso}`, name: '', flag: { iso: c.iso, emoji: flagEmoji(c.iso), label: named ? countryName(c.iso) : '' } })),
     ],
-    [airports, countries],
+    [airports, flagged, named],
   );
   const { icons: tagIcons, factory: tagFactory } = useLogoPinIcons(tagItems);
-  // flags while there are few enough to read; past that it's Flighty's look, lines and dots only (Oliver 19 Dec: "we
-  // can have the flags as well, unless it gets too big and then it just becomes lines")
-  const showFlags = countries.length <= 8 && lines.length <= 14;
-  const flagMarkers = (showFlags ? countries : [])
+  const flagMarkers = flagged
     .filter((c) => tagIcons[`pp:fl:${c.iso}`])
     .map((c) => { const ic = tagIcons[`pp:fl:${c.iso}`]; return { id: `pp:fl:${c.iso}`, coordinates: { latitude: c.lat, longitude: c.lng }, title: countryName(c.iso), icon: ic.ref, anchor: ic.anchor }; });
   const style = [styles.wrap, edge ? { flex: 1, borderRadius: 0 } : height ? { height } : { flex: 1 }];
@@ -113,7 +125,7 @@ export default function PassportGlobe({ flights, dark, height, edge }: { flights
           // Apple's map takes pictures as annotations (markers draw its own red pin)
           annotations={flagMarkers.map((m) => ({ id: m.id, coordinates: m.coordinates, text: '', icon: m.icon, anchor: m.anchor })) as never}
           // thin pale arcs and small dots, calm on the satellite globe (no code labels crowding Asia)
-          circles={airports.map(([code, p]) => ({ id: `pp:ap:${code}`, center: { latitude: p.lat, longitude: p.lng }, radius: showFlags ? 45000 : 60000, color: '#B9D7FF', lineColor: '#FFFFFF', lineWidth: 2 }))}
+          circles={airports.map(([code, p]) => ({ id: `pp:ap:${code}`, center: { latitude: p.lat, longitude: p.lng }, radius: named ? 45000 : 60000, color: '#B9D7FF', lineColor: '#FFFFFF', lineWidth: 2 }))}
           // Flighty's Passport: a soft wide glow under a bright line on every route
           polylines={[
             ...lines.map((l) => ({ ...l, id: `${l.id}:glow`, color: 'rgba(170,205,255,0.28)', width: 9, contourStyle: 'GEODESIC' as never })),

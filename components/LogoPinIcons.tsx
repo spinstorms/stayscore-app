@@ -90,7 +90,7 @@ function trimCache() {
   }
 }
 const keyOf = (i: LogoPinItem) =>
-  [FULL_SIZE ? 'w2' : 's3', i.id, i.brand || '', i.pct ?? '', i.price ?? '', i.num ?? '', i.showName ? 1 : 0, i.selected ? 1 : 0, i.pill ? `${i.pill.text}~${i.pill.bg}` : '', i.flag ? `f2:${i.flag.iso}~${i.flag.label}` : '', i.badge ? `b:${i.badge}` : '', i.compact ? 'c' : '', i.lift ? `l${i.lift}` : ''].join('|');
+  [FULL_SIZE ? 'w2' : 's3', i.id, i.brand || '', i.pct ?? '', i.price ?? '', i.num ?? '', i.showName ? 1 : 0, i.selected ? 1 : 0, i.pill ? `${i.pill.text}~${i.pill.bg}` : '', i.flag ? `f3:${i.flag.iso}~${i.flag.label}` : '', i.badge ? `b:${i.badge}` : '', i.compact ? 'c' : '', i.lift ? `l${i.lift}` : ''].join('|');
 
 function shortName(name: string): string {
   // never cut with "…": the plate shows the full first part of the name on up to two lines
@@ -186,7 +186,7 @@ function Plate({ item, onReady }: { item: LogoPinItem; onReady: (view: ViewRef, 
           setLaidOut((o) => (o && Math.abs(o.w - w) < 0.5 && Math.abs(o.h - h) < 0.5 ? o : { w, h }));
         }}
       >
-        <View style={styles.flagRing}>
+        <View style={[styles.flagRing, item.flag.label ? null : { width: 26, height: 26, borderRadius: 13, padding: 2 }]}>
           <View style={styles.flagDisc}>
             {flagImg ? (
               <Image source={{ uri: flagImg }} style={StyleSheet.absoluteFill} onLoad={() => setFlagDrawn(true)} onError={() => setFlagDrawn(true)} />
@@ -195,7 +195,7 @@ function Plate({ item, onReady }: { item: LogoPinItem; onReady: (view: ViewRef, 
             )}
           </View>
         </View>
-        <Text style={styles.flagLabel} numberOfLines={1} allowFontScaling={false}>{item.flag.label}</Text>
+        {item.flag.label ? <Text style={styles.flagLabel} numberOfLines={1} allowFontScaling={false}>{item.flag.label}</Text> : null}
       </View>
     );
   }
@@ -335,7 +335,7 @@ export function useLogoPinIcons(items: LogoPinItem[], enabled = true): { icons: 
       const fallback = !item.pill && !withLogo && !!brandLogoSource(item.brand, item.id, false);
       retryDue.delete(k);
       // a retry that still has no logo keeps the name plate already on the map
-      if (!(fallback && cache.get(k))) cache.set(k, { ref: img, anchor: item.flag ? { x: 0.5, y: h > 0 ? (PAD + FLAG / 2) / h : 0.3 } : item.pill ? { x: 0.5, y: 0.5 } : { x: 0.5, y: FULL_SIZE && h > 0 ? Math.min(1, (h - PAD) / h) : 1 }, w, h, fallback });
+      if (!(fallback && cache.get(k))) cache.set(k, { ref: img, anchor: item.flag && !item.flag.label ? { x: 0.5, y: 0.5 } : item.flag ? { x: 0.5, y: h > 0 ? (PAD + FLAG / 2) / h : 0.3 } : item.pill ? { x: 0.5, y: 0.5 } : { x: 0.5, y: FULL_SIZE && h > 0 ? Math.min(1, (h - PAD) / h) : 1 }, w, h, fallback });
       if (fallback) {
         const n = (nameRetries.get(k) || 0) + 1;
         nameRetries.set(k, n);

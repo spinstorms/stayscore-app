@@ -8,7 +8,7 @@ export const APP_ICONS: { id: AppIconId; name: string; plus?: boolean; picture: 
   { id: 'classic', name: 'Classic', picture: require('../assets/app-icons/small/classic.png') },
   { id: 'black', name: 'Black', picture: require('../assets/app-icons/small/black.png') },
   { id: 'night', name: 'Night', picture: require('../assets/app-icons/small/night.png') },
-  { id: 'runway', name: 'Runway', picture: require('../assets/app-icons/small/runway.png') },
+  { id: 'runway', name: 'Flight', picture: require('../assets/app-icons/small/runway.png') },
   { id: 'fuji', name: 'Mount Fuji', plus: true, picture: require('../assets/app-icons/small/fuji.png') },
   { id: 'maldives', name: 'Maldives', plus: true, picture: require('../assets/app-icons/small/maldives.png') },
   { id: 'bali', name: 'Bali', plus: true, picture: require('../assets/app-icons/small/bali.png') },

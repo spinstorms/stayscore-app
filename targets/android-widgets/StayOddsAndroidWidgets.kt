@@ -2079,7 +2079,7 @@ class WindowSeatWidgetProvider : AppWidgetProvider() {
     val widthDp = widgetWidthDp(options)
     val heightDp = widgetHeightDp(options)
     val small = widthDp < 230
-    val views = RemoteViews(context.packageName, R.layout.stayodds_widget_window_seat)
+    val views = RemoteViews(context.packageName, if (small) R.layout.stayodds_widget_window_seat_small else R.layout.stayodds_widget_window_seat)
     val w = readSnapshot(context)?.optJSONObject("windowSeat")?.takeIf { it.optDouble("arrMs", 0.0) > System.currentTimeMillis() }
     val see = w?.optJSONArray("see")
     val first = see?.optJSONObject(0)
@@ -2090,21 +2090,22 @@ class WindowSeatWidgetProvider : AppWidgetProvider() {
     views.setOnClickPendingIntent(R.id.ws_root, deepLinkPendingIntent(context, link, 188))
     val paneDp = if (small) minOf(48, maxOf(34, heightDp / 3)) else minOf(82, maxOf(48, (heightDp - 34) * 10 / 14))
     views.setImageViewBitmap(R.id.ws_pane, pane(context, jstr(first, "kind") ?: "sunset", paneDp))
-    // small: the window above the words; wide: beside them
-    views.setInt(R.id.widget_body, "setOrientation", if (small) android.widget.LinearLayout.VERTICAL else android.widget.LinearLayout.HORIZONTAL)
     if (w == null || first == null) {
       views.setTextViewText(R.id.ws_flight, "WINDOW SEAT")
       views.setTextViewText(R.id.ws_title, "The best window seat")
       views.setTextViewText(R.id.ws_first, "Add a flight to see which side to sit on")
       for (v in listOf(R.id.ws_logo, R.id.ws_time, R.id.ws_more, R.id.ws_seat)) views.setViewVisibility(v, View.GONE)
-      manager.updateAppWidget(id, fitWidget(context, views, options, R.id.ws_flight, R.id.ws_first))
+      manager.updateAppWidget(id, fitWidget(context, views, options, R.id.ws_flight, R.id.ws_pane, R.id.ws_first))
       return
     }
-    views.setTextViewText(R.id.ws_flight, if (small) jstr(w, "flight") else "${jstr(w, "flight")}  ${jstr(w, "from")} to ${jstr(w, "to")}")
+    views.setTextViewText(R.id.ws_flight, if (small) jstr(w, "flight") else "${jstr(w, "flight")}  ${jstr(w, "from")} → ${jstr(w, "to")}")
     applyLogo(views, R.id.ws_logo, context, jstr(w, "airlineLogoKey"), if (small) 13f else 15f, if (small) 52f else 76f)
     views.setTextViewText(R.id.ws_title, jstr(w, "title"))
     views.setTextViewTextSize(R.id.ws_title, TypedValue.COMPLEX_UNIT_SP, if (small) 17f else 21f)
     views.setTextViewText(R.id.ws_first, jstr(first, "name"))
+    // one long word ("Sonnenuntergang") stays whole on the narrowest size
+    val longest = (jstr(first, "name") ?: "").split(" ").maxOfOrNull { it.length } ?: 0
+    if (small && longest > 0) views.setTextViewTextSize(R.id.ws_first, TypedValue.COMPLEX_UNIT_SP, minOf(15f, maxOf(9f, (widthDp - 30) / (longest * 0.62f))))
     val time = jstr(first, "time")
     views.setTextViewText(R.id.ws_time, time ?: "")
     views.setViewVisibility(R.id.ws_time, if (time.isNullOrBlank()) View.GONE else View.VISIBLE)
@@ -2114,7 +2115,7 @@ class WindowSeatWidgetProvider : AppWidgetProvider() {
     val seat = if (small) null else jstr(w, "seat")
     views.setTextViewText(R.id.ws_seat, seat ?: "")
     views.setViewVisibility(R.id.ws_seat, if (seat.isNullOrBlank()) View.GONE else View.VISIBLE)
-    manager.updateAppWidget(id, fitWidget(context, views, options, R.id.ws_seat, R.id.ws_more, R.id.ws_logo, R.id.ws_flight, R.id.ws_time))
+    manager.updateAppWidget(id, fitWidget(context, views, options, R.id.ws_seat, R.id.ws_more, R.id.ws_logo, R.id.ws_flight, R.id.ws_time, R.id.ws_pane))
   }
 }
 

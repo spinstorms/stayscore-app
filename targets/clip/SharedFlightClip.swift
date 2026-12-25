@@ -217,6 +217,9 @@ enum ClipRoute {
     (34.5, 69.2), (31.5, 74.3), (28.6, 77.2), (22.6, 88.4), (16.8, 96.2), (43.2, 76.9), (43.8, 87.6), (40.0, 116.0),
     (47.9, 106.9), (30.0, 31.2), (24.7, 46.7), (21.5, 39.2), (23.6, 58.6), (25.2, 55.3), (19.0, 72.8), (37.9, 23.7),
     (60.2, 25.0), (61.2, -149.9), (72.0, -40.0), (80.0, 10.0), (86.0, 100.0), (64.0, -22.0), (35.0, 24.0), (26.0, 51.6),
+    (57.2, 21.0), (54.0, 19.5), (52.2, 20.5), (47.5, 20.5), (44.4, 26.1), (59.4, 18.0), (36.6, 127.2), (37.2, 123.0),
+    (37.3, 131.5), (41.5, 144.0), (45.5, 155.0), (51.0, 167.0), (54.0, -178.0), (57.0, -160.0), (65.6, -168.9), (74.0, -170.0),
+    (70.5, 18.0), (30.3, 36.6), (34.0, 33.0), (36.9, 34.6),
   ]
   private static func blocked(_ p: P) -> Bool {
     avoid.contains { ring in
@@ -326,7 +329,7 @@ private struct RouteMap: View {
 
   private func code(_ s: String, _ p: CGPoint, _ o: CGPoint, _ w: CGFloat, _ h: CGFloat) -> some View {
     Text(s).font(.system(size: 15, weight: .black)).foregroundStyle(.white)
-      .position(x: min(max(p.x, 26), w - 26), y: p.y <= o.y && p.y > 30 ? p.y - 22 : min(h - 12, p.y + 21))
+      .position(x: min(max(p.x, 26), w - 26), y: p.y <= o.y && p.y > 42 ? p.y - 28 : min(h - 12, p.y + 28))
   }
 
   private func window(_ w: CGFloat, _ h: CGFloat) -> (k: Double, left: Double, top: Double, pts: [CGPoint]) {
@@ -369,6 +372,7 @@ private struct FlipTiles: View {
       m >= 2880 ? [("\(m / 1440)", "d"), ("\(m % 1440 / 60)", "h")] : m >= 60 ? [("\(m / 60)", "h"), (String(format: "%02d", m % 60), "m")] : [("\(m)", "m")]
     HStack(alignment: .bottom, spacing: 4) {
       ForEach(parts, id: \.1) { p in
+        HStack(alignment: .bottom, spacing: 4) {
         ForEach(Array(p.0.enumerated()), id: \.offset) { _, c in
           Text(String(c))
             .font(.system(size: 34, weight: .heavy, design: .monospaced))
@@ -378,7 +382,8 @@ private struct FlipTiles: View {
             .overlay(Rectangle().fill(night).frame(height: 1.5))
             .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
         }
-        Text(p.1).font(.system(size: 20, weight: .heavy)).foregroundStyle(soft).padding(.trailing, 8).padding(.bottom, 4)
+        Text(p.1).font(.system(size: 20, weight: .heavy)).foregroundStyle(soft).fixedSize().padding(.trailing, 8).padding(.bottom, 4)
+        }
       }
     }
     .environment(\.layoutDirection, .leftToRight)

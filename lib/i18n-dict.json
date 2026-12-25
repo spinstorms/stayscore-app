@@ -56574,5 +56574,31 @@
   "fa": "همراه با رهگیری زنده پرواز است: تأخیر، تغییر گیت و نوار بار به‌صورت خودکار روی گوشی، ویجت‌ها و ساعت.",
   "zh-Hans": "随实时航班追踪附赠：延误、登机口变更和行李转盘自动显示在手机、小组件和手表上。",
   "ko": "실시간 항공편 추적에 포함됩니다. 지연, 게이트 변경, 수하물 벨트를 휴대폰, 위젯, 워치에서 자동으로 알려 줍니다."
+ },
+ "Live in the air on free messaging Wi-Fi": {
+  "es": "En directo en el aire con el wifi gratis para mensajes",
+  "pt-BR": "Ao vivo no ar com o Wi-Fi grátis para mensagens",
+  "fr": "En direct en vol avec le Wi-Fi gratuit pour les messages",
+  "de": "Live in der Luft mit dem kostenlosen Nachrichten-WLAN",
+  "it": "In diretta in volo con il Wi-Fi gratuito per i messaggi",
+  "ar": "مباشرة في الجو عبر واي فاي المراسلة المجاني",
+  "ja": "機内の無料メッセージ用Wi-Fiでライブ追跡",
+  "id": "Langsung di udara dengan Wi-Fi pesan gratis",
+  "fa": "زنده در آسمان با وای‌فای رایگان پیام‌رسانی",
+  "zh-Hans": "空中用免费消息 Wi-Fi 也能实时更新",
+  "ko": "기내 무료 메시지 Wi-Fi로 비행 중에도 실시간"
+ },
+ "Many airlines give you free Wi-Fi just for messages. That's enough to keep your Lock Screen up to date until you land. No paid Wi-Fi needed.": {
+  "es": "Muchas aerolíneas te dan wifi gratis solo para mensajes. Basta para mantener al día tu pantalla de bloqueo hasta aterrizar. No hace falta wifi de pago.",
+  "pt-BR": "Muitas companhias dão Wi-Fi grátis só para mensagens. Isso basta para manter sua Tela Bloqueada atualizada até o pouso. Sem precisar de Wi-Fi pago.",
+  "fr": "Beaucoup de compagnies offrent le Wi-Fi gratuit juste pour les messages. Ça suffit pour garder ton écran verrouillé à jour jusqu'à l'atterrissage. Pas besoin de Wi-Fi payant.",
+  "de": "Viele Airlines bieten kostenloses WLAN nur für Nachrichten. Das reicht, um deinen Sperrbildschirm bis zur Landung aktuell zu halten. Kein bezahltes WLAN nötig.",
+  "it": "Molte compagnie offrono Wi-Fi gratuito solo per i messaggi. Basta a tenere aggiornata la schermata di blocco fino all'atterraggio. Non serve il Wi-Fi a pagamento.",
+  "ar": "تقدم شركات طيران كثيرة واي فاي مجانيًا للرسائل فقط. وهذا يكفي لإبقاء شاشة القفل محدّثة حتى الهبوط. لا حاجة إلى واي فاي مدفوع.",
+  "ja": "多くの航空会社にはメッセージ専用の無料Wi-Fiがあります。それだけで、着陸までロック画面が最新に保たれます。有料Wi-Fiは不要です。",
+  "id": "Banyak maskapai memberi Wi-Fi gratis khusus pesan. Itu cukup untuk menjaga Layar Kunci tetap terbaru sampai mendarat. Tak perlu Wi-Fi berbayar.",
+  "fa": "بسیاری از شرکت‌های هواپیمایی وای‌فای رایگان فقط برای پیام می‌دهند. همین برای به‌روز ماندن صفحه قفل تا فرود کافی است. به وای‌فای پولی نیازی نیست.",
+  "zh-Hans": "许多航空公司提供仅限消息的免费 Wi-Fi。这就足以让锁屏在降落前一直保持更新，无需购买付费 Wi-Fi。",
+  "ko": "많은 항공사가 메시지 전용 무료 Wi-Fi를 제공합니다. 그것만으로 착륙할 때까지 잠금 화면이 최신 상태로 유지됩니다. 유료 Wi-Fi는 필요 없습니다."
  }
 }

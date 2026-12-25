@@ -27,3 +27,15 @@ export function plusIcon(s: { on: boolean; owned: boolean; products: PlusProduct
   if (s.owned || s.iconPreview) return 'open';
   return s.on && s.products.length ? 'locked' : 'hidden';
 }
+
+export type PlusPass = { pass: string; until: number };
+
+/** the server's answer ({ ok, pass, until }) or the saved copy of one; anything else is no pass */
+export function readPass(text: string | null): PlusPass | null {
+  try {
+    const j = JSON.parse(text || 'null');
+    return typeof j?.pass === 'string' && typeof j.until === 'number' && j.ok !== false ? { pass: j.pass, until: j.until } : null;
+  } catch {
+    return null;
+  }
+}

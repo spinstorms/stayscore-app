@@ -1091,21 +1091,15 @@ const DepartureBoard = React.memo(function DepartureBoard({ lines }: { lines: st
 /** the countries you flew to and from, as round flags */
 function FlagRow({ isos, onPick }: { isos: string[]; onPick?: (iso: string) => void }) {
   const { s } = useFS();
-  const shown = isos.slice(0, isos.length > 6 ? 5 : 6);
-  const more = isos.length - shown.length;
+  // every country's flag, on as many lines as it takes (Oliver 25 Dec: they stopped at five, then "+31")
   return (
-    <View style={s.flagRow}>
-      <View accessible={!onPick} accessibilityLabel={onPick ? undefined : isos.map(countryName).join(', ')} style={{ flexDirection: 'row', gap: 6 }}>
-        {shown.map((iso) => (
-          <Pressable key={iso} disabled={!onPick} onPress={() => { lightImpact(); onPick?.(iso); }} accessibilityRole={onPick ? 'button' : undefined} accessibilityLabel={t(countryName(iso))} hitSlop={{ top: 10, bottom: 10, left: 3, right: 3 }} style={s.flagRing}>
+    <View style={[s.flagRow, { alignItems: 'flex-end', gap: 12 }]}>
+      <View accessible={!onPick} accessibilityLabel={onPick ? undefined : isos.map(countryName).join(', ')} style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 6, rowGap: 8 }}>
+        {isos.map((iso) => (
+          <Pressable key={iso} disabled={!onPick} onPress={() => { lightImpact(); onPick?.(iso); }} accessibilityRole={onPick ? 'button' : undefined} accessibilityLabel={t(countryName(iso))} hitSlop={4} style={s.flagRing}>
             {FLAG_IMAGES[iso] ? <Image source={{ uri: FLAG_IMAGES[iso] }} style={{ width: 26, height: 26, borderRadius: 13 }} /> : <RawText allowFontScaling={false} style={{ fontSize: 18 }}>{flagEmoji(iso)}</RawText>}
           </Pressable>
         ))}
-        {more > 0 ? (
-          <View style={[s.flagRing, { backgroundColor: 'rgba(60,12,0,0.45)' }]}>
-            <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '800' }}>+{more}</Text>
-          </View>
-        ) : null}
       </View>
       <Text style={s.flagBrand}>StayOdds</Text>
     </View>

@@ -32,6 +32,15 @@ const WAYPOINTS: [number, number][] = [
   [34.5, 69.2], [31.5, 74.3], [28.6, 77.2], [22.6, 88.4], [16.8, 96.2], [43.2, 76.9], [43.8, 87.6], [40.0, 116.0],
   [47.9, 106.9], [30.0, 31.2], [24.7, 46.7], [21.5, 39.2], [23.6, 58.6], [25.2, 55.3], [19.0, 72.8], [37.9, 23.7],
   [60.2, 25.0], [61.2, -149.9], [72.0, -40.0], [80.0, 10.0], [86.0, 100.0], [64.0, -22.0], [35.0, 24.0], [26.0, 51.6],
+  // south from Finland and the Baltics, and across Poland, Hungary and Romania: without these Helsinki to Singapore
+  // went out to Iceland and back to get round Russia (Oliver 25 Dec, AY 131)
+  [57.2, 21.0], [54.0, 19.5], [52.2, 20.5], [47.5, 20.5], [44.4, 26.1], [59.4, 18.0],
+  // round North Korea, then the North Pacific below the Kurils to Alaska (Tokyo to New York went by way of Europe),
+  // and the Bering Strait way over the top
+  [36.6, 127.2], [37.2, 123.0], [37.3, 131.5], [41.5, 144.0], [45.5, 155.0], [51.0, 167.0], [54.0, -178.0], [57.0, -160.0],
+  [65.6, -168.9], [74.0, -170.0], [70.5, 18.0],
+  // the Gulf to Turkey and the Caucasus over Jordan and Cyprus
+  [30.3, 36.6], [34.0, 33.0], [36.9, 34.6],
 ];
 
 const R = Math.PI / 180;
@@ -139,7 +148,8 @@ export function smoothFlightPath(from: LL, to: LL): LL[] {
   const hops = flightRoute(from, to);
   const dense: LL[] = [hops[0]];
   for (let i = 1; i < hops.length; i++) {
-    const n = Math.max(1, Math.ceil(distKm(hops[i - 1], hops[i]) / 250));
+    // a bent route is cut into longer pieces, so the rounding below makes wide turns rather than a kink
+    const n = Math.max(1, Math.ceil(distKm(hops[i - 1], hops[i]) / (hops.length > 2 ? 700 : 250)));
     for (let k = 1; k <= n; k++) dense.push(alongGC(hops[i - 1], hops[i], k / n));
   }
   if (hops.length <= 2) {
