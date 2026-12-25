@@ -1,0 +1,16 @@
+name: iCloud for the StayOdds App ID (no build)
+on:
+  push:
+    paths: [scripts/asc-icloud.js, .github/workflows/asc-icloud.yml]
+permissions:
+  contents: read
+jobs:
+  icloud:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: node scripts/asc-icloud.js
+        env:
+          ASC_P8: ${{ secrets.EXPO_ASC_API_KEY_P8 }}
+          TURN_ON: "1"
