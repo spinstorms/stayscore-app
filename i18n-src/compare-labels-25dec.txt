@@ -1,0 +1,10 @@
+Town centre
+Centro de la ciudad|Centro da cidade|Centre-ville|Ortszentrum|Centro città|وسط المدينة|街の中心|Pusat kota|مرکز شهر|市中心|시내 중심
+Nearest beach
+Playa más cercana|Praia mais próxima|Plage la plus proche|Nächster Strand|Spiaggia più vicina|أقرب شاطئ|最寄りのビーチ|Pantai terdekat|نزدیک‌ترین ساحل|最近的海滩|가장 가까운 해변
+Worth seeing
+Merece la pena ver|Vale a visita|À voir|Sehenswert|Da vedere|يستحق الزيارة|見どころ|Layak dikunjungi|دیدنی|值得一看|가볼 만한 곳
+Flight from home
+Vuelo desde casa|Voo saindo de casa|Vol depuis chez vous|Flug von zu Hause|Volo da casa|الرحلة من بلدك|自宅からのフライト|Penerbangan dari rumah|پرواز از خانه|从家出发的航班|집에서 출발하는 항공편
+Room tip
+Consejo de habitación|Dica de quarto|Conseil chambre|Zimmertipp|Consiglio sulla camera|نصيحة الغرفة|部屋のヒント|Tips kamar|نکته اتاق|客房建议|객실 팁

@@ -858,3 +858,4 @@ Watch-outs and highlights on hotels we have not stayed at never read in the firs
 Reviewers' words never read as ours anywhere in the app: review notes and scores speak of "the reviewer", never "I" or "my"; a creator's own quote in quotation marks stays as said.
 The first-time welcome and What's new now start with hotels, Compare and live flights; connecting your AI comes near the end. It opens after the loading screen, never on top of it.
 Guide menu: Compare hotels and Live flights have their own rows, and the list scrolls and stays clear of the clock on a folded iPhone Duo. iPhone: the round menu button on Home no longer sits over the clock when the app opens.
+Around the hotel and the Compare map no longer list airports, stations, old countries or accidents as sights worth seeing. The Compare verdict only mentions guest scores when they agree with the winner.

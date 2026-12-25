@@ -36,7 +36,7 @@ const KEY = 'stayodds_compare_near_v4';
 type P = LatLng & { name: string; value: string; big: boolean };
 
 /** "Thongson Beach (Nudist Beach)": the name without what is in brackets */
-const tidyName = (n: unknown) => String(n || '').replace(/\s*\([^)]*\)\s*$/, '').replace(/\s+Municipality$/, '');
+const tidyName = (n: unknown) => String(n || '').replace(/(['\u2019])S\b/g, '$1s').replace(/\s*\([^)]*\)\s*$/, '').replace(/\s+Municipality$/, '');
 /** flats and hotels that the map has down as a beach */
 const NOT_A_BEACH = /\b(apartments?|estate|hotel|resort|villas?|residences?|condo\w*)\b/i;
 

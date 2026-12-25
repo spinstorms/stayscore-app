@@ -184,7 +184,7 @@ export function verdictFor(list: CardFacts[]): Verdict {
     const margin = (top.score as number) - (second.score as number);
     out.title = list.length === 2 ? `${top.name} wins, ${top.score}% to ${second.score}%` : `${top.name} comes out on top at ${top.score}%`;
     const why: string[] = [];
-    if (top.guest100 != null && second.guest100 != null && top.guest100 !== second.guest100) {
+    if (top.guest100 != null && second.guest100 != null && top.guest100 > second.guest100) {
       const a = top.g[0];
       const b = second.g[0];
       if (a && b && a[0] === b[0]) why.push(`guests on ${srcName(a[0])} rate it ${fmtRating(a[1], a[2])} against ${fmtRating(b[1], b[2])}`);

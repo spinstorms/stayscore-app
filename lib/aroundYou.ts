@@ -30,7 +30,10 @@ const CACHE_KEY = 'stayodds_around_you_v2';
 const TTL = 6 * 3600 * 1000;
 
 // not things to visit: people, companies, schools, sports clubs, transport, admin areas
-const SKIP = /\b(company|corporation|school|college|university|football|club|politician|businessman|airline|railway station|bus station|disambiguation|municipality|constituency|electoral|road|street|highway|motorway|hospital|bank|band|album|song|ship|aircraft|census|region|county|district|capital region|province|parish|shopping (mall|centre|center)|mall)\b/i;
+const SKIP = /\b(company|corporation|school|college|university|football|club|politician|businessman|airline|railway station|bus station|disambiguation|municipality|constituency|electoral|road|street|highway|motorway|hospital|bank|band|album|song|ship|aircraft|census|region|county|district|capital region|province|parish|shopping (mall|centre|center)|mall|m[eé]tro station|subway station|transit station|mrt station|tram stop|station in|accident|crash|incident|massacre|attack|government of|ministry|embassy|former (country|state|empire)|airport|airfield|air base|(18|19|20)\d\d\s?[–-]\s?(18|19|20)\d\d)\b/i;
+
+// the town itself is not a sight ("City in Thailand"), but "Museum in New York City" is
+const PLACE = /^(the )?(\w+ )?(city|town|village|commune|settlement|island country|country) (in|of|on)\b/i;
 
 /** The trip hotel the phone is near (within 30 km), and where the phone is. */
 export async function whereOnTrip(trips: TripCollection[], hotels: Hotel[], fresh = false): Promise<{ here: LatLng; stay: Hotel } | null> {
@@ -74,7 +77,7 @@ export async function placesAround(here: LatLng, limit = 12): Promise<AroundPlac
     const j = await r.json();
     const pages: any[] = Object.values(j?.query?.pages ?? {});
     const list: AroundPlace[] = pages
-      .filter((p) => p?.thumbnail?.source && p?.coordinates?.[0] && !SKIP.test(`${p.description ?? ''} ${p.title ?? ''}`) && !LODGING.test(`${p.description ?? ''} ${p.title ?? ''}`))
+      .filter((p) => p?.thumbnail?.source && p?.coordinates?.[0] && !SKIP.test(`${p.description ?? ''} ${p.title ?? ''}`) && !PLACE.test(p.description ?? '') && !LODGING.test(`${p.description ?? ''} ${p.title ?? ''}`))
       .map((p) => {
         const lat = p.coordinates[0].lat, lng = p.coordinates[0].lon;
         return {
