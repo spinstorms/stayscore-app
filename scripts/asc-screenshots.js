@@ -5,6 +5,7 @@
 // version: { "mode": "version", "version": "1.3.1", "build": "43", "text": "store/release-1.3.1-en.json", "textLocales": ["en-GB","en-US"],
 //   "sets": { "APP_IPHONE_67": "promo-artwork/final-v10/iphone-6.9" }, "setLocales": ["en-US"] }
 //   "textDir": "store/i18n-1.3.1" writes <locale>.json to each language.
+//   "titles": "store/next-titles.json", "reviewNotes": "store/review-notes.txt", "releaseType": "AFTER_APPROVAL" (each optional)
 //   creates the version if missing (Apple copies the last version's text and screenshots), attaches the build, writes the text to the
 //   listed locales, replaces the listed screenshot sets in setLocales. It never submits for review.
 // ASC_CONFIG=<file> runs with another config (for local runs, so the workflow on push stays on "status").
@@ -66,6 +67,29 @@ async function fillSet(set, type, dir, locale) {
   await api('PATCH', `/v1/appScreenshotSets/${set.id}/relationships/appScreenshots`, { data: ids.map((id) => ({ type: 'appScreenshots', id })) });
 }
 
+// The app name and subtitle of the version being prepared (cfg.titles: { titles: { <locale>: { title, subtitle } } }), the notes
+// for App Review (cfg.reviewNotes: a text file; the contact stays as it is) and release straight after approval.
+const LIVE = ['READY_FOR_SALE', 'READY_FOR_DISTRIBUTION', 'REPLACED_WITH_NEW_VERSION'];
+async function writeTitles(app, file) {
+  const { titles } = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const infos = (await api('GET', `/v1/apps/${app.id}/appInfos`)).data;
+  const inf = infos.find((x) => !LIVE.includes(x.attributes.appStoreState || x.attributes.state));
+  if (!inf) throw new Error('no editable app info for the titles');
+  const have = (await api('GET', `/v1/appInfos/${inf.id}/appInfoLocalizations`)).data;
+  for (const l of have) {
+    const x = titles[l.attributes.locale];
+    if (!x) { console.log('NO TITLE FOR', l.attributes.locale); continue; }
+    const a = (await api('PATCH', `/v1/appInfoLocalizations/${l.id}`, { data: { type: 'appInfoLocalizations', id: l.id, attributes: { name: x.title, subtitle: x.subtitle } } })).data.attributes;
+    console.log(`title ${l.attributes.locale}: "${a.name}" / "${a.subtitle}" ${a.name === x.title && a.subtitle === x.subtitle ? 'ok' : 'DIFFERENT'}`);
+  }
+}
+async function writeReview(v, file) {
+  const d = (await api('GET', `/v1/appStoreVersions/${v.id}/appStoreReviewDetail`)).data;
+  if (!d) throw new Error('no review contact on this version');
+  const a = (await api('PATCH', `/v1/appStoreReviewDetails/${d.id}`, { data: { type: 'appStoreReviewDetails', id: d.id, attributes: { notes: fs.readFileSync(file, 'utf8').trim() } } })).data.attributes;
+  console.log(`review notes ${String(a.notes || '').length} characters, contact ${a.contactEmail && a.contactPhone && a.contactFirstName ? 'complete' : 'INCOMPLETE'}, sign-in needed ${a.demoAccountRequired}`);
+}
+
 async function main() {
   const app = (await api('GET', `/v1/apps?filter[bundleId]=${BUNDLE}`)).data[0];
   console.log('app', app.id, app.attributes.name);
@@ -81,7 +105,9 @@ async function main() {
     }
     for (const v of vers.slice(0, cfg.versions || 1)) {
       const b = (await api('GET', `/v1/appStoreVersions/${v.id}/build`).catch(() => ({}))).data;
-      console.log(`== ${v.attributes.versionString} state=${v.attributes.appStoreState} build=${b?.attributes?.version || 'none'}`);
+      console.log(`== ${v.attributes.versionString} state=${v.attributes.appStoreState} build=${b?.attributes?.version || 'none'} release=${v.attributes.releaseType}`);
+      const rd = (await api('GET', `/v1/appStoreVersions/${v.id}/appStoreReviewDetail`).catch(() => ({}))).data?.attributes;
+      console.log(`review notes: ${rd?.notes || 'none'}`);
       const locs = (await api('GET', `/v1/appStoreVersions/${v.id}/appStoreVersionLocalizations`)).data;
       for (const l of locs) {
         const a = l.attributes;
@@ -218,6 +244,12 @@ async function main() {
     } else console.log('no build attached');
     const locs = (await api('GET', `/v1/appStoreVersions/${v.id}/appStoreVersionLocalizations`)).data;
     console.log('locales', locs.map((l) => l.attributes.locale).join(' '));
+    if (cfg.releaseType) {
+      const a = (await api('PATCH', `/v1/appStoreVersions/${v.id}`, { data: { type: 'appStoreVersions', id: v.id, attributes: { releaseType: cfg.releaseType } } })).data.attributes;
+      console.log('release', a.releaseType);
+    }
+    if (cfg.titles) await writeTitles(app, cfg.titles);
+    if (cfg.reviewNotes) await writeReview(v, cfg.reviewNotes);
     if (cfg.text) {
       const text = JSON.parse(fs.readFileSync(cfg.text, 'utf8'));
       for (const l of locs.filter((x) => (cfg.textLocales || []).includes(x.attributes.locale))) {
