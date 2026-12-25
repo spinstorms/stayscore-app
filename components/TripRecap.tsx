@@ -106,7 +106,7 @@ interface RecapFlight {
   from?: string;
   to?: string;
   km: number | null;
-  logo?: { src: number; ratio: number };
+  logo?: { src: number | { uri: string }; ratio: number };
 }
 
 export interface RecapData {

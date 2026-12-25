@@ -305,6 +305,8 @@ async function airlineLogoPng(code?: string | null): Promise<string | undefined>
   const c = (code || '').trim().toUpperCase().slice(0, 2);
   const a = c ? AIRLINE_LOGO_ASSETS[c] : undefined;
   if (!a) return undefined;
+  // the small logos are already text inside the app
+  if (typeof a.src !== 'number') return a.src.uri.split(',')[1];
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { Asset } = require('expo-asset');

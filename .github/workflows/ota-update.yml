@@ -31,6 +31,9 @@ jobs:
       - run: npm ci
       - name: Type check (an OTA with a type error never ships)
         run: npx tsc --noEmit
+
+      - name: Picture count (Expo refuses more than 1,000 in one update)
+        run: python3 scripts/check-asset-count.py
       - name: Versions to publish to (newest first)
         id: versions
         run: |
