@@ -58381,5 +58381,44 @@
   "fa": "روز استرالیا",
   "zh-Hans": "澳大利亚国庆日",
   "ko": "호주의 날"
+ },
+ "Sunset flight": {
+  "es": "Vuelo al atardecer",
+  "pt-BR": "Voo ao pôr do sol",
+  "fr": "Vol au coucher du soleil",
+  "de": "Flug im Sonnenuntergang",
+  "it": "Volo al tramonto",
+  "ar": "رحلة عند الغروب",
+  "ja": "夕焼けフライト",
+  "id": "Penerbangan senja",
+  "fa": "پرواز غروب",
+  "zh-Hans": "日落航班",
+  "ko": "노을 비행"
+ },
+ "Night flight": {
+  "es": "Vuelo nocturno",
+  "pt-BR": "Voo noturno",
+  "fr": "Vol de nuit",
+  "de": "Nachtflug",
+  "it": "Volo notturno",
+  "ar": "رحلة ليلية",
+  "ja": "夜のフライト",
+  "id": "Penerbangan malam",
+  "fa": "پرواز شب",
+  "zh-Hans": "夜间航班",
+  "ko": "야간 비행"
+ },
+ "Day flight": {
+  "es": "Vuelo de día",
+  "pt-BR": "Voo diurno",
+  "fr": "Vol de jour",
+  "de": "Tagflug",
+  "it": "Volo diurno",
+  "ar": "رحلة نهارية",
+  "ja": "昼のフライト",
+  "id": "Penerbangan siang",
+  "fa": "پرواز روز",
+  "zh-Hans": "日间航班",
+  "ko": "주간 비행"
  }
 }

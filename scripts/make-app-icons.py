@@ -2,9 +2,10 @@
 """The app icons people can swap between (Oliver, 25 Dec 2026). Every one keeps the StayOdds key, redrawn in its own scene.
 
 Writes assets/app-icons/<name>.png (1024, the iPhone icon), small/<name>.png (264, for the picker in Settings) and
-<name>-fg.png / <name>-bg.png (Android's two layers). Run: python3 scripts/make-app-icons.py (needs Pillow).
+<name>-fg.png / <name>-bg.png (Android's two layers). Run: python3 scripts/make-app-icons.py [names] (needs Pillow).
 """
 import math
+import sys
 from pathlib import Path
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
@@ -472,8 +473,117 @@ def newyork(im):
     return im
 
 
+# ---------- the three flight icons, a plane and no key (Oliver, 25 Dec 2026): sunset, night, day ----------
+PX, PY, PS = 548, 436, 3.35
+
+
+def on_plane(x, y):
+    """a point on the plane (nose up, 100 = nose to middle) on the 1024 grid, turned 45"""
+    a = math.radians(45)
+    return PX + (x * math.cos(a) - y * math.sin(a)) * PS, PY + (x * math.sin(a) + y * math.cos(a)) * PS
+
+
+def clear():
+    return Image.new('RGBA', (W, W), (0, 0, 0, 0))
+
+
+def haze(im, alpha, c):
+    """lays a soft shape down in one flat colour, so its edges never go muddy"""
+    b = Image.new('RGBA', (W, W), hexc(c) + (0,))
+    b.putalpha(alpha)
+    im.alpha_composite(b)
+
+
+def cloud_row(im, c, dy=0, flip=False):
+    l = clear()
+    d = ImageDraw.Draw(l)
+    for x, y, r in ((60, 960, 150), (230, 1000, 170), (430, 1015, 140), (620, 1040, 170), (820, 1000, 150), (990, 960, 170)):
+        circle(d, N - x if flip else x, y + dy, r, fill=hexc(c) + (255,))
+    im.alpha_composite(l)
+
+
+def trail(im, c, a):
+    """widens and fades away from the tail"""
+    l = clear()
+    ImageDraw.Draw(l).polygon([(x * K, y * K) for x, y in (on_plane(*p) for p in ((-9, 84), (9, 84), (30, 330), (-30, 330)))], fill=hexc(c) + (255,))
+    (x0, y0), (x1, y1) = on_plane(0, 84), on_plane(0, 250)
+    n = 128
+    f = Image.new('L', (n, n))
+    px = f.load()
+    length = (x1 - x0) ** 2 + (y1 - y0) ** 2
+    for j in range(n):
+        for i in range(n):
+            t = ((i * 8 - x0) * (x1 - x0) + (j * 8 - y0) * (y1 - y0)) / length
+            px[i, j] = round(a * max(0, min(1, 1 - t * 0.75)))
+    l.putalpha(ImageChops.multiply(l.getchannel('A'), f.resize((W, W), Image.BICUBIC)))
+    im.alpha_composite(l)
+
+
+def big_plane(c):
+    l = clear()
+    plane(ImageDraw.Draw(l), PX, PY, PS, c, 45)
+    # corners just softened, as the plane is the hero
+    a = l.getchannel('A').filter(ImageFilter.GaussianBlur(5 * K)).point(lambda v: max(0, min(255, (v - 118) * 12)))
+    o = Image.new('RGBA', (W, W), hexc(c) + (255,))
+    o.putalpha(a)
+    return o
+
+
+def lamp(im, x, y, r, c, core):
+    g = Image.new('L', (W, W), 0)
+    ImageDraw.Draw(g).ellipse([(x - r) * K, (y - r) * K, (x + r) * K, (y + r) * K], fill=235)
+    haze(im, g.resize((512, 512)).filter(ImageFilter.GaussianBlur(r * 0.21)).resize((W, W), Image.BICUBIC), c)
+    d = ImageDraw.Draw(im)
+    circle(d, x, y, core * 1.7, fill=hexc(c) + (255,))
+    circle(d, x, y, core * 0.8, fill=(255, 255, 255, 255))
+
+
+def day_flight():
+    im = sky([(0, '#1767C2'), (0.6, '#5DB4F0'), (1, '#BFE4FB')]).convert('RGBA')
+    trail(im, '#FFFFFF', 150)
+    cloud_row(im, '#EAF6FF')
+    p = big_plane('#FFFFFF')
+    return im, p, p, 60
+
+
+def night_flight():
+    im = sky([(0, '#070C26'), (0.55, '#18235A'), (1, '#3C4C93')]).convert('RGBA')
+    d = ImageDraw.Draw(im)
+    for x, y, r in ((120, 130, 7), (250, 70, 4), (330, 190, 5.5), (95, 330, 4.5), (210, 430, 6.5), (70, 560, 5), (480, 90, 4), (905, 455, 6), (960, 300, 4), (850, 620, 5), (955, 700, 4), (600, 745, 4.5), (170, 650, 4), (700, 60, 5), (945, 90, 6.5), (410, 300, 3.5), (770, 730, 3.5)):
+        circle(d, x, y, r, fill=(255, 246, 222, 255))
+    trail(im, '#C9D6FF', 105)
+    cloud_row(im, '#5C6DB4', -26, True)
+    cloud_row(im, '#8C9BD6', 18)
+    p = big_plane('#EEF2FF')
+    lit = p.copy()
+    # as on a real plane: red on the left wing, green on the right, white at the tail
+    for x, y, r, c, core in ((-90, 33, 46, '#FF3B3B', 10), (90, 33, 46, '#2BE07A', 10), (0, 84, 40, '#FFFFFF', 8), (0, -92, 30, '#FFE9A8', 6)):
+        lamp(lit, *on_plane(x, y), r, c, core)
+    d = ImageDraw.Draw(lit)
+    for y in range(-60, 50, 14):
+        for x in (-6.5, 6.5):
+            circle(d, *on_plane(x, y), 4.6, fill=hexc('#FFC24D') + (255,))
+    return im, lit, p, 110
+
+
+def sunset_flight():
+    im = sky([(0, '#43277F'), (0.3, '#B23F86'), (0.58, '#FF6F5B'), (0.82, '#FFB257'), (1, '#FFD98A')]).convert('RGBA')
+    g = Image.new('L', (W, W), 0)
+    circle(ImageDraw.Draw(g), 400, 690, 330, fill=190)
+    haze(im, g.resize((512, 512)).filter(ImageFilter.GaussianBlur(50)).resize((W, W), Image.BICUBIC), '#FFC27A')
+    circle(ImageDraw.Draw(im), 400, 720, 215, fill=hexc('#FFE3A0') + (255,))
+    trail(im, '#FFF3E2', 165)
+    cloud_row(im, '#E8698A', -34, True)
+    cloud_row(im, '#FFC9B8', 14)
+    p = big_plane('#FFFFFF')
+    return im, p, p, 75
+
+
 ICONS = {
-    # name: (background, key)
+    # name: (background, key), and for the flight icons what casts the shadow and how dark it is
+    'sunsetflight': sunset_flight,
+    'nightflight': night_flight,
+    'dayflight': day_flight,
     'night': lambda: (stars(sky([(0, '#0B1233'), (1, '#26305F')]), [(690, 150, 7), (820, 270, 4.5), (900, 130, 5), (760, 420, 4), (905, 470, 6), (150, 690, 5.5), (270, 800, 4), (120, 880, 6.5), (420, 880, 4.5), (110, 130, 4.5), (560, 90, 4)]),
                       key('#F4ECD6', '#F0DFB4', moon)),
     'runway': lambda: (jet(sky([(0, '#1767C2'), (0.6, '#5DB4F0'), (1, '#BFE4FB')])), key('#FFFFFF', '#FF7A3D')),
@@ -494,12 +604,16 @@ def main():
     small = Image.open(ROOT / 'assets' / 'images' / 'icon.png').convert('RGB')
     (OUT / 'small').mkdir(exist_ok=True)
     small.resize((264, 264), Image.LANCZOS).save(OUT / 'small' / 'classic.png', optimize=True)
+    only = sys.argv[1:]
     for name, make in ICONS.items():
-        bg, k = make()
+        if only and name not in only:
+            continue
+        bg, k, *cast = make()
+        caster, dark = cast or (k, 70)
         bg = bg.convert('RGB')
         # a soft shadow lifts the key off its scene
         sh = Image.new('RGBA', (W, W), (0, 0, 0, 0))
-        sh.putalpha(k.getchannel('A').point(lambda v: v * 70 // 255))
+        sh.putalpha(caster.getchannel('A').point(lambda v: v * dark // 255))
         sh = ImageChops.offset(sh, 0, 12 * K).filter(ImageFilter.GaussianBlur(16 * K))
         full = bg.convert('RGBA')
         full.alpha_composite(sh)

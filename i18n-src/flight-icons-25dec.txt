@@ -1,0 +1,6 @@
+Sunset flight
+Vuelo al atardecer|Voo ao pôr do sol|Vol au coucher du soleil|Flug im Sonnenuntergang|Volo al tramonto|رحلة عند الغروب|夕焼けフライト|Penerbangan senja|پرواز غروب|日落航班|노을 비행
+Night flight
+Vuelo nocturno|Voo noturno|Vol de nuit|Nachtflug|Volo notturno|رحلة ليلية|夜のフライト|Penerbangan malam|پرواز شب|夜间航班|야간 비행
+Day flight
+Vuelo de día|Voo diurno|Vol de jour|Tagflug|Volo diurno|رحلة نهارية|昼のフライト|Penerbangan siang|پرواز روز|日间航班|주간 비행

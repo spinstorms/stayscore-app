@@ -6,7 +6,7 @@ import android.content.pm.PackageManager
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 
-private val ICONS = listOf("classic", "black", "night", "runway", "fuji", "maldives", "bali", "bangkok", "borabora", "iceland", "london", "newyork")
+private val ICONS = listOf("classic", "black", "night", "runway", "sunsetflight", "nightflight", "dayflight", "fuji", "maldives", "bali", "bangkok", "borabora", "iceland", "london", "newyork")
 
 /**
  * The app's icon on the Home Screen (lib/appIcon.ts). Android shows one icon per launcher entry, so each icon has its

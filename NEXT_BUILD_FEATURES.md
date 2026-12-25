@@ -1,13 +1,13 @@
 # StayOdds: every feature waiting for the next build
 
-Made by `scripts/features-list.py` on 25 Dec 2026, 16:41 UTC from `scripts/verify-next-build.py`.
+Made by `scripts/features-list.py` on 25 Dec 2026, 20:41 UTC from `scripts/verify-next-build.py`.
 ✓ = the code is in this repo (checked now). Nothing here is built until Oliver says go; run the check before any build.
 Already built? = checked against the code of the latest builds (iPhone 1.3.9 on the App Store, Android 1.3.9 (20) in closed testing, both from 17f8b2f). Items marked ✓ there are in people's hands already and must not be redone; only **new** items (and any ✗) are for the next build.
 Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.md under the same number.
 
-**235 of 235 ready**
+**236 of 236 ready**
 
-## For the next build (102)
+## For the next build (103)
 
 - **N136** ✓ code written · iPhone: Live Activity header with no flight number saved shows just the route ("KEF → LHR"), not "· KEF → LHR" (Oliver 13 Dec, BA803 home from Reykjavik)
 - **N137** ✓ code written · iPhone: Live Activity push-to-start (iOS 17.2+): the flight card appears on the Lock Screen by itself on the travel day without opening StayOdds, like Flighty. The app sends its pushToStartToken to Supabase (live-activity-push stores it per device); a scheduled run sends an ActivityKit "start" push about 12 h before departure (and a fresh one for the second half of flights over Apple's 8 h limit), then the normal update pushes take over. Oliver 13 Dec: next build, not urgent
@@ -111,6 +111,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 - **N235** ✓ code written · iPhone + Android: 1.7.1 fixes: true photo and camera reasons in 12 languages, barcode reader fetched with the Android app, the icon right after a restore, a second shared flight starts afresh, no detours to countries on the avoid list, no wait on plane Wi-Fi
 - **N236** ✓ code written · iPhone: Passport on all your Apple devices through your own iCloud, never our server (Oliver 25 Dec): past flights and photo trips; the App ID needs iCloud switched on first
 - **N237** ✓ code written · Both: Location and calendar pop-ups say what is true, in 12 languages: StayOdds never saves your location on its servers (Oliver 25 Dec)
+- **N238** ✓ code written · Android: Three flight icons with a plane and no key: Sunset flight (first), Night flight, Day flight. Free, in Settings (Oliver 25 Dec). Build as 1.7.3 or later: the picker offers them from that version
 
 ## Every item, with what is already built
 
@@ -351,6 +352,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N235 | 1.7.1 fixes: true photo and camera reasons in 12 languages, barcode reader fetched with the Android app, the icon right after a restore, a second shared flight starts afresh, no detours to countries on the avoid list, no wait on plane Wi-Fi | iPhone + Android | ✓ | **new** |
 | N236 | Passport on all your Apple devices through your own iCloud, never our server (Oliver 25 Dec): past flights and photo trips; the App ID needs iCloud switched on first | iPhone | ✓ | **new** |
 | N237 | Location and calendar pop-ups say what is true, in 12 languages: StayOdds never saves your location on its servers (Oliver 25 Dec) | Both | ✓ | **new** |
+| N238 | Three flight icons with a plane and no key: Sunset flight (first), Night flight, Day flight. Free, in Settings (Oliver 25 Dec). Build as 1.7.3 or later: the picker offers them from that version | Android | ✓ | **new for Android** |
 
 ## Already on phones by update (switch fully on with the build where noted)
 
