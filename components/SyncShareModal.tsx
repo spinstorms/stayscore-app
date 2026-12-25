@@ -154,6 +154,7 @@ export function SyncShareModal({
                   ? t('Your trips and saved hotels follow you. Your iPad and other iPhones join automatically through iCloud Keychain.')
                   : t('Your trips and saved hotels follow you to your other phones and tablets.')}
                 {passportUsesCloud() ? ` ${t('Your past flights and photo trips sync through your own iCloud, not our server.')}` : ''}
+                {` ${t('To take your Passport between iPhone and Android, use Move your Passport in Flights.')}`}
               </Text>
               <Text style={[styles.small, { color: colors.inkSecondary }]}>
                 {status.busy

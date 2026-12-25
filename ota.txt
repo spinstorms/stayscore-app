@@ -881,3 +881,4 @@ Hotel pages: every score now comes first, above the things to know and the price
 Hotel pages: the look at the entrance (Look Around, Street View) is now the first thing under the photos. VIP prices now show for about 140 more hotels, including nearly all of Belmond
 2026-12-25 22:40 all 15 app icons open to everyone, three to a row
 2026-12-25 23:00 Import bookings: the keyboard no longer covers the box; on Android a booking shared from Gmail opens even with Trips already open, and flight dates are no longer cut on an open Fold
+2026-12-26 00:00 Move your Passport between iPhone and Android with a file you save yourself; My Flights counts days like the trip card

@@ -20,7 +20,7 @@ export interface FileFlight {
   lateMin?: number;
 }
 export interface FlightFile {
-  app: 'Flighty' | 'myFlightradar24' | 'OpenFlights' | 'file';
+  app: 'Flighty' | 'myFlightradar24' | 'OpenFlights' | 'file' | 'phone';
   flights: FileFlight[];
   /** rows left out: cancelled, or no airports or date we can read */
   cancelled: number;

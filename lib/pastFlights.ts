@@ -74,7 +74,8 @@ export async function addPastFlights(flights: (FileFlight | TransportLeg)[], sou
       continue;
     }
     at.set(id, list.length);
-    list.push({ ...clean, mode: 'flight', id, source });
+    // a flight carried over from your other phone still knows which app it first came from
+    list.push({ ...clean, mode: 'flight', id, source: clean.source || source });
     added++;
   }
   await save(list);

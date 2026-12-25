@@ -28,6 +28,7 @@ import { FLIGHT_COLORS, flightStatusColor } from '../lib/flightColors';
 import { applyLiveTimes, cachedLiveFlight, flightPlusKey, heldOnGroundByData, fetchRouteFlights, routeMissText, useLiveFlight, type LiveFlight, type RouteFlight } from '../lib/flightStatus';
 import { awayFromHome, legTimes, useHomeTimeZone, type LegTimes } from '../lib/homeTime';
 import { readFlightLink, type FlightLink } from '../lib/flightLink';
+import { calendarDaysUntil } from '../lib/countdown';
 import { lightImpact } from '../lib/haptics';
 import { buildPointsMapLayout } from '../lib/staticRouteMap';
 import { Text } from '../lib/TText';
@@ -926,8 +927,8 @@ function until(f: FlightItem, now: number, stage: Stage): { n: string; unit: str
   const m = Math.max(0, Math.round((f.dep - now) / MIN));
   if (m < 60) return { n: String(m), unit: 'MIN' };
   if (m < 48 * 60) return { n: String(Math.floor(m / 60)), unit: Math.floor(m / 60) === 1 ? 'HOUR' : 'HOURS' };
-  const d = Math.floor(m / 1440);
-  return { n: String(d), unit: 'DAYS' };
+  // calendar days, like the trip card and Home (25 Dec: a flight on the 28th said 2 days here and 3 there)
+  return { n: String(calendarDaysUntil(f.leg.date) ?? Math.floor(m / 1440)), unit: 'DAYS' };
 }
 
 export function FlightRow({ f, now, selected, onPress }: { f: FlightItem; now: number; selected: boolean; onPress: () => void }) {
@@ -2322,6 +2323,7 @@ export default function FlightsScreen({ openCarrier, openDate, openTab, openHist
   }, [openTab]);
 
   const [history, setHistory] = useState(false);
+  const [moving, setMoving] = useState(false);
   // forget the file once it is dealt with, so opening the same one again works
   const closeHistory = () => {
     setHistory(false);
@@ -2503,13 +2505,27 @@ export default function FlightsScreen({ openCarrier, openDate, openTab, openHist
   };
 
   const historyBar = (
-    <PressableBounce scaleTo={0.97} onPress={() => { lightImpact(); setHistory(true); }} accessibilityRole="button" accessibilityLabel={t('Bring your flights from Flighty or another app')} style={({ pressed }) => [s.addBar, { marginTop: 16, borderBottomWidth: 0 }, pressed && { opacity: 0.8 }]}>
+    <PressableBounce scaleTo={0.97} onPress={() => { lightImpact(); setMoving(false); setHistory(true); }} accessibilityRole="button" accessibilityLabel={t('Bring your flights from Flighty or another app')} style={({ pressed }) => [s.addBar, { marginTop: 16, borderBottomWidth: 0 }, pressed && { opacity: 0.8 }]}>
       <View style={[s.addPlus, { backgroundColor: '#3B6CF0' }]}>
         <Ionicons name="cloud-download-outline" size={18} color="#FFFFFF" />
       </View>
       <View style={{ flex: 1 }}>
         <Text style={[s.addTitle, { color: p.INK }]}>{t('Bring your past flights')}</Text>
         <Text style={s.small} numberOfLines={2}>{t('From Flighty, myFlightradar24 or OpenFlights')}</Text>
+      </View>
+      <Ionicons name="chevron-forward" size={18} color={p.SUB} />
+    </PressableBounce>
+  );
+
+  // the Passport on another phone: iCloud does it between Apple devices, this does it between any two (Oliver 26 Dec)
+  const moveBar = (
+    <PressableBounce scaleTo={0.97} onPress={() => { lightImpact(); setMoving(true); setHistory(true); }} accessibilityRole="button" accessibilityLabel={t('Move your Passport')} style={({ pressed }) => [s.addBar, { marginTop: 4, borderBottomWidth: 0 }, pressed && { opacity: 0.8 }]}>
+      <View style={[s.addPlus, { backgroundColor: '#0F766E' }]}>
+        <Ionicons name="phone-portrait-outline" size={18} color="#FFFFFF" />
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={[s.addTitle, { color: p.INK }]}>{t('Move your Passport')}</Text>
+        <Text style={s.small} numberOfLines={2}>{t('To another phone, iPhone or Android')}</Text>
       </View>
       <Ionicons name="chevron-forward" size={18} color={p.SUB} />
     </PressableBounce>
@@ -2553,6 +2569,7 @@ export default function FlightsScreen({ openCarrier, openDate, openTab, openHist
       <HotelPassport year={year} />
       <PassportCountries open={country} setOpen={setCountry} list={list} year={year} now={now} homeZone={home} onOpen={(k) => { setPick(k); setTab('flights'); if (!WEB) showCard(true); }} />
       {!WEB && tab === 'passport' ? historyBar : null}
+      {!WEB && tab === 'passport' ? moveBar : null}
       {!WEB && tab === 'passport' ? <PhotoTripsRow home={homeIso(list, home)} /> : null}
       {!WEB && tab === 'passport' ? <PassportExpiry list={list} home={homeIso(list, home)} now={now} /> : null}
       <LongestFlights list={list} year={year} onOpen={(k) => { setPick(k); setTab('flights'); if (!WEB) { showCard(true); } }} />
@@ -2560,6 +2577,7 @@ export default function FlightsScreen({ openCarrier, openDate, openTab, openHist
   ) : !WEB && tab === 'passport' ? (
     <View style={{ gap: 12, marginTop: 4 }}>
       {historyBar}
+      {moveBar}
       <PhotoTripsRow home={null} />
       <HotelPassport year="all" />
       <PassportCountries open={country} setOpen={setCountry} list={list} year="all" now={now} homeZone={home} onOpen={() => undefined} />
@@ -2586,6 +2604,8 @@ export default function FlightsScreen({ openCarrier, openDate, openTab, openHist
     <>
       <FlightHistorySheet
         visible={history}
+        move={moving && !openHistory}
+        flown={flights}
         uri={openHistory}
         onClose={closeHistory}
         onAdded={() => {
