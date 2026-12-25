@@ -38,7 +38,8 @@ export interface WidgetWindowSeat {
   short: string;
   /** "Your seat 14A is on this side." or "Window seats are A." */
   seat?: string;
-  see: { kind: 'sunset' | 'sunrise' | 'sight'; name: string; time: string }[];
+  /** 1.7.2 draws 'shade' and 'night'; older widgets get the nearest picture they have */
+  see: { kind: 'sunset' | 'sunrise' | 'sight' | 'shade' | 'night'; name: string; time: string }[];
   arrMs: number;
   carrier: string;
   date: string;
@@ -100,11 +101,11 @@ export async function passportFor(homeZone: string): Promise<WidgetPassport | nu
   };
 }
 
-/** the next flight (of your own; else none) that has something to see from the window */
+/** your next flight and the side to sit on; a flight that is dark all the way says either side is fine */
 export async function windowSeatFor(homeZone: string): Promise<WidgetWindowSeat | null> {
   if (!atLeastVersion(1, 7, 0)) return null;
   const fs = require('../components/FlightsScreen') as typeof import('../components/FlightsScreen');
-  const { pickForFlight, sightName, sightTime } = require('./flightWindow') as typeof import('./flightWindow');
+  const { darkAllTheWay, pickForFlight, sightName, sightTime } = require('./flightWindow') as typeof import('./flightWindow');
   const { seatSide, windowLetter } = require('./windowSeat') as typeof import('./windowSeat');
   const { flightLogoKeys } = require('./aircraft') as typeof import('./aircraft');
   const { AIRLINE_LOGO_ASSETS } = require('./airlineLogoAssets') as typeof import('./airlineLogoAssets');
@@ -116,21 +117,22 @@ export async function windowSeatFor(homeZone: string): Promise<WidgetWindowSeat 
     const from = f.leg.fromCode?.toUpperCase();
     const to = f.leg.toCode?.toUpperCase();
     const pick = pickForFlight(from, to, f.dep, f.arr);
-    if (!pick || !from || !to) continue;
-    const left = pick.side === 'left';
+    if (!from || !to || (!pick && !darkAllTheWay(from, to, f.dep, f.arr))) continue;
+    const left = pick?.side !== 'right';
     const mine = seatSide(f.leg.seat, f.leg.aircraft);
-    const letter = windowLetter(pick.side, f.leg.aircraft);
+    const letter = pick ? windowLetter(pick.side, f.leg.aircraft) : '';
+    const knows = atLeastVersion(1, 7, 2);
     const carrier = (f.leg.carrier || '').toUpperCase();
     return {
       flight: carrier.replace(/^([A-Z0-9]{2})\s?(\d)/, '$1 $2'),
       airlineLogoKey: carrier ? flightLogoKeys(carrier, null, (c) => !!AIRLINE_LOGO_ASSETS[c]).airlineLogoKey : undefined,
       from, to,
       regionKey: airportRegionKey(to),
-      side: pick.side,
-      title: left ? t('Sit on the left') : t('Sit on the right'),
-      short: left ? t('Left') : t('Right'),
-      seat: mine ? (mine === pick.side ? t('Your seat {seat} is on this side.', { seat: f.leg.seat! }) : t('Your seat {seat} is on the other side.', { seat: f.leg.seat! })) : letter ? t('Window seats are {letter}.', { letter }) : undefined,
-      see: pick.see.slice(0, 3).map((x) => ({ kind: x.kind, name: sightName(x), time: sightTime(x, { dep: f.dep, arr: f.arr, fromCode: from, toCode: to }) })),
+      side: pick?.side ?? 'left',
+      title: !pick ? t('Either side is fine') : left ? t('Sit on the left') : t('Sit on the right'),
+      short: !pick ? t('Either side') : left ? t('Left') : t('Right'),
+      seat: !pick ? undefined : mine ? (mine === pick.side ? t('Your seat {seat} is on this side.', { seat: f.leg.seat! }) : t('Your seat {seat} is on the other side.', { seat: f.leg.seat! })) : letter ? t('Window seats are {letter}.', { letter }) : undefined,
+      see: !pick ? [{ kind: knows ? 'night' : 'sunset', name: t('Dark all the way'), time: '' }] : pick.see.slice(0, 3).map((x) => ({ kind: x.kind, name: sightName(x), time: sightTime(x, { dep: f.dep, arr: f.arr, fromCode: from, toCode: to }) })),
       arrMs: f.arr,
       carrier: carrier.replace(/\s/g, ''),
       date: f.leg.date || '',

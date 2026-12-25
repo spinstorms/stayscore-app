@@ -128,3 +128,13 @@ test('trips from photos', () => {
   assert.equal(r.home, 'GB');
   assert.deepEqual(r.visits.map((v: any) => [v.country, v.from, v.to, v.hotelIds.join()]), [['JP', '2025-04-01', '2025-04-05', 'aman-tokyo'], ['SG', '2025-04-07', '2025-04-08', 'mbs']]);
 });
+test('a flight with nothing famous to see still gets a side: the one out of the sun', () => {
+  // Oliver 25 Dec: BR 68, London to Bangkok overnight; the widget said "Add a flight"
+  const p = windowPick(at(LHR, [13.69, 100.75]), Date.UTC(2027, 0, 15, 21, 20), Date.UTC(2027, 0, 16, 9, 0));
+  assert.equal(p?.side, 'left');
+  assert.equal(p?.see[0].kind, 'shade');
+  const when = p!.see[0].at;
+  assert.ok(when > Date.UTC(2027, 0, 16, 3) && when < Date.UTC(2027, 0, 16, 9), new Date(when).toISOString());
+  // dark from take-off to landing: no side to give
+  assert.equal(windowPick(at(LHR, [41.3, 2.08]), Date.UTC(2027, 0, 15, 20, 0), Date.UTC(2027, 0, 15, 22, 0)), null);
+});

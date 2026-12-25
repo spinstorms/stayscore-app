@@ -15,6 +15,7 @@ function Pane({ kind, dim }: { kind: WindowSight['kind'] | null; dim?: boolean }
   return (
     <View style={{ width: 62, height: 84, borderRadius: 28, padding: 6, backgroundColor: '#E9E6E1', opacity: dim ? 0.45 : 1 }}>
       <View style={{ flex: 1, borderRadius: 22, overflow: 'hidden', backgroundColor: '#5FA5E0', backgroundImage: sky, experimental_backgroundImage: sky } as never}>
+        {kind === 'shade' ? <><View style={{ position: 'absolute', left: 8, bottom: 26, width: 30, height: 10, borderRadius: 5, backgroundColor: 'rgba(255,255,255,0.9)' }} /><View style={{ position: 'absolute', left: 15, bottom: 31, width: 15, height: 13, borderRadius: 7.5, backgroundColor: 'rgba(255,255,255,0.9)' }} /></> : null}
         {kind === 'sunset' || kind === 'sunrise' ? <View style={{ position: 'absolute', left: 14, bottom: 12, width: 22, height: 22, borderRadius: 11, backgroundColor: '#FFF2C4' }} /> : null}
         {kind === 'sight' ? (
           <>
@@ -41,7 +42,7 @@ export function WindowSeat({ f }: { f: FlightItem }) {
   const row = (x: WindowSight, i: number) => (
     <View key={`${x.kind}${x.name}${i}`} style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 8, marginTop: 5 }}>
       <Text style={{ color: p.INK, fontSize: 15.5, fontWeight: '800' }}>{sightName(x)}</Text>
-      <Text style={{ color: p.SUB, fontSize: 14, fontWeight: '600' }}>{t('about {time}', { time: when(x) })}</Text>
+      <Text style={{ color: p.SUB, fontSize: 14, fontWeight: '600' }}>{x.kind === 'shade' ? t('from {time}', { time: when(x) }) : t('about {time}', { time: when(x) })}</Text>
     </View>
   );
   return (
@@ -62,7 +63,7 @@ export function WindowSeat({ f }: { f: FlightItem }) {
           {pick.other.map(row)}
         </View>
       ) : null}
-      <Text style={[s.small, { marginTop: 10 }]}>{t('From the usual route. The plane can fly another way on the day, and clouds can hide it.')}</Text>
+      <Text style={[s.small, { marginTop: 10 }]}>{pick.see[0]?.kind === 'shade' ? t('From the usual route. The plane can fly another way on the day.') : t('From the usual route. The plane can fly another way on the day, and clouds can hide it.')}</Text>
     </View>
   );
 }

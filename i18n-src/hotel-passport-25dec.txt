@@ -1,0 +1,40 @@
+All-time hotel log
+Registro de hoteles de siempre|Registro de hotéis de sempre|Tous mes hôtels|Alle Hotels|Tutti i miei hotel|سجل الفنادق الكامل|全期間のホテル記録|Catatan hotel sepanjang waktu|همه هتل‌های من|全部酒店记录|전체 호텔 기록
+{year} hotel log
+Hoteles en {year}|Hotéis em {year}|Hôtels en {year}|Hotels {year}|Hotel nel {year}|فنادق {year}|{year}年のホテル記録|Catatan hotel {year}|هتل‌های {year}|{year}年酒店记录|{year}년 호텔 기록
+My hotel log
+Mi registro de hoteles|Meu registro de hotéis|Mes hôtels|Meine Hotels|I miei hotel|سجل فنادقي|私のホテル記録|Catatan hotel saya|هتل‌های من|我的酒店记录|나의 호텔 기록
+Share your hotel log
+Comparte tu registro de hoteles|Compartilhe seu registro de hotéis|Partager mes hôtels|Deine Hotels teilen|Condividi i tuoi hotel|شارك سجل فنادقك|ホテル記録を共有|Bagikan catatan hotel Anda|هتل‌های خود را به اشتراک بگذارید|分享你的酒店记录|호텔 기록 공유
+Hotel passport
+Pasaporte de hoteles|Passaporte de hotéis|Passeport d'hôtels|Hotelpass|Passaporto hotel|جواز الفنادق|ホテルパスポート|Paspor hotel|گذرنامه هتل|酒店护照|호텔 여권
+Brands you stay with
+Tus marcas de hotel|Suas marcas de hotel|Vos marques d'hôtel|Deine Hotelmarken|I tuoi marchi di hotel|العلامات الفندقية التي تقيم فيها|よく泊まるブランド|Merek hotel pilihan Anda|برندهایی که در آن‌ها اقامت دارید|你常住的品牌|자주 묵는 브랜드
+Night away
+Noche fuera|Noite fora|Nuit ailleurs|Nacht unterwegs|Notte fuori|ليلة في السفر|泊|Malam menginap|شب در سفر|晚在外|박
+Nights away
+Noches fuera|Noites fora|Nuits ailleurs|Nächte unterwegs|Notti fuori|ليالٍ في السفر|泊数|Malam menginap|شب‌های سفر|在外晚数|숙박 일수
+Where you stayed
+Dónde te alojaste|Onde você ficou|Où vous avez dormi|Wo du übernachtet hast|Dove hai soggiornato|أين أقمت|泊まった場所|Tempat Anda menginap|جاهایی که ماندید|你住过的地方|머문 곳
+You keep going back
+Siempre vuelves|Você sempre volta|Vous y revenez toujours|Hier kommst du immer wieder hin|Ci torni sempre|تعود إليه دائمًا|何度も泊まっています|Anda selalu kembali|همیشه برمی‌گردید|你一再回来|자꾸 찾는 곳
+Your best stay: {hotel}, {n}%
+Tu mejor estancia: {hotel}, {n}%|Sua melhor estadia: {hotel}, {n}%|Votre meilleur séjour : {hotel}, {n} %|Dein bester Aufenthalt: {hotel}, {n} %|Il tuo miglior soggiorno: {hotel}, {n}%|أفضل إقامة لك: {hotel}، {n}%|最高の滞在：{hotel}、{n}%|Menginap terbaik Anda: {hotel}, {n}%|بهترین اقامت شما: {hotel}، {n}%|你最棒的入住：{hotel}，{n}%|최고의 숙박: {hotel}, {n}%
+{n} stays
+{n} estancias|{n} estadias|{n} séjours|{n} Aufenthalte|{n} soggiorni|{n} إقامات|{n}回の滞在|{n} kali menginap|{n} اقامت|{n}次入住|숙박 {n}회
+Show all {n} stays
+Ver las {n} estancias|Ver as {n} estadias|Voir les {n} séjours|Alle {n} Aufenthalte zeigen|Mostra tutti i {n} soggiorni|عرض كل الإقامات ({n})|{n}回の滞在をすべて表示|Tampilkan semua {n}|نمایش هر {n} اقامت|显示全部{n}次入住|숙박 {n}회 모두 보기
+From the hotels you ticked in your photo trips and your own past trips. It stays on this phone.
+De los hoteles que marcaste en tus viajes con fotos y de tus viajes pasados. Se queda en este teléfono.|Dos hotéis que você marcou nas viagens das fotos e das suas viagens passadas. Fica neste telefone.|D'après les hôtels cochés dans vos voyages en photos et vos voyages passés. Tout reste sur ce téléphone.|Aus den Hotels, die du in deinen Fotoreisen markiert hast, und deinen früheren Reisen. Bleibt auf diesem Telefon.|Dagli hotel che hai spuntato nei viaggi dalle foto e dai tuoi viaggi passati. Resta su questo telefono.|من الفنادق التي حددتها في رحلات صورك ومن رحلاتك السابقة. تبقى على هذا الهاتف.|写真の旅でチェックしたホテルと過去の旅行から作成。この端末にのみ保存されます。|Dari hotel yang Anda centang di perjalanan foto dan perjalanan Anda sebelumnya. Tersimpan di ponsel ini.|از هتل‌هایی که در سفرهای عکسی علامت زدید و سفرهای گذشته شما. فقط در همین گوشی می‌ماند.|来自你在照片行程中勾选的酒店和过去的行程。仅保存在本机。|사진 여행에서 체크한 호텔과 지난 여행을 바탕으로 합니다. 이 휴대폰에만 저장됩니다.
+Out of the sun
+Lejos del sol|Longe do sol|À l'abri du soleil|Schattenseite|Lontano dal sole|بعيدًا عن الشمس|日陰側|Sisi teduh|دور از آفتاب|背阴一侧|그늘 쪽
+from {time}
+desde las {time}|a partir das {time}|dès {time}|ab {time}|dalle {time}|من {time}|{time}から|mulai {time}|از {time}|{time}起|{time}부터
+Either side
+Cualquier lado|Qualquer lado|Peu importe|Beide Seiten|Uno vale l'altro|أي جانب|どちらでも|Sisi mana pun|هر دو سمت|两侧皆可|어느 쪽이든
+Either side is fine
+Cualquier lado va bien|Qualquer lado serve|Les deux côtés se valent|Beide Seiten sind gut|Va bene qualsiasi lato|أي جانب مناسب|どちら側でも大丈夫|Sisi mana pun boleh|هر دو سمت خوب است|坐哪侧都可以|어느 쪽이든 좋아요
+Dark all the way
+De noche todo el vuelo|Noite o voo todo|Nuit tout le vol|Dunkel den ganzen Flug|Buio per tutto il volo|ظلام طوال الرحلة|全行程が夜間|Gelap sepanjang jalan|تاریک در تمام مسیر|全程夜间|비행 내내 밤
+From the usual route. The plane can fly another way on the day.
+Según la ruta habitual. Ese día el avión puede volar por otro camino.|Com base na rota habitual. No dia, o avião pode seguir outro caminho.|D'après l'itinéraire habituel. L'avion peut passer ailleurs le jour même.|Nach der üblichen Route. Am Tag selbst kann das Flugzeug anders fliegen.|In base alla rotta abituale. Quel giorno l'aereo può seguire un'altra strada.|وفق المسار المعتاد. قد تسلك الطائرة مسارًا آخر في ذلك اليوم.|通常の航路に基づきます。当日は別の航路を飛ぶことがあります。|Berdasarkan rute biasa. Pada harinya pesawat bisa terbang lewat jalur lain.|بر اساس مسیر معمول. هواپیما ممکن است آن روز از مسیر دیگری برود.|根据常规航线。当天飞机可能走其他航线。|일반적인 항로 기준입니다. 당일에는 다른 항로로 비행할 수 있습니다.

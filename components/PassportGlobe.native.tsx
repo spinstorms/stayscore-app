@@ -14,7 +14,7 @@ import ApplePinMap from './map/ApplePinMap';
  * open up with a globe with all of the places that you've flown to ... that should be a live map"). Satellite
  * globe, one line per route, a code on each airport. Follows the year picked in the Passport.
  */
-export default function PassportGlobe({ flights, dark, height, edge }: { flights: FlightItem[]; dark: boolean; height?: number; edge?: boolean }) {
+export default function PassportGlobe({ flights, dark, height, edge, covered = 0 }: { flights: FlightItem[]; dark: boolean; height?: number; edge?: boolean; /** Android: how much of the bottom a card hides, so the map centres above it */ covered?: number }) {
   const [landscape, setLandscape] = useState<boolean | null>(null);
   const { lines, airports, cam } = useMemo(() => {
     const seen = new Set<string>();
@@ -39,10 +39,29 @@ export default function PassportGlobe({ flights, dark, height, edge }: { flights
       const la = (p.lat * Math.PI) / 180, lo = (p.lng * Math.PI) / 180;
       x += Math.cos(la) * Math.cos(lo); y += Math.cos(la) * Math.sin(lo); z += Math.sin(la);
     }
+    const R = Math.PI / 180;
+    // then the middle of the area they cover, not of the airports: ten airports in Asia and one in London put London on
+    // the very edge (Oliver 25 Dec, folded Duo: "not centered"). Steps towards the farthest one, smaller each time. A year
+    // right round the world has no such middle: that keeps facing where most of the airports are.
+    const c = [x, y, z];
+    const unit = pts.map((q) => [Math.cos(q.lat * R) * Math.cos(q.lng * R), Math.cos(q.lat * R) * Math.sin(q.lng * R), Math.sin(q.lat * R)]);
+    let least = 1;
+    for (let i = 0; i < 300 && unit.length; i++) {
+      const m = Math.hypot(c[0], c[1], c[2]) || 1;
+      for (let k = 0; k < 3; k++) c[k] /= m;
+      let far = c;
+      least = 2;
+      for (const v of unit) {
+        const dot = v[0] * c[0] + v[1] * c[1] + v[2] * c[2];
+        if (dot < least) { least = dot; far = v; }
+      }
+      const step = 0.5 / (i + 2);
+      for (let k = 0; k < 3; k++) c[k] += (far[k] - c[k]) * step;
+    }
+    if (unit.length && least > Math.cos(65 * R)) [x, y, z] = c;
     const lat = pts.length ? (Math.atan2(z, Math.hypot(x, y)) * 180) / Math.PI : 20;
     const lng = pts.length ? (Math.atan2(y, x) * 180) / Math.PI : 20;
     // zoom out until the farthest airport fits: far-flung routes show the whole globe
-    const R = Math.PI / 180;
     let spread = 0;
     for (const p of pts) {
       const c = Math.sin(lat * R) * Math.sin(p.lat * R) + Math.cos(lat * R) * Math.cos(p.lat * R) * Math.cos((p.lng - lng) * R);
@@ -148,6 +167,7 @@ export default function PassportGlobe({ flights, dark, height, edge }: { flights
             ...lines.map((l) => ({ ...l, id: `${l.id}:glow`, color: dark ? 'rgba(170,205,255,0.28)' : 'rgba(11,59,92,0.16)', width: 14, geodesic: true })),
             ...lines.map((l) => ({ ...l, color: dark ? 'rgba(240,246,255,0.98)' : 'rgba(11,59,92,0.85)', width: 5, geodesic: true })),
           ]}
+          contentPadding={covered ? { bottom: covered } : undefined}
           uiSettings={{ compassEnabled: false, myLocationButtonEnabled: false, mapToolbarEnabled: false, zoomControlsEnabled: false } as never}
         />
       )}

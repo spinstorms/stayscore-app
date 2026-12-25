@@ -18,6 +18,7 @@ import { ActivityIndicator, Alert, Animated, FlatList, PanResponder, Permissions
 import { distanceKm, getCurrentLocation, getLocationStatus } from '../lib/nearby';
 import { directionsToHotel } from '../lib/directionsSheet';
 import { Modal } from './FadeModal';
+import { Modal as SheetModal } from './SheetModal';
 import { Text, TextInput } from '../lib/TText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { lightImpact } from '../lib/haptics';
@@ -3533,7 +3534,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
       </Modal>
 
       {/* Hotel Picker Modal */}
-      <Modal
+      <SheetModal
         visible={pickerOpen}
         animationType="slide"
         presentationStyle="pageSheet"
@@ -3643,7 +3644,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
             }}
           />
         </View>
-      </Modal>
+      </SheetModal>
 
       {/* Currency Dropdown Modal */}
       <Modal

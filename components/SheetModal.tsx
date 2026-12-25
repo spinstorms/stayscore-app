@@ -1,9 +1,22 @@
 import { StatusBar } from 'expo-status-bar';
-import React from 'react';
-import { Modal as RNModal, Platform, type ModalProps } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { Modal as RNModal, Platform, StatusBar as RNStatusBar, type ModalProps } from 'react-native';
 import { hingeIsShut, useFoldablePosture } from '../lib/layout';
 import { useThemeColors } from '../lib/theme';
 import { useOverlayStatusBar } from '../lib/useScreenStatusBar';
+
+/** the open sheets' colours, newest last: a sheet over a sheet gives the first one its colour back when it closes */
+const clocks: { style: 'light' | 'dark' }[] = [];
+const paint = () => RNStatusBar.setBarStyle(clocks.length ? `${clocks[clocks.length - 1].style}-content` : 'default', true);
+function sheetClock(style: 'light' | 'dark'): () => void {
+  const mine = { style };
+  clocks.push(mine);
+  paint();
+  return () => {
+    clocks.splice(clocks.indexOf(mine), 1);
+    paint();
+  };
+}
 
 /**
  * React Native's Modal, for page sheets. On a folded iPhone Duo a page sheet reaches under the clock and Wi-Fi at the
@@ -14,13 +27,28 @@ export function Modal({ bar, ...props }: ModalProps & { bar?: 'light' | 'dark' }
   const { isDark } = useThemeColors();
   const { hinge } = useFoldablePosture();
   const covers = props.presentationStyle === 'pageSheet' && hinge != null && hingeIsShut(hinge);
-  useOverlayStatusBar(Boolean(props.visible) && covers, bar ?? (isDark ? 'light' : 'dark'));
+  // React Native 0.88 also keeps the colour from the moment a sheet opened until its own StatusBar is told a DIFFERENT one
+  // (Oliver 25 Dec: the clock was white on the white photo trips sheet again). The page under it has usually said the same
+  // one already, which counts as no change, so: say the opposite, open the sheet, then say the right one once it is up.
+  const visible = Boolean(props.visible);
+  const style = bar ?? (isDark ? 'light' : 'dark');
+  const clock = visible && covers && Platform.OS === 'ios';
+  const [ready, setReady] = useState(false);
+  const [up, setUp] = useState(false);
+  useEffect(() => {
+    if (clock) RNStatusBar.setBarStyle(style === 'dark' ? 'light-content' : 'dark-content');
+    setReady(clock);
+    if (!visible) setUp(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clock, visible]);
+  useOverlayStatusBar(visible && covers, style);
+  useEffect(() => (clock && up ? sheetClock(style) : undefined), [clock, up, style]);
   // Android: a sheet fills the screen, but over the dark map its clock and Wi-Fi stayed white on the white sheet
   const droid = Platform.OS === 'android' && Boolean(props.visible) && !props.transparent;
   return (
     <>
-      {droid ? <StatusBar style={bar ?? (isDark ? 'light' : 'dark')} /> : null}
-      <RNModal {...props} />
+      {droid ? <StatusBar style={style} /> : null}
+      <RNModal {...props} visible={visible && (!clock || ready || up)} onShow={(e) => { setUp(true); props.onShow?.(e); }} />
     </>
   );
 }

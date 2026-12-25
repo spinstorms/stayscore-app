@@ -6,7 +6,8 @@
  */
 export type Side = 'left' | 'right';
 export interface WindowSight {
-  kind: 'sunset' | 'sunrise' | 'sight';
+  /** 'shade': the side out of the sun, only when there is nothing better to say */
+  kind: 'sunset' | 'sunrise' | 'sight' | 'shade';
   /** "Mount Fuji"; empty for the sun */
   name: string;
   side: Side;
@@ -88,6 +89,20 @@ const km = (a: LL, b: LL): number => {
 /** -180 to 180: negative is out of the left windows */
 const rel = (to: number, heading: number) => ((to - heading + 540) % 360) - 180;
 
+/** Nothing special to look at: the side the sun is not on (Oliver 25 Dec: London to Bangkok overnight said "Add a
+ * flight", because the sun comes up dead ahead and no famous mountain is close enough). Null when it is dark all the way. */
+function shadeSide(steps: { p: LL; at: number; head: number }[]): WindowPick | null {
+  const day = steps.map((x) => ({ at: x.at, sun: sunAt(x.p, x.at), head: x.head })).filter((x) => x.sun.alt > 2).map((x) => ({ at: x.at, alt: x.sun.alt, r: rel(x.sun.az, x.head) }));
+  if (day.length < 5) return null;
+  // through a side window the sun only gets in your eyes when it is off to that side and not high overhead
+  const glare = day.filter((x) => x.alt < 65 && Math.abs(x.r) > 25 && Math.abs(x.r) < 155);
+  const use = glare.length ? glare : day;
+  const left = use.filter((x) => x.r < 0).length;
+  const side: Side = left > use.length - left ? 'right' : 'left';
+  const from = use.find((x) => (side === 'left' ? x.r >= 0 : x.r < 0)) ?? use[0];
+  return { side, see: [{ kind: 'shade', name: '', side, at: from.at }], other: [] };
+}
+
 export function windowPick(posAt: (fraction: number) => LL, dep: number, arr: number, toCode?: string | null): WindowPick | null {
   const total = arr - dep;
   if (!(total > 25 * 60000) || total > 24 * 3600000) return null;
@@ -149,7 +164,7 @@ export function windowPick(posAt: (fraction: number) => LL, dep: number, arr: nu
   }
   // landing at Heathrow from the east, as most days: the city runs past the right-hand windows
   if ((toCode || '').toUpperCase() === 'LHR' && sunAt(steps[N].p, down).alt > 1) found.push({ kind: 'sight', name: 'Central London', side: 'right', at: down - 6 * 60000, score: 2 });
-  if (!found.length) return null;
+  if (!found.length) return shadeSide(steps);
   const sum = (side: Side) => found.filter((x) => x.side === side).reduce((s, x) => s + x.score, 0);
   const side: Side = sum('left') > sum('right') ? 'left' : 'right';
   const list = (sd: Side) =>
