@@ -856,3 +856,5 @@ Explore on an unfolded phone: hotel names, places and the search hint in the lis
 Compare reads like the share card: each hotel's facts as large pills, room tip, key facts and watch-out in plain boxes with a bold lead, the verdict as 'The difference', insights in the same style; the small tables and grey notes are gone.
 Watch-outs and highlights on hotels we have not stayed at never read in the first person ("feels dated to me" becomes "feels dated"), with nobody named.
 Reviewers' words never read as ours anywhere in the app: review notes and scores speak of "the reviewer", never "I" or "my"; a creator's own quote in quotation marks stays as said.
+The first-time welcome and What's new now start with hotels, Compare and live flights; connecting your AI comes near the end. It opens after the loading screen, never on top of it.
+Guide menu: Compare hotels and Live flights have their own rows, and the list scrolls and stays clear of the clock on a folded iPhone Duo. iPhone: the round menu button on Home no longer sits over the clock when the app opens.

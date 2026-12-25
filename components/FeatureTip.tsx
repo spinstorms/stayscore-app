@@ -9,7 +9,7 @@ import { useThemeColors } from '../lib/theme';
 import { dkTone } from '../lib/appearance';
 
 const PREFIX = 'stayodds_tip_v1_';
-const WELCOME_SEEN_KEY = 'stayodds_welcome_tour_v1';
+const WELCOME_SEEN_KEY = 'stayodds_welcome_tour_v2';
 
 /** Tips shown this session, so only one appears at a time on a screen. */
 let shownThisSession = new Set<string>();

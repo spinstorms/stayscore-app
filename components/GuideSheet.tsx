@@ -1,7 +1,7 @@
 import { Ionicons } from '../lib/SystemIcon';
 import { router } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, PanResponder, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, PanResponder, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Modal } from './SheetModal';
 import { Text } from '../lib/TText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -119,6 +119,22 @@ export function GuideSheet() {
         openAfterClose(GUIDE_URL);
       },
     },
+    {
+      icon: 'git-compare-outline',
+      title: 'Compare hotels',
+      sub: 'Side by side, and on a map with the distances',
+      run: () => {
+        openAfterClose(section('compare'));
+      },
+    },
+    {
+      icon: 'airplane-outline',
+      title: 'Live flights',
+      sub: 'Gate, delays, landing time and flights for family',
+      run: () => {
+        openAfterClose(section('flights'));
+      },
+    },
     ...(Platform.OS === 'ios'
       ? [
           {
@@ -142,7 +158,7 @@ export function GuideSheet() {
     {
       icon: 'play-circle-outline',
       title: 'Replay the welcome tour',
-      sub: 'The three-screen introduction',
+      sub: 'A quick look at hotels, flights and trips',
       run: () => {
         close();
         setTimeout(openWelcomeTour, 350);
@@ -224,17 +240,22 @@ export function GuideSheet() {
       <View style={IOS_SHEET ? { flex: 1 } : styles.backdrop}>
       {IOS_SHEET ? null : <Pressable accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={close} accessibilityLabel={t('Close')} />}
       <Animated.View
-        {...(IOS_SHEET ? {} : pan.panHandlers)}
         style={[
           styles.sheet,
-          IOS_SHEET && { flex: 1, maxWidth: undefined, borderTopLeftRadius: 0, borderTopRightRadius: 0 },
-          { backgroundColor: isDark ? dkTone('#1C1916') : '#FFFFFF', paddingBottom: insets.bottom + 16, transform: [{ translateY: dragY }] },
+          IOS_SHEET ? { flex: 1, maxWidth: undefined, borderTopLeftRadius: 0, borderTopRightRadius: 0 } : { maxHeight: '90%' },
+          // folded iPhone Duo: stop short of the clock column on the right (it sat on the first rows' arrows)
+          insets.right > 40 ? { paddingRight: insets.right + 6 } : null,
+          { backgroundColor: isDark ? dkTone('#1C1916') : '#FFFFFF', transform: [{ translateY: dragY }] },
         ]}
       >
-        <View style={styles.handle} />
-        <Text style={[styles.title, { color: colors.inkPrimary }]} accessibilityRole="header">
-          {t('Guide')}
-        </Text>
+        {/* the drag sits on the handle and title only, so the rows below can scroll (14 rows don't fit a small phone) */}
+        <View {...(IOS_SHEET ? {} : pan.panHandlers)}>
+          <View style={styles.handle} />
+          <Text style={[styles.title, { color: colors.inkPrimary }]} accessibilityRole="header">
+            {t('Guide')}
+          </Text>
+        </View>
+        <ScrollView style={IOS_SHEET ? { flex: 1 } : { flexShrink: 1 }} contentContainerStyle={{ paddingBottom: insets.bottom + 16 }}>
         {rows.map((r) => (
           <Pressable
             key={r.title}
@@ -255,7 +276,9 @@ export function GuideSheet() {
             <Ionicons name="chevron-forward" size={16} color={colors.inkSecondary} />
           </Pressable>
         ))}
-        {note ? <Text style={styles.note}>{note}</Text> : null}
+        </ScrollView>
+        {/* under the list, so it shows wherever the list is scrolled to */}
+        {note ? <Text style={[styles.note, { marginBottom: insets.bottom + 12 }]}>{note}</Text> : null}
       </Animated.View>
       </View>
     </Modal>

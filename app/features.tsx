@@ -45,7 +45,7 @@ function sections(): { title: string; rows: Row[] }[] {
           how: t('In Explore, type a sentence in the search box, like "quiet beach hotel for two in May", then tap Ask StayOdds.'),
         },
         { ion: 'map-outline', md: 'map', title: t('Map'), sub: t('Hotels around you and anywhere in the world'), go: push('/map') },
-        { ion: 'git-compare-outline', md: 'compare-arrows', title: t('Compare'), sub: t('Two or three hotels side by side'), go: push('/compare') },
+        { ion: 'git-compare-outline', md: 'compare-arrows', title: t('Compare'), sub: t('Side by side, and on a map with the distances'), go: push('/compare') },
         { ion: 'albums-outline', md: 'collections-bookmark', title: t('Collections'), sub: t('Hand-picked lists, from honeymoons to the Northern Lights'), go: push('/collections') },
         { ion: 'ribbon-outline', md: 'emoji-events', title: t('Award lists'), sub: t('The hotels on the big critics’ lists'), go: push('/awards') },
         { ion: 'pricetags-outline', md: 'sell', title: t('Luxury Brands'), sub: t('Every hotel from each brand'), go: push('/brands') },
@@ -64,6 +64,7 @@ function sections(): { title: string; rows: Row[] }[] {
           go: push('/explore'),
           how: t('Open any hotel and scroll to Rate Scout. Pick the next six weeks or the season, and it lists the cheapest stays first. It shows on hotels with live prices.'),
         },
+        { ion: 'pricetag-outline', md: 'payments', title: t('Prices for your dates'), sub: t('Live prices a night on the map and in Explore'), go: push('/map'), how: t('On the Map tab, tap Prices for your dates and pick your nights.') },
         { ion: 'flash-outline', md: 'local-offer', title: t('Deals'), sub: t('Offers and perks for your trip'), go: push('/deals') },
         { ion: 'calendar-outline', md: 'event', title: t('Holiday dates'), sub: t('School and bank holidays, when prices jump'), go: push('/holidays') },
       ],
@@ -71,12 +72,14 @@ function sections(): { title: string; rows: Row[] }[] {
     {
       title: t('Trips'),
       rows: [
-        { ion: 'airplane-outline', md: 'flight', title: t('My trips'), sub: t('Plan stops, dates and hotels'), go: push('/my-trips') },
+        { ion: 'briefcase-outline', md: 'work', title: t('My trips'), sub: t('Plan stops, dates and hotels'), go: push('/my-trips') },
         { ion: 'download-outline', md: 'download', title: t('Import a booking'), sub: t('Paste a confirmation email or a screenshot'), go: planner('import') },
         { ion: 'partly-sunny-outline', md: 'wb-sunny', title: t('Trip weather'), sub: t('The forecast for every stop'), go: planner('weather') },
         { ion: 'people-outline', md: 'group', title: t('Share a trip'), sub: t('Plan together with friends and family'), go: planner('share') },
         { ion: 'briefcase-outline', md: 'luggage', title: t('Your bags'), sub: t('Your bags and their trackers, with a reminder when you land'), go: push('/trip-bags') },
-        { ion: 'time-outline', md: 'flight-takeoff', title: t('Flight Board'), sub: t('Live times, gate and a countdown for your flights'), go: push('/flights') },
+        { ion: 'airplane-outline', md: 'flight-takeoff', title: t('Live flights'), sub: t('Live times, gate and a countdown for your flights'), go: push('/flights') },
+        { ion: 'people-circle-outline', md: 'group', title: t('Family flights'), sub: t('Follow a flight for family or friends'), go: push('/flights'), how: t('In Flights, tap Family, then Follow someone\'s flight. Add their name, flight number and date.') },
+        { ion: 'earth-outline', md: 'public', title: t('Passport'), sub: t('Your flights, miles, airports and countries this year'), go: push('/flights'), how: t('In Flights, tap Passport at the top.') },
         { ion: 'phone-portrait-outline', md: 'smartphone', title: IOS ? t('Lock Screen and Dynamic Island') : t('Trip countdown'), sub: t('Flight and check-in countdowns, hotel loyalty status'), go: push('/settings-more?p=trips') },
         { ion: 'navigate-outline', md: 'route', title: t('Plan it like Uncharted Itinerary'), sub: t('A route from hotels we stayed in and filmed'), go: push('/plan-like-oliver') },
         { ion: 'car-outline', md: 'directions-car', title: t('Road trip'), sub: t('Hotels along a drive'), go: push('/road-trip') },
@@ -111,7 +114,7 @@ function sections(): { title: string; rows: Row[] }[] {
               { ion: 'watch-outline', md: 'watch', title: t('Apple Watch'), sub: t('Your trip and flight timer on your wrist'), how: t('Open the Watch app on your iPhone and install StayOdds under Available Apps. Add the StayOdds complication to a watch face.') },
               { ion: 'camera-outline', md: 'photo-camera', title: t('Visual Intelligence'), sub: t('Point your camera at a hotel to see its score'), how: t('Press and hold the Camera Control (or use the Visual Intelligence button), point at a hotel or its sign, then tap Search and choose StayOdds.') },
             ]
-          : []),
+          : [{ ion: 'watch-outline', md: 'watch', title: t('Wear OS watch'), sub: t('Your trip and flight timer on your wrist'), how: t('Open the Play Store on your watch, search for StayOdds and tap Install. Open StayOdds on your phone once so your trip reaches the watch.') }]),
         ...(postcardAvailable()
           ? [{ ion: 'brush-outline', md: 'brush', title: t('Make a postcard'), sub: t('Image Playground draws a postcard of a hotel'), go: push('/explore'), how: t('Open any hotel, tap More at the bottom of its page, then Make a postcard.') }]
           : []),

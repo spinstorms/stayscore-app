@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '../lib/SystemIcon';
 import React, { useEffect, useRef, useState } from 'react';
+import { useSplashVisible } from '../lib/splashState';
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../lib/TText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -18,24 +19,21 @@ import { AILogoRow } from './AILogos';
 
 // v2 (3 Dec 2026): the score-first welcome, shown once to everyone, existing users too
 const SEEN_KEY = 'stayodds_welcome_tour_v2';
-// 1.4 (15 Dec 2026): the Flights, Passport, weather and widget pages, shown once to everyone who had the app before
-const WHATS_NEW_KEY = 'stayodds_whats_new_1_4_v1';
-// 9 Dec 2026: one page on the on-device AI, shown once to people who already saw the welcome (new users get it inside it)
-// v2 (9 Dec 2026): the AI page plus the new Rate Scout + VIP perks page, shown once to everyone
+// 1.6 (24 Dec 2026): Compare on a map and live flights first, shown once to everyone who had the app before
+const WHATS_NEW_KEY = 'stayodds_whats_new_1_6_v1';
+// the AI and Rate Scout pages, opened from the Guide only (no longer pop up by themselves)
 const AI_KEY = 'stayodds_ai_intro_v2';
-// Connect your AI (Oliver 15 Dec 2026): shown once on its own to people who already saw the 1.4 pages
-const CONNECT_KEY = 'stayodds_connect_ai_v1';
 
 /** Opens the "What's new" tour from anywhere (the Home shortcut uses it). */
-const openListeners = new Set<(mode: 'welcome' | 'new' | 'ai' | 'scout' | 'tour' | 'connect') => void>();
+const openListeners = new Set<(mode: 'welcome' | 'new' | 'ai' | 'scout' | 'tour') => void>();
 export function openWhatsNew() {
   openListeners.forEach((l) => l('new'));
 }
-/** Replays the three-screen welcome tour (from the Guide menu). */
 /** Every feature, newest first (the Guide's Feature tour). */
 export function openFeatureTour() {
   openListeners.forEach((l) => l('tour'));
 }
+/** Replays the welcome tour (from the Guide menu). */
 export function openWelcomeTour() {
   openListeners.forEach((l) => l('welcome'));
 }
@@ -81,6 +79,34 @@ const SCOUT_SLIDE: { icon: IonName; big: string; title: string; body: string; ai
   body: 'On a hotel page, pick 3 to 7 nights and tap Find cheapest dates. Rate Scout checks live prices for the next six weeks, or across the season, from two sources: the standard rate and the WhataHotel! VIP perks rate (breakfast, hotel credit, upgrades when available). It shows whichever is cheaper, cheapest first. Your trip’s hotel shows up on Home by itself. When you see the ribbon, Book with VIP perks gets you the extras, often for the same price or less. Works on every phone.',
 };
 
+/** Short versions for the welcome: the full pages (Guide menu) did not fit a folded iPhone Duo without scrolling. */
+const SCOUT_SHORT: typeof SCOUT_SLIDE = {
+  ...SCOUT_SLIDE,
+  body: 'On a hotel page, tap Find cheapest dates. Rate Scout checks live prices for the weeks ahead and lists the cheapest stays first, with free breakfast or hotel credit when a VIP rate includes it.',
+};
+const AI_SHORT: typeof AI_SLIDE = {
+  ...AI_SLIDE,
+  body: 'Type a sentence like "quiet beach hotel for two in May" in the search on Home, then tap Ask. It picks hotels that fit from StayOdds scores. It runs on your phone, so it is free and private.',
+};
+
+/** Compare, with the map of how far each hotel is from everything (24 Dec 2026). */
+const COMPARE_SLIDE: { icon: IonName; big: string; title: string; body: string } = {
+  icon: 'git-compare',
+  big: 'Compare',
+  title: 'Two hotels, one clear winner',
+  body: 'Put two or three hotels side by side and see which scores higher and why. The map shows how far apart they are, and which is closer to the airport, the beach and town.',
+};
+
+/** Live flights: the second thing people come for (Oliver 24 Dec 2026: hotels and live flights first, AI later). */
+const FLIGHTS_SLIDE: { icon: IonName; big: string; title: string; body: string } = {
+  icon: 'airplane',
+  big: 'Live flights',
+  title: 'Follow your flight from gate to landing',
+  body: IS_IOS
+    ? 'Add your flight number and see the gate, delays and landing time in the app, on your Lock Screen and on your Apple Watch. You can follow a flight for family and friends too.'
+    : 'Add your flight number and see the gate, delays and landing time, with a countdown in your notifications and on your widgets. You can follow a flight for family and friends too.',
+};
+
 const SLIDES: { icon: IonName; big: string; title: string; body: string; ai?: true }[] = [
   {
     icon: 'ribbon',
@@ -94,15 +120,17 @@ const SLIDES: { icon: IonName; big: string; title: string; body: string; ai?: tr
     title: 'Guests vs critics vs us',
     body: "Real guests on Tripadvisor, Google and booking sites. Top critics: MICHELIN Keys, World's 50 Best, Forbes, Travel + Leisure, LA LISTE. And the hotels we've stayed in and filmed. When they agree, book with confidence.",
   },
+  COMPARE_SLIDE,
+  FLIGHTS_SLIDE,
   {
-    icon: 'airplane',
+    icon: 'map',
     big: 'Trip 92%',
     title: 'Then plan the whole trip',
     body: 'Build a multi-stop trip on a 3D globe with hotels, flights and transfers, live prices for every night and the weather at each stop. Every flight lands in your Passport, and the trip stays on your Lock Screen, Watch and in the car.',
   },
-  AI_SLIDE,
+  SCOUT_SHORT,
+  AI_SHORT,
   CONNECT_SLIDE,
-  SCOUT_SLIDE,
   {
     icon: 'navigate',
     big: 'Near you',
@@ -112,9 +140,28 @@ const SLIDES: { icon: IonName; big: string; title: string; body: string; ai?: tr
 ];
 
 
-/** New in 1.4: shown once to everyone who already had the app, and from Home's What's new. */
-const NEW_14: { icon: IonName; big: string; title: string; body: string; ai?: true; connect?: true }[] = [
+/** New in 1.6: shown once to everyone who already had the app, and from Home's What's new. Hotels and flights first,
+ *  Connect your AI last (Oliver 24 Dec 2026: "I don't think that should be the first thing which pops up"). */
+const NEW_16: { icon: IonName; big: string; title: string; body: string; ai?: true; connect?: true }[] = [
+  COMPARE_SLIDE,
+  FLIGHTS_SLIDE,
+  {
+    icon: 'calendar',
+    big: 'Prices',
+    title: 'Live prices for your dates, on the map',
+    body: 'On the Map tab, tap Prices for your dates and pick your nights. Each hotel shows its live price a night, and you can hide the ones over your budget.',
+  },
+  {
+    icon: 'earth',
+    big: 'Passport',
+    title: 'Your flights on a departure board',
+    body: 'In Flights, tap Passport. Your flights roll past like an airport departure board, with a flag for each country and your routes on the globe.',
+  },
   CONNECT_SLIDE,
+];
+
+/** The 1.4 features (part of the Guide's Feature tour). */
+const NEW_14: { icon: IonName; big: string; title: string; body: string; ai?: true; connect?: true }[] = [
   {
     icon: 'airplane',
     big: 'Flights',
@@ -190,7 +237,7 @@ const WHATS_NEW: { icon: IonName; big: string; title: string; body: string; ai?:
     big: 'Widgets',
     title: 'Widgets with your scores',
     body: IS_IOS
-      ? 'Touch and hold the Home Screen, tap Edit, then Add Widget and pick StayOdds: Best near you, Trip, Hotel Score, VS, Next leg, Top pick and Watchlist. Touch and hold a Hotel Score widget, then tap Edit Widget, to choose its style. They also work on the Lock Screen and in StandBy.'
+      ? 'Touch and hold the Home Screen, tap Edit, then Add Widget and pick StayOdds: Best near you, Trip, Hotel Score, VS, Next leg, Top pick, Watchlist and Comparison map. Touch and hold a Hotel Score widget, then tap Edit Widget, to choose its style. They also work on the Lock Screen and in StandBy.'
       : 'Touch and hold your home screen, tap Widgets and pick StayOdds: Best near you, Trip, Hotel Score, Watchlist and Latest film.',
   },
   ...(IS_IOS
@@ -205,7 +252,7 @@ const WHATS_NEW: { icon: IonName; big: string; title: string; body: string; ai?:
           icon: 'watch' as IonName,
           big: 'Watch',
           title: 'StayOdds on Apple Watch',
-          body: 'Open StayOdds on your Watch for your trip score, the top-rated hotels, every flight, boat and transfer with countdowns, and the flight timer. Watch face complications are coming in the next update.',
+          body: 'Open StayOdds on your Watch for your trip score, the top-rated hotels, every flight, boat and transfer with countdowns, and the flight timer. To add it to your watch face, touch and hold the face, tap Edit, swipe to Complications and pick StayOdds.',
         },
       ]
     : []),
@@ -233,12 +280,14 @@ const WHATS_NEW: { icon: IonName; big: string; title: string; body: string; ai?:
     : []),
 ];
 
-/** Four-screen welcome for first launch. Shown once; never blocks anyone who has used the app before. */
+/** The welcome for first launch: hotels, Compare, live flights, trips, then prices and AI. Shown once; never blocks anyone who has used the app before. */
 export function WelcomeTour() {
   const { colors, isDark } = useThemeColors();
   const insets = useSafeAreaInsets();
   const [visible, setVisible] = useState(false);
-  const [mode, setMode] = useState<'welcome' | 'new' | 'ai' | 'scout' | 'tour' | 'connect'>('welcome');
+  // never over the loading screen: it opens as that leaves (25 Dec 2026, seen on iPad)
+  const splash = useSplashVisible();
+  const [mode, setMode] = useState<'welcome' | 'new' | 'ai' | 'scout' | 'tour'>('welcome');
   const [aiOverride, setAiOverride] = useState<ReturnType<typeof useOnDeviceAI> | null>(null);
   const aiLive = useOnDeviceAI();
   const ai = aiOverride || aiLive;
@@ -259,30 +308,21 @@ export function WelcomeTour() {
   useEffect(() => {
     if (Platform.OS === 'web') return;
     let alive = true;
-    Promise.all([AsyncStorage.getItem(SEEN_KEY), AsyncStorage.getItem(WHATS_NEW_KEY), AsyncStorage.getItem(AI_KEY), AsyncStorage.getItem(CONNECT_KEY)])
-      .then(([welcome, whatsNew, aiSeen, connectSeen]) => {
+    Promise.all([AsyncStorage.getItem(SEEN_KEY), AsyncStorage.getItem(WHATS_NEW_KEY)])
+      .then(([welcome, whatsNew]) => {
         if (!alive) return;
         if (!welcome) {
-          // brand-new: the short welcome (it includes the AI page); "What's new" stays on Home for later
+          // brand-new: the welcome covers the newest features too; "What's new" stays on Home for later
           setMode('welcome');
           setVisible(true);
           void AsyncStorage.setItem(WHATS_NEW_KEY, 'skip').catch(() => undefined);
-          void AsyncStorage.setItem(AI_KEY, 'welcome').catch(() => undefined);
-          void AsyncStorage.setItem(CONNECT_KEY, 'welcome').catch(() => undefined);
         } else if (!whatsNew) {
-          void AsyncStorage.setItem(CONNECT_KEY, 'new').catch(() => undefined);
           setMode('new');
-          setVisible(true);
-        } else if (!aiSeen) {
-          setMode('ai');
-          setVisible(true);
-        } else if (!connectSeen) {
-          setMode('connect');
           setVisible(true);
         }
       })
       .catch(() => undefined);
-    const open = (m: 'welcome' | 'new' | 'ai' | 'scout' | 'tour' | 'connect') => {
+    const open = (m: 'welcome' | 'new' | 'ai' | 'scout' | 'tour') => {
       setMode(m);
       setIndex(0);
       setVisible(true);
@@ -294,7 +334,7 @@ export function WelcomeTour() {
     };
   }, []);
 
-  const slides = mode === 'welcome' ? SLIDES : mode === 'ai' ? [AI_SLIDE, SCOUT_SLIDE] : mode === 'scout' ? [SCOUT_SLIDE] : mode === 'connect' ? [CONNECT_SLIDE] : mode === 'tour' ? [...NEW_14, AI_SLIDE, SCOUT_SLIDE, ...WHATS_NEW] : NEW_14;
+  const slides = mode === 'welcome' ? SLIDES : mode === 'ai' ? [AI_SLIDE, SCOUT_SLIDE] : mode === 'scout' ? [SCOUT_SLIDE] : mode === 'tour' ? [...NEW_16.filter((x) => !x.connect), SCOUT_SLIDE, ...NEW_14, ...WHATS_NEW, AI_SLIDE, CONNECT_SLIDE] : NEW_16;
   // open the guide only once the tour has gone (a browser can't show over a closing modal on iPhone)
   const pendingGuide = useRef(false);
   const flushGuide = () => {
@@ -307,11 +347,11 @@ export function WelcomeTour() {
     lightImpact();
     setVisible(false);
     setIndex(0);
-    void AsyncStorage.setItem(mode === 'welcome' ? SEEN_KEY : mode === 'ai' || mode === 'scout' ? AI_KEY : mode === 'connect' ? CONNECT_KEY : WHATS_NEW_KEY, String(Date.now())).catch(() => undefined);
+    void AsyncStorage.setItem(mode === 'welcome' ? SEEN_KEY : mode === 'ai' || mode === 'scout' ? AI_KEY : WHATS_NEW_KEY, String(Date.now())).catch(() => undefined);
     if (askLocation) void requestLocation();
   };
 
-  if (!visible) return null;
+  if (!visible || splash) return null;
   const slide = slides[Math.min(index, slides.length - 1)];
   const last = index >= slides.length - 1;
 

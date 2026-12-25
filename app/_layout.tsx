@@ -159,7 +159,10 @@ function RootStack() {
   return (
     <Stack
       // every page's content floats up as it opens, on top of the slide-in (Oliver 20 Dec)
-      screenLayout={({ navigation, children }) => <ScreenEnter navigation={navigation}>{children}</ScreenEnter>}
+      // Not the tabs on iPhone and iPad: each tab's page already floats up by itself, and moving the whole tab area while
+      // iOS measured the space under the clock left Home's menu button over the clock and dead to taps until you changed
+      // tab (found 25 Dec 2026, iPhone 17 Pro Max, every cold start)
+      screenLayout={({ navigation, route, children }) => (Platform.OS === 'ios' && route.name === '(tabs)' ? <>{children}</> : <ScreenEnter navigation={navigation}>{children}</ScreenEnter>)}
       screenOptions={({ navigation }) => ({
         headerStyle: { backgroundColor: colors.bgWhite },
         headerTintColor: colors.accent,

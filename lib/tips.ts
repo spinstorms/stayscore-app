@@ -20,7 +20,7 @@ import { usePrivacyFold } from './privacyFold';
 import { allTripLegs, type TransportLeg } from './tripExport';
 
 const PREFIX = 'stayodds_tip_v1_';
-const WELCOME_SEEN_KEY = 'stayodds_welcome_tour_v1';
+const WELCOME_SEEN_KEY = 'stayodds_welcome_tour_v2';
 
 export type TipId = 'tent-flight-board' | 'book-trip-journal' | 'fold-hide-prices';
 
