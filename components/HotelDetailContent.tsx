@@ -1559,6 +1559,7 @@ export function HotelDetailContent({
     </ScrollView>
   );
 
+  const barRange = barDates ? t('{0} to {1}', { 0: shortDate(barDates.checkin), 1: shortDate(barDates.checkout) }) : '';
   const stickyBottomBar = !isSidePane && !tabletopSplit ? (
     <View
       onLayout={(e) => setFit('barH', e.nativeEvent.layout.height)}
@@ -1575,13 +1576,16 @@ export function HotelDetailContent({
     >
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={[styles.stickyPriceLabel, { color: sc.muted }]}>
-          {barDates ? t('Your dates') : hotel.priceRange ? t('Typical nightly rate') : t('Live partner rates')}
+          {barDates
+            ? // dates and nights on their own lines: "25 Oct to 27 Oct · 2 / nights" broke in two and met the screen's round corner
+              barDates.total ? barRange : [t('Your dates'), t('{0} nights', { 0: barDates.nights })].join(' · ')
+            : hotel.priceRange ? t('Typical nightly rate') : t('Live partner rates')}
         </Text>
         {/* a long range on a narrow screen ("From £400–£700/night") shrinks a little, then wraps, rather than cut */}
         <Text style={[styles.stickyPriceVal, { color: sc.ink }]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8}>
           {barDates
-            ? // the dates picked under Prices ("Next weekend"), and the live total once it's in
-              [t('{0} to {1}', { 0: shortDate(barDates.checkin), 1: shortDate(barDates.checkout) }), barDates.total || t('{0} nights', { 0: barDates.nights })].join(' · ')
+            ? // the live total once it's in, the dates picked under Prices until then
+              barDates.total || barRange
             : hotel.priceRange
               ? `From ${hotel.priceRange}`
               : t('Pick your dates')}

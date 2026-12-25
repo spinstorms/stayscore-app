@@ -876,3 +876,4 @@ Prices moved up: on a hotel page the year of prices now comes near the top, befo
 Local holidays on every price chart: Songkran, Nyepi, Galungan, Eid, Diwali, Tet, Chuseok, Grand Prix weekends and more are named on the hotel chart whatever the price that week, with a list of dates and prices underneath; Greek hotels use the Greek Easter; the dearest week always gives its reason when there is one
 Plainer words: Most expensive week instead of Dearest week, and expensive instead of dear, everywhere prices are shown
 Hotel pages in a clearer order: the score first, then the things to know, then the year of prices and your dates, then everything else
+Hotel page: your dates and number of nights no longer break over two lines in the bottom bar
