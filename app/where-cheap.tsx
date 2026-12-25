@@ -137,10 +137,10 @@ export default function WhereCheapScreen() {
         ListHeaderComponent={
           <View style={{ marginBottom: 12, paddingHorizontal: cols > 1 ? 5 : 0 }}>
             <Text style={{ fontSize: 28, lineHeight: 34, fontWeight: '800', letterSpacing: -0.6, color: colors.inkPrimary }} accessibilityRole="header">
-              {dear ? t('Where is dear in {0}?', { 0: monthLong(month) }) : t('Where is cheap in {0}?', { 0: monthLong(month) })}
+              {dear ? t('Where is expensive in {0}?', { 0: monthLong(month) }) : t('Where is cheap in {0}?', { 0: monthLong(month) })}
             </Text>
             <Text style={{ fontSize: 15, lineHeight: 21, color: colors.inkSecondary, marginTop: 4 }}>
-              {t('Each place against its own usual price, so a cheap month in a dear city still counts.')}
+              {t('Each place against its own usual price, so a cheap month in an expensive city still counts.')}
             </Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 12, marginHorizontal: -horizontalPadding }} contentContainerStyle={{ gap: 7, paddingHorizontal: horizontalPadding }}>
               {Array.from({ length: 12 }, (_, i) => (next + i) % 12).map((m) => {
@@ -172,7 +172,7 @@ export default function WhereCheapScreen() {
                 hitSlop={10}
                 accessibilityRole="button"
               >
-                <Text style={{ fontSize: 15, fontWeight: '700', color: isDark ? '#5FD6BF' : '#0B7A7A' }}>{dear ? t('Cheapest first') : t('Dearest first')}</Text>
+                <Text style={{ fontSize: 15, fontWeight: '700', color: isDark ? '#5FD6BF' : '#0B7A7A' }}>{dear ? t('Cheapest first') : t('Most expensive first')}</Text>
               </Pressable>
             </View>
           </View>

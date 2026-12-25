@@ -103,7 +103,7 @@ export function PriceYearCard({ part, hotel, c: base, dates, onPickDates }: { pa
         <Text style={[st.h, { color: c.ink }]} accessibilityRole="header">{t('A year of prices')}</Text>
         <Text style={[st.sub, { color: c.sub }]}>
           {t('Usually about {0} a night.', { 0: money(y.usual) })}{' '}
-          {times >= 1.3 ? t('The dearest week costs {0} times the cheapest.', { 0: num1(times) }) : t('It stays close to that all year.')}
+          {times >= 1.3 ? t('The most expensive week costs {0} times the cheapest.', { 0: num1(times) }) : t('It stays close to that all year.')}
         </Text>
         <View style={{ marginTop: showLabels ? 46 * fs : 16 }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
           {showLabels
@@ -135,7 +135,7 @@ export function PriceYearCard({ part, hotel, c: base, dates, onPickDates }: { pa
             : null}
           <Pressable
             accessibilityRole="image"
-            accessibilityLabel={`${t('A year of prices')}. ${t('Cheapest week')}: ${weekSpan(low.from, addDays(low.from, 6))}, ${money(low.gbp)}. ${t('Dearest week')}: ${weekSpan(high.from, addDays(high.from, 6))}, ${money(high.gbp)}.`}
+            accessibilityLabel={`${t('A year of prices')}. ${t('Cheapest week')}: ${weekSpan(low.from, addDays(low.from, 6))}, ${money(low.gbp)}. ${t('Most expensive week')}: ${weekSpan(high.from, addDays(high.from, 6))}, ${money(high.gbp)}.`}
             onPress={(e) => {
               const i = Math.max(0, Math.min(n - 1, Math.floor((e.nativeEvent.locationX / Math.max(1, w)) * n)));
               selectionTick();
@@ -166,7 +166,7 @@ export function PriceYearCard({ part, hotel, c: base, dates, onPickDates }: { pa
 
       {times >= 1.15 ? (
         <View style={{ flexDirection: 'row', gap: 12 }}>
-          {([[t('Cheapest week'), low, 'low'], [t('Dearest week'), high, 'high']] as const).map(([l, wk, b]) => (
+          {([[t('Cheapest week'), low, 'low'], [t('Most expensive week'), high, 'high']] as const).map(([l, wk, b]) => (
             <Pressable key={b} style={({ pressed }) => [...card, { flex: 1, paddingVertical: 14, paddingHorizontal: 16 }, pressed && { opacity: 0.7 }]} onPress={() => goWeek(wk.from)} accessibilityRole="button" accessibilityHint={t('See live prices for these dates')}>
               <Text style={[st.sub, { color: c.sub, marginTop: 0 }]}>{l}</Text>
               <Text style={{ fontSize: 25, fontWeight: '800', color: tone.text[b], marginTop: 1 }} numberOfLines={1} adjustsFontSizeToFit>{money(wk.gbp)}</Text>
@@ -178,7 +178,7 @@ export function PriceYearCard({ part, hotel, c: base, dates, onPickDates }: { pa
 
       {times >= 1.3 && (dearEvent || inBest) ? (
         <View style={card}>
-          <Text style={[st.h2, { color: c.ink }]}>{t('Why it is dear then')}</Text>
+          <Text style={[st.h2, { color: c.ink }]}>{t('Why it costs more then')}</Text>
           <Text style={[st.sub, { color: c.sub }]}>
             {dearEvent ? `${t(dearEvent.name)}. ` : `${t('These are the best months to go: {0}.', { 0: monthsLabel(best.shortLabel) })} `}
             {after && after.saves >= y.usual * 0.1
@@ -266,7 +266,7 @@ function YourDates({ hotel, c, dates, money, onPickDates }: { hotel: Hotel; c: S
         <Text style={[st.sub, { color: c.sub, marginTop: 0 }]}>{t('Your dates')}: {weekSpan(dates.checkin, dates.checkout)}</Text>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginTop: 2, marginBottom: 6 }}>
           <Text style={{ flex: 1, fontSize: 22, fontWeight: '800', letterSpacing: -0.4, color: verdict === 'usual' ? c.ink : tone.text[verdict] }}>
-            {verdict === 'low' ? t('Good dates for this hotel') : verdict === 'high' ? t('A dear time to go') : t('About the usual price')}
+            {verdict === 'low' ? t('Good dates for this hotel') : verdict === 'high' ? t('An expensive time to go') : t('About the usual price')}
           </Text>
           <View style={{ alignItems: 'flex-end' }}>
             <Text style={{ fontSize: 23, fontWeight: '800', color: c.ink }}>{money(stay)}</Text>
@@ -287,7 +287,7 @@ function YourDates({ hotel, c, dates, money, onPickDates }: { hotel: Hotel; c: S
             )
           : null}
         {rivals.length >= 4
-          ? row(beats * 2 >= rivals.length, beats * 2 >= rivals.length ? t('Good value for {0}', { 0: placeOf(hotel) }) : t('Dear for {0} on these dates', { 0: placeOf(hotel) }), t('Cheaper than {0} of {1} similar hotels', { 0: beats, 1: rivals.length }))
+          ? row(beats * 2 >= rivals.length, beats * 2 >= rivals.length ? t('Good value for {0}', { 0: placeOf(hotel) }) : t('Expensive for {0} on these dates', { 0: placeOf(hotel) }), t('Cheaper than {0} of {1} similar hotels', { 0: beats, 1: rivals.length }))
           : null}
       </View>
       {priced.length >= 4 ? (

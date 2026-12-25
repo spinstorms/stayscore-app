@@ -1,4 +1,4 @@
-A dear time to go
+An expensive time to go
 Una época cara para ir|Uma época cara para ir|Une période chère pour partir|Eine teure Reisezeit|Un periodo caro per andare|وقت مكلف للذهاب|料金が高い時期です|Waktu yang mahal untuk pergi|زمان گرانی برای سفر|这段时间价格偏高|비싼 시기예요
 A usual night for two over the next year. The dark mark is the middle hotel, the bar is the middle half of the brand.
 Una noche habitual para dos durante el próximo año. La marca oscura es el hotel del medio y la barra, la mitad central de la marca.|Uma noite típica para dois no próximo ano. A marca escura é o hotel do meio e a barra é a metade central da rede.|Une nuit habituelle pour deux sur l'année à venir. Le repère foncé est l'hôtel médian, la barre la moitié centrale de la marque.|Eine übliche Nacht für zwei im kommenden Jahr. Der dunkle Strich ist das mittlere Hotel, der Balken die mittlere Hälfte der Marke.|Una notte tipica per due nel prossimo anno. Il segno scuro è l'hotel centrale, la barra è la metà centrale del marchio.|ليلة معتادة لشخصين خلال العام المقبل. العلامة الداكنة هي الفندق الأوسط، والشريط هو النصف الأوسط من العلامة التجارية.|今後1年間の2名1泊の標準的な料金。濃い印は中央のホテル、バーはブランドの中央半分です。|Harga malam biasa untuk dua orang selama setahun ke depan. Tanda gelap adalah hotel tengah, batangnya separuh tengah merek itu.|یک شب معمول برای دو نفر در سال آینده. نشان تیره هتل میانی است و نوار نیمهٔ میانی برند.|未来一年双人一晚的常见价格。深色标记是中间的酒店，横条是该品牌居中的一半。|앞으로 1년간 2인 1박의 보통 요금입니다. 진한 표시는 중간 호텔, 막대는 브랜드의 가운데 절반입니다.
@@ -26,13 +26,13 @@ Cheapest start day around then
 El día de llegada más barato de esas fechas|O dia de chegada mais barato dessa época|Le jour d'arrivée le moins cher autour de ces dates|Günstigster Anreisetag in dieser Zeit|Il giorno di arrivo più economico in quel periodo|أرخص يوم بداية في تلك الفترة|前後で最も安い開始日|Hari mulai termurah di sekitar tanggal itu|ارزان‌ترین روز شروع در آن حوالی|前后最便宜的入住日|그 무렵 가장 저렴한 시작일
 Cheapest week
 Semana más barata|Semana mais barata|Semaine la moins chère|Günstigste Woche|Settimana più economica|أرخص أسبوع|最も安い週|Minggu termurah|ارزان‌ترین هفته|最便宜的一周|가장 저렴한 주
-Dear for {0} on these dates
+Expensive for {0} on these dates
 Caro para {0} en estas fechas|Caro para {0} nestas datas|Cher pour {0} à ces dates|Teuer für {0} an diesen Tagen|Caro per {0} in queste date|مكلف بالنسبة إلى {0} في هذه التواريخ|この日程の{0}としては高め|Mahal untuk {0} pada tanggal ini|گران برای {0} در این تاریخ‌ها|这些日期在{0}偏贵|이 날짜의 {0} 기준으로 비싼 편
-Dearest first
+Most expensive first
 Más caros primero|Mais caros primeiro|Plus chers d'abord|Teuerste zuerst|Prima i più cari|الأغلى أولًا|高い順|Termahal dulu|اول گران‌ترین|贵的在前|비싼 순
-Dearest week
+Most expensive week
 Semana más cara|Semana mais cara|Semaine la plus chère|Teuerste Woche|Settimana più cara|أغلى أسبوع|最も高い週|Minggu termahal|گران‌ترین هفته|最贵的一周|가장 비싼 주
-Each place against its own usual price, so a cheap month in a dear city still counts.
+Each place against its own usual price, so a cheap month in an expensive city still counts.
 Cada lugar frente a su propio precio habitual, así que un mes barato en una ciudad cara también cuenta.|Cada lugar comparado com seu próprio preço habitual, então um mês barato numa cidade cara também conta.|Chaque lieu comparé à son propre prix habituel : un mois bon marché dans une ville chère compte aussi.|Jeder Ort im Vergleich zu seinem eigenen üblichen Preis, so zählt auch ein günstiger Monat in einer teuren Stadt.|Ogni luogo rispetto al proprio prezzo abituale, quindi conta anche un mese economico in una città cara.|كل مكان مقارنة بسعره المعتاد، لذا يُحسب الشهر الرخيص في مدينة مكلفة أيضًا.|それぞれの場所をその場所のいつもの料金と比べるので、高い都市の安い月もわかります。|Setiap tempat dibandingkan dengan harga biasanya sendiri, jadi bulan murah di kota mahal tetap terhitung.|هر جا با قیمت معمول خودش سنجیده می‌شود، پس ماه ارزان در شهری گران هم به حساب می‌آید.|每个地方都与自己的平常价格相比，所以昂贵城市的便宜月份也算数。|각 장소를 그곳의 평소 요금과 비교하므로 비싼 도시의 저렴한 달도 보입니다.
 Go a week later and save about {0} a night.
 Ve una semana después y ahorra unos {0} por noche.|Vá uma semana depois e economize cerca de {0} por noite.|Partez une semaine plus tard et économisez environ {0} par nuit.|Reise eine Woche später und spare etwa {0} pro Nacht.|Vai una settimana dopo e risparmi circa {0} a notte.|اذهب بعد أسبوع ووفر نحو {0} لليلة.|1週間後にすると1泊約{0}お得です。|Pergi seminggu kemudian dan hemat sekitar {0} per malam.|یک هفته دیرتر بروید و حدود {0} در هر شب صرفه‌جویی کنید.|晚一周出发，每晚约省 {0}。|일주일 늦게 가면 1박에 약 {0} 절약돼요.
@@ -66,7 +66,7 @@ See live prices for these dates
 Ver precios en vivo para estas fechas|Ver preços ao vivo para estas datas|Voir les prix en direct pour ces dates|Aktuelle Preise für diese Tage ansehen|Vedi i prezzi in tempo reale per queste date|عرض الأسعار المباشرة لهذه التواريخ|この日程の最新料金を見る|Lihat harga langsung untuk tanggal ini|دیدن قیمت‌های زندهٔ این تاریخ‌ها|查看这些日期的实时价格|이 날짜의 실시간 요금 보기
 Start {0} to pay less
 Llega el {0} para pagar menos|Chegue {0} para pagar menos|Arrivez le {0} pour payer moins|Reise am {0} an und zahle weniger|Arriva {0} per pagare meno|ابدأ {0} لتدفع أقل|{0}開始ならもっと安い|Mulai {0} agar lebih murah|برای پرداخت کمتر {0} شروع کنید|{0}入住更便宜|{0}에 시작하면 더 저렴해요
-The dearest week costs {0} times the cheapest.
+The most expensive week costs {0} times the cheapest.
 La semana más cara cuesta {0} veces la más barata.|A semana mais cara custa {0} vezes a mais barata.|La semaine la plus chère coûte {0} fois la moins chère.|Die teuerste Woche kostet {0}-mal so viel wie die günstigste.|La settimana più cara costa {0} volte la più economica.|أغلى أسبوع يكلف {0} أضعاف الأرخص.|最も高い週は最も安い週の{0}倍です。|Minggu termahal {0} kali harga minggu termurah.|گران‌ترین هفته {0} برابر ارزان‌ترین هفته است.|最贵的一周是最便宜一周的 {0} 倍。|가장 비싼 주는 가장 저렴한 주의 {0}배예요.
 These are the best months to go: {0}.
 Estos son los mejores meses para ir: {0}.|Estes são os melhores meses para ir: {0}.|Ce sont les meilleurs mois pour y aller : {0}.|Das sind die besten Reisemonate: {0}.|Questi sono i mesi migliori per andare: {0}.|هذه أفضل الأشهر للذهاب: {0}.|ベストシーズンです：{0}。|Ini bulan terbaik untuk pergi: {0}.|این‌ها بهترین ماه‌ها برای رفتن‌اند: {0}.|这是最适合前往的月份：{0}。|가기 가장 좋은 달이에요: {0}.
@@ -86,9 +86,9 @@ Where is cheap in {0}?
 ¿Dónde es barato en {0}?|Onde está barato em {0}?|Où est-ce pas cher en {0} ?|Wo ist es im {0} günstig?|Dove costa poco a {0}?|أين الأسعار رخيصة في {0}؟|{0}に安いのはどこ？|Di mana yang murah pada bulan {0}?|در {0} کجا ارزان است؟|{0}哪里便宜？|{0}에 저렴한 곳은?
 Where is cheap, month by month
 Dónde es barato, mes a mes|Onde está barato, mês a mês|Où c'est pas cher, mois par mois|Wo es günstig ist, Monat für Monat|Dove costa poco, mese per mese|أين الأسعار رخيصة، شهرًا بشهر|月ごとの安い場所|Tempat murah, bulan demi bulan|کجا ارزان است، ماه به ماه|逐月看哪里便宜|월별 저렴한 곳
-Where is dear in {0}?
+Where is expensive in {0}?
 ¿Dónde es caro en {0}?|Onde está caro em {0}?|Où est-ce cher en {0} ?|Wo ist es im {0} teuer?|Dove costa di più a {0}?|أين الأسعار مرتفعة في {0}؟|{0}に高いのはどこ？|Di mana yang mahal pada bulan {0}?|در {0} کجا گران است؟|{0}哪里贵？|{0}에 비싼 곳은?
-Why it is dear then
+Why it costs more then
 Por qué es caro entonces|Por que fica caro nessa época|Pourquoi c'est cher à ce moment-là|Warum es dann teuer ist|Perché allora costa di più|لماذا يرتفع السعر حينها|その時期が高い理由|Mengapa mahal saat itu|چرا آن زمان گران است|那时为什么贵|그때 비싼 이유
 about {0} a night
 unos {0} por noche|cerca de {0} por noite|environ {0} la nuit|etwa {0} pro Nacht|circa {0} a notte|نحو {0} لليلة|1泊約{0}|sekitar {0} per malam|حدود {0} برای هر شب|每晚约 {0}|1박 약 {0}

@@ -56952,7 +56952,7 @@
   "zh-Hans": "你过去的航班和照片行程通过你自己的 iCloud 同步，不经过我们的服务器。",
   "ko": "지난 항공편과 사진 여행은 저희 서버가 아닌 본인의 iCloud로 동기화됩니다."
  },
- "A dear time to go": {
+ "An expensive time to go": {
   "es": "Una época cara para ir",
   "pt-BR": "Uma época cara para ir",
   "fr": "Une période chère pour partir",
@@ -57134,7 +57134,7 @@
   "zh-Hans": "最便宜的一周",
   "ko": "가장 저렴한 주"
  },
- "Dear for {0} on these dates": {
+ "Expensive for {0} on these dates": {
   "es": "Caro para {0} en estas fechas",
   "pt-BR": "Caro para {0} nestas datas",
   "fr": "Cher pour {0} à ces dates",
@@ -57147,7 +57147,7 @@
   "zh-Hans": "这些日期在{0}偏贵",
   "ko": "이 날짜의 {0} 기준으로 비싼 편"
  },
- "Dearest first": {
+ "Most expensive first": {
   "es": "Más caros primero",
   "pt-BR": "Mais caros primeiro",
   "fr": "Plus chers d'abord",
@@ -57160,7 +57160,7 @@
   "zh-Hans": "贵的在前",
   "ko": "비싼 순"
  },
- "Dearest week": {
+ "Most expensive week": {
   "es": "Semana más cara",
   "pt-BR": "Semana mais cara",
   "fr": "Semaine la plus chère",
@@ -57173,7 +57173,7 @@
   "zh-Hans": "最贵的一周",
   "ko": "가장 비싼 주"
  },
- "Each place against its own usual price, so a cheap month in a dear city still counts.": {
+ "Each place against its own usual price, so a cheap month in an expensive city still counts.": {
   "es": "Cada lugar frente a su propio precio habitual, así que un mes barato en una ciudad cara también cuenta.",
   "pt-BR": "Cada lugar comparado com seu próprio preço habitual, então um mês barato numa cidade cara também conta.",
   "fr": "Chaque lieu comparé à son propre prix habituel : un mois bon marché dans une ville chère compte aussi.",
@@ -57394,7 +57394,7 @@
   "zh-Hans": "{0}入住更便宜",
   "ko": "{0}에 시작하면 더 저렴해요"
  },
- "The dearest week costs {0} times the cheapest.": {
+ "The most expensive week costs {0} times the cheapest.": {
   "es": "La semana más cara cuesta {0} veces la más barata.",
   "pt-BR": "A semana mais cara custa {0} vezes a mais barata.",
   "fr": "La semaine la plus chère coûte {0} fois la moins chère.",
@@ -57524,7 +57524,7 @@
   "zh-Hans": "逐月看哪里便宜",
   "ko": "월별 저렴한 곳"
  },
- "Where is dear in {0}?": {
+ "Where is expensive in {0}?": {
   "es": "¿Dónde es caro en {0}?",
   "pt-BR": "Onde está caro em {0}?",
   "fr": "Où est-ce cher en {0} ?",
@@ -57537,7 +57537,7 @@
   "zh-Hans": "{0}哪里贵？",
   "ko": "{0}에 비싼 곳은?"
  },
- "Why it is dear then": {
+ "Why it costs more then": {
   "es": "Por qué es caro entonces",
   "pt-BR": "Por que fica caro nessa época",
   "fr": "Pourquoi c'est cher à ce moment-là",

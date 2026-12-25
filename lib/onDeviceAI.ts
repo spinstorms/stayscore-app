@@ -1055,7 +1055,7 @@ export async function rateScout(
       })
       .join('\n');
     summary = await generate(
-      RULES('Two sentences at most. Mention the cheapest dates and how much they save against the dearest, using the figures exactly. If a VIP perks rate is cheaper or only a little dearer than the standard rate, recommend booking with VIP perks and name what they include. If some dates are in the best months to visit, name the cheapest of those as the best value.'),
+      RULES('Two sentences at most. Mention the cheapest dates and how much they save against the most expensive, using the figures exactly. If a VIP perks rate is cheaper or only a little more expensive than the standard rate, recommend booking with VIP perks and name what they include. If some dates are in the best months to visit, name the cheapest of those as the best value.'),
       `Live prices just checked for ${h.name}${bestMonths ? ` (best months to visit: ${bestMonths.label})` : ''}:\n${rows}`,
       180,
       0.2
