@@ -233,7 +233,7 @@ function HotelPassportSheet({ stays, first, byId, onClose }: { stays: Stay[]; fi
               <Text style={[s.famGoText, { color: p.INK }]}>{t('Show all {n} stays', { n: st.stays.length })}</Text>
             </Pressable>
           ) : null}
-          <Text style={[s.small, { textAlign: 'center', marginTop: 20, lineHeight: 18 }]}>{t('From the hotels you ticked in your photo trips and your own past trips.')}</Text>
+          <Text style={[s.small, { textAlign: 'center', marginTop: 20, lineHeight: 18 }]}>{t('From the hotels you ticked in your photo trips and your own past trips. It stays on this phone.')}</Text>
         </ScrollView>
       </SafeAreaView>
     </Modal>

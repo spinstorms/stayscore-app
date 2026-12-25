@@ -45,8 +45,7 @@ import { PassportExpiry } from './flights/PassportExpiry';
 import { PhotoTripsRow } from './flights/PhotoTrips';
 import { placeCountries, usePastPlaces } from '../lib/pastPlaces';
 import { FlightHistorySheet } from './flights/FlightHistorySheet';
-import { addPastFlights, loadPastFlights, onPastFlights, removePastFlight } from '../lib/pastFlights';
-import { SyncShareModal } from './SyncShareModal';
+import { addPastFlights, loadPastFlights, removePastFlight } from '../lib/pastFlights';
 import PassportGlobe from './PassportGlobe';
 import FlightCardMap from './FlightCardMap';
 import { openTripWeather, type WxStopInput } from '../lib/weatherDetail';
@@ -2327,7 +2326,6 @@ export default function FlightsScreen({ openCarrier, openDate, openTab, openHist
     setHistory(false);
     if (openHistory) router.setParams({ history: undefined } as never);
   };
-  const [syncOpen, setSyncOpen] = useState(false);
   const [allPast, setAllPast] = useState(false);
   useEffect(() => {
     if (openHistory) setHistory(true);
@@ -2339,8 +2337,7 @@ export default function FlightsScreen({ openCarrier, openDate, openTab, openHist
   useEffect(() => {
     load();
     const id = setInterval(() => setNow(Date.now()), 30000);
-    const off = onPastFlights(load);
-    return () => { clearInterval(id); off(); };
+    return () => clearInterval(id);
   }, [load]);
 
   // opened from the trip planner for one flight: show that flight's card (Oliver 14 Dec: the planner plans, Flights
@@ -2515,20 +2512,6 @@ export default function FlightsScreen({ openCarrier, openDate, openTab, openHist
     </PressableBounce>
   );
 
-  // the Passport on your other phones and tablets, without the file again (Oliver 25 Dec)
-  const syncBar = WEB ? null : (
-    <PressableBounce scaleTo={0.97} onPress={() => { lightImpact(); setSyncOpen(true); }} accessibilityRole="button" accessibilityLabel={t('Your Passport on all your devices')} style={({ pressed }) => [s.addBar, { marginTop: 0 }, pressed && { opacity: 0.85 }]}>
-      <View style={[s.addPlus, { backgroundColor: '#0F766E' }]}>
-        <Ionicons name="sync" size={18} color="#FFFFFF" />
-      </View>
-      <View style={{ flex: 1 }}>
-        <Text style={[s.addTitle, { color: p.INK }]}>{t('Your Passport on all your devices')}</Text>
-        <Text style={s.small} numberOfLines={2}>{t('Phones and tablets, no file to bring in again')}</Text>
-      </View>
-      <Ionicons name="chevron-forward" size={18} color={p.SUB} />
-    </PressableBounce>
-  );
-
   const lists = (
     <>
       {live.length ? (
@@ -2568,7 +2551,6 @@ export default function FlightsScreen({ openCarrier, openDate, openTab, openHist
       <PassportCountries open={country} setOpen={setCountry} list={list} year={year} now={now} homeZone={home} onOpen={(k) => { setPick(k); setTab('flights'); if (!WEB) showCard(true); }} />
       {!WEB && tab === 'passport' ? historyBar : null}
       {!WEB && tab === 'passport' ? <PhotoTripsRow home={homeIso(list, home)} /> : null}
-      {tab === 'passport' ? syncBar : null}
       {!WEB && tab === 'passport' ? <PassportExpiry list={list} home={homeIso(list, home)} now={now} /> : null}
       <LongestFlights list={list} year={year} onOpen={(k) => { setPick(k); setTab('flights'); if (!WEB) { showCard(true); } }} />
     </View>
@@ -2576,7 +2558,6 @@ export default function FlightsScreen({ openCarrier, openDate, openTab, openHist
     <View style={{ gap: 12, marginTop: 4 }}>
       {historyBar}
       <PhotoTripsRow home={null} />
-      {syncBar}
       <HotelPassport year="all" />
       <PassportCountries open={country} setOpen={setCountry} list={list} year="all" now={now} homeZone={home} onOpen={() => undefined} />
       <PassportExpiry list={list} home={null} now={now} />
@@ -2600,7 +2581,6 @@ export default function FlightsScreen({ openCarrier, openDate, openTab, openHist
   const addBar = tab === 'family' ? <AddFamilyBar onPress={() => { lightImpact(); setAddingFamily(true); }} /> : <AddFlightBar onPress={() => setAddingMine(true)} />;
   const familySheet = (
     <>
-      {WEB ? null : <SyncShareModal visible={syncOpen} onClose={() => setSyncOpen(false)} trip={null} />}
       <FlightHistorySheet
         visible={history}
         uri={openHistory}

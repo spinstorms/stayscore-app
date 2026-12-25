@@ -13,7 +13,6 @@ import {
   isTripShared,
   linkToSpace,
   onSyncStatus,
-  setPassportSync,
   setSyncEnabled,
   shareTripForEditing,
   spaceLink,
@@ -154,21 +153,6 @@ export function SyncShareModal({
                   ? t('Your trips and saved hotels follow you. Your iPad and other iPhones join automatically through iCloud Keychain.')
                   : t('Your trips and saved hotels follow you to your other phones and tablets.')}
               </Text>
-              <View style={[styles.row, { marginTop: 8, opacity: status.enabled ? 1 : 0.4 }]}>
-                <Ionicons name="globe-outline" size={20} color="#E8501A" />
-                <Text style={[styles.cardTitle, { color: colors.inkPrimary, flex: 1 }]}>{t('My Passport too')}</Text>
-                <Switch
-                  value={status.passport}
-                  disabled={!status.enabled}
-                  onValueChange={(v) => { lightImpact(); void setPassportSync(v); }}
-                  thumbColor="#FFFFFF"
-                  trackColor={{ true: '#E8501A', false: isDark ? dkTone('#4A3F37') : '#D9CBBE' }}
-                  accessibilityLabel={t('My Passport too')}
-                />
-              </View>
-              <Text style={[styles.body, { color: colors.inkSecondary }]}>
-                {t('The flights you brought in and the hotels from your photo trips, on every linked device. They are kept on our server under your private code. Your photos never leave your phone. Switch it off and our copy is deleted.')}
-              </Text>
               <Text style={[styles.small, { color: colors.inkSecondary }]}>
                 {status.busy
                   ? t('Syncing…')
@@ -179,7 +163,7 @@ export function SyncShareModal({
                       : t('Not synced yet')}
               </Text>
               <View style={styles.rowWrap}>
-                <Pressable style={[styles.secondary, { borderColor: '#E8501A' }]} onPress={() => void syncNow(true)} accessibilityRole="button">
+                <Pressable style={[styles.secondary, { borderColor: '#E8501A' }]} onPress={() => void syncNow()} accessibilityRole="button">
                   <Text style={styles.secondaryText}>{t('Sync now')}</Text>
                 </Pressable>
                 <Pressable

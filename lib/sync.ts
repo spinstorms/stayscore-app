@@ -1,7 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState, Platform } from 'react-native';
 import { BRAND } from './brand';
-import { baseOf, mergeList, print, readPassportDoc, sameList, type Base, type PassportDoc, type PassportItem } from './passportSync';
 import type { TripCollection } from './store';
 
 /**
@@ -96,11 +95,9 @@ export interface SyncStatus {
   busy: boolean;
   error?: string;
   sharedCount: number;
-  /** the flights and stays in the Passport go along too (switched on by the person, on any of their devices) */
-  passport: boolean;
 }
 
-let status: SyncStatus = { enabled: true, busy: false, sharedCount: 0, passport: false };
+let status: SyncStatus = { enabled: true, busy: false, sharedCount: 0 };
 
 function setStatus(patch: Partial<SyncStatus>) {
   status = { ...status, ...patch };
@@ -273,7 +270,6 @@ export async function getPersonalSpace(): Promise<SyncSpace> {
 
 /** Link this device to another device's space (from its QR code or link). */
 export async function linkToSpace(space: SyncSpace): Promise<boolean> {
-  if (running) await running;
   try {
     const remote = await getSpace(space);
     if (remote === undefined) return false;
@@ -394,126 +390,6 @@ async function syncPersonal(shared: SharedMap) {
   }
 }
 
-// ---- the Passport: past flights and photo-trip stays ----
-
-interface PassportState {
-  /** off until switched on here or on another device of the same person: the import page says the file stays put */
-  on: boolean;
-  /** switched off here, and the server's copy still has to be cleared */
-  wipe?: boolean;
-  code: string;
-  version: number | null;
-  at: number;
-  /** both lists as they were when the devices last agreed */
-  flights: Base;
-  places: Base;
-  print: string;
-}
-
-async function readPassportState(code: string): Promise<PassportState> {
-  let v: Partial<PassportState> = {};
-  try {
-    v = JSON.parse((await AsyncStorage.getItem(PASSPORT_KEY)) || '{}') as Partial<PassportState>;
-  } catch {
-    // start again: with nothing remembered the two lists are simply joined
-  }
-  const same = v.code === code;
-  return { on: v.on === true, wipe: v.wipe, code, version: same ? (v.version ?? null) : null, at: same ? (v.at ?? 0) : 0, flights: (same && v.flights) || {}, places: (same && v.places) || {}, print: (same && v.print) || '' };
-}
-const writePassportState = (s: PassportState) => AsyncStorage.setItem(PASSPORT_KEY, JSON.stringify(s));
-
-/** straight from storage, and an error stops the sync: an unreadable list must never look like "everything deleted" */
-async function readList(key: string): Promise<PassportItem[]> {
-  const v: unknown = JSON.parse((await AsyncStorage.getItem(key)) || '[]');
-  if (!Array.isArray(v)) throw new Error('unreadable list');
-  return v.filter((x) => x && typeof x.id === 'string');
-}
-/** a photo trip as it travels: the country, dates and hotels, never where on the map the photos were taken */
-const withoutPlace = (x: PassportItem): PassportItem => Object.fromEntries(Object.entries(x).filter(([k]) => k !== 'lat' && k !== 'lng')) as unknown as PassportItem;
-
-/** how long before looking again while the app stays open and nothing changed here; the list is far bigger than a trip */
-const PASSPORT_REST = 5 * 60000;
-
-async function syncPassport(force: boolean) {
-  if (!(await readState()).enabled) return;
-  const personal = await getPersonalSpace();
-  const space: SyncSpace = { code: `${personal.code}-log`, key: personal.key };
-  const st = await readPassportState(space.code);
-  setStatus({ passport: st.on });
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const pf = require('./pastFlights') as typeof import('./pastFlights');
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const pp = require('./pastPlaces') as typeof import('./pastPlaces');
-  if (st.wipe) {
-    const put = await putSpace(space, 'personal', { v: 1, off: true }, null);
-    await writePassportState({ ...st, on: false, wipe: undefined, version: put.version, at: Date.now(), flights: {}, places: {}, print: '' });
-    return;
-  }
-  const flights = await readList(pf.PAST_FLIGHTS_KEY);
-  const full = await readList(pp.PAST_PLACES_KEY);
-  const places = full.map(withoutPlace);
-  const mine = print([flights, places]);
-  if (!force && Date.now() - st.at < PASSPORT_REST && (!st.on || mine === st.print)) return;
-
-  let remote = await getSpace(space);
-  for (let i = 0; i < 3; i++) {
-    const theirs = readPassportDoc(remote?.data);
-    if (theirs?.off && st.on && st.version !== null) {
-      // switched off on another device: this one stops too and keeps what it has
-      await writePassportState({ ...st, on: false, version: remote!.version, at: Date.now(), flights: {}, places: {}, print: '' });
-      setStatus({ passport: false });
-      return;
-    }
-    const live = theirs && !theirs.off ? theirs : null;
-    if (!st.on && !live) {
-      await writePassportState({ ...st, at: Date.now() });
-      return;
-    }
-    const outF = live ? mergeList(flights, live.flights, st.flights) : flights;
-    const outP = live ? mergeList(places, live.places, st.places) : places;
-    let version = remote?.version ?? null;
-    if (!live || !sameList(outF, live.flights) || !sameList(outP, live.places)) {
-      const doc: PassportDoc = { v: 1, flights: outF, places: outP };
-      const put = await putSpace(space, 'personal', doc, version);
-      if (put.conflict) {
-        remote = { data: put.data, version: put.version };
-        continue;
-      }
-      version = put.version;
-    }
-    // something changed here while we were talking to the server: leave it all for the next run, which starts at once
-    if (print([await readList(pf.PAST_FLIGHTS_KEY), (await readList(pp.PAST_PLACES_KEY)).map(withoutPlace)]) !== mine) {
-      notePassportChange();
-      return;
-    }
-    if (!sameList(outF, flights)) await pf.replacePastFlights(outF as never);
-    if (!sameList(outP, places)) {
-      const at = new Map(full.map((x) => [x.id, x as PassportItem & { lat?: number; lng?: number }]));
-      await pp.replacePastPlaces(outP.map((x) => ({ ...x, lat: at.get(x.id)?.lat ?? 0, lng: at.get(x.id)?.lng ?? 0 })) as never);
-    }
-    await writePassportState({ ...st, on: true, version, at: Date.now(), flights: baseOf(outF), places: baseOf(outP), print: print([await readList(pf.PAST_FLIGHTS_KEY), (await readList(pp.PAST_PLACES_KEY)).map(withoutPlace)]) });
-    setStatus({ passport: true });
-    return;
-  }
-}
-
-/** The switch: on sends the Passport to your linked devices, off clears the server's copy and leaves every device as it is. */
-export async function setPassportSync(on: boolean): Promise<void> {
-  const personal = await getPersonalSpace();
-  const st = await readPassportState(`${personal.code}-log`);
-  await writePassportState({ ...st, on, wipe: on ? undefined : true, at: 0, version: null });
-  setStatus({ passport: on });
-  if (running) await running;
-  await syncNow();
-}
-
-let passportTimer: ReturnType<typeof setTimeout> | null = null;
-/** flights or stays in the Passport changed on this phone */
-export function notePassportChange() {
-  if (passportTimer) clearTimeout(passportTimer);
-  passportTimer = setTimeout(() => void syncNow(), 3000);
-}
-
 async function syncShared(shared: SharedMap) {
   if (!handlers || !Object.keys(shared).length) return;
   const meta = await readMeta();
@@ -589,8 +465,7 @@ function applySharedTrip(trip: TripCollection) {
 }
 
 /** Runs one sync now (personal space, then shared trips). Safe to call often. */
-/** full: ask for the Passport too, even if we looked a moment ago (the app was opened, or Sync now was tapped) */
-export function syncNow(full = false): Promise<void> {
+export function syncNow(): Promise<void> {
   if (Platform.OS === 'web' || !handlers) return Promise.resolve();
   if (running) return running;
   setStatus({ busy: true, error: undefined });
@@ -600,7 +475,6 @@ export function syncNow(full = false): Promise<void> {
       setStatus({ sharedCount: Object.keys(shared).length });
       await syncPersonal(shared);
       await syncShared(shared);
-      await syncPassport(full);
       const st = await readState();
       setStatus({ lastSyncedAt: st.lastSyncedAt, enabled: st.enabled });
     } catch (e) {
@@ -620,6 +494,22 @@ export function noteLocalChange() {
   pushTimer = setTimeout(() => void syncNow(), 3000);
 }
 
+/**
+ * For a short time on 25 Dec 2026 an update could keep the Passport on our server ("My Passport too"). Oliver: "I'd rather
+ * that information was not saved on the server but saved locally". Anyone who switched it on: our copy is emptied, the
+ * phone keeps its own flights. Tried again at every start until the server says yes.
+ */
+async function clearPassportCopy() {
+  const raw = await AsyncStorage.getItem(PASSPORT_KEY);
+  if (!raw) return;
+  const st = JSON.parse(raw) as { on?: boolean; wipe?: boolean; code?: string };
+  if (st.on || st.wipe) {
+    const personal = await getPersonalSpace();
+    await putSpace({ code: st.code || `${personal.code}-log`, key: personal.key }, 'personal', { v: 1, off: true }, null);
+  }
+  await AsyncStorage.removeItem(PASSPORT_KEY);
+}
+
 /** Wires the engine to the app's store and starts syncing on open and whenever the app comes back. */
 export function startSync(h: Handlers) {
   handlers = h;
@@ -629,9 +519,10 @@ export function startSync(h: Handlers) {
   }
   if (started || Platform.OS === 'web') return;
   started = true;
-  setTimeout(() => void syncNow(true), 2500);
+  setTimeout(() => void syncNow(), 2500);
+  setTimeout(() => void clearPassportCopy().catch(() => undefined), 4000);
   AppState.addEventListener('change', (s) => {
-    if (s === 'active') void syncNow(true);
+    if (s === 'active') void syncNow();
   });
   // shared trips stay in step while the app is open
   setInterval(() => {

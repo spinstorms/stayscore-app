@@ -1,7 +1,6 @@
 /**
  * Flights that aren't part of a trip in the app: a history brought in from Flighty or another app, and old boarding
- * passes (Oliver 25 Dec). They show in Flights, the Passport and its widgets like any other flight. Kept on the phone, and on
- * the person's other devices when they switch that on (lib/sync.ts).
+ * passes (Oliver 25 Dec). They show in Flights, the Passport and its widgets like any other flight. Kept on the phone.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { FileFlight } from './flightFile';
@@ -32,30 +31,12 @@ export async function loadPastFlights(): Promise<LogFlight[]> {
   return list;
 }
 
-const listeners = new Set<() => void>();
-/** tells an open Flights page that the list changed, also when it came from another device */
-export function onPastFlights(cb: () => void): () => void {
-  listeners.add(cb);
-  return () => { listeners.delete(cb); };
-}
-
-function tellSync(): void {
-  try {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    (require('./sync') as typeof import('./sync')).notePassportChange();
-  } catch {}
-}
-
-/** the list as it came from the person's other devices (lib/sync.ts) */
-export const replacePastFlights = (list: LogFlight[]): Promise<void> => save(list);
-
 async function save(list: LogFlight[]): Promise<void> {
   await AsyncStorage.setItem(PAST_FLIGHTS_KEY, JSON.stringify(list));
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     (require('./widgetSync') as typeof import('./widgetSync')).resyncWidgetsAndWatch();
   } catch {}
-  for (const l of listeners) l();
 }
 
 /** Adds the ones not there yet. A flight already kept only gains what it was missing (seat, plane, times). */
@@ -79,22 +60,17 @@ export async function addPastFlights(flights: (FileFlight | TransportLeg)[], sou
     added++;
   }
   await save(list);
-  tellSync();
   return { added, already };
 }
 
 export async function removePastFlight(id: string): Promise<void> {
   await save((await loadPastFlights()).filter((f) => f.id !== id));
-  tellSync();
 }
 
 /** everything that came from one app, in one go (a wrong file) */
 export async function removePastFlightsFrom(source: string): Promise<number> {
   const list = await loadPastFlights();
   const keep = list.filter((f) => f.source !== source);
-  if (keep.length !== list.length) {
-    await save(keep);
-    tellSync();
-  }
+  if (keep.length !== list.length) await save(keep);
   return list.length - keep.length;
 }
