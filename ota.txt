@@ -879,3 +879,4 @@ Hotel pages in a clearer order: the score first, then the things to know, then t
 Hotel page: your dates and number of nights no longer break over two lines in the bottom bar
 Hotel pages: every score now comes first, above the things to know and the prices
 Hotel pages: the look at the entrance (Look Around, Street View) is now the first thing under the photos. VIP prices now show for about 140 more hotels, including nearly all of Belmond
+2026-12-25 22:40 all 15 app icons open to everyone, three to a row

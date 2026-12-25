@@ -19,13 +19,12 @@ export function plusLocked(s: { on: boolean; owned: boolean; products: PlusProdu
 }
 
 /**
- * What an app icon that comes with the paid version does (Oliver, 25 Dec: "hide some of them in the paid version").
- * Hidden until there is something to buy, then shown with a lock; open to people who bought it, and to everyone on a
- * test version listed in app-flags.json icons.preview.
+ * What a destination app icon does (Oliver, 25 Dec evening: "just unlock them all", and lock them with flight tracking
+ * once that is sold). Open to everyone until there is something to buy, then shown with a lock; always open to people
+ * who bought it. icons.preview in app-flags.json only matters to the code built into 1.7.0 to 1.7.3, which hid them.
  */
-export function plusIcon(s: { on: boolean; owned: boolean; products: PlusProduct[]; iconPreview: boolean }): 'open' | 'locked' | 'hidden' {
-  if (s.owned || s.iconPreview) return 'open';
-  return s.on && s.products.length ? 'locked' : 'hidden';
+export function plusIcon(s: { on: boolean; owned: boolean; products: PlusProduct[] }): 'open' | 'locked' {
+  return !s.owned && s.on && s.products.length ? 'locked' : 'open';
 }
 
 export type PlusPass = { pass: string; until: number };

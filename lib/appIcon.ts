@@ -3,8 +3,9 @@ import { Platform, type ImageSourcePropType } from 'react-native';
 import { atLeastVersion } from './nativeVersion';
 
 /** The icons people can swap between in Settings (1.7.0+): scripts/make-app-icons.py, plugins/withAppIcons.js.
- *  The first four and the three flight icons are free; the destinations (plus) come with the paid version, and stay
- *  hidden until that is on sale. `from` = the first store version that has the icon built in: older ones never offer it. */
+ *  Free: the first four and the three flight icons. The destinations (plus) are free too until live flight tracking is
+ *  sold, then they come with it (lib/flightPlusRules.ts plusIcon). `from` = the first store version that has the icon
+ *  built in: older ones never offer it. */
 export type AppIconId = 'classic' | 'black' | 'night' | 'runway' | 'sunsetflight' | 'nightflight' | 'dayflight' | 'fuji' | 'maldives' | 'bali' | 'bangkok' | 'borabora' | 'iceland' | 'london' | 'newyork';
 export const APP_ICONS: { id: AppIconId; name: string; plus?: boolean; from?: [number, number, number]; picture: ImageSourcePropType }[] = [
   { id: 'classic', name: 'Classic', picture: require('../assets/app-icons/small/classic.png') },

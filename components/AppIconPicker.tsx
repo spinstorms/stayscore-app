@@ -18,12 +18,10 @@ export function AppIconPicker() {
   const plus = useFlightPlus();
   const paid = plusIcon(plus);
   const [offer, setOffer] = useState<AppIconId | null>(null);
-  // someone who already uses one of the paid icons always sees it
-  const shown = iconsHere().filter((x) => !x.plus || paid !== 'hidden' || x.id === chosen);
-  // the first four fill the card two by two, on their own or with the flight icons in a row of three under them
-  const big = shown.length === 4 || shown.some((x) => x.id === 'sunsetflight') ? 4 : 0;
+  // rows of three with none left over: 15 icons, or 12 on versions before the flight ones
+  const shown = iconsHere();
   const tapped = offer ? shown.findIndex((x) => x.id === offer) : -1;
-  const offerAt = tapped < 0 ? -1 : Math.min(shown.length - 1, tapped - ((tapped - big) % 3) + 2);
+  const offerAt = tapped < 0 ? -1 : Math.min(shown.length - 1, tapped - (tapped % 3) + 2);
   useEffect(() => { void currentIcon().then(setChosen); }, []);
   const pick = async (id: AppIconId) => {
     if (id === chosen) return;
@@ -44,12 +42,11 @@ export function AppIconPicker() {
       <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 18, paddingVertical: 8 }}>
         {shown.map((x, i) => {
           const on = x.id === chosen;
-          const two = i < big;
-          const size = two ? 104 : 76;
+          const size = 84;
           const locked = !!x.plus && paid === 'locked' && !on;
           return (
             <React.Fragment key={x.id}>
-            <Pressable onPress={() => void pick(x.id)} accessibilityRole="radio" accessibilityState={{ checked: on, disabled: false }} accessibilityHint={locked ? t('Comes with live flight tracking') : undefined} accessibilityLabel={t(x.name)} style={({ pressed }) => ({ width: two ? '50%' : '33.33%', alignItems: 'center', gap: 7, opacity: pressed ? 0.7 : 1 })}>
+            <Pressable onPress={() => void pick(x.id)} accessibilityRole="radio" accessibilityState={{ checked: on, disabled: false }} accessibilityHint={locked ? t('Comes with live flight tracking') : undefined} accessibilityLabel={t(x.name)} style={({ pressed }) => ({ width: '33.33%', alignItems: 'center', gap: 7, opacity: pressed ? 0.7 : 1 })}>
               <View style={{ padding: 4, borderRadius: Platform.OS === 'ios' ? size * 0.225 + 7 : size, borderWidth: 3, borderColor: on ? ORANGE : 'transparent' }}>
                 <Image source={x.picture as number} style={{ width: size, height: size, borderRadius: Platform.OS === 'ios' ? size * 0.225 : size / 2 }} contentFit="cover" accessible={false} />
                 {locked ? (

@@ -24,13 +24,12 @@ test('never locks a buyer, when the store has nothing to sell, or when off', () 
   assert.equal(plusLocked({ ...base, products: [] }, 'BA3|2026-01-03'), false);
   assert.equal(plusLocked({ ...base, on: false }, 'BA3|2026-01-03'), false);
 });
-test('paid icons: hidden until on sale, then locked, open for buyers and on test versions', () => {
-  const off = { on: false, owned: false, products: [], iconPreview: false };
-  assert.equal(plusIcon(off), 'hidden');
-  assert.equal(plusIcon({ ...off, on: true }), 'hidden');
+test('destination icons: open to everyone until on sale, then locked, always open for buyers', () => {
+  const off = { on: false, owned: false, products: [] };
+  assert.equal(plusIcon(off), 'open');
+  assert.equal(plusIcon({ ...off, on: true }), 'open');
   assert.equal(plusIcon({ ...off, on: true, products: [item] }), 'locked');
-  assert.equal(plusIcon({ ...off, owned: true }), 'open');
-  assert.equal(plusIcon({ ...off, iconPreview: true }), 'open');
+  assert.equal(plusIcon({ ...off, on: true, products: [item], owned: true }), 'open');
   assert.deepEqual(readPlusFlags({ icons: { preview: ['1.7.0'] } }, 'ios').iconPreview, ['1.7.0']);
 });
 

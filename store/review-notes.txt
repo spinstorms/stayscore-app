@@ -1,12 +1,12 @@
 StayOdds needs no account or sign-in. Everything works straight away.
 
-New in 1.7.1
+New in 1.7.3
 - Flights: on Home, tap the flight board, or open Trips and add a flight. An example trip with a demo flight (London to Bangkok) is there on first launch, so the flight screens can be seen without booking anything.
 - Flight Passport: Flights, then the Passport tab. It shows past flights on a globe with totals. Past flights can be brought in from a file exported by another app (Passport, "Bring your past flights"). This is optional.
 - Past trips from your photos (Passport tab) is optional and asks for photo access first. It reads only the date and place of photos, on the device. No photo is uploaded.
-- "Sync my devices" keeps trips on a person's own devices under a random private code. Syncing the Passport is off until the person switches it on.
+- "Sync my devices" keeps trips on a person's own devices under a random private code. The Passport (past flights and photo trips) is kept on the device and, with that switch on, passes between the person's own Apple devices through their own iCloud. It is not saved on our server.
 - Live gate and delay information comes from a flight data provider and is shown where the provider has it. Otherwise the app shows the timetable and a countdown.
 
-Purchases: nothing is on sale in this version. The code for an optional subscription (automatic flight updates and extra app icons) is in the app but switched off, no price or purchase button is shown, and no in-app purchase is submitted. It will come with its own submission.
+Purchases: nothing is on sale in this version. Everything in the app is free, including all 15 app icons (Settings, App icon). The code for an optional subscription for automatic flight updates is in the app but switched off: no price or purchase button is shown, nothing is locked, and no in-app purchase is submitted. It will come with its own submission.
 
 Hotel scores come from public guest reviews, critics' lists and our own filmed stays. Booking links open partner sites and may be affiliate links.
