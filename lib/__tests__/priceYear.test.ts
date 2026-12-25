@@ -1,0 +1,76 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+// @ts-ignore node's test runner needs the .ts extension
+import { afterPeak, band, easter, eventsFor, extremes, groupMonths, hotelYear, monthRatios, peaks, placeOf, spread, startDays, stayPrice } from '../priceYearMath.ts';
+
+const D = '0123456789abcdefghijklmnopqrstuvwxyz';
+const enc = (v: number | null) => {
+  if (!v) return '--';
+  const n = Math.round((Math.log(v / 20) / Math.log(2500)) * 1295);
+  return D[Math.floor(n / 36)] + D[n % 36];
+};
+const from = '2026-12-21';
+const flat: (number | null)[] = Array.from({ length: 52 }, () => 1000);
+const file = (w: (number | null)[], days = '') => ({ v: 1, from, updatedAt: '', h: { x: w.map(enc).join('') + days } });
+const near = (a: number | null, b: number, tol = 0.006) => assert.ok(a != null && Math.abs(a / b - 1) < tol, `${a} is not ${b}`);
+
+test('prices come back within half a per cent, and past weeks are left out', () => {
+  const y = hotelYear(file(flat.map((_, i) => 100 + i * 37)), 'x', '2027-01-05')!;
+  assert.equal(y.weeks[0].from, '2027-01-04');
+  assert.equal(y.weeks.length, 50);
+  near(y.weeks[0].gbp, 174);
+});
+test('half a year or less of prices draws nothing; unknown hotels and new file versions too', () => {
+  assert.equal(hotelYear(file(flat.map((v, i) => (i < 25 ? v : null))), 'x', from), null);
+  assert.equal(hotelYear(file(flat), 'nope', from), null);
+  assert.equal(hotelYear({ ...file(flat), v: 2 }, 'x', from), null);
+  assert.equal(hotelYear(null, 'x', from), null);
+});
+test('a stay uses each night, its weekday, and says nothing when a night has no price', () => {
+  // Friday and Saturday (index 4, 5) cost 1.25 times their week, other nights the same
+  const wk = D[Math.round(0.35 / 0.02)];
+  const we = D[Math.round(0.6 / 0.02)];
+  const y = hotelYear(file(flat.map((v, i) => (i === 10 ? null : v)), wk.repeat(4) + we + we + wk), 'x', from)!;
+  const plain = stayPrice(y, '2027-02-01', '2027-02-03')!;
+  const weekend = stayPrice(y, '2027-02-05', '2027-02-07')!;
+  assert.ok(weekend / plain > 1.2 && weekend / plain < 1.3);
+  assert.equal(stayPrice(y, '2027-03-01', '2027-03-03'), null);
+  assert.equal(startDays(y, '2026-12-23', '2026-12-25', from).length, 5);
+});
+test('Kyoto: blossom and leaves are named only over weeks that really are dear', () => {
+  const w = flat.map((v, i) => (i === 14 ? 2400 : i === 48 ? 1700 : i === 30 ? 1800 : v));
+  const y = hotelYear(file(w), 'x', from)!;
+  const ev = eventsFor({ location: 'Kyoto', country: 'Japan' }, [2026, 2027]);
+  assert.deepEqual(peaks(y, ev).map((p: { name: string }) => p.name), ['Cherry blossom', 'Autumn leaves']);
+  assert.deepEqual(peaks(hotelYear(file(flat), 'x', from)!, ev), []);
+  assert.equal(extremes(y).high.from, '2027-03-29');
+  assert.equal(afterPeak(y)!.weeks, 1);
+  // three peaks fit; the week already under way is never the dearest one offered
+  const x = hotelYear(file(w.map((v, i) => (i < 2 ? 3000 : v))), 'x', '2026-12-25')!;
+  assert.deepEqual(peaks(x, ev).map((p: { name: string }) => p.name), ['Christmas and New Year', 'Cherry blossom', 'Autumn leaves']);
+  assert.equal(extremes(x, '2026-12-25').high.from, '2026-12-28');
+});
+test('Easter and Oktoberfest dates', () => {
+  assert.equal(easter(2027), '2027-03-28');
+  assert.equal(easter(2028), '2028-04-16');
+  const o = eventsFor({ location: 'Munich', country: 'Germany' }, [2027]).find((e: { name: string }) => e.name === 'Oktoberfest')!;
+  assert.deepEqual([o.from, o.to], ['2027-09-18', '2027-10-03']);
+});
+test('months, groups and bands', () => {
+  const y = hotelYear(file(flat.map((v, i) => (i >= 6 && i <= 9 ? 700 : v))), 'x', from)!;
+  const m = monthRatios(y);
+  near(m[1], 0.7, 0.01);
+  near(m[6], 1, 0.01);
+  assert.equal(groupMonths([m, m], 3)[1], null);
+  near(groupMonths([m, m, m], 3)[1], 0.7, 0.01);
+  assert.deepEqual([band(90, 100), band(100, 100), band(113, 100)], ['low', 'usual', 'high']);
+  assert.deepEqual(spread([1, 2, 3, 4, 5]), { mid: 3, lo: 2, hi: 4 });
+});
+test('places', () => {
+  assert.equal(placeOf({ location: 'Seminyak, Bali', country: 'Indonesia' }), 'Bali');
+  assert.equal(placeOf({ location: 'Baa Atoll', country: 'Maldives' }), 'Maldives');
+  assert.equal(placeOf({ location: 'Costa Adeje, Tenerife', country: 'Spain' }), 'Tenerife');
+  assert.equal(placeOf({ location: 'Midtown Manhattan, New York', country: 'United States' }), 'New York');
+  assert.equal(placeOf({ location: 'Gion, Kyoto', country: 'Japan' }), 'Kyoto');
+  assert.equal(placeOf({ location: 'Udaipur, Rajasthan', country: 'India' }), 'Udaipur');
+});

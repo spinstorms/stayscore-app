@@ -1307,6 +1307,19 @@ function StayOddsHomeScreen() {
               },
             },
             {
+              // "Where is cheap in February?": places against their own usual price
+              key: 'story-cheap',
+              label: t('Cheap months'),
+              uri: pickTopThumb(2),
+              localSrc: require('../../../assets/images/hero/thumb-bali.jpg'),
+              active: false,
+              ringHot: true,
+              onPress: () => {
+                lightImpact();
+                router.push('/where-cheap' as never);
+              },
+            },
+            {
               key: 'story-insights',
               label: t('Insights'),
               uri: pickTopThumb(1),

@@ -1,0 +1,130 @@
+A dear time to go
+Una época cara para ir|Uma época cara para ir|Une période chère pour partir|Eine teure Reisezeit|Un periodo caro per andare|وقت مكلف للذهاب|料金が高い時期です|Waktu yang mahal untuk pergi|زمان گرانی برای سفر|这段时间价格偏高|비싼 시기예요
+A usual night for two over the next year. The dark mark is the middle hotel, the bar is the middle half of the brand.
+Una noche habitual para dos durante el próximo año. La marca oscura es el hotel del medio y la barra, la mitad central de la marca.|Uma noite típica para dois no próximo ano. A marca escura é o hotel do meio e a barra é a metade central da rede.|Une nuit habituelle pour deux sur l'année à venir. Le repère foncé est l'hôtel médian, la barre la moitié centrale de la marque.|Eine übliche Nacht für zwei im kommenden Jahr. Der dunkle Strich ist das mittlere Hotel, der Balken die mittlere Hälfte der Marke.|Una notte tipica per due nel prossimo anno. Il segno scuro è l'hotel centrale, la barra è la metà centrale del marchio.|ليلة معتادة لشخصين خلال العام المقبل. العلامة الداكنة هي الفندق الأوسط، والشريط هو النصف الأوسط من العلامة التجارية.|今後1年間の2名1泊の標準的な料金。濃い印は中央のホテル、バーはブランドの中央半分です。|Harga malam biasa untuk dua orang selama setahun ke depan. Tanda gelap adalah hotel tengah, batangnya separuh tengah merek itu.|یک شب معمول برای دو نفر در سال آینده. نشان تیره هتل میانی است و نوار نیمهٔ میانی برند.|未来一年双人一晚的常见价格。深色标记是中间的酒店，横条是该品牌居中的一半。|앞으로 1년간 2인 1박의 보통 요금입니다. 진한 표시는 중간 호텔, 막대는 브랜드의 가운데 절반입니다.
+A year of prices
+Un año de precios|Um ano de preços|Une année de prix|Ein Jahr voller Preise|Un anno di prezzi|أسعار عام كامل|1年間の料金|Harga selama setahun|قیمت‌های یک سال|一年的价格|1년 요금
+About the usual price
+Más o menos el precio habitual|Perto do preço habitual|À peu près le prix habituel|Etwa der übliche Preis|Più o meno il prezzo abituale|قريب من السعر المعتاد|ほぼいつもの料金|Sekitar harga biasa|حدود قیمت معمول|接近平常价格|평소와 비슷한 요금
+About {0} a night less
+Unos {0} menos por noche|Cerca de {0} a menos por noite|Environ {0} de moins par nuit|Etwa {0} weniger pro Nacht|Circa {0} in meno a notte|أقل بنحو {0} لليلة|1泊あたり約{0}安い|Sekitar {0} lebih murah per malam|حدود {0} کمتر برای هر شب|每晚约少 {0}|1박에 약 {0} 저렴
+About {0} a night then, the middle of {1} hotels
+Unos {0} por noche entonces, el valor medio de {1} hoteles|Cerca de {0} por noite nessa época, o meio de {1} hotéis|Environ {0} la nuit à ce moment-là, la médiane de {1} hôtels|Dann etwa {0} pro Nacht, die Mitte von {1} Hotels|Circa {0} a notte in quel periodo, il valore centrale di {1} hotel|نحو {0} لليلة حينها، وهو وسط {1} فندقًا|その時期は1泊約{0}（{1}軒の中央値）|Saat itu sekitar {0} per malam, nilai tengah dari {1} hotel|در آن زمان حدود {0} برای هر شب، میانهٔ {1} هتل|届时每晚约 {0}，为 {1} 家酒店的中间价|그때 1박 약 {0}, 호텔 {1}곳의 중간값
+Above usual
+Por encima de lo habitual|Acima do habitual|Au-dessus de l'habitude|Über dem Üblichen|Sopra il solito|أعلى من المعتاد|いつもより高い|Di atas biasanya|بالاتر از معمول|高于平常|평소보다 높음
+Below usual
+Por debajo de lo habitual|Abaixo do habitual|En dessous de l'habitude|Unter dem Üblichen|Sotto il solito|أقل من المعتاد|いつもより安い|Di bawah biasanya|پایین‌تر از معمول|低于平常|평소보다 낮음
+Book early for those dates.
+Reserva pronto para esas fechas.|Reserve cedo para essas datas.|Réservez tôt pour ces dates.|Buche für diese Tage früh.|Prenota presto per quelle date.|احجز مبكرًا لتلك التواريخ.|この日程は早めのご予約を。|Pesan lebih awal untuk tanggal itu.|برای آن تاریخ‌ها زود رزرو کنید.|这些日期请尽早预订。|그 날짜는 일찍 예약하세요.
+Cheap months
+Meses baratos|Meses baratos|Mois pas chers|Günstige Monate|Mesi economici|أشهر رخيصة|安い月|Bulan murah|ماه‌های ارزان|便宜月份|저렴한 달
+Cheaper than {0} of {1} similar hotels
+Más barato que {0} de {1} hoteles parecidos|Mais barato que {0} de {1} hotéis parecidos|Moins cher que {0} hôtels similaires sur {1}|Günstiger als {0} von {1} ähnlichen Hotels|Più economico di {0} hotel simili su {1}|أرخص من {0} من أصل {1} فندقًا مشابهًا|似たホテル{1}軒のうち{0}軒より安い|Lebih murah dari {0} dari {1} hotel serupa|ارزان‌تر از {0} هتل از {1} هتل مشابه|比 {1} 家同类酒店中的 {0} 家便宜|비슷한 호텔 {1}곳 중 {0}곳보다 저렴
+Cheapest first
+Más baratos primero|Mais baratos primeiro|Moins chers d'abord|Günstigste zuerst|Prima i più economici|الأرخص أولًا|安い順|Termurah dulu|اول ارزان‌ترین|便宜的在前|저렴한 순
+Cheapest start day around then
+El día de llegada más barato de esas fechas|O dia de chegada mais barato dessa época|Le jour d'arrivée le moins cher autour de ces dates|Günstigster Anreisetag in dieser Zeit|Il giorno di arrivo più economico in quel periodo|أرخص يوم بداية في تلك الفترة|前後で最も安い開始日|Hari mulai termurah di sekitar tanggal itu|ارزان‌ترین روز شروع در آن حوالی|前后最便宜的入住日|그 무렵 가장 저렴한 시작일
+Cheapest week
+Semana más barata|Semana mais barata|Semaine la moins chère|Günstigste Woche|Settimana più economica|أرخص أسبوع|最も安い週|Minggu termurah|ارزان‌ترین هفته|最便宜的一周|가장 저렴한 주
+Dear for {0} on these dates
+Caro para {0} en estas fechas|Caro para {0} nestas datas|Cher pour {0} à ces dates|Teuer für {0} an diesen Tagen|Caro per {0} in queste date|مكلف بالنسبة إلى {0} في هذه التواريخ|この日程の{0}としては高め|Mahal untuk {0} pada tanggal ini|گران برای {0} در این تاریخ‌ها|这些日期在{0}偏贵|이 날짜의 {0} 기준으로 비싼 편
+Dearest first
+Más caros primero|Mais caros primeiro|Plus chers d'abord|Teuerste zuerst|Prima i più cari|الأغلى أولًا|高い順|Termahal dulu|اول گران‌ترین|贵的在前|비싼 순
+Dearest week
+Semana más cara|Semana mais cara|Semaine la plus chère|Teuerste Woche|Settimana più cara|أغلى أسبوع|最も高い週|Minggu termahal|گران‌ترین هفته|最贵的一周|가장 비싼 주
+Each place against its own usual price, so a cheap month in a dear city still counts.
+Cada lugar frente a su propio precio habitual, así que un mes barato en una ciudad cara también cuenta.|Cada lugar comparado com seu próprio preço habitual, então um mês barato numa cidade cara também conta.|Chaque lieu comparé à son propre prix habituel : un mois bon marché dans une ville chère compte aussi.|Jeder Ort im Vergleich zu seinem eigenen üblichen Preis, so zählt auch ein günstiger Monat in einer teuren Stadt.|Ogni luogo rispetto al proprio prezzo abituale, quindi conta anche un mese economico in una città cara.|كل مكان مقارنة بسعره المعتاد، لذا يُحسب الشهر الرخيص في مدينة مكلفة أيضًا.|それぞれの場所をその場所のいつもの料金と比べるので、高い都市の安い月もわかります。|Setiap tempat dibandingkan dengan harga biasanya sendiri, jadi bulan murah di kota mahal tetap terhitung.|هر جا با قیمت معمول خودش سنجیده می‌شود، پس ماه ارزان در شهری گران هم به حساب می‌آید.|每个地方都与自己的平常价格相比，所以昂贵城市的便宜月份也算数。|각 장소를 그곳의 평소 요금과 비교하므로 비싼 도시의 저렴한 달도 보입니다.
+Go a week later and save about {0} a night.
+Ve una semana después y ahorra unos {0} por noche.|Vá uma semana depois e economize cerca de {0} por noite.|Partez une semaine plus tard et économisez environ {0} par nuit.|Reise eine Woche später und spare etwa {0} pro Nacht.|Vai una settimana dopo e risparmi circa {0} a notte.|اذهب بعد أسبوع ووفر نحو {0} لليلة.|1週間後にすると1泊約{0}お得です。|Pergi seminggu kemudian dan hemat sekitar {0} per malam.|یک هفته دیرتر بروید و حدود {0} در هر شب صرفه‌جویی کنید.|晚一周出发，每晚约省 {0}。|일주일 늦게 가면 1박에 약 {0} 절약돼요.
+Go {0} weeks later and save about {1} a night.
+Ve {0} semanas después y ahorra unos {1} por noche.|Vá {0} semanas depois e economize cerca de {1} por noite.|Partez {0} semaines plus tard et économisez environ {1} par nuit.|Reise {0} Wochen später und spare etwa {1} pro Nacht.|Vai {0} settimane dopo e risparmi circa {1} a notte.|اذهب بعد {0} أسابيع ووفر نحو {1} لليلة.|{0}週間後にすると1泊約{1}お得です。|Pergi {0} minggu kemudian dan hemat sekitar {1} per malam.|{0} هفته دیرتر بروید و حدود {1} در هر شب صرفه‌جویی کنید.|晚 {0} 周出发，每晚约省 {1}。|{0}주 늦게 가면 1박에 약 {1} 절약돼요.
+Good dates for this hotel
+Buenas fechas para este hotel|Boas datas para este hotel|De bonnes dates pour cet hôtel|Gute Reisedaten für dieses Hotel|Buone date per questo hotel|تواريخ جيدة لهذا الفندق|このホテルにはお得な日程|Tanggal bagus untuk hotel ini|تاریخ‌های خوبی برای این هتل|这家酒店的好日子|이 호텔에 좋은 날짜
+Good value for {0}
+Buen precio para {0}|Bom preço para {0}|Bon prix pour {0}|Guter Preis für {0}|Buon prezzo per {0}|قيمة جيدة بالنسبة إلى {0}|{0}としてはお得|Harga bagus untuk {0}|ارزش خوب برای {0}|在{0}很划算|{0} 기준 좋은 가격
+Good weather all year
+Buen tiempo todo el año|Tempo bom o ano todo|Beau temps toute l'année|Das ganze Jahr gutes Wetter|Bel tempo tutto l'anno|طقس جيد طوال العام|1年中よい気候|Cuaca bagus sepanjang tahun|هوای خوب در تمام سال|全年天气宜人|일 년 내내 좋은 날씨
+In its best months ({0})
+En sus mejores meses ({0})|Nos seus melhores meses ({0})|Pendant ses meilleurs mois ({0})|In den besten Monaten ({0})|Nei suoi mesi migliori ({0})|في أفضل أشهره ({0})|ベストシーズン（{0}）|Di bulan terbaiknya ({0})|در بهترین ماه‌هایش ({0})|正值最佳月份（{0}）|가장 좋은 달 ({0})
+It stays close to that all year.
+Se mantiene cerca de eso todo el año.|Fica perto disso o ano todo.|Il reste proche de ce prix toute l'année.|Das bleibt das ganze Jahr ähnlich.|Resta vicino a quella cifra tutto l'anno.|ويبقى قريبًا من ذلك طوال العام.|1年を通してほぼ同じです。|Harganya mendekati itu sepanjang tahun.|در تمام سال نزدیک همین می‌ماند.|全年都接近这个价格。|일 년 내내 비슷해요.
+Move your start day
+Cambia el día de llegada|Mude o dia de chegada|Décalez votre arrivée|Anreisetag verschieben|Sposta il giorno di arrivo|غيّر يوم البداية|開始日をずらす|Geser hari mulai|روز شروع را جابه‌جا کنید|调整入住日|시작일 옮기기
+No day within three days is cheaper
+Ningún día a tres días de distancia es más barato|Nenhum dia num intervalo de três dias é mais barato|Aucun jour à trois jours près n'est moins cher|Kein Tag innerhalb von drei Tagen ist günstiger|Nessun giorno entro tre giorni costa meno|لا يوجد يوم أرخص خلال ثلاثة أيام|前後3日でこれより安い日はありません|Tak ada hari yang lebih murah dalam rentang tiga hari|هیچ روزی تا سه روز قبل و بعد ارزان‌تر نیست|前后三天内没有更便宜的日子|앞뒤 3일 안에 더 저렴한 날이 없어요
+No price found
+No se encontró precio|Nenhum preço encontrado|Aucun prix trouvé|Kein Preis gefunden|Nessun prezzo trovato|لم يُعثر على سعر|料金が見つかりません|Harga tidak ditemukan|قیمتی پیدا نشد|未找到价格|요금을 찾지 못했어요
+No prices for that month yet.
+Aún no hay precios para ese mes.|Ainda não há preços para esse mês.|Pas encore de prix pour ce mois.|Noch keine Preise für diesen Monat.|Ancora nessun prezzo per quel mese.|لا توجد أسعار لذلك الشهر بعد.|その月の料金はまだありません。|Belum ada harga untuk bulan itu.|هنوز قیمتی برای آن ماه نیست.|该月暂无价格。|아직 그 달의 요금이 없어요.
+Outside its best months ({0})
+Fuera de sus mejores meses ({0})|Fora dos seus melhores meses ({0})|Hors de ses meilleurs mois ({0})|Außerhalb der besten Monate ({0})|Fuori dai suoi mesi migliori ({0})|خارج أفضل أشهره ({0})|ベストシーズン（{0}）以外|Di luar bulan terbaiknya ({0})|بیرون از بهترین ماه‌هایش ({0})|不在最佳月份（{0}）|가장 좋은 달({0}) 외 기간
+Prices could not load. Check your connection and open this page again.
+No se pudieron cargar los precios. Comprueba tu conexión y vuelve a abrir esta página.|Não foi possível carregar os preços. Verifique sua conexão e abra esta página de novo.|Impossible de charger les prix. Vérifiez votre connexion et rouvrez cette page.|Preise konnten nicht geladen werden. Prüfe deine Verbindung und öffne die Seite erneut.|Impossibile caricare i prezzi. Controlla la connessione e riapri questa pagina.|تعذر تحميل الأسعار. تحقق من الاتصال وافتح هذه الصفحة مجددًا.|料金を読み込めませんでした。接続を確認して、もう一度このページを開いてください。|Harga tidak dapat dimuat. Periksa koneksi Anda lalu buka halaman ini lagi.|قیمت‌ها بارگیری نشد. اتصال را بررسی کنید و صفحه را دوباره باز کنید.|价格无法加载。请检查网络连接后重新打开此页面。|요금을 불러오지 못했어요. 연결을 확인하고 이 페이지를 다시 열어 주세요.
+Right at its usual price
+Justo en su precio habitual|Exatamente no preço habitual|Pile à son prix habituel|Genau beim üblichen Preis|Proprio al suo prezzo abituale|عند سعره المعتاد تمامًا|いつもどおりの料金|Tepat di harga biasanya|درست در قیمت معمولش|正是平常价格|딱 평소 요금
+See live prices for these dates
+Ver precios en vivo para estas fechas|Ver preços ao vivo para estas datas|Voir les prix en direct pour ces dates|Aktuelle Preise für diese Tage ansehen|Vedi i prezzi in tempo reale per queste date|عرض الأسعار المباشرة لهذه التواريخ|この日程の最新料金を見る|Lihat harga langsung untuk tanggal ini|دیدن قیمت‌های زندهٔ این تاریخ‌ها|查看这些日期的实时价格|이 날짜의 실시간 요금 보기
+Start {0} to pay less
+Llega el {0} para pagar menos|Chegue {0} para pagar menos|Arrivez le {0} pour payer moins|Reise am {0} an und zahle weniger|Arriva {0} per pagare meno|ابدأ {0} لتدفع أقل|{0}開始ならもっと安い|Mulai {0} agar lebih murah|برای پرداخت کمتر {0} شروع کنید|{0}入住更便宜|{0}에 시작하면 더 저렴해요
+The dearest week costs {0} times the cheapest.
+La semana más cara cuesta {0} veces la más barata.|A semana mais cara custa {0} vezes a mais barata.|La semaine la plus chère coûte {0} fois la moins chère.|Die teuerste Woche kostet {0}-mal so viel wie die günstigste.|La settimana più cara costa {0} volte la più economica.|أغلى أسبوع يكلف {0} أضعاف الأرخص.|最も高い週は最も安い週の{0}倍です。|Minggu termahal {0} kali harga minggu termurah.|گران‌ترین هفته {0} برابر ارزان‌ترین هفته است.|最贵的一周是最便宜一周的 {0} 倍。|가장 비싼 주는 가장 저렴한 주의 {0}배예요.
+These are the best months to go: {0}.
+Estos son los mejores meses para ir: {0}.|Estes são os melhores meses para ir: {0}.|Ce sont les meilleurs mois pour y aller : {0}.|Das sind die besten Reisemonate: {0}.|Questi sono i mesi migliori per andare: {0}.|هذه أفضل الأشهر للذهاب: {0}.|ベストシーズンです：{0}。|Ini bulan terbaik untuk pergi: {0}.|این‌ها بهترین ماه‌ها برای رفتن‌اند: {0}.|这是最适合前往的月份：{0}。|가기 가장 좋은 달이에요: {0}.
+Typical prices a night for two, checked every week. For the price today, pick your dates above.
+Precios típicos por noche para dos, revisados cada semana. Para el precio de hoy, elige tus fechas arriba.|Preços típicos por noite para dois, verificados toda semana. Para o preço de hoje, escolha suas datas acima.|Prix habituels par nuit pour deux, vérifiés chaque semaine. Pour le prix du jour, choisissez vos dates ci-dessus.|Übliche Preise pro Nacht für zwei, jede Woche geprüft. Für den heutigen Preis wähle oben deine Daten.|Prezzi tipici a notte per due, controllati ogni settimana. Per il prezzo di oggi, scegli le date qui sopra.|أسعار معتادة لليلة لشخصين، تُراجع كل أسبوع. لمعرفة سعر اليوم، اختر تواريخك أعلاه.|2名1泊の標準的な料金で、毎週確認しています。今日の料金は上で日程を選んでください。|Harga umum per malam untuk dua orang, diperiksa tiap minggu. Untuk harga hari ini, pilih tanggal di atas.|قیمت‌های معمول هر شب برای دو نفر، هر هفته بررسی می‌شود. برای قیمت امروز، تاریخ‌ها را در بالا انتخاب کنید.|双人每晚的常见价格，每周核对。查看今日价格，请在上方选择日期。|2인 1박 기준 보통 요금이며 매주 확인합니다. 오늘 요금은 위에서 날짜를 선택하세요.
+Usual
+Habitual|Habitual|Habituel|Üblich|Solito|معتاد|いつも|Biasa|معمول|平常|평소
+Usual price
+Precio habitual|Preço habitual|Prix habituel|Üblicher Preis|Prezzo abituale|السعر المعتاد|いつもの料金|Harga biasa|قیمت معمول|平常价格|평소 요금
+Usually about {0} a night.
+Normalmente unos {0} por noche.|Normalmente cerca de {0} por noite.|Habituellement environ {0} la nuit.|Meist etwa {0} pro Nacht.|Di solito circa {0} a notte.|عادةً نحو {0} لليلة.|通常は1泊約{0}です。|Biasanya sekitar {0} per malam.|معمولاً حدود {0} برای هر شب.|平常每晚约 {0}。|보통 1박에 약 {0}예요.
+What each brand costs
+Cuánto cuesta cada marca|Quanto custa cada rede|Ce que coûte chaque marque|Was jede Marke kostet|Quanto costa ogni marchio|كم تكلف كل علامة|ブランドごとの料金|Harga tiap merek|هزینهٔ هر برند|各品牌价格|브랜드별 요금
+Where is cheap
+Dónde es barato|Onde está barato|Où c'est pas cher|Wo es günstig ist|Dove costa poco|أين الأسعار رخيصة|安い場所|Di mana yang murah|کجا ارزان است|哪里便宜|저렴한 곳
+Where is cheap in {0}?
+¿Dónde es barato en {0}?|Onde está barato em {0}?|Où est-ce pas cher en {0} ?|Wo ist es im {0} günstig?|Dove costa poco a {0}?|أين الأسعار رخيصة في {0}؟|{0}に安いのはどこ？|Di mana yang murah pada bulan {0}?|در {0} کجا ارزان است؟|{0}哪里便宜？|{0}에 저렴한 곳은?
+Where is cheap, month by month
+Dónde es barato, mes a mes|Onde está barato, mês a mês|Où c'est pas cher, mois par mois|Wo es günstig ist, Monat für Monat|Dove costa poco, mese per mese|أين الأسعار رخيصة، شهرًا بشهر|月ごとの安い場所|Tempat murah, bulan demi bulan|کجا ارزان است، ماه به ماه|逐月看哪里便宜|월별 저렴한 곳
+Where is dear in {0}?
+¿Dónde es caro en {0}?|Onde está caro em {0}?|Où est-ce cher en {0} ?|Wo ist es im {0} teuer?|Dove costa di più a {0}?|أين الأسعار مرتفعة في {0}؟|{0}に高いのはどこ？|Di mana yang mahal pada bulan {0}?|در {0} کجا گران است؟|{0}哪里贵？|{0}에 비싼 곳은?
+Why it is dear then
+Por qué es caro entonces|Por que fica caro nessa época|Pourquoi c'est cher à ce moment-là|Warum es dann teuer ist|Perché allora costa di più|لماذا يرتفع السعر حينها|その時期が高い理由|Mengapa mahal saat itu|چرا آن زمان گران است|那时为什么贵|그때 비싼 이유
+about {0} a night
+unos {0} por noche|cerca de {0} por noite|environ {0} la nuit|etwa {0} pro Nacht|circa {0} a notte|نحو {0} لليلة|1泊約{0}|sekitar {0} per malam|حدود {0} برای هر شب|每晚约 {0}|1박 약 {0}
+typical night
+noche típica|noite típica|nuit habituelle|übliche Nacht|notte tipica|ليلة معتادة|標準的な1泊|malam biasa|شب معمول|常见一晚|보통 1박
+{0} hotels
+{0} hoteles|{0} hotéis|{0} hôtels|{0} Hotels|{0} hotel|{0} فندقًا|{0}軒|{0} hotel|{0} هتل|{0} 家酒店|호텔 {0}곳
+{0}% above its usual price
+{0} % por encima de su precio habitual|{0}% acima do preço habitual|{0} % au-dessus de son prix habituel|{0} % über dem üblichen Preis|{0}% sopra il suo prezzo abituale|أعلى من سعره المعتاد بنسبة {0}%|いつもの料金より{0}%高い|{0}% di atas harga biasanya|{0}٪ بالاتر از قیمت معمول|比平常价格高 {0}%|평소 요금보다 {0}% 높음
+{0}% above usual
+{0} % por encima de lo habitual|{0}% acima do habitual|{0} % au-dessus de l'habitude|{0} % über dem Üblichen|{0}% sopra il solito|أعلى من المعتاد بنسبة {0}%|いつもより{0}%高い|{0}% di atas biasanya|{0}٪ بالاتر از معمول|高于平常 {0}%|평소보다 {0}% 높음
+{0}% below its usual price
+{0} % por debajo de su precio habitual|{0}% abaixo do preço habitual|{0} % en dessous de son prix habituel|{0} % unter dem üblichen Preis|{0}% sotto il suo prezzo abituale|أقل من سعره المعتاد بنسبة {0}%|いつもの料金より{0}%安い|{0}% di bawah harga biasanya|{0}٪ پایین‌تر از قیمت معمول|比平常价格低 {0}%|평소 요금보다 {0}% 낮음
+{0}% below usual
+{0} % por debajo de lo habitual|{0}% abaixo do habitual|{0} % en dessous de l'habitude|{0} % unter dem Üblichen|{0}% sotto il solito|أقل من المعتاد بنسبة {0}%|いつもより{0}%安い|{0}% di bawah biasanya|{0}٪ پایین‌تر از معمول|低于平常 {0}%|평소보다 {0}% 낮음
+Christmas and New Year
+Navidad y Año Nuevo|Natal e Ano Novo|Noël et Nouvel An|Weihnachten und Neujahr|Natale e Capodanno|عيد الميلاد ورأس السنة|クリスマスと新年|Natal dan Tahun Baru|کریسمس و سال نو|圣诞和新年|크리스마스와 새해
+Cherry blossom
+Cerezos en flor|Cerejeiras em flor|Cerisiers en fleurs|Kirschblüte|Ciliegi in fiore|أزهار الكرز|桜|Bunga sakura|شکوفه‌های گیلاس|樱花|벚꽃
+Autumn leaves
+Hojas de otoño|Folhas de outono|Feuilles d'automne|Herbstlaub|Foglie d'autunno|أوراق الخريف|紅葉|Daun musim gugur|برگ‌های پاییزی|红叶|단풍
+Golden Week
+Golden Week|Golden Week|Golden Week|Goldene Woche|Golden Week|الأسبوع الذهبي|ゴールデンウィーク|Golden Week|هفتهٔ طلایی|日本黄金周|골든위크
+Lunar New Year
+Año Nuevo Lunar|Ano-Novo Lunar|Nouvel An lunaire|Mondneujahr|Capodanno lunare|رأس السنة القمرية|旧正月|Tahun Baru Imlek|سال نو قمری|农历新年|설날
+October holiday week
+Semana festiva de octubre|Semana de feriados de outubro|Semaine fériée d'octobre|Feiertagswoche im Oktober|Settimana di festa di ottobre|أسبوع عطلة أكتوبر|国慶節の連休|Pekan libur Oktober|هفتهٔ تعطیلات اکتبر|国庆假期|10월 연휴
+Songkran
+Songkran|Songkran|Songkran|Songkran|Songkran|سونغكران|ソンクラーン|Songkran|سونگکران|泼水节|송끄란
+Carnival
+Carnaval|Carnaval|Carnaval|Karneval|Carnevale|الكرنفال|カーニバル|Karnaval|کارناوال|狂欢节|카니발
+Oktoberfest
+Oktoberfest|Oktoberfest|Oktoberfest|Oktoberfest|Oktoberfest|مهرجان أكتوبر|オクトーバーフェスト|Oktoberfest|اکتبرفست|慕尼黑啤酒节|옥토버페스트
+Edinburgh festivals
+Festivales de Edimburgo|Festivais de Edimburgo|Festivals d'Édimbourg|Edinburgh-Festivals|Festival di Edimburgo|مهرجانات إدنبرة|エディンバラの祭典|Festival Edinburgh|جشنواره‌های ادینبورگ|爱丁堡艺术节|에든버러 축제
+Summer holidays
+Vacaciones de verano|Férias de verão|Vacances d'été|Sommerferien|Vacanze estive|العطلة الصيفية|夏休み|Liburan musim panas|تعطیلات تابستانی|暑假|여름휴가
+Ski holidays
+Vacaciones de esquí|Férias de esqui|Vacances au ski|Skiferien|Settimane bianche|عطلات التزلج|スキー休暇|Liburan ski|تعطیلات اسکی|滑雪假期|스키 휴가

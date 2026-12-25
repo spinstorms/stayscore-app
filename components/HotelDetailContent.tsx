@@ -44,6 +44,7 @@ import { InlineVideo } from './video/InlineVideo';
 import { ShortsShelf } from './video/ShortsShelf';
 import { shortsForHotel } from '../lib/hotelShorts';
 import { WhenBox } from './WhenBox';
+import { PriceYearCard } from './PriceYearCard';
 import { GapPanel, gapInfo } from './GapChip';
 import { BrandPlate } from './BrandPlate';
 import { brandLogoSource } from '../lib/widgetSync';
@@ -51,7 +52,7 @@ import { LookAroundCard } from './LookAroundCard';
 import { dkBg, dkBorder, dkFg, darkStylesFor } from '../lib/darkStyles';
 import { BarRow, Group, GuestRatings, ScoreTiles, LinkRow, TakeawayRow, TextRow, type GuestSite, type SectionColors } from './HotelSections';
 import { t } from '../lib/i18n';
-import { shortDate } from '../lib/dates';
+import { exactDatesKey, shortDate } from '../lib/dates';
 import { RankListModal, rankListFor } from './RankListModal';
 import { PhotoViewerModal } from './PhotoViewerModal';
 import { getTripadvisor } from '../lib/tripadvisor';
@@ -370,6 +371,13 @@ export function HotelDetailContent({
   const tabsTop = () => (duoSpread ? bodyY + detailsY : sheetY + detailsY);
   // dates picked in the Prices section (WhenBox), shown in the bottom bar
   const [barDates, setBarDates] = useState<{ checkin: string; checkout: string; nights: number; total?: string } | null>(null);
+  // dates picked on the year of prices go into the dates box above it; '' hands the box back to the saved dates, so
+  // picking the same dates again after changing them still works
+  const [pickedWhen, setPickedWhen] = useState<string | null>(null);
+  const pickDates = (checkin: string, checkout: string) => {
+    setPickedWhen(exactDatesKey(checkin, checkout));
+    setTimeout(() => setPickedWhen(''), 400);
+  };
   const openPricesTab = () => {
     lightImpact();
     setTab('prices');
@@ -1510,7 +1518,7 @@ export function HotelDetailContent({
           <WhenBox
             bookingUrl={hotel.bookingUrl}
             priceFrom={hotel.priceRange ? hotel.priceRange.replace(/\s*\/\s*night/i, '') : undefined}
-            when={when}
+            when={pickedWhen ?? when}
             nuiteeHotelId={hotel.nuiteeHotelId || undefined}
             searchQuery={[hotel.name, hotel.location, hotel.country].filter(Boolean).join(', ')}
             hotelName={hotel.name}
@@ -1520,6 +1528,15 @@ export function HotelDetailContent({
             onDatesChange={setBarDates}
           />
         </View>
+        <PriceYearCard
+          hotel={hotel}
+          c={secC}
+          dates={barDates}
+          onPickDates={(a, b) => {
+            pickDates(a, b);
+            setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, bodyY + pricesY - 8), animated: true }), 80);
+          }}
+        />
       </View>
       </View>
     </ScrollView>

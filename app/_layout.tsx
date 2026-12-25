@@ -199,6 +199,8 @@ function RootStack() {
       {/* The tabs pad their own screens, so the system tab bar / rail itself stays at the edge. */}
       <Stack.Screen name="(tabs)" options={{ headerShown: false, contentStyle: { backgroundColor: colors.bgCanvas } }} />
       <Stack.Screen name="awards" options={{ title: t('Award Lists'), headerBackTitle: 'Back' }} />
+      <Stack.Screen name="where-cheap" options={{ title: t('Where is cheap'), headerBackTitle: 'Back' }} />
+      <Stack.Screen name="brand-prices" options={{ title: t('What each brand costs'), headerBackTitle: 'Back' }} />
       <Stack.Screen name="collections" options={{ title: t('Collections'), headerBackTitle: 'Back' }} />
       <Stack.Screen
         name="guest-insights"

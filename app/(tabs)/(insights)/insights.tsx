@@ -232,6 +232,20 @@ export function InsightsScreen() {
         ) : null}
       </View>
 
+      {/* the two price pages (Oliver, 25 Dec 2026), each on a real photo */}
+      <View style={{ flexDirection: 'row', gap: 10, width: '100%' }}>
+        {([
+          ['/brand-prices', t('What each brand costs'), 'aman-tokyo'],
+          ['/where-cheap', t('Where is cheap, month by month'), 'w-maldives'],
+        ] as const).map(([to, title, photo]) => (
+          <PressableBounce key={to} scaleTo={0.97} wrapStyle={{ flex: 1 }} onPress={() => router.push(to as never)} accessibilityRole="button" accessibilityLabel={title} style={{ height: twoCol ? 150 : 116, borderRadius: 20, overflow: 'hidden', backgroundColor: '#2A231E', justifyContent: 'flex-end' }}>
+            <Image source={photoFor(photo)} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
+            <SmoothShade stops={[[0.0, 0.0], [0.25, 0.05], [0.5, 0.3], [0.75, 0.62], [1.0, 0.85]]} />
+            <Text style={{ color: '#FFFFFF', fontSize: 17, lineHeight: 21, fontWeight: '800', padding: 13 }}>{title}</Text>
+          </PressableBounce>
+        ))}
+      </View>
+
       <RankListModal listKey={rankList?.key ?? null} me={rankList?.me} onClose={() => setRankList(null)} onOpenHotel={open} />
       {bIndex ? <BrandTabs index={bIndex} value={brand} onChange={setBrand} /> : null}
       <View style={twoCol ? styles.contentTwoCol : { width: '100%', gap: 14 }}>
