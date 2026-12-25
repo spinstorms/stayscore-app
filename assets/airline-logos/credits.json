@@ -1942,5 +1942,29 @@
   "file": "China Southern Airlines wordmark logo.svg",
   "page": "https://commons.wikimedia.org/wiki/File:China_Southern_Airlines_wordmark_logo.svg",
   "licence": "Public domain"
+ },
+ "TN": {
+  "airline": "Air Tahiti Nui",
+  "file": "Air Tahiti Nui logo.svg",
+  "page": "https://en.wikipedia.org/wiki/File:Air_Tahiti_Nui_logo.svg",
+  "licence": "Trademark, used to identify the airline"
+ },
+ "VT": {
+  "airline": "Air Tahiti",
+  "file": "Air Tahiti logo.svg",
+  "page": "https://en.wikipedia.org/wiki/File:Air_Tahiti_logo.svg",
+  "licence": "Trademark, used to identify the airline"
+ },
+ "Q2": {
+  "airline": "Maldivian",
+  "file": "Maldivian (airline) logo.svg",
+  "page": "https://en.wikipedia.org/wiki/File:Maldivian_(airline)_logo.svg",
+  "licence": "Trademark, used to identify the airline"
+ },
+ "OD": {
+  "airline": "Batik Air Malaysia",
+  "file": "Batik Air logo.svg",
+  "page": "https://en.wikipedia.org/wiki/File:Batik_Air_logo.svg",
+  "licence": "Trademark, used to identify the airline"
  }
 }

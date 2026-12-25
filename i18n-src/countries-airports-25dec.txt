@@ -1,0 +1,122 @@
+Your countries
+Tus países|Seus países|Vos pays|Deine Länder|I tuoi paesi|دولك|訪れた国|Negaramu|کشورهای تو|你去过的国家|내가 간 나라
+Show all {n} countries
+Ver los {n} países|Ver todos os {n} países|Voir les {n} pays|Alle {n} Länder zeigen|Mostra tutti i {n} paesi|عرض كل الدول ({n})|{n}か国をすべて表示|Tampilkan semua {n} negara|نمایش هر {n} کشور|显示全部 {n} 个国家|{n}개국 모두 보기
+Show all {n} flights
+Ver los {n} vuelos|Ver todos os {n} voos|Voir les {n} vols|Alle {n} Flüge zeigen|Mostra tutti i {n} voli|عرض كل الرحلات ({n})|{n}便をすべて表示|Tampilkan semua {n} penerbangan|نمایش هر {n} پرواز|显示全部 {n} 个航班|항공편 {n}개 모두 보기
+1 visit
+1 visita|1 visita|1 visite|1 Besuch|1 visita|زيارة واحدة|1回訪問|1 kunjungan|۱ سفر|去过 1 次|1회 방문
+{n} visits
+{n} visitas|{n} visitas|{n} visites|{n} Besuche|{n} visite|{n} زيارات|{n}回訪問|{n} kunjungan|{n} سفر|去过 {n} 次|{n}회 방문
+Visit
+Visita|Visita|Visite|Besuch|Visita|زيارة|訪問|Kunjungan|سفر|到访次数|방문
+Visits
+Visitas|Visitas|Visites|Besuche|Visite|زيارات|訪問回数|Kunjungan|سفرها|到访次数|방문 횟수
+1 stopover
+1 escala|1 conexão|1 escale|1 Zwischenstopp|1 scalo|توقف واحد|乗り継ぎ1回|1 transit|۱ توقف|中转 1 次|경유 1회
+{n} stopovers
+{n} escalas|{n} conexões|{n} escales|{n} Zwischenstopps|{n} scali|{n} توقفات|乗り継ぎ{n}回|{n} transit|{n} توقف|中转 {n} 次|경유 {n}회
+Stopover
+Escala|Conexão|Escale|Zwischenstopp|Scalo|توقف|乗り継ぎ|Transit|توقف|中转|경유
+Stopovers
+Escalas|Conexões|Escales|Zwischenstopps|Scali|توقفات|乗り継ぎ|Transit|توقف‌ها|中转|경유
+1 day
+1 día|1 dia|1 jour|1 Tag|1 giorno|يوم واحد|1日|1 hari|۱ روز|1 天|1일
+{n} days
+{n} días|{n} dias|{n} jours|{n} Tage|{n} giorni|{n} أيام|{n}日|{n} hari|{n} روز|{n} 天|{n}일
+Day there
+Día allí|Dia lá|Jour sur place|Tag dort|Giorno lì|يوم هناك|滞在日数|Hari di sana|روز آنجا|停留天数|머문 날
+Days there
+Días allí|Dias lá|Jours sur place|Tage dort|Giorni lì|أيام هناك|滞在日数|Hari di sana|روز آنجا|停留天数|머문 날
+Domestic
+Nacionales|Domésticos|Intérieurs|Inland|Nazionali|داخلية|国内線|Domestik|داخلی|国内航班|국내선
+Miles flown
+Millas voladas|Milhas voadas|Miles parcourus|Geflogene Meilen|Miglia volate|أميال الطيران|飛行マイル|Mil terbang|مایل پرواز|飞行英里|비행 마일
+Times home
+Vueltas a casa|Voltas para casa|Retours|Mal zu Hause|Rientri|مرات العودة|帰国回数|Kali pulang|بازگشت به خانه|回国次数|귀국 횟수
+Home once
+En casa 1 vez|Em casa 1 vez|1 retour à la maison|1-mal nach Hause|1 rientro a casa|عدت إلى الوطن مرة|帰国1回|Pulang 1 kali|۱ بار بازگشت به خانه|回国 1 次|귀국 1회
+Home {n} times
+En casa {n} veces|Em casa {n} vezes|{n} retours à la maison|{n}-mal nach Hause|{n} rientri a casa|عدت إلى الوطن {n} مرات|帰国{n}回|Pulang {n} kali|{n} بار بازگشت به خانه|回国 {n} 次|귀국 {n}회
+Coming up
+Próximamente|Em breve|Bientôt|Demnächst|In arrivo|قريبًا|これから|Segera|به‌زودی|即将前往|예정
+Flown from here
+Has volado desde aquí|Você voou daqui|Vol au départ d'ici|Von hier geflogen|Partito da qui|سافرت من هنا|ここから出発|Pernah terbang dari sini|از اینجا پرواز کرده‌ای|曾从这里出发|여기서 출발
+First {a}, last {b}
+Primera: {a}, última: {b}|Primeira: {a}, última: {b}|Première : {a}, dernière : {b}|Zuerst {a}, zuletzt {b}|Prima: {a}, ultima: {b}|الأولى {a}، الأخيرة {b}|初回 {a}、最近 {b}|Pertama {a}, terakhir {b}|اولین {a}، آخرین {b}|首次 {a}，最近 {b}|처음 {a}, 최근 {b}
+Longest visit: {n} days in {when}
+Visita más larga: {n} días en {when}|Visita mais longa: {n} dias em {when}|Plus long séjour : {n} jours, {when}|Längster Besuch: {n} Tage, {when}|Visita più lunga: {n} giorni, {when}|أطول زيارة: {n} أيام، {when}|最長の滞在：{n}日（{when}）|Kunjungan terlama: {n} hari, {when}|طولانی‌ترین سفر: {n} روز، {when}|最长停留：{n} 天（{when}）|가장 긴 방문: {n}일 ({when})
+You usually go in {when}
+Sueles ir en: {when}|Você costuma ir em: {when}|Vous y allez surtout en : {when}|Meistens reist du hin im: {when}|Di solito ci vai a: {when}|غالبًا ما تذهب في: {when}|よく行く月：{when}|Biasanya kamu pergi di bulan: {when}|معمولاً در این ماه می‌روی: {when}|你通常在 {when} 去|주로 가는 달: {when}
+Your flights here land {n} min late on average
+Tus vuelos aquí aterrizan con {n} min de retraso de media|Seus voos para cá pousam em média {n} min atrasados|Vos vols vers ici arrivent en moyenne avec {n} min de retard|Deine Flüge hierher landen im Schnitt {n} Min. zu spät|I tuoi voli qui atterrano in media con {n} min di ritardo|تصل رحلاتك إلى هنا متأخرة {n} دقيقة في المتوسط|ここへのフライトは平均{n}分遅れで到着|Penerbanganmu ke sini rata-rata mendarat terlambat {n} mnt|پروازهایت به اینجا به‌طور میانگین {n} دقیقه دیر می‌نشینند|你飞往这里的航班平均晚到 {n} 分钟|이곳행 항공편은 평균 {n}분 늦게 도착해요
+Your flights here land on time on average
+Tus vuelos aquí suelen aterrizar a tiempo|Seus voos para cá costumam pousar no horário|Vos vols vers ici arrivent en moyenne à l'heure|Deine Flüge hierher landen im Schnitt pünktlich|I tuoi voli qui atterrano in media in orario|تصل رحلاتك إلى هنا في موعدها في المتوسط|ここへのフライトは平均して定刻に到着|Penerbanganmu ke sini rata-rata mendarat tepat waktu|پروازهایت به اینجا معمولاً سر وقت می‌نشینند|你飞往这里的航班平均准点到达|이곳행 항공편은 평균적으로 제시간에 도착해요
+Next: {when}
+Próximo: {when}|Próxima: {when}|Prochain : {when}|Nächstes Mal: {when}|Prossimo: {when}|القادمة: {when}|次回：{when}|Berikutnya: {when}|بعدی: {when}|下次：{when}|다음: {when}
+Visits by year
+Visitas por año|Visitas por ano|Visites par année|Besuche pro Jahr|Visite per anno|الزيارات حسب السنة|年ごとの訪問|Kunjungan per tahun|سفرها در هر سال|每年到访|연도별 방문
+Times home by year
+Vueltas a casa por año|Voltas para casa por ano|Retours par année|Heimkehr pro Jahr|Rientri per anno|العودة إلى الوطن حسب السنة|年ごとの帰国|Pulang per tahun|بازگشت به خانه در هر سال|每年回国|연도별 귀국
+Airports you used
+Aeropuertos que has usado|Aeroportos que você usou|Vos aéroports|Deine Flughäfen|Aeroporti usati|المطارات التي استخدمتها|利用した空港|Bandara yang kamu pakai|فرودگاه‌هایی که رفته‌ای|用过的机场|이용한 공항
+Airlines you flew
+Aerolíneas con las que volaste|Companhias que você voou|Vos compagnies|Deine Airlines|Compagnie con cui hai volato|شركات الطيران التي سافرت معها|利用した航空会社|Maskapai yang kamu naiki|ایرلاین‌هایی که سوار شدی|坐过的航空公司|이용한 항공사
+Best hotels here
+Los mejores hoteles aquí|Melhores hotéis aqui|Les meilleurs hôtels ici|Die besten Hotels hier|I migliori hotel qui|أفضل الفنادق هنا|この国のおすすめホテル|Hotel terbaik di sini|بهترین هتل‌های اینجا|这里最好的酒店|이곳의 최고 호텔
+Your flights
+Tus vuelos|Seus voos|Vos vols|Deine Flüge|I tuoi voli|رحلاتك|あなたのフライト|Penerbanganmu|پروازهای تو|你的航班|내 항공편
+Lounges, coffee and shops
+Salas VIP, café y tiendas|Salas VIP, café e lojas|Salons, cafés et boutiques|Lounges, Kaffee und Shops|Lounge, caffè e negozi|صالات ومقاهٍ ومتاجر|ラウンジ・カフェ・ショップ|Lounge, kopi, dan toko|سالن‌ها، قهوه و فروشگاه‌ها|贵宾室、咖啡和商店|라운지, 커피, 상점
+What's in the airport
+Qué hay en el aeropuerto|O que tem no aeroporto|Dans l'aéroport|Was es im Flughafen gibt|Cosa c'è in aeroporto|ماذا يوجد في المطار|空港の施設|Ada apa di bandara|در فرودگاه چه هست|机场里有什么|공항 안 시설
+All terminals
+Todas las terminales|Todos os terminais|Tous les terminaux|Alle Terminals|Tutti i terminal|كل المباني|全ターミナル|Semua terminal|همه ترمینال‌ها|所有航站楼|모든 터미널
+Terminal {n}
+Terminal {n}|Terminal {n}|Terminal {n}|Terminal {n}|Terminal {n}|المبنى {n}|ターミナル{n}|Terminal {n}|ترمینال {n}|{n} 号航站楼|터미널 {n}
+North Terminal
+Terminal Norte|Terminal Norte|Terminal Nord|Nordterminal|Terminal Nord|المبنى الشمالي|北ターミナル|Terminal Utara|ترمینال شمالی|北航站楼|북쪽 터미널
+South Terminal
+Terminal Sur|Terminal Sul|Terminal Sud|Südterminal|Terminal Sud|المبنى الجنوبي|南ターミナル|Terminal Selatan|ترمینال جنوبی|南航站楼|남쪽 터미널
+East Terminal
+Terminal Este|Terminal Leste|Terminal Est|Ostterminal|Terminal Est|المبنى الشرقي|東ターミナル|Terminal Timur|ترمینال شرقی|东航站楼|동쪽 터미널
+West Terminal
+Terminal Oeste|Terminal Oeste|Terminal Ouest|Westterminal|Terminal Ovest|المبنى الغربي|西ターミナル|Terminal Barat|ترمینال غربی|西航站楼|서쪽 터미널
+Main Terminal
+Terminal principal|Terminal principal|Terminal principal|Hauptterminal|Terminal principale|المبنى الرئيسي|メインターミナル|Terminal utama|ترمینال اصلی|主航站楼|메인 터미널
+International Terminal
+Terminal internacional|Terminal internacional|Terminal international|Internationales Terminal|Terminal internazionale|المبنى الدولي|国際線ターミナル|Terminal internasional|ترمینال بین‌المللی|国际航站楼|국제선 터미널
+Domestic Terminal
+Terminal nacional|Terminal doméstico|Terminal domestique|Inlandsterminal|Terminal nazionale|المبنى الداخلي|国内線ターミナル|Terminal domestik|ترمینال داخلی|国内航站楼|국내선 터미널
+Near gate {n}
+Cerca de la puerta {n}|Perto do portão {n}|Près de la porte {n}|Nahe Gate {n}|Vicino al gate {n}|قرب البوابة {n}|{n}番ゲート付近|Dekat gerbang {n}|نزدیک گیت {n}|近 {n} 号登机口|{n}번 게이트 근처
+Near gates {n}
+Cerca de las puertas {n}|Perto dos portões {n}|Près des portes {n}|Nahe Gates {n}|Vicino ai gate {n}|قرب البوابات {n}|{n}番ゲート付近|Dekat gerbang {n}|نزدیک گیت‌های {n}|近 {n} 号登机口|{n}번 게이트 근처
+Open 24 hours
+Abierto 24 horas|Aberto 24 horas|Ouvert 24 h/24|24 Stunden geöffnet|Aperto 24 ore|مفتوح 24 ساعة|24時間営業|Buka 24 jam|۲۴ ساعته باز|24 小时营业|24시간 영업
+Opens in Maps
+Se abre en Mapas|Abre no Mapas|S'ouvre dans Plans|Öffnet in Karten|Si apre in Mappe|يفتح في الخرائط|マップで開きます|Terbuka di Peta|در نقشه باز می‌شود|在地图中打开|지도에서 열려요
+Lounges
+Salas VIP|Salas VIP|Salons|Lounges|Lounge|الصالات|ラウンジ|Lounge|سالن‌ها|贵宾室|라운지
+Bars
+Bares|Bares|Bars|Bars|Bar|الحانات|バー|Bar|بارها|酒吧|바
+Shops
+Tiendas|Lojas|Boutiques|Shops|Negozi|المتاجر|ショップ|Toko|فروشگاه‌ها|商店|상점
+Useful
+Servicios|Serviços|Pratique|Praktisches|Servizi|خدمات|便利な施設|Fasilitas|امکانات|便民设施|편의시설
+Hotels at the airport
+Hoteles en el aeropuerto|Hotéis no aeroporto|Hôtels à l'aéroport|Hotels am Flughafen|Hotel in aeroporto|فنادق المطار|空港のホテル|Hotel di bandara|هتل‌های فرودگاه|机场酒店|공항 호텔
+Left luggage
+Consigna|Guarda-volumes|Consigne|Gepäckaufbewahrung|Deposito bagagli|حفظ الأمتعة|手荷物預かり|Penitipan bagasi|امانات بار|行李寄存|수하물 보관
+Showers
+Duchas|Chuveiros|Douches|Duschen|Docce|حمّامات للاستحمام|シャワー|Pancuran|دوش|淋浴|샤워실
+Prayer room
+Sala de oración|Sala de oração|Salle de prière|Gebetsraum|Sala di preghiera|مصلى|礼拝室|Musala|نمازخانه|祈祷室|기도실
+Drinking water
+Agua potable|Água potável|Eau potable|Trinkwasser|Acqua potabile|مياه شرب|飲料水|Air minum|آب آشامیدنی|饮用水|식수
+This list needs a connection the first time. Try again when you're online.
+La primera vez hace falta conexión. Inténtalo de nuevo cuando tengas internet.|Na primeira vez é preciso conexão. Tente de novo quando estiver online.|La première fois, il faut une connexion. Réessayez une fois en ligne.|Beim ersten Mal brauchst du eine Verbindung. Versuch es online noch einmal.|La prima volta serve una connessione. Riprova quando sei online.|تحتاج هذه القائمة إلى اتصال في المرة الأولى. حاول مجددًا عند الاتصال بالإنترنت.|初回は通信が必要です。オンラインのときにもう一度お試しください。|Daftar ini perlu koneksi saat pertama kali. Coba lagi saat online.|بار اول به اینترنت نیاز است. وقتی آنلاین شدی دوباره امتحان کن.|首次打开需要联网，请在有网络时重试。|처음에는 인터넷 연결이 필요해요. 온라인일 때 다시 시도하세요.
+Shops and lounges change, so check on the day.
+Las tiendas y salas cambian: compruébalo ese día.|Lojas e salas mudam: confira no dia.|Boutiques et salons changent : vérifiez le jour même.|Shops und Lounges ändern sich, also am Reisetag prüfen.|Negozi e lounge cambiano: controlla il giorno stesso.|تتغير المتاجر والصالات، فتحقق في يوم السفر.|店舗やラウンジは変わることがあるので、当日ご確認ください。|Toko dan lounge bisa berubah, jadi cek pada harinya.|فروشگاه‌ها و سالن‌ها تغییر می‌کنند، پس همان روز بررسی کن.|商店和贵宾室会有变动，请当天确认。|상점과 라운지는 바뀔 수 있으니 당일에 확인하세요.
+Photo: {who}
+Foto: {who}|Foto: {who}|Photo : {who}|Foto: {who}|Foto: {who}|الصورة: {who}|写真：{who}|Foto: {who}|عکس: {who}|照片：{who}|사진: {who}

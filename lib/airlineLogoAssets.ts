@@ -209,6 +209,7 @@ export const AIRLINE_LOGO_ASSETS: Record<string, { src: number; ratio: number }>
   'O3': { src: require('../assets/airline-logos/O3.png'), ratio: 2.750 },
   'OA': { src: require('../assets/airline-logos/OA.png'), ratio: 3.837 },
   'OB': { src: require('../assets/airline-logos/OB.png'), ratio: 1.890 },
+  'OD': { src: require('../assets/airline-logos/OD.png'), ratio: 3.703 },
   'OK': { src: require('../assets/airline-logos/OK.png'), ratio: 3.000 },
   'OM': { src: require('../assets/airline-logos/OM.png'), ratio: 3.750 },
   'OO': { src: require('../assets/airline-logos/OO.png'), ratio: 4.231 },
@@ -229,6 +230,7 @@ export const AIRLINE_LOGO_ASSETS: Record<string, { src: number; ratio: number }>
   'PT': { src: require('../assets/airline-logos/PT.png'), ratio: 5.475 },
   'PY': { src: require('../assets/airline-logos/PY.png'), ratio: 4.459 },
   'PZ': { src: require('../assets/airline-logos/PZ.png'), ratio: 4.231 },
+  'Q2': { src: require('../assets/airline-logos/Q2.png'), ratio: 5.455 },
   'Q8': { src: require('../assets/airline-logos/Q8.png'), ratio: 2.463 },
   'QF': { src: require('../assets/airline-logos/QF.png'), ratio: 8.049 },
   'QG': { src: require('../assets/airline-logos/QG.png'), ratio: 4.351 },
@@ -267,6 +269,7 @@ export const AIRLINE_LOGO_ASSETS: Record<string, { src: number; ratio: number }>
   'TH': { src: require('../assets/airline-logos/TH.png'), ratio: 1.449 },
   'TI': { src: require('../assets/airline-logos/TI.png'), ratio: 3.411 },
   'TK': { src: require('../assets/airline-logos/TK.png'), ratio: 3.663 },
+  'TN': { src: require('../assets/airline-logos/TN.png'), ratio: 1.512 },
   'TO': { src: require('../assets/airline-logos/TO.png'), ratio: 5.500 },
   'TP': { src: require('../assets/airline-logos/TP.png'), ratio: 5.927 },
   'TR': { src: require('../assets/airline-logos/TR.png'), ratio: 1.130 },
@@ -292,6 +295,7 @@ export const AIRLINE_LOGO_ASSETS: Record<string, { src: number; ratio: number }>
   'VN': { src: require('../assets/airline-logos/VN.png'), ratio: 9.429 },
   'VR': { src: require('../assets/airline-logos/VR.png'), ratio: 2.144 },
   'VS': { src: require('../assets/airline-logos/VS.png'), ratio: 4.177 },
+  'VT': { src: require('../assets/airline-logos/VT.png'), ratio: 6.997 },
   'VY': { src: require('../assets/airline-logos/VY.png'), ratio: 3.084 },
   'VZ': { src: require('../assets/airline-logos/VZ.png'), ratio: 3.837 },
   'W3': { src: require('../assets/airline-logos/W3.png'), ratio: 3.604 },
@@ -329,6 +333,10 @@ export const AIRLINE_LOGO_ASSETS: Record<string, { src: number; ratio: number }>
 
 /** airline name (lower case, as on Wikidata) → IATA code, for bookings that give the airline by name */
 export const AIRLINE_NAME_CODES: Record<string, string> = {
+ "batik air malaysia": "OD",
+ "maldivian": "Q2",
+ "air tahiti nui": "TN",
+ "air tahiti": "VT",
  "abx air": "GB",
  "aegean airlines": "A3",
  "aer lingus": "EI",

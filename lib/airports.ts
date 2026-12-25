@@ -4,6 +4,7 @@
  */
 import { MORE_AIRPORTS as M } from './airportsMore';
 import { WORLD_AIRPORTS, WORLD_TZ } from './airportsWorld';
+import { ZONE_COUNTRY } from './zoneCountry';
 
 /** Every airport in the world with an IATA code (Oliver 19 Dec 2026: "any airport code or any city in the world"),
  *  read from the bundled list the first time it's needed. A and M keep their own hand-written names. */
@@ -368,6 +369,7 @@ export function airportTimeZone(code?: string | null): string | null {
 
 /** The airport's country (two-letter code) from its time zone, for the Passport's round flags (Oliver 15 Dec). */
 const TZ_COUNTRY: Record<string, string> = {
+  ...ZONE_COUNTRY,
   ...Object.fromEntries(Object.entries(COUNTRY_TZ).map(([iso, tz]) => [tz, iso])),
   'Atlantic/Madeira': 'PT', 'Asia/Vientiane': 'LA', 'Asia/Makassar': 'ID', 'Asia/Jakarta': 'ID', 'Asia/Kathmandu': 'NP',
   'Asia/Thimphu': 'BT', 'Australia/Sydney': 'AU', 'Australia/Melbourne': 'AU', 'Australia/Brisbane': 'AU', 'Australia/Perth': 'AU',

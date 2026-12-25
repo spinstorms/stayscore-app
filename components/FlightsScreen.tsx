@@ -33,6 +33,8 @@ import { countryName, flagEmoji } from '../lib/regionFlags';
 import { useReduceMotion } from '../lib/reduceMotion';
 import { allTripLegs, baseHotelId, flightLegKey, type TransportLeg, type TripPlanMeta } from '../lib/tripExport';
 import { AirlineBadge } from './AirlineBadge';
+import { AirportInside } from './flights/AirportSheet';
+import { PassportCountries } from './flights/CountrySheet';
 import { FlightHistorySheet } from './flights/FlightHistorySheet';
 import { loadPastFlights, removePastFlight } from '../lib/pastFlights';
 import PassportGlobe from './PassportGlobe';
@@ -746,6 +748,7 @@ function HeroCard({ f, width, mapH, now, noActions, noMap, flat, onClose, closeG
           color={depColor}
           badge={gate ? { k: 'GATE', v: gate } : terminal ? { k: 'TERMINAL', v: terminal } : null}
         />
+        {old ? null : <AirportInside code={f.leg.fromCode} terminal={terminal} />}
         {lt.durationLabel || miles ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4, marginBottom: 2 }}>
             <Ionicons name="time-outline" size={15} color={p.SUB} />
@@ -765,6 +768,7 @@ function HeroCard({ f, width, mapH, now, noActions, noMap, flat, onClose, closeG
           badge={belt ? { k: 'BELT', v: belt } : live?.arrive.gate ? { k: 'GATE', v: live.arrive.gate } : null}
           last
         />
+        {old ? null : <AirportInside code={f.leg.toCode} terminal={live?.arrive.terminal} />}
         {/* the weather where you land, as the trip planner shows it: sky, icon, big temperature; tap for the full page
             (Oliver 20 Dec: "why not have the little preview and you can click on it to get more") */}
         {landStop ? <TripWeatherTeaser title={placeName(f.lt.arrivePlace, to?.name, f.leg.toCode)} stops={[landStop]} heading={t('WEATHER WHEN YOU LAND')} /> : null}
@@ -912,7 +916,7 @@ function until(f: FlightItem, now: number, stage: Stage): { n: string; unit: str
   return { n: String(d), unit: 'DAYS' };
 }
 
-function FlightRow({ f, now, selected, onPress }: { f: FlightItem; now: number; selected: boolean; onPress: () => void }) {
+export function FlightRow({ f, now, selected, onPress }: { f: FlightItem; now: number; selected: boolean; onPress: () => void }) {
   const { s, p } = useFS();
   const live = cachedLiveFlight(f.leg.carrier, f.leg.date);
   // the same live times as the card, so the list and the card never disagree (Oliver's phone, 14 Dec)
@@ -1072,17 +1076,17 @@ const DepartureBoard = React.memo(function DepartureBoard({ lines }: { lines: st
 });
 
 /** the countries you flew to and from, as round flags */
-function FlagRow({ isos }: { isos: string[] }) {
+function FlagRow({ isos, onPick }: { isos: string[]; onPick?: (iso: string) => void }) {
   const { s } = useFS();
   const shown = isos.slice(0, isos.length > 6 ? 5 : 6);
   const more = isos.length - shown.length;
   return (
     <View style={s.flagRow}>
-      <View accessible accessibilityLabel={isos.map(countryName).join(', ')} style={{ flexDirection: 'row', gap: 6 }}>
+      <View accessible={!onPick} accessibilityLabel={onPick ? undefined : isos.map(countryName).join(', ')} style={{ flexDirection: 'row', gap: 6 }}>
         {shown.map((iso) => (
-          <View key={iso} style={s.flagRing}>
+          <Pressable key={iso} disabled={!onPick} onPress={() => { lightImpact(); onPick?.(iso); }} accessibilityRole={onPick ? 'button' : undefined} accessibilityLabel={t(countryName(iso))} hitSlop={{ top: 10, bottom: 10, left: 3, right: 3 }} style={s.flagRing}>
             {FLAG_IMAGES[iso] ? <Image source={{ uri: FLAG_IMAGES[iso] }} style={{ width: 26, height: 26, borderRadius: 13 }} /> : <RawText allowFontScaling={false} style={{ fontSize: 18 }}>{flagEmoji(iso)}</RawText>}
-          </View>
+          </Pressable>
         ))}
         {more > 0 ? (
           <View style={[s.flagRing, { backgroundColor: 'rgba(60,12,0,0.45)' }]}>
@@ -1146,7 +1150,7 @@ function hm(ms: number): string {
 }
 
 /** your year in the air: flown and booked flights, distance, time aloft, airports and airlines */
-function LogCard({ list, year, now }: { list: FlightItem[]; year: number | 'all'; now: number }) {
+function LogCard({ list, year, now, onCountry }: { list: FlightItem[]; year: number | 'all'; now: number; onCountry?: (iso: string) => void }) {
   const { s, p } = useFS();
   const sel = list.filter((f) => year === 'all' || new Date(f.dep).getFullYear() === year);
   const flown = sel.filter((f) => f.dep <= now).length;
@@ -1218,7 +1222,7 @@ function LogCard({ list, year, now }: { list: FlightItem[]; year: number | 'all'
           <Text style={s.logMid}>{airlines}</Text>
         </View>
       </View>
-      <FlagRow isos={countries} />
+      <FlagRow isos={countries} onPick={onCountry} />
     </GlowCard>
     </ViewShot>
   );
@@ -2074,6 +2078,7 @@ export default function FlightsScreen({ openCarrier, openDate, openTab, openHist
   const sideCol = Math.max(insets.left, insets.right) > 40 ? Math.max(insets.left, insets.right) : 0;
   const { width: winW, height: winH } = useWindowDimensions();
   const home = useHomeTimeZone();
+  const [country, setCountry] = useState<string | null>(null);
   const [flights, setFlights] = useState<FlightItem[] | null>(null);
   const [family, setFamily] = useState<FlightItem[] | null>(null);
   const [addingFamily, setAddingFamily] = useState(false);
@@ -2408,7 +2413,8 @@ export default function FlightsScreen({ openCarrier, openDate, openTab, openHist
   const log = list.length ? (
     <View style={{ gap: 12, marginTop: 4 }}>
       <YearChips years={years} year={year} onPick={setYearPick} />
-      <LogCard list={list} year={year} now={now} />
+      <LogCard list={list} year={year} now={now} onCountry={setCountry} />
+      <PassportCountries open={country} setOpen={setCountry} list={list} year={year} now={now} homeZone={home} onOpen={(k) => { setPick(k); setTab('flights'); if (!WEB) showCard(true); }} />
       {!WEB && tab === 'passport' ? historyBar : null}
       <LongestCard list={list} year={year} onOpen={(k) => { setPick(k); setTab('flights'); if (!WEB) { showCard(true); } }} />
     </View>
@@ -2704,7 +2710,8 @@ export default function FlightsScreen({ openCarrier, openDate, openTab, openHist
               </Animated.View>
             ) : null}
           </>
-        ) : !hero ? null : IOS ? (
+          // the Passport is every flight, not one: no trip, weather or flight pass there (Oliver 25 Dec)
+        ) : !hero || tab === 'passport' ? null : IOS ? (
           <Stack.Toolbar placement={wide ? "left" : "bottom"} tintColor="#FFFFFF">
             {/* the bottom toolbar keeps the system's own Back above it; the left one replaces it, so Back goes first */}
             {/* no Back on the open phone and no X here: the suitcase goes to the trip, a swipe from the edge goes back,
