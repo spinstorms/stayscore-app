@@ -19,7 +19,7 @@ export function PlusOffer({ p, title, body, products }: { p: OfferColours; title
   const [busy, setBusy] = useState<string | null>(null);
   const link = (label: string, onPress: () => void) => (
     <Pressable onPress={onPress} accessibilityRole="link" hitSlop={6} style={{ minHeight: 44, justifyContent: 'center' }}>
-      <Text style={{ color: p.SUB, fontSize: 14.5, fontWeight: '700', textDecorationLine: 'underline' }}>{label}</Text>
+      <Text style={{ color: p.INK, opacity: 0.78, fontSize: 14.5, fontWeight: '700', textDecorationLine: 'underline' }}>{label}</Text>
     </Pressable>
   );
   const run = async (id: string, go: () => Promise<string | null>) => {
@@ -45,7 +45,7 @@ export function PlusOffer({ p, title, body, products }: { p: OfferColours; title
           </Text>
         </View>
       </View>
-      <Text style={{ color: p.SUB, fontSize: 15, fontWeight: '600', marginTop: 12, lineHeight: 21 }}>
+      <Text style={{ color: p.INK, opacity: 0.78, fontSize: 15, fontWeight: '600', marginTop: 12, lineHeight: 21 }}>
         {body}
       </Text>
       <View style={{ gap: 8, marginTop: 12 }}>
@@ -69,7 +69,7 @@ export function PlusOffer({ p, title, body, products }: { p: OfferColours; title
           </Pressable>
         ))}
       </View>
-      <Text style={{ color: p.SUB, fontSize: 13.5, fontWeight: '500', marginTop: 10, lineHeight: 19 }}>
+      <Text style={{ color: p.INK, opacity: 0.78, fontSize: 13.5, fontWeight: '500', marginTop: 10, lineHeight: 19 }}>
         {Platform.OS === 'ios' ? t('Renews by itself until you cancel, any time in your Apple Account settings.') : t('Renews by itself until you cancel, any time in Google Play.')}
       </Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 18 }}>

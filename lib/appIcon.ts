@@ -26,4 +26,8 @@ export async function currentIcon(): Promise<AppIconId> {
   const id = await native?.get().catch(() => 'classic');
   return APP_ICONS.find((x) => x.id === id)?.id ?? 'classic';
 }
-export const changeIcon = async (id: AppIconId): Promise<boolean> => (await native?.set(id).catch(() => false)) ?? false;
+export const changeIcon = async (id: AppIconId): Promise<boolean> => {
+  if (await native?.set(id).catch(() => false)) return true;
+  // iPhone reports a failure when something covers its own pop-up, though the icon did change: look at the icon itself
+  return !!native && (await currentIcon()) === id;
+};

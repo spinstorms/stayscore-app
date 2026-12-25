@@ -24,7 +24,7 @@ export function redirectSystemPath({ path }: { path: string; initial: boolean })
     const lk = path.match(/^(?:https?:\/\/(?:www\.)?stayodds\.com)?\/?link\/?[?#](.*)$/i);
     if (lk) return `/link?${lk[1]}`;
     // a flight someone shared (stayodds.com/flight/?f=..): offer to follow it in Family
-    const fp = path.match(/^(?:https?:\/\/(?:www\.)?stayodds\.com)?\/?flight\/?\?([^#]*)/i);
+    const fp = path.match(/^(?:https?:\/\/(?:www\.)?stayodds\.com|stayodds:\/)?\/?flight\/?\?([^#]*)/i);
     if (fp) return `/flights?${fp[1]}`;
     // stayodds.com hotel pages (universal links, and the App Clip handing over to the full app): /stayodds/<slug>/
     const hp = path.match(/^(?:https?:\/\/(?:www\.)?stayodds\.com)?\/?stayodds\/([^/?#]+)/i);

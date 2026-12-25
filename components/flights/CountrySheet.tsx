@@ -37,7 +37,8 @@ function Flag({ iso, size }: { iso: string; size: number }) {
 const went = (c: CountryStats) =>
   c.visits ? (c.home ? (c.visits === 1 ? t('Home once') : t('Home {n} times', { n: c.visits })) : c.visits === 1 ? t('1 visit') : t('{n} visits', { n: c.visits })) : c.stopovers ? (c.stopovers === 1 ? t('1 stopover') : t('{n} stopovers', { n: c.stopovers })) : c.next ? t('Coming up') : t('Flown from here');
 
-const fromPhotos = (n: number) => (n === 1 ? t('1 trip from your photos') : t('{n} trips from your photos', { n }));
+// none: only booked so far
+const fromPhotos = (n: number) => (!n ? t('Coming up') : n === 1 ? t('1 trip from your photos') : t('{n} trips from your photos', { n }));
 /** the country you live in: where your home clock's airport is, else the one your flights keep coming back to */
 export function homeIso(list: FlightItem[], homeZone: string): string | null {
   const codes = list.filter((f) => !f.who).flatMap((f) => [f.leg.fromCode, f.leg.toCode]).filter((c): c is string => !!c);
