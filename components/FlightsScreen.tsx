@@ -45,7 +45,7 @@ import { PassportExpiry } from './flights/PassportExpiry';
 import { PhotoTripsRow } from './flights/PhotoTrips';
 import { placeCountries, usePastPlaces } from '../lib/pastPlaces';
 import { FlightHistorySheet } from './flights/FlightHistorySheet';
-import { addPastFlights, loadPastFlights, removePastFlight } from '../lib/pastFlights';
+import { addPastFlights, loadPastFlights, onPastFlights, removePastFlight } from '../lib/pastFlights';
 import PassportGlobe from './PassportGlobe';
 import FlightCardMap from './FlightCardMap';
 import { openTripWeather, type WxStopInput } from '../lib/weatherDetail';
@@ -2337,7 +2337,9 @@ export default function FlightsScreen({ openCarrier, openDate, openTab, openHist
   useEffect(() => {
     load();
     const id = setInterval(() => setNow(Date.now()), 30000);
-    return () => clearInterval(id);
+    // flights that arrive from your other devices show straight away
+    const off = onPastFlights(load);
+    return () => { clearInterval(id); off(); };
   }, [load]);
 
   // opened from the trip planner for one flight: show that flight's card (Oliver 14 Dec: the planner plans, Flights

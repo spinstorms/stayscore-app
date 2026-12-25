@@ -216,6 +216,8 @@ private enum WidgetImageCache {
 }
 
 public class StayOddsWidgetBridgeModule: Module {
+  private var cloudObserver: NSObjectProtocol?
+
   public func definition() -> ModuleDefinition {
     Name("StayOddsWidgetBridge")
 
@@ -251,10 +253,18 @@ public class StayOddsWidgetBridgeModule: Module {
       UserDefaults.standard.string(forKey: "stayodds_live_push_token")
     }
 
+    OnDestroy {
+      if let o = self.cloudObserver { NotificationCenter.default.removeObserver(o) }
+    }
+
     OnCreate {
       // a side panel's inset left over from the last run would push the first map right until the app sends its own
       UserDefaults.standard.set(0, forKey: "stayodds_map_leading_inset")
       StayOddsWatchLink.shared.activate()
+      // flights that arrive from the person's other devices while the app is open
+      self.cloudObserver = NotificationCenter.default.addObserver(
+        forName: NSUbiquitousKeyValueStore.didChangeExternallyNotification, object: NSUbiquitousKeyValueStore.default, queue: .main
+      ) { [weak self] _ in self?.sendEvent("onCloudChange") }
       #if canImport(ActivityKit)
       if #available(iOS 17.2, *) { StayOddsPushToStart.shared.watch() }
       #endif
@@ -368,6 +378,20 @@ public class StayOddsWidgetBridgeModule: Module {
     AsyncFunction("requestReview") { () -> Bool in
       StayOddsNearby.shared.requestReview()
       return true
+    }
+
+    // MARK: the Passport in the person's own iCloud (lib/cloudPassport.ts), 1 MB, never on our server
+    Events("onCloudChange")
+    /// false when this build has no iCloud in it
+    Function("cloudStart") { () -> Bool in
+      NSUbiquitousKeyValueStore.default.synchronize()
+    }
+    Function("cloudGet") { (key: String) -> String? in
+      NSUbiquitousKeyValueStore.default.string(forKey: key)
+    }
+    Function("cloudSet") { (key: String, value: String) -> Bool in
+      NSUbiquitousKeyValueStore.default.set(value, forKey: key)
+      return NSUbiquitousKeyValueStore.default.synchronize()
     }
 
     // MARK: sync key (kept in iCloud Keychain so the user's other Apple devices pick it up)

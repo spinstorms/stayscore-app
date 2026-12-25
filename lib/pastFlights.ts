@@ -31,8 +31,26 @@ export async function loadPastFlights(): Promise<LogFlight[]> {
   return list;
 }
 
-async function save(list: LogFlight[]): Promise<void> {
+const listeners = new Set<() => void>();
+/** told when flights arrive from your other devices */
+export function onPastFlights(cb: () => void): () => void {
+  listeners.add(cb);
+  return () => { listeners.delete(cb); };
+}
+/** the list as it came from your other devices (lib/cloudPassport.ts) */
+export async function setPastFlights(list: LogFlight[]): Promise<void> {
+  await save(list, true);
+  listeners.forEach((l) => l());
+}
+
+async function save(list: LogFlight[], fromCloud = false): Promise<void> {
   await AsyncStorage.setItem(PAST_FLIGHTS_KEY, JSON.stringify(list));
+  if (!fromCloud) {
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      (require('./cloudPassport') as typeof import('./cloudPassport')).passportChanged();
+    } catch {}
+  }
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     (require('./widgetSync') as typeof import('./widgetSync')).resyncWidgetsAndWatch();

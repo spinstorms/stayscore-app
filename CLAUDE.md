@@ -30,3 +30,11 @@ on his own devices. Builds are only for native code.
 
 BEFORE SUBMITTING ANY NEW VERSION TO APPLE OR GOOGLE: ask Oliver to confirm he's happy with the current design. The
 build always carries the latest design (every update so far), so whatever he approves on his devices is what ships.
+
+PEOPLE'S OWN TRAVEL HISTORY STAYS THEIRS (Oliver's rule, 25 Dec 2026: "I'd rather that information was not saved on the
+server but saved locally and then synced"): the Passport (past flights, photo trips) is never saved on our server. It is
+kept on the phone and synced through the person's own iCloud (lib/cloudPassport.ts). Anything new that would store
+personal travel data on Supabase needs Oliver's yes first. Real people's trips are in trip_spaces (28 copies with trips on
+25 Dec 2026), so never change trip sync in a way that could lose them. When the app starts sending or storing
+something new, update uncharted-itinerary-live/privacy/index.html in the same piece of work (stayodds.com/privacy reads
+the app list from it), and never write "stays on your phone" unless the code agrees.

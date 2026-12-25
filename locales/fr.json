@@ -1,7 +1,7 @@
 {
  "ios": {
   "CFBundleDisplayName": "StayOdds",
-  "NSLocationWhenInUseUsageDescription": "StayOdds peut afficher votre position sur la carte des hôtels pour trouver des hôtels de luxe près de vous. Votre position reste sur votre appareil.",
+  "NSLocationWhenInUseUsageDescription": "StayOdds peut afficher votre position sur la carte des hôtels pour trouver des hôtels de luxe près de vous. StayOdds n'enregistre jamais votre position sur ses serveurs.",
   "NSCameraUsageDescription": "StayOdds utilise l'appareil photo pour lire une carte d'embarquement, une confirmation de réservation imprimée ou le compte à rebours du vol sur l'écran de l'avion, afin que votre voyage et votre heure d'arrivée restent justes. L'image est lue sur votre téléphone et n'est jamais envoyée.",
   "NSPhotoLibraryUsageDescription": "StayOdds retrouve vos voyages passés d'après la date et le lieu de vos photos, et lit le compte à rebours du vol ou la carte d'embarquement sur l'image que vous choisissez. Tout se passe sur votre téléphone et rien n'est envoyé."
  },

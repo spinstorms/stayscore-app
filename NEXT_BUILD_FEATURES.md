@@ -1,13 +1,13 @@
 # StayOdds: every feature waiting for the next build
 
-Made by `scripts/features-list.py` on 25 Dec 2026, 03:37 UTC from `scripts/verify-next-build.py`.
+Made by `scripts/features-list.py` on 25 Dec 2026, 16:41 UTC from `scripts/verify-next-build.py`.
 ✓ = the code is in this repo (checked now). Nothing here is built until Oliver says go; run the check before any build.
 Already built? = checked against the code of the latest builds (iPhone 1.3.9 on the App Store, Android 1.3.9 (20) in closed testing, both from 17f8b2f). Items marked ✓ there are in people's hands already and must not be redone; only **new** items (and any ✗) are for the next build.
 Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.md under the same number.
 
-**233 of 233 ready**
+**235 of 235 ready**
 
-## For the next build (100)
+## For the next build (102)
 
 - **N136** ✓ code written · iPhone: Live Activity header with no flight number saved shows just the route ("KEF → LHR"), not "· KEF → LHR" (Oliver 13 Dec, BA803 home from Reykjavik)
 - **N137** ✓ code written · iPhone: Live Activity push-to-start (iOS 17.2+): the flight card appears on the Lock Screen by itself on the travel day without opening StayOdds, like Flighty. The app sends its pushToStartToken to Supabase (live-activity-push stores it per device); a scheduled run sends an ActivityKit "start" push about 12 h before departure (and a fresh one for the second half of flights over Apple's 8 h limit), then the normal update pushes take over. Oliver 13 Dec: next build, not urgent
@@ -109,6 +109,8 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 - **N233** ✓ code written · Both: Open a Flighty or other flight history file (CSV) straight into StayOdds from Files or the share sheet
 - **N234** ✓ code written · iPhone + Android: Our server can check a purchase with Apple or Google: the app sends the store's own proof and gets a pass for live lookups (switched off with the paywall)
 - **N235** ✓ code written · iPhone + Android: 1.7.1 fixes: true photo and camera reasons in 12 languages, barcode reader fetched with the Android app, the icon right after a restore, a second shared flight starts afresh, no detours to countries on the avoid list, no wait on plane Wi-Fi
+- **N236** ✓ code written · iPhone: Passport on all your Apple devices through your own iCloud, never our server (Oliver 25 Dec): past flights and photo trips; the App ID needs iCloud switched on first
+- **N237** ✓ code written · Both: Location and calendar pop-ups say what is true, in 12 languages: StayOdds never saves your location on its servers (Oliver 25 Dec)
 
 ## Every item, with what is already built
 
@@ -239,7 +241,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N125 | Widgets QA (12 Dec): large Watchlist rows fill the widget on dark bands with brand logos on white plates (Baros and Capella were almost invisible), Watchlist photo is the second hotel so it no longer repeats the Hotel Score photo, Latest Filmed Review "NEW FILM" on a coral pill (orange on a white building) | iPhone | ✓ | ✓ in iPhone 1.3.9 |
 | N126 | Launch screen status bar light on the dark navy splash (QA 12 Dec, iPhone 17: dark clock and battery on #0B1720). TO WRITE before the build: app.json expo.ios.infoPlist "UIStatusBarStyle": "UIStatusBarStyleLightContent" (the app sets its own style per screen once it runs) | Both | ✓ | ✓ in both 1.3.9 builds |
 | N127 | Watch QA (12 Dec): flight card "Departs in"/"Lands in" in white with a shadow on a darker fade; Taxi card uses the demo trip when it is the only trip (said "Add a trip" while the demo showed); bedside clock hides the system time that repeated the big clock; Near you rows on the hotel photo (else its country photo); Emirates as its wide wordmark on the Watch flight card and widgets (assets/flight-logos/airline_ek.png, was a tiny red square) | iPhone / Watch | ✓ | ✓ in iPhone 1.3.9 |
-| N128 | Permission texts device-neutral: location (and calendar) data "stays on your device", not "phone" (iPad QA 12 Dec), in app.json and all 11 InfoPlist locales | Both | ✓ | ✓ in both 1.3.9 builds |
+| N128 | Permission texts say "phone" nowhere (iPad QA 12 Dec) and are true (25 Dec, see N237), in app.json and all 11 InfoPlist locales | Both | ✓ | ✓ in both 1.3.9 builds |
 | N129 | Widget countdown agrees with the app (QA 12 Dec): flight widgets say "Flight in 209 days" in calendar days to the flight's day, whole days under a year (said "In 7 months"); the trip Lock Screen widget says "Trip starts in 210 days" | iPhone | ✓ | ✓ in iPhone 1.3.9 |
 | N130 | Watch crash fix (QA 12 Dec, found before 1.3.8 shipped): the Taxi card's "Other hotels" button moved from the toolbar into the card (a toolbar item there closed the app whenever a trip had more than one hotel); bedside clock in its own NavigationStack with the demo trip (said "Add a trip"); Near you uses the country photo once only | iPhone / Watch | ✓ | ✓ in iPhone 1.3.9 |
 | N131 | Native map keeps its camera (1.3.9): expo-maps remembers where its camera last came to rest and puts it back when the map appears again on MapKit's default view (the Americas) after a tab switch; the cameraPosition nudge in TripRouteMap stays as a fallback (a plain @StateObject was tried and broke every ref camera move) | Both | ✓ | ✓ in both 1.3.9 builds |
@@ -347,6 +349,8 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N233 | Open a Flighty or other flight history file (CSV) straight into StayOdds from Files or the share sheet | Both | ✓ | **new** |
 | N234 | Our server can check a purchase with Apple or Google: the app sends the store's own proof and gets a pass for live lookups (switched off with the paywall) | iPhone + Android | ✓ | **new** |
 | N235 | 1.7.1 fixes: true photo and camera reasons in 12 languages, barcode reader fetched with the Android app, the icon right after a restore, a second shared flight starts afresh, no detours to countries on the avoid list, no wait on plane Wi-Fi | iPhone + Android | ✓ | **new** |
+| N236 | Passport on all your Apple devices through your own iCloud, never our server (Oliver 25 Dec): past flights and photo trips; the App ID needs iCloud switched on first | iPhone | ✓ | **new** |
+| N237 | Location and calendar pop-ups say what is true, in 12 languages: StayOdds never saves your location on its servers (Oliver 25 Dec) | Both | ✓ | **new** |
 
 ## Already on phones by update (switch fully on with the build where noted)
 

@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, Share, StyleSheet, Switch, View } from 'react-native';
 import { Text, TextInput } from '../lib/TText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { passportUsesCloud } from '../lib/cloudPassport';
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
 import type { TripCollection } from '../lib/store';
@@ -152,6 +153,7 @@ export function SyncShareModal({
                 {Platform.OS === 'ios'
                   ? t('Your trips and saved hotels follow you. Your iPad and other iPhones join automatically through iCloud Keychain.')
                   : t('Your trips and saved hotels follow you to your other phones and tablets.')}
+                {passportUsesCloud() ? ` ${t('Your past flights and photo trips sync through your own iCloud, not our server.')}` : ''}
               </Text>
               <Text style={[styles.small, { color: colors.inkSecondary }]}>
                 {status.busy

@@ -223,8 +223,8 @@ const WHATS_NEW: { icon: IonName; big: string; title: string; body: string; ai?:
     big: 'Alerts',
     title: 'Nearby alerts',
     body: IS_IOS
-      ? 'Tap Alerts beside Map and choose "Always". When you pass within about 2 km of a hotel scoring 85% or more, you get a heads-up (once a week per hotel). Your location stays on your phone.'
-      : 'Tap Alerts beside Map and choose "Allow all the time". When you pass within about 2 km of a hotel scoring 85% or more, you get a heads-up (once a week per hotel). Your location stays on your phone.',
+      ? 'Tap Alerts beside Map and choose "Always". When you pass within about 2 km of a hotel scoring 85% or more, you get a heads-up (once a week per hotel). StayOdds never saves your location on its servers.'
+      : 'Tap Alerts beside Map and choose "Allow all the time". When you pass within about 2 km of a hotel scoring 85% or more, you get a heads-up (once a week per hotel). StayOdds never saves your location on its servers.',
   },
   {
     icon: 'map',

@@ -243,7 +243,7 @@ export async function stopWeather(lat: number, lng: number, checkIn: string, che
     if (from <= forecastEnd) {
       const to = lastDay < forecastEnd ? lastDay : forecastEnd;
       const url =
-        `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}` +
+        `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(2)}&longitude=${lng.toFixed(2)}` +
         `&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max,weather_code` +
         `&timezone=auto&start_date=${from}&end_date=${to}`;
       const res = await fetch(url, { headers: UA });
@@ -276,7 +276,7 @@ export async function stopWeather(lat: number, lng: number, checkIn: string, che
         years.map(async (y) => {
           try {
             const url =
-              `https://archive-api.open-meteo.com/v1/archive?latitude=${lat}&longitude=${lng}` +
+              `https://archive-api.open-meteo.com/v1/archive?latitude=${lat.toFixed(2)}&longitude=${lng.toFixed(2)}` +
               `&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,weather_code&timezone=auto` +
               `&start_date=${shiftBy(restFrom, y)}&end_date=${shiftBy(restTo, y)}`;
             const res = await fetch(url, { headers: UA });

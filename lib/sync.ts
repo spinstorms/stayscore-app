@@ -293,11 +293,20 @@ export function spaceLink(space: SyncSpace, kind: 'link' | 'join', tripName?: st
   return `https://stayodds.com/join?${q}${tripName ? `&n=${encodeURIComponent(tripName)}` : ''}`;
 }
 
+/** the "Sync my devices" switch; the Passport's iCloud sync follows it too */
+export const syncEnabled = async (): Promise<boolean> => (await readState()).enabled;
+
 export async function setSyncEnabled(enabled: boolean) {
   const st = await readState();
   await writeState({ ...st, enabled });
   setStatus({ enabled });
-  if (enabled) void syncNow();
+  if (enabled) {
+    void syncNow();
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      void (require('./cloudPassport') as typeof import('./cloudPassport')).syncPassport();
+    } catch {}
+  }
 }
 
 // ---- merging ----
@@ -520,6 +529,8 @@ export function startSync(h: Handlers) {
   if (started || Platform.OS === 'web') return;
   started = true;
   setTimeout(() => void syncNow(), 2500);
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  try { (require('./cloudPassport') as typeof import('./cloudPassport')).startPassportSync(); } catch {}
   setTimeout(() => void clearPassportCopy().catch(() => undefined), 4000);
   AppState.addEventListener('change', (s) => {
     if (s === 'active') void syncNow();

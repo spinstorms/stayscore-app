@@ -19,14 +19,15 @@
         "com.apple.security.application-groups": [
           "group.com.stayodds.app"
         ],
-        "aps-environment": "production"
+        "aps-environment": "production",
+        "com.apple.developer.ubiquity-kvstore-identifier": "$(TeamIdentifierPrefix)$(CFBundleIdentifier)"
       },
       "infoPlist": {
         "UIRequiresFullScreen": false,
         "ITSAppUsesNonExemptEncryption": false,
         "NSPhotoLibraryUsageDescription": "StayOdds finds your past trips from when and where your photos were taken, and reads a flight timer or boarding pass from a picture you choose. It all happens on your phone and nothing is uploaded.",
         "NSPhotoLibraryAddUsageDescription": "StayOdds saves the share cards you make to your Photos when you tap Save Image.",
-        "NSLocationWhenInUseUsageDescription": "StayOdds uses your location to show the highest-scoring hotels near you, in the app, on your widgets and in CarPlay. Your location stays on your device.",
+        "NSLocationWhenInUseUsageDescription": "StayOdds uses your location to show the highest-scoring hotels near you, in the app, on your widgets and in CarPlay. StayOdds never saves your location on its servers.",
         "CFBundleAllowMixedLocalizations": true,
         "CFBundleDevelopmentRegion": "en",
         "NSSupportsLiveActivities": true,
@@ -36,8 +37,8 @@
         "BGTaskSchedulerPermittedIdentifiers": [
           "com.stayodds.app.pricecheck"
         ],
-        "NSCalendarsFullAccessUsageDescription": "StayOdds looks for flights, transfers and hotel stays in your calendar so it can add them to your trip. Events stay on your device.",
-        "NSCalendarsUsageDescription": "StayOdds looks for flights, transfers and hotel stays in your calendar so it can add them to your trip. Events stay on your device.",
+        "NSCalendarsFullAccessUsageDescription": "StayOdds looks for flights, transfers and hotel stays in your calendar so it can add them to your trip. Only what you choose to add is kept.",
+        "NSCalendarsUsageDescription": "StayOdds looks for flights, transfers and hotel stays in your calendar so it can add them to your trip. Only what you choose to add is kept.",
         "LSSupportsOpeningDocumentsInPlace": false,
         "CFBundleDocumentTypes": [
           {
@@ -67,7 +68,7 @@
             ]
           }
         ],
-        "NSLocationAlwaysAndWhenInUseUsageDescription": "On a travel day StayOdds notices when you leave the airport and reach your hotel, so your Lock Screen card moves on and you get directions, and with nearby alerts on it tells you when you pass a top-scoring hotel, even when the app is closed. Your location stays on your device.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "On a travel day StayOdds notices when you leave the airport and reach your hotel, so your Lock Screen card moves on and you get directions, and with nearby alerts on it tells you when you pass a top-scoring hotel, even when the app is closed. StayOdds never saves your location on its servers.",
         "NSUserActivityTypes": [
           "com.stayodds.app.flight",
           "com.stayodds.app.hotel",
@@ -181,7 +182,7 @@
       [
         "expo-calendar",
         {
-          "calendarPermission": "StayOdds looks for flights, transfers and hotel stays in your calendar so it can add them to your trip. Events stay on your device.",
+          "calendarPermission": "StayOdds looks for flights, transfers and hotel stays in your calendar so it can add them to your trip. Only what you choose to add is kept.",
           "writeOnlyAccess": true,
           "writeOnlyCalendarPermission": "StayOdds adds your hotel stays and flights to your calendar when you tap Add to Calendar.",
           "remindersPermission": "StayOdds doesn't read or change your reminders."

@@ -8,7 +8,8 @@ export interface SavedVisit extends PastVisit {
   /** hotels you said yes to */
   stayed: string[];
 }
-const KEY = 'stayodds_past_places_v1';
+export const PAST_PLACES_KEY = 'stayodds_past_places_v1';
+const KEY = PAST_PLACES_KEY;
 const listeners = new Set<(v: SavedVisit[]) => void>();
 let mem: SavedVisit[] | null = null;
 
@@ -26,6 +27,10 @@ export async function savePastPlaces(v: SavedVisit[]): Promise<void> {
   mem = [...v].sort((a, b) => b.from.localeCompare(a.from));
   await AsyncStorage.setItem(KEY, JSON.stringify(mem)).catch(() => undefined);
   for (const l of listeners) l(mem);
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    (require('./cloudPassport') as typeof import('./cloudPassport')).passportChanged();
+  } catch {}
 }
 /** the trips you kept, live */
 export function usePastPlaces(): SavedVisit[] {

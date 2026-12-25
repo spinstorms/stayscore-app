@@ -136,7 +136,7 @@ export function NearbyTopCard({
         Alert.alert(
           t('Nearby alerts use your location'),
           t(
-            'StayOdds collects location data to alert you when you pass a hotel scoring 85% or more, even when the app is closed or not in use. Your location stays on your phone and is never shared or sold. On the next screens, choose "Allow all the time".'
+            'StayOdds collects location data to alert you when you pass a hotel scoring 85% or more, even when the app is closed or not in use. StayOdds never saves your location on its servers. On the next screens, choose "Allow all the time".'
           ),
           [
             { text: t('Not now'), style: 'cancel', onPress: () => resolve(false) },
@@ -177,7 +177,7 @@ export function NearbyTopCard({
         <View style={{ flex: 1 }}>
           <Text style={[styles.askTitle, { color: colors.inkPrimary }]}>{t('Best odds near you')}</Text>
           <Text style={[styles.askSub, { color: colors.inkSecondary }]}>
-            {t('See the highest-scoring hotels around you. Your location stays on your phone.')}
+            {t('See the highest-scoring hotels around you. StayOdds never saves your location on its servers.')}
           </Text>
         </View>
         {busy ? <ActivityIndicator color="#E8501A" /> : <Ionicons name="chevron-forward" size={18} color={colors.inkSecondary} />}

@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router';
+import { passportUsesCloud } from '../../lib/cloudPassport';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Image as RNImage, Platform, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -233,7 +234,7 @@ function HotelPassportSheet({ stays, first, byId, onClose }: { stays: Stay[]; fi
               <Text style={[s.famGoText, { color: p.INK }]}>{t('Show all {n} stays', { n: st.stays.length })}</Text>
             </Pressable>
           ) : null}
-          <Text style={[s.small, { textAlign: 'center', marginTop: 20, lineHeight: 18 }]}>{t('From the hotels you ticked in your photo trips and your own past trips. It stays on this phone.')}</Text>
+          <Text style={[s.small, { textAlign: 'center', marginTop: 20, lineHeight: 18 }]}>{passportUsesCloud() ? t('From the hotels you ticked in your photo trips and your own past trips. Kept on your phone and in your own iCloud.') : t('From the hotels you ticked in your photo trips and your own past trips. It stays on this phone.')}</Text>
         </ScrollView>
       </SafeAreaView>
     </Modal>

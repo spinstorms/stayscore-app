@@ -1,7 +1,7 @@
 {
  "ios": {
   "CFBundleDisplayName": "StayOdds",
-  "NSLocationWhenInUseUsageDescription": "O StayOdds pode mostrar onde você está no mapa de hotéis para encontrar hotéis de luxo perto de você. Sua localização fica no seu dispositivo.",
+  "NSLocationWhenInUseUsageDescription": "O StayOdds pode mostrar onde você está no mapa de hotéis para encontrar hotéis de luxo perto de você. O StayOdds nunca salva sua localização nos servidores.",
   "NSCameraUsageDescription": "O StayOdds usa a câmera para ler um cartão de embarque, uma confirmação de reserva impressa ou o contador de voo na tela do avião, para que sua viagem e o horário de pouso fiquem certos. A imagem é lida no seu celular e nunca é enviada.",
   "NSPhotoLibraryUsageDescription": "O StayOdds encontra suas viagens passadas por quando e onde suas fotos foram tiradas, e lê o cronômetro de voo ou o cartão de embarque da imagem que você escolher. Tudo acontece no seu telefone e nada é enviado."
  },

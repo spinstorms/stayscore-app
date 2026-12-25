@@ -102,7 +102,7 @@ export async function syncTripFences(hotels: Hotel[], trips: { id: string; hotel
   await AsyncStorage.setItem(ASKED_KEY, '1');
   Alert.alert(
     t('Follow your travel day'),
-    t("StayOdds can tell when you've left the airport and reached your hotel, even with the app closed, so your Lock Screen card moves on and you get directions. Your location stays on your phone."),
+    t("StayOdds can tell when you've left the airport and reached your hotel, even with the app closed, so your Lock Screen card moves on and you get directions. StayOdds never saves your location on its servers."),
     [
       { text: t('Not now'), style: 'cancel' },
       { text: t('Continue'), onPress: () => void b.requestAlwaysLocation?.().then(() => b.setTripFences?.(clean(fences))).catch(() => undefined) },

@@ -332,7 +332,7 @@ async function nominatimOne(here: LatLng, cat: AroundCategory, word: string, m: 
 
 // public Overpass servers (free, no key). They're often full, half down (an HTML error page) or slow, so the query goes
 // to all of them at once and the first proper answer wins; the others are cancelled.
-const OVERPASS = ['https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
+const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
 
 export function overpass(body: string, timeoutMs = 20000): Promise<any | null> {
   const ctls = OVERPASS.map(() => new AbortController());
