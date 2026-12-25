@@ -1093,15 +1093,15 @@ function FlagRow({ isos, onPick }: { isos: string[]; onPick?: (iso: string) => v
   const { s } = useFS();
   // every country's flag, on as many lines as it takes (Oliver 25 Dec: they stopped at five, then "+31")
   return (
-    <View style={[s.flagRow, { alignItems: 'flex-end', gap: 12 }]}>
-      <View accessible={!onPick} accessibilityLabel={onPick ? undefined : isos.map(countryName).join(', ')} style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 6, rowGap: 8 }}>
+    <View style={[s.flagRow, isos.length > 6 ? { flexDirection: 'column', alignItems: 'stretch', gap: 12 } : { gap: 12 }]}>
+      <View accessible={!onPick} accessibilityLabel={onPick ? undefined : isos.map(countryName).join(', ')} style={{ flex: isos.length > 6 ? undefined : 1, flexDirection: 'row', flexWrap: 'wrap', gap: 7, rowGap: 9 }}>
         {isos.map((iso) => (
           <Pressable key={iso} disabled={!onPick} onPress={() => { lightImpact(); onPick?.(iso); }} accessibilityRole={onPick ? 'button' : undefined} accessibilityLabel={t(countryName(iso))} hitSlop={4} style={s.flagRing}>
             {FLAG_IMAGES[iso] ? <Image source={{ uri: FLAG_IMAGES[iso] }} style={{ width: 26, height: 26, borderRadius: 13 }} /> : <RawText allowFontScaling={false} style={{ fontSize: 18 }}>{flagEmoji(iso)}</RawText>}
           </Pressable>
         ))}
       </View>
-      <Text style={s.flagBrand}>StayOdds</Text>
+      <Text style={[s.flagBrand, { alignSelf: isos.length > 6 ? 'flex-end' : 'center' }]}>StayOdds</Text>
     </View>
   );
 }
@@ -1893,6 +1893,11 @@ export function AddMyFlightSheet({
       if (r?.ok && r.leg.fromCode === l.fromCode && r.leg.toCode === l.toCode) {
         found.push(withPass(r.leg, l));
         continue;
+      }
+      // the flights before this one are kept, and this one is named so it can be added by hand
+      if (found.length) {
+        Alert.alert(l.carrier, t('We read your pass: {from} to {to}. Add the times from your booking.', { from: l.fromCode, to: l.toCode }));
+        break;
       }
       // no times for that day: everything else is filled in, only the times are left to type
       setBusy(false);

@@ -9,7 +9,9 @@ import { FLAG_IMAGES } from '../../lib/flagImages';
 import { lightImpact } from '../../lib/haptics';
 import { t } from '../../lib/i18n';
 import { savePastPlaces, usePastPlaces, type SavedVisit } from '../../lib/pastPlaces';
-import { visitsFromPhotos } from '../../lib/photoTrips';
+import { getHomeTimeZone } from '../../lib/homeTime';
+import { mergeVisits, visitsFromPhotos } from '../../lib/photoTrips';
+import { ZONE_COUNTRY } from '../../lib/zoneCountry';
 import { countryName, flagEmoji } from '../../lib/regionFlags';
 import { useStayOdds } from '../../lib/store';
 import { Ionicons } from '../../lib/SystemIcon';
@@ -54,13 +56,13 @@ export function PhotoTripsRow({ home }: { home: string | null }) {
     if (r.status !== 'ok' && r.status !== 'limited') return setBusy(false);
     // let the spinner draw before the sums
     await new Promise((f) => setTimeout(f, 30));
-    const { visits } = visitsFromPhotos(r.points, makeCountryAt(COUNTRY_SHAPES), hotels.map((h) => ({ id: h.id, lat: Number(h.lat), lng: Number(h.lng) })), home);
+    // no flights yet to tell where you live: your home clock does. Never guessed from the photos you picked
+    const at = home ?? ZONE_COUNTRY[await getHomeTimeZone().catch(() => '')] ?? null;
+    const { visits } = visitsFromPhotos(r.points, makeCountryAt(COUNTRY_SHAPES), hotels.map((h) => ({ id: h.id, lat: Number(h.lat), lng: Number(h.lng) })), at, Platform.OS !== 'android');
     setBusy(false);
-    const old = new Map(kept.map((v) => [v.id, v]));
-    const fresh = visits.map((v) => ({ ...v, stayed: old.get(v.id)?.stayed ?? [] }));
+    const fresh = visits.map((v) => ({ ...v, stayed: [] as string[] }));
     // on Android you pick the photos, so the trips kept before stay as they were
-    const seen = new Set(fresh.map((v) => v.id));
-    const all = [...fresh, ...kept.filter((v) => !seen.has(v.id))].sort((a, b) => b.from.localeCompare(a.from));
+    const all = mergeVisits(kept, fresh);
     if (!fresh.length) {
       Alert.alert(t('No trips found'), r.points.length ? t('All the places in your photos are at home.') : t('Your photos do not say where they were taken.'));
       return;

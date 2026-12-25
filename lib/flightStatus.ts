@@ -177,6 +177,15 @@ export function manualDelayOf(carrier?: string, date?: string): number {
   return flight && date && manual ? manual[`${flight}|${date}`]?.min ?? 0 : 0;
 }
 
+/** what every lookup sends; people who bought live times bring their pass, so free use can't use up their share */
+const withPlus = async () => {
+  const paid = await flightPass();
+  return paid ? { headers: { ...AUTH.headers, 'x-stayodds-pass': paid } } : AUTH;
+};
+
+/** every open flight screen looks again now (live times were just bought) */
+export const lookAgain = () => manualListeners.forEach((f) => f());
+
 /** how lib/flightPlus.ts names a flight: "BA117|2026-12-27" */
 export function flightPlusKey(carrier?: string, date?: string): string | null {
   const flight = normaliseFlightNumber(carrier);
@@ -192,8 +201,6 @@ async function fetchLiveFlightRaw(carrier: string | undefined, date: string | un
   const cache = await load();
   const key = `${flight}|${date}`;
   if (toGo > 8 * HOUR) return null;
-  // the paywall, OFF for now (lib/flightPlus.ts): a locked flight keeps its timetable and anything already known
-  if (!(await liveFlightAllowed(key))) return cache[key]?.data ?? null;
   // Looks per flight, matching the server (Oliver 11/13 Dec): A 8 h-2 h, B 2 h-90 min, C 90-45 min (the gate), G last 45 min,
   // D 15-90 min after the timetable departure (took off, new landing time). Outside those, keep the last answer.
   const MIN = 60_000;
@@ -220,9 +227,11 @@ async function fetchLiveFlightRaw(carrier: string | undefined, date: string | un
   if (key in inflight) return inflight[key];
   inflight[key] = (async () => {
     try {
+      // the paywall, OFF for now (lib/flightPlus.ts): a locked flight keeps its timetable and anything already known.
+      // Asked only here, so an old flight or a saved answer never uses up a free one
+      if (!(await liveFlightAllowed(key))) return cache[key]?.data ?? null;
       const u = `${URL_BASE}?flight=${flight}&date=${date}&departUtc=${encodeURIComponent(depart.toISOString())}${arrive ? `&arriveUtc=${encodeURIComponent(arrive.toISOString())}` : ''}`;
-      const paid = await flightPass();
-      const r = await fetch(u, paid ? { headers: { ...AUTH.headers, 'x-stayodds-pass': paid } } : AUTH);
+      const r = await fetch(u, await withPlus());
       const j = r.ok ? await r.json() : null;
       const fresh: LiveFlight | null = j?.status === 'live' ? j : null;
       // a window that gives nothing new (server says departed / cap reached) keeps the last real answer: the tent
@@ -408,9 +417,10 @@ export async function fetchFlightSchedule(carrier?: string | null, date?: string
   if (hit && Date.now() - hit.at < (hit.s ? 30 * 24 : 6) * HOUR) return hit.s;
   try {
     // 8 s at most (a weak signal used to leave the spinner going and the free route lookup never ran)
+    const plus = await withPlus();
     const ctl = new AbortController();
     const timer = setTimeout(() => ctl.abort(), 8000);
-    const r = await fetch(`${URL_BASE}?mode=schedule&flight=${flight0}${day ? `&date=${day}` : ''}`, { ...AUTH, signal: ctl.signal }).finally(() => clearTimeout(timer));
+    const r = await fetch(`${URL_BASE}?mode=schedule&flight=${flight0}${day ? `&date=${day}` : ''}`, { ...plus, signal: ctl.signal }).finally(() => clearTimeout(timer));
     const j = r.ok ? await r.json() : null;
     if (!j) return null;
     const s: FlightSchedule | null = j.status === 'schedule' && j.departTime ? j : null;
@@ -549,9 +559,10 @@ export async function fetchRouteFlights(from?: string | null, to?: string | null
   const hit = local[key];
   if (hit && Date.now() - hit.at < 12 * HOUR) return { flights: hit.f };
   try {
+    const plus = await withPlus();
     const ctl = new AbortController();
     const timer = setTimeout(() => ctl.abort(), 12000);
-    const r = await fetch(`${URL_BASE}?mode=route&from=${a}&to=${b}&date=${day}`, { ...AUTH, signal: ctl.signal }).finally(() => clearTimeout(timer));
+    const r = await fetch(`${URL_BASE}?mode=route&from=${a}&to=${b}&date=${day}`, { ...plus, signal: ctl.signal }).finally(() => clearTimeout(timer));
     const j = r.ok ? await r.json() : null;
     if (!j) return { flights: null, reason: 'offline' };
     if (j.status === 'route' && Array.isArray(j.flights) && j.flights.length) {

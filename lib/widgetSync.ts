@@ -2034,7 +2034,10 @@ export async function startAndroidLiveFlightNotification(payload: {
     const bridge = getNativeBridge();
     if (!bridge?.startLiveFlightNotification) return false;
     const ok = await bridge.startLiveFlightNotification(payload);
-    if (ok) void registerAndroidFlightPush(bridge, payload as unknown as Record<string, unknown>);
+    if (ok) {
+      void AsyncStorage.setItem(ANDROID_CARD_KEY, JSON.stringify(payload)).catch(() => undefined);
+      void registerAndroidFlightPush(bridge, payload as unknown as Record<string, unknown>);
+    }
     return ok;
   } catch {
     return false;
@@ -2221,6 +2224,17 @@ export function getNativeBridgeForFlights(): unknown {
  * delay, gate and new times every few minutes, also on plane messaging Wi-Fi. Off until the Firebase keys are in
  * lib/brand.ts and the build has fcmToken.
  */
+const ANDROID_CARD_KEY = 'stayodds_live_card_android_v1';
+/** live times were just bought: tell our server again about the flight card already showing (lib/flightPlus.ts) */
+export async function registerRunningCard(): Promise<void> {
+  const bridge = getNativeBridge();
+  if (!bridge) return;
+  const p = JSON.parse((await AsyncStorage.getItem(Platform.OS === 'ios' ? LIVE_PAYLOAD_KEY : ANDROID_CARD_KEY)) || 'null') as LivePayload | null;
+  if (!p || (Platform.OS === 'ios' && p.mode !== 'flight') || !((p.arriveAtMs ?? p.targetTimestampMs ?? 0) > Date.now())) return;
+  if (Platform.OS === 'ios') await registerLivePush(bridge, p as unknown as LiveActivityPayload);
+  else await registerAndroidFlightPush(bridge, p as unknown as Record<string, unknown>);
+}
+
 async function registerAndroidFlightPush(bridge: NativeBridge, p: Record<string, unknown>): Promise<void> {
   const fb = (BRAND as { firebaseAndroid?: { appId: string; apiKey: string; projectId: string; senderId: string } }).firebaseAndroid;
   const b = bridge as unknown as { setFirebaseConfig?: (a: string, k: string, pr: string, s: string) => void; fcmToken?: () => Promise<string | null> };

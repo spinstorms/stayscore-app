@@ -24,7 +24,7 @@ const kmOf = (a: number, b: number, c: number, d: number) => Math.hypot((a - c) 
 const local = (ms: number, lng: number) => new Date(ms + Math.round(lng / 15) * 3600000);
 const isoDay = (d: Date) => d.toISOString().slice(0, 10);
 
-export function visitsFromPhotos(points: PhotoPoint[], countryAt: (lat: number, lng: number) => string | null, hotels: HotelAt[], homeCountry?: string | null): { home: string | null; visits: PastVisit[] } {
+export function visitsFromPhotos(points: PhotoPoint[], countryAt: (lat: number, lng: number) => string | null, hotels: HotelAt[], homeCountry?: string | null, guessHome = true): { home: string | null; visits: PastVisit[] } {
   const memo = new Map<string, string | null>();
   const cc = (lat: number, lng: number) => {
     const k = `${lat.toFixed(2)},${lng.toFixed(2)}`;
@@ -38,7 +38,7 @@ export function visitsFromPhotos(points: PhotoPoint[], countryAt: (lat: number, 
     .filter((r): r is typeof r & { c: string } => !!r.c);
   const days = new Map<string, Set<string>>();
   for (const r of rows) (days.get(r.c) ?? days.set(r.c, new Set()).get(r.c)!).add(r.day);
-  const home = homeCountry || [...days.entries()].sort((a, b) => b[1].size - a[1].size)[0]?.[0] || null;
+  const home = homeCountry || (guessHome ? [...days.entries()].sort((a, b) => b[1].size - a[1].size)[0]?.[0] : null) || null;
   // a grid of hotels, so ten thousand photos don't each look at four thousand hotels
   const grid = new Map<string, HotelAt[]>();
   const cell = (lat: number, lng: number) => `${Math.floor(lat * 100)},${Math.floor(lng * 100)}`;
@@ -92,4 +92,21 @@ export function visitsFromPhotos(points: PhotoPoint[], countryAt: (lat: number, 
   close();
   // one stray photo is a wrong position or a plane window, not a visit (a real day trip has more)
   return { home, visits: out.filter((v) => v.photos >= 2) };
+}
+
+/** New trips with the ones kept before: the same trip found again (from other photos) is one trip, not two */
+export function mergeVisits<T extends PastVisit & { stayed: string[] }>(kept: T[], fresh: T[]): T[] {
+  const left = [...kept];
+  const out = fresh.map((f) => {
+    let v = f;
+    for (let i = left.length - 1; i >= 0; i--) {
+      const k = left[i];
+      if (k.country !== v.country || k.from > v.to || k.to < v.from) continue;
+      left.splice(i, 1);
+      const from = k.from < v.from ? k.from : v.from;
+      v = { ...v, id: `${v.country}|${from}`, from, to: k.to > v.to ? k.to : v.to, photos: Math.max(k.photos, v.photos), hotelIds: [...new Set([...v.hotelIds, ...k.hotelIds])], stayed: [...new Set([...v.stayed, ...k.stayed])] };
+    }
+    return v;
+  });
+  return [...out, ...left].sort((a, b) => b.from.localeCompare(a.from));
 }

@@ -30,16 +30,26 @@ class StayOddsAppIconModule : Module() {
     OnActivityEntersBackground { context?.let { show(it) } }
   }
 
+  private fun entry(c: Context, id: String) = ComponentName(c.packageName, "com.stayodds.app.Icon_$id")
+
+  private fun isOn(c: Context, id: String) = when (c.packageManager.getComponentEnabledSetting(entry(c, id))) {
+    PackageManager.COMPONENT_ENABLED_STATE_ENABLED -> true
+    // never changed: the way the app is installed
+    PackageManager.COMPONENT_ENABLED_STATE_DEFAULT -> id == "classic"
+    else -> false
+  }
+
   private fun show(c: Context) {
     val chosen = prefs(c).getString("chosen", null) ?: return
-    if (chosen !in ICONS || prefs(c).getString("shown", "classic") == chosen) return
+    if (chosen !in ICONS) return
     try {
+      // what the phone really shows, not a note of it: a restored backup brings the note but not the icon
+      if (ICONS.all { isOn(c, it) == (it == chosen) }) return
       // the new one first, so there is never a moment without an icon
       for (id in listOf(chosen) + ICONS.filter { it != chosen }) {
         val on = if (id == chosen) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED
-        c.packageManager.setComponentEnabledSetting(ComponentName(c.packageName, "com.stayodds.app.Icon_$id"), on, PackageManager.DONT_KILL_APP)
+        c.packageManager.setComponentEnabledSetting(entry(c, id), on, PackageManager.DONT_KILL_APP)
       }
-      prefs(c).edit().putString("shown", chosen).apply()
     } catch (_: Throwable) {
       // an entry is missing: keep the icon there is
     }

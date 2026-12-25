@@ -1,13 +1,13 @@
 # StayOdds: every feature waiting for the next build
 
-Made by `scripts/features-list.py` on 25 Dec 2026, 03:27 UTC from `scripts/verify-next-build.py`.
+Made by `scripts/features-list.py` on 25 Dec 2026, 03:37 UTC from `scripts/verify-next-build.py`.
 ✓ = the code is in this repo (checked now). Nothing here is built until Oliver says go; run the check before any build.
 Already built? = checked against the code of the latest builds (iPhone 1.3.9 on the App Store, Android 1.3.9 (20) in closed testing, both from 17f8b2f). Items marked ✓ there are in people's hands already and must not be redone; only **new** items (and any ✗) are for the next build.
 Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.md under the same number.
 
-**232 of 232 ready**
+**232 of 233 ready** · items marked ✗ still need code
 
-## For the next build (99)
+## For the next build (100)
 
 - **N136** ✓ code written · iPhone: Live Activity header with no flight number saved shows just the route ("KEF → LHR"), not "· KEF → LHR" (Oliver 13 Dec, BA803 home from Reykjavik)
 - **N137** ✓ code written · iPhone: Live Activity push-to-start (iOS 17.2+): the flight card appears on the Lock Screen by itself on the travel day without opening StayOdds, like Flighty. The app sends its pushToStartToken to Supabase (live-activity-push stores it per device); a scheduled run sends an ActivityKit "start" push about 12 h before departure (and a fresh one for the second half of flights over Apple's 8 h limit), then the normal update pushes take over. Oliver 13 Dec: next build, not urgent
@@ -108,6 +108,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 - **N232** ✓ code written · iPhone: App icons people can swap between in Settings: 12, themed on destinations (Maldives, Bali, Bangkok, Bora Bora, Iceland, London, New York, Mount Fuji...)
 - **N233** ✓ code written · Both: Open a Flighty or other flight history file (CSV) straight into StayOdds from Files or the share sheet
 - **N234** ✓ code written · iPhone + Android: Our server can check a purchase with Apple or Google: the app sends the store's own proof and gets a pass for live lookups (switched off with the paywall)
+- **N235** ✗ code still to write · iPhone + Android: 1.7.1 fixes: true photo and camera reasons in 12 languages, barcode reader fetched with the Android app, the icon right after a restore, a second shared flight starts afresh, no detours to countries on the avoid list, no wait on plane Wi-Fi
 
 ## Every item, with what is already built
 
@@ -345,6 +346,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N232 | App icons people can swap between in Settings: 12, themed on destinations (Maldives, Bali, Bangkok, Bora Bora, Iceland, London, New York, Mount Fuji...) | iPhone | ✓ | **new** |
 | N233 | Open a Flighty or other flight history file (CSV) straight into StayOdds from Files or the share sheet | Both | ✓ | **new** |
 | N234 | Our server can check a purchase with Apple or Google: the app sends the store's own proof and gets a pass for live lookups (switched off with the paywall) | iPhone + Android | ✓ | **new** |
+| N235 | 1.7.1 fixes: true photo and camera reasons in 12 languages, barcode reader fetched with the Android app, the icon right after a restore, a second shared flight starts afresh, no detours to countries on the avoid list, no wait on plane Wi-Fi | iPhone + Android | ✗ | **new** |
 
 ## Already on phones by update (switch fully on with the build where noted)
 

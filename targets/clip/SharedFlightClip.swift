@@ -10,7 +10,7 @@ private let orange = Color(red: 0.910, green: 0.314, blue: 0.102)
 private let night = Color(red: 0.039, green: 0.063, blue: 0.141)
 private let soft = Color(red: 0.788, green: 0.839, blue: 1)
 
-struct SharedFlight: Equatable {
+struct SharedFlight: Hashable {
   let flight: String
   let from: String
   let to: String
@@ -220,9 +220,10 @@ enum ClipRoute {
     (57.2, 21.0), (54.0, 19.5), (52.2, 20.5), (47.5, 20.5), (44.4, 26.1), (59.4, 18.0), (36.6, 127.2), (37.2, 123.0),
     (37.3, 131.5), (41.5, 144.0), (45.5, 155.0), (51.0, 167.0), (54.0, -178.0), (57.0, -160.0), (65.6, -168.9), (74.0, -170.0),
     (70.5, 18.0), (30.3, 36.6), (34.0, 33.0), (36.9, 34.6),
+    (35.0, 9.5), (29.0, 6.0), (21.0, 4.0),
   ]
-  private static func blocked(_ p: P) -> Bool {
-    avoid.contains { ring in
+  private static func blocked(_ p: P) -> Bool { avoid.contains { inside(p, $0) } }
+  private static func inside(_ p: P, _ ring: [P]) -> Bool {
       var inside = false
       var j = ring.count - 1
       for i in ring.indices {
@@ -231,7 +232,6 @@ enum ClipRoute {
         j = i
       }
       return inside
-    }
   }
   private static func km(_ a: P, _ b: P) -> Double {
     let r = Double.pi / 180
@@ -247,18 +247,20 @@ enum ClipRoute {
     let z = p * sin(a.lat * r) + q * sin(b.lat * r)
     return (atan2(z, sqrt(x * x + y * y)) / r, atan2(y, x) / r)
   }
-  private static func clear(_ a: P, _ b: P, _ ends: [P]) -> Bool {
+  private static func clear(_ a: P, _ b: P, _ ends: [P], _ rings: [[P]]) -> Bool {
     let n = max(2, Int((km(a, b) / 120).rounded(.up)))
     for i in 1..<n {
       let p = along(a, b, Double(i) / Double(n))
       if ends.contains(where: { km(p, $0) < 250 }) { continue }
-      if blocked(p) { return false }
+      if rings.contains(where: { inside(p, $0) }) { return false }
     }
     return true
   }
   static func points(_ a: P, _ b: P) -> [P] {
     let ends = [a, b]
-    guard km(a, b) > 1200, !clear(a, b, ends) else { return ends }
+    // a flight to or from one of those countries flies over it
+    let rings = avoid.filter { ring in !ends.contains { inside($0, ring) } }
+    guard km(a, b) > 1200, !clear(a, b, ends, rings) else { return ends }
     let nodes = ends + ways.filter { !blocked($0) }
     var dist = Array(repeating: Double.infinity, count: nodes.count), prev = Array(repeating: -1, count: nodes.count), done = Set<Int>()
     dist[0] = 0
@@ -266,12 +268,12 @@ enum ClipRoute {
       done.insert(u)
       for v in nodes.indices where !done.contains(v) {
         let k = km(nodes[u], nodes[v])
-        if k > 7000 || dist[u] + k >= dist[v] || !clear(nodes[u], nodes[v], ends) { continue }
+        if k > 7000 || dist[u] + k >= dist[v] || !clear(nodes[u], nodes[v], ends, rings) { continue }
         dist[v] = dist[u] + k
         prev[v] = u
       }
     }
-    guard prev[1] >= 0 else { return ends }
+    guard prev[1] >= 0, dist[1] < km(a, b) * 1.8 else { return ends }
     var out: [P] = [], v = 1
     while v >= 0 {
       out.insert(nodes[v], at: 0)

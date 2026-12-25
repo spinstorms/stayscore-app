@@ -15,3 +15,7 @@ test('Tokyo to New York and Beijing stay on their own side of the world', () => 
   assert.ok(len(flightRoute(HND, JFK)) < distKm(HND, JFK) * 1.2);
   assert.ok(len(flightRoute(HND, PEK)) < distKm(HND, PEK) * 1.3);
 });
+test('flights to a country on the avoid list are not sent round the world', () => {
+  const DXB = { lat: 25.25, lng: 55.36 }, IKA = { lat: 35.42, lng: 51.15 }, GYD = { lat: 40.47, lng: 50.05 }, LOS = { lat: 6.58, lng: 3.32 }, ATH = { lat: 37.94, lng: 23.94 }, TIP = { lat: 32.66, lng: 13.16 };
+  for (const [a, b, most] of [[DXB, IKA, 1.1], [DXB, GYD, 1.8], [ATH, LOS, 1.4], [LOS, TIP, 1.2]] as const) assert.ok(len(flightRoute(a, b)) < distKm(a, b) * most, `${JSON.stringify(a)} ${JSON.stringify(b)} ${(len(flightRoute(a, b)) / distKm(a, b)).toFixed(2)}`);
+});

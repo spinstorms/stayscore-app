@@ -375,7 +375,7 @@ struct StayOddsClipApp: App {
     WindowGroup {
       Group {
         if let flight {
-          SharedFlightView(flight: flight)
+          SharedFlightView(flight: flight).id(flight)  // another link starts afresh: never the last flight's gate
         } else {
           ClipRootView()
             .environmentObject(model)

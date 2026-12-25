@@ -54,11 +54,23 @@ const set = (next: PlusState) => {
   listeners.forEach((l) => l());
 };
 
+/** a plane's messaging Wi-Fi leaves ordinary requests hanging for a minute: give up soon, the saved answer will do */
+async function quick(url: string, init: RequestInit, ms: number): Promise<{ ok: boolean; text: string }> {
+  const c = new AbortController();
+  const timer = setTimeout(() => c.abort(), ms);
+  try {
+    const r = await fetch(url, { ...init, signal: c.signal });
+    return { ok: r.ok, text: await r.text() };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function flags(): Promise<PlusFlags> {
   try {
-    const r = await fetch(FLAGS_URL, { cache: 'no-cache' } as RequestInit);
+    const r = await quick(FLAGS_URL, { cache: 'no-cache' } as RequestInit, 3000);
     if (r.ok) {
-      const text = await r.text();
+      const text = r.text;
       const read = readPlusFlags(JSON.parse(text), Platform.OS);
       await AsyncStorage.setItem(FLAGS_KEY, text).catch(() => undefined);
       return read;
@@ -146,12 +158,12 @@ export async function flightPass(): Promise<string | null> {
     try {
       const proofs = await native.proofs!();
       if (!proofs.length) return still;
-      const r = await fetch(PASS_URL, {
+      const r = await quick(PASS_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', apikey: BRAND.supabasePublishableKey, Authorization: `Bearer ${BRAND.supabasePublishableKey}` },
         body: JSON.stringify({ platform: Platform.OS, proofs }),
-      });
-      const next = r.ok ? readPass(await r.text()) : null;
+      }, 8000);
+      const next = r.ok ? readPass(r.text) : null;
       if (!next) return still;
       pass = next;
       await AsyncStorage.setItem(PASS_KEY, JSON.stringify(next)).catch(() => undefined);
@@ -187,12 +199,24 @@ export function useFlightPlus(key?: string | null) {
   return { ...s, locked: !!key && plusLocked(s, key) };
 }
 
+/** just paid or restored: get the pass, then live times start on open screens and on a Lock Screen card already running */
+async function unlocked(): Promise<boolean> {
+  passTriedAt = 0;
+  if (!(await refreshFlightPlus(true)).owned) return false;
+  void flightPass()
+    .then(() => {
+      (require('./flightStatus') as typeof import('./flightStatus')).lookAgain();
+      return (require('./widgetSync') as typeof import('./widgetSync')).registerRunningCard();
+    })
+    .catch(() => undefined);
+  return true;
+}
+
 export async function buyFlightPlus(id: string) {
   if (!native) return 'failed' as const;
   const r = await native.buy(id).catch(() => 'failed' as const);
   if (r === 'bought') {
-    passTriedAt = 0;
-    if ((await refreshFlightPlus(true)).owned) void flightPass();
+    await unlocked();
   }
   return r;
 }
@@ -200,7 +224,7 @@ export async function buyFlightPlus(id: string) {
 export async function restoreFlightPlus(): Promise<boolean> {
   if (!native) return false;
   await native.restore().catch(() => false);
-  return (await refreshFlightPlus(true)).owned;
+  return unlocked();
 }
 
 export const manageFlightPlus = () => native?.manage().catch(() => undefined);

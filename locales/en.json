@@ -2,8 +2,8 @@
  "ios": {
   "CFBundleDisplayName": "StayOdds",
   "NSLocationWhenInUseUsageDescription": "StayOdds can show where you are on the hotel map so you can find luxury hotels near you. Your location stays on your device.",
-  "NSCameraUsageDescription": "StayOdds uses the camera to read a printed booking confirmation or the flight timer on the plane's screen, so your trip and landing time stay right. The picture is read on your phone and never uploaded.",
-  "NSPhotoLibraryUsageDescription": "StayOdds reads the flight timer from a photo you choose, so your landing time stays right. The photo is read on your phone and never uploaded."
+  "NSCameraUsageDescription": "StayOdds uses the camera to read a boarding pass, a printed booking confirmation or the flight timer on the plane's screen, so your trip and landing time stay right. The picture is read on your phone and never uploaded.",
+  "NSPhotoLibraryUsageDescription": "StayOdds finds your past trips from when and where your photos were taken, and reads a flight timer or boarding pass from a picture you choose. It all happens on your phone and nothing is uploaded."
  },
  "android": {
   "app_name": "StayOdds"
