@@ -26,6 +26,8 @@ export function redirectSystemPath({ path }: { path: string; initial: boolean })
     // stayodds.com hotel pages (universal links, and the App Clip handing over to the full app): /stayodds/<slug>/
     const hp = path.match(/^(?:https?:\/\/(?:www\.)?stayodds\.com)?\/?stayodds\/([^/?#]+)/i);
     if (hp) return `/hotel/${hp[1]}`;
+    // a flight history file from Flighty or another app
+    if (/^(file|content):\/\/.*\.csv$/i.test(path)) return `/flights?history=${encodeURIComponent(path)}`;
     if (/^(file|content):\/\//i.test(path)) {
       setPendingSharedFile(path);
       return '/my-trips';

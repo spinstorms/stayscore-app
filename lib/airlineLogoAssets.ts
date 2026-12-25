@@ -188,7 +188,7 @@ export const AIRLINE_LOGO_ASSETS: Record<string, { src: number; ratio: number }>
   'M4': { src: require('../assets/airline-logos/M4.png'), ratio: 3.916 },
   'MB': { src: require('../assets/airline-logos/MB.png'), ratio: 5.500 },
   'ME': { src: require('../assets/airline-logos/ME.png'), ratio: 2.519 },
-  'MH': { src: require('../assets/airline-logos/MH.png'), ratio: 3.750 },
+  'MH': { src: require('../assets/airline-logos/MH.png'), ratio: 3.474 },
   'MM': { src: require('../assets/airline-logos/MM.png'), ratio: 3.300 },
   'MP': { src: require('../assets/airline-logos/MP.png'), ratio: 4.892 },
   'MQ': { src: require('../assets/airline-logos/MQ.png'), ratio: 3.976 },

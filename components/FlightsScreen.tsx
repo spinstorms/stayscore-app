@@ -19,7 +19,7 @@ import { shareImageFile } from '../lib/shareImage';
 import { useThemeColors } from '../lib/theme';
 import { aircraftName } from '../lib/aircraft';
 import { airlineProgrammeForCode } from '../lib/airlineStatus';
-import { airportByCode, airportCountry, airportTimeZone, formatInZone, searchAirports, type Airport } from '../lib/airports';
+import { airportByCode, airportCountry, airportTimeZone, estimateFlightMinutes, formatInZone, localTimeToDate, searchAirports, type Airport } from '../lib/airports';
 import { isDemoLeg, readTripMeta } from '../lib/demoTrip';
 import { setFlightBoardOpen } from '../lib/flightBoard';
 import { FLIGHT_COLORS, flightStatusColor } from '../lib/flightColors';
@@ -33,6 +33,8 @@ import { countryName, flagEmoji } from '../lib/regionFlags';
 import { useReduceMotion } from '../lib/reduceMotion';
 import { allTripLegs, baseHotelId, flightLegKey, type TransportLeg, type TripPlanMeta } from '../lib/tripExport';
 import { AirlineBadge } from './AirlineBadge';
+import { FlightHistorySheet } from './flights/FlightHistorySheet';
+import { loadPastFlights, removePastFlight } from '../lib/pastFlights';
 import PassportGlobe from './PassportGlobe';
 import FlightCardMap from './FlightCardMap';
 import { openTripWeather, type WxStopInput } from '../lib/weatherDetail';
@@ -85,6 +87,12 @@ export interface FlightItem {
   /** a friend's or family member's flight (Family tab): their name */
   who?: string;
   familyId?: string;
+  /** from a history file or an old boarding pass, not a trip (lib/pastFlights.ts) */
+  logId?: string;
+  /** that history's own minutes late at the gate */
+  lateMin?: number;
+  /** no times known: noon stands in for sorting and is never shown */
+  noTimes?: boolean;
 }
 
 function haversineMi(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
@@ -100,6 +108,25 @@ export function flightMiles(leg: TransportLeg): number | null {
   const a = airportByCode(leg.fromCode);
   const b = airportByCode(leg.toCode);
   return a && b ? Math.round(haversineMi(a, b)) : null;
+}
+
+let logMemo: { list: unknown; zone: string; items: FlightItem[] } | null = null;
+/** the history from another app and old boarding passes, worked out once per change (a few hundred flights) */
+async function logFlightItems(homeZone: string): Promise<FlightItem[]> {
+  const list = await loadPastFlights();
+  if (logMemo && logMemo.list === list && logMemo.zone === homeZone) return logMemo.items;
+  const items: FlightItem[] = [];
+  for (const leg of list) {
+    const lt = legTimes(leg, homeZone);
+    const noon = localTimeToDate(leg.date || '', '12:00', airportTimeZone(leg.fromCode) || homeZone);
+    const dep = lt.depart?.getTime() ?? noon?.getTime();
+    if (!dep) continue;
+    const arrRaw = lt.arrive?.getTime();
+    const arr = arrRaw && arrRaw > dep ? arrRaw : dep + (estimateFlightMinutes(leg.fromCode, leg.toCode) ?? 180) * MIN;
+    items.push({ key: leg.id, leg, tripId: '', tripName: '', demo: false, lt, dep, arr, logId: leg.id, lateMin: leg.lateMin, noTimes: !lt.depart });
+  }
+  logMemo = { list, zone: homeZone, items };
+  return items;
 }
 
 /** every flight in every trip (the example trip's only when you have none of your own) */
@@ -142,6 +169,7 @@ export async function loadAllFlights(homeZone: string): Promise<FlightItem[]> {
       out.push({ key, leg, tripId, tripName: names[tripId] || (isDemoLeg(leg) ? 'Example trip' : 'Your trip'), demo: isDemoLeg(leg), lt, dep, arr });
     }
   }
+  for (const f of await logFlightItems(homeZone)) if (!seen.has(f.key)) out.push(f);
   const own = out.filter((f) => !f.demo);
   return (own.length ? own : out).sort((a, b) => a.dep - b.dep);
 }
@@ -182,7 +210,9 @@ function statusLabel(stage: Stage, delay: number, cancelled: boolean): string {
 }
 
 /** after landing: how late it was, so "Landed" isn't said twice (Oliver's phone, 14 Dec) */
-function landedNote(live: { arrive: { delay: number | null } } | null, delay: number): string {
+function landedNote(live: { arrive: { delay: number | null } } | null, delay: number, f?: FlightItem): string {
+  // a flight from another app's history: only what that app knew, never a guessed "On time"
+  if (f?.logId && !live) return f.lateMin == null ? t('Flown') : f.lateMin >= 5 ? t('{n} late', { n: span(f.lateMin * MIN) }) : t('On time');
   const late = live?.arrive.delay != null ? Math.round(live.arrive.delay) : delay;
   return late >= 5 ? `${late >= 60 ? `${Math.floor(late / 60)}h ${String(late % 60).padStart(2, '0')}m` : `${late}m`} late` : 'On time';
 }
@@ -596,7 +626,9 @@ function HeroCard({ f, width, mapH, now, noActions, noMap, flat, onClose, closeG
   const arr = arrRaw && arrRaw > dep ? arrRaw : f.arr;
   const item = { ...f, dep, arr };
   const stage = stageOf(item, now, live);
-  const delay = delayOf(live);
+  // flown long ago, from another app's history: its own lateness, no live data
+  const old = !!f.logId && !live && stage === 'past';
+  const delay = old ? Math.max(0, f.lateMin ?? 0) : delayOf(live);
   const cancelled = live?.flightStatus === 'cancelled';
   const color = flightStatusColor(delay, cancelled);
   const progress = stage === 'air' ? Math.min(1, (now - dep) / (arr - dep)) : stage === 'landed' || stage === 'past' ? 1 : null;
@@ -622,7 +654,7 @@ function HeroCard({ f, width, mapH, now, noActions, noMap, flat, onClose, closeG
   const { openBoard, lockScreen, canWallet } = useFlightActions(f, now);
   // Flighty-style ends (Oliver 19 Dec, LO 492: "15:29 16m Early · 2h 37m ago", "19:05 15m Late · Arrives in 58m"):
   // each end in its own status colour, the timetable time struck through when the real or estimated one differs
-  const { depDiff, arrDiff } = endDiffs(live, delay, lt.delayMin);
+  const { depDiff, arrDiff } = old ? { depDiff: 0, arrDiff: f.lateMin ?? 0 } : endDiffs(live, delay, lt.delayMin);
   const depColor = cancelled ? FLIGHT_COLORS.veryLate : flightStatusColor(Math.max(0, depDiff));
   const arrColor = cancelled ? FLIGHT_COLORS.veryLate : flightStatusColor(Math.max(0, arrDiff));
   // your home clock is always on show (Oliver 19 Dec: "the local time where you are from showing at all times ... during
@@ -631,8 +663,8 @@ function HeroCard({ f, width, mapH, now, noActions, noMap, flat, onClose, closeG
   // the clock at home whenever any part of this flight is on another clock (it was only when landing abroad, so WAW to
   // LHR showed no home time while you sat in Warsaw; Oliver 20 Dec: home time at all times)
   const homeNow = homeZone && awayFromHome(f.leg.fromCode, f.leg.toCode, homeZone) ? `${lt.homeName} ${formatInZone(new Date(now), homeZone).split(' ')[0]}` : null;
-  const depNote = [offsetNote(depDiff), stage === 'upcoming' || stage === 'boarding' ? t('in {n}', { n: span(dep - now) }) : t('{n} ago', { n: span(now - dep) })].join(' · ');
-  const arrNote = [offsetNote(arrDiff), stage === 'landed' || stage === 'past' ? t('Arrived {n} ago', { n: span(now - arr) }) : t('Arrives in {n}', { n: span(arr - now) })].join(' · ');
+  const depNote = old ? t('{n} ago', { n: span(now - dep) }) : [offsetNote(depDiff), stage === 'upcoming' || stage === 'boarding' ? t('in {n}', { n: span(dep - now) }) : t('{n} ago', { n: span(now - dep) })].join(' · ');
+  const arrNote = old ? (f.lateMin == null ? '' : offsetNote(f.lateMin)) : [offsetNote(arrDiff), stage === 'landed' || stage === 'past' ? t('Arrived {n} ago', { n: span(now - arr) }) : t('Arrives in {n}', { n: span(arr - now) })].join(' · ');
   // the weather where you land, that day: forecast when it's close, else what that date is usually like (Oliver 14 Dec)
   const arrDay = new Date(arr);
   const arrIso = `${arrDay.getFullYear()}-${String(arrDay.getMonth() + 1).padStart(2, '0')}-${String(arrDay.getDate()).padStart(2, '0')}`;
@@ -661,7 +693,7 @@ function HeroCard({ f, width, mapH, now, noActions, noMap, flat, onClose, closeG
             "look at how Flighty did it") */}
         <View style={[s.rowBetween, { alignItems: 'center', gap: 10, paddingRight: closeGap }]}>
           <Text style={[s.small, { flexShrink: 1 }]} numberOfLines={1}>
-            {[f.who, flightNo || 'Flight', `${d.wk} ${d.day} ${d.mon}`].filter(Boolean).join(' · ')}
+            {[f.who, flightNo || 'Flight', `${d.wk} ${d.day} ${d.mon}${stage === 'past' && new Date(dep).getFullYear() !== new Date(now).getFullYear() ? ` ${new Date(dep).getFullYear()}` : ''}`].filter(Boolean).join(' · ')}
           </Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <AirlineBadge carrier={f.leg.carrier} height={26} />
@@ -683,12 +715,12 @@ function HeroCard({ f, width, mapH, now, noActions, noMap, flat, onClose, closeG
               {stage === 'air' ? 'Lands in' : stage === 'landed' || stage === 'past' ? 'Landed' : cancelled ? 'Cancelled' : now >= dep ? t('Waiting to take off') : 'Departs in'}
             </Text>
             <Text style={s.bannerSub} numberOfLines={1}>
-              {stage === 'landed' || stage === 'past' ? landedNote(live, delay) : statusLabel(stage, delay, cancelled)}
-              {homeNow ? ` · ${t('now {time}', { time: homeNow })}` : ''}
+              {stage === 'landed' || stage === 'past' ? landedNote(live, delay, f) : statusLabel(stage, delay, cancelled)}
+              {homeNow && !old ? ` · ${t('now {time}', { time: homeNow })}` : ''}
               {stage === 'landed' && belt ? ` · bags on belt ${belt}` : ''}
             </Text>
           </View>
-          {stage !== 'past' && stage !== 'landed' && !cancelled && !(stage === 'boarding' && now >= dep) ? <Flaps text={countdown(goal - now)} size={24} color={color} /> : <Text style={[s.bannerBig, { color }]}>{clock(arr, f.leg.toCode)}</Text>}
+          {stage !== 'past' && stage !== 'landed' && !cancelled && !(stage === 'boarding' && now >= dep) ? <Flaps text={countdown(goal - now)} size={24} color={color} /> : <Text style={[s.bannerBig, { color }]}>{f.noTimes ? '' : clock(arr, f.leg.toCode)}</Text>}
         </View>
 
         {/* "We're delayed" here too (Oliver 18 Dec): from 3 h before the timetable departure until take-off, your own
@@ -707,7 +739,7 @@ function HeroCard({ f, width, mapH, now, noActions, noMap, flat, onClose, closeG
           code={f.leg.fromCode || ''}
           onPlace={!f.tripId ? undefined : () => router.push({ pathname: '/my-trips', params: { trip: f.tripId } } as never)}
           place={from?.name || lt.departPlace || ''}
-          time={lt.departLocal || clock(dep, f.leg.fromCode)}
+          time={f.noTimes ? '' : lt.departLocal || clock(dep, f.leg.fromCode)}
           was={Math.abs(depDiff) >= 5 && f.leg.departTime ? f.leg.departTime : null}
           note={depNote}
           sub={[lt.departHome ? t('{time} at home', { time: lt.departHome.split(' ')[0] }) : null, gate && terminal ? `Terminal ${terminal}` : null].filter(Boolean).join(' · ') || null}
@@ -725,7 +757,7 @@ function HeroCard({ f, width, mapH, now, noActions, noMap, flat, onClose, closeG
           code={f.leg.toCode || ''}
           onPlace={!f.tripId ? undefined : () => router.push({ pathname: '/my-trips', params: { trip: f.tripId } } as never)}
           place={to?.name || lt.arrivePlace || ''}
-          time={lt.arriveLocal || clock(arr, f.leg.toCode)}
+          time={f.noTimes ? '' : lt.arriveLocal || clock(arr, f.leg.toCode)}
           was={Math.abs(arrDiff) >= 5 && f.leg.arriveTime ? f.leg.arriveTime : null}
           note={arrNote}
           sub={lt.arriveHome && lt.diffLabel !== 'same time' ? t('{time} at home', { time: lt.arriveHome }) : null}
@@ -746,7 +778,7 @@ function HeroCard({ f, width, mapH, now, noActions, noMap, flat, onClose, closeG
           <Tile label="TIME CHANGE" value={lt.diffLabel && lt.diffLabel !== 'same time' ? lt.diffLabel : null} />
         </View>
 
-        {noActions ? null : <View style={s.actions}>
+        {noActions || old ? null : <View style={s.actions}>
           <Action icon="tv-outline" label="Flight board" sub="Full screen" onPress={openBoard} />
           <Action icon={Platform.OS === 'ios' ? 'phone-portrait-outline' : 'notifications-outline'} label={Platform.OS === 'ios' ? 'Lock Screen' : 'Live alert'} sub="Live countdown" onPress={() => void lockScreen()} />
         </View>}
@@ -869,6 +901,8 @@ function until(f: FlightItem, now: number, stage: Stage): { n: string; unit: str
   if (stage === 'landed') return { n: '✓', unit: 'LANDED' };
   if (stage === 'past') {
     const d = Math.round((now - f.arr) / 86400000);
+    if (d >= 730) return { n: String(Math.floor(d / 365.25)), unit: 'YEARS AGO' };
+    if (d >= 90) return { n: String(Math.floor(d / 30.44)), unit: 'MONTHS AGO' };
     return d < 1 ? { n: '✓', unit: 'TODAY' } : { n: String(d), unit: d === 1 ? 'DAY AGO' : 'DAYS AGO' };
   }
   const m = Math.max(0, Math.round((f.dep - now) / MIN));
@@ -915,11 +949,11 @@ function FlightRow({ f, now, selected, onPress }: { f: FlightItem; now: number; 
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}>
             <AirlineBadge carrier={f.leg.carrier} height={18} />
             <Text style={[s.small, { flexShrink: 1 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
-              {[(f.leg.carrier || 'Flight').toUpperCase(), `${d.wk.slice(0, 3)} ${d.day} ${d.mon}`].join(' · ')}
+              {[(f.leg.carrier || 'Flight').toUpperCase(), `${d.wk.slice(0, 3)} ${d.day} ${d.mon}${stage === 'past' && new Date(f.dep).getFullYear() !== new Date(now).getFullYear() ? ` ${new Date(f.dep).getFullYear()}` : ''}`].join(' · ')}
             </Text>
           </View>
           <Text style={[s.rowStatus, { color, flexShrink: 0, marginLeft: 8 }]} numberOfLines={1}>
-            {stage === 'landed' || stage === 'past' ? landedNote(live, delay) : statusLabel(stage, delay, cancelled)}
+            {stage === 'landed' || stage === 'past' ? landedNote(live, delay, f) : statusLabel(stage, delay, cancelled)}
           </Text>
         </View>
         <Text style={s.rowTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
@@ -933,12 +967,12 @@ function FlightRow({ f, now, selected, onPress }: { f: FlightItem; now: number; 
           <View style={s.timeChip}>
             <Ionicons name="arrow-up-circle" size={15} color={depC} />
             <Text style={s.chipCode}>{f.leg.fromCode}</Text>
-            <Text style={[s.chipTime, { color: depC }]}>{rlt.departLocal || clock(f.dep, f.leg.fromCode)}</Text>
+            <Text style={[s.chipTime, { color: depC }]}>{f.noTimes ? '' : rlt.departLocal || clock(f.dep, f.leg.fromCode)}</Text>
           </View>
           <View style={s.timeChip}>
             <Ionicons name="arrow-down-circle" size={15} color={arrC} />
             <Text style={s.chipCode}>{f.leg.toCode}</Text>
-            <Text style={[s.chipTime, { color: arrC }]}>{rlt.arriveLocal || clock(f.arr, f.leg.toCode)}</Text>
+            <Text style={[s.chipTime, { color: arrC }]}>{f.noTimes ? '' : rlt.arriveLocal || clock(f.arr, f.leg.toCode)}</Text>
           </View>
         </View>
         {/* the weather where it lands, like the stays in the trip planner (Oliver 20 Dec) */}
@@ -2015,7 +2049,7 @@ function YearChips({ years, year, onPick }: { years: number[]; year: number | 'a
   );
 }
 
-export default function FlightsScreen({ openCarrier, openDate, openTab }: { openCarrier?: string; openDate?: string; /** from the Passport widget / complication: stayodds://flights?tab=passport */ openTab?: 'family' | 'passport' } = {}) {
+export default function FlightsScreen({ openCarrier, openDate, openTab, openHistory }: { /** a flight history file opened with StayOdds */ openHistory?: string; openCarrier?: string; openDate?: string; /** from the Passport widget / complication: stayodds://flights?tab=passport */ openTab?: 'family' | 'passport' } = {}) {
   const { hotels: allHotels, tripCollections } = useStayOdds();
   // the globe and space behind the status bar are always dark: white clock, signal and Wi-Fi, in light mode too
   // (Oliver 14 Dec, folded Duo: only the green battery ring showed)
@@ -2183,6 +2217,16 @@ export default function FlightsScreen({ openCarrier, openDate, openTab }: { open
     if (openTab) setTab(openTab);
   }, [openTab]);
 
+  const [history, setHistory] = useState(false);
+  // forget the file once it is dealt with, so opening the same one again works
+  const closeHistory = () => {
+    setHistory(false);
+    if (openHistory) router.setParams({ history: undefined } as never);
+  };
+  const [allPast, setAllPast] = useState(false);
+  useEffect(() => {
+    if (openHistory) setHistory(true);
+  }, [openHistory]);
   const load = useCallback(() => {
     void loadAllFlights(home).then(setFlights).catch(() => setFlights([]));
     void loadFamilyFlightItems(home).then(setFamily).catch(() => setFamily([]));
@@ -2301,6 +2345,10 @@ export default function FlightsScreen({ openCarrier, openDate, openTab }: { open
       askDelete(`Stop following ${f.who}?`, `${no} comes off your Family flights and the widget.`, 'Remove', () => void removeFamilyFlight(f.familyId!).then(done));
       return;
     }
+    if (f.logId) {
+      askDelete(`Delete ${no}?`, t('It comes off your flights and your Passport.'), 'Delete', () => void removePastFlight(f.logId!).then(done));
+      return;
+    }
     askDelete(`Delete ${no}?`, `It comes off ${f.tripName} too.`, 'Delete', () => void removeFlightFromTrips(f.key).then(done));
   };
   const swipeRow = (f: FlightItem, row: React.ReactElement) =>
@@ -2313,6 +2361,19 @@ export default function FlightsScreen({ openCarrier, openDate, openTab }: { open
     const h = allHotels.find((x) => x.id === baseHotelId(stopId));
     return h?.location?.split(',')[0]?.trim() || h?.name || 'the next stay';
   };
+
+  const historyBar = (
+    <PressableBounce scaleTo={0.97} onPress={() => { lightImpact(); setHistory(true); }} accessibilityRole="button" accessibilityLabel={t('Bring your flights from Flighty or another app')} style={({ pressed }) => [s.addBar, { marginTop: 16, borderBottomWidth: 0 }, pressed && { opacity: 0.8 }]}>
+      <View style={[s.addPlus, { backgroundColor: '#3B6CF0' }]}>
+        <Ionicons name="cloud-download-outline" size={18} color="#FFFFFF" />
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={[s.addTitle, { color: p.INK }]}>{t('Bring your past flights')}</Text>
+        <Text style={s.small} numberOfLines={1}>{t('From Flighty, myFlightradar24 or OpenFlights')}</Text>
+      </View>
+      <Ionicons name="chevron-forward" size={18} color={p.SUB} />
+    </PressableBounce>
+  );
 
   const lists = (
     <>
@@ -2330,11 +2391,17 @@ export default function FlightsScreen({ openCarrier, openDate, openTab }: { open
       {past.length ? (
         <View style={{ marginTop: 20, gap: 2 }}>
           <Text style={[s.section, { marginBottom: 4 }]}>{t('Flown')}</Text>
-          {past.map((f, i) => (
+          {(allPast ? past : past.slice(0, 12)).map((f, i) => (
             <Rise key={f.key} i={live.length + i}>{swipeRow(f, <FlightRow f={f} now={now} selected={hero?.key === f.key} onPress={() => (!WEB ? pickFlight(f.key) : setPick(f.key))} />)}</Rise>
           ))}
+          {past.length > 12 && !allPast ? (
+            <Pressable onPress={() => { lightImpact(); setAllPast(true); }} accessibilityRole="button" style={({ pressed }) => [s.famGo, { backgroundColor: p.TILE, marginTop: 12, opacity: pressed ? 0.7 : 1 }]}>
+              <Text style={[s.famGoText, { color: p.INK }]}>{t('Show all {n} flown flights', { n: past.length })}</Text>
+            </Pressable>
+          ) : null}
         </View>
       ) : null}
+      {tab === 'flights' && !WEB ? historyBar : null}
     </>
   );
 
@@ -2342,9 +2409,10 @@ export default function FlightsScreen({ openCarrier, openDate, openTab }: { open
     <View style={{ gap: 12, marginTop: 4 }}>
       <YearChips years={years} year={year} onPick={setYearPick} />
       <LogCard list={list} year={year} now={now} />
+      {!WEB && tab === 'passport' ? historyBar : null}
       <LongestCard list={list} year={year} onOpen={(k) => { setPick(k); setTab('flights'); if (!WEB) { showCard(true); } }} />
     </View>
-  ) : null;
+  ) : !WEB && tab === 'passport' ? historyBar : null;
 
   const yearList = year === 'all' ? list : list.filter((f) => new Date(f.dep).getFullYear() === year);
 
@@ -2363,6 +2431,18 @@ export default function FlightsScreen({ openCarrier, openDate, openTab }: { open
   const addBar = tab === 'family' ? <AddFamilyBar onPress={() => { lightImpact(); setAddingFamily(true); }} /> : <AddFlightBar onPress={() => setAddingMine(true)} />;
   const familySheet = (
     <>
+      <FlightHistorySheet
+        visible={history}
+        uri={openHistory}
+        onClose={closeHistory}
+        onAdded={() => {
+          closeHistory();
+          load();
+          setYearPick('all');
+          showCard(false);
+          setTab('passport');
+        }}
+      />
       <AddFamilySheet visible={addingFamily} onClose={() => setAddingFamily(false)} onAdded={(id) => { setAddingFamily(false); load(); setPick(`fam-${id}`); if (!WEB) { showCard(true); } }} />
       <AddMyFlightSheet
         visible={addingMine}
@@ -2471,7 +2551,7 @@ export default function FlightsScreen({ openCarrier, openDate, openTab }: { open
     // Android folded too: clear of the navigation bar, so the card floats there as well (Oliver 22 Dec, closed Pixel)
     const sheetBottom = wide || !IOS ? panelBottom : 34;
     // folded Duo rail: the sheet offset at which its top two buttons (Back or X, What it can do) reach the bottom group
-    const duoBottomN = hero && tab !== 'passport' ? (hero.who ? 0 : 1) + 1 + (!hero.who && flightCanBePass(hero.leg) ? 1 : 0) : 0;
+    const duoBottomN = hero && tab !== 'passport' ? (hero.tripId ? 1 : 0) + 1 + (!hero.who && flightCanBePass(hero.leg) ? 1 : 0) : 0;
     const duoPushAt = winH - sheetBottom - 18 - (duoBottomN * 50 + Math.max(0, duoBottomN - 1) * 12) - (listTop + 16 + 112 + 12);
     duoPushRef.current = duoPushAt;
     // light mode: pale glass with black icons, dark mode: white icons (Oliver 14 Dec, from Flighty in daylight)
@@ -2487,8 +2567,8 @@ export default function FlightsScreen({ openCarrier, openDate, openTab }: { open
       lightImpact();
       // the trip's own stops, as the planner shows them (Oliver 14 Dec: from Flights it showed only Bangkok); worked
       // out from the flights only when the trip has no hotels with dates
-      const fromFlights = flightWeatherStops(hero.who ? [hero] : flights || [], hero.tripId);
-      if (hero.who) return openTripWeather(hero.tripName, fromFlights);
+      const fromFlights = flightWeatherStops(!hero.tripId ? [hero] : flights || [], hero.tripId);
+      if (!hero.tripId) return openTripWeather(hero.tripName, fromFlights);
       const trip = tripCollections.find((c) => c.id === hero.tripId);
       void AsyncStorage.getItem(META_KEY)
         .catch(() => null)
@@ -2614,7 +2694,7 @@ export default function FlightsScreen({ openCarrier, openDate, openTab }: { open
             {hero && tab !== 'passport' ? (
               // pushed down out of the way when the sheet comes down into their space, so they never sit on the top two
               <Animated.View pointerEvents={railHidden ? 'none' : 'box-none'} style={{ position: 'absolute', zIndex: 20, left: winW - Math.round(sideCol / 2) - 28, bottom: sheetBottom + 18, gap: 12, opacity: sheetY.interpolate({ inputRange: [duoPushAt, duoPushAt + 50], outputRange: [1, 0], extrapolate: 'clamp' }), transform: [{ translateY: sheetY.interpolate({ inputRange: [duoPushAt, duoPushAt + 2000], outputRange: [0, 2000], extrapolateLeft: 'clamp' }) }] }}>
-                {hero.who ? null : <RailRound icon="briefcase-outline" label={t('Open this trip in the trip planner')} onPress={openPlanner} />}
+                {!hero.tripId ? null : <RailRound icon="briefcase-outline" label={t('Open this trip in the trip planner')} onPress={openPlanner} />}
                 <RailRound icon="partly-sunny-outline" label={t('Weather for this trip')} onPress={openWeather} />
                 {!hero.who && flightCanBePass(hero.leg) ? (
                   <RailRound label={t('Add this flight to Apple Wallet')} onPress={addWallet}>
@@ -2629,7 +2709,7 @@ export default function FlightsScreen({ openCarrier, openDate, openTab }: { open
             {/* the bottom toolbar keeps the system's own Back above it; the left one replaces it, so Back goes first */}
             {/* no Back on the open phone and no X here: the suitcase goes to the trip, a swipe from the edge goes back,
                 and the X lives on the card itself (Oliver 14 Dec) */}
-            {hero?.who ? null : <Stack.Toolbar.Button {...railBtn} iconRenderingMode="template" icon="suitcase" accessibilityLabel={t('Open this trip in the trip planner')} onPress={openPlanner} />}
+            {!hero?.tripId ? null : <Stack.Toolbar.Button {...railBtn} iconRenderingMode="template" icon="suitcase" accessibilityLabel={t('Open this trip in the trip planner')} onPress={openPlanner} />}
             <Stack.Toolbar.Button {...railBtn} iconRenderingMode="template" icon="cloud.sun" accessibilityLabel={t('Weather for this trip')} onPress={openWeather} />
             {hero && !hero.who && flightCanBePass(hero.leg) ? (
               wide || !walletImg ? (
@@ -2648,7 +2728,7 @@ export default function FlightsScreen({ openCarrier, openDate, openTab }: { open
           // the trip planner's own Android buttons: round dark pills in a row along the top, coloured icons (Oliver 14 Dec:
           // "they should look the same"); no Back here, the system back and the header arrow do that
           <View style={{ position: 'absolute', flexDirection: 'row', gap: 8, alignItems: 'center', top: insets.top + 12, right: 12 + insets.right }}>
-            {hero?.who ? null : <Pill icon="briefcase" color="#FF8B5E" label="Open this trip in the trip planner" text="Trip" disabled={!hero} onPress={openPlanner} />}
+            {!hero?.tripId ? null : <Pill icon="briefcase" color="#FF8B5E" label="Open this trip in the trip planner" text="Trip" disabled={!hero} onPress={openPlanner} />}
             <Pill icon="partly-sunny" color="#F2A33A" label="Weather for this trip" text="Weather" disabled={!hero} onPress={openWeather} />
             {hero && !hero.who && flightCanBePass(hero.leg) ? <Pill icon="wallet" color="#FFFFFF" label="Add this flight to Google Wallet" text="Wallet" onPress={addWallet} /> : null}
           </View>
@@ -2754,7 +2834,7 @@ function mk(p: Pal) {
   tagText: { color: '#FCD34D', fontSize: 11, fontWeight: '900', letterSpacing: 1 },
   until: { width: 58, alignItems: 'center', justifyContent: 'center' },
   untilN: { color: p.INK, fontSize: 24, fontWeight: '600', letterSpacing: -0.5 },
-  untilU: { color: p.SUB, fontSize: 10, fontWeight: '600', letterSpacing: 0.6 },
+  untilU: { color: p.SUB, fontSize: 10, fontWeight: '600', letterSpacing: 0.6, textAlign: 'center' },
   rowTitle: { color: p.INK, fontSize: 15.5, fontWeight: '600', letterSpacing: -0.2 },
   timeChip: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 2 },
   chipCode: { color: p.SUB, fontSize: 13, fontWeight: '500' },
@@ -2859,7 +2939,7 @@ function mk(p: Pal) {
 }
 
 const STY = { light: mk(LIGHT), dark: mk(DARK) };
-function useFS() {
+export function useFS() {
   const { isDark } = useThemeColors();
   return isDark ? { s: STY.dark, p: DARK } : { s: STY.light, p: LIGHT };
 }

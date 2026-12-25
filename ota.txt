@@ -859,3 +859,4 @@ Reviewers' words never read as ours anywhere in the app: review notes and scores
 The first-time welcome and What's new now start with hotels, Compare and live flights; connecting your AI comes near the end. It opens after the loading screen, never on top of it.
 Guide menu: Compare hotels and Live flights have their own rows, and the list scrolls and stays clear of the clock on a folded iPhone Duo. iPhone: the round menu button on Home no longer sits over the clock when the app opens.
 Around the hotel and the Compare map no longer list airports, stations, old countries or accidents as sights worth seeing. The Compare verdict only mentions guest scores when they agree with the winner.
+Flights: bring your past flights with you from Flighty, myFlightradar24 or OpenFlights. They join your list, your globe and your Passport, and the file never leaves your phone. The Malaysia Airlines logo is now the right one.
