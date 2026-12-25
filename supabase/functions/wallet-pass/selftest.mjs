@@ -12,7 +12,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createPassKit, createSigner, normaliseFlight, normaliseInput, normaliseStatusCard } from './passkit.js';
+import { createPassKit, createSigner, normaliseFlight, normaliseInput, normalisePassport, normaliseStatusCard } from './passkit.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..', '..', '..');
@@ -267,6 +267,19 @@ check(flPass.appLaunchURL === 'stayodds://flights?carrier=RJ111&date=2027-03-10'
   check(g.object.linksModuleData.uris.length === 3 && g.object.appLinkData.androidAppLinkInfo.appTarget.packageName === 'com.stayodds.app', 'google flight: links and Open StayOdds');
   const g2 = googleFlight({ ...fl.flight, airline: '', airlineName: '', hasAirlineLogo: false, flightNumber: 'ZZ 1' });
   check(g2.object.hexBackgroundColor === '#1f2a44' && /stayodds/.test(g2.object.logo.sourceUri.uri), 'google flight: unknown airline gets navy and the StayOdds mark');
+}
+
+{
+  const { googlePassport } = await import('./google.js');
+  const pp = normalisePassport({ id: 'abcdef123456', period: 'ALL TIME', title: 'Flight Passport', stats: [{ label: 'Flights', value: '66' }, { label: 'Distance', value: '94,978 mi' }, { label: 'Countries', value: '17' }, { label: 'Time in the air', value: '9d 4h' }, { label: 'Airports', value: '31' }, { label: 'Airlines', value: '12' }], countries: ['GB', 'US', 'SG', 'MV', 'JP', 'TH', 'ID', 'ES', 'FR', 'gb', 'x'], countryNames: 'United Kingdom, Japan' });
+  check(pp.ok && pp.passport.countries.length === 9, 'passport input accepted, countries cleaned');
+  const t0 = Date.now();
+  const pass = await runOther('passport', await kit.buildPassport(pp.passport, { signer }));
+  check(Date.now() - t0 < 1500, `passport: made in ${Date.now() - t0} ms`);
+  check(pass.storeCard.secondaryFields.length === 3 && pass.storeCard.auxiliaryFields.length === 3 && /Not a travel document/.test(JSON.stringify(pass)), 'passport: six totals, says it is not a travel document');
+  const g = googlePassport(pp.passport);
+  check(/map=GB,US/.test(g.object.heroImage.sourceUri.uri) && g.classes[0].classTemplateInfo.cardTemplateOverride.cardRowTemplateInfos.length === 3, 'google passport: map and three rows');
+  check(!normalisePassport({ id: 'x', stats: [] }).ok, 'passport: refuses an empty card');
 }
 
 console.log(failures ? `\n${failures} check(s) FAILED` : '\nall checks passed');

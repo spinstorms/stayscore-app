@@ -17,8 +17,9 @@
 import forge from 'npm:node-forge@1.4.4';
 import * as fflate from 'npm:fflate@0.8.4';
 import jpeg from 'npm:jpeg-js@0.4.4';
-import { createPassKit, createSigner, normaliseFlight, normaliseInput, normaliseStatusCard, DEFAULTS } from './passkit.js';
-import { airlineLogoSource, googleFlight, googleSaveUrl, googleSigner, googleStatus, googleStay } from './google.js';
+import { createPassKit, createSigner, normaliseFlight, normaliseInput, normalisePassport, normaliseStatusCard, DEFAULTS } from './passkit.js';
+import { cleanCountries, worldMap } from './worldmap.js';
+import { airlineLogoSource, googleFlight, googlePassport, googleSaveUrl, googleSigner, googleStatus, googleStay } from './google.js';
 
 const kit = createPassKit({ forge, fflate, jpeg });
 
@@ -145,6 +146,12 @@ function u8ToB64(u8) {
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   if (req.method === 'GET') {
+    // the flight Passport's map for Google Wallet, which only takes pictures from a web address: country codes only
+    const map = new URL(req.url).searchParams.get('map');
+    if (map !== null) {
+      const png = kit.imaging.encodePNG(worldMap(cleanCountries(map), 1032, 336));
+      return new Response(png, { status: 200, headers: { ...CORS, 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=31536000, immutable' } });
+    }
     const s = getSigner();
     let google = 'ready';
     try {
@@ -155,6 +162,7 @@ Deno.serve(async (req) => {
     return json(200, {
       google,
       ok: Boolean(s),
+      kinds: ['stay', 'status', 'flight', 'passport'],
       signer: s ? 'ready' : signerError,
       passTypeIdentifier: s?.passTypeIdentifier ?? null,
       certificateValidUntil: s?.notAfter ?? null,
@@ -177,7 +185,7 @@ Deno.serve(async (req) => {
   }
   // Android (14 Dec 2026): a "Save to Google Wallet" link for the same stay, flight or status card
   if (body?.wallet === 'google') {
-    const parsedG = body.kind === 'status' ? normaliseStatusCard(body) : body.kind === 'flight' ? normaliseFlight(body) : normaliseInput(body);
+    const parsedG = body.kind === 'passport' ? normalisePassport(body) : body.kind === 'status' ? normaliseStatusCard(body) : body.kind === 'flight' ? normaliseFlight(body) : normaliseInput(body);
     if (!parsedG.ok) return json(400, { error: parsedG.error });
     let gs;
     try {
@@ -193,7 +201,7 @@ Deno.serve(async (req) => {
         const code = f.airline || (f.flightNumber.match(/^([A-Z0-9]{2})\s?\d/) || [])[1] || '';
         f.hasAirlineLogo = code ? await fetch(airlineLogoSource(code), { method: 'HEAD', signal: AbortSignal.timeout(2500) }).then((r) => r.ok).catch(() => false) : false;
       }
-      const pass = body.kind === 'status' ? googleStatus(parsedG.card) : body.kind === 'flight' ? googleFlight(parsedG.flight) : googleStay(parsedG.stay);
+      const pass = body.kind === 'passport' ? googlePassport(parsedG.passport) : body.kind === 'status' ? googleStatus(parsedG.card) : body.kind === 'flight' ? googleFlight(parsedG.flight) : googleStay(parsedG.stay);
       return json(200, { saveUrl: await googleSaveUrl(gs, pass), id: pass.object.id });
     } catch (e) {
       console.error('google wallet failed:', String(e?.message || e).slice(0, 300));
@@ -217,6 +225,16 @@ Deno.serve(async (req) => {
           status: 200,
           headers: { ...CORS, 'Content-Type': 'application/vnd.apple.pkpass', 'Content-Disposition': `attachment; filename="${out.serialNumber}.pkpass"`, 'Cache-Control': 'no-store' },
         });
+  if (body?.kind === 'passport') {
+    const parsedP = normalisePassport(body);
+    if (!parsedP.ok) return json(400, { error: parsedP.error });
+    try {
+      return reply(await kit.buildPassport(parsedP.passport, { signer: s, ...ids }));
+    } catch (e) {
+      console.error('wallet-pass build failed:', String(e?.message || e).slice(0, 300));
+      return json(500, { error: "Couldn't make the pass just now." });
+    }
+  }
   // 1.3.7+: the traveller's own airline status card, and a flight's details (never a boarding pass)
   if (body?.kind === 'status' || body?.kind === 'flight') {
     const parsedX = body.kind === 'status' ? normaliseStatusCard(body) : normaliseFlight(body);

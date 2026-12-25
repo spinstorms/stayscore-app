@@ -8,6 +8,7 @@
  */
 import { createImaging } from './imaging.js';
 import { ASSETS } from './assets.js';
+import { cleanCountries, worldMap } from './worldmap.js';
 
 export const DEFAULTS = {
   passTypeIdentifier: 'pass.com.stayodds.app.stay',
@@ -409,6 +410,61 @@ export function statusCardJson(card, opts) {
   return pass;
 }
 
+// ---------------- flight Passport: all your flights, or one year's (25 Dec 2026) ----------------
+
+const PASSPORT_LOOK = { backgroundColor: 'rgb(178, 66, 15)', foregroundColor: 'rgb(255, 255, 255)', labelColor: 'rgb(255, 214, 192)' };
+
+/**
+ * { id (made on the phone, so a card added again takes the old one's place), period ("ALL TIME" or "2026"), title,
+ *   stats: [{ label, value }] (up to 6, written in the app's language), countries: ["GB"], countryNames?, about? }
+ */
+export function normalisePassport(body) {
+  if (!body || typeof body !== 'object') return { ok: false, error: 'Send the card as JSON.' };
+  const id = String(body.id || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 40);
+  const stats = (Array.isArray(body.stats) ? body.stats : []).slice(0, 6).map((x) => ({ label: clean(x?.label, 24), value: clean(x?.value, 24) })).filter((x) => x.label && x.value);
+  if (id.length < 8 || stats.length < 2) return { ok: false, error: 'id and stats are needed.' };
+  return {
+    ok: true,
+    passport: {
+      id,
+      period: clean(body.period, 20) || 'ALL TIME',
+      title: clean(body.title, 40) || 'Flight Passport',
+      stats,
+      countries: cleanCountries(body.countries),
+      countriesLabel: clean(body.countriesLabel, 40) || 'Countries',
+      countryNames: clean(body.countryNames, 4000),
+      about: clean(body.about, 300) || 'Your flights, counted by StayOdds. Not a travel document.',
+    },
+  };
+}
+
+export function passportJson(p, opts) {
+  const f = (x, i, right) => ({ key: `s${i}`, label: x.label.toUpperCase(), value: x.value, ...(right ? { textAlignment: 'PKTextAlignmentRight' } : {}) });
+  const row = (a, from) => a.map((x, i) => f(x, from + i, a.length > 1 && i === a.length - 1));
+  return {
+    formatVersion: 1,
+    passTypeIdentifier: opts.passTypeIdentifier,
+    teamIdentifier: opts.teamIdentifier,
+    serialNumber: opts.serialNumber,
+    organizationName: 'StayOdds',
+    description: `${p.title}, ${p.period}`,
+    logoText: p.title,
+    ...PASSPORT_LOOK,
+    associatedStoreIdentifiers: [opts.appStoreId],
+    appLaunchURL: 'stayodds://flights?tab=passport',
+    storeCard: {
+      headerFields: [{ key: 'period', label: 'STAYODDS', value: p.period, textAlignment: 'PKTextAlignmentRight' }],
+      primaryFields: [],
+      secondaryFields: row(p.stats.slice(0, 3), 0),
+      auxiliaryFields: row(p.stats.slice(3, 6), 3),
+      backFields: [
+        ...(p.countryNames ? [{ key: 'countries', label: p.countriesLabel, value: p.countryNames }] : []),
+        { key: 'about', label: 'StayOdds', value: p.about },
+      ],
+    },
+  };
+}
+
 // ---------------- flight details (not a boarding pass) ----------------
 
 /**
@@ -781,5 +837,19 @@ export function createPassKit(deps) {
     return { pkpass: await pack(files, pass, signer), files, pass, serialNumber, hasLogo, hasStrip: Boolean(strip) };
   }
 
-  return { build, buildStatusCard, buildFlight, imaging: img };
+  /** The flight Passport (storeCard): the world with your countries lit up, and your totals. */
+  async function buildPassport(p, { signer, passTypeIdentifier, teamIdentifier, appStoreId }) {
+    const { files } = baseFiles(null, [255, 255, 255], 'markWhite');
+    for (const [k, name] of [[1, 'strip.png'], [2, 'strip@2x.png'], [3, 'strip@3x.png']]) files[name] = img.encodePNG(worldMap(p.countries, 375 * k, 144 * k));
+    const serialNumber = `passport-${(await sha1Hex(new TextEncoder().encode(`${p.id}|${p.period}`))).slice(0, 24)}`;
+    const pass = passportJson(p, {
+      serialNumber,
+      passTypeIdentifier: passTypeIdentifier || DEFAULTS.passTypeIdentifier,
+      teamIdentifier: teamIdentifier || DEFAULTS.teamIdentifier,
+      appStoreId: appStoreId || DEFAULTS.appStoreId,
+    });
+    return { pkpass: await pack(files, pass, signer), files, pass, serialNumber };
+  }
+
+  return { build, buildStatusCard, buildFlight, buildPassport, imaging: img };
 }

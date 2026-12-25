@@ -1,0 +1,12 @@
+Your longest flight
+Tu vuelo más largo|Seu voo mais longo|Ton vol le plus long|Dein längster Flug|Il tuo volo più lungo|أطول رحلة لك|最長フライト|Penerbangan terlamamu|طولانی‌ترین پرواز تو|你最长的航班|가장 긴 비행
+Longest and shortest flights
+Vuelos más largos y más cortos|Voos mais longos e mais curtos|Vols les plus longs et les plus courts|Längste und kürzeste Flüge|Voli più lunghi e più corti|أطول الرحلات وأقصرها|最長と最短のフライト|Penerbangan terlama dan tersingkat|طولانی‌ترین و کوتاه‌ترین پروازها|最长和最短的航班|가장 긴 비행과 가장 짧은 비행
+Flights by length
+Vuelos por duración|Voos por duração|Vols par durée|Flüge nach Dauer|Voli per durata|الرحلات حسب المدة|所要時間順のフライト|Penerbangan menurut durasi|پروازها بر اساس مدت|按时长排列的航班|비행 시간순
+Longest first
+Más largos primero|Mais longos primeiro|Les plus longs d'abord|Längste zuerst|Prima i più lunghi|الأطول أولًا|長い順|Terlama dulu|اول طولانی‌ترین|最长在前|긴 순
+Shortest first
+Más cortos primero|Mais curtos primeiro|Les plus courts d'abord|Kürzeste zuerst|Prima i più corti|الأقصر أولًا|短い順|Tersingkat dulu|اول کوتاه‌ترین|最短在前|짧은 순
+flown {n} times
+volado {n} veces|voado {n} vezes|effectué {n} fois|{n}-mal geflogen|volato {n} volte|{n} مرات|{n}回搭乗|diterbangi {n} kali|{n} بار پرواز|飞过 {n} 次|{n}회 탑승

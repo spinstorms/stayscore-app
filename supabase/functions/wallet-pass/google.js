@@ -190,6 +190,33 @@ export function googleStatus(card, issuer = ISSUER_ID) {
   return { classes: [{ id: `${issuer}.stayodds_status` }], object };
 }
 
+/** the flight Passport: totals on the front, and the world map with your countries as the picture */
+export function googlePassport(p, issuer = ISSUER_ID) {
+  const ids = p.stats.map((_, i) => `s${i}`);
+  const pairs = [];
+  for (let i = 0; i + 1 < Math.min(6, ids.length); i += 2) pairs.push([ids[i], ids[i + 1]]);
+  const classId = `${issuer}.stayodds_passport_${pairs.length}`;
+  const map = `https://yfupehkygkkccybefuam.supabase.co/functions/v1/wallet-pass?map=${p.countries.join(',')}`;
+  const object = {
+    id: `${issuer}.${safeId(`passport-${p.id}-${p.period}`)}`,
+    classId,
+    state: 'ACTIVE',
+    hexBackgroundColor: '#b2420f',
+    logo: img(LOGO, 'StayOdds'),
+    cardTitle: str('StayOdds'),
+    subheader: str(p.period),
+    header: str(p.title),
+    heroImage: img(map, p.title),
+    textModulesData: [
+      ...p.stats.map((x, i) => ({ id: ids[i], header: x.label, body: x.value })),
+      ...(p.countryNames ? [{ id: 'countries', header: p.countriesLabel, body: p.countryNames }] : []),
+      { id: 'about', header: 'StayOdds', body: p.about },
+    ],
+    appLinkData: appLink('Open your flight Passport'),
+  };
+  return { classes: [{ id: classId, classTemplateInfo: front(pairs) }], object };
+}
+
 const b64url = (bytes) => {
   let s = '';
   for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));

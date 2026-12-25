@@ -4,7 +4,7 @@ import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
 import { Text } from '../lib/TText';
 import { useLoyaltyStatuses } from '../lib/loyalty';
-import { addFlightToWallet, addStayToWallet, canAddWalletPasses, flightCanBePass, googleWallet, stayHasDates, stayLoyalty, walletPassesSupported, type WalletResult, type WalletStay } from '../lib/walletPass';
+import { addFlightToWallet, addPassportToWallet, addStayToWallet, canAddWalletPasses, flightCanBePass, googleWallet, passportCardReady, stayHasDates, stayLoyalty, walletPassesSupported, type WalletPassport, type WalletResult, type WalletStay } from '../lib/walletPass';
 import { baseHotelId, type TransportLeg } from '../lib/tripExport';
 import { HotelStatusSheet } from './HotelStatusSheet';
 
@@ -304,6 +304,25 @@ export function FlightWalletButton({ leg, style }: { leg: TransportLeg; style?: 
     <View style={[{ gap: 4, marginTop: 4 }, style]}>
       <AddToWalletButton label={`${leg.carrier} ${leg.fromCode} ${leg.toCode}`} make={() => addFlightToWallet(leg)} />
       <Text style={{ fontSize: 12, color: '#8E8E93' }}>{t('Flight details for your Lock Screen on the day. Not a boarding pass.')}</Text>
+    </View>
+  );
+}
+
+/** Your flight Passport as a Wallet card: a world map with your countries lit up, and your totals (Oliver 25 Dec) */
+export function PassportWalletButton({ make, style }: { make: () => WalletPassport; style?: StyleProp<ViewStyle> }) {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    let live = true;
+    if (walletPassesSupported()) void passportCardReady().then((ok) => live && setReady(ok));
+    return () => {
+      live = false;
+    };
+  }, []);
+  if (!ready) return null;
+  return (
+    <View style={[{ gap: 4 }, style]}>
+      <AddToWalletButton label={t('Flight Passport')} make={() => addPassportToWallet(make())} />
+      <Text style={{ fontSize: 12.5, color: '#8E8E93' }}>{t('Your totals and a map of your countries. Add it again any time to bring it up to date.')}</Text>
     </View>
   );
 }

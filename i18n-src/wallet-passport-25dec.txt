@@ -1,0 +1,14 @@
+Flight Passport
+Pasaporte de vuelos|Passaporte de voos|Passeport de vols|Flugpass|Passaporto dei voli|جواز رحلاتك|フライトパスポート|Paspor Penerbangan|گذرنامهٔ پروازها|飞行护照|비행 여권
+Distance
+Distancia|Distância|Distance|Strecke|Distanza|المسافة|距離|Jarak|مسافت|里程|거리
+Countries
+Países|Países|Pays|Länder|Paesi|الدول|国|Negara|کشورها|国家|국가
+Airports
+Aeropuertos|Aeroportos|Aéroports|Flughäfen|Aeroporti|المطارات|空港|Bandara|فرودگاه‌ها|机场|공항
+Airlines
+Aerolíneas|Companhias aéreas|Compagnies|Airlines|Compagnie aeree|شركات الطيران|航空会社|Maskapai|شرکت‌های هواپیمایی|航空公司|항공사
+Your flights, counted by StayOdds. Not a travel document.
+Tus vuelos, contados por StayOdds. No es un documento de viaje.|Seus voos, contados pelo StayOdds. Não é um documento de viagem.|Tes vols, comptés par StayOdds. Ce n'est pas un document de voyage.|Deine Flüge, gezählt von StayOdds. Kein Reisedokument.|I tuoi voli, contati da StayOdds. Non è un documento di viaggio.|رحلاتك كما يحسبها StayOdds. ليست وثيقة سفر.|StayOddsが集計したあなたのフライト。渡航書類ではありません。|Penerbanganmu, dihitung oleh StayOdds. Bukan dokumen perjalanan.|پروازهای تو به شمارش StayOdds. این مدرک سفر نیست.|由 StayOdds 统计的你的航班。并非旅行证件。|StayOdds가 집계한 내 비행 기록입니다. 여행 서류가 아닙니다.
+Your totals and a map of your countries. Add it again any time to bring it up to date.
+Tus totales y un mapa de tus países. Añádelo de nuevo cuando quieras para actualizarlo.|Seus totais e um mapa dos seus países. Adicione de novo quando quiser para atualizar.|Tes totaux et une carte de tes pays. Ajoute-la de nouveau à tout moment pour la mettre à jour.|Deine Summen und eine Karte deiner Länder. Füge sie jederzeit neu hinzu, um sie zu aktualisieren.|I tuoi totali e una mappa dei tuoi paesi. Aggiungila di nuovo quando vuoi per aggiornarla.|مجاميعك وخريطة لدولك. أضفها مجددًا في أي وقت لتحديثها.|合計と訪れた国の地図です。もう一度追加すると最新になります。|Totalmu dan peta negaramu. Tambahkan lagi kapan saja untuk memperbaruinya.|جمع‌ها و نقشهٔ کشورهای تو. هر وقت خواستی دوباره اضافه کن تا به‌روز شود.|你的总计和国家地图。随时重新添加即可更新。|내 합계와 방문 국가 지도입니다. 언제든 다시 추가하면 최신 상태가 됩니다.

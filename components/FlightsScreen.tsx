@@ -51,8 +51,9 @@ import type { Hotel } from '../lib/types';
 import { StayWeatherLine, useStayWeather, weatherLine } from './StayWeather';
 import { TripWeatherTeaser } from './weather/TripWeatherScreen';
 import { PressableBounce, Rise } from './Motion';
-import { FlightWalletButton } from './WalletPassButton';
-import { addFlightToWallet, flightCanBePass } from '../lib/walletPass';
+import { LongestFlights } from './flights/LongestFlights';
+import { FlightWalletButton, PassportWalletButton } from './WalletPassButton';
+import { addFlightToWallet, flightCanBePass, type WalletPassport } from '../lib/walletPass';
 import { t } from '../lib/i18n';
 import { prepareSatelliteForRoute } from '../lib/satelliteCorridor';
 
@@ -1099,45 +1100,6 @@ function FlagRow({ isos, onPick }: { isos: string[]; onPick?: (iso: string) => v
   );
 }
 
-/** the longest flight drawn as an arc; the plane takes off along it as the card appears and stays at the top */
-function LongArc({ from, to }: { from: string; to: string }) {
-  const { s } = useFS();
-  const go = useArrive(1500);
-  const w = 118;
-  const base = 52;
-  const at = (k: number) => ({ x: 6 + (w - 12) * k, y: base - 4 * 42 * k * (1 - k) });
-  const steps = [0, 0.1, 0.2, 0.3, 0.4, 0.5];
-  const ease = Easing.out(Easing.cubic);
-  const ks = steps.map((q) => 0.5 * ease(q * 2));
-  const tilt = (k: number) => `${(Math.atan2(-4 * 42 * (1 - 2 * k), w - 12) * 180) / Math.PI}deg`;
-  const range = steps.map((q) => q * 2);
-  return (
-    <View pointerEvents="none" style={{ width: w, height: base + 26 }}>
-      {Array.from({ length: 19 }, (_, i) => {
-        const d = at((i + 1) / 20);
-        return <View key={i} style={{ position: 'absolute', left: d.x - 1.5, top: d.y - 1.5, width: 3, height: 3, borderRadius: 1.5, backgroundColor: 'rgba(214,226,255,0.6)' }} />;
-      })}
-      {[at(0), at(1)].map((d, i) => (
-        <View key={i} style={{ position: 'absolute', left: d.x - 5, top: d.y - 5, width: 10, height: 10, borderRadius: 5, backgroundColor: '#FFFFFF' }} />
-      ))}
-      <Animated.View
-        style={{
-          position: 'absolute', left: -14, top: -14, width: 28, height: 28, borderRadius: 14, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center',
-          transform: [
-            { translateX: go.interpolate({ inputRange: range, outputRange: ks.map((k) => at(k).x) }) },
-            { translateY: go.interpolate({ inputRange: range, outputRange: ks.map((k) => at(k).y) }) },
-            { rotate: go.interpolate({ inputRange: range, outputRange: ks.map(tilt) }) },
-          ],
-        }}
-      >
-        <Ionicons name="airplane" size={16} color="#223C8C" />
-      </Animated.View>
-      <Text style={[s.longCode, { left: 0 }]}>{from}</Text>
-      <Text style={[s.longCode, { right: 0 }]}>{to}</Text>
-    </View>
-  );
-}
-
 const EARTH_MI = 24901;
 function airlineOf(leg: TransportLeg): string {
   return ((leg.carrier || '').toUpperCase().match(/^[A-Z0-9]{2}(?=\s?\d)/)?.[0] ?? (leg.carrier || '').toUpperCase().slice(0, 2)) || '';
@@ -1150,6 +1112,29 @@ function hm(ms: number): string {
 }
 
 /** your year in the air: flown and booked flights, distance, time aloft, airports and airlines */
+/** the same totals as the log card, for the Wallet card */
+function walletPassport(list: FlightItem[], year: number | 'all'): WalletPassport {
+  const sel = list.filter((f) => year === 'all' || new Date(f.dep).getFullYear() === year);
+  const isos = [...new Set(sel.flatMap((f) => [airportCountry(f.leg.fromCode), airportCountry(f.leg.toCode)]).filter((c): c is string => !!c))];
+  const miles = sel.reduce((n, f) => n + (flightMiles(f.leg) ?? 0), 0);
+  return {
+    period: year === 'all' ? t('All time') : String(year),
+    title: t('Flight Passport'),
+    stats: [
+      { label: t('Flights'), value: String(sel.length) },
+      { label: t('Distance'), value: `${miles.toLocaleString('en-GB')} mi` },
+      { label: t('Countries'), value: String(isos.length) },
+      { label: t('Flight time'), value: hm(sel.reduce((n, f) => n + (f.arr - f.dep), 0)) },
+      { label: t('Airports'), value: String(new Set(sel.flatMap((f) => [f.leg.fromCode, f.leg.toCode]).filter(Boolean)).size) },
+      { label: t('Airlines'), value: String(new Set(sel.map((f) => airlineOf(f.leg)).filter(Boolean)).size) },
+    ],
+    countries: isos,
+    countriesLabel: t('Countries'),
+    countryNames: isos.map((c) => t(countryName(c))).sort((a, b) => a.localeCompare(b)).join(', '),
+    about: t('Your flights, counted by StayOdds. Not a travel document.'),
+  };
+}
+
 function LogCard({ list, year, now, onCountry }: { list: FlightItem[]; year: number | 'all'; now: number; onCountry?: (iso: string) => void }) {
   const { s, p } = useFS();
   const sel = list.filter((f) => year === 'all' || new Date(f.dep).getFullYear() === year);
@@ -1225,35 +1210,6 @@ function LogCard({ list, year, now, onCountry }: { list: FlightItem[]; year: num
       <FlagRow isos={countries} onPick={onCountry} />
     </GlowCard>
     </ViewShot>
-  );
-}
-
-/** the longest flight in the year, on a deep blue card */
-function LongestCard({ list, year, onOpen }: { list: FlightItem[]; year: number | 'all'; onOpen: (k: string) => void }) {
-  const { s, p } = useFS();
-  const sel = list.filter((f) => year === 'all' || new Date(f.dep).getFullYear() === year);
-  const top = [...sel].sort((a, b) => b.arr - b.dep - (a.arr - a.dep))[0];
-  if (!top) return null;
-  const mi = flightMiles(top.leg);
-  return (
-    <Pressable onPress={() => onOpen(top.key)} accessibilityRole="button">
-      <GlowCard light="#3F62CF" base="#223C8C" deep="#0D1740">
-        <View style={[s.rowBetween, { alignItems: 'flex-start', gap: 12 }]}>
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={s.logBigger} numberOfLines={1} adjustsFontSizeToFit>{hm(top.arr - top.dep)}</Text>
-            <Text style={s.longTitle}>your longest flight</Text>
-          </View>
-          <LongArc key={top.key} from={top.leg.fromCode || ''} to={top.leg.toCode || ''} />
-        </View>
-        <Text style={s.longNote} numberOfLines={1}>
-          {[(top.leg.carrier || '').toUpperCase(), mi ? `${mi.toLocaleString('en-GB')} mi` : null].filter(Boolean).join(' · ')}
-        </Text>
-        <View style={s.longBtn}>
-          <Text style={s.longBtnText}>Show this flight</Text>
-          <Ionicons name="chevron-forward" size={18} color="#FFFFFF" />
-        </View>
-      </GlowCard>
-    </Pressable>
   );
 }
 
@@ -2414,9 +2370,10 @@ export default function FlightsScreen({ openCarrier, openDate, openTab, openHist
     <View style={{ gap: 12, marginTop: 4 }}>
       <YearChips years={years} year={year} onPick={setYearPick} />
       <LogCard list={list} year={year} now={now} onCountry={setCountry} />
+      {WEB ? null : <PassportWalletButton make={() => walletPassport(list, year)} />}
       <PassportCountries open={country} setOpen={setCountry} list={list} year={year} now={now} homeZone={home} onOpen={(k) => { setPick(k); setTab('flights'); if (!WEB) showCard(true); }} />
       {!WEB && tab === 'passport' ? historyBar : null}
-      <LongestCard list={list} year={year} onOpen={(k) => { setPick(k); setTab('flights'); if (!WEB) { showCard(true); } }} />
+      <LongestFlights list={list} year={year} onOpen={(k) => { setPick(k); setTab('flights'); if (!WEB) { showCard(true); } }} />
     </View>
   ) : !WEB && tab === 'passport' ? historyBar : null;
 

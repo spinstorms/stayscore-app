@@ -341,6 +341,47 @@ export async function addStatusCardToWallet(p: AirlineProgramme, status: Airline
   });
 }
 
+/** what the flight Passport card shows: only totals and country codes leave the phone, never the flights */
+export interface WalletPassport {
+  period: string;
+  title: string;
+  stats: { label: string; value: string }[];
+  countries: string[];
+  countriesLabel: string;
+  countryNames: string;
+  about: string;
+}
+const PASSPORT_ID = 'stayodds_wallet_passport_id';
+
+let passportReady: Promise<boolean> | null = null;
+/** the pass maker can make Passport cards (it says so itself, so the button only shows once that is live) */
+export function passportCardReady(): Promise<boolean> {
+  return (passportReady ??= fetch(ENDPOINT, { headers: { apikey: BRAND.supabasePublishableKey, Authorization: `Bearer ${BRAND.supabasePublishableKey}` } })
+    .then((r) => r.json())
+    .then((j: { ok?: boolean; kinds?: string[] }) => !!j.ok && !!j.kinds?.includes('passport'))
+    .catch(() => {
+      passportReady = null;
+      return false;
+    }));
+}
+
+/** The flight Passport for Wallet, all time or one year. Added again later, it takes the old card's place. */
+export async function addPassportToWallet(p: WalletPassport): Promise<WalletResult> {
+  let id: string | null = null;
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const store = require('@react-native-async-storage/async-storage').default as { getItem(k: string): Promise<string | null>; setItem(k: string, v: string): Promise<void> };
+    id = await store.getItem(PASSPORT_ID);
+    if (!id) {
+      id = Array.from({ length: 24 }, () => Math.floor(Math.random() * 36).toString(36)).join('');
+      await store.setItem(PASSPORT_ID, id);
+    }
+  } catch {
+    return 'error';
+  }
+  return requestAndAdd({ kind: 'passport', id, ...p });
+}
+
 /** A flight has what a flight pass needs: a flight number, a date and both airports. */
 export function flightCanBePass(leg: Pick<TransportLeg, 'mode' | 'carrier' | 'date' | 'fromCode' | 'toCode'>): boolean {
   return leg.mode === 'flight' && Boolean(leg.carrier && /^[A-Z0-9]{2}\s?\d{1,4}[A-Z]?$/i.test(leg.carrier.trim()) && leg.date && /^\d{4}-\d{2}-\d{2}$/.test(leg.date) && leg.fromCode && leg.toCode);
