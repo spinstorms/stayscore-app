@@ -233,6 +233,9 @@
     <string name="label_compare_map">نقشه مقایسه</string>
     <string name="label_head_to_head">رودررو</string>
     <string name="label_passport">گذرنامه</string>
+    <string name="label_window_seat">صندلی کنار پنجره</string>
+    <string name="sit_left">سمت چپ بنشینید</string>
+    <string name="side_left">چپ</string>
     <string name="label_price_watch">پیگیری قیمت</string>
     <string name="label_packing">بار سفر</string>
     <string name="label_tonight">اقامت امشب</string>

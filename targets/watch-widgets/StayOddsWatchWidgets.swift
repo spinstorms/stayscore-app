@@ -1078,6 +1078,7 @@ extension StayOddsWidgetSnapshot {
     s.flightBoard = .sample
     if s.shortlist.count >= 2 { s.compare = WidgetCompareSnapshot(a: s.shortlist[0], b: s.shortlist[1]) }
     s.passport = .sample
+    s.windowSeat = .sample
     s.priceWatch = .sample
     s.packing = .sample
     return s
@@ -1570,6 +1571,62 @@ struct PassportComplication: Widget {
   }
 }
 
+// MARK: Window seat: which side of the plane to sit on for the next flight (1.7.0)
+
+struct WindowSeatComplicationView: View {
+  @Environment(\.widgetFamily) var family
+  let entry: WatchComplicationEntry
+
+  var body: some View {
+    let w = entry.snapshot?.windowSeat.flatMap { $0.arrive > entry.date ? $0 : nil }
+    let first = w?.see.first
+    let symbol = first?.kind == "sunset" ? "sunset.fill" : first?.kind == "sunrise" ? "sunrise.fill" : first == nil ? "airplane" : "mountain.2.fill"
+    switch family {
+    case .accessoryRectangular:
+      VStack(alignment: .leading, spacing: 1) {
+        HStack(spacing: 4) {
+          Image(systemName: symbol).font(.system(size: 12, weight: .bold)).foregroundStyle(orange)
+          Fit(w?.title ?? "Window seat", 13, .heavy).foregroundStyle(orange).widgetAccentable()
+        }
+        Fit(first?.name ?? "Which side to sit on", 14, .bold)
+        FitLine(text: w.map { [first?.time ?? "", $0.flight].filter { !$0.isEmpty }.joined(separator: " · ") } ?? (entry.snapshot == nil ? "Open StayOdds on iPhone" : "Add a flight in StayOdds"), weight: .semibold).foregroundStyle(.secondary)
+      }
+    case .accessoryInline:
+      FitChoiceInline([w.flatMap { w in first.map { "\(w.short): \($0.name)" } }, w?.title, w?.short, w == nil ? "Window seat" : nil], symbol: symbol)
+    default:
+      VStack(spacing: 1) {
+        Image(systemName: symbol).font(.system(size: 15, weight: .bold)).foregroundStyle(orange)
+        if let w {
+          HStack(spacing: 1) {
+            if w.side == "left" { Image(systemName: "arrow.left") }
+            Text(w.side == "left" ? "L" : "R")
+            if w.side != "left" { Image(systemName: "arrow.right") }
+          }
+          .font(.system(size: 12, weight: .black))
+          .widgetAccentable()
+        }
+      }
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel(w.map { "\($0.title), \(first?.name ?? "")" } ?? "Window seat")
+      .widgetLabel(FitWords.within(first?.name ?? "Window seat", 16))
+    }
+  }
+}
+
+struct WindowSeatComplication: Widget {
+  let kind = "StayOddsWatchWindowSeat"
+  var body: some WidgetConfiguration {
+    StaticConfiguration(kind: kind, provider: WatchExtrasProvider()) { entry in
+      WindowSeatComplicationView(entry: entry)
+        .widgetURL(URL(string: "stayodds-watch://flights"))
+        .containerBackground(for: .widget) { ComplicationBackdrop(photoKey: nil) }
+    }
+    .configurationDisplayName("Window seat")
+    .description("See which side of the plane to sit on for the sunset and the sights.")
+    .supportedFamilies([.accessoryCircular, .accessoryCorner, .accessoryRectangular, .accessoryInline])
+  }
+}
+
 // MARK: Price watch: what your watched or booked stay costs now, and what you've saved
 
 struct PriceWatchComplicationView: View {
@@ -1719,6 +1776,7 @@ struct StayOddsWatchWidgetsBundle: WidgetBundle {
     FlightBoardComplication()
     CompareComplication()
     PassportComplication()
+    WindowSeatComplication()
     PriceWatchComplication()
     PackingComplication()
   }

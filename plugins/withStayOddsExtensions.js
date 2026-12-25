@@ -238,6 +238,12 @@ function withStayOddsIosFiles(config) {
           2
         )
       );
+      // the dotted world for the shared flight's route (the same picture as the app)
+      const clipDots = path.join(projectRoot, 'assets', 'flights', 'dot-map.png');
+      const clipDotsDir = path.join(clipAssets, 'dot-map.imageset');
+      fs.mkdirSync(clipDotsDir, { recursive: true });
+      if (fs.existsSync(clipDots)) fs.copyFileSync(clipDots, path.join(clipDotsDir, 'dot-map.png'));
+      fs.writeFileSync(path.join(clipDotsDir, 'Contents.json'), JSON.stringify({ images: [{ idiom: 'universal', filename: 'dot-map.png' }], ...assetInfo }, null, 2));
       const clipMarkDir = path.join(clipAssets, 'stayodds-logo-white.imageset');
       fs.mkdirSync(clipMarkDir, { recursive: true });
       const clipMark = path.join(projectRoot, 'assets', 'images', 'stayodds-logo-white.png');
@@ -578,7 +584,7 @@ function withStayOddsXcodeTargets(config) {
       }
       const clipGroup = xcodeProject.addPbxGroup([], 'StayOddsClip', 'StayOddsClip');
       xcodeProject.addToPbxGroup(clipGroup.uuid, xcodeProject.getFirstProject().firstProject.mainGroup);
-      xcodeProject.addBuildPhase(['StayOddsClip/StayOddsClipApp.swift'], 'PBXSourcesBuildPhase', 'Sources', clipTarget.uuid);
+      xcodeProject.addBuildPhase(['StayOddsClip/StayOddsClipApp.swift', 'StayOddsClip/SharedFlightClip.swift'], 'PBXSourcesBuildPhase', 'Sources', clipTarget.uuid);
       xcodeProject.addBuildPhase([], 'PBXFrameworksBuildPhase', 'Frameworks', clipTarget.uuid);
       xcodeProject.addBuildPhase(['StayOddsClip/Assets.xcassets'], 'PBXResourcesBuildPhase', 'Resources', clipTarget.uuid);
       // Embed App Clips: products directory (16) + $(CONTENTS_FOLDER_PATH)/AppClips, the same way the Watch app is
@@ -788,6 +794,7 @@ function withStayOddsAndroidWidgetManifest(config) {
       { name: '.widgets.HeadToHeadWidgetProvider', label: 'StayOdds Head-to-head', resource: '@xml/widget_head_to_head_info', extraActions: [] },
       { name: '.widgets.CompareMapWidgetProvider', label: 'StayOdds Comparison map', resource: '@xml/widget_compare_map_info', extraActions: [] },
       { name: '.widgets.PassportWidgetProvider', label: 'StayOdds Passport', resource: '@xml/widget_passport_info', extraActions: [] },
+      { name: '.widgets.WindowSeatWidgetProvider', label: 'StayOdds Window seat', resource: '@xml/widget_window_seat_info', extraActions: [] },
       { name: '.widgets.PriceWatchWidgetProvider', label: 'StayOdds Price watch', resource: '@xml/widget_price_watch_info', extraActions: [] },
       { name: '.widgets.PackingWidgetProvider', label: 'StayOdds Packing', resource: '@xml/widget_packing_info', extraActions: [] },
       { name: '.widgets.MyWidgetProvider', label: 'StayOdds My Widget', resource: '@xml/widget_my_widget_info', extraActions: [] },

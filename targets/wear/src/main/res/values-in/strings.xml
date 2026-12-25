@@ -233,6 +233,9 @@
     <string name="label_compare_map">Peta banding</string>
     <string name="label_head_to_head">Head to head</string>
     <string name="label_passport">Paspor</string>
+    <string name="label_window_seat">Kursi jendela</string>
+    <string name="sit_left">Duduk di sebelah kiri</string>
+    <string name="side_left">Kiri</string>
     <string name="label_price_watch">Pantau harga</string>
     <string name="label_packing">Kemas</string>
     <string name="label_tonight">Malam ini</string>

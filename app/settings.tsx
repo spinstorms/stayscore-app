@@ -14,6 +14,7 @@ import { setUserCurrency, useUserCurrency } from '../lib/deviceCurrency';
 import { lightImpact } from '../lib/haptics';
 import { HOME_ZONES, homeZoneLabel, setHomeTimeZone, useHomeTimeZone } from '../lib/homeTime';
 import { LANGUAGES, setLanguage, t, useLanguage, type Lang } from '../lib/i18n';
+import { canChangeIcon } from '../lib/appIcon';
 import { setPrivacyFoldEnabled, usePrivacyFold } from '../lib/privacyFold';
 import { appVersion, openStoreReviewPage } from '../lib/storeReview';
 import { phoneUsesFahrenheit, setTempChoice, getTempChoice, useTempUnit, type TempChoice } from '../lib/temperature';
@@ -113,6 +114,7 @@ export default function SettingsScreen() {
         <SettingsGroup title={t('General')}>
           <SettingsItem ion="contrast-outline" md="contrast" title={t('Appearance')} value={LOOKS.find((l) => l.k === look)?.label} onPress={() => toggle('look')} chevron={exp('look')} />
           {open === 'look' ? LOOKS.map((o) => <SettingsItem key={o.k} option title={o.label} checked={o.k === look} onPress={() => pick<AppearanceMode>(setAppearance)(o.k)} />) : null}
+          {canChangeIcon ? <SettingsItem ion="key-outline" md="key" title={t('App icon')} onPress={() => router.push('/settings-more?p=icon' as never)} chevron="right" /> : null}
           <SettingsItem ion="language-outline" md="translate" title={t('Language')} value={langName} onPress={() => toggle('lang')} chevron={exp('lang')} />
           {open === 'lang' ? LANGUAGES.map((l) => <SettingsItem key={l.code} option title={l.name} checked={l.code === lang} onPress={() => pick<Lang>(setLanguage)(l.code as Lang)} />) : null}
         </SettingsGroup>

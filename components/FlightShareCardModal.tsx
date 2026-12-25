@@ -11,6 +11,7 @@ import { regionalKeyNear } from '../lib/regionalPhotos';
 import { AIRLINE_LOGO_ASSETS } from '../lib/airlineLogoAssets';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import type { LiveFlight, LiveLegTimes } from '../lib/flightStatus';
+import { beforeDelay, flightLink } from '../lib/flightLink';
 import { lightImpact } from '../lib/haptics';
 import { computeStayOdds } from '../lib/scoring';
 import type { ShareFormat } from '../lib/shareCard';
@@ -82,12 +83,16 @@ export function flightShareText(info: FlightShareInfo): string {
   const term = live?.depart.terminal ? ` from Terminal ${live.depart.terminal}` : '';
   const gate = live?.depart.gate ? `, gate ${live.depart.gate}` : '';
   const late = lt.delayMin ? ` (${lt.delayMin} min late)` : '';
+  // our own page for this flight, like Flighty's (Oliver 25 Dec): live times, the map and when it lands in your time
+  const link = lt.depart && lt.arrive
+    ? flightLink({ flight: info.carrier, from: info.fromCode, to: info.toCode, dep: beforeDelay(lt.depart.getTime(), lt.departLocal, lt.departWas), arr: beforeDelay(lt.arrive.getTime(), lt.arriveLocal, lt.arriveWas), hotel: info.stayHotel?.id })
+    : null;
   const lines = [
     `✈️ ${code ? `${code} ` : ''}${from} → ${to}${when ? `, ${when}` : ''}`,
     lt.cancelled ? 'This flight is cancelled.' : dep ? `Leaves ${dep}${late}${term}${gate}.` : '',
     !lt.cancelled && arr ? `Lands ${arr} ${to} time.` : '',
     info.stayHotel ? `Staying at ${info.stayHotel.name}.` : '',
-    code ? `Follow it live: https://www.flightradar24.com/data/flights/${code.replace(/\s+/g, '').toLowerCase()}` : '',
+    link ? `${t('Follow it live')}: ${link}` : '',
   ];
   return lines.filter(Boolean).join('\n');
 }

@@ -22,6 +22,27 @@ export interface WidgetPassport {
   /** the airports in the order flown, up to 8 (LHR, BKK, DPS) */
   route: string[];
 }
+/** 1.7.0 Window seat widget: the side to sit on for the next flight and what goes past (lib/windowSeat.ts) */
+export interface WidgetWindowSeat {
+  /** "JL 114" */
+  flight: string;
+  airlineLogoKey?: string;
+  from: string;
+  to: string;
+  /** the landing country's photo behind it */
+  regionKey?: string;
+  side: 'left' | 'right';
+  /** "Sit on the left", in the app's language */
+  title: string;
+  /** "Left" */
+  short: string;
+  /** "Your seat 14A is on this side." or "Window seats are A." */
+  seat?: string;
+  see: { kind: 'sunset' | 'sunrise' | 'sight'; name: string; time: string }[];
+  arrMs: number;
+  carrier: string;
+  date: string;
+}
 export interface WidgetPriceWatch {
   hotelId: string;
   hotelName: string;
@@ -77,6 +98,45 @@ export async function passportFor(homeZone: string): Promise<WidgetPassport | nu
     laps: Math.round((miles / EARTH_MI) * 10) / 10,
     route: route.slice(0, 8),
   };
+}
+
+/** the next flight (of your own; else none) that has something to see from the window */
+export async function windowSeatFor(homeZone: string): Promise<WidgetWindowSeat | null> {
+  if (!atLeastVersion(1, 7, 0)) return null;
+  const fs = require('../components/FlightsScreen') as typeof import('../components/FlightsScreen');
+  const { pickForFlight, sightName, sightTime } = require('./flightWindow') as typeof import('./flightWindow');
+  const { seatSide, windowLetter } = require('./windowSeat') as typeof import('./windowSeat');
+  const { flightLogoKeys } = require('./aircraft') as typeof import('./aircraft');
+  const { AIRLINE_LOGO_ASSETS } = require('./airlineLogoAssets') as typeof import('./airlineLogoAssets');
+  const { airportRegionKey } = require('./flightBoardWidget') as typeof import('./flightBoardWidget');
+  const { t } = require('./i18n') as typeof import('./i18n');
+  const now = Date.now();
+  const next = (await fs.loadAllFlights(homeZone)).filter((f) => !f.who && !f.demo && f.arr > now && !(f as { noTimes?: boolean }).noTimes).sort((a, b) => a.dep - b.dep).slice(0, 6);
+  for (const f of next) {
+    const from = f.leg.fromCode?.toUpperCase();
+    const to = f.leg.toCode?.toUpperCase();
+    const pick = pickForFlight(from, to, f.dep, f.arr);
+    if (!pick || !from || !to) continue;
+    const left = pick.side === 'left';
+    const mine = seatSide(f.leg.seat, f.leg.aircraft);
+    const letter = windowLetter(pick.side, f.leg.aircraft);
+    const carrier = (f.leg.carrier || '').toUpperCase();
+    return {
+      flight: carrier.replace(/^([A-Z0-9]{2})\s?(\d)/, '$1 $2'),
+      airlineLogoKey: carrier ? flightLogoKeys(carrier, null, (c) => !!AIRLINE_LOGO_ASSETS[c]).airlineLogoKey : undefined,
+      from, to,
+      regionKey: airportRegionKey(to),
+      side: pick.side,
+      title: left ? t('Sit on the left') : t('Sit on the right'),
+      short: left ? t('Left') : t('Right'),
+      seat: mine ? (mine === pick.side ? t('Your seat {seat} is on this side.', { seat: f.leg.seat! }) : t('Your seat {seat} is on the other side.', { seat: f.leg.seat! })) : letter ? t('Window seats are {letter}.', { letter }) : undefined,
+      see: pick.see.slice(0, 3).map((x) => ({ kind: x.kind, name: sightName(x), time: sightTime(x, { dep: f.dep, arr: f.arr, fromCode: from, toCode: to }) })),
+      arrMs: f.arr,
+      carrier: carrier.replace(/\s/g, ''),
+      date: f.leg.date || '',
+    };
+  }
+  return null;
 }
 
 /**

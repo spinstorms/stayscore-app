@@ -1,3 +1,4 @@
+import { liveFlightAllowed } from './flightPlus';
 import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 import { isDemoFlight } from './demoTrip';
@@ -176,6 +177,12 @@ export function manualDelayOf(carrier?: string, date?: string): number {
   return flight && date && manual ? manual[`${flight}|${date}`]?.min ?? 0 : 0;
 }
 
+/** how lib/flightPlus.ts names a flight: "BA117|2026-12-27" */
+export function flightPlusKey(carrier?: string, date?: string): string | null {
+  const flight = normaliseFlightNumber(carrier);
+  return flight && date ? `${flight}|${date}` : null;
+}
+
 async function fetchLiveFlightRaw(carrier: string | undefined, date: string | undefined, depart: Date | undefined, arrive?: Date): Promise<LiveFlight | null> {
   const flight = normaliseFlightNumber(carrier);
   if (!flight || !date || !depart) return null;
@@ -185,6 +192,8 @@ async function fetchLiveFlightRaw(carrier: string | undefined, date: string | un
   const cache = await load();
   const key = `${flight}|${date}`;
   if (toGo > 8 * HOUR) return null;
+  // the paywall, OFF for now (lib/flightPlus.ts): a locked flight keeps its timetable and anything already known
+  if (!(await liveFlightAllowed(key))) return cache[key]?.data ?? null;
   // Looks per flight, matching the server (Oliver 11/13 Dec): A 8 h-2 h, B 2 h-90 min, C 90-45 min (the gate), G last 45 min,
   // D 15-90 min after the timetable departure (took off, new landing time). Outside those, keep the last answer.
   const MIN = 60_000;

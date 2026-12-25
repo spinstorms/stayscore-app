@@ -1,0 +1,8 @@
+Follow it live
+Síguelo en directo|Acompanhe ao vivo|Suis-le en direct|Live verfolgen|Seguilo in diretta|تابعها مباشرة|ライブで追う|Ikuti langsung|زنده دنبال کن|实时关注|실시간으로 보기
+This flight has already landed.
+Este vuelo ya ha aterrizado.|Este voo já pousou.|Ce vol a déjà atterri.|Dieser Flug ist schon gelandet.|Questo volo è già atterrato.|هبطت هذه الرحلة بالفعل.|この便はすでに到着しています。|Penerbangan ini sudah mendarat.|این پرواز قبلاً فرود آمده است.|该航班已经降落。|이 항공편은 이미 착륙했습니다.
+This link is missing part of the flight.
+A este enlace le falta parte del vuelo.|Falta parte do voo neste link.|Il manque une partie du vol dans ce lien.|In diesem Link fehlt ein Teil des Flugs.|A questo link manca una parte del volo.|ينقص هذا الرابط جزء من بيانات الرحلة.|このリンクにはフライト情報の一部がありません。|Tautan ini kehilangan sebagian data penerbangan.|بخشی از اطلاعات پرواز در این پیوند نیست.|此链接缺少部分航班信息。|이 링크에 항공편 정보 일부가 빠져 있습니다.
+Ask for it to be sent again.
+Pide que te lo envíen otra vez.|Peça para enviarem de novo.|Demande qu'on te le renvoie.|Bitte um einen neuen Link.|Chiedi di inviarlo di nuovo.|اطلب إرساله مرة أخرى.|もう一度送ってもらってください。|Minta dikirim ulang.|بخواه دوباره آن را بفرستند.|请对方重新发送。|다시 보내 달라고 하세요.

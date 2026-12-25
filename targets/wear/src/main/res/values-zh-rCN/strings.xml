@@ -233,6 +233,9 @@
     <string name="label_compare_map">对比地图</string>
     <string name="label_head_to_head">正面对决</string>
     <string name="label_passport">护照</string>
+    <string name="label_window_seat">靠窗座位</string>
+    <string name="sit_left">坐在左侧</string>
+    <string name="side_left">左侧</string>
     <string name="label_price_watch">价格关注</string>
     <string name="label_packing">打包</string>
     <string name="label_tonight">今晚入住</string>

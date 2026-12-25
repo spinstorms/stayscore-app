@@ -233,6 +233,9 @@
     <string name="label_compare_map">Comparison map</string>
     <string name="label_head_to_head">Head to head</string>
     <string name="label_passport">Passport</string>
+    <string name="label_window_seat">Window seat</string>
+    <string name="sit_left">Sit on the left</string>
+    <string name="side_left">Left</string>
     <string name="label_price_watch">Price watch</string>
     <string name="label_packing">Packing</string>
     <string name="label_tonight">Tonight\'s stay</string>

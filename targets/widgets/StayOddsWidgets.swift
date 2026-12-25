@@ -3673,6 +3673,213 @@ struct PassportWidget: Widget {
   }
 }
 
+// MARK: Window seat: which side of the plane to sit on, and what goes past (1.7.0)
+
+struct WindowSeatEntry: TimelineEntry {
+  let date: Date
+  let seat: WidgetWindowSeat?
+}
+
+struct WindowSeatProvider: TimelineProvider {
+  func placeholder(in context: Context) -> WindowSeatEntry { WindowSeatEntry(date: Date(), seat: .sample) }
+  func getSnapshot(in context: Context, completion: @escaping (WindowSeatEntry) -> Void) {
+    completion(WindowSeatEntry(date: Date(), seat: SnapshotStore.loadIfSynced()?.windowSeat ?? (context.isPreview ? .sample : nil)))
+  }
+  func getTimeline(in context: Context, completion: @escaping (Timeline<WindowSeatEntry>) -> Void) {
+    let w = SnapshotStore.loadIfSynced()?.windowSeat
+    let now = Date()
+    // gone once that flight has landed
+    var entries = [WindowSeatEntry(date: now, seat: w.flatMap { $0.arrive > now ? $0 : nil })]
+    if let w, w.arrive > now { entries.append(WindowSeatEntry(date: w.arrive, seat: nil)) }
+    completion(Timeline(entries: entries, policy: .after(now.addingTimeInterval(6 * 3600))))
+  }
+}
+
+/// A plane window with that view in it (as in the app, components/flights/WindowSeat.tsx): drawn, so no picture to load
+private struct PlaneWindow: View {
+  let kind: String
+  let width: CGFloat
+  @Environment(\.widgetRenderingMode) private var mode
+
+  var body: some View {
+    let h = width * 1.36, inner = width * 0.81
+    ZStack {
+      RoundedRectangle(cornerRadius: width * 0.45, style: .continuous).fill(Color(red: 0.914, green: 0.902, blue: 0.882).opacity(mode == .fullColor ? 1 : 0.35))
+      view(inner, h - (width - inner))
+        .frame(width: inner, height: h - (width - inner))
+        .clipShape(RoundedRectangle(cornerRadius: width * 0.36, style: .continuous))
+    }
+    .frame(width: width, height: h)
+    .accessibilityHidden(true)
+  }
+
+  private var sky: [Gradient.Stop] {
+    switch kind {
+    case "sunset": return [.init(color: Color(red: 0.169, green: 0.227, blue: 0.549), location: 0), .init(color: Color(red: 0.761, green: 0.271, blue: 0.420), location: 0.48), .init(color: Color(red: 1, green: 0.604, blue: 0.239), location: 0.78), .init(color: Color(red: 1, green: 0.788, blue: 0.443), location: 1)]
+    case "sunrise": return [.init(color: Color(red: 0.243, green: 0.420, blue: 0.722), location: 0), .init(color: Color(red: 0.949, green: 0.643, blue: 0.545), location: 0.55), .init(color: Color(red: 1, green: 0.878, blue: 0.604), location: 1)]
+    default: return [.init(color: Color(red: 0.184, green: 0.498, blue: 0.839), location: 0), .init(color: Color(red: 0.663, green: 0.847, blue: 0.969), location: 1)]
+    }
+  }
+
+  private func view(_ w: CGFloat, _ h: CGFloat) -> some View {
+    ZStack(alignment: .bottom) {
+      LinearGradient(stops: sky, startPoint: .top, endPoint: .bottom)
+      if kind == "sight" {
+        Peak().fill(Color(red: 0.208, green: 0.314, blue: 0.431)).frame(width: w * 1.25, height: h * 0.56)
+        Peak().fill(.white).frame(width: w * 1.25 * 0.32, height: h * 0.56 * 0.32).offset(y: -h * 0.56 * 0.68)
+      } else {
+        Circle().fill(Color(red: 1, green: 0.949, blue: 0.769)).frame(width: w * 0.44, height: w * 0.44).offset(y: -h * 0.17)
+      }
+      Rectangle().fill(.white.opacity(0.45)).frame(height: h * 0.12)
+    }
+  }
+
+  private struct Peak: Shape {
+    func path(in r: CGRect) -> Path {
+      Path { p in
+        p.move(to: CGPoint(x: r.midX, y: r.minY))
+        p.addLine(to: CGPoint(x: r.maxX, y: r.maxY))
+        p.addLine(to: CGPoint(x: r.minX, y: r.maxY))
+        p.closeSubpath()
+      }
+    }
+  }
+}
+
+struct WindowSeatView: View {
+  @Environment(\.widgetFamily) var family
+  let entry: WindowSeatEntry
+
+  var body: some View {
+    Group {
+      if let w = entry.seat, let first = w.see.first {
+        switch family {
+        case .accessoryRectangular: lockRect(w, first)
+        case .accessoryInline: FitInline("\(w.short): \(first.name)", symbol: symbol(first))
+        case .accessoryCircular: lockCircle(w, first)
+        case .systemMedium: medium(w, first)
+        default: small(w, first)
+        }
+      } else {
+        ExtrasEmpty(family: family, symbol: "airplane", title: "The best window seat",
+                    line: "Add a flight to see which side to sit on.", short: "Add a flight to see which side", inline: "Add a flight")
+      }
+    }
+    .containerBackground(for: .widget) {
+      if Extras.isAccessory(family) {
+        AccessoryWidgetBackground()
+      } else {
+        PhotoBackdrop(imageKey: nil, regionKey: entry.seat?.regionKey ?? "iceland", topOpacity: 0.5, bottomOpacity: 0.88)
+      }
+    }
+    .widgetURL(link)
+  }
+
+  private var link: URL? {
+    var c = URLComponents(string: "stayodds://flights")
+    if let w = entry.seat, let f = w.carrier, let d = w.date, !f.isEmpty, !d.isEmpty { c?.queryItems = [.init(name: "carrier", value: f), .init(name: "date", value: d)] }
+    return c?.url
+  }
+
+  private func symbol(_ s: WidgetWindowSeat.Sight) -> String {
+    s.kind == "sunset" ? "sunset.fill" : s.kind == "sunrise" ? "sunrise.fill" : "mountain.2.fill"
+  }
+
+  private func small(_ w: WidgetWindowSeat, _ first: WidgetWindowSeat.Sight) -> some View {
+    VStack(alignment: .leading, spacing: 2) {
+      HStack(alignment: .top, spacing: 6) {
+        PlaneWindow(kind: first.kind, width: 42)
+        Spacer(minLength: 0)
+        VStack(alignment: .trailing, spacing: 5) {
+          FlightLogoStrip(airlineKey: w.airlineLogoKey, aircraftKey: nil, aircraft: nil, height: 14)
+          Fit(w.flight, 13, .heavy, align: .trailing).foregroundStyle(.white.opacity(0.9))
+        }
+      }
+      Spacer(minLength: 2)
+      Fit(w.title, 18, .black, lines: 2, least: 0.75).foregroundStyle(.white)
+      Fit(first.name, 14, .heavy, least: 0.75).foregroundStyle(Brand.apricot)
+      if !first.time.isEmpty { Fit(first.time, 12, .bold).foregroundStyle(.white.opacity(0.85)) }
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .padding(14)
+    .cplusPanel()
+  }
+
+  private func medium(_ w: WidgetWindowSeat, _ first: WidgetWindowSeat.Sight) -> some View {
+    HStack(spacing: 14) {
+      PlaneWindow(kind: first.kind, width: 78)
+      VStack(alignment: .leading, spacing: 3) {
+        HStack(spacing: 8) {
+          Fit("\(w.flight)  \(w.from) to \(w.to)", 13, .heavy, least: 0.85).foregroundStyle(.white.opacity(0.9))
+          Spacer(minLength: 0)
+          FlightLogoStrip(airlineKey: w.airlineLogoKey, aircraftKey: nil, aircraft: nil, height: 15)
+        }
+        Spacer(minLength: 0)
+        Fit(w.title, 22, .black, least: 0.75).foregroundStyle(.white)
+        ViewThatFits(in: .vertical) {
+          ForEach((1...max(1, w.see.count)).reversed(), id: \.self) { n in rows(Array(w.see.prefix(n))) }
+        }
+        Spacer(minLength: 0)
+        if let s = w.seat { Fit(s, 12, .bold, lines: 2).foregroundStyle(.white.opacity(0.85)) }
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+    }
+    .padding(14)
+    .cplusPanel()
+  }
+
+  private func rows(_ list: [WidgetWindowSeat.Sight]) -> some View {
+    VStack(alignment: .leading, spacing: 2) {
+      ForEach(Array(list.enumerated()), id: \.offset) { _, x in
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+          Fit(x.name, 15, .heavy, least: 0.75).foregroundStyle(Brand.apricot)
+          if !x.time.isEmpty { Text(x.time).font(.system(size: 13, weight: .bold)).foregroundStyle(.white.opacity(0.9)).fixedSize() }
+        }
+      }
+    }
+  }
+
+  private func lockRect(_ w: WidgetWindowSeat, _ first: WidgetWindowSeat.Sight) -> some View {
+    VStack(alignment: .leading, spacing: 1) {
+      HStack(spacing: 5) {
+        Image(systemName: symbol(first)).font(.system(size: 13, weight: .black))
+        Fit(w.title, 14, .black, least: 0.75)
+      }
+      Fit(first.name, 13, .semibold, least: 0.8)
+      Fit(first.time.isEmpty ? w.flight : first.time, 12, .semibold).foregroundStyle(.secondary)
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+  }
+
+  private func lockCircle(_ w: WidgetWindowSeat, _ first: WidgetWindowSeat.Sight) -> some View {
+    VStack(spacing: 1) {
+      Image(systemName: symbol(first)).font(.system(size: 17, weight: .bold))
+      HStack(spacing: 2) {
+        if w.side == "left" { Image(systemName: "arrow.left") }
+        Text(w.side == "left" ? "L" : "R")
+        if w.side != "left" { Image(systemName: "arrow.right") }
+      }
+      .font(.system(size: 12, weight: .black))
+    }
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel("\(w.title), \(first.name)")
+  }
+}
+
+struct WindowSeatWidget: Widget {
+  let kind = "WindowSeatWidget"
+  var body: some WidgetConfiguration {
+    StaticConfiguration(kind: kind, provider: WindowSeatProvider()) { entry in
+      WindowSeatView(entry: entry)
+    }
+    .configurationDisplayName("Window seat")
+    .description("See which side of the plane to sit on for the sunset and the sights on your next flight.")
+    .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular, .accessoryInline, .accessoryCircular])
+    .containerBackgroundRemovable(false)
+    .contentMarginsDisabled()
+  }
+}
+
 // MARK: Price watch: the watched or booked stay's price now
 
 struct PriceWatchEntry: TimelineEntry {
@@ -4287,6 +4494,7 @@ struct StayOddsWidgetBundle: WidgetBundle {
     FlightBoardWidgetAuto()
     TripWeatherWidget()
     PassportWidget()
+    WindowSeatWidget()
     PriceWatchWidget()
     PackingWidget()
     TopPickWidget()

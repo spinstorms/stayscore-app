@@ -233,6 +233,9 @@
     <string name="label_compare_map">Vergleichskarte</string>
     <string name="label_head_to_head">Direktvergleich</string>
     <string name="label_passport">Reisepass</string>
+    <string name="label_window_seat">Fensterplatz</string>
+    <string name="sit_left">Links sitzen</string>
+    <string name="side_left">Links</string>
     <string name="label_price_watch">Preisalarm</string>
     <string name="label_packing">Packliste</string>
     <string name="label_tonight">Heute Nacht</string>

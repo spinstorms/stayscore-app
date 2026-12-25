@@ -233,6 +233,9 @@
     <string name="label_compare_map">비교 지도</string>
     <string name="label_head_to_head">맞대결</string>
     <string name="label_passport">여권</string>
+    <string name="label_window_seat">창가 좌석</string>
+    <string name="sit_left">왼쪽에 앉으세요</string>
+    <string name="side_left">왼쪽</string>
     <string name="label_price_watch">가격 추적</string>
     <string name="label_packing">짐 챙기기</string>
     <string name="label_tonight">오늘 밤 숙박</string>

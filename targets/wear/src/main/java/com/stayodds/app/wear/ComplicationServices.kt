@@ -277,6 +277,23 @@ class PassportComplicationService : StayComplication() {
     }
 }
 
+/** 13. Window seat: which side of the plane to sit on for the next flight, and what goes past */
+class WindowSeatComplicationService : StayComplication() {
+    override fun page(snap: Snapshot?, now: Long) = "flights"
+    override fun sample(now: Long) = spec(Samples.snapshot(now), now)
+    override fun spec(snap: Snapshot?, now: Long): Spec {
+        val w = snap?.windowSeat?.takeIf { it.arrMs > now }
+            ?: return Spec(plain("-"), null, plain(if (snap == null) NOT_SYNCED else t(R.string.add_a_flight)), plain(FitWords.within(t(R.string.label_window_seat), FitWords.TITLE) ?: t(R.string.label_window_seat)), t(R.string.label_window_seat), R.drawable.ic_mountain)
+        val name = FitWords.within(w.sight, FitWords.LINE) ?: w.sight
+        return Spec(
+            short = plain(FitWords.within(w.short, 7) ?: w.short), shortTitle = null,
+            long = plain(if (w.time.isNotBlank() && name.length + w.time.length + 3 <= FitWords.LINE) "$name · ${w.time}" else name),
+            longTitle = plain(FitWords.within(w.title, FitWords.TITLE) ?: w.title),
+            description = "${w.flight}. ${w.title}: ${w.sight} ${w.time}", icon = if (w.kind == "sight") R.drawable.ic_mountain else R.drawable.ic_sunrise,
+        )
+    }
+}
+
 /** 11. Price watch: what your watched or booked stay costs now, and what you've saved */
 class PriceWatchComplicationService : StayComplication() {
     override fun page(snap: Snapshot?, now: Long) = "shortlist"

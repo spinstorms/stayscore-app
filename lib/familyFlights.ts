@@ -79,7 +79,7 @@ export function parseFlightDate(text: string): string | null {
  * Adds a flight for someone: looks up the route and usual times from the flight number. Returns the flight, or why it
  * couldn't be added.
  */
-export async function addFamilyFlight(input: { who: string; flight: string; date: string; /** "14:05", when the lookup doesn't know the times */ time?: string }): Promise<{ ok: true; flight: FamilyFlight } | { ok: false; reason: string }> {
+export async function addFamilyFlight(input: { who: string; flight: string; date: string; /** "14:05", when the lookup doesn't know the times */ time?: string; /** a shared link already has the route and the times, so nothing is looked up */ known?: { from: string; to: string; departTime: string; arriveTime: string } }): Promise<{ ok: true; flight: FamilyFlight } | { ok: false; reason: string }> {
   const who = input.who.trim();
   const flight = normaliseFlightNumber(input.flight);
   const date = parseFlightDate(input.date);
@@ -88,8 +88,9 @@ export async function addFamilyFlight(input: { who: string; flight: string; date
   if (!date) return { ok: false, reason: 'Add the date they fly, like 20 Dec.' };
   const tm = /^(\d{1,2})[:.]?(\d{2})$/.exec((input.time || '').trim());
   const typedTime = tm && +tm[1] < 24 && +tm[2] < 60 ? `${tm[1].padStart(2, '0')}:${tm[2]}` : undefined;
-  const sch = await fetchFlightSchedule(flight, date).catch(() => null);
-  const route = sch?.fromCode && sch?.toCode ? null : await lookupFlightRoute(flight).catch(() => null);
+  const k = input.known;
+  const sch = k ? null : await fetchFlightSchedule(flight, date).catch(() => null);
+  const route = k ? { fromCode: k.from, toCode: k.to } : sch?.fromCode && sch?.toCode ? null : await lookupFlightRoute(flight).catch(() => null);
   const fromCode = sch?.fromCode || route?.fromCode;
   const toCode = sch?.toCode || route?.toCode;
   if (!fromCode || !toCode) return { ok: false, reason: `We couldn't find ${flight}. Check the number, or try again with a connection.` };
@@ -103,8 +104,8 @@ export async function addFamilyFlight(input: { who: string; flight: string; date
     fromCode: fromCode.toUpperCase(),
     toCode: toCode.toUpperCase(),
     // only that date's own timetable, never another day's times
-    departTime: typedTime || (sch?.day === 'matched' ? sch.departTime : null) || undefined,
-    arriveTime: typedTime ? undefined : (sch?.day === 'matched' ? sch.arriveTime : null) || undefined,
+    departTime: k?.departTime || typedTime || (sch?.day === 'matched' ? sch.departTime : null) || undefined,
+    arriveTime: k ? k.arriveTime : typedTime ? undefined : (sch?.day === 'matched' ? sch.arriveTime : null) || undefined,
     aircraft: sch?.aircraft || undefined,
   };
   if (!f.arriveTime) {

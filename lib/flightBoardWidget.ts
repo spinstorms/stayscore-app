@@ -75,6 +75,7 @@ const addClock = (hhmm?: string, min = 0) => {
   const total = (((Number(m[1]) * 60 + Number(m[2]) + min) % 1440) + 1440) % 1440;
   return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
 };
+export const airportRegionKey = (airport?: string) => region(airport);
 const region = (airport?: string) => {
   const ap = airportByCode(airport);
   const rk = ap ? regionalKeyNear(ap.lat, ap.lng) : null;

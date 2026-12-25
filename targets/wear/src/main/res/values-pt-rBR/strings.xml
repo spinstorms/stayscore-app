@@ -233,6 +233,9 @@
     <string name="label_compare_map">Mapa comparativo</string>
     <string name="label_head_to_head">Frente a frente</string>
     <string name="label_passport">Passaporte</string>
+    <string name="label_window_seat">Assento na janela</string>
+    <string name="sit_left">Sente-se à esquerda</string>
+    <string name="side_left">Esq.</string>
     <string name="label_price_watch">Alerta de preço</string>
     <string name="label_packing">Mala</string>
     <string name="label_tonight">Estadia de hoje</string>

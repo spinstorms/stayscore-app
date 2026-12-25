@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 1.7.0 Window seat widget: which side to sit on for the next flight and what goes past, with a drawn plane window. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@+id/ws_root"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="@drawable/stayodds_widget_bg"
+  android:clipToOutline="true">
+
+  <ImageView android:id="@+id/widget_bg_art" android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="" android:scaleType="centerCrop" android:src="@drawable/widget_neutral" />
+  <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="" android:scaleType="fitXY" android:src="@drawable/stayodds_board_shade" />
+
+  <LinearLayout android:id="@+id/widget_body" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center_vertical" android:orientation="horizontal" android:padding="14dp">
+    <ImageView android:id="@+id/ws_pane" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="14dp" android:layout_marginBottom="4dp" android:adjustViewBounds="true" android:contentDescription="" android:src="@drawable/stayodds_window_preview" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+      <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+        <TextView android:id="@+id/ws_flight" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:ellipsize="end" android:fontFamily="sans-serif-black" android:maxLines="1" android:text="JL 114  ITM to HND" android:textColor="#E6FFFFFF" android:textSize="12sp" />
+        <ImageView android:id="@+id/ws_logo" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:contentDescription="" android:visibility="gone" />
+      </LinearLayout>
+      <TextView android:id="@+id/ws_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:fontFamily="sans-serif-black" android:includeFontPadding="false" android:maxLines="2" android:text="Sit on the left" android:textColor="#FFFFFF" android:textSize="21sp" />
+      <TextView android:id="@+id/ws_first" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:fontFamily="sans-serif-black" android:maxLines="2" android:text="Mount Fuji" android:textColor="#FFC45C" android:textSize="15sp" />
+      <TextView android:id="@+id/ws_time" android:layout_width="match_parent" android:layout_height="wrap_content" android:fontFamily="sans-serif-medium" android:maxLines="1" android:text="15:52 HND" android:textColor="#E6FFFFFF" android:textSize="13sp" />
+      <TextView android:id="@+id/ws_more" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:fontFamily="sans-serif-medium" android:maxLines="1" android:textColor="#E6FFFFFF" android:textSize="13sp" android:visibility="gone" />
+      <TextView android:id="@+id/ws_seat" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:fontFamily="sans-serif-medium" android:maxLines="2" android:text="Window seats are A." android:textColor="#CCFFFFFF" android:textSize="12sp" />
+    </LinearLayout>
+  </LinearLayout>
+</FrameLayout>

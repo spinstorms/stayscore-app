@@ -1,13 +1,13 @@
 # StayOdds: every feature waiting for the next build
 
-Made by `scripts/features-list.py` on 24 Dec 2026, 16:45 UTC from `scripts/verify-next-build.py`.
+Made by `scripts/features-list.py` on 25 Dec 2026, 03:00 UTC from `scripts/verify-next-build.py`.
 ✓ = the code is in this repo (checked now). Nothing here is built until Oliver says go; run the check before any build.
 Already built? = checked against the code of the latest builds (iPhone 1.3.9 on the App Store, Android 1.3.9 (20) in closed testing, both from 17f8b2f). Items marked ✓ there are in people's hands already and must not be redone; only **new** items (and any ✗) are for the next build.
 Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.md under the same number.
 
-**223 of 223 ready**
+**231 of 231 ready**
 
-## For the next build (90)
+## For the next build (98)
 
 - **N136** ✓ code written · iPhone: Live Activity header with no flight number saved shows just the route ("KEF → LHR"), not "· KEF → LHR" (Oliver 13 Dec, BA803 home from Reykjavik)
 - **N137** ✓ code written · iPhone: Live Activity push-to-start (iOS 17.2+): the flight card appears on the Lock Screen by itself on the travel day without opening StayOdds, like Flighty. The app sends its pushToStartToken to Supabase (live-activity-push stores it per device); a scheduled run sends an ActivityKit "start" push about 12 h before departure (and a fresh one for the second half of flights over Apple's 8 h limit), then the normal update pushes take over. Oliver 13 Dec: next build, not urgent
@@ -99,6 +99,14 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 - **N223** ✓ code written · Both: Wear OS build: debug symbols stay switched on (as on the phone build), and the bundle is checked for a symbols folder before upload. Note: up to 1.6.7 Play still warns, because the watch's only native file is Google's own ready-made androidx.graphics.path library, which comes with its symbols already removed
 - **N224** ✓ code written · Both: Wear OS 1.6.8, the points left open in 1.6.7: tiles have a black background with the hotel photo as a picture above the words (WO-V13); the watch offers to get StayOdds on the phone when it is missing there (WO-P5; the phone app names itself in wear.xml); coming back to the app keeps the screen you left (WO-V5); ring, goal and photo complications are never blank; a price is never over 7 characters; a 12-hour time from the phone shows as 24-hour; every tile has its icon and a line saying what it shows, in 12 languages
 - **N225** ✓ code written · Both: Wear OS 1.6.9: every tile is black with the hotel photo in its own rounded box (Stay, Taxi card, Trip), and the Compare tile shows its map in a box with both name plates inside it; tile and complication names in the watch's own lists are short enough to show whole (no repeated app name, 16 characters or fewer in 12 languages); action buttons keep their label on one line; three German words no longer split in two at the largest text size
+- **N226** ✓ code written · iPhone + Android: Scan a boarding pass with the camera or from a screenshot: flight, date, seat and booking reference fill in by themselves (iPhone and Android; read on the phone, nothing sent)
+- **N227** ✓ code written · iPhone: Past trips from photos: finds past hotel stays from where photos were taken, on the phone only
+- **N228** ✓ code written · iPhone: Shared flight page: a shared flight opens stayodds.com/flight, the iPhone App Clip and the Android app
+- **N229** ✓ code written · Both: 142 landmark photos for the country pages are built into the app (no download, work offline)
+- **N230** ✓ code written · iPhone + Android: Live flight tracking can be sold later (StoreKit and Google Play subscriptions): switched off, everything free; when on, 2 flights stay free and timetable, countdown, scanning and own delays always stay free
+- **N231** ✓ code written · iPhone + Android: Window seat widget: which side to sit on for the sunset or a sight like Mount Fuji (iPhone Home and Lock Screen, Apple Watch, Android, Wear OS)
+- **N232** ✓ code written · iPhone: App icons people can swap between in Settings: 12, themed on destinations (Maldives, Bali, Bangkok, Bora Bora, Iceland, London, New York, Mount Fuji...)
+- **N233** ✓ code written · Both: Open a Flighty or other flight history file (CSV) straight into StayOdds from Files or the share sheet
 
 ## Every item, with what is already built
 
@@ -327,6 +335,14 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N223 | Wear OS build: debug symbols stay switched on (as on the phone build), and the bundle is checked for a symbols folder before upload. Note: up to 1.6.7 Play still warns, because the watch's only native file is Google's own ready-made androidx.graphics.path library, which comes with its symbols already removed | Both | ✓ | **new** |
 | N224 | Wear OS 1.6.8, the points left open in 1.6.7: tiles have a black background with the hotel photo as a picture above the words (WO-V13); the watch offers to get StayOdds on the phone when it is missing there (WO-P5; the phone app names itself in wear.xml); coming back to the app keeps the screen you left (WO-V5); ring, goal and photo complications are never blank; a price is never over 7 characters; a 12-hour time from the phone shows as 24-hour; every tile has its icon and a line saying what it shows, in 12 languages | Both | ✓ | **new** |
 | N225 | Wear OS 1.6.9: every tile is black with the hotel photo in its own rounded box (Stay, Taxi card, Trip), and the Compare tile shows its map in a box with both name plates inside it; tile and complication names in the watch's own lists are short enough to show whole (no repeated app name, 16 characters or fewer in 12 languages); action buttons keep their label on one line; three German words no longer split in two at the largest text size | Both | ✓ | **new** |
+| N226 | Scan a boarding pass with the camera or from a screenshot: flight, date, seat and booking reference fill in by themselves (iPhone and Android; read on the phone, nothing sent) | iPhone + Android | ✓ | **new** |
+| N227 | Past trips from photos: finds past hotel stays from where photos were taken, on the phone only | iPhone | ✓ | **new** |
+| N228 | Shared flight page: a shared flight opens stayodds.com/flight, the iPhone App Clip and the Android app | iPhone | ✓ | **new** |
+| N229 | 142 landmark photos for the country pages are built into the app (no download, work offline) | Both | ✓ | **new** |
+| N230 | Live flight tracking can be sold later (StoreKit and Google Play subscriptions): switched off, everything free; when on, 2 flights stay free and timetable, countdown, scanning and own delays always stay free | iPhone + Android | ✓ | **new** |
+| N231 | Window seat widget: which side to sit on for the sunset or a sight like Mount Fuji (iPhone Home and Lock Screen, Apple Watch, Android, Wear OS) | iPhone + Android | ✓ | **new** |
+| N232 | App icons people can swap between in Settings: 12, themed on destinations (Maldives, Bali, Bangkok, Bora Bora, Iceland, London, New York, Mount Fuji...) | iPhone | ✓ | **new** |
+| N233 | Open a Flighty or other flight history file (CSV) straight into StayOdds from Files or the share sheet | Both | ✓ | **new** |
 
 ## Already on phones by update (switch fully on with the build where noted)
 

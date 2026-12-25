@@ -2,7 +2,7 @@
   "expo": {
     "name": "StayOdds",
     "slug": "stayodds",
-    "version": "1.6.9",
+    "version": "1.7.0",
     "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "stayodds",
@@ -56,6 +56,14 @@
               "public.png",
               "public.jpeg",
               "public.heic"
+            ]
+          },
+          {
+            "CFBundleTypeName": "Flight history",
+            "CFBundleTypeRole": "Viewer",
+            "LSHandlerRank": "Alternate",
+            "LSItemContentTypes": [
+              "public.comma-separated-values-text"
             ]
           }
         ],
@@ -123,6 +131,11 @@
               "scheme": "https",
               "host": "stayodds.com",
               "pathPrefix": "/stayodds/"
+            },
+            {
+              "scheme": "https",
+              "host": "stayodds.com",
+              "pathPrefix": "/flight"
             }
           ],
           "category": [
@@ -150,6 +163,8 @@
       "expo-sharing",
       "expo-maps",
       "./plugins/withExpoMapsIconSize",
+      "./plugins/withCountryPhotos",
+      "./plugins/withAppIcons",
       "./plugins/withExpoImageSafeLayout",
       "./plugins/withStayOddsExtensions",
       "./plugins/withStayOddsWakeAlarm",

@@ -233,6 +233,9 @@
     <string name="label_compare_map">Carte comparée</string>
     <string name="label_head_to_head">Face-à-face</string>
     <string name="label_passport">Passeport</string>
+    <string name="label_window_seat">Place hublot</string>
+    <string name="sit_left">Asseyez-vous à gauche</string>
+    <string name="side_left">Gauche</string>
     <string name="label_price_watch">Suivi des prix</string>
     <string name="label_packing">Valise</string>
     <string name="label_tonight">Ce soir</string>

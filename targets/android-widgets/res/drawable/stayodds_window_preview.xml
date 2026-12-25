@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- the plane window as the widget picker shows it; the widget draws its own (WindowSeatWidgetProvider.pane) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="66dp" android:height="90dp" android:viewportWidth="66" android:viewportHeight="90">
+  <path android:fillColor="#E9E6E1" android:pathData="M30,0h6a30,30 0 0 1 30,30v30a30,30 0 0 1 -30,30h-6a30,30 0 0 1 -30,-30v-30a30,30 0 0 1 30,-30z" />
+  <path android:fillColor="#5FA5E0" android:pathData="M30,6h6a24,24 0 0 1 24,24v30a24,24 0 0 1 -24,24h-6a24,24 0 0 1 -24,-24v-30a24,24 0 0 1 24,-24z" />
+  <path android:fillColor="#35506E" android:pathData="M33,40L56,74a24,24 0 0 1 -20,10h-6a24,24 0 0 1 -20,-10z" />
+  <path android:fillColor="#FFFFFF" android:pathData="M33,40l8,12h-16z" />
+</vector>

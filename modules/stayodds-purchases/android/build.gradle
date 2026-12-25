@@ -1,0 +1,20 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'com.stayodds.purchases'
+version = '1.0.0'
+
+android {
+  namespace 'com.stayodds.purchases'
+  defaultConfig {
+    versionCode 1
+    versionName '1.0.0'
+  }
+}
+
+dependencies {
+  // Google Play subscriptions; nothing runs until the paywall is switched on (lib/flightPlus.ts)
+  implementation 'com.android.billingclient:billing:9.2.1'
+}

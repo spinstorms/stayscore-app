@@ -1,0 +1,10 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["StayOddsPurchasesModule"],
+    "podspecPath": "StayOddsPurchases.podspec"
+  },
+  "android": {
+    "modules": ["com.stayodds.purchases.StayOddsPurchasesModule"]
+  }
+}

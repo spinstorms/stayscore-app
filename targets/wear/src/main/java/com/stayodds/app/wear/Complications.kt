@@ -215,6 +215,7 @@ val COMPLICATION_SERVICES = listOf(
     FlightBoardComplicationService::class.java,
     CompareComplicationService::class.java,
     PassportComplicationService::class.java,
+    WindowSeatComplicationService::class.java,
     PriceWatchComplicationService::class.java,
     PackingComplicationService::class.java,
 )

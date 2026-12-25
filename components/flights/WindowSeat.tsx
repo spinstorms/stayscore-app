@@ -1,10 +1,9 @@
 import React, { useMemo } from 'react';
 import { View } from 'react-native';
-import { airportByCode, formatInZone, airportTimeZone } from '../../lib/airports';
-import { alongRoute, distKm, flightRoute } from '../../lib/flightPath';
+import { pickForFlight, sightName, sightTime } from '../../lib/flightWindow';
 import { t } from '../../lib/i18n';
 import { Text } from '../../lib/TText';
-import { seatSide, windowLetter, windowPick, type WindowSight } from '../../lib/windowSeat';
+import { seatSide, windowLetter, type WindowSight } from '../../lib/windowSeat';
 import { useFS, type FlightItem } from '../FlightsScreen';
 
 /** a plane window with that view in it: a round-cornered pane, sky, sun or a mountain, drawn (no picture to load) */
@@ -32,27 +31,16 @@ function Pane({ kind, dim }: { kind: WindowSight['kind'] | null; dim?: boolean }
 /** Which side to sit on for the sunset and the sights (Oliver 25 Dec: "knowing which side Mount Fuji would be on") */
 export function WindowSeat({ f }: { f: FlightItem }) {
   const { s, p } = useFS();
-  const a = airportByCode(f.leg.fromCode);
-  const b = airportByCode(f.leg.toCode);
-  const pick = useMemo(() => {
-    if (!a || !b || distKm(a, b) < 150) return null;
-    const route = flightRoute(a, b);
-    return windowPick((k) => alongRoute(route, k), f.dep, f.arr, b.code);
-  }, [a, b, f.dep, f.arr]);
-  if (!pick || !a || !b) return null;
+  const { fromCode, toCode } = f.leg;
+  const pick = useMemo(() => pickForFlight(fromCode, toCode, f.dep, f.arr), [fromCode, toCode, f.dep, f.arr]);
+  if (!pick || !fromCode || !toCode) return null;
   const mine = seatSide(f.leg.seat, f.leg.aircraft);
   const letter = windowLetter(pick.side, f.leg.aircraft);
   const left = pick.side === 'left';
-  const name = (x: WindowSight) => (x.kind === 'sunset' ? t('Sunset') : x.kind === 'sunrise' ? t('Sunrise') : t(x.name));
-  // the first half in the time of where you left, the rest in the time of where you land
-  const when = (x: WindowSight) => {
-    const end = x.at - f.dep > (f.arr - f.dep) / 2;
-    const c = end ? b.code : a.code;
-    return `${formatInZone(new Date(x.at), airportTimeZone(c)!)} ${c}`;
-  };
+  const when = (x: WindowSight) => sightTime(x, { dep: f.dep, arr: f.arr, fromCode: fromCode.toUpperCase(), toCode: toCode.toUpperCase() });
   const row = (x: WindowSight, i: number) => (
     <View key={`${x.kind}${x.name}${i}`} style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 8, marginTop: 5 }}>
-      <Text style={{ color: p.INK, fontSize: 15.5, fontWeight: '800' }}>{name(x)}</Text>
+      <Text style={{ color: p.INK, fontSize: 15.5, fontWeight: '800' }}>{sightName(x)}</Text>
       <Text style={{ color: p.SUB, fontSize: 14, fontWeight: '600' }}>{t('about {time}', { time: when(x) })}</Text>
     </View>
   );

@@ -233,6 +233,9 @@
     <string name="label_compare_map">خريطة المقارنة</string>
     <string name="label_head_to_head">مواجهة مباشرة</string>
     <string name="label_passport">جواز السفر</string>
+    <string name="label_window_seat">مقعد النافذة</string>
+    <string name="sit_left">اجلس على اليسار</string>
+    <string name="side_left">يسار</string>
     <string name="label_price_watch">مراقبة السعر</string>
     <string name="label_packing">تجهيز الحقيبة</string>
     <string name="label_tonight">إقامة الليلة</string>

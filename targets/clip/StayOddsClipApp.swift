@@ -363,17 +363,30 @@ final class ClipModel: ObservableObject {
 @main
 struct StayOddsClipApp: App {
   @StateObject private var model = ClipModel()
+  /// a shared flight (stayodds.com/flight/?f=..) shows the flight, everything else a hotel
+  @State private var flight: SharedFlight? = ProcessInfo.processInfo.environment["_XCAppClipURL"].flatMap { URL(string: $0) }.flatMap { SharedFlight($0) }
+
+  private func open(_ url: URL?) {
+    flight = url.flatMap { SharedFlight($0) }
+    if flight == nil { model.open(url) }
+  }
 
   var body: some Scene {
     WindowGroup {
-      ClipRootView()
-        .environmentObject(model)
+      Group {
+        if let flight {
+          SharedFlightView(flight: flight)
+        } else {
+          ClipRootView()
+            .environmentObject(model)
+            .task { await model.startIfIdle() }
+        }
+      }
         .preferredColorScheme(.dark)
         .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
-          model.open(activity.webpageURL)
+          open(activity.webpageURL)
         }
-        .onOpenURL { model.open($0) }
-        .task { await model.startIfIdle() }
+        .onOpenURL { open($0) }
     }
   }
 }
@@ -602,7 +615,7 @@ struct HotelClipView: View {
 }
 
 /// The full app's App Store card (SKOverlay) over the Clip
-private struct GetAppButton: View {
+struct GetAppButton: View {
   @State private var showOverlay = false
 
   var body: some View {
@@ -628,7 +641,7 @@ private struct GetAppButton: View {
   }
 }
 
-private struct LogoPlate: View {
+struct LogoPlate: View {
   let image: UIImage
 
   var body: some View {

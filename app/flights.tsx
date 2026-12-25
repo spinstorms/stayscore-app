@@ -9,7 +9,7 @@ import { useThemeColors } from '../lib/theme';
 export default function FlightsRoute() {
   const { isDark } = useThemeColors();
   // from the trip planner: open this flight's card (?carrier=TG917&date=2027-07-09)
-  const { carrier, date, tab, history } = useLocalSearchParams<{ history?: string; carrier?: string; date?: string; tab?: string }>();
+  const { carrier, date, tab, history, f, a, b, t, u } = useLocalSearchParams<{ /** a shared flight (lib/flightLink.ts) */ f?: string; a?: string; b?: string; t?: string; u?: string; history?: string; carrier?: string; date?: string; tab?: string }>();
   return (
     <>
       {/* iPhone: a see-through bar like the trip planner's, so its Back button and rail buttons float over the map
@@ -21,7 +21,7 @@ export default function FlightsRoute() {
             : { headerShown: false, contentStyle: { backgroundColor: isDark ? '#14110F' : '#FAF6F0' } }
         }
       />
-      <FlightsScreen openHistory={history} openCarrier={carrier} openDate={date} openTab={tab === 'passport' || tab === 'family' ? tab : undefined} />
+      <FlightsScreen openShared={f ? { f, a, b, t, u } : undefined} openHistory={history} openCarrier={carrier} openDate={date} openTab={tab === 'passport' || tab === 'family' ? tab : undefined} />
     </>
   );
 }

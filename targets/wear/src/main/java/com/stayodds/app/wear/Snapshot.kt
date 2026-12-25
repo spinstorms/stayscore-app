@@ -253,6 +253,9 @@ data class TripWeather(val tripName: String, val fahrenheit: Boolean, val stops:
 
 data class Passport(val year: Int, val flights: Int, val flown: Int, val miles: Int, val hours: Int, val airports: Int, val laps: Double, val route: List<String>)
 
+/** 1.7.0: the side to sit on for the next flight; the words come in the phone's language (lib/widgetExtras.ts) */
+data class WindowSeat(val flight: String, val title: String, val short: String, val kind: String, val sight: String, val time: String, val arrMs: Long)
+
 data class PriceWatch(
     val hotelId: String,
     val hotelName: String,
@@ -312,6 +315,7 @@ data class Snapshot(
     val tripWeather: TripWeather?,
     val weatherByTrip: Map<String, TripWeather>,
     val passport: Passport?,
+    val windowSeat: WindowSeat?,
     val priceWatch: PriceWatch?,
     val packing: Packing?,
     val pinnedIds: List<String>,
@@ -478,6 +482,11 @@ data class Snapshot(
                         it.optInt("airports"), it.optDouble("laps", 0.0),
                         it.optJSONArray("route")?.let { r -> (0 until r.length()).map { i -> r.optString(i) } }.orEmpty(),
                     )
+                },
+                windowSeat = o.optJSONObject("windowSeat")?.let { w ->
+                    w.optJSONArray("see")?.optJSONObject(0)?.let { x ->
+                        WindowSeat(w.optString("flight"), w.optString("title"), w.optString("short"), x.optString("kind"), x.optString("name"), x.optString("time"), w.optDouble("arrMs", 0.0).toLong())
+                    }
                 },
                 priceWatch = o.optJSONObject("priceWatch")?.let {
                     PriceWatch(

@@ -2032,6 +2032,92 @@ class PassportWidgetProvider : AppWidgetProvider() {
   }
 }
 
+/** 1.7.0 Window seat: which side of the plane to sit on for the next flight, and what goes past (lib/widgetExtras.ts) */
+class WindowSeatWidgetProvider : AppWidgetProvider() {
+  override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+    ids.forEach { render(context, manager, it) }
+  }
+
+  override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, newOptions: Bundle) {
+    render(context, manager, id)
+  }
+
+  /** a plane window with that view in it, drawn (as in the app), at most 240 px wide */
+  private fun pane(context: Context, kind: String, widthDp: Int): Bitmap {
+    val w = minOf(240f, widthDp * context.resources.displayMetrics.density)
+    val h = w * 1.36f
+    val out = Bitmap.createBitmap(w.toInt(), h.toInt(), Bitmap.Config.ARGB_8888)
+    val c = Canvas(out)
+    val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFE9E6E1.toInt() }
+    c.drawRoundRect(0f, 0f, w, h, w * 0.45f, w * 0.45f, fill)
+    val m = w * 0.095f
+    val r = android.graphics.RectF(m, m, w - m, h - m)
+    c.clipPath(android.graphics.Path().apply { addRoundRect(r, w * 0.36f, w * 0.36f, android.graphics.Path.Direction.CW) })
+    val (cols, stops) = when (kind) {
+      "sunset" -> intArrayOf(0xFF2B3A8C.toInt(), 0xFFC2456B.toInt(), 0xFFFF9A3D.toInt(), 0xFFFFC971.toInt()) to floatArrayOf(0f, 0.48f, 0.78f, 1f)
+      "sunrise" -> intArrayOf(0xFF3E6BB8.toInt(), 0xFFF2A48B.toInt(), 0xFFFFE09A.toInt()) to floatArrayOf(0f, 0.55f, 1f)
+      else -> intArrayOf(0xFF2F7FD6.toInt(), 0xFFA9D8F7.toInt()) to floatArrayOf(0f, 1f)
+    }
+    c.drawRect(r, Paint().apply { shader = android.graphics.LinearGradient(0f, r.top, 0f, r.bottom, cols, stops, android.graphics.Shader.TileMode.CLAMP) })
+    if (kind == "sight") {
+      val top = r.bottom - r.height() * 0.56f
+      val half = r.width() * 0.625f
+      fun peak(share: Float) = android.graphics.Path().apply {
+        moveTo(r.centerX(), top); lineTo(r.centerX() + half * share, top + (r.bottom - top) * share); lineTo(r.centerX() - half * share, top + (r.bottom - top) * share); close()
+      }
+      c.drawPath(peak(1f), fill.apply { color = 0xFF35506E.toInt() })
+      c.drawPath(peak(0.32f), fill.apply { color = 0xFFFFFFFF.toInt() })
+    } else {
+      c.drawCircle(r.centerX(), r.bottom - r.height() * 0.17f - r.width() * 0.22f, r.width() * 0.22f, fill.apply { color = 0xFFFFF2C4.toInt() })
+    }
+    c.drawRect(r.left, r.bottom - r.height() * 0.12f, r.right, r.bottom, fill.apply { color = 0x73FFFFFF })
+    return out
+  }
+
+  private fun render(context: Context, manager: AppWidgetManager, id: Int) {
+    val options = manager.getAppWidgetOptions(id)
+    val widthDp = widgetWidthDp(options)
+    val heightDp = widgetHeightDp(options)
+    val small = widthDp < 230
+    val views = RemoteViews(context.packageName, R.layout.stayodds_widget_window_seat)
+    val w = readSnapshot(context)?.optJSONObject("windowSeat")?.takeIf { it.optDouble("arrMs", 0.0) > System.currentTimeMillis() }
+    val see = w?.optJSONArray("see")
+    val first = see?.optJSONObject(0)
+    applyBackdrop(views, context, null, regionArtFor(context, jstr(w, "regionKey"), R.drawable.widget_neutral))
+    val carrier = jstr(w, "carrier")
+    val date = jstr(w, "date")
+    val link = if (carrier.isNullOrBlank() || date.isNullOrBlank()) "stayodds://flights" else "stayodds://flights?carrier=${Uri.encode(carrier)}&date=${Uri.encode(date)}"
+    views.setOnClickPendingIntent(R.id.ws_root, deepLinkPendingIntent(context, link, 188))
+    val paneDp = if (small) minOf(48, maxOf(34, heightDp / 3)) else minOf(82, maxOf(48, (heightDp - 34) * 10 / 14))
+    views.setImageViewBitmap(R.id.ws_pane, pane(context, jstr(first, "kind") ?: "sunset", paneDp))
+    // small: the window above the words; wide: beside them
+    views.setInt(R.id.widget_body, "setOrientation", if (small) android.widget.LinearLayout.VERTICAL else android.widget.LinearLayout.HORIZONTAL)
+    if (w == null || first == null) {
+      views.setTextViewText(R.id.ws_flight, "WINDOW SEAT")
+      views.setTextViewText(R.id.ws_title, "The best window seat")
+      views.setTextViewText(R.id.ws_first, "Add a flight to see which side to sit on")
+      for (v in listOf(R.id.ws_logo, R.id.ws_time, R.id.ws_more, R.id.ws_seat)) views.setViewVisibility(v, View.GONE)
+      manager.updateAppWidget(id, fitWidget(context, views, options, R.id.ws_flight, R.id.ws_first))
+      return
+    }
+    views.setTextViewText(R.id.ws_flight, if (small) jstr(w, "flight") else "${jstr(w, "flight")}  ${jstr(w, "from")} to ${jstr(w, "to")}")
+    applyLogo(views, R.id.ws_logo, context, jstr(w, "airlineLogoKey"), if (small) 13f else 15f, if (small) 52f else 76f)
+    views.setTextViewText(R.id.ws_title, jstr(w, "title"))
+    views.setTextViewTextSize(R.id.ws_title, TypedValue.COMPLEX_UNIT_SP, if (small) 17f else 21f)
+    views.setTextViewText(R.id.ws_first, jstr(first, "name"))
+    val time = jstr(first, "time")
+    views.setTextViewText(R.id.ws_time, time ?: "")
+    views.setViewVisibility(R.id.ws_time, if (time.isNullOrBlank()) View.GONE else View.VISIBLE)
+    val next = if (small) null else see.optJSONObject(1)
+    views.setTextViewText(R.id.ws_more, next?.let { listOfNotNull(jstr(it, "name"), jstr(it, "time")).joinToString("  ") } ?: "")
+    views.setViewVisibility(R.id.ws_more, if (next == null) View.GONE else View.VISIBLE)
+    val seat = if (small) null else jstr(w, "seat")
+    views.setTextViewText(R.id.ws_seat, seat ?: "")
+    views.setViewVisibility(R.id.ws_seat, if (seat.isNullOrBlank()) View.GONE else View.VISIBLE)
+    manager.updateAppWidget(id, fitWidget(context, views, options, R.id.ws_seat, R.id.ws_more, R.id.ws_logo, R.id.ws_flight, R.id.ws_time))
+  }
+}
+
 /** 1.4.2 Price watch: a watched or booked stay's photo, today's price and how much less than when you started (or paid) */
 class PriceWatchWidgetProvider : AppWidgetProvider() {
   override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {

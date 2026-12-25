@@ -233,6 +233,9 @@
     <string name="label_compare_map">比較マップ</string>
     <string name="label_head_to_head">直接対決</string>
     <string name="label_passport">パスポート</string>
+    <string name="label_window_seat">窓側の席</string>
+    <string name="sit_left">左側に座る</string>
+    <string name="side_left">左</string>
     <string name="label_price_watch">価格ウォッチ</string>
     <string name="label_packing">持ち物</string>
     <string name="label_tonight">今夜の宿</string>

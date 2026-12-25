@@ -2,7 +2,7 @@
  * Reads the barcode on a boarding pass (Oliver 25 Dec: "scanning the boarding pass is a great idea"). Paper, phone and
  * Wallet passes all carry the same line of text (IATA's bar coded boarding pass), as PDF417, Aztec or QR. It holds the
  * route, flight, day of the year, seat and booking code, but no times. The passenger's name is in it too: it is never
- * kept. Pure, so it can be tested (lib/__tests__/boardingPass.test.ts).
+ * kept. Pure, so it can be tested (lib/__tests__/flightFeatures.test.ts).
  */
 export interface PassLeg {
   fromCode: string;

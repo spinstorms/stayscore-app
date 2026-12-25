@@ -4,7 +4,7 @@ import { Image as RNImage, Linking, Platform, Pressable, ScrollView, View } from
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { airportByCode, airportCountry, airportTimeZone } from '../../lib/airports';
 import { resolveHotelPhotoSource } from '../../lib/bundledMedia';
-import { countryPhoto, countryPhotoCredit } from '../../lib/countryPhotos';
+import { countryPhoto, countryPhotoCredit, countryPhotoOnline } from '../../lib/countryPhotos';
 import { countryStats, homeCountry, type CountryStats, type StatLeg } from '../../lib/countryStats';
 import { FLAG_IMAGES } from '../../lib/flagImages';
 import { lightImpact } from '../../lib/haptics';
@@ -106,12 +106,9 @@ function CountrySheet({ iso, photos, legs, home, now, flights, onClose, onOpen }
   const stays = useMemo(() => hotels.filter((h) => isoForCountry(h.country) === iso).map((h) => ({ h, odds: computeStayOdds(h).greatStayOdds ?? 0 })).sort((a, b) => b.odds - a.odds || a.h.name.localeCompare(b.h.name)), [hotels, iso]);
   const mine = useMemo(() => flights.filter((f) => !f.who && (airportCountry(f.leg.fromCode) === iso || airportCountry(f.leg.toCode) === iso)).sort((a, b) => b.dep - a.dep), [flights, iso]);
   const name = t(countryName(iso));
-  const [credit, setCredit] = useState<{ text: string; page?: string } | null>(null);
-  useEffect(() => {
-    let on = true;
-    void countryPhotoCredit(iso).then((c) => { if (on) setCredit(c); });
-    return () => { on = false; };
-  }, [iso]);
+  const credit = countryPhotoCredit(iso);
+  // the photo built into the app can't be read: the same one from the website
+  const [noFile, setNoFile] = useState(false);
   const openHotel = (h: Hotel) => { lightImpact(); onClose(); router.push({ pathname: '/hotel/[id]', params: { id: h.id } } as never); };
   const tiles: [string, string][] = !c.flights ? [] : ([
     [c.home ? t('Times home') : c.visits === 1 ? t('Visit') : t('Visits'), String(c.visits)],
@@ -148,7 +145,7 @@ function CountrySheet({ iso, photos, legs, home, now, flights, onClose, onOpen }
         <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 16 + (Platform.OS === 'android' ? insets.top : 0), paddingBottom: 40 + insets.bottom, maxWidth: 680, width: '100%', alignSelf: 'center' }}>
           {/* a landmark everyone knows, never a hotel or a house (Oliver 25 Dec) */}
           <View style={{ height: 230, borderRadius: 26, overflow: 'hidden', backgroundColor: '#0D1740', justifyContent: 'flex-end' }}>
-            <Image source={countryPhoto(iso)} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" cachePolicy="memory-disk" />
+            <Image source={noFile ? countryPhotoOnline(iso) : countryPhoto(iso)} onError={() => setNoFile(true)} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" cachePolicy="memory-disk" />
             <View style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }, { experimental_backgroundImage: 'linear-gradient(to bottom, rgba(0,0,0,0.05) 25%, rgba(0,0,0,0.78) 100%)' } as never]} />
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 18 }}>
               <Flag iso={iso} size={50} />

@@ -26,7 +26,7 @@ import type { WidgetFlightBoard } from './flightBoardWidget';
 import { stopWeather } from './packing';
 import { usesFahrenheit } from './temperature';
 import { fmtRoadKm, usesMiles } from './units';
-import { allWatchedPrices, packingFor, passportFor, priceWatchFor, type WidgetPacking, type WidgetPassport, type WidgetPriceWatch } from './widgetExtras';
+import { allWatchedPrices, packingFor, passportFor, priceWatchFor, windowSeatFor, type WidgetPacking, type WidgetPassport, type WidgetPriceWatch, type WidgetWindowSeat } from './widgetExtras';
 
 export const APP_GROUP_ID = 'group.com.stayodds.app';
 export const WIDGET_SNAPSHOT_KEY = 'stayodds_widget_snapshot_v1';
@@ -326,6 +326,8 @@ export interface StayOddsWidgetSnapshot {
   tripWeather?: WidgetTripWeather | null;
   /** 1.4.2 Passport widget: your flights this year */
   passport?: WidgetPassport | null;
+  /** 1.7.0 Window seat widget: which side to sit on for the next flight */
+  windowSeat?: WidgetWindowSeat | null;
   /** 1.4.2 Price watch widget: the watched or booked stay with news first */
   priceWatch?: WidgetPriceWatch | null;
   /** 1.4.2 Packing widget: your own trip starting soon, how much is packed */
@@ -1321,6 +1323,7 @@ export async function syncWidgetsAndWatch(args: {
     snapshot.tripWeather = await tripWeatherFor(snapshot.upcomingTrip).catch(() => null);
     // 1.4.2 Passport, Price watch and Packing widgets
     snapshot.passport = await passportFor(await getHomeTimeZone()).catch(() => null);
+    snapshot.windowSeat = await windowSeatFor(await getHomeTimeZone()).catch(() => null);
     snapshot.priceWatch = await priceWatchFor(args.tripCollections, args.hotels).catch(() => null);
     snapshot.packing = await packingFor(args.tripCollections, args.hotels).catch(() => null);
     // N149: every trip's journeys, flight board, weather and packing, for widgets set to one trip (only on 1.4.3+,

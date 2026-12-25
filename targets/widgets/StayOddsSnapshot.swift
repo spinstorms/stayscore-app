@@ -338,6 +338,38 @@ public struct WidgetPassport: Codable, Hashable {
   public static let sample = WidgetPassport(year: 2026, flights: 14, flown: 11, miles: 41260, hours: 92, airports: 9, laps: 1.7, route: ["LHR", "BKK", "DPS", "SIN", "MLE", "LHR"])
 }
 
+/// 1.7.0: which side of the plane to sit on for the next flight (lib/widgetExtras.ts windowSeatFor)
+public struct WidgetWindowSeat: Codable, Hashable {
+  public struct Sight: Codable, Hashable {
+    /// sunset | sunrise | sight
+    public let kind: String
+    public let name: String
+    /// "15:52 HND"
+    public let time: String
+  }
+  public let flight: String
+  public var airlineLogoKey: String? = nil
+  public let from: String
+  public let to: String
+  public var regionKey: String? = nil
+  public let side: String
+  public let title: String
+  public let short: String
+  public var seat: String? = nil
+  public let see: [Sight]
+  public let arrMs: Double
+  public var carrier: String? = nil
+  public var date: String? = nil
+
+  public var arrive: Date { Date(timeIntervalSince1970: arrMs / 1000) }
+
+  public static var sample: WidgetWindowSeat {
+    WidgetWindowSeat(flight: "JL 114", airlineLogoKey: "airline_jl", from: "ITM", to: "HND", regionKey: "japan", side: "left",
+                     title: "Sit on the left", short: "Left", seat: "Window seats are A.",
+                     see: [Sight(kind: "sight", name: "Mount Fuji", time: "15:52 HND")], arrMs: Date().addingTimeInterval(86400 * 3).timeIntervalSince1970 * 1000)
+  }
+}
+
 /// 1.4.2: a watched or booked stay's price (lib/widgetExtras.ts)
 public struct WidgetPriceWatch: Codable, Hashable {
   public let hotelId: String
@@ -533,6 +565,8 @@ public struct StayOddsWidgetSnapshot: Codable {
   public var tripWeather: WidgetTripWeather? = nil
   /// your flights this year, for the Passport widget and complication (1.4.2+)
   public var passport: WidgetPassport? = nil
+  /// the side to sit on for the next flight, for the Window seat widget and complication (1.7.0+)
+  public var windowSeat: WidgetWindowSeat? = nil
   /// the watched or booked stay with news first, for the Price watch widget and complication (1.4.2+)
   public var priceWatch: WidgetPriceWatch? = nil
   /// your own trip starting soon and how much is packed, for the Packing widget and complication (1.4.2+)

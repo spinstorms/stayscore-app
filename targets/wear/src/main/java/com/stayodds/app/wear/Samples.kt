@@ -32,6 +32,7 @@ object Samples {
                      "closest":{"id":"the-ungasan-bali","label":"Closest to the airport","detail":"6.9 mi"}},
           "tripWeather":{"tripName":"Thailand","stops":[{"id":"capella-bangkok","place":"Bangkok","hotel":"Capella Bangkok","regionKey":"thailand","dates":"Thu 17 to Sun 20 Dec","checkIn":"${today}","checkOut":"${today.plusDays(3)}",
             "days":[{"date":"${today}","hi":33,"lo":26,"code":1,"rain":10},{"date":"${today.plusDays(1)}","hi":34,"lo":27,"code":2,"rain":40},{"date":"${today.plusDays(2)}","hi":32,"lo":26,"code":61,"rain":70}]}]},
+          "windowSeat":{"flight":"JL 114","title":"${t(R.string.sit_left)}","short":"${t(R.string.side_left)}","see":[{"kind":"sight","name":"Mount Fuji","time":"15:52 HND"}],"arrMs":${now + 3L * 86_400_000L}},
           "passport":{"year":${today.year},"flights":14,"flown":11,"miles":41260,"hours":92,"airports":9,"laps":1.7,"route":["LHR","BKK","DPS","SIN","MLE","LHR"]},
           "priceWatch":{"hotelId":"four-seasons-koh-samui","hotelName":"Four Seasons Resort Koh Samui","checkIn":"2027-01-20","checkOut":"2027-01-24","symbol":"£","total":7349,"startTotal":7713,"dropFrom":7713,"booked":false},
           "packing":{"tripId":"sample","tripName":"Thailand","done":9,"total":16,"inDays":3,"start":"${today.plusDays(3)}"},

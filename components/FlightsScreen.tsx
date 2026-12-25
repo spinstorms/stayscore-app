@@ -25,8 +25,9 @@ import { airportByCode, airportCountry, airportTimeZone, estimateFlightMinutes, 
 import { isDemoLeg, readTripMeta } from '../lib/demoTrip';
 import { setFlightBoardOpen } from '../lib/flightBoard';
 import { FLIGHT_COLORS, flightStatusColor } from '../lib/flightColors';
-import { applyLiveTimes, cachedLiveFlight, heldOnGroundByData, fetchRouteFlights, routeMissText, useLiveFlight, type LiveFlight, type RouteFlight } from '../lib/flightStatus';
+import { applyLiveTimes, cachedLiveFlight, flightPlusKey, heldOnGroundByData, fetchRouteFlights, routeMissText, useLiveFlight, type LiveFlight, type RouteFlight } from '../lib/flightStatus';
 import { awayFromHome, legTimes, useHomeTimeZone, type LegTimes } from '../lib/homeTime';
+import { readFlightLink, type FlightLink } from '../lib/flightLink';
 import { lightImpact } from '../lib/haptics';
 import { buildPointsMapLayout } from '../lib/staticRouteMap';
 import { Text } from '../lib/TText';
@@ -37,6 +38,7 @@ import { allTripLegs, baseHotelId, chainLegs, flightLegKey, type TransportLeg, t
 import { AirlineBadge } from './AirlineBadge';
 import { AirportInside } from './flights/AirportSheet';
 import { DelayRights } from './flights/DelayRights';
+import { FlightPlusCard } from './flights/FlightPlusCard';
 import { WindowSeat } from './flights/WindowSeat';
 import { PassportCountries, homeIso } from './flights/CountrySheet';
 import { PassportExpiry } from './flights/PassportExpiry';
@@ -777,6 +779,7 @@ function HeroCard({ f, width, mapH, now, noActions, noMap, flat, onClose, closeG
           last
         />
         {old ? null : <AirportInside code={f.leg.toCode} terminal={live?.arrive.terminal} />}
+        {f.demo || old || stage === 'past' ? null : <FlightPlusCard p={p} flightKey={flightPlusKey(f.leg.carrier, f.leg.date)} />}
         {f.who || f.demo ? null : <DelayRights f={f} lateMin={arrDiff} cancelled={cancelled} />}
         {old || stage === 'past' || stage === 'landed' ? null : <WindowSeat f={f} />}
         {/* the weather where you land, as the trip planner shows it: sky, icon, big temperature; tap for the full page
@@ -1339,7 +1342,7 @@ function AddFamilyBar({ onPress }: { onPress: () => void }) {
 }
 
 /** name, flight number and date; the route and times are looked up from the number (lib/familyFlights.ts) */
-function AddFamilySheet({ visible, onClose, onAdded }: { visible: boolean; onClose: () => void; onAdded: (id: string) => void }) {
+function AddFamilySheet({ visible, shared, onClose, onAdded }: { visible: boolean; /** opened from a flight someone shared: only the name is left to fill in */ shared?: FlightLink | null; onClose: () => void; onAdded: (id: string) => void }) {
   const { s, p } = useFS();
   const [who, setWho] = useState('');
   const [flight, setFlight] = useState('');
@@ -1358,12 +1361,16 @@ function AddFamilySheet({ visible, onClose, onAdded }: { visible: boolean; onClo
     if (!visible) return;
     setWho(''); setFlight(''); setDate(''); setTime(''); setNeedTime(false); setErr(null); setBusy(false); setFamCal(false);
   }, [visible]);
+  const zA = shared ? airportTimeZone(shared.from) : null;
+  const zB = shared ? airportTimeZone(shared.to) : null;
+  const known = shared && zA && zB ? { from: shared.from, to: shared.to, departTime: formatInZone(new Date(shared.dep), zA), arriveTime: formatInZone(new Date(shared.arr), zB) } : undefined;
+  const sharedDate = shared && zA ? new Intl.DateTimeFormat('en-CA', { timeZone: zA, year: 'numeric', month: '2-digit', day: '2-digit' }).format(shared.dep) : '';
   const submit = async () => {
     if (busy) return;
     lightImpact();
     setBusy(true);
     setErr(null);
-    const r = await addFamilyFlight({ who, flight, date, time }).catch(() => ({ ok: false as const, reason: 'Something went wrong. Try again.' }));
+    const r = await addFamilyFlight(shared ? { who, flight: shared.flight, date: sharedDate, known } : { who, flight, date, time }).catch(() => ({ ok: false as const, reason: 'Something went wrong. Try again.' }));
     setBusy(false);
     if (r.ok) onAdded(r.flight.id);
     else {
@@ -1391,9 +1398,22 @@ function AddFamilySheet({ visible, onClose, onAdded }: { visible: boolean; onClo
               <Ionicons name="close" size={20} color={p.INK} />
             </Pressable>
           </View>
-          <Text style={[s.small, { marginTop: 8 }]}>We find the route and times from the flight number. It shows in Family and on the Flight board widget.</Text>
+          {shared ? (
+            <View style={{ marginTop: 14, borderRadius: 18, padding: 14, backgroundColor: p.TILE, gap: 6 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <AirlineBadge carrier={shared.flight} />
+                <RawText style={{ color: p.INK, fontSize: 15, fontWeight: '800' }}>{shared.flight.replace(/^(..)/, '$1 ')}</RawText>
+              </View>
+              <Text style={{ color: p.INK, fontSize: 20, fontWeight: '900' }}>{airportTown(shared.from)} {t('to')} {airportTown(shared.to)}</Text>
+              <Text style={s.small}>{niceDate(sharedDate)}{known ? ` · ${known.departTime} ${t('to')} ${known.arriveTime}` : ''}</Text>
+            </View>
+          ) : (
+            <Text style={[s.small, { marginTop: 8 }]}>We find the route and times from the flight number. It shows in Family and on the Flight board widget.</Text>
+          )}
           <Text style={s.famLabel}>WHO</Text>
-          <TextInput value={who} onChangeText={setWho} placeholder="Mum, Sam, the in-laws" placeholderTextColor={p.SUB} autoCapitalize="words" autoFocus returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => flightRef.current?.focus()} style={input} />
+          <TextInput value={who} onChangeText={setWho} placeholder="Mum, Sam, the in-laws" placeholderTextColor={p.SUB} autoCapitalize="words" autoFocus returnKeyType={shared ? 'go' : 'next'} submitBehavior="submit" onSubmitEditing={() => (shared ? void submit() : flightRef.current?.focus())} style={input} />
+          {shared ? null : (
+          <>
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <View style={{ flex: 1 }}>
               <Text style={s.famLabel}>FLIGHT</Text>
@@ -1402,6 +1422,8 @@ function AddFamilySheet({ visible, onClose, onAdded }: { visible: boolean; onClo
             <DateField label="DATE" value={date} open={famCal} onOpen={setFamCal} />
           </View>
           <DateCalendar value={date} onChange={setDate} open={famCal} onOpen={setFamCal} />
+          </>
+          )}
           {needTime ? (
             <>
               <Text style={s.famLabel}>LEAVES AT (LOCAL TIME)</Text>
@@ -2096,7 +2118,7 @@ function YearChips({ years, year, onPick }: { years: number[]; year: number | 'a
   );
 }
 
-export default function FlightsScreen({ openCarrier, openDate, openTab, openHistory }: { /** a flight history file opened with StayOdds */ openHistory?: string; openCarrier?: string; openDate?: string; /** from the Passport widget / complication: stayodds://flights?tab=passport */ openTab?: 'family' | 'passport' } = {}) {
+export default function FlightsScreen({ openCarrier, openDate, openTab, openHistory, openShared }: { /** a flight someone shared (stayodds.com/flight/) */ openShared?: { f?: string; a?: string; b?: string; t?: string; u?: string }; /** a flight history file opened with StayOdds */ openHistory?: string; openCarrier?: string; openDate?: string; /** from the Passport widget / complication: stayodds://flights?tab=passport */ openTab?: 'family' | 'passport' } = {}) {
   const { hotels: allHotels, tripCollections } = useStayOdds();
   const places = usePastPlaces();
   // the globe and space behind the status bar are always dark: white clock, signal and Wi-Fi, in light mode too
@@ -2126,6 +2148,7 @@ export default function FlightsScreen({ openCarrier, openDate, openTab, openHist
   const [flights, setFlights] = useState<FlightItem[] | null>(null);
   const [family, setFamily] = useState<FlightItem[] | null>(null);
   const [addingFamily, setAddingFamily] = useState(false);
+  const [sharedFlight, setSharedFlight] = useState<FlightLink | null>(null);
   const [addingMine, setAddingMine] = useState(false);
   const [now, setNow] = useState(Date.now());
   const [pick, setPick] = useState<string | null>(null);
@@ -2307,6 +2330,33 @@ export default function FlightsScreen({ openCarrier, openDate, openTab, openHist
   }, [flights, family, openCarrier, openDate, showCard, snapSheet]);
 
   const avail = winW - rail.left - rail.right;
+  // a flight someone shared: open it when it's already here (yours or one you follow), else offer to follow it
+  const sharedKey = openShared ? `${openShared.f}|${openShared.t}` : '';
+  useEffect(() => {
+    if (!sharedKey || !flights || !family || opened.current === `shared ${sharedKey}`) return;
+    opened.current = `shared ${sharedKey}`;
+    const x = readFlightLink(openShared!);
+    if (!x) {
+      Alert.alert(t('This link is missing part of the flight.'), t('Ask for it to be sent again.'));
+      return;
+    }
+    const norm = (v?: string) => (v || '').replace(/\s+/g, '').toUpperCase();
+    const same = (f: FlightItem) => norm(f.leg.carrier) === x.flight && Math.abs(f.dep - x.dep) < 18 * 3600_000;
+    const own = flights.find(same);
+    const hit = own ?? family.find(same);
+    if (!own) setTab('family');
+    if (hit) {
+      setPick(hit.key);
+      showCard(true);
+      setTimeout(() => peekRef.current && snapSheet(true), 50);
+    } else if (x.arr < Date.now() - 24 * 3600_000) Alert.alert(t('This flight has already landed.'));
+    else {
+      setSharedFlight(x);
+      setAddingFamily(true);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sharedKey, flights, family, showCard, snapSheet]);
+
   // wide screens (the open Duo, iPad, Fold, landscape): two columns that use the whole width (Oliver 13 Dec: "a huge
   // amount of black space at the side ... a waste of space")
   const wide = avail >= 820;
@@ -2504,7 +2554,7 @@ export default function FlightsScreen({ openCarrier, openDate, openTab, openHist
           setTab('passport');
         }}
       />
-      <AddFamilySheet visible={addingFamily} onClose={() => setAddingFamily(false)} onAdded={(id) => { setAddingFamily(false); load(); setPick(`fam-${id}`); if (!WEB) { showCard(true); } }} />
+      <AddFamilySheet visible={addingFamily} shared={sharedFlight} onClose={() => { setAddingFamily(false); setSharedFlight(null); }} onAdded={(id) => { setAddingFamily(false); setSharedFlight(null); load(); setPick(`fam-${id}`); if (!WEB) { showCard(true); } }} />
       <AddMyFlightSheet
         visible={addingMine}
         trips={tripCollections}
