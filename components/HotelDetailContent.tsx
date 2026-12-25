@@ -1048,7 +1048,9 @@ export function HotelDetailContent({
         />
 
       {/* Hotel page sections (Dec 2026 redesign): one scroll of Apple-style grouped lists — no tabs, nothing removed */}
-      {/* order (Oliver 25 Dec 2026): the score, the things to know, the year of prices and your dates, then everything else */}
+      {/* order (Oliver 25 Dec 2026): every score (ours, then guests), the things to know, the year of prices and your dates, then everything else */}
+      {o.firstHand ? ourStayGroup : null}
+      {guestGroup}
       {(hotel.standout || hotel.watchOut) && !takeawaysInVerdict ? (
         <Group title={t('Key takeaways')} c={secC}>
           {hotel.standout ? <TakeawayRow c={secC} icon="heart-outline" color="#0F7A5C" title={o.firstHand ? t('Why go') : t('Why guests love it')} text={t(hotel.standout)} last={!hotel.watchOut} /> : null}
@@ -1301,10 +1303,10 @@ export function HotelDetailContent({
           (Oliver 16 Dec: "such a cool feature"); takes no room where there's no imagery */}
       {hasCoords ? <LookAroundCard hotel={hotel} c={secC} /> : null}
       <AIInsightCard hotel={hotel} c={secC} part="ask" />
-      {o.firstHand ? ourStayGroup : guestGroup}
       {/* On-device AI (Apple Intelligence / Gemini Nano) + Rate Scout (live prices across six weeks) */}
       <AIInsightCard hotel={hotel} c={secC} part="scout" />
-      {o.firstHand ? guestGroup : ourStayGroup}
+      {/* a hotel we haven't scored: only the line saying so, so it waits down here */}
+      {o.firstHand ? null : ourStayGroup}
       {ranks?.area ? (
         <View style={[styles.sectionCard, { backgroundColor: sc.card, borderColor: sc.border }]}>
           <Text style={[styles.rankHeading, { color: sc.orange }]}>{t('How guests rank it')}</Text>

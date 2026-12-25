@@ -877,3 +877,4 @@ Local holidays on every price chart: Songkran, Nyepi, Galungan, Eid, Diwali, Tet
 Plainer words: Most expensive week instead of Dearest week, and expensive instead of dear, everywhere prices are shown
 Hotel pages in a clearer order: the score first, then the things to know, then the year of prices and your dates, then everything else
 Hotel page: your dates and number of nights no longer break over two lines in the bottom bar
+Hotel pages: every score now comes first, above the things to know and the prices

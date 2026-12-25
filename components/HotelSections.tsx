@@ -290,7 +290,7 @@ export function ScoreTiles({ c, items, compact }: {
               {it.value}
               {it.out ? <Text style={{ fontSize: 13, fontWeight: '600', color: c.muted }}>{it.out}</Text> : null}
             </Text>
-            <Text style={{ fontSize: 13, fontWeight: '600', color: c.sub }} numberOfLines={1}>{it.label}</Text>
+            <Text style={{ fontSize: 13, fontWeight: '600', color: c.sub }} numberOfLines={2}>{it.label}</Text>
           </View>
         </View>
       ))}
