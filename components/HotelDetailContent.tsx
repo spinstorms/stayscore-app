@@ -1048,71 +1048,13 @@ export function HotelDetailContent({
         />
 
       {/* Hotel page sections (Dec 2026 redesign): one scroll of Apple-style grouped lists — no tabs, nothing removed */}
-      {/* Ask StayOdds (on-device AI) right under the score card (Oliver approved the mock-up 10 Dec) */}
-      {/* street-level look at the entrance (Apple Look Around / Google Street View), first thing under the scores
-          (Oliver 16 Dec: "such a cool feature"); takes no room where there's no imagery */}
-      {hasCoords ? <LookAroundCard hotel={hotel} c={secC} /> : null}
-      <AIInsightCard hotel={hotel} c={secC} part="ask" />
-      {/* prices near the top, the year's chart first (Oliver 25 Dec 2026: "higher up on the page and not hidden at the bottom") */}
-      <View onLayout={(e) => setPricesY(e.nativeEvent.layout.y)}>
-      <View style={{ marginTop: 22, marginBottom: 2, paddingHorizontal: 4 }}>
-        <Text style={[styles.groupHead, { color: sc.ink }]} accessibilityRole="header">{t('Prices')}</Text>
-      </View>
-        <PriceYearCard
-          part="chart"
-          hotel={hotel}
-          c={secC}
-          dates={barDates}
-          onPickDates={(a, b) => {
-            pickDates(a, b);
-            setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, bodyY + pricesY + datesY - 8), animated: true }), 80);
-          }}
-        />
-        <View onLayout={(e) => setDatesY(e.nativeEvent.layout.y)} style={[styles.sectionCard, { backgroundColor: sc.card, borderColor: sc.border }]}>
-          {/* the group heading above already says Prices (it showed twice, QA 12 Dec 2026) */}
-          {hotel.priceRange ? <Text style={[styles.subtitle, { color: sc.sub }]}>From {hotel.priceRange}</Text> : null}
-          <TipBubble tip="fold-hide-prices" when={isFoldable} />
-          <WhenBox
-            bookingUrl={hotel.bookingUrl}
-            priceFrom={hotel.priceRange ? hotel.priceRange.replace(/\s*\/\s*night/i, '') : undefined}
-            when={pickedWhen ?? when}
-            nuiteeHotelId={hotel.nuiteeHotelId || undefined}
-            searchQuery={[hotel.name, hotel.location, hotel.country].filter(Boolean).join(', ')}
-            hotelName={hotel.name}
-            brand={hotel.brand}
-            hotelId={hotel.id}
-            city={[hotel.location, hotel.country].filter(Boolean).join(', ')}
-            onDatesChange={setBarDates}
-          />
-        </View>
-        <PriceYearCard
-          part="dates"
-          hotel={hotel}
-          c={secC}
-          dates={barDates}
-          onPickDates={(a, b) => {
-            pickDates(a, b);
-            setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, bodyY + pricesY + datesY - 8), animated: true }), 80);
-          }}
-        />
-        <PerksYearCard
-          hotelId={hotel.id}
-          c={secC}
-          onPickDates={(a, b) => {
-            pickDates(a, b);
-            setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, bodyY + pricesY + datesY - 8), animated: true }), 80);
-          }}
-        />
-      </View>
-      {o.firstHand ? ourStayGroup : guestGroup}
+      {/* order (Oliver 25 Dec 2026): the score, the things to know, the year of prices and your dates, then everything else */}
       {(hotel.standout || hotel.watchOut) && !takeawaysInVerdict ? (
         <Group title={t('Key takeaways')} c={secC}>
           {hotel.standout ? <TakeawayRow c={secC} icon="heart-outline" color="#0F7A5C" title={o.firstHand ? t('Why go') : t('Why guests love it')} text={t(hotel.standout)} last={!hotel.watchOut} /> : null}
           {hotel.watchOut ? <TakeawayRow c={secC} icon="alert-circle-outline" color="#B45309" title={t('Know before you book')} text={t(hotel.watchOut)} last /> : null}
         </Group>
       ) : null}
-      {/* On-device AI (Apple Intelligence / Gemini Nano) + Rate Scout (live prices across six weeks) */}
-      <AIInsightCard hotel={hotel} c={secC} part="scout" />
       {/* Quick Decision Grid: Price, Best Months, Room Tip, Drinking Water, Dining & Status */}
       <View style={[styles.sectionCard, { backgroundColor: sc.card, borderColor: sc.border }]}>
         <Text style={[styles.sectionEyebrow, { color: sc.deep }]}>AT A GLANCE</Text>
@@ -1165,13 +1107,7 @@ export function HotelDetailContent({
               <Text style={[styles.factNote, { color: sc.sub }]}>{extras.dining[0].distinction} · MICHELIN Guide</Text>
             </PressableBounce>
           ) : null}
-          {/* only when there's news (open, works, closed): "No Confirmed Works Listed" is already in the panel below */}
-          {propStatus.tone !== 'neutral' ? (
-            <View style={[styles.soFactTile, { backgroundColor: isDark ? dkTone('#2B2521') : '#FAF6F0', borderColor: sc.border }]}>
-              <Text style={[styles.factKicker, { color: sc.muted }]}>STATUS</Text>
-              <Text style={[styles.soFactValue, { fontSize: 13, color: sc.ink }]}>{propStatus.badge}</Text>
-            </View>
-          ) : null}
+          {/* no Status tile: Good to know, right below, says the same with its details */}
         </View>
 
         {(partnerInfo.preferredProgram || partnerInfo.pointsProgram || guestProfile.badgeLabel) ? (
@@ -1310,6 +1246,64 @@ export function HotelDetailContent({
             repeated here (QA 12 Dec: "Great hotel" twice on one page) */}
       </View>
 
+      {/* prices near the top, the year's chart first (Oliver 25 Dec 2026: "higher up on the page and not hidden at the bottom") */}
+      <View onLayout={(e) => setPricesY(e.nativeEvent.layout.y)}>
+      <View style={{ marginTop: 22, marginBottom: 2, paddingHorizontal: 4 }}>
+        <Text style={[styles.groupHead, { color: sc.ink }]} accessibilityRole="header">{t('Prices')}</Text>
+      </View>
+        <PriceYearCard
+          part="chart"
+          hotel={hotel}
+          c={secC}
+          dates={barDates}
+          onPickDates={(a, b) => {
+            pickDates(a, b);
+            setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, bodyY + pricesY + datesY - 8), animated: true }), 80);
+          }}
+        />
+        <View onLayout={(e) => setDatesY(e.nativeEvent.layout.y)} style={[styles.sectionCard, { backgroundColor: sc.card, borderColor: sc.border }]}>
+          {/* the group heading above already says Prices (it showed twice, QA 12 Dec 2026) */}
+          {hotel.priceRange ? <Text style={[styles.subtitle, { color: sc.sub }]}>From {hotel.priceRange}</Text> : null}
+          <TipBubble tip="fold-hide-prices" when={isFoldable} />
+          <WhenBox
+            bookingUrl={hotel.bookingUrl}
+            priceFrom={hotel.priceRange ? hotel.priceRange.replace(/\s*\/\s*night/i, '') : undefined}
+            when={pickedWhen ?? when}
+            nuiteeHotelId={hotel.nuiteeHotelId || undefined}
+            searchQuery={[hotel.name, hotel.location, hotel.country].filter(Boolean).join(', ')}
+            hotelName={hotel.name}
+            brand={hotel.brand}
+            hotelId={hotel.id}
+            city={[hotel.location, hotel.country].filter(Boolean).join(', ')}
+            onDatesChange={setBarDates}
+          />
+        </View>
+        <PriceYearCard
+          part="dates"
+          hotel={hotel}
+          c={secC}
+          dates={barDates}
+          onPickDates={(a, b) => {
+            pickDates(a, b);
+            setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, bodyY + pricesY + datesY - 8), animated: true }), 80);
+          }}
+        />
+        <PerksYearCard
+          hotelId={hotel.id}
+          c={secC}
+          onPickDates={(a, b) => {
+            pickDates(a, b);
+            setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, bodyY + pricesY + datesY - 8), animated: true }), 80);
+          }}
+        />
+      </View>
+      {/* street-level look at the entrance (Apple Look Around / Google Street View), first thing under the scores
+          (Oliver 16 Dec: "such a cool feature"); takes no room where there's no imagery */}
+      {hasCoords ? <LookAroundCard hotel={hotel} c={secC} /> : null}
+      <AIInsightCard hotel={hotel} c={secC} part="ask" />
+      {o.firstHand ? ourStayGroup : guestGroup}
+      {/* On-device AI (Apple Intelligence / Gemini Nano) + Rate Scout (live prices across six weeks) */}
+      <AIInsightCard hotel={hotel} c={secC} part="scout" />
       {o.firstHand ? guestGroup : ourStayGroup}
       {ranks?.area ? (
         <View style={[styles.sectionCard, { backgroundColor: sc.card, borderColor: sc.border }]}>
