@@ -1,6 +1,6 @@
 import { GoogleMaps } from 'expo-maps';
 import React, { useMemo, useState } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { PixelRatio, Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { airportByCode, airportCountry } from '../lib/airports';
 import { countryName, flagEmoji } from '../lib/regionFlags';
 import { distKm, smoothFlightPath } from '../lib/flightPath';
@@ -14,8 +14,9 @@ import ApplePinMap from './map/ApplePinMap';
  * open up with a globe with all of the places that you've flown to ... that should be a live map"). Satellite
  * globe, one line per route, a code on each airport. Follows the year picked in the Passport.
  */
-export default function PassportGlobe({ flights, dark, height, edge, covered = 0 }: { flights: FlightItem[]; dark: boolean; height?: number; edge?: boolean; /** Android: how much of the bottom a card hides, so the map centres above it */ covered?: number }) {
+export default function PassportGlobe({ flights, dark, height, edge, covered = 0, beside = 0 }: { flights: FlightItem[]; dark: boolean; height?: number; edge?: boolean; /** Android: how much of the bottom a card hides, so the map centres above it */ covered?: number; /** Android, open screens: how much of the left a list hides */ beside?: number }) {
   const [landscape, setLandscape] = useState<boolean | null>(null);
+  const { width: winW, height: winH } = useWindowDimensions();
   const { lines, airports, cam } = useMemo(() => {
     const seen = new Set<string>();
     const lines: { id: string; coordinates: { latitude: number; longitude: number }[] }[] = [];
@@ -80,8 +81,26 @@ export default function PassportGlobe({ flights, dark, height, edge, covered = 0
     const widest = Math.log2(360 / Math.min(landscape ? 104 : 359, 2 * (84 - Math.abs(cLat))));
     const want = spread > 25 ? (Platform.OS === 'ios' ? widest : 0.5) : spread > 10 ? 2.5 : 3.5;
     const zoom = Platform.OS === 'ios' ? Math.max(want, widest) : want;
-    return { lines, airports: [...ap.entries()], cam: { coordinates: { latitude: cLat, longitude: lng }, zoom } };
-  }, [flights, landscape]);
+    let camLng = lng;
+    let camLat = cLat;
+    if (Platform.OS === 'android' && edge && pts.length) {
+      // Google's Android map can't zoom out past the world filling the longer side in screen pixels, so on a phone or
+      // beside a list there is room for only part of a far-flung year: show the part with the most airports, in the middle of that space
+      // (contentPadding.start moves the camera twice over, so the shift is worked out here)
+      const world = 256 * Math.pow(2, Math.max(zoom, Math.log2((Math.max(winW, winH) * PixelRatio.get()) / 256)));
+      const room = Math.min(359, (360 * (winW - beside) * 0.85) / world);
+      let best = { n: 0, mid: lng };
+      for (const a of pts) {
+        const east = pts.map((q) => (q.lng - a.lng + 360) % 360).filter((d) => d <= room);
+        if (east.length > best.n) best = { n: east.length, mid: a.lng + Math.max(...east) / 2 };
+      }
+      // contentPadding (it keeps Google's name above the panel) moves the map up twice as far as it should: half of it back
+      const my = Math.asinh(Math.tan(cLat * R)) + (covered * Math.PI) / world;
+      camLat = Math.min(80, Math.atan(Math.sinh(my)) / R);
+      camLng = ((best.mid - ((beside / 2) * 360) / world + 540) % 360) - 180;
+    }
+    return { lines, airports: [...ap.entries()], cam: { coordinates: { latitude: camLat, longitude: camLng }, zoom } };
+  }, [flights, landscape, beside, covered, edge, winW, winH]);
 
   // one round flag per country you flew to or from, in the middle of its airports, with the country's name under it
   // (Oliver 15 Dec, from Tripsy's visited-countries globe)
@@ -111,13 +130,16 @@ export default function PassportGlobe({ flights, dark, height, edge, covered = 0
     for (const c of countries) if (kept.every((k) => distKm(k, c) > 950)) kept.push(c);
     return kept;
   }, [countries, named]);
+  // an airport right under its country's flag needs no tag of its own: its ends stuck out behind the flag (Oliver's
+  // Pixel Fold, 25 Dec)
+  const tagged = useMemo(() => airports.filter(([, p]) => !flagged.some((c) => distKm(c, p) < 90)), [airports, flagged]);
   // Android: the planner's navy plane tags, not Google's red pins (Oliver 14 Dec, Pixel Fold); the flags on both
   const tagItems = useMemo(
     () => [
-      ...(Platform.OS !== 'ios' ? airports.map(([code]) => ({ id: `pp:ap:${code}`, name: '', pill: { text: `✈ ${code}`, bg: '#0B3B5C' } })) : []),
+      ...(Platform.OS !== 'ios' ? tagged.map(([code]) => ({ id: `pp:ap:${code}`, name: '', pill: { text: `✈ ${code}`, bg: '#0B3B5C' } })) : []),
       ...flagged.map((c) => ({ id: `pp:fl:${c.iso}`, name: '', flag: { iso: c.iso, emoji: flagEmoji(c.iso), label: named ? countryName(c.iso) : '' } })),
     ],
-    [airports, flagged, named],
+    [tagged, flagged, named],
   );
   const { icons: tagIcons, factory: tagFactory } = useLogoPinIcons(tagItems);
   const flagMarkers = flagged
@@ -147,8 +169,8 @@ export default function PassportGlobe({ flights, dark, height, edge, covered = 0
           circles={airports.map(([code, p]) => ({ id: `pp:ap:${code}`, center: { latitude: p.lat, longitude: p.lng }, radius: named ? 45000 : 60000, color: '#B9D7FF', lineColor: '#FFFFFF', lineWidth: 2 }))}
           // Flighty's Passport: a soft wide glow under a bright line on every route
           polylines={[
-            ...lines.map((l) => ({ ...l, id: `${l.id}:glow`, color: 'rgba(170,205,255,0.28)', width: 9, contourStyle: 'GEODESIC' as never })),
-            ...lines.map((l) => ({ ...l, color: 'rgba(240,246,255,0.98)', width: 3, contourStyle: 'GEODESIC' as never })),
+            ...lines.map((l) => ({ ...l, id: `${l.id}:glow`, color: 'rgba(170,205,255,0.28)', width: 11, contourStyle: 'GEODESIC' as never })),
+            ...lines.map((l) => ({ ...l, color: '#FFFFFF', width: 4.5, contourStyle: 'GEODESIC' as never })),
           ]}
           properties={{ mapType: 'HYBRID', elevation: 'REALISTIC', pointsOfInterest: { including: [] } } as never}
           uiSettings={{ compassEnabled: false, scaleBarEnabled: false, myLocationButtonEnabled: false, togglePitchEnabled: false } as never}
@@ -161,11 +183,12 @@ export default function PassportGlobe({ flights, dark, height, edge, covered = 0
           // the trip planner's map on Android: Google's ordinary map in the app's light or dark (Oliver 14 Dec)
           colorScheme={(dark ? 'DARK' : 'LIGHT') as never}
           properties={{ mapType: 'HYBRID' } as never}
-          markers={[...airports.filter(([code]) => tagIcons[`pp:ap:${code}`]).map(([code, p]) => ({ id: `pp:ap:${code}`, coordinates: { latitude: p.lat, longitude: p.lng }, title: code, icon: tagIcons[`pp:ap:${code}`].ref, anchor: { x: 0.5, y: 0.5 } })), ...flagMarkers] as never}
-          // the same Flighty look as iPhone: a soft wide glow under a bright line (Oliver 19 Dec, mirrored on Android)
+          markers={[...tagged.filter(([code]) => tagIcons[`pp:ap:${code}`]).map(([code, p]) => ({ id: `pp:ap:${code}`, coordinates: { latitude: p.lat, longitude: p.lng }, title: code, icon: tagIcons[`pp:ap:${code}`].ref, anchor: { x: 0.5, y: 0.5 } })), ...flagMarkers] as never}
+          // thick white lines in light and dark: the map is a satellite picture either way, and navy vanished on the sea
+          // (Oliver 25 Dec, Pixel Fold: "thick white lines would be better"). The dark edge keeps them clear over snow.
           polylines={[
-            ...lines.map((l) => ({ ...l, id: `${l.id}:glow`, color: dark ? 'rgba(170,205,255,0.28)' : 'rgba(11,59,92,0.16)', width: 14, geodesic: true })),
-            ...lines.map((l) => ({ ...l, color: dark ? 'rgba(240,246,255,0.98)' : 'rgba(11,59,92,0.85)', width: 5, geodesic: true })),
+            ...lines.map((l) => ({ ...l, id: `${l.id}:glow`, color: 'rgba(6,20,40,0.45)', width: 9 * PixelRatio.get(), geodesic: true })),
+            ...lines.map((l) => ({ ...l, color: '#FFFFFF', width: 5.5 * PixelRatio.get(), geodesic: true })),
           ]}
           contentPadding={covered ? { bottom: covered } : undefined}
           uiSettings={{ compassEnabled: false, myLocationButtonEnabled: false, mapToolbarEnabled: false, zoomControlsEnabled: false } as never}

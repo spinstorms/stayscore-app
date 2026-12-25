@@ -134,7 +134,7 @@ export function FlightHistorySheet({ visible, uri, onClose, onAdded }: { visible
             </View>
           ) : (
             <>
-              <Text style={[s.featBody, { marginTop: 10, fontSize: 15 }]}>{t('Your past flights from Flighty, myFlightradar24 or OpenFlights join your list, your globe and your Passport. The file is read on your phone and goes nowhere else.')}</Text>
+              <Text style={[s.featBody, { marginTop: 10, fontSize: 15 }]}>{t('Your past flights from Flighty, myFlightradar24 or OpenFlights join your list, your globe and your Passport. The file is read on your phone and is not uploaded.')}</Text>
               <View style={[s.empty, { marginTop: 18, alignItems: 'stretch', gap: 14 }]}>
                 {[t('In Flighty, open Settings, then Account Data, then Export Your Flights.'), t('Flighty emails you a file. Save it to Files.'), t('Come back here and pick it.')].map((line, i) => (
                   <View key={line} style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>

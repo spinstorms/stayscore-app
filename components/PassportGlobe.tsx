@@ -2,6 +2,6 @@ import React from 'react';
 import type { FlightItem } from './FlightsScreen';
 
 /** Passport globe: native only (live map). Nothing on the web. */
-export default function PassportGlobe(_: { flights: FlightItem[]; dark: boolean; height?: number; edge?: boolean; covered?: number }) {
+export default function PassportGlobe(_: { flights: FlightItem[]; dark: boolean; height?: number; edge?: boolean; covered?: number; beside?: number }) {
   return null;
 }

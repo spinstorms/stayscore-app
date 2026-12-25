@@ -58,13 +58,17 @@ export default function FlightCardMap({ from, to, width, height, progress, color
     const flyZoom = zoom + 0.8;
     if (!box) return { path, globeCam, flyZoom, cam: { coordinates: { latitude: cLat - (maxLat - minLat) * 0.05, longitude: cLng }, zoom } };
     // move the camera so the route's middle lands in the middle of the box, not of the screen
-    const scale = 256 * Math.pow(2, tileZoom);
+    // Google's Android map never zooms out past the world filling its longer side in screen pixels (about 3 on a fold), so
+    // the shift is worked out at the zoom it really shows (London to New York hid New York behind the list, 25 Dec)
+    const shownZoom = Platform.OS === 'ios' ? tileZoom : Math.max(tileZoom, Math.log2((Math.max(width, height) * PixelRatio.get()) / 256));
+    const scale = 256 * Math.pow(2, shownZoom);
     const dx = box.x + box.w / 2 - width / 2;
     const dy = box.y + box.h / 2 - height / 2;
     // zoomed out, Apple Maps draws a 3D globe no smaller than about 58% of the screen's height across its radius, so a
     // point on screen moves far fewer degrees than the flat map's maths says (the flat sum turned LHR to BKK to Africa)
     const flatDeg = 360 / scale;
-    const globeDeg = 180 / Math.PI / Math.max(scale / (2 * Math.PI), 0.58 * Math.min(width, height * 1.1));
+    // (Google's Android map stays flat, so only the flat sum counts there)
+    const globeDeg = Platform.OS !== 'ios' ? Infinity : 180 / Math.PI / Math.max(scale / (2 * Math.PI), 0.58 * Math.min(width, height * 1.1));
     const degPerPt = Math.min(flatDeg, globeDeg);
     const camLng = cLng - dx * degPerPt;
     const camLat = degPerPt < flatDeg ? cLat + dy * degPerPt : (Math.atan(Math.sinh(my(cLat) + (dy * 2 * Math.PI) / scale)) * 180) / Math.PI;
@@ -76,8 +80,8 @@ export default function FlightCardMap({ from, to, width, height, progress, color
   const coords = path.map((p) => ({ latitude: p.lat, longitude: p.lng }));
   const cut = progress != null ? Math.max(1, Math.round(progress * (coords.length - 1))) : 0;
   const lines = [
-    { id: 'fc:all', coordinates: coords, color: 'rgba(235,243,255,0.9)', width: 3 },
-    ...(cut > 0 ? [{ id: 'fc:flown', coordinates: coords.slice(0, cut + 1), color, width: 4 }] : []),
+    { id: 'fc:all', coordinates: coords, color: '#FFFFFF', width: 4.5 },
+    ...(cut > 0 ? [{ id: 'fc:flown', coordinates: coords.slice(0, cut + 1), color, width: 5 }] : []),
   ];
   const ends = [from, to];
   // one map per route, so opening and closing the card glides the camera instead of redrawing the map
@@ -175,10 +179,11 @@ export default function FlightCardMap({ from, to, width, height, progress, color
           colorScheme={(dark ? 'DARK' : 'LIGHT') as never}
           properties={{ mapType: 'HYBRID' } as never}
           // Oliver 22 Dec 2026: "a really narrow blue line, not very obvious". Google's Android map takes the width in
-          // screen pixels, so 6 was about 2 points on a phone. Points now, and a white edge so it reads on satellite.
+          // screen pixels, so 6 was about 2 points on a phone. Points now. White since
+          // 25 Dec ("thick white lines would be better for the maps"), with a dark edge so it reads over snow and sand too.
           polylines={[
-            { id: 'fc:edge', coordinates: coords, color: 'rgba(255,255,255,0.85)', width: 8 * PixelRatio.get(), geodesic: true },
-            ...lines.map((l) => ({ ...l, color: dark ? l.color : l.id === 'fc:all' ? '#0B3B5C' : l.color, width: (l.id === 'fc:all' ? 5 : 6) * PixelRatio.get(), geodesic: true })),
+            { id: 'fc:edge', coordinates: coords, color: 'rgba(6,20,40,0.45)', width: 8 * PixelRatio.get(), geodesic: true },
+            ...lines.map((l) => ({ ...l, width: (l.id === 'fc:all' ? 5 : 6) * PixelRatio.get(), geodesic: true })),
           ]}
           markers={[...flagMarks.map((f) => ({ ...f, zIndex: 4 })), ...tags.filter((t) => tagIcons[t.id]).map((t) => ({ id: t.id, coordinates: { latitude: t.p.lat, longitude: t.p.lng }, title: t.text, icon: tagIcons[t.id].ref, anchor: { x: 0.5, y: 0.5 }, zIndex: 5 }))] as never}
           uiSettings={{ compassEnabled: false, myLocationButtonEnabled: false, mapToolbarEnabled: false, zoomControlsEnabled: false } as never}

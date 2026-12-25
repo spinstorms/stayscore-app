@@ -5,7 +5,7 @@ import { AppleMaps, GoogleMaps } from 'expo-maps';
 import { Image as ExpoImage, type ImageRef } from 'expo-image';
 import { captureRef } from 'react-native-view-shot';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { type GestureResponderEvent, Image, Keyboard, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { PixelRatio, type GestureResponderEvent, Image, Keyboard, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { getJournalChoice, setJournalChoice, useJournalChoice } from '../lib/journalMode';
@@ -1445,7 +1445,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
                 ...(plane && stage === 'air' ? [planeIcon ? { id: 'tent:plane', coordinates: { latitude: plane.lat, longitude: plane.lng }, text: '', icon: planeIcon } : { id: 'tent:plane', coordinates: { latitude: plane.lat, longitude: plane.lng }, text: '✈', backgroundColor: '#FFFFFF', textColor: '#1B1A17' }] : []),
               ] as never}
               polylines={[
-                ...(aheadLine.length >= 2 ? [{ id: `tent:ahead:${mv}`, coordinates: aheadLine, color: 'rgba(255,255,255,0.75)', width: 3, contourStyle: 'GEODESIC' as never }] : []),
+                ...(aheadLine.length >= 2 ? [{ id: `tent:ahead:${mv}`, coordinates: aheadLine, color: '#FFFFFF', width: 4, contourStyle: 'GEODESIC' as never }] : []),
                 ...(flownLine.length >= 2 ? [{ id: `tent:flown:${mv}`, coordinates: flownLine, color: flightColor, width: 5, contourStyle: 'GEODESIC' as never }] : []),
               ]}
               properties={appleProps(sat && !showAirportMap, stage === 'landed')}
@@ -1465,8 +1465,8 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
                 ...(plane && stage === 'air' && planeIcon ? [{ id: 'tent:plane', coordinates: { latitude: plane.lat, longitude: plane.lng }, icon: planeIcon, anchor: { x: 0.5, y: 0.5 }, zIndex: 30 }] : []),
               ] as never}
               polylines={[
-                ...(aheadLine.length >= 2 ? [{ id: `tent:ahead:${mv}`, coordinates: aheadLine, color: 'rgba(255,255,255,0.75)', width: 5, geodesic: true }] : []),
-                ...(flownLine.length >= 2 ? [{ id: `tent:flown:${mv}`, coordinates: flownLine, color: flightColor, width: 8, geodesic: true }] : []),
+                ...(aheadLine.length >= 2 ? [{ id: `tent:ahead:${mv}`, coordinates: aheadLine, color: '#FFFFFF', width: 4 * PixelRatio.get(), geodesic: true }] : []),
+                ...(flownLine.length >= 2 ? [{ id: `tent:flown:${mv}`, coordinates: flownLine, color: flightColor, width: 5 * PixelRatio.get(), geodesic: true }] : []),
               ]}
               uiSettings={{ compassEnabled: false, myLocationButtonEnabled: false, mapToolbarEnabled: false, zoomControlsEnabled: false, indoorLevelPickerEnabled: showAirportMap } as never}
             />

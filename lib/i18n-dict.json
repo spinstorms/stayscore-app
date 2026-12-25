@@ -56860,5 +56860,83 @@
   "fa": "بر اساس مسیر معمول. هواپیما ممکن است آن روز از مسیر دیگری برود.",
   "zh-Hans": "根据常规航线。当天飞机可能走其他航线。",
   "ko": "일반적인 항로 기준입니다. 당일에는 다른 항로로 비행할 수 있습니다."
+ },
+ "Your past flights from Flighty, myFlightradar24 or OpenFlights join your list, your globe and your Passport. The file is read on your phone and is not uploaded.": {
+  "es": "Tus vuelos anteriores de Flighty, myFlightradar24 u OpenFlights se añaden a tu lista, tu globo y tu Pasaporte. El archivo se lee en tu móvil y no se sube.",
+  "pt-BR": "Seus voos anteriores do Flighty, myFlightradar24 ou OpenFlights entram na sua lista, no seu globo e no seu Passaporte. O arquivo é lido no seu celular e não é enviado.",
+  "fr": "Vos vols passés de Flighty, myFlightradar24 ou OpenFlights rejoignent votre liste, votre globe et votre Passeport. Le fichier est lu sur votre téléphone et n'est pas envoyé.",
+  "de": "Deine früheren Flüge aus Flighty, myFlightradar24 oder OpenFlights kommen in deine Liste, auf deinen Globus und in deinen Pass. Die Datei wird auf deinem Handy gelesen und nicht hochgeladen.",
+  "it": "I tuoi voli passati da Flighty, myFlightradar24 o OpenFlights entrano nella tua lista, nel tuo globo e nel tuo Passaporto. Il file viene letto sul telefono e non viene caricato.",
+  "ar": "تنضم رحلاتك السابقة من Flighty أو myFlightradar24 أو OpenFlights إلى قائمتك وكرتك الأرضية وجواز سفرك. يُقرأ الملف على هاتفك ولا يُرفع.",
+  "ja": "Flighty、myFlightradar24、OpenFlightsの過去のフライトが、リスト、地球儀、パスポートに加わります。ファイルはこのスマホの中で読み取り、アップロードはしません。",
+  "id": "Penerbangan lama dari Flighty, myFlightradar24, atau OpenFlights masuk ke daftar, globe, dan Paspormu. Berkas dibaca di ponselmu dan tidak diunggah.",
+  "fa": "پروازهای گذشته‌ات از Flighty، myFlightradar24 یا OpenFlights به فهرست، کره و گذرنامه‌ات اضافه می‌شوند. فایل روی گوشی خودت خوانده می‌شود و بارگذاری نمی‌شود.",
+  "zh-Hans": "来自 Flighty、myFlightradar24 或 OpenFlights 的以往航班会加入你的列表、地球和护照。文件只在你的手机上读取，不会上传。",
+  "ko": "Flighty, myFlightradar24, OpenFlights의 지난 비행이 목록, 지구본, 여권에 추가됩니다. 파일은 휴대폰에서만 읽고 업로드하지 않습니다."
+ },
+ "From the hotels you ticked in your photo trips and your own past trips.": {
+  "es": "De los hoteles que marcaste en tus viajes con fotos y de tus viajes pasados.",
+  "pt-BR": "Dos hotéis que você marcou nas viagens das fotos e das suas viagens passadas.",
+  "fr": "D'après les hôtels cochés dans vos voyages en photos et vos voyages passés.",
+  "de": "Aus den Hotels, die du in deinen Fotoreisen markiert hast, und deinen früheren Reisen.",
+  "it": "Dagli hotel che hai spuntato nei viaggi dalle foto e dai tuoi viaggi passati.",
+  "ar": "من الفنادق التي حددتها في رحلات صورك ومن رحلاتك السابقة.",
+  "ja": "写真の旅でチェックしたホテルと過去の旅行から作成。",
+  "id": "Dari hotel yang Anda centang di perjalanan foto dan perjalanan Anda sebelumnya.",
+  "fa": "از هتل‌هایی که در سفرهای عکسی علامت زدید و سفرهای گذشته شما.",
+  "zh-Hans": "来自你在照片行程中勾选的酒店和过去的行程。",
+  "ko": "사진 여행에서 체크한 호텔과 지난 여행을 바탕으로 합니다."
+ },
+ "My Passport too": {
+  "es": "Mi Pasaporte también",
+  "pt-BR": "Meu Passaporte também",
+  "fr": "Mon Passeport aussi",
+  "de": "Auch mein Pass",
+  "it": "Anche il mio Passaporto",
+  "ar": "جواز سفري أيضًا",
+  "ja": "パスポートも",
+  "id": "Pasporku juga",
+  "fa": "گذرنامه‌ام هم",
+  "zh-Hans": "也同步我的护照",
+  "ko": "내 여권도"
+ },
+ "The flights you brought in and the hotels from your photo trips, on every linked device. They are kept on our server under your private code. Your photos never leave your phone. Switch it off and our copy is deleted.": {
+  "es": "Los vuelos que has traído y los hoteles de tus viajes con fotos, en todos tus dispositivos vinculados. Se guardan en nuestro servidor con tu código privado. Tus fotos nunca salen de tu móvil. Si lo desactivas, se borra nuestra copia.",
+  "pt-BR": "Os voos que você trouxe e os hotéis das viagens das fotos, em todos os aparelhos vinculados. Ficam no nosso servidor com o seu código privado. Suas fotos nunca saem do celular. Se desligar, nossa cópia é apagada.",
+  "fr": "Les vols que vous avez importés et les hôtels de vos voyages en photos, sur tous vos appareils associés. Ils sont gardés sur notre serveur sous votre code privé. Vos photos ne quittent jamais votre téléphone. Désactivez-le et notre copie est supprimée.",
+  "de": "Deine importierten Flüge und die Hotels aus deinen Fotoreisen, auf jedem verbundenen Gerät. Sie liegen auf unserem Server unter deinem privaten Code. Deine Fotos verlassen nie dein Handy. Schaltest du es aus, wird unsere Kopie gelöscht.",
+  "it": "I voli che hai importato e gli hotel dei viaggi dalle foto, su ogni dispositivo collegato. Sono sul nostro server con il tuo codice privato. Le foto non lasciano mai il telefono. Se lo disattivi, la nostra copia viene eliminata.",
+  "ar": "الرحلات التي أضفتها وفنادق رحلات صورك على كل جهاز مرتبط. تُحفظ على خادمنا تحت رمزك الخاص. صورك لا تغادر هاتفك أبدًا. أوقفها فتُحذف نسختنا.",
+  "ja": "取り込んだフライトと写真の旅のホテルを、リンクしたすべての端末で見られます。あなた専用のコードで当社のサーバーに保存されます。写真がスマホの外に出ることはありません。オフにすると当社の控えは削除されます。",
+  "id": "Penerbangan yang kamu masukkan dan hotel dari perjalanan fotomu, di setiap perangkat yang tertaut. Disimpan di server kami dengan kode pribadimu. Fotomu tidak pernah keluar dari ponsel. Matikan dan salinan kami dihapus.",
+  "fa": "پروازهایی که وارد کردی و هتل‌های سفرهای عکسی‌ات، روی همه دستگاه‌های وصل‌شده. با کد خصوصی خودت روی سرور ما نگه داشته می‌شوند. عکس‌هایت هرگز از گوشی بیرون نمی‌روند. خاموشش کن تا نسخه ما پاک شود.",
+  "zh-Hans": "你导入的航班和照片行程中的酒店，在每台已关联的设备上都能看到。它们以你的私密代码保存在我们的服务器上。照片绝不会离开你的手机。关闭后，我们的副本会被删除。",
+  "ko": "가져온 비행과 사진 여행의 호텔을 연결된 모든 기기에서 볼 수 있습니다. 나만의 비공개 코드로 서버에 보관됩니다. 사진은 휴대폰을 벗어나지 않습니다. 끄면 서버의 사본이 삭제됩니다."
+ },
+ "Your Passport on all your devices": {
+  "es": "Tu Pasaporte en todos tus dispositivos",
+  "pt-BR": "Seu Passaporte em todos os aparelhos",
+  "fr": "Votre Passeport sur tous vos appareils",
+  "de": "Dein Pass auf allen Geräten",
+  "it": "Il tuo Passaporto su ogni dispositivo",
+  "ar": "جواز سفرك على كل أجهزتك",
+  "ja": "すべての端末でパスポートを",
+  "id": "Paspormu di semua perangkat",
+  "fa": "گذرنامه‌ات روی همه دستگاه‌ها",
+  "zh-Hans": "所有设备上都有你的护照",
+  "ko": "모든 기기에서 내 여권"
+ },
+ "Phones and tablets, no file to bring in again": {
+  "es": "Móviles y tabletas, sin volver a traer el archivo",
+  "pt-BR": "Celulares e tablets, sem trazer o arquivo de novo",
+  "fr": "Téléphones et tablettes, sans réimporter le fichier",
+  "de": "Handys und Tablets, ohne die Datei neu zu laden",
+  "it": "Telefoni e tablet, senza importare di nuovo il file",
+  "ar": "الهواتف والأجهزة اللوحية، دون إضافة الملف مجددًا",
+  "ja": "スマホもタブレットも、ファイルの再取り込みは不要",
+  "id": "Ponsel dan tablet, tanpa memasukkan berkas lagi",
+  "fa": "گوشی و تبلت، بدون وارد کردن دوباره فایل",
+  "zh-Hans": "手机和平板，无需再次导入文件",
+  "ko": "휴대폰과 태블릿, 파일을 다시 가져올 필요 없음"
  }
 }
