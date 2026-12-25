@@ -1,0 +1,57 @@
+{
+  "note": "Next store titles, chosen by Oliver 25 Dec 2026. Apple: only with a new version. Google: only after the 1.6.9 review has ended. Not pushed anywhere yet.",
+  "titles": {
+    "en-GB": {
+      "title": "StayOdds: Hotel+Flight Tracker",
+      "subtitle": "Live gates, delays & trips"
+    },
+    "en-US": {
+      "title": "StayOdds: Hotel+Flight Tracker",
+      "subtitle": "Live gates, delays & trips"
+    },
+    "es-ES": {
+      "title": "StayOdds: hoteles y vuelos",
+      "subtitle": "Puertas, retrasos y viajes"
+    },
+    "es-MX": {
+      "title": "StayOdds: hoteles y vuelos",
+      "subtitle": "Puertas, retrasos y viajes"
+    },
+    "pt-BR": {
+      "title": "StayOdds: hotéis e voos",
+      "subtitle": "Portões, atrasos e viagens"
+    },
+    "fr-FR": {
+      "title": "StayOdds : hôtels et vols",
+      "subtitle": "Portes, retards et voyages"
+    },
+    "de-DE": {
+      "title": "StayOdds: Hotel & Flugtracker",
+      "subtitle": "Gates, Verspätung, Reisen"
+    },
+    "it": {
+      "title": "StayOdds: hotel e voli live",
+      "subtitle": "Gate, ritardi e viaggi"
+    },
+    "ar-SA": {
+      "title": "StayOdds: فنادق وتتبع الرحلات",
+      "subtitle": "بوابات وتأخيرات ورحلات مباشرة"
+    },
+    "ja": {
+      "title": "StayOdds：ホテルとフライト追跡",
+      "subtitle": "搭乗口・遅延・旅程をライブで"
+    },
+    "id": {
+      "title": "StayOdds: Hotel & Penerbangan",
+      "subtitle": "Gate, delay & trip langsung"
+    },
+    "zh-Hans": {
+      "title": "StayOdds：酒店与航班追踪",
+      "subtitle": "登机口、延误与行程实时更新"
+    },
+    "ko": {
+      "title": "StayOdds: 호텔·항공편 추적",
+      "subtitle": "게이트·지연·여행 실시간"
+    }
+  }
+}
