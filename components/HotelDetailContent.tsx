@@ -1048,6 +1048,9 @@ export function HotelDetailContent({
         />
 
       {/* Hotel page sections (Dec 2026 redesign): one scroll of Apple-style grouped lists — no tabs, nothing removed */}
+      {/* street-level look at the entrance (Apple Look Around / Google Street View), the first thing on the page (Oliver
+          25 Dec 2026: "really cool and useful and don't want it hidden"); takes no room where there's no imagery */}
+      {hasCoords ? <LookAroundCard hotel={hotel} c={secC} /> : null}
       {/* order (Oliver 25 Dec 2026): every score (ours, then guests), the things to know, the year of prices and your dates, then everything else */}
       {o.firstHand ? ourStayGroup : null}
       {guestGroup}
@@ -1299,9 +1302,6 @@ export function HotelDetailContent({
           }}
         />
       </View>
-      {/* street-level look at the entrance (Apple Look Around / Google Street View), first thing under the scores
-          (Oliver 16 Dec: "such a cool feature"); takes no room where there's no imagery */}
-      {hasCoords ? <LookAroundCard hotel={hotel} c={secC} /> : null}
       <AIInsightCard hotel={hotel} c={secC} part="ask" />
       {/* On-device AI (Apple Intelligence / Gemini Nano) + Rate Scout (live prices across six weeks) */}
       <AIInsightCard hotel={hotel} c={secC} part="scout" />

@@ -878,3 +878,4 @@ Plainer words: Most expensive week instead of Dearest week, and expensive instea
 Hotel pages in a clearer order: the score first, then the things to know, then the year of prices and your dates, then everything else
 Hotel page: your dates and number of nights no longer break over two lines in the bottom bar
 Hotel pages: every score now comes first, above the things to know and the prices
+Hotel pages: the look at the entrance (Look Around, Street View) is now the first thing under the photos. VIP prices now show for about 140 more hotels, including nearly all of Belmond

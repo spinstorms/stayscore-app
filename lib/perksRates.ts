@@ -4,6 +4,7 @@
  * and cached there for 30 minutes. referCode=uncharted on every booking link tracks the booking to us.
  */
 import WHATAHOTEL_IDS from './whatahotelIds.json';
+import WHATAHOTEL_NAMES from './whatahotelNames.json';
 
 export type PerksRate = { room: string; perks: string; total: number; currency: string; cancelBy: string; url: string };
 export type PerksDates = { checkin: string; checkout: string; adults: number };
@@ -43,12 +44,15 @@ export async function fetchPerksRate(id: number, name: string, city: string, d: 
   // WhataHotel! finds hotels by name + a place. The first location part is often a neighbourhood or island, so try the
   // other parts too (country first) and stop at the first one that returns rates (usually one call).
   const parts = city.split(',').map((x) => x.trim()).filter(Boolean);
+  // some hotels are only found under WhataHotel!'s own name ("Hotel Cipriani", not "Hotel Cipriani, A Belmond Hotel,
+  // Venice"): all of Belmond showed no VIP price until 25 Dec 2026
+  const askAs = (WHATAHOTEL_NAMES as Record<string, string>)[String(id)] || name;
   const known = placeFor.get(id);
   const tries = known ? [known] : Array.from(new Set(parts.length > 1 ? [...parts.slice(1).reverse(), parts[0]] : parts)).slice(0, 4);
   let failed = false;
   for (const place of tries) {
     try {
-      const q = `id=${id}&name=${encodeURIComponent(name)}&city=${encodeURIComponent(place)}&checkin=${d.checkin}&checkout=${d.checkout}&adults=${d.adults}`;
+      const q = `id=${id}&name=${encodeURIComponent(askAs)}&city=${encodeURIComponent(place)}&checkin=${d.checkin}&checkout=${d.checkout}&adults=${d.adults}`;
       const res = await fetch(`https://yfupehkygkkccybefuam.supabase.co/functions/v1/whatahotel-rates?${q}`, { headers: { Accept: 'application/json' } });
       if (!res.ok) {
         failed = true;

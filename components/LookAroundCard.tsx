@@ -1,16 +1,18 @@
 /**
- * Hotel page, "Plan your stay": see the street and the entrance before you arrive (build 1.3.4+).
+ * Hotel page, first card under the photo and score: see the street and the entrance before you arrive (build 1.3.4+).
  * iPhone: a real street-level picture from Apple Maps Look Around; tap for the full-screen, walk-around view.
- * Android: the hotel's photo with Street View on tap (Google Maps). Hidden when there is no imagery (iPhone) or on
+ * Android: a real map of the streets by the door, with Street View on tap (Google Maps). Never the hotel photo: the
+ * card sits right under it, so it would show the same picture twice. Hidden when there is no imagery (iPhone) or on
  * an older build without the native part, so phones on the old binary see nothing new and nothing breaks.
  */
 import { Ionicons } from '../lib/SystemIcon';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Platform, Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
 import { hasLookAround, lookAroundSnapshot, lookAroundSupported, openLookAround } from '../lib/lookAround';
+import { buildPointsMapLayout } from '../lib/staticRouteMap';
 import { Text } from '../lib/TText';
 import type { Hotel } from '../lib/types';
 import { BrandPlate } from './BrandPlate';
@@ -19,6 +21,7 @@ import { Image } from './SafeImage';
 
 const ACCENT = '#E8501A';
 const HEIGHT = 188;
+const MAP_MID = 58;
 
 export function LookAroundCard({ hotel, c }: { hotel: Hotel; c: SectionColors }) {
   const lat = hotel.lat as number | undefined;
@@ -53,9 +56,15 @@ export function LookAroundCard({ hotel, c }: { hotel: Hotel; c: SectionColors })
     };
   }, [ios, available, width, lat, lng]);
 
+  // centred a little high, so the hotel's dot clears the words along the bottom
+  const map = useMemo(
+    () => (ios || width < 50 || typeof lat !== 'number' || typeof lng !== 'number' ? null : buildPointsMapLayout([{ id: hotel.id, lat, lng }], width, MAP_MID * 2, 'voyager', 0.62, 17)),
+    [ios, width, lat, lng, hotel.id]
+  );
+
   if (!available || typeof lat !== 'number' || typeof lng !== 'number') return null;
 
-  const photo = snap ? { uri: snap } : resolveHotelPhotoSource(hotel.id, hotel.thumbnail);
+  const photo = snap ? { uri: snap } : ios ? resolveHotelPhotoSource(hotel.id, hotel.thumbnail) : null;
   const label = ios ? t('Look around') : t('Street View');
   const onLayout = (e: LayoutChangeEvent) => {
     const w = Math.round(e.nativeEvent.layout.width);
@@ -74,6 +83,15 @@ export function LookAroundCard({ hotel, c }: { hotel: Hotel; c: SectionColors })
       style={({ pressed }) => [s.card, { borderColor: c.border, backgroundColor: c.isDark ? '#1D1916' : '#2A2420', opacity: pressed ? 0.92 : 1 }]}
     >
       {photo ? <Image source={photo as never} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" transition={snap ? 260 : 0} /> : null}
+      {map ? (
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: '#EFE9E1' }]} pointerEvents="none">
+          {map.tiles.map((tile) => (
+            <Image key={tile.key} source={{ uri: tile.url }} style={{ position: 'absolute', left: tile.left, top: tile.top, width: tile.size, height: tile.size }} cachePolicy="memory-disk" />
+          ))}
+          <View style={[s.dot, { left: width / 2 - 13, top: MAP_MID - 13 }]} />
+          <Text style={s.credit} maxFontSizeMultiplier={1}>© OpenStreetMap · CARTO</Text>
+        </View>
+      ) : null}
 
       <View style={s.pill}>
         <Ionicons name={ios ? 'binoculars' : 'walk'} size={13} color="#fff" />
@@ -105,6 +123,8 @@ const s = StyleSheet.create({
     marginTop: 12,
     marginBottom: 4,
   },
+  dot: { position: 'absolute', width: 26, height: 26, borderRadius: 13, backgroundColor: ACCENT, borderWidth: 4, borderColor: '#fff', elevation: 4 },
+  credit: { position: 'absolute', top: 8, right: 12, fontSize: 9, fontWeight: '600', color: '#4A3F37' },
   pill: {
     position: 'absolute',
     top: 12,

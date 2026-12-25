@@ -155,7 +155,8 @@ export function buildPointsMapLayout(
   width: number,
   height: number,
   style: 'dark' | 'voyager' = 'dark',
-  fill = 0.62
+  fill = 0.62,
+  maxZoom = 10
 ): PointsMapLayout | null {
   const geo = pts.filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lng));
   if (!geo.length || width <= 0 || height <= 0) return null;
@@ -167,7 +168,7 @@ export function buildPointsMapLayout(
   const cLat = (Math.min(...lats) + Math.max(...lats)) / 2;
   const TILE = 256;
   let z = 2;
-  for (let cand = 10; cand >= 1; cand--) {
+  for (let cand = maxZoom; cand >= 1; cand--) {
     const xs = lngs.map((l) => lngToTileX(l, cand) * TILE);
     const ys = lats.map((l) => latToTileY(l, cand) * TILE);
     if (Math.max(...xs) - Math.min(...xs) <= width * fill && Math.max(...ys) - Math.min(...ys) <= height * fill) {
