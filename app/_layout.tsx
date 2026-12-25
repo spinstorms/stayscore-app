@@ -119,7 +119,8 @@ function RootStack() {
     };
     const stopShares = startShareWatcher(() => {
       try {
-        router.push('/my-trips');
+        // navigate, not push: with the trips page already open, push put a second copy over the import sheet
+        router.navigate('/my-trips');
       } catch {
         // the Trip Planner picks it up next time it opens
       }

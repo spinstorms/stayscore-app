@@ -1,8 +1,9 @@
 import { aiReadBookingStays, aiStatus } from '../lib/onDeviceAI';
 import { Ionicons } from '../lib/SystemIcon';
 import * as Clipboard from 'expo-clipboard';
-import React, { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Keyboard, Modal, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text, TextInput } from '../lib/TText';
 import {
   dedupe,
@@ -55,6 +56,23 @@ export function BookingImportModal({ visible, onClose, hotels, tripName, initial
   const [picked, setPicked] = useState<Record<number, boolean>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
+
+  // the sheet sits on top of the keyboard, scrolled to the box being typed in (an open Fold hid it)
+  const { height: winH } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const [keys, setKeys] = useState(0);
+  const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const boxY = useRef(0);
+  useEffect(() => {
+    if (!visible || Platform.OS === 'web') return;
+    const a = Keyboard.addListener('keyboardDidShow', (e) => {
+      // Android's keyboard height leaves out the bar under it
+      setKeys(e.endCoordinates.height + (Platform.OS === 'android' ? insets.bottom : 0));
+      setTimeout(() => scroll.current?.scrollTo({ y: Math.max(0, boxY.current - 8), animated: true }), 80);
+    });
+    const b = Keyboard.addListener('keyboardDidHide', () => setKeys(0));
+    return () => { a.remove(); b.remove(); setKeys(0); };
+  }, [visible, insets.bottom]);
 
   const showScreenshot = canReadScreenshots();
   const showCalendar = canReadCalendar();
@@ -194,7 +212,7 @@ export function BookingImportModal({ visible, onClose, hotels, tripName, initial
     <Modal visible={visible} transparent animationType="slide" statusBarTranslucent onRequestClose={onClose}>
       <View style={s.backdrop}>
         <Pressable accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={t('Close')} />
-        <View style={[s.sheet, { backgroundColor: c.bg, borderColor: c.border }]}>
+        <View style={[s.sheet, { backgroundColor: c.bg, borderColor: c.border }, keys ? { marginBottom: keys, maxHeight: winH - keys - 40, paddingBottom: 14 } : null]}>
           <View style={s.head}>
             <View style={{ flex: 1 }}>
               <Text style={[s.eyebrow, { color: c.orange }]}>{t('IMPORT BOOKINGS')}</Text>
@@ -207,7 +225,7 @@ export function BookingImportModal({ visible, onClose, hotels, tripName, initial
             </Pressable>
           </View>
 
-          <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 8 }} keyboardShouldPersistTaps="handled">
+          <ScrollView ref={scroll} contentContainerStyle={{ gap: 12, paddingBottom: 8 }} keyboardShouldPersistTaps="handled">
             {showScan ? (
               <Pressable
                 onPress={fromCamera}
@@ -246,6 +264,7 @@ export function BookingImportModal({ visible, onClose, hotels, tripName, initial
 
             <TextInput
               value={text}
+              onLayout={(e) => { boxY.current = e.nativeEvent.layout.y; }}
               onChangeText={setText}
               onEndEditing={() => text.trim() && readText(text, t('Pasted text'))}
               placeholder={t('…or paste the booking confirmation here')}

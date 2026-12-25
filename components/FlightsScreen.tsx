@@ -967,8 +967,9 @@ export function FlightRow({ f, now, selected, onPress }: { f: FlightItem; now: n
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}>
             <AirlineBadge carrier={f.leg.carrier} height={18} />
             {/* Android shrinks to a speck with large text on (it ignores the smallest size), so there it takes a second line */}
-            <Text style={[s.small, { flexShrink: 1 }]} numberOfLines={IOS ? 1 : 2} adjustsFontSizeToFit={IOS} minimumFontScale={0.75} maxFontSizeMultiplier={IOS ? undefined : 1.15}>
-              {[(f.leg.carrier || 'Flight').toUpperCase(), `${d.wk.slice(0, 3)} ${d.day} ${d.mon}${stage === 'past' && new Date(f.dep).getFullYear() !== new Date(now).getFullYear() ? ` ${new Date(f.dep).getFullYear()}` : ''}`].join(' · ')}
+            <Text style={[s.small, { flexShrink: 1 }]} numberOfLines={IOS ? 1 : 3} adjustsFontSizeToFit={IOS} minimumFontScale={0.75} maxFontSizeMultiplier={IOS ? undefined : 1.15}>
+              {/* no weekday on a past flight there: next to a wide airline logo the month was cut ("WED 23 SE…") */}
+              {[(f.leg.carrier || 'Flight').toUpperCase(), `${!IOS && stage === 'past' ? '' : `${d.wk.slice(0, 3)} `}${d.day}${!IOS && stage === 'past' ? '\u00A0' : ' '}${d.mon}${stage === 'past' && new Date(f.dep).getFullYear() !== new Date(now).getFullYear() ? ` ${new Date(f.dep).getFullYear()}` : ''}`].join(' · ')}
             </Text>
           </View>
           <Text style={[s.rowStatus, { color, flexShrink: 0, marginLeft: 8 }]} numberOfLines={1}>
