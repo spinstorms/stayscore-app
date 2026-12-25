@@ -17,6 +17,7 @@ import android.provider.CalendarContract
 import android.provider.MediaStore
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.exifinterface.media.ExifInterface
 import com.google.mlkit.vision.barcode.BarcodeScannerOptions
 import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.barcode.common.Barcode
@@ -35,6 +36,7 @@ import expo.modules.kotlin.modules.ModuleDefinition
 private const val PICK_IMAGE_REQUEST = 47021
 private const val SCAN_REQUEST = 47023
 private const val PICK_PASS_REQUEST = 47024
+private const val PICK_PLACES_REQUEST = 47025
 
 /**
  * Booking import, all on the phone: text from a screenshot or PDF (ML Kit text recognition), bookings shared to
@@ -44,6 +46,7 @@ class StayOddsBookingImportModule : Module() {
   private var pendingPick: Promise? = null
   private var pendingScan: Promise? = null
   private var pendingPass: Promise? = null
+  private var pendingPlaces: Promise? = null
   private var pendingShare: Map<String, String>? = null
 
   private val context: Context?
@@ -97,6 +100,18 @@ class StayOddsBookingImportModule : Module() {
           return@OnActivityResult
         }
         readBarcodes(picked) { pass.resolve(it) }
+        return@OnActivityResult
+      }
+      if (payload.requestCode == PICK_PLACES_REQUEST) {
+        val places = pendingPlaces ?: return@OnActivityResult
+        pendingPlaces = null
+        val data = payload.data
+        val uris = data?.clipData?.let { c -> (0 until c.itemCount).mapNotNull { c.getItemAt(it).uri } } ?: listOfNotNull(data?.data)
+        if (payload.resultCode != Activity.RESULT_OK || uris.isEmpty()) {
+          places.resolve(mapOf("status" to "cancelled", "points" to emptyList<Double>(), "looked" to 0))
+          return@OnActivityResult
+        }
+        Thread { places.resolve(readPlaces(uris)) }.start()
         return@OnActivityResult
       }
       if (payload.requestCode != PICK_IMAGE_REQUEST) return@OnActivityResult
@@ -226,6 +241,36 @@ class StayOddsBookingImportModule : Module() {
       }
     }
 
+    // N227 (1.7.0): when and where the photos you pick were taken, for "Past trips from your photos". You choose the
+    // photos, so no access to the whole library is asked for; ACCESS_MEDIA_LOCATION lets Android leave the place in.
+    AsyncFunction("readPhotoPlaces") { promise: Promise ->
+      val open = {
+        val activity = appContext.currentActivity
+        if (activity == null) {
+          promise.resolve(mapOf("status" to "unavailable", "points" to emptyList<Double>(), "looked" to 0))
+        } else {
+          pendingPlaces?.resolve(mapOf("status" to "cancelled", "points" to emptyList<Double>(), "looked" to 0))
+          pendingPlaces = promise
+          try {
+            activity.startActivityForResult(
+              Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                type = "image/*"
+                putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+              },
+              PICK_PLACES_REQUEST
+            )
+          } catch (_: Throwable) {
+            pendingPlaces = null
+            promise.resolve(mapOf("status" to "unavailable", "points" to emptyList<Double>(), "looked" to 0))
+          }
+        }
+      }
+      val permissions = appContext.permissions
+      if (Build.VERSION.SDK_INT < 29 || permissions == null) open()
+      else permissions.askForPermissions({ open() }, Manifest.permission.ACCESS_MEDIA_LOCATION)
+    }
+
     AsyncFunction("readTextFromFile") { uriString: String, promise: Promise ->
       val uri = Uri.parse(uriString)
       readUriText(uri, null) { promise.resolve(it) }
@@ -353,6 +398,33 @@ class StayOddsBookingImportModule : Module() {
   }
 
   /** every barcode's text in a picture, the longest first (a boarding pass is far longer than a web address) */
+  /** [ms, latitude, longitude] for each photo that knows where it was taken, in one flat list; the pictures are not kept */
+  private fun readPlaces(uris: List<Uri>): Map<String, Any> {
+    val resolver = context?.contentResolver ?: return mapOf("status" to "unavailable", "points" to emptyList<Double>(), "looked" to 0)
+    val format = java.text.SimpleDateFormat("yyyy:MM:dd HH:mm:ss", java.util.Locale.US).apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }
+    val points = ArrayList<Double>()
+    for (uri in uris) {
+      try {
+        resolver.openInputStream(uri)?.use { stream ->
+          val exif = ExifInterface(stream)
+          val at = exif.latLong ?: return@use
+          val taken = exif.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL) ?: exif.getAttribute(ExifInterface.TAG_DATETIME) ?: return@use
+          val clock = format.parse(taken)?.time ?: return@use
+          // the camera writes the local time: with no time zone beside it, how far round the world it was is near enough
+          val offset = Regex("([+-])(\\d\\d):(\\d\\d)").matchEntire(exif.getAttribute(ExifInterface.TAG_OFFSET_TIME_ORIGINAL)?.trim().orEmpty())
+            ?.destructured?.let { (sign, h, m) -> (h.toInt() * 60 + m.toInt()) * (if (sign == "-") -60000L else 60000L) }
+            ?: (Math.round(at[1] / 15.0) * 3600000L)
+          points.add((clock - offset).toDouble())
+          points.add(at[0])
+          points.add(at[1])
+        }
+      } catch (_: Throwable) {
+        // not readable: the others still count
+      }
+    }
+    return mapOf("status" to "ok", "points" to points, "looked" to uris.size)
+  }
+
   private fun readBarcodes(uri: Uri, done: (List<String>) -> Unit) {
     val bmp = loadBitmap(uri) ?: return done(emptyList())
     val scanner = BarcodeScanning.getClient(

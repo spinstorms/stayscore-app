@@ -1,0 +1,76 @@
+1 trip
+1 viaje|1 viagem|1 voyage|1 Reise|1 viaggio|رحلة واحدة|1回の旅行|1 perjalanan|۱ سفر|1 次旅行|여행 1회
+{n} trips
+{n} viajes|{n} viagens|{n} voyages|{n} Reisen|{n} viaggi|{n} رحلات|{n}回の旅行|{n} perjalanan|{n} سفر|{n} 次旅行|여행 {n}회
+{a} to {b}
+{a} al {b}|{a} a {b}|{a} au {b}|{a} bis {b}|dal {a} al {b}|{a} إلى {b}|{a}〜{b}|{a} sampai {b}|{a} تا {b}|{a} 至 {b}|{a} ~ {b}
+StayOdds cannot see your photos
+StayOdds no puede ver tus fotos|O StayOdds não consegue ver suas fotos|StayOdds ne peut pas voir tes photos|StayOdds kann deine Fotos nicht sehen|StayOdds non può vedere le tue foto|لا يستطيع StayOdds رؤية صورك|StayOddsは写真を見られません|StayOdds tidak bisa melihat fotomu|StayOdds عکس‌هایت را نمی‌بیند|StayOdds 无法查看你的照片|StayOdds가 사진을 볼 수 없어요
+Allow photos for StayOdds in Settings, then try again. It only reads when and where they were taken, on this phone.
+Permite las fotos para StayOdds en Ajustes y prueba otra vez. Solo lee cuándo y dónde se hicieron, en este teléfono.|Permita as fotos para o StayOdds nos Ajustes e tente de novo. Ele só lê quando e onde foram tiradas, neste celular.|Autorise les photos pour StayOdds dans les Réglages, puis réessaie. L'app lit seulement quand et où elles ont été prises, sur ce téléphone.|Erlaube StayOdds in den Einstellungen den Zugriff auf Fotos und versuch es noch einmal. Gelesen wird nur, wann und wo sie entstanden sind, auf diesem Handy.|Consenti le foto a StayOdds nelle Impostazioni e riprova. Legge solo quando e dove sono state scattate, su questo telefono.|اسمح لـ StayOdds بالوصول إلى الصور من الإعدادات ثم حاول مجددًا. يقرأ فقط وقت ومكان التقاطها، على هذا الهاتف.|設定でStayOddsに写真へのアクセスを許可して、もう一度お試しください。この端末の中で撮影日時と場所だけを読み取ります。|Izinkan foto untuk StayOdds di Pengaturan, lalu coba lagi. Yang dibaca hanya kapan dan di mana foto diambil, di ponsel ini.|در تنظیمات دسترسی عکس‌ها را به StayOdds بده و دوباره امتحان کن. فقط زمان و مکان گرفتن عکس را، روی همین گوشی، می‌خواند.|请在设置中允许 StayOdds 访问照片，然后重试。它只在本机读取拍摄时间和地点。|설정에서 StayOdds의 사진 접근을 허용한 뒤 다시 시도하세요. 이 휴대폰에서 찍은 시간과 장소만 읽습니다.
+Open Settings
+Abrir Ajustes|Abrir Ajustes|Ouvrir les Réglages|Einstellungen öffnen|Apri Impostazioni|فتح الإعدادات|設定を開く|Buka Pengaturan|باز کردن تنظیمات|打开设置|설정 열기
+No trips found
+No se encontraron viajes|Nenhuma viagem encontrada|Aucun voyage trouvé|Keine Reisen gefunden|Nessun viaggio trovato|لم يتم العثور على رحلات|旅行が見つかりませんでした|Tidak ada perjalanan ditemukan|سفری پیدا نشد|未找到旅行|여행을 찾지 못했어요
+All the places in your photos are at home.
+Todos los lugares de tus fotos están en tu país.|Todos os lugares das suas fotos ficam no seu país.|Tous les lieux de tes photos sont dans ton pays.|Alle Orte in deinen Fotos liegen in deinem Heimatland.|Tutti i luoghi delle tue foto sono nel tuo paese.|كل الأماكن في صورك داخل بلدك.|写真の場所はすべて自分の国の中でした。|Semua tempat di fotomu ada di negaramu.|همهٔ مکان‌های عکس‌هایت در کشور خودت است.|照片中的地点都在你所在的国家。|사진 속 장소가 모두 거주 국가예요.
+Your photos do not say where they were taken.
+Tus fotos no dicen dónde se hicieron.|Suas fotos não dizem onde foram tiradas.|Tes photos n'indiquent pas où elles ont été prises.|Deine Fotos enthalten keinen Aufnahmeort.|Le tue foto non dicono dove sono state scattate.|صورك لا تذكر مكان التقاطها.|写真に撮影場所の情報がありません。|Fotomu tidak menyebut di mana diambil.|عکس‌هایت محل گرفته شدن را ندارند.|你的照片没有拍摄地点信息。|사진에 찍은 장소 정보가 없어요.
+Pick photos from your trips
+Elige fotos de tus viajes|Escolha fotos das suas viagens|Choisis des photos de tes voyages|Wähle Fotos von deinen Reisen|Scegli foto dei tuoi viaggi|اختر صورًا من رحلاتك|旅行の写真を選ぶ|Pilih foto dari perjalananmu|عکس‌هایی از سفرهایت انتخاب کن|选择旅行照片|여행 사진 고르기
+Hold one photo, then tap a few from each trip. StayOdds reads only when and where they were taken. They stay on your phone.
+Mantén pulsada una foto y toca unas cuantas de cada viaje. StayOdds solo lee cuándo y dónde se hicieron. Se quedan en tu teléfono.|Segure uma foto e toque em algumas de cada viagem. O StayOdds só lê quando e onde foram tiradas. Elas ficam no seu celular.|Appuie longuement sur une photo, puis touches-en quelques-unes par voyage. StayOdds lit seulement quand et où elles ont été prises. Elles restent sur ton téléphone.|Halte ein Foto gedrückt und tippe dann ein paar pro Reise an. StayOdds liest nur, wann und wo sie entstanden sind. Sie bleiben auf deinem Handy.|Tieni premuta una foto, poi toccane qualcuna per ogni viaggio. StayOdds legge solo quando e dove sono state scattate. Restano sul tuo telefono.|اضغط مطولًا على صورة ثم اختر بعض الصور من كل رحلة. يقرأ StayOdds وقت ومكان التقاطها فقط، وتبقى على هاتفك.|1枚を長押しして、旅行ごとに数枚選んでください。StayOddsが読み取るのは撮影日時と場所だけです。写真は端末に残ります。|Tahan satu foto, lalu ketuk beberapa dari tiap perjalanan. StayOdds hanya membaca kapan dan di mana foto diambil. Fotonya tetap di ponselmu.|یک عکس را نگه دار، بعد از هر سفر چند عکس را بزن. StayOdds فقط زمان و مکان را می‌خواند. عکس‌ها روی گوشی تو می‌مانند.|长按一张照片，再从每次旅行中点选几张。StayOdds 只读取拍摄时间和地点，照片始终留在你的手机上。|사진 하나를 길게 누른 뒤 여행마다 몇 장씩 고르세요. StayOdds는 찍은 시간과 장소만 읽고, 사진은 휴대폰에 그대로 남습니다.
+Pick photos
+Elegir fotos|Escolher fotos|Choisir des photos|Fotos wählen|Scegli foto|اختيار صور|写真を選ぶ|Pilih foto|انتخاب عکس‌ها|选择照片|사진 고르기
+Looking through your photos
+Mirando tus fotos|Olhando suas fotos|On parcourt tes photos|Deine Fotos werden durchgesehen|Sto guardando le tue foto|جارٍ البحث في صورك|写真を確認しています|Memeriksa fotomu|در حال نگاه کردن به عکس‌ها|正在查看你的照片|사진을 살펴보는 중
+Past trips from your photos
+Viajes pasados de tus fotos|Viagens passadas das suas fotos|Tes anciens voyages d'après tes photos|Frühere Reisen aus deinen Fotos|Viaggi passati dalle tue foto|رحلاتك السابقة من صورك|写真から過去の旅行を探す|Perjalanan lama dari fotomu|سفرهای گذشته از عکس‌هایت|从照片中找回过去的旅行|사진으로 지난 여행 찾기
+1 country
+1 país|1 país|1 pays|1 Land|1 paese|بلد واحد|1か国|1 negara|۱ کشور|1 个国家|1개국
+{n} countries
+{n} países|{n} países|{n} pays|{n} Länder|{n} paesi|{n} بلدان|{n}か国|{n} negara|{n} کشور|{n} 个国家|{n}개국
+Finds the countries you have been to. Photos stay on your phone.
+Encuentra los países que has visitado. Las fotos se quedan en tu teléfono.|Encontra os países que você visitou. As fotos ficam no seu celular.|Retrouve les pays que tu as visités. Les photos restent sur ton téléphone.|Findet die Länder, in denen du warst. Die Fotos bleiben auf deinem Handy.|Trova i paesi in cui sei stato. Le foto restano sul tuo telefono.|يجد البلدان التي زرتها. تبقى الصور على هاتفك.|訪れた国を見つけます。写真は端末に残ります。|Menemukan negara yang pernah kamu kunjungi. Foto tetap di ponselmu.|کشورهایی را که رفته‌ای پیدا می‌کند. عکس‌ها روی گوشی می‌مانند.|找出你去过的国家。照片始终留在手机上。|다녀온 나라를 찾아줍니다. 사진은 휴대폰에 그대로 남아요.
+Trips from your photos
+Viajes de tus fotos|Viagens das suas fotos|Voyages d'après tes photos|Reisen aus deinen Fotos|Viaggi dalle tue foto|رحلات من صورك|写真から見つけた旅行|Perjalanan dari fotomu|سفرهای عکس‌هایت|照片中的旅行|사진 속 여행
+Tap a hotel if you stayed there.
+Toca un hotel si te alojaste allí.|Toque em um hotel se você ficou lá.|Touche un hôtel si tu y as dormi.|Tippe auf ein Hotel, wenn du dort warst.|Tocca un hotel se ci hai dormito.|المس الفندق إن كنت قد أقمت فيه.|泊まったホテルをタップしてください。|Ketuk hotel jika kamu menginap di sana.|اگر در هتلی ماندی، روی آن بزن.|住过的酒店请点一下。|묵었던 호텔을 탭하세요.
+Did you stay here?
+¿Te alojaste aquí?|Você ficou aqui?|Tu as dormi ici ?|Hast du hier übernachtet?|Hai dormito qui?|هل أقمت هنا؟|ここに泊まりましたか？|Menginap di sini?|اینجا ماندی؟|你住过这里吗？|여기 묵으셨나요?
+Stayed here
+Me alojé aquí|Fiquei aqui|J'y ai dormi|Hier übernachtet|Ho dormito qui|أقمت هنا|宿泊済み|Pernah menginap|اینجا ماندم|住过|묵었음
+Look through my photos again
+Volver a mirar mis fotos|Olhar minhas fotos de novo|Parcourir à nouveau mes photos|Meine Fotos noch einmal durchsehen|Guarda di nuovo le mie foto|ابحث في صوري مرة أخرى|もう一度写真を確認|Periksa fotoku lagi|دوباره عکس‌هایم را ببین|再次查看我的照片|사진 다시 살펴보기
+Add {trips} to my Passport
+Añadir {trips} a mi Pasaporte|Adicionar {trips} ao meu Passaporte|Ajouter {trips} à mon Passeport|{trips} zu meinem Pass hinzufügen|Aggiungi {trips} al mio Passaporto|أضف {trips} إلى جوازي|{trips}をパスポートに追加|Tambahkan {trips} ke Pasporku|افزودن {trips} به گذرنامه‌ام|将 {trips} 加入我的护照|내 여권에 {trips} 추가
+1 trip from your photos
+1 viaje de tus fotos|1 viagem das suas fotos|1 voyage d'après tes photos|1 Reise aus deinen Fotos|1 viaggio dalle tue foto|رحلة واحدة من صورك|写真から1回の旅行|1 perjalanan dari fotomu|۱ سفر از عکس‌هایت|照片中的 1 次旅行|사진 속 여행 1회
+{n} trips from your photos
+{n} viajes de tus fotos|{n} viagens das suas fotos|{n} voyages d'après tes photos|{n} Reisen aus deinen Fotos|{n} viaggi dalle tue foto|{n} رحلات من صورك|写真から{n}回の旅行|{n} perjalanan dari fotomu|{n} سفر از عکس‌هایت|照片中的 {n} 次旅行|사진 속 여행 {n}회
+From your photos
+De tus fotos|Das suas fotos|D'après tes photos|Aus deinen Fotos|Dalle tue foto|من صورك|写真から|Dari fotomu|از عکس‌هایت|来自你的照片|내 사진에서
+Your passport runs out in {n} months
+Tu pasaporte caduca en {n} meses|Seu passaporte vence em {n} meses|Ton passeport expire dans {n} mois|Dein Reisepass läuft in {n} Monaten ab|Il tuo passaporto scade tra {n} mesi|ينتهي جواز سفرك خلال {n} أشهر|パスポートの期限まであと{n}か月|Paspormu habis dalam {n} bulan|گذرنامه‌ات تا {n} ماه دیگر تمام می‌شود|你的护照将在 {n} 个月后到期|여권 만료까지 {n}개월 남았어요
+It ends on {date}. Many countries want 6 months left on it when you land.
+Caduca el {date}. Muchos países piden que le queden 6 meses al llegar.|Vence em {date}. Muitos países exigem 6 meses de validade na chegada.|Il expire le {date}. Beaucoup de pays demandent 6 mois de validité à l'arrivée.|Er endet am {date}. Viele Länder verlangen bei der Ankunft noch 6 Monate Gültigkeit.|Scade il {date}. Molti paesi chiedono 6 mesi di validità all'arrivo.|ينتهي في {date}. تطلب بلدان كثيرة صلاحية 6 أشهر عند الوصول.|期限は{date}です。到着時に6か月以上の残りを求める国が多くあります。|Berakhir pada {date}. Banyak negara meminta sisa 6 bulan saat kamu tiba.|در {date} تمام می‌شود. خیلی از کشورها هنگام ورود ۶ ماه اعتبار می‌خواهند.|{date} 到期。许多国家要求入境时有效期还剩 6 个月。|{date}에 만료됩니다. 도착 시 6개월 이상 남아 있어야 하는 나라가 많아요.
+We remind you in time to renew it.
+Te avisamos a tiempo para renovarlo.|Avisamos a tempo de renovar.|On te prévient à temps pour le renouveler.|Wir erinnern dich rechtzeitig ans Verlängern.|Ti avvisiamo in tempo per rinnovarlo.|نذكّرك في الوقت المناسب لتجديده.|更新に間に合うようにお知らせします。|Kami ingatkan sebelum terlambat memperpanjang.|به‌موقع یادآوری می‌کنیم تا تمدیدش کنی.|我们会及时提醒你换发。|갱신할 수 있게 제때 알려드려요.
+It has run out. Renew it before you fly.
+Ha caducado. Renuévalo antes de volar.|Venceu. Renove antes de voar.|Il a expiré. Renouvelle-le avant de partir.|Er ist abgelaufen. Verlängere ihn vor dem Flug.|È scaduto. Rinnovalo prima di volare.|انتهت صلاحيته. جدّده قبل السفر.|期限切れです。出発前に更新してください。|Sudah habis. Perpanjang sebelum terbang.|تمام شده است. پیش از پرواز تمدیدش کن.|已过期。请在出行前换发。|만료되었어요. 비행 전에 갱신하세요.
+It runs out before your trip to {country}.
+Caduca antes de tu viaje a {country}.|Vence antes da sua viagem: {country}.|Il expire avant ton voyage : {country}.|Er läuft vor deiner Reise ab: {country}.|Scade prima del tuo viaggio: {country}.|ينتهي قبل رحلتك إلى {country}.|{country}への旅行の前に期限が切れます。|Habis sebelum perjalananmu ke {country}.|پیش از سفرت به {country} تمام می‌شود.|在你前往{country}之前就会到期。|{country} 여행 전에 만료돼요.
+It has under 6 months left on your trip to {country}. Check their entry rules.
+Le quedarán menos de 6 meses en tu viaje a {country}. Mira sus normas de entrada.|Terá menos de 6 meses de validade na sua viagem: {country}. Veja as regras de entrada.|Il lui restera moins de 6 mois pour ton voyage : {country}. Vérifie les règles d'entrée.|Bei deiner Reise ({country}) ist er weniger als 6 Monate gültig. Prüfe die Einreiseregeln.|Avrà meno di 6 mesi di validità nel tuo viaggio: {country}. Controlla le regole d'ingresso.|سيبقى فيه أقل من 6 أشهر في رحلتك إلى {country}. راجع قواعد الدخول.|{country}への旅行時に残りが6か月未満になります。入国条件をご確認ください。|Sisanya kurang dari 6 bulan saat perjalananmu ke {country}. Cek aturan masuknya.|در سفرت به {country} کمتر از ۶ ماه اعتبار دارد. قوانین ورود را ببین.|前往{country}时有效期将不足 6 个月，请查看入境规定。|{country} 여행 때 유효기간이 6개월 미만이에요. 입국 규정을 확인하세요.
+Time to renew it soon.
+Pronto toca renovarlo.|Está na hora de renovar em breve.|Il faudra bientôt le renouveler.|Bald ist es Zeit zum Verlängern.|È quasi ora di rinnovarlo.|حان وقت تجديده قريبًا.|そろそろ更新の時期です。|Sebentar lagi waktunya diperpanjang.|به‌زودی وقت تمدید است.|该准备换发了。|곧 갱신할 때예요.
+We remind you 9, 6 and 3 months before.
+Te avisamos 9, 6 y 3 meses antes.|Avisamos 9, 6 e 3 meses antes.|On te prévient 9, 6 et 3 mois avant.|Wir erinnern dich 9, 6 und 3 Monate vorher.|Ti avvisiamo 9, 6 e 3 mesi prima.|نذكّرك قبل 9 و6 و3 أشهر.|9か月前、6か月前、3か月前にお知らせします。|Kami ingatkan 9, 6 dan 3 bulan sebelumnya.|۹، ۶ و ۳ ماه قبل یادآوری می‌کنیم.|我们会提前 9、6、3 个月提醒你。|9개월, 6개월, 3개월 전에 알려드려요.
+Passport runs out {date}
+El pasaporte caduca el {date}|O passaporte vence em {date}|Le passeport expire le {date}|Reisepass läuft am {date} ab|Il passaporto scade il {date}|ينتهي جواز السفر في {date}|パスポートの期限 {date}|Paspor habis {date}|گذرنامه در {date} تمام می‌شود|护照 {date} 到期|여권 만료일 {date}
+When does your passport run out?
+¿Cuándo caduca tu pasaporte?|Quando seu passaporte vence?|Quand expire ton passeport ?|Wann läuft dein Reisepass ab?|Quando scade il tuo passaporto?|متى ينتهي جواز سفرك؟|パスポートの期限はいつですか？|Kapan paspormu habis?|گذرنامه‌ات کی تمام می‌شود؟|你的护照何时到期？|여권은 언제 만료되나요?
+Expiry date, day first
+Fecha de caducidad, primero el día|Data de validade, dia primeiro|Date d'expiration, jour en premier|Ablaufdatum, Tag zuerst|Data di scadenza, prima il giorno|تاريخ الانتهاء، اليوم أولًا|有効期限（日/月/年）|Tanggal habis, hari dulu|تاریخ پایان، اول روز|到期日（日/月/年）|만료일 (일/월/년)
+Only the date is kept, on this phone.
+Solo se guarda la fecha, en este teléfono.|Só a data é guardada, neste celular.|Seule la date est gardée, sur ce téléphone.|Nur das Datum wird gespeichert, auf diesem Handy.|Si salva solo la data, su questo telefono.|يُحفظ التاريخ فقط، على هذا الهاتف.|日付だけをこの端末に保存します。|Hanya tanggalnya yang disimpan, di ponsel ini.|فقط تاریخ، روی همین گوشی، نگه داشته می‌شود.|只在本机保存日期。|날짜만 이 휴대폰에 저장됩니다.

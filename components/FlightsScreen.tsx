@@ -36,7 +36,12 @@ import { useReduceMotion } from '../lib/reduceMotion';
 import { allTripLegs, baseHotelId, chainLegs, flightLegKey, type TransportLeg, type TripPlanMeta } from '../lib/tripExport';
 import { AirlineBadge } from './AirlineBadge';
 import { AirportInside } from './flights/AirportSheet';
-import { PassportCountries } from './flights/CountrySheet';
+import { DelayRights } from './flights/DelayRights';
+import { WindowSeat } from './flights/WindowSeat';
+import { PassportCountries, homeIso } from './flights/CountrySheet';
+import { PassportExpiry } from './flights/PassportExpiry';
+import { PhotoTripsRow } from './flights/PhotoTrips';
+import { placeCountries, usePastPlaces } from '../lib/pastPlaces';
 import { FlightHistorySheet } from './flights/FlightHistorySheet';
 import { addPastFlights, loadPastFlights, removePastFlight } from '../lib/pastFlights';
 import PassportGlobe from './PassportGlobe';
@@ -772,6 +777,8 @@ function HeroCard({ f, width, mapH, now, noActions, noMap, flat, onClose, closeG
           last
         />
         {old ? null : <AirportInside code={f.leg.toCode} terminal={live?.arrive.terminal} />}
+        {f.who || f.demo ? null : <DelayRights f={f} lateMin={arrDiff} cancelled={cancelled} />}
+        {old || stage === 'past' || stage === 'landed' ? null : <WindowSeat f={f} />}
         {/* the weather where you land, as the trip planner shows it: sky, icon, big temperature; tap for the full page
             (Oliver 20 Dec: "why not have the little preview and you can click on it to get more") */}
         {landStop ? <TripWeatherTeaser title={placeName(f.lt.arrivePlace, to?.name, f.leg.toCode)} stops={[landStop]} heading={t('WEATHER WHEN YOU LAND')} /> : null}
@@ -1115,9 +1122,9 @@ function hm(ms: number): string {
 
 /** your year in the air: flown and booked flights, distance, time aloft, airports and airlines */
 /** the same totals as the log card, for the Wallet card */
-function walletPassport(list: FlightItem[], year: number | 'all'): WalletPassport {
+function walletPassport(list: FlightItem[], year: number | 'all', extra: string[]): WalletPassport {
   const sel = list.filter((f) => year === 'all' || new Date(f.dep).getFullYear() === year);
-  const isos = [...new Set(sel.flatMap((f) => [airportCountry(f.leg.fromCode), airportCountry(f.leg.toCode)]).filter((c): c is string => !!c))];
+  const isos = [...new Set([...sel.flatMap((f) => [airportCountry(f.leg.fromCode), airportCountry(f.leg.toCode)]).filter((c): c is string => !!c), ...extra])];
   const miles = sel.reduce((n, f) => n + (flightMiles(f.leg) ?? 0), 0);
   return {
     period: year === 'all' ? t('All time') : String(year),
@@ -1148,7 +1155,8 @@ function LogCard({ list, year, now, onCountry }: { list: FlightItem[]; year: num
   const airlines = new Set(sel.map((f) => airlineOf(f.leg)).filter(Boolean)).size;
   const laps = miles / EARTH_MI;
   const shot = useRef<React.ComponentRef<typeof ViewShot>>(null);
-  const countries = [...new Set(sel.flatMap((f) => [airportCountry(f.leg.fromCode), airportCountry(f.leg.toCode)]).filter((c): c is string => !!c))];
+  const places = usePastPlaces();
+  const countries = [...new Set([...sel.flatMap((f) => [airportCountry(f.leg.fromCode), airportCountry(f.leg.toCode)]).filter((c): c is string => !!c), ...placeCountries(places, year)])];
   // the board's lines, in columns: 10:40 TROMSO    BA612. The next flights, or the last ones once they are all flown
   const nextUp = sel.findIndex((f) => f.dep > now);
   const first = Math.max(0, Math.min(nextUp < 0 ? sel.length : nextUp, sel.length - (FLAP_ROWS - 1)));
@@ -2090,6 +2098,7 @@ function YearChips({ years, year, onPick }: { years: number[]; year: number | 'a
 
 export default function FlightsScreen({ openCarrier, openDate, openTab, openHistory }: { /** a flight history file opened with StayOdds */ openHistory?: string; openCarrier?: string; openDate?: string; /** from the Passport widget / complication: stayodds://flights?tab=passport */ openTab?: 'family' | 'passport' } = {}) {
   const { hotels: allHotels, tripCollections } = useStayOdds();
+  const places = usePastPlaces();
   // the globe and space behind the status bar are always dark: white clock, signal and Wi-Fi, in light mode too
   // (Oliver 14 Dec, folded Duo: only the green battery ring showed)
   useScreenStatusBar('light');
@@ -2279,16 +2288,17 @@ export default function FlightsScreen({ openCarrier, openDate, openTab, openHist
 
   // opened from the trip planner for one flight: show that flight's card (Oliver 14 Dec: the planner plans, Flights
   // follows the flight, so the planner's flight buttons lead here)
-  const opened = useRef(false);
+  const opened = useRef(''); // the link already opened, so the next widget tap opens its own flight
   useEffect(() => {
-    if (opened.current || !openCarrier || !flights || !family) return;
+    const link = `${openCarrier}|${openDate ?? ''}`;
+    if (!openCarrier || !flights || !family || opened.current === link) return;
     const norm = (v?: string) => (v || '').replace(/\s+/g, '').toUpperCase();
     const match = (f: FlightItem) => norm(f.leg.carrier) === norm(openCarrier) && (!openDate || f.leg.date === openDate);
     // a family flight from the widget opens on the Family tab
     const famHit = flights.find(match) ? null : family.find(match);
     const hit = flights.find(match) ?? famHit;
     if (!hit) return;
-    opened.current = true;
+    opened.current = link;
     if (famHit) setTab('family');
     setPick(hit.key);
     showCard(true);
@@ -2449,12 +2459,21 @@ export default function FlightsScreen({ openCarrier, openDate, openTab, openHist
     <View style={{ gap: 12, marginTop: 4 }}>
       <YearChips years={years} year={year} onPick={setYearPick} />
       <LogCard list={list} year={year} now={now} onCountry={setCountry} />
-      {WEB ? null : <PassportWalletButton make={() => walletPassport(list, year)} />}
+      {WEB ? null : <PassportWalletButton make={() => walletPassport(list, year, placeCountries(places, year))} />}
       <PassportCountries open={country} setOpen={setCountry} list={list} year={year} now={now} homeZone={home} onOpen={(k) => { setPick(k); setTab('flights'); if (!WEB) showCard(true); }} />
       {!WEB && tab === 'passport' ? historyBar : null}
+      {!WEB && tab === 'passport' ? <PhotoTripsRow home={homeIso(list, home)} /> : null}
+      {!WEB && tab === 'passport' ? <PassportExpiry list={list} home={homeIso(list, home)} now={now} /> : null}
       <LongestFlights list={list} year={year} onOpen={(k) => { setPick(k); setTab('flights'); if (!WEB) { showCard(true); } }} />
     </View>
-  ) : !WEB && tab === 'passport' ? historyBar : null;
+  ) : !WEB && tab === 'passport' ? (
+    <View style={{ gap: 12, marginTop: 4 }}>
+      {historyBar}
+      <PhotoTripsRow home={null} />
+      <PassportCountries open={country} setOpen={setCountry} list={list} year="all" now={now} homeZone={home} onOpen={() => undefined} />
+      <PassportExpiry list={list} home={null} now={now} />
+    </View>
+  ) : null;
 
   const yearList = year === 'all' ? list : list.filter((f) => new Date(f.dep).getFullYear() === year);
 
@@ -2672,7 +2691,7 @@ export default function FlightsScreen({ openCarrier, openDate, openTab, openHist
             </View>
           )}
           {/* open screens: the panel is only as tall as its flights (Oliver 14 Dec: one flight left a huge empty panel) */}
-          <ScrollView style={wide ? { flexGrow: 0, flexShrink: 1 } /* shrink to the panel's maxHeight, or it ran off the screen and never scrolled (Oliver 17 Dec, open Pixel) */ : null} contentContainerStyle={{ padding: 14, paddingRight: 14 + gutter, paddingBottom: wide ? 14 : 30 }} showsVerticalScrollIndicator={false}>
+          <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets style={wide ? { flexGrow: 0, flexShrink: 1 } /* shrink to the panel's maxHeight, or it ran off the screen and never scrolled (Oliver 17 Dec, open Pixel) */ : null} contentContainerStyle={{ padding: 14, paddingRight: 14 + gutter, paddingBottom: wide ? 14 : 30 }} showsVerticalScrollIndicator={false}>
             {header}
             {tabs}
             {tab !== 'passport' ? (
@@ -2709,7 +2728,7 @@ export default function FlightsScreen({ openCarrier, openDate, openTab, openHist
             </View>
             {/* the X sits in the card's own top row, beside the airline logo, so no empty strip above it (Oliver 22 Dec: "a lot
                 of space ... a blank space which could be used"); the folded Duo keeps its X in the rail */}
-            <ScrollView ref={cardScroll} scrollEnabled={!wide || wideUp} showsVerticalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e) => (cardAtTop.current = e.nativeEvent.contentOffset.y <= 2)}>
+            <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets ref={cardScroll} scrollEnabled={!wide || wideUp} showsVerticalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e) => (cardAtTop.current = e.nativeEvent.contentOffset.y <= 2)}>
               <View {...(wide ? widePan : sheetPan).panHandlers}>
                 <HeroCard key={hero.key} f={hero} onRemoved={load} width={cardW - gutter} now={now} noMap flat onClose={duoRail ? undefined : () => showCard(false)} closeGap={0} />
                 {wide ? null : <View style={{ height: 16 }} />}
@@ -2791,7 +2810,7 @@ export default function FlightsScreen({ openCarrier, openDate, openTab, openHist
             <PassportGlobe flights={yearList} dark={p.dark} edge />
           </View>
         ) : null}
-        <ScrollView style={{ width: leftW, flexGrow: 0 }} contentContainerStyle={{ paddingTop: top + 8, paddingBottom: insets.bottom + 40 }} showsVerticalScrollIndicator={false}>
+        <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets style={{ width: leftW, flexGrow: 0 }} contentContainerStyle={{ paddingTop: top + 8, paddingBottom: insets.bottom + 40 }} showsVerticalScrollIndicator={false}>
           {header}
           {tabs}
           {tab !== 'passport' ? (
@@ -2806,7 +2825,7 @@ export default function FlightsScreen({ openCarrier, openDate, openTab, openHist
         </ScrollView>
         {/* not drawn on Passport: an empty column here sat over the globe and took every touch (Oliver 14 Dec) */}
         {tab === 'passport' ? null : (
-        <ScrollView style={{ width: rightW, flexGrow: 0 }} contentContainerStyle={{ paddingTop: sideBar ? 150 : top + 12, paddingBottom: insets.bottom + 24 }} showsVerticalScrollIndicator={false}>
+        <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets style={{ width: rightW, flexGrow: 0 }} contentContainerStyle={{ paddingTop: sideBar ? 150 : top + 12, paddingBottom: insets.bottom + 24 }} showsVerticalScrollIndicator={false}>
           {hero ? <HeroCard key={hero.key} f={hero} onRemoved={load} width={rightW} mapH={Math.max(260, Math.round(winH * 0.46))} now={now} /> : null}
         </ScrollView>
         )}
@@ -2817,7 +2836,7 @@ export default function FlightsScreen({ openCarrier, openDate, openTab, openHist
   return (
     <View style={{ flex: 1, backgroundColor: p.BG }}>
       {familySheet}
-      <ScrollView contentContainerStyle={{ paddingTop: top + 8, paddingBottom: insets.bottom + 40, paddingLeft: rail.left + pad, paddingRight: rail.right + pad }}>
+      <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={{ paddingTop: top + 8, paddingBottom: insets.bottom + 40, paddingLeft: rail.left + pad, paddingRight: rail.right + pad }}>
         {header}
         {tabs}
         {tab !== 'passport' ? (

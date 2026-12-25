@@ -43,7 +43,7 @@ async function get<T>(name: string, days: number): Promise<T | null> {
 /** the airports we have a list for, so the button only shows where there is something behind it */
 export async function airportHasPlaces(code?: string | null): Promise<boolean> {
   if (!code) return false;
-  const ix = await get<Record<string, number>>('index', 1);
+  const ix = await get<Record<string, number>>('index', 0.25);
   return !!ix?.[code.toUpperCase()];
 }
 

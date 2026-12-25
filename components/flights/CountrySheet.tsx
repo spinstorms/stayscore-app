@@ -9,6 +9,7 @@ import { countryStats, homeCountry, type CountryStats, type StatLeg } from '../.
 import { FLAG_IMAGES } from '../../lib/flagImages';
 import { lightImpact } from '../../lib/haptics';
 import { t } from '../../lib/i18n';
+import { placeCountries, usePastPlaces, type SavedVisit } from '../../lib/pastPlaces';
 import { countryName, flagEmoji, isoForCountry } from '../../lib/regionFlags';
 import { computeStayOdds } from '../../lib/scoring';
 import { useStayOdds } from '../../lib/store';
@@ -19,6 +20,7 @@ import { AirlineBadge } from '../AirlineBadge';
 import { flightMiles, FlightRow, useFS, type FlightItem } from '../FlightsScreen';
 import { Image } from '../SafeImage';
 import { Modal } from '../SheetModal';
+import { visitDates } from './PhotoTrips';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const monthYear = (ms: number) => `${t(MONTHS[new Date(ms).getMonth()])} ${new Date(ms).getFullYear()}`;
@@ -35,10 +37,20 @@ function Flag({ iso, size }: { iso: string; size: number }) {
 const went = (c: CountryStats) =>
   c.visits ? (c.home ? (c.visits === 1 ? t('Home once') : t('Home {n} times', { n: c.visits })) : c.visits === 1 ? t('1 visit') : t('{n} visits', { n: c.visits })) : c.stopovers ? (c.stopovers === 1 ? t('1 stopover') : t('{n} stopovers', { n: c.stopovers })) : c.next ? t('Coming up') : t('Flown from here');
 
+const fromPhotos = (n: number) => (n === 1 ? t('1 trip from your photos') : t('{n} trips from your photos', { n }));
+/** the country you live in: where your home clock's airport is, else the one your flights keep coming back to */
+export function homeIso(list: FlightItem[], homeZone: string): string | null {
+  const codes = list.filter((f) => !f.who).flatMap((f) => [f.leg.fromCode, f.leg.toCode]).filter((c): c is string => !!c);
+  const ap = codes.find((c) => airportTimeZone(c) === homeZone);
+  if (ap) return airportCountry(ap);
+  return homeCountry(list.filter((f) => !f.who && f.leg.fromCode && f.leg.toCode).map((f) => ({ from: f.leg.fromCode!, to: f.leg.toCode!, dep: f.dep, arr: f.arr, airline: '', miles: 0 })), airportCountry);
+}
+
 /** every country in the Passport, most visited first; a tap opens its page */
 export function PassportCountries({ open, setOpen, list, year, now, homeZone, onOpen }: { open: string | null; setOpen: (iso: string | null) => void; list: FlightItem[]; year: number | 'all'; now: number; homeZone: string; onOpen: (key: string) => void }) {
   const { s, p } = useFS();
   const [all, setAll] = useState(false);
+  const places = usePastPlaces();
   const legs = useMemo<StatLeg[]>(
     () => list.filter((f) => !f.who && f.leg.fromCode && f.leg.toCode).map((f) => ({ from: f.leg.fromCode!.toUpperCase(), to: f.leg.toCode!.toUpperCase(), dep: f.dep, arr: f.arr, airline: airlineCode(f), miles: flightMiles(f.leg) ?? 0, lateMin: f.lateMin })),
     [list],
@@ -47,11 +59,13 @@ export function PassportCountries({ open, setOpen, list, year, now, homeZone, on
     const homeAp = legs.flatMap((l) => [l.from, l.to]).find((c) => airportTimeZone(c) === homeZone);
     const home = (homeAp ? airportCountry(homeAp) : null) ?? homeCountry(legs, airportCountry);
     const inYear = year === 'all' ? legs : legs.filter((l) => new Date(l.dep).getFullYear() === year);
-    const isos = [...new Set(inYear.flatMap((l) => [airportCountry(l.from), airportCountry(l.to)]).filter((c): c is string => !!c))];
+    const isos = [...new Set([...inYear.flatMap((l) => [airportCountry(l.from), airportCountry(l.to)]).filter((c): c is string => !!c), ...placeCountries(places, year)])];
     const rows = isos.map((iso) => countryStats(iso, inYear, now, airportCountry, home)).sort((a, b) => Number(a.home) - Number(b.home) || b.visits - a.visits || b.days - a.days || b.flights - a.flights || a.iso.localeCompare(b.iso));
     return { rows, home };
-  }, [legs, year, now, homeZone]);
+  }, [legs, year, now, homeZone, places]);
   if (!rows.length) return null;
+  const photos = (iso: string) => places.filter((v) => v.country === iso);
+  const sub = (c: CountryStats) => (c.flights ? [went(c), c.days ? (c.days === 1 ? t('1 day') : t('{n} days', { n: c.days })) : null].filter(Boolean).join(' · ') : fromPhotos(photos(c.iso).length));
   const shown = all ? rows : rows.slice(0, 8);
   return (
     <View style={{ marginTop: 6 }}>
@@ -61,11 +75,11 @@ export function PassportCountries({ open, setOpen, list, year, now, homeZone, on
       </View>
       <View style={{ backgroundColor: p.CARD, borderRadius: 24, borderWidth: 1, borderColor: p.LINE, paddingHorizontal: 16 }}>
         {shown.map((c, i) => (
-          <Pressable key={c.iso} onPress={() => { lightImpact(); setOpen(c.iso); }} accessibilityRole="button" accessibilityLabel={`${t(countryName(c.iso))}, ${went(c)}`} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 13, minHeight: 60, borderTopWidth: i ? 1 : 0, borderTopColor: p.LINE, opacity: pressed ? 0.6 : 1 })}>
+          <Pressable key={c.iso} onPress={() => { lightImpact(); setOpen(c.iso); }} accessibilityRole="button" accessibilityLabel={`${t(countryName(c.iso))}, ${sub(c)}`} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 13, minHeight: 60, borderTopWidth: i ? 1 : 0, borderTopColor: p.LINE, opacity: pressed ? 0.6 : 1 })}>
             <Flag iso={c.iso} size={34} />
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={{ color: p.INK, fontSize: 16.5, fontWeight: '700' }} numberOfLines={1}>{t(countryName(c.iso))}</Text>
-              <Text style={[s.small, { fontSize: 13.5, marginTop: 1 }]} numberOfLines={1}>{[went(c), c.days ? (c.days === 1 ? t('1 day') : t('{n} days', { n: c.days })) : null].filter(Boolean).join(' · ')}</Text>
+              <Text style={[s.small, { fontSize: 13.5, marginTop: 1 }]} numberOfLines={1}>{sub(c)}</Text>
             </View>
             <Ionicons name="chevron-forward" size={17} color={p.SUB} />
           </Pressable>
@@ -76,12 +90,12 @@ export function PassportCountries({ open, setOpen, list, year, now, homeZone, on
           </Pressable>
         ) : null}
       </View>
-      {open ? <CountrySheet iso={open} legs={legs} home={home} now={now} flights={list} onClose={() => setOpen(null)} onOpen={(k) => { setOpen(null); onOpen(k); }} /> : null}
+      {open ? <CountrySheet iso={open} photos={photos(open)} legs={legs} home={home} now={now} flights={list} onClose={() => setOpen(null)} onOpen={(k) => { setOpen(null); onOpen(k); }} /> : null}
     </View>
   );
 }
 
-function CountrySheet({ iso, legs, home, now, flights, onClose, onOpen }: { iso: string; legs: StatLeg[]; home: string | null; now: number; flights: FlightItem[]; onClose: () => void; onOpen: (key: string) => void }) {
+function CountrySheet({ iso, photos, legs, home, now, flights, onClose, onOpen }: { iso: string; photos: SavedVisit[]; legs: StatLeg[]; home: string | null; now: number; flights: FlightItem[]; onClose: () => void; onOpen: (key: string) => void }) {
   const { s, p } = useFS();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -99,7 +113,7 @@ function CountrySheet({ iso, legs, home, now, flights, onClose, onOpen }: { iso:
     return () => { on = false; };
   }, [iso]);
   const openHotel = (h: Hotel) => { lightImpact(); onClose(); router.push({ pathname: '/hotel/[id]', params: { id: h.id } } as never); };
-  const tiles: [string, string][] = ([
+  const tiles: [string, string][] = !c.flights ? [] : ([
     [c.home ? t('Times home') : c.visits === 1 ? t('Visit') : t('Visits'), String(c.visits)],
     c.days ? [c.days === 1 ? t('Day there') : t('Days there'), String(c.days)] : null,
     c.stopovers ? [c.stopovers === 1 ? t('Stopover') : t('Stopovers'), String(c.stopovers)] : null,
@@ -141,7 +155,7 @@ function CountrySheet({ iso, legs, home, now, flights, onClose, onOpen }: { iso:
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={{ color: '#FFFFFF', fontSize: 28, fontWeight: '900', letterSpacing: -0.5 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{name}</Text>
                 <Text style={{ color: 'rgba(255,255,255,0.92)', fontSize: 14.5, fontWeight: '600', marginTop: 1 }} numberOfLines={1}>
-                  {c.first == null ? went(c) : monthYear(c.first) === monthYear(c.last!) ? monthYear(c.first) : t('First {a}, last {b}', { a: monthYear(c.first), b: monthYear(c.last!) })}
+                  {!c.flights ? fromPhotos(photos.length) : c.first == null ? went(c) : monthYear(c.first) === monthYear(c.last!) ? monthYear(c.first) : t('First {a}, last {b}', { a: monthYear(c.first), b: monthYear(c.last!) })}
                 </Text>
               </View>
             </View>
@@ -193,6 +207,26 @@ function CountrySheet({ iso, legs, home, now, flights, onClose, onOpen }: { iso:
             <View style={card}>
               <Text style={[s.section, { marginLeft: 0 }]}>{t('Airlines you flew')}</Text>
               {c.airlines.slice(0, 6).map((a) => barRow(a.key, <AirlineBadge carrier={`${a.key} 1`} height={26} orCode />, a.n, c.airlines[0].n))}
+            </View>
+          ) : null}
+          {photos.length ? (
+            <View style={card}>
+              <Text style={[s.section, { marginLeft: 0 }]}>{t('From your photos')}</Text>
+              {photos.map((v) => (
+                <View key={v.id} style={{ marginTop: 12 }}>
+                  <Text style={{ color: p.INK, fontSize: 16, fontWeight: '700' }}>{visitDates(v)}</Text>
+                  {v.stayed.map((id) => hotels.find((h) => h.id === id)).filter((h): h is Hotel => !!h).map((h) => (
+                    <Pressable key={h.id} onPress={() => openHotel(h)} accessibilityRole="button" style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 9, opacity: pressed ? 0.7 : 1 })}>
+                      <Image source={resolveHotelPhotoSource(h.id, h.thumbnail) ?? undefined} style={{ width: 64, height: 50, borderRadius: 13, backgroundColor: p.TILE }} contentFit="cover" cachePolicy="memory-disk" />
+                      <View style={{ flex: 1, minWidth: 0 }}>
+                        <Text style={{ color: p.INK, fontSize: 15.5, fontWeight: '800' }} numberOfLines={2}>{h.name}</Text>
+                        <Text style={[s.small, { marginTop: 1 }]} numberOfLines={1}>{t('Stayed here')}</Text>
+                      </View>
+                      <Ionicons name="chevron-forward" size={17} color={p.SUB} />
+                    </Pressable>
+                  ))}
+                </View>
+              ))}
             </View>
           ) : null}
           {stays.length ? (
