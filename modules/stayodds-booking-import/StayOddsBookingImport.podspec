@@ -10,6 +10,6 @@ Pod::Spec.new do |s|
   s.static_framework = true
 
   s.dependency 'ExpoModulesCore'
-  s.frameworks = 'Vision', 'PDFKit', 'EventKit', 'PhotosUI', 'UIKit', 'VisionKit', 'AVFoundation'
+  s.frameworks = 'Vision', 'PDFKit', 'EventKit', 'PhotosUI', 'UIKit', 'VisionKit', 'AVFoundation', 'Photos', 'CoreLocation'
   s.source_files = 'ios/**/*.{h,m,mm,swift}'
 end

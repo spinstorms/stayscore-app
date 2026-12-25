@@ -56,6 +56,51 @@ public class StayOddsBookingImportModule: Module {
       }
     }.runOnQueue(.main)
 
+    // N226 (1.7.0): boarding passes, by camera or from a screenshot
+    AsyncFunction("canScanBoardingPass") { () -> Bool in
+      MainActor.assumeIsolated { BoardingPassScanner.isSupported }
+    }.runOnQueue(.main)
+
+    AsyncFunction("scanBoardingPass") { (hint: String, promise: Promise) in
+      MainActor.assumeIsolated {
+        guard let presenter = self.appContext?.utilities?.currentViewController() else {
+          promise.resolve(["status": "unavailable"])
+          return
+        }
+        BoardingPassScanner.scan(from: presenter, hint: hint) { status, text in
+          var out: [String: Any] = ["status": status]
+          if let text = text { out["text"] = text }
+          promise.resolve(out)
+        }
+      }
+    }.runOnQueue(.main)
+
+    AsyncFunction("pickImageAndReadBarcodes") { (promise: Promise) in
+      DispatchQueue.main.async {
+        guard let presenter = self.appContext?.utilities?.currentViewController() else {
+          promise.resolve(nil)
+          return
+        }
+        let picker = ScreenshotPicker { image in
+          self.picker = nil
+          guard let image = image else {
+            promise.resolve(nil)
+            return
+          }
+          BoardingPassScanner.read(image) { promise.resolve($0) }
+        }
+        self.picker = picker
+        picker.present(from: presenter)
+      }
+    }
+
+    // N227 (1.7.0): when and where the photos were taken, for "Past trips from your photos"
+    AsyncFunction("readPhotoPlaces") { (promise: Promise) in
+      PhotoPlaces.read { status, points, looked in
+        promise.resolve(["status": status, "points": points, "looked": looked])
+      }
+    }
+
     AsyncFunction("readTextFromFile") { (uri: String, promise: Promise) in
       let url: URL
       if uri.contains("://"), let parsed = URL(string: uri) {

@@ -24,6 +24,7 @@
       "infoPlist": {
         "UIRequiresFullScreen": false,
         "ITSAppUsesNonExemptEncryption": false,
+        "NSPhotoLibraryUsageDescription": "StayOdds can find your past trips from when and where your photos were taken. It never looks at the pictures, and nothing leaves your iPhone.",
         "NSPhotoLibraryAddUsageDescription": "StayOdds saves the share cards you make to your Photos when you tap Save Image.",
         "NSLocationWhenInUseUsageDescription": "StayOdds uses your location to show the highest-scoring hotels near you, in the app, on your widgets and in CarPlay. Your location stays on your device.",
         "CFBundleAllowMixedLocalizations": true,
@@ -189,7 +190,7 @@
       [
         "expo-image-picker",
         {
-          "cameraPermission": "StayOdds uses the camera to read a printed booking confirmation or the flight timer on the plane's screen, so your trip and landing time stay right. The picture is read on your phone and never uploaded.",
+          "cameraPermission": "StayOdds uses the camera to read a boarding pass, a printed booking confirmation or the flight timer on the plane's screen, so your trip and landing time stay right. The picture is read on your phone and never uploaded.",
           "photosPermission": "StayOdds reads the flight timer from a photo you choose, so your landing time stays right. The photo is read on your phone and never uploaded.",
           "microphonePermission": false
         }

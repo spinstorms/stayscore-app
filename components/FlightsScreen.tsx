@@ -8,6 +8,8 @@ import { ActivityIndicator, Alert, Animated, BackHandler, Easing, Image, Keyboar
 import { Modal } from './SheetModal';
 import { addFamilyFlight, loadFamilyFlights, parseFlightDate, removeFamilyFlight } from '../lib/familyFlights';
 import { addFlightToTrip, lookupMyFlight, matchTrip, removeFlightFromTrips, type TripMatch } from '../lib/flightTrips';
+import { parseBoardingPass, type PassLeg } from '../lib/boardingPass';
+import { canReadBoardingPass, canScanBoardingPass, pickBoardingPassCodes, scanBoardingPass } from '../lib/bookingImportNative';
 import { airportTown } from '../lib/legSlots';
 import { readTripMeta as readMetaForAdd } from '../lib/demoTrip';
 import type { TripCollection } from '../lib/store';
@@ -31,12 +33,12 @@ import { Text } from '../lib/TText';
 import { FLAG_IMAGES } from '../lib/flagImages';
 import { countryName, flagEmoji } from '../lib/regionFlags';
 import { useReduceMotion } from '../lib/reduceMotion';
-import { allTripLegs, baseHotelId, flightLegKey, type TransportLeg, type TripPlanMeta } from '../lib/tripExport';
+import { allTripLegs, baseHotelId, chainLegs, flightLegKey, type TransportLeg, type TripPlanMeta } from '../lib/tripExport';
 import { AirlineBadge } from './AirlineBadge';
 import { AirportInside } from './flights/AirportSheet';
 import { PassportCountries } from './flights/CountrySheet';
 import { FlightHistorySheet } from './flights/FlightHistorySheet';
-import { loadPastFlights, removePastFlight } from '../lib/pastFlights';
+import { addPastFlights, loadPastFlights, removePastFlight } from '../lib/pastFlights';
 import PassportGlobe from './PassportGlobe';
 import FlightCardMap from './FlightCardMap';
 import { openTripWeather, type WxStopInput } from '../lib/weatherDetail';
@@ -1649,6 +1651,10 @@ export type FlightSheetTarget = {
  * `forTrip` the airports and date start filled in from the trip, and the flight goes straight into that trip's
  * slot through `onPickLeg`; `onOther` opens the old editor for a train, car or ferry.
  */
+/** the seat and booking code from the pass, when it is for this very flight */
+const withPass = (leg: TransportLeg, l: PassLeg | null): TransportLeg =>
+  l && (leg.carrier || '').replace(/\s/g, '').toUpperCase() === l.carrier.replace(/\s/g, '').toUpperCase() && leg.date === l.date ? { ...leg, seat: l.seat || leg.seat, bookingRef: l.bookingRef || leg.bookingRef } : leg;
+
 export function AddMyFlightSheet({
   visible,
   onClose,
@@ -1688,6 +1694,12 @@ export function AddMyFlightSheet({
   const [err, setErr] = useState<string | null>(null);
   /** no trip on those dates: pick one; the flight waiting to go in */
   const [choose, setChoose] = useState<TransportLeg | null>(null);
+  /** what the scanned boarding pass said that a timetable doesn't: seat and booking code, for this flight only */
+  const [pass, setPass] = useState<PassLeg | null>(null);
+  const [camera, setCamera] = useState(false);
+  useEffect(() => {
+    if (visible && canReadBoardingPass()) void canScanBoardingPass().then(setCamera);
+  }, [visible]);
   /** this flight starts a trip of its own instead of joining one (Oliver 19 Dec: "maybe that should be an option") */
   const [asNewTrip, setAsNewTrip] = useState(false);
   const { createTripCollection } = useStayOdds();
@@ -1705,7 +1717,7 @@ export function AddMyFlightSheet({
     // the slot's own date, past ones too (the flight there for a trip that has started)
     const d = forTrip?.date && /^\d{4}-\d{2}-\d{2}$/.test(forTrip.date) ? forTrip.date : '';
     setMode('route'); setFrom(a); setTo(b); setFound(null); setEditing(a ? (b ? null : 'to') : 'from');
-    setFlight(''); setDate(d); setLeaves(''); setLands(''); setNeedTimes(false); setErr(null); setBusy(false); setChoose(null); setAsNewTrip(false);
+    setFlight(''); setDate(d); setLeaves(''); setLands(''); setNeedTimes(false); setErr(null); setBusy(false); setChoose(null); setAsNewTrip(false); setPass(null);
     setCalOpen(!!a && !!b && !d);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible]);
@@ -1760,6 +1772,12 @@ export function AddMyFlightSheet({
     if (!m && pickTrip) {
       // never silent: a picked trip that still can't take it says so (Oliver 19 Dec, tapping Norway did nothing)
       setErr(`Couldn't place it in ${pickTrip.name}. Open the trip and add it from its flight home or flight there.`);
+      return;
+    }
+    // a boarding pass from a flight already flown, with no trip for it, goes in your past flights
+    if (!m && pass && day < isoOf(new Date())) {
+      await addPastFlights([leg], 'pass');
+      onAdded?.(flightLegKey(leg));
       return;
     }
     if (!m) {
@@ -1819,7 +1837,56 @@ export function AddMyFlightSheet({
       }
       return;
     }
-    await addLeg(r.leg);
+    await addLeg(withPass(r.leg, pass));
+  };
+  /** the camera on a boarding pass, or a screenshot of one: flight, date, seat and booking code in one go */
+  const readPass = async (how: 'camera' | 'photo') => {
+    Keyboard.dismiss(); setCalOpen(false);
+    if (busy) return;
+    lightImpact();
+    setErr(null); setChoose(null);
+    let codes: string[] | null;
+    if (how === 'camera') {
+      const r = await scanBoardingPass(t('Point at the barcode on your boarding pass'));
+      if (r.status === 'cancelled') return;
+      if (r.status !== 'ok') {
+        setErr(r.status === 'denied' ? t('Allow the camera for StayOdds in Settings, or use a screenshot of your pass.') : t("The camera couldn't open. Use a screenshot of your pass instead."));
+        return;
+      }
+      codes = [r.text];
+    } else codes = await pickBoardingPassCodes();
+    if (!codes) return;
+    const legs = codes.map((c) => parseBoardingPass(c, new Date())).find((l) => l?.length) || null;
+    if (!legs) {
+      setErr(t("That isn't a boarding pass we can read. Make sure the whole barcode is showing."));
+      return;
+    }
+    setBusy(true);
+    const found: TransportLeg[] = [];
+    for (const l of legs) {
+      const r = await lookupMyFlight({ flight: l.carrier, date: l.date }).catch(() => null);
+      // the timetable has to agree with the pass on where it goes, or its times are for another flight
+      if (r?.ok && r.leg.fromCode === l.fromCode && r.leg.toCode === l.toCode) {
+        found.push(withPass(r.leg, l));
+        continue;
+      }
+      // no times for that day: everything else is filled in, only the times are left to type
+      setBusy(false);
+      setPass(l); setMode('number'); setFlight(l.carrier); setDate(l.date); setNeedTimes(true);
+      setErr(t('We read your pass: {from} to {to}. Add the times from your booking.', { from: l.fromCode, to: l.toCode }));
+      setTimeout(() => leavesRef.current?.focus(), 100);
+      return;
+    }
+    setBusy(false);
+    setPass(legs[0]);
+    // the state above isn't in this closure yet, so an old flight with no trip is put away here
+    const leg = found.length > 1 ? chainLegs(found) : found[0];
+    if (!onPickLeg && (leg.date || '') < isoOf(new Date()) && !matchTrip(leg.date || '', own, readMetaForAdd(await AsyncStorage.getItem(META_KEY).catch(() => null)), nameOf, false, { leg, placeOf })) {
+      await addPastFlights(found, 'pass');
+      onAdded?.(flightLegKey(found[0]));
+      return;
+    }
+    await addLeg(leg);
   };
   const input = [s.famInput, { color: p.INK, borderColor: p.LINE, backgroundColor: p.TILE }];
   const calendar = <DateCalendar value={date} open={calOpen} onOpen={setCalOpen} onChange={(d) => { setDate(d); setChoose(null); setFound(null); setErr(null); }} />;
@@ -1849,6 +1916,18 @@ export function AddMyFlightSheet({
               <Ionicons name="close" size={20} color={p.INK} />
             </Pressable>
           </View>
+          {canReadBoardingPass() ? (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 }}>
+              {([camera ? (['camera', t('Scan boarding pass'), 'scan-outline'] as const) : null, ['photo', camera ? t('From a screenshot') : t('Read a boarding pass screenshot'), 'image-outline'] as const]).map((b) =>
+                b ? (
+                  <Pressable key={b[0]} disabled={busy} onPress={() => void readPass(b[0])} accessibilityRole="button" style={({ pressed }) => ({ flexGrow: 1, minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 16, backgroundColor: b[0] === 'camera' ? p.CORAL : p.TILE, opacity: pressed || busy ? 0.6 : 1 })}>
+                    <Ionicons name={b[2]} size={20} color={b[0] === 'camera' ? '#FFFFFF' : p.INK} />
+                    <Text style={{ color: b[0] === 'camera' ? '#FFFFFF' : p.INK, fontSize: 15.5, fontWeight: '800' }}>{b[1]}</Text>
+                  </Pressable>
+                ) : null,
+              )}
+            </View>
+          ) : null}
           <View style={[s.seg, { marginTop: 12 }]}>
             {([['route', 'By airports', 'swap-horizontal'], ['number', 'By flight number', 'keypad-outline']] as const).map(([k, label, icon]) => (
               <Pressable key={k} onPress={() => { lightImpact(); setMode(k); setErr(null); setChoose(null); }} accessibilityRole="tab" accessibilityState={{ selected: mode === k }} style={[s.segBtn, mode === k && s.segOn]}>

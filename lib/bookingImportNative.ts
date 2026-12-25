@@ -42,6 +42,10 @@ type NativeImport = {
   // build 1.3.4+: read a printed confirmation with the camera
   canScanConfirmation?: () => Promise<boolean>;
   scanConfirmationText?: () => Promise<{ status?: string; text?: string } | null>;
+  // build 1.7.0+: boarding passes
+  canScanBoardingPass?: () => Promise<boolean>;
+  scanBoardingPass?: (hint: string) => Promise<{ status?: string; text?: string } | null>;
+  pickImageAndReadBarcodes?: () => Promise<string[] | null>;
 };
 
 let cached: NativeImport | null | undefined;
@@ -88,6 +92,35 @@ export async function scanConfirmation(): Promise<ScanResult> {
     return { status: r ? 'cancelled' : 'unavailable' };
   } catch {
     return { status: 'unavailable' };
+  }
+}
+
+/** Build 1.7.0+: this phone can read a boarding pass, with the camera or from a screenshot */
+export const canReadBoardingPass = () => Boolean(mod()?.scanBoardingPass);
+export async function canScanBoardingPass(): Promise<boolean> {
+  try {
+    return Boolean(await mod()?.canScanBoardingPass?.());
+  } catch {
+    return false;
+  }
+}
+/** the camera reads the barcode on a boarding pass; only its text comes back */
+export async function scanBoardingPass(hint: string): Promise<ScanResult> {
+  try {
+    const r = await mod()?.scanBoardingPass?.(hint);
+    if (r?.status === 'ok' && r.text) return { status: 'ok', text: r.text };
+    if (r?.status === 'denied' || r?.status === 'unavailable') return { status: r.status };
+    return { status: r ? 'cancelled' : 'unavailable' };
+  } catch {
+    return { status: 'unavailable' };
+  }
+}
+/** the codes in a screenshot, longest first; null when nothing was picked */
+export async function pickBoardingPassCodes(): Promise<string[] | null> {
+  try {
+    return (await mod()?.pickImageAndReadBarcodes?.()) ?? null;
+  } catch {
+    return null;
   }
 }
 

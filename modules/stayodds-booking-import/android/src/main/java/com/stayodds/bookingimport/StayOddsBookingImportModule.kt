@@ -17,6 +17,11 @@ import android.provider.CalendarContract
 import android.provider.MediaStore
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import com.google.mlkit.vision.barcode.BarcodeScannerOptions
+import com.google.mlkit.vision.barcode.BarcodeScanning
+import com.google.mlkit.vision.barcode.common.Barcode
+import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.documentscanner.GmsDocumentScannerOptions
 import com.google.mlkit.vision.documentscanner.GmsDocumentScanning
@@ -29,6 +34,7 @@ import expo.modules.kotlin.modules.ModuleDefinition
 
 private const val PICK_IMAGE_REQUEST = 47021
 private const val SCAN_REQUEST = 47023
+private const val PICK_PASS_REQUEST = 47024
 
 /**
  * Booking import, all on the phone: text from a screenshot or PDF (ML Kit text recognition), bookings shared to
@@ -37,6 +43,7 @@ private const val SCAN_REQUEST = 47023
 class StayOddsBookingImportModule : Module() {
   private var pendingPick: Promise? = null
   private var pendingScan: Promise? = null
+  private var pendingPass: Promise? = null
   private var pendingShare: Map<String, String>? = null
 
   private val context: Context?
@@ -79,6 +86,17 @@ class StayOddsBookingImportModule : Module() {
           val clean = text?.trim().orEmpty()
           scan.resolve(if (clean.isEmpty()) mapOf("status" to "cancelled") else mapOf("status" to "ok", "text" to clean))
         }
+        return@OnActivityResult
+      }
+      if (payload.requestCode == PICK_PASS_REQUEST) {
+        val pass = pendingPass ?: return@OnActivityResult
+        pendingPass = null
+        val picked = payload.data?.data
+        if (payload.resultCode != Activity.RESULT_OK || picked == null) {
+          pass.resolve(null)
+          return@OnActivityResult
+        }
+        readBarcodes(picked) { pass.resolve(it) }
         return@OnActivityResult
       }
       if (payload.requestCode != PICK_IMAGE_REQUEST) return@OnActivityResult
@@ -155,6 +173,56 @@ class StayOddsBookingImportModule : Module() {
       } catch (_: Throwable) {
         pendingScan = null
         promise.resolve(mapOf("status" to "unavailable"))
+      }
+    }
+
+    // N226 (1.7.0): boarding passes, with Google's code scanner (no camera permission) or from a screenshot
+    AsyncFunction("canScanBoardingPass") { true }
+
+    AsyncFunction("scanBoardingPass") { _: String, promise: Promise ->
+      val activity = appContext.currentActivity
+      if (activity == null) {
+        promise.resolve(mapOf("status" to "unavailable"))
+        return@AsyncFunction
+      }
+      try {
+        val options = GmsBarcodeScannerOptions.Builder()
+          .setBarcodeFormats(Barcode.FORMAT_PDF417, Barcode.FORMAT_AZTEC, Barcode.FORMAT_QR_CODE, Barcode.FORMAT_DATA_MATRIX)
+          .enableAutoZoom()
+          .build()
+        GmsBarcodeScanning.getClient(activity, options).startScan()
+          .addOnSuccessListener { code ->
+            val text = code.rawValue
+            promise.resolve(if (text.isNullOrEmpty()) mapOf("status" to "cancelled") else mapOf("status" to "ok", "text" to text))
+          }
+          .addOnCanceledListener { promise.resolve(mapOf("status" to "cancelled")) }
+          .addOnFailureListener { promise.resolve(mapOf("status" to "unavailable")) }
+      } catch (_: Throwable) {
+        promise.resolve(mapOf("status" to "unavailable"))
+      }
+    }
+
+    AsyncFunction("pickImageAndReadBarcodes") { promise: Promise ->
+      val activity = appContext.currentActivity
+      if (activity == null) {
+        promise.resolve(null)
+        return@AsyncFunction
+      }
+      pendingPass?.resolve(null)
+      pendingPass = promise
+      val intent = if (Build.VERSION.SDK_INT >= 33) {
+        Intent(MediaStore.ACTION_PICK_IMAGES).apply { type = "image/*" }
+      } else {
+        Intent(Intent.ACTION_GET_CONTENT).apply {
+          type = "image/*"
+          addCategory(Intent.CATEGORY_OPENABLE)
+        }
+      }
+      try {
+        activity.startActivityForResult(intent, PICK_PASS_REQUEST)
+      } catch (_: Throwable) {
+        pendingPass = null
+        promise.resolve(null)
       }
     }
 
@@ -282,6 +350,20 @@ class StayOddsBookingImportModule : Module() {
   private fun readImageText(uri: Uri, done: (String?) -> Unit) {
     val bmp = loadBitmap(uri) ?: return done(null)
     recognise(listOf(bmp), done)
+  }
+
+  /** every barcode's text in a picture, the longest first (a boarding pass is far longer than a web address) */
+  private fun readBarcodes(uri: Uri, done: (List<String>) -> Unit) {
+    val bmp = loadBitmap(uri) ?: return done(emptyList())
+    val scanner = BarcodeScanning.getClient(
+      BarcodeScannerOptions.Builder()
+        .setBarcodeFormats(Barcode.FORMAT_PDF417, Barcode.FORMAT_AZTEC, Barcode.FORMAT_QR_CODE, Barcode.FORMAT_DATA_MATRIX)
+        .build()
+    )
+    scanner.process(InputImage.fromBitmap(bmp, 0))
+      .addOnSuccessListener { codes -> done(codes.mapNotNull { it.rawValue }.sortedByDescending { it.length }) }
+      .addOnFailureListener { done(emptyList()) }
+      .addOnCompleteListener { scanner.close() }
   }
 
   private fun readPdfText(uri: Uri, done: (String?) -> Unit) {
