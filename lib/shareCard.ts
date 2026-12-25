@@ -39,6 +39,8 @@ export interface CardFacts {
   ar?: [number, number, string];
   pr?: [number, number, string, string];
   gbp: number | null;
+  /** gbp is the usual price over a whole year, not a 'from' price */
+  usual?: boolean;
   bm: string;
   closed: string;
 }
@@ -131,7 +133,7 @@ export function singlePills(F: CardFacts): Pill[] {
   if (F.ours) p.push([B('Our stay'), T(` ${F.ours}`)]);
   p.push(...rankPills(F));
   const pb: Run[] = [];
-  if (F.gbp) pb.push(T('From '), B(`£${num(F.gbp)}`), T(' a night'));
+  if (F.gbp) pb.push(T(F.usual ? 'Usually ' : 'From '), B(`£${num(F.gbp)}`), T(' a night'));
   if (F.bm) pb.push(T(`${pb.length ? ' · ' : ''}best ${F.bm}`));
   if (pb.length) p.push(pb);
   return p;

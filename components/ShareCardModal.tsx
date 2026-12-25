@@ -6,6 +6,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Image, Platform, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View, PixelRatio } from 'react-native';
 import { Modal } from './SheetModal';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { todayIso, usePriceYearFile } from '../lib/priceYear';
+import { yearPrices } from '../lib/priceYearMath';
 import { Text } from '../lib/TText';
 import ViewShot from 'react-native-view-shot';
 import { factsFor, loadShareFacts, ShareFormat, Verdict, verdictFor } from '../lib/shareCard';
@@ -206,15 +208,16 @@ export function ShareCardModal(props: ShareCardModalProps) {
   const { width: winW } = useWindowDimensions();
   const shellW = Math.min(winW, 720) - 28 - 16;
   const previewW = format === '9:16' ? Math.min(shellW, 340) : shellW;
+  const { file: yearFile } = usePriceYearFile();
   const cardList = useMemo(() => {
     if (props.mode === 'vs') {
       const l = [factsFor(props.hotelA, props.oddsA), factsFor(props.hotelB, props.oddsB)];
       if (props.hotelC && props.oddsC) l.push(factsFor(props.hotelC, props.oddsC));
-      return l;
+      return yearPrices(l, yearFile, todayIso());
     }
     return [factsFor(props.hotel, props.odds)];
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [props, factsTick]);
+  }, [props, factsTick, yearFile]);
   const cardVerdict = useMemo(() => (props.mode === 'vs' ? verdictFor(cardList) : null), [props.mode, cardList]);
 
   const renderCleanPhotoStrip = (hotel: Hotel, height: number) => {

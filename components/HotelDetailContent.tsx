@@ -44,6 +44,7 @@ import { InlineVideo } from './video/InlineVideo';
 import { ShortsShelf } from './video/ShortsShelf';
 import { shortsForHotel } from '../lib/hotelShorts';
 import { WhenBox } from './WhenBox';
+import { PerksYearCard } from './PerksYearCard';
 import { PriceYearCard } from './PriceYearCard';
 import { GapPanel, gapInfo } from './GapChip';
 import { BrandPlate } from './BrandPlate';
@@ -1532,6 +1533,14 @@ export function HotelDetailContent({
           hotel={hotel}
           c={secC}
           dates={barDates}
+          onPickDates={(a, b) => {
+            pickDates(a, b);
+            setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, bodyY + pricesY - 8), animated: true }), 80);
+          }}
+        />
+        <PerksYearCard
+          hotelId={hotel.id}
+          c={secC}
           onPickDates={(a, b) => {
             pickDates(a, b);
             setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, bodyY + pricesY - 8), animated: true }), 80);

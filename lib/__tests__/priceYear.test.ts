@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 // @ts-ignore node's test runner needs the .ts extension
-import { afterPeak, band, easter, eventsFor, extremes, groupMonths, hotelYear, monthRatios, peaks, placeOf, spread, startDays, stayPrice } from '../priceYearMath.ts';
+import { afterPeak, band, easter, eventsFor, extremes, groupMonths, hotelYear, monthRatios, peaks, perksYear, placeOf, spread, startDays, stayPrice, yearPrices } from '../priceYearMath.ts';
 
 const D = '0123456789abcdefghijklmnopqrstuvwxyz';
 const enc = (v: number | null) => {
@@ -73,4 +73,24 @@ test('places', () => {
   assert.equal(placeOf({ location: 'Midtown Manhattan, New York', country: 'United States' }), 'New York');
   assert.equal(placeOf({ location: 'Gion, Kyoto', country: 'Japan' }), 'Kyoto');
   assert.equal(placeOf({ location: 'Udaipur, Rajasthan', country: 'India' }), 'Udaipur');
+});
+
+test('perks rate against the standard rate: winners, gaps, past months and too few months', () => {
+  const pd = ['2027-01-12', '2027-02-09', '2027-03-09', '2027-04-13', '2027-05-11'];
+  const pair = (a: number | null, b: number | null) => enc(a) + enc(b);
+  const p = pair(800, 1000) + pair(1010, 1000) + pair(1300, 1000) + pair(null, null) + pair(900, 1000);
+  const f = { ...file(flat), pd, p: { x: p }, pc: '2026-12-25' };
+  const y = perksYear(f, 'x', '2026-12-25')!;
+  assert.deepEqual(y.map((m: { win: string }) => m.win), ['perks', 'same', 'standard', 'perks']);
+  assert.ok(Math.abs(y[0].diff + 200) < 8);
+  assert.equal(perksYear(f, 'x', '2027-01-12'), null, 'three months left is too few');
+  assert.equal(perksYear(file(flat), 'x', '2026-12-25'), null, 'an older file has no perks prices');
+});
+
+test('a comparison uses the year of prices only when every hotel has one', () => {
+  const one = (v: number) => flat.map(() => enc(v)).join('');
+  const f = { v: 1, from, updatedAt: '', h: { a: one(300), b: one(445) } };
+  const got = yearPrices([{ id: 'a', gbp: 310 }, { id: 'b', gbp: 585 }], f, '2026-12-25');
+  assert.deepEqual(got.map((x: { gbp: number | null }) => x.gbp), [300, 445]);
+  assert.deepEqual(yearPrices([{ id: 'a', gbp: 310 }, { id: 'zz', gbp: 585 }], f, '2026-12-25').map((x: { gbp: number | null }) => x.gbp), [310, 585]);
 });

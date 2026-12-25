@@ -16,6 +16,9 @@ import { Text, TextInput } from '../../../lib/TText';
 import { BrandPlate } from '../../../components/BrandPlate';
 import { CompareNeighboursSheet, NeighboursButton, useNeighboursUsed } from '../../../components/CompareExamples';
 import { CompareMapCard } from '../../../components/CompareMapSheet';
+import { ComparePriceYear } from '../../../components/ComparePriceYear';
+import { todayIso, usePriceYearFile } from '../../../lib/priceYear';
+import { yearPrices } from '../../../lib/priceYearMath';
 import { ShareCardModal } from '../../../components/ShareCardModal';
 import { getHotelVideoUrl, openExternalUrl } from '../../../lib/api';
 import { BRAND } from '../../../lib/brand';
@@ -205,12 +208,19 @@ function CompareScreen() {
   );
   const isThreeWay = Boolean(hotelC);
   const mapHotels = useMemo(() => [hotelA, hotelB, hotelC].filter((h): h is Hotel => Boolean(h)), [hotelA, hotelB, hotelC]);
+  const priceHotels = useMemo(() => [hotelA, hotelB, isThreeWay ? hotelC : null].filter((h): h is Hotel => Boolean(h)), [hotelA, hotelB, hotelC, isThreeWay]);
   // new hotels picked: clear the old insights
   useEffect(() => setGenInsights(null), [hotelA?.id, hotelB?.id, hotelC?.id]);
 
   const oddsA = useMemo(() => (hotelA ? computeStayOdds(hotelA) : null), [hotelA]);
   const oddsB = useMemo(() => (hotelB ? computeStayOdds(hotelB) : null), [hotelB]);
   const oddsC = useMemo(() => (hotelC ? computeStayOdds(hotelC) : null), [hotelC]);
+  // where every hotel has a year of prices, the pills and the verdict use it, so they agree with the price card
+  const { file: yearFile } = usePriceYearFile();
+  const yearFacts = useMemo(() => {
+    const l = priceHotels.map((h) => factsFor(h, computeStayOdds(h), shareRaw));
+    return yearPrices(l, yearFile, todayIso());
+  }, [priceHotels, shareRaw, yearFile]);
   const pick = useMemo(() => {
     if (!hotelA || !hotelB || !oddsA || !oddsB) return null;
     const entries = [
@@ -658,7 +668,8 @@ function CompareScreen() {
 
           {/* the share card's pills, at reading size */}
           {(() => {
-            const F = factsFor(hotel, o, shareRaw);
+            const base = factsFor(hotel, o, shareRaw);
+            const F = yearFacts.find((x) => x.id === hotel.id) ?? base;
             const pill = { backgroundColor: sc.pill, borderRadius: 999, paddingHorizontal: 13, paddingVertical: 7 } as const;
             const txt = { fontSize: pillFs, fontWeight: '600', color: sc.ink } as const;
             const bold = { fontWeight: '800', color: sc.deep } as const;
@@ -952,7 +963,8 @@ function CompareScreen() {
                 gap: 10,
               }}
             >
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1, minWidth: 0 }}>
+              {/* very large text: the name goes under the score, so it isn't broken in the middle of a word */}
+              <View style={{ flexDirection: fontScale > 1.3 && !cmpWide ? 'column' : 'row', alignItems: fontScale > 1.3 && !cmpWide ? 'stretch' : 'center', gap: 12, flex: 1, minWidth: 0 }}>
                 <View style={{ alignItems: 'flex-start' }}>
                   <Text
                     style={{
@@ -971,7 +983,7 @@ function CompareScreen() {
                     </View>
                   ) : null}
                 </View>
-                <View style={{ flex: 1, minWidth: 0 }}>
+                <View style={fontScale > 1.3 && !cmpWide ? undefined : { flex: 1, minWidth: 0 }}>
                   <Text style={{ fontSize: 11, fontWeight: '800', letterSpacing: 0.9, color: sc.deep, textTransform: 'uppercase' }}>
                     {isClearWin ? '★ STAYODDS PICK' : '★ CLOSE CALL'}
                   </Text>
@@ -981,7 +993,7 @@ function CompareScreen() {
                     {isClearWin && winEntry ? winEntry.hotel.name : pick.title}
                   </Text>
                   {(() => {
-                    const runs = verdictFor(candidates.map((c) => factsFor(c.hotel, c.odds, shareRaw))).runs;
+                    const runs = verdictFor(candidates.map((c) => yearFacts.find((x) => x.id === c.hotel.id) ?? factsFor(c.hotel, c.odds, shareRaw))).runs;
                     return (
                       <Text style={{ fontSize: bodyFs, color: sc.ink, marginTop: 3, lineHeight: Math.round(bodyFs * 1.4) }}>
                         {runs.length ? runs.map((r, k) => (
@@ -1014,6 +1026,8 @@ function CompareScreen() {
             </View>
           );
         })() : null}
+
+        {priceHotels.length > 1 ? <ComparePriceYear hotels={priceHotels} sc={sc} isDark={isDark} style={{ marginHorizontal: horizontalPadding, marginBottom: 14 }} /> : null}
 
         {hotelA && hotelB ? (
           <View style={{ marginHorizontal: horizontalPadding }}>

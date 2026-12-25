@@ -1,6 +1,7 @@
 import { Ionicons } from '../lib/SystemIcon';
 import { AwardLink } from './AwardLink';
 import { awardShortLabel } from '../lib/awards';
+import { ComparePriceYear } from './ComparePriceYear';
 import { Image } from './SafeImage';
 import React, { useEffect, useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -87,6 +88,7 @@ export function SplitComparePane({
     }
   }, [winnerId, hotelA.id, hotelB.id]);
 
+  const priceHotels = useMemo(() => [hotelA, hotelB], [hotelA, hotelB]);
   const bestA = getBestMonths(hotelA);
   const bestB = getBestMonths(hotelB);
 
@@ -284,6 +286,8 @@ export function SplitComparePane({
           </View>
         ) : null}
       </View>
+
+      <ComparePriceYear hotels={priceHotels} sc={sc} isDark={isDark} style={{ marginBottom: 14 }} />
 
       {/* Clean White Category Matrix */}
       <View style={[styles.matrixCard, { backgroundColor: sc.pill, borderColor: sc.border }]}>

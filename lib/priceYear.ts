@@ -11,7 +11,7 @@ import { fmtDate } from './dates';
 import { useUserCurrency } from './deviceCurrency';
 import { getLanguage, t } from './i18n';
 import { loadAllFx } from './perksRates';
-import { hotelYear, type HotelYear, type PriceYearFile } from './priceYearMath';
+import { hotelYear, roundPrice, type HotelYear, type PriceYearFile } from './priceYearMath';
 
 const KEY = 'stayodds_price_year_v1';
 const FRESH = 20 * 60 * 60 * 1000;
@@ -93,10 +93,7 @@ export function useGuideMoney(): ((gbp: number) => string) | null {
     return (g) => shortMoney(guide(g * rate), cur);
   }, [cur, fx]);
 }
-const guide = (v: number) => {
-  const step = v >= 20000 ? 1000 : v >= 5000 ? 50 : v >= 1000 ? 10 : v >= 100 ? 5 : 1;
-  return Math.round(v / step) * step;
-};
+const guide = roundPrice;
 
 const at = (d: string) => new Date(`${d}T12:00:00`);
 const say = (d: string, o: Intl.DateTimeFormatOptions) => {

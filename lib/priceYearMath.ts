@@ -13,6 +13,11 @@ export interface PriceYearFile {
   from: string;
   updatedAt: string;
   h: Record<string, string>;
+  /** VIP perks rate (WhataHotel!) against the ordinary price for the same two nights, one stay a month: the dates, four
+   *  characters a date for each hotel (perks, ordinary), and the day they were checked */
+  pd?: string[];
+  p?: Record<string, string>;
+  pc?: string;
 }
 export interface Week {
   /** its Monday, YYYY-MM-DD */
@@ -40,6 +45,32 @@ const median = (v: number[]) => {
 };
 
 /** this hotel's year from `today` on (weeks that are over are left out), or null when there isn't enough of one */
+const decode = (c: string): number | null => (c.length < 2 || c === '--' ? null : 20 * Math.pow(2500, (D36.indexOf(c[0]) * 36 + D36.indexOf(c[1])) / 1295));
+
+export interface PerksMonth {
+  /** first night, YYYY-MM-DD */
+  date: string;
+  perks: number;
+  usual: number;
+  /** pounds a night the perks rate costs more (+) or less (-) */
+  diff: number;
+  win: 'perks' | 'same' | 'standard';
+}
+/** the months where both prices are known and still ahead; null with fewer than four */
+export function perksYear(f: PriceYearFile | null, id: string, today: string): PerksMonth[] | null {
+  const s = f?.p?.[id];
+  if (!f?.pd || !s) return null;
+  const out: PerksMonth[] = [];
+  f.pd.forEach((date, i) => {
+    const perks = decode(s.slice(i * 4, i * 4 + 2));
+    const usual = decode(s.slice(i * 4 + 2, i * 4 + 4));
+    if (!perks || !usual || date <= today) return;
+    const r = perks / usual;
+    out.push({ date, perks, usual, diff: perks - usual, win: r < 0.97 ? 'perks' : r > 1.03 ? 'standard' : 'same' });
+  });
+  return out.length >= 4 ? out : null;
+}
+
 export function hotelYear(f: PriceYearFile | null, id: string, today: string): HotelYear | null {
   const s = f?.h[id];
   if (!f || f.v !== 1 || !s || s.length < WEEKS * 2) return null;
@@ -48,12 +79,24 @@ export function hotelYear(f: PriceYearFile | null, id: string, today: string): H
     const from = addDays(f.from, i * 7);
     if (addDays(from, 6) < today) continue;
     const c = s.slice(i * 2, i * 2 + 2);
-    weeks.push({ from, gbp: c === '--' ? null : 20 * Math.pow(2500, (D36.indexOf(c[0]) * 36 + D36.indexOf(c[1])) / 1295) });
+    weeks.push({ from, gbp: decode(c) });
   }
   const have = weeks.flatMap((w) => (w.gbp ? [w.gbp] : []));
   if (have.length < 26) return null;
   const d = s.slice(WEEKS * 2);
   return { weeks, usual: median(have), days: d.length === 7 ? [...d].map((c) => 0.65 + D36.indexOf(c) * 0.02) : null };
+}
+
+/** a typical price as it is shown: to the nearest £1, £5, £10 or £50 */
+export const roundPrice = (v: number) => {
+  const step = v >= 20000 ? 1000 : v >= 5000 ? 50 : v >= 1000 ? 10 : v >= 100 ? 5 : 1;
+  return Math.round(v / step) * step;
+};
+
+/** compared hotels' prices from the year of prices, but only when every one of them has it, so like is compared with like */
+export function yearPrices<T extends { id: string; gbp: number | null; usual?: boolean }>(list: T[], f: PriceYearFile | null, today: string): T[] {
+  const y = list.map((e) => hotelYear(f, e.id, today));
+  return list.length > 1 && y.every(Boolean) ? list.map((e, i) => ({ ...e, gbp: roundPrice(y[i]!.usual), usual: true })) : list;
 }
 
 export const band = (gbp: number, usual: number): Band => (gbp < usual * 0.95 ? 'low' : gbp > usual * 1.12 ? 'high' : 'usual');
