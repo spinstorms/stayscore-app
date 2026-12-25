@@ -185,6 +185,7 @@ async function main() {
         console.log('text written', l.attributes.locale);
       }
     }
+    if (cfg.reviewNotes) await writeReview(v, cfg.reviewNotes);
     if (cfg.build) {
       // wait up to 40 min for Apple to finish processing a build uploaded just before this run
       let b;
