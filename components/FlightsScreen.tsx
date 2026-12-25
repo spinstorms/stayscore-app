@@ -965,7 +965,8 @@ export function FlightRow({ f, now, selected, onPress }: { f: FlightItem; now: n
         <View style={s.rowBetween}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}>
             <AirlineBadge carrier={f.leg.carrier} height={18} />
-            <Text style={[s.small, { flexShrink: 1 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+            {/* Android shrinks to a speck with large text on (it ignores the smallest size), so there it takes a second line */}
+            <Text style={[s.small, { flexShrink: 1 }]} numberOfLines={IOS ? 1 : 2} adjustsFontSizeToFit={IOS} minimumFontScale={0.75} maxFontSizeMultiplier={IOS ? undefined : 1.15}>
               {[(f.leg.carrier || 'Flight').toUpperCase(), `${d.wk.slice(0, 3)} ${d.day} ${d.mon}${stage === 'past' && new Date(f.dep).getFullYear() !== new Date(now).getFullYear() ? ` ${new Date(f.dep).getFullYear()}` : ''}`].join(' · ')}
             </Text>
           </View>
@@ -1252,7 +1253,7 @@ function FeaturesButton({ round }: { round?: boolean } = {}) {
       ) : (
         <Pressable onPress={() => { lightImpact(); setOpen(true); }} accessibilityRole="button" accessibilityLabel={t('What Flights can do')} style={({ pressed }) => [s.featBtn, pressed && { opacity: 0.7 }]}>
           <Ionicons name="sparkles" size={15} color={p.CORAL} />
-          <Text style={s.featBtnText}>What it can do</Text>
+          <Text style={s.featBtnText} numberOfLines={1} maxFontSizeMultiplier={1.15}>What it can do</Text>
         </Pressable>
       )}
       <Modal visible={open} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setOpen(false)}>
@@ -1730,6 +1731,19 @@ export function AddMyFlightSheet({
   const insets = useSafeAreaInsets();
   const { height: winH } = useWindowDimensions();
   const dateRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+  // the sheet ends above the keyboard, or with large text the times being typed were underneath it
+  const [keys, setKeys] = useState(0);
+  const addScroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  useEffect(() => {
+    if (!visible || WEB) return;
+    const a = Keyboard.addListener('keyboardDidShow', (e) => {
+      setKeys(e.endCoordinates.height);
+      if (leavesRef.current?.isFocused() || landsRef.current?.isFocused()) setTimeout(() => addScroll.current?.scrollTo({ y: timesY.current, animated: true }), 80);
+    });
+    const b = Keyboard.addListener('keyboardDidHide', () => setKeys(0));
+    return () => { a.remove(); b.remove(); setKeys(0); };
+  }, [visible]);
+  const timesY = useRef(0);
   const leavesRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const landsRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const own = trips.filter((t) => t.id !== 'trip_showcase_asia_maldives');
@@ -1902,7 +1916,6 @@ export function AddMyFlightSheet({
       // no times for that day: everything else is filled in, only the times are left to type
       setBusy(false);
       setPass(l); setMode('number'); setFlight(l.carrier); setDate(l.date); setNeedTimes(true);
-      setErr(t('We read your pass: {from} to {to}. Add the times from your booking.', { from: l.fromCode, to: l.toCode }));
       setTimeout(() => leavesRef.current?.focus(), 100);
       return;
     }
@@ -1932,7 +1945,7 @@ export function AddMyFlightSheet({
       {/* Duo: clear of the status rail down the right edge (Oliver 19 Dec, close and By flight number under it) */}
       <SafeAreaView edges={['right', 'left']} mode="padding" style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'flex-start', padding: 20, paddingTop: Math.max(insets.top + 12, Math.round(winH * 0.06)) }}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={t('Close')} />
-        <View style={[s.famSheet, { backgroundColor: p.CARD, borderColor: p.LINE, maxHeight: winH - Math.max(insets.top + 12, Math.round(winH * 0.06)) - insets.bottom - 20 }]}>
+        <View style={[s.famSheet, { backgroundColor: p.CARD, borderColor: p.LINE, maxHeight: winH - Math.max(insets.top + 12, Math.round(winH * 0.06)) - (keys ? keys + 8 : insets.bottom + 20) }]}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <View style={s.addPlus}>
               <Ionicons name="airplane" size={18} color="#FFFFFF" />
@@ -1945,7 +1958,7 @@ export function AddMyFlightSheet({
               <Ionicons name="close" size={20} color={p.INK} />
             </Pressable>
           </View>
-          {canReadBoardingPass() ? (
+          {canReadBoardingPass() && !(pass && needTimes) ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 }}>
               {([camera ? (['camera', t('Scan boarding pass'), 'scan-outline'] as const) : null, ['photo', camera ? t('From a screenshot') : t('Read a boarding pass screenshot'), 'image-outline'] as const]).map((b) =>
                 b ? (
@@ -1961,11 +1974,11 @@ export function AddMyFlightSheet({
             {([['route', 'By airports', 'swap-horizontal'], ['number', 'By flight number', 'keypad-outline']] as const).map(([k, label, icon]) => (
               <Pressable key={k} onPress={() => { lightImpact(); setMode(k); setErr(null); setChoose(null); }} accessibilityRole="tab" accessibilityState={{ selected: mode === k }} style={[s.segBtn, mode === k && s.segOn]}>
                 <Ionicons name={icon} size={16} color={mode === k ? p.INK : p.SUB} />
-                <Text style={[s.segText, mode === k && { color: p.INK }]} numberOfLines={1}>{label}</Text>
+                <Text style={[s.segText, mode === k && { color: p.INK }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.15}>{label}</Text>
               </Pressable>
             ))}
           </View>
-          <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" style={{ flexGrow: 0 }} contentContainerStyle={{ paddingBottom: 4 }}>
+          <ScrollView ref={addScroll} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" style={{ flexGrow: 0 }} contentContainerStyle={{ paddingBottom: 4 }}>
             {mode === 'route' ? (
               <>
                 <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -1977,7 +1990,11 @@ export function AddMyFlightSheet({
               </>
             ) : (
               <>
-                <Text style={[s.small, { marginTop: 10 }]}>We find the route and that day's times from the flight number, and add it to the trip on those dates.</Text>
+                {pass && needTimes ? (
+                  <Text style={[s.small, { marginTop: 10, color: p.INK, fontWeight: '800' }]}>{t('We read your pass: {from} to {to}. Add the times from your booking.', { from: pass.fromCode, to: pass.toCode })}</Text>
+                ) : (
+                  <Text style={[s.small, { marginTop: 10 }]}>We find the route and that day's times from the flight number, and add it to the trip on those dates.</Text>
+                )}
                 <View style={{ flexDirection: 'row', gap: 10 }}>
                   <View style={{ flex: 1 }}>
                     <Text style={s.famLabel}>FLIGHT</Text>
@@ -1987,7 +2004,7 @@ export function AddMyFlightSheet({
                 </View>
                 {calendar}
                 {needTimes ? (
-                  <View style={{ flexDirection: 'row', gap: 10 }}>
+                  <View onLayout={(e) => { timesY.current = e.nativeEvent.layout.y; }} style={{ flexDirection: 'row', gap: 10 }}>
                     <View style={{ flex: 1 }}>
                       <Text style={s.famLabel}>LEAVES (LOCAL)</Text>
                       <TextInput ref={leavesRef} value={leaves} onChangeText={setLeaves} placeholder="hh:mm" placeholderTextColor={p.SUB} keyboardType="numbers-and-punctuation" returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => landsRef.current?.focus()} style={input} />
@@ -2409,7 +2426,7 @@ export default function FlightsScreen({ openCarrier, openDate, openTab, openHist
           <Ionicons name="chevron-back" size={22} color={p.INK} />
         </Pressable>
       )}
-      <Text style={[s.title, { flexShrink: 1 }]} numberOfLines={1} adjustsFontSizeToFit>My Flights</Text>
+      <Text style={[s.title, { flexShrink: 1 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.15}>My Flights</Text>
       <View style={{ flex: 1 }} />
       {duoRail ? null : <FeaturesButton />}
     </View>
@@ -2531,7 +2548,7 @@ export default function FlightsScreen({ openCarrier, openDate, openTab, openHist
       {([['flights', 'Flights', 'airplane'], ['family', 'Family', 'people'], ['passport', 'Passport', 'globe-outline']] as const).map(([k, label, icon]) => (
         <Pressable key={k} onPress={() => { lightImpact(); setTab(k); }} accessibilityRole="tab" accessibilityState={{ selected: tab === k }} style={[s.segBtn, tab === k && s.segOn]}>
           <Ionicons name={icon} size={17} color={tab === k ? p.INK : p.SUB} />
-          <Text style={[s.segText, tab === k && { color: p.INK }]}>{label}</Text>
+          <Text style={[s.segText, tab === k && { color: p.INK }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.15}>{label}</Text>
         </Pressable>
       ))}
     </View>
@@ -2936,7 +2953,7 @@ function mk(p: Pal) {
   seg: { flexDirection: 'row', backgroundColor: p.TILE, borderRadius: 14, padding: 4, marginBottom: 14 },
   segBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, paddingVertical: 10, borderRadius: 11 },
   segOn: { backgroundColor: p.CARD, shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } },
-  segText: { color: p.SUB, fontSize: 14, fontWeight: '600' },
+  segText: { color: p.SUB, fontSize: 14, fontWeight: '600', flexShrink: 1 },
   flagRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 18 },
   flagRing: { width: 30, height: 30, borderRadius: 15, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   flagBrand: { color: 'rgba(255,255,255,0.85)', fontSize: 14, fontWeight: '800' },

@@ -76,7 +76,7 @@ export function PassportCountries({ open, setOpen, list, year, now, homeZone, on
       </View>
       <View style={{ backgroundColor: p.CARD, borderRadius: 24, borderWidth: 1, borderColor: p.LINE, paddingHorizontal: 16 }}>
         {shown.map((c, i) => (
-          <Pressable key={c.iso} onPress={() => { lightImpact(); setOpen(c.iso); }} accessibilityRole="button" accessibilityLabel={`${t(countryName(c.iso))}, ${sub(c)}`} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 13, minHeight: 60, borderTopWidth: i ? 1 : 0, borderTopColor: p.LINE, opacity: pressed ? 0.6 : 1 })}>
+          <Pressable key={c.iso} onPress={() => { lightImpact(); setOpen(c.iso); }} accessibilityRole="button" accessibilityLabel={`${t(countryName(c.iso))}, ${sub(c)}`} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 13, minHeight: 60, paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderTopColor: p.LINE, opacity: pressed ? 0.6 : 1 })}>
             <Flag iso={c.iso} size={34} />
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={{ color: p.INK, fontSize: 16.5, fontWeight: '700' }} numberOfLines={1}>{t(countryName(c.iso))}</Text>

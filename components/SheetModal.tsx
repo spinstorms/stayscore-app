@@ -1,5 +1,6 @@
+import { StatusBar } from 'expo-status-bar';
 import React from 'react';
-import { Modal as RNModal, type ModalProps } from 'react-native';
+import { Modal as RNModal, Platform, type ModalProps } from 'react-native';
 import { hingeIsShut, useFoldablePosture } from '../lib/layout';
 import { useThemeColors } from '../lib/theme';
 import { useOverlayStatusBar } from '../lib/useScreenStatusBar';
@@ -14,5 +15,12 @@ export function Modal({ bar, ...props }: ModalProps & { bar?: 'light' | 'dark' }
   const { hinge } = useFoldablePosture();
   const covers = props.presentationStyle === 'pageSheet' && hinge != null && hingeIsShut(hinge);
   useOverlayStatusBar(Boolean(props.visible) && covers, bar ?? (isDark ? 'light' : 'dark'));
-  return <RNModal {...props} />;
+  // Android: a sheet fills the screen, but over the dark map its clock and Wi-Fi stayed white on the white sheet
+  const droid = Platform.OS === 'android' && Boolean(props.visible) && !props.transparent;
+  return (
+    <>
+      {droid ? <StatusBar style={bar ?? (isDark ? 'light' : 'dark')} /> : null}
+      <RNModal {...props} />
+    </>
+  );
 }
