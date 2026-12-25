@@ -23,5 +23,5 @@ async function api(method, p, body) {
     console.log('after: ', (await list()).join(', '));
   }
   const p = (await api('GET', `/v1/bundleIds/${app.id}/profiles?limit=50`)).data;
-  for (const x of p) console.log('profile:', x.attributes.profileType, x.attributes.profileState, x.attributes.createdDate.slice(0, 10));
+  for (const x of p) console.log('profile:', x.attributes.profileType, x.attributes.profileState, String(x.attributes.createdDate || '').slice(0, 10));
 })().catch((e) => { console.error(e.message); process.exit(1); });

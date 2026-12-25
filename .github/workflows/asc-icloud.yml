@@ -1,7 +1,6 @@
-name: iCloud for the StayOdds App ID (no build)
+name: iCloud for the StayOdds App ID (look only; it was switched on 25 Dec 2026)
 on:
-  push:
-    paths: [scripts/asc-icloud.js, .github/workflows/asc-icloud.yml]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -13,4 +12,3 @@ jobs:
       - run: node scripts/asc-icloud.js
         env:
           ASC_P8: ${{ secrets.EXPO_ASC_API_KEY_P8 }}
-          TURN_ON: "1"
