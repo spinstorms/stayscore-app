@@ -177,7 +177,9 @@ export default function PassportGlobe({ flights, dark, height, edge, covered = 0
         />
       ) : (
         <GoogleMaps.View
-          key={`${cam.zoom}|${lines.map((l) => l.id).join("|")}`}
+          // a new screen size (folding or opening the phone) draws a new map: a change of contentPadding on a live one
+          // drags its camera along, and opening a fold left the map over the Antarctic (25 Dec)
+          key={`${winW}|${cam.zoom}|${lines.map((l) => l.id).join("|")}`}
           style={StyleSheet.absoluteFill}
           cameraPosition={cam}
           // the trip planner's map on Android: Google's ordinary map in the app's light or dark (Oliver 14 Dec)
