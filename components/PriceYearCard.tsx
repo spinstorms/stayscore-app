@@ -137,6 +137,7 @@ export function PriceYearCard({ part, hotel, c: base, dates, onPickDates }: { pa
           </View>
         ) : null}
         <View style={{ marginTop: 10 }}><PriceKey isDark={c.isDark} color={c.sub} /></View>
+        {y.weeks.some((k) => k.gbp == null) ? <Text style={{ fontSize: 13.5, lineHeight: 19, color: c.muted, marginTop: 8 }}>{t('A gap means no price was found.')}</Text> : null}
       </View>
 
       {times >= 1.15 ? (
