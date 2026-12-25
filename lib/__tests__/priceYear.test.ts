@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 // @ts-ignore node's test runner needs the .ts extension
-import { afterPeak, band, easter, eventsFor, extremes, groupMonths, hotelYear, monthRatios, peaks, perksYear, placeOf, spread, startDays, stayPrice, yearPrices } from '../priceYearMath.ts';
+import { afterPeak, band, chartNames, easter, eventIn, eventsFor, extremes, groupMonths, holidayWeeks, hotelYear, monthRatios, peaks, perksYear, placeOf, spread, startDays, stayPrice, yearPrices } from '../priceYearMath.ts';
 
 const D = '0123456789abcdefghijklmnopqrstuvwxyz';
 const enc = (v: number | null) => {
@@ -93,4 +93,33 @@ test('a comparison uses the year of prices only when every hotel has one', () =>
   const got = yearPrices([{ id: 'a', gbp: 310 }, { id: 'b', gbp: 585 }], f, '2026-12-25');
   assert.deepEqual(got.map((x: { gbp: number | null }) => x.gbp), [300, 445]);
   assert.deepEqual(yearPrices([{ id: 'a', gbp: 310 }, { id: 'zz', gbp: 585 }], f, '2026-12-25').map((x: { gbp: number | null }) => x.gbp), [310, 585]);
+});
+
+test('local holidays: Bali, Thailand and Greece have their own, whatever the price that week', () => {
+  const y = hotelYear(file(flat), 'x', from)!;
+  const at = (location: string, country: string, today = from) => holidayWeeks(y, { location, country }, today).map((h: { name: string; from: string }) => `${h.name} ${h.from}`);
+  assert.deepEqual(at('Ubud', 'Indonesia'), ['Galungan and Kuningan 2027-01-13', 'Nyepi 2027-03-08', 'Galungan and Kuningan 2027-08-11']);
+  assert.ok(at('Jakarta', 'Indonesia').includes('Eid al-Fitr 2027-03-09') && !at('Jakarta', 'Indonesia').some((n: string) => /Nyepi/.test(n)));
+  assert.deepEqual(at('Koh Samui', 'Thailand'), ['Songkran 2027-04-13', 'Loy Krathong 2027-11-14']);
+  assert.deepEqual(at('Koh Samui', 'Thailand', '2027-04-16'), ['Loy Krathong 2027-11-14']);
+  // Greece keeps the Orthodox Easter, 2 May in 2027
+  assert.ok(at('Oia', 'Greece').includes('Easter 2027-04-30'));
+  assert.ok(at('Paris', 'France').includes('Easter 2027-03-26'));
+  assert.ok(at('Las Vegas', 'United States').includes('Thanksgiving 2027-11-25'));
+  const w = holidayWeeks(y, { location: 'Koh Samui', country: 'Thailand' }, from);
+  assert.equal(y.weeks[w[0].week].from, '2027-04-12');
+  assert.deepEqual(chartNames([], w).map((n: { name: string }) => n.name), ['Songkran', 'Loy Krathong']);
+});
+test('the dearest week still ahead has a reason even when Christmas week itself was dearer', () => {
+  const y = hotelYear(file(flat.map((v, i) => (i === 0 ? 3000 : i === 1 ? 2900 : v))), 'x', '2026-12-25')!;
+  const ev = eventsFor({ location: 'Ubud', country: 'Indonesia' }, [2026, 2027]);
+  assert.equal(eventIn(extremes(y, '2026-12-25').high, ev)!.name, 'Christmas and New Year');
+});
+test('a month-long holiday is priced over all its weeks, not one of them', () => {
+  // Ramadan 2027 is 8 February to 8 March: four whole weeks (7 to 10) and a day
+  const y = hotelYear(file(flat.map((v, i) => (i === 7 ? 2000 : v))), 'x', from)!;
+  const h = holidayWeeks(y, { location: 'Doha', country: 'Qatar' }, from)[0];
+  assert.equal(h.name, 'Ramadan');
+  near(h.gbp!, (2000 * 7 + 1000 * 22) / 29, 15);
+  near(h.bar!, 2000, 15);
 });

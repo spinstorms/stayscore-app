@@ -1,0 +1,56 @@
+Holidays and events here
+Festivos y eventos aquí|Feriados e eventos aqui|Fêtes et événements ici|Feiertage und Events hier|Festività ed eventi qui|العطلات والفعاليات هنا|現地の祝日とイベント|Hari libur dan acara di sini|تعطیلات و رویدادهای اینجا|当地节日和活动|현지 공휴일과 행사
+around {0}
+hacia {0}|por volta de {0}|vers {0}|etwa {0}|intorno a {0}|نحو {0}|{0}ごろ|sekitar {0}|حدود {0}|约{0}|{0}경
+Loy Krathong
+Loy Krathong|Loy Krathong|Loy Krathong|Loy Krathong|Loy Krathong|لوي كراثونغ|ロイクラトン|Loy Krathong|لوی کراتونگ|水灯节|러이끄라통
+Vegetarian Festival
+Festival Vegetariano|Festival Vegetariano|Festival végétarien|Vegetarisches Fest|Festival Vegetariano|المهرجان النباتي|ベジタリアン・フェスティバル|Festival Vegetarian|جشنوارهٔ گیاه‌خواری|九皇斋节|채식주의자 축제
+Nyepi
+Nyepi|Nyepi|Nyepi|Nyepi|Nyepi|نيبي|ニュピ|Nyepi|نیپی|静居日|녜피
+Galungan and Kuningan
+Galungan y Kuningan|Galungan e Kuningan|Galungan et Kuningan|Galungan und Kuningan|Galungan e Kuningan|غالونغان وكونينغان|ガルンガンとクニンガン|Galungan dan Kuningan|گالونگان و کونینگان|加隆安节和库宁安节|갈룽안과 쿠닝안
+Ramadan
+Ramadán|Ramadã|Ramadan|Ramadan|Ramadan|رمضان|ラマダン|Ramadan|رمضان|斋月|라마단
+Eid al-Fitr
+Eid al-Fitr|Eid al-Fitr|Aïd el-Fitr|Eid al-Fitr|Eid al-Fitr|عيد الفطر|イード・アル＝フィトル|Idulfitri|عید فطر|开斋节|이드 알피트르
+Eid al-Adha
+Eid al-Adha|Eid al-Adha|Aïd el-Adha|Eid al-Adha|Eid al-Adha|عيد الأضحى|イード・アル＝アドハー|Iduladha|عید قربان|宰牲节|이드 알아드하
+National Day
+Día Nacional|Dia Nacional|Fête nationale|Nationalfeiertag|Festa nazionale|اليوم الوطني|ナショナル・デー|Hari Nasional|روز ملی|国庆日|국경일
+Tet
+Tet|Tet|Têt|Tet|Tet|تيت|テト|Tet|تت|越南春节|뗏
+Chuseok
+Chuseok|Chuseok|Chuseok|Chuseok|Chuseok|تشوسوك|秋夕（チュソク）|Chuseok|چوسوک|韩国中秋节|추석
+Obon
+Obon|Obon|Obon|Obon|Obon|أوبون|お盆|Obon|اوبون|日本盂兰盆节|오봉
+Holi
+Holi|Holi|Holi|Holi|Holi|هولي|ホーリー|Holi|هولی|洒红节|홀리
+Diwali
+Diwali|Diwali|Diwali|Diwali|Diwali|ديوالي|ディワリ|Diwali|دیوالی|排灯节|디왈리
+Khmer New Year
+Año Nuevo jemer|Ano Novo Khmer|Nouvel An khmer|Khmer-Neujahr|Capodanno khmer|رأس السنة الخميرية|クメール正月|Tahun Baru Khmer|سال نوی خمر|柬埔寨新年|크메르 새해
+Lao New Year
+Año Nuevo lao|Ano Novo do Laos|Nouvel An lao|Laotisches Neujahr|Capodanno laotiano|رأس السنة اللاوية|ラオス正月|Tahun Baru Laos|سال نوی لائوس|老挝新年|라오스 새해
+Grand Prix
+Gran Premio|Grande Prêmio|Grand Prix|Grand Prix|Gran Premio|الجائزة الكبرى|グランプリ|Grand Prix|گرندپری|大奖赛|그랑프리
+Bastille Day
+Fiesta nacional francesa|Dia da Bastilha|14 Juillet|Französischer Nationalfeiertag|Festa nazionale francese|يوم الباستيل|フランス革命記念日|Hari Bastille|روز باستیل|法国国庆日|프랑스 혁명 기념일
+Cannes Film Festival
+Festival de Cannes|Festival de Cannes|Festival de Cannes|Filmfestspiele von Cannes|Festival di Cannes|مهرجان كان السينمائي|カンヌ国際映画祭|Festival Film Cannes|جشنوارهٔ فیلم کن|戛纳电影节|칸 영화제
+Ferragosto
+Ferragosto|Ferragosto|Ferragosto|Ferragosto|Ferragosto|فيراغوستو|フェッラゴスト|Ferragosto|فراگوستو|八月节|페라고스토
+King's Day
+Día del Rey|Dia do Rei|Fête du Roi|Königstag|Festa del Re|يوم الملك|国王の日|Hari Raja|روز پادشاه|国王节|국왕의 날
+Day of the Dead
+Día de Muertos|Dia dos Mortos|Jour des morts|Tag der Toten|Giorno dei Morti|يوم الموتى|死者の日|Hari Orang Mati|روز مردگان|亡灵节|망자의 날
+Inti Raymi
+Inti Raymi|Inti Raymi|Inti Raymi|Inti Raymi|Inti Raymi|إنتي رايمي|インティ・ライミ|Inti Raymi|اینتی رایمی|太阳祭|인티 라이미
+Independence Day
+Día de la Independencia|Dia da Independência|Fête de l'Indépendance|Unabhängigkeitstag|Giorno dell'Indipendenza|عيد الاستقلال|独立記念日|Hari Kemerdekaan|روز استقلال|独立日|독립기념일
+Thanksgiving
+Acción de Gracias|Ação de Graças|Thanksgiving|Thanksgiving|Ringraziamento|عيد الشكر|感謝祭|Thanksgiving|روز شکرگزاری|感恩节|추수감사절
+Canada Day
+Día de Canadá|Dia do Canadá|Fête du Canada|Canada Day|Festa del Canada|يوم كندا|カナダ・デー|Hari Kanada|روز کانادا|加拿大国庆日|캐나다 데이
+Australia Day
+Día de Australia|Dia da Austrália|Australia Day|Australia Day|Australia Day|يوم أستراليا|オーストラリア・デー|Hari Australia|روز استرالیا|澳大利亚国庆日|호주의 날

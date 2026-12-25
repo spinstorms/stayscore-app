@@ -11,7 +11,7 @@ import { t } from '../lib/i18n';
 import { getBestMonths } from '../lib/insights';
 import { dayMonth, dayName, dayNumber, monthLetter, todayIso, useGuideMoney, useHotelYear, usePriceYearFile, weekSpan, monthsLabel, num1 } from '../lib/priceYear';
 import { bandColors } from '../lib/priceYearColors';
-import { addDays, afterPeak, band, eventsFor, extremes, hotelYear, peaks, placeOf, startDays, stayPrice } from '../lib/priceYearMath';
+import { addDays, afterPeak, band, chartNames, eventIn, eventsFor, extremes, holidayWeeks, hotelYear, peaks, placeOf, startDays, stayPrice } from '../lib/priceYearMath';
 import { useStayOdds } from '../lib/store';
 import { Text } from '../lib/TText';
 import type { Hotel } from '../lib/types';
@@ -30,11 +30,14 @@ export function PriceYearCard({ part, hotel, c: base, dates, onPickDates }: { pa
   const [at, setAt] = useState<number | null>(null);
   const [w, setW] = useState(0);
   const tone = bandColors(c.isDark);
-  const named = useMemo(() => {
+  const events = useMemo(() => {
     if (!y) return [];
     const y0 = Number(y.weeks[0].from.slice(0, 4));
-    return peaks(y, eventsFor(hotel, [y0 - 1, y0, y0 + 1]));
+    return eventsFor(hotel, [y0 - 1, y0, y0 + 1]);
   }, [y, hotel]);
+  const named = useMemo(() => (y ? peaks(y, events) : []), [y, events]);
+  const hols = useMemo(() => (y ? holidayWeeks(y, hotel, todayIso()) : []), [y, hotel]);
+  const names = useMemo(() => chartNames(named, hols), [named, hols]);
   if (!y || !money) return null;
 
   if (part === 'dates') {
@@ -51,11 +54,10 @@ export function PriceYearCard({ part, hotel, c: base, dates, onPickDates }: { pa
   const today = todayIso();
   const { low, high } = extremes(y, today);
   const times = high.gbp / low.gbp;
-  const top = named.length ? named.reduce((a, b) => (b.gbp > a.gbp ? b : a)) : null;
   const best = getBestMonths(hotel);
   const highMonth = Number(addDays(high.from, 3).slice(5, 7));
   const inBest = best.months.length < 12 && best.months.includes(highMonth);
-  const dearIsNamed = top && y.weeks[top.week].from === high.from;
+  const dearEvent = band(high.gbp, y.usual) === 'high' ? eventIn(high, events) : undefined;
   const after = afterPeak(y, today);
   const n = y.weeks.length;
   const pick = at != null ? y.weeks[at] : null;
@@ -69,18 +71,25 @@ export function PriceYearCard({ part, hotel, c: base, dates, onPickDates }: { pa
   const mids = months.map((x, i) => ({ m: x.m, at: (x.at + (months[i + 1]?.at ?? n)) / 2, wide: (months[i + 1]?.at ?? n) - x.at })).filter((x) => x.wide >= 2);
   const fs = Math.min(1.3, fontScale);
   // names over the peaks: each gets its own room, pushed aside (never on top of each other) when two peaks are close;
-  // when they can't all fit, the dearest ones stay
+  // when they can't all fit, the first ones (what makes weeks dear) stay
   const short = (name: string) => t(name === 'Christmas and New Year' ? 'Christmas' : name);
-  const longest = Math.max(0, ...named.flatMap((p) => short(p.name).split(/\s+/)).map((x) => x.length));
-  const labelW = Math.min(150 * fs, Math.max(78 * fs, longest * 8.6 * fs, (w * 12) / n));
-  const room = Math.max(1, Math.floor((w + 6) / (labelW + 6)));
-  const labels = [...named].sort((p, q) => q.gbp - p.gbp).slice(0, room).sort((p, q) => p.week - q.week).map((p) => {
+  // about how wide a name is drawn (Chinese, Japanese and Korean letters are wider); longer names take two lines
+  const wide = (x: string) => [...x].reduce((a, ch) => a + (/[\u1100-\u11ff\u3000-\u9fff\uac00-\ud7af\uff00-\uffef]/.test(ch) ? 14 : 7.6), 0) * fs + 4;
+  const widthOf = (x: string) => Math.min(w, 170 * fs, wide(x) <= 108 * fs ? wide(x) : Math.max(wide(x) * 0.62, ...x.split(/\s+/).map(wide)));
+  const labels: { name: string; x: number; bar: number; left: number; wide: number }[] = [];
+  let used = 0;
+  for (const p of names) {
+    const name = short(p.name);
+    const lw = widthOf(name);
+    if (used + lw > w) continue;
+    used += lw + 8;
     const x = ((p.week + 0.5) / n) * w;
-    return { name: short(p.name), x, left: Math.max(0, Math.min(w - labelW, x - labelW / 2)) };
-  });
-  for (let i = 1; i < labels.length; i++) labels[i].left = Math.max(labels[i].left, labels[i - 1].left + labelW + 6);
-  for (let i = labels.length - 1; i >= 0; i--) labels[i].left = Math.min(labels[i].left, i === labels.length - 1 ? w - labelW : labels[i + 1].left - labelW - 6);
-  const showLabels = w > 0 && named.length > 0;
+    labels.push({ name, x, wide: lw, bar: (p.gbp / Math.max(y.usual, ...y.weeks.map((k) => k.gbp ?? 0))) * chartH, left: Math.max(0, Math.min(w - lw, x - lw / 2)) });
+  }
+  labels.sort((p, q) => p.x - q.x);
+  for (let i = 1; i < labels.length; i++) labels[i].left = Math.max(labels[i].left, labels[i - 1].left + labels[i - 1].wide + 8);
+  for (let i = labels.length - 1; i >= 0; i--) labels[i].left = Math.min(labels[i].left, (i === labels.length - 1 ? w : labels[i + 1].left - 8) - labels[i].wide);
+  const showLabels = w > 0 && names.length > 0;
   const card = [st.card, { backgroundColor: c.card, borderColor: c.border }];
   const goWeek = (from: string) => {
     lightImpact();
@@ -99,13 +108,28 @@ export function PriceYearCard({ part, hotel, c: base, dates, onPickDates }: { pa
         <View style={{ marginTop: showLabels ? 46 * fs : 16 }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
           {showLabels
             ? labels.map((p) => {
-                const off = p.x - (p.left + labelW / 2);
+                const off = p.x - (p.left + p.wide / 2);
                 return (
-                  <View key={p.name} style={{ position: 'absolute', height: 36 * fs, top: -40 * fs, justifyContent: 'flex-end', width: labelW, left: p.left }}>
+                  <View key={p.name} style={{ position: 'absolute', height: 36 * fs, top: -40 * fs, justifyContent: 'flex-end', width: p.wide, left: p.left }}>
                     <Text numberOfLines={2} maxFontSizeMultiplier={1.3} style={{ textAlign: off < -8 ? 'left' : off > 8 ? 'right' : 'center', fontSize: 13.5, lineHeight: 17, fontWeight: '700', color: c.ink }}>
                       {p.name}
                     </Text>
                   </View>
+                );
+              })
+            : null}
+          {/* a name over a low bar gets a fine line down to it, so it is clear which week is meant */}
+          {showLabels
+            ? labels.map((p) => {
+                // a name that had to move aside keeps its line, which bends across to meet it
+                const to = p.x < p.left ? p.left + 10 : p.x > p.left + p.wide ? p.left + p.wide - 10 : p.x;
+                const low = chartH - p.bar > 14;
+                const line = { position: 'absolute' as const, backgroundColor: c.muted, opacity: 0.55 };
+                return (
+                  <React.Fragment key={`${p.name}-${p.x}`}>
+                    {low ? <View pointerEvents="none" style={[line, { left: p.x - 0.5, top: 0, width: 1, height: chartH - p.bar - 4 }]} /> : null}
+                    {low && to !== p.x ? <View pointerEvents="none" style={[line, { left: Math.min(p.x, to) - 0.5, top: 0, width: Math.abs(to - p.x), height: 1 }]} /> : null}
+                  </React.Fragment>
                 );
               })
             : null}
@@ -152,17 +176,41 @@ export function PriceYearCard({ part, hotel, c: base, dates, onPickDates }: { pa
         </View>
       ) : null}
 
-      {times >= 1.3 && (dearIsNamed || inBest) ? (
+      {times >= 1.3 && (dearEvent || inBest) ? (
         <View style={card}>
           <Text style={[st.h2, { color: c.ink }]}>{t('Why it is dear then')}</Text>
           <Text style={[st.sub, { color: c.sub }]}>
-            {dearIsNamed ? `${t(top.name)}. ` : `${t('These are the best months to go: {0}.', { 0: monthsLabel(best.shortLabel) })} `}
+            {dearEvent ? `${t(dearEvent.name)}. ` : `${t('These are the best months to go: {0}.', { 0: monthsLabel(best.shortLabel) })} `}
             {after && after.saves >= y.usual * 0.1
               ? after.weeks === 1
                 ? t('Go a week later and save about {0} a night.', { 0: money(after.saves) })
                 : t('Go {0} weeks later and save about {1} a night.', { 0: after.weeks, 1: money(after.saves) })
               : t('Book early for those dates.')}
           </Text>
+        </View>
+      ) : null}
+
+      {hols.length ? (
+        <View style={card}>
+          <Text style={[st.h2, { color: c.ink }]} accessibilityRole="header">{t('Holidays and events here')}</Text>
+          {hols.slice(0, 6).map((h, i) => {
+            const when = h.from === h.to ? dayMonth(h.from) : weekSpan(h.from, h.to);
+            return (
+              <Pressable
+                key={`${h.name}-${h.from}`}
+                onPress={() => goWeek(h.from)}
+                accessibilityRole="button"
+                accessibilityHint={t('See live prices for these dates')}
+                style={({ pressed }) => [{ minHeight: 52, paddingVertical: 8 }, fontScale > 1.3 ? { gap: 2 } : { flexDirection: 'row', alignItems: 'center', gap: 12 }, i ? { borderTopWidth: 1, borderTopColor: c.border } : { marginTop: 4 }, pressed && { opacity: 0.6 }]}
+              >
+                <View style={fontScale > 1.3 ? null : { flex: 1 }}>
+                  <Text style={{ fontSize: 16, fontWeight: '600', color: c.ink }}>{t(h.name)}</Text>
+                  <Text style={{ fontSize: 14.5, lineHeight: 20, color: c.sub }}>{h.about ? t('around {0}', { 0: when }) : when}</Text>
+                </View>
+                <Text style={{ flexShrink: 1, textAlign: fontScale > 1.3 ? 'left' : 'right', fontSize: 15, fontWeight: h.gbp ? '700' : '400', color: h.gbp ? tone.text[band(h.gbp, y.usual)] : c.muted }}>{h.gbp ? t('about {0} a night', { 0: money(h.gbp) }) : t('No price found')}</Text>
+              </Pressable>
+            );
+          })}
         </View>
       ) : null}
     </View>

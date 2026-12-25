@@ -3,8 +3,14 @@
  * price-year.json, scripts/price_year_build.py) holds, for each hotel, 52 weekly prices in pounds (two base-36
  * characters each, "--" when nobody had a price) and how each weekday sits against its week.
  */
+// @ts-ignore node's test runner needs the .ts ending; Metro and tsc resolve it either way
+import { addDays, easter, ms, orthodoxEaster, weekday } from './priceDates.ts';
+// @ts-ignore node's test runner needs the .ts ending; Metro and tsc resolve it either way
+import { isBali, localHolidays, type LocalHoliday } from './localHolidays.ts';
+
+export { addDays, easter, weekday };
+
 const D36 = '0123456789abcdefghijklmnopqrstuvwxyz';
-const DAY = 86400000;
 export const WEEKS = 52;
 
 export interface PriceYearFile {
@@ -33,11 +39,6 @@ export interface HotelYear {
 }
 export type Band = 'low' | 'usual' | 'high';
 
-const ms = (d: string) => Date.parse(`${d}T12:00:00Z`);
-const iso = (t: number) => new Date(t).toISOString().slice(0, 10);
-export const addDays = (d: string, n: number) => iso(ms(d) + n * DAY);
-/** 0 = Monday */
-export const weekday = (d: string) => (new Date(ms(d)).getUTCDay() + 6) % 7;
 const median = (v: number[]) => {
   const s = [...v].sort((a, b) => a - b);
   const m = s.length >> 1;
@@ -165,15 +166,6 @@ export function spread(v: number[]): { mid: number; lo: number; hi: number } {
 
 // ---------- why it is dear then: only dates that can be worked out or that happen every year ----------
 
-/** Easter Sunday (Gregorian) */
-export function easter(y: number): string {
-  const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = b >> 2, e = b % 4, g = Math.floor((8 * b + 13) / 25);
-  const h = (19 * a + b - d - g + 15) % 30, i = c >> 2, k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
-  const mo = Math.floor((h + l - 7 * m + 114) / 31), da = ((h + l - 7 * m + 114) % 31) + 1;
-  return `${y}-${String(mo).padStart(2, '0')}-${String(da).padStart(2, '0')}`;
-}
-const LUNAR: Record<number, string> = { 2027: '2027-02-06', 2028: '2028-01-26', 2029: '2029-02-13', 2030: '2030-02-03' };
-
 export interface PriceEvent {
   name: string;
   from: string;
@@ -192,31 +184,62 @@ export function eventsFor(p: Spot, years: number[]): PriceEvent[] {
   for (const y of years) {
     const add = (name: string, a: string, b: string) => out.push({ name, from: a.length === 5 ? `${y}-${a}` : a, to: b.length === 5 ? `${y}-${b}` : b });
     out.push({ name: 'Christmas and New Year', from: `${y}-12-20`, to: `${y + 1}-01-03` });
-    if (/japan/.test(c)) {
-      if (/kyoto|tokyo|osaka|nara|hakone|nagoya|kanazawa/.test(loc)) add('Cherry blossom', '03-20', '04-12');
-      if (/kyoto|nara|hakone|nikko|kanazawa/.test(loc)) add('Autumn leaves', '11-05', '12-05');
-      add('Golden Week', '04-28', '05-06');
-    }
-    if (LUNAR[y] && /china|hong kong|macau|taiwan|singapore|malaysia|vietnam|korea/.test(c)) add('Lunar New Year', addDays(LUNAR[y], -4), addDays(LUNAR[y], 9));
-    if (/^china$|macau|hong kong/.test(c)) add('October holiday week', '09-29', '10-08');
-    if (/thailand/.test(c)) add('Songkran', '04-11', '04-17');
-    if (/brazil/.test(c)) add('Carnival', addDays(easter(y), -52), addDays(easter(y), -45));
-    if (/munich/.test(loc)) {
-      // the Saturday after 15 September, to the first Sunday in October (3 October at the earliest)
-      let a = `${y}-09-16`;
-      while (weekday(a) !== 5) a = addDays(a, 1);
-      let b = `${y}-10-01`;
-      while (weekday(b) !== 6) b = addDays(b, 1);
-      if (b < `${y}-10-03`) b = `${y}-10-03`;
-      add('Oktoberfest', a, b);
-    }
-    if (/edinburgh/.test(loc)) add('Edinburgh festivals', '08-01', '08-31');
-    if (/united kingdom|ireland|italy|spain|portugal|france|germany|austria|netherlands|belgium|greece|malta|croatia|maldives|mauritius|seychelles|united arab emirates|mexico|united states|caribbean|barbados|st\. lucia/.test(c))
+    // the school holidays either side of Easter fill hotels too
+    if (/united kingdom|ireland|italy|spain|portugal|france|germany|austria|netherlands|belgium|malta|croatia|maldives|mauritius|seychelles|united arab emirates|^uae$|mexico|united states|caribbean|barbados|st\. lucia/.test(c))
       add('Easter', addDays(easter(y), -9), addDays(easter(y), 7));
-    if (/greece|croatia|turkey|malta|cyprus|montenegro|albania|italy|spain|portugal|france|monaco/.test(c)) add('Summer holidays', '07-01', '08-31');
+    if (/greece|cyprus/.test(c)) add('Easter', addDays(orthodoxEaster(y), -7), addDays(orthodoxEaster(y), 4));
+    if (/greece|croatia|turkey|malta|cyprus|montenegro|albania|italy|spain|portugal|france|monaco/.test(c) || isBali(p)) add('Summer holidays', '07-01', '08-31');
     if (is(/zermatt|courchevel|moritz|verbier|gstaad|chamonix|meg[eè]ve|val d|m[eé]ribel|andermatt|davos|klosters|lech|kitzb|ischgl|s[oö]lden|cortina|aspen|vail|whistler|park city|jackson|niseko|laax|crans/)) add('Ski holidays', '02-06', '03-07');
   }
+  // a few days either side of a short holiday are busy as well
+  for (const h of localHolidays(p, years)) if (h.pull && !out.some((e) => e.name === h.name && e.from <= h.from && e.to >= h.to)) {
+    const pad = ms(h.to) - ms(h.from) < 10 * 86400000 ? 3 : 0;
+    out.push({ name: h.name, from: addDays(h.from, -pad), to: addDays(h.to, pad) });
+  }
   return out;
+}
+
+export interface HolidayWeek extends LocalHoliday {
+  /** the week it (mostly) falls in */
+  week: number;
+  /** a night over the whole holiday: each week it touches, by how many of its days are in it */
+  gbp: number | null;
+  /** the price of `week` itself, for the chart */
+  bar: number | null;
+}
+/** this place's own holidays in the year shown, soonest first, each with the week it falls in; ones that are over are left out */
+export function holidayWeeks(y: HotelYear, p: Spot, today: string): HolidayWeek[] {
+  const y0 = Number(y.weeks[0].from.slice(0, 4));
+  const last = addDays(y.weeks[y.weeks.length - 1].from, 6);
+  return localHolidays(p, [y0, y0 + 1]).flatMap((h) => {
+    if (h.to < today || h.from > last) return [];
+    let week = -1;
+    let most = 0;
+    let sum = 0;
+    let priced = 0;
+    y.weeks.forEach((w, i) => {
+      const a = w.from > h.from ? w.from : h.from;
+      const e = addDays(w.from, 6);
+      const days = (ms(e < h.to ? e : h.to) - ms(a)) / 86400000 + 1;
+      if (days <= 0) return;
+      if (days > most) [week, most] = [i, days];
+      if (w.gbp) [sum, priced] = [sum + w.gbp * days, priced + days];
+    });
+    return week < 0 ? [] : [{ ...h, week, gbp: priced ? sum / priced : null, bar: y.weeks[week].gbp }];
+  });
+}
+
+/** the names over the chart, most important first: what makes weeks dear, then the place's own holidays where there is room */
+export function chartNames(dear: { name: string; week: number; gbp: number }[], hols: HolidayWeek[]): { name: string; week: number; gbp: number }[] {
+  const out = [...dear].sort((a, b) => b.gbp - a.gbp);
+  for (const h of hols) if (h.bar && out.length < 5 && out.every((o) => o.name !== h.name && Math.abs(o.week - h.week) >= 9)) out.push({ name: h.name, week: h.week, gbp: h.bar });
+  return out;
+}
+
+/** what is on in a week: the shortest event covering it says the most (Easter rather than the whole season) */
+export function eventIn(w: Week, ev: PriceEvent[]): PriceEvent | undefined {
+  const mid = addDays(w.from, 3);
+  return ev.filter((x) => mid >= x.from && mid <= x.to).sort((a, b) => ms(a.to) - ms(a.from) - (ms(b.to) - ms(b.from)))[0];
 }
 
 /** names over the dear weeks of the chart: at most three, each over the dearest week it really falls in */
@@ -224,9 +247,7 @@ export function peaks(y: HotelYear, ev: PriceEvent[]): { name: string; week: num
   const found = new Map<string, { name: string; week: number; gbp: number }>();
   y.weeks.forEach((w, i) => {
     if (!w.gbp || band(w.gbp, y.usual) !== 'high') return;
-    const mid = addDays(w.from, 3);
-    // the shortest event covering the week says the most (Easter rather than the whole season)
-    const e = ev.filter((x) => mid >= x.from && mid <= x.to).sort((a, b) => ms(a.to) - ms(a.from) - (ms(b.to) - ms(b.from)))[0];
+    const e = eventIn(w, ev);
     if (e && w.gbp > (found.get(e.name)?.gbp ?? 0)) found.set(e.name, { name: e.name, week: i, gbp: w.gbp });
   });
   const out: { name: string; week: number; gbp: number }[] = [];
