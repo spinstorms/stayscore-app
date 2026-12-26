@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Ionicons } from '../lib/SystemIcon';
+import { Ionicons, RoutePlane } from '../lib/SystemIcon';
 import { Image as ExpoImage, useImage } from 'expo-image';
 import { router, Stack } from 'expo-router';
 import { DelayChips } from './trips/NextUpBlock';
@@ -21,7 +21,7 @@ import { shareImageFile } from '../lib/shareImage';
 import { useThemeColors } from '../lib/theme';
 import { aircraftName } from '../lib/aircraft';
 import { airlineProgrammeForCode } from '../lib/airlineStatus';
-import { airportByCode, airportCountry, airportTimeZone, estimateFlightMinutes, formatInZone, localTimeToDate, searchAirports, type Airport } from '../lib/airports';
+import { airportByCode, airportCountry, airportTimeZone, estimateFlightMinutes, formatInZone, localTimeToDate, searchAirports, type Airport, flightTimeChange } from '../lib/airports';
 import { isDemoLeg, readTripMeta } from '../lib/demoTrip';
 import { setFlightBoardOpen } from '../lib/flightBoard';
 import { FLIGHT_COLORS, flightStatusColor } from '../lib/flightColors';
@@ -332,7 +332,7 @@ function RouteArc({ width, progress, color, from, to, duration }: { width: numbe
         <View key={i} style={{ position: 'absolute', left: pt.x - 7, top: pt.y - 7, width: 14, height: 14, borderRadius: 7, backgroundColor: i === 0 || (progress ?? 0) >= 1 ? color : p.BG, borderWidth: 3, borderColor: color }} />
       ))}
       <View style={{ position: 'absolute', left: plane.x - 17, top: plane.y - 17, width: 34, height: 34, borderRadius: 17, backgroundColor: color, alignItems: 'center', justifyContent: 'center' }}>
-        <Ionicons name="airplane" size={18} color="#FFFFFF" style={{ transform: [{ rotate: `${angle}deg` }] }} />
+        <RoutePlane size={18} color="#FFFFFF" turn={angle} />
       </View>
       <Text style={[s.arcCode, { left: 0 }]}>{from}</Text>
       <Text style={[s.arcCode, { right: 0, textAlign: 'right' }]}>{to}</Text>
@@ -618,7 +618,7 @@ function RouteMap({ f, width, height, progress, color, duration }: { f: FlightIt
         </View>
       ))}
       <View style={{ position: 'absolute', left: plane.x - 15, top: plane.y - 15, width: 30, height: 30, borderRadius: 15, backgroundColor: color, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#FFFFFF' }}>
-        <Ionicons name="airplane" size={15} color="#FFFFFF" style={{ transform: [{ rotate: `${angle}deg` }] }} />
+        <RoutePlane size={15} color="#FFFFFF" turn={angle} />
       </View>
       <View style={s.mapFoot}>
         {duration ? (
@@ -806,7 +806,7 @@ function HeroCard({ f, width, mapH, now, noActions, noMap, flat, onClose, closeG
           <Tile label="PLANE" value={f.leg.aircraft ? aircraftName(f.leg.aircraft) : null} empty={editLeg ? 'Add the plane' : 'Shown when known'} onAdd={editLeg} />
           {f.who ? null : <Tile label="BOOKING CODE" value={f.leg.bookingRef} copy empty="Add the code" onAdd={editLeg} />}
           {landStop ? null : <Tile label={arrLine ? `WEATHER ON LANDING · ${arrLine.tag.toUpperCase()}` : 'WEATHER'} value={arrLine?.text} />}
-          <Tile label="TIME CHANGE" value={lt.diffLabel && lt.diffLabel !== 'same time' ? lt.diffLabel : null} />
+          <Tile label="TIME CHANGE" value={flightTimeChange(f.leg.fromCode, f.leg.toCode, f.leg.date)} />
         </View>
 
         {noActions || old ? null : <View style={s.actions}>

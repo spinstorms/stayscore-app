@@ -499,6 +499,15 @@ export function zoneDifferenceLabel(fromZone: string, toZone: string, at = new D
   return `${diff > 0 ? '+' : '−'}${txt}`;
 }
 
+/** How far the clock moves on a flight, airport to airport on the day ("+1h" Bangkok to Bali), or null when it does not. */
+export function flightTimeChange(fromCode?: string | null, toCode?: string | null, date?: string | null): string | null {
+  const a = airportTimeZone(fromCode), b = airportTimeZone(toCode);
+  if (!a || !b) return null;
+  const d = new Date(`${date}T12:00:00Z`);
+  const v = zoneDifferenceLabel(a, b, Number.isFinite(d.getTime()) ? d : new Date());
+  return v === 'same time' ? null : v;
+}
+
 /** Typical gate-to-gate time between two airports (great-circle distance at ~820 km/h plus 30 minutes), or null. */
 export function estimateFlightMinutes(fromCode?: string | null, toCode?: string | null): number | null {
   const a = airportByCode(fromCode);

@@ -6,7 +6,7 @@ import React, { useMemo } from 'react';
 import { Image, View } from 'react-native';
 import { airportByCode } from '../../lib/airports';
 import { alongRoute, distKm, smoothFlightPath } from '../../lib/flightPath';
-import { Ionicons } from '../../lib/SystemIcon';
+import { RoutePlane } from '../../lib/SystemIcon';
 import { Text } from '../../lib/TText';
 
 const R = Math.PI / 180;
@@ -97,7 +97,7 @@ export function RouteSky({ from, to, width: W, height: H, u, box, progress = 0.5
       {label(pts[0], from, startUp)}
       {label(pts[last], to, !startUp)}
       <View style={{ position: 'absolute', left: p.x - 44 * u, top: p.y - 44 * u, width: 88 * u, height: 88 * u, borderRadius: 44 * u, backgroundColor: '#E8501A', borderWidth: 6 * u, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', transform: [{ rotate: `${Math.atan2(b.y - a.y, b.x - a.x)}rad` }] }}>
-        <Ionicons name="airplane" size={48 * u} color="#FFFFFF" />
+        <RoutePlane size={48 * u} color="#FFFFFF" />
       </View>
     </View>
   );

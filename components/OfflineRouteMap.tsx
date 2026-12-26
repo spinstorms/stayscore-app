@@ -5,7 +5,7 @@
  * so it works anywhere, like a seat-back screen: the land and sea, the route (flown part in the flight colour, the
  * rest white), the two airports and the plane, framed on the whole route inside the open part of the screen.
  */
-import { Ionicons } from '../lib/SystemIcon';
+import { RoutePlane } from '../lib/SystemIcon';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Image, PanResponder, View } from 'react-native';
 import { OFFLINE_TILES, OFFLINE_TILE_N, OFFLINE_TILE_PX } from '../lib/offlineMapTiles';
@@ -205,7 +205,7 @@ export function OfflineRouteMap({
         <View style={{ position: 'absolute', left: pl.x - 16, top: pl.y - 16, width: 32, height: 32, alignItems: 'center', justifyContent: 'center' }}>
           {planeIcon ?? (
             <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: flightColor, borderWidth: 2.5, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 4 }}>
-              <Ionicons name="airplane" size={17} color="#FFFFFF" style={{ transform: [{ rotate: `${heading - 90}deg` }] }} />
+              <RoutePlane size={17} color="#FFFFFF" turn={heading - 90} />
             </View>
           )}
         </View>

@@ -1,4 +1,4 @@
-import { Ionicons } from '../lib/SystemIcon';
+import { Ionicons, RoutePlane } from '../lib/SystemIcon';
 import React from 'react';
 import { Image, Platform, Pressable, View } from 'react-native';
 import { Text } from '../lib/TText';
@@ -195,7 +195,7 @@ export default function FlightPassCard({
           ) : null}
         </View>
         <View style={{ alignItems: 'center', paddingHorizontal: 6 }}>
-          <Ionicons name="airplane" size={18} color={CORAL} />
+          <RoutePlane size={18} color={CORAL} />
           {lt.durationLabel ? <Text style={{ color: SUB, fontSize: 11, fontWeight: '800' }}>{lt.durationLabel}</Text> : null}
         </View>
         <View style={{ flex: 1, alignItems: 'flex-end' }}>

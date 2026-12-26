@@ -1,4 +1,4 @@
-import { Ionicons } from '../lib/SystemIcon';
+import { Ionicons, RoutePlane } from '../lib/SystemIcon';
 import { showTemp } from '../lib/temperature';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppleMaps, GoogleMaps } from 'expo-maps';
@@ -324,7 +324,7 @@ function ProfileCurve({ progress, stage, h, color }: { progress: number; stage: 
       {segs}
       {w > 0 && stage !== 'landed' ? (
         <View style={{ position: 'absolute', left: t * w - 10, top: y(t) - 10, width: 20, height: 20, borderRadius: 10, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
-          <Ionicons name="airplane" size={12} color={color} />
+          <RoutePlane size={12} color={color} />
         </View>
       ) : null}
     </View>
@@ -404,7 +404,7 @@ function usePlaneIcon(heading: number, bg: string, label: string): { icon: Image
         {/* a plane on a circle in the flight colour with a white rim, no box (Oliver 19 Dec, LO 1285: "a plane on a
             circle or even just the plane outline, it doesn't need to be in a box"); the rim keeps it apart from the line */}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, height: 30, minWidth: 30, paddingHorizontal: label ? 8 : 0, justifyContent: 'center', borderRadius: 15, backgroundColor: bg, borderWidth: 2.5, borderColor: '#FFFFFF', shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 4 }}>
-          <Ionicons name="airplane" size={17} color="#FFFFFF" style={{ transform: [{ rotate: `${heading - 90}deg` }] }} />
+          <RoutePlane size={17} color="#FFFFFF" turn={heading - 90} />
           {label ? <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '800' }} numberOfLines={1}>{label}</Text> : null}
         </View>
       </View>

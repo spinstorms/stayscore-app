@@ -1,4 +1,4 @@
-import { Ionicons } from '../lib/SystemIcon';
+import { Ionicons, RoutePlane } from '../lib/SystemIcon';
 import React, { useRef, useState } from 'react';
 import { ActivityIndicator, Image, type ImageSourcePropType, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Modal } from './SheetModal';
@@ -6,7 +6,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import type ViewShot from 'react-native-view-shot';
 import { Text } from '../lib/TText';
 import { airlineCode } from '../lib/aircraft';
-import { airportByCode } from '../lib/airports';
+import { airportByCode, flightTimeChange } from '../lib/airports';
+import { airportTown } from '../lib/legSlots';
+import { usesMiles } from '../lib/units';
 import { REGIONAL_PHOTO_ASSETS } from '../lib/regionalPhotoAssets';
 import { regionalKeyNear } from '../lib/regionalPhotos';
 import { AIRLINE_LOGO_ASSETS } from '../lib/airlineLogoAssets';
@@ -74,12 +76,15 @@ function statusOf(info: FlightShareInfo): { text: string; color: string } {
   return { text: whenLabel(info.date) || 'Flight', color: CORAL };
 }
 
+/** a city, never a clock's name: "London", not "UK" */
+const town = (place?: string, code?: string) => (place && place.length > 3 ? place : airportTown(code));
+
 /** The text that goes with the picture: what friends need, and a free link to follow it live. */
 export function flightShareText(info: FlightShareInfo): string {
   const { lt, live } = info;
   const code = flightLabel(info.carrier);
-  const from = lt.departPlace || info.fromCode || '';
-  const to = lt.arrivePlace || info.toCode || '';
+  const from = town(lt.departPlace, info.fromCode);
+  const to = town(lt.arrivePlace, info.toCode);
   const when = whenLabel(info.date);
   const dep = (lt.departLocal || '').split(' ')[0];
   const arr = (lt.arriveLocal || '').split(' ')[0];
@@ -153,7 +158,7 @@ function Arc({ width, u, color = '#FFFFFF', progress = 0.5 }: { width: number; u
           transform: [{ rotate: `${(Math.atan(slope) * 180) / Math.PI}deg` }],
         }}
       >
-        <Ionicons name="airplane" size={38 * u} color={CORAL} />
+        <RoutePlane size={38 * u} color={CORAL} />
       </View>
     </View>
   );
@@ -251,7 +256,7 @@ function FlightWidgetCanvas({ info, w }: { info: FlightShareInfo; w: number }) {
           </Text>
           <Text style={[{ color: 'rgba(255,255,255,0.85)', fontSize: 26 * u, fontWeight: '900', letterSpacing: 2 * u }, shadow]}>STAYODDS.COM</Text>
           <Text style={[{ color: '#FFFFFF', fontSize: 38 * u, fontWeight: '800', letterSpacing: 2 * u }, shadow]}>
-            {gate ? <>{'GATE '}<Text style={{ fontSize: 50 * u, fontWeight: '900' }}>{gate}</Text></> : (lt.arrivePlace || '').toUpperCase()}
+            {gate ? <>{'GATE '}<Text style={{ fontSize: 50 * u, fontWeight: '900' }}>{gate}</Text></> : town(lt.arrivePlace, info.toCode).toUpperCase()}
           </Text>
         </View>
       </View>
@@ -287,9 +292,10 @@ function TripCardCanvas({ info, format, w }: { info: FlightShareInfo; format: Sh
   const from = airportByCode(info.fromCode), to = airportByCode(info.toCode);
   const sky = story && from && to ? Math.round(H * 0.5) : 0;
   const miles = routeMiles(info.fromCode, info.toCode);
+  const shift = flightTimeChange(info.fromCode, info.toCode, info.date);
   const facts = [
-    miles ? { k: t('Distance'), v: `${miles.toLocaleString('en-GB')} mi` } : null,
-    lt.diffLabel && lt.diffLabel !== 'same time' ? { k: t('Time change'), v: lt.diffLabel } : null,
+    miles ? { k: t('Distance'), v: usesMiles() ? `${miles.toLocaleString('en-GB')} mi` : `${Math.round(miles * 1.609344).toLocaleString('en-GB')} km` } : null,
+    shift ? { k: t('Time change'), v: shift } : null,
     info.live?.depart.gate ? { k: t('Gate'), v: info.live.depart.gate } : info.live?.depart.terminal ? { k: t('Terminal'), v: info.live.depart.terminal } : null,
   ].filter((x): x is { k: string; v: string } => !!x);
   return (
@@ -328,7 +334,7 @@ function TripCardCanvas({ info, format, w }: { info: FlightShareInfo; format: Sh
               </>
             ) : (
               <Text style={[{ color: '#FFFFFF', fontSize: (story ? 92 : 76) * u, fontWeight: '900', lineHeight: (story ? 98 : 82) * u }, shadow]} numberOfLines={2}>
-                {lt.arrivePlace || info.toCode}
+                {town(lt.arrivePlace, info.toCode)}
               </Text>
             )}
           </View>

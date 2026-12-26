@@ -44,3 +44,11 @@ function SystemIconBase({ name, size = 12, color, style, ...rest }: Props) {
 }
 
 export const Ionicons = Object.assign(React.memo(SystemIconBase), { glyphMap: Ion.glyphMap });
+
+/**
+ * The plane drawn on a route: it always points right before it is turned, so 0 degrees is flying east. Apple's symbol and the
+ * Ionicon already do; Google's points up, which put every plane on Android a quarter turn out (Oliver, 26 Dec 2026).
+ */
+export function RoutePlane({ size, color, turn = 0 }: { size: number; color: string; /** degrees clockwise from pointing right */ turn?: number }) {
+  return <Ionicons name="airplane" size={size} color={color} style={{ transform: [{ rotate: `${turn + (Platform.OS === 'android' ? 90 : 0)}deg` }] }} />;
+}

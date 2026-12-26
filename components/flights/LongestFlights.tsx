@@ -7,7 +7,7 @@ import { flightLengths, hoursText, routeWindow, type LengthRow } from '../../lib
 import { flightRoute } from '../../lib/flightPath';
 import { lightImpact } from '../../lib/haptics';
 import { t } from '../../lib/i18n';
-import { Ionicons } from '../../lib/SystemIcon';
+import { Ionicons, RoutePlane } from '../../lib/SystemIcon';
 import { Text } from '../../lib/TText';
 import { useReduceMotion } from '../../lib/reduceMotion';
 import { flightMiles, useFS, type FlightItem } from '../FlightsScreen';
@@ -113,7 +113,7 @@ function RouteMap({ from, to, width, height }: { from: string; to: string; width
           transform: [{ translateX: go.interpolate({ inputRange: range, outputRange: at.map((q) => q.x) }) }, { translateY: go.interpolate({ inputRange: range, outputRange: at.map((q) => q.y) }) }, { rotate: go.interpolate({ inputRange: range, outputRange: tilt }) }],
         }}
       >
-        <Ionicons name="airplane" size={15} color="#E8501A" />
+        <RoutePlane size={15} color="#E8501A" />
       </Animated.View>
     </View>
   );
