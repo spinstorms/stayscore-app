@@ -11,6 +11,8 @@ const URL = `${BRAND.supabaseUrl}/functions/v1/plane-position`;
 const EVERY = 5 * 60_000;
 type P = { lat: number; lng: number };
 const seen: Record<string, { asked: number; p: PlaneSeen | null }> = {};
+// the map and the card both watch the same plane: only one asks, and both are told (the map was up to 30 seconds behind)
+const watchers = new Set<() => void>();
 
 export function usePlanePosition(carrier: string | undefined, from: P | null | undefined, to: P | null | undefined, inAir: boolean, now: number) {
   const flight = (carrier || '').toUpperCase().replace(/\s+/g, '');
@@ -18,7 +20,8 @@ export function usePlanePosition(carrier: string | undefined, from: P | null | u
   const [, redraw] = useState(0);
   useEffect(() => {
     if (!id || !from || !to) return;
-    let on = true;
+    const told = () => redraw((n) => n + 1);
+    watchers.add(told);
     const ask = () => {
       const had = seen[id];
       if (AppState.currentState !== 'active' || (had && Date.now() - had.asked < EVERY)) return;
@@ -28,14 +31,14 @@ export function usePlanePosition(carrier: string | undefined, from: P | null | u
         .then((r) => (r.ok ? r.json() : null))
         .then((p) => {
           if (p?.status === 'live') seen[id].p = p;
-          if (on) redraw((n) => n + 1);
+          watchers.forEach((tell) => tell());
         })
         .catch(() => undefined);
     };
     ask();
     const t = setInterval(ask, 30_000);
     const app = AppState.addEventListener('change', (s) => { if (s === 'active') ask(); });
-    return () => { on = false; clearInterval(t); app.remove(); };
+    return () => { watchers.delete(told); clearInterval(t); app.remove(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
   return id && from && to ? movedOn(seen[id]?.p ?? null, from, to, now) : null;
