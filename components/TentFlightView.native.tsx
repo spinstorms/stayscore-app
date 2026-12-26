@@ -1384,6 +1384,9 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
   // else (a phone on its side: camera one end, Android's navigation buttons the other) each end keeps its own space
   const sidePad = Math.max(18, insets.left + 14);
   const sidePadR = Platform.OS === 'ios' && insets.left < 20 ? 18 : Math.max(18, insets.right + 14);
+  // the iPhone Duo's front screen lying on its side has its camera in the bottom right corner, over the last fact
+  // ("Remaining dista...", 26 Dec): the row of facts stops short of it
+  const factsPadR = Platform.OS === 'ios' && foldedNow && win.width > win.height ? Math.max(sidePadR, 76) : sidePadR;
   const driveMin = stay && to ? Math.max(5, Math.round(((distKm({ lat: to.lat, lng: to.lng }, { lat: stay.lat, lng: stay.lng }) * 1.25) / 60) * 12) * 5) : null;
   const farDays = calendarDaysUntil(leg.date) ?? Math.round((dep - now) / 86400000);
   const farDay = new Date(`${leg.date}T12:00:00`).toLocaleDateString(getLanguage() === 'en' ? 'en-GB' : getLanguage(), { weekday: 'short', day: 'numeric', month: 'short' });
@@ -1622,7 +1625,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
         <View style={{ marginLeft: sidePad, marginRight: sidePadR, marginTop: short ? 4 : 10, marginBottom: short ? 6 : 14 }} pointerEvents="none">
           <ProfileCurve progress={progress} stage={stage} h={short ? 18 : 34} color={flightColor} />
         </View>
-        <View style={{ flexDirection: 'row', justifyContent: 'center', paddingLeft: sidePad, paddingRight: sidePadR }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'center', paddingLeft: sidePad, paddingRight: factsPadR }}>
           {facts.map((x, i) => (
             <Pressable
               key={x.k}

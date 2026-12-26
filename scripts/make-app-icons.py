@@ -680,6 +680,11 @@ def main():
         fg = Image.new('RGBA', (N, N), (0, 0, 0, 0))
         k2 = k.resize((round(N * s), round(N * s)), Image.LANCZOS)
         fg.alpha_composite(k2, (172, 172))
+        if own:  # Settings on Android shows circles: the picture with the plane further in, as on the Home Screen
+            near = own[0].convert('RGBA')
+            near.alpha_composite(sh)
+            near.alpha_composite(k)
+            near.convert('RGB').resize((264, 264), Image.LANCZOS).save(OUT / 'small' / f'{name}.android.png', optimize=True)
         fg.resize((432, 432), Image.LANCZOS).save(OUT / f'{name}-fg.png', optimize=True)
 
     if not only or 'main' in only:
