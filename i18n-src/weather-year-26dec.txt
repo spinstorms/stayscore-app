@@ -1,0 +1,28 @@
+Weather through the year
+El tiempo a lo largo del año|O clima ao longo do ano|La météo au fil de l’année|Wetter im Jahresverlauf|Il meteo durante l’anno|الطقس على مدار العام|一年の天気|Cuaca sepanjang tahun|آب‌وهوا در طول سال|全年天气|연중 날씨
+Best for price and weather
+Lo mejor en precio y tiempo|Melhor em preço e clima|Le meilleur pour le prix et la météo|Am besten bei Preis und Wetter|Il meglio per prezzo e meteo|الأفضل من حيث السعر والطقس|価格と天気のおすすめ|Terbaik untuk harga dan cuaca|بهترین از نظر قیمت و آب‌وهوا|价格和天气俱佳|가격과 날씨 모두 좋은 달
+Cheapest months with good weather
+Los meses más baratos con buen tiempo|Meses mais baratos com bom tempo|Les mois les moins chers avec beau temps|Günstigste Monate mit gutem Wetter|I mesi più economici con bel tempo|أرخص الأشهر ذات الطقس الجيد|天気が良くて一番安い月|Bulan termurah dengan cuaca baik|ارزان‌ترین ماه‌ها با هوای خوب|天气好且最便宜的月份|날씨 좋은 달 중 가장 저렴한 달
+Best months for weather
+Los mejores meses por el tiempo|Melhores meses pelo clima|Les meilleurs mois pour la météo|Beste Monate fürs Wetter|I mesi migliori per il meteo|أفضل الأشهر من حيث الطقس|天気の良い月|Bulan terbaik untuk cuaca|بهترین ماه‌ها از نظر آب‌وهوا|天气最好的月份|날씨가 가장 좋은 달
+Good weather, and about {0} a night less than usual.
+Buen tiempo y unos {0} menos por noche de lo habitual.|Bom tempo e cerca de {0} a menos por noite do que o normal.|Beau temps, et environ {0} de moins par nuit que d’habitude.|Gutes Wetter und etwa {0} weniger pro Nacht als üblich.|Bel tempo e circa {0} in meno a notte rispetto al solito.|طقس جيد، وأقل من المعتاد بنحو {0} لليلة.|天気が良く、1泊あたり普段より約{0}安くなります。|Cuaca baik, dan sekitar {0} per malam lebih murah dari biasanya.|هوای خوب، و هر شب حدود {0} کمتر از معمول.|天气好，每晚比平时便宜约 {0}。|날씨가 좋고, 1박에 평소보다 약 {0} 저렴합니다.
+Good weather, at about the usual price.
+Buen tiempo, más o menos al precio habitual.|Bom tempo, mais ou menos pelo preço normal.|Beau temps, à peu près au prix habituel.|Gutes Wetter, etwa zum üblichen Preis.|Bel tempo, più o meno al prezzo abituale.|طقس جيد، بالسعر المعتاد تقريبًا.|天気が良く、価格はほぼ普段どおりです。|Cuaca baik, dengan harga kira-kira seperti biasa.|هوای خوب، تقریباً با قیمت معمول.|天气好，价格与平时差不多。|날씨가 좋고, 가격은 평소와 비슷합니다.
+Good weather costs more here: about {0} a night above usual.
+Aquí el buen tiempo cuesta más: unos {0} por noche por encima de lo habitual.|Aqui o bom tempo custa mais: cerca de {0} por noite acima do normal.|Ici, le beau temps coûte plus cher : environ {0} de plus par nuit que d’habitude.|Gutes Wetter kostet hier mehr: etwa {0} pro Nacht über dem Üblichen.|Qui il bel tempo costa di più: circa {0} a notte in più del solito.|الطقس الجيد أغلى هنا: أعلى من المعتاد بنحو {0} لليلة.|ここでは天気の良い時期は高めです。1泊あたり普段より約{0}高くなります。|Cuaca baik lebih mahal di sini: sekitar {0} per malam di atas biasanya.|اینجا هوای خوب گران‌تر است: هر شب حدود {0} بیشتر از معمول.|这里天气好时更贵：每晚比平时贵约 {0}。|이곳은 날씨가 좋을 때 더 비쌉니다. 1박에 평소보다 약 {0} 비쌉니다.
+Afternoon high
+Máxima de la tarde|Máxima da tarde|Maximale l’après-midi|Höchstwert am Nachmittag|Massima pomeridiana|أعلى حرارة بعد الظهر|日中の最高気温|Suhu tertinggi siang hari|بیشینهٔ دمای بعدازظهر|午后最高气温|낮 최고 기온
+Rain and snow
+Lluvia y nieve|Chuva e neve|Pluie et neige|Regen und Schnee|Pioggia e neve|المطر والثلج|雨と雪|Hujan dan salju|باران و برف|雨雪|비와 눈
+mm in the month
+mm en el mes|mm no mês|mm dans le mois|mm im Monat|mm nel mese|ملم في الشهر|mm／月|mm dalam sebulan|میلی‌متر در ماه|毫米／月|mm/월
+inches in the month
+pulgadas en el mes|polegadas no mês|pouces dans le mois|Zoll im Monat|pollici nel mese|بوصة في الشهر|インチ／月|inci dalam sebulan|اینچ در ماه|英寸／月|인치/월
+mm of rain
+mm de lluvia|mm de chuva|mm de pluie|mm Regen|mm di pioggia|ملم من المطر|mmの雨|mm hujan|میلی‌متر باران|毫米降雨|mm 강수량
+inches of rain
+pulgadas de lluvia|polegadas de chuva|pouces de pluie|Zoll Regen|pollici di pioggia|بوصة من المطر|インチの雨|inci hujan|اینچ باران|英寸降雨|인치 강수량
+Typical weather from past years. Check the forecast before you travel.
+Tiempo habitual de años anteriores. Consulta el pronóstico antes de viajar.|Clima típico de anos anteriores. Confira a previsão antes de viajar.|Météo habituelle des années passées. Consultez les prévisions avant de partir.|Typisches Wetter aus vergangenen Jahren. Vor der Reise bitte die Vorhersage prüfen.|Meteo tipico degli anni passati. Controlla le previsioni prima di partire.|طقس معتاد من السنوات الماضية. راجع التوقعات قبل السفر.|過去の年の平均的な天気です。旅行前に予報をご確認ください。|Cuaca umum dari tahun-tahun sebelumnya. Cek prakiraan sebelum berangkat.|آب‌وهوای معمول سال‌های گذشته. پیش از سفر پیش‌بینی هوا را ببینید.|根据往年的典型天气。出行前请查看天气预报。|지난 여러 해의 평균적인 날씨입니다. 여행 전에 예보를 확인하세요.

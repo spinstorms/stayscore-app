@@ -66,8 +66,8 @@ export async function syncTripFences(hotels: Hotel[], trips: { id: string; hotel
         lng: ap.lng,
         radius: 4000,
         ...(stay?.name ? { hotel: stay.name } : {}),
-        title: `Welcome to ${place}`,
-        body: stay ? `Tap for directions to ${stay.name}.` : 'Your trip is in StayOdds.',
+        title: t('Welcome to {0}', { 0: place }),
+        body: stay ? t('Tap for directions to {0}.', { 0: stay.name }) : t('Your trip is in StayOdds.'),
         url: stay ? (Platform.OS === 'ios' ? `http://maps.apple.com/?daddr=${stay.lat},${stay.lng}` : `https://www.google.com/maps/dir/?api=1&destination=${stay.lat},${stay.lng}`) : 'stayodds://trips',
       });
       if (stay) {
@@ -78,7 +78,7 @@ export async function syncTripFences(hotels: Hotel[], trips: { id: string; hotel
           lat: stay.lat,
           lng: stay.lng,
           radius: 300,
-          title: `Welcome to ${stay.name}`,
+          title: t('Welcome to {0}', { 0: stay.name }),
           body: `${score != null ? `${score}% StayOdds. ` : ''}See what's around you in StayOdds.`,
           url: `stayodds://hotel/${encodeURIComponent(stay.id)}`,
         });

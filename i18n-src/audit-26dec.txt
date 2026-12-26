@@ -1,0 +1,106 @@
+3rd
+3.º|3º|3e|3.|3º|الثالث|3軒目|ke-3|سومی|第三家|세 번째
+Track a flight
+Seguir un vuelo|Acompanhar um voo|Suivre un vol|Flug verfolgen|Segui un volo|تتبّع رحلة جوية|フライトを追跡|Lacak penerbangan|ردیابی پرواز|追踪航班|항공편 추적
+BRAND INSIGHTS
+DATOS DE LA MARCA|DADOS DA MARCA|INFOS SUR LA MARQUE|MARKEN-EINBLICKE|DATI SUL MARCHIO|معلومات عن العلامة|ブランド情報|INFO MEREK|اطلاعات برند|品牌洞察|브랜드 정보
+{0} PROPERTIES
+{0} HOTELES|{0} HOTÉIS|{0} ÉTABLISSEMENTS|{0} HOTELS|{0} STRUTTURE|{0} فنادق|{0}軒|{0} HOTEL|{0} هتل|{0} 家酒店|호텔 {0}곳
+1 PROPERTY
+1 HOTEL|1 HOTEL|1 ÉTABLISSEMENT|1 HOTEL|1 STRUTTURA|فندق واحد|1軒|1 HOTEL|۱ هتل|1 家酒店|호텔 1곳
+1 hotel
+1 hotel|1 hotel|1 hôtel|1 Hotel|1 hotel|فندق واحد|1軒|1 hotel|۱ هتل|1 家酒店|호텔 1곳
+of {0}
+de {0}|de {0}|sur {0}|von {0}|su {0}|من {0}|/ {0}|dari {0}|از {0}|/ {0}|/ {0}
+of {0} brands on StayOdds
+de {0} marcas en StayOdds|de {0} marcas no StayOdds|sur {0} marques sur StayOdds|von {0} Marken bei StayOdds|su {0} marchi su StayOdds|من {0} علامة على StayOdds|StayOddsの{0}ブランド中|dari {0} merek di StayOdds|از {0} برند در StayOdds|（StayOdds 共 {0} 个品牌）|StayOdds의 브랜드 {0}개 중
+{0} hotels on StayOdds
+{0} hoteles en StayOdds|{0} hotéis no StayOdds|{0} hôtels sur StayOdds|{0} Hotels bei StayOdds|{0} hotel su StayOdds|{0} فندقًا على StayOdds|StayOddsに{0}軒|{0} hotel di StayOdds|{0} هتل در StayOdds|StayOdds 上有 {0} 家酒店|StayOdds의 호텔 {0}곳
+{0}/100 from {1} reviews
+{0}/100 según {1} reseñas|{0}/100 em {1} avaliações|{0}/100 d’après {1} avis|{0}/100 aus {1} Bewertungen|{0}/100 da {1} recensioni|{0}/100 من {1} تقييم|{1}件の口コミで{0}/100|{0}/100 dari {1} ulasan|{0}/100 از {1} نظر|{1} 条点评，{0}/100|리뷰 {1}개, {0}/100
+Range {0}–{1}
+Rango {0}–{1}|Faixa {0}–{1}|De {0} à {1}|Spanne {0}–{1}|Da {0} a {1}|النطاق {0}–{1}|範囲 {0}〜{1}|Rentang {0}–{1}|بازه {0}–{1}|范围 {0}–{1}|범위 {0}~{1}
+range {0}–{1}
+rango {0}–{1}|faixa {0}–{1}|de {0} à {1}|Spanne {0}–{1}|da {0} a {1}|النطاق {0}–{1}|範囲 {0}〜{1}|rentang {0}–{1}|بازه {0}–{1}|范围 {0}–{1}|범위 {0}~{1}
+Us {0} · Guests {1}
+Nosotros {0} · Huéspedes {1}|Nós {0} · Hóspedes {1}|Nous {0} · Clients {1}|Wir {0} · Gäste {1}|Noi {0} · Ospiti {1}|نحن {0} · النزلاء {1}|私たち {0} · 宿泊者 {1}|Kami {0} · Tamu {1}|ما {0} · مهمانان {1}|我们 {0} · 住客 {1}|우리 {0} · 투숙객 {1}
+typical guest score
+nota habitual de los huéspedes|nota típica dos hóspedes|note habituelle des clients|typische Gästebewertung|voto tipico degli ospiti|تقييم النزلاء المعتاد|宿泊者の標準的な評価|skor tamu umumnya|امتیاز معمول مهمانان|典型住客评分|일반적인 투숙객 점수
+middle half {0}–{1}
+mitad central {0}–{1}|metade central {0}–{1}|moitié centrale {0}–{1}|mittlere Hälfte {0}–{1}|metà centrale {0}–{1}|النصف الأوسط {0}–{1}|中央の半数 {0}〜{1}|separuh tengah {0}–{1}|نیمهٔ میانی {0}–{1}|中间一半 {0}–{1}|가운데 절반 {0}~{1}
+Typical {0}/100
+Habitual {0}/100|Típico {0}/100|Habituel {0}/100|Typisch {0}/100|Tipico {0}/100|المعتاد {0}/100|標準 {0}/100|Umumnya {0}/100|معمول {0}/100|典型 {0}/100|평균적으로 {0}/100
+Insights couldn't open just now.
+No se han podido abrir los datos ahora.|Não foi possível abrir os dados agora.|Impossible d’ouvrir les analyses pour le moment.|Die Einblicke lassen sich gerade nicht öffnen.|Impossibile aprire i dati in questo momento.|تعذر فتح الإحصاءات الآن.|今はインサイトを開けませんでした。|Wawasan tidak bisa dibuka saat ini.|بخش آمار الان باز نشد.|暂时无法打开洞察。|지금은 인사이트를 열 수 없습니다.
+Trip: {0} ({1})
+Viaje: {0} ({1})|Viagem: {0} ({1})|Voyage : {0} ({1})|Reise: {0} ({1})|Viaggio: {0} ({1})|الرحلة: {0} ({1})|旅行：{0}（{1}）|Perjalanan: {0} ({1})|سفر: {0} ({1})|行程：{0}（{1}）|여행: {0} ({1})
+Awards ({0})
+Premios ({0})|Prêmios ({0})|Distinctions ({0})|Auszeichnungen ({0})|Premi ({0})|الجوائز ({0})|受賞（{0}）|Penghargaan ({0})|جوایز ({0})|奖项（{0}）|수상 ({0})
+No StayOdds hotels just here
+No hay hoteles StayOdds justo aquí|Nenhum hotel StayOdds bem aqui|Aucun hôtel StayOdds juste ici|Hier gibt es gerade keine StayOdds-Hotels|Nessun hotel StayOdds proprio qui|لا فنادق StayOdds هنا تحديدًا|この辺りにStayOddsのホテルはありません|Tidak ada hotel StayOdds di sini|همین‌جا هتلی از StayOdds نیست|这里暂无 StayOdds 酒店|바로 이곳에는 StayOdds 호텔이 없습니다
+Zoom out or pick World above to see the nearest ones.
+Aleja el mapa o elige Mundo arriba para ver los más cercanos.|Afaste o mapa ou escolha Mundo acima para ver os mais próximos.|Dézoomez ou choisissez Monde en haut pour voir les plus proches.|Zoomen Sie heraus oder wählen Sie oben Welt, um die nächsten zu sehen.|Riduci lo zoom o scegli Mondo in alto per vedere i più vicini.|صغّر الخريطة أو اختر «العالم» أعلاه لرؤية الأقرب.|縮小するか、上の「世界」を選ぶと最寄りのホテルが見られます。|Perkecil peta atau pilih Dunia di atas untuk melihat yang terdekat.|نقشه را کوچک کنید یا «جهان» را در بالا بزنید تا نزدیک‌ترین‌ها را ببینید.|缩小地图或选择上方的“世界”，查看最近的酒店。|지도를 축소하거나 위에서 세계를 골라 가장 가까운 곳을 보세요.
+StayOdds doesn’t have hotels in “{0}” yet. Try a nearby town or the country.
+StayOdds aún no tiene hoteles en «{0}». Prueba con una ciudad cercana o el país.|O StayOdds ainda não tem hotéis em “{0}”. Tente uma cidade próxima ou o país.|StayOdds n’a pas encore d’hôtels à « {0} ». Essayez une ville voisine ou le pays.|StayOdds hat noch keine Hotels in „{0}“. Versuchen Sie es mit einem Ort in der Nähe oder dem Land.|StayOdds non ha ancora hotel a «{0}». Prova una città vicina o il paese.|لا توجد فنادق في «{0}» على StayOdds بعد. جرّب بلدة قريبة أو اسم البلد.|「{0}」のホテルはまだStayOddsにありません。近くの町か国名でお試しください。|StayOdds belum punya hotel di “{0}”. Coba kota terdekat atau negaranya.|StayOdds هنوز در «{0}» هتلی ندارد. شهری نزدیک یا نام کشور را امتحان کنید.|StayOdds 在“{0}”还没有酒店。请试试附近城镇或国家。|StayOdds에는 아직 ‘{0}’의 호텔이 없습니다. 가까운 도시나 나라로 찾아보세요.
+{0}: open the list
+{0}: abrir la lista|{0}: abrir a lista|{0} : ouvrir la liste|{0}: Liste öffnen|{0}: apri l’elenco|{0}: افتح القائمة|{0}：リストを開く|{0}: buka daftar|{0}: باز کردن فهرست|{0}：打开榜单|{0}: 목록 열기
+{0} at {1}
+{0} en {1}|{0} em {1}|{0} à {1}|{0} in {1}|{0} a {1}|{0} في {1}|{1}で{0}|{0} di {1}|{0} در {1}|在 {1} 停留 {0}|{1}에서 {0}
+Guests rate these higher in {0}
+Los huéspedes valoran mejor estos en {0}|Os hóspedes dão notas maiores a estes em {0}|Mieux notés par les clients à {0}|Von Gästen besser bewertet in {0}|Più votati dagli ospiti a {0}|يفضّل النزلاء هذه الفنادق في {0}|{0}で宿泊者の評価がより高いホテル|Tamu memberi skor lebih tinggi untuk ini di {0}|مهمانان به این‌ها در {0} امتیاز بالاتری می‌دهند|{0} 住客评分更高的酒店|{0}에서 투숙객 평점이 더 높은 곳
+Add the flight to Google Wallet, ready to open at the airport.
+Añade el vuelo a Google Wallet, listo para abrir en el aeropuerto.|Adicione o voo à Google Wallet, pronto para abrir no aeroporto.|Ajoutez le vol à Google Wallet, prêt à ouvrir à l’aéroport.|Fügen Sie den Flug zu Google Wallet hinzu, griffbereit am Flughafen.|Aggiungi il volo a Google Wallet, pronto da aprire in aeroporto.|أضف الرحلة إلى Google Wallet لتكون جاهزة في المطار.|フライトをGoogleウォレットに追加して、空港ですぐ開けます。|Tambahkan penerbangan ke Google Wallet, siap dibuka di bandara.|پرواز را به Google Wallet اضافه کنید تا در فرودگاه آماده باشد.|把航班添加到 Google 钱包，到机场即可打开。|항공편을 Google 월렛에 추가해 공항에서 바로 여세요.
+On the plane's Wi-Fi
+Con el Wi-Fi del avión|No Wi-Fi do avião|Sur le Wi-Fi de l’avion|Im WLAN des Flugzeugs|Sul Wi-Fi dell’aereo|على شبكة Wi-Fi في الطائرة|機内Wi-Fiで|Di Wi-Fi pesawat|با وای‌فای هواپیما|使用机上 Wi-Fi 时|기내 Wi-Fi에서
+On free messaging Wi-Fi, delays, the gate and new landing times still reach you. Copy the flight timer from the Wi-Fi page and the countdown follows the plane.
+Con el Wi-Fi gratuito de mensajería te siguen llegando los retrasos, la puerta y la nueva hora de aterrizaje. Copia el tiempo de vuelo de la página del Wi-Fi y la cuenta atrás sigue al avión.|No Wi-Fi gratuito de mensagens, atrasos, portão e novos horários de pouso continuam chegando. Copie o tempo de voo da página do Wi-Fi e a contagem acompanha o avião.|Avec le Wi-Fi gratuit de messagerie, les retards, la porte et la nouvelle heure d’arrivée vous parviennent toujours. Copiez le temps de vol affiché sur la page du Wi-Fi et le compte à rebours suit l’avion.|Über kostenloses Messaging-WLAN erreichen Sie Verspätungen, Gate und neue Landezeiten weiterhin. Kopieren Sie die Flugzeit von der WLAN-Seite, und der Countdown folgt dem Flugzeug.|Con il Wi-Fi gratuito per i messaggi ricevi ancora ritardi, gate e nuovi orari di atterraggio. Copia il tempo di volo dalla pagina del Wi-Fi e il conto alla rovescia segue l’aereo.|عبر Wi-Fi المجاني للرسائل، تصلك التأخيرات والبوابة ومواعيد الهبوط الجديدة. انسخ وقت الرحلة من صفحة Wi-Fi ليتبع العد التنازلي الطائرة.|無料のメッセージ用Wi-Fiでも、遅延、ゲート、新しい到着時刻が届きます。Wi-Fiページの残り時間をコピーすると、カウントダウンが機体に合います。|Lewat Wi-Fi pesan gratis, info keterlambatan, gerbang, dan jam mendarat baru tetap sampai. Salin waktu penerbangan dari halaman Wi-Fi dan hitung mundur mengikuti pesawat.|با وای‌فای رایگان پیام‌رسانی، تأخیر، گیت و زمان تازهٔ فرود به شما می‌رسد. زمان پرواز را از صفحهٔ وای‌فای کپی کنید تا شمارش معکوس با هواپیما هماهنگ شود.|使用免费消息 Wi-Fi，延误、登机口和新的降落时间仍会送达。从 Wi-Fi 页面复制飞行时间，倒计时就会跟随飞机。|무료 메시지 Wi-Fi로도 지연, 게이트, 새 도착 시각을 받습니다. Wi-Fi 페이지의 비행 시간을 복사하면 카운트다운이 비행기를 따라갑니다.
+Source: {0}
+Fuente: {0}|Fonte: {0}|Source : {0}|Quelle: {0}|Fonte: {0}|المصدر: {0}|出典：{0}|Sumber: {0}|منبع: {0}|来源：{0}|출처: {0}
+Checked on {0}
+Comprobado el {0}|Verificado em {0}|Vérifié le {0}|Geprüft am {0}|Verificato il {0}|تم التحقق في {0}|確認日：{0}|Diperiksa pada {0}|بررسی‌شده در {0}|核对日期：{0}|확인일: {0}
+HOTEL A
+HOTEL A|HOTEL A|HÔTEL A|HOTEL A|HOTEL A|الفندق A|ホテルA|HOTEL A|هتل A|酒店 A|호텔 A
+HOTEL B
+HOTEL B|HOTEL B|HÔTEL B|HOTEL B|HOTEL B|الفندق B|ホテルB|HOTEL B|هتل B|酒店 B|호텔 B
+HOTEL C
+HOTEL C|HOTEL C|HÔTEL C|HOTEL C|HOTEL C|الفندق C|ホテルC|HOTEL C|هتل C|酒店 C|호텔 C
+STOP {0} OF {1}
+PARADA {0} DE {1}|PARADA {0} DE {1}|ÉTAPE {0} SUR {1}|STOPP {0} VON {1}|TAPPA {0} DI {1}|المحطة {0} من {1}|{1}か所中{0}か所目|PERSINGGAHAN {0} DARI {1}|توقف {0} از {1}|第 {0} 站，共 {1} 站|{1}곳 중 {0}번째
+3D FLYOVER
+VUELO EN 3D|SOBREVOO 3D|SURVOL 3D|3D-ÜBERFLUG|SORVOLO 3D|تحليق ثلاثي الأبعاد|3Dフライト|TERBANG 3D|پرواز سه‌بعدی|3D 飞览|3D 플라이오버
+STOP {0}
+PARADA {0}|PARADA {0}|ÉTAPE {0}|STOPP {0}|TAPPA {0}|المحطة {0}|{0}か所目|PERSINGGAHAN {0}|توقف {0}|第 {0} 站|{0}번째 장소
+LOCAL TIMES
+HORAS LOCALES|HORÁRIOS LOCAIS|HEURES LOCALES|ORTSZEITEN|ORARI LOCALI|بالتوقيت المحلي|現地時間|WAKTU SETEMPAT|به وقت محلی|当地时间|현지 시간
+MAP: ESRI
+MAPA: ESRI|MAPA: ESRI|CARTE : ESRI|KARTE: ESRI|MAPPA: ESRI|الخريطة: ESRI|地図：ESRI|PETA: ESRI|نقشه: ESRI|地图：ESRI|지도: ESRI
+Map: Esri
+Mapa: Esri|Mapa: Esri|Carte : Esri|Karte: Esri|Mappa: Esri|الخريطة: Esri|地図：Esri|Peta: Esri|نقشه: Esri|地图：Esri|지도: Esri
++ {0} more on stayodds.com/trips
++ {0} más en stayodds.com/trips|+ {0} em stayodds.com/trips|+ {0} de plus sur stayodds.com/trips|+ {0} weitere auf stayodds.com/trips|+ altre {0} su stayodds.com/trips|+ {0} أخرى على stayodds.com/trips|ほか{0}件は stayodds.com/trips へ|+ {0} lagi di stayodds.com/trips|+ {0} مورد دیگر در stayodds.com/trips|另有 {0} 站，见 stayodds.com/trips|stayodds.com/trips에 {0}곳 더
+rooms
+habitaciones|quartos|chambres|Zimmer|camere|الغرف|客室|kamar|اتاق‌ها|客房|객실
+grounds
+exteriores|áreas externas|extérieurs|Außenanlagen|esterni|المساحات الخارجية|敷地|area luar|محوطه|园区|부대 공간
+food
+comida|comida|cuisine|Essen|cibo|الطعام|食事|makanan|غذا|餐饮|음식
+service
+servicio|serviço|service|Service|servizio|الخدمة|サービス|layanan|خدمات|服务|서비스
+value
+calidad-precio|custo-benefício|rapport qualité-prix|Preis-Leistung|rapporto qualità-prezzo|القيمة مقابل السعر|コスパ|nilai|ارزش در برابر قیمت|性价比|가성비
+Our stay vs guests
+Nuestra estancia frente a los huéspedes|Nossa estadia vs. hóspedes|Notre séjour face aux clients|Unser Aufenthalt und die Gäste|Il nostro soggiorno e gli ospiti|إقامتنا مقابل النزلاء|私たちの滞在と宿泊者の評価|Kunjungan kami vs tamu|اقامت ما در برابر مهمانان|我们的入住体验与住客评价|우리 숙박 vs 투숙객
+Critics vs guests
+Crítica frente a huéspedes|Crítica vs. hóspedes|Critiques face aux clients|Kritiker und Gäste|Critica e ospiti|النقاد مقابل النزلاء|批評家と宿泊者|Kritikus vs tamu|منتقدان در برابر مهمانان|评论家与住客|평론가 vs 투숙객
+Your trip is in StayOdds.
+Tu viaje está en StayOdds.|Sua viagem está no StayOdds.|Votre voyage est dans StayOdds.|Ihre Reise ist in StayOdds.|Il tuo viaggio è in StayOdds.|رحلتك في StayOdds.|旅行の予定はStayOddsにあります。|Perjalanan Anda ada di StayOdds.|سفرتان در StayOdds است.|你的行程在 StayOdds 里。|여행 일정은 StayOdds에 있습니다.
+Price
+Precio|Preço|Prix|Preis|Prezzo|السعر|料金|Harga|قیمت|价格|가격
+Packing
+Equipaje|Mala|Bagages|Packen|Bagagli|تجهيز الأمتعة|荷造り|Berkemas|بستن چمدان|打包|짐 싸기
+Trip hotels
+Hoteles del viaje|Hotéis da viagem|Hôtels du voyage|Hotels der Reise|Hotel del viaggio|فنادق الرحلة|旅行のホテル|Hotel perjalanan|هتل‌های سفر|行程酒店|여행 호텔
+How far apart
+Distancia entre ellos|Distância entre eles|Distance entre eux|Entfernung voneinander|Distanza tra loro|المسافة بينها|ホテル間の距離|Jarak antarhotel|فاصله از هم|相距多远|서로 간 거리
+Who is closest
+Cuál está más cerca|Qual fica mais perto|Le plus proche|Was am nächsten liegt|Quale è più vicino|الأقرب|一番近いのは|Mana yang terdekat|کدام نزدیک‌تر است|哪家最近|가장 가까운 곳

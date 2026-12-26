@@ -359,7 +359,7 @@ function TripCardCanvas({
       })}
       {extraCount > 0 ? (
         <Text style={{ fontSize: (story ? 24 : 19) * u, fontWeight: '800', color: C.deep, textAlign: 'center' }}>
-          + {extraCount} more {extraCount === 1 ? 'stop' : 'stops'} on stayodds.com/trips
+          {t('+ {0} more on stayodds.com/trips', { 0: extraCount })}
         </Text>
       ) : null}
     </View>

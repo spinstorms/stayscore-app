@@ -300,12 +300,12 @@ export function InsightsScreen() {
               </View>
               <Pressable onPress={() => setRankList({ key: rankSlug('area', 'country', r.group), me: r.id })} accessibilityRole="button">
                 <Text style={styles.rankBig}>
-                  {ordinal(r.rank)} of {r.of}
+                  {t('{0} of {1}', { 0: ordinal(r.rank), 1: r.of })}
                   <Text style={{ fontSize: 13, fontWeight: '800' }}>{`  ${t('See all')} ›`}</Text>
                 </Text>
               </Pressable>
               <Text style={styles.small}>
-                {r.group} hotels on StayOdds · {r.guest}/100 from {n(r.reviews)} reviews
+                {t('{0} hotels on StayOdds', { 0: t(r.group) })} · {t('{0}/100 from {1} reviews', { 0: r.guest, 1: n(r.reviews) })}
               </Text>
             </View>
           );
@@ -588,7 +588,7 @@ export function InsightsScreen() {
               <View style={{ height: '100%', width: `${w.pct}%`, borderRadius: 99, backgroundColor: w.pct >= 90 ? '#16A34A' : w.pct >= 70 ? '#F59E0B' : '#DC2626' }} />
             </View>
             <Text style={styles.small}>
-              {w.pct}% <Text style={styles.muted}>of {w.n}</Text>
+              {w.pct}% <Text style={styles.muted}>{t('of {0}', { 0: w.n })}</Text>
             </Text>
           </View>
         ))}
@@ -1260,7 +1260,7 @@ function BrandView({ brandKey, open, openList }: { brandKey: string; open: (id: 
           <View style={styles.bStat}><Text style={styles.bStatBig}>{fmt1(d.median)}</Text><Text style={styles.muted}>typical guest score ({hotelsWord(d.n)})</Text></View>
           {d.place ? <View style={styles.bStat}><Text style={styles.bStatBig}>{ordn(d.place.rank)}</Text><Text style={styles.muted}>of {d.place.of} brands on StayOdds</Text></View> : null}
           <View style={styles.bStat}><Text style={styles.bStatBig}>{d.min}–{d.max}</Text><Text style={styles.muted}>lowest to highest-rated hotel</Text></View>
-          {d.local.n ? <View style={styles.bStat}><Text style={styles.bStatBig}>{d.local.topQuarter} of {d.local.n}</Text><Text style={styles.muted}>in the top quarter of their area</Text></View> : null}
+          {d.local.n ? <View style={styles.bStat}><Text style={styles.bStatBig}>{t('{0} of {1}', { 0: d.local.topQuarter, 1: d.local.n })}</Text><Text style={styles.muted}>in the top quarter of their area</Text></View> : null}
           {d.water ? <View style={styles.bStat}><Text style={styles.bStatBig}>{Math.round((d.water.free / d.water.n) * 100)}%</Text><Text style={styles.muted}>free bottled water ({d.water.free} of {d.water.n})</Text></View> : null}
         </View>
         {d.awards.with && d.awards.without ? (

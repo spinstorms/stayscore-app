@@ -49,6 +49,7 @@ import { StayedHere } from './StayedHere';
 import { WhenBox } from './WhenBox';
 import { PerksYearCard } from './PerksYearCard';
 import { PriceYearCard } from './PriceYearCard';
+import { WeatherYearCard } from './WeatherYearCard';
 import { VisitNowBar } from './VisitNowBar';
 import { GapPanel, gapInfo } from './GapChip';
 import { BrandPlate } from './BrandPlate';
@@ -871,8 +872,8 @@ export function HotelDetailContent({
                 <View style={styles.statusSourceRow}>
                   {propStatus.sourceNote ? (
                     <Text style={styles.statusSourceTxt}>
-                      Source: {propStatus.sourceNote}
-                      {propStatus.verifiedAt ? ` • Checked ${propStatus.verifiedAt.slice(0, 10)}` : ''}
+                      {t('Source: {0}', { 0: propStatus.sourceNote })}
+                      {propStatus.verifiedAt ? ` • ${t('Checked on {0}', { 0: propStatus.verifiedAt.slice(0, 10) })}` : ''}
                     </Text>
                   ) : null}
                   {propStatus.sourceUrl ? (
@@ -932,7 +933,7 @@ export function HotelDetailContent({
             </View>
           ) : alts.length ? (
             <View style={{ marginTop: 14 }}>
-              <Text style={[styles.rankTitle, { color: sc.ink }]}>Guests rate these higher in {ranks.area.group}</Text>
+              <Text style={[styles.rankTitle, { color: sc.ink }]}>{t('Guests rate these higher in {0}', { 0: t(ranks.area.group) })}</Text>
               {alts.map((a) => (
                 <Pressable accessibilityRole="button"
                   key={a.id}
@@ -1609,6 +1610,8 @@ export function HotelDetailContent({
           {knowCard}
         </>
       )}
+      {/* no prices for the year: the weather stands on its own, not under a "Prices" heading */}
+      {priceYear ? null : <WeatherYearCard hotel={hotel} c={secC} />}
       {/* prices near the top, the year's chart first (Oliver 25 Dec 2026: "higher up on the page and not hidden at the bottom") */}
       <View onLayout={(e) => setPricesY(e.nativeEvent.layout.y)}>
       <View style={{ marginTop: 22, marginBottom: 2, paddingHorizontal: 4 }}>
@@ -1624,6 +1627,7 @@ export function HotelDetailContent({
             setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, bodyY + pricesY + datesY - 8), animated: true }), 80);
           }}
         />
+        {priceYear ? <WeatherYearCard hotel={hotel} c={secC} /> : null}
         <View onLayout={(e) => setDatesY(e.nativeEvent.layout.y)}>
           {duoSpread ? (
             <TwoColumns

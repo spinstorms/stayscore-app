@@ -1,0 +1,68 @@
+{0}x around the world
+{0} vueltas al mundo|{0} voltas ao mundo|{0} fois le tour du monde|{0}-mal um die Welt|{0} volte il giro del mondo|{0} مرة حول العالم|地球{0}周分|{0}x keliling dunia|{0} بار دور دنیا|绕地球 {0} 圈|지구 {0}바퀴
+Tight connection
+Conexión ajustada|Conexão apertada|Correspondance courte|Knapper Umstieg|Coincidenza stretta|وقت عبور ضيق|短い乗り継ぎ|Transit singkat|زمان اتصال کم|中转时间紧|촉박한 환승
+Long connection
+Conexión larga|Conexão longa|Longue correspondance|Langer Umstieg|Coincidenza lunga|وقت عبور طويل|長い乗り継ぎ|Transit lama|زمان اتصال طولانی|中转时间长|긴 환승
+Tap for directions to {0}.
+Toca para ver cómo llegar a {0}.|Toque para ver como chegar a {0}.|Touchez pour l’itinéraire vers {0}.|Tippen für den Weg zu {0}.|Tocca per le indicazioni per {0}.|المس لعرض الطريق إلى {0}.|タップして{0}への道順を表示。|Ketuk untuk rute ke {0}.|برای مسیر به {0} بزنید.|点按查看前往{0}的路线。|눌러서 {0} 가는 길을 보세요.
+Price today
+Precio de hoy|Preço de hoje|Prix du jour|Preis heute|Prezzo di oggi|سعر اليوم|今日の料金|Harga hari ini|قیمت امروز|今日价格|오늘 가격
+Best price
+Mejor precio|Melhor preço|Meilleur prix|Bester Preis|Miglior prezzo|أفضل سعر|最安値|Harga terbaik|بهترین قیمت|最优价格|최저가
+Leave for the airport
+Sal hacia el aeropuerto|Sair para o aeroporto|Départ pour l’aéroport|Zum Flughafen los|Parti per l’aeroporto|المغادرة إلى المطار|空港へ出発|Berangkat ke bandara|حرکت به فرودگاه|出发去机场|공항으로 출발
+Be at the airport
+Estar en el aeropuerto|Estar no aeroporto|Être à l’aéroport|Am Flughafen sein|Essere in aeroporto|الوصول إلى المطار|空港に到着|Tiba di bandara|حضور در فرودگاه|抵达机场|공항 도착
+Flight leaves
+Sale el vuelo|Voo parte|Départ du vol|Abflug|Il volo parte|إقلاع الرحلة|フライト出発|Penerbangan berangkat|حرکت پرواز|航班起飞|항공편 출발
+Trip starts
+Empieza el viaje|Início da viagem|Début du voyage|Reise beginnt|Inizio viaggio|بداية الرحلة|旅行開始|Perjalanan dimulai|شروع سفر|行程开始|여행 시작
+On your trip
+En tu viaje|Na sua viagem|En voyage|Unterwegs|In viaggio|أنت في رحلتك|旅行中|Dalam perjalanan|در سفر|旅途中|여행 중
+Trip StayOdds
+StayOdds del viaje|StayOdds da viagem|StayOdds du voyage|StayOdds der Reise|StayOdds del viaggio|StayOdds للرحلة|旅行のStayOdds|StayOdds perjalanan|StayOdds سفر|行程 StayOdds|여행 StayOdds
+Packed
+En la maleta|Na mala|Bagages prêts|Gepackt|In valigia|تم التجهيز|荷造り済み|Sudah dikemas|بسته‌شده|已打包|짐 쌈
+All packed
+Todo listo|Tudo na mala|Tout est prêt|Alles gepackt|Tutto pronto|كل شيء جاهز|荷造り完了|Semua siap|همه بسته شد|全部打包好|짐 싸기 완료
+{0} to go
+Faltan {0}|Faltam {0}|Encore {0}|Noch {0}|Ne mancano {0}|بقي {0}|あと{0}|{0} lagi|{0} مانده|还剩 {0}|{0}개 남음
+{0} to get
+Faltan {0}|Faltam {0}|Encore {0}|Noch {0}|Ne mancano {0}|بقي {0}|あと{0}|{0} lagi|{0} مانده|还剩 {0}|{0}개 남음
+Next check-in
+Próximo check-in|Próximo check-in|Prochaine arrivée|Nächster Check-in|Prossimo check-in|تسجيل الوصول التالي|次のチェックイン|Check-in berikutnya|پذیرش بعدی|下次入住|다음 체크인
+Chance of a great stay
+Probabilidad de una gran estancia|Chance de uma ótima estadia|Chance d’un excellent séjour|Chance auf einen tollen Aufenthalt|Probabilità di un ottimo soggiorno|احتمال إقامة رائعة|素晴らしい滞在になる確率|Peluang menginap yang hebat|احتمال یک اقامت عالی|满意入住的概率|만족스러운 숙박 확률
+Compare two hotels in StayOdds
+Compara dos hoteles en StayOdds|Compare dois hotéis no StayOdds|Comparez deux hôtels dans StayOdds|Vergleichen Sie zwei Hotels in StayOdds|Confronta due hotel in StayOdds|قارن بين فندقين في StayOdds|StayOddsで2軒を比較|Bandingkan dua hotel di StayOdds|دو هتل را در StayOdds مقایسه کنید|在 StayOdds 中比较两家酒店|StayOdds에서 호텔 두 곳을 비교하세요
+Pick two hotels
+Elige dos hoteles|Escolha dois hotéis|Choisissez deux hôtels|Zwei Hotels wählen|Scegli due hotel|اختر فندقين|2軒を選択|Pilih dua hotel|دو هتل انتخاب کنید|选两家酒店|호텔 두 곳 선택
+Apart
+Distancia|Distância|Distance|Entfernung|Distanza|المسافة|距離|Jarak|فاصله|相距|거리
+Shorter flight from home
+Vuelo más corto desde casa|Voo mais curto de casa|Vol le plus court depuis chez vous|Kürzerer Flug von zu Hause|Volo più breve da casa|رحلة أقصر من موطنك|自宅から近い便|Penerbangan lebih singkat dari rumah|پرواز کوتاه‌تر از خانه|离家飞行更短|집에서 비행이 더 짧은 곳
+Closest to the airport
+Más cerca del aeropuerto|Mais perto do aeroporto|Le plus proche de l’aéroport|Am nächsten zum Flughafen|Più vicino all’aeroporto|الأقرب إلى المطار|空港に一番近い|Terdekat ke bandara|نزدیک‌ترین به فرودگاه|离机场最近|공항에서 가장 가까운 곳
+StayOdds winner
+Ganador StayOdds|Vencedor StayOdds|Gagnant StayOdds|StayOdds-Sieger|Vincitore StayOdds|الفائز في StayOdds|StayOddsの勝者|Pemenang StayOdds|برندهٔ StayOdds|StayOdds 胜出|StayOdds 승자
+Level
+Empate|Empate|Égalité|Gleichstand|Pari|تعادل|同点|Seri|برابر|平分|동점
+Both {0}%
+Ambos {0} %|Ambos {0}%|Les deux {0} %|Beide {0} %|Entrambi {0}%|كلاهما {0}%|どちらも{0}%|Keduanya {0}%|هر دو {0}٪|均为 {0}%|둘 다 {0}%
+Nothing yet
+Aún nada|Nada ainda|Rien pour l’instant|Noch nichts|Ancora niente|لا شيء بعد|まだありません|Belum ada|هنوز چیزی نیست|暂无|아직 없음
+No trip yet
+Aún no hay viaje|Nenhuma viagem ainda|Pas encore de voyage|Noch keine Reise|Ancora nessun viaggio|لا توجد رحلة بعد|旅行はまだありません|Belum ada perjalanan|هنوز سفری نیست|还没有行程|아직 여행 없음
+Add a trip in StayOdds
+Añade un viaje en StayOdds|Adicione uma viagem no StayOdds|Ajoutez un voyage dans StayOdds|Reise in StayOdds hinzufügen|Aggiungi un viaggio in StayOdds|أضف رحلة في StayOdds|StayOddsで旅行を追加|Tambahkan perjalanan di StayOdds|سفری در StayOdds اضافه کنید|在 StayOdds 中添加行程|StayOdds에서 여행을 추가하세요
+Add dates, flights or a price watch
+Añade fechas, vuelos o una alerta de precio|Adicione datas, voos ou um alerta de preço|Ajoutez des dates, des vols ou un suivi de prix|Daten, Flüge oder Preisalarm hinzufügen|Aggiungi date, voli o un avviso prezzo|أضف تواريخ أو رحلات أو تنبيه سعر|日程、フライト、料金ウォッチを追加|Tambahkan tanggal, penerbangan, atau pantauan harga|تاریخ، پرواز یا پیگیری قیمت اضافه کنید|添加日期、航班或价格关注|날짜, 항공편 또는 가격 알림을 추가하세요
+Usual for the time of year
+Habitual para la época|Normal para a época|Habituel pour la saison|Üblich für die Jahreszeit|Tipico del periodo|المعتاد في هذا الوقت من السنة|この時期の平年並み|Biasa untuk musim ini|معمول این وقت سال|往年同期水平|이맘때 평균
+{0} less than you paid
+{0} menos de lo que pagaste|{0} a menos do que você pagou|{0} de moins que votre prix|{0} weniger als bezahlt|{0} in meno di quanto pagato|أقل بـ {0} مما دفعت|支払額より{0}安い|{0} lebih murah dari yang dibayar|{0} کمتر از پرداختی شما|比你付的少 {0}|결제한 금액보다 {0} 저렴
+free bottled water ({0} of {1})
+agua embotellada gratis ({0} de {1})|água engarrafada grátis ({0} de {1})|eau en bouteille offerte ({0} sur {1})|kostenloses Flaschenwasser ({0} von {1})|acqua in bottiglia gratis ({0} su {1})|مياه معبأة مجانية ({0} من {1})|ボトルウォーター無料（{1}軒中{0}軒）|air botol gratis ({0} dari {1})|آب بطری رایگان ({0} از {1})|免费瓶装水（{1} 家中 {0} 家）|무료 생수({1}곳 중 {0}곳)
+Weather in {0}
+El tiempo en {0}|Clima em {0}|Météo à {0}|Wetter in {0}|Meteo a {0}|الطقس في {0}|{0}の天気|Cuaca di {0}|هوای {0}|{0}天气|{0} 날씨

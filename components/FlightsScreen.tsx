@@ -1048,7 +1048,7 @@ function Connection({ a, b }: { a: FlightItem; b: FlightItem }) {
       <View style={[s.connLine, { backgroundColor: p.LINE }]} />
       <Ionicons name="time-outline" size={14} color={tight ? '#DC2626' : p.SUB} />
       <Text style={[s.small, { color: tight ? '#DC2626' : p.SUB }]}>
-        {hm(gap)} at {a.leg.toCode} · {label}
+        {t('{0} at {1}', { 0: hm(gap), 1: a.leg.toCode ?? '' })} · {t(label)}
       </Text>
     </View>
   );

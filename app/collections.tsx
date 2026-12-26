@@ -3,6 +3,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import { FlatList, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Text } from '../lib/TText';
+import { t } from '../lib/i18n';
 import { BrandPlate } from '../components/BrandPlate';
 import { SmoothShade } from '../components/SmoothShade';
 import { Image } from '../components/SafeImage';
@@ -94,7 +95,7 @@ export default function CollectionsScreen() {
       <Text style={[styles.h1, th.h1]}>{def?.title ?? 'Collections'}</Text>
       {def ? (
         <Text style={[styles.sub, th.sub]}>
-          {def.sub} {rows.length} hotels.
+          {t(def.sub)} {t('{0} hotels', { 0: rows.length })}.
         </Text>
       ) : null}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs}>

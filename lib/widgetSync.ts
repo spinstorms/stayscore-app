@@ -1182,10 +1182,25 @@ export function previewCustomWidget(r: import('./widgetMaker').WidgetRecipe): im
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const maker = require('./widgetMaker') as typeof import('./widgetMaker');
-    return maker.resolveCustomWidgets([r], lastResolveData)[0] ?? null;
+    return inLanguage(maker.resolveCustomWidgets([r], lastResolveData))[0] ?? null;
   } catch {
     return null;
   }
+}
+
+/** a made widget's own words in the app's language (names, codes and numbers stay as they are) */
+type MadeWidget = import('./widgetMaker').WidgetCustom;
+function inLanguage(list: MadeWidget[]): MadeWidget[] {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { getLanguage, t, tr } = require('./i18n') as typeof import('./i18n');
+  if (getLanguage() === 'en') return list;
+  const say = (s: string): string => {
+    const n = /^(\d+) (of|to go)(?: (\d+))?$/.exec(s);
+    if (n) return n[2] === 'of' ? t('{0} of {1}', { 0: n[1], 1: n[3] ?? '' }) : t('{0} to go', { 0: n[1] });
+    return tr(s.replace(/^about (?=\d)/, '~'));
+  };
+  const tile = <T extends { label: string; value: string; detail?: string }>(x: T): T => ({ ...x, label: say(x.label), value: say(x.value), ...(x.detail ? { detail: say(x.detail) } : {}) });
+  return list.map((w) => ({ ...w, ...(w.subtitle ? { subtitle: say(w.subtitle) } : {}), ...(w.hero ? { hero: tile(w.hero) } : {}), tiles: w.tiles.map(tile) }));
 }
 
 export function resyncWidgetsAndWatch(): void {
@@ -1392,7 +1407,7 @@ export async function syncWidgetsAndWatch(args: {
         const dm = (lastResolveData.driveMin ?? {}) as Record<string, number>;
         for (const l of [...(snapshot.legs ?? []), ...(snapshot.flights ?? [])]) if (l.fromCode && typeof dm[l.fromCode] === 'number') l.driveMinutes = dm[l.fromCode];
         if (snapshot.flightBoard && typeof dm[snapshot.flightBoard.fromCode] === 'number') snapshot.flightBoard.driveMinutes = dm[snapshot.flightBoard.fromCode];
-        if (recipes.length) snapshot.customWidgets = maker.resolveCustomWidgets(recipes, lastResolveData);
+        if (recipes.length) snapshot.customWidgets = inLanguage(maker.resolveCustomWidgets(recipes, lastResolveData));
       }
     } catch {
       // the other widgets carry on

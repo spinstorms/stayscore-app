@@ -901,3 +901,4 @@ Hotel pages: the look at the entrance (Look Around, Street View) is now the firs
 2026-12-26 20:30 Ask friends to vote: a link for WhatsApp, texts or any chat, from Share Card on Compare; the logo with the plane on hotel and trip share cards
 2026-12-26 20:50 The share cards have their own logo picture, so the widgets keep theirs
 2026-12-26T20:23:56Z Folding phones: the app no longer redraws non-stop while half folded (Compare stuttered and could run out of memory); a hotel is never compared with itself
+2026-12-26T21:11:22Z Weather through the year on every hotel page, with the best months for price and weather; missing translations added in 11 languages, made widgets included

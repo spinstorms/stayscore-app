@@ -130,7 +130,10 @@ export function tr(raw: string): string {
     const c = core ? lookup(core) : undefined;
     if (c !== undefined) out = a + c + b;
     else if (core) {
+      const joined = core.includes(' · ');
       for (const tpl of templateList()) {
+        // "90/100 · 5 hotels" is two labels: each is matched on its own below, not swallowed by "{0} hotels"
+        if (joined && !tpl.key.includes(' · ')) continue;
         const m = core.match(tpl.re);
         if (!m) continue;
         const t2 = dict[tpl.key]?.[current];
@@ -151,7 +154,8 @@ export function tr(raw: string): string {
       }
     }
   }
-  const res = out === undefined ? raw : lead + out + tail;
+  // a translation that ends in a full-width bracket already closed it
+  const res = out === undefined ? raw : lead + out.replace(/）\)/g, '）') + tail;
   if (memo.size > 5000) memo.clear();
   memo.set(current + '\u0000' + raw, res);
   return res;
