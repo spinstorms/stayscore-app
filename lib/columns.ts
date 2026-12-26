@@ -24,3 +24,25 @@ export function bestSplit(keys: string[], heights: Record<string, number>, gap: 
   }
   return best;
 }
+
+/** How long a hinge change waits before the screens hear of it: not at all after a quiet spell, else until it has held
+ *  still for 400 ms (each new change starts the wait again). */
+export const hingeWait = (sinceLast: number): number => (sinceLast > 1500 ? 0 : 400);
+
+/** Two hotels picked for comparing are never the same one: picking the hotel on the other side swaps the two. */
+export function pickSlot(now: { a: string; b: string; c: string | null }, slot: 'A' | 'B' | 'C', id: string): { a: string; b: string; c: string | null } {
+  const next = { ...now };
+  const key = slot.toLowerCase() as 'a' | 'b' | 'c';
+  const from = (['a', 'b', 'c'] as const).find((k) => k !== key && now[k] === id);
+  if (from) {
+    // no third hotel to swap with: nothing to change
+    if (now[key] == null) return now;
+    next[from] = now[key] as string;
+  }
+  next[key] = id;
+  return next;
+}
+
+/** Is a new hinge angle worth a redraw? The sensor reports many times a second, also when the phone is held still. */
+export const angleMoved = (shown: number | null, now: number | null): boolean =>
+  shown == null || now == null ? shown !== now : Math.abs(now - shown) >= 1;

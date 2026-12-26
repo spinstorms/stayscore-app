@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 // @ts-ignore node's test runner needs the .ts extension
-import { bestSplit } from '../columns.ts';
+import { angleMoved, bestSplit, hingeWait, pickSlot } from '../columns.ts';
 
 test('two columns end as level as they can and the first card stays on the left', () => {
   const h = { look: 260, guests: 760, take: 300, glance: 230, know: 410 };
@@ -21,4 +21,26 @@ test('a card that belongs beside the first one stays on the right', () => {
   const h = { when: 580, dates: 260, ask: 330, scout: 300, rank: 280 };
   const right = bestSplit(Object.keys(h), h, 14, ['ask'], 'dates');
   assert.ok(right.includes('dates') && !right.includes('when'));
+});
+
+test('a hotel is never compared with itself', () => {
+  const two = { a: 'x', b: 'y', c: null };
+  assert.deepEqual(pickSlot(two, 'B', 'z'), { a: 'x', b: 'z', c: null });
+  assert.deepEqual(pickSlot(two, 'B', 'x'), { a: 'y', b: 'x', c: null });
+  assert.deepEqual(pickSlot(two, 'C', 'x'), two);
+  assert.deepEqual(pickSlot({ a: 'x', b: 'y', c: 'z' }, 'A', 'z'), { a: 'z', b: 'y', c: 'x' });
+  assert.deepEqual(pickSlot(two, 'A', 'x'), two);
+});
+
+test('the first hinge change shows at once, a wobble waits for the phone to settle', () => {
+  assert.equal(hingeWait(60000), 0);
+  assert.ok(hingeWait(150) > 0);
+});
+
+test('a phone held still redraws nothing', () => {
+  assert.equal(angleMoved(120, 120.4), false);
+  assert.equal(angleMoved(120, 120), false);
+  assert.equal(angleMoved(120, 121.2), true);
+  assert.equal(angleMoved(null, 120), true);
+  assert.equal(angleMoved(null, null), false);
 });

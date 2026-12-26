@@ -1,6 +1,7 @@
 import { requireOptionalNativeModule } from 'expo';
 import { addHingeListener, getHinge, type Hinge } from 'expo-hinge';
 import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { angleMoved, hingeWait } from './columns';
 import { Dimensions, Platform, useWindowDimensions, type LayoutChangeEvent, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -231,8 +232,27 @@ function noteHinge(h: Hinge | null) {
     hingeRestAngle = h.angle;
     hingeMovedAt = Date.now();
   }
+  // a phone held half open wobbles over a limit again and again, and every crossing redrew every tab, hidden ones too
+  // (Oliver's Duo, 26 Dec 2026: Compare stuttered, then ran out of memory). The first change shows at once; more within
+  // the next second and a half wait until the hinge has settled.
+  // Only a real change of position starts the wait again: the sensor itself never goes quiet.
+  const same = hingeTimer != null && hingeKey(h) === hingeKey(hingeNext);
+  hingeNext = h;
+  if (same) return;
+  if (hingeTimer) clearTimeout(hingeTimer);
+  hingeTimer = null;
   if (layoutHinge !== undefined && hingeKey(h) === hingeKey(layoutHinge)) return;
-  layoutHinge = h;
+  const wait = hingeWait(Date.now() - hingeShownAt);
+  if (layoutHinge === undefined || !wait) return showHinge();
+  hingeTimer = setTimeout(showHinge, wait);
+}
+let hingeNext: Hinge | null = null;
+let hingeTimer: ReturnType<typeof setTimeout> | null = null;
+let hingeShownAt = 0;
+function showHinge() {
+  hingeTimer = null;
+  hingeShownAt = Date.now();
+  layoutHinge = hingeNext;
   layoutHingeListeners.forEach((l) => l());
 }
 function subscribeLayoutHinge(l: () => void) {
@@ -508,4 +528,40 @@ export function useFoldColumns(gap: number, atFold = true) {
   const onFold = atFold && Boolean(hinge) && isUnfolded && hingeX > x + 280 && hingeX < x + w - 280;
   const left = onFold ? Math.floor(hingeX - x - gap / 2) : half;
   return { ref, onLayout, left, right: Math.max(0, w - left - gap) };
+}
+
+/**
+ * The live hinge angle, for the flight board that follows the fold: a redraw for each full degree, ten a second at most.
+ * expo-hinge's own useHinge redraws on every sensor report, so the board made 100 to 190 MB a second with the phone half
+ * folded and perfectly still (26 Dec 2026).
+ */
+export function useLiveHinge(): Hinge | null {
+  const [hinge, setHinge] = useState<Hinge | null>(readHinge);
+  useEffect(() => {
+    let shown: Hinge | null | undefined;
+    let next: Hinge | null = null;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const show = () => {
+      timer = null;
+      if (shown !== undefined && shown?.status === next?.status && !angleMoved(shown?.angle ?? null, next?.angle ?? null)) return;
+      shown = next;
+      setHinge(next);
+    };
+    const note = (h: Hinge | null) => {
+      next = h;
+      if (!timer) timer = setTimeout(show, 100);
+    };
+    note(readHinge());
+    let sub: { remove(): void } | null = null;
+    try {
+      sub = addHingeListener((e) => note(e.hinge));
+    } catch {
+      // no hinge module: stays as it was read
+    }
+    return () => {
+      if (timer) clearTimeout(timer);
+      sub?.remove();
+    };
+  }, []);
+  return hinge;
 }

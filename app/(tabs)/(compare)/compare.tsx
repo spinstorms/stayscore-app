@@ -19,6 +19,7 @@ import { CompareMapCard } from '../../../components/CompareMapSheet';
 import { CompareBreakdown } from '../../../components/CompareBreakdown';
 import { TwoColumns } from '../../../components/TwoColumns';
 import { bestNearby } from '../../../lib/bestNearby';
+import { pickSlot } from '../../../lib/columns';
 import { ComparePriceYear } from '../../../components/ComparePriceYear';
 import { todayIso, useGuideMoney, usePriceYearFile } from '../../../lib/priceYear';
 import { yearPrices } from '../../../lib/priceYearMath';
@@ -207,15 +208,15 @@ function CompareScreen() {
   );
   const hotelB = useMemo(
     () =>
-      hotels.find((h) => h.id === compareB) ||
+      hotels.find((h) => h.id === compareB && h.id !== hotelA?.id) ||
       hotels.find((h) => h.id !== hotelA?.id) ||
       hotels[1] ||
       null,
     [hotels, compareB, hotelA]
   );
   const hotelC = useMemo(
-    () => (compareC ? hotels.find((h) => h.id === compareC) || null : null),
-    [hotels, compareC]
+    () => (compareC ? hotels.find((h) => h.id === compareC && h.id !== hotelA?.id && h.id !== hotelB?.id) || null : null),
+    [hotels, compareC, hotelA, hotelB]
   );
   const isThreeWay = Boolean(hotelC);
   // three cards side by side need about 250 points each
@@ -343,9 +344,13 @@ function CompareScreen() {
 
   const handleSelectHotel = (id: string) => {
     lightImpact();
-    if (pickerTarget === 'A') setCompareA(id);
-    else if (pickerTarget === 'B') setCompareB(id);
-    else if (pickerTarget === 'C') setCompareC(id);
+    if (pickerTarget && hotelA && hotelB) {
+      // the hotel already on the other side: the two swap places, so it is never one hotel against itself
+      const next = pickSlot({ a: hotelA.id, b: hotelB.id, c: hotelC?.id ?? null }, pickerTarget, id);
+      setCompareA(next.a);
+      setCompareB(next.b);
+      setCompareC(next.c);
+    }
     setPickerTarget(null);
     setPickerQuery('');
   };

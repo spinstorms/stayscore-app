@@ -12,11 +12,15 @@ export function TwoColumns({ items, gap = 14, again = '', beside }: { items: { k
   const shown = items.filter((i) => i.node != null && i.node !== false);
   const heights = useRef<Record<string, number>>({});
   const settled = useRef(false);
+  // a card that changes column is built again (a live map too) and measures differently while it loads, so the columns
+  // could swap back and forth: two moves at most (Oliver's Duo, 26 Dec 2026)
+  const moves = useRef(0);
   // a card that turns out to hold nothing leaves no gap either
   const [empty, setEmpty] = useState<string[]>([]);
   const [right, setRight] = useState<string[]>(() => shown.filter((_, i) => i % 2 === 1).map((i) => i.key));
   useEffect(() => {
     settled.current = false;
+    moves.current = 0;
     const id = setTimeout(() => {
       settled.current = true;
     }, 4000);
@@ -26,11 +30,14 @@ export function TwoColumns({ items, gap = 14, again = '', beside }: { items: { k
   const measured = useCallback(
     (key: string, h: number) => {
       setEmpty((e) => (e.includes(key) === (h === 0) ? e : h === 0 ? [...e, key] : e.filter((k) => k !== key)));
-      if (settled.current || heights.current[key] === h) return;
+      if (settled.current || moves.current >= 2 || heights.current[key] === h) return;
       heights.current[key] = h;
       if (keys.some((k) => heights.current[k] == null)) return;
       const next = bestSplit(keys, heights.current, gap, right, beside);
-      if (next.join() !== right.join()) setRight(next);
+      if (next.join() !== right.join()) {
+        moves.current++;
+        setRight(next);
+      }
     },
     [keys, right, gap, beside]
   );
