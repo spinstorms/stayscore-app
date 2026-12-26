@@ -625,6 +625,12 @@ function StayOddsHomeScreen() {
         setCompareMode('active');
         return;
       }
+      // tapping the hotel already open in the panel gives it the whole screen (Oliver 26 Dec 2026: the bar down the side
+      // left little room to read); Back returns to this list
+      if (selectedHotel?.id === h.id) {
+        router.push({ pathname: '/hotel/[id]', params: { id: h.id } });
+        return;
+      }
       pick(h.id);
     } else {
       pick(h.id);
@@ -2081,7 +2087,7 @@ function StayOddsHomeScreen() {
               </View>
               <View style={{ flexDirection: 'row', gap: 8 }}>
                 <View style={{ flex: 1, backgroundColor: isDark ? dkTone('#1A1613') : '#FFFFFF', borderRadius: 12, padding: 8 }}>
-                  <Text style={{ fontSize: 11, fontWeight: '700', color: colors.inkMuted }}>AVG STAYODDS</Text>
+                  <Text style={{ fontSize: 11, fontWeight: '700', color: colors.inkMuted }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>STAYODDS</Text>
                   <Text style={{ fontSize: 16, fontWeight: '900', color: '#E8501A' }}>
                     {activeBrandInsights.avgOdds != null ? `${activeBrandInsights.avgOdds}%` : '—'}
                   </Text>
@@ -2135,6 +2141,10 @@ function StayOddsHomeScreen() {
             <HotelDetailContent
               hotel={selectedHotel}
               isSidePane
+              onFullScreen={() => {
+                lightImpact();
+                router.push({ pathname: '/hotel/[id]', params: { id: selectedHotel.id } });
+              }}
               comparingActive={compareMode !== 'idle'}
               onStartCompare={() => {
                 lightImpact();

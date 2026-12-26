@@ -46,6 +46,7 @@ import { shortsForHotel } from '../lib/hotelShorts';
 import { WhenBox } from './WhenBox';
 import { PerksYearCard } from './PerksYearCard';
 import { PriceYearCard } from './PriceYearCard';
+import { VisitNowBar } from './VisitNowBar';
 import { GapPanel, gapInfo } from './GapChip';
 import { BrandPlate } from './BrandPlate';
 import { brandLogoSource } from '../lib/widgetSync';
@@ -70,6 +71,8 @@ const formatTaDate = (d: string) => {
 interface Props {
   hotel: Hotel;
   isSidePane?: boolean;
+  /** beside a list: opens the same hotel on the whole screen */
+  onFullScreen?: () => void;
   /** quick-date key to preselect, e.g. 'christmas' (from the Holidays screen) */
   when?: string;
   /** 1-Tap Split Compare trigger rendered in the dual-pane Explore detail header */
@@ -155,6 +158,7 @@ type DetailTab = (typeof DETAIL_TABS)[number]['key'];
 export function HotelDetailContent({
   hotel,
   isSidePane = false,
+  onFullScreen,
   when,
   onStartCompare,
   comparingActive = false,
@@ -564,6 +568,20 @@ export function HotelDetailContent({
     },
     { key: 'share', icon: 'share-outline' as const, label: t('Share'), run: () => setShowShareModal(true) },
   ];
+  const visit = {
+    hotelId: hotel.id,
+    dates: barDates,
+    isDark,
+    ink: sc.ink,
+    sub: sc.sub,
+    orange: sc.orange,
+    onPrices: openPricesTab,
+    onWhy: () => {
+      lightImpact();
+      setTab('prices');
+      setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, bodyY + pricesY - 8), animated: true }), 80);
+    },
+  };
   const quickActionBar = (
     <View style={styles.qaRow}>
       {quickTiles.map((q) => (
@@ -920,6 +938,17 @@ export function HotelDetailContent({
                   <BrandPlate brand={hotel.brand} hotelId={hotel.id} height={isSidePane ? 22 : 24} maxWidth={150} />
                 </View>
               ) : null}
+              {isSidePane && onFullScreen ? (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={onFullScreen}
+                  hitSlop={8}
+                  style={({ pressed }) => [{ position: 'absolute', left: 14, bottom: 36, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 13, paddingVertical: 8, borderRadius: 999, backgroundColor: sc.orange }, pressed && { opacity: 0.8 }]}
+                >
+                  <Ionicons name="expand-outline" size={15} color="#FFFFFF" />
+                  <Text style={{ fontSize: 13.5, fontWeight: '800', color: '#FFFFFF' }}>{t('Full screen')}</Text>
+                </Pressable>
+              ) : null}
               {allPhotos.length > 1 ? (
                 <View style={[styles.photoCountPill, { top: 12, bottom: undefined, right: 12 + railR }]}>
                   <Ionicons name="images-outline" size={12} color="#FFFFFF" />
@@ -1025,6 +1054,8 @@ export function HotelDetailContent({
             ) : null}
 
             {quickActionBar}
+            {/* beside a list there is no bar along the bottom, so the same line sits here */}
+            {isSidePane ? <VisitNowBar {...visit} card={{ backgroundColor: sc.pill, borderColor: sc.border }} fallback={<></>} /> : null}
           </View>
         </View>
       )}
@@ -1576,11 +1607,14 @@ export function HotelDetailContent({
         },
       ]}
     >
+      <VisitNowBar
+        {...visit}
+        fallback={<>
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={[styles.stickyPriceLabel, { color: sc.muted }]}>
           {barDates
             ? // dates and nights on their own lines: "25 Oct to 27 Oct · 2 / nights" broke in two and met the screen's round corner
-              barDates.total ? barRange : [t('Your dates'), t('{0} nights', { 0: barDates.nights })].join(' · ')
+              barDates.total ? barRange : [t('Your dates'), barDates.nights === 1 ? t('1 night') : t('{0} nights', { 0: barDates.nights })].join(' · ')
             : hotel.priceRange ? t('Typical nightly rate') : t('Live partner rates')}
         </Text>
         {/* a long range on a narrow screen ("From £400–£700/night") shrinks a little, then wraps, rather than cut */}
@@ -1600,6 +1634,8 @@ export function HotelDetailContent({
       >
         <Text style={styles.stickyCtaText}>{t('Check Live Prices')}</Text>
       </PressableBounce>
+        </>}
+      />
     </View>
   ) : null;
 

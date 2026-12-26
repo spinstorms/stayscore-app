@@ -1,0 +1,14 @@
+Good time to visit
+Buen momento para ir|Boa altura para ir|Bon moment pour y aller|Gute Reisezeit|Buon momento per andare|وقت مناسب للزيارة|今が行きどき|Waktu yang tepat untuk berkunjung|زمان خوبی برای سفر|现在去正合适|지금 가기 좋은 때
+Expensive right now
+Caro ahora mismo|Caro neste momento|Cher en ce moment|Zurzeit teuer|Caro in questo momento|الأسعار مرتفعة الآن|今は高め|Sedang mahal|اکنون گران است|目前价格偏高|지금은 비싼 편
+Usual prices right now
+Precios habituales ahora|Preços habituais agora|Prix habituels en ce moment|Zurzeit übliche Preise|Prezzi nella norma ora|الأسعار معتادة الآن|今は通常の料金|Harga normal saat ini|قیمت‌ها اکنون معمولی است|目前价格正常|지금은 평소 가격
+See prices
+Ver precios|Ver preços|Voir les prix|Preise ansehen|Vedi i prezzi|عرض الأسعار|料金を見る|Lihat harga|دیدن قیمت‌ها|查看价格|가격 보기
+Right at the usual price
+Justo en su precio habitual|No preço habitual|Au prix habituel|Genau beim üblichen Preis|Al prezzo abituale|بالسعر المعتاد|通常の料金どおり|Tepat di harga normal|درست در قیمت معمول|与平时价格持平|평소 가격 수준
+~{0} a night
+~{0} por noche|~{0} por noite|~{0} la nuit|~{0} pro Nacht|~{0} a notte|~{0} لليلة|1泊 約{0}|~{0} per malam|~{0} هر شب|约 {0}/晚|1박 약 {0}
+Cheapest: {0}, ~{1}
+Lo más barato: {0}, ~{1}|Mais barato: {0}, ~{1}|Le moins cher : {0}, ~{1}|Am günstigsten: {0}, ~{1}|Più conveniente: {0}, ~{1}|الأرخص: {0}، ~{1}|最安: {0}、約{1}|Termurah: {0}, ~{1}|ارزان‌ترین: {0}، ~{1}|最便宜：{0}，约 {1}|최저가: {0}, 약 {1}

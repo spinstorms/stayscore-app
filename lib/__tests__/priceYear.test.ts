@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 // @ts-ignore node's test runner needs the .ts extension
-import { afterPeak, band, chartNames, easter, eventIn, eventsFor, extremes, groupMonths, holidayWeeks, hotelYear, monthRatios, peaks, perksYear, placeOf, spread, startDays, stayPrice, yearPrices } from '../priceYearMath.ts';
+import { afterPeak, band, chartNames, easter, eventIn, eventsFor, extremes, groupMonths, holidayWeeks, hotelYear, monthRatios, peaks, perksYear, placeOf, rightNow, spread, startDays, stayPrice, yearPrices } from '../priceYearMath.ts';
 
 const D = '0123456789abcdefghijklmnopqrstuvwxyz';
 const enc = (v: number | null) => {
@@ -25,6 +25,14 @@ test('half a year or less of prices draws nothing; unknown hotels and new file v
   assert.equal(hotelYear(file(flat), 'nope', from), null);
   assert.equal(hotelYear({ ...file(flat), v: 2 }, 'x', from), null);
   assert.equal(hotelYear(null, 'x', from), null);
+});
+test('right now: the middle of the next five weeks, and nothing when fewer than two have a price', () => {
+  const now = (first: (number | null)[]) => rightNow(hotelYear(file([...first, ...flat.slice(first.length)]), 'x', from)!);
+  near(now([700, 700, 5000, 700, 700])!.gbp, 700);
+  assert.equal(now([700, 700, 700, 700, 700])!.band, 'low');
+  assert.equal(now([1500, 1500, 1500, null, null])!.band, 'high');
+  assert.equal(now([])!.band, 'usual');
+  assert.equal(now([700, null, null, null, null]), null);
 });
 test('a stay uses each night, its weekday, and says nothing when a night has no price', () => {
   // Friday and Saturday (index 4, 5) cost 1.25 times their week, other nights the same

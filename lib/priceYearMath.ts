@@ -108,6 +108,14 @@ export function extremes(y: HotelYear, today = ''): { low: Week & { gbp: number 
   return { low: w.reduce((a, b) => (b.gbp < a.gbp ? b : a)), high: w.reduce((a, b) => (b.gbp > a.gbp ? b : a)) };
 }
 
+/** the next few weeks (up to five, the middle one) against the hotel's usual price; null when fewer than two have a price */
+export function rightNow(y: HotelYear): { gbp: number; band: Band } | null {
+  const w = y.weeks.slice(0, 5).flatMap((x) => (x.gbp ? [x.gbp] : []));
+  if (w.length < 2) return null;
+  const gbp = median(w);
+  return { gbp, band: band(gbp, y.usual) };
+}
+
 /** the likely price on one night: its week's price, and what that weekday usually costs there */
 export function nightPrice(y: HotelYear, day: string): number | null {
   const w = y.weeks.find((x) => day >= x.from && day <= addDays(x.from, 6));
