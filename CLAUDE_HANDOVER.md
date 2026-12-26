@@ -1,3 +1,10 @@
+**26 Dec 2026 21:35 (Mac Claude): FOLDING PHONE MEMORY FIX (OVER THE AIR), 1.7.8 IPHONE (BUILD 98)**
+- Oliver's Duo crashed on Compare at 19:51 on 1.7.7 (97): out of memory in JavaScript while drawing. Found: the flight board (`TentFlightView`) used expo-hinge's own `useHinge`, which redraws on EVERY sensor report, so a phone half folded and still made 100 to 190 MB a second. Now `useLiveHinge` in lib/layout.ts (a full degree, ten a second at most): about 1 MB a second. NEVER use expo-hinge's `useHinge` in a screen. Also: hinge layout changes wait 400 ms when they come in quick succession, TwoColumns moves cards twice at most, Compare never shows one hotel twice (`pickSlot`).
+- Honest state: the crash itself was never reproduced on a simulator; the memory churn was. If it comes back, read the new TestFlight log first.
+- Oliver's 20:05 "StayOdds quit" report on the Mac was my heap profiler in the simulator (HeapProfiler sampling crashes Hermes). Not an app bug; don't use it.
+- 1.7.8 (98) is iPhone only: Messages puts our app icon over the card's top left corner, so the card keeps it clear (N246); no "StayOdds" caption on the right. Not sent for App Store review: Oliver has not confirmed the design.
+- Weather by month: data ready (website data/climate-year.json, not committed), mock-up shown to Oliver with the best months for price and weather marked; waiting for the go-ahead. Rule used: `getBestMonths` months with an average price at or below usual; about 660 of 2,914 hotels have none, there mark the cheapest good-weather month.
+
 **26 Dec 2026 20:45 (Mac Claude): 1.7.7 IPHONE (BUILD 97) ON TESTFLIGHT, PASSPORT BOOK, VOTE LINK, WEBSITE LOGO AND FLIGHT TRACKER** (all asked for by Oliver).
 - 1.7.7 (97) is iPhone only: Hotel vote in Messages showed a blank row for a hotel in two trips (N245). NOT sent for App Store review: Oliver has not confirmed the design yet. Android stays 1.7.6 (96); Google's 1.6.9 review untouched.
 - PASSPORT BOOK: components/flights/PassportBook.tsx (map, a page a country, by year or for life, share any page).
