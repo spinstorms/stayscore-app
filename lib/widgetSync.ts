@@ -656,6 +656,11 @@ function slugBrand(name: string): string {
   return direct || plainSlug(lower);
 }
 
+/** the same for every spelling of one brand ("EDITION", "EDITION Hotels", "Marriott / EDITION"), so it is counted once */
+export function brandKey(brand: string): string {
+  return slugBrand(brand);
+}
+
 /**
  * The hotel's bundled logo (app-side), or null when we don't have one: its own logo first when we have it
  * (independents and one-off hotels, HOTEL_LOGO_ASSETS, same files as stayodds.com), else its brand's logo.

@@ -37,7 +37,8 @@ export function joinStays(all: Stay[]): Stay[] {
   return out.sort((a, b) => b.from.localeCompare(a.from) || b.to.localeCompare(a.to));
 }
 
-export function hotelPassport(all: Stay[], hotelOf: (id: string) => StayHotel | undefined, year: number | 'all'): HotelPassportStats {
+/** keyOf gives every spelling of a brand the same key (Oliver 26 Dec: EDITION was in the list twice) */
+export function hotelPassport(all: Stay[], hotelOf: (id: string) => StayHotel | undefined, year: number | 'all', keyOf: (brand: string) => string = (b) => b.trim().toLowerCase()): HotelPassportStats {
   const stays = all.filter((s) => hotelOf(s.hotelId) && (year === 'all' || (Number(s.from.slice(0, 4)) <= year && Number(s.to.slice(0, 4)) >= year)));
   // every night counted once, however many hotels a trip had
   const nights = new Set<number>();
@@ -45,12 +46,17 @@ export function hotelPassport(all: Stay[], hotelOf: (id: string) => StayHotel | 
   for (const s of stays) for (let d = day(s.from); d < day(s.to); d++) if (d >= lo && d <= hi) nights.add(d);
   const times = new Map<string, number>();
   for (const s of stays) times.set(s.hotelId, (times.get(s.hotelId) ?? 0) + 1);
-  const brands = new Map<string, number>();
+  const brands = new Map<string, { brand: string; n: number }>();
   const countries = new Map<string, number>();
   let best: HotelPassportStats['best'] = null;
   for (const [id, n] of times) {
     const h = hotelOf(id)!;
-    if (h.brand && !/^(independent|boutique)/i.test(h.brand)) brands.set(h.brand, (brands.get(h.brand) ?? 0) + n);
+    if (h.brand && !/^(independent|boutique)/i.test(h.brand)) {
+      const k = keyOf(h.brand);
+      const was = brands.get(k);
+      // the shortest spelling is the brand's own name
+      brands.set(k, { brand: was && was.brand.length <= h.brand.length ? was.brand : h.brand, n: (was?.n ?? 0) + n });
+    }
     if (h.iso) countries.set(h.iso, (countries.get(h.iso) ?? 0) + n);
     if (h.score && h.score > (best?.score ?? 0)) best = { id, score: h.score };
   }
@@ -61,7 +67,7 @@ export function hotelPassport(all: Stay[], hotelOf: (id: string) => StayHotel | 
     hotels: times.size,
     nights: nights.size,
     countries: order(countries).map(([c]) => c),
-    brands: order(brands).map(([brand, n]) => ({ brand, n })),
+    brands: [...brands.values()].sort((a, b) => b.n - a.n || a.brand.localeCompare(b.brand)),
     again: top && top[1] > 1 ? { id: top[0], n: top[1] } : null,
     best,
   };

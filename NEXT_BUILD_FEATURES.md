@@ -1,13 +1,13 @@
 # StayOdds: every feature waiting for the next build
 
-Made by `scripts/features-list.py` on 26 Dec 2026, 01:06 UTC from `scripts/verify-next-build.py`.
+Made by `scripts/features-list.py` on 26 Dec 2026, 01:20 UTC from `scripts/verify-next-build.py`.
 ✓ = the code is in this repo (checked now). Nothing here is built until Oliver says go; run the check before any build.
 Already built? = checked against the code of the latest builds (iPhone 1.3.9 on the App Store, Android 1.3.9 (20) in closed testing, both from 17f8b2f). Items marked ✓ there are in people's hands already and must not be redone; only **new** items (and any ✗) are for the next build.
 Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.md under the same number.
 
-**240 of 240 ready**
+**242 of 242 ready**
 
-## For the next build (107)
+## For the next build (109)
 
 - **N136** ✓ code written · iPhone: Live Activity header with no flight number saved shows just the route ("KEF → LHR"), not "· KEF → LHR" (Oliver 13 Dec, BA803 home from Reykjavik)
 - **N137** ✓ code written · iPhone: Live Activity push-to-start (iOS 17.2+): the flight card appears on the Lock Screen by itself on the travel day without opening StayOdds, like Flighty. The app sends its pushToStartToken to Supabase (live-activity-push stores it per device); a scheduled run sends an ActivityKit "start" push about 12 h before departure (and a fresh one for the second half of flights over Apple's 8 h limit), then the normal update pushes take over. Oliver 13 Dec: next build, not urgent
@@ -116,6 +116,8 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 - **N240** ✓ code written · Android: New main icon: the key with a small navy plane (hotels and flights), and on iPhone the navy one in dark mode; plus Midnight, Coral plane, Original, Sunset, Morning and Blue sky to pick in Settings (Oliver 26 Dec). Build as 1.7.4 or later: the picker offers them from that version
 - **N241** ✓ code written · Both: Mount Fuji icon with a pink dawn sky, so the snowy top stands out (Oliver 26 Dec), and the whole Maldives seaplane on round Android icons
 - **N242** ✓ code written · Both: The logo with the plane everywhere the app shows its own icon: opening screen, top of Home, trip recap, Lock Screen flight card (Oliver 26 Dec: the default still had no plane)
+- **N243** ✓ code written · Both: Loading screen: the pale key with its plane, bigger, on the dark screen; the white logo (widgets, watch, App Clip) and the iMessage icons have the plane too (Oliver 26 Dec)
+- **N244** ✓ code written · Both: Hotel passport: every spelling of a brand counts as one (Oliver 26 Dec: EDITION was listed twice)
 
 ## Every item, with what is already built
 
@@ -361,6 +363,8 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N240 | New main icon: the key with a small navy plane (hotels and flights), and on iPhone the navy one in dark mode; plus Midnight, Coral plane, Original, Sunset, Morning and Blue sky to pick in Settings (Oliver 26 Dec). Build as 1.7.4 or later: the picker offers them from that version | Android | ✓ | **new for Android** |
 | N241 | Mount Fuji icon with a pink dawn sky, so the snowy top stands out (Oliver 26 Dec), and the whole Maldives seaplane on round Android icons | Both | ✓ | **new** |
 | N242 | The logo with the plane everywhere the app shows its own icon: opening screen, top of Home, trip recap, Lock Screen flight card (Oliver 26 Dec: the default still had no plane) | Both | ✓ | **new** |
+| N243 | Loading screen: the pale key with its plane, bigger, on the dark screen; the white logo (widgets, watch, App Clip) and the iMessage icons have the plane too (Oliver 26 Dec) | Both | ✓ | **new** |
+| N244 | Hotel passport: every spelling of a brand counts as one (Oliver 26 Dec: EDITION was listed twice) | Both | ✓ | **new** |
 
 ## Already on phones by update (switch fully on with the build where noted)
 

@@ -1,6 +1,6 @@
 StayOdds needs no account or sign-in. Everything works straight away.
 
-New in 1.7.5
+New in 1.7.6
 - Flights: on Home, tap the flight board, or open Trips and add a flight. An example trip with a demo flight (London to Bangkok) is there on first launch, so the flight screens can be seen without booking anything.
 - Flight Passport: Flights, then the Passport tab. It shows past flights on a globe with totals. Past flights can be brought in from a file exported by another app (Passport, "Bring your past flights"). This is optional.
 - Past trips from your photos (Passport tab) is optional and asks for photo access first. It reads only the date and place of photos, on the device. No photo is uploaded.

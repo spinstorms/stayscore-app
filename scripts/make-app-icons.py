@@ -698,6 +698,7 @@ def main():
 
     if not only or 'main' in only:
         write_main()
+        write_marks()
 
 
 def write_main():
@@ -724,6 +725,53 @@ def write_main():
     mono.save(img / 'android-main-monochrome.png', optimize=True)
     for layer, to in (('fg', 'foreground'), ('bg', 'background')):
         Image.open(OUT / f'main-{layer}.png').save(img / f'android-main-{to}.png', optimize=True)
+
+
+def mark(body, coin, c):
+    """the key and its plane on nothing, cut to its edges"""
+    m = small_plane(key(body, coin), c)
+    return m.crop(m.getbbox())
+
+
+def write_marks():
+    """every other built-in place with the logo (Oliver 26 Dec 2026: the plane was missing on the loading screen): the
+    loading screen, the white logo (widgets, watch, App Clip), the iMessage icons and the website's tab icon"""
+    img = ROOT / 'assets' / 'images'
+    # loading screen on #0B1720: the dark mode colours. Android cuts it to a circle, so all of it stays inside one
+    m = mark(PALE, CORAL, PALE)
+    r = N * 0.92 / math.hypot(*m.size)
+    m = m.resize((round(m.width * r), round(m.height * r)), Image.LANCZOS)
+    s = Image.new('RGBA', (N, N), (0, 0, 0, 0))
+    s.alpha_composite(m, ((N - m.width) // 2, (N - m.height) // 2))
+    s.save(img / 'splash-icon.png', optimize=True)
+    # the white logo keeps its thin cream edge
+    q = 1024
+    w = Image.new('RGBA', (q, q), (0, 0, 0, 0))
+    d = ImageDraw.Draw(w)
+    d.rounded_rectangle([0, 0, q - 1, q - 1], 230, fill=hexc('#E9DFCB') + (255,))
+    d.rounded_rectangle([9, 9, q - 10, q - 10], 222, fill=(255, 255, 255, 255))
+    w.alpha_composite(small_plane(key(NAVY, CORAL), NAVY).resize((q, q), Image.LANCZOS))
+    w.resize((256, 256), Image.LANCZOS).save(img / 'stayodds-logo-white.png', optimize=True)
+    main_ = Image.open(img / 'icon-main.png').convert('RGBA')
+    cut = Image.new('L', (N, N), 0)
+    ImageDraw.Draw(cut).rounded_rectangle([0, 0, N - 1, N - 1], round(N * 0.225), fill=255)
+    main_.putalpha(cut)
+    for name in ('stayodds-logo', 'favicon'):
+        main_.resize((192, 192), Image.LANCZOS).save(img / f'{name}.png', optimize=True)
+    # iMessage: square ones are the main icon, the wide ones the same key and plane on a wide cream card
+    im_dir = ROOT / 'targets' / 'messages' / 'Assets.xcassets' / 'iMessage App Icon.stickersiconset'
+    mk = mark(NAVY, CORAL, NAVY)
+    for f in sorted(im_dir.glob('icon-*.png')):
+        fw, fh = Image.open(f).size
+        if fw == fh:
+            o = Image.open(img / 'icon-main.png').convert('RGB').resize((fw, fh), Image.LANCZOS)
+        else:
+            o = CREAM().convert('RGBA').resize((fw * 4, fh * 4), Image.LANCZOS)
+            h = round(fh * 4 * 0.78)
+            k = mk.resize((round(mk.width * h / mk.height), h), Image.LANCZOS)
+            o.alpha_composite(k, ((o.width - k.width) // 2, (o.height - k.height) // 2))
+            o = o.convert('RGB').resize((fw, fh), Image.LANCZOS)
+        o.save(f, optimize=True)
 
 
 if __name__ == '__main__':

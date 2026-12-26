@@ -2,7 +2,7 @@
   "expo": {
     "name": "StayOdds",
     "slug": "stayodds",
-    "version": "1.7.5",
+    "version": "1.7.6",
     "orientation": "default",
     "icon": "./assets/images/icon-main.png",
     "scheme": "stayodds",
@@ -157,6 +157,7 @@
         "expo-splash-screen",
         {
           "image": "./assets/images/splash-icon.png",
+          "imageWidth": 170,
           "resizeMode": "contain",
           "backgroundColor": "#0B1720"
         }

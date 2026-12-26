@@ -35,3 +35,12 @@ test('going back counts twice; a year only counts its own nights', () => {
 test('bad dates are left out', () => {
   assert.deepEqual(joinStays([s('a', '', ''), s('a', '2025-02-05', '2025-02-01')]), []);
 });
+
+test('two spellings of one brand are one line', () => {
+  const h: Record<string, { id: string; brand: string }> = { x: { id: 'x', brand: 'Marriott / EDITION' }, y: { id: 'y', brand: 'EDITION' } };
+  const two = [
+    { hotelId: 'x', from: '2026-01-01', to: '2026-01-03', trip: '1' },
+    { hotelId: 'y', from: '2026-02-01', to: '2026-02-03', trip: '2' },
+  ];
+  assert.deepEqual(hotelPassport(two, (id) => h[id], 2026, (b) => b.toLowerCase().split('/').pop()!.trim()).brands, [{ brand: 'EDITION', n: 2 }]);
+});

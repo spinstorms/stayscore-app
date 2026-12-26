@@ -19,7 +19,7 @@ import { useStayOdds } from '../../lib/store';
 import { Ionicons } from '../../lib/SystemIcon';
 import { Text } from '../../lib/TText';
 import type { Hotel } from '../../lib/types';
-import { brandLogoSource } from '../../lib/widgetSync';
+import { brandKey, brandLogoSource } from '../../lib/widgetSync';
 import { BrandPlate } from '../BrandPlate';
 import { GlowCard, useFS } from '../FlightsScreen';
 import { Image } from '../SafeImage';
@@ -62,9 +62,9 @@ export function HotelPassport({ year }: { year: number | 'all' }) {
   const byId = useMemo(() => new Map(hotels.map((h) => [h.id, h])), [hotels]);
   const { st, shown } = useMemo(() => {
     const of = (id: string) => { const h = byId.get(id); return h ? { id, brand: h.brand, iso: isoForCountry(h.country), score: score(h) } : undefined; };
-    const inYear = hotelPassport(stays, of, year);
+    const inYear = hotelPassport(stays, of, year, brandKey);
     // no hotels that year: all of them, so your card never hides behind the year you happen to be looking at
-    return inYear.hotels || year === 'all' ? { st: inYear, shown: year } : { st: hotelPassport(stays, of, 'all'), shown: 'all' as const };
+    return inYear.hotels || year === 'all' ? { st: inYear, shown: year } : { st: hotelPassport(stays, of, 'all', brandKey), shown: 'all' as const };
   }, [stays, byId, year]);
   if (!st.hotels) return null;
   const pics = [...new Set(st.stays.map((x) => x.hotelId))].map((id) => byId.get(id)!).sort((a, b) => score(b) - score(a)).slice(0, 3);
@@ -134,7 +134,7 @@ function HotelPassportSheet({ stays, first, byId, onClose }: { stays: Stay[]; fi
   const [more, setMore] = useState(false);
   const known = useMemo(() => stays.filter((x) => byId.has(x.hotelId)), [stays, byId]);
   const years = useMemo(() => [...new Set(known.map((x) => Number(x.from.slice(0, 4))))].sort((a, b) => b - a), [known]);
-  const st = useMemo(() => hotelPassport(known, (id) => { const h = byId.get(id)!; return { id, brand: h.brand, iso: isoForCountry(h.country), score: score(h) }; }, year), [known, byId, year]);
+  const st = useMemo(() => hotelPassport(known, (id) => { const h = byId.get(id)!; return { id, brand: h.brand, iso: isoForCountry(h.country), score: score(h) }; }, year, brandKey), [known, byId, year]);
   const open = (h: Hotel) => { lightImpact(); onClose(); router.push({ pathname: '/hotel/[id]', params: { id: h.id } } as never); };
   const best = st.best ? byId.get(st.best.id)! : byId.get(st.stays[0]?.hotelId);
   const again = st.again ? byId.get(st.again.id) : null;
