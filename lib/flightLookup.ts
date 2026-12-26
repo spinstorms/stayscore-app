@@ -1,3 +1,4 @@
+import { MAIN_AIRLINE } from './airlineMain';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { registerAirport } from './airports';
 
@@ -68,8 +69,11 @@ export async function lookupFlightRoute(text?: string | null): Promise<FlightRou
     // short numbers (QF1, EK4) are only known the airline's long way: QFA1, UAE4 (Oliver, 26 Dec 2026: QF1 wasn't found)
     if (!res.ok) {
       const code = flight.slice(0, 2);
-      const list = await ask(`airline/${code}`).then((r) => (r.ok ? r.json() : null)).then((r) => (Array.isArray(r?.response) ? (r.response as { iata?: string; icao?: string }[]) : []));
-      const icao = list.find((x) => x.iata === code && x.icao)?.icao;
+      let icao: string | undefined = MAIN_AIRLINE[code];
+      if (!icao) {
+        const list = await ask(`airline/${code}`).then((r) => (r.ok ? r.json() : null)).then((r) => (Array.isArray(r?.response) ? (r.response as { iata?: string; icao?: string }[]) : []));
+        icao = list.find((x) => x.iata === code && x.icao)?.icao;
+      }
       if (icao) res = await ask(`callsign/${icao}${flight.slice(2)}`);
     }
     clearTimeout(timer);
