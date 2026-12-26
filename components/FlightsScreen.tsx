@@ -178,7 +178,8 @@ export async function loadAllFlights(homeZone: string): Promise<FlightItem[]> {
   for (const [tripId, m] of Object.entries(meta)) {
     // a deleted trip's plan can stay behind in storage: its flights are gone with the trip (17 Dec: a deleted trip's
     // BA 612 still showed in Flights)
-    if (haveNames && !names[tripId] && tripId !== 'trip_showcase_asia_maldives') continue;
+    // the example trip's only while that trip is shown (it is off until somebody asks for it, 26 Dec 2026)
+    if ((haveNames || tripId === 'trip_showcase_asia_maldives') && !names[tripId]) continue;
     const legs: TransportLeg[] = [
       ...allTripLegs(m),
     ];
@@ -2829,8 +2830,9 @@ export default function FlightsScreen({ openHotels, openCarrier, openDate, openT
       <PassportGlobe flights={yearList} dark={p.dark} edge covered={covered} beside={!IOS && wide ? rightX : 0} />
     ) : hero && heroA && heroB && !WEB ? (
       <FlightCardMap from={heroA} to={heroB} codes={hero ? [hero.leg.fromCode || '', hero.leg.toCode || ''] : undefined} dark={!!p.dark} width={winW} height={mapH} progress={heroProgress} plane={heroPos ? { lat: heroPos.lat, lng: heroPos.lng, name: (hero?.leg.carrier || '').toUpperCase() } : null} color={heroColor} box={box} open={wide ? (IOS ? cardOpen : true) : false} fly={fly} north={north} flyLift={wide ? 0 : flyLift} flyZoomMin={wide ? 0 : 3.6} bleed={bleed} />
-    ) : !hero && !WEB && mine.length ? (
-      // no flight to show yet (an empty Family tab): your own globe, never a black screen
+    ) : !hero && !WEB && flights ? (
+      // no flight to show yet (an empty Family tab, or nobody's flights at all on a new phone): your own globe, never a
+      // black screen
       <PassportGlobe flights={mine} dark={p.dark} edge covered={covered} beside={!IOS && wide ? rightX : 0} />
     ) : null;
 

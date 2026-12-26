@@ -144,7 +144,8 @@ export default function BrandsScreen() {
       <Stack.Screen
         options={{
           title: t('Luxury Brands'),
-          headerBackVisible: true,
+          // no headerBackVisible here: at night app/_layout.tsx draws the round Back instead of the phone's own, and forcing
+          // this one on as well gave two back arrows (Oliver, 26 Dec 2026)
           headerStyle: { backgroundColor: pageBg },
           headerTintColor: '#E8501A',
           headerTitleStyle: { fontWeight: '800', color: ink },

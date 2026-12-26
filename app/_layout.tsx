@@ -11,7 +11,7 @@ import { BRAND } from '../lib/brand';
 import { startShareWatcher } from '../lib/bookingImportNative';
 import { useQuickActions } from '../lib/quickActions';
 import { watchPendingShares } from '../lib/pendingShare';
-import { scheduleDemoLiveOnce } from '../lib/demoTrip';
+import { tidyDemoLive } from '../lib/demoTrip';
 import { UpdateReadyBanner } from '../components/UpdateReadyBanner';
 import TentFlightView from '../components/TentFlightView';
 import { useLanguage, t } from '../lib/i18n';
@@ -131,7 +131,7 @@ function RootStack() {
     // Share › StayOdds on iPhone (share extension): a hotel page or map pin opens a search for that hotel
     const stopPending = watchPendingShares(search);
     // once per install: a demo flight Live Activity (iOS) or countdown notification (Android), labelled DEMO
-    scheduleDemoLiveOnce();
+    tidyDemoLive();
     // a real flight in the next 12 hours goes on the Lock Screen by itself (Oliver 11 Dec, BA800)
     const stopFlightLive = watchFlightLive();
     return () => {

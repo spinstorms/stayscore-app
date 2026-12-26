@@ -17,7 +17,7 @@ import { dkTone } from '../lib/appearance';
  * Demo controls, so anyone can see how StayOdds works and tidy it away again:
  * - Demo trip (Grand Asia & Maldives, with its demo flights): hide it, or bring it back
  * - Demo flight: play it on the Lock Screen / Dynamic Island (iPhone) or as a live notification (Android), or stop it
- * New installs start with both (the trip is added once, the flight plays once). Hiding never touches your own trips.
+ * Both are off until somebody asks for them (Oliver, 26 Dec 2026: "Is that my trip?"). Hiding never touches your own trips.
  */
 export function DemoControls({ compact = false, onBeforeBoard }: { compact?: boolean; onBeforeBoard?: () => void }) {
   // the board is drawn at the app root, under any open Modal (the My trips sheet): close the sheet first, then open it

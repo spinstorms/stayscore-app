@@ -152,7 +152,7 @@ export async function buildFlightBoard(
   } catch {}
   for (const [tripId, m] of Object.entries(meta)) {
     if (onlyTrip && tripId !== onlyTrip) continue;
-    if (liveTrips && !liveTrips.has(tripId)) continue;
+    if (liveTrips ? !liveTrips.has(tripId) : tripId === 'trip_showcase_asia_maldives') continue;
     const order = m?.order || [];
     const legs: { leg?: TransportLeg; hotelId?: string; fromId?: string }[] = [
       // each flight of a journey (connections too): the hotel on the one that lands there, the stay left on the first

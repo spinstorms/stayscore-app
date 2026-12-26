@@ -911,3 +911,4 @@ Hotel pages: the look at the entrance (Look Around, Street View) is now the firs
 2026-12-26T22:22:46Z Settings: Check my flights asks for a flight's times, gate and delay again when something looks wrong
 2026-12-26T22:34:06Z Search flights by city for free; the trip editor no longer spends paid lookups by itself
 2026-12-26T22:46:08Z A gate change in the last 45 minutes shows before departure
+2026-12-26T23:14:10Z One Back arrow and working Deals button on Holiday Dates; the example trip and demo flight only when asked for

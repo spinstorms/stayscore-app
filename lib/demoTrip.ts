@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState, Platform } from 'react-native';
 import type { TransportLeg, TripPlanMeta } from './tripExport';
 import { legPairKey } from './tripExport';
+import { planChanged } from './exampleOwn';
 import { tidyAllLegSlots } from './legSlots';
 import { cacheWidgetPhoto, endAndroidLiveFlightNotification, endTripLiveActivity, liveActivityRunningNow, startAndroidLiveFlightNotification, startTripLiveActivity, updateLiveActivityState } from './widgetSync';
 import { regionalPhotoUrl } from './regionalPhotos';
@@ -35,6 +36,9 @@ export const SHOWCASE_DEMO_META: TripPlanMeta = {
 export function isDemoLeg(l?: TransportLeg | null): boolean {
   return Boolean(l?.notes && l.notes === DEMO);
 }
+
+/** True when somebody made the example trip's plan their own: it is never put away for them (lib/exampleOwn.ts). */
+export const examplePlanChanged = (plan?: Partial<TripPlanMeta> | null): boolean => planChanged(plan, SHOWCASE_DEMO_META, DEMO);
 
 /**
  * Adds the example flights to the example trip once, without touching anything the person changed:
@@ -74,7 +78,7 @@ export function readTripMeta(raw: string | null): Record<string, TripPlanMeta> {
   return tidyAllLegSlots(withShowcaseDemo(m) ?? m);
 }
 
-// ---- Demo Live Activity: shown once, so people can see it working; clearly labelled DEMO and easy to end ----
+// ---- Demo Live Activity: played when somebody asks for it; clearly labelled DEMO and easy to end ----
 
 const DEMO_LIVE_KEY = 'stayodds_demo_live_v1';
 const DEMO_LIVE_UNTIL_KEY = 'stayodds_demo_live_until_v1';
@@ -85,19 +89,12 @@ const DEMO_MINUTES = 90;
 /** TG917's own flight time (11h 25m), the length of every demo stage's flight */
 const DEMO_FLIGHT_MINUTES = 685;
 
-/** Start the demo once per install, ~10 seconds into the first session, so it is waiting at the top when the app closes. */
-export function scheduleDemoLiveOnce(): void {
-  // every launch: a demo card whose demo is over goes (QA 12 Dec 2026: a stale TG917 card stayed on the Lock Screen)
+/**
+ * Every launch: a demo card whose demo is over goes (QA 12 Dec 2026: a stale TG917 card stayed on the Lock Screen). The
+ * demo flight no longer starts by itself 10 seconds into a new install (Oliver, 26 Dec 2026): only Play starts it.
+ */
+export function tidyDemoLive(): void {
   void endStaleDemoLive();
-  AsyncStorage.getItem(DEMO_LIVE_KEY)
-    .then((done) => {
-      if (done) return;
-      setTimeout(() => {
-        if (AppState.currentState !== 'active') return; // Apple only allows starting one while the app is open
-        void startDemoLive();
-      }, 10000);
-    })
-    .catch(() => undefined);
 }
 
 export async function startDemoLive(): Promise<boolean> {

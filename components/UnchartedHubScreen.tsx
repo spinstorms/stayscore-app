@@ -40,6 +40,9 @@ export function UnchartedHubScreen({ initialSection }: { initialSection: HubSect
     holidays: safeInitial === 'holidays',
   });
   const [paneW, setPaneW] = useState(0);
+  // where the pager starts: set with its width only (it followed every change of section, and fought the slide)
+  const [startAt, setStartAt] = useState({ x: 0, y: 0 });
+  const swiping = useRef(false);
   const { isDark } = useThemeColors();
   const { horizontalPadding, isSplitScreen, width } = useAdaptiveLayout();
   const sidePadding = useSideInsetStyle();
@@ -89,6 +92,7 @@ export function UnchartedHubScreen({ initialSection }: { initialSection: HubSect
     const w = Math.round(e.nativeEvent.layout.width);
     if (w > 0 && w !== paneW) {
       setPaneW(w);
+      setStartAt({ x: index * w, y: 0 });
       scrollX.value = index * w;
       requestAnimationFrame(() => pagerRef.current?.scrollTo({ x: index * w, animated: false }));
     }
@@ -98,9 +102,12 @@ export function UnchartedHubScreen({ initialSection }: { initialSection: HubSect
     scrollX.value = e.contentOffset.x;
   });
 
-  // a swipe settles on a section: make it the active one (header title, toolbar, colours)
+  // a swipe settles on a section: make it the active one (header title, toolbar, colours). Only a finger's swipe of the
+  // pager itself: the rows inside the pages report their own stops here too, and "stopped at 0" turned a tap on Deals
+  // into Watch (Oliver, 26 Dec 2026)
   const onMomentumEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    if (paneW <= 0) return;
+    if (paneW <= 0 || !swiping.current || Math.round(e.nativeEvent.contentSize.width) < paneW * ORDER.length - 2) return;
+    swiping.current = false;
     const i = Math.round(e.nativeEvent.contentOffset.x / paneW);
     const next = ORDER[Math.min(ORDER.length - 1, Math.max(0, i))];
     if (next !== active) {
@@ -121,7 +128,8 @@ export function UnchartedHubScreen({ initialSection }: { initialSection: HubSect
       <Stack.Screen
         options={{
           title: t(TITLES[active]),
-          headerBackVisible: true,
+          // no headerBackVisible here: at night app/_layout.tsx draws the round Back instead of the phone's own, and forcing
+          // this one on as well gave two back arrows (Oliver, 26 Dec 2026)
           headerShadowVisible: false,
           headerStyle: { backgroundColor: pageBg },
           headerTintColor: headerInk,
@@ -168,7 +176,8 @@ export function UnchartedHubScreen({ initialSection }: { initialSection: HubSect
           scrollEventThrottle={16}
           onScroll={onScroll}
           onMomentumScrollEnd={onMomentumEnd}
-          contentOffset={{ x: index * paneW, y: 0 }}
+          contentOffset={startAt}
+          onScrollBeginDrag={() => { swiping.current = true; }}
           style={styles.track}
         >
           <View style={[styles.pane, { width: paneW }]}>

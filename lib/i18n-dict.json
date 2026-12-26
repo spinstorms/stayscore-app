@@ -62450,5 +62450,18 @@
   "fa": "دیدن همه پروازهای آن روز با ساعت",
   "zh-Hans": "查看当天所有航班及时间",
   "ko": "그날의 모든 항공편을 시간과 함께 보기"
+ },
+ "See how a trip looks": {
+  "es": "Mira cómo queda un viaje",
+  "pt-BR": "Veja como fica uma viagem",
+  "fr": "Voir à quoi ressemble un voyage",
+  "de": "So sieht eine Reise aus",
+  "it": "Guarda com'è un viaggio",
+  "ar": "شاهد كيف تبدو الرحلة",
+  "ja": "旅行の例を見る",
+  "id": "Lihat contoh perjalanan",
+  "fa": "ببینید یک سفر چگونه است",
+  "zh-Hans": "看看行程示例",
+  "ko": "여행 예시 보기"
  }
 }

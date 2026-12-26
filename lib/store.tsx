@@ -7,12 +7,13 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { checkForNewerData, fetchStayOddsData, loadBundledSnapshot, loadCachedDataWithMeta, onBackgroundRefresh } from './api';
 import { AppState } from 'react-native';
 import { lightImpact } from './haptics';
+import { examplePlanChanged } from './demoTrip';
 import type { AffiliateDeal, Hotel, VideoItem } from './types';
 import { syncWidgetsAndWatch } from './widgetSync';
 
 const SHORTLIST_STORAGE_KEY = 'stayodds_shortlist_v1';
 export const SHOWCASE_TRIP_ID = 'trip_showcase_asia_maldives';
-/** The example trip shown to new users; it can be hidden and brought back from My trips. */
+/** The example trip, only for people who ask to see one (My trips, Settings); it can be hidden again. */
 function makeShowcaseTrip(): TripCollection {
   return {
     id: SHOWCASE_TRIP_ID,
@@ -172,9 +173,10 @@ export function StayOddsProvider({ children }: { children: React.ReactNode }) {
 
     Promise.all([
       AsyncStorage.getItem(COLLECTIONS_STORAGE_KEY),
-      AsyncStorage.getItem('stayodds_showcase_trip_seeded_v2'),
+      AsyncStorage.getItem('stayodds_example_off_v1'),
+      AsyncStorage.getItem('stayodds_trip_plan_meta_v2'),
     ])
-      .then(([raw, seeded]) => {
+      .then(([raw, exampleOff, plans]) => {
         let valid: TripCollection[] = [];
         if (raw) {
           const parsed = JSON.parse(raw);
@@ -188,16 +190,22 @@ export function StayOddsProvider({ children }: { children: React.ReactNode }) {
             );
           }
         }
-        const hasPopulatedTrip = valid.some((c) => c.hotelIds.length > 0);
-        const shouldSeedShowcase =
-          // once only: if someone deletes the example trip it stays deleted
-          !seeded &&
-          !valid.some((c) => c.id === 'trip_showcase_asia_maldives');
-        if (shouldSeedShowcase) {
-          const showcase = makeShowcaseTrip();
-          valid = hasPopulatedTrip ? [...valid, showcase] : [showcase, ...valid];
-          AsyncStorage.setItem(COLLECTIONS_STORAGE_KEY, JSON.stringify(valid)).catch(() => {});
-          AsyncStorage.setItem('stayodds_showcase_trip_seeded_v2', '1').catch(() => {});
+        // The example trip is only there for people who ask for it (two people asked "is that my trip?"; Oliver, 26 Dec
+        // 2026). It used to be added for everyone: put away once where nobody has changed its hotels, name or plan. Its
+        // plan stays saved, so "Show" (My trips, Settings) brings it back as it was.
+        if (!exampleOff) {
+          const plain = makeShowcaseTrip();
+          // somebody may have made it their own (dates, nights, a flight of theirs): then it stays
+          let own = false;
+          try {
+            own = examplePlanChanged(JSON.parse(plans || '{}')?.[SHOWCASE_TRIP_ID]);
+          } catch {}
+          const kept = valid.filter((c) => c.id !== SHOWCASE_TRIP_ID || own || c.name !== plain.name || c.hotelIds.join() !== plain.hotelIds.join());
+          if (kept.length !== valid.length) {
+            valid = kept;
+            AsyncStorage.setItem(COLLECTIONS_STORAGE_KEY, JSON.stringify(valid)).catch(() => {});
+          }
+          AsyncStorage.setItem('stayodds_example_off_v1', '1').catch(() => {});
         }
         setTripCollections(valid);
         collectionsRef.current = valid;

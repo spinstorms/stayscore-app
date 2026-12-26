@@ -63,7 +63,8 @@ export default function PassportGlobe({ flights, dark, height, edge, covered = 0
     const lat = pts.length ? (Math.atan2(z, Math.hypot(x, y)) * 180) / Math.PI : 20;
     const lng = pts.length ? (Math.atan2(y, x) * 180) / Math.PI : 20;
     // zoom out until the farthest airport fits: far-flung routes show the whole globe
-    let spread = 0;
+    // nobody's flights yet: the whole globe
+    let spread = pts.length ? 0 : 180;
     for (const p of pts) {
       const c = Math.sin(lat * R) * Math.sin(p.lat * R) + Math.cos(lat * R) * Math.cos(p.lat * R) * Math.cos((p.lng - lng) * R);
       spread = Math.max(spread, Math.acos(Math.max(-1, Math.min(1, c))) / R);
@@ -146,7 +147,8 @@ export default function PassportGlobe({ flights, dark, height, edge, covered = 0
     .filter((c) => tagIcons[`pp:fl:${c.iso}`])
     .map((c) => { const ic = tagIcons[`pp:fl:${c.iso}`]; return { id: `pp:fl:${c.iso}`, coordinates: { latitude: c.lat, longitude: c.lng }, title: countryName(c.iso), icon: ic.ref, anchor: ic.anchor }; });
   const style = [styles.wrap, edge ? { flex: 1, borderRadius: 0 } : height ? { height } : { flex: 1 }];
-  if (!airports.length) {
+  // filling a screen, the globe itself shows with no flights on it (it was a plain beige box on a new phone, 26 Dec 2026)
+  if (!airports.length && !edge) {
     return (
       <View style={[style, { alignItems: 'center', justifyContent: 'center', backgroundColor: dark ? '#0B0F14' : '#E9E2D8' }]}>
         <Text style={{ color: dark ? '#FFFFFF' : '#1B1A17', fontWeight: '800' }}>Your flights show here on the globe</Text>

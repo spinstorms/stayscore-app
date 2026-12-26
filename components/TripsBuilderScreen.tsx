@@ -2149,7 +2149,8 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     activeTrip ? (
       <TripLine
         name={activeTrip.name}
-        meta={tripMetaLine}
+        // always says so: "Is that my trip?" (Oliver's friend, 26 Dec 2026)
+        meta={activeTrip.id === SHOWCASE_TRIP_ID ? `${t('Demo trip')} · ${tripMetaLine}` : tripMetaLine}
         odds={avgOdds}
         total={totalLine}
         totalNote={estimatedTotalLocal != null ? 'price' : 'note'}
@@ -3024,6 +3025,16 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                     </Text>
                   </Pressable>
                 ) : null}
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => {
+                    lightImpact();
+                    showExampleTrip();
+                  }}
+                  style={[styles.secondaryCta, { backgroundColor: sc.pillBg, borderColor: sc.cardBorder }]}
+                >
+                  <Text style={[styles.secondaryCtaText, { color: sc.ink }]}>See how a trip looks</Text>
+                </Pressable>
               </View>
 
               <Text style={[styles.starterHeading, { color: sc.deep }]}>1-TAP STARTER ROUTES</Text>
