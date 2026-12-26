@@ -1023,14 +1023,15 @@ function CompareScreen() {
           );
         })() : null}
 
-        {priceHotels.length > 1 ? <ComparePriceYear hotels={priceHotels} sc={sc} isDark={isDark} style={{ marginHorizontal: horizontalPadding, marginBottom: 14 }} /> : null}
-
         <View style={{ paddingHorizontal: horizontalPadding, marginBottom: 14 }}>
-          {/* where they are, and which is closest to what (Oliver 24 Dec 2026) */}
+          {/* where they are, and which is closest to what (Oliver 24 Dec 2026). Above the
+              prices: the map catches the eye first (Oliver 26 Dec) */}
           {mapHotels.length > 1 ? <CompareMapCard hotels={mapHotels} onOpenChange={setMapOpen} /> : null}
 
           {neighboursUsed === false ? <NeighboursButton onPress={openNeighbours} style={{ marginTop: 14 }} /> : null}
         </View>
+
+        {priceHotels.length > 1 ? <ComparePriceYear hotels={priceHotels} sc={sc} isDark={isDark} style={{ marginHorizontal: horizontalPadding, marginBottom: 14 }} /> : null}
 
         {hotelA && hotelB ? (
           <View style={{ marginHorizontal: horizontalPadding }}>

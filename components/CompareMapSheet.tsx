@@ -87,7 +87,7 @@ export function CompareMapCard({ hotels, onOpenChange }: { hotels: Hotel[]; onOp
     <>
       <PressableBounce
         scaleTo={0.98}
-        wrapStyle={{ marginTop: 12 }}
+        wrapStyle={{ marginTop: 0 }}
         accessibilityRole="button"
         accessibilityLabel={t('See these hotels on the map')}
         onPress={() => { lightImpact(); setOpen(true); }}
