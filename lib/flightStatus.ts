@@ -232,14 +232,14 @@ async function fetchLiveFlightRaw(carrier: string | undefined, date: string | un
   const window: Entry['window'] = inE ? 'E' : inM ? 'M' : toGo > 2 * HOUR ? 'A' : toGo > 90 * MIN ? 'B' : toGo > 45 * MIN ? 'C' : toGo > 0 ? 'G' : toGo > -15 * MIN ? 'H' : 'D';
   const order = { A: 0, B: 1, C: 2, G: 3, H: 4, D: 5, M: 6, E: 7 } as const;
   const hit = cache[key];
-  // last 45 min with no gate yet: ask again every 10 min (the server looks again every 15), not once (Oliver 18 Dec,
+  // last 45 min: ask again every 10 min, also when the gate is known (it can change; the server decides when a real look is
+  // worth it and everybody shares its answer; Oliver, 26 Dec 2026). With no gate yet the server looks every 15, not once (Oliver 18 Dec,
   // BA612 boarded showing "Gate TBC")
-  const gRetry = (window === 'G' && hit?.window === 'G' && !hit.data?.depart?.gate && Date.now() - hit.at >= 10 * MIN)
+  const gRetry = (window === 'G' && hit?.window === 'G' && Date.now() - hit.at >= 10 * MIN)
     // past the timetable departure and not taken off yet: ask every 10 min so a delay shows
     || ((window === 'H' || window === 'D') && !!hit && !hit.data?.depart?.runway && hit.data?.flightStatus !== 'active' && Date.now() - hit.at >= 10 * MIN)
     || (flying && !!hit && Date.now() - hit.at >= 10 * MIN);
   if (hit && !again && !gRetry && order[hit.window] >= order[window]) return hit.data;
-  if (hit && !again && window === 'G' && hit.data?.depart?.gate) return hit.data;
   if (!again && key in inflight) return inflight[key];
   inflight[key] = (async () => {
     try {
