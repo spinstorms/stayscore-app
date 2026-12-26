@@ -1,7 +1,7 @@
 import { registerHotelGeo } from './regionalPhotos';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { noteGoodMoment } from './nearby';
-import { noteLocalChange, startSync } from './sync';
+import { noteLocalChange, noteTripDeleted, startSync } from './sync';
 import { Image } from 'expo-image';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { checkForNewerData, fetchStayOddsData, loadBundledSnapshot, loadCachedDataWithMeta, onBackgroundRefresh } from './api';
@@ -414,6 +414,8 @@ export function StayOddsProvider({ children }: { children: React.ReactNode }) {
   const deleteTripCollection = useCallback(
     (collectionId: string) => {
       lightImpact();
+      // remembered, so sync can't bring it back (the example trip isn't synced)
+      if (collectionId !== SHOWCASE_TRIP_ID) noteTripDeleted(collectionId);
       setTripCollections((prev) => {
         const next = prev.filter((c) => c.id !== collectionId);
         persistCollections(next);

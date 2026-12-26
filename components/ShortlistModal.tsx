@@ -1,6 +1,6 @@
 import { Ionicons } from '../lib/SystemIcon';
-import React, { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import React, { Fragment, useState } from 'react';
+import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Modal } from './FadeModal';
 import { Text, TextInput } from '../lib/TText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8,6 +8,7 @@ import { lightImpact } from '../lib/haptics';
 import { getMonthShortName } from '../lib/insights';
 import { shareTripShortlist } from '../lib/shareShortlist';
 import { useStayOdds } from '../lib/store';
+import { usePastTrips } from '../lib/usePastTrips';
 import { Fonts, useThemeColors } from '../lib/theme';
 import { t } from '../lib/i18n';
 
@@ -45,6 +46,7 @@ export function ShortlistModal({ visible, hotelId, hotelName, onClose }: Shortli
     toggleHotelInCollection,
   } = useStayOdds();
 
+  const { ahead, past } = usePastTrips(tripCollections, visible);
   const [newTripName, setNewTripName] = useState('');
   const [newTripMonth, setNewTripMonth] = useState<number>(0);
   const [editingMonthId, setEditingMonthId] = useState<string | null>(null);
@@ -150,12 +152,13 @@ export function ShortlistModal({ visible, hotelId, hotelName, onClose }: Shortli
               <Text style={[styles.sectionLabel, { color: colors.inkMuted }]}>YOUR TRIPS</Text>
             ) : null}
 
-            {tripCollections.map((col) => {
+            {[...ahead, ...past].map((col) => {
               const inCol = hotelId ? col.hotelIds.includes(hotelId) : false;
               const isEditingMonth = editingMonthId === col.id;
               return (
+                <Fragment key={col.id}>
+                {col === past[0] ? <Text style={[styles.sectionLabel, { color: colors.inkMuted }]}>{t('Past trips').toLocaleUpperCase()}</Text> : null}
                 <View
-                  key={col.id}
                   style={[
                     styles.tripBlock,
                     {
@@ -237,7 +240,12 @@ export function ShortlistModal({ visible, hotelId, hotelName, onClose }: Shortli
                     ) : null}
 
                     <Pressable accessibilityRole="button"
-                      onPress={() => deleteTripCollection(col.id)}
+                      onPress={() =>
+                        Alert.alert(t('Delete trip?'), t('Remove “{name}” from your trips?', { name: col.name }), [
+                          { text: t('Cancel'), style: 'cancel' },
+                          { text: t('Delete'), style: 'destructive', onPress: () => deleteTripCollection(col.id) },
+                        ])
+                      }
                       hitSlop={6}
                       style={{ paddingLeft: 2 }}
                       accessibilityLabel={`Delete ${col.name}`}
@@ -284,6 +292,7 @@ export function ShortlistModal({ visible, hotelId, hotelName, onClose }: Shortli
                     </ScrollView>
                   ) : null}
                 </View>
+                </Fragment>
               );
             })}
 

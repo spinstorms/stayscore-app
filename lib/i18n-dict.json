@@ -60006,5 +60006,31 @@
   "fa": "{0} و {1} معمولاً تقریباً هم‌قیمت و ارزان‌تر از {2} هستند.",
   "zh-Hans": "{0}和{1}通常价格相近，且低于{2}。",
   "ko": "{0}와 {1}는 보통 비슷한 가격이며 {2}보다 저렴합니다."
+ },
+ "Past trips": {
+  "es": "Viajes pasados",
+  "pt-BR": "Viagens passadas",
+  "fr": "Voyages passés",
+  "de": "Vergangene Reisen",
+  "it": "Viaggi passati",
+  "ar": "الرحلات السابقة",
+  "ja": "過去の旅行",
+  "id": "Perjalanan sebelumnya",
+  "fa": "سفرهای گذشته",
+  "zh-Hans": "过往行程",
+  "ko": "지난 여행"
+ },
+ "It goes from all your devices. Anyone you share it with keeps their copy.": {
+  "es": "Se borra de todos tus dispositivos. Las personas con las que lo compartes conservan su copia.",
+  "pt-BR": "Sai de todos os seus dispositivos. Quem partilha a viagem consigo mantém a sua cópia.",
+  "fr": "Il disparaît de tous vos appareils. Les personnes avec qui vous le partagez gardent leur copie.",
+  "de": "Sie verschwindet von allen deinen Geräten. Wer sie mit dir teilt, behält seine Kopie.",
+  "it": "Sparisce da tutti i tuoi dispositivi. Chi lo condivide con te conserva la sua copia.",
+  "ar": "تُحذف من جميع أجهزتك. ويحتفظ كل من تشاركها معه بنسخته.",
+  "ja": "お使いのすべての端末から削除されます。共有相手の旅行はそのまま残ります。",
+  "id": "Perjalanan ini hilang dari semua perangkat Anda. Orang yang berbagi dengan Anda tetap menyimpan salinannya.",
+  "fa": "از همه دستگاه‌های شما حذف می‌شود. کسانی که آن را با شما به اشتراک دارند نسخه خود را نگه می‌دارند.",
+  "zh-Hans": "它会从您的所有设备上删除。与您共享的人仍保留他们的副本。",
+  "ko": "모든 기기에서 삭제됩니다. 함께 공유한 사람의 여행은 그대로 남습니다."
  }
 }

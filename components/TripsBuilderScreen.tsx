@@ -1,4 +1,5 @@
-import { noteLocalChange, onSyncedMeta } from '../lib/sync';
+import { isTripShared, noteLocalChange, onSyncedMeta } from '../lib/sync';
+import { isPastTrip, tripStart } from '../lib/pastTrips';
 import { countryFilter } from '../lib/countrySearch';
 import { SyncShareModal } from './SyncShareModal';
 import { SmoothShade } from './SmoothShade';
@@ -22,7 +23,7 @@ import { Modal as SheetModal } from './SheetModal';
 import { Text, TextInput } from '../lib/TText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { lightImpact } from '../lib/haptics';
-import { t } from '../lib/i18n';
+import { getLanguage, t } from '../lib/i18n';
 import { fmtRoadKm } from '../lib/units';
 import { getBestMonths, getMonthShortName, isBestInMonth } from '../lib/insights';
 import { useAdaptiveLayout, useAndroidBarSpace, useFoldablePosture, useRailInsets } from '../lib/layout';
@@ -452,28 +453,12 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   // the example trip always last
   const sortedTrips = useMemo(() => {
     const todayIso = new Date().toISOString().slice(0, 10);
-    // a trip with no start date set still has a date when its flight or a booking does (Iceland: only BA800 on 11 Dec
-    // was dated, so it sorted after Japan in Oct 2027; Oliver 10 Dec)
-    const startOf = (c: TripCollection) => {
-      const m = metaMap[c.id];
-      if (!m) return '';
-      if (m.startDate) return m.startDate;
-      const booked = Object.values(m.bookedCheckIn || {}).filter(Boolean).sort()[0];
-      const flown = m.arrivalLeg?.date && /^\d{4}-\d{2}-\d{2}$/.test(m.arrivalLeg.date) ? m.arrivalLeg.date : '';
-      return [booked, flown].filter(Boolean).sort()[0] || '';
-    };
-    const endOf = (c: TripCollection) => {
-      const m = metaMap[c.id];
-      const st = startOf(c);
-      if (!m || !st) return '';
-      const nights = (m.order?.length ? m.order : c.hotelIds).reduce((n, id) => n + (m.nightsByHotel?.[id] ?? 3), 0);
-      return addDaysIso(st, nights);
-    };
+    const startOf = (c: TripCollection) => tripStart(metaMap[c.id]);
     const rank = (c: TripCollection) => {
       if (c.id === SHOWCASE_TRIP_ID) return 3;
       const st = startOf(c);
       if (!st) return 1;
-      return endOf(c) >= todayIso ? 0 : 2;
+      return isPastTrip(c, metaMap[c.id], todayIso) ? 2 : 0;
     };
     return [...tripCollections].sort((a, b) => {
       const ra = rank(a);
@@ -484,6 +469,9 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
       return 0;
     });
   }, [tripCollections, metaMap]);
+  // trips that are over leave the list and sit under "Past trips" (Oliver 26 Dec: Iceland and Norway "just sitting there")
+  const pastTrips = useMemo(() => sortedTrips.filter((c) => c.id !== SHOWCASE_TRIP_ID && isPastTrip(c, metaMap[c.id])), [sortedTrips, metaMap]);
+  const [pastOpen, setPastOpen] = useState(false);
   const userPickedTripRef = useRef(false);
   // home time: flight arrivals also show the time back home (e.g. lands 17:00 Singapore · 09:00 UK)
   const homeZone = useHomeTimeZone();
@@ -2077,8 +2065,10 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     if (ok) showToast('Full itinerary copied & ready to share');
   };
 
-  const handleDeleteTrip = (trip: TripCollection) => {
-    Alert.alert(t('Delete trip?'), t('Remove “{name}” from your trips?', { name: trip.name }), [
+  const handleDeleteTrip = async (trip: TripCollection) => {
+    const shared = await isTripShared(trip.id).catch(() => false);
+    const ask = t('Remove “{name}” from your trips?', { name: trip.name });
+    Alert.alert(t('Delete trip?'), shared ? `${ask} ${t('It goes from all your devices. Anyone you share it with keeps their copy.')}` : ask, [
       { text: t('Cancel'), style: 'cancel' },
       {
         text: t('Delete'),
@@ -2519,6 +2509,38 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
       />
     ) : null;
 
+  // one row for every trip that is over, with photos of where they were; tap to open the list
+  const pastPhotos = pastTrips
+    .map((c) => {
+      const h = c.hotelIds.map((id) => hotelById.get(baseHotelId(id)) || hotelById.get(id)).find(Boolean);
+      return h ? { id: c.id, src: resolveHotelPhotoSource(h.id, h.thumbnail) } : null;
+    })
+    .filter((x) => x?.src)
+    .slice(0, 3);
+  const pastRow = (
+    <Pressable
+      key="past-trips"
+      onPress={() => {
+        lightImpact();
+        setPastOpen((v) => !v);
+      }}
+      accessibilityRole="button"
+      accessibilityState={{ expanded: pastOpen }}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingHorizontal: 12, marginBottom: 8, borderRadius: 16, borderWidth: 1.5, borderColor: sc.cardBorder, backgroundColor: sc.pillBg }}
+    >
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={{ color: sc.ink, fontSize: 16, fontWeight: '800' }}>{t('Past trips')}</Text>
+        <Text style={{ color: sc.sub, fontSize: 13, marginTop: 2 }} numberOfLines={2}>{pastTrips.map((c) => c.name).join(', ')}</Text>
+      </View>
+      <View style={{ flexDirection: 'row' }}>
+        {pastPhotos.map((x, i) => (
+          <Image key={x!.id} source={x!.src} style={{ width: 40, height: 40, borderRadius: 12, borderWidth: 2, borderColor: sc.pillBg, marginLeft: i ? -12 : 0 }} />
+        ))}
+      </View>
+      <Ionicons name={pastOpen ? 'chevron-up' : 'chevron-down'} size={18} color={sc.muted} />
+    </Pressable>
+  );
+
   const renderTripTabs = (floatingOverMap = false) => (
     <ScrollView
       horizontal
@@ -2531,7 +2553,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
         floatingOverMap && { paddingLeft: padL, paddingRight: padR - (embedded ? 0 : railInsets.right), paddingVertical: 4 },
       ]}
     >
-      {sortedTrips.map((trip) => {
+      {sortedTrips.filter((c) => c.id === activeTrip?.id || !pastTrips.includes(c)).map((trip) => {
         const on = activeTrip?.id === trip.id;
         return (
           <Pressable accessibilityRole="button"
@@ -3082,7 +3104,8 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
           {/* the trips and the demo controls scroll together: with the demo controls fixed under the list, the list
               shrank to nothing on the folded Duo (Oliver 11 Dec: "My trips lists no trips") */}
           <ScrollView style={{ marginTop: 6, flexGrow: 0, flexShrink: 1 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-            {sortedTrips.map((trip) => {
+            {[...sortedTrips.filter((c) => !pastTrips.includes(c)), ...(pastTrips.length ? [null] : []), ...(pastOpen ? pastTrips : [])].map((trip) => {
+              if (!trip) return pastRow;
               const on = trip.id === activeTrip?.id;
               const editing = renaming?.id === trip.id;
               return (
@@ -3134,6 +3157,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                       <Text style={{ color: sc.sub, fontSize: 13, marginTop: 2 }}>
                         {trip.id === SHOWCASE_TRIP_ID ? `${t('Demo trip')} · ` : ''}
                         {trip.hotelIds.length} {trip.hotelIds.length === 1 ? t('hotel') : t('hotels')}
+                        {pastTrips.includes(trip) ? ` · ${new Date(`${tripStart(metaMap[trip.id])}T12:00:00`).toLocaleDateString(getLanguage() === 'en' ? 'en-GB' : getLanguage(), { month: 'long', year: 'numeric' })}` : ''}
                         {on ? ` · ${t('Open now')}` : ''}
                       </Text>
                     </Pressable>
@@ -3172,7 +3196,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                           deleteTripCollection(trip.id);
                           showToast(t('Demo trip hidden. Bring it back below or on Home any time.'));
                         } else {
-                          handleDeleteTrip(trip);
+                          void handleDeleteTrip(trip);
                         }
                       }}
                       hitSlop={8}

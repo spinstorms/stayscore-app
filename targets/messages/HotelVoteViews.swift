@@ -384,10 +384,11 @@ struct VotePickerView: View {
       if model.trips.isEmpty {
         empty("No trips yet", "Plan a trip in StayOdds and its hotels appear here.")
       } else {
-        ForEach(Array(model.trips.enumerated()), id: \.offset) { _, t in
+        ForEach(Array(model.trips.enumerated()), id: \.offset) { n, t in
           Text(t.name.uppercased()).font(.system(size: 13, weight: .heavy)).foregroundStyle(VoteBrand.apricot)
             .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 6)
-          ForEach(t.hotels) { row($0) }
+          // a hotel can be in two trips: the row's id carries the trip, or the lazy list leaves the second one blank
+          ForEach(t.hotels.map { (key: "\(n)-\($0.id)", hotel: $0) }, id: \.key) { row($0.hotel) }
         }
       }
     case .search:

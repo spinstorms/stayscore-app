@@ -2,6 +2,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState, Platform } from 'react-native';
 import { BRAND } from './brand';
 import type { TripCollection } from './store';
+import { dropDeleted, isDeleted, mergeDeletes, readDeletes, withoutDeleted, type TripDeletes } from './tripDeletes';
+import { makeBase, mergeSides, type SyncBase } from './tripMerge';
 
 /**
  * Sync between devices and shared trips (1.2.0).
@@ -16,6 +18,8 @@ const TRIP_META_KEY = 'stayodds_trip_plan_meta_v2';
 const LOCAL_SPACE_KEY = 'stayodds_sync_space_v1';
 const STATE_KEY = 'stayodds_sync_state_v1';
 const SHARED_KEY = 'stayodds_shared_trips_v1';
+const BASE_KEY = 'stayodds_sync_base_v1';
+const DELETED_KEY = 'stayodds_deleted_trips_v1';
 const PASSPORT_KEY = 'stayodds_sync_passport_v1';
 const SHOWCASE_ID = 'trip_showcase_asia_maldives';
 
@@ -47,6 +51,8 @@ interface PersonalDoc {
   /** shared trips this person is in (trip id → its space), so a linked device joins them too (Oliver 20 Dec: the
    * shared "Thailand New Year" trip was the only one missing on his linked phone). Older apps ignore it. */
   shared?: Record<string, SyncSpace>;
+  /** trips deleted (or brought back) and when, so a deletion reaches every device. Older apps ignore it. */
+  deleted?: TripDeletes;
 }
 
 /** the shared trips' spaces, without this phone's version bookkeeping */
@@ -62,7 +68,7 @@ async function adoptShared(remoteDoc: PersonalDoc | null, shared: SharedMap): Pr
   if (!theirs || typeof theirs !== 'object') return;
   let added = false;
   for (const [id, sp] of Object.entries(theirs)) {
-    if (shared[id] || !sp || typeof sp.code !== 'string' || typeof sp.key !== 'string') continue;
+    if (shared[id] || isDeleted(deleted, id) || !sp || typeof sp.code !== 'string' || typeof sp.key !== 'string') continue;
     if (Object.values(shared).some((e) => e.code === sp.code)) continue;
     shared[id] = { code: sp.code, key: sp.key, version: null, lastHash: '' };
     added = true;
@@ -197,7 +203,7 @@ function parseSpace(raw: string | null | undefined): SyncSpace | null {
   }
 }
 
-async function readState(): Promise<SyncState> {
+async function readStateNow(): Promise<SyncState> {
   try {
     const raw = await AsyncStorage.getItem(STATE_KEY);
     const v = raw ? (JSON.parse(raw) as Partial<SyncState>) : {};
@@ -207,21 +213,82 @@ async function readState(): Promise<SyncState> {
   }
 }
 
-async function writeState(s: SyncState) {
-  await AsyncStorage.setItem(STATE_KEY, JSON.stringify(s)).catch(() => undefined);
+/** Changes some fields, one write at a time: a change made while a sync was finishing used to be marked as sent. */
+let stateQueue: Promise<unknown> = Promise.resolve();
+function patchState(patch: Partial<SyncState>): Promise<void> {
+  const next = stateQueue.then(async () => {
+    const now = await readStateNow();
+    await AsyncStorage.setItem(STATE_KEY, JSON.stringify({ ...now, ...patch })).catch(() => undefined);
+  });
+  stateQueue = next;
+  return next;
+}
+
+async function readState(): Promise<SyncState> {
+  await stateQueue;
+  return readStateNow();
+}
+
+/** what each trip looked like at the last sync (lib/tripMerge.ts) */
+async function readBase(): Promise<SyncBase> {
+  try {
+    const v = JSON.parse((await AsyncStorage.getItem(BASE_KEY)) || '{}');
+    return v && typeof v === 'object' ? (v as SyncBase) : {};
+  } catch {
+    return {};
+  }
+}
+const writeBase = (trips: TripCollection[], meta: Record<string, unknown>) =>
+  AsyncStorage.setItem(BASE_KEY, JSON.stringify(makeBase(trips, meta))).catch(() => undefined);
+
+/** goes up with every change made on this device */
+let edits = 0;
+
+// ---- deleted trips ----
+
+let deleted: TripDeletes = {};
+let deletedLoaded: Promise<void> | null = null;
+
+function loadDeleted(): Promise<void> {
+  deletedLoaded ??= AsyncStorage.getItem(DELETED_KEY)
+    .then((raw) => {
+      deleted = mergeDeletes(readDeletes(raw ? JSON.parse(raw) : null), deleted);
+    })
+    .catch(() => undefined);
+  return deletedLoaded;
+}
+
+async function saveDeleted(more: TripDeletes) {
+  deleted = mergeDeletes(deleted, more);
+  await loadDeleted();
+  await AsyncStorage.setItem(DELETED_KEY, JSON.stringify(deleted)).catch(() => undefined);
+}
+
+/** The person deleted this trip here: it goes from all their devices. A shared trip stays with the people they share it
+ *  with (its own space on the server is left alone). */
+export function noteTripDeleted(tripId: string) {
+  void saveDeleted({ [tripId]: Date.now() });
+}
+
+/** Joined again from its link, or sent again from the website. */
+const noteTripBack = (tripId: string) => (isDeleted(deleted, tripId) ? saveDeleted({ [tripId]: -Date.now() }) : Promise.resolve());
+
+/** Every change from a sync goes through here, so a deleted trip can't slip back in. */
+function applyToStore(data: { shortlist?: string[]; trips: TripCollection[] }) {
+  handlers?.applyRemote({ ...data, trips: withoutDeleted(data.trips, deleted) });
 }
 
 async function readShared(): Promise<SharedMap> {
   try {
     const raw = await AsyncStorage.getItem(SHARED_KEY);
-    return raw ? (JSON.parse(raw) as SharedMap) : {};
+    return raw ? dropDeleted(JSON.parse(raw) as SharedMap, deleted) : {};
   } catch {
     return {};
   }
 }
 
 async function writeShared(m: SharedMap) {
-  await AsyncStorage.setItem(SHARED_KEY, JSON.stringify(m)).catch(() => undefined);
+  await AsyncStorage.setItem(SHARED_KEY, JSON.stringify(dropDeleted(m, deleted))).catch(() => undefined);
   setStatus({ sharedCount: Object.keys(m).length });
 }
 
@@ -241,7 +308,7 @@ export function notifyMetaChanged() {
 }
 
 async function writeMeta(meta: Record<string, unknown>) {
-  await AsyncStorage.setItem(TRIP_META_KEY, JSON.stringify(meta)).catch(() => undefined);
+  await AsyncStorage.setItem(TRIP_META_KEY, JSON.stringify(dropDeleted(meta, deleted))).catch(() => undefined);
   metaListeners.forEach((l) => l());
 }
 
@@ -257,8 +324,7 @@ export async function getPersonalSpace(): Promise<SyncSpace> {
     if (!local || local.code !== fromKeychain.code) {
       await AsyncStorage.setItem(LOCAL_SPACE_KEY, JSON.stringify(fromKeychain)).catch(() => undefined);
       // joining another device's space: merge what is on this phone into it
-      const st = await readState();
-      await writeState({ ...st, version: null, dirty: true });
+      await patchState({ version: null, dirty: true });
     }
     return fromKeychain;
   }
@@ -279,8 +345,7 @@ export async function linkToSpace(space: SyncSpace): Promise<boolean> {
   await AsyncStorage.setItem(LOCAL_SPACE_KEY, JSON.stringify(space)).catch(() => undefined);
   const bridge = keyBridge();
   if (bridge?.setSyncKey) await bridge.setSyncKey(JSON.stringify(space)).catch(() => false);
-  const st = await readState();
-  await writeState({ ...st, version: null, dirty: true, enabled: true });
+  await patchState({ version: null, dirty: true, enabled: true });
   await syncNow();
   return true;
 }
@@ -297,8 +362,7 @@ export function spaceLink(space: SyncSpace, kind: 'link' | 'join', tripName?: st
 export const syncEnabled = async (): Promise<boolean> => (await readState()).enabled;
 
 export async function setSyncEnabled(enabled: boolean) {
-  const st = await readState();
-  await writeState({ ...st, enabled });
+  await patchState({ enabled });
   setStatus({ enabled });
   if (enabled) {
     void syncNow();
@@ -332,71 +396,76 @@ function isTripDoc(v: unknown): v is TripDoc {
 
 // ---- the sync cycle ----
 
-async function syncPersonal(shared: SharedMap) {
+async function syncPersonal(shared: SharedMap, tries = 0): Promise<void> {
   if (!handlers) return;
-  const st = await readState();
-  if (!st.enabled) return;
+  if (!(await readState()).enabled) return;
   const space = await getPersonalSpace();
+  const remote = await getSpace(space);
+  const remoteDoc = remote && isPersonalDoc(remote.data) ? remote.data : null;
+  const remoteVersion = remote?.version ?? null;
+  // read after the download, so a change made while it ran counts
+  const st = await readState();
+
+  // deletions first, both ways
+  const theirDeletes = readDeletes(remoteDoc?.deleted);
+  if (Object.keys(theirDeletes).length) await saveDeleted(theirDeletes);
+  const goneShared = Object.keys(shared).filter((id) => isDeleted(deleted, id));
+  for (const id of goneShared) delete shared[id];
+  if (goneShared.length) await writeShared(shared);
+
   const local = handlers.getLocal();
   const sharedIds = new Set(Object.keys(shared));
-  const ownTrips = local.trips.filter((t) => t.id !== SHOWCASE_ID && !sharedIds.has(t.id));
+  const notOurs = (t: TripCollection) => t.id === SHOWCASE_ID || sharedIds.has(t.id);
+  const ownTrips = local.trips.filter((t) => !notOurs(t));
   const meta = await readMeta();
   const ownMeta: Record<string, unknown> = {};
   for (const t of ownTrips) if (meta[t.id]) ownMeta[t.id] = meta[t.id];
-
-  const remote = await getSpace(space);
-  let remoteDoc = remote && isPersonalDoc(remote.data) ? remote.data : null;
-  let remoteVersion = remote?.version ?? null;
   await adoptShared(remoteDoc, shared);
-  // the other device's copy doesn't list a trip this phone shares yet (apps before this change): send ours
-  const sharedMissing = Object.keys(shared).some((id) => !remoteDoc?.shared?.[id]);
+  // the other device's copy doesn't list a trip this phone shares yet, or still has one deleted here (apps before this
+  // change): send ours
+  const theirsIsBehind =
+    Object.keys(shared).some((id) => !remoteDoc?.shared?.[id]) ||
+    Object.entries(deleted).some(([id, at]) => theirDeletes[id] !== at) ||
+    Boolean(remoteDoc?.trips.some((t) => isDeleted(deleted, t.id)));
 
   if (remoteDoc && remoteVersion !== st.version) {
     if (st.dirty) {
-      // both sides changed: keep everything, this phone's edits win where they overlap
-      const trips = mergeTrips(ownTrips, remoteDoc.trips, true);
+      // both sides changed: keep everything not deleted, each trip from the side that changed it
+      const { trips, meta: plans } = mergeSides({ trips: ownTrips, meta: ownMeta }, { trips: remoteDoc.trips, meta: remoteDoc.meta ?? {} }, await readBase());
       const shortlist = Array.from(new Set([...local.shortlist, ...remoteDoc.shortlist]));
-      handlers.applyRemote({ shortlist, trips: [...trips, ...local.trips.filter((t) => t.id === SHOWCASE_ID || sharedIds.has(t.id))] });
-      await writeMeta({ ...meta, ...remoteDoc.meta, ...ownMeta });
+      applyToStore({ shortlist, trips: [...trips, ...local.trips.filter(notOurs)] });
+      await writeMeta({ ...meta, ...plans });
     } else {
       // only the other device changed: take its copy as it is (deletions included)
-      handlers.applyRemote({
-        shortlist: remoteDoc.shortlist,
-        trips: [...remoteDoc.trips, ...local.trips.filter((t) => t.id === SHOWCASE_ID || sharedIds.has(t.id))],
-      });
+      applyToStore({ shortlist: remoteDoc.shortlist, trips: [...remoteDoc.trips, ...local.trips.filter(notOurs)] });
       await writeMeta({ ...meta, ...remoteDoc.meta });
-      // still dirty when our shared trips are missing there, so the next run sends them (after this copy is in)
-      await writeState({ ...st, version: remoteVersion, dirty: sharedMissing, lastSyncedAt: Date.now() });
+      await writeBase(remoteDoc.trips, remoteDoc.meta ?? {});
+      // still to send when theirs is behind, so the next run does it (after this copy is in)
+      await patchState({ version: remoteVersion, lastSyncedAt: Date.now(), ...(theirsIsBehind ? { dirty: true } : {}) });
       return;
     }
-  } else if (!st.dirty && remoteDoc && !sharedMissing) {
-    await writeState({ ...st, lastSyncedAt: Date.now() });
+  } else if (!st.dirty && remoteDoc && !theirsIsBehind) {
+    await patchState({ lastSyncedAt: Date.now() });
     return;
   }
 
   // push this phone's copy
-  const fresh = handlers.getLocal();
+  const seen = edits;
   const freshMeta = await readMeta();
-  const trips = fresh.trips.filter((t) => t.id !== SHOWCASE_ID && !sharedIds.has(t.id));
+  const fresh = handlers.getLocal();
+  const trips = withoutDeleted(fresh.trips, deleted).filter((t) => t.id !== SHOWCASE_ID && !shared[t.id]);
   const metaOut: Record<string, unknown> = {};
   for (const t of trips) if (freshMeta[t.id]) metaOut[t.id] = freshMeta[t.id];
-  const doc: PersonalDoc = { v: 1, shortlist: fresh.shortlist, trips, meta: metaOut, updatedAt: Date.now(), shared: sharedSpaces(shared) };
-  let put = await putSpace(space, 'personal', doc, remoteVersion);
-  if (put.conflict && isPersonalDoc(put.data)) {
-    remoteDoc = put.data;
-    remoteVersion = put.version;
-    const merged: PersonalDoc = {
-      ...doc,
-      trips: mergeTrips(doc.trips, remoteDoc.trips, true),
-      shortlist: Array.from(new Set([...doc.shortlist, ...remoteDoc.shortlist])),
-      meta: { ...remoteDoc.meta, ...doc.meta },
-      shared: { ...(remoteDoc.shared ?? {}), ...(doc.shared ?? {}) },
-    };
-    put = await putSpace(space, 'personal', merged, remoteVersion);
+  const doc: PersonalDoc = { v: 1, shortlist: fresh.shortlist, trips, meta: metaOut, updatedAt: Date.now(), shared: sharedSpaces(shared), deleted };
+  const put = await putSpace(space, 'personal', doc, remoteVersion);
+  if (put.conflict) {
+    // another device saved in between: start again from its copy, so its changes come onto this phone too
+    await patchState({ dirty: true });
+    if (tries < 3) return syncPersonal(shared, tries + 1);
+    return;
   }
-  if (!put.conflict) {
-    await writeState({ ...st, version: put.version, dirty: false, lastSyncedAt: Date.now() });
-  }
+  await writeBase(trips, metaOut);
+  await patchState({ version: put.version, lastSyncedAt: Date.now(), ...(edits === seen ? { dirty: false } : {}) });
 }
 
 async function syncShared(shared: SharedMap) {
@@ -405,6 +474,7 @@ async function syncShared(shared: SharedMap) {
   let metaChanged = false;
   let changed = false;
   for (const [tripId, entry] of Object.entries(shared)) {
+    if (isDeleted(deleted, tripId)) continue;
     const local = handlers.getLocal().trips.find((t) => t.id === tripId);
     if (!local) {
       // a shared trip learnt from the other device: bring it onto this phone
@@ -470,7 +540,7 @@ function applySharedTrip(trip: TripCollection) {
   const local = handlers.getLocal();
   const exists = local.trips.some((t) => t.id === trip.id);
   const trips = exists ? local.trips.map((t) => (t.id === trip.id ? { ...t, ...trip } : t)) : [trip, ...local.trips];
-  handlers.applyRemote({ trips });
+  applyToStore({ trips });
 }
 
 /** Runs one sync now (personal space, then shared trips). Safe to call often. */
@@ -480,6 +550,7 @@ export function syncNow(): Promise<void> {
   setStatus({ busy: true, error: undefined });
   running = (async () => {
     try {
+      await loadDeleted();
       const shared = await readShared();
       setStatus({ sharedCount: Object.keys(shared).length });
       await syncPersonal(shared);
@@ -498,7 +569,8 @@ export function syncNow(): Promise<void> {
 
 /** Call after any local change to trips, shortlist or plans; pushes a few seconds later. */
 export function noteLocalChange() {
-  void readState().then((st) => writeState({ ...st, dirty: true }));
+  edits++;
+  void patchState({ dirty: true });
   if (pushTimer) clearTimeout(pushTimer);
   pushTimer = setTimeout(() => void syncNow(), 3000);
 }
@@ -552,6 +624,8 @@ export async function importTripLocally(trip: TripCollection, meta: Record<strin
     pendingImports.push({ trip, meta });
     return;
   }
+  await loadDeleted();
+  await noteTripBack(trip.id);
   applySharedTrip(trip);
   if (meta) {
     const all = await readMeta();
@@ -590,9 +664,11 @@ export async function joinSharedTrip(space: SyncSpace): Promise<string | null> {
   const remote = await getSpace(space).catch(() => null);
   if (!remote || !isTripDoc(remote.data)) return null;
   const doc = remote.data;
+  await loadDeleted();
   const shared = await readShared();
   const existingId = Object.entries(shared).find(([, e]) => e.code === space.code)?.[0];
   const tripId = existingId ?? doc.trip.id;
+  await noteTripBack(tripId);
   shared[tripId] = { ...space, version: remote.version, lastHash: hash({ trip: { ...doc.trip, id: tripId }, meta: doc.meta ?? null }) };
   await writeShared(shared);
   applySharedTrip({ ...doc.trip, id: tripId });

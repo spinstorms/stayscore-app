@@ -39,6 +39,7 @@ import { routes } from '../../../lib/nav';
 import { computeStayOdds, getTripAdvisorUrl, isVisitedProperty } from '../../../lib/scoring';
 import { shareTripShortlist } from '../../../lib/shareShortlist';
 import { useStayOdds } from '../../../lib/store';
+import { usePastTrips } from '../../../lib/usePastTrips';
 import { useScreenStatusBar } from '../../../lib/useScreenStatusBar';
 import { useCollections } from '../../../lib/collections';
 import { resolveHotelPhotoSource } from '../../../lib/bundledMedia';
@@ -189,6 +190,8 @@ function StayOddsHomeScreen() {
     refreshing,
     refresh,
   } = useStayOdds();
+  // trips that are over come last
+  const tripsByDate = usePastTrips(tripCollections);
   const collections = useCollections();
 
   const params = useLocalSearchParams<{ q?: string; ask?: string }>();
@@ -1664,7 +1667,7 @@ function StayOddsHomeScreen() {
             </Text>
           </Pressable>
 
-          {tripCollections.map((col) => {
+          {[...tripsByDate.ahead, ...tripsByDate.past].map((col) => {
             const on = activeCollectionId === col.id;
             return (
               <Pressable accessibilityRole="button"
