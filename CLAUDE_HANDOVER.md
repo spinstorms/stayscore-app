@@ -5,6 +5,17 @@
 - 1.7.8 (98) is iPhone only: Messages puts our app icon over the card's top left corner, so the card keeps it clear (N246); no "StayOdds" caption on the right. Not sent for App Store review: Oliver has not confirmed the design.
 - Weather through the year (Oliver said "Send it", 26 Dec): `components/WeatherYearCard.tsx` under the year of prices, rules in `lib/climateMath.ts` (the website copy is `assets/stayodds-weather-year.js` + `good_months` in build_stayodds_domain.py: change all three together; compared on every hotel, same months), data `data/climate-year.json` from uncharteditinerary.com, read once a month. Hotels without a price chart show it above Prices, with weather months only. Compare (26 Dec, Oliver: "useful to match pricing and weather"): `components/CompareWeatherYear.tsx`, two or three hotels lined up by month with the months good for all of them (`sharedMonths` in `lib/climateMath.ts`); website copy `assets/stayodds-compare-weather.js` (change both).
 - Safe areas: import `useSafeAreaInsets` from `lib/safeArea.ts`, never straight from the library: in Arabic and Farsi it swaps left and right, or the Duo's side bar covers the page. Only `useMapSafeArea.ts` and `app/_layout.tsx` read the real sides.
+FREE FLIGHT DATA FIRST (26 Dec 2026, Oliver: "use the free look up to get all the flight details, then the actual lookups for gates"):
+- Typing a flight number shows the flight before any date: components/flights/NumberFound.tsx (Add a flight, Follow someone's
+  flight) and assets/flight/find.js (website), both from plane-position `?mode=number`. No paid lookup is spent; the timetable is
+  asked only once there is a number AND a day. The day comes after: Today, Tomorrow, Another day.
+- flight-status looks for the plane itself (adsb.lol, supabase/functions/_shared/air.ts) from the timetable departure on. Once
+  heard in the air there are no paid take-off or half-way looks; the paid one left is the belt. If it left 35+ min late and
+  nobody said so, one paid look gets the real departure time. `payload.air` is kept beside the airline's data, never mixed in.
+- arrive.by === 'plane': the landing time was worked out from the plane (only within 1,500 km, NEAR). No "left late" floor then.
+  live-activity-push passes from/to and takes it, so Lock Screen, widgets and watch follow with no build.
+- Test with pretend answers only (never real paid lookups).
+
 - FREE PLANE POSITIONS (26 Dec 2026): Supabase `plane-position` (adsb.lol, no key, no database, 4 min memory, about 450 asks a day) feeds stayodds.com/flight and lib/planePosition.ts. Seat-screen landing times go back to a shared link through `flight-share` (random code `k` in the link; lib/flightShareBack.ts keeps them on the phone until there is internet; `l`/`m` in the link carry the time itself on messaging Wi-Fi). Short numbers (QF1, EK4) need the ICAO code at adsbdb. The save (POST to flight-share) has NOT been tried live yet. Compare shows one weather for hotels within 40 km (sameWeather in lib/climateMath.ts).
 - Translations audited 26 Dec: `i18n-src/audit-26dec.txt`, `widget-maker-26dec.txt`. The words built into the home screen widgets themselves (Swift/Kotlin) are still English; only made widgets are translated.
 - Slow iPad (Oliver's dad's): the whole iPad is slow, not only StayOdds. Tested on the iPad simulator: same work to open in English and Farsi, at normal and largest text. Cracked screen protector / false touches is Oliver's guess, not proven.

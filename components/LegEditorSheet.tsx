@@ -225,8 +225,11 @@ export default function LegEditorSheet({
     if (!force && userAirports && normTime(f.departTime) && normTime(f.arriveTime)) return;
     setBusy(true);
     setSchedOffer(null);
-    const sch = await fetchFlightSchedule(flightNo, normDate(f.date) || null);
-    const r = sch?.fromCode && sch?.toCode ? null : await lookupFlightRoute(flightNo);
+    // no date yet: the free list first, so a timetable lookup is only spent once the day is known (Oliver, 26 Dec 2026)
+    const when = normDate(f.date) || null;
+    const free = when ? null : await lookupFlightRoute(flightNo);
+    const sch = free ? null : await fetchFlightSchedule(flightNo, when);
+    const r = free ?? (sch?.fromCode && sch?.toCode ? null : await lookupFlightRoute(flightNo));
     setBusy(false);
     // the flight number was changed (or another leg opened) while we waited: this answer is for something else
     if (liveFlight.current !== flightNo) return;

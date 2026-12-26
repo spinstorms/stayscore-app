@@ -42,6 +42,7 @@ import { AirportInside } from './flights/AirportSheet';
 import { DelayRights } from './flights/DelayRights';
 import { sharedFlightFree } from '../lib/flightPlus';
 import { FlightPlusCard } from './flights/FlightPlusCard';
+import { NumberFound, leftOn, useFlightNumber } from './flights/NumberFound';
 import { OnBoardCard } from './flights/OnBoardCard';
 import { ShareLiveSheet } from './flights/ShareLiveSheet';
 import { openTravelBoards } from './TravelBoardsButton';
@@ -768,7 +769,7 @@ function HeroCard({ f, width, mapH, now, noActions, noMap, flat, onClose, closeG
         </View>
 
         {/* the route as a line, the plane along it in the air (no extra map: the trip planner has one) */}
-        {pos ? <PlaneNowLine pos={pos} /> : null}
+        {pos ? <PlaneNowLine pos={pos} worked={live?.arrive.by === 'plane'} /> : null}
         {!old && !f.demo && !cancelled && f.leg.carrier && dep - now < 24 * 3600000 && now - arr < 6 * 3600000 ? <OtherTrackers carrier={f.leg.carrier} /> : null}
 
         <LegRow
@@ -815,7 +816,7 @@ function HeroCard({ f, width, mapH, now, noActions, noMap, flat, onClose, closeG
           {/* seat, plane and booking code always have a space, filled in from the flight's editor in the trip
               (Oliver 14 Dec: "there should be a space for it") */}
           {f.who ? null : <Tile label="SEAT" value={f.leg.seat} empty="Add your seat" onAdd={editLeg} />}
-          <Tile label="PLANE" value={f.leg.aircraft ? aircraftName(f.leg.aircraft) : null} empty={editLeg ? 'Add the plane' : 'Shown when known'} onAdd={editLeg} />
+          <Tile label="PLANE" value={live?.aircraft || f.leg.aircraft ? aircraftName(live?.aircraft || f.leg.aircraft) : null} empty={editLeg ? 'Add the plane' : 'Shown when known'} onAdd={editLeg} />
           {f.who ? null : <Tile label="BOOKING CODE" value={f.leg.bookingRef} copy empty="Add the code" onAdd={editLeg} />}
           {landStop ? null : <Tile label={arrLine ? `WEATHER ON LANDING · ${arrLine.tag.toUpperCase()}` : 'WEATHER'} value={arrLine?.text} />}
           <Tile label="TIME CHANGE" value={flightTimeChange(f.leg.fromCode, f.leg.toCode, f.leg.date)} />
@@ -847,7 +848,7 @@ function HeroCard({ f, width, mapH, now, noActions, noMap, flat, onClose, closeG
 }
 
 /** the plane's real place in one line, with where it comes from (adsb.lol asks to be named) */
-function PlaneNowLine({ pos }: { pos: PlaneNow }) {
+function PlaneNowLine({ pos, worked }: { pos: PlaneNow; /** the landing time comes from the plane's place too */ worked?: boolean }) {
   const { s, p } = useFS();
   const mi = usesMiles();
   const n = (v: number, step: number) => (Math.round(v / step) * step).toLocaleString('en-GB');
@@ -864,6 +865,7 @@ function PlaneNowLine({ pos }: { pos: PlaneNow }) {
       <Text style={[s.small, { marginTop: 3 }]}>
         {t('The plane\'s real position, from adsb.lol.')}
         {pos.altM && pos.kmh ? ` ${t('{h} up at {s}', { h: mi ? `${n(pos.altM * 3.28084, 100)} ft` : `${n(pos.altM, 100)} m`, s: mi ? `${n(pos.kmh / 1.609344, 10)} mph` : `${n(pos.kmh, 10)} km/h` })}.` : ''}
+        {worked ? ` ${t('Landing time worked out from where the plane is.')}` : ''}
       </Text>
     </View>
   );
@@ -1428,7 +1430,7 @@ function AddFamilyBar({ onPress }: { onPress: () => void }) {
       <View style={{ flex: 1 }}>
         <Text style={s.addTitle}>Follow someone's flight</Text>
         <Text style={s.small} numberOfLines={1}>
-          Their name, flight number and date
+          Type their flight number
         </Text>
       </View>
       <Ionicons name="chevron-forward" size={18} color={p.SUB} />
@@ -1449,8 +1451,24 @@ function AddFamilySheet({ visible, shared, onClose, onAdded }: { visible: boolea
   const [err, setErr] = useState<string | null>(null);
   const insets = useSafeAreaInsets();
   const { height: winH } = useWindowDimensions();
-  const flightRef = useRef<React.ComponentRef<typeof TextInput>>(null);
-  const dateRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const [keys, setKeys] = useState(0);
+  const whoRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const number = useFlightNumber(flight, visible && !shared);
+  const filled = useRef('');
+  // the plane is up there now: the day it left is filled in (it may have been yesterday), and can still be changed
+  useEffect(() => {
+    if (!number.info) return;
+    const d = leftOn(number.info) ?? '';
+    // a day filled in for the number typed before goes with it; one you chose stays
+    setDate((had) => (!had || had === filled.current ? d : had));
+    filled.current = d;
+  }, [number.info]);
+  useEffect(() => {
+    if (!visible) return;
+    const a = Keyboard.addListener('keyboardDidShow', (e) => setKeys(e.endCoordinates.height));
+    const b = Keyboard.addListener('keyboardDidHide', () => setKeys(0));
+    return () => { a.remove(); b.remove(); setKeys(0); };
+  }, [visible]);
   const timeRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   useEffect(() => {
     if (!visible) return;
@@ -1483,7 +1501,7 @@ function AddFamilySheet({ visible, shared, onClose, onAdded }: { visible: boolea
       {/* Duo: clear of the status rail down the right edge (Oliver 19 Dec, close and By flight number under it) */}
       <SafeAreaView edges={['right', 'left']} mode="padding" style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'flex-start', padding: 20, paddingTop: Math.max(insets.top + 12, Math.round(winH * 0.06)) }}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={t('Close')} />
-        <View style={[s.famSheet, { backgroundColor: p.CARD, borderColor: p.LINE }]}>
+        <View style={[s.famSheet, { backgroundColor: p.CARD, borderColor: p.LINE, maxHeight: winH - Math.max(insets.top + 12, Math.round(winH * 0.06)) - (keys ? keys + 8 : insets.bottom + 20) }]}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <View style={[s.addPlus, { backgroundColor: '#0F766E' }]}>
               <Ionicons name="people" size={18} color="#FFFFFF" />
@@ -1493,6 +1511,7 @@ function AddFamilySheet({ visible, shared, onClose, onAdded }: { visible: boolea
               <Ionicons name="close" size={20} color={p.INK} />
             </Pressable>
           </View>
+          <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" style={{ flexGrow: 0 }} contentContainerStyle={{ paddingBottom: 4 }}>
           {shared ? (
             <View style={{ marginTop: 14, borderRadius: 18, padding: 14, backgroundColor: p.TILE, gap: 6 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -1502,22 +1521,17 @@ function AddFamilySheet({ visible, shared, onClose, onAdded }: { visible: boolea
               <Text style={{ color: p.INK, fontSize: 20, fontWeight: '900' }}>{airportTown(shared.from)} {t('to')} {airportTown(shared.to)}</Text>
               <Text style={s.small}>{niceDate(sharedDate)}{known ? ` · ${known.departTime} ${t('to')} ${known.arriveTime}` : ''}</Text>
             </View>
-          ) : (
-            <Text style={[s.small, { marginTop: 8 }]}>We find the route and times from the flight number. It shows in Family and on the Flight board widget.</Text>
+          ) : flight.trim() ? null : (
+            <Text style={[s.small, { marginTop: 8 }]}>Type the flight number and it shows here. It goes in Family and on the Flight board widget.</Text>
           )}
-          <Text style={s.famLabel}>WHO</Text>
-          <TextInput value={who} onChangeText={setWho} placeholder="Mum, Sam, the in-laws" placeholderTextColor={p.SUB} autoCapitalize="words" autoFocus returnKeyType={shared ? 'go' : 'next'} submitBehavior="submit" onSubmitEditing={() => (shared ? void submit() : flightRef.current?.focus())} style={input} />
           {shared ? null : (
-          <>
-          <View style={{ flexDirection: 'row', gap: 10 }}>
-            <View style={{ flex: 1 }}>
-              <Text style={s.famLabel}>FLIGHT</Text>
-              <TextInput ref={flightRef} value={flight} onChangeText={setFlight} placeholder="BA 117" placeholderTextColor={p.SUB} autoCapitalize="characters" autoCorrect={false} returnKeyType="next" submitBehavior="blurAndSubmit" onSubmitEditing={() => { if (!parseFlightDate(date)) setFamCal(true); }} style={input} />
-            </View>
-            <DateField label="DATE" value={date} open={famCal} onOpen={setFamCal} />
-          </View>
-          <DateCalendar value={date} onChange={setDate} open={famCal} onOpen={setFamCal} />
-          </>
+            <>
+              <Text style={s.famLabel}>FLIGHT NUMBER</Text>
+              <TextInput value={flight} onChangeText={setFlight} placeholder="BA 117" placeholderTextColor={p.SUB} autoCapitalize="characters" autoCorrect={false} autoFocus returnKeyType="done" style={[...input, { fontSize: 20, fontWeight: '800' }]} />
+              <NumberFound info={number.info} looking={number.looking} ink={p.INK} sub={p.SUB} tile={p.TILE} line={p.LINE} />
+              <DayPick value={date} onChange={setDate} open={famCal} onOpen={setFamCal} />
+              <DateCalendar value={date} onChange={setDate} open={famCal} onOpen={setFamCal} />
+            </>
           )}
           {needTime ? (
             <>
@@ -1525,7 +1539,10 @@ function AddFamilySheet({ visible, shared, onClose, onAdded }: { visible: boolea
               <TextInput ref={timeRef} value={time} onChangeText={setTime} returnKeyType="go" onSubmitEditing={() => void submit()} placeholder="14:05" placeholderTextColor={p.SUB} keyboardType="numbers-and-punctuation" style={input} />
             </>
           ) : null}
+          <Text style={s.famLabel}>WHO</Text>
+          <TextInput ref={whoRef} value={who} onChangeText={setWho} placeholder="Mum, Sam, the in-laws" placeholderTextColor={p.SUB} autoCapitalize="words" autoFocus={!!shared} returnKeyType="go" onSubmitEditing={() => void submit()} style={input} />
           {err ? <Text style={[s.small, { color: '#DC2626', marginTop: 10 }]}>{err}</Text> : null}
+          </ScrollView>
           <Pressable onPress={() => void submit()} accessibilityRole="button" disabled={busy} style={({ pressed }) => [s.famGo, (pressed || busy) && { opacity: 0.75 }]}>
             {busy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={s.famGoText}>Follow this flight</Text>}
           </Pressable>
@@ -1630,6 +1647,35 @@ function DateField({ label, value, open, onOpen }: { label: string; value: strin
         <Ionicons name="calendar-outline" size={18} color={iso ? '#E8501C' : p.SUB} />
         <Text style={{ fontSize: 16, fontWeight: '700', color: iso ? p.INK : p.SUB, flex: 1 }} numberOfLines={1}>{iso ? niceDate(iso) : 'Pick a date'}</Text>
       </Pressable>
+    </View>
+  );
+}
+/** Today, tomorrow or any other day in one tap, after the flight has been found from its number */
+function DayPick({ value, onChange, open, onOpen }: { value: string; onChange: (iso: string) => void; open: boolean; onOpen: (o: boolean) => void }) {
+  const { s, p } = useFS();
+  const iso = parseFlightDate(value);
+  const day = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const other = iso && iso !== day(0) && iso !== day(1) ? niceDate(iso) : null;
+  const chip = (label: string, on: boolean, go: () => void, icon?: boolean) => (
+    <Pressable
+      key={label}
+      onPress={() => { lightImpact(); Keyboard.dismiss(); go(); }}
+      accessibilityRole="button"
+      accessibilityState={{ selected: on }}
+      style={({ pressed }) => ({ flexGrow: 1, minHeight: 48, paddingHorizontal: 12, borderRadius: 14, borderWidth: 1, borderColor: on ? '#E8501C' : p.LINE, backgroundColor: on ? '#E8501C' : p.TILE, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, opacity: pressed ? 0.75 : 1 })}
+    >
+      {icon ? <Ionicons name="calendar-outline" size={18} color={on ? '#FFFFFF' : p.INK} /> : null}
+      <Text style={{ fontSize: 16, fontWeight: '800', color: on ? '#FFFFFF' : p.INK }}>{label}</Text>
+    </Pressable>
+  );
+  return (
+    <View>
+      <Text style={s.famLabel}>{t('Which day does it leave?')}</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {chip(t('Today'), iso === day(0), () => { onOpen(false); onChange(day(0)); })}
+        {chip(t('Tomorrow'), iso === day(1), () => { onOpen(false); onChange(day(1)); })}
+        {chip(other ?? t('Another day'), !!other, () => onOpen(!open), true)}
+      </View>
     </View>
   );
 }
@@ -1854,11 +1900,12 @@ export function AddMyFlightSheet({
     const today = isoOf(new Date());
     // the slot's own date, past ones too (the flight there for a trip that has started)
     const d = forTrip?.date && /^\d{4}-\d{2}-\d{2}$/.test(forTrip.date) ? forTrip.date : '';
-    setMode('route'); setFrom(a); setTo(b); setFound(null); setEditing(a ? (b ? null : 'to') : 'from');
+    setMode(a || b ? 'route' : 'number'); setFrom(a); setTo(b); setFound(null); setEditing(a ? (b ? null : 'to') : 'from');
     setFlight(''); setDate(d); setLeaves(''); setLands(''); setNeedTimes(false); setErr(null); setBusy(false); setChoose(null); setAsNewTrip(false); setPass(null);
     setCalOpen(!!a && !!b && !d);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible]);
+  const number = useFlightNumber(flight, visible && mode === 'number');
   const iso = parseFlightDate(date);
   /** a trip of its own, named from the airports ("Warsaw to London"), with this flight as its way there */
   const startNewTrip = async (leg: TransportLeg) => {
@@ -2058,7 +2105,8 @@ export function AddMyFlightSheet({
               <Ionicons name="close" size={20} color={p.INK} />
             </Pressable>
           </View>
-          {canReadBoardingPass() && !(pass && needTimes) ? (
+          {/* while a number is being typed the flight itself needs the room above the keyboard */}
+          {canReadBoardingPass() && !(pass && needTimes) && !(mode === 'number' && flight.trim()) ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 }}>
               {([camera ? (['camera', t('Scan boarding pass'), 'scan-outline'] as const) : null, ['photo', camera ? t('From a screenshot') : t('Read a boarding pass screenshot'), 'image-outline'] as const]).map((b) =>
                 b ? (
@@ -2071,7 +2119,7 @@ export function AddMyFlightSheet({
             </View>
           ) : null}
           <View style={[s.seg, { marginTop: 12 }]}>
-            {([['route', 'By airports', 'swap-horizontal'], ['number', 'By flight number', 'keypad-outline']] as const).map(([k, label, icon]) => (
+            {([['number', 'By flight number', 'keypad-outline'], ['route', 'By airports', 'swap-horizontal']] as const).map(([k, label, icon]) => (
               <Pressable key={k} onPress={() => { lightImpact(); setMode(k); setErr(null); setChoose(null); }} accessibilityRole="tab" accessibilityState={{ selected: mode === k }} style={[s.segBtn, mode === k && s.segOn]}>
                 <Ionicons name={icon} size={16} color={mode === k ? p.INK : p.SUB} />
                 <Text style={[s.segText, mode === k && { color: p.INK }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.15}>{label}</Text>
@@ -2092,16 +2140,13 @@ export function AddMyFlightSheet({
               <>
                 {pass && needTimes ? (
                   <Text style={[s.small, { marginTop: 10, color: p.INK, fontWeight: '800' }]}>{t('We read your pass: {from} to {to}. Add the times from your booking.', { from: pass.fromCode, to: pass.toCode })}</Text>
-                ) : (
-                  <Text style={[s.small, { marginTop: 10 }]}>We find the route and that day's times from the flight number, and add it to the trip on those dates.</Text>
+                ) : flight.trim() ? null : (
+                  <Text style={[s.small, { marginTop: 10 }]}>Type the flight number and it shows here. Then pick the day, and it joins the trip on those dates.</Text>
                 )}
-                <View style={{ flexDirection: 'row', gap: 10 }}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={s.famLabel}>FLIGHT</Text>
-                    <TextInput value={flight} onChangeText={setFlight} placeholder="BA 612" placeholderTextColor={p.SUB} autoCapitalize="characters" autoCorrect={false} autoFocus returnKeyType="next" submitBehavior="blurAndSubmit" onSubmitEditing={() => { if (!parseFlightDate(date)) setCalOpen(true); }} style={input} />
-                  </View>
-                  {dateBox}
-                </View>
+                <Text style={s.famLabel}>FLIGHT NUMBER</Text>
+                <TextInput value={flight} onChangeText={setFlight} placeholder="BA 612" placeholderTextColor={p.SUB} autoCapitalize="characters" autoCorrect={false} autoFocus returnKeyType="done" style={[...input, { fontSize: 20, fontWeight: '800' }]} />
+                <NumberFound info={number.info} looking={number.looking} ink={p.INK} sub={p.SUB} tile={p.TILE} line={p.LINE} />
+                <DayPick value={date} open={calOpen} onOpen={setCalOpen} onChange={(d) => { setDate(d); setChoose(null); setErr(null); }} />
                 {calendar}
                 {needTimes ? (
                   <View onLayout={(e) => { timesY.current = e.nativeEvent.layout.y; }} style={{ flexDirection: 'row', gap: 10 }}>

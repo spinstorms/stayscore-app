@@ -14,6 +14,8 @@ const CODES: Record<string, string> = {
   A333: 'Airbus A330-300', A332: 'Airbus A330-200', A321: 'Airbus A321', A21N: 'Airbus A321neo', A320: 'Airbus A320',
   A20N: 'Airbus A320neo', A319: 'Airbus A319', A318: 'Airbus A318', BCS1: 'Airbus A220-100', BCS3: 'Airbus A220-300',
   A343: 'Airbus A340-300', A346: 'Airbus A340-600', E190: 'Embraer E190', E195: 'Embraer E195', E75L: 'Embraer E175',
+  A338: 'Airbus A330-800neo', A19N: 'Airbus A319neo', B737: 'Boeing 737-700', B753: 'Boeing 757-300', B764: 'Boeing 767-400', E170: 'Embraer E170', E75S: 'Embraer E175',
+  AT72: 'ATR 72', AT75: 'ATR 72', AT76: 'ATR 72', DH8D: 'Dash 8-400', CRJ7: 'Bombardier CRJ700', CRJ9: 'Bombardier CRJ900', CRJX: 'Bombardier CRJ1000',
   E290: 'Embraer E190-E2', E295: 'Embraer E195-E2',
   // IATA type codes Aviationstack sometimes returns
   '788': 'Boeing 787-8', '789': 'Boeing 787-9', '781': 'Boeing 787-10', '77W': 'Boeing 777-300ER', '388': 'Airbus A380',

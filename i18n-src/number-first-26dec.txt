@@ -1,0 +1,24 @@
+FLIGHT NUMBER
+NÚMERO DE VUELO|NÚMERO DO VOO|NUMÉRO DU VOL|FLUGNUMMER|NUMERO DEL VOLO|رقم الرحلة|便名|NOMOR PENERBANGAN|شماره پرواز|航班号|항공편 번호
+Finding your flight…
+Buscando tu vuelo…|Procurando seu voo…|Recherche de votre vol…|Dein Flug wird gesucht…|Cerchiamo il tuo volo…|جارٍ البحث عن رحلتك…|便を探しています…|Mencari penerbangan Anda…|در حال یافتن پرواز شما…|正在查找你的航班…|항공편을 찾는 중…
+In the air now
+En el aire ahora|No ar agora|En vol en ce moment|Jetzt in der Luft|In volo adesso|في الجو الآن|現在飛行中|Sedang terbang|اکنون در پرواز|正在飞行|지금 비행 중
+{done} flown, {left} to go
+{done} volados, faltan {left}|{done} voados, faltam {left}|{done} parcourus, {left} restants|{done} geflogen, noch {left}|{done} percorsi, ne mancano {left}|قُطع {done}، ويتبقى {left}|{done} 飛行済み、残り {left}|Sudah {done}, sisa {left}|{done} طی شده، {left} مانده|已飞 {done}，还有 {left}|{done} 비행, {left} 남음
+Should land about {t}, local time
+Debería aterrizar hacia las {t}, hora local|Deve pousar por volta das {t}, hora local|Devrait atterrir vers {t}, heure locale|Landet voraussichtlich gegen {t} Uhr Ortszeit|Dovrebbe atterrare verso le {t}, ora locale|من المتوقع أن تهبط نحو {t} بالتوقيت المحلي|現地時間 {t} ごろ到着の見込み|Diperkirakan mendarat sekitar {t} waktu setempat|حدود ساعت {t} به وقت محلی فرود می‌آید|预计当地时间 {t} 左右降落|현지 시간 {t}쯤 도착 예정
+Plane
+Avión|Avião|Avion|Flugzeug|Aereo|الطائرة|機種|Pesawat|هواپیما|机型|기종
+Which day does it leave?
+¿Qué día sale?|Em que dia ele parte?|Quel jour part-il ?|An welchem Tag fliegt er ab?|In che giorno parte?|في أي يوم تغادر؟|出発日はいつですか？|Berangkat hari apa?|چه روزی حرکت می‌کند؟|哪一天出发？|언제 출발하나요?
+Another day
+Otro día|Outro dia|Un autre jour|Anderer Tag|Un altro giorno|يوم آخر|別の日|Hari lain|روز دیگر|其他日期|다른 날
+Type the flight number and it shows here. It goes in Family and on the Flight board widget.
+Escribe el número de vuelo y aparecerá aquí. Se guarda en Familia y en el widget del panel de vuelos.|Digite o número do voo e ele aparece aqui. Fica em Família e no widget do painel de voos.|Tapez le numéro du vol et il s’affiche ici. Il va dans Famille et sur le widget du tableau des vols.|Gib die Flugnummer ein, dann erscheint der Flug hier. Er kommt zu Familie und auf das Flugtafel-Widget.|Scrivi il numero del volo e apparirà qui. Va in Famiglia e nel widget del tabellone voli.|اكتب رقم الرحلة لتظهر هنا. تُضاف إلى العائلة وإلى أداة لوحة الرحلات.|便名を入力するとここに表示されます。「家族」とフライトボードのウィジェットに入ります。|Ketik nomor penerbangan dan akan muncul di sini. Masuk ke Keluarga dan widget papan penerbangan.|شماره پرواز را بنویسید تا همین‌جا نشان داده شود. به خانواده و ویجت تابلوی پرواز اضافه می‌شود.|输入航班号，航班就会显示在这里，并加入“家人”和航班牌小组件。|항공편 번호를 입력하면 여기에 표시돼요. 가족과 항공편 보드 위젯에 추가돼요.
+Type the flight number and it shows here. Then pick the day, and it joins the trip on those dates.
+Escribe el número de vuelo y aparecerá aquí. Luego elige el día y se unirá al viaje de esas fechas.|Digite o número do voo e ele aparece aqui. Depois escolha o dia, e ele entra na viagem dessas datas.|Tapez le numéro du vol et il s’affiche ici. Choisissez ensuite le jour, et il rejoint le voyage à ces dates.|Gib die Flugnummer ein, dann erscheint der Flug hier. Wähle den Tag, und er kommt zur Reise an diesen Daten.|Scrivi il numero del volo e apparirà qui. Poi scegli il giorno e si aggiunge al viaggio in quelle date.|اكتب رقم الرحلة لتظهر هنا، ثم اختر اليوم لتنضم إلى رحلتك في تلك التواريخ.|便名を入力するとここに表示されます。日付を選ぶと、その日程の旅行に加わります。|Ketik nomor penerbangan dan akan muncul di sini. Lalu pilih harinya, dan masuk ke perjalanan pada tanggal itu.|شماره پرواز را بنویسید تا همین‌جا نشان داده شود. سپس روز را انتخاب کنید تا به سفر همان تاریخ‌ها اضافه شود.|输入航班号，航班就会显示在这里。再选择日期，它会加入那几天的行程。|항공편 번호를 입력하면 여기에 표시돼요. 날짜를 고르면 그 날짜의 여행에 추가돼요.
+Type their flight number
+Escribe su número de vuelo|Digite o número do voo da pessoa|Tapez son numéro de vol|Gib die Flugnummer ein|Scrivi il numero del suo volo|اكتب رقم رحلتهم|相手の便名を入力|Ketik nomor penerbangannya|شماره پروازشان را بنویسید|输入对方的航班号|상대방의 항공편 번호 입력
+Landing time worked out from where the plane is.
+Hora de aterrizaje calculada según la posición del avión.|Horário de pouso calculado pela posição do avião.|Heure d’atterrissage calculée d’après la position de l’avion.|Landezeit aus der Position des Flugzeugs berechnet.|Ora di atterraggio calcolata dalla posizione dell’aereo.|وقت الهبوط محسوب من موقع الطائرة.|到着時刻は飛行機の位置から計算しています。|Waktu mendarat dihitung dari posisi pesawat.|زمان فرود از روی موقعیت هواپیما محاسبه شده است.|降落时间根据飞机位置推算。|도착 시간은 비행기 위치로 계산했어요.

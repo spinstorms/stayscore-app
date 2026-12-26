@@ -23,7 +23,9 @@ export interface LiveFlight {
   fetchedAt: string;
   /** actual = left the gate; runway = took off (from 18 Dec; a runway closure kept BA612 taxiing 25 min after pushback) */
   depart: { terminal: string | null; gate: string | null; delay: number | null; scheduled: string | null; estimated: string | null; actual: string | null; runway?: string | null };
-  arrive: { terminal: string | null; gate: string | null; baggage: string | null; delay: number | null; scheduled: string | null; estimated: string | null };
+  arrive: { terminal: string | null; gate: string | null; baggage: string | null; delay: number | null; scheduled: string | null; estimated: string | null; /** 'plane': worked out from where the plane really is */ by?: string };
+  /** the type actually flying, "A388" */
+  aircraft?: string | null;
 }
 
 type Entry = { at: number; window: 'A' | 'B' | 'C' | 'G' | 'H' | 'D' | 'M' | 'E'; data: LiveFlight | null };
@@ -221,7 +223,9 @@ async function fetchLiveFlightRaw(carrier: string | undefined, date: string | un
   // M (Oliver 11 Dec): one look halfway through the flight (40-60% of the way), still on time or late?
   const flown = arrive ? (Date.now() - depart.getTime()) / Math.max(1, arrive.getTime() - depart.getTime()) : null;
   const inM = !inE && flown != null && flown >= 0.4 && flown <= 0.6;
-  if (!inE && !inM && toGo <= -90 * MIN) return cache[key]?.data ?? null;
+  // in the air our server looks for the plane itself, free (26 Dec 2026), so ask every 10 min until it has landed
+  const flying = toGo <= 0 && cache[key]?.data?.flightStatus !== 'landed' && (toLand == null ? toGo > -16 * HOUR : toLand > (cache[key]?.data?.flightStatus === 'active' ? -6 * HOUR : -60 * MIN));
+  if (!inE && !inM && !flying && toGo <= -90 * MIN) return cache[key]?.data ?? null;
   // Gate looks earlier (Oliver 13 Dec): B 2 h-90 min, C 90-45 min (the gate), G last 45 min (again, only if no gate yet)
   // H: timetable departure to 15 min after (at the gate or taxiing; delays show up here, Oliver 18 Dec)
   const window: Entry['window'] = inE ? 'E' : inM ? 'M' : toGo > 2 * HOUR ? 'A' : toGo > 90 * MIN ? 'B' : toGo > 45 * MIN ? 'C' : toGo > 0 ? 'G' : toGo > -15 * MIN ? 'H' : 'D';
@@ -231,7 +235,8 @@ async function fetchLiveFlightRaw(carrier: string | undefined, date: string | un
   // BA612 boarded showing "Gate TBC")
   const gRetry = (window === 'G' && hit?.window === 'G' && !hit.data?.depart?.gate && Date.now() - hit.at >= 10 * MIN)
     // past the timetable departure and not taken off yet: ask every 10 min so a delay shows
-    || ((window === 'H' || window === 'D') && !!hit && !hit.data?.depart?.runway && hit.data?.flightStatus !== 'active' && Date.now() - hit.at >= 10 * MIN);
+    || ((window === 'H' || window === 'D') && !!hit && !hit.data?.depart?.runway && hit.data?.flightStatus !== 'active' && Date.now() - hit.at >= 10 * MIN)
+    || (flying && !!hit && Date.now() - hit.at >= 10 * MIN);
   if (hit && !gRetry && order[hit.window] >= order[window]) return hit.data;
   if (hit && window === 'G' && hit.data?.depart?.gate) return hit.data;
   if (key in inflight) return inflight[key];
@@ -518,7 +523,7 @@ export function applyLiveTimes(lt: LegTimes, l: LiveFlight | null): LiveLegTimes
   // before or after take-off, so a stale early estimate is ignored: LO 1285 on 19 Dec left 39 min late while the data
   // said 21:37/22:04. The SAME rule as the server's live-activity-push (one arrival time on the Flights page, Lock Screen
   // card, watch and Android; Oliver 19 Dec)
-  if (l.flightStatus !== 'landed' && arrSched && dDelay >= 15) {
+  if (l.flightStatus !== 'landed' && l.arrive.by !== 'plane' && arrSched && dDelay >= 15) {
     const mins = (c: string) => { const [h, m] = c.split(':').map(Number); return h * 60 + m; };
     const estLate = arrTarget ? ((((mins(arrTarget) - mins(arrSched)) % 1440) + 2160) % 1440) - 720 : 0;
     const floor = Math.max(0, dDelay - 20); // never early after leaving late
