@@ -4,6 +4,7 @@ import { Platform, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from '../lib/safeArea';
 import { AppIconPicker } from '../components/AppIconPicker';
 import { AITestCard } from '../components/AITestCard';
+import { CheckFlights } from '../components/flights/CheckFlights';
 import { DemoControls } from '../components/DemoControls';
 import { LiveActivitySwitch } from '../components/LiveActivitySwitch';
 import { ORANGE, useSettingsPalette } from '../components/SettingsList';
@@ -24,6 +25,8 @@ export default function SettingsMoreScreen() {
       ? { title: t('AI on this phone'), intro: IOS ? t('Ask StayOdds runs on your iPhone with Apple Intelligence: free, private and with no internet needed.') : t('Ask StayOdds runs on your phone with Gemini Nano: free and private.'), body: <AITestCard /> }
       : p === 'demo'
         ? { title: t('Demo and try-outs'), intro: t('See the newest features with a sample trip, without changing your own.'), body: <DemoControls /> }
+        : p === 'flights'
+        ? { title: t('Check my flights'), intro: t('If a time or a gate looks wrong, check it here. Nothing in your trip changes unless you say so.'), body: <CheckFlights /> }
         : p === 'icon'
         ? { title: t('App icon'), intro: t('Pick the StayOdds icon you like best for your Home Screen.'), body: <AppIconPicker /> }
         : { title: IOS ? t('Lock Screen') : t('Trip countdown'), intro: t('Countdowns to your flights and check-ins, and your hotel loyalty status.'), body: <LiveActivitySwitch /> };

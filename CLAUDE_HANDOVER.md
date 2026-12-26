@@ -15,6 +15,11 @@ FREE FLIGHT DATA FIRST (26 Dec 2026, Oliver: "use the free look up to get all th
 - arrive.by === 'plane': the landing time was worked out from the plane (only within 1,500 km, NEAR). No "left late" floor then.
   live-activity-push passes from/to and takes it, so Lock Screen, widgets and watch follow with no build.
 - Test with pretend answers only (never real paid lookups).
+- CHECK MY FLIGHTS (Settings, Oliver 26 Dec): components/flights/CheckFlights.tsx, rules in lib/flightCheckRules.ts. `&fresh=1` on
+  flight-status asks again: a day's timetable at most every 12 h for everyone, the day of the flight at most twice a flight and
+  30 min apart. A trip changes only when the person taps Use these times (setFlightTimes in lib/flightTrips.ts).
+- 1.7.6 (96) is LIVE on the App Store. 1.7.8 (98) was sent for review on 26 Dec 2026 at 22:16 (Oliver: "push it to Apple live as
+  the next release"), released by itself once approved.
 
 - FREE PLANE POSITIONS (26 Dec 2026): Supabase `plane-position` (adsb.lol, no key, no database, 4 min memory, about 450 asks a day) feeds stayodds.com/flight and lib/planePosition.ts. Seat-screen landing times go back to a shared link through `flight-share` (random code `k` in the link; lib/flightShareBack.ts keeps them on the phone until there is internet; `l`/`m` in the link carry the time itself on messaging Wi-Fi). Short numbers (QF1, EK4) need the ICAO code at adsbdb. The save (POST to flight-share) has NOT been tried live yet. Compare shows one weather for hotels within 40 km (sameWeather in lib/climateMath.ts).
 - Translations audited 26 Dec: `i18n-src/audit-26dec.txt`, `widget-maker-26dec.txt`. The words built into the home screen widgets themselves (Swift/Kotlin) are still English; only made widgets are translated.

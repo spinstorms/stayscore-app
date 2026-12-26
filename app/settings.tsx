@@ -54,7 +54,7 @@ export default function SettingsScreen() {
     router.back();
     setTimeout(fn, 350);
   };
-  const more = (p: 'trips' | 'ai' | 'demo') => () => router.push({ pathname: '/settings-more', params: { p } } as never);
+  const more = (p: 'trips' | 'flights' | 'ai' | 'demo') => () => router.push({ pathname: '/settings-more', params: { p } } as never);
 
   const LOOKS: { k: AppearanceMode; label: string }[] = [
     { k: 'system', label: t('Automatic') },
@@ -152,6 +152,7 @@ export default function SettingsScreen() {
             onPress={more('trips')}
             chevron="right"
           />
+          <SettingsItem ion="airplane-outline" md="flight" title={t('Check my flights')} sub={t('Something looks wrong? Ask the airline’s data again')} onPress={more('flights')} chevron="right" />
           {foldable || Platform.OS === 'android' ? (
             <SettingsItem
               ion="eye-off-outline"

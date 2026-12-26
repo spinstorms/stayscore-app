@@ -36,6 +36,11 @@ async function save(list: FamilyFlight[]): Promise<void> {
   } catch {}
 }
 
+/** new times from "Check my flights" in Settings */
+export async function setFamilyFlightTimes(id: string, departTime: string, arriveTime?: string | null): Promise<void> {
+  await save((await loadFamilyFlights()).map((f) => (f.id === id ? { ...f, departTime, ...(arriveTime ? { arriveTime, duration: undefined } : {}) } : f)));
+}
+
 export async function removeFamilyFlight(id: string): Promise<void> {
   await save((await loadFamilyFlights()).filter((f) => f.id !== id));
 }

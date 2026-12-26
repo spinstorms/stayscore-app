@@ -78,6 +78,32 @@ export async function removeFlightFromTrips(key: string): Promise<number> {
   return changed;
 }
 
+/** New times for one flight, in every trip that holds it ("Check my flights" in Settings). Returns how many trips changed. */
+export async function setFlightTimes(key: string, departTime: string, arriveTime?: string | null): Promise<number> {
+  const meta = await readMeta();
+  let changed = 0;
+  for (const [id, m] of Object.entries(meta)) {
+    if (!m) continue;
+    let hit = false;
+    const fix = (leg: TransportLeg): TransportLeg => {
+      const all = legFlights(leg);
+      if (!all.some((x) => flightLegKey(x) === key)) return leg;
+      hit = true;
+      // the length is worked out from the times again
+      return chainLegs(all.map((x) => (flightLegKey(x) === key ? { ...x, departTime, ...(arriveTime ? { arriveTime, duration: undefined } : {}) } : x)));
+    };
+    const next: TripPlanMeta = { ...m, legsByPair: Object.fromEntries(Object.entries(m.legsByPair || {}).map(([k, l]) => [k, fix(l)])) };
+    if (m.arrivalLeg) next.arrivalLeg = fix(m.arrivalLeg);
+    if (m.departureLeg) next.departureLeg = fix(m.departureLeg);
+    if (hit) {
+      meta[id] = next;
+      changed++;
+    }
+  }
+  if (changed) await writeMeta(meta);
+  return changed;
+}
+
 type Slot = { kind: 'arrival' } | { kind: 'departure' } | { kind: 'pair'; pair: string };
 
 export interface TripMatch {

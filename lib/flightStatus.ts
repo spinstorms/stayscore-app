@@ -67,11 +67,11 @@ function withDelayTimes(l: LiveFlight | null): LiveFlight | null {
   return { ...l, depart: fix(l.depart), arrive: fix(l.arrive) };
 }
 
-export async function fetchLiveFlight(carrier: string | undefined, date: string | undefined, depart: Date | undefined, arrive?: Date): Promise<LiveFlight | null> {
+export async function fetchLiveFlight(carrier: string | undefined, date: string | undefined, depart: Date | undefined, arrive?: Date, again = false): Promise<LiveFlight | null> {
   await loadManual();
   await absorbLiveActivity();
   const flight = normaliseFlightNumber(carrier);
-  return withManual(withDelayTimes(await fetchLiveFlightRaw(carrier, date, depart, arrive)), flight && date ? `${flight}|${date}` : '');
+  return withManual(withDelayTimes(await fetchLiveFlightRaw(carrier, date, depart, arrive, again)), flight && date ? `${flight}|${date}` : '');
 }
 
 // ---- "We're delayed" (Oliver 18 Dec, BA612 held by a runway closure while both feeds still said on time) ----
@@ -204,7 +204,8 @@ export function flightPlusKey(carrier?: string, date?: string): string | null {
   return flight && date ? `${flight}|${date}` : null;
 }
 
-async function fetchLiveFlightRaw(carrier: string | undefined, date: string | undefined, depart: Date | undefined, arrive?: Date): Promise<LiveFlight | null> {
+/** again: "Check my flights" in Settings was pressed, so ask now whatever we already hold (the server allows two a flight) */
+async function fetchLiveFlightRaw(carrier: string | undefined, date: string | undefined, depart: Date | undefined, arrive?: Date, again = false): Promise<LiveFlight | null> {
   const flight = normaliseFlightNumber(carrier);
   if (!flight || !date || !depart) return null;
   // the example trip's demo flights never use a live lookup (those are kept for real trips)
@@ -225,7 +226,7 @@ async function fetchLiveFlightRaw(carrier: string | undefined, date: string | un
   const inM = !inE && flown != null && flown >= 0.4 && flown <= 0.6;
   // in the air our server looks for the plane itself, free (26 Dec 2026), so ask every 10 min until it has landed
   const flying = toGo <= 0 && cache[key]?.data?.flightStatus !== 'landed' && (toLand == null ? toGo > -16 * HOUR : toLand > (cache[key]?.data?.flightStatus === 'active' ? -6 * HOUR : -60 * MIN));
-  if (!inE && !inM && !flying && toGo <= -90 * MIN) return cache[key]?.data ?? null;
+  if (!again && !inE && !inM && !flying && toGo <= -90 * MIN) return cache[key]?.data ?? null;
   // Gate looks earlier (Oliver 13 Dec): B 2 h-90 min, C 90-45 min (the gate), G last 45 min (again, only if no gate yet)
   // H: timetable departure to 15 min after (at the gate or taxiing; delays show up here, Oliver 18 Dec)
   const window: Entry['window'] = inE ? 'E' : inM ? 'M' : toGo > 2 * HOUR ? 'A' : toGo > 90 * MIN ? 'B' : toGo > 45 * MIN ? 'C' : toGo > 0 ? 'G' : toGo > -15 * MIN ? 'H' : 'D';
@@ -237,15 +238,15 @@ async function fetchLiveFlightRaw(carrier: string | undefined, date: string | un
     // past the timetable departure and not taken off yet: ask every 10 min so a delay shows
     || ((window === 'H' || window === 'D') && !!hit && !hit.data?.depart?.runway && hit.data?.flightStatus !== 'active' && Date.now() - hit.at >= 10 * MIN)
     || (flying && !!hit && Date.now() - hit.at >= 10 * MIN);
-  if (hit && !gRetry && order[hit.window] >= order[window]) return hit.data;
-  if (hit && window === 'G' && hit.data?.depart?.gate) return hit.data;
-  if (key in inflight) return inflight[key];
+  if (hit && !again && !gRetry && order[hit.window] >= order[window]) return hit.data;
+  if (hit && !again && window === 'G' && hit.data?.depart?.gate) return hit.data;
+  if (!again && key in inflight) return inflight[key];
   inflight[key] = (async () => {
     try {
       // the paywall, OFF for now (lib/flightPlus.ts): a locked flight keeps its timetable and anything already known.
       // Asked only here, so an old flight or a saved answer never uses up a free one
       if (!(await liveFlightAllowed(key))) return cache[key]?.data ?? null;
-      const u = `${URL_BASE}?flight=${flight}&date=${date}&departUtc=${encodeURIComponent(depart.toISOString())}${arrive ? `&arriveUtc=${encodeURIComponent(arrive.toISOString())}` : ''}`;
+      const u = `${URL_BASE}?flight=${flight}&date=${date}&departUtc=${encodeURIComponent(depart.toISOString())}${arrive ? `&arriveUtc=${encodeURIComponent(arrive.toISOString())}` : ''}${again ? '&fresh=1' : ''}`;
       const r = await fetch(u, await withPlus());
       const j = r.ok ? await r.json() : null;
       const fresh: LiveFlight | null = j?.status === 'live' ? j : null;
@@ -409,6 +410,10 @@ export interface FlightSchedule {
   day?: 'matched' | 'usual';
   /** the airline flies this number at different times on different days */
   varies?: boolean;
+  /** when the airline's timetable was last asked for this date */
+  at?: string;
+  /** one number, two flights: every one of them */
+  legs?: { fromCode: string | null; toCode: string | null; departTime: string | null; arriveTime: string | null }[];
 }
 // v2: times per weekday (v1 kept one sample day's times for every date: BA612 said 11:40 on a Friday, Oliver 17 Dec 2026)
 const SCHED_KEY = 'stayodds_flight_sched_v2';
@@ -417,7 +422,7 @@ const SCHED_KEY = 'stayodds_flight_sched_v2';
  * The usual departure and arrival times for a flight number (local airport times), asked only when someone
  * types the flight number into a trip. Shared and cached on the server for 60 days, and on the phone too.
  */
-export async function fetchFlightSchedule(carrier?: string | null, date?: string | null): Promise<FlightSchedule | null> {
+export async function fetchFlightSchedule(carrier?: string | null, date?: string | null, again = false): Promise<FlightSchedule | null> {
   const flight0 = normaliseFlightNumber(carrier);
   if (!flight0) return null;
   const day = date && /^\d{4}-\d{2}-\d{2}/.test(date) ? date.slice(0, 10) : null;
@@ -429,13 +434,13 @@ export async function fetchFlightSchedule(carrier?: string | null, date?: string
   } catch {}
   const hit = local[flight];
   // a found schedule is kept 30 days; "not found" only 6 hours, so one bad answer can't hide a flight for days
-  if (hit && Date.now() - hit.at < (hit.s ? 30 * 24 : 6) * HOUR) return hit.s;
+  if (!again && hit && Date.now() - hit.at < (hit.s ? 30 * 24 : 6) * HOUR) return hit.s;
   try {
     // 8 s at most (a weak signal used to leave the spinner going and the free route lookup never ran)
     const plus = await withPlus();
     const ctl = new AbortController();
     const timer = setTimeout(() => ctl.abort(), 8000);
-    const r = await fetch(`${URL_BASE}?mode=schedule&flight=${flight0}${day ? `&date=${day}` : ''}`, { ...plus, signal: ctl.signal }).finally(() => clearTimeout(timer));
+    const r = await fetch(`${URL_BASE}?mode=schedule&flight=${flight0}${day ? `&date=${day}` : ''}${again ? '&fresh=1' : ''}`, { ...plus, signal: ctl.signal }).finally(() => clearTimeout(timer));
     const j = r.ok ? await r.json() : null;
     if (!j) return null;
     const s: FlightSchedule | null = j.status === 'schedule' && j.departTime ? j : null;
