@@ -625,7 +625,7 @@ const BRAND_ALIASES: Record<string, string> = {
   'viceroy hotels': 'viceroy', 'zoëtry wellness and spa resorts': 'zoetry', 'zoetry wellness and spa resorts': 'zoetry', dreams: 'dreams-resorts',
   karisma: 'karisma-hotels-and-resorts', centara: 'centara-hotels-and-resorts', 'ac hotels by marriott': 'ac-hotels', 'doubletree by hilton': 'doubletree',
   'ramada by wyndham': 'ramada', 'residence inn by marriott': 'residence-inn', 'towneplace suites by marriott': 'towneplace-suites', trs: 'trs-hotels',
-  fusion: 'fusion-resorts', 'mövenpick': 'movenpick', movenpick: 'movenpick', 'design hotels / marriott': 'design-hotels', 'belmond / lvmh': 'belmond',
+  fusion: 'fusion-resorts', 'mövenpick': 'movenpick', movenpick: 'movenpick', 'design hotels / marriott': 'design-hotels', 'marriott / jw': 'jw-marriott', 'belmond / lvmh': 'belmond',
   'aman / janu': 'janu', 'thon hotels': 'thon', 'lindner hotels': 'lindner', 'pullman hotels': 'pullman', 'the unbound collection by hyatt': 'unbound-collection',
 };
 
