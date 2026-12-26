@@ -15,6 +15,9 @@ import { AIRLINE_LOGO_ASSETS } from '../lib/airlineLogoAssets';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import type { LiveFlight, LiveLegTimes } from '../lib/flightStatus';
 import { beforeDelay, flightLink } from '../lib/flightLink';
+import { liveFlightAllowed, useFlightPlus } from '../lib/flightPlus';
+import { flightPlusKey } from '../lib/flightStatus';
+import { FlightPlusCard } from './flights/FlightPlusCard';
 import { lightImpact } from '../lib/haptics';
 import { computeStayOdds } from '../lib/scoring';
 import type { ShareFormat } from '../lib/shareCard';
@@ -80,7 +83,7 @@ function statusOf(info: FlightShareInfo): { text: string; color: string } {
 const town = (place?: string, code?: string) => (place && place.length > 3 ? place : airportTown(code));
 
 /** The text that goes with the picture: what friends need, and a free link to follow it live. */
-export function flightShareText(info: FlightShareInfo): string {
+export function flightShareText(info: FlightShareInfo, noLink = false): string {
   const { lt, live } = info;
   const code = flightLabel(info.carrier);
   const from = town(lt.departPlace, info.fromCode);
@@ -92,7 +95,7 @@ export function flightShareText(info: FlightShareInfo): string {
   const gate = live?.depart.gate ? `, gate ${live.depart.gate}` : '';
   const late = lt.delayMin ? ` (${lt.delayMin} min late)` : '';
   // our own page for this flight, like Flighty's (Oliver 25 Dec): live times, the map and when it lands in your time
-  const link = lt.depart && lt.arrive
+  const link = !noLink && lt.depart && lt.arrive
     ? flightLink({ flight: info.carrier, from: info.fromCode, to: info.toCode, dep: beforeDelay(lt.depart.getTime(), lt.departLocal, lt.departWas), arr: beforeDelay(lt.arrive.getTime(), lt.arriveLocal, lt.arriveWas), hotel: info.stayHotel?.id })
     : null;
   const lines = [
@@ -452,6 +455,10 @@ export function FlightShareCardModal({ visible, onClose, info }: { visible: bool
   const previewW = Math.min(winW - 36, design === 'flight' || format === '16:9' ? (big ? 720 : design === 'flight' ? 620 : 560) : format === '9:16' ? storyW : big ? 600 : 400);
   const title = `${flightLabel(info.carrier)} ${info.fromCode || ''} → ${info.toCode || ''}`.trim();
 
+  // off until it is sold (lib/flightPlus.ts): past the month's free flights there is no live link to send, only the picture
+  const plusKey = flightPlusKey(info.carrier, info.date);
+  const { locked } = useFlightPlus(plusKey);
+
   const shareImage = async () => {
     if (busy) return;
     lightImpact();
@@ -460,16 +467,17 @@ export function FlightShareCardModal({ visible, onClose, info }: { visible: bool
       await routeSkyReady();
       const uri = await shot.current?.capture?.();
       if (!uri || !(await shareImageFile(uri, { title, mimeType: 'image/jpeg', UTI: 'public.jpeg' }))) {
-        await Share.share({ message: flightShareText(info) });
+        await Share.share({ message: flightShareText(info, locked) });
       }
     } catch {
-      await Share.share({ message: flightShareText(info) }).catch(() => {});
+      await Share.share({ message: flightShareText(info, locked) }).catch(() => {});
     } finally {
       setBusy(false);
     }
   };
   const shareText = async () => {
     lightImpact();
+    if (plusKey && !(await liveFlightAllowed(plusKey))) return;
     await Share.share({ message: flightShareText(info) }).catch(() => {});
   };
 
@@ -534,12 +542,14 @@ export function FlightShareCardModal({ visible, onClose, info }: { visible: bool
           </FullSizeShot>
         </ScrollView>
         <View style={styles.footer}>
+          {locked ? <FlightPlusCard flightKey={plusKey} p={{ INK: '#1B1A17', SUB: '#6B5E55', TILE: '#FFFFFF', LINE: '#C2410C' }} /> : <>
           <Text style={styles.note}>{t("Friends and family can follow your flight live on a map and see when you land, in their own time. It's free, and they don't need the app.")}</Text>
           {/* the live link first: it is what friends and family want (Oliver 26 Dec 2026) */}
           <Pressable accessibilityRole="button" onPress={shareText} style={styles.shareBtn}>
             <Ionicons name="navigate" size={18} color="#FFFFFF" />
             <Text style={styles.shareBtnText}>{t('Send the live tracking link')}</Text>
           </Pressable>
+          </>}
           <Pressable accessibilityRole="button" onPress={shareImage} style={styles.textBtn} disabled={busy}>
             {busy ? <ActivityIndicator size="small" color="#1B1A17" /> : <Ionicons name="image-outline" size={18} color="#1B1A17" />}
             <Text style={styles.textBtnText}>{busy ? t('Making the card…') : t('Share the picture')}</Text>

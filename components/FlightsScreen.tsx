@@ -39,6 +39,7 @@ import { allTripLegs, baseHotelId, chainLegs, flightLegKey, type TransportLeg, t
 import { AirlineBadge } from './AirlineBadge';
 import { AirportInside } from './flights/AirportSheet';
 import { DelayRights } from './flights/DelayRights';
+import { sharedFlightFree } from '../lib/flightPlus';
 import { FlightPlusCard } from './flights/FlightPlusCard';
 import { OnBoardCard } from './flights/OnBoardCard';
 import { ShareLiveSheet } from './flights/ShareLiveSheet';
@@ -2409,6 +2410,8 @@ export default function FlightsScreen({ openHotels, openCarrier, openDate, openT
       Alert.alert(t('This link is missing part of the flight.'), t('Ask for it to be sent again.'));
       return;
     }
+    const zone = airportTimeZone(x.from);
+    void sharedFlightFree(flightPlusKey(x.flight, zone ? new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(x.dep) : undefined));
     const norm = (v?: string) => (v || '').replace(/\s+/g, '').toUpperCase();
     const same = (f: FlightItem) => norm(f.leg.carrier) === x.flight && Math.abs(f.dep - x.dep) < 18 * 3600_000;
     const own = flights.find(same);

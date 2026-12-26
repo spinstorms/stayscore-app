@@ -13,9 +13,18 @@ export function readPlusFlags(j: unknown, os: string): PlusFlags {
   return { on: f?.on === true && ids.length > 0, ids, freeFlights: Number.isFinite(free) && free > 0 ? Math.floor(free) : 0, iconPreview };
 }
 
-export function plusLocked(s: { on: boolean; owned: boolean; products: PlusProduct[]; freeFlights: number; used: string[] }, key: string): boolean {
+/**
+ * What is free (Oliver, 26 Dec 2026): two new flights a month, and any flight somebody shared with you. A flight once
+ * opened stays open. Each line in `used` is the flight's key and how it was opened: "BA117|2026-12-27@2026-12" (one of
+ * that month's two) or "...@shared" (never counted).
+ */
+export const plusMonth = (now = new Date()) => `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+export const plusKnown = (used: string[], key: string) => used.some((u) => u.split('@')[0] === key);
+export const plusUsedIn = (used: string[], month: string) => used.filter((u) => u.endsWith(`@${month}`)).length;
+
+export function plusLocked(s: { on: boolean; owned: boolean; products: PlusProduct[]; freeFlights: number; used: string[] }, key: string, month = plusMonth()): boolean {
   if (!s.on || s.owned || !s.products.length) return false;
-  return !s.used.includes(key) && s.used.length >= s.freeFlights;
+  return !plusKnown(s.used, key) && plusUsedIn(s.used, month) >= s.freeFlights;
 }
 
 /**

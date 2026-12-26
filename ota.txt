@@ -897,3 +897,4 @@ Hotel pages: the look at the entrance (Look Around, Street View) is now the firs
 2026-12-26 17:57 No empty column under the price chart on iPad and open foldables; the bottom bar always says if it is a good time to go; Compare offers the best rated hotel nearby as a third; three tied hotels sit side by side
 2026-12-26 18:35 A deleted trip stays deleted on every device, shared trips too; a rename on one device reaches the others; trips that are over sit under Past trips
 2026-12-26 19:05 Your passport as a book to leaf through: a world map, a page for every country with your hotels, flights and stamps, by year or for life; three hotels side by side on Compare fit; clearer words when you share a flight; the app downloads the hotel list only when it has changed
+2026-12-26T19:14:27Z Flight tracking rule, still switched off: two new flights a month free, flights people share with you always free

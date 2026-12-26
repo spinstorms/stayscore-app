@@ -6,7 +6,8 @@
  * the product ids in data/app-flags.json on the website. No app update is needed (1.7.0 and later).
  *
  * It only ever locks when all of this is true: the website says on, this build can sell (1.7.0+), the store really has
- * something to buy, the store answered that this person hasn't bought it, and their free flights are used up. Any
+ * something to buy, the store answered that this person hasn't bought it, and this month's free flights are used up (a flight
+ * somebody shared with them is always free, plusKnown in flightPlusRules.ts). Any
  * doubt (no signal, store down, old build) leaves flight tracking open.
  *
  * The server checks too: it asks Apple or Google about the purchase and gives this phone a pass for live lookups
@@ -19,7 +20,7 @@ import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 import { nativeVersion } from './nativeVersion';
 import { BRAND } from './brand';
-import { plusLocked, readPass, readPlusFlags, type PlusFlags, type PlusPass, type PlusProduct } from './flightPlusRules';
+import { plusKnown, plusLocked, plusMonth, readPass, readPlusFlags, type PlusFlags, type PlusPass, type PlusProduct } from './flightPlusRules';
 
 export type { PlusProduct } from './flightPlusRules';
 
@@ -132,12 +133,25 @@ export async function liveFlightAllowed(key: string): Promise<boolean> {
   if (!native) return true;
   const s = await refreshFlightPlus();
   if (plusLocked(s, key)) return false;
-  if (s.on && !s.owned && s.products.length && !s.used.includes(key)) {
-    const used = [...s.used, key];
+  if (s.on && !s.owned && s.products.length && !plusKnown(s.used, key)) {
+    const used = [...s.used, `${key}@${plusMonth()}`].slice(-200);
     set({ ...s, used });
     await AsyncStorage.setItem(USED_KEY, JSON.stringify(used)).catch(() => undefined);
   }
   return true;
+}
+
+/** A flight somebody shared is free to follow and never counts. Remembered even while nothing is sold. */
+export async function sharedFlightFree(key: string | null): Promise<void> {
+  if (!native || !key) return;
+  try {
+    const was = JSON.parse((await AsyncStorage.getItem(USED_KEY)) || '[]');
+    const list: string[] = Array.isArray(was) ? was : [];
+    if (plusKnown(list, key)) return;
+    const used = [...list, `${key}@shared`].slice(-200);
+    await AsyncStorage.setItem(USED_KEY, JSON.stringify(used));
+    if (state.on) set({ ...state, used });
+  } catch {}
 }
 
 let pass: PlusPass | null | undefined;
