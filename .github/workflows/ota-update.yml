@@ -20,6 +20,7 @@ concurrency:
 jobs:
   prep:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     outputs:
       versions: ${{ steps.versions.outputs.list }}
     steps:
@@ -84,6 +85,7 @@ jobs:
   publish:
     needs: prep
     runs-on: ubuntu-latest
+    timeout-minutes: 15  # one takes about 5; on 26 Dec a frozen runner held every later update back for 40 minutes
     strategy:
       fail-fast: false
       matrix:
