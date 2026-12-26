@@ -898,3 +898,4 @@ Hotel pages: the look at the entrance (Look Around, Street View) is now the firs
 2026-12-26 18:35 A deleted trip stays deleted on every device, shared trips too; a rename on one device reaches the others; trips that are over sit under Past trips
 2026-12-26 19:05 Your passport as a book to leaf through: a world map, a page for every country with your hotels, flights and stamps, by year or for life; three hotels side by side on Compare fit; clearer words when you share a flight; the app downloads the hotel list only when it has changed
 2026-12-26T19:14:27Z Flight tracking rule, still switched off: two new flights a month free, flights people share with you always free
+2026-12-26 20:30 Ask friends to vote: a link for WhatsApp, texts or any chat, from Share Card on Compare; the logo with the plane on hotel and trip share cards

@@ -60370,5 +60370,57 @@
   "fa": "گذرنامه‌ای برای ورق زدن: نقشهٔ جهان و یک صفحه برای هر کشور با هتل‌ها، پروازها و مهرهای شما. برای هر سال یا همهٔ سال‌ها، و هر صفحه را می‌توان به اشتراک گذاشت.",
   "zh-Hans": "一本可以翻阅的护照：一张世界地图，每个国家一页，有你的酒店、航班和印章。可按年份或全部查看，每一页都能分享。",
   "ko": "넘겨 보는 여권: 세계 지도와 나라별 페이지에 호텔, 항공편, 스탬프가 담겨 있어요. 연도별이나 전체 기간으로 보고, 어느 페이지든 공유할 수 있어요."
+ },
+ "Ask friends to vote": {
+  "es": "Pide a tus amigos que voten",
+  "pt-BR": "Peça aos amigos para votar",
+  "fr": "Faire voter vos amis",
+  "de": "Freunde abstimmen lassen",
+  "it": "Fai votare gli amici",
+  "ar": "اطلب من أصدقائك التصويت",
+  "ja": "友だちに投票してもらう",
+  "id": "Minta teman memilih",
+  "fa": "از دوستان بخواهید رأی بدهند",
+  "zh-Hans": "请朋友投票",
+  "ko": "친구에게 투표 부탁하기"
+ },
+ "A link for WhatsApp, texts or any chat. They don’t need the app.": {
+  "es": "Un enlace para WhatsApp, mensajes o cualquier chat. No necesitan la app.",
+  "pt-BR": "Um link para WhatsApp, mensagens ou qualquer chat. Eles não precisam do app.",
+  "fr": "Un lien pour WhatsApp, les SMS ou toute discussion. L'app n'est pas nécessaire.",
+  "de": "Ein Link für WhatsApp, SMS oder jeden Chat. Die App ist nicht nötig.",
+  "it": "Un link per WhatsApp, SMS o qualsiasi chat. Non serve l'app.",
+  "ar": "رابط لواتساب أو الرسائل أو أي محادثة. لا يحتاجون إلى التطبيق.",
+  "ja": "WhatsAppやSMSなど、どのチャットでも使えるリンクです。相手にアプリは不要です。",
+  "id": "Tautan untuk WhatsApp, SMS, atau obrolan apa pun. Mereka tidak perlu aplikasinya.",
+  "fa": "پیوندی برای واتساپ، پیامک یا هر گفتگو. آن‌ها به برنامه نیاز ندارند.",
+  "zh-Hans": "可用于 WhatsApp、短信或任何聊天的链接。对方无需安装应用。",
+  "ko": "WhatsApp, 문자 등 어떤 채팅에서도 쓸 수 있는 링크예요. 상대방은 앱이 없어도 돼요."
+ },
+ "Which hotel would you pick? Tap your favourite:": {
+  "es": "¿Qué hotel elegirías? Toca tu favorito:",
+  "pt-BR": "Qual hotel você escolheria? Toque no seu favorito:",
+  "fr": "Quel hôtel choisiriez-vous ? Touchez votre préféré :",
+  "de": "Welches Hotel würdest du nehmen? Tippe auf deinen Favoriten:",
+  "it": "Quale hotel sceglieresti? Tocca il tuo preferito:",
+  "ar": "أي فندق تختار؟ اضغط على المفضل لديك:",
+  "ja": "どのホテルを選びますか？お気に入りをタップ：",
+  "id": "Hotel mana yang Anda pilih? Ketuk favorit Anda:",
+  "fa": "کدام هتل را انتخاب می‌کنید؟ روی انتخاب خود بزنید:",
+  "zh-Hans": "您会选哪家酒店？点按您最喜欢的：",
+  "ko": "어느 호텔을 고르시겠어요? 마음에 드는 곳을 탭하세요:"
+ },
+ "Which hotel would you pick? Tap your favourite": {
+  "es": "¿Qué hotel elegirías? Toca tu favorito",
+  "pt-BR": "Qual hotel você escolheria? Toque no seu favorito",
+  "fr": "Quel hôtel choisiriez-vous ? Touchez votre préféré",
+  "de": "Welches Hotel würdest du nehmen? Tippe auf deinen Favoriten",
+  "it": "Quale hotel sceglieresti? Tocca il tuo preferito",
+  "ar": "أي فندق تختار؟ اضغط على المفضل لديك",
+  "ja": "どのホテルを選びますか？お気に入りをタップ：",
+  "id": "Hotel mana yang Anda pilih? Ketuk favorit Anda",
+  "fa": "کدام هتل را انتخاب می‌کنید؟ روی انتخاب خود بزنید",
+  "zh-Hans": "您会选哪家酒店？点按您最喜欢的：",
+  "ko": "어느 호텔을 고르시겠어요? 마음에 드는 곳을 탭하세요"
  }
 }

@@ -30,6 +30,7 @@ import type { StayOddsResult } from '../lib/scoring';
 import { Colors } from '../lib/theme';
 import type { Hotel } from '../lib/types';
 import { t } from '../lib/i18n';
+import { voteLink } from '../lib/voteLink';
 
 type CardFormat = ShareFormat;
 
@@ -198,6 +199,12 @@ export function ShareCardModal(props: ShareCardModalProps) {
   const handleCopyLink = async () => {
     await Clipboard.setStringAsync(meta.deepLink);
     showToast('✓ Shareable deep link copied!');
+  };
+
+  const vote = props.mode === 'vs' ? voteLink([props.hotelA.id, props.hotelB.id, ...(props.hotelC ? [props.hotelC.id] : [])]) : '';
+  const handleVote = () => {
+    const words = t('Which hotel would you pick? Tap your favourite:');
+    Share.share({ message: `${words}\n${vote}` }).catch(() => {});
   };
 
   const isStory = format === '9:16';
@@ -544,6 +551,16 @@ export function ShareCardModal(props: ShareCardModalProps) {
             </Text>
           </Pressable>
 
+          {vote ? (
+            <Pressable accessibilityRole="button" style={[styles.btnSecondaryFull, styles.voteBtn]} onPress={handleVote}>
+              <Ionicons name="chatbubbles-outline" size={20} color={Colors.accentDark} />
+              <View style={{ flexShrink: 1 }}>
+                <Text style={styles.voteTitle}>Ask friends to vote</Text>
+                <Text style={styles.voteSub}>A link for WhatsApp, texts or any chat. They don’t need the app.</Text>
+              </View>
+            </Pressable>
+          ) : null}
+
           <View style={styles.secondaryGrid}>
             <Pressable accessibilityRole="button" style={styles.btnSecondary} onPress={handlePostX}>
               <Ionicons name="logo-twitter" size={16} color={Colors.inkPrimary} />
@@ -788,5 +805,8 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
     borderRadius: 999,
   },
+  voteBtn: { gap: 12, borderRadius: 20, paddingHorizontal: 16, minHeight: 56, marginBottom: 8 },
+  voteTitle: { fontSize: 16, fontWeight: '800', color: Colors.accentDark },
+  voteSub: { fontSize: 14, lineHeight: 19, color: Colors.inkPrimary, marginTop: 2 },
   btnSecondaryTxt: { fontSize: 13, fontWeight: '700', color: Colors.inkPrimary },
 });
