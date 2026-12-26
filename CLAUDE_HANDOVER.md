@@ -1,8 +1,16 @@
+**26 Dec 2026 01:40 (Mac Claude): 1.7.6 (BUILD 96 ON BOTH) REPLACES 1.7.5** (Oliver: the loading screen key needs a build, so do both again).
+- New in the build: loading screen (pale key, coral coin, plane, imageWidth 170), white logo (widgets, watch, App Clip) and iMessage icons with the plane (N243, `write_marks()` in scripts/make-app-icons.py draws them all). The bare `stayodds-key.png` (tiny, some widgets, the flight card, iMessage votes) stays without a plane on purpose.
+- Hotel passport counts a brand once whatever its spelling (N244, `brandKey()` in lib/widgetSync.ts: 45 brands had two or more spellings).
+- iPhone on TestFlight; sent to Apple by store/asc-screenshots.json (1.7.5 was never submitted). Read the live state before saying it is in review. Android: internal testing only; 1.6.9's production review not touched.
+- OTA after the build: "Try the flight demo" button on the tent countdown (coral, stays when the board goes calm) and "Tilt the phone to move the plane" on the demo. The hinge only moves a flight that is in the air or the demo; Oliver is fine with that. Long film titles on Home get up to 5 lines at full size.
+- Known: tent board with a Duo held UPRIGHT cuts the London label at the left edge (Apple's map won't zoom out further); on its side, as a tent stands, it is whole.
+- ota-update.yml has a 15 minute limit per job: a frozen GitHub runner had held every update back for 40 minutes.
+
 **26 Dec 2026 01:20 (Mac Claude): 1.7.5 (BUILD 95 ON BOTH) REPLACES 1.7.4** (Oliver picked the pink dawn Mount Fuji and asked for a rebuild before Apple's review).
 - iPhone: on TestFlight, sent for App Review by store/asc-screenshots.json (1.7.4 never got into review: Apple answered "not ready, try again later"; the script now retries that). Read the live state with mode "status" before saying it is in review. Android: Google INTERNAL TESTING only. 1.6.9 still in the production review, not touched.
 - Also new since 1.7.4: the logo with the plane on the opening screen, top of Home, trip recap and the Lock Screen flight card (N242; the first three went out over the air too), whole Maldives seaplane on round Android icons.
 - Checked: push in the iPhone app and widgets, all parts numbered 95; on the Fold emulator an update from 1.7.4 kept the chosen icon (Midnight), no crashes.
-- NEXT BUILD: the first dark screen before the app loads (assets/images/splash-icon.png on #0B1720) still has the old key with no plane, and navy on near-black is hard to see. Show Oliver a version with the pale key, coral coin and plane first.
+- The first dark loading screen: done in 1.7.6.
 
 **26 Dec 2026 01:05 (Mac Claude): 1.7.4 IS BUILT, BUILD 94 ON BOTH PLATFORMS** (Oliver: same numbers on iPhone and Android from now on; rules in CLAUDE.md).
 - iPhone: TestFlight, and sent for App Review in place of 1.7.3 (store/asc-screenshots.json, text store/i18n-1.7.4). Read the live state with mode "status" before saying it is in review. Android: Google INTERNAL TESTING only; 1.6.9 is still in the production review, do not touch.

@@ -1,0 +1,4 @@
+Try the flight demo
+Prueba la demo del vuelo|Experimente a demonstração do voo|Essayer la démo du vol|Flug-Demo ausprobieren|Prova la demo del volo|جرّب العرض التجريبي للرحلة|フライトのデモを試す|Coba demo penerbangan|نمایش آزمایشی پرواز را امتحان کنید|体验航班演示|비행 데모 체험하기
+Tilt the phone to move the plane
+Inclina el teléfono para mover el avión|Incline o telefone para mover o avião|Inclinez le téléphone pour déplacer l'avion|Telefon neigen, um das Flugzeug zu bewegen|Inclina il telefono per muovere l'aereo|أمِل الهاتف لتحريك الطائرة|スマホを傾けて飛行機を動かす|Miringkan ponsel untuk menggerakkan pesawat|برای حرکت دادن هواپیما گوشی را کج کنید|倾斜手机即可移动飞机|휴대폰을 기울여 비행기를 움직이세요

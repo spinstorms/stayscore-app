@@ -825,7 +825,7 @@ function TentNextTripBoard({ homeZone, onHide, onAside }: { homeZone: string; on
       onHide={onHide}
       onAside={onAside}
       switchRow={[
-        ...(toCome ? [{ k: 'replay', icon: replay ? 'calendar' : 'play', label: replay ? t('Back to the countdown') : t('See the flight'), on: () => setReplay((v) => !v) } as SwitchItem] : []),
+        ...(toCome ? [{ k: 'replay', icon: replay ? 'calendar' : 'play', label: replay ? t('Back to the countdown') : t('Try the flight demo'), main: !replay, on: () => setReplay((v) => !v) } as SwitchItem] : []),
         ...(hotel
           ? ([
               { k: 'around', icon: 'compass', label: small ? t('Around the hotel') : `Around ${hotel.name.replace(/^The\s+/i, '')}`, on: () => setMode('around') },
@@ -855,7 +855,7 @@ function TentNextTripBoard({ homeZone, onHide, onAside }: { homeZone: string; on
   );
 }
 
-type SwitchItem = { k: string; icon: React.ComponentProps<typeof Ionicons>['name']; label: string; on: () => void };
+type SwitchItem = { k: string; icon: React.ComponentProps<typeof Ionicons>['name']; label: string; on: () => void; /** coral, and it stays when the board goes calm */ main?: boolean };
 
 function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }: { active: Active; homeZone: string; onHide: () => void; onAside: () => void; switchRow?: SwitchItem[] }) {
   const switchRow: SwitchItem[] = rowIn ?? [];
@@ -1143,7 +1143,15 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
   // looking along the flight (the hinge, or - and +) keeps the board calm too: the pill at the top says where you'll be
   // (Oliver 23 Dec, his Duo: "when you start scrolling ... the information comes back up, taking up all the space")
   const looking = Math.abs(lookMs) >= 60000;
+  // say that the hinge moves the plane (Oliver 26 Dec: "we should make it clear that you can demo it and try it out"): on a
+  // demo or preview until it has been tried once, on a real flight only while the controls are up
+  const [tilted, setTilted] = useState(false);
+  const hingeLooks = Math.abs(lookFrac) > 0.02;
+  if (hingeLooks && !tilted) setTilted(true);
   const quiet = calm && !reader && roomy && !taxi && !sheet && !askSleep;
+  const tiltHint = stage === 'air' && hingeAngle != null && !tilted && !looking && (isShow || !quiet);
+  const hintShown = tiltHint && !foldTip;
+  const rowShown = quiet ? switchRow.filter((x) => x.main) : switchRow;
   // in the air the map is framed for the calm board and stays put when the controls come and go over it (his Bangkok pin
   // was under the strip: room was kept for buttons that had faded)
   const calmStrip = useRef(0);
@@ -1549,10 +1557,10 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
       {/* beside the switch on a wide screen; on a narrow one (an iPhone upright) the row under it, right of the rail */}
       <View style={{ position: 'absolute', top: insets.top + 10 + (ownRow && !quiet ? SWITCH_H + 8 : 0), left: quiet ? insets.left + 10 : foldedNow && !ownRow ? Math.max(insets.left + 20 + SWITCH_W, railRight) : railRight, right: insets.right + 10, alignItems: 'center' }} pointerEvents="box-none">
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(245,240,232,0.92)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 }}>
-          {airline ? <Image source={airline.src} style={{ height: 16, width: Math.min(16 * airline.ratio, 100) }} resizeMode="contain" /> : <Ionicons name="airplane" size={15} color={CORAL} />}
-          <Text style={{ color: '#1B1A17', fontSize: 15, fontWeight: '900' }}>{code}</Text>
-          <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: status.color }} />
-          <Text style={{ color: '#1B1A17', fontSize: 14, fontWeight: '800', flexShrink: 1 }} numberOfLines={1}>{foldTip ? t('Front screen: close it, then open it as a tent') : quiet && looking && lookChip ? lookChip : status.text}</Text>
+          {hintShown ? <Ionicons name="swap-horizontal" size={16} color={CORAL} /> : airline ? <Image source={airline.src} style={{ height: 16, width: Math.min(16 * airline.ratio, 100) }} resizeMode="contain" /> : <Ionicons name="airplane" size={15} color={CORAL} />}
+          {hintShown ? null : <Text style={{ color: '#1B1A17', fontSize: 15, fontWeight: '900' }}>{code}</Text>}
+          {hintShown ? null : <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: status.color }} />}
+          <Text style={{ color: '#1B1A17', fontSize: 14, fontWeight: '800', flexShrink: 1 }} numberOfLines={1} adjustsFontSizeToFit={hintShown} minimumFontScale={0.75}>{foldTip ? t('Front screen: close it, then open it as a tent') : quiet && looking && lookChip ? lookChip : hintShown ? t('Tilt the phone to move the plane') : status.text}</Text>
           {/* demo only: step the demo flight on without leaving the board (Oliver 11 Dec) */}
           {active.demo && !quiet ? (
             <Pressable onPress={() => { lightImpact(); void demoNextStage(); }} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('Next stage of the demo flight')} style={{ marginLeft: 2, flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#1B1A17', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}>
@@ -1562,10 +1570,10 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
           ) : null}
         </View>
         {/* the tent's "next trip" board: switch to Around the next hotel, its taxi card or the bedside clock (12 Dec) */}
-        {switchRow.length && !quiet ? (
+        {rowShown.length ? (
           <View style={{ marginTop: 8, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: 8 }}>
-            {switchRow.map((it) => (
-              <Pressable key={it.k} onPress={() => { lightImpact(); it.on(); }} accessibilityRole="button" accessibilityLabel={it.label} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(11,10,9,0.82)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 }}>
+            {rowShown.map((it) => (
+              <Pressable key={it.k} onPress={() => { lightImpact(); it.on(); }} accessibilityRole="button" accessibilityLabel={it.label} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: it.main ? CORAL : 'rgba(11,10,9,0.82)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 }}>
                 <Ionicons name={it.icon} size={15} color="#FFFFFF" />
                 <Text numberOfLines={1} style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '800', maxWidth: 220 }}>{it.label}</Text>
               </Pressable>

@@ -58875,5 +58875,31 @@
   "fa": "اطراف هتل",
   "zh-Hans": "酒店周边",
   "ko": "호텔 주변"
+ },
+ "Try the flight demo": {
+  "es": "Prueba la demo del vuelo",
+  "pt-BR": "Experimente a demonstração do voo",
+  "fr": "Essayer la démo du vol",
+  "de": "Flug-Demo ausprobieren",
+  "it": "Prova la demo del volo",
+  "ar": "جرّب العرض التجريبي للرحلة",
+  "ja": "フライトのデモを試す",
+  "id": "Coba demo penerbangan",
+  "fa": "نمایش آزمایشی پرواز را امتحان کنید",
+  "zh-Hans": "体验航班演示",
+  "ko": "비행 데모 체험하기"
+ },
+ "Tilt the phone to move the plane": {
+  "es": "Inclina el teléfono para mover el avión",
+  "pt-BR": "Incline o telefone para mover o avião",
+  "fr": "Inclinez le téléphone pour déplacer l'avion",
+  "de": "Telefon neigen, um das Flugzeug zu bewegen",
+  "it": "Inclina il telefono per muovere l'aereo",
+  "ar": "أمِل الهاتف لتحريك الطائرة",
+  "ja": "スマホを傾けて飛行機を動かす",
+  "id": "Miringkan ponsel untuk menggerakkan pesawat",
+  "fa": "برای حرکت دادن هواپیما گوشی را کج کنید",
+  "zh-Hans": "倾斜手机即可移动飞机",
+  "ko": "휴대폰을 기울여 비행기를 움직이세요"
  }
 }

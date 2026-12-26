@@ -887,3 +887,4 @@ Hotel pages: the look at the entrance (Look Around, Street View) is now the firs
 2026-12-26 01:20 The logo with the plane on the opening screen, at the top of Home and on the trip recap, to match the new app icon
 2026-12-26 01:45 Each hotel brand is listed once in your hotel passport (EDITION was there twice); the logo with the plane in the share pictures too
 2026-12-26 01:55 JW Marriott hotels show the JW logo, not the plain Marriott one
+2026-12-26 02:35 Tent mode: a clear Try the flight demo button, and the demo says to tilt the phone; film titles on Home bigger
