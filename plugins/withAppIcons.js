@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const { AndroidConfig, withAndroidManifest, withDangerousMod, withXcodeProject } = require('expo/config-plugins');
 
-const ICONS = ['black', 'night', 'runway', 'sunsetflight', 'nightflight', 'dayflight', 'fuji', 'maldives', 'bali', 'bangkok', 'borabora', 'iceland', 'london', 'newyork'];
+const ICONS = ['midnight', 'coralplane', 'original', 'sunset', 'morning', 'bluesky', 'black', 'night', 'runway', 'sunsetflight', 'nightflight', 'dayflight', 'fuji', 'maldives', 'bali', 'bangkok', 'borabora', 'iceland', 'london', 'newyork'];
 const pictures = (root) => path.join(root, 'assets', 'app-icons');
 
 function withIphone(config) {
@@ -15,7 +15,14 @@ function withIphone(config) {
       const set = path.join(cat, `AppIcon-${id}.appiconset`);
       fs.mkdirSync(set, { recursive: true });
       fs.copyFileSync(path.join(pictures(mod.modRequest.projectRoot), `${id}.png`), path.join(set, `${id}.png`));
-      fs.writeFileSync(path.join(set, 'Contents.json'), JSON.stringify({ images: [{ filename: `${id}.png`, idiom: 'universal', platform: 'ios', size: '1024x1024' }], info: { author: 'expo', version: 1 } }, null, 2));
+      const images = [{ filename: `${id}.png`, idiom: 'universal', platform: 'ios', size: '1024x1024' }];
+      // an icon with its own dark mode picture (<id>-dark.png)
+      const dark = path.join(pictures(mod.modRequest.projectRoot), `${id}-dark.png`);
+      if (fs.existsSync(dark)) {
+        fs.copyFileSync(dark, path.join(set, `${id}-dark.png`));
+        images.push({ appearances: [{ appearance: 'luminosity', value: 'dark' }], filename: `${id}-dark.png`, idiom: 'universal', platform: 'ios', size: '1024x1024' });
+      }
+      fs.writeFileSync(path.join(set, 'Contents.json'), JSON.stringify({ images, info: { author: 'expo', version: 1 } }, null, 2));
     }
     return mod;
   }]);

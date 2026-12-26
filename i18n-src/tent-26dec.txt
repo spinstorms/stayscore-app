@@ -1,0 +1,12 @@
+See the flight
+Ver el vuelo|Ver o voo|Voir le vol|Flug ansehen|Guarda il volo|شاهد الرحلة|フライトを見る|Lihat penerbangan|دیدن پرواز|观看航班|비행 보기
+Back to the countdown
+Volver a la cuenta atrás|Voltar à contagem|Retour au compte à rebours|Zurück zum Countdown|Torna al conto alla rovescia|العودة إلى العد التنازلي|カウントダウンに戻る|Kembali ke hitung mundur|بازگشت به شمارش معکوس|返回倒计时|카운트다운으로 돌아가기
+Example flight
+Vuelo de ejemplo|Voo de exemplo|Vol d'exemple|Beispielflug|Volo di esempio|رحلة تجريبية|サンプルのフライト|Contoh penerbangan|پرواز نمونه|示例航班|예시 항공편
+Preview of your next flight
+Vista previa de tu próximo vuelo|Prévia do seu próximo voo|Aperçu de votre prochain vol|Vorschau auf deinen nächsten Flug|Anteprima del tuo prossimo volo|معاينة رحلتك القادمة|次のフライトのプレビュー|Pratinjau penerbangan Anda berikutnya|پیش‌نمایش پرواز بعدی شما|下一趟航班预览|다음 항공편 미리보기
+Front screen: close it, then open it as a tent
+Pantalla exterior: ciérralo y ábrelo en forma de tienda|Tela externa: feche e abra em forma de tenda|Écran extérieur : fermez, puis ouvrez en tente|Außenbildschirm: zuklappen, dann als Zelt öffnen|Schermo esterno: chiudi, poi apri a tenda|الشاشة الخارجية: أغلقه ثم افتحه كخيمة|外側の画面：一度閉じてからテント型に開く|Layar depan: tutup, lalu buka seperti tenda|صفحهٔ بیرونی: ببندید و مثل چادر باز کنید|外屏：先合上，再打开成帐篷状|바깥 화면: 닫았다가 텐트 모양으로 여세요
+Around the hotel
+Cerca del hotel|Perto do hotel|Autour de l'hôtel|Rund ums Hotel|Intorno all'hotel|حول الفندق|ホテル周辺|Sekitar hotel|اطراف هتل|酒店周边|호텔 주변

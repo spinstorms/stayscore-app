@@ -1,0 +1,10 @@
+Midnight
+Medianoche|Meia-noite|Minuit|Mitternacht|Mezzanotte|منتصف الليل|ミッドナイト|Tengah malam|نیمه‌شب|午夜|미드나이트
+Coral plane
+Avión coral|Avião coral|Avion corail|Korallenflugzeug|Aereo corallo|طائرة مرجانية|コーラルの飛行機|Pesawat koral|هواپیمای مرجانی|珊瑚色飞机|코랄 비행기
+Blue sky
+Cielo azul|Céu azul|Ciel bleu|Blauer Himmel|Cielo azzurro|سماء زرقاء|青空|Langit biru|آسمان آبی|蓝天|파란 하늘
+Original
+Original|Original|Original|Original|Originale|الأصلية|オリジナル|Asli|اصلی|经典原版|오리지널
+Morning
+Mañana|Manhã|Matin|Morgen|Mattino|الصباح|朝|Pagi|صبح|清晨|아침

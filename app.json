@@ -4,7 +4,7 @@
     "slug": "stayodds",
     "version": "1.7.3",
     "orientation": "default",
-    "icon": "./assets/images/icon.png",
+    "icon": "./assets/images/icon-main.png",
     "scheme": "stayodds",
     "userInterfaceStyle": "automatic",
     "ios": {
@@ -81,9 +81,9 @@
         ]
       },
       "icon": {
-        "light": "./assets/images/icon.png",
-        "dark": "./assets/images/icon-ios-dark.png",
-        "tinted": "./assets/images/icon-ios-tinted.png"
+        "light": "./assets/images/icon-main.png",
+        "dark": "./assets/images/icon-main-dark.png",
+        "tinted": "./assets/images/icon-main-tinted.png"
       }
     },
     "android": {
@@ -91,9 +91,9 @@
       "versionCode": 3,
       "adaptiveIcon": {
         "backgroundColor": "#EFE9D8",
-        "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "backgroundImage": "./assets/images/android-icon-background.png",
-        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+        "foregroundImage": "./assets/images/android-main-foreground.png",
+        "backgroundImage": "./assets/images/android-main-background.png",
+        "monochromeImage": "./assets/images/android-main-monochrome.png"
       },
       "predictiveBackGestureEnabled": true,
       "config": {

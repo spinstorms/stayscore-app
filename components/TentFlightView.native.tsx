@@ -9,7 +9,8 @@ import { PixelRatio, type GestureResponderEvent, Image, Keyboard, Platform, Pres
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { getJournalChoice, setJournalChoice, useJournalChoice } from '../lib/journalMode';
-import { t } from '../lib/i18n';
+import { calendarDaysUntil } from '../lib/countdown';
+import { getLanguage, t } from '../lib/i18n';
 import { MapRail, railLayout, railWidth, type RailButton } from './MapRail';
 import { BoardsJournalSwitch, SWITCH_H, SWITCH_W, useFoldedNow, useHingeFolded, useTravelBoardsOpen } from './BoardsJournalSwitch';
 import { airlineCode } from '../lib/aircraft';
@@ -194,7 +195,7 @@ function HotelPanel({ hotel, score, from, onOpen }: { hotel: Hotel; score: numbe
   );
 }
 
-type Active = { leg: TransportLeg; tripId: string; preview?: boolean; demo?: DemoFlightState };
+type Active = { leg: TransportLeg; tripId: string; preview?: boolean; /** what the pill says for a preview */ previewText?: string; demo?: DemoFlightState };
 
 /** The flight to follow: a real (not example) flight from 3 h before take-off until 45 min after landing. */
 /** the most recent real flight (finished within a week), for "Preview the flight board" */
@@ -768,6 +769,8 @@ function useOwnTripNow(trips: { id: string; hotelIds: string[] }[]): { tripId: s
 /** Tent with no flight under way and not near a trip hotel (coordinator 12 Dec: "a tent should never show nothing"): the
  *  flight board previewing the next flight (or the demo trip's), with a row to switch to Around the next hotel, its taxi
  *  card or the bedside clock. ✕ closes it like the other boards. */
+/** more than this before take-off counts in days */
+const FAR_MS = 48 * 3600000;
 function TentNextTripBoard({ homeZone, onHide, onAside }: { homeZone: string; onHide: () => void; onAside: () => void }) {
   const { hotels, tripCollections } = useStayOdds();
   const [mode, setModeRaw] = useState<'flight' | 'around' | 'taxi' | 'bedside'>('flight');
@@ -790,14 +793,22 @@ function TentNextTripBoard({ homeZone, onHide, onAside }: { homeZone: string; on
       setModeRaw('around');
     }
   }, [own?.tripId, src]);
+  // a flight still to come shows its own day and a countdown, never as if it had taken off (Oliver 26 Dec, his Duo: a
+  // Bangkok flight three weeks away "automatically starts the flight" in tent mode); "See the flight" plays it
+  const toCome = Boolean(src && src === nextFlightLeg);
+  const [replay, setReplay] = useState(false);
+  // on the Duo's front screen a long hotel name pushed the pills to three rows, over the hotel's score on the map
+  const winT = useWindowDimensions();
+  const small = Math.min(winT.width, winT.height) < 600;
   const active = useMemo<Active>(() => {
-    if (src) return previewOf(src);
+    if (src && toCome && !replay) return { tripId: src.tripId, leg: src.leg };
+    if (src) return { ...previewOf(src), previewText: toCome ? 'Preview of your next flight' : src === demoFlightLeg ? 'Example flight' : undefined };
     // no trip with a flight at all: the demo trip's flight
     const today = new Date().toLocaleDateString('en-CA');
     const leg = { mode: 'flight', carrier: 'TG 917', fromCode: 'LHR', toCode: 'BKK', seat: '11A', terminal: '2', aircraft: '777-300ER', date: today, departTime: '10:00' } as TransportLeg;
-    return previewOf({ tripId: SHOWCASE_ID, leg });
+    return { ...previewOf({ tripId: SHOWCASE_ID, leg }), previewText: 'Example flight' };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [src?.tripId, src?.leg.carrier, src?.leg.date]);
+  }, [src?.tripId, src?.leg.carrier, src?.leg.date, toCome, replay]);
   // the next trip's hotel: the next flight's trip, else the first trip with hotels, else the demo hotel
   const hotel = useMemo(() => {
     const trip = (own && tripCollections.find((t) => t.id === own.tripId)) || (src && tripCollections.find((t) => t.id === src.tripId)) || tripCollections.find((t) => t.hotelIds.length);
@@ -813,15 +824,16 @@ function TentNextTripBoard({ homeZone, onHide, onAside }: { homeZone: string; on
       homeZone={homeZone}
       onHide={onHide}
       onAside={onAside}
-      switchRow={
-        hotel
-          ? [
-              { k: 'around', icon: 'compass', label: `Around ${hotel.name.replace(/^The\s+/i, '')}`, on: () => setMode('around') },
+      switchRow={[
+        ...(toCome ? [{ k: 'replay', icon: replay ? 'calendar' : 'play', label: replay ? t('Back to the countdown') : t('See the flight'), on: () => setReplay((v) => !v) } as SwitchItem] : []),
+        ...(hotel
+          ? ([
+              { k: 'around', icon: 'compass', label: small ? t('Around the hotel') : `Around ${hotel.name.replace(/^The\s+/i, '')}`, on: () => setMode('around') },
               { k: 'taxi', icon: 'car', label: 'Taxi card', on: () => setMode('taxi') },
               { k: 'bed', icon: 'moon', label: 'Bedside clock', on: () => setMode('bedside') },
-            ]
-          : undefined
-      }
+            ] as SwitchItem[])
+          : []),
+      ]}
     />
   );
   if (mode === 'flight' || !hotel) return board;
@@ -889,7 +901,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
   const [savedPick, setSavedPick] = useState<boolean | null>(null);
   const savedMap = savedPick ?? !online;
   const planned = useMemo(() => legTimes(leg, homeZone), [leg, homeZone]);
-  const realLive = useLiveFlight(active.preview || active.demo ? undefined : leg.carrier, leg.date, planned.depart, planned.arrive);
+  const realLive = useLiveFlight(active.preview || active.demo || (planned.depart && planned.depart.getTime() - now > FAR_MS) ? undefined : leg.carrier, leg.date, planned.depart, planned.arrive);
   const live: LiveFlight | null = active.demo
     ? {
         flightStatus: active.demo.stage,
@@ -908,11 +920,14 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
   const dep = lt.depart?.getTime() ?? now;
   const arr = lt.arrive?.getTime() ?? dep + 3 * 3600000;
   const stage: 'before' | 'air' | 'landed' = now < dep ? 'before' : now < arr ? 'air' : 'landed';
+  // days away: a countdown in days, no gate yet, and the controls fade as they do in the air
+  const far = stage === 'before' && !active.demo && dep - now > FAR_MS;
+  const roomy = stage === 'air' || far;
   // the satellite strip for the saved map, fetched on Wi-Fi before take-off (lib/satelliteCorridor)
   useEffect(() => {
-    if ((stage === 'before' || stage === 'air') && !active.demo && !active.preview) void prepareSatelliteForRoute(from, to);
+    if ((stage === 'before' || stage === 'air') && !far && !active.demo && !active.preview) void prepareSatelliteForRoute(from, to);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stage, leg.fromCode, leg.toCode]);
+  }, [stage, far, leg.fromCode, leg.toCode]);
   // the hinge as a time dial (Oliver 11 Dec): in the air, open the phone wider and the plane runs ahead along the route
   // (fold it back and it goes back towards take-off); the angle when the board opened is "now". About 50° of hinge
   // covers the rest of the flight. "Now" puts it back.
@@ -954,6 +969,25 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
       bumpBase((x) => x + 1);
     }
   }, [stage, hingeAngle]);
+  // the phone swapped its screens (or was turned): it is being stood up again, so wherever the hinge comes to rest is "now".
+  // Folding a Duo further to get the front screen sent the plane hours along the route (Oliver 26 Dec)
+  const innerOn = win.width >= 600 && win.height >= 600;
+  useEffect(() => {
+    settleUntil.current = Date.now() + 2500;
+    baseAngle.current = null;
+    bumpBase((x) => x + 1);
+  }, [innerOn, win.width > win.height]); // eslint-disable-line react-hooks/exhaustive-deps
+  // iPhone Duo: the phone itself picks the screen, and an app can't ask for the front one. Folded down from flat with a
+  // pause on the way it keeps the INSIDE lit (Apple's Settings does the same: 26 Dec, simulator, 105 then 65 then 45
+  // degrees); opened from closed, or folded in one go, the front stays lit up to about 120. So the pill says how.
+  const [foldTip, setFoldTip] = useState(false);
+  const insideLit = Platform.OS === 'ios' && hingeAngle != null && innerOn && foldNow.isTabletop;
+  useEffect(() => {
+    if (!insideLit) return setFoldTip(false);
+    setFoldTip(true);
+    const id = setTimeout(() => setFoldTip(false), 8000);
+    return () => clearTimeout(id);
+  }, [insideLit]);
   const dAng = stage === 'air' && hingeAngle != null && baseAngle.current != null ? hingeAngle - baseAngle.current : 0;
   const lookFrac = Math.abs(dAng) < 5 ? 0 : Math.max(-1, Math.min(1, (dAng - Math.sign(dAng) * 5) / 45));
   // + and - buttons do the same in half-hour steps, for when the hinge is fiddly (Oliver 11 Dec)
@@ -1109,13 +1143,13 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
   // looking along the flight (the hinge, or - and +) keeps the board calm too: the pill at the top says where you'll be
   // (Oliver 23 Dec, his Duo: "when you start scrolling ... the information comes back up, taking up all the space")
   const looking = Math.abs(lookMs) >= 60000;
-  const quiet = calm && !reader && stage === 'air' && !taxi && !sheet && !askSleep;
+  const quiet = calm && !reader && roomy && !taxi && !sheet && !askSleep;
   // in the air the map is framed for the calm board and stays put when the controls come and go over it (his Bangkok pin
   // was under the strip: room was kept for buttons that had faded)
   const calmStrip = useRef(0);
   if (quiet && stripH) calmStrip.current = stripH;
-  const camStripH = stage === 'air' && calmStrip.current ? calmStrip.current : stripH;
-  const camTop = stage === 'air' ? 58 : (stage === 'landed' || switchRow?.length ? 108 : 62) + (ownRow ? SWITCH_H + 8 : 0);
+  const camStripH = roomy && calmStrip.current ? calmStrip.current : stripH;
+  const camTop = roomy ? 58 : (stage === 'landed' || switchRow?.length ? 108 : 62) + (ownRow ? SWITCH_H + 8 : 0);
   // the map's real size (Oliver 11 Dec: on the half-open Duo the fit used the whole window, so the destination ran off
   // the right edge); the map is drawn only once this is known, so its first camera already fits
   const [mapSize, setMapSize] = useState({ w: 0, h: 0 });
@@ -1123,7 +1157,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
   useClearMapInset();
   // Apple's map centres inside its safe area: the Duo's clock column on the right pushed the plane under the buttons
   const { ref: frameRef, onLayout: measureFrame, safe, safeKey } = useMapSafeArea();
-  const chipRoom = stage === 'air' ? 30 : stage === 'before' ? 58 : stage === 'landed' ? 52 : 0;
+  const chipRoom = roomy ? 30 : stage === 'before' ? 58 : stage === 'landed' ? 52 : 0;
   const baseCamera = useMemo(() => {
     if (!from || !to || !(mapSize.w > 0 && mapSize.h > 0) || (IOS && !safe)) return null;
     const W = mapSize.w;
@@ -1132,7 +1166,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
     // bottom band and the chip that sits on it
     const cover = {
       top: insets.top + camTop,
-      left: insets.left + (stage === 'air' ? 20 : 74),
+      left: insets.left + (roomy ? 20 : 74),
       // (the switch sits over the column's top on a fold; the column itself is no wider)
       right: insets.right + 20,
       bottom: Math.min(H * 0.62, (camStripH || H * (H < 560 ? 0.45 : 0.3)) + chipRoom),
@@ -1158,7 +1192,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
       const minW = W * 0.34;
       if (W - cover.left - cover.right < minW) {
         const k = (W - minW) / Math.max(1, cover.left + cover.right);
-        cover.left = Math.max(insets.left + (stage === 'air' ? 20 : 74), cover.left * k);
+        cover.left = Math.max(insets.left + (roomy ? 20 : 74), cover.left * k);
         cover.right *= k;
       }
     }
@@ -1259,7 +1293,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
 
   const airline = AIRLINE_LOGO_ASSETS[airlineCode(leg.carrier)];
   const status = active.preview
-    ? { text: 'Preview of your last flight', color: AMBER }
+    ? { text: t(active.previewText ?? 'Preview of your last flight'), color: AMBER }
     : active.demo
     ? { text: `Demo · ${active.demo.stage === 'air' ? 'In the air' : active.demo.stage === 'landed' ? 'Landed' : active.demo.stage === 'boarding' ? `Boarding · Gate ${active.demo.gate || 'B32'}` : active.demo.stage === 'delayed' ? `Delayed ${active.demo.delayMinutes || 45}m` : 'On time'}`, color: flightColor }
     : lt.cancelled
@@ -1351,6 +1385,8 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
   const sidePad = Math.max(18, insets.left + 14);
   const sidePadR = Platform.OS === 'ios' && insets.left < 20 ? 18 : Math.max(18, insets.right + 14);
   const driveMin = stay && to ? Math.max(5, Math.round(((distKm({ lat: to.lat, lng: to.lng }, { lat: stay.lat, lng: stay.lng }) * 1.25) / 60) * 12) * 5) : null;
+  const farDays = calendarDaysUntil(leg.date) ?? Math.round((dep - now) / 86400000);
+  const farDay = new Date(`${leg.date}T12:00:00`).toLocaleDateString(getLanguage() === 'en' ? 'en-GB' : getLanguage(), { weekday: 'short', day: 'numeric', month: 'short' });
   type Fact = { k: string; v: string; dim?: boolean; hl?: boolean; hotel?: Hotel; onPress?: () => void };
   // the hotel you're flying to, with its logo and StayOdds %, first in the row at every stage: StayOdds' own touch
   // on the board (Oliver 11 Dec: "so it's not just a rip-off of Flighty"); after landing it also says how far it is
@@ -1359,7 +1395,14 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
     ? { k: stage === 'landed' && driveLabel ? driveLabel : stay.name.replace(/^The\s+/i, ''), v: score != null ? `${score}%` : '', hotel: stay, onPress: () => openHotelPage(stay.id, onAside) }
     : null;
   const factsRaw: (Fact | null)[] =
-    stage === 'before'
+    far
+      ? [
+          hotelFact,
+          leg.terminal ? { k: 'Terminal', v: String(leg.terminal) } : null,
+          leg.seat ? { k: 'Seat', v: leg.seat } : null,
+          { k: lt.arrivePlace || leg.toCode || 'Arrival', v: destNow },
+        ]
+      : stage === 'before'
       ? [
           hotelFact,
           { k: 'Terminal', v: String(live?.depart.terminal || leg.terminal || '—') },
@@ -1478,7 +1521,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
             height={mapSize.h}
             cover={{
               top: insets.top + camTop,
-              left: insets.left + (stage === 'air' ? 20 : 74),
+              left: insets.left + (roomy ? 20 : 74),
               right: insets.right + 20,
               bottom: Math.max(0, Math.min(mapSize.h * 0.62, (camStripH || mapSize.h * 0.3) + chipRoom, mapSize.h - 140)),
             }}
@@ -1506,7 +1549,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
           {airline ? <Image source={airline.src} style={{ height: 16, width: Math.min(16 * airline.ratio, 100) }} resizeMode="contain" /> : <Ionicons name="airplane" size={15} color={CORAL} />}
           <Text style={{ color: '#1B1A17', fontSize: 15, fontWeight: '900' }}>{code}</Text>
           <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: status.color }} />
-          <Text style={{ color: '#1B1A17', fontSize: 14, fontWeight: '800', flexShrink: 1 }} numberOfLines={1}>{quiet && looking && lookChip ? lookChip : status.text}</Text>
+          <Text style={{ color: '#1B1A17', fontSize: 14, fontWeight: '800', flexShrink: 1 }} numberOfLines={1}>{foldTip ? t('Front screen: close it, then open it as a tent') : quiet && looking && lookChip ? lookChip : status.text}</Text>
           {/* demo only: step the demo flight on without leaving the board (Oliver 11 Dec) */}
           {active.demo && !quiet ? (
             <Pressable onPress={() => { lightImpact(); void demoNextStage(); }} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('Next stage of the demo flight')} style={{ marginLeft: 2, flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#1B1A17', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}>
@@ -1565,10 +1608,10 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
           <View style={{ flex: 1, alignItems: 'center' }}>
             <Text style={{ color: stage === 'landed' ? '#FFFFFF' : flightColor, fontSize: heroSize, fontWeight: '700', fontVariant: ['tabular-nums'] }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
               {/* in the air it follows the time dial: look 1 h ahead and 1 h less is left (Oliver 11 Dec) */}
-              {stage === 'landed' ? 'Landed' : hm(stage === 'before' ? dep - now : Math.max(0, arr - shownNow))}
+              {stage === 'landed' ? 'Landed' : far ? `${farDays} ${t('days')}` : hm(stage === 'before' ? dep - now : Math.max(0, arr - shownNow))}
             </Text>
             <Text style={{ color: SUB, fontSize: heroSize * 0.4, fontWeight: '600' }} numberOfLines={1}>
-              {stage === 'before' ? (departWas ? `to take-off · was ${departWas}` : 'to take-off') : `${stage === 'air' ? 'to' : 'in'} ${lt.arrivePlace || leg.toCode || ''}`}
+              {stage === 'before' ? (departWas ? `to take-off · was ${departWas}` : far ? `${t('to take-off')} · ${farDay}` : 'to take-off') : `${stage === 'air' ? 'to' : 'in'} ${lt.arrivePlace || leg.toCode || ''}`}
             </Text>
           </View>
           <View style={{ minWidth: 80, alignItems: 'flex-end' }}>

@@ -223,7 +223,14 @@ function readHinge(): Hinge | null {
 let layoutHinge: Hinge | null | undefined;
 let layoutHingeOn = false;
 const layoutHingeListeners = new Set<() => void>();
+/** when the hinge last moved by more than 2 degrees: a pose only counts once the phone is held still in it */
+let hingeRestAngle = 0;
+let hingeMovedAt = 0;
 function noteHinge(h: Hinge | null) {
+  if (h && Math.abs(h.angle - hingeRestAngle) > 2) {
+    hingeRestAngle = h.angle;
+    hingeMovedAt = Date.now();
+  }
   if (layoutHinge !== undefined && hingeKey(h) === hingeKey(layoutHinge)) return;
   layoutHinge = h;
   layoutHingeListeners.forEach((l) => l());
@@ -344,9 +351,16 @@ export function useFoldablePosture(): {
       setSettled(raw);
       return;
     }
-    // a tabletop on Android settles over a longer moment, so passing through the pose while moving the phone doesn't count
-    const tm = setTimeout(() => setSettled(raw), Platform.OS === 'android' && raw === 'tabletop' ? 900 : 400);
-    return () => clearTimeout(tm);
+    // a tabletop on Android settles over a longer moment, so passing through the pose while moving the phone doesn't count.
+    // The hinge has to be still for that moment too: opening a Duo slowly passed through "tent" and flashed the flight
+    // board on the way (Oliver 26 Dec: "a bit erratic"). Never longer than 3 s, for a phone in shaky hands.
+    const wait = Platform.OS === 'android' && raw === 'tabletop' ? 900 : 400;
+    const since = Date.now();
+    const tm = setInterval(() => {
+      const now = Date.now();
+      if ((now - since >= wait && now - hingeMovedAt >= wait) || now - since > 3000) setSettled(raw);
+    }, 100);
+    return () => clearInterval(tm);
   }, [raw, settled]);
   posture = (raw === 'book' || raw === 'tabletop') && settled !== raw ? (settled === 'book' || settled === 'tabletop' ? settled : width >= 600 ? 'flat' : 'standard') : raw;
 

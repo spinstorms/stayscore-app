@@ -579,8 +579,50 @@ def sunset_flight():
     return im, p, p, 75
 
 
+NAVY, CORAL, PALE = '#1B2A42', '#EC7A59', '#F6EBDD'
+CREAM = lambda: sky([(0, '#F8F2E2'), (1, '#E1D9C2')], 45)
+MIDNIGHT = lambda: sky([(0, '#2A3F63'), (1, '#121D31')], 45)
+
+
+def two_clouds(im, near, far):
+    im = im.convert('RGBA')
+    cloud_row(im, far, 34, True)
+    cloud_row(im, near, 84)
+    return im
+
+
+def sunset_sky():
+    im = sky([(0, '#43277F'), (0.3, '#B23F86'), (0.58, '#FF6F5B'), (0.82, '#FFB257'), (1, '#FFD98A')]).convert('RGBA')
+    g = Image.new('L', (W, W), 0)
+    circle(ImageDraw.Draw(g), 400, 420, 330, fill=190)
+    haze(im, g.resize((512, 512)).filter(ImageFilter.GaussianBlur(50)).resize((W, W), Image.BICUBIC), '#FFC27A')
+    return two_clouds(im, '#FFC9B8', '#E8698A')
+
+
+def small_plane(im, c, round_=False):
+    """the plane in the top right corner; round launchers (Android) cut the corners, so there it sits further in"""
+    im = im.convert('RGBA')
+    plane(ImageDraw.Draw(im), *((762, 258, 1.18) if round_ else (800, 222, 1.62)), c, 45)
+    return im
+
+
+def key_and_plane(scene, body, coin, c):
+    """the key with a small plane: hotels and flights (Oliver 26 Dec 2026). The last item is the Android scene."""
+    k = key(body, coin)
+    return small_plane(scene(), c), k, k, 85, small_plane(scene(), c, True)
+
+
 ICONS = {
     # name: (background, key), and for the flight icons what casts the shadow and how dark it is
+    # A is the main icon, E its dark mode (write_main), and both can be picked too
+    'main': lambda: key_and_plane(CREAM, NAVY, CORAL, NAVY),
+    'midnight': lambda: key_and_plane(MIDNIGHT, PALE, CORAL, PALE),
+    'coralplane': lambda: key_and_plane(CREAM, NAVY, CORAL, CORAL),
+    'coralplane-dark': lambda: key_and_plane(MIDNIGHT, PALE, CORAL, CORAL),
+    'original': lambda: (CREAM(), key(NAVY, CORAL)),
+    'sunset': lambda: key_and_plane(sunset_sky, '#FFFFFF', '#FFC95C', '#FFFFFF'),
+    'morning': lambda: key_and_plane(lambda: two_clouds(sky([(0, '#F7B79B'), (0.55, '#FCDCC4'), (1, '#FFF3E4')]), '#FFFFFF', '#FBE3D3'), NAVY, CORAL, '#FFFFFF'),
+    'bluesky': lambda: key_and_plane(lambda: two_clouds(sky([(0, '#4FA6E6'), (0.6, '#A6D8F7'), (1, '#DDF1FD')]), '#FFFFFF', '#E3F3FD'), NAVY, CORAL, '#FFFFFF'),
     'sunsetflight': sunset_flight,
     'nightflight': night_flight,
     'dayflight': day_flight,
@@ -609,8 +651,9 @@ def main():
         if only and name not in only:
             continue
         bg, k, *cast = make()
-        caster, dark = cast or (k, 70)
+        caster, dark, *own = cast or (k, 70)
         bg = bg.convert('RGB')
+        android = own[0].convert('RGB') if own else bg
         # a soft shadow lifts the key off its scene
         sh = Image.new('RGBA', (W, W), (0, 0, 0, 0))
         sh.putalpha(caster.getchannel('A').point(lambda v: v * dark // 255))
@@ -622,7 +665,10 @@ def main():
         full.convert('RGB').resize((264, 264), Image.LANCZOS).save(OUT / 'small' / f'{name}.png', optimize=True)
         # Android: the scene, and the key at the size of the store icon's own Android layer (inside the 66/108 safe circle)
         # a launcher shows the middle two thirds of the scene layer, so the scene is drawn that size with its edges carried on
-        inner = bg.resize((288, 288), Image.LANCZOS)
+        if name.endswith('-dark'):  # iPhone's dark mode only
+            (OUT / 'small' / f'{name}.png').unlink()
+            continue
+        inner = android.resize((288, 288), Image.LANCZOS)
         wide = Image.new('RGB', (432, 432))
         wide.paste(inner.crop((0, 0, 288, 1)).resize((288, 72)), (72, 0))
         wide.paste(inner.crop((0, 287, 288, 288)).resize((288, 72)), (72, 360))
@@ -635,6 +681,27 @@ def main():
         k2 = k.resize((round(N * s), round(N * s)), Image.LANCZOS)
         fg.alpha_composite(k2, (172, 172))
         fg.resize((432, 432), Image.LANCZOS).save(OUT / f'{name}-fg.png', optimize=True)
+
+    if not only or 'main' in only:
+        write_main()
+
+
+def write_main():
+    """the store icon (app.json): A, E in dark mode, a white one for iPhone's tinted look and Android's themed icons"""
+    img = ROOT / 'assets' / 'images'
+    for a, b in (('main', 'icon-main'), ('midnight', 'icon-main-dark')):
+        Image.open(OUT / f'{a}.png').save(img / f'{b}.png', optimize=True)
+    white = key('#FFFFFF', '#FFFFFF')
+    t = small_plane(Image.new('RGBA', (W, W), (0, 0, 0, 255)), '#FFFFFF')
+    t.alpha_composite(white)
+    t.convert('RGB').resize((N, N), Image.LANCZOS).save(img / 'icon-main-tinted.png', optimize=True)
+    m = small_plane(white, '#FFFFFF', True)
+    r = round(N * 0.664)
+    mono = Image.new('RGBA', (N, N), (0, 0, 0, 0))
+    mono.alpha_composite(m.resize((r, r), Image.LANCZOS), (172, 172))
+    mono.save(img / 'android-main-monochrome.png', optimize=True)
+    for layer, to in (('fg', 'foreground'), ('bg', 'background')):
+        Image.open(OUT / f'main-{layer}.png').save(img / f'android-main-{to}.png', optimize=True)
 
 
 if __name__ == '__main__':

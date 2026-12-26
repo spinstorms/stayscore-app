@@ -3,12 +3,21 @@ import { Platform, type ImageSourcePropType } from 'react-native';
 import { atLeastVersion } from './nativeVersion';
 
 /** The icons people can swap between in Settings (1.7.0+): scripts/make-app-icons.py, plugins/withAppIcons.js.
- *  Free: the first four and the three flight icons. The destinations (plus) are free too until live flight tracking is
+ *  Free: all but the destinations. The destinations (plus) are free too until live flight tracking is
  *  sold, then they come with it (lib/flightPlusRules.ts plusIcon). `from` = the first store version that has the icon
  *  built in: older ones never offer it. */
-export type AppIconId = 'classic' | 'black' | 'night' | 'runway' | 'sunsetflight' | 'nightflight' | 'dayflight' | 'fuji' | 'maldives' | 'bali' | 'bangkok' | 'borabora' | 'iceland' | 'london' | 'newyork';
+export type AppIconId = 'classic' | 'midnight' | 'coralplane' | 'original' | 'black' | 'night' | 'runway' | 'sunset' | 'morning' | 'bluesky' | 'sunsetflight' | 'nightflight' | 'dayflight' | 'fuji' | 'maldives' | 'bali' | 'bangkok' | 'borabora' | 'iceland' | 'london' | 'newyork';
 export const APP_ICONS: { id: AppIconId; name: string; plus?: boolean; from?: [number, number, number]; picture: ImageSourcePropType }[] = [
-  { id: 'classic', name: 'Classic', picture: require('../assets/app-icons/small/classic.png') },
+  // the store icon: the key and a small plane from 1.7.4 (Oliver 26 Dec 2026), dark by itself in an iPhone's dark mode
+  atLeastVersion(1, 7, 4)
+    ? { id: 'classic', name: 'StayOdds', picture: require('../assets/app-icons/small/main.png') }
+    : { id: 'classic', name: 'Classic', picture: require('../assets/app-icons/small/classic.png') },
+  { id: 'midnight', name: 'Midnight', from: [1, 7, 4], picture: require('../assets/app-icons/small/midnight.png') },
+  { id: 'coralplane', name: 'Coral plane', from: [1, 7, 4], picture: require('../assets/app-icons/small/coralplane.png') },
+  { id: 'original', name: 'Original', from: [1, 7, 4], picture: require('../assets/app-icons/small/original.png') },
+  { id: 'sunset', name: 'Sunset', from: [1, 7, 4], picture: require('../assets/app-icons/small/sunset.png') },
+  { id: 'morning', name: 'Morning', from: [1, 7, 4], picture: require('../assets/app-icons/small/morning.png') },
+  { id: 'bluesky', name: 'Blue sky', from: [1, 7, 4], picture: require('../assets/app-icons/small/bluesky.png') },
   { id: 'black', name: 'Black', picture: require('../assets/app-icons/small/black.png') },
   { id: 'night', name: 'Night', picture: require('../assets/app-icons/small/night.png') },
   { id: 'runway', name: 'Flight', picture: require('../assets/app-icons/small/runway.png') },
