@@ -232,6 +232,7 @@
                   "targetName": "StayOddsWidgets",
                   "bundleIdentifier": "com.stayodds.app.widgets",
                   "entitlements": {
+                    "aps-environment": "production",
                     "com.apple.security.application-groups": [
                       "group.com.stayodds.app"
                     ]
