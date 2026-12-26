@@ -15,6 +15,7 @@ FREE FLIGHT DATA FIRST (26 Dec 2026, Oliver: "use the free look up to get all th
 - arrive.by === 'plane': the landing time was worked out from the plane (only within 1,500 km, NEAR). No "left late" floor then.
   live-activity-push passes from/to and takes it, so Lock Screen, widgets and watch follow with no build.
 - Test with pretend answers only (never real paid lookups).
+- SEARCH BY CITY + WHO MAY SPEND A LOOKUP (Oliver, 26 Dec 2026): the website never spends a paid lookup (flight-status refuses it for any request with an Origin; it gets the shared saved answers and the free plane). In the app: one timetable lookup when a flight is added, then nothing until 8 h before. By airports and the trip editor list flight numbers from stayodds.com/assets/flight/routes (scripts/build_flight_routes.py, website repo, CC0 list); that day's full list with times (2 lookups) only when its button is pressed.
 - CHECK MY FLIGHTS (Settings, Oliver 26 Dec): components/flights/CheckFlights.tsx, rules in lib/flightCheckRules.ts. `&fresh=1` on
   flight-status asks again: a day's timetable at most every 12 h for everyone, the day of the flight at most twice a flight and
   30 min apart. A trip changes only when the person taps Use these times (setFlightTimes in lib/flightTrips.ts).
