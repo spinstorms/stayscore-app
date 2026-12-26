@@ -1,7 +1,7 @@
 **26 Dec 2026 01:40 (Mac Claude): 1.7.6 (BUILD 96 ON BOTH) REPLACES 1.7.5** (Oliver: the loading screen key needs a build, so do both again).
 - New in the build: loading screen (pale key, coral coin, plane, imageWidth 170), white logo (widgets, watch, App Clip) and iMessage icons with the plane (N243, `write_marks()` in scripts/make-app-icons.py draws them all). The bare `stayodds-key.png` (tiny, some widgets, the flight card, iMessage votes) stays without a plane on purpose.
 - Hotel passport counts a brand once whatever its spelling (N244, `brandKey()` in lib/widgetSync.ts: 45 brands had two or more spellings).
-- iPhone on TestFlight; sent to Apple by store/asc-screenshots.json (1.7.5 was never submitted). Read the live state before saying it is in review. Android: internal testing only; 1.6.9's production review not touched.
+- iPhone on TestFlight; sent to Apple by store/asc-screenshots.json (1.7.5 was never submitted). Apple's own state on 26 Dec: WAITING_FOR_REVIEW, build 96. Android: internal testing only; 1.6.9's production review not touched.
 - OTA after the build: "Try the flight demo" button on the tent countdown (coral, stays when the board goes calm) and "Tilt the phone to move the plane" on the demo. The hinge only moves a flight that is in the air or the demo; Oliver is fine with that. Long film titles on Home get up to 5 lines at full size.
 - Known: tent board with a Duo held UPRIGHT cuts the London label at the left edge (Apple's map won't zoom out further); on its side, as a tent stands, it is whole.
 - ota-update.yml has a 15 minute limit per job: a frozen GitHub runner had held every update back for 40 minutes.
