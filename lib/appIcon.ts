@@ -25,7 +25,7 @@ export const APP_ICONS: { id: AppIconId; name: string; plus?: boolean; from?: [n
   { id: 'sunsetflight', name: 'Sunset flight', plus: true, from: [1, 7, 3], picture: require('../assets/app-icons/small/sunsetflight.png') },
   { id: 'nightflight', name: 'Night flight', plus: true, from: [1, 7, 3], picture: require('../assets/app-icons/small/nightflight.png') },
   { id: 'dayflight', name: 'Day flight', plus: true, from: [1, 7, 3], picture: require('../assets/app-icons/small/dayflight.png') },
-  { id: 'fuji', name: 'Mount Fuji', plus: true, picture: require('../assets/app-icons/small/fuji.png') },
+  { id: 'fuji', name: 'Mount Fuji', plus: true, /* pink dawn from 1.7.5; before that the white sky is what is built in */ picture: atLeastVersion(1, 7, 5) ? require('../assets/app-icons/small/fuji.png') : require('../assets/app-icons/small/fuji-white.png') },
   { id: 'maldives', name: 'Maldives', plus: true, picture: require('../assets/app-icons/small/maldives.png') },
   { id: 'bali', name: 'Bali', plus: true, picture: require('../assets/app-icons/small/bali.png') },
   { id: 'bangkok', name: 'Bangkok', plus: true, picture: require('../assets/app-icons/small/bangkok.png') },

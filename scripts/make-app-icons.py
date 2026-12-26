@@ -188,7 +188,7 @@ def villa(im, x, y, s, roof, wall, post):
     shape(im, curve((x - 112 * s, y - 54 * s), (x - 34 * s, y - 96 * s), (x - 8 * s, y - 176 * s)) + curve((x + 8 * s, y - 176 * s), (x + 34 * s, y - 96 * s), (x + 112 * s, y - 54 * s)), roof)
 
 
-def maldives(im):
+def maldives(im, round_=False):
     """overwater villas on their jetty, a sandbank, and the seaplane coming in"""
     sea(im, ((610, '#1FB6C4', 5), (742, '#4FD3CF', 9), (880, '#A5EBDD', 12)))
     box(im, 640, 640, N, 652, '#7A4A2B')
@@ -197,7 +197,9 @@ def maldives(im):
     shape(im, curve((0, 872), (250, 846), (520, N + 6)) + [(0, N + 6)], '#FBE7BE')
     palm(im, 120, 890, 262, 74, '#0F7F62', '#7A4A2B')
     # a Twin Otter on floats, seen from the side, nose to the left
-    f = lambda pts: [(806 + x * 1.18, 236 + y * 1.18) for x, y in pts]
+    # further in and smaller where the launcher cuts a circle (Android)
+    px, py, ps = (738, 252, 0.84) if round_ else (806, 236, 1.18)
+    f = lambda pts: [(px + x * ps, py + y * ps) for x, y in pts]
     shape(im, f([(-92, 2), (-80, -12), (-52, -26), (20, -28), (104, -12), (132, -62), (152, -62), (142, -4), (112, 6), (10, 18), (-70, 16)]), '#FFFFFF')
     shape(im, f([(104, -12), (132, -62), (152, -62), (142, -4), (112, 6)]), '#E8453C')
     shape(im, f([(-92, 2), (142, -6), (112, 6), (10, 18), (-70, 16)]), '#E8453C')
@@ -599,6 +601,12 @@ def sunset_sky():
     return two_clouds(im, '#FFC9B8', '#E8698A')
 
 
+def maldives_icon():
+    scene = lambda r=False: maldives(sky([(0, '#49B7E8'), (0.6, '#CFF1F5'), (1, '#CFF1F5')]), r)
+    k = key('#FFFFFF', '#FF7A5C')
+    return scene(), k, k, 70, scene(True)
+
+
 def small_plane(im, c, round_=False):
     """the plane in the top right corner; round launchers (Android) cut the corners, so there it sits further in"""
     im = im.convert('RGBA')
@@ -629,8 +637,9 @@ ICONS = {
     'night': lambda: (stars(sky([(0, '#0B1233'), (1, '#26305F')]), [(690, 150, 7), (820, 270, 4.5), (900, 130, 5), (760, 420, 4), (905, 470, 6), (150, 690, 5.5), (270, 800, 4), (120, 880, 6.5), (420, 880, 4.5), (110, 130, 4.5), (560, 90, 4)]),
                       key('#F4ECD6', '#F0DFB4', moon)),
     'runway': lambda: (jet(sky([(0, '#1767C2'), (0.6, '#5DB4F0'), (1, '#BFE4FB')])), key('#FFFFFF', '#FF7A3D')),
-    'fuji': lambda: (fuji(sky([(0, '#FFFFFF'), (0.55, '#FFF3EF'), (1, '#FAD5CF')]), '#4C74B4', '#A9C1E4'), key('#14233F', '#C8102E')),
-    'maldives': lambda: (maldives(sky([(0, '#49B7E8'), (0.6, '#CFF1F5'), (1, '#CFF1F5')])), key('#FFFFFF', '#FF7A5C')),
+    # white snow on a white sky was hard to see; pink dawn from 1.7.5 (Oliver 26 Dec 2026)
+    'fuji': lambda: (fuji(sky([(0, '#F0708F'), (0.5, '#FBA9A0'), (1, '#FFDDB8')]), '#34407F', '#7C74B4'), key('#FFFFFF', '#C8102E')),
+    'maldives': lambda: maldives_icon(),
     'bali': lambda: (bali(sky([(0, '#F2643D'), (0.5, '#FFB057'), (0.85, '#FFE0A0'), (1, '#FFE0A0')])), key('#FFF6E3', '#1F8A70')),
     'bangkok': lambda: (bangkok(sky([(0, '#5B2A86'), (0.45, '#D9557A'), (0.8, '#FF9A56'), (1, '#FF9A56')])), key('#FFF3DC', '#FFC23D')),
     'borabora': lambda: (borabora(sky([(0, '#2E8FE0'), (0.6, '#A9DEF7'), (1, '#A9DEF7')])), key('#FFFFFF', '#F2438C')),
