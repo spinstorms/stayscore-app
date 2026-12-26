@@ -14,7 +14,7 @@ import { loadAllFx } from './perksRates';
 import { hotelYear, roundPrice, type HotelYear, type PriceYearFile } from './priceYearMath';
 
 const KEY = 'stayodds_price_year_v1';
-const FRESH = 6 * 60 * 60 * 1000;
+const FRESH = 24 * 60 * 60 * 1000; // new prices come about once a week, so once a day is plenty (223 KB)
 // a copy saved before the big fill of 26 Dec 2026 (800 more hotels) is fetched again once, whatever its age
 const BIG_FILL = Date.parse('2026-12-26T15:00:00Z');
 let file: PriceYearFile | null = null;

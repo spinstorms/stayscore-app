@@ -631,7 +631,8 @@ function CompareScreen() {
 
         {/* ShareCardV2 Oversized Score + Title + Pure-White Fact Pills */}
         <View style={{ paddingTop: 12, gap: 6 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
+          {/* three side by side: the label goes under the score on all three, it ran off the card beside it (Oliver, 26 Dec 2026) */}
+          <View style={across && isThreeWay ? { alignItems: 'flex-start', gap: 6 } : { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
             <Text
               style={{
                 fontSize: 48,
@@ -643,7 +644,7 @@ function CompareScreen() {
             >
               {o.greatStayOdds != null ? `${o.greatStayOdds}%` : '—'}
             </Text>
-            <View style={{ backgroundColor: sc.pill, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 }}>
+            <View style={{ flexShrink: 1, backgroundColor: sc.pill, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 }}>
               <Text style={{ fontSize: pillFs - 1, fontWeight: '800', color: sc.deep }}>{o.statusBadge}</Text>
             </View>
           </View>
@@ -668,11 +669,15 @@ function CompareScreen() {
             const bold = { fontWeight: '800', color: sc.deep } as const;
             const box = { backgroundColor: sc.pill, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12 } as const;
             const body = { fontSize: bodyFs, lineHeight: Math.round(bodyFs * 1.4), color: sc.ink } as const;
+            const pills = colPills(F, 6);
+            // the Critics pill may already name the award
+            const award = o.officialAwards[0]?.label ? awardShortLabel(o.officialAwards[0]) : '';
+            const awardSaid = !!award && pills.some((runs) => runs.map((x) => x.t).join('').includes(award));
             const facts = o.keyFacts.filter((kf) => kf.label !== 'Price Tier').slice(0, 3);
             return (
               <>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 6 }}>
-                  {colPills(F, 6).map((runs, i) => (
+                  {pills.map((runs, i) => (
                     <View key={i} style={pill}>
                       <Text style={txt}>{runs.map((r, k) => <Text key={k} style={r.b ? bold : undefined}>{r.t}</Text>)}</Text>
                     </View>
@@ -680,9 +685,9 @@ function CompareScreen() {
                   <View style={pill}>
                     <Text style={txt}>☀ <Text style={bold}>{bestMonths.shortLabel}</Text></Text>
                   </View>
-                  {o.officialAwards[0]?.label ? (
+                  {award && !awardSaid ? (
                     <AwardLink award={o.officialAwards[0]} style={pill}>
-                      <Text style={[txt, bold]}>{awardShortLabel(o.officialAwards[0])}</Text>
+                      <Text style={[txt, bold]}>{award}</Text>
                     </AwardLink>
                   ) : null}
                   {partnerInfo.preferredProgram ? (

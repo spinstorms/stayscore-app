@@ -1,0 +1,50 @@
++{n} more stamps
++{n} sellos más|+{n} carimbos|+{n} autres tampons|+{n} weitere Stempel|+{n} altri timbri|+{n} أختام أخرى|他 {n} 個のスタンプ|+{n} stempel lagi|+{n} مهر دیگر|另有 {n} 枚印章|스탬프 {n}개 더
+Airline you fly most
+La aerolínea con la que más vuelas|A companhia com que você mais voa|Votre compagnie la plus prise|Deine meistgeflogene Airline|La compagnia con cui voli di più|شركة الطيران الأكثر سفرًا معها|一番よく乗る航空会社|Maskapai yang paling sering|ایرلاینی که بیشتر با آن پرواز می‌کنید|最常乘坐的航空公司|가장 많이 탄 항공사
+Around the world
+La vuelta al mundo|Volta ao mundo|Tour du monde|Um die Welt|Giro del mondo|حول العالم|地球一周|Keliling dunia|دور دنیا|环游世界|세계 일주
+Arrived
+Llegada|Chegada|Arrivée|Angekommen|Arrivo|وصول|到着|Tiba|ورود|抵达|도착
+Back a page
+Página anterior|Página anterior|Page précédente|Eine Seite zurück|Pagina precedente|الصفحة السابقة|前のページ|Halaman sebelumnya|صفحهٔ قبل|上一页|이전 페이지
+Best stay
+Mejor estancia|Melhor estadia|Meilleur séjour|Bester Aufenthalt|Miglior soggiorno|أفضل إقامة|最高の滞在|Menginap terbaik|بهترین اقامت|最佳入住|최고의 숙박
+Checked in
+Entrada|Check-in|Arrivée à l’hôtel|Eingecheckt|Check-in|تسجيل الدخول|チェックイン|Check-in|ورود به هتل|入住|체크인
+Everything
+Todo|Tudo|Tout|Alles|Tutto|الكل|すべて|Semua|همه|全部|전체
+Everywhere you have been
+Todos los lugares que has visitado|Todos os lugares que você visitou|Partout où vous êtes allé|Überall, wo du warst|Tutti i posti in cui sei stato|كل الأماكن التي زرتها|これまでに訪れた場所|Semua tempat yang pernah Anda kunjungi|همهٔ جاهایی که رفته‌اید|你去过的所有地方|지금까지 가 본 곳
+In {n} days
+En {n} días|Em {n} dias|Dans {n} jours|In {n} Tagen|Tra {n} giorni|خلال {n} يوم|{n}日後|Dalam {n} hari|{n} روز دیگر|{n} 天后|{n}일 후
+Leaf through your countries, hotels and flights, a page for each
+Hojea tus países, hoteles y vuelos, página a página|Folheie seus países, hotéis e voos, página por página|Feuilletez vos pays, hôtels et vols, page par page|Blättere durch deine Länder, Hotels und Flüge, Seite für Seite|Sfoglia paesi, hotel e voli, pagina per pagina|تصفّح بلدانك وفنادقك ورحلاتك صفحةً صفحة|国、ホテル、フライトを1ページずつめくる|Buka halaman negara, hotel, dan penerbangan Anda|کشورها، هتل‌ها و پروازهایتان را صفحه به صفحه ورق بزنید|一页页翻看你的国家、酒店和航班|나라, 호텔, 항공편을 한 장씩 넘겨 보세요
+Lifetime
+Toda la vida|Toda a vida|Toute la vie|Gesamt|Da sempre|كل السنوات|これまで全部|Sepanjang masa|همهٔ سال‌ها|全部年份|전체 기간
+Longest flight
+Vuelo más largo|Voo mais longo|Vol le plus long|Längster Flug|Volo più lungo|أطول رحلة|最長フライト|Penerbangan terjauh|طولانی‌ترین پرواز|最长航班|가장 긴 비행
+Most visited
+Más visitado|Mais visitado|Le plus visité|Am häufigsten besucht|Più visitato|الأكثر زيارة|最も訪れた国|Paling sering dikunjungi|پربازدیدترین|去得最多|가장 많이 방문
+My passport
+Mi pasaporte|Meu passaporte|Mon passeport|Mein Reisepass|Il mio passaporto|جواز سفري|マイパスポート|Paspor saya|گذرنامهٔ من|我的护照|내 여권
+Next page
+Página siguiente|Próxima página|Page suivante|Nächste Seite|Pagina successiva|الصفحة التالية|次のページ|Halaman berikutnya|صفحهٔ بعد|下一页|다음 페이지
+Open your passport
+Abre tu pasaporte|Abra seu passaporte|Ouvrez votre passeport|Öffne deinen Reisepass|Apri il tuo passaporto|افتح جواز سفرك|パスポートを開く|Buka paspor Anda|گذرنامه‌تان را باز کنید|打开你的护照|여권 열기
+Share this page
+Compartir esta página|Compartilhar esta página|Partager cette page|Diese Seite teilen|Condividi questa pagina|شارك هذه الصفحة|このページを共有|Bagikan halaman ini|اشتراک‌گذاری این صفحه|分享此页|이 페이지 공유
+Tap to open
+Toca para abrir|Toque para abrir|Touchez pour ouvrir|Zum Öffnen tippen|Tocca per aprire|اضغط للفتح|タップして開く|Ketuk untuk membuka|برای باز کردن ضربه بزنید|轻点打开|탭하여 열기
+The world
+El mundo|O mundo|Le monde|Die Welt|Il mondo|العالم|世界|Dunia|جهان|世界|세계
+Where to?
+¿Adónde?|Para onde?|Où aller ?|Wohin?|Dove si va?|إلى أين؟|次はどこへ？|Ke mana?|مقصد بعدی؟|下一站去哪？|어디로 갈까요?
+Your next stamp
+Tu próximo sello|Seu próximo carimbo|Votre prochain tampon|Dein nächster Stempel|Il tuo prossimo timbro|ختمك القادم|次のスタンプ|Stempel berikutnya|مهر بعدی شما|你的下一枚印章|다음 스탬프
+Your records
+Tus récords|Seus recordes|Vos records|Deine Rekorde|I tuoi record|أرقامك القياسية|あなたの記録|Rekor Anda|رکوردهای شما|你的纪录|나의 기록
+Your {year}
+Tu {year}|Seu {year}|Votre {year}|Dein {year}|Il tuo {year}|عامك {year}|{year}年|{year} Anda|سال {year} شما|你的 {year}|나의 {year}년
+{n} times
+{n} veces|{n} vezes|{n} fois|{n}-mal|{n} volte|{n} مرات|{n}周|{n} kali|{n} بار|{n} 圈|{n}바퀴

@@ -1,48 +1,51 @@
 /** Which country a point is in, worked out on the phone (no lookup). Coasts are drawn roughly, so a point just off the
  * coast takes the nearest country within about 25 km. */
 const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
-type Ring = { iso: string; pts: Float32Array; x0: number; x1: number; y0: number; y1: number };
+export type Ring = { iso: string; pts: Float32Array; x0: number; x1: number; y0: number; y1: number };
+
+/** the outlines as plain points, one ring at a time */
+export function decodeRings(shapes: Record<string, string>): Ring[] {
+  const val = new Uint8Array(128);
+  for (let i = 0; i < 64; i++) val[A.charCodeAt(i)] = i;
+  const out: Ring[] = [];
+  for (const [iso, all] of Object.entries(shapes)) {
+    for (const s of all.split(' ')) {
+      const nums: number[] = [];
+      let v = 0;
+      let sh = 0;
+      for (let i = 0; i < s.length; i++) {
+        const c = val[s.charCodeAt(i)];
+        v |= (c & 31) << sh;
+        sh += 5;
+        if (!(c & 32)) {
+          nums.push(v & 1 ? -(v >> 1) : v >> 1);
+          v = 0;
+          sh = 0;
+        }
+      }
+      const pts = new Float32Array(nums.length);
+      const r: Ring = { iso, pts, x0: 999, x1: -999, y0: 999, y1: -999 };
+      let x = 0;
+      let y = 0;
+      for (let i = 0; i < nums.length; i += 2) {
+        x += nums[i];
+        y += nums[i + 1];
+        const X = (pts[i] = x / 50);
+        const Y = (pts[i + 1] = y / 50);
+        if (X < r.x0) r.x0 = X;
+        if (X > r.x1) r.x1 = X;
+        if (Y < r.y0) r.y0 = Y;
+        if (Y > r.y1) r.y1 = Y;
+      }
+      out.push(r);
+    }
+  }
+  return out;
+}
 
 export function makeCountryAt(shapes: Record<string, string>): (lat: number, lng: number) => string | null {
   let rings: Ring[] | null = null;
-  const load = (): Ring[] => {
-    const val = new Uint8Array(128);
-    for (let i = 0; i < 64; i++) val[A.charCodeAt(i)] = i;
-    const out: Ring[] = [];
-    for (const [iso, all] of Object.entries(shapes)) {
-      for (const s of all.split(' ')) {
-        const nums: number[] = [];
-        let v = 0;
-        let sh = 0;
-        for (let i = 0; i < s.length; i++) {
-          const c = val[s.charCodeAt(i)];
-          v |= (c & 31) << sh;
-          sh += 5;
-          if (!(c & 32)) {
-            nums.push(v & 1 ? -(v >> 1) : v >> 1);
-            v = 0;
-            sh = 0;
-          }
-        }
-        const pts = new Float32Array(nums.length);
-        const r: Ring = { iso, pts, x0: 999, x1: -999, y0: 999, y1: -999 };
-        let x = 0;
-        let y = 0;
-        for (let i = 0; i < nums.length; i += 2) {
-          x += nums[i];
-          y += nums[i + 1];
-          const X = (pts[i] = x / 50);
-          const Y = (pts[i + 1] = y / 50);
-          if (X < r.x0) r.x0 = X;
-          if (X > r.x1) r.x1 = X;
-          if (Y < r.y0) r.y0 = Y;
-          if (Y > r.y1) r.y1 = Y;
-        }
-        out.push(r);
-      }
-    }
-    return out;
-  };
+  const load = () => decodeRings(shapes);
   return (lat, lng) => {
     if (!Number.isFinite(lat) || !Number.isFinite(lng) || (lat === 0 && lng === 0)) return null;
     // the outlines draw the Vatican a kilometre too far west

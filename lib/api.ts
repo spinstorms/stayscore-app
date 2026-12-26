@@ -1,3 +1,4 @@
+import { keepSavedList } from './dataRefresh';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { affiliateUrl } from './affiliate';
 import savedTripadvisor from '../assets/data/tripadvisor.json';
@@ -73,8 +74,17 @@ async function fetchLiveJson<T>(path: string): Promise<T> {
 const CACHE_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours: data changes at most a few times a day; cached copy shows instantly
 
 interface CachedEnvelope {
+  /** when the copy was last known to be up to date */
   cachedAt: number;
+  /** when the whole list was last downloaded, and which version of it (data-version.json) */
+  fullAt?: number;
+  v?: string;
   data: StayOddsPayload;
+}
+
+/** the version of the hotel list on the website now, or null when it can't be reached */
+async function siteVersion(): Promise<string | null> {
+  return fetchLiveJson<{ v?: string }>('/data/data-version.json').then((j) => j?.v || null, () => null);
 }
 
 let inFlightDirectoryFetch: Promise<StayOddsPayload> | null = null;
@@ -140,8 +150,7 @@ async function refreshIfDataChanged(current?: StayOddsPayload): Promise<void> {
   if (Date.now() - lastVersionCheck < 30 * 60 * 1000) return;
   lastVersionCheck = Date.now();
   try {
-    const remote = await fetchLiveJson<{ v?: string }>('/data/data-version.json');
-    const v = remote?.v;
+    const v = await siteVersion();
     if (!v) return;
     const seen = await AsyncStorage.getItem(DATA_VERSION_KEY);
     if (seen === v) return;
@@ -194,7 +203,7 @@ export async function fetchStayOddsData(options?: { forceRefresh?: boolean }): P
     return inFlightDirectoryFetch;
   }
 
-  inFlightDirectoryFetch = fetchStayOddsDataFromNetwork().finally(() => {
+  inFlightDirectoryFetch = (forceRefresh ? fetchStayOddsDataFromNetwork() : savedListIfUnchanged().then((kept) => kept ?? fetchStayOddsDataFromNetwork())).finally(() => {
     inFlightDirectoryFetch = null;
   });
   return inFlightDirectoryFetch;
@@ -270,12 +279,41 @@ async function withCorrections(payload: StayOddsPayload): Promise<StayOddsPayloa
   }
 }
 
+/**
+ * The saved copy is over 12 hours old: if the website still has the same version of the hotel list, keep it and fetch
+ * only the videos and deals, which change on their own (60 KB instead of 3.4 MB). Null = download the list.
+ */
+async function savedListIfUnchanged(): Promise<StayOddsPayload | null> {
+  try {
+    const raw = await readBig(CACHE_KEY);
+    const saved = parseCachedPayload(raw);
+    if (!raw || !saved) return null;
+    const { fullAt, v } = JSON.parse(raw) as CachedEnvelope;
+    if (!v || !keepSavedList({ savedVersion: v, siteVersion: await siteVersion(), fullAt, now: Date.now() })) return null;
+    const [videosRes, affRes] = await fetchVideosAndDeals();
+    const data: StayOddsPayload = {
+      ...saved.data,
+      ...(videosRes.videos?.length ? { videos: videosRes.videos, shorts: videosRes.shorts || [] } : null),
+      ...(affRes.curated || affRes.fromVideos ? { deals: [...(affRes.curated || []), ...(affRes.fromVideos || [])] } : null),
+    };
+    const envelope: CachedEnvelope = { cachedAt: Date.now(), fullAt, v, data };
+    void writeBig(CACHE_KEY, JSON.stringify(envelope));
+    return data;
+  } catch {
+    return null;
+  }
+}
+
 async function fetchStayOddsDataFromNetwork(): Promise<StayOddsPayload> {
+  // the version first: if the site publishes while the list is on its way, the next check fetches it again
+  const v = await siteVersion();
   const payload = await withCorrections(await withLiveRatePolicy(await withSitePhotos(buildPayload(withSavedRatings(await fetchRawDirectory())))));
   // Never cache empty or failed responses
   if (payload.hotels.length > 0) {
-    const envelope: CachedEnvelope = { cachedAt: Date.now(), data: payload };
+    const envelope: CachedEnvelope = { cachedAt: Date.now(), fullAt: Date.now(), v: v ?? undefined, data: payload };
     writeBig(CACHE_KEY, JSON.stringify(envelope));
+    // the half-hourly check knows this version is already here, so it is not downloaded twice
+    if (v) AsyncStorage.setItem(DATA_VERSION_KEY, v).catch(() => {});
   }
   return payload;
 }
@@ -313,18 +351,19 @@ async function fetchTables(): Promise<Row[][]> {
   ]);
 }
 
+type VideosFile = { videos?: VideoItem[]; shorts?: VideoItem[] };
+type DealsFile = { curated?: AffiliateDeal[]; fromVideos?: AffiliateDeal[] };
+
+function fetchVideosAndDeals(): Promise<[VideosFile, DealsFile]> {
+  return Promise.all([
+    fetchLiveJson<VideosFile>('/data/videos.json').catch((): VideosFile => ({})),
+    fetchLiveJson<DealsFile>('/data/affiliates.json').catch((): DealsFile => ({})),
+  ]);
+}
+
 export async function fetchRawDirectory(): Promise<RawDirectory> {
-  const [[props, facts, fhReviews, licensedScores, awards, editorial, ytReviews, bookingLinks], videosRes, affRes] =
-    await Promise.all([
-      fetchTables(),
-      fetchLiveJson<{ videos?: VideoItem[]; shorts?: VideoItem[] }>('/data/videos.json').catch(() => ({
-        videos: [],
-        shorts: [],
-      })),
-      fetchLiveJson<{ curated?: AffiliateDeal[]; fromVideos?: AffiliateDeal[] }>(
-        '/data/affiliates.json'
-      ).catch(() => ({ curated: [], fromVideos: [] })),
-    ]);
+  const [[props, facts, fhReviews, licensedScores, awards, editorial, ytReviews, bookingLinks], [videosRes, affRes]] =
+    await Promise.all([fetchTables(), fetchVideosAndDeals()]);
   return { props, facts, fhReviews, licensedScores, awards, editorial, ytReviews, bookingLinks, videosRes, affRes };
 }
 

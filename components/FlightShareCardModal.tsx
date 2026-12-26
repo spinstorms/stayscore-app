@@ -534,7 +534,7 @@ export function FlightShareCardModal({ visible, onClose, info }: { visible: bool
           </FullSizeShot>
         </ScrollView>
         <View style={styles.footer}>
-          <Text style={styles.note}>{t('Friends and family follow your flight live on a map and see when you land in their time. It is free and they need no app.')}</Text>
+          <Text style={styles.note}>{t("Friends and family can follow your flight live on a map and see when you land, in their own time. It's free, and they don't need the app.")}</Text>
           {/* the live link first: it is what friends and family want (Oliver 26 Dec 2026) */}
           <Pressable accessibilityRole="button" onPress={shareText} style={styles.shareBtn}>
             <Ionicons name="navigate" size={18} color="#FFFFFF" />

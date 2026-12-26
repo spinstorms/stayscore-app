@@ -65,6 +65,7 @@ import { StayWeatherLine, useStayWeather, weatherLine } from './StayWeather';
 import { TripWeatherTeaser } from './weather/TripWeatherScreen';
 import { PressableBounce, Rise } from './Motion';
 import { HotelPassport } from './flights/HotelPassport';
+import { PassportBook } from './flights/PassportBook';
 import { LongestFlights } from './flights/LongestFlights';
 import { FlightWalletButton, PassportWalletButton } from './WalletPassButton';
 import { addFlightToWallet, flightCanBePass, type WalletPassport } from '../lib/walletPass';
@@ -1264,12 +1265,12 @@ const FEATURES: { icon: keyof typeof Ionicons.glyphMap; title: string; body: str
   { icon: 'wallet-outline', title: 'Google Wallet', body: 'Add the flight to Google Wallet, ready to open at the airport.', tint: '#16A34A', android: true },
   // Oliver 22 Dec: say what works on the plane's free messaging Wi-Fi (N168 Live Activity push, N169 Android push, the flight timer reader)
   { icon: 'wifi-outline', title: "On the plane's Wi-Fi", body: "On free messaging Wi-Fi, delays, the gate and new landing times still reach you. Copy the flight timer from the Wi-Fi page and the countdown follows the plane.", tint: '#0284C7' },
-  { icon: 'share-social-outline', title: 'Share live tracking', body: 'Send a free link. Friends and family see your flight live on a map and when you land in their time, with no app needed.', tint: '#0369A1' },
+  { icon: 'share-social-outline', title: 'Share live tracking', body: "Send a free link. Friends and family can see your flight live on a map and when you land, in their own time. They don't need the app.", tint: '#0369A1' },
   { icon: 'cloud-offline-outline', title: 'With no internet', body: 'The map of your route is saved on this phone before you fly. Higher or Lower, hotel scores, comparisons and your trip work too.', tint: '#0F766E' },
   { icon: 'tv-outline', title: 'Flight board', body: 'A full-screen departures board for your flight, with the flip clock.', tint: '#E8501A' },
   { icon: 'mail-outline', title: 'Add from email, screenshot or calendar', body: 'Import a booking and the flight lands in your trip and here, with times in local and home time.', tint: '#C2410C' },
   { icon: 'swap-vertical-outline', title: 'Connections', body: 'Time on the ground between flights, marked when it is tight or long.', tint: '#DC2626' },
-  { icon: 'globe-outline', title: 'Passport', body: 'Your flights for the year: miles, hours, airports and airlines, ready to share as a picture.', tint: '#B9400F' },
+  { icon: 'globe-outline', title: 'Passport', body: 'A passport to leaf through: a map of the world, and a page for each country with your hotels, flights and stamps. By year or for life, and any page can be shared.', tint: '#B9400F' },
 ];
 
 function FeaturesButton({ round }: { round?: boolean } = {}) {
@@ -2610,6 +2611,7 @@ export default function FlightsScreen({ openHotels, openCarrier, openDate, openT
   const log = list.length ? (
     <View style={{ gap: 12, marginTop: 4 }}>
       <YearChips years={years} year={year} onPick={setYearPick} />
+      {WEB ? null : <PassportBook list={list} year={year} now={now} home={homeIso(list, home)} onOpen={(k) => { setPick(k); setTab('flights'); showCard(true); }} />}
       <LogCard list={list} year={year} now={now} onCountry={setCountry} />
       {WEB ? null : <PassportWalletButton make={() => walletPassport(list, year, placeCountries(places, year))} />}
       <HotelPassport year={year} openNow={openHotels} />
@@ -2625,6 +2627,7 @@ export default function FlightsScreen({ openHotels, openCarrier, openDate, openT
       {historyBar}
       {moveBar}
       <PhotoTripsRow home={null} />
+      <PassportBook list={list} year="all" now={now} home={null} onOpen={() => undefined} />
       <HotelPassport year="all" openNow={openHotels} />
       <PassportCountries open={country} setOpen={setCountry} list={list} year="all" now={now} homeZone={home} onOpen={() => undefined} />
       <PassportExpiry list={list} home={null} now={now} />

@@ -100,7 +100,7 @@ function sections(isSplitScreen: boolean): { title: string; rows: Row[] }[] {
         { ion: 'shield-checkmark-outline', md: 'gavel', title: t('Money for a late flight'), sub: t('Open a late or cancelled flight to see what you may be owed'), go: push('/flights') },
         { ion: 'cafe-outline', md: 'local-cafe', title: t('Lounges, coffee and shops'), sub: t('Open a flight to see what is inside each airport'), go: push('/flights') },
         { ion: 'people-circle-outline', md: 'group', title: t('Family flights'), sub: t('Follow a flight for family or friends'), go: push('/flights'), how: t('In Flights, tap Family, then Follow someone\'s flight. Add their name, flight number and date.') },
-        { ion: 'earth-outline', md: 'public', title: t('Passport'), sub: t('Your flights, miles, airports and countries this year'), go: push('/flights'), how: t('In Flights, tap Passport at the top.') },
+        { ion: 'earth-outline', md: 'public', title: t('Passport'), sub: t('Leaf through your countries, hotels and flights, a page for each'), go: push('/flights?tab=passport'), how: t('In Flights, tap Passport at the top.') },
         { ion: 'bed-outline', md: 'hotel', title: t('Hotel passport'), sub: t('Every hotel you have stayed in, on one card'), go: push('/flights?tab=passport&hotels=1') },
         { ion: 'time-outline', md: 'history', title: t('Bring your past flights'), sub: t('From Flighty, myFlightradar24, OpenFlights or your photos. Tap Passport in Flights'), go: push('/flights') },
         { ion: 'phone-portrait-outline', md: 'smartphone', title: IOS ? t('Lock Screen and Dynamic Island') : t('Trip countdown'), sub: t('Flight and check-in countdowns, hotel loyalty status'), go: push('/settings-more?p=trips') },
