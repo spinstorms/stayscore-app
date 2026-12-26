@@ -225,6 +225,11 @@ async function main() {
           await api('POST', '/v1/reviewSubmissionItems', { data: { type: 'reviewSubmissionItems', relationships: { reviewSubmission: { data: { type: 'reviewSubmissions', id: rs.id } }, appStoreVersion: { data: { type: 'appStoreVersions', id: v.id } } } } });
           break;
         } catch (e) {
+          // a stopped run may have put this very version on the draft already (26 Dec, 1.7.6): then only the submit is left
+          if (e.message.includes(v.id) && /already added to this reviewSubmission/i.test(e.message)) {
+            console.log('version already on the draft submission');
+            break;
+          }
           if (i >= 30 || !/try again later/i.test(e.message)) throw e;
           console.log('Apple: not ready yet, trying again in 30 s');
           await new Promise((r) => setTimeout(r, 30000));
