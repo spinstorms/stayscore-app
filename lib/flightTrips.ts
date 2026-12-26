@@ -235,7 +235,7 @@ export type FlightLookup =
   | { ok: false; reason: string; needTimes?: boolean };
 
 /** The flight from its number and date: route from the lookups, times only from that date's timetable or as typed. */
-export async function lookupMyFlight(input: { flight: string; date: string; leaves?: string; lands?: string }): Promise<FlightLookup> {
+export async function lookupMyFlight(input: { flight: string; date: string; leaves?: string; lands?: string; /** the part of it that was chosen, for a number that makes two flights */ part?: { from: string; to: string } | null }): Promise<FlightLookup> {
   const flight = normaliseFlightNumber(input.flight);
   const date = parseFlightDate(input.date);
   if (!flight) return { ok: false, reason: "That flight number doesn't look right. Try one like BA 117." };
@@ -246,8 +246,10 @@ export async function lookupMyFlight(input: { flight: string; date: string; leav
   };
   const leaves = hhmm(input.leaves);
   const lands = hhmm(input.lands);
-  const sch = await fetchFlightSchedule(flight, date).catch(() => null);
-  const route = sch?.fromCode && sch?.toCode ? null : await lookupFlightRoute(flight).catch(() => null);
+  const all = await fetchFlightSchedule(flight, date).catch(() => null);
+  const own = input.part && all?.day === 'matched' ? all.legs?.find((l) => l.fromCode === input.part!.from && l.toCode === input.part!.to) : undefined;
+  const sch = own && all ? { ...all, fromCode: own.fromCode, toCode: own.toCode, departTime: own.departTime, arriveTime: own.arriveTime } : all;
+  const route = sch?.fromCode && sch?.toCode ? null : input.part ? { fromCode: input.part.from, toCode: input.part.to } : await lookupFlightRoute(flight).catch(() => null);
   const fromCode = sch?.fromCode || route?.fromCode;
   const toCode = sch?.toCode || route?.toCode;
   if (!fromCode || !toCode) return { ok: false, reason: `We couldn't find ${flight}. Check the number, or try again with a connection.` };

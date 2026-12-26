@@ -6,6 +6,7 @@ import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, Sc
 import { Text, TextInput } from '../lib/TText';
 import { airportByCode, estimateFlightMinutes } from '../lib/airports';
 import { lookupFlightRoute, normaliseFlightNumber } from '../lib/flightLookup';
+import { RouteNumbers } from './flights/RouteNumbers';
 import { fetchFlightSchedule, fetchRouteFlights, routeMissText, type RouteFlight, type RouteMiss } from '../lib/flightStatus';
 import { AirlineBadge } from './AirlineBadge';
 import { isDemoFlight, isDemoLeg } from '../lib/demoTrip';
@@ -270,7 +271,8 @@ export default function LegEditorSheet({
     // (Oliver 17 Dec 2026: "You're literally creating a fake time for a flight that people rely on")
     let datedTimes = sch?.day === 'matched' && Boolean(sch.departTime && sch.arriveTime);
     const day = normDate(f.date) || null;
-    if (sch && !datedTimes && from && to) {
+    // (that day's whole list costs two paid lookups, so only when the button was pressed, never by itself)
+    if (sch && !datedTimes && from && to && force) {
       const ans = await fetchRouteFlights(from, to, day);
       if (liveFlight.current !== flightNo) return;
       const mine = ans?.flights?.find((x) => x.flight === flightNo);
@@ -333,7 +335,8 @@ export default function LegEditorSheet({
 
   /**
    * Both airports typed and no flight yet: list the flights on that route with their usual times, so you pick
-   * yours instead of guessing (Oliver 15 Dec 2026). One shared, cached lookup per route.
+   * yours instead of guessing (Oliver 15 Dec 2026). The numbers come from the free list (RouteNumbers); that day's own
+   * list with times costs two paid lookups, so it is only asked for when the button is pressed (Oliver, 26 Dec 2026).
    */
   const [routeFlights, setRouteFlights] = useState<RouteFlight[] | null>(null);
   const [routeMiss, setRouteMiss] = useState<RouteMiss | null>(null);
@@ -348,17 +351,17 @@ export default function LegEditorSheet({
   useEffect(() => {
     setRouteFlights(null);
     setRouteMiss(null);
-    if (!routeKey || demoFlight) return;
-    const tm = setTimeout(async () => {
-      setRouteBusy(true);
-      const ans = await fetchRouteFlights(routeKey.slice(0, 3), routeKey.slice(3, 6), routeKey.slice(7) || null);
-      setRouteBusy(false);
-      if (liveRoute.current !== routeKey || !ans) return;
-      setRouteFlights(ans.flights);
-      setRouteMiss(ans.flights ? null : ans.reason);
-    }, 600);
-    return () => clearTimeout(tm);
-  }, [routeKey, demoFlight]);
+  }, [routeKey]);
+  const seeTimes = async () => {
+    if (!routeKey || routeBusy) return;
+    lightImpact();
+    setRouteBusy(true);
+    const ans = await fetchRouteFlights(routeKey.slice(0, 3), routeKey.slice(3, 6), routeKey.slice(7) || null).catch(() => null);
+    setRouteBusy(false);
+    if (liveRoute.current !== routeKey || !ans) return;
+    setRouteFlights(ans.flights);
+    setRouteMiss(ans.flights ? null : ans.reason);
+  };
   const pickRouteFlight = (x: RouteFlight) => {
     lightImpact();
     guessed.current = false;
@@ -540,6 +543,16 @@ export default function LegEditorSheet({
               </View>
             ) : null}
 
+            {flying && routeKey && !demoFlight && !flightNo && !routeFlights && !routeBusy ? (
+              <View style={{ gap: 12 }}>
+                <RouteNumbers from={routeKey.slice(0, 3)} to={routeKey.slice(3, 6)} ink={c.ink} sub={c.sub} tile={c.pillBg} line={c.cardBorder} label={[styles.label, { color: c.sub }]} note={false} onPick={(n) => { lightImpact(); guessed.current = false; set({ carrier: `${n.slice(0, 2)} ${n.slice(2)}` }); }} />
+                {routeKey.length > 7 ? (
+                  <Pressable onPress={() => void seeTimes()} accessibilityRole="button" style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
+                    <Text style={{ color: c.deep, fontSize: 15, fontWeight: '800' }}>{t('See every flight that day, with times')}</Text>
+                  </Pressable>
+                ) : null}
+              </View>
+            ) : null}
             {flying && routeKey && routeMiss && !flightNo ? (
               <Text style={{ color: c.sub, fontSize: 13, lineHeight: 18 }}>{t(routeMissText(routeMiss))}</Text>
             ) : null}

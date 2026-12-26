@@ -43,6 +43,7 @@ import { DelayRights } from './flights/DelayRights';
 import { sharedFlightFree } from '../lib/flightPlus';
 import { FlightPlusCard } from './flights/FlightPlusCard';
 import { NumberFound, leftOn, useFlightNumber } from './flights/NumberFound';
+import { RouteNumbers } from './flights/RouteNumbers';
 import { OnBoardCard } from './flights/OnBoardCard';
 import { ShareLiveSheet } from './flights/ShareLiveSheet';
 import { openTravelBoards } from './TravelBoardsButton';
@@ -1905,7 +1906,11 @@ export function AddMyFlightSheet({
     setCalOpen(!!a && !!b && !d);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible]);
-  const number = useFlightNumber(flight, visible && mode === 'number');
+  // chosen from the list between two airports: that part of the flight is the one shown (BA15 also goes on to Sydney)
+  const [picked, setPicked] = useState<{ flight: string; from: string; to: string } | null>(null);
+  const found0 = useFlightNumber(flight, visible && mode === 'number');
+  const mine = picked && flight.replace(/\s/g, '').toUpperCase() === picked.flight ? picked : null;
+  const number = mine && !(found0.info?.from === mine.from && found0.info?.to === mine.to) ? { info: mine, looking: false } : found0;
   const iso = parseFlightDate(date);
   /** a trip of its own, named from the airports ("Warsaw to London"), with this flight as its way there */
   const startNewTrip = async (leg: TransportLeg) => {
@@ -2012,7 +2017,7 @@ export function AddMyFlightSheet({
     setBusy(true);
     setErr(null);
     setChoose(null);
-    const r = await lookupMyFlight({ flight, date, leaves, lands }).catch(() => ({ ok: false as const, reason: 'Something went wrong. Try again.', needTimes: false }));
+    const r = await lookupMyFlight({ flight, date, leaves, lands, part: mine }).catch(() => ({ ok: false as const, reason: 'Something went wrong. Try again.', needTimes: false }));
     setBusy(false);
     if (!r.ok) {
       setErr(r.reason);
@@ -2130,11 +2135,14 @@ export function AddMyFlightSheet({
             {mode === 'route' ? (
               <>
                 <View style={{ flexDirection: 'row', gap: 10 }}>
-                  <AirportBox label="FROM" value={from} editing={editing === 'from'} onEdit={() => { setEditing('from'); setFrom(null); setFound(null); }} onPick={(a) => { setFrom(a); setFound(null); setEditing(to ? null : 'to'); if (to) { Keyboard.dismiss(); if (!parseFlightDate(date)) setCalOpen(true); } }} placeholder={t('City or code')} />
-                  <AirportBox label="TO" value={to} editing={editing === 'to'} onEdit={() => { setEditing('to'); setTo(null); setFound(null); }} onPick={(a) => { setTo(a); setFound(null); setEditing(null); Keyboard.dismiss(); if (!parseFlightDate(date)) setCalOpen(true); }} placeholder={t('City or code')} />
+                  <AirportBox label="FROM" value={from} editing={editing === 'from'} onEdit={() => { setEditing('from'); setFrom(null); setFound(null); }} onPick={(a) => { setFrom(a); setFound(null); setEditing(to ? null : 'to'); if (to) Keyboard.dismiss(); }} placeholder={t('City or code')} />
+                  <AirportBox label="TO" value={to} editing={editing === 'to'} onEdit={() => { setEditing('to'); setTo(null); setFound(null); }} onPick={(a) => { setTo(a); setFound(null); setEditing(null); Keyboard.dismiss(); }} placeholder={t('City or code')} />
                 </View>
                 <View style={{ flexDirection: 'row', gap: 10 }}>{dateBox}</View>
                 {calendar}
+                {from && to && from.code !== to.code && !found && !choose && !calOpen ? (
+                  <RouteNumbers from={from.code} to={to.code} ink={p.INK} sub={p.SUB} tile={p.TILE} line={p.LINE} label={s.famLabel} onPick={(n, via) => { lightImpact(); setErr(null); setPicked({ flight: n, from: from.code, to: via ? via.split(', ')[0] : to.code }); setMode('number'); setFlight(`${n.slice(0, 2)} ${n.slice(2)}`); addScroll.current?.scrollTo({ y: 0, animated: false }); }} />
+                ) : null}
               </>
             ) : (
               <>
