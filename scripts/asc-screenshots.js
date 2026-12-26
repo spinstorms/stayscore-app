@@ -218,7 +218,18 @@ async function main() {
       const open = subs.find((x) => x.attributes.state === 'READY_FOR_REVIEW');  // reuse a draft left by a failed run
       const rs = open || (await api('POST', '/v1/reviewSubmissions', { data: { type: 'reviewSubmissions', attributes: { platform: 'IOS' }, relationships: { app: { data: { type: 'apps', id: app.id } } } } })).data;
       if (open) console.log('reusing draft submission', open.id);
-      await api('POST', '/v1/reviewSubmissionItems', { data: { type: 'reviewSubmissionItems', relationships: { reviewSubmission: { data: { type: 'reviewSubmissions', id: rs.id } }, appStoreVersion: { data: { type: 'appStoreVersions', id: v.id } } } } });
+      // just after a build is attached Apple can say "Version is not ready to be submitted yet, please try again later"
+      // (26 Dec: 1.7.3 was out of review and 1.7.4 not in): that answer alone is tried again, for up to 15 minutes
+      for (let i = 0; ; i++) {
+        try {
+          await api('POST', '/v1/reviewSubmissionItems', { data: { type: 'reviewSubmissionItems', relationships: { reviewSubmission: { data: { type: 'reviewSubmissions', id: rs.id } }, appStoreVersion: { data: { type: 'appStoreVersions', id: v.id } } } } });
+          break;
+        } catch (e) {
+          if (i >= 30 || !/try again later/i.test(e.message)) throw e;
+          console.log('Apple: not ready yet, trying again in 30 s');
+          await new Promise((r) => setTimeout(r, 30000));
+        }
+      }
       await api('PATCH', `/v1/reviewSubmissions/${rs.id}`, { data: { type: 'reviewSubmissions', id: rs.id, attributes: { submitted: true } } });
       console.log('submitted for review', rs.id);
     }
