@@ -884,3 +884,4 @@ Hotel pages: the look at the entrance (Look Around, Street View) is now the firs
 2026-12-26 00:00 Move your Passport between iPhone and Android with a file you save yourself; My Flights counts days like the trip card
 2026-12-26 00:45 Tent mode on iPhone Duo: a flight weeks away counts down in days instead of playing as if in the air, the board waits until the phone is still, and it says how to get the front screen
 2026-12-26 01:05 App icon page on Android shows the whole plane; tent mode on iPhone Duo keeps the last fact clear of the camera
+2026-12-26 01:20 The logo with the plane on the opening screen, at the top of Home and on the trip recap, to match the new app icon

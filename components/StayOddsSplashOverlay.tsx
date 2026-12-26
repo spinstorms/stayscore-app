@@ -45,7 +45,7 @@ const splashFade = (e: number) => {
   return `linear-gradient(to bottom, rgba(11,23,32,0.45) 0%, rgba(11,23,32,0) ${p(0.2)}, rgba(11,23,32,0) ${p(0.486)}, rgba(11,23,32,0.35) ${p(0.657)}, rgba(11,23,32,0.8) ${p(0.786)}, rgba(11,23,32,1) ${p(0.9)}, rgba(11,23,32,1) 100%)`;
 };
 const HERO_IMG = require('../assets/images/hero/maldives.jpg');
-const APP_ICON = require('../assets/images/icon.png');
+const APP_ICON = require('../assets/images/icon-main.png');
 
 const subtitlesFor = (count: number) => [
   count ? `${count.toLocaleString('en-GB')} luxury hotels · Real guest odds` : 'Luxury hotels · Real guest odds',

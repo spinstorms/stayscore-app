@@ -577,7 +577,7 @@ function RecapCanvas({
 
         {/* footer */}
         <View style={{ marginTop: 22 * u, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 * u }}>
-          <Image source={require('../assets/images/icon.png')} style={{ width: 20 * u, height: 20 * u, borderRadius: 5 * u }} />
+          <Image source={require('../assets/images/icon-main.png')} style={{ width: 20 * u, height: 20 * u, borderRadius: 5 * u }} />
           <Text style={{ color: pal.sub, fontSize: 12.5 * u, fontWeight: '800' }}>
             {t('Made with StayOdds')}
             <Text style={{ color: pal.dark ? CORAL : ORANGE, fontWeight: '900' }}>{'  ·  stayodds.com'}</Text>
