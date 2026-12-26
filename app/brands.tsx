@@ -263,6 +263,28 @@ export default function BrandsScreen() {
 
                 <Pressable accessibilityRole="button"
                   onPress={() => {
+                    setPickedBrand(null);
+                    router.push('/brand-prices' as never);
+                  }}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    backgroundColor: '#1D1916',
+                    borderRadius: 16,
+                    paddingHorizontal: 16,
+                    paddingVertical: 14,
+                  }}
+                >
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                    <Ionicons name="cash" size={18} color="#FF8C5A" />
+                    <Text style={{ color: '#FFFFFF', fontSize: 14.5, fontWeight: '800' }}>{t('What each brand costs')}</Text>
+                  </View>
+                  <Ionicons name="chevron-forward" size={18} color="rgba(255,255,255,0.7)" />
+                </Pressable>
+
+                <Pressable accessibilityRole="button"
+                  onPress={() => {
                     const name = pickedBrand.name;
                     setPickedBrand(null);
                     router.push({ pathname: '/(tabs)/(explore)/explore', params: { q: name } } as never);

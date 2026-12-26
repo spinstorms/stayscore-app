@@ -16,6 +16,8 @@ import { Text, TextInput } from '../../../lib/TText';
 import { BrandPlate } from '../../../components/BrandPlate';
 import { CompareNeighboursSheet, NeighboursButton, useNeighboursUsed } from '../../../components/CompareExamples';
 import { CompareMapCard } from '../../../components/CompareMapSheet';
+import { CompareBreakdown } from '../../../components/CompareBreakdown';
+import { TwoColumns } from '../../../components/TwoColumns';
 import { ComparePriceYear } from '../../../components/ComparePriceYear';
 import { todayIso, useGuideMoney, usePriceYearFile } from '../../../lib/priceYear';
 import { yearPrices } from '../../../lib/priceYearMath';
@@ -207,6 +209,9 @@ function CompareScreen() {
     [hotels, compareC]
   );
   const isThreeWay = Boolean(hotelC);
+  // three cards side by side need about 250 points each
+  const threeAcross = isThreeWay && isSplitScreen && compareWinW >= 860 && fontScale <= 1.3;
+  const across = isSplitScreen && (!isThreeWay || threeAcross);
   const mapHotels = useMemo(() => [hotelA, hotelB, hotelC].filter((h): h is Hotel => Boolean(h)), [hotelA, hotelB, hotelC]);
   const priceHotels = useMemo(() => [hotelA, hotelB, isThreeWay ? hotelC : null].filter((h): h is Hotel => Boolean(h)), [hotelA, hotelB, hotelC, isThreeWay]);
   // new hotels picked: clear the old insights
@@ -324,41 +329,6 @@ function CompareScreen() {
     setPickerQuery('');
   };
 
-  const renderMetricRow = (
-    label: string,
-    valA: number | null | undefined,
-    valB: number | null | undefined,
-    displayA: string,
-    displayB: string,
-    side: 'A' | 'B' | 'C',
-    valC?: number | null | undefined,
-    displayC?: string
-  ) => {
-    const entries: { s: 'A' | 'B' | 'C'; v: number }[] = [
-      { s: 'A', v: valA != null && !Number.isNaN(valA) ? valA : -1 },
-      { s: 'B', v: valB != null && !Number.isNaN(valB) ? valB : -1 },
-    ];
-    if (isThreeWay) {
-      entries.push({ s: 'C', v: valC != null && !Number.isNaN(valC) ? valC : -1 });
-    }
-    const valid = entries.filter((e) => e.v >= 0);
-    const maxV = valid.length >= 2 ? Math.max(...valid.map((e) => e.v)) : -1;
-    const topCount = valid.filter((e) => e.v === maxV).length;
-    const curVal = entries.find((e) => e.s === side)?.v ?? -1;
-    const wins = valid.length >= 2 && topCount === 1 && curVal === maxV;
-    const display = side === 'A' ? displayA : side === 'B' ? displayB : displayC || '—';
-
-    return (
-      <View style={[styles.metricRow, { borderBottomColor: sc.border }, wins && { backgroundColor: isDark ? dkTone('#32221A') : '#FFF1E8' }]}>
-        <Text style={[styles.metricLabel, { color: sc.sub }]}>{label}</Text>
-        <View style={styles.metricValWrap}>
-          {wins && <Ionicons name="star" size={12} color={sc.orange} />}
-          <Text style={[styles.metricVal, { color: sc.ink }, wins && { color: sc.deep, fontWeight: '800' }]}>{display}</Text>
-        </View>
-      </View>
-    );
-  };
-
   const compareOddsVals = [oddsA?.greatStayOdds, oddsB?.greatStayOdds, isThreeWay ? oddsC?.greatStayOdds : null].filter(
     (v): v is number => v != null
   );
@@ -400,7 +370,7 @@ function CompareScreen() {
       </>
     );
     return (
-      <PressableBounce scaleTo={0.97} wrapStyle={size === 'winner' ? { alignSelf: 'stretch' } : isSplitScreen ? { flexGrow: 1, flexShrink: 1, flexBasis: 0, width: 0, minWidth: 0 } : { flex: 1 }}
+      <PressableBounce scaleTo={0.97} wrapStyle={size !== 'even' && isSplitScreen ? { flex: 1, alignSelf: 'stretch' } : size === 'winner' ? { alignSelf: 'stretch' } : isSplitScreen ? { flexGrow: 1, flexShrink: 1, flexBasis: 0, width: 0, minWidth: 0 } : { flex: 1 }}
         onPress={() => {
           lightImpact();
           setPickerTarget(side);
@@ -575,9 +545,9 @@ function CompareScreen() {
             borderRadius: 24,
             padding: 14,
           },
-          isSplitScreen && !isThreeWay && styles.vsCardHalf,
-          isSplitScreen && !isThreeWay && gridWidth > 0
-            ? { width: (gridWidth - 2 * horizontalPadding - splitGap) / 2 }
+          across && styles.vsCardHalf,
+          across && gridWidth > 0
+            ? { width: isThreeWay ? (gridWidth - 2 * horizontalPadding - 2 * splitGap) / 3 : (gridWidth - 2 * horizontalPadding - splitGap) / 2 }
             : null,
         ]}
       >
@@ -890,10 +860,19 @@ function CompareScreen() {
                 );
               }
               const rest = slots.filter((x) => x !== winner);
+              // wide: the winner on the left, the other two stacked beside it
+              if (isSplitScreen) {
+                return (
+                  <View style={[styles.selectorRow, { gap: splitGap }]}>
+                    <View style={{ flex: 1.25, minWidth: 0 }}>{draw(winner, 'winner')}</View>
+                    <View style={{ flex: 1, minWidth: 0, gap: splitGap }}>{rest.map((x) => draw(x, 'other'))}</View>
+                  </View>
+                );
+              }
               return (
                 <View style={[styles.selectorRow, styles.selectorCol]}>
                   {draw(winner, 'winner')}
-                  {isSplitScreen ? <View style={[styles.selectorRow, { gap: splitGap }]}>{rest.map((x) => draw(x, 'other'))}</View> : rest.map((x) => draw(x, 'other'))}
+                  {rest.map((x) => draw(x, 'other'))}
                 </View>
               );
             })()}
@@ -1023,21 +1002,29 @@ function CompareScreen() {
           );
         })() : null}
 
-        <View style={{ paddingHorizontal: horizontalPadding, marginBottom: 14 }}>
-          {/* where they are, and which is closest to what (Oliver 24 Dec 2026). Above the
-              prices: the map catches the eye first (Oliver 26 Dec) */}
-          {mapHotels.length > 1 ? <CompareMapCard hotels={mapHotels} onOpenChange={setMapOpen} /> : null}
-
-          {neighboursUsed === false ? <NeighboursButton onPress={openNeighbours} style={{ marginTop: 14 }} /> : null}
-        </View>
-
-        {priceHotels.length > 1 ? <ComparePriceYear hotels={priceHotels} sc={sc} isDark={isDark} style={{ marginHorizontal: horizontalPadding, marginBottom: 14 }} /> : null}
-
-        {hotelA && hotelB ? (
-          <View style={{ marginHorizontal: horizontalPadding }}>
-            <AICompareVerdict a={hotelA} b={hotelB} sc={sc} />
-          </View>
-        ) : null}
+        {(() => {
+          // where they are, and which is closest to what (Oliver 24 Dec 2026). Above the prices: the map catches the eye
+          // first (Oliver 26 Dec)
+          const map = (
+            <View>
+              {mapHotels.length > 1 ? <CompareMapCard hotels={mapHotels} onOpenChange={setMapOpen} /> : null}
+              {neighboursUsed === false ? <NeighboursButton onPress={openNeighbours} style={{ marginTop: 14 }} /> : null}
+            </View>
+          );
+          const enough = priceHotels.length > 1;
+          const cards = [
+            { key: 'map', node: map },
+            { key: 'scores', node: enough ? <CompareBreakdown hotels={priceHotels} sc={sc} /> : null },
+            { key: 'prices', node: enough ? <ComparePriceYear hotels={priceHotels} sc={sc} isDark={isDark} /> : null },
+            { key: 'ai', node: hotelA && hotelB ? <AICompareVerdict a={hotelA} b={hotelB} sc={sc} /> : null },
+          ];
+          // open folding phones and tablets: two columns (Oliver 26 Dec 2026: "so much space wasted in that mode too")
+          return (
+            <View style={{ paddingHorizontal: horizontalPadding, gap: 14 }}>
+              {isSplitScreen ? <TwoColumns key={priceHotels.map((h) => h.id).join('|')} items={cards} /> : cards.map((c) => (c.node ? <React.Fragment key={c.key}>{c.node}</React.Fragment> : null))}
+            </View>
+          );
+        })()}
         {hotelA && hotelB ? (
           <View style={[styles.genWrap, { marginHorizontal: horizontalPadding }]}>
             {genInsights ? (
@@ -1058,7 +1045,7 @@ function CompareScreen() {
                     <Ionicons name="close" size={18} color={sc.muted} />
                   </Pressable>
                 </View>
-                <View style={{ gap: 8, marginTop: 4 }}>
+                <View style={[{ gap: 8, marginTop: 4 }, isSplitScreen && { flexDirection: 'row', flexWrap: 'wrap' }]}>
                   {genInsights.map((g) => (
                     <View
                       key={g.title}
@@ -1070,6 +1057,7 @@ function CompareScreen() {
                           paddingHorizontal: 14,
                           paddingVertical: 12,
                           marginBottom: 0,
+                          ...(isSplitScreen ? { flexBasis: '48%', flexGrow: 1 } : null),
                         },
                       ]}
                     >
@@ -1112,7 +1100,7 @@ function CompareScreen() {
             onLayout={(e) => setGridWidth(e.nativeEvent.layout.width)}
             style={[
               styles.vsGrid,
-              isSplitScreen && !isThreeWay ? [styles.vsGridRow, { gap: splitGap }] : styles.vsGridCol,
+              across ? [styles.vsGridRow, { gap: splitGap }] : styles.vsGridCol,
               { paddingHorizontal: horizontalPadding },
             ]}
           >

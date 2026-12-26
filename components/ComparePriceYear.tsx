@@ -9,7 +9,7 @@ import { monthLetter, todayIso, useGuideMoney, usePriceYearFile, weekSpan } from
 import { addDays, extremes, hotelYear, perksYear, roundPrice, type HotelYear } from '../lib/priceYearMath';
 import { Text } from '../lib/TText';
 import type { Hotel } from '../lib/types';
-import { PriceBars, PriceKey } from './PriceBars';
+import { PriceBars, PriceKey, VipMonths } from './PriceBars';
 
 interface Tones { bg: string; border: string; ink: string; sub: string; muted: string }
 
@@ -65,12 +65,13 @@ export function ComparePriceYear({ hotels, sc, isDark, style }: { hotels: Hotel[
               <>
                 <View style={{ marginTop: 8 }} accessible accessibilityRole="image" accessibilityLabel={`${h.name}. ${t('Cheapest week')}: ${weekSpan(low.from, addDays(low.from, 6))}, ${money(low.gbp)}`}>
                   <PriceBars values={y.weeks.map((w) => w.gbp)} usual={y.usual} height={Math.max(12, (76 * Math.max(...y.weeks.map((w) => w.gbp ?? 0))) / max)} isDark={isDark} />
+                  <VipMonths weeks={y.weeks} perks={p} isDark={isDark} />
                 </View>
                 <Text style={{ fontSize: 14, lineHeight: 20, color: sc.sub, marginTop: 6 }}>
                   {t('Cheapest week')}: <Text style={{ fontWeight: '700', color: sc.ink }}>{money(low.gbp)}</Text>, {weekSpan(low.from, addDays(low.from, 6))}
                 </Text>
                 {p && perks ? (
-                  <Text style={{ fontSize: 14, lineHeight: 20, color: sc.sub }}>{t('The VIP perks rate was cheaper in {0} of {1} months.', { 0: perks, 1: p.length })}</Text>
+                  <Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '700', color: sc.ink }}>{t('The VIP perks rate was cheaper in {0} of {1} months.', { 0: perks, 1: p.length })}</Text>
                 ) : null}
               </>
             ) : (
@@ -84,7 +85,7 @@ export function ComparePriceYear({ hotels, sc, isDark, style }: { hotels: Hotel[
           <Text key={i} maxFontSizeMultiplier={1.2} style={{ flex: x.n, textAlign: 'center', fontSize: 12.5, color: sc.muted }}>{x.n > 1 ? monthLetter(x.m) : ''}</Text>
         ))}
       </View>
-      <PriceKey isDark={isDark} color={sc.sub} />
+      <PriceKey isDark={isDark} color={sc.sub} vip={rows.some((r) => r.y && r.p?.some((m) => m.win === 'perks'))} />
       <Text style={{ fontSize: 13.5, lineHeight: 19, color: sc.muted, marginTop: 10 }}>{t('Typical prices a night for two, checked every week. Each hotel is coloured against its own usual price.')}{have.some((r) => r.y.weeks.some((w) => w.gbp == null)) ? ` ${t('A gap means no price was found.')}` : ''}</Text>
     </View>
   );

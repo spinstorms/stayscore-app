@@ -1,6 +1,6 @@
 import { Ionicons } from '../lib/SystemIcon';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, Share, StyleSheet, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import Animated, {
@@ -17,8 +17,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { sharpHotelPhoto } from '../lib/bundledMedia';
 import { sharpPhotoUri } from '../lib/collections';
 import { celebrationBurst, lightImpact, mediumImpact, selectionTick, verdictFanfare } from '../lib/haptics';
-import { HIGHER_LOWER_BEST_KEY, buildHigherLowerPool, pickNextCard, placeLine, type HLCard } from '../lib/higherLower';
+import { HIGHER_LOWER_BEST_KEY, buildHigherLowerPool, offlineCards, pickNextCard, placeLine, type HLCard } from '../lib/higherLower';
 import { t } from '../lib/i18n';
+import { useOnline } from '../lib/network';
 import { Text } from '../lib/TText';
 import { useStayOdds } from '../lib/store';
 import { useThemeColors } from '../lib/theme';
@@ -55,7 +56,15 @@ export default function HigherLowerScreen() {
   const insets = useSafeAreaInsets();
   const { isDark } = useThemeColors();
   const { hotels } = useStayOdds();
-  const pool = useMemo(() => buildHigherLowerPool(hotels), [hotels]);
+  // on a plane (or with no internet) only hotels whose photo is inside the app are dealt; ?offline=1 comes from the flight's
+  // card, because messaging Wi-Fi counts as online but loads no pictures
+  const { offline } = useLocalSearchParams<{ offline?: string }>();
+  const online = useOnline();
+  const noNet = offline === '1' || !online;
+  const pool = useMemo(() => {
+    const saved = noNet ? offlineCards(hotels) : [];
+    return saved.length >= 20 ? saved : buildHigherLowerPool(hotels);
+  }, [hotels, noNet]);
   const win = useWindowDimensions();
   const [stage, setStage] = useState({ w: win.width, h: win.height });
   const onStageLayout = (e: LayoutChangeEvent) => {
@@ -265,6 +274,7 @@ export default function HigherLowerScreen() {
               role={role}
               topInset={insets.top + 56}
               bottomInset={insets.bottom}
+              rightInset={!wide || role === 'challenger' ? insets.right : 0}
               knownScore={known.score}
               revealed={isLive && phase !== 'guess' && phase !== 'sliding' ? shown : isLive && phase === 'sliding' ? s.card.score : null}
               tone={isLive ? (phase === 'sliding' ? 'right' : resultTone) : null}
@@ -308,7 +318,7 @@ export default function HigherLowerScreen() {
           <Ionicons name="close" size={22} color="#fff" />
         </Pressable>
         <View style={styles.titleWrap} pointerEvents="none">
-          <Text style={styles.title}>{t('Higher or Lower')}</Text>
+          <Text style={styles.title} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{t('Higher or Lower')}</Text>
         </View>
         <View style={styles.pills}>
           <View style={[styles.pill, { backgroundColor: ORANGE }]} accessibilityLabel={t('Streak {n}', { n: streak })}>
@@ -354,6 +364,7 @@ function Panel({
   role,
   topInset,
   bottomInset,
+  rightInset,
   knownScore,
   revealed,
   tone,
@@ -372,6 +383,8 @@ function Panel({
   role: 'known' | 'challenger';
   topInset: number;
   bottomInset: number;
+  /** the folded Duo's clock column */
+  rightInset: number;
   knownScore: number;
   revealed: number | null;
   tone: 'right' | 'wrong' | null;
@@ -426,7 +439,7 @@ function Panel({
       />
       {tint ? <Animated.View entering={FadeIn.duration(260)} pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: tint }]} /> : null}
 
-      <View style={[styles.panelBody, { paddingHorizontal: padX, paddingBottom: padBottom, paddingTop: padTop }]}>
+      <View style={[styles.panelBody, { paddingLeft: padX, paddingRight: Math.max(padX, rightInset + 14), paddingBottom: padBottom, paddingTop: padTop }]}>
         <View style={styles.headRow}>
           <BrandPlate brand={h.brand} hotelId={h.id} height={plateH} maxWidth={plateH * 6} />
           <View style={{ flex: 1 }} />
@@ -617,7 +630,8 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: 'rgba(255,255,255,0.3)',
   },
-  titleWrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
+  // in the row, so it can never run under the score pills (it did on the folded Duo, 26 Dec 2026)
+  titleWrap: { flex: 1, minWidth: 0, paddingHorizontal: 10, alignItems: 'center' },
   title: { color: '#fff', fontSize: 17, fontWeight: '800', letterSpacing: 0.2, textShadowColor: 'rgba(0,0,0,0.45)', textShadowRadius: 8 },
   pills: { marginLeft: 'auto', flexDirection: 'row', gap: 8 },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 34, paddingHorizontal: 12, borderRadius: 17 },

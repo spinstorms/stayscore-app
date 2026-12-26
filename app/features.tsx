@@ -9,6 +9,7 @@ import { queueTripsCommand } from '../components/TripsBuilderScreen';
 import { MAP_READY, widgetMakerAvailable } from '../components/WidgetMakerScreen';
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
+import { useAdaptiveLayout } from '../lib/layout';
 import { postcardAvailable } from '../lib/postcard';
 import { Text } from '../lib/TText';
 
@@ -30,7 +31,7 @@ const planner = (c: 'import' | 'weather' | 'share') => () => {
   router.push('/my-trips' as never);
 };
 
-function sections(): { title: string; rows: Row[] }[] {
+function sections(isSplitScreen: boolean): { title: string; rows: Row[] }[] {
   return [
     {
       title: t('Find a hotel'),
@@ -46,6 +47,10 @@ function sections(): { title: string; rows: Row[] }[] {
         },
         { ion: 'map-outline', md: 'map', title: t('Map'), sub: t('Hotels around you and anywhere in the world'), go: push('/map') },
         { ion: 'git-compare-outline', md: 'compare-arrows', title: t('Compare'), sub: t('Side by side, and on a map with the distances'), go: push('/compare') },
+        ...(isSplitScreen ? [{ ion: 'copy-outline', md: 'compare', title: t('Quick compare beside the list'), sub: t('Open a hotel in Explore, tap Split Compare, then tap a second hotel'), go: push('/explore') }] : []),
+        { ion: 'locate-outline', md: 'near-me', title: t('Compare neighbours'), sub: t('In Compare: pairs of hotels close to each other, ready to compare'), go: push('/compare') },
+        { ion: 'hand-left-outline', md: 'touch-app', title: t('Press and hold a hotel'), sub: t('In Explore: compare, save, map, video and share in one place'), go: push('/explore') },
+        { ion: 'walk-outline', md: 'streetview', title: t('Look around'), sub: t('See the street outside, near the top of a hotel’s page'), go: push('/explore') },
         { ion: 'albums-outline', md: 'collections-bookmark', title: t('Collections'), sub: t('Hand-picked lists, from honeymoons to the Northern Lights'), go: push('/collections') },
         { ion: 'ribbon-outline', md: 'emoji-events', title: t('Award lists'), sub: t('The hotels on the big critics’ lists'), go: push('/awards') },
         { ion: 'pricetags-outline', md: 'sell', title: t('Luxury Brands'), sub: t('Every hotel from each brand'), go: push('/brands') },
@@ -67,6 +72,12 @@ function sections(): { title: string; rows: Row[] }[] {
         { ion: 'pricetag-outline', md: 'payments', title: t('Prices for your dates'), sub: t('Live prices a night on the map and in Explore'), go: push('/map'), how: t('On the Map tab, tap Prices for your dates and pick your nights.') },
         { ion: 'flash-outline', md: 'local-offer', title: t('Deals'), sub: t('Offers and perks for your trip'), go: push('/deals') },
         { ion: 'calendar-outline', md: 'event', title: t('Holiday dates'), sub: t('School and bank holidays, when prices jump'), go: push('/holidays') },
+        { ion: 'bar-chart-outline', md: 'bar-chart', title: t('A year of prices'), sub: t('The cheapest and most expensive weeks, on a hotel’s page and in Compare'), go: push('/explore') },
+        { ion: 'key-outline', md: 'vpn-key', title: t('VIP perks rate or standard rate'), sub: t('On a hotel’s page: the months when the rate with perks costs less'), go: push('/explore') },
+        { ion: 'leaf-outline', md: 'savings', title: t('Where is cheap'), sub: t('The cheapest places to go, month by month'), go: push('/where-cheap') },
+        { ion: 'cash-outline', md: 'price-check', title: t('What each brand costs'), sub: t('Usual prices, brand by brand'), go: push('/brand-prices') },
+        { ion: 'notifications-outline', md: 'notifications-none', title: t('Price drop alerts'), sub: t('Pick your dates on a hotel’s page, then turn the alert on'), go: push('/explore') },
+        { ion: 'receipt-outline', md: 'receipt-long', title: t('What I paid'), sub: t('In My trips, add your price to a stop. We tell you if it gets cheaper'), go: push('/my-trips') },
       ],
     },
     {
@@ -76,19 +87,32 @@ function sections(): { title: string; rows: Row[] }[] {
         { ion: 'download-outline', md: 'download', title: t('Import a booking'), sub: t('Paste a confirmation email or a screenshot'), go: planner('import') },
         { ion: 'partly-sunny-outline', md: 'wb-sunny', title: t('Trip weather'), sub: t('The forecast for every stop'), go: planner('weather') },
         { ion: 'people-outline', md: 'group', title: t('Share a trip'), sub: t('Plan together with friends and family'), go: planner('share') },
+        { ion: 'book-outline', md: 'menu-book', title: t('Trip journal and recap'), sub: t('In My trips, tap the three dots on a trip'), go: push('/my-trips') },
+        { ion: 'checkbox-outline', md: 'checklist', title: t('Packing list'), sub: t('On Home in the week before a trip, matched to the weather'), go: () => router.navigate('/' as never) },
+        { ion: 'wallet-outline', md: 'wallet', title: t('Wallet passes'), sub: t('Flights and stays in your phone’s wallet, from My trips'), go: push('/my-trips') },
         { ion: 'briefcase-outline', md: 'luggage', title: t('Your bags'), sub: t('Your bags and their trackers, with a reminder when you land'), go: push('/trip-bags') },
         { ion: 'airplane-outline', md: 'flight-takeoff', title: t('Live flights'), sub: t('Live times, gate and a countdown for your flights'), go: push('/flights') },
+        { ion: 'share-social-outline', md: 'share', title: t('Share live tracking'), sub: t('Open a flight and send a link. Friends follow it live on a map'), go: push('/flights') },
+        { ion: 'cloud-offline-outline', md: 'cloud-off', title: t('With no internet'), sub: t('On the plane: the route map, Higher or Lower, hotel scores and your trip'), go: push('/flights') },
+        { ion: 'wifi-outline', md: 'wifi', title: t('Flight updates on free messaging Wi-Fi'), sub: t('Delays, gate and landing time reach the live card without paid Wi-Fi'), go: push('/flights') },
+        { ion: 'barcode-outline', md: 'qr-code-scanner', title: t('Scan a boarding pass'), sub: t('In Flights, tap Add a flight'), go: push('/flights') },
+        { ion: 'sunny-outline', md: 'airline-seat-recline-normal', title: t('Which side to sit'), sub: t('Open a flight to see the side out of the sun'), go: push('/flights') },
+        { ion: 'shield-checkmark-outline', md: 'gavel', title: t('Money for a late flight'), sub: t('Open a late or cancelled flight to see what you may be owed'), go: push('/flights') },
+        { ion: 'cafe-outline', md: 'local-cafe', title: t('Lounges, coffee and shops'), sub: t('Open a flight to see what is inside each airport'), go: push('/flights') },
         { ion: 'people-circle-outline', md: 'group', title: t('Family flights'), sub: t('Follow a flight for family or friends'), go: push('/flights'), how: t('In Flights, tap Family, then Follow someone\'s flight. Add their name, flight number and date.') },
         { ion: 'earth-outline', md: 'public', title: t('Passport'), sub: t('Your flights, miles, airports and countries this year'), go: push('/flights'), how: t('In Flights, tap Passport at the top.') },
+        { ion: 'bed-outline', md: 'hotel', title: t('Hotel passport'), sub: t('Every hotel you have stayed in, on one card'), go: push('/flights?tab=passport&hotels=1') },
+        { ion: 'time-outline', md: 'history', title: t('Bring your past flights'), sub: t('From Flighty, myFlightradar24, OpenFlights or your photos. Tap Passport in Flights'), go: push('/flights') },
         { ion: 'phone-portrait-outline', md: 'smartphone', title: IOS ? t('Lock Screen and Dynamic Island') : t('Trip countdown'), sub: t('Flight and check-in countdowns, hotel loyalty status'), go: push('/settings-more?p=trips') },
         { ion: 'navigate-outline', md: 'route', title: t('Plan it like Uncharted Itinerary'), sub: t('A route from hotels we stayed in and filmed'), go: push('/plan-like-oliver') },
         { ion: 'car-outline', md: 'directions-car', title: t('Road trip'), sub: t('Hotels along a drive'), go: push('/road-trip') },
-        { ion: 'images-outline', md: 'photo-library', title: t('Travel boards'), sub: t('Your trip in photos and notes'), go: () => { router.navigate('/' as never); setTimeout(openTravelBoards, 400); } },
+        { ion: 'images-outline', md: 'photo-library', title: t('Travel boards'), sub: t('Flight board, taxi card, local phrases and a bedside clock'), go: () => { router.navigate('/' as never); setTimeout(openTravelBoards, 400); } },
       ],
     },
     {
       title: IOS ? t('On your iPhone') : t('On your phone'),
       rows: [
+        { ion: 'color-palette-outline', md: 'palette', title: t('App icon'), sub: t('Pick the StayOdds icon you like best'), go: push('/settings-more?p=icon') },
         ...(widgetMakerAvailable() ? [{ ion: 'color-wand-outline', md: 'widgets', title: t('Make a widget'), sub: t('Say what you want on your Home Screen'), go: push('/widget-maker') }] : []),
         {
           ion: 'apps-outline',
@@ -124,6 +148,7 @@ function sections(): { title: string; rows: Row[] }[] {
       title: t('AI'),
       rows: [
         { ion: 'hardware-chip-outline', md: 'memory', title: t('AI on this phone'), sub: IOS ? t('Apple Intelligence: free and private') : t('Gemini Nano: free and private'), go: push('/settings-more?p=ai') },
+        { ion: 'chatbubble-outline', md: 'chat-bubble-outline', title: t('Is it right for me?'), sub: t('Ask about a hotel on its page, on phones with built-in AI'), go: push('/explore') },
         { ion: 'sparkles-outline', md: 'auto-awesome', title: t('Connect your AI'), sub: t('ChatGPT, Claude, Gemini and more'), go: push('/connect-ai') },
       ],
     },
@@ -141,6 +166,7 @@ function sections(): { title: string; rows: Row[] }[] {
 export default function FeaturesScreen() {
   const c = useSettingsPalette();
   const insets = useSafeAreaInsets();
+  const { isSplitScreen } = useAdaptiveLayout();
   const run = (r: Row) => () => {
     lightImpact();
     if (r.how && r.go) {
@@ -194,7 +220,7 @@ export default function FeaturesScreen() {
             <Text style={{ fontSize: 15, lineHeight: 20, color: c.secondary }}>{t('How far apart they are, and which is closer to the airport, the beach and town')}</Text>
           </View>
         </Pressable>
-        {sections().map((s) => (
+        {sections(isSplitScreen).map((s) => (
           <View key={s.title}>
             <SettingsGroup title={s.title}>
               {s.rows.map((r, i) => (

@@ -37,6 +37,11 @@ function fame(h: Hotel): number {
 }
 
 /** The deck: every hotel fit to play, best known first (the top of the list is what gets dealt). */
+/** With no internet: only hotels whose photo is inside the app, so every card has its picture. */
+export function offlineCards(hotels: Hotel[]): HLCard[] {
+  return buildHigherLowerPool(hotels.filter((h) => CARD_PHOTO_ASSETS[h.id]));
+}
+
 export function buildHigherLowerPool(hotels: Hotel[]): HLCard[] {
   const seen = new Set<string>();
   const all: (HLCard & { fame: number })[] = [];

@@ -40,6 +40,9 @@ import { AirlineBadge } from './AirlineBadge';
 import { AirportInside } from './flights/AirportSheet';
 import { DelayRights } from './flights/DelayRights';
 import { FlightPlusCard } from './flights/FlightPlusCard';
+import { OnBoardCard } from './flights/OnBoardCard';
+import { ShareLiveSheet } from './flights/ShareLiveSheet';
+import { openTravelBoards } from './TravelBoardsButton';
 import { WindowSeat } from './flights/WindowSeat';
 import { PassportCountries, homeIso } from './flights/CountrySheet';
 import { PassportExpiry } from './flights/PassportExpiry';
@@ -512,7 +515,8 @@ function useFlightActions(f: FlightItem, now: number) {
     const r = await w.addFlightToWallet(f.leg).catch(() => 'failed' as const);
     if (r === 'error' || r === 'failed' || r === 'offline' || r === 'busy') Alert.alert(t('Wallet'), t('The pass could not be made just now. Try again in a minute.'));
   };
-  const canWallet = !f.who && Platform.OS === 'ios' && (require('../lib/walletPass') as typeof import('../lib/walletPass')).flightCanBePass(f.leg);
+  // Apple Wallet on iPhone, Google Wallet on Android
+  const canWallet = !f.who && Platform.OS !== 'web' && (require('../lib/walletPass') as typeof import('../lib/walletPass')).flightCanBePass(f.leg);
 
   return { openBoard, lockScreen, wallet, canWallet };
 }
@@ -745,7 +749,8 @@ function HeroCard({ f, width, mapH, now, noActions, noMap, flat, onClose, closeG
 
         {/* Apple's own Add to Apple Wallet button, with the planner's note: flight details for the Lock Screen, never a
             boarding pass. Right under the status so it's seen without scrolling (Oliver 14 Dec: "higher up") */}
-        {noActions || !canWallet || (noMap && !WEB) ? null : <FlightWalletButton leg={f.leg} style={{ marginTop: 12, marginBottom: 2 }} />}
+        {/* Wallet is on the card, with its name; its place on the rail went to Share (Oliver 26 Dec 2026) */}
+        {noActions || old || !canWallet ? null : <FlightWalletButton leg={f.leg} style={{ marginTop: 12, marginBottom: 2 }} />}
 
         {/* the route as a line, the plane along it in the air (no extra map: the trip planner has one) */}
 
@@ -782,6 +787,8 @@ function HeroCard({ f, width, mapH, now, noActions, noMap, flat, onClose, closeG
         />
         {old ? null : <AirportInside code={f.leg.toCode} terminal={live?.arrive.terminal} />}
         {f.demo || old || stage === 'past' ? null : <FlightPlusCard p={p} flightKey={flightPlusKey(f.leg.carrier, f.leg.date)} />}
+        {/* your own flight, from the day before until it lands */}
+        {!f.who && !old && !cancelled && (stage === 'boarding' || stage === 'air' || (stage === 'upcoming' && dep - now < 24 * 3600000)) ? <OnBoardCard p={p} inAir={stage === 'air'} tripId={f.tripId} onMap={openTravelBoards} /> : null}
         {f.who || f.demo ? null : <DelayRights f={f} lateMin={arrDiff} cancelled={cancelled} />}
         {old || stage === 'past' || stage === 'landed' ? null : <WindowSeat f={f} />}
         {/* the weather where you land, as the trip planner shows it: sky, icon, big temperature; tap for the full page
@@ -1235,6 +1242,8 @@ const FEATURES: { icon: keyof typeof Ionicons.glyphMap; title: string; body: str
   { icon: 'wallet-outline', title: 'Google Wallet', body: 'Add the flight to Google Wallet, ready to open at the airport.', tint: '#16A34A', android: true },
   // Oliver 22 Dec: say what works on the plane's free messaging Wi-Fi (N168 Live Activity push, N169 Android push, the flight timer reader)
   { icon: 'wifi-outline', title: "On the plane's Wi-Fi", body: "On free messaging Wi-Fi, delays, the gate and new landing times still reach you. Copy the flight timer from the Wi-Fi page and the countdown follows the plane.", tint: '#0284C7' },
+  { icon: 'share-social-outline', title: 'Share live tracking', body: 'Send a free link. Friends and family see your flight live on a map and when you land in their time, with no app needed.', tint: '#0369A1' },
+  { icon: 'cloud-offline-outline', title: 'With no internet', body: 'The map of your route is saved on this phone before you fly. Higher or Lower, hotel scores, comparisons and your trip work too.', tint: '#0F766E' },
   { icon: 'tv-outline', title: 'Flight board', body: 'A full-screen departures board for your flight, with the flip clock.', tint: '#E8501A' },
   { icon: 'mail-outline', title: 'Add from email, screenshot or calendar', body: 'Import a booking and the flight lands in your trip and here, with times in local and home time.', tint: '#C2410C' },
   { icon: 'swap-vertical-outline', title: 'Connections', body: 'Time on the ground between flights, marked when it is tight or long.', tint: '#DC2626' },
@@ -2137,7 +2146,7 @@ function YearChips({ years, year, onPick }: { years: number[]; year: number | 'a
   );
 }
 
-export default function FlightsScreen({ openCarrier, openDate, openTab, openHistory, openShared }: { /** a flight someone shared (stayodds.com/flight/) */ openShared?: { f?: string; a?: string; b?: string; t?: string; u?: string }; /** a flight history file opened with StayOdds */ openHistory?: string; openCarrier?: string; openDate?: string; /** from the Passport widget / complication: stayodds://flights?tab=passport */ openTab?: 'family' | 'passport' } = {}) {
+export default function FlightsScreen({ openHotels, openCarrier, openDate, openTab, openHistory, openShared }: { /** the hotel passport's own button was tapped */ openHotels?: boolean; /** a flight someone shared (stayodds.com/flight/) */ openShared?: { f?: string; a?: string; b?: string; t?: string; u?: string }; /** a flight history file opened with StayOdds */ openHistory?: string; openCarrier?: string; openDate?: string; /** from the Passport widget / complication: stayodds://flights?tab=passport */ openTab?: 'family' | 'passport' } = {}) {
   const { hotels: allHotels, tripCollections } = useStayOdds();
   const places = usePastPlaces();
   // the globe and space behind the status bar are always dark: white clock, signal and Wi-Fi, in light mode too
@@ -2324,6 +2333,7 @@ export default function FlightsScreen({ openCarrier, openDate, openTab, openHist
 
   const [history, setHistory] = useState(false);
   const [moving, setMoving] = useState(false);
+  const [sharing, setSharing] = useState(false);
   // forget the file once it is dealt with, so opening the same one again works
   const closeHistory = () => {
     setHistory(false);
@@ -2400,7 +2410,8 @@ export default function FlightsScreen({ openCarrier, openDate, openTab, openHist
   const listTop = wide ? top + 10 + (IOS && !sideCol ? 48 : 0) : Math.round(winH * 0.4);
   // where the cards rest: open screens push the flight card down to cardTop; narrow ones can go low, about two thirds down
   const wideRest = wide ? Math.max(0, cardTop - listTop) : 0;
-  const lowRest = wide ? 0 : Math.max(0, Math.round(winH * 0.64 - listTop));
+  // folded, the box rests high enough to show your next flight whole (Oliver 26 Dec 2026)
+  const lowRest = wide ? 0 : Math.max(0, Math.round(winH * 0.5 - listTop));
   // a folded phone's outer screen is short: the box opens low there, so the globe has the room; drag it up for the rest
   // (Oliver 25 Dec: "The box should be opened smaller on the folded screen")
   const { hinge } = useFoldablePosture();
@@ -2453,6 +2464,19 @@ export default function FlightsScreen({ openCarrier, openDate, openTab, openHist
         </Pressable>
       )}
       <Text style={[s.title, { flexShrink: 1 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.15}>My Flights</Text>
+      {/* the plus sits by the title once there is a flight, so the list starts with your flight, not with "Add a flight"
+          (Oliver 26 Dec 2026, folded Duo: "it looks like there's no flight") */}
+      {tab !== 'passport' && list.length ? (
+        <PressableBounce scaleTo={0.9}
+          onPress={() => { lightImpact(); if (tab === 'family') setAddingFamily(true); else setAddingMine(true); }}
+          accessibilityRole="button"
+          accessibilityLabel={tab === 'family' ? t("Follow a friend's or family member's flight") : t('Add a flight')}
+          hitSlop={8}
+          style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: tab === 'family' ? '#0F766E' : '#E8501A' }}
+        >
+          <Ionicons name={tab === 'family' ? 'person-add' : 'add'} size={tab === 'family' ? 19 : 25} color="#FFFFFF" />
+        </PressableBounce>
+      ) : null}
       <View style={{ flex: 1 }} />
       {duoRail ? null : <FeaturesButton />}
     </View>
@@ -2534,7 +2558,7 @@ export default function FlightsScreen({ openCarrier, openDate, openTab, openHist
   const lists = (
     <>
       {live.length ? (
-        <View style={{ marginTop: 20, gap: 2 }}>
+        <View style={{ marginTop: 6, gap: 2 }}>
           <Text style={[s.section, { marginBottom: 4 }]}>{t('Coming up')}</Text>
           {live.map((f, i) => (
             <React.Fragment key={f.key}>
@@ -2545,7 +2569,7 @@ export default function FlightsScreen({ openCarrier, openDate, openTab, openHist
         </View>
       ) : null}
       {past.length ? (
-        <View style={{ marginTop: 20, gap: 2 }}>
+        <View style={{ marginTop: live.length ? 20 : 6, gap: 2 }}>
           <Text style={[s.section, { marginBottom: 4 }]}>{t('Flown')}</Text>
           {(allPast ? past : past.slice(0, 12)).map((f, i) => (
             <Rise key={f.key} i={live.length + i}>{swipeRow(f, <FlightRow f={f} now={now} selected={hero?.key === f.key} onPress={() => (!WEB ? pickFlight(f.key) : setPick(f.key))} />)}</Rise>
@@ -2566,7 +2590,7 @@ export default function FlightsScreen({ openCarrier, openDate, openTab, openHist
       <YearChips years={years} year={year} onPick={setYearPick} />
       <LogCard list={list} year={year} now={now} onCountry={setCountry} />
       {WEB ? null : <PassportWalletButton make={() => walletPassport(list, year, placeCountries(places, year))} />}
-      <HotelPassport year={year} />
+      <HotelPassport year={year} openNow={openHotels} />
       <PassportCountries open={country} setOpen={setCountry} list={list} year={year} now={now} homeZone={home} onOpen={(k) => { setPick(k); setTab('flights'); if (!WEB) showCard(true); }} />
       {!WEB && tab === 'passport' ? historyBar : null}
       {!WEB && tab === 'passport' ? moveBar : null}
@@ -2579,7 +2603,7 @@ export default function FlightsScreen({ openCarrier, openDate, openTab, openHist
       {historyBar}
       {moveBar}
       <PhotoTripsRow home={null} />
-      <HotelPassport year="all" />
+      <HotelPassport year="all" openNow={openHotels} />
       <PassportCountries open={country} setOpen={setCountry} list={list} year="all" now={now} homeZone={home} onOpen={() => undefined} />
       <PassportExpiry list={list} home={null} now={now} />
     </View>
@@ -2599,9 +2623,11 @@ export default function FlightsScreen({ openCarrier, openDate, openTab, openHist
   );
 
 
-  const addBar = tab === 'family' ? <AddFamilyBar onPress={() => { lightImpact(); setAddingFamily(true); }} /> : <AddFlightBar onPress={() => setAddingMine(true)} />;
+  // the wide row only while there is nothing yet; after that the plus by the title does it
+  const addBar = list.length ? null : tab === 'family' ? <AddFamilyBar onPress={() => { lightImpact(); setAddingFamily(true); }} /> : <AddFlightBar onPress={() => setAddingMine(true)} />;
   const familySheet = (
     <>
+      {sharing && hero ? <ShareLiveSheet f={hero} onClose={() => setSharing(false)} /> : null}
       <FlightHistorySheet
         visible={history}
         move={moving && !openHistory}
@@ -2737,7 +2763,7 @@ export default function FlightsScreen({ openCarrier, openDate, openTab, openHist
     // Android folded too: clear of the navigation bar, so the card floats there as well (Oliver 22 Dec, closed Pixel)
     const sheetBottom = wide || !IOS ? panelBottom : 34;
     // folded Duo rail: the sheet offset at which its top two buttons (Back or X, What it can do) reach the bottom group
-    const duoBottomN = hero && tab !== 'passport' ? (hero.tripId ? 1 : 0) + 1 + (!hero.who && flightCanBePass(hero.leg) ? 1 : 0) : 0;
+    const duoBottomN = hero && tab !== 'passport' ? (hero.tripId ? 1 : 0) + 2 : 0;
     const duoPushAt = winH - sheetBottom - 18 - (duoBottomN * 50 + Math.max(0, duoBottomN - 1) * 12) - (listTop + 16 + 112 + 12);
     duoPushRef.current = duoPushAt;
     // light mode: pale glass with black icons, dark mode: white icons (Oliver 14 Dec, from Flighty in daylight)
@@ -2781,14 +2807,9 @@ export default function FlightsScreen({ openCarrier, openDate, openTab, openHist
         .catch(() => fromFlights)
         .then((stops) => openTripWeather(hero.tripName, stops));
     };
-    // Wallet from the rail (Oliver 14 Dec: "maybe that becomes a fifth button along the side")
-    const addWallet = () => {
-      if (!hero) return;
+    const shareFlight = () => {
       lightImpact();
-      void addFlightToWallet(hero.leg).then((r) => {
-        if (r === 'error' || r === 'offline' || r === 'unavailable' || r === 'invalid')
-          Alert.alert(t('Wallet'), r === 'offline' ? t('You need a connection to make the pass.') : t("That flight couldn't be added to Wallet just now."));
-      });
+      setSharing(true);
     };
     return (
       <View style={{ flex: 1, backgroundColor: '#000' }}>
@@ -2882,11 +2903,7 @@ export default function FlightsScreen({ openCarrier, openDate, openTab, openHist
               <Animated.View pointerEvents={railHidden ? 'none' : 'box-none'} style={{ position: 'absolute', zIndex: 20, left: winW - Math.round(sideCol / 2) - 28, bottom: sheetBottom + 18, gap: 12, opacity: sheetY.interpolate({ inputRange: [duoPushAt, duoPushAt + 50], outputRange: [1, 0], extrapolate: 'clamp' }), transform: [{ translateY: sheetY.interpolate({ inputRange: [duoPushAt, duoPushAt + 2000], outputRange: [0, 2000], extrapolateLeft: 'clamp' }) }] }}>
                 {!hero.tripId ? null : <RailRound icon="briefcase-outline" label={t('Open this trip in the trip planner')} onPress={openPlanner} />}
                 <RailRound icon="partly-sunny-outline" label={t('Weather for this trip')} onPress={openWeather} />
-                {!hero.who && flightCanBePass(hero.leg) ? (
-                  <RailRound label={t('Add this flight to Apple Wallet')} onPress={addWallet}>
-                    {walletImg ? <ExpoImage source={require('../assets/rail/wallet-rail.png')} style={{ width: 26, height: 26 }} tintColor={p.INK} contentFit="contain" /> : <Ionicons name="wallet-outline" size={22} color={p.INK} />}
-                  </RailRound>
-                ) : null}
+                <RailRound icon="share-outline" label={t('Share this flight with friends and family')} onPress={shareFlight} />
               </Animated.View>
             ) : null}
           </>
@@ -2898,14 +2915,7 @@ export default function FlightsScreen({ openCarrier, openDate, openTab, openHist
                 and the X lives on the card itself (Oliver 14 Dec) */}
             {!hero?.tripId ? null : <Stack.Toolbar.Button {...railBtn} iconRenderingMode="template" icon="suitcase" accessibilityLabel={t('Open this trip in the trip planner')} onPress={openPlanner} />}
             <Stack.Toolbar.Button {...railBtn} iconRenderingMode="template" icon="cloud.sun" accessibilityLabel={t('Weather for this trip')} onPress={openWeather} />
-            {hero && !hero.who && flightCanBePass(hero.leg) ? (
-              wide || !walletImg ? (
-                <Stack.Toolbar.Button {...railBtn} iconRenderingMode="template" icon="wallet.pass" accessibilityLabel={t('Add this flight to Apple Wallet')} onPress={addWallet} />
-              ) : (
-                // Wallet's outline with its cards, one colour like the other buttons (Oliver 14 Dec)
-                <Stack.Toolbar.Button {...railBtn} image={walletImg} iconRenderingMode="template" accessibilityLabel={t('Add this flight to Apple Wallet')} onPress={addWallet} />
-              )
-            ) : null}
+            <Stack.Toolbar.Button {...railBtn} iconRenderingMode="template" icon="square.and.arrow.up" accessibilityLabel={t('Share this flight with friends and family')} onPress={shareFlight} />
           </Stack.Toolbar>
         ) : (
           // Android: the same buttons as the iPhone's rail, folded or open (Oliver 14 Dec: parity)
@@ -2917,7 +2927,7 @@ export default function FlightsScreen({ openCarrier, openDate, openTab, openHist
           <View style={{ position: 'absolute', flexDirection: 'row', gap: 8, alignItems: 'center', top: insets.top + 12, right: 12 + insets.right }}>
             {!hero?.tripId ? null : <Pill icon="briefcase" color="#FF8B5E" label="Open this trip in the trip planner" text="Trip" disabled={!hero} onPress={openPlanner} />}
             <Pill icon="partly-sunny" color="#F2A33A" label="Weather for this trip" text="Weather" disabled={!hero} onPress={openWeather} />
-            {hero && !hero.who && flightCanBePass(hero.leg) ? <Pill icon="wallet" color="#FFFFFF" label="Add this flight to Google Wallet" text="Wallet" onPress={addWallet} /> : null}
+            <Pill icon="share-social" color="#FFFFFF" label="Share this flight with friends and family" text="Share" onPress={shareFlight} />
           </View>
         )}
       </View>

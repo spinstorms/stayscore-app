@@ -3813,6 +3813,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
               const tiles: Tile[] = [
                 { k: 'trips', icon: 'albums-outline', label: t('My trips'), hint: t('Rename trip · All my trips · New trip'), run: () => { if (activeTrip) setRenaming({ id: activeTrip.id, name: activeTrip.name }); setSwitcherOpen(true); } },
                 { k: 'flights', icon: 'airplane-outline', label: t('Flights'), hint: t('Every flight in your trips, with live status, gate and the flight board'), run: () => router.push('/flights' as never) },
+                { k: 'stays', icon: 'bed-outline', label: t('Hotel passport'), hint: t('Every hotel you have stayed in, on one card'), run: () => router.push('/flights?tab=passport&hotels=1' as never) },
                 ...(schedule.length ? [{ k: 'journal', icon: 'book-outline' as const, label: t('Journal'), hint: t('Trip journal'), run: () => setJournalChoice('journal') }] : []),
                 { k: 'boards', icon: 'grid-outline', label: t('Boards'), hint: t('Travel boards'), run: () => openTravelBoards() },
                 ...(recapData ? [{ k: 'recap', icon: 'sparkles' as const, label: t('Recap'), hint: t('Trip recap'), run: () => setRecapOpen(true), delay: true }] : []),

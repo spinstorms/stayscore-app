@@ -109,13 +109,8 @@ export function TripsToolbar({ onCommand }: { onCommand: (c: 'import' | 'trips' 
         <Stack.Toolbar.MenuAction icon="square.and.arrow.down" onPress={() => onCommand('import')}>
           {t('Import bookings')}
         </Stack.Toolbar.MenuAction>
-        {/* the Duo's side rail: Flights and Weather live in the menu too, so a second Live Activity (a taller island)
+        {/* the Duo's side rail: Weather lives in the menu too, so a second Live Activity (a taller island)
             can't push this pill down into the tab bar (Oliver 15 Dec, Duo with Snell Talk and a timer running) */}
-        {oneButton ? (
-          <Stack.Toolbar.MenuAction icon="airplane" onPress={() => router.push('/flights' as never)}>
-            {t('Flights')}
-          </Stack.Toolbar.MenuAction>
-        ) : null}
         {oneButton ? (
           <Stack.Toolbar.MenuAction icon="cloud.sun" onPress={() => onCommand('weather')}>
             {t('Weather for your trip')}
@@ -123,6 +118,9 @@ export function TripsToolbar({ onCommand }: { onCommand: (c: 'import' | 'trips' 
         ) : null}
         <Stack.Toolbar.MenuAction icon="suitcase" onPress={() => onCommand('trips')}>
           {t('My trips · rename · new trip')}
+        </Stack.Toolbar.MenuAction>
+        <Stack.Toolbar.MenuAction icon="bed.double" onPress={() => router.push('/flights?tab=passport&hotels=1' as never)}>
+          {t('Hotel passport')}
         </Stack.Toolbar.MenuAction>
         <Stack.Toolbar.MenuAction icon="person.2" onPress={() => onCommand('share')}>
           {t('Plan together · sync devices')}
@@ -149,7 +147,8 @@ export function TripsToolbar({ onCommand }: { onCommand: (c: 'import' | 'trips' 
         </Stack.Toolbar.Menu>
       </Stack.Toolbar.Menu>
       {/* Flights, under the three dots (Oliver 14 Dec: the little plane beside the search bar was easy to miss) */}
-      {oneButton ? null : <Stack.Toolbar.Button {...btn} iconRenderingMode="template" icon="airplane" accessibilityLabel={t('Flights')} onPress={() => router.push('/flights' as never)} />}
+      {/* on the folded Duo too (Oliver 26 Dec 2026: "there should definitely be an airplane icon") */}
+      <Stack.Toolbar.Button {...btn} iconRenderingMode="template" icon="airplane" accessibilityLabel={t('Flights')} onPress={() => router.push('/flights' as never)} />
       {/* the trip's weather, under Flights (Oliver 14 Dec: the card under the stops was too hidden) */}
       {oneButton ? null : <Stack.Toolbar.Button {...btn} iconRenderingMode="template" icon="cloud.sun" accessibilityLabel={t('Weather for your trip')} onPress={() => onCommand('weather')} />}
     </Stack.Toolbar>

@@ -158,7 +158,9 @@ export function GuestRatings({ c, sites, guest100, total, t, fmt, onOpen }: {
   const [w, setW] = React.useState(0);
   // bigger marks and type on iPad / open Duo widths so the logos are easy to read (Oliver, 5 Dec)
   const [cw, setCw] = React.useState(0);
-  const k = cw >= 900 ? 1.6 : cw >= 640 ? 1.35 : 1;
+  const k = cw >= 900 ? 1.35 : cw >= 640 ? 1.15 : 1;
+  // wide: the score and the line share one row, and every site fits in the next (Oliver 26 Dec 2026: "so much wasted space")
+  const roomy = cw >= 560;
   const ms = Math.round(16 * k * (k > 1 ? 1.3 : 1));
   const pctOf = (s: GuestSite) => (Number(s.rating) / (s.scale === 5 ? 5 : 10)) * 100;
   const counted = sites.filter((s) => !s.faded);
@@ -184,8 +186,9 @@ export function GuestRatings({ c, sites, guest100, total, t, fmt, onOpen }: {
       : t('Big gap: {d} points apart', { d: spread });
   return (
     <View style={{ paddingTop: 14, paddingBottom: 14, gap: 12 * k }} onLayout={(e) => setCw(e.nativeEvent.layout.width)}>
+      <View style={roomy && showStrip ? { flexDirection: 'row', alignItems: 'center', gap: 28 } : { gap: 12 * k }}>
       {guest100 != null ? (
-        <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
+        <View style={roomy && showStrip ? { minWidth: 150 } : { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
           <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
             <Text style={{ fontSize: 34 * k, fontWeight: '800', color: GREEN, fontVariant: ['tabular-nums'] }}>{`${guest100}%`}</Text>
             <Text style={{ fontSize: 14 * k, color: c.sub }}>{t('guests')}</Text>
@@ -194,7 +197,7 @@ export function GuestRatings({ c, sites, guest100, total, t, fmt, onOpen }: {
         </View>
       ) : null}
       {showStrip ? (
-        <View>
+        <View style={roomy ? { flex: 1, minWidth: 0 } : undefined}>
           <View style={{ height: 2 * (ms + 4) + 10 + 6 * k }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
             <View style={{ position: 'absolute', left: 0, right: 0, top: ms + 9, height: 6 * k, borderRadius: 3 * k, backgroundColor: c.isDark ? dkTone('#3A322B') : '#ECE5DB' }} />
             {w > 0 ? (
@@ -223,6 +226,7 @@ export function GuestRatings({ c, sites, guest100, total, t, fmt, onOpen }: {
           </View>
         </View>
       ) : null}
+      </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         {sites.map((s) => {
           const out = s.scale === 5 ? 5 : 10;
@@ -242,7 +246,7 @@ export function GuestRatings({ c, sites, guest100, total, t, fmt, onOpen }: {
             </>
           );
           // wide screens: up to three tiles a row (and no half-empty row for three sites)
-          const basis = cw >= 900 && sites.length !== 4 ? ('31%' as const) : ('47%' as const);
+          const basis = !roomy || sites.length === 2 ? ('47%' as const) : sites.length === 4 && cw >= 900 ? ('23%' as const) : sites.length === 4 ? ('47%' as const) : ('30%' as const);
           const style = { flexBasis: basis, flexGrow: 1, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10 * k, padding: 11 * k, borderRadius: 16 * k, backgroundColor: tile, opacity: s.faded ? 0.75 : 1 };
           return s.url ? (
             <Pressable key={s.name} onPress={() => onOpen(s.url!)} style={({ pressed }) => [style, pressed && { opacity: 0.6 }]} accessibilityRole="link" accessibilityLabel={`${s.name} ${Number(s.rating).toFixed(1)}/${out}${note ? `, ${note}` : ''}`}>

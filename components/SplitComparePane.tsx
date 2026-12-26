@@ -1,6 +1,7 @@
 import { Ionicons } from '../lib/SystemIcon';
 import { AwardLink } from './AwardLink';
 import { awardShortLabel } from '../lib/awards';
+import { CompareBreakdown } from './CompareBreakdown';
 import { ComparePriceYear } from './ComparePriceYear';
 import { Image } from './SafeImage';
 import React, { useEffect, useMemo } from 'react';
@@ -9,8 +10,6 @@ import { Text } from '../lib/TText';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { lightImpact, verdictFanfare } from '../lib/haptics';
-import { getBestMonths } from '../lib/insights';
-import { formatPersonalScore } from '../lib/layout';
 import { buildStayOddsPick } from '../lib/pick';
 import { computeStayOdds } from '../lib/scoring';
 import { useThemeColors } from '../lib/theme';
@@ -24,16 +23,6 @@ interface SplitComparePaneProps {
   onSwap: () => void;
   onOpenFullCompare: () => void;
   onExitCompare: () => void;
-  onSelectSingle: (hotel: Hotel) => void;
-}
-
-interface CompareRow {
-  label: string;
-  valA: number | null;
-  valB: number | null;
-  textA: string;
-  textB: string;
-  max: number;
 }
 
 /**
@@ -47,7 +36,6 @@ export function SplitComparePane({
   onSwap,
   onOpenFullCompare,
   onExitCompare,
-  onSelectSingle,
 }: SplitComparePaneProps) {
   const { colors, isDark } = useThemeColors();
   const oddsA = useMemo(() => computeStayOdds(hotelA), [hotelA]);
@@ -89,75 +77,11 @@ export function SplitComparePane({
   }, [winnerId, hotelA.id, hotelB.id]);
 
   const priceHotels = useMemo(() => [hotelA, hotelB], [hotelA, hotelB]);
-  const bestA = getBestMonths(hotelA);
-  const bestB = getBestMonths(hotelB);
-
-  const rows: CompareRow[] = useMemo(() => {
-    const list: CompareRow[] = [
-      {
-        label: 'StayOdds Score',
-        valA: oddsA.greatStayOdds,
-        valB: oddsB.greatStayOdds,
-        textA: oddsA.greatStayOdds != null ? `${oddsA.greatStayOdds}%` : '—',
-        textB: oddsB.greatStayOdds != null ? `${oddsB.greatStayOdds}%` : '—',
-        max: 100,
-      },
-      {
-        label: 'Verified Guests',
-        valA: oddsA.verifiedGuest ? (oddsA.verifiedGuest.rating / oddsA.verifiedGuest.scale) * 100 : null,
-        valB: oddsB.verifiedGuest ? (oddsB.verifiedGuest.rating / oddsB.verifiedGuest.scale) * 100 : null,
-        textA: oddsA.verifiedGuest
-          ? `${oddsA.verifiedGuest.rating.toFixed(1)}/${oddsA.verifiedGuest.scale}`
-          : '—',
-        textB: oddsB.verifiedGuest
-          ? `${oddsB.verifiedGuest.rating.toFixed(1)}/${oddsB.verifiedGuest.scale}`
-          : '—',
-        max: 100,
-      },
-      {
-        label: 'Editorial Critics',
-        valA: oddsA.critic100 ?? null,
-        valB: oddsB.critic100 ?? null,
-        textA: oddsA.critic100 != null ? `${oddsA.critic100}%` : '—',
-        textB: oddsB.critic100 != null ? `${oddsB.critic100}%` : '—',
-        max: 100,
-      },
-      {
-        label: 'Official Awards',
-        valA: oddsA.officialAwards.length,
-        valB: oddsB.officialAwards.length,
-        textA: `${oddsA.officialAwards.length}`,
-        textB: `${oddsB.officialAwards.length}`,
-        max: Math.max(3, oddsA.officialAwards.length, oddsB.officialAwards.length),
-      },
-    ];
-
-    if (hotelA.scores || hotelB.scores) {
-      const catDefs: { key: keyof NonNullable<Hotel['scores']>; label: string }[] = [
-        { key: 'rooms', label: 'My Stay · Rooms' },
-        { key: 'grounds', label: 'My Stay · Grounds' },
-        { key: 'food', label: 'My Stay · Dining' },
-        { key: 'service', label: 'My Stay · Service' },
-        { key: 'value', label: 'My Stay · Value' },
-      ];
-      for (const c of catDefs) {
-        const a = hotelA.scores?.[c.key] ?? null;
-        const b = hotelB.scores?.[c.key] ?? null;
-        if (a != null || b != null) {
-          list.push({
-            label: c.label,
-            valA: a,
-            valB: b,
-            textA: a != null ? `${formatPersonalScore(a)}/5` : '—',
-            textB: b != null ? `${formatPersonalScore(b)}/5` : '—',
-            max: 5,
-          });
-        }
-      }
-    }
-
-    return list;
-  }, [hotelA, hotelB, oddsA, oddsB]);
+  // tap the comparison itself for the whole screen (Oliver 26 Dec 2026); the list on the left still swaps a hotel in
+  const openFull = () => {
+    lightImpact();
+    onOpenFullCompare();
+  };
 
   return (
     <ScrollView
@@ -171,9 +95,6 @@ export function SplitComparePane({
         <View style={styles.topBar}>
           <View style={{ flex: 1 }}>
             <Text style={[styles.kicker, { color: sc.deep }]}>HEAD TO HEAD</Text>
-            <Text style={[styles.heading, { color: sc.ink }]} numberOfLines={1}>
-              {pick ? pick.title : 'Side-by-Side'}
-            </Text>
           </View>
           <View style={styles.topActions}>
             <Pressable accessibilityRole="button"
@@ -209,6 +130,11 @@ export function SplitComparePane({
           </View>
         </View>
 
+        <Pressable onPress={openFull} accessibilityRole="button" accessibilityLabel={`${pick ? pick.title : 'Side-by-Side'}. ${t('Full screen')}`} style={{ marginTop: -8 }}>
+          {/* its own line: beside the buttons it was cut to "Narrow pic…" (Oliver 26 Dec 2026) */}
+          <Text style={[styles.heading, { color: sc.ink, marginTop: 0 }]}>{pick ? pick.title : 'Side-by-Side'}</Text>
+        </Pressable>
+
         {/* ShareCardV2 Side-by-Side Columns */}
         <View style={styles.dualCards}>
           {(
@@ -222,10 +148,8 @@ export function SplitComparePane({
             return (
               <Pressable accessibilityRole="button"
                 key={h.id}
-                onPress={() => {
-                  lightImpact();
-                  onSelectSingle(h);
-                }}
+                onPress={openFull}
+                accessibilityHint={t('Full screen')}
                 style={styles.col}
               >
                 <View style={styles.photoWrap}>
@@ -281,81 +205,19 @@ export function SplitComparePane({
 
         {/* White Verdict Box (ShareCardV2 Signature) */}
         {pick?.why?.[0] ? (
-          <View style={[styles.verdictBox, { backgroundColor: sc.pill }]}>
+          <Pressable onPress={openFull} accessibilityRole="button" accessibilityHint={t('Full screen')} style={[styles.verdictBox, { backgroundColor: sc.pill }]}>
             <Text style={[styles.verdictText, { color: sc.ink }]}>{pick.why[0]}</Text>
-          </View>
+          </Pressable>
         ) : null}
       </View>
 
-      <ComparePriceYear hotels={priceHotels} sc={sc} isDark={isDark} style={{ marginBottom: 14 }} />
+      <Pressable onPress={openFull} accessible={false}>
+        <ComparePriceYear hotels={priceHotels} sc={sc} isDark={isDark} style={{ marginBottom: 14 }} />
+      </Pressable>
 
-      {/* Clean White Category Matrix */}
-      <View style={[styles.matrixCard, { backgroundColor: sc.pill, borderColor: sc.border }]}>
-        <Text style={[styles.sectionTitle, { color: sc.ink }]}>Category Breakdown</Text>
-        <Text style={[styles.sectionSub, { color: sc.muted }]}>
-          Tap another hotel in the list on the left to swap Hotel B instantly.
-        </Text>
-
-        {rows.map((r) => {
-          const aWins = r.valA != null && r.valB != null && r.valA > r.valB;
-          const bWins = r.valA != null && r.valB != null && r.valB > r.valA;
-          const pctA = r.valA != null ? Math.max(6, Math.min(100, Math.round((r.valA / r.max) * 100))) : 0;
-          const pctB = r.valB != null ? Math.max(6, Math.min(100, Math.round((r.valB / r.max) * 100))) : 0;
-
-          return (
-            <View key={r.label} style={[styles.rowBlock, { borderTopColor: colors.borderSoft }]}>
-              <View style={styles.rowHeader}>
-                <Text style={[styles.rowVal, { color: aWins ? sc.orange : sc.ink }]}>
-                  {aWins ? '★ ' : ''}
-                  {r.textA}
-                </Text>
-                <Text style={[styles.rowLabel, { color: sc.muted }]}>{r.label}</Text>
-                <Text style={[styles.rowVal, { color: bWins ? sc.orange : sc.ink, textAlign: 'right' }]}>
-                  {r.textB}
-                  {bWins ? ' ★' : ''}
-                </Text>
-              </View>
-              <View style={styles.dualBarWrap}>
-                <View style={[styles.barTrackLeft, { backgroundColor: colors.borderSoft }]}>
-                  <View
-                    style={[
-                      styles.barFill,
-                      {
-                        width: `${pctA}%`,
-                        backgroundColor: aWins ? sc.orange : sc.quiet,
-                        alignSelf: 'flex-end',
-                      },
-                    ]}
-                  />
-                </View>
-                <View style={[styles.barTrackRight, { backgroundColor: colors.borderSoft }]}>
-                  <View
-                    style={[
-                      styles.barFill,
-                      {
-                        width: `${pctB}%`,
-                        backgroundColor: bWins ? sc.orange : sc.quiet,
-                      },
-                    ]}
-                  />
-                </View>
-              </View>
-            </View>
-          );
-        })}
-
-        <View style={[styles.rowBlock, { borderTopColor: colors.borderSoft }]}>
-          <View style={styles.rowHeader}>
-            <Text style={[styles.rowMeta, { color: sc.ink, flex: 1 }]} numberOfLines={1}>
-              {bestA?.shortLabel || 'Year-round'}
-            </Text>
-            <Text style={[styles.rowLabel, { color: sc.muted }]}>Best Months</Text>
-            <Text style={[styles.rowMeta, { color: sc.ink, flex: 1, textAlign: 'right' }]} numberOfLines={1}>
-              {bestB?.shortLabel || 'Year-round'}
-            </Text>
-          </View>
-        </View>
-      </View>
+      <Pressable onPress={openFull} accessible={false}>
+        <CompareBreakdown hotels={priceHotels} sc={sc} hint={t('Tap another hotel in the list on the left to swap Hotel B instantly.')} />
+      </Pressable>
     </ScrollView>
   );
 }
@@ -436,31 +298,4 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   verdictText: { fontSize: 13, fontWeight: '600', lineHeight: 18 },
-  matrixCard: {
-    borderRadius: 20,
-    borderWidth: 1,
-    padding: 15,
-    gap: 4,
-  },
-  sectionTitle: { fontSize: 15.5, fontWeight: '800' },
-  sectionSub: { fontSize: 12, marginBottom: 8 },
-  rowBlock: {
-    borderTopWidth: 1,
-    paddingTop: 10,
-    paddingBottom: 8,
-    gap: 6,
-  },
-  rowHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
-  rowLabel: { fontSize: 11.5, fontWeight: '700', textAlign: 'center' },
-  rowVal: { fontSize: 13.5, fontWeight: '800', minWidth: 58 },
-  rowMeta: { fontSize: 12, fontWeight: '600' },
-  dualBarWrap: { flexDirection: 'row', gap: 6, height: 7 },
-  barTrackLeft: { flex: 1, borderRadius: 4, overflow: 'hidden', justifyContent: 'center' },
-  barTrackRight: { flex: 1, borderRadius: 4, overflow: 'hidden', justifyContent: 'center' },
-  barFill: { height: '100%', borderRadius: 4 },
 });

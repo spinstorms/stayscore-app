@@ -2,6 +2,7 @@ import { Ionicons } from '../lib/SystemIcon';
 import React, { useRef, useState } from 'react';
 import { ActivityIndicator, Image, type ImageSourcePropType, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Modal } from './SheetModal';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import ViewShot from 'react-native-view-shot';
 import { Text } from '../lib/TText';
 import { airlineCode } from '../lib/aircraft';
@@ -416,7 +417,7 @@ export function FlightShareCardModal({ visible, onClose, info }: { visible: bool
   const { width: winW, height: winH } = useWindowDimensions();
   // the story card fits the space between the pickers and the buttons, so it never runs under them (Oliver 13 Dec:
   // only the top of the Trip story showed, and it looked blank)
-  const storyW = Math.max(180, Math.min(300, ((winH - 440) * 9) / 16));
+  const storyW = Math.max(180, Math.min(300, ((winH - 520) * 9) / 16));
   const previewW = Math.min(winW - 36, design === 'flight' ? 620 : format === '16:9' ? 560 : format === '9:16' ? storyW : 400);
   const title = `${flightLabel(info.carrier)} ${info.fromCode || ''} → ${info.toCode || ''}`.trim();
 
@@ -442,7 +443,8 @@ export function FlightShareCardModal({ visible, onClose, info }: { visible: bool
 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
-      <View style={[styles.sheet, sheetTop ? { paddingTop: sheetTop } : null]}>
+      {/* the folded Duo's camera and clock sit in the sheet's top right corner: the X was under the camera (26 Dec 2026) */}
+      <SafeAreaView edges={['left', 'right']} mode="padding" style={[styles.sheet, sheetTop ? { paddingTop: sheetTop } : null]}>
         <View style={styles.head}>
           <View style={{ flex: 1 }}>
             <Text style={styles.kicker}>SHARE YOUR FLIGHT</Text>
@@ -498,19 +500,20 @@ export function FlightShareCardModal({ visible, onClose, info }: { visible: bool
               )}
             </ViewShot>
           </View>
-          <Text style={styles.note}>The text comes with a free link so they can follow the flight live and see when you land.</Text>
         </ScrollView>
         <View style={styles.footer}>
-          <Pressable accessibilityRole="button" onPress={shareImage} style={styles.shareBtn} disabled={busy}>
-            {busy ? <ActivityIndicator size="small" color="#FFFFFF" /> : <Ionicons name="image-outline" size={18} color="#FFFFFF" />}
-            <Text style={styles.shareBtnText}>{busy ? 'Making the card…' : 'Share card'}</Text>
+          <Text style={styles.note}>{t('Friends and family follow your flight live on a map and see when you land in their time. It is free and they need no app.')}</Text>
+          {/* the live link first: it is what friends and family want (Oliver 26 Dec 2026) */}
+          <Pressable accessibilityRole="button" onPress={shareText} style={styles.shareBtn}>
+            <Ionicons name="navigate" size={18} color="#FFFFFF" />
+            <Text style={styles.shareBtnText}>{t('Send the live tracking link')}</Text>
           </Pressable>
-          <Pressable accessibilityRole="button" onPress={shareText} style={styles.textBtn}>
-            <Ionicons name="chatbubble-ellipses-outline" size={18} color="#1B1A17" />
-            <Text style={styles.textBtnText}>Send text + live link</Text>
+          <Pressable accessibilityRole="button" onPress={shareImage} style={styles.textBtn} disabled={busy}>
+            {busy ? <ActivityIndicator size="small" color="#1B1A17" /> : <Ionicons name="image-outline" size={18} color="#1B1A17" />}
+            <Text style={styles.textBtnText}>{busy ? t('Making the card…') : t('Share the picture')}</Text>
           </Pressable>
         </View>
-      </View>
+      </SafeAreaView>
     </Modal>
   );
 }
@@ -530,7 +533,7 @@ const styles = StyleSheet.create({
   designPillOn: { backgroundColor: '#1B1A17', borderColor: '#1B1A17' },
   previewWrap: { alignItems: 'center', paddingHorizontal: 18, paddingBottom: 24, gap: 12 },
   shotFrame: { borderRadius: 20, overflow: 'hidden', shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 16, shadowOffset: { width: 0, height: 8 }, elevation: 6 },
-  note: { fontSize: 13, fontWeight: '700', color: '#6B6257', textAlign: 'center', maxWidth: 340 },
+  note: { fontSize: 14.5, lineHeight: 19, fontWeight: '600', color: '#4A4640', textAlign: 'center', alignSelf: 'center', maxWidth: 460 },
   footer: { paddingHorizontal: 18, paddingTop: 10, paddingBottom: 24, gap: 10, borderTopWidth: 1, borderColor: '#F2D7C3', backgroundColor: '#FAF6F0' },
   shareBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#E8501A', borderRadius: 999, paddingVertical: 14 },
   shareBtnText: { color: '#FFFFFF', fontSize: 15, fontWeight: '800' },

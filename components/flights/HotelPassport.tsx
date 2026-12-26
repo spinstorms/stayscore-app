@@ -4,18 +4,16 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Image as RNImage, Platform, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import ViewShot from 'react-native-view-shot';
-import { resolveHotelPhotoSource } from '../../lib/bundledMedia';
-import { SHOWCASE_ID } from '../../lib/demoTrip';
+import { CARD_PHOTO_ASSETS, resolveHotelPhotoSource } from '../../lib/bundledMedia';
 import { FLAG_IMAGES } from '../../lib/flagImages';
 import { lightImpact } from '../../lib/haptics';
-import { hotelPassport, joinStays, type Stay } from '../../lib/hotelPassport';
+import { hotelPassport, type Stay } from '../../lib/hotelPassport';
 import { t } from '../../lib/i18n';
-import { readAllTripMeta, todayIso, tripStartDate, tripStopDates } from '../../lib/packing';
-import { usePastPlaces } from '../../lib/pastPlaces';
 import { countryName, flagEmoji, isoForCountry } from '../../lib/regionFlags';
 import { computeStayOdds } from '../../lib/scoring';
 import { shareImageFile } from '../../lib/shareImage';
 import { useStayOdds } from '../../lib/store';
+import { useStays } from '../../lib/useStays';
 import { Ionicons } from '../../lib/SystemIcon';
 import { Text } from '../../lib/TText';
 import type { Hotel } from '../../lib/types';
@@ -31,33 +29,19 @@ const nHotels = (n: number) => (n === 1 ? t('1 hotel') : t('{n} hotels', { n }))
 const nStays = (n: number) => (n === 1 ? t('1 stay') : t('{n} stays', { n }));
 const FILL = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 } as const;
 
-/** every hotel you ticked in your photo trips, and the stays of your own trips that are over */
-function useStays(): Stay[] {
-  const places = usePastPlaces();
-  const { hotels, tripCollections } = useStayOdds();
-  const [planned, setPlanned] = useState<Stay[]>([]);
-  useEffect(() => {
-    let on = true;
-    void readAllTripMeta().then((meta) => {
-      const today = todayIso();
-      const out: Stay[] = [];
-      for (const tr of tripCollections) {
-        if (tr.id === SHOWCASE_ID || !tr.hotelIds.length) continue;
-        for (const x of tripStopDates(tr, meta[tr.id], hotels, tripStartDate(meta[tr.id]))) if (x.checkOut <= today) out.push({ hotelId: x.hotel.id, from: x.checkIn, to: x.checkOut, trip: tr.id });
-      }
-      if (on) setPlanned(out);
-    });
-    return () => { on = false; };
-  }, [hotels, tripCollections]);
-  return useMemo(() => joinStays([...planned, ...places.flatMap((v) => v.stayed.map((id) => ({ hotelId: id, from: v.from, to: v.to, trip: v.id })))]), [planned, places]);
-}
-
 /** The hotel passport: a card like the flight log, for the places you slept (Oliver 25 Dec) */
-export function HotelPassport({ year }: { year: number | 'all' }) {
+export function HotelPassport({ year, openNow }: { year: number | 'all'; /** came from a Hotel passport button elsewhere in the app */ openNow?: boolean }) {
   const { s } = useFS();
   const { hotels } = useStayOdds();
   const stays = useStays();
   const [open, setOpen] = useState(false);
+  const has = stays.length > 0;
+  useEffect(() => {
+    // after the page has slid in: a sheet opened during the push is dropped on iPhone
+    if (!openNow || !has) return;
+    const id = setTimeout(() => setOpen(true), 700);
+    return () => clearTimeout(id);
+  }, [openNow, has]);
   const shot = useRef<React.ComponentRef<typeof ViewShot>>(null);
   const byId = useMemo(() => new Map(hotels.map((h) => [h.id, h])), [hotels]);
   const { st, shown } = useMemo(() => {
@@ -66,14 +50,28 @@ export function HotelPassport({ year }: { year: number | 'all' }) {
     // no hotels that year: all of them, so your card never hides behind the year you happen to be looking at
     return inYear.hotels || year === 'all' ? { st: inYear, shown: year } : { st: hotelPassport(stays, of, 'all', brandKey), shown: 'all' as const };
   }, [stays, byId, year]);
-  if (!st.hotels) return null;
+  // no stays yet: say that it exists and how it fills (Oliver 26 Dec 2026: "people wouldn't realize there's a hotel passport too")
+  if (!st.hotels) {
+    const teaser = hotels.filter((h) => CARD_PHOTO_ASSETS[h.id]).sort((a, b) => score(b) - score(a)).slice(0, 3);
+    return (
+      <View style={{ borderRadius: 26, overflow: 'hidden', backgroundColor: '#0E5E57' }}>
+        <View style={{ flexDirection: 'row', height: 120, gap: 3 }}>
+          {teaser.map((h) => <Image key={h.id} source={CARD_PHOTO_ASSETS[h.id]} style={{ flex: 1, height: 120 }} contentFit="cover" />)}
+        </View>
+        <View style={{ padding: 18 }}>
+          <Text style={{ color: '#FFFFFF', fontSize: 21, lineHeight: 26, fontWeight: '900' }}>{t('Your hotel passport')}</Text>
+          <Text style={{ color: '#FFFFFF', fontSize: 15.5, lineHeight: 21, marginTop: 4 }}>{t('Every hotel you stay in goes on one card, with your nights, countries and favourite brands. Your trips add to it by themselves, or find past stays from your photos below.')}</Text>
+        </View>
+      </View>
+    );
+  }
   const pics = [...new Set(st.stays.map((x) => x.hotelId))].map((id) => byId.get(id)!).sort((a, b) => score(b) - score(a)).slice(0, 3);
-  const title = shown === 'all' ? t('All-time hotel log') : t('{year} hotel log', { year: shown });
+  const title = shown === 'all' ? t('Hotel passport') : t('Hotel passport {year}', { year: shown });
   const share = async () => {
     lightImpact();
     try {
       const uri = await shot.current?.capture?.();
-      if (uri) await shareImageFile(uri, { title: t('My hotel log'), mimeType: 'image/png', UTI: 'public.png' });
+      if (uri) await shareImageFile(uri, { title: t('Hotel passport'), mimeType: 'image/png', UTI: 'public.png' });
     } catch {
       // nothing to share
     }
@@ -102,7 +100,7 @@ export function HotelPassport({ year }: { year: number | 'all' }) {
             <View style={{ padding: 20, paddingTop: 8 }}>
               <View style={s.rowBetween}>
                 <Text style={[s.logTitle, { flexShrink: 1 }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.2}>{title.toLocaleUpperCase()}</Text>
-                <Pressable onPress={share} hitSlop={12} accessibilityRole="button" accessibilityLabel={t('Share your hotel log')}>
+                <Pressable onPress={share} hitSlop={12} accessibilityRole="button" accessibilityLabel={t('Share your hotel passport')}>
                   <Ionicons name="share-outline" size={22} color="#FFFFFF" />
                 </Pressable>
               </View>

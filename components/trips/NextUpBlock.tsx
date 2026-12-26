@@ -214,6 +214,18 @@ export function NextUpBlock({
           </View>
         </PressableBounce>
         {canReportDelay ? <DelayChips carrier={f.leg.carrier} date={f.leg.date} liveDelay={lt.delayMin || 0} inAir={inAir} arriveMs={lt.arrive?.getTime()} schedArriveMs={planArr} arriveClock={lt.arriveLocal?.split(' ')[0]} /> : null}
+        {/* up in the air: say what still works with no internet (Oliver 26 Dec 2026); the full list is on the flight's card */}
+        {inAir ? (
+          <PressableBounce scaleTo={0.97}
+            onPress={() => { lightImpact(); router.push('/higher-lower?offline=1' as never); }}
+            accessibilityRole="button"
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8, minHeight: 48, paddingVertical: 8, paddingHorizontal: 14, borderRadius: 16, backgroundColor: '#7C3AED' }}
+          >
+            <Ionicons name="game-controller" size={19} color="#FFFFFF" />
+            <Text style={{ flex: 1, minWidth: 0, color: '#FFFFFF', fontSize: 15, lineHeight: 20, fontWeight: '700' }}>{t('Play Higher or Lower, no internet needed')}</Text>
+            <Ionicons name="chevron-forward" size={16} color="#FFFFFF" />
+          </PressableBounce>
+        ) : null}
       </View>
     );
   }

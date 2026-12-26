@@ -11,12 +11,12 @@ import { t } from '../lib/i18n';
 import { getBestMonths } from '../lib/insights';
 import { dayMonth, dayName, dayNumber, monthLetter, todayIso, useGuideMoney, useHotelYear, usePriceYearFile, weekSpan, monthsLabel, num1 } from '../lib/priceYear';
 import { bandColors } from '../lib/priceYearColors';
-import { addDays, afterPeak, band, chartNames, eventIn, eventsFor, extremes, holidayWeeks, hotelYear, peaks, placeOf, startDays, stayPrice } from '../lib/priceYearMath';
+import { addDays, afterPeak, band, chartNames, eventIn, eventsFor, extremes, holidayWeeks, hotelYear, peaks, perksYear, placeOf, startDays, stayPrice } from '../lib/priceYearMath';
 import { useStayOdds } from '../lib/store';
 import { Text } from '../lib/TText';
 import type { Hotel } from '../lib/types';
 import type { SectionColors } from './HotelSections';
-import { PriceBars, PriceKey } from './PriceBars';
+import { PriceBars, PriceKey, VipMonths } from './PriceBars';
 
 type Dates = { checkin: string; checkout: string } | null;
 
@@ -37,6 +37,8 @@ export function PriceYearCard({ part, hotel, c: base, dates, onPickDates }: { pa
   }, [y, hotel]);
   const named = useMemo(() => (y ? peaks(y, events) : []), [y, events]);
   const hols = useMemo(() => (y ? holidayWeeks(y, hotel, todayIso()) : []), [y, hotel]);
+  const { file } = usePriceYearFile();
+  const perks = useMemo(() => perksYear(file, hotel.id, todayIso()), [file, hotel.id]);
   const names = useMemo(() => chartNames(named, hols), [named, hols]);
   if (!y || !money) return null;
 
@@ -61,6 +63,10 @@ export function PriceYearCard({ part, hotel, c: base, dates, onPickDates }: { pa
   const after = afterPeak(y, today);
   const n = y.weeks.length;
   const pick = at != null ? y.weeks[at] : null;
+  const wins = perks?.filter((m) => m.win === 'perks') ?? [];
+  const pickVip = pick ? wins.find((m) => m.date.slice(0, 7) === addDays(pick.from, 3).slice(0, 7)) : undefined;
+  // room for cards side by side (open folding phones, tablets)
+  const roomy = w >= 560;
   const chartH = w >= 620 ? 170 : 128;
   // month letters sit under the middle of their own weeks
   const months: { m: number; at: number }[] = [];
@@ -96,6 +102,57 @@ export function PriceYearCard({ part, hotel, c: base, dates, onPickDates }: { pa
     const a = from > today ? from : addDays(today, 1);
     onPickDates(a, addDays(a, 2));
   };
+
+  const extremesRow =
+    times >= 1.15 ? (
+        <View style={{ flexDirection: 'row', gap: 12 }}>
+          {([[t('Cheapest week'), low, 'low'], [t('Most expensive week'), high, 'high']] as const).map(([l, wk, b]) => (
+            <Pressable key={b} style={({ pressed }) => [...card, { flex: 1, paddingVertical: 14, paddingHorizontal: 16 }, pressed && { opacity: 0.7 }]} onPress={() => goWeek(wk.from)} accessibilityRole="button" accessibilityHint={t('See live prices for these dates')}>
+              <Text style={[st.sub, { color: c.sub, marginTop: 0 }]}>{l}</Text>
+              <Text style={{ fontSize: 25, fontWeight: '800', color: tone.text[b], marginTop: 1 }} numberOfLines={1} adjustsFontSizeToFit>{money(wk.gbp)}</Text>
+              <Text style={{ fontSize: 15, fontWeight: '600', color: c.ink }}>{weekSpan(wk.from, addDays(wk.from, 6))}</Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : null;
+  const why =
+    times >= 1.3 && (dearEvent || inBest) ? (
+        <View style={card}>
+          <Text style={[st.h2, { color: c.ink }]}>{t('Why it costs more then')}</Text>
+          <Text style={[st.sub, { color: c.sub }]}>
+            {dearEvent ? `${t(dearEvent.name)}. ` : `${t('These are the best months to go: {0}.', { 0: monthsLabel(best.shortLabel) })} `}
+            {after && after.saves >= y.usual * 0.1
+              ? after.weeks === 1
+                ? t('Go a week later and save about {0} a night.', { 0: money(after.saves) })
+                : t('Go {0} weeks later and save about {1} a night.', { 0: after.weeks, 1: money(after.saves) })
+              : t('Book early for those dates.')}
+          </Text>
+        </View>
+      ) : null;
+  const holidays =
+    hols.length ? (
+        <View style={card}>
+          <Text style={[st.h2, { color: c.ink }]} accessibilityRole="header">{t('Holidays and events here')}</Text>
+          {hols.slice(0, 6).map((h, i) => {
+            const when = h.from === h.to ? dayMonth(h.from) : weekSpan(h.from, h.to);
+            return (
+              <Pressable
+                key={`${h.name}-${h.from}`}
+                onPress={() => goWeek(h.from)}
+                accessibilityRole="button"
+                accessibilityHint={t('See live prices for these dates')}
+                style={({ pressed }) => [{ minHeight: 52, paddingVertical: 8 }, fontScale > 1.3 ? { gap: 2 } : { flexDirection: 'row', alignItems: 'center', gap: 12 }, i ? { borderTopWidth: 1, borderTopColor: c.border } : { marginTop: 4 }, pressed && { opacity: 0.6 }]}
+              >
+                <View style={fontScale > 1.3 ? null : { flex: 1 }}>
+                  <Text style={{ fontSize: 16, fontWeight: '600', color: c.ink }}>{t(h.name)}</Text>
+                  <Text style={{ fontSize: 14.5, lineHeight: 20, color: c.sub }}>{h.about ? t('around {0}', { 0: when }) : when}</Text>
+                </View>
+                <Text style={{ flexShrink: 1, textAlign: fontScale > 1.3 ? 'left' : 'right', fontSize: 15, fontWeight: h.gbp ? '700' : '400', color: h.gbp ? tone.text[band(h.gbp, y.usual)] : c.muted }}>{h.gbp ? t('about {0} a night', { 0: money(h.gbp) }) : t('No price found')}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      ) : null;
 
   return (
     <View style={{ gap: 12, marginBottom: 12 }}>
@@ -144,6 +201,7 @@ export function PriceYearCard({ part, hotel, c: base, dates, onPickDates }: { pa
           >
             <View pointerEvents="none">
               <PriceBars values={y.weeks.map((x) => x.gbp)} usual={y.usual} height={chartH} gap={w >= 620 ? 4 : 2} radius={w >= 620 ? 3 : 2} isDark={c.isDark} on={at} line />
+              <VipMonths weeks={y.weeks} perks={perks} isDark={c.isDark} gap={w >= 620 ? 4 : 2} />
             </View>
           </Pressable>
           <View style={{ height: 20 * fs, marginTop: 5 }}>
@@ -158,61 +216,31 @@ export function PriceYearCard({ part, hotel, c: base, dates, onPickDates }: { pa
             <Text style={{ fontSize: 15, fontWeight: '700', color: pick.gbp ? tone.text[band(pick.gbp, y.usual)] : c.muted }}>
               {pick.gbp ? t('about {0} a night', { 0: money(pick.gbp) }) : t('No price found')}
             </Text>
+            {pickVip ? <Text style={{ width: '100%', fontSize: 14, color: c.sub, marginTop: 2 }}>{t('VIP perks rate')}: {t('{0} less', { 0: money(-pickVip.diff) })}</Text> : null}
           </View>
         ) : null}
-        <View style={{ marginTop: 10 }}><PriceKey isDark={c.isDark} color={c.sub} /></View>
+        <View style={{ marginTop: 10 }}><PriceKey isDark={c.isDark} color={c.sub} vip={wins.length > 0} /></View>
+        {perks && wins.length ? (
+          <Text style={{ fontSize: 15, lineHeight: 21, fontWeight: '700', color: c.ink, marginTop: 8 }}>{t('The VIP perks rate was cheaper in {0} of {1} months.', { 0: wins.length, 1: perks.length })}</Text>
+        ) : null}
         {y.weeks.some((k) => k.gbp == null) ? <Text style={{ fontSize: 13.5, lineHeight: 19, color: c.muted, marginTop: 8 }}>{t('A gap means no price was found.')}</Text> : null}
       </View>
 
-      {times >= 1.15 ? (
-        <View style={{ flexDirection: 'row', gap: 12 }}>
-          {([[t('Cheapest week'), low, 'low'], [t('Most expensive week'), high, 'high']] as const).map(([l, wk, b]) => (
-            <Pressable key={b} style={({ pressed }) => [...card, { flex: 1, paddingVertical: 14, paddingHorizontal: 16 }, pressed && { opacity: 0.7 }]} onPress={() => goWeek(wk.from)} accessibilityRole="button" accessibilityHint={t('See live prices for these dates')}>
-              <Text style={[st.sub, { color: c.sub, marginTop: 0 }]}>{l}</Text>
-              <Text style={{ fontSize: 25, fontWeight: '800', color: tone.text[b], marginTop: 1 }} numberOfLines={1} adjustsFontSizeToFit>{money(wk.gbp)}</Text>
-              <Text style={{ fontSize: 15, fontWeight: '600', color: c.ink }}>{weekSpan(wk.from, addDays(wk.from, 6))}</Text>
-            </Pressable>
-          ))}
+      {roomy && (extremesRow || why) && holidays ? (
+        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 14 }}>
+          <View style={{ flex: 1, minWidth: 0, gap: 12 }}>
+            {extremesRow}
+            {why}
+          </View>
+          <View style={{ flex: 1, minWidth: 0 }}>{holidays}</View>
         </View>
-      ) : null}
-
-      {times >= 1.3 && (dearEvent || inBest) ? (
-        <View style={card}>
-          <Text style={[st.h2, { color: c.ink }]}>{t('Why it costs more then')}</Text>
-          <Text style={[st.sub, { color: c.sub }]}>
-            {dearEvent ? `${t(dearEvent.name)}. ` : `${t('These are the best months to go: {0}.', { 0: monthsLabel(best.shortLabel) })} `}
-            {after && after.saves >= y.usual * 0.1
-              ? after.weeks === 1
-                ? t('Go a week later and save about {0} a night.', { 0: money(after.saves) })
-                : t('Go {0} weeks later and save about {1} a night.', { 0: after.weeks, 1: money(after.saves) })
-              : t('Book early for those dates.')}
-          </Text>
-        </View>
-      ) : null}
-
-      {hols.length ? (
-        <View style={card}>
-          <Text style={[st.h2, { color: c.ink }]} accessibilityRole="header">{t('Holidays and events here')}</Text>
-          {hols.slice(0, 6).map((h, i) => {
-            const when = h.from === h.to ? dayMonth(h.from) : weekSpan(h.from, h.to);
-            return (
-              <Pressable
-                key={`${h.name}-${h.from}`}
-                onPress={() => goWeek(h.from)}
-                accessibilityRole="button"
-                accessibilityHint={t('See live prices for these dates')}
-                style={({ pressed }) => [{ minHeight: 52, paddingVertical: 8 }, fontScale > 1.3 ? { gap: 2 } : { flexDirection: 'row', alignItems: 'center', gap: 12 }, i ? { borderTopWidth: 1, borderTopColor: c.border } : { marginTop: 4 }, pressed && { opacity: 0.6 }]}
-              >
-                <View style={fontScale > 1.3 ? null : { flex: 1 }}>
-                  <Text style={{ fontSize: 16, fontWeight: '600', color: c.ink }}>{t(h.name)}</Text>
-                  <Text style={{ fontSize: 14.5, lineHeight: 20, color: c.sub }}>{h.about ? t('around {0}', { 0: when }) : when}</Text>
-                </View>
-                <Text style={{ flexShrink: 1, textAlign: fontScale > 1.3 ? 'left' : 'right', fontSize: 15, fontWeight: h.gbp ? '700' : '400', color: h.gbp ? tone.text[band(h.gbp, y.usual)] : c.muted }}>{h.gbp ? t('about {0} a night', { 0: money(h.gbp) }) : t('No price found')}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      ) : null}
+      ) : (
+        <>
+          {extremesRow}
+          {why}
+          {holidays}
+        </>
+      )}
     </View>
   );
 }

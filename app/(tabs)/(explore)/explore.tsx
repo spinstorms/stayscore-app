@@ -610,12 +610,24 @@ function StayOddsHomeScreen() {
     [hotels, compareSecondId]
   );
 
+  const openFullCompare = () => {
+    if (!selectedHotel || !compareSecondHotel) return;
+    setCompareA(selectedHotel.id);
+    setCompareB(compareSecondHotel.id);
+    router.push('/compare');
+  };
+
   const handleOpenHotel = (h: Hotel) => {
     // the results are still catching up with the box: this card is from the last search, so don't open it
     if (listSearch !== search) return;
     lightImpact();
     if (isSplitScreen) {
       if (compareMode === 'picking' || compareMode === 'active') {
+        // a hotel already in the quick compare: the comparison takes the whole screen, and Back returns to it here
+        if (compareMode === 'active' && compareSecondId && (h.id === selectedHotel?.id || h.id === compareSecondId)) {
+          openFullCompare();
+          return;
+        }
         if (selectedHotel && h.id === selectedHotel.id) {
           setCompareMode('idle');
           setCompareSecondId(null);
@@ -2122,17 +2134,8 @@ function StayOddsHomeScreen() {
                 pick(compareSecondHotel.id);
                 setCompareSecondId(prevA);
               }}
-              onOpenFullCompare={() => {
-                setCompareA(selectedHotel.id);
-                setCompareB(compareSecondHotel.id);
-                router.push('/compare');
-              }}
+              onOpenFullCompare={openFullCompare}
               onExitCompare={() => {
-                setCompareMode('idle');
-                setCompareSecondId(null);
-              }}
-              onSelectSingle={(h) => {
-                pick(h.id);
                 setCompareMode('idle');
                 setCompareSecondId(null);
               }}
