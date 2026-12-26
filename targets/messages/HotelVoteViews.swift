@@ -96,19 +96,22 @@ struct VoteBubbleCard: View {
   let logos: [String: UIImage]
 
   static let width: CGFloat = 320
+  static let iconCorner: CGFloat = 56
   var height: CGFloat { vote.hotels.count == 4 ? 330 : 262 }
 
   var body: some View {
     VStack(spacing: 0) {
       HStack(spacing: 8) {
-        Image("stayodds-key").resizable().scaledToFit().frame(width: 20, height: 20)
         Text("Hotel vote").font(.system(size: 17, weight: .heavy)).foregroundStyle(.white)
         Spacer(minLength: 4)
         Text(vote.total == 0 ? "Tap to vote" : vote.total == 1 ? "1 vote" : "\(vote.total) votes")
           .font(.system(size: 14, weight: .bold)).foregroundStyle(VoteBrand.apricot)
       }
-      .padding(.horizontal, 12)
-      .frame(height: 40)
+      // Messages draws our app icon over this corner by itself: no key of our own there, and the words start clear of it
+      // (Oliver 26 Dec: the icon sat on top of "Hotel vote")
+      .padding(.leading, VoteBubbleCard.iconCorner)
+      .padding(.trailing, 14)
+      .frame(height: 50) // the icon hangs down to 43
 
       tiles.padding([.horizontal, .bottom], 6)
     }

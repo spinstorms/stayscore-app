@@ -142,13 +142,13 @@ final class MessagesViewController: MSMessagesAppViewController {
       layout.caption = "\(l.shortName) leads"
       layout.subcaption = vote.total == 1 ? "1 vote so far. Tap to vote" : "\(vote.count(l)) of \(vote.total) votes. Tap to vote"
     } else {
-      layout.caption = "Which hotel? Tap to vote"
+      layout.caption = "Which hotel?"
       layout.subcaption = vote.hotels.map(\.shortName).joined(separator: " · ")
     }
     if let last = vote.lastVoter, let pick = vote.votes[last], let h = vote.hotels.first(where: { $0.id == pick }) {
       layout.trailingSubcaption = "$\(last) picked \(h.shortName)"
     }
-    layout.trailingCaption = "StayOdds"
+    // no "StayOdds" on the right: the icon already says it, and beside a long name it broke as "StayO-dds" (26 Dec 2026)
     let message = MSMessage(session: session)
     message.layout = layout
     message.url = vote.url

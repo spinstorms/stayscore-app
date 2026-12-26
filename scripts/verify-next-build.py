@@ -267,6 +267,7 @@ ITEMS = [
     ('N243', 'Loading screen: the pale key with its plane, bigger, on the dark screen; the white logo (widgets, watch, App Clip) and the iMessage icons have the plane too (Oliver 26 Dec)', [('scripts/make-app-icons.py', 'def write_marks'), ('app.json', '"imageWidth": 170'), ('assets/images/splash-icon.png', None)]),
     ('N244', 'Hotel passport: every spelling of a brand counts as one (Oliver 26 Dec: EDITION was listed twice)', [('components/flights/HotelPassport.tsx', 'brandKey'), ('lib/hotelPassport.ts', 'keyOf')]),
     ('N245', 'Hotel vote in Messages: a hotel that is in two trips shows in both (Oliver 26 Dec: an empty Thailand New Year)', [('targets/messages/HotelVoteViews.swift', 'key: "')]),
+    ('N246', 'Hotel vote in Messages: the app icon Messages puts in the corner no longer covers "Hotel vote", and "StayOdds" is no longer broken in two (Oliver 26 Dec)', [('targets/messages/HotelVoteViews.swift', r'padding\(\.leading, VoteBubbleCard\.iconCorner\)'), ('targets/messages/MessagesViewController.swift', r'caption = "Which hotel."')]),
     ('N13', 'Store screenshots v3 + header ready to upload', [('promo-artwork/final-v3/app-store-header-3840x1646.png', None), ('promo-artwork/final-v3/iphone-6.9/1.png', None)]),
 ]
 
