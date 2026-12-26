@@ -19,6 +19,15 @@ the same check and stops by itself. When an item is added to the next-build to-d
 row for it to scripts/verify-next-build.py in the same commit, then run `python3 scripts/features-list.py` so
 NEXT_BUILD_FEATURES.md (the features list Oliver reads, kept in this repo) is up to date too.
 
+IPHONE BUILDS: always put `EXPO_NO_CAPABILITY_SYNC=1` in front of the eas-cli build command. Without it the tool tries to
+change our settings at Apple: on 26 Dec 2026 it tried to switch PUSH NOTIFICATIONS off for the widgets (Apple refused).
+Pushes must never be switched off: they carry the flight updates on a plane's free messaging Wi-Fi, a key selling point
+(Oliver, 26 Dec 2026). Check `aps-environment` in the finished .ipa before uploading.
+
+SAME NUMBERS ON BOTH PLATFORMS (Oliver, 26 Dec 2026): the iPhone and Android phone builds carry the same version AND the same
+build number (1.7.4 is 94 on both). Before building, compare `npx eas-cli build:version:get -p ios` and `-p android` and raise
+the lower one with `build:version:set` (each build then adds one). A failed build still uses up a number: put it back first.
+
 NEW VERSION FOR EVERY BUILD (Oliver's rule, 10 Dec 2026): every native build gets the next app version in app.json
 (1.3.1 → 1.3.2 → 1.3.3), never just a new build number in brackets. Then any build on TestFlight can be submitted to
 Apple as it is, with no rebuild just to change the number (Apple closes a version once it approves it), and builds
