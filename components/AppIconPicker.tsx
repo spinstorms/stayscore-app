@@ -18,8 +18,8 @@ export function AppIconPicker() {
   const plus = useFlightPlus();
   const paid = plusIcon(plus);
   const [offer, setOffer] = useState<AppIconId | null>(null);
-  // rows of three with none left over: 15 icons, or 12 on versions before the flight ones
-  const shown = iconsHere();
+  // rows of three with none left over: 18 icons (Black, Night and Flight left on 26 Dec; whoever has one still sees it)
+  const shown = iconsHere(chosen);
   const tapped = offer ? shown.findIndex((x) => x.id === offer) : -1;
   const offerAt = tapped < 0 ? -1 : Math.min(shown.length - 1, tapped - (tapped % 3) + 2);
   useEffect(() => { void currentIcon().then(setChosen); }, []);

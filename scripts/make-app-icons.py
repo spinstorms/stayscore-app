@@ -691,6 +691,14 @@ def write_main():
     img = ROOT / 'assets' / 'images'
     for a, b in (('main', 'icon-main'), ('midnight', 'icon-main-dark')):
         Image.open(OUT / f'{a}.png').save(img / f'{b}.png', optimize=True)
+    # the Apple Watch cuts icons to a circle, so its plane sits further in (plugins/withStayOddsExtensions.js)
+    _, k, caster, dark, near = ICONS['main']()
+    sh = Image.new('RGBA', (W, W), (0, 0, 0, 0))
+    sh.putalpha(caster.getchannel('A').point(lambda v: v * dark // 255))
+    near = near.convert('RGBA')
+    near.alpha_composite(ImageChops.offset(sh, 0, 12 * K).filter(ImageFilter.GaussianBlur(16 * K)))
+    near.alpha_composite(k)
+    near.convert('RGB').resize((N, N), Image.LANCZOS).save(img / 'icon-main-watch.png', optimize=True)
     white = key('#FFFFFF', '#FFFFFF')
     t = small_plane(Image.new('RGBA', (W, W), (0, 0, 0, 255)), '#FFFFFF')
     t.alpha_composite(white)

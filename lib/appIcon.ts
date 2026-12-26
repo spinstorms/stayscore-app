@@ -3,11 +3,11 @@ import { Platform, type ImageSourcePropType } from 'react-native';
 import { atLeastVersion } from './nativeVersion';
 
 /** The icons people can swap between in Settings (1.7.0+): scripts/make-app-icons.py, plugins/withAppIcons.js.
- *  Free: all but the destinations. The destinations (plus) are free too until live flight tracking is
+ *  Free: the key ones. The planes and destinations (plus) are free too until live flight tracking is
  *  sold, then they come with it (lib/flightPlusRules.ts plusIcon). `from` = the first store version that has the icon
  *  built in: older ones never offer it. */
 export type AppIconId = 'classic' | 'midnight' | 'coralplane' | 'original' | 'black' | 'night' | 'runway' | 'sunset' | 'morning' | 'bluesky' | 'sunsetflight' | 'nightflight' | 'dayflight' | 'fuji' | 'maldives' | 'bali' | 'bangkok' | 'borabora' | 'iceland' | 'london' | 'newyork';
-export const APP_ICONS: { id: AppIconId; name: string; plus?: boolean; from?: [number, number, number]; picture: ImageSourcePropType }[] = [
+export const APP_ICONS: { id: AppIconId; name: string; plus?: boolean; from?: [number, number, number]; /** not offered from this version on, but still built in for whoever has it */ until?: [number, number, number]; picture: ImageSourcePropType }[] = [
   // the store icon: the key and a small plane from 1.7.4 (Oliver 26 Dec 2026), dark by itself in an iPhone's dark mode
   atLeastVersion(1, 7, 4)
     ? { id: 'classic', name: 'StayOdds', picture: require('../assets/app-icons/small/main.png') }
@@ -18,13 +18,13 @@ export const APP_ICONS: { id: AppIconId; name: string; plus?: boolean; from?: [n
   { id: 'sunset', name: 'Sunset', from: [1, 7, 4], picture: require('../assets/app-icons/small/sunset.png') },
   { id: 'morning', name: 'Morning', from: [1, 7, 4], picture: require('../assets/app-icons/small/morning.png') },
   { id: 'bluesky', name: 'Blue sky', from: [1, 7, 4], picture: require('../assets/app-icons/small/bluesky.png') },
-  { id: 'black', name: 'Black', picture: require('../assets/app-icons/small/black.png') },
-  { id: 'night', name: 'Night', picture: require('../assets/app-icons/small/night.png') },
-  { id: 'runway', name: 'Flight', picture: require('../assets/app-icons/small/runway.png') },
+  { id: 'black', name: 'Black', until: [1, 7, 4], picture: require('../assets/app-icons/small/black.png') },
+  { id: 'night', name: 'Night', until: [1, 7, 4], picture: require('../assets/app-icons/small/night.png') },
+  { id: 'runway', name: 'Flight', until: [1, 7, 4], picture: require('../assets/app-icons/small/runway.png') },
   // a plane and no key (Oliver 25 Dec 2026), sunset first
-  { id: 'sunsetflight', name: 'Sunset flight', from: [1, 7, 3], picture: require('../assets/app-icons/small/sunsetflight.png') },
-  { id: 'nightflight', name: 'Night flight', from: [1, 7, 3], picture: require('../assets/app-icons/small/nightflight.png') },
-  { id: 'dayflight', name: 'Day flight', from: [1, 7, 3], picture: require('../assets/app-icons/small/dayflight.png') },
+  { id: 'sunsetflight', name: 'Sunset flight', plus: true, from: [1, 7, 3], picture: require('../assets/app-icons/small/sunsetflight.png') },
+  { id: 'nightflight', name: 'Night flight', plus: true, from: [1, 7, 3], picture: require('../assets/app-icons/small/nightflight.png') },
+  { id: 'dayflight', name: 'Day flight', plus: true, from: [1, 7, 3], picture: require('../assets/app-icons/small/dayflight.png') },
   { id: 'fuji', name: 'Mount Fuji', plus: true, picture: require('../assets/app-icons/small/fuji.png') },
   { id: 'maldives', name: 'Maldives', plus: true, picture: require('../assets/app-icons/small/maldives.png') },
   { id: 'bali', name: 'Bali', plus: true, picture: require('../assets/app-icons/small/bali.png') },
@@ -38,7 +38,7 @@ export const APP_ICONS: { id: AppIconId; name: string; plus?: boolean; from?: [n
 const native = Platform.OS === 'web' ? null : requireOptionalNativeModule<{ get(): Promise<string>; set(id: string): Promise<boolean> }>('StayOddsAppIcon');
 
 /** the icons this copy of the app really has */
-export const iconsHere = () => APP_ICONS.filter((x) => !x.from || atLeastVersion(...x.from));
+export const iconsHere = (chosen?: AppIconId | null) => APP_ICONS.filter((x) => (!x.from || atLeastVersion(...x.from)) && (!x.until || x.id === chosen || !atLeastVersion(...x.until)));
 
 export const canChangeIcon = !!native;
 export async function currentIcon(): Promise<AppIconId> {

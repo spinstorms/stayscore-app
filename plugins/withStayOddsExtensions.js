@@ -226,7 +226,7 @@ function withStayOddsIosFiles(config) {
       const assetInfo = { info: { author: 'xcode', version: 1 } };
       fs.mkdirSync(path.join(clipAssets, 'AppIcon.appiconset'), { recursive: true });
       fs.writeFileSync(path.join(clipAssets, 'Contents.json'), JSON.stringify(assetInfo, null, 2));
-      const clipIcon = path.join(projectRoot, 'assets', 'images', 'icon.png');
+      const clipIcon = path.join(projectRoot, 'assets', 'images', 'icon-main.png');
       if (fs.existsSync(clipIcon)) {
         fs.copyFileSync(clipIcon, path.join(clipAssets, 'AppIcon.appiconset', 'AppIcon-1024.png'));
       }
@@ -262,7 +262,7 @@ function withStayOddsIosFiles(config) {
         path.join(watchDest, 'Assets.xcassets', 'Contents.json'),
         JSON.stringify({ info: { author: 'xcode', version: 1 } }, null, 2)
       );
-      const mainIcon = path.join(projectRoot, 'assets', 'images', 'icon.png');
+      const mainIcon = path.join(projectRoot, 'assets', 'images', 'icon-main-watch.png'); // plane further in: the watch shows a circle
       if (fs.existsSync(mainIcon)) {
         fs.copyFileSync(mainIcon, path.join(watchIconDir, 'AppIcon-1024.png'));
       }
