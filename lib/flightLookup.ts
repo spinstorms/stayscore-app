@@ -63,7 +63,15 @@ export async function lookupFlightRoute(text?: string | null): Promise<FlightRou
   try {
     const ctl = new AbortController();
     const timer = setTimeout(() => ctl.abort(), 8000);
-    const res = await fetch(`https://api.adsbdb.com/v0/callsign/${flight}`, { signal: ctl.signal });
+    const ask = (path: string) => fetch(`https://api.adsbdb.com/v0/${path}`, { signal: ctl.signal });
+    let res = await ask(`callsign/${flight}`);
+    // short numbers (QF1, EK4) are only known the airline's long way: QFA1, UAE4 (Oliver, 26 Dec 2026: QF1 wasn't found)
+    if (!res.ok) {
+      const code = flight.slice(0, 2);
+      const list = await ask(`airline/${code}`).then((r) => (r.ok ? r.json() : null)).then((r) => (Array.isArray(r?.response) ? (r.response as { iata?: string; icao?: string }[]) : []));
+      const icao = list.find((x) => x.iata === code && x.icao)?.icao;
+      if (icao) res = await ask(`callsign/${icao}${flight.slice(2)}`);
+    }
     clearTimeout(timer);
     if (!res.ok) {
       if (res.status === 404) {

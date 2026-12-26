@@ -2,6 +2,7 @@ import { ScreenEnter } from '../components/Motion';
 import { Stack, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect } from 'react';
+import { startSendingLandings } from '../lib/flightShareBack';
 import { watchFlightLive } from '../lib/liveFlight';
 import { Alert, BackHandler, LogBox, Platform } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -80,6 +81,8 @@ function RootStack() {
   useEffect(() => {
     installNotificationRouting();
   }, []);
+  // a landing time read off the plane's screen goes to the link you shared as soon as there is internet
+  useEffect(() => startSendingLandings(), []);
   // Android: pressing Back on the first screen asks before closing the app (Google Play tester feedback, 8 Dec 2026).
   // Registered here, before the navigator's own handler, so Back still goes back normally everywhere else and the
   // question only appears when there is nowhere left to go back to.

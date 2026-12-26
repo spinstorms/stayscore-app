@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 // @ts-ignore node's test runner needs the .ts extension
-import { bestTime, goodMonths, hotelClimate, runs, sharedMonths } from '../climateMath.ts';
+import { bestTime, goodMonths, hotelClimate, runs, sameWeather, sharedMonths } from '../climateMath.ts';
 
 const samui = { high: [29, 29, 30, 32, 33, 32, 32, 32, 32, 31, 29, 29], rain: [116, 58, 105, 74, 121, 119, 104, 93, 105, 262, 397, 223] };
 
@@ -50,4 +50,15 @@ test('Compare: the months that suit every hotel', () => {
   // opposite seasons, or only one hotel: nothing is said
   assert.equal(sharedMonths([{ good: [0, 1], best: b('weather', [0, 1]) }, { good: [6], best: b('weather', [6]) }]), null);
   assert.equal(sharedMonths([{ good: [1], best: null }]), null);
+});
+
+test('hotels on one island share one weather; far apart, or up a mountain, they keep their own', () => {
+  const a = { lat: 9.57, lng: 100.02, w: samui }, b = { lat: 9.45, lng: 100.06, w: { high: samui.high.map((x) => x + 1), rain: samui.rain.map((x) => x - 10) } };
+  const one = sameWeather([a, b]);
+  assert.equal(one.length, 1);
+  assert.equal(one[0].w!.rain[0], 111);
+  const phuket = { ...b, lat: 7.9, lng: 98.3 }, hill = { ...b, w: { ...samui, high: samui.high.map((x) => x - 6) } };
+  assert.deepEqual(sameWeather([a, phuket, b]).map((g) => g.rows.length), [2, 1]);
+  assert.equal(sameWeather([a, hill]).length, 2);
+  assert.equal(sameWeather([a, { ...b, w: null }]).length, 2);
 });

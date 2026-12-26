@@ -1,0 +1,20 @@
+/** the plane's last heard position, moved on by its own speed (the same sums as assets/flight/page.js on the website) */
+export interface PlaneSeen { lat: number; lng: number; altM: number | null; kmh: number | null; track: number | null; ground: boolean; at: number }
+export interface PlaneNow { lat: number; lng: number; altM: number | null; kmh: number | null; done: number; left: number; part: number }
+type P = { lat: number; lng: number };
+const R = Math.PI / 180;
+
+export function kmBetween(a: P, b: P): number {
+  const s = Math.sin(((b.lat - a.lat) * R) / 2) ** 2 + Math.cos(a.lat * R) * Math.cos(b.lat * R) * Math.sin(((b.lng - a.lng) * R) / 2) ** 2;
+  return 12742 * Math.asin(Math.min(1, Math.sqrt(s)));
+}
+
+/** null when nothing was heard in the last 12 minutes, or the plane is on the ground */
+export function movedOn(p: PlaneSeen | null, from: P, to: P, now: number): PlaneNow | null {
+  if (!p || p.ground || now - p.at > 12 * 60_000) return null;
+  const go = p.kmh && p.track != null ? (p.kmh * Math.max(0, now - p.at)) / 3_600_000 : 0;
+  const lat = p.lat + (go * Math.cos((p.track ?? 0) * R)) / 111.2;
+  const lng = p.lng + (go * Math.sin((p.track ?? 0) * R)) / (111.2 * Math.max(0.1, Math.cos(p.lat * R)));
+  const done = kmBetween(from, { lat, lng }), left = kmBetween({ lat, lng }, to);
+  return { lat, lng, altM: p.altM, kmh: p.kmh, done, left, part: Math.min(0.985, Math.max(0.002, done / Math.max(1, done + left))) };
+}

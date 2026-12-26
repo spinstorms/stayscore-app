@@ -52,6 +52,24 @@ export function sharedMonths(hotels: { good: number[]; best: BestTime | null }[]
   return good.length && good.length < 10 ? { kind: 'weather', months: good } : null;
 }
 
+/** hotels near each other share one weather (Oliver, 26 Dec 2026, three on Koh Samui: "You only need the weather once"):
+ *  within 40 km and never more than 2 degrees apart, so a mountain lodge above a beach keeps its own */
+export function sameWeather<T extends { lat?: number; lng?: number; w: HotelClimate | null }>(rows: T[]): { rows: T[]; w: HotelClimate | null }[] {
+  const out: T[][] = [];
+  const near = (a: T, b: T) => {
+    if (!a.w || !b.w || a.lat == null || b.lat == null || a.lng == null || b.lng == null) return false;
+    const R = Math.PI / 180, x = Math.sin(((b.lat - a.lat) * R) / 2) ** 2 + Math.cos(a.lat * R) * Math.cos(b.lat * R) * Math.sin(((b.lng - a.lng) * R) / 2) ** 2;
+    return 12742 * Math.asin(Math.min(1, Math.sqrt(x))) <= 40 && a.w.high.every((h, m) => Math.abs(h - (b.w as HotelClimate).high[m]) <= 2);
+  };
+  for (const r of rows) {
+    const g = out.find((l) => l.every((x) => near(x, r)));
+    if (g) g.push(r);
+    else out.push([r]);
+  }
+  const mean = (l: number[][]) => l[0].map((_, m) => Math.round(l.reduce((s, x) => s + x[m], 0) / l.length));
+  return out.map((l) => ({ rows: l, w: l.length === 1 ? l[0].w : { high: mean(l.map((r) => (r.w as HotelClimate).high)), rain: mean(l.map((r) => (r.w as HotelClimate).rain)) } }));
+}
+
 /** [4, 5, 10] -> [[4, 5], [10, 10]]; `wrap` joins December to January, for naming them */
 export function runs(months: number[], wrap = false): [number, number][] {
   const out: [number, number][] = [];

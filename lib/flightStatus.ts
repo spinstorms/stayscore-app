@@ -162,6 +162,9 @@ export async function setManualLanding(carrier: string | undefined, date: string
   await AsyncStorage.setItem(MANUAL_KEY, JSON.stringify(m)).catch(() => {});
   manualListeners.forEach((f) => f());
   try {
+    void (require('./flightShareBack') as typeof import('./flightShareBack')).noteLanding(k, m[k]?.land ?? null);
+  } catch {}
+  try {
     (require('./widgetSync') as typeof import('./widgetSync')).resyncWidgetsAndWatch();
     void (require('./widgetSync') as typeof import('./widgetSync')).refreshLiveActivity().catch(() => undefined);
   } catch {}
@@ -170,6 +173,13 @@ export function manualLandingOf(carrier?: string, date?: string): number | null 
   const flight = normaliseFlightNumber(carrier);
   const v = flight && date && manual ? manual[`${flight}|${date}`]?.land : undefined;
   return typeof v === 'number' ? v : null;
+}
+
+/** when that landing time was set, ms */
+export function manualLandingAt(carrier?: string, date?: string): number | null {
+  const flight = normaliseFlightNumber(carrier);
+  const m = flight && date && manual ? manual[`${flight}|${date}`] : undefined;
+  return typeof m?.land === 'number' ? m.at : null;
 }
 
 export function manualDelayOf(carrier?: string, date?: string): number {

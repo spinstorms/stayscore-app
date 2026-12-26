@@ -1,0 +1,10 @@
+The plane's real position, from adsb.lol.
+La posición real del avión, de adsb.lol.|A posição real do avião, de adsb.lol.|La vraie position de l’avion, par adsb.lol.|Die echte Position des Flugzeugs, von adsb.lol.|La posizione reale dell’aereo, da adsb.lol.|موقع الطائرة الفعلي، من adsb.lol.|飛行機の実際の位置（adsb.lol提供）。|Posisi pesawat yang sebenarnya, dari adsb.lol.|موقعیت واقعی هواپیما، از adsb.lol.|飞机的实际位置，来自 adsb.lol。|비행기의 실제 위치, adsb.lol 제공.
+{h} up at {s}
+A {h} de altura y {s}|A {h} de altitude e {s}|À {h} d’altitude et {s}|In {h} Höhe mit {s}|A {h} di quota e {s}|على ارتفاع {h} بسرعة {s}|高度{h}、時速{s}|Di ketinggian {h}, {s}|در ارتفاع {h} با سرعت {s}|高度 {h}，速度 {s}|고도 {h}, 속도 {s}
+See this flight on
+Ver este vuelo en|Ver este voo no|Voir ce vol sur|Diesen Flug ansehen bei|Vedi questo volo su|شاهد هذه الرحلة على|このフライトを見る：|Lihat penerbangan ini di|دیدن این پرواز در|查看此航班：|이 항공편 보기:
+{n} flown
+{n} recorridos|{n} voados|{n} parcourus|{n} geflogen|{n} percorsi|قُطع {n}|{n} 飛行済み|{n} ditempuh|{n} طی شده|已飞 {n}|{n} 비행함
+{n} to go
+Faltan {n}|Faltam {n}|Encore {n}|Noch {n}|Mancano {n}|بقي {n}|残り {n}|{n} lagi|{n} مانده|还剩 {n}|{n} 남음

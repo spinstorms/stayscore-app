@@ -15,7 +15,7 @@ type P = { lat: number; lng: number };
  * the actual globe), with the route in thin pale white and the part already flown in the status colour. You can drag,
  * zoom and spin it (Oliver 14 Dec: keep it interactive); the trip planner opens from its own chip.
  */
-export default function FlightCardMap({ from, to, width, height, progress, color, box, open, fly, north = 0, flyLift = 0, flyZoomMin = 0, codes, dark = true, bleed }: { /** iOS, open card: how far the screen runs past this map on each side (x, y); the map is drawn that much larger, round the same middle, so a zoomed-in globe is never cut off where the moved map ends */ bleed?: { x: number; y: number }; from: P; to: P; width: number; height: number; progress: number | null; color: string; /** where on the map the route should sit (the full-screen map behind the Flights screen): x, y, w, h in points */ box?: { x: number; y: number; w: number; h: number }; /** false: the whole globe with the route on it (no card open) */ open?: boolean; /** bump to fly the camera along the route */ fly?: number; /** degrees to look further north when the whole globe shows (Apple tilts a short, wide map's globe south) */ north?: number; /** while flying, show each point this many points above the map's middle (the card covers the lower part) */ flyLift?: number; /** zoom in at least this far while flying */ flyZoomMin?: number; /** the two airports' codes, shown on the trip planner's navy tags */ codes?: [string, string]; /** Android: the map follows the app's light or dark */ dark?: boolean }) {
+export default function FlightCardMap({ from, to, width, height, progress, color, box, open, fly, north = 0, flyLift = 0, flyZoomMin = 0, codes, dark = true, bleed, plane }: { /** where the plane really is (lib/planePosition.ts), with its flight number */ plane?: (P & { name: string }) | null; /** iOS, open card: how far the screen runs past this map on each side (x, y); the map is drawn that much larger, round the same middle, so a zoomed-in globe is never cut off where the moved map ends */ bleed?: { x: number; y: number }; from: P; to: P; width: number; height: number; progress: number | null; color: string; /** where on the map the route should sit (the full-screen map behind the Flights screen): x, y, w, h in points */ box?: { x: number; y: number; w: number; h: number }; /** false: the whole globe with the route on it (no card open) */ open?: boolean; /** bump to fly the camera along the route */ fly?: number; /** degrees to look further north when the whole globe shows (Apple tilts a short, wide map's globe south) */ north?: number; /** while flying, show each point this many points above the map's middle (the card covers the lower part) */ flyLift?: number; /** zoom in at least this far while flying */ flyZoomMin?: number; /** the two airports' codes, shown on the trip planner's navy tags */ codes?: [string, string]; /** Android: the map follows the app's light or dark */ dark?: boolean }) {
   const isOpen = open !== false;
   const appleRef = useRef<any>(null);
   const googleRef = useRef<any>(null);
@@ -128,8 +128,11 @@ export default function FlightCardMap({ from, to, width, height, progress, color
   }, [fly]);
   // the airports as the trip planner draws them: a navy tag with a plane and the code (Oliver 14 Dec: the white circles
   // looked odd, make it consistent with the planner)
-  const tags = ends.map((p, i) => ({ id: `fc:ap:${i}`, p, text: codes?.[i] ? `✈ ${codes[i]}` : '✈' }));
-  const tagItems = useMemo(() => tags.map((t) => ({ id: t.id, name: '', pill: { text: t.text, bg: '#0B3B5C' } })),
+  const tags = [
+    ...ends.map((p, i) => ({ id: `fc:ap:${i}`, p, text: codes?.[i] ? `✈ ${codes[i]}` : '✈', bg: '#0B3B5C' })),
+    ...(plane ? [{ id: 'fc:plane', p: { lat: plane.lat, lng: plane.lng }, text: `✈ ${plane.name}`, bg: '#E8501A' }] : []),
+  ];
+  const tagItems = useMemo(() => tags.map((t) => ({ id: t.id, name: '', pill: { text: t.text, bg: t.bg } })),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [tags.map((t) => t.text).join('|')]);
   const { icons: tagIcons, factory: tagFactory } = useLogoPinIcons(tagItems, Platform.OS !== 'ios');
@@ -164,7 +167,7 @@ export default function FlightCardMap({ from, to, width, height, progress, color
           // (without a markers list Apple's map drew no annotations at all: the airport tags never showed either)
           markers={[]}
           // (no title: Apple's map wrote the country's name a second time under the flag)
-          annotations={[...flagMarks.map((f) => ({ ...f, title: undefined })), ...tags.map((t) => ({ id: t.id, coordinates: { latitude: t.p.lat, longitude: t.p.lng }, text: t.text, backgroundColor: '#0B3B5C', textColor: '#FFFFFF', anchor: { x: 0.5, y: 0.5 } }))] as never}
+          annotations={[...flagMarks.map((f) => ({ ...f, title: undefined })), ...tags.map((t) => ({ id: t.id, coordinates: { latitude: t.p.lat, longitude: t.p.lng }, text: t.text, backgroundColor: t.bg, textColor: '#FFFFFF', anchor: { x: 0.5, y: 0.5 } }))] as never}
           polylines={lines.map((l) => ({ ...l, contourStyle: 'GEODESIC' as never }))}
           properties={{ mapType: 'HYBRID', elevation: 'REALISTIC', pointsOfInterest: { including: [] } } as never}
           uiSettings={{ compassEnabled: false, scaleBarEnabled: false, myLocationButtonEnabled: false, togglePitchEnabled: false } as never}

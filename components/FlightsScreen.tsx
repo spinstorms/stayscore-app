@@ -4,7 +4,7 @@ import { Image as ExpoImage, useImage } from 'expo-image';
 import { router, Stack } from 'expo-router';
 import { DelayChips } from './trips/NextUpBlock';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Animated, BackHandler, Easing, Image, Keyboard, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text as RawText, TextInput, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Alert, Animated, BackHandler, Easing, Image, Keyboard, Linking, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text as RawText, TextInput, useWindowDimensions, View } from 'react-native';
 import { Modal } from './SheetModal';
 import { addFamilyFlight, loadFamilyFlights, parseFlightDate, removeFamilyFlight } from '../lib/familyFlights';
 import { addFlightToTrip, lookupMyFlight, matchTrip, removeFlightFromTrips, type TripMatch } from '../lib/flightTrips';
@@ -54,6 +54,9 @@ import { FlightHistorySheet } from './flights/FlightHistorySheet';
 import { addPastFlights, loadPastFlights, onPastFlights, removePastFlight } from '../lib/pastFlights';
 import PassportGlobe from './PassportGlobe';
 import FlightCardMap from './FlightCardMap';
+import { usePlanePosition } from '../lib/planePosition';
+import type { PlaneNow } from '../lib/planeMath';
+import { usesMiles } from '../lib/units';
 import { openTripWeather, type WxStopInput } from '../lib/weatherDetail';
 import { journeyWeatherStops, weatherInputs } from './trips/TripWeatherCard';
 import { tripStartDate, tripStopDates } from '../lib/packing';
@@ -653,9 +656,11 @@ function HeroCard({ f, width, mapH, now, noActions, noMap, flat, onClose, closeG
   const delay = old ? Math.max(0, f.lateMin ?? 0) : delayOf(live);
   const cancelled = live?.flightStatus === 'cancelled';
   const color = flightStatusColor(delay, cancelled);
-  const progress = stage === 'air' ? Math.min(1, (now - dep) / (arr - dep)) : stage === 'landed' || stage === 'past' ? 1 : null;
   const from = airportByCode(f.leg.fromCode);
   const to = airportByCode(f.leg.toCode);
+  // where the plane really is, when the free network hears it; else its place goes by the times
+  const pos = usePlanePosition(f.leg.carrier, from, to, stage === 'air' && !f.demo, now);
+  const progress = stage === 'air' ? pos?.part ?? Math.min(1, (now - dep) / (arr - dep)) : stage === 'landed' || stage === 'past' ? 1 : null;
   // save the satellite strip along the route on Wi-Fi in the two days before take-off, for the offline flight map
   // and in the air too, on plane Wi-Fi
   const soon = (stage === 'upcoming' || stage === 'boarding' || stage === 'air') && dep - now < 48 * 3600000;
@@ -763,6 +768,8 @@ function HeroCard({ f, width, mapH, now, noActions, noMap, flat, onClose, closeG
         </View>
 
         {/* the route as a line, the plane along it in the air (no extra map: the trip planner has one) */}
+        {pos ? <PlaneNowLine pos={pos} /> : null}
+        {!old && !f.demo && !cancelled && f.leg.carrier && dep - now < 24 * 3600000 && now - arr < 6 * 3600000 ? <OtherTrackers carrier={f.leg.carrier} /> : null}
 
         <LegRow
           code={f.leg.fromCode || ''}
@@ -836,6 +843,43 @@ function HeroCard({ f, width, mapH, now, noActions, noMap, flat, onClose, closeG
         {f.demo ? <Text style={[s.small, { marginTop: 10 }]}>Example flight from the example trip. Add your own flights in Trips.</Text> : null}
       </View>
     </View>
+  );
+}
+
+/** the plane's real place in one line, with where it comes from (adsb.lol asks to be named) */
+function PlaneNowLine({ pos }: { pos: PlaneNow }) {
+  const { s, p } = useFS();
+  const mi = usesMiles();
+  const n = (v: number, step: number) => (Math.round(v / step) * step).toLocaleString('en-GB');
+  const far = (km: number) => (mi ? `${n(km / 1.609344, 1)} mi` : `${n(km, 1)} km`);
+  return (
+    <View style={{ marginTop: 14 }} accessible>
+      <View style={{ height: 6, borderRadius: 3, backgroundColor: p.LINE, overflow: 'hidden' }}>
+        <View style={{ width: `${pos.part * 100}%`, height: 6, borderRadius: 3, backgroundColor: '#E8501A' }} />
+      </View>
+      <View style={[s.rowBetween, { marginTop: 8, gap: 12 }]}>
+        <Text style={{ fontSize: 16, fontWeight: '800', color: p.INK }}>{t('{n} flown', { n: far(pos.done) })}</Text>
+        <Text style={{ fontSize: 16, fontWeight: '800', color: p.INK }}>{t('{n} to go', { n: far(pos.left) })}</Text>
+      </View>
+      <Text style={[s.small, { marginTop: 3 }]}>
+        {t('The plane\'s real position, from adsb.lol.')}
+        {pos.altM && pos.kmh ? ` ${t('{h} up at {s}', { h: mi ? `${n(pos.altM * 3.28084, 100)} ft` : `${n(pos.altM, 100)} m`, s: mi ? `${n(pos.kmh / 1.609344, 10)} mph` : `${n(pos.kmh, 10)} km/h` })}.` : ''}
+      </Text>
+    </View>
+  );
+}
+/** the same flight on the two big trackers: their own pages, opened by you, never read by the app */
+function OtherTrackers({ carrier }: { carrier: string }) {
+  const { s, p } = useFS();
+  const f = carrier.toUpperCase().replace(/\s+/g, '').replace(/^([A-Z0-9]{2})0+(?=\d)/, '$1');
+  if (!/^[A-Z0-9]{2}\d{1,4}[A-Z]?$/.test(f)) return null;
+  const link = (name: string, url: string) => (
+    <Text accessibilityRole="link" onPress={() => { lightImpact(); void Linking.openURL(url).catch(() => undefined); }} style={{ fontWeight: '800', color: p.INK, textDecorationLine: 'underline' }}>{name}</Text>
+  );
+  return (
+    <Text style={[s.small, { marginTop: 10, lineHeight: 22 }]}>
+      {t('See this flight on')} {link('Flightradar24', `https://www.flightradar24.com/data/flights/${f.toLowerCase()}`)} · {link('FlightAware', `https://www.flightaware.com/live/flight/${f}`)}
+    </Text>
   );
 }
 
@@ -2717,7 +2761,8 @@ export default function FlightsScreen({ openHotels, openCarrier, openDate, openT
   const heroB = hero ? airportByCode(hero.leg.toCode) : null;
   const heroLive = hero ? cachedLiveFlight(hero.leg.carrier, hero.leg.date) : null;
   const heroStage = hero ? stageOf(hero, now, heroLive) : 'upcoming';
-  const heroProgress = hero && heroStage === 'air' ? Math.min(1, (now - hero.dep) / (hero.arr - hero.dep)) : heroStage === 'landed' || heroStage === 'past' ? 1 : null;
+  const heroPos = usePlanePosition(hero?.leg.carrier, heroA, heroB, heroStage === 'air' && !hero?.demo, now);
+  const heroProgress = hero && heroStage === 'air' ? heroPos?.part ?? Math.min(1, (now - hero.dep) / (hero.arr - hero.dep)) : heroStage === 'landed' || heroStage === 'past' ? 1 : null;
   const heroColor = flightStatusColor(delayOf(heroLive), heroLive?.flightStatus === 'cancelled');
   const panelX = rail.left + pad;
   const rightX = panelX + leftW + pad;
@@ -2730,7 +2775,7 @@ export default function FlightsScreen({ openHotels, openCarrier, openDate, openT
     tab === 'passport' ? (
       <PassportGlobe flights={yearList} dark={p.dark} edge covered={covered} beside={!IOS && wide ? rightX : 0} />
     ) : hero && heroA && heroB && !WEB ? (
-      <FlightCardMap from={heroA} to={heroB} codes={hero ? [hero.leg.fromCode || '', hero.leg.toCode || ''] : undefined} dark={!!p.dark} width={winW} height={mapH} progress={heroProgress} color={heroColor} box={box} open={wide ? (IOS ? cardOpen : true) : false} fly={fly} north={north} flyLift={wide ? 0 : flyLift} flyZoomMin={wide ? 0 : 3.6} bleed={bleed} />
+      <FlightCardMap from={heroA} to={heroB} codes={hero ? [hero.leg.fromCode || '', hero.leg.toCode || ''] : undefined} dark={!!p.dark} width={winW} height={mapH} progress={heroProgress} plane={heroPos ? { lat: heroPos.lat, lng: heroPos.lng, name: (hero?.leg.carrier || '').toUpperCase() } : null} color={heroColor} box={box} open={wide ? (IOS ? cardOpen : true) : false} fly={fly} north={north} flyLift={wide ? 0 : flyLift} flyZoomMin={wide ? 0 : 3.6} bleed={bleed} />
     ) : !hero && !WEB && mine.length ? (
       // no flight to show yet (an empty Family tab): your own globe, never a black screen
       <PassportGlobe flights={mine} dark={p.dark} edge covered={covered} beside={!IOS && wide ? rightX : 0} />
@@ -3037,7 +3082,7 @@ export default function FlightsScreen({ openHotels, openCarrier, openDate, openT
                 // phones: the map runs edge to edge across the screen and the card is drawn over its lower edge
                 <View style={{ marginTop: 16, marginHorizontal: -(rail.left + pad) }}>
                   <View style={{ height: Math.round(winW * 0.78), overflow: 'hidden' }}>
-                    <FlightCardMap from={heroA} to={heroB} codes={hero ? [hero.leg.fromCode || '', hero.leg.toCode || ''] : undefined} width={winW} height={Math.round(winW * 0.78)} progress={heroProgress} color={heroColor} box={{ x: 20, y: 16, w: winW - 40, h: Math.round(winW * 0.78) - 70 }} />
+                    <FlightCardMap from={heroA} to={heroB} codes={hero ? [hero.leg.fromCode || '', hero.leg.toCode || ''] : undefined} width={winW} height={Math.round(winW * 0.78)} progress={heroProgress} plane={heroPos ? { lat: heroPos.lat, lng: heroPos.lng, name: (hero?.leg.carrier || '').toUpperCase() } : null} color={heroColor} box={{ x: 20, y: 16, w: winW - 40, h: Math.round(winW * 0.78) - 70 }} />
                   </View>
                   <View style={{ marginTop: -44, paddingHorizontal: rail.left + pad }}>
                     <HeroCard key={hero.key} f={hero} onRemoved={load} onShare={() => { lightImpact(); setSharing(true); }} width={rightW} now={now} noMap />

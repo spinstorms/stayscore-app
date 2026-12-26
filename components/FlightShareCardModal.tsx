@@ -16,7 +16,8 @@ import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import type { LiveFlight, LiveLegTimes } from '../lib/flightStatus';
 import { beforeDelay, flightLink } from '../lib/flightLink';
 import { liveFlightAllowed, useFlightPlus } from '../lib/flightPlus';
-import { flightPlusKey } from '../lib/flightStatus';
+import { flightPlusKey, manualLandingAt, manualLandingOf } from '../lib/flightStatus';
+import { shareCode } from '../lib/flightShareBack';
 import { FlightPlusCard } from './flights/FlightPlusCard';
 import { lightImpact } from '../lib/haptics';
 import { computeStayOdds } from '../lib/scoring';
@@ -95,9 +96,17 @@ export function flightShareText(info: FlightShareInfo, noLink = false): string {
   const gate = live?.depart.gate ? `, gate ${live.depart.gate}` : '';
   const late = lt.delayMin ? ` (${lt.delayMin} min late)` : '';
   // our own page for this flight, like Flighty's (Oliver 25 Dec): live times, the map and when it lands in your time
-  const link = !noLink && lt.depart && lt.arrive
-    ? flightLink({ flight: info.carrier, from: info.fromCode, to: info.toCode, dep: beforeDelay(lt.depart.getTime(), lt.departLocal, lt.departWas), arr: beforeDelay(lt.arrive.getTime(), lt.arriveLocal, lt.arriveWas), hotel: info.stayHotel?.id })
-    : null;
+  let link: string | null = null;
+  if (!noLink && lt.depart && lt.arrive) {
+    const arr0 = beforeDelay(lt.arrive.getTime(), lt.arriveLocal, lt.arriveWas);
+    const mine = manualLandingOf(info.carrier, info.date);
+    const planeKey = flightPlusKey(info.carrier, info.date);
+    link = flightLink({
+      flight: info.carrier, from: info.fromCode, to: info.toCode, dep: beforeDelay(lt.depart.getTime(), lt.departLocal, lt.departWas), arr: arr0, hotel: info.stayHotel?.id,
+      code: planeKey ? shareCode(planeKey, arr0, mine) : undefined,
+      ...(mine != null ? { land: arr0 + mine * 60_000, landAt: manualLandingAt(info.carrier, info.date) ?? undefined } : null),
+    });
+  }
   const lines = [
     `✈️ ${code ? `${code} ` : ''}${from} → ${to}${when ? `, ${when}` : ''}`,
     lt.cancelled ? 'This flight is cancelled.' : dep ? `Leaves ${dep}${late}${term}${gate}.` : '',

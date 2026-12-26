@@ -26,3 +26,14 @@ test('a delayed time goes back to the timetable, over midnight too', () => {
   assert.equal(beforeDelay(dep + 180 * 60000, '00:33 +1d', '21:33'), dep);
   assert.equal(beforeDelay(dep, '21:33', undefined), dep);
 });
+
+test('the link carries its own code, and a landing time read on the plane', () => {
+  const x = { flight: 'TG917', from: 'LHR', to: 'BKK', dep, arr };
+  const u = flightLink({ ...x, code: 'abc123def456', land: arr + 12 * 60000, landAt: dep + 3600000 })!;
+  const p = parts(u);
+  assert.equal(p.k, 'abc123def456');
+  assert.equal(parseInt(p.l, 36) * 60000, arr + 12 * 60000);
+  assert.equal(parseInt(p.m, 36) * 60000, dep + 3600000);
+  assert.deepEqual(readFlightLink(p), x);
+  assert.ok(!flightLink({ ...x, code: 'no', land: arr })!.match(/[?&][klm]=/));
+});
