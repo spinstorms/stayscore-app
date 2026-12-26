@@ -85,6 +85,7 @@ const COLLECTIONS_KEYS = ['stayodds_trip_collections_v1', 'stayodds_trip_collect
  * "Why is the flight card in dark mode when the rest of the app is in light mode?") */
 const IOS = process.env.EXPO_OS === 'ios';
 const WEB = process.env.EXPO_OS === 'web';
+const PAD = Platform.OS === 'ios' && Platform.isPad;
 
 type Pal = { BG: string; CARD: string; LINE: string; INK: string; SUB: string; SAND: string; TILE: string; CORAL: string; DOT: string; dark: boolean };
 const LIGHT: Pal = { BG: '#FFFFFF', CARD: '#FFFFFF', LINE: '#ECE0D3', INK: '#1B1A17', SUB: '#6B6157', SAND: '#C2410C', TILE: '#F6EFE6', CORAL: '#E8501A', DOT: 'rgba(27,26,23,0.22)', dark: false };
@@ -635,7 +636,7 @@ function RouteMap({ f, width, height, progress, color, duration }: { f: FlightIt
   );
 }
 
-function HeroCard({ f, width, mapH, now, noActions, noMap, flat, onClose, closeGap = 0, onRemoved }: { f: FlightItem; /** a family flight was removed */ onRemoved?: () => void; /** room kept at the top right for an X drawn outside the card */ closeGap?: number; width: number; mapH?: number; now: number; noActions?: boolean; /** the card's own close button (Oliver 14 Dec: the X belongs to the card, not the globe) */ onClose?: () => void; /** the map is drawn behind the card, across the screen */ noMap?: boolean; /** inside a panel that already has the corners and edge */ flat?: boolean }) {
+function HeroCard({ f, width, mapH, now, noActions, noMap, flat, onClose, closeGap = 0, onRemoved, onShare }: { /** where the card has no Share of its own floating over it */ onShare?: () => void; f: FlightItem; /** a family flight was removed */ onRemoved?: () => void; /** room kept at the top right for an X drawn outside the card */ closeGap?: number; width: number; mapH?: number; now: number; noActions?: boolean; /** the card's own close button (Oliver 14 Dec: the X belongs to the card, not the globe) */ onClose?: () => void; /** the map is drawn behind the card, across the screen */ noMap?: boolean; /** inside a panel that already has the corners and edge */ flat?: boolean }) {
   const { s, p } = useFS();
   const live = useLiveFlight(f.leg.carrier, f.leg.date, f.lt.depart, f.lt.arrive);
   const lt = applyLiveTimes(f.lt, live);
@@ -750,7 +751,11 @@ function HeroCard({ f, width, mapH, now, noActions, noMap, flat, onClose, closeG
         {/* Apple's own Add to Apple Wallet button, with the planner's note: flight details for the Lock Screen, never a
             boarding pass. Right under the status so it's seen without scrolling (Oliver 14 Dec: "higher up") */}
         {/* Wallet is on the card, with its name; its place on the rail went to Share (Oliver 26 Dec 2026) */}
-        {noActions || old || !canWallet ? null : <FlightWalletButton leg={f.leg} style={{ marginTop: 12, marginBottom: 2 }} />}
+        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
+          {noActions || old || !canWallet ? null : <FlightWalletButton leg={f.leg} style={{ marginTop: 12, marginBottom: 2, flex: 1 }} />}
+          {/* phones: beside Wallet, in view as the card opens and covering nothing. The iPad's floats at the card's foot */}
+          {onShare ? <ShareFlightButton small onPress={onShare} style={{ marginTop: 12 }} /> : null}
+        </View>
 
         {/* the route as a line, the plane along it in the air (no extra map: the trip planner has one) */}
 
@@ -877,6 +882,23 @@ function RailRound({ icon, color, label, onPress, children }: { icon?: keyof typ
 }
 
 /** a round control in the Flights rail */
+/** Share, with its word, right by the flight (Oliver, 26 Dec 2026: "it's not clear that you can share the actual flight tracking") */
+function ShareFlightButton({ onPress, style, small }: { onPress: () => void; style?: object; small?: boolean }) {
+  return (
+    <PressableBounce
+      scaleTo={0.95}
+      wrapStyle={style as never}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={t('Share this flight with friends and family')}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: small ? 7 : 9, height: small ? 44 : 54, borderRadius: 27, paddingHorizontal: small ? 17 : 22, backgroundColor: '#E8501A', shadowColor: '#000', shadowOpacity: 0.24, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 6 }}
+    >
+      <Ionicons name={Platform.OS === 'ios' ? 'share-outline' : 'share-social'} size={small ? 20 : 23} color="#FFFFFF" />
+      <Text style={{ color: '#FFFFFF', fontSize: small ? 17 : 18, fontWeight: '800' }}>{t('Share')}</Text>
+    </PressableBounce>
+  );
+}
+
 /** the trip planner's Android map button: a 46 point round dark pill with a coloured icon (TripsBuilderScreen top row) */
 // text: a short word beside the icon (Oliver 22 Dec: the round Trip, Weather and Wallet buttons were unclear on Android)
 function Pill({ icon, color, label, text, onPress, disabled }: { icon: keyof typeof Ionicons.glyphMap; color: string; label: string; text?: string; onPress: () => void; disabled?: boolean }) {
@@ -2876,10 +2898,13 @@ export default function FlightsScreen({ openHotels, openCarrier, openDate, openT
                 of space ... a blank space which could be used"); the folded Duo keeps its X in the rail */}
             <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets ref={cardScroll} scrollEnabled={!wide || wideUp} showsVerticalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e) => (cardAtTop.current = e.nativeEvent.contentOffset.y <= 2)}>
               <View {...(wide ? widePan : sheetPan).panHandlers}>
-                <HeroCard key={hero.key} f={hero} onRemoved={load} width={cardW - gutter} now={now} noMap flat onClose={duoRail ? undefined : () => showCard(false)} closeGap={0} />
-                {wide ? null : <View style={{ height: 16 }} />}
+                <HeroCard key={hero.key} f={hero} onRemoved={load} width={cardW - gutter} now={now} noMap flat onShare={duoRail || PAD ? undefined : shareFlight} onClose={duoRail ? undefined : () => showCard(false)} closeGap={0} />
+                {/* room for the Share button that floats over the card's foot */}
+                <View style={{ height: PAD ? 70 : 16 }} />
               </View>
             </ScrollView>
+            {/* always in view, like the flight itself. The folded Duo has Share in the rail right beside the card */}
+            {PAD ? <ShareFlightButton onPress={shareFlight} style={{ position: 'absolute', right: 18, bottom: 18 }} /> : null}
           </Animated.View>
         )}
         {/* the same rail as the trip planner (Oliver 14 Dec: "make it look the same as the trip planner"): the
@@ -2915,7 +2940,8 @@ export default function FlightsScreen({ openHotels, openCarrier, openDate, openT
                 and the X lives on the card itself (Oliver 14 Dec) */}
             {!hero?.tripId ? null : <Stack.Toolbar.Button {...railBtn} iconRenderingMode="template" icon="suitcase" accessibilityLabel={t('Open this trip in the trip planner')} onPress={openPlanner} />}
             <Stack.Toolbar.Button {...railBtn} iconRenderingMode="template" icon="cloud.sun" accessibilityLabel={t('Weather for this trip')} onPress={openWeather} />
-            <Stack.Toolbar.Button {...railBtn} iconRenderingMode="template" icon="square.and.arrow.up" accessibilityLabel={t('Share this flight with friends and family')} onPress={shareFlight} />
+            {/* with the flight's card open, Share is on the card */}
+            {cardOpen ? null : <Stack.Toolbar.Button {...railBtn} iconRenderingMode="template" icon="square.and.arrow.up" accessibilityLabel={t('Share this flight with friends and family')} onPress={shareFlight} />}
           </Stack.Toolbar>
         ) : (
           // Android: the same buttons as the iPhone's rail, folded or open (Oliver 14 Dec: parity)
@@ -2927,7 +2953,7 @@ export default function FlightsScreen({ openHotels, openCarrier, openDate, openT
           <View style={{ position: 'absolute', flexDirection: 'row', gap: 8, alignItems: 'center', top: insets.top + 12, right: 12 + insets.right }}>
             {!hero?.tripId ? null : <Pill icon="briefcase" color="#FF8B5E" label="Open this trip in the trip planner" text="Trip" disabled={!hero} onPress={openPlanner} />}
             <Pill icon="partly-sunny" color="#F2A33A" label="Weather for this trip" text="Weather" disabled={!hero} onPress={openWeather} />
-            <Pill icon="share-social" color="#FFFFFF" label="Share this flight with friends and family" text="Share" onPress={shareFlight} />
+            {cardOpen ? null : <Pill icon="share-social" color="#FFFFFF" label="Share this flight with friends and family" text="Share" onPress={shareFlight} />}
           </View>
         )}
       </View>
@@ -2961,7 +2987,7 @@ export default function FlightsScreen({ openHotels, openCarrier, openDate, openT
         {/* not drawn on Passport: an empty column here sat over the globe and took every touch (Oliver 14 Dec) */}
         {tab === 'passport' ? null : (
         <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets style={{ width: rightW, flexGrow: 0 }} contentContainerStyle={{ paddingTop: sideBar ? 150 : top + 12, paddingBottom: insets.bottom + 24 }} showsVerticalScrollIndicator={false}>
-          {hero ? <HeroCard key={hero.key} f={hero} onRemoved={load} width={rightW} mapH={Math.max(260, Math.round(winH * 0.46))} now={now} /> : null}
+          {hero ? <HeroCard key={hero.key} f={hero} onRemoved={load} onShare={() => { lightImpact(); setSharing(true); }} width={rightW} mapH={Math.max(260, Math.round(winH * 0.46))} now={now} /> : null}
         </ScrollView>
         )}
       </View>
@@ -2981,7 +3007,7 @@ export default function FlightsScreen({ openHotels, openCarrier, openDate, openT
             {hero ? (
               WEB || !heroA || !heroB ? (
                 <View style={{ marginTop: 16 }}>
-                  <HeroCard key={hero.key} f={hero} onRemoved={load} width={rightW} mapH={Math.round(rightW * 0.55)} now={now} />
+                  <HeroCard key={hero.key} f={hero} onRemoved={load} onShare={() => { lightImpact(); setSharing(true); }} width={rightW} mapH={Math.round(rightW * 0.55)} now={now} />
                 </View>
               ) : (
                 // phones: the map runs edge to edge across the screen and the card is drawn over its lower edge
@@ -2990,7 +3016,7 @@ export default function FlightsScreen({ openHotels, openCarrier, openDate, openT
                     <FlightCardMap from={heroA} to={heroB} codes={hero ? [hero.leg.fromCode || '', hero.leg.toCode || ''] : undefined} width={winW} height={Math.round(winW * 0.78)} progress={heroProgress} color={heroColor} box={{ x: 20, y: 16, w: winW - 40, h: Math.round(winW * 0.78) - 70 }} />
                   </View>
                   <View style={{ marginTop: -44, paddingHorizontal: rail.left + pad }}>
-                    <HeroCard key={hero.key} f={hero} onRemoved={load} width={rightW} now={now} noMap />
+                    <HeroCard key={hero.key} f={hero} onRemoved={load} onShare={() => { lightImpact(); setSharing(true); }} width={rightW} now={now} noMap />
                   </View>
                 </View>
               )

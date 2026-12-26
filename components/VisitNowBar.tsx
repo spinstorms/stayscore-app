@@ -19,7 +19,9 @@ type Dates = { checkin: string; checkout: string; total?: string } | null;
 export function VisitNowBar({ hotelId, dates, isDark, ink, sub, orange, onWhy, onPrices, card, fallback }: { hotelId: string; dates: Dates; isDark: boolean; ink: string; sub: string; orange: string; onWhy: () => void; onPrices: () => void; /** a box of its own, where there is no bar around it */ card?: { backgroundColor: string; borderColor: string }; fallback: React.ReactElement }) {
   const y = useHotelYear(hotelId);
   const money = useGuideMoney();
-  const { fontScale } = useWindowDimensions();
+  const { fontScale, width, height } = useWindowDimensions();
+  // an iPad or an open foldable: phone-sized words were lost along the bottom (Oliver, 26 Dec 2026: "really, really small")
+  const big = !card && Math.min(width, height) >= 600;
   // the narrow box and large text get two lines; shrinking made the words tiny there
   const wrap = !!card || fontScale > 1.15;
   const stay = y && dates ? stayPrice(y, dates.checkin, dates.checkout) : null;
@@ -41,16 +43,16 @@ export function VisitNowBar({ hotelId, dates, isDark, ink, sub, orange, onWhy, o
   const price = dates?.total ? t('{0} total', { 0: dates.total }) : t('~{0} a night', { 0: money(gbp) });
   const row = (
     <>
-      <Pressable onPress={onWhy} accessibilityRole="button" accessibilityLabel={`${head}. ${line}`} style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <Ionicons name={is === 'low' ? 'checkmark-circle' : is === 'high' ? 'trending-up' : 'calendar-outline'} size={26} color={is === 'usual' ? sub : tone.text[is]} />
+      <Pressable onPress={onWhy} accessibilityRole="button" accessibilityLabel={`${head}. ${line}`} style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: big ? 16 : 10 }}>
+        <Ionicons name={is === 'low' ? 'checkmark-circle' : is === 'high' ? 'trending-up' : 'calendar-outline'} size={big ? 40 : 26} color={is === 'usual' ? sub : tone.text[is]} />
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={{ fontSize: 17, fontWeight: '800', letterSpacing: -0.2, color: is === 'usual' ? ink : tone.text[is] }} numberOfLines={wrap ? 2 : 1} adjustsFontSizeToFit={!wrap} minimumFontScale={0.8}>{head}</Text>
-          <Text style={{ fontSize: 13, fontWeight: '500', color: sub, marginTop: 1 }} numberOfLines={wrap ? 4 : 2}>{line}</Text>
+          <Text style={{ fontSize: big ? 25 : 17, fontWeight: '800', letterSpacing: big ? -0.5 : -0.2, color: is === 'usual' ? ink : tone.text[is] }} numberOfLines={wrap ? 2 : 1} adjustsFontSizeToFit={!wrap} minimumFontScale={0.8}>{head}</Text>
+          <Text style={{ fontSize: big ? 18 : 13, fontWeight: '500', color: sub, marginTop: big ? 3 : 1 }} numberOfLines={wrap ? 4 : 2}>{line}</Text>
         </View>
       </Pressable>
-      <PressableBounce scaleTo={0.94} wrapStyle={{ flexShrink: 0 }} style={[st.box, { backgroundColor: orange }]} onPress={onPrices} accessibilityRole="button" accessibilityLabel={`${price}. ${t('See prices')}`}>
-        <Text style={st.price}>{price}</Text>
-        <Text style={st.see}>{t('See prices')}</Text>
+      <PressableBounce scaleTo={0.94} wrapStyle={{ flexShrink: 0 }} style={[st.box, big && st.boxBig, { backgroundColor: orange }]} onPress={onPrices} accessibilityRole="button" accessibilityLabel={`${price}. ${t('See prices')}`}>
+        <Text style={[st.price, big && { fontSize: 23 }]}>{price}</Text>
+        <Text style={[st.see, big && { fontSize: 16.5, marginTop: 2 }]}>{t('See prices')}</Text>
       </PressableBounce>
     </>
   );
@@ -60,6 +62,7 @@ export function VisitNowBar({ hotelId, dates, isDark, ink, sub, orange, onWhy, o
 const st = StyleSheet.create({
   card: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: 20, paddingVertical: 10, paddingLeft: 14, paddingRight: 10 },
   box: { borderRadius: 18, paddingHorizontal: 14, paddingVertical: 8, alignItems: 'center' },
+  boxBig: { borderRadius: 24, paddingHorizontal: 28, paddingVertical: 13 },
   price: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
   see: { color: '#FFFFFF', fontSize: 12.5, fontWeight: '700', marginTop: 1 },
 });

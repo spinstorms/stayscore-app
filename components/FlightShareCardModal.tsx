@@ -3,7 +3,7 @@ import React, { useRef, useState } from 'react';
 import { ActivityIndicator, Image, type ImageSourcePropType, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Modal } from './SheetModal';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import ViewShot from 'react-native-view-shot';
+import type ViewShot from 'react-native-view-shot';
 import { Text } from '../lib/TText';
 import { airlineCode } from '../lib/aircraft';
 import { airportByCode } from '../lib/airports';
@@ -20,6 +20,8 @@ import { shareImageFile } from '../lib/shareImage';
 import type { Hotel } from '../lib/types';
 import { useSheetTop } from '../lib/useSheetTop';
 import { BrandPlate } from './BrandPlate';
+import { FullSizeShot } from './FullSizeShot';
+import { RouteSky, routeMiles, routeSkyReady } from './flights/RouteSky';
 import { cardSize } from './ShareCardV2';
 import { t } from '../lib/i18n';
 
@@ -118,21 +120,14 @@ function destinationPhoto(info: FlightShareInfo): ImageSourcePropType | undefine
 
 /** Dark wash over a photo, stronger at the edges so white type reads, lighter in the middle so the photo stays colourful. */
 function Wash({ strength = 1 }: { strength?: number }) {
-  // 16 thin steps per edge so the fade reads smooth (5 wide bands showed as stripes, sim check 13 Dec)
-  const steps = 16;
-  const band = (bottom: boolean, reach: number, alpha: number) =>
-    Array.from({ length: steps }, (_, i) => (
-      <View
-        key={`${bottom}${i}`}
-        style={{ position: 'absolute', left: 0, right: 0, [bottom ? 'bottom' : 'top']: 0, height: `${(reach * (steps - i)) / steps}%` as `${number}%`, backgroundColor: `rgba(8,8,10,${(alpha / steps) * strength})` }}
-      />
-    ));
+  // one real gradient. It was 32 stacked see-through strips, and a clear sky showed every strip's edge as a stripe
+  // (Oliver, 26 Dec 2026, Bangkok on an iPad: "a strange gradient on the share cards")
+  const at = (a: number) => `rgba(8,8,10,${(a * strength).toFixed(3)})`;
   return (
-    <>
-      <View style={[StyleSheet.absoluteFill, { backgroundColor: `rgba(8,8,10,${0.12 * strength})` }]} />
-      {band(false, 34, 0.55)}
-      {band(true, 62, 0.85)}
-    </>
+    <View
+      pointerEvents="none"
+      style={[StyleSheet.absoluteFill, { experimental_backgroundImage: `linear-gradient(to bottom, ${at(0.52)} 0%, ${at(0.33)} 14%, ${at(0.16)} 30%, ${at(0.13)} 40%, ${at(0.3)} 56%, ${at(0.53)} 74%, ${at(0.64)} 100%)` } as never]}
+    />
   );
 }
 
@@ -284,13 +279,31 @@ function TripCardCanvas({ info, format, w }: { info: FlightShareInfo; format: Sh
   const pad = (story ? 72 : 60) * u;
   const codeSize = (story ? 110 : wide ? 96 : 92) * u;
   const timeSize = (story ? 58 : 52) * u;
-  const where = (h?.location || h?.country || lt.arrivePlace || '').toUpperCase();
-  const stayKicker = h ? (goingHome ? 'WHERE WE STAYED' : 'STAYING AT') : `FLYING TO ${(lt.arrivePlace || info.toCode || '').toUpperCase()}`;
+  // the place is the title already when there is no hotel
+  const where = (h?.location || h?.country || '').toUpperCase();
+  const stayKicker = h ? (goingHome ? 'WHERE WE STAYED' : 'STAYING AT') : 'FLYING TO';
   const flightKicker = [goingHome ? 'FLYING HOME' : 'THE FLIGHT', flightLabel(info.carrier), whenLabel(info.date)].filter(Boolean).join('  ·  ').toUpperCase();
+  // tall: the route on the map fills the top and melts into the photo, which was mostly empty sky
+  const from = airportByCode(info.fromCode), to = airportByCode(info.toCode);
+  const sky = story && from && to ? Math.round(H * 0.5) : 0;
+  const miles = routeMiles(info.fromCode, info.toCode);
+  const facts = [
+    miles ? { k: t('Distance'), v: `${miles.toLocaleString('en-GB')} mi` } : null,
+    lt.diffLabel && lt.diffLabel !== 'same time' ? { k: t('Time change'), v: lt.diffLabel } : null,
+    info.live?.depart.gate ? { k: t('Gate'), v: info.live.depart.gate } : info.live?.depart.terminal ? { k: t('Terminal'), v: info.live.depart.terminal } : null,
+  ].filter((x): x is { k: string; v: string } => !!x);
   return (
     <View style={{ width: W, height: H, backgroundColor: '#1E3A5F', overflow: 'hidden' }}>
-      {photo ? <Image source={photo} style={{ position: 'absolute', left: 0, top: 0, width: W, height: H }} resizeMode="cover" /> : null}
+      {photo ? <Image source={photo} style={{ position: 'absolute', left: 0, top: sky ? sky - 170 * u : 0, width: W, height: sky ? H - sky + 170 * u : H }} resizeMode="cover" /> : null}
       <Wash strength={photo ? 1 : 0.4} />
+      {sky ? (
+        <>
+          <RouteSky from={from!.code} to={to!.code} width={W} height={sky} u={u} box={{ x: 120 * u, y: 300 * u, w: W - 240 * u, h: sky - 480 * u }} />
+          {/* a soft join: the map ends in a white line like a boarding pass fold rather than a hard cut */}
+          <View style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 260 * u, experimental_backgroundImage: 'linear-gradient(to bottom, rgba(6,14,28,0.62), rgba(6,14,28,0))' } as never} />
+          <View style={{ position: 'absolute', left: 0, right: 0, top: sky - 5 * u, height: 10 * u, backgroundColor: '#FFFFFF' }} />
+        </>
+      ) : null}
       <View style={{ flex: 1, padding: pad, justifyContent: 'space-between' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           {h?.brand ? <BrandPlate brand={h.brand} hotelId={h.id} height={46 * u} maxWidth={340 * u} /> : <AirlinePlate carrier={info.carrier} u={u} />}
@@ -344,11 +357,25 @@ function TripCardCanvas({ info, format, w }: { info: FlightShareInfo; format: Sh
                 </Text>
               </View>
             </View>
-            <View style={{ paddingHorizontal: 20 * u }}>
-              <Arc width={W - pad * 2 - 108 * u} u={u * 0.8} progress={0.06} />
-            </View>
+            {sky ? (
+              // the route is on the map above, so its place goes to what people ask about
+              facts.length ? (
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 18 * u, paddingTop: 24 * u, borderTopWidth: 2 * u, borderTopColor: 'rgba(255,255,255,0.22)' }}>
+                  {facts.map((x, i) => (
+                    <View key={x.k} style={{ alignItems: i === facts.length - 1 && i ? 'flex-end' : i ? 'center' : 'flex-start' }}>
+                      <Text style={{ color: SUB, fontSize: 28 * u, fontWeight: '700' }}>{x.k}</Text>
+                      <Text style={{ color: '#FFFFFF', fontSize: 46 * u, fontWeight: '900' }}>{x.v}</Text>
+                    </View>
+                  ))}
+                </View>
+              ) : null
+            ) : (
+              <View style={{ paddingHorizontal: 20 * u }}>
+                <Arc width={W - pad * 2 - 108 * u} u={u * 0.8} progress={0.06} />
+              </View>
+            )}
           </View>
-          <Text style={[{ color: 'rgba(255,255,255,0.85)', fontSize: 24 * u, fontWeight: '900', letterSpacing: 2 * u }, shadow]}>LOCAL TIMES  ·  STAYODDS.COM</Text>
+          <Text style={[{ color: 'rgba(255,255,255,0.85)', fontSize: 24 * u, fontWeight: '900', letterSpacing: 2 * u }, shadow]}>{sky ? 'LOCAL TIMES  ·  STAYODDS.COM  ·  MAP: ESRI' : 'LOCAL TIMES  ·  STAYODDS.COM'}</Text>
         </View>
       </View>
     </View>
@@ -369,12 +396,8 @@ function HotelOnlyCanvas({ info, format, w }: { info: FlightShareInfo; format: S
   const arrival = [when ? `Arriving ${when}` : 'Arriving', flightLabel(info.carrier) ? `on ${flightLabel(info.carrier)}` : '', arr ? `· lands ${arr}` : ''].filter(Boolean).join(' ');
   return (
     <View style={{ width: W, height: H, backgroundColor: '#0B0A09', overflow: 'hidden' }}>
-      {photo ? <Image source={photo as never} style={StyleSheet.absoluteFill} resizeMode="cover" /> : null}
-      {/* darken the lower part so the name reads on any photo */}
-      {[0, 1, 2, 3, 4, 5].map((i) => (
-        <View key={i} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: `${(wide ? 70 : 58) - i * 8}%` as `${number}%`, backgroundColor: 'rgba(11,10,9,0.22)' }} />
-      ))}
-      <View style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 170 * u, backgroundColor: 'rgba(11,10,9,0.28)' }} />
+      {photo ? <Image source={photo as never} style={{ position: 'absolute', left: 0, top: 0, width: W, height: H }} resizeMode="cover" /> : null}
+      <Wash />
       <View style={{ flex: 1, padding: pad, justifyContent: 'space-between' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           {h.brand ? <BrandPlate brand={h.brand} hotelId={h.id} height={44 * u} maxWidth={320 * u} /> : <View />}
@@ -415,10 +438,12 @@ export function FlightShareCardModal({ visible, onClose, info }: { visible: bool
   const shot = useRef<React.ComponentRef<typeof ViewShot>>(null);
   const sheetTop = useSheetTop();
   const { width: winW, height: winH } = useWindowDimensions();
+  // an iPad has room for a bigger preview (it was a small card in an empty sheet)
+  const big = Math.min(winW, winH) >= 700;
   // the story card fits the space between the pickers and the buttons, so it never runs under them (Oliver 13 Dec:
   // only the top of the Trip story showed, and it looked blank)
-  const storyW = Math.max(180, Math.min(300, ((winH - 520) * 9) / 16));
-  const previewW = Math.min(winW - 36, design === 'flight' ? 620 : format === '16:9' ? 560 : format === '9:16' ? storyW : 400);
+  const storyW = Math.max(180, Math.min(big ? 440 : 300, ((winH - 520) * 9) / 16));
+  const previewW = Math.min(winW - 36, design === 'flight' || format === '16:9' ? (big ? 720 : design === 'flight' ? 620 : 560) : format === '9:16' ? storyW : big ? 600 : 400);
   const title = `${flightLabel(info.carrier)} ${info.fromCode || ''} → ${info.toCode || ''}`.trim();
 
   const shareImage = async () => {
@@ -426,6 +451,7 @@ export function FlightShareCardModal({ visible, onClose, info }: { visible: bool
     lightImpact();
     setBusy(true);
     try {
+      await routeSkyReady();
       const uri = await shot.current?.capture?.();
       if (!uri || !(await shareImageFile(uri, { title, mimeType: 'image/jpeg', UTI: 'public.jpeg' }))) {
         await Share.share({ message: flightShareText(info) });
@@ -489,17 +515,17 @@ export function FlightShareCardModal({ visible, onClose, info }: { visible: bool
         </View>
         ) : <View style={{ height: 12 }} />}
         <ScrollView contentContainerStyle={styles.previewWrap} showsVerticalScrollIndicator={false}>
-          <View style={styles.shotFrame}>
-            <ViewShot ref={shot} options={{ format: 'jpg', quality: 0.92, result: 'tmpfile', width: design === 'flight' || format === '16:9' ? 1920 : 1080 }}>
-              {design === 'flight' ? (
-                <FlightWidgetCanvas info={info} w={previewW} />
+          <FullSizeShot shotRef={shot} dots={design === 'flight' || format === '16:9' ? 1920 : 1080} previewW={previewW} style={styles.shotFrame}>
+            {(w) =>
+              design === 'flight' ? (
+                <FlightWidgetCanvas info={info} w={w} />
               ) : design === 'hotel' && info.stayHotel ? (
-                <HotelOnlyCanvas info={info} format={format} w={previewW} />
+                <HotelOnlyCanvas info={info} format={format} w={w} />
               ) : (
-                <TripCardCanvas info={info} format={format} w={previewW} />
-              )}
-            </ViewShot>
-          </View>
+                <TripCardCanvas info={info} format={format} w={w} />
+              )
+            }
+          </FullSizeShot>
         </ScrollView>
         <View style={styles.footer}>
           <Text style={styles.note}>{t('Friends and family follow your flight live on a map and see when you land in their time. It is free and they need no app.')}</Text>

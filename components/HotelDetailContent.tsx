@@ -315,7 +315,7 @@ export function HotelDetailContent({
     rankListFor(hotel.id, kind).then((k) => k && setRankList(k));
   };
   // Headline number on each tab card (same as the website)
-  const { width: winW } = useWindowDimensions();
+  const { width: winW, height: winH } = useWindowDimensions();
   const tabsInRow = !isSidePane && winW >= 700;
   const priceFrom = (hotel.priceRange || '').match(/[£$€][\d,]+/)?.[0] ?? '';
   const tabNums: Record<DetailTab, string> = {
@@ -1641,6 +1641,9 @@ export function HotelDetailContent({
   );
 
   const barRange = barDates ? t('{0} to {1}', { 0: shortDate(barDates.checkin), 1: shortDate(barDates.checkout) }) : '';
+  // big screens: bigger words and button, in line with the page's own column rather than out at the screen's corners
+  const bigBar = Math.min(winW, winH) >= 600;
+  const barSide = bigBar ? Math.max(20, Math.round((winW - 1120) / 2) + 2) : 16;
   const stickyBottomBar = !isSidePane && !tabletopSplit ? (
     <View
       onLayout={(e) => setFit('barH', e.nativeEvent.layout.height)}
@@ -1650,23 +1653,24 @@ export function HotelDetailContent({
           // solid: at 96% the page's text showed through at night (QA 12 Dec 2026, folded Duo)
           backgroundColor: isDark ? '#1A1613' : '#FFFFFF',
           borderTopColor: sc.border,
-          paddingLeft: 16 + railL,
-          paddingRight: 16 + railR,
+          paddingLeft: barSide + railL,
+          paddingRight: barSide + railR,
         },
+        bigBar && { paddingVertical: 16, gap: 24 },
       ]}
     >
       <VisitNowBar
         {...visit}
         fallback={<>
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={[styles.stickyPriceLabel, { color: sc.muted }]}>
+        <Text style={[styles.stickyPriceLabel, bigBar && { fontSize: 17 }, { color: sc.muted }]}>
           {barDates
             ? // dates and nights on their own lines: "25 Oct to 27 Oct · 2 / nights" broke in two and met the screen's round corner
               barDates.total ? barRange : [t('Your dates'), barDates.nights === 1 ? t('1 night') : t('{0} nights', { 0: barDates.nights })].join(' · ')
             : hotel.priceRange ? t('Typical nightly rate') : t('Live partner rates')}
         </Text>
         {/* a long range on a narrow screen ("From £400–£700/night") shrinks a little, then wraps, rather than cut */}
-        <Text style={[styles.stickyPriceVal, { color: sc.ink }]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8}>
+        <Text style={[styles.stickyPriceVal, bigBar && { fontSize: 25 }, { color: sc.ink }]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8}>
           {barDates
             ? // the live total once it's in, the dates picked under Prices until then
               barDates.total || barRange
@@ -1676,11 +1680,11 @@ export function HotelDetailContent({
         </Text>
       </View>
       <PressableBounce scaleTo={0.94} wrapStyle={{ flexShrink: 0 }}
-        style={[styles.stickyCtaBtn, { backgroundColor: sc.orange, flexShrink: 0 }]}
+        style={[styles.stickyCtaBtn, bigBar && { paddingHorizontal: 30, paddingVertical: 18 }, { backgroundColor: sc.orange, flexShrink: 0 }]}
         onPress={openPricesTab}
         accessibilityRole="button"
       >
-        <Text style={styles.stickyCtaText}>{t('Check Live Prices')}</Text>
+        <Text style={[styles.stickyCtaText, bigBar && { fontSize: 20 }]}>{t('Check Live Prices')}</Text>
       </PressableBounce>
         </>}
       />

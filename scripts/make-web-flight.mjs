@@ -15,7 +15,7 @@ fs.mkdirSync(path.join(out, 'airports'), { recursive: true });
 const plain = (f) => stripTypeScriptTypes(fs.readFileSync(f, 'utf8')).replace(/^import .*$/gm, '').replace(/^export /gm, '');
 fs.writeFileSync(
   path.join(out, 'core.js'),
-  `/* Made by stayscore-app/scripts/make-web-flight.mjs from the app's own route code. Do not edit by hand. */\n(function(){\n${plain('lib/flightPath.ts')}\n${plain('lib/flightLengths.ts')}\nwindow.SOFlight={flightRoute,alongRoute,distKm,routeWindow};\n})();\n`,
+  `/* Made by stayscore-app/scripts/make-web-flight.mjs from the app's own route code. Do not edit by hand. */\n(function(){\n${plain('lib/flightPath.ts')}\n${plain('lib/flightLengths.ts')}\nwindow.SOFlight={flightRoute,alongRoute,distKm,routeWindow,smoothFlightPath};\n})();\n`,
 );
 fs.copyFileSync('assets/flights/dot-map.png', path.join(out, 'dot-map.png'));
 

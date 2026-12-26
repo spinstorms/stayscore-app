@@ -9,7 +9,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { todayIso, usePriceYearFile } from '../lib/priceYear';
 import { yearPrices } from '../lib/priceYearMath';
 import { Text } from '../lib/TText';
-import ViewShot from 'react-native-view-shot';
+import type ViewShot from 'react-native-view-shot';
+import { FullSizeShot } from './FullSizeShot';
 import { factsFor, loadShareFacts, ShareFormat, Verdict, verdictFor } from '../lib/shareCard';
 import { CompareCard, sharpPhotosReady, SingleCard } from './ShareCardV2';
 import { useSheetTop } from '../lib/useSheetTop';
@@ -141,7 +142,7 @@ export function ShareCardModal(props: ShareCardModalProps) {
     }
     const deepLink = buildSingleDeepLink(props.hotel);
     const scorePart = props.odds.greatStayOdds != null ? ` (${props.odds.greatStayOdds}% StayOdds)` : '';
-    const title = `${props.hotel.name} — StayOdds Card`;
+    const title = `${props.hotel.name}`;
     const tweetText = `${props.hotel.name}${scorePart} — ${props.odds.statusBadge} on StayOdds (stayodds.com). Verified guest ratings, awards & property status:`;
     const redditMd = buildRedditMarkdownSingle(props.hotel, props.odds);
     return { verdict: null, deepLink, title, tweetText, redditMd };
@@ -205,9 +206,10 @@ export function ShareCardModal(props: ShareCardModalProps) {
   useEffect(() => {
     if (visible) loadShareFacts().then(() => setFactsTick((t) => t + 1));
   }, [visible]);
-  const { width: winW } = useWindowDimensions();
+  const { width: winW, height: winH } = useWindowDimensions();
+  const big = Math.min(winW, winH) >= 700;
   const shellW = Math.min(winW, 720) - 28 - 16;
-  const previewW = format === '9:16' ? Math.min(shellW, 340) : shellW;
+  const previewW = format === '9:16' ? Math.min(shellW, big ? 440 : 340) : shellW;
   const { file: yearFile } = usePriceYearFile();
   const cardList = useMemo(() => {
     if (props.mode === 'vs') {
@@ -510,18 +512,15 @@ export function ShareCardModal(props: ShareCardModalProps) {
             {/* JPEG at 92%: a few hundred KB instead of a PNG of up to 10 MB (Oliver 10 Dec: too big for social media and
                 forums). The rounded corners sit on this wrapper, so the picture itself is a full rectangle (a JPEG
                 can't be see-through, so rounded corners in the picture would come out black). */}
-            <View style={{ borderRadius: 12, overflow: 'hidden' }}>
-            <ViewShot
-              ref={shotRef}
-              options={{ format: 'jpg', quality: 0.92, result: 'tmpfile', width: format === '16:9' ? 1920 : 1080, height: format === '1:1' ? 1080 : format === '16:9' ? 1080 : 1920 }}
-            >
-              {props.mode === 'vs' ? (
-                <CompareCard list={cardList} v={cardVerdict as Verdict} format={format} w={previewW} />
-              ) : (
-                <SingleCard F={cardList[0]} format={format} w={previewW} />
-              )}
-            </ViewShot>
-            </View>
+            <FullSizeShot shotRef={shotRef} dots={format === '16:9' ? 1920 : 1080} previewW={previewW} style={{ borderRadius: 12, overflow: 'hidden' }}>
+              {(w) =>
+                props.mode === 'vs' ? (
+                  <CompareCard list={cardList} v={cardVerdict as Verdict} format={format} w={w} />
+                ) : (
+                  <SingleCard F={cardList[0]} format={format} w={w} />
+                )
+              }
+            </FullSizeShot>
           </View>
 
           {toast ? (

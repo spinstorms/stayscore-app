@@ -10,10 +10,12 @@ import { ActivityIndicator, Image, Platform, Pressable, ScrollView, Share, Style
 import { Modal } from './SheetModal';
 import { Text } from '../lib/TText';
 import { shareImageFile } from '../lib/shareImage';
-import ViewShot from 'react-native-view-shot';
+import type ViewShot from 'react-native-view-shot';
+import { FullSizeShot } from './FullSizeShot';
+import { routeSkyReady, skyLoading } from './flights/RouteSky';
 import { lightImpact } from '../lib/haptics';
 import { computeStayOdds } from '../lib/scoring';
-import { buildStaticRouteMapLayout } from '../lib/staticRouteMap';
+import { buildSatelliteLayout } from '../lib/staticRouteMap';
 import { cardSize } from './ShareCardV2';
 import type { ShareFormat } from '../lib/shareCard';
 import {
@@ -60,7 +62,7 @@ function StopPhoto({ hotel, u }: { hotel: ScheduledStop['hotel']; u: number }) {
   const hasLogo = !!brandLogoSource(hotel.brand, hotel.id, false);
   return (
     <>
-      {src ? <Image source={src as never} style={StyleSheet.absoluteFill} resizeMode="cover" onError={() => setFailed(true)} /> : null}
+      {src ? <Image source={src as never} style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: '100%' /* its own size won over absoluteFill: a zoomed corner of the photo showed */ }} resizeMode="cover" onError={() => setFailed(true)} /> : null}
       <View style={{ position: 'absolute', left: 6 * u, right: 6 * u, bottom: 6 * u, alignItems: 'flex-start' }}>
         {hasLogo ? (
           <BrandPlate brand={hotel.brand} hotelId={hotel.id} height={13 * u} maxWidth={90 * u} />
@@ -89,7 +91,7 @@ function RouteMapSnapshot({
 }) {
   const layout = useMemo(
     () =>
-      buildStaticRouteMapLayout(
+      buildSatelliteLayout(
         schedule.map((s) => s.hotel),
         width,
         height
@@ -99,18 +101,18 @@ function RouteMapSnapshot({
 
   if (!layout) return null;
 
-  const pinSz = Math.max(18, 28 * u);
+  const pinSz = 50 * u;
   // stops close together on the map share one pin ("3–4") instead of two pins on top of each other (QA 12 Dec)
   const pins = (() => {
     const out: { id: string; x: number; y: number; nums: number[] }[] = [];
     for (const p of layout.pins) {
-      const hit = out.find((o) => Math.hypot(o.x - p.x, o.y - p.y) < pinSz * 1.15);
+      const hit = out.find((o) => Math.hypot(o.x - p.x, o.y - p.y) < pinSz * 2 /* a shared pin ("2 to 4") is wider than one number */);
       if (hit) hit.nums.push(p.stopNumber);
       else out.push({ id: p.id, x: p.x, y: p.y, nums: [p.stopNumber] });
     }
     return out.map((o) => ({
       ...o,
-      label: o.nums.length === 1 ? String(o.nums[0]) : o.nums.every((v, k) => k === 0 || v === o.nums[k - 1] + 1) ? `${o.nums[0]}–${o.nums[o.nums.length - 1]}` : o.nums.join(','),
+      label: o.nums.length === 1 ? String(o.nums[0]) : o.nums.every((v, k) => k === 0 || v === o.nums[k - 1] + 1) ? `${o.nums[0]} to ${o.nums[o.nums.length - 1]}` : o.nums.join(','),
     }));
   })();
   return (
@@ -120,9 +122,7 @@ function RouteMapSnapshot({
         height,
         borderRadius: 22 * u,
         overflow: 'hidden',
-        backgroundColor: '#E6EFF4',
-        borderWidth: Math.max(1, 1.5 * u),
-        borderColor: C.line,
+        backgroundColor: '#0B2038',
         position: 'relative',
       }}
     >
@@ -137,7 +137,9 @@ function RouteMapSnapshot({
             width: tile.size,
             height: tile.size,
           }}
-          resizeMode="cover"
+          fadeDuration={0}
+          onLoadStart={() => skyLoading(tile.url, true)}
+          onLoadEnd={() => skyLoading(tile.url, false)}
         />
       ))}
 
@@ -147,12 +149,11 @@ function RouteMapSnapshot({
           style={{
             position: 'absolute',
             left: seg.cx - seg.length / 2,
-            top: seg.cy - 2 * u,
+            top: seg.cy - 3 * u,
             width: seg.length,
-            height: Math.max(2.5, 4 * u),
-            backgroundColor: C.orange,
+            height: 6 * u,
+            backgroundColor: '#FFFFFF',
             borderRadius: 999,
-            opacity: 0.92,
             transform: [{ rotate: `${seg.angleDeg}deg` }],
           }}
         />
@@ -166,17 +167,17 @@ function RouteMapSnapshot({
             left: pin.x - (pin.nums.length > 1 ? pinSz * 0.85 : pinSz / 2),
             top: pin.y - pinSz / 2,
             minWidth: pinSz,
-            paddingHorizontal: pin.nums.length > 1 ? 6 * u : 0,
+            paddingHorizontal: pin.nums.length > 1 ? 14 * u : 0,
             height: pinSz,
             borderRadius: pinSz / 2,
             backgroundColor: C.orange,
-            borderWidth: Math.max(1.5, 2.5 * u),
+            borderWidth: 4 * u,
             borderColor: '#FFFFFF',
             alignItems: 'center',
             justifyContent: 'center',
           }}
         >
-          <Text style={{ color: '#FFFFFF', fontSize: Math.max(10, 14 * u), fontWeight: '900' }}>
+          <Text style={{ color: '#FFFFFF', fontSize: 25 * u, fontWeight: '900' }}>
             {pin.label}
           </Text>
         </View>
@@ -187,14 +188,14 @@ function RouteMapSnapshot({
           position: 'absolute',
           right: 10 * u,
           bottom: 8 * u,
-          backgroundColor: 'rgba(255,255,255,0.88)',
+          backgroundColor: 'rgba(0,0,0,0.45)',
           borderRadius: 999,
           paddingHorizontal: 8 * u,
           paddingVertical: 2 * u,
         }}
       >
-        <Text style={{ fontSize: Math.max(8, 10 * u), fontWeight: '700', color: C.sub }}>
-          © OpenStreetMap · CARTO
+        <Text style={{ fontSize: 15 * u, fontWeight: '700', color: '#FFFFFF' }}>
+          Map: Esri
         </Text>
       </View>
     </View>
@@ -216,15 +217,19 @@ function TripCardCanvas({
   const { W, H, u } = cardSize(format, w);
   const wide = format === '16:9';
   const story = format === '9:16';
-  const maxStops = story ? 4 : wide ? 4 : 3;
+  // the wide card's map takes whatever the title and the pills leave
+  const [leftMapH, setLeftMapH] = useState(0);
+  const maxStops = story ? 5 : wide ? 4 : 3;
   const shown = schedule.slice(0, maxStops);
+  // fewer stops, bigger photos and words: the rows share all the room there is
+  const f = story ? (shown.length <= 2 ? 1.7 : shown.length === 3 ? 1.5 : shown.length === 4 ? 1.35 : 1.2) : wide ? (shown.length <= 2 ? 1.6 : shown.length === 3 ? 1.4 : 1.25) : shown.length <= 2 ? 1.4 : 1.2;
   const extraCount = Math.max(0, schedule.length - shown.length);
 
   const dateSpan = useMemo(() => {
     if (!schedule.length) return formatFullDateIso(startDateIso);
     const first = schedule[0];
     const last = schedule[schedule.length - 1];
-    return `${formatFullDateIso(first.checkIn)} – ${formatFullDateIso(last.checkOut)}`;
+    return `${formatFullDateIso(first.checkIn)} to ${formatFullDateIso(last.checkOut)}`;
   }, [schedule, startDateIso]);
 
   const padX = (wide ? 60 : story ? 52 : 44) * u;
@@ -238,18 +243,19 @@ function TripCardCanvas({
         const nextStop = idx < shown.length - 1 ? shown[idx + 1] : null;
         const leg = nextStop ? legsByPair[legPairKey(stop.hotel.id, nextStop.hotel.id)] : undefined;
         const modeInfo = leg ? TRANSPORT_MODES.find((m) => m.key === leg.mode) : undefined;
-        const imgW = (story ? 146 : wide ? 154 : 120) * u;
-        const imgH = (story ? 112 : wide ? 110 : 88) * u;
+        const imgW = (story ? 300 : wide ? 290 : 250) * u;
         return (
           <React.Fragment key={stop.hotel.id}>
             <View
               style={{
+                flex: 1,
                 flexDirection: 'row',
                 alignItems: 'center',
                 backgroundColor: '#FFFFFF',
-                borderRadius: 20 * u,
-                padding: (story ? 14 : 10) * u,
-                gap: (story ? 16 : 12) * u,
+                borderRadius: 24 * u,
+                overflow: 'hidden',
+                paddingRight: 20 * u,
+                gap: 20 * u,
                 borderWidth: Math.max(1, 1.5 * u),
                 borderColor: C.line,
               }}
@@ -257,14 +263,13 @@ function TripCardCanvas({
               <View
                 style={{
                   width: imgW,
-                  height: imgH,
-                  borderRadius: 14 * u,
+                  height: '100%',
                   overflow: 'hidden',
                   backgroundColor: '#F6C9AD',
                   position: 'relative',
                 }}
               >
-                <StopPhoto hotel={stop.hotel} u={u} />
+                <StopPhoto hotel={stop.hotel} u={u * 1.7} />
                 <View
                   style={{
                     position: 'absolute',
@@ -276,7 +281,7 @@ function TripCardCanvas({
                     paddingVertical: 2 * u,
                   }}
                 >
-                  <Text style={{ color: '#FFFFFF', fontSize: (story ? 14 : 12) * u, fontWeight: '900' }}>
+                  <Text style={{ color: '#FFFFFF', fontSize: 19 * u, fontWeight: '900' }}>
                     STOP {stop.stopNumber}
                   </Text>
                 </View>
@@ -284,40 +289,42 @@ function TripCardCanvas({
 
               <View style={{ flex: 1, minWidth: 0, gap: 3 * u }}>
                 <Text
-                  style={{ fontSize: (story ? 26 : wide ? 24 : 21) * u, fontWeight: '800', color: C.ink }}
-                  numberOfLines={1}
+                  style={{ fontSize: 24 * f * u, lineHeight: 28 * f * u, includeFontPadding: false, fontWeight: '800', color: C.ink }}
+                  numberOfLines={story ? 2 : 1}
+                  adjustsFontSizeToFit={!story}
+                  minimumFontScale={0.75}
                 >
                   {stop.hotel.name}
                 </Text>
                 <Text
-                  style={{ fontSize: (story ? 19 : wide ? 18 : 15) * u, color: C.sub, fontWeight: '600' }}
+                  style={{ fontSize: 17 * f * u, lineHeight: 21 * f * u, includeFontPadding: false, color: C.sub, fontWeight: '600' }}
                   numberOfLines={1}
                 >
                   {[stop.hotel.location, stop.hotel.country].filter(Boolean).join(", ")}
                 </Text>
                 <Text
-                  style={{ fontSize: (story ? 17 : wide ? 16 : 14) * u, color: C.deep, fontWeight: '800' }}
+                  style={{ fontSize: 16 * f * u, lineHeight: 20 * f * u, includeFontPadding: false, color: C.deep, fontWeight: '800' }}
                   numberOfLines={1}
                 >
-                  {stop.rangeLabel} · {stop.nights} {stop.nights === 1 ? 'night' : 'nights'}
+                  {stop.rangeLabel.replace(' – ', ' to ')} · {stop.nights} {stop.nights === 1 ? 'night' : 'nights'}
                 </Text>
               </View>
 
               <View style={{ alignItems: 'flex-end', paddingLeft: 6 * u }}>
                 <Text
                   style={{
-                    fontSize: (story ? 40 : wide ? 40 : 34) * u,
+                    fontSize: 42 * f * u,
                     fontWeight: '900',
                     color: C.orange,
                     letterSpacing: -1.4 * u,
-                    lineHeight: (story ? 42 : wide ? 42 : 36) * u,
+                    lineHeight: 44 * f * u,
                   }}
                 >
                   {odds != null ? `${odds}%` : '★'}
                 </Text>
                 <Text
                   style={{
-                    fontSize: (story ? 11 : 10) * u,
+                    fontSize: 11 * f * u,
                     fontWeight: '800',
                     color: C.deep,
                     letterSpacing: 1 * u,
@@ -340,7 +347,7 @@ function TripCardCanvas({
                     paddingVertical: 4 * u,
                   }}
                 >
-                  <Text style={{ fontSize: (story ? 15 : 13) * u, fontWeight: '700', color: C.deep }}>
+                  <Text style={{ fontSize: (story ? 22 : 18) * u, fontWeight: '700', color: C.deep }}>
                     {modeInfo?.emoji ?? '✈'} {leg.carrier || modeInfo?.label || 'Transfer'}
                     {leg.duration ? ` · ${leg.duration}` : ''}
                   </Text>
@@ -351,7 +358,7 @@ function TripCardCanvas({
         );
       })}
       {extraCount > 0 ? (
-        <Text style={{ fontSize: 16 * u, fontWeight: '800', color: C.deep, textAlign: 'center' }}>
+        <Text style={{ fontSize: (story ? 24 : 19) * u, fontWeight: '800', color: C.deep, textAlign: 'center' }}>
           + {extraCount} more {extraCount === 1 ? 'stop' : 'stops'} on stayodds.com/trips
         </Text>
       ) : null}
@@ -361,19 +368,19 @@ function TripCardCanvas({
   const statPills = (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 * u }}>
       <View style={{ backgroundColor: '#FFFFFF', borderRadius: 999, paddingHorizontal: 16 * u, paddingVertical: 7 * u }}>
-        <Text style={{ fontSize: (story ? 20 : wide ? 20 : 17) * u, fontWeight: '800', color: C.ink }}>
+        <Text style={{ fontSize: (story ? 27 : wide ? 24 : 21) * u, fontWeight: '800', color: C.ink }}>
           <Text style={{ color: C.deep }}>{schedule.length}</Text> {schedule.length === 1 ? 'Stop' : 'Stops'} ·{' '}
           <Text style={{ color: C.deep }}>{totalNights}</Text> {totalNights === 1 ? 'Night' : 'Nights'}
         </Text>
       </View>
       <View style={{ backgroundColor: '#FFFFFF', borderRadius: 999, paddingHorizontal: 16 * u, paddingVertical: 7 * u }}>
-        <Text style={{ fontSize: (story ? 20 : wide ? 20 : 17) * u, fontWeight: '700', color: C.ink }}>
+        <Text style={{ fontSize: (story ? 27 : wide ? 24 : 21) * u, fontWeight: '700', color: C.ink }}>
           {dateSpan}
         </Text>
       </View>
       {estimatedTotalLabel || (estimatedTotal != null && estimatedTotal > 0) ? (
         <View style={{ backgroundColor: '#FFFFFF', borderRadius: 999, paddingHorizontal: 16 * u, paddingVertical: 7 * u }}>
-          <Text style={{ fontSize: (story ? 20 : wide ? 20 : 17) * u, fontWeight: '800', color: C.deep }}>
+          <Text style={{ fontSize: (story ? 27 : wide ? 24 : 21) * u, fontWeight: '800', color: C.deep }}>
             Est. {estimatedTotalLabel || `$${fmtNum(estimatedTotal!)}`}
           </Text>
         </View>
@@ -415,21 +422,23 @@ function TripCardCanvas({
               ) : null}
             </View>
             {statPills}
-            <RouteMapSnapshot schedule={schedule} width={leftW} height={295 * u} u={u} />
+            <View style={{ flex: 1 }} onLayout={(e) => setLeftMapH(Math.round(e.nativeEvent.layout.height))}>
+              {leftMapH > 40 ? <RouteMapSnapshot schedule={schedule} width={leftW} height={leftMapH} u={u} /> : null}
+            </View>
           </View>
           <View style={{ flex: 1 }}>{stopCards}</View>
         </View>
 
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Text style={{ fontSize: 18 * u, fontWeight: '700', color: C.muted }}>stayodds.com/trips</Text>
-          <Text style={{ fontSize: 18 * u, fontWeight: '700', color: C.muted }}>Real ratings only, nothing made up</Text>
+          <Text style={{ fontSize: 22 * u, fontWeight: '700', color: C.muted }}>stayodds.com/trips</Text>
+          <Text style={{ fontSize: 22 * u, fontWeight: '700', color: C.muted }}>Real ratings only, nothing made up</Text>
         </View>
       </View>
     );
   }
 
   const innerMapW = W - padX * 2;
-  const mapH = (story ? 350 : 230) * u;
+  const mapH = (story ? (shown.length >= 5 ? 400 : 540) : shown.length >= 3 ? 232 : 270) * u;
 
   return (
     <View style={{ width: W, height: H, backgroundColor: C.bg, overflow: 'hidden', paddingHorizontal: padX, paddingVertical: padY, gap: (story ? 18 : 13) * u }}>
@@ -447,7 +456,7 @@ function TripCardCanvas({
 
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 14 * u }}>
         <View style={{ flex: 1, gap: 4 * u }}>
-          <Text style={{ fontSize: (story ? 52 : 40) * u, fontWeight: '900', color: C.ink, lineHeight: (story ? 56 : 44) * u }} numberOfLines={2}>
+          <Text style={{ fontSize: (story ? 66 : 48) * u, fontWeight: '900', color: C.ink, lineHeight: (story ? 70 : 52) * u }} numberOfLines={2}>
             {tripName}
           </Text>
         </View>
@@ -468,8 +477,8 @@ function TripCardCanvas({
       {stopCards}
 
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-        <Text style={{ fontSize: (story ? 20 : 16) * u, fontWeight: '700', color: C.muted }}>stayodds.com/trips</Text>
-        <Text style={{ fontSize: (story ? 20 : 16) * u, fontWeight: '700', color: C.muted }}>Real ratings only, nothing made up</Text>
+        <Text style={{ fontSize: (story ? 24 : 19) * u, fontWeight: '700', color: C.muted }}>stayodds.com/trips</Text>
+        <Text style={{ fontSize: (story ? 24 : 19) * u, fontWeight: '700', color: C.muted }}>Real ratings only, nothing made up</Text>
       </View>
     </View>
   );
@@ -482,9 +491,10 @@ export function TripShareCardModal(props: TripShareCardModalProps) {
   const [toast, setToast] = useState('');
   const shotRef = useRef<React.ComponentRef<typeof ViewShot>>(null);
   const sheetTop = useSheetTop();
-  const { width: winW } = useWindowDimensions();
+  const { width: winW, height: winH } = useWindowDimensions();
+  const big = Math.min(winW, winH) >= 700;
 
-  const previewW = Math.min(winW - 36, format === '16:9' ? 560 : format === '9:16' ? 320 : 420);
+  const previewW = Math.min(winW - 36, format === '16:9' ? (big ? 760 : 560) : format === '9:16' ? (big ? Math.min(440, ((winH - 420) * 9) / 16) : 320) : big ? 640 : 420);
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -510,18 +520,19 @@ export function TripShareCardModal(props: TripShareCardModalProps) {
         showToast('Trip link copied! Open on iOS/Android or stayodds.com/trips to export the image.');
         return;
       }
+      await routeSkyReady();
       const uri = await shotRef.current?.capture?.();
       if (!uri) throw new Error('Capture returned empty URI');
-      if (!(await shareImageFile(uri, { title: `${tripName} — StayOdds Trip Card`, mimeType: 'image/jpeg', UTI: 'public.jpeg' }))) {
+      if (!(await shareImageFile(uri, { title: `${tripName}, StayOdds Trip Card`, mimeType: 'image/jpeg', UTI: 'public.jpeg' }))) {
         await Share.share({
-          title: `${tripName} — StayOdds Trip`,
+          title: `${tripName}, StayOdds Trip`,
           message: `${tripName} (${schedule.length} stops · ${totalNights} nights${avgOdds != null ? ` · ${avgOdds}% avg StayOdds` : ''}) ${shareUrl}`,
           url: shareUrl,
         });
       }
     } catch {
       await Share.share({
-        title: `${tripName} — StayOdds Trip`,
+        title: `${tripName}, StayOdds Trip`,
         message: `${tripName} (${schedule.length} stops · ${totalNights} nights) ${shareUrl}`,
       }).catch(() => {});
     } finally {
@@ -564,11 +575,9 @@ export function TripShareCardModal(props: TripShareCardModalProps) {
         </View>
 
         <ScrollView contentContainerStyle={styles.previewWrap} showsVerticalScrollIndicator={false}>
-          <View style={styles.shotFrame}>
-            <ViewShot ref={shotRef} options={{ format: 'jpg', quality: 0.92, result: 'tmpfile', width: format === '16:9' ? 1920 : 1080 }}>
-              <TripCardCanvas {...props} format={format} w={previewW} />
-            </ViewShot>
-          </View>
+          <FullSizeShot shotRef={shotRef} dots={format === '16:9' ? 1920 : 1080} previewW={previewW} style={styles.shotFrame}>
+            {(w) => <TripCardCanvas {...props} format={format} w={w} />}
+          </FullSizeShot>
           {toast ? <Text style={styles.toast}>{toast}</Text> : null}
         </ScrollView>
 

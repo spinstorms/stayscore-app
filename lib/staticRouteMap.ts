@@ -201,3 +201,39 @@ export function buildPointsMapLayout(
   }));
   return { tiles, points };
 }
+
+/**
+ * The trip on a satellite picture (Esri), the same shape as buildStaticRouteMapLayout: the stops fill the map at any
+ * size, where whole zoom steps left them bunched in the middle.
+ */
+export function buildSatelliteLayout(stops: Hotel[], width: number, height: number): StaticRouteMapLayout | null {
+  const geo = stops.map((h, i) => ({ h, n: i + 1 })).filter((s) => Number.isFinite(s.h.lat) && Number.isFinite(s.h.lng));
+  if (!geo.length || width <= 0 || height <= 0) return null;
+  const base = geo[0].h.lng as number;
+  const at = geo.map((s) => {
+    const l = s.h.lng as number;
+    const lng = l - base > 180 ? l - 360 : l - base < -180 ? l + 360 : l;
+    return { x: lngToTileX(lng, 0), y: latToTileY(s.h.lat as number, 0) };
+  });
+  const xs = at.map((p) => p.x), ys = at.map((p) => p.y);
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  // points across the whole world: never closer than about 40 km across, so one city is still a place on a map
+  const world = Math.max(height, Math.min(width * 1000, (width * 0.74) / Math.max(1e-7, x1 - x0), (height * 0.62) / Math.max(1e-7, y1 - y0)));
+  const left = (x0 + x1) / 2 - width / 2 / world;
+  const top = Math.max(0, Math.min(1 - height / world, (y0 + y1) / 2 - height / 2 / world));
+  const z = Math.max(1, Math.min(15, Math.ceil(Math.log2(world / 256))));
+  const n = 2 ** z;
+  const size = world / n;
+  const tiles: RouteMapTile[] = [];
+  for (let tx = Math.floor(left * n); tx * size < left * world + width; tx++) {
+    for (let ty = Math.max(0, Math.floor(top * n)); ty < n && ty * size < top * world + height; ty++) {
+      tiles.push({ key: `${z}-${tx}-${ty}`, url: `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${ty}/${((tx % n) + n) % n}`, left: tx * size - left * world, top: ty * size - top * world, size: size + 0.6 });
+    }
+  }
+  const pins = geo.map((s, i) => ({ id: `${s.h.id}-${s.n}`, stopNumber: s.n, location: s.h.location, x: (at[i].x - left) * world, y: (at[i].y - top) * world }));
+  const segments = pins.slice(1).flatMap((b, i) => {
+    const a = pins[i], length = Math.hypot(b.x - a.x, b.y - a.y);
+    return length > 2 ? [{ key: `seg-${i}`, cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2, length, angleDeg: (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI }] : [];
+  });
+  return { tiles, pins, segments };
+}

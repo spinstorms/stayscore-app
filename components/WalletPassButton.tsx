@@ -237,8 +237,11 @@ export function AddToWalletButton({
   label,
   style,
   height = 40,
+  caption,
 }: {
   make: () => Promise<WalletResult>;
+  /** a line under the button, only there when the button is (an iPad has no Wallet) */
+  caption?: string;
   /** what the button adds, for VoiceOver */
   label?: string;
   style?: StyleProp<ViewStyle>;
@@ -284,7 +287,7 @@ export function AddToWalletButton({
         accessibilityLabel={label ? `${WALLET_LABEL()}: ${label}` : WALLET_LABEL()}
         accessibilityState={{ busy }}
         onPress={onPress}
-        style={({ pressed }) => [{ opacity: pressed ? 0.75 : 1 }]}
+        style={({ pressed }) => [{ opacity: pressed ? 0.75 : 1, alignSelf: 'flex-start' }]}
       >
         <WalletBadge height={height} busy={busy} />
       </Pressable>
@@ -293,6 +296,7 @@ export function AddToWalletButton({
           {note}
         </Text>
       ) : null}
+      {caption ? <Text style={{ fontSize: 12, color: '#8E8E93' }}>{caption}</Text> : null}
     </View>
   );
 }
@@ -302,8 +306,7 @@ export function FlightWalletButton({ leg, style }: { leg: TransportLeg; style?: 
   if (!flightCanBePass(leg)) return null;
   return (
     <View style={[{ gap: 4, marginTop: 4 }, style]}>
-      <AddToWalletButton label={`${leg.carrier} ${leg.fromCode} ${leg.toCode}`} make={() => addFlightToWallet(leg)} />
-      <Text style={{ fontSize: 12, color: '#8E8E93' }}>{t('Flight details for your Lock Screen on the day. Not a boarding pass.')}</Text>
+      <AddToWalletButton label={`${leg.carrier} ${leg.fromCode} ${leg.toCode}`} make={() => addFlightToWallet(leg)} caption={t('Flight details for your Lock Screen on the day. Not a boarding pass.')} />
     </View>
   );
 }
@@ -321,8 +324,7 @@ export function PassportWalletButton({ make, style }: { make: () => WalletPasspo
   if (!ready) return null;
   return (
     <View style={[{ gap: 4 }, style]}>
-      <AddToWalletButton label={t('Flight Passport')} make={() => addPassportToWallet(make())} />
-      <Text style={{ fontSize: 12.5, color: '#8E8E93' }}>{t('Your totals and a map of your countries. Add it again any time to bring it up to date.')}</Text>
+      <AddToWalletButton label={t('Flight Passport')} make={() => addPassportToWallet(make())} caption={t('Your totals and a map of your countries. Add it again any time to bring it up to date.')} />
     </View>
   );
 }

@@ -2,6 +2,7 @@ import { fmtNum } from '../lib/format';
 import React, { useState } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 import { Text } from '../lib/TText';
+import { SmoothShade } from './SmoothShade';
 import {
   builtFrom,
   CardFacts,
@@ -124,12 +125,12 @@ export function SingleCard({ F, format, w }: { F: CardFacts; format: ShareFormat
         <View style={{ width: 900 * u, justifyContent: 'space-between' }}>
           <Header u={u} size={40} tag="STAYODDS SCORE" />
           <View style={{ gap: 14 * u }}>
-            <Text style={{ fontSize: 200 * u, fontWeight: '900', color: C.orange, letterSpacing: -8 * u, lineHeight: 210 * u }}>{score(F)}</Text>
-            <Text style={{ fontSize: 60 * u, fontWeight: '800', color: C.ink, lineHeight: 66 * u }} numberOfLines={3} adjustsFontSizeToFit minimumFontScale={0.6}>{F.name}</Text>
-            <Text style={{ fontSize: 25 * u, color: C.sub }} numberOfLines={1}>{sub}</Text>
+            <Text style={{ fontSize: 262 * u, fontWeight: '900', color: C.orange, letterSpacing: -10 * u, lineHeight: 268 * u }}>{score(F)}</Text>
+            <Text style={{ fontSize: 70 * u, fontWeight: '800', color: C.ink, lineHeight: 76 * u }} numberOfLines={3} adjustsFontSizeToFit minimumFontScale={0.6}>{F.name}</Text>
+            <Text style={{ fontSize: 31 * u, color: C.sub }} numberOfLines={1}>{sub}</Text>
             {F.closed ? <Text style={{ fontSize: 24 * u, fontWeight: '800', color: '#B91C1C' }}>{F.closed}</Text> : null}
-            <Pills pills={pills} fs={23 * u} />
-            <Text style={{ fontSize: 20 * u, color: C.muted, lineHeight: 28 * u }} numberOfLines={3}>{builtFrom(F)}</Text>
+            <Pills pills={pills} fs={28 * u} />
+            <Text style={{ fontSize: 25 * u, color: C.muted, lineHeight: 34 * u }} numberOfLines={3}>{builtFrom(F)}</Text>
           </View>
           <View />
         </View>
@@ -171,7 +172,7 @@ function Column({ F, v, u, s, row, photoH, maxPills, infoH, onInfoH }: { F: Card
   const k = u * s;
   const info = (
     <View style={{ gap: 6 * k, flex: row ? 1 : undefined }}>
-      <Text style={{ fontSize: (isWin ? 96 : 84) * k, fontWeight: '900', color: quiet ? C.quiet : C.orange, letterSpacing: -3 * k, lineHeight: (isWin ? 98 : 86) * k }}>{score(F)}</Text>
+      <Text style={{ fontSize: (isWin ? 96 : 84) * k, fontWeight: '900', color: quiet ? C.quiet : C.orange, letterSpacing: -3 * k, lineHeight: 98 * k /* the same for both, so the names line up */ }}>{score(F)}</Text>
       <Text style={{ fontSize: 28 * k, fontWeight: '800', color: C.ink, lineHeight: 32 * k }}>{F.name}</Text>
       <Text style={{ fontSize: 17 * k, color: C.sub, lineHeight: 22 * k }}>
         {F.where}
@@ -201,6 +202,34 @@ function Column({ F, v, u, s, row, photoH, maxPills, infoH, onInfoH }: { F: Card
   );
 }
 
+/** Two hotels on the tall card: the score and the name sit on a big photo, the facts under it (small photos beside
+ *  tiny words left half the card empty, 26 Dec 2026). */
+function PhotoBlock({ F, v, u }: { F: CardFacts; v: Verdict; u: number }) {
+  const badge = v.badge && v.badge.id === F.id ? v.badge.t : undefined;
+  return (
+    <View style={{ flex: 1, gap: 16 * u }}>
+      <View style={{ flex: 1 }}>
+        <Photo uri={F.photo} sharp={F.sharp} style={{ flex: 1 }} u={u * 1.6} badge={badge} radius={34 * u} />
+        <View style={[StyleSheet.absoluteFill, { borderRadius: 34 * u, overflow: 'hidden' }]}>
+          <SmoothShade stops={[[0.3, 0], [1, 1]]} />
+          <View style={{ position: 'absolute', left: 30 * u, right: 30 * u, bottom: 24 * u, flexDirection: 'row', alignItems: 'flex-end', gap: 20 * u }}>
+            <View style={{ flex: 1, gap: 4 * u }}>
+              <Text style={{ fontSize: 50 * u, fontWeight: '900', color: '#FFFFFF', lineHeight: 54 * u }} numberOfLines={2}>{F.name}</Text>
+              <Text style={{ fontSize: 27 * u, fontWeight: '600', color: '#FFFFFF', lineHeight: 34 * u }} numberOfLines={2}>
+                {F.where}
+                {F.gbp ? ` · from £${fmtNum(F.gbp)} a night` : ''}
+              </Text>
+            </View>
+            <Text style={{ fontSize: 138 * u, fontWeight: '900', color: v.winner === F.id ? '#FF8B5E' : '#FFFFFF', letterSpacing: -5 * u, lineHeight: 142 * u }}>{score(F)}</Text>
+          </View>
+        </View>
+      </View>
+      {F.closed ? <Text style={{ fontSize: 25 * u, fontWeight: '800', color: '#B91C1C' }}>{F.closed}</Text> : null}
+      <Pills pills={colPills(F, 3)} fs={25 * u} />
+    </View>
+  );
+}
+
 export function CompareCard({ list, v, format, w }: { list: CardFacts[]; v: Verdict; format: ShareFormat; w: number }) {
   const { W, H, u } = cardSize(format, w);
   const n = list.length;
@@ -212,20 +241,25 @@ export function CompareCard({ list, v, format, w }: { list: CardFacts[]; v: Verd
   const wide = format === '16:9';
   const tag = n === 2 ? 'HEAD TO HEAD' : 'TOP 3 COMPARED';
   const pad = (wide ? 64 : story ? 56 : 48) * u;
-  const tfs = (wide ? 44 : story ? 52 : 34) * u;
-  const vfs = (wide ? 22 : story ? 25 : 19) * u;
-  const s = story ? (n === 2 ? 1.15 : 1.0) : wide ? (n === 2 ? 1.25 : 1.0) : n === 2 ? 1.0 : 0.82;
-  const photoH = (story ? (n === 2 ? 560 : 400) : wide ? 470 : 400) * u;
+  const tfs = (wide ? 44 : story ? (n === 2 ? 64 : 56) : 34) * u;
+  const vfs = (wide ? 22 : story ? 31 : 19) * u;
+  const s = story ? 1.4 : wide ? (n === 2 ? 1.25 : 1.0) : n === 2 ? 1.0 : 0.82;
+  const photoH = (story ? 480 : wide ? 470 : 400) * u;
+  const column = (F: CardFacts, maxPills: number) => (
+    <Column key={F.id} F={F} v={v} u={u} s={s} row={false} photoH={photoH} maxPills={maxPills} infoH={infoH} onInfoH={(h) => setHeights((p) => (Math.abs((p[`${infoKey}|${F.id}`] ?? 0) - h) < 0.5 ? p : { ...p, [`${infoKey}|${F.id}`]: h }))} />
+  );
   return (
     <View style={{ width: W, height: H, backgroundColor: C.bg, overflow: 'hidden', paddingHorizontal: pad, paddingTop: (wide ? 56 : story ? 72 : 48) * u, paddingBottom: (story ? 52 : wide ? 44 : 36) * u, gap: (story ? 26 : 18) * u }}>
       <Header u={u} size={wide ? 38 : story ? 40 : 32} tag={tag} />
       <Text style={{ fontSize: tfs, fontWeight: '800', color: C.ink, lineHeight: tfs * 1.12 }}>{v.title}</Text>
-      <View style={{ flex: 1, justifyContent: 'center', gap: (story ? (n === 2 ? 44 : 26) : 0) * u }}>
-        {story ? (
+      <View style={{ flex: 1, justifyContent: 'center', gap: (story ? (n === 2 ? 34 : 26) : 0) * u }}>
+        {story && n === 2 ? (
+          list.map((F) => <PhotoBlock key={F.id} F={F} v={v} u={u} />)
+        ) : story ? (
           list.map((F) => <Column key={F.id} F={F} v={v} u={u} s={s} row photoH={photoH} maxPills={3} />)
         ) : (
           <View style={{ flex: 1, flexDirection: 'row', gap: (wide ? 40 : n === 2 ? 28 : 20) * u }}>
-            {list.map((F) => <Column key={F.id} F={F} v={v} u={u} s={s} row={false} photoH={photoH} maxPills={4} infoH={infoH} onInfoH={(h) => setHeights((p) => (Math.abs((p[`${infoKey}|${F.id}`] ?? 0) - h) < 0.5 ? p : { ...p, [`${infoKey}|${F.id}`]: h }))} />)}
+            {list.map((F) => column(F, 4))}
           </View>
         )}
       </View>
