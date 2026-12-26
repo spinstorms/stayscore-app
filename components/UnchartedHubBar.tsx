@@ -1,7 +1,7 @@
 import { Ionicons } from '../lib/SystemIcon';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from '../lib/safeArea';
 import { LayoutChangeEvent, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Text } from '../lib/TText';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';

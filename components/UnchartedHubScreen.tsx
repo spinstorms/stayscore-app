@@ -5,7 +5,7 @@ import { LayoutChangeEvent, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../lib/TText';
 import Animated, { useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from '../lib/safeArea';
 import { DealsScreen } from '../app/(tabs)/(deals)/deals';
 import { HolidaysScreen } from '../app/(tabs)/(holidays)/holidays';
 import { WatchScreen } from '../app/(tabs)/(watch)/watch';

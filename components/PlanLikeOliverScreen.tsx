@@ -8,7 +8,7 @@ import { Ionicons } from '../lib/SystemIcon';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from '../lib/safeArea';
 import { openExternalUrl } from '../lib/api';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { lightImpact, selectionTick } from '../lib/haptics';

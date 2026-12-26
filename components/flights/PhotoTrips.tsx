@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, Image as RNImage, Linking, Platform, Pressable, ScrollView, View } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from '../../lib/safeArea';
 import { canReadPhotoPlaces, readPhotoPlaces } from '../../lib/bookingImportNative';
 import { resolveHotelPhotoSource } from '../../lib/bundledMedia';
 import { makeCountryAt } from '../../lib/countryAt';

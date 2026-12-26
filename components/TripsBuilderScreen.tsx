@@ -21,7 +21,7 @@ import { directionsToHotel } from '../lib/directionsSheet';
 import { Modal } from './FadeModal';
 import { Modal as SheetModal } from './SheetModal';
 import { Text, TextInput } from '../lib/TText';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from '../lib/safeArea';
 import { lightImpact } from '../lib/haptics';
 import { getLanguage, t } from '../lib/i18n';
 import { fmtRoadKm } from '../lib/units';

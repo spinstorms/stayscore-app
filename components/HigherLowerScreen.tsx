@@ -13,7 +13,7 @@ import Animated, {
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from '../lib/safeArea';
 import { sharpHotelPhoto } from '../lib/bundledMedia';
 import { sharpPhotoUri } from '../lib/collections';
 import { celebrationBurst, lightImpact, mediumImpact, selectionTick, verdictFanfare } from '../lib/haptics';

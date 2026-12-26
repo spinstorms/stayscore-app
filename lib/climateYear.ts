@@ -48,7 +48,7 @@ function load(): Promise<void> {
   return started;
 }
 
-export function useHotelClimate(id: string): HotelClimate | null {
+export function useClimateFile(): ClimateFile | null {
   const [, bump] = useState(0);
   useEffect(() => {
     const l = () => bump((n) => n + 1);
@@ -58,6 +58,10 @@ export function useHotelClimate(id: string): HotelClimate | null {
       listeners.delete(l);
     };
   }, []);
-  const f = file;
+  return file;
+}
+
+export function useHotelClimate(id: string): HotelClimate | null {
+  const f = useClimateFile();
   return useMemo(() => hotelClimate(f, id), [f, id]);
 }

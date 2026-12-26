@@ -11,7 +11,7 @@ import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from 'r
 import { Image } from '../../../components/SafeImage';
 import { ActivityIndicator, FlatList, Keyboard, Pressable, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Text, TextInput } from '../../../lib/TText';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from '../../../lib/safeArea';
 import { ExploreCardGallery } from '../../../components/ExploreCardGallery';
 import { PressableBounce, Rise } from '../../../components/Motion';
 import { HotelDetailContent } from '../../../components/HotelDetailContent';

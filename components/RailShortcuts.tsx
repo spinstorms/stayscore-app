@@ -1,7 +1,7 @@
 import { Stack, useRouter } from 'expo-router';
 import React from 'react';
 import { useWindowDimensions } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from '../lib/safeArea';
 import { t } from '../lib/i18n';
 import { useThemeColors } from '../lib/theme';
 import { routes } from '../lib/nav';

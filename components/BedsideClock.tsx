@@ -3,7 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import { showTemp } from '../lib/temperature';
 import React, { useEffect, useState } from 'react';
 import { Modal, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from '../lib/safeArea';
 import { formatInZone } from '../lib/airports';
 import { isAlarmAvailable, setWakeAlarm } from '../lib/alarm';
 import { lightImpact } from '../lib/haptics';

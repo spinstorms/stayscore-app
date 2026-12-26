@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { Platform, StyleSheet } from 'react-native';
-import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from '../../lib/safeArea';
 
 /**
  * The safe area a full-screen view in this screen really has, which is what Apple's map keeps clear for its Maps logo

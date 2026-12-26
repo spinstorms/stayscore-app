@@ -3,7 +3,7 @@ import * as Clipboard from 'expo-clipboard';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, Share, StyleSheet, Switch, View } from 'react-native';
 import { Text, TextInput } from '../lib/TText';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from '../lib/safeArea';
 import { passportUsesCloud } from '../lib/cloudPassport';
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';

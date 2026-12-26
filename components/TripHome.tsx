@@ -9,11 +9,11 @@ import { useIsFocused, useLocalSearchParams, usePathname, useRouter } from 'expo
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Image as ExpoImage } from './SafeImage';
-import { Animated, Image, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { I18nManager, Animated, Image, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { PressableBounce } from './Motion';
 import { Modal } from './FadeModal';
 import { Text, TextInput } from '../lib/TText';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from '../lib/safeArea';
 import { GlassSurface } from './GlassSurface';
 import { getBestMonths } from '../lib/insights';
 import { lightImpact } from '../lib/haptics';
@@ -300,7 +300,10 @@ export function TripHome() {
   // wide, 24 pt from the edge) is only there when the open Duo is landscape; upright it has a bottom tab bar, and the
   // old fixed 72 pt left an empty strip down the right. So: room for the rail plus a gap, less what the inset gives.
   const DUO_RAIL_CLEAR = 96;
-  const duoRailPad = process.env.EXPO_OS === 'ios' && duoOpen && !bigTablet && width > height ? Math.max(0, DUO_RAIL_CLEAR - safe.right - horizontalPadding) : 0;
+  const duoRailPad = process.env.EXPO_OS === 'ios' && duoOpen && !bigTablet && width > height ? Math.max(0, DUO_RAIL_CLEAR - (I18nManager.isRTL ? safe.left : safe.right) - horizontalPadding) : 0;
+  // Arabic and Farsi: the rail is still on the real right, which styles call left there
+  const padStart = I18nManager.isRTL ? duoRailPad : 0;
+  const padEnd = I18nManager.isRTL ? 0 : duoRailPad;
   const sideInset = Math.max(insets.left, insets.right);
   const [viewH, setViewH] = useState(height);
   const heroHeight = Math.max(460, viewH);
@@ -744,8 +747,8 @@ export function TripHome() {
           // iOS already insets this ScrollView by the safe area (status bar + the transparent nav bar's height),
           // so adding insets.top again left a ~110pt gap above the wordmark on iPhone (and ~55pt on iPad).
           paddingTop: process.env.EXPO_OS === 'ios' ? (width >= 580 ? 24 : 10) : insets.top + 10,
-          paddingLeft: insets.left + leftPad,
-          paddingRight: insets.right + horizontalPadding + duoRailPad,
+          paddingLeft: insets.left + leftPad + padStart,
+          paddingRight: insets.right + horizontalPadding + padEnd,
           paddingBottom: 6,
           flexDirection: 'row',
           alignItems: 'center',
@@ -801,7 +804,7 @@ export function TripHome() {
       </View>
 
       <View style={[styles.bodyWrap, { backgroundColor: colors.sand }]} onLayout={(e) => { layoutY.current.wrap = e.nativeEvent.layout.y; }}>
-      <View style={[styles.body, { maxWidth: bigTablet ? 1700 : 1200, paddingLeft: insets.left + leftPad, paddingRight: insets.right + horizontalPadding + duoRailPad, paddingTop: 10 }]} onLayout={(e) => { layoutY.current.body = e.nativeEvent.layout.y; }}>
+      <View style={[styles.body, { maxWidth: bigTablet ? 1700 : 1200, paddingLeft: insets.left + leftPad + padStart, paddingRight: insets.right + horizontalPadding + padEnd, paddingTop: 10 }]} onLayout={(e) => { layoutY.current.body = e.nativeEvent.layout.y; }}>
 
         {/* 1. Smart "Where to go" Search Pill (iPad: in the header row instead, Dec 2026) */}
         {headerSearch ? null : searchPill}

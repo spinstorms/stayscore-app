@@ -40,6 +40,18 @@ export function bestTime(good: number[], ratios: (number | null)[] | null): Best
   return { kind: low.length ? 'both' : 'least', months: take.map((x) => x.m).sort((a, b) => a - b), diff: take.reduce((s, x) => s + x.r, 0) / take.length - 1 };
 }
 
+/** the months that are good at every hotel compared: price and weather together where there are any, else the weather */
+export function sharedMonths(hotels: { good: number[]; best: BestTime | null }[]): { kind: 'both' | 'weather'; months: number[] } | null {
+  if (hotels.length < 2) return null;
+  const every = (lists: number[][]) => lists[0].filter((m) => lists.every((l) => l.includes(m)));
+  if (hotels.every((h) => h.best?.kind === 'both')) {
+    const both = every(hotels.map((h) => h.best?.months ?? []));
+    if (both.length) return { kind: 'both', months: both };
+  }
+  const good = every(hotels.map((h) => h.good));
+  return good.length && good.length < 10 ? { kind: 'weather', months: good } : null;
+}
+
 /** [4, 5, 10] -> [[4, 5], [10, 10]]; `wrap` joins December to January, for naming them */
 export function runs(months: number[], wrap = false): [number, number][] {
   const out: [number, number][] = [];

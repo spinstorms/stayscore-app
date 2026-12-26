@@ -9,7 +9,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, FlatList, NativeScrollEvent, NativeSyntheticEvent, PixelRatio, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { PressableBounce } from '../../../components/Motion';
 import { Text } from '../../../lib/TText';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from '../../../lib/safeArea';
 import { AroundHotelPanel, AroundHotelPill, mapPlacesFor, useAroundStay } from '../../../components/AroundHotelPanel';
 import { GlassSurface } from '../../../components/GlassSurface';
 import { lazyTab } from '../../../components/LazyTab';

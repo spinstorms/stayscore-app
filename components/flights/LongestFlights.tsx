@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Animated, Easing, Image as RNImage, Platform, Pressable, ScrollView, Text as RawText, useWindowDimensions, View } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from '../../lib/safeArea';
 import { airportByCode } from '../../lib/airports';
 import { airportTown } from '../../lib/legSlots';
 import { flightLengths, hoursText, routeWindow, type LengthRow } from '../../lib/flightLengths';

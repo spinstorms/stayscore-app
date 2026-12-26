@@ -1,5 +1,5 @@
 import { Platform } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from './safeArea';
 
 /** Pad modal/sheet headers below the status bar / Dynamic Island on both iOS and Android. */
 export function useSheetTop(): number {

@@ -3,7 +3,7 @@ import React, { Fragment, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Modal } from './FadeModal';
 import { Text, TextInput } from '../lib/TText';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from '../lib/safeArea';
 import { lightImpact } from '../lib/haptics';
 import { getMonthShortName } from '../lib/insights';
 import { shareTripShortlist } from '../lib/shareShortlist';

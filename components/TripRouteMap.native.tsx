@@ -12,7 +12,7 @@ import { Alert, Animated, PixelRatio, Platform, Pressable, StyleSheet, View, use
 import { chooseTransfer } from '../lib/directions';
 import { Text } from '../lib/TText';
 import { useDragOffset } from '../lib/useDragOffset';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from '../lib/safeArea';
 import { lightImpact, selectionTick } from '../lib/haptics';
 import { computeStayOdds } from '../lib/scoring';
 import { useThemeColors } from '../lib/theme';

@@ -91,6 +91,8 @@ function templateList() {
   if (tplList) return tplList;
   tplList = [];
   for (const key of Object.keys(dict)) {
+    // only for t(): matched against finished text it turned "Four Seasons Resort and Residences" into two halves
+    if (key === '{0} and {1}') continue;
     if (!/\{\w+\}/.test(key) || !/[A-Za-z]{3}/.test(key.replace(/\{\w+\}/g, ''))) continue;
     const parts = key.split(/\{\w+\}/);
     const body = parts.map((p) => p.replace(/[.*+?^$()|[\]\\]/g, '\\$&')).join('(.+?)');

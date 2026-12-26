@@ -3,7 +3,7 @@ import { FlatList, Image, Modal, NativeScrollEvent, NativeSyntheticEvent, Pressa
 import { StatusBar } from 'expo-status-bar';
 import { useOverlayStatusBar } from '../lib/useScreenStatusBar';
 import { Text } from '../lib/TText';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from '../lib/safeArea';
 import { t } from '../lib/i18n';
 
 /** Larger copy of a gallery photo for full-screen viewing (same host, no extra cost to us). */

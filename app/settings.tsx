@@ -5,7 +5,7 @@ import { PressableBounce } from '../components/Motion';
 import { AILogoRow } from '../components/AILogos';
 import { ORANGE, SettingsGroup, SettingsItem, useSettingsPalette } from '../components/SettingsList';
 import { widgetMakerAvailable } from '../components/WidgetMakerScreen';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from '../lib/safeArea';
 import { openFeedback, openSuggestHotel } from '../components/SupportModals';
 import { GUIDE_URL, openWelcomeTour, openWhatsNew } from '../components/WelcomeTour';
 import { openExternalUrl } from '../lib/api';

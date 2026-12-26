@@ -2,7 +2,7 @@ import * as Clipboard from 'expo-clipboard';
 import { Stack } from 'expo-router';
 import React, { useState } from 'react';
 import { Platform, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from '../lib/safeArea';
 import { AI_APPS, AILogo, STAYODDS_MCP_URL, type AIApp } from '../components/AILogos';
 import { ORANGE, SettingsGroup, SettingsItem, useSettingsPalette } from '../components/SettingsList';
 import { openExternalUrl } from '../lib/api';

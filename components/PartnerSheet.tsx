@@ -2,7 +2,7 @@ import { Ionicons } from '../lib/SystemIcon';
 import * as Clipboard from 'expo-clipboard';
 import React, { useState } from 'react';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from '../lib/safeArea';
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
 import { Text } from '../lib/TText';

@@ -1,7 +1,7 @@
 import { Ionicons } from '../../lib/SystemIcon';
 import React, { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from '../../lib/safeArea';
 import { lightImpact } from '../../lib/haptics';
 import { cleanShortTitle, type HotelShortItem } from '../../lib/hotelShorts';
 import { t } from '../../lib/i18n';

@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { Stack, router } from 'expo-router';
 import React from 'react';
 import { Alert, Platform, Pressable, ScrollView, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from '../lib/safeArea';
 import { ORANGE, SettingsGroup, SettingsItem, useSettingsPalette } from '../components/SettingsList';
 import { openTravelBoards } from '../components/TravelBoardsButton';
 import { queueTripsCommand } from '../components/TripsBuilderScreen';

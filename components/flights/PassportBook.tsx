@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Image as RNImage, PanResponder, Platform, Pressable, ScrollView, Text as RawText, useWindowDimensions, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from '../../lib/safeArea';
 import ViewShot from 'react-native-view-shot';
 import { airportByCode, airportCountry, airportTimeZone, zoneOffsetMinutes } from '../../lib/airports';
 import { resolveHotelPhotoSource } from '../../lib/bundledMedia';

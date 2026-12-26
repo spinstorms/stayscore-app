@@ -1,0 +1,6 @@
+{0} Stops
+{0} paradas|{0} paradas|{0} étapes|{0} Stopps|{0} tappe|{0} محطات|滞在先{0}か所|{0} pemberhentian|{0} توقف|{0} 站|일정 {0}곳
+{0} Nights
+{0} noches|{0} noites|{0} nuits|{0} Nächte|{0} notti|{0} ليالٍ|{0}泊|{0} malam|{0} شب|{0}晚|{0}박
+{0} Stop
+{0} parada|{0} parada|{0} étape|{0} Halt|{0} tappa|محطة واحدة|滞在先{0}か所|{0} perhentian|{0} توقف|{0} 站|{0}곳

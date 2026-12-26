@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, View } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from '../../lib/safeArea';
 import { airportHasPlaces, airportPlaces, matchTerminal, type AirportKind, type AirportPlace, type AirportPlaces } from '../../lib/airportPlaces';
 import { airportByCode } from '../../lib/airports';
 import { lightImpact } from '../../lib/haptics';

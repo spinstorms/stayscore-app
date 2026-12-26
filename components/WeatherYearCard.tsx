@@ -21,7 +21,7 @@ import type { SectionColors } from './HotelSections';
 const BARS = 84;
 
 /** "May and June", "April to June, October" */
-function monthNames(months: number[]): string {
+export function monthNames(months: number[]): string {
   const parts = runs(months, true).map(([a, b]) => {
     const n = ((b - a + 12) % 12) + 1;
     return n === 1 ? monthLong(a) : t(n === 2 ? '{0} and {1}' : '{0} to {1}', { 0: monthLong(a), 1: monthLong(b) });

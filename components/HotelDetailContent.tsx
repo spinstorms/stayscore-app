@@ -17,7 +17,7 @@ import { PressableBounce } from './Motion';
 import { Text } from '../lib/TText';
 import { pinHotelToWidget, pinnedWidgetHotels, unpinHotelFromWidget } from '../lib/widgetSync';
 import { ScoreRing } from './ScoreRing';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from '../lib/safeArea';
 import { showDirections } from '../lib/directionsSheet';
 import { fetchLiveGoogleRating, getHotelVideoUrl, LiveGoogleRating, openExternalUrl } from '../lib/api';
 import { BRAND } from '../lib/brand';

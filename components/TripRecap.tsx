@@ -1,7 +1,7 @@
 import { Ionicons } from '../lib/SystemIcon';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from '../lib/safeArea';
 import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, Image, Platform, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Modal } from './SheetModal';

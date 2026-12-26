@@ -21,6 +21,7 @@ import { TwoColumns } from '../../../components/TwoColumns';
 import { bestNearby } from '../../../lib/bestNearby';
 import { pickSlot } from '../../../lib/columns';
 import { ComparePriceYear } from '../../../components/ComparePriceYear';
+import { CompareWeatherYear } from '../../../components/CompareWeatherYear';
 import { todayIso, useGuideMoney, usePriceYearFile } from '../../../lib/priceYear';
 import { yearPrices } from '../../../lib/priceYearMath';
 import { ShareCardModal } from '../../../components/ShareCardModal';
@@ -1073,6 +1074,7 @@ function CompareScreen() {
             { key: 'map', node: map },
             { key: 'scores', node: enough ? <CompareBreakdown hotels={priceHotels} sc={sc} /> : null },
             { key: 'prices', node: enough ? <ComparePriceYear hotels={priceHotels} sc={sc} isDark={isDark} /> : null },
+            { key: 'weather', node: enough ? <CompareWeatherYear hotels={priceHotels} sc={sc} isDark={isDark} /> : null },
             { key: 'ai', node: hotelA && hotelB ? <AICompareVerdict a={hotelA} b={hotelB} sc={sc} /> : null },
           ];
           // open folding phones and tablets: two columns (Oliver 26 Dec 2026: "so much space wasted in that mode too")

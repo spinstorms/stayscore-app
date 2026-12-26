@@ -5,7 +5,7 @@ import { router, Stack } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Easing, FlatList, Linking, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { PressableBounce } from '../Motion';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from '../../lib/safeArea';
 import { lightImpact } from '../../lib/haptics';
 import { t } from '../../lib/i18n';
 import { generate, useOnDeviceAI } from '../../lib/onDeviceAI';

@@ -2,7 +2,7 @@ import { Ionicons } from '../lib/SystemIcon';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from '../lib/safeArea';
 import { isLatinScript, localLangFor, takeMeTo } from '../lib/localLanguage';
 import { localHotelName, type LocalName } from '../lib/travelExtras';
 import { t } from '../lib/i18n';

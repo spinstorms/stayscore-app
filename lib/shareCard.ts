@@ -1,4 +1,5 @@
 import { fmtNum } from './format';
+import { t, tr } from './i18n';
 /** Share cards v2 (Nov 2026): the same facts and wording as the website's cards (assets/stayodds-share-card.js). */
 import { sharpPhotoUri } from './collections';
 import { getPropertyStatusMeta } from './propertyStatus';
@@ -198,11 +199,13 @@ export function verdictFor(list: CardFacts[], money: (gbp: number) => string = P
     else if (top.crit.length && second.crit.length) why.push(`critics back it (${top.crit[0]})`);
     if (top.ours) why.push(`we stayed and scored it ${top.ours}`);
     if (top.reviews > second.reviews * 1.5 && second.reviews) why.push(`${num(top.reviews - second.reviews)} more reviews back it up`);
-    out.runs.push({ t: 'The difference: ', b: true }, { t: `${top.name} leads by ` }, { t: `${margin} point${margin === 1 ? '' : 's'}`, b: true, c: 'accent' });
-    out.runs.push({ t: why.length ? `: ${why.slice(0, 2).join(', and ')}.` : '.' });
+    out.runs.push({ t: 'The difference: ', b: true }, { t: `${top.name} leads by ` }, { t: t(margin === 1 ? '{0} point' : '{0} points', { 0: margin }), b: true, c: 'accent' });
+    // each reason in the reader's language on its own, then joined: joined first, only parts of it were found (26 Dec 2026)
+    const said = why.slice(0, 2).map((w) => tr(w));
+    out.runs.push({ t: said.length ? `: ${said.length > 1 ? t('{0}, and {1}', { 0: said[0], 1: said[1] }) : said[0]}.` : '.' });
     if (top.gbp && second.gbp && top.gbp !== second.gbp) {
       const d = Math.abs(top.gbp - second.gbp);
-      out.runs.push({ t: top.gbp < second.gbp ? ` It's also ${money(d)} a night cheaper.` : ` It costs ${money(d)} a night more.` });
+      out.runs.push({ t: ` ${t(top.gbp < second.gbp ? "It's also {0} a night cheaper." : 'It costs {0} a night more.', { 0: money(d) })}` });
     }
   } else if (scored.length >= 2) {
     const tied = scored.filter((e) => e.score === top.score);

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 // @ts-ignore node's test runner needs the .ts extension
-import { bestTime, goodMonths, hotelClimate, runs } from '../climateMath.ts';
+import { bestTime, goodMonths, hotelClimate, runs, sharedMonths } from '../climateMath.ts';
 
 const samui = { high: [29, 29, 30, 32, 33, 32, 32, 32, 32, 31, 29, 29], rain: [116, 58, 105, 74, 121, 119, 104, 93, 105, 262, 397, 223] };
 
@@ -37,4 +37,17 @@ test('months in a row are named together, over New Year too', () => {
 test('a hotel without weather gets none', () => {
   assert.equal(hotelClimate({ v: 1, h: {} }, 'x'), null);
   assert.equal(hotelClimate(null, 'x'), null);
+});
+
+test('Compare: the months that suit every hotel', () => {
+  const b = (kind: 'both' | 'least' | 'weather', months: number[]) => ({ kind, months, diff: 0 });
+  // price and weather together, where every hotel has some
+  assert.deepEqual(sharedMonths([{ good: [3, 4, 5], best: b('both', [4, 5]) }, { good: [4, 5, 6], best: b('both', [5]) }]), { kind: 'both', months: [5] });
+  // none in common on price: the weather alone
+  assert.deepEqual(sharedMonths([{ good: [3, 4, 5], best: b('both', [3]) }, { good: [4, 5, 6], best: b('both', [6]) }]), { kind: 'weather', months: [4, 5] });
+  // one hotel without prices: never claimed as good for price
+  assert.deepEqual(sharedMonths([{ good: [4, 5], best: b('both', [4, 5]) }, { good: [4, 5], best: b('weather', [4, 5]) }]), { kind: 'weather', months: [4, 5] });
+  // opposite seasons, or only one hotel: nothing is said
+  assert.equal(sharedMonths([{ good: [0, 1], best: b('weather', [0, 1]) }, { good: [6], best: b('weather', [6]) }]), null);
+  assert.equal(sharedMonths([{ good: [1], best: null }]), null);
 });

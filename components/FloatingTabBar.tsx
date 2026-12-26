@@ -11,7 +11,7 @@ import { Text } from '../lib/TText';
 import { t as tr } from '../lib/i18n';
 import { routes } from '../lib/nav';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from '../lib/safeArea';
 import { selectionTick } from '../lib/haptics';
 import { ANDROID_BAR_HEIGHT, ANDROID_RAIL_PILL } from '../lib/layout';
 import { Fonts, useThemeColors } from '../lib/theme';

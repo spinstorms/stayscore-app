@@ -1,0 +1,12 @@
+{0} point
+{0} punto|{0} ponto|{0} point|{0} Punkt|{0} punto|نقطة واحدة|{0}ポイント|{0} poin|{0} امتیاز|{0} 分|{0}점
+{0} points
+{0} puntos|{0} pontos|{0} points|{0} Punkten|{0} punti|{0} نقاط|{0}ポイント|{0} poin|{0} امتیاز|{0} 分|{0}점
+{0}, and {1}
+{0}, y {1}|{0}, e {1}|{0}, et {1}|{0}, und {1}|{0}, e {1}|{0}، و{1}|{0}、{1}|{0}, dan {1}|{0} و {1}|{0}，{1}|{0}, {1}
+It's also {0} a night cheaper.
+Además, cuesta {0} menos por noche.|Também custa {0} a menos por noite.|Il coûte aussi {0} de moins par nuit.|Es ist außerdem {0} pro Nacht günstiger.|Costa anche {0} in meno a notte.|وهو أرخص أيضًا بـ{0} لليلة.|1泊{0}安くもあります。|Harganya juga {0} lebih murah per malam.|همچنین شبی {0} ارزان‌تر است.|每晚还便宜{0}。|1박에 {0} 더 저렴하기도 합니다.
+It costs {0} a night more.
+Cuesta {0} más por noche.|Custa {0} a mais por noite.|Il coûte {0} de plus par nuit.|Es kostet {0} mehr pro Nacht.|Costa {0} in più a notte.|وهو أغلى بـ{0} لليلة.|1泊{0}高くなります。|Harganya {0} lebih mahal per malam.|شبی {0} گران‌تر است.|每晚贵{0}。|1박에 {0} 더 비쌉니다.
+Grounds
+Jardines|Áreas externas|Jardins|Anlage|Giardini|المرافق|敷地|Area luar|محوطه|园区环境|부지

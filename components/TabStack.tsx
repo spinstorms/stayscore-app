@@ -4,7 +4,7 @@ import { dkTone } from '../lib/appearance';
 import React from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 import { Text } from '../lib/TText';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from '../lib/safeArea';
 import { useAdaptiveLayout, useAndroidBarSpace, useTabSideInsetStyle } from '../lib/layout';
 import { Colors, Fonts, useThemeColors, type ThemePalette } from '../lib/theme';
 

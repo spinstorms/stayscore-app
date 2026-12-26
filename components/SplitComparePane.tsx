@@ -3,6 +3,7 @@ import { AwardLink } from './AwardLink';
 import { awardShortLabel } from '../lib/awards';
 import { CompareBreakdown } from './CompareBreakdown';
 import { ComparePriceYear } from './ComparePriceYear';
+import { CompareWeatherYear } from './CompareWeatherYear';
 import { Image } from './SafeImage';
 import React, { useEffect, useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -213,6 +214,7 @@ export function SplitComparePane({
 
       <Pressable onPress={openFull} accessible={false}>
         <ComparePriceYear hotels={priceHotels} sc={sc} isDark={isDark} style={{ marginBottom: 14 }} />
+        <CompareWeatherYear hotels={priceHotels} sc={sc} isDark={isDark} style={{ marginBottom: 14 }} />
       </Pressable>
 
       <Pressable onPress={openFull} accessible={false}>

@@ -3,7 +3,7 @@ import { addHingeListener, getHinge, type Hinge } from 'expo-hinge';
 import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { angleMoved, hingeWait } from './columns';
 import { Dimensions, Platform, useWindowDimensions, type LayoutChangeEvent, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from './safeArea';
 
 export type FoldablePosture = 'tabletop' | 'book' | 'flat' | 'closed' | 'standard';
 export type VerticalBarEdge = 'left' | 'right' | null;

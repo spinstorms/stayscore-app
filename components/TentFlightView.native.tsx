@@ -6,7 +6,7 @@ import { Image as ExpoImage, type ImageRef } from 'expo-image';
 import { captureRef } from 'react-native-view-shot';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { PixelRatio, type GestureResponderEvent, Image, Keyboard, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from '../lib/safeArea';
 import { router } from 'expo-router';
 import { getJournalChoice, setJournalChoice, useJournalChoice } from '../lib/journalMode';
 import { calendarDaysUntil } from '../lib/countdown';

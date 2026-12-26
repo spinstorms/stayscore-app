@@ -13,7 +13,8 @@ import { canReadBoardingPass, canScanBoardingPass, pickBoardingPassCodes, scanBo
 import { airportTown } from '../lib/legSlots';
 import { readTripMeta as readMetaForAdd } from '../lib/demoTrip';
 import type { TripCollection } from '../lib/store';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from '../lib/safeArea';
 import * as Clipboard from 'expo-clipboard';
 import ViewShot from 'react-native-view-shot';
 import { useFoldablePosture, useRailInsets } from '../lib/layout';
@@ -70,7 +71,7 @@ import { PassportBook } from './flights/PassportBook';
 import { LongestFlights } from './flights/LongestFlights';
 import { FlightWalletButton, PassportWalletButton } from './WalletPassButton';
 import { addFlightToWallet, flightCanBePass, type WalletPassport } from '../lib/walletPass';
-import { t } from '../lib/i18n';
+import { t, getLanguage } from '../lib/i18n';
 import { prepareSatelliteForRoute } from '../lib/satelliteCorridor';
 
 /**
@@ -725,9 +726,13 @@ function HeroCard({ f, width, mapH, now, noActions, noMap, flat, onClose, closeG
             ) : null}
           </View>
         </View>
-        <Text style={[s.heroTitle, { marginTop: 4 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
-          {placeName(lt.departPlace, from?.name, f.leg.fromCode) + ' to ' + placeName(lt.arrivePlace, to?.name, f.leg.toCode)}
-        </Text>
+        {/* Share beside the flight's name, at the top like Flighty, on every device (Oliver, 26 Dec 2026) */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: onShare ? 8 : 0 }}>
+          <Text style={[s.heroTitle, { marginTop: 4, flex: 1, minWidth: 0 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
+            {placeName(lt.departPlace, from?.name, f.leg.fromCode) + ' to ' + placeName(lt.arrivePlace, to?.name, f.leg.toCode)}
+          </Text>
+          {onShare ? <ShareFlightButton small onPress={onShare} /> : null}
+        </View>
 
         {/* the one line that matters now, in the flight's colour (inspired by Flighty's status strip, our flip clock) */}
         <View style={[s.banner, { backgroundColor: `${color}1F`, borderColor: `${color}55` }]}>
@@ -755,8 +760,6 @@ function HeroCard({ f, width, mapH, now, noActions, noMap, flat, onClose, closeG
         {/* Wallet is on the card, with its name; its place on the rail went to Share (Oliver 26 Dec 2026) */}
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
           {noActions || old || !canWallet ? null : <FlightWalletButton leg={f.leg} style={{ marginTop: 12, marginBottom: 2, flex: 1 }} />}
-          {/* phones: beside Wallet, in view as the card opens and covering nothing. The iPad's floats at the card's foot */}
-          {onShare ? <ShareFlightButton small onPress={onShare} style={{ marginTop: 12 }} /> : null}
         </View>
 
         {/* the route as a line, the plane along it in the air (no extra map: the trip planner has one) */}
@@ -861,8 +864,26 @@ function flightWeatherStops(flights: FlightItem[], tripId: string): WxStopInput[
   return out.filter((st) => st.checkOut > today);
 }
 
-/** a round button in the folded Duo's rail, inside the sheet's right margin (Oliver 20 Dec, from Flighty: the buttons sit
- *  in the card's own area and ride up and down with it): white with a hairline edge, like Flighty's X and ... */
+/** the folded Duo's side buttons as one group, like the system's own side bar (Oliver, 26 Dec 2026: "they should be in one
+ *  group I think to look better") */
+function RailGroup({ children }: { children: React.ReactNode }) {
+  const { p } = useFS();
+  return (
+    <View
+      style={{
+        width: 54, borderRadius: 27, paddingVertical: 4, alignItems: 'center',
+        backgroundColor: p.dark ? '#2B2724' : p.CARD, borderWidth: StyleSheet.hairlineWidth, borderColor: p.dark ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.14)',
+        shadowColor: '#000', shadowOpacity: p.dark ? 0 : 0.1, shadowRadius: 8, shadowOffset: { width: 0, height: 2 },
+      }}
+    >
+      {children}
+    </View>
+  );
+}
+
+/** one button of that group, inside the sheet's right margin (Oliver 20 Dec, from Flighty: the buttons sit
+ *  in the card's own area and ride up and down with it) */
+const RAIL_ROW = 48;
 function RailRound({ icon, color, label, onPress, children }: { icon?: keyof typeof Ionicons.glyphMap; color?: string; label: string; onPress: () => void; children?: React.ReactNode }) {
   const { p } = useFS();
   return (
@@ -870,12 +891,10 @@ function RailRound({ icon, color, label, onPress, children }: { icon?: keyof typ
       onPress={() => { lightImpact(); onPress(); }}
       accessibilityRole="button"
       accessibilityLabel={label}
-      hitSlop={6}
+      hitSlop={{ left: 8, right: 8 }}
       style={({ pressed }) => ({
-        width: 50, height: 50, borderRadius: 25, alignItems: 'center', justifyContent: 'center',
-        backgroundColor: p.CARD, borderWidth: StyleSheet.hairlineWidth, borderColor: p.dark ? 'rgba(255,255,255,0.18)' : 'rgba(0,0,0,0.16)',
-        shadowColor: '#000', shadowOpacity: p.dark ? 0 : 0.08, shadowRadius: 6, shadowOffset: { width: 0, height: 2 },
-        transform: [{ scale: pressed ? 0.94 : 1 }],
+        width: 46, height: RAIL_ROW, borderRadius: 23, alignItems: 'center', justifyContent: 'center',
+        backgroundColor: pressed ? (p.dark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.06)') : 'transparent',
       })}
     >
       {children ?? <Ionicons name={icon!} size={22} color={color ?? p.INK} />}
@@ -893,10 +912,10 @@ function ShareFlightButton({ onPress, style, small }: { onPress: () => void; sty
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={t('Share this flight with friends and family')}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: small ? 7 : 9, height: small ? 44 : 54, borderRadius: 27, paddingHorizontal: small ? 17 : 22, backgroundColor: '#E8501A', shadowColor: '#000', shadowOpacity: 0.24, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 6 }}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: small ? 7 : 9, height: small ? 40 : 54, borderRadius: 27, paddingHorizontal: small ? 15 : 22, backgroundColor: '#E8501A', ...(small ? null : { shadowColor: '#000', shadowOpacity: 0.24, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 6 }) }}
     >
-      <Ionicons name={Platform.OS === 'ios' ? 'share-outline' : 'share-social'} size={small ? 20 : 23} color="#FFFFFF" />
-      <Text style={{ color: '#FFFFFF', fontSize: small ? 17 : 18, fontWeight: '800' }}>{t('Share')}</Text>
+      <Ionicons name={Platform.OS === 'ios' ? 'share-outline' : 'share-social'} size={small ? 19 : 23} color="#FFFFFF" />
+      <Text style={{ color: '#FFFFFF', fontSize: small ? 16 : 18, fontWeight: '800' }}>{t('Share')}</Text>
     </PressableBounce>
   );
 }
@@ -979,7 +998,8 @@ export function FlightRow({ f, now, selected, onPress }: { f: FlightItem; now: n
   const u = until(f, now, stage);
   const from = airportByCode(f.leg.fromCode);
   const to = airportByCode(f.leg.toCode);
-  const title = `${placeName(f.lt.departPlace, from?.name, f.leg.fromCode)} to ${placeName(f.lt.arrivePlace, to?.name, f.leg.toCode)}`;
+  const towns = [placeName(f.lt.departPlace, from?.name, f.leg.fromCode), placeName(f.lt.arrivePlace, to?.name, f.leg.toCode)];
+  const title = getLanguage() === 'en' ? `${towns[0]} to ${towns[1]}` : t('from {0} to {1}', { 0: towns[0], 1: towns[1] });
   const iso = (ms: number) => { const x = new Date(ms); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
   const rowWx = useStayWeather(to?.lat, to?.lng, stage === 'past' ? undefined : iso(f.arr), iso(f.arr + 24 * 3600 * 1000));
   // the weather line comes in after the row is drawn; on the live Android build the row kept its old height and cut the
@@ -2790,9 +2810,9 @@ export default function FlightsScreen({ openHotels, openCarrier, openDate, openT
     const sheet = null;
     // Android folded too: clear of the navigation bar, so the card floats there as well (Oliver 22 Dec, closed Pixel)
     const sheetBottom = wide || !IOS ? panelBottom : 34;
-    // folded Duo rail: the sheet offset at which its top two buttons (Back or X, What it can do) reach the bottom group
-    const duoBottomN = hero && tab !== 'passport' ? (hero.tripId ? 1 : 0) + 2 : 0;
-    const duoPushAt = winH - sheetBottom - 18 - (duoBottomN * 50 + Math.max(0, duoBottomN - 1) * 12) - (listTop + 16 + 112 + 12);
+    // folded Duo: the sheet offset at which the whole group of buttons no longer fits; below it only the first two stay
+    const duoButtons = 2 + (hero && tab !== 'passport' ? (hero.tripId ? 1 : 0) + 1 + (cardOpen ? 0 : 1) : 0);
+    const duoPushAt = winH - sheetBottom - 18 - (duoButtons * RAIL_ROW + 8) - (listTop + 16) - 25;
     duoPushRef.current = duoPushAt;
     // light mode: pale glass with black icons, dark mode: white icons (Oliver 14 Dec, from Flighty in daylight)
     const railBtn = { tintColor: wide || p.dark ? '#FFFFFF' : '#1B1714' };
@@ -2904,13 +2924,10 @@ export default function FlightsScreen({ openHotels, openCarrier, openDate, openT
                 of space ... a blank space which could be used"); the folded Duo keeps its X in the rail */}
             <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets ref={cardScroll} scrollEnabled={!wide || wideUp} showsVerticalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e) => (cardAtTop.current = e.nativeEvent.contentOffset.y <= 2)}>
               <View {...(wide ? widePan : sheetPan).panHandlers}>
-                <HeroCard key={hero.key} f={hero} onRemoved={load} width={cardW - gutter} now={now} noMap flat onShare={duoRail || PAD ? undefined : shareFlight} onClose={duoRail ? undefined : () => showCard(false)} closeGap={0} />
-                {/* room for the Share button that floats over the card's foot */}
-                <View style={{ height: PAD ? 70 : 16 }} />
+                <HeroCard key={hero.key} f={hero} onRemoved={load} width={cardW - gutter} now={now} noMap flat onShare={shareFlight} onClose={duoRail ? undefined : () => showCard(false)} closeGap={0} />
+                <View style={{ height: 16 }} />
               </View>
             </ScrollView>
-            {/* always in view, like the flight itself. The folded Duo has Share in the rail right beside the card */}
-            {PAD ? <ShareFlightButton onPress={shareFlight} style={{ position: 'absolute', right: 18, bottom: 18 }} /> : null}
           </Animated.View>
         )}
         {/* the same rail as the trip planner (Oliver 14 Dec: "make it look the same as the trip planner"): the
@@ -2919,24 +2936,25 @@ export default function FlightsScreen({ openHotels, openCarrier, openDate, openT
           <>
             {/* no system header or toolbar here: their Back and buttons stayed put while the sheet moved */}
             <Stack.Screen options={{ headerShown: false }} />
-            {/* top: Back (or X with a flight open) and What it can do, at the sheet's top corner, moving with it */}
-            <Animated.View pointerEvents="box-none" style={{ position: 'absolute', zIndex: 20, left: winW - Math.round(sideCol / 2) - 28, top: listTop + 16, gap: 12, transform: [{ translateY: sheetY }] }}>
-              {cardOpen ? (
-                <RailRound icon="close" label={t('Close the flight')} onPress={() => showCard(false)} />
-              ) : (
-                <RailRound icon="chevron-back" label={t('Back')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
-              )}
-              <FeaturesButton round />
+            {/* one group at the sheet's top corner, moving with it: Back (or X with a flight open), what it can do, the trip
+                and its weather. Share is on the open card itself, so it is only here while no card is open */}
+            <Animated.View pointerEvents="box-none" style={{ position: 'absolute', zIndex: 20, left: winW - Math.round(sideCol / 2) - 30, top: listTop + 16, transform: [{ translateY: sheetY }] }}>
+              <RailGroup>
+                {cardOpen ? (
+                  <RailRound icon="close" label={t('Close the flight')} onPress={() => showCard(false)} />
+                ) : (
+                  <RailRound icon="chevron-back" label={t('Back')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
+                )}
+                <FeaturesButton round />
+                {hero && tab !== 'passport' && !railHidden ? (
+                  <>
+                    {!hero.tripId ? null : <RailRound icon="briefcase-outline" label={t('Open this trip in the trip planner')} onPress={openPlanner} />}
+                    <RailRound icon="partly-sunny-outline" label={t('Weather for this trip')} onPress={openWeather} />
+                    {cardOpen ? null : <RailRound icon="share-outline" label={t('Share this flight with friends and family')} onPress={shareFlight} />}
+                  </>
+                ) : null}
+              </RailGroup>
             </Animated.View>
-            {/* bottom: the trip, its weather and Wallet, at the sheet's bottom corner */}
-            {hero && tab !== 'passport' ? (
-              // pushed down out of the way when the sheet comes down into their space, so they never sit on the top two
-              <Animated.View pointerEvents={railHidden ? 'none' : 'box-none'} style={{ position: 'absolute', zIndex: 20, left: winW - Math.round(sideCol / 2) - 28, bottom: sheetBottom + 18, gap: 12, opacity: sheetY.interpolate({ inputRange: [duoPushAt, duoPushAt + 50], outputRange: [1, 0], extrapolate: 'clamp' }), transform: [{ translateY: sheetY.interpolate({ inputRange: [duoPushAt, duoPushAt + 2000], outputRange: [0, 2000], extrapolateLeft: 'clamp' }) }] }}>
-                {!hero.tripId ? null : <RailRound icon="briefcase-outline" label={t('Open this trip in the trip planner')} onPress={openPlanner} />}
-                <RailRound icon="partly-sunny-outline" label={t('Weather for this trip')} onPress={openWeather} />
-                <RailRound icon="share-outline" label={t('Share this flight with friends and family')} onPress={shareFlight} />
-              </Animated.View>
-            ) : null}
           </>
           // the Passport is every flight, not one: no trip, weather or flight pass there (Oliver 25 Dec)
         ) : !hero || tab === 'passport' ? null : IOS ? (

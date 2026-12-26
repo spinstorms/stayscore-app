@@ -1,7 +1,7 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import React from 'react';
 import { Platform, ScrollView, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from '../lib/safeArea';
 import { AppIconPicker } from '../components/AppIconPicker';
 import { AITestCard } from '../components/AITestCard';
 import { DemoControls } from '../components/DemoControls';

@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import React, { useMemo } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Modal } from './SheetModal';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from '../lib/safeArea';
 import { airportCountry } from '../lib/airports';
 import { FLAG_IMAGES } from '../lib/flagImages';
 import { lightImpact } from '../lib/haptics';

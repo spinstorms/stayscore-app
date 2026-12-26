@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useSplashVisible } from '../lib/splashState';
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../lib/TText';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from '../lib/safeArea';
 import { openExternalUrl } from '../lib/api';
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';

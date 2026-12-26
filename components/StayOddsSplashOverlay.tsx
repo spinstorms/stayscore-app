@@ -1,4 +1,4 @@
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from '../lib/safeArea';
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Image, Pressable, StyleSheet, View, AccessibilityInfo, useWindowDimensions } from 'react-native';
 import { markSplash, setSplashVisible } from '../lib/splashState';

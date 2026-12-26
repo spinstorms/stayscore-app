@@ -8,7 +8,7 @@ import { lightImpact } from '../../lib/haptics';
 import { useThemeColors } from '../../lib/theme';
 import { plateBoxFor, useLogoPinIcons, type LogoPinItem } from '../LogoPinIcons';
 import { clusterHotels, mergeOnScreen, type HotelClusterBubble, type HotelScorePin } from '../../lib/mapCluster';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from '../../lib/safeArea';
 import { useAppleCameraFix } from './useAppleCameraFix';
 import { mapKitSafeArea } from './MapKitSafeProbe';
 import { useFocusEffect } from 'expo-router';

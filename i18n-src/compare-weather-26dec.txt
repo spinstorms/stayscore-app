@@ -1,0 +1,22 @@
+Weather and price by month
+Tiempo y precio mes a mes|Clima e preço mês a mês|Météo et prix mois par mois|Wetter und Preis nach Monat|Meteo e prezzo mese per mese|الطقس والسعر حسب الشهر|月ごとの天気と料金|Cuaca dan harga per bulan|آب‌وهوا و قیمت ماه به ماه|各月天气与价格|월별 날씨와 가격
+Good for price and weather at both
+Buen precio y buen tiempo en ambos|Bom preço e bom clima nos dois|Bon prix et beau temps pour les deux|Guter Preis und gutes Wetter bei beiden|Buon prezzo e bel tempo in entrambi|سعر جيد وطقس جيد في كليهما|どちらも価格と天気が良い月|Harga dan cuaca bagus di keduanya|قیمت و هوای خوب در هر دو|两家价格和天气都好|두 곳 모두 가격과 날씨가 좋은 달
+Good for price and weather at all three
+Buen precio y buen tiempo en los tres|Bom preço e bom clima nos três|Bon prix et beau temps pour les trois|Guter Preis und gutes Wetter bei allen dreien|Buon prezzo e bel tempo in tutti e tre|سعر جيد وطقس جيد في الثلاثة|3軒とも価格と天気が良い月|Harga dan cuaca bagus di ketiganya|قیمت و هوای خوب در هر سه|三家价格和天气都好|세 곳 모두 가격과 날씨가 좋은 달
+Good weather at both
+Buen tiempo en ambos|Bom clima nos dois|Beau temps pour les deux|Gutes Wetter bei beiden|Bel tempo in entrambi|طقس جيد في كليهما|どちらも天気が良い月|Cuaca bagus di keduanya|هوای خوب در هر دو|两家天气都好|두 곳 모두 날씨가 좋은 달
+Good weather at all three
+Buen tiempo en los tres|Bom clima nos três|Beau temps pour les trois|Gutes Wetter bei allen dreien|Bel tempo in tutti e tre|طقس جيد في الثلاثة|3軒とも天気が良い月|Cuaca bagus di ketiganya|هوای خوب در هر سه|三家天气都好|세 곳 모두 날씨가 좋은 달
+From the top: afternoon high (°{0}), rain ({1}) and price.
+De arriba abajo: máxima de la tarde (°{0}), lluvia ({1}) y precio.|De cima para baixo: máxima da tarde (°{0}), chuva ({1}) e preço.|De haut en bas : maximale de l’après-midi (°{0}), pluie ({1}) et prix.|Von oben: Höchstwert am Nachmittag (°{0}), Regen ({1}) und Preis.|Dall’alto: massima del pomeriggio (°{0}), pioggia ({1}) e prezzo.|من الأعلى: أعلى حرارة بعد الظهر (°{0})، والأمطار ({1})، والسعر.|上から、日中の最高気温（°{0}）、雨量（{1}）、料金。|Dari atas: suhu siang tertinggi (°{0}), hujan ({1}), dan harga.|از بالا: بیشینهٔ دمای بعدازظهر (°{0})، باران ({1}) و قیمت.|从上到下：午后最高气温（°{0}）、降雨（{1}）和价格。|위에서부터 낮 최고 기온(°{0}), 강수량({1}), 가격.
+From the top: afternoon high (°{0}) and rain ({1}).
+De arriba abajo: máxima de la tarde (°{0}) y lluvia ({1}).|De cima para baixo: máxima da tarde (°{0}) e chuva ({1}).|De haut en bas : maximale de l’après-midi (°{0}) et pluie ({1}).|Von oben: Höchstwert am Nachmittag (°{0}) und Regen ({1}).|Dall’alto: massima del pomeriggio (°{0}) e pioggia ({1}).|من الأعلى: أعلى حرارة بعد الظهر (°{0}) والأمطار ({1}).|上から、日中の最高気温（°{0}）、雨量（{1}）。|Dari atas: suhu siang tertinggi (°{0}) dan hujan ({1}).|از بالا: بیشینهٔ دمای بعدازظهر (°{0}) و باران ({1}).|从上到下：午后最高气温（°{0}）和降雨（{1}）。|위에서부터 낮 최고 기온(°{0}), 강수량({1}).
+inches
+pulgadas|polegadas|pouces|Zoll|pollici|بوصة|インチ|inci|اینچ|英寸|인치
+mm
+mm|mm|mm|mm|mm|مم|mm|mm|میلی‌متر|毫米|mm
+We do not have the weather by month for this hotel yet.
+Aún no tenemos el tiempo mes a mes de este hotel.|Ainda não temos o clima mês a mês deste hotel.|Nous n’avons pas encore la météo mois par mois de cet hôtel.|Für dieses Hotel haben wir das Wetter nach Monat noch nicht.|Non abbiamo ancora il meteo mese per mese di questo hotel.|ليس لدينا بعد الطقس حسب الشهر لهذا الفندق.|このホテルの月ごとの天気はまだありません。|Kami belum punya cuaca per bulan untuk hotel ini.|هنوز آب‌وهوای ماه به ماه این هتل را نداریم.|我们还没有这家酒店的各月天气。|이 호텔의 월별 날씨는 아직 없습니다.
+Price colours are against each hotel’s own usual price.
+Los colores del precio se comparan con el precio habitual de cada hotel.|As cores do preço comparam com o preço típico de cada hotel.|Les couleurs du prix se comparent au prix habituel de chaque hôtel.|Die Preisfarben beziehen sich auf den üblichen Preis des jeweiligen Hotels.|I colori del prezzo si riferiscono al prezzo tipico di ogni hotel.|ألوان السعر مقارنةً بالسعر المعتاد لكل فندق.|料金の色は、各ホテルの普段の料金との比較です。|Warna harga dibandingkan dengan harga biasa tiap hotel.|رنگ‌های قیمت نسبت به قیمت معمول خود هر هتل است.|价格颜色以各酒店自己的通常价格为准。|가격 색상은 각 호텔의 평소 가격과 비교한 것입니다.

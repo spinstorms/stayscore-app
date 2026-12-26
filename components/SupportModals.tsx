@@ -5,7 +5,7 @@ import { Text, TextInput } from '../lib/TText';
 import { BRAND } from '../lib/brand';
 import { Colors, useThemeColors } from '../lib/theme';
 import { t } from '../lib/i18n';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from '../lib/safeArea';
 
 /** Keeps the form clear of the iPhone Duo's rail (a side safe-area inset when closed), the notch and the home bar,
  *  so the close button is never underneath them. */

@@ -5,7 +5,7 @@ import React from 'react';
 import { Platform, Pressable, Share, StyleSheet, View } from 'react-native';
 import { Modal } from './FadeModal';
 import { Text } from '../lib/TText';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from '../lib/safeArea';
 import { getHotelVideoUrl, openExternalUrl } from '../lib/api';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { lightImpact } from '../lib/haptics';
