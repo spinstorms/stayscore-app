@@ -1,0 +1,18 @@
+Busy then: {0}
+Fechas muy concurridas: {0}|Datas concorridas: {0}|Période chargée : {0}|Dann viel los: {0}|Periodo affollato: {0}|فترة مزدحمة: {0}|混み合う時期: {0}|Tanggal ramai: {0}|زمان شلوغ: {0}|旺季：{0}|붐비는 시기: {0}
+No usual price for these dates
+Sin precio habitual para estas fechas|Sem preço habitual para estas datas|Pas de prix habituel pour ces dates|Kein üblicher Preis für diese Daten|Nessun prezzo abituale per queste date|لا يوجد سعر معتاد لهذه التواريخ|この日程の通常価格はありません|Belum ada harga biasa untuk tanggal ini|قیمت معمول برای این تاریخ‌ها موجود نیست|这些日期没有平常价格|이 날짜의 평소 가격이 없습니다
+We have no typical price for these dates, so check the live one.
+No tenemos un precio típico para estas fechas, así que consulta el precio en vivo.|Não temos um preço típico para estas datas, por isso veja o preço ao vivo.|Nous n’avons pas de prix type pour ces dates : consultez le prix en direct.|Für diese Daten haben wir keinen typischen Preis, prüf also den Live-Preis.|Non abbiamo un prezzo tipico per queste date: controlla quello in tempo reale.|ليس لدينا سعر معتاد لهذه التواريخ، لذا تحقق من السعر المباشر.|この日程の目安価格がないため、最新の価格をご確認ください。|Kami belum punya harga umum untuk tanggal ini, jadi cek harga langsung.|برای این تاریخ‌ها قیمت معمول نداریم؛ قیمت زنده را ببینید.|这些日期没有参考价格，请查看实时价格。|이 날짜의 일반 가격이 없으니 실시간 가격을 확인하세요.
+Next week with a price
+Próxima semana con precio|Próxima semana com preço|Prochaine semaine avec un prix|Nächste Woche mit Preis|Prossima settimana con un prezzo|الأسبوع التالي الذي له سعر|価格がある次の週|Minggu berikutnya yang ada harganya|هفتهٔ بعدی که قیمت دارد|下一个有价格的星期|가격이 있는 다음 주
+Add a third:
+Añade un tercero:|Adicione um terceiro:|Ajoutez un troisième :|Ein drittes dazu:|Aggiungi un terzo:|أضف فندقًا ثالثًا:|3軒目を追加:|Tambah yang ketiga:|افزودن هتل سوم:|添加第三家：|세 번째 추가:
+best rated in {0}
+el mejor valorado en {0}|o mais bem avaliado em {0}|le mieux noté à {0}|am besten bewertet in {0}|il più votato a {0}|الأعلى تقييمًا في {0}|{0}で最高評価|nilai tertinggi di {0}|بالاترین امتیاز در {0}|{0}评分最高|{0} 최고 평점
+best rated near {0}
+el mejor valorado cerca de {0}|o mais bem avaliado perto de {0}|le mieux noté près de {0}|am besten bewertet nahe {0}|il più votato vicino a {0}|الأعلى تقييمًا قرب {0}|{0}周辺で最高評価|nilai tertinggi di dekat {0}|بالاترین امتیاز نزدیک {0}|{0}附近评分最高|{0} 근처 최고 평점
+next best rated in {0}
+el siguiente mejor valorado en {0}|o seguinte mais bem avaliado em {0}|le suivant le mieux noté à {0}|am nächstbesten bewertet in {0}|il successivo più votato a {0}|التالي في التقييم في {0}|{0}で次に高い評価|nilai tertinggi berikutnya di {0}|امتیاز بعدی در {0}|{0}评分次高|{0} 다음으로 높은 평점
+next best rated near {0}
+el siguiente mejor valorado cerca de {0}|o seguinte mais bem avaliado perto de {0}|le suivant le mieux noté près de {0}|am nächstbesten bewertet nahe {0}|il successivo più votato vicino a {0}|التالي في التقييم قرب {0}|{0}周辺で次に高い評価|nilai tertinggi berikutnya di dekat {0}|امتیاز بعدی نزدیک {0}|{0}附近评分次高|{0} 근처 다음으로 높은 평점

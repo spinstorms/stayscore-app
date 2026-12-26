@@ -11,7 +11,7 @@ import { t } from '../lib/i18n';
 import { getBestMonths } from '../lib/insights';
 import { dayMonth, dayName, dayNumber, monthLetter, todayIso, useGuideMoney, useHotelYear, usePriceYearFile, weekSpan, monthsLabel, num1 } from '../lib/priceYear';
 import { bandColors } from '../lib/priceYearColors';
-import { addDays, afterPeak, band, chartNames, eventIn, eventsFor, extremes, holidayWeeks, hotelYear, peaks, perksYear, placeOf, startDays, stayPrice } from '../lib/priceYearMath';
+import { addDays, afterPeak, band, busyThen, chartNames, eventIn, eventsFor, extremes, holidayWeeks, hotelYear, nextPriced, peaks, perksYear, placeOf, startDays, stayPrice } from '../lib/priceYearMath';
 import { useStayOdds } from '../lib/store';
 import { Text } from '../lib/TText';
 import type { Hotel } from '../lib/types';
@@ -21,7 +21,7 @@ import { PriceBars, PriceKey, VipMonths } from './PriceBars';
 type Dates = { checkin: string; checkout: string } | null;
 
 /** `chart` sits at the top of Prices, `dates` (how good the chosen dates are) under the box where they are chosen */
-export function PriceYearCard({ part, hotel, c: base, dates, onPickDates }: { part: 'chart' | 'dates'; hotel: Hotel; c: SectionColors; dates: Dates; onPickDates: (checkin: string, checkout: string) => void }) {
+export function PriceYearCard({ part, hotel, c: base, dates, onPickDates, beside }: { part: 'chart' | 'dates'; /** next to the box the dates are picked in, not under it */ beside?: boolean; hotel: Hotel; c: SectionColors; dates: Dates; onPickDates: (checkin: string, checkout: string) => void }) {
   // white in the light theme, so the sand bars show
   const c = useMemo(() => (base.isDark ? base : { ...base, card: '#FFFFFF' }), [base]);
   const y = useHotelYear(hotel.id);
@@ -47,7 +47,7 @@ export function PriceYearCard({ part, hotel, c: base, dates, onPickDates }: { pa
       <View style={{ gap: 12, marginTop: 12 }}>
         <YourDates hotel={hotel} c={c} dates={dates} money={money} onPickDates={onPickDates} />
         <Text style={{ fontSize: 13, lineHeight: 18, color: c.muted, paddingHorizontal: 4 }}>
-          {t('Typical prices a night for two, checked every week. For the price today, pick your dates above.')}
+          {t(beside ? 'Typical prices a night for two, checked every week.' : 'Typical prices a night for two, checked every week. For the price today, pick your dates above.')}
         </Text>
       </View>
     );
@@ -268,7 +268,41 @@ function YourDates({ hotel, c, dates, money, onPickDates }: { hotel: Hotel; c: S
         return p ? [p] : [];
       });
   }, [y, a, b, stay, hotels, hotel, file]);
-  if (!y || !dates || stay == null) return null;
+  if (!y || !dates) return null;
+  if (stay == null) {
+    // nobody had a price for those weeks: say so, whether they are busy dates, and the nearest weeks we do know
+    const busy = busyThen(hotel, dates.checkin, dates.checkout);
+    const low = extremes(y, todayIso()).low;
+    const next = nextPriced(y, dates.checkin);
+    const weeks = [...(next && next.from !== low.from ? [{ l: t('Next week with a price'), w: next }] : []), { l: t('Cheapest week'), w: low }];
+    return (
+      <View style={[st.card, { backgroundColor: busy ? (c.isDark ? '#3A2116' : '#FFF1EA') : c.card, borderColor: busy ? (c.isDark ? '#6A3A22' : '#FFD4C2') : c.border }]}>
+        <Text style={[st.sub, { color: c.sub, marginTop: 0 }]}>{t('Your dates')}: {weekSpan(dates.checkin, dates.checkout)}</Text>
+        <Text style={{ fontSize: 22, fontWeight: '800', letterSpacing: -0.4, color: busy ? tone.text.high : c.ink, marginTop: 2 }}>
+          {busy ? t('Busy then: {0}', { 0: t(busy.name) }) : t('No usual price for these dates')}
+        </Text>
+        <Text style={[st.sub, { color: c.sub, marginBottom: 6 }]}>{t('We have no typical price for these dates, so check the live one.')}</Text>
+        {weeks.map(({ l, w }) => (
+          <Pressable
+            key={l}
+            onPress={() => {
+              lightImpact();
+              onPickDates(w.from, addDays(w.from, 2));
+            }}
+            accessibilityRole="button"
+            accessibilityHint={t('See live prices for these dates')}
+            style={({ pressed }) => [{ minHeight: 56, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: busy ? (c.isDark ? '#6A3A22' : '#FFD4C2') : c.border }, pressed && { opacity: 0.7 }]}
+          >
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontSize: 14, color: c.sub }}>{l}</Text>
+              <Text style={{ fontSize: 16, fontWeight: '600', color: c.ink }}>{weekSpan(w.from, addDays(w.from, 6))}</Text>
+            </View>
+            <Text style={{ fontSize: 18, fontWeight: '800', color: tone.text[band(w.gbp, y.usual)] }}>{money(w.gbp)}</Text>
+          </Pressable>
+        ))}
+      </View>
+    );
+  }
 
   const days = startDays(y, dates.checkin, dates.checkout, todayIso());
   const priced = days.flatMap((d) => (d.gbp ? [{ ...d, gbp: d.gbp }] : []));

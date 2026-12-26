@@ -18,6 +18,7 @@ import { CompareNeighboursSheet, NeighboursButton, useNeighboursUsed } from '../
 import { CompareMapCard } from '../../../components/CompareMapSheet';
 import { CompareBreakdown } from '../../../components/CompareBreakdown';
 import { TwoColumns } from '../../../components/TwoColumns';
+import { bestNearby } from '../../../lib/bestNearby';
 import { ComparePriceYear } from '../../../components/ComparePriceYear';
 import { todayIso, useGuideMoney, usePriceYearFile } from '../../../lib/priceYear';
 import { yearPrices } from '../../../lib/priceYearMath';
@@ -144,8 +145,8 @@ function CompareScreen() {
     refresh,
   } = useStayOdds();
   const { isSplitScreen, horizontalPadding } = useAdaptiveLayout();
-  // three hotels need the longer button row too (folded Duo: the title broke into "Compar e 3 Stays")
-  const stackHeader = compareWinW < 600 && (fontScale > 1.1 || Boolean(compareC));
+  // on any phone the buttons go under the title: beside them it broke into "Compare / Luxury / Stays"
+  const stackHeader = compareWinW < 600;
   // Measured width of the cards row. Cards get an explicit width when side by side, because on
   // Android a long unbroken line inside a card could stop flex from shrinking it and push the
   // second hotel off screen.
@@ -284,6 +285,17 @@ function CompareScreen() {
       });
   }, [hotels, pickerQuery, pickerScope, shortlist, pickerTarget]);
 
+  // the third hotel is the best rated where these two are (Oliver 26 Dec 2026), or the next best when it is already here
+  const third = useMemo(() => {
+    if (hotelC || !hotelA || !hotelB) return null;
+    return bestNearby(
+      hotels,
+      [hotelA, hotelB],
+      (h) => (getPropertyStatusMeta(h).tone === 'danger' ? null : computeStayOdds(h).greatStayOdds ?? null),
+      (h) => h.verifiedGuest?.licensed?.reviewCount ?? 0
+    );
+  }, [hotels, hotelA, hotelB, hotelC]);
+
   const handleToggleThreeWay = () => {
     lightImpact();
     if (compareC) {
@@ -292,6 +304,7 @@ function CompareScreen() {
       return;
     }
     const candidate =
+      third?.hotel ||
       hotels.find((h) => h.id !== hotelA?.id && h.id !== hotelB?.id && isVisitedProperty(h)) ||
       hotels.find((h) => h.id !== hotelA?.id && h.id !== hotelB?.id);
     if (candidate) setCompareC(candidate.id);
@@ -356,7 +369,8 @@ function CompareScreen() {
       topCompareOdds != null &&
       topCompareTies === 1 &&
       selectedOdds?.greatStayOdds === topCompareOdds;
-    const nameAbove = size === 'winner' && !isSplitScreen;
+    // also three side by side: beside the %, a long name broke in the middle of a word
+    const nameAbove = (size === 'winner' && !isSplitScreen) || (size === 'even' && isThreeWay && isSplitScreen);
     const pctSize = size === 'winner' ? (isSplitScreen ? 84 : 68) : size === 'other' ? (isSplitScreen ? 44 : 38) : isSplitScreen ? 54 : 46;
     const name = (
       <>
@@ -483,7 +497,7 @@ function CompareScreen() {
                 accessibilityLabel={`${selectedOdds.greatStayOdds}% StayOdds`}
                 style={{
                   // the same rule as the share card: orange for the best, quiet for the ones it beat (all orange when level)
-                  color: topCompareTies === 1 && !isLeading ? PCT_QUIET : PCT_ORANGE,
+                  color: topCompareOdds != null && selectedOdds.greatStayOdds < topCompareOdds ? PCT_QUIET : PCT_ORANGE,
                   fontSize: pctSize,
                   lineHeight: pctSize,
                   fontWeight: '900',
@@ -846,6 +860,23 @@ function CompareScreen() {
             </View>
           </View>
 
+          {/* what the 3rd button adds, said before it is tapped */}
+          {third ? (
+            <Pressable
+              onPress={handleToggleThreeWay}
+              accessibilityRole="button"
+              hitSlop={6}
+              style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: -4, marginBottom: 12 }, pressed && { opacity: 0.6 }]}
+            >
+              <Ionicons name="add-circle" size={20} color={sc.orange} />
+              <Text style={{ flexShrink: 1, fontSize: cmpWide ? 15.5 : 14, lineHeight: cmpWide ? 21 : 19, color: sc.sub }}>
+                {t('Add a third:')} <Text style={{ fontWeight: '800', color: sc.ink }}>{third.hotel.name}</Text>
+                {', '}
+                {t(third.next ? (third.near ? 'next best rated near {0}' : 'next best rated in {0}') : third.near ? 'best rated near {0}' : 'best rated in {0}', { 0: third.place })}
+              </Text>
+            </Pressable>
+          ) : null}
+
           {/* Photo-First VS Stage */}
           <View style={{ position: 'relative' }}>
             {(() => {
@@ -860,6 +891,14 @@ function CompareScreen() {
               const winner = topCompareTies === 1 ? slots.find((x) => x.o?.greatStayOdds === topCompareOdds) : undefined;
               // two hotels side by side stay the same size; stacked, the winner goes on top and bigger, and with room for it
               // the other two share a row, so the map and the comparison aren't pushed down the page
+              // three on a wide screen with no single winner: the same size side by side (stacked, they shrank to thin strips)
+              if (!winner && isThreeWay && isSplitScreen) {
+                return (
+                  <View style={[styles.selectorRow, { gap: splitGap }]}>
+                    {slots.map((x) => draw(x, 'even'))}
+                  </View>
+                );
+              }
               if (!winner || (isSplitScreen && !isThreeWay)) {
                 return (
                   <View style={[styles.selectorRow, isSplitScreen && !isThreeWay && { gap: splitGap }, (!isSplitScreen || isThreeWay) && styles.selectorCol]}>

@@ -250,6 +250,20 @@ export function eventIn(w: Week, ev: PriceEvent[]): PriceEvent | undefined {
   return ev.filter((x) => mid >= x.from && mid <= x.to).sort((a, b) => ms(a.to) - ms(a.from) - (ms(b.to) - ms(b.from)))[0];
 }
 
+/** what fills hotels here during a stay, for dates nobody had a price for: the event covering most of its nights */
+export function busyThen(p: Spot, checkin: string, checkout: string): PriceEvent | undefined {
+  const y = Number(checkin.slice(0, 4));
+  const nights = (e: PriceEvent) => {
+    let n = 0;
+    for (let d = checkin; d < checkout && n < 60; d = addDays(d, 1)) if (d >= e.from && d <= e.to) n++;
+    return n;
+  };
+  return eventsFor(p, [y - 1, y, y + 1]).filter((e) => nights(e) > 0).sort((a, b) => nights(b) - nights(a))[0];
+}
+
+/** the first whole week on or after a day that has a price */
+export const nextPriced = (y: HotelYear, day: string) => y.weeks.find((w): w is Week & { gbp: number } => w.gbp != null && w.from >= day);
+
 /** names over the dear weeks of the chart: at most three, each over the dearest week it really falls in */
 export function peaks(y: HotelYear, ev: PriceEvent[]): { name: string; week: number; gbp: number }[] {
   const found = new Map<string, { name: string; week: number; gbp: number }>();

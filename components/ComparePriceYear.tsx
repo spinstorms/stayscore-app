@@ -43,7 +43,9 @@ export function ComparePriceYear({ hotels, sc, isDark, style }: { hotels: Hotel[
       <Text style={{ fontSize: 19, fontWeight: '700', letterSpacing: -0.3, color: sc.ink }} accessibilityRole="header">{t('A year of prices')}</Text>
       {order.length > 1 ? (
         <Text style={{ fontSize: 15, lineHeight: 21, marginTop: 3, color: sc.sub }}>
-          {close ? t('They usually cost about the same.') : order.length > 2 ? t('{0} is usually the cheapest, at about {1} a night.', { 0: order[0].h.name, 1: money(order[0].y.usual) }) : t('{0} is usually cheaper, by about {1} a night.', { 0: order[0].h.name, 1: money(gap) })}
+          {close && order.length > 2 && order[2].y.usual > order[1].y.usual * 1.05
+            ? t('{0} and {1} usually cost about the same, and less than {2}.', { 0: order[0].h.name, 1: order[1].h.name, 2: order[2].h.name })
+            : close ? t('They usually cost about the same.') : order.length > 2 ? t('{0} is usually the cheapest, at about {1} a night.', { 0: order[0].h.name, 1: money(order[0].y.usual) }) : t('{0} is usually cheaper, by about {1} a night.', { 0: order[0].h.name, 1: money(gap) })}
           {!close && shared.length >= 20 ? ` ${t('It is the cheapest in {0} of {1} weeks.', { 0: wins, 1: shared.length })}` : ''}
         </Text>
       ) : null}

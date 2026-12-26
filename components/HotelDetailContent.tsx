@@ -696,7 +696,6 @@ export function HotelDetailContent({
     </>
   );
   // parts of the page, laid out in one column or two further down
-  const sideBySide = duoSpread && Boolean(priceYear);
   const takeaways =
     (hotel.standout || hotel.watchOut) && !takeawaysInVerdict ? (
         <Group title={t('Key takeaways')} c={secC}>
@@ -933,7 +932,7 @@ export function HotelDetailContent({
             </View>
           ) : alts.length ? (
             <View style={{ marginTop: 14 }}>
-              <Text style={[styles.rankTitle, { color: sc.ink }]}>Guests rate these higher nearby</Text>
+              <Text style={[styles.rankTitle, { color: sc.ink }]}>Guests rate these higher in {ranks.area.group}</Text>
               {alts.map((a) => (
                 <Pressable accessibilityRole="button"
                   key={a.id}
@@ -1038,6 +1037,210 @@ export function HotelDetailContent({
       })()
   );
 
+  // the cards under the price chart: in a line on a phone, in two level columns where there is room (Oliver 26 Dec 2026,
+  // iPad and open Duo: beside the dates box there was only an empty column)
+  const whenCard = (
+        <View style={[styles.sectionCard, { backgroundColor: sc.card, borderColor: sc.border }]}>
+          {/* the group heading above already says Prices (it showed twice, QA 12 Dec 2026) */}
+          {hotel.priceRange ? <Text style={[styles.subtitle, { color: sc.sub }]}>From {hotel.priceRange}</Text> : null}
+          <TipBubble tip="fold-hide-prices" when={isFoldable} />
+          <WhenBox
+            bookingUrl={hotel.bookingUrl}
+            priceFrom={hotel.priceRange ? hotel.priceRange.replace(/\s*\/\s*night/i, '') : undefined}
+            when={pickedWhen ?? when}
+            nuiteeHotelId={hotel.nuiteeHotelId || undefined}
+            searchQuery={[hotel.name, hotel.location, hotel.country].filter(Boolean).join(', ')}
+            hotelName={hotel.name}
+            brand={hotel.brand}
+            hotelId={hotel.id}
+            city={[hotel.location, hotel.country].filter(Boolean).join(', ')}
+            onDatesChange={setBarDates}
+          />
+        </View>
+  );
+  const datesCard = (
+        <PriceYearCard
+          part="dates"
+          beside={duoSpread}
+          hotel={hotel}
+          c={secC}
+          dates={barDates}
+          onPickDates={(a, b) => {
+            pickDates(a, b);
+            setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, bodyY + pricesY + datesY - 8), animated: true }), 80);
+          }}
+        />
+  );
+  const perksCard = (
+        <PerksYearCard
+          hotelId={hotel.id}
+          c={secC}
+          onPickDates={(a, b) => {
+            pickDates(a, b);
+            setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, bodyY + pricesY + datesY - 8), animated: true }), 80);
+          }}
+        />
+  );
+  const planGroup = (
+    <>
+      <View style={{ marginTop: 22, marginBottom: 2, paddingHorizontal: 4 }}>
+        <Text style={[styles.groupHead, { color: sc.ink }]} accessibilityRole="header">{t('Plan your stay')}</Text>
+      </View>
+      <Group c={secC} tight>
+        {/* Show on map is the Map tile at the top; More no longer offers Directions (QA 12 Dec 2026) */}
+        <LinkRow c={secC} icon="ellipsis-horizontal-circle-outline" label={t('More')} right={postcardAvailable() ? t('Compare, widget, postcard') : t('Compare, widget, insights')} onPress={openMore} last />
+      </Group>
+    </>
+  );
+  // ready-made head to heads with its nearest rivals
+  const rivalsCard = (() => {
+        const stop = new Set(['the', 'of', 'and', 'at', 'in', 'by', 'bay', 'beach', 'island', 'resort', 'city', 'north', 'south', 'east', 'west', 'new']);
+        const locTokens = (x: Hotel) =>
+          new Set(
+            String(x.location || '')
+              .split(/[,/&–—\-]+/)
+              .flatMap((p) => {
+                const trimmed = p.trim().toLowerCase();
+                return [trimmed, ...trimmed.split(/\s+/)];
+              })
+              .filter((t) => t.length >= 4 && !stop.has(t))
+          );
+        const classifySetting = (x: Hotel) => {
+          const hay = `${x.name} ${x.location} ${x.standout || ''} ${x.keyFacts?.beachOrReef || ''}`;
+          if (/\b(safari|serengeti|masai mara|okavango|kruger|sabi|singita|tented camp|game reserve|bush|wilderness|gorilla|uluru|kangaroo island)\b/i.test(hay)) return 'safari';
+          if (/\b(ski|courchevel|st\.?\s*moritz|gstaad|zermatt|verbier|alps|dolomites|aspen|vail|jackson hole|niseko|chamonix)\b/i.test(hay)) return 'alpine';
+          const ln = `${x.name} ${x.location}`;
+          if (/\b(tokyo|kyoto|osaka|london|paris|rome|milan|venice|florence|new york|manhattan|bangkok|singapore|hong kong|seoul|sydney|melbourne|dubai|doha|cairo|istanbul|barcelona|madrid|lisbon|zurich|vienna|amsterdam|cape town|auckland)\b/i.test(ln) && !/\b(beach resort|overwater|island resort|atoll)\b/i.test(ln)) return 'city';
+          if (/\b(maldives|atoll|island|beach|overwater|lagoon|reef|bali|lombok|samui|phuket|krabi|bora bora|fiji|seychelles|mauritius|santorini|mykonos|amalfi|capri|sardinia|mallorca|bodrum|riviera maya|cabo|punta mita|anguilla|barth|turks|antigua|barbados|jamaica|bahamas|hawaii|maui)\b/i.test(hay)) return 'beach';
+          if (/\b(cotswolds|somerset|wiltshire|countryside|estate|manor|tuscany|provence|winelands|napa|ryokan|hakone|yakushima|naoshima|scotland)\b/i.test(hay)) return 'countryside';
+          return 'resort';
+        };
+        const parseGbp = (x: Hotel) => {
+          const m = String(x.priceRange || '').match(/([\d,]{3,6})/);
+          return m ? Number(m[1].replace(/,/g, '')) || null : null;
+        };
+
+        const baseLoc = locTokens(hotel);
+        const baseSet = classifySetting(hotel);
+        const baseGbp = parseGbp(hotel);
+        const baseAi = /\ball[- ]inclusive\b/i.test(`${hotel.priceRange || ''} ${hotel.name}`);
+
+        const pool = hotels.filter((r) => r.id !== hotel.id && r.country === hotel.country);
+        const candidates =
+          pool.length >= 3
+            ? pool
+            : [...pool, ...hotels.filter((r) => r.id !== hotel.id && r.region === hotel.region && r.country !== hotel.country)];
+
+        const rivals = candidates
+          .map((cand) => {
+            let score = 0;
+            const cLoc = locTokens(cand);
+            const sameCountry = cand.country === hotel.country;
+            let sharedLoc = false;
+            cLoc.forEach((t) => { if (baseLoc.has(t)) sharedLoc = true; });
+            if (sameCountry && sharedLoc) score += 48;
+            else if (sameCountry) score += 18;
+            else score += 5;
+
+            const cSet = classifySetting(cand);
+            if (cSet === baseSet) score += 24;
+            else if ((baseSet === 'city' && cSet !== 'resort') || (cSet === 'city' && baseSet !== 'resort')) score -= 22;
+            else if ((baseSet === 'safari' && cSet === 'beach') || (cSet === 'safari' && baseSet === 'beach')) score -= 16;
+
+            const cAi = /\ball[- ]inclusive\b/i.test(`${cand.priceRange || ''} ${cand.name}`);
+            if (cAi !== baseAi) score -= 12;
+
+            const cGbp = parseGbp(cand);
+            if (baseGbp && cGbp) {
+              const ratio = Math.max(baseGbp, cGbp) / Math.min(baseGbp, cGbp);
+              if (ratio <= 1.45) score += 22;
+              else if (ratio <= 1.95) score += 12;
+              else if (ratio <= 2.6) score += 2;
+              else score -= 20;
+            }
+
+            const co = computeStayOdds(cand);
+            if (o.greatStayOdds != null && co.greatStayOdds != null) {
+              const diff = Math.abs(o.greatStayOdds - co.greatStayOdds);
+              if (diff <= 6) score += 8;
+              else if (diff <= 12) score += 4;
+              score += 4;
+            }
+            if (co.firstHand) score += 7;
+            else if (co.visited) score += 3;
+            score += (co.greatStayOdds ?? 80) / 1000;
+            return { cand, score };
+          })
+          .sort((a, b) => b.score - a.score)
+          .slice(0, 3)
+          .map((x) => x.cand);
+        if (!rivals.length) return null;
+        return (
+          <View style={styles.sectionCard}>
+            <Text style={styles.sectionEyebrow}>COMPARE</Text>
+            <Text style={styles.sectionTitle}>Compare {hotel.name} vs. Top Rivals</Text>
+            <View style={{ marginTop: 10, gap: 8 }}>
+              {rivals.map((rv) => {
+                const rvo = computeStayOdds(rv);
+                return (
+                  <Pressable accessibilityRole="button"
+                    key={rv.id}
+                    style={styles.sourceRow}
+                    onPress={() => {
+                      setCompareA(hotel.id);
+                      setCompareB(rv.id);
+                      setCompareC(null);
+                      router.push('/compare');
+                    }}
+                  >
+                    <Ionicons name="git-compare-outline" size={18} color={Colors.accent} />
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.sourceTitle} numberOfLines={2}>
+                        vs {rv.name}
+                      </Text>
+                      <Text style={styles.sourceBody} numberOfLines={1}>
+                        {[rv.location, rv.country].filter(Boolean).join(", ")}
+                        {rv.priceRange ? ` • ${rv.priceRange}` : ''}
+                      </Text>
+                    </View>
+                    <View style={styles.sourceScorePill}>
+                      <Text style={styles.sourceScoreText}>
+                        {rvo.greatStayOdds != null ? `${rvo.greatStayOdds}%` : rvo.tierLabel} →
+                      </Text>
+                    </View>
+                  </Pressable>
+                );
+              })}
+              {/* Compare has three slots: this hotel and its top two rivals. The button said "Compare All 3" while a
+                  third rival was listed above and left out (QA 12 Dec 2026), so it now says what it opens */}
+              {rivals.length >= 1 ? (
+                <Pressable accessibilityRole="button"
+                  style={[
+                    styles.sourceRow,
+                    { backgroundColor: bgc('#FFF7ED'), borderColor: bdc('#FED7AA'), justifyContent: 'center' },
+                  ]}
+                  onPress={() => {
+                    setCompareA(hotel.id);
+                    setCompareB(rivals[0].id);
+                    setCompareC(rivals[1]?.id ?? null);
+                    // name the three in the link too, so the Compare tab can't fall back to an older link's hotels
+                    router.push({ pathname: '/compare', params: { a: hotel.id, b: rivals[0].id, c: rivals[1]?.id ?? '' } });
+                  }}
+                >
+                  <Ionicons name="layers-outline" size={16} color={Colors.accent} />
+                  {/* names the two it opens: "the top 2 rivals" under three rows read as the two highest scores
+                      (Kempinski, Chatrium) while it opens the first two rows (QA 12 Dec 2026) */}
+                  <Text style={[styles.sourceTitle, { color: Colors.accent, flexShrink: 1, textAlign: 'center' }]} numberOfLines={2}>
+                    {rivals.length >= 2
+                      ? `${t('Compare with {a} and {b}', { a: rivalShort(rivals[0], rivals[1]), b: rivalShort(rivals[1], rivals[0]) })} →`
+                      : `${t('Compare with {name}', { name: rivals[0].name })} →`}
+                  </Text>
+                </Pressable>
+              ) : null}
+            </View>
+          </View>
+        );
+      })();
   const scorecardScroll = (
     <ScrollView
       ref={scrollRef}
@@ -1421,221 +1624,47 @@ export function HotelDetailContent({
             setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, bodyY + pricesY + datesY - 8), animated: true }), 80);
           }}
         />
-        <View onLayout={(e) => setDatesY(e.nativeEvent.layout.y)} style={sideBySide ? styles.cols : null}>
-          <View style={sideBySide ? styles.col : null}>
-        <View style={[styles.sectionCard, { backgroundColor: sc.card, borderColor: sc.border }]}>
-          {/* the group heading above already says Prices (it showed twice, QA 12 Dec 2026) */}
-          {hotel.priceRange ? <Text style={[styles.subtitle, { color: sc.sub }]}>From {hotel.priceRange}</Text> : null}
-          <TipBubble tip="fold-hide-prices" when={isFoldable} />
-          <WhenBox
-            bookingUrl={hotel.bookingUrl}
-            priceFrom={hotel.priceRange ? hotel.priceRange.replace(/\s*\/\s*night/i, '') : undefined}
-            when={pickedWhen ?? when}
-            nuiteeHotelId={hotel.nuiteeHotelId || undefined}
-            searchQuery={[hotel.name, hotel.location, hotel.country].filter(Boolean).join(', ')}
-            hotelName={hotel.name}
-            brand={hotel.brand}
-            hotelId={hotel.id}
-            city={[hotel.location, hotel.country].filter(Boolean).join(', ')}
-            onDatesChange={setBarDates}
-          />
+        <View onLayout={(e) => setDatesY(e.nativeEvent.layout.y)}>
+          {duoSpread ? (
+            <TwoColumns
+              key={hotel.id}
+              beside="dates"
+              again={`${barDates?.checkin}${barDates?.checkout}${barDates?.total ?? ''}${Boolean(priceYear)}`}
+              items={[
+                { key: 'when', node: whenCard },
+                { key: 'dates', node: priceYear ? <View style={{ marginTop: -12 }}>{datesCard}</View> : null },
+                { key: 'perks', node: <View style={{ marginTop: -12 }}>{perksCard}</View> },
+                { key: 'ask', node: <AIInsightCard hotel={hotel} c={secC} part="ask" /> },
+                { key: 'scout', node: <AIInsightCard hotel={hotel} c={secC} part="scout" /> },
+                { key: 'rank', node: rankCard },
+                { key: 'critics', node: critics },
+                { key: 'rivals', node: rivalsCard },
+                { key: 'plan', node: planGroup },
+                { key: 'ours', node: o.firstHand ? null : ourStayGroup },
+              ]}
+            />
+          ) : (
+            <>
+              {whenCard}
+              {datesCard}
+              {perksCard}
+            </>
+          )}
         </View>
-          </View>
-          {/* how good those dates are: beside the box they are chosen in where there is room, under it on a phone */}
-          <View style={sideBySide ? styles.colTop : null}>
-        <PriceYearCard
-          part="dates"
-          hotel={hotel}
-          c={secC}
-          dates={barDates}
-          onPickDates={(a, b) => {
-            pickDates(a, b);
-            setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, bodyY + pricesY + datesY - 8), animated: true }), 80);
-          }}
-        />
-          </View>
-        </View>
-        <PerksYearCard
-          hotelId={hotel.id}
-          c={secC}
-          onPickDates={(a, b) => {
-            pickDates(a, b);
-            setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, bodyY + pricesY + datesY - 8), animated: true }), 80);
-          }}
-        />
       </View>
-      <AIInsightCard hotel={hotel} c={secC} part="ask" />
-      {/* On-device AI (Apple Intelligence / Gemini Nano) + Rate Scout (live prices across six weeks) */}
-      <AIInsightCard hotel={hotel} c={secC} part="scout" />
-      {/* a hotel we haven't scored: only the line saying so, so it waits down here */}
-      {o.firstHand ? null : ourStayGroup}
-      {duoSpread && rankCard && critics ? (
-        <View style={styles.cols}>
-          <View style={styles.col}>{critics}</View>
-          <View style={[styles.col, { marginTop: 22 }]}>{rankCard}</View>
-        </View>
-      ) : (
+      {duoSpread ? null : (
         <>
+          <AIInsightCard hotel={hotel} c={secC} part="ask" />
+          {/* On-device AI (Apple Intelligence / Gemini Nano) + Rate Scout (live prices across six weeks) */}
+          <AIInsightCard hotel={hotel} c={secC} part="scout" />
+          {/* a hotel we haven't scored: only the line saying so, so it waits down here */}
+          {o.firstHand ? null : ourStayGroup}
           {rankCard}
           {critics}
+          {planGroup}
+          {rivalsCard}
         </>
       )}
-      <View style={{ marginTop: 22, marginBottom: 2, paddingHorizontal: 4 }}>
-        <Text style={[styles.groupHead, { color: sc.ink }]} accessibilityRole="header">{t('Plan your stay')}</Text>
-      </View>
-      <Group c={secC} tight>
-        {/* Show on map is the Map tile at the top; More no longer offers Directions (QA 12 Dec 2026) */}
-        <LinkRow c={secC} icon="ellipsis-horizontal-circle-outline" label={t('More')} right={postcardAvailable() ? t('Compare, widget, postcard') : t('Compare, widget, insights')} onPress={openMore} last />
-      </Group>
-      {/* Pre-Loaded Head-to-Head Rival Matchups */}
-      {(() => {
-        const stop = new Set(['the', 'of', 'and', 'at', 'in', 'by', 'bay', 'beach', 'island', 'resort', 'city', 'north', 'south', 'east', 'west', 'new']);
-        const locTokens = (x: Hotel) =>
-          new Set(
-            String(x.location || '')
-              .split(/[,/&–—\-]+/)
-              .flatMap((p) => {
-                const trimmed = p.trim().toLowerCase();
-                return [trimmed, ...trimmed.split(/\s+/)];
-              })
-              .filter((t) => t.length >= 4 && !stop.has(t))
-          );
-        const classifySetting = (x: Hotel) => {
-          const hay = `${x.name} ${x.location} ${x.standout || ''} ${x.keyFacts?.beachOrReef || ''}`;
-          if (/\b(safari|serengeti|masai mara|okavango|kruger|sabi|singita|tented camp|game reserve|bush|wilderness|gorilla|uluru|kangaroo island)\b/i.test(hay)) return 'safari';
-          if (/\b(ski|courchevel|st\.?\s*moritz|gstaad|zermatt|verbier|alps|dolomites|aspen|vail|jackson hole|niseko|chamonix)\b/i.test(hay)) return 'alpine';
-          const ln = `${x.name} ${x.location}`;
-          if (/\b(tokyo|kyoto|osaka|london|paris|rome|milan|venice|florence|new york|manhattan|bangkok|singapore|hong kong|seoul|sydney|melbourne|dubai|doha|cairo|istanbul|barcelona|madrid|lisbon|zurich|vienna|amsterdam|cape town|auckland)\b/i.test(ln) && !/\b(beach resort|overwater|island resort|atoll)\b/i.test(ln)) return 'city';
-          if (/\b(maldives|atoll|island|beach|overwater|lagoon|reef|bali|lombok|samui|phuket|krabi|bora bora|fiji|seychelles|mauritius|santorini|mykonos|amalfi|capri|sardinia|mallorca|bodrum|riviera maya|cabo|punta mita|anguilla|barth|turks|antigua|barbados|jamaica|bahamas|hawaii|maui)\b/i.test(hay)) return 'beach';
-          if (/\b(cotswolds|somerset|wiltshire|countryside|estate|manor|tuscany|provence|winelands|napa|ryokan|hakone|yakushima|naoshima|scotland)\b/i.test(hay)) return 'countryside';
-          return 'resort';
-        };
-        const parseGbp = (x: Hotel) => {
-          const m = String(x.priceRange || '').match(/([\d,]{3,6})/);
-          return m ? Number(m[1].replace(/,/g, '')) || null : null;
-        };
-
-        const baseLoc = locTokens(hotel);
-        const baseSet = classifySetting(hotel);
-        const baseGbp = parseGbp(hotel);
-        const baseAi = /\ball[- ]inclusive\b/i.test(`${hotel.priceRange || ''} ${hotel.name}`);
-
-        const pool = hotels.filter((r) => r.id !== hotel.id && r.country === hotel.country);
-        const candidates =
-          pool.length >= 3
-            ? pool
-            : [...pool, ...hotels.filter((r) => r.id !== hotel.id && r.region === hotel.region && r.country !== hotel.country)];
-
-        const rivals = candidates
-          .map((cand) => {
-            let score = 0;
-            const cLoc = locTokens(cand);
-            const sameCountry = cand.country === hotel.country;
-            let sharedLoc = false;
-            cLoc.forEach((t) => { if (baseLoc.has(t)) sharedLoc = true; });
-            if (sameCountry && sharedLoc) score += 48;
-            else if (sameCountry) score += 18;
-            else score += 5;
-
-            const cSet = classifySetting(cand);
-            if (cSet === baseSet) score += 24;
-            else if ((baseSet === 'city' && cSet !== 'resort') || (cSet === 'city' && baseSet !== 'resort')) score -= 22;
-            else if ((baseSet === 'safari' && cSet === 'beach') || (cSet === 'safari' && baseSet === 'beach')) score -= 16;
-
-            const cAi = /\ball[- ]inclusive\b/i.test(`${cand.priceRange || ''} ${cand.name}`);
-            if (cAi !== baseAi) score -= 12;
-
-            const cGbp = parseGbp(cand);
-            if (baseGbp && cGbp) {
-              const ratio = Math.max(baseGbp, cGbp) / Math.min(baseGbp, cGbp);
-              if (ratio <= 1.45) score += 22;
-              else if (ratio <= 1.95) score += 12;
-              else if (ratio <= 2.6) score += 2;
-              else score -= 20;
-            }
-
-            const co = computeStayOdds(cand);
-            if (o.greatStayOdds != null && co.greatStayOdds != null) {
-              const diff = Math.abs(o.greatStayOdds - co.greatStayOdds);
-              if (diff <= 6) score += 8;
-              else if (diff <= 12) score += 4;
-              score += 4;
-            }
-            if (co.firstHand) score += 7;
-            else if (co.visited) score += 3;
-            score += (co.greatStayOdds ?? 80) / 1000;
-            return { cand, score };
-          })
-          .sort((a, b) => b.score - a.score)
-          .slice(0, 3)
-          .map((x) => x.cand);
-        if (!rivals.length) return null;
-        return (
-          <View style={styles.sectionCard}>
-            <Text style={styles.sectionEyebrow}>COMPARE</Text>
-            <Text style={styles.sectionTitle}>Compare {hotel.name} vs. Top Rivals</Text>
-            <View style={{ marginTop: 10, gap: 8 }}>
-              {rivals.map((rv) => {
-                const rvo = computeStayOdds(rv);
-                return (
-                  <Pressable accessibilityRole="button"
-                    key={rv.id}
-                    style={styles.sourceRow}
-                    onPress={() => {
-                      setCompareA(hotel.id);
-                      setCompareB(rv.id);
-                      setCompareC(null);
-                      router.push('/compare');
-                    }}
-                  >
-                    <Ionicons name="git-compare-outline" size={18} color={Colors.accent} />
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.sourceTitle} numberOfLines={2}>
-                        vs {rv.name}
-                      </Text>
-                      <Text style={styles.sourceBody} numberOfLines={1}>
-                        {[rv.location, rv.country].filter(Boolean).join(", ")}
-                        {rv.priceRange ? ` • ${rv.priceRange}` : ''}
-                      </Text>
-                    </View>
-                    <View style={styles.sourceScorePill}>
-                      <Text style={styles.sourceScoreText}>
-                        {rvo.greatStayOdds != null ? `${rvo.greatStayOdds}%` : rvo.tierLabel} →
-                      </Text>
-                    </View>
-                  </Pressable>
-                );
-              })}
-              {/* Compare has three slots: this hotel and its top two rivals. The button said "Compare All 3" while a
-                  third rival was listed above and left out (QA 12 Dec 2026), so it now says what it opens */}
-              {rivals.length >= 1 ? (
-                <Pressable accessibilityRole="button"
-                  style={[
-                    styles.sourceRow,
-                    { backgroundColor: bgc('#FFF7ED'), borderColor: bdc('#FED7AA'), justifyContent: 'center' },
-                  ]}
-                  onPress={() => {
-                    setCompareA(hotel.id);
-                    setCompareB(rivals[0].id);
-                    setCompareC(rivals[1]?.id ?? null);
-                    // name the three in the link too, so the Compare tab can't fall back to an older link's hotels
-                    router.push({ pathname: '/compare', params: { a: hotel.id, b: rivals[0].id, c: rivals[1]?.id ?? '' } });
-                  }}
-                >
-                  <Ionicons name="layers-outline" size={16} color={Colors.accent} />
-                  {/* names the two it opens: "the top 2 rivals" under three rows read as the two highest scores
-                      (Kempinski, Chatrium) while it opens the first two rows (QA 12 Dec 2026) */}
-                  <Text style={[styles.sourceTitle, { color: Colors.accent, flexShrink: 1, textAlign: 'center' }]} numberOfLines={2}>
-                    {rivals.length >= 2
-                      ? `${t('Compare with {a} and {b}', { a: rivalShort(rivals[0], rivals[1]), b: rivalShort(rivals[1], rivals[0]) })} →`
-                      : `${t('Compare with {name}', { name: rivals[0].name })} →`}
-                  </Text>
-                </Pressable>
-              ) : null}
-            </View>
-          </View>
-        );
-      })()}
       </View>
     </ScrollView>
   );
@@ -2057,7 +2086,6 @@ const lightStyles = StyleSheet.create({
   cols: { flexDirection: 'row', alignItems: 'flex-start', gap: 14 },
   // each card starts level with the one beside it
   col: { flex: 1, minWidth: 0, gap: 14 },
-  colTop: { flex: 1, minWidth: 0, marginTop: -12 },
   detailBody: {
     gap: 14,
     maxWidth: 1120,

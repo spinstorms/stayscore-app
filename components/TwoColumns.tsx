@@ -8,32 +8,36 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { bestSplit } from '../lib/columns';
 
-export function TwoColumns({ items, gap = 14 }: { items: { key: string; node: React.ReactNode }[]; gap?: number }) {
+export function TwoColumns({ items, gap = 14, again = '', beside }: { items: { key: string; node: React.ReactNode }[]; gap?: number; /** levels the columns once more when this changes (a card grew because dates were picked) */ again?: string; /** the card that always sits on the right, next to the first one */ beside?: string }) {
   const shown = items.filter((i) => i.node != null && i.node !== false);
   const heights = useRef<Record<string, number>>({});
   const settled = useRef(false);
+  // a card that turns out to hold nothing leaves no gap either
+  const [empty, setEmpty] = useState<string[]>([]);
   const [right, setRight] = useState<string[]>(() => shown.filter((_, i) => i % 2 === 1).map((i) => i.key));
   useEffect(() => {
+    settled.current = false;
     const id = setTimeout(() => {
       settled.current = true;
     }, 4000);
     return () => clearTimeout(id);
-  }, []);
+  }, [again]);
   const keys = shown.map((i) => i.key);
   const measured = useCallback(
     (key: string, h: number) => {
+      setEmpty((e) => (e.includes(key) === (h === 0) ? e : h === 0 ? [...e, key] : e.filter((k) => k !== key)));
       if (settled.current || heights.current[key] === h) return;
       heights.current[key] = h;
       if (keys.some((k) => heights.current[k] == null)) return;
-      const next = bestSplit(keys, heights.current, gap, right);
+      const next = bestSplit(keys, heights.current, gap, right, beside);
       if (next.join() !== right.join()) setRight(next);
     },
-    [keys, right, gap]
+    [keys, right, gap, beside]
   );
   const column = (side: boolean) => (
     <View style={[st.col, { gap }]}>
       {shown.filter((i) => right.includes(i.key) === side).map((i) => (
-        <View key={i.key} onLayout={(e) => measured(i.key, Math.round(e.nativeEvent.layout.height))}>
+        <View key={i.key} style={empty.includes(i.key) ? { marginBottom: -gap } : null} onLayout={(e) => measured(i.key, Math.round(e.nativeEvent.layout.height))}>
           {i.node}
         </View>
       ))}

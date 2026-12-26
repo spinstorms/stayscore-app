@@ -894,3 +894,4 @@ Hotel pages: the look at the entrance (Look Around, Street View) is now the firs
 2026-12-26 14:58 Head-to-Head: our own scores only for hotels we stayed at, no empty lines; quick compare opens just its two hotels, from the top; 800 more hotels have a year of prices
 2026-12-26 17:27 Share cards: real skies, satellite route maps, no empty space, sharp full-size pictures; Share button beside the flight; bigger price bar on iPad hotel pages
 2026-12-26 17:34 The plane on routes faces the way it flies on Android; share cards say the city and the real clock change; no stray Wallet line on iPad
+2026-12-26 17:57 No empty column under the price chart on iPad and open foldables; the bottom bar always says if it is a good time to go; Compare offers the best rated hotel nearby as a third; three tied hotels sit side by side

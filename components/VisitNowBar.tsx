@@ -9,7 +9,8 @@ import React from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { t } from '../lib/i18n';
 import { bandColors } from '../lib/priceYearColors';
-import { addDays, band, extremes, rightNow, stayPrice } from '../lib/priceYearMath';
+import { addDays, band, busyThen, extremes, rightNow, stayPrice } from '../lib/priceYearMath';
+import { useStayOdds } from '../lib/store';
 import { todayIso, useGuideMoney, useHotelYear, weekSpan } from '../lib/priceYear';
 import { Text } from '../lib/TText';
 import { PressableBounce } from './Motion';
@@ -19,6 +20,7 @@ type Dates = { checkin: string; checkout: string; total?: string } | null;
 export function VisitNowBar({ hotelId, dates, isDark, ink, sub, orange, onWhy, onPrices, card, fallback }: { hotelId: string; dates: Dates; isDark: boolean; ink: string; sub: string; orange: string; onWhy: () => void; onPrices: () => void; /** a box of its own, where there is no bar around it */ card?: { backgroundColor: string; borderColor: string }; fallback: React.ReactElement }) {
   const y = useHotelYear(hotelId);
   const money = useGuideMoney();
+  const { hotels } = useStayOdds();
   const { fontScale, width, height } = useWindowDimensions();
   // an iPad or an open foldable: phone-sized words were lost along the bottom (Oliver, 26 Dec 2026: "really, really small")
   const big = !card && Math.min(width, height) >= 600;
@@ -27,20 +29,28 @@ export function VisitNowBar({ hotelId, dates, isDark, ink, sub, orange, onWhy, o
   const stay = y && dates ? stayPrice(y, dates.checkin, dates.checkout) : null;
   const now = y && !dates ? rightNow(y) : null;
   const gbp = dates ? stay : now?.gbp;
-  if (!y || !money || !gbp) return fallback;
+  if (!y || !money) return fallback;
 
-  const is = band(gbp, y.usual);
-  const pct = Math.round((gbp / y.usual - 1) * 100);
   const least = extremes(y, todayIso()).low;
-  const head = dates
+  // no price on file for those weeks (Four Seasons Whistler over New Year, Oliver 26 Dec 2026: the line was just missing):
+  // say what is known, whether they are busy dates and when it is cheapest
+  const hotel = !gbp && dates ? hotels.find((h) => h.id === hotelId) : undefined;
+  const busy = hotel && dates ? busyThen(hotel, dates.checkin, dates.checkout) : undefined;
+  const is = gbp ? band(gbp, y.usual) : busy ? 'high' : 'usual';
+  const pct = gbp ? Math.round((gbp / y.usual - 1) * 100) : 0;
+  const head = !gbp
+    ? busy ? t('Busy then: {0}', { 0: t(busy.name) }) : dates ? t('No usual price for these dates') : t('Cheapest week')
+    : dates
     ? is === 'low' ? t('Good dates for this hotel') : is === 'high' ? t('An expensive time to go') : t('About the usual price')
     : is === 'low' ? t('Good time to visit') : is === 'high' ? t('Expensive right now') : t('Usual prices right now');
   const against = Math.abs(pct) < 3 ? t('Right at the usual price') : pct < 0 ? t('{0}% below usual', { 0: -pct }) : t('{0}% above usual', { 0: pct });
-  const line = dates
+  const line = !gbp
+    ? dates ? t('Cheapest: {0}, ~{1}', { 0: weekSpan(least.from, addDays(least.from, 6)), 1: money(least.gbp) }) : `${weekSpan(least.from, addDays(least.from, 6))}, ~${money(least.gbp)}`
+    : dates
     ? `${weekSpan(dates.checkin, dates.checkout)} · ${against}`
     : is === 'low' ? against : t('Cheapest: {0}, ~{1}', { 0: weekSpan(least.from, addDays(least.from, 6)), 1: money(least.gbp) });
   const tone = bandColors(isDark);
-  const price = dates?.total ? t('{0} total', { 0: dates.total }) : t('~{0} a night', { 0: money(gbp) });
+  const price = dates?.total ? t('{0} total', { 0: dates.total }) : gbp ? t('~{0} a night', { 0: money(gbp) }) : '';
   const row = (
     <>
       <Pressable onPress={onWhy} accessibilityRole="button" accessibilityLabel={`${head}. ${line}`} style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: big ? 16 : 10 }}>
@@ -50,9 +60,9 @@ export function VisitNowBar({ hotelId, dates, isDark, ink, sub, orange, onWhy, o
           <Text style={{ fontSize: big ? 18 : 13, fontWeight: '500', color: sub, marginTop: big ? 3 : 1 }} numberOfLines={wrap ? 4 : 2}>{line}</Text>
         </View>
       </Pressable>
-      <PressableBounce scaleTo={0.94} wrapStyle={{ flexShrink: 0 }} style={[st.box, big && st.boxBig, { backgroundColor: orange }]} onPress={onPrices} accessibilityRole="button" accessibilityLabel={`${price}. ${t('See prices')}`}>
-        <Text style={[st.price, big && { fontSize: 23 }]}>{price}</Text>
-        <Text style={[st.see, big && { fontSize: 16.5, marginTop: 2 }]}>{t('See prices')}</Text>
+      <PressableBounce scaleTo={0.94} wrapStyle={{ flexShrink: 0 }} style={[st.box, big && st.boxBig, { backgroundColor: orange }]} onPress={onPrices} accessibilityRole="button" accessibilityLabel={price ? `${price}. ${t('See prices')}` : t('Check Live Prices')}>
+        {price ? <Text style={[st.price, big && { fontSize: 23 }]}>{price}</Text> : null}
+        <Text style={price ? [st.see, big && { fontSize: 16.5, marginTop: 2 }] : [st.price, { paddingVertical: big ? 9 : 5 }, big && { fontSize: 20 }]}>{price ? t('See prices') : t('Check Live Prices')}</Text>
       </PressableBounce>
     </>
   );

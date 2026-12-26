@@ -16,3 +16,9 @@ test('a split that is already about level is left alone', () => {
   assert.deepEqual(bestSplit(['a', 'b', 'c'], { a: 300, b: 200, c: 110 }, 0, ['b', 'c']), ['b', 'c']);
   assert.deepEqual(bestSplit(['a'], { a: 300 }, 14, []), []);
 });
+
+test('a card that belongs beside the first one stays on the right', () => {
+  const h = { when: 580, dates: 260, ask: 330, scout: 300, rank: 280 };
+  const right = bestSplit(Object.keys(h), h, 14, ['ask'], 'dates');
+  assert.ok(right.includes('dates') && !right.includes('when'));
+});
