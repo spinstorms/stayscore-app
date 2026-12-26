@@ -394,7 +394,7 @@ function TripCardCanvas({
       <View style={{ width: W, height: H, backgroundColor: C.bg, overflow: 'hidden', paddingHorizontal: padX, paddingVertical: padY, gap: 22 * u }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 * u }}>
-            <Image source={require('../assets/images/stayodds-key.png')} style={{ width: headerSize, height: headerSize }} />
+            <Image source={require('../assets/images/stayodds-key-plane.png')} style={{ width: headerSize, height: headerSize }} />
             <Text style={{ fontSize: headerSize * 1.06, fontWeight: '800', color: C.ink, letterSpacing: -0.5 * u }}>
               StayOdds<Text style={{ color: C.orange }}>.</Text>
             </Text>
@@ -444,7 +444,7 @@ function TripCardCanvas({
     <View style={{ width: W, height: H, backgroundColor: C.bg, overflow: 'hidden', paddingHorizontal: padX, paddingVertical: padY, gap: (story ? 18 : 13) * u }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 * u }}>
-          <Image source={require('../assets/images/stayodds-key.png')} style={{ width: headerSize, height: headerSize }} />
+          <Image source={require('../assets/images/stayodds-key-plane.png')} style={{ width: headerSize, height: headerSize }} />
           <Text style={{ fontSize: headerSize * 1.06, fontWeight: '800', color: C.ink, letterSpacing: -0.5 * u }}>
             StayOdds<Text style={{ color: C.orange }}>.</Text>
           </Text>

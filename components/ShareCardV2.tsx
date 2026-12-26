@@ -65,7 +65,7 @@ function Header({ u, size, tag }: { u: number; size: number; tag: string }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 * u }}>
-        <Image source={require('../assets/images/stayodds-key.png')} style={{ width: s, height: s }} />
+        <Image source={require('../assets/images/stayodds-key-plane.png')} style={{ width: s, height: s }} />
         <Text style={{ fontSize: s * 1.06, fontWeight: '800', color: C.ink, letterSpacing: -0.5 * u }}>
           StayOdds<Text style={{ color: C.orange }}>.</Text>
         </Text>

@@ -1,3 +1,12 @@
+**26 Dec 2026 20:45 (Mac Claude): 1.7.7 IPHONE (BUILD 97) ON TESTFLIGHT, PASSPORT BOOK, VOTE LINK, WEBSITE LOGO AND FLIGHT TRACKER** (all asked for by Oliver).
+- 1.7.7 (97) is iPhone only: Hotel vote in Messages showed a blank row for a hotel in two trips (N245). NOT sent for App Store review: Oliver has not confirmed the design yet. Android stays 1.7.6 (96); Google's 1.6.9 review untouched.
+- PASSPORT BOOK: components/flights/PassportBook.tsx (map, a page a country, by year or for life, share any page).
+- VOTE LINK: "Ask friends to vote" in the Compare share sheet, lib/voteLink.ts, stayodds.com/vote/#hotel,hotel (stayodds-src/vote, assets/vote.js, assets/vote-words.json in the website repo). Hotels sit after the #, so NOTHING is stored; the vote is a message the friend sends back.
+- HOTEL LIST DOWNLOADS: only when data version changes (was every 12 h, and twice after a change); year of prices once a day.
+- PAID TRACKING RULE (still OFF, lib/flightPlusRules.ts): two NEW flights a month free, flights people share with you always free, no live link past the two. The website follows it: w=2 live, w=1 timetable only.
+- WEBSITE: new key-and-plane logo (?v=5), name "Hotel + Flight Tracker", banner stayodds_v7, /flight-tracker/ (assets/flight/find.js, routes from adsbdb.com), 15 more price charts (2,914), guide brought up to date. All live lookups share one free allowance (about 95 + 190 a month) with a hard stop: a bigger plan is needed before many people use it.
+- LOGO FILES: assets/images/stayodds-key.png stays plain on purpose (withStayOddsExtensions.js copies it into the widgets, tiny). Share cards use stayodds-key-plane.png.
+
 **26 Dec 2026 17:35 (Mac Claude): SHARE CARDS, SHARE BESIDE THE FLIGHT, LIVE GLOBE ON THE WEB, over the air on 1.7.6** (all asked for by Oliver).
 - SHARE CARDS: the striped sky is a real gradient; the tall flight card has a satellite route map (components/flights/RouteSky.tsx), the trip card a satellite map and up to 5 stops, the two-hotel story big photos. components/FullSizeShot.tsx draws every card at full size (1080 or 1920 across) and shrinks it for the preview, so what people send is sharp: use it for any new card. Android letters are taller: give card text a lineHeight and includeFontPadding false.
 - SHARE is always in view on an open flight: floating at the card's foot on iPad, beside Wallet on phones, in the rail on the folded Duo. The top Share goes away while the card is open.
