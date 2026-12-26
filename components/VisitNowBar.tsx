@@ -53,14 +53,14 @@ export function VisitNowBar({ hotelId, dates, isDark, ink, sub, orange, onWhy, o
   const price = dates?.total ? t('{0} total', { 0: dates.total }) : gbp ? t('~{0} a night', { 0: money(gbp) }) : '';
   const row = (
     <>
-      <Pressable onPress={onWhy} accessibilityRole="button" accessibilityLabel={`${head}. ${line}`} style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: big ? 16 : 10 }}>
+      <Pressable onPress={onWhy} accessibilityRole="button" accessibilityLabel={`${head}. ${line}`} style={[{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: big ? 16 : 10 }, card && st.cardText]}>
         <Ionicons name={is === 'low' ? 'checkmark-circle' : is === 'high' ? 'trending-up' : 'calendar-outline'} size={big ? 40 : 26} color={is === 'usual' ? sub : tone.text[is]} />
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={{ fontSize: big ? 25 : 17, fontWeight: '800', letterSpacing: big ? -0.5 : -0.2, color: is === 'usual' ? ink : tone.text[is] }} numberOfLines={wrap ? 2 : 1} adjustsFontSizeToFit={!wrap} minimumFontScale={0.8}>{head}</Text>
           <Text style={{ fontSize: big ? 18 : 13, fontWeight: '500', color: sub, marginTop: big ? 3 : 1 }} numberOfLines={wrap ? 4 : 2}>{line}</Text>
         </View>
       </Pressable>
-      <PressableBounce scaleTo={0.94} wrapStyle={{ flexShrink: 0 }} style={[st.box, big && st.boxBig, { backgroundColor: orange }]} onPress={onPrices} accessibilityRole="button" accessibilityLabel={price ? `${price}. ${t('See prices')}` : t('Check Live Prices')}>
+      <PressableBounce scaleTo={0.94} wrapStyle={card ? st.cardBox : { flexShrink: 0 }} style={[st.box, big && st.boxBig, { backgroundColor: orange }]} onPress={onPrices} accessibilityRole="button" accessibilityLabel={price ? `${price}. ${t('See prices')}` : t('Check Live Prices')}>
         {price ? <Text style={[st.price, big && { fontSize: 23 }]}>{price}</Text> : null}
         <Text style={price ? [st.see, big && { fontSize: 16.5, marginTop: 2 }] : [st.price, { paddingVertical: big ? 9 : 5 }, big && { fontSize: 20 }]}>{price ? t('See prices') : t('Check Live Prices')}</Text>
       </PressableBounce>
@@ -70,7 +70,11 @@ export function VisitNowBar({ hotelId, dates, isDark, ink, sub, orange, onWhy, o
 }
 
 const st = StyleSheet.create({
-  card: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: 20, paddingVertical: 10, paddingLeft: 14, paddingRight: 10 },
+  card: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: 20, paddingVertical: 10, paddingLeft: 14, paddingRight: 10 },
+  // beside the list on a foldable the price box squeezed the words to "expensiv…" (26 Dec 2026): with too little room it
+  // goes underneath, the full width of the card
+  cardText: { flexGrow: 100, flexShrink: 1, flexBasis: 230 },
+  cardBox: { flexGrow: 1, flexShrink: 0 },
   box: { borderRadius: 18, paddingHorizontal: 14, paddingVertical: 8, alignItems: 'center' },
   boxBig: { borderRadius: 24, paddingHorizontal: 28, paddingVertical: 13 },
   price: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },

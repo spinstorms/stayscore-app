@@ -904,3 +904,4 @@ Hotel pages: the look at the entrance (Look Around, Street View) is now the firs
 2026-12-26T21:11:22Z Weather through the year on every hotel page, with the best months for price and weather; missing translations added in 11 languages, made widgets included
 2026-12-26T21:27:49Z Compare: weather and price by month side by side, with the months good for every hotel; Share at the top of the flight card, side buttons in one group; Farsi and Arabic: the Duo's side bar no longer covers the page, more words translated
 2026-12-26T21:39:34Z Compare: one weather for hotels in the same place; Flights: the plane's real position in the air, links to Flightradar24 and FlightAware, short flight numbers like QF1 found, a landing time read on the plane updates the link you shared
+2026-12-26T21:44:22Z Search on a foldable or iPad: one tap on a hotel opens it full screen, Back returns to the same place in the list; the price box beside the list no longer cuts its words off

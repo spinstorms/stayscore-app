@@ -642,13 +642,10 @@ function StayOddsHomeScreen() {
         setCompareMode('active');
         return;
       }
-      // tapping the hotel already open in the panel gives it the whole screen (Oliver 26 Dec 2026: the bar down the side
-      // left little room to read); Back returns to this list
-      if (selectedHotel?.id === h.id) {
-        router.push({ pathname: '/hotel/[id]', params: { id: h.id } });
-        return;
-      }
-      pick(h.id);
+      // one tap opens it full screen, as on a phone; Back returns to this list (Oliver 26 Dec 2026: "I don't like that you
+      // have to tap it once and then tap it again"). The panel here moves to it once it is covered, ready for Back
+      router.push({ pathname: '/hotel/[id]', params: { id: h.id } });
+      if (selectedHotel?.id !== h.id) setTimeout(() => pick(h.id), 700);
     } else {
       pick(h.id);
       router.push({ pathname: '/hotel/[id]', params: { id: h.id } });
