@@ -891,3 +891,4 @@ Hotel pages: the look at the entrance (Look Around, Street View) is now the firs
 2026-12-26 13:26 Head-to-Head: the map comes before the year of prices
 2026-12-26 14:08 Hotel pages: the bottom bar says if it is a good time to visit, with a price box; Explore on open foldables: Full screen button, or tap the open hotel again
 2026-12-26 14:42 Flights: your flight comes first, plus by the title, Share on the rail sends the live tracking link; plane button on Trips on the folded Duo; hotel passport easy to find; open foldables: hotel page and Head-to-Head in columns with the score breakdown; what works offline on a flight; cheaper VIP months clear
+2026-12-26 14:58 Head-to-Head: our own scores only for hotels we stayed at, no empty lines; quick compare opens just its two hotels, from the top; 800 more hotels have a year of prices

@@ -412,7 +412,7 @@ export function statusCardJson(card, opts) {
 
 // ---------------- flight Passport: all your flights, or one year's (25 Dec 2026) ----------------
 
-const PASSPORT_LOOK = { backgroundColor: 'rgb(178, 66, 15)', foregroundColor: 'rgb(255, 255, 255)', labelColor: 'rgb(255, 214, 192)' };
+const PASSPORT_LOOK = { backgroundColor: 'rgb(16, 26, 56)', foregroundColor: 'rgb(255, 255, 255)', labelColor: 'rgb(238, 200, 126)' };
 
 /**
  * { id (made on the phone, so a card added again takes the old one's place), period ("ALL TIME" or "2026"), title,

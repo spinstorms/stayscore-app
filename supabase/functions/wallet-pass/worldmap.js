@@ -1,6 +1,6 @@
 // @ts-nocheck: Deno and Node code, shared by the function and its self-test.
 /**
- * The map on the flight Passport card: the world in StayOdds orange with the countries you have flown to in white.
+ * The map on the flight Passport card: a passport cover, navy with the world in gold foil and the countries you have flown to lit up.
  * countryShapes.js is a copy of the app's lib/countryShapes.ts (Natural Earth, public domain).
  */
 import { COUNTRY_SHAPES } from './countryShapes.js';
@@ -101,22 +101,75 @@ export function worldMap(visited, width, height) {
     const cy = (b.y0 + b.y1) / 2;
     for (let y = Math.floor(cy - R); y <= cy + R; y++) for (let x = Math.floor(cx - R); x <= cx + R; x++) if (x >= 0 && y >= 0 && x < W && y < H && (x - cx) ** 2 + (y - cy) ** 2 <= R * R) land[y * W + x] = 2;
   }
-  const data = new Uint8Array(width * height * 4);
+  // a passport cover: navy, the fine wavy lines of a real passport page, the world in gold foil, your countries glowing
+  // (Oliver, 26 Dec 2026: the card was "a bit boring", make it more special)
+  const been = new Float32Array(width * height);
+  const rest_ = new Float32Array(width * height);
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
-      let a = 0;
-      for (const o of [0, 1, W, W + 1]) {
-        const v = land[y * 2 * W + x * 2 + o];
-        a += v === 2 ? 0.96 : v === 1 ? 0.2 : 0;
-      }
-      a /= 4;
-      const i = (y * width + x) * 4;
-      // the same orange as the whole card at the bottom edge, a little lighter at the top
-      const f = 1 - y / height;
-      const bg = [178 + 26 * f, 66 + 22 * f, 15 + 16 * f];
-      for (let c = 0; c < 3; c++) data[i + c] = Math.round(bg[c] + (255 - bg[c]) * a);
-      data[i + 3] = 255;
+      const o = y * 2 * W + x * 2;
+      const n = y * width + x;
+      const a = land[o], b = land[o + 1], c = land[o + W], d = land[o + W + 1];
+      been[n] = ((a === 2) + (b === 2) + (c === 2) + (d === 2)) / 4;
+      rest_[n] = ((a === 1) + (b === 1) + (c === 1) + (d === 1)) / 4;
+    }
+  }
+  const s = height / 144; // sizes below are in points on the iPhone card
+  const glow = blur(blur(been, width, height, Math.round(3 * s)), width, height, Math.round(3 * s));
+  const data = new Uint8Array(width * height * 4);
+  const line = (v, gap, half) => {
+    const d = Math.abs(v / gap - Math.round(v / gap)) * gap;
+    return d < half ? 1 : d < half + 1 ? half + 1 - d : 0;
+  };
+  // the waves only depend on x, so they are worked out once a column
+  const w1 = new Float32Array(width);
+  const w2 = new Float32Array(width);
+  for (let x = 0; x < width; x++) {
+    w1[x] = Math.sin(x / (23 * s)) * 9 * s + Math.sin(x / (61 * s)) * 6 * s;
+    w2[x] = Math.sin(x / (23 * s) + 2.1) * 9 * s + Math.sin(x / (47 * s)) * 6 * s;
+  }
+  for (let y = 0; y < height; y++) {
+    const f = 1 - y / height; // the bottom edge is exactly the card's own navy (PASSPORT_LOOK)
+    const fade = Math.min(1, (height - 1 - y) / (16 * s));
+    for (let x = 0; x < width; x++) {
+      const n = y * width + x;
+      const i = n * 4;
+      const sheen = 0.5 + 0.5 * Math.sin((x + y * 1.4) / (52 * s)); // foil catches the light in slanting bands
+      let r = 16 + 14 * f, g = 26 + 24 * f, b = 56 + 46 * f;
+      const print = Math.max(line(y + w1[x], 7 * s, 0.22 * s), line(y + w2[x], 7 * s, 0.22 * s)) * 0.17 * fade;
+      r += (222 - r) * print; g += (184 - g) * print; b += (110 - b) * print;
+      const rest = rest_[n] * (0.3 + 0.1 * sheen);
+      r += (205 - r) * rest; g += (164 - g) * rest; b += (92 - b) * rest;
+      const halo = Math.min(1, glow[n] * 1.5) * 0.55;
+      r += (255 - r) * halo; g += (176 - g) * halo; b += (64 - b) * halo;
+      const v = been[n];
+      r += (255 - r) * v; g += (212 + 30 * sheen - g) * v; b += (122 + 74 * sheen - b) * v;
+      data[i] = r; data[i + 1] = g; data[i + 2] = b; data[i + 3] = 255;
     }
   }
   return { width, height, data, channels: 4 };
+}
+
+/** a soft blur in two passes whose cost does not grow with the radius */
+function blur(src, w, h, r) {
+  const mid = new Float32Array(w * h);
+  const out = new Float32Array(w * h);
+  const n = 2 * r + 1;
+  for (let y = 0; y < h; y++) {
+    let sum = 0;
+    for (let x = -r; x < w; x++) {
+      if (x + r < w) sum += src[y * w + x + r];
+      if (x - r - 1 >= 0) sum -= src[y * w + x - r - 1];
+      if (x >= 0) mid[y * w + x] = sum / n;
+    }
+  }
+  for (let x = 0; x < w; x++) {
+    let sum = 0;
+    for (let y = -r; y < h; y++) {
+      if (y + r < h) sum += mid[(y + r) * w + x];
+      if (y - r - 1 >= 0) sum -= mid[(y - r - 1) * w + x];
+      if (y >= 0) out[y * w + x] = sum / n;
+    }
+  }
+  return out;
 }

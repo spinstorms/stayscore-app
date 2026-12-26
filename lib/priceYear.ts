@@ -14,7 +14,9 @@ import { loadAllFx } from './perksRates';
 import { hotelYear, roundPrice, type HotelYear, type PriceYearFile } from './priceYearMath';
 
 const KEY = 'stayodds_price_year_v1';
-const FRESH = 20 * 60 * 60 * 1000;
+const FRESH = 6 * 60 * 60 * 1000;
+// a copy saved before the big fill of 26 Dec 2026 (800 more hotels) is fetched again once, whatever its age
+const BIG_FILL = Date.parse('2026-12-26T15:00:00Z');
 let file: PriceYearFile | null = null;
 let started: Promise<void> | null = null;
 const listeners = new Set<() => void>();
@@ -39,7 +41,7 @@ function load(): Promise<void> {
         put(s.f);
       }
     } catch {}
-    if (Date.now() - savedAt < FRESH) return;
+    if (savedAt >= BIG_FILL && Date.now() - savedAt < FRESH) return;
     try {
       const r = await fetch(`${LIVE_BASE_URL}/data/price-year.json?d=${fmtDate(new Date())}`, { headers: { Accept: 'application/json' } });
       const j = r.ok ? await r.json() : null;

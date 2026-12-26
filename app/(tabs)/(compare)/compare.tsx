@@ -189,8 +189,16 @@ function CompareScreen() {
     }
     if (paramC && hotels.some((h) => h.id === paramC) && paramC !== compareC) {
       setCompareC(paramC);
+    } else if (paramA && paramB && !paramC) {
+      // a link with two hotels compares just those two
+      setCompareC(null);
     }
   }, [params.a, params.b, params.c, hotels]);
+
+  // new hotels start from the top: the tab kept its place from the last comparison
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  }, [compareA, compareB, compareC]);
 
   const hotelA = useMemo(
     () => hotels.find((h) => h.id === compareA) || hotels[0] || null,

@@ -196,12 +196,12 @@ export function googlePassport(p, issuer = ISSUER_ID) {
   const pairs = [];
   for (let i = 0; i + 1 < Math.min(6, ids.length); i += 2) pairs.push([ids[i], ids[i + 1]]);
   const classId = `${issuer}.stayodds_passport_${pairs.length}`;
-  const map = `https://yfupehkygkkccybefuam.supabase.co/functions/v1/wallet-pass?map=${p.countries.join(',')}`;
+  const map = `https://yfupehkygkkccybefuam.supabase.co/functions/v1/wallet-pass?map=${p.countries.join(',')}&look=2`;
   const object = {
     id: `${issuer}.${safeId(`passport-${p.id}-${p.period}`)}`,
     classId,
     state: 'ACTIVE',
-    hexBackgroundColor: '#b2420f',
+    hexBackgroundColor: '#101a38',
     logo: img(LOGO, 'StayOdds'),
     cardTitle: str('StayOdds'),
     subheader: str(p.period),

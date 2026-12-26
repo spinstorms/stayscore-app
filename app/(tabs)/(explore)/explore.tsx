@@ -182,7 +182,7 @@ function StayOddsHomeScreen() {
     isShortlisted,
     selectedExploreHotelId,
     setSelectedExploreHotelId,
-    setCompareA,
+    setCompareA, setCompareC,
     setCompareB,
     pushToCompare,
     loading,
@@ -614,6 +614,8 @@ function StayOddsHomeScreen() {
     if (!selectedHotel || !compareSecondHotel) return;
     setCompareA(selectedHotel.id);
     setCompareB(compareSecondHotel.id);
+    // just these two: a third hotel from an earlier comparison stayed on (26 Dec 2026)
+    setCompareC(null);
     router.push('/compare');
   };
 
