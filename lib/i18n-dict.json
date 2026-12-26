@@ -62554,5 +62554,18 @@
   "fa": "سه دکمهٔ بزرگ: هتل‌ها، پروازها و سفرها",
   "zh-Hans": "三个大按钮：酒店、航班和行程",
   "ko": "큰 버튼 세 개: 호텔, 항공편, 여행"
+ },
+ "There may be no flight on this date. Try another date, or add the times from your booking.": {
+  "es": "Puede que no haya ningún vuelo en esta fecha. Prueba con otra fecha o añade los horarios de tu reserva.",
+  "pt-BR": "Talvez não haja voo nesta data. Tente outra data ou adicione os horários da sua reserva.",
+  "fr": "Il n’y a peut-être pas de vol à cette date. Essayez une autre date ou ajoutez les horaires de votre réservation.",
+  "de": "An diesem Datum gibt es vielleicht keinen Flug. Versuche ein anderes Datum oder trage die Zeiten aus deiner Buchung ein.",
+  "it": "Potrebbe non esserci un volo in questa data. Prova un’altra data o aggiungi gli orari dalla prenotazione.",
+  "ar": "قد لا توجد رحلة في هذا التاريخ. جرّب تاريخًا آخر، أو أضف الأوقات من حجزك.",
+  "ja": "この日は運航がないかもしれません。別の日付を試すか、予約の時刻を入力してください。",
+  "id": "Mungkin tidak ada penerbangan pada tanggal ini. Coba tanggal lain, atau tambahkan jamnya dari pemesananmu.",
+  "fa": "ممکن است در این تاریخ پروازی نباشد. تاریخ دیگری را امتحان کنید یا ساعت‌ها را از رزرو خود وارد کنید.",
+  "zh-Hans": "这一天可能没有航班。请换个日期，或填写预订中的时间。",
+  "ko": "이 날짜에는 항공편이 없을 수 있습니다. 다른 날짜를 선택하거나 예약에 있는 시간을 입력하세요."
  }
 }

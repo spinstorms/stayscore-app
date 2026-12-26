@@ -1,7 +1,7 @@
 import { GoogleMaps } from 'expo-maps';
 import React, { useEffect, useMemo, useRef } from 'react';
 import { PixelRatio, Platform, StyleSheet, View } from 'react-native';
-import { smoothFlightPath } from '../lib/flightPath';
+import { flightLine, smoothFlightPath } from '../lib/flightPath';
 import { appleZoomFor } from './map/types';
 import { useLogoPinIcons } from './LogoPinIcons';
 import { airportCountry } from '../lib/airports';
@@ -15,7 +15,7 @@ type P = { lat: number; lng: number };
  * the actual globe), with the route in thin pale white and the part already flown in the status colour. You can drag,
  * zoom and spin it (Oliver 14 Dec: keep it interactive); the trip planner opens from its own chip.
  */
-export default function FlightCardMap({ from, to, width, height, progress, color, box, open, fly, north = 0, flyLift = 0, flyZoomMin = 0, codes, dark = true, bleed, plane }: { /** where the plane really is (lib/planePosition.ts), with its flight number */ plane?: (P & { name: string }) | null; /** iOS, open card: how far the screen runs past this map on each side (x, y); the map is drawn that much larger, round the same middle, so a zoomed-in globe is never cut off where the moved map ends */ bleed?: { x: number; y: number }; from: P; to: P; width: number; height: number; progress: number | null; color: string; /** where on the map the route should sit (the full-screen map behind the Flights screen): x, y, w, h in points */ box?: { x: number; y: number; w: number; h: number }; /** false: the whole globe with the route on it (no card open) */ open?: boolean; /** bump to fly the camera along the route */ fly?: number; /** degrees to look further north when the whole globe shows (Apple tilts a short, wide map's globe south) */ north?: number; /** while flying, show each point this many points above the map's middle (the card covers the lower part) */ flyLift?: number; /** zoom in at least this far while flying */ flyZoomMin?: number; /** the two airports' codes, shown on the trip planner's navy tags */ codes?: [string, string]; /** Android: the map follows the app's light or dark */ dark?: boolean }) {
+export default function FlightCardMap({ from, to, width, height, progress, color, box, open, fly, north = 0, flyLift = 0, flyZoomMin = 0, codes, dark = true, bleed, plane }: { /** where the plane really is (lib/planePosition.ts), with its flight number */ plane?: (P & { name: string; trail?: [number, number][] }) | null; /** iOS, open card: how far the screen runs past this map on each side (x, y); the map is drawn that much larger, round the same middle, so a zoomed-in globe is never cut off where the moved map ends */ bleed?: { x: number; y: number }; from: P; to: P; width: number; height: number; progress: number | null; color: string; /** where on the map the route should sit (the full-screen map behind the Flights screen): x, y, w, h in points */ box?: { x: number; y: number; w: number; h: number }; /** false: the whole globe with the route on it (no card open) */ open?: boolean; /** bump to fly the camera along the route */ fly?: number; /** degrees to look further north when the whole globe shows (Apple tilts a short, wide map's globe south) */ north?: number; /** while flying, show each point this many points above the map's middle (the card covers the lower part) */ flyLift?: number; /** zoom in at least this far while flying */ flyZoomMin?: number; /** the two airports' codes, shown on the trip planner's navy tags */ codes?: [string, string]; /** Android: the map follows the app's light or dark */ dark?: boolean }) {
   const isOpen = open !== false;
   const appleRef = useRef<any>(null);
   const googleRef = useRef<any>(null);
@@ -77,8 +77,9 @@ export default function FlightCardMap({ from, to, width, height, progress, color
     return { path, globeCam, flyZoom, cam: { coordinates: { latitude: Math.max(-75, Math.min(75, camLat + lift)), longitude: ((camLng + 540) % 360) - 180 }, zoom } };
   }, [from.lat, from.lng, to.lat, to.lng, width, height, box?.x, box?.y, box?.w, box?.h, north]);
 
-  const coords = path.map((p) => ({ latitude: p.lat, longitude: p.lng }));
-  const cut = progress != null ? Math.max(1, Math.round(progress * (coords.length - 1))) : 0;
+  const bent = plane ? flightLine(path, plane, plane.trail) : null;
+  const coords = (bent?.path ?? path).map((p) => ({ latitude: p.lat, longitude: p.lng }));
+  const cut = bent ? bent.cut : progress != null ? Math.max(1, Math.round(progress * (coords.length - 1))) : 0;
   const lines = [
     { id: 'fc:all', coordinates: coords, color: '#FFFFFF', width: 4.5 },
     ...(cut > 0 ? [{ id: 'fc:flown', coordinates: coords.slice(0, cut + 1), color, width: 5 }] : []),

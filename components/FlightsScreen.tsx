@@ -2829,7 +2829,7 @@ export default function FlightsScreen({ openHotels, openCarrier, openDate, openT
     tab === 'passport' ? (
       <PassportGlobe flights={yearList} dark={p.dark} edge covered={covered} beside={!IOS && wide ? rightX : 0} />
     ) : hero && heroA && heroB && !WEB ? (
-      <FlightCardMap from={heroA} to={heroB} codes={hero ? [hero.leg.fromCode || '', hero.leg.toCode || ''] : undefined} dark={!!p.dark} width={winW} height={mapH} progress={heroProgress} plane={heroPos ? { lat: heroPos.lat, lng: heroPos.lng, name: (hero?.leg.carrier || '').toUpperCase() } : null} color={heroColor} box={box} open={wide ? (IOS ? cardOpen : true) : false} fly={fly} north={north} flyLift={wide ? 0 : flyLift} flyZoomMin={wide ? 0 : 3.6} bleed={bleed} />
+      <FlightCardMap from={heroA} to={heroB} codes={hero ? [hero.leg.fromCode || '', hero.leg.toCode || ''] : undefined} dark={!!p.dark} width={winW} height={mapH} progress={heroProgress} plane={heroPos ? { lat: heroPos.lat, lng: heroPos.lng, trail: heroPos.trail, name: (hero?.leg.carrier || '').toUpperCase() } : null} color={heroColor} box={box} open={wide ? (IOS ? cardOpen : true) : false} fly={fly} north={north} flyLift={wide ? 0 : flyLift} flyZoomMin={wide ? 0 : 3.6} bleed={bleed} />
     ) : !hero && !WEB && flights ? (
       // no flight to show yet (an empty Family tab, or nobody's flights at all on a new phone): your own globe, never a
       // black screen
@@ -3137,7 +3137,7 @@ export default function FlightsScreen({ openHotels, openCarrier, openDate, openT
                 // phones: the map runs edge to edge across the screen and the card is drawn over its lower edge
                 <View style={{ marginTop: 16, marginHorizontal: -(rail.left + pad) }}>
                   <View style={{ height: Math.round(winW * 0.78), overflow: 'hidden' }}>
-                    <FlightCardMap from={heroA} to={heroB} codes={hero ? [hero.leg.fromCode || '', hero.leg.toCode || ''] : undefined} width={winW} height={Math.round(winW * 0.78)} progress={heroProgress} plane={heroPos ? { lat: heroPos.lat, lng: heroPos.lng, name: (hero?.leg.carrier || '').toUpperCase() } : null} color={heroColor} box={{ x: 20, y: 16, w: winW - 40, h: Math.round(winW * 0.78) - 70 }} />
+                    <FlightCardMap from={heroA} to={heroB} codes={hero ? [hero.leg.fromCode || '', hero.leg.toCode || ''] : undefined} width={winW} height={Math.round(winW * 0.78)} progress={heroProgress} plane={heroPos ? { lat: heroPos.lat, lng: heroPos.lng, trail: heroPos.trail, name: (hero?.leg.carrier || '').toUpperCase() } : null} color={heroColor} box={{ x: 20, y: 16, w: winW - 40, h: Math.round(winW * 0.78) - 70 }} />
                   </View>
                   <View style={{ marginTop: -44, paddingHorizontal: rail.left + pad }}>
                     <HeroCard key={hero.key} f={hero} onRemoved={load} onShare={() => { lightImpact(); setSharing(true); }} width={rightW} now={now} noMap />

@@ -140,6 +140,49 @@ export function alongRoute(pts: LL[], f: number): LL {
   return pts[pts.length - 1];
 }
 
+/**
+ * The drawn route bent so it runs through where the plane really is. The real plane is often 100 km or more to one side
+ * of the usual route, and stood beside its own line over the sea (Oliver, 26 Dec 2026: "is it crashing?"). `cut` is the
+ * plane's place in the list: flown before it, still to fly after it. The bend fades out towards both airports.
+ */
+export function throughPlane(path: LL[], plane: LL): { path: LL[]; cut: number } {
+  if (path.length < 3) return { path: [path[0], plane, path[path.length - 1]], cut: 1 };
+  let cut = 1;
+  for (let i = 2; i < path.length - 1; i++) if (distKm(path[i], plane) < distKm(path[cut], plane)) cut = i;
+  const dLat = plane.lat - path[cut].lat;
+  const dLng = ((plane.lng - path[cut].lng + 540) % 360) - 180;
+  const last = path.length - 1;
+  return {
+    cut,
+    path: path.map((p, i) => {
+      const u = i <= cut ? i / cut : (last - i) / (last - cut);
+      const w = u * u * (3 - 2 * u);
+      return { lat: p.lat + dLat * w, lng: p.lng + dLng * w };
+    }),
+  };
+}
+
+/**
+ * The line for a flight whose plane was heard: what it has really flown (`trail`, from adsb.lol), then the usual route on
+ * from where it is. Parts nobody heard, and the start when it was first heard later on, follow the usual route.
+ */
+export function flightLine(path: LL[], plane: LL, trail?: [number, number][] | null): { path: LL[]; cut: number } {
+  const on = throughPlane(path, plane);
+  const pts = (trail ?? []).map(([lat, lng]) => ({ lat, lng }));
+  if (pts.length < 2 || distKm(pts[pts.length - 1], plane) > 900) return on;
+  const flown: LL[] = distKm(path[0], pts[0]) < 60 ? [path[0]] : (() => { const s = throughPlane(path, pts[0]); return s.path.slice(0, s.cut); })();
+  for (const p of [...pts, plane]) {
+    const from = flown[flown.length - 1], n = Math.ceil(distKm(from, p) / 300);
+    for (let k = 1; k < n; k++) flown.push(alongGC(from, p, k / n));
+    flown.push(p);
+  }
+  // keep the longitudes running on over the date line, as the rest of the line does
+  let last = flown[0].lng;
+  const run = (p: LL) => { let lng = p.lng; while (lng - last > 180) lng -= 360; while (lng - last < -180) lng += 360; last = lng; return { lat: p.lat, lng }; };
+  const cut = flown.length - 1;
+  return { cut, path: [...flown, ...on.path.slice(on.cut + 1)].map(run) };
+}
+
 const smoothMemo = new Map<string, LL[]>();
 
 /**

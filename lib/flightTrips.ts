@@ -260,7 +260,7 @@ export async function lookupMyFlight(input: { flight: string; date: string; leav
     return {
       ok: false,
       needTimes: true,
-      reason: `We found ${flight} (${fromCode.toUpperCase()} to ${toCode.toUpperCase()}) but can't get the correct times for that date. Add them from your booking.`,
+      reason: 'There may be no flight on this date. Try another date, or add the times from your booking.',
     };
   }
   return {
