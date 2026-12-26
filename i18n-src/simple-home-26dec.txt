@@ -1,0 +1,16 @@
+Where do you want to go?
+¿A dónde quieres ir?|Para onde você quer ir?|Où voulez-vous aller ?|Wohin möchtest du?|Dove vuoi andare?|إلى أين تريد الذهاب؟|どこへ行きますか？|Mau pergi ke mana?|کجا می‌خواهید بروید؟|你想去哪里？|어디로 가고 싶으세요?
+{count} hotels scored, so you know before you book
+{count} hoteles puntuados, para saberlo antes de reservar|{count} hotéis avaliados, para você saber antes de reservar|{count} hôtels notés, pour savoir avant de réserver|{count} Hotels bewertet, damit du es vor dem Buchen weißt|{count} hotel valutati, per saperlo prima di prenotare|{count} فندق بتقييمات، لتعرف قبل أن تحجز|{count}軒のホテルを採点、予約前にわかる|{count} hotel dinilai, supaya Anda tahu sebelum memesan|{count} هتل امتیازدهی شده، تا پیش از رزرو بدانید|{count} 家酒店已评分，预订前心中有数|{count}개 호텔 점수, 예약 전에 확인하세요
+Hotels and flights in one place
+Hoteles y vuelos en un solo lugar|Hotéis e voos em um só lugar|Hôtels et vols au même endroit|Hotels und Flüge an einem Ort|Hotel e voli in un unico posto|الفنادق والرحلات الجوية في مكان واحد|ホテルとフライトをひとつに|Hotel dan penerbangan di satu tempat|هتل‌ها و پروازها در یک جا|酒店和航班，一处搞定|호텔과 항공편을 한곳에서
+Gate, delays and landing time
+Puerta, retrasos y hora de aterrizaje|Portão, atrasos e hora do pouso|Porte, retards et heure d’atterrissage|Gate, Verspätungen und Landezeit|Gate, ritardi e ora di atterraggio|البوابة والتأخيرات ووقت الهبوط|搭乗口、遅延、着陸時刻|Gerbang, keterlambatan, dan waktu mendarat|گیت، تأخیرها و زمان فرود|登机口、延误和降落时间|탑승구, 지연, 착륙 시각
+Get the full experience
+Ver la experiencia completa|Ver a experiência completa|Passer à la version complète|Alle Funktionen zeigen|Passa alla versione completa|احصل على التجربة الكاملة|すべての機能を使う|Lihat versi lengkap|نسخهٔ کامل را ببینید|体验完整版|전체 기능 보기
+Simple Home
+Inicio sencillo|Início simples|Accueil simple|Einfache Startseite|Home semplice|الرئيسية البسيطة|シンプルホーム|Beranda sederhana|خانهٔ ساده|简洁主页|간단한 홈
+Back to simple Home
+Volver al inicio sencillo|Voltar ao início simples|Revenir à l’accueil simple|Zurück zur einfachen Startseite|Torna alla home semplice|العودة إلى الرئيسية البسيطة|シンプルホームに戻る|Kembali ke beranda sederhana|بازگشت به خانهٔ ساده|返回简洁主页|간단한 홈으로 돌아가기
+Three big buttons: Hotels, Flights and Trips
+Tres botones grandes: Hoteles, Vuelos y Viajes|Três botões grandes: Hotéis, Voos e Viagens|Trois grands boutons : Hôtels, Vols et Voyages|Drei große Tasten: Hotels, Flüge und Reisen|Tre grandi pulsanti: Hotel, Voli e Viaggi|ثلاثة أزرار كبيرة: الفنادق والرحلات الجوية والسفرات|3つの大きなボタン：ホテル、フライト、旅行|Tiga tombol besar: Hotel, Penerbangan, dan Perjalanan|سه دکمهٔ بزرگ: هتل‌ها، پروازها و سفرها|三个大按钮：酒店、航班和行程|큰 버튼 세 개: 호텔, 항공편, 여행

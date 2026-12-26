@@ -16,6 +16,7 @@ import { openFeedback, openSuggestHotel } from './SupportModals';
 import { dkTone } from '../lib/appearance';
 import { router } from 'expo-router';
 import { AILogoRow } from './AILogos';
+import { useHomeView } from '../lib/simpleHome';
 
 // v2 (3 Dec 2026): the score-first welcome, shown once to everyone, existing users too
 const SEEN_KEY = 'stayodds_welcome_tour_v2';
@@ -305,10 +306,13 @@ export function WelcomeTour() {
   // (Oliver 17 Dec: "say over 4,000 hotels instead of actually trying to pin down a number")
   const countLabel = hotels.length >= 1000 ? `${(Math.floor(hotels.length / 1000) * 1000).toLocaleString('en-GB')}+` : hotels.length >= 100 ? `${(Math.floor(hotels.length / 100) * 100).toLocaleString('en-GB')}+` : 'thousands of';
 
+  // a new person starts on the simple Home, so the nine pages no longer open on top of it (Oliver, 26 Dec 2026: "too
+  // complicated"): they open once when somebody asks for the full experience, and from Settings at any time
+  const fullHome = useHomeView() === 'full';
   useEffect(() => {
     if (Platform.OS === 'web') return;
     let alive = true;
-    Promise.all([AsyncStorage.getItem(SEEN_KEY), AsyncStorage.getItem(WHATS_NEW_KEY)])
+    if (fullHome) Promise.all([AsyncStorage.getItem(SEEN_KEY), AsyncStorage.getItem(WHATS_NEW_KEY)])
       .then(([welcome, whatsNew]) => {
         if (!alive) return;
         if (!welcome) {
@@ -332,7 +336,7 @@ export function WelcomeTour() {
       alive = false;
       openListeners.delete(open);
     };
-  }, []);
+  }, [fullHome]);
 
   const slides = mode === 'welcome' ? SLIDES : mode === 'ai' ? [AI_SLIDE, SCOUT_SLIDE] : mode === 'scout' ? [SCOUT_SLIDE] : mode === 'tour' ? [...NEW_16.filter((x) => !x.connect), SCOUT_SLIDE, ...NEW_14, ...WHATS_NEW, AI_SLIDE, CONNECT_SLIDE] : NEW_16;
   // open the guide only once the tour has gone (a browser can't show over a closing modal on iPhone)

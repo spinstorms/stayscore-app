@@ -9,7 +9,7 @@ import { useIsFocused, useLocalSearchParams, usePathname, useRouter } from 'expo
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Image as ExpoImage } from './SafeImage';
-import { I18nManager, Animated, Image, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { I18nManager, Animated, BackHandler, Image, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { PressableBounce } from './Motion';
 import { Modal } from './FadeModal';
 import { Text, TextInput } from '../lib/TText';
@@ -18,7 +18,7 @@ import { GlassSurface } from './GlassSurface';
 import { getBestMonths } from '../lib/insights';
 import { lightImpact } from '../lib/haptics';
 import { InlineVideo } from './video/InlineVideo';
-import { useAdaptiveLayout } from '../lib/layout';
+import { useAdaptiveLayout, useAndroidBarSpace } from '../lib/layout';
 import { computeStayOdds } from '../lib/scoring';
 import { searchAreaBounds } from '../lib/searchArea';
 import { suggestSearches } from '../lib/searchSuggest';
@@ -38,6 +38,8 @@ import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { hasDetailedScore } from './ScoreOfTheDay';
 import { BrandPlate } from './BrandPlate';
 import { DemoLiveBanner } from './DemoLiveBanner';
+import { SimpleHome, SimpleHomeButton } from './SimpleHome';
+import { backToSimpleHome, useHomeView } from '../lib/simpleHome';
 import { DuoHomeTop, PhoneHomeTop, WideHomeTop } from './WideHome';
 import { PriceDropCards } from './PriceDropCard';
 import { PackingCard } from './PackingCard';
@@ -324,6 +326,42 @@ export function TripHome() {
     setAskQuery(qText.trim());
     setAskOpen(true);
   };
+  // the simple Home first (lib/simpleHome.ts); null for the moment before the phone's own choice is read
+  const homeView = useHomeView();
+  const simple = homeView === 'simple';
+  // where the page rests on the screen (measured: iOS adds room for the status bar and the bar by itself), so the
+  // simple Home's cards fill it exactly down to the tab bar, and coming back to it lands at the very top
+  const headRef = useRef<React.ComponentRef<typeof View>>(null);
+  const dragged = useRef(false);
+  const [pageTop, setPageTop] = useState(0);
+  const [cards, setCards] = useState({ y: 0, w: 0 });
+  const androidBar = useAndroidBarSpace();
+  const simpleBottom = Math.max(insets.bottom, androidBar) + 10;
+  const measureTop = () => {
+    // the full Home may be scrolled: only its first resting place counts
+    if (dragged.current) return;
+    headRef.current?.measureInWindow((_x, y) => setPageTop((was) => (Math.abs(was - y) > 1 ? Math.round(y) : was)));
+  };
+  const placed = () => {
+    measureTop();
+    // once more when the page has finished floating in
+    setTimeout(measureTop, 700);
+  };
+  useEffect(() => {
+    if (homeView !== 'simple') return;
+    scrollRef.current?.scrollTo({ y: -pageTop, animated: false });
+    dragged.current = false;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [homeView]);
+  useEffect(() => {
+    // Android's Back goes from the hotels to the simple Home, not out of the app
+    if (homeView !== 'visit' || !homeOnScreen || Platform.OS !== 'android') return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      backToSimpleHome();
+      return true;
+    });
+    return () => sub.remove();
+  }, [homeView, homeOnScreen]);
   const pendingScroll = useRef(false);
   const layoutY = useRef({ wrap: 0, body: 0, section: 0 });
   const scrollToResults = () => {
@@ -565,7 +603,7 @@ export function TripHome() {
             }}
             onLayout={(e) => setSearchW(e.nativeEvent.layout.width)}
             placeholder={
-              ai.available ? (searchW >= 300 || (searchW === 0 && width >= 430) ? t('Plan a trip: a week in Thailand in March') : t('A week in Thailand in March'))
+              simple ? t('Where do you want to go?') : ai.available ? (searchW >= 300 || (searchW === 0 && width >= 430) ? t('Plan a trip: a week in Thailand in March') : t('A week in Thailand in March'))
                 : searchW === 0 ? (width < 430 ? t('Maldives in Jan, Bulgari, 3 Keys') : t('Maldives in Jan, Bulgari, 3 MICHELIN Keys'))
                 : searchW >= 345 ? t('Maldives in Jan, Bulgari, 3 MICHELIN Keys')
                 : searchW >= 280 ? t('Maldives in Jan, Bulgari, 3 Keys')
@@ -579,6 +617,7 @@ export function TripHome() {
             autoComplete="off"
             accessibilityLabel="Describe your trip in plain English"
           />
+          {simple && !text.trim() ? null : (
           <PressableBounce scaleTo={0.94}
             style={[styles.searchPillAction, { backgroundColor: '#E8501A' }]}
             accessibilityRole="button"
@@ -590,14 +629,18 @@ export function TripHome() {
               {tripLike(text) ? t('Plan') : askable(text) || (text.trim() && text.trim() !== query) ? t('Ask') : t('Surprise')}
             </Text>
           </PressableBounce>
+          )}
         </View>
   );
   return (
     <View style={{ flex: 1 }}>
     <ScrollView
       ref={scrollRef}
+      // iOS: back to its resting place, which is above 0
+      scrollToOverflowEnabled={simple}
+      onScrollBeginDrag={() => { if (!simple) dragged.current = true; }}
       style={[styles.screen, { backgroundColor: colors.sand }]}
-      contentContainerStyle={{ paddingBottom: insets.bottom + 90 }}
+      contentContainerStyle={{ paddingBottom: simple && !query ? simpleBottom : insets.bottom + 90 }}
       keyboardShouldPersistTaps="handled"
       contentInsetAdjustmentBehavior="never"
       automaticallyAdjustContentInsets={false}
@@ -743,6 +786,9 @@ export function TripHome() {
 
       {/* Clean Airy Header (no giant hero banner squeezing the page down) */}
       <View
+        ref={headRef}
+        collapsable={false}
+        onLayout={placed}
         style={{
           // iOS already insets this ScrollView by the safe area (status bar + the transparent nav bar's height),
           // so adding insets.top again left a ~110pt gap above the wordmark on iPhone (and ~55pt on iPad).
@@ -766,6 +812,8 @@ export function TripHome() {
         {headerSearch ? searchPill : null}
 
         <View style={styles.headerPillsLeft}>
+          {homeView && !simple && width >= 600 ? <SimpleHomeButton dark={isDark} inHeader /> : null}
+          {simple ? null : (
           <PressableBounce scaleTo={0.94}
             onPress={() => {
               lightImpact();
@@ -778,6 +826,7 @@ export function TripHome() {
             <Ionicons name="logo-youtube" size={16} color="#FFFFFF" />
             <Text style={styles.ytTopPillText}>{t('Watch')}</Text>
           </PressableBounce>
+          )}
 
           {/* one Settings gear instead of separate appearance and language buttons (Oliver 14 Dec: "put it all in one place") */}
           <Pressable hitSlop={8}
@@ -807,6 +856,7 @@ export function TripHome() {
       <View style={[styles.body, { maxWidth: bigTablet ? 1700 : 1200, paddingLeft: insets.left + leftPad + padStart, paddingRight: insets.right + horizontalPadding + padEnd, paddingTop: 10 }]} onLayout={(e) => { layoutY.current.body = e.nativeEvent.layout.y; }}>
 
         {/* 1. Smart "Where to go" Search Pill (iPad: in the header row instead, Dec 2026) */}
+        {homeView && !simple && width < 600 ? <SimpleHomeButton dark={isDark} /> : null}
         {headerSearch ? null : searchPill}
         {suggestions.length ? <SearchSuggestions items={suggestions} isDark={isDark} onPick={(label) => run(label)} /> : null}
         {query ? (
@@ -918,6 +968,18 @@ export function TripHome() {
                 {t('No hotels match all of that. Try fewer details, e.g. just the place and month.')}
               </Text>
             )}
+          </View>
+        ) : !homeView ? null : simple ? (
+          <View
+            style={headerSearch ? undefined : { marginTop: 12 }}
+            onLayout={(e) => {
+              const { y, width: w } = e.nativeEvent.layout;
+              // after the boxes around it have reported where they are
+              requestAnimationFrame(() => setCards({ y: Math.round(layoutY.current.wrap + layoutY.current.body + y), w: Math.round(w) }));
+              placed();
+            }}
+          >
+            {cards.w ? <SimpleHome hotels={hotels} trips={tripCollections} width={cards.w} height={height - pageTop - cards.y - simpleBottom} dark={isDark} /> : null}
           </View>
         ) : (
           <>

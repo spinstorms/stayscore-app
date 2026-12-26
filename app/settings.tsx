@@ -21,6 +21,7 @@ import { phoneUsesFahrenheit, setTempChoice, getTempChoice, useTempUnit, type Te
 import { TRIP_CURRENCIES, type TripCurrencyCode } from '../lib/tripExport';
 import { Text } from '../lib/TText';
 import { useThemeColors } from '../lib/theme';
+import { setSimpleHome, useHomeView } from '../lib/simpleHome';
 
 /**
  * Settings: everything you can change, in one place (Oliver 14 Dec 2026: "there's so much stuff going on... put it all
@@ -40,6 +41,7 @@ export default function SettingsScreen() {
   const currency = useUserCurrency();
   const homeZone = useHomeTimeZone();
   const fold = usePrivacyFold();
+  const homeView = useHomeView();
   const [open, setOpen] = useState<'look' | 'temp' | 'lang' | 'cur' | 'zone' | null>(null);
   const toggle = (k: NonNullable<typeof open>) => {
     lightImpact();
@@ -112,6 +114,23 @@ export default function SettingsScreen() {
         </PressableBounce>
 
         <SettingsGroup title={t('General')}>
+          <SettingsItem
+            ion="home-outline"
+            md="home"
+            title={t('Simple Home')}
+            sub={t('Three big buttons: Hotels, Flights and Trips')}
+            right={
+              <Switch
+                value={homeView !== 'full'}
+                onValueChange={(v) => {
+                  lightImpact();
+                  setSimpleHome(v);
+                }}
+                trackColor={{ true: Platform.OS === 'ios' ? '#34C759' : '#A33A0F', false: undefined }}
+                accessibilityLabel={t('Simple Home')}
+              />
+            }
+          />
           <SettingsItem ion="contrast-outline" md="contrast" title={t('Appearance')} value={LOOKS.find((l) => l.k === look)?.label} onPress={() => toggle('look')} chevron={exp('look')} />
           {open === 'look' ? LOOKS.map((o) => <SettingsItem key={o.k} option title={o.label} checked={o.k === look} onPress={() => pick<AppearanceMode>(setAppearance)(o.k)} />) : null}
           {canChangeIcon ? <SettingsItem ion="key-outline" md="key" title={t('App icon')} onPress={() => router.push('/settings-more?p=icon' as never)} chevron="right" /> : null}
