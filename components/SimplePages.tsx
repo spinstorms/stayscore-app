@@ -37,6 +37,7 @@ import type { Hotel } from '../lib/types';
 import { tripEnd, tripLeaves, tripStart } from '../lib/pastTrips';
 import { usePastTrips } from '../lib/usePastTrips';
 import { BrandPlate } from './BrandPlate';
+import { shortHotel } from './CompareMapSheet';
 import { PressableBounce } from './Motion';
 import { SearchSuggestions } from './SearchSuggestions';
 import { FullButton, FullPageBar, WatchPill } from './SimplePageBar';
@@ -559,6 +560,9 @@ export function SimpleExplore() {
 
 // ------------------------------------------------------------------ Compare
 
+/** A long name without its brand and town ("Vana Belle, a Luxury Collection Resort, Koh Samui"): the card shows both already, and the whole name was half the size of the others. */
+const cardName = (n: string) => (n.length > 32 ? shortHotel(n) : n);
+
 export function SimpleCompare() {
   const { colors, isDark } = useThemeColors();
   const insets = useSafeAreaInsets();
@@ -578,7 +582,7 @@ export function SimpleCompare() {
   }, [side, q, hotels, a, b, c]);
   const card = (h: Hotel | undefined, s: 'a' | 'b' | 'c') =>
     h ? (
-      <Choice key={s} big={!c} clear={s === 'c' ? 66 : undefined} title={h.name} sub={`${h.location || h.country} · ${t('Tap to change')}`} {...sharpFace(h.id, h.thumbnail)} logo={<BrandPlate brand={h.brand} hotelId={h.id} height={20} maxWidth={110} />} onPress={() => { setQ(''); setSide(s); }} />
+      <Choice key={s} big={!c} clear={s === 'c' ? 66 : undefined} title={cardName(h.name)} sub={`${h.location || h.country} · ${t('Tap to change')}`} {...sharpFace(h.id, h.thumbnail)} logo={<BrandPlate brand={h.brand} hotelId={h.id} height={20} maxWidth={110} />} onPress={() => { setQ(''); setSide(s); }} />
     ) : null;
   return (
     <>
