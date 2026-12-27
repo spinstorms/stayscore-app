@@ -1,0 +1,6 @@
+Good to go in {0}
+Buen momento para ir: {0}|Bom momento para ir: {0}|C'est le bon moment : {0}|Gute Reisezeit: {0}|Il momento giusto per andare: {0}|وقت مناسب للسفر: {0}|{0}に行くのにおすすめ|Waktu yang pas untuk pergi: {0}|زمان مناسب سفر: {0}|{0}适合去的地方|{0}에 가기 좋은 곳
+Popular places
+Lugares populares|Lugares populares|Destinations populaires|Beliebte Reiseziele|Mete popolari|وجهات رائجة|人気の旅行先|Tempat populer|مقصدهای محبوب|热门目的地|인기 여행지
+See more
+Ver más|Ver mais|Voir plus|Mehr anzeigen|Vedi altro|عرض المزيد|もっと見る|Lihat lainnya|مشاهدهٔ بیشتر|查看更多|더 보기

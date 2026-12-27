@@ -1,8 +1,8 @@
 /**
- * DRAFT (Oliver, 26 Dec 2026: "I like the simple home, but once you go through, there's a lot of information there again").
+ * (Oliver, 26 Dec 2026: "I like the simple home, but once you go through, there's a lot of information there again").
  * The Hotels page behind the simple Home, made short: the score of the day, places that are warm, dry and good value this
  * month, popular places, and everything else behind one "See more" button on the same page.
- * Shown in development only until Oliver says yes (SHORT_HOTELS below).
+ * Oliver, 27 Dec 2026: "I really like this new one. Yeah, switch on the shorter hotels page."
  */
 import React, { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -21,8 +21,6 @@ import { PressableBounce } from './Motion';
 import { Image } from './SafeImage';
 import { SotdPhotoTile } from './ScoreOfTheDay';
 import { SmoothShade } from './SmoothShade';
-
-export const SHORT_HOTELS = __DEV__;
 
 type Photo = React.ComponentProps<typeof Image>['source'];
 const GAP = 12;

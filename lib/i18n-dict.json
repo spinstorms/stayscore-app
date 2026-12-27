@@ -63061,5 +63061,44 @@
   "fa": "امتیاز مهمانان بر پایه سطح قیمت. سطح قیمت هزینه معمول هر شب در یک سال کامل است، یا آخرین بررسی ما جایی که هنوز یک سال کامل نداریم.",
   "zh-Hans": "按价位划分的住客评分。价位为全年每晚的常见价格；尚无全年数据的酒店采用我们最近一次查询的价格。",
   "ko": "가격대별 투숙객 평점. 가격대는 1년 동안의 평소 1박 요금이며, 1년 치가 아직 없는 곳은 최근 확인한 가격입니다."
+ },
+ "Good to go in {0}": {
+  "es": "Buen momento para ir: {0}",
+  "pt-BR": "Bom momento para ir: {0}",
+  "fr": "C'est le bon moment : {0}",
+  "de": "Gute Reisezeit: {0}",
+  "it": "Il momento giusto per andare: {0}",
+  "ar": "وقت مناسب للسفر: {0}",
+  "ja": "{0}に行くのにおすすめ",
+  "id": "Waktu yang pas untuk pergi: {0}",
+  "fa": "زمان مناسب سفر: {0}",
+  "zh-Hans": "{0}适合去的地方",
+  "ko": "{0}에 가기 좋은 곳"
+ },
+ "Popular places": {
+  "es": "Lugares populares",
+  "pt-BR": "Lugares populares",
+  "fr": "Destinations populaires",
+  "de": "Beliebte Reiseziele",
+  "it": "Mete popolari",
+  "ar": "وجهات رائجة",
+  "ja": "人気の旅行先",
+  "id": "Tempat populer",
+  "fa": "مقصدهای محبوب",
+  "zh-Hans": "热门目的地",
+  "ko": "인기 여행지"
+ },
+ "See more": {
+  "es": "Ver más",
+  "pt-BR": "Ver mais",
+  "fr": "Voir plus",
+  "de": "Mehr anzeigen",
+  "it": "Vedi altro",
+  "ar": "عرض المزيد",
+  "ja": "もっと見る",
+  "id": "Lihat lainnya",
+  "fa": "مشاهدهٔ بیشتر",
+  "zh-Hans": "查看更多",
+  "ko": "더 보기"
  }
 }

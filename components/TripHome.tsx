@@ -37,7 +37,7 @@ import { openStoreReviewPage } from '../lib/storeReview';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { hasDetailedScore } from './ScoreOfTheDay';
 import { BrandPlate } from './BrandPlate';
-import { SHORT_HOTELS, ShortHotels } from './ShortHotels';
+import { ShortHotels } from './ShortHotels';
 import { SmoothShade } from './SmoothShade';
 import { DemoLiveBanner } from './DemoLiveBanner';
 import { SimpleHome, SimpleHomeButton } from './SimpleHome';
@@ -948,7 +948,7 @@ export function TripHome() {
           >
             {cards.w ? <SimpleHome hotels={hotels} trips={tripCollections} width={cards.w} height={height - pageTop - cards.y - simpleBottom} dark={isDark} /> : null}
           </View>
-        ) : SHORT_HOTELS && homeView === 'visit' && !more ? (
+        ) : homeView === 'visit' && !more ? (
           <ShortHotels hotels={detailedHotels.length ? detailedHotels : hotels} onOpen={open} onPlace={run} onMore={() => setMore(true)} />
         ) : (
           <>
