@@ -10,18 +10,15 @@ import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, View } 
 import { Modal } from './SheetModal';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSafeAreaInsets } from '../lib/safeArea';
-import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
 import { askSearch, askUnsurePlace, fixPlaceTypos, queryToFilters, whyEachFits, askAllShownPlace } from '../lib/onDeviceAI';
 import { nightsFromWords } from '../lib/planLikeOliver';
-import { computeStayOdds } from '../lib/scoring';
 import { useStayOdds } from '../lib/store';
 import { Text } from '../lib/TText';
 import { useThemeColors } from '../lib/theme';
 import type { Hotel } from '../lib/types';
-import { BrandPlate } from './BrandPlate';
-import { Image } from './SafeImage';
+import { HotelPhotoCard } from './HotelPhotoCard';
 
 
 /** iOS: SafeAreaView (top, sides, bottom) inside the sheet; Android keeps its own padding from the window insets. */
@@ -42,6 +39,7 @@ export function AskStayOdds({ query: asked, visible, onClose }: { query: string;
   const [state, setState] = useState<'idle' | 'busy' | 'done' | 'error'>('idle');
   const [results, setResults] = useState<Hotel[]>([]);
   const [why, setWhy] = useState<Record<string, string>>({});
+  const [gridW, setGridW] = useState(0);
   const [allShown, setAllShown] = useState<string | null>(null);
 
   useEffect(() => {
@@ -74,7 +72,7 @@ export function AskStayOdds({ query: asked, visible, onClose }: { query: string;
 
   const ink = colors.inkPrimary;
   const sub = colors.inkMuted;
-  const bg = colors.bgCanvas;
+  const bg = colors.sand;
   const card = colors.bgWhite;
   const border = colors.border;
 
@@ -123,41 +121,12 @@ export function AskStayOdds({ query: asked, visible, onClose }: { query: string;
             </View>
           ) : null}
           {state === 'done' && !results.length && !unsure ? <Text style={[s.empty, { color: sub }]}>{allShown ? t('That’s every StayOdds hotel in {0} we have. Try another place.', { 0: allShown.replace(/\b\w/g, (c) => c.toUpperCase()) }) : t('No StayOdds hotels match that yet. Try fewer details.')}</Text> : null}
-          {results.map((h) => {
-            const o = computeStayOdds(h);
-            return (
-              <Pressable
-                key={h.id}
-                onPress={() => {
-                  lightImpact();
-                  onClose();
-                  router.push({ pathname: '/hotel/[id]', params: { id: h.id } });
-                }}
-                style={[s.card, { backgroundColor: card, borderColor: border }]}
-              >
-                <Image source={resolveHotelPhotoSource(h.id, h.thumbnail) as any} style={s.photo} contentFit="cover" />
-                <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                    <BrandPlate brand={h.brand} hotelId={h.id} height={14} maxWidth={64} />
-                    <Text style={[s.name, { color: ink }]} numberOfLines={2}>
-                      {h.name}
-                    </Text>
-                  </View>
-                  <Text style={[s.loc, { color: sub }]} numberOfLines={2}>
-                    {[h.location, h.country].filter(Boolean).join(', ')}
-                    {o.overallIndex != null ? `  ·  ${Math.round(o.overallIndex)}%` : ''}
-                  </Text>
-                  {why[h.id] ? (
-                    <Text style={[s.why, { color: ink }]}>{why[h.id]}</Text>
-                  ) : h.standout ? (
-                    // no line from the phone's AI (older phones, simulator): what guests love about it, from our data,
-                    // so the card isn't a name and an empty half (QA 12 Dec 2026)
-                    <Text style={[s.why, { color: ink, opacity: 0.85 }]} numberOfLines={3}>{t(h.standout)}</Text>
-                  ) : null}
-                </View>
-              </Pressable>
-            );
-          })}
+          <View style={{ gap: 14, flexDirection: 'row', flexWrap: 'wrap' }} onLayout={(e) => setGridW(Math.floor(e.nativeEvent.layout.width))}>
+            {gridW ? results.map((h) => (
+              // no line from the phone's AI (older phones, simulator): what guests love about it, from our data
+              <HotelPhotoCard key={h.id} h={h} width={gridW >= 620 ? Math.floor((gridW - 14) / 2) : gridW} ratio={0.6} note={why[h.id] || (h.standout ? t(h.standout) : undefined)} onPress={() => { lightImpact(); onClose(); router.push({ pathname: '/hotel/[id]', params: { id: h.id } }); }} />
+            )) : null}
+          </View>
           {state === 'done' && results.length ? <Text style={[s.note, { color: sub }]}>{t('Picked and ranked from StayOdds scores. Written on your device.')}</Text> : null}
           {/* a whole trip ("a week in Thailand"): offer a route of Oliver's own stays */}
           {state !== 'busy' && nightsFromWords(query) != null ? (

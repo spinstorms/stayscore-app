@@ -9,7 +9,10 @@ import { aircraftName, airlineCode } from './aircraft';
 type Credit = { by: string; lic: string; url: string };
 const PHOTOS = require('./plane-photos.json') as Record<string, Credit>;
 
-const slugOf = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+// "Boeing 777-300 ER" and "777-300ER" are the same plane: the letters join the number
+const slugOf = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').replace(/(\d)-(er|lr|neo)(?=-|$)/g, '$1$2').replace(/-dreamliner$/, '')
+  // every A330-900 is a neo, whether or not the name says so
+  .replace(/^(airbus-a330-[89]00)$/, '$1neo').replace(/^airbus-a380-800$/, 'airbus-a380');
 /** "boeing-777-300er" → "boeing-777", "airbus-a321neo" → "airbus-a321" */
 const familyOf = (slug: string) => slug.match(/^(?:boeing-7\d7|airbus-a\d{3}|embraer-e\d{3}|atr-\d\d|bombardier-crj)/)?.[0];
 

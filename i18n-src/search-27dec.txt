@@ -1,0 +1,4 @@
+{0} hotels, best first
+{0} hoteles, los mejores primero|{0} hotéis, os melhores primeiro|{0} hôtels, les meilleurs d’abord|{0} Hotels, die besten zuerst|{0} hotel, i migliori per primi|{0} فندقًا، الأفضل أولًا|{0}軒のホテル（評価の高い順）|{0} hotel, terbaik lebih dulu|{0} هتل، بهترین‌ها اول|{0} 家酒店，最佳优先|호텔 {0}곳, 평가 높은 순
+Swipe away to close
+Desliza a un lado para cerrar|Deslize para o lado para fechar|Balayez sur le côté pour fermer|Zum Schließen zur Seite wischen|Scorri di lato per chiudere|اسحب جانبًا للإغلاق|横にスワイプして閉じる|Geser ke samping untuk menutup|برای بستن به کنار بکشید|向一侧滑动即可关闭|옆으로 밀어서 닫기

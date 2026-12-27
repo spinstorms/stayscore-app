@@ -1,4 +1,114 @@
 {
+ "AF-airbus-a220-300": {
+  "by": "Oscaracton",
+  "lic": "CC BY 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:F-HPNB_Air_France_A220_EGPH.jpg"
+ },
+ "AF-airbus-a318": {
+  "by": "André Gerwing",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Airbus_A318-111_(c-n_2951,_F-GUGO)_2025-12-08_Andre_Gerwing_Collection_ID_027528.jpg"
+ },
+ "AF-airbus-a319": {
+  "by": "Zima Savolainen",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Air_France_F-GRHP_A319.jpg"
+ },
+ "AF-airbus-a320": {
+  "by": "André Gerwing",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Airbus_A320-214_(c-n_7873,_F-HEPJ)_2026-04-08_Andre_Gerwing_Collection_ID_028230.jpg"
+ },
+ "AF-airbus-a321": {
+  "by": "Alan Wilson",
+  "lic": "CC BY-SA 2.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Airbus_A321-211_%E2%80%98F-GTAS%E2%80%99_Air_France_(53762661379).jpg"
+ },
+ "AF-airbus-a330-200": {
+  "by": "Hugo LUC",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Airbus_A330_-_F-GZCL_from_Air_France_during_landing_at_LFBT_airport.jpg"
+ },
+ "AF-airbus-a350-900": {
+  "by": "AVA Navigate",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Air_France_A340-900_F-HUVG_@YYZ.jpg"
+ },
+ "AF-boeing-777-200": {
+  "by": "Stevenhe1997",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Air_France_B777-200ER.jpg"
+ },
+ "AF-boeing-777-300er": {
+  "by": "Hugo LUC",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Boeing_777-300_-_F-GSQL_from_Air_France_landing_at_LFBT_airport.jpg"
+ },
+ "AF-boeing-787-9": {
+  "by": "Acroterion",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Air_France_Boeing_787-9_F-HRBG_MD1.jpg"
+ },
+ "AY-airbus-a319": {
+  "by": "André Gerwing",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Airbus_A319-112_(cn_2124,_OH-LVK)_2018-07-03_Andre_Gerwing_Collection_ID_000566.jpg"
+ },
+ "AY-airbus-a320": {
+  "by": "André Gerwing",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Airbus_A320-214_(cn_1405,_OH-LXA)_2024-06-04_Andre_Gerwing_Collection_ID_020028.jpg"
+ },
+ "AY-airbus-a321": {
+  "by": "André Gerwing",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Airbus_A321-231_(cn_7981,_OH-LZR)_2024-06-04_Andre_Gerwing_Collection_ID_019893.jpg"
+ },
+ "AY-airbus-a330-300": {
+  "by": "Bidgee",
+  "lic": "CC BY-SA 3.0 au",
+  "url": "https://commons.wikimedia.org/wiki/File:Finnair,_operating_on_behalf_of_Qantas,_(OH-LTT)_Airbus_A330-302_departing_Sydney_Airport_(3).jpg"
+ },
+ "AY-airbus-a350-900": {
+  "by": "VynedJ",
+  "lic": "CC BY 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:OH-LWF_departing_HEL_20260406_(1).jpg"
+ },
+ "AY-atr-72": {
+  "by": "Bene Riobó",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:OH-ATE_ATR_72_Finnair_VBY_02.jpg"
+ },
+ "AY-embraer-e190": {
+  "by": "André Gerwing",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Embraer_ERJ-190-100LR_-_ERJ-190LR_(c-n_59,_OH-LKE)_2026-05-16_Andre_Gerwing_Collection_ID_028865.jpg"
+ },
+ "BA-airbus-a319": {
+  "by": "André Gerwing",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Airbus_A319-131_(c-n_1338,_G-EUPS)_2026-01-19_Andre_Gerwing_Collection_ID_027760.jpg"
+ },
+ "BA-airbus-a320": {
+  "by": "André Gerwing",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Airbus_A320-232_(c-n_1689,_G-EUUB)_2026-04-08_Andre_Gerwing_Collection_ID_028243.jpg"
+ },
+ "BA-airbus-a320neo": {
+  "by": "Alex Noble",
+  "lic": "CC0",
+  "url": "https://commons.wikimedia.org/wiki/File:20251011_British_Airways_G-TTNO_EGLL.jpg"
+ },
+ "BA-airbus-a321": {
+  "by": "André Gerwing",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Airbus_A321-231_(cn_2324,_G-EUXF)_2018-04-17_Andre_Gerwing_Collection_ID_001760.jpg"
+ },
+ "BA-airbus-a321neo": {
+  "by": "HawkeyeUK",
+  "lic": "CC BY-SA 2.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Airbus_A321-251NX_%E2%80%98G-NEOU%E2%80%99_British_Airways.jpg"
+ },
  "BA-airbus-a350-1000": {
   "by": "4300streetcar",
   "lic": "CC BY 4.0",
@@ -59,13 +169,578 @@
   "lic": "CC BY 4.0",
   "url": "https://commons.wikimedia.org/wiki/File:EVA_Air_Boeing_787-9_B-17886_on_final_approach_to_Taoyuan_February_2026.jpg"
  },
+ "CX-airbus-a321neo": {
+  "by": "LN9267",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Cathay_Pacific_B-HPE_run_CX396(Hong_Kong_International_Airport_to_Wenzhou_Longwan_International_Airport)_15-08-2025.jpg"
+ },
+ "CX-airbus-a330-300": {
+  "by": "Alan Wilson",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Airbus_A330-343X_%E2%80%98B-LAQ%E2%80%99_Cathay_Pacific_(55506692554).jpg"
+ },
+ "CX-airbus-a350-1000": {
+  "by": "N509FZ",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:B-LXJ@PEK_(20261030101408).jpg"
+ },
+ "CX-airbus-a350-900": {
+  "by": "André Gerwing",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Airbus_A350-941_(c-n_32,_B-LRB)_2026-10-07_Andre_Gerwing_Collection_ID_031464.jpg"
+ },
+ "CX-boeing-777-300": {
+  "by": "S5A-0043",
+  "lic": "CC BY 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:(TWN-Taoyuan_City)_Cathay_Pacific_Boeing_777-367_B-HNH_@_RCTP_2026-11-29_-_2.jpg"
+ },
+ "CX-boeing-777-300er": {
+  "by": "LN9267",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Cathay_Pacific_B-KQS_run_CX665(Hong_Kong_International_Airport_to_India_Delhi_Indira_Gandhi_International_Airport)_31-05-2026(2).jpg"
+ },
+ "DL-airbus-a220-100": {
+  "by": "Alan Wilson",
+  "lic": "CC BY-SA 2.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Airbus_A220-100_%E2%80%98N126DU_-_8126%E2%80%99_Delta_Air_Lines.jpg"
+ },
+ "DL-airbus-a220-300": {
+  "by": "Mogami Kariya",
+  "lic": "CC BY-SA 2.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Airbus_A220-300_(N305DU)_-_Delta_Air_Lines_-Reagan_National_Airport.jpg"
+ },
+ "DL-airbus-a319": {
+  "by": "4300streetcar",
+  "lic": "CC BY 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Delta_Air_Lines_Airbus_A319_N338NB_departing_Boston_March_2025.jpg"
+ },
+ "DL-airbus-a320": {
+  "by": "Matthew Groh",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Delta_Air_Lines_A320_approaching_ATL.jpg"
+ },
+ "DL-airbus-a321": {
+  "by": "Acroterion",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Delta_Airbus_A321_N350DN_BWI_MD2.jpg"
+ },
+ "DL-airbus-a321neo": {
+  "by": "4300streetcar",
+  "lic": "CC BY 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Delta_Air_Lines_Airbus_A321neo_N579DT_on_final_approach_to_Boston_March_2025_2.5.jpg"
+ },
+ "DL-airbus-a330-200": {
+  "by": "André Gerwing",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Airbus_A330-223_(c-n_618,_N853NW)_2026-10-07_Andre_Gerwing_Collection_ID_031331.jpg"
+ },
+ "DL-airbus-a330-300": {
+  "by": "Matthew Groh",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Delta_Air_Lines_A330-300_approaching_ATL.jpg"
+ },
+ "DL-airbus-a330-900neo": {
+  "by": "Zima Savolainen",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Delta_Airlines_N402DX_A330-900.jpg"
+ },
+ "DL-airbus-a350-900": {
+  "by": "Windmemories",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:20250407_Airbus_A350-941_of_Delta_Air_Lines_(N518DZ)_taking_off_from_SYD.jpg"
+ },
+ "DL-boeing-737-800": {
+  "by": "4300streetcar",
+  "lic": "CC BY 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Delta_Air_Lines_Boeing_737-800_N386DA_on_final_approach_to_Boston_April_2025.jpg"
+ },
+ "DL-boeing-737-900": {
+  "by": "Acroterion",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Delta_Boeing_737-900ER_N848DN_BWI_MD1.jpg"
+ },
+ "DL-boeing-757-200": {
+  "by": "4300streetcar",
+  "lic": "CC BY 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Delta_Air_Lines_Boeing_757-200_N553NW_on_final_approach_to_Boston_March_2025_3.jpg"
+ },
+ "DL-boeing-757-300": {
+  "by": "Eric Salard",
+  "lic": "CC BY-SA 2.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Delta_Air_Lines,_Boeing_757-351,_N594NW_(22778885570).jpg"
+ },
+ "DL-boeing-767-300": {
+  "by": "4300streetcar",
+  "lic": "CC BY 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Delta_Boeing_767-300ER_N187DN_on_final_approach_to_Boston_April_2025_2.jpg"
+ },
+ "DL-boeing-767-400": {
+  "by": "ERIC SALARD",
+  "lic": "CC BY-SA 2.0",
+  "url": "https://commons.wikimedia.org/wiki/File:N827MH_FCO_(40632212915).jpg"
+ },
+ "EK-airbus-a350-900": {
+  "by": "Bruce89",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:A6-EXL_landing_at_Glasgow.jpg"
+ },
+ "EK-airbus-a380": {
+  "by": "Julian Herzog ( Website )",
+  "lic": "CC BY 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Emirates_Airbus_A380-861_A6-EER_MUC_2015_04.jpg"
+ },
+ "EK-boeing-777-200lr": {
+  "by": "Markus Eigenheer",
+  "lic": "CC BY-SA 2.0",
+  "url": "https://commons.wikimedia.org/wiki/File:A6-EWI_Boeing_B777-21HLR_B77L_-_UAE_(26507230291).jpg"
+ },
+ "EK-boeing-777-300er": {
+  "by": "Carlos Delgado",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Boeing_777-31H-ER_Emirates_A6-EGK_-_01.jpg"
+ },
+ "EY-airbus-a321": {
+  "by": "wiltshirespotter",
+  "lic": "CC BY-SA 2.0",
+  "url": "https://commons.wikimedia.org/wiki/File:D-AZAL_(17004137908).jpg"
+ },
+ "EY-airbus-a321neo": {
+  "by": "MarcelX42",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Hamburg-Finkenwerder_Airport_Etihad_Airways_Airbus_A321-251NX_A6-LRL_(DSC03720).jpg"
+ },
+ "EY-airbus-a350-1000": {
+  "by": "Kobe Leung",
+  "lic": "CC BY-SA 2.0",
+  "url": "https://commons.wikimedia.org/wiki/File:A6-XWE_@_YYZ_(54227285810).jpg"
+ },
+ "EY-airbus-a380": {
+  "by": "HawkeyeUK",
+  "lic": "CC BY-SA 2.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Airbus_A380-861_%E2%80%98A6-APJ%E2%80%99_ETIHAD.jpg"
+ },
+ "EY-boeing-777-300er": {
+  "by": "Bidgee",
+  "lic": "CC BY-SA 3.0 au",
+  "url": "https://commons.wikimedia.org/wiki/File:Etihad_Airways_(A6-ETH)_Boeing_777-3FX(ER)_arriving_at_Sydney_Airport.jpg"
+ },
+ "EY-boeing-787-10": {
+  "by": "Steven Byles",
+  "lic": "CC BY-SA 2.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Etihad_Airways_B787-10_A6-BMC_(51737698444).jpg"
+ },
+ "EY-boeing-787-9": {
+  "by": "Windmemories",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:20250402_Boeing_787-9_of_Etihad_Airways_(A6-BLS)_taking_off_from_SYD.jpg"
+ },
+ "JL-airbus-a350-1000": {
+  "by": "Colin Cooke Photo",
+  "lic": "CC BY-SA 2.0",
+  "url": "https://commons.wikimedia.org/wiki/File:JA01WJ_Airbus_A350-1000_Japan_Airlines_LHR_7.3.25.jpg"
+ },
+ "JL-airbus-a350-900": {
+  "by": "LMP 2001",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:JA16XJ_HND_2026-05-20.jpg"
+ },
+ "JL-boeing-737-800": {
+  "by": "N509FZ",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:JA315J@PEK_(20250423122915).jpg"
+ },
+ "JL-boeing-767-300": {
+  "by": "Inahohara315",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:JAPAN_AIRLINES_B767-300ERs_Take_off.jpg"
+ },
+ "JL-boeing-777-200": {
+  "by": "Masahiro TAKAGI",
+  "lic": "CC BY 2.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Japan_Airlines,_JA707J,_Boeing_777-246(ER)_(24275698417).jpg"
+ },
+ "JL-boeing-777-300er": {
+  "by": "Dltl2010",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:JA741J_(29_Oct_2021).jpg"
+ },
+ "JL-boeing-787-8": {
+  "by": "BWard 1997",
+  "lic": "CC BY 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Japan_Airlines_JA849J_787-8_HND_26-09-2024_(1).jpg"
+ },
+ "JL-boeing-787-9": {
+  "by": "4300streetcar",
+  "lic": "CC BY 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Japan_Airlines_Boeing_787-9_JA881J_on_final_approach_to_Boston_April_2022.jpg"
+ },
+ "KL-airbus-a321neo": {
+  "by": "Oscaracton",
+  "lic": "CC BY 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:PH-AXE_KLM_A21N_EGPH.jpg"
+ },
+ "KL-airbus-a330-200": {
+  "by": "Acroterion",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:KLM_Airbus_A330-200_PH-AOF_MD1.jpg"
+ },
+ "KL-airbus-a330-300": {
+  "by": "Acroterion",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:KLM_Airbus_A330-300_PH-AKF_MD1.jpg"
+ },
+ "KL-boeing-737-700": {
+  "by": "André Gerwing",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Boeing_737-7K2_(cn_38126,_PH-BGO)_2018-03-09_Andre_Gerwing_Collection_ID_003955.jpg"
+ },
+ "KL-boeing-737-800": {
+  "by": "André Gerwing",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Boeing_737-8K2_(cn_29598,_PH-BXK)_2024-10-11_Andre_Gerwing_Collection_ID_022200.jpg"
+ },
+ "KL-boeing-737-900": {
+  "by": "André Gerwing",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Boeing_737-9K2_(cn_32944,_PH-BXT)_2018-10-12_Andre_Gerwing_Collection_ID_003781.jpg"
+ },
+ "KL-boeing-777-200": {
+  "by": "N509FZ",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:PH-BQO@PEK_(20230613092201).jpg"
+ },
+ "KL-boeing-777-300er": {
+  "by": "N509FZ",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:PH-BVC@PEK_(20261006084342).jpg"
+ },
+ "KL-boeing-787-10": {
+  "by": "N509FZ",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:PH-BKC@PEK_(20251209093612).jpg"
+ },
+ "KL-boeing-787-9": {
+  "by": "Dltl2010",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:PH-BHM_(29_Sept_2021).jpg"
+ },
+ "KL-embraer-e175": {
+  "by": "Mike Burdett",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:PH-EXI.jpg"
+ },
+ "KL-embraer-e190": {
+  "by": "André Gerwing",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Embraer_ERJ-190-100_-_ERJ-190STD_(c-n_687,_PH-EXE)_2025-03-19_Andre_Gerwing_Collection_ID_023102.jpg"
+ },
+ "KL-embraer-e195-e2": {
+  "by": "André Gerwing",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Embraer_ERJ_190-400_STD_E195-E2_(cn_20064,_PH-NXI)_2022-06-21_Andre_Gerwing_Collection_ID_007580.jpg"
+ },
+ "LH-airbus-a319": {
+  "by": "Sg1959",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:D-AILH_AIRCRAFT_Airbus_A319-114_-1a.jpg"
+ },
+ "LH-airbus-a320": {
+  "by": "André Gerwing",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Airbus_A320-214_(c-n_5741,_D-AIZX)_2026-10-19_Andre_Gerwing_Collection_ID_031766.jpg"
+ },
+ "LH-airbus-a320neo": {
+  "by": "Robert Cutter",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:D-AINL_Lufthansa_at_London_Heathrow_Airport_2026-04-04.jpg"
+ },
+ "LH-airbus-a321": {
+  "by": "André Gerwing",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Airbus_A321-131_(c-n_458,_D-AIRA)_2026-06-09_Andre_Gerwing_Collection_ID_029499.jpg"
+ },
+ "LH-airbus-a321neo": {
+  "by": "André Gerwing",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Airbus_A321-271NX_(c-n_10340,_D-AIEJ)_2024-10-11_Andre_Gerwing_Collection_ID_022219.jpg"
+ },
+ "LH-airbus-a330-300": {
+  "by": "TJDarmstadt",
+  "lic": "CC BY 2.0",
+  "url": "https://commons.wikimedia.org/wiki/File:D-AIKR_Lufthansa_A330-300_FRA_%22Oldenburg%22.jpg"
+ },
+ "LH-airbus-a340-300": {
+  "by": "4300streetcar",
+  "lic": "CC BY 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Lufthansa_Airbus_A340-300_D-AIGU_departing_Boston_April_2025_2.jpg"
+ },
+ "LH-airbus-a340-600": {
+  "by": "Windmemories",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:20251024_Airbus_A340-642_of_Lufthansa_(D-AIHW)_on_final_approach_at_HKG.jpg"
+ },
+ "LH-airbus-a350-900": {
+  "by": "Acroterion",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Lufthansa_Airbus_A350-900_D-AIXC_MD1.jpg"
+ },
+ "LH-airbus-a380": {
+  "by": "Acroterion",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Lufthansa_Airbus_A380_D-AIMC_MD2.jpg"
+ },
+ "LH-boeing-747-400": {
+  "by": "Lukas Bessert",
+  "lic": "CC BY 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Lufthansa_747-400_D-ABVU.jpg"
+ },
+ "LH-boeing-747-8": {
+  "by": "4300streetcar",
+  "lic": "CC BY 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Lufthansa_Boeing_747-8i_D-ABYC_departing_Boston_July_2026_1.jpg"
+ },
+ "LH-boeing-787-9": {
+  "by": "André Gerwing",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Boeing_787-9_(c-n_63350,_D-ABQD)_2026-10-03_Andre_Gerwing_Collection_ID_031249.jpg"
+ },
+ "LO-boeing-737-800": {
+  "by": "André Gerwing",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Boeing_737-89P_(cn_30691,_SP-LWC)_2024-04-10_Andre_Gerwing_Collection_ID_018445.jpg"
+ },
+ "LO-boeing-737-max-8": {
+  "by": "Alex Noble",
+  "lic": "CC0",
+  "url": "https://commons.wikimedia.org/wiki/File:20251011_LOT_SP-LVC_EGLL.jpg"
+ },
+ "LO-boeing-787-8": {
+  "by": "Masahiro TAKAGI",
+  "lic": "CC BY 2.0",
+  "url": "https://commons.wikimedia.org/wiki/File:LOT_Polish_Airlines_B787-8_(SP-LRE)_departing_Narita_International_Airport.jpg"
+ },
+ "LO-boeing-787-9": {
+  "by": "Nathan Coats",
+  "lic": "CC BY-SA 2.0",
+  "url": "https://commons.wikimedia.org/wiki/File:05042018_LOT_B787-9_SP-LSB_KPAE_3_NASEDIT_(41855180152).jpg"
+ },
+ "LO-embraer-e175": {
+  "by": "André Gerwing",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Embraer_ERJ-170-200LR_175LR_(cn_17000303,_SP-LIK)_2018-03-27_Andre_Gerwing_Collection_ID_007480.jpg"
+ },
+ "LO-embraer-e190": {
+  "by": "André Gerwing",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Embraer_ERJ-190-100_-_ERJ-190STD_(c-n_761,_SP-LMA)_2026-05-22_Andre_Gerwing_Collection_ID_028937.jpg"
+ },
+ "LO-embraer-e195": {
+  "by": "ERIC SALARD",
+  "lic": "CC BY-SA 2.0",
+  "url": "https://commons.wikimedia.org/wiki/File:SP-LNF_CDG_(23526399701).jpg"
+ },
+ "LO-embraer-e195-e2": {
+  "by": "André Gerwing",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Embraer_ERJ-190-400_STD_-_E195-E2_(c-n_20135,_SP-LEC)_2026-10-07_Andre_Gerwing_Collection_ID_031344.jpg"
+ },
+ "LX-airbus-a220-100": {
+  "by": "Colin Cooke Photo",
+  "lic": "CC BY-SA 2.0",
+  "url": "https://commons.wikimedia.org/wiki/File:HB-JBF_Airbus_220-100_Swiss_LHR_6.10.21.jpg"
+ },
+ "LX-airbus-a220-300": {
+  "by": "Southsea_Matt",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:HB-JCT,_London_Heathrow,_September_27th_2021_-_55019586704.jpg"
+ },
+ "LX-airbus-a320": {
+  "by": "André Gerwing",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Airbus_A320-214_(c-n_577,_HB-IJI)_2025-04-01_Andre_Gerwing_Collection_ID_023293.jpg"
+ },
+ "LX-airbus-a320neo": {
+  "by": "André Gerwing",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Airbus_A320-271N_(c-n_11084,_HB-JDE)_2022-06-21_Andre_Gerwing_Collection_ID_019486.jpg"
+ },
+ "LX-airbus-a321": {
+  "by": "André Gerwing",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Airbus_A321-212_(cn_7007,_HB-IOO)_2024-06-04_Andre_Gerwing_Collection_ID_019907.jpg"
+ },
+ "LX-airbus-a321neo": {
+  "by": "Southsea_Matt",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:HB-JPE,_London_Heathrow,_June_26th_2025_-_55029046159.jpg"
+ },
+ "LX-airbus-a330-300": {
+  "by": "Acroterion",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Swiss_Airbus_A330-300_HB-JHM_IAD_VA1.jpg"
+ },
+ "LX-airbus-a340-300": {
+  "by": "HawkeyeUK",
+  "lic": "CC BY-SA 2.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Airbus_A340-313X_%E2%80%98HB-JMC%E2%80%99_Swiss_International_Air_Lines.jpg"
+ },
+ "LX-airbus-a350-900": {
+  "by": "4300streetcar",
+  "lic": "CC BY 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Swiss_Airbus_A350-900_HB-IFB_departing_Boston_July_2026_1.jpg"
+ },
+ "LX-boeing-777-300er": {
+  "by": "NAC",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:20_HB-JNE_ZRH_180623.jpg"
+ },
+ "NH-airbus-a320neo": {
+  "by": "N509FZ",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:JA214A@PEK_(20181227132258).jpg"
+ },
+ "NH-airbus-a321": {
+  "by": "Inahohara315",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:ANA%E2%80%99s_A321ceo_Landing_to_Itami_Airport.jpg"
+ },
+ "NH-airbus-a321neo": {
+  "by": "Japanbird",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:JA132A_(aircraft)_Ukishima-cho_Park.jpg"
+ },
+ "NH-airbus-a380": {
+  "by": "Masakatsu Ukon",
+  "lic": "CC BY-SA 2.0",
+  "url": "https://commons.wikimedia.org/wiki/File:All_Nippon_Airways_A380_(JA381A)_@_NRT,_April_2019.jpg"
+ },
+ "NH-boeing-737-800": {
+  "by": "LMP 2001",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:JA87AN_NGO_2024-07-27.jpg"
+ },
+ "NH-boeing-777-300er": {
+  "by": "Ganbaruby",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:JA797A_ANA_20211126.jpg"
+ },
+ "NH-boeing-787-10": {
+  "by": "Masakatsu Ukon",
+  "lic": "CC BY-SA 2.0",
+  "url": "https://commons.wikimedia.org/wiki/File:All_Nippon_Airways,_Boeing_787-10,_JA900A,_NRT.jpg"
+ },
+ "NH-boeing-787-8": {
+  "by": "Steven Byles",
+  "lic": "CC BY-SA 2.0",
+  "url": "https://commons.wikimedia.org/wiki/File:All_Nippon_Airways_B787-8_JA801A_(51531335574).jpg"
+ },
+ "NH-boeing-787-9": {
+  "by": "LMP 2001",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:JA935A_CTS_2026-05-20.jpg"
+ },
+ "QF-airbus-a220-300": {
+  "by": "Bidgee",
+  "lic": "CC BY-SA 3.0 au",
+  "url": "https://commons.wikimedia.org/wiki/File:QantasLink,_operated_by_National_Jet_Systems,_(VH-X4B)_Airbus_A220-300_landing_at_Canberra_Airport.jpg"
+ },
+ "QF-airbus-a321neo": {
+  "by": "Bidgee",
+  "lic": "CC BY-SA 3.0 au",
+  "url": "https://commons.wikimedia.org/wiki/File:Qantas_(VH-OGB)_Airbus_A321-271NY(XLR)_arriving_at_Sydney_Airport.jpg"
+ },
+ "QF-airbus-a330-200": {
+  "by": "Windmemories",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:20250407_Airbus_A330-202_of_Qantas_(VH-EBM)_taking_off_from_SYD.jpg"
+ },
+ "QF-airbus-a330-300": {
+  "by": "Windmemories",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:20230811_Airbus_A330-303_of_Qantas_(VH-QPJ)_at_SYD_01.jpg"
+ },
+ "QF-airbus-a380": {
+  "by": "Windmemories",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:20250407_Airbus_A380-842_of_Qantas_(VH-OQB)_taking_off_from_SYD_01.jpg"
+ },
+ "QF-boeing-737-800": {
+  "by": "Bidgee",
+  "lic": "CC BY-SA 3.0 au",
+  "url": "https://commons.wikimedia.org/wiki/File:Qantas_(VH-VXK)_Boeing_737-838(WL)_departing_Melbourne_Airport.jpg"
+ },
+ "QF-boeing-787-9": {
+  "by": "Mitchul Hope",
+  "lic": "CC BY-SA 2.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Qantas_(VH-ZNN)_Boeing_787-9_Dreamliner_on_final_at_Melbourne_Airport_(1).jpg"
+ },
+ "QR-airbus-a320": {
+  "by": "Alan Wilson",
+  "lic": "CC BY-SA 2.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Airbus_A320-232_%E2%80%98A7-ADA%E2%80%99_Qatar_Airways.jpg"
+ },
+ "QR-airbus-a330-300": {
+  "by": "Alec Wilson",
+  "lic": "CC BY-SA 2.0",
+  "url": "https://commons.wikimedia.org/wiki/File:A7-AEO_(26266016871).jpg"
+ },
+ "QR-airbus-a350-1000": {
+  "by": "km30192002",
+  "lic": "CC BY 2.0",
+  "url": "https://commons.wikimedia.org/wiki/File:A7-ANJ_QATAR_AIRWAYS_AIRBUS_A350-1000_(49841999737).jpg"
+ },
+ "QR-airbus-a350-900": {
+  "by": "km30192002",
+  "lic": "CC BY 2.0",
+  "url": "https://commons.wikimedia.org/wiki/File:A7-ALC_Qatar_Airways_Airbus_A350-941_(40290934802).jpg"
+ },
+ "QR-airbus-a380": {
+  "by": "Windmemories",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:20250307_Airbus_A380-861_of_Qatar_Airways_(A7-APG)_on_final_approach_at_SYD.jpg"
+ },
+ "QR-boeing-777-200lr": {
+  "by": "Ken Fielding",
+  "lic": "CC BY-SA 3.0",
+  "url": "https://commons.wikimedia.org/wiki/File:A7-BBI_B777-2D7LR_Qatar_Aws_MAN_23AUG12_(7845493444).jpg"
+ },
+ "QR-boeing-777-300er": {
+  "by": "Acroterion",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Qatar_Boeing_777-300ER_A7-BES_IAD_VA1.jpg"
+ },
+ "QR-boeing-787-8": {
+  "by": "Julian Herzog ( Website )",
+  "lic": "CC BY 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Qatar_Airways_Boeing_787-8_Dreamliner_A7-BCO_MUC_2015_02.jpg"
+ },
+ "QR-boeing-787-9": {
+  "by": "MarcelX42",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Berlin_Brandenburg_Airport_Qatar_Airways_Boeing_787-9_Dreamliner_A7-BHP_(DSC06582).jpg"
+ },
+ "SK-airbus-a321neo": {
+  "by": "AVA Navigate",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:SAS_A321-253NX(LR)_SE-DMS_@YYZ.jpg"
+ },
+ "SK-airbus-a330-300": {
+  "by": "4300streetcar",
+  "lic": "CC BY 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:SAS_Airbus_A330-300_LN-RKO_departing_Boston_June_2025_1.jpg"
+ },
+ "SK-airbus-a350-900": {
+  "by": "N509FZ",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:SE-RSE@PEK_(20220216122604).jpg"
+ },
  "SQ-airbus-a350-900": {
   "by": "S5A-0043",
   "lic": "CC BY 4.0",
   "url": "https://commons.wikimedia.org/wiki/File:(SGP-Singapore)_Singapore_Airlines_Airbus_A350-941_9V-SHD_@_WSSS_2026-01-01.jpg"
  },
  "SQ-airbus-a380": {
-  "by": "Feel free to use my photos, but please mention me as the author and if you want send me a message . or ( rufre@lenz-nenning.at )",
+  "by": "Böhringer",
   "lic": "CC BY-SA 3.0 at",
   "url": "https://commons.wikimedia.org/wiki/File:Singapore_Airlines_Airbus_A380_9V-SKL@ZRH_26_07_2013_6.JPG"
  },
@@ -113,5 +788,125 @@
   "by": "N509FZ",
   "lic": "CC BY-SA 4.0",
   "url": "https://commons.wikimedia.org/wiki/File:HS-TWA@PEK_(20251225155033).jpg"
+ },
+ "TK-airbus-a319": {
+  "by": "Kambui",
+  "lic": "CC BY 2.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Turkish_Airlines_Airbus_A319-132_TC-JLM_%22Sinop%22_(27262598944).jpg"
+ },
+ "TK-airbus-a320": {
+  "by": "André Gerwing",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Airbus_A320-232_(c-n_4918,_TC-JTV)_2025-06-20_Andre_Gerwing_Collection_ID_024047.jpg"
+ },
+ "TK-airbus-a321": {
+  "by": "Matti Blume",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Aircraft_spotting,_GVA,_Le_Grand-Saconnex_(BL7C0586).jpg"
+ },
+ "TK-airbus-a321neo": {
+  "by": "Oscaracton",
+  "lic": "CC BY 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:TC-LSR_Turkish_Airlines_A21N_EGPH.jpg"
+ },
+ "TK-airbus-a330-200": {
+  "by": "MarcelX42",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Hamburg_Airport_Turkish_Airlines_Airbus_A330-223_TC-JIR_(DSC09908).jpg"
+ },
+ "TK-airbus-a330-300": {
+  "by": "Gerard van der Schaaf",
+  "lic": "CC BY 2.0",
+  "url": "https://commons.wikimedia.org/wiki/File:TC-JOI.jpg"
+ },
+ "TK-airbus-a350-900": {
+  "by": "Windmemories",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:20250304_Airbus_A350-941_of_Turkish_Airlines_(TC-LGB)_on_final_approach_at_SYD.jpg"
+ },
+ "TK-boeing-737-max-8": {
+  "by": "MarcelX42",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Hamburg_Airport_Turkish_Airlines_Boeing_737-8_MAX_TC-LCS_(DSC06197).jpg"
+ },
+ "TK-boeing-737-max-9": {
+  "by": "André Gerwing",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Boeing_737-9_MAX_(cn_60064,_TC-LYC)_2024-08-15_Andre_Gerwing_Collection_ID_021625.jpg"
+ },
+ "TK-boeing-777-300er": {
+  "by": "Alan Wilson",
+  "lic": "CC BY-SA 2.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Boeing_777-36NER_%E2%80%98TC-LKB%E2%80%99_Turkish_Airlines_2.jpg"
+ },
+ "TK-boeing-787-9": {
+  "by": "Acroterion",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Turkish_Airlines_Boeing_787-9_TC-LLY_MD1.jpg"
+ },
+ "UA-boeing-777-300er": {
+  "by": "Acroterion",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:United_Boeing_777-300ER_N2352U_IAD_VA1.jpg"
+ },
+ "VS-airbus-a330-300": {
+  "by": "HawkeyeUK",
+  "lic": "CC BY-SA 2.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Airbus_A330-343X_%E2%80%98G-VSXY%E2%80%99_Virgin_Atlantic.jpg"
+ },
+ "VS-airbus-a330-900neo": {
+  "by": "4300streetcar",
+  "lic": "CC BY 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Virgin_Atlantic_Airbus_A330-900neo_G-VLDY_on_final_approach_to_Boston_Feb_2025.jpg"
+ },
+ "VS-airbus-a350-1000": {
+  "by": "HawkeyeUK",
+  "lic": "CC BY-SA 2.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Airbus_A350-1041_%E2%80%98G-VJAM%E2%80%99_Virgin_Atlantic.jpg"
+ },
+ "VS-boeing-787-9": {
+  "by": "Alex Noble",
+  "lic": "CC0",
+  "url": "https://commons.wikimedia.org/wiki/File:20251011_Virgin_G-VZIG_EGLL.jpg"
+ },
+ "white-airbus-a319": {
+  "by": "Markus Eigenheer",
+  "lic": "CC BY-SA 2.0",
+  "url": "https://commons.wikimedia.org/wiki/File:YR-URS_Airbus_A319-132_A319_c_n_3614_-_Just-Us-Air_(44993323951).jpg"
+ },
+ "white-airbus-a320": {
+  "by": "Alan Wilson",
+  "lic": "CC BY-SA 2.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Airbus_A320-214_%E2%80%98YL-LCS%E2%80%99_(39945587643).jpg"
+ },
+ "white-airbus-a321": {
+  "by": "Cjp24",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Airbus_A321-231,_LY-NVQ.jpg"
+ },
+ "white-airbus-a330-200": {
+  "by": "John Taggart",
+  "lic": "CC BY-SA 2.0",
+  "url": "https://commons.wikimedia.org/wiki/File:HiFly_Airbus_A330-200_CS-TFZ_at_LHR_(6139742714).jpg"
+ },
+ "white-airbus-a330-300": {
+  "by": "Alan Wilson",
+  "lic": "CC BY-SA 2.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Airbus_A330-302_%E2%80%98A7-AEG%E2%80%99_Qatar_Airways_(no_titles)_(51680654654).jpg"
+ },
+ "white-atr-72": {
+  "by": "Ken Fielding",
+  "lic": "CC BY-SA 3.0",
+  "url": "https://commons.wikimedia.org/wiki/File:EC-KAD_ATR.72-202_Swiftair(all_white_no_titles)_PMI_03OCT13_(10070905783).jpg"
+ },
+ "white-boeing-737-800": {
+  "by": "Spotter LEVT",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:OM-GTF_(LEBB,_2017-01-28).jpg"
+ },
+ "white-boeing-737-max-8": {
+  "by": "MarcelX42",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Hamburg_Airport_SmartLynx_Airlines_Malta_Boeing_737-8_MAX_9H-CHA_(DSC04477).jpg"
  }
 }

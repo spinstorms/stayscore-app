@@ -183,7 +183,7 @@ export function SimpleWatch() {
   const film = (f: (typeof films)[number], large: boolean) => (
     <View key={f.v.id} style={{ gap: 6 }}>
       <View style={[st.film, { borderRadius: large ? 22 : 16 }]}>
-        {large && playing ? <YouTubeFrame key={f.v.id} id={youtubeId(f.v.url) as string} /> : (
+        {large && playing && f === big ? <YouTubeFrame key={f.v.id} id={youtubeId(f.v.url) as string} /> : (
           <PressableBounce scaleTo={0.98} wrapStyle={{ flex: 1 }} style={{ flex: 1 }} onPress={() => play(f.v)} accessibilityRole="button" accessibilityLabel={`${t('Play')}. ${f.name}`}>
             <Image source={{ uri: f.v.thumbnail }} placeholder={f.v.fallbackThumbnail ? { uri: f.v.fallbackThumbnail } : undefined} placeholderContentFit="cover" style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
           </PressableBounce>
@@ -192,7 +192,7 @@ export function SimpleWatch() {
       <PressableBounce scaleTo={0.98} onPress={() => play(f.v)} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: large ? 9 : 6 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <Ionicons name="play-circle" size={large ? 32 : 21} color={RED} />
         <View style={{ flex: 1 }}>
-          <Text style={{ fontSize: large ? 20 : 15.5, lineHeight: large ? 24 : 19, fontWeight: '800', color: colors.inkPrimary }} maxFontSizeMultiplier={1.3} numberOfLines={large ? 2 : 1} adjustsFontSizeToFit={!large} minimumFontScale={0.82}>{f.name}</Text>
+          <Text style={{ fontSize: large ? 20 : 15.5, lineHeight: large ? 24 : 19, fontWeight: '800', color: colors.inkPrimary }} maxFontSizeMultiplier={1.3} numberOfLines={large ? 2 : 1} adjustsFontSizeToFit={IOS && !large} minimumFontScale={0.82}>{f.name}</Text>
           <Text style={{ fontSize: large ? 15.5 : 14, lineHeight: large ? 20 : 18, fontWeight: '600', color: colors.inkSecondary }} maxFontSizeMultiplier={1.3} numberOfLines={1}>{[large ? f.v.location : f.v.location?.split(',').slice(0, 2).join(',').replace(/, Indonesia$/, ''), large && f === films[0] ? t('Our newest film') : ''].filter(Boolean).join(' · ')}</Text>
         </View>
       </PressableBounce>
@@ -201,7 +201,7 @@ export function SimpleWatch() {
   const cap = (large: boolean) => (large ? 54 : 44);
   const grid = (list: typeof films, cols: number, w: number) => (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: GAP }}>
-      {list.map((f) => <View key={f.v.id} style={{ width: Math.floor((w - GAP * (cols - 1)) / cols) }}>{film(f, false)}</View>)}
+      {list.map((f) => <View key={f.v.id} style={{ width: Math.floor((w - GAP * (cols - 1)) / cols) - 1 }}>{film(f, false)}</View>)}
     </View>
   );
   const fits = (h: number, w: number, cols: number) => Math.max(1, Math.floor((h + GAP) / ((w - GAP * (cols - 1)) / cols / (16 / 9) + cap(false) + GAP)));
@@ -219,6 +219,27 @@ export function SimpleWatch() {
             const left = w - right - GAP;
             const under = room - left / (16 / 9) - cap(true) - GAP;
             const two = under > left / 2 / (16 / 9) + cap(false) - 20 ? 2 : 0;
+            // a nearly square screen (an open foldable): the big film with two beside it, just as tall, and a row under both, so
+            // no blank is left under the big one (Oliver, 27 Dec 2026: "quite a lot of empty space or wasted space")
+            const tall = (width: number, large: boolean) => width / (16 / 9) + 6 + cap(large);
+            const across = (n: number) => (w - GAP * (n - 1)) / n;
+            const r2 = Math.floor((w - GAP - (2 * (6 + cap(false)) + GAP - 6 - cap(true)) * (16 / 9)) / 3);
+            // [big and two beside it | two big ones, side by side] and how many go in the row under them (0: none)
+            const ways = [true, false].flatMap((one) => [0, 2, 3, 4].map((n) => ({ one, n, h: (one ? tall(w - GAP - r2, true) : tall(across(2), true)) + (n ? GAP + tall(across(n), false) : 0) })));
+            const best = r2 < 150 ? undefined : ways.filter((x) => x.h <= room + 28).sort((x, y) => y.h - x.h)[0];
+            const empty = two ? under - tall(across(2) * (left / w), false) : under;
+            if (best && Math.abs(room - best.h) < Math.abs(empty)) {
+              const top = best.one ? 2 : 1;
+              return (
+                <View style={{ gap: GAP, minHeight: room }}>
+                  <View style={{ flexDirection: 'row', gap: GAP }}>
+                    <View style={best.one ? { width: w - GAP - r2 } : { flex: 1 }}>{film(big, true)}</View>
+                    <View style={best.one ? { width: r2 } : { flex: 1 }}>{best.one ? grid(rest.slice(0, 2), 1, r2) : rest[0] ? film(rest[0], true) : null}</View>
+                  </View>
+                  {best.n ? grid(rest.slice(top, top + best.n), best.n, w) : null}
+                </View>
+              );
+            }
             return (
               <View style={{ flexDirection: 'row', gap: GAP, minHeight: room }}>
                 <View style={{ width: left, gap: GAP }}>{film(big, true)}{two ? grid(rest.slice(0, two), 2, left) : null}</View>

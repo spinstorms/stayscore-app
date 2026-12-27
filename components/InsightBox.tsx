@@ -23,7 +23,7 @@ const TURN = Math.floor(Math.random() * 997);
  * box which would grab an interesting fact from the Insights ... and then you can click on it to get more"). On a hotel's
  * page the fact is about its own place or country where we have one.
  */
-export function InsightBox({ hotel, style, page = '', onSky, nearOnly }: { /** which page it is on: each page has its own fact */ page?: string; /** on the weather's sky: glass, white words */ onSky?: boolean; /** nothing at all, rather than a fact about somewhere else */ nearOnly?: boolean; hotel?: { location?: string | null; country?: string | null }; style?: React.ComponentProps<typeof View>['style'] }) {
+export function InsightBox({ hotel, style, page = '', onSky, nearOnly, fill }: { /** as tall as what is beside it, with a wider photo */ fill?: boolean; /** which page it is on: each page has its own fact */ page?: string; /** on the weather's sky: glass, white words */ onSky?: boolean; /** nothing at all, rather than a fact about somewhere else */ nearOnly?: boolean; hotel?: { location?: string | null; country?: string | null }; style?: React.ComponentProps<typeof View>['style'] }) {
   const { colors, isDark } = useThemeColors();
   const inches = useTempUnit() === 'F';
   const [d, setD] = useState<SiteInsights | null>(null);
@@ -48,9 +48,10 @@ export function InsightBox({ hotel, style, page = '', onSky, nearOnly }: { /** w
       }}
       accessibilityRole="button"
       accessibilityLabel={`${t('Did you know?')} ${fact.text}`}
-      style={[st.box, onSky ? { backgroundColor: 'rgba(255,255,255,0.16)', borderColor: 'rgba(255,255,255,0.22)' } : { backgroundColor: isDark ? '#1F1B18' : '#FFFFFF', borderColor: isDark ? '#3A322B' : '#E4D6C6' }]}
+      wrapStyle={fill ? { flex: 1 } : undefined}
+      style={[st.box, fill ? { flex: 1 } : null, onSky ? { backgroundColor: 'rgba(255,255,255,0.16)', borderColor: 'rgba(255,255,255,0.22)' } : { backgroundColor: isDark ? '#1F1B18' : '#FFFFFF', borderColor: isDark ? '#3A322B' : '#E4D6C6' }]}
     >
-      <Image source={{ uri: site.startsWith('http') ? site : SITE_URL + site }} placeholder={PLACE_PHOTOS[fact.id] ? { uri: PLACE_PHOTOS[fact.id] } : undefined} placeholderContentFit="cover" style={st.photo} contentFit="cover" cachePolicy="memory-disk" />
+      <Image source={{ uri: site.startsWith('http') ? site : SITE_URL + site }} placeholder={PLACE_PHOTOS[fact.id] ? { uri: PLACE_PHOTOS[fact.id] } : undefined} placeholderContentFit="cover" style={[st.photo, fill ? { width: 128 } : null]} contentFit="cover" cachePolicy="memory-disk" />
       <View style={{ flex: 1, minWidth: 0, gap: 2, paddingVertical: 11 }}>
         <Text style={{ fontSize: 14, fontWeight: '800', color: onSky ? '#FFD9A8' : isDark ? '#FF9D6B' : '#C2410C' }} maxFontSizeMultiplier={1.3}>{t('Did you know?')}</Text>
         <Text style={{ fontSize: 16.5, lineHeight: 21, fontWeight: '800', color: ink }} maxFontSizeMultiplier={1.4}>{fact.text}</Text>

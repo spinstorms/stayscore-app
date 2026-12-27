@@ -64,7 +64,7 @@ function TabBarBridge({ props, onProps }: { props: any; onProps: (p: any) => voi
 const TAB_TRANSITION_SPEC = {
   animation: 'timing' as const,
   config: {
-    duration: 190,
+    duration: IOS ? 190 : 270,
     easing: Easing.out(Easing.cubic),
   },
 };

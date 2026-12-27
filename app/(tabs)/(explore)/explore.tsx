@@ -1588,6 +1588,10 @@ function StayOddsHomeScreen() {
             setSearch(label);
             addRecentSearch(label);
           }}
+          onClear={() => {
+            setSearch('');
+            searchInputRef.current?.clear();
+          }}
         />
       ) : null}
       {/* Quick-Switch Recent & Trending Destinations when search is focused */}

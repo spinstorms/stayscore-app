@@ -26,6 +26,7 @@ import { airlineProgrammeForCode } from '../lib/airlineStatus';
 import { airportByCode, airportCountry, airportTimeZone, estimateFlightMinutes, formatInZone, localTimeToDate, searchAirports, type Airport, flightTimeChange } from '../lib/airports';
 import { isDemoLeg, readTripMeta } from '../lib/demoTrip';
 import { setFlightBoardOpen } from '../lib/flightBoard';
+import { clearLine, SKY_NAMES, skyLine, useAirportWeather, type SkyKind } from '../lib/airportWeather';
 import { FLIGHT_COLORS, flightStatusColor } from '../lib/flightColors';
 import { applyLiveTimes, cachedLiveFlight, flightPlusKey, heldOnGroundByData, holdLine, fetchRouteFlights, routeMissText, useLiveFlight, type LiveFlight, type RouteFlight } from '../lib/flightStatus';
 import { awayFromHome, legTimes, useHomeTimeZone, type LegTimes } from '../lib/homeTime';
@@ -707,6 +708,7 @@ function HeroCard({ f, width, mapH, now, noActions, noMap, flat, onClose, photoW
           ]}
         />
         {old || stage === 'past' ? null : <AirportNews live={live} />}
+        {old || stage === 'past' || stage === 'landed' || cancelled || f.demo || f.noTimes ? null : <AirportSkies from={f.leg.fromCode} to={f.leg.toCode} dep={dep} arr={arr} off={stage === 'air'} now={now} />}
         {f.demo || old || stage === 'past' ? null : <FlightPlusCard p={p} flightKey={flightPlusKey(f.leg.carrier, f.leg.date)} />}
         {/* your own flight, from the day before until it lands */}
         {!f.who && !old && !cancelled && (stage === 'boarding' || stage === 'air' || (stage === 'upcoming' && dep - now < 24 * 3600000)) ? <OnBoardCard p={p} inAir={stage === 'air'} tripId={f.tripId} onMap={openTravelBoards} /> : null}
@@ -781,6 +783,39 @@ function AirportNews({ live }: { live: LiveFlight | null | undefined }) {
           <Text style={[s.small, { textDecorationLine: 'underline' }]}>{t('Gate, desks, belt and airport times from {source}.', { source: x.by })}</Text>
         </Pressable>
       ))}
+    </View>
+  );
+}
+/** fog, storms, snow or strong wind at either airport around take-off and landing, from their own forecasts (Oliver, 27 Dec 2026) */
+const SKY_ICONS: Record<Exclude<SkyKind, 'clear'>, React.ComponentProps<typeof Ionicons>['name']> = {
+  storms: 'thunderstorm', ice: 'snow-outline', snow: 'snow', fog: 'cloudy', wind: 'flag', dust: 'partly-sunny', rain: 'rainy',
+};
+function AirportSkies({ from, to, dep, arr, off, now }: { from?: string; to?: string; dep: number; arr: number; off: boolean; now: number }) {
+  const { s, p } = useFS();
+  const skies = useAirportWeather(from, to, dep, arr, off, true, now);
+  const clear = clearLine(skies);
+  const bad = skies.flatMap((x) => (x.kind === 'clear' ? [] : [{ ...x, kind: x.kind }]));
+  if (!bad.length && !clear) return null;
+  return (
+    <View accessible style={{ borderRadius: 16, padding: 13, gap: 8, marginTop: 8, backgroundColor: p.TILE }}>
+      {bad.map((x) => (
+        <View key={`${x.at}${x.kind}`} style={{ flexDirection: 'row', gap: 9 }}>
+          <Ionicons name={SKY_ICONS[x.kind]} size={19} color="#D97706" />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={{ fontSize: 16, lineHeight: 21, fontWeight: '800', color: p.INK }}>{t(SKY_NAMES[x.kind])}</Text>
+            <Text style={s.small}>{skyLine(x)}</Text>
+          </View>
+        </View>
+      ))}
+      {clear ? (
+        <View style={{ flexDirection: 'row', gap: 9 }}>
+          <Ionicons name="checkmark-circle" size={19} color="#1E9E58" />
+          <Text style={[s.small, { flex: 1, color: p.INK }]}>{clear}</Text>
+        </View>
+      ) : null}
+      <Text style={[s.small, { marginStart: 28 }]}>
+        {bad.length ? `${t('Bad weather can mean delays.')} ` : ''}{t('From official airport weather reports, by way of the US National Weather Service.')}
+      </Text>
     </View>
   );
 }

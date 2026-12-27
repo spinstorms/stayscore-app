@@ -40,6 +40,9 @@ import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { hasDetailedScore } from './ScoreOfTheDay';
 import { BrandPlate } from './BrandPlate';
 import { ShortHotels } from './ShortHotels';
+import { HotelPhotoCard } from './HotelPhotoCard';
+import { SearchHeader } from './SearchHeader';
+import { SwipeAway } from './SwipeAway';
 import { SmoothShade } from './SmoothShade';
 import { DemoLiveBanner } from './DemoLiveBanner';
 import { SimpleHome, SimpleHomeButton } from './SimpleHome';
@@ -278,7 +281,20 @@ export function TripHome() {
   const understoodChips = named.length ? [`🏨 "${query}"`] : tripChips(hotels, parsed);
   const resultsArea = useMemo(() => (results.length ? searchAreaBounds(results) : null), [results]);
   // predictive search while typing: "sing" offers Singapore (Oliver, 6 Dec 2026)
-  const suggestions = useMemo(() => (text.trim().length >= 2 && text.trim() !== query ? suggestSearches(hotels, text) : []), [hotels, text, query]);
+  const counts = useRef(new Map<string, number>());
+  useEffect(() => counts.current.clear(), [hotels]);
+  const countOf = (label: string) => {
+    const had = counts.current.get(label);
+    if (had != null) return had;
+    const n = hotelsNamedIn(label, hotels, 40).length || matchTripInfo(hotels, parseTripQuery(label)).list.length;
+    counts.current.set(label, n);
+    return n;
+  };
+  const offered = useMemo(() => (text.trim().length >= 2 && text.trim() !== query ? suggestSearches(hotels, text, 8, true) : []), [hotels, text, query]);
+  // "Bali" and "East Bali" find the same hotels: the shorter name says it once
+  const suggestions = offered
+    .filter((s) => s.kind !== 'place' || !offered.some((o) => o !== s && o.kind === 'place' && o.label.length < s.label.length && s.label.toLowerCase().includes(o.label.toLowerCase()) && countOf(o.label) === countOf(s.label)))
+    .slice(0, 5);
 
   const ready = hotels.length > 0;
   const { height, width } = useWindowDimensions();
@@ -332,6 +348,16 @@ export function TripHome() {
       Keyboard.dismiss();
     }
   };
+  // the results swiped away, closed, or Android's Back: Home again, at its top
+  const closeSearch = () => {
+    lightImpact();
+    setText('');
+    setQuery('');
+    setLimit(SHOW);
+    setTimeout(() => scrollRef.current?.scrollTo({ y: simple && Platform.OS === 'ios' ? -pageTop : 0, animated: false }), 30);
+  };
+  const closeRef = useRef(closeSearch);
+  closeRef.current = closeSearch;
   const openAsk = (qText: string) => {
     lightImpact();
     setAskQuery(qText.trim());
@@ -376,15 +402,24 @@ export function TripHome() {
     });
     return () => sub.remove();
   }, [homeView, homeOnScreen]);
+  useEffect(() => {
+    if (!query || !homeOnScreen || Platform.OS !== 'android') return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      closeRef.current();
+      return true;
+    });
+    return () => sub.remove();
+  }, [query, homeOnScreen]);
   const pendingScroll = useRef(false);
-  const layoutY = useRef({ wrap: 0, body: 0, section: 0 });
+  const layoutY = useRef({ wrap: 0, body: 0, section: 0, pill: 0 });
   const scrollToResults = () => {
     if (!pendingScroll.current) return;
     pendingScroll.current = false;
-    const y = layoutY.current.wrap + layoutY.current.body + layoutY.current.section - 8;
-    // clear of the bar at the top, which hid the "hotels match" line
+    const y = layoutY.current.wrap + layoutY.current.body + (headerSearch ? layoutY.current.section : layoutY.current.pill) - 8;
+    // (the simple Home on an iPhone rests above 0)
+    // clear of the bar at the top, with the search box in full above its results
     const under = Platform.OS === 'ios' ? pageTop : safe.top;
-    setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, y - under), animated: true }), 60);
+    setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(simple && Platform.OS === 'ios' ? -pageTop : 0, y - under), animated: true }), 60);
   };
   const open = (h: Hotel) => {
     lightImpact();
@@ -396,39 +431,7 @@ export function TripHome() {
   const [gridW, setGridW] = useState(0);
   const gridCols = gridW >= 1000 ? 3 : gridW >= 560 ? 2 : 1;
   const cardW = gridW ? Math.floor((gridW - 14 * (gridCols - 1)) / gridCols) : 0;
-  const renderCard = (h: Hotel) => {
-    const o = computeStayOdds(h);
-    const odds = o.greatStayOdds ?? guest(h);
-    const gapDelta = o.opinionGap.delta100;
-    const best = getBestMonths(h);
-    const extras = [
-      `☀ ${best.shortLabel}`,
-      gapDelta != null && Math.abs(gapDelta) > 3 ? (gapDelta < 0 ? `+${Math.abs(gapDelta)} Guests` : `-${gapDelta} Gap`) : null,
-      h.visitedByUs ? `▶ ${t('Filmed stay')}` : null,
-    ].filter(Boolean) as string[];
-    return (
-      <PressableBounce scaleTo={0.97} wrapStyle={{ width: cardW }}
-        key={h.id}
-        style={{ width: cardW, height: Math.round(cardW * (gridCols === 1 ? 0.66 : 0.72)), borderRadius: 24, overflow: 'hidden', backgroundColor: '#2A2724', justifyContent: 'flex-end' }}
-        onPress={() => open(h)}
-        accessibilityRole="button"
-        accessibilityLabel={`${h.name}, ${h.location}. StayOdds score ${odds} percent`}
-      >
-        <ExpoImage source={resolveHotelPhotoSource(h.id, h.thumbnail)} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" recyclingKey={h.id} transition={150} />
-        <SmoothShade stops={[[0, 0], [0.35, 0], [0.55, 0.28], [0.78, 0.64], [1, 0.86]]} />
-        <BrandPlate brand={h.brand} hotelId={h.id} height={22} maxWidth={120} style={{ position: 'absolute', top: 14, left: 14 }} />
-        <View style={{ position: 'absolute', top: 12, right: 12, backgroundColor: '#FFFFFF', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 6, alignItems: 'center' }}>
-          <Text style={{ color: '#D9430F', fontSize: 24, lineHeight: 28, fontWeight: '900' }} maxFontSizeMultiplier={1.2}>{odds ? `${odds}%` : '—'}</Text>
-          <Text style={{ color: '#C2410C', fontSize: 11, fontWeight: '800' }} maxFontSizeMultiplier={1.2}>ODDS</Text>
-        </View>
-        <View style={{ padding: 16, gap: 3 }}>
-          <Text style={{ color: '#FFFFFF', fontSize: gridCols === 1 ? 21 : 22, lineHeight: 27, fontWeight: '800' }} numberOfLines={2} maxFontSizeMultiplier={1.3}>{h.name}</Text>
-          <Text style={{ color: 'rgba(255,255,255,0.94)', fontSize: 15, fontWeight: '600' }} numberOfLines={1} maxFontSizeMultiplier={1.3}>{[h.location, h.country].filter(Boolean).join(', ')}</Text>
-          <Text style={{ color: 'rgba(255,255,255,0.94)', fontSize: 14, fontWeight: '700' }} numberOfLines={1} maxFontSizeMultiplier={1.3}>{extras.join('  ·  ')}</Text>
-        </View>
-      </PressableBounce>
-    );
-  };
+  const renderCard = (h: Hotel) => <HotelPhotoCard key={h.id} h={h} width={cardW} ratio={gridCols === 1 ? 0.66 : 0.72} onPress={() => open(h)} />;
   const filmedStays = useMemo(
     () =>
       hotels
@@ -550,6 +553,7 @@ export function TripHome() {
   const headerSearch = bigTablet;
   const searchPill = (
         <View
+          onLayout={headerSearch ? undefined : (e) => { layoutY.current.pill = e.nativeEvent.layout.y; }}
           style={[
             styles.bentoSearchPill,
             headerSearch ? { flex: 1, maxWidth: 680, marginBottom: 0, marginHorizontal: 22 } : null,
@@ -588,6 +592,11 @@ export function TripHome() {
             autoComplete="off"
             accessibilityLabel="Describe your trip in plain English"
           />
+          {text ? (
+            <Pressable onPress={() => { if (query) closeSearch(); else setText(''); }} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('Clear search')} style={{ paddingHorizontal: 6 }}>
+              <Ionicons name="close-circle" size={21} color={isDark ? '#A39A8E' : '#7D7166'} />
+            </Pressable>
+          ) : null}
           {simple && !text.trim() ? null : (
           <PressableBounce scaleTo={0.94}
             style={[styles.searchPillAction, { backgroundColor: '#E8501A' }]}
@@ -786,7 +795,7 @@ export function TripHome() {
 
         <View style={styles.headerPillsLeft}>
           {homeView && !simple && width >= 600 ? <SimpleHomeButton dark={isDark} inHeader /> : null}
-          <FlightsRound />
+          <FlightsRound tab />
           <View ref={walkRef('watch')} collapsable={false}>
           <PressableBounce scaleTo={0.94}
             onPress={() => {
@@ -832,26 +841,18 @@ export function TripHome() {
         {/* 1. Smart "Where to go" Search Pill (iPad: in the header row instead, Dec 2026) */}
         {homeView && !simple && width < 600 ? <SimpleHomeButton dark={isDark} /> : null}
         {headerSearch ? null : searchPill}
-        {suggestions.length ? <SearchSuggestions items={suggestions} isDark={isDark} onPick={(label) => run(label)} /> : null}
+        {suggestions.length ? <SearchSuggestions over countOf={countOf} items={suggestions} isDark={isDark} onPick={(label) => run(label)} onClear={() => setText('')} /> : null}
         {query ? (
-          <View style={styles.section} onLayout={(e) => { layoutY.current.section = e.nativeEvent.layout.y; scrollToResults(); }}>
-            <View style={styles.understood}>
-              <Text style={[styles.understoodLabel, { color: colors.inkSecondary }]}>{t('We understood:')}</Text>
-              {understoodChips.map((c) => (
-                <Text
-                  key={c}
-                  style={[
-                    styles.chip,
-                    { color: colors.inkPrimary, backgroundColor: isDark ? dkTone('#332219') : '#FFE8DD' },
-                  ]}
-                >
-                  {c}
-                </Text>
-              ))}
-              <Pressable accessibilityRole="button" onPress={() => run('')} hitSlop={8}>
-                <Text style={[styles.clear, { color: colors.accentDark }]}>{t('Clear')}</Text>
-              </Pressable>
-            </View>
+          <View onLayout={(e) => { layoutY.current.section = e.nativeEvent.layout.y; scrollToResults(); }}>
+          <SwipeAway key={query} onGone={closeSearch} style={styles.section}>
+            <SearchHeader
+              query={query}
+              chips={understoodChips}
+              count={ready && results.length ? results.length : null}
+              spare={results[limit]}
+              onMap={ready && resultsArea ? () => router.navigate({ pathname: '/map', params: { bounds: resultsArea, area: query, t: String(Date.now()) } } as never) : undefined}
+              onClose={closeSearch}
+            />
             {!ready ? (
               <Text style={[styles.sub, { color: colors.inkSecondary }]}>{t('Getting the latest hotels…')}</Text>
             ) : results.length ? (
@@ -877,30 +878,6 @@ export function TripHome() {
                     </View>
                   </View>
                 ) : null}
-                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
-                  <Text style={[styles.h2, { color: colors.inkPrimary, flexShrink: 1 }]}>
-                    {results.length} hotel{results.length === 1 ? '' : 's'} match, best first
-                  </Text>
-                  {resultsArea ? (
-                    <PressableBounce scaleTo={0.94}
-                      accessibilityRole="button"
-                      accessibilityLabel={t('Show {area} on the map').replace('{area}', query)}
-                      onPress={() => {
-                        lightImpact();
-                        router.navigate({ pathname: '/map', params: { bounds: resultsArea, area: query, t: String(Date.now()) } } as never);
-                      }}
-                      style={({ pressed }) => ({
-                        flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 16, height: 40, borderRadius: 20,
-                        backgroundColor: isDark ? '#F5F2EC' : '#1B1A17', opacity: pressed ? 0.85 : 1,
-                      })}
-                    >
-                      <Ionicons name="map" size={16} color={isDark ? dkTone('#1B1A17') : '#FFFFFF'} />
-                      <Text style={{ color: isDark ? dkTone('#1B1A17') : '#FFFFFF', fontWeight: '700', fontSize: 15 }} numberOfLines={1}>
-                        {t('Map of {area}').replace('{area}', query.length > 22 ? `${query.slice(0, 21)}…` : query)}
-                      </Text>
-                    </PressableBounce>
-                  ) : null}
-                </View>
                 <View style={[styles.grid, { gap: 14 }]} onLayout={(e) => setGridW(Math.floor(e.nativeEvent.layout.width))}>
                   {gridW ? results.slice(0, limit).map((h) => renderCard(h)) : null}
                 </View>
@@ -909,7 +886,7 @@ export function TripHome() {
                     style={[styles.more, { borderColor: colors.sandBorder }]}
                     onPress={() => setLimit(limit + SHOW)}
                   >
-                    <Text style={[styles.moreText, { color: colors.inkPrimary }]}>Show more ({results.length - limit})</Text>
+                    <Text style={[styles.moreText, { color: colors.inkPrimary }]}>{t('Show more ({0})', { 0: results.length - limit })}</Text>
                   </PressableBounce>
                 ) : null}
               </>
@@ -942,6 +919,7 @@ export function TripHome() {
                 {t('No hotels match all of that. Try fewer details, e.g. just the place and month.')}
               </Text>
             )}
+          </SwipeAway>
           </View>
         ) : !homeView ? null : simple ? (
           <View

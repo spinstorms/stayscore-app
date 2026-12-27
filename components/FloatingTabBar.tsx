@@ -1,22 +1,18 @@
 import { MaterialIcons } from '@expo/vector-icons';
 import { Ionicons } from '../lib/SystemIcon';
-import { openFeedback, openSuggestHotel } from './SupportModals';
-import { openGuide } from './GuideSheet';
 import { useRouter } from 'expo-router';
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { LayoutChangeEvent, Pressable, StyleSheet, View } from 'react-native';
 import { BlurView } from 'expo-blur';
-import { Modal } from './FadeModal';
+import { MoreSheet } from './MoreSheet';
 import { Text } from '../lib/TText';
-import { t as tr } from '../lib/i18n';
-import { routes } from '../lib/nav';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from '../lib/safeArea';
 import { selectionTick } from '../lib/haptics';
+import { t as tr } from '../lib/i18n';
 import { ANDROID_BAR_HEIGHT, ANDROID_RAIL_PILL } from '../lib/layout';
 import { Fonts, useThemeColors } from '../lib/theme';
 import { loadMaterialYouPalette, type MaterialYouPalette } from '../lib/widgetSync';
-import { dkTone } from '../lib/appearance';
 
 export type FloatingTab = {
   name: string;
@@ -76,7 +72,7 @@ const TabItem = memo(function TabItem({
     [onLayoutItem, tab.name]
   );
 
-  const labelText = rail && tab.name === '(watch)' ? 'Hub' : tab.label;
+  const labelText = tab.label;
 
   return (
     <Pressable
@@ -117,9 +113,7 @@ const TabItem = memo(function TabItem({
 /**
  * Android's Material 3 Expressive adaptive navigation:
  * - Folded phones: Material 3 floating pill dock with Reanimated spring-gliding rounded capsule
- * - Unfolded foldables / tablets: Compact, vertically centered Material 3 Navigation Rail (7 items,
- *   no duplicate Deals/Holidays — Hub opens the Watch · Deals · Holidays top switcher) with a single
- *   gliding capsule indicator and zero square ripple artifacts.
+ * - Unfolded foldables / tablets: a slim, vertically centered rail: the same five, then Flights and More.
  */
 export const FloatingTabBar = memo(function FloatingTabBar({
   state,
@@ -143,22 +137,22 @@ export const FloatingTabBar = memo(function FloatingTabBar({
   const router = useRouter();
   const { colors, isDark } = useThemeColors();
 
-  // Keep the unfolded rail crisp & airy (no duplicate Deals/Holidays since Hub has them at top)
+  // the same five on both shapes; the rail adds Flights, and More opens the rest (Oliver, 27 Dec 2026)
   const shown = useMemo(
     () =>
       tabs.filter((t) => {
-        if (!rail) return !t.wideOnly;
-        return t.name !== '(deals)' && t.name !== '(holidays)';
+        return !t.wideOnly;
       }),
-    [tabs, rail]
+    [tabs]
   );
 
   const activeRouteName: string | undefined = state.routes[state.index]?.name;
   const isInHub =
     activeRouteName === '(watch)' || activeRouteName === '(deals)' || activeRouteName === '(holidays)';
   const inMore = isInHub || activeRouteName === '(insights)';
-  const visualActiveName = rail && isInHub ? '(watch)' : !rail && inMore ? 'more' : activeRouteName;
-  // Folded phones: Watch, Deals, Holidays and Insights live behind a "More" item (the rail shows them directly)
+  const visualActiveName = inMore ? 'more' : activeRouteName;
+  // Watch, Deals, Holidays and Insights live behind "More", folded and open (Oliver, 27 Dec 2026: "the more button, which has
+  // like the deals and stuff ... I just can't find now": the rail had none)
   const [moreOpen, setMoreOpen] = useState(false);
 
   const [layouts, setLayouts] = useState<Record<string, ItemLayout>>({});
@@ -222,7 +216,7 @@ export const FloatingTabBar = memo(function FloatingTabBar({
   const m3Surface = rail
     ? frosted
       ? (isDark ? 'rgba(33, 26, 22, 0.42)' : 'rgba(255, 248, 243, 0.42)')
-      : (isDark ? 'rgba(33, 26, 22, 0.80)' : 'rgba(255, 246, 240, 0.80)')
+      : (isDark ? 'rgba(33, 26, 22, 0.90)' : 'rgba(255, 246, 240, 0.95)')
     : (isDark ? 'rgba(33, 26, 22, 0.97)' : 'rgba(255, 246, 240, 0.98)');
   const m3Outline = isDark ? 'rgba(255, 226, 209, 0.16)' : rail ? 'rgba(120, 68, 42, 0.10)' : 'rgba(120, 68, 42, 0.12)';
   // Android 12+: the active pill takes the phone's Material You wallpaper accent; icons keep StayOdds colours
@@ -322,80 +316,42 @@ export const FloatingTabBar = memo(function FloatingTabBar({
           );
         })}
 
-        {!rail ? (
+        {/* Flights is a page over the tabs, not one of them: you need it on the day you fly (Oliver, 27 Dec 2026) */}
+        {rail ? (
+          <TabItem
+            key="flights"
+            tab={{ ...FLIGHTS_TAB, label: tr('Flights') }}
+            focused={false}
+            rail
+            tint={isDark ? 'rgba(255,255,255,0.62)' : '#736760'}
+            onPress={() => {
+              selectionTick();
+              router.push('/flights' as never);
+            }}
+            onLayoutItem={handleItemLayout}
+          />
+        ) : null}
           <TabItem
             key="more"
-            tab={MORE_TAB}
+            tab={{ ...MORE_TAB, label: tr('More') }}
             focused={visualActiveName === 'more'}
-            rail={false}
-            tint={visualActiveName === 'more' ? (isDark ? '#FFFFFF' : '#7C2D12') : isDark ? 'rgba(255,255,255,0.72)' : '#5A4A42'}
+            rail={rail}
+            tint={visualActiveName === 'more' ? (isDark ? '#FF7A47' : '#D9480F') : isDark ? 'rgba(255,255,255,0.62)' : '#736760'}
             onPress={() => {
               selectionTick();
               setMoreOpen(true);
             }}
             onLayoutItem={handleItemLayout}
           />
-        ) : null}
       </View>
 
-      <Modal visible={moreOpen} transparent animationType="fade" onRequestClose={() => setMoreOpen(false)} statusBarTranslucent>
-        <Pressable accessibilityRole="button" style={styles.moreScrim} onPress={() => setMoreOpen(false)} accessibilityLabel={tr('Close')}>
-          <Pressable accessibilityRole="button"
-            onPress={() => {}}
-            style={[styles.moreSheet, { paddingBottom: insets.bottom + 18, backgroundColor: isDark ? dkTone('#1E1814') : '#FFF8F3' }]}
-          >
-            <View style={[styles.moreHandle, { backgroundColor: isDark ? 'rgba(255,255,255,0.25)' : 'rgba(60,30,15,0.2)' }]} />
-            <Text style={[styles.moreTitle, { color: isDark ? '#FFFFFF' : '#1F1A16' }]}>{tr('More from StayOdds')}</Text>
-            <View style={styles.moreGrid}>
-              {MORE_ITEMS.map((it) => (
-                <Pressable
-                  key={it.key}
-                  onPress={() => {
-                    selectionTick();
-                    setMoreOpen(false);
-                    if (it.action) setTimeout(it.action, 300);
-                    else router.navigate(it.href() as never);
-                  }}
-                  style={({ pressed }) => [
-                    styles.moreTile,
-                    { backgroundColor: isDark ? dkTone('#2A211B') : '#FFFFFF', borderColor: isDark ? 'rgba(255,226,209,0.13)' : '#EADFD3', opacity: pressed ? 0.85 : 1 },
-                  ]}
-                  accessibilityRole="button"
-                  accessibilityLabel={tr(it.label)}
-                >
-                  <View style={[styles.moreIcon, { backgroundColor: it.colour }]}>
-                    <Ionicons name={it.ion} size={22} color="#FFFFFF" />
-                  </View>
-                  <Text style={[styles.moreLabel, { color: isDark ? '#FFFFFF' : '#1F1A16' }]}>{tr(it.label)}</Text>
-                  <Text style={[styles.moreSub, { color: isDark ? '#C9BBAF' : '#6B6158' }]} numberOfLines={2}>
-                    {tr(it.sub)}
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
-          </Pressable>
-        </Pressable>
-      </Modal>
+      <MoreSheet visible={moreOpen} onClose={() => setMoreOpen(false)} />
     </View>
   );
 });
 
+const FLIGHTS_TAB: FloatingTab = { name: 'flights', label: 'Flights', ion: 'airplane-outline', ionOn: 'airplane', md: 'flight' };
 const MORE_TAB: FloatingTab = { name: 'more', label: 'More', ion: 'grid-outline', ionOn: 'grid', md: 'apps' };
-const MORE_ITEMS: { key: string; label: string; sub: string; ion: keyof typeof Ionicons.glyphMap; colour: string; href: () => string; action?: () => void }[] = [
-  { key: 'watch', label: 'Watch', sub: 'Our hotel films and travel shorts', ion: 'play', colour: '#E11D2E', href: routes.watch },
-  { key: 'deals', label: 'Deals', sub: 'Codes, points cards and our kit', ion: 'pricetag', colour: '#E8501A', href: routes.deals },
-  { key: 'holidays', label: 'Holidays', sub: 'Where to stay for Christmas, Easter and more', ion: 'gift', colour: '#0F766E', href: routes.holidays },
-  { key: 'insights', label: 'Insights', sub: 'What guests love and complain about', ion: 'stats-chart', colour: '#1F3A5F', href: routes.insights },
-  { key: 'byweather', label: 'By weather', sub: 'Hot, dry or snowy, month by month', ion: 'partly-sunny', colour: '#C2410C', href: () => '/by-weather' },
-  { key: 'suggest', label: 'Suggest a hotel', sub: "Missing one? We'll add it with its score", ion: 'add-circle', colour: '#0F766E', href: () => '', action: () => openSuggestHotel() },
-  { key: 'feedback', label: 'Feedback', sub: 'Feature ideas or something not working', ion: 'chatbubble-ellipses', colour: '#1F1A16', href: () => '', action: () => openFeedback() },
-  // the Guide on every device: Home's shortcut chips, its only door, are hidden on big tablets (QA 12 Dec 2026)
-  { key: 'guide', label: 'Guide', sub: 'How StayOdds works, the tours and tips again', ion: 'help-circle', colour: '#C2410C', href: () => '', action: () => openGuide() },
-  // StayOdds inside ChatGPT, Claude, Gemini and Grok (Oliver 15 Dec)
-  { key: 'connectai', label: 'Connect AI', sub: 'Use StayOdds in ChatGPT, Claude, Gemini or Grok', ion: 'sparkles', colour: '#1F1A16', href: () => '/connect-ai' },
-  // everything you can change, in one place (Oliver 14 Dec)
-  { key: 'settings', label: 'Settings', sub: 'Look, language, °C or °F, currency, home time', ion: 'settings', colour: '#6B5BD6', href: () => '/settings' },
-];
 
 const TAB_HREF: Record<string, string> = {
   '(trip)': '/',
@@ -481,13 +437,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   label: { fontSize: 11, fontFamily: Fonts.sansBold, letterSpacing: 0.1 },
-  moreScrim: { flex: 1, backgroundColor: 'rgba(10,6,4,0.55)', justifyContent: 'flex-end' },
-  moreSheet: { borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 16, paddingTop: 10 },
-  moreHandle: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, marginBottom: 14 },
-  moreTitle: { fontSize: 20, fontFamily: Fonts.sansBold, fontWeight: '900', marginBottom: 14, marginLeft: 4 },
-  moreGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  moreTile: { flexBasis: '47%', flexGrow: 1, borderWidth: 1, borderRadius: 20, padding: 14, gap: 6, minHeight: 128 },
-  moreIcon: { width: 40, height: 40, borderRadius: 13, alignItems: 'center', justifyContent: 'center', marginBottom: 2 },
-  moreLabel: { fontSize: 16, fontWeight: '900' },
-  moreSub: { fontSize: 12.5, lineHeight: 17 },
 });

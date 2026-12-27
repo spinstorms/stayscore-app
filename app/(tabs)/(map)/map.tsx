@@ -34,6 +34,7 @@ import {
   type DiningMap,
 } from '../../../lib/awards';
 import { lightImpact } from '../../../lib/haptics';
+import { routes } from '../../../lib/nav';
 import { t } from '../../../lib/i18n';
 import {
   FOLD_DIVISION_BAND,
@@ -641,6 +642,17 @@ export function WorldMapScreen() {
   const [sheetCover, setSheetCover] = useState(0);
   // the hotel card follows Light/Dark (Oliver 6 Dec: a white card in Dark Mode didn't match)
   const { isDark: darkUi } = useThemeColors();
+  // the panels over the map follow the phone's look too: they were near-black in the daytime (Oliver, 27 Dec 2026, Pixel Fold)
+  const styles = darkUi ? night : day;
+  const panelInk = darkUi ? '#FFFFFF' : '#1B1A17';
+  const panelSoft = darkUi ? 'rgba(255,255,255,0.68)' : '#5E554B';
+  const panelFaint = darkUi ? 'rgba(255,255,255,0.45)' : '#8A7D70';
+  const panelOrange = darkUi ? '#FF8B5E' : '#C2410C';
+  const panelTile = darkUi ? 'rgba(255,255,255,0.06)' : '#FFFFFF';
+  const panelLine = darkUi ? 'rgba(255,255,255,0.1)' : '#E8DBCC';
+  const panelGlass = darkUi
+    ? ({ fallbackBackground: 'rgba(13, 21, 28, 0.94)', fallbackBorderColor: 'rgba(255, 255, 255, 0.17)', tintColor: 'rgba(13, 21, 28, 0.45)', colorScheme: 'dark' } as const)
+    : ({ fallbackBackground: 'rgba(255, 250, 245, 0.97)', fallbackBorderColor: 'rgba(120, 68, 42, 0.16)', tintColor: 'rgba(255, 250, 245, 0.86)', colorScheme: 'light' } as const);
   const cardTheme = darkUi
     ? {
         card: { backgroundColor: '#1E1C1A' },
@@ -921,10 +933,10 @@ export function WorldMapScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params.near, params.t]);
 
-  // Android: Flights from the map as well (iPhone and iPad have it in the rail with the four squares)
+  // Android: Flights from the map as well (iPhone and iPad have it in the rail with the four squares); Insights where the side bar has Flights
   const planeButton = process.env.EXPO_OS === 'ios' ? null : (
-    <Pressable hitSlop={8} style={styles.circleIconBtn} onPress={() => { lightImpact(); router.push('/flights' as never); }} accessibilityRole="button" accessibilityLabel={t('Flights')}>
-      <Ionicons name="airplane" size={16} color="#FFFFFF" />
+    <Pressable hitSlop={8} style={styles.circleIconBtn} onPress={() => { lightImpact(); if (isSplitScreen) router.navigate(routes.insights() as never); else router.push('/flights' as never); }} accessibilityRole="button" accessibilityLabel={t(isSplitScreen ? 'Insights' : 'Flights')}>
+      <Ionicons name={isSplitScreen ? 'stats-chart' : 'airplane'} size={16} color={panelInk} />
     </Pressable>
   );
   const nearMeButton = nativeMapAvailable ? (
@@ -934,7 +946,7 @@ export function WorldMapScreen() {
       accessibilityRole="button"
       accessibilityLabel={t('Show the top-scoring hotels near me')}
     >
-      {locating ? <ActivityIndicator size="small" color="#FFFFFF" /> : <Ionicons name="navigate" size={16} color="#FFFFFF" />}
+      {locating ? <ActivityIndicator size="small" color={panelInk} /> : <Ionicons name="navigate" size={16} color={panelInk} />}
     </Pressable>
   ) : null;
 
@@ -1143,9 +1155,9 @@ export function WorldMapScreen() {
           style={[styles.glassPill, (awardsOpen || awards.length > 0) && styles.glassPillTealActive]}
         >
           <View style={styles.inlineIconRow}>
-            <Ionicons name="trophy-outline" size={12} color="#FFFFFF" />
-            <Text style={[styles.glassPillText, styles.glassPillTextActive]}>
-              Awards{awards.length ? ` (${awards.length})` : ''}
+            <Ionicons name="trophy-outline" size={12} color={awardsOpen || awards.length > 0 ? '#FFFFFF' : panelInk} />
+            <Text style={[styles.glassPillText, (awardsOpen || awards.length > 0) && styles.glassPillTextActive]}>
+              {t('Awards')}{awards.length ? ` (${awards.length})` : ''}
             </Text>
           </View>
         </Pressable>
@@ -1210,7 +1222,7 @@ export function WorldMapScreen() {
                 <Ionicons name="bed" size={11} color="#FFFFFF" />
               </View>
               <Text
-                style={[styles.selectedTier, { color: isOurs ? '#FF8A5B' : '#F2A27E' }]}
+                style={[styles.selectedTier, { color: darkUi ? (isOurs ? '#FF8A5B' : '#F2A27E') : '#B45309' }]}
                 numberOfLines={2}
               >
                 {o.tierLabel}
@@ -1412,9 +1424,9 @@ export function WorldMapScreen() {
       {leadFirst(inViewHotels ?? globeList ?? visibleHotels).length === 0 ? (
         // zoomed into a patch with no hotels the panel was a big empty black box (Oliver's Fold video, 21 Dec)
         <View style={{ alignItems: 'center', paddingVertical: 28, paddingHorizontal: 16, gap: 8 }}>
-          <Ionicons name="bed-outline" size={26} color="rgba(255,255,255,0.55)" />
-          <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '700', textAlign: 'center' }}>No StayOdds hotels just here</Text>
-          <Text style={{ color: 'rgba(255,255,255,0.68)', fontSize: 13, textAlign: 'center', lineHeight: 18 }}>
+          <Ionicons name="bed-outline" size={26} color={panelSoft} />
+          <Text style={{ color: panelInk, fontSize: 15, fontWeight: '700', textAlign: 'center' }}>No StayOdds hotels just here</Text>
+          <Text style={{ color: panelSoft, fontSize: 13, textAlign: 'center', lineHeight: 18 }}>
             Zoom out or pick World above to see the nearest ones.
           </Text>
         </View>
@@ -1456,7 +1468,7 @@ export function WorldMapScreen() {
             <Ionicons
               name="navigate-outline"
               size={15}
-              color={active ? '#FF8B5E' : 'rgba(255,255,255,0.45)'}
+              color={active ? panelOrange : panelFaint}
             />
           </PressableBounce>
         );
@@ -1800,7 +1812,7 @@ export function WorldMapScreen() {
               interactive
             >
               <Ionicons name="locate" size={14} color="#FFFFFF" />
-              <Text style={styles.reopenPillText}>
+              <Text style={[styles.reopenPillText, { color: '#FFFFFF' }]}>
                 {fmtNum(countOf(visibleHotels.length))} in this area
               </Text>
               <Ionicons name="close-circle" size={15} color="rgba(255,255,255,0.9)" />
@@ -1840,14 +1852,11 @@ export function WorldMapScreen() {
         >
           <GlassSurface
             style={[styles.tabletopPill, { position: 'relative', top: 0, left: 0 }]}
-            fallbackBackground="rgba(13, 21, 28, 0.94)"
-            fallbackBorderColor="rgba(255, 255, 255, 0.16)"
-            tintColor="rgba(13, 21, 28, 0.45)"
-            colorScheme="dark"
+            {...panelGlass}
           >
             <Ionicons name="bed" size={13} color="#EA580C" />
             <Text style={styles.reopenPillText}>{fmtNum(countOf(visibleHotels.length))} stays</Text>
-            <Ionicons name="chevron-up" size={13} color="#FFFFFF" />
+            <Ionicons name="chevron-up" size={13} color={panelInk} />
           </GlassSurface>
         </Pressable>
       </View>
@@ -1863,10 +1872,7 @@ export function WorldMapScreen() {
           {searchAreaPill}
           <GlassSurface
             style={[styles.tabletopPill, { top: Math.max(insets.top, 12) + 8, left: leftInset }]}
-            fallbackBackground="rgba(13, 21, 28, 0.94)"
-            fallbackBorderColor="rgba(255, 255, 255, 0.16)"
-            tintColor="rgba(13, 21, 28, 0.45)"
-            colorScheme="dark"
+            {...panelGlass}
           >
             <Ionicons name="bed" size={13} color="#EA580C" />
             <Text style={styles.reopenPillText}>
@@ -1906,9 +1912,9 @@ export function WorldMapScreen() {
                     flexDirection: 'row',
                     alignItems: 'center',
                     justifyContent: 'space-between',
-                    backgroundColor: 'rgba(255,255,255,0.06)',
+                    backgroundColor: panelTile,
                     borderWidth: 1,
-                    borderColor: 'rgba(255,255,255,0.1)',
+                    borderColor: panelLine,
                     borderRadius: 14,
                     paddingHorizontal: 12,
                     paddingVertical: 9,
@@ -1916,10 +1922,10 @@ export function WorldMapScreen() {
                   }}
                 >
                   <View style={{ flex: 1 }}>
-                    <Text style={{ color: '#FF8C5A', fontSize: 11, fontWeight: '800', letterSpacing: 0.6 }}>
+                    <Text style={{ color: panelOrange, fontSize: 11, fontWeight: '800', letterSpacing: 0.6 }}>
                       {ao.scoreTrackLabel.toUpperCase()} · {active.brand || active.country}
                     </Text>
-                    <Text style={{ color: '#F5F2EC', fontSize: 12.5, fontWeight: '700', marginTop: 2 }} numberOfLines={2}>
+                    <Text style={{ color: panelInk, fontSize: 12.5, fontWeight: '700', marginTop: 2 }} numberOfLines={2}>
                       {active.standout || active.verdict || `${active.location}, ${active.country}`}
                     </Text>
                   </View>
@@ -1936,7 +1942,7 @@ export function WorldMapScreen() {
 
                 {quickList.length ? (
                   <View style={{ gap: 6 }}>
-                    <Text style={{ color: 'rgba(255,255,255,0.55)', fontSize: 11, fontWeight: '800', letterSpacing: 0.7 }}>
+                    <Text style={{ color: panelSoft, fontSize: 11, fontWeight: '800', letterSpacing: 0.7 }}>
                       {t('MORE TOP STAYS IN VIEW')}
                     </Text>
                     {quickList.map((h) => {
@@ -1952,17 +1958,17 @@ export function WorldMapScreen() {
                             flexDirection: 'row',
                             alignItems: 'center',
                             justifyContent: 'space-between',
-                            backgroundColor: 'rgba(255,255,255,0.05)',
+                            backgroundColor: panelTile,
                             borderRadius: 12,
                             paddingHorizontal: 10,
                             paddingVertical: 7,
                           }}
                         >
                           <View style={{ flex: 1, paddingRight: 8 }}>
-                            <Text style={{ color: '#FFFFFF', fontSize: 12.5, fontWeight: '700' }} numberOfLines={2}>
+                            <Text style={{ color: panelInk, fontSize: 12.5, fontWeight: '700' }} numberOfLines={2}>
                               {h.name}
                             </Text>
-                            <Text style={{ color: 'rgba(255,255,255,0.62)', fontSize: 11 }} numberOfLines={2}>
+                            <Text style={{ color: panelSoft, fontSize: 11 }} numberOfLines={2}>
                               {[h.location, h.country].filter(Boolean).join(", ")}
                             </Text>
                           </View>
@@ -2062,12 +2068,9 @@ export function WorldMapScreen() {
             ]}
           >
             <View style={styles.sheetHeader}>
-              {/* the title has its own line below the buttons (QA 12 Dec, retest: squeezed beside them it read "This...") */}
-              <View style={{ flex: 1 }}>
-                <Text style={styles.sheetKicker} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-                  STAYS • {fmtNum(headCount)}
-                </Text>
-              </View>
+              {/* the title and the number of hotels have their own line below the buttons (six of them: beside them the number was
+                  too small to read, Oliver's Fold, 27 Dec 2026) */}
+              <View style={{ flex: 1 }} />
 
               {nativeMapAvailable ? (
                 <>
@@ -2088,7 +2091,7 @@ export function WorldMapScreen() {
                             : 'earth-outline'
                       }
                       size={16}
-                      color="#FFFFFF"
+                      color={panelInk}
                     />
                   </Pressable>
                   <Pressable hitSlop={8}
@@ -2097,7 +2100,7 @@ export function WorldMapScreen() {
                     accessibilityRole="button"
                     accessibilityLabel={t('Reset globe view')}
                   >
-                    <Ionicons name="globe-outline" size={16} color="#FFFFFF" />
+                    <Ionicons name="globe-outline" size={16} color={panelInk} />
                   </Pressable>
                 </>
               ) : null}
@@ -2114,7 +2117,7 @@ export function WorldMapScreen() {
                 <Ionicons
                   name={awardsOpen || awards.length > 0 ? 'options' : 'options-outline'}
                   size={17}
-                  color={awardsOpen || awards.length > 0 ? '#FF8B5E' : '#FFFFFF'}
+                  color={awardsOpen || awards.length > 0 ? panelOrange : panelInk}
                 />
               </Pressable>
 
@@ -2127,20 +2130,21 @@ export function WorldMapScreen() {
                 accessibilityRole="button"
                 accessibilityLabel={t('Collapse map drawer into floating pill')}
               >
-                <Ionicons name="chevron-back" size={16} color="#FFFFFF" />
-                <Text style={styles.collapseDrawerText}>Hide</Text>
+                <Ionicons name="chevron-back" size={16} color={panelInk} />
+                <Text style={styles.collapseDrawerText}>{t('Hide')}</Text>
               </Pressable>
             </View>
             <Text style={[styles.sheetTitle, { marginTop: -4 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
               {headLabel}
+              <Text style={{ fontSize: 15, letterSpacing: 0, color: panelSoft }}>{`  ${t('{0} stays', { 0: fmtNum(headCount) })}`}</Text>
             </Text>
 
             {renderFiltersBlock()}
             {renderSelectedCard()}
 
             <View style={styles.listHeaderRow}>
-              <Text style={styles.listHeaderLabel}>STAYS IN VIEW</Text>
-              <Text style={styles.listHeaderHint}>Tap to fly</Text>
+              <Text style={styles.listHeaderLabel}>{t('STAYS IN VIEW')}</Text>
+              <Text style={styles.listHeaderHint}>{t('Tap to fly')}</Text>
             </View>
             {renderStaysList()}
           </SlideIn>
@@ -2161,16 +2165,13 @@ export function WorldMapScreen() {
             >
               <GlassSurface
                 style={styles.reopenPillGlass}
-                fallbackBackground="rgba(13, 21, 28, 0.94)"
-                fallbackBorderColor="rgba(255, 255, 255, 0.18)"
-                tintColor="rgba(13, 21, 28, 0.45)"
-                colorScheme="dark"
+                {...panelGlass}
               >
                 <Ionicons name="bed" size={15} color="#EA580C" />
                 <Text style={styles.reopenPillText}>
                   {headLabel} · {fmtNum(headCount)} stays
                 </Text>
-                <Ionicons name="chevron-forward" size={14} color="rgba(255,255,255,0.7)" />
+                <Ionicons name="chevron-forward" size={14} color={panelSoft} />
               </GlassSurface>
             </Pressable>
             {nativeMapAvailable ? (
@@ -2181,15 +2182,12 @@ export function WorldMapScreen() {
               >
                 <GlassSurface
                   style={[styles.reopenPillGlass, { paddingHorizontal: 11 }]}
-                  fallbackBackground="rgba(13, 21, 28, 0.94)"
-                  fallbackBorderColor="rgba(255, 255, 255, 0.18)"
-                  tintColor="rgba(13, 21, 28, 0.45)"
-                  colorScheme="dark"
+                  {...panelGlass}
                 >
                   {locating ? (
-                    <ActivityIndicator size="small" color="#FFFFFF" />
+                    <ActivityIndicator size="small" color={panelInk} />
                   ) : (
-                    <Ionicons name="navigate" size={16} color="#FFFFFF" />
+                    <Ionicons name="navigate" size={16} color={panelInk} />
                   )}
                 </GlassSurface>
               </Pressable>
@@ -2202,10 +2200,7 @@ export function WorldMapScreen() {
               >
                 <GlassSurface
                   style={[styles.reopenPillGlass, { paddingHorizontal: 11 }]}
-                  fallbackBackground="rgba(13, 21, 28, 0.94)"
-                  fallbackBorderColor="rgba(255, 255, 255, 0.18)"
-                  tintColor="rgba(13, 21, 28, 0.45)"
-                  colorScheme="dark"
+                  {...panelGlass}
                 >
                   <Ionicons
                     name={
@@ -2216,7 +2211,7 @@ export function WorldMapScreen() {
                           : 'earth-outline'
                     }
                     size={16}
-                    color="#FFFFFF"
+                    color={panelInk}
                   />
                 </GlassSurface>
               </Pressable>
@@ -2241,10 +2236,7 @@ export function WorldMapScreen() {
           >
             <GlassSurface
               style={styles.mobileHeaderGlass}
-              fallbackBackground="rgba(13, 21, 28, 0.94)"
-              fallbackBorderColor="rgba(255, 255, 255, 0.16)"
-              tintColor="rgba(13, 21, 28, 0.48)"
-              colorScheme="dark"
+              {...panelGlass}
             >
               <View style={styles.mobileHeaderMain}>
                 <Pressable accessibilityRole="button"
@@ -2286,7 +2278,7 @@ export function WorldMapScreen() {
                             : 'earth-outline'
                       }
                       size={16}
-                      color="#E2E8F0"
+                      color={panelInk}
                     />
                   </Pressable>
                 ) : null}
@@ -2303,7 +2295,7 @@ export function WorldMapScreen() {
                   <Ionicons
                     name={filtersOpen ? 'chevron-up' : 'options-outline'}
                     size={16}
-                    color={filtersOpen || awards.length > 0 ? '#FF8B5E' : '#E2E8F0'}
+                    color={filtersOpen || awards.length > 0 ? panelOrange : panelInk}
                   />
                 </Pressable>
               </View>
@@ -2349,7 +2341,7 @@ export function WorldMapScreen() {
                     <Ionicons
                       name={sheetExpanded ? 'chevron-down' : 'list-outline'}
                       size={14}
-                      color="#E2E8F0"
+                      color={panelInk}
                     />
                     <Text style={styles.listToggleText}>
                       {sheetExpanded ? 'Carousel' : `All ${fmtNum(countOf(visibleHotels.length))} Stays`}
@@ -2371,7 +2363,7 @@ export function WorldMapScreen() {
                     }}
                     accessibilityLabel={t('Hide stays panel')}
                   >
-                    <Ionicons name="close" size={15} color="#CBD5E1" />
+                    <Ionicons name="close" size={15} color={panelInk} />
                   </Pressable>
                 </View>
               </View>
@@ -2423,10 +2415,7 @@ export function WorldMapScreen() {
             >
               <GlassSurface
                 style={styles.reopenPillGlass}
-                fallbackBackground="rgba(13, 21, 28, 0.94)"
-                fallbackBorderColor="rgba(255, 255, 255, 0.18)"
-                tintColor="rgba(13, 21, 28, 0.45)"
-                colorScheme="dark"
+                {...panelGlass}
               >
                 <Ionicons name="bed" size={15} color="#EA580C" />
                 <Text style={styles.reopenPillText}>
@@ -2443,7 +2432,7 @@ export function WorldMapScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const night = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: '#07131A',
@@ -3095,6 +3084,24 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
 });
+
+/** the same shapes in daytime colours: cream panels, dark words, white rows */
+const INK = { color: '#1B1A17' }, SOFT = { color: '#5E554B' }, TILE = { backgroundColor: '#FFFFFF', borderColor: '#E8DBCC' };
+const daytime: Record<string, object> = {
+  sideSheetGlass: { backgroundColor: 'rgba(255, 250, 245, 0.97)', borderColor: 'rgba(120, 68, 42, 0.14)', shadowOpacity: 0.22 },
+  bottomSheetGlass: { backgroundColor: 'rgba(255, 250, 245, 0.97)', borderColor: 'rgba(120, 68, 42, 0.14)', shadowOpacity: 0.22 },
+  tabletopBottom: { backgroundColor: '#FCFAF6' }, foldBand: { backgroundColor: '#EFE5D8', borderColor: '#E0D2C1' }, foldBandLine: { backgroundColor: 'rgba(60, 30, 15, 0.22)' },
+  sheetKicker: SOFT, sheetTitle: INK, circleIconBtn: TILE, collapseDrawerBtn: TILE, collapseDrawerText: INK,
+  mobileHeaderTitle: INK, mobileHeaderSub: SOFT, mobileFiltersInner: { borderTopColor: '#E8DBCC' },
+  glassPill: TILE, glassPillText: INK, awardsBox: { backgroundColor: 'rgba(120, 68, 42, 0.05)', borderColor: '#E8DBCC' },
+  awardRowLabel: SOFT, awardClearText: { color: '#C2410C' }, matchText: SOFT, matchBtn: { borderColor: '#D9C7B4' }, matchBtnText: INK,
+  webLinkText: { color: '#C2410C' }, regionChip: TILE, regionChipText: INK, regionChipActive: { backgroundColor: '#FFE1D0', borderColor: '#F2B89F' },
+  grabHandle: { backgroundColor: 'rgba(60, 30, 15, 0.25)' }, listToggleBtn: { backgroundColor: 'rgba(120, 68, 42, 0.09)' }, listToggleText: INK,
+  miniLegendText: SOFT, smallCloseBtn: { backgroundColor: 'rgba(120, 68, 42, 0.10)' },
+  listHeaderLabel: SOFT, listHeaderHint: { color: '#C2410C' }, stayRow: TILE, stayRowActive: { backgroundColor: '#FFEFE4', borderColor: '#F2B89F' },
+  stayRowTitle: INK, stayRowSub: SOFT, reopenPillText: INK, emptyCard: TILE, emptyTitle: INK, emptySub: SOFT,
+};
+const day = StyleSheet.create(Object.fromEntries(Object.entries(night).map(([k, v]) => [k, { ...(v as object), ...daytime[k] }])) as never) as typeof night;
 
 // the "..." shortcuts button follows the map under it too: light on the dark maps, dark on the light Standard map
 // (final check 12 Dec, z-iphone-01: it faded to white on the pale map)

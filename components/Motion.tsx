@@ -59,16 +59,18 @@ export function PressableBounce({ scaleTo = 0.95, wrapStyle, onPressIn, onPressO
 // Android (Oliver 21 Dec: "some are not exactly that smooth"): a bouncy spring on eight cards at once, while the list is
 // still being built, dropped frames there. Android gets a calm eased glide instead, a shorter rise and tighter stagger.
 const ANDROID = Platform.OS === 'android';
-const SETTLE = Easing.bezier(0.16, 1, 0.3, 1);
+// Android (Oliver, 27 Dec 2026: "the animations on android are a bit fast"): this curve does nearly all its moving in the
+// first third, so a longer time alone still looked quick. Android has a gentler start and more time; iPhone is unchanged.
+const SETTLE = ANDROID ? Easing.bezier(0.25, 0.75, 0.3, 1) : Easing.bezier(0.16, 1, 0.3, 1);
 
 export function riseIn(i: number) {
   if (ANDROID) {
     // Oliver 21 Dec (2): the calm 24 dp glide read as "just popping up". A longer, clearly visible rise with a soft
     // ease-out (fast start, long settle), still timing rather than a spring so it stays smooth while the list builds
-    return FadeInDown.duration(520)
-      .easing(Easing.bezier(0.16, 1, 0.3, 1))
+    return FadeInDown.duration(680)
+      .easing(SETTLE)
       .withInitialValues({ opacity: 0, transform: [{ translateY: 56 }] })
-      .delay(70 + Math.min(i, 6) * 75)
+      .delay(70 + Math.min(i, 6) * 95)
       .reduceMotion(ReduceMotion.System);
   }
   return FadeInDown.springify()
@@ -120,8 +122,8 @@ export function ScreenEnter({ navigation, replayOnFocus = false, children }: { n
       y.value = again ? 28 : 48;
       o.value = 0;
       sc.value = 1;
-      y.value = withDelay(32, withTiming(0, { duration: again ? 300 : 480, easing: Easing.bezier(0.16, 1, 0.3, 1) }));
-      o.value = withDelay(32, withTiming(1, { duration: again ? 180 : 300, easing: Easing.out(Easing.quad) }));
+      y.value = withDelay(32, withTiming(0, { duration: again ? 420 : 640, easing: SETTLE }));
+      o.value = withDelay(32, withTiming(1, { duration: again ? 260 : 420, easing: Easing.out(Easing.quad) }));
       return;
     }
     const spring = again ? { damping: 20, stiffness: 300, mass: 0.8 } : { damping: 15, stiffness: 140, mass: 0.9 };
@@ -199,14 +201,14 @@ export function useCardOpening(seen: boolean, calm = false) {
   const dip = useSharedValue(0);
   const opened = useRef(calm);
   const ripple = () => {
-    const wait = 10 + nextTurn() * 32;
-    dip.set(withDelay(wait, withSequence(withTiming(1, { duration: 110, easing: SETTLE }), ANDROID ? withTiming(0, { duration: 260, easing: SETTLE }) : withSpring(0, { damping: 13, stiffness: 260, mass: 0.7 }))));
+    const wait = 10 + nextTurn() * (ANDROID ? 45 : 32);
+    dip.set(withDelay(wait, withSequence(withTiming(1, { duration: ANDROID ? 160 : 110, easing: SETTLE }), ANDROID ? withTiming(0, { duration: 380, easing: SETTLE }) : withSpring(0, { damping: 13, stiffness: 260, mass: 0.7 }))));
   };
   // quicker on a return than the first time, all in place within about half a second
   const open = (again = false) => {
-    const wait = again ? 10 + nextTurn() * 32 : 30 + nextTurn() * 50;
-    p.set(withDelay(wait, ANDROID ? withTiming(1, { duration: again ? 280 : 440, easing: SETTLE }) : withSpring(1, again ? { damping: 19, stiffness: 280, mass: 0.8 } : { damping: 15, stiffness: 150, mass: 0.9 })));
-    zoom.set(withDelay(wait, withTiming(1, { duration: again ? 520 : 900, easing: SETTLE })));
+    const wait = again ? 10 + nextTurn() * (ANDROID ? 45 : 32) : 30 + nextTurn() * (ANDROID ? 70 : 50);
+    p.set(withDelay(wait, ANDROID ? withTiming(1, { duration: again ? 420 : 640, easing: SETTLE }) : withSpring(1, again ? { damping: 19, stiffness: 280, mass: 0.8 } : { damping: 15, stiffness: 150, mass: 0.9 })));
+    zoom.set(withDelay(wait, withTiming(1, { duration: (again ? 520 : 900) * (ANDROID ? 1.35 : 1), easing: SETTLE })));
   };
   useEffect(() => {
     if (!seen || opened.current) return;
@@ -297,7 +299,7 @@ export function GrowFill({ style, i = 0, from = 'left' }: { style?: StyleProp<Vi
   const still = useReduceMotion();
   const g = useSharedValue(0);
   useEffect(() => {
-    g.set(still ? 1 : withDelay(120 + Math.min(i, 8) * 45, withTiming(1, { duration: 620, easing: SETTLE })));
+    g.set(still ? 1 : withDelay(120 + Math.min(i, 8) * 45, withTiming(1, { duration: ANDROID ? 840 : 620, easing: SETTLE })));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const anim = useAnimatedStyle(() => ({ transform: from === 'bottom' ? [{ scaleY: g.get() }] : [{ scaleX: g.get() }] }));

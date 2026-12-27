@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { Animated, Modal as RNModal, type ModalProps } from 'react-native';
+import { Animated, Modal as RNModal, Platform, type ModalProps } from 'react-native';
 import { Modal as SheetModal } from './SheetModal';
 
 /**
@@ -21,7 +21,7 @@ function FadeInModal({ visible, children, animationType: _a, ...rest }: ModalPro
   useEffect(() => {
     if (visible) {
       opacity.setValue(0);
-      Animated.timing(opacity, { toValue: 1, duration: 160, useNativeDriver: true }).start();
+      Animated.timing(opacity, { toValue: 1, duration: Platform.OS === 'android' ? 220 : 160, useNativeDriver: true }).start();
     }
   }, [visible, opacity]);
   return (

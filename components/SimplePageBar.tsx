@@ -3,6 +3,7 @@ import React, { createContext, useContext, useEffect } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
+import { useAdaptiveLayout } from '../lib/layout';
 import { routes } from '../lib/nav';
 import { countSimpleOpen, hideMore, setSimplePages, useMoreInside, type SimplePageKey } from '../lib/simpleHome';
 import { Ionicons } from '../lib/SystemIcon';
@@ -35,23 +36,30 @@ export function WatchPill() {
   );
 }
 
-/** Android: a small round plane beside Watch. iPhone and iPad have it in the header with the four squares. */
-export function FlightsRound() {
+/**
+ * Android: a small round plane beside Watch. iPhone and iPad have it in the header with the four squares. On a tab of an open
+ * foldable or a tablet the plane is in the side bar, so Insights takes this place (Oliver, 27 Dec 2026).
+ */
+export function FlightsRound({ tab, page }: { /** on a tab, where the side bar is */ tab?: boolean; page?: string }) {
   const { colors, isDark } = useThemeColors();
+  const { isSplitScreen } = useAdaptiveLayout();
   if (Platform.OS === 'ios') return null;
+  const insights = tab && isSplitScreen;
+  if (insights && page === 'insights') return null;
   return (
     <PressableBounce
       scaleTo={0.92}
       onPress={() => {
         lightImpact();
-        router.push('/flights' as never);
+        if (insights) router.navigate(routes.insights() as never);
+        else router.push('/flights' as never);
       }}
       hitSlop={6}
       accessibilityRole="button"
-      accessibilityLabel={t('Flights')}
+      accessibilityLabel={t(insights ? 'Insights' : 'Flights')}
       style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, backgroundColor: isDark ? '#1F1B18' : '#FFFFFF', borderColor: isDark ? '#3A322B' : '#E4D6C6' }}
     >
-      <Ionicons name="airplane" size={19} color={colors.inkPrimary} />
+      <Ionicons name={insights ? 'stats-chart' : 'airplane'} size={insights ? 17 : 19} color={colors.inkPrimary} />
     </PressableBounce>
   );
 }
@@ -77,7 +85,7 @@ export function FullPageBar({ page, style, noWatch }: { page: SimplePageKey; /**
         <Ionicons name="chevron-back" size={16} color={line} />
         <Text style={[st.backText, { color: colors.inkPrimary }]} maxFontSizeMultiplier={1.3} numberOfLines={1}>{t('Quick view')}</Text>
       </PressableBounce>
-      {noWatch ? null : <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><FlightsRound /><WatchPill /></View>}
+      {noWatch ? null : <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><FlightsRound tab page={page} /><WatchPill /></View>}
     </View>
   );
 }

@@ -14,6 +14,9 @@ import { sharpPhotoUri } from '../lib/collections';
 import { hotelClimate } from '../lib/climateMath';
 import { useClimateFile } from '../lib/climateYear';
 import { calendarDaysUntil, inTime } from '../lib/countdown';
+import { countryPhotoOnline } from '../lib/countryPhotos';
+import { isoForCountry } from '../lib/regionFlags';
+import { REGIONAL_PHOTO_ASSETS } from '../lib/regionalPhotoAssets';
 import { lightImpact, selectionTick } from '../lib/haptics';
 import { HOME_HOTEL_PHOTOS, HOME_TINY } from '../lib/homePhotos';
 import { t } from '../lib/i18n';
@@ -100,7 +103,7 @@ export function withSimple<P extends object>(page: SimplePageKey, Full: React.Co
 type Size = { w: number; /** room for the photos, so the page fills the screen */ room: number; wide: boolean };
 
 /** The question, the Watch button, whatever goes between, photos that fill the room, and the way to the full page. */
-export function SimplePage({ page, question, back, own, pushed, noWatch, noFull, about, above, below, children }: { /** the place the page is about: its fact is about there too */ about?: { location?: string | null; country?: string | null }; /** a page with no longer version of itself */ noFull?: boolean; page: SimplePageKey; question: string; back?: () => void; /** opened over the tabs: its Back is in the header, and no tab bar covers its foot */ pushed?: boolean; /** Watch is in the header, or this is Watch */ noWatch?: boolean; /** the page has no side room of its own (Trips) */ own?: boolean; above?: React.ReactNode; below?: React.ReactNode; children: (s: Size) => React.ReactNode }) {
+export function SimplePage({ page, question, back, own, pushed, noWatch, noFull, about, above, extra, below: foot, children }: { /** one wide button of its own line over the others */ extra?: React.ReactNode; /** the place the page is about: its fact is about there too */ about?: { location?: string | null; country?: string | null }; /** a page with no longer version of itself */ noFull?: boolean; page: SimplePageKey; question: string; back?: () => void; /** opened over the tabs: its Back is in the header, and no tab bar covers its foot */ pushed?: boolean; /** Watch is in the header, or this is Watch */ noWatch?: boolean; /** the page has no side room of its own (Trips) */ own?: boolean; above?: React.ReactNode; below?: React.ReactNode | ((wide: boolean) => React.ReactNode); children: (s: Size) => React.ReactNode }) {
   const { colors, isDark } = useThemeColors();
   const insets = useSafeAreaInsets();
   const side = useTabSideInsetStyle();
@@ -144,10 +147,14 @@ export function SimplePage({ page, question, back, own, pushed, noWatch, noFull,
     return () => ids.forEach(clearTimeout);
   }, [width, height, focused]);
   const wide = w >= 600;
-  const free = height - top - aboveH - belowH - Math.max(insets.bottom, bar) - 22;
+  const below = typeof foot === 'function' ? foot(wide) : foot;
+  // Android without a bar at the bottom: the page already ends above the gesture line, so it is not taken off again (Oliver's
+  // Fold, 27 Dec 2026: an empty strip under every page)
+  const under = Platform.OS === 'android' && !own && !bar ? 0 : Math.max(insets.bottom, bar);
+  const free = height - top - aboveH - belowH - under - 22;
   const factOver = fact && !wide && (page === 'explore' || free - factH >= 360);
   const room = factOver ? free - factH : free;
-  const factBox = fact ? <InsightBox page={`${page}${question}`} hotel={about} style={wide ? { flex: 1 } : undefined} /> : null;
+  const factBox = fact ? <InsightBox page={`${page}${question}`} hotel={about} fill={wide} style={wide ? { flex: 1, alignSelf: 'stretch' } : undefined} /> : null;
   return (
     <View
       ref={pageRef}
@@ -162,7 +169,7 @@ export function SimplePage({ page, question, back, own, pushed, noWatch, noFull,
         onScrollBeginDrag={() => { dragged.current = true; }}
         contentContainerStyle={{ paddingHorizontal: width >= 700 ? 26 : 18, paddingTop: own && Platform.OS === 'android' ? insets.top + 10 : 8, paddingBottom: 14 + (own ? bar : 0) }}
       >
-        <View ref={mark} collapsable={false} onLayout={(e) => { setW(Math.floor(e.nativeEvent.layout.width)); measure(); }}>
+        <View ref={mark} collapsable={false} style={{ zIndex: 40 }} onLayout={(e) => { setW(Math.floor(e.nativeEvent.layout.width)); measure(); }}>
           <View style={{ gap: GAP, paddingBottom: GAP }} onLayout={(e) => setAboveH(Math.round(e.nativeEvent.layout.height))}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 }}>
               {back ? (
@@ -171,14 +178,16 @@ export function SimplePage({ page, question, back, own, pushed, noWatch, noFull,
                 </PressableBounce>
               ) : null}
               <Text style={{ flex: 1, fontSize: w >= 600 ? 34 : 28, lineHeight: w >= 600 ? 40 : 33, fontWeight: '900', letterSpacing: -0.6, color: colors.inkPrimary }} maxFontSizeMultiplier={1.3} accessibilityRole="header">{question}</Text>
-              {noWatch ? null : <><FlightsRound /><WatchPill /></>}
+              {noWatch ? null : <><FlightsRound tab={!pushed} page={page} /><WatchPill /></>}
             </View>
             {above}
           </View>
         </View>
         {w && aboveH && belowH && sized ? children({ w, room, wide }) : null}
         {factOver ? <View style={{ paddingTop: GAP, opacity: sized ? 1 : 0 }} onLayout={(e) => { const n = Math.round(e.nativeEvent.layout.height); if (n > GAP + 2) setFactH(n); }}>{factBox}</View> : null}
-        <View style={{ paddingTop: GAP, opacity: sized ? 1 : 0, ...(wide ? { flexDirection: 'row', alignItems: 'center', gap: GAP } : null) }} onLayout={(e) => setBelowH(Math.round(e.nativeEvent.layout.height))}>
+        <View style={{ paddingTop: GAP, gap: GAP, opacity: sized ? 1 : 0 }} onLayout={(e) => setBelowH(Math.round(e.nativeEvent.layout.height))}>
+          {extra}
+          <View style={wide ? { flexDirection: 'row', alignItems: 'center', gap: GAP } : null}>
           {wide ? factBox : null}
           {below || !noFull ? (
             <FloatIn style={[{ gap: GAP }, wide ? (fact ? { minWidth: 260, maxWidth: '50%' } : { flex: 1 }) : null]}>
@@ -186,6 +195,7 @@ export function SimplePage({ page, question, back, own, pushed, noWatch, noFull,
               {noFull ? null : <FullButton page={page} />}
             </FloatIn>
           ) : null}
+          </View>
         </View>
         {fact && pushed && !wide && !factOver ? <View style={{ paddingTop: GAP, opacity: sized ? 1 : 0 }}>{factBox}</View> : null}
       </ScrollView>
@@ -197,14 +207,14 @@ export function Search({ placeholder, start = '', onGo }: { placeholder: string;
   const { colors, isDark } = useThemeColors();
   const { hotels } = useStayOdds();
   const [text, setText] = useState(start);
-  const items = useMemo(() => (text.trim().length >= 2 && text.trim() !== start ? suggestSearches(hotels, text) : []), [hotels, text, start]);
+  const items = useMemo(() => (text.trim().length >= 2 && text.trim() !== start ? suggestSearches(hotels, text, 5, true) : []), [hotels, text, start]);
   const go = (q: string) => {
     if (!q.trim()) return;
     Keyboard.dismiss();
     onGo(q.trim());
   };
   return (
-    <View style={{ gap: 8 }}>
+    <View style={{ gap: 8, zIndex: 40 }}>
       <View style={[st.search, { backgroundColor: isDark ? '#1F1B18' : '#FFFFFF', borderColor: isDark ? '#3A322B' : '#E4D6C6' }]}>
         <Ionicons name="search" size={19} color={colors.inkSecondary} />
         <TextInput
@@ -224,7 +234,7 @@ export function Search({ placeholder, start = '', onGo }: { placeholder: string;
           </PressableBounce>
         ) : null}
       </View>
-      {items.length ? <SearchSuggestions items={items} isDark={isDark} onPick={go} /> : null}
+      {items.length ? <SearchSuggestions over items={items} isDark={isDark} onPick={go} onClear={() => setText('')} /> : null}
     </View>
   );
 }
@@ -365,9 +375,15 @@ export function SimpleTrips() {
     const n = calendarDaysUntil(tripLeaves(meta[c.id]));
     return n == null ? undefined : n < 0 ? t('Now') : inTime(n);
   };
-  const photo = (c: TripCollection) => {
-    const h = c.hotelIds.map((id) => byId.get(id) ?? byId.get(id.split('#')[0])).find(Boolean);
-    return faceFor(h?.id);
+  const stays = (c: TripCollection) => c.hotelIds.map((id) => byId.get(id) ?? byId.get(id.split('#')[0])).filter((h): h is Hotel => !!h);
+  // two trips to the same hotel: the second shows its next hotel, or the country (Oliver: never the same thing twice)
+  const photo = (c: TripCollection, not?: string) => {
+    const list = stays(c);
+    const h = list.find((x) => x.id !== not) ?? undefined;
+    if (h || !list[0]) return faceFor(h?.id);
+    const iso = isoForCountry(list[0].country);
+    const own = REGIONAL_PHOTO_ASSETS[list[0].country.toLowerCase().replace(/ /g, '-')];
+    return own || iso ? { photo: own, backup: iso ? countryPhotoOnline(iso) : undefined } : faceFor(list[0].id);
   };
   const stop = next.hotelIds.map((id) => byId.get(id) ?? byId.get(id.split('#')[0])).find(Boolean);
   const start = tripStart(meta[next.id]);
@@ -387,18 +403,18 @@ export function SimpleTrips() {
       own
       question={t('Your next trip')}
       about={stop}
-      below={
-        <View style={{ gap: 10 }}>
+      below={(wide) => (
+        <View style={wide && mine.length > 2 ? st.pair : { gap: 10 }}>
           {/* two trips have their own photo; the rest are one tap away (Oliver, 27 Dec 2026: "what happens if there's multiple trips?") */}
           {mine.length > 2 ? (
-            <PressableBounce scaleTo={0.97} style={[st.third, { borderColor: isDark ? '#FF8B5E' : '#E8501A', justifyContent: 'center' }]} onPress={() => { lightImpact(); queueTripsCommand('trips'); visitFullPage('trips'); }} accessibilityRole="button">
+            <PressableBounce scaleTo={0.97} wrapStyle={wide ? { flex: 1 } : undefined} style={[st.third, { borderColor: isDark ? '#FF8B5E' : '#E8501A', justifyContent: 'center' }]} onPress={() => { lightImpact(); queueTripsCommand('trips'); visitFullPage('trips'); }} accessibilityRole="button">
               <Ionicons name="albums" size={20} color={isDark ? '#FF8B5E' : '#E8501A'} />
               <Text style={{ fontSize: 17, fontWeight: '800', color: colors.inkPrimary }} maxFontSizeMultiplier={1.3}>{t('See all {0} trips', { 0: mine.length })}</Text>
             </PressableBounce>
           ) : null}
-          <BigButton icon="add" title={t('Add a trip')} onPress={() => { queueTripsCommand('new'); visitFullPage('trips'); }} />
+          <View style={wide && mine.length > 2 ? { flex: 1 } : null}><BigButton icon="add" title={t('Add a trip')} onPress={() => { queueTripsCommand('new'); visitFullPage('trips'); }} /></View>
         </View>
-      }
+      )}
     >
       {({ room, wide, w }) => {
         const h = Math.max(wide ? 340 : 335, room);
@@ -416,7 +432,7 @@ export function SimpleTrips() {
         const more = row(
           <>
             {others.length
-              ? others.map((c) => <Choice key={c.id} title={c.name} sub={dates(c)} badge={inDays(c)} {...photo(c)} onPress={() => open(c.id)} />)
+              ? others.map((c) => <Choice key={c.id} title={c.name} sub={dates(c)} badge={inDays(c)} {...photo(c, stop?.id)} onPress={() => open(c.id)} />)
               : later.map((x) => <Choice key={x.place} title={t(x.place)} sub={t('{0} in {1}', { 0: showTemp(x.t), 1: monthLong(m >= 0 ? m : first) })} badge={t('Where next?')} badgeColor="#1D1916" {...faceFor(x.id)} onPress={() => toPlace(x.place)} />)}
             {mapCard(t('Your stops and route'), () => open(next.id))}
           </>
@@ -636,9 +652,7 @@ export function SimpleCompare() {
       <SimplePage
         page="compare"
         question={t('Which one is better?')}
-        below={
-          <View style={{ gap: 10 }}>
-            {!c && a && b ? (
+        extra={!c && a && b ? (
               <PressableBounce
                 scaleTo={0.97}
                 style={[st.third, { borderColor: isDark ? '#FF8B5E' : '#E8501A' }]}
@@ -656,8 +670,8 @@ export function SimpleCompare() {
                 </View>
               </PressableBounce>
             ) : null}
+        below={
             <BigButton icon="git-compare" title={t('Compare them')} onPress={() => { if (a) setCompareA(a.id); if (b) setCompareB(b.id); setCompareC(c?.id ?? null); visitFullPage('compare'); }} />
-          </View>
         }
       >
         {({ room, w }) => {
@@ -849,6 +863,7 @@ export function SimpleInsights() {
 }
 
 const st = StyleSheet.create({
+  pair: { flexDirection: 'row', gap: 10 },
   third: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 54, borderRadius: 18, borderWidth: 1.5, paddingHorizontal: 16, paddingVertical: 8 },
   round: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   search: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingHorizontal: 16, borderRadius: 18, borderWidth: 1.5 },
