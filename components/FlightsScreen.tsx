@@ -234,18 +234,21 @@ function delayOf(live: LiveFlight | null): number {
   return Math.round(live?.depart.delay ?? 0);
 }
 
-function statusLabel(stage: Stage, delay: number, cancelled: boolean): string {
+function statusLabel(stage: Stage, delay: number, cancelled: boolean, known: boolean): string {
   if (cancelled) return 'Cancelled';
   if (stage === 'air') return 'In the air';
   if (stage === 'landed' || stage === 'past') return 'Landed';
   if (stage === 'boarding') return delay >= 5 ? `Boarding · ${delay}m late` : 'Boarding';
-  return delay >= 5 ? `Delayed ${delay}m` : 'On time';
+  // "On time" only once live data has said so; before that it is just what the timetable says (Oliver: no guesses ever)
+  return delay >= 5 ? `Delayed ${delay}m` : known ? 'On time' : t('Scheduled');
 }
 
 /** after landing: how late it was, so "Landed" isn't said twice (Oliver's phone, 14 Dec) */
-function landedNote(live: { arrive: { delay: number | null } } | null, delay: number, f?: FlightItem): string {
+function landedNote(live: LiveFlight | null, delay: number, f?: FlightItem): string {
   // a flight from another app's history: only what that app knew, never a guessed "On time"
   if (f?.logId && !live) return f.lateMin == null ? t('Flown') : f.lateMin >= 5 ? t('{n} late', { n: span(f.lateMin * MIN) }) : t('On time');
+  // nothing ever said how it landed: no guessed "On time" either
+  if (live?.arrive.delay == null && live?.depart.delay == null) return t('Flown');
   const late = live?.arrive.delay != null ? Math.round(live.arrive.delay) : delay;
   return late >= 5 ? `${late >= 60 ? `${Math.floor(late / 60)}h ${String(late % 60).padStart(2, '0')}m` : `${late}m`} late` : 'On time';
 }
@@ -584,7 +587,9 @@ function HeroCard({ f, width, mapH, now, noActions, noMap, flat, onClose, photoW
   const terminal = live?.depart.terminal || f.leg.terminal;
   const belt = live?.arrive.baggage;
   const goal = stage === 'air' ? arr : dep;
-  const ink = flightInk(color, !!p.dark);
+  // green means "on time", so nothing is green until live data has said so
+  const known = !!live || f.logId != null;
+  const ink = known ? flightInk(color, !!p.dark) : p.INK;
   const planeName = live?.aircraft || f.leg.aircraft ? aircraftName(live?.aircraft || f.leg.aircraft) : null;
   const photo = useFlightPhoto(f.leg.carrier, live?.aircraft || f.leg.aircraft, airportCountry(f.leg.toCode));
   // "Fri 9 Jul", in the phone's language and the airport's own day
@@ -654,7 +659,7 @@ function HeroCard({ f, width, mapH, now, noActions, noMap, flat, onClose, photoW
               {stage === 'air' ? 'Lands in' : stage === 'landed' || stage === 'past' ? 'Landed' : cancelled ? 'Cancelled' : now >= dep ? t('Waiting to take off') : 'Departs in'}
             </Text>
             <Text style={s.bannerSub} numberOfLines={2}>
-              {stage === 'landed' || stage === 'past' ? landedNote(live, delay, f) : statusLabel(stage, delay, cancelled)}
+              {stage === 'landed' || stage === 'past' ? landedNote(live, delay, f) : statusLabel(stage, delay, cancelled, !!live)}
               {homeNow && !old ? ` · ${t('now {time}', { time: homeNow })}` : ''}
               {stage === 'landed' && belt ? ` · bags on belt ${belt}` : ''}
             </Text>
@@ -676,14 +681,14 @@ function HeroCard({ f, width, mapH, now, noActions, noMap, flat, onClose, photoW
           onPlace={!f.tripId ? undefined : () => router.push({ pathname: '/my-trips', params: { trip: f.tripId } } as never)}
           length={lt.durationLabel} miles={miles ? (usesMiles() ? `${miles.toLocaleString('en-GB')} mi` : `${Math.round(miles * 1.609344).toLocaleString('en-GB')} km`) : null} progress={progress}
           from={{
-            code: f.leg.fromCode || '', place: from?.name || lt.departPlace || '', color: flightInk(depColor, !!p.dark),
+            code: f.leg.fromCode || '', place: from?.name || lt.departPlace || '', color: known ? flightInk(depColor, !!p.dark) : p.INK,
             time: f.noTimes ? '' : lt.departLocal || clock(dep, f.leg.fromCode), was: Math.abs(depDiff) >= 5 && f.leg.departTime ? f.leg.departTime : null,
             note: [Math.abs(depDiff) >= 5 ? offsetNote(depDiff) : null, stage === 'upcoming' || stage === 'boarding' ? null : ago(now - dep)].filter(Boolean).join(' · ') || null,
             badge: gate ? { k: 'Gate', v: gate } : terminal ? { k: 'Terminal', v: terminal } : null, wait: stage === 'upcoming' || stage === 'boarding',
             more: [gate && terminal ? `${t('Terminal')} ${terminal}` : null, lt.departHome ? t('{time} at home', { time: lt.departHome.split(' ')[0] }) : null, live?.depart.desks && stage !== 'air' && stage !== 'landed' && stage !== 'past' ? t('Check-in desks {n}', { n: live.depart.desks }) : null].filter((x): x is string => !!x),
           }}
           to={{
-            code: f.leg.toCode || '', place: to?.name || lt.arrivePlace || '', color: flightInk(arrColor, !!p.dark),
+            code: f.leg.toCode || '', place: to?.name || lt.arrivePlace || '', color: known ? flightInk(arrColor, !!p.dark) : p.INK,
             time: f.noTimes ? '' : lt.arriveLocal || clock(arr, f.leg.toCode), was: Math.abs(arrDiff) >= 5 && f.leg.arriveTime ? f.leg.arriveTime : null,
             note: [Math.abs(arrDiff) >= 5 ? offsetNote(arrDiff) : null, stage === 'landed' || (stage === 'past' && !old) ? ago(now - arr) : null].filter(Boolean).join(' · ') || null,
             badge: belt ? { k: 'Belt', v: belt } : live?.arrive.gate ? { k: 'Gate', v: live.arrive.gate } : live?.arrive.terminal ? { k: 'Terminal', v: live.arrive.terminal } : null, wait: false,
@@ -1013,11 +1018,11 @@ export function FlightRow({ f, now, selected, onPress }: { f: FlightItem; now: n
   const stage = stageOf(f, now, live);
   const delay = delayOf(live);
   const cancelled = live?.flightStatus === 'cancelled';
-  const color = stage === 'past' ? p.SUB : flightStatusColor(delay, cancelled);
+  const color = stage === 'past' || !live ? p.SUB : flightStatusColor(delay, cancelled);
   // each end in its own colour, as on the card (left early green, landing late amber)
   const ends = endDiffs(live, delay, rlt.delayMin);
-  const depC = stage === 'past' || cancelled ? color : flightStatusColor(Math.max(0, ends.depDiff));
-  const arrC = stage === 'past' || cancelled ? color : flightStatusColor(Math.max(0, ends.arrDiff));
+  const depC = stage === 'past' || cancelled || !live ? color : flightStatusColor(Math.max(0, ends.depDiff));
+  const arrC = stage === 'past' || cancelled || !live ? color : flightStatusColor(Math.max(0, ends.arrDiff));
   const d = dayParts(f);
   const u = until(f, now, stage);
   const from = airportByCode(f.leg.fromCode);
@@ -1049,7 +1054,7 @@ export function FlightRow({ f, now, selected, onPress }: { f: FlightItem; now: n
             </Text>
           </View>
           <Text style={[s.rowStatus, { color, flexShrink: 0, marginLeft: 8 }]} numberOfLines={1}>
-            {stage === 'landed' || stage === 'past' ? landedNote(live, delay, f) : statusLabel(stage, delay, cancelled)}
+            {stage === 'landed' || stage === 'past' ? landedNote(live, delay, f) : statusLabel(stage, delay, cancelled, !!live)}
           </Text>
         </View>
         <Text style={s.rowTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
