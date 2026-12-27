@@ -24,6 +24,11 @@ fs.writeFileSync(
   path.join(out, 'over.js'),
   `/* Made by stayscore-app/scripts/make-web-flight.mjs from the app's own code. Country outlines: Natural Earth (public domain). Do not edit by hand. */\n(function(){\n${plain('lib/countryShapes.ts')}\n${plain('lib/countryAt.ts')}\n${plain('lib/planeOver.ts')}\n${aircraft}\nwindow.SOOver={aircraftName,placeName,planeOver,countriesUnder,windOnNose,compassWords};\n})();\n`
 );
+// the same for the server, which puts the place in the flight card's pushes (messaging Wi-Fi, Oliver 27 Dec 2026)
+fs.writeFileSync(
+  path.join(web, 'supabase/functions/_shared/over.ts'),
+  `// Made by stayscore-app/scripts/make-web-flight.mjs from the app's own code. Country outlines: Natural Earth (public domain). Do not edit by hand.\n// @ts-nocheck\n${plain('lib/countryShapes.ts')}\n${plain('lib/countryAt.ts')}\n${plain('lib/planeOver.ts')}\nexport { placeName, planeOver, windOnNose };\n`,
+);
 fs.copyFileSync('assets/flights/dot-map.png', path.join(out, 'dot-map.png'));
 
 const { WORLD_AIRPORTS, WORLD_TZ } = await import(path.resolve('lib/airportsWorld.ts'));

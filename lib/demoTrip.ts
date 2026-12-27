@@ -97,6 +97,13 @@ export function tidyDemoLive(): void {
   void endStaleDemoLive();
 }
 
+/** N250: the demo flight's plane, as a real one's push says it: over the Bay of Bengal, an hour and a half from Bangkok */
+export function demoPlane(now = Date.now()) {
+  return { at: now - 60000, over: 'the Bay of Bengal', altM: 11278, kmh: 903, climbM: 0, left: 1207 };
+}
+const demoPlaneText = () =>
+  JSON.stringify({ flight: 'TG917', ...demoPlane(), lat: 17.9, lng: 90.2, done: 8370, track: 118, aimM: 11278, airKmh: 890, outC: -47, windFrom: 285, windKmh: 38, nose: -37, mach: 0.84, type: 'B77W', source: 'Demo' });
+
 export async function startDemoLive(): Promise<boolean> {
   const target = Date.now() + DEMO_MINUTES * 60000;
   // the trip's own TG917: 21:35 to 15:00, 11 h 25 min, landing when the demo ends. It used to have left 30 minutes ago
@@ -143,6 +150,7 @@ export async function startDemoLive(): Promise<boolean> {
       // N84: seat and terminal for the tiles on the new card
       seat: '11A',
       terminal: '2',
+      plane: demoPlaneText(),
     });
     await AsyncStorage.setItem(DEMO_STAGE_KEY, '0').catch(() => undefined);
   } else if (Platform.OS === 'android') {
@@ -165,6 +173,7 @@ export async function startDemoLive(): Promise<boolean> {
       airlineLogoKey: 'airline_tg',
       aircraftLogoKey: 'aircraft_boeing',
       aircraft: '777-300ER',
+      plane: demoPlaneText(),
     });
   }
   await AsyncStorage.setItem(DEMO_LIVE_KEY, '1').catch(() => undefined);
@@ -190,7 +199,7 @@ export async function demoNextStage(): Promise<string | null> {
   const stage = DEMO_STAGES[i];
   const now = Date.now();
   const min = 60000;
-  const p: Record<string, unknown> = { delayMinutes: 0, departNew: '', arriveNew: '', cancelled: false };
+  const p: Record<string, unknown> = { delayMinutes: 0, departNew: '', arriveNew: '', cancelled: false, plane: stage === 'air' ? demoPlaneText() : '' };
   // one flight all the way through (retest 12 Dec: "1h 30m to Bangkok" with 4,639 mi left near Istanbul, gate B32 then
   // TBC): every stage is TG917's own 11 h 25 min, gate B32, and the clocks shown are the trip's 21:35 and 15:00
   const F = DEMO_FLIGHT_MINUTES * min;

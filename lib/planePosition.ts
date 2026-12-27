@@ -24,6 +24,40 @@ export function planeLastHeard(carrier: string | undefined, from: P | null | und
   return p && !p.ground ? p : null;
 }
 
+/**
+ * N250: on a plane's messaging Wi-Fi the app has no internet, but the flight card's pushes get through, and each one carries
+ * where the plane is, its height, speed and the way it has flown. Take what the card was last told. Nothing on builds before 1.7.11.
+ */
+export type CardPlane = PlaneSeen & { flight?: string; over?: string; iso?: string; left?: number };
+export function cardPlane(): CardPlane | null {
+  try {
+    const b = (require('./widgetSync') as typeof import('./widgetSync')).getNativeBridgeForFlights?.() as { liveActivityState?: () => string | null; liveFlightState?: () => string | null } | null;
+    const raw = b?.liveActivityState?.() ?? b?.liveFlightState?.();
+    const text = raw ? (JSON.parse(raw) as { plane?: string }).plane : null;
+    const p = text ? (JSON.parse(text) as CardPlane) : null;
+    return p && typeof p.at === 'number' && typeof p.lat === 'number' && typeof p.lng === 'number' ? { ...p, altM: p.altM ?? null, kmh: p.kmh ?? null, track: p.track ?? null, ground: false } : null;
+  } catch {
+    return null;
+  }
+}
+/** for the widgets and watches: what was last heard of this flight, from the app's own look or the card's pushes, whichever is newer */
+export function heardForWidgets(carrier: string | undefined, now = Date.now()): { at: number; over?: string; iso?: string; altM?: number; kmh?: number; climbM?: number; left?: number } | undefined {
+  const flight = (carrier || '').toUpperCase().replace(/\s+/g, '');
+  const card = cardPlane();
+  const own = Object.entries(seen).filter(([k, v]) => k.startsWith(`${flight}|`) && v.p && !v.p.ground).map(([k, v]) => ({ k, p: v.p as PlaneSeen })).sort((a, b) => b.p.at - a.p.at)[0];
+  const said = card?.flight === flight ? card : null;
+  if (!flight || (!own && !said)) return undefined;
+  const n = (v: number | null | undefined) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(v) : undefined);
+  if (said && (!own || said.at >= own.p.at)) return now - said.at > 3 * 3_600_000 ? undefined : { at: said.at, over: said.over, iso: said.iso, altM: n(said.altM), kmh: n(said.kmh), climbM: n(said.climbM), left: n(said.left) };
+  const p = (own as { p: PlaneSeen }).p;
+  if (now - p.at > 3 * 3_600_000) return undefined;
+  const { planeOver, placeName } = require('./planeOver') as typeof import('./planeOver');
+  const { countryName } = require('./regionFlags') as typeof import('./regionFlags');
+  const o = planeOver(p.lat, p.lng);
+  const [lat, lng] = (own as { k: string }).k.split('|')[2].split(',').map(Number);
+  return { at: p.at, over: placeName(p, (x) => x, countryName), iso: 'iso' in o ? o.iso : undefined, altM: n(p.altM), kmh: n(p.kmh), climbM: n(p.climbM), left: n(kmBetween(p, { lat, lng })) };
+}
+
 export function usePlanePosition(carrier: string | undefined, from: P | null | undefined, to: P | null | undefined, inAir: boolean, now: number, /** how far along it should be by its times, 0 to 1 */ part?: number) {
   const flight = (carrier || '').toUpperCase().replace(/\s+/g, '');
   const id = inAir && from && to && /^[A-Z0-9]{2}\d{1,4}[A-Z]?$/.test(flight) ? `${flight}|${from.lat},${from.lng}|${to.lat},${to.lng}` : '';
@@ -35,6 +69,12 @@ export function usePlanePosition(carrier: string | undefined, from: P | null | u
     const told = () => redraw((n) => n + 1);
     watchers.add(told);
     const ask = () => {
+      const card = AppState.currentState === 'active' ? cardPlane() : null;
+      if (card?.flight === flight && !(seen[id]?.p && (seen[id].p as PlaneSeen).at >= card.at)) {
+        // the line it flew as the app knows it is finer than the push's
+        seen[id] = { asked: seen[id]?.asked ?? 0, p: { ...card, trail: (seen[id]?.p?.trail?.length ?? 0) > (card.trail?.length ?? 0) ? seen[id]?.p?.trail : card.trail } };
+        watchers.forEach((tell) => tell());
+      }
       const had = seen[id];
       if (AppState.currentState !== 'active' || (had && Date.now() - had.asked < EVERY)) return;
       seen[id] = { asked: Date.now(), p: had?.p ?? null };

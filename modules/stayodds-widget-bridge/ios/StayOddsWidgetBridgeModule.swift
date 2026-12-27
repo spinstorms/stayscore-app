@@ -523,6 +523,7 @@ public class StayOddsWidgetBridgeModule: Module {
         state.homeTz = str("homeTz")
         state.homeName = str("homeName")
         state.homeAway = payload["homeAway"] as? Bool
+        state.plane = str("plane")
         // a flight goes stale when it lands, which flips the card to "Welcome to …" even if the app isn't opened
         let stale = liveStaleDate(depart: date("departAtMs"), arrive: date("arriveAtMs"), target: targetDate)
         let content = ActivityContent(state: state, staleDate: stale)
@@ -580,6 +581,7 @@ public class StayOddsWidgetBridgeModule: Module {
         if let v = str("homeTz") { st.homeTz = v }
         if let v = str("homeName") { st.homeName = v }
         if let v = payload["homeAway"] as? Bool { st.homeAway = v }
+        if let v = payload["plane"] as? String { st.plane = v.isEmpty ? nil : v }
         let alert: AlertConfiguration? = (payload["alertTitle"] as? String).map {
           AlertConfiguration(title: LocalizedStringResource(stringLiteral: $0), body: LocalizedStringResource(stringLiteral: (payload["alertBody"] as? String) ?? ""), sound: .default)
         }
@@ -610,6 +612,10 @@ public class StayOddsWidgetBridgeModule: Module {
         if let v = c.baggage { o["baggage"] = v }
         if let v = c.arriveTerminal { o["arriveTerminal"] = v }
         if let v = c.cancelled { o["cancelled"] = v }
+        if let v = c.plane { o["plane"] = v }
+        // a push that knew nothing about the plane: what the card kept from the one before (LiveCardStore)
+        else if let d = UserDefaults(suiteName: "group.com.stayodds.app")?.dictionary(forKey: "stayodds_live_card_state"),
+                d["fromCode"] as? String == a.attributes.fromCode, d["toCode"] as? String == a.attributes.toCode, let v = d["plane"] as? String { o["plane"] = v }
         guard let data = try? JSONSerialization.data(withJSONObject: o) else { return nil }
         return String(data: data, encoding: .utf8)
       }

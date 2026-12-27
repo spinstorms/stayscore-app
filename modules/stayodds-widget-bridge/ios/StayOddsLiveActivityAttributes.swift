@@ -46,6 +46,10 @@ public struct StayOddsTripAttributes: ActivityAttributes {
     public var homeTz: String?
     public var homeName: String?
     public var homeAway: Bool?
+    // N250 (Oliver 27 Dec 2026: "squeeze as much information as you can into the free messaging Wi-Fi"): where the plane is,
+    // its height, speed and more, as JSON text (made by supabase/functions/_shared/onboard.ts), so a new figure never
+    // breaks a card
+    public var plane: String?
 
     public init(
       subtitle: String,

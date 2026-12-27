@@ -10,9 +10,10 @@ import Constants from 'expo-constants';
 import { flightLogoKeys } from './aircraft';
 import { AIRLINE_LOGO_ASSETS } from './airlineLogoAssets';
 import { airportByCode, airportTimeZone, formatInZone } from './airports';
-import { demoFlightState, isDemoLeg, readTripMeta, SHOWCASE_DEMO_META } from './demoTrip';
+import { demoFlightState, demoPlane, isDemoLeg, readTripMeta, SHOWCASE_DEMO_META } from './demoTrip';
 import { applyLiveTimes, fetchLiveFlight } from './flightStatus';
 import { getHomeTimeZone, legTimes } from './homeTime';
+import { heardForWidgets } from './planePosition';
 import { regionalKeyNear } from './regionalPhotos';
 import { loadFamilyFlights } from './familyFlights';
 import { legFlights, type TransportLeg } from './tripExport';
@@ -58,6 +59,8 @@ export interface WidgetFlightBoard {
   regionKey?: string;
   demo?: boolean;
   deepLink: string;
+  /** N250: where the plane was last heard, its height and speed (lib/planePosition.ts heardForWidgets) */
+  plane?: ReturnType<typeof heardForWidgets>;
 }
 
 type HotelBrief = { name: string; logoKey?: string; stayOdds: number | null; city?: string } | null;
@@ -133,6 +136,7 @@ export async function buildFlightBoard(
       imageKey: photoKey('capella-bangkok'),
       regionKey: 'thailand',
       demo: true,
+      plane: demo.stage === 'air' ? demoPlane() : undefined,
       deepLink: 'stayodds://trips',
     };
   }
@@ -236,6 +240,7 @@ export async function buildFlightBoard(
     imageKey: photoKey(hid),
     regionKey: region(leg.toCode),
     demo: isDemo || undefined,
+    plane: flight && !isDemo && dep < now && arr > now ? heardForWidgets(leg.carrier, now) : undefined,
     deepLink: best.who ? `stayodds://flights?carrier=${encodeURIComponent(leg.carrier || '')}&date=${leg.date}` : 'stayodds://my-trips',
   };
 }

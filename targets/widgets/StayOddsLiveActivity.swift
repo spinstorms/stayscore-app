@@ -254,6 +254,8 @@ private struct LiveModel {
     return beforeDeparture ? "before" : "air"
   }
   var isDemo: Bool { s.statusLabel.uppercased() == "DEMO" }
+  /// N250: where the plane is, its height and speed, while it is up
+  var plane: PlaneHeard? { phase == "air" ? PlaneHeard.read(s.plane ?? LiveCardStore.kept(a.fromCode, a.toCode, s.departAt))?.current(Date()) : nil }
   /** N140: an update (push or the app) came in the last 15 minutes, so the plane's place on the bar is right now */
   var fresh: Bool { !context.isStale }
 
@@ -1224,7 +1226,7 @@ private struct JHero<Side: View>: View {
     HStack(alignment: .bottom, spacing: island ? 10 : 14) {
       VStack(alignment: .leading, spacing: 0) {
         Text(label).font(.system(size: 11, weight: .heavy)).kerning(0.9).foregroundStyle(LiveBrand.sand)
-        Text(value).font(.system(size: island ? size * 0.62 : size * [1, 0.86, 0.74][tight], weight: .black, design: .rounded)).monospacedDigit()
+        Text(value).font(.system(size: island ? size * 0.62 : size * [1, 0.86, 0.74, 0.7][tight], weight: .black, design: .rounded)).monospacedDigit()
           .foregroundStyle(tint).lineLimit(1).minimumScaleFactor(0.55)
           .shadow(color: tint == .white ? .clear : tint.opacity(0.35), radius: 8)
       }
@@ -1255,9 +1257,9 @@ private struct JRoute: View {
   var body: some View {
     HStack(alignment: .bottom, spacing: 10) {
       VStack(alignment: .leading, spacing: island || tight > 0 ? 0 : 2) {
-        Text(m.a.fromCode ?? "").font(.system(size: island ? 22 : [30, 27, 24][tight], weight: .black)).foregroundStyle(.white)
+        Text(m.a.fromCode ?? "").font(.system(size: island ? 22 : [30, 27, 24, 22][tight], weight: .black)).foregroundStyle(.white)
         if !m.departClock.isEmpty {
-          Text("\(m.beforeDeparture ? "leaves" : "left") \(m.leftClock)").font(.system(size: island ? 15 : 13, weight: .semibold)).foregroundStyle(LiveBrand.sand).monospacedDigit()
+          Text("\(m.beforeDeparture ? "leaves" : "left") \(m.leftClock)").font(.system(size: island ? 15 : tight > 2 ? 12 : 13, weight: .semibold)).foregroundStyle(LiveBrand.sand).monospacedDigit()
         }
         // the time back home now, live, under the departure (the landing side has home's landing time)
         if !island, let tz = m.homeZone {
@@ -1265,7 +1267,7 @@ private struct JRoute: View {
             Text("\(m.homeName) now").foregroundStyle(LiveBrand.sand)
             HomeNow(tz: tz).foregroundStyle(.white).fontWeight(.bold)
           }
-          .font(.system(size: 13, weight: .semibold)).lineLimit(1)
+          .font(.system(size: tight > 2 ? 12 : 13, weight: .semibold)).lineLimit(1)
         }
       }
       GeometryReader { g in
@@ -1299,18 +1301,18 @@ private struct JRoute: View {
       .frame(height: 22)
       .padding(.bottom, 9)
       VStack(alignment: .trailing, spacing: island || tight > 0 ? 0 : 2) {
-        Text(m.a.toCode ?? "").font(.system(size: island ? 22 : [30, 27, 24][tight], weight: .black)).foregroundStyle(.white)
+        Text(m.a.toCode ?? "").font(.system(size: island ? 22 : [30, 27, 24, 22][tight], weight: .black)).foregroundStyle(.white)
         if !m.arriveClock.isEmpty {
           (Text("lands ").foregroundColor(LiveBrand.sand)
            + Text(m.arriveClock).foregroundColor(m.statusColor).fontWeight(.bold)
            + Text(LiveModel.dayTag(m.s.arriveNew ?? m.a.arriveTime).map { " \($0)" } ?? "").foregroundColor(LiveBrand.sand))
             // in the island the landing is as big as the tiles below, so home's clock is never bigger (Oliver 20 Dec)
-            .font(.system(size: island ? 15 : 13, weight: .semibold)).monospacedDigit().lineLimit(1)
+            .font(.system(size: island ? 15 : tight > 2 ? 12 : 13, weight: .semibold)).monospacedDigit().lineLimit(1)
           // your home clock right under the landing, always (Oliver 19 Dec: "the local time where you are from showing at
           // all times ... during the flight")
           if !island, let home = m.homeClockIfDifferent {
             (Text(home).foregroundColor(.white).fontWeight(.bold) + Text(" at home").foregroundColor(LiveBrand.sand))
-              .font(.system(size: 13, weight: .semibold)).monospacedDigit().lineLimit(1)
+              .font(.system(size: tight > 2 ? 12 : 13, weight: .semibold)).monospacedDigit().lineLimit(1)
           }
         }
       }
@@ -1318,7 +1320,35 @@ private struct JRoute: View {
   }
 }
 
-/// How much the Lock Screen flight card is squeezed: 0 as drawn, 1 and 2 smaller (see Under160).
+/// N250 (Oliver 27 Dec 2026: "the height information and the speed information... if that means adding a line of text, then
+/// do that"): "Over Türkiye  ↗ 36,000 ft  560 mph  1,240 mi to go". Each fact whole; the last ones go when there is no room.
+@available(iOS 16.2, *)
+private struct JPlane: View {
+  let p: PlaneHeard
+  var size: CGFloat = 13
+  private func line(_ n: Int, _ size: CGFloat) -> some View {
+    let now = Date(), old = p.old(now), climb = p.climbM ?? 0
+    return HStack(spacing: 0) {
+      if let place = p.place(now), n != 2 { Text(place).foregroundStyle(.white).fontWeight(.bold); if n > 0 { Spacer(minLength: 9) } }
+      if n > 0, let h = p.height {
+        HStack(spacing: 2) {
+          if !old, abs(climb) >= 90 { Image(systemName: climb > 0 ? "arrow.up.right" : "arrow.down.right").font(.system(size: size * 0.78, weight: .black)).foregroundStyle(LiveBrand.apricot) }
+          Text(h).foregroundStyle(.white)
+        }
+      }
+      if n > 1, let s = p.speed { Spacer(minLength: 9); Text(s).foregroundStyle(.white) }
+      if n > 3, !old, let g = p.toGo { Spacer(minLength: 9); Text(g).foregroundStyle(LiveBrand.sand) }
+    }
+    .font(.system(size: size, weight: .semibold)).monospacedDigit().lineLimit(1).fixedSize(horizontal: false, vertical: true)
+  }
+  var body: some View {
+    // n: 4 everything, 3 without the way to go, 1 place and height, 2 height and speed, 0 the place alone
+    ViewThatFits(in: .horizontal) { line(4, size); line(4, size - 1); line(3, size); line(3, size - 1); line(1, size); if !p.old(Date()) { line(2, size) }; line(0, size - 1) }
+      .accessibilityElement(children: .ignore).accessibilityLabel(p.lines(Date()).first ?? "")
+  }
+}
+
+/// How much the Lock Screen flight card is squeezed: 0 as drawn, 1 to 3 smaller (see Under160; 3 since N250, for home's clock and the plane's line together).
 private struct JTightKey: EnvironmentKey { static let defaultValue = 0 }
 private extension EnvironmentValues { var jTight: Int { get { self[JTightKey.self] } set { self[JTightKey.self] = newValue } } }
 
@@ -1350,22 +1380,24 @@ private struct FlightJourneyLockScreen: View {
       VStack(alignment: .leading, spacing: 3) {
         hero
         tiles
+        if let p = m.plane { JPlane(p: p).padding(.top, 1) }
       }
       .environment(\.jIsland, true)
     } else {
-      Under160 { ViewThatFits(in: .vertical) { card(0); card(1); card(2) } }
+      Under160 { ViewThatFits(in: .vertical) { card(0); card(1); card(2); card(3) } }
     }
   }
 
   private func card(_ tight: Int) -> some View {
     VStack(alignment: .leading, spacing: 0) {
       JHeader(m: m, route: m.phase != "air")
-      Spacer(minLength: [6, 4, 2][tight])
+      Spacer(minLength: [6, 4, 2, 1][tight])
       hero
-      Spacer(minLength: [8, 5, 4][tight])
+      Spacer(minLength: [8, 5, 4, 2][tight])
       tiles
+      if let p = m.plane { JPlane(p: p).padding(.top, [5, 3, 1, 0][tight]) }
     }
-    .padding(.horizontal, 15).padding(.vertical, [13, 11, 9][tight])
+    .padding(.horizontal, 15).padding(.vertical, [13, 11, 9, 8][tight])
     .fixedSize(horizontal: false, vertical: true)
     .environment(\.jTight, tight)
   }
@@ -2150,6 +2182,7 @@ private struct WatchSmallLiveView: View {
           ProgressView(timerInterval: d...r, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
             .progressViewStyle(.linear).tint(m.statusColor)
         }
+        if let p = m.plane { PlaneLine(p, now: Date(), size: 11, weight: .semibold).foregroundStyle(.white) }
         if let tz = m.homeZone {
           HStack(spacing: 3) { Text("\(m.homeName) now").foregroundStyle(LiveBrand.sand); HomeNow(tz: tz).foregroundStyle(.white).fontWeight(.bold) }
             .font(.system(size: 11, weight: .semibold)).lineLimit(1)
@@ -2171,6 +2204,14 @@ private struct WatchSmallLiveView: View {
 /// widgets once.
 @available(iOS 16.2, *)
 enum LiveCardStore {
+  /// a push that knows nothing about the plane replaces the whole state: what was last heard of this flight stays, with its
+  /// time (Oliver 27 Dec: "make sure that the last data is saved")
+  static func kept(_ from: String?, _ to: String?, _ dep: Date?) -> String? {
+    guard let from, let to, let dep, let d = UserDefaults(suiteName: stayOddsAppGroup)?.dictionary(forKey: "stayodds_live_card_state"),
+          d["fromCode"] as? String == from, d["toCode"] as? String == to, let p = d["plane"] as? String,
+          let heard = PlaneHeard.read(p), heard.at > dep.timeIntervalSince1970 * 1000 - 15 * 60_000 else { return nil }
+    return p
+  }
   @discardableResult
   static func save(_ context: ActivityViewContext<StayOddsTripAttributes>) -> Bool {
     let st = context.state
@@ -2188,7 +2229,19 @@ enum LiveCardStore {
     if let v = st.baggage, !v.isEmpty { o["baggage"] = v }
     if st.cancelled == true { o["cancelled"] = true }
     let sig = "\(from)\(to)\(o["departAt"] ?? "")\(o["arriveAt"] ?? "")\(st.delayMinutes ?? 0)\(st.departNew ?? "")\(st.arriveNew ?? "")\(st.gate ?? "")\(context.attributes.terminal ?? "")\(st.arriveTerminal ?? "")\(st.baggage ?? "")\(st.cancelled == true)"
-    if defaults.string(forKey: "stayodds_live_card_sig") == sig { return false }
+    if let v = st.plane ?? kept(from, to, dep) { o["plane"] = v }
+    if defaults.string(forKey: "stayodds_live_card_sig") == sig {
+      // N250: only the plane moved on: kept for the widgets each time, but they redraw for it every 20 minutes at most, as
+      // iOS allows a widget only so many redraws a day and a new gate or delay must never be the one it refuses
+      guard let v = st.plane, v != (defaults.dictionary(forKey: "stayodds_live_card_state")?["plane"] as? String) else { return false }
+      o["savedAt"] = (st.pushedAt ?? Date()).timeIntervalSince1970 * 1000
+      defaults.set(o, forKey: "stayodds_live_card_state")
+      let now = Date().timeIntervalSince1970
+      guard now - defaults.double(forKey: "stayodds_live_card_plane_at") > 20 * 60 else { return false }
+      defaults.set(now, forKey: "stayodds_live_card_plane_at")
+      WidgetCenter.shared.reloadAllTimelines()
+      return true
+    }
     o["savedAt"] = (st.pushedAt ?? Date()).timeIntervalSince1970 * 1000
     defaults.set(o, forKey: "stayodds_live_card_state")
     defaults.set(sig, forKey: "stayodds_live_card_sig")

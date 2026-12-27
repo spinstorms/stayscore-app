@@ -126,6 +126,7 @@ data class Leg(
     val homeTz: String? = null,
     val homeAway: Boolean? = null,
     val driveMinutes: Int? = null,
+    val heard: Heard? = null,
 ) {
     val isFlight get() = mode == "flight"
 
@@ -168,6 +169,31 @@ data class Leg(
         }
 }
 
+/**
+ * N250 (Oliver 27 Dec 2026): where the plane was last heard, its height and speed. The phone sends it with each flight push, so it
+ * follows the flight on a plane's free messaging Wi-Fi. Short figures only, so it needs no translating; null when it is over
+ * three hours old or says nothing.
+ */
+data class Heard(val at: Long, val iso: String?, val over: String?, val altM: Double?, val kmh: Double?, val climbM: Double?, val left: Double?) {
+    fun old(now: Long) = now - at > 12 * 60_000L
+    private val miles get() = java.util.Locale.getDefault().country in setOf("GB", "US", "LR", "MM")
+    private fun n(x: Double, step: Int) = String.format(java.util.Locale.UK, "%,d", Math.round(x / step) * step)
+    /** the country in the watch's own language, else the sea as the phone names it; with the time once it is a while ago */
+    fun place(now: Long): String? {
+        val name = iso?.let { java.util.Locale("", it).displayCountry.takeIf { d -> d.isNotBlank() && d != it } } ?: over ?: return null
+        val said = name.replaceFirst(Regex("^the "), "")
+        return if (old(now)) "$said, " + java.text.SimpleDateFormat("HH:mm", java.util.Locale.UK).format(java.util.Date(at)) else said
+    }
+    fun height(now: Long) = altM?.takeIf { it > 30 }?.let {
+        (if (!old(now) && Math.abs(climbM ?: 0.0) >= 90) (if (climbM!! > 0) "↗ " else "↘ ") else "") + if (miles) "${n(it * 3.28084, 100)} ft" else "${n(it, 100)} m"
+    }
+    val speed get() = kmh?.takeIf { it > 30 }?.let { if (miles) "${n(it / 1.609344, 1)} mph" else "${n(it, 1)} km/h" }
+
+    companion object {
+        fun of(o: JSONObject?): Heard? = o?.dbl("at")?.let { Heard(it.toLong(), o.str("iso"), o.str("over"), o.dbl("altM"), o.dbl("kmh"), o.dbl("climbM"), o.dbl("left")) }
+    }
+}
+
 enum class Stage { BEFORE, BOARDING, AIR, LANDED }
 
 /** The Flight board: the next or current journey as the tent board shows it (WidgetFlightBoard) */
@@ -198,6 +224,7 @@ data class Board(
     val stayOdds: Int?,
     val pic: Pic,
     val demo: Boolean,
+    val heard: Heard? = null,
 ) {
     val isFlight get() = mode == null || mode == "flight"
     val boardingMs get() = departMs - 45 * 60_000L
@@ -537,6 +564,7 @@ data class Snapshot(
             aircraftLogoKey = o.str("aircraftLogoKey"), aircraft = o.str("aircraft"),
             homeTz = o.str("homeTz"), homeAway = if (o.has("homeAway")) o.optBoolean("homeAway") else null,
             driveMinutes = if (o.has("driveMinutes") && !o.isNull("driveMinutes")) o.optInt("driveMinutes") else null,
+            heard = Heard.of(o.optJSONObject("plane")),
         )
 
         private fun board(o: JSONObject) = Board(
@@ -547,7 +575,7 @@ data class Snapshot(
             terminal = o.str("terminal"), gate = o.str("gate"), seat = o.str("seat"), arriveTerminal = o.str("arriveTerminal"),
             baggage = o.str("baggage"), delayMinutes = o.int("delayMinutes"), cancelled = o.optBoolean("cancelled", false),
             hotelName = o.str("hotelName"), hotelLogoKey = o.str("hotelLogoKey"), stayOdds = o.int("stayOdds"), pic = pic(o),
-            demo = o.optBoolean("demo", false),
+            demo = o.optBoolean("demo", false), heard = Heard.of(o.optJSONObject("plane")),
         )
 
         private fun weather(o: JSONObject) = TripWeather(

@@ -119,6 +119,69 @@ public struct WidgetFilmSnapshot: Codable, Identifiable, Hashable {
   public let deepLink: String
 }
 
+/// N250 (Oliver 27 Dec 2026): what the plane itself was last heard to be doing: where, how high, how fast, how far to go.
+/// It comes with every flight push, so it gets through a plane's free messaging Wi-Fi, and only ever says what was heard.
+public struct PlaneHeard: Codable, Hashable {
+  /// when, in ms since 1970
+  public var at: Double
+  public var over: String? = nil
+  public var altM: Double? = nil
+  public var kmh: Double? = nil
+  public var climbM: Double? = nil
+  /// km to the landing airport
+  public var left: Double? = nil
+
+  public static func read(_ json: String?) -> PlaneHeard? {
+    guard let d = json?.data(using: .utf8), !d.isEmpty else { return nil }
+    return try? JSONDecoder().decode(PlaneHeard.self, from: d)
+  }
+  /// nothing to say once it is three hours old
+  public func current(_ now: Date) -> PlaneHeard? { now.timeIntervalSince1970 * 1000 - at < 3 * 3_600_000 ? self : nil }
+  /// out of every receiver's hearing for a while (an ocean, or no Wi-Fi on board): the time it was heard goes with it
+  public func old(_ now: Date) -> Bool { now.timeIntervalSince1970 * 1000 - at > 12 * 60_000 }
+  private var miles: Bool { Locale.current.measurementSystem != .metric }
+  private func n(_ v: Double, _ step: Double) -> String { Int((v / step).rounded() * step).formatted(.number.locale(Locale(identifier: "en_GB"))) }
+  public var height: String? { altM.flatMap { $0 > 30 ? (miles ? "\(n($0 * 3.28084, 100)) ft" : "\(n($0, 100)) m") : nil } }
+  public var speed: String? { kmh.flatMap { $0 > 30 ? (miles ? "\(n($0 / 1.609344, 1)) mph" : "\(n($0, 1)) km/h") : nil } }
+  public var toGo: String? { left.flatMap { $0 > 5 ? (miles ? "\(n($0 / 1.609344, 1)) mi" : "\(n($0, 1)) km") + " to go" : nil } }
+  /// "at 14:05" when it was a while ago, else nil
+  private func heardAt(_ now: Date) -> String? {
+    old(now) ? "at " + Date(timeIntervalSince1970: at / 1000).formatted(Date.FormatStyle(locale: Locale(identifier: "en_GB")).hour(.twoDigits(amPM: .omitted)).minute(.twoDigits)) : nil
+  }
+  public func place(_ now: Date) -> String? {
+    guard let over, !over.isEmpty else { return nil }
+    let short = ["the United Arab Emirates": "the UAE", "the United Kingdom": "the UK", "the United States": "the US"][over] ?? over
+    return ["Over \(short)", heardAt(now)].compactMap { $0 }.joined(separator: " ")
+  }
+  /// the longest line first, each a fact shorter: where it is matters most, then height, speed, the way still to go. A figure
+  /// from a while ago never stands without its time
+  public func lines(_ now: Date) -> [String] {
+    let p = place(now), h = height, s = speed, g = old(now) ? nil : toGo, t = heardAt(now)
+    let bare: [[String?]] = t == nil ? [[h, s], [p], [h]] : [[p], [h.map { "\($0) \(t ?? "")" }]]
+    let all: [[String?]] = [[p, h, s, g], [p, h, s], [p, h]] + bare
+    var out: [String] = []
+    for x in all where p != nil || t == nil || x.count == 1 { let l = x.compactMap { $0 }.joined(separator: " · "); if !l.isEmpty, !out.contains(l) { out.append(l) } }
+    return out
+  }
+}
+
+/// that line, whole at any width: the longest that fits
+public struct PlaneLine: View {
+  let plane: PlaneHeard, now: Date, size: CGFloat, weight: Font.Weight
+  public init(_ plane: PlaneHeard, now: Date, size: CGFloat, weight: Font.Weight = .bold) { self.plane = plane; self.now = now; self.size = size; self.weight = weight }
+  public var body: some View {
+    let all = plane.lines(now)
+    if !all.isEmpty {
+      ViewThatFits(in: .horizontal) {
+        ForEach(Array((all.flatMap { [($0, 1.0), ($0, 0.92)] }).enumerated()), id: \.offset) { _, o in
+          Text(o.0).font(.system(size: max(10, size * o.1), weight: weight)).monospacedDigit().fixedSize()
+        }
+      }
+      .accessibilityElement(children: .ignore).accessibilityLabel(all[0])
+    }
+  }
+}
+
 public struct WidgetFlightSnapshot: Codable, Identifiable, Hashable {
   public let id: String
   public let flightCode: String
@@ -155,6 +218,8 @@ public struct WidgetFlightSnapshot: Codable, Identifiable, Hashable {
   public var aircraft: String? = nil
   /// N170: minutes late already in these times (the phone's live data or its "We're delayed")
   public var delayMinutes: Int? = nil
+  /// N250: where the plane was last heard, its height and speed
+  public var plane: PlaneHeard? = nil
 
   public var arrivalDate: Date? { arrivalEpochMs.map { Date(timeIntervalSince1970: $0 / 1000) } }
 
@@ -240,6 +305,8 @@ public struct WidgetFlightBoard: Codable, Hashable {
   /// 1.5.4: minutes to drive to the departure airport from where the phone is
   public var driveMinutes: Int? = nil
   public var deepLink: String? = nil
+  /// N250: where the plane was last heard, its height and speed
+  public var plane: PlaneHeard? = nil
 
   public var departDate: Date { Date(timeIntervalSince1970: departEpochMs / 1000) }
   public var arriveDate: Date { Date(timeIntervalSince1970: arriveEpochMs / 1000) }
@@ -719,6 +786,20 @@ public enum SnapshotStore {
   /// getting the flight's new times through Apple's push service even when the phone has no internet; it saves the
   /// last state it drew (LiveCardStore in StayOddsLiveActivity.swift). The widgets take the new take-off, landing and
   /// delay from it for the same flight when it's newer than the app's own snapshot.
+  /// "≈17:20 +1d" -> 1040
+  static func clockMinutes(_ t: String) -> Int? {
+    let c = t.drop(while: { !$0.isNumber }).prefix(5).split(separator: ":").compactMap { Int($0) }
+    return c.count == 2 ? c[0] * 60 + c[1] : nil
+  }
+  /// a clock with its day ("23:50 +1d") so many minutes later: "00:10 +2d"
+  static func shifted(_ t: String, by min: Int) -> String {
+    guard min != 0, let at = clockMinutes(t) else { return t }
+    let head = t.prefix(while: { !$0.isNumber }), tail = t.drop(while: { !$0.isNumber }).dropFirst(5).trimmingCharacters(in: .whitespaces)
+    let had = tail.hasSuffix("d") ? Int(tail.dropLast()) ?? 0 : 0, v = ((at + min) % 1440 + 1440) % 1440
+    let day = had + Int((Double(at + min) / 1440).rounded(.down))
+    return "\(head)\(String(format: "%02d:%02d", v / 60, v % 60))\(day == 0 ? "" : day > 0 ? " +\(day)d" : " \(day)d")"
+  }
+
   public static func applyLiveCard(_ snap: StayOddsWidgetSnapshot) -> StayOddsWidgetSnapshot {
     guard let d = UserDefaults(suiteName: stayOddsAppGroup)?.dictionary(forKey: "stayodds_live_card_state"),
           let from = d["fromCode"] as? String, let to = d["toCode"] as? String,
@@ -736,8 +817,13 @@ public enum SnapshotStore {
         if let an = d["arriveNew"] as? String, !an.isEmpty, let cur = l.arriveLocal {
           let rest = cur.drop(while: { !$0.isNumber }).dropFirst(5)
           legs[i].arriveLocal = an + rest
+          // home's clock moves by the same minutes (27 Dec 2026: it kept the old landing time after a delay)
+          if let home = l.arriveHome, let was = clockMinutes(cur), let new = clockMinutes(an) {
+            legs[i].arriveHome = shifted(home, by: ((new - was + 2160) % 1440 + 1440) % 1440 - 720)
+          }
         }
         if let dm = d["delayMinutes"] as? Int { legs[i].delayMinutes = dm }
+        if let p = PlaneHeard.read(d["plane"] as? String), p.at > (l.plane?.at ?? 0) { legs[i].plane = p }
       }
       return legs
     }
@@ -759,6 +845,7 @@ public enum SnapshotStore {
       if let t = d["terminal"] as? String { b.terminal = t }
       if let t = d["arriveTerminal"] as? String { b.arriveTerminal = t }
       if let bg = d["baggage"] as? String { b.baggage = bg }
+      if let p = PlaneHeard.read(d["plane"] as? String), p.at > (b.plane?.at ?? 0) { b.plane = p }
       if d["cancelled"] as? Bool == true { b.cancelled = true }
       return b
     }

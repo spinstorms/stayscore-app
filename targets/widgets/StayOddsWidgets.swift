@@ -2712,7 +2712,8 @@ private extension WidgetFlightBoard {
       if let s = seat, !s.isEmpty { out.append(("SEAT", s)) }
     case .air:
       // N135: no "LANDS 16:35" here: the landing time is already under the arrival code
-      if let s = seat, !s.isEmpty { out.append(("SEAT", s)) }
+      // N250: how high and how fast, once it was heard; the seat was for finding it
+      if let s = seat, !s.isEmpty, plane == nil { out.append(("SEAT", s)) }
       if let t = arriveTerminal, !t.isEmpty { out.append(("ARRIVES", t.replacingOccurrences(of: "Terminal ", with: "T"))) }
     case .landed:
       out.append(("BELT", baggage.flatMap { $0.isEmpty ? nil : $0 } ?? "TBC"))
@@ -2894,6 +2895,11 @@ struct FlightBoardView: View {
   }
 
   /// airline logo (or the plane), flight number and the status pill in the flight colour
+  /// N250: where the plane is takes the bottom row in the air
+  private func heard(_ b: WidgetFlightBoard, _ stage: WidgetFlightBoard.Stage) -> PlaneHeard? {
+    stage == .air && b.isFlight ? b.plane?.current(entry.date) : nil
+  }
+
   private func header(_ b: WidgetFlightBoard, _ stage: WidgetFlightBoard.Stage, compact: Bool) -> some View {
     let ink = BoardInk.status(b)
     return HStack(spacing: 6) {
@@ -2915,6 +2921,15 @@ struct FlightBoardView: View {
         .overlay(Capsule().stroke(ink.opacity(0.7), lineWidth: 1))
       }
       Spacer(minLength: 4)
+      // N250: the hotel moves up here while the bottom row says where the plane is; its logo goes first, then the whole of it
+      if !compact, heard(b, stage) != nil {
+        ViewThatFits(in: .horizontal) {
+          BoardHotel(b: b, logoHeight: 15).fixedSize()
+          if let s = b.stayOdds { Text("\(s)%").font(.system(size: 14, weight: .black, design: .rounded)).foregroundStyle(Brand.apricot).fixedSize() }
+          Color.clear.frame(width: 0, height: 0)
+        }
+        .layoutPriority(-1)
+      }
     }
   }
 
@@ -2928,7 +2943,10 @@ struct FlightBoardView: View {
     switch stage {
     // N135: the day ("Sat 13 Dec") rather than "leaves 17:55", which repeated the time already under KEF
     case .before, .boarding: return b.departDate.timeIntervalSince(entry.date) > 24 * 3600 ? b.departDate.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)) : (b.isFlight ? "to take-off" : "to departure")
-    case .air: return "to \(b.toCity ?? b.toCode)"
+    case .air:
+      // N250: the terminal it lands at, while the bottom row says where the plane is
+      let t = heard(b, stage) == nil ? nil : b.arriveTerminal.flatMap { $0.isEmpty ? nil : $0.replacingOccurrences(of: "Terminal ", with: "T") }
+      return "to \(b.toCity ?? b.toCode)\(t.map { " \($0)" } ?? "")"
     case .landed: return "in \(b.toCity ?? b.toCode)"
     }
   }
@@ -2972,13 +2990,22 @@ struct FlightBoardView: View {
         .padding(.top, 1)
       Spacer(minLength: 4)
       // every fact whole, or a shorter label ("T 4 North"), or one fact fewer: never "TERMI… 4 N…"
-      let all = b.facts(stage)
+      // N250: in the air the row says where the plane is, how high and how fast
+      let plane = heard(b, stage)
+      let all = plane == nil ? b.facts(stage) : []
       let short = all.map { f in (f.0 == "TERMINAL" ? (f.1.first?.isNumber == true && f.1.count <= 2 ? "" : "TERM") : f.0, f.0 == "TERMINAL" && f.1.first?.isNumber == true && f.1.count <= 2 ? "T" + f.1 : f.1) }
+      if let plane {
+        HStack(spacing: 10) {
+          PlaneLine(plane, now: entry.date, size: 14, weight: .heavy).foregroundStyle(.white)
+          Spacer(minLength: 0)
+        }
+      } else {
       ViewThatFits(in: .horizontal) {
         factsRow(all, b, 15); factsRow(short, b, 15); factsRow(short, b, 13)
         factsRow(Array(short.dropFirst(short.count > 2 ? 1 : 0)), b, 14)
         factsRow(Array(short.suffix(1)), b, 14)
         factsRow([], b, 14)
+      }
       }
     }
     .padding(.horizontal, 15)
@@ -3006,7 +3033,11 @@ struct FlightBoardView: View {
       HStack(spacing: 5) {
         Circle().fill(ink).frame(width: 7, height: 7)
         // N135: under the big "Landed", the line gives the belt and terminal rather than "Landed" again
+        if let p = heard(b, stage) {
+          PlaneLine(p, now: entry.date, size: 12, weight: .heavy).foregroundStyle(.white.opacity(0.92))
+        } else {
         Fit(stage == .landed && b.cancelled != true && b.isFlight ? landedLine(b) : b.statusText(stage), 12, .heavy, least: 0.7).foregroundStyle(.white.opacity(0.92))
+        }
       }
       Spacer(minLength: 2)
       BoardHotel(b: b, logoHeight: 14)
@@ -4625,6 +4656,7 @@ struct InAirLegView: View {
       }
       ProgressView(timerInterval: dep...arr, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
         .progressViewStyle(.linear).tint(onTime)
+      if !landed, let p = leg.plane?.current(now) { PlaneLine(p, now: now, size: small ? 11 : 13).foregroundStyle(.white) }
       Group {
         if landed, let l = leg.landingLine { LandingFit(l, 11, .bold) }
         else { Fit("\(leg.flightCode) · \(leg.route)", 11, .bold, least: 0.7) }

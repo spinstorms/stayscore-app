@@ -1250,6 +1250,7 @@ class FlightBoardWidgetProvider : AppWidgetProvider() {
     // a short small board keeps the flight, the plane and the countdown whole, and drops the lines there is no room for
     val heightDp = widgetHeightDp(options)
     if (small) { val d = context.resources.displayMetrics.density; val v = ((if (heightDp < 125) 6 else 11) * d).toInt(); views.setViewPadding(R.id.fb_pad, (13 * d).toInt(), v, (13 * d).toInt(), v) }
+    if (small && flight && stage == "air") com.stayodds.widgetbridge.PlaneHeard.read(b.optJSONObject("plane"), now)?.line(((widthDp - 26) / 6.4f).toInt())?.let { views.setTextViewText(R.id.fb_status, it) }
     if (small) views.setViewVisibility(R.id.fb_status, if (heightDp >= 160) View.VISIBLE else View.GONE)
     views.setTextViewText(R.id.fb_from, s(b, "fromCode") ?: "")
     views.setTextViewText(R.id.fb_to, s(b, "toCode") ?: "")
@@ -1324,7 +1325,8 @@ class FlightBoardWidgetProvider : AppWidgetProvider() {
       views.setTextViewText(R.id.fb_arr_time, s(b, "arriveTime") ?: "--:--")
       views.setTextColor(R.id.fb_arr_time, color)
       views.setTextViewText(R.id.fb_caption, when (stage) {
-        "air" -> "to $toCity"
+        // N250: with the terminal it lands at, as the row below says where the plane is
+        "air" -> "to $toCity" + (if (flight && b.optJSONObject("plane") != null) s(b, "arriveTerminal")?.let { " " + it.replace("Terminal ", "T").let { t -> if (t.first().isDigit()) "T$t" else t } } ?: "" else "")
         "landed" -> "in $toCity"
         else -> if (days >= 1) "leaves ${s(b, "departTime") ?: ""}" else if (flight) "to take-off" else "to departure"
       })
@@ -1351,7 +1353,10 @@ class FlightBoardWidgetProvider : AppWidgetProvider() {
           s(b, "hotelName")?.let { facts.add("NEXT" to it) }
         }
       }
-      val sb = android.text.SpannableStringBuilder()
+      // N250: in the air, where the plane is, how high and how fast. The landing time and the time left are above already
+      val heard = if (flight && stage == "air") com.stayodds.widgetbridge.PlaneHeard.read(b.optJSONObject("plane"), now)?.line(((widthDp - 32) / 7.4f).toInt()) else null
+      if (heard != null) facts.clear()
+      val sb = android.text.SpannableStringBuilder(heard ?: "")
       facts.forEachIndexed { i, (k, v) ->
         if (i > 0) sb.append("     ")
         val ks = sb.length
@@ -1723,7 +1728,8 @@ class NextLegWidgetProvider : AppWidgetProvider() {
     views.setTextColor(R.id.nl_dep_time, tint)
     views.setTextColor(R.id.nl_time_small, tint)
     val tag = when (stage) {
-      "air" -> if (mode == null || mode == "flight" || mode == "seaplane") "In the air" else "On the way"
+      // N250: the seat stays up here when the bottom row says where the plane is
+      "air" -> if (mode == null || mode == "flight" || mode == "seaplane") "In the air" + (if (!small && leg.optJSONObject("plane") != null) jstr(leg, "seat")?.let { " · Seat $it" } ?: "" else "") else "On the way"
       "landed" -> "Arrived"
       else -> jstr(leg, "dateLabel")
     }
@@ -1751,7 +1757,8 @@ class NextLegWidgetProvider : AppWidgetProvider() {
     views.setViewVisibility(R.id.nl_time_small, if (small && departTime != null && stage == "before") View.VISIBLE else View.GONE)
     views.setTextViewText(R.id.nl_time_small, departTime ?: "")
 
-    val facts = if (small) "" else listOfNotNull(
+    val heard = if (stage == "air") com.stayodds.widgetbridge.PlaneHeard.read(leg.optJSONObject("plane"), now) else null
+    val facts = if (small) heard?.takeIf { heightDp >= 170 }?.line(((widthDp - 28) / 6.6f).toInt()) ?: "" else heard?.line(((widthDp - 28) / 7f).toInt()) ?: listOfNotNull(
       jstr(leg, "seat")?.let { "Seat $it" },
       jstr(leg, "terminal")?.let { "T" + it.removePrefix("Terminal ").removePrefix("T") },
       jstr(leg, "duration"),

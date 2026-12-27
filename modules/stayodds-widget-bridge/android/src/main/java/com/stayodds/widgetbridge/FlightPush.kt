@@ -74,10 +74,82 @@ internal object FlightPush {
     data["baggage"]?.takeIf { it.isNotBlank() }?.let { o.put("baggage", it) }
     data["delayMinutes"]?.toIntOrNull()?.let { o.put("delayMinutes", it) }
     if (data["cancelled"] == "1") o.put("cancelled", true)
+    data["arriveTerminal"]?.takeIf { it.isNotBlank() }?.let { o.put("arriveTerminal", it) }
+    // N250: where the plane is, its height, speed and more. A plane nobody hears for a while keeps what it last said, with
+    // its time, as on the iPhone
+    data["plane"]?.takeIf { it.isNotBlank() }?.let { o.put("plane", it) }
+    o.put("pushedAt", System.currentTimeMillis())
     prefs.edit().putString("payload", o.toString()).apply()
     LiveFlightTicker.tick(context)
+    try { intoWidgets(context, o) } catch (_: Throwable) {}
     val title = data["alertTitle"]
     if (!title.isNullOrBlank()) alert(context, title, data["alertBody"] ?: "")
+  }
+
+  /**
+   * N250 (Oliver 27 Dec 2026: "obviously we want these to update in the widgets and on the watch too"): the same facts into the
+   * saved widget snapshot, so the Home Screen widgets and the Wear OS watch follow the flight with the app closed. Only this
+   * flight's own entries, and only what the push says.
+   */
+  private fun intoWidgets(context: Context, card: JSONObject) {
+    val prefs = context.getSharedPreferences("stayodds_widget_prefs", Context.MODE_PRIVATE)
+    val snap = JSONObject(prefs.getString("stayodds_widget_snapshot_v1", null) ?: return)
+    val from = card.optString("fromCode"); val to = card.optString("toCode"); val dep = card.optLong("departAtMs"); val arr = card.optLong("arriveAtMs")
+    if (from.isEmpty() || to.isEmpty() || dep == 0L) return
+    val plane = card.optString("plane").takeIf { it.isNotBlank() }?.let { JSONObject(it) }
+    // the drawings of the way so far are for the app's own map, not the watch
+    plane?.remove("trail"); plane?.remove("profile")
+    var hit = false
+    fun mine(x: JSONObject?, at: String) = x != null && x.optString("fromCode") == from && x.optString("toCode") == to && Math.abs(x.optLong(at) - dep) < 12 * 3_600_000L
+    fun text(x: JSONObject, k: String, v: String?) { if (!v.isNullOrBlank() && v != "null") x.put(k, v) }
+    fun leg(x: JSONObject?) {
+      if (x == null || !mine(x, "departureEpochMs")) return
+      hit = true
+      x.put("departureEpochMs", dep); if (arr > dep) x.put("arrivalEpochMs", arr)
+      if (card.has("delayMinutes")) x.put("delayMinutes", card.optInt("delayMinutes"))
+      text(x, "departTime", card.optString("departTime"))
+      // "17:00 +1d": the new clock where it lands, and home's clock by the same minutes, each with its day
+      val land = card.optString("arriveTime").take(5); val was = x.optString("arriveLocal")
+      val clock = Regex("^(≈?)(\\d{2}):(\\d{2})(?: ([+-]\\d+)d)?$")
+      val a = clock.find(was); val b = Regex("^(\\d{2}):(\\d{2})$").find(land)
+      if (a != null && b != null) {
+        fun mins(h: String, m: String) = h.toInt() * 60 + m.toInt()
+        // the short way round: 23:50 to 00:10 is 20 minutes later, not 23 hours 40 earlier
+        val moved = ((mins(b.groupValues[1], b.groupValues[2]) - mins(a.groupValues[2], a.groupValues[3]) + 2160) % 1440) - 720
+        fun shifted(k: String) {
+          val c = clock.find(x.optString(k)) ?: return
+          val t = mins(c.groupValues[2], c.groupValues[3]) + moved
+          val day = (c.groupValues[4].toIntOrNull() ?: 0) + Math.floorDiv(t, 1440); val v = Math.floorMod(t, 1440)
+          x.put(k, c.groupValues[1] + String.format(java.util.Locale.UK, "%02d:%02d", v / 60, v % 60) + (if (day == 0) "" else if (day > 0) " +${day}d" else " ${day}d"))
+        }
+        if (moved != 0) { shifted("arriveLocal"); shifted("arriveHome") }
+      }
+      if (plane != null) x.put("plane", plane)
+    }
+    fun board(b: JSONObject?) {
+      if (b == null || !mine(b, "departEpochMs")) return
+      hit = true
+      for ((k, v) in listOf("departTime" to card.optString("departTime").take(5), "arriveTime" to card.optString("arriveTime").take(5))) {
+        val had = b.optString(k)
+        if (!Regex("\\d{2}:\\d{2}").matches(v) || v == had) continue
+        val was = if (k == "departTime") "departWas" else "arriveWas"
+        if (had.isNotBlank() && b.optString(was).let { it.isBlank() || it == "null" }) b.put(was, had)
+        b.put(k, v)
+      }
+      b.put("departEpochMs", dep); if (arr > dep) b.put("arriveEpochMs", arr)
+      if (card.has("delayMinutes")) b.put("delayMinutes", card.optInt("delayMinutes"))
+      for (k in listOf("gate", "baggage", "arriveTerminal")) text(b, k, card.optString(k))
+      if (card.optBoolean("cancelled", false)) b.put("cancelled", true)
+      if (plane != null) b.put("plane", plane)
+    }
+    for (k in listOf("legs", "flights")) snap.optJSONArray(k)?.let { l -> for (i in 0 until l.length()) leg(l.optJSONObject(i)) }
+    board(snap.optJSONObject("flightBoard"))
+    snap.optJSONObject("flightBoardByTrip")?.let { m -> for (k in m.keys()) board(m.optJSONObject(k)) }
+    if (!hit) return
+    val json = snap.toString()
+    prefs.edit().putString("stayodds_widget_snapshot_v1", json).apply()
+    WidgetRefresh.flights(context)
+    WearSync.send(context, json)
   }
 
   private fun alert(context: Context, title: String, body: String) {

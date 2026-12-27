@@ -414,7 +414,23 @@ fun FlightBoardCard(b: Board, now: Long, home: String? = null, homeLeg: Leg? = n
                     Text(t, color = Color(flightTint(b.delayMinutes, b.cancelled)), fontSize = 18.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
                 }
             }
+            // N250: in the air, where the plane is, how high and how fast, in place of the gate it left from
+            val heard = b.heard?.takeIf { stage == Stage.AIR && b.isFlight && now - it.at < 3 * 3_600_000L }
+            if (heard != null) {
+                Gap(4.dp)
+                // with a plane beside it, so "Türkiye" is never read as where it lands
+                heard.place(now)?.let {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                        Icon(modeIcon(b.mode), Color(flightTint(b.delayMinutes, b.cancelled)), 13.dp)
+                        Spacer(Modifier.width(5.dp))
+                        Text(it, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center, modifier = Modifier.weight(1f, fill = false))
+                    }
+                }
+                val up = listOfNotNull(heard.height(now), heard.speed)
+                if (up.isNotEmpty()) Text(up.joinToString("  "), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            }
             val facts = when (stage) {
+                Stage.AIR -> if (heard != null) listOfNotNull(b.arriveTerminal?.let { t(R.string.terminal_caps) to it }, b.seat?.let { t(R.string.seat_caps) to it }) else listOfNotNull(b.terminal?.let { t(R.string.terminal_caps) to it }, (t(R.string.gate_caps) to (b.gate ?: t(R.string.tbc))), b.seat?.let { t(R.string.seat_caps) to it })
                 Stage.LANDED -> listOfNotNull(t(R.string.belt_caps) to (b.baggage ?: t(R.string.tbc)), b.arriveTerminal?.let { t(R.string.terminal_caps) to it })
                 else -> listOfNotNull(b.terminal?.let { t(R.string.terminal_caps) to it }, (t(R.string.gate_caps) to (b.gate ?: t(R.string.tbc))), b.seat?.let { t(R.string.seat_caps) to it })
             }

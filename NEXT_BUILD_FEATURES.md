@@ -1,13 +1,13 @@
 # StayOdds: every feature waiting for the next build
 
-Made by `scripts/features-list.py` on 27 Dec 2026, 03:16 UTC from `scripts/verify-next-build.py`.
+Made by `scripts/features-list.py` on 27 Dec 2026, 10:56 UTC from `scripts/verify-next-build.py`.
 ✓ = the code is in this repo (checked now). Nothing here is built until Oliver says go; run the check before any build.
 Already built? = checked against the code of the latest builds (iPhone 1.3.9 on the App Store, Android 1.3.9 (20) in closed testing, both from 17f8b2f). Items marked ✓ there are in people's hands already and must not be redone; only **new** items (and any ✗) are for the next build.
 Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.md under the same number.
 
-**247 of 247 ready**
+**248 of 248 ready**
 
-## For the next build (114)
+## For the next build (115)
 
 - **N136** ✓ code written · iPhone: Live Activity header with no flight number saved shows just the route ("KEF → LHR"), not "· KEF → LHR" (Oliver 13 Dec, BA803 home from Reykjavik)
 - **N137** ✓ code written · iPhone: Live Activity push-to-start (iOS 17.2+): the flight card appears on the Lock Screen by itself on the travel day without opening StayOdds, like Flighty. The app sends its pushToStartToken to Supabase (live-activity-push stores it per device); a scheduled run sends an ActivityKit "start" push about 12 h before departure (and a fresh one for the second half of flights over Apple's 8 h limit), then the normal update pushes take over. Oliver 13 Dec: next build, not urgent
@@ -123,6 +123,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 - **N247** ✓ code written · Android: Android: past trips from your photos offers Google Photos (Oliver 27 Dec: "pretty useless on Android"); test on the Pixel that the place comes with it
 - **N248** ✓ code written · Both: 1,000 more hotel photos built into the app: a hotel shows its own photo at once and with no internet (Oliver 27 Dec)
 - **N249** ✓ code written · iPhone + Android: Same number of days on the trip, the flight, the widgets, the Lock Screen and Siri; the widget you build yourself never ends in three dots, on both phones (Oliver 27 Dec: "the flight says 19 days and the trip says 20 days")
+- **N250** ✓ code written · iPhone + Android: Where the plane is, its height, speed and miles to go on the Lock Screen, Dynamic Island, notification, widgets and watches, by the pushes that get through a plane's free messaging Wi-Fi (Oliver 27 Dec: "squeeze as much information as you can into the free messaging Wi-Fi")
 
 ## Every item, with what is already built
 
@@ -375,6 +376,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N247 | Android: past trips from your photos offers Google Photos (Oliver 27 Dec: "pretty useless on Android"); test on the Pixel that the place comes with it | Android | ✓ | **new for Android** |
 | N248 | 1,000 more hotel photos built into the app: a hotel shows its own photo at once and with no internet (Oliver 27 Dec) | Both | ✓ | **new** |
 | N249 | Same number of days on the trip, the flight, the widgets, the Lock Screen and Siri; the widget you build yourself never ends in three dots, on both phones (Oliver 27 Dec: "the flight says 19 days and the trip says 20 days") | iPhone + Android | ✓ | **new** |
+| N250 | Where the plane is, its height, speed and miles to go on the Lock Screen, Dynamic Island, notification, widgets and watches, by the pushes that get through a plane's free messaging Wi-Fi (Oliver 27 Dec: "squeeze as much information as you can into the free messaging Wi-Fi") | iPhone + Android | ✓ | **new** |
 
 ## Already on phones by update (switch fully on with the build where noted)
 

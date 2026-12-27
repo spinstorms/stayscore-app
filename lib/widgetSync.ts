@@ -302,6 +302,8 @@ export interface WidgetFlightSnapshot {
   airlineLogoKey?: string;
   aircraftLogoKey?: string;
   aircraft?: string;
+  /** N250: where the plane was last heard, its height and speed, while it is up */
+  plane?: ReturnType<typeof import('./planePosition').heardForWidgets>;
 }
 
 export interface StayOddsWidgetSnapshot {
@@ -430,6 +432,10 @@ function toLegSnapshot(id: string, leg: RawLeg, fallbackRoute: string, homeZone?
     departTime: (lt && (lt as { delayMin?: number }).delayMin && lt.departLocal ? lt.departLocal.split(' ')[0] : leg.departTime) || undefined,
     // N170: how late the phone already made these times, so a delay entered on the Watch isn't added twice
     delayMinutes: (lt as { delayMin?: number } | null)?.delayMin || undefined,
+    plane: (() => {
+      const up = lt?.depart && lt.arrive && lt.depart.getTime() < Date.now() && lt.arrive.getTime() > Date.now();
+      return up && (leg.mode || 'flight') === 'flight' ? (require('./planePosition') as typeof import('./planePosition')).heardForWidgets(leg.carrier) : undefined;
+    })(),
     dateLabel: legDateLabel(leg.date),
     seat: leg.seat || undefined,
     terminal: leg.terminal || undefined,
@@ -511,6 +517,8 @@ export interface LiveActivityPayload {
   nights?: number;
   seat?: string;
   terminal?: string;
+  /** N250: the plane's place, height, speed and more, as JSON text */
+  plane?: string;
   gate?: string;
   /** 1.3: how you get to the hotel ('none' = a plain check-in card with the hotel photo) */
   arrival?: 'flight' | 'drive' | 'none';
@@ -2054,6 +2062,8 @@ export async function startAndroidLiveFlightNotification(payload: {
   flightDate?: string;
   schedDepartAtMs?: number;
   schedArriveAtMs?: number;
+  /** N250: the plane's place, height, speed and more, as JSON text */
+  plane?: string;
 }): Promise<boolean> {
   if (Platform.OS !== 'android') return false;
   try {

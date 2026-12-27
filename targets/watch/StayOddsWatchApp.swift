@@ -1086,6 +1086,16 @@ struct WatchFlightPath: View {
             Text("Lands in").font(.system(size: 11, weight: .bold)).foregroundStyle(.white.opacity(0.92)).shadow(color: .black.opacity(0.7), radius: 2)
             WatchCountdown(to: a, now: now).font(.system(size: 14, weight: .black, design: .rounded)).foregroundStyle(pathTint).monospacedDigit()
           }
+          // N250: where the plane is, how high and how fast (two short lines on a small screen)
+          if (dep ?? .distantFuture) <= now, let p = flight.plane?.current(now) {
+            VStack(alignment: .leading, spacing: 1) {
+              if let w = p.place(now) { Text(w).font(.system(size: 13, weight: .heavy)).foregroundStyle(.white).lineLimit(2).minimumScaleFactor(0.8) }
+              let up = [p.height, p.speed].compactMap { $0 }.joined(separator: " · ")
+              if !up.isEmpty { Text(up).font(.system(size: 12, weight: .bold)).monospacedDigit().foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.8) }
+              if !p.old(now), let g = p.toGo { Text(g).font(.system(size: 11, weight: .bold)).monospacedDigit().foregroundStyle(.white.opacity(0.85)).lineLimit(1) }
+            }
+            .shadow(color: .black.opacity(0.7), radius: 2)
+          }
         }
         if let departing = flight.departingLine {
           Text(departing).font(.system(size: 10, weight: .bold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.8)
