@@ -88,7 +88,8 @@ export default function CompareMap({ hotels, places, lines, fit, isDark, coverTo
   const plates = useMemo<LogoPinItem[]>(
     () => [
       ...hotels.map((h) => ({ id: h.id, brand: h.brand ?? null, name: h.name, pct: h.pct ?? null, showName: !h.brand, compact: still, lift: lift[h.id] || undefined })),
-      ...places.flatMap((p): LogoPinItem[] => (p.dot ? [{ id: `dot:${p.icon}`, name: '', dot: { icon: p.icon ?? 'location', bg: p.bg } }] : IOS ? [] : [{ id: `pill:${p.id}:${p.name}`, name: '', pill: { text: p.name, bg: p.bg } }])),
+      // one picture per kind of place: two sights share the camera
+      ...places.flatMap((p, i): LogoPinItem[] => (p.dot && places.findIndex((q) => q.dot && q.icon === p.icon) < i ? [] : p.dot ? [{ id: `dot:${p.icon}`, name: '', dot: { icon: p.icon ?? 'location', bg: p.bg } }] : IOS ? [] : [{ id: `pill:${p.id}:${p.name}`, name: '', pill: { text: p.name, bg: p.bg } }])),
     ],
     [hotels, places, still, lift],
   );

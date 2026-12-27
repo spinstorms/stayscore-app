@@ -930,3 +930,4 @@ Hotel pages: the look at the entrance (Look Around, Street View) is now the firs
 2026-12-27T03:26:00Z Live plane data: figures read the right way round in Arabic and Farsi (Oliver)
 2026-12-27T03:30:17Z The Map is always the full map, with no Watch button on it (Oliver)
 2026-12-27T03:47:22Z Comparison map: nearby places back on every screen, a clear Show on map button, never flies to the wrong place (Oliver)
+2026-12-27T03:48:53Z Comparison map: each kind of nearby place drawn once (Oliver)
