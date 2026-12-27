@@ -140,7 +140,7 @@ export function FlightHistorySheet({ visible, uri, move, flown, onClose, onAdded
       <SafeAreaView edges={['right', 'left']} mode="padding" style={{ flex: 1, backgroundColor: p.BG }}>
         <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 20 + (Platform.OS === 'android' ? insets.top : 0), paddingBottom: 40 + insets.bottom, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
           <View style={s.rowBetween}>
-            <Text style={[s.title, { fontSize: 24, flexShrink: 1 }]}>{move ? t('Move your Passport') : t('Bring your flights with you')}</Text>
+            <Text style={[s.title, { fontSize: 24, flexShrink: 1 }]}>{move ? t('Copy your Passport') : t('Bring your flights with you')}</Text>
             <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={t('Close')} hitSlop={10} style={s.back}>
               <Ionicons name="close" size={22} color={p.INK} />
             </Pressable>

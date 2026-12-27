@@ -1,4 +1,4 @@
-import { hotelsInVideo } from '../components/video/VideoHotels';
+import { hotelsInVideo } from './videoMatch';
 import { youtubeId } from '../components/video/youtube';
 import type { Hotel, VideoItem } from './types';
 

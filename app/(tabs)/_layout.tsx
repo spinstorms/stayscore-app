@@ -4,7 +4,7 @@ import { Ionicons } from '../../lib/SystemIcon';
 import { Tabs } from 'expo-router';
 import { FloatingTabBar } from '../../components/FloatingTabBar';
 import { NativeTabs } from 'expo-router/native-tabs';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { requireOptionalNativeModule } from 'expo-modules-core';
 import { BlurTargetView } from 'expo-blur';
 import { setStatusBarStyle } from 'expo-status-bar';
@@ -34,6 +34,11 @@ const TABS: { name: string; label: string; ion: IonName; ionOn: IonName; md: MdN
   { name: '(deals)', label: 'Deals', ion: 'pricetag-outline', ionOn: 'pricetag', md: 'sell', wideOnly: true },
   { name: '(holidays)', label: 'Holidays', ion: 'gift-outline', ionOn: 'gift', md: 'redeem', wideOnly: true },
 ];
+
+// Android makes a tab only when it is first tapped, so all of Explore was built while the person waited (Oliver's Pixel,
+// 27 Dec 2026: "when I move between different tabs, like to explore, it takes a few seconds"). Now each tab is made
+// quietly, one at a time, once Home is up; components/LazyTab.tsx then builds the slow ones when the phone is idle.
+const WARM_ORDER = ['(explore)', '(insights)', '(trips)', '(compare)', '(watch)', '(map)', '(deals)', '(holidays)'];
 
 // Real frosted blur behind the unfolded rail needs the ExpoBlur native module (1.5.9 builds on). Older builds that get
 // this code over the air don't have it, so they keep the see-through rail without blur.
@@ -68,6 +73,19 @@ export default function TabsLayout() {
   useDuoRailAtLaunch();
   const { isSplitScreen } = useAdaptiveLayout();
   const { colors } = useThemeColors();
+
+  const [warm, setWarm] = useState(0);
+  useEffect(() => {
+    if (IOS || warm >= WARM_ORDER.length) return undefined;
+    let idle: number | undefined;
+    const timer = setTimeout(() => {
+      idle = requestIdleCallback(() => startTransition(() => setWarm((n) => n + 1)), { timeout: 3000 });
+    }, warm ? 700 : 1500);
+    return () => {
+      clearTimeout(timer);
+      if (idle !== undefined) cancelIdleCallback(idle);
+    };
+  }, [warm]);
 
   const labelled = useMemo(() => TABS.map((t) => ({ ...t, label: tr(t.label) })), []);
 
@@ -182,6 +200,7 @@ export default function TabsLayout() {
           name={t.name}
           options={{
             title: tr(t.label),
+            lazy: !WARM_ORDER.slice(0, warm).includes(t.name),
             ...(t.wideOnly && !isSplitScreen ? { tabBarButton: () => null, tabBarItemStyle: { display: 'none' as const } } : null),
             tabBarIcon: ({ color }) => <MaterialIcons name={t.md} size={24} color={color as string} />,
           }}

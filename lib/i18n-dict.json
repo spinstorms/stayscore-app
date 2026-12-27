@@ -63139,5 +63139,18 @@
   "fa": "خروج از تمام‌صفحه",
   "zh-Hans": "退出全屏",
   "ko": "전체 화면 종료"
+ },
+ "Copy your Passport": {
+  "es": "Copiar tu Pasaporte",
+  "pt-BR": "Copiar seu Passaporte",
+  "fr": "Copier votre Passeport",
+  "de": "Deinen Pass kopieren",
+  "it": "Copia il tuo Passaporto",
+  "ar": "انسخ جواز سفرك",
+  "ja": "パスポートをコピー",
+  "id": "Salin Paspor Anda",
+  "fa": "کپی کردن گذرنامه‌تان",
+  "zh-Hans": "复制你的护照",
+  "ko": "여권 복사"
  }
 }

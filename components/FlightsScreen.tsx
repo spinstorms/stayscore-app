@@ -2687,12 +2687,12 @@ export default function FlightsScreen({ openHotels, openCarrier, openDate, openT
 
   // the Passport on another phone: iCloud does it between Apple devices, this does it between any two (Oliver 26 Dec)
   const moveBar = (
-    <PressableBounce scaleTo={0.97} onPress={() => { lightImpact(); setMoving(true); setHistory(true); }} accessibilityRole="button" accessibilityLabel={t('Move your Passport')} style={({ pressed }) => [s.addBar, { marginTop: 4, borderBottomWidth: 0 }, pressed && { opacity: 0.8 }]}>
+    <PressableBounce scaleTo={0.97} onPress={() => { lightImpact(); setMoving(true); setHistory(true); }} accessibilityRole="button" accessibilityLabel={t('Copy your Passport')} style={({ pressed }) => [s.addBar, { marginTop: 4, borderBottomWidth: 0 }, pressed && { opacity: 0.8 }]}>
       <View style={[s.addPlus, { backgroundColor: '#0F766E' }]}>
         <Ionicons name="phone-portrait-outline" size={18} color="#FFFFFF" />
       </View>
       <View style={{ flex: 1 }}>
-        <Text style={[s.addTitle, { color: p.INK }]}>{t('Move your Passport')}</Text>
+        <Text style={[s.addTitle, { color: p.INK }]}>{t('Copy your Passport')}</Text>
         <Text style={s.small} numberOfLines={2}>{t('To another phone, iPhone or Android')}</Text>
       </View>
       <Ionicons name="chevron-forward" size={18} color={p.SUB} />

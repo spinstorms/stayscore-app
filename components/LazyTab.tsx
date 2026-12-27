@@ -1,6 +1,6 @@
 import { useFocusEffect } from 'expo-router';
 import React, { startTransition, useCallback, useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { useThemeColors } from '../lib/theme';
 
 /**
@@ -13,8 +13,10 @@ import { useThemeColors } from '../lib/theme';
  *
  * `readyAfter` (Explore, 24 Dec 2026): build the tab in the background this long after the app opened, once the phone
  * is idle, so the first tap on it shows the finished page. React does it in small slices, so Home keeps moving.
+ * On Android the time counts from when the tab itself is made (app/(tabs)/_layout.tsx, one tab after another).
  */
-export function lazyTab<P extends object>(Screen: React.ComponentType<P>, Placeholder?: React.ComponentType, readyAfter?: number) {
+export function lazyTab<P extends object>(Screen: React.ComponentType<P>, Placeholder?: React.ComponentType, readyAfterIos?: number, readyAfterAndroid?: number) {
+  const readyAfter = Platform.OS === 'android' ? readyAfterAndroid : readyAfterIos;
   function LazyTabScreen(props: P) {
     const [opened, setOpened] = useState(false);
     const { colors } = useThemeColors();

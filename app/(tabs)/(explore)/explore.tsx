@@ -9,7 +9,7 @@ import { Ionicons } from '../../../lib/SystemIcon';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { Image } from '../../../components/SafeImage';
-import { ActivityIndicator, FlatList, Keyboard, Pressable, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, FlatList, Keyboard, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Text, TextInput } from '../../../lib/TText';
 import { useSafeAreaInsets } from '../../../lib/safeArea';
 import { ExploreCardGallery } from '../../../components/ExploreCardGallery';
@@ -120,7 +120,7 @@ function ExplorePlaceholder() {
       if (i < hotels.length) timer = setTimeout(step, 24);
       else exploreOrder(hotels);
     };
-    timer = setTimeout(step, 1200);
+    timer = setTimeout(step, Platform.OS === 'android' ? 100 : 1200);
     return () => clearTimeout(timer);
   }, [hotels]);
   const card = isDark ? dkTone('#1F1B18') : '#FFFFFF';
@@ -2445,4 +2445,4 @@ const styles = StyleSheet.create({
   taChipText: { fontSize: 11, fontFamily: Fonts.sansBold, fontWeight: '700' },
 });
 
-export default lazyTab(withRailShortcuts(StayOddsHomeScreen), ExplorePlaceholder, 3500);
+export default lazyTab(withRailShortcuts(StayOddsHomeScreen), ExplorePlaceholder, 3500, 1800);

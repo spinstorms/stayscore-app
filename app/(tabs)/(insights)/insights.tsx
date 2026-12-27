@@ -250,6 +250,32 @@ export function InsightsScreen() {
       contentInsetAdjustmentBehavior="never"
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={Colors.accent} />}
     >
+      {/* the three tabs come first, so Prices and Weather are the first things you see (Oliver, 27 Dec 2026) */}
+      {d.year ? (
+        <View style={{ flexDirection: 'row', gap: 10, width: '100%' }} accessibilityRole="tablist">
+          {([
+            ['guests', t('Guest scores'), d.favourites[0]?.id],
+            ['prices', t('Prices'), d.year.ny[0]?.id],
+            ['weather', t('Weather'), d.year.sun[0]?.id],
+          ] as const).map(([k, title, photo]) => (
+            <PressableBounce
+              key={k}
+              scaleTo={0.96}
+              wrapStyle={{ flex: 1 }}
+              onPress={() => { lightImpact(); setTab(k); }}
+              accessibilityRole="tab"
+              accessibilityLabel={title}
+              accessibilityState={{ selected: show === k }}
+              style={{ height: twoCol ? 104 : 82, borderRadius: 20, overflow: 'hidden', backgroundColor: '#2A231E', justifyContent: 'flex-end', borderWidth: 4, borderColor: show === k ? '#E8501A' : 'transparent' }}
+            >
+              {photo ? <Image source={photoFor(photo)} style={[StyleSheet.absoluteFill, { opacity: show === k ? 1 : 0.75 }]} contentFit="cover" cachePolicy="memory-disk" /> : null}
+              <SmoothShade stops={[[0.0, 0.0], [0.25, 0.05], [0.5, 0.3], [0.75, 0.62], [1.0, 0.85]]} />
+              <Text style={{ color: '#FFFFFF', fontSize: twoCol ? 20 : 16.5, fontWeight: '900', paddingHorizontal: 10, paddingBottom: 8 }} numberOfLines={2} maxFontSizeMultiplier={1.3}>{title}</Text>
+            </PressableBounce>
+          ))}
+        </View>
+      ) : null}
+
       <View
         style={{
           width: '100%',
@@ -305,30 +331,6 @@ export function InsightsScreen() {
         ) : null}
       </View>
 
-      {d.year ? (
-        <View style={{ flexDirection: 'row', gap: 10, width: '100%' }} accessibilityRole="tablist">
-          {([
-            ['guests', t('Guest scores'), d.favourites[0]?.id],
-            ['prices', t('Prices'), d.year.ny[0]?.id],
-            ['weather', t('Weather'), d.year.sun[0]?.id],
-          ] as const).map(([k, title, photo]) => (
-            <PressableBounce
-              key={k}
-              scaleTo={0.96}
-              wrapStyle={{ flex: 1 }}
-              onPress={() => { lightImpact(); setTab(k); }}
-              accessibilityRole="tab"
-              accessibilityLabel={title}
-              accessibilityState={{ selected: show === k }}
-              style={{ height: twoCol ? 104 : 82, borderRadius: 20, overflow: 'hidden', backgroundColor: '#2A231E', justifyContent: 'flex-end', borderWidth: 4, borderColor: show === k ? '#E8501A' : 'transparent' }}
-            >
-              {photo ? <Image source={photoFor(photo)} style={[StyleSheet.absoluteFill, { opacity: show === k ? 1 : 0.75 }]} contentFit="cover" cachePolicy="memory-disk" /> : null}
-              <SmoothShade stops={[[0.0, 0.0], [0.25, 0.05], [0.5, 0.3], [0.75, 0.62], [1.0, 0.85]]} />
-              <Text style={{ color: '#FFFFFF', fontSize: twoCol ? 20 : 16.5, fontWeight: '900', paddingHorizontal: 10, paddingBottom: 8 }} numberOfLines={2} maxFontSizeMultiplier={1.3}>{title}</Text>
-            </PressableBounce>
-          ))}
-        </View>
-      ) : null}
 
       {/* the two price pages (Oliver, 25 Dec 2026), each on a real photo */}
       {show === 'prices' || !d.year ? <View style={{ flexDirection: 'row', gap: 10, width: '100%' }}>
@@ -993,7 +995,7 @@ function GuardedInsightsScreen() {
   );
 }
 
-export default lazyTab(withRailShortcuts(GuardedInsightsScreen));
+export default lazyTab(withRailShortcuts(GuardedInsightsScreen), undefined, undefined, 3500);
 
 
 // ---- Brand and hotel-group tabs (same data as stayodds.com/insights/brands/) ------------------------------------------

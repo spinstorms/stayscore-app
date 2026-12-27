@@ -3,7 +3,8 @@ import React, { useMemo, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../../../lib/TText';
 import { InlineVideo } from '../../../components/video/InlineVideo';
-import { hotelsInVideo, VideoHotels } from '../../../components/video/VideoHotels';
+import { VideoHotels } from '../../../components/video/VideoHotels';
+import { hotelsInVideo } from '../../../lib/videoMatch';
 import { computeStayOdds } from '../../../lib/scoring';
 import { useRouter } from 'expo-router';
 import { openExternalUrl } from '../../../lib/api';
@@ -232,4 +233,4 @@ const s = StyleSheet.create({
   ep: { borderWidth: 1, borderRadius: 18, overflow: 'hidden' },
 });
 
-export default lazyTab(WatchScreen);
+export default lazyTab(WatchScreen, undefined, undefined, 3500);

@@ -1,13 +1,13 @@
 import { router, useFocusEffect } from 'expo-router';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { ImageSource } from 'expo-image';
 import { airportCountry } from '../lib/airports';
-import { sharpHotelPhoto } from '../lib/bundledMedia';
 import { sharpPhotoUri } from '../lib/collections';
 import { calendarDaysUntil } from '../lib/countdown';
 import { countryPhoto, countryPhotoOnline } from '../lib/countryPhotos';
 import { lightImpact } from '../lib/haptics';
+import { HOME_HOTEL_PHOTOS, HOME_TINY } from '../lib/homePhotos';
 import { legTimes, useHomeTimeZone } from '../lib/homeTime';
 import { t } from '../lib/i18n';
 import { airportTown } from '../lib/legSlots';
@@ -33,7 +33,8 @@ const GLOBE = require('../assets/images/home-flights.webp') as number;
 const GAP = 12;
 // a new pair of photos each time the app opens (Oliver, 27 Dec 2026: "it'd be nice if these images rotated"). Every one
 // is 1,900 px or wider: Soneva Jani's small copy was soft on the open Duo
-const HOTEL_PHOTOS = ['soneva-jani', 'joali-maldives', 'sofitel-legend-old-cataract-aswan', 'le-meridien-maldives', 'belmond-caruso-amalfi', 'six-senses-yao-noi', 'st-regis-maldives', 'argos-in-cappadocia', 'velaa-private-island', 'hotel-suite-villa-maria-tenerife', 'soneva-fushi', 'capella-hanoi'];
+// All of them are packed in the app (Oliver, 27 Dec 2026: "why not just package them in")
+const HOTEL_PHOTOS = Object.keys(HOME_HOTEL_PHOTOS);
 const TRIP_PHOTOS = ['italy', 'greece', 'japan', 'thailand', 'morocco', 'switzerland', 'iceland', 'portugal'] as const;
 const TURN = Math.floor(Math.random() * HOTEL_PHOTOS.length * TRIP_PHOTOS.length);
 const NO_TRIP = { id: '', name: '', hotelIds: [] } as unknown as TripCollection;
@@ -41,7 +42,17 @@ const DAY = 24 * 3600000;
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /** One big photo with its name, filling the room it is given. */
-function Choice({ title, sub, photo, placeholder, onPress, onError, big, top, badge }: { title: string; sub: string; photo: Photo; placeholder?: Photo; onPress: () => void; onError?: () => void; big?: boolean; /** a small plane and word above the title */ top?: string; badge?: string }) {
+function Choice({ title, sub, photo, tiny, backup, onPress, onError, big, top, badge }: { title: string; sub: string; photo: Photo; /** a very small copy inside the code itself, shown until the photo is there */ tiny?: string; /** the same photo online, if the phone cannot read its own copy */ backup?: Photo; onPress: () => void; onError?: () => void; big?: boolean; /** a small plane and word above the title */ top?: string; badge?: string }) {
+  // a photo that fails, or has not come after 2.5 seconds, is asked for again, then taken from the web (Oliver's Pixel,
+  // 27 Dec 2026: Flights and Trips stayed plain blue)
+  const [turn, setTurn] = useState(0);
+  const [there, setThere] = useState(false);
+  const again = () => setTurn((n) => (n < 2 ? n + 1 : n));
+  useEffect(() => {
+    if (there || turn >= 2) return undefined;
+    const timer = setTimeout(again, 2500);
+    return () => clearTimeout(timer);
+  }, [there, turn]);
   return (
     <PressableBounce
       scaleTo={0.98}
@@ -54,7 +65,20 @@ function Choice({ title, sub, photo, placeholder, onPress, onError, big, top, ba
       accessibilityRole="button"
       accessibilityLabel={[top, title, sub, badge].filter(Boolean).join('. ')}
     >
-      <Image source={photo} placeholder={placeholder} placeholderContentFit="cover" style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" onError={onError} />
+      <Image
+        key={turn}
+        source={turn === 2 && backup ? backup : photo}
+        placeholder={tiny ? { uri: tiny } : undefined}
+        placeholderContentFit="cover"
+        style={StyleSheet.absoluteFill}
+        contentFit="cover"
+        cachePolicy="memory-disk"
+        onLoad={() => setThere(true)}
+        onError={() => {
+          onError?.();
+          again();
+        }}
+      />
       {/* a flight has three lines of words, so the shade starts higher */}
       <SmoothShade stops={top ? [[0, 0], [0.12, 0], [0.5, 0.62], [1, 0.95]] : [[0, 0], [0.3, 0], [1, 0.95]]} />
       {badge ? (
@@ -122,6 +146,8 @@ function NextFlightChoice({ f }: { f: NextFlight }) {
       top={t('Next flight')}
       badge={when}
       photo={(own as Photo) ?? GLOBE}
+      tiny={HOME_TINY.globe}
+      backup={iso ? countryPhotoOnline(iso) : undefined}
       onError={() => setNoFile(true)}
       onPress={() => router.push('/flights' as never)}
     />
@@ -143,8 +169,7 @@ export function SimpleHome({ hotels, trips, width, height, dark }: { hotels: Hot
   const soon = next && next.at - Date.now() < DAY ? next : null;
   const flightTrip = soon ? (trips.find((x) => x.id === soon.tripId) ?? NO_TRIP) : undefined;
   const face = HOTEL_PHOTOS[TURN % HOTEL_PHOTOS.length];
-  const villa = useMemo(() => hotels.find((h) => h.id === face), [hotels, face]);
-  const villaPhoto = sharpHotelPhoto(face, villa?.thumbnail, sharpPhotoUri(face));
+  const villaOnline = sharpPhotoUri(face);
   // never the country of your next flight twice
   const place = TRIP_PHOTOS[Math.floor(TURN / HOTEL_PHOTOS.length) % TRIP_PHOTOS.length];
   const count = hotels.length >= 1000 ? `${(Math.floor(hotels.length / 1000) * 1000).toLocaleString('en-GB')}+` : '4,000+';
@@ -155,10 +180,13 @@ export function SimpleHome({ hotels, trips, width, height, dark }: { hotels: Hot
   const room = Math.max(beside ? 300 : wide ? 420 : 3 * 118 + 2 * GAP, height - 62);
 
   const hotelsCard = (big?: boolean) => (
-    <Choice key="h" big={big} title={t('Hotels')} sub={t('{count} hotels scored, so you know before you book').replace('{count}', count)} photo={villaPhoto.source} placeholder={villaPhoto.placeholder} onPress={visitFullHome} />
+    <Choice key="h" big={big} title={t('Hotels')} sub={t('{count} hotels scored, so you know before you book').replace('{count}', count)} photo={HOME_HOTEL_PHOTOS[face]} tiny={HOME_TINY[face]} backup={villaOnline ? { uri: villaOnline } : undefined} onPress={visitFullHome} />
   );
-  const tripsCard = <Choice key="t" title={t('Trips')} sub={t('Hotels and flights in one place')} photo={REGIONAL_PHOTO_ASSETS[next && isoForCountry(place) === airportCountry((next.leg.toCode || '').toUpperCase()) ? (place === 'italy' ? 'greece' : 'italy') : place]} onPress={() => router.push('/my-trips' as never)} />;
-  const flightsCard = next ? <NextFlightChoice key="f" f={next} /> : <Choice key="f" title={t('Flights')} sub={t('Gate, delays and landing time')} photo={GLOBE} onPress={() => router.push('/flights' as never)} />;
+  const other = !!next && isoForCountry(place) === airportCountry((next.leg.toCode || '').toUpperCase());
+  const tripPlace = other ? (place === 'italy' ? 'greece' : 'italy') : place;
+  const tripIso = isoForCountry(tripPlace);
+  const tripsCard = <Choice key="t" title={t('Trips')} sub={t('Hotels and flights in one place')} photo={REGIONAL_PHOTO_ASSETS[tripPlace]} tiny={HOME_TINY[tripPlace]} backup={tripIso ? countryPhotoOnline(tripIso) : undefined} onPress={() => router.push('/my-trips' as never)} />;
+  const flightsCard = next ? <NextFlightChoice key="f" f={next} /> : <Choice key="f" title={t('Flights')} sub={t('Gate, delays and landing time')} photo={GLOBE} tiny={HOME_TINY.globe} backup={countryPhotoOnline('globe')} onPress={() => router.push('/flights' as never)} />;
   const today = soon && flightTrip ? <FlightIslandCard hotels={hotels} trip={flightTrip} next={soon} onOpen={() => router.push('/flights' as never)} fill={beside} hideRing={!wide} marginBottom={0} /> : null;
 
   let cards: React.ReactNode;
