@@ -139,14 +139,45 @@ export interface MapPicture { uri: string; width: number; height: number; /** wh
 
 /** the lived-in world (56 south to 84 north), about half as tall as it is wide */
 export const WORLD_RATIO = (upWorld(84) - upWorld(-56)) / 360;
-export function worldPicture(rings: Ring[], visited: string[], width: number, land: RGBA, been: RGBA): MapPicture {
+/** a part of the world map, as shares of it: its left and top edge, and its width (the height follows, same shape) */
+export type WorldWindow = { x: number; y: number; s: number };
+export const WHOLE: WorldWindow = { x: 0, y: 0, s: 1 };
+const TOP = upWorld(84), TALL = TOP - upWorld(-56);
+export function worldPicture(rings: Ring[], visited: string[], width: number, land: RGBA, been: RGBA, win: WorldWindow = WHOLE): MapPicture {
   const on = new Set(visited);
   const w = Math.round(width), h = Math.round(width * WORLD_RATIO);
-  const v: View = { k: (w * 2) / 360, x0: -180, y0: upWorld(84), up: upWorld, W: w * 2, H: h * 2 };
+  const v: View = { k: (w * 2) / 360 / win.s, x0: -180 + win.x * 360, y0: TOP - win.y * TALL, up: upWorld, W: w * 2, H: h * 2 };
   const px = new Uint8Array(v.W * v.H);
   for (const r of rings) if (r.iso !== 'AQ' && !on.has(r.iso)) fillRing(px, v, r, 1);
   for (const r of rings) if (on.has(r.iso)) fillRing(px, v, r, 2);
   return { uri: finish(px, v.W, v.H, land, been), width: w, height: h, at: (p) => { const q = project(v, p.lat, p.lng); return { x: q.x / v.W, y: q.y / v.H }; } };
+}
+/** the place under a finger on that map (0 to 1 across and down) */
+export function placeAt(win: WorldWindow, x: number, y: number): Point {
+  const m = TOP - (win.y + y * win.s) * TALL;
+  return { lat: (Math.atan(Math.exp((m * R) / 1.25)) - Math.PI / 4) / 0.4 / R, lng: -180 + (win.x + x * win.s) * 360 };
+}
+/** the part of the world to show for one country, with the places you have been to in it */
+export function countryWindow(rings: Ring[], iso: string, points: Point[]): WorldWindow {
+  const use = mainRings(rings, iso, points);
+  const lng = [...use.flatMap((r) => [r.x0, r.x1]), ...points.map((p) => p.lng)];
+  const lat = [...use.flatMap((r) => [r.y0, r.y1]), ...points.map((p) => p.lat)].map((v) => Math.max(-56, Math.min(84, v)));
+  if (!lng.length) return WHOLE;
+  const x0 = (Math.min(...lng) + 180) / 360, x1 = (Math.max(...lng) + 180) / 360;
+  const y0 = (TOP - upWorld(Math.max(...lat))) / TALL, y1 = (TOP - upWorld(Math.min(...lat))) / TALL;
+  // a little of the neighbours around it, and never so close that a small island is a blob
+  const s = Math.max(0.035, Math.min(1, Math.max(x1 - x0, y1 - y0) * 1.45));
+  const keep = (v: number) => Math.max(0, Math.min(1 - s, v));
+  return { x: keep((x0 + x1) / 2 - s / 2), y: keep((y0 + y1) / 2 - s / 2), s };
+}
+
+/** the land behind a short flight, with its real coasts: `at` is where the left top corner is and how many points a degree
+ * takes; `up` says how high a latitude sits, in the same degrees */
+export function coastPicture(rings: Ring[], at: { left: number; top: number; k: number }, width: number, height: number, up: (lat: number) => number, land: RGBA, lit: string[], bright: RGBA): string {
+  const v: View = { k: at.k * 2, x0: at.left, y0: at.top, up, W: Math.round(width) * 2, H: Math.round(height) * 2 };
+  const px = new Uint8Array(v.W * v.H);
+  for (const r of rings) fillRing(px, v, r, lit.includes(r.iso) ? 2 : 1);
+  return finish(px, v.W, v.H, land, bright);
 }
 
 /** the parts of a country worth drawing: its largest piece and what lies near it (France without Guiana, Spain without the

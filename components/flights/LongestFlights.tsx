@@ -2,7 +2,10 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Animated, Easing, Image as RNImage, Platform, Pressable, ScrollView, Text as RawText, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSafeAreaInsets } from '../../lib/safeArea';
-import { airportByCode } from '../../lib/airports';
+import { airportByCode, airportCountry } from '../../lib/airports';
+import { decodeRings } from '../../lib/countryAt';
+import { COUNTRY_SHAPES } from '../../lib/countryShapes';
+import { coastPicture } from '../../lib/mapPicture';
 import { airportTown } from '../../lib/legSlots';
 import { flightLengths, hoursText, routeWindow, type LengthRow } from '../../lib/flightLengths';
 import { flightRoute } from '../../lib/flightPath';
@@ -16,6 +19,7 @@ import { Modal } from '../SheetModal';
 
 const MONO = Platform.select({ ios: 'Menlo', default: 'monospace' });
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+let ringMemo: ReturnType<typeof decodeRings> | null = null;
 const DOTS = require('../../assets/flights/dot-map.png');
 
 /** the time on flip tiles, like the departure board above it: the numbers roll and settle one after the other */
@@ -47,21 +51,33 @@ function FlipTime({ text, size = 44 }: { text: string; size?: number }) {
 }
 
 /** the real route over a dotted world; the plane flies it, waits, and flies it again */
-function RouteMap({ from, to, width, height }: { from: string; to: string; width: number; height: number }) {
+function RouteMap({ from, to, width, height, ms = 5200, closest }: { from: string; to: string; width: number; height: number; /** how long the plane takes */ ms?: number; closest?: number }) {
   const still = useReduceMotion();
   const [go] = useState(() => new Animated.Value(0));
   const a = airportByCode(from);
   const b = airportByCode(to);
-  const w = useMemo(() => (a && b && width ? routeWindow(flightRoute(a, b), width, height) : null), [a, b, width, height]);
+  const { w, coast } = useMemo(() => {
+    if (!a || !b || !width) return { w: null, coast: null };
+    const route = flightRoute(a, b);
+    const w = routeWindow(route, width, height, 38, closest);
+    if (width / w.k > 110 || w.left < -180 || w.left + width / w.k > 180) return { w, coast: null };
+    // a short hop: seen this close the dots are only blobs, so the real coasts are drawn, in their real proportions
+    const squash = Math.cos((((a.lat + b.lat) / 2) * Math.PI) / 180);
+    const up = (lat: number) => lat / squash;
+    const near = routeWindow(route.map((q) => ({ lat: up(q.lat), lng: q.lng })), width, height, 38, 22);
+    const sharp = 1.5;
+    const uri = coastPicture((ringMemo ??= decodeRings(COUNTRY_SHAPES)), { ...near, k: near.k * sharp }, width * sharp, height * sharp, up, [157, 180, 255, 66], [airportCountry(from), airportCountry(to)].filter((c): c is string => !!c), [157, 180, 255, 140]);
+    return { w: near, coast: uri };
+  }, [a, b, from, to, width, height, closest]);
   useEffect(() => {
     if (still) {
       go.setValue(1);
       return;
     }
-    const run = Animated.loop(Animated.sequence([Animated.timing(go, { toValue: 1, duration: 5200, easing: Easing.inOut(Easing.quad), useNativeDriver: true }), Animated.delay(2600), Animated.timing(go, { toValue: 0, duration: 0, useNativeDriver: true })]));
+    const run = Animated.loop(Animated.sequence([Animated.timing(go, { toValue: 1, duration: ms, easing: Easing.inOut(Easing.quad), useNativeDriver: true }), Animated.delay(2600), Animated.timing(go, { toValue: 0, duration: 0, useNativeDriver: true })]));
     run.start();
     return () => run.stop();
-  }, [go, still]);
+  }, [go, still, ms]);
   if (!w) return <View style={{ width: '100%', height }} />;
   // 41 even steps along the line
   const pts = w.points;
@@ -93,7 +109,7 @@ function RouteMap({ from, to, width, height }: { from: string; to: string; width
   );
   return (
     <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width, height, overflow: 'hidden' }}>
-      {[-1, 0, 1].map((n) => {
+      {coast ? <RNImage source={{ uri: coast }} fadeDuration={0} style={{ position: 'absolute', left: 0, top: 0, width, height }} /> : [-1, 0, 1].map((n) => {
         const left = (-180 - w.left) * w.k + n * world;
         return left > width || left + world < 0 ? null : <RNImage key={n} source={DOTS} fadeDuration={0} style={{ position: 'absolute', left, top: (w.top - 90) * w.k, width: world, height: world / 2, opacity: 0.42, tintColor: '#9DB4FF' }} />;
       })}
@@ -174,14 +190,17 @@ function LengthsSheet({ legs, onClose, onOpen, bg }: { legs: Parameters<typeof f
   const { width: winW } = useWindowDimensions();
   const [shortest, setShortest] = useState(false);
   const rows = useMemo(() => flightLengths(legs, shortest), [legs, shortest]);
-  const top = rows[0];
+  const [picked, setPicked] = useState<{ key: string; again: number } | null>(null);
+  const top = rows.find((r) => r.key === picked?.key) ?? rows[0];
+  const topMi = miOf(top);
   const max = Math.max(...rows.map((r) => r.ms));
   const w = Math.min(680, winW) - 32;
   const [mapW, setMapW] = useState(w);
   return (
     <Modal visible animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
       <SafeAreaView edges={['right', 'left']} mode="padding" style={{ flex: 1, backgroundColor: bg }}>
-        <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 16 + (Platform.OS === 'android' ? insets.top : 0), paddingBottom: 40 + insets.bottom, maxWidth: 680, width: '100%', alignSelf: 'center' }}>
+        {/* the map stays in sight: tap any flight below and the plane flies it (Oliver, 27 Dec 2026) */}
+        <ScrollView stickyHeaderIndices={[2]} contentContainerStyle={{ padding: 16, paddingTop: 16 + (Platform.OS === 'android' ? insets.top : 0), paddingBottom: 40 + insets.bottom, maxWidth: 680, width: '100%', alignSelf: 'center' }}>
           <View style={[s.rowBetween, { gap: 12 }]}>
             <Text style={[s.title, { fontSize: 24, flex: 1 }]}>{t('Flights by length')}</Text>
             <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={t('Close')} hitSlop={10} style={s.back}>
@@ -190,27 +209,38 @@ function LengthsSheet({ legs, onClose, onOpen, bg }: { legs: Parameters<typeof f
           </View>
           <View accessibilityRole="tablist" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 14 }}>
             {[false, true].map((v) => (
-              <Pressable key={String(v)} onPress={() => { lightImpact(); setShortest(v); }} accessibilityRole="tab" accessibilityState={{ selected: shortest === v }} style={[s.chip, shortest === v && s.chipOn]}>
+              <Pressable key={String(v)} onPress={() => { lightImpact(); setShortest(v); setPicked(null); }} accessibilityRole="tab" accessibilityState={{ selected: shortest === v }} style={[s.chip, shortest === v && s.chipOn]}>
                 <Text style={[s.chipText, shortest === v && { color: p.INK }]}>{v ? t('Shortest first') : t('Longest first')}</Text>
               </Pressable>
             ))}
           </View>
-          {/* the shortest hop is too short to see on a map of the world */}
-          {shortest ? null : <View onLayout={(e) => setMapW(Math.round(e.nativeEvent.layout.width))} style={{ marginTop: 14, borderRadius: 24, overflow: 'hidden', backgroundColor: '#223C8C', backgroundImage: sky, experimental_backgroundImage: sky } as never}>
-            <RouteMap key={`${top.key}${mapW}`} from={top.from} to={top.to} width={mapW} height={170} />
-          </View>}
+          <View style={{ backgroundColor: bg, paddingTop: 14, paddingBottom: 6 }}>
+            <View onLayout={(e) => setMapW(Math.round(e.nativeEvent.layout.width))} style={{ borderRadius: 24, overflow: 'hidden', backgroundColor: '#223C8C', backgroundImage: sky, experimental_backgroundImage: sky } as never}>
+              <RouteMap key={`${top.key}${mapW}${picked?.again ?? 0}`} from={top.from} to={top.to} width={mapW} height={mapW > 480 ? 250 : 184} closest={30} ms={2200 + Math.round((top.ms / max) * 3000)} />
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingBottom: 14, paddingTop: 8 }}>
+                <View style={{ flex: 1, minWidth: 0 }} accessibilityLiveRegion="polite">
+                  <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '900' }} numberOfLines={2} maxFontSizeMultiplier={1.4}>{airportTown(top.from)} {t('to')} {airportTown(top.to)}</Text>
+                  <Text style={{ color: '#C9D6FF', fontSize: 15, fontWeight: '800', marginTop: 1 }} maxFontSizeMultiplier={1.4}>{[hoursText(top.ms), topMi ? `${topMi.toLocaleString('en-GB')} mi` : null].filter(Boolean).join(' · ')}</Text>
+                </View>
+                <Pressable onPress={() => { lightImpact(); onOpen(top.key); }} accessibilityRole="button" style={({ pressed }) => ({ minHeight: 42, flexDirection: 'row', alignItems: 'center', gap: 6, justifyContent: 'center', paddingHorizontal: 15, borderRadius: 21, backgroundColor: 'rgba(255,255,255,0.18)', opacity: pressed ? 0.7 : 1 })}>
+                  <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '800' }} maxFontSizeMultiplier={1.2}>{t('Show this flight')}</Text>
+                  <Ionicons name="chevron-forward" size={15} color="#FFFFFF" />
+                </Pressable>
+              </View>
+            </View>
+          </View>
           <View style={{ marginTop: 10 }}>
             {rows.map((r, i) => {
               const mi = miOf(r);
               return (
-                <Pressable key={`${r.from}${r.to}`} onPress={() => { lightImpact(); onOpen(r.key); }} accessibilityRole="button" style={({ pressed }) => [{ paddingVertical: 13, borderBottomWidth: i === rows.length - 1 ? 0 : 1, borderBottomColor: p.dark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.08)' }, pressed && { opacity: 0.6 }]}>
+                <Pressable key={`${r.from}${r.to}`} onPress={() => { lightImpact(); setPicked((was) => ({ key: r.key, again: (was?.again ?? 0) + 1 })); }} accessibilityRole="button" accessibilityState={{ selected: r.key === top.key }} style={({ pressed }) => [{ paddingVertical: 13, borderBottomWidth: i === rows.length - 1 ? 0 : 1, borderBottomColor: p.dark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.08)' }, pressed && { opacity: 0.6 }]}>
                   <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10 }}>
-                    <Text style={{ width: 26, color: p.SUB, fontSize: 14, fontWeight: '800' }}>{i + 1}</Text>
+                    {r.key === top.key ? <View style={{ width: 26 }}><Ionicons name="airplane" size={17} color="#E8501A" /></View> : <Text style={{ width: 26, color: p.SUB, fontSize: 14, fontWeight: '800' }}>{i + 1}</Text>}
                     <Text style={{ flex: 1, color: p.INK, fontSize: 17, fontWeight: '800' }}>{airportTown(r.from)} {t('to')} {airportTown(r.to)}</Text>
                     <Text style={{ color: p.INK, fontSize: 17, fontWeight: '900', fontVariant: ['tabular-nums'] }}>{hoursText(r.ms)}</Text>
                   </View>
                   <View style={{ marginLeft: 36, marginTop: 8, height: 7, borderRadius: 4, backgroundColor: p.dark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.06)' }}>
-                    <View style={{ width: `${Math.max(3, (r.ms / max) * 100)}%`, height: 7, borderRadius: 4, backgroundColor: '#3F62CF' }} />
+                    <View style={{ width: `${Math.max(3, (r.ms / max) * 100)}%`, height: 7, borderRadius: 4, backgroundColor: r.key === top.key ? '#E8501A' : '#3F62CF' }} />
                   </View>
                   <Text style={{ marginLeft: 36, marginTop: 7, color: p.SUB, fontSize: 14, fontWeight: '600' }}>
                     {[mi ? `${mi.toLocaleString('en-GB')} mi` : null, r.times > 1 ? t('flown {n} times', { n: r.times }) : dayText(r.dep)].filter(Boolean).join(' · ')}

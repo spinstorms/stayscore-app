@@ -46,7 +46,7 @@ export function hoursText(ms: number): string {
  * Where a route sits on a flat world map: the part of the map to show, in degrees, and the route in pixels. A route
  * over the date line runs on past the edge (the map is drawn again beside itself).
  */
-export function routeWindow(route: { lat: number; lng: number }[], width: number, height: number, pad = 26) {
+export function routeWindow(route: { lat: number; lng: number }[], width: number, height: number, pad = 26, closest = 50) {
   const xs: number[] = [];
   for (const [i, q] of route.entries()) {
     let x = q.lng;
@@ -58,8 +58,8 @@ export function routeWindow(route: { lat: number; lng: number }[], width: number
   const x1 = Math.max(...xs);
   const y0 = Math.min(...route.map((q) => q.lat));
   const y1 = Math.max(...route.map((q) => q.lat));
-  // points per degree: the whole route fits, never closer than a 50 degree wide view, never wider than the world
-  const k = Math.max(width / 360, Math.min(width / 50, (width - pad * 2) / Math.max(1, x1 - x0), (height - pad * 2) / Math.max(1, y1 - y0)));
+  // points per degree: the whole route fits, never closer than a `closest` degree wide view, never wider than the world
+  const k = Math.max(width / 360, Math.min(width / closest, (width - pad * 2) / Math.max(1, x1 - x0), (height - pad * 2) / Math.max(1, y1 - y0)));
   const left = (x0 + x1) / 2 - width / k / 2;
   const top = (y0 + y1) / 2 + height / k / 2;
   return { k, left, top, points: route.map((q, i) => ({ x: (xs[i] - left) * k, y: (top - q.lat) * k })) };

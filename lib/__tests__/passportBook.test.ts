@@ -9,7 +9,7 @@ import { decodeRings } from '../countryAt.ts';
 // @ts-ignore node's test runner needs the .ts extension
 import { COUNTRY_SHAPES } from '../countryShapes.ts';
 // @ts-ignore node's test runner needs the .ts extension
-import { countryPicture, mainRings, worldPicture } from '../mapPicture.ts';
+import { countryPicture, countryWindow, mainRings, placeAt, WHOLE, worldPicture } from '../mapPicture.ts';
 
 const H = 3600000;
 const f = (key: string, from: string, fromIso: string, to: string, toIso: string, dep: string, hours: number, miles = 1000): BookFlight => {
@@ -80,4 +80,19 @@ test('a country too small for this map data has no outline, a real one does', ()
   const rings = decodeRings(COUNTRY_SHAPES);
   assert.equal(countryPicture(rings, 'SG', [], 200, 200, [0, 0, 0, 255]), null);
   for (const iso of ['TH', 'JP', 'IS', 'IT', 'GB', 'ID']) assert.ok(countryPicture(rings, iso, [], 200, 200, [0, 0, 0, 255]), iso);
+});
+
+test('a tap on the world map finds the place under it, zoomed in or not', () => {
+  const rings = decodeRings(COUNTRY_SHAPES);
+  const ink: [number, number, number, number] = [1, 2, 3, 255];
+  for (const [iso, lat, lng] of [['JP', 35.68, 139.69], ['ES', 40.4, -3.7], ['SG', 1.35, 103.99], ['US', 40.64, -73.78]] as const) {
+    const near = countryWindow(rings, iso, [{ lat, lng }]);
+    assert.ok(near.s < 0.4, `${iso} is not zoomed in`);
+    for (const win of [WHOLE, near]) {
+      const q = worldPicture(rings, [iso], 720, ink, ink, win).at({ lat, lng });
+      assert.ok(q.x > 0 && q.x < 1 && q.y > 0 && q.y < 1, `${iso} is off the map`);
+      const back = placeAt(win, q.x, q.y);
+      assert.ok(Math.abs(back.lat - lat) < 0.2 && Math.abs(back.lng - lng) < 0.01, `${iso}: ${JSON.stringify(back)}`);
+    }
+  }
 });

@@ -2815,6 +2815,7 @@ export default function FlightsScreen({ openHotels, openCarrier, openDate, openT
   const heroB = hero ? airportByCode(hero.leg.toCode) : null;
   const heroLive = hero ? cachedLiveFlight(hero.leg.carrier, hero.leg.date) : null;
   const heroStage = hero ? stageOf(hero, now, heroLive) : 'upcoming';
+  const [globeNear, setGlobeNear] = useState(false);
   const heroPos = usePlanePosition(hero?.leg.carrier, heroA, heroB, heroStage === 'air' && !hero?.demo, now);
   const heroProgress = hero && heroStage === 'air' ? heroPos?.part ?? Math.min(1, (now - hero.dep) / (hero.arr - hero.dep)) : heroStage === 'landed' || heroStage === 'past' ? 1 : null;
   const heroColor = flightStatusColor(delayOf(heroLive), heroLive?.flightStatus === 'cancelled');
@@ -2827,13 +2828,13 @@ export default function FlightsScreen({ openHotels, openCarrier, openDate, openT
   const covered = IOS || wide ? 0 : winH - listTop - (folded ? lowRest : 0);
   const backMap = (box: { x: number; y: number; w: number; h: number }, mapH = winH, north = 0, flyLift = 0, bleed?: { x: number; y: number }) =>
     tab === 'passport' ? (
-      <PassportGlobe flights={yearList} dark={p.dark} edge covered={covered} beside={!IOS && wide ? rightX : 0} />
+      <PassportGlobe flights={yearList} dark={p.dark} edge covered={covered} beside={!IOS && wide ? rightX : 0} onNear={setGlobeNear} />
     ) : hero && heroA && heroB && !WEB ? (
       <FlightCardMap from={heroA} to={heroB} codes={hero ? [hero.leg.fromCode || '', hero.leg.toCode || ''] : undefined} dark={!!p.dark} width={winW} height={mapH} progress={heroProgress} plane={heroPos ? { lat: heroPos.lat, lng: heroPos.lng, trail: heroPos.trail, name: (hero?.leg.carrier || '').toUpperCase() } : null} color={heroColor} box={box} open={wide ? (IOS ? cardOpen : true) : false} fly={fly} north={north} flyLift={wide ? 0 : flyLift} flyZoomMin={wide ? 0 : 3.6} bleed={bleed} />
     ) : !hero && !WEB && flights ? (
       // no flight to show yet (an empty Family tab, or nobody's flights at all on a new phone): your own globe, never a
       // black screen
-      <PassportGlobe flights={mine} dark={p.dark} edge covered={covered} beside={!IOS && wide ? rightX : 0} />
+      <PassportGlobe flights={mine} dark={p.dark} edge covered={covered} beside={!IOS && wide ? rightX : 0} onNear={setGlobeNear} />
     ) : null;
 
   if (!WEB) {
@@ -2899,7 +2900,8 @@ export default function FlightsScreen({ openHotels, openCarrier, openDate, openT
     // Apple sizes the globe by the map's height, so on an upright iPad it was wider than its space and lost both sides:
     // there the map is only as tall as lets the whole globe fit, in the middle, with the stars above and below it
     const globeFits = globeOnly && mapLeft > 0;
-    const globeH = globeFits ? Math.min(mapH, Math.round(openW * 1.55)) : mapH;
+    // flown in to one country the map is flat and needs no such room: it fills the screen, never cut at the top and bottom
+    const globeH = globeFits && !globeNear ? Math.min(mapH, Math.round(openW * 1.55)) : mapH;
     // Android, open screens: the route fits the map you can see, right of the list, left of the rail and above the card
     const droidBox = { x: rightX + 24, y: top + 24, w: Math.max(200, winW - rightX - 24 - 96), h: Math.max(160, (cardOpen ? cardTop : winH) - top - 64) };
     const box = (!IOS && wide) || flatRoute ? droidBox : IOS && wide && !globeOnly ? { x: droidBox.x - mapLeft - 30, y: droidBox.y - 40, w: Math.max(200, droidBox.w - 100), h: Math.max(140, droidBox.h - 40) } : wide

@@ -31,7 +31,7 @@ import { SotdPhotoTile, TripPhotoTile, untilLabel, useHomeTrip } from './ScoreOf
 import { TripRouteMap } from './TripRouteMap';
 import { dkTone } from '../lib/appearance';
 
-type NextFlight = { leg: TransportLeg; tripId: string; at: number; demo: boolean };
+export type NextFlight = { leg: TransportLeg; tripId: string; at: number; demo: boolean };
 
 /** Each trip's next flight still to come (from the trip planner's saved legs), and the soonest overall. */
 export function useTripFlights(trips: TripCollection[]): { best: NextFlight | null; byTrip: Record<string, NextFlight> } {

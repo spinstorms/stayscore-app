@@ -1,7 +1,11 @@
 import { GoogleMaps } from 'expo-maps';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { PixelRatio, Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { airportByCode, airportCountry } from '../lib/airports';
+import { decodeRings } from '../lib/countryAt';
+import { COUNTRY_SHAPES } from '../lib/countryShapes';
+import { selectionTick } from '../lib/haptics';
+import { countryWindow } from '../lib/mapPicture';
 import { countryName, flagEmoji } from '../lib/regionFlags';
 import { distKm, smoothFlightPath } from '../lib/flightPath';
 import { Text } from '../lib/TText';
@@ -14,7 +18,7 @@ import ApplePinMap from './map/ApplePinMap';
  * open up with a globe with all of the places that you've flown to ... that should be a live map"). Satellite
  * globe, one line per route, a code on each airport. Follows the year picked in the Passport.
  */
-export default function PassportGlobe({ flights, dark, height, edge, covered = 0, beside = 0 }: { flights: FlightItem[]; dark: boolean; height?: number; edge?: boolean; /** Android: how much of the bottom a card hides, so the map centres above it */ covered?: number; /** Android, open screens: how much of the left a list hides */ beside?: number }) {
+export default function PassportGlobe({ flights, dark, height, edge, covered = 0, beside = 0, onNear }: { /** true while the map is flown in to one country */ onNear?: (near: boolean) => void; flights: FlightItem[]; dark: boolean; height?: number; edge?: boolean; /** Android: how much of the bottom a card hides, so the map centres above it */ covered?: number; /** Android, open screens: how much of the left a list hides */ beside?: number }) {
   const [landscape, setLandscape] = useState<boolean | null>(null);
   const { width: winW, height: winH } = useWindowDimensions();
   const { lines, airports, cam } = useMemo(() => {
@@ -145,7 +149,34 @@ export default function PassportGlobe({ flights, dark, height, edge, covered = 0
   const { icons: tagIcons, factory: tagFactory } = useLogoPinIcons(tagItems);
   const flagMarkers = flagged
     .filter((c) => tagIcons[`pp:fl:${c.iso}`])
-    .map((c) => { const ic = tagIcons[`pp:fl:${c.iso}`]; return { id: `pp:fl:${c.iso}`, coordinates: { latitude: c.lat, longitude: c.lng }, title: countryName(c.iso), icon: ic.ref, anchor: ic.anchor }; });
+    .map((c) => { const ic = tagIcons[`pp:fl:${c.iso}`]; return { id: `pp:fl:${c.iso}`, coordinates: { latitude: c.lat, longitude: c.lng }, title: countryName(c.iso), icon: ic.ref, anchor: ic.anchor, showCallout: false }; });
+  // tap a flag and the globe flies in to that country, tap it again and it flies back out (Oliver, 27 Dec 2026)
+  const map = useRef<{ setCameraPosition: (c: object) => Promise<void> } | null>(null);
+  const near = useRef<string | null>(null);
+  // another year, another globe (by its value: the list is a new one on every draw)
+  const camKey = JSON.stringify(cam);
+  useEffect(() => { near.current = null; onNear?.(false); }, [camKey, onNear]);
+  const flyTo = (id?: string) => {
+    if (!id?.startsWith('pp:fl:')) return;
+    const iso = id.slice(6);
+    selectionTick();
+    if (near.current === iso) {
+      near.current = null;
+      onNear?.(false);
+      map.current?.setCameraPosition({ ...cam, duration: 900 }).catch(() => undefined);
+      return;
+    }
+    near.current = iso;
+    onNear?.(true);
+    const mine = airports.filter(([code]) => airportCountry(code) === iso).map(([, p]) => p);
+    const span = Math.max(4, 0.65 * countryWindow(decodeRings({ [iso]: COUNTRY_SHAPES[iso] ?? '' }).filter((r) => r.pts.length > 4), iso, mine).s * 360);
+    const lat = mine.reduce((n, p) => n + p.lat, 0) / mine.length, lng = mine.reduce((n, p) => n + p.lng, 0) / mine.length;
+    const zoom = Platform.OS === 'ios' ? Math.log2(360 / Math.min(60, span)) : Math.log2((360 * Math.min(winW - beside, winH)) / 256 / Math.min(60, span));
+    // Google centres on the whole screen, so the flag is moved to the middle of the part you can see, as for the whole trip above
+    const world = 256 * Math.pow(2, zoom);
+    const to = Platform.OS === 'ios' ? { latitude: lat, longitude: lng } : { latitude: (Math.atan(Math.sinh(Math.asinh(Math.tan((lat * Math.PI) / 180)) + (covered * Math.PI) / world)) * 180) / Math.PI, longitude: ((lng - (beside * 180) / world + 540) % 360) - 180 };
+    map.current?.setCameraPosition({ coordinates: to, zoom, duration: 900 }).catch(() => undefined);
+  };
   const style = [styles.wrap, edge ? { flex: 1, borderRadius: 0 } : height ? { height } : { flex: 1 }];
   // filling a screen, the globe itself shows with no flights on it (it was a plain beige box on a new phone, 26 Dec 2026)
   if (!airports.length && !edge) {
@@ -160,6 +191,8 @@ export default function PassportGlobe({ flights, dark, height, edge, covered = 0
       {tagFactory}
       {Platform.OS === 'ios' && landscape === null ? null : Platform.OS === 'ios' ? (
         <ApplePinMap
+          ref={map as never}
+          onAnnotationClick={(a) => flyTo(a.id)}
           key={`${cam.zoom}|${lines.map((l) => l.id).join("|")}`}
           style={StyleSheet.absoluteFill}
           cameraPosition={cam}
@@ -179,6 +212,8 @@ export default function PassportGlobe({ flights, dark, height, edge, covered = 0
         />
       ) : (
         <GoogleMaps.View
+          ref={map as never}
+          onMarkerClick={(m) => flyTo(m.id)}
           // a new screen size (folding or opening the phone) draws a new map: a change of contentPadding on a live one
           // drags its camera along, and opening a fold left the map over the Antarctic (25 Dec)
           key={`${winW}|${cam.zoom}|${lines.map((l) => l.id).join("|")}`}

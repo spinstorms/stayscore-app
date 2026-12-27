@@ -780,7 +780,6 @@ export function TripHome() {
 
         <View style={styles.headerPillsLeft}>
           {homeView && !simple && width >= 600 ? <SimpleHomeButton dark={isDark} inHeader /> : null}
-          {simple ? null : (
           <PressableBounce scaleTo={0.94}
             onPress={() => {
               lightImpact();
@@ -793,7 +792,6 @@ export function TripHome() {
             <Ionicons name="logo-youtube" size={16} color="#FFFFFF" />
             <Text style={styles.ytTopPillText}>{t('Watch')}</Text>
           </PressableBounce>
-          )}
 
           {/* one Settings gear instead of separate appearance and language buttons (Oliver 14 Dec: "put it all in one place") */}
           <Pressable hitSlop={8}

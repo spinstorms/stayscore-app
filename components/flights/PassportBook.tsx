@@ -5,13 +5,13 @@ import { useSafeAreaInsets } from '../../lib/safeArea';
 import ViewShot from 'react-native-view-shot';
 import { airportByCode, airportCountry, airportTimeZone, zoneOffsetMinutes } from '../../lib/airports';
 import { resolveHotelPhotoSource } from '../../lib/bundledMedia';
-import { decodeRings } from '../../lib/countryAt';
+import { decodeRings, makeCountryAt } from '../../lib/countryAt';
 import { countryPhoto, countryPhotoOnline } from '../../lib/countryPhotos';
 import { COUNTRY_SHAPES } from '../../lib/countryShapes';
 import { FLAG_IMAGES } from '../../lib/flagImages';
 import { lightImpact, selectionTick } from '../../lib/haptics';
 import { t } from '../../lib/i18n';
-import { countryPicture, wavesPicture, WORLD_RATIO, worldPicture, type MapPicture } from '../../lib/mapPicture';
+import { countryPicture, countryWindow, placeAt, wavesPicture, WHOLE, WORLD_RATIO, worldPicture, type MapPicture, type WorldWindow } from '../../lib/mapPicture';
 import { bookPages, bookYears, buildBook, type Book, type BookCountry, type BookFlight, type BookMode, type BookPage, type BookStay, type Stamp } from '../../lib/passportBook';
 import { usePastPlaces } from '../../lib/pastPlaces';
 import { useReduceMotion } from '../../lib/reduceMotion';
@@ -141,8 +141,70 @@ function Cover({ x, back }: { x: Ctx; back?: boolean }) {
   );
 }
 
-function useWorld(list: string): MapPicture {
-  return useMemo(() => worldPicture(rings(), list ? list.split(',') : [], 720, [186, 164, 122, 150], [232, 80, 26, 255]), [list]);
+const LAND: [number, number, number, number] = [186, 164, 122, 150], BEEN: [number, number, number, number] = [232, 80, 26, 255];
+let whereMemo: ReturnType<typeof makeCountryAt> | null = null;
+const countryUnder = (p: { lat: number; lng: number }) => (whereMemo ??= makeCountryAt(COUNTRY_SHAPES))(p.lat, p.lng);
+type Dot = { lat: number; lng: number; iso: string; hotel?: Hotel };
+
+/** the world with your countries lit up: tap one and the map flies in to it (Oliver, 27 Dec 2026), tap again for its page */
+function WorldMap({ x, w, list, dots }: { x: Ctx; w: number; list: string; dots: Dot[] }) {
+  const { u } = x;
+  const h = w * WORLD_RATIO;
+  const still = useReduceMotion();
+  const been = useMemo(() => (list ? list.split(',') : []), [list]);
+  const map = useMemo(() => worldPicture(rings(), been, 720, LAND, BEEN), [been]);
+  const [zoom] = useState(() => new Animated.Value(0));
+  const [on, setOn] = useState<{ iso: string; win: WorldWindow } | null>(null);
+  const near = useMemo(() => (on ? worldPicture(rings(), been, 720, LAND, BEEN, on.win) : null), [on, been]);
+  const fly = (to: number, then?: () => void) => Animated.timing(zoom, { toValue: to, duration: still ? 0 : 620, easing: Easing.inOut(Easing.cubic), useNativeDriver: true }).start(() => then?.());
+  const show = (iso: string) => { selectionTick(); zoom.setValue(0); setOn({ iso, win: countryWindow(rings(), iso, dots.filter((d) => d.iso === iso)) }); fly(1); };
+  const out = () => { lightImpact(); fly(0, () => setOn(null)); };
+  const tap = (px: number, py: number) => {
+    const win = on?.win ?? WHOLE;
+    // just outside a border counts as well: a fingertip is wide and Spain is small here
+    const spots = [[0, 0], ...[7, 13].flatMap((r) => [0, 1, 2, 3, 4, 5, 6, 7].map((i) => [r * Math.cos((i * Math.PI) / 4), r * Math.sin((i * Math.PI) / 4)]))];
+    let under: string | null = null;
+    for (const [dx, dy] of spots) { const c = countryUnder(placeAt(win, (px + dx) / w, (py + dy) / h)); if (c && been.includes(c)) { under = c; break; } }
+    const at = on ? near : map;
+    // Singapore, the Maldives: too small to hit, so the nearest place within a fingertip counts
+    const close = dots.map((d) => { const q = at!.at(d); return { iso: d.iso, far: Math.hypot(q.x * w - px, q.y * h - py) }; }).sort((a, b) => a.far - b.far)[0];
+    const iso = close && close.far < 16 ? close.iso : under ? under : close && close.far < 30 ? close.iso : null;
+    if (iso && iso === on?.iso) x.go(iso);
+    else if (iso) show(iso);
+    else if (on) out();
+  };
+  const s = on?.win.s ?? 1;
+  const cx = on ? on.win.x + s / 2 : 0.5, cy = on ? on.win.y + s / 2 : 0.5;
+  const small = 3 * u;
+  return (
+    <Pressable onPress={(e) => tap(e.nativeEvent.locationX, e.nativeEvent.locationY)} accessibilityRole="button" accessibilityLabel={on ? t(countryName(on.iso)) : t('Tap a country to zoom in')} style={{ width: w, height: h, marginTop: 8 * u, borderRadius: 14 * u, overflow: 'hidden' }}>
+      <Animated.View pointerEvents="none" style={[FILL, { transform: [{ translateX: zoom.interpolate({ inputRange: [0, 1], outputRange: [0, ((0.5 - cx) * w) / s] }) }, { translateY: zoom.interpolate({ inputRange: [0, 1], outputRange: [0, ((0.5 - cy) * h) / s] }) }, { scale: zoom.interpolate({ inputRange: [0, 1], outputRange: [1, 1 / s] }) }], opacity: on ? zoom.interpolate({ inputRange: [0, 0.75, 1], outputRange: [1, 1, 0] }) : 1 }]}>
+        <RNImage source={{ uri: map.uri }} style={FILL} fadeDuration={0} />
+        <Animated.View style={[FILL, { opacity: zoom.interpolate({ inputRange: [0, 0.35], outputRange: [1, 0], extrapolate: 'clamp' }) }]}>
+          {dots.map((d, i) => { const a = map.at(d); return <View key={i} style={{ position: 'absolute', left: a.x * w - small, top: a.y * h - small, width: small * 2, height: small * 2, borderRadius: small, backgroundColor: NAVY, borderWidth: u, borderColor: '#FFFFFF' }} />; })}
+        </Animated.View>
+      </Animated.View>
+      {on && near ? (
+        <Animated.View pointerEvents="box-none" style={[FILL, { opacity: zoom.interpolate({ inputRange: [0.7, 1], outputRange: [0, 1], extrapolate: 'clamp' }) }]}>
+          <View pointerEvents="none" style={FILL}><RNImage source={{ uri: near.uri }} style={FILL} fadeDuration={0} /></View>
+          {dots.map((d, i) => {
+            const a = near.at(d);
+            if (a.x < 0 || a.x > 1 || a.y < 0 || a.y > 1) return null;
+            const size = 12 * u;
+            return <Pressable key={i} disabled={!d.hotel} onPress={() => x.openHotel(d.hotel!.id)} hitSlop={9} accessibilityRole="button" accessibilityLabel={d.hotel?.name} pointerEvents={d.hotel ? 'auto' : 'none'} style={{ position: 'absolute', left: a.x * w - size / 2, top: a.y * h - size / 2, width: size, height: size, borderRadius: size / 2, backgroundColor: NAVY, borderWidth: 2 * u, borderColor: '#FFFFFF' }} />;
+          })}
+          <Pressable onPress={() => x.go(on.iso)} accessibilityRole="button" accessibilityLabel={`${t(countryName(on.iso))}, ${t('Open')}`} style={({ pressed }) => ({ position: 'absolute', left: 7 * u, bottom: 7 * u, maxWidth: w - 14 * u, flexDirection: 'row', alignItems: 'center', gap: 7 * u, backgroundColor: NAVY, borderRadius: 20 * u, padding: 5 * u, paddingRight: 11 * u, opacity: pressed ? 0.8 : 1 })}>
+            <Flag iso={on.iso} size={25 * u} />
+            <Text allowFontScaling={false} numberOfLines={1} style={{ flexShrink: 1, color: '#FFFFFF', fontSize: 15.5 * u, fontWeight: '900' }}>{t(countryName(on.iso))}</Text>
+            <Ionicons name="chevron-forward" size={15 * u} color={GOLD} />
+          </Pressable>
+          <Pressable onPress={out} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('Show the whole world')} style={{ position: 'absolute', right: 7 * u, top: 7 * u, width: 32 * u, height: 32 * u, borderRadius: 16 * u, backgroundColor: NAVY, alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name="earth" size={18 * u} color="#FFFFFF" />
+          </Pressable>
+        </Animated.View>
+      ) : null}
+    </Pressable>
+  );
 }
 
 function World({ x }: { x: Ctx }) {
@@ -150,9 +212,12 @@ function World({ x }: { x: Ctx }) {
   const w = W - 28 * u;
   const been = book.countries.map((c) => c.iso);
   const list = been.join();
-  const map = useWorld(list);
-  const pins = mode === 'flights' ? [] : book.countries.flatMap((c) => c.hotels.map((h) => x.byId.get(h.id))).filter((h): h is Hotel => !!h && Number.isFinite(Number(h.lat)));
-  const small = book.countries.filter((c) => !c.hotels.length || mode === 'flights').flatMap((c) => { const a = airportByCode(c.airports[0]); return a ? [a] : []; });
+  const dots = useMemo<Dot[]>(() => book.countries.flatMap((c) => {
+    const hotels = mode === 'flights' ? [] : c.hotels.map((h) => x.byId.get(h.id)).filter((h): h is Hotel => !!h && Number.isFinite(Number(h.lat)) && !!Number(h.lat));
+    if (hotels.length) return hotels.map((h) => ({ lat: Number(h.lat), lng: Number(h.lng), iso: c.iso, hotel: h }));
+    const a = airportByCode(c.airports[0]);
+    return a ? [{ lat: a.lat, lng: a.lng, iso: c.iso }] : [];
+  }), [book, mode, x.byId]);
   const nums: [string, string][] = ([
     [String(book.countries.length), book.countries.length === 1 ? t('Country') : t('Countries')],
     mode !== 'flights' && book.hotels ? [String(book.hotels), book.hotels === 1 ? t('Hotel') : t('Hotels')] : null,
@@ -163,7 +228,7 @@ function World({ x }: { x: Ctx }) {
   ] as ([string, string] | null)[]).filter((v): v is [string, string] => !!v);
   const cols = nums.length === 4 ? 2 : Math.min(3, nums.length);
   // the flags as big as the page has room for
-  const roomFor = (px: number) => Math.max(1, Math.floor((H - 84 * u - w * WORLD_RATIO - Math.ceil(nums.length / cols) * 58 * u) / (px + 8 * u))) * Math.floor((w + 8 * u) / (px + 8 * u));
+  const roomFor = (px: number) => Math.max(1, Math.floor((H - 107 * u - w * WORLD_RATIO - Math.ceil(nums.length / cols) * 58 * u) / (px + 8 * u))) * Math.floor((w + 8 * u) / (px + 8 * u));
   const f = ([56, 48, 40].find((v) => roomFor(v * u) >= been.length) ?? 34) * u;
   const room = roomFor(f);
   const shown = been.length > room ? been.slice(0, room - 1) : been;
@@ -171,10 +236,8 @@ function World({ x }: { x: Ctx }) {
     <Paper>
       <View style={{ padding: 14 * u, paddingTop: 20 * u, flex: 1 }}>
         <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ color: INK, fontSize: 25 * u, fontWeight: '900', letterSpacing: -0.6 }}>{x.year === 'all' ? t('Everywhere you have been') : t('Your {year}', { year: x.year })}</Text>
-        <View style={{ width: w, height: w * WORLD_RATIO, marginTop: 8 * u }}>
-          <RNImage source={{ uri: map.uri }} style={FILL} fadeDuration={0} />
-          {[...small.map((a) => ({ lat: a.lat, lng: a.lng })), ...pins.map((h) => ({ lat: Number(h.lat), lng: Number(h.lng) }))].map((q, i) => { const a = map.at(q); return <View key={i} style={{ position: 'absolute', left: a.x * w - 3 * u, top: a.y * w * WORLD_RATIO - 3 * u, width: 6 * u, height: 6 * u, borderRadius: 3 * u, backgroundColor: NAVY, borderWidth: u, borderColor: '#FFFFFF' }} />; })}
-        </View>
+        <WorldMap key={list} x={x} w={w} list={list} dots={dots} />
+        <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ color: SOFT, fontSize: 13.5 * u, lineHeight: 18 * u, fontWeight: '700', marginTop: 5 * u }}>{t('Tap a country to zoom in')}</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 10 * u }}>
           {nums.map(([v, l]) => (
             <View key={l} style={{ width: `${100 / cols}%`, height: 58 * u, paddingRight: 6 * u }}>
@@ -324,9 +387,9 @@ function PageView({ page, x }: { page: BookPage | undefined; x: Ctx }) {
   }
 }
 
-function Round({ icon, label, onPress, off = false }: { icon: 'close' | 'share-outline' | 'chevron-back' | 'chevron-forward'; label: string; onPress: () => void; off?: boolean }) {
+function Round({ icon, label, onPress, off = false, solid = false }: { icon: 'close' | 'share-outline' | 'expand' | 'contract' | 'chevron-back' | 'chevron-forward'; label: string; onPress: () => void; off?: boolean; solid?: boolean }) {
   return (
-    <Pressable onPress={onPress} disabled={off} accessibilityRole="button" accessibilityLabel={label} hitSlop={6} style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.12)', opacity: off ? 0.3 : pressed ? 0.6 : 1 })}>
+    <Pressable onPress={onPress} disabled={off} accessibilityRole="button" accessibilityLabel={label} hitSlop={6} style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: solid ? 'rgba(10,16,36,0.72)' : 'rgba(255,255,255,0.12)', opacity: off ? 0.3 : pressed ? 0.6 : 1 })}>
       <Ionicons name={icon} size={22} color="#FFFFFF" />
     </Pressable>
   );
@@ -347,13 +410,33 @@ function BookModal({ flights, stays, visits, home, first, next, onClose, onOpen 
   const [mode, setMode] = useState<BookMode>('all');
   const book = useMemo(() => buildBook({ flights, stays, visits, home, mode, year, now }), [flights, stays, visits, home, mode, year, now]);
 
-  const areaW = win.width - insets.left - insets.right - 28;
-  const areaH = win.height - Math.max(insets.top, 12) - Math.max(insets.bottom, 12) - (both ? 108 : 60) - (years.length > 1 ? 104 : 60);
-  const spread = areaW >= 700;
+  // the book alone, as big as the screen (Oliver, 27 Dec 2026): a tap on the paper or the button, and back again
+  const [full, setFull] = useState(false);
+  const areaW = win.width - insets.left - insets.right - (full ? 12 : 28);
+  const areaH = full ? win.height - Math.max(insets.top, 8) - Math.max(insets.bottom, 8) : win.height - Math.max(insets.top, 12) - Math.max(insets.bottom, 12) - (both ? 108 : 60) - (years.length > 1 ? 104 : 60);
+  // full screen on an upright iPad: one tall page fills it, two side by side left empty bands above and below
+  const spread = areaW >= 700 && (!full || areaW > areaH);
   const H0 = Math.max(260, areaH);
-  const W = Math.floor(Math.min(spread ? areaW / 2 : areaW, H0 * (spread ? 0.8 : 0.86), 560));
-  const H = Math.floor(Math.min(H0, W * (spread ? 1.72 : 1.62)));
+  const W = Math.floor(Math.min(spread ? areaW / 2 : areaW, H0 * (spread ? 0.8 : 0.86), full ? 1000 : 560));
+  const H = Math.floor(Math.min(H0, W * (full ? (spread ? 1.72 : 2.1) : spread ? 1.72 : 1.62)));
   const u = Math.min(W / 350, H / 520);
+  // it grows out of the size it had
+  const [grow] = useState(() => new Animated.Value(1));
+  const across = spread ? W * 2 : W;
+  const size = useRef({ full, across });
+  useLayoutEffect(() => {
+    if (size.current.full !== full && !still) {
+      grow.setValue(size.current.across / across);
+      Animated.spring(grow, { toValue: 1, speed: 14, bounciness: 3, useNativeDriver: true }).start();
+    }
+    size.current = { full, across };
+  }, [full, across, still, grow]);
+  const swap = () => { lightImpact(); setFull((v) => !v); };
+  // Android's Back leaves full screen first, then closes the book. It reports one press twice, so the echo is ignored
+  const leftFull = useRef(0);
+  const back = () => {
+    if (full) { leftFull.current = Date.now(); setFull(false); } else if (Date.now() - leftFull.current > 500) onClose();
+  };
   const pages = useMemo(() => bookPages(book, spread), [book, spread]);
   const max = spread ? pages.length / 2 : pages.length - 1;
 
@@ -378,9 +461,21 @@ function BookModal({ flights, stays, visits, home, first, next, onClose, onOpen 
   // the cover opens by itself once the book is on the table
   useEffect(() => { const id = setTimeout(() => { if (live.current.at === 0 && !live.current.busy) settle(1, 900); }, 1100); return () => clearTimeout(id); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // another year or another width: the world page of the new book
-  const shape = `${year}${mode}${spread}`;
-  const was = useRef(shape);
-  useEffect(() => { if (was.current === shape) return; was.current = shape; pos.stopAnimation(); live.current.busy = false; pos.setValue(1); setAt(1); }, [shape, pos]);
+  const shape = `${year}${mode}`;
+  const was = useRef({ shape, spread });
+  useLayoutEffect(() => {
+    const before = was.current;
+    if (before.shape === shape && before.spread === spread) return;
+    was.current = { shape, spread };
+    pos.stopAnimation();
+    live.current.busy = false;
+    // one page at a time or two: the same page stays open
+    const n = live.current.at;
+    const to = before.shape !== shape ? 1 : spread ? Math.ceil(n / 2) : Math.min(live.current.max, Math.max(0, n * 2 - 1));
+    pos.setValue(to);
+    live.current.at = to;
+    setAt(to);
+  }, [shape, spread, pos]);
 
   const drag = useRef(settle);
   useLayoutEffect(() => { drag.current = settle; });
@@ -449,35 +544,38 @@ function BookModal({ flights, stays, visits, home, first, next, onClose, onOpen 
   const showing = pages[spread ? Math.min(pages.length - 1, at * 2) : at];
   const title = !showing || showing.kind === 'cover' || showing.kind === 'back' ? t('My passport') : showing.kind === 'country' ? t(countryName(showing.c.iso)) : showing.kind === 'world' ? t('The world') : showing.kind === 'records' ? t('Your records') : t('Your next stamp');
   return (
-    <Modal visible animationType="fade" presentationStyle="fullScreen" bar="light" supportedOrientations={['portrait', 'landscape']} onRequestClose={onClose}>
-      <View style={{ flex: 1, backgroundColor: '#0A1024', experimental_backgroundImage: 'radial-gradient(circle at 50% 42%, #2A3C78 0%, #101A3C 48%, #070B1A 100%)', paddingTop: Math.max(insets.top, 12), paddingBottom: Math.max(insets.bottom, 12), paddingLeft: insets.left, paddingRight: insets.right } as never}>
-        <View style={{ height: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14 }}>
+    <Modal visible animationType="fade" presentationStyle="fullScreen" bar="light" supportedOrientations={['portrait', 'landscape']} onRequestClose={back}>
+      <View style={{ flex: 1, backgroundColor: '#0A1024', experimental_backgroundImage: 'radial-gradient(circle at 50% 42%, #2A3C78 0%, #101A3C 48%, #070B1A 100%)', paddingTop: Math.max(insets.top, full ? 8 : 12), paddingBottom: Math.max(insets.bottom, full ? 8 : 12), paddingLeft: insets.left, paddingRight: insets.right } as never}>
+        {full ? null : <View style={{ height: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingHorizontal: 14 }}>
           <Round icon="close" label={t('Close')} onPress={onClose} />
+          <View style={{ width: 44 }} />
           <Text maxFontSizeMultiplier={1.2} numberOfLines={1} style={{ flex: 1, textAlign: 'center', color: '#FFFFFF', fontSize: 18, fontWeight: '800', marginHorizontal: 8 }}>{title}</Text>
+          <Round icon="expand" label={t('Full screen')} onPress={swap} />
           <Round icon="share-outline" label={t('Share this page')} onPress={share} />
-        </View>
-        {both ? <View style={{ height: 48, flexDirection: 'row', gap: 8, justifyContent: 'center', alignItems: 'center' }}>{chip('all', t('Everything'), mode === 'all', () => setMode('all'), 'earth')}{chip('hotels', t('Hotels'), mode === 'hotels', () => setMode('hotels'), 'bed-outline')}{chip('flights', t('Flights'), mode === 'flights', () => setMode('flights'), 'airplane')}</View> : null}
+        </View>}
+        {both && !full ? <View style={{ height: 48, flexDirection: 'row', gap: 8, justifyContent: 'center', alignItems: 'center' }}>{chip('all', t('Everything'), mode === 'all', () => setMode('all'), 'earth')}{chip('hotels', t('Hotels'), mode === 'hotels', () => setMode('hotels'), 'bed-outline')}{chip('flights', t('Flights'), mode === 'flights', () => setMode('flights'), 'airplane')}</View> : null}
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }} {...pan?.panHandlers}>
-          <Animated.View style={{ transform: [{ translateX: spread ? pos.interpolate({ inputRange: max > 1 ? [0, 1, max - 1, max] : [0, 1], outputRange: max > 1 ? [-W / 2, 0, 0, W / 2] : [-W / 2, 0], extrapolate: 'clamp' }) : 0 }] }}>
+          <Animated.View style={{ transform: [{ scale: grow }, { translateX: spread ? pos.interpolate({ inputRange: max > 1 ? [0, 1, max - 1, max] : [0, 1], outputRange: max > 1 ? [-W / 2, 0, 0, W / 2] : [-W / 2, 0], extrapolate: 'clamp' }) : 0 }] }}>
             <ViewShot ref={shot} options={{ format: 'png', quality: 1 }}>
-              <View style={{ width: spread ? W * 2 : W, height: H }}>
+              <Pressable accessible={false} onPress={swap} style={{ width: spread ? W * 2 : W, height: H }}>
                 {near.map(leaf)}
                 {at === 0 ? <Pressable onPress={() => turn(1)} accessibilityRole="button" accessibilityLabel={t('Open your passport')} style={[FILL, { left, zIndex: 900 }]} /> : null}
-              </View>
+              </Pressable>
             </ViewShot>
           </Animated.View>
         </View>
-        <View style={{ height: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 22 }}>
+        {full ? null : <View style={{ height: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 22 }}>
           <Round icon="chevron-back" label={t('Back a page')} onPress={() => turn(-1)} off={at === 0} />
           <RawText allowFontScaling={false} style={{ minWidth: 74, textAlign: 'center', color: 'rgba(255,255,255,0.85)', fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{Math.min(at + 1, max + 1)} / {max + 1}</RawText>
           <Round icon="chevron-forward" label={t('Next page')} onPress={() => turn(1)} off={at >= max} />
-        </View>
-        {years.length > 1 ? (
+        </View>}
+        {years.length > 1 && !full ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, height: 48 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, flexGrow: 1, justifyContent: 'center', alignItems: 'center' }}>
             {chip('life', t('Lifetime'), year === 'all', () => setYear('all'))}
             {years.map((y) => chip(String(y), String(y), y === year, () => setYear(y)))}
           </ScrollView>
         ) : null}
+        {full ? <View style={{ position: 'absolute', top: Math.max(insets.top, 8) + 10, right: insets.right + 14 }}><Round icon="contract" label={t('Leave full screen')} onPress={swap} solid /></View> : null}
       </View>
     </Modal>
   );

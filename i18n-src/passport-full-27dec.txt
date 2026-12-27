@@ -1,0 +1,6 @@
+Tap a country to zoom in
+Toca un país para acercarte|Toque num país para aproximar|Touchez un pays pour zoomer|Tippe auf ein Land zum Heranzoomen|Tocca un paese per ingrandirlo|اضغط على دولة لتكبيرها|国をタップすると拡大します|Ketuk negara untuk memperbesar|برای بزرگ‌نمایی روی یک کشور بزنید|轻点国家即可放大|나라를 탭하면 확대됩니다
+Show the whole world
+Ver todo el mundo|Ver o mundo inteiro|Voir le monde entier|Ganze Welt zeigen|Mostra tutto il mondo|عرض العالم كله|世界全体を表示|Tampilkan seluruh dunia|نمایش کل جهان|显示整个世界|전 세계 보기
+Leave full screen
+Salir de pantalla completa|Sair da tela cheia|Quitter le plein écran|Vollbild beenden|Esci da schermo intero|الخروج من ملء الشاشة|全画面を終了|Keluar dari layar penuh|خروج از تمام‌صفحه|退出全屏|전체 화면 종료

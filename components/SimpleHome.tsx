@@ -1,10 +1,18 @@
-import { router } from 'expo-router';
-import React, { useMemo } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { ImageSource } from 'expo-image';
+import { airportCountry } from '../lib/airports';
 import { sharpHotelPhoto } from '../lib/bundledMedia';
+import { sharpPhotoUri } from '../lib/collections';
+import { calendarDaysUntil } from '../lib/countdown';
+import { countryPhoto, countryPhotoOnline } from '../lib/countryPhotos';
 import { lightImpact } from '../lib/haptics';
+import { legTimes, useHomeTimeZone } from '../lib/homeTime';
 import { t } from '../lib/i18n';
+import { airportTown } from '../lib/legSlots';
+import { loadPastFlights, onPastFlights } from '../lib/pastFlights';
+import { isoForCountry } from '../lib/regionFlags';
 import { REGIONAL_PHOTO_ASSETS } from '../lib/regionalPhotoAssets';
 import { setSimpleHome, visitFullHome } from '../lib/simpleHome';
 import type { TripCollection } from '../lib/store';
@@ -16,17 +24,24 @@ import { DemoLiveBanner } from './DemoLiveBanner';
 import { PressableBounce } from './Motion';
 import { Image } from './SafeImage';
 import { SmoothShade } from './SmoothShade';
-import { FlightIslandCard, useNextFlight } from './WideHome';
+import { FlightIslandCard, useNextFlight, type NextFlight } from './WideHome';
 
 type Photo = ImageSource | number | undefined;
 // the Earth at night (NASA Black Marble 2016, public domain) with London to Bangkok drawn on it
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const GLOBE = require('../assets/images/home-flights.webp') as number;
 const GAP = 12;
+// a new pair of photos each time the app opens (Oliver, 27 Dec 2026: "it'd be nice if these images rotated"). Every one
+// is 1,900 px or wider: Soneva Jani's small copy was soft on the open Duo
+const HOTEL_PHOTOS = ['soneva-jani', 'joali-maldives', 'sofitel-legend-old-cataract-aswan', 'le-meridien-maldives', 'belmond-caruso-amalfi', 'six-senses-yao-noi', 'st-regis-maldives', 'argos-in-cappadocia', 'velaa-private-island', 'hotel-suite-villa-maria-tenerife', 'soneva-fushi', 'capella-hanoi'];
+const TRIP_PHOTOS = ['italy', 'greece', 'japan', 'thailand', 'morocco', 'switzerland', 'iceland', 'portugal'] as const;
+const TURN = Math.floor(Math.random() * HOTEL_PHOTOS.length * TRIP_PHOTOS.length);
+const NO_TRIP = { id: '', name: '', hotelIds: [] } as unknown as TripCollection;
 const DAY = 24 * 3600000;
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /** One big photo with its name, filling the room it is given. */
-function Choice({ title, sub, photo, placeholder, onPress, big }: { title: string; sub: string; photo: Photo; placeholder?: Photo; onPress: () => void; big?: boolean }) {
+function Choice({ title, sub, photo, placeholder, onPress, onError, big, top, badge }: { title: string; sub: string; photo: Photo; placeholder?: Photo; onPress: () => void; onError?: () => void; big?: boolean; /** a small plane and word above the title */ top?: string; badge?: string }) {
   return (
     <PressableBounce
       scaleTo={0.98}
@@ -37,11 +52,23 @@ function Choice({ title, sub, photo, placeholder, onPress, big }: { title: strin
         onPress();
       }}
       accessibilityRole="button"
-      accessibilityLabel={`${title}. ${sub}`}
+      accessibilityLabel={[top, title, sub, badge].filter(Boolean).join('. ')}
     >
-      <Image source={photo} placeholder={placeholder} placeholderContentFit="cover" style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
-      <SmoothShade stops={[[0, 0], [0.3, 0], [1, 0.95]]} />
+      <Image source={photo} placeholder={placeholder} placeholderContentFit="cover" style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" onError={onError} />
+      {/* a flight has three lines of words, so the shade starts higher */}
+      <SmoothShade stops={top ? [[0, 0], [0.12, 0], [0.5, 0.62], [1, 0.95]] : [[0, 0], [0.3, 0], [1, 0.95]]} />
+      {badge ? (
+        <View style={styles.badge}>
+          <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '900' }} maxFontSizeMultiplier={1.3}>{badge}</Text>
+        </View>
+      ) : null}
       <View style={styles.words}>
+        {top ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Ionicons name="airplane" size={14} color="#FFFFFF" />
+            <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '900' }} maxFontSizeMultiplier={1.3}>{top}</Text>
+          </View>
+        ) : null}
         <Text style={[styles.title, big && { fontSize: 32 }]} maxFontSizeMultiplier={1.4} numberOfLines={1} adjustsFontSizeToFit>
           {title}
         </Text>
@@ -53,6 +80,54 @@ function Choice({ title, sub, photo, placeholder, onPress, big }: { title: strin
   );
 }
 
+/** a flight added by its number belongs to no trip: the soonest of those, until 3 hours after landing */
+function useLooseFlight(): NextFlight | null {
+  const home = useHomeTimeZone();
+  const [best, setBest] = useState<NextFlight | null>(null);
+  const read = useCallback(() => {
+    loadPastFlights()
+      .then((list) => {
+        let first: NextFlight | null = null;
+        for (const leg of list) {
+          const lt = legTimes(leg, home);
+          const at = lt.depart?.getTime();
+          if (!at || (lt.arrive?.getTime() ?? at + 4 * 3600000) + 3 * 3600000 < Date.now()) continue;
+          if (!first || at < first.at) first = { leg, tripId: '', at, demo: false };
+        }
+        setBest(first);
+      })
+      .catch(() => undefined);
+  }, [home]);
+  useFocusEffect(read);
+  useEffect(() => onPastFlights(read), [read]);
+  return best;
+}
+
+/** Your next flight on the Flights card, over a photo of where it goes (Oliver, 27 Dec 2026: "I do have flight details in the app, so why isn't it showing it?") */
+function NextFlightChoice({ f }: { f: NextFlight }) {
+  const home = useHomeTimeZone();
+  const iso = airportCountry((f.leg.toCode || '').toUpperCase());
+  const [noFile, setNoFile] = useState(false);
+  const own = iso ? (noFile ? countryPhotoOnline(iso) : countryPhoto(iso)) : undefined;
+  const lt = legTimes(f.leg, home);
+  const time = (lt.departLocal || f.leg.departTime || '').split(' ')[0];
+  const [y, m, d] = (f.leg.date || '').split('-').map(Number);
+  const day = y ? `${d} ${t(MONTHS[m - 1])}` : '';
+  const days = calendarDaysUntil(f.leg.date);
+  const when = days == null || days < 0 ? undefined : days === 0 ? t('Today') : days === 1 ? t('Tomorrow') : t('In {0} days', { 0: days });
+  return (
+    <Choice
+      title={`${airportTown(f.leg.fromCode)} → ${airportTown(f.leg.toCode)}`}
+      sub={[day, time, f.leg.carrier].filter(Boolean).join(' · ')}
+      top={t('Next flight')}
+      badge={when}
+      photo={(own as Photo) ?? GLOBE}
+      onError={() => setNoFile(true)}
+      onPress={() => router.push('/flights' as never)}
+    />
+  );
+}
+
 /**
  * The simple Home (Oliver, 26 Dec 2026): Hotels, Flights and Trips, nothing else. Hotels opens today's full Home; on
  * the day you fly your flight takes the top. It fills whatever it is given: three in a column on a phone, one big and
@@ -60,12 +135,18 @@ function Choice({ title, sub, photo, placeholder, onPress, big }: { title: strin
  */
 export function SimpleHome({ hotels, trips, width, height, dark }: { hotels: Hotel[]; trips: TripCollection[]; width: number; /** room for the page, down to the bar */ height: number; dark: boolean }) {
   const { colors } = useThemeColors();
-  const next = useNextFlight(trips);
+  const tripFlight = useNextFlight(trips);
+  const loose = useLooseFlight();
+  const mine = tripFlight && !tripFlight.demo ? tripFlight : null;
+  const next = mine && loose ? (loose.at < mine.at ? loose : mine) : (mine ?? loose);
   // eslint-disable-next-line react-hooks/purity
-  const soon = next && !next.demo && next.at - Date.now() < DAY ? next : null;
-  const flightTrip = soon ? trips.find((x) => x.id === soon.tripId) : undefined;
-  const villa = useMemo(() => hotels.find((h) => h.id === 'soneva-jani'), [hotels]);
-  const villaPhoto = sharpHotelPhoto('soneva-jani', villa?.thumbnail);
+  const soon = next && next.at - Date.now() < DAY ? next : null;
+  const flightTrip = soon ? (trips.find((x) => x.id === soon.tripId) ?? NO_TRIP) : undefined;
+  const face = HOTEL_PHOTOS[TURN % HOTEL_PHOTOS.length];
+  const villa = useMemo(() => hotels.find((h) => h.id === face), [hotels, face]);
+  const villaPhoto = sharpHotelPhoto(face, villa?.thumbnail, sharpPhotoUri(face));
+  // never the country of your next flight twice
+  const place = TRIP_PHOTOS[Math.floor(TURN / HOTEL_PHOTOS.length) % TRIP_PHOTOS.length];
   const count = hotels.length >= 1000 ? `${(Math.floor(hotels.length / 1000) * 1000).toLocaleString('en-GB')}+` : '4,000+';
 
   const wide = width >= 600;
@@ -76,8 +157,8 @@ export function SimpleHome({ hotels, trips, width, height, dark }: { hotels: Hot
   const hotelsCard = (big?: boolean) => (
     <Choice key="h" big={big} title={t('Hotels')} sub={t('{count} hotels scored, so you know before you book').replace('{count}', count)} photo={villaPhoto.source} placeholder={villaPhoto.placeholder} onPress={visitFullHome} />
   );
-  const tripsCard = <Choice key="t" title={t('Trips')} sub={t('Hotels and flights in one place')} photo={REGIONAL_PHOTO_ASSETS.italy} onPress={() => router.push('/my-trips' as never)} />;
-  const flightsCard = <Choice key="f" title={t('Flights')} sub={t('Gate, delays and landing time')} photo={GLOBE} onPress={() => router.push('/flights' as never)} />;
+  const tripsCard = <Choice key="t" title={t('Trips')} sub={t('Hotels and flights in one place')} photo={REGIONAL_PHOTO_ASSETS[next && isoForCountry(place) === airportCountry((next.leg.toCode || '').toUpperCase()) ? (place === 'italy' ? 'greece' : 'italy') : place]} onPress={() => router.push('/my-trips' as never)} />;
+  const flightsCard = next ? <NextFlightChoice key="f" f={next} /> : <Choice key="f" title={t('Flights')} sub={t('Gate, delays and landing time')} photo={GLOBE} onPress={() => router.push('/flights' as never)} />;
   const today = soon && flightTrip ? <FlightIslandCard hotels={hotels} trip={flightTrip} next={soon} onOpen={() => router.push('/flights' as never)} fill={beside} hideRing={!wide} marginBottom={0} /> : null;
 
   let cards: React.ReactNode;
@@ -172,6 +253,7 @@ export function SimpleHomeButton({ dark, inHeader }: { dark: boolean; inHeader?:
 const styles = StyleSheet.create({
   // the globe's own night blue shows while a picture loads
   card: { flex: 1, borderRadius: 28, overflow: 'hidden', backgroundColor: '#0B1430', justifyContent: 'flex-end' },
+  badge: { position: 'absolute', top: 14, right: 14, backgroundColor: '#E8501A', borderRadius: 999, paddingHorizontal: 13, paddingVertical: 6 },
   words: { paddingHorizontal: 20, paddingBottom: 16 },
   title: { color: '#FFFFFF', fontSize: 27, fontWeight: '900', letterSpacing: -0.4 },
   sub: { color: '#FFFFFF', fontSize: 16, lineHeight: 21, fontWeight: '600', marginTop: 2 },

@@ -63100,5 +63100,44 @@
   "fa": "مشاهدهٔ بیشتر",
   "zh-Hans": "查看更多",
   "ko": "더 보기"
+ },
+ "Tap a country to zoom in": {
+  "es": "Toca un país para acercarte",
+  "pt-BR": "Toque num país para aproximar",
+  "fr": "Touchez un pays pour zoomer",
+  "de": "Tippe auf ein Land zum Heranzoomen",
+  "it": "Tocca un paese per ingrandirlo",
+  "ar": "اضغط على دولة لتكبيرها",
+  "ja": "国をタップすると拡大します",
+  "id": "Ketuk negara untuk memperbesar",
+  "fa": "برای بزرگ‌نمایی روی یک کشور بزنید",
+  "zh-Hans": "轻点国家即可放大",
+  "ko": "나라를 탭하면 확대됩니다"
+ },
+ "Show the whole world": {
+  "es": "Ver todo el mundo",
+  "pt-BR": "Ver o mundo inteiro",
+  "fr": "Voir le monde entier",
+  "de": "Ganze Welt zeigen",
+  "it": "Mostra tutto il mondo",
+  "ar": "عرض العالم كله",
+  "ja": "世界全体を表示",
+  "id": "Tampilkan seluruh dunia",
+  "fa": "نمایش کل جهان",
+  "zh-Hans": "显示整个世界",
+  "ko": "전 세계 보기"
+ },
+ "Leave full screen": {
+  "es": "Salir de pantalla completa",
+  "pt-BR": "Sair da tela cheia",
+  "fr": "Quitter le plein écran",
+  "de": "Vollbild beenden",
+  "it": "Esci da schermo intero",
+  "ar": "الخروج من ملء الشاشة",
+  "ja": "全画面を終了",
+  "id": "Keluar dari layar penuh",
+  "fa": "خروج از تمام‌صفحه",
+  "zh-Hans": "退出全屏",
+  "ko": "전체 화면 종료"
  }
 }
