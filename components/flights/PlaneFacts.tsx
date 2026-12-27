@@ -31,60 +31,70 @@ export default function PlaneFacts({ pos, p, width, now }: { pos: PlaneNow; p: P
   const type = aircraftName(said.name && !/^[A-Z0-9]{3,4}$/.test(said.type || '') ? said.name : said.type);
   const tiles = ([
     pos.altM ? { icon: 'cloud-outline', k: t('Height'), v: high(pos.altM), s: moving ? t(up > 0 ? 'Climbing {n} a minute' : 'Coming down {n} a minute', { n: rate }) + (aim ? `, ${t('to {h}', { h: aim })}` : '') : t('Flying level') } : null,
-    pos.kmh ? { icon: 'speedometer-outline', k: t('Speed over the ground'), v: fast(pos.kmh), s: said.airKmh ? t('{s} through the air', { s: fast(said.airKmh) }) : null } : null,
+    pos.kmh ? { icon: 'speedometer-outline', k: t('Speed'), v: fast(pos.kmh), s: said.airKmh ? t('{s} through the air', { s: fast(said.airKmh) }) : null } : null,
     wind ? { icon: 'flag-outline', k: t('Wind'), v: fast(said.windKmh as number), s: Math.abs(wind) < 15 ? t('From the side') : t(wind > 0 ? 'Slowing it down by {s}' : 'Pushing it along by {s}', { s: fast(Math.abs(wind)) }) } : null,
     said.outC != null ? { icon: 'thermometer-outline', k: t('Air outside'), v: showTemp(said.outC), s: usesFahrenheit() ? `${said.outC}°C` : `${Math.round((said.outC * 9) / 5 + 32)}°F` } : null,
-    said.mach ? { icon: 'flash-outline', k: t('Speed of sound'), v: `${Math.round(said.mach * 100)}%`, s: `Mach ${said.mach.toFixed(2)}` } : null,
     said.track != null ? { icon: 'compass-outline', k: t('Flying towards'), v: t(compassWords(said.track)), s: `${said.track}°` } : null,
     said.reg ? { icon: 'airplane-outline', k: t('This plane'), v: said.reg, s: [type, said.built ? t('built {y}', { y: said.built }) : null].filter(Boolean).join(', ') } : null,
-    said.callsign ? { icon: 'radio-outline', k: t('Call sign'), v: said.callsign, s: said.squawk ? t('Radar code {n}', { n: said.squawk }) : null } : null,
   ] as ({ icon: string; k: string; v: string; s: string | null } | null)[]).filter((x) => !!x);
-  const cols = width >= 520 ? 3 : 2;
-  // a last row with a gap is filled by its own tiles
-  const over = tiles.length % cols;
+  const cols = width >= 400 ? 3 : 2;
   const profile = pos.profile ?? [];
-  const top = Math.max(1, ...profile.map((x) => x[1]));
+  const top = Math.max(1, pos.altM ?? 0, ...profile.map((x) => x[1]));
   const lands = useMemo(() => countriesUnder(pos.trail ?? []), [pos.trail]);
   const ago = Math.max(0, Math.round((now - pos.at) / 60000));
-  const small = { fontSize: 14, lineHeight: 19, color: p.SUB } as const;
+  const rows = Array.from({ length: Math.ceil(tiles.length / cols) }, (_, i) => tiles.slice(i * cols, i * cols + cols));
+  const foot = [said.callsign ? `${t('Call sign')} ${said.callsign}` : null, said.callsign && said.squawk ? t('Radar code {n}', { n: said.squawk }) : null, said.mach ? `Mach ${said.mach.toFixed(2)}` : null].filter(Boolean).join(' · ');
+  const line = { borderTopWidth: 1, borderTopColor: p.LINE } as const;
+  const pad = { paddingHorizontal: 13, paddingVertical: 9 } as const;
+  const small = { fontSize: 14, lineHeight: 18, color: p.SUB } as const;
   return (
     <View style={{ marginTop: 14 }}>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {tiles.map((x, i) => (
-          <View key={x.k} accessible style={{ flexGrow: 1, flexBasis: i >= tiles.length - over ? `${100 / over - 3}%` : `${100 / cols - 3}%`, backgroundColor: p.TILE, borderRadius: 16, paddingHorizontal: 13, paddingVertical: 11 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <Ionicons name={x.icon as never} size={16} color="#E8501A" />
-              <Text style={{ flex: 1, fontSize: 14, fontWeight: '700', color: p.SUB }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{x.k}</Text>
-            </View>
-            <Text style={{ fontSize: 22, fontWeight: '900', letterSpacing: -0.4, color: p.INK, marginTop: 3 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65}>{x.v}</Text>
-            {x.s ? <Text style={[small, { marginTop: 1 }]}>{x.s}</Text> : null}
+      {/* one panel, not a page of boxes, so most of it is seen without scrolling (Oliver, 27 Dec 2026) */}
+      <View style={{ backgroundColor: p.TILE, borderRadius: 18, overflow: 'hidden' }}>
+        {rows.map((row, r) => (
+          <View key={row[0].k} style={[{ flexDirection: 'row' }, r ? line : null]}>
+            {row.map((x, i) => (
+              <View key={x.k} accessible style={[{ flex: 1 }, pad, i ? { borderStartWidth: 1, borderStartColor: p.LINE } : null]}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <Ionicons name={x.icon as never} size={15} color="#E8501A" />
+                  <Text style={{ flex: 1, fontSize: 14, fontWeight: '700', color: p.SUB }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{x.k}</Text>
+                </View>
+                <Text style={{ fontSize: 20, fontWeight: '900', letterSpacing: -0.4, color: p.INK, marginTop: 1 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65}>{x.v}</Text>
+                {x.s ? <Text style={small}>{x.s}</Text> : null}
+              </View>
+            ))}
           </View>
         ))}
+        {profile.length >= 8 ? (
+          <View accessible style={[pad, line]}>
+            {/* each bar a moment heard; the way the flight goes, so never mirrored in Arabic or Farsi */}
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10 }}>
+              <Text style={{ fontSize: 14, fontWeight: '700', color: p.SUB }}>{t('Height so far')}</Text>
+              <Text style={{ fontSize: 14, fontWeight: '800', color: p.INK }}>{t('Highest {h}', { h: high(top) })}</Text>
+            </View>
+            <View style={{ flexDirection: 'row', direction: 'ltr', alignItems: 'flex-end', height: 40, gap: 1, marginTop: 6 }}>
+              {profile.map((x, i) => <View key={i} style={{ flex: 1, height: Math.max(3, (x[1] / top) * 40), borderTopLeftRadius: 2, borderTopRightRadius: 2, backgroundColor: i === profile.length - 1 ? '#E8501A' : '#F3A27F' }} />)}
+            </View>
+            <View style={{ flexDirection: 'row', direction: 'ltr', justifyContent: 'space-between', marginTop: 3 }}>
+              <Text style={small}>{span(profile[profile.length - 1][0] - profile[0][0])}</Text>
+              <Text style={small}>{t('Now')}</Text>
+            </View>
+          </View>
+        ) : null}
+        {lands.length > 1 || foot ? (
+          <View accessible style={[pad, line]}>
+            {lands.length > 1 ? (
+              <>
+                <Text style={{ fontSize: 14, fontWeight: '700', color: p.SUB }}>{t('Flown over so far')}</Text>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 2, marginVertical: 3 }}>
+                  {lands.map((c) => <Text key={c} style={{ fontSize: 15, fontWeight: '700', color: p.INK }}>{`${flagEmoji(c)} ${t(countryName(c))}`}</Text>)}
+                </View>
+              </>
+            ) : null}
+            {foot ? <Text style={small}>{foot}</Text> : null}
+          </View>
+        ) : null}
       </View>
-      {profile.length >= 8 ? (
-        <View accessible style={{ marginTop: 8, backgroundColor: p.TILE, borderRadius: 16, paddingHorizontal: 13, paddingVertical: 12 }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10 }}>
-            <Text style={{ fontSize: 14, fontWeight: '700', color: p.SUB }}>{t('Height so far')}</Text>
-            <Text style={{ fontSize: 14, fontWeight: '800', color: p.INK }}>{t('Highest {h}', { h: high(top) })}</Text>
-          </View>
-          {/* each bar a moment heard; the way the flight goes, so never mirrored in Arabic or Farsi */}
-          <View style={{ flexDirection: 'row', direction: 'ltr', alignItems: 'flex-end', height: 64, gap: 1, marginTop: 9 }}>
-            {profile.map((x, i) => <View key={i} style={{ flex: 1, height: Math.max(3, (x[1] / top) * 64), borderTopLeftRadius: 2, borderTopRightRadius: 2, backgroundColor: i === profile.length - 1 ? '#E8501A' : '#F3A27F' }} />)}
-          </View>
-          <View style={{ flexDirection: 'row', direction: 'ltr', justifyContent: 'space-between', marginTop: 5 }}>
-            <Text style={small}>{span(profile[profile.length - 1][0] - profile[0][0])}</Text>
-            <Text style={small}>{t('Now')}</Text>
-          </View>
-        </View>
-      ) : null}
-      {lands.length > 1 ? (
-        <View accessible style={{ marginTop: 8, backgroundColor: p.TILE, borderRadius: 16, paddingHorizontal: 13, paddingVertical: 12 }}>
-          <Text style={{ fontSize: 14, fontWeight: '700', color: p.SUB }}>{t('Flown over so far')}</Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 5, marginTop: 6 }}>
-            {lands.map((c) => <Text key={c} style={{ fontSize: 16, fontWeight: '700', color: p.INK }}>{`${flagEmoji(c)} ${t(countryName(c))}`}</Text>)}
-          </View>
-        </View>
-      ) : null}
       <Text style={[small, { marginTop: 9 }]}>
         {ago < 1 ? t('Sent by the plane just now, heard by adsb.lol.') : t(ago === 1 ? 'Sent by the plane 1 minute ago, heard by adsb.lol.' : 'Sent by the plane {n} minutes ago, heard by adsb.lol.', { n: ago })}{' '}
         {t('On the map, the solid colour is the way it really flew, the paler part is where nobody could hear it, and white is the likely way ahead.')}
