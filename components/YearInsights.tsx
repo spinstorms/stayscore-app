@@ -15,7 +15,7 @@ import { showTemp, useTempUnit } from '../lib/temperature';
 import { Ionicons } from '../lib/SystemIcon';
 import { Text, TextInput } from '../lib/TText';
 import { selectionTick } from '../lib/haptics';
-import { PressableBounce } from './Motion';
+import { GrowFill, PressableBounce, Rise } from './Motion';
 import { Image } from './SafeImage';
 import { SmoothShade } from './SmoothShade';
 
@@ -36,11 +36,11 @@ export type YearProps = {
 
 /** Two columns side by side, each filled from the top, so a short card never leaves an empty gap under it. */
 function Columns({ colW, left, right }: { colW: number | null; left: React.ReactNode; right: React.ReactNode }) {
-  if (!colW) return <>{left}{right}</>;
+  if (!colW) return <Rise style={{ width: '100%', gap: 16 }}>{left}{right}</Rise>;
   return (
     <View style={{ width: '100%', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-      <View style={{ width: colW, gap: 16 }}>{left}</View>
-      <View style={{ width: colW, gap: 16 }}>{right}</View>
+      <Rise style={{ width: colW, gap: 16 }}>{left}</Rise>
+      <Rise i={1} style={{ width: colW, gap: 16 }}>{right}</Rise>
     </View>
   );
 }
@@ -120,8 +120,8 @@ export function YearPrices(p: YearProps & { left?: React.ReactNode; right?: Reac
                 <Text style={{ color: tone.text.high }}>{t('{0}: {1}% more', { 0: monthShort(x.hi), 1: x.hiP })}</Text>
               </Text>
               <View style={[st.bar, { backgroundColor: TRACK(isDark) }]}>
-                <View style={[st.fill, { left: pc(low + x.loP), width: pc(-x.loP), backgroundColor: tone.bar.low }]} />
-                <View style={[st.fill, { left: pc(low), width: pc(x.hiP), backgroundColor: tone.bar.high }]} />
+                <GrowFill style={[st.fill, { left: pc(low + x.loP), width: pc(-x.loP), backgroundColor: tone.bar.low }]} />
+                <GrowFill style={[st.fill, { left: pc(low), width: pc(x.hiP), backgroundColor: tone.bar.high }]} />
               </View>
               {money ? (
                 <Text style={{ fontSize: 13.5, lineHeight: 18, color: BODY(isDark) }}>
@@ -144,7 +144,7 @@ export function YearPrices(p: YearProps & { left?: React.ReactNode; right?: Reac
           {we.map((x, i) => (
             <Row key={x.place} x={x} p={p} first={!i} right={t(x.p > 0 ? '{0}% more at the weekend' : '{0}% less at the weekend', { 0: Math.abs(x.p) })} rightColor={x.p > 0 ? tone.text.high : tone.text.low}>
               <View style={[st.bar, { backgroundColor: TRACK(isDark) }]}>
-                <View style={[st.fill, { left: 0, width: `${(Math.abs(x.p) / wm) * 100}%`, backgroundColor: x.p > 0 ? tone.bar.high : tone.bar.low }]} />
+                <GrowFill style={[st.fill, { left: 0, width: `${(Math.abs(x.p) / wm) * 100}%`, backgroundColor: x.p > 0 ? tone.bar.high : tone.bar.low }]} />
               </View>
             </Row>
           ))}
@@ -155,7 +155,7 @@ export function YearPrices(p: YearProps & { left?: React.ReactNode; right?: Reac
 }
 
 /** the newest copy of these lists: the website's, or the one built into the app while the site has none yet */
-function withBuiltIn(y: YearInsightsData): YearInsightsData {
+export function withBuiltIn(y: YearInsightsData): YearInsightsData {
   if (y.wx?.length && y.snow?.length) return y;
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -296,14 +296,14 @@ function LookUp({ p, wx, rain }: { p: YearProps; wx: NonNullable<YearInsightsDat
 
 type Topic = 'all' | 'sea' | 'snow' | 'warm' | 'rain' | 'air';
 
-export function YearWeather(p: YearProps) {
+export function YearWeather(p: YearProps & { /** opened from a fact: straight to its subject */ start?: string }) {
   const { Panel, isDark } = p;
   const y = useMemo(() => withBuiltIn(p.y), [p.y]);
   const inches = useTempUnit() === 'F';
   const rain = (mm: number) => `${inches ? num1(mm / 25.4) : mm} ${inches ? t('inches of rain') : t('mm of rain')}`;
   const [next] = useState(() => (new Date().getMonth() + 1) % 12);
   const [month, setMonth] = useState(next);
-  const [topic, setTopic] = useState<Topic>('all');
+  const [topic, setTopic] = useState<Topic>((['sea', 'snow', 'warm', 'rain', 'air'].find((x) => x === p.start) as Topic | undefined) ?? 'all');
   const list = y.months[month] ?? [];
   const fast = list.filter((x) => x.ramadan).map((x) => t(x.place));
   const heat = (c: number) => (isDark ? (c < 24 ? '#4A4032' : c < 30 ? '#6B4A1E' : '#8A4A16') : c < 24 ? '#F3E9D6' : c < 30 ? '#FBDDB0' : '#F8C08A');
@@ -369,7 +369,7 @@ export function YearWeather(p: YearProps) {
           {y.wet.map((x, i) => (
             <Row key={x.place} x={x} p={p} first={!i} right={`${monthLong(x.m)}: ${rain(x.mm)}`} rightColor={blue}>
               <View style={[st.bar, { backgroundColor: TRACK(isDark) }]}>
-                <View style={[st.fill, { left: 0, width: `${(x.mm / y.wet[0].mm) * 100}%`, backgroundColor: '#0284C7' }]} />
+                <GrowFill style={[st.fill, { left: 0, width: `${(x.mm / y.wet[0].mm) * 100}%`, backgroundColor: '#0284C7' }]} />
               </View>
               <Text style={{ fontSize: 13.5, color: BODY(isDark) }}>{t('Driest in {0}', { 0: monthLong(x.dry) })} · {rain(x.dmm)}</Text>
             </Row>
@@ -392,7 +392,7 @@ export function YearWeather(p: YearProps) {
         {y.save.map((x, i) => (
           <Row key={x.place} x={x} p={p} first={!i} right={t('{0}% less', { 0: -x.p })} rightColor={green}>
             <View style={[st.bar, { backgroundColor: TRACK(isDark) }]}>
-              <View style={[st.fill, { left: 0, width: `${-x.p}%`, backgroundColor: '#15803D' }]} />
+              <GrowFill style={[st.fill, { left: 0, width: `${-x.p}%`, backgroundColor: '#15803D' }]} />
             </View>
             <Text style={{ fontSize: 14, color: BODY(isDark) }}>{t('Rainiest: {0}', { 0: months3(x.m) })}</Text>
           </Row>
@@ -443,7 +443,7 @@ export function YearWeather(p: YearProps) {
         {y.hot.map((x, i) => (
           <Row key={x.place} x={x} p={p} first={!i} right={`${monthLong(x.m)}: ${showTemp(x.t)}`} rightColor={isDark ? '#FF9D73' : '#C2410C'}>
             <View style={[st.bar, { backgroundColor: TRACK(isDark) }]}>
-              <View style={[st.fill, { left: 0, width: `${Math.round((x.t / 50) * 100)}%`, backgroundColor: '#EA580C' }]} />
+              <GrowFill style={[st.fill, { left: 0, width: `${Math.round((x.t / 50) * 100)}%`, backgroundColor: '#EA580C' }]} />
             </View>
           </Row>
         ))}
@@ -452,7 +452,7 @@ export function YearWeather(p: YearProps) {
   ) : null;
   const range = (x: { lo: number; hi: number }, color: string) => (
     <View style={[st.bar, { backgroundColor: TRACK(isDark) }]}>
-      <View style={[st.fill, { left: `${((x.lo + 10) / 50) * 100}%`, width: `${Math.max(3, ((x.hi - x.lo) / 50) * 100)}%`, backgroundColor: color }]} />
+      <GrowFill style={[st.fill, { left: `${((x.lo + 10) / 50) * 100}%`, width: `${Math.max(3, ((x.hi - x.lo) / 50) * 100)}%`, backgroundColor: color }]} />
     </View>
   );
   const rangeRows = (list: NonNullable<YearInsightsData['steady']>, color: string) =>
@@ -487,7 +487,7 @@ export function YearWeather(p: YearProps) {
   // ---- snow, sea, humidity, sky and daylight (Oliver, 27 Dec 2026) ----
   const bar = (share: number, color: string) => (
     <View style={[st.bar, { backgroundColor: TRACK(isDark) }]}>
-      <View style={[st.fill, { left: 0, width: `${Math.max(2, Math.min(100, share * 100))}%`, backgroundColor: color }]} />
+      <GrowFill style={[st.fill, { left: 0, width: `${Math.max(2, Math.min(100, share * 100))}%`, backgroundColor: color }]} />
     </View>
   );
   const note = (s: string) => <Text style={{ fontSize: 14, lineHeight: 19, color: BODY(isDark) }}>{s}</Text>;
@@ -634,9 +634,9 @@ export function YearWeather(p: YearProps) {
     rain: [<React.Fragment key="l">{save}{swap}</React.Fragment>, wettest],
     air: [<React.Fragment key="l">{sticky}{clear}</React.Fragment>, <React.Fragment key="r">{dry}{fresh}{light}</React.Fragment>],
   };
-  if (topic !== 'all') return <>{pick}<Columns colW={p.colW} left={sets[topic][0]} right={sets[topic][1]} /></>;
+  if (topic !== 'all') return <>{pick}<Columns key={topic} colW={p.colW} left={sets[topic][0]} right={sets[topic][1]} /></>;
   // two columns about as tall as each other; in one column the most useful first
-  if (p.colW) return <>{pick}<Columns colW={p.colW} left={<>{look}{sea}{snow}{save}{warm}{sticky}{hot}{steady}{light}</>} right={<>{good}{swim}{xmas}{swap}{clear}{cool}{dry}{wettest}{fresh}{changes}</>} /></>;
+  if (p.colW) return <>{pick}<Columns key={topic} colW={p.colW} left={<>{look}{sea}{snow}{save}{warm}{sticky}{hot}{steady}{light}</>} right={<>{good}{swim}{xmas}{swap}{clear}{cool}{dry}{wettest}{fresh}{changes}</>} /></>;
   return <>{pick}{look}{good}{swim}{sea}{snow}{xmas}{save}{swap}{warm}{cool}{hot}{sticky}{dry}{clear}{fresh}{light}{change}{wettest}</>;
 }
 

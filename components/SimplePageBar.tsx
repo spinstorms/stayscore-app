@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import React, { createContext, useContext, useEffect } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
 import { routes } from '../lib/nav';
@@ -35,6 +35,27 @@ export function WatchPill() {
   );
 }
 
+/** Android: a small round plane beside Watch. iPhone and iPad have it in the header with the four squares. */
+export function FlightsRound() {
+  const { colors, isDark } = useThemeColors();
+  if (Platform.OS === 'ios') return null;
+  return (
+    <PressableBounce
+      scaleTo={0.92}
+      onPress={() => {
+        lightImpact();
+        router.push('/flights' as never);
+      }}
+      hitSlop={6}
+      accessibilityRole="button"
+      accessibilityLabel={t('Flights')}
+      style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, backgroundColor: isDark ? '#1F1B18' : '#FFFFFF', borderColor: isDark ? '#3A322B' : '#E4D6C6' }}
+    >
+      <Ionicons name="airplane" size={19} color={colors.inkPrimary} />
+    </PressableBounce>
+  );
+}
+
 /** On top of a full page: back to its simple version, and Watch. */
 export function FullPageBar({ page, style, noWatch }: { page: SimplePageKey; /** Watch is in the page's own header */ noWatch?: boolean; style?: React.ComponentProps<typeof View>['style'] }) {
   const { colors, isDark } = useThemeColors();
@@ -56,7 +77,7 @@ export function FullPageBar({ page, style, noWatch }: { page: SimplePageKey; /**
         <Ionicons name="chevron-back" size={16} color={line} />
         <Text style={[st.backText, { color: colors.inkPrimary }]} maxFontSizeMultiplier={1.3} numberOfLines={1}>{t('Quick view')}</Text>
       </PressableBounce>
-      {noWatch ? null : <WatchPill />}
+      {noWatch ? null : <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><FlightsRound /><WatchPill /></View>}
     </View>
   );
 }

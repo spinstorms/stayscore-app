@@ -75,7 +75,7 @@ function FullInsights() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   // brand and hotel-group tabs, the same as stayodds.com/insights/ (#brand=<key>)
-  const params = useLocalSearchParams<{ brand?: string; tab?: string }>();
+  const params = useLocalSearchParams<{ brand?: string; tab?: string; topic?: string }>();
   const [tab, setTab] = useState<Tab>(params.tab === 'prices' || params.tab === 'weather' ? params.tab : 'guests');
   const money = useGuideMoney();
   const [brand, setBrand] = useState(typeof params.brand === 'string' && params.brand ? params.brand : 'all');
@@ -279,11 +279,13 @@ function FullInsights() {
               accessibilityRole="tab"
               accessibilityLabel={title}
               accessibilityState={{ selected: show === k }}
-              style={{ height: twoCol ? 104 : 82, borderRadius: 20, overflow: 'hidden', backgroundColor: '#2A231E', justifyContent: 'flex-end', borderWidth: 4, borderColor: show === k ? '#E8501A' : 'transparent' }}
+              style={{ height: twoCol ? 104 : 82, borderRadius: 20, overflow: 'hidden', backgroundColor: '#2A231E', justifyContent: 'flex-end' }}
             >
               {photo ? <Image source={photoFor(photo)} style={[StyleSheet.absoluteFill, { opacity: show === k ? 1 : 0.75 }]} contentFit="cover" cachePolicy="memory-disk" /> : null}
               <SmoothShade stops={[[0.0, 0.0], [0.25, 0.05], [0.5, 0.3], [0.75, 0.62], [1.0, 0.85]]} />
-              <Text style={{ color: '#FFFFFF', fontSize: twoCol ? 20 : title.length > 14 ? 14.5 : 16.5, fontWeight: '900', paddingHorizontal: 10, paddingBottom: 8 }} numberOfLines={2} maxFontSizeMultiplier={1.3}>{/* one long German word: a soft hyphen breaks it in the right place */ title.replace('Gästebew', 'Gäste\u00adbew')}</Text>
+              <Text style={{ color: '#FFFFFF', fontSize: twoCol ? 20 : title.length > 14 ? 14.5 : 16.5, fontWeight: '900', paddingHorizontal: 14, paddingBottom: 12 }} numberOfLines={2} maxFontSizeMultiplier={1.3}>{/* one long German word: a soft hyphen breaks it in the right place */ title.replace('Gästebew', 'Gäste\u00adbew')}</Text>
+              {/* the ring lies over the photo: a border of the card's own left a black frame with square photo corners (Oliver, 27 Dec 2026) */}
+              {show === k ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: 20, borderWidth: 4, borderColor: '#E8501A' }]} /> : null}
             </PressableBounce>
           ))}
         </View>
@@ -363,7 +365,7 @@ function FullInsights() {
       {bIndex && show === 'guests' ? <BrandTabs index={bIndex} value={brand} onChange={setBrand} /> : null}
       <View style={twoCol ? styles.contentTwoCol : { width: '100%', gap: 14 }}>
       {show === 'weather' && d.year ? (
-        <YearWeather reveal={reveal} y={d.year} Panel={Panel} photoFor={photoFor} open={open} isDark={isDark} panelW={(colWidth ?? innerW) - 34} colW={colWidth} />
+        <YearWeather key={params.topic} start={params.topic} reveal={reveal} y={d.year} Panel={Panel} photoFor={photoFor} open={open} isDark={isDark} panelW={(colWidth ?? innerW) - 34} colW={colWidth} />
       ) : show === 'prices' && d.year ? (
         <YearPrices y={d.year} Panel={Panel} photoFor={photoFor} open={open} isDark={isDark} panelW={(colWidth ?? innerW) - 34} colW={colWidth} left={payMore} right={<>{brandMoney}{bestValue}</>} />
       ) : brand !== 'all' ? (

@@ -1,6 +1,7 @@
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useIsFocused } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import type { ImageSource } from 'expo-image';
 import { airportCountry } from '../lib/airports';
 import { sharpPhotoUri } from '../lib/collections';
@@ -15,6 +16,7 @@ import { airportTown } from '../lib/legSlots';
 import { loadPastFlights, onPastFlights } from '../lib/pastFlights';
 import { isoForCountry } from '../lib/regionFlags';
 import { REGIONAL_PHOTO_ASSETS } from '../lib/regionalPhotoAssets';
+import { useSplashVisible } from '../lib/splashState';
 import { setSimpleHome, visitFullHome } from '../lib/simpleHome';
 import type { TripCollection } from '../lib/store';
 import { Ionicons } from '../lib/SystemIcon';
@@ -22,7 +24,7 @@ import { useThemeColors } from '../lib/theme';
 import { Text } from '../lib/TText';
 import type { Hotel } from '../lib/types';
 import { DemoLiveBanner } from './DemoLiveBanner';
-import { PressableBounce } from './Motion';
+import { PressableBounce, useCardOpening } from './Motion';
 import { Image } from './SafeImage';
 import { FullButton } from './SimplePageBar';
 import { SmoothShade } from './SmoothShade';
@@ -43,14 +45,35 @@ const NO_TRIP = { id: '', name: '', hotelIds: [] } as unknown as TripCollection;
 const DAY = 24 * 3600000;
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
+/**
+ * The size at which the longest word still fits on one line. Asked to fit two lines, the phone would rather cut a word in
+ * half than make it smaller: "MICHELI / N Keys" on a closed iPhone Duo (Oliver, 27 Dec 2026).
+ */
+function wholeWordSize(title: string, base: number, room: number, scale: number): number {
+  if (!room) return base;
+  const wide = (w: string) => [...w].reduce((n, ch) => n + (/[MW@%]/.test(ch) ? 0.95 : /[mw]/.test(ch) ? 0.9 : /[Iil.,'’|!]/.test(ch) ? 0.34 : /[fjrt]/.test(ch) ? 0.44 : /\p{Lu}|\d/u.test(ch) ? 0.72 : /[\u3000-\u9fff\uac00-\ud7af]/.test(ch) ? 0 : 0.62), 0);
+  const longest = Math.max(...title.split(/[\s\u00ad]+/).map(wide));
+  return longest * base * scale > room ? Math.max(17, Math.floor(room / (longest * scale))) : base;
+}
+
 /** One big photo with its name, filling the room it is given. */
-export function Choice({ title, sub, photo, tiny, backup, onPress, onError, big, top, badge, badgeColor, logo, dim, clear }: { /** room kept free at the right of the words, for a button on the card */ clear?: number; title: string; sub: string; photo: Photo; /** a very small copy inside the code itself, shown until the photo is there */ tiny?: Photo | string; /** the same photo online, if the phone cannot read its own copy */ backup?: Photo; onPress: () => void; onError?: () => void; big?: boolean; /** a small plane and word above the title */ top?: string; badge?: string; badgeColor?: string; /** the hotel's logo, top left */ logo?: React.ReactNode; /** a darker shade under the words, for pale photos in smaller boxes */ dim?: boolean }) {
+export function Choice({ title, sub, photo, tiny, backup, onPress, onError, big, top, badge, badgeColor, logo, dim, clear, calm }: { /** a row of a long list: there at once, with no opening of its own */ calm?: boolean; /** room kept free at the right of the words, for a button on the card */ clear?: number; title: string; sub: string; photo: Photo; /** a very small copy inside the code itself, shown until the photo is there */ tiny?: Photo | string; /** the same photo online, if the phone cannot read its own copy */ backup?: Photo; onPress: () => void; onError?: () => void; big?: boolean; /** a small plane and word above the title */ top?: string; badge?: string; badgeColor?: string; /** the hotel's logo, top left */ logo?: React.ReactNode; /** a darker shade under the words, for pale photos in smaller boxes */ dim?: boolean }) {
   // a photo that fails, or has not come after 2.5 seconds, is asked for again, then taken from the web (Oliver's Pixel,
   // 27 Dec 2026: Flights and Trips stayed plain blue)
   const [turn, setTurn] = useState(0);
   const [there, setThere] = useState(false);
   // three hotels on a phone: too low for two lines of name under the logo, so the name takes one
   const [low, setLow] = useState(false);
+  const [width, setWidth] = useState(0);
+  const { fontScale } = useWindowDimensions();
+  // behind the opening screen nobody would see it
+  const splashUp = useSplashVisible();
+  const opening = useCardOpening(useIsFocused() && !splashUp, calm);
+  // two short cards side by side (a closed Duo): less room at the edges, and a third line for the words under the title
+  const narrow = width > 0 && width < 200;
+  const twoLines = logo ? !low : !top && !big && title.includes(' ');
+  const base = logo ? (big ? 26 : 23) : big ? 32 : 27;
+  const size = twoLines ? wholeWordSize(title, base, width ? width - (narrow ? 32 : 40) - (clear ? clear - 20 : 0) : 0, Math.min(fontScale, 1.4)) : base;
   const soft = tiny != null && typeof tiny !== 'string';
   const again = () => setTurn((n) => (n < 2 ? n + 1 : n));
   useEffect(() => {
@@ -60,6 +83,7 @@ export function Choice({ title, sub, photo, tiny, backup, onPress, onError, big,
     return () => clearTimeout(timer);
   }, [there, turn, soft]);
   return (
+    <Animated.View style={[{ flex: 1 }, opening.card]} onLayout={(e) => setWidth(Math.round(e.nativeEvent.layout.width))}>
     <PressableBounce
       scaleTo={0.98}
       wrapStyle={{ flex: 1 }}
@@ -71,6 +95,7 @@ export function Choice({ title, sub, photo, tiny, backup, onPress, onError, big,
       accessibilityRole="button"
       accessibilityLabel={[top, title, sub, badge].filter(Boolean).join('. ')}
     >
+      <Animated.View style={[StyleSheet.absoluteFill, opening.photo]}>
       <Image
         key={turn}
         source={turn === 2 && backup ? backup : photo}
@@ -86,6 +111,7 @@ export function Choice({ title, sub, photo, tiny, backup, onPress, onError, big,
           again();
         }}
       />
+      </Animated.View>
       {/* a flight has three lines of words, so the shade starts higher */}
       <SmoothShade stops={top ? [[0, 0], [0.12, 0], [0.5, 0.62], [1, 0.95]] : dim ? [[0, 0], [0.18, 0.05], [0.52, 0.52], [1, 0.92]] : [[0, 0], [0.3, 0], [1, 0.95]]} />
       {badge ? (
@@ -94,21 +120,22 @@ export function Choice({ title, sub, photo, tiny, backup, onPress, onError, big,
         </View>
       ) : null}
       {logo ? <View style={{ position: 'absolute', top: 12, left: 12 }}>{logo}</View> : null}
-      <View style={[simpleStyles.words, clear ? { paddingRight: clear } : null]}>
+      <View style={[simpleStyles.words, narrow ? { paddingHorizontal: 16 } : null, clear ? { paddingRight: clear } : null]}>
         {top ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             <Ionicons name="airplane" size={14} color="#FFFFFF" />
             <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '900' }} maxFontSizeMultiplier={1.3}>{top}</Text>
           </View>
         ) : null}
-        <Text style={[simpleStyles.title, big && { fontSize: 32 }, logo ? { fontSize: big ? 26 : 23, lineHeight: big ? 31 : 27 } : null]} maxFontSizeMultiplier={1.4} numberOfLines={(logo ? !low : !top && !big && title.includes(' ')) ? 2 : 1} adjustsFontSizeToFit minimumFontScale={logo ? (low ? 0.66 : 0.75) : !top && !big && title.includes(' ') ? 0.8 : undefined}>
+        <Text style={[simpleStyles.title, { fontSize: size }, logo ? { lineHeight: Math.round(size * 1.18) } : null]} maxFontSizeMultiplier={1.4} numberOfLines={twoLines ? 2 : 1} adjustsFontSizeToFit minimumFontScale={logo ? (low ? 0.66 : 0.75) : twoLines ? 0.8 : undefined}>
           {title}
         </Text>
-        <Text style={[simpleStyles.sub, big && { fontSize: 18 }]} maxFontSizeMultiplier={1.4} numberOfLines={2}>
+        <Text style={[simpleStyles.sub, big && { fontSize: 18 }]} maxFontSizeMultiplier={1.4} numberOfLines={narrow ? 3 : 2}>
           {sub}
         </Text>
       </View>
     </PressableBounce>
+    </Animated.View>
   );
 }
 

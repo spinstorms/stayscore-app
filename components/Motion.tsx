@@ -57,6 +57,7 @@ export function PressableBounce({ scaleTo = 0.95, wrapStyle, onPressIn, onPressO
 // Android (Oliver 21 Dec: "some are not exactly that smooth"): a bouncy spring on eight cards at once, while the list is
 // still being built, dropped frames there. Android gets a calm eased glide instead, a shorter rise and tighter stagger.
 const ANDROID = Platform.OS === 'android';
+const SETTLE = Easing.bezier(0.16, 1, 0.3, 1);
 
 export function riseIn(i: number) {
   if (ANDROID) {
@@ -92,12 +93,14 @@ export function Rise({ i = 0, style, children }: { i?: number; style?: StyleProp
  * tab (Oliver 20 Dec: "every page has a nice animation", Android looked still). Used as the navigators' screenLayout,
  * so new pages get it too.
  */
-export function ScreenEnter({ navigation, replayOnFocus = false, children }: { navigation?: { addListener: (e: 'focus', cb: () => void) => () => void }; replayOnFocus?: boolean; children: React.ReactNode }) {
+export function ScreenEnter({ navigation, replayOnFocus = false, children }: { navigation?: { isFocused?: () => boolean; addListener: (e: 'focus', cb: () => void) => () => void }; replayOnFocus?: boolean; children: React.ReactNode }) {
   const still = useReduceMotion();
   const y = useSharedValue(still ? 0 : ANDROID ? 48 : 34);
   const o = useSharedValue(still ? 1 : ANDROID ? 0 : 0.35);
   const sc = useSharedValue(still || ANDROID ? 1 : 0.97);
-  const first = useRef(true);
+  // a tab made in the background has not been seen yet, so its first opening plays too (Oliver, 27 Dec 2026: "I'm not
+  // really sure there's much animations": the entrance had played while the tab was hidden)
+  const first = useRef(navigation?.isFocused?.() ?? true);
   const stillRef = useRef(still);
   stillRef.current = still;
   const play = () => {
@@ -138,4 +141,57 @@ export function ScreenEnter({ navigation, replayOnFocus = false, children }: { n
   }, []);
   const anim = useAnimatedStyle(() => (ANDROID ? { flex: 1, opacity: o.value, transform: [{ translateY: y.value }] } : { flex: 1, opacity: o.value, transform: [{ translateY: y.value }, { scale: sc.value }] }));
   return <Animated.View style={anim}>{children}</Animated.View>;
+}
+
+// which card of the page this is: cards that open together follow one another, a moment's pause starts again from the first
+let turnAt = 0;
+let turnNo = 0;
+const nextTurn = () => {
+  const now = Date.now();
+  turnNo = now - turnAt > 120 ? 0 : turnNo + 1;
+  turnAt = now;
+  return Math.min(turnNo, 6);
+};
+
+/**
+ * A photo card's opening: the card floats up into place, one after another, while its photo settles from slightly closer.
+ * It waits until the page is on the screen, so a tab made in the background still opens with it. `card` goes on the card,
+ * `photo` on a layer round the picture.
+ */
+export function useCardOpening(seen: boolean, calm = false) {
+  const still = useReduceMotion();
+  const p = useSharedValue(calm ? 1 : 0);
+  const zoom = useSharedValue(calm ? 1 : 0);
+  const done = useRef(calm);
+  useEffect(() => {
+    if (!seen || done.current) return;
+    done.current = true;
+    if (still) {
+      p.set(withTiming(1, { duration: 150, reduceMotion: ReduceMotion.Never }));
+      zoom.set(1);
+      return;
+    }
+    const wait = 40 + nextTurn() * 65;
+    p.set(withDelay(wait, ANDROID ? withTiming(1, { duration: 480, easing: SETTLE }) : withSpring(1, { damping: 15, stiffness: 130, mass: 0.9 })));
+    zoom.set(withDelay(wait, withTiming(1, { duration: 1100, easing: SETTLE })));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [seen]);
+  const card = useAnimatedStyle(() => ({
+    opacity: Math.min(1, p.get() * 1.6),
+    transform: [{ translateY: still ? 0 : (1 - p.get()) * 46 }],
+  }));
+  const photo = useAnimatedStyle(() => ({ transform: [{ scale: still ? 1 : 1.12 - 0.12 * zoom.get() }] }));
+  return { card, photo };
+}
+
+/** the coloured part of a bar, which grows out to its length when it appears */
+export function GrowFill({ style, i = 0, from = 'left' }: { style?: StyleProp<ViewStyle>; i?: number; from?: 'left' | 'right' | 'bottom' }) {
+  const still = useReduceMotion();
+  const g = useSharedValue(0);
+  useEffect(() => {
+    g.set(still ? 1 : withDelay(120 + Math.min(i, 8) * 45, withTiming(1, { duration: 620, easing: SETTLE })));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const anim = useAnimatedStyle(() => ({ transform: from === 'bottom' ? [{ scaleY: g.get() }] : [{ scaleX: g.get() }] }));
+  return <Animated.View style={[style, { transformOrigin: from }, anim]} />;
 }

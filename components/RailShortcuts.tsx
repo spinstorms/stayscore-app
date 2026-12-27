@@ -39,6 +39,9 @@ export function RailShortcuts({ onDarkBackdrop = false }: { onDarkBackdrop?: boo
           <Stack.Toolbar.MenuAction icon="chart.bar" onPress={() => router.push(routes.insights() as never)}>
             {t('Insights')}
           </Stack.Toolbar.MenuAction>
+          <Stack.Toolbar.MenuAction icon="thermometer.sun" onPress={() => router.push('/by-weather' as never)}>
+            {t('Find a place by its weather')}
+          </Stack.Toolbar.MenuAction>
           <Stack.Toolbar.MenuAction icon="play.circle" onPress={() => router.push(routes.watch() as never)}>
             {t('Watch our stays')}
           </Stack.Toolbar.MenuAction>
@@ -60,6 +63,9 @@ export function RailShortcuts({ onDarkBackdrop = false }: { onDarkBackdrop?: boo
           </Stack.Toolbar.MenuAction>
         </Stack.Toolbar.Menu>
       </Stack.Toolbar.Menu>
+      {/* Flights, one tap from every screen (Oliver, 27 Dec 2026: "we've called it a flight tracker now ... so we should
+          have flights be accessible on every screen") */}
+      <Stack.Toolbar.Button icon="airplane" {...btn} iconRenderingMode="template" accessibilityLabel={t('Flights')} onPress={() => router.push('/flights' as never)} />
     </Stack.Toolbar>
   );
 }
@@ -118,6 +124,9 @@ export function TripsToolbar({ onCommand }: { onCommand: (c: 'import' | 'trips' 
         ) : null}
         <Stack.Toolbar.MenuAction icon="suitcase" onPress={() => onCommand('trips')}>
           {t('My trips · rename · new trip')}
+        </Stack.Toolbar.MenuAction>
+        <Stack.Toolbar.MenuAction icon="thermometer.sun" onPress={() => router.push('/by-weather' as never)}>
+          {t('Find a place by its weather')}
         </Stack.Toolbar.MenuAction>
         <Stack.Toolbar.MenuAction icon="bed.double" onPress={() => router.push('/flights?tab=passport&hotels=1' as never)}>
           {t('Hotel passport')}

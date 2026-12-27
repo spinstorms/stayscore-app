@@ -910,6 +910,12 @@ export function WorldMapScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params.near, params.t]);
 
+  // Android: Flights from the map as well (iPhone and iPad have it in the rail with the four squares)
+  const planeButton = process.env.EXPO_OS === 'ios' ? null : (
+    <Pressable hitSlop={8} style={styles.circleIconBtn} onPress={() => { lightImpact(); router.push('/flights' as never); }} accessibilityRole="button" accessibilityLabel={t('Flights')}>
+      <Ionicons name="airplane" size={16} color="#FFFFFF" />
+    </Pressable>
+  );
   const nearMeButton = nativeMapAvailable ? (
     <Pressable hitSlop={8}
       style={styles.circleIconBtn}
@@ -2055,6 +2061,7 @@ export function WorldMapScreen() {
               {nativeMapAvailable ? (
                 <>
                   {nearMeButton}
+                {planeButton}
                   <Pressable hitSlop={8}
                     style={styles.circleIconBtn}
                     onPress={handleCycleStyle}
@@ -2251,6 +2258,7 @@ export function WorldMapScreen() {
                 </Pressable>
 
                 {nearMeButton}
+                {planeButton}
                 {nativeMapAvailable ? (
                   <Pressable hitSlop={8}
                     style={styles.circleIconBtn}

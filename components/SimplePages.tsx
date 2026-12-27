@@ -4,7 +4,8 @@
  * choice for each page; Settings has a switch for each. The Watch button is on top of every one ("we want people to
  * know about that").
  */
-import { NOT_BY_THE_SEA } from '../lib/notByTheSea';
+import { findByWeather, HEAT, type Extra, type Heat } from '../lib/weatherFinder';
+import { isKind } from '../lib/hotelKinds';
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, FlatList, Keyboard, Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -40,8 +41,10 @@ import { BrandPlate } from './BrandPlate';
 import { shortHotel } from './CompareMapSheet';
 import { PressableBounce } from './Motion';
 import { SearchSuggestions } from './SearchSuggestions';
-import { FullButton, FullPageBar, SimpleAgain, WatchPill } from './SimplePageBar';
+import { FlightsRound, FullButton, FullPageBar, SimpleAgain, WatchPill } from './SimplePageBar';
 import { Modal } from './SheetModal';
+import { InsightBox } from './InsightBox';
+import { withBuiltIn } from './YearInsights';
 import { Choice as PhotoChoice } from './SimpleHome';
 import { queueTripsCommand } from './TripsBuilderScreen';
 import { useNextFlight } from './WideHome';
@@ -97,7 +100,7 @@ export function withSimple<P extends object>(page: SimplePageKey, Full: React.Co
 type Size = { w: number; /** room for the photos, so the page fills the screen */ room: number; wide: boolean };
 
 /** The question, the Watch button, whatever goes between, photos that fill the room, and the way to the full page. */
-export function SimplePage({ page, question, back, own, pushed, noWatch, above, below, children }: { page: SimplePageKey; question: string; back?: () => void; /** opened over the tabs: its Back is in the header, and no tab bar covers its foot */ pushed?: boolean; /** Watch is in the header, or this is Watch */ noWatch?: boolean; /** the page has no side room of its own (Trips) */ own?: boolean; above?: React.ReactNode; below?: React.ReactNode; children: (s: Size) => React.ReactNode }) {
+export function SimplePage({ page, question, back, own, pushed, noWatch, noFull, beside, above, below, children }: { /** wide screens: what is below stands beside the button, on one line */ beside?: boolean; /** a page with no longer version of itself */ noFull?: boolean; page: SimplePageKey; question: string; back?: () => void; /** opened over the tabs: its Back is in the header, and no tab bar covers its foot */ pushed?: boolean; /** Watch is in the header, or this is Watch */ noWatch?: boolean; /** the page has no side room of its own (Trips) */ own?: boolean; above?: React.ReactNode; below?: React.ReactNode; children: (s: Size) => React.ReactNode }) {
   const { colors, isDark } = useThemeColors();
   const insets = useSafeAreaInsets();
   const side = useTabSideInsetStyle();
@@ -105,26 +108,45 @@ export function SimplePage({ page, question, back, own, pushed, noWatch, above, 
   const bar = pushed ? 0 : tabBar;
   const { height, width } = useWindowDimensions();
   const mark = useRef<React.ComponentRef<typeof View>>(null);
+  const pageRef = useRef<React.ComponentRef<typeof View>>(null);
+  const pageAt = useRef({ w: 0, h: 0 });
+  // the cards wait for a size worked out with the page on the screen: opened with the one worked out in the background,
+  // they jumped to a smaller size a moment later (Oliver, 27 Dec 2026)
+  const [sized, setSized] = useState(false);
   const [top, setTop] = useState(0);
   const [aboveH, setAboveH] = useState(0);
   const [belowH, setBelowH] = useState(0);
   const [w, setW] = useState(0);
   const dragged = useRef(false);
+  // measured against the page itself, so it is right while the page is still floating in
   const measure = () => {
-    if (!dragged.current) mark.current?.measureInWindow((_x, y) => Number.isFinite(y) && setTop((was) => (Math.abs(was - y) > 1 ? Math.round(y) : was)));
+    if (dragged.current || !pageAt.current.w) return;
+    pageRef.current?.measureInWindow((_px, py, pw) => {
+      mark.current?.measureInWindow((_x, y) => {
+        const scale = pw / pageAt.current.w;
+        if (!Number.isFinite(y) || !(scale > 0.5)) return;
+        const v = Math.round(height - pageAt.current.h + (y - py) / scale);
+        setTop((was) => (Math.abs(was - v) > 1 ? v : was));
+      });
+    });
   };
-  // again when the page has finished floating in
-  // (and when the tab opens: it is made in the background, where nothing has a place on the screen yet)
+  // (when the tab opens: it is made in the background, where nothing has a place on the screen yet)
   const focused = useIsFocused();
   useEffect(() => {
     if (!focused) return undefined;
-    const ids = [60, 700].map((ms) => setTimeout(measure, ms));
+    const ids = [16, 60, 700].map((ms) => setTimeout(measure, ms));
+    ids.push(setTimeout(() => setSized(true), 90));
     return () => ids.forEach(clearTimeout);
   }, [width, height, focused]);
   const wide = w >= 600;
   const room = height - top - aboveH - belowH - Math.max(insets.bottom, bar) - 22;
   return (
-    <View style={[{ flex: 1, backgroundColor: colors.sand }, own ? side : null]}>
+    <View
+      ref={pageRef}
+      collapsable={false}
+      onLayout={(e) => { pageAt.current = { w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height }; measure(); }}
+      style={[{ flex: 1, backgroundColor: colors.sand }, own ? side : null]}
+    >
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
@@ -141,15 +163,15 @@ export function SimplePage({ page, question, back, own, pushed, noWatch, above, 
                 </PressableBounce>
               ) : null}
               <Text style={{ flex: 1, fontSize: w >= 600 ? 34 : 28, lineHeight: w >= 600 ? 40 : 33, fontWeight: '900', letterSpacing: -0.6, color: colors.inkPrimary }} maxFontSizeMultiplier={1.3} accessibilityRole="header">{question}</Text>
-              {noWatch ? null : <WatchPill />}
+              {noWatch ? null : <><FlightsRound /><WatchPill /></>}
             </View>
             {above}
           </View>
         </View>
-        {w && aboveH && belowH ? children({ w, room, wide }) : null}
-        <View style={{ gap: GAP, paddingTop: GAP }} onLayout={(e) => setBelowH(Math.round(e.nativeEvent.layout.height))}>
+        {w && aboveH && belowH && sized ? children({ w, room, wide }) : null}
+        <View style={{ gap: GAP, paddingTop: GAP, opacity: sized ? 1 : 0, ...(beside && w >= 600 ? { flexDirection: 'row', alignItems: 'center' } : null) }} onLayout={(e) => setBelowH(Math.round(e.nativeEvent.layout.height))}>
           {below}
-          <FullButton page={page} />
+          {noFull ? null : <FullButton page={page} />}
         </View>
       </ScrollView>
     </View>
@@ -282,6 +304,7 @@ export function SimpleTrips() {
           <>
             <Search placeholder={t('A place, a hotel or a mood')} onGo={toPlace} />
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+              <Chip on={false} icon="partly-sunny" label={t('By weather')} name={t('Find a place by its weather')} onPress={() => router.push('/by-weather' as never)} />
               {Array.from({ length: 12 }, (_, i) => (first + i) % 12).map((m) => (
                 <Chip key={m} on={m === month} label={monthShort(m)} name={monthLong(m)} onPress={() => setMonth(m)} />
               ))}
@@ -402,7 +425,7 @@ export function SimpleTrips() {
   );
 }
 
-function Chip({ on, label, name, onPress }: { on: boolean; label: string; name?: string; onPress: () => void }) {
+function Chip({ on, label, name, icon, onPress }: { icon?: React.ComponentProps<typeof Ionicons>['name']; on: boolean; label: string; name?: string; onPress: () => void }) {
   const { colors, isDark } = useThemeColors();
   return (
     <PressableBounce
@@ -413,6 +436,7 @@ function Chip({ on, label, name, onPress }: { on: boolean; label: string; name?:
       accessibilityLabel={name}
       style={[st.chip, { backgroundColor: on ? '#C2410C' : isDark ? '#1F1B18' : '#FFFFFF', borderColor: on ? '#C2410C' : isDark ? '#3A322B' : '#E4D6C6' }]}
     >
+      {icon ? <Ionicons name={icon} size={17} color={on ? '#FFFFFF' : isDark ? '#FF9D6B' : '#C2410C'} /> : null}
       <Text style={{ fontSize: 16, fontWeight: '800', color: on ? '#FFFFFF' : colors.inkPrimary }} maxFontSizeMultiplier={1.3}>{label}</Text>
     </PressableBounce>
   );
@@ -420,8 +444,6 @@ function Chip({ on, label, name, onPress }: { on: boolean; label: string; name?:
 
 // ------------------------------------------------------------------ Explore
 
-// a city hotel stands in one of these (the word "city" alone also found a rainforest resort)
-const CITIES = /(?:^|[\s,])(?:Abu Dhabi|Amsterdam|Athens|Auckland|Austin|Bangkok|Barcelona|Beijing|Berlin|Bogot[aá]|Boston|Brussels|Budapest|Buenos Aires|Cairo|Cape Town|Chicago|Copenhagen|Delhi|Doha|Dubai|Dublin|Edinburgh|Florence|Hanoi|Helsinki|Ho Chi Minh|Hong Kong|Istanbul|Jakarta|Johannesburg|Kowloon|Kuala Lumpur|Kyoto|Lisbon|London|Los Angeles|Macau|Madrid|Manchester|Manila|Marrakech|Melbourne|Mexico City|Milan|Montr[eé]al|Mumbai|Munich|Nairobi|New Orleans|New York|Manhattan|Osaka|Oslo|Paris|Porto|Prague|Rio de Janeiro|Riyadh|Rome|San Francisco|Santiago|S[aã]o Paulo|Seoul|Seville|Shanghai|Singapore|Stockholm|Sydney|Taipei|Tel Aviv|Tokyo|Toronto|Vancouver|Venice|Vienna|Warsaw|Washington|Zurich)(?=$|[\s,.])/i;
 const VIEWS = /\b(?:views?|clifftop|cliffside|overlook(?:s|ing)?|panoram\w*)\b/i;
 type Kind = 'beach' | 'city' | 'views' | 'ours';
 
@@ -433,12 +455,13 @@ export function findHotels(hotels: Hotel[], q: string): Hotel[] {
 }
 
 /** a hotel as one big photo: its logo, name, place, score and price */
-function HotelCard({ h, height, onPress }: { h: Hotel; height: number; onPress: () => void }) {
+function HotelCard({ h, height, calm, onPress }: { h: Hotel; height: number; calm?: boolean; onPress: () => void }) {
   const price = useLocalPriceRange();
   const o = computeStayOdds(h).greatStayOdds;
   return (
     <View style={{ height, flex: 1 }}>
       <Choice
+        calm={calm}
         title={h.name}
         sub={[h.location || h.country, price(h.priceRange)].filter(Boolean).join(' · ')}
         badge={o != null ? `${Math.round(o)}%` : undefined}
@@ -452,6 +475,7 @@ function HotelCard({ h, height, onPress }: { h: Hotel; height: number; onPress: 
 }
 
 export function SimpleExplore() {
+  const { faceFor } = usePhotoFor();
   const { colors } = useThemeColors();
   const { hotels } = useStayOdds();
   const params = useLocalSearchParams<{ q?: string }>();
@@ -478,7 +502,7 @@ export function SimpleExplore() {
     if (!kind) return [];
     if (kind === 'ours') return hotels.filter(isVisitedProperty).sort((a, b) => odds(b) - odds(a));
     if (kind === 'views') return hotels.filter((h) => VIEWS.test(`${h.standout ?? ''} ${h.verdict ?? ''}`)).sort((a, b) => odds(b) - odds(a) || guest(b) - guest(a));
-    return kind === 'beach' ? findHotels(hotels, 'beach').filter((h) => !NOT_BY_THE_SEA.has(h.id)) : hotels.filter((h) => CITIES.test(h.location || h.name)).sort((x, y) => odds(y) - odds(x) || guest(y) - guest(x));
+    return hotels.filter((h) => isKind(h, kind === 'beach' ? 'b' : 'c')).sort((x, y) => odds(y) - odds(x) || guest(y) - guest(x));
   }, [hotels, q, kind]);
   const pick = (k: Kind) => {
     forget();
@@ -536,7 +560,7 @@ export function SimpleExplore() {
     <Choice key={k} title={names[k]} sub={sub} photo={HOME_HOTEL_PHOTOS[id]} tiny={HOME_TINY[id]} {...face} onPress={() => pick(k)} />
   );
   return (
-    <SimplePage key="kinds" page="explore" question={t('What kind of stay?')} above={search}>
+    <SimplePage key="kinds" page="explore" question={t('What kind of stay?')} above={search} beside below={<InsightBox style={{ flexGrow: 1, flexShrink: 1 }} />}>
       {({ room, wide, w }) => {
         const map = mapCard(t('Every hotel on one map'), () => router.push('/map' as never));
         // sideways screens (the open Duo, an iPad on its side): the map is a tall card down the side, the shape the world map
@@ -554,7 +578,10 @@ export function SimpleExplore() {
             {card('ours', '', t('Filmed and scored by us'), sharpFace('the-sira-lombok', hotels.find((h) => h.id === 'the-sira-lombok')?.thumbnail))}
           </View>
           </View>
-          <View style={{ flex: 0.9 }}>{map}</View>
+          <View style={{ flex: 0.9, flexDirection: side ? 'column' : 'row', gap: GAP }}>
+            {map}
+            <Choice title={t('Weather')} sub={t('Hot, dry or snowy, month by month')} {...faceFor('banyan-tree-samui')} onPress={() => router.push('/by-weather' as never)} />
+          </View>
         </View>
         );
       }}
@@ -668,6 +695,7 @@ export function SimpleCompare() {
               <HotelCard
                 h={item}
                 height={170}
+                calm
                 onPress={() => {
                   (side === 'a' ? setCompareA : side === 'b' ? setCompareB : setCompareC)(item.id);
                   setSide(null);
@@ -678,6 +706,101 @@ export function SimpleCompare() {
         </View>
       </Modal>
     </>
+  );
+}
+
+// ------------------------------------------------------------------ Find by weather
+
+const HEATS: { k: Heat; n: string; i: React.ComponentProps<typeof Ionicons>['name'] }[] = [
+  { k: 'hot', n: 'Hot', i: 'flame' },
+  { k: 'warm', n: 'Warm', i: 'sunny' },
+  { k: 'mild', n: 'Mild', i: 'leaf' },
+  { k: 'cold', n: 'Cold', i: 'snow' },
+];
+const WISHES: { k: Extra; n: string; i: React.ComponentProps<typeof Ionicons>['name'] }[] = [
+  { k: 'dry', n: 'Little rain', i: 'umbrella' },
+  { k: 'sea', n: 'Warm sea', i: 'water' },
+  { k: 'sky', n: 'Blue skies', i: 'partly-sunny' },
+  { k: 'air', n: 'Not humid', i: 'thermometer' },
+  { k: 'price', n: 'Cheaper than usual', i: 'pricetag' },
+];
+
+/**
+ * Where to go for the weather you want, in the month you can go (Oliver, 27 Dec 2026: "maybe in the trip planning we should
+ * have a tab for based on weather ... having it just in Insights seems like a shame").
+ */
+export function SimpleByWeather() {
+  const { colors } = useThemeColors();
+  const d = useSite();
+  const { faceFor } = usePhotoFor(d);
+  const inches = useTempUnit() === 'F';
+  const [first] = useState(() => new Date(Date.now() + 14 * 24 * 3600000).getMonth());
+  const [month, setMonth] = useState(first);
+  const [heat, setHeat] = useState<Heat | null>('warm');
+  const [extras, setExtras] = useState<Extra[]>(['dry']);
+  const [more, setMore] = useState(12);
+  const wx = useMemo(() => (d?.year ? withBuiltIn(d.year).wx ?? [] : []), [d]);
+  const list = useMemo(() => findByWeather(wx, month, heat, extras), [wx, month, heat, extras]);
+  const rain = (mm: number) => (inches ? `${num1(mm / 25.4)} ${t('inches of rain')}` : `${mm} ${t('mm of rain')}`);
+  const range = (k: Heat) => (k === 'hot' ? `${showTemp(HEAT.hot[0])}+` : k === 'cold' ? `< ${showTemp(HEAT.cold[1] + 1)}` : t('{0} to {1}', { 0: showTemp(HEAT[k][0]), 1: showTemp(HEAT[k][1]) }));
+  return (
+    <SimplePage
+      page="trips"
+      pushed
+      noWatch
+      noFull
+      question={t('What weather do you want?')}
+      above={
+        <>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+            {Array.from({ length: 12 }, (_, i) => (first + i) % 12).map((m) => (
+              <Chip key={m} on={m === month} label={monthShort(m)} name={monthLong(m)} onPress={() => { setMore(12); setMonth(m); }} />
+            ))}
+          </ScrollView>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+            {HEATS.map((x) => (
+              <Chip key={x.k} on={heat === x.k} icon={x.i} label={t(x.n)} name={`${t(x.n)}, ${range(x.k)}`} onPress={() => { setMore(12); setHeat((h) => (h === x.k ? null : x.k)); }} />
+            ))}
+          </ScrollView>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+            {WISHES.map((x) => (
+              <Chip key={x.k} on={extras.includes(x.k)} icon={x.i} label={t(x.n)} onPress={() => { setMore(12); setExtras((e) => (e.includes(x.k) ? e.filter((y) => y !== x.k) : [...e, x.k])); }} />
+            ))}
+          </ScrollView>
+          <Text style={{ fontSize: 16, lineHeight: 22, fontWeight: '700', color: colors.inkSecondary }} accessibilityLiveRegion="polite">
+            {[t('{0} places in {1}', { 0: list.length, 1: monthLong(month) }), heat ? range(heat) : ''].filter(Boolean).join(' · ')}
+          </Text>
+        </>
+      }
+      below={list.length > more ? <BigButton icon="chevron-down" title={t('See more')} onPress={() => setMore((n) => n + 12)} /> : null}
+    >
+      {({ w }) => {
+        if (!wx.length) return <View style={{ height: 300 }} />;
+        if (!list.length) return <Text style={{ fontSize: 17, lineHeight: 24, fontWeight: '600', color: colors.inkSecondary, paddingVertical: 20 }}>{t('Nowhere fits all of that in {0}. Take one wish away, or try another month.', { 0: monthLong(month) })}</Text>;
+        const cols = w >= 1000 ? 3 : w >= 600 ? 2 : 1;
+        const shown = list.slice(0, more);
+        return (
+          <View style={{ gap: GAP }}>
+            {Array.from({ length: Math.ceil(shown.length / cols) }, (_, i) => shown.slice(i * cols, i * cols + cols)).map((r) => (
+              <View key={r[0].place} style={{ flexDirection: 'row', gap: GAP, height: 196 }}>
+                {r.map((x) => (
+                  <Choice
+                    key={x.place}
+                    title={t(x.place)}
+                    sub={[showTemp(x.t), rain(x.mm), x.warmSea != null ? t('Sea {0}', { 0: showTemp(x.warmSea) }) : ''].filter(Boolean).join(' · ')}
+                    badge={x.price == null ? undefined : x.price < 0 ? t('{0}% below usual', { 0: -x.price }) : x.price > 0 ? t('{0}% above usual', { 0: x.price }) : t('Usual price')}
+                    badgeColor={(x.price ?? 0) < 0 ? '#15803D' : (x.price ?? 0) > 0 ? '#C2410C' : '#1D1916'}
+                    {...faceFor(x.id)}
+                    onPress={() => toPlace(x.place)}
+                  />
+                ))}
+                {Array.from({ length: cols - r.length }, (_, i) => <View key={i} style={{ flex: 1 }} />)}
+              </View>
+            ))}
+          </View>
+        );
+      }}
+    </SimplePage>
   );
 }
 
@@ -714,7 +837,7 @@ const st = StyleSheet.create({
   round: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   search: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingHorizontal: 16, borderRadius: 18, borderWidth: 1.5 },
   big: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 54, borderRadius: 18, backgroundColor: '#C2410C', paddingHorizontal: 20 },
-  chip: { minHeight: 42, paddingHorizontal: 16, borderRadius: 999, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
+  chip: { flexDirection: 'row', gap: 7, minHeight: 42, paddingHorizontal: 16, borderRadius: 999, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
   fact: { borderRadius: 18, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 11, gap: 1 },
   vs: { width: 62, height: 62, borderRadius: 31, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 6 },
 });

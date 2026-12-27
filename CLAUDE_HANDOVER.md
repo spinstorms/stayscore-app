@@ -312,6 +312,13 @@ In 1.4.0: N137 flight card starts by itself (push-to-start, iOS 17.2+, server ro
 iOS local build needs `EXPO_NO_CAPABILITY_SYNC=1` (EAS fails syncing the App Clip's ONDEMANDINSTALL_EXTENSIONS capability; it is already on at Apple).
 Over the air the same night: Flights tab (app/flights.tsx, components/FlightsScreen.tsx) opened from a plane button beside the trip map search, a Flights chip on Home flight cards and a tile in Trip options; Trip options is now an icon grid (press and hold for the description).
 
+## Hotel kinds, Find by weather, Did you know (27 Dec 2026)
+- Beach, City, Mountain and Safari lists come from `assets/data/hotel-kinds.json` (`lib/hotelKinds.ts`), made by `scripts/hotel-kinds.py`
+  from each hotel's position, never from loose words. The booking feed's "private beach" fact is wrong for many hotels: don't use it.
+- `/by-weather` (`SimpleByWeather` in components/SimplePages.tsx, `lib/weatherFinder.ts`): month + weather wishes over the `wx` rows of insights.json.
+- `components/InsightBox.tsx` + `lib/insightFacts.ts`: one fact from Insights on Hotels and on every hotel page; tapping opens that part of Insights.
+- Flights plane on every page: RailShortcuts (tabs), WatchHeader (pushed pages), FlightsRound (Android).
+
 ## Wear OS companion (17 Dec 2026, late)
 - StayOdds for Wear OS lives in targets/wear (Compose for Wear OS: home, flight board, stays, shortlist, nearby, taxi card, Tile, countdown complication). plugins/withWearOs.js adds it as android/wear at prebuild. The phone sends its widget snapshot to the watch from modules/stayodds-widget-bridge (WearSync.kt, Data Layer path /stayodds/snapshot).
 - Build the watch bundle: `npx eas-cli build --local --platform android --profile wear --output ~/stayodds-builds/stayodds-wear-<v>.aab` (signed by EAS's own signing script, same upload key as the phone). Version codes 900M+ (1.4.9 = 900104090).

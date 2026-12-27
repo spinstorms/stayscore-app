@@ -1,3 +1,4 @@
+import { isKind } from './hotelKinds';
 import { getGuestProfile, getPartnerPrograms } from './insights';
 import type { Hotel } from './types';
 
@@ -130,6 +131,6 @@ export const FEATURE_FILTERS: { id: VerifiedFeature; label: string; match: (h: H
   {
     id: 'beach',
     label: 'Beach / Reef',
-    match: (h) => Boolean(h.keyFacts?.beachOrReef || h.region === 'Maldives'),
+    match: (h) => isKind(h, 'b') || isKind(h, 's'),
   },
 ];

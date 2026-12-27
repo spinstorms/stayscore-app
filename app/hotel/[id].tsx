@@ -66,6 +66,7 @@ export default function HotelDetailRoute() {
         // Native header action: Compare only. Save, Map and Share are the tiles under the score card, so the header
         // doesn't repeat them (QA 12 Dec 2026). On iPhone Duo this moves into the side rail with Back.
         <Stack.Toolbar placement="right">
+          <Stack.Toolbar.Button icon="airplane" {...btnDark} accessibilityLabel={t('Flights')} onPress={() => router.push('/flights' as never)} />
           <Stack.Toolbar.Button
             icon="play.rectangle.fill"
             variant="prominent"

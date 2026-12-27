@@ -51,6 +51,7 @@ import { WhenBox } from './WhenBox';
 import { PerksYearCard } from './PerksYearCard';
 import { PriceYearCard } from './PriceYearCard';
 import { WeatherYearCard } from './WeatherYearCard';
+import { InsightBox } from './InsightBox';
 import { VisitNowBar } from './VisitNowBar';
 import { GapPanel, gapInfo } from './GapChip';
 import { BrandPlate } from './BrandPlate';
@@ -1630,6 +1631,7 @@ export function HotelDetailContent({
           }}
         />
         {priceYear ? <WeatherYearCard hotel={hotel} c={secC} /> : null}
+        <InsightBox hotel={hotel} style={{ marginTop: 14 }} />
         <View onLayout={(e) => setDatesY(e.nativeEvent.layout.y)}>
           {duoSpread ? (
             <TwoColumns

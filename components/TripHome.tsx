@@ -43,6 +43,7 @@ import { ShortHotels } from './ShortHotels';
 import { SmoothShade } from './SmoothShade';
 import { DemoLiveBanner } from './DemoLiveBanner';
 import { SimpleHome, SimpleHomeButton } from './SimpleHome';
+import { FlightsRound } from './SimplePageBar';
 import { backToSimpleHome, useHomeView } from '../lib/simpleHome';
 import { DuoHomeTop, PhoneHomeTop, WideHomeTop } from './WideHome';
 import { PriceDropCards } from './PriceDropCard';
@@ -785,6 +786,7 @@ export function TripHome() {
 
         <View style={styles.headerPillsLeft}>
           {homeView && !simple && width >= 600 ? <SimpleHomeButton dark={isDark} inHeader /> : null}
+          <FlightsRound />
           <View ref={walkRef('watch')} collapsable={false}>
           <PressableBounce scaleTo={0.94}
             onPress={() => {

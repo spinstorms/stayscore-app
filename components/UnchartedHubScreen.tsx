@@ -145,6 +145,7 @@ export function UnchartedHubScreen({ initialSection }: { initialSection: HubSect
       {/* Native iOS Liquid Glass right toolbar replaces any redundant in-body switcher */}
       {IOS ? (
         <Stack.Toolbar placement="right">
+          <Stack.Toolbar.Button icon="airplane" accessibilityLabel={t('Flights')} onPress={() => router.push('/flights' as never)} />
           <Stack.Toolbar.Button
             icon="play.rectangle.fill"
             variant={active === 'watch' ? undefined : 'prominent'}

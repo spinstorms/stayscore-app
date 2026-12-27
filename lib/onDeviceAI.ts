@@ -7,6 +7,7 @@
  * figures, our stay notes, live prices fetched by the app). It never supplies a number of its own: any figure shown
  * comes from the data, and the instructions forbid inventing facts.
  */
+import { isKind } from './hotelKinds';
 import { climateFile } from './climateYear';
 import { priceYearFile, todayIso } from './priceYear';
 import { roundPrice } from './priceYearMath';
@@ -440,7 +441,6 @@ function hasWords(text: string, words: string): boolean {
  * inland places and lifts hotels whose own facts mention a beach; "quiet" is a preference rather than a filter (few
  * write-ups use the word), so it ranks party districts lower instead of needing the word in the text.
  */
-const INLAND_PLACES = /(^|[^a-z])(ubud|payangan|tegallalang|sidemen|munduk|bedugul|kintamani|chiang mai|chiang rai|kandy|ella|sigiriya|nuwara eliya|marrakech|marrakesh|siena|florence)([^a-z]|$)/;
 const BEACH_FACTS = /(beach|beachfront|oceanfront|seafront|on the sand|lagoon|overwater|private bay|cove)/;
 const PARTY_PLACES = /(^|[^a-z])(kuta|legian|seminyak|patong|playa d.?en bossa|san antonio|magaluf|khao san|pattaya)([^a-z]|$)/;
 const QUIET_WORDS = new Set(['quiet', 'peaceful', 'secluded', 'tranquil', 'calm']);
@@ -497,46 +497,6 @@ function beachFact(h: Hotel): string | undefined {
   return raw;
 }
 
-/** Places a hotel is known to be by the sea: its own words say so, or its beach fact was written by hand. */
-let coastCache: { list: Hotel[]; pts: [number, number][] } | null = null;
-function coastPoints(hotels: Hotel[]): [number, number][] {
-  if (coastCache?.list === hotels) return coastCache.pts;
-  const pts: [number, number][] = [];
-  for (const h of hotels) {
-    if (!Number.isFinite(h.lat) || !Number.isFinite(h.lng)) continue;
-    const fact = norm(h.keyFacts?.beachOrReef).trim();
-    const own = BEACH_SIGN.test(norm(`${h.name} ${h.location}`));
-    const handWritten = fact && !STOCK_BEACH.test(fact) && /(beach|sea|ocean|reef|coast|lagoon|bay|cove)/.test(fact) && !/lake/.test(fact);
-    if ((own || handWritten) && !LANDLOCKED.test(norm(h.country))) pts.push([h.lat, h.lng]);
-  }
-  coastCache = { list: hotels, pts };
-  return pts;
-}
-function nearCoast(h: Hotel, hotels: Hotel[], km = 30): boolean {
-  if (!Number.isFinite(h.lat) || !Number.isFinite(h.lng)) return false;
-  const d = km / 111;
-  const cos = Math.cos((h.lat * Math.PI) / 180) || 1;
-  return coastPoints(hotels).some(([la, ln]) => Math.abs(la - h.lat) < d && Math.abs(ln - h.lng) * cos < d && Math.hypot(la - h.lat, (ln - h.lng) * cos) < d);
-}
-
-/** True when the hotel could really be a beach stay. */
-function beachOk(h: Hotel, hotels: Hotel[]): boolean {
-  const where = norm(`${h.location} ${h.country} ${h.region}`);
-  const name = norm(h.name);
-  const fact = norm(h.keyFacts?.beachOrReef).trim();
-  if (LANDLOCKED.test(norm(h.country))) return false;
-  if (MOUNTAIN_PLACES.test(where) || MOUNTAIN_PLACES.test(name) || MOUNTAIN_NAMES.test(name)) return false;
-  if (INLAND_PLACES.test(`${where} ${name}`)) return false;
-  if (/(alpine|ski access|golf|lake)/.test(fact) && !/(beach|sea|ocean|coast)/.test(fact)) return false;
-  // its own name or place says beach, sea, island, bay ...
-  if (BEACH_SIGN.test(`${name} ${norm(h.location)}`)) return true;
-  // a beach fact written by hand, or the write-up says so
-  if (fact && !STOCK_BEACH.test(fact) && /(beach|sea|ocean|reef|coast|lagoon|bay|cove|sand)/.test(fact)) return true;
-  if (/(^|[^a-z])(beach|beachfront|oceanfront|seafront|on the sand|overwater)([^a-z]|$)/.test(norm(`${h.standout} ${h.verdict}`))) return true;
-  // the booking feed's stock line only near the coast (within 30 km of a hotel known to be by the sea)
-  return Boolean(fact) && BEACH_SIGN.test(fact) && nearCoast(h, hotels);
-}
-
 /** True when the hotel could really be a ski stay. */
 function skiOk(h: Hotel): boolean {
   const where = norm(`${h.location} ${h.country} ${h.region}`);
@@ -582,13 +542,14 @@ export function applyFilters(hotels: Hotel[], f: AskFilters, limit = 8): Hotel[]
       if (f.guestsAboveCritics && !(o.guest100 != null && o.critic100 != null && o.guest100 > o.critic100)) return null;
       if (f.aurora === 'north' && !(typeof h.lat === 'number' && h.lat >= AURORA_LAT)) return null;
       if (f.aurora === 'south' && !(typeof h.lat === 'number' && h.lat <= -42)) return null;
-      if (wantsBeach && !beachOk(h, hotels)) return null;
+      if (wantsBeach && !isKind(h, 'b') && !isKind(h, 's')) return null;
       if (wantsSki && (!skiOk(h) || (!wantsBeach && BEACH_FACTS.test(norm(h.keyFacts?.beachOrReef)) && !MOUNTAIN_PLACES.test(where)))) return null;
       const text = norm(`${h.name} ${h.verdict} ${h.standout} ${h.watchOut} ${h.whereWeDiffer} ${JSON.stringify(h.keyFacts || {})}`);
       const hits = kws.filter((k) => hasWordsLoose(text, k)).length;
       if (kws.length && hits === 0) return null;
       let bonus = 0;
-      if (wantsBeach && BEACH_FACTS.test(norm(`${h.keyFacts?.beachOrReef || ''} ${h.standout} ${h.verdict}`))) bonus += 60;
+      // a true beach resort before a hotel with sand close by
+      if (wantsBeach && isKind(h, 'b')) bonus += 120;
       if (wantsQuiet && PARTY_PLACES.test(where)) bonus -= 150;
       // "in May": hotels at their best that month rank higher (StayOdds' own best-months table)
       if (month && getBestMonths(h).months.includes(month)) bonus += 40;

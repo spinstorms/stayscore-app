@@ -1,4 +1,4 @@
-import { NOT_BY_THE_SEA } from './notByTheSea';
+import { isKind } from './hotelKinds';
 import { countryFilter } from './countrySearch';
 import { FEATURE_FILTERS, getMichelinKeyCount, getW50BestRank, type VerifiedFeature } from './features';
 import { fuzzyMatch } from './fuzzy';
@@ -374,15 +374,26 @@ export function parseTripQuery(raw: string): TripQuery {
 // whole words only: "spa" mustn't match Spain, "ski" mustn't match skin, "city" mustn't match simplicity
 const STYLE_WORDS: Record<string, RegExp> = {
   allinclusive: /\ball[- ]?inclusive\b/i,
-  overwater: /\b(?:overwater|over-water|water villas?)\b/i,
+  overwater: /\b(?:over-?water(?! (?:wooden|sun|deck|restaurant|bar|spa|cabanas?))|water villas?)\b/i,
   snorkel: /\b(?:snorkel\w*|house reef|reefs?|diving)\b/i,
   safari: /\b(?:safari|wildlife|jungle|game drives?|nature reserve)\b/i,
-  mountain: /\b(?:ski|skiing|ski-in|mountains?|alpine|alps|slopes?|chalets?)\b/i,
   wellness: /\b(?:spa|wellness|onsen|retreat|thermal)\b/i,
-  city: /\b(?:city|downtown|urban|shopping)\b/i,
   culture: /\b(?:palace|heritage|historic|culture|museums?)\b/i,
-  beach: /\b(?:beach|beachfront|island|reef|lagoon|seafront|oceanfront)\b/i,
 };
+
+/** a kind of stay goes by where the hotel is (lib/hotelKinds); only what the map cannot tell goes by the words */
+function fitsStyle(h: Hotel, style: string): boolean {
+  if (style === 'beach') return isKind(h, 'b');
+  if (style === 'city') return isKind(h, 'c');
+  if (style === 'mountain') return isKind(h, 'm');
+  const re = STYLE_WORDS[style];
+  if (style === 'safari') return isKind(h, 'w') || (!isKind(h, 'b') && !isKind(h, 'c') && re.test(`${h.name} ${h.location} ${h.standout ?? ''}`));
+  if (re && !re.test(hotelText(h))) return false;
+  if (style === 'snorkel') return isKind(h, 'b') || (isKind(h, 's') && /\breef/i.test(hotelText(h)));
+  if (style === 'overwater') return isKind(h, 'b') || isKind(h, 's');
+  if (style === 'culture') return !isKind(h, 'b');
+  return true;
+}
 
 const factValues = (h: Hotel) =>
   Object.values(h.keyFacts || {})
@@ -421,7 +432,9 @@ export function tripChips(hotels: Hotel[], q: TripQuery): string[] {
 
 /** the town first; a town we have no hotels in (or none that fit) shows its country, as before */
 function matchExact(hotels: Hotel[], q: TripQuery): Hotel[] {
-  const list = matchTripWith(hotels, q, false);
+  let list = matchTripWith(hotels, q, false);
+  // "beach hotels in South Africa": no true beach resort there, so the ones with sand close by
+  if (!list.length && q.style === 'beach') list = matchTripWith(hotels.filter((h) => isKind(h, 's')), { ...q, style: 'all' }, false);
   if (!q.towns?.length) return list;
   const areas = q.towns.flatMap((x) => AREAS[plain(x)] ?? []);
   const inArea = (h: Hotel) => {
@@ -459,9 +472,7 @@ function matchTripWith(hotels: Hotel[], q: TripQuery, fuzzy: boolean): Hotel[] {
       ).length;
       if (guestScore < 93 || reviewCount < 20 || majorAwards > 0) return false;
     } else if (q.style !== 'all') {
-      const re = STYLE_WORDS[q.style];
-      const beachFact = q.style === 'beach' && Boolean(h.keyFacts?.beachOrReef) && !NOT_BY_THE_SEA.has(h.id);
-      if (re && !beachFact && !re.test(hotelText(h))) return false;
+      if (!fitsStyle(h, q.style)) return false;
     }
     if (q.priceTier === 'under500' || q.maxGbp) {
       const cap = q.maxGbp ?? 500;

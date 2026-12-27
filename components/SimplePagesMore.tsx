@@ -35,7 +35,7 @@ import { PressableBounce } from './Motion';
 import { Image } from './SafeImage';
 import { GLOBE, NextFlightChoice, useLooseFlight } from './SimpleHome';
 import { BigButton, Choice, GAP, sharpFace, SimplePage } from './SimplePages';
-import { noWatchHeader, watchHeader } from './WatchHeader';
+import { planeHeader, watchHeader, watchOnlyHeader } from './WatchHeader';
 import { FlightIslandCard, useNextFlight } from './WideHome';
 import { YouTubeFrame } from './video/YouTubeFrame';
 import { youtubeId } from './video/youtube';
@@ -51,7 +51,7 @@ function useOver(): boolean {
 }
 
 /** The header of a simple page opened over the tabs: Back and Watch, no title (the question under it is the title). */
-export function PushedHead({ noWatch }: { noWatch?: boolean }) {
+export function PushedHead({ noWatch, noPlane }: { noWatch?: boolean; /** Flights itself */ noPlane?: boolean }) {
   const { colors, isDark } = useThemeColors();
   const side = useSideInsetStyle();
   const insets = useSafeAreaInsets();
@@ -66,7 +66,7 @@ export function PushedHead({ noWatch }: { noWatch?: boolean }) {
         headerShadowVisible: false,
         headerTintColor: isDark ? '#FFFFFF' : colors.accent,
         contentStyle: { backgroundColor: colors.sand, ...side, ...(IOS ? null : { paddingBottom: insets.bottom }) },
-        ...(noWatch ? noWatchHeader : watchHeader),
+        ...(noWatch ? planeHeader(isDark) : noPlane ? watchOnlyHeader : watchHeader(isDark)),
       }}
     />
   );
@@ -126,7 +126,7 @@ export function SimpleFlights() {
   const passport = <Choice key="pass" title={t('Passport')} sub={t('Everywhere you have flown')} {...pick('japan', 'greece')} onPress={() => open({ tab: 'passport' })} />;
   return (
     <>
-      <PushedHead />
+      <PushedHead noPlane />
       <SimplePage page="flights" pushed noWatch question={next ? t('Your next flight') : t('Where are you flying?')} below={<BigButton icon="add" title={t('Add a flight')} onPress={add} />}>
         {({ w, room }) => {
           const side = w >= 600 && w > room * 1.1;
