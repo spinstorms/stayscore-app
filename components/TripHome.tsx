@@ -46,6 +46,8 @@ import { DuoHomeTop, PhoneHomeTop, WideHomeTop } from './WideHome';
 import { PriceDropCards } from './PriceDropCard';
 import { PackingCard } from './PackingCard';
 import { useRecentHotelViews } from '../lib/recentHotels';
+import { HomeWalk } from './HomeWalk';
+import { walkRef } from '../lib/homeWalk';
 import { openWhatsNew, WelcomeTour } from './WelcomeTour';
 import { AILogoRow } from './AILogos';
 import { openFeedback, openSuggestHotel } from './SupportModals';
@@ -618,6 +620,7 @@ export function TripHome() {
       }}
     >
       <WelcomeTour />
+      <HomeWalk ready={simple && homeOnScreen && !langOpen && !query} />
       <GuideSheet />
       <AskStayOdds query={askQuery} visible={askOpen} onClose={() => setAskOpen(false)} />
       <Modal
@@ -780,6 +783,7 @@ export function TripHome() {
 
         <View style={styles.headerPillsLeft}>
           {homeView && !simple && width >= 600 ? <SimpleHomeButton dark={isDark} inHeader /> : null}
+          <View ref={walkRef('watch')} collapsable={false}>
           <PressableBounce scaleTo={0.94}
             onPress={() => {
               lightImpact();
@@ -792,6 +796,7 @@ export function TripHome() {
             <Ionicons name="logo-youtube" size={16} color="#FFFFFF" />
             <Text style={styles.ytTopPillText}>{t('Watch')}</Text>
           </PressableBounce>
+          </View>
 
           {/* one Settings gear instead of separate appearance and language buttons (Oliver 14 Dec: "put it all in one place") */}
           <Pressable hitSlop={8}

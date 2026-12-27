@@ -1,3 +1,4 @@
+import { watchHeader } from './WatchHeader';
 import { ScreenEnter } from './Motion';
 import { Stack } from 'expo-router';
 import { dkTone } from '../lib/appearance';
@@ -102,6 +103,7 @@ export function TabStack({
         headerTitleAlign: 'left',
         headerShadowVisible: false,
         headerShown: iosTransparent ? true : !compactChrome,
+        ...(screen === 'map' && process.env.EXPO_OS === 'ios' ? watchHeader : null),
         animation: process.env.EXPO_OS === 'android' ? 'ios_from_right' : 'default',
         ...(iosTransparent ? { scrollEdgeEffects: { top: scrollEdge ?? ('hidden' as const) } } : null),
         contentStyle: {

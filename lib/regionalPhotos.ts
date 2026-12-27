@@ -1,3 +1,4 @@
+import { builtInHotelPhoto } from './hotelPhotos';
 import { REGIONAL_PHOTO_ASSETS, REGIONAL_COUNTRY_KEYS } from './regionalPhotoAssets';
 
 /**
@@ -77,8 +78,9 @@ export function regionalPhotoForHotel(hotelId?: string | null): number | undefin
   return regionalPhotoForPlace(g.country, g.region);
 }
 
-export function regionalPhotoForUri(uri?: string | null): number | undefined {
+export function regionalPhotoForUri(uri?: string | null): number | { uri: string } | undefined {
   if (!uri) return undefined;
   const id = byUri.get(uri);
-  return id ? regionalPhotoForHotel(id) : undefined;
+  // the hotel's own photo when it is built into the app, else its region's
+  return id ? builtInHotelPhoto(id) ?? regionalPhotoForHotel(id) : undefined;
 }

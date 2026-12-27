@@ -10,12 +10,15 @@ import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
 import { useThemeColors } from '../lib/theme';
 import { resetFeatureTips } from './FeatureTip';
-import { GUIDE_URL, openAIIntro, openFeatureTour, openScoutIntro, openWelcomeTour } from './WelcomeTour';
+import { startWalk } from './HomeWalk';
+import { GUIDE_URL, openAIIntro, openFeatureTour, openScoutIntro } from './WelcomeTour';
 import { openFeedback, openSuggestHotel } from './SupportModals';
 import { dkTone } from '../lib/appearance';
 
 const IOS_SHEET = Platform.OS === 'ios';
 const listeners = new Set<() => void>();
+type GuideRow = { icon: IonName; title: string; sub: string; run: () => void };
+
 /** Opens the Guide menu from anywhere (the Guide circle on Home). */
 export function openGuide(tries = 0) {
   // the sheet lives on Home: opened from another tab before Home has ever been shown (a link straight to Explore),
@@ -100,39 +103,39 @@ export function GuideSheet() {
   };
   const section = (anchor: string) => `${GUIDE_URL}#${anchor}`;
 
-  const rows: { icon: IonName; title: string; sub: string; run: () => void }[] = [
+  const to = (path: string) => () => {
+    close();
+    setTimeout(() => router.push(path as never), Platform.OS === 'ios' ? 500 : 350);
+  };
+  // the features people come for, each one tap away (Oliver, 27 Dec 2026: "the key features ... should all be on there")
+  const key: GuideRow[] = [
     {
-      // Oliver 16 Dec: every feature in one list, each a tap away
-      icon: 'grid-outline',
-      title: 'Everything StayOdds can do',
-      sub: 'Every feature, one tap away',
+      icon: 'sparkles',
+      title: 'Quick tour',
+      sub: 'The best of StayOdds in six short steps',
       run: () => {
         close();
-        setTimeout(() => router.push('/features' as never), Platform.OS === 'ios' ? 500 : 350);
+        setTimeout(startWalk, Platform.OS === 'ios' ? 450 : 300);
       },
     },
+    { icon: 'ribbon-outline', title: 'Hotel scores', sub: 'One score from guests, top critics and our own stays', run: to('/explore') },
+    { icon: 'git-compare-outline', title: 'Compare hotels', sub: 'Two or three side by side, with a clear winner', run: to('/compare') },
+    { icon: 'airplane-outline', title: 'Live flights', sub: 'Gate, delays, landing time and flights for family', run: to('/flights') },
+    { icon: 'wifi-outline', title: 'Flight updates on free messaging Wi-Fi', sub: 'They arrive without paid Wi-Fi on the plane', run: to('/flights') },
+    { icon: 'partly-sunny-outline', title: 'Weather', sub: 'Where it is warm and dry in any month', run: to('/guest-insights?tab=weather') },
+    { icon: 'pricetags-outline', title: 'A year of prices', sub: 'The cheapest and most expensive weeks to go', run: to('/guest-insights?tab=prices') },
+    { icon: 'briefcase-outline', title: 'Trips', sub: 'Every hotel, flight and forecast on one map', run: to('/my-trips') },
+    { icon: 'earth-outline', title: 'Passport', sub: 'A stamp for every country, flight and hotel', run: to('/flights?tab=passport') },
+    { icon: 'options-outline', title: 'Simple or full pages', sub: 'Choose how much each page shows', run: to('/settings') },
+    { icon: 'grid-outline', title: 'Everything StayOdds can do', sub: 'Every feature, one tap away', run: to('/features') },
+  ];
+  const rows: GuideRow[] = [
     {
       icon: 'book-outline',
       title: 'Full user guide',
       sub: 'Every feature, step by step',
       run: () => {
         openAfterClose(GUIDE_URL);
-      },
-    },
-    {
-      icon: 'git-compare-outline',
-      title: 'Compare hotels',
-      sub: 'Side by side, and on a map with the distances',
-      run: () => {
-        openAfterClose(section('compare'));
-      },
-    },
-    {
-      icon: 'airplane-outline',
-      title: 'Live flights',
-      sub: 'Gate, delays, landing time and flights for family',
-      run: () => {
-        openAfterClose(section('flights'));
       },
     },
     ...(Platform.OS === 'ios'
@@ -153,15 +156,6 @@ export function GuideSheet() {
       sub: Platform.OS === 'ios' ? 'Home Screen, Lock Screen, StandBy, CarPlay, Mac' : 'Add StayOdds to your home screen',
       run: () => {
         openAfterClose(section('widgets'));
-      },
-    },
-    {
-      icon: 'play-circle-outline',
-      title: 'Replay the welcome tour',
-      sub: 'A quick look at hotels, flights and trips',
-      run: () => {
-        close();
-        setTimeout(openWelcomeTour, 350);
       },
     },
     {
@@ -256,7 +250,9 @@ export function GuideSheet() {
           </Text>
         </View>
         <ScrollView style={IOS_SHEET ? { flex: 1 } : { flexShrink: 1 }} contentContainerStyle={{ paddingBottom: insets.bottom + 16 }}>
-        {rows.map((r) => (
+        {[...key, null, ...rows].map((r) => r === null ? (
+          <Text key="help" style={[styles.title, { fontSize: 18, marginTop: 22, color: colors.inkPrimary }]} accessibilityRole="header">{t('More help')}</Text>
+        ) : (
           <Pressable
             key={r.title}
             onPress={() => {
@@ -292,7 +288,7 @@ const styles = StyleSheet.create({
   title: { fontSize: 22, fontWeight: '900', marginBottom: 6 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth },
   icon: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#E8501A', alignItems: 'center', justifyContent: 'center' },
-  rowTitle: { fontSize: 15.5, fontWeight: '800' },
-  rowSub: { fontSize: 13, marginTop: 2 },
+  rowTitle: { fontSize: 17, fontWeight: '800' },
+  rowSub: { fontSize: 15, lineHeight: 20, marginTop: 2 },
   note: { color: '#E8501A', fontWeight: '700', fontSize: 13.5, marginTop: 12, textAlign: 'center' },
 });

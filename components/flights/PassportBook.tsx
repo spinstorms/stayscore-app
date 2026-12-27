@@ -581,6 +581,18 @@ function BookModal({ flights, stays, visits, home, first, next, onClose, onOpen 
   );
 }
 
+/** a country's ink stamp on the Passport tab: its name and the last day there */
+function CountryStamp({ c, i, width }: { c: BookCountry; i: number; width: number }) {
+  const ink = ['#1B7A66', '#B3313A', '#96601A', '#2450C4', '#6B2F96', '#0F6B7A'][i % 6];
+  const tilt = ((seed(c.iso) % 11) - 5) || 3;
+  return (
+    <View style={{ width, borderWidth: 2.5, borderColor: ink, borderRadius: 14, paddingVertical: 8, paddingHorizontal: 8, alignItems: 'center', transform: [{ rotate: `${tilt}deg` }] }}>
+      <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.55} style={{ color: ink, fontSize: 19, lineHeight: 24, fontWeight: '900', letterSpacing: 0.4 }}>{t(countryName(c.iso)).toLocaleUpperCase()}</Text>
+      <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ color: ink, fontSize: 13.5, lineHeight: 18, fontWeight: '800' }}>{dayText(c.last || c.first).toLocaleUpperCase()}</Text>
+    </View>
+  );
+}
+
 /** the closed passport on the Passport tab: a tap opens it */
 export function PassportBook({ list, year, now, home, onOpen }: { list: FlightItem[]; year: number | 'all'; now: number; home: string | null; onOpen: (key: string) => void }) {
   const [open, setOpen] = useState(false);
@@ -602,20 +614,44 @@ export function PassportBook({ list, year, now, home, onOpen }: { list: FlightIt
   }, [list, now, home]);
   const stays = useMemo<BookStay[]>(() => { const by = new Map(hotels.map((h) => [h.id, h])); return past.flatMap((s) => { const iso = isoForCountry(by.get(s.hotelId)?.country); return iso ? [{ hotelId: s.hotelId, iso, from: s.from, to: s.to }] : []; }); }, [past, hotels]);
   const visits = useMemo(() => places.map((v) => ({ iso: v.country, from: v.from, to: v.to })), [places]);
-  const n = useMemo(() => buildBook({ flights, stays, visits, home, mode: 'all', year: 'all', now }).countries.length, [flights, stays, visits, home, now]);
-  if (!n) return null;
+  const all = useMemo(() => buildBook({ flights, stays, visits, home, mode: 'all', year: 'all', now }), [flights, stays, visits, home, now]);
+  const inYear = useMemo(() => (year === 'all' ? all : buildBook({ flights, stays, visits, home, mode: 'all', year, now })), [all, flights, stays, visits, home, now, year]);
+  const [w, setW] = useState(0);
+  if (!all.countries.length) return null;
+  // nothing in that year: the whole book, never an empty page
+  const b = inYear.countries.length ? inYear : all;
+  const wide = w >= 560;
+  const shown = [...b.countries].filter((c) => c.last || c.first).sort((x, y) => (y.last || y.first).localeCompare(x.last || x.first)).slice(0, wide ? 9 : 6);
+  const numbers: [number, string][] = [
+    [b.countries.length, b.countries.length === 1 ? t('Country') : t('Countries')],
+    [b.flights, b.flights === 1 ? t('Flight') : t('Flights')],
+    [b.hotels, b.hotels === 1 ? t('Hotel') : t('Hotels')],
+  ];
   return (
     <>
-      <Pressable onPress={() => { lightImpact(); setOpen(true); }} accessibilityRole="button" accessibilityLabel={t('Open your passport')} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 16, padding: 14, borderRadius: 26, overflow: 'hidden', backgroundColor: NAVY, experimental_backgroundImage: 'linear-gradient(120deg, #2A3F82 0%, #14224A 55%, #0B1430 100%)', opacity: pressed ? 0.9 : 1 }) as never}>
-        <View style={{ width: 66, height: 90, borderRadius: 7, backgroundColor: '#101C40', borderWidth: 1.5, borderColor: GOLD, alignItems: 'center', justifyContent: 'center', gap: 6, transform: [{ rotate: '-7deg' }] }}>
-          <RNImage source={KEY} style={{ width: 34, height: 34, tintColor: GOLD }} resizeMode="contain" />
-          <RawText allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ color: GOLD, fontSize: 9.5, fontWeight: '900', letterSpacing: 0.8, maxWidth: 56 }}>{t('Passport').toLocaleUpperCase()}</RawText>
+      {/* the open book (Oliver, 27 Dec 2026, chosen from three drawings): a page of stamps on the navy cover */}
+      <Pressable onLayout={(e) => setW(e.nativeEvent.layout.width)} onPress={() => { lightImpact(); setOpen(true); }} accessibilityRole="button" accessibilityLabel={`${t('Open your passport')}. ${numbers.map(([k, l]) => `${k} ${l}`).join(', ')}`} style={({ pressed }) => ({ padding: 18, borderRadius: 28, overflow: 'hidden', backgroundColor: NAVY, experimental_backgroundImage: 'linear-gradient(150deg, #2A3F82 0%, #17265A 50%, #0B1430 100%)', opacity: pressed ? 0.93 : 1 }) as never}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text maxFontSizeMultiplier={1.3} style={{ color: GOLD, fontSize: 26, lineHeight: 32, fontWeight: '900', letterSpacing: -0.4 }}>{t('Your passport')}</Text>
+            <Text maxFontSizeMultiplier={1.3} style={{ color: 'rgba(255,255,255,0.9)', fontSize: 15.5, lineHeight: 21, fontWeight: '600' }}>{t('Tap to open the book')}</Text>
+          </View>
+          <RNImage source={KEY} style={{ width: 54, height: 54, tintColor: GOLD }} resizeMode="contain" />
         </View>
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={{ color: '#FFFFFF', fontSize: 20, lineHeight: 25, fontWeight: '900', letterSpacing: -0.3 }}>{t('Open your passport')}</Text>
-          <Text style={{ color: 'rgba(255,255,255,0.88)', fontSize: 15, lineHeight: 20, marginTop: 2 }}>{t('Leaf through your countries, hotels and flights, a page for each')}</Text>
+        <View style={{ marginTop: 14, borderRadius: 18, overflow: 'hidden', backgroundColor: PAPER }}>
+          <RNImage source={{ uri: paperLines() }} style={FILL} resizeMode="cover" fadeDuration={0} />
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-evenly', alignItems: 'center', rowGap: 14, columnGap: 8, paddingHorizontal: 10, paddingVertical: 20 }}>
+            {shown.map((c, k) => <CountryStamp key={c.iso} c={c} i={k} width={Math.min(178, Math.floor((w - 36 - 20 - (wide ? 40 : 14)) / (wide ? 3 : 2)))} />)}
+          </View>
         </View>
-        <Ionicons name="chevron-forward" size={20} color={GOLD} />
+        <View style={{ flexDirection: 'row', marginTop: 14 }}>
+          {numbers.map(([k, l]) => (
+            <View key={l} style={{ flex: 1, alignItems: 'center' }}>
+              <Text maxFontSizeMultiplier={1.3} style={{ color: GOLD, fontSize: 30, lineHeight: 36, fontWeight: '900' }}>{k}</Text>
+              <Text maxFontSizeMultiplier={1.3} numberOfLines={1} adjustsFontSizeToFit style={{ color: '#F1DDB0', fontSize: 15, fontWeight: '700' }}>{l}</Text>
+            </View>
+          ))}
+        </View>
       </Pressable>
       {open ? <BookModal flights={flights} stays={stays} visits={visits} home={home} first={year} next={next} onClose={() => setOpen(false)} onOpen={onOpen} /> : null}
     </>

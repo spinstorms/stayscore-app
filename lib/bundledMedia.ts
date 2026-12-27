@@ -1,3 +1,4 @@
+import { builtInHotelPhoto } from './hotelPhotos';
 import { regionalPhotoForHotel, rememberPhotoOwner } from './regionalPhotos';
 /* eslint-disable @typescript-eslint/no-require-imports */
 /**
@@ -553,7 +554,7 @@ export function resolveHotelPhotoSource(hotelId: string | undefined | null, fall
     return { uri: fallbackUri };
   }
   // no photo of its own anywhere: its country's (or region's) bundled photo, never a blank box
-  return regionalPhotoForHotel(hotelId);
+  return builtInHotelPhoto(hotelId) ?? regionalPhotoForHotel(hotelId);
 }
 
 /**

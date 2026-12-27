@@ -18,7 +18,7 @@ import { CompareNeighboursSheet, NeighboursButton, useNeighboursUsed } from '../
 import { CompareMapCard } from '../../../components/CompareMapSheet';
 import { CompareBreakdown } from '../../../components/CompareBreakdown';
 import { TwoColumns } from '../../../components/TwoColumns';
-import { bestNearby } from '../../../lib/bestNearby';
+import { thirdHotel } from '../../../lib/thirdHotel';
 import { pickSlot } from '../../../lib/columns';
 import { ComparePriceYear } from '../../../components/ComparePriceYear';
 import { CompareWeatherYear } from '../../../components/CompareWeatherYear';
@@ -293,12 +293,7 @@ function CompareScreen() {
   // the third hotel is the best rated where these two are (Oliver 26 Dec 2026), or the next best when it is already here
   const third = useMemo(() => {
     if (hotelC || !hotelA || !hotelB) return null;
-    return bestNearby(
-      hotels,
-      [hotelA, hotelB],
-      (h) => (getPropertyStatusMeta(h).tone === 'danger' ? null : computeStayOdds(h).greatStayOdds ?? null),
-      (h) => h.verifiedGuest?.licensed?.reviewCount ?? 0
-    );
+    return thirdHotel(hotels, hotelA, hotelB);
   }, [hotels, hotelA, hotelB, hotelC]);
 
   const handleToggleThreeWay = () => {

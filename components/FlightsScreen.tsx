@@ -1,3 +1,4 @@
+import { WatchRound } from './WatchHeader';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons, RoutePlane } from '../lib/SystemIcon';
 import { Image as ExpoImage, useImage } from 'expo-image';
@@ -1242,6 +1243,17 @@ function walletPassport(list: FlightItem[], year: number | 'all', extra: string[
     countryNames: isos.map((c) => t(countryName(c))).sort((a, b) => a.localeCompare(b)).join(', '),
     about: t('Your flights, counted by StayOdds. Not a travel document.'),
   };
+}
+
+/** everything that brings trips into the Passport, behind one button (Oliver, 27 Dec 2026) */
+function AddPastTrips({ open, onPress }: { open: boolean; onPress: () => void }) {
+  const { p } = useFS();
+  return (
+    <PressableBounce scaleTo={0.97} onPress={() => { lightImpact(); onPress(); }} accessibilityRole="button" accessibilityState={{ expanded: open }} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 56, borderRadius: 22, borderWidth: 1.5, borderColor: p.LINE, backgroundColor: p.CARD, paddingHorizontal: 16 }}>
+      <Ionicons name={open ? 'chevron-up' : 'add'} size={21} color={p.INK} />
+      <Text style={{ color: p.INK, fontSize: 18, fontWeight: '800' }} maxFontSizeMultiplier={1.4}>{t('Add past trips')}</Text>
+    </PressableBounce>
+  );
 }
 
 function LogCard({ list, year, now, onCountry }: { list: FlightItem[]; year: number | 'all'; now: number; onCountry?: (iso: string) => void }) {
@@ -2623,6 +2635,7 @@ export default function FlightsScreen({ openHotels, openCarrier, openDate, openT
       ) : null}
       <View style={{ flex: 1 }} />
       {duoRail ? null : <FeaturesButton />}
+      {Platform.OS === 'android' ? <WatchRound /> : null}
     </View>
   );
 
@@ -2672,6 +2685,7 @@ export default function FlightsScreen({ openHotels, openCarrier, openDate, openT
     return h?.location?.split(',')[0]?.trim() || h?.name || 'the next stay';
   };
 
+  const [adding, setAdding] = useState(false);
   const historyBar = (
     <PressableBounce scaleTo={0.97} onPress={() => { lightImpact(); setMoving(false); setHistory(true); }} accessibilityRole="button" accessibilityLabel={t('Bring your flights from Flighty or another app')} style={({ pressed }) => [s.addBar, { marginTop: 16, borderBottomWidth: 0 }, pressed && { opacity: 0.8 }]}>
       <View style={[s.addPlus, { backgroundColor: '#3B6CF0' }]}>
@@ -2733,13 +2747,16 @@ export default function FlightsScreen({ openHotels, openCarrier, openDate, openT
     <View style={{ gap: 12, marginTop: 4 }}>
       <YearChips years={years} year={year} onPick={setYearPick} />
       {WEB ? null : <PassportBook list={list} year={year} now={now} home={homeIso(list, home)} onOpen={(k) => { setPick(k); setTab('flights'); showCard(true); }} />}
+      <HotelPassport year={year} openNow={openHotels} />
+      {!WEB && tab === 'passport' ? (
+        <>
+          <AddPastTrips open={adding} onPress={() => setAdding((v) => !v)} />
+          {adding ? <View>{historyBar}<PhotoTripsRow home={homeIso(list, home)} />{moveBar}</View> : null}
+        </>
+      ) : null}
       <LogCard list={list} year={year} now={now} onCountry={setCountry} />
       {WEB ? null : <PassportWalletButton make={() => walletPassport(list, year, placeCountries(places, year))} />}
-      <HotelPassport year={year} openNow={openHotels} />
       <PassportCountries open={country} setOpen={setCountry} list={list} year={year} now={now} homeZone={home} onOpen={(k) => { setPick(k); setTab('flights'); if (!WEB) showCard(true); }} />
-      {!WEB && tab === 'passport' ? historyBar : null}
-      {!WEB && tab === 'passport' ? moveBar : null}
-      {!WEB && tab === 'passport' ? <PhotoTripsRow home={homeIso(list, home)} /> : null}
       {!WEB && tab === 'passport' ? <PassportExpiry list={list} home={homeIso(list, home)} now={now} /> : null}
       <LongestFlights list={list} year={year} onOpen={(k) => { setPick(k); setTab('flights'); if (!WEB) { showCard(true); } }} />
     </View>

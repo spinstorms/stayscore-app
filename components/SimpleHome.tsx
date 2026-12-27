@@ -8,6 +8,7 @@ import { calendarDaysUntil } from '../lib/countdown';
 import { countryPhoto, countryPhotoOnline } from '../lib/countryPhotos';
 import { lightImpact } from '../lib/haptics';
 import { HOME_HOTEL_PHOTOS, HOME_TINY } from '../lib/homePhotos';
+import { walkRef, type WalkSpot } from '../lib/homeWalk';
 import { legTimes, useHomeTimeZone } from '../lib/homeTime';
 import { t } from '../lib/i18n';
 import { airportTown } from '../lib/legSlots';
@@ -43,11 +44,13 @@ const DAY = 24 * 3600000;
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /** One big photo with its name, filling the room it is given. */
-export function Choice({ title, sub, photo, tiny, backup, onPress, onError, big, top, badge, badgeColor, logo, dim }: { title: string; sub: string; photo: Photo; /** a very small copy inside the code itself, shown until the photo is there */ tiny?: string; /** the same photo online, if the phone cannot read its own copy */ backup?: Photo; onPress: () => void; onError?: () => void; big?: boolean; /** a small plane and word above the title */ top?: string; badge?: string; badgeColor?: string; /** the hotel's logo, top left */ logo?: React.ReactNode; /** a darker shade under the words, for pale photos in smaller boxes */ dim?: boolean }) {
+export function Choice({ title, sub, photo, tiny, backup, onPress, onError, big, top, badge, badgeColor, logo, dim, clear }: { /** room kept free at the right of the words, for a button on the card */ clear?: number; title: string; sub: string; photo: Photo; /** a very small copy inside the code itself, shown until the photo is there */ tiny?: string; /** the same photo online, if the phone cannot read its own copy */ backup?: Photo; onPress: () => void; onError?: () => void; big?: boolean; /** a small plane and word above the title */ top?: string; badge?: string; badgeColor?: string; /** the hotel's logo, top left */ logo?: React.ReactNode; /** a darker shade under the words, for pale photos in smaller boxes */ dim?: boolean }) {
   // a photo that fails, or has not come after 2.5 seconds, is asked for again, then taken from the web (Oliver's Pixel,
   // 27 Dec 2026: Flights and Trips stayed plain blue)
   const [turn, setTurn] = useState(0);
   const [there, setThere] = useState(false);
+  // three hotels on a phone: too low for two lines of name under the logo, so the name takes one
+  const [low, setLow] = useState(false);
   const again = () => setTurn((n) => (n < 2 ? n + 1 : n));
   useEffect(() => {
     if (there || turn >= 2) return undefined;
@@ -72,6 +75,7 @@ export function Choice({ title, sub, photo, tiny, backup, onPress, onError, big,
         placeholder={tiny ? { uri: tiny } : undefined}
         placeholderContentFit="cover"
         style={StyleSheet.absoluteFill}
+        onLayout={logo ? (e) => setLow(e.nativeEvent.layout.height < 150) : undefined}
         contentFit="cover"
         cachePolicy="memory-disk"
         onLoad={() => setThere(true)}
@@ -88,14 +92,14 @@ export function Choice({ title, sub, photo, tiny, backup, onPress, onError, big,
         </View>
       ) : null}
       {logo ? <View style={{ position: 'absolute', top: 12, left: 12 }}>{logo}</View> : null}
-      <View style={simpleStyles.words}>
+      <View style={[simpleStyles.words, clear ? { paddingRight: clear } : null]}>
         {top ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             <Ionicons name="airplane" size={14} color="#FFFFFF" />
             <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '900' }} maxFontSizeMultiplier={1.3}>{top}</Text>
           </View>
         ) : null}
-        <Text style={[simpleStyles.title, big && { fontSize: 32 }, logo ? { fontSize: big ? 26 : 23, lineHeight: big ? 31 : 27 } : null]} maxFontSizeMultiplier={1.4} numberOfLines={logo ? 2 : 1} adjustsFontSizeToFit minimumFontScale={logo ? 0.75 : undefined}>
+        <Text style={[simpleStyles.title, big && { fontSize: 32 }, logo ? { fontSize: big ? 26 : 23, lineHeight: big ? 31 : 27 } : null]} maxFontSizeMultiplier={1.4} numberOfLines={logo && !low ? 2 : 1} adjustsFontSizeToFit minimumFontScale={logo ? (low ? 0.66 : 0.75) : undefined}>
           {title}
         </Text>
         <Text style={[simpleStyles.sub, big && { fontSize: 18 }]} maxFontSizeMultiplier={1.4} numberOfLines={2}>
@@ -181,15 +185,16 @@ export function SimpleHome({ hotels, trips, width, height, dark }: { hotels: Hot
   // room for the button under the cards
   const room = Math.max(beside ? 300 : wide ? 420 : 3 * 118 + 2 * GAP, height - 62);
 
-  const hotelsCard = (big?: boolean) => (
+  const spot = (k: WalkSpot, card: React.ReactNode) => <View key={k} ref={walkRef(k)} collapsable={false} style={{ flex: 1 }}>{card}</View>;
+  const hotelsCard = (big?: boolean) => spot('hotels',
     <Choice key="h" big={big} title={t('Hotels')} sub={t('{count} hotels scored, so you know before you book').replace('{count}', count)} photo={HOME_HOTEL_PHOTOS[face]} tiny={HOME_TINY[face]} backup={villaOnline ? { uri: villaOnline } : undefined} onPress={visitFullHome} />
   );
   const other = !!next && isoForCountry(place) === airportCountry((next.leg.toCode || '').toUpperCase());
   const tripPlace = other ? (place === 'italy' ? 'greece' : 'italy') : place;
   const tripIso = isoForCountry(tripPlace);
-  const tripsCard = <Choice key="t" title={t('Trips')} sub={t('Hotels and flights in one place')} photo={REGIONAL_PHOTO_ASSETS[tripPlace]} tiny={HOME_TINY[tripPlace]} backup={tripIso ? countryPhotoOnline(tripIso) : undefined} onPress={() => router.push('/my-trips' as never)} />;
-  const flightsCard = next ? <NextFlightChoice key="f" f={next} /> : <Choice key="f" title={t('Flights')} sub={t('Gate, delays and landing time')} photo={GLOBE} tiny={HOME_TINY.globe} backup={countryPhotoOnline('globe')} onPress={() => router.push('/flights' as never)} />;
-  const today = soon && flightTrip ? <FlightIslandCard hotels={hotels} trip={flightTrip} next={soon} onOpen={() => router.push('/flights' as never)} fill={beside} hideRing={!wide} marginBottom={0} /> : null;
+  const tripsCard = spot('trips', <Choice key="t" title={t('Trips')} sub={t('Hotels and flights in one place')} photo={REGIONAL_PHOTO_ASSETS[tripPlace]} tiny={HOME_TINY[tripPlace]} backup={tripIso ? countryPhotoOnline(tripIso) : undefined} onPress={() => router.push('/my-trips' as never)} />);
+  const flightsCard = spot('flights', next ? <NextFlightChoice key="f" f={next} /> : <Choice key="f" title={t('Flights')} sub={t('Gate, delays and landing time')} photo={GLOBE} tiny={HOME_TINY.globe} backup={countryPhotoOnline('globe')} onPress={() => router.push('/flights' as never)} />);
+  const today = soon && flightTrip ? <View ref={walkRef('flights')} collapsable={false} style={beside ? { flex: 1 } : undefined}><FlightIslandCard hotels={hotels} trip={flightTrip} next={soon} onOpen={() => router.push('/flights' as never)} fill={beside} hideRing={!wide} marginBottom={0} /></View> : null;
 
   let cards: React.ReactNode;
   if (beside) {
@@ -236,7 +241,7 @@ export function SimpleHome({ hotels, trips, width, height, dark }: { hotels: Hot
     <View>
       <DemoLiveBanner />
       {cards}
-      <View style={{ marginTop: 14 }}><FullButton page="home" /></View>
+      <View style={{ marginTop: 14, alignItems: 'center' }}><View ref={walkRef('full')} collapsable={false}><FullButton page="home" /></View></View>
     </View>
   );
 }

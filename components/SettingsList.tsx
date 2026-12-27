@@ -126,7 +126,9 @@ export function SettingsItem(p: ItemProps) {
 /** A titled group of rows (iPhone: one rounded white box; Android: tiles with 2 dp gaps). */
 export function SettingsGroup({ title, footer, children }: { title?: string; footer?: string; children: React.ReactNode }) {
   const c = useSettingsPalette();
-  const rows = React.Children.toArray(children).filter(Boolean) as React.ReactElement<ItemProps>[];
+  // rows wrapped together (<>…</>) count one by one, so the first and last of the box get its corners
+  const flat = (n: React.ReactNode): React.ReactNode[] => React.Children.toArray(n).flatMap((x) => (React.isValidElement<{ children?: React.ReactNode }>(x) && x.type === React.Fragment ? flat(x.props.children).map((y, i) => (React.isValidElement(y) ? React.cloneElement(y, { key: `${x.key}${y.key ?? i}` }) : y)) : [x]));
+  const rows = flat(children) as React.ReactElement<ItemProps>[];
   return (
     <View>
       {title ? <Text style={[IOS ? s.headerIos : s.headerMd, { color: c.header }]}>{IOS ? title.toUpperCase() : title}</Text> : null}

@@ -919,3 +919,4 @@ Hotel pages: the look at the entrance (Look Around, Street View) is now the firs
 2026-12-27T00:46:00Z Faster tabs on Android, photos on the simple Home always there and packed in the app, Insights tabs at the very top, Copy your Passport (Oliver)
 2026-12-27T00:54:00Z Insights Weather tab: look up any place, what rainy months save you, same country with less rain, cool summers, hottest months (Oliver)
 2026-12-27T01:18:01Z Simple Trips, Explore, Compare and Insights pages with a map card, Watch on top, a gentle reminder, and a switch for each page in Settings; inland hotels no longer count as beach hotels (Oliver)
+2026-12-27T01:52:00Z A short tour on the simple Home, a third hotel with a remove button, a simple Settings page, the map down the side on big screens, Watch on top of every page, all your trips, weather and yearly prices in Ask StayOdds (Oliver)

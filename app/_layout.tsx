@@ -1,3 +1,4 @@
+import { noWatchHeader, watchHeader } from '../components/WatchHeader';
 import { ScreenEnter } from '../components/Motion';
 import { Stack, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -172,6 +173,7 @@ function RootStack() {
         headerTintColor: colors.accent,
         headerTitleStyle: { fontWeight: '700', color: colors.inkPrimary, fontFamily: Fonts.sansBold },
         headerShadowVisible: false,
+        ...watchHeader,
         ...(Platform.OS === 'ios' ? { statusBarStyle } : null),
         // one push for every page on Android, like iOS's: slides in from the right over the page before (Oliver 20 Dec)
         animation: Platform.OS === 'android' ? 'ios_from_right' : 'default',
@@ -211,6 +213,7 @@ function RootStack() {
         options={{
           title: t('Insights'),
           headerBackTitle: 'Back',
+          ...noWatchHeader, // its own is on the page
           ...hubHeader,
         }}
       />
@@ -227,6 +230,7 @@ function RootStack() {
         name="videos"
         options={{
           title: t('Episodes & Shorts'),
+          ...noWatchHeader,
           headerBackTitle: 'Back',
           headerStyle: { backgroundColor: '#E8501A' },
           headerTintColor: '#FFFFFF',

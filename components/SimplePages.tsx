@@ -29,6 +29,7 @@ import { useStayOdds, type TripCollection } from '../lib/store';
 import { Ionicons } from '../lib/SystemIcon';
 import { showTemp, useTempUnit } from '../lib/temperature';
 import { useThemeColors } from '../lib/theme';
+import { thirdFallback, thirdHotel } from '../lib/thirdHotel';
 import { matchTripInfo, parseTripQuery, sortTripResults } from '../lib/tripQuery';
 import { Text, TextInput } from '../lib/TText';
 import type { Hotel } from '../lib/types';
@@ -210,6 +211,12 @@ function usePhotoFor(d?: SiteInsights | null) {
     },
   };
 }
+/** the photo packed in the app, there at once and with no internet; the sharp one comes over it */
+const packed = (id?: string): string | undefined => {
+  if (!id) return undefined;
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  return HOME_TINY[id] ?? (require('../lib/placePhotos') as typeof import('../lib/placePhotos')).PLACE_PHOTOS[id];
+};
 const toPlace = (place: string) => router.push({ pathname: '/explore', params: { q: place } } as never);
 
 // ------------------------------------------------------------------ Trips
@@ -217,7 +224,7 @@ const toPlace = (place: string) => router.push({ pathname: '/explore', params: {
 const useTripMeta = (trips: TripCollection[]) => usePastTrips(trips);
 
 export function SimpleTrips() {
-  const { colors } = useThemeColors();
+  const { colors, isDark } = useThemeColors();
   const { hotels, tripCollections } = useStayOdds();
   const d = useSite();
   const { byId, photoFor } = usePhotoFor(d);
@@ -243,7 +250,7 @@ export function SimpleTrips() {
       sub={short ? `${showTemp(x.t)} · ${t('in {0}', { 0: monthLong(month) })}` : `${showTemp(x.t)} · ${rain(x.r)}`}
       badge={x.p < 0 ? t('{0}% below usual', { 0: -x.p }) : x.p > 0 ? t('{0}% above usual', { 0: x.p }) : t('Usual price')}
       badgeColor={x.p < 0 ? '#15803D' : x.p > 0 ? '#C2410C' : '#1D1916'}
-      photo={photoFor(x.id)}
+      photo={photoFor(x.id)} tiny={packed(x.id)}
       onPress={() => toPlace(x.place)}
     />
   );
@@ -276,7 +283,8 @@ export function SimpleTrips() {
             return (
               <View style={{ height: h, flexDirection: 'row', gap: GAP }}>
                 <View style={{ flex: 1.3 }}>{placeCard(places[0])}</View>
-                <View style={{ flex: 1, gap: GAP }}>{places.slice(1, 2).map((x) => placeCard(x))}{worldMap}</View>
+                {places.slice(1, 2).map((x) => <View key={x.place} style={{ flex: 1 }}>{placeCard(x)}</View>)}
+                <View style={{ flex: 0.9 }}>{worldMap}</View>
               </View>
             );
           }
@@ -326,7 +334,18 @@ export function SimpleTrips() {
       page="trips"
       own
       question={t('Your next trip')}
-      below={<BigButton icon="add" title={t('Add a trip')} onPress={() => { queueTripsCommand('new'); visitFullPage('trips'); }} />}
+      below={
+        <View style={{ gap: 10 }}>
+          {/* two trips have their own photo; the rest are one tap away (Oliver, 27 Dec 2026: "what happens if there's multiple trips?") */}
+          {mine.length > 2 ? (
+            <PressableBounce scaleTo={0.97} style={[st.third, { borderColor: isDark ? '#FF8B5E' : '#E8501A', justifyContent: 'center' }]} onPress={() => { lightImpact(); queueTripsCommand('trips'); visitFullPage('trips'); }} accessibilityRole="button">
+              <Ionicons name="albums" size={20} color={isDark ? '#FF8B5E' : '#E8501A'} />
+              <Text style={{ fontSize: 17, fontWeight: '800', color: colors.inkPrimary }} maxFontSizeMultiplier={1.3}>{t('See all {0} trips', { 0: mine.length })}</Text>
+            </PressableBounce>
+          ) : null}
+          <BigButton icon="add" title={t('Add a trip')} onPress={() => { queueTripsCommand('new'); visitFullPage('trips'); }} />
+        </View>
+      }
     >
       {({ room, wide, w }) => {
         const h = Math.max(wide ? 380 : 400, room);
@@ -345,7 +364,7 @@ export function SimpleTrips() {
           <>
             {others.length
               ? others.map((c) => <Choice key={c.id} title={c.name} sub={dates(c)} badge={inDays(c)} photo={photo(c)} onPress={() => open(c.id)} />)
-              : later.map((x) => <Choice key={x.place} title={t(x.place)} sub={t('{0} in {1}', { 0: showTemp(x.t), 1: monthLong(m >= 0 ? m : first) })} badge={t('Where next?')} badgeColor="#1D1916" photo={photoFor(x.id)} onPress={() => toPlace(x.place)} />)}
+              : later.map((x) => <Choice key={x.place} title={t(x.place)} sub={t('{0} in {1}', { 0: showTemp(x.t), 1: monthLong(m >= 0 ? m : first) })} badge={t('Where next?')} badgeColor="#1D1916" photo={photoFor(x.id)} tiny={packed(x.id)} onPress={() => toPlace(x.place)} />)}
             {mapCard(t('Your stops and route'), () => open(next.id))}
           </>
         );
@@ -504,8 +523,14 @@ export function SimpleExplore() {
   );
   return (
     <SimplePage key="kinds" page="explore" question={t('What kind of stay?')} above={search}>
-      {({ room }) => (
-        <View style={{ height: Math.max(440, room), gap: GAP }}>
+      {({ room, wide, w }) => {
+        const map = mapCard(t('Every hotel on one map'), () => router.push('/map' as never));
+        // sideways screens (the open Duo, an iPad on its side): the map is a tall card down the side, the shape the world map
+        // was drawn for, not a thin strip along the bottom (Oliver, 27 Dec 2026)
+        const side = wide && w > room;
+        return (
+        <View style={{ height: Math.max(side ? 340 : 440, room), gap: GAP, flexDirection: side ? 'row' : 'column' }}>
+          <View style={{ flex: side ? 2.1 : 2, gap: GAP }}>
           <View style={{ flex: 1, flexDirection: 'row', gap: GAP }}>
             {card('beach', 'st-regis-maldives', t('Sand, reef and warm sea'))}
             {card('city', 'capella-hanoi', t('In the middle of it all'))}
@@ -514,9 +539,11 @@ export function SimpleExplore() {
             {card('views', 'belmond-caruso-amalfi', t('Hills, cliffs and sea views'))}
             {card('ours', '', t('Filmed and scored by us'), resolveHotelPhotoSource('the-sira-lombok', hotels.find((h) => h.id === 'the-sira-lombok')?.thumbnail))}
           </View>
-          <View style={{ flex: 0.9 }}>{mapCard(t('Every hotel on one map'), () => router.push('/map' as never))}</View>
+          </View>
+          <View style={{ flex: 0.9 }}>{map}</View>
         </View>
-      )}
+        );
+      }}
     </SimplePage>
   );
 }
@@ -526,27 +553,52 @@ export function SimpleExplore() {
 export function SimpleCompare() {
   const { colors, isDark } = useThemeColors();
   const insets = useSafeAreaInsets();
-  const { hotels, compareA, compareB, setCompareA, setCompareB, setCompareC } = useStayOdds();
+  const { hotels, compareA, compareB, compareC, setCompareA, setCompareB, setCompareC } = useStayOdds();
   const a = useMemo(() => hotels.find((h) => h.id === compareA) ?? hotels[0], [hotels, compareA]);
   const b = useMemo(() => hotels.find((h) => h.id === compareB && h.id !== a?.id) ?? hotels.find((h) => h.id !== a?.id), [hotels, compareB, a]);
-  const [side, setSide] = useState<'a' | 'b' | null>(null);
+  const c = useMemo(() => (compareC && compareC !== a?.id && compareC !== b?.id ? hotels.find((h) => h.id === compareC) : undefined), [hotels, compareC, a, b]);
+  // the best rated where these two are, or the next best: the same rule as the full page
+  const third = useMemo(() => (a && b && !c ? thirdHotel(hotels, a, b) : null), [hotels, a, b, c]);
+  const [side, setSide] = useState<'a' | 'b' | 'c' | null>(null);
   const [q, setQ] = useState('');
   const list = useMemo(() => {
     if (!side) return [];
-    const other = side === 'a' ? b?.id : a?.id;
+    const others = [side === 'a' ? null : a?.id, side === 'b' ? null : b?.id, side === 'c' ? null : c?.id];
     const base = q ? findHotels(hotels, q) : hotels.filter(isVisitedProperty).sort((x, y) => odds(y) - odds(x));
-    return base.filter((h) => h.id !== other).slice(0, 40);
-  }, [side, q, hotels, a, b]);
-  const card = (h: Hotel | undefined, s: 'a' | 'b') =>
+    return base.filter((h) => !others.includes(h.id)).slice(0, 40);
+  }, [side, q, hotels, a, b, c]);
+  const card = (h: Hotel | undefined, s: 'a' | 'b' | 'c') =>
     h ? (
-      <Choice key={s} big title={h.name} sub={`${h.location || h.country} · ${t('Tap to change')}`} photo={resolveHotelPhotoSource(h.id, h.thumbnail)} logo={<BrandPlate brand={h.brand} hotelId={h.id} height={20} maxWidth={110} />} onPress={() => { setQ(''); setSide(s); }} />
+      <Choice key={s} big={!c} clear={s === 'c' ? 66 : undefined} title={h.name} sub={`${h.location || h.country} · ${t('Tap to change')}`} photo={resolveHotelPhotoSource(h.id, h.thumbnail)} logo={<BrandPlate brand={h.brand} hotelId={h.id} height={20} maxWidth={110} />} onPress={() => { setQ(''); setSide(s); }} />
     ) : null;
   return (
     <>
       <SimplePage
         page="compare"
         question={t('Which one is better?')}
-        below={<BigButton icon="git-compare" title={t('Compare them')} onPress={() => { if (a) setCompareA(a.id); if (b) setCompareB(b.id); setCompareC(null); visitFullPage('compare'); }} />}
+        below={
+          <View style={{ gap: 10 }}>
+            {!c && a && b ? (
+              <PressableBounce
+                scaleTo={0.97}
+                style={[st.third, { borderColor: isDark ? '#FF8B5E' : '#E8501A' }]}
+                onPress={() => { lightImpact(); const add = third?.hotel ?? thirdFallback(hotels, a, b); if (add) setCompareC(add.id); }}
+                accessibilityRole="button"
+              >
+                <Ionicons name="add-circle" size={24} color={isDark ? '#FF8B5E' : '#E8501A'} />
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontSize: 17, fontWeight: '800', color: colors.inkPrimary }} maxFontSizeMultiplier={1.3} numberOfLines={1}>{t('Add a third hotel')}</Text>
+                  {third ? (
+                    <Text style={{ fontSize: 15, fontWeight: '600', color: colors.inkSecondary }} maxFontSizeMultiplier={1.3} numberOfLines={2}>
+                      {`${third.hotel.name}, ${t(third.next ? (third.near ? 'next best rated near {0}' : 'next best rated in {0}') : third.near ? 'best rated near {0}' : 'best rated in {0}', { 0: third.place })}`}
+                    </Text>
+                  ) : null}
+                </View>
+              </PressableBounce>
+            ) : null}
+            <BigButton icon="git-compare" title={t('Compare them')} onPress={() => { if (a) setCompareA(a.id); if (b) setCompareB(b.id); setCompareC(c?.id ?? null); visitFullPage('compare'); }} />
+          </View>
+        }
       >
         {({ room, w }) => {
           const h = Math.max(360, room);
@@ -554,9 +606,26 @@ export function SimpleCompare() {
             <View style={{ height: h, gap: GAP, flexDirection: w > h * 1.1 ? 'row' : 'column' }}>
               {card(a, 'a')}
               {card(b, 'b')}
-              <View pointerEvents="none" style={[StyleSheet.absoluteFill, { alignItems: w > h * 1.1 ? 'center' : 'flex-end', justifyContent: 'center', paddingRight: w > h * 1.1 ? 0 : 22 }]}>
-                <View style={st.vs}><Text style={{ color: '#C2410C', fontSize: 20, fontWeight: '900' }} maxFontSizeMultiplier={1.1}>VS</Text></View>
-              </View>
+              {c ? (
+                <View style={{ flex: 1 }}>
+                  {card(c, 'c')}
+                  {/* half way down, clear of the VS on the card's edge */}
+                  <View pointerEvents="box-none" style={{ position: 'absolute', right: 14, top: 0, bottom: 0, justifyContent: 'center' }}>
+                    <PressableBounce onPress={() => { lightImpact(); setCompareC(null); }} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('Remove this hotel')} style={[st.round, { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(20,16,13,0.82)', borderWidth: 1.5, borderColor: '#FFFFFF' }]}>
+                      <Ionicons name="close" size={22} color="#FFFFFF" />
+                    </PressableBounce>
+                  </View>
+                </View>
+              ) : null}
+              {(c ? [1 / 3, 2 / 3] : [1 / 2]).map((at) => {
+                const row = w > h * 1.1;
+                const size = c ? 48 : 62;
+                return (
+                  <View key={at} pointerEvents="none" style={[st.vs, { width: size, height: size, borderRadius: size / 2, position: 'absolute' }, row ? { left: w * at - size / 2, top: h / 2 - size / 2 } : { right: 22, top: h * at - size / 2 }]}>
+                    <Text style={{ color: '#C2410C', fontSize: c ? 16 : 20, fontWeight: '900' }} maxFontSizeMultiplier={1.1}>VS</Text>
+                  </View>
+                );
+              })}
             </View>
           );
         }}
@@ -583,7 +652,7 @@ export function SimpleCompare() {
                 h={item}
                 height={170}
                 onPress={() => {
-                  (side === 'a' ? setCompareA : setCompareB)(item.id);
+                  (side === 'a' ? setCompareA : side === 'b' ? setCompareB : setCompareC)(item.id);
                   setSide(null);
                 }}
               />
@@ -613,9 +682,9 @@ export function SimpleInsights() {
         const h = Math.max(390, room);
         return (
           <View style={{ height: h, gap: GAP, flexDirection: w > h * 1.25 ? 'row' : 'column' }}>
-            <Choice title={t('Prices')} sub={ny ? t('{0} costs {1} times its usual price at New Year', { 0: t(ny.place), 1: num1(ny.x) }) : ''} photo={ny ? photoFor(ny.id) : undefined} onPress={() => go('prices')} />
-            <Choice title={t('Weather')} sub={t('Where it is warm and dry, month by month')} photo={sun ? photoFor(sun.id) : undefined} onPress={() => go('weather')} />
-            <Choice title={t('Guest scores')} sub={t('Award winners that guests do not love')} photo={wow ? photoFor(wow.id) : undefined} onPress={() => go('guests')} />
+            <Choice title={t('Prices')} sub={ny ? t('{0} costs {1} times its usual price at New Year', { 0: t(ny.place), 1: num1(ny.x) }) : ''} photo={ny ? photoFor(ny.id) : undefined} tiny={packed(ny?.id)} onPress={() => go('prices')} />
+            <Choice title={t('Weather')} sub={t('Where it is warm and dry, month by month')} photo={sun ? photoFor(sun.id) : undefined} tiny={packed(sun?.id)} onPress={() => go('weather')} />
+            <Choice title={t('Guest scores')} sub={t('Award winners that guests do not love')} photo={wow ? photoFor(wow.id) : undefined} tiny={packed(wow?.id)} onPress={() => go('guests')} />
           </View>
         );
       }}
@@ -624,6 +693,7 @@ export function SimpleInsights() {
 }
 
 const st = StyleSheet.create({
+  third: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 54, borderRadius: 18, borderWidth: 1.5, paddingHorizontal: 16, paddingVertical: 8 },
   round: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   search: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingHorizontal: 16, borderRadius: 18, borderWidth: 1.5 },
   big: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 54, borderRadius: 18, backgroundColor: '#C2410C', paddingHorizontal: 20 },

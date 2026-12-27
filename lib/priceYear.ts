@@ -55,6 +55,9 @@ function load(): Promise<void> {
   return started;
 }
 
+/** the file, for anything that isn't a screen (the phone's AI) */
+export const priceYearFile = () => load().then(() => file);
+
 export function usePriceYearFile(): { file: PriceYearFile | null; done: boolean } {
   const [, bump] = useState(0);
   const [done, setDone] = useState(Boolean(file));

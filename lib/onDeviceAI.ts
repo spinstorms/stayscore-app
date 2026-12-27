@@ -7,6 +7,10 @@
  * figures, our stay notes, live prices fetched by the app). It never supplies a number of its own: any figure shown
  * comes from the data, and the instructions forbid inventing facts.
  */
+import { climateFile } from './climateYear';
+import { priceYearFile, todayIso } from './priceYear';
+import { roundPrice } from './priceYearMath';
+import { yearFacts } from './yearFacts';
 import { useEffect, useState } from 'react';
 import { closeEnough, fuzzyMatch, normText } from './fuzzy';
 import { Platform } from 'react-native';
@@ -199,9 +203,32 @@ function moreFacts(h: Hotel): string[] {
   return out;
 }
 
+/** the hotel's weather and prices through the year, in the person's own money; nothing when the files can't be read */
+async function yearLines(h: Hotel): Promise<string[]> {
+  try {
+    // no longer than three seconds: an answer without them beats no answer
+    const files = Promise.all([climateFile().catch(() => null), priceYearFile().catch(() => null)]);
+    const got = await Promise.race([files, new Promise<null>((r) => setTimeout(() => r(null), 3000))]);
+    if (!got) return [];
+    const say = (gbp: number) => {
+      const a = money?.fx.GBP;
+      const b = money ? money.fx[money.cur] : 0;
+      return money && money.cur !== 'GBP' && a && b ? `${CODE_SYM[money.cur] || money.cur + ' '}${roundPrice((gbp / a) * b).toLocaleString('en-GB')}` : `£${gbp.toLocaleString('en-GB')}`;
+    };
+    let best: number[] = [];
+    try {
+      best = getBestMonths(h).months ?? [];
+    } catch {}
+    return yearFacts(h.id, best, got[0], got[1], todayIso(), say);
+  } catch {
+    return [];
+  }
+}
+
 /** factSheet plus guest ranks, Michelin dining and water policy from the website's guest-ranks file (single-hotel questions). */
 export async function factSheetFull(h: Hotel): Promise<string> {
-  const lines = [factSheet(h)];
+  // the year goes before the long lines: a phone's model only reads the first 6,000 letters
+  const lines = [factSheet(h, true), ...(await yearLines(h)), ...moreFacts(h)];
   try {
     const r = await loadGuestRanks();
     const rk = r?.ranks?.[h.id];
@@ -324,10 +351,10 @@ export async function askAboutHotel(h: Hotel, question: string): Promise<string>
 export async function whyAbeatsB(a: Hotel, b: Hotel, who?: string): Promise<string> {
   await primeMoney();
   return orPlain(
-    () =>
+    async () =>
       generate(
         RULES('Write at most five sentences. Name the winner for this traveller in the first sentence, then the trade-offs. Use the scores exactly as given.'),
-        `${who ? `Traveller: ${who}\n` : ''}Compare these two hotels.\n\nHOTEL A\n${factSheet(a)}\n\nHOTEL B\n${factSheet(b)}`,
+        `${who ? `Traveller: ${who}\n` : ''}Compare these two hotels.\n\nHOTEL A\n${[factSheet(a, true), ...(await yearLines(a))].join('\n').slice(0, 2700)}\n\nHOTEL B\n${[factSheet(b, true), ...(await yearLines(b))].join('\n').slice(0, 2700)}`,
         320
       ),
     () => {

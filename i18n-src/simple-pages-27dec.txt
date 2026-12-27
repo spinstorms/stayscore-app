@@ -66,3 +66,9 @@ Every hotel on one map
 Todos los hoteles en un mapa|Todos os hotéis em um mapa|Tous les hôtels sur une carte|Alle Hotels auf einer Karte|Tutti gli hotel su una mappa|كل الفنادق على خريطة واحدة|すべてのホテルを一つの地図に|Semua hotel di satu peta|همه هتل‌ها روی یک نقشه|一张地图看所有酒店|모든 호텔을 한 지도에
 Your stops and route
 Tus paradas y tu ruta|Suas paradas e rota|Vos étapes et votre trajet|Deine Stopps und Route|Le tue tappe e il percorso|محطاتك ومسارك|立ち寄り先とルート|Persinggahan dan rute Anda|توقف‌ها و مسیر شما|您的站点和路线|경유지와 경로
+Your passport
+Tu pasaporte|Seu passaporte|Votre passeport|Dein Reisepass|Il tuo passaporto|جواز سفرك|あなたのパスポート|Paspor Anda|گذرنامهٔ شما|您的护照|내 여권
+Tap to open the book
+Toca para abrir el libro|Toque para abrir o livro|Touchez pour ouvrir le livret|Tippe, um das Buch zu öffnen|Tocca per aprire il libretto|اضغط لفتح الكتاب|タップして開く|Ketuk untuk membuka buku|برای باز کردن کتاب بزنید|点按打开护照本|탭하여 여권 열기
+Add past trips
+Añadir viajes pasados|Adicionar viagens passadas|Ajouter des voyages passés|Vergangene Reisen hinzufügen|Aggiungi viaggi passati|أضف رحلات سابقة|過去の旅行を追加|Tambah perjalanan lampau|افزودن سفرهای گذشته|添加过往旅行|지난 여행 추가

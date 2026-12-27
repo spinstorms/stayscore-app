@@ -1,3 +1,4 @@
+import { routes } from '../../lib/nav';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -65,6 +66,13 @@ export default function HotelDetailRoute() {
         // Native header action: Compare only. Save, Map and Share are the tiles under the score card, so the header
         // doesn't repeat them (QA 12 Dec 2026). On iPhone Duo this moves into the side rail with Back.
         <Stack.Toolbar placement="right">
+          <Stack.Toolbar.Button
+            icon="play.rectangle.fill"
+            variant="prominent"
+            tintColor="#DC2626"
+            accessibilityLabel={t('Watch our YouTube hotel reviews')}
+            onPress={() => router.push(routes.watch() as never)}
+          />
           <Stack.Toolbar.Button
             icon="arrow.left.arrow.right"
             {...btnDark}

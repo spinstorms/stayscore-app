@@ -33,7 +33,7 @@ export function WatchPill() {
 }
 
 /** On top of a full page: back to its simple version, and Watch. */
-export function FullPageBar({ page, style }: { page: SimplePageKey; style?: React.ComponentProps<typeof View>['style'] }) {
+export function FullPageBar({ page, style, noWatch }: { page: SimplePageKey; /** Watch is in the page's own header */ noWatch?: boolean; style?: React.ComponentProps<typeof View>['style'] }) {
   const { colors, isDark } = useThemeColors();
   const line = isDark ? '#FF8B5E' : ORANGE;
   return (
@@ -51,13 +51,13 @@ export function FullPageBar({ page, style }: { page: SimplePageKey; style?: Reac
         <Ionicons name="chevron-back" size={16} color={line} />
         <Text style={[st.backText, { color: colors.inkPrimary }]} maxFontSizeMultiplier={1.3} numberOfLines={1}>{t('Simple view')}</Text>
       </PressableBounce>
-      <WatchPill />
+      {noWatch ? null : <WatchPill />}
     </View>
   );
 }
 
 /** "Get the full experience", with a small reminder over it now and again. */
-export function FullButton({ page }: { page: SimplePageKey }) {
+export function FullButton({ page, label }: { page: SimplePageKey; label?: string }) {
   const { colors, isDark } = useThemeColors();
   const line = isDark ? '#FF8B5E' : ORANGE;
   const remind = useMoreInside();
@@ -68,7 +68,7 @@ export function FullButton({ page }: { page: SimplePageKey }) {
   };
   return (
     <View style={{ alignItems: 'center', gap: 8 }}>
-      {remind ? (
+      {remind && !label ? (
         <View style={st.more} accessibilityRole="alert">
           <PressableBounce scaleTo={0.98} wrapStyle={{ flexShrink: 1 }} onPress={open} accessibilityRole="button">
             <Text style={{ color: '#FFFFFF', fontSize: 15, lineHeight: 20, fontWeight: '700' }} maxFontSizeMultiplier={1.3}>{t('There is a lot more in here: maps, prices, weather and scores.')}</Text>
@@ -78,9 +78,9 @@ export function FullButton({ page }: { page: SimplePageKey }) {
           </PressableBounce>
         </View>
       ) : null}
-      <PressableBounce scaleTo={0.95} style={[st.full, { borderColor: line }]} onPress={open} accessibilityRole="button" accessibilityLabel={t('Get the full experience')}>
+      <PressableBounce scaleTo={0.95} style={[st.full, { borderColor: line }]} onPress={open} accessibilityRole="button" accessibilityLabel={label ?? t('Get the full experience')}>
         <Ionicons name="sparkles" size={17} color={line} />
-        <Text style={{ fontSize: 16, fontWeight: '800', color: colors.inkPrimary }} maxFontSizeMultiplier={1.3}>{t('Get the full experience')}</Text>
+        <Text style={{ fontSize: 16, fontWeight: '800', color: colors.inkPrimary }} maxFontSizeMultiplier={1.3}>{label ?? t('Get the full experience')}</Text>
       </PressableBounce>
     </View>
   );

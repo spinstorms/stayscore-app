@@ -15,7 +15,7 @@ export type HomeView = 'simple' | 'visit' | 'full';
  * one ... We could make that in the settings, of course. So you could turn it on and off by page"). The button on a page
  * changes that page only; Settings has them all, with one switch over them.
  */
-export const SIMPLE_PAGES = ['home', 'trips', 'explore', 'compare', 'insights'] as const;
+export const SIMPLE_PAGES = ['home', 'trips', 'explore', 'compare', 'insights', 'settings'] as const;
 export type SimplePageKey = (typeof SIMPLE_PAGES)[number];
 
 const KEY = 'stayodds_simple_home_v1'; // Home's own, from before the other pages had one

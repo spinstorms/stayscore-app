@@ -48,6 +48,9 @@ function load(): Promise<void> {
   return started;
 }
 
+/** the file, for anything that isn't a screen (the phone's AI) */
+export const climateFile = () => load().then(() => file);
+
 export function useClimateFile(): ClimateFile | null {
   const [, bump] = useState(0);
   useEffect(() => {

@@ -142,7 +142,9 @@ export function UnchartedHubScreen({ initialSection }: { initialSection: HubSect
       {IOS ? (
         <Stack.Toolbar placement="right">
           <Stack.Toolbar.Button
-            icon={active === 'watch' ? 'play.circle.fill' : 'play.circle'}
+            icon="play.rectangle.fill"
+            variant={active === 'watch' ? undefined : 'prominent'}
+            tintColor="#DC2626"
             selected={active === 'watch'}
             accessibilityLabel={t('Watch our stays')}
             onPress={() => selectRef.current('watch')}

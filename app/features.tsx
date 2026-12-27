@@ -54,6 +54,7 @@ function sections(isSplitScreen: boolean): { title: string; rows: Row[] }[] {
         { ion: 'albums-outline', md: 'collections-bookmark', title: t('Collections'), sub: t('Hand-picked lists, from honeymoons to the Northern Lights'), go: push('/collections') },
         { ion: 'ribbon-outline', md: 'emoji-events', title: t('Award lists'), sub: t('The hotels on the big critics’ lists'), go: push('/awards') },
         { ion: 'pricetags-outline', md: 'sell', title: t('Luxury Brands'), sub: t('Every hotel from each brand'), go: push('/brands') },
+        { ion: 'partly-sunny-outline', md: 'wb-sunny', title: t('Weather'), sub: t('Where it is warm and dry in any month'), go: push('/guest-insights?tab=weather') },
         { ion: 'chatbubbles-outline', md: 'forum', title: t('Guest insights'), sub: t('What guests praise and complain about'), go: push('/guest-insights') },
         { ion: 'trophy-outline', md: 'military-tech', title: t('Score of the Day'), sub: t('One hotel a day on Home, and why it scores'), go: () => router.navigate('/' as never) },
       ],

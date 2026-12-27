@@ -1,0 +1,44 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import type { ComponentRef } from 'react';
+import type { View } from 'react-native';
+
+/**
+ * The short walkthrough on the simple Home (Oliver, 27 Dec 2026: "the guide should appear at the start on the simple page
+ * as well ... not a super long walkthrough"). Apple's own TipKit is iPhone only and Android has nothing like it, so this
+ * is ours and the same on both: it lights up the real buttons, one at a time.
+ */
+export type WalkSpot = 'hotels' | 'flights' | 'trips' | 'full' | 'watch';
+export type WalkBox = { x: number; y: number; w: number; h: number };
+const SEEN = 'stayodds_home_walk_v1';
+
+const spots = new Map<WalkSpot, ComponentRef<typeof View>>();
+export const walkRef = (spot: WalkSpot) => (v: ComponentRef<typeof View> | null) => {
+  if (v) spots.set(spot, v);
+  else spots.delete(spot);
+};
+/** where that button is now, or null when it isn't on the page */
+export const measureSpot = (spot: WalkSpot) =>
+  new Promise<WalkBox | null>((done) => {
+    const v = spots.get(spot);
+    if (!v) return done(null);
+    const late = setTimeout(() => done(null), 400);
+    v.measureInWindow((x, y, w, h) => {
+      clearTimeout(late);
+      done(w > 0 && h > 0 ? { x, y, w, h } : null);
+    });
+  });
+
+const openers = new Set<() => void>();
+export const onOpenWalk = (f: () => void) => {
+  openers.add(f);
+  return () => {
+    openers.delete(f);
+  };
+};
+/** the Guide's "Quick tour" */
+export const openWalk = () => openers.forEach((f) => f());
+export const walkSeen = () => AsyncStorage.getItem(SEEN).then(Boolean).catch(() => true);
+export const walkDone = () => {
+  // the older nine pages don't open by themselves after this one
+  AsyncStorage.multiSet([[SEEN, String(Date.now())], ['stayodds_welcome_tour_v2', 'walk'], ['stayodds_whats_new_1_6_v1', 'walk']]).catch(() => undefined);
+};
