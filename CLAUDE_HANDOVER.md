@@ -578,3 +578,7 @@ Status 3 Dec 20:10: every item below now has its code (N1–N13, N15); only N14 
 - stayodds.com/flight has a light design now (white cards, bright photo).
 - Trip planner: flights (FlightBox, LegRow) and stays (StopRow with WeatherStrip) are all boxes. ShortHotels has Near you.
 - Flights and Passport maps fill the whole screen once pinched in (`onNear`); the whole globe comes back when pinched out. Open Duo's flight globe asks for `wholeGlobe` (log2(360/92)).
+
+## Ideas waiting for a yes (27 Dec 2026)
+- App icon: Oliver would like to change the default one (needs a build; which icon is not chosen) and liked the idea of seasonal icons. An update can offer one ("Snowy icon for Christmas? Tap to use it"); check Apple's current rules before any switch nobody tapped for.
+- Flight card: plane photo instead of the SEAT / PLANE / BOOKING CODE / TIME CHANGE boxes; three drafts sent, waiting for the pick. Wikimedia Commons sorts photos by registration ("Category:HS-TKM (aircraft)"); ask it slowly, credit the photographer.
