@@ -1,11 +1,11 @@
 /**
  * "Weather through the year" on the hotel page, under the year of prices (Oliver, 26 Dec 2026, from the mock-up): the
- * usual afternoon high and rain for each month, with the months that are good for price and weather marked. Averages of
+ * usual afternoon high, sea and rain for each month, with the months that are good for price and weather marked. Averages of
  * past years; the real forecast shows on Home close to the trip.
  */
 import React, { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { bestTime, goodMonths, heat, runs } from '../lib/climateMath';
+import { bestTime, goodMonths, heat, runs, seaHeat } from '../lib/climateMath';
 import { useHotelClimate } from '../lib/climateYear';
 import { t } from '../lib/i18n';
 import { getBestMonths } from '../lib/insights';
@@ -85,7 +85,7 @@ export function WeatherYearCard({ hotel, c: base }: { hotel: Hotel; c: SectionCo
           <View
             accessible
             accessibilityRole="image"
-            accessibilityLabel={w.high.map((h, m) => `${monthLong(m)}: ${showTemp(h)}, ${rainText(w.rain[m])} ${inches ? t('inches of rain') : t('mm of rain')}`).join('. ')}
+            accessibilityLabel={w.high.map((h, m) => `${monthLong(m)}: ${showTemp(h)}, ${w.sea ? `${t('Sea')} ${showTemp(w.sea[m])}, ` : ''}${rainText(w.rain[m])} ${inches ? t('inches of rain') : t('mm of rain')}`).join('. ')}
           >
             <View style={st.lab}>
               <Text style={[st.name, { color: c.ink }]}>{t('Afternoon high')}</Text>
@@ -99,6 +99,22 @@ export function WeatherYearCard({ hotel, c: base }: { hotel: Hotel; c: SectionCo
                 </View>
               ))}
             </View>
+            {w.sea ? (
+              <>
+                <View style={[st.lab, { marginTop: 17 }]}>
+                  <Text style={[st.name, { color: c.ink }]}>{t('Sea')}</Text>
+                  <Text style={[st.unit, { color: c.sub }]}>{`°${unit}`}</Text>
+                </View>
+                <View style={row}>
+                  {bands}
+                  {w.sea.map((x, m) => (
+                    <View key={m} style={{ width: col, borderRadius: 7, paddingVertical: big ? 11 : 8, alignItems: 'center', backgroundColor: seaHeat(x) }}>
+                      <Text style={{ fontSize: big ? 16 : 13, fontWeight: '700', letterSpacing: -0.4, color: '#1B1A17' }} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.15}>{showTemp(x, false)}</Text>
+                    </View>
+                  ))}
+                </View>
+              </>
+            ) : null}
             <View style={[st.lab, { marginTop: 17 }]}>
               <Text style={[st.name, { color: c.ink }]}>{t(snowy ? 'Rain and snow' : 'Rain')}</Text>
               <Text style={[st.unit, { color: c.sub }]}>{t(inches ? 'inches in the month' : 'mm in the month')}</Text>

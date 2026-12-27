@@ -5,11 +5,14 @@
  */
 export interface ClimateFile {
   v: number;
-  h: Record<string, [number[], number[]]>;
+  /** afternoon high, rain, and the sea for hotels on or near it (scripts/sea_by_hotel.py on the website) */
+  h: Record<string, [number[], number[], number[]?]>;
 }
 export interface HotelClimate {
   high: number[];
   rain: number[];
+  /** the sea off the hotel (Celsius), only for hotels on or near it */
+  sea?: number[];
 }
 export interface BestTime {
   /** both: good weather at or below the usual price; least: good weather always costs more, these months the least;
@@ -22,7 +25,7 @@ export interface BestTime {
 
 export function hotelClimate(f: ClimateFile | null, id: string): HotelClimate | null {
   const r = f?.h[id];
-  return r && r[0]?.length === 12 && r[1]?.length === 12 ? { high: r[0], rain: r[1] } : null;
+  return r && r[0]?.length === 12 && r[1]?.length === 12 ? { high: r[0], rain: r[1], ...(r[2]?.length === 12 ? { sea: r[2] } : null) } : null;
 }
 
 /** the months we already call best (lib/insights getBestMonths), without any the records show to be very wet. Snow in a
@@ -66,8 +69,12 @@ export function sameWeather<T extends { lat?: number; lng?: number; w: HotelClim
     if (g) g.push(r);
     else out.push([r]);
   }
+  const seaOf = (l: T[]) => {
+    const seas = l.flatMap((r) => (r.w?.sea ? [r.w.sea] : []));
+    return seas.length ? { sea: mean(seas) } : null;
+  };
   const mean = (l: number[][]) => l[0].map((_, m) => Math.round(l.reduce((s, x) => s + x[m], 0) / l.length));
-  return out.map((l) => ({ rows: l, w: l.length === 1 ? l[0].w : { high: mean(l.map((r) => (r.w as HotelClimate).high)), rain: mean(l.map((r) => (r.w as HotelClimate).rain)) } }));
+  return out.map((l) => ({ rows: l, w: l.length === 1 ? l[0].w : { high: mean(l.map((r) => (r.w as HotelClimate).high)), rain: mean(l.map((r) => (r.w as HotelClimate).rain)), ...seaOf(l) } }));
 }
 
 /** [4, 5, 10] -> [[4, 5], [10, 10]]; `wrap` joins December to January, for naming them */
@@ -86,5 +93,7 @@ export function runs(months: number[], wrap = false): [number, number][] {
   return out;
 }
 
+/** the sea's own colours, so its row is never read as the air */
+export const seaHeat = (c: number): string => (c < 12 ? '#DDE9F2' : c < 18 ? '#CCE2EE' : c < 23 ? '#BCE0E6' : c < 27 ? '#A8DDDC' : '#90D8CF');
 /** a cell's colour: the temperature alone, no verdict (a cold month is what a ski hotel is for) */
 export const heat = (c: number): string => (c < 8 ? '#CFE3F2' : c < 16 ? '#E3EEF0' : c < 24 ? '#F3E9D6' : c < 30 ? '#FBDDB0' : c < 34 ? '#F8C08A' : '#F29A66');

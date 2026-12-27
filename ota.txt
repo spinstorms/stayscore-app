@@ -942,3 +942,4 @@ Hotel pages: the look at the entrance (Look Around, Street View) is now the firs
 2026-12-27T18:05:31Z New search suggestions and results you can swipe away, new More page, airport weather on flights, light map panel by day, better use of the open Pixel Fold, slower Android animations, 182 plane photos and 777-300ER matching (Oliver)
 2026-12-27T18:22:30Z Did you know? always has a photo, even on a slow connection (Oliver)
 2026-12-27T20:48:51Z Flights say Scheduled, not On time, until live data has said so (Oliver)
+2026-12-27T21:21:47Z Sea temperature for every hotel near the coast: Maldives, Koh Samui, Compare and everywhere else weather is shown (Oliver)

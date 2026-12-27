@@ -4,7 +4,7 @@
  */
 import React, { useMemo, useState } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import { bestTime, goodMonths, heat, hotelClimate, runs, sameWeather, sharedMonths, type HotelClimate } from '../lib/climateMath';
+import { bestTime, goodMonths, heat, hotelClimate, runs, sameWeather, seaHeat, sharedMonths, type HotelClimate } from '../lib/climateMath';
 import { useClimateFile } from '../lib/climateYear';
 import { t } from '../lib/i18n';
 import { getBestMonths } from '../lib/insights';
@@ -72,7 +72,7 @@ export function CompareWeatherYear({ hotels, sc, isDark, style }: { hotels: Hote
   // twelve columns: the weather, the prices, or both, over the months, with the best months outlined
   const strips = (name: string, months: number[], w: HotelClimate | null, ratios: (number | null)[] | null) => {
     const marked = new Set(months);
-    const says = (m: number) => [w ? `${showTemp(w.high[m])}, ${rainText(w.rain[m])} ${inches ? t('inches of rain') : t('mm of rain')}` : '', ratios?.[m] != null ? t({ low: 'Below usual', usual: 'Usual', high: 'Above usual' }[band(ratios[m] as number, 1)]) : ''].filter(Boolean).join(', ');
+    const says = (m: number) => [w ? `${showTemp(w.high[m])}, ${w.sea ? `${t('Sea')} ${showTemp(w.sea[m])}, ` : ''}${rainText(w.rain[m])} ${inches ? t('inches of rain') : t('mm of rain')}` : '', ratios?.[m] != null ? t({ low: 'Below usual', usual: 'Usual', high: 'Above usual' }[band(ratios[m] as number, 1)]) : ''].filter(Boolean).join(', ');
     return (
       <View style={{ marginTop: 13, marginBottom: 6 }} accessible accessibilityRole="image" accessibilityLabel={`${name}. ${TWELVE.map((m) => `${monthLong(m)}: ${says(m)}`).join('. ')}`}>
         {runs([...months].sort((a, b) => a - b)).map(([a, b]) => (
@@ -95,6 +95,18 @@ export function CompareWeatherYear({ hotels, sc, isDark, style }: { hotels: Hote
                 </View>
               ))}
             </View>
+            {w.sea ? (
+              <>
+                <Text style={{ fontSize: 14, fontWeight: '700', color: sc.ink, marginTop: 9, marginBottom: 4 }}>{t('Sea')}</Text>
+                <View style={row}>
+                  {w.sea.map((x, m) => (
+                    <View key={m} style={{ width: col, borderRadius: 7, paddingVertical: big ? 9 : 7, alignItems: 'center', backgroundColor: seaHeat(x) }}>
+                      <Text style={{ fontSize: big ? 15.5 : 13, fontWeight: '700', letterSpacing: -0.4, color: '#1B1A17' }} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.15}>{showTemp(x, false)}</Text>
+                    </View>
+                  ))}
+                </View>
+              </>
+            ) : null}
           </>
         ) : null}
         {ratios ? (

@@ -16,6 +16,7 @@ export function yearFacts(id: string, best: number[], climate: ClimateFile | nul
   const y = hotelYear(prices, id, today);
   const r = y ? monthRatios(y) : null;
   if (c) out.push(`Usual weather by month (afternoon high, rain in the month): ${M.map((m, i) => `${m} ${Math.round(c.high[i])}°C ${Math.round(c.rain[i])} mm`).join('; ')}`);
+  if (c?.sea) out.push(`Usual sea temperature by month: ${M.map((m, i) => `${m} ${c.sea?.[i]}°C`).join('; ')}`);
   if (y && r) {
     const { low, high } = extremes(y, today);
     out.push(`Usual price a night: ${money(roundPrice(y.usual))}. By month: ${r.flatMap((x, i) => (x == null ? [] : [`${M[i]} ${money(roundPrice(y.usual * x))}`])).join('; ')}`);

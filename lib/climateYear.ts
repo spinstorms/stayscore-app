@@ -8,7 +8,7 @@ import { LIVE_BASE_URL } from './api';
 import { readBig, writeBig } from './bigStore';
 import { hotelClimate, type ClimateFile, type HotelClimate } from './climateMath';
 
-const KEY = 'stayodds_climate_year_v1';
+const KEY = 'stayodds_climate_year_v2'; // v2: with the sea (a copy without it would have stayed for a month)
 const FRESH = 30 * 24 * 60 * 60 * 1000;
 let file: ClimateFile | null = null;
 let started: Promise<void> | null = null;

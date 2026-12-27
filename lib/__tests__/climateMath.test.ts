@@ -62,3 +62,14 @@ test('hotels on one island share one weather; far apart, or up a mountain, they 
   assert.equal(sameWeather([a, hill]).length, 2);
   assert.equal(sameWeather([a, { ...b, w: null }]).length, 2);
 });
+
+test('the sea is there for hotels that have it, and left out for the rest', () => {
+  const y = (n: number) => Array(12).fill(n);
+  const f = { v: 1, h: { beach: [y(30), y(80), y(28)], town: [y(30), y(80)] } } as never;
+  assert.deepEqual(hotelClimate(f, 'beach')?.sea, y(28));
+  assert.equal(hotelClimate(f, 'town')?.sea, undefined);
+  const near = (sea?: number[]) => ({ lat: 9.5, lng: 100, w: { high: y(30), rain: y(80), sea } });
+  assert.deepEqual(sameWeather([near(y(28)), near(y(30))])[0].w?.sea, y(29));
+  assert.deepEqual(sameWeather([near(y(28)), near()])[0].w?.sea, y(28));
+  assert.equal(sameWeather([near(), near()])[0].w?.sea, undefined);
+});
