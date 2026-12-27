@@ -1103,7 +1103,7 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
           isBuildingEnabled: true,
           isMyLocationEnabled: Boolean(showUserLocation),
         }}
-        uiSettings={{
+        uiSettings={{ myLocationButtonEnabled: false,
           compassEnabled: false,
           mapToolbarEnabled: false,
           zoomControlsEnabled: false,

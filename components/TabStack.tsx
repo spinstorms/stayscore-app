@@ -3,7 +3,7 @@ import { ScreenEnter } from './Motion';
 import { Stack } from 'expo-router';
 import { dkTone } from '../lib/appearance';
 import React from 'react';
-import { Image, StyleSheet, View } from 'react-native';
+import { Image, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Text } from '../lib/TText';
 import { useSafeAreaInsets } from '../lib/safeArea';
 import { useAdaptiveLayout, useAndroidBarSpace, useTabSideInsetStyle } from '../lib/layout';
@@ -48,13 +48,17 @@ export const TONES: Record<Tone, { header: string; tint: string; title: string; 
   map: { header: '#07131A', tint: '#FFFFFF', title: '#FFFFFF', bg: '#07131A' },
 };
 
-export function StayOddsWordmark() {
+/** `big`: in place of a page's title (the full Home) */
+export function StayOddsWordmark({ big }: { big?: boolean } = {}) {
   const { colors } = useThemeColors();
+  // a phone or a folded one on Android has four buttons on this line
+  const { width } = useWindowDimensions();
+  const tight = Platform.OS === 'android' && width < 500;
   return (
     <View style={styles.brandRow}>
-      <Image source={require('../assets/images/stayodds-logo-white.png')} style={styles.brandLogo} accessibilityIgnoresInvertColors />
-      <Text style={[styles.wordmark, { color: colors.inkPrimary }]}>
-        StayOdds<Text style={[styles.wordmarkDot, { color: colors.coral }]}>.</Text>
+      <Image source={require('../assets/images/stayodds-logo-white.png')} style={[styles.brandLogo, big && (tight ? { width: 28, height: 28, borderRadius: 7, marginRight: 6 } : { width: 34, height: 34, borderRadius: 9, marginRight: 9 })]} accessibilityIgnoresInvertColors />
+      <Text style={[styles.wordmark, { color: colors.inkPrimary }, big && { fontSize: tight ? 24 : 30, lineHeight: 40 }]} numberOfLines={1} maxFontSizeMultiplier={1.25}>
+        StayOdds<Text style={[styles.wordmarkDot, { color: colors.coral }, big && { fontSize: tight ? 27 : 34 }]}>.</Text>
       </Text>
     </View>
   );

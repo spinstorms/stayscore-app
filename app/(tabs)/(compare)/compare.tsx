@@ -103,10 +103,11 @@ function ComparePlaceholder() {
 
 /** one thing at a time (Oliver, 27 Dec 2026); what used to be one long page */
 const COMPARE_TABS = [
+  // first, so nobody misses it (Oliver, 28 Dec 2026: "I want people to see the map")
+  { k: 'map', n: 'Map' },
   { k: 'verdict', n: 'Verdict' },
   { k: 'prices', n: 'Prices' },
   { k: 'weather', n: 'Weather' },
-  { k: 'map', n: 'Map' },
   { k: 'scores', n: 'Scores' },
   { k: 'hotels', n: 'The hotels' },
 ] as const;
@@ -183,7 +184,7 @@ function CompareScreen() {
   const [copiedLink, setCopiedLink] = useState(false);
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const [showShareModal, setShowShareModal] = useState(false);
-  const [tab, setTab] = useState<(typeof COMPARE_TABS)[number]['k']>('verdict');
+  const [tabPicked, setTab] = useState<(typeof COMPARE_TABS)[number]['k']>('map');
 
   // Support shareable deep-links (?a=slug1&b=slug2&c=slug3). Each link is applied once: the tab keeps its old
   // params, and re-applying them whenever the hotel list refreshed (live prices) put a stale hotel back over the
@@ -240,6 +241,10 @@ function CompareScreen() {
   const across = isSplitScreen && (!isThreeWay || threeAcross);
   const mapHotels = useMemo(() => [hotelA, hotelB, hotelC].filter((h): h is Hotel => Boolean(h)), [hotelA, hotelB, hotelC]);
   const priceHotels = useMemo(() => [hotelA, hotelB, isThreeWay ? hotelC : null].filter((h): h is Hotel => Boolean(h)), [hotelA, hotelB, hotelC, isThreeWay]);
+  // no map tab when fewer than two of them have a place on the map
+  const canMap = mapHotels.filter((h) => Number.isFinite(h.lat) && Number.isFinite(h.lng) && (h.lat || h.lng)).length > 1;
+  const tabs = canMap ? COMPARE_TABS : COMPARE_TABS.filter((x) => x.k !== 'map');
+  const tab = tabPicked === 'map' && !canMap ? 'verdict' : tabPicked;
   // new hotels picked: clear the old insights
   useEffect(() => setGenInsights(null), [hotelA?.id, hotelB?.id, hotelC?.id]);
 
@@ -902,7 +907,7 @@ function CompareScreen() {
               </PressableBounce>
             ))}
           </View>
-          {hotelA && hotelB ? <PageTabs tabs={COMPARE_TABS} value={tab} onChange={setTab} edge={horizontalPadding} /> : null}
+          {hotelA && hotelB ? <PageTabs tabs={tabs} value={tab} onChange={setTab} edge={horizontalPadding} /> : null}
         </View>
 
         {/* Option A Compact No-Image Winner Verdict Strip */}

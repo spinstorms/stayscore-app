@@ -155,6 +155,9 @@ function StayOddsHomeScreen() {
   const [splitY, setSplitY] = useState(0);
   // an open folding phone: the chosen hotel's photo fills the other half (Oliver 27 Dec 2026)
   const spot = isSplitScreen && Boolean(hinge) && isUnfolded;
+  // Android keeps its menu on the left, where Google puts it, so there the photo takes the left half and the menu floats
+  // over it in frosted glass, with nothing wasted (Oliver 27 Dec 2026: "swap the images so ... we stick to their guidance")
+  const photoLeft = spot && !IOS;
   // the split's real width (onLayout), so both halves get fixed sizes instead of flex guesses (see splitLeftW below)
   const [splitW, setSplitW] = useState(0);
   // Android split: the hotel half starts level with the list's tabs (under the title), not up at the top
@@ -1199,7 +1202,8 @@ function StayOddsHomeScreen() {
   if (isSplitScreen) {
     const showSplitCompare =
       compareMode === 'active' && selectedHotel && compareSecondHotel && selectedHotel.id !== compareSecondHotel.id;
-    const creaseWidth = isBook ? foldGap : foldGap > 0 ? foldGap : 0;
+    // no strip beside the photo: it doubled the list's margin on that side, so the list looked off centre (Oliver 28 Dec 2026)
+    const creaseWidth = spot ? 0 : isBook ? foldGap : foldGap > 0 ? foldGap : 0;
     // Oliver 21 Dec (open Pixel Fold, again after 17 Dec): opening and closing the phone left one half as a narrow bar.
     // Flex sizes are worked out from the content, and a pane whose content was laid out for the folded screen kept it.
     // Both halves now get fixed widths from the split's measured width, the same every time the screen settles.
@@ -1209,8 +1213,8 @@ function StayOddsHomeScreen() {
     // sits in the middle of the window, so the list ends just before it and the hotel column starts just after it.
     const onFold = Boolean(hinge) && isUnfolded && splitW > 0;
     // iPhone Duo: the clock and buttons take the photo's right edge, so an exact half looked too wide on the cream side. Two
-    // millimetres back (Oliver 27 Dec 2026)
-    const leftW = onFold ? Math.max(300, Math.floor(winW / 2 - splitX - creaseWidth / 2) - (IOS && spot ? 14 : 0)) : halfW;
+    // millimetres back (Oliver 27 Dec 2026); the same on Android, where the menu floats over the photo (28 Dec)
+    const leftW = onFold ? Math.max(300, Math.floor(winW / 2 - splitX - creaseWidth / 2) - (spot ? (IOS ? 6 : 20) : 0)) : halfW;
     const rightW = onFold ? Math.max(300, splitW - leftW - creaseWidth) : halfW;
     // the photo runs to the screen's own edges, under the clock and the buttons
     const onPhoto = spot && onFold && !showSplitCompare && Boolean(selectedHotel);
@@ -1285,7 +1289,7 @@ function StayOddsHomeScreen() {
     return (
       <View
         ref={splitRootRef}
-        style={[styles.splitRoot, { backgroundColor: colors.sand }, IOS && spot && { paddingTop: Math.max(insets.top, 22) }]}
+        style={[styles.splitRoot, { backgroundColor: colors.sand }, IOS && spot && { paddingTop: Math.max(insets.top, 22) }, photoLeft && { flexDirection: 'row-reverse', marginLeft: -rail.left }]}
         onLayout={(e) => {
           const w = Math.round(e.nativeEvent.layout.width);
           setSplitW((v) => (Math.abs(v - w) < 2 ? v : w));
@@ -1303,7 +1307,7 @@ function StayOddsHomeScreen() {
             styles.splitLeft,
             { borderRightColor: colors.border },
             isBook ? styles.splitPaneEqual : !isWideDesktop && styles.splitLeftHalf,
-            creaseWidth > 0 && { borderRightWidth: 0 },
+            (creaseWidth > 0 || spot) && { borderRightWidth: 0 },
             leftW > 0 && { width: leftW, minWidth: leftW, maxWidth: leftW, flexGrow: 0, flexShrink: 0, flexBasis: leftW },
           ]}
         >
@@ -1337,8 +1341,8 @@ function StayOddsHomeScreen() {
             style={{
               width: creaseWidth,
               backgroundColor: colors.sand,
-              borderLeftWidth: 1,
-              borderRightWidth: 1,
+              borderLeftWidth: photoLeft ? 0 : 1,
+              borderRightWidth: photoLeft ? 0 : 1,
               borderColor: colors.borderSoft,
             }}
           />
@@ -1349,7 +1353,7 @@ function StayOddsHomeScreen() {
         <View
           ref={rightPaneRef}
           onLayout={() => rightPaneRef.current?.measureInWindow((_x, y) => setRightTop(Math.round(y)))}
-          style={[styles.splitRight, { paddingLeft: onFold ? 6 : 14, paddingRight: 14, paddingTop: !IOS && listCardTop > rightTop ? listCardTop - rightTop : 12 }, rightW > 0 && { width: rightW, minWidth: rightW, maxWidth: rightW, flexGrow: 0, flexShrink: 0, flexBasis: rightW }, onPhoto && { width: photoW, minWidth: photoW, maxWidth: photoW, flexBasis: photoW, height: winH, marginTop: -splitY - (IOS ? Math.max(insets.top, 22) : 0), paddingLeft: 0, paddingRight: 0, paddingTop: 0 }]}>
+          style={[styles.splitRight, { paddingLeft: photoLeft ? rail.left + 6 : onFold ? 6 : 14, paddingRight: 14, paddingTop: !IOS && listCardTop > rightTop ? listCardTop - rightTop : 12 }, rightW > 0 && { width: rightW, minWidth: rightW, maxWidth: rightW, flexGrow: 0, flexShrink: 0, flexBasis: rightW }, onPhoto && { width: photoW, minWidth: photoW, maxWidth: photoW, flexBasis: photoW, height: winH, marginTop: -splitY - (IOS ? Math.max(insets.top, 22) : 0), paddingLeft: 0, paddingRight: 0, paddingTop: 0 }]}>
           {onPhoto ? null : brandBox}
           {showSplitCompare ? (
             <SplitComparePane
@@ -1372,6 +1376,7 @@ function StayOddsHomeScreen() {
               width={photoW}
               height={winH}
               railRight={rail.right}
+              railLeft={photoLeft ? rail.left : 0}
               top={IOS ? 0 : insets.top}
               bottom={IOS ? 0 : insets.bottom}
               saved={isShortlisted(selectedHotel.id)}

@@ -26,7 +26,9 @@ export type FloatingTab = {
 
 type ItemLayout = { x: number; y: number; width: number; height: number };
 
-const INDICATOR_W_RAIL = 52;
+// the rail is icons only, like the iPhone's and Material 3 Expressive's floating toolbar (Oliver, 28 Dec 2026)
+const INDICATOR_W_RAIL = 44;
+const INDICATOR_H_RAIL = 44;
 const INDICATOR_W_BAR = 54;
 const INDICATOR_H = 32;
 const INDICATOR_RADIUS = INDICATOR_H / 2;
@@ -91,20 +93,23 @@ const TabItem = memo(function TabItem({
     >
       <Animated.View style={[styles.itemInner, itemAnimStyle]}>
         <Animated.View style={[rail ? styles.railIndicatorSlot : styles.barIndicatorSlot, iconAnimStyle]}>
-          {tab.md ? <MaterialIcons name={tab.md} size={focused ? 24 : 23} color={tint} /> : <Ionicons name={focused ? tab.ionOn : tab.ion} size={focused ? 21 : 20} color={tint} />}
+          {tab.md ? <MaterialIcons name={tab.md} size={rail ? 25 : focused ? 24 : 23} color={tint} /> : <Ionicons name={focused ? tab.ionOn : tab.ion} size={focused ? 21 : 20} color={tint} />}
         </Animated.View>
-        <Text
-          style={[
-            styles.label,
-            {
-              color: tint,
-              fontWeight: focused ? '800' : '600',
-            },
-          ]}
-          numberOfLines={1}
-        >
-          {labelText}
-        </Text>
+        {/* the name stays for screen readers (accessibilityLabel above) */}
+        {rail ? null : (
+          <Text
+            style={[
+              styles.label,
+              {
+                color: tint,
+                fontWeight: focused ? '800' : '600',
+              },
+            ]}
+            numberOfLines={1}
+          >
+            {labelText}
+          </Text>
+        )}
       </Animated.View>
     </Pressable>
   );
@@ -189,7 +194,7 @@ export const FloatingTabBar = memo(function FloatingTabBar({
     if (!target) return;
 
     // Position the capsule directly behind the icon slot (top padding + centered horizontally)
-    const itemPadTop = rail ? 4 : 5;
+    const itemPadTop = rail ? 2 : 5;
     const nextX = target.x + (target.width - indicatorW) / 2;
     const nextY = target.y + itemPadTop;
 
@@ -215,10 +220,12 @@ export const FloatingTabBar = memo(function FloatingTabBar({
   const frosted = rail && !!blurTarget;
   const m3Surface = rail
     ? frosted
-      ? (isDark ? 'rgba(33, 26, 22, 0.42)' : floatLight(0.42))
-      : (isDark ? 'rgba(33, 26, 22, 0.90)' : floatLight(0.95))
+      ? (isDark ? 'rgba(33, 26, 22, 0.42)' : 'rgba(255, 255, 255, 0.20)')
+      : // see-through without a live blur, which made the Fold slow (22 Dec 2026): Explore puts a still, blurred piece of its
+        // photo behind the rail instead (ExploreSpotlight), so it reads as frosted glass (Oliver, 28 Dec 2026)
+        (isDark ? (visualActiveName === '(map)' ? 'rgba(24, 19, 16, 0.86)' : 'rgba(24, 19, 16, 0.55)') : visualActiveName === '(map)' ? 'rgba(255, 255, 255, 0.90)' : 'rgba(255, 255, 255, 0.50)')
     : (isDark ? 'rgba(33, 26, 22, 0.97)' : floatLight(0.98));
-  const m3Outline = isDark ? 'rgba(255, 226, 209, 0.16)' : rail ? 'rgba(120, 68, 42, 0.10)' : 'rgba(120, 68, 42, 0.12)';
+  const m3Outline = isDark ? 'rgba(255, 226, 209, 0.16)' : rail ? 'rgba(255, 255, 255, 0.75)' : 'rgba(120, 68, 42, 0.12)';
   // Android 12+: the active pill takes the phone's Material You wallpaper accent; icons keep StayOdds colours
   const [monet, setMonet] = useState<MaterialYouPalette | null>(null);
   useEffect(() => {
@@ -230,7 +237,7 @@ export const FloatingTabBar = memo(function FloatingTabBar({
   }, []);
   // Selected tab is always StayOdds orange: the wallpaper (Material You) colour came out pale blue or lilac and clashed
   void monet;
-  const m3ActivePill = isDark ? 'rgba(255, 90, 36, 0.22)' : 'rgba(232, 80, 26, 0.13)';
+  const m3ActivePill = rail && !isDark ? 'rgba(255, 236, 226, 0.88)' : isDark ? 'rgba(255, 90, 36, 0.22)' : 'rgba(232, 80, 26, 0.13)';
 
   return (
     <View
@@ -256,8 +263,10 @@ export const FloatingTabBar = memo(function FloatingTabBar({
             pointerEvents="none"
             blurTarget={blurTarget}
             blurMethod="dimezisBlurViewSdk31Plus"
-            intensity={70}
-            tint={isDark ? 'dark' : 'light'}
+            // the tint paints its own white on top of the blur, stronger with the intensity: this pair keeps the photo showing
+            // through, like the iPhone's glass (Oliver, 28 Dec 2026: "I want it to be see-through")
+            intensity={34}
+            tint={isDark ? 'systemUltraThinMaterialDark' : 'systemUltraThinMaterialLight'}
             style={StyleSheet.absoluteFill}
           />
         ) : null}
@@ -268,8 +277,8 @@ export const FloatingTabBar = memo(function FloatingTabBar({
             styles.glidingIndicator,
             {
               width: indicatorW,
-              height: INDICATOR_H,
-              borderRadius: INDICATOR_RADIUS,
+              height: rail ? INDICATOR_H_RAIL : INDICATOR_H,
+              borderRadius: rail ? INDICATOR_H_RAIL / 2 : INDICATOR_RADIUS,
               backgroundColor: m3ActivePill,
             },
             glidingPillStyle,
@@ -301,7 +310,7 @@ export const FloatingTabBar = memo(function FloatingTabBar({
             }
           };
 
-          const tint = focused ? (isDark ? '#FF7A47' : '#D9480F') : isDark ? 'rgba(255,255,255,0.62)' : '#736760';
+          const tint = focused ? (isDark ? '#FF7A47' : '#D9480F') : isDark ? (rail ? 'rgba(255,255,255,0.88)' : 'rgba(255,255,255,0.62)') : rail ? '#1B1A17' : '#736760';
 
           return (
             <TabItem
@@ -323,7 +332,7 @@ export const FloatingTabBar = memo(function FloatingTabBar({
             tab={{ ...FLIGHTS_TAB, label: tr('Flights') }}
             focused={false}
             rail
-            tint={isDark ? 'rgba(255,255,255,0.62)' : '#736760'}
+            tint={isDark ? (rail ? 'rgba(255,255,255,0.88)' : 'rgba(255,255,255,0.62)') : rail ? '#1B1A17' : '#736760'}
             onPress={() => {
               selectionTick();
               router.push('/flights' as never);
@@ -336,7 +345,7 @@ export const FloatingTabBar = memo(function FloatingTabBar({
             tab={{ ...MORE_TAB, label: tr('More') }}
             focused={visualActiveName === 'more'}
             rail={rail}
-            tint={visualActiveName === 'more' ? (isDark ? '#FF7A47' : '#D9480F') : isDark ? 'rgba(255,255,255,0.62)' : '#736760'}
+            tint={visualActiveName === 'more' ? (isDark ? '#FF7A47' : '#D9480F') : isDark ? (rail ? 'rgba(255,255,255,0.88)' : 'rgba(255,255,255,0.62)') : rail ? '#1B1A17' : '#736760'}
             onPress={() => {
               selectionTick();
               setMoreOpen(true);
@@ -386,9 +395,13 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   railPill: {
-    paddingVertical: 14,
-    gap: 8,
+    paddingVertical: 6,
+    gap: 2,
     alignItems: 'center',
+    // an outside shadow only: elevation's shows through the glass as a grey smudge
+    elevation: 0,
+    shadowOpacity: 0,
+    boxShadow: '0 6px 22px rgba(20, 14, 10, 0.24)',
   },
   barPill: {
     flex: 1,
@@ -406,9 +419,10 @@ const styles = StyleSheet.create({
   railItem: {
     alignItems: 'center',
     justifyContent: 'center',
-    width: ANDROID_RAIL_PILL - 10,
-    paddingVertical: 4,
-    borderRadius: 18,
+    width: ANDROID_RAIL_PILL - 8,
+    height: 48,
+    paddingVertical: 2,
+    borderRadius: 24,
     overflow: 'hidden',
   },
   barItem: {
@@ -426,7 +440,7 @@ const styles = StyleSheet.create({
   },
   railIndicatorSlot: {
     width: INDICATOR_W_RAIL,
-    height: INDICATOR_H,
+    height: INDICATOR_H_RAIL,
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -281,7 +281,7 @@ export function TripHome() {
           onLayout={headerSearch ? undefined : (e) => { layoutY.current.pill = e.nativeEvent.layout.y; }}
           style={[
             styles.bentoSearchPill,
-            headerSearch ? { flex: 1, maxWidth: 680, marginBottom: 0, marginHorizontal: 22 } : null,
+            headerSearch ? { flex: 1, maxWidth: 680, marginBottom: 0, marginHorizontal: 22 } : full ? { marginBottom: 12 } : null,
             {
               backgroundColor: isDark ? dkTone('#221E1B') : '#FFFFFF',
               borderColor: isDark ? dkTone('#383029') : '#E6D6C5',
@@ -513,6 +513,7 @@ export function TripHome() {
           <FullTop
             page="home"
             title="Home"
+            brand
             tab
             noPlane
             // Android has no header on this tab: the plane, Watch and Settings sit beside the title

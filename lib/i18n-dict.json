@@ -69730,5 +69730,18 @@
   "fa": "جزیره پیک‌نیک مشترک با هتل‌های خواهر",
   "zh-Hans": "与姊妹酒店共享的野餐岛",
   "ko": "자매 호텔과 함께 쓰는 피크닉 섬"
+ },
+ "starting price": {
+  "es": "precio inicial",
+  "pt-BR": "preço inicial",
+  "fr": "prix de départ",
+  "de": "Einstiegspreis",
+  "it": "prezzo di partenza",
+  "ar": "السعر الابتدائي",
+  "ja": "最低料金",
+  "id": "harga mulai",
+  "fa": "قیمت شروع",
+  "zh-Hans": "起价",
+  "ko": "최저가"
  }
 }

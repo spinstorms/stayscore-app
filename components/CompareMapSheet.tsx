@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useSafeAreaInsets } from '../lib/safeArea';
 import { StatusBar } from 'expo-status-bar';
@@ -66,6 +66,7 @@ function mapHotels(hotels: Hotel[]): CompareMapHotel[] {
 /** The card on the Compare page: a small live map of the hotels that opens the full one. */
 export function CompareMapCard({ hotels, onOpenChange }: { hotels: Hotel[]; onOpenChange?: (open: boolean) => void }) {
   const { colors, isDark } = useThemeColors();
+  const { height: winH } = useWindowDimensions();
   const [open, setOpenState] = useState(false);
   const setOpen = (v: boolean) => { setOpenState(v); onOpenChange?.(v); };
   // folding the phone builds the page again, which takes this sheet away: say so, or the page keeps the map's white clock
@@ -99,7 +100,7 @@ export function CompareMapCard({ hotels, onOpenChange }: { hotels: Hotel[]; onOp
         onPress={() => { lightImpact(); setOpen(true); }}
         style={[styles.card, { borderColor: isDark ? '#342B24' : '#E6D6C5', backgroundColor: colors.bgWhite }]}
       >
-        <View style={styles.cardMap}>
+        <View style={[styles.cardMap, { height: Math.min(420, Math.max(220, Math.round(winH * 0.38))) }]}>
           {show && !open ? <CompareMap key={pins.map((p) => p.id).join('|')} hotels={pins} places={[]} lines={arcs} fit={pins} isDark={isDark} still /> : null}
         </View>
         <View style={styles.cardFoot}>

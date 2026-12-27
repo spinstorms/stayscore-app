@@ -16,10 +16,11 @@ import { walkRef } from '../lib/homeWalk';
 import { useAdaptiveLayout } from '../lib/layout';
 import { setSimplePages, type SimplePageKey } from '../lib/simpleHome';
 import { Ionicons } from '../lib/SystemIcon';
-import { useThemeColors } from '../lib/theme';
+import { STRONG, useThemeColors } from '../lib/theme';
 import { Text } from '../lib/TText';
 import { FullWalk } from './HomeWalk';
 import { PressableBounce } from './Motion';
+import { StayOddsWordmark } from './TabStack';
 import { FlightsRound, SimpleAgain } from './SimplePageBar';
 import { noWatchHeader, WatchRound, watchIconHeader } from './WatchHeader';
 
@@ -111,7 +112,9 @@ export function PageTabs<K extends string>({ tabs, value, onChange, edge = 16, s
  * The top of a full page: title, Quick view and the tabs. Put it first inside the page's own scroll, or above it to keep
  * the tabs in view. Android phones have the title, Quick view, the plane and Watch in the header itself, so no height is lost.
  */
-export function FullTop<K extends string>({ page, title, tabs, value, onChange, edge = 16, right, style, tab, noPlane, noWatch, noQuick, header = true, bg }: {
+export function FullTop<K extends string>({ page, title, tabs, value, onChange, edge = 16, right, style, tab, noPlane, noWatch, noQuick, header = true, bg, brand }: {
+  /** Home: our logo and name instead of a title; the tab bar already says where you are (Oliver, 28 Dec 2026) */
+  brand?: boolean;
   /** the page's own colour behind the header, when it is not the usual cream */
   bg?: string;
   page: SimplePageKey;
@@ -147,14 +150,16 @@ export function FullTop<K extends string>({ page, title, tabs, value, onChange, 
           options={
             IOS
               ? { title: '', headerTitle: '', headerStyle: { backgroundColor: bg ?? colors.sand }, ...(noWatch ? noWatchHeader : watchIconHeader(isDark, noPlane)) }
-              : { title: t(title), headerTitle: t(title), headerStyle: { backgroundColor: bg ?? colors.sand }, headerTitleStyle: { fontSize: 26, fontWeight: '800', color: colors.inkPrimary }, headerRight: () => <View style={{ marginRight: 4, flexDirection: 'row', alignItems: 'center', gap: 10 }}>{noQuick ? null : <QuickLink page={page} again={again} />}{noPlane && !tab ? null : <FlightsRound tab={tab} page={page} />}{noWatch ? null : <WatchRound size={38} />}</View> }
+              : { title: t(title), headerTitle: t(title), headerStyle: { backgroundColor: bg ?? colors.sand }, headerTitleStyle: { fontSize: 26, fontWeight: STRONG, color: colors.inkPrimary }, headerRight: () => <View style={{ marginRight: 4, flexDirection: 'row', alignItems: 'center', gap: 10 }}>{noQuick ? null : <QuickLink page={page} again={again} />}{noPlane && !tab ? null : <FlightsRound tab={tab} page={page} />}{noWatch ? null : <WatchRound size={38} />}</View> }
           }
         />
       ) : null}
       {inPage ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: IOS ? 'wrap' : 'nowrap', columnGap: IOS ? 12 : 8, rowGap: 2 }}>
           {/* beside an open hotel the column is narrow: the title gets smaller, never broken in two */}
-          <Text accessibilityRole="header" numberOfLines={IOS ? undefined : 1} adjustsFontSizeToFit={!IOS} minimumFontScale={0.6} style={{ flexGrow: 1, flexShrink: 1, fontSize: 33, lineHeight: 40, fontWeight: '800', letterSpacing: -0.8, color: colors.inkPrimary }} maxFontSizeMultiplier={1.25}>{t(title)}</Text>
+          {brand ? <View accessible accessibilityRole="header" accessibilityLabel="StayOdds" style={{ flexGrow: 1, flexShrink: 1 }}><StayOddsWordmark big /></View> : (
+          <Text accessibilityRole="header" numberOfLines={IOS ? undefined : 1} adjustsFontSizeToFit={!IOS} minimumFontScale={0.6} style={{ flexGrow: 1, flexShrink: 1, fontSize: 33, lineHeight: 40, fontWeight: STRONG, letterSpacing: -0.8, color: colors.inkPrimary }} maxFontSizeMultiplier={1.25}>{t(title)}</Text>
+          )}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: IOS ? 12 : 8 }}>
             {right}
             {noQuick ? null : <View ref={walk ? walkRef('quick') : undefined} collapsable={false}><QuickLink page={page} /></View>}
@@ -237,7 +242,7 @@ export function ToolGrid({ title, items, width }: { title?: string; items: { ico
   const w = Math.floor((width - 9 * (across - 1)) / across);
   return (
     <View style={{ gap: 9 }}>
-      {title ? <Text accessibilityRole="header" style={{ fontSize: 20, fontWeight: '800', letterSpacing: -0.3, color: colors.inkPrimary }} maxFontSizeMultiplier={1.4}>{t(title)}</Text> : null}
+      {title ? <Text accessibilityRole="header" style={{ fontSize: 20, fontWeight: STRONG, letterSpacing: -0.3, color: colors.inkPrimary }} maxFontSizeMultiplier={1.4}>{t(title)}</Text> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 9 }}>
         {items.map((x) => (
           <PressableBounce key={x.name} scaleTo={0.95} onPress={() => { lightImpact(); x.onPress(); }} accessibilityRole="button" accessibilityLabel={t(x.name)} style={{ width: w, minHeight: 84, borderRadius: 17, alignItems: 'center', justifyContent: 'center', gap: 7, paddingHorizontal: 4, paddingVertical: 10, backgroundColor: isDark ? '#1F1B18' : '#FFFFFF', borderWidth: StyleSheet.hairlineWidth, borderColor: isDark ? '#3A322B' : '#EADDCD' }}>

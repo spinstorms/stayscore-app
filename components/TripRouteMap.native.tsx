@@ -1832,7 +1832,7 @@ export function TripRouteMap({
             }
           }}
           properties={{ mapType: 'HYBRID' as never, isMyLocationEnabled: Boolean(here) }}
-          uiSettings={{
+          uiSettings={{ myLocationButtonEnabled: false,
             compassEnabled: false,
             mapToolbarEnabled: false,
             zoomControlsEnabled: false,

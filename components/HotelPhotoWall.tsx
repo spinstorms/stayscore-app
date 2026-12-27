@@ -4,7 +4,7 @@ import type { ImageSource } from 'expo-image';
 import { lightImpact, selectionTick } from '../lib/haptics';
 import { t } from '../lib/i18n';
 import { Ionicons } from '../lib/SystemIcon';
-import { useThemeColors } from '../lib/theme';
+import { HEAVY, STRONG, useThemeColors } from '../lib/theme';
 import { Text } from '../lib/TText';
 import type { Hotel } from '../lib/types';
 import { brandLogoSource } from '../lib/widgetSync';
@@ -58,7 +58,7 @@ function Words({ x, bigSize = 30 }: { x: WallTopic; bigSize?: number }) {
   return (
     <View pointerEvents="none" style={st.words}>
       <Text style={[onPhoto, { fontSize: 15, lineHeight: 19, fontWeight: '800' }]} numberOfLines={1} maxFontSizeMultiplier={1.2}>{t(x.label)}</Text>
-      {x.big ? <Text style={[onPhoto, { fontSize: bigSize, lineHeight: bigSize * 1.16, fontWeight: '900', letterSpacing: -0.8 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={1.15}>{x.big}</Text> : null}
+      {x.big ? <Text style={[onPhoto, { fontSize: bigSize, lineHeight: bigSize * 1.16, fontWeight: HEAVY, letterSpacing: -0.8 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={1.15}>{x.big}</Text> : null}
       {x.sub ? <Text style={[onPhoto, { fontSize: 15, lineHeight: 19, fontWeight: '600' }]} numberOfLines={x.big ? 2 : 4} maxFontSizeMultiplier={1.2}>{x.sub}</Text> : null}
     </View>
   );
@@ -127,7 +127,7 @@ export function HotelPhotoWall<K extends string>({ hotel, score, photo, count, a
                           <Text style={{ fontSize: 13, fontWeight: '800', color: '#FFFFFF' }}>{alert.text}</Text>
                         </View>
                       ) : null}
-                      <Text accessibilityRole="header" style={[onPhoto, { fontSize: hotel.name.length > 30 ? 25 : 31, lineHeight: hotel.name.length > 30 ? 29 : 36, fontWeight: '800', letterSpacing: -0.7 }]} numberOfLines={3} maxFontSizeMultiplier={1.15}>{hotel.name}</Text>
+                      <Text accessibilityRole="header" style={[onPhoto, { fontSize: hotel.name.length > 30 ? 25 : 31, lineHeight: hotel.name.length > 30 ? 29 : 36, fontWeight: STRONG, letterSpacing: -0.7 }]} numberOfLines={3} maxFontSizeMultiplier={1.15}>{hotel.name}</Text>
                       <Text style={[onPhoto, { fontSize: 15.5, lineHeight: 20, fontWeight: '600', marginTop: 2 }]} numberOfLines={2} maxFontSizeMultiplier={1.2}>{[hotel.location, hotel.country].filter(Boolean).join(', ')}</Text>
                     </View>
                     {score != null ? <ScorePlate value={score} size={38} hotel={hotel} /> : null}
@@ -151,7 +151,7 @@ export function HotelWallBand({ topic, height, score, hotel }: { topic: WallTopi
       <View style={st.tile}>
         <Pic photo={topic.photo} />
         <View pointerEvents="none" style={[st.topRow, { alignItems: 'center' }]}>
-          <Text style={[onPhoto, { flex: 1, fontSize: 17, lineHeight: 22, fontWeight: '800' }]} numberOfLines={1} maxFontSizeMultiplier={1.2}>{hotel.name}</Text>
+          <Text style={[onPhoto, { flex: 1, fontSize: 17, lineHeight: 22, fontWeight: STRONG }]} numberOfLines={1} maxFontSizeMultiplier={1.2}>{hotel.name}</Text>
           <GapTag hotel={hotel} size={14} />
           {score != null ? <ScorePlate value={score} size={25} /> : null}
         </View>

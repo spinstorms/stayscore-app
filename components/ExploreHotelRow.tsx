@@ -10,7 +10,7 @@ import { formatPersonalScore } from '../lib/layout';
 import { useCheapest } from '../lib/priceYear';
 import { computeStayOdds } from '../lib/scoring';
 import { Ionicons } from '../lib/SystemIcon';
-import { useThemeColors } from '../lib/theme';
+import { HEAVY, STRONG, useThemeColors } from '../lib/theme';
 import type { LiveStopRate, TripCurrencyCode } from '../lib/tripExport';
 import { Text } from '../lib/TText';
 import type { Hotel } from '../lib/types';
@@ -78,7 +78,7 @@ export const ExploreHotelRow = React.memo(function ExploreHotelRow({ h, active, 
         {tight && o.greatStayOdds != null ? <View style={{ position: 'absolute', left: 5, top: 5 }}><ScorePlate value={o.greatStayOdds} size={17} /></View> : null}
       </View>
       <View style={{ flex: 1, minWidth: 0, gap: 2, justifyContent: 'center' }}>
-        <Text style={{ fontSize: 16.5, lineHeight: 20, fontWeight: '800', letterSpacing: -0.2, color: colors.inkPrimary }} numberOfLines={2} maxFontSizeMultiplier={1.35}>{h.name}</Text>
+        <Text style={{ fontSize: 16.5, lineHeight: 20, fontWeight: STRONG, letterSpacing: -0.2, color: colors.inkPrimary }} numberOfLines={2} maxFontSizeMultiplier={1.35}>{h.name}</Text>
         <Text style={{ fontSize: 14, lineHeight: 18, color: colors.inkSecondary }} numberOfLines={2} maxFontSizeMultiplier={1.35}>
           {place}{from && rate === undefined ? ` · ${t('from')} ${from}` : ''}
         </Text>
@@ -97,7 +97,7 @@ export const ExploreHotelRow = React.memo(function ExploreHotelRow({ h, active, 
       </View>
       <View style={{ alignItems: 'flex-end', justifyContent: tight ? 'center' : 'space-between' }}>
         {tight && o.greatStayOdds != null ? null : (
-        <Text style={{ fontSize: 23, lineHeight: 28, fontWeight: '900', letterSpacing: -0.8, color: isDark ? '#FF8B5E' : '#E8501A' }} maxFontSizeMultiplier={1.2}>
+        <Text style={{ fontSize: 23, lineHeight: 28, fontWeight: HEAVY, letterSpacing: -0.8, color: isDark ? '#FF8B5E' : '#E8501A' }} maxFontSizeMultiplier={1.2}>
           {o.greatStayOdds != null ? `${o.greatStayOdds}%` : award ? '★' : ''}
         </Text>
         )}

@@ -41,11 +41,25 @@ const SANS: Record<string, string> = {
 };
 
 /**
+ * iPhone and iPad: Apple's font grows wider with its weight, so large words in its two boldest weights looked stretched
+ * (Oliver, 28 Dec 2026). From 17 pt up they use normal bold; small print keeps the extra weight, which helps it read.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function calmWeight(style: any): any {
+  const flat = StyleSheet.flatten(style) as TextStyle | undefined;
+  const w = Number(flat?.fontWeight);
+  if (!(w >= 800)) return style;
+  const size = flat?.fontSize;
+  return (size == null ? w === 900 : size >= 16.5) ? [style, { fontWeight: '700' as const }] : style;
+}
+
+/**
  * Android only: picks the font file that matches the text's weight (Android can't make a custom font bolder itself,
  * it fakes it), so every Text in the app gets Plus Jakarta Sans, and anything asking for the serif gets Newsreader.
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function withAppFont(style: any): any {
+  if (Platform.OS === 'ios') return calmWeight(style);
   if (!CUSTOM_FONTS || !ready) return style;
   const flat = (StyleSheet.flatten(style) ?? {}) as TextStyle;
   const fam = flat.fontFamily;

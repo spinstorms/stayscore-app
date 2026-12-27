@@ -1,4 +1,5 @@
 import React from 'react';
+import { HEAVY, STRONG } from '../lib/theme';
 import { StyleSheet, Text, View } from 'react-native';
 import { computeStayOdds } from '../lib/scoring';
 import { t } from '../lib/i18n';
@@ -62,7 +63,7 @@ export function GapTag({ hotel, size = 13 }: { hotel: Hotel; size?: number }) {
   const c = TONE[g.tone];
   return (
     <View style={{ alignSelf: 'flex-start', borderRadius: 999, paddingHorizontal: size * 0.6, paddingVertical: 2, backgroundColor: g.tone === 'eq' ? '#F1EAE0' : c.bg }} accessibilityLabel={g.text}>
-      <Text style={{ fontSize: size, lineHeight: size * 1.3, fontWeight: '800', color: c.fg }} numberOfLines={1} maxFontSizeMultiplier={1.25}>{c.mark} {shortGap(g)}</Text>
+      <Text style={{ fontSize: size, lineHeight: size * 1.3, fontWeight: STRONG, color: c.fg }} numberOfLines={1} maxFontSizeMultiplier={1.25}>{c.mark} {shortGap(g)}</Text>
     </View>
   );
 }
@@ -77,10 +78,10 @@ export function ScorePlate({ value, size = 34, hotel }: { value: number; size?: 
   const small = Math.max(12, Math.round(size * 0.37));
   return (
     <View style={{ backgroundColor: 'rgba(255,255,255,0.97)', borderRadius: size * 0.42, overflow: 'hidden', alignItems: 'stretch' }} accessible accessibilityLabel={[`StayOdds ${value}%`, g?.text].filter(Boolean).join(', ')}>
-      <Text style={{ fontSize: size, lineHeight: size * 1.18, fontWeight: '900', letterSpacing: -size * 0.035, color: '#E8501A', textAlign: 'center', paddingHorizontal: size * 0.36, paddingVertical: size * 0.1 }} maxFontSizeMultiplier={1.15}>{value}%</Text>
+      <Text style={{ fontSize: size, lineHeight: size * 1.18, fontWeight: HEAVY, letterSpacing: -size * 0.035, color: '#E8501A', textAlign: 'center', paddingHorizontal: size * 0.36, paddingVertical: size * 0.1 }} maxFontSizeMultiplier={1.15}>{value}%</Text>
       {g && c ? (
         <View style={{ backgroundColor: g.tone === 'eq' ? '#F1EAE0' : c.bg, paddingHorizontal: 9, paddingTop: 3, paddingBottom: 5, alignItems: 'center' }}>
-          <Text style={{ fontSize: small, lineHeight: small * 1.3, fontWeight: '900', color: c.fg }} numberOfLines={1} maxFontSizeMultiplier={1.2}>{c.mark} {shortGap(g)}</Text>
+          <Text style={{ fontSize: small, lineHeight: small * 1.3, fontWeight: HEAVY, color: c.fg }} numberOfLines={1} maxFontSizeMultiplier={1.2}>{c.mark} {shortGap(g)}</Text>
           {size >= 30 ? <Text style={{ fontSize: 12, lineHeight: 15, fontWeight: '700', color: c.fg }} numberOfLines={1} maxFontSizeMultiplier={1.2}>{g.tone === 'eq' ? (g.vs === 'our stay' ? t('with our stay') : t('with critics')) : g.vs === 'our stay' ? t('vs our stay') : t('vs critics')}</Text> : null}
         </View>
       ) : null}
@@ -139,7 +140,7 @@ const st = StyleSheet.create({
   txt: { fontSize: 12, fontWeight: '800' },
   panel: { backgroundColor: 'rgba(255,255,255,0.95)', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 8, minWidth: 132 },
   kicker: { fontSize: 10.5, fontWeight: '800', letterSpacing: 1.1 },
-  big: { fontSize: 26, fontWeight: '900', lineHeight: 30 },
+  big: { fontSize: 26, fontWeight: HEAVY, lineHeight: 30 },
   both: { fontSize: 12, color: '#3D372F', fontWeight: '600' },
   meta: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 5 },
   metaPill: { backgroundColor: 'rgba(20,18,16,0.74)', borderRadius: 999, paddingHorizontal: 7, paddingVertical: 2 },

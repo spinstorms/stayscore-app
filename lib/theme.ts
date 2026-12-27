@@ -10,6 +10,13 @@ const ANDROID_FONTS = false; // Roboto on Android (Oliver 21 Dec), Apple's font 
  */
 export const floatLight = (alpha: number) => `rgba(${Platform.OS === 'android' ? '255, 255, 255' : '255, 250, 245'}, ${alpha})`;
 
+/**
+ * Big scores, prices and hotel names. Apple's font grows wider with its weight, so its boldest looked stretched on iPhone
+ * (Oliver, 28 Dec 2026); Google's doesn't. Use these instead of writing '900' or '800' for large words.
+ */
+export const HEAVY = Platform.OS === 'ios' ? ('700' as const) : ('900' as const);
+export const STRONG = Platform.OS === 'ios' ? ('700' as const) : ('800' as const);
+
 export const Fonts = {
   serif: ANDROID_FONTS ? 'Newsreader_600SemiBold' : undefined,
   serifBold: ANDROID_FONTS ? 'Newsreader_600SemiBold' : undefined,

@@ -445,9 +445,11 @@ export function useSideInsetStyle() {
 }
 
 /** Width of the floating rail on unfolded Android (the pill plus its margins). */
-export const ANDROID_RAIL_WIDTH = 96;
+export const ANDROID_RAIL_WIDTH = 74;
 /** the Android rail pill itself (ANDROID_RAIL_WIDTH = 10 margin + pill + 6 gap) */
-export const ANDROID_RAIL_PILL = 72; // slimmer floating pill (Oliver 21 Dec)
+/** its height: seven 48 pt buttons, the gaps, the padding and the edge (components/FloatingTabBar.tsx) */
+export const ANDROID_RAIL_HEIGHT = 7 * 48 + 6 * 2 + 2 * 6 + 2;
+export const ANDROID_RAIL_PILL = 58; // icons only (Oliver, 28 Dec 2026)
 /** height of the floating bottom bar on a folded Android phone */
 export const ANDROID_BAR_HEIGHT = 64;
 
