@@ -104,7 +104,7 @@ export function SyncShareModal({
             insets.left > 40 ? { marginLeft: insets.left + 6, borderBottomLeftRadius: 26 } : null,
           ]}
         >
-          <ScrollView contentContainerStyle={{ gap: 14 }} showsVerticalScrollIndicator={false}>
+          <ScrollView keyboardDismissMode="on-drag" contentContainerStyle={{ gap: 14 }} showsVerticalScrollIndicator={false}>
             <View style={styles.headRow}>
               <Text style={[styles.title, { color: colors.inkPrimary }]} accessibilityRole="header">
                 {t('Sync & share')}

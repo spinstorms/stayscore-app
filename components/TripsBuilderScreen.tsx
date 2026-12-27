@@ -2843,7 +2843,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
 
               {mapSearchResults.length > 0 ? (
                 <View style={styles.mapSearchDropdown}>
-                  <ScrollView
+                  <ScrollView keyboardDismissMode="on-drag"
                     style={{ maxHeight: 205 }}
                     keyboardShouldPersistTaps="handled"
                     nestedScrollEnabled
@@ -2922,7 +2922,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
               {renderTripLine()}
             </View>
             <View style={styles.floatingSheetScroll}>
-            <ScrollView
+            <ScrollView keyboardDismissMode="on-drag"
               style={styles.floatingSheetScroll}
               contentContainerStyle={{ paddingHorizontal: compactCard ? 14 : 18, paddingBottom: 12 }}
               showsVerticalScrollIndicator={false}
@@ -2984,7 +2984,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
           ) : null}
         </View>
       ) : (
-        <ScrollView
+        <ScrollView keyboardDismissMode="on-drag"
           style={[styles.screen, { backgroundColor: sc.pageBg }]}
           contentContainerStyle={[
             styles.content,
@@ -3114,7 +3114,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
           </View>
           {/* the trips and the demo controls scroll together: with the demo controls fixed under the list, the list
               shrank to nothing on the folded Duo (Oliver 11 Dec: "My trips lists no trips") */}
-          <ScrollView style={{ marginTop: 6, flexGrow: 0, flexShrink: 1 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+          <ScrollView keyboardDismissMode="on-drag" style={{ marginTop: 6, flexGrow: 0, flexShrink: 1 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
             {[...sortedTrips.filter((c) => !pastTrips.includes(c)), ...(pastTrips.length ? [null] : []), ...(pastOpen ? pastTrips : [])].map((trip) => {
               if (!trip) return pastRow;
               const on = trip.id === activeTrip?.id;
@@ -3318,7 +3318,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
             <Text style={{ color: sc.sub, fontSize: 13, marginBottom: 10 }}>
               {t('Flights show the local time where you land and the time at home.')}
             </Text>
-            <ScrollView>
+            <ScrollView keyboardDismissMode="on-drag">
               {HOME_ZONES.map((z) => (
                 <Pressable accessibilityRole="button"
                   key={z.zone}
@@ -3610,7 +3610,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
             />
           </View>
 
-          <FlatList
+          <FlatList keyboardDismissMode="on-drag"
             data={pickerResults}
             keyExtractor={(item) => item.id}
             keyboardShouldPersistTaps="handled"
@@ -3839,7 +3839,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
             style={[styles.modalCard, { backgroundColor: sc.cardBg, borderColor: sc.cardBorder, paddingHorizontal: 0, paddingBottom: 0, maxHeight: winH - insets.top - insets.bottom - 40, overflow: 'hidden' }]}
           >
             <Text style={[styles.modalTitle, { color: sc.ink, paddingHorizontal: 20 }]}>{t('Trip options')}</Text>
-            <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ gap: 10, paddingHorizontal: 20, paddingBottom: 20 }} showsVerticalScrollIndicator={false}>
+            <ScrollView keyboardDismissMode="on-drag" style={{ flexShrink: 1 }} contentContainerStyle={{ gap: 10, paddingHorizontal: 20, paddingBottom: 20 }} showsVerticalScrollIndicator={false}>
             {/* icons, not a wall of text (Oliver 13 Dec: "would it be better to have them as icons instead of text and then
                 have the text drop down?"): a grid of tiles with short names; press and hold one for what it does */}
             {(() => {

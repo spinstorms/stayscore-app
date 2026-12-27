@@ -113,7 +113,7 @@ export function ShortlistModal({ visible, hotelId, hotelName, onClose }: Shortli
             </Pressable>
           </View>
 
-          <ScrollView style={{ maxHeight: 400 }} showsVerticalScrollIndicator={false}>
+          <ScrollView keyboardDismissMode="on-drag" style={{ maxHeight: 400 }} showsVerticalScrollIndicator={false}>
             {/* All Saved toggle */}
             {hotelId ? (
               <Pressable accessibilityRole="button"

@@ -1363,7 +1363,7 @@ function FeaturesButton({ round }: { round?: boolean } = {}) {
       <Modal visible={open} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setOpen(false)}>
         <SafeAreaView edges={['right', 'left']} mode="padding" style={{ flex: 1, backgroundColor: p.BG }}>
           {/* Android's page sheet is full screen: the title sat under the clock on the Pixel (Oliver 22 Dec) */}
-          <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 20 + (Platform.OS === 'android' ? insets.top : 0), paddingBottom: 40 + (Platform.OS === 'android' ? insets.bottom : 0) }}>
+          <ScrollView keyboardDismissMode="on-drag" contentContainerStyle={{ padding: 20, paddingTop: 20 + (Platform.OS === 'android' ? insets.top : 0), paddingBottom: 40 + (Platform.OS === 'android' ? insets.bottom : 0) }}>
             <View style={s.rowBetween}>
               <Text style={[s.title, { fontSize: 24 }]}>What Flights can do</Text>
               <Pressable onPress={() => setOpen(false)} accessibilityRole="button" accessibilityLabel={t('Close')} hitSlop={10} style={s.back}>
@@ -2985,7 +2985,7 @@ export default function FlightsScreen({ openHotels, openCarrier, openDate, openT
             </View>
           )}
           {/* open screens: the panel is only as tall as its flights (Oliver 14 Dec: one flight left a huge empty panel) */}
-          <ScrollView {...(wide ? null : { onScrollBeginDrag: () => { listDrag.current = true; }, onScroll: onListScroll, scrollEventThrottle: 16 })} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets style={wide ? { flexGrow: 0, flexShrink: 1 } /* shrink to the panel's maxHeight, or it ran off the screen and never scrolled (Oliver 17 Dec, open Pixel) */ : null} contentContainerStyle={{ padding: 14, paddingRight: 14 + gutter, paddingBottom: wide ? 14 : 30 }} showsVerticalScrollIndicator={false}>
+          <ScrollView keyboardDismissMode="on-drag" {...(wide ? null : { onScrollBeginDrag: () => { listDrag.current = true; }, onScroll: onListScroll, scrollEventThrottle: 16 })} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets style={wide ? { flexGrow: 0, flexShrink: 1 } /* shrink to the panel's maxHeight, or it ran off the screen and never scrolled (Oliver 17 Dec, open Pixel) */ : null} contentContainerStyle={{ padding: 14, paddingRight: 14 + gutter, paddingBottom: wide ? 14 : 30 }} showsVerticalScrollIndicator={false}>
             {header}
             {tabs}
             {tab !== 'passport' ? (
@@ -3022,7 +3022,7 @@ export default function FlightsScreen({ openHotels, openCarrier, openDate, openT
             </View>
             {/* the X sits in the card's own top row, beside the airline logo, so no empty strip above it (Oliver 22 Dec: "a lot
                 of space ... a blank space which could be used"); the folded Duo keeps its X in the rail */}
-            <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets ref={cardScroll} scrollEnabled={!wide || wideUp} showsVerticalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e) => (cardAtTop.current = e.nativeEvent.contentOffset.y <= 2)}>
+            <ScrollView keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets ref={cardScroll} scrollEnabled={!wide || wideUp} showsVerticalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e) => (cardAtTop.current = e.nativeEvent.contentOffset.y <= 2)}>
               <View {...(wide ? widePan : sheetPan).panHandlers}>
                 <HeroCard key={hero.key} f={hero} onRemoved={load} width={cardW - gutter} now={now} noMap flat onShare={shareFlight} onClose={duoRail ? undefined : () => showCard(false)} closeGap={0} />
                 <View style={{ height: 16 }} />
@@ -3095,7 +3095,7 @@ export default function FlightsScreen({ openHotels, openCarrier, openDate, openT
             <PassportGlobe flights={yearList} dark={p.dark} edge />
           </View>
         ) : null}
-        <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets style={{ width: leftW, flexGrow: 0 }} contentContainerStyle={{ paddingTop: top + 8, paddingBottom: insets.bottom + 40 }} showsVerticalScrollIndicator={false}>
+        <ScrollView keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets style={{ width: leftW, flexGrow: 0 }} contentContainerStyle={{ paddingTop: top + 8, paddingBottom: insets.bottom + 40 }} showsVerticalScrollIndicator={false}>
           {header}
           {tabs}
           {tab !== 'passport' ? (
@@ -3110,7 +3110,7 @@ export default function FlightsScreen({ openHotels, openCarrier, openDate, openT
         </ScrollView>
         {/* not drawn on Passport: an empty column here sat over the globe and took every touch (Oliver 14 Dec) */}
         {tab === 'passport' ? null : (
-        <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets style={{ width: rightW, flexGrow: 0 }} contentContainerStyle={{ paddingTop: sideBar ? 150 : top + 12, paddingBottom: insets.bottom + 24 }} showsVerticalScrollIndicator={false}>
+        <ScrollView keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets style={{ width: rightW, flexGrow: 0 }} contentContainerStyle={{ paddingTop: sideBar ? 150 : top + 12, paddingBottom: insets.bottom + 24 }} showsVerticalScrollIndicator={false}>
           {hero ? <HeroCard key={hero.key} f={hero} onRemoved={load} onShare={() => { lightImpact(); setSharing(true); }} width={rightW} mapH={Math.max(260, Math.round(winH * 0.46))} now={now} /> : null}
         </ScrollView>
         )}
@@ -3121,7 +3121,7 @@ export default function FlightsScreen({ openHotels, openCarrier, openDate, openT
   return (
     <View style={{ flex: 1, backgroundColor: p.BG }}>
       {familySheet}
-      <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={{ paddingTop: top + 8, paddingBottom: insets.bottom + 40, paddingLeft: rail.left + pad, paddingRight: rail.right + pad }}>
+      <ScrollView keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={{ paddingTop: top + 8, paddingBottom: insets.bottom + 40, paddingLeft: rail.left + pad, paddingRight: rail.right + pad }}>
         {header}
         {tabs}
         {tab !== 'passport' ? (

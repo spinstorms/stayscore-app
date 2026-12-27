@@ -1,6 +1,7 @@
 import { Ionicons } from '../lib/SystemIcon';
 import React, { useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { swipeKeyboardAway } from '../lib/swipeKeyboard';
 import { Text, TextInput } from '../lib/TText';
 import { BRAND } from '../lib/brand';
 import { Colors, useThemeColors } from '../lib/theme';
@@ -118,6 +119,7 @@ export function RequestResortModal({ visible, onClose }: RequestResortModalProps
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={resetAndClose}>
       <KeyboardAvoidingView
+        {...swipeKeyboardAway}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={[styles.backdrop, pad]}
       >
@@ -264,6 +266,7 @@ export function QuickFeedbackModal({ visible, onClose }: QuickFeedbackModalProps
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={resetAndClose}>
       <KeyboardAvoidingView
+        {...swipeKeyboardAway}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={[styles.backdrop, pad]}
       >

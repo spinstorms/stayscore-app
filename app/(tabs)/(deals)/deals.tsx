@@ -104,7 +104,7 @@ export function DealsScreen({ embedded = false }: { embedded?: boolean } = {}) {
   };
 
   return (
-    <ScrollView
+    <ScrollView keyboardDismissMode="on-drag"
       style={{ flex: 1, backgroundColor: c.page }}
       contentContainerStyle={{ paddingBottom: 48 }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={c.coral} />}

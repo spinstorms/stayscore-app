@@ -427,7 +427,7 @@ export function TripBookView({
       {/* LEFT PAGE: the day's plan */}
       <Animated.View style={[s.page, { left: leftX, top, width: leftW, height: pageH, backgroundColor: paper, borderColor: pageBorder, borderTopRightRadius: 6, borderBottomRightRadius: 6 }, leftStyle]}>
         {/* the photo grows to fill the page, so a quiet day isn't a card and a blank page (Oliver 11 Dec) */}
-        <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: 56 + 10, gap: 14, flexGrow: 1 }} showsVerticalScrollIndicator={false}>
+        <ScrollView keyboardDismissMode="on-drag" contentContainerStyle={{ padding: 18, paddingBottom: 56 + 10, gap: 14, flexGrow: 1 }} showsVerticalScrollIndicator={false}>
           {/* top left, as on every folded screen: the Boards | Journal switch (Oliver's Duo 12 Dec: "I'm a bit unsure of how
               we swap between the different modes"); top right: an example journal any time, and the full trip */}
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', columnGap: 8, rowGap: 8 }}>
@@ -671,7 +671,7 @@ export function TripBookView({
         <View style={StyleSheet.absoluteFill}>
           <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(20,14,8,0.35)' }]} onPress={() => setEditor(null)} accessibilityLabel={t('Cancel')} />
           <View style={[s.editor, { left: leftX, top, width: leftW, maxHeight: pageH, backgroundColor: paper, borderColor: pageBorder }]}>
-            <ScrollView contentContainerStyle={{ padding: 18, gap: 12 }} keyboardShouldPersistTaps="handled">
+            <ScrollView keyboardDismissMode="on-drag" contentContainerStyle={{ padding: 18, gap: 12 }} keyboardShouldPersistTaps="handled">
               <Text style={[s.kicker, { color: ORANGE }]}>{(editor.id ? t('Change this plan') : t('Add to this day')).toUpperCase()} · {shortDay(editor.date)}</Text>
               <TextInput
                 value={editor.title}

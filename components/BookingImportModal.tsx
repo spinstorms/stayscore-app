@@ -225,7 +225,7 @@ export function BookingImportModal({ visible, onClose, hotels, tripName, initial
             </Pressable>
           </View>
 
-          <ScrollView ref={scroll} contentContainerStyle={{ gap: 12, paddingBottom: 8 }} keyboardShouldPersistTaps="handled">
+          <ScrollView keyboardDismissMode="on-drag" ref={scroll} contentContainerStyle={{ gap: 12, paddingBottom: 8 }} keyboardShouldPersistTaps="handled">
             {showScan ? (
               <Pressable
                 onPress={fromCamera}

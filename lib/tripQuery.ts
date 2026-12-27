@@ -16,6 +16,10 @@ export interface TripQuery {
   search: string;
   /** search is a place name: match it against where the hotel is only */
   placeSearch?: boolean;
+  /** the towns or areas named inside that country: "Tokyo" is Tokyo, not all of Japan */
+  towns?: string[];
+  /** the country's own chip, for when none of its towns' hotels fit */
+  country?: string;
   brand: string | null;
   month: number;
   feature: string;
@@ -62,7 +66,7 @@ const PLACES: { re: RegExp; region?: string; excludeCountries?: string[]; includ
   { re: /\bmaldives\b/i, region: 'Maldives & Indian Ocean', search: 'Maldives', label: 'Maldives' },
   { re: /\bseychelles\b/i, region: 'Maldives & Indian Ocean', search: 'Seychelles', label: 'Seychelles' },
   { re: /\bmauritius\b/i, region: 'Maldives & Indian Ocean', search: 'Mauritius', label: 'Mauritius' },
-  { re: /\b(?:bora bora|french polynesia|tahiti)\b/i, region: 'Australia & Pacific', search: 'French Polynesia', label: 'Bora Bora & French Polynesia' },
+  { re: /\b(?:bora bora|french polynesia|tahiti)\b/i, region: 'Australia & Pacific', search: 'French Polynesia', label: 'French Polynesia' },
   { re: /\b(?:sri lanka|galle|yala|tangalle)\b/i, search: 'Sri Lanka', label: 'Sri Lanka' },
   { re: /\b(?:india|rajasthan|udaipur|jaipur|goa)\b/i, region: 'Asia', search: 'India', label: 'India' },
   { re: /\b(?:vietnam|hoi an|phu quoc)\b/i, region: 'Asia', search: 'Vietnam', label: 'Vietnam' },
@@ -111,9 +115,42 @@ const PLACES: { re: RegExp; region?: string; excludeCountries?: string[]; includ
   { re: /\bpacific\b/i, region: 'Australia & Pacific', label: 'Australia & Pacific' },
   { re: /\beurope\b/i, region: 'Europe', label: 'Europe' },
   { re: /\basia\b/i, region: 'Asia', label: 'Asia' },
-  { re: /\b(?:americas|usa|united states|california|new york|hawaii|costa rica)\b/i, region: 'Americas', label: 'Americas' },
+  { re: /\b(?:usa|united states|california|new york|los angeles|san francisco|miami|las vegas|chicago|boston)\b/i, region: 'Americas', search: 'United States', label: 'United States' },
+  { re: /\bamericas\b/i, region: 'Americas', label: 'Americas' },
   { re: /\bindian ocean\b/i, region: 'Maldives & Indian Ocean', label: 'Maldives & Indian Ocean' },
 ];
+
+/** other names for the country itself, never a town in it */
+const COUNTRY_WORDS = new Set(['uk', 'uae', 'usa', 'emirates', 'canaries', 'turks and caicos']);
+/** how our hotels spell a place that people spell in two ways */
+const SPELLED: Record<string, string> = { marrakesh: 'Marrakech', fez: 'Fes', 'al ula': 'AlUla', cabo: 'Cabo San Lucas|Los Cabos|Cabo' };
+/** areas whose hotels give their own town as the address (Gordes, not Provence): found on the map, [south, north, west, east] */
+const AREAS: Record<string, [number, number, number, number][]> = {
+  scotland: [[55.05, 61, -8.7, -1.9]],
+  cotswolds: [[51.43, 52.15, -2.35, -1.45]],
+  california: [[37.5, 42, -125, -120], [35, 37.5, -123, -118], [32.5, 35, -121, -114.5]],
+  'los angeles': [[33.7, 34.35, -118.95, -118.1]],
+  tuscany: [[42.35, 44.4, 9.9, 12.07]],
+  sicily: [[36.6, 38.9, 11.9, 15.66]],
+  amalfi: [[40.58, 40.68, 14.4, 14.75]],
+  como: [[45.75, 46.2, 9, 9.45]],
+  provence: [[43.1, 44.5, 4.2, 6.3]],
+  riviera: [[43, 43.95, 6.3, 7.6]],
+  algarve: [[36.9, 37.45, -9.1, -7.4]],
+  rajasthan: [[24, 28.3, 69.5, 76.95]],
+  crete: [[34.8, 35.75, 23.4, 26.4]],
+  mallorca: [[39.2, 40, 2.3, 3.5]],
+};
+const plain = (x: string) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+/** the towns named in the text, in the words of one PLACES entry; none when only the country is named */
+function townsIn(text: string, re: RegExp, country: string): string[] {
+  const out = new Set<string>();
+  for (const m of text.matchAll(new RegExp(re.source, 'gi'))) {
+    const w = plain(m[0]);
+    if (!COUNTRY_WORDS.has(w) && !plain(country).includes(w)) out.add(SPELLED[w] ?? m[0].toLowerCase().replace(/(^|\s)\p{L}/gu, (c) => c.toUpperCase()));
+  }
+  return [...out];
+}
 
 const BRANDS: { re: RegExp; brand: string }[] = [
   { re: /\bfour seasons\b/i, brand: 'Four Seasons' },
@@ -214,8 +251,11 @@ export function parseTripQuery(raw: string): TripQuery {
       if (r.search) {
         p.search = r.search;
         p.placeSearch = true;
+        const towns = townsIn(text, r.re, r.search);
+        if (towns.length) p.towns = towns;
+        p.country = r.label;
       }
-      p.chips.push(`📍 ${r.label}`);
+      p.chips.push(`📍 ${p.towns ? `${p.towns.map((x) => x.split('|')[0]).join(', ')}, ` : ''}${r.label}`);
       break;
     }
   }
@@ -360,15 +400,39 @@ export function lowestGbp(h: Hotel): number | null {
 
 /** matchTrip, and whether the hotels only came from the forgiving (typo) match, so the screen can offer "Did you mean". */
 export function matchTripInfo(hotels: Hotel[], q: TripQuery): { list: Hotel[]; loose: boolean } {
-  const exact = matchTripWith(hotels, q, false);
+  const exact = matchExact(hotels, q);
   if (exact.length || !q.search.trim()) return { list: exact, loose: false };
   return { list: matchTripWith(hotels, q, true), loose: true };
 }
 
 export function matchTrip(hotels: Hotel[], q: TripQuery): Hotel[] {
   // exact first; if nothing matches, forgive missing hyphens and small typos ("ritz carlton", "ritc cartlon")
-  const exact = matchTripWith(hotels, q, false);
+  const exact = matchExact(hotels, q);
   return exact.length || !q.search.trim() ? exact : matchTripWith(hotels, q, true);
+}
+
+/** the 📍 words that are true for these hotels: only the country when none of the town's hotels fit the rest of the search */
+export function tripChips(hotels: Hotel[], q: TripQuery): string[] {
+  if (!q.towns?.length || !q.country) return q.chips;
+  const all = matchTripWith(hotels, q, false).length;
+  return all && matchExact(hotels, q).length === all ? [`📍 ${q.country}`, ...q.chips.slice(1)] : q.chips;
+}
+
+/** the town first; a town we have no hotels in (or none that fit) shows its country, as before */
+function matchExact(hotels: Hotel[], q: TripQuery): Hotel[] {
+  const list = matchTripWith(hotels, q, false);
+  if (!q.towns?.length) return list;
+  const areas = q.towns.flatMap((x) => AREAS[plain(x)] ?? []);
+  const inArea = (h: Hotel) => {
+    const la = Number(h.lat), ln = Number(h.lng);
+    return !!la && !!ln && areas.some(([s, n, w, e]) => la >= s && la <= n && ln >= w && ln <= e);
+  };
+  const re = new RegExp(`(^|[^\\p{L}])(?:${q.towns.map((x) => plain(x).replace(/[.*+?^${}()[\]\\]/g, '\\$&')).join('|')})(?![\\p{L}])`, 'u');
+  // where the hotel is; its name only when that names nothing (a "Como" by the lake, never a COMO hotel elsewhere)
+  const by = (text: (h: Hotel) => string) => list.filter((h) => inArea(h) || re.test(plain(text(h))));
+  const there = by((h) => String(h.location || ''));
+  const named = there.length ? there : by((h) => `${h.name} ${h.location}`);
+  return named.length ? named : list;
 }
 
 function matchTripWith(hotels: Hotel[], q: TripQuery, fuzzy: boolean): Hotel[] {

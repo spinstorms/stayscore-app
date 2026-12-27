@@ -795,7 +795,7 @@ function CompareScreen() {
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.sand }]}>
-      <ScrollView
+      <ScrollView keyboardDismissMode="on-drag"
         ref={scrollRef}
         contentContainerStyle={{ paddingBottom: 36 }}
         keyboardShouldPersistTaps="handled"
@@ -1256,7 +1256,7 @@ function CompareScreen() {
             ))}
           </View>
 
-          <FlatList
+          <FlatList keyboardDismissMode="on-drag"
             data={pickerList}
             keyExtractor={(item) => item.id}
             keyboardShouldPersistTaps="handled"

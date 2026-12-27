@@ -56,7 +56,7 @@ export function WatchScreen({ embedded = false }: { embedded?: boolean } = {}) {
   const meta = (v: VideoItem) => [v.location, v.publishedDate ? fmtDate(v.publishedDate) : null].filter(Boolean).join(' · ');
 
   return (
-    <ScrollView
+    <ScrollView keyboardDismissMode="on-drag"
       style={{ flex: 1, backgroundColor: c.page }}
       contentContainerStyle={{ paddingBottom: 56 }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={c.coral} />}

@@ -39,7 +39,7 @@ export interface SiteInsights {
   telOver: (HotelRef & { t: number; gap: number })[];
   telUnder: (HotelRef & { t: number; gap: number })[];
   telN: number;
-  value: (HotelRef & { gbp: number; where: string; dates: string[] })[];
+  value: (HotelRef & { gbp: number; where: string; dates: string[]; /** its cheapest month and what a night usually costs then */ low?: { m: number; gbp: number } })[];
   valueChecked: string;
   /** "updated 26 November 2026" line from the page */
   updated?: string;
@@ -49,6 +49,22 @@ export interface SiteInsights {
   /** site path of a photo / brand logo for every hotel the page names */
   photos?: Record<string, string>;
   hlogos?: Record<string, string>;
+  /** the Prices and Weather tabs (site build from 26 Dec 2026) */
+  year?: YearInsightsData | null;
+}
+
+/** a place, shown with the photo of its best rated hotel */
+export interface YearPlace { place: string; country: string; id: string; hotel: string }
+/** months are 0 to 11, prices in pounds, temperatures in °C, rain in mm, changes in whole per cent of the usual price */
+export interface YearInsightsData {
+  nPriced: number;
+  swing: (YearPlace & { n: number; gbp: number; lo: number; loP: number; hi: number; hiP: number })[];
+  ny: (YearPlace & { x: number })[];
+  more: (YearPlace & { p: number })[];
+  less: (YearPlace & { p: number })[];
+  months: (YearPlace & { t: number; r: number; p: number; ramadan?: 1 })[][];
+  sun: (YearPlace & { n: number; high: number[]; rain: number[] })[];
+  wet: (YearPlace & { m: number; mm: number; dry: number; dmm: number })[];
 }
 
 const STORE_KEY = 'stayodds_site_insights_v1';
@@ -71,12 +87,29 @@ export function parseInsightsPage(html: string): SiteInsights | null {
   }
 }
 
+/** the copy built into the app */
+function bundledCopy(): SiteInsights | null {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const b = require('../assets/data/insights.json') as SiteInsights;
+    return b?.brands ? b : null;
+  } catch {
+    return null;
+  }
+}
+/** a copy from before the Prices and Weather tabs gets the built-in ones, with their photos, until a newer page is in */
+function withYear(d: SiteInsights): SiteInsights {
+  const b = d.year ? null : bundledCopy();
+  return b?.year ? { ...d, year: b.year, photos: { ...b.photos, ...d.photos } } : d;
+}
+
 function fetchFresh(): Promise<SiteInsights | null> {
   if (!inFlight) {
     inFlight = fetch(`${INSIGHTS_PAGE_URL}?v=${Date.now()}`, { headers: { Accept: 'text/html' } })
       .then((r) => (r.ok ? r.text() : ''))
       .then((html) => {
-        const d = html ? parseInsightsPage(html) : null;
+        const page = html ? parseInsightsPage(html) : null;
+        const d = page && withYear(page);
         if (d) {
           cache = d;
           writeBig(STORE_KEY, JSON.stringify({ savedAt: Date.now(), data: d }));
@@ -98,23 +131,18 @@ export async function loadSiteInsights(options?: { force?: boolean }): Promise<S
     const raw = await readBig(STORE_KEY);
     if (raw) {
       const saved = JSON.parse(raw) as { savedAt: number; data: SiteInsights };
-      cache = saved.data;
+      cache = withYear(saved.data);
       if (Date.now() - saved.savedAt > MAX_AGE_MS) fetchFresh();
       return cache;
     }
   } catch {
     // no saved copy
   }
-  try {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const bundled = require('../assets/data/insights.json') as SiteInsights;
-    if (bundled?.brands) {
-      cache = bundled;
-      fetchFresh();
-      return cache;
-    }
-  } catch {
-    // no bundled copy
+  const bundled = bundledCopy();
+  if (bundled) {
+    cache = bundled;
+    fetchFresh();
+    return cache;
   }
   return fetchFresh();
 }

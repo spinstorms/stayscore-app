@@ -152,7 +152,7 @@ export default function BrandsScreen() {
           contentStyle: { backgroundColor: pageBg, ...sidePadding },
         }}
       />
-      <ScrollView contentContainerStyle={{ paddingHorizontal: horizontalPadding, paddingTop: 10, paddingBottom: 40, gap: 14 }}>
+      <ScrollView keyboardDismissMode="on-drag" contentContainerStyle={{ paddingHorizontal: horizontalPadding, paddingTop: 10, paddingBottom: 40, gap: 14 }}>
         <View style={styles.hero}>
           <Text style={styles.eyebrow}>STAYODDS BRANDS DIRECTORY</Text>
           <Text style={styles.heroTitle}>{t('Luxury hotel brands compared')}</Text>

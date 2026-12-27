@@ -538,7 +538,7 @@ export default function RoadTripPlanner() {
 
   if (wide) {
     const listPane = (
-      <ScrollView
+      <ScrollView keyboardDismissMode="on-drag"
         ref={scrollRef}
         // a ScrollView grows by default: it took most of the row and left the map a 300 pt strip of blank tiles on the
         // open Duo and a landscape iPad (QA 12 Dec 2026), so it keeps exactly its width
@@ -569,7 +569,7 @@ export default function RoadTripPlanner() {
       }}
     >
       {mapOrHero(false)}
-      <ScrollView
+      <ScrollView keyboardDismissMode="on-drag"
         ref={scrollRef}
         style={styles.screen}
         onContentSizeChange={(_w, h) => setListH((v) => (Math.abs(v - h) < 2 ? v : Math.round(h)))}
@@ -654,7 +654,7 @@ function PlacePicker({ visible, title, onClose, onPick }: { visible: boolean; ti
             returnKeyType="search"
           />
         </View>
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}>
+        <ScrollView keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}>
           <Pressable accessibilityRole="button" onPress={useMyLocation} style={[styles.result, { borderColor: colors.borderSoft }]}>
             <View style={[styles.resultIcon, { backgroundColor: isDark ? '#16312F' : '#E6F2F2' }]}>
               {locating ? <ActivityIndicator color={colors.accent} /> : <Ionicons name="navigate" size={20} color={colors.accent} />}

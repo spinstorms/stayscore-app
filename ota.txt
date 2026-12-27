@@ -913,3 +913,4 @@ Hotel pages: the look at the entrance (Look Around, Street View) is now the firs
 2026-12-26T22:46:08Z A gate change in the last 45 minutes shows before departure
 2026-12-26T23:14:10Z One Back arrow and working Deals button on Holiday Dates; the example trip and demo flight only when asked for
 2026-12-26T23:31:00Z simple Home: Hotels, Flights and Trips first, with buttons both ways and a switch in Settings (Oliver)
+2026-12-27T00:02:00Z Insights has Prices and Weather tabs; search shows big hotel photos with the score; a city search shows that city, not the whole country; swipe down closes the keyboard everywhere; flight map draws the real line flown and never leaves the plane beside it (Oliver)

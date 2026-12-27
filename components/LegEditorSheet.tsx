@@ -465,7 +465,7 @@ export default function LegEditorSheet({
             </Pressable>
           </View>
 
-          <ScrollView
+          <ScrollView keyboardDismissMode="on-drag"
             style={{ flexGrow: 0, flexShrink: 1 }}
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={{ gap: 14, paddingBottom: 6 }}

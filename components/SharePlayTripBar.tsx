@@ -296,7 +296,7 @@ function AddHotelSheet({
             clearButtonMode="while-editing"
           />
         </View>
-        <FlatList
+        <FlatList keyboardDismissMode="on-drag"
           data={list}
           keyExtractor={(h) => h.id}
           keyboardShouldPersistTaps="handled"

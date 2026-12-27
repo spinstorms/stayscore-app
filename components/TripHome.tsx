@@ -9,7 +9,7 @@ import { useIsFocused, useLocalSearchParams, usePathname, useRouter } from 'expo
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Image as ExpoImage } from './SafeImage';
-import { I18nManager, Animated, BackHandler, Image, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Keyboard, I18nManager, Animated, BackHandler, Image, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { PressableBounce } from './Motion';
 import { Modal } from './FadeModal';
 import { Text, TextInput } from '../lib/TText';
@@ -25,7 +25,7 @@ import { suggestSearches } from '../lib/searchSuggest';
 import { SearchSuggestions } from './SearchSuggestions';
 import { useStayOdds } from '../lib/store';
 import { Colors, Fonts, useThemeColors } from '../lib/theme';
-import { matchTrip, matchTripInfo, nextSurprise, parseTripQuery, sortTripResults } from '../lib/tripQuery';
+import { matchTrip, matchTripInfo, nextSurprise, parseTripQuery, sortTripResults, tripChips } from '../lib/tripQuery';
 import { fixPlaceTypos, hotelsNamedIn, searchUnsure } from '../lib/onDeviceAI';
 import type { Hotel } from '../lib/types';
 import { routes } from '../lib/nav';
@@ -37,6 +37,8 @@ import { openStoreReviewPage } from '../lib/storeReview';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { hasDetailedScore } from './ScoreOfTheDay';
 import { BrandPlate } from './BrandPlate';
+import { SHORT_HOTELS, ShortHotels } from './ShortHotels';
+import { SmoothShade } from './SmoothShade';
 import { DemoLiveBanner } from './DemoLiveBanner';
 import { SimpleHome, SimpleHomeButton } from './SimpleHome';
 import { backToSimpleHome, useHomeView } from '../lib/simpleHome';
@@ -268,7 +270,7 @@ export function TripHome() {
     () => placeUnsure ?? (query && hotels.length && (!results.length || tripMatch.loose) ? searchUnsure(query, hotels, true) : null),
     [placeUnsure, query, hotels, results.length, tripMatch.loose]
   );
-  const understoodChips = named.length ? [`🏨 "${query}"`] : parsed.chips;
+  const understoodChips = named.length ? [`🏨 "${query}"`] : tripChips(hotels, parsed);
   const resultsArea = useMemo(() => (results.length ? searchAreaBounds(results) : null), [results]);
   // predictive search while typing: "sing" offers Singapore (Oliver, 6 Dec 2026)
   const suggestions = useMemo(() => (text.trim().length >= 2 && text.trim() !== query ? suggestSearches(hotels, text) : []), [hotels, text, query]);
@@ -319,7 +321,11 @@ export function TripHome() {
     setLimit(SHOW);
     // scroll to where the results really start (measured), not a fixed guess: on the folded Duo the guess landed
     // halfway down the list (Oliver, 6 Dec 2026)
-    if (qText.trim()) pendingScroll.current = true;
+    if (qText.trim()) {
+      pendingScroll.current = true;
+      // the keyboard covered the hotels it had just found (26 Dec 2026)
+      Keyboard.dismiss();
+    }
   };
   const openAsk = (qText: string) => {
     lightImpact();
@@ -329,6 +335,8 @@ export function TripHome() {
   // the simple Home first (lib/simpleHome.ts); null for the moment before the phone's own choice is read
   const homeView = useHomeView();
   const simple = homeView === 'simple';
+  // the draft short Hotels page: "See more" opens the rest until Hotels is tapped again
+  const [more, setMore] = useState(false);
   // where the page rests on the screen (measured: iOS adds room for the status bar and the bar by itself), so the
   // simple Home's cards fill it exactly down to the tab bar, and coming back to it lands at the very top
   const headRef = useRef<React.ComponentRef<typeof View>>(null);
@@ -349,6 +357,7 @@ export function TripHome() {
   };
   useEffect(() => {
     if (homeView !== 'simple') return;
+    setMore(false);
     scrollRef.current?.scrollTo({ y: -pageTop, animated: false });
     dragged.current = false;
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -368,92 +377,49 @@ export function TripHome() {
     if (!pendingScroll.current) return;
     pendingScroll.current = false;
     const y = layoutY.current.wrap + layoutY.current.body + layoutY.current.section - 8;
-    setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, y), animated: true }), 60);
+    // clear of the bar at the top, which hid the "hotels match" line
+    const under = Platform.OS === 'ios' ? pageTop : safe.top;
+    setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, y - under), animated: true }), 60);
   };
   const open = (h: Hotel) => {
     lightImpact();
     router.push({ pathname: '/hotel/[id]', params: { id: h.id } });
   };
-  const renderCard = (h: Hotel, _cols: 2 | 3 = 2) => {
+  // Search results are big photos with the score on top (Oliver, 26 Dec 2026: "bigger pictures of the hotels with the
+  // scores"): one a row on a phone, two on an open Duo or an upright iPad, three on a wide iPad. Fixed widths, so a
+  // last card on its own keeps its size.
+  const [gridW, setGridW] = useState(0);
+  const gridCols = gridW >= 1000 ? 3 : gridW >= 560 ? 2 : 1;
+  const cardW = gridW ? Math.floor((gridW - 14 * (gridCols - 1)) / gridCols) : 0;
+  const renderCard = (h: Hotel) => {
     const o = computeStayOdds(h);
     const odds = o.greatStayOdds ?? guest(h);
     const gapDelta = o.opinionGap.delta100;
     const best = getBestMonths(h);
+    const extras = [
+      `☀ ${best.shortLabel}`,
+      gapDelta != null && Math.abs(gapDelta) > 3 ? (gapDelta < 0 ? `+${Math.abs(gapDelta)} Guests` : `-${gapDelta} Gap`) : null,
+      h.visitedByUs ? `▶ ${t('Filmed stay')}` : null,
+    ].filter(Boolean) as string[];
     return (
-      <PressableBounce scaleTo={0.97} wrapStyle={twoCol ? { flexGrow: 1, flexBasis: '45%', minWidth: 0 } : { marginBottom: 10 }}
+      <PressableBounce scaleTo={0.97} wrapStyle={{ width: cardW }}
         key={h.id}
-        style={[
-          styles.card,
-          {
-            backgroundColor: isDark ? dkTone('#251F1B') : '#FFFFFF',
-            borderColor: isDark ? dkTone('#3E322A') : '#E6D6C5',
-            borderRadius: 20,
-            padding: 12,
-          },
-          { marginBottom: 0 },
-          twoCol && { flex: 1 },
-        ]}
+        style={{ width: cardW, height: Math.round(cardW * (gridCols === 1 ? 0.66 : 0.72)), borderRadius: 24, overflow: 'hidden', backgroundColor: '#2A2724', justifyContent: 'flex-end' }}
         onPress={() => open(h)}
         accessibilityRole="button"
         accessibilityLabel={`${h.name}, ${h.location}. StayOdds score ${odds} percent`}
       >
-        {resolveHotelPhotoSource(h.id, h.thumbnail) ? (
-          <ExpoImage source={resolveHotelPhotoSource(h.id, h.thumbnail)} style={[styles.cardImg, { borderRadius: 14 }]} contentFit="cover" cachePolicy="memory-disk" />
-        ) : (
-          <View style={[styles.cardImg, { borderRadius: 14 }]} />
-        )}
-        <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-          <Text style={[styles.cardName, { color: colors.inkPrimary }]} numberOfLines={2}>
-            {h.name}
-          </Text>
-          <Text style={[styles.cardMeta, { color: colors.inkSecondary }]} numberOfLines={1}>
-            {[h.location, h.country].filter(Boolean).join(", ")}
-          </Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 5, marginTop: 2 }}>
-            <View style={{ backgroundColor: isDark ? dkTone('#332A24') : '#FFFFFF', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 }}>
-              <Text style={{ fontSize: 11, fontWeight: '700', color: colors.inkSecondary }}>☀ {best.shortLabel}</Text>
-            </View>
-            {gapDelta != null ? (
-              <View
-                style={{
-                  backgroundColor: Math.abs(gapDelta) <= 3 ? (isDark ? dkTone('#332A24') : '#FFFFFF') : gapDelta < 0 ? '#DCFCE7' : '#FEF3C7',
-                  borderRadius: 999,
-                  paddingHorizontal: 8,
-                  paddingVertical: 2,
-                }}
-              >
-                <Text
-                  style={{
-                    fontSize: 11,
-                    fontWeight: '800',
-                    color: Math.abs(gapDelta) <= 3 ? '#C2410C' : gapDelta < 0 ? '#166534' : '#92400E',
-                  }}
-                >
-                  {Math.abs(gapDelta) <= 3
-                    ? 'Aligned'
-                    : gapDelta < 0
-                    ? `+${Math.abs(gapDelta)} Guests`
-                    : `-${gapDelta} Gap`}
-                </Text>
-              </View>
-            ) : null}
-          </View>
-          {h.visitedByUs ? <Text style={[styles.filmed, { color: '#C2410C', marginTop: 1 }]}>▶ {t('Filmed stay')}</Text> : null}
+        <ExpoImage source={resolveHotelPhotoSource(h.id, h.thumbnail)} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" recyclingKey={h.id} transition={150} />
+        <SmoothShade stops={[[0, 0], [0.35, 0], [0.55, 0.28], [0.78, 0.64], [1, 0.86]]} />
+        <BrandPlate brand={h.brand} hotelId={h.id} height={22} maxWidth={120} style={{ position: 'absolute', top: 14, left: 14 }} />
+        <View style={{ position: 'absolute', top: 12, right: 12, backgroundColor: '#FFFFFF', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 6, alignItems: 'center' }}>
+          <Text style={{ color: '#D9430F', fontSize: 24, lineHeight: 28, fontWeight: '900' }} maxFontSizeMultiplier={1.2}>{odds ? `${odds}%` : '—'}</Text>
+          <Text style={{ color: '#C2410C', fontSize: 11, fontWeight: '800' }} maxFontSizeMultiplier={1.2}>ODDS</Text>
         </View>
-        <View
-          style={[
-            styles.score,
-            {
-              backgroundColor: isDark ? dkTone('#332A24') : '#FFFFFF',
-              borderRadius: 14,
-              paddingHorizontal: 10,
-              paddingVertical: 8,
-              minWidth: 56,
-            },
-          ]}
-        >
-          <Text style={[styles.scoreNum, { color: '#E8501A', fontWeight: '900' }]}>{odds ? `${odds}%` : '—'}</Text>
-          <Text style={[styles.scoreLbl, { color: '#C2410C', fontWeight: '800', fontSize: 11 }]}>ODDS</Text>
+        <View style={{ padding: 16, gap: 3 }}>
+          <Text style={{ color: '#FFFFFF', fontSize: gridCols === 1 ? 21 : 22, lineHeight: 27, fontWeight: '800' }} numberOfLines={2} maxFontSizeMultiplier={1.3}>{h.name}</Text>
+          <Text style={{ color: 'rgba(255,255,255,0.94)', fontSize: 15, fontWeight: '600' }} numberOfLines={1} maxFontSizeMultiplier={1.3}>{[h.location, h.country].filter(Boolean).join(', ')}</Text>
+          <Text style={{ color: 'rgba(255,255,255,0.94)', fontSize: 14, fontWeight: '700' }} numberOfLines={1} maxFontSizeMultiplier={1.3}>{extras.join('  ·  ')}</Text>
         </View>
       </PressableBounce>
     );
@@ -641,6 +607,7 @@ export function TripHome() {
       onScrollBeginDrag={() => { if (!simple) dragged.current = true; }}
       style={[styles.screen, { backgroundColor: colors.sand }]}
       contentContainerStyle={{ paddingBottom: simple && !query ? simpleBottom : insets.bottom + 90 }}
+      keyboardDismissMode="on-drag"
       keyboardShouldPersistTaps="handled"
       contentInsetAdjustmentBehavior="never"
       automaticallyAdjustContentInsets={false}
@@ -679,7 +646,7 @@ export function TripHome() {
                 <Ionicons name="close" size={22} color={colors.inkPrimary} />
               </Pressable>
             </View>
-            <ScrollView contentContainerStyle={styles.langGrid} showsVerticalScrollIndicator={false}>
+            <ScrollView keyboardDismissMode="on-drag" contentContainerStyle={styles.langGrid} showsVerticalScrollIndicator={false}>
               {LANGUAGES.map((l) => {
                 const on = l.code === getLanguage();
                 return (
@@ -927,8 +894,8 @@ export function TripHome() {
                     </PressableBounce>
                   ) : null}
                 </View>
-                <View style={twoCol ? styles.grid : undefined}>
-                  {results.slice(0, limit).map((h) => renderCard(h))}
+                <View style={[styles.grid, { gap: 14 }]} onLayout={(e) => setGridW(Math.floor(e.nativeEvent.layout.width))}>
+                  {gridW ? results.slice(0, limit).map((h) => renderCard(h)) : null}
                 </View>
                 {results.length > limit ? (
                   <PressableBounce scaleTo={0.94} wrapStyle={{ alignSelf: 'center', marginTop: 4 }} accessibilityRole="button"
@@ -981,6 +948,8 @@ export function TripHome() {
           >
             {cards.w ? <SimpleHome hotels={hotels} trips={tripCollections} width={cards.w} height={height - pageTop - cards.y - simpleBottom} dark={isDark} /> : null}
           </View>
+        ) : SHORT_HOTELS && homeView === 'visit' && !more ? (
+          <ShortHotels hotels={detailedHotels.length ? detailedHotels : hotels} onOpen={open} onPlace={run} onMore={() => setMore(true)} />
         ) : (
           <>
             {/* Scores first: the highest-scoring hotels around you */}
@@ -1794,27 +1763,9 @@ const styles = StyleSheet.create({
   h2: { fontSize: 19, fontFamily: Fonts.serifBold, fontWeight: '700', color: Colors.inkPrimary },
   sub: { fontSize: 13.5, fontFamily: Fonts.sans, color: Colors.inkSecondary, lineHeight: 19 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  card: {
-    flexDirection: 'row',
-    gap: 12,
-    alignItems: 'center',
-    backgroundColor: Colors.sandCard,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: Colors.sandBorder,
-    padding: 10,
-    marginBottom: 10,
-  },
   // two halves that meet the right edge whatever the gap (48.5% each fell 23 pt short on iPad, QA 12 Dec)
   cardHalf: { flexGrow: 1, flexBasis: '45%', minWidth: 0, marginBottom: 0 },
   cardThird: { flexBasis: 220, flexGrow: 1 },
-  cardImg: { width: 76, height: 76, borderRadius: 10, backgroundColor: '#2A2724' },
-  cardName: { fontSize: 15.5, fontFamily: Fonts.serifBold, fontWeight: '700', color: Colors.inkPrimary },
-  cardMeta: { fontSize: 12.5, fontFamily: Fonts.sans, color: Colors.inkSecondary },
-  filmed: { fontSize: 11.5, fontFamily: Fonts.sansBold, fontWeight: '700', color: '#C2410C' },
-  score: { alignItems: 'center', minWidth: 48 },
-  scoreNum: { fontSize: 20, fontFamily: Fonts.sansExtra, fontWeight: '800', color: Colors.accent },
-  scoreLbl: { fontSize: 11, fontFamily: Fonts.sansSemi, color: Colors.inkMuted },
   more: { alignSelf: 'center', paddingHorizontal: 18, paddingVertical: 10, borderRadius: 999, borderWidth: 1, borderColor: Colors.sandBorder, marginTop: 4 },
   moreText: { fontFamily: Fonts.sansBold, fontWeight: '700', color: Colors.inkPrimary },
   eyebrow: { fontSize: 11.5, fontFamily: Fonts.sansExtra, fontWeight: '800', letterSpacing: 1.3, textTransform: 'uppercase', color: Colors.accent },

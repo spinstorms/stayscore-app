@@ -67,7 +67,7 @@ export function AirlineStatusSheet({ visible, onClose }: { visible: boolean; onC
               <Ionicons name="close" size={22} color={c.ink} />
             </Pressable>
           </View>
-          <ScrollView contentContainerStyle={{ gap: 10, paddingBottom: 8 }} keyboardShouldPersistTaps="handled">
+          <ScrollView keyboardDismissMode="on-drag" contentContainerStyle={{ gap: 10, paddingBottom: 8 }} keyboardShouldPersistTaps="handled">
             <Text style={[s.help, { color: c.sub }]}>
               {t('Kept on this phone only. Make your own status card for Apple Wallet, and see your status on your flight passes. It is your card, made in StayOdds, not one issued by the airline.')}
             </Text>

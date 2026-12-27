@@ -175,7 +175,7 @@ export function HotelStatusSheet({
               <Ionicons name="close" size={22} color={c.ink} />
             </Pressable>
           </View>
-          <ScrollView contentContainerStyle={{ gap: 10, paddingBottom: 8 }} keyboardShouldPersistTaps="handled">
+          <ScrollView keyboardDismissMode="on-drag" contentContainerStyle={{ gap: 10, paddingBottom: 8 }} keyboardShouldPersistTaps="handled">
             <Text style={[s.help, { color: c.sub }]}>
               {t('Kept on this phone only. It goes on your Wallet pass for hotels in that programme, and nowhere else.')}
             </Text>

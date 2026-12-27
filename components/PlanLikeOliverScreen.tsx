@@ -135,7 +135,7 @@ export default function PlanLikeOliverScreen() {
           contentStyle: { backgroundColor: bg },
         }}
       />
-      <ScrollView
+      <ScrollView keyboardDismissMode="on-drag"
         ref={scrollRef}
         style={{ flex: 1, backgroundColor: bg }}
         contentInsetAdjustmentBehavior="automatic"

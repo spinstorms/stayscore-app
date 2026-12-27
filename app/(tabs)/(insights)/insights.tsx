@@ -25,6 +25,9 @@ import { lazyTab } from '../../../components/LazyTab';
 import { withRailShortcuts } from '../../../components/RailShortcuts';
 import { useSheetTop } from '../../../lib/useSheetTop';
 import { dkTone } from '../../../lib/appearance';
+import { YearPrices, YearWeather } from '../../../components/YearInsights';
+import { monthLong, useGuideMoney } from '../../../lib/priceYear';
+import { lightImpact } from '../../../lib/haptics';
 
 const n = (x: number) => fmtNum(x);
 // Same links as the Share / Copy link buttons on stayodds.com/insights/: each insight opens at its own place.
@@ -33,6 +36,8 @@ const ANCHORS: Record<string, string> = {
   'Price and value': 'price-chart', Destinations: 'destinations-chart', "Guests' favourites": 'favourites',
   'Next-door rivals': 'next-door', 'Our stays vs guests': 'our-stays', 'The critics': 'telegraph', Dining: 'dining',
   'Is the water free?': 'water', 'Best value': 'value',
+  'Cheapest months': 'cheapest-months', 'New Year': 'new-year', Weekends: 'weekends',
+  'Where to go each month': 'where-to-go', 'Warm all year': 'warm-all-year', 'Wettest months': 'wettest',
 };
 let INSIGHTS_UPDATED = '';
 const fmt = (x: number) => String(Number(x.toFixed(1)));
@@ -48,6 +53,13 @@ function useInsightsStyles() {
   return { styles: isDark ? DARK_STYLES : LIGHT_STYLES, isDark };
 }
 
+type Tab = 'guests' | 'prices' | 'weather';
+/** what each tab says at the top; the same words as stayodds.com/insights/ */
+const HEADS: Record<Exclude<Tab, 'guests'>, [string, string]> = {
+  prices: ['When luxury hotels cost less', 'A year of hotel prices: the cheapest month in each place, what New Year costs, and the best rated hotels for the money.'],
+  weather: ['Where the weather is good each month', 'The usual temperature and rain in each place, next to what hotels cost that month.'],
+};
+
 export function InsightsScreen() {
   const router = useRouter();
   const { hotels } = useStayOdds();
@@ -59,13 +71,19 @@ export function InsightsScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   // brand and hotel-group tabs, the same as stayodds.com/insights/ (#brand=<key>)
-  const params = useLocalSearchParams<{ brand?: string }>();
+  const params = useLocalSearchParams<{ brand?: string; tab?: string }>();
+  const [tab, setTab] = useState<Tab>(params.tab === 'prices' || params.tab === 'weather' ? params.tab : 'guests');
+  const money = useGuideMoney();
   const [brand, setBrand] = useState(typeof params.brand === 'string' && params.brand ? params.brand : 'all');
   useEffect(() => {
     if (typeof params.brand === 'string' && params.brand) {
       setBrand(params.brand);
+      setTab('guests');
     }
   }, [params.brand]);
+  useEffect(() => {
+    if (params.tab === 'prices' || params.tab === 'weather') setTab(params.tab);
+  }, [params.tab]);
   const [rankList, setRankList] = useState<{ key: string; me: string } | null>(null);
   const [bIndex, setBIndex] = useState<BrandIndex | null>(null);
   useEffect(() => {
@@ -153,6 +171,7 @@ export function InsightsScreen() {
   const wide = brands.length ? brands.reduce((a, b) => (b.max! - b.min! > a.max! - a.min! || (b.max! - b.min! === a.max! - a.min! && b.n > a.n) ? b : a)) : null;
   const pr = d.price;
 
+  const show: Tab = d.year ? tab : 'guests';
   const gridStyle = isSplitScreen ? styles.grid2 : undefined;
   // Measure actual ScrollView viewport width (already inset from the Duo/Android floating rail).
   // Unfolded Android foldables (e.g. Z Fold / Pixel Fold ~673dp minus 96dp rail = ~577dp) reliably fit 2 columns.
@@ -161,10 +180,63 @@ export function InsightsScreen() {
   const innerW = Math.max(240, Math.min(effectiveW, twoCol ? 1400 : 960) - horizontalPadding * 2);
   const colWidth = twoCol ? Math.floor((innerW - 16) / 2) : null;
 
+  const brandMoney = bIndex && bIndex.value && bIndex.value.length ? (
+        <Panel link={`${INSIGHTS_PAGE_URL}#brand-value`} eyebrow="Price and quality" title="Which luxury brands give the most for the money?"
+          sub="Each brand's typical nightly price, and how far its hotels score above or below other StayOdds hotels at the same price level (brands with 3 or more priced hotels). Prices are what a night usually costs over a whole year.">
+          {bIndex.value.map((v, i) => (
+            <VRow key={v.key} rank={i + 1} title={v.brand} sub={`${v.n} priced hotels${v.group ? ` · ${v.group}` : ''}`} price={v.price} vs={v.vs} onPress={() => { setBrand(v.key); setTab('guests'); }} />
+          ))}
+        </Panel>
+      ) : null;
+  const payMore = (
+      <Panel eyebrow="Price and value" title="Does paying more buy happier guests?"
+        sub="Guest score by price level. Price level is what a night usually costs over a whole year, or our latest check where we have no full year yet.">
+        <RangeRows min={70} rows={pr.map((b) => ({ label: b.band, stat: b }))} />
+        <View style={gridStyle}>
+          {pr.map((b) => (
+            <View key={b.band} style={styles.idea}>
+              <Text style={styles.ideaTitle}>Top rated {b.band}</Text>
+              {b.top.map((t) => (
+                <Text key={t.id} style={styles.small}>
+                  <Link id={t.id} name={t.name} /> · <Text style={styles.bold}>{t.g}</Text>/100 ({n(t.rc)} reviews)
+                </Text>
+              ))}
+            </View>
+          ))}
+        </View>
+        {pr.length >= 2 ? (
+          <Note>
+            {pr.every((b) => (b.max ?? 0) >= 98)
+              ? `Typical guest score ${pr[pr.length - 1].median > pr[0].median ? 'rises' : 'goes'} from ${fmt(pr[0].median)} (${pr[0].band}) to ${fmt(pr[pr.length - 1].median)} (${pr[pr.length - 1].band}), but every price level has hotels guests rate 98 or more, so a higher price is no guarantee.`
+              : `Typical guest score: ${fmt(pr[0].median)} at ${pr[0].band}, ${fmt(pr[pr.length - 1].median)} at ${pr[pr.length - 1].band}.`}
+          </Note>
+        ) : null}
+      </Panel>
+  );
+  const bestValue = d.value.length ? (
+        <Panel eyebrow="Best value" title="Guest scores of 95+ for the lowest prices"
+          sub="Hotels guests rate 95 or higher (300+ reviews), by what a night usually costs over a whole year, cheapest first. Prices change, so check your own dates.">
+          {d.value.map((v, i) => (
+            <PressableBounce key={v.id} scaleTo={0.98} onPress={() => open(v.id)} accessibilityRole="button" accessibilityLabel={`${i + 1}. ${v.name}, ${v.where}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 6 }}>
+              <View style={{ width: 92, height: 78, borderRadius: 15, overflow: 'hidden', backgroundColor: '#E7DCC8' }}>
+                <Image source={photoFor(v.id)} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
+                <BrandPlate brand={byId.get(v.id)?.brand} hotelId={v.id} height={10} maxWidth={56} style={{ position: 'absolute', left: 5, bottom: 5 }} />
+              </View>
+              <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+                <Text style={[styles.bTitle, { fontSize: 16 }]} numberOfLines={2}>{v.name}</Text>
+                <Text style={styles.small}>{v.where} · <Text style={styles.accentBold}>{v.g}</Text>/100</Text>
+                <Text style={[styles.body, { fontWeight: '800' }]}>{t('about {0} a night', { 0: money ? money(v.gbp) : `£${n(v.gbp)}` })}</Text>
+                {v.low ? <Text style={styles.small}>{t('Usually cheapest in {0}, about {1}', { 0: monthLong(v.low.m), 1: money ? money(v.low.gbp) : `£${n(v.low.gbp)}` })}</Text> : null}
+              </View>
+            </PressableBounce>
+          ))}
+        </Panel>
+      ) : null;
+
   return (
     <InsightsDarkContext.Provider value={isDark}>
     <InsightsColWidthContext.Provider value={colWidth}>
-    <ScrollView
+    <ScrollView keyboardDismissMode="on-drag"
       style={styles.screen}
       onLayout={(e) => {
         const w = Math.round(e.nativeEvent.layout.width);
@@ -195,12 +267,12 @@ export function InsightsScreen() {
           STAYODDS INSIGHTS · DATA INTELLIGENCE
         </Text>
         <Text style={{ fontSize: 25, fontWeight: '900', color: '#FFFFFF', letterSpacing: -0.4, lineHeight: 30 }}>
-          {t('How guests really rate luxury hotels')}
+          {t(show === 'guests' ? 'How guests really rate luxury hotels' : HEADS[show][0])}
         </Text>
         <Text style={{ fontSize: 13.5, color: 'rgba(255,255,255,0.80)', marginTop: 6, lineHeight: 19 }}>
-          What {d.nHotels || 'our'} luxury hotels look like when you put real guest reviews next to the critics, awards, nightly price and destination.
+          {show === 'guests' ? `What ${d.nHotels || 'our'} luxury hotels look like when you put real guest reviews next to the critics, awards, nightly price and destination.` : t(HEADS[show][1])}
         </Text>
-        {d.stats ? (
+        {d.stats && show === 'guests' ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 }}>
             {[
               [d.stats.hotels >= 1e4 ? `${Math.round(d.stats.hotels / 1e3)}k` : n(d.stats.hotels), t('luxury hotels')],
@@ -215,10 +287,11 @@ export function InsightsScreen() {
             ))}
           </View>
         ) : null}
-        {d.favourites?.length ? (
+        {d.favourites?.length && show === 'guests' ? (
           // guests' three favourite hotels, in photos
           <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
-            {d.favourites.slice(0, 3).map((f) => (
+            {/* (Jabulani's own photo is of children playing: not for the top of the page) */}
+            {d.favourites.filter((f) => f.id !== 'jabulani-safari').slice(0, 3).map((f) => (
               <PressableBounce scaleTo={0.97} wrapStyle={{ flex: 1 }} key={f.id} onPress={() => open(f.id)} accessibilityRole="button" accessibilityLabel={`${f.name}, ${f.g} out of 100`} style={{ flex: 1, height: twoCol ? 170 : 120, borderRadius: 16, overflow: 'hidden', backgroundColor: '#2A231E', justifyContent: 'flex-end' }}>
                 <Image source={photoFor(f.id)} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
                 <SmoothShade stops={[[0.0, 0.0], [0.25, 0.0], [0.5, 0.15], [0.75, 0.55], [1.0, 0.85]]} />
@@ -232,8 +305,33 @@ export function InsightsScreen() {
         ) : null}
       </View>
 
+      {d.year ? (
+        <View style={{ flexDirection: 'row', gap: 10, width: '100%' }} accessibilityRole="tablist">
+          {([
+            ['guests', t('Guest scores'), d.favourites[0]?.id],
+            ['prices', t('Prices'), d.year.ny[0]?.id],
+            ['weather', t('Weather'), d.year.sun[0]?.id],
+          ] as const).map(([k, title, photo]) => (
+            <PressableBounce
+              key={k}
+              scaleTo={0.96}
+              wrapStyle={{ flex: 1 }}
+              onPress={() => { lightImpact(); setTab(k); }}
+              accessibilityRole="tab"
+              accessibilityLabel={title}
+              accessibilityState={{ selected: show === k }}
+              style={{ height: twoCol ? 104 : 82, borderRadius: 20, overflow: 'hidden', backgroundColor: '#2A231E', justifyContent: 'flex-end', borderWidth: 4, borderColor: show === k ? '#E8501A' : 'transparent' }}
+            >
+              {photo ? <Image source={photoFor(photo)} style={[StyleSheet.absoluteFill, { opacity: show === k ? 1 : 0.75 }]} contentFit="cover" cachePolicy="memory-disk" /> : null}
+              <SmoothShade stops={[[0.0, 0.0], [0.25, 0.05], [0.5, 0.3], [0.75, 0.62], [1.0, 0.85]]} />
+              <Text style={{ color: '#FFFFFF', fontSize: twoCol ? 20 : 16.5, fontWeight: '900', paddingHorizontal: 10, paddingBottom: 8 }} numberOfLines={2} maxFontSizeMultiplier={1.3}>{title}</Text>
+            </PressableBounce>
+          ))}
+        </View>
+      ) : null}
+
       {/* the two price pages (Oliver, 25 Dec 2026), each on a real photo */}
-      <View style={{ flexDirection: 'row', gap: 10, width: '100%' }}>
+      {show === 'prices' || !d.year ? <View style={{ flexDirection: 'row', gap: 10, width: '100%' }}>
         {([
           ['/brand-prices', t('What each brand costs'), 'aman-tokyo'],
           ['/where-cheap', t('Where is cheap, month by month'), 'w-maldives'],
@@ -244,23 +342,20 @@ export function InsightsScreen() {
             <Text style={{ color: '#FFFFFF', fontSize: 17, lineHeight: 21, fontWeight: '800', padding: 13 }}>{title}</Text>
           </PressableBounce>
         ))}
-      </View>
+      </View> : null}
 
       <RankListModal listKey={rankList?.key ?? null} me={rankList?.me} onClose={() => setRankList(null)} onOpenHotel={open} />
-      {bIndex ? <BrandTabs index={bIndex} value={brand} onChange={setBrand} /> : null}
+      {bIndex && show === 'guests' ? <BrandTabs index={bIndex} value={brand} onChange={setBrand} /> : null}
       <View style={twoCol ? styles.contentTwoCol : { width: '100%', gap: 14 }}>
-      {brand !== 'all' ? (
+      {show === 'weather' && d.year ? (
+        <YearWeather y={d.year} Panel={Panel} photoFor={photoFor} open={open} isDark={isDark} panelW={(colWidth ?? innerW) - 34} colW={colWidth} />
+      ) : show === 'prices' && d.year ? (
+        <YearPrices y={d.year} Panel={Panel} photoFor={photoFor} open={open} isDark={isDark} panelW={(colWidth ?? innerW) - 34} colW={colWidth} left={payMore} right={<>{brandMoney}{bestValue}</>} />
+      ) : brand !== 'all' ? (
         <InsightsGuard key={brand}><BrandView brandKey={brand} open={open} openList={(id) => rankListFor(id, 'area').then((k) => k && setRankList({ key: k, me: id }))} /></InsightsGuard>
       ) : (
       <>
-      {bIndex && bIndex.value && bIndex.value.length ? (
-        <Panel link={`${INSIGHTS_PAGE_URL}#brand-value`} eyebrow="Price and quality" title="Which luxury brands give the most for the money?"
-          sub="Each brand's typical nightly price, and how far its hotels score above or below other StayOdds hotels at the same price level (brands with 3 or more priced hotels). Prices are indicative, from our latest nightly price check.">
-          {bIndex.value.map((v, i) => (
-            <VRow key={v.key} rank={i + 1} title={v.brand} sub={`${v.n} priced hotels${v.group ? ` · ${v.group}` : ''}`} price={v.price} vs={v.vs} onPress={() => setBrand(v.key)} />
-          ))}
-        </Panel>
-      ) : null}
+      {d.year ? null : brandMoney}
       <Panel eyebrow="Guests versus awards" title="Award winners guests don't love"
         sub="Award-winning hotels that rank lowest with guests in their own country, ranked against the other hotels in that country on StayOdds (countries with 10 or more hotels).">
         {d.disappoint.map((r) => {
@@ -420,29 +515,7 @@ export function InsightsScreen() {
         ) : null}
       </Panel>
 
-      <Panel eyebrow="Price and value" title="Does paying more buy happier guests?"
-        sub="Guest score by price level. Price level comes from our latest nightly price check for each hotel (a sample date, so treat it as a guide).">
-        <RangeRows min={70} rows={pr.map((b) => ({ label: b.band, stat: b }))} />
-        <View style={gridStyle}>
-          {pr.map((b) => (
-            <View key={b.band} style={styles.idea}>
-              <Text style={styles.ideaTitle}>Top rated {b.band}</Text>
-              {b.top.map((t) => (
-                <Text key={t.id} style={styles.small}>
-                  <Link id={t.id} name={t.name} /> · <Text style={styles.bold}>{t.g}</Text>/100 ({n(t.rc)} reviews)
-                </Text>
-              ))}
-            </View>
-          ))}
-        </View>
-        {pr.length >= 2 ? (
-          <Note>
-            {pr.every((b) => (b.max ?? 0) >= 98)
-              ? `Typical guest score ${pr[pr.length - 1].median > pr[0].median ? 'rises' : 'goes'} from ${fmt(pr[0].median)} (${pr[0].band}) to ${fmt(pr[pr.length - 1].median)} (${pr[pr.length - 1].band}), but every price level has hotels guests rate 98 or more, so a higher price is no guarantee.`
-              : `Typical guest score: ${fmt(pr[0].median)} at ${pr[0].band}, ${fmt(pr[pr.length - 1].median)} at ${pr[pr.length - 1].band}.`}
-          </Note>
-        ) : null}
-      </Panel>
+      {d.year ? null : payMore}
 
       <Panel eyebrow="Destinations" title="Where guests are happiest"
         sub="Typical guest score of the StayOdds hotels in each destination with 8 or more rated hotels. Tap a row for its top-rated hotel.">
@@ -605,20 +678,7 @@ export function InsightsScreen() {
         </Note>
       </Panel>
 
-      {d.value.length ? (
-        <Panel eyebrow="Best value" title="Guest scores of 95+ for the lowest prices"
-          sub={`Hotels guests rate 95 or higher (300+ reviews), cheapest first. Each price was checked for 2 nights, 2 adults on three dates about 1, 2 and 4 months ahead; we show the middle price per night, and only for hotels whose booking listing we confirmed is the same hotel. Prices change, so check your own dates.`}>
-          {d.value.map((v) => (
-            <View key={v.id} style={styles.listRow}>
-              <Text style={styles.body}>
-                <Link id={v.id} name={v.name} /> <Text style={styles.muted}>· {v.where}</Text> · <Text style={styles.accentBold}>{v.g}</Text>/100 · about{' '}
-                <Text style={styles.bold}>£{n(v.gbp)}</Text>/night <Text style={styles.muted}>({n(v.rc)} reviews)</Text>
-              </Text>
-              <Text style={styles.muted}>Sample dates: {v.dates.join(' · ')}</Text>
-            </View>
-          ))}
-        </Panel>
-      ) : null}
+      {d.year ? null : bestValue}
 
       <Panel eyebrow="For hotels" title="Run a hotel? Ask us for your full comparison."
         sub="How guests rate you against the hotels next door, the critics and others at your price. Hotels can't pay to change a score.">
@@ -630,7 +690,7 @@ export function InsightsScreen() {
       <Text style={styles.foot}>
         Sources: StayOdds hotel scorecards (guest reviews from booking sites and Tripadvisor, published critic scores, World's 50 Best
         Hotels 2026, MICHELIN Guide 2026 Keys, Forbes Travel Guide 2026, The Telegraph and water policies via isthewaterfree.com,
-        restaurant distinctions from the MICHELIN Guide). Groups and ranks are among hotels on StayOdds only.{' '}
+        restaurant distinctions from the MICHELIN Guide). Groups and ranks are among hotels on StayOdds only. Prices are typical nightly prices, not live quotes. Weather: CHELSA V2.1, WMO Normals 1991-2020 and GHCN (NOAA).{' '}
         <Text style={styles.link} onPress={() => openExternalUrl(INSIGHTS_PAGE_URL)}>
           Interactive charts on stayodds.com ↗
         </Text>
@@ -644,7 +704,7 @@ export function InsightsScreen() {
   );
 }
 
-function Panel({ eyebrow, title, sub, children, link: linkOverride }: { eyebrow: string; title: string; sub: string; children: React.ReactNode; link?: string }) {
+function Panel({ eyebrow, title, sub, children, link: linkOverride, plain }: { eyebrow: string; title: string; sub: string; children: React.ReactNode; link?: string; plain?: boolean }) {
   const shotRef = useRef<React.ComponentRef<typeof ViewShot>>(null);
   const [busy, setBusy] = useState(false);
   // Share this insight as a picture, like Compare's share card: the panel with the StayOdds
@@ -688,7 +748,7 @@ function Panel({ eyebrow, title, sub, children, link: linkOverride }: { eyebrow:
             </Text>
           </View>
           <Text style={styles.shareKicker} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-            {t('GUEST INSIGHTS')}
+            {t(plain ? 'STAYODDS INSIGHTS' : 'GUEST INSIGHTS')}
           </Text>
         </View>
         <Text style={styles.eyebrow}>{t(eyebrow)}</Text>
@@ -696,7 +756,7 @@ function Panel({ eyebrow, title, sub, children, link: linkOverride }: { eyebrow:
         <Text style={styles.sub}>{t(sub)}</Text>
         <View style={{ gap: 10 }}>{children}</View>
         <Text style={styles.shareFoot}>
-          stayodds.com/insights · {t('Guest scores from 20+ reviews')}
+          stayodds.com/insights{plain ? '' : ` · ${t('Guest scores from 20+ reviews')}`}
         </Text>
       </ViewShot>
       {/* Same two buttons as the website: a share card (picture) and a link to this insight */}
@@ -1165,7 +1225,7 @@ function BrandTabs({ index, value, onChange }: { index: BrandIndex; value: strin
               <Ionicons name="close" size={24} color={isDark ? '#F7F3ED' : Colors.inkPrimary} />
             </Pressable>
           </View>
-          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 40 }}>
+          <ScrollView keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 40 }}>
             {shown.map((k) => (
               <Pressable accessibilityRole="button" key={k} onPress={() => { setOpen(false); onChange(k); }} style={styles.bItem}>
                 <Text style={[styles.bTitle, value === k && { color: isDark ? '#FF8454' : '#C2410C' }]}>{index.tabs[k].name}</Text>
@@ -1269,7 +1329,7 @@ function BrandView({ brandKey, open, openList }: { brandKey: string; open: (id: 
       </Panel>
       {d.value ? (
         <Panel link={link} eyebrow="Price and quality" title={`Is ${nm} worth what it costs?`}
-          sub={`A typical ${nm} night costs ${gbp(d.value.price)}. On average its hotels score ${d.value.vs > 0 ? `${sgn(d.value.vs)} points above` : d.value.vs < 0 ? `${sgn(-d.value.vs).replace('+', '')} points below` : 'the same as'} other StayOdds hotels at the same price level, and ${d.value.beats} of ${d.value.n} beat their price level. Prices are indicative, from our latest nightly price check.`}>
+          sub={`A typical ${nm} night costs ${gbp(d.value.price)}. On average its hotels score ${d.value.vs > 0 ? `${sgn(d.value.vs)} points above` : d.value.vs < 0 ? `${sgn(-d.value.vs).replace('+', '')} points below` : 'the same as'} other StayOdds hotels at the same price level, and ${d.value.beats} of ${d.value.n} beat their price level. Prices are what a night usually costs over a whole year.`}>
           <BRow title={`${t('Best value')}: ${d.value.best.name}`} sub={`Guests ${d.value.best.g} · from ${gbp(d.value.best.gbp)}`} onPress={() => open(d.value!.best.id)} score={d.value.best.g} value={sgn(d.value.best.vs)} />
           <BRow title={`${t('Least for the money')}: ${d.value.worst.name}`} sub={`Guests ${d.value.worst.g} · from ${gbp(d.value.worst.gbp)}`} onPress={() => open(d.value!.worst.id)} score={d.value.worst.g} value={sgn(d.value.worst.vs)} />
         </Panel>
@@ -1305,7 +1365,7 @@ function BrandView({ brandKey, open, openList }: { brandKey: string; open: (id: 
         </Panel>
       ) : null}
       {d.bands.length >= 2 ? (
-        <Panel link={link} eyebrow="Price and value" title={`Does a pricier ${nm} mean happier guests?`} sub="Typical guest score at each price level (from our latest nightly price checks).">
+        <Panel link={link} eyebrow="Price and value" title={`Does a pricier ${nm} mean happier guests?`} sub="Typical guest score at each price level (what a night usually costs over a year).">
           {d.bands.map((b) => <BRow key={b.band} title={b.band} sub={hotelsWord(b.n)} score={b.median} value={fmt1(b.median)} />)}
         </Panel>
       ) : null}
