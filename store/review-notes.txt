@@ -1,13 +1,20 @@
 StayOdds needs no account or sign-in. Everything works straight away.
 
-New in 1.7.8
+New in 1.7.9
+- Simple pages: Home, Trips, Explore, Compare and Insights open in a simple view. "Get the full experience" at the bottom of each page shows the full page, and Settings has a switch for all of them.
+- About 1,000 hotel photos are included in the app, so they show with no internet.
+- A six-step tour appears on Home the first time (Settings, Quick tour shows it again).
+- Ask StayOdds answers with the usual monthly weather and prices already in the app. On-device only.
+- The example trip is now off at first. To see the flight screens without booking anything: Settings, All settings, Demo and try-outs, then Demo trip: Show. The same page plays a demo flight and previews the flight board.
+
+Added in 1.7.8
 - Flight number first: in Flights, tap the plus, then By flight number, and type for example EK4. The route shows at once and the day is chosen after. Where a plane can be found in the air, its position comes from the public service adsb.lol and the route from adsbdb.com. Only the flight number is sent to them.
 - Weather through the year on hotel pages and on Compare: usual weather by month, from published climate records.
 - Passport book: Flights, then the Passport tab.
 - Hotel vote: friends can vote on hotels inside Messages, or from a web link shared from Compare. No votes are stored by us.
 
 Already in the app since 1.7.6
-- Flights: on Home, tap the flight board, or open Trips and add a flight. An example trip with a demo flight (London to Bangkok) is there on first launch, so the flight screens can be seen without booking anything.
+- Flights: on Home, tap the flight board, or open Trips and add a flight. The example trip (see above) has a flight from London to Bangkok.
 - Flight Passport: Flights, then the Passport tab. It shows past flights on a globe with totals. Past flights can be brought in from a file exported by another app (Passport, "Bring your past flights"). This is optional.
 - Past trips from your photos (Passport tab) is optional and asks for photo access first. It reads only the date and place of photos, on the device. No photo is uploaded.
 - "Sync my devices" keeps trips on a person's own devices under a random private code. The Passport (past flights and photo trips) is kept on the device and, with that switch on, passes between the person's own Apple devices through their own iCloud. It is not saved on our server.

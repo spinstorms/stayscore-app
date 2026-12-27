@@ -1651,7 +1651,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
                 {x.hl ? <Ionicons name="briefcase" size={factSize * 0.75} color={CORAL_SOFT} /> : null}
                 <Text style={{ color: x.hl || x.hotel ? CORAL_SOFT : x.dim ? SUB : '#FFFFFF', fontSize: x.hl ? factSize * 1.15 : factSize, fontWeight: '700', fontVariant: ['tabular-nums'] }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{x.v}</Text>
               </View>
-              <Text style={{ color: '#FFFFFF', fontSize: Math.max(11, factSize * 0.6), fontWeight: '500', textAlign: 'center', lineHeight: Math.max(13, factSize * 0.7) }} numberOfLines={short ? 1 : 2}>{x.k}</Text>
+              <Text style={{ color: '#FFFFFF', fontSize: Math.max(11, factSize * 0.6), fontWeight: '500', textAlign: 'center', lineHeight: Math.max(13, factSize * 0.7) }} numberOfLines={short ? 1 : 2} adjustsFontSizeToFit minimumFontScale={0.7}>{x.k}</Text>
             </Pressable>
           ))}
         </View>
