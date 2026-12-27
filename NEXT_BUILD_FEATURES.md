@@ -5,7 +5,7 @@ Made by `scripts/features-list.py` on 27 Dec 2026, 11:10 UTC from `scripts/verif
 Already built? = checked against the code of the latest builds (iPhone 1.3.9 on the App Store, Android 1.3.9 (20) in closed testing, both from 17f8b2f). Items marked ✓ there are in people's hands already and must not be redone; only **new** items (and any ✗) are for the next build.
 Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.md under the same number.
 
-**248 of 249 ready** · items marked ✗ still need code
+**249 of 249 ready**
 
 ## For the next build (116)
 
@@ -75,7 +75,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 - **N199** ✓ code written · Android: Android widgets draw on Android 16 (no plain View spacers, which the launcher refuses: "Can't load widget")
 - **N200** ✓ code written · Android: Android Next flight widget: the plane moves along the route line (as the iPhone widget); Wear flight card says "Lands 11:03 UK" beside "UK now"
 - **N201** ✓ code written · iPhone: Held-open island: home now the same size as the other values and the landing as big (never bigger than the arrival); no Belt tile under the big Belt; one flight · route line at one size in every stage
-- **N202** ✗ code still to write · iPhone + Android: Countdowns and flight times in the flight colour (green on time, amber 15+ min late, red 45+) on the Live Activity, Android widgets and live notification, Wear and Apple Watch (Oliver 20 Dec)
+- **N202** ✓ code written · iPhone + Android: Countdowns and flight times in the flight colour (green on time, amber 15+ min late, red 45+) on the Live Activity, Android widgets and live notification, Wear and Apple Watch (Oliver 20 Dec)
 - **N203** ✓ code written · iPhone: Island and Lock Screen line up: tiles left / centred / flush right under the status pill, UK NOW under BKK; plane is a round badge at the end of the line, not set into it; the facts beside the big value sit on one line ("to Bangkok 32°  in 2:57"); landed hotel + score in one tile
 - **N204** ✓ code written · Android: Android: Add to Google Wallet opens Google's own sheet inside the app (play-services-pay PayClient.savePassesJwt with the server-signed pass) instead of hopping to a browser link; the link stays as the fallback. Needs the app registered under Wallet console > Additional features > App permissions (package com.stayodds.app + Play signing SHA-256)
 - **N205** ✓ code written · Both: Android App Links: stayodds.com/link (Sync my devices QR) and /stayodds/<hotel> open the Android app first time instead of a browser page (autoVerify intent filter; stayodds.com/.well-known/assetlinks.json has the Play signing SHA-256)
@@ -329,7 +329,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N199 | Android widgets draw on Android 16 (no plain View spacers, which the launcher refuses: "Can't load widget") | Android | ✓ | **new for Android** |
 | N200 | Android Next flight widget: the plane moves along the route line (as the iPhone widget); Wear flight card says "Lands 11:03 UK" beside "UK now" | Android | ✓ | **new for Android** |
 | N201 | Held-open island: home now the same size as the other values and the landing as big (never bigger than the arrival); no Belt tile under the big Belt; one flight · route line at one size in every stage | iPhone | ✓ | **new** |
-| N202 | Countdowns and flight times in the flight colour (green on time, amber 15+ min late, red 45+) on the Live Activity, Android widgets and live notification, Wear and Apple Watch (Oliver 20 Dec) | iPhone + Android | ✗ | **new** |
+| N202 | Countdowns and flight times in the flight colour (green on time, amber 15+ min late, red 45+) on the Live Activity, Android widgets and live notification, Wear and Apple Watch (Oliver 20 Dec) | iPhone + Android | ✓ | **new** |
 | N203 | Island and Lock Screen line up: tiles left / centred / flush right under the status pill, UK NOW under BKK; plane is a round badge at the end of the line, not set into it; the facts beside the big value sit on one line ("to Bangkok 32°  in 2:57"); landed hotel + score in one tile | iPhone | ✓ | **new** |
 | N204 | Android: Add to Google Wallet opens Google's own sheet inside the app (play-services-pay PayClient.savePassesJwt with the server-signed pass) instead of hopping to a browser link; the link stays as the fallback. Needs the app registered under Wallet console > Additional features > App permissions (package com.stayodds.app + Play signing SHA-256) | Android | ✓ | **new for Android** |
 | N205 | Android App Links: stayodds.com/link (Sync my devices QR) and /stayodds/<hotel> open the Android app first time instead of a browser page (autoVerify intent filter; stayodds.com/.well-known/assetlinks.json has the Play signing SHA-256) | Both | ✓ | **new** |
