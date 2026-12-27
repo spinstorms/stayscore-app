@@ -50,7 +50,7 @@ function Place({ w, h, name, line, badge, good, photo, onPress }: { w: number; h
       ) : null}
       <View style={{ padding: 13, gap: 1 }}>
         <Text style={{ color: '#FFFFFF', fontSize: 20, lineHeight: 24, fontWeight: '900' }} numberOfLines={2} maxFontSizeMultiplier={1.3}>{name}</Text>
-        {line ? <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '700' }} numberOfLines={1} maxFontSizeMultiplier={1.3}>{line}</Text> : null}
+        {line ? <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '700' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.3}>{line}</Text> : null}
       </View>
     </PressableBounce>
   );
