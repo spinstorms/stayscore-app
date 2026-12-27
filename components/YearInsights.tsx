@@ -3,14 +3,16 @@
  * under a different tab"). The numbers are worked out by the website build (scripts/year_insights.py there, D.year in the page),
  * so the app and stayodds.com/insights/ always say the same.
  */
-import React, { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import React, { useMemo, useRef, useState } from 'react';
+import { Keyboard, ScrollView, StyleSheet, View } from 'react-native';
+import { runs } from '../lib/climateMath';
 import { bandColors } from '../lib/priceYearColors';
 import { t } from '../lib/i18n';
 import { monthLetter, monthLong, monthShort, num1, useGuideMoney } from '../lib/priceYear';
 import type { YearInsightsData, YearPlace } from '../lib/siteInsights';
 import { showTemp, useTempUnit } from '../lib/temperature';
-import { Text } from '../lib/TText';
+import { Ionicons } from '../lib/SystemIcon';
+import { Text, TextInput } from '../lib/TText';
 import { selectionTick } from '../lib/haptics';
 import { PressableBounce } from './Motion';
 import { Image } from './SafeImage';
@@ -27,6 +29,8 @@ export type YearProps = {
   panelW: number;
   /** two columns: the width of one; null in one column */
   colW: number | null;
+  /** scrolls the page so this is above the keyboard */
+  reveal?: (v: React.ComponentRef<typeof View> | null) => void;
 };
 
 /** Two columns side by side, each filled from the top, so a short card never leaves an empty gap under it. */
@@ -149,8 +153,109 @@ export function YearPrices(p: YearProps & { left?: React.ReactNode; right?: Reac
   return <Columns colW={p.colW} left={<>{months}{p.colW ? null : newYear}{weekends}{p.left}</>} right={<>{p.colW ? newYear : null}{p.right}</>} />;
 }
 
+/** the newest copy of these lists: the website's, or the one built into the app while the site has none yet */
+function withBuiltIn(y: YearInsightsData): YearInsightsData {
+  if (y.wx?.length) return y;
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const b = (require('../assets/data/insights.json') as { year?: YearInsightsData }).year;
+    return b?.wx ? { ...b, ...y } : y;
+  } catch {
+    return y;
+  }
+}
+
+const HEAT = (c: number, d: boolean) =>
+  c < 8 ? (d ? '#27414F' : '#CFE3F2') : c < 16 ? (d ? '#2F4544' : '#DDEBEC') : c < 24 ? (d ? '#4A4032' : '#F3E9D6') : c < 30 ? (d ? '#6B4A1E' : '#FBDDB0') : c < 35 ? (d ? '#8A4A16' : '#F8C08A') : d ? '#9A3412' : '#F2996B';
+const RAIN_BLUE = '#0284C7';
+
+/** Any of our places: its year of weather and prices on one card */
+function LookUp({ p, wx, rain }: { p: YearProps; wx: NonNullable<YearInsightsData['wx']>; rain: (mm: number) => string }) {
+  const d = p.isDark;
+  const [name, setName] = useState('Bali');
+  const [q, setQ] = useState('');
+  const field = useRef<React.ComponentRef<typeof View>>(null);
+  const x = wx.find((w) => w.place === name) ?? wx[0];
+  const words = q.trim().toLowerCase();
+  const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const list = words ? wx.filter((w) => [w.place, t(w.place), w.country, t(w.country)].some((s) => plain(s).includes(plain(words)))) : [x, ...wx.filter((w) => w !== x)];
+  const ok = x.h.map((h, m) => m).filter((m) => x.h[m] >= 21 && x.h[m] <= 33 && x.r[m] <= 60);
+  const span = (ms: number[]) => runs(ms, true).map(([a, b]) => (a === b ? monthLong(a) : t('{0} to {1}', { 0: monthLong(a), 1: monthLong(b) }))).join(', ');
+  const dry = x.r.indexOf(Math.min(...x.r));
+  const cheap = ok.filter((m) => x.p?.[m] != null).sort((a, b) => (x.p![a] as number) - (x.p![b] as number))[0];
+  const top = Math.max(120, ...x.r);
+  return (
+    <View style={{ gap: 12 }}>
+      <View ref={field} collapsable={false} style={[st.find, { borderColor: LINE(d), backgroundColor: d ? '#2B2521' : '#FFFFFF' }]}>
+        <Ionicons name="search" size={18} color={BODY(d)} />
+        <TextInput onFocus={() => p.reveal?.(field.current)} value={q} onChangeText={setQ} placeholder={t('Type a place')} placeholderTextColor={d ? '#A59B90' : '#75695C'} style={{ flex: 1, fontSize: 17, fontWeight: '600', color: INK(d), paddingVertical: 10 }} autoCorrect={false} returnKeyType="done" accessibilityLabel={t('Type a place')} />
+        {q ? (
+          <PressableBounce onPress={() => setQ('')} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('Clear search')}>
+            <Ionicons name="close-circle" size={20} color={BODY(d)} />
+          </PressableBounce>
+        ) : null}
+      </View>
+      {list.length ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 7 }}>
+          {list.slice(0, 40).map((w) => (
+            <PressableBounce
+              key={w.place}
+              scaleTo={0.94}
+              onPress={() => { selectionTick(); setName(w.place); setQ(''); Keyboard.dismiss(); }}
+              accessibilityRole="button"
+              accessibilityState={{ selected: w.place === x.place }}
+              style={[st.chip, { borderColor: LINE(d), backgroundColor: w.place === x.place ? '#0369A1' : d ? '#2B2521' : '#FFFFFF' }]}
+            >
+              <Text style={{ fontSize: 15, fontWeight: '800', color: w.place === x.place ? '#FFFFFF' : INK(d) }}>{w.place}</Text>
+            </PressableBounce>
+          ))}
+        </ScrollView>
+      ) : (
+        <Text style={{ fontSize: 15, color: BODY(d) }}>{t('We have no weather for that place yet.')}</Text>
+      )}
+      <PressableBounce scaleTo={0.98} onPress={() => p.open(x.id)} style={[st.card, { height: 170 }]} accessibilityRole="button" accessibilityLabel={`${t(x.place)}. ${x.hotel}`}>
+        <Image source={p.photoFor(x.id)} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
+        <SmoothShade stops={[[0.0, 0.0], [0.35, 0.05], [0.7, 0.6], [1.0, 0.9]]} />
+        <View style={{ padding: 13, gap: 2 }}>
+          <Text style={{ color: '#FFFFFF', fontSize: 24, fontWeight: '900' }} numberOfLines={1} adjustsFontSizeToFit>{x.place}</Text>
+          <Text style={{ color: '#FFFFFF', fontSize: 15.5, lineHeight: 20, fontWeight: '700' }}>
+            {ok.length === 12 ? t('Warm and mostly dry every month') : ok.length ? t('Warm and mostly dry: {0}', { 0: span(ok) }) : t('No month is both warm and mostly dry. The driest is {0}.', { 0: monthLong(dry) })}
+          </Text>
+        </View>
+      </PressableBounce>
+      <View style={{ flexDirection: 'row', gap: 3 }}>
+        {x.h.map((h, m) => {
+          const good = ok.includes(m);
+          const pr = x.p?.[m];
+          return (
+            <View key={m} style={{ flex: 1, gap: 4 }} accessible accessibilityLabel={`${monthLong(m)}: ${showTemp(h)}, ${rain(x.r[m])}`}>
+              <View style={{ alignItems: 'center', borderRadius: 8, paddingVertical: 6, backgroundColor: HEAT(h, d) }}>
+                <Text style={{ fontSize: 13.5, fontWeight: '800', letterSpacing: -0.4, color: INK(d) }} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.15}>{showTemp(h).replace(/[CF]$/, '')}</Text>
+              </View>
+              <View style={{ height: 64, borderRadius: 8, overflow: 'hidden', justifyContent: 'flex-end', backgroundColor: TRACK(d) }}>
+                <View style={{ height: Math.max(2, Math.round((x.r[m] / top) * 64)), backgroundColor: RAIN_BLUE, borderRadius: 3 }} />
+              </View>
+              <Text style={{ textAlign: 'center', fontSize: 13, fontWeight: good ? '900' : '600', color: good ? (d ? '#FFB38F' : '#B45309') : BODY(d) }} maxFontSizeMultiplier={1.15}>{monthLetter(m)}</Text>
+              {pr != null ? (
+                <Text style={{ textAlign: 'center', fontSize: 11.5, fontWeight: '800', letterSpacing: -0.4, color: pr <= 0 ? (d ? '#6EE7A0' : '#15803D') : d ? '#FFB38F' : '#B45309' }} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.1}>
+                  {pr > 0 ? `+${pr}` : pr}
+                </Text>
+              ) : null}
+            </View>
+          );
+        })}
+      </View>
+      <Text style={{ fontSize: 14, lineHeight: 20, color: BODY(d) }}>
+        {x.p ? t('Usual afternoon high, rain (the tallest bar is {0}), and the price in per cent above or below usual.', { 0: rain(Math.max(...x.r)) }) : t('Usual afternoon high and rain (the tallest bar is {0}).', { 0: rain(Math.max(...x.r)) })}
+        {cheap != null ? ` ${t('Good weather for the lowest price: {0}.', { 0: monthLong(cheap) })}` : ''}
+      </Text>
+    </View>
+  );
+}
+
 export function YearWeather(p: YearProps) {
-  const { y, Panel, isDark } = p;
+  const { Panel, isDark } = p;
+  const y = useMemo(() => withBuiltIn(p.y), [p.y]);
   const inches = useTempUnit() === 'F';
   const rain = (mm: number) => `${inches ? num1(mm / 25.4) : mm} ${inches ? t('inches of rain') : t('mm of rain')}`;
   const [next] = useState(() => (new Date().getMonth() + 1) % 12);
@@ -226,7 +331,115 @@ export function YearWeather(p: YearProps) {
         <Text style={{ fontSize: 13.5, lineHeight: 19, color: BODY(isDark) }}>{t('Usual weather over past years, not a forecast.')}</Text>
       </Panel>
   );
-  return <Columns colW={p.colW} left={<>{good}{p.colW ? wettest : null}</>} right={<>{warm}{p.colW ? null : wettest}</>} />;
+  const months3 = (m: number[]) => m.map((i) => monthShort(i)).join(', ');
+  const green = isDark ? '#6EE7A0' : '#15803D';
+  const coral = isDark ? '#FFB38F' : '#B45309';
+  const look = y.wx?.length ? (
+    <Panel plain eyebrow="Any place, all year" title="Look up the weather where you want to go" sub="Heat, rain and hotel prices for each month.">
+      <LookUp p={p} wx={y.wx} rain={rain} />
+    </Panel>
+  ) : null;
+  const save = y.save?.length ? (
+    <Panel plain eyebrow="Rain and prices" title="What the rainy months save you" sub="Hotel prices in the three wettest months, against the three driest. Only places that are warm all year.">
+      <View>
+        {y.save.map((x, i) => (
+          <Row key={x.place} x={x} p={p} first={!i} right={t('{0}% less', { 0: -x.p })} rightColor={green}>
+            <View style={[st.bar, { backgroundColor: TRACK(isDark) }]}>
+              <View style={[st.fill, { left: 0, width: `${-x.p}%`, backgroundColor: '#15803D' }]} />
+            </View>
+            <Text style={{ fontSize: 14, color: BODY(isDark) }}>{t('Rainiest: {0}', { 0: months3(x.m) })}</Text>
+          </Row>
+        ))}
+      </View>
+    </Panel>
+  ) : null;
+  const swap = y.swaps?.length ? (
+    <Panel plain eyebrow="Swap the rain" title="Same country, much less rain" sub="When one place is at its wettest, the other can be far drier.">
+      <View style={{ gap: 12 }}>
+        {y.swaps.map((x) => (
+          <View key={x.place + x.to.place} style={{ gap: 6 }}>
+            <Text style={{ fontSize: 16, fontWeight: '800', color: INK(isDark) }}>{monthLong(x.m)}</Text>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              {[{ ...x, wet: true }, { ...x.to, wet: false }].map((s) => (
+                <PressableBounce key={s.place} scaleTo={0.97} wrapStyle={{ flex: 1 }} onPress={() => p.open(s.id)} accessibilityRole="button" accessibilityLabel={`${t(s.place)}, ${monthLong(x.m)}, ${rain(s.mm)}`} style={[st.card, { height: 128 }]}>
+                  <Image source={p.photoFor(s.id)} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
+                  <SmoothShade stops={[[0.0, 0.05], [0.35, 0.1], [0.7, 0.6], [1.0, 0.9]]} />
+                  <View style={{ padding: 11, gap: 2 }}>
+                    <Text style={{ color: '#FFFFFF', fontSize: 18, lineHeight: 22, fontWeight: '900' }} numberOfLines={2}>{s.place}</Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+                      <Ionicons name={s.wet ? 'rainy' : 'sunny'} size={15} color={s.wet ? '#8FD3F7' : '#FFC36B'} />
+                      <Text style={{ color: '#FFFFFF', fontSize: 14.5, fontWeight: '700', flex: 1 }}>{rain(s.mm)}</Text>
+                    </View>
+                  </View>
+                </PressableBounce>
+              ))}
+            </View>
+          </View>
+        ))}
+      </View>
+    </Panel>
+  ) : null;
+  const cool = y.cool?.length ? (
+    <Panel plain eyebrow="Cool summers" title="July and August without the heat" sub="Mild afternoons and modest rain in both months, cheapest in August against their own usual price first.">
+      <Cards
+        list={y.cool}
+        p={p}
+        badge={(x) => (Math.abs(x.p) < 3 ? t('Usual price') : x.p < 0 ? t('{0}% below usual', { 0: -x.p }) : t('{0}% above usual', { 0: x.p }))}
+        up={(x) => x.p >= 3}
+        line={(x) => `${showTemp(x.t)} · ${rain(x.r)}`}
+      />
+    </Panel>
+  ) : null;
+  const hot = y.hot?.length ? (
+    <Panel plain eyebrow="Hottest months" title="When it is too hot to sit outside" sub="The hottest month in each place, by its usual afternoon high.">
+      <View>
+        {y.hot.map((x, i) => (
+          <Row key={x.place} x={x} p={p} first={!i} right={`${monthLong(x.m)}: ${showTemp(x.t)}`} rightColor={isDark ? '#FF9D73' : '#C2410C'}>
+            <View style={[st.bar, { backgroundColor: TRACK(isDark) }]}>
+              <View style={[st.fill, { left: 0, width: `${Math.round((x.t / 50) * 100)}%`, backgroundColor: '#EA580C' }]} />
+            </View>
+          </Row>
+        ))}
+      </View>
+    </Panel>
+  ) : null;
+  const range = (x: { lo: number; hi: number }, color: string) => (
+    <View style={[st.bar, { backgroundColor: TRACK(isDark) }]}>
+      <View style={[st.fill, { left: `${((x.lo + 10) / 50) * 100}%`, width: `${Math.max(3, ((x.hi - x.lo) / 50) * 100)}%`, backgroundColor: color }]} />
+    </View>
+  );
+  const rangeRows = (list: NonNullable<YearInsightsData['steady']>, color: string) =>
+    list.map((x, i) => (
+      <Row key={x.place} x={x} p={p} first={!i} right={t('{0} to {1}', { 0: showTemp(x.lo), 1: showTemp(x.hi) })} rightColor={INK(isDark)}>
+        {range(x, color)}
+      </Row>
+    ));
+  const both = y.steady?.length && y.changes?.length ? { steady: y.steady, changes: y.changes } : null;
+  const changeSub = 'The usual afternoon high in the coldest month and in the hottest month.';
+  // side by side the two halves go one in each column, so both columns end about level
+  const steady = both ? (
+    <Panel plain eyebrow="Hot and cold" title="Hardly changes" sub={changeSub}>
+      <View>{rangeRows(both.steady, '#EA580C')}</View>
+    </Panel>
+  ) : null;
+  const changes = both ? (
+    <Panel plain eyebrow="Hot and cold" title="Changes the most" sub={changeSub}>
+      <View>{rangeRows(both.changes, RAIN_BLUE)}</View>
+    </Panel>
+  ) : null;
+  const change = both ? (
+    <Panel plain eyebrow="Hot and cold" title="The same all year, or two places in one" sub={changeSub}>
+      <View>
+        <Text style={{ fontSize: 16, fontWeight: '800', color: coral, marginTop: 2 }}>{t('Hardly changes')}</Text>
+        {rangeRows(both.steady, '#EA580C')}
+        <Text style={{ fontSize: 16, fontWeight: '800', color: blue, marginTop: 12 }}>{t('Changes the most')}</Text>
+        {rangeRows(both.changes, RAIN_BLUE)}
+      </View>
+    </Panel>
+  ) : null;
+  // two columns about as tall as each other; in one column the most useful first
+  if (p.colW) return <Columns colW={p.colW} left={<>{look}{save}{warm}{hot}{steady}</>} right={<>{good}{swap}{cool}{wettest}{changes}</>} />;
+  return <>{look}{good}{save}{swap}{warm}{cool}{hot}{change}{wettest}</>;
 }
 
 const st = StyleSheet.create({
@@ -236,5 +449,6 @@ const st = StyleSheet.create({
   fill: { position: 'absolute', top: 0, bottom: 0, borderRadius: 99 },
   card: { height: 190, borderRadius: 18, overflow: 'hidden', backgroundColor: '#2A231E', justifyContent: 'flex-end' },
   badge: { position: 'absolute', left: 9, top: 9, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3 },
+  find: { flexDirection: 'row', alignItems: 'center', gap: 9, minHeight: 48, borderWidth: 1, borderRadius: 16, paddingHorizontal: 13 },
   chip: { minHeight: 44, minWidth: 54, paddingHorizontal: 13, alignItems: 'center', justifyContent: 'center', borderRadius: 14, borderWidth: 1 },
 });

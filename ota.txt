@@ -917,3 +917,4 @@ Hotel pages: the look at the entrance (Look Around, Street View) is now the firs
 2026-12-27T00:10:00Z The Hotels page behind the simple Home is short: score of the day, good to go this month, popular places, then See more (Oliver)
 2026-12-27T00:32:00Z Simple Home: your saved flight on the Flights card, sharp photos that change, the Watch button; the passport book goes full screen; tap a country to zoom in; tap any flight to fly its route (Oliver)
 2026-12-27T00:46:00Z Faster tabs on Android, photos on the simple Home always there and packed in the app, Insights tabs at the very top, Copy your Passport (Oliver)
+2026-12-27T00:54:00Z Insights Weather tab: look up any place, what rainy months save you, same country with less rain, cool summers, hottest months (Oliver)

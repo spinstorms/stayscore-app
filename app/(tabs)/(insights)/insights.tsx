@@ -117,6 +117,14 @@ export function InsightsScreen() {
   );
   const byId = useMemo(() => new Map(hotels.map((h) => [h.id, h] as const)), [hotels]);
   // the hotel's photo: bundled with the app when we have it, else the site's copy (no extra bandwidth either way)
+  // a search field near the bottom of the screen moves up when it is tapped, so the keyboard never hides it
+  const pageRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const pageY = useRef(0);
+  const reveal = (v: React.ComponentRef<typeof View> | null) =>
+    v?.measureInWindow((_x, y) => {
+      if (Number.isFinite(y)) pageRef.current?.scrollTo({ y: Math.max(0, pageY.current + y - 150), animated: true });
+    });
+
   const photoFor = (id: string) => {
     const h = byId.get(id);
     const site = d?.photos?.[id];
@@ -236,7 +244,7 @@ export function InsightsScreen() {
   return (
     <InsightsDarkContext.Provider value={isDark}>
     <InsightsColWidthContext.Provider value={colWidth}>
-    <ScrollView keyboardDismissMode="on-drag"
+    <ScrollView ref={pageRef} onScroll={(e) => { pageY.current = e.nativeEvent.contentOffset.y; }} scrollEventThrottle={32} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
       style={styles.screen}
       onLayout={(e) => {
         const w = Math.round(e.nativeEvent.layout.width);
@@ -350,7 +358,7 @@ export function InsightsScreen() {
       {bIndex && show === 'guests' ? <BrandTabs index={bIndex} value={brand} onChange={setBrand} /> : null}
       <View style={twoCol ? styles.contentTwoCol : { width: '100%', gap: 14 }}>
       {show === 'weather' && d.year ? (
-        <YearWeather y={d.year} Panel={Panel} photoFor={photoFor} open={open} isDark={isDark} panelW={(colWidth ?? innerW) - 34} colW={colWidth} />
+        <YearWeather reveal={reveal} y={d.year} Panel={Panel} photoFor={photoFor} open={open} isDark={isDark} panelW={(colWidth ?? innerW) - 34} colW={colWidth} />
       ) : show === 'prices' && d.year ? (
         <YearPrices y={d.year} Panel={Panel} photoFor={photoFor} open={open} isDark={isDark} panelW={(colWidth ?? innerW) - 34} colW={colWidth} left={payMore} right={<>{brandMoney}{bestValue}</>} />
       ) : brand !== 'all' ? (

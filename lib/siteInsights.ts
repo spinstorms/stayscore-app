@@ -65,6 +65,15 @@ export interface YearInsightsData {
   months: (YearPlace & { t: number; r: number; p: number; ramadan?: 1 })[][];
   sun: (YearPlace & { n: number; high: number[]; rain: number[] })[];
   wet: (YearPlace & { m: number; mm: number; dry: number; dmm: number })[];
+  // the rest of the Weather tab (27 Dec 2026); a site copy from before that has none of these
+  /** every place: highs, rain and price against its usual price, by month */
+  wx?: (YearPlace & { h: number[]; r: number[]; p: (number | null)[] | null })[];
+  hot?: (YearPlace & { t: number; m: number })[];
+  cool?: (YearPlace & { t: number; r: number; p: number })[];
+  save?: (YearPlace & { p: number; m: number[]; mm: number })[];
+  swaps?: (YearPlace & { m: number; mm: number; to: YearPlace & { mm: number; t: number } })[];
+  steady?: (YearPlace & { lo: number; hi: number })[];
+  changes?: (YearPlace & { lo: number; hi: number })[];
 }
 
 const STORE_KEY = 'stayodds_site_insights_v1';
