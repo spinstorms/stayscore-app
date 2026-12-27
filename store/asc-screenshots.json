@@ -1,1 +1,1 @@
-{"mode":"resubmit","version":"1.7.10","pullFrom":"1.7.8","cancel":true,"textDir":"store/i18n-1.7.10","reviewNotes":"store/review-notes.txt","build":"100","submit":false}
+{"mode":"version","version":"1.7.10","build":"100","sets":{"APP_IPHONE_67":"app-store-screenshots/1.7.10/iphone-6.9","APP_IPHONE_61":"app-store-screenshots/1.7.10/iphone-6.1"},"setLocales":["en-US"]}
