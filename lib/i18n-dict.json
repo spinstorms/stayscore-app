@@ -63542,5 +63542,44 @@
   "fa": "بیشترین تغییر",
   "zh-Hans": "变化最大",
   "ko": "가장 많이 변함"
+ },
+ "Those photos came without the place they were taken. Photos saved on this phone may still have it.": {
+  "es": "Esas fotos llegaron sin el lugar donde se tomaron. Las guardadas en este teléfono quizá aún lo tengan.",
+  "pt-BR": "Essas fotos vieram sem o local onde foram tiradas. As salvas neste telefone talvez ainda tenham.",
+  "fr": "Ces photos sont arrivées sans leur lieu de prise de vue. Celles enregistrées sur ce téléphone l’ont peut-être encore.",
+  "de": "Diese Fotos kamen ohne ihren Aufnahmeort. Auf diesem Telefon gespeicherte Fotos haben ihn vielleicht noch.",
+  "it": "Queste foto sono arrivate senza il luogo dello scatto. Quelle salvate su questo telefono potrebbero averlo ancora.",
+  "ar": "وصلت هذه الصور من دون مكان التقاطها. قد تحتفظ به الصور المحفوظة على هذا الهاتف.",
+  "ja": "これらの写真には撮影場所がありませんでした。この端末に保存された写真には残っている場合があります。",
+  "id": "Foto-foto itu datang tanpa lokasi pengambilannya. Foto yang tersimpan di ponsel ini mungkin masih memilikinya.",
+  "fa": "این عکس‌ها بدون محل گرفته‌شدن رسیدند. عکس‌های ذخیره‌شده در این گوشی شاید هنوز آن را داشته باشند.",
+  "zh-Hans": "这些照片没有附带拍摄地点。保存在本手机上的照片可能仍有地点信息。",
+  "ko": "이 사진들에는 촬영 장소가 없습니다. 이 휴대전화에 저장된 사진에는 남아 있을 수 있습니다."
+ },
+ "Choose from files": {
+  "es": "Elegir de archivos",
+  "pt-BR": "Escolher dos arquivos",
+  "fr": "Choisir dans les fichiers",
+  "de": "Aus Dateien wählen",
+  "it": "Scegli dai file",
+  "ar": "الاختيار من الملفات",
+  "ja": "ファイルから選ぶ",
+  "id": "Pilih dari file",
+  "fa": "انتخاب از فایل‌ها",
+  "zh-Hans": "从文件中选择",
+  "ko": "파일에서 선택"
+ },
+ "Pick a few from each trip. If Android asks, let StayOdds see where they were taken. They stay on your phone.": {
+  "es": "Elige unas cuantas de cada viaje. Si Android lo pregunta, deja que StayOdds vea dónde se tomaron. Se quedan en tu teléfono.",
+  "pt-BR": "Escolha algumas de cada viagem. Se o Android perguntar, deixe o StayOdds ver onde foram tiradas. Elas ficam no seu telefone.",
+  "fr": "Choisissez-en quelques-unes de chaque voyage. Si Android le demande, laissez StayOdds voir où elles ont été prises. Elles restent sur votre téléphone.",
+  "de": "Wähle ein paar von jeder Reise. Falls Android fragt, lass StayOdds sehen, wo sie aufgenommen wurden. Sie bleiben auf deinem Telefon.",
+  "it": "Scegline alcune per ogni viaggio. Se Android lo chiede, permetti a StayOdds di vedere dove sono state scattate. Restano sul tuo telefono.",
+  "ar": "اختر بضع صور من كل رحلة. إذا سألك Android، فاسمح لتطبيق StayOdds برؤية مكان التقاطها. تبقى على هاتفك.",
+  "ja": "旅行ごとに数枚選んでください。Androidに確認されたら、撮影場所をStayOddsに許可してください。写真は端末に残ります。",
+  "id": "Pilih beberapa dari setiap perjalanan. Jika Android bertanya, izinkan StayOdds melihat lokasi pengambilannya. Foto tetap di ponsel Anda.",
+  "fa": "از هر سفر چند عکس انتخاب کنید. اگر اندروید پرسید، اجازه دهید StayOdds محل گرفتن آن‌ها را ببیند. عکس‌ها در گوشی شما می‌مانند.",
+  "zh-Hans": "每次旅行选几张。如果 Android 询问，请允许 StayOdds 查看拍摄地点。照片保留在您的手机上。",
+  "ko": "여행마다 몇 장씩 고르세요. Android가 물으면 StayOdds가 촬영 장소를 볼 수 있게 허용하세요. 사진은 휴대전화에 그대로 있습니다."
  }
 }

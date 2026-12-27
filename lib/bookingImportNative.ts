@@ -47,6 +47,8 @@ type NativeImport = {
   scanBoardingPass?: (hint: string) => Promise<{ status?: string; text?: string } | null>;
   pickImageAndReadBarcodes?: () => Promise<string[] | null>;
   readPhotoPlaces?: () => Promise<{ status?: string; points?: number[]; looked?: number } | null>;
+  // the build after 1.7.8, Android: the file chooser, when Google Photos did not hand over the places
+  readPhotoPlacesFromFiles?: () => Promise<{ status?: string; points?: number[]; looked?: number } | null>;
 };
 
 let cached: NativeImport | null | undefined;
@@ -128,9 +130,11 @@ export async function pickBoardingPassCodes(): Promise<string[] | null> {
 /** Build 1.7.0+: when and where your photos were taken (never the photos): the whole library on iPhone if you allow it,
  * the ones you pick on Android */
 export const canReadPhotoPlaces = () => Boolean(mod()?.readPhotoPlaces);
-export async function readPhotoPlaces(): Promise<{ status: string; points: [number, number, number][]; looked: number }> {
+/** this build opens Android's photo picker, with Google Photos in it, and can still open the file chooser */
+export const canReadPlacesFromFiles = () => Boolean(mod()?.readPhotoPlacesFromFiles);
+export async function readPhotoPlaces(fromFiles = false): Promise<{ status: string; points: [number, number, number][]; looked: number }> {
   try {
-    const r = await mod()?.readPhotoPlaces?.();
+    const r = fromFiles ? await mod()?.readPhotoPlacesFromFiles?.() : await mod()?.readPhotoPlaces?.();
     const flat = r?.points ?? [];
     const points: [number, number, number][] = [];
     for (let i = 0; i + 2 < flat.length; i += 3) points.push([flat[i], flat[i + 1], flat[i + 2]]);

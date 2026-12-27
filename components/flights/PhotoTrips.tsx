@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, Image as RNImage, Linking, Platform, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSafeAreaInsets } from '../../lib/safeArea';
-import { canReadPhotoPlaces, readPhotoPlaces } from '../../lib/bookingImportNative';
+import { canReadPhotoPlaces, canReadPlacesFromFiles, readPhotoPlaces } from '../../lib/bookingImportNative';
 import { resolveHotelPhotoSource } from '../../lib/bundledMedia';
 import { makeCountryAt } from '../../lib/countryAt';
 import { COUNTRY_SHAPES } from '../../lib/countryShapes';
@@ -42,10 +42,10 @@ export function PhotoTripsRow({ home }: { home: string | null }) {
   const [found, setFound] = useState<SavedVisit[] | null>(null);
   const [open, setOpen] = useState(false);
   if (!canReadPhotoPlaces() && !kept.length) return null;
-  const look = async () => {
+  const look = async (fromFiles = false) => {
     if (busy || !canReadPhotoPlaces()) return;
     setBusy(true);
-    const r = await readPhotoPlaces();
+    const r = await readPhotoPlaces(fromFiles);
     if (r.status === 'denied') {
       setBusy(false);
       Alert.alert(t('StayOdds cannot see your photos'), t('Allow photos for StayOdds in Settings, then try again. It only reads when and where they were taken, on this phone.'), [
@@ -64,6 +64,13 @@ export function PhotoTripsRow({ home }: { home: string | null }) {
     const fresh = visits.map((v) => ({ ...v, stayed: [] as string[] }));
     // on Android you pick the photos, so the trips kept before stay as they were
     const all = mergeVisits(kept, fresh);
+    if (!r.points.length && r.looked && !fromFiles && canReadPlacesFromFiles()) {
+      Alert.alert(t('No trips found'), t('Those photos came without the place they were taken. Photos saved on this phone may still have it.'), [
+        { text: t('Not now'), style: 'cancel' },
+        { text: t('Choose from files'), onPress: () => void look(true) },
+      ]);
+      return;
+    }
     if (!fresh.length) {
       Alert.alert(t('No trips found'), r.points.length ? t('All the places in your photos are at home.') : t('Your photos do not say where they were taken.'));
       return;
@@ -74,7 +81,7 @@ export function PhotoTripsRow({ home }: { home: string | null }) {
   const start = () => {
     lightImpact();
     if (Platform.OS !== 'android') return void look();
-    Alert.alert(t('Pick photos from your trips'), t('Hold one photo, then tap a few from each trip. StayOdds reads only when and where they were taken. They stay on your phone.'), [
+    Alert.alert(t('Pick photos from your trips'), canReadPlacesFromFiles() ? t('Pick a few from each trip. If Android asks, let StayOdds see where they were taken. They stay on your phone.') : t('Hold one photo, then tap a few from each trip. StayOdds reads only when and where they were taken. They stay on your phone.'), [
       { text: t('Cancel'), style: 'cancel' },
       { text: t('Pick photos'), onPress: () => void look() },
     ]);

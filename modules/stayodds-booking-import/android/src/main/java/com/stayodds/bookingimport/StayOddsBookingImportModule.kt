@@ -243,33 +243,12 @@ class StayOddsBookingImportModule : Module() {
 
     // N227 (1.7.0): when and where the photos you pick were taken, for "Past trips from your photos". You choose the
     // photos, so no access to the whole library is asked for; ACCESS_MEDIA_LOCATION lets Android leave the place in.
-    AsyncFunction("readPhotoPlaces") { promise: Promise ->
-      val open = {
-        val activity = appContext.currentActivity
-        if (activity == null) {
-          promise.resolve(mapOf("status" to "unavailable", "points" to emptyList<Double>(), "looked" to 0))
-        } else {
-          pendingPlaces?.resolve(mapOf("status" to "cancelled", "points" to emptyList<Double>(), "looked" to 0))
-          pendingPlaces = promise
-          try {
-            activity.startActivityForResult(
-              Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-                addCategory(Intent.CATEGORY_OPENABLE)
-                type = "image/*"
-                putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
-              },
-              PICK_PLACES_REQUEST
-            )
-          } catch (_: Throwable) {
-            pendingPlaces = null
-            promise.resolve(mapOf("status" to "unavailable", "points" to emptyList<Double>(), "looked" to 0))
-          }
-        }
-      }
-      val permissions = appContext.permissions
-      if (Build.VERSION.SDK_INT < 29 || permissions == null) open()
-      else permissions.askForPermissions({ open() }, Manifest.permission.ACCESS_MEDIA_LOCATION)
-    }
+    // N247: Android's own photo picker shows Google Photos too, and since SDK extension 23 (Android 13 and later) an app can
+    // ask it to leave the place in. Older phones keep the file chooser, the only one that did not strip it.
+    AsyncFunction("readPhotoPlaces") { promise: Promise -> pickPlaces(promise, pickerKeepsPlace()) }
+
+    // the same from the file chooser, for photos whose place the picker did not hand over
+    AsyncFunction("readPhotoPlacesFromFiles") { promise: Promise -> pickPlaces(promise, false) }
 
     AsyncFunction("readTextFromFile") { uriString: String, promise: Promise ->
       val uri = Uri.parse(uriString)
@@ -399,6 +378,51 @@ class StayOddsBookingImportModule : Module() {
 
   /** every barcode's text in a picture, the longest first (a boarding pass is far longer than a web address) */
   /** [ms, latitude, longitude] for each photo that knows where it was taken, in one flat list; the pictures are not kept */
+  /** can the phone's photo picker (Google Photos included) hand over where a photo was taken? */
+  private fun pickerKeepsPlace(): Boolean =
+    Build.VERSION.SDK_INT >= 33 &&
+      try {
+        android.os.ext.SdkExtensions.getExtensionVersion(Build.VERSION_CODES.TIRAMISU) >= 23
+      } catch (_: Throwable) {
+        false
+      }
+
+  private fun pickPlaces(promise: Promise, photoPicker: Boolean) {
+    val none = { status: String -> mapOf("status" to status, "points" to emptyList<Double>(), "looked" to 0) }
+    val open = {
+      val activity = appContext.currentActivity
+      if (activity == null) {
+        promise.resolve(none("unavailable"))
+      } else {
+        pendingPlaces?.resolve(none("cancelled"))
+        pendingPlaces = promise
+        val intent = if (photoPicker && Build.VERSION.SDK_INT >= 33) {
+          Intent(MediaStore.ACTION_PICK_IMAGES).apply {
+            type = "image/*"
+            putExtra(MediaStore.EXTRA_PICK_IMAGES_MAX, MediaStore.getPickImagesMaxLimit())
+            // MediaStore.EXTRA_REQUEST_LOCATION_METADATA_ACCESS (by its text: our compile SDK may be older)
+            putExtra("android.provider.extra.REQUEST_LOCATION_METADATA_ACCESS", true)
+          }
+        } else {
+          Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "image/*"
+            putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+          }
+        }
+        try {
+          activity.startActivityForResult(intent, PICK_PLACES_REQUEST)
+        } catch (_: Throwable) {
+          pendingPlaces = null
+          promise.resolve(none("unavailable"))
+        }
+      }
+    }
+    val permissions = appContext.permissions
+    if (Build.VERSION.SDK_INT < 29 || permissions == null) open()
+    else permissions.askForPermissions({ open() }, Manifest.permission.ACCESS_MEDIA_LOCATION)
+  }
+
   private fun readPlaces(uris: List<Uri>): Map<String, Any> {
     val resolver = context?.contentResolver ?: return mapOf("status" to "unavailable", "points" to emptyList<Double>(), "looked" to 0)
     val format = java.text.SimpleDateFormat("yyyy:MM:dd HH:mm:ss", java.util.Locale.US).apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }
@@ -408,6 +432,8 @@ class StayOddsBookingImportModule : Module() {
         resolver.openInputStream(uri)?.use { stream ->
           val exif = ExifInterface(stream)
           val at = exif.latLong ?: return@use
+          // a place that was taken out can come back as zeros
+          if (at[0] == 0.0 && at[1] == 0.0) return@use
           val taken = exif.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL) ?: exif.getAttribute(ExifInterface.TAG_DATETIME) ?: return@use
           val clock = format.parse(taken)?.time ?: return@use
           // the camera writes the local time: with no time zone beside it, how far round the world it was is near enough

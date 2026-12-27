@@ -268,6 +268,7 @@ ITEMS = [
     ('N244', 'Hotel passport: every spelling of a brand counts as one (Oliver 26 Dec: EDITION was listed twice)', [('components/flights/HotelPassport.tsx', 'brandKey'), ('lib/hotelPassport.ts', 'keyOf')]),
     ('N245', 'Hotel vote in Messages: a hotel that is in two trips shows in both (Oliver 26 Dec: an empty Thailand New Year)', [('targets/messages/HotelVoteViews.swift', 'key: "')]),
     ('N246', 'Hotel vote in Messages: the app icon Messages puts in the corner no longer covers "Hotel vote", and "StayOdds" is no longer broken in two (Oliver 26 Dec)', [('targets/messages/HotelVoteViews.swift', r'padding\(\.leading, VoteBubbleCard\.iconCorner\)'), ('targets/messages/MessagesViewController.swift', r'caption = "Which hotel."')]),
+    ('N247', 'Android: past trips from your photos offers Google Photos (Oliver 27 Dec: "pretty useless on Android"); test on the Pixel that the place comes with it', [('modules/stayodds-booking-import/android/src/main/java/com/stayodds/bookingimport/StayOddsBookingImportModule.kt', r'REQUEST_LOCATION_METADATA_ACCESS'), ('lib/bookingImportNative.ts', r'readPhotoPlacesFromFiles')]),
     ('N13', 'Store screenshots v3 + header ready to upload', [('promo-artwork/final-v3/app-store-header-3840x1646.png', None), ('promo-artwork/final-v3/iphone-6.9/1.png', None)]),
 ]
 
