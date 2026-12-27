@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useSafeAreaInsets } from '../lib/safeArea';
 import { StatusBar } from 'expo-status-bar';
@@ -67,6 +67,10 @@ export function CompareMapCard({ hotels, onOpenChange }: { hotels: Hotel[]; onOp
   const { colors, isDark } = useThemeColors();
   const [open, setOpenState] = useState(false);
   const setOpen = (v: boolean) => { setOpenState(v); onOpenChange?.(v); };
+  // folding the phone builds the page again, which takes this sheet away: say so, or the page keeps the map's white clock
+  const told = useRef(onOpenChange);
+  useEffect(() => { told.current = onOpenChange; });
+  useEffect(() => () => told.current?.(false), []);
   const [show, setShow] = useState(false);
   // the page and its photos first, the little map just after
   useEffect(() => {
@@ -115,7 +119,10 @@ export function CompareMapCard({ hotels, onOpenChange }: { hotels: Hotel[]; onOp
 function Sheet({ hotels, pins, onClose }: { hotels: Hotel[]; pins: CompareMapHotel[]; onClose: () => void }) {
   const { colors, isDark } = useThemeColors();
   const insets = useSafeAreaInsets();
-  const { width, height } = useWindowDimensions();
+  // Measured here, not asked of the system: on Oliver's open iPhone Duo this sheet was given the size of a narrow screen
+  // (27 Dec 2026), so it drew the phone layout and left the places off the map.
+  const [box, setBox] = useState<{ width: number; height: number } | null>(null);
+  const { width, height } = box ?? { width: 0, height: 0 };
   const wide = width >= 640 && width > height;
   const { rows, loading, failed, retry } = useRows(hotels, true);
   const together = hotelsTogether(hotels);
@@ -124,7 +131,7 @@ function Sheet({ hotels, pins, onClose }: { hotels: Hotel[]; pins: CompareMapHot
   const [near, setNear] = useState<number | null>(null);
   const row = rows.find((r) => r.id === picked) ?? null;
 
-  const pin = (r: NearRow, p: LatLng & { name: string }, i: number): CompareMapPlace => ({ id: `${r.id}:${i}`, name: r.kind === 'airport' || r.kind === 'flight' ? `✈ ${p.name}` : p.name, lat: p.lat, lng: p.lng, bg: KIND[r.kind].bg });
+  const pin = (r: NearRow, p: LatLng & { name: string }, i: number): CompareMapPlace => ({ id: `${r.id}:${i}`, name: r.kind === 'airport' || r.kind === 'flight' ? `✈ ${p.name}` : p.name, lat: p.lat, lng: p.lng, bg: KIND[r.kind].bg, icon: KIND[r.kind].icon });
   const placesOf = (r: NearRow): CompareMapPlace[] => {
     const seen = new Set<string>();
     return (r.place ? [r.place] : r.own ?? []).flatMap((p, i) => (p && !seen.has(p.name) && seen.add(p.name) ? [pin(r, p, i)] : []));
@@ -140,10 +147,11 @@ function Sheet({ hotels, pins, onClose }: { hotels: Hotel[]; pins: CompareMapHot
       return { places: shown.map(({ r, p }) => pin(r, p, near)), lines: to ? [{ id: 'own', path: [pins[near], to.p], color: pins[near].color }] : [], fit: [pins[near], ...shown.map((m) => m.p)] };
     }
     if (!row) {
-      // a narrow map has no room for the names too: there they come one at a time, when a row is tapped
+      // a narrow map has no room for the names too: there each place is its round picture from the list, and its name comes
+      // when its box is tapped (Oliver, 27 Dec 2026: "so you can see where they are compared to the hotel")
       // (nor one right behind a hotel's plate, where only half of it could be read)
       const reach = Math.max(...pins.flatMap((a) => pins.map((b) => distanceKm(a, b))));
-      const all = together && wide ? rows.filter((r) => r.kind !== 'beach').flatMap(placesOf).filter((p) => pins.every((h) => distanceKm(h, p) > reach * 0.1)) : [];
+      const all = together ? rows.filter((r) => r.kind !== 'beach').flatMap(placesOf).filter((p) => pins.every((h) => distanceKm(h, p) > reach * 0.1)).map((p) => (wide ? p : { ...p, dot: true })) : [];
       return {
         places: all,
         // far apart: the way between them
@@ -211,7 +219,7 @@ function Sheet({ hotels, pins, onClose }: { hotels: Hotel[]; pins: CompareMapHot
             accessibilityLabel={`${name ?? t(k.label)}. ${pins.map((h, i) => (r.km[i] != null ? `${h.name} ${dist(r.km[i]!)}` : '')).join(', ')}`}
             disabled={byCell}
             onPress={() => goTo(null, on ? null : r.id)}
-            style={[styles.row, { backgroundColor: colors.bgWhite, borderColor: on ? k.bg : line, borderWidth: on ? 2 : 1, padding: on ? 11 : 12 }]}
+            style={[styles.row, { backgroundColor: colors.bgWhite, borderColor: on ? '#E8501A' : line, borderWidth: on ? 2 : 1, padding: on ? 11 : 12 }]}
           >
             <View style={styles.rowTop}>
               {r.photo ? <Image source={{ uri: r.photo }} style={styles.photo} contentFit="cover" cachePolicy="memory-disk" /> : <View style={[styles.icon, { backgroundColor: k.bg }]}><Ionicons name={k.icon} size={17} color="#FFFFFF" /></View>}
@@ -219,7 +227,12 @@ function Sheet({ hotels, pins, onClose }: { hotels: Hotel[]; pins: CompareMapHot
                 <Text style={[styles.rowName, { color: ink }]}>{name ?? t(k.label)}</Text>
                 {name && r.kind !== 'flight' ? <Text style={[styles.rowKind, { color: sub }]}>{t(k.label)}</Text> : null}
               </View>
-              {byCell ? null : <Ionicons name={on ? 'contract-outline' : 'git-network-outline'} size={17} color={on ? k.bg : sub} />}
+              {byCell ? null : (
+                <View style={[styles.show, { backgroundColor: on ? '#E8501A' : isDark ? '#3A2F26' : '#FFE9DC' }]}>
+                  <Ionicons name={on ? 'close' : 'location'} size={14} color={on ? '#FFFFFF' : isDark ? '#FFB08F' : '#B93A0C'} />
+                  <Text style={{ color: on ? '#FFFFFF' : isDark ? '#FFB08F' : '#B93A0C', fontSize: 14, fontWeight: '800' }}>{on ? t('Show all') : t('Show on map')}</Text>
+                </View>
+              )}
             </View>
             <View style={styles.cols}>
               {pins.map((h, i) => {
@@ -228,7 +241,12 @@ function Sheet({ hotels, pins, onClose }: { hotels: Hotel[]; pins: CompareMapHot
                 const at = byCell && near === i && picked === r.id;
                 return (
                   <Pressable key={h.id} disabled={!byCell || r.km[i] == null} onPress={() => goTo(i, at ? null : r.id)} accessibilityRole={byCell ? 'button' : undefined} style={[styles.cell, { borderWidth: 2, borderColor: at ? ink : 'transparent', backgroundColor: win ? h.color : isDark ? '#2B2521' : '#F6EFE6' }]}>
-                    <Text style={[styles.km, { color: win ? '#FFFFFF' : ink }]} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
+                    {byCell && r.km[i] != null ? (
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, maxWidth: '100%' }}>
+                        <Ionicons name={at ? 'close' : 'location'} size={15} color={win ? '#FFFFFF' : isDark ? '#FFB08F' : '#B93A0C'} />
+                        <Text style={[styles.km, { color: win ? '#FFFFFF' : ink, flexShrink: 1 }]} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
+                      </View>
+                    ) : <Text style={[styles.km, { color: win ? '#FFFFFF' : ink }]} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>}
                     {!r.place && r.own?.[i] ? <Text style={[styles.own, { color: win ? '#FFFFFF' : sub }]}>{r.own[i]!.name}</Text> : null}
                     {win ? <Text style={styles.closest}>{r.minutes ? t('Shortest') : r.closest.length > 1 ? t('Joint closest') : t('Closest')}</Text> : null}
                   </Pressable>
@@ -268,11 +286,17 @@ function Sheet({ hotels, pins, onClose }: { hotels: Hotel[]; pins: CompareMapHot
     </View>
   );
   return (
-    <View style={{ flex: 1, backgroundColor: colors.sand, flexDirection: wide ? 'row' : 'column' }}>
+    <View
+      style={{ flex: 1, backgroundColor: colors.sand, flexDirection: wide ? 'row' : 'column' }}
+      onLayout={(e) => {
+        const l = e.nativeEvent.layout;
+        setBox((o) => (o && Math.abs(o.width - l.width) < 1 && Math.abs(o.height - l.height) < 1 ? o : { width: l.width, height: l.height }));
+      }}
+    >
       <StatusBar style="light" />
       {wide ? <View style={{ width: Math.min(430, Math.round(width * 0.46)) + insets.left }}>{panel}</View> : null}
-      {map}
-      {wide ? null : panel}
+      {box ? map : null}
+      {wide || !box ? null : panel}
       <Pressable accessibilityRole="button" accessibilityLabel={t('Close')} onPress={onClose} hitSlop={10} style={[styles.close, { top: Math.max(insets.top, 14), left: 14 + insets.left }]}>
         <Ionicons name="close" size={22} color="#1B1A17" />
       </Pressable>
@@ -293,6 +317,7 @@ const styles = StyleSheet.create({
   headName: { fontSize: 13.5, fontWeight: '800', lineHeight: 17 },
   row: { borderRadius: 18, gap: 10 },
   rowTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  show: { flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 32, paddingHorizontal: 11, borderRadius: 16 },
   icon: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   photo: { width: 52, height: 44, borderRadius: 12 },
   rowName: { fontSize: 16, fontWeight: '800', lineHeight: 20 },

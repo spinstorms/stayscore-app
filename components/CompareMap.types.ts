@@ -1,7 +1,7 @@
 import type { LatLng } from '../lib/roadTrip';
 
 export type CompareMapHotel = LatLng & { id: string; name: string; brand?: string | null; pct?: number | null; color: string };
-export type CompareMapPlace = LatLng & { id: string; name: string; bg: string };
+export type CompareMapPlace = LatLng & { id: string; name: string; bg: string; icon?: string; /** its round picture only, no name (a narrow map) */ dot?: boolean };
 export type CompareMapProps = {
   hotels: CompareMapHotel[];
   places: CompareMapPlace[];

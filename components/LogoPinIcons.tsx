@@ -34,6 +34,8 @@ export type LogoPinItem = {
   /** a plane in flight: a white plane with a dark edge and no box (Oliver, 27 Dec 2026: "why is it in a box?"), its nose turned to
    * `turn` (0 north, 90 east), and what it is over written under it */
   jet?: { turn: number; label?: string };
+  /** a place's round picture (airport, town, shops) in a white ring, no words */
+  dot?: { icon: string; bg: string };
   /** a small round country flag inside the hotel's plate, next to its number (trip maps across countries; Oliver 15 Dec:
    * "put the flags next to the hotel logos... combine it into one logo") */
   badge?: string | null;
@@ -94,7 +96,7 @@ function trimCache() {
   }
 }
 const keyOf = (i: LogoPinItem) =>
-  [FULL_SIZE ? 'w2' : 's3', i.id, i.brand || '', i.pct ?? '', i.price ?? '', i.num ?? '', i.showName ? 1 : 0, i.selected ? 1 : 0, i.pill ? `${i.pill.text}~${i.pill.bg}` : '', i.jet ? `j1:${i.jet.turn}~${i.jet.label ?? ''}` : '', i.flag ? `f3:${i.flag.iso}~${i.flag.label}` : '', i.badge ? `b:${i.badge}` : '', i.compact ? 'c' : '', i.lift ? `l${i.lift}` : ''].join('|');
+  [FULL_SIZE ? 'w2' : 's3', i.id, i.brand || '', i.pct ?? '', i.price ?? '', i.num ?? '', i.showName ? 1 : 0, i.selected ? 1 : 0, i.pill ? `${i.pill.text}~${i.pill.bg}` : '', i.dot ? `d1:${i.dot.icon}~${i.dot.bg}` : '', i.jet ? `j1:${i.jet.turn}~${i.jet.label ?? ''}` : '', i.flag ? `f3:${i.flag.iso}~${i.flag.label}` : '', i.badge ? `b:${i.badge}` : '', i.compact ? 'c' : '', i.lift ? `l${i.lift}` : ''].join('|');
 
 function shortName(name: string): string {
   // never cut with "…": the plate shows the full first part of the name on up to two lines
@@ -215,6 +217,15 @@ function Plate({ item, onReady }: { item: LogoPinItem; onReady: (view: ViewRef, 
           {glyph(38, '#FFFFFF', 0, 0)}
         </View>
         {item.jet.label && FULL_SIZE ? <Text style={[styles.flagLabel, { marginTop: -4 }]} numberOfLines={1} allowFontScaling={false}>{item.jet.label}</Text> : null}
+      </View>
+    );
+  }
+  if (item.dot) {
+    return (
+      <View ref={ref} collapsable={false} style={{ width: SQ, height: SQ, alignItems: 'center', justifyContent: 'center', alignSelf: 'flex-start' }} onLayout={() => setLaidOut((o) => o || { w: SQ, h: SQ })}>
+        <View style={{ width: 36, height: 36, borderRadius: 18, borderWidth: 2.5, borderColor: '#FFFFFF', backgroundColor: item.dot.bg, alignItems: 'center', justifyContent: 'center' }}>
+          <Ionicons name={item.dot.icon as never} size={17} color="#FFFFFF" />
+        </View>
       </View>
     );
   }
@@ -351,10 +362,10 @@ export function useLogoPinIcons(items: LogoPinItem[], enabled = true): { icons: 
       const uri = await captureRef(view, { format: 'png', quality: 1, result: 'tmpfile' });
       const img = await ExpoImage.loadAsync(uri.startsWith('file://') ? uri : `file://${uri}`);
       // the tip's point is at the bottom of the plate, PAD above the picture's lower edge
-      const fallback = !item.pill && !item.jet && !withLogo && !!brandLogoSource(item.brand, item.id, false);
+      const fallback = !item.pill && !item.jet && !item.dot && !withLogo && !!brandLogoSource(item.brand, item.id, false);
       retryDue.delete(k);
       // a retry that still has no logo keeps the name plate already on the map
-      if (!(fallback && cache.get(k))) cache.set(k, { ref: img, anchor: item.jet ? { x: 0.5, y: h > 0 ? SQ / 2 / h : 0.5 } : item.flag && !item.flag.label ? { x: 0.5, y: 0.5 } : item.flag ? { x: 0.5, y: h > 0 ? (PAD + FLAG / 2) / h : 0.3 } : item.pill ? { x: 0.5, y: 0.5 } : { x: 0.5, y: FULL_SIZE && h > 0 ? Math.min(1, (h - PAD) / h) : 1 }, w, h, fallback });
+      if (!(fallback && cache.get(k))) cache.set(k, { ref: img, anchor: item.jet ? { x: 0.5, y: h > 0 ? SQ / 2 / h : 0.5 } : item.flag && !item.flag.label ? { x: 0.5, y: 0.5 } : item.flag ? { x: 0.5, y: h > 0 ? (PAD + FLAG / 2) / h : 0.3 } : item.pill || item.dot ? { x: 0.5, y: 0.5 } : { x: 0.5, y: FULL_SIZE && h > 0 ? Math.min(1, (h - PAD) / h) : 1 }, w, h, fallback });
       if (fallback) {
         const n = (nameRetries.get(k) || 0) + 1;
         nameRetries.set(k, n);

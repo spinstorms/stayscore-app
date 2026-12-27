@@ -45,6 +45,9 @@ export function useAppleCameraFix(width: number) {
       const lat = e.coordinates?.latitude;
       const lng = e.coordinates?.longitude;
       if (!s || lat == null || lng == null || !(width > 0) || Date.now() - s.at > 3000) return;
+      // a long flight can pause on its way: that report still has the old zoom, and read as an offset it sent the map
+      // hundreds of kilometres past Singapore (27 Dec 2026). Only a report at the zoom asked for is the landing.
+      if (e.zoom != null && Math.abs(e.zoom - s.zoom) > 0.25) return;
       sent.current = null;
       const lonDelta = e.longitudeDelta ?? (e.zoom != null ? 360 / Math.pow(2, e.zoom) : 0);
       if (!(lonDelta > 0) || lonDelta >= 360) return;

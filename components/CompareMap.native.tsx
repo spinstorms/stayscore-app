@@ -28,7 +28,7 @@ export default function CompareMap({ hotels, places, lines, fit, isDark, coverTo
   const safe = still ? NOTHING : measured;
   const safeKey = still ? '' : measuredKey;
 
-  const fitKey = `${hotels.map((h) => h.id).join(',')}|${fit.map((p) => `${p.lat.toFixed(4)},${p.lng.toFixed(4)}`).join(';')}|${size.w}x${size.h}|${coverTop}|${safeKey}`;
+  const fitKey = `${hotels.map((h) => h.id).join(',')}|${fit.map((p) => `${p.lat.toFixed(4)},${p.lng.toFixed(4)}`).join(';')}|${size.w}x${size.h}|${coverTop}|${safeKey}|${places.map((p) => `${p.id}${p.dot ? 'd' : ''}`).join(',')}`;
   const { camera, lift } = useMemo(() => {
     const b = boundsOf(fit);
     const padLat = Math.max(0.002, (b.maxLat - b.minLat) * 0.06);
@@ -48,6 +48,12 @@ export default function CompareMap({ hotels, places, lines, fit, isDark, coverTo
       const k = still ? 0.72 : 1;
       const set: { x: number; y: number; w: number; up: number }[] = [];
       const out: Record<string, number> = {};
+      // the place somebody picked: its name hangs under its point (not with every place on the map: clearing them all
+      // took the plates far off their hotels and the map zoomed out)
+      const spots = (places.length <= hotels.length ? places : []).filter((p) => !p.dot).map((p) => {
+        const y = my(p.lat) * world;
+        return { x: mx(p.lng) * world, w: p.name.length * 8.5 + 14, top: y, bottom: y + 32 };
+      });
       for (const h of [...hotels].sort((a, b) => a.lat - b.lat)) {
         const b1 = plateBoxFor({ id: h.id, brand: h.brand ?? null, name: h.name, pct: h.pct ?? null });
         const me = { x: mx(h.lng) * world, y: my(h.lat) * world, w: b1.w * k, up: b1.up * k };
@@ -56,6 +62,17 @@ export default function CompareMap({ hotels, places, lines, fit, isDark, coverTo
           const wide = Math.abs(o.x - me.x) < (o.w + me.w) / 2 + 8;
           // the plate's foot has to be above the other plate's top
           if (wide && me.y - l > o.y - o.up - 6 && me.y - l - me.up < o.y + 6) l = Math.ceil(me.y - (o.y - o.up - 6));
+        }
+        // a place right behind the plate ("Show on map" showed nothing, 27 Dec 2026): stand higher if that uncovers more
+        const hides = (at: number) => spots.filter((s) => Math.abs(s.x - me.x) < (s.w + me.w) / 2 + 2 && me.y - at > s.top + 2 && me.y - at - me.up < s.bottom - 2).length;
+        const clash = (at: number) => set.some((o) => Math.abs(o.x - me.x) < (o.w + me.w) / 2 + 8 && me.y - at > o.y - o.up - 6 && me.y - at - me.up < o.y + 6);
+        let best = hides(l);
+        const base = l;
+        for (const at of spots.map((s) => Math.ceil(me.y - s.top + 4)).filter((c) => c > base && c <= base + 110).sort((a, b) => a - b)) {
+          if (best && hides(at) < best && !clash(at)) {
+            best = hides(at);
+            l = at;
+          }
         }
         out[h.id] = l;
         set.push({ ...me, up: me.up + l });
@@ -71,7 +88,7 @@ export default function CompareMap({ hotels, places, lines, fit, isDark, coverTo
   const plates = useMemo<LogoPinItem[]>(
     () => [
       ...hotels.map((h) => ({ id: h.id, brand: h.brand ?? null, name: h.name, pct: h.pct ?? null, showName: !h.brand, compact: still, lift: lift[h.id] || undefined })),
-      ...(IOS ? [] : places.map((p) => ({ id: `pill:${p.id}:${p.name}`, name: '', pill: { text: p.name, bg: p.bg } }))),
+      ...places.flatMap((p): LogoPinItem[] => (p.dot ? [{ id: `dot:${p.icon}`, name: '', dot: { icon: p.icon ?? 'location', bg: p.bg } }] : IOS ? [] : [{ id: `pill:${p.id}:${p.name}`, name: '', pill: { text: p.name, bg: p.bg } }])),
     ],
     [hotels, places, still, lift],
   );
@@ -126,7 +143,11 @@ export default function CompareMap({ hotels, places, lines, fit, isDark, coverTo
           colorScheme={(isDark ? 'DARK' : 'LIGHT') as never}
           markers={[]}
           annotations={[
-            ...places.map((p) => ({ id: p.id, coordinates: at(p), text: p.name, backgroundColor: p.bg, textColor: '#FFFFFF', anchor: { x: 0.5, y: 0 } })),
+            ...places.flatMap((p): NonNullable<React.ComponentProps<typeof AppleMaps.View>['annotations']> => {
+              if (!p.dot) return [{ id: p.id, coordinates: at(p), text: p.name, backgroundColor: p.bg, textColor: '#FFFFFF', anchor: { x: 0.5, y: 0 } }];
+              const icon = icons[`dot:${p.icon}`];
+              return icon ? [{ id: `${p.id}:dot`, coordinates: at(p), text: '', icon: icon.ref, anchor: icon.anchor }] : [];
+            }),
             ...hotels.map((h) => {
               const icon = icons[h.id];
               return icon
@@ -146,8 +167,8 @@ export default function CompareMap({ hotels, places, lines, fit, isDark, coverTo
           colorScheme={isDark ? ('DARK' as never) : ('LIGHT' as never)}
           markers={[
             ...places.flatMap((p) => {
-              const icon = icons[`pill:${p.id}:${p.name}`];
-              return icon ? [{ id: p.id, coordinates: at(p), title: p.name, icon: icon.ref, anchor: { x: 0.5, y: 0 }, zIndex: 10 }] : [];
+              const icon = icons[p.dot ? `dot:${p.icon}` : `pill:${p.id}:${p.name}`];
+              return icon ? [{ id: p.id, coordinates: at(p), title: p.name, icon: icon.ref, anchor: p.dot ? icon.anchor : { x: 0.5, y: 0 }, zIndex: !p.dot && places.length <= hotels.length ? 40 : 10 }] : [];
             }),
             ...hotels.flatMap((h) => {
               const icon = icons[h.id];
