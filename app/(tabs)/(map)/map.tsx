@@ -187,7 +187,7 @@ export function WorldMapScreen() {
         setMeAway((prev) => {
           const next = km > 1.2 && km < 150 ? at : null;
           if (!next) return null;
-          return prev && distanceKm(prev, next) < 0.2 ? prev : next;
+          return prev && distanceKm(prev, next) < 0.4 ? prev : next;
         });
       })();
       return () => {
@@ -201,7 +201,7 @@ export function WorldMapScreen() {
   // where the folded "Around [hotel]" pill's top is (phones), and the screen's real safe area (MapKitSafeProbe)
   const [aroundPillH, setAroundPillH] = useState(50);
   const [mkSafe, setMkSafe] = useState<{ top: number; bottom: number } | null>(() => mapKitSafeArea());
-  const handleAroundPlaces = useCallback((stay: Hotel, list: NearPlace[]) => {
+  const handleAroundPlaces = useCallback((stay: Hotel, list: NearPlace[], kind: string) => {
     aroundListRef.current = list;
     const pts = mapPlacesFor(list);
     setAroundPlaces(pts);
@@ -229,14 +229,17 @@ export function WorldMapScreen() {
     // exact: Apple's own zoom and safe area, so the hotel sits in the middle of the gap between the panels (QA 12 Dec:
     // it was off to one side, out of sight). The first time, once more a moment later: the map may still be
     // settling, the panels still measuring, or the start-up "near you" fly still landing.
+    // One fit for a place and a kind of place: the list arrives in several goes over ~25 seconds, and each one moved the
+    // map again under your finger (27 Dec 2026).
+    const last = aroundFlownFor.current;
+    const samePlace = Boolean(last && distanceKm(last, stay) < 0.5);
+    if (last && samePlace && last.kind === kind && last.me === stay.id.startsWith('here:')) return;
+    aroundFlownFor.current = { lat: stay.lat, lng: stay.lng, kind, me: stay.id.startsWith('here:') };
     const fly = () => mapRef.current?.flyToBounds(box, { exact: true });
     setTimeout(fly, 80);
-    if (aroundFlownFor.current !== stay.id) {
-      aroundFlownFor.current = stay.id;
-      setTimeout(fly, 1200);
-    }
+    if (!samePlace) setTimeout(fly, 1200);
   }, []);
-  const aroundFlownFor = useRef<string | null>(null);
+  const aroundFlownFor = useRef<{ lat: number; lng: number; kind: string; me: boolean } | null>(null);
   const handleAroundPlacePress = useCallback((id: string) => {
     const p = aroundListRef.current.find((x) => x.id === id);
     if (p) directionsToPlace({ lat: p.lat, lng: p.lng, name: p.name, photo: p.photo, about: p.about });
@@ -495,8 +498,15 @@ export function WorldMapScreen() {
     return () => clearTimeout(timer);
   }, [activeTrip, visibleHotels, suppressAreaPrompt, setSelectedMapHotelId]);
 
+  // has the map been moved since it opened (by hand, or for something tapped)? Its first second of reports is it settling.
+  const camRef = useRef<{ at: number; lat: number; lng: number; zoom: number; moved: boolean }>({ at: 0, lat: 0, lng: 0, zoom: 0, moved: false });
   const handleCameraMove = useCallback(
     (cam: MapCameraState) => {
+      const c = camRef.current;
+      if (typeof cam.latitude === 'number' && typeof cam.longitude === 'number' && !c.moved) {
+        if (!c.at || Date.now() - c.at < 1200) camRef.current = { at: c.at || Date.now(), lat: cam.latitude, lng: cam.longitude, zoom: cam.zoom, moved: false };
+        else if (Math.abs(cam.zoom - c.zoom) > 0.4 || distanceKm({ lat: c.lat, lng: c.lng }, { lat: cam.latitude, lng: cam.longitude }) > 4) c.moved = true;
+      }
       setLastMapCamera(cam);
       setPendingAreaBounds(boundsOfCamera(cam));
       if (Date.now() > suppressAreaUntilRef.current && cam.zoom >= 3.2) {
@@ -611,7 +621,9 @@ export function WorldMapScreen() {
 
   // A scroll we start ourselves must not count as a swipe: iOS reports it as a momentum end too, and snapping to
   // that card used to pick (and fly to) a different hotel than the one you tapped (Oliver, 4 Dec: The Old Rectory).
-  const programmaticScrollAt = useRef(0);
+  // and only a finger on the row counts at all: a scroll of ours across many cards ends later than any timer allows for,
+  // so the map flew off to whichever card it stopped on, over and over (Oliver, 27 Dec 2026: "jumping all over the place")
+  const cardsDragged = useRef(false);
   // N39: the trip map shares the native inset, so send ours again whenever Explore comes back into view
   const mapInsetRef = useRef(0);
   // how much of the map's bottom the stays sheet covers (phones), so fly-tos land above it
@@ -681,7 +693,7 @@ export function WorldMapScreen() {
     (id: string) => {
       const idx = carouselHotels.findIndex((h) => h.id === id);
       if (idx >= 0 && carouselRef.current) {
-        programmaticScrollAt.current = Date.now();
+        cardsDragged.current = false;
         try {
           // from the carousel's left edge, as a swipe snaps (snapToAlignment start): centred, the card before it
           // peeked in on the left (final check 12 Dec, z-duo-01)
@@ -768,8 +780,10 @@ export function WorldMapScreen() {
   const [mountedAt] = useState(() => Date.now());
   const mountedAtRef = useRef(mountedAt);
   const selectLatestRef = useRef(handleSelectById);
+  const scrollLatestRef = useRef(scrollCarouselToHotel);
   React.useEffect(() => {
     selectLatestRef.current = handleSelectById;
+    scrollLatestRef.current = scrollCarouselToHotel;
   });
   // Opened from a hotel page ("Show on map"): fly straight to that hotel
   React.useEffect(() => {
@@ -858,29 +872,35 @@ export function WorldMapScreen() {
     void (async () => {
       const status = await getLocationStatus();
       if (status !== 'always' && status !== 'whenInUse') return;
-      // Start straight away from the last place StayOdds saw you (saved on the phone), so the map doesn't sit on
-      // a fixed hotel (it was Ta'aktana, Labuan Bajo) while the GPS warms up; then move only if the fresh fix
-      // finds a different nearest hotel (Oliver, 10 Dec 2026)
-      const go = (here: { lat: number; lng: number }, wait: number) => {
-        // staying somewhere (Around [hotel] is up): the map is about that hotel, so don't fly off or open the drawer
-        if (aroundRef.current) return null;
-        if (explicitAimRef.current) return null;
+      // The map has opened on the last place StayOdds saw you (or where you left it), so it stays still: only the dot, the
+      // cards and the best stay near you are filled in. It moves once at most, when the phone's fresh position is far
+      // from what the map opened on and you haven't moved the map yourself (Oliver, 27 Dec 2026: the location "is
+      // jumping all over the place"; it opened, flew to the same place closer in, then flew again for the fresh fix).
+      // staying somewhere (Around [hotel] is up): the map is about that hotel, so don't fly off or open the drawer
+      const busy = () => Boolean(aroundRef.current || explicitAimRef.current);
+      const fill = (here: { lat: number; lng: number }, wait: number) => {
         const best = findNearby(hotels, here, 1)[0];
-        if (!best) return null;
-        setShowUserLocation(true);
+        if (!best) return;
         setCarouselAnchor(here);
-        setViewportId('world');
-        suppressAreaPrompt();
-        mapRef.current?.flyToCoordinates?.(here.lat, here.lng, 10.5);
-        setTimeout(() => !aroundRef.current && handleSelectById(best.hotel.id, false, true), wait);
-        return best.hotel.id;
+        setTimeout(() => {
+          if (busy() || camRef.current.moved) return;
+          setSelectedMapHotelId(best.hotel.id);
+          scrollLatestRef.current(best.hotel.id);
+        }, wait);
       };
+      if (busy()) return;
+      setShowUserLocation(true);
+      const home = homeAreaNow();
       const saved = await getLastLocation();
-      const first = saved ? go(saved, 300) : null;
+      const openedOn = openCam ? null : home?.from === 'gps' ? saved : null;
+      if (openedOn) fill(openedOn, 300);
       const here = (await getCurrentLocation()) ?? null;
-      if (!here) return;
-      if (findNearby(hotels, here, 1)[0]?.hotel.id === first) return;
-      go(here, first ? 300 : 900);
+      if (!here || busy() || openCam || camRef.current.moved) return;
+      if (openedOn && distanceKm(openedOn, here) < 25) return;
+      setViewportId('world');
+      suppressAreaPrompt();
+      mapRef.current?.flyToCoordinates?.(here.lat, here.lng, 8.5);
+      fill(here, 900);
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hotels.length]);
@@ -971,7 +991,8 @@ export function WorldMapScreen() {
   const CAROUSEL_GAP = 10;
 
   const onCarouselSnap = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    if (Date.now() - programmaticScrollAt.current < 900) return;
+    if (!cardsDragged.current) return;
+    cardsDragged.current = false;
     const offset = e.nativeEvent.contentOffset.x;
     const idx = Math.max(
       0,
@@ -1293,6 +1314,9 @@ export function WorldMapScreen() {
         snapToInterval={carouselCardWidth + CAROUSEL_GAP}
         snapToAlignment="start"
         contentContainerStyle={{ gap: CAROUSEL_GAP, paddingRight: 16, alignItems: 'flex-start' }}
+        onScrollBeginDrag={() => {
+          cardsDragged.current = true;
+        }}
         onMomentumScrollEnd={onCarouselSnap}
         initialScrollIndex={Math.max(0, selectedHotel ? carouselHotels.findIndex((h) => h.id === selectedHotel.id) : 0)}
         getItemLayout={(_, index) => ({
@@ -1961,6 +1985,7 @@ export function WorldMapScreen() {
             onClose={() => {
               setAroundOpen(false);
               setAroundPlaces([]);
+              aroundFlownFor.current = null; // opened again: fit it again
             }}
             // phones: the list gives way so at least ~220 pt of map stays open above the sheet for the hotel's plate and
             // the place pins (QA 12 Dec, final: on the folded Duo the sheet took two thirds and hid them all); the

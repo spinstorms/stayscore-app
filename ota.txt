@@ -934,3 +934,4 @@ Hotel pages: the look at the entrance (Look Around, Street View) is now the firs
 2026-12-27T10:14:52Z trip planner in matching boxes with the weather, hotels near you, flights map fills the screen, more free flight sources, last plane data kept (Oliver)
 2026-12-27T10:24:05Z Simple Home and Simple view are now called Quick view (Oliver)
 2026-12-27T11:36:46Z Google's own Add to Google Wallet button, a better Wallet picture on older iPhones (Oliver)
+2026-12-27T11:44:19Z Map tab stays still: it opens on your area and no longer flies off by itself (Oliver)

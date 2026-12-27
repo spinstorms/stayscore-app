@@ -60,7 +60,7 @@ export function AroundHotelPanel({
   /** where you are, when you're out away from the hotel (over ~1 km): the panel opens on what's round you instead */
   here?: { lat: number; lng: number } | null;
   /** the places now listed (for the map's dots and to fit the camera), with the hotel */
-  onPlaces: (stay: Hotel, list: NearPlace[]) => void;
+  onPlaces: (stay: Hotel, list: NearPlace[], kind: string) => void;
   onClose: () => void;
   style?: StyleProp<ViewStyle>;
   /** phones: keep the list short so the map shows above it */
@@ -117,7 +117,7 @@ export function AroundHotelPanel({
   const listKey = list ? `${shownCat}:${list.map((p) => p.id).join(',')}` : '';
   useEffect(() => {
     // round you: the map fits you (not the hotel) and the places
-    if (list) onPlaces(me ? { ...stay, id: `here:${me.lat.toFixed(3)},${me.lng.toFixed(3)}`, lat: me.lat, lng: me.lng } : stay, list);
+    if (list) onPlaces(me ? { ...stay, id: `here:${me.lat.toFixed(3)},${me.lng.toFixed(3)}`, lat: me.lat, lng: me.lng } : stay, list, cat);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [listKey]);
 
