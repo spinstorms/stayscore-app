@@ -18,7 +18,7 @@ const paler = (hex: string) => (/^#[0-9a-f]{6}$/i.test(hex) ? `#${[1, 3, 5].map(
  * the actual globe), with the route in thin pale white and the part already flown in the status colour. You can drag,
  * zoom and spin it (Oliver 14 Dec: keep it interactive); the trip planner opens from its own chip.
  */
-export default function FlightCardMap({ from, to, width, height, progress, color, box, open, fly, north = 0, flyLift = 0, flyZoomMin = 0, codes, dark = true, bleed, plane }: { /** where the plane really is (lib/planePosition.ts), with its flight number */ plane?: (P & { name: string; trail?: [number, number][] }) | null; /** iOS, open card: how far the screen runs past this map on each side (x, y); the map is drawn that much larger, round the same middle, so a zoomed-in globe is never cut off where the moved map ends */ bleed?: { x: number; y: number }; from: P; to: P; width: number; height: number; progress: number | null; color: string; /** where on the map the route should sit (the full-screen map behind the Flights screen): x, y, w, h in points */ box?: { x: number; y: number; w: number; h: number }; /** false: the whole globe with the route on it (no card open) */ open?: boolean; /** bump to fly the camera along the route */ fly?: number; /** degrees to look further north when the whole globe shows (Apple tilts a short, wide map's globe south) */ north?: number; /** while flying, show each point this many points above the map's middle (the card covers the lower part) */ flyLift?: number; /** zoom in at least this far while flying */ flyZoomMin?: number; /** the two airports' codes, shown on the trip planner's navy tags */ codes?: [string, string]; /** Android: the map follows the app's light or dark */ dark?: boolean }) {
+export default function FlightCardMap({ from, to, width, height, progress, color, box, open, fly, north = 0, flyLift = 0, flyZoomMin = 0, codes, dark = true, bleed, plane, onNear }: { /** zoomed in by hand past the globe (iPhone and iPad): the map is flat now and needs the whole screen */ onNear?: (near: boolean) => void; /** where the plane really is (lib/planePosition.ts), with its flight number */ plane?: (P & { name: string; trail?: [number, number][] }) | null; /** iOS, open card: how far the screen runs past this map on each side (x, y); the map is drawn that much larger, round the same middle, so a zoomed-in globe is never cut off where the moved map ends */ bleed?: { x: number; y: number }; from: P; to: P; width: number; height: number; progress: number | null; color: string; /** where on the map the route should sit (the full-screen map behind the Flights screen): x, y, w, h in points */ box?: { x: number; y: number; w: number; h: number }; /** false: the whole globe with the route on it (no card open) */ open?: boolean; /** bump to fly the camera along the route */ fly?: number; /** degrees to look further north when the whole globe shows (Apple tilts a short, wide map's globe south) */ north?: number; /** while flying, show each point this many points above the map's middle (the card covers the lower part) */ flyLift?: number; /** zoom in at least this far while flying */ flyZoomMin?: number; /** the two airports' codes, shown on the trip planner's navy tags */ codes?: [string, string]; /** Android: the map follows the app's light or dark */ dark?: boolean }) {
   const isOpen = open !== false;
   const appleRef = useRef<any>(null);
   const googleRef = useRef<any>(null);
@@ -58,10 +58,13 @@ export default function FlightCardMap({ from, to, width, height, progress, color
     // (MapKit fits the region into the part no panel covers, which can be under two thirds of the height. Measured on the
     // Duo: 1.6 flips, 2 and closer do not, and the globe is drawn the same size)
     const halfSafe = Math.log2((360 * Math.max(1, width / Math.max(1, height * 0.62))) / 168);
+    // the whole globe beside the list on a wide screen: 92 degrees high came out 158 across on the open Duo, still under half
+    // the world. Closer in, Bangkok ended up under the buttons
+    const wholeGlobe = Math.log2(360 / 92);
     const zoom = Platform.OS === 'ios' ? Math.max(poleSafe, halfSafe, appleZoomFor(tileZoom, width, height, cLat)) : tileZoom;
     // no card open: the whole globe, turned to the route (Oliver 14 Dec: zoomed out until you open a flight)
     const gLat = Math.max(-75, Math.min(75, Math.max(-30, Math.min(30, cLat)) + north));
-    const globeCam = { coordinates: { latitude: gLat, longitude: cLng }, zoom: Platform.OS === 'ios' ? Math.max(halfSafe, Math.log2(360 / Math.min(359, 2 * (88 - Math.abs(gLat))))) : 0.6 };
+    const globeCam = { coordinates: { latitude: gLat, longitude: cLng }, zoom: Platform.OS === 'ios' ? Math.max(Math.min(halfSafe, wholeGlobe), Math.log2(360 / Math.min(359, 2 * (88 - Math.abs(gLat))))) : 0.6 };
     // following the line: closer in, but not so close the route runs off the screen (Oliver 14 Dec)
     const flyZoom = zoom + 0.8;
     if (!box) return { path, globeCam, flyZoom, cam: { coordinates: { latitude: cLat - (maxLat - minLat) * 0.05, longitude: cLng }, zoom } };
@@ -103,10 +106,14 @@ export default function FlightCardMap({ from, to, width, height, progress, color
   // a new route's map starts where the camera should be
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const firstCam = { current: useMemo(() => target, [key]) };
+  // our own moves are not a pinch: nothing is read from the map until it has settled after one
+  const quietTill = useRef(Date.now() + 3000);
   const move = (c: typeof cam) => {
+    quietTill.current = Date.now() + 2500;
     if (Platform.OS === 'ios') Promise.resolve(appleRef.current?.setCameraPosition?.(c)).catch(() => {});
     else Promise.resolve(googleRef.current?.setCameraPosition?.({ ...c, duration: 900 })).catch(() => {});
   };
+  useEffect(() => { onNear?.(false); }, [key, isOpen, onNear]);
   const flying = useRef<ReturnType<typeof setTimeout>[]>([]);
   useEffect(() => {
     flying.current.forEach(clearTimeout);
@@ -189,6 +196,9 @@ export default function FlightCardMap({ from, to, width, height, progress, color
           ref={appleRef}
           style={bleed && isOpen ? { position: 'absolute', left: -bleed.x, top: -bleed.y, width: width + 2 * bleed.x, height: height + 2 * bleed.y } : StyleSheet.absoluteFill}
           cameraPosition={firstCam.current}
+          onCameraMove={((e: { zoom?: number }) => {
+            if (typeof e?.zoom === 'number' && Date.now() > quietTill.current) onNear?.(!isOpen && e.zoom > globeCam.zoom + 1.2);
+          }) as never}
           colorScheme={'DARK' as never}
           // (without a markers list Apple's map drew no annotations at all: the airport tags never showed either)
           markers={[]}

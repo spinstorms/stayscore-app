@@ -117,6 +117,10 @@ export function NextUpBlock({
   const { plans } = useDayPlans(tripId);
 
   if (!pick) return null;
+  if (pick.kind === 'checkin') return null;
+  // more than a day off, the flight or first stay has its own box right under this, with the same facts and how long is left:
+  // never the same thing twice (Oliver, 27 Dec 2026, design B). On the day this is the live panel again.
+  if ((pick.kind === 'flight' && !!f?.leg.carrier && planned?.depart && planned.depart.getTime() - now > 24 * 3600000)) return null;
   if (pick.kind === 'after') return <>{recap}</>;
 
   const box = { backgroundColor: c.nextBg, borderRadius: 20, paddingHorizontal: compact ? 13 : 16, paddingVertical: compact ? 11 : 13 };
@@ -230,7 +234,7 @@ export function NextUpBlock({
     );
   }
 
-  const stop = pick.kind === 'today' || pick.kind === 'checkin' ? pick.stop : null;
+  const stop = pick.kind === 'today' ? pick.stop : null;
   if (!stop) return null;
   const h = stop.hotel;
   const photo = resolveHotelPhotoSource(baseHotelId(h.id), h.thumbnail);

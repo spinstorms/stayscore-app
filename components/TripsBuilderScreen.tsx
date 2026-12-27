@@ -100,7 +100,7 @@ import { SharePlayTripBar } from './SharePlayTripBar';
 import { buildRecap, TripRecapButton, TripRecapModal } from './TripRecap';
 import { tripCardColors } from './trips/tripCardColors';
 import { journeyWeatherStops, weatherInputs } from './trips/TripWeatherCard';
-import { TripFlightCard } from './trips/TripFlightCard';
+import { FlightBox } from './trips/FlightBox';
 import { tidyAllLegSlots } from '../lib/legSlots';
 import { TripWeatherTeaser } from './weather/TripWeatherScreen';
 import { Rise } from './Motion';
@@ -2174,13 +2174,13 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
       />
     ) : null;
 
-  /** a slim row for the transport before the first stop, between two stops or after the last */
+  const openWeather = () => { lightImpact(); openTripWeather(activeTrip?.name || t('Weather'), weatherStops); };
+  /** the transport before the first stop, between two stops or after the last */
   const renderLegRow = (key: string, slot: 'arrival' | 'departure' | 'pair', from: Hotel, to: Hotel | null) => {
     const leg = slot === 'arrival' ? activeMeta.arrivalLeg : slot === 'departure' ? activeMeta.departureLeg : to ? activeMeta.legsByPair[legPairKey(from.id, to.id)] : undefined;
     const onPress = slot === 'pair' && to ? () => openLegEditor(from, to) : () => openEndLegEditor(slot === 'departure' ? 'departure' : 'arrival');
     const isAir = leg?.mode === 'flight' || leg?.mode === 'seaplane';
     const modeObj = leg ? TRANSPORT_MODES.find((m) => m.key === leg.mode) : undefined;
-    const edge = slot === 'arrival' ? 'top' : slot === 'departure' ? 'bottom' : undefined;
     if (!leg) {
       const text =
         slot === 'arrival'
@@ -2189,7 +2189,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
           ? t('+ Going home · from {place}', { place: shortPlace(from.location) || from.location })
           : `${t('+ Add transport')} · ${shortPlace(from.location)} → ${shortPlace(to?.location)}`;
       return (
-        <LegRow key={key} icon={slot === 'departure' ? 'home-outline' : 'add-circle-outline'} text={text} empty c={cc} compact={compactCard} onPress={onPress} edge={edge} />
+        <LegRow key={key} icon={slot === 'departure' ? 'home-outline' : 'add-circle-outline'} text={text} empty c={cc} onPress={onPress} />
       );
     }
     // a journey of several flights shows all its airports and flight numbers (TOS → WAW → LHR · LO 492 + LO 1285)
@@ -2201,39 +2201,24 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     const legKey = `${key}:${leg.carrier || ''}`;
     const stayHotel = slot === 'arrival' ? from : slot === 'pair' ? to : null;
     const fromHotel = slot === 'arrival' ? null : from;
-    // flights with numbers: the same dark card as Your bags, one per flight, under the slot's name (Oliver 19 Dec in
-    // Warsaw: "we should have that as the design for showing all flights... in the trip area"). Each card opens the
-    // flight in Flights; the small buttons add a connection or change the flight.
+    // flights with numbers: one box each, the same as the stays (Oliver, 27 Dec 2026, design B). Each opens the flight in
+    // Flights; the buttons in the last one add a connection or change the journey
     if (isAir && chain.every((f) => f.carrier)) {
-      const head = [slot === 'arrival' ? t('Getting there') : slot === 'departure' ? t('Going home') : route, when].filter(Boolean).join(' · ');
-      // a narrow column (the folded Duo, a phone, the side panel) keeps the heading whole: round icon buttons (names
-      // still read out), and the heading may take a second line (it read "GETTING THE…" on the Duo, 19 Dec)
-      // also with large text (Oliver 19 Dec: the words crowded the heading on his phone): judged by width per text size
-      const iconOnly = (sidePanelW ?? winW) / Math.max(1, fontScale) < 430;
-      const small = (icon: string, label: string, onTap: () => void) => (
-        <Pressable
-          onPress={() => { lightImpact(); onTap(); }}
-          accessibilityRole="button"
-          accessibilityLabel={label}
-          hitSlop={8}
-          style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: iconOnly ? 7 : 10, paddingVertical: 5, borderRadius: 999, borderWidth: 1, borderColor: cc.line, opacity: pressed ? 0.6 : 1 })}
-        >
-          <Ionicons name={icon as never} size={iconOnly ? 16 : 14} color={cc.ink} />
-          {iconOnly ? null : <Text style={{ color: cc.ink, fontSize: 12.5, fontWeight: '800' }} maxFontSizeMultiplier={1.2}>{label}</Text>}
-        </Pressable>
-      );
       return (
         <SwipeToDelete key={key} label={t('Remove')} onDelete={() => swipeDeleteLeg(slot, from, to ?? undefined)}>
-          <View style={{ marginVertical: compactCard ? 6 : 8 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 }}>
-              <Text style={{ flex: 1, color: cc.sub, fontSize: 12, fontWeight: '900', letterSpacing: 1 }} numberOfLines={2} maxFontSizeMultiplier={1.2}>
-                {head.toUpperCase()}
-              </Text>
-              {small('add', t('Connection'), () => openFlightSheet(slot, from, to || from, chain[chain.length - 1]))}
-              {small('create-outline', t('Change'), onPress)}
-            </View>
+          <View style={{ gap: 10 }}>
             {chain.map((f, fi) => (
-              <TripFlightCard key={flightLegKey(f)} leg={f} c={cc} homeZone={homeZone} style={fi ? { marginTop: 8 } : undefined} />
+              <FlightBox
+                key={flightLegKey(f)}
+                leg={f}
+                c={cc}
+                homeZone={homeZone}
+                slotName={fi ? null : slot === 'arrival' ? t('Getting there') : slot === 'departure' ? t('Going home') : null}
+                landing={weatherStops.find((w) => w.key === `fly-${(f.toCode || '').toUpperCase()}@${f.date}`)}
+                onWeather={openWeather}
+                onConnection={fi === chain.length - 1 ? () => openFlightSheet(slot, from, to || from, chain[chain.length - 1]) : undefined}
+                onChange={fi === chain.length - 1 ? onPress : undefined}
+              />
             ))}
           </View>
         </SwipeToDelete>
@@ -2246,11 +2231,9 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
           code={chain.length > 1 ? chain.map((x) => x.carrier).filter(Boolean).join(' + ') || modeObj?.label : leg.carrier || modeObj?.label}
           text={text || t('Tap to add the time')}
           c={cc}
-          compact={compactCard}
           // a flight with a number opens in Flights (live status, gate, Wallet); editing is in its opened row
           // (Oliver 14 Dec: flights stay in the planner but open Flights; cities in Flights open the planner)
           onPress={leg.mode === 'flight' && leg.carrier ? () => router.push({ pathname: '/flights', params: { carrier: leg.carrier || '', date: leg.date || '' } } as never) : onPress}
-          edge={edge}
           expanded={openLeg === legKey}
           onToggle={isAir ? () => setOpenLeg((o) => (o === legKey ? null : legKey)) : undefined}
         >
@@ -2333,6 +2316,8 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
           when={`${stayRange(item.checkIn, item.checkOut)} · ${nightsLabel(nights)}`}
           checkIn={item.checkIn}
           checkOut={item.checkOut}
+          price={item.isLive && item.liveRate ? `${fmtLocal(item.liveRate.total)} ${t('live')}` : fetchingLive && h.nuiteeHotelId ? t('Checking live price') : stopCost != null ? `${t('Est.')} ${fmtMoney(stopCost)}` : null}
+          onWeather={openWeather}
           odds={odds}
           c={cc}
           compact={compactCard}
@@ -2436,6 +2421,9 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   const renderCardBody = () => {
     if (!activeTrip) return null;
     const first = schedule[0];
+    const firstLeg = first ? renderLegRow('arrive', 'arrival', first.hotel, null) : null;
+    const boxed = new Set(allTripLegs(activeMeta).filter((l) => l.mode === 'flight' || l.mode === 'seaplane').filter((l) => l.carrier).map((l) => `fly-${(l.toCode || '').toUpperCase()}@${l.date}`));
+    const looseWeather = weatherStops.filter((w) => w.flight && !boxed.has(w.key));
     return (
       <>
         <View
@@ -2460,12 +2448,11 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
               recap={<TripRecapButton trip={activeTrip} meta={activeMeta} schedule={schedule} part="card" />}
             />
           </View>
-          <View style={{ height: 10 }} />
           {first ? (
-            <>
-              {renderLegRow('arrive', 'arrival', first.hotel, null)}
+            <View style={{ gap: 10, marginTop: 10 }}>
+              {firstLeg}
               {renderStop(first, 0)}
-            </>
+            </View>
           ) : (
             <View style={[styles.emptyStops, { backgroundColor: cc.rowBg, borderColor: cc.line }]}>
               <Text style={[styles.emptyStopsTitle, { color: cc.ink }]}>{t('No hotels added yet')}</Text>
@@ -2474,14 +2461,14 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
           )}
         </View>
         {schedule.slice(1).map((item, i) => (
-          <View key={item.hotel.id}>
+          <View key={item.hotel.id} style={{ gap: 10, marginTop: 10 }}>
             {renderLegRow(`leg${i}`, 'pair', schedule[i].hotel, item.hotel)}
             {renderStop(item, i + 1)}
           </View>
         ))}
-        {first ? renderLegRow('depart', 'departure', schedule[schedule.length - 1].hotel, null) : null}
-        {/* the whole trip's weather: forecast when close, else the usual for the dates (Oliver 14 Dec) */}
-        {first ? <TripWeatherTeaser title={activeTrip?.name || t('Weather')} stops={weatherStops} /> : null}
+        {first ? <View style={{ marginTop: 10 }}>{renderLegRow('depart', 'departure', schedule[schedule.length - 1].hotel, null)}</View> : null}
+        {/* each stay's weather is in its own box, and a flight's in the flight's; only what has no box is left for here */}
+        {first && looseWeather.length ? <TripWeatherTeaser title={activeTrip?.name || t('Weather')} stops={looseWeather} /> : null}
         {first && activeTrip ? <TripBagsCard tripId={activeTrip.id} flights={nextUpFlights} c={cc} compact={compactCard} flightsShownAbove /> : null}
         {renderTripSettings()}
         <View style={{ marginTop: 12 }}>

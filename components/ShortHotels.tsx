@@ -4,11 +4,13 @@
  * month, popular places, and everything else behind one "See more" button on the same page.
  * Oliver, 27 Dec 2026: "I really like this new one. Yeah, switch on the shorter hotels page."
  */
-import React, { useEffect, useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, AppState, StyleSheet, View } from 'react-native';
+import { router } from 'expo-router';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
+import { findNearby, formatDistance, getCurrentLocation, getLastLocation, getLocationStatus, nearbySupported, requestLocation, type LatLng, type LocationStatus } from '../lib/nearby';
 import { monthLong, num1 } from '../lib/priceYear';
 import { REGIONAL_PHOTO_ASSETS } from '../lib/regionalPhotoAssets';
 import { loadSiteInsights, type YearInsightsData } from '../lib/siteInsights';
@@ -17,6 +19,7 @@ import { showTemp, useTempUnit } from '../lib/temperature';
 import { useThemeColors } from '../lib/theme';
 import { Text } from '../lib/TText';
 import type { Hotel } from '../lib/types';
+import { BrandPlate } from './BrandPlate';
 import { PressableBounce } from './Motion';
 import { Image } from './SafeImage';
 import { SotdPhotoTile } from './ScoreOfTheDay';
@@ -26,7 +29,9 @@ type Photo = React.ComponentProps<typeof Image>['source'];
 const GAP = 12;
 const POPULAR: [string, string][] = [['Maldives', 'maldives'], ['Thailand', 'thailand'], ['Italy', 'italy'], ['Japan', 'japan'], ['Greece', 'greece'], ['Indonesia', 'indonesia']];
 
-function Place({ w, h, name, line, badge, good, photo, onPress }: { w: number; h: number; name: string; line?: string; badge?: string; good?: boolean; photo: Photo; onPress: () => void }) {
+function Place({ w, h, name, line, badge, good, photo, logo, small, onPress }: { w: number; h: number; name: string; line?: string; badge?: string; good?: boolean; photo: Photo; /** the hotel's brand, at the top right */ logo?: React.ReactNode; /** three across a phone: smaller words */ small?: boolean; onPress: () => void }) {
+  // three across a phone: a long word (Ratchaprasong) gets a smaller size, so a name is never cut in the middle of it
+  const word = Math.max(11, Math.min(15, Math.floor((w - 20) / (Math.max(...name.split(' ').map((x) => x.length)) * 0.62))));
   return (
     <PressableBounce
       scaleTo={0.97}
@@ -46,11 +51,92 @@ function Place({ w, h, name, line, badge, good, photo, onPress }: { w: number; h
           <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '800' }} maxFontSizeMultiplier={1.2}>{badge}</Text>
         </View>
       ) : null}
-      <View style={{ padding: 13, gap: 1 }}>
-        <Text style={{ color: '#FFFFFF', fontSize: 20, lineHeight: 24, fontWeight: '900' }} numberOfLines={2} maxFontSizeMultiplier={1.3}>{name}</Text>
-        {line ? <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '700' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.3}>{line}</Text> : null}
+      {logo ? <View style={small ? { position: 'absolute', top: 42, left: 9 } : { position: 'absolute', top: 11, right: 10 }}>{logo}</View> : null}
+      <View style={{ padding: small ? 10 : 13, gap: 1 }}>
+        <Text style={{ color: '#FFFFFF', fontSize: small ? word : 20, lineHeight: small ? word + 3 : 24, fontWeight: '900' }} numberOfLines={small ? 3 : 2} maxFontSizeMultiplier={1.3}>{name}</Text>
+        {line ? <Text style={{ color: '#FFFFFF', fontSize: small ? 14 : 15, fontWeight: '700' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.3}>{line}</Text> : null}
       </View>
     </PressableBounce>
+  );
+}
+
+/**
+ * The best scored hotels around you, one line of them: three on a folded phone, more when there is room (Oliver, 27 Dec 2026:
+ * "add the location based hotels nearby... just like a line of 3 on the folded screen"). Until the phone's location is on, one
+ * button asks for it; where it was refused there is nothing, never a nagging box.
+ */
+function NearYou({ hotels, w, h2, onOpen }: { hotels: Hotel[]; w: number; h2: object; onOpen: (h: Hotel) => void }) {
+  const { colors } = useThemeColors();
+  const [status, setStatus] = useState<LocationStatus | null>(null);
+  const [here, setHere] = useState<LatLng | null>(null);
+  const [busy, setBusy] = useState(false);
+  const locate = useCallback(async () => {
+    const s = await getLocationStatus();
+    setStatus(s);
+    if (s !== 'always' && s !== 'whenInUse') return;
+    const last = await getLastLocation();
+    if (last) setHere((x) => x ?? last);
+    const now = await getCurrentLocation();
+    if (now) setHere(now);
+  }, []);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void locate();
+    const sub = AppState.addEventListener('change', (s) => { if (s === 'active') void locate(); });
+    return () => sub.remove();
+  }, [locate]);
+  const n = w >= 1000 ? 6 : w >= 760 ? 5 : w >= 560 ? 4 : 3;
+  const near = useMemo(() => (here && hotels.length ? findNearby(hotels, here, n) : []), [hotels, here, n]);
+  const allow = async () => {
+    lightImpact();
+    setBusy(true);
+    await requestLocation();
+    await locate();
+    setBusy(false);
+  };
+  if (!nearbySupported() || status === null) return null;
+  if (!near.length) {
+    if (status !== 'notDetermined') return null;
+    return (
+      <PressableBounce scaleTo={0.97} onPress={allow} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, borderRadius: 22, paddingHorizontal: 16, paddingVertical: 10, backgroundColor: colors.bgWhite }}>
+        <Ionicons name="navigate" size={22} color="#E8501A" />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={{ fontSize: 18, fontWeight: '800', color: colors.inkPrimary }}>{t('Near you')}</Text>
+          <Text style={{ fontSize: 15, lineHeight: 20, fontWeight: '600', color: colors.inkSecondary }}>{t('Turn on location to see the best odds near you')}</Text>
+        </View>
+        {busy ? <ActivityIndicator color="#E8501A" /> : <Ionicons name="chevron-forward" size={18} color={colors.inkSecondary} />}
+      </PressableBounce>
+    );
+  }
+  const size = Math.floor((w - GAP * (near.length - 1)) / near.length);
+  const small = size < 170;
+  return (
+    <View style={{ gap: 10 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+        <Text style={[h2, { flexShrink: 1 }]}>{t('Near you')}</Text>
+        <PressableBounce scaleTo={0.94} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('See the hotels near me on the map')} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 32 }} onPress={() => { lightImpact(); router.navigate({ pathname: '/map', params: { near: '1', t: String(Date.now()) } } as never); }}>
+          <Ionicons name="map-outline" size={17} color="#E8501A" />
+          <Text style={{ fontSize: 16, fontWeight: '800', color: colors.inkPrimary }}>{t('Map')}</Text>
+        </PressableBounce>
+      </View>
+      <View style={{ flexDirection: 'row', gap: GAP }}>
+        {near.map((x) => (
+          <Place
+            key={x.hotel.id}
+            w={size}
+            h={small ? 190 : 220}
+            small={small}
+            name={x.hotel.name}
+            line={formatDistance(x.distanceKm)}
+            badge={`${Math.round(x.score)}%`}
+            good
+            photo={resolveHotelPhotoSource(x.hotel.id, x.hotel.thumbnail)}
+            logo={<BrandPlate brand={x.hotel.brand} hotelId={x.hotel.id} height={small ? 11 : 15} maxWidth={small ? size - 40 : size * 0.42} />}
+            onPress={() => onOpen(x.hotel)}
+          />
+        ))}
+      </View>
+    </View>
   );
 }
 
@@ -83,6 +169,7 @@ export function ShortHotels({ hotels, onOpen, onPlace, onMore }: { hotels: Hotel
           <View style={{ flexDirection: 'row', marginTop: 10 }}>
             <SotdPhotoTile hotels={hotels} onOpenHotel={onOpen} height={wide ? 340 : 240} />
           </View>
+          <NearYou hotels={hotels} w={w} h2={h2} onOpen={onOpen} />
           {good.length ? (
             <View style={{ gap: 10 }}>
               <Text style={h2}>{t('Good to go in {0}', { 0: monthLong(month) })}</Text>

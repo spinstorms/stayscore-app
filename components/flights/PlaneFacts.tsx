@@ -32,11 +32,11 @@ export default function PlaneFacts({ pos, p, width, now }: { pos: PlaneNow; p: P
   const wind = said.windFrom != null && said.windKmh != null && said.track != null ? windOnNose(said.windFrom, said.windKmh, said.track) : null;
   const type = aircraftName(said.name && !/^[A-Z0-9]{3,4}$/.test(said.type || '') ? said.name : said.type);
   const tiles = ([
-    pos.altM ? { icon: 'cloud-outline', k: t('Height'), v: high(pos.altM), s: moving ? t(up > 0 ? 'Climbing {n} a minute' : 'Coming down {n} a minute', { n: rate }) + (aim ? `, ${t('to {h}', { h: aim })}` : '') : t('Flying level') } : null,
+    pos.altM ? { icon: 'cloud-outline', k: t('Height'), v: high(pos.altM), s: moving ? t(up > 0 ? 'Climbing {n} a minute' : 'Coming down {n} a minute', { n: rate }) + (aim ? `, ${t('to {h}', { h: aim })}` : '') : said.climbM == null ? null : t('Flying level') } : null,
     pos.kmh ? { icon: 'speedometer-outline', k: t('Speed'), v: fast(pos.kmh), s: said.airKmh ? t('{s} through the air', { s: fast(said.airKmh) }) : null } : null,
-    wind ? { icon: 'flag-outline', k: t('Wind'), v: fast(said.windKmh as number), s: Math.abs(wind) < 15 ? t('From the side') : t(wind > 0 ? 'Slowing it down by {s}' : 'Pushing it along by {s}', { s: fast(Math.abs(wind)) }) } : null,
+    wind != null ? { icon: 'flag-outline', k: t('Wind'), v: fast(said.windKmh as number), s: Math.abs(wind) < 15 ? t('From the side') : t(wind > 0 ? 'Slowing it down by {s}' : 'Pushing it along by {s}', { s: fast(Math.abs(wind)) }) } : null,
     said.outC != null ? { icon: 'thermometer-outline', k: t('Air outside'), v: ltr(showTemp(said.outC)), s: ltr(usesFahrenheit() ? `${said.outC}°C` : `${Math.round((said.outC * 9) / 5 + 32)}°F`) } : null,
-    said.track != null ? { icon: 'compass-outline', k: t('Flying towards'), v: t(compassWords(said.track)), s: `${said.track}°` } : null,
+    said.track != null ? { icon: 'compass-outline', k: t('Flying towards'), v: t(compassWords(said.track)), s: said.turn ? t(said.turn === 'left' ? 'Turning left' : 'Turning right') : `${said.track}°` } : null,
     said.reg ? { icon: 'airplane-outline', k: t('This plane'), v: said.reg, s: [type, said.built ? t('built {y}', { y: said.built }) : null].filter(Boolean).join(', ') } : null,
   ] as ({ icon: string; k: string; v: string; s: string | null } | null)[]).filter((x) => !!x);
   const cols = width >= 400 ? 3 : 2;
@@ -46,6 +46,7 @@ export default function PlaneFacts({ pos, p, width, now }: { pos: PlaneNow; p: P
   const ago = Math.max(0, Math.round((now - pos.at) / 60000));
   const rows = Array.from({ length: Math.ceil(tiles.length / cols) }, (_, i) => tiles.slice(i * cols, i * cols + cols));
   const foot = [said.callsign ? `${t('Call sign')} ${said.callsign}` : null, said.callsign && said.squawk ? t('Radar code {n}', { n: said.squawk }) : null, said.mach ? `Mach ${said.mach.toFixed(2)}` : null].filter(Boolean).join(' · ');
+  const source = said.source || 'adsb.lol';
   const line = { borderTopWidth: 1, borderTopColor: p.LINE } as const;
   const pad = { paddingHorizontal: 13, paddingVertical: 9 } as const;
   const small = { fontSize: 14, lineHeight: 18, color: p.SUB } as const;
@@ -98,7 +99,7 @@ export default function PlaneFacts({ pos, p, width, now }: { pos: PlaneNow; p: P
         ) : null}
       </View>
       <Text style={[small, { marginTop: 9 }]}>
-        {ago < 1 ? t('Sent by the plane just now, heard by adsb.lol.') : t(ago === 1 ? 'Sent by the plane 1 minute ago, heard by adsb.lol.' : 'Sent by the plane {n} minutes ago, heard by adsb.lol.', { n: ago })}{' '}
+        {ago < 1 ? t('Sent by the plane just now, heard by {source}.', { source }) : t(ago === 1 ? 'Sent by the plane 1 minute ago, heard by {source}.' : 'Sent by the plane {n} minutes ago, heard by {source}.', { n: ago, source })}{' '}
         {t('On the map, the solid colour is the way it really flew, the paler part is where nobody could hear it, and white is the likely way ahead.')}
       </Text>
     </View>

@@ -138,19 +138,17 @@ export function TripBagsCard({
   const pad = compact ? 14 : 16;
 
   return (
-    <View style={{ backgroundColor: c.rowBg, borderRadius: 22, borderWidth: 1, borderColor: c.line, padding: pad, marginTop: 12 }}>
+    <View style={{ backgroundColor: c.rowBg, borderRadius: 22, borderWidth: 1, borderColor: c.line, padding: pad, marginTop: 10 }}>
       {/* header */}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: ORANGE, alignItems: 'center', justifyContent: 'center' }}>
           <Ionicons name="briefcase" size={22} color="#FFFFFF" />
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={{ color: c.deep, fontSize: 11, fontWeight: '900', letterSpacing: 1.4 }} numberOfLines={1}>
-            {t('Your bags').toUpperCase()}
+          <Text style={{ color: c.ink, fontSize: 20, lineHeight: 24, fontWeight: '900', letterSpacing: -0.2 }} numberOfLines={2}>
+            {t('Your bags')}
           </Text>
-          <Text style={{ color: c.ink, fontSize: compact ? 19 : 21, fontWeight: '900', letterSpacing: -0.3, marginTop: 1 }} numberOfLines={2}>
-            {bags.length === 0 ? t('Keep track of your bags') : bags.length === 1 ? t('1 bag') : t('{n} bags', { n: bags.length })}
-          </Text>
+          {bags.length ? <Text style={{ color: c.sub, fontSize: 15, lineHeight: 20, fontWeight: '600' }}>{bags.length === 1 ? t('1 bag') : t('{n} bags', { n: bags.length })}</Text> : null}
         </View>
         <PressableBounce scaleTo={0.94}
           onPress={() => {

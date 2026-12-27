@@ -103,7 +103,7 @@ export function PaidVsLive({
   if (editing) {
     return (
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6 }}>
-        <Text style={{ color: colors.sub, fontSize: 12.5, fontWeight: '800' }}>What I paid {symbol.trim()}</Text>
+        <Text style={{ color: colors.sub, fontSize: 15, fontWeight: '800' }}>What I paid {symbol.trim()}</Text>
         <TextInput
           value={text}
           onChangeText={(t) => setText(t.replace(/[^0-9.]/g, ''))}
@@ -111,7 +111,7 @@ export function PaidVsLive({
           placeholder="Total for the stay"
           placeholderTextColor={colors.sub}
           autoFocus
-          style={{ flex: 1, minWidth: 90, color: colors.ink, fontSize: 14, fontWeight: '800', borderBottomWidth: 1, borderColor: colors.line, paddingVertical: 2 }}
+          style={{ flex: 1, minWidth: 90, color: colors.ink, fontSize: 15, fontWeight: '800', borderBottomWidth: 1, borderColor: colors.line, paddingVertical: 2 }}
           onSubmitEditing={() => {
             const n = Number(text);
             void save(k, Number.isFinite(n) && n > 0 ? Math.round(n) : null, watch);
@@ -145,7 +145,7 @@ export function PaidVsLive({
     return (
       <Pressable onPress={open} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 6, alignSelf: 'flex-start' }}>
         <Ionicons name="pricetag-outline" size={12} color={colors.deep} />
-        <Text style={{ color: colors.deep, fontSize: 12.5, fontWeight: '800' }}>+ What I paid</Text>
+        <Text style={{ color: colors.deep, fontSize: 15, fontWeight: '800' }}>+ What I paid</Text>
       </Pressable>
     );
   }
@@ -168,7 +168,7 @@ export function PaidVsLive({
       style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 6, alignSelf: 'flex-start', backgroundColor: cheaper ? '#FDE7DC' : colors.okBg, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3 }}
     >
       <Ionicons name={cheaper ? 'trending-down' : 'checkmark-circle'} size={13} color={cheaper ? '#C2410C' : colors.okText} />
-      <Text style={{ color: cheaper ? '#C2410C' : colors.okText, fontSize: 12.5, fontWeight: '900' }} numberOfLines={1}>
+      <Text style={{ color: cheaper ? '#C2410C' : colors.okText, fontSize: 15, fontWeight: '900' }} numberOfLines={1}>
         {line}
       </Text>
     </Pressable>

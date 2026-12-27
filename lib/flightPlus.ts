@@ -128,6 +128,9 @@ export async function refreshFlightPlus(force = false): Promise<PlusState> {
   return checking;
 }
 
+/** Is live tracking being sold? Free for everybody while this is false */
+export const onSale = async (): Promise<boolean> => !!native && (await refreshFlightPlus()).on;
+
 /** May this flight have live times? Counts it as one of the free ones when there are some. `key` is "BA117|2026-12-27". */
 export async function liveFlightAllowed(key: string): Promise<boolean> {
   if (!native) return true;

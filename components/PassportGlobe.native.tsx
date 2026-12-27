@@ -153,21 +153,27 @@ export default function PassportGlobe({ flights, dark, height, edge, covered = 0
   // tap a flag and the globe flies in to that country, tap it again and it flies back out (Oliver, 27 Dec 2026)
   const map = useRef<{ setCameraPosition: (c: object) => Promise<void> } | null>(null);
   const near = useRef<string | null>(null);
+  const filled = useRef(false);
+  const born = useRef(Date.now());
+  const tell = (on: boolean) => { filled.current = on; onNear?.(on); };
   // another year, another globe (by its value: the list is a new one on every draw)
   const camKey = JSON.stringify(cam);
-  useEffect(() => { near.current = null; onNear?.(false); }, [camKey, onNear]);
+  // the map takes a new object as an order to go back there, so it keeps the same one until the place really changes
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const home = useMemo(() => cam, [camKey]);
+  useEffect(() => { near.current = null; filled.current = false; onNear?.(false); }, [camKey, onNear]);
   const flyTo = (id?: string) => {
     if (!id?.startsWith('pp:fl:')) return;
     const iso = id.slice(6);
     selectionTick();
     if (near.current === iso) {
       near.current = null;
-      onNear?.(false);
+      tell(false);
       map.current?.setCameraPosition({ ...cam, duration: 900 }).catch(() => undefined);
       return;
     }
     near.current = iso;
-    onNear?.(true);
+    tell(true);
     const mine = airports.filter(([code]) => airportCountry(code) === iso).map(([, p]) => p);
     const span = Math.max(4, 0.65 * countryWindow(decodeRings({ [iso]: COUNTRY_SHAPES[iso] ?? '' }).filter((r) => r.pts.length > 4), iso, mine).s * 360);
     const lat = mine.reduce((n, p) => n + p.lat, 0) / mine.length, lng = mine.reduce((n, p) => n + p.lng, 0) / mine.length;
@@ -187,15 +193,22 @@ export default function PassportGlobe({ flights, dark, height, edge, covered = 0
     );
   }
   return (
-    <View style={style} onLayout={(e) => setLandscape(e.nativeEvent.layout.width > e.nativeEvent.layout.height)}>
+    <View style={style} onLayout={(e) => {
+      // filling the screen while flown in is not a new shape to start again from: that sent it back to the whole globe
+      if (!filled.current) setLandscape(e.nativeEvent.layout.width > e.nativeEvent.layout.height);
+    }}>
       {tagFactory}
       {Platform.OS === 'ios' && landscape === null ? null : Platform.OS === 'ios' ? (
         <ApplePinMap
           ref={map as never}
           onAnnotationClick={(a) => flyTo(a.id)}
+          // pinched in by hand the map is flat too, and needs the whole screen just the same
+          onCameraMove={((e: { zoom?: number }) => {
+            if (!near.current && Date.now() > born.current + 3000 && typeof e?.zoom === 'number' && filled.current !== e.zoom > cam.zoom + 1.2) tell(!filled.current);
+          }) as never}
           key={`${cam.zoom}|${lines.map((l) => l.id).join("|")}`}
           style={StyleSheet.absoluteFill}
-          cameraPosition={cam}
+          cameraPosition={home}
           colorScheme={'DARK' as never}
           markers={[]}
           // Apple's map takes pictures as annotations (markers draw its own red pin)
@@ -218,7 +231,7 @@ export default function PassportGlobe({ flights, dark, height, edge, covered = 0
           // drags its camera along, and opening a fold left the map over the Antarctic (25 Dec)
           key={`${winW}|${cam.zoom}|${lines.map((l) => l.id).join("|")}`}
           style={StyleSheet.absoluteFill}
-          cameraPosition={cam}
+          cameraPosition={home}
           // the trip planner's map on Android: Google's ordinary map in the app's light or dark (Oliver 14 Dec)
           colorScheme={(dark ? 'DARK' : 'LIGHT') as never}
           properties={{ mapType: 'HYBRID' } as never}

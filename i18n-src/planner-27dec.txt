@@ -1,0 +1,6 @@
+Leaves
+Sale|Parte|Départ|Abflug|Partenza|المغادرة|出発|Berangkat|حرکت|起飞|출발
+Belt
+Cinta|Esteira|Tapis|Band|Nastro|السير|受取所|Ban bagasi|نقاله|转盘|수하물 벨트
+Not yet
+Aún no|Ainda não|Pas encore|Noch offen|Non ancora|ليس بعد|未定|Belum ada|هنوز نه|待定|미정

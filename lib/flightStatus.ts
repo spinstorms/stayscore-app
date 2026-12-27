@@ -5,6 +5,7 @@ import { isDemoFlight } from './demoTrip';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { normaliseFlightNumber } from './flightLookup';
 import { BRAND } from './brand';
+import { t } from './i18n';
 import type { LegTimes } from './homeTime';
 
 /**
@@ -22,10 +23,23 @@ export interface LiveFlight {
   flightStatus: string | null;
   fetchedAt: string;
   /** actual = left the gate; runway = took off (from 18 Dec; a runway closure kept BA612 taxiing 25 min after pushback) */
-  depart: { terminal: string | null; gate: string | null; delay: number | null; scheduled: string | null; estimated: string | null; actual: string | null; runway?: string | null };
+  depart: { terminal: string | null; gate: string | null; delay: number | null; scheduled: string | null; estimated: string | null; actual: string | null; runway?: string | null; /** check-in desks, from the airport itself */ desks?: string };
   arrive: { terminal: string | null; gate: string | null; baggage: string | null; delay: number | null; scheduled: string | null; estimated: string | null; /** 'plane': worked out from where the plane really is */ by?: string };
   /** the type actually flying, "A388" */
   aircraft?: string | null;
+  /** airports whose own boards the gate, belt and times come from (Avinor asks for a link) */
+  airports?: { by: string; url: string }[];
+  /** the FAA's word on delays at an American airport at either end: the whole airport, never this one flight */
+  holds?: { code: string; kind: 'stop' | 'wait' | 'leave' | 'land' | 'closed'; min?: number; max?: number; why: string }[];
+}
+
+/** a delay at a whole airport, in one plain line */
+export function holdLine(h: NonNullable<LiveFlight['holds']>[number]): string | null {
+  const n = h.min && h.max && h.kind !== 'wait' ? `${h.min}-${h.max}` : h.min ?? h.max, v = { airport: h.code, n: n ?? '' };
+  if (h.kind === 'closed') return t('{airport} is closed for now', v);
+  if (h.kind === 'stop') return t('Flights to {airport} are being held on the ground', v);
+  if (n == null) return null;
+  return t(h.kind === 'wait' ? 'Flights to {airport} are leaving about {n} min late' : h.kind === 'leave' ? 'Flights leaving {airport} are waiting {n} min' : 'Flights landing at {airport} are waiting {n} min', v);
 }
 
 type Entry = { at: number; window: 'A' | 'B' | 'C' | 'G' | 'H' | 'D' | 'M' | 'E'; data: LiveFlight | null };
@@ -238,7 +252,8 @@ async function fetchLiveFlightRaw(carrier: string | undefined, date: string | un
   const gRetry = (window === 'G' && hit?.window === 'G' && Date.now() - hit.at >= 10 * MIN)
     // past the timetable departure and not taken off yet: ask every 10 min so a delay shows
     || ((window === 'H' || window === 'D') && !!hit && !hit.data?.depart?.runway && hit.data?.flightStatus !== 'active' && Date.now() - hit.at >= 10 * MIN)
-    || (flying && !!hit && Date.now() - hit.at >= 10 * MIN);
+    // an airport's own board is free and changes all day, so it is read again too (27 Dec 2026)
+    || ((flying || !!hit?.data?.airports?.length) && !!hit && Date.now() - hit.at >= 10 * MIN);
   if (hit && !again && !gRetry && order[hit.window] >= order[window]) return hit.data;
   if (!again && key in inflight) return inflight[key];
   inflight[key] = (async () => {

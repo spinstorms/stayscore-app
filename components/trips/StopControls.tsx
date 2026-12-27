@@ -55,11 +55,11 @@ export function StopControls({
           accessibilityRole="button"
           style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: priceLive ? c.okBg : 'transparent', borderRadius: 999, paddingHorizontal: priceLive ? 9 : 0, paddingVertical: 3, flexShrink: 1 }}
         >
-          <Text style={{ color: priceLive ? c.okText : c.deep, fontSize: 12.5, fontWeight: '800', flexShrink: 1 }}>{price}</Text>
+          <Text style={{ color: priceLive ? c.okText : c.deep, fontSize: 15, fontWeight: '800', flexShrink: 1 }}>{price}</Text>
           <Ionicons name="create-outline" size={12} color={priceLive ? c.okText : c.deep} />
         </Pressable>
         <View style={{ backgroundColor: season.tone === 'ok' ? c.okBg : season.tone === 'warn' ? c.warnBg : 'transparent', borderRadius: 999, paddingHorizontal: season.tone === 'plain' ? 0 : 8, paddingVertical: 2 }}>
-          <Text style={{ color: season.tone === 'ok' ? c.okText : season.tone === 'warn' ? c.warnText : c.sub, fontSize: 11.5, fontWeight: '800' }}>{season.text}</Text>
+          <Text style={{ color: season.tone === 'ok' ? c.okText : season.tone === 'warn' ? c.warnText : c.sub, fontSize: 15, fontWeight: '800' }}>{season.text}</Text>
         </View>
       </View>
       {paid}

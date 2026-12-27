@@ -1,0 +1,132 @@
+import { Ionicons } from '../../lib/SystemIcon';
+import { router } from 'expo-router';
+import React from 'react';
+import { Image, Pressable, View } from 'react-native';
+import { airlineCode } from '../../lib/aircraft';
+import { AIRLINE_LOGO_ASSETS } from '../../lib/airlineLogoAssets';
+import { calendarDaysUntil, flightCountdown, flightInHours } from '../../lib/countdown';
+import { flightStatusColor } from '../../lib/flightColors';
+import { applyLiveTimes, useLiveFlight } from '../../lib/flightStatus';
+import { lightImpact } from '../../lib/haptics';
+import { awayFromHome, legTimes, useHomeNow } from '../../lib/homeTime';
+import { t } from '../../lib/i18n';
+import { Text } from '../../lib/TText';
+import type { TransportLeg } from '../../lib/tripExport';
+import type { WxStopInput } from '../../lib/weatherDetail';
+import { PressableBounce } from '../Motion';
+import { useStayWeather } from '../StayWeather';
+import { dayMonth } from './tripFormat';
+import type { TripCardColors } from './tripCardColors';
+import { WeatherStrip } from './WeatherStrip';
+
+/**
+ * One flight in the same box as the stays (Oliver, 27 Dec 2026, design B: "Just put the flights in boxes as well"): airline,
+ * route, day and number, then when it leaves, when it lands and the gate, each in its own cell, and how long is left. A tap
+ * opens it in Flights; the two small buttons add a connection or change it.
+ */
+export function FlightBox({ leg, c, homeZone, slotName, landing, onWeather, onConnection, onChange }: {
+  leg: TransportLeg;
+  c: TripCardColors;
+  homeZone: string;
+  /** "Getting there" or "Going home" */
+  slotName?: string | null;
+  /** where it lands, when that is not one of the trip's stays (home, a connection): its weather goes in this box */
+  landing?: WxStopInput;
+  onWeather?: () => void;
+  onConnection?: () => void;
+  onChange?: () => void;
+}) {
+  const planned = legTimes(leg, homeZone);
+  const live = useLiveFlight(leg.carrier, leg.date, planned.depart, planned.arrive);
+  const lt = applyLiveTimes(planned, live);
+  const homeNow = useHomeNow(homeZone, awayFromHome(leg.fromCode, leg.toCode, homeZone));
+  const wx = useStayWeather(landing?.lat, landing?.lng, landing?.checkIn, landing?.checkOut);
+  const now = Date.now();
+  const dep = lt.depart?.getTime(), arr = lt.arrive?.getTime();
+  const delay = Math.round(Math.max(live?.depart.delay ?? 0, lt.delayMin ?? 0));
+  const cancelled = live?.flightStatus === 'cancelled' || !!lt.cancelled;
+  const landed = live?.flightStatus === 'landed' || (arr != null && now >= arr);
+  const inAir = !landed && dep != null && now >= dep;
+  const airline = AIRLINE_LOGO_ASSETS[airlineCode(leg.carrier)];
+  const terminal = live?.depart.terminal || leg.terminal, gate = live?.depart.gate || leg.gate, belt = live?.arrive.baggage;
+  const hours = dep != null ? (dep - now) / 3_600_000 : NaN;
+  const left = cancelled ? t('Cancelled') : landed ? t('Landed') : inAir ? t('In the air') : Number.isFinite(hours) && hours < 24 ? flightInHours(hours) : flightCountdown(calendarDaysUntil(leg.date || lt.depart || null));
+  const status = [delay >= 5 && !cancelled && !landed ? t('Late {n} min', { n: delay }) : null, left, homeNow ? t('now {time}', { time: `${planned.homeName} ${homeNow}` }) : null].filter(Boolean).join(' · ');
+  const leaves = (lt.departLocal || leg.departTime || '').split(' ')[0];
+  const lands = lt.arriveHHMM || (lt.arriveLocal || '').split(' ')[0];
+  // the day it lands, when that is not the day it leaves
+  const landsDay = (lt.arriveLocal || '').split(' ').slice(1).join(' ');
+  const route = leg.fromCode && leg.toCode ? `${leg.fromCode} → ${leg.toCode}` : leg.fromCode || leg.toCode || '';
+  const under = [slotName, leg.date ? dayMonth(leg.date) : null, leg.carrier?.trim()].filter(Boolean).join(' · ');
+  const last = belt && (landed || inAir) ? { k: t('Belt'), v: belt } : { k: t('Gate'), v: gate || t('Not yet') };
+  const cells = [
+    { k: t('Leaves'), v: leaves || '?', s: terminal ? `${t('Terminal')} ${terminal}` : null },
+    { k: t('Lands'), v: lands || '?', s: [landsDay, live?.arrive.terminal ? `${t('Terminal')} ${live.arrive.terminal}` : null].filter(Boolean).join(' · ') || null },
+    { ...last, s: null as string | null },
+  ];
+  const line = { borderTopWidth: 1, borderTopColor: c.line } as const;
+  const small = (icon: string, label: string, onTap: () => void, first: boolean) => (
+    <Pressable
+      key={label}
+      onPress={() => { lightImpact(); onTap(); }}
+      accessibilityRole="button"
+      style={({ pressed }) => ({ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 44, paddingHorizontal: 6, borderStartWidth: first ? 0 : 1, borderStartColor: c.line, opacity: pressed ? 0.6 : 1 })}
+    >
+      <Ionicons name={icon as never} size={17} color={c.deep} />
+      <Text style={{ flexShrink: 1, color: c.deep, fontSize: 15, fontWeight: '800' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.2}>{label}</Text>
+    </Pressable>
+  );
+  return (
+    <View style={{ borderRadius: 22, overflow: 'hidden', borderWidth: 1, borderColor: c.line, backgroundColor: c.rowBg }}>
+      <PressableBounce
+        scaleTo={0.98}
+        onPress={() => {
+          lightImpact();
+          router.push({ pathname: '/flights', params: { carrier: leg.carrier || '', date: leg.date || '' } } as never);
+        }}
+        accessibilityRole="button"
+        accessibilityLabel={`${route}. ${under}. ${cells.map((x) => `${x.k} ${x.v}`).join(', ')}. ${status}`}
+        accessibilityHint={t('Opens this flight in Flights')}
+      >
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 12 }}>
+          {/* white in the dark too: airlines draw their logos for white */}
+          <View style={{ width: 84, height: 46, borderRadius: 12, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: c.line, alignItems: 'center', justifyContent: 'center' }}>
+            {airline ? <Image source={airline.src} style={{ width: Math.min(70, 26 * airline.ratio), height: Math.min(26, 70 / airline.ratio) }} resizeMode="contain" /> : <Ionicons name="airplane" size={24} color="#14202B" />}
+          </View>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={{ color: c.ink, fontSize: 20, lineHeight: 24, fontWeight: '900', letterSpacing: -0.2 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.3}>{route}</Text>
+            <Text style={{ color: c.sub, fontSize: 15, lineHeight: 20, fontWeight: '600' }} numberOfLines={2} maxFontSizeMultiplier={1.3}>{under}</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={c.sub} />
+        </View>
+        <View style={[{ flexDirection: 'row' }, line]}>
+          {cells.map((x, i) => (
+            <View key={x.k} style={{ flex: 1, minWidth: 0, paddingHorizontal: 14, paddingVertical: 9, borderStartWidth: i ? 1 : 0, borderStartColor: c.line }}>
+              <Text style={{ color: c.sub, fontSize: 15, lineHeight: 19, fontWeight: '600' }} numberOfLines={1} maxFontSizeMultiplier={1.2}>{x.k}</Text>
+              <Text style={{ color: c.ink, fontSize: 20, lineHeight: 25, fontWeight: '900' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={1.2}>{x.v}</Text>
+              {x.s ? <Text style={{ color: c.sub, fontSize: 15, lineHeight: 19, fontWeight: '600' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.2}>{x.s}</Text> : null}
+            </View>
+          ))}
+        </View>
+        {status ? (
+          <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingVertical: 9 }, line]}>
+            <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: flightStatusColor(delay, cancelled) }} />
+            <Text style={{ flex: 1, color: c.ink, fontSize: 15, lineHeight: 20, fontWeight: '700' }} numberOfLines={2} maxFontSizeMultiplier={1.3}>{status}</Text>
+          </View>
+        ) : null}
+      </PressableBounce>
+      {wx && landing ? (
+        <View style={line}>
+          <Text style={{ color: c.sub, fontSize: 15, lineHeight: 19, fontWeight: '600', paddingHorizontal: 14, paddingTop: 9 }} numberOfLines={1}>{landing.name}</Text>
+          <WeatherStrip wx={wx} c={c} onPress={onWeather} />
+        </View>
+      ) : null}
+      {onConnection || onChange ? (
+        <View style={[{ flexDirection: 'row' }, line]}>
+          {onConnection ? small('add', t('Connection'), onConnection, true) : null}
+          {onChange ? small('create-outline', t('Change'), onChange, !onConnection) : null}
+        </View>
+      ) : null}
+    </View>
+  );
+}

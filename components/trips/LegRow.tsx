@@ -7,8 +7,8 @@ import { t } from '../../lib/i18n';
 import type { TripCardColors } from './tripCardColors';
 
 /**
- * A slim row between two stops (or before the first / after the last): the flight, boat or transfer, on a dashed
- * line like the mockup. Tapping it opens the leg editor; a flight's chevron shows its times and Wallet pass.
+ * The boat, car or transfer between two stops (or before the first / after the last), in a box like everything else on the
+ * trip card; a dashed one when there is nothing there yet. Tapping it opens the leg editor; a flight's chevron shows its times and Wallet pass.
  */
 export function LegRow({
   icon,
@@ -16,12 +16,10 @@ export function LegRow({
   text,
   empty,
   c,
-  compact,
   expanded,
   onPress,
   onToggle,
   children,
-  edge,
 }: {
   icon: string;
   /** the flight number or carrier, in bold ("TG 431") */
@@ -31,28 +29,15 @@ export function LegRow({
   /** nothing entered yet: an "add" row in the accent colour */
   empty?: boolean;
   c: TripCardColors;
-  compact: boolean;
   expanded?: boolean;
   onPress: () => void;
   /** a flight: show its times and Wallet button under the row */
   onToggle?: () => void;
   children?: React.ReactNode;
-  /** the getting there / going home rows have no line above or below them */
-  edge?: 'top' | 'bottom';
 }) {
   return (
-    <View style={{ backgroundColor: c.card }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', marginLeft: compact ? 10 : 12 }}>
-        <View
-          style={{
-            alignSelf: 'stretch',
-            borderLeftWidth: 2,
-            borderStyle: 'dashed',
-            borderColor: c.line,
-            marginTop: edge === 'top' ? 10 : 0,
-            marginBottom: edge === 'bottom' ? 10 : 0,
-          }}
-        />
+    <View style={{ borderRadius: 22, borderWidth: empty ? 1.5 : 1, borderStyle: empty ? 'dashed' : 'solid', borderColor: empty ? c.btnBorder : c.line, backgroundColor: empty ? 'transparent' : c.rowBg }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         <Pressable
           onPress={() => {
             lightImpact();
@@ -60,13 +45,13 @@ export function LegRow({
           }}
           accessibilityRole="button"
           accessibilityLabel={[code, text].filter(Boolean).join(' ')}
-          style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 9, paddingLeft: compact ? 16 : 22, paddingVertical: compact ? 5 : 6, minHeight: 30 }}
+          style={({ pressed }) => ({ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 11, paddingHorizontal: 14, paddingVertical: 10, minHeight: 50, opacity: pressed ? 0.6 : 1 })}
         >
-          <Ionicons name={icon as keyof typeof Ionicons.glyphMap} size={14} color={empty ? c.deep : c.sub} />
-          <Text style={{ flex: 1, color: empty ? c.deep : c.sub, fontSize: compact ? 12 : 13, fontWeight: empty ? '800' : '600' }}>
-            {code ? <Text style={{ color: c.ink, fontWeight: '900' }}>{`${code}  `}</Text> : null}
-            {text}
-          </Text>
+          <Ionicons name={icon as keyof typeof Ionicons.glyphMap} size={22} color={empty ? c.deep : c.ink} />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            {code ? <Text style={{ color: c.ink, fontSize: 20, lineHeight: 24, fontWeight: '900' }} numberOfLines={2} maxFontSizeMultiplier={1.3}>{code}</Text> : null}
+            <Text style={{ color: empty ? c.deep : c.sub, fontSize: 15, lineHeight: 20, fontWeight: empty ? '800' : '600' }} maxFontSizeMultiplier={1.4}>{/* the round plus beside it says it already */ empty ? text.replace(/^\+\s*/, '') : text}</Text>
+          </View>
         </Pressable>
         {onToggle ? (
           <Pressable
@@ -77,13 +62,13 @@ export function LegRow({
             hitSlop={8}
             accessibilityRole="button"
             accessibilityLabel={expanded ? t('Hide details') : t('Flight times')}
-            style={{ paddingHorizontal: 7, paddingVertical: 4 }}
+            style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
           >
-            <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={14} color={c.muted} />
+            <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={c.sub} />
           </Pressable>
         ) : null}
       </View>
-      {expanded && children ? <View style={{ paddingLeft: compact ? 28 : 36, paddingBottom: 8 }}>{children}</View> : null}
+      {expanded && children ? <View style={{ paddingHorizontal: 14, paddingBottom: 12 }}>{children}</View> : null}
     </View>
   );
 }

@@ -1,4 +1,4 @@
-import { t } from '../../lib/i18n';
+import { getLanguage, t } from '../../lib/i18n';
 
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -20,4 +20,13 @@ export function stayRange(checkIn: string, checkOut: string): string {
 /** "3 nights" / "1 night" */
 export function nightsLabel(n: number): string {
   return n === 1 ? t('1 night') : t('{n} nights', { n });
+}
+
+/** "Sat" from "2027-01-16", in the app's language */
+export function dayShort(iso: string): string {
+  try {
+    return new Date(`${iso}T12:00:00Z`).toLocaleDateString(getLanguage(), { weekday: 'short', timeZone: 'UTC' });
+  } catch {
+    return iso.slice(8);
+  }
 }

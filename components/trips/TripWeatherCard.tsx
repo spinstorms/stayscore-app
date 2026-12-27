@@ -47,7 +47,7 @@ export function skyIcon(d: Pick<DayWx, 'code' | 'rain' | 'typical'>): keyof type
   return 'sunny';
 }
 
-function skyColour(icon: string, dark: boolean): string {
+export function skyColour(icon: string, dark: boolean): string {
   if (icon === 'sunny') return '#F59E0B';
   if (icon === 'partly-sunny') return '#F2A33A';
   if (icon === 'thunderstorm') return dark ? '#A5B4FC' : '#4F46E5';

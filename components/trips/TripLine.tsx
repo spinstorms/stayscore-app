@@ -41,7 +41,7 @@ export function TripLine({
   onTotalPress: () => void;
 }) {
   const [w, setW] = useState(0);
-  const maxFont = compact ? 19 : 23;
+  const maxFont = 24;
   const longest = Math.max(1, ...name.split(/\s+/).map((x) => x.length));
   // the chevron and its gap take ~30 pt; a heavy rounded face is about 0.64 em per letter
   const font = w ? Math.max(13, Math.min(maxFont, Math.floor((w - 30) / (longest * 0.64)))) : maxFont;
@@ -77,7 +77,7 @@ export function TripLine({
             <Ionicons name="chevron-down" size={14} color="#FFFFFF" />
           </Pressable>
         </View>
-        <Text style={{ color: c.sub, fontSize: compact ? 12.5 : 13.5, fontWeight: '600', marginTop: 2 }} numberOfLines={2}>
+        <Text style={{ color: c.sub, fontSize: 15, lineHeight: 20, fontWeight: '600', marginTop: 2 }} numberOfLines={2}>
           {meta}
         </Text>
       </Pressable>
@@ -90,13 +90,13 @@ export function TripLine({
         accessibilityLabel={`${odds != null ? `${odds}% StayOdds. ` : ''}${total}`}
         style={{ alignItems: 'flex-end', minWidth: compact ? 70 : 96, maxWidth: '42%' }}
       >
-        <Text style={{ color: c.orange, fontSize: compact ? 22 : 28, fontWeight: '900', letterSpacing: -0.8, lineHeight: compact ? 25 : 31 }}>
+        <Text style={{ color: c.orange, fontSize: 24, fontWeight: '900', letterSpacing: -0.6, lineHeight: 29 }}>
           {odds != null ? `${odds}%` : '—'}
         </Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
           {fetching ? <ActivityIndicator size="small" color={c.green} style={{ transform: [{ scale: 0.7 }] }} /> : null}
           <Private off={totalNote !== 'price'}>
-            <Text style={{ color: c.green, fontSize: compact ? 11.5 : 12.5, fontWeight: '800', textAlign: 'right' }} numberOfLines={2}>
+            <Text style={{ color: c.green, fontSize: 15, lineHeight: 20, fontWeight: '800', textAlign: 'right' }} numberOfLines={2}>
               {total}
             </Text>
           </Private>

@@ -27,7 +27,7 @@ import { airportByCode, airportCountry, airportTimeZone, estimateFlightMinutes, 
 import { isDemoLeg, readTripMeta } from '../lib/demoTrip';
 import { setFlightBoardOpen } from '../lib/flightBoard';
 import { FLIGHT_COLORS, flightStatusColor } from '../lib/flightColors';
-import { applyLiveTimes, cachedLiveFlight, flightPlusKey, heldOnGroundByData, fetchRouteFlights, routeMissText, useLiveFlight, type LiveFlight, type RouteFlight } from '../lib/flightStatus';
+import { applyLiveTimes, cachedLiveFlight, flightPlusKey, heldOnGroundByData, holdLine, fetchRouteFlights, routeMissText, useLiveFlight, type LiveFlight, type RouteFlight } from '../lib/flightStatus';
 import { awayFromHome, legTimes, useHomeTimeZone, type LegTimes } from '../lib/homeTime';
 import { readFlightLink, type FlightLink } from '../lib/flightLink';
 import { calendarDaysUntil } from '../lib/countdown';
@@ -69,6 +69,7 @@ import { useStayOdds } from '../lib/store';
 import { useScreenStatusBar } from '../lib/useScreenStatusBar';
 import { StatusBar } from 'expo-status-bar';
 import { useFocusEffect } from 'expo-router';
+import { mapLeadingInsetSupported, setMapBottomInset, setMapLeadingInset } from '../lib/widgetSync';
 import { tripCardColors } from './trips/tripCardColors';
 import type { Hotel } from '../lib/types';
 import { StayWeatherLine, useStayWeather, weatherLine } from './StayWeather';
@@ -665,7 +666,7 @@ function HeroCard({ f, width, mapH, now, noActions, noMap, flat, onClose, closeG
   const from = airportByCode(f.leg.fromCode);
   const to = airportByCode(f.leg.toCode);
   // where the plane really is, when the free network hears it; else its place goes by the times
-  const pos = usePlanePosition(f.leg.carrier, from, to, stage === 'air' && !f.demo, now);
+  const pos = usePlanePosition(f.leg.carrier, from, to, stage === 'air' && !f.demo, now, (now - dep) / Math.max(1, arr - dep));
   const progress = stage === 'air' ? pos?.part ?? Math.min(1, (now - dep) / (arr - dep)) : stage === 'landed' || stage === 'past' ? 1 : null;
   // save the satellite strip along the route on Wi-Fi in the two days before take-off, for the offline flight map
   // and in the air too, on plane Wi-Fi
@@ -795,7 +796,7 @@ function HeroCard({ f, width, mapH, now, noActions, noMap, flat, onClose, closeG
           time={f.noTimes ? '' : lt.departLocal || clock(dep, f.leg.fromCode)}
           was={Math.abs(depDiff) >= 5 && f.leg.departTime ? f.leg.departTime : null}
           note={depNote}
-          sub={[lt.departHome ? t('{time} at home', { time: lt.departHome.split(' ')[0] }) : null, gate && terminal ? `Terminal ${terminal}` : null].filter(Boolean).join(' · ') || null}
+          sub={[lt.departHome ? t('{time} at home', { time: lt.departHome.split(' ')[0] }) : null, gate && terminal ? `${t('Terminal')} ${terminal}` : null, live?.depart.desks && stage !== 'air' && stage !== 'landed' && stage !== 'past' ? t('Check-in desks {n}', { n: live.depart.desks }) : null].filter(Boolean).join(' · ') || null}
           color={depColor}
           badge={gate ? { k: 'GATE', v: gate } : terminal ? { k: 'TERMINAL', v: terminal } : null}
         />
@@ -814,12 +815,13 @@ function HeroCard({ f, width, mapH, now, noActions, noMap, flat, onClose, closeG
           time={f.noTimes ? '' : lt.arriveLocal || clock(arr, f.leg.toCode)}
           was={Math.abs(arrDiff) >= 5 && f.leg.arriveTime ? f.leg.arriveTime : null}
           note={arrNote}
-          sub={lt.arriveHome && lt.diffLabel !== 'same time' ? t('{time} at home', { time: lt.arriveHome }) : null}
+          sub={[lt.arriveHome && lt.diffLabel !== 'same time' ? t('{time} at home', { time: lt.arriveHome }) : null, live?.arrive.terminal ? `${t('Terminal')} ${live.arrive.terminal}` : null, belt && live?.arrive.gate ? `${t('Gate')} ${live.arrive.gate}` : null].filter(Boolean).join(' · ') || null}
           color={arrColor}
           badge={belt ? { k: 'BELT', v: belt } : live?.arrive.gate ? { k: 'GATE', v: live.arrive.gate } : null}
           last
         />
         {old ? null : <AirportInside code={f.leg.toCode} terminal={live?.arrive.terminal} />}
+        {old || stage === 'past' ? null : <AirportNews live={live} />}
         {f.demo || old || stage === 'past' ? null : <FlightPlusCard p={p} flightKey={flightPlusKey(f.leg.carrier, f.leg.date)} />}
         {/* your own flight, from the day before until it lands */}
         {!f.who && !old && !cancelled && (stage === 'boarding' || stage === 'air' || (stage === 'upcoming' && dep - now < 24 * 3600000)) ? <OnBoardCard p={p} inAir={stage === 'air'} tripId={f.tripId} onMap={openTravelBoards} /> : null}
@@ -863,7 +865,37 @@ function HeroCard({ f, width, mapH, now, noActions, noMap, flat, onClose, closeG
   );
 }
 
-/** the plane's real place in one line, with where it comes from (adsb.lol asks to be named) */
+/** delays at a whole American airport, from the FAA, and whose boards the gate and belt come from (27 Dec 2026) */
+function AirportNews({ live }: { live: LiveFlight | null | undefined }) {
+  const { s, p } = useFS();
+  const holds = (live?.holds ?? []).map((h) => ({ line: holdLine(h), why: h.why })).filter((h) => h.line);
+  const from = live?.airports ?? [];
+  if (!holds.length && !from.length) return null;
+  return (
+    <View style={{ gap: 8, marginTop: 6 }}>
+      {holds.length ? (
+        <View accessible style={{ borderRadius: 16, padding: 13, gap: 2, backgroundColor: p.TILE }}>
+          {holds.map((h) => (
+            <View key={h.line} style={{ flexDirection: 'row', gap: 9 }}>
+              <Ionicons name="time" size={19} color="#D97706" />
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={{ fontSize: 16, lineHeight: 21, fontWeight: '800', color: p.INK }}>{h.line}</Text>
+                {h.why ? <Text style={s.small}>{t('Reason: {why}', { why: t(h.why) })}</Text> : null}
+              </View>
+            </View>
+          ))}
+          <Text style={[s.small, { marginStart: 28 }]}>{t('From the FAA, about the whole airport and not only this flight.')}</Text>
+        </View>
+      ) : null}
+      {from.map((x) => (
+        <Pressable key={x.by} accessibilityRole="link" hitSlop={8} onPress={() => void Linking.openURL(x.url)}>
+          <Text style={[s.small, { textDecorationLine: 'underline' }]}>{t('Gate, desks, belt and airport times from {source}.', { source: x.by })}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+/** the plane's real place in one line, with where it comes from (its network asks to be named) */
 /** "Turkmenistan", "the Black Sea": what the plane is over, from where it was really heard */
 const overName = (at: { lat: number; lng: number }) => placeUnder(at, t, countryName);
 /** in the air with no receiver near enough to hear the plane: say so, and where it was heard last */
@@ -2985,7 +3017,7 @@ export default function FlightsScreen({ openAdd, openHotels, openCarrier, openDa
   const heroLive = hero ? cachedLiveFlight(hero.leg.carrier, hero.leg.date) : null;
   const heroStage = hero ? stageOf(hero, now, heroLive) : 'upcoming';
   const [globeNear, setGlobeNear] = useState(false);
-  const heroPos = usePlanePosition(hero?.leg.carrier, heroA, heroB, heroStage === 'air' && !hero?.demo, now);
+  const heroPos = usePlanePosition(hero?.leg.carrier, heroA, heroB, heroStage === 'air' && !hero?.demo, now, hero ? (now - hero.dep) / Math.max(1, hero.arr - hero.dep) : undefined);
   const heroProgress = hero && heroStage === 'air' ? heroPos?.part ?? Math.min(1, (now - hero.dep) / (hero.arr - hero.dep)) : heroStage === 'landed' || heroStage === 'past' ? 1 : null;
   const heroColor = flightStatusColor(delayOf(heroLive), heroLive?.flightStatus === 'cancelled');
   const panelX = rail.left + pad;
@@ -2994,12 +3026,25 @@ export default function FlightsScreen({ openAdd, openHotels, openCarrier, openDa
   // Android draws under the taskbar, so the panels stop above it with a gap and show their bottom corners, floating
   // like the trip planner's card (Oliver 22 Dec, open Pixel: they looked fixed to the bottom of the screen)
   const panelBottom = Platform.OS === 'android' ? insets.bottom + 16 : Math.max(16, Math.round(insets.bottom * 0.35));
+  // zoomed in by hand the map is flat, and one slid aside for the globe ended in a black strip (Oliver's open Duo, 27 Dec
+  // 2026): it fills the screen then, and the map itself is told what the list covers, so the same spot stays in the middle
+  const listCovers = panelX + leftW - 2;
+  const filled = IOS && wide && globeNear && !(cardOpen && tab !== 'passport') && mapLeadingInsetSupported();
+  // what the trip planner's card covered is not covered here: left set, the globe came out too big for its space
+  useFocusEffect(useCallback(() => { if (IOS) setMapBottomInset(0); }, []));
+  useFocusEffect(
+    useCallback(() => {
+      if (!IOS) return;
+      setMapLeadingInset(filled ? listCovers : 0);
+      return () => setMapLeadingInset(0);
+    }, [filled, listCovers])
+  );
   const covered = IOS || wide ? 0 : winH - listTop - (folded ? lowRest : 0);
   const backMap = (box: { x: number; y: number; w: number; h: number }, mapH = winH, north = 0, flyLift = 0, bleed?: { x: number; y: number }) =>
     tab === 'passport' ? (
       <PassportGlobe flights={yearList} dark={p.dark} edge covered={covered} beside={!IOS && wide ? rightX : 0} onNear={setGlobeNear} />
     ) : hero && heroA && heroB && !WEB ? (
-      <FlightCardMap from={heroA} to={heroB} codes={hero ? [hero.leg.fromCode || '', hero.leg.toCode || ''] : undefined} dark={!!p.dark} width={winW} height={mapH} progress={heroProgress} plane={heroPos ? { lat: heroPos.lat, lng: heroPos.lng, trail: heroPos.trail, name: t('Over {place}', { place: overName(heroPos) }) } : null} color={heroColor} box={box} open={wide ? (IOS ? cardOpen : true) : false} fly={fly} north={north} flyLift={wide ? 0 : flyLift} flyZoomMin={wide ? 0 : 3.6} bleed={bleed} />
+      <FlightCardMap onNear={setGlobeNear} from={heroA} to={heroB} codes={hero ? [hero.leg.fromCode || '', hero.leg.toCode || ''] : undefined} dark={!!p.dark} width={winW} height={mapH} progress={heroProgress} plane={heroPos ? { lat: heroPos.lat, lng: heroPos.lng, trail: heroPos.trail, name: t('Over {place}', { place: overName(heroPos) }) } : null} color={heroColor} box={box} open={wide ? (IOS ? cardOpen : true) : false} fly={fly} north={north} flyLift={wide ? 0 : flyLift} flyZoomMin={wide ? 0 : 3.6} bleed={bleed} />
     ) : !hero && !WEB && flights ? (
       // no flight to show yet (an empty Family tab, or nobody's flights at all on a new phone): your own globe, never a
       // black screen
@@ -3143,10 +3188,10 @@ export default function FlightsScreen({ openAdd, openHotels, openCarrier, openDa
             plain black strip down the left and along the bottom. Stars now fill whatever the moved map uncovers, so it
             reads as the same space the globe floats in (a wider or taller map would make Apple draw the globe bigger) */}
         {globeUp || (IOS && wide && !flatRoute) ? <StarField w={winW} h={winH} /> : null}
-        <Animated.View style={{ position: 'absolute', left: globeFits ? logoLeft : mapLeft, top: (globeFits ? Math.round((winH - globeH) / 2) : mapTop) as never, width: globeFits ? winW + 2 * mapLeft - 2 * logoLeft : winW, height: globeH, backgroundColor: globeUp || (IOS && wide && !flatRoute) ? 'transparent' : '#000' }}>
+        <Animated.View style={{ position: 'absolute', left: filled ? 0 : globeFits ? logoLeft : mapLeft, top: (globeFits ? Math.round((winH - globeH) / 2) : mapTop) as never, width: globeFits && !filled ? winW + 2 * mapLeft - 2 * logoLeft : winW, height: globeH, backgroundColor: globeUp || (IOS && wide && !flatRoute) ? 'transparent' : '#000' }}>
           {/* Oliver's Duo 14 Dec, 20:15 ("the globe still has a crop on the side"): zoomed in, the globe is bigger than
               the moved map and was cut where it ends; with a card open the map now runs past every edge of the screen */}
-          {backMap(box, mapH, wide ? 0 : folded && !cardOpen ? -6 /* lifts the far end of the route clear of the box */ : 14, Math.round(mapH / 2 - (listTop + lowRest) / 2), IOS && wide && !flatRoute && !globeOnly ? { x: Math.abs(mapLeft), y: 0 } : undefined)}
+          {backMap(box, mapH, wide ? 0 : folded && !cardOpen ? -6 /* lifts the far end of the route clear of the box */ : 14, Math.round(mapH / 2 - (listTop + lowRest) / 2), IOS && wide && !flatRoute && !globeOnly && !filled ? { x: Math.abs(mapLeft), y: 0 } : undefined)}
         </Animated.View>
         {/* the list floats over the map, like the trip planner's card */}
         <Animated.View pointerEvents={cardOpen && !wide ? 'none' : 'auto'} style={[s.panel, sheet, wide ? { position: 'absolute', left: listX, top: listTop, maxHeight: winH - listTop - sheetBottom, width: panelW } : { position: 'absolute', left: listX, top: Animated.add(sheetY, listTop) as never /* its bottom stays put, so low it still floats with all four corners */, bottom: sheetBottom, width: panelW }, wide ? null : { opacity: slide.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 0, 0] }) }]}>

@@ -2,7 +2,8 @@
 export interface PlaneSeen { lat: number; lng: number; altM: number | null; kmh: number | null; track: number | null; ground: boolean; at: number; /** the line it has really flown, [lat, lng] */ trail?: [number, number][];
   /** its height and speed on the way: [minutes since 1970, metres, km/h] */ profile?: [number, number, number][];
   /** what the plane sends about itself; anything it does not send is left out */
-  type?: string | null; reg?: string | null; name?: string; built?: number; callsign?: string; squawk?: string; mach?: number; airKmh?: number; outC?: number; windFrom?: number; windKmh?: number; aimM?: number; climbM?: number }
+  type?: string | null; reg?: string | null; name?: string; built?: number; callsign?: string; squawk?: string; mach?: number; airKmh?: number; outC?: number; windFrom?: number; windKmh?: number; aimM?: number; climbM?: number; turn?: 'left' | 'right';
+  /** the network that heard it: "adsb.lol", "OpenSky" */ source?: string }
 export interface PlaneNow { lat: number; lng: number; altM: number | null; kmh: number | null; done: number; left: number; part: number; trail?: [number, number][]; profile?: PlaneSeen['profile']; at: number; said: Omit<PlaneSeen, 'lat' | 'lng' | 'trail' | 'profile'> }
 type P = { lat: number; lng: number };
 const R = Math.PI / 180;

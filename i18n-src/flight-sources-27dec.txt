@@ -1,0 +1,48 @@
+Turning left
+Girando a la izquierda|Virando à esquerda|En virage à gauche|Dreht nach links|In virata a sinistra|ينعطف يسارًا|左に旋回中|Berbelok ke kiri|در حال گردش به چپ|正在左转|왼쪽으로 선회 중
+Turning right
+Girando a la derecha|Virando à direita|En virage à droite|Dreht nach rechts|In virata a destra|ينعطف يمينًا|右に旋回中|Berbelok ke kanan|در حال گردش به راست|正在右转|오른쪽으로 선회 중
+Check-in desks {n}
+Mostradores {n}|Balcões de check-in {n}|Comptoirs {n}|Check-in-Schalter {n}|Banchi check-in {n}|مكاتب تسجيل السفر {n}|チェックインカウンター {n}|Konter check-in {n}|کانتر پذیرش {n}|值机柜台 {n}|체크인 카운터 {n}
+Flights to {airport} are being held on the ground
+Los vuelos a {airport} están retenidos en tierra|Os voos para {airport} estão retidos em solo|Les vols vers {airport} sont retenus au sol|Flüge nach {airport} werden am Boden gehalten|I voli per {airport} sono fermi a terra|الرحلات إلى {airport} متوقفة على الأرض حاليًا|{airport}行きの便は地上で待機中です|Penerbangan ke {airport} ditahan di darat|پروازهای {airport} فعلاً روی زمین نگه داشته شده‌اند|飞往{airport}的航班正在地面等待|{airport}행 항공편이 지상에서 대기 중입니다
+Flights to {airport} are leaving about {n} min late
+Los vuelos a {airport} salen con unos {n} min de retraso|Os voos para {airport} estão saindo com cerca de {n} min de atraso|Les vols vers {airport} partent avec environ {n} min de retard|Flüge nach {airport} starten etwa {n} Min. später|I voli per {airport} partono con circa {n} min di ritardo|الرحلات إلى {airport} تغادر متأخرة نحو {n} دقيقة|{airport}行きの便は約{n}分遅れて出発しています|Penerbangan ke {airport} berangkat terlambat sekitar {n} menit|پروازهای {airport} حدود {n} دقیقه دیرتر حرکت می‌کنند|飞往{airport}的航班约晚{n}分钟起飞|{airport}행 항공편이 약 {n}분 늦게 출발하고 있습니다
+Flights leaving {airport} are waiting {n} min
+Los vuelos que salen de {airport} esperan {n} min|Os voos que saem de {airport} estão esperando {n} min|Les vols au départ de {airport} attendent {n} min|Abflüge in {airport} warten {n} Min.|I voli in partenza da {airport} attendono {n} min|الرحلات المغادرة من {airport} تنتظر {n} دقيقة|{airport}発の便は{n}分待っています|Penerbangan dari {airport} menunggu {n} menit|پروازهای خروجی {airport} {n} دقیقه منتظر می‌مانند|从{airport}出发的航班正在等待{n}分钟|{airport} 출발 항공편이 {n}분 대기 중입니다
+Flights landing at {airport} are waiting {n} min
+Los vuelos que aterrizan en {airport} esperan {n} min|Os voos que pousam em {airport} estão esperando {n} min|Les vols à l'arrivée à {airport} attendent {n} min|Landungen in {airport} warten {n} Min.|I voli in arrivo a {airport} attendono {n} min|الرحلات القادمة إلى {airport} تنتظر {n} دقيقة|{airport}着の便は{n}分待っています|Penerbangan yang mendarat di {airport} menunggu {n} menit|پروازهای ورودی {airport} {n} دقیقه منتظر می‌مانند|降落{airport}的航班正在等待{n}分钟|{airport} 도착 항공편이 {n}분 대기 중입니다
+{airport} is closed for now
+{airport} está cerrado por ahora|{airport} está fechado por enquanto|{airport} est fermé pour le moment|{airport} ist vorerst geschlossen|{airport} è chiuso per ora|{airport} مغلق حاليًا|{airport}は現在閉鎖中です|{airport} ditutup untuk saat ini|{airport} فعلاً بسته است|{airport}暂时关闭|{airport} 공항이 현재 폐쇄되었습니다
+Reason: {why}
+Motivo: {why}|Motivo: {why}|Raison : {why}|Grund: {why}|Motivo: {why}|السبب: {why}|理由：{why}|Alasan: {why}|دلیل: {why}|原因：{why}|이유: {why}
+From the FAA, about the whole airport and not only this flight.
+De la FAA, sobre todo el aeropuerto y no solo este vuelo.|Da FAA, sobre todo o aeroporto e não só este voo.|Selon la FAA, pour tout l'aéroport et pas seulement ce vol.|Von der FAA, für den ganzen Flughafen und nicht nur diesen Flug.|Dalla FAA, su tutto l'aeroporto e non solo su questo volo.|من FAA، عن المطار كله وليس هذه الرحلة فقط.|FAAの情報です。この便だけでなく空港全体についてです。|Dari FAA, tentang seluruh bandara dan bukan hanya penerbangan ini.|از FAA، دربارهٔ کل فرودگاه و نه فقط این پرواز.|来自 FAA，针对整个机场，不只是本航班。|FAA 제공. 이 항공편만이 아니라 공항 전체에 관한 정보입니다.
+thunderstorms
+tormentas|tempestades|orages|Gewitter|temporali|عواصف رعدية|雷雨|badai petir|رعد و برق|雷暴|뇌우
+snow or ice
+nieve o hielo|neve ou gelo|neige ou glace|Schnee oder Eis|neve o ghiaccio|ثلج أو جليد|雪または氷|salju atau es|برف یا یخ|冰雪|눈 또는 얼음
+low cloud or fog
+nubes bajas o niebla|nuvens baixas ou neblina|nuages bas ou brouillard|tiefe Wolken oder Nebel|nubi basse o nebbia|سحب منخفضة أو ضباب|低い雲または霧|awan rendah atau kabut|ابر پایین یا مه|低云或雾|낮은 구름 또는 안개
+too few controllers
+faltan controladores|falta de controladores|manque de contrôleurs|zu wenige Fluglotsen|pochi controllori di volo|نقص في المراقبين الجويين|管制官の不足|kekurangan pengatur lalu lintas udara|کمبود مراقب پرواز|管制员不足|관제사 부족
+an equipment fault
+un fallo de equipos|uma falha de equipamento|une panne d'équipement|ein technischer Defekt|un guasto alle apparecchiature|عطل في المعدات|機器の故障|gangguan peralatan|نقص فنی تجهیزات|设备故障|장비 고장
+runway work
+obras en la pista|obras na pista|travaux sur la piste|Arbeiten an der Startbahn|lavori sulla pista|أعمال في المدرج|滑走路の工事|pekerjaan landasan|کار روی باند|跑道施工|활주로 공사
+busy skies
+mucho tráfico aéreo|tráfego aéreo intenso|trafic aérien dense|viel Flugverkehr|traffico aereo intenso|ازدحام جوي|空の混雑|lalu lintas udara padat|ترافیک هوایی|空中交通繁忙|항공 교통 혼잡
+Gate, desks, belt and airport times from {source}.
+Puerta, mostradores, cinta y horas del aeropuerto, de {source}.|Portão, balcões, esteira e horários do aeroporto, de {source}.|Porte, comptoirs, tapis et heures de l'aéroport : {source}.|Gate, Schalter, Gepäckband und Flughafenzeiten von {source}.|Gate, banchi, nastro e orari dell'aeroporto da {source}.|البوابة والمكاتب والسير وأوقات المطار من {source}.|搭乗口、カウンター、手荷物、空港の時刻は{source}提供。|Gerbang, konter, ban bagasi, dan waktu bandara dari {source}.|گیت، کانتر، نوار بار و زمان‌های فرودگاه از {source}.|登机口、柜台、行李转盘和机场时间来自{source}。|탑승구, 카운터, 수하물 벨트, 공항 시간 제공: {source}.
+Sent by the plane just now, heard by {source}.
+Enviado por el avión ahora mismo, captado por {source}.|Enviado pelo avião agora mesmo, captado por {source}.|Envoyé par l'avion à l'instant, capté par {source}.|Gerade vom Flugzeug gesendet, empfangen von {source}.|Inviato dall'aereo proprio ora, ricevuto da {source}.|أرسلتها الطائرة الآن، والتقطها {source}.|たった今機体が送信、{source}が受信。|Baru saja dikirim pesawat, diterima {source}.|همین حالا از هواپیما، دریافت‌شده توسط {source}.|飞机刚刚发出，由 {source} 接收。|방금 비행기가 보낸 정보, {source} 수신.
+Sent by the plane 1 minute ago, heard by {source}.
+Enviado por el avión hace 1 minuto, captado por {source}.|Enviado pelo avião há 1 minuto, captado por {source}.|Envoyé par l'avion il y a 1 minute, capté par {source}.|Vor 1 Minute vom Flugzeug gesendet, empfangen von {source}.|Inviato dall'aereo 1 minuto fa, ricevuto da {source}.|أرسلتها الطائرة قبل دقيقة، والتقطها {source}.|1分前に機体が送信、{source}が受信。|Dikirim pesawat 1 menit lalu, diterima {source}.|۱ دقیقه پیش از هواپیما، دریافت‌شده توسط {source}.|飞机1分钟前发出，由 {source} 接收。|1분 전 비행기가 보낸 정보, {source} 수신.
+Sent by the plane {n} minutes ago, heard by {source}.
+Enviado por el avión hace {n} minutos, captado por {source}.|Enviado pelo avião há {n} minutos, captado por {source}.|Envoyé par l'avion il y a {n} minutes, capté par {source}.|Vor {n} Minuten vom Flugzeug gesendet, empfangen von {source}.|Inviato dall'aereo {n} minuti fa, ricevuto da {source}.|أرسلتها الطائرة قبل {n} دقائق، والتقطها {source}.|{n}分前に機体が送信、{source}が受信。|Dikirim pesawat {n} menit lalu, diterima {source}.|{n} دقیقه پیش از هواپیما، دریافت‌شده توسط {source}.|飞机{n}分钟前发出，由 {source} 接收。|{n}분 전 비행기가 보낸 정보, {source} 수신.
+strong wind
+viento fuerte|vento forte|vent fort|starker Wind|vento forte|رياح قوية|強風|angin kencang|باد شدید|大风|강풍
+bad weather
+mal tiempo|mau tempo|mauvais temps|schlechtes Wetter|maltempo|سوء الأحوال الجوية|悪天候|cuaca buruk|هوای نامساعد|恶劣天气|악천후
+a security check
+un control de seguridad|uma verificação de segurança|un contrôle de sécurité|eine Sicherheitskontrolle|un controllo di sicurezza|فحص أمني|保安上の確認|pemeriksaan keamanan|بررسی امنیتی|安全检查|보안 점검
