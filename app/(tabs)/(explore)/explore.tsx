@@ -3,7 +3,7 @@ import { fuzzyMatch } from '../../../lib/fuzzy';
 import { areaFor, inArea } from '../../../lib/placeAreas';
 import { countryFilter } from '../../../lib/countrySearch';
 import { Ionicons } from '../../../lib/SystemIcon';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { Image } from '../../../components/SafeImage';
 import { ActivityIndicator, FlatList, Keyboard, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -12,6 +12,8 @@ import { useSafeAreaInsets } from '../../../lib/safeArea';
 import { PressableBounce, Rise } from '../../../components/Motion';
 import { ExploreFilters, featureName, type ExploreOrder, type Scope } from '../../../components/ExploreFilters';
 import { ExploreHotelCard } from '../../../components/ExploreHotelCard';
+import { ExploreHotelRow } from '../../../components/ExploreHotelRow';
+import { ExploreSpotlight } from '../../../components/ExploreSpotlight';
 import { FullTop, PageTabs, type PageTab } from '../../../components/FullPage';
 import { HotelDetailContent } from '../../../components/HotelDetailContent';
 import { HotelQuickActionsModal } from '../../../components/HotelQuickActionsModal';
@@ -32,7 +34,7 @@ import {
 import { lightImpact } from '../../../lib/haptics';
 import { t } from '../../../lib/i18n';
 import { getBrandCategories, getMonthShortName, getPartnerPrograms, isBestInMonth } from '../../../lib/insights';
-import { useAdaptiveLayout, useAndroidBarSpace, useFoldablePosture } from '../../../lib/layout';
+import { useAdaptiveLayout, useAndroidBarSpace, useFoldablePosture, useRailInsets } from '../../../lib/layout';
 import { routes } from '../../../lib/nav';
 import { computeStayOdds, isVisitedProperty } from '../../../lib/scoring';
 import { shareTripShortlist } from '../../../lib/shareShortlist';
@@ -143,13 +145,16 @@ function ExplorePlaceholder() {
 function StayOddsHomeScreen() {
   const router = useRouter();
   const { colors, isDark } = useThemeColors();
-  useScreenStatusBar(isDark ? 'light' : 'dark');
   const { isSplitScreen, isWideDesktop } = useAdaptiveLayout();
   const { isBook, foldGap, hinge, isUnfolded } = useFoldablePosture();
-  const { width: winW } = useWindowDimensions();
+  const { width: winW, height: winH } = useWindowDimensions();
+  const rail = useRailInsets();
   // where the split starts on screen (after the side menu), so the two columns can meet at the real fold
   const splitRootRef = useRef<React.ElementRef<typeof View>>(null);
   const [splitX, setSplitX] = useState(0);
+  const [splitY, setSplitY] = useState(0);
+  // an open folding phone: the chosen hotel's photo fills the other half (Oliver 27 Dec 2026)
+  const spot = isSplitScreen && Boolean(hinge) && isUnfolded;
   // the split's real width (onLayout), so both halves get fixed sizes instead of flex guesses (see splitLeftW below)
   const [splitW, setSplitW] = useState(0);
   // Android split: the hotel half starts level with the list's tabs (under the title), not up at the top
@@ -504,6 +509,8 @@ function StayOddsHomeScreen() {
   const listFooter = mapPill && mapPillInline ? <View style={{ alignItems: 'center', paddingTop: 2 }}>{mapPill}</View> : undefined;
   // under the list, the pill still needs to clear the floating tab bar (QA 12 Dec 2026, iPhone 17: its lower half
   // tucked under it)
+  // iPhone Duo: the clock sits on the photo
+  useScreenStatusBar(isDark || (IOS && spot && compareMode !== 'active') ? 'light' : 'dark');
   const listContentStyle = mapPill
     ? [styles.listContent, { paddingBottom: mapPillInline ? mapButtonBottom + 12 : mapButtonBottom + 48 + 18 }]
     : styles.listContent;
@@ -633,6 +640,12 @@ function StayOddsHomeScreen() {
         setCompareMode('active');
         return;
       }
+      // open folding phone: the photo beside the list changes to it; the photo, or tapping it here again, opens it full screen
+      if (spot) {
+        if (selectedHotel?.id === h.id) router.push({ pathname: '/hotel/[id]', params: { id: h.id } });
+        else pick(h.id);
+        return;
+      }
       // one tap opens it full screen, as on a phone; Back returns to this list (Oliver 26 Dec 2026: "I don't like that you
       // have to tap it once and then tap it again"). The panel here moves to it once it is covered, ready for Back
       router.push({ pathname: '/hotel/[id]', params: { id: h.id } });
@@ -669,6 +682,21 @@ function StayOddsHomeScreen() {
   const photoH = Math.round(Math.max(224, Math.min(310, cardW * 0.65)));
   const renderResult = ({ item: h, index }: { item: Hotel; index: number }) => (
     <Rise i={index} style={[cols > 1 ? { width: cardW } : { marginHorizontal: PAD }, resultsStale ? { opacity: 0.35 } : null]}>
+      {spot ? (
+        <ExploreHotelRow
+          h={h}
+          active={besideId === h.id}
+          second={comparing === h.id}
+          saved={isShortlisted(h.id)}
+          rate={dp.dates ? dp.prices[h.id] : undefined}
+          noRooms={noRooms}
+          currency={dp.currency}
+          tripMonth={activeTripCollection?.targetMonth}
+          onOpen={onOpen}
+          onMore={setQuickActionHotel}
+          onHeart={onHeart}
+        />
+      ) : (
       <ExploreHotelCard
         h={h}
         height={photoH}
@@ -683,9 +711,10 @@ function StayOddsHomeScreen() {
         onMore={setQuickActionHotel}
         onHeart={onHeart}
       />
+      )}
     </Rise>
   );
-  const rowData = [resultsStale, dp, shortlist, besideId, comparing, cardW, activeTripCollection];
+  const rowData = [spot, resultsStale, dp, shortlist, besideId, comparing, cardW, activeTripCollection];
 
   // what is on besides the tab, each with its own cross under the search box
   const chosen: { k: string; label: string; off: () => void }[] = [
@@ -780,7 +809,7 @@ function StayOddsHomeScreen() {
   const listHeader = (
     <View style={styles.header}>
       <View>
-        <FullTop page="explore" title="Explore" noPlane tab edge={PAD} style={{ paddingBottom: IOS || isSplitScreen ? 12 : 0 }} />
+        <FullTop page="explore" title="Explore" noPlane tab edge={PAD} bg={IOS && spot ? 'transparent' : undefined} style={{ paddingBottom: IOS || isSplitScreen ? 12 : 0 }} />
         <View ref={tabsRef} collapsable={false} onLayout={() => tabsRef.current?.measureInWindow((_x, y) => setListCardTop(Math.round(y)))}>
           <PageTabs tabs={tabs} value={tab} onChange={openTab} edge={PAD} />
         </View>
@@ -1132,7 +1161,7 @@ function StayOddsHomeScreen() {
         hotel={quickActionHotel}
         saved={quickActionHotel ? isShortlisted(quickActionHotel.id) : false}
         onClose={() => setQuickActionHotel(null)}
-        onOpenFull={(h) => handleOpenHotel(h)}
+        onOpenFull={(h) => (spot ? router.push({ pathname: '/hotel/[id]', params: { id: h.id } }) : handleOpenHotel(h))}
         onCompare={(h) => {
           pushToCompare(h.id);
           visitFullPage('compare');
@@ -1179,73 +1208,14 @@ function StayOddsHomeScreen() {
     // the right of the fold, so the list ran over the hinge and the hotel column was narrower. On a foldable the hinge
     // sits in the middle of the window, so the list ends just before it and the hotel column starts just after it.
     const onFold = Boolean(hinge) && isUnfolded && splitW > 0;
-    const leftW = onFold ? Math.max(300, Math.floor(winW / 2 - splitX - creaseWidth / 2)) : halfW;
+    // iPhone Duo: the clock and buttons take the photo's right edge, so an exact half looked too wide on the cream side. Two
+    // millimetres back (Oliver 27 Dec 2026)
+    const leftW = onFold ? Math.max(300, Math.floor(winW / 2 - splitX - creaseWidth / 2) - (IOS && spot ? 14 : 0)) : halfW;
     const rightW = onFold ? Math.max(300, splitW - leftW - creaseWidth) : halfW;
-
-    return (
-      <View
-        ref={splitRootRef}
-        style={[styles.splitRoot, { backgroundColor: colors.sand }]}
-        onLayout={(e) => {
-          const w = Math.round(e.nativeEvent.layout.width);
-          setSplitW((v) => (Math.abs(v - w) < 2 ? v : w));
-          splitRootRef.current?.measureInWindow((x) => setSplitX((v) => (Math.abs(v - x) < 2 ? v : Math.round(x))));
-        }}
-      >
-        <View
-          onLayout={(e) => setListW(Math.round(e.nativeEvent.layout.width))}
-          style={[
-            styles.splitLeft,
-            { borderRightColor: colors.border },
-            isBook ? styles.splitPaneEqual : !isWideDesktop && styles.splitLeftHalf,
-            creaseWidth > 0 && { borderRightWidth: 0 },
-            leftW > 0 && { width: leftW, minWidth: leftW, maxWidth: leftW, flexGrow: 0, flexShrink: 0, flexBasis: leftW },
-          ]}
-        >
-          <FlatList
-            ref={listRef}
-            data={shownResults}
-            keyboardDismissMode="on-drag"
-            keyboardShouldPersistTaps="handled"
-            onScrollToIndexFailed={(info) => listRef.current?.scrollToOffset({ offset: info.averageItemLength * info.index, animated: false })}
-            keyExtractor={(item) => item.id}
-            renderItem={renderResult}
-            extraData={rowData}
-            ListHeaderComponent={listHeader}
-            ListEmptyComponent={emptyList}
-            ListFooterComponent={listFooter}
-            contentContainerStyle={listContentStyle}
-            refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.accent} />}
-            removeClippedSubviews={process.env.EXPO_OS === 'android'}
-            initialNumToRender={5}
-            maxToRenderPerBatch={3}
-            windowSize={9}
-            updateCellsBatchingPeriod={30}
-          />
-          {/* over the list it maps, not the middle of the screen where it covered the hotel's Ask box (QA 12 Dec 2026, iPad) */}
-          {searchMapButton}
-        </View>
-
-        {/* Clear crease band on unfolded foldables / iPhone Duo book pose */}
-        {creaseWidth > 0 ? (
-          <View
-            style={{
-              width: creaseWidth,
-              backgroundColor: colors.sand,
-              borderLeftWidth: 1,
-              borderRightWidth: 1,
-              borderColor: colors.borderSoft,
-            }}
-          />
-        ) : null}
-
-        {/* the hotel half gets the list's margins (Oliver 21 Dec: the halves were the same width but the hotel ran to the
-            screen edge while the list had margins, so it still looked squashed and uneven) */}
-        <View
-          ref={rightPaneRef}
-          onLayout={() => rightPaneRef.current?.measureInWindow((_x, y) => setRightTop(Math.round(y)))}
-          style={[styles.splitRight, { paddingLeft: onFold ? 6 : 14, paddingRight: 14, paddingTop: !IOS && listCardTop > rightTop ? listCardTop - rightTop : 12 }, rightW > 0 && { width: rightW, minWidth: rightW, maxWidth: rightW, flexGrow: 0, flexShrink: 0, flexBasis: rightW }]}>
-          {activeBrandInsights ? (
+    // the photo runs to the screen's own edges, under the clock and the buttons
+    const onPhoto = spot && onFold && !showSplitCompare && Boolean(selectedHotel);
+    const photoW = Math.max(300, winW - splitX - leftW - creaseWidth);
+    const brandBox = activeBrandInsights ? (
             <View
               style={{
                 marginHorizontal: 14,
@@ -1310,7 +1280,77 @@ function StayOddsHomeScreen() {
                 </View>
               </View>
             </View>
-          ) : null}
+          ) : null;
+
+    return (
+      <View
+        ref={splitRootRef}
+        style={[styles.splitRoot, { backgroundColor: colors.sand }, IOS && spot && { paddingTop: Math.max(insets.top, 22) }]}
+        onLayout={(e) => {
+          const w = Math.round(e.nativeEvent.layout.width);
+          setSplitW((v) => (Math.abs(v - w) < 2 ? v : w));
+          splitRootRef.current?.measureInWindow((x, y) => {
+            setSplitX((v) => (Math.abs(v - x) < 2 ? v : Math.round(x)));
+            setSplitY((v) => (Math.abs(v - y) < 2 ? v : Math.round(y)));
+          });
+        }}
+      >
+        {/* iPhone Duo: the bar along the top is see-through, so the photo reaches the screen's edge */}
+        {IOS ? <Stack.Screen options={{ headerTransparent: spot }} /> : null}
+        <View
+          onLayout={(e) => setListW(Math.round(e.nativeEvent.layout.width))}
+          style={[
+            styles.splitLeft,
+            { borderRightColor: colors.border },
+            isBook ? styles.splitPaneEqual : !isWideDesktop && styles.splitLeftHalf,
+            creaseWidth > 0 && { borderRightWidth: 0 },
+            leftW > 0 && { width: leftW, minWidth: leftW, maxWidth: leftW, flexGrow: 0, flexShrink: 0, flexBasis: leftW },
+          ]}
+        >
+          <FlatList
+            ref={listRef}
+            data={shownResults}
+            keyboardDismissMode="on-drag"
+            keyboardShouldPersistTaps="handled"
+            onScrollToIndexFailed={(info) => listRef.current?.scrollToOffset({ offset: info.averageItemLength * info.index, animated: false })}
+            keyExtractor={(item) => item.id}
+            renderItem={renderResult}
+            extraData={rowData}
+            ListHeaderComponent={onPhoto && brandBox ? <>{listHeader}{brandBox}</> : listHeader}
+            ListEmptyComponent={emptyList}
+            ListFooterComponent={listFooter}
+            contentContainerStyle={[listContentStyle, spot && { gap: 10 }]}
+            refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.accent} />}
+            removeClippedSubviews={process.env.EXPO_OS === 'android'}
+            initialNumToRender={spot ? 7 : 5}
+            maxToRenderPerBatch={3}
+            windowSize={9}
+            updateCellsBatchingPeriod={30}
+          />
+          {/* over the list it maps, not the middle of the screen where it covered the hotel's Ask box (QA 12 Dec 2026, iPad) */}
+          {searchMapButton}
+        </View>
+
+        {/* Clear crease band on unfolded foldables / iPhone Duo book pose */}
+        {creaseWidth > 0 ? (
+          <View
+            style={{
+              width: creaseWidth,
+              backgroundColor: colors.sand,
+              borderLeftWidth: 1,
+              borderRightWidth: 1,
+              borderColor: colors.borderSoft,
+            }}
+          />
+        ) : null}
+
+        {/* the hotel half gets the list's margins (Oliver 21 Dec: the halves were the same width but the hotel ran to the
+            screen edge while the list had margins, so it still looked squashed and uneven) */}
+        <View
+          ref={rightPaneRef}
+          onLayout={() => rightPaneRef.current?.measureInWindow((_x, y) => setRightTop(Math.round(y)))}
+          style={[styles.splitRight, { paddingLeft: onFold ? 6 : 14, paddingRight: 14, paddingTop: !IOS && listCardTop > rightTop ? listCardTop - rightTop : 12 }, rightW > 0 && { width: rightW, minWidth: rightW, maxWidth: rightW, flexGrow: 0, flexShrink: 0, flexBasis: rightW }, onPhoto && { width: photoW, minWidth: photoW, maxWidth: photoW, flexBasis: photoW, height: winH, marginTop: -splitY - (IOS ? Math.max(insets.top, 22) : 0), paddingLeft: 0, paddingRight: 0, paddingTop: 0 }]}>
+          {onPhoto ? null : brandBox}
           {showSplitCompare ? (
             <SplitComparePane
               hotelA={selectedHotel}
@@ -1325,6 +1365,23 @@ function StayOddsHomeScreen() {
                 setCompareMode('idle');
                 setCompareSecondId(null);
               }}
+            />
+          ) : selectedHotel && onPhoto ? (
+            <ExploreSpotlight
+              hotel={selectedHotel}
+              width={photoW}
+              height={winH}
+              railRight={rail.right}
+              top={IOS ? 0 : insets.top}
+              bottom={IOS ? 0 : insets.bottom}
+              saved={isShortlisted(selectedHotel.id)}
+              comparing={compareMode !== 'idle'}
+              onHeart={() => handleHeartPress(selectedHotel)}
+              onCompare={() => {
+                setCompareSecondId(null);
+                setCompareMode(compareMode === 'idle' ? 'picking' : 'idle');
+              }}
+              onOpen={() => router.push({ pathname: '/hotel/[id]', params: { id: selectedHotel.id } })}
             />
           ) : selectedHotel ? (
             <HotelDetailContent

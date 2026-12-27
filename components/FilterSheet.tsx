@@ -37,7 +37,7 @@ export function ChoiceRow({ icon, title, sub, value, chosen, open, onToggle, cho
                 onPress={() => { selectionTick(); c.onPress(); }}
                 accessibilityRole={many ? 'checkbox' : 'radio'}
                 accessibilityState={many ? { checked: c.on } : { selected: c.on }}
-                style={[st.choice, c.on ? { backgroundColor: TAB_ORANGE, borderColor: TAB_ORANGE } : { backgroundColor: isDark ? '#2B2521' : '#FBF6EE', borderColor: isDark ? '#4A4038' : '#E0CDB8' }]}
+                style={[st.choice, c.on ? { backgroundColor: TAB_ORANGE, borderColor: TAB_ORANGE } : { backgroundColor: isDark ? '#2B2521' : colors.sand, borderColor: isDark ? '#4A4038' : '#E0CDB8' }]}
               >
                 <Text style={{ fontSize: 15, lineHeight: 20, fontWeight: c.on ? '800' : '600', color: c.on ? '#FFFFFF' : colors.inkPrimary }} maxFontSizeMultiplier={1.5}>{c.label}</Text>
               </PressableBounce>

@@ -11,7 +11,7 @@ import { fmtDate } from './dates';
 import { useUserCurrency } from './deviceCurrency';
 import { getLanguage, t } from './i18n';
 import { loadAllFx } from './perksRates';
-import { hotelYear, roundPrice, type HotelYear, type PriceYearFile } from './priceYearMath';
+import { extremes, hotelYear, roundPrice, type HotelYear, type PriceYearFile } from './priceYearMath';
 
 const KEY = 'stayodds_price_year_v1';
 const FRESH = 24 * 60 * 60 * 1000; // new prices come about once a week, so once a day is plenty (223 KB)
@@ -132,3 +132,10 @@ export const num1 = (v: number) => {
     return s;
   }
 };
+
+/** the cheapest week's price, for "from ..." on cards, so they agree with the year's chart. Null when we have no year of prices. */
+export function useCheapest(id: string): string | null {
+  const y = useHotelYear(id);
+  const money = useGuideMoney();
+  return y && money ? money(extremes(y, todayIso()).low.gbp) : null;
+}

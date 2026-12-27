@@ -10,7 +10,7 @@ import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
 import { useThemeColors } from '../lib/theme';
 import { resetFeatureTips } from './FeatureTip';
-import { startWalk } from './HomeWalk';
+import { startFullWalk, startWalk } from './HomeWalk';
 import { GUIDE_URL, openAIIntro, openFeatureTour, openScoutIntro } from './WelcomeTour';
 import { openFeedback, openSuggestHotel } from './SupportModals';
 import { dkTone } from '../lib/appearance';
@@ -116,6 +116,15 @@ export function GuideSheet() {
       run: () => {
         close();
         setTimeout(startWalk, Platform.OS === 'ios' ? 450 : 300);
+      },
+    },
+    {
+      icon: 'albums-outline',
+      title: 'Tour of the full experience',
+      sub: 'The tabs, and everything behind them',
+      run: () => {
+        close();
+        setTimeout(startFullWalk, Platform.OS === 'ios' ? 450 : 300);
       },
     },
     { icon: 'ribbon-outline', title: 'Hotel scores', sub: 'One score from guests, top critics and our own stays', run: to('/explore') },

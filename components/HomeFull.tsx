@@ -21,7 +21,8 @@ import { routes } from '../lib/nav';
 import { formatDistance } from '../lib/nearby';
 import { planePhotos } from '../lib/planePhotos';
 import { usePriceWatches, watchKey } from '../lib/priceWatch';
-import type { TripCollection } from '../lib/store';
+import { computeStayOdds } from '../lib/scoring';
+import { useStayOdds, type TripCollection } from '../lib/store';
 import { Ionicons } from '../lib/SystemIcon';
 import { useThemeColors } from '../lib/theme';
 import { getCurrencySymbol } from '../lib/tripExport';
@@ -35,7 +36,7 @@ import CompareMap from './CompareMap';
 import { DemoLiveBanner } from './DemoLiveBanner';
 import { FeatureTip } from './FeatureTip';
 import { Group, LineRow, ToolGrid } from './FullPage';
-import { gapInfo } from './GapChip';
+import { gapInfo, GapTag } from './GapChip';
 import { openGuide } from './GuideSheet';
 import { InsightBox } from './InsightBox';
 import { PressableBounce } from './Motion';
@@ -148,6 +149,43 @@ function PhotoCard({ w, h, photo, name, line, score, brand, hotelId, play, onPre
 }
 
 // ---------------------------------------------------------------- Today
+
+/** No trip yet (or the example one was hidden): somewhere to start, so the room beside the photo is never empty. */
+function StartTrip({ hotels, avoid, stretch }: { hotels: Hotel[]; /** already on the page */ avoid?: string; stretch?: boolean }) {
+  const { showExampleTrip } = useStayOdds();
+  const h = useMemo(() => {
+    let best: Hotel | undefined;
+    let top = -1;
+    for (const x of hotels) {
+      const own = computeStayOdds(x);
+      if (x.id === avoid || !own.firstHand || !x.thumbnail) continue;
+      if ((own.greatStayOdds ?? 0) > top) { best = x; top = own.greatStayOdds ?? 0; }
+    }
+    return best;
+  }, [hotels, avoid]);
+  const src = h ? resolveHotelPhotoSource(h.id, h.thumbnail) : undefined;
+  const btn = { minHeight: 46, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, paddingHorizontal: 18, borderRadius: 23 };
+  return (
+    <View style={{ flexGrow: stretch ? 1 : 0, minHeight: 230, borderRadius: 22, overflow: 'hidden', backgroundColor: '#1D1916', justifyContent: 'flex-end' }}>
+      {src ? <Image source={src} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" /> : null}
+      <SmoothShade stops={[[0, 0], [0.35, 0.12], [1, 0.95]]} />
+      <View style={{ padding: 16, gap: 4 }}>
+        <Text accessibilityRole="header" style={{ color: '#FFFFFF', fontSize: 25, lineHeight: 30, fontWeight: '900', letterSpacing: -0.4 }} maxFontSizeMultiplier={1.3}>{t('Where next?')}</Text>
+        <Text style={{ color: '#FFFFFF', fontSize: 16, lineHeight: 21, fontWeight: '600' }} maxFontSizeMultiplier={1.3}>{t('Put your hotels and flights in one place, with the weather and prices for every stop.')}</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingTop: 10 }}>
+          <PressableBounce scaleTo={0.95} onPress={() => go(routes.trips())} accessibilityRole="button" style={[btn, { backgroundColor: '#E8501A' }]}>
+            <Ionicons name="briefcase" size={17} color="#FFFFFF" />
+            <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '800' }} maxFontSizeMultiplier={1.2}>{t('Plan a trip')}</Text>
+          </PressableBounce>
+          <PressableBounce scaleTo={0.95} onPress={() => { lightImpact(); showExampleTrip(); }} accessibilityRole="button" style={[btn, { backgroundColor: 'rgba(255,255,255,0.94)' }]}>
+            <Ionicons name="eye-outline" size={17} color="#1B1A17" />
+            <Text style={{ color: '#1B1A17', fontSize: 16, fontWeight: '800' }} maxFontSizeMultiplier={1.2}>{t('See an example trip')}</Text>
+          </PressableBounce>
+        </View>
+      </View>
+    </View>
+  );
+}
 
 /** The next flight: your plane, where and when. On the day it follows the flight like the Lock Screen (FlightIslandCard). */
 function FlightToday({ hotels, trip, next, onOpenTrips }: { hotels: Hotel[]; trip: TripCollection; next: NextFlight; onOpenTrips: () => void }) {
@@ -262,7 +300,22 @@ function Today({ w, hotels, trips, recentIds, focused, tentTip, foldGap, onOpen,
   const lines: React.ReactNode[] = [];
   if (sotd && !two) {
     const g = gapInfo(sotd.h);
-    lines.push(<LineRow key="sotd" lead={<Thumb h={sotd.h} />} title={sotd.h.name} sub={[t('Score of the day'), g?.text].filter(Boolean).join(' · ')} end={<Text style={{ fontSize: 19, fontWeight: '800', color: colors.inkPrimary }} maxFontSizeMultiplier={1.4}>{sotd.odds}%</Text>} onPress={() => onOpen(sotd.h)} label={`${t('Score of the day')}: ${sotd.h.name}, ${sotd.odds}%`} />);
+    lines.push(
+      <LineRow
+        key="sotd"
+        lead={<Thumb h={sotd.h} />}
+        title={sotd.h.name}
+        sub={t('Score of the day')}
+        end={
+          <View style={{ alignItems: 'flex-end', gap: 3 }}>
+            <Text style={{ fontSize: 22, lineHeight: 26, fontWeight: '900', letterSpacing: -0.6, color: isDark ? '#FF8B5E' : '#E8501A' }} maxFontSizeMultiplier={1.4}>{sotd.odds}%</Text>
+            <GapTag hotel={sotd.h} />
+          </View>
+        }
+        onPress={() => onOpen(sotd.h)}
+        label={[t('Score of the day'), sotd.h.name, `${sotd.odds}%`, g?.text].filter(Boolean).join(', ')}
+      />,
+    );
   }
   if (scout.pick && !two) {
     const h = scout.pick.h;
@@ -320,6 +373,7 @@ function Today({ w, hotels, trips, recentIds, focused, tentTip, foldGap, onOpen,
           {group}
           <InsightBox page="home" />
           {checkIn}
+          {trip ? null : <StartTrip hotels={hotels} avoid={sotd?.h.id} />}
           <PackingCard trips={trips} hotels={hotels} dark={isDark} />
           {tip}
         </View>
@@ -334,6 +388,7 @@ function Today({ w, hotels, trips, recentIds, focused, tentTip, foldGap, onOpen,
           <View style={{ width: half, gap: GAP }}>
             {flight}
             {checkIn}
+            {trip ? null : <StartTrip hotels={hotels} avoid={sotd?.h.id} stretch />}
           </View>
           <View style={{ width: half, gap: GAP }}>
             {/* takes the height the cards beside it leave, so both sides end level */}

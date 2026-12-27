@@ -108,6 +108,85 @@ export async function placesAround(here: LatLng, limit = 12): Promise<AroundPlac
   }
 }
 
+/** what is worth going to see, by Wikipedia's own short description (or the name) */
+const SEE = /\b(islands?|isles?|islets?|beach|temple|shrine|pagoda|museum|galler(y|ies)|palace|castle|fort|fortress|citadel|park|gardens?|lake|lagoon|mountain|volcano|peak|waterfalls?|canyon|gorge|cave|hot springs?|glacier|reef|marine reserve|nature reserve|church|cathedral|basilica|abbey|monastery|mosque|market|bazaar|souk|square|plaza|tower|bridge|monument|memorial|statue|lighthouse|ruins|archaeological|amphitheatre|theme park|amusement park|zoo|aquarium|opera house|concert hall|vineyard|viewpoint|pier|promenade|landmark|observation|skyscraper|bay|cape|national park|world heritage|tourist attraction|historic)\b/i;
+const NOT_SEE = /\b(atoll|airport|air base|station|school|university|college|hospital|hotel|resort|accident|crash|battle|bombing|earthquake|company|bank|embassy|consulate|council|district|province|regency|subdistrict|parish|constituency|municipality|diocese|archdiocese|stadium|football|railway|road|motorway|prison|headquarters|ministry|department|agency|organi[sz]ation|society|newspaper|television|radio|shipwreck|language|people|sea|ocean|gulf|strait|continent|peninsula|archipelago of|country|state in|capital)\b/i;
+const SIGHTS_KEY = 'stayodds_known_sights_v4';
+/** maps, flags and crests are not photos of a place ("Alif_Alif_Atoll.jpg" is a chart), and a museum's old black and white picture says little about a trip */
+const DRAWING = /\.svg|\.gif|\.png$|map|locat|flag|coat|logo|seal_of|emblem|diagram|plan_of|atoll\.jpe?g|tropenmuseum|kitlv|bundesarchiv|(?:^|[^0-9])1[89]\d\d(?:[^0-9]|$)/i;
+
+/** A real photo of a place whose article has none: Wikimedia's own library, only when the picture's title starts with the place ("... visits Thoddoo" was a crowd at an opening). */
+async function commonsPhoto(name: string, ua: string): Promise<string> {
+  const r = await fetch(
+    'https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&generator=search&gsrnamespace=6&gsrlimit=5' +
+      `&gsrsearch=${encodeURIComponent(`filetype:bitmap filemime:jpeg "${name}" -map -logo -flag`)}&prop=imageinfo&iiprop=url%7Csize&iiurlwidth=640`,
+    { headers: { Accept: 'application/json', 'Api-User-Agent': ua, ...(Platform.OS === 'android' ? { 'User-Agent': ua } : null) } },
+  );
+  if (!r.ok) return '';
+  const found: any[] = ((await r.json())?.query?.pages ?? []).filter((p: any) => String(p.title).toLowerCase().startsWith(`file:${name.toLowerCase()}`) && !DRAWING.test(String(p.title).replace(/\.jpe?g$/i, '')));
+  return String(found[0]?.imageinfo?.[0]?.thumburl ?? '');
+}
+
+/**
+ * The best-known sights round a hotel, the most famous first: close by in a city, up to 30 km out by the sea or in the
+ * wild (Oliver, 27 Dec 2026: "the Gili Islands were nearby, so you need to do a bit more research into what is around the
+ * hotels"). Wikipedia, free and without a key, asked from the phone when a hotel is opened and kept for 30 days.
+ */
+export async function knownSights(here: LatLng, limit = 8): Promise<AroundPlace[]> {
+  const cell = `${here.lat.toFixed(2)},${here.lng.toFixed(2)}`;
+  const keep = 30 * 24 * 3600 * 1000;
+  try {
+    const c = JSON.parse((await AsyncStorage.getItem(SIGHTS_KEY)) || '{}') as Record<string, { at: number; list: AroundPlace[] }>;
+    if (c[cell] && Date.now() - c[cell].at < keep) return c[cell].list.slice(0, limit);
+  } catch {
+    // ask again
+  }
+  const ua = 'StayOdds/1.3 (hello@uncharteditinerary.com)';
+  const ask = async (metres: number): Promise<AroundPlace[]> => {
+    const r = await fetch(
+      'https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&generator=search' +
+        `&gsrsearch=${encodeURIComponent(`nearcoord:${metres}m,${here.lat.toFixed(4)},${here.lng.toFixed(4)}`)}&gsrsort=incoming_links_desc&gsrlimit=50&gsrnamespace=0` +
+        '&prop=pageimages%7Ccoordinates%7Cdescription%7Cinfo&inprop=url&piprop=thumbnail&pithumbsize=640&pilimit=max&colimit=max',
+      { headers: { Accept: 'application/json', 'Api-User-Agent': ua, ...(Platform.OS === 'android' ? { 'User-Agent': ua } : null) } },
+    );
+    if (!r.ok) throw new Error(String(r.status));
+    const pages: any[] = (await r.json())?.query?.pages ?? [];
+    return pages
+      .sort((a, b) => (a.index ?? 99) - (b.index ?? 99))
+      .filter((p) => p?.coordinates?.[0] && SEE.test(`${p.description ?? ''} ${p.title}`) && !NOT_SEE.test(`${p.description ?? ''} ${p.title}`))
+      .map((p) => {
+        const at = { lat: Number(p.coordinates[0].lat), lng: Number(p.coordinates[0].lon) };
+        return {
+          id: String(p.pageid),
+          // "Maalhos (Alif Alif Atoll)": the name without what is in brackets
+          name: String(p.title).replace(/\s*\([^)]*\)\s*$/, ''),
+          about: p.description ? String(p.description).replace(/^./, (c: string) => c.toUpperCase()) : null,
+          photo: DRAWING.test(String(p.thumbnail?.source ?? '').split('/').pop() ?? '') ? '' : String(p.thumbnail?.source ?? ''),
+          ...at,
+          km: distanceKm(here, at),
+          url: String(p.fullurl || `https://en.wikipedia.org/?curid=${p.pageid}`),
+        };
+      })
+      .filter((p) => p.km <= (metres / 1000) * 1.05 && p.km > 0.15);
+  };
+  let list = await ask(4000);
+  if (list.length < 5) {
+    const far = await ask(30000);
+    list = [...list, ...far.filter((x) => !list.some((y) => y.id === x.id))];
+  }
+  list = list.slice(0, 12);
+  for (const p of list.filter((x) => !x.photo).slice(0, 3)) p.photo = await commonsPhoto(p.name, ua).catch(() => '');
+  try {
+    const c = JSON.parse((await AsyncStorage.getItem(SIGHTS_KEY)) || '{}');
+    for (const k of Object.keys(c)) if (Date.now() - c[k].at > keep) delete c[k];
+    c[cell] = { at: Date.now(), list };
+    await AsyncStorage.setItem(SIGHTS_KEY, JSON.stringify(c));
+  } catch {
+    // fine
+  }
+  return list.slice(0, limit);
+}
+
 /** Walking / driving directions in the phone's own maps app. */
 export function openDirections(p: { lat: number; lng: number; name: string }) {
   const q = encodeURIComponent(p.name);

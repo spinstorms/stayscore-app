@@ -7,16 +7,18 @@
  * iPhone and iPad: the menu, the plane and the red Watch button are the phone's own header buttons.
  * Android: the title and the buttons are in the header on phones, and drawn here on open foldables and tablets.
  */
-import { Stack, useSegments } from 'expo-router';
+import { Stack, useIsFocused, useSegments } from 'expo-router';
 import React, { useContext, useEffect, useRef, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { lightImpact, selectionTick } from '../lib/haptics';
 import { t } from '../lib/i18n';
+import { walkRef } from '../lib/homeWalk';
 import { useAdaptiveLayout } from '../lib/layout';
 import { setSimplePages, type SimplePageKey } from '../lib/simpleHome';
 import { Ionicons } from '../lib/SystemIcon';
 import { useThemeColors } from '../lib/theme';
 import { Text } from '../lib/TText';
+import { FullWalk } from './HomeWalk';
 import { PressableBounce } from './Motion';
 import { FlightsRound, SimpleAgain } from './SimplePageBar';
 import { noWatchHeader, WatchRound, watchIconHeader } from './WatchHeader';
@@ -55,6 +57,8 @@ export function QuickLink({ page, onPhoto, again: held }: { /** from a header, w
 export function PageTabs<K extends string>({ tabs, value, onChange, edge = 16, style, night }: { tabs: readonly PageTab<K>[]; value: K; onChange: (k: K) => void; /** the page's own side room: the row runs to the screen's edge */ edge?: number; style?: StyleProp<ViewStyle>; /** over the night globe */ night?: boolean }) {
   const { colors, isDark } = useThemeColors();
   const dark = isDark || night;
+  // the tour lights up the row of the page on screen
+  const focused = useIsFocused();
   const row = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const at = useRef<Partial<Record<K, { x: number; w: number }>>>({});
   const [room, setRoom] = useState(0);
@@ -63,13 +67,14 @@ export function PageTabs<K extends string>({ tabs, value, onChange, edge = 16, s
     if (p && room) row.current?.scrollTo({ x: Math.max(0, p.x + p.w / 2 - room / 2), animated: true });
   }, [value, room]);
   return (
+    <View ref={focused ? walkRef('tabs') : undefined} collapsable={false} style={[{ flexGrow: 0 }, style]}>
     <ScrollView
       ref={row}
       horizontal
       showsHorizontalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
       onLayout={(e) => setRoom(e.nativeEvent.layout.width)}
-      style={[{ marginHorizontal: -edge, flexGrow: 0 }, style]}
+      style={{ marginHorizontal: -edge, flexGrow: 0 }}
       contentContainerStyle={{ paddingHorizontal: edge, gap: 8, paddingVertical: 2 }}
       accessibilityRole="tablist"
     >
@@ -98,6 +103,7 @@ export function PageTabs<K extends string>({ tabs, value, onChange, edge = 16, s
         );
       })}
     </ScrollView>
+    </View>
   );
 }
 
@@ -130,6 +136,9 @@ export function FullTop<K extends string>({ page, title, tabs, value, onChange, 
   const again = useContext(SimpleAgain);
   // opened over the tabs (Insights from a card) the page has a header of its own, on every size
   const inTabs = (useSegments() as string[]).includes('(tabs)');
+  const focused = useIsFocused();
+  // the tour lights up this page's own tabs and way back
+  const walk = focused && !noQuick;
   const inPage = IOS || !header || Boolean(tab && inTabs && isSplitScreen);
   return (
     <View style={[{ gap: 12, paddingBottom: 14 }, style]}>
@@ -148,12 +157,13 @@ export function FullTop<K extends string>({ page, title, tabs, value, onChange, 
           <Text accessibilityRole="header" numberOfLines={IOS ? undefined : 1} adjustsFontSizeToFit={!IOS} minimumFontScale={0.6} style={{ flexGrow: 1, flexShrink: 1, fontSize: 33, lineHeight: 40, fontWeight: '800', letterSpacing: -0.8, color: colors.inkPrimary }} maxFontSizeMultiplier={1.25}>{t(title)}</Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: IOS ? 12 : 8 }}>
             {right}
-            {noQuick ? null : <QuickLink page={page} />}
+            {noQuick ? null : <View ref={walk ? walkRef('quick') : undefined} collapsable={false}><QuickLink page={page} /></View>}
             {IOS ? null : <><FlightsRound tab={tab} page={page} />{noWatch ? null : <WatchRound size={38} />}</>}
           </View>
         </View>
       ) : right}
       {tabs && value != null && onChange ? <PageTabs tabs={tabs} value={value} onChange={onChange} edge={edge} /> : null}
+      {noQuick ? null : <FullWalk ready={walk} />}
     </View>
   );
 }
@@ -223,7 +233,7 @@ export function FoldRow({ icon, title, sub, start, open: held, onToggle, childre
 /** Square feature buttons: every feature with its name, four across on a phone and more where there is room. */
 export function ToolGrid({ title, items, width }: { title?: string; items: { icon: Icon; name: string; onPress: () => void; color?: string }[]; /** the row's own width */ width: number }) {
   const { colors, isDark } = useThemeColors();
-  const across = Math.min(items.length > 4 && width >= 560 ? 6 : 4, Math.max(3, Math.floor((width + 9) / 87)));
+  const across = Math.min(items.length > 4 && width >= 560 ? 6 : Math.min(4, items.length), Math.max(3, Math.floor((width + 9) / 87)));
   const w = Math.floor((width - 9 * (across - 1)) / across);
   return (
     <View style={{ gap: 9 }}>

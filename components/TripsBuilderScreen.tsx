@@ -95,13 +95,14 @@ import { SharePlayTripBar } from './SharePlayTripBar';
 import { buildRecap, TripRecapButton, TripRecapModal } from './TripRecap';
 import { tripCardColors } from './trips/tripCardColors';
 import { journeyWeatherStops, weatherInputs } from './trips/TripWeatherCard';
-import { FlightBox } from './trips/FlightBox';
+import { NoTrips } from './trips/NoTrips';
+import { FlightBox, flightBoxColors } from './trips/FlightBox';
 import { tidyAllLegSlots } from '../lib/legSlots';
 import { TripWeatherTeaser } from './weather/TripWeatherScreen';
 import { PressableBounce, Rise } from './Motion';
 import { TripBagsCard } from './TripBagsCard';
 import { openTripWeather } from '../lib/weatherDetail';
-import { FlightLine, LegLine } from './trips/LegLine';
+import { LegLine } from './trips/LegLine';
 import { PackingSheet } from './trips/PackingSheet';
 import { TripCosts } from './trips/TripCosts';
 import { TripHead } from './trips/TripHead';
@@ -2051,37 +2052,25 @@ export function TripsBuilderScreen() {
     const legKey = `${key}:${leg.carrier || ''}`;
     const stayHotel = slot === 'arrival' ? from : slot === 'pair' ? to : null;
     const fromHotel = slot === 'arrival' ? null : from;
-    // flights with numbers: one slim line each. It opens the flight in Flights; the arrow opens its box here, with the gate,
-    // the weather where it lands and the buttons to add a connection or change the journey
-    if (isAir && chain.every((f) => f.carrier)) {
+    // every flight in its own box in the airline's colour, always open: airline, times, gate, weather where it lands, and the buttons to add
+    // a connection or change it (Oliver, 27 Dec 2026: "just make that always available, and maybe try a different color")
+    if (isAir && chain.every((f) => f.carrier || f.departTime)) {
       return (
         <SwipeToDelete key={key} label={t('Remove')} onDelete={() => swipeDeleteLeg(slot, from, to ?? undefined)}>
-          <View>
-            {chain.map((f, fi) => {
-              const k = flightLegKey(f);
-              return (
-                <FlightLine
-                  key={k}
-                  leg={f}
-                  homeZone={homeZone}
-                  c={cc}
-                  onPress={() => router.push({ pathname: '/flights', params: { carrier: f.carrier || '', date: f.date || '' } } as never)}
-                  expanded={openLeg === k}
-                  onToggle={() => setOpenLeg((o) => (o === k ? null : k))}
-                >
-                  <FlightBox
-                    leg={f}
-                    c={cc}
-                    homeZone={homeZone}
-                    slotName={fi ? null : slot === 'arrival' ? t('Getting there') : slot === 'departure' ? t('Going home') : null}
-                    landing={weatherStops.find((w) => w.key === `fly-${(f.toCode || '').toUpperCase()}@${f.date}`)}
-                    onWeather={openWeather}
-                    onConnection={fi === chain.length - 1 ? () => openFlightSheet(slot, from, to || from, chain[chain.length - 1]) : undefined}
-                    onChange={fi === chain.length - 1 ? onPress : undefined}
-                  />
-                </FlightLine>
-              );
-            })}
+          <View style={{ gap: 8, paddingVertical: 10 }}>
+            {chain.map((f, fi) => (
+              <FlightBox
+                key={flightLegKey(f)}
+                leg={f}
+                c={flightBoxColors(cc, f.carrier)}
+                homeZone={homeZone}
+                slotName={fi ? null : slot === 'arrival' ? t('Getting there') : slot === 'departure' ? t('Going home') : null}
+                landing={weatherStops.find((w) => w.key === `fly-${(f.toCode || '').toUpperCase()}@${f.date}`)}
+                onWeather={openWeather}
+                onConnection={fi === chain.length - 1 ? () => openFlightSheet(slot, from, to || from, chain[chain.length - 1]) : undefined}
+                onChange={fi === chain.length - 1 ? onPress : undefined}
+              />
+            ))}
           </View>
         </SwipeToDelete>
       );
@@ -2756,60 +2745,15 @@ export function TripsBuilderScreen() {
         >
           <FullPageBar page="trips" noWatch={Platform.OS === 'ios'} style={{ marginBottom: 12 }} />
           {startButtons}
-            <View style={[styles.emptyCard, { backgroundColor: sc.cardBg, borderColor: sc.cardBorder }]}>
-              <Text style={[styles.emptyTitle, { color: sc.ink }]}>Start your first trip</Text>
-              <View style={styles.emptyActions}>
-                <Pressable accessibilityRole="button"
-                  onPress={() => {
-                    lightImpact();
-                    setCreateOpen(true);
-                  }}
-                  style={[styles.primaryCta, { backgroundColor: sc.orange }]}
-                >
-                  <Text style={styles.primaryCtaText}>+ Create Custom Trip</Text>
-                </Pressable>
-
-                {shortlist.length > 0 ? (
-                  <Pressable accessibilityRole="button"
-                    onPress={handleImportShortlist}
-                    style={[styles.secondaryCta, { backgroundColor: sc.pillBg, borderColor: sc.cardBorder }]}
-                  >
-                    <Text style={[styles.secondaryCtaText, { color: sc.ink }]}>
-                      Import Saved ({shortlist.length})
-                    </Text>
-                  </Pressable>
-                ) : null}
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => {
-                    lightImpact();
-                    showExampleTrip();
-                  }}
-                  style={[styles.secondaryCta, { backgroundColor: sc.pillBg, borderColor: sc.cardBorder }]}
-                >
-                  <Text style={[styles.secondaryCtaText, { color: sc.ink }]}>See how a trip looks</Text>
-                </Pressable>
-              </View>
-
-              <Text style={[styles.starterHeading, { color: sc.deep }]}>1-TAP STARTER ROUTES</Text>
-              <View style={twoCol ? styles.starterGridWide : styles.starterStack}>
-                {STARTER_TRIPS.map((tpl) => (
-                  <Pressable accessibilityRole="button"
-                    key={tpl.name}
-                    onPress={() => handleStarterTrip(tpl)}
-                    style={[
-                      styles.starterCard,
-                      { backgroundColor: sc.pillBg, borderColor: sc.cardBorder },
-                      twoCol && { flex: 1 },
-                    ]}
-                  >
-                    <Text style={[styles.starterTitle, { color: sc.ink }]}>{tpl.name}</Text>
-                    <Text style={[styles.starterSub, { color: sc.sub }]}>{tpl.subtitle}</Text>
-                    <Text style={[styles.starterTap, { color: sc.orange }]}>Launch →</Text>
-                  </Pressable>
-                ))}
-              </View>
-            </View>
+            {/* photos to the bottom of the screen, not a small white box over an empty page (Oliver, 27 Dec 2026) */}
+            <NoTrips
+              hasSaved={shortlist.length}
+              onSaved={handleImportShortlist}
+              onExample={() => { lightImpact(); showExampleTrip(); }}
+              onStarter={(i) => handleStarterTrip(STARTER_TRIPS[i])}
+              starters={STARTER_TRIPS}
+              minHeight={Math.max(420, winH - Math.max(insets.top, 12) - (Platform.OS === 'ios' ? 54 : 8) - bottomPad - 130)}
+            />
         </ScrollView>
       )}
 
@@ -3683,16 +3627,6 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
   },
   newTripBtnText: { fontSize: 13.5, fontWeight: '800' },
-  emptyCard: { borderRadius: 24, borderWidth: 1, padding: 20, gap: 14, alignItems: 'center' },
-  emptyTitle: { fontSize: 20, fontWeight: '900', letterSpacing: -0.3, textAlign: 'center' },
-  emptyActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, justifyContent: 'center' },
-  starterHeading: { fontSize: 11, fontWeight: '800', letterSpacing: 1.2, marginTop: 6 },
-  starterStack: { width: '100%', gap: 10 },
-  starterGridWide: { width: '100%', flexDirection: 'row', gap: 10 },
-  starterCard: { borderRadius: 16, borderWidth: 1, padding: 14, gap: 4 },
-  starterTitle: { fontSize: 15, fontWeight: '800' },
-  starterSub: { fontSize: 12.5 },
-  starterTap: { fontSize: 12.5, fontWeight: '800', marginTop: 4 },
   metaBarRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
   dateStepper: {
     flexDirection: 'row',

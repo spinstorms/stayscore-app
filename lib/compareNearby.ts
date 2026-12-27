@@ -1,7 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { estimateFlightMinutes, homeAirportGuess, nearestAirport } from './airports';
-import { nominatimSearch, overpass, placesAround } from './aroundYou';
+import { knownSights, nominatimSearch, overpass, placesAround } from './aroundYou';
 import { distanceKm, type LatLng } from './nearby';
+import { privateIslands } from './privateIslands';
 import type { Hotel } from './types';
 
 /**
@@ -11,7 +12,7 @@ import type { Hotel } from './types';
  * Airports are bundled. Towns, shops and beaches come from OpenStreetMap through Photon, sights from Wikipedia: both
  * free, no key, asked from the phone and kept for 30 days. Distances are straight lines and the screen says so.
  */
-export type NearKind = 'flight' | 'airport' | 'centre' | 'shopping' | 'beach' | 'sight';
+export type NearKind = 'flight' | 'airport' | 'centre' | 'shopping' | 'beach' | 'sight' | 'island';
 export interface NearRow {
   id: string;
   kind: NearKind;
@@ -31,7 +32,7 @@ export interface NearRow {
 /** further apart than this and there is no one airport or centre to share */
 const TOGETHER_KM = 90;
 const TTL = 30 * 24 * 3600 * 1000;
-const KEY = 'stayodds_compare_near_v4';
+const KEY = 'stayodds_compare_near_v7';
 
 type P = LatLng & { name: string; value: string; big: boolean };
 
@@ -190,9 +191,11 @@ const ownRow = (hs: Hotel[], id: string, kind: NearKind, own: ((LatLng & { name:
 export function instantRows(hs: Hotel[]): NearRow[] {
   if (hotelsTogether(hs)) {
     const a = nearestAirport(midOf(hs).lat, midOf(hs).lng);
-    if (!a) return [];
+    // one hotel: its own private island comes before everything else
+    const islands: NearRow[] = hs.length === 1 ? privateIslands(hs[0]).flatMap((x) => (x.at ? [{ id: `island:${x.name}`, kind: 'island' as const, place: { ...x.at, name: x.name }, km: [x.km], closest: [] }] : [])) : [];
+    if (!a) return islands;
     const km = hs.map((h) => distanceKm(h, a));
-    return [{ id: 'airport', kind: 'airport', place: { lat: a.lat, lng: a.lng, name: airportName(a.name) }, km, closest: closestOf(km) }];
+    return [...islands, { id: 'airport', kind: 'airport', place: { lat: a.lat, lng: a.lng, name: airportName(a.name) }, km, closest: closestOf(km) }];
   }
   const own = hs.map((h) => nearestAirport(h.lat, h.lng));
   const rows: NearRow[] = [];
@@ -261,12 +264,13 @@ export async function nearbyRows(hs: Hotel[], onRows: (rows: NearRow[]) => void)
     const beachW = { tags: ['natural:beach'], radius: reach + 5 };
     const wants = [shopsW, townsW, villagesW, beachW];
     // the sights come from somewhere else, so they show as soon as they land and never hold the rest up
-    const sightsP = Promise.race([placesAround(mid, 12), new Promise<never[]>((r) => setTimeout(() => r([]), 10000))])
+    const one = hs.length === 1;
+    const sightsP = Promise.race([one ? knownSights(mid, 8) : placesAround(mid, 12), new Promise<never[]>((r) => setTimeout(() => r([]), 10000))])
       .catch(() => [])
       .then((list) => {
         list
-          .filter((x) => !NOT_A_SIGHT.test(`${x.name} ${x.about ?? ''}`))
-          .slice(0, 4)
+          .filter((x) => one || !NOT_A_SIGHT.test(`${x.name} ${x.about ?? ''}`))
+          .slice(0, one ? 8 : 4)
           .forEach((x) => sights.push(shared(`sight:${x.id}`, 'sight', x, x.photo)));
         if (sights.length) say();
       });
@@ -274,7 +278,8 @@ export async function nearbyRows(hs: Hotel[], onRows: (rows: NearRow[]) => void)
     const towns = await ask(mid, wants, townsW, 12);
     const said = hs.map((h) => h.location || '');
     const centre = namedPlace(towns, said) ?? pickCentre(towns, await ask(mid, wants, villagesW, 25), shop, mid, said);
-    if (centre) rows.push(shared('centre', 'centre', tidy(centre)));
+    // the nearest "village" to a Maldives resort is only the next resort's island
+    if (centre && !(hs.length === 1 && hs[0].country === 'Maldives')) rows.push(shared('centre', 'centre', tidy(centre)));
     if (shop) rows.push(shared('shopping', 'shopping', shop));
     say();
     const beaches = await ask(mid, wants, beachW, 40);

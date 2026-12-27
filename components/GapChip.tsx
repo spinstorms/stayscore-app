@@ -53,6 +53,41 @@ export function GapChip({ hotel, small, wrap }: { hotel: Hotel; small?: boolean;
   );
 }
 
+/** "Guests agree" or "Guests −6": the StayOdds verdict in two words, in its own colour. Goes wherever the % goes. */
+const shortGap = (g: GapInfo) => (g.tone === 'eq' ? t('Guests agree') : `${t('Guests')} ${g.guestsMinus > 0 ? '+' : '−'}${Math.abs(Math.round(g.guestsMinus))}`);
+
+export function GapTag({ hotel, size = 13 }: { hotel: Hotel; size?: number }) {
+  const g = gapInfo(hotel);
+  if (!g) return null;
+  const c = TONE[g.tone];
+  return (
+    <View style={{ alignSelf: 'flex-start', borderRadius: 999, paddingHorizontal: size * 0.6, paddingVertical: 2, backgroundColor: g.tone === 'eq' ? '#F1EAE0' : c.bg }} accessibilityLabel={g.text}>
+      <Text style={{ fontSize: size, lineHeight: size * 1.3, fontWeight: '800', color: c.fg }} numberOfLines={1} maxFontSizeMultiplier={1.25}>{c.mark} {shortGap(g)}</Text>
+    </View>
+  );
+}
+
+/**
+ * Our score on a photo, with what guests think of it on a strip under it (Oliver, 27 Dec 2026: "the plus and minus with the
+ * consensus. That's really important"). The same plate on the hotel page, in Explore and on Home.
+ */
+export function ScorePlate({ value, size = 34, hotel }: { value: number; size?: number; hotel?: Hotel }) {
+  const g = hotel ? gapInfo(hotel) : null;
+  const c = g ? TONE[g.tone] : null;
+  const small = Math.max(12, Math.round(size * 0.37));
+  return (
+    <View style={{ backgroundColor: 'rgba(255,255,255,0.97)', borderRadius: size * 0.42, overflow: 'hidden', alignItems: 'stretch' }} accessible accessibilityLabel={[`StayOdds ${value}%`, g?.text].filter(Boolean).join(', ')}>
+      <Text style={{ fontSize: size, lineHeight: size * 1.18, fontWeight: '900', letterSpacing: -size * 0.035, color: '#E8501A', textAlign: 'center', paddingHorizontal: size * 0.36, paddingVertical: size * 0.1 }} maxFontSizeMultiplier={1.15}>{value}%</Text>
+      {g && c ? (
+        <View style={{ backgroundColor: g.tone === 'eq' ? '#F1EAE0' : c.bg, paddingHorizontal: 9, paddingTop: 3, paddingBottom: 5, alignItems: 'center' }}>
+          <Text style={{ fontSize: small, lineHeight: small * 1.3, fontWeight: '900', color: c.fg }} numberOfLines={1} maxFontSizeMultiplier={1.2}>{c.mark} {shortGap(g)}</Text>
+          {size >= 30 ? <Text style={{ fontSize: 12, lineHeight: 15, fontWeight: '700', color: c.fg }} numberOfLines={1} maxFontSizeMultiplier={1.2}>{g.tone === 'eq' ? (g.vs === 'our stay' ? t('with our stay') : t('with critics')) : g.vs === 'our stay' ? t('vs our stay') : t('vs critics')}</Text> : null}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
 /** Corner panel for the hotel page photo: who is compared, the difference in words, and both scores. */
 export function GapPanel({ hotel, compact }: { hotel: Hotel; compact?: boolean }) {
   const g = gapInfo(hotel);

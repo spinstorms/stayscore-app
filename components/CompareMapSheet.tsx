@@ -23,20 +23,21 @@ import { Image } from './SafeImage';
 
 /** each hotel keeps one colour on the map lines and in the table */
 const HOTEL_COLORS = ['#E8501A', '#0B7A7A', '#6D4BC3'];
-const KIND: Record<NearKind, { icon: keyof typeof Ionicons.glyphMap; bg: string; label: string }> = {
+export const KIND: Record<NearKind, { icon: keyof typeof Ionicons.glyphMap; bg: string; label: string }> = {
   flight: { icon: 'time', bg: '#1F5FA8', label: 'Flight from home' },
   airport: { icon: 'airplane', bg: '#1F5FA8', label: 'Airport' },
   centre: { icon: 'business', bg: '#3A3530', label: 'Town centre' },
   shopping: { icon: 'bag-handle', bg: '#A8327A', label: 'Shopping' },
   beach: { icon: 'umbrella', bg: '#0E86A8', label: 'Nearest beach' },
   sight: { icon: 'camera', bg: '#7A5A12', label: 'Worth seeing' },
+  island: { icon: 'boat', bg: '#E8501A', label: 'Private island' },
 };
-const dist = (km: number) => (km < 1 ? fmtNearKm(km) : fmtRoadKm(km));
+export const dist = (km: number) => (km < 1 ? fmtNearKm(km) : fmtRoadKm(km));
 const flightTime = (m: number) => (m % 60 ? t('about {h}h {m}m', { h: Math.floor(m / 60), m: m % 60 }) : t('about {h}h', { h: m / 60 }));
 /** "Vana Belle, a Luxury Collection Resort, Koh Samui" reads "Vana Belle" */
 export const shortHotel = (n: string) => n.split(/,|\s[-–—|]\s/)[0].trim();
 
-function useRows(hotels: Hotel[], ask: boolean): { rows: NearRow[]; loading: boolean; failed: boolean; retry: () => void } {
+export function useRows(hotels: Hotel[], ask: boolean): { rows: NearRow[]; loading: boolean; failed: boolean; retry: () => void } {
   const key = hotels.map((h) => h.id).join('|');
   const instant = useMemo(() => instantRows(hotels), [key]); // eslint-disable-line react-hooks/exhaustive-deps
   const [got, setGot] = useState<{ key: string; rows: NearRow[]; complete: boolean; done: boolean } | null>(null);
@@ -116,7 +117,18 @@ export function CompareMapCard({ hotels, onOpenChange }: { hotels: Hotel[]; onOp
   );
 }
 
-function Sheet({ hotels, pins, onClose }: { hotels: Hotel[]; pins: CompareMapHotel[]; onClose: () => void }) {
+/** The same map for one hotel: everything round it (Oliver, 27 Dec 2026: "maybe that opens the compare tab map"). */
+export function AroundHotelMap({ hotel, open, onClose, pick }: { hotel: Hotel; open: boolean; onClose: () => void; /** the place tapped, shown first */ pick?: string | null }) {
+  const one = useMemo(() => [hotel], [hotel]);
+  const pins = useMemo(() => mapHotels(one), [one]);
+  return (
+    <Modal visible={open} animationType="slide" presentationStyle="fullScreen" statusBarTranslucent={Platform.OS === 'android'} navigationBarTranslucent={Platform.OS === 'android'} onRequestClose={onClose} supportedOrientations={['portrait', 'portrait-upside-down', 'landscape', 'landscape-left', 'landscape-right']}>
+      <SafeAreaProvider>{open ? <Sheet hotels={one} pins={pins} onClose={onClose} pick={pick} /> : null}</SafeAreaProvider>
+    </Modal>
+  );
+}
+
+function Sheet({ hotels, pins, onClose, pick = null }: { hotels: Hotel[]; pins: CompareMapHotel[]; onClose: () => void; pick?: string | null }) {
   const { colors, isDark } = useThemeColors();
   const insets = useSafeAreaInsets();
   // Measured here, not asked of the system: on Oliver's open iPhone Duo this sheet was given the size of a narrow screen
@@ -126,7 +138,8 @@ function Sheet({ hotels, pins, onClose }: { hotels: Hotel[]; pins: CompareMapHot
   const wide = width >= 640 && width > height;
   const { rows, loading, failed, retry } = useRows(hotels, true);
   const together = hotelsTogether(hotels);
-  const [picked, setPicked] = useState<string | null>(null);
+  const [picked, setPicked] = useState<string | null>(pick);
+  const solo = hotels.length === 1;
   // far apart: the hotel the map has flown to
   const [near, setNear] = useState<number | null>(null);
   const row = rows.find((r) => r.id === picked) ?? null;
@@ -151,12 +164,12 @@ function Sheet({ hotels, pins, onClose }: { hotels: Hotel[]; pins: CompareMapHot
       // when its box is tapped (Oliver, 27 Dec 2026: "so you can see where they are compared to the hotel")
       // (nor one right behind a hotel's plate, where only half of it could be read)
       const reach = Math.max(...pins.flatMap((a) => pins.map((b) => distanceKm(a, b))));
-      const all = together ? rows.filter((r) => r.kind !== 'beach').flatMap(placesOf).filter((p) => pins.every((h) => distanceKm(h, p) > reach * 0.1)).map((p) => (wide ? p : { ...p, dot: true })) : [];
+      const all = together ? rows.filter((r) => solo || r.kind !== 'beach').flatMap(placesOf).filter((p) => pins.every((h) => distanceKm(h, p) > reach * 0.1)).map((p) => (wide ? p : { ...p, dot: true })) : [];
       return {
         places: all,
         // far apart: the way between them
         lines: together ? [] : pins.slice(1).map((h, i) => ({ id: `way:${i}`, path: greatCircle(pins[i], h) as LatLng[], color: '#FFFFFF' })),
-        fit: [...pins, ...all.filter((p) => !p.id.startsWith('sight'))],
+        fit: [...pins, ...all.filter((p) => solo ? !p.id.startsWith('airport') : !p.id.startsWith('sight'))],
       };
     }
     const to = pins.map((_, i) => row.place ?? row.own?.[i] ?? null);
@@ -181,9 +194,9 @@ function Sheet({ hotels, pins, onClose }: { hotels: Hotel[]; pins: CompareMapHot
       contentInsetAdjustmentBehavior="never"
       contentContainerStyle={{ padding: 16, paddingTop: wide ? Math.max(insets.top, 14) + 54 : 16, paddingLeft: 16 + insets.left, paddingRight: 16 + (wide ? 0 : insets.right), paddingBottom: insets.bottom + 24, gap: 12 }}
     >
-      <Text style={[styles.title, { color: ink }]}>{pins.length === 3 ? t('Where the three hotels are') : t('Where the two hotels are')}</Text>
+      <Text style={[styles.title, { color: ink }]}>{solo ? t('Around {hotel}', { hotel: pins[0].name }) : pins.length === 3 ? t('Where the three hotels are') : t('Where the two hotels are')}</Text>
       {/* the hotels, in the colours of their lines */}
-      <View style={styles.cols}>
+      {solo ? null : <View style={styles.cols}>
         {pins.map((h, i) => (
           <Pressable
             key={h.id}
@@ -198,13 +211,13 @@ function Sheet({ hotels, pins, onClose }: { hotels: Hotel[]; pins: CompareMapHot
             {together ? null : <Text style={{ color: sub, fontSize: 12.5, lineHeight: 16 }}>{[hotels[i].location, hotels[i].country].filter((x, n, l) => x && l.indexOf(x) === n).join(', ')}</Text>}
           </Pressable>
         ))}
-      </View>
+      </View>}
       {together ? null : (
         <Text style={{ color: sub, fontSize: 14, lineHeight: 19 }}>
           {near != null ? t('Tap {hotel} again to see them all.', { hotel: pins[near].name }) : t('These are far apart, so each one is measured to its own airport, town, shops and beach. Tap a hotel to fly to it.')}
         </Text>
       )}
-      {rows.map((r) => {
+      {rows.filter((r) => !solo || r.km[0] != null).map((r) => {
         const k = KIND[r.kind];
         // far apart, a row has a place for each hotel, so it is the cells that go to the map
         const byCell = !together && !r.place;
@@ -225,7 +238,7 @@ function Sheet({ hotels, pins, onClose }: { hotels: Hotel[]; pins: CompareMapHot
               {r.photo ? <Image source={{ uri: r.photo }} style={styles.photo} contentFit="cover" cachePolicy="memory-disk" /> : <View style={[styles.icon, { backgroundColor: k.bg }]}><Ionicons name={k.icon} size={17} color="#FFFFFF" /></View>}
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={[styles.rowName, { color: ink }]}>{name ?? t(k.label)}</Text>
-                {name && r.kind !== 'flight' ? <Text style={[styles.rowKind, { color: sub }]}>{t(k.label)}</Text> : null}
+                {solo ? <Text style={[styles.rowKind, { color: sub, fontSize: 15 }]}>{[r.place ? t(k.label) : r.own?.[0]?.name, r.km[0] != null ? dist(r.km[0]) : null].filter(Boolean).join(' · ')}</Text> : name && r.kind !== 'flight' ? <Text style={[styles.rowKind, { color: sub }]}>{t(k.label)}</Text> : null}
               </View>
               {byCell ? null : (
                 <View style={[styles.show, { backgroundColor: on ? '#E8501A' : isDark ? '#3A2F26' : '#FFE9DC' }]}>
@@ -234,7 +247,7 @@ function Sheet({ hotels, pins, onClose }: { hotels: Hotel[]; pins: CompareMapHot
                 </View>
               )}
             </View>
-            <View style={styles.cols}>
+            {solo ? null : <View style={styles.cols}>
               {pins.map((h, i) => {
                 const win = r.closest.includes(i);
                 const value = r.minutes ? (r.minutes[i] != null ? flightTime(r.minutes[i]!) : t('None')) : r.km[i] != null ? dist(r.km[i]!) : t('None near');
@@ -252,7 +265,7 @@ function Sheet({ hotels, pins, onClose }: { hotels: Hotel[]; pins: CompareMapHot
                   </Pressable>
                 );
               })}
-            </View>
+            </View>}
           </PressableBounce>
         );
       })}
@@ -265,7 +278,7 @@ function Sheet({ hotels, pins, onClose }: { hotels: Hotel[]; pins: CompareMapHot
           <Text style={{ color: ink, fontSize: 14, fontWeight: '700', flexShrink: 1 }}>{t("Some places didn't load. Tap to try again")}</Text>
         </Pressable>
       ) : null}
-      <View style={[styles.row, { backgroundColor: colors.bgWhite, borderColor: line, borderWidth: 1, padding: 12, gap: 8 }]}>
+      {solo ? null : <View style={[styles.row, { backgroundColor: colors.bgWhite, borderColor: line, borderWidth: 1, padding: 12, gap: 8 }]}>
         <Text style={[styles.rowName, { color: ink }]}>{t('From one hotel to another')}</Text>
         {pairs.map((p) => (
           <View key={p.a.id + p.b.id} style={styles.pair}>
@@ -276,7 +289,7 @@ function Sheet({ hotels, pins, onClose }: { hotels: Hotel[]; pins: CompareMapHot
             </View>
           </View>
         ))}
-      </View>
+      </View>}
       <Text style={{ color: sub, fontSize: 12.5, lineHeight: 17 }}>{together ? t('Distances are in a straight line, so the drive is a little longer. Places from OpenStreetMap and Wikipedia.') : t('Distances are in a straight line. Flight times are estimates for a direct flight; many routes need a change. Places from OpenStreetMap.')}</Text>
     </ScrollView>
   );

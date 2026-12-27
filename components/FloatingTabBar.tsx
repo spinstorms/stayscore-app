@@ -11,7 +11,7 @@ import { useSafeAreaInsets } from '../lib/safeArea';
 import { selectionTick } from '../lib/haptics';
 import { t as tr } from '../lib/i18n';
 import { ANDROID_BAR_HEIGHT, ANDROID_RAIL_PILL } from '../lib/layout';
-import { Fonts, useThemeColors } from '../lib/theme';
+import { Fonts, useThemeColors, floatLight } from '../lib/theme';
 import { loadMaterialYouPalette, type MaterialYouPalette } from '../lib/widgetSync';
 
 export type FloatingTab = {
@@ -215,9 +215,9 @@ export const FloatingTabBar = memo(function FloatingTabBar({
   const frosted = rail && !!blurTarget;
   const m3Surface = rail
     ? frosted
-      ? (isDark ? 'rgba(33, 26, 22, 0.42)' : 'rgba(255, 248, 243, 0.42)')
-      : (isDark ? 'rgba(33, 26, 22, 0.90)' : 'rgba(255, 246, 240, 0.95)')
-    : (isDark ? 'rgba(33, 26, 22, 0.97)' : 'rgba(255, 246, 240, 0.98)');
+      ? (isDark ? 'rgba(33, 26, 22, 0.42)' : floatLight(0.42))
+      : (isDark ? 'rgba(33, 26, 22, 0.90)' : floatLight(0.95))
+    : (isDark ? 'rgba(33, 26, 22, 0.97)' : floatLight(0.98));
   const m3Outline = isDark ? 'rgba(255, 226, 209, 0.16)' : rail ? 'rgba(120, 68, 42, 0.10)' : 'rgba(120, 68, 42, 0.12)';
   // Android 12+: the active pill takes the phone's Material You wallpaper accent; icons keep StayOdds colours
   const [monet, setMonet] = useState<MaterialYouPalette | null>(null);

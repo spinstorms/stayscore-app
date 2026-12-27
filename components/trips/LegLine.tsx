@@ -1,13 +1,9 @@
 import React from 'react';
 import { Pressable, View } from 'react-native';
-import { flightStatusColor } from '../../lib/flightColors';
-import { applyLiveTimes, useLiveFlight } from '../../lib/flightStatus';
 import { lightImpact } from '../../lib/haptics';
-import { legTimes } from '../../lib/homeTime';
 import { t } from '../../lib/i18n';
 import { Ionicons } from '../../lib/SystemIcon';
 import { Text } from '../../lib/TText';
-import type { TransportLeg } from '../../lib/tripExport';
 import { PressableBounce } from '../Motion';
 import type { TripCardColors } from './tripCardColors';
 
@@ -70,19 +66,4 @@ export function LegLine({ icon, code, text, dot, empty, c, expanded, onPress, on
       {expanded && children ? <View style={{ paddingBottom: 8 }}>{children}</View> : null}
     </View>
   );
-}
-
-/** A flight with its number: "TG917 London 21:35 to Bangkok 15:00", with the live times on the day. */
-export function FlightLine({ leg, homeZone, ...rest }: { leg: TransportLeg; homeZone: string } & Omit<React.ComponentProps<typeof LegLine>, 'icon' | 'code' | 'text' | 'dot'>) {
-  const planned = legTimes(leg, homeZone);
-  const live = useLiveFlight(leg.carrier, leg.date, planned.depart, planned.arrive);
-  const lt = applyLiveTimes(planned, live);
-  const cancelled = live?.flightStatus === 'cancelled' || Boolean(lt.cancelled);
-  const delay = Math.round(Math.max(live?.depart.delay ?? 0, lt.delayMin ?? 0));
-  const end = (place?: string | null, code?: string, time?: string | null) => [place || code, (time || '').split(' ')[0]].filter(Boolean).join(' ');
-  const from = end(lt.departPlace, leg.fromCode, lt.departLocal || leg.departTime);
-  const to = end(lt.arrivePlace, leg.toCode, lt.arriveLocal || leg.arriveTime);
-  const route = from && to ? t('{0} to {1}', { 0: from, 1: to }) : from || to;
-  const news = cancelled ? t('Cancelled') : delay >= 5 ? t('Late {n} min', { n: delay }) : null;
-  return <LegLine {...rest} icon="airplane" code={leg.carrier?.trim()} text={[route, news].filter(Boolean).join(' · ') || t('Tap to add the time')} dot={news ? flightStatusColor(delay, cancelled) : undefined} />;
 }

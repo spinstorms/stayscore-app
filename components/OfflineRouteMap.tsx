@@ -5,6 +5,7 @@
  * so it works anywhere, like a seat-back screen: the land and sea, the route (flown part in the flight colour, the
  * rest white), the two airports and the plane, framed on the whole route inside the open part of the screen.
  */
+import { floatLight } from '../lib/theme';
 import { RoutePlane } from '../lib/SystemIcon';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Image, PanResponder, View } from 'react-native';
@@ -181,7 +182,7 @@ export function OfflineRouteMap({
     const s = wrap(p);
     return (
       <View key={k} style={{ position: 'absolute', left: s.x - 30, top: s.y - 13, width: 60, alignItems: 'center' }}>
-        <View style={{ backgroundColor: 'rgba(245,240,232,0.95)', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 }}>
+        <View style={{ backgroundColor: floatLight(0.95), borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 }}>
           <Text style={{ color: '#1B1A17', fontSize: 13, fontWeight: '900' }}>{code}</Text>
         </View>
       </View>

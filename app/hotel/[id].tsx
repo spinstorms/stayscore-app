@@ -1,10 +1,13 @@
 import { routes } from '../../lib/nav';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Text } from '../../lib/TText';
 import { HotelDetailContent } from '../../components/HotelDetailContent';
 import { BRAND } from '../../lib/brand';
+import { useIsFoldable } from '../../lib/tips';
+import { useFoldablePosture } from '../../lib/layout';
+import { useSafeAreaInsets } from '../../lib/safeArea';
 import { useStayOdds } from '../../lib/store';
 import { Colors, useThemeColors } from '../../lib/theme';
 import { t } from '../../lib/i18n';
@@ -18,6 +21,16 @@ export default function HotelDetailRoute() {
   // circle with a white icon instead, and a light native Back
   const { isDark } = useThemeColors();
   const barTint = isDark ? '#F5EFE6' : undefined;
+  // open iPhone Duo: the page's own tabs sit at the top and the name is on the page, so there is no strip above them
+  const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const { isTabletop } = useFoldablePosture();
+  const bare = useIsFoldable() && IOS && !isTabletop && width - insets.left - insets.right >= 740;
+  // Back goes from a tapped photo to the wall of photos first, then out of the hotel
+  const inside = React.useRef<(() => void) | null>(null);
+  const onInside = React.useCallback((back: (() => void) | null) => {
+    inside.current = back;
+  }, []);
   // read once when the page opens: read on every render, a rotation on iPad could flip it for a moment, mount our
   // own left button and take it away again, and the native Back didn't come back (QA 12 Dec 2026, iPad 13)
   // (read in a layout effect, not during render: expo-router warns that a render-time read can be stale)
@@ -49,16 +62,16 @@ export default function HotelDetailRoute() {
       {/* At night the native Back (pushed from Explore or Home) was a pale grey "< Back" pill with dark text
           (QA 12 Dec 2026): in dark mode every route gets the same dark circle, so the native one is hidden */}
       <Stack.Screen
-        options={{ title: hotel.name, ...(barTint ? { headerTintColor: barTint } : null), ...(IOS && isDark ? { headerBackVisible: false } : null) }}
+        options={{ title: bare ? '' : hotel.name, ...(IOS ? { headerTransparent: bare } : null), ...(bare ? { headerStyle: { backgroundColor: 'transparent' }, headerShadowVisible: false } : null), ...(barTint ? { headerTintColor: barTint } : null), ...(IOS && (isDark || bare) ? { headerBackVisible: false } : null) }}
       />
-      {IOS && (isDark || !canGoBack) ? (
+      {IOS && (isDark || bare || !canGoBack) ? (
         // Opened straight onto this page (widget, Live Activity, link) there is no native Back: this one goes Home.
         <Stack.Toolbar placement="left">
           <Stack.Toolbar.Button
             icon="chevron.backward"
             {...btnDark}
             accessibilityLabel={t('Back')}
-            onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+            onPress={() => (inside.current ? inside.current() : router.canGoBack() ? router.back() : router.replace('/'))}
           />
         </Stack.Toolbar>
       ) : null}
@@ -85,7 +98,7 @@ export default function HotelDetailRoute() {
           />
         </Stack.Toolbar>
       ) : null}
-      <HotelDetailContent hotel={hotel} when={typeof when === 'string' ? when : undefined} />
+      <HotelDetailContent hotel={hotel} when={typeof when === 'string' ? when : undefined} onInside={onInside} />
     </View>
   );
 }

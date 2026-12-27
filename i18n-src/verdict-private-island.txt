@@ -1,0 +1,22 @@
+with our stay
+con nuestra estancia|com a nossa estadia|avec notre séjour|mit unserem Aufenthalt|con il nostro soggiorno|مع إقامتنا|私たちの滞在評価と|dengan pengalaman kami|با اقامت ما|与我们的入住一致|우리 숙박 평가와
+with critics
+con los críticos|com os críticos|avec les critiques|mit den Kritikern|con i critici|مع النقاد|批評家の評価と|dengan kritikus|با منتقدان|与评论家一致|평론가와
+vs our stay
+frente a nuestra estancia|vs. nossa estadia|vs notre séjour|gegenüber unserem Aufenthalt|rispetto al nostro soggiorno|مقابل إقامتنا|私たちの滞在評価との差|dibanding pengalaman kami|در برابر اقامت ما|对比我们的入住|우리 숙박 평가 대비
+vs critics
+frente a los críticos|vs. críticos|vs les critiques|gegenüber Kritikern|rispetto ai critici|مقابل النقاد|批評家の評価との差|dibanding kritikus|در برابر منتقدان|对比评论家|평론가 대비
+Private island
+Isla privada|Ilha privada|Île privée|Privatinsel|Isola privata|جزيرة خاصة|プライベートアイランド|Pulau pribadi|جزیره خصوصی|私人岛屿|프라이빗 섬
+The hotel's own private island
+La isla privada del hotel|A ilha privada do hotel|L’île privée de l’hôtel|Die eigene Privatinsel des Hotels|L’isola privata dell’hotel|الجزيرة الخاصة بالفندق|ホテル所有のプライベートアイランド|Pulau pribadi milik hotel|جزیره خصوصی خود هتل|酒店自有的私人岛屿|호텔 소유의 프라이빗 섬
+A whole island to rent
+Una isla entera para alquilar|Uma ilha inteira para alugar|Une île entière à louer|Eine ganze Insel zum Mieten|Un’intera isola da affittare|جزيرة كاملة للإيجار|島をまるごと貸切|Satu pulau penuh untuk disewa|یک جزیره کامل برای اجاره|整座岛屿可包租|섬 전체 대여
+Hotels we've reviewed nearby
+Hoteles cercanos que hemos reseñado|Hotéis próximos que avaliámos|Hôtels testés à proximité|Von uns bewertete Hotels in der Nähe|Hotel recensiti da noi nelle vicinanze|فنادق قريبة قيّمناها|近くのレビュー済みホテル|Hotel terdekat yang sudah kami ulas|هتل‌های نزدیک که بررسی کرده‌ایم|附近我们评测过的酒店|근처의 리뷰한 호텔
+1 hotel we reviewed
+1 hotel que reseñamos|1 hotel que avaliámos|1 hôtel testé|1 Hotel von uns bewertet|1 hotel recensito da noi|فندق واحد قيّمناه|レビュー済みホテル1軒|1 hotel yang kami ulas|۱ هتل که بررسی کردیم|1家我们评测过的酒店|리뷰한 호텔 1곳
+{n} hotels we reviewed
+{n} hoteles que reseñamos|{n} hotéis que avaliámos|{n} hôtels testés|{n} Hotels von uns bewertet|{n} hotel recensiti da noi|{n} فنادق قيّمناها|レビュー済みホテル{n}軒|{n} hotel yang kami ulas|{n} هتل که بررسی کردیم|{n}家我们评测过的酒店|리뷰한 호텔 {n}곳
+A picnic island shared with its sister hotels
+Una isla de pícnic compartida con sus hoteles hermanos|Uma ilha de piquenique partilhada com os hotéis irmãos|Une île de pique-nique partagée avec ses hôtels jumeaux|Eine Picknickinsel, geteilt mit den Schwesterhotels|Un’isola da picnic condivisa con gli hotel gemelli|جزيرة للنزهات مشتركة مع الفنادق الشقيقة|系列ホテルと共用のピクニック島|Pulau piknik bersama hotel saudaranya|جزیره پیک‌نیک مشترک با هتل‌های خواهر|与姊妹酒店共享的野餐岛|자매 호텔과 함께 쓰는 피크닉 섬

@@ -14,7 +14,7 @@ import { distanceKm, formatDistance } from '../../lib/nearby';
 import { useSafeAreaInsets } from '../../lib/safeArea';
 import { suggestSearches } from '../../lib/searchSuggest';
 import { Ionicons } from '../../lib/SystemIcon';
-import { useThemeColors } from '../../lib/theme';
+import { useThemeColors, floatLight } from '../../lib/theme';
 import { Text, TextInput } from '../../lib/TText';
 import type { Hotel } from '../../lib/types';
 import { useSheetTop } from '../../lib/useSheetTop';
@@ -33,7 +33,7 @@ function usePanel() {
   const { isDark } = useThemeColors();
   return isDark
     ? { bg: 'rgba(24,20,17,0.95)', line: 'rgba(255,255,255,0.16)', ink: '#F5F2EC', soft: '#C2B9AD', orange: '#FF8B5E', tile: '#2B2521' }
-    : { bg: 'rgba(255,250,245,0.97)', line: 'rgba(120,68,42,0.16)', ink: '#1B1A17', soft: '#5E554B', orange: '#C2410C', tile: '#EFE0D0' };
+    : { bg: floatLight(0.97), line: 'rgba(120,68,42,0.16)', ink: '#1B1A17', soft: '#5E554B', orange: '#C2410C', tile: '#EFE0D0' };
 }
 
 /** How many hotels, your dates, and the one button that holds every choice. */

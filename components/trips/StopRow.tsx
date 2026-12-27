@@ -80,7 +80,8 @@ export function StopRow({ num, hotel, when, odds, c, expanded, onOpen, onToggle,
                   <Text style={{ color: c.ink, fontSize: 15, lineHeight: 20, fontWeight: '700' }} maxFontSizeMultiplier={1.4}>{high}</Text>
                 </View>
               ) : null}
-              <BrandPlate brand={hotel.brand} hotelId={baseHotelId(hotel.id)} height={13} maxWidth={78} />
+              {/* big enough to know the hotel by (Oliver, 27 Dec 2026: "put the logo bigger close to it") */}
+              <BrandPlate brand={hotel.brand} hotelId={baseHotelId(hotel.id)} height={26} maxWidth={100} />
             </View>
           </View>
         </PressableBounce>

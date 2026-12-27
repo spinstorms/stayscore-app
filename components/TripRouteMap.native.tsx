@@ -15,7 +15,7 @@ import { useDragOffset } from '../lib/useDragOffset';
 import { useSafeAreaInsets } from '../lib/safeArea';
 import { lightImpact, selectionTick } from '../lib/haptics';
 import { computeStayOdds } from '../lib/scoring';
-import { useThemeColors } from '../lib/theme';
+import { useThemeColors, floatLight } from '../lib/theme';
 import type { Hotel } from '../lib/types';
 import { appleZoomFor, cameraFor, cameraForView } from './map/types';
 import { useClearMapInset } from './map/useClearMapInset';
@@ -1173,7 +1173,7 @@ export function TripRouteMap({
 
   const sc = {
     border: isDark ? dkTone('#342B24') : '#F2D7C3',
-    pillBg: isDark ? 'rgba(31, 27, 24, 0.94)' : 'rgba(255, 239, 228, 0.95)',
+    pillBg: isDark ? 'rgba(31, 27, 24, 0.94)' : floatLight(0.95),
     btnBg: isDark ? dkTone('#2B2521') : '#FFFFFF',
     ink: isDark ? '#F5F2EC' : '#1B1A17',
     deep: isDark ? '#FF7A47' : '#C2410C',

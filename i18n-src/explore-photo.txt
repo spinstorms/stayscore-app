@@ -1,0 +1,12 @@
+See the hotel
+Ver el hotel|Ver o hotel|Voir l'hôtel|Hotel ansehen|Vedi l'hotel|عرض الفندق|ホテルを見る|Lihat hotel|دیدن هتل|查看酒店|호텔 보기
+Overview
+Resumen|Visão geral|Aperçu|Überblick|Panoramica|نظرة عامة|概要|Ringkasan|نمای کلی|概览|개요
+a night from
+por noche desde|por noite desde|la nuit dès|pro Nacht ab|a notte da|لليلة ابتداءً من|1泊の最低料金|per malam mulai|هر شب از|每晚起价|1박 최저가
+sea in {0}
+mar en {0}|mar em {0}|mer en {0}|Meer im {0}|mare a {0}|البحر في {0}|{0}の海水温|laut di bulan {0}|دریا در {0}|{0}海水温度|{0} 바다 수온
+Map and directions
+Mapa e indicaciones|Mapa e direções|Carte et itinéraire|Karte und Route|Mappa e indicazioni|الخريطة والاتجاهات|地図と道順|Peta dan petunjuk arah|نقشه و مسیر|地图和路线|지도 및 길찾기
+usual high in {0}
+máxima habitual en {0}|máxima habitual em {0}|maximale habituelle en {0}|übliche Höchsttemperatur im {0}|massima abituale a {0}|الحرارة العظمى المعتادة في {0}|{0}の平均最高気温|suhu tertinggi biasa di bulan {0}|بیشینهٔ معمول در {0}|{0}通常最高气温|{0} 평균 최고 기온

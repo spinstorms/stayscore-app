@@ -2,10 +2,10 @@ import { router } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { lightImpact } from '../lib/haptics';
-import { measureSpot, onOpenWalk, openWalk, walkDone, walkSeen, type WalkBox, type WalkSpot } from '../lib/homeWalk';
+import { fullWalkDone, fullWalkSeen, measureSpot, onOpenFullWalk, onOpenWalk, openFullWalk, openWalk, walkDone, walkSeen, type WalkBox, type WalkSpot } from '../lib/homeWalk';
 import { t } from '../lib/i18n';
 import { REGIONAL_PHOTO_ASSETS } from '../lib/regionalPhotoAssets';
-import { backToSimpleHome } from '../lib/simpleHome';
+import { backToSimpleHome, visitFullHome } from '../lib/simpleHome';
 import { useSafeAreaInsets } from '../lib/safeArea';
 import { useSplashVisible } from '../lib/splashState';
 import { Ionicons } from '../lib/SystemIcon';
@@ -15,7 +15,7 @@ import { PressableBounce } from './Motion';
 import { Image } from './SafeImage';
 
 type Icon = React.ComponentProps<typeof Ionicons>['name'];
-type Step = { spot?: WalkSpot; round?: number; icon: Icon; title: string; body: string; rows?: { icon: Icon; title: string; body: string }[] };
+type Step = { spot?: WalkSpot; round?: number; icon: Icon; title: string; body: string; rows?: { icon: Icon; title: string; body: string }[]; photo?: keyof typeof REGIONAL_PHOTO_ASSETS };
 
 const STEPS: Step[] = [
   { spot: 'hotels', round: 28, icon: 'ribbon', title: 'One honest score for every hotel', body: 'From real guests, top critics and our own stays. See it before you book.' },
@@ -34,6 +34,35 @@ const STEPS: Step[] = [
   },
   { spot: 'watch', round: 20, icon: 'logo-youtube', title: 'See it before you stay', body: 'Our films from the hotels we stayed in. This button is on top of every page.' },
   { spot: 'full', round: 24, icon: 'options', title: 'Quick or full, you choose', body: 'Every page starts in Quick view. Tap here for all the maps, prices and scores, and Quick view to come back.' },
+];
+
+/** The full pages (Oliver, 27 Dec 2026: "if you click on the full experience, it then opens a tour, just like with the simple version"). */
+const FULL_STEPS: Step[] = [
+  { spot: 'tabs', round: 23, icon: 'albums', title: 'Everything has its own tab', body: 'The orange one is where you are. Tap the others to see the rest of the page.' },
+  {
+    icon: 'business',
+    title: 'What is in here',
+    body: '',
+    photo: 'maldives' as never,
+    rows: [
+      { icon: 'image', title: 'Hotels', body: 'Open one for its prices, weather, reviews and what is nearby' },
+      { icon: 'briefcase', title: 'Trips', body: 'Every flight and stay in order, with costs, maps and tools' },
+      { icon: 'airplane', title: 'Flights', body: 'Live map, family flights and your Passport' },
+      { icon: 'stats-chart', title: 'Insights', body: 'Brands, prices and weather side by side' },
+    ],
+  },
+  {
+    icon: 'apps',
+    title: 'It works outside the app too',
+    body: '',
+    rows: [
+      { icon: 'apps', title: 'Widgets', body: 'Scores, trips and flights on your home screen' },
+      { icon: 'notifications', title: 'Live flights', body: Platform.OS === 'ios' ? 'On your Lock Screen, and on your Apple Watch' : 'In your notifications, and on your watch' },
+      { icon: 'sparkles', title: 'Ask', body: 'Type a question in the search, like quiet beach hotel in May' },
+      { icon: 'share-social', title: 'Share', body: 'Send a flight or a trip to anyone, no app needed' },
+    ],
+  },
+  { spot: 'quick', round: 16, icon: 'leaf', title: 'Want it simpler?', body: 'Tap Quick view for the calm page. You can switch back at any time.' },
 ];
 const DIM = 'rgba(8,10,20,0.74)';
 const PAD = 6;
@@ -67,8 +96,19 @@ export function startWalk() {
   setTimeout(openWalk, 900);
 }
 
+/** from the Guide or Settings: the full Home, then its tour */
+export function startFullWalk() {
+  router.navigate('/' as never);
+  visitFullHome();
+  setTimeout(openFullWalk, 1100);
+}
+
 /** Lives on Home. Opens by itself once on the simple Home, and from the Guide. */
-export function HomeWalk({ ready }: { /** the simple Home is on screen with nothing over it */ ready: boolean }) {
+export const HomeWalk = ({ ready }: { /** the simple Home is on screen with nothing over it */ ready: boolean }) => <Walk ready={ready} steps={STEPS} seen={walkSeen} done={walkDone} onOpen={onOpenWalk} />;
+/** Lives on every full page (FullTop). Opens by itself once, on the first one somebody sees. */
+export const FullWalk = ({ ready }: { ready: boolean }) => <Walk ready={ready} steps={FULL_STEPS} seen={fullWalkSeen} done={fullWalkDone} onOpen={onOpenFullWalk} />;
+
+function Walk({ ready, steps, seen, done, onOpen }: { ready: boolean; steps: Step[]; seen: () => Promise<boolean>; done: () => void; onOpen: (f: () => void) => () => void }) {
   const { colors, isDark } = useThemeColors();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
@@ -77,7 +117,8 @@ export function HomeWalk({ ready }: { /** the simple Home is on screen with noth
   const [box, setBox] = useState<WalkBox | null>(null);
   const [cardH, setCardH] = useState(230);
 
-  useEffect(() => onOpenWalk(() => setStep(0)), []);
+  // several full pages can be open at once: only the one on screen answers
+  useEffect(() => (ready ? onOpen(() => setStep(0)) : undefined), [onOpen, ready]);
   useEffect(() => {
     if (!ready || splash || Platform.OS === 'web') {
       // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -86,17 +127,17 @@ export function HomeWalk({ ready }: { /** the simple Home is on screen with noth
     }
     let on = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    void walkSeen().then((seen) => {
+    void seen().then((was) => {
       // once the cards have settled
-      if (on && !seen) timer = setTimeout(() => setStep((n) => (n < 0 ? 0 : n)), 1400);
+      if (on && !was) timer = setTimeout(() => setStep((n) => (n < 0 ? 0 : n)), 1400);
     });
     return () => {
       on = false;
       if (timer) clearTimeout(timer);
     };
-  }, [ready, splash]);
+  }, [ready, splash, seen]);
 
-  const now = step >= 0 ? STEPS[step] : null;
+  const now = step >= 0 ? steps[step] : null;
   const spot = now?.spot;
   // measured again when the phone turns, folds or opens
   useEffect(() => {
@@ -112,12 +153,12 @@ export function HomeWalk({ ready }: { /** the simple Home is on screen with noth
   }, [step, spot, width, height]);
 
   const close = useCallback(() => {
-    walkDone();
+    done();
     setStep(-1);
-  }, []);
+  }, [done]);
   // another page has opened over Home (a link, a widget): the tour waits for the next time Home is there
   if (!now || !ready) return null;
-  const last = step === STEPS.length - 1;
+  const last = step === steps.length - 1;
   const next = () => {
     lightImpact();
     if (last) close();
@@ -165,7 +206,7 @@ export function HomeWalk({ ready }: { /** the simple Home is on screen with noth
         onLayout={(e) => setCardH(Math.round(e.nativeEvent.layout.height))}
         style={[st.card, { left, top: y, width: cw, maxHeight: bottom - top, backgroundColor: isDark ? '#231E1A' : '#FFFFFF' }]}
       >
-        {now.rows ? <Image source={REGIONAL_PHOTO_ASSETS.thailand} style={st.photo} contentFit="cover" /> : null}
+        {now.rows ? <Image source={REGIONAL_PHOTO_ASSETS[now.photo ?? 'thailand'] ?? REGIONAL_PHOTO_ASSETS.thailand} style={st.photo} contentFit="cover" /> : null}
         <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 18, gap: 6 }} bounces={false}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <View style={[st.icon, { backgroundColor: now.spot === 'watch' ? '#DC2626' : '#E8501A' }]}>
@@ -199,8 +240,8 @@ export function HomeWalk({ ready }: { /** the simple Home is on screen with noth
           ) : null}
         </ScrollView>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, paddingLeft: 20 }}>
-          <View style={{ flex: 1, flexDirection: 'row', gap: 5 }} accessible accessibilityLabel={`${step + 1} / ${STEPS.length}`}>
-            {STEPS.map((x, i) => (
+          <View style={{ flex: 1, flexDirection: 'row', gap: 5 }} accessible accessibilityLabel={`${step + 1} / ${steps.length}`}>
+            {steps.map((x, i) => (
               <View key={x.title} style={{ width: i === step ? 18 : 7, height: 7, borderRadius: 4, backgroundColor: i === step ? '#E8501A' : isDark ? '#4A3F37' : '#E6D6C5' }} />
             ))}
           </View>

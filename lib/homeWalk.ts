@@ -7,14 +7,18 @@ import type { View } from 'react-native';
  * as well ... not a super long walkthrough"). Apple's own TipKit is iPhone only and Android has nothing like it, so this
  * is ours and the same on both: it lights up the real buttons, one at a time.
  */
-export type WalkSpot = 'hotels' | 'flights' | 'trips' | 'full' | 'watch';
+export type WalkSpot = 'hotels' | 'flights' | 'trips' | 'full' | 'watch' | 'tabs' | 'quick';
 export type WalkBox = { x: number; y: number; w: number; h: number };
 const SEEN = 'stayodds_home_walk_v1';
 
 const spots = new Map<WalkSpot, ComponentRef<typeof View>>();
-export const walkRef = (spot: WalkSpot) => (v: ComponentRef<typeof View> | null) => {
-  if (v) spots.set(spot, v);
-  else spots.delete(spot);
+export const walkRef = (spot: WalkSpot) => {
+  let mine: ComponentRef<typeof View> | null = null;
+  return (v: ComponentRef<typeof View> | null) => {
+    if (v) spots.set(spot, (mine = v));
+    // another page may have put its own there since
+    else if (spots.get(spot) === mine) spots.delete(spot);
+  };
 };
 /** where that button is now, or null when it isn't on the page */
 export const measureSpot = (spot: WalkSpot) =>
@@ -41,4 +45,21 @@ export const walkSeen = () => AsyncStorage.getItem(SEEN).then(Boolean).catch(() 
 export const walkDone = () => {
   // the older nine pages don't open by themselves after this one
   AsyncStorage.multiSet([[SEEN, String(Date.now())], ['stayodds_welcome_tour_v2', 'walk'], ['stayodds_whats_new_1_6_v1', 'walk']]).catch(() => undefined);
+};
+
+/** The tour of the full pages: once, on the first full page somebody opens, and from Settings or the Guide. */
+const FULL_SEEN = 'stayodds_full_walk_v1';
+const fullOpeners = new Set<() => void>();
+export const onOpenFullWalk = (f: () => void) => {
+  fullOpeners.add(f);
+  return () => {
+    fullOpeners.delete(f);
+  };
+};
+export const openFullWalk = () => fullOpeners.forEach((f) => f());
+let fullSeen: Promise<boolean> | null = null;
+export const fullWalkSeen = () => (fullSeen ??= AsyncStorage.getItem(FULL_SEEN).then(Boolean).catch(() => true));
+export const fullWalkDone = () => {
+  fullSeen = Promise.resolve(true);
+  AsyncStorage.multiSet([[FULL_SEEN, String(Date.now())], ['stayodds_welcome_tour_v2', 'walk'], ['stayodds_whats_new_1_6_v1', 'walk']]).catch(() => undefined);
 };

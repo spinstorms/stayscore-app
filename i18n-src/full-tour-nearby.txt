@@ -1,0 +1,52 @@
+Around the hotel
+Alrededor del hotel|Ao redor do hotel|Autour de l'hôtel|Rund ums Hotel|Intorno all'hotel|حول الفندق|ホテルの周辺|Di sekitar hotel|اطراف هتل|酒店周边|호텔 주변
+See it on the map
+Verlo en el mapa|Ver no mapa|Voir sur la carte|Auf der Karte ansehen|Vedi sulla mappa|اعرضه على الخريطة|地図で見る|Lihat di peta|دیدن روی نقشه|在地图上查看|지도에서 보기
+Around {hotel}
+Alrededor de {hotel}|Ao redor de {hotel}|Autour de {hotel}|Rund um {hotel}|Intorno a {hotel}|حول {hotel}|{hotel}の周辺|Di sekitar {hotel}|اطراف {hotel}|{hotel}周边|{hotel} 주변
+{distance} away
+a {distance}|a {distance}|à {distance}|{distance} entfernt|a {distance}|على بعد {distance}|{distance}先|berjarak {distance}|در فاصله {distance}|距离{distance}|{distance} 거리
+More to do with this hotel
+Más opciones para este hotel|Mais opções para este hotel|Plus d'options pour cet hôtel|Mehr mit diesem Hotel machen|Altre opzioni per questo hotel|المزيد لهذا الفندق|このホテルでできること|Opsi lain untuk hotel ini|کارهای بیشتر با این هتل|此酒店的更多功能|이 호텔로 할 수 있는 일
+Add to widget
+Añadir al widget|Adicionar ao widget|Ajouter au widget|Zum Widget hinzufügen|Aggiungi al widget|أضف إلى الأداة|ウィジェットに追加|Tambah ke widget|افزودن به ویجت|添加到小组件|위젯에 추가
+Where next?
+¿Adónde ahora?|Para onde agora?|Où ensuite ?|Wohin als Nächstes?|Dove si va?|إلى أين بعد ذلك؟|次はどこへ？|Ke mana berikutnya?|مقصد بعدی کجاست؟|下一站去哪里？|다음은 어디로?
+Put your hotels and flights in one place, with the weather and prices for every stop.
+Pon tus hoteles y vuelos en un solo lugar, con el tiempo y los precios de cada parada.|Coloque seus hotéis e voos em um só lugar, com o clima e os preços de cada parada.|Réunissez vos hôtels et vos vols, avec la météo et les prix de chaque étape.|Deine Hotels und Flüge an einem Ort, mit Wetter und Preisen für jeden Stopp.|Metti hotel e voli in un unico posto, con meteo e prezzi di ogni tappa.|اجمع فنادقك ورحلاتك في مكان واحد، مع الطقس والأسعار لكل محطة.|ホテルとフライトをひとまとめに。行き先ごとの天気と料金もわかります。|Satukan hotel dan penerbangan Anda, dengan cuaca dan harga di setiap singgahan.|هتل‌ها و پروازهایتان را یک‌جا داشته باشید، با آب‌وهوا و قیمت هر توقف.|把酒店和航班放在一起，并查看每一站的天气和价格。|호텔과 항공편을 한곳에 모으고 경유지마다 날씨와 가격을 확인하세요.
+See an example trip
+Ver un viaje de ejemplo|Ver uma viagem de exemplo|Voir un exemple de voyage|Beispielreise ansehen|Vedi un viaggio di esempio|شاهد رحلة نموذجية|旅の例を見る|Lihat contoh perjalanan|دیدن یک سفر نمونه|查看示例行程|예시 여행 보기
+Tour of the full experience
+Recorrido por la experiencia completa|Tour pela experiência completa|Visite de l'expérience complète|Tour durch die volle Ansicht|Tour dell'esperienza completa|جولة في التجربة الكاملة|フル表示のツアー|Tur pengalaman lengkap|گشتی در نسخه کامل|完整体验导览|전체 화면 둘러보기
+The tabs, and everything behind them
+Las pestañas y todo lo que contienen|As abas e tudo o que há nelas|Les onglets et tout ce qu'ils contiennent|Die Tabs und alles dahinter|Le schede e tutto ciò che contengono|علامات التبويب وكل ما خلفها|タブとその中身のすべて|Tab dan semua isinya|زبانه‌ها و همه آنچه پشتشان است|各个标签页及其全部内容|탭과 그 안의 모든 것
+Everything has its own tab
+Todo tiene su propia pestaña|Tudo tem sua própria aba|Chaque chose a son onglet|Alles hat seinen eigenen Tab|Ogni cosa ha la sua scheda|لكل شيء علامة تبويب خاصة|すべてにタブがあります|Semua punya tabnya sendiri|هر چیز زبانه خودش را دارد|每项内容都有自己的标签页|모든 것에 각자의 탭이 있어요
+The orange one is where you are. Tap the others to see the rest of the page.
+La naranja es donde estás. Toca las demás para ver el resto de la página.|A laranja é onde você está. Toque nas outras para ver o resto da página.|L'onglet orange est celui où vous êtes. Touchez les autres pour voir le reste de la page.|Der orange Tab zeigt, wo du bist. Tippe auf die anderen, um den Rest der Seite zu sehen.|Quella arancione è dove sei. Tocca le altre per vedere il resto della pagina.|البرتقالية هي مكانك الآن. اضغط على البقية لرؤية باقي الصفحة.|オレンジ色が今いる場所です。ほかのタブで残りを見られます。|Yang oranye adalah posisi Anda. Ketuk yang lain untuk melihat sisanya.|زبانه نارنجی جایی است که هستید. برای دیدن بقیه صفحه روی زبانه‌های دیگر بزنید.|橙色表示您所在的位置。点按其他标签页查看其余内容。|주황색이 현재 위치예요. 다른 탭을 누르면 나머지를 볼 수 있어요.
+What is in here
+Qué hay aquí|O que há aqui|Ce que vous trouverez ici|Was es hier gibt|Cosa trovi qui|ما الذي ستجده هنا|ここにあるもの|Apa saja di sini|اینجا چه هست|这里有什么|여기에 있는 것들
+Open one for its prices, weather, reviews and what is nearby
+Abre uno para ver precios, tiempo, opiniones y qué hay cerca|Abra um para ver preços, clima, avaliações e o que há por perto|Ouvrez-en un pour les prix, la météo, les avis et les environs|Öffne eines für Preise, Wetter, Bewertungen und die Umgebung|Aprine uno per prezzi, meteo, recensioni e dintorni|افتح أحدها لترى الأسعار والطقس والتقييمات وما حوله|開くと料金、天気、口コミ、周辺がわかります|Buka untuk melihat harga, cuaca, ulasan, dan sekitarnya|یکی را باز کنید تا قیمت، آب‌وهوا، نظرات و اطرافش را ببینید|打开酒店即可查看价格、天气、点评和周边|하나를 열면 가격, 날씨, 후기, 주변을 볼 수 있어요
+Every flight and stay in order, with costs, maps and tools
+Cada vuelo y estancia en orden, con costes, mapas y herramientas|Cada voo e estadia em ordem, com custos, mapas e ferramentas|Chaque vol et séjour dans l'ordre, avec coûts, cartes et outils|Alle Flüge und Aufenthalte der Reihe nach, mit Kosten, Karten und Werkzeugen|Ogni volo e soggiorno in ordine, con costi, mappe e strumenti|كل رحلة وإقامة بالترتيب، مع التكاليف والخرائط والأدوات|フライトと宿泊を順番に。費用、地図、ツールも|Semua penerbangan dan inap berurutan, dengan biaya, peta, dan alat|همه پروازها و اقامت‌ها به ترتیب، با هزینه، نقشه و ابزار|按顺序显示所有航班和住宿，附费用、地图和工具|모든 항공편과 숙박을 순서대로, 비용과 지도, 도구까지
+Live map, family flights and your Passport
+Mapa en vivo, vuelos de la familia y tu Pasaporte|Mapa ao vivo, voos da família e seu Passaporte|Carte en direct, vols de la famille et votre Passeport|Live-Karte, Flüge der Familie und dein Reisepass|Mappa dal vivo, voli della famiglia e il tuo Passaporto|خريطة مباشرة ورحلات العائلة وجوازك|ライブマップ、家族のフライト、パスポート|Peta langsung, penerbangan keluarga, dan Paspor Anda|نقشه زنده، پروازهای خانواده و گذرنامه شما|实时地图、家人航班和您的护照|실시간 지도, 가족 항공편, 내 여권
+Brands, prices and weather side by side
+Marcas, precios y tiempo, lado a lado|Marcas, preços e clima lado a lado|Marques, prix et météo côte à côte|Marken, Preise und Wetter im Vergleich|Marchi, prezzi e meteo a confronto|العلامات والأسعار والطقس جنبًا إلى جنب|ブランド、料金、天気を並べて比較|Merek, harga, dan cuaca berdampingan|برندها، قیمت‌ها و آب‌وهوا در کنار هم|品牌、价格和天气并排比较|브랜드, 가격, 날씨를 나란히
+It works outside the app too
+También funciona fuera de la app|Também funciona fora do app|Ça marche aussi en dehors de l'app|Funktioniert auch außerhalb der App|Funziona anche fuori dall'app|يعمل خارج التطبيق أيضًا|アプリの外でも使えます|Berfungsi juga di luar aplikasi|بیرون از برنامه هم کار می‌کند|在应用之外也能用|앱 밖에서도 쓸 수 있어요
+Scores, trips and flights on your home screen
+Puntuaciones, viajes y vuelos en tu pantalla de inicio|Notas, viagens e voos na sua tela inicial|Scores, voyages et vols sur votre écran d'accueil|Bewertungen, Reisen und Flüge auf deinem Startbildschirm|Punteggi, viaggi e voli nella schermata Home|التقييمات والرحلات والطيران على شاشتك الرئيسية|スコア、旅、フライトをホーム画面に|Skor, perjalanan, dan penerbangan di layar utama|امتیازها، سفرها و پروازها روی صفحه اصلی|评分、行程和航班显示在主屏幕上|점수, 여행, 항공편을 홈 화면에
+On your Lock Screen, and on your Apple Watch
+En la pantalla bloqueada y en tu Apple Watch|Na tela bloqueada e no Apple Watch|Sur l'écran verrouillé et l'Apple Watch|Auf dem Sperrbildschirm und der Apple Watch|Nella schermata di blocco e su Apple Watch|على شاشة القفل وApple Watch|ロック画面とApple Watchに|Di Layar Terkunci dan Apple Watch|روی صفحه قفل و Apple Watch|显示在锁定屏幕和 Apple Watch 上|잠금 화면과 Apple Watch에서
+In your notifications, and on your watch
+En tus notificaciones y en tu reloj|Nas notificações e no relógio|Dans vos notifications et sur votre montre|In deinen Benachrichtigungen und auf deiner Uhr|Nelle notifiche e sull'orologio|في إشعاراتك وعلى ساعتك|通知とウォッチに|Di notifikasi dan jam tangan|در اعلان‌ها و روی ساعت شما|显示在通知和手表上|알림과 시계에서
+Type a question in the search, like quiet beach hotel in May
+Escribe una pregunta en la búsqueda, como hotel de playa tranquilo en mayo|Digite uma pergunta na busca, como hotel de praia tranquilo em maio|Écrivez une question dans la recherche, comme hôtel de plage calme en mai|Tippe eine Frage in die Suche, zum Beispiel ruhiges Strandhotel im Mai|Scrivi una domanda nella ricerca, come hotel tranquillo sul mare a maggio|اكتب سؤالًا في البحث، مثل فندق شاطئي هادئ في مايو|検索に「5月に静かなビーチホテル」のように入力|Ketik pertanyaan di pencarian, seperti hotel pantai tenang di bulan Mei|در جستجو بپرسید، مثلاً هتل ساحلی آرام در ماه مه|在搜索框输入问题，例如五月安静的海滩酒店|검색에 5월에 조용한 해변 호텔처럼 물어보세요
+Send a flight or a trip to anyone, no app needed
+Envía un vuelo o un viaje a cualquiera, sin necesidad de la app|Envie um voo ou uma viagem a qualquer pessoa, sem precisar do app|Envoyez un vol ou un voyage à n'importe qui, sans l'app|Schicke einen Flug oder eine Reise an alle, ohne App|Invia un volo o un viaggio a chiunque, senza app|أرسل رحلة طيران أو سفرًا لأي شخص دون الحاجة للتطبيق|フライトや旅を誰にでも送れます。アプリは不要|Kirim penerbangan atau perjalanan ke siapa saja, tanpa aplikasi|پرواز یا سفر را برای هر کسی بفرستید، بدون نیاز به برنامه|将航班或行程发给任何人，无需安装应用|앱이 없어도 누구에게나 항공편이나 여행을 보내세요
+Want it simpler?
+¿Lo quieres más sencillo?|Quer mais simples?|Envie de plus simple ?|Lieber einfacher?|Lo vuoi più semplice?|هل تريده أبسط؟|もっとシンプルに？|Ingin lebih sederhana?|ساده‌تر می‌خواهید؟|想要更简洁？|더 간단하게 보고 싶나요?
+Tap Quick view for the calm page. You can switch back at any time.
+Toca Vista rápida para la página tranquila. Puedes volver cuando quieras.|Toque em Visão rápida para a página calma. Você pode voltar quando quiser.|Touchez Vue rapide pour la page épurée. Vous pouvez revenir à tout moment.|Tippe auf Schnellansicht für die ruhige Seite. Du kannst jederzeit zurückwechseln.|Tocca Vista rapida per la pagina essenziale. Puoi tornare indietro quando vuoi.|اضغط على العرض السريع للصفحة الهادئة. يمكنك العودة في أي وقت.|クイック表示ですっきりした画面に。いつでも戻せます。|Ketuk Tampilan cepat untuk halaman yang tenang. Anda bisa kembali kapan saja.|برای صفحه ساده روی نمای سریع بزنید. هر وقت خواستید برگردید.|点按快速视图进入简洁页面，随时可切换回来。|빠른 보기를 누르면 차분한 화면으로 바뀌어요. 언제든 되돌릴 수 있어요.

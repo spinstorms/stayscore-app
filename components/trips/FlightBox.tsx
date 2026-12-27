@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import React from 'react';
 import { Image, Pressable, View } from 'react-native';
 import { airlineCode } from '../../lib/aircraft';
+import { airlineColour, liftDark } from '../../lib/airlineColours';
 import { AIRLINE_LOGO_ASSETS } from '../../lib/airlineLogoAssets';
 import { calendarDaysUntil, flightCountdown, flightInHours } from '../../lib/countdown';
 import { flightStatusColor } from '../../lib/flightColors';
@@ -18,6 +19,20 @@ import { useStayWeather } from '../StayWeather';
 import { dayMonth } from './tripFormat';
 import type { TripCardColors } from './tripCardColors';
 import { WeatherStrip } from './WeatherStrip';
+
+/** Each flight wears its airline's own colour (Thai purple, KLM blue), so it never passes for a stay; sky blue when we don't
+ *  know the airline (Oliver, 27 Dec 2026). */
+export const flightBoxColors = (c: TripCardColors, carrier?: string | null): TripCardColors => {
+  const own = airlineColour(carrier);
+  if (own?.brightInk) return { ...c, rowBg: c.dark ? liftDark(own.bg) : own.bg, line: 'rgba(255,255,255,0.24)', ink: '#FFFFFF', sub: 'rgba(255,255,255,0.86)', deep: '#FFFFFF', dark: true };
+  if (own) return { ...c, rowBg: own.bg, line: 'rgba(20,17,14,0.2)', ink: '#14110E', sub: 'rgba(20,17,14,0.86)', deep: '#14110E', dark: false };
+  return {
+    ...c,
+    ...(c.dark
+      ? { rowBg: '#174A68', line: 'rgba(255,255,255,0.2)', ink: '#FFFFFF', sub: '#D3E5F0', deep: '#FFB693' }
+      : { rowBg: '#DCEEF9', line: '#B4D4E8', ink: '#0B2A3B', sub: '#33566A', deep: '#B0360A' }),
+  };
+};
 
 /**
  * One flight in the same box as the stays (Oliver, 27 Dec 2026, design B: "Just put the flights in boxes as well"): airline,
@@ -82,6 +97,7 @@ export function FlightBox({ leg, c, homeZone, slotName, landing, onWeather, onCo
         scaleTo={0.98}
         onPress={() => {
           lightImpact();
+          if (!leg.carrier) return onChange?.();
           router.push({ pathname: '/flights', params: { carrier: leg.carrier || '', date: leg.date || '' } } as never);
         }}
         accessibilityRole="button"
@@ -110,7 +126,7 @@ export function FlightBox({ leg, c, homeZone, slotName, landing, onWeather, onCo
         </View>
         {status ? (
           <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingVertical: 9 }, line]}>
-            <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: flightStatusColor(delay, cancelled) }} />
+            <View style={{ width: 13, height: 13, borderRadius: 6.5, backgroundColor: flightStatusColor(delay, cancelled), borderWidth: 1.5, borderColor: '#FFFFFF' }} />
             <Text style={{ flex: 1, color: c.ink, fontSize: 15, lineHeight: 20, fontWeight: '700' }} numberOfLines={2} maxFontSizeMultiplier={1.3}>{status}</Text>
           </View>
         ) : null}

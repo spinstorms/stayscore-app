@@ -3,6 +3,13 @@ import { toneFor, useAppearanceMode, type DarkVariant } from './appearance';
 
 // Android: Newsreader serif for hotel names and scores, Plus Jakarta Sans for the rest (lib/fonts.ts). iPhone: Apple's font.
 const ANDROID_FONTS = false; // Roboto on Android (Oliver 21 Dec), Apple's font on iPhone
+/**
+ * Panels, bars and round buttons that float over a map or a page in light mode: plain white on Android, like its pages, and a
+ * warm white on iPhone (Oliver, 27 Dec 2026: "it looks like some of it has that apricot color back"). Use `floatLight(0.97)`
+ * and never write the colour out again, or one screen drifts from the rest.
+ */
+export const floatLight = (alpha: number) => `rgba(${Platform.OS === 'android' ? '255, 255, 255' : '255, 250, 245'}, ${alpha})`;
+
 export const Fonts = {
   serif: ANDROID_FONTS ? 'Newsreader_600SemiBold' : undefined,
   serifBold: ANDROID_FONTS ? 'Newsreader_600SemiBold' : undefined,

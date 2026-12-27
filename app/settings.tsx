@@ -1,7 +1,7 @@
 import { Stack, router } from 'expo-router';
 import React, { useState } from 'react';
 import { Platform, ScrollView, StyleSheet, Switch, View } from 'react-native';
-import { startWalk } from '../components/HomeWalk';
+import { startFullWalk, startWalk } from '../components/HomeWalk';
 import { PressableBounce } from '../components/Motion';
 import { Image } from '../components/SafeImage';
 import { FullButton } from '../components/SimplePageBar';
@@ -308,6 +308,7 @@ export default function SettingsScreen() {
     guide: line('guide', 'book-outline', t('StayOdds guide'), () => void openExternalUrl(GUIDE_URL)),
     news: line('news', 'newspaper-outline', t("What's new"), back(openWhatsNew)),
     tour: line('tour', 'play-circle-outline', t('Quick tour'), startWalk),
+    fulltour: line('fulltour', 'albums-outline', t('Tour of the full experience'), startFullWalk),
     demo: line('demo', 'flask-outline', t('Demo and try-outs'), more('demo')),
     suggest: line('suggest', 'add-circle-outline', t('Suggest a hotel'), back(openSuggestHotel)),
     ideas: line('ideas', 'chatbubble-ellipses-outline', t('Feedback and ideas'), back(openFeedback)),
@@ -348,7 +349,7 @@ export default function SettingsScreen() {
       {holder('trips', 'airplane-outline', t('Trips, flights and alerts'), ['lock', 'check', 'fold'])}
       {leaf('connect')}
       {holder('fun', 'game-controller-outline', t('AI and fun'), ['phoneAi', 'widget', 'oliver', 'game'])}
-      {holder('help', 'help-circle-outline', t('Help, tour and contact'), ['all', 'guide', 'news', 'tour', 'demo', 'suggest', 'ideas', 'rate', 'contact'])}
+      {holder('help', 'help-circle-outline', t('Help, tour and contact'), ['all', 'guide', 'news', 'tour', 'fulltour', 'demo', 'suggest', 'ideas', 'rate', 'contact'])}
       {holder('about', 'document-text-outline', t('About and privacy'), ['site', 'terms', 'privacy'])}
     </Group>
   );
@@ -419,9 +420,9 @@ const st = StyleSheet.create({
 
 /** What a line holds, on a quieter ground so it reads as part of it. */
 function Inside({ children }: { children: React.ReactNode }) {
-  const { isDark } = useThemeColors();
+  const { colors, isDark } = useThemeColors();
   return (
-    <View style={{ backgroundColor: isDark ? '#292420' : '#FBF6EE' }}>
+    <View style={{ backgroundColor: isDark ? '#292420' : colors.sand }}>
       {React.Children.toArray(children).map((k, i) => (
         <View key={(k as React.ReactElement).key ?? i} style={{ borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: isDark ? '#3A322B' : '#E8DCCB' }}>{k}</View>
       ))}

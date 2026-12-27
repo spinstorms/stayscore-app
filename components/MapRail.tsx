@@ -1,4 +1,5 @@
 import { Ionicons } from '../lib/SystemIcon';
+import { floatLight } from '../lib/theme';
 import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Text } from '../lib/TText';
@@ -77,7 +78,7 @@ export function MapRail({ buttons, top, left, bottom }: { buttons: RailButton[];
         position: 'absolute',
         top,
         left,
-        backgroundColor: 'rgba(245,240,232,0.92)',
+        backgroundColor: floatLight(0.94),
         borderRadius: 26,
         alignItems: 'center',
         gap: GAP,

@@ -16,7 +16,7 @@ import { Text } from '../lib/TText';
  */
 export default function TripBagsRoute() {
   const params = useLocalSearchParams<{ tripId?: string }>();
-  const { isDark } = useThemeColors();
+  const { colors, isDark } = useThemeColors();
   const c = tripCardColors(isDark);
   const insets = useSafeAreaInsets();
   const [tripId, setTripId] = useState<string | null>(typeof params.tripId === 'string' && params.tripId ? params.tripId : null);
@@ -35,7 +35,7 @@ export default function TripBagsRoute() {
   }, [tripId]);
 
   return (
-    <View style={{ flex: 1, backgroundColor: isDark ? '#141210' : '#F6F1EA' }}>
+    <View style={{ flex: 1, backgroundColor: isDark ? '#141210' : colors.sand }}>
       <Stack.Screen options={{ title: t('Your bags'), headerBackTitle: t('Back') }} />
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 32, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
         {tripId ? (

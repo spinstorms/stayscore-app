@@ -1,6 +1,6 @@
 import { calendarDaysUntil, timeLength, upper } from '../lib/countdown';
 import { tripLeaves } from '../lib/pastTrips';
-import { GapChip } from './GapChip';
+import { GapTag } from './GapChip';
 import { countryFilter } from '../lib/countrySearch';
 import { Image as ExpoImage } from './SafeImage';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -321,7 +321,7 @@ function PhotoTile({
             </Text>
           </View>
         </View>
-        {gapHotel ? <GapChip hotel={gapHotel} small={narrow} wrap={narrow} /> : null}
+        {gapHotel ? <View style={{ marginTop: 6 }}><GapTag hotel={gapHotel} size={narrow ? 12 : 14} /></View> : null}
       </View>
       {/* bottom: brand logo, name, then the reviews box, stacked so nothing covers the label or the name on narrow tiles */}
       <View style={{ position: 'absolute', left: 12, right: 12, bottom: 12, gap: 6 }}>

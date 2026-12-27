@@ -10,10 +10,10 @@ import { useIsFoldable } from '../lib/tips';
 import { FeatureTip } from './FeatureTip';
 import { Ionicons } from '../lib/SystemIcon';
 import { Image } from './SafeImage';
-import { useRouter } from 'expo-router';
+import { useIsFocused, useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { recordHotelView } from '../lib/recentHotels';
-import { ActionSheetIOS, Alert, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Alert, BackHandler, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { PressableBounce } from './Motion';
 import { Text } from '../lib/TText';
 import { pinHotelToWidget, pinnedWidgetHotels, unpinHotelFromWidget } from '../lib/widgetSync';
@@ -62,6 +62,13 @@ import { BarRow, Group, GuestRatings, ScoreTiles, LinkRow, TakeawayRow, TextRow,
 import { t } from '../lib/i18n';
 import { exactDatesKey, shortDate } from '../lib/dates';
 import { RankListModal, rankListFor } from './RankListModal';
+import { awayText, NearbyPlaces, useTopSights } from './NearbyPlaces';
+import { ToolGrid } from './FullPage';
+import { HotelPhotoWall, HotelWallBand, HotelWallStrip, type Photo, type WallTopic } from './HotelPhotoWall';
+import { monthLong, todayIso, useGuideMoney, weekSpan } from '../lib/priceYear';
+import { addDays, extremes } from '../lib/priceYearMath';
+import { showTemp } from '../lib/temperature';
+import { useHotelClimate } from '../lib/climateYear';
 import { PhotoViewerModal } from './PhotoViewerModal';
 import { getTripadvisor } from '../lib/tripadvisor';
 import { dkTone } from '../lib/appearance';
@@ -74,6 +81,9 @@ const formatTaDate = (d: string) => {
   return Number.isNaN(x.getTime()) ? d : x.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 };
 
+/** the page's tabs on an open folding phone */
+type SpreadTab = 'stay' | 'prices' | 'weather' | 'reviews' | 'nearby';
+
 interface Props {
   hotel: Hotel;
   isSidePane?: boolean;
@@ -84,6 +94,8 @@ interface Props {
   /** 1-Tap Split Compare trigger rendered in the dual-pane Explore detail header */
   onStartCompare?: () => void;
   comparingActive?: boolean;
+  /** open folding phone: how to get from a tapped photo back to the wall of photos, or null on the wall itself */
+  onInside?: (back: (() => void) | null) => void;
 }
 
 function ScoreBar({
@@ -161,6 +173,33 @@ const DETAIL_TABS = [
 const TAB_ORANGE = '#E8501A';
 type DetailTab = (typeof DETAIL_TABS)[number]['key'];
 
+/** hold any photo of a hotel: put it on the Hotel Score widget */
+export async function pinHotelPhoto(hotel: Hotel) {
+  if (Platform.OS === 'web') return;
+  lightImpact();
+  const pinned = await pinnedWidgetHotels();
+  const already = pinned.includes(hotel.id);
+  const how =
+    Platform.OS === 'ios'
+      ? t('Add a Hotel Score widget for each hotel, then hold it › Edit Widget › Hotel to choose which one it shows.')
+      : t('Add the StayOdds hotel widget from your Home Screen; tap its arrows to switch between pinned hotels.');
+  Alert.alert(
+    already ? t('Pinned to your widgets') : t('Pin to widget'),
+    already
+      ? `${hotel.name} ${t('is pinned.')} ${how}`
+      : `${t('Pin')} ${hotel.name} ${t('so it can have its own Hotel Score widget (up to 5 hotels).')} ${how}`,
+    already
+      ? [
+          { text: t('Unpin'), style: 'destructive', onPress: () => void unpinHotelFromWidget(hotel.id) },
+          { text: t('OK'), style: 'cancel' },
+        ]
+      : [
+          { text: t('Cancel'), style: 'cancel' },
+          { text: t('Pin to widget'), onPress: () => void pinHotelToWidget(hotel.id) },
+        ]
+  );
+}
+
 export function HotelDetailContent({
   hotel,
   isSidePane = false,
@@ -168,6 +207,7 @@ export function HotelDetailContent({
   when,
   onStartCompare,
   comparingActive = false,
+  onInside,
 }: Props) {
   // "You looked at" on Home
   useEffect(() => {
@@ -217,32 +257,13 @@ export function HotelDetailContent({
   // a trip stop opens straight on Prices with its exact dates (when=YYYY-MM-DD_YYYY-MM-DD)
   const [tab, setTab] = useState<DetailTab>(() => (when && when.includes('_') ? 'prices' : 'scores'));
   const [photoAt, setPhotoAt] = useState<number | null>(null);
+  // open folding phone: a wall of photos, or the subject whose photo was tapped (Oliver 27 Dec 2026, "photos you tap")
+  const [spreadTab, setSpreadTab] = useState<SpreadTab | null>(() => (when && when.includes('_') ? 'prices' : null));
+  const guideMoney = useGuideMoney();
+  const climate = useHotelClimate(hotel.id);
+  const focused = useIsFocused();
   // hold any hotel photo: put this hotel on the Hotel Score widget (Home Screen, Lock Screen, StandBy, Watch), no trip needed
-  const pinToWidget = async () => {
-    if (Platform.OS === 'web') return;
-    lightImpact();
-    const pinned = await pinnedWidgetHotels();
-    const already = pinned.includes(hotel.id);
-    const how =
-      Platform.OS === 'ios'
-        ? t('Add a Hotel Score widget for each hotel, then hold it › Edit Widget › Hotel to choose which one it shows.')
-        : t('Add the StayOdds hotel widget from your Home Screen; tap its arrows to switch between pinned hotels.');
-    Alert.alert(
-      already ? t('Pinned to your widgets') : t('Pin to widget'),
-      already
-        ? `${hotel.name} ${t('is pinned.')} ${how}`
-        : `${t('Pin')} ${hotel.name} ${t('so it can have its own Hotel Score widget (up to 5 hotels).')} ${how}`,
-      already
-        ? [
-            { text: t('Unpin'), style: 'destructive', onPress: () => void unpinHotelFromWidget(hotel.id) },
-            { text: t('OK'), style: 'cancel' },
-          ]
-        : [
-            { text: t('Cancel'), style: 'cancel' },
-            { text: t('Pin to widget'), onPress: () => void pinHotelToWidget(hotel.id) },
-          ]
-    );
-  };
+  const pinToWidget = () => pinHotelPhoto(hotel);
 
   const jumpToDetails = () => scrollRef.current?.scrollTo({ y: Math.max(0, (duoSpread ? bodyY : sheetY) + detailsY - 8), animated: true });
   const [showExplainer, setShowExplainer] = useState(false);
@@ -381,6 +402,7 @@ export function HotelDetailContent({
   const railL = !isSidePane ? insets.left : 0;
   const railR = !isSidePane ? insets.right : 0;
   const duoSpread = !isSidePane && !tabletopSplit && winW - railL - railR >= 740;
+  const tabbed = duoSpread && isFoldable;
   const tabsTop = () => (duoSpread ? bodyY + detailsY : sheetY + detailsY);
   // dates picked in the Prices section (WhenBox), shown in the bottom bar
   const [barDates, setBarDates] = useState<{ checkin: string; checkout: string; nights: number; total?: string } | null>(null);
@@ -393,6 +415,7 @@ export function HotelDetailContent({
   };
   const openPricesTab = () => {
     lightImpact();
+    setSpreadTab('prices');
     setTab('prices');
     setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, bodyY + pricesY + datesY - 8), animated: true }), 80);
   };
@@ -585,6 +608,7 @@ export function HotelDetailContent({
     onPrices: openPricesTab,
     onWhy: () => {
       lightImpact();
+      setSpreadTab('prices');
       setTab('prices');
       setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, bodyY + pricesY - 8), animated: true }), 80);
     },
@@ -621,30 +645,15 @@ export function HotelDetailContent({
 
   // One "More" button replaces the row of six buttons: an iOS action sheet (Android: a simple menu)
   const hasCoords = typeof hotel.lat === 'number' && typeof hotel.lng === 'number' && !(hotel.lat === 0 && hotel.lng === 0);
-  const openMore = () => {
-    lightImpact();
-    const acts: { label: string; run: () => void }[] = [];
-    // Directions, Map, Save and Share are the tiles under the score card, so the menu doesn't repeat them (QA 12 Dec 2026)
-    acts.push({ label: t('Compare with another hotel'), run: () => { pushToCompare(hotel.id); router.push('/compare'); } });
-    acts.push({ label: t('Pin to widget'), run: () => void pinToWidget() });
-    acts.push({ label: t('Insights'), run: () => router.push(routes.insights() as never) });
+  const [toolsW, setToolsW] = useState(0);
+  // Directions, Map, Save and Share are the tiles under the score card, so these don't repeat them (QA 12 Dec 2026)
+  const moreTools: React.ComponentProps<typeof ToolGrid>['items'] = [
+    { icon: 'git-compare-outline', name: 'Compare', onPress: () => { pushToCompare(hotel.id); router.push('/compare'); } },
+    { icon: 'apps-outline', name: 'Add to widget', onPress: () => void pinToWidget() },
+    { icon: 'stats-chart-outline', name: 'Insights', onPress: () => router.push(routes.insights() as never) },
     // N154: Apple's Image Playground draws a postcard from the hotel's photo (iPhones with Apple Intelligence)
-    if (postcardAvailable()) acts.push({ label: t('Make a postcard'), run: () => void makeHotelPostcard(hotel) });
-    if (Platform.OS === 'ios') {
-      ActionSheetIOS.showActionSheetWithOptions(
-        { options: [...acts.map((a) => a.label), t('Cancel')], cancelButtonIndex: acts.length, title: hotel.name },
-        (i) => { if (i < acts.length) acts[i].run(); }
-      );
-    } else {
-      // Android dialogs show at most three buttons: two actions, then "More…" for the next two
-      const page = (from: number): void => {
-        const chunk = acts.slice(from, from + 2).map((a) => ({ text: a.label, onPress: a.run }));
-        const rest = from + 2 < acts.length;
-        Alert.alert(hotel.name, undefined, [...chunk, rest ? { text: t('More…'), onPress: () => page(from + 2) } : { text: t('Cancel'), style: 'cancel' as const }]);
-      };
-      page(0);
-    }
-  };
+    ...(postcardAvailable() ? [{ icon: 'image-outline' as const, name: 'Make a postcard', onPress: () => void makeHotelPostcard(hotel) }] : []),
+  ];
   // Scores first: our stay leads only when we filmed and scored it; otherwise the guest scores lead
   const ourStayGroup = !o.firstHand && !o.visited ? null : (
     <>
@@ -706,6 +715,9 @@ export function HotelDetailContent({
           {hotel.watchOut ? <TakeawayRow c={secC} icon="alert-circle-outline" color="#B45309" title={t('Know before you book')} text={t(hotel.watchOut)} last /> : null}
         </Group>
       ) : null;
+  // the year's own cheapest and most expensive weeks, so every price on the page agrees with the chart
+  const ends = priceYear && guideMoney ? extremes(priceYear, todayIso()) : null;
+  const yearRange = ends && guideMoney ? `${t('{0} to {1}', { 0: guideMoney(ends.low.gbp), 1: guideMoney(ends.high.gbp) })} ${t('a night')}` : null;
   const glanceCard = (
       <View style={[styles.sectionCard, { backgroundColor: sc.card, borderColor: sc.border }]}>
         <Text style={[styles.sectionEyebrow, { color: sc.deep }]}>AT A GLANCE</Text>
@@ -714,7 +726,7 @@ export function HotelDetailContent({
           {hotel.priceRange ? (
             <View style={[styles.soFactTile, { backgroundColor: isDark ? dkTone('#2B2521') : '#FAF6F0', borderColor: sc.border }]}>
               <Text style={[styles.factKicker, { color: sc.muted }]}>{t('PRICE')}</Text>
-              <Text style={[styles.soFactValue, { color: sc.ink }]}>From {hotel.priceRange}</Text>
+              <Text style={[styles.soFactValue, { color: sc.ink }]}>{yearRange ?? `From ${hotel.priceRange}`}</Text>
             </View>
           ) : null}
           <View style={[styles.soFactTile, { backgroundColor: isDark ? dkTone('#2B2521') : '#FAF6F0', borderColor: sc.border }]}>
@@ -1045,7 +1057,7 @@ export function HotelDetailContent({
   const whenCard = (
         <View style={[styles.sectionCard, { backgroundColor: sc.card, borderColor: sc.border }]}>
           {/* the group heading above already says Prices (it showed twice, QA 12 Dec 2026) */}
-          {hotel.priceRange ? <Text style={[styles.subtitle, { color: sc.sub }]}>From {hotel.priceRange}</Text> : null}
+          {hotel.priceRange ? <Text style={[styles.subtitle, { color: sc.sub }]}>{yearRange ?? `From ${hotel.priceRange}`}</Text> : null}
           <TipBubble tip="fold-hide-prices" when={isFoldable} />
           <WhenBox
             bookingUrl={hotel.bookingUrl}
@@ -1087,12 +1099,12 @@ export function HotelDetailContent({
   const planGroup = (
     <>
       <View style={{ marginTop: 22, marginBottom: 2, paddingHorizontal: 4 }}>
-        <Text style={[styles.groupHead, { color: sc.ink }]} accessibilityRole="header">{t('Plan your stay')}</Text>
+        <Text style={[styles.groupHead, { color: sc.ink }]} accessibilityRole="header">{t('More to do with this hotel')}</Text>
       </View>
-      <Group c={secC} tight>
-        {/* Show on map is the Map tile at the top; More no longer offers Directions (QA 12 Dec 2026) */}
-        <LinkRow c={secC} icon="ellipsis-horizontal-circle-outline" label={t('More')} right={postcardAvailable() ? t('Compare, widget, postcard') : t('Compare, widget, insights')} onPress={openMore} last />
-      </Group>
+      {/* every extra in plain sight, not behind "More" (Oliver, 27 Dec 2026: "highlight the more options ... like widgets") */}
+      <View onLayout={(e) => setToolsW(Math.floor(e.nativeEvent.layout.width))} style={{ minHeight: 84 }}>
+        {toolsW ? <ToolGrid width={toolsW} items={moreTools} /> : null}
+      </View>
     </>
   );
   // ready-made head to heads with its nearest rivals
@@ -1245,14 +1257,71 @@ export function HotelDetailContent({
           </View>
         );
       })();
-  const scorecardScroll = (
+  useEffect(() => {
+    if (tabbed) scrollRef.current?.scrollTo({ y: 0, animated: false });
+  }, [tabbed, spreadTab, hotel.id]);
+  // ---- the wall of photos on an open folding phone ----
+  const sharp = sharpHotelPhoto(hotel.id, hotel.thumbnail, sharpPhotoUri(hotel.id));
+  const heroPic: Photo = { source: sharp.source, placeholder: sharp.placeholder };
+  const nPics = allPhotos.length;
+  const pic = (i: number): Photo => (nPics > 1 && i % nPics ? { source: { uri: allPhotos[i % nPics] }, backup: heroPic.source } : heroPic);
+  const least = priceYear ? extremes(priceYear, todayIso()).low : null;
+  const thisMonth = new Date().getMonth();
+  const five = (k: string, v: number | null | undefined) => (v != null ? `${t(k)} ${v}/5` : '');
+  const guestSays = o.verifiedGuest;
+  const topSights = useTopSights(hotel, tabbed);
+  const topSight = topSights[0];
+  const wall: WallTopic<SpreadTab>[] = [
+    {
+      k: 'stay',
+      label: o.firstHand || o.visited ? 'Our stay' : 'Overview',
+      big: o.firstHand ? (o.personalScoreLabel ? o.personalScoreLabel.replace(/ /g, '') : undefined) : undefined,
+      sub: o.firstHand && s ? [five('Rooms', s.rooms), five('Food', s.food), five('Service', s.service)].filter(Boolean).join(' · ') : hotel.standout ? t(hotel.standout) : undefined,
+      photo: pic(3),
+    },
+    {
+      k: 'prices',
+      label: 'Prices',
+      big: least && guideMoney ? t('~{0} a night', { 0: guideMoney(least.gbp) }) : priceFrom ? `${t('from')} ${priceFrom}` : undefined,
+      sub: least && guideMoney ? `${t('Cheapest week')}: ${weekSpan(least.from, addDays(least.from, 6))}` : t('Check Live Prices'),
+      photo: pic(1),
+    },
+    ...(climate
+      ? [{ k: 'weather' as const, label: 'Weather', big: showTemp((climate.sea ?? climate.high)[thisMonth]), sub: t(climate.sea ? 'sea in {0}' : 'usual high in {0}', { 0: monthLong(thisMonth) }), photo: pic(4) }]
+      : []),
+    {
+      k: 'reviews',
+      label: 'Reviews',
+      big: guestSays ? `${guestSays.rating.toFixed(1)}${guestSays.scale === 10 ? '' : `/${guestSays.scale}`}` : undefined,
+      sub: guestSays?.reviewCount ? t('from {0} guests', { 0: fmtNum(guestSays.reviewCount) }) : o.critic100 != null ? `${t('Critics')} ${Math.round(o.critic100)}%` : undefined,
+      photo: pic(5),
+    },
+    { k: 'nearby', label: 'Nearby', big: topSight ? topSight.name : (hotel.location || hotel.country || '').split(',')[0].trim(), sub: topSight ? topSight.id.startsWith('island:') ? `${t('Private island')}${Number.isFinite(topSight.km) ? ` · ${awayText(topSight.km)}` : ''}` : `${awayText(topSight.km)}${topSights[1] ? ` · ${topSights[1].name}` : ''}` : t('Map and directions'), photo: pic(nPics >= 7 ? nPics - 1 : 2) },
+  ];
+  const topic = wall.find((x) => x.k === spreadTab);
+  useEffect(() => {
+    if (!tabbed || !topic || !focused) return undefined;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      setSpreadTab(null);
+      return true;
+    });
+    return () => sub.remove();
+  }, [tabbed, topic, focused]);
+  const inside = tabbed && Boolean(topic);
+  useEffect(() => {
+    onInside?.(inside ? () => setSpreadTab(null) : null);
+  }, [inside, onInside]);
+  const wallTop = Platform.OS === 'ios' ? Math.max(insets.top, 18) : 4;
+  const wallBottom = Math.max(insets.bottom - (Platform.OS === 'ios' ? 6 : 0), 14);
+  const scorecardPage = (
     <ScrollView
       ref={scrollRef}
       onLayout={(e) => setFit('scrollH', e.nativeEvent.layout.height)}
-      style={[styles.scroll, { backgroundColor: sc.pageBg }]}
+      style={[styles.scroll, { backgroundColor: tabbed ? colors.sand : sc.pageBg }]}
       contentContainerStyle={[
         styles.content,
-        { padding: duoSpread ? 18 : 0, paddingBottom: !isSidePane && !tabletopSplit ? 104 : 40 },
+        { padding: duoSpread ? 18 : 0, paddingBottom: tabbed ? 20 : !isSidePane && !tabletopSplit ? 104 : 40 },
+        tabbed && { paddingTop: 0 },
         isSidePane && styles.contentSidePane,
       ]}
       showsVerticalScrollIndicator={false}
@@ -1264,7 +1333,13 @@ export function HotelDetailContent({
       <PhotoViewerModal photos={allPhotos} start={photoAt} name={hotel.name} onClose={() => setPhotoAt(null)} />
 
       {/* CONCEPT C: Unfolded iPhone Duo / Foldable / Tablet 2-Column Magazine Spread */}
-      {duoSpread ? (
+      {tabbed ? (
+        topic ? (
+          <View style={{ paddingLeft: railL, paddingRight: railR, paddingTop: wallTop }}>
+            <HotelWallBand topic={topic} height={Math.round(Math.min(300, winH * 0.36))} score={o.greatStayOdds} hotel={hotel} />
+          </View>
+        ) : null
+      ) : duoSpread ? (
         <View style={[styles.duoSpreadRow, { paddingLeft: railL, paddingRight: railR }]}>
           {/* Left Column: Unobstructed tall rounded photography + thumbnail strip + filmed video preview */}
           <View style={styles.duoLeftCol}>
@@ -1588,6 +1663,89 @@ export function HotelDetailContent({
       {/* Hotel page sections (Dec 2026 redesign): one scroll of Apple-style grouped lists — no tabs, nothing removed */}
       {/* street-level look at the entrance (Apple Look Around / Google Street View), the first thing on the page (Oliver
           25 Dec 2026: "really cool and useful and don't want it hidden"); takes no room where there's no imagery */}
+      {tabbed ? (
+        // the same blocks as the long page below, nothing left out
+        <>
+          {spreadTab === 'stay' ? (
+            <>
+              {quickActionBar}
+              <StayedHere hotelId={hotel.id} />
+              {planGroup}
+              <TwoColumns
+                key={hotel.id}
+                items={[
+                  { key: 'film', node: videoUrl && !isShortTour ? <View style={{ borderRadius: 24, overflow: 'hidden' }}><InlineVideo url={videoUrl} aspect={16 / 9} badge="Our filmed stay" /></View> : null },
+                  { key: 'verdict', node: verdictBarCard },
+                  { key: 'ours', node: ourStayGroup },
+                  { key: 'take', node: takeawaysInVerdict ? null : takeaways },
+                  { key: 'why', node: <WhyThisScore hotel={hotel} odds={o} c={secC} /> },
+                  { key: 'glance', node: glanceCard },
+                  { key: 'know', node: knowCard },
+                ]}
+              />
+              {hotelShorts.length ? <ShortsShelf shorts={hotelShorts} ink={sc.ink} sub={sc.muted} card={sc.card} border={sc.border} posterW={170} /> : null}
+              {hotel.photoCredit ? (
+                <Pressable accessibilityRole="button" onPress={() => openExternalUrl(hotel.photoCredit!.url)}>
+                  <Text style={{ fontSize: 11, color: sc.muted }}>{hotel.photoCredit.text}</Text>
+                </Pressable>
+              ) : null}
+            </>
+          ) : spreadTab === 'prices' ? (
+            <View onLayout={(e) => setPricesY(e.nativeEvent.layout.y)}>
+              <VisitNowBar {...visit} card={{ backgroundColor: sc.card, borderColor: sc.border }} fallback={<></>} />
+              <View style={{ height: 14 }} />
+              <PriceYearCard
+                part="chart"
+                hotel={hotel}
+                c={secC}
+                dates={barDates}
+                onPickDates={(a, b) => {
+                  pickDates(a, b);
+                  setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, bodyY + pricesY + datesY - 8), animated: true }), 80);
+                }}
+              />
+              <InsightBox hotel={hotel} style={{ marginTop: 14 }} />
+              <View onLayout={(e) => setDatesY(e.nativeEvent.layout.y)}>
+                <TwoColumns
+                  key={hotel.id}
+                  beside="dates"
+                  again={`${barDates?.checkin}${barDates?.checkout}${barDates?.total ?? ''}${Boolean(priceYear)}`}
+                  items={[
+                    { key: 'when', node: whenCard },
+                    { key: 'dates', node: priceYear ? <View style={{ marginTop: -12 }}>{datesCard}</View> : null },
+                    { key: 'perks', node: <View style={{ marginTop: -12 }}>{perksCard}</View> },
+                    { key: 'scout', node: <AIInsightCard hotel={hotel} c={secC} part="scout" /> },
+                  ]}
+                />
+              </View>
+            </View>
+          ) : spreadTab === 'weather' ? (
+            <WeatherYearCard hotel={hotel} c={secC} />
+          ) : spreadTab === 'reviews' ? (
+            <TwoColumns
+              key={`${hotel.id}-r`}
+              items={[
+                { key: 'guests', node: guestGroup },
+                { key: 'critics', node: critics },
+                { key: 'rank', node: rankCard },
+                { key: 'rivals', node: rivalsCard },
+              ]}
+            />
+          ) : (
+            <>
+            {hasCoords ? <NearbyPlaces hotel={hotel} /> : null}
+            <TwoColumns
+              key={`${hotel.id}-n`}
+              items={[
+                { key: 'look', node: hasCoords ? <LookAroundCard hotel={hotel} c={secC} /> : null },
+                { key: 'ask', node: <AIInsightCard hotel={hotel} c={secC} part="ask" /> },
+              ]}
+            />
+            </>
+          )}
+        </>
+      ) : (
+        <>
       <StayedHere hotelId={hotel.id} />
       {duoSpread ? (
         // open folding phones and tablets: two columns, so nothing stretches across an empty screen (Oliver 26 Dec 2026)
@@ -1647,6 +1805,7 @@ export function HotelDetailContent({
                 { key: 'rank', node: rankCard },
                 { key: 'critics', node: critics },
                 { key: 'rivals', node: rivalsCard },
+                { key: 'near', node: hasCoords ? <NearbyPlaces hotel={hotel} light /> : null },
                 { key: 'plan', node: planGroup },
                 { key: 'ours', node: o.firstHand ? null : ourStayGroup },
               ]}
@@ -1669,19 +1828,46 @@ export function HotelDetailContent({
           {o.firstHand ? null : ourStayGroup}
           {rankCard}
           {critics}
+          {hasCoords ? <View style={{ marginTop: 22 }}><NearbyPlaces hotel={hotel} light /></View> : null}
           {planGroup}
           {rivalsCard}
         </>
       )}
+        </>
+      )}
       </View>
     </ScrollView>
+  );
+  const scorecardScroll = !tabbed ? (
+    scorecardPage
+  ) : topic ? (
+    <View style={{ flex: 1, backgroundColor: sc.pageBg }}>
+      {scorecardPage}
+      <HotelWallStrip topics={wall} value={topic.k} photo={heroPic} onPick={setSpreadTab} onWall={() => setSpreadTab(null)} padding={{ left: 18 + railL, right: 18 + railR, bottom: wallBottom }} />
+    </View>
+  ) : (
+    <>
+      <HotelPhotoWall
+        hotel={hotel}
+        score={o.greatStayOdds}
+        photo={heroPic}
+        count={nPics}
+        alert={propStatus.tone === 'danger' || propStatus.tone === 'warn' ? { text: propStatus.badge, danger: propStatus.tone === 'danger' } : undefined}
+        topics={wall}
+        padding={{ left: 18 + railL, right: 18 + railR, top: wallTop, bottom: wallBottom }}
+        onPick={setSpreadTab}
+        onPhotos={() => setPhotoAt(0)}
+        onHold={() => void pinToWidget()}
+      />
+      <PhotoViewerModal photos={allPhotos} start={photoAt} name={hotel.name} onClose={() => setPhotoAt(null)} />
+    </>
   );
 
   const barRange = barDates ? t('{0} to {1}', { 0: shortDate(barDates.checkin), 1: shortDate(barDates.checkout) }) : '';
   // big screens: bigger words and button, in line with the page's own column rather than out at the screen's corners
   const bigBar = Math.min(winW, winH) >= 600;
   const barSide = bigBar ? Math.max(20, Math.round((winW - 1120) / 2) + 2) : 16;
-  const stickyBottomBar = !isSidePane && !tabletopSplit ? (
+  const stickyBottomBar = !isSidePane && !tabletopSplit && !tabbed ? (
     <View
       onLayout={(e) => setFit('barH', e.nativeEvent.layout.height)}
       style={[

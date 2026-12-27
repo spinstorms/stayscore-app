@@ -60,7 +60,7 @@ import {
   useDatePrices,
 } from '../../../lib/datePrices';
 import { DateRangePicker } from '../../../components/DateRangePicker';
-import { Colors, Fonts, useThemeColors } from '../../../lib/theme';
+import { Colors, Fonts, useThemeColors, floatLight } from '../../../lib/theme';
 import type { Hotel } from '../../../lib/types';
 import { onMapInsetChange, setMapBottomInset } from '../../../lib/widgetSync';
 import { MapKitSafeProbe, mapKitSafeArea } from '../../../components/map/MapKitSafeProbe';
@@ -634,7 +634,7 @@ export function WorldMapScreen() {
   const panelLine = darkUi ? 'rgba(255,255,255,0.1)' : '#E8DBCC';
   const panelGlass = darkUi
     ? ({ fallbackBackground: 'rgba(13, 21, 28, 0.94)', fallbackBorderColor: 'rgba(255, 255, 255, 0.17)', tintColor: 'rgba(13, 21, 28, 0.45)', colorScheme: 'dark' } as const)
-    : ({ fallbackBackground: 'rgba(255, 250, 245, 0.97)', fallbackBorderColor: 'rgba(120, 68, 42, 0.16)', tintColor: 'rgba(255, 250, 245, 0.86)', colorScheme: 'light' } as const);
+    : ({ fallbackBackground: floatLight(0.97), fallbackBorderColor: 'rgba(120, 68, 42, 0.16)', tintColor: floatLight(0.86), colorScheme: 'light' } as const);
   useFocusEffect(
     useCallback(() => {
       // 0 too: a side-panel map (iPad, open Duo) keeps Apple's mark in the bottom corner, and an inset another screen
@@ -1319,9 +1319,9 @@ export function WorldMapScreen() {
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={opts?.a11y ?? label}>
       <GlassSurface
         style={styles.reopenPillGlass}
-        fallbackBackground={opts?.strong ? 'rgba(27, 26, 23, 0.94)' : 'rgba(255, 250, 245, 0.94)'}
+        fallbackBackground={opts?.strong ? 'rgba(27, 26, 23, 0.94)' : floatLight(0.94)}
         fallbackBorderColor={opts?.strong ? 'rgba(255, 255, 255, 0.25)' : 'rgba(232, 80, 26, 0.35)'}
-        tintColor={opts?.strong ? 'rgba(27, 26, 23, 0.86)' : 'rgba(255, 250, 245, 0.86)'}
+        tintColor={opts?.strong ? 'rgba(27, 26, 23, 0.86)' : floatLight(0.86)}
         colorScheme={opts?.strong ? 'dark' : 'light'}
         interactive
       >
@@ -1401,9 +1401,9 @@ export function WorldMapScreen() {
           >
             <GlassSurface
               style={styles.reopenPillGlass}
-              fallbackBackground="rgba(255, 250, 245, 0.94)"
+              fallbackBackground={floatLight(0.94)}
               fallbackBorderColor="rgba(232, 80, 26, 0.35)"
-              tintColor="rgba(255, 250, 245, 0.86)"
+              tintColor={floatLight(0.86)}
               colorScheme="light"
               interactive
             >
@@ -2049,7 +2049,7 @@ const night = StyleSheet.create({
 /** the same shapes in daytime colours: cream panels, dark words, white rows */
 const INK = { color: '#1B1A17' }, SOFT = { color: '#5E554B' }, TILE = { backgroundColor: '#FFFFFF', borderColor: '#E8DBCC' };
 const daytime: Record<string, object> = {
-  sideSheetGlass: { backgroundColor: 'rgba(255, 250, 245, 0.97)', borderColor: 'rgba(120, 68, 42, 0.14)', shadowOpacity: 0.22 },
+  sideSheetGlass: { backgroundColor: floatLight(0.97), borderColor: 'rgba(120, 68, 42, 0.14)', shadowOpacity: 0.22 },
   tabletopBottom: { backgroundColor: '#FCFAF6' },
   foldBand: { backgroundColor: '#EFE5D8', borderColor: '#E0D2C1' },
   foldBandLine: { backgroundColor: 'rgba(60, 30, 15, 0.22)' },
