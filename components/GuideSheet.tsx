@@ -126,7 +126,7 @@ export function GuideSheet() {
     { icon: 'pricetags-outline', title: 'A year of prices', sub: 'The cheapest and most expensive weeks to go', run: to('/guest-insights?tab=prices') },
     { icon: 'briefcase-outline', title: 'Trips', sub: 'Every hotel, flight and forecast on one map', run: to('/my-trips') },
     { icon: 'earth-outline', title: 'Passport', sub: 'A stamp for every country, flight and hotel', run: to('/flights?tab=passport') },
-    { icon: 'options-outline', title: 'Simple or full pages', sub: 'Choose how much each page shows', run: to('/settings') },
+    { icon: 'options-outline', title: 'Quick view or full pages', sub: 'Choose how much each page shows', run: to('/settings') },
     { icon: 'grid-outline', title: 'Everything StayOdds can do', sub: 'Every feature, one tap away', run: to('/features') },
   ];
   const rows: GuideRow[] = [

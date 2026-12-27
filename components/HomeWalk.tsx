@@ -33,7 +33,7 @@ const STEPS: Step[] = [
     ],
   },
   { spot: 'watch', round: 20, icon: 'logo-youtube', title: 'See it before you stay', body: 'Our films from the hotels we stayed in. This button is on top of every page.' },
-  { spot: 'full', round: 24, icon: 'options', title: 'Simple or full, you choose', body: 'Every page starts simple. Tap here for all the maps, prices and scores, and Simple view to come back.' },
+  { spot: 'full', round: 24, icon: 'options', title: 'Quick or full, you choose', body: 'Every page starts in Quick view. Tap here for all the maps, prices and scores, and Quick view to come back.' },
 ];
 const DIM = 'rgba(8,10,20,0.74)';
 const PAD = 6;

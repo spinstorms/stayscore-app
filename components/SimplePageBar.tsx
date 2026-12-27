@@ -12,7 +12,7 @@ import { PressableBounce } from './Motion';
 
 const ORANGE = '#E8501A';
 
-/** a full page opened for one thing only (a flight, a date): its Simple view button closes that one */
+/** a full page opened for one thing only (a flight, a date): its Quick view button closes that one */
 export const SimpleAgain = createContext<(() => void) | null>(null);
 
 /** The red YouTube button, on top of every page (Oliver, 27 Dec 2026). */
@@ -54,7 +54,7 @@ export function FullPageBar({ page, style, noWatch }: { page: SimplePageKey; /**
         accessibilityRole="button"
       >
         <Ionicons name="chevron-back" size={16} color={line} />
-        <Text style={[st.backText, { color: colors.inkPrimary }]} maxFontSizeMultiplier={1.3} numberOfLines={1}>{t('Simple view')}</Text>
+        <Text style={[st.backText, { color: colors.inkPrimary }]} maxFontSizeMultiplier={1.3} numberOfLines={1}>{t('Quick view')}</Text>
       </PressableBounce>
       {noWatch ? null : <WatchPill />}
     </View>

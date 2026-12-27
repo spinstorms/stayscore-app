@@ -80,7 +80,7 @@ export function UnchartedHubScreen({ initialSection }: { initialSection: HubSect
   const selectRef = useRef(select);
   selectRef.current = select;
 
-  // "Simple view" on a page you slid to: that page's own simple one takes this place
+  // "Quick view" on a page you slid to: that page's own simple one takes this place
   const pane = (k: HubSection, page: React.ReactNode) => (k === safeInitial ? page : <SimpleAgain.Provider value={() => router.replace(routes[k]() as never)}>{page}</SimpleAgain.Provider>);
 
   const goHome = () => {

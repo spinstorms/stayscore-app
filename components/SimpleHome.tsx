@@ -264,11 +264,11 @@ export function SimpleHomeButton({ dark, inHeader }: { dark: boolean; inHeader?:
       }}
       hitSlop={6}
       accessibilityRole="button"
-      accessibilityLabel={t('Back to simple Home')}
+      accessibilityLabel={t('Back to Quick view')}
     >
       <Ionicons name="chevron-back" size={16} color={dark ? '#FF8B5E' : '#E8501A'} />
       <Text style={[simpleStyles.backText, { color: colors.inkPrimary }]} maxFontSizeMultiplier={1.3} numberOfLines={1}>
-        {t('Simple Home')}
+        {t('Quick view')}
       </Text>
     </PressableBounce>
   );

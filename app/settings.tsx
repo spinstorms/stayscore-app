@@ -103,9 +103,9 @@ export default function SettingsScreen() {
           <SettingsItem
             ion="sparkles-outline"
             md="auto-awesome"
-            title={t('Simple pages')}
+            title={t('Quick view')}
             sub={simpleOn.length === PAGES.length ? t('Fewer things on every page') : simpleOn.length > 4 ? t('{0} of {1} pages', { 0: simpleOn.length, 1: PAGES.length }) : simpleOn.length ? simpleOn.map((k) => pageNames[k]).join(', ') : t('Every page shows everything')}
-            right={simpleSwitch(t('Simple pages'), simpleOn.length === PAGES.length, PAGES)}
+            right={simpleSwitch(t('Quick view'), simpleOn.length === PAGES.length, PAGES)}
           />
     </>
   );

@@ -66194,5 +66194,70 @@
   "fa": "هنوز نه",
   "zh-Hans": "待定",
   "ko": "미정"
+ },
+ "Quick view": {
+  "es": "Vista rápida",
+  "pt-BR": "Visão rápida",
+  "fr": "Vue rapide",
+  "de": "Schnellansicht",
+  "it": "Vista rapida",
+  "ar": "عرض سريع",
+  "ja": "クイック表示",
+  "id": "Tampilan cepat",
+  "fa": "نمای سریع",
+  "zh-Hans": "快速视图",
+  "ko": "빠른 보기"
+ },
+ "Back to Quick view": {
+  "es": "Volver a Vista rápida",
+  "pt-BR": "Voltar à Visão rápida",
+  "fr": "Revenir à la Vue rapide",
+  "de": "Zurück zur Schnellansicht",
+  "it": "Torna alla Vista rapida",
+  "ar": "العودة إلى العرض السريع",
+  "ja": "クイック表示に戻る",
+  "id": "Kembali ke Tampilan cepat",
+  "fa": "بازگشت به نمای سریع",
+  "zh-Hans": "返回快速视图",
+  "ko": "빠른 보기로 돌아가기"
+ },
+ "Quick view or full pages": {
+  "es": "Vista rápida o páginas completas",
+  "pt-BR": "Visão rápida ou páginas completas",
+  "fr": "Vue rapide ou pages complètes",
+  "de": "Schnellansicht oder volle Seiten",
+  "it": "Vista rapida o pagine complete",
+  "ar": "العرض السريع أو الصفحات الكاملة",
+  "ja": "クイック表示かフル表示か",
+  "id": "Tampilan cepat atau halaman lengkap",
+  "fa": "نمای سریع یا صفحه‌های کامل",
+  "zh-Hans": "快速视图或完整页面",
+  "ko": "빠른 보기 또는 전체 페이지"
+ },
+ "Quick or full, you choose": {
+  "es": "Rápida o completa, tú eliges",
+  "pt-BR": "Rápida ou completa, você escolhe",
+  "fr": "Rapide ou complète, à vous de choisir",
+  "de": "Schnell oder voll, du entscheidest",
+  "it": "Rapida o completa, scegli tu",
+  "ar": "سريع أو كامل، الخيار لك",
+  "ja": "クイックかフルか、お好みで",
+  "id": "Cepat atau lengkap, Anda yang pilih",
+  "fa": "سریع یا کامل، انتخاب با شماست",
+  "zh-Hans": "快速或完整，由你选择",
+  "ko": "빠르게 또는 전체로, 원하는 대로"
+ },
+ "Every page starts in Quick view. Tap here for all the maps, prices and scores, and Quick view to come back.": {
+  "es": "Todas las páginas empiezan en Vista rápida. Toca aquí para ver todos los mapas, precios y notas, y Vista rápida para volver.",
+  "pt-BR": "Toda página começa na Visão rápida. Toque aqui para ver todos os mapas, preços e notas, e em Visão rápida para voltar.",
+  "fr": "Chaque page commence en Vue rapide. Touchez ici pour toutes les cartes, tous les prix et toutes les notes, puis Vue rapide pour revenir.",
+  "de": "Jede Seite beginnt in der Schnellansicht. Tippe hier für alle Karten, Preise und Wertungen und auf Schnellansicht, um zurückzukehren.",
+  "it": "Ogni pagina parte in Vista rapida. Tocca qui per tutte le mappe, i prezzi e i punteggi, e Vista rapida per tornare.",
+  "ar": "تبدأ كل صفحة بالعرض السريع. اضغط هنا لكل الخرائط والأسعار والتقييمات، ثم «عرض سريع» للعودة.",
+  "ja": "どのページも最初はクイック表示です。ここをタップすると地図、料金、スコアがすべて見られ、「クイック表示」で戻れます。",
+  "id": "Setiap halaman dimulai dengan Tampilan cepat. Ketuk di sini untuk semua peta, harga, dan skor, lalu Tampilan cepat untuk kembali.",
+  "fa": "هر صفحه با نمای سریع شروع می‌شود. برای همهٔ نقشه‌ها، قیمت‌ها و امتیازها اینجا بزنید و برای بازگشت «نمای سریع» را.",
+  "zh-Hans": "每个页面都从快速视图开始。点这里查看所有地图、价格和评分，点“快速视图”即可返回。",
+  "ko": "모든 페이지는 빠른 보기로 시작해요. 여기를 누르면 지도, 가격, 점수가 모두 나오고, 빠른 보기를 누르면 돌아가요."
  }
 }

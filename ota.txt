@@ -932,3 +932,4 @@ Hotel pages: the look at the entrance (Look Around, Street View) is now the firs
 2026-12-27T03:47:22Z Comparison map: nearby places back on every screen, a clear Show on map button, never flies to the wrong place (Oliver)
 2026-12-27T03:48:53Z Comparison map: each kind of nearby place drawn once (Oliver)
 2026-12-27T10:14:52Z trip planner in matching boxes with the weather, hotels near you, flights map fills the screen, more free flight sources, last plane data kept (Oliver)
+2026-12-27T10:24:05Z Simple Home and Simple view are now called Quick view (Oliver)
