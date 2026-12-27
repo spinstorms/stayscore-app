@@ -190,7 +190,7 @@ function RootStack() {
                       {
                         type: 'button' as const,
                         label: '',
-                        accessibilityLabel: 'Back',
+                        accessibilityLabel: t('Back'),
                         icon: { type: 'sfSymbol' as const, name: 'chevron.backward' as const },
                         variant: 'prominent' as const,
                         tintColor: '#3A302A',
@@ -204,15 +204,15 @@ function RootStack() {
     >
       {/* The tabs pad their own screens, so the system tab bar / rail itself stays at the edge. */}
       <Stack.Screen name="(tabs)" options={{ headerShown: false, contentStyle: { backgroundColor: colors.bgCanvas } }} />
-      <Stack.Screen name="awards" options={{ title: t('Award Lists'), headerBackTitle: 'Back' }} />
-      <Stack.Screen name="where-cheap" options={{ title: t('Where is cheap'), headerBackTitle: 'Back' }} />
-      <Stack.Screen name="brand-prices" options={{ title: t('What each brand costs'), headerBackTitle: 'Back' }} />
-      <Stack.Screen name="collections" options={{ title: t('Collections'), headerBackTitle: 'Back' }} />
+      <Stack.Screen name="awards" options={{ title: t('Award Lists'), headerBackTitle: t('Back') }} />
+      <Stack.Screen name="where-cheap" options={{ title: t('Where is cheap'), headerBackTitle: t('Back') }} />
+      <Stack.Screen name="brand-prices" options={{ title: t('What each brand costs'), headerBackTitle: t('Back') }} />
+      <Stack.Screen name="collections" options={{ title: t('Collections'), headerBackTitle: t('Back') }} />
       <Stack.Screen
         name="guest-insights"
         options={{
           title: t('Insights'),
-          headerBackTitle: 'Back',
+          headerBackTitle: t('Back'),
           ...noWatchHeader, // its own is on the page
           ...hubHeader,
         }}
@@ -222,7 +222,7 @@ function RootStack() {
         name="trips"
         options={{
           title: t('My Trips'),
-          headerBackTitle: 'Back',
+          headerBackTitle: t('Back'),
           ...hubHeader,
         }}
       />
@@ -231,7 +231,7 @@ function RootStack() {
         options={{
           title: t('Episodes & Shorts'),
           ...noWatchHeader,
-          headerBackTitle: 'Back',
+          headerBackTitle: t('Back'),
           headerStyle: { backgroundColor: '#E8501A' },
           headerTintColor: '#FFFFFF',
           headerTitleStyle: {
@@ -246,7 +246,7 @@ function RootStack() {
         name="offers"
         options={{
           title: t('Deals & Gear'),
-          headerBackTitle: 'Back',
+          headerBackTitle: t('Back'),
           ...hubHeader,
         }}
       />
@@ -254,7 +254,7 @@ function RootStack() {
         name="holiday-dates"
         options={{
           title: t('Holiday Dates'),
-          headerBackTitle: 'Back',
+          headerBackTitle: t('Back'),
           ...hubHeader,
         }}
       />
@@ -262,7 +262,7 @@ function RootStack() {
         name="hotel/[id]"
         options={{
           title: `${BRAND.name} Breakdown`,
-          headerBackTitle: 'Back',
+          headerBackTitle: t('Back'),
           contentStyle: { backgroundColor: colors.sand, ...bottomPad },
         }}
       />

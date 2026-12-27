@@ -700,7 +700,7 @@ export function SimpleInsights() {
         return (
           <View style={{ height: h, gap: GAP, flexDirection: w > h * 1.25 ? 'row' : 'column' }}>
             <Choice title={t('Prices')} sub={ny ? t('{0} costs {1} times its usual price at New Year', { 0: t(ny.place), 1: num1(ny.x) }) : ''} {...faceFor(ny?.id)} onPress={() => go('prices')} />
-            <Choice title={t('Weather')} sub={t('Where it is warm and dry, month by month')} {...faceFor(sun?.id)} onPress={() => go('weather')} />
+            <Choice title={t('Weather')} sub={t('Sun, sea, snow and rain, month by month')} {...faceFor(sun?.id)} onPress={() => go('weather')} />
             <Choice title={t('Guest scores')} sub={t('Award winners that guests do not love')} {...faceFor(wow?.id)} onPress={() => go('guests')} />
           </View>
         );

@@ -1,0 +1,104 @@
+Afternoon
+Tarde|Tarde|Après-midi|Nachmittag|Pomeriggio|بعد الظهر|午後|Siang|بعدازظهر|午后|오후
+Night-time
+Noche|Noite|Nuit|Nachts|Notte|ليلًا|夜間|Malam hari|شب‌هنگام|夜间|밤 시간
+Clear sky
+Cielo despejado|Céu limpo|Ciel dégagé|Klarer Himmel|Cielo sereno|سماء صافية|晴天率|Langit cerah|آسمان صاف|晴空|맑은 하늘
+Daylight
+Horas de luz|Luz do dia|Lumière du jour|Tageslicht|Luce del giorno|ضوء النهار|日照時間|Cahaya siang|روشنایی روز|白昼|낮 길이
+{0} h {1} min
+{0} h {1} min|{0} h {1} min|{0} h {1} min|{0} Std. {1} Min.|{0} h {1} min|{0} س {1} د|{0}時間{1}分|{0} j {1} mnt|{0} س {1} د|{0}小时{1}分|{0}시간 {1}분
+All night too
+También de noche|A noite toda|Même la nuit|Auch nachts|Anche di notte|وطوال الليل|一晩中|Sepanjang malam|تمام شب هم|彻夜不落|밤새도록
+Tap a month for more.
+Toca un mes para ver más.|Toque em um mês para ver mais.|Touchez un mois pour en savoir plus.|Tippe auf einen Monat für mehr.|Tocca un mese per saperne di più.|اضغط على شهر لمزيد من التفاصيل.|月をタップすると詳しく見られます。|Ketuk bulan untuk melihat lebih banyak.|برای جزئیات بیشتر روی یک ماه بزنید.|点按月份查看更多。|월을 탭하면 더 볼 수 있어요.
+{0} inches
+{0} pulgadas|{0} polegadas|{0} pouces|{0} Zoll|{0} pollici|{0} بوصة|{0}インチ|{0} inci|{0} اینچ|{0} 英寸|{0}인치
+{0} cm
+{0} cm|{0} cm|{0} cm|{0} cm|{0} cm|{0} سم|{0}cm|{0} cm|{0} سانتی‌متر|{0} 厘米|{0}cm
+Swimming
+Bañarse|Banho de mar|Baignade|Baden|Fare il bagno|السباحة|海水浴|Berenang|شنا|游泳|수영
+Where the sea is warm each month
+Dónde está cálido el mar cada mes|Onde o mar está quente em cada mês|Où la mer est chaude chaque mois|Wo das Meer in jedem Monat warm ist|Dove il mare è caldo ogni mese|أين يكون البحر دافئًا في كل شهر|月ごとの海が温かい場所|Tempat laut hangat setiap bulan|دریا در هر ماه کجا گرم است|每个月哪里的海水温暖|매달 바다가 따뜻한 곳
+Warm sea, warm afternoons and not much rain. Warmest water first.
+Mar cálido, tardes cálidas y poca lluvia. Primero, el agua más cálida.|Mar quente, tardes quentes e pouca chuva. A água mais quente primeiro.|Mer chaude, après-midi chauds et peu de pluie. L’eau la plus chaude d’abord.|Warmes Meer, warme Nachmittage und wenig Regen. Das wärmste Wasser zuerst.|Mare caldo, pomeriggi caldi e poca pioggia. Prima l’acqua più calda.|بحر دافئ وبعد ظهر دافئ وأمطار قليلة. الأدفأ ماءً أولًا.|温かい海、暖かい午後、少ない雨。水温の高い順。|Laut hangat, siang hangat, dan sedikit hujan. Air terhangat lebih dulu.|دریای گرم، بعدازظهرهای گرم و باران کم. گرم‌ترین آب اول.|海水温暖、午后暖和、雨水不多。水温最高的排在前面。|따뜻한 바다, 따뜻한 오후, 적은 비. 수온이 높은 순서예요.
+Sea {0}
+Mar {0}|Mar {0}|Mer {0}|Meer {0}|Mare {0}|البحر {0}|海 {0}|Laut {0}|دریا {0}|海水 {0}|바다 {0}
+Warmest sea
+Mar más cálido|Mar mais quente|Mer la plus chaude|Wärmstes Meer|Mare più caldo|أدفأ بحر|最も温かい海|Laut terhangat|گرم‌ترین دریا|最暖的海|가장 따뜻한 바다
+Water as warm as a bath
+Agua tan cálida como un baño|Água morna como um banho|Une eau chaude comme un bain|Wasser so warm wie in der Badewanne|Acqua calda come in vasca|ماء دافئ كحوض الاستحمام|お風呂のように温かい海|Air sehangat bak mandi|آبی به گرمی وان حمام|像泡澡一样暖的海水|목욕물처럼 따뜻한 바다
+The sea in its warmest month, and how cool it gets in the coldest.
+El mar en su mes más cálido y cuánto se enfría en el más frío.|O mar no mês mais quente e o quanto esfria no mais frio.|La mer pendant son mois le plus chaud, et jusqu’où elle descend pendant le plus froid.|Das Meer im wärmsten Monat und wie kühl es im kältesten wird.|Il mare nel mese più caldo e quanto si raffredda in quello più freddo.|البحر في أدفأ شهوره، ومدى برودته في أبردها.|最も温かい月の海水温と、最も冷たい月の水温。|Laut pada bulan terhangat, dan sedingin apa pada bulan terdingin.|دمای دریا در گرم‌ترین ماه و میزان خنکی آن در سردترین ماه.|最暖月份的海水温度，以及最冷月份会降到多少。|가장 따뜻한 달의 바다와 가장 찬 달의 수온.
+Coldest month: {0}
+Mes más frío: {0}|Mês mais frio: {0}|Mois le plus froid : {0}|Kältester Monat: {0}|Mese più freddo: {0}|أبرد شهر: {0}|最も冷たい月：{0}|Bulan terdingin: {0}|سردترین ماه: {0}|最冷月份：{0}|가장 찬 달: {0}
+Snowiest places
+Lugares con más nieve|Lugares com mais neve|Les endroits les plus enneigés|Die schneereichsten Orte|I posti più innevati|أكثر الأماكن ثلجًا|雪の多い場所|Tempat paling bersalju|پربرف‌ترین جاها|雪最多的地方|눈이 가장 많은 곳
+Where the snow stays longest
+Dónde dura más la nieve|Onde a neve dura mais|Où la neige reste le plus longtemps|Wo der Schnee am längsten liegen bleibt|Dove la neve resta più a lungo|حيث يبقى الثلج أطول مدة|雪が最も長く残る場所|Tempat salju bertahan paling lama|جایی که برف بیشتر می‌ماند|积雪时间最长的地方|눈이 가장 오래 남는 곳
+Days a year with at least an inch of snow on the ground, measured in or beside the town.
+Días al año con al menos 2,5 cm de nieve en el suelo, medidos en el pueblo o al lado.|Dias por ano com pelo menos 2,5 cm de neve no chão, medidos na cidade ou ao lado.|Jours par an avec au moins 2,5 cm de neve au sol, mesurés dans la ville ou juste à côté.|Tage im Jahr mit mindestens 2,5 cm Schnee am Boden, gemessen im Ort oder gleich daneben.|Giorni all’anno con almeno 2,5 cm di neve a terra, misurati in paese o accanto.|عدد الأيام في السنة التي يغطي فيها الأرض 2.5 سم من الثلج على الأقل، مقيسة في البلدة أو بجوارها.|地面に2.5cm以上の雪がある年間日数。町の中またはすぐそばで観測。|Jumlah hari dalam setahun dengan salju minimal 2,5 cm di tanah, diukur di kota atau di dekatnya.|روزهای سال با دست‌کم ۲٫۵ سانتی‌متر برف روی زمین، اندازه‌گیری‌شده در شهر یا کنار آن.|每年地面积雪至少 2.5 厘米的天数，在当地或附近测量。|땅에 눈이 2.5cm 이상 쌓인 연간 일수. 마을이나 바로 옆에서 측정했어요.
+Deepest in a usual winter: {0}
+Máximo en un invierno normal: {0}|Máximo em um inverno normal: {0}|Maximum d’un hiver habituel : {0}|Am tiefsten in einem normalen Winter: {0}|Massimo in un inverno normale: {0}|أقصى عمق في شتاء معتاد: {0}|例年の冬の最深積雪：{0}|Terdalam pada musim dingin biasa: {0}|بیشترین عمق در زمستان معمول: {0}|平常冬季最深：{0}|평소 겨울 최고 적설: {0}
+White Christmas
+Blanca Navidad|Natal branco|Noël blanc|Weiße Weihnachten|Bianco Natale|عيد ميلاد أبيض|ホワイトクリスマス|Natal bersalju|کریسمس سفید|白色圣诞|화이트 크리스마스
+Will there be snow on Christmas Day?
+¿Habrá nieve el día de Navidad?|Vai ter neve no dia de Natal?|Y aura-t-il de la neige le jour de Noël ?|Liegt am ersten Weihnachtstag Schnee?|Ci sarà la neve il giorno di Natale?|هل سيكون هناك ثلج يوم عيد الميلاد؟|クリスマスに雪はある？|Apakah ada salju di Hari Natal?|روز کریسمس برف هست؟|圣诞节会有雪吗？|크리스마스에 눈이 있을까요?
+How often there was snow on the ground on 25 December, since 1991.
+Con qué frecuencia había nieve en el suelo el 25 de diciembre, desde 1991.|Com que frequência havia neve no chão em 25 de dezembro, desde 1991.|Combien de fois il y avait de la neige au sol le 25 décembre, depuis 1991.|Wie oft seit 1991 am 25. Dezember Schnee lag.|Quante volte c’era neve a terra il 25 dicembre, dal 1991.|كم مرة كان الثلج على الأرض يوم 25 ديسمبر منذ عام 1991.|1991年以降、12月25日に積雪があった割合。|Seberapa sering ada salju di tanah pada 25 Desember, sejak 1991.|از سال ۱۹۹۱، چند بار در ۲۵ دسامبر برف روی زمین بوده است.|自 1991 年以来，12 月 25 日地面有积雪的比例。|1991년 이후 12월 25일에 눈이 쌓여 있던 비율.
+Snow most years
+Nieve casi todos los años|Neve quase todos os anos|Neige presque chaque année|Schnee in den meisten Jahren|Neve quasi ogni anno|ثلج في معظم السنوات|ほぼ毎年雪|Salju hampir tiap tahun|برف در بیشتر سال‌ها|多数年份有雪|대부분의 해에 눈
+Snow every year
+Nieve todos los años|Neve todos os anos|Neige chaque année|Schnee in jedem Jahr|Neve ogni anno|ثلج كل سنة|毎年雪|Salju setiap tahun|هر سال برف|每年都有雪|매년 눈
+Snow some years
+Nieve algunos años|Neve em alguns anos|Neige certaines années|Schnee in manchen Jahren|Neve in alcuni anni|ثلج في بعض السنوات|年によって雪|Salju di beberapa tahun|برف در برخی سال‌ها|有些年份有雪|어떤 해에는 눈
+Snow now and then
+Nieve de vez en cuando|Neve de vez em quando|Neige de temps en temps|Ab und zu Schnee|Neve ogni tanto|ثلج أحيانًا|たまに雪|Salju sesekali|گاهی برف|偶尔有雪|가끔 눈
+When the air feels sticky
+Cuándo el aire se siente bochornoso|Quando o ar fica abafado|Quand l’air devient moite|Wann es schwül ist|Quando c’è afa|متى يصبح الجو رطبًا خانقًا|蒸し暑く感じる時期|Kapan udara terasa gerah|هوا کی شرجی می‌شود|什么时候会觉得闷热|공기가 끈적하게 느껴지는 때
+Coloured months are damp enough to feel sticky even in the shade. The darkest are the worst.
+Los meses con color son tan húmedos que hay bochorno incluso a la sombra. Los más oscuros son los peores.|Os meses coloridos são úmidos a ponto de abafar até na sombra. Os mais escuros são os piores.|Les mois colorés sont assez humides pour être moites même à l’ombre. Les plus foncés sont les pires.|In den farbigen Monaten ist es selbst im Schatten schwül. Die dunkelsten sind am schlimmsten.|Nei mesi colorati c’è afa anche all’ombra. I più scuri sono i peggiori.|الأشهر الملوّنة رطبة إلى حد الاختناق حتى في الظل. والأغمق هي الأسوأ.|色付きの月は日陰でも蒸し暑く感じます。濃い色ほど厳しくなります。|Bulan berwarna cukup lembap hingga terasa gerah bahkan di tempat teduh. Yang paling gelap paling gerah.|ماه‌های رنگی حتی در سایه هم شرجی هستند. پررنگ‌ترین‌ها بدترین‌اند.|有颜色的月份即使在阴凉处也闷热。颜色最深的最难受。|색이 있는 달은 그늘에서도 끈적해요. 가장 진한 달이 제일 심해요.
+Stickiest in {0}: {1}% humidity
+Más bochorno en {0}: {1}% de humedad|Mais abafado em {0}: {1}% de umidade|Le plus moite en {0} : {1} % d’humidité|Am schwülsten im {0}: {1} % Luftfeuchtigkeit|Più afa a {0}: {1}% di umidità|الأشد رطوبة في {0}: {1}%|最も蒸す{0}：湿度{1}%|Paling gerah di {0}: kelembapan {1}%|شرجی‌ترین در {0}: رطوبت {1}٪|{0}最闷热：湿度 {1}%|{0}에 가장 끈적함: 습도 {1}%
+Sticky all year: {0}.
+Bochorno todo el año: {0}.|Abafado o ano todo: {0}.|Moite toute l’année : {0}.|Das ganze Jahr schwül: {0}.|Afa tutto l’anno: {0}.|رطب طوال السنة: {0}.|一年中蒸し暑い：{0}。|Gerah sepanjang tahun: {0}.|شرجی در تمام سال: {0}.|全年闷热：{0}。|일 년 내내 끈적함: {0}.
+Dry heat
+Calor seco|Calor seco|Chaleur sèche|Trockene Hitze|Caldo secco|حرّ جاف|からっとした暑さ|Panas kering|گرمای خشک|干热|건조한 더위
+Hot, but not sticky
+Calor, pero sin bochorno|Quente, mas não abafado|Chaud, mais pas moite|Heiß, aber nicht schwül|Caldo, ma senza afa|حار لكن غير خانق|暑いけれど蒸さない|Panas, tetapi tidak gerah|گرم، اما نه شرجی|热而不闷|덥지만 끈적하지 않은 곳
+Hot months with the driest air, so the shade feels cool.
+Meses calurosos con el aire más seco, así que a la sombra se está fresco.|Meses quentes com o ar mais seco, então a sombra refresca.|Des mois chauds à l’air très sec, où l’ombre rafraîchit.|Heiße Monate mit der trockensten Luft, in denen Schatten kühlt.|Mesi caldi con l’aria più secca, così all’ombra si sta freschi.|أشهر حارة بأجف هواء، فيبدو الظل منعشًا.|暑くても空気が最も乾いた月。日陰は涼しく感じます。|Bulan panas dengan udara paling kering, jadi tempat teduh terasa sejuk.|ماه‌های گرم با خشک‌ترین هوا که سایه‌شان خنک است.|空气最干燥的炎热月份，阴凉处很凉快。|더워도 공기가 가장 건조해 그늘이 시원한 달.
+{0}% humidity
+{0}% de humedad|{0}% de umidade|{0} % d’humidité|{0} % Luftfeuchte|{0}% di umidità|رطوبة {0}%|湿度{0}%|Kelembapan {0}%|رطوبت {0}٪|湿度 {0}%|습도 {0}%
+Blue skies
+Cielos azules|Céu azul|Ciel bleu|Blauer Himmel|Cieli azzurri|سماء زرقاء|青空|Langit biru|آسمان آبی|蓝天|파란 하늘
+The clearest skies
+Los cielos más despejados|Os céus mais limpos|Les ciels les plus dégagés|Der klarste Himmel|I cieli più sereni|أصفى السماوات|最も晴れた空|Langit paling cerah|صاف‌ترین آسمان‌ها|最晴朗的天空|가장 맑은 하늘
+How much of the daytime sky is usually free of cloud over the whole year, seen from space by NASA.
+Qué parte del cielo diurno suele estar sin nubes durante todo el año, vista desde el espacio por la NASA.|Quanto do céu diurno costuma ficar sem nuvens ao longo do ano, visto do espaço pela NASA.|La part du ciel de jour sans nuages sur toute l’année, vue de l’espace par la NASA.|Wie viel vom Taghimmel übers Jahr meist wolkenfrei ist, von der NASA aus dem All gesehen.|Quanta parte del cielo diurno è di solito senza nuvole in tutto l’anno, vista dallo spazio dalla NASA.|نسبة سماء النهار الخالية عادةً من الغيوم طوال السنة، كما ترصدها ناسا من الفضاء.|年間を通して昼の空に雲がない割合。NASAが宇宙から観測。|Seberapa banyak langit siang yang biasanya bebas awan sepanjang tahun, dilihat NASA dari luar angkasa.|سهم آسمان روز که در طول سال معمولاً بی‌ابر است، از دید ناسا از فضا.|全年白天天空通常无云的比例，由 NASA 从太空观测。|일 년 동안 낮 하늘에 구름이 없는 비율. NASA가 우주에서 관측했어요.
+{0}% clear
+{0}% despejado|{0}% limpo|{0} % dégagé|{0} % klar|{0}% sereno|صافية {0}%|晴れ{0}%|{0}% cerah|{0}٪ صاف|{0}% 晴朗|{0}% 맑음
+Clearest in {0}: {1}%
+Más despejado en {0}: {1}%|Mais limpo em {0}: {1}%|Le plus dégagé en {0} : {1} %|Am klarsten im {0}: {1} %|Più sereno a {0}: {1}%|الأصفى في {0}: {1}%|最も晴れる{0}：{1}%|Paling cerah di {0}: {1}%|صاف‌ترین در {0}: {1}٪|{0}最晴朗：{1}%|{0}에 가장 맑음: {1}%
+Cool nights
+Noches frescas|Noites frescas|Nuits fraîches|Kühle Nächte|Notti fresche|ليالٍ باردة|涼しい夜|Malam sejuk|شب‌های خنک|凉爽的夜晚|시원한 밤
+Warm days, cool nights
+Días cálidos, noches frescas|Dias quentes, noites frescas|Journées chaudes, nuits fraîches|Warme Tage, kühle Nächte|Giornate calde, notti fresche|أيام دافئة وليالٍ باردة|昼は暖かく、夜は涼しい|Hari hangat, malam sejuk|روزهای گرم، شب‌های خنک|白天温暖，夜晚凉爽|따뜻한 낮, 시원한 밤
+Dry months with a warm afternoon and a real drop after dark. Take a jumper.
+Meses secos con tardes cálidas y un buen descenso al anochecer. Lleva un jersey.|Meses secos com tardes quentes e queda forte à noite. Leve um agasalho.|Des mois secs, chauds l’après-midi et bien plus frais le soir. Prenez un pull.|Trockene Monate mit warmen Nachmittagen und deutlicher Abkühlung am Abend. Pulli einpacken.|Mesi secchi con pomeriggi caldi e un bel calo dopo il tramonto. Porta un maglione.|أشهر جافة دافئة بعد الظهر وتبرد كثيرًا بعد الغروب. خذ معك سترة.|午後は暖かく、日没後はぐっと冷える乾いた月。羽織るものを忘れずに。|Bulan kering dengan siang hangat dan suhu turun jauh setelah gelap. Bawa sweter.|ماه‌های خشک با بعدازظهر گرم و افت زیاد دما پس از تاریکی. یک ژاکت ببرید.|干燥的月份，午后温暖，入夜明显降温。带件毛衣。|오후는 따뜻하고 해가 지면 뚝 떨어지는 건조한 달. 스웨터를 챙기세요.
+The longest summer days
+Los días de verano más largos|Os dias de verão mais longos|Les plus longues journées d’été|Die längsten Sommertage|Le giornate estive più lunghe|أطول أيام الصيف|最も長い夏の日|Hari musim panas terpanjang|طولانی‌ترین روزهای تابستان|最长的夏日|가장 긴 여름 낮
+From sunrise to sunset on the longest day of the year, and on the shortest.
+Del amanecer al anochecer en el día más largo del año y en el más corto.|Do nascer ao pôr do sol no dia mais longo do ano e no mais curto.|Du lever au coucher du soleil le jour le plus long de l’année, et le plus court.|Von Sonnenaufgang bis Sonnenuntergang am längsten und am kürzesten Tag des Jahres.|Dall’alba al tramonto nel giorno più lungo dell’anno e in quello più corto.|من الشروق إلى الغروب في أطول أيام السنة وأقصرها.|一年で最も長い日と最も短い日の、日の出から日の入りまで。|Dari matahari terbit hingga terbenam pada hari terpanjang dan terpendek dalam setahun.|از طلوع تا غروب در بلندترین و کوتاه‌ترین روز سال.|一年中最长和最短的一天，从日出到日落。|일 년 중 가장 긴 날과 가장 짧은 날의 일출부터 일몰까지.
+Longest
+El más largo|Mais longo|Le plus long|Am längsten|Il più lungo|الأطول|最長|Terpanjang|بلندترین|最长|가장 김
+Heat
+Calor|Calor|Chaleur|Wärme|Caldo|الحرارة|暑さ|Panas|گرما|炎热|더위
+Air and light
+Aire y luz|Ar e luz|Air et lumière|Luft und Licht|Aria e luce|الهواء والضوء|空気と光|Udara dan cahaya|هوا و نور|空气与光线|공기와 빛
+Heat, rain, sea, snow, humidity, blue skies and daylight, next to what hotels cost that month.
+Calor, lluvia, mar, nieve, humedad, cielos azules y horas de luz, junto a lo que cuestan los hoteles ese mes.|Calor, chuva, mar, neve, umidade, céu azul e luz do dia, ao lado do que os hotéis custam naquele mês.|Chaleur, pluie, mer, neige, humidité, ciel bleu et lumière du jour, avec le prix des hôtels ce mois-là.|Wärme, Regen, Meer, Schnee, Luftfeuchtigkeit, blauer Himmel und Tageslicht, dazu die Hotelpreise in dem Monat.|Caldo, pioggia, mare, neve, umidità, cieli azzurri e luce del giorno, con il costo degli hotel in quel mese.|الحرارة والمطر والبحر والثلج والرطوبة والسماء الزرقاء وضوء النهار، مع تكلفة الفنادق في ذلك الشهر.|暑さ、雨、海、雪、湿度、青空、日照時間を、その月のホテル料金と並べて。|Panas, hujan, laut, salju, kelembapan, langit biru, dan cahaya siang, bersama harga hotel bulan itu.|گرما، باران، دریا، برف، رطوبت، آسمان آبی و روشنایی روز، در کنار قیمت هتل‌ها در همان ماه.|炎热、降雨、海水、积雪、湿度、蓝天和白昼，以及当月的酒店价格。|더위, 비, 바다, 눈, 습도, 파란 하늘, 낮 길이를 그달의 호텔 요금과 함께 보여줘요.
+Sun, sea, snow and rain, month by month
+Sol, mar, nieve y lluvia, mes a mes|Sol, mar, neve e chuva, mês a mês|Soleil, mer, neige et pluie, mois par mois|Sonne, Meer, Schnee und Regen, Monat für Monat|Sole, mare, neve e pioggia, mese per mese|شمس وبحر وثلج ومطر، شهرًا بشهر|太陽、海、雪、雨を月ごとに|Matahari, laut, salju, dan hujan, bulan demi bulan|آفتاب، دریا، برف و باران، ماه به ماه|阳光、海水、雪和雨，逐月查看|햇살, 바다, 눈, 비를 달마다
+Heat, sea, humidity, daylight, rain and hotel prices for each month.
+Calor, mar, humedad, horas de luz, lluvia y precios de hoteles de cada mes.|Calor, mar, umidade, luz do dia, chuva e preços de hotéis em cada mês.|Chaleur, mer, humidité, lumière du jour, pluie et prix des hôtels pour chaque mois.|Wärme, Meer, Luftfeuchtigkeit, Tageslicht, Regen und Hotelpreise für jeden Monat.|Caldo, mare, umidità, luce del giorno, pioggia e prezzi degli hotel per ogni mese.|الحرارة والبحر والرطوبة وضوء النهار والمطر وأسعار الفنادق لكل شهر.|暑さ、海、湿度、日照時間、雨、ホテル料金を月ごとに。|Panas, laut, kelembapan, cahaya siang, hujan, dan harga hotel tiap bulan.|گرما، دریا، رطوبت، روشنایی روز، باران و قیمت هتل برای هر ماه.|每个月的炎热、海水、湿度、白昼、降雨和酒店价格。|매달의 더위, 바다, 습도, 낮 길이, 비, 호텔 요금.

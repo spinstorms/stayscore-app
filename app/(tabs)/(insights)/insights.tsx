@@ -39,6 +39,9 @@ const ANCHORS: Record<string, string> = {
   'Is the water free?': 'water', 'Best value': 'value',
   'Cheapest months': 'cheapest-months', 'New Year': 'new-year', Weekends: 'weekends',
   'Where to go each month': 'where-to-go', 'Warm all year': 'warm-all-year', 'Wettest months': 'wettest',
+  'Any place, all year': 'look-up', Swimming: 'swimming', 'Warmest sea': 'warmest-sea', 'Snowiest places': 'snowiest', 'White Christmas': 'white-christmas',
+  'Rain and prices': 'rain-and-prices', 'Swap the rain': 'swap-the-rain', 'Cool summers': 'cool-summers', 'Hottest months': 'hottest', 'Hot and cold': 'hot-and-cold',
+  Humidity: 'humidity', 'Dry heat': 'dry-heat', 'Blue skies': 'blue-skies', 'Cool nights': 'cool-nights', Daylight: 'daylight',
 };
 let INSIGHTS_UPDATED = '';
 const fmt = (x: number) => String(Number(x.toFixed(1)));
@@ -58,7 +61,7 @@ type Tab = 'guests' | 'prices' | 'weather';
 /** what each tab says at the top; the same words as stayodds.com/insights/ */
 const HEADS: Record<Exclude<Tab, 'guests'>, [string, string]> = {
   prices: ['When luxury hotels cost less', 'A year of hotel prices: the cheapest month in each place, what New Year costs, and the best rated hotels for the money.'],
-  weather: ['Where the weather is good each month', 'The usual temperature and rain in each place, next to what hotels cost that month.'],
+  weather: ['Where the weather is good each month', 'Heat, rain, sea, snow, humidity, blue skies and daylight, next to what hotels cost that month.'],
 };
 
 function FullInsights() {
@@ -280,7 +283,7 @@ function FullInsights() {
             >
               {photo ? <Image source={photoFor(photo)} style={[StyleSheet.absoluteFill, { opacity: show === k ? 1 : 0.75 }]} contentFit="cover" cachePolicy="memory-disk" /> : null}
               <SmoothShade stops={[[0.0, 0.0], [0.25, 0.05], [0.5, 0.3], [0.75, 0.62], [1.0, 0.85]]} />
-              <Text style={{ color: '#FFFFFF', fontSize: twoCol ? 20 : 16.5, fontWeight: '900', paddingHorizontal: 10, paddingBottom: 8 }} numberOfLines={2} maxFontSizeMultiplier={1.3}>{title}</Text>
+              <Text style={{ color: '#FFFFFF', fontSize: twoCol ? 20 : title.length > 14 ? 14.5 : 16.5, fontWeight: '900', paddingHorizontal: 10, paddingBottom: 8 }} numberOfLines={2} maxFontSizeMultiplier={1.3}>{/* one long German word: a soft hyphen breaks it in the right place */ title.replace('Gästebew', 'Gäste\u00adbew')}</Text>
             </PressableBounce>
           ))}
         </View>

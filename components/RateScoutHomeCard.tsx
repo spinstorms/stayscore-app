@@ -360,12 +360,12 @@ export function RateScoutTile({
         ) : noPrices ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10 }}>
             <Ionicons name="calendar-outline" size={16} color="#FFB38F" />
-            <Text style={tl.dates}>{t('Tap for live prices')}</Text>
+            <Text style={[tl.dates, { flexShrink: 1 }]}>{t('Tap for live prices')}</Text>
           </View>
         ) : (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10 }}>
             <ActivityIndicator color="#FFB38F" />
-            <Text style={tl.dates}>{t('Checking prices')}</Text>
+            <Text style={[tl.dates, { flexShrink: 1 }]}>{t('Checking prices')}</Text>
           </View>
         )}
       </View>

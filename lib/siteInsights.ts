@@ -67,13 +67,31 @@ export interface YearInsightsData {
   wet: (YearPlace & { m: number; mm: number; dry: number; dmm: number })[];
   // the rest of the Weather tab (27 Dec 2026); a site copy from before that has none of these
   /** every place: highs, rain and price against its usual price, by month */
-  wx?: (YearPlace & { h: number[]; r: number[]; p: (number | null)[] | null })[];
+  wx?: (YearPlace & {
+    h: number[]; r: number[]; p: (number | null)[] | null;
+    /** nights, sea, humidity (%), clear daytime sky (%), latitude: only where we have a real record */
+    lo?: number[]; sea?: number[]; rh?: number[]; clear?: number[]; lat?: number;
+  })[];
   hot?: (YearPlace & { t: number; m: number })[];
   cool?: (YearPlace & { t: number; r: number; p: number })[];
   save?: (YearPlace & { p: number; m: number[]; mm: number })[];
   swaps?: (YearPlace & { m: number; mm: number; to: YearPlace & { mm: number; t: number } })[];
   steady?: (YearPlace & { lo: number; hi: number })[];
   changes?: (YearPlace & { lo: number; hi: number })[];
+  // snow, sea, humidity, sky and daylight (27 Dec 2026, later the same day)
+  /** days a year with an inch of snow on the ground, deepest snow of a usual winter in cm, Christmas Days with snow in % */
+  snow?: (YearPlace & { d: number; top: number; x?: number })[];
+  xmas?: (YearPlace & { x: number })[];
+  sea?: (YearPlace & { t: number; m: number; lo: number })[];
+  swim?: (YearPlace & { t: number; h: number; r: number })[][];
+  /** dew point by month in °C: from 21 the air feels sticky */
+  sticky?: (YearPlace & { n: number; rh: number; m: number; dp: number[] })[];
+  always?: string[];
+  dry?: (YearPlace & { rh: number; m: number; t: number })[];
+  clear?: (YearPlace & { c: number; m: number; best: number })[];
+  fresh?: (YearPlace & { m: number; t: number; lo: number })[];
+  /** longest and shortest day in minutes: 1440 is sun all night, 0 is no sunrise */
+  light?: (YearPlace & { hi: number; lo: number })[];
 }
 
 const STORE_KEY = 'stayodds_site_insights_v1';

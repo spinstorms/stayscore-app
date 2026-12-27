@@ -59,7 +59,7 @@ export function PushedHead({ noWatch }: { noWatch?: boolean }) {
     <Stack.Screen
       options={{
         title: '',
-        headerBackTitle: 'Back',
+        headerBackTitle: t('Back'),
         headerShown: true,
         headerTransparent: false,
         headerStyle: { backgroundColor: colors.sand },
@@ -77,7 +77,7 @@ export function FullHead({ title }: { title: string }) {
   const { colors } = useThemeColors();
   const side = useSideInsetStyle();
   const insets = useSafeAreaInsets();
-  return <Stack.Screen options={{ title, headerBackTitle: 'Back', headerStyle: { backgroundColor: colors.bgWhite }, contentStyle: { backgroundColor: colors.bgCanvas, ...side, ...(IOS ? null : { paddingBottom: insets.bottom }) } }} />;
+  return <Stack.Screen options={{ title, headerBackTitle: t('Back'), headerStyle: { backgroundColor: colors.bgWhite }, contentStyle: { backgroundColor: colors.bgCanvas, ...side, ...(IOS ? null : { paddingBottom: insets.bottom }) } }} />;
 }
 
 /** Opens the full page on one thing: a page of its own over this one, or (a tab) this tab's full page. */

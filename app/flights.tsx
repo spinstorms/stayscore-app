@@ -1,3 +1,4 @@
+import { t as tx } from '../lib/i18n';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import React from 'react';
 import FlightsScreen from '../components/FlightsScreen';
@@ -20,7 +21,7 @@ function FlightsRoute() {
       <Stack.Screen
         options={
           process.env.EXPO_OS === 'ios'
-            ? { ...noWatchHeader, headerShown: true, headerTransparent: true, headerStyle: { backgroundColor: 'transparent' }, scrollEdgeEffects: { top: 'hidden' }, title: '', headerBackTitle: 'Back', headerTintColor: '#FFFFFF', headerShadowVisible: false, contentStyle: { backgroundColor: '#000' } }
+            ? { ...noWatchHeader, headerShown: true, headerTransparent: true, headerStyle: { backgroundColor: 'transparent' }, scrollEdgeEffects: { top: 'hidden' }, title: '', headerBackTitle: tx('Back'), headerTintColor: '#FFFFFF', headerShadowVisible: false, contentStyle: { backgroundColor: '#000' } }
             : { headerShown: false, contentStyle: { backgroundColor: isDark ? '#14110F' : '#FAF6F0' } }
         }
       />
