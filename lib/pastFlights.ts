@@ -82,6 +82,15 @@ export async function addPastFlights(flights: (FileFlight | TransportLeg)[], sou
   return { added, already };
 }
 
+/** another day or number for a flight of your own. Its id is made of both, so it changes too; gives back the new one */
+export async function changePastFlight(id: string, to: TransportLeg): Promise<string> {
+  const list = await loadPastFlights();
+  const next = flightLegKey(to);
+  const source = list.find((f) => f.id === id)?.source;
+  await save(list.filter((f) => f.id === id || f.id !== next).map((f) => (f.id === id ? { ...to, mode: 'flight' as const, id: next, source } : f)));
+  return next;
+}
+
 export async function removePastFlight(id: string): Promise<void> {
   await save((await loadPastFlights()).filter((f) => f.id !== id));
 }

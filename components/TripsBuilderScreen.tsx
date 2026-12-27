@@ -2924,7 +2924,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                   <View style={[styles.sheetGrabber, { backgroundColor: cc.grabber }]} />
                 </Pressable>
               ) : null}
-              {embedded ? null : <FullPageBar page="trips" style={{ marginBottom: 10 }} />}
+              {embedded ? null : <FullPageBar page="trips" noWatch style={{ marginBottom: 10 }} />}
               {renderTripLine()}
             </View>
             <View style={styles.floatingSheetScroll}>
@@ -3005,7 +3005,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
           automaticallyAdjustContentInsets={false}
           automaticallyAdjustsScrollIndicatorInsets={false}
         >
-          {embedded ? null : <FullPageBar page="trips" style={{ marginBottom: 12 }} />}
+          {embedded ? null : <FullPageBar page="trips" noWatch style={{ marginBottom: 12 }} />}
           {renderTripTabs(false)}
 
           {!activeTrip ? (

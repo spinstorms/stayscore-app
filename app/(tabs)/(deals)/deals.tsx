@@ -5,6 +5,10 @@ import React, { useMemo, useState } from 'react';
 import { Platform, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { PressableBounce } from '../../../components/Motion';
 import { Text, TextInput } from '../../../lib/TText';
+import { useLocalSearchParams } from 'expo-router';
+import { FullPageBar } from '../../../components/SimplePageBar';
+import { withSimple } from '../../../components/SimplePages';
+import { SimpleDeals } from '../../../components/SimplePagesMore';
 import { lazyTab } from '../../../components/LazyTab';
 import { QuickFeedbackModal, RequestResortModal } from '../../../components/SupportModals';
 import { UnchartedHubBar } from '../../../components/UnchartedHubBar';
@@ -50,6 +54,9 @@ function shelfOf(d: AffiliateDeal): string {
   return 'other';
 }
 
+/** what a link to the full page wants (withSimple) */
+export const dealsAsked = (p: Record<string, string | undefined>) => [p.shelf, p.find].filter(Boolean).join('|');
+
 export function DealsScreen({ embedded = false }: { embedded?: boolean } = {}) {
   const { deals, refreshing, refresh } = useStayOdds();
   const { horizontalPadding } = useAdaptiveLayout();
@@ -63,8 +70,10 @@ export function DealsScreen({ embedded = false }: { embedded?: boolean } = {}) {
     soft: isDark ? dkTone('#2A211B') : '#FFF1E8',
     coral: '#E8501A',
   };
-  const [query, setQuery] = useState('');
-  const [active, setActive] = useState<string | null>(null);
+  // from the simple page: one or two shelves (shelf=kit,packing), or a word to look for (find=esim)
+  const params = useLocalSearchParams<{ shelf?: string; find?: string }>();
+  const [query, setQuery] = useState(params.find ?? '');
+  const [active, setActive] = useState<string | null>(params.shelf || null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [requestOpen, setRequestOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
@@ -82,7 +91,7 @@ export function DealsScreen({ embedded = false }: { embedded?: boolean } = {}) {
       SHELVES.map((sh) => ({
         ...sh,
         items: filtered.filter((d) => shelfOf(d) === sh.id),
-      })).filter((sh) => sh.items.length && (!active || active === sh.id)),
+      })).filter((sh) => sh.items.length && (!active || active.split(',').includes(sh.id))),
     [filtered, active]
   );
 
@@ -116,6 +125,7 @@ export function DealsScreen({ embedded = false }: { embedded?: boolean } = {}) {
       ) : null}
 
       <View style={{ paddingHorizontal: horizontalPadding, paddingTop: 10, gap: 6 }}>
+        <FullPageBar page="deals" noWatch style={{ marginBottom: 6 }} />
         <Text style={[s.kicker, { color: c.coral }]}>{t('DEALS')}</Text>
         <Text style={[s.h1, { color: c.ink }]} accessibilityRole="header">
           {t('The travel perks and kit we actually use')}
@@ -131,11 +141,11 @@ export function DealsScreen({ embedded = false }: { embedded?: boolean } = {}) {
           <Text style={[s.chipText, { color: !active ? c.page : c.ink }]}>{t('All')}</Text>
         </PressableBounce>
         {SHELVES.filter((sh) => deals.some((d) => (d.category === 'Our sites' || !OWN_SITE.test(d.url || '')) && shelfOf(d) === sh.id)).map((sh) => {
-          const on = active === sh.id;
+          const on = !!active?.split(',').includes(sh.id);
           return (
             <PressableBounce scaleTo={0.94} accessibilityRole="button"
               key={sh.id}
-              onPress={() => setActive(on ? null : sh.id)}
+              onPress={() => setActive(on && active === sh.id ? null : sh.id)}
               style={[s.chip, { borderColor: c.line, backgroundColor: on ? c.ink : c.card }]}
               accessibilityState={{ selected: on }}
             >
@@ -276,4 +286,4 @@ const s = StyleSheet.create({
   footBtn: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 10 },
 });
 
-export default lazyTab(DealsScreen);
+export default lazyTab(withSimple('deals', DealsScreen, SimpleDeals, dealsAsked));

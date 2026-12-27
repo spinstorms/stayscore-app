@@ -23,12 +23,16 @@ import {
   w50Rank,
   type AwardListId,
 } from '../lib/awards';
+import { FullPageBar } from '../components/SimplePageBar';
+import { withSimple } from '../components/SimplePages';
+import { FullHead, SimpleAwards } from '../components/SimplePagesMore';
+import { t } from '../lib/i18n';
 import { useStayOdds } from '../lib/store';
 import { Colors } from '../lib/theme';
 import type { Hotel } from '../lib/types';
 import { routes } from '../lib/nav';
 
-export default function AwardListsScreen() {
+function AwardListsScreen() {
   const router = useRouter();
   // iPad landscape: two columns, bigger photos, so a list of 100 doesn't run as thin strips across an empty screen
   // (QA 12 Dec 2026)
@@ -88,6 +92,9 @@ export default function AwardListsScreen() {
   };
 
   const header = (
+    <>
+    <FullHead title={t('Award Lists')} />
+    <FullPageBar page="brands" noWatch style={{ marginBottom: 12 }} />
     <View style={styles.cockpit}>
       <Text style={styles.cockpitKicker}>OFFICIAL LUXURY DISTINCTIONS</Text>
       <Text style={styles.h1}>{def.title}</Text>
@@ -107,6 +114,7 @@ export default function AwardListsScreen() {
         <Text style={styles.mapBtnText}>Explore these hotels on 3D Globe →</Text>
       </Pressable>
     </View>
+    </>
   );
 
   const footer = (
@@ -182,3 +190,5 @@ const styles = StyleSheet.create({
   aboutBullet: { fontSize: 13.5, color: '#1B1A17', marginBottom: 2 },
   source: { color: '#E8501A', fontWeight: '800', marginTop: 4 },
 });
+
+export default withSimple('brands', AwardListsScreen, SimpleAwards, (p) => p.list ?? '', true);

@@ -52,7 +52,7 @@ export default function SettingsScreen() {
   // Settings itself is not one of the pages its own switch changes
   const PAGES = SIMPLE_PAGES.filter((k) => k !== 'settings');
   const simpleOn = PAGES.filter((k) => views?.[k] !== 'full');
-  const pageNames: Record<SimplePageKey, string> = { home: t('Home'), trips: t('Trips'), explore: t('Explore'), compare: t('Compare'), insights: t('Insights'), settings: t('Settings') };
+  const pageNames: Record<SimplePageKey, string> = { home: t('Home'), trips: t('Trips'), explore: t('Explore'), map: t('Map'), flights: t('Flights'), watch: t('Watch'), deals: t('Deals'), holidays: t('Holiday dates'), brands: t('Brands and awards'), roadtrip: t('Road trip'), features: t('What StayOdds can do'), compare: t('Compare'), insights: t('Insights'), settings: t('Settings') };
   const simpleSwitch = (name: string, on: boolean, pages: readonly SimplePageKey[]) => (
     <Switch
       value={on}
@@ -104,7 +104,7 @@ export default function SettingsScreen() {
             ion="sparkles-outline"
             md="auto-awesome"
             title={t('Simple pages')}
-            sub={simpleOn.length === PAGES.length ? t('Fewer things on every page') : simpleOn.length ? simpleOn.map((k) => pageNames[k]).join(', ') : t('Every page shows everything')}
+            sub={simpleOn.length === PAGES.length ? t('Fewer things on every page') : simpleOn.length > 4 ? t('{0} of {1} pages', { 0: simpleOn.length, 1: PAGES.length }) : simpleOn.length ? simpleOn.map((k) => pageNames[k]).join(', ') : t('Every page shows everything')}
             right={simpleSwitch(t('Simple pages'), simpleOn.length === PAGES.length, PAGES)}
           />
     </>

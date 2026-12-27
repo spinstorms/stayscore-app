@@ -1,14 +1,22 @@
 import { Image } from 'expo-image';
-import { Stack, router } from 'expo-router';
+import { Stack, router, useLocalSearchParams } from 'expo-router';
 import React from 'react';
 import { Alert, Platform, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from '../lib/safeArea';
 import { ORANGE, SettingsGroup, SettingsItem, useSettingsPalette } from '../components/SettingsList';
+import { PressableBounce } from '../components/Motion';
+import { GLOBE } from '../components/SimpleHome';
+import { FullPageBar } from '../components/SimplePageBar';
+import { Choice, GAP, SimplePage, withSimple } from '../components/SimplePages';
+import { PushedHead, region } from '../components/SimplePagesMore';
 import { openTravelBoards } from '../components/TravelBoardsButton';
 import { queueTripsCommand } from '../components/TripsBuilderScreen';
 import { MAP_READY, widgetMakerAvailable } from '../components/WidgetMakerScreen';
 import { lightImpact } from '../lib/haptics';
+import { HOME_HOTEL_PHOTOS, HOME_TINY } from '../lib/homePhotos';
 import { t } from '../lib/i18n';
+import { Ionicons } from '../lib/SystemIcon';
+import { useThemeColors } from '../lib/theme';
 import { useAdaptiveLayout } from '../lib/layout';
 import { postcardAvailable } from '../lib/postcard';
 import { Text } from '../lib/TText';
@@ -31,9 +39,10 @@ const planner = (c: 'import' | 'weather' | 'share') => () => {
   router.push('/my-trips' as never);
 };
 
-function sections(isSplitScreen: boolean): { title: string; rows: Row[] }[] {
+function sections(isSplitScreen: boolean): { id: string; title: string; rows: Row[] }[] {
   return [
     {
+      id: 'hotels',
       title: t('Find a hotel'),
       rows: [
         { ion: 'search-outline', md: 'search', title: t('Explore'), sub: t('Every hotel with its StayOdds score, sorted and filtered'), go: push('/explore') },
@@ -60,6 +69,7 @@ function sections(isSplitScreen: boolean): { title: string; rows: Row[] }[] {
       ],
     },
     {
+      id: 'prices',
       title: t('Prices'),
       rows: [
         {
@@ -82,16 +92,9 @@ function sections(isSplitScreen: boolean): { title: string; rows: Row[] }[] {
       ],
     },
     {
-      title: t('Trips'),
+      id: 'flights',
+      title: t('Flights'),
       rows: [
-        { ion: 'briefcase-outline', md: 'work', title: t('My trips'), sub: t('Plan stops, dates and hotels'), go: push('/my-trips') },
-        { ion: 'download-outline', md: 'download', title: t('Import a booking'), sub: t('Paste a confirmation email or a screenshot'), go: planner('import') },
-        { ion: 'partly-sunny-outline', md: 'wb-sunny', title: t('Trip weather'), sub: t('The forecast for every stop'), go: planner('weather') },
-        { ion: 'people-outline', md: 'group', title: t('Share a trip'), sub: t('Plan together with friends and family'), go: planner('share') },
-        { ion: 'book-outline', md: 'menu-book', title: t('Trip journal and recap'), sub: t('In My trips, tap the three dots on a trip'), go: push('/my-trips') },
-        { ion: 'checkbox-outline', md: 'checklist', title: t('Packing list'), sub: t('On Home in the week before a trip, matched to the weather'), go: () => router.navigate('/' as never) },
-        { ion: 'wallet-outline', md: 'wallet', title: t('Wallet passes'), sub: t('Flights and stays in your phone’s wallet, from My trips'), go: push('/my-trips') },
-        { ion: 'briefcase-outline', md: 'luggage', title: t('Your bags'), sub: t('Your bags and their trackers, with a reminder when you land'), go: push('/trip-bags') },
         { ion: 'airplane-outline', md: 'flight-takeoff', title: t('Live flights'), sub: t('Live times, gate and a countdown for your flights'), go: push('/flights') },
         { ion: 'share-social-outline', md: 'share', title: t('Share live tracking'), sub: t('Open a flight and send a link. Friends follow it live on a map'), go: push('/flights') },
         { ion: 'cloud-offline-outline', md: 'cloud-off', title: t('With no internet'), sub: t('On the plane: the route map, Higher or Lower, hotel scores and your trip'), go: push('/flights') },
@@ -104,6 +107,20 @@ function sections(isSplitScreen: boolean): { title: string; rows: Row[] }[] {
         { ion: 'earth-outline', md: 'public', title: t('Passport'), sub: t('Leaf through your countries, hotels and flights, a page for each'), go: push('/flights?tab=passport'), how: t('In Flights, tap Passport at the top.') },
         { ion: 'bed-outline', md: 'hotel', title: t('Hotel passport'), sub: t('Every hotel you have stayed in, on one card'), go: push('/flights?tab=passport&hotels=1') },
         { ion: 'time-outline', md: 'history', title: t('Bring your past flights'), sub: t('From Flighty, myFlightradar24, OpenFlights or your photos. Tap Passport in Flights'), go: push('/flights') },
+      ],
+    },
+    {
+      id: 'trips',
+      title: t('Trips'),
+      rows: [
+        { ion: 'briefcase-outline', md: 'work', title: t('My trips'), sub: t('Plan stops, dates and hotels'), go: push('/my-trips') },
+        { ion: 'download-outline', md: 'download', title: t('Import a booking'), sub: t('Paste a confirmation email or a screenshot'), go: planner('import') },
+        { ion: 'partly-sunny-outline', md: 'wb-sunny', title: t('Trip weather'), sub: t('The forecast for every stop'), go: planner('weather') },
+        { ion: 'people-outline', md: 'group', title: t('Share a trip'), sub: t('Plan together with friends and family'), go: planner('share') },
+        { ion: 'book-outline', md: 'menu-book', title: t('Trip journal and recap'), sub: t('In My trips, tap the three dots on a trip'), go: push('/my-trips') },
+        { ion: 'checkbox-outline', md: 'checklist', title: t('Packing list'), sub: t('On Home in the week before a trip, matched to the weather'), go: () => router.navigate('/' as never) },
+        { ion: 'wallet-outline', md: 'wallet', title: t('Wallet passes'), sub: t('Flights and stays in your phone’s wallet, from My trips'), go: push('/my-trips') },
+        { ion: 'briefcase-outline', md: 'luggage', title: t('Your bags'), sub: t('Your bags and their trackers, with a reminder when you land'), go: push('/trip-bags') },
         { ion: 'phone-portrait-outline', md: 'smartphone', title: IOS ? t('Lock Screen and Dynamic Island') : t('Trip countdown'), sub: t('Flight and check-in countdowns, hotel loyalty status'), go: push('/settings-more?p=trips') },
         { ion: 'navigate-outline', md: 'route', title: t('Plan it like Uncharted Itinerary'), sub: t('A route from hotels we stayed in and filmed'), go: push('/plan-like-oliver') },
         { ion: 'car-outline', md: 'directions-car', title: t('Road trip'), sub: t('Hotels along a drive'), go: push('/road-trip') },
@@ -111,6 +128,7 @@ function sections(isSplitScreen: boolean): { title: string; rows: Row[] }[] {
       ],
     },
     {
+      id: 'phone',
       title: IOS ? t('On your iPhone') : t('On your phone'),
       rows: [
         { ion: 'color-palette-outline', md: 'palette', title: t('App icon'), sub: t('Pick the StayOdds icon you like best'), go: push('/settings-more?p=icon') },
@@ -146,6 +164,7 @@ function sections(isSplitScreen: boolean): { title: string; rows: Row[] }[] {
       ],
     },
     {
+      id: 'ai',
       title: t('AI'),
       rows: [
         { ion: 'hardware-chip-outline', md: 'memory', title: t('AI on this phone'), sub: IOS ? t('Apple Intelligence: free and private') : t('Gemini Nano: free and private'), go: push('/settings-more?p=ai') },
@@ -154,6 +173,7 @@ function sections(isSplitScreen: boolean): { title: string; rows: Row[] }[] {
       ],
     },
     {
+      id: 'play',
       title: t('Watch and play'),
       rows: [
         { ion: 'play-circle-outline', md: 'play-circle-outline', title: t('Uncharted Itinerary videos'), sub: t('Our hotel stays, filmed and scored'), go: push('/videos') },
@@ -164,23 +184,117 @@ function sections(isSplitScreen: boolean): { title: string; rows: Row[] }[] {
   ];
 }
 
-export default function FeaturesScreen() {
+const run = (r: Row) => () => {
+  lightImpact();
+  if (r.how && r.go) {
+    Alert.alert(r.title, r.how, [
+      { text: t('Cancel'), style: 'cancel' },
+      { text: t('Open'), onPress: r.go },
+    ]);
+  } else if (r.how) {
+    Alert.alert(r.title, r.how);
+  } else {
+    r.go?.();
+  }
+};
+
+/**
+ * The simple one (Oliver, 27 Dec 2026: "a simpler everything StayOdds can do page ... grouping features for flights,
+ * hotels, trips etc and highlighting innovation"): the clever things first, then a photo for each group. A group opens
+ * as a page of its own over this one, so Back works by itself.
+ */
+// what people do not expect from a hotel app, by icon name so a new title cannot break it
+const CLEVER = ['wifi', 'airline-seat-recline-normal', 'gavel', 'cloud-off', 'hotel', 'query-stats', 'vpn-key', 'chat', 'photo-camera', 'share', 'auto-awesome', 'near-me'];
+
+function SimpleFeatures() {
+  const { group } = useLocalSearchParams<{ group?: string }>();
+  const { isSplitScreen } = useAdaptiveLayout();
+  const { colors, isDark } = useThemeColors();
+  const all = sections(isSplitScreen);
+  const rowsOf = (...ids: string[]) => ids.flatMap((id) => all.find((s) => s.id === id)?.rows ?? []);
+  const every = all.flatMap((s) => s.rows);
+  const groups: Record<string, { title: string; rows: Row[] }> = {
+    clever: { title: t('The clever bits'), rows: CLEVER.map((md) => every.find((r) => r.md === md)).filter((r): r is Row => !!r) },
+    hotels: { title: t('Hotels'), rows: rowsOf('hotels') },
+    flights: { title: t('Flights'), rows: rowsOf('flights') },
+    trips: { title: t('Trips'), rows: rowsOf('trips') },
+    prices: { title: t('Prices'), rows: rowsOf('prices') },
+    phone: { title: IOS ? t('On your iPhone') : t('On your phone'), rows: rowsOf('phone') },
+    ai: { title: t('AI and fun'), rows: rowsOf('ai', 'play') },
+  };
+  const g = group ? groups[group] : undefined;
+  if (g) {
+    const tint = isDark ? '#FF8B5E' : '#D9480F';
+    return (
+      <>
+        <PushedHead />
+        <SimplePage page="features" pushed noWatch question={g.title}>
+          {({ w }) => {
+            const cols = w >= 600 ? 2 : 1;
+            const lines = Array.from({ length: Math.ceil(g.rows.length / cols) }, (_, i) => g.rows.slice(i * cols, i * cols + cols));
+            return (
+              <View style={{ gap: 10 }}>
+                {lines.map((line) => (
+                  <View key={line[0].title} style={{ flexDirection: 'row', gap: 10 }}>
+                    {line.map((r) => (
+                      <PressableBounce key={r.title} scaleTo={0.98} wrapStyle={{ flex: 1 }} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: 22, padding: 15, backgroundColor: isDark ? '#1F1B18' : '#FFFFFF' }} onPress={run(r)} accessibilityRole="button">
+                        <View style={{ width: 46, height: 46, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: isDark ? '#3A2318' : '#FFE8DC' }}>
+                          <Ionicons name={r.ion.replace(/-outline$/, '') as never} size={24} color={tint} />
+                        </View>
+                        <View style={{ flex: 1, gap: 2 }}>
+                          <Text style={{ fontSize: 18, lineHeight: 23, fontWeight: '800', color: colors.inkPrimary }} maxFontSizeMultiplier={1.4}>{r.title}</Text>
+                          <Text style={{ fontSize: 15.5, lineHeight: 21, fontWeight: '500', color: colors.inkSecondary }} maxFontSizeMultiplier={1.4}>{r.sub}</Text>
+                        </View>
+                      </PressableBounce>
+                    ))}
+                    {line.length < cols ? <View style={{ flex: 1 }} /> : null}
+                  </View>
+                ))}
+              </View>
+            );
+          }}
+        </SimplePage>
+      </>
+    );
+  }
+  const open = (k: string) => router.push({ pathname: '/features', params: { group: k } } as never);
+  const card = (k: string, sub: string, face: { photo: React.ComponentProps<typeof Choice>['photo']; tiny?: React.ComponentProps<typeof Choice>['tiny'] }, big?: boolean) => (
+    <Choice key={k} big={big} title={groups[k].title} sub={sub} {...face} onPress={() => open(k)} />
+  );
+  return (
+    <>
+      <PushedHead />
+      <SimplePage page="features" pushed noWatch question={t('What StayOdds can do')}>
+        {({ w, room }) => {
+          const clever = card('clever', t('Things you may not expect from a hotel app'), region('iceland'), true);
+          const rest = [
+            card('hotels', t('Scores, maps and awards'), { photo: HOME_HOTEL_PHOTOS['soneva-jani'], tiny: HOME_TINY['soneva-jani'] }),
+            card('flights', t('Live times and your passport'), { photo: GLOBE, tiny: HOME_TINY.globe }),
+            card('trips', t('Plan, share and pack'), region('italy')),
+            card('prices', t('The cheapest weeks to go'), region('thailand')),
+            card('phone', t('Widgets, watch and voice'), region('japan')),
+            card('ai', t('Ask, watch and play'), region('singapore')),
+          ];
+          const row = (a: number, b: number) => <View key={a} style={{ flex: 1, flexDirection: 'row', gap: GAP }}>{rest.slice(a, b)}</View>;
+          if (w >= 600 && w > room * 1.1) {
+            return (
+              <View style={{ height: Math.max(340, room), flexDirection: 'row', gap: GAP }}>
+                <View style={{ flex: 1 }}>{clever}</View>
+                <View style={{ flex: 2, gap: GAP }}>{row(0, 3)}{row(3, 6)}</View>
+              </View>
+            );
+          }
+          return <View style={{ height: Math.max(620, room), gap: GAP }}><View style={{ flex: 1 }}>{clever}</View>{row(0, 2)}{row(2, 4)}{row(4, 6)}</View>;
+        }}
+      </SimplePage>
+    </>
+  );
+}
+
+function FeaturesScreen() {
   const c = useSettingsPalette();
   const insets = useSafeAreaInsets();
   const { isSplitScreen } = useAdaptiveLayout();
-  const run = (r: Row) => () => {
-    lightImpact();
-    if (r.how && r.go) {
-      Alert.alert(r.title, r.how, [
-        { text: t('Cancel'), style: 'cancel' },
-        { text: t('Open'), onPress: r.go },
-      ]);
-    } else if (r.how) {
-      Alert.alert(r.title, r.how);
-    } else {
-      r.go?.();
-    }
-  };
   return (
     <>
       <Stack.Screen
@@ -203,6 +317,7 @@ export default function FeaturesScreen() {
         contentContainerStyle={{ padding: 16, paddingLeft: 16 + insets.left, paddingRight: 16 + insets.right, paddingBottom: insets.bottom + 40, gap: 6, maxWidth: 720, width: '100%', alignSelf: 'center' }}
       >
         {IOS ? <Text style={{ fontSize: 34, fontWeight: '700', letterSpacing: 0.4, color: c.label, marginHorizontal: 4 }}>{t('Everything StayOdds can do')}</Text> : null}
+        <FullPageBar page="features" noWatch style={{ marginHorizontal: 4 }} />
         <Text style={{ fontSize: 17, lineHeight: 23, color: c.secondary, marginHorizontal: 4, marginBottom: 6 }}>
           {t('Tap any feature to open it. The ones outside the app say where to find them.')}
         </Text>
@@ -234,3 +349,5 @@ export default function FeaturesScreen() {
     </>
   );
 }
+
+export default withSimple('features', FeaturesScreen, SimpleFeatures, undefined, true);

@@ -1,0 +1,136 @@
+Change this flight
+Cambiar este vuelo|Alterar este voo|Modifier ce vol|Diesen Flug ändern|Modifica questo volo|تعديل هذه الرحلة|このフライトを変更|Ubah penerbangan ini|تغییر این پرواز|更改此航班|이 항공편 변경
+Leaves (local time)
+Sale (hora local)|Sai (hora local)|Départ (heure locale)|Abflug (Ortszeit)|Parte (ora locale)|الإقلاع (التوقيت المحلي)|出発（現地時間）|Berangkat (waktu setempat)|حرکت (به وقت محلی)|起飞（当地时间）|출발 (현지 시각)
+Lands (local time)
+Llega (hora local)|Chega (hora local)|Arrivée (heure locale)|Landung (Ortszeit)|Atterra (ora locale)|الهبوط (التوقيت المحلي)|到着（現地時間）|Mendarat (waktu setempat)|فرود (به وقت محلی)|降落（当地时间）|도착 (현지 시각)
+We could not find the times for that day. Check them against your booking, then save.
+No encontramos los horarios de ese día. Compruébalos con tu reserva y guarda.|Não encontramos os horários desse dia. Confira na sua reserva e salve.|Horaires introuvables pour ce jour. Vérifiez-les avec votre réservation, puis enregistrez.|Für diesen Tag haben wir keine Zeiten gefunden. Vergleiche sie mit deiner Buchung und speichere dann.|Non abbiamo trovato gli orari di quel giorno. Controllali con la prenotazione, poi salva.|لم نعثر على مواعيد ذلك اليوم. راجعها مع حجزك ثم احفظ.|その日の時刻が見つかりませんでした。予約内容と照らし合わせてから保存してください。|Kami tidak menemukan jadwal hari itu. Cocokkan dengan pemesanan Anda, lalu simpan.|زمان‌های آن روز پیدا نشد. با رزرو خود تطبیق دهید و سپس ذخیره کنید.|找不到当天的时刻。请对照你的预订核对后再保存。|그날의 시각을 찾지 못했어요. 예약 내용과 확인한 뒤 저장하세요.
+Over {place} now
+Ahora sobrevuela: {place}|Sobrevoando agora: {place}|Survole en ce moment : {place}|Gerade über: {place}|Ora sorvola: {place}|يحلّق الآن فوق: {place}|現在の上空：{place}|Kini di atas: {place}|اکنون بر فراز: {place}|正飞越：{place}|현재 상공: {place}
+Last heard over {place} at {time}
+Última señal: {place}, {time}|Último sinal: {place}, {time}|Dernier signal : {place}, {time}|Letztes Signal: {place}, {time}|Ultimo segnale: {place}, {time}|آخر إشارة: {place}، {time}|最後の受信：{place}、{time}|Sinyal terakhir: {place}, {time}|آخرین سیگنال: {place}، {time}|最后信号：{place}，{time}|마지막 신호: {place}, {time}
+No receiver can hear the plane just now, so the map shows where its times put it.
+Ningún receptor capta el avión ahora, así que el mapa muestra dónde debería estar según su horario.|Nenhum receptor capta o avião agora, então o mapa mostra onde ele deveria estar pelos horários.|Aucun récepteur ne capte l'avion en ce moment : la carte montre sa place selon ses horaires.|Gerade empfängt kein Empfänger das Flugzeug. Die Karte zeigt, wo es laut Flugzeiten sein müsste.|Nessun ricevitore capta l'aereo in questo momento: la mappa mostra dove dovrebbe essere in base agli orari.|لا يلتقط أي جهاز استقبال إشارة الطائرة الآن، لذا تعرض الخريطة مكانها حسب مواعيدها.|今はどの受信機も機体を捉えていないため、地図には時刻から求めた位置を表示しています。|Saat ini tidak ada penerima yang menangkap pesawat, jadi peta menunjukkan posisinya menurut jadwal.|اکنون هیچ گیرنده‌ای هواپیما را دریافت نمی‌کند؛ نقشه جای آن را بر اساس زمان‌ها نشان می‌دهد.|目前没有接收站能收到飞机信号，地图按航班时刻显示其位置。|지금은 비행기 신호를 받는 수신기가 없어서, 지도에는 운항 시각에 따른 위치를 표시해요.
+the sea
+el mar|o mar|la mer|Meer|il mare|البحر|海|laut|دریا|大海|바다
+the Caspian Sea
+mar Caspio|Mar Cáspio|mer Caspienne|Kaspisches Meer|Mar Caspio|بحر قزوين|カスピ海|Laut Kaspia|دریای خزر|里海|카스피해
+the Black Sea
+mar Negro|Mar Negro|mer Noire|Schwarzes Meer|Mar Nero|البحر الأسود|黒海|Laut Hitam|دریای سیاه|黑海|흑해
+the Red Sea
+mar Rojo|Mar Vermelho|mer Rouge|Rotes Meer|Mar Rosso|البحر الأحمر|紅海|Laut Merah|دریای سرخ|红海|홍해
+the Gulf
+el Golfo|o Golfo|le Golfe|der Golf|il Golfo|الخليج|湾岸海域|Teluk|خلیج فارس|海湾|걸프만
+the Baltic Sea
+mar Báltico|Mar Báltico|mer Baltique|Ostsee|Mar Baltico|بحر البلطيق|バルト海|Laut Baltik|دریای بالتیک|波罗的海|발트해
+the English Channel
+canal de la Mancha|Canal da Mancha|la Manche|Ärmelkanal|la Manica|القنال الإنجليزي|イギリス海峡|Selat Inggris|کانال مانش|英吉利海峡|영국 해협
+the North Sea
+mar del Norte|Mar do Norte|mer du Nord|Nordsee|Mare del Nord|بحر الشمال|北海|Laut Utara|دریای شمال|北海|북해
+the Mediterranean
+Mediterráneo|Mediterrâneo|Méditerranée|Mittelmeer|Mediterraneo|البحر المتوسط|地中海|Laut Tengah|دریای مدیترانه|地中海|지중해
+the Arabian Sea
+mar Arábigo|Mar Arábico|mer d'Arabie|Arabisches Meer|Mar Arabico|بحر العرب|アラビア海|Laut Arab|دریای عرب|阿拉伯海|아라비아해
+the Bay of Bengal
+golfo de Bengala|Golfo de Bengala|golfe du Bengale|Golf von Bengalen|Golfo del Bengala|خليج البنغال|ベンガル湾|Teluk Benggala|خلیج بنگال|孟加拉湾|벵골만
+the Andaman Sea
+mar de Andamán|Mar de Andamão|mer d'Andaman|Andamanensee|Mare delle Andamane|بحر أندامان|アンダマン海|Laut Andaman|دریای آندامان|安达曼海|안다만해
+the South China Sea
+mar de la China Meridional|Mar da China Meridional|mer de Chine méridionale|Südchinesisches Meer|Mar Cinese Meridionale|بحر الصين الجنوبي|南シナ海|Laut Tiongkok Selatan|دریای چین جنوبی|南海|남중국해
+the Caribbean
+Caribe|Caribe|Caraïbes|Karibik|Caraibi|البحر الكاريبي|カリブ海|Laut Karibia|دریای کارائیب|加勒比海|카리브해
+the Gulf of Mexico
+golfo de México|Golfo do México|golfe du Mexique|Golf von Mexiko|Golfo del Messico|خليج المكسيك|メキシコ湾|Teluk Meksiko|خلیج مکزیک|墨西哥湾|멕시코만
+the Tasman Sea
+mar de Tasmania|Mar da Tasmânia|mer de Tasman|Tasmansee|Mar di Tasman|بحر تسمان|タスマン海|Laut Tasman|دریای تاسمان|塔斯曼海|태즈먼해
+the Arctic Ocean
+océano Ártico|Oceano Ártico|océan Arctique|Arktischer Ozean|Mar Glaciale Artico|المحيط المتجمد الشمالي|北極海|Samudra Arktik|اقیانوس منجمد شمالی|北冰洋|북극해
+the Atlantic
+Atlántico|Atlântico|Atlantique|Atlantik|Atlantico|المحيط الأطلسي|大西洋|Samudra Atlantik|اقیانوس اطلس|大西洋|대서양
+the Indian Ocean
+océano Índico|Oceano Índico|océan Indien|Indischer Ozean|Oceano Indiano|المحيط الهندي|インド洋|Samudra Hindia|اقیانوس هند|印度洋|인도양
+the Pacific
+Pacífico|Pacífico|Pacifique|Pazifik|Pacifico|المحيط الهادئ|太平洋|Samudra Pasifik|اقیانوس آرام|太平洋|태평양
+By the ocean, a hotel for every night
+Junto al océano, un hotel para cada noche|À beira do oceano, um hotel para cada noite|Au bord de l'océan, un hôtel pour chaque nuit|Am Ozean, ein Hotel für jede Nacht|Lungo l'oceano, un hotel per ogni notte|على المحيط، فندق لكل ليلة|海沿いの道、毎晩のホテル付き|Di tepi samudra, satu hotel tiap malam|کنار اقیانوس، یک هتل برای هر شب|沿着大海，每晚一家酒店|바다를 따라, 매일 밤 호텔 한 곳
+Cliffs and lemons
+Acantilados y limones|Penhascos e limões|Falaises et citrons|Klippen und Zitronen|Scogliere e limoni|منحدرات وليمون|断崖とレモン|Tebing dan lemon|صخره‌ها و لیموها|悬崖与柠檬|절벽과 레몬
+Mountains and whales
+Montañas y ballenas|Montanhas e baleias|Montagnes et baleines|Berge und Wale|Montagne e balene|جبال وحيتان|山とクジラ|Gunung dan paus|کوه‌ها و نهنگ‌ها|高山与鲸鱼|산과 고래
+Over {place}
+Sobre: {place}|Sobre: {place}|Survole : {place}|Über: {place}|Sopra: {place}|فوق: {place}|上空：{place}|Di atas: {place}|بر فراز: {place}|上空：{place}|상공: {place}
+Height
+Altura|Altura|Altitude|Höhe|Altezza|الارتفاع|高度|Ketinggian|ارتفاع|高度|고도
+Climbing {n} a minute
+Sube {n} por minuto|Subindo {n} por minuto|Monte de {n} par minute|Steigt {n} pro Minute|Sale di {n} al minuto|يصعد {n} في الدقيقة|毎分{n}上昇中|Naik {n} per menit|صعود {n} در دقیقه|每分钟爬升{n}|분당 {n} 상승 중
+Coming down {n} a minute
+Baja {n} por minuto|Descendo {n} por minuto|Descend de {n} par minute|Sinkt {n} pro Minute|Scende di {n} al minuto|يهبط {n} في الدقيقة|毎分{n}降下中|Turun {n} per menit|نزول {n} در دقیقه|每分钟下降{n}|분당 {n} 하강 중
+to {h}
+hasta {h}|até {h}|jusqu'à {h}|auf {h}|fino a {h}|إلى {h}|{h}まで|ke {h}|تا {h}|至{h}|{h}까지
+Flying level
+Altura estable|Altitude estável|Altitude stable|Fliegt auf gleicher Höhe|Quota costante|ارتفاع ثابت|水平飛行中|Terbang datar|ارتفاع ثابت|平飞中|수평 비행 중
+Speed over the ground
+Velocidad sobre el suelo|Velocidade no solo|Vitesse au sol|Tempo über Grund|Velocità al suolo|السرعة فوق الأرض|対地速度|Kecepatan di atas tanah|سرعت نسبت به زمین|地速|대지 속도
+{s} through the air
+{s} respecto al aire|{s} em relação ao ar|{s} par rapport à l'air|{s} durch die Luft|{s} rispetto all'aria|{s} عبر الهواء|対気速度 {s}|{s} menembus udara|{s} نسبت به هوا|空速 {s}|대기 속도 {s}
+From the side
+De lado|De lado|De côté|Von der Seite|Di lato|من الجانب|横風|Dari samping|از پهلو|侧风|옆바람
+Slowing it down by {s}
+Lo frena {s}|Freia o avião em {s}|Le ralentit de {s}|Bremst um {s}|Lo rallenta di {s}|يبطئها {s}|向かい風で{s}減速|Memperlambat {s}|{s} کندتر می‌کند|逆风减速 {s}|맞바람에 {s} 느려짐
+Pushing it along by {s}
+Lo empuja {s}|Empurra o avião em {s}|Le pousse de {s}|Schiebt mit {s}|Lo spinge di {s}|يدفعها {s}|追い風で{s}加速|Mendorong {s}|{s} تندتر می‌کند|顺风加速 {s}|뒷바람에 {s} 빨라짐
+Air outside
+Aire exterior|Ar lá fora|Air extérieur|Luft draußen|Aria esterna|الهواء في الخارج|外気温|Udara di luar|هوای بیرون|舱外气温|바깥 기온
+Speed of sound
+Velocidad del sonido|Velocidade do som|Vitesse du son|Schallgeschwindigkeit|Velocità del suono|سرعة الصوت|音速比|Kecepatan suara|سرعت صوت|音速比|음속 대비
+Flying towards
+Rumbo|Rumo|Cap|Fliegt Richtung|Direzione|الاتجاه|進行方向|Arah terbang|جهت پرواز|飞行方向|비행 방향
+North
+Norte|Norte|Nord|Norden|Nord|الشمال|北|Utara|شمال|北|북쪽
+North east
+Noreste|Nordeste|Nord-est|Nordosten|Nord-est|الشمال الشرقي|北東|Timur laut|شمال شرقی|东北|북동쪽
+East
+Este|Leste|Est|Osten|Est|الشرق|東|Timur|شرق|东|동쪽
+South east
+Sureste|Sudeste|Sud-est|Südosten|Sud-est|الجنوب الشرقي|南東|Tenggara|جنوب شرقی|东南|남동쪽
+South
+Sur|Sul|Sud|Süden|Sud|الجنوب|南|Selatan|جنوب|南|남쪽
+South west
+Suroeste|Sudoeste|Sud-ouest|Südwesten|Sud-ovest|الجنوب الغربي|南西|Barat daya|جنوب غربی|西南|남서쪽
+West
+Oeste|Oeste|Ouest|Westen|Ovest|الغرب|西|Barat|غرب|西|서쪽
+North west
+Noroeste|Noroeste|Nord-ouest|Nordwesten|Nord-ovest|الشمال الغربي|北西|Barat laut|شمال غربی|西北|북서쪽
+This plane
+Este avión|Este avião|Cet avion|Dieses Flugzeug|Questo aereo|هذه الطائرة|この機体|Pesawat ini|این هواپیما|这架飞机|이 비행기
+built {y}
+fabricado en {y}|fabricado em {y}|construit en {y}|Baujahr {y}|costruito nel {y}|صُنعت عام {y}|{y}年製造|dibuat {y}|ساخت {y}|{y}年制造|{y}년 제작
+Call sign
+Indicativo|Indicativo|Indicatif|Rufzeichen|Nominativo|نداء الطائرة|コールサイン|Tanda panggil|شناسه رادیویی|呼号|호출 부호
+Radar code {n}
+Código de radar {n}|Código de radar {n}|Code radar {n}|Radarcode {n}|Codice radar {n}|رمز الرادار {n}|レーダーコード {n}|Kode radar {n}|کد رادار {n}|雷达代码 {n}|레이더 코드 {n}
+Height so far
+Altura hasta ahora|Altura até agora|Altitude jusqu'ici|Höhe bisher|Altezza finora|الارتفاع حتى الآن|これまでの高度|Ketinggian sejauh ini|ارتفاع تا اکنون|至今高度|지금까지의 고도
+Highest {h}
+Máxima {h}|Máxima {h}|Maximum {h}|Höchstens {h}|Massima {h}|الأعلى {h}|最高 {h}|Tertinggi {h}|بیشینه {h}|最高 {h}|최고 {h}
+Flown over so far
+Ya ha sobrevolado|Já sobrevoou|Déjà survolés|Bisher überflogen|Sorvolati finora|حلّق فوق حتى الآن|これまでに通過した国|Sudah dilewati|تا اکنون از فراز|已飞越|지금까지 지나온 나라
+{t} ago
+hace {t}|há {t}|il y a {t}|vor {t}|{t} fa|قبل {t}|{t}前|{t} lalu|{t} پیش|{t}前|{t} 전
+Sent by the plane just now, heard by adsb.lol.
+Enviado por el avión ahora mismo, captado por adsb.lol.|Enviado pelo avião agora mesmo, captado por adsb.lol.|Envoyé par l'avion à l'instant, capté par adsb.lol.|Gerade vom Flugzeug gesendet, empfangen von adsb.lol.|Inviato dall'aereo proprio ora, ricevuto da adsb.lol.|أرسلتها الطائرة الآن، والتقطها adsb.lol.|たった今機体が送信、adsb.lolが受信。|Baru saja dikirim pesawat, diterima adsb.lol.|همین حالا از هواپیما، دریافت‌شده توسط adsb.lol.|飞机刚刚发出，由 adsb.lol 接收。|방금 비행기가 보낸 정보, adsb.lol 수신.
+Sent by the plane 1 minute ago, heard by adsb.lol.
+Enviado por el avión hace 1 minuto, captado por adsb.lol.|Enviado pelo avião há 1 minuto, captado por adsb.lol.|Envoyé par l'avion il y a 1 minute, capté par adsb.lol.|Vor 1 Minute vom Flugzeug gesendet, empfangen von adsb.lol.|Inviato dall'aereo 1 minuto fa, ricevuto da adsb.lol.|أرسلتها الطائرة قبل دقيقة، والتقطها adsb.lol.|1分前に機体が送信、adsb.lolが受信。|Dikirim pesawat 1 menit lalu, diterima adsb.lol.|۱ دقیقه پیش از هواپیما، دریافت‌شده توسط adsb.lol.|飞机1分钟前发出，由 adsb.lol 接收。|1분 전 비행기가 보낸 정보, adsb.lol 수신.
+Sent by the plane {n} minutes ago, heard by adsb.lol.
+Enviado por el avión hace {n} minutos, captado por adsb.lol.|Enviado pelo avião há {n} minutos, captado por adsb.lol.|Envoyé par l'avion il y a {n} minutes, capté par adsb.lol.|Vor {n} Minuten vom Flugzeug gesendet, empfangen von adsb.lol.|Inviato dall'aereo {n} minuti fa, ricevuto da adsb.lol.|أرسلتها الطائرة قبل {n} دقائق، والتقطها adsb.lol.|{n}分前に機体が送信、adsb.lolが受信。|Dikirim pesawat {n} menit lalu, diterima adsb.lol.|{n} دقیقه پیش از هواپیما، دریافت‌شده توسط adsb.lol.|飞机{n}分钟前发出，由 adsb.lol 接收。|{n}분 전 비행기가 보낸 정보, adsb.lol 수신.
+Add the date you fly, like 20 Dec.
+Añade la fecha del vuelo, como 20 dic.|Adicione a data do voo, como 20 dez.|Ajoutez la date du vol, par exemple 20 déc.|Gib das Flugdatum ein, zum Beispiel 20. Dez.|Aggiungi la data del volo, per esempio 20 dic.|أضف تاريخ الرحلة، مثل 20 ديسمبر.|搭乗日を入力してください（例：12月20日）。|Tambahkan tanggal terbang, misalnya 20 Des.|تاریخ پرواز را وارد کنید، مثلاً ۲۰ دسامبر.|请填写飞行日期，例如12月20日。|탑승 날짜를 입력하세요. 예: 12월 20일.
+Add their name, like Mum or Sam.
+Añade su nombre, como Mamá o Sam.|Adicione o nome, como Mãe ou Sam.|Ajoutez son nom, comme Maman ou Sam.|Gib den Namen ein, zum Beispiel Mama oder Sam.|Aggiungi il nome, come Mamma o Sam.|أضف الاسم، مثل أمي أو سام.|名前を入力してください（例：母、サム）。|Tambahkan namanya, misalnya Ibu atau Sam.|نام را وارد کنید، مثلاً مامان یا سام.|请填写名字，例如妈妈或 Sam。|이름을 입력하세요. 예: 엄마, 샘.
+Something went wrong. Try again.
+Algo ha fallado. Inténtalo de nuevo.|Algo deu errado. Tente de novo.|Un problème est survenu. Réessayez.|Etwas ist schiefgelaufen. Versuche es noch einmal.|Qualcosa è andato storto. Riprova.|حدث خطأ ما. حاول مرة أخرى.|問題が発生しました。もう一度お試しください。|Terjadi kesalahan. Coba lagi.|مشکلی پیش آمد. دوباره تلاش کنید.|出了点问题，请重试。|문제가 생겼어요. 다시 시도하세요.
+Who
+Quién|Quem|Qui|Wer|Chi|من|だれ|Siapa|چه کسی|谁|누구
+On the map, the solid colour is the way it really flew, the paler part is where nobody could hear it, and white is the likely way ahead.
+En el mapa, el color intenso es la ruta real, el tramo más claro es donde nadie pudo captarlo y el blanco es la ruta probable que queda.|No mapa, a cor forte é o caminho real, o trecho mais claro é onde ninguém captou o avião e o branco é o caminho provável.|Sur la carte, la couleur vive est le trajet réel, la partie pâle est là où personne ne l'a capté, et le blanc est la suite probable.|Auf der Karte zeigt die kräftige Farbe den wirklich geflogenen Weg, der hellere Teil den Abschnitt ohne Empfang und Weiß den wahrscheinlichen Weg.|Sulla mappa il colore pieno è la rotta reale, il tratto più chiaro è dove nessuno lo ha captato e il bianco è la rotta probabile.|على الخريطة، اللون القوي هو المسار الفعلي، والجزء الأفتح حيث لم يلتقطها أحد، والأبيض هو المسار المتوقع.|地図の濃い色は実際に飛んだ経路、薄い部分は受信できなかった区間、白はこの先の予想経路です。|Di peta, warna pekat adalah jalur yang benar-benar diterbangi, bagian lebih pucat tidak tertangkap sinyal, dan putih adalah jalur yang mungkin.|روی نقشه، رنگ پررنگ مسیر واقعی، بخش کم‌رنگ جایی است که سیگنالی دریافت نشد و سفید مسیر احتمالی پیش رو است.|地图上深色为实际飞行航线，浅色为无人接收到信号的路段，白色为预计航线。|지도에서 진한 색은 실제로 지나온 길, 옅은 부분은 신호가 잡히지 않은 구간, 흰색은 예상 경로예요.

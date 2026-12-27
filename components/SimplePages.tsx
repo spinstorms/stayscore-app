@@ -24,7 +24,7 @@ import { dayMonth, monthLong, monthShort, num1 } from '../lib/priceYear';
 import { useSafeAreaInsets } from '../lib/safeArea';
 import { computeStayOdds, isVisitedProperty } from '../lib/scoring';
 import { suggestSearches } from '../lib/searchSuggest';
-import { backToSimplePage, usePageView, visitFullPage, type SimplePageKey } from '../lib/simpleHome';
+import { backToSimplePage, hasStepped, stepIn, usePageView, visitFullPage, type SimplePageKey } from '../lib/simpleHome';
 import { loadSiteInsights, SITE_URL, type SiteInsights } from '../lib/siteInsights';
 import { useStayOdds, type TripCollection } from '../lib/store';
 import { Ionicons } from '../lib/SystemIcon';
@@ -40,7 +40,7 @@ import { BrandPlate } from './BrandPlate';
 import { shortHotel } from './CompareMapSheet';
 import { PressableBounce } from './Motion';
 import { SearchSuggestions } from './SearchSuggestions';
-import { FullButton, FullPageBar, WatchPill } from './SimplePageBar';
+import { FullButton, FullPageBar, SimpleAgain, WatchPill } from './SimplePageBar';
 import { Modal } from './SheetModal';
 import { Choice as PhotoChoice } from './SimpleHome';
 import { queueTripsCommand } from './TripsBuilderScreen';
@@ -48,36 +48,39 @@ import { useNextFlight } from './WideHome';
 
 export { FullPageBar };
 
-const Choice = (p: React.ComponentProps<typeof PhotoChoice>) => <PhotoChoice dim {...p} />;
-const GAP = 12;
+export const Choice = (p: React.ComponentProps<typeof PhotoChoice>) => <PhotoChoice dim {...p} />;
+export const GAP = 12;
 // our own map: Natural Earth land with every StayOdds hotel on it (scripts/hotel-map.py)
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const MAP = require('../assets/images/hotel-map.webp') as number;
 const mapCard = (sub: string, onPress: () => void) => <Choice key="map" title={t('Map')} sub={sub} photo={MAP} onPress={onPress} />;
 const SHOWCASE = 'trip_showcase_asia_maldives';
-const guest = (h: Hotel) => h.verifiedGuest?.licensed?.normalized100 ?? 0;
-const odds = (h: Hotel) => computeStayOdds(h).greatStayOdds ?? -1;
+export const guest = (h: Hotel) => h.verifiedGuest?.licensed?.normalized100 ?? 0;
+export const odds = (h: Hotel) => computeStayOdds(h).greatStayOdds ?? -1;
 /** a hotel's photo at full size, over the smaller copy that is there at once (and stays with no internet). The 800 px copy
  *  alone was blurry across a phone (Oliver 27 Dec 2026, the Koh Samui comparison) */
-const sharpFace = (id: string, thumbnail?: string | null) => {
+export const sharpFace = (id: string, thumbnail?: string | null) => {
   const p = sharpHotelPhoto(id, thumbnail, sharpPhotoUri(id, true));
   return p.placeholder != null ? { photo: p.source, tiny: p.placeholder, backup: p.placeholder } : { photo: p.source };
 };
-const openHotel = (id: string) => router.push({ pathname: '/hotel/[id]', params: { id } });
+export const openHotel = (id: string) => router.push({ pathname: '/hotel/[id]', params: { id } });
 
 /** The simple page or the full one. `asked`: a link that wants something only the full page has, taken once. */
-export function withSimple<P extends object>(page: SimplePageKey, Full: React.ComponentType<P>, Simple: React.ComponentType, asked: (p: Record<string, string | undefined>) => string = () => '') {
+export function withSimple<P extends object>(page: SimplePageKey, Full: React.ComponentType<P>, Simple: React.ComponentType, asked: (p: Record<string, string | undefined>) => string = () => '', /** a page opened over the tabs: a link that wants one thing opens the full page for that visit alone, and Back is the simple page again */ pushed = false) {
   function SimpleOrFull(props: P) {
-    const view = usePageView(page);
+    const mine = usePageView(page);
+    const [done, setDone] = useState('');
     const { colors } = useThemeColors();
     const focused = useIsFocused();
     const want = asked(useLocalSearchParams() as Record<string, string | undefined>);
+    const one = pushed && Boolean(want) && done !== want;
+    const view = one ? 'visit' : mine;
     useEffect(() => {
-      if (want) visitFullPage(page);
+      if (want && !pushed) visitFullPage(page);
     }, [want]);
     useEffect(() => {
       // Android's Back goes to the simple page first, not out of the tab
-      if (view !== 'visit' || !focused || Platform.OS !== 'android' || want) return undefined;
+      if (pushed || view !== 'visit' || !focused || Platform.OS !== 'android' || (want && !hasStepped(page))) return undefined;
       const sub = BackHandler.addEventListener('hardwareBackPress', () => {
         backToSimplePage(page);
         return true;
@@ -85,7 +88,7 @@ export function withSimple<P extends object>(page: SimplePageKey, Full: React.Co
       return () => sub.remove();
     }, [view, focused, want]);
     if (!view) return <View style={{ flex: 1, backgroundColor: colors.sand }} />;
-    return view === 'simple' ? <Simple /> : <Full {...props} />;
+    return view === 'simple' ? <Simple /> : <SimpleAgain.Provider value={one ? () => setDone(want) : null}><Full {...props} /></SimpleAgain.Provider>;
   }
   SimpleOrFull.displayName = `Simple(${page})`;
   return SimpleOrFull;
@@ -94,11 +97,12 @@ export function withSimple<P extends object>(page: SimplePageKey, Full: React.Co
 type Size = { w: number; /** room for the photos, so the page fills the screen */ room: number; wide: boolean };
 
 /** The question, the Watch button, whatever goes between, photos that fill the room, and the way to the full page. */
-function SimplePage({ page, question, back, own, above, below, children }: { page: SimplePageKey; question: string; back?: () => void; /** the page has no side room of its own (Trips) */ own?: boolean; above?: React.ReactNode; below?: React.ReactNode; children: (s: Size) => React.ReactNode }) {
+export function SimplePage({ page, question, back, own, pushed, noWatch, above, below, children }: { page: SimplePageKey; question: string; back?: () => void; /** opened over the tabs: its Back is in the header, and no tab bar covers its foot */ pushed?: boolean; /** Watch is in the header, or this is Watch */ noWatch?: boolean; /** the page has no side room of its own (Trips) */ own?: boolean; above?: React.ReactNode; below?: React.ReactNode; children: (s: Size) => React.ReactNode }) {
   const { colors, isDark } = useThemeColors();
   const insets = useSafeAreaInsets();
   const side = useTabSideInsetStyle();
-  const bar = useAndroidBarSpace();
+  const tabBar = useAndroidBarSpace();
+  const bar = pushed ? 0 : tabBar;
   const { height, width } = useWindowDimensions();
   const mark = useRef<React.ComponentRef<typeof View>>(null);
   const [top, setTop] = useState(0);
@@ -137,7 +141,7 @@ function SimplePage({ page, question, back, own, above, below, children }: { pag
                 </PressableBounce>
               ) : null}
               <Text style={{ flex: 1, fontSize: w >= 600 ? 34 : 28, lineHeight: w >= 600 ? 40 : 33, fontWeight: '900', letterSpacing: -0.6, color: colors.inkPrimary }} maxFontSizeMultiplier={1.3} accessibilityRole="header">{question}</Text>
-              <WatchPill />
+              {noWatch ? null : <WatchPill />}
             </View>
             {above}
           </View>
@@ -152,7 +156,7 @@ function SimplePage({ page, question, back, own, above, below, children }: { pag
   );
 }
 
-function Search({ placeholder, start = '', onGo }: { placeholder: string; start?: string; onGo: (q: string) => void }) {
+export function Search({ placeholder, start = '', onGo }: { placeholder: string; start?: string; onGo: (q: string) => void }) {
   const { colors, isDark } = useThemeColors();
   const { hotels } = useStayOdds();
   const [text, setText] = useState(start);
@@ -188,9 +192,9 @@ function Search({ placeholder, start = '', onGo }: { placeholder: string; start?
   );
 }
 
-function BigButton({ icon, title, onPress }: { icon: React.ComponentProps<typeof Ionicons>['name']; title: string; onPress: () => void }) {
+export function BigButton({ icon, title, colour, onPress }: { icon: React.ComponentProps<typeof Ionicons>['name']; title: string; colour?: string; onPress: () => void }) {
   return (
-    <PressableBounce scaleTo={0.97} style={st.big} onPress={() => { lightImpact(); onPress(); }} accessibilityRole="button">
+    <PressableBounce scaleTo={0.97} style={[st.big, colour ? { backgroundColor: colour } : null]} onPress={() => { lightImpact(); onPress(); }} accessibilityRole="button">
       <Ionicons name={icon} size={20} color="#FFFFFF" />
       <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '800' }} maxFontSizeMultiplier={1.4}>{title}</Text>
     </PressableBounce>
@@ -421,7 +425,7 @@ const CITIES = /(?:^|[\s,])(?:Abu Dhabi|Amsterdam|Athens|Auckland|Austin|Bangkok
 const VIEWS = /\b(?:views?|clifftop|cliffside|overlook(?:s|ing)?|panoram\w*)\b/i;
 type Kind = 'beach' | 'city' | 'views' | 'ours';
 
-function findHotels(hotels: Hotel[], q: string): Hotel[] {
+export function findHotels(hotels: Hotel[], q: string): Hotel[] {
   const named = hotelsNamedIn(q, hotels, 40);
   if (named.length) return named;
   const p = parseTripQuery(fixPlaceTypos(q, hotels));
@@ -684,7 +688,7 @@ export function SimpleInsights() {
   const { faceFor } = usePhotoFor(d);
   const go = (tab: string) => {
     router.setParams({ tab } as never);
-    visitFullPage('insights');
+    stepIn('insights');
   };
   const ny = d?.year?.ny[0];
   const sun = d?.year?.sun[0];

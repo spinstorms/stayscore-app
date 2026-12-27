@@ -31,7 +31,7 @@ import { FlightIslandCard, useNextFlight, type NextFlight } from './WideHome';
 type Photo = ImageSource | number | undefined;
 // the Earth at night (NASA Black Marble 2016, public domain) with London to Bangkok drawn on it
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const GLOBE = require('../assets/images/home-flights.webp') as number;
+export const GLOBE = require('../assets/images/home-flights.webp') as number;
 const GAP = 12;
 // a new pair of photos each time the app opens (Oliver, 27 Dec 2026: "it'd be nice if these images rotated"). Every one
 // is 1,900 px or wider: Soneva Jani's small copy was soft on the open Duo
@@ -101,7 +101,7 @@ export function Choice({ title, sub, photo, tiny, backup, onPress, onError, big,
             <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '900' }} maxFontSizeMultiplier={1.3}>{top}</Text>
           </View>
         ) : null}
-        <Text style={[simpleStyles.title, big && { fontSize: 32 }, logo ? { fontSize: big ? 26 : 23, lineHeight: big ? 31 : 27 } : null]} maxFontSizeMultiplier={1.4} numberOfLines={logo && !low ? 2 : 1} adjustsFontSizeToFit minimumFontScale={logo ? (low ? 0.66 : 0.75) : undefined}>
+        <Text style={[simpleStyles.title, big && { fontSize: 32 }, logo ? { fontSize: big ? 26 : 23, lineHeight: big ? 31 : 27 } : null]} maxFontSizeMultiplier={1.4} numberOfLines={(logo ? !low : !top && !big && title.includes(' ')) ? 2 : 1} adjustsFontSizeToFit minimumFontScale={logo ? (low ? 0.66 : 0.75) : !top && !big && title.includes(' ') ? 0.8 : undefined}>
           {title}
         </Text>
         <Text style={[simpleStyles.sub, big && { fontSize: 18 }]} maxFontSizeMultiplier={1.4} numberOfLines={2}>
@@ -113,7 +113,7 @@ export function Choice({ title, sub, photo, tiny, backup, onPress, onError, big,
 }
 
 /** a flight added by its number belongs to no trip: the soonest of those, until 3 hours after landing */
-function useLooseFlight(): NextFlight | null {
+export function useLooseFlight(): NextFlight | null {
   const home = useHomeTimeZone();
   const [best, setBest] = useState<NextFlight | null>(null);
   const read = useCallback(() => {
@@ -136,7 +136,7 @@ function useLooseFlight(): NextFlight | null {
 }
 
 /** Your next flight on the Flights card, over a photo of where it goes (Oliver, 27 Dec 2026: "I do have flight details in the app, so why isn't it showing it?") */
-function NextFlightChoice({ f }: { f: NextFlight }) {
+export function NextFlightChoice({ f, big, onPress }: { f: NextFlight; big?: boolean; onPress?: () => void }) {
   const home = useHomeTimeZone();
   const iso = airportCountry((f.leg.toCode || '').toUpperCase());
   const [noFile, setNoFile] = useState(false);
@@ -151,13 +151,15 @@ function NextFlightChoice({ f }: { f: NextFlight }) {
     <Choice
       title={`${airportTown(f.leg.fromCode)} → ${airportTown(f.leg.toCode)}`}
       sub={[day, time, f.leg.carrier].filter(Boolean).join(' · ')}
-      top={t('Next flight')}
+      big={big}
+      top={big ? undefined : t('Next flight')}
+      dim={big}
       badge={when}
       photo={(own as Photo) ?? GLOBE}
       tiny={HOME_TINY.globe}
       backup={iso ? countryPhotoOnline(iso) : undefined}
       onError={() => setNoFile(true)}
-      onPress={() => router.push('/flights' as never)}
+      onPress={onPress ?? (() => router.push('/flights' as never))}
     />
   );
 }

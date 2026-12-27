@@ -20,6 +20,8 @@ export interface MapCameraState {
 }
 
 export interface NativeHotelMapHandle {
+  /** where a place is on the screen right now, in points; null when the map has not come to rest yet or it is round the back of the globe */
+  project?(lat: number, lng: number): { x: number; y: number } | null;
   /** `exact`: on iPhone, fit with Apple's own zoom and safe area (appleCameraForView), so the box's centre lands in
    *  the middle of the open part of the map. Used by Around [hotel]; the older fits keep their tuned framing. */
   flyToBounds: (bounds: MapBounds, opts?: { exact?: boolean }) => void;

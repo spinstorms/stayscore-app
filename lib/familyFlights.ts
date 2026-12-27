@@ -45,6 +45,11 @@ export async function removeFamilyFlight(id: string): Promise<void> {
   await save((await loadFamilyFlights()).filter((f) => f.id !== id));
 }
 
+/** another day, number or name for a flight you follow; it keeps its place and its id */
+export async function changeFamilyFlight(id: string, to: Omit<FamilyFlight, 'id'>): Promise<void> {
+  await save((await loadFamilyFlights()).map((f) => (f.id === id ? { ...to, id } : f)));
+}
+
 /** "2026-12-20", "20/12/2026", "20 Dec" (this year, or next if it has passed) -> "2026-12-20" */
 export function parseFlightDate(text: string): string | null {
   const t = text.trim();

@@ -6,6 +6,7 @@ import { captureRef } from 'react-native-view-shot';
 import { brandLogoSource, faintLogoTint } from '../lib/widgetSync';
 import { FAINT_LOGO_TINT, LIGHT_LOGOS } from './BrandPlate';
 import { FLAG_IMAGES } from '../lib/flagImages';
+import { Ionicons } from '@expo/vector-icons';
 
 /**
  * Map pins as white plates (hotel brand logo, name, StayOdds %) that the MAP itself places, so they stay glued to
@@ -30,6 +31,9 @@ export type LogoPinItem = {
   pill?: { text: string; bg: string };
   /** a round country flag with its name under it (Passport and trip maps, like Tripsy's visited countries; Oliver 15 Dec) */
   flag?: { iso: string; emoji: string; label: string };
+  /** a plane in flight: a white plane with a dark edge and no box (Oliver, 27 Dec 2026: "why is it in a box?"), its nose turned to
+   * `turn` (0 north, 90 east), and what it is over written under it */
+  jet?: { turn: number; label?: string };
   /** a small round country flag inside the hotel's plate, next to its number (trip maps across countries; Oliver 15 Dec:
    * "put the flags next to the hotel logos... combine it into one logo") */
   badge?: string | null;
@@ -90,7 +94,7 @@ function trimCache() {
   }
 }
 const keyOf = (i: LogoPinItem) =>
-  [FULL_SIZE ? 'w2' : 's3', i.id, i.brand || '', i.pct ?? '', i.price ?? '', i.num ?? '', i.showName ? 1 : 0, i.selected ? 1 : 0, i.pill ? `${i.pill.text}~${i.pill.bg}` : '', i.flag ? `f3:${i.flag.iso}~${i.flag.label}` : '', i.badge ? `b:${i.badge}` : '', i.compact ? 'c' : '', i.lift ? `l${i.lift}` : ''].join('|');
+  [FULL_SIZE ? 'w2' : 's3', i.id, i.brand || '', i.pct ?? '', i.price ?? '', i.num ?? '', i.showName ? 1 : 0, i.selected ? 1 : 0, i.pill ? `${i.pill.text}~${i.pill.bg}` : '', i.jet ? `j1:${i.jet.turn}~${i.jet.label ?? ''}` : '', i.flag ? `f3:${i.flag.iso}~${i.flag.label}` : '', i.badge ? `b:${i.badge}` : '', i.compact ? 'c' : '', i.lift ? `l${i.lift}` : ''].join('|');
 
 function shortName(name: string): string {
   // never cut with "…": the plate shows the full first part of the name on up to two lines
@@ -196,6 +200,21 @@ function Plate({ item, onReady }: { item: LogoPinItem; onReady: (view: ViewRef, 
           </View>
         </View>
         {item.flag.label ? <Text style={styles.flagLabel} numberOfLines={1} allowFontScaling={false}>{item.flag.label}</Text> : null}
+      </View>
+    );
+  }
+  if (item.jet) {
+    const glyph = (size: number, color: string, x: number, y: number) => (
+      <Ionicons key={`${x}|${y}`} name="airplane" size={size} color={color} style={{ position: 'absolute', left: (SQ - size) / 2 + x, top: (SQ - size) / 2 + y }} />
+    );
+    // expo-maps draws an iPhone picture in a 50 point square on the oldest builds, so the plane alone is exactly that
+    return (
+      <View ref={ref} collapsable={false} style={{ alignItems: 'center', alignSelf: 'flex-start' }} onLayout={(e) => { const { width: w, height: h } = e.nativeEvent.layout; setLaidOut((o) => o || { w, h }); }}>
+        <View style={{ width: SQ, height: SQ, transform: [{ rotate: `${item.jet.turn - 90}deg` }] }}>
+          {[[-2, 0], [2, 0], [0, -2], [0, 2], [-1.4, -1.4], [1.4, 1.4], [-1.4, 1.4], [1.4, -1.4]].map(([x, y]) => glyph(38, '#0A1024', x, y))}
+          {glyph(38, '#FFFFFF', 0, 0)}
+        </View>
+        {item.jet.label && FULL_SIZE ? <Text style={[styles.flagLabel, { marginTop: -4 }]} numberOfLines={1} allowFontScaling={false}>{item.jet.label}</Text> : null}
       </View>
     );
   }
@@ -332,10 +351,10 @@ export function useLogoPinIcons(items: LogoPinItem[], enabled = true): { icons: 
       const uri = await captureRef(view, { format: 'png', quality: 1, result: 'tmpfile' });
       const img = await ExpoImage.loadAsync(uri.startsWith('file://') ? uri : `file://${uri}`);
       // the tip's point is at the bottom of the plate, PAD above the picture's lower edge
-      const fallback = !item.pill && !withLogo && !!brandLogoSource(item.brand, item.id, false);
+      const fallback = !item.pill && !item.jet && !withLogo && !!brandLogoSource(item.brand, item.id, false);
       retryDue.delete(k);
       // a retry that still has no logo keeps the name plate already on the map
-      if (!(fallback && cache.get(k))) cache.set(k, { ref: img, anchor: item.flag && !item.flag.label ? { x: 0.5, y: 0.5 } : item.flag ? { x: 0.5, y: h > 0 ? (PAD + FLAG / 2) / h : 0.3 } : item.pill ? { x: 0.5, y: 0.5 } : { x: 0.5, y: FULL_SIZE && h > 0 ? Math.min(1, (h - PAD) / h) : 1 }, w, h, fallback });
+      if (!(fallback && cache.get(k))) cache.set(k, { ref: img, anchor: item.jet ? { x: 0.5, y: h > 0 ? SQ / 2 / h : 0.5 } : item.flag && !item.flag.label ? { x: 0.5, y: 0.5 } : item.flag ? { x: 0.5, y: h > 0 ? (PAD + FLAG / 2) / h : 0.3 } : item.pill ? { x: 0.5, y: 0.5 } : { x: 0.5, y: FULL_SIZE && h > 0 ? Math.min(1, (h - PAD) / h) : 1 }, w, h, fallback });
       if (fallback) {
         const n = (nameRetries.get(k) || 0) + 1;
         nameRetries.set(k, n);

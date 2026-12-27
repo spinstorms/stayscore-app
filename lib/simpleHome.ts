@@ -15,7 +15,9 @@ export type HomeView = 'simple' | 'visit' | 'full';
  * one ... We could make that in the settings, of course. So you could turn it on and off by page"). The button on a page
  * changes that page only; Settings has them all, with one switch over them.
  */
-export const SIMPLE_PAGES = ['home', 'trips', 'explore', 'compare', 'insights', 'settings'] as const;
+export const SIMPLE_PAGES = ['home', 'trips', 'explore', 'map', 'compare', 'insights', 'flights', 'watch', 'deals', 'holidays', 'brands', 'roadtrip', 'features', 'settings'] as const;
+/** the pages that got a simple version first: somebody who has made every one of them full wants the later ones full too */
+const FIRST_PAGES = ['trips', 'explore', 'compare', 'insights'] as const;
 export type SimplePageKey = (typeof SIMPLE_PAGES)[number];
 
 const KEY = 'stayodds_simple_home_v1'; // Home's own, from before the other pages had one
@@ -37,7 +39,9 @@ const put = (next: Partial<Record<SimplePageKey, HomeView>>) => {
 Promise.all([AsyncStorage.getItem(KEY), AsyncStorage.getItem(PAGES_KEY)])
   .catch(() => [null, null] as (string | null)[])
   .then(([home, pages]) => {
-    const full = (pages ?? '').split(',');
+    const saved = (pages ?? '').split(',');
+    const all = home === 'off' && FIRST_PAGES.every((k) => saved.includes(k)) && !saved.includes('v2');
+    const full = all ? [...SIMPLE_PAGES.filter((k) => k !== 'settings'), ...saved] : saved;
     const v = {} as Record<SimplePageKey, HomeView>;
     for (const k of SIMPLE_PAGES) v[k] = early[k] ?? ((k === 'home' ? home === 'off' : full.includes(k)) ? 'full' : 'simple');
     views = v;
@@ -50,7 +54,7 @@ export function setSimplePages(pages: readonly SimplePageKey[], on: boolean) {
   put(Object.fromEntries(pages.map((k) => [k, on ? 'simple' : 'full'])));
   if (pages.includes('home')) AsyncStorage.setItem(KEY, on ? 'on' : 'off').catch(() => undefined);
   const now: Partial<Record<SimplePageKey, HomeView>> = views ?? early;
-  AsyncStorage.setItem(PAGES_KEY, SIMPLE_PAGES.filter((k) => k !== 'home' && now[k] === 'full').join(',')).catch(() => undefined);
+  AsyncStorage.setItem(PAGES_KEY, [...SIMPLE_PAGES.filter((k) => k !== 'home' && now[k] === 'full'), 'v2'].join(',')).catch(() => undefined);
 }
 
 /** the full page for now; the simple one is back at the next start */
@@ -58,7 +62,17 @@ export const visitFullPage = (page: SimplePageKey) => {
   knowsMore();
   if (views?.[page] !== 'full') put({ [page]: 'visit' });
 };
-export const backToSimplePage = (page: SimplePageKey) => put({ [page]: 'simple' });
+export const backToSimplePage = (page: SimplePageKey) => {
+  stepped.delete(page);
+  put({ [page]: 'simple' });
+};
+/** a photo on the simple page opened the full one: Android's Back returns to the photo, not out of the page */
+const stepped = new Set<SimplePageKey>();
+export const stepIn = (page: SimplePageKey) => {
+  stepped.add(page);
+  visitFullPage(page);
+};
+export const hasStepped = (page: SimplePageKey) => stepped.has(page);
 
 const subscribe = (l: () => void) => {
   listeners.add(l);

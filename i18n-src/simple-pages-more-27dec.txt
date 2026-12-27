@@ -1,0 +1,78 @@
+Where to?
+¿A dónde vas?|Para onde vamos?|Où allez-vous ?|Wohin?|Dove si va?|إلى أين؟|どこへ行く？|Mau ke mana?|کجا می‌روید؟|想去哪里？|어디로 갈까요?
+A place or a hotel
+Un lugar o un hotel|Um lugar ou um hotel|Un lieu ou un hôtel|Ein Ort oder ein Hotel|Un luogo o un hotel|مكان أو فندق|場所またはホテル|Tempat atau hotel|یک مکان یا هتل|地点或酒店|장소 또는 호텔
+Family's flights
+Vuelos de la familia|Voos da família|Vols de la famille|Flüge der Familie|Voli della famiglia|رحلات العائلة|家族のフライト|Penerbangan keluarga|پروازهای خانواده|家人的航班|가족의 항공편
+Follow someone home
+Sigue a alguien hasta casa|Acompanhe alguém até em casa|Suivez un proche jusqu'à la maison|Jemanden auf dem Heimweg verfolgen|Segui chi torna a casa|تابع عودة أحبائك إلى المنزل|帰ってくる人を見守る|Ikuti seseorang sampai pulang|سفر عزیزتان تا خانه را دنبال کنید|关注家人的归途|집으로 오는 길을 함께 확인
+Everywhere you have flown
+Todos los lugares a los que has volado|Todos os lugares para onde você voou|Partout où vous avez volé|Überall, wohin du geflogen bist|Ovunque hai volato|كل مكان سافرت إليه جواً|これまでに飛んだすべての場所|Semua tempat yang pernah Anda datangi dengan pesawat|هر جایی که با هواپیما رفته‌اید|你飞过的所有地方|지금까지 비행한 모든 곳
+Your next flight
+Tu próximo vuelo|Seu próximo voo|Votre prochain vol|Dein nächster Flug|Il tuo prossimo volo|رحلتك الجوية القادمة|次のフライト|Penerbangan Anda berikutnya|پرواز بعدی شما|你的下一个航班|다음 항공편
+Where are you flying?
+¿A dónde vuelas?|Para onde você vai voar?|Où vous envolez-vous ?|Wohin fliegst du?|Dove voli?|إلى أين تسافر جواً؟|どこへ飛びますか？|Mau terbang ke mana?|به کجا پرواز می‌کنید؟|你要飞往哪里？|어디로 비행하시나요?
+Add your flight
+Añade tu vuelo|Adicione seu voo|Ajoutez votre vol|Deinen Flug hinzufügen|Aggiungi il tuo volo|أضف رحلتك الجوية|フライトを追加|Tambahkan penerbangan Anda|پرواز خود را اضافه کنید|添加你的航班|항공편 추가
+Our newest film
+Nuestro vídeo más reciente|Nosso vídeo mais recente|Notre dernière vidéo|Unser neuester Film|Il nostro ultimo video|أحدث أفلامنا|最新の動画|Film terbaru kami|تازه‌ترین فیلم ما|我们的最新影片|최신 영상
+Watch before you book
+Mira antes de reservar|Assista antes de reservar|Regardez avant de réserver|Erst ansehen, dann buchen|Guarda prima di prenotare|شاهد قبل أن تحجز|予約の前に動画をチェック|Tonton sebelum memesan|پیش از رزرو تماشا کنید|预订前先看看|예약 전에 영상으로 확인
+Pick my own dates
+Elegir mis fechas|Escolher minhas datas|Choisir mes dates|Eigene Daten wählen|Scelgo le mie date|اختيار تواريخي|自分で日付を選ぶ|Pilih tanggal sendiri|انتخاب تاریخ‌های خودم|自选日期|직접 날짜 고르기
+Things we really use
+Cosas que usamos de verdad|Coisas que usamos de verdade|Ce que nous utilisons vraiment|Was wir wirklich benutzen|Cose che usiamo davvero|أشياء نستخدمها فعلاً|私たちが実際に使っているもの|Yang benar-benar kami pakai|چیزهایی که واقعاً استفاده می‌کنیم|我们真正在用的东西|저희가 실제로 쓰는 것들
+Phone data
+Datos móviles|Dados móveis|Données mobiles|Handydaten|Dati per il telefono|بيانات الهاتف|スマホのデータ通信|Data seluler|اینترنت گوشی|手机流量|휴대폰 데이터
+eSIMs, with a code
+eSIM con código de descuento|eSIMs com código de desconto|eSIM avec un code promo|eSIMs mit Rabattcode|eSIM con codice sconto|شرائح eSIM مع رمز خصم|割引コード付きeSIM|eSIM dengan kode diskon|eSIM با کد تخفیف|eSIM，附优惠码|할인 코드가 있는 eSIM
+Points and cards
+Puntos y tarjetas|Pontos e cartões|Points et cartes|Punkte und Karten|Punti e carte|النقاط والبطاقات|ポイントとカード|Poin dan kartu|امتیازها و کارت‌ها|积分与信用卡|포인트와 카드
+Money off your trip
+Ahorra en tu viaje|Economize na sua viagem|Des économies sur votre voyage|Weniger für deine Reise zahlen|Risparmia sul viaggio|وفّر في رحلتك|旅行をお得に|Hemat biaya perjalanan|تخفیف برای سفرتان|为旅行省钱|여행 비용 절약
+Transfers and days out
+Traslados y excursiones|Traslados e passeios|Transferts et excursions|Transfers und Ausflüge|Trasferimenti e gite|التنقلات والرحلات اليومية|送迎と日帰りツアー|Transfer dan wisata harian|جابه‌جایی و گردش‌های یک‌روزه|接送与一日游|이동편과 당일 여행
+Cameras and bags
+Cámaras y maletas|Câmeras e malas|Caméras et bagages|Kameras und Taschen|Fotocamere e borse|كاميرات وحقائب|カメラとバッグ|Kamera dan tas|دوربین‌ها و کیف‌ها|相机与箱包|카메라와 가방
+What we film and pack with
+Con qué grabamos y viajamos|O que usamos para filmar e levar|Pour filmer et faire nos valises|Womit wir filmen und packen|Con cosa filmiamo e viaggiamo|ما نصوّر به ونحزمه معنا|撮影と荷造りの愛用品|Yang kami pakai untuk merekam dan berkemas|وسایل فیلم‌برداری و سفر ما|我们拍摄和打包的装备|촬영과 짐 꾸리기에 쓰는 것
+Which hotels do you love?
+¿Qué hoteles te encantan?|Quais hotéis você ama?|Quels hôtels aimez-vous ?|Welche Hotels liebst du?|Quali hotel ami?|ما الفنادق التي تحبها؟|好きなホテルは？|Hotel mana yang Anda sukai?|کدام هتل‌ها را دوست دارید؟|你喜欢哪些酒店？|어떤 호텔을 좋아하세요?
+See the award winners
+Ver los premiados|Ver os premiados|Voir les lauréats|Die Gewinner ansehen|Vedi i premiati|شاهد الفائزين بالجوائز|受賞ホテルを見る|Lihat para pemenang penghargaan|دیدن برندگان جوایز|查看获奖酒店|수상 호텔 보기
+Who won the awards?
+¿Quién ganó los premios?|Quem ganhou os prêmios?|Qui a gagné les prix ?|Wer hat die Preise gewonnen?|Chi ha vinto i premi?|من فاز بالجوائز؟|受賞したのは？|Siapa pemenang penghargaannya?|چه کسی جایزه‌ها را برد؟|谁获奖了？|수상 호텔은 어디일까요?
+{0} hotels with three Keys
+{0} hoteles con tres Llaves|{0} hotéis com três Chaves|{0} hôtels avec trois Clés|{0} Hotels mit drei Keys|{0} hotel con tre Chiavi|{0} فندقاً بثلاثة مفاتيح|3つのキーを持つ{0}軒|{0} hotel dengan tiga Keys|{0} هتل با سه کلید|{0} 家三钥匙酒店|키 3개를 받은 호텔 {0}곳
+{0} hotels, scored by critics
+{0} hoteles, puntuados por críticos|{0} hotéis, avaliados por críticos|{0} hôtels, notés par des critiques|{0} Hotels, von Kritikern bewertet|{0} hotel, valutati dai critici|{0} فندقاً قيّمها النقاد|評論家が採点した{0}軒|{0} hotel, dinilai kritikus|{0} هتل با امتیاز منتقدان|{0} 家酒店，由评论家评分|평론가가 평가한 호텔 {0}곳
+First: {0}
+Primero: {0}|Primeiro: {0}|Premier : {0}|Platz eins: {0}|Primo: {0}|الأول: {0}|1位: {0}|Pertama: {0}|رتبهٔ اول: {0}|第一名：{0}|1위: {0}
+Where are you driving?
+¿A dónde vas en coche?|Para onde você vai de carro?|Où allez-vous en voiture ?|Wohin fährst du?|Dove vai in auto?|إلى أين تقود؟|どこへドライブ？|Mau berkendara ke mana?|به کجا رانندگی می‌کنید؟|你要开车去哪里？|어디로 드라이브하시나요?
+Choose my own drive
+Elegir mi propia ruta|Escolher minha própria rota|Choisir mon itinéraire|Eigene Strecke wählen|Scelgo il mio percorso|اختيار طريقي بنفسي|自分でルートを選ぶ|Pilih rute sendiri|انتخاب مسیر خودم|自选路线|직접 경로 고르기
+What StayOdds can do
+Lo que StayOdds puede hacer|O que o StayOdds pode fazer|Ce que StayOdds sait faire|Was StayOdds kann|Cosa può fare StayOdds|ما الذي يمكن لـ StayOdds فعله|StayOddsでできること|Yang bisa dilakukan StayOdds|StayOdds چه کارهایی می‌کند|StayOdds 能做什么|StayOdds로 할 수 있는 일
+The clever bits
+Lo más ingenioso|As partes mais inteligentes|Les petites trouvailles|Die cleveren Extras|Le idee più furbe|اللمسات الذكية|ちょっと賢い機能|Fitur-fitur cerdas|بخش‌های هوشمندانه|巧妙的功能|똑똑한 기능들
+Things you may not expect from a hotel app
+Cosas que quizá no esperas de una app de hoteles|Coisas que você talvez não espere de um app de hotéis|Ce que vous n'attendez pas d'une app d'hôtels|Was man von einer Hotel-App nicht erwartet|Cose che forse non ti aspetti da un'app di hotel|أشياء قد لا تتوقعها من تطبيق فنادق|ホテルアプリとは思えない機能|Hal yang mungkin tak Anda duga dari aplikasi hotel|چیزهایی که شاید از یک برنامهٔ هتل انتظار نداشته باشید|酒店应用里意想不到的功能|호텔 앱에서 기대하지 못한 기능
+AI and fun
+IA y diversión|IA e diversão|IA et loisirs|KI und Spaß|IA e divertimento|الذكاء الاصطناعي والمرح|AIとお楽しみ|AI dan hiburan|هوش مصنوعی و سرگرمی|AI 与趣味|AI와 재미
+Scores, maps and awards
+Notas, mapas y premios|Notas, mapas e prêmios|Notes, cartes et prix|Wertungen, Karten und Preise|Punteggi, mappe e premi|التقييمات والخرائط والجوائز|スコア、地図、受賞歴|Skor, peta, dan penghargaan|امتیازها، نقشه‌ها و جوایز|评分、地图与奖项|점수, 지도, 수상 내역
+Live times and your passport
+Horarios en directo y tu pasaporte|Horários ao vivo e seu passaporte|Horaires en direct et votre passeport|Live-Zeiten und dein Pass|Orari in tempo reale e il tuo passaporto|الأوقات المباشرة وجواز سفرك|リアルタイムの時刻とパスポート|Waktu langsung dan paspor Anda|زمان‌های زنده و گذرنامهٔ شما|实时时刻与你的护照|실시간 시각과 나의 여권
+Plan, share and pack
+Planifica, comparte y haz la maleta|Planeje, compartilhe e faça as malas|Planifiez, partagez, préparez vos valises|Planen, teilen und packen|Pianifica, condividi e prepara la valigia|خطّط وشارك واحزم أمتعتك|計画、共有、荷造り|Rencanakan, bagikan, dan berkemas|برنامه‌ریزی، اشتراک و بستن چمدان|规划、分享与打包|계획, 공유, 짐 싸기
+The cheapest weeks to go
+Las semanas más baratas para ir|As semanas mais baratas para ir|Les semaines les moins chères|Die günstigsten Wochen|Le settimane più economiche|أرخص الأسابيع للسفر|いちばん安い週|Minggu termurah untuk pergi|ارزان‌ترین هفته‌ها برای سفر|最便宜的出行周|가장 저렴한 여행 주간
+Widgets, watch and voice
+Widgets, reloj y voz|Widgets, relógio e voz|Widgets, montre et voix|Widgets, Uhr und Sprache|Widget, orologio e voce|الأدوات والساعة والصوت|ウィジェット、ウォッチ、音声|Widget, jam, dan suara|ابزارک‌ها، ساعت و صدا|小组件、手表与语音|위젯, 워치, 음성
+Ask, watch and play
+Pregunta, mira y juega|Pergunte, assista e jogue|Demandez, regardez, jouez|Fragen, schauen und spielen|Chiedi, guarda e gioca|اسأل وشاهد والعب|質問、動画、ゲーム|Tanya, tonton, dan main|بپرسید، ببینید و بازی کنید|提问、观看与游戏|묻고, 보고, 즐기기
+{0} of {1} pages
+{0} de {1} páginas|{0} de {1} páginas|{0} pages sur {1}|{0} von {1} Seiten|{0} pagine su {1}|{0} من {1} صفحة|{1}ページ中{0}ページ|{0} dari {1} halaman|{0} از {1} صفحه|{1} 个页面中的 {0} 个|{1}개 중 {0}개 페이지
+Brands and awards
+Marcas y premios|Marcas e prêmios|Marques et prix|Marken und Preise|Marchi e premi|العلامات والجوائز|ブランドと受賞歴|Merek dan penghargaan|برندها و جوایز|品牌与奖项|브랜드와 수상

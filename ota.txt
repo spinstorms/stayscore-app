@@ -924,3 +924,4 @@ Hotel pages: the look at the entrance (Look Around, Street View) is now the firs
 2026-12-27T02:13:53Z The same number of days on the trip and the flight, sharp photos on every simple page, and Trips fits shorter iPhones (Oliver)
 2026-12-27T02:18:49Z Long hotel names stay big and readable on the simple Compare page (Oliver)
 2026-12-27T02:22:48Z Tapping the Latest film widget opens the films, not Home (Oliver)
+2026-12-27T03:17:21Z Back button on Flights on the open Duo, live plane data (over which country, height, speeds, wind, air outside, the plane itself), a white plane on the real line, change a flight after adding it, passport fills the whole screen, simple pages for Flights, Watch, Deals, Holidays, Brands, Awards, Road trip and What StayOdds can do (Oliver)

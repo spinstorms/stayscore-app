@@ -1,7 +1,7 @@
 import { GoogleMaps } from 'expo-maps';
 import React, { useEffect, useMemo, useRef } from 'react';
 import { PixelRatio, Platform, StyleSheet, View } from 'react-native';
-import { flightLine, smoothFlightPath } from '../lib/flightPath';
+import { flightLine, flownParts, smoothFlightPath } from '../lib/flightPath';
 import { appleZoomFor } from './map/types';
 import { useLogoPinIcons } from './LogoPinIcons';
 import { airportCountry } from '../lib/airports';
@@ -9,6 +9,9 @@ import { countryName, flagEmoji } from '../lib/regionFlags';
 import ApplePinMap from './map/ApplePinMap';
 
 type P = { lat: number; lng: number };
+
+/** half way to white */
+const paler = (hex: string) => (/^#[0-9a-f]{6}$/i.test(hex) ? `#${[1, 3, 5].map((i) => Math.round((parseInt(hex.slice(i, i + 2), 16) + 255) / 2).toString(16).padStart(2, '0')).join('')}` : hex);
 
 /**
  * The flight card's map: the same live satellite globe as the Passport (Oliver 14 Dec: the cream map should look like
@@ -50,10 +53,15 @@ export default function FlightCardMap({ from, to, width, height, progress, color
     // Apple Maps drops a region that reaches a pole and shows somewhere else (KEF to LHR showed Africa, Oliver's
     // phone 14 Dec): the span stops 2 degrees short of the nearer pole
     const poleSafe = Math.log2(360 / Math.min(359, 2 * (88 - Math.min(80, Math.abs(cLat)))));
-    const zoom = Platform.OS === 'ios' ? Math.max(poleSafe, appleZoomFor(tileZoom, width, height, cLat)) : tileZoom;
+    // and one that takes in more than half the world from side to side lands on the far side of it: on the open Duo the
+    // second tap on Singapore to Sydney (127 E) showed South America (53 W), half a turn away (Oliver, 27 Dec 2026)
+    // (MapKit fits the region into the part no panel covers, which can be under two thirds of the height. Measured on the
+    // Duo: 1.6 flips, 2 and closer do not, and the globe is drawn the same size)
+    const halfSafe = Math.log2((360 * Math.max(1, width / Math.max(1, height * 0.62))) / 168);
+    const zoom = Platform.OS === 'ios' ? Math.max(poleSafe, halfSafe, appleZoomFor(tileZoom, width, height, cLat)) : tileZoom;
     // no card open: the whole globe, turned to the route (Oliver 14 Dec: zoomed out until you open a flight)
     const gLat = Math.max(-75, Math.min(75, Math.max(-30, Math.min(30, cLat)) + north));
-    const globeCam = { coordinates: { latitude: gLat, longitude: cLng }, zoom: Platform.OS === 'ios' ? Math.log2(360 / Math.min(359, 2 * (88 - Math.abs(gLat)))) : 0.6 };
+    const globeCam = { coordinates: { latitude: gLat, longitude: cLng }, zoom: Platform.OS === 'ios' ? Math.max(halfSafe, Math.log2(360 / Math.min(359, 2 * (88 - Math.abs(gLat))))) : 0.6 };
     // following the line: closer in, but not so close the route runs off the screen (Oliver 14 Dec)
     const flyZoom = zoom + 0.8;
     if (!box) return { path, globeCam, flyZoom, cam: { coordinates: { latitude: cLat - (maxLat - minLat) * 0.05, longitude: cLng }, zoom } };
@@ -82,7 +90,11 @@ export default function FlightCardMap({ from, to, width, height, progress, color
   const cut = bent ? bent.cut : progress != null ? Math.max(1, Math.round(progress * (coords.length - 1))) : 0;
   const lines = [
     { id: 'fc:all', coordinates: coords, color: '#FFFFFF', width: 4.5 },
-    ...(cut > 0 ? [{ id: 'fc:flown', coordinates: coords.slice(0, cut + 1), color, width: 5 }] : []),
+    // the flown part in the colour of on time, late or very late; paler where no receiver heard the plane, so only the
+    // way it really went is drawn as fact. With no plane heard at all, the whole of it is worked out from the times
+    ...(cut > 0
+      ? flownParts(cut, bent ? bent.gaps : progress != null && progress < 1 ? [[0, cut]] : []).map((x) => ({ id: `fc:flown:${x.from}`, coordinates: coords.slice(x.from, x.to + 1), color: x.heard ? color : paler(color), width: 5 }))
+      : []),
   ];
   const ends = [from, to];
   // one map per route, so opening and closing the card glides the camera instead of redrawing the map
@@ -131,11 +143,23 @@ export default function FlightCardMap({ from, to, width, height, progress, color
   // looked odd, make it consistent with the planner)
   const tags = [
     ...ends.map((p, i) => ({ id: `fc:ap:${i}`, p, text: codes?.[i] ? `✈ ${codes[i]}` : '✈', bg: '#0B3B5C' })),
-    ...(plane ? [{ id: 'fc:plane', p: { lat: plane.lat, lng: plane.lng }, text: `✈ ${plane.name}`, bg: '#E8501A' }] : []),
   ];
   const tagItems = useMemo(() => tags.map((t) => ({ id: t.id, name: '', pill: { text: t.text, bg: t.bg } })),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [tags.map((t) => t.text).join('|')]);
+  // the plane rides the line at the very place the colour ends: where it was heard, else where its times put it
+  const flying01 = progress != null && progress > 0 && progress < 1;
+  const jetAt = plane ?? (flying01 && coords[cut] ? { lat: coords[cut].latitude, lng: coords[cut].longitude } : null);
+  const turn = useMemo(() => {
+    const at = coords[Math.max(0, cut - 1)], on = coords[Math.min(coords.length - 1, cut + 1)];
+    if (!at || !on) return 90;
+    const my = (lat: number) => Math.log(Math.tan(Math.PI / 4 + (Math.max(-85, Math.min(85, lat)) * Math.PI) / 360));
+    const dx = (((on.longitude - at.longitude + 540) % 360) - 180) * (Math.PI / 180), dy = my(on.latitude) - my(at.latitude);
+    return (((Math.round((Math.atan2(dx, dy) * 180) / Math.PI / 5) * 5) % 360) + 360) % 360;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cut, key]);
+  const jetItems = useMemo(() => (jetAt ? [{ id: 'fc:plane', name: '', jet: { turn, label: plane?.name } }] : []), [!!jetAt, turn, plane?.name]);
+  const { icons: jetIcons, factory: jetFactory } = useLogoPinIcons(jetItems);
   const { icons: tagIcons, factory: tagFactory } = useLogoPinIcons(tagItems, Platform.OS !== 'ios');
   // the country you leave and the one you land in, as round flags with their names under the airports (Oliver 15 Dec:
   // "I wanted the flags on the flights"); a domestic flight shows its one flag once, where you land
@@ -157,6 +181,7 @@ export default function FlightCardMap({ from, to, width, height, progress, color
   return (
     <View style={{ width, height, backgroundColor: '#0B0F14' }}>
       {tagFactory}
+      {jetFactory}
       {flagFactory}
       {Platform.OS === 'ios' ? (
         <ApplePinMap
@@ -168,7 +193,7 @@ export default function FlightCardMap({ from, to, width, height, progress, color
           // (without a markers list Apple's map drew no annotations at all: the airport tags never showed either)
           markers={[]}
           // (no title: Apple's map wrote the country's name a second time under the flag)
-          annotations={[...flagMarks.map((f) => ({ ...f, title: undefined })), ...tags.map((t) => ({ id: t.id, coordinates: { latitude: t.p.lat, longitude: t.p.lng }, text: t.text, backgroundColor: t.bg, textColor: '#FFFFFF', anchor: { x: 0.5, y: 0.5 } }))] as never}
+          annotations={[...flagMarks.map((f) => ({ ...f, title: undefined })), ...(jetAt && jetIcons['fc:plane'] ? [{ id: 'fc:plane', coordinates: { latitude: jetAt.lat, longitude: jetAt.lng }, text: '', icon: jetIcons['fc:plane'].ref, anchor: jetIcons['fc:plane'].anchor }] : []), ...tags.map((t) => ({ id: t.id, coordinates: { latitude: t.p.lat, longitude: t.p.lng }, text: t.text, backgroundColor: t.bg, textColor: '#FFFFFF', anchor: { x: 0.5, y: 0.5 } }))] as never}
           polylines={lines.map((l) => ({ ...l, contourStyle: 'GEODESIC' as never }))}
           properties={{ mapType: 'HYBRID', elevation: 'REALISTIC', pointsOfInterest: { including: [] } } as never}
           uiSettings={{ compassEnabled: false, scaleBarEnabled: false, myLocationButtonEnabled: false, togglePitchEnabled: false } as never}
@@ -189,7 +214,7 @@ export default function FlightCardMap({ from, to, width, height, progress, color
             { id: 'fc:edge', coordinates: coords, color: 'rgba(6,20,40,0.45)', width: 8 * PixelRatio.get(), geodesic: true },
             ...lines.map((l) => ({ ...l, width: (l.id === 'fc:all' ? 5 : 6) * PixelRatio.get(), geodesic: true })),
           ]}
-          markers={[...flagMarks.map((f) => ({ ...f, zIndex: 4 })), ...tags.filter((t) => tagIcons[t.id]).map((t) => ({ id: t.id, coordinates: { latitude: t.p.lat, longitude: t.p.lng }, title: t.text, icon: tagIcons[t.id].ref, anchor: { x: 0.5, y: 0.5 }, zIndex: 5 }))] as never}
+          markers={[...flagMarks.map((f) => ({ ...f, zIndex: 4 })), ...(jetAt && jetIcons['fc:plane'] ? [{ id: 'fc:plane', coordinates: { latitude: jetAt.lat, longitude: jetAt.lng }, title: plane?.name ?? '', icon: jetIcons['fc:plane'].ref, anchor: jetIcons['fc:plane'].anchor, zIndex: 9 }] : []), ...tags.filter((t) => tagIcons[t.id]).map((t) => ({ id: t.id, coordinates: { latitude: t.p.lat, longitude: t.p.lng }, title: t.text, icon: tagIcons[t.id].ref, anchor: { x: 0.5, y: 0.5 }, zIndex: 5 }))] as never}
           uiSettings={{ compassEnabled: false, myLocationButtonEnabled: false, mapToolbarEnabled: false, zoomControlsEnabled: false } as never}
         />
       )}

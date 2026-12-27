@@ -1,5 +1,6 @@
 import { Ionicons } from '../lib/SystemIcon';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { FullPageBar } from './SimplePageBar';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Modal } from './SheetModal';
@@ -157,6 +158,19 @@ export default function RoadTripPlanner() {
 
   // the example drives search every town of 4,000 hotels: done just after the screen is up, not before it opens (QA
   // 12 Dec: Road trip took ~2 s to open from Trips and the demo menu, iPad too)
+  // a drive picked on the simple page, once the hotels are in memory
+  const asked = useLocalSearchParams<{ from?: string; to?: string }>();
+  const taken = useRef(false);
+  useEffect(() => {
+    if (taken.current || !asked.from || !asked.to || !hotels.length) return;
+    const pa = searchPlaces(asked.from, hotels, 5).find((p) => p.kind === 'city');
+    const pb = searchPlaces(asked.to, hotels, 5).find((p) => p.kind === 'city');
+    if (!pa || !pb) return;
+    taken.current = true;
+    setStart(pa);
+    setFinish(pb);
+  }, [asked.from, asked.to, hotels]);
+
   const [examples, setExamples] = useState<[RoadPlace, RoadPlace][]>([]);
   useEffect(() => {
     let live = true;
@@ -500,6 +514,7 @@ export default function RoadTripPlanner() {
 
   const list = (
     <>
+      <FullPageBar page="roadtrip" noWatch style={{ marginBottom: 12 }} />
       {form}
       {!start || !finish ? intro : null}
       {summary}

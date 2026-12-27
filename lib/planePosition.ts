@@ -14,6 +14,13 @@ const seen: Record<string, { asked: number; p: PlaneSeen | null }> = {};
 // the map and the card both watch the same plane: only one asks, and both are told (the map was up to 30 seconds behind)
 const watchers = new Set<() => void>();
 
+/** where it was last heard, however long ago (only as long as the app stays open); null when never */
+export function planeLastHeard(carrier: string | undefined, from: P | null | undefined, to: P | null | undefined): PlaneSeen | null {
+  const flight = (carrier || '').toUpperCase().replace(/\s+/g, '');
+  const p = from && to ? seen[`${flight}|${from.lat},${from.lng}|${to.lat},${to.lng}`]?.p : null;
+  return p && !p.ground ? p : null;
+}
+
 export function usePlanePosition(carrier: string | undefined, from: P | null | undefined, to: P | null | undefined, inAir: boolean, now: number) {
   const flight = (carrier || '').toUpperCase().replace(/\s+/g, '');
   const id = inAir && from && to && /^[A-Z0-9]{2}\d{1,4}[A-Z]?$/.test(flight) ? `${flight}|${from.lat},${from.lng}|${to.lat},${to.lng}` : '';

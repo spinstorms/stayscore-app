@@ -14,6 +14,9 @@ import { useThemeColors } from '../../../lib/theme';
 import type { VideoItem } from '../../../lib/types';
 import { lazyTab } from '../../../components/LazyTab';
 import { UnchartedHubBar } from '../../../components/UnchartedHubBar';
+import { FullPageBar } from '../../../components/SimplePageBar';
+import { withSimple } from '../../../components/SimplePages';
+import { SimpleWatch } from '../../../components/SimplePagesMore';
 import { t } from '../../../lib/i18n';
 import { dkTone } from '../../../lib/appearance';
 
@@ -70,6 +73,7 @@ export function WatchScreen({ embedded = false }: { embedded?: boolean } = {}) {
 
       {/* header */}
       <View style={{ paddingHorizontal: horizontalPadding, paddingTop: 10, gap: 6 }}>
+        <FullPageBar page="watch" noWatch style={{ marginBottom: 6 }} />
         <Text style={[s.kicker, { color: c.coral }]}>{t('WATCH')}</Text>
         <Text style={[s.h1, { color: c.ink }]} accessibilityRole="header">
           {t('Every hotel, filmed on our own stays')}
@@ -233,4 +237,4 @@ const s = StyleSheet.create({
   ep: { borderWidth: 1, borderRadius: 18, overflow: 'hidden' },
 });
 
-export default lazyTab(WatchScreen, undefined, undefined, 3500);
+export default lazyTab(withSimple('watch', WatchScreen, SimpleWatch), undefined, undefined, 3500);

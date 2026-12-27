@@ -14,6 +14,7 @@ import { t } from '../lib/i18n';
 import { useAdaptiveLayout, useSideInsetStyle } from '../lib/layout';
 import { useThemeColors } from '../lib/theme';
 import { routes } from '../lib/nav';
+import { SimpleAgain } from './SimplePageBar';
 import { HubSection, UnchartedHubBar } from './UnchartedHubBar';
 import { dkTone } from '../lib/appearance';
 
@@ -78,6 +79,9 @@ export function UnchartedHubScreen({ initialSection }: { initialSection: HubSect
   // (before, the tag button changed the title to Deals but left the Watch or Holidays page on screen)
   const selectRef = useRef(select);
   selectRef.current = select;
+
+  // "Simple view" on a page you slid to: that page's own simple one takes this place
+  const pane = (k: HubSection, page: React.ReactNode) => (k === safeInitial ? page : <SimpleAgain.Provider value={() => router.replace(routes[k]() as never)}>{page}</SimpleAgain.Provider>);
 
   const goHome = () => {
     lightImpact();
@@ -183,13 +187,13 @@ export function UnchartedHubScreen({ initialSection }: { initialSection: HubSect
           style={styles.track}
         >
           <View style={[styles.pane, { width: paneW }]}>
-            {visited.watch ? <WatchScreen embedded /> : null}
+            {visited.watch ? pane('watch', <WatchScreen embedded />) : null}
           </View>
           <View style={[styles.pane, { width: paneW }]}>
-            {visited.deals ? <DealsScreen embedded /> : null}
+            {visited.deals ? pane('deals', <DealsScreen embedded />) : null}
           </View>
           <View style={[styles.pane, { width: paneW }]}>
-            {visited.holidays ? <HolidaysScreen embedded /> : null}
+            {visited.holidays ? pane('holidays', <HolidaysScreen embedded />) : null}
           </View>
         </Animated.ScrollView>
       ) : null}

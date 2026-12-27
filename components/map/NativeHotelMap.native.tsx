@@ -371,9 +371,11 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
       [winW, winH]
     );
 
+    const projectRef = useRef<((lat: number, lng: number) => { x: number; y: number } | null) | null>(null);
     useImperativeHandle(
       ref,
       () => ({
+        project: (lat: number, lng: number) => projectRef.current?.(lat, lng) ?? null,
         flyToBounds(nextBounds: MapBounds, opts?: { exact?: boolean }) {
           // fit into the part of the map our panels leave open (never under the side panel or the sheet), with room
           // for the logo plates: a plate stands ~76 pt above its hotel and is ~140 pt wide, and Apple's Legal label
@@ -627,6 +629,10 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
         anchorId
       );
     }, [rawClusters, view, quantizedZoom, anchorId]);
+    useEffect(() => {
+      // the globe's sums are right for the whole world; over one country the flat map's are (measured over Britain at 4.99)
+      projectRef.current = view ? ((restCam?.zoom ?? 0) >= 4 ? view.at : view.project) : null;
+    }, [view, restCam]);
     const singles = clusterItems.filter((i): i is HotelScorePin => i.type === 'hotel' && !i.compact);
     // QA 12 Dec (Around Capella Bangkok, Ritz-Carlton under the sheet): pins stood under the see-through top bar and
     // slid under the bottom sheet. Once the map comes to rest, every pin is placed on screen: a plate that would reach

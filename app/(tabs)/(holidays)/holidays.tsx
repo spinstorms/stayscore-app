@@ -6,12 +6,15 @@ import { PressableBounce } from '../../../components/Motion';
 import { Text } from '../../../lib/TText';
 import { michelinKeys, w50Rank, type DiningMap } from '../../../lib/awards';
 import { resolveHotelPhotoSource } from '../../../lib/bundledMedia';
-import { holidayDates, saveDates, shortDate, nightsBetween, type QuickDateKey } from '../../../lib/dates';
+import { findQuickDate, holidayDates, saveDates, shortDate, nightsBetween, type QuickDateKey } from '../../../lib/dates';
 import { useAdaptiveLayout } from '../../../lib/layout';
 import { loadGuestRanks } from '../../../lib/ranks';
 import { useStayOdds } from '../../../lib/store';
 import { useThemeColors } from '../../../lib/theme';
 import type { Hotel } from '../../../lib/types';
+import { FullPageBar } from '../../../components/SimplePageBar';
+import { withSimple } from '../../../components/SimplePages';
+import { SimpleHolidays } from '../../../components/SimplePagesMore';
 import { lazyTab } from '../../../components/LazyTab';
 import { UnchartedHubBar } from '../../../components/UnchartedHubBar';
 import { t } from '../../../lib/i18n';
@@ -56,15 +59,23 @@ const byGuest = (a: Hotel, b: Hotel) =>
   (guest(b)[0] || 0) - (guest(a)[0] || 0) || guest(b)[1] - guest(a)[1] || a.name.localeCompare(b.name);
 
 /** The website's /holidays/ page: pick a holiday, and every hotel opens with those dates set. */
+/** what a link to the full page wants (withSimple) */
+export const holidaysAsked = (p: Record<string, string | undefined>) => p.when ?? '';
+
 export function HolidaysScreen({ embedded }: { embedded?: boolean } = {}) {
   const router = useRouter();
   const params = useLocalSearchParams<{ when?: string }>();
   const { hotels } = useStayOdds();
   const { isSplitScreen, horizontalPadding } = useAdaptiveLayout();
   const { isDark } = useThemeColors();
-  const dates = useMemo(() => holidayDates(), []);
+  // your own dates from the simple page ("2027-05-01_2027-05-08") are the first choice
+  const [own] = useState(() => {
+    const d = findQuickDate(params.when);
+    return d?.key === 'custom' ? d : undefined;
+  });
+  const dates = useMemo(() => (own ? [own, ...holidayDates()] : holidayDates()), [own]);
   const [cur, setCur] = useState<QuickDateKey>(
-    dates.some((q) => q.key === params.when) ? (params.when as QuickDateKey) : 'christmas'
+    own ? 'custom' : dates.some((q) => q.key === params.when) ? (params.when as QuickDateKey) : 'christmas'
   );
   const [filter, setFilter] = useState<Filter>('top');
   const [region, setRegion] = useState('');
@@ -182,6 +193,7 @@ export function HolidaysScreen({ embedded }: { embedded?: boolean } = {}) {
     >
       {!embedded ? <UnchartedHubBar active="holidays" /> : null}
       <View style={{ paddingTop: 10, gap: 6, marginBottom: 6 }}>
+        <FullPageBar page="holidays" noWatch style={{ marginBottom: 6 }} />
         <Text style={[styles.eyebrow, { color: sc.orange }]}>{t('HOLIDAYS')}</Text>
         <Text style={[styles.h1, { color: sc.ink }]} accessibilityRole="header">
           {t('Where to stay this Christmas, New Year or Easter')}
@@ -327,4 +339,4 @@ const styles = StyleSheet.create({
   note: { fontSize: 12.5, lineHeight: 18, marginTop: 16 },
 });
 
-export default lazyTab(HolidaysScreen);
+export default lazyTab(withSimple('holidays', HolidaysScreen, SimpleHolidays, holidaysAsked));

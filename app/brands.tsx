@@ -6,6 +6,9 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Modal } from '../components/FadeModal';
 import { Text, TextInput } from '../lib/TText';
 import { lightImpact } from '../lib/haptics';
+import { FullPageBar } from '../components/SimplePageBar';
+import { withSimple } from '../components/SimplePages';
+import { SimpleBrands } from '../components/SimplePagesMore';
 import { t } from '../lib/i18n';
 import { useAdaptiveLayout, useSideInsetStyle } from '../lib/layout';
 import { computeStayOdds } from '../lib/scoring';
@@ -93,7 +96,7 @@ function BrandCircleLogo({ name }: { name: string }) {
   );
 }
 
-export default function BrandsScreen() {
+function BrandsScreen() {
   const router = useRouter();
   const { hotels } = useStayOdds();
   const { isDark } = useThemeColors();
@@ -153,6 +156,7 @@ export default function BrandsScreen() {
         }}
       />
       <ScrollView keyboardDismissMode="on-drag" contentContainerStyle={{ paddingHorizontal: horizontalPadding, paddingTop: 10, paddingBottom: 40, gap: 14 }}>
+        <FullPageBar page="brands" noWatch />
         <View style={styles.hero}>
           <Text style={styles.eyebrow}>STAYODDS BRANDS DIRECTORY</Text>
           <Text style={styles.heroTitle}>{t('Luxury hotel brands compared')}</Text>
@@ -374,3 +378,5 @@ const styles = StyleSheet.create({
   brandName: { fontSize: 14.5, fontWeight: '800' },
   brandMeta: { fontSize: 12, fontWeight: '600' },
 });
+
+export default withSimple('brands', BrandsScreen, SimpleBrands, undefined, true);

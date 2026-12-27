@@ -15,7 +15,14 @@ fs.mkdirSync(path.join(out, 'airports'), { recursive: true });
 const plain = (f) => stripTypeScriptTypes(fs.readFileSync(f, 'utf8')).replace(/^import .*$/gm, '').replace(/^export /gm, '');
 fs.writeFileSync(
   path.join(out, 'core.js'),
-  `/* Made by stayscore-app/scripts/make-web-flight.mjs from the app's own route code. Do not edit by hand. */\n(function(){\n${plain('lib/flightPath.ts')}\n${plain('lib/flightLengths.ts')}\nwindow.SOFlight={flightRoute,alongRoute,distKm,routeWindow,smoothFlightPath,flightLine};\n})();\n`,
+  `/* Made by stayscore-app/scripts/make-web-flight.mjs from the app's own route code. Do not edit by hand. */\n(function(){\n${plain('lib/flightPath.ts')}\n${plain('lib/flightLengths.ts')}\nwindow.SOFlight={flightRoute,alongRoute,distKm,routeWindow,smoothFlightPath,flightLine,flownParts};\n})();\n`,
+);
+const planes = fs.readFileSync('lib/aircraft.ts', 'utf8');
+const aircraft = stripTypeScriptTypes(planes.slice(planes.indexOf('const CODES'), planes.indexOf('export function aircraftMaker'))).replace(/^export /gm, '');
+// what the plane is over, only loaded while a plane is really heard
+fs.writeFileSync(
+  path.join(out, 'over.js'),
+  `/* Made by stayscore-app/scripts/make-web-flight.mjs from the app's own code. Country outlines: Natural Earth (public domain). Do not edit by hand. */\n(function(){\n${plain('lib/countryShapes.ts')}\n${plain('lib/countryAt.ts')}\n${plain('lib/planeOver.ts')}\n${aircraft}\nwindow.SOOver={aircraftName,placeName,planeOver,countriesUnder,windOnNose,compassWords};\n})();\n`
 );
 fs.copyFileSync('assets/flights/dot-map.png', path.join(out, 'dot-map.png'));
 

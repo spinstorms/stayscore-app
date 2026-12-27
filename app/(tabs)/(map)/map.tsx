@@ -15,6 +15,9 @@ import { AroundHotelPanel, AroundHotelPill, mapPlacesFor, useAroundStay } from '
 import { GlassSurface } from '../../../components/GlassSurface';
 import { lazyTab } from '../../../components/LazyTab';
 import { DotMap } from '../../../components/map/DotMap';
+import { SimpleMap } from '../../../components/SimplePagesMore';
+import { withSimple } from '../../../components/SimplePages';
+import { setSimplePages } from '../../../lib/simpleHome';
 import { NativeHotelMap, nativeMapAvailable } from '../../../components/map/NativeHotelMap';
 import type { MapBounds, MapCameraState, MapPlace, MapStyleMode, NativeHotelMapHandle } from '../../../components/map/types';
 import { mx, my } from '../../../components/map/types';
@@ -765,6 +768,12 @@ export function WorldMapScreen() {
     }
   }, [handleSelectById, hotels, setViewportId, suppressAreaPrompt]);
 
+  const [mountedAt] = useState(() => Date.now());
+  const mountedAtRef = useRef(mountedAt);
+  const selectLatestRef = useRef(handleSelectById);
+  React.useEffect(() => {
+    selectLatestRef.current = handleSelectById;
+  });
   // Opened from a hotel page ("Show on map"): fly straight to that hotel
   React.useEffect(() => {
     const id = params.hotel ? String(params.hotel) : '';
@@ -779,8 +788,15 @@ export function WorldMapScreen() {
     setAreaBounds(null);
     setShowSearchArea(false);
     setViewportId('world');
-    const t1 = setTimeout(() => handleSelectById(id, true, true), 450);
-    return () => clearTimeout(t1);
+    const t1 = setTimeout(() => selectLatestRef.current(id, true, true), 450);
+    // the map was only just built for this link (the simple map was here before it): Apple Maps drops a camera sent in
+    // its first second, so it stayed on the last place. Aim once more when it has settled.
+    const fresh = Date.now() - mountedAtRef.current < 1500;
+    const t2 = fresh ? setTimeout(() => selectLatestRef.current(id, true, true), 1700) : undefined;
+    return () => {
+      clearTimeout(t1);
+      if (t2) clearTimeout(t2);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params.hotel, params.t]);
   // Opened from a Listings search ("Map of Singapore"): fly to the area the search covers (Oliver, 6 Dec 2026)
@@ -1672,6 +1688,10 @@ export function WorldMapScreen() {
           }, { icon: 'close', a11y: t('Hide prices') })}
         </>
       )}
+      {priceChip(t('Simple view'), () => {
+        lightImpact();
+        setSimplePages(['map'], true);
+      }, { icon: 'chevron-back' })}
       {dp.busy ? <Text style={{ width: '100%', textAlign: 'center', color: '#FFFFFF', fontSize: 12.5, fontWeight: '700', textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 4 }}>{t('Live prices are busy right now. Try again later.')}</Text> : null}
       <DateRangePicker
         visible={pricePickerOpen}
@@ -3064,4 +3084,8 @@ function WorldMapWithShortcuts() {
   );
 }
 
-export default lazyTab(WorldMapWithShortcuts);
+// a link that names a hotel, a place, a trip or a list wants the full map
+export default lazyTab(withSimple('map', WorldMapWithShortcuts, SimpleMap, (p) => {
+  const x = [p.scope, p.awards, p.trip, p.hotel, p.near, p.bounds, p.area, p.pick, p.around].filter(Boolean).join('|');
+  return x ? `${x}|${p.t ?? ''}` : '';
+}));

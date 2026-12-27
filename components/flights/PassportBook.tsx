@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, Image as RNImage, PanResponder, Platform, Pressable, ScrollView, Text as RawText, useWindowDimensions, View } from 'react-native';
+import { Animated, Easing, Image as RNImage, PanResponder, Platform, Pressable, ScrollView, StatusBar as RNStatusBar, Text as RawText, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from '../../lib/safeArea';
 import ViewShot from 'react-native-view-shot';
 import { airportByCode, airportCountry, airportTimeZone, zoneOffsetMinutes } from '../../lib/airports';
@@ -413,13 +413,21 @@ function BookModal({ flights, stays, visits, home, first, next, onClose, onOpen 
 
   // the book alone, as big as the screen (Oliver, 27 Dec 2026): a tap on the paper or the button, and back again
   const [full, setFull] = useState(false);
-  const areaW = win.width - insets.left - insets.right - (full ? 12 : 28);
-  const areaH = full ? win.height - Math.max(insets.top, 8) - Math.max(insets.bottom, 8) : win.height - Math.max(insets.top, 12) - Math.max(insets.bottom, 12) - (both ? 108 : 60) - (years.length > 1 ? 104 : 60);
+  // on an open Duo, a tablet or an open foldable the pages run to every edge, under the clock too, so it is a real open
+  // book (Oliver, 27 Dec 2026: "full screen even over the iOS rails"; the screen's round corner was cutting the page's)
+  const edge = full && win.width >= 700;
+  useEffect(() => {
+    if (!edge) return undefined;
+    RNStatusBar.setHidden(true, 'fade');
+    return () => RNStatusBar.setHidden(false, 'fade');
+  }, [edge]);
+  const areaW = edge ? win.width : win.width - insets.left - insets.right - (full ? 12 : 28);
+  const areaH = edge ? win.height : full ? win.height - Math.max(insets.top, 8) - Math.max(insets.bottom, 8) : win.height - Math.max(insets.top, 12) - Math.max(insets.bottom, 12) - (both ? 108 : 60) - (years.length > 1 ? 104 : 60);
   // full screen on an upright iPad: one tall page fills it, two side by side left empty bands above and below
   const spread = areaW >= 700 && (!full || areaW > areaH);
   const H0 = Math.max(260, areaH);
-  const W = Math.floor(Math.min(spread ? areaW / 2 : areaW, H0 * (spread ? 0.8 : 0.86), full ? 1000 : 560));
-  const H = Math.floor(Math.min(H0, W * (full ? (spread ? 1.72 : 2.1) : spread ? 1.72 : 1.62)));
+  const W = edge ? Math.ceil(spread ? areaW / 2 : areaW) : Math.floor(Math.min(spread ? areaW / 2 : areaW, H0 * (spread ? 0.8 : 0.86), full ? 1000 : 560));
+  const H = edge ? Math.ceil(areaH) : Math.floor(Math.min(H0, W * (full ? (spread ? 1.72 : 2.1) : spread ? 1.72 : 1.62)));
   const u = Math.min(W / 350, H / 520);
   // it grows out of the size it had
   const [grow] = useState(() => new Animated.Value(1));
@@ -513,7 +521,7 @@ function BookModal({ flights, stays, visits, home, first, next, onClose, onOpen 
   const leaf = (i: number) => {
     const front = pages[spread ? i * 2 : i];
     const back = spread ? pages[i * 2 + 1] : undefined;
-    const r = 13 * u;
+    const r = edge ? 0 : 13 * u;
     return (
       <React.Fragment key={i}>
         {front ? (
@@ -546,7 +554,7 @@ function BookModal({ flights, stays, visits, home, first, next, onClose, onOpen 
   const title = !showing || showing.kind === 'cover' || showing.kind === 'back' ? t('My passport') : showing.kind === 'country' ? t(countryName(showing.c.iso)) : showing.kind === 'world' ? t('The world') : showing.kind === 'records' ? t('Your records') : t('Your next stamp');
   return (
     <Modal visible animationType="fade" presentationStyle="fullScreen" bar="light" supportedOrientations={['portrait', 'landscape']} onRequestClose={back}>
-      <View style={{ flex: 1, backgroundColor: '#0A1024', experimental_backgroundImage: 'radial-gradient(circle at 50% 42%, #2A3C78 0%, #101A3C 48%, #070B1A 100%)', paddingTop: Math.max(insets.top, full ? 8 : 12), paddingBottom: Math.max(insets.bottom, full ? 8 : 12), paddingLeft: insets.left, paddingRight: insets.right } as never}>
+      <View style={{ flex: 1, backgroundColor: '#0A1024', experimental_backgroundImage: 'radial-gradient(circle at 50% 42%, #2A3C78 0%, #101A3C 48%, #070B1A 100%)', ...(edge ? null : { paddingTop: Math.max(insets.top, full ? 8 : 12), paddingBottom: Math.max(insets.bottom, full ? 8 : 12), paddingLeft: insets.left, paddingRight: insets.right }) } as never}>
         {full ? null : <View style={{ height: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingHorizontal: 14 }}>
           <Round icon="close" label={t('Close')} onPress={onClose} />
           <View style={{ width: 44 }} />
@@ -576,7 +584,7 @@ function BookModal({ flights, stays, visits, home, first, next, onClose, onOpen 
             {years.map((y) => chip(String(y), String(y), y === year, () => setYear(y)))}
           </ScrollView>
         ) : null}
-        {full ? <View style={{ position: 'absolute', top: Math.max(insets.top, 8) + 10, right: insets.right + 14 }}><Round icon="contract" label={t('Leave full screen')} onPress={swap} solid /></View> : null}
+        {full ? <View style={{ position: 'absolute', top: edge ? 24 : Math.max(insets.top, 8) + 10, right: edge ? 24 : insets.right + 14 }}><Round icon="contract" label={t('Leave full screen')} onPress={swap} solid /></View> : null}
       </View>
     </Modal>
   );

@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import React, { useEffect } from 'react';
+import React, { createContext, useContext, useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
@@ -11,6 +11,9 @@ import { Text } from '../lib/TText';
 import { PressableBounce } from './Motion';
 
 const ORANGE = '#E8501A';
+
+/** a full page opened for one thing only (a flight, a date): its Simple view button closes that one */
+export const SimpleAgain = createContext<(() => void) | null>(null);
 
 /** The red YouTube button, on top of every page (Oliver, 27 Dec 2026). */
 export function WatchPill() {
@@ -36,6 +39,7 @@ export function WatchPill() {
 export function FullPageBar({ page, style, noWatch }: { page: SimplePageKey; /** Watch is in the page's own header */ noWatch?: boolean; style?: React.ComponentProps<typeof View>['style'] }) {
   const { colors, isDark } = useThemeColors();
   const line = isDark ? '#FF8B5E' : ORANGE;
+  const again = useContext(SimpleAgain);
   return (
     <View style={[{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }, style]}>
       <PressableBounce
@@ -43,6 +47,7 @@ export function FullPageBar({ page, style, noWatch }: { page: SimplePageKey; /**
         style={[st.back, { borderColor: line }]}
         onPress={() => {
           lightImpact();
+          again?.();
           setSimplePages([page], true);
         }}
         hitSlop={6}
@@ -57,7 +62,7 @@ export function FullPageBar({ page, style, noWatch }: { page: SimplePageKey; /**
 }
 
 /** "Get the full experience", with a small reminder over it now and again. */
-export function FullButton({ page, label }: { page: SimplePageKey; label?: string }) {
+export function FullButton({ page, label, solid }: { page: SimplePageKey; label?: string; /** over a map: with a ground of its own */ solid?: boolean }) {
   const { colors, isDark } = useThemeColors();
   const line = isDark ? '#FF8B5E' : ORANGE;
   const remind = useMoreInside();
@@ -78,7 +83,7 @@ export function FullButton({ page, label }: { page: SimplePageKey; label?: strin
           </PressableBounce>
         </View>
       ) : null}
-      <PressableBounce scaleTo={0.95} style={[st.full, { borderColor: line }]} onPress={open} accessibilityRole="button" accessibilityLabel={label ?? t('Get the full experience')}>
+      <PressableBounce scaleTo={0.95} style={[st.full, { borderColor: line }, solid ? { backgroundColor: isDark ? '#1F1B18' : '#FFFDFA' } : null]} onPress={open} accessibilityRole="button" accessibilityLabel={label ?? t('Get the full experience')}>
         <Ionicons name="sparkles" size={17} color={line} />
         <Text style={{ fontSize: 16, fontWeight: '800', color: colors.inkPrimary }} maxFontSizeMultiplier={1.3}>{label ?? t('Get the full experience')}</Text>
       </PressableBounce>
