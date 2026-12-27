@@ -1,5 +1,9 @@
 StayOdds needs no account or sign-in. Everything works straight away.
 
+New in 1.7.11
+- In the air, the live flight cards (Lock Screen, Dynamic Island, widgets, Apple Watch) add one line with where the plane is, its height, its speed and the distance left. To see it without a flight: Settings, All settings, Demo and try-outs, then play the demo flight.
+- The Add to Apple Wallet button is now Apple's own PKAddPassButton.
+
 New in 1.7.10
 - Simple pages: Home, Trips, Explore, Compare and Insights open in a simple view. "Get the full experience" at the bottom of each page shows the full page, and Settings has a switch for all of them.
 - About 1,000 hotel photos are included in the app, so they show with no internet.
