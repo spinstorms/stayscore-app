@@ -251,6 +251,12 @@ SIMPLE HOME (26 Dec 2026, Oliver's brother and a friend found the app too compli
 
 # START HERE — handover to Claude Code (3 Dec 2026, 18:40 UK)
 
+- 27 Dec 2026, 03:30: iPhone 1.7.10 (100) is with Apple, waiting for review (ignore 1.7.9 on TestFlight). Google: 1.7.10 on internal testing, 1.6.9 still in review.
+  Over the air on 1.7.10: a simple version of every page but the hotel page (`components/SimplePagesMore.tsx`), Back on the open Duo's Flights,
+  edit a flight (`EditFlightSheet`), passport edge to edge, and live plane data from adsb.lol (`components/flights/PlaneFacts.tsx`, `lib/planeOver.ts`,
+  server `_shared/air.ts`). The website's /flight/ page shows the same (`assets/flight/over.js` is written by `scripts/make-web-flight.mjs`).
+  The flown line is solid where a receiver heard the plane, paler over gaps of 400 km or more, white for the likely way ahead.
+
 - 25 Dec 2026 21:30 (Claude Code, Mac): iPHONE 1.7.3 (92) IS UPLOADED to TestFlight, not sent for review. Tried on the Duo simulator in a release build: all three flight icons change, sunset seen on the Home Screen, Window seat widget seen with the cloud and the moon. The Watch complication compiles but was not seen on a watch face. A simulator build unpacks to several .app folders: install Products/Release-iphonesimulator/StayOdds.app, not StayOddsClip.app.
 - 25 Dec 2026 21:10 (Claude Code, Mac): iPHONE 1.7.3 BUILD (Oliver asked for it, TestFlight only): N238 flight icons + N239 Window seat widget draws a cloud (out of the sun) or a moon (dark all the way) on iPhone, Watch, Android and Wear. Oliver confirmed the store icon stays the key. No Android 1.7.3 yet: the same code is ready for the next Android build.
 - 25 Dec 2026 21:00 (Claude Code, Mac): N238 THREE FLIGHT ICONS for the next build (Oliver: "they are all fine, just add them, the default should be the sunset one"): sunsetflight (first), nightflight, dayflight, drawn by scripts/make-app-icons.py, free, in the Settings picker under the first four. They need a native build and the picker only offers them from 1.7.3 (`from` in lib/appIcon.ts), so the next build must be 1.7.3 or later. The store icon stays the key. AFTER THE BUILD: change to each one on an iPhone and an Android phone and look at the Home Screen.

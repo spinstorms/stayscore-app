@@ -20,8 +20,10 @@ type Pal = { INK: string; SUB: string; LINE: string; TILE: string };
 export default function PlaneFacts({ pos, p, width, now }: { pos: PlaneNow; p: Pal; width: number; now: number }) {
   const mi = usesMiles();
   const n = (v: number, step: number) => (Math.round(v / step) * step).toLocaleString('en-GB');
-  const high = (m: number) => (mi ? `${n(m * 3.28084, 100)} ft` : `${n(m, 100)} m`);
-  const fast = (k: number) => (mi ? `${n(k / 1.609344, 1)} mph` : `${n(k, 1)} km/h`);
+  // a figure and its unit stay together, minus first, in Arabic and Farsi
+  const ltr = (x: string) => `\u2066${x}\u2069`;
+  const high = (m: number) => ltr(mi ? `${n(m * 3.28084, 100)} ft` : `${n(m, 100)} m`);
+  const fast = (k: number) => ltr(mi ? `${n(k / 1.609344, 1)} mph` : `${n(k, 1)} km/h`);
   const said = pos.said ?? {};
   const up = said.climbM ?? 0;
   const moving = Math.abs(up) >= 90;
@@ -33,7 +35,7 @@ export default function PlaneFacts({ pos, p, width, now }: { pos: PlaneNow; p: P
     pos.altM ? { icon: 'cloud-outline', k: t('Height'), v: high(pos.altM), s: moving ? t(up > 0 ? 'Climbing {n} a minute' : 'Coming down {n} a minute', { n: rate }) + (aim ? `, ${t('to {h}', { h: aim })}` : '') : t('Flying level') } : null,
     pos.kmh ? { icon: 'speedometer-outline', k: t('Speed'), v: fast(pos.kmh), s: said.airKmh ? t('{s} through the air', { s: fast(said.airKmh) }) : null } : null,
     wind ? { icon: 'flag-outline', k: t('Wind'), v: fast(said.windKmh as number), s: Math.abs(wind) < 15 ? t('From the side') : t(wind > 0 ? 'Slowing it down by {s}' : 'Pushing it along by {s}', { s: fast(Math.abs(wind)) }) } : null,
-    said.outC != null ? { icon: 'thermometer-outline', k: t('Air outside'), v: showTemp(said.outC), s: usesFahrenheit() ? `${said.outC}°C` : `${Math.round((said.outC * 9) / 5 + 32)}°F` } : null,
+    said.outC != null ? { icon: 'thermometer-outline', k: t('Air outside'), v: ltr(showTemp(said.outC)), s: ltr(usesFahrenheit() ? `${said.outC}°C` : `${Math.round((said.outC * 9) / 5 + 32)}°F`) } : null,
     said.track != null ? { icon: 'compass-outline', k: t('Flying towards'), v: t(compassWords(said.track)), s: `${said.track}°` } : null,
     said.reg ? { icon: 'airplane-outline', k: t('This plane'), v: said.reg, s: [type, said.built ? t('built {y}', { y: said.built }) : null].filter(Boolean).join(', ') } : null,
   ] as ({ icon: string; k: string; v: string; s: string | null } | null)[]).filter((x) => !!x);
@@ -102,6 +104,6 @@ export default function PlaneFacts({ pos, p, width, now }: { pos: PlaneNow; p: P
     </View>
   );
   function span(m: number) {
-    return t('{t} ago', { t: `${m >= 60 ? `${Math.floor(m / 60)}h ` : ''}${m % 60}m` });
+    return t('{t} ago', { t: ltr(`${m >= 60 ? `${Math.floor(m / 60)}h ` : ''}${m % 60}m`) });
   }
 }

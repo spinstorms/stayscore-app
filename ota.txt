@@ -927,3 +927,4 @@ Hotel pages: the look at the entrance (Look Around, Street View) is now the firs
 2026-12-27T03:17:21Z Back button on Flights on the open Duo, live plane data (over which country, height, speeds, wind, air outside, the plane itself), a white plane on the real line, change a flight after adding it, passport fills the whole screen, simple pages for Flights, Watch, Deals, Holidays, Brands, Awards, Road trip and What StayOdds can do (Oliver)
 2026-12-27T03:19:48Z Changing a flight: the boxes stay above the keyboard (Oliver)
 2026-12-27T03:24:37Z Live plane data in one tight panel, less scrolling (Oliver)
+2026-12-27T03:26:00Z Live plane data: figures read the right way round in Arabic and Farsi (Oliver)
