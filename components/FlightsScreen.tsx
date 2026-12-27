@@ -1599,7 +1599,7 @@ function AddFamilySheet({ visible, shared, onClose, onAdded }: { visible: boolea
 function EditFlightSheet({ f, onClose, onSaved }: { f: FlightItem; onClose: () => void; onSaved: (key: string) => void }) {
   const { s, p } = useFS();
   const insets = useSafeAreaInsets();
-  const { height: winH } = useWindowDimensions();
+  const { height: winH, width: winW } = useWindowDimensions();
   const [flight, setFlight] = useState(f.leg.carrier || '');
   const [date, setDate] = useState(f.leg.date || '');
   const [who, setWho] = useState(f.who || '');
@@ -1611,7 +1611,7 @@ function EditFlightSheet({ f, onClose, onSaved }: { f: FlightItem; onClose: () =
   const [err, setErr] = useState<string | null>(null);
   const [keys, setKeys] = useState(0);
   useEffect(() => {
-    const a = Keyboard.addListener('keyboardDidShow', (e) => setKeys(e.endCoordinates.height));
+    const a = Keyboard.addListener('keyboardDidShow', (e) => { setKeys(e.endCoordinates.height); setCal(false); /* room for the box being typed in */ });
     const b = Keyboard.addListener('keyboardDidHide', () => setKeys(0));
     return () => { a.remove(); b.remove(); };
   }, []);
@@ -1688,14 +1688,19 @@ function EditFlightSheet({ f, onClose, onSaved }: { f: FlightItem; onClose: () =
                 </View>
               </View>
             ) : null}
-            <Text style={s.famLabel}>{t('Flight number')}</Text>
-            <TextInput value={flight} onChangeText={setFlight} placeholder="BA 117" placeholderTextColor={p.SUB} autoCapitalize="characters" autoCorrect={false} returnKeyType="done" style={input} />
-            {f.familyId ? (
-              <>
-                <Text style={s.famLabel}>{t('Who')}</Text>
-                <TextInput value={who} onChangeText={setWho} placeholder="Mum, Sam, the in-laws" placeholderTextColor={p.SUB} autoCapitalize="words" returnKeyType="done" style={input} />
-              </>
-            ) : null}
+            {/* side by side where there is room, so both stay above the keyboard */}
+            <View style={winW >= 600 ? { flexDirection: 'row', gap: 10 } : undefined}>
+              <View style={winW >= 600 ? { flex: 1 } : undefined}>
+                <Text style={s.famLabel}>{t('Flight number')}</Text>
+                <TextInput value={flight} onChangeText={setFlight} placeholder="BA 117" placeholderTextColor={p.SUB} autoCapitalize="characters" autoCorrect={false} returnKeyType="done" style={input} />
+              </View>
+              {f.familyId ? (
+                <View style={winW >= 600 ? { flex: 1 } : undefined}>
+                  <Text style={s.famLabel}>{t('Who')}</Text>
+                  <TextInput value={who} onChangeText={setWho} placeholder="Mum, Sam, the in-laws" placeholderTextColor={p.SUB} autoCapitalize="words" returnKeyType="done" style={input} />
+                </View>
+              ) : null}
+            </View>
             {err ? <Text style={[s.small, { color: p.dark ? '#FF8A80' : '#DC2626', marginTop: 10 }]}>{err}</Text> : null}
           </ScrollView>
           <Pressable onPress={() => void save()} accessibilityRole="button" disabled={busy} style={({ pressed }) => [s.famGo, { backgroundColor: '#C2410C' }, (pressed || busy) && { opacity: 0.75 }]}>
