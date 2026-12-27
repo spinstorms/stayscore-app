@@ -35,7 +35,7 @@ import { PressableBounce } from './Motion';
 import { Image } from './SafeImage';
 import { GLOBE, NextFlightChoice, useLooseFlight } from './SimpleHome';
 import { BigButton, Choice, GAP, sharpFace, SimplePage } from './SimplePages';
-import { planeHeader, watchHeader, watchOnlyHeader } from './WatchHeader';
+import { noWatchHeader, planeHeader, watchHeader } from './WatchHeader';
 import { FlightIslandCard, useNextFlight } from './WideHome';
 import { YouTubeFrame } from './video/YouTubeFrame';
 import { youtubeId } from './video/youtube';
@@ -67,7 +67,7 @@ export function PushedHead({ noWatch, noPlane }: { noWatch?: boolean; /** Flight
         headerShadowVisible: false,
         headerTintColor: isDark ? '#FFFFFF' : colors.accent,
         contentStyle: { backgroundColor: colors.sand, ...side, ...(IOS ? null : { paddingBottom: insets.bottom }) },
-        ...(noWatch ? planeHeader(isDark) : noPlane ? watchOnlyHeader : watchHeader(isDark)),
+        ...(noPlane ? noWatchHeader : noWatch ? planeHeader(isDark) : watchHeader(isDark)),
       }}
     />
   );

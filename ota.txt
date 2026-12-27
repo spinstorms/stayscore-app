@@ -944,3 +944,4 @@ Hotel pages: the look at the entrance (Look Around, Street View) is now the firs
 2026-12-27T20:48:51Z Flights say Scheduled, not On time, until live data has said so (Oliver)
 2026-12-27T21:21:47Z Sea temperature for every hotel near the coast: Maldives, Koh Samui, Compare and everywhere else weather is shown (Oliver)
 2026-12-27T21:55:54Z calmer full pages with orange tabs on every page, brand cards in Insights, two hotels side by side in Compare, clearer flight map (Oliver)
+2026-12-27T22:09:36Z Flights map is half the screen like Trips, the flight card sits in the middle, the whole route shows on the globe, no Watch button on Flights (Oliver)

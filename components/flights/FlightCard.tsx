@@ -45,6 +45,8 @@ export function FlightHeader({ photo, width, wide, title, sub, carrier, onShare,
 }) {
   // a quarter of the screen at most, so the times still show under it where the card rests low (open Duo)
   const winH = useWindowDimensions().height;
+  // half an open Duo or a small iPhone: Edit is its pencil alone, so the close button is never pushed off the card
+  const tight = width - gapEnd < 372;
   const h = Math.round(Math.max(166, Math.min(wide ? 290 : 250, width * 0.56, winH * 0.245)));
   const round = { height: 40, borderRadius: 20, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 5 } as const;
   return (
@@ -53,13 +55,13 @@ export function FlightHeader({ photo, width, wide, title, sub, carrier, onShare,
         <ExpoImage key={photo.shown.key} source={photo.shown.source} onError={photo.onError} cachePolicy="disk" transition={220} contentFit="cover" contentPosition={photo.shown.plane ? { top: '28%', left: '50%' } : 'center'} accessible={false} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
       ) : null}
       <View pointerEvents="none" style={[{ position: 'absolute', left: 0, right: 0, bottom: 0, top: 0 }, fade('linear-gradient(to bottom, rgba(8,12,24,0.16) 0%, rgba(8,12,24,0) 30%, rgba(8,12,24,0.1) 48%, rgba(8,12,24,0.86) 100%)')]} />
-      <View style={{ position: 'absolute', top: 20, left: 14, right: 14 + gapEnd, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <AirlineBadge carrier={carrier} height={32} />
+      <View style={{ position: 'absolute', top: 20, left: tight ? 12 : 14, right: (tight ? 12 : 14) + gapEnd, flexDirection: 'row', alignItems: 'center', gap: tight ? 6 : 8 }}>
+        <AirlineBadge carrier={carrier} height={tight ? 24 : 32} />
         <View style={{ flex: 1 }} />
         {onEdit ? (
-          <Pressable onPress={() => { lightImpact(); onEdit(); }} hitSlop={6} accessibilityRole="button" accessibilityLabel={t('Change this flight')} style={({ pressed }) => [round, { paddingHorizontal: 13, opacity: pressed ? 0.75 : 1 }]}>
-            <Ionicons name="pencil" size={14} color="#1B1A17" />
-            <Text style={{ fontSize: 15, fontWeight: '800', color: '#1B1A17' }} maxFontSizeMultiplier={1.2}>{t('Edit')}</Text>
+          <Pressable onPress={() => { lightImpact(); onEdit(); }} hitSlop={6} accessibilityRole="button" accessibilityLabel={t('Change this flight')} style={({ pressed }) => [round, tight ? { width: 40 } : { paddingHorizontal: 13 }, { opacity: pressed ? 0.75 : 1 }]}>
+            <Ionicons name="pencil" size={tight ? 17 : 14} color="#1B1A17" />
+            {tight ? null : <Text style={{ fontSize: 15, fontWeight: '800', color: '#1B1A17' }} maxFontSizeMultiplier={1.2}>{t('Edit')}</Text>}
           </Pressable>
         ) : null}
         {onShare}

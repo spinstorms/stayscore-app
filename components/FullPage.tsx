@@ -19,7 +19,7 @@ import { useThemeColors } from '../lib/theme';
 import { Text } from '../lib/TText';
 import { PressableBounce } from './Motion';
 import { FlightsRound, SimpleAgain } from './SimplePageBar';
-import { WatchRound, watchIconHeader } from './WatchHeader';
+import { noWatchHeader, WatchRound, watchIconHeader } from './WatchHeader';
 
 const IOS = Platform.OS === 'ios';
 export const TAB_ORANGE = '#E8501A';
@@ -105,7 +105,7 @@ export function PageTabs<K extends string>({ tabs, value, onChange, edge = 16, s
  * The top of a full page: title, Quick view and the tabs. Put it first inside the page's own scroll, or above it to keep
  * the tabs in view. Android phones have the title, Quick view, the plane and Watch in the header itself, so no height is lost.
  */
-export function FullTop<K extends string>({ page, title, tabs, value, onChange, edge = 16, right, style, tab, noPlane, noQuick, header = true, bg }: {
+export function FullTop<K extends string>({ page, title, tabs, value, onChange, edge = 16, right, style, tab, noPlane, noWatch, noQuick, header = true, bg }: {
   /** the page's own colour behind the header, when it is not the usual cream */
   bg?: string;
   page: SimplePageKey;
@@ -120,6 +120,7 @@ export function FullTop<K extends string>({ page, title, tabs, value, onChange, 
   /** one of the app's own tabs: on an open Android foldable or a tablet it has no header, so the title and buttons are drawn here */
   tab?: boolean;
   noPlane?: boolean;
+  noWatch?: boolean;
   noQuick?: boolean;
   /** false: the page sets its header itself */
   header?: boolean;
@@ -136,8 +137,8 @@ export function FullTop<K extends string>({ page, title, tabs, value, onChange, 
         <Stack.Screen
           options={
             IOS
-              ? { title: '', headerTitle: '', headerStyle: { backgroundColor: bg ?? colors.sand }, ...watchIconHeader(isDark, noPlane) }
-              : { title: t(title), headerTitle: t(title), headerStyle: { backgroundColor: bg ?? colors.sand }, headerTitleStyle: { fontSize: 26, fontWeight: '800', color: colors.inkPrimary }, headerRight: () => <View style={{ marginRight: 4, flexDirection: 'row', alignItems: 'center', gap: 10 }}>{noQuick ? null : <QuickLink page={page} again={again} />}{noPlane && !tab ? null : <FlightsRound tab={tab} page={page} />}<WatchRound size={38} /></View> }
+              ? { title: '', headerTitle: '', headerStyle: { backgroundColor: bg ?? colors.sand }, ...(noWatch ? noWatchHeader : watchIconHeader(isDark, noPlane)) }
+              : { title: t(title), headerTitle: t(title), headerStyle: { backgroundColor: bg ?? colors.sand }, headerTitleStyle: { fontSize: 26, fontWeight: '800', color: colors.inkPrimary }, headerRight: () => <View style={{ marginRight: 4, flexDirection: 'row', alignItems: 'center', gap: 10 }}>{noQuick ? null : <QuickLink page={page} again={again} />}{noPlane && !tab ? null : <FlightsRound tab={tab} page={page} />}{noWatch ? null : <WatchRound size={38} />}</View> }
           }
         />
       ) : null}
@@ -148,7 +149,7 @@ export function FullTop<K extends string>({ page, title, tabs, value, onChange, 
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: IOS ? 12 : 8 }}>
             {right}
             {noQuick ? null : <QuickLink page={page} />}
-            {IOS ? null : <><FlightsRound tab={tab} page={page} /><WatchRound size={38} /></>}
+            {IOS ? null : <><FlightsRound tab={tab} page={page} />{noWatch ? null : <WatchRound size={38} />}</>}
           </View>
         </View>
       ) : right}

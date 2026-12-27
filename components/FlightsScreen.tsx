@@ -2664,12 +2664,19 @@ export default function FlightsScreen({ openAdd, openHotels, openCarrier, openDa
   const pageTop = IOS ? top + (sideCol ? /* the Duo's thin header strip */ 28 : 52) : WEB ? 12 : 10;
   const pageFoot = Math.max(16, insets.bottom);
   // open screens: the map stands beside the list as a rounded window, and a flight's card slides up over its lower half
-  const mapBoxH = Math.max(200, pageH - pageTop - pageFoot);
+  // like the trip planner's: half the screen, right to its edges. On an iPad it starts under the clock's own strip
+  // (Oliver, 28 Dec 2026: "make the maps half size, as in half the screen")
+  const mapTop = WEB ? pageTop : IOS && !sideCol ? top : 0;
+  const mapBoxH = Math.max(200, pageH - mapTop - (WEB ? pageFoot : 0));
   const cardRest = Math.round(mapBoxH * 0.47);
   // narrow: the card lies over a full-screen map, from this far down when it is dragged right up
   const listTop = wide ? pageTop : Math.round(winH * 0.4);
   // where the cards rest: open screens push the flight card down to cardRest; narrow ones can go low, about two thirds down
-  const wideRest = wide ? cardRest : 0;
+  // dragged right up it stops below the bar's buttons (iPad) or just inside the map
+  const cardLift = IOS && !sideCol ? pageTop - mapTop + 10 : 12;
+  const wideRest = wide ? cardRest - cardLift : 0;
+  // in the middle of its half while it rests (Oliver, 27 Dec 2026); pulled up, it slides clear of the open Duo's back button
+  const cardShift = wideRest > 0 && rail.right > 0 ? wideY.interpolate({ inputRange: [0, wideRest], outputRange: [0, rail.right / 2], extrapolate: 'clamp' }) : 0;
   // folded, the box rests high enough to show your next flight whole (Oliver 26 Dec 2026)
   const lowRest = wide ? 0 : Math.max(0, Math.round(winH * 0.5 - listTop));
   // a folded phone's outer screen is short: the box opens low there, so the globe has the room; drag it up for the rest
@@ -2702,7 +2709,8 @@ export default function FlightsScreen({ openAdd, openHotels, openCarrier, openDa
   // and bottom toolbar, which stayed put while the sheet moved (Oliver 20 Dec, from Flighty)
   const duoRail = IOS && !WEB && !!sideCol && !wide;
   const pad = 16;
-  const leftW = wide ? Math.round(Math.min(500, Math.max(360, avail * 0.42))) : avail - pad * 2;
+  const mapX = Math.min(Math.round(winW / 2), rail.left + 560 + pad * 2);
+  const leftW = wide ? mapX - rail.left - pad * 2 : avail - pad * 2;
   const rightW = wide ? avail - leftW - pad * 3 : avail - pad * 2;
 
   const mine = flights ?? [];
@@ -2738,7 +2746,7 @@ export default function FlightsScreen({ openAdd, openHotels, openCarrier, openDa
     setAllRoutes(!up);
     setTab(k);
   };
-  const pageHead = <FullTop page="flights" title="My Flights" tabs={FLIGHT_TABS} value={tab} onChange={chooseTab} edge={pad} noPlane bg={IOS ? 'transparent' : undefined /* the bar floats over a flight's own map */} />;
+  const pageHead = <FullTop page="flights" title="My Flights" tabs={FLIGHT_TABS} value={tab} onChange={chooseTab} edge={pad} noPlane noWatch bg={IOS ? 'transparent' : undefined /* the bar floats over a flight's own map */} />;
 
   const empty =
     tab === 'family' ? (
@@ -2990,18 +2998,24 @@ export default function FlightsScreen({ openAdd, openHotels, openCarrier, openDa
     // Apple sizes the globe by the map's height, so in a tall window it lost both sides: there the map is only as tall as lets
     // the whole globe fit, in the middle, with the stars above and below it (Oliver's upright iPad)
     const whole = !IOS || (everyRoute ? globeNear : span > 0 && span < 40);
-    const mapH = whole ? h : Math.min(h, Math.round(w * 1.55));
-    const off = Math.round((h - mapH) / 2);
+    // (a little smaller while a flight's card is up, so both ends of the route stay in sight above it)
+    const up = wide && cardUp && !whole;
+    // (the open Duo's half is squarer: there the map ends where the card begins, so the globe and Apple's mark both show)
+    const low = up && h < w * 1.6;
+    const lift = low ? Math.round(h * 0.09) : 0;
+    const mapH = whole ? h : low ? cardRest + lift : Math.round(Math.min(h, w * 1.55) * (up ? 0.8 : 1));
+    // with the flight's card up, the globe moves to the top, clear of it
+    const off = wide && cardUp ? -lift : Math.round((h - mapH) / 2);
     // Google's map works out where to look from the whole screen's width, so there it runs on behind the list as it always did
     const behind = !IOS && wide && everyRoute;
     return (
       <>
-        {off > 0 ? <StarField w={w} h={h} /> : null}
+        {mapH < h || off < 0 ? <StarField w={w} h={h} /> : null}
         <View style={{ position: 'absolute', left: behind ? -x : 0, top: off, width: behind ? winW : w, height: mapH }}>
           {everyRoute ? (
             <PassportGlobe flights={tab === 'passport' ? yearList : tab === 'map' && mapYear ? mine.filter((f) => new Date(f.dep).getFullYear() === mapYear) : mine} dark={p.dark} edge beside={behind ? x : 0} onNear={setGlobeNear} />
           ) : heroA && heroB ? (
-            <FlightCardMap from={heroA} to={heroB} codes={heroCodes} dark={!!p.dark} width={w} height={mapH} progress={heroProgress} plane={heroPlane} color={heroColor} box={{ x: 24, y: Math.max(16, 64 - off), w: w - 48, h: Math.max(140, (cardUp ? cardRest : h - 40) - Math.max(80, off + 32)) }} open={wide ? (IOS ? cardUp : true) : false} />
+            <FlightCardMap from={heroA} to={heroB} codes={heroCodes} dark={!!p.dark} width={w} height={mapH} progress={heroProgress} plane={heroPlane} color={heroColor} box={{ x: wide ? (w > 420 ? 64 : 40) : 24, y: Math.max(16, 64 - off), w: w - (wide ? (w > 420 ? 128 : 80) + rail.right : 48), h: Math.max(low ? 90 : 140, (cardUp ? cardRest : h - 40) - Math.max(low ? 180 : 80, off + 32)) }} open={wide ? (IOS ? cardUp : true) : false} />
           ) : null}
         </View>
       </>
@@ -3055,7 +3069,8 @@ export default function FlightsScreen({ openAdd, openHotels, openCarrier, openDa
 
   // phones: a flight opened over its own full-screen map, dark right up under the clock
   const layer = !WEB && !wide && over && tab !== 'passport' && !!hero;
-  const pageLight = layer || isDark;
+  // an open Duo's clock is over the map too
+  const pageLight = layer || isDark || (wide && IOS && insets.right > 40);
   // the clock, signal and battery: white over the night map and at night, dark on the cream page
   useScreenStatusBar(pageLight ? 'light' : 'dark');
   const canBack = layer && cardOpen && tapped && !duoRail;
@@ -3094,11 +3109,20 @@ export default function FlightsScreen({ openAdd, openHotels, openCarrier, openDa
     const cardBottom = IOS ? 34 : insets.bottom + 16;
     // folded Duo: the sheet offset at which the whole group of buttons no longer fits; below it only the first two stay
     const duoButtons = 2 + (hero.tripId ? 1 : 0) + 1;
+    // iPhone, a long route: the globe is as tall as the space above the resting card, so both ends show (it was sized for the
+    // whole screen, and London to Bangkok ran off both sides). A short route's flat map still fills the screen
+    const globeTop = Math.round(insets.top * 0.7);
+    const globeH = IOS && span >= 40 ? Math.round(winH * 0.5) + 6 - globeTop : winH;
     duoPushRef.current = winH - cardBottom - 18 - (duoButtons * RAIL_ROW + 8) - (listTop + 16) - 25;
     return (
       <>
         {heroA && heroB ? (
-          <FlightCardMap from={heroA} to={heroB} codes={heroCodes} dark={!!p.dark} width={winW} height={winH} progress={heroProgress} plane={heroPlane} color={heroColor} box={{ x: 24, y: top + 12, w: winW - 88, h: Math.max(160, listTop - top - 40) }} open={false} north={14} />
+          <>
+            {globeH < winH ? <StarField w={winW} h={winH} /> : null}
+            <View style={{ position: 'absolute', left: 0, top: globeH < winH ? globeTop : 0, width: winW, height: globeH }}>
+              <FlightCardMap from={heroA} to={heroB} codes={heroCodes} dark={!!p.dark} width={winW} height={globeH} progress={heroProgress} plane={heroPlane} color={heroColor} box={{ x: 24, y: top + 12, w: winW - 88, h: Math.max(160, listTop - top - 40) }} open={false} north={globeH < winH ? 0 : 14} />
+            </View>
+          </>
         ) : <StarField w={winW} h={winH} />}
         <Animated.View
           pointerEvents={cardOpen ? 'auto' : 'none'}
@@ -3145,8 +3169,9 @@ export default function FlightsScreen({ openAdd, openHotels, openCarrier, openDa
     );
   };
 
-  const mapX = rail.left + pad + leftW + pad;
-  const mapW = Math.max(200, winW - mapX - pad - rail.right);
+  const mapW = Math.max(200, winW - mapX - (WEB ? pad + rail.right : 0));
+  // the bar's own buttons float over the map on iPhone and iPad: the map's start under them
+  const pillTop = IOS ? pageTop - mapTop + 10 : 12;
   // little height (a phone on its side): the title and tabs scroll away with the page
   const headStays = pageH >= 560;
   const phoneMap = !wide && tab === 'map';
@@ -3207,16 +3232,16 @@ export default function FlightsScreen({ openAdd, openHotels, openCarrier, openDa
         </View>
 
         {wide && !WEB ? (
-          <View style={{ position: 'absolute', left: mapX, top: pageTop, width: mapW, height: mapBoxH, borderRadius: 28, overflow: 'hidden', backgroundColor: '#000' }}>
+          <View style={{ position: 'absolute', left: mapX, top: mapTop, width: mapW, height: mapBoxH, overflow: 'hidden', backgroundColor: '#000' }}>
             {mapWindow(mapW, mapBoxH, mapX)}
-            {everyRoute ? null : <View pointerEvents="box-none" style={pillRow}>{pills(!cardUp)}</View>}
+            {everyRoute ? null : <View pointerEvents="box-none" style={[pillRow, { top: pillTop, right: 12 + rail.right }]}>{pills(!cardUp)}</View>}
             {over && hero && tab !== 'passport' && !(onList && bigLive && hero.key === big?.key) ? (
               // rests over the map's lower half and drags up from anywhere on it
               <Animated.View
                 pointerEvents={cardOpen ? 'auto' : 'none'}
                 style={[
                   s.panel,
-                  { position: 'absolute', left: 0, right: 0, top: wideY as never, bottom: 0, backgroundColor: p.CARD, opacity: slide, transform: [{ translateY: Animated.add(slide.interpolate({ inputRange: [0, 1], outputRange: [mapBoxH, 0] }), drag) }] },
+                  { position: 'absolute', left: 12, right: 12 + rail.right, top: Animated.add(wideY, cardLift) as never, bottom: 12 + insets.bottom, backgroundColor: p.CARD, opacity: slide, transform: [{ translateY: Animated.add(slide.interpolate({ inputRange: [0, 1], outputRange: [mapBoxH, 0] }), drag) }, { translateX: cardShift }] },
                 ]}
               >
                 <View {...widePan.panHandlers} style={{ position: 'absolute', top: 0, alignSelf: 'center', zIndex: 5, paddingTop: 7, paddingBottom: 5, paddingHorizontal: 40 }}>
@@ -3224,7 +3249,7 @@ export default function FlightsScreen({ openAdd, openHotels, openCarrier, openDa
                 </View>
                 <ScrollView keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets ref={cardScroll} scrollEnabled={wideUp} showsVerticalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e) => (cardAtTop.current = e.nativeEvent.contentOffset.y <= 2)}>
                   <View {...widePan.panHandlers}>
-                    <HeroCard key={hero.key} f={hero} live={liveOf(hero)} onRemoved={flightChanged} width={mapW} now={now} noMap flat onShare={shareFlight} onClose={() => showCard(false)} />
+                    <HeroCard key={hero.key} f={hero} live={liveOf(hero)} onRemoved={flightChanged} width={mapW - 24 - rail.right} now={now} noMap flat onShare={shareFlight} onClose={() => showCard(false)} />
                     <View style={{ height: 16 }} />
                   </View>
                 </ScrollView>
