@@ -1,5 +1,5 @@
 import { isTripShared, noteLocalChange, onSyncedMeta } from '../lib/sync';
-import { isPastTrip, tripStart } from '../lib/pastTrips';
+import { isPastTrip, tripLeaves, tripStart } from '../lib/pastTrips';
 import { countryFilter } from '../lib/countrySearch';
 import { SyncShareModal } from './SyncShareModal';
 import { SmoothShade } from './SmoothShade';
@@ -3293,6 +3293,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
             name={activeTrip.name}
             stops={schedule.map((it) => ({ hotel: it.hotel, nights: it.nights, checkIn: it.checkIn, odds: computeStayOdds(it.hotel).greatStayOdds ?? null }))}
             homeAirport={homeCode()}
+            leaves={tripLeaves(activeMeta)}
             odds={avgOdds}
             total={totalLine}
             flights={allTripLegs(activeMeta).filter((l) => l.mode === 'flight' || l.mode === 'seaplane').length}

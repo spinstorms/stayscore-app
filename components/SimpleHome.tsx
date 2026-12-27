@@ -44,19 +44,21 @@ const DAY = 24 * 3600000;
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /** One big photo with its name, filling the room it is given. */
-export function Choice({ title, sub, photo, tiny, backup, onPress, onError, big, top, badge, badgeColor, logo, dim, clear }: { /** room kept free at the right of the words, for a button on the card */ clear?: number; title: string; sub: string; photo: Photo; /** a very small copy inside the code itself, shown until the photo is there */ tiny?: string; /** the same photo online, if the phone cannot read its own copy */ backup?: Photo; onPress: () => void; onError?: () => void; big?: boolean; /** a small plane and word above the title */ top?: string; badge?: string; badgeColor?: string; /** the hotel's logo, top left */ logo?: React.ReactNode; /** a darker shade under the words, for pale photos in smaller boxes */ dim?: boolean }) {
+export function Choice({ title, sub, photo, tiny, backup, onPress, onError, big, top, badge, badgeColor, logo, dim, clear }: { /** room kept free at the right of the words, for a button on the card */ clear?: number; title: string; sub: string; photo: Photo; /** a very small copy inside the code itself, shown until the photo is there */ tiny?: Photo | string; /** the same photo online, if the phone cannot read its own copy */ backup?: Photo; onPress: () => void; onError?: () => void; big?: boolean; /** a small plane and word above the title */ top?: string; badge?: string; badgeColor?: string; /** the hotel's logo, top left */ logo?: React.ReactNode; /** a darker shade under the words, for pale photos in smaller boxes */ dim?: boolean }) {
   // a photo that fails, or has not come after 2.5 seconds, is asked for again, then taken from the web (Oliver's Pixel,
   // 27 Dec 2026: Flights and Trips stayed plain blue)
   const [turn, setTurn] = useState(0);
   const [there, setThere] = useState(false);
   // three hotels on a phone: too low for two lines of name under the logo, so the name takes one
   const [low, setLow] = useState(false);
+  const soft = tiny != null && typeof tiny !== 'string';
   const again = () => setTurn((n) => (n < 2 ? n + 1 : n));
   useEffect(() => {
-    if (there || turn >= 2) return undefined;
+    // a soft photo is already on the card: the full-size one may take its time on slow internet
+    if (there || soft || turn >= 2) return undefined;
     const timer = setTimeout(again, 2500);
     return () => clearTimeout(timer);
-  }, [there, turn]);
+  }, [there, turn, soft]);
   return (
     <PressableBounce
       scaleTo={0.98}
@@ -72,7 +74,7 @@ export function Choice({ title, sub, photo, tiny, backup, onPress, onError, big,
       <Image
         key={turn}
         source={turn === 2 && backup ? backup : photo}
-        placeholder={tiny ? { uri: tiny } : undefined}
+        placeholder={typeof tiny === 'string' ? { uri: tiny } : tiny}
         placeholderContentFit="cover"
         style={StyleSheet.absoluteFill}
         onLayout={logo ? (e) => setLow(e.nativeEvent.layout.height < 150) : undefined}

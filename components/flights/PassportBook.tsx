@@ -8,6 +8,7 @@ import { resolveHotelPhotoSource } from '../../lib/bundledMedia';
 import { decodeRings, makeCountryAt } from '../../lib/countryAt';
 import { countryPhoto, countryPhotoOnline } from '../../lib/countryPhotos';
 import { COUNTRY_SHAPES } from '../../lib/countryShapes';
+import { calendarDaysUntil } from '../../lib/countdown';
 import { FLAG_IMAGES } from '../../lib/flagImages';
 import { lightImpact, selectionTick } from '../../lib/haptics';
 import { t } from '../../lib/i18n';
@@ -359,7 +360,7 @@ function Country({ x, c, hotels, part }: { x: Ctx; c: BookCountry; hotels: BookC
 
 function NextStamp({ x }: { x: Ctx }) {
   const { u, next } = x;
-  const days = next ? Math.max(0, Math.ceil((next.at - x.now) / 86400000)) : 0;
+  const days = next ? Math.max(0, calendarDaysUntil(next.at) ?? 0) : 0;
   return (
     <Paper>
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 26 * u }}>

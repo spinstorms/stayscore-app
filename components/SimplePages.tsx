@@ -8,7 +8,8 @@ import { NOT_BY_THE_SEA } from '../lib/notByTheSea';
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, FlatList, Keyboard, Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { resolveHotelPhotoSource } from '../lib/bundledMedia';
+import { sharpHotelPhoto } from '../lib/bundledMedia';
+import { sharpPhotoUri } from '../lib/collections';
 import { hotelClimate } from '../lib/climateMath';
 import { useClimateFile } from '../lib/climateYear';
 import { calendarDaysUntil } from '../lib/countdown';
@@ -33,7 +34,7 @@ import { thirdFallback, thirdHotel } from '../lib/thirdHotel';
 import { matchTripInfo, parseTripQuery, sortTripResults } from '../lib/tripQuery';
 import { Text, TextInput } from '../lib/TText';
 import type { Hotel } from '../lib/types';
-import { tripEnd, tripStart } from '../lib/pastTrips';
+import { tripEnd, tripLeaves, tripStart } from '../lib/pastTrips';
 import { usePastTrips } from '../lib/usePastTrips';
 import { BrandPlate } from './BrandPlate';
 import { PressableBounce } from './Motion';
@@ -55,6 +56,12 @@ const mapCard = (sub: string, onPress: () => void) => <Choice key="map" title={t
 const SHOWCASE = 'trip_showcase_asia_maldives';
 const guest = (h: Hotel) => h.verifiedGuest?.licensed?.normalized100 ?? 0;
 const odds = (h: Hotel) => computeStayOdds(h).greatStayOdds ?? -1;
+/** a hotel's photo at full size, over the smaller copy that is there at once (and stays with no internet). The 800 px copy
+ *  alone was blurry across a phone (Oliver 27 Dec 2026, the Koh Samui comparison) */
+const sharpFace = (id: string, thumbnail?: string | null) => {
+  const p = sharpHotelPhoto(id, thumbnail, sharpPhotoUri(id, true));
+  return p.placeholder != null ? { photo: p.source, tiny: p.placeholder, backup: p.placeholder } : { photo: p.source };
+};
 const openHotel = (id: string) => router.push({ pathname: '/hotel/[id]', params: { id } });
 
 /** The simple page or the full one. `asked`: a link that wants something only the full page has, taken once. */
@@ -205,9 +212,11 @@ function usePhotoFor(d?: SiteInsights | null) {
   const byId = useMemo(() => new Map(hotels.map((h) => [h.id, h])), [hotels]);
   return {
     byId,
-    photoFor: (id: string) => {
+    faceFor: (id?: string) => {
+      if (!id) return { photo: undefined };
       const site = d?.photos?.[id];
-      return resolveHotelPhotoSource(id, byId.get(id)?.thumbnail || (site ? (site.startsWith('http') ? site : SITE_URL + site) : undefined));
+      const face = sharpFace(id, byId.get(id)?.thumbnail || (site ? (site.startsWith('http') ? site : SITE_URL + site) : undefined));
+      return { tiny: packed(id), ...face };
     },
   };
 }
@@ -227,7 +236,7 @@ export function SimpleTrips() {
   const { colors, isDark } = useThemeColors();
   const { hotels, tripCollections } = useStayOdds();
   const d = useSite();
-  const { byId, photoFor } = usePhotoFor(d);
+  const { byId, faceFor } = usePhotoFor(d);
   const inches = useTempUnit() === 'F';
   const climate = useClimateFile();
   const { ahead, meta } = useTripMeta(tripCollections);
@@ -236,7 +245,7 @@ export function SimpleTrips() {
   const [first] = useState(() => new Date(Date.now() + 14 * 24 * 3600000).getMonth());
   const [month, setMonth] = useState(first);
   const mine = useMemo(() => {
-    const start = (c: TripCollection) => tripStart(meta[c.id]);
+    const start = (c: TripCollection) => tripLeaves(meta[c.id]);
     return ahead
       .filter((c) => c.id !== SHOWCASE && (c.hotelIds.length || start(c)))
       .sort((a, b) => (start(a) || '9999').localeCompare(start(b) || '9999'));
@@ -250,7 +259,7 @@ export function SimpleTrips() {
       sub={short ? `${showTemp(x.t)} · ${t('in {0}', { 0: monthLong(month) })}` : `${showTemp(x.t)} · ${rain(x.r)}`}
       badge={x.p < 0 ? t('{0}% below usual', { 0: -x.p }) : x.p > 0 ? t('{0}% above usual', { 0: x.p }) : t('Usual price')}
       badgeColor={x.p < 0 ? '#15803D' : x.p > 0 ? '#C2410C' : '#1D1916'}
-      photo={photoFor(x.id)} tiny={packed(x.id)}
+      {...faceFor(x.id)}
       onPress={() => toPlace(x.place)}
     />
   );
@@ -277,7 +286,7 @@ export function SimpleTrips() {
         below={<BigButton icon="add" title={t('I have a trip booked')} onPress={() => { queueTripsCommand('import'); visitFullPage('trips'); }} />}
       >
         {({ room, wide, w }) => {
-          const h = Math.max(wide ? 380 : 390, room);
+          const h = Math.max(wide ? 340 : 335, room);
           if (!places.length) return <View style={{ height: h }} />;
           if (wide && w > h * 1.1) {
             return (
@@ -305,17 +314,17 @@ export function SimpleTrips() {
     visitFullPage('trips');
   };
   const dates = (c: TripCollection) => {
-    const a = tripStart(meta[c.id]);
+    const a = tripLeaves(meta[c.id]);
     const b = tripEnd(c, meta[c.id]);
     return a ? (b && b !== a ? t('{0} to {1}', { 0: dayMonth(a), 1: dayMonth(b) }) : dayMonth(a)) : t('No dates yet');
   };
   const inDays = (c: TripCollection) => {
-    const n = calendarDaysUntil(tripStart(meta[c.id]));
-    return n == null || !tripStart(meta[c.id]) ? undefined : n < 0 ? t('Now') : n === 0 ? t('Today') : n === 1 ? t('Tomorrow') : t('In {0} days', { 0: n });
+    const n = calendarDaysUntil(tripLeaves(meta[c.id]));
+    return n == null ? undefined : n < 0 ? t('Now') : n === 0 ? t('Today') : n === 1 ? t('Tomorrow') : t('In {0} days', { 0: n });
   };
   const photo = (c: TripCollection) => {
     const h = c.hotelIds.map((id) => byId.get(id) ?? byId.get(id.split('#')[0])).find(Boolean);
-    return h ? photoFor(h.id) : undefined;
+    return faceFor(h?.id);
   };
   const stop = next.hotelIds.map((id) => byId.get(id) ?? byId.get(id.split('#')[0])).find(Boolean);
   const start = tripStart(meta[next.id]);
@@ -348,8 +357,8 @@ export function SimpleTrips() {
       }
     >
       {({ room, wide, w }) => {
-        const h = Math.max(wide ? 380 : 400, room);
-        const trip = <Choice big title={next.name} sub={dates(next)} badge={inDays(next)} photo={photo(next)} onPress={() => open(next.id)} />;
+        const h = Math.max(wide ? 340 : 335, room);
+        const trip = <Choice big title={next.name} sub={dates(next)} badge={inDays(next)} {...photo(next)} onPress={() => open(next.id)} />;
         const fact = facts.length ? (
           <View style={{ flexDirection: 'row', gap: GAP }}>
             {facts.map((f) => (
@@ -363,8 +372,8 @@ export function SimpleTrips() {
         const more = row(
           <>
             {others.length
-              ? others.map((c) => <Choice key={c.id} title={c.name} sub={dates(c)} badge={inDays(c)} photo={photo(c)} onPress={() => open(c.id)} />)
-              : later.map((x) => <Choice key={x.place} title={t(x.place)} sub={t('{0} in {1}', { 0: showTemp(x.t), 1: monthLong(m >= 0 ? m : first) })} badge={t('Where next?')} badgeColor="#1D1916" photo={photoFor(x.id)} tiny={packed(x.id)} onPress={() => toPlace(x.place)} />)}
+              ? others.map((c) => <Choice key={c.id} title={c.name} sub={dates(c)} badge={inDays(c)} {...photo(c)} onPress={() => open(c.id)} />)
+              : later.map((x) => <Choice key={x.place} title={t(x.place)} sub={t('{0} in {1}', { 0: showTemp(x.t), 1: monthLong(m >= 0 ? m : first) })} badge={t('Where next?')} badgeColor="#1D1916" {...faceFor(x.id)} onPress={() => toPlace(x.place)} />)}
             {mapCard(t('Your stops and route'), () => open(next.id))}
           </>
         );
@@ -429,7 +438,7 @@ function HotelCard({ h, height, onPress }: { h: Hotel; height: number; onPress: 
         sub={[h.location || h.country, price(h.priceRange)].filter(Boolean).join(' · ')}
         badge={o != null ? `${Math.round(o)}%` : undefined}
         badgeColor="#15803D"
-        photo={resolveHotelPhotoSource(h.id, h.thumbnail)}
+        {...sharpFace(h.id, h.thumbnail)}
         logo={<BrandPlate brand={h.brand} hotelId={h.id} height={18} maxWidth={96} />}
         onPress={onPress}
       />
@@ -518,8 +527,8 @@ export function SimpleExplore() {
       </SimplePage>
     );
   }
-  const card = (k: Kind, id: string, sub: string, photo?: React.ComponentProps<typeof Choice>['photo']) => (
-    <Choice key={k} title={names[k]} sub={sub} photo={photo ?? HOME_HOTEL_PHOTOS[id]} tiny={HOME_TINY[id]} onPress={() => pick(k)} />
+  const card = (k: Kind, id: string, sub: string, face?: ReturnType<typeof sharpFace>) => (
+    <Choice key={k} title={names[k]} sub={sub} photo={HOME_HOTEL_PHOTOS[id]} tiny={HOME_TINY[id]} {...face} onPress={() => pick(k)} />
   );
   return (
     <SimplePage key="kinds" page="explore" question={t('What kind of stay?')} above={search}>
@@ -537,7 +546,7 @@ export function SimpleExplore() {
           </View>
           <View style={{ flex: 1, flexDirection: 'row', gap: GAP }}>
             {card('views', 'belmond-caruso-amalfi', t('Hills, cliffs and sea views'))}
-            {card('ours', '', t('Filmed and scored by us'), resolveHotelPhotoSource('the-sira-lombok', hotels.find((h) => h.id === 'the-sira-lombok')?.thumbnail))}
+            {card('ours', '', t('Filmed and scored by us'), sharpFace('the-sira-lombok', hotels.find((h) => h.id === 'the-sira-lombok')?.thumbnail))}
           </View>
           </View>
           <View style={{ flex: 0.9 }}>{map}</View>
@@ -569,7 +578,7 @@ export function SimpleCompare() {
   }, [side, q, hotels, a, b, c]);
   const card = (h: Hotel | undefined, s: 'a' | 'b' | 'c') =>
     h ? (
-      <Choice key={s} big={!c} clear={s === 'c' ? 66 : undefined} title={h.name} sub={`${h.location || h.country} · ${t('Tap to change')}`} photo={resolveHotelPhotoSource(h.id, h.thumbnail)} logo={<BrandPlate brand={h.brand} hotelId={h.id} height={20} maxWidth={110} />} onPress={() => { setQ(''); setSide(s); }} />
+      <Choice key={s} big={!c} clear={s === 'c' ? 66 : undefined} title={h.name} sub={`${h.location || h.country} · ${t('Tap to change')}`} {...sharpFace(h.id, h.thumbnail)} logo={<BrandPlate brand={h.brand} hotelId={h.id} height={20} maxWidth={110} />} onPress={() => { setQ(''); setSide(s); }} />
     ) : null;
   return (
     <>
@@ -668,7 +677,7 @@ export function SimpleCompare() {
 
 export function SimpleInsights() {
   const d = useSite();
-  const { photoFor } = usePhotoFor(d);
+  const { faceFor } = usePhotoFor(d);
   const go = (tab: string) => {
     router.setParams({ tab } as never);
     visitFullPage('insights');
@@ -682,9 +691,9 @@ export function SimpleInsights() {
         const h = Math.max(390, room);
         return (
           <View style={{ height: h, gap: GAP, flexDirection: w > h * 1.25 ? 'row' : 'column' }}>
-            <Choice title={t('Prices')} sub={ny ? t('{0} costs {1} times its usual price at New Year', { 0: t(ny.place), 1: num1(ny.x) }) : ''} photo={ny ? photoFor(ny.id) : undefined} tiny={packed(ny?.id)} onPress={() => go('prices')} />
-            <Choice title={t('Weather')} sub={t('Where it is warm and dry, month by month')} photo={sun ? photoFor(sun.id) : undefined} tiny={packed(sun?.id)} onPress={() => go('weather')} />
-            <Choice title={t('Guest scores')} sub={t('Award winners that guests do not love')} photo={wow ? photoFor(wow.id) : undefined} tiny={packed(wow?.id)} onPress={() => go('guests')} />
+            <Choice title={t('Prices')} sub={ny ? t('{0} costs {1} times its usual price at New Year', { 0: t(ny.place), 1: num1(ny.x) }) : ''} {...faceFor(ny?.id)} onPress={() => go('prices')} />
+            <Choice title={t('Weather')} sub={t('Where it is warm and dry, month by month')} {...faceFor(sun?.id)} onPress={() => go('weather')} />
+            <Choice title={t('Guest scores')} sub={t('Award winners that guests do not love')} {...faceFor(wow?.id)} onPress={() => go('guests')} />
           </View>
         );
       }}

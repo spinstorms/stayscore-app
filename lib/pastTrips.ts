@@ -16,6 +16,15 @@ export function tripStart(m: TripPlanMeta | null | undefined): string {
   return [booked, isoDay(m.arrivalLeg?.date)].filter(Boolean).sort()[0] || '';
 }
 
+/** The day you leave home: the flight out when it goes up to three days before the first check-in, else the trip's first
+ *  day. Every "In 19 days" for a trip counts to this, so it agrees with its flight (Oliver 27 Dec 2026: a night flight
+ *  said 19 days and its trip 20). Check-in dates still come from tripStart. */
+export function tripLeaves(m: TripPlanMeta | null | undefined): string {
+  const start = tripStart(m);
+  const out = isoDay(m?.arrivalLeg?.date);
+  return isoDay(start) && out && out < start && out >= addDays(start, -3) ? out : start;
+}
+
 /** the last check-out, or the flight home when that is later */
 export function tripEnd(trip: Trip, m: TripPlanMeta | null | undefined): string {
   const start = tripStart(m);

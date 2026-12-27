@@ -1,6 +1,6 @@
 StayOdds needs no account or sign-in. Everything works straight away.
 
-New in 1.7.9
+New in 1.7.10
 - Simple pages: Home, Trips, Explore, Compare and Insights open in a simple view. "Get the full experience" at the bottom of each page shows the full page, and Settings has a switch for all of them.
 - About 1,000 hotel photos are included in the app, so they show with no internet.
 - A six-step tour appears on Home the first time (Settings, Quick tour shows it again).

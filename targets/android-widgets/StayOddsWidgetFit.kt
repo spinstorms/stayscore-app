@@ -29,6 +29,9 @@ internal object FitWords {
     "Hyatt Regency" to "Hyatt", "Hyatt Centric" to "Hyatt", "JW Marriott" to "JW",
     "Closest to the airport" to "Nearest airport", "Shorter flight from home" to "Shorter flight",
     "Shortest flight from home" to "Shortest flight", "StayOdds winner" to "Winner", "Trip starts" to "Starts",
+    // N249: the build-it-yourself blocks, in whole phrases as on the iPhone
+    "Next flight" to "Flight", "Next check-in" to "Check-in", "Thunderstorms" to "Storms", "Partly cloudy" to "Cloudy",
+    " less than you paid" to " less", "Usual for the time of year" to "Usual for now", " chance of rain" to " rain",
     // the lines a widget shows before there is anything to show
     "Plan a trip in StayOdds and its packing list shows here" to "Plan a trip in StayOdds", "Compare two hotels in StayOdds and the winner shows here" to "Compare two hotels in StayOdds",
     "Latest Uncharted Itinerary Stay" to "Our latest film",
@@ -48,9 +51,14 @@ internal object FitWords {
         t = t.replaceRange(at, at + long.length, if (was == was.uppercase()) short.uppercase() else short)
       }
     }
+    // "Vana Belle, a Luxury Collection Resort" is "Vana Belle", never "Vana Belle, a Luxury"
+    t.indexOf(", a ", ignoreCase = true).let { if (it > 3) t = t.substring(0, it) }
     val w = t.split(" ").filter { it.isNotEmpty() }.toMutableList()
     if (w.size > 2 && w[0] == "The") w.removeAt(0)
-    while (w.size > 2 && (w.last().lowercase() in plainWords || w.last() == "&")) w.removeAt(w.size - 1)
+    while (w.size > 2 && (w.last().lowercase() in plainWords || w.last() == "&")) {
+      val gone = w.removeAt(w.size - 1)
+      if (gone.equals("beach", true) && w.size > 2 && w.last().equals("long", true)) w.removeAt(w.size - 1)
+    }
     t = w.joinToString(" ")
     return t.takeIf { it != text && it.isNotEmpty() }
   }
@@ -368,7 +376,7 @@ internal fun cutTexts(root: View, tallToo: Boolean = false): List<TextView> {
 /** the texts that may lose a word at the end: hotel, trip and film names */
 private val NAMES = setOf(
   R.id.widget_title, R.id.row_name, R.id.tp_name, R.id.h2h_a_name, R.id.h2h_b_name, R.id.h2h_vs_line, R.id.pw_name, R.id.pk_trip, R.id.wx_place,
-  R.id.cw_title, R.id.cw_hero_value, R.id.cw_t1_value, R.id.cw_t2_value, R.id.cw_t3, R.id.cw_small_line,
+  R.id.cw_title, R.id.cw_hero_label, R.id.cw_t1_label, R.id.cw_t2_label, R.id.cw_hero_value, R.id.cw_t1_value, R.id.cw_t2_value, R.id.cw_t3, R.id.cw_small_line,
   R.id.cw_r1_title, R.id.cw_r2_title, R.id.cw_r3_title, R.id.cw_ca1_title, R.id.cw_ca2_title, R.id.cw_ca3_title, R.id.cw_cb1_title, R.id.cw_cb2_title,
   R.id.wm_title, R.id.wm_b1_value, R.id.wm_b2_value, R.id.wm_b3_value, R.id.fb_pct,
 )

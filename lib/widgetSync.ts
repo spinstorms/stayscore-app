@@ -15,6 +15,7 @@ import { BRAND_LOGO_ASSETS, CARD_PHOTO_ASSETS } from './bundledMedia';
 import { HOTEL_LOGO_ASSETS, type InlineLogo } from './hotelLogos';
 import { FAINT_BRAND_LOGO_TINT, FAINT_HOTEL_LOGO_TINT } from './faintLogos';
 import { flightLogoKeys } from './aircraft';
+import { tripLeaves } from './pastTrips';
 import { AIRLINE_LOGO_ASSETS } from './airlineLogoAssets';
 import { regionalKeyForPlace } from './regionalPhotos';
 import { checkStarlinkStatus } from './flights';
@@ -1260,8 +1261,12 @@ async function applyTripPlan(trip: WidgetTripSnapshot | null, tripId?: string): 
       today.setHours(0, 0, 0, 0);
       const days = Math.round((start.getTime() - today.getTime()) / 86400000);
       if (days >= 0) {
-        trip.daysUntil = days;
-        trip.isUrgent = days <= 7;
+        // the day you leave home, so the trip and its flight say the same (a night flight said 19 days, its trip 20)
+        const leaves = tripLeaves(meta);
+        const [ly, lm, ld] = leaves.split('-').map(Number);
+        const off = Math.round((start.getTime() - new Date(ly, lm - 1, ld).getTime()) / 86400000);
+        trip.daysUntil = Math.max(0, days - off);
+        trip.isUrgent = trip.daysUntil <= 7;
       } else {
         // started already: "now" while it lasts, no countdown once it's over (20 Dec watch sim: a trip under way showed
         // "In 346 days", the month guess rolled on to next December)
@@ -1269,7 +1274,8 @@ async function applyTripPlan(trip: WidgetTripSnapshot | null, tripId?: string): 
         trip.daysUntil = -days <= Math.max(1, total) ? 0 : null;
         trip.isUrgent = trip.daysUntil === 0;
       }
-      trip.startLabel = `${d} ${MONTH_SHORT[mo - 1]} ${y}`;
+      const [sy, sm, sd] = tripLeaves(meta).split('-').map(Number);
+      trip.startLabel = `${sd} ${MONTH_SHORT[sm - 1]} ${sy}`;
       let cursor = start;
       for (const st of trip.stops) {
         st.checkInLabel = `${cursor.getDate()} ${MONTH_SHORT[cursor.getMonth()]}`;

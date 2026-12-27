@@ -2692,7 +2692,12 @@ class MyWidgetProvider : AppWidgetProvider() {
     if (ms.isNaN()) return v
     val left = ms.toLong() - System.currentTimeMillis()
     if (left <= 0) return v
-    if (left >= 7 * 86_400_000L) return "${Math.ceil(left / 86_400_000.0).toInt()} days"
+    if (left >= 7 * 86_400_000L) {
+      // calendar days, the count every screen uses: rounding up said a day more in the evening (Oliver 27 Dec 2026)
+      val f = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
+      val gap = f.parse(f.format(java.util.Date(ms.toLong())))!!.time - f.parse(f.format(java.util.Date()))!!.time
+      return "${Math.round(gap / 86_400_000.0)} days"
+    }
     // a day to a week: "2d 10h", as the phone's Flights page and the watches (Oliver 20 Dec)
     if (left >= 86_400_000L) { val hrs = left / 3_600_000L; return if (hrs % 24 == 0L) "${hrs / 24}d" else "${hrs / 24}d ${hrs % 24}h" }
     val h = left / 3_600_000L
@@ -2938,8 +2943,19 @@ class MyWidgetProvider : AppWidgetProvider() {
         views.setTextColor(ids[3], soft)
         views.setTextViewText(ids[4], jstr(r, "value") ?: "")
         views.setTextColor(ids[4], acc)
+        // N249: on a narrow widget the score goes under the name, so the name has room and the photo can stay
+        val under = photoList && !roomy && jstr(r, "value") != null
+        views.setViewVisibility(ids[4], if (under) View.GONE else View.VISIBLE)
+        if (under) {
+          views.setViewVisibility(ids[3], View.VISIBLE)
+          views.setTextViewText(ids[3], jstr(r, "value") ?: "")
+          views.setTextColor(ids[3], acc)
+          views.setTextViewTextSize(ids[2], android.util.TypedValue.COMPLEX_UNIT_SP, 12f)
+          views.setTextViewTextSize(ids[3], android.util.TypedValue.COMPLEX_UNIT_SP, 13f)
+        }
       }
     }
+    if (photoList && !roomy) views.setInt(R.id.cw_title, "setMaxLines", 1)
     manager.updateAppWidget(id, fitWidget(context, views, manager.getAppWidgetOptions(id)))
     return true
   }

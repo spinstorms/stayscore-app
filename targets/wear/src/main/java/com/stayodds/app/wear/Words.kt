@@ -83,7 +83,11 @@ fun watchCountdown(atMs: Long, now: Long): String {
 /** "3 days", "5 hr 20 min", "12 min" */
 fun countdownText(leftMs: Long): String {
     if (leftMs <= 0) return t(R.string.now)
-    if (leftMs >= 7 * 86_400_000L) return tq(R.plurals.days, Math.ceil(leftMs / 86_400_000.0).toInt())
+    if (leftMs >= 7 * 86_400_000L) {
+        // calendar days, as on the phone
+        val now = System.currentTimeMillis()
+        return tq(R.plurals.days, maxOf(1, ChronoUnit.DAYS.between(localDay(now), localDay(now + leftMs)).toInt()))
+    }
     if (leftMs >= 86_400_000L) return daysHours(leftMs / 3_600_000L)
     val h = (leftMs / 3_600_000L).toInt()
     val m = ((leftMs % 3_600_000L) / 60_000L).toInt()

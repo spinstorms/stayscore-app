@@ -653,8 +653,9 @@ struct TripCountdownWidgetView: View {
                   // "in 7mo" / "in 40d" rather than the system's long "7 mths, 5 days"; a live timer on the day itself
                   // N90: never .fixedSize() on the live relative text. On the day of the flight (under 24 h) that
                   // combination blanked the whole large widget (white in the gallery, black on the Home Screen).
-                  let days = Calendar.current.dateComponents([.day], from: entry.date, to: d).day ?? 0
-                  if days >= 1 {
+                  let cal = Calendar.current
+                  let days = max(1, cal.dateComponents([.day], from: cal.startOfDay(for: entry.date), to: cal.startOfDay(for: d)).day ?? 1)
+                  if d.timeIntervalSince(entry.date) >= 24 * 3600 {
                     Text("in \(ToGo(days: days).short)")
                       .font(.system(size: 11, weight: .heavy)).foregroundStyle(Brand.apricot).lineLimit(1).fixedSize()
                   } else {
@@ -4674,7 +4675,7 @@ private enum CustomLook {
 }
 
 struct MyWidgetEntry: TimelineEntry {
-  let date: Date
+  var date: Date
   let widget: WidgetCustom?
   let relevance: TimelineEntryRelevance?
   /// nothing made yet: invite the user to make one
@@ -4731,32 +4732,107 @@ struct MyWidgetProvider: AppIntentTimelineProvider {
     // countdowns tick by themselves (Text(date, style:)); the app refreshes the values when they change
     let e = await entry(configuration, context, preview: false)
     let waiting = e.map == nil && e.widget?.look == "map" // offline: the photo look until the map can be drawn
-    return Timeline(entries: [e], policy: .after(Date().addingTimeInterval(waiting ? 900 : 3 * 3600)))
+    let next = Date().addingTimeInterval(waiting ? 900 : 3 * 3600)
+    // N249: "19 days" becomes "18 days" at midnight, not whenever the widget is next refreshed
+    let midnight = Calendar.current.startOfDay(for: Date().addingTimeInterval(86400))
+    var later = e; later.date = midnight
+    return Timeline(entries: midnight < next ? [e, later] : [e], policy: .after(next))
+  }
+}
+
+private struct CustomNowKey: EnvironmentKey { static let defaultValue: Date? = nil }
+private extension EnvironmentValues { var customNow: Date? { get { self[CustomNowKey.self] } set { self[CustomNowKey.self] = newValue } } }
+
+/// N249 (Oliver 27 Dec: "the information can have 3 dots after it because it doesn't fit"): the small line under a block,
+/// said shorter in whole phrases and never cut in the middle ("£1,364 less than you paid", "£1,364 less").
+private struct DetailFit: View {
+  let text: String, size: CGFloat
+  var lines: Int = 1
+  init(_ text: String, _ size: CGFloat, lines: Int = 1) { self.text = text; self.size = size; self.lines = lines }
+  static func phrases(_ text: String) -> [String] {
+    var out = [text]
+    func add(_ t: String) { let c = t.trimmingCharacters(in: .whitespaces); if c.count > 1, !out.contains(c) { out.append(c) } }
+    for (long, short) in [(" less than you paid", " less"), ("Usual for the time of year", "Usual for now"), (" chance of rain", " rain")] where text.contains(long) {
+      add(text.replacingOccurrences(of: long, with: short))
+    }
+    for sep in [" · ", ", "] {
+      var parts = text.components(separatedBy: sep)
+      while parts.count > 1 { parts.removeLast(); let t = parts.joined(separator: sep); add(t); if let b = FitWords.briefer(t) { add(b) } }
+    }
+    // "Heathrow by 18:35" says it as "By 18:35"
+    if let first = text.components(separatedBy: " · ").first, let by = first.range(of: " by ") { add("By " + first[by.upperBound...]) }
+    return out
+  }
+  /// over two lines at a dot or comma when there is one: "LHR → SIN" over "Fri 15 Jan · 21:35", never "Fri" over "15 Jan"
+  static func twoLines(_ t: String) -> String? {
+    for (sep, end) in [(" · ", ""), (", ", ",")] {
+      if let at = t.range(of: sep) { return t[..<at.lowerBound] + end + "\n" + t[at.upperBound...] }
+    }
+    return FitWords.broken(t, 2).flatMap { $0.contains("\n") ? $0 : nil }
+  }
+  var body: some View {
+    let all = Self.phrases(text)
+    ViewThatFits(in: .horizontal) {
+      ForEach(Array(all.enumerated()), id: \.offset) { _, t in
+        Text(t).font(.system(size: size, weight: .semibold)).fixedSize()
+        Text(t).font(.system(size: max(9.5, size * 0.88), weight: .semibold)).fixedSize()
+        if lines > 1, let two = Self.twoLines(t) { Text(two).font(.system(size: max(9.5, size * 0.94), weight: .semibold)).fixedSize() }
+      }
+      Fit(all.last ?? text, size, .semibold, lines: lines)
+    }
+    .accessibilityElement(children: .ignore).accessibilityLabel(Text(text))
   }
 }
 
 private struct CustomHeroValue: View {
+  @Environment(\.customNow) private var shownAt
   let tile: WidgetCustomTile
   let size: CGFloat
   var lines: Int = 1
+  /// the value as words for today, however long ago the app was opened ("19 days")
+  static func words(_ tile: WidgetCustomTile, _ now: Date) -> String {
+    guard let ms = tile.countdownMs else { return tile.value }
+    let d = Date(timeIntervalSince1970: ms / 1000)
+    guard d.timeIntervalSince(now) > 36 * 3600 else { return tile.value }
+    let cal = Calendar.current
+    return "\(max(1, cal.dateComponents([.day], from: cal.startOfDay(for: now), to: cal.startOfDay(for: d)).day ?? 1)) days"
+  }
   var body: some View {
-    if let ms = tile.countdownMs {
-      let d = Date(timeIntervalSince1970: ms / 1000)
-      if d.timeIntervalSinceNow > 36 * 3600 {
-        let days = Int(ceil(d.timeIntervalSinceNow / 86400))
-        Fit("\(days) days", size, .black, design: .rounded, least: 0.5).monospacedDigit()
-      } else if d.timeIntervalSinceNow > 0 {
-        Text(d, style: .relative).font(.system(size: size * 0.8, weight: .black, design: .rounded)).monospacedDigit()
-          .lineLimit(1).minimumScaleFactor(0.5).frame(maxWidth: .infinity, alignment: .leading)
-      } else {
-        Fit(tile.value, size, .black, design: .rounded, least: 0.5)
-      }
+    let now = shownAt ?? Date()
+    let left = tile.countdownMs.map { Date(timeIntervalSince1970: $0 / 1000).timeIntervalSince(now) } ?? 0
+    let value = Self.words(tile, now)
+    if let ms = tile.countdownMs, left > 0, left <= 36 * 3600 {
+      LiveCountdown(to: Date(timeIntervalSince1970: ms / 1000), size: size * 0.8)
+    } else if tile.countdownMs == nil, lines > 1, value.count > 12, value.contains(" "), value.first?.isLetter == true || value.contains("°"), !value.hasPrefix("in ") {
+      Fit(value, min(size * 0.8, 14), .black, design: .rounded, lines: lines, least: 0.72)
     } else {
-      if lines > 1 && tile.value.count > 12 && tile.value.contains(" ") && tile.value.first?.isLetter == true && !tile.value.hasPrefix("in ") {
-        Fit(tile.value, min(size * 0.8, 14), .black, design: .rounded, lines: lines, least: 0.72)
-      } else {
-        Fit(tile.value, size, .black, design: .rounded, least: 0.5).monospacedDigit()
-      }
+      Fit(value, size, .black, design: .rounded, least: 0.5).monospacedDigit()
+    }
+  }
+}
+
+/// "19 hrs, 23 min" ticking by itself. A live text never reports its real width, so the longest it can be is measured
+/// instead: on one line as big as fits, else over two lines, and never with three dots.
+private struct LiveCountdown: View {
+  let to: Date, size: CGFloat
+  private func at(_ k: CGFloat, _ two: Bool) -> some View {
+    let font = Font.system(size: size * k, weight: .black, design: .rounded)
+    return ZStack(alignment: .leading) {
+      Text(two ? "59 min,\n59 sec" : "59 min, 59 sec").fixedSize()
+      Text(two ? "23 hrs,\n59 min" : "23 hrs, 59 min").fixedSize()
+    }
+    .font(font).monospacedDigit().hidden()
+    .overlay(alignment: .leading) {
+      Text(to, style: .relative).font(font).monospacedDigit().lineLimit(two ? 2 : 1).minimumScaleFactor(0.5)
+        .multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
+    }
+  }
+  var body: some View {
+    ViewThatFits(in: .horizontal) {
+      at(1, false); at(0.88, false)
+      if size <= 16 { at(1, true) } else { at(0.76, false); at(0.66, false); at(0.6, true) }
+      at(min(1, 12 / size), true)
+      at(min(1, 10 / size), true)
     }
   }
 }
@@ -4782,7 +4858,7 @@ private struct CustomTileView: View {
       CustomHeroValue(tile: tile, size: valueSize, lines: valueLines)
         .foregroundStyle(light ? Color.black : .white)
       if let d = tile.detail, !d.isEmpty {
-        Fit(d, 11, .semibold).foregroundStyle(light ? Color.black.opacity(0.6) : .white.opacity(0.8))
+        DetailFit(d, 11, lines: valueLines).foregroundStyle(light ? Color.black.opacity(0.6) : .white.opacity(0.8))
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
@@ -4946,6 +5022,7 @@ struct MyWidgetView: View {
         }
       }
     }
+    .environment(\.customNow, entry.date)
     .containerBackground(for: .widget) {
       if Extras.isAccessory(family) {
         AccessoryWidgetBackground()
@@ -5008,10 +5085,10 @@ struct MyWidgetView: View {
   }
 
   @ViewBuilder private var header: some View { header(lines: 2) }
-  @ViewBuilder private func header(lines: Int) -> some View {
+  @ViewBuilder private func header(lines: Int, logo: Bool = true) -> some View {
     HStack(alignment: .top, spacing: 6) {
       VStack(alignment: .leading, spacing: 3) {
-        if SharedArtwork.logo(w.logoKey) != nil {
+        if logo, SharedArtwork.logo(w.logoKey) != nil {
           if photo { LogoPlate(logoKey: w.logoKey, height: 15) } else { BrandLogoChip(logoKey: w.logoKey, height: 15, onPhoto: !light) }
         }
         Fit(w.title, 15, .black, lines: lines, least: 0.75).foregroundStyle(ink)
@@ -5020,16 +5097,16 @@ struct MyWidgetView: View {
     }
   }
 
-  private func heroBlock(_ size: CGFloat) -> some View {
+  private func heroBlock(_ size: CGFloat, lines: Int = 1) -> some View {
     VStack(alignment: .leading, spacing: 0) {
       if let h = heroTile {
         HStack(spacing: 4) {
           if let s = h.symbol { Image(systemName: s).font(.system(size: 12, weight: .bold)).foregroundStyle(accent) }
           Fit(h.label.uppercased(), 11, .heavy).kerning(0.4).foregroundStyle(ink.opacity(0.75))
         }
-        CustomHeroValue(tile: h, size: size).foregroundStyle(ink)
+        CustomHeroValue(tile: h, size: size, lines: lines).foregroundStyle(ink)
         if let d = h.detail, !d.isEmpty {
-          Fit(d, 12, .semibold).foregroundStyle(ink.opacity(0.8))
+          DetailFit(d, 12, lines: lines).foregroundStyle(ink.opacity(0.8))
         }
       }
     }
@@ -5038,14 +5115,16 @@ struct MyWidgetView: View {
   /// the big block (and the next) on one line, above the hotel cards
   @ViewBuilder private var summaryLine: some View {
     if let h = heroTile {
+      let v = CustomHeroValue.words(h, entry.date)
       HStack(spacing: 4) {
         if let s = h.symbol { Image(systemName: s).font(.system(size: 11, weight: .bold)).foregroundStyle(accent) }
         // both blocks, or the big one, or just its value ("in 198 days"): never "Trip starts in 19…"
         ViewThatFits(in: .horizontal) {
-          if let o = otherTiles.first { Text("\(h.label) \(h.value)  ·  \(FitWords.briefer(o.label) ?? o.label) \(o.value)").fixedSize() }
-          Text("\(h.label) \(h.value)").fixedSize()
-          Text(h.value).fixedSize()
-          Text(h.value).lineLimit(1).minimumScaleFactor(0.5)
+          if let o = otherTiles.first { Text("\(h.label) \(v)  ·  \(FitWords.briefer(o.label) ?? o.label) \(CustomHeroValue.words(o, entry.date))").fixedSize() }
+          Text("\(h.label) \(v)").fixedSize()
+          if let b = FitWords.briefer(h.label) { Text("\(b) \(v)").fixedSize() }
+          Text(v).fixedSize()
+          Fit(v, 12, .heavy, least: 0.8)
         }
         .font(.system(size: 12, weight: .heavy)).foregroundStyle(ink.opacity(0.92))
       }
@@ -5059,9 +5138,14 @@ struct MyWidgetView: View {
     .frame(maxHeight: .infinity)
   }
 
+  /// whole, or without the logo, or with a one-line name: nothing runs off the smallest iPhone
   private var small: some View {
+    ViewThatFits(in: .vertical) { small(logo: true, lines: 2); small(logo: false, lines: 2); small(logo: false, lines: 1) }
+  }
+
+  private func small(logo: Bool, lines: Int) -> some View {
     VStack(alignment: .leading, spacing: 4) {
-      header(lines: rows.isEmpty ? 2 : 1)
+      header(lines: rows.isEmpty ? lines : 1, logo: logo)
       if cards {
         VStack(spacing: 6) {
           ForEach(Array(rows.prefix(2).enumerated()), id: \.offset) { _, r in CustomHotelCard(row: r, accent: accent, nameSize: 12, lines: 1) }
@@ -5093,7 +5177,7 @@ struct MyWidgetView: View {
       if let t = otherTiles.first {
         HStack(spacing: 4) {
           if let s = t.symbol { Image(systemName: s).font(.system(size: 11, weight: .bold)).foregroundStyle(accent) }
-          Fit(t.value, 12, .heavy, least: 0.75).foregroundStyle(ink.opacity(0.9))
+          Fit(CustomHeroValue.words(t, entry.date), 12, .heavy, least: 0.75).foregroundStyle(ink.opacity(0.9))
         }
       }
   }
@@ -5112,18 +5196,19 @@ struct MyWidgetView: View {
     }
     if !rows.isEmpty {
       // 1.4.7 small photos: the big block on the left, the hotels with their pictures on the right
-      let list = VStack(alignment: .leading, spacing: 10) {
+      let list = { (thumb: CGFloat, gap: CGFloat) in VStack(alignment: .leading, spacing: gap) {
         ForEach(Array(rows.prefix(2).enumerated()), id: \.offset) { _, r in
-          CustomPhotoRow(row: r, accent: accent, light: light, thumb: 48, nameSize: 13, scoreRight: heroTile == nil, nameLines: 2, logoFactor: 3.2)
+          CustomPhotoRow(row: r, accent: accent, light: light, thumb: thumb, nameSize: 13, scoreRight: heroTile == nil, nameLines: 2, logoFactor: 3.2)
         }
-      }
+      } }
       if heroTile == nil {
-        return AnyView(VStack(alignment: .leading, spacing: 6) {
-          header
+        let whole = { (thumb: CGFloat, gap: CGFloat, logo: Bool) in VStack(alignment: .leading, spacing: gap) {
+          header(lines: 1, logo: logo)
           Spacer(minLength: 0)
-          list
+          list(thumb, gap)
           Spacer(minLength: 0)
-        }
+        } }
+        return AnyView(ViewThatFits(in: .vertical) { whole(48, 8, true); whole(42, 6, true); whole(42, 6, false); whole(38, 4, false) }
         .padding(14)
         .modifier(CustomShadow(on: !light)))
       }
@@ -5135,13 +5220,13 @@ struct MyWidgetView: View {
           if let t = otherTiles.first {
             HStack(spacing: 4) {
               if let sym = t.symbol { Image(systemName: sym).font(.system(size: 11, weight: .bold)).foregroundStyle(accent) }
-              Fit(t.value, 12, .heavy, least: 0.75).foregroundStyle(ink.opacity(0.9))
+              Fit(CustomHeroValue.words(t, entry.date), 12, .heavy, least: 0.75).foregroundStyle(ink.opacity(0.9))
             }
           }
         }
         .frame(width: 104, alignment: .leading)
         Rectangle().fill(ink.opacity(0.18)).frame(width: 1).padding(.vertical, 4)
-        list.frame(maxWidth: .infinity, maxHeight: .infinity)
+        list(48, 10).frame(maxWidth: .infinity, maxHeight: .infinity)
       }
       .padding(14)
       .modifier(CustomShadow(on: !light)))
@@ -5165,7 +5250,7 @@ struct MyWidgetView: View {
       }
       Spacer(minLength: 0)
       HStack(alignment: .bottom, spacing: 10) {
-        heroBlock(32).frame(maxWidth: .infinity, alignment: .leading)
+        heroBlock(32, lines: 2).frame(maxWidth: .infinity, alignment: .leading)
         ForEach(Array(otherTiles.prefix(2).enumerated()), id: \.offset) { _, t in
           CustomTileView(tile: detail ? t : WidgetCustomTile(label: t.label, value: t.value, symbol: t.symbol, detail: nil, countdownMs: t.countdownMs, airlineLogoKey: t.airlineLogoKey), accent: accent, light: light, valueSize: 17, valueLines: 2)
         }
@@ -5325,7 +5410,7 @@ struct MyWidgetView: View {
     if let h = heroTile, let ms = h.countdownMs, Date(timeIntervalSince1970: ms / 1000) > Date() {
       Label { Text("\(w.title) ") + Text(Date(timeIntervalSince1970: ms / 1000), style: .relative) } icon: { Image(systemName: h.symbol ?? "sparkles") }
     } else {
-      FitInline(w.title, tail: (heroTile?.value).map { " · " + $0 } ?? "", symbol: heroTile?.symbol ?? "sparkles")
+      FitInline(w.title, tail: heroTile.map { " · " + CustomHeroValue.words($0, entry.date) } ?? "", symbol: heroTile?.symbol ?? "sparkles")
     }
   }
 }

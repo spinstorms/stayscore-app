@@ -1,4 +1,5 @@
 import { calendarDaysUntil } from '../lib/countdown';
+import { tripLeaves } from '../lib/pastTrips';
 import { GapChip } from './GapChip';
 import { countryFilter } from '../lib/countrySearch';
 import { Image as ExpoImage } from './SafeImage';
@@ -362,7 +363,7 @@ export function useHomeTrip(hotels: Hotel[], trips: TripCollection[], skip = 0, 
         const m = readTripMeta(raw)[tripId];
         // calendar days to the trip's first day, like every other countdown (lib/countdown; the noon-and-ceil sum
         // said 211 when the trip card said 210, QA 12 Dec)
-        const days = calendarDaysUntil(m?.startDate);
+        const days = calendarDaysUntil(tripLeaves(m));
         setTripInfo({ days, flight: m?.arrivalLeg?.carrier || undefined, leg: m?.arrivalLeg?.mode === 'flight' ? m.arrivalLeg : undefined });
       })
       .catch(() => undefined);

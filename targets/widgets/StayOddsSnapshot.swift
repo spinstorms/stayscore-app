@@ -1085,7 +1085,8 @@ enum FitWords {
     ("Sofitel Legend", "Sofitel"), ("Radisson Collection", "Radisson"), ("Radisson Blu", "Radisson"), ("DoubleTree by Hilton", "DoubleTree"),
     ("Hyatt Regency", "Hyatt"), ("Hyatt Centric", "Hyatt"), ("JW Marriott", "JW"), ("Renaissance", "Renaissance"), ("Six Senses", "Six Senses"),
     ("Closest to the airport", "Nearest airport"), ("Shorter flight from home", "Shorter flight"), ("Shortest flight from home", "Shortest flight"),
-    ("StayOdds winner", "Winner"), ("Trip starts", "Starts"),
+    ("StayOdds winner", "Winner"), ("Trip starts", "Starts"), ("Next flight", "Flight"), ("Next check-in", "Check-in"),
+    ("Thunderstorms", "Storms"), ("Partly cloudy", "Cloudy"),
   ]
   private static let plainWords: Set<String> = ["resort", "hotel", "hôtel", "resorts", "hotels", "clifftop", "beach", "spa", "residences", "suites", "villas", "lodge", "boutique"]
   static func briefer(_ text: String) -> String? {
@@ -1095,9 +1096,14 @@ enum FitWords {
         t.replaceSubrange(at, with: t[at] == t[at].uppercased() && t[at] != t[at].lowercased() ? short.uppercased() : short)
       }
     }
+    // "Vana Belle, a Luxury Collection Resort" is "Vana Belle", never "Vana Belle, a Luxury"
+    if let a = t.range(of: ", a ", options: .caseInsensitive), t.distance(from: t.startIndex, to: a.lowerBound) > 3 { t = String(t[..<a.lowerBound]) }
     var w = t.split(separator: " ").map(String.init)
     if w.count > 2, w[0] == "The" { w.removeFirst() }
-    while w.count > 2, let l = w.last, plainWords.contains(l.lowercased()) || l == "&" { w.removeLast() }
+    while w.count > 2, let l = w.last, plainWords.contains(l.lowercased()) || l == "&" {
+      w.removeLast()
+      if l.lowercased() == "beach", w.count > 2, w.last?.lowercased() == "long" { w.removeLast() } // "Phu Quoc Long Beach"
+    }
     t = w.joined(separator: " ")
     return t == text || t.isEmpty ? nil : t
   }

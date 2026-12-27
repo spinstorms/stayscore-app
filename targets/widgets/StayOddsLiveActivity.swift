@@ -50,13 +50,19 @@ struct StayCountdown: View {
 /// A flight countdown: Apple's ticking timer inside the last day, whole days before that. The timer only knows hours, so
 /// a flight three weeks away read "in 548:41:45" (Oliver 24 Dec 2026: "It should be showing 22 days").
 /// Calendar days, the same as the widgets' "In 22 days".
+/// Whole calendar days to a time, at least 1. The Dynamic Island counted 24-hour blocks, so a morning flight said "19
+/// days" the evening before the trip card said "20 days" (Oliver 27 Dec 2026, Novi's iPhone 17 Pro Max).
+func calendarDaysTo(_ goal: Date, from now: Date = Date()) -> Int {
+  let cal = Calendar.current
+  return max(1, cal.dateComponents([.day], from: cal.startOfDay(for: now), to: cal.startOfDay(for: goal)).day ?? 1)
+}
+
 struct FlightCountdown: View {
   let goal: Date
   var body: some View {
     let left = goal.timeIntervalSinceNow
     if left > 24 * 3600 {
-      let cal = Calendar.current
-      let days = max(1, cal.dateComponents([.day], from: cal.startOfDay(for: Date()), to: cal.startOfDay(for: goal)).day ?? 1)
+      let days = calendarDaysTo(goal)
       Text(days == 1 ? "1 day" : "\(days) days").lineLimit(1)
     } else {
       Text(timerInterval: Date()...max(Date(), goal), countsDown: true)
@@ -587,8 +593,8 @@ private struct DuoShortTrailing: View {
         let left = goal.timeIntervalSinceNow
         if left >= 24 * 3600 {
           // days away (Oliver 14 Dec: "2 days" came out as "2…d" in the 30 pt slot): the number big over "DAYS",
-          // like "1h" over "29m". Whole days, rounded down; the app refreshes the island whenever it's opened
-          let days = Int(left / 86400)
+          // like "1h" over "29m". Calendar days, as everywhere else; the app refreshes the island whenever it's opened
+          let days = calendarDaysTo(goal)
           VStack(spacing: -2) {
             if let flag = m.a.destFlag, !flag.isEmpty { Text(flag).font(.system(size: 13)).lineLimit(1).fixedSize().padding(.bottom, 1) }
             Text("\(days)").font(.system(size: days >= 100 ? 14 : 19, weight: .black, design: .rounded)).foregroundStyle(.white)
@@ -1728,7 +1734,7 @@ private struct HMTimer: View {
     if left > 24 * 3600 {
       // more than a day out: whole days, there's no ticking needed
       HStack(alignment: .lastTextBaseline, spacing: 0) {
-        Text("\(Int(left / 86400))").font(.system(size: size, weight: .black, design: .rounded)).foregroundStyle(tint)
+        Text("\(calendarDaysTo(goal))").font(.system(size: size, weight: .black, design: .rounded)).foregroundStyle(tint)
         unit("d")
       }
     } else if left >= 3600 {

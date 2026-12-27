@@ -9,6 +9,7 @@ import { BrandPlate } from './BrandPlate';
 import CompareMap from './CompareMap';
 import { Image } from './SafeImage';
 import { ORANGE } from './SettingsList';
+import { calendarDaysUntil } from '../lib/countdown';
 import { lightImpact, selectionTick } from '../lib/haptics';
 import { t } from '../lib/i18n';
 import { useOnDeviceAI } from '../lib/onDeviceAI';
@@ -130,7 +131,7 @@ function heroValue(tile: { value: string; countdownMs?: number }): string {
   if (!tile.countdownMs) return tile.value;
   const ms = tile.countdownMs - Date.now();
   if (ms <= 0) return tile.value;
-  if (ms > 36 * 3600000) return `${Math.ceil(ms / 86400000)} days`;
+  if (ms > 36 * 3600000) return `${calendarDaysUntil(tile.countdownMs)} days`;
   const h = Math.floor(ms / 3600000);
   const m = Math.floor((ms % 3600000) / 60000);
   return `${h} hr ${m} min`;

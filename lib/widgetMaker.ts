@@ -425,6 +425,8 @@ function driveWords(min: number): string {
 }
 
 const DAY = 86400000;
+/** calendar days, the count every screen uses (lib/countdown) */
+const calDays = (from: number, to: number) => Math.round((new Date(to).setHours(0, 0, 0, 0) - new Date(from).setHours(0, 0, 0, 0)) / DAY);
 
 function isoDay(ms: number): string {
   const d = new Date(ms);
@@ -556,7 +558,7 @@ export function resolveCustomWidgets(recipes: WidgetRecipe[], d: ResolveData): W
               const atAirport = `${firstFlight.fromCode ?? 'Airport'} by ${clockAt(leave.atAirportMs, firstFlight.fromCode)}`;
               tiles.push({
                 label: leave.driveMin ? 'Leave for the airport' : 'Be at the airport',
-                value: leave.leaveMs - now > 36 * 3600000 ? `${Math.ceil((leave.leaveMs - now) / DAY)} days` : clockAt(leave.leaveMs, firstFlight.fromCode),
+                value: leave.leaveMs - now > 36 * 3600000 ? `${calDays(now, leave.leaveMs)} days` : clockAt(leave.leaveMs, firstFlight.fromCode),
                 symbol: leave.driveMin ? 'car.fill' : 'airplane.departure',
                 countdownMs: leave.leaveMs,
                 detail: [leave.driveMin ? atAirport : `${firstFlight.flightCode} · ${firstFlight.departTime ?? ''}`.trim(), leave.driveMin ? driveWords(leave.driveMin) : null].filter(Boolean).join(' · '),
@@ -566,7 +568,7 @@ export function resolveCustomWidgets(recipes: WidgetRecipe[], d: ResolveData): W
               // past the time to leave: count to take-off instead
               tiles.push({ label: 'Flight leaves', value: firstFlight.flightCode, symbol: 'airplane.departure', countdownMs: firstFlight.departureEpochMs, detail: [firstFlight.route, firstFlight.departTime].filter(Boolean).join(' · ') });
               relevance = 100;
-            } else if (start && start > now) tiles.push({ label: 'Trip starts', value: `${Math.ceil((start - now) / DAY)} days`, symbol: 'airplane.departure', countdownMs: start, detail: shortDate(isoDay(start)) });
+            } else if (start && start > now) tiles.push({ label: 'Trip starts', value: `${calDays(now, start)} days`, symbol: 'airplane.departure', countdownMs: start, detail: shortDate(isoDay(start)) });
             else if (start && end && end > now) {
               const day = Math.floor((now - start) / DAY) + 1;
               const total = Math.round((end - start) / DAY);

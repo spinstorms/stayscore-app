@@ -1,4 +1,6 @@
 import { TipBubble } from './TipBubble';
+import { tripLeaves } from '../lib/pastTrips';
+import type { TripPlanMeta } from '../lib/tripExport';
 import { useReduceMotion } from '../lib/reduceMotion';
 import { widgetMakerAvailable } from './WidgetMakerScreen';
 import { useFlightSoon } from '../lib/tips';
@@ -508,12 +510,12 @@ export function TripHome() {
     if (!focused) return;
     AsyncStorage.getItem('stayodds_trip_plan_meta_v2')
       .then((raw) => {
-        const meta = readTripMeta(raw) as Record<string, { startDate?: string; order?: string[]; nightsByHotel?: Record<string, number> }>;
+        const meta = readTripMeta(raw) as Record<string, TripPlanMeta>;
         const out: Record<string, string> = {};
         const ends: Record<string, string> = {};
         for (const [id, m] of Object.entries(meta || {})) {
           if (!m?.startDate) continue;
-          out[id] = m.startDate;
+          out[id] = tripLeaves(m);
           const ids = m.order?.length ? m.order : tripCollections.find((c) => c.id === id)?.hotelIds ?? [];
           const nights = ids.reduce((n, h) => n + (m.nightsByHotel?.[h] ?? 3), 0) || 3;
           const end = new Date(`${m.startDate}T12:00:00Z`);

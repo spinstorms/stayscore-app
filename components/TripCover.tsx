@@ -29,6 +29,7 @@ export function TripCover({
   name,
   stops,
   homeAirport,
+  leaves,
   odds,
   total,
   flights,
@@ -45,6 +46,8 @@ export function TripCover({
   stops: TripCoverStop[];
   /** the airport the trip starts from (its country's flag goes first, as Tripsy shows home) */
   homeAirport?: string | null;
+  /** the day you leave home, when the flight goes before the first check-in */
+  leaves?: string;
   odds: number | null;
   total: string;
   flights: number;
@@ -61,6 +64,7 @@ export function TripCover({
   const first = stops[0]?.hotel;
   const photo = first ? first.gallery?.[0] || first.thumbnail : null;
   const start = stops[0]?.checkIn;
+  const away = leaves || start;
   const end = stops.length ? addDaysIso(stops[stops.length - 1].checkIn, stops[stops.length - 1].nights) : undefined;
   const nights = stops.reduce((n, s) => n + s.nights, 0);
 
@@ -81,7 +85,7 @@ export function TripCover({
     const today = new Date();
     const d0 = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
     const days = (iso: string) => Math.round((Date.parse(`${iso}T00:00:00Z`) - d0) / 86400000);
-    const toStart = days(start);
+    const toStart = days(away ?? start);
     const sinceEnd = -days(end);
     const length = nights === 1 ? t('1-night trip') : t('{0}-night trip', { 0: nights });
     if (toStart > 1) return `${t('In {0} days', { 0: toStart })} · ${length}`;
@@ -89,7 +93,7 @@ export function TripCover({
     if (toStart === 0) return `${t('Starts today')} · ${length}`;
     if (sinceEnd < 0) return `${t('Day {0} of {1}', { 0: 1 - toStart, 1: nights + 1 })}`;
     return `${sinceEnd <= 1 ? t('Just ended') : t('{0} days ago', { 0: sinceEnd })} · ${length}`;
-  }, [start, end, nights]);
+  }, [start, end, nights, away]);
 
   // the title as big as fits on one or two lines
   const longest = Math.max(1, ...name.split(/\s+/).map((w) => w.length));

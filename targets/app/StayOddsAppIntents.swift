@@ -1324,8 +1324,9 @@ private struct SiriFlightCardView<Actions: View>: View {
         Text(timerInterval: now...max(now, b.arriveDate), countsDown: true)
       case .before, .boarding:
         if b.departDate.timeIntervalSince(now) > 24 * 3600 {
-          let days = Int((b.departDate.timeIntervalSince(now) / 86400).rounded(.up))
-          Text("\(days) days")
+          let cal = Calendar.current
+          let days = max(1, cal.dateComponents([.day], from: cal.startOfDay(for: now), to: cal.startOfDay(for: b.departDate)).day ?? 1)
+          Text(days == 1 ? "1 day" : "\(days) days")
         } else {
           Text(timerInterval: now...max(now, b.departDate), countsDown: true)
         }
