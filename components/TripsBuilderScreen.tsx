@@ -2,22 +2,21 @@ import { isTripShared, noteLocalChange, onSyncedMeta } from '../lib/sync';
 import { isPastTrip, tripLeaves, tripStart } from '../lib/pastTrips';
 import { countryFilter } from '../lib/countrySearch';
 import { SyncShareModal } from './SyncShareModal';
-import { SmoothShade } from './SmoothShade';
 import { openExternalUrl } from '../lib/api';
-import { buildFlightStatusUrl, checkStarlinkStatus } from '../lib/flights';
+import { checkStarlinkStatus } from '../lib/flights';
 import { mapKitSafeArea } from './map/MapKitSafeProbe';
-import { mapLeadingInsetSupported, resyncWidgetsAndWatch, setMapBottomInset, saveStaySchedule, widgetCity, widgetLogoKey, startAndroidLiveFlightNotification, startTripLiveActivity, widgetImageKey } from '../lib/widgetSync';
+import { resyncWidgetsAndWatch, setMapBottomInset, saveStaySchedule, widgetCity, widgetLogoKey, startAndroidLiveFlightNotification, startTripLiveActivity, widgetImageKey } from '../lib/widgetSync';
 import { fmtNum } from '../lib/format';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '../lib/SystemIcon';
 import { Image } from './SafeImage';
 import { useScreenStatusBar } from '../lib/useScreenStatusBar';
-import { useFocusEffect, useLocalSearchParams, useRouter, useSegments } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { visitFullPage } from '../lib/simpleHome';
 import { FullPageBar } from './SimplePageBar';
 import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Animated, FlatList, PanResponder, PermissionsAndroid, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Alert, FlatList, PermissionsAndroid, Platform, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { distanceKm, getCurrentLocation, getLocationStatus } from '../lib/nearby';
 import { directionsToHotel } from '../lib/directionsSheet';
 import { Modal } from './FadeModal';
@@ -26,7 +25,6 @@ import { Text, TextInput } from '../lib/TText';
 import { useSafeAreaInsets } from '../lib/safeArea';
 import { lightImpact } from '../lib/haptics';
 import { getLanguage, t } from '../lib/i18n';
-import { fmtRoadKm } from '../lib/units';
 import { getBestMonths, getMonthShortName, isBestInMonth } from '../lib/insights';
 import { useAdaptiveLayout, useAndroidBarSpace, useFoldablePosture, useRailInsets } from '../lib/layout';
 import { computeStayOdds } from '../lib/scoring';
@@ -82,16 +80,13 @@ import SwipeToDelete from './SwipeToDelete';
 import { directionsDeepLink } from '../lib/directions';
 import { lookupFlightRoute, primeFlightRoutes } from '../lib/flightLookup';
 import { flightDuration } from '../lib/bookingImport';
-import { HOME_ZONES, homeZoneLabel, legTimes, legTimesLine, setHomeTimeZone, useHomeTimeZone } from '../lib/homeTime';
+import { HOME_ZONES, legTimes, setHomeTimeZone, useHomeTimeZone } from '../lib/homeTime';
 import { DateRangePicker } from './DateRangePicker';
-import { FeatureTip } from './FeatureTip';
 import { SHOWCASE_ID, withShowcaseDemo } from '../lib/demoTrip';
 import { openTravelBoards } from './TravelBoardsButton';
 import { DemoControls } from './DemoControls';
 import { autoLiveEnabled } from '../lib/liveSettings';
-import { AircraftBadge } from './AircraftBadge';
-import { AirlineBadge } from './AirlineBadge';
-import { aircraftName, aircraftShort, flightLogoKeys } from '../lib/aircraft';
+import { aircraftShort, flightLogoKeys } from '../lib/aircraft';
 import type { ImportedItem, ImportedLeg, ImportedStay } from '../lib/bookingImport';
 import { onShareReceived, takeSharedPayload } from '../lib/bookingImportNative';
 import { TripRouteMap } from './TripRouteMap';
@@ -103,21 +98,23 @@ import { journeyWeatherStops, weatherInputs } from './trips/TripWeatherCard';
 import { FlightBox } from './trips/FlightBox';
 import { tidyAllLegSlots } from '../lib/legSlots';
 import { TripWeatherTeaser } from './weather/TripWeatherScreen';
-import { Rise } from './Motion';
+import { PressableBounce, Rise } from './Motion';
 import { TripBagsCard } from './TripBagsCard';
 import { openTripWeather } from '../lib/weatherDetail';
-import { TripLine } from './trips/TripLine';
+import { FlightLine, LegLine } from './trips/LegLine';
+import { PackingSheet } from './trips/PackingSheet';
+import { TripCosts } from './trips/TripCosts';
+import { TripHead } from './trips/TripHead';
+import { PageTabs, QuickLink, ToolGrid } from './FullPage';
+import { voteLink } from '../lib/voteLink';
 import { NextUpBlock, type NextUpFlight } from './trips/NextUpBlock';
 import { StopRow } from './trips/StopRow';
 import { StopControls } from './trips/StopControls';
-import { LegRow } from './trips/LegRow';
-import { TripActions } from './trips/TripActions';
 import { dayMonth, nightsLabel, stayRange } from './trips/tripFormat';
 import { addTripToCalendar, calendarAvailable } from '../lib/tripCalendar';
 import { askTripAlertsOnce, willAskTripAlerts } from '../lib/localNotifications';
 import { dkTone } from '../lib/appearance';
-import { privateRef, privateText, usePrivacyFold } from '../lib/privacyFold';
-import { Private } from './Private';
+import { privateText, usePrivacyFold } from '../lib/privacyFold';
 import { TripBookView } from './TripBookView';
 import { regionCurrency, setUserCurrency } from '../lib/deviceCurrency';
 import { journalWanted, setJournalChoice, setJournalExampleFrom, useJournalChoice } from '../lib/journalMode';
@@ -190,17 +187,25 @@ export function queueTripsCommand(c: TripsCommand) {
   pendingTripsCommand = { c, at: Date.now() };
 }
 
-export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
+export type TripTab = 'plan' | 'map' | 'costs' | 'tools';
+const TRIP_TABS = [
+  { k: 'plan', n: 'Plan' },
+  { k: 'map', n: 'Map' },
+  { k: 'costs', n: 'Costs' },
+  { k: 'tools', n: 'Tools' },
+] as const;
+
+export function TripsBuilderScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { isSplitScreen, width: winW, horizontalPadding } = useAdaptiveLayout();
-  const railInsets = useRailInsets({ rail: !embedded });
+  const railInsets = useRailInsets();
   const barSpace = useAndroidBarSpace();
-  const padL = (embedded ? 0 : railInsets.left) + horizontalPadding;
-  const padR = (embedded ? 0 : railInsets.right) + horizontalPadding;
+  const padL = railInsets.left + horizontalPadding;
+  const padR = railInsets.right + horizontalPadding;
   const bottomPad = Math.max(insets.bottom + 64, barSpace + 24);
   const twoCol = isSplitScreen || winW >= 640;
-  const { isDark } = useThemeColors();
+  const { isDark, colors } = useThemeColors();
 
   const {
     hotels,
@@ -256,7 +261,6 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   // Compact dropdown modals (Currency, Month, Export/More)
   const [currencyMenuOpen, setCurrencyMenuOpen] = useState(false);
   const [monthMenuOpen, setMonthMenuOpen] = useState(false);
-  const [actionsMenuOpen, setActionsMenuOpen] = useState(false);
   // the trip switcher keeps its open state in SwitcherHost, so opening it doesn't redraw the whole planner first
   const switcherRef = useRef<SwitcherHandle>(null);
   const setSwitcherOpen = useCallback((v: boolean) => (v ? switcherRef.current?.open() : switcherRef.current?.close()), []);
@@ -427,7 +431,22 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   };
 
   // Home's trip cards open the Trip Planner on that trip
-  const linkParams = useLocalSearchParams<{ trip?: string; add?: string; weather?: string; edit?: string }>();
+  const linkParams = useLocalSearchParams<{ trip?: string; add?: string; weather?: string; edit?: string; tab?: string }>();
+  // the page's parts; a link can ask for one (/my-trips?tab=costs)
+  const [tab, setTab] = useState<TripTab>('plan');
+  const pageScroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const pickTab = (k: TripTab) => {
+    setTab(k);
+    setCoverGone(false);
+    pageScroll.current?.scrollTo({ y: 0, animated: false });
+  };
+  useEffect(() => {
+    const want = TRIP_TABS.find((x) => x.k === linkParams.tab);
+    if (!want) return;
+    setTab(want.k);
+    router.setParams({ tab: undefined } as never);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [linkParams.tab]);
   useEffect(() => {
     const want = typeof linkParams.trip === 'string' ? linkParams.trip : '';
     if (want && tripCollections.some((c) => c.id === want)) {
@@ -676,22 +695,19 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
       ),
     [orderedStopHotels]
   );
-  const hasTopMap = Boolean(!embedded && activeTrip && hasGeoStops);
-  const { height: winH, fontScale } = useWindowDimensions();
-  // One card (approved design, 12 Dec 2026): a left side panel on iPad, the open Duo and any landscape or wide screen,
-  // a bottom sheet on a phone held upright
-  const landscapePhone = winW > winH && winH < 520 && winW >= 560 && !embedded;
-  const sideMode = !embedded && (winW >= 700 || landscapePhone);
-  const sidePanelW = !sideMode ? null : landscapePhone ? Math.round(Math.min(380, Math.max(300, winW * 0.47))) : Math.round(Math.min(440, Math.max(350, winW * 0.4)));
-  // a small screen (the folded Duo's cover screen either way up, a phone on its side, small phones): the card keeps to
-  // the trip line, Next up, the first stops and Fly My Trip; the rest scrolls, and the map gets the room
+  const hasMap = Boolean(activeTrip && hasGeoStops);
+  const { height: winH } = useWindowDimensions();
+  // Wide screens (iPad, the open Duo, a phone on its side): the page in a panel on the left and the map always beside it.
+  // A phone held upright: one page, with the map in its own tab.
+  const landscapePhone = winW > winH && winH < 520 && winW >= 560;
+  const wide = winW >= 700 || landscapePhone;
+  const sideMode = wide && hasMap;
+  const sidePanelW = landscapePhone ? Math.round(Math.min(400, Math.max(300, winW * 0.47))) : Math.round(Math.min(520, Math.max(360, winW * 0.44)));
+  // a small screen (the folded Duo's cover screen either way up, a phone on its side, small phones): a shorter photo
   const compactCard = winH < 520 || (winW < 520 && winH < 760);
 
-  const { hinge, isTabletop, isBook, foldGap, hingeAxis } = useFoldablePosture();
-  // the card opens small on small screens and on any foldable's outer screen: a closed Pixel or Galaxy Fold is taller
-  // than the Duo, so its size alone doesn't say it (Oliver 23 Dec)
-  const opensSmall = !sideMode && (compactCard || (hinge != null && winW < 520));
-  // the journal: picked from a tent board or ⋯ (any device), or held like a book where gravity can tell (lib/journalMode)
+  const { isTabletop, isBook, hingeAxis } = useFoldablePosture();
+  // the journal: picked from a tent board or Tools (any device), or held like a book where gravity can tell (lib/journalMode)
   const journalPick = useJournalChoice();
   const journalOn = journalWanted(journalPick, isBook, hingeAxis != null);
   // book posture (foldable held open like a book): the trip journal, one day across two pages (TripBookView).
@@ -710,30 +726,16 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   }, [isTabletop]);
   const tripGlance = isTabletop && !glanceOff;
 
-  // the card's measured parts: the grab handle + trip line, Next up + the first stop, and the actions row. The phone's
-  // sheet rests at exactly those (trip line, Next up, first stop, actions), so the map keeps the rest of the screen
-  const [cardHeadH, setCardHeadH] = useState(0);
-  // the card's list has been scrolled: a hairline and a soft fade under the trip header, so a row going under it
-  // doesn't look sliced ("Ratchaprasong" / "96%" cut at the top, Oliver's folded Duo 12 Dec)
-  const [cardScrolled, setCardScrolled] = useState(false);
-  const [cardLeadH, setCardLeadH] = useState(0);
-  // Next up on its own (0 when there is none)
-  const [cardNextH, setCardNextH] = useState(0);
-  const [cardActH, setCardActH] = useState(0);
-  // the card's list at its full height: the side panel is only as tall as its content (iPad 13 upright left an empty
-  // gap under the stops, QA 12 Dec), the map gets the room below it
-  const [cardBodyH, setCardBodyH] = useState(0);
-  const [settingsRowW, setSettingsRowW] = useState(0);
-  const peekH = cardHeadH && cardActH ? cardHeadH + cardActH : 124;
-  // bottom of the search bar (measured)
-  const [topStackBottom, setTopStackBottom] = useState(0);
-  // Android's bottom inset is exactly the taskbar / gesture bar, so the card sat right on it (Oliver 21 Dec, open Fold):
+  // Android's bottom inset is exactly the taskbar / gesture bar, so things sat right on it (Oliver 21 Dec, open Fold):
   // keep a 12 dp gap above it, as the home indicator's inset gives on iPhone
   const sheetBottomGap = Math.max(insets.bottom + (Platform.OS === 'android' ? 12 : 0), barSpace, 10);
-  // the trip page's header and map are always dark: white status bar text while it's on screen, in light mode too
-  // (Oliver 11 Dec, folded Duo: the clock was black on the dark header). See lib/useScreenStatusBar.ts.
-  // the book-posture journal is a cream page in light mode: dark status bar text there (final QA 12 Dec: white on cream)
-  useScreenStatusBar(embedded ? null : isDark ? 'light' : isBook && !bookOff ? 'dark' : hasTopMap ? 'light' : 'dark');
+  // white over the trip's photo and the map, dark once the cream page has scrolled up under the clock. See
+  // lib/useScreenStatusBar.ts. The book-posture journal is a cream page in light mode: dark there (final QA 12 Dec)
+  const [coverGone, setCoverGone] = useState(false);
+  const headFixed = sideMode && !landscapePhone;
+  const underClock = coverGone && !headFixed && !(tripGlance && hasMap);
+  const barStyle = isDark ? 'light' : isBook && !bookOff ? 'dark' : activeTrip && !underClock ? 'light' : 'dark';
+  useScreenStatusBar(barStyle);
   const [screenFocused, setScreenFocused] = useState(false);
   useFocusEffect(
     useCallback(() => {
@@ -741,134 +743,28 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
       return () => setScreenFocused(false);
     }, [])
   );
-  // on a small screen the card opens at the trip line, Next up and the actions, so the map shows; the stops are a swipe
-  // up (Oliver 23 Dec, folded Duo: "it takes up all the space")
-  const midLeadH = opensSmall && cardNextH > 20 ? cardNextH : cardLeadH;
-  const midWant = cardHeadH && cardLeadH && cardActH ? cardHeadH + midLeadH + 8 + cardActH : Math.round(winH * (opensSmall ? 0.34 : 0.48));
-  const midH = isTabletop
-    ? Math.max(240, Math.round(winH * 0.46) - Math.round(foldGap / 2))
-    : Math.max(peekH + 60, Math.min(midWant, Math.round(winH * (compactCard ? 0.6 : 0.62))));
-  // full: up to just under the toolbar (Import / More), counted from where the sheet really stands (above the tab bar)
-  const [pageH, setPageH] = useState(0);
-  const fullH = Math.max(landscapePhone ? 160 : 420, Math.round((pageH || winH) - sheetBottomGap - (Math.max(insets.top, 20) + 54)));
-  const [sheetSnap, setSheetSnap] = useState<'peek' | 'mid' | 'full'>('mid');
-  // left tall, then off to another tab: small screens come back to the opening height (a hotel page doesn't reset it)
-  const segs = useSegments() as string[];
-  const onOtherTab = segs[0] === '(tabs)' && !!segs[1] && segs[1] !== '(trips)';
+  // the tab's page and the map's place under it
+  const [headH, setHeadH] = useState(0);
+  const mapOn = hasMap && (tripGlance || sideMode || tab === 'map');
+  // built when it is first wanted, then kept behind the other tabs so it never loads twice
+  const [mapBuilt, setMapBuilt] = useState(false);
   useEffect(() => {
-    if (onOtherTab && opensSmall && !embedded) setSheetSnap('mid');
-  }, [onOtherTab, opensSmall, embedded]);
-  // folded, unfolded or turned: the card starts again at its opening height, not the tall or tiny one left on the other
-  // screen (Oliver 23 Dec, Duo and Android folds)
-  const cardShape = sideMode ? 'side' : winW < 520 ? 'small' : 'middle';
-  const lastCardShape = useRef(cardShape);
-  useEffect(() => {
-    if (lastCardShape.current === cardShape) return;
-    lastCardShape.current = cardShape;
-    setSheetSnap('mid');
-  }, [cardShape]);
-  // the side panel: from level with the search bar to the foot of the page, full height, all of the trip in it
-  const topStackY = Math.max(insets.top, 12) + (process.env.EXPO_OS === 'ios' && twoCol ? 62 : twoCol ? 10 : landscapePhone ? 10 : 58);
-  const panelLeft = 10 + (embedded ? 0 : railInsets.left);
-  // an app build whose map can't keep the panel out of its safe area (no leading inset): the panel stops short of the
-  // foot so Apple's Maps logo and Legal link, in the bottom-left corner, stay in sight under it
-  const legalUnderPanel = sideMode && Platform.OS === 'ios' && !mapLeadingInsetSupported();
-  const panelMaxH = Math.max(200, Math.round((pageH || winH) - topStackY - sheetBottomGap - (legalUnderPanel ? 30 : 0)));
-  const panelH = cardHeadH && cardActH && cardBodyH ? Math.min(panelMaxH, cardHeadH + cardBodyH + cardActH + 2) : panelMaxH;
-  // Apple's Maps logo + Legal link: just above the bottom sheet's resting height; beside a side panel MapKit keeps the
-  // panel out of its safe area (the leading inset, sent by TripRouteMap), so they sit in the corner right of it
+    if (mapOn) setMapBuilt(true);
+  }, [mapOn]);
+  // no Map tab where the map is beside the page already, or with no places to show
+  const tabs = hasMap && !sideMode ? TRIP_TABS : TRIP_TABS.filter((x) => x.k !== 'map');
+  const shownTab: TripTab = tabs.some((x) => x.k === tab) ? tab : 'plan';
+  // bottom of the search bar over the map (measured)
+  const [topStackBottom, setTopStackBottom] = useState(0);
+  // the phone's own buttons are over the map's top corner where it reaches the top of the screen
+  const topStackY = sideMode ? Math.max(insets.top, 12) + (process.env.EXPO_OS === 'ios' && !landscapePhone ? 62 : 10) : 12;
+  // Apple's Maps logo and Google's: clear of the tab bar. MapKit's own safe area already holds it
   useFocusEffect(
     useCallback(() => {
-      if (!hasTopMap) {
-        setMapBottomInset(0);
-        return;
-      }
-      if (sideMode && !tripGlance) {
-        setMapBottomInset(0);
-        return;
-      }
-      const sheetNow = sheetSnap === 'mid' ? Math.min(midH, fullH) : peekH;
-      // MapKit adds this to its own safe area, which already holds the tab bar and home indicator
       const mkBottom = Platform.OS === 'ios' ? (mapKitSafeArea()?.bottom ?? insets.bottom) : 0;
-      const gap = Math.max(0, sheetBottomGap - mkBottom);
-      setMapBottomInset(tripGlance ? peekH + gap + 10 : Math.min(sheetNow, Math.round(winH * 0.6)) + gap + 10);
-    }, [hasTopMap, peekH, sheetBottomGap, sideMode, tripGlance, winH, sheetSnap, midH, fullH, insets.bottom])
+      setMapBottomInset(mapOn ? Math.max(0, sheetBottomGap - mkBottom) : 0);
+    }, [mapOn, sheetBottomGap, insets.bottom])
   );
-  const sheetHeightAnim = useRef(new Animated.Value(midH)).current;
-  const sheetHeightValRef = useRef(midH);
-  const dragStartRef = useRef(midH);
-
-  useEffect(() => {
-    if (isTabletop && sheetSnap === 'full') {
-      setSheetSnap('mid');
-    }
-  }, [isTabletop, sheetSnap]);
-
-  useEffect(() => {
-    // never taller than full (on iPad's side panel that keeps it under the search bar and trip pills)
-    const target = sheetSnap === 'peek' ? peekH : sheetSnap === 'full' ? fullH : Math.min(midH, fullH);
-    sheetHeightValRef.current = target;
-    Animated.spring(sheetHeightAnim, {
-      toValue: target,
-      useNativeDriver: false,
-      damping: 22,
-      stiffness: 220,
-    }).start();
-  }, [sheetSnap, peekH, midH, fullH, sheetHeightAnim]);
-
-  const snapToHeight = useCallback(
-    (h: number) => {
-      const dPeek = Math.abs(h - peekH);
-      const dMid = Math.abs(h - midH);
-      const dFull = Math.abs(h - fullH);
-      const next: 'peek' | 'mid' | 'full' =
-        dPeek <= dMid && dPeek <= dFull ? 'peek' : dFull <= dMid ? 'full' : 'mid';
-      setSheetSnap(next);
-      const target = next === 'peek' ? peekH : next === 'full' ? fullH : midH;
-      sheetHeightValRef.current = target;
-      Animated.spring(sheetHeightAnim, {
-        toValue: target,
-        useNativeDriver: false,
-        damping: 22,
-        stiffness: 220,
-      }).start();
-    },
-    [peekH, midH, fullH, sheetHeightAnim]
-  );
-
-  const sheetPanResponder = useMemo(
-    () =>
-      PanResponder.create({
-        onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dy) > 8 && Math.abs(g.dy) > Math.abs(g.dx),
-        onPanResponderGrant: () => {
-          dragStartRef.current = sheetHeightValRef.current;
-        },
-        onPanResponderMove: (_, g) => {
-          const next = Math.max(peekH - 18, Math.min(fullH + 18, dragStartRef.current - g.dy));
-          sheetHeightValRef.current = next;
-          sheetHeightAnim.setValue(next);
-        },
-        onPanResponderRelease: (_, g) => {
-          // a quick flick moves one stop in its direction however short it was (iPad QA: a quick swipe didn't collapse)
-          if (Math.abs(g.vy) > 0.45) {
-            const order = [peekH, midH, fullH];
-            const start = dragStartRef.current;
-            const at = order.reduce((bi, h, i) => (Math.abs(h - start) < Math.abs(order[bi] - start) ? i : bi), 0);
-            const to = Math.max(0, Math.min(2, at + (g.vy > 0 ? -1 : 1)));
-            snapToHeight(order[to]);
-            return;
-          }
-          const projected = dragStartRef.current - g.dy - g.vy * 140;
-          snapToHeight(projected);
-        },
-      }),
-    [peekH, midH, fullH, sheetHeightAnim, snapToHeight]
-  );
-
-  const cycleSheetSnap = () => {
-    lightImpact();
-    setSheetSnap((cur) => (cur === 'peek' ? 'mid' : cur === 'mid' ? 'full' : 'peek'));
-  };
 
   // Inline search right on the Trip Map so users can find hotels on the map & add them directly (supports price filter e.g. "Bangkok £150")
   const [mapSearch, setMapSearch] = useState('');
@@ -993,7 +889,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     () => orderedStopHotels.slice(0, -1).map((h, i) => activeMeta.legsByPair[legPairKey(h.id, orderedStopHotels[i + 1].id)]),
     [orderedStopHotels, activeMeta.legsByPair]
   );
-  const bookJournal = journalOn && !bookOff && !embedded && Boolean(activeTrip) && schedule.length > 0;
+  const bookJournal = journalOn && !bookOff && Boolean(activeTrip) && schedule.length > 0;
 
   // N10c: remember this trip's stays so the app can show "Night 1 of 3" on the Lock Screen while you're there
   useEffect(() => {
@@ -1126,8 +1022,6 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   const fmtLocal = (amt: number) => privateText(fmtLocalRaw(amt), privHidden);
 
   const {
-    hotelSubtotal,
-    transportSubtotal,
     estimatedTotal,
     hotelSubtotalLocal,
     transportSubtotalLocal,
@@ -1245,17 +1139,12 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     return list.slice(0, 60);
   }, [pickerOpen, pickerSearch, hotels, activeTrip?.hotelIds, activeTrip?.name]);
 
-  // The trip sheet over the map is cream (the app's warm page colour) in light and dark mode alike; in dark mode it is a
-  // slightly deeper cream so it doesn't glare at night. Its cards, pills and pop-ups follow it.
-  // dark mode gets the dark sheet over the globe too; the cream one stayed bright at night (Oliver 11 Dec, QA 45)
-  const creamSheet = hasTopMap && !isDark;
-  const scDark = isDark && !creamSheet;
-  const dimCream = isDark && creamSheet;
+  const scDark = isDark;
   const sc = {
-    pageBg: scDark ? '#141210' : dimCream ? '#E6DCCB' : '#FAF6F0',
-    cardBg: scDark ? '#221E1B' : dimCream ? '#F3ECE0' : '#FFFFFF',
-    cardBorder: scDark ? '#383029' : dimCream ? '#D3C4AD' : '#ECE0D3',
-    pillBg: scDark ? '#2E2824' : dimCream ? '#EADFCF' : '#FAF6F0',
+    pageBg: scDark ? '#141210' : colors.sand,
+    cardBg: scDark ? '#221E1B' : '#FFFFFF',
+    cardBorder: scDark ? '#383029' : '#ECE0D3',
+    pillBg: scDark ? '#2E2824' : colors.sand,
     ink: scDark ? '#F5F2EC' : '#1B1A17',
     sub: scDark ? '#C2B9AD' : '#4A443C',
     muted: scDark ? '#948B80' : '#665D52',
@@ -1266,17 +1155,6 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     warnBg: scDark ? '#3B2314' : '#FEF3C7',
     warnText: scDark ? '#FCD34D' : '#92400E',
   };
-  // pulled all the way up the sheet is the page: solid, so the map's pins and labels don't ghost through the text
-  // solid at every height: at 97% the search bar, trip pills and Fly My Trip ghosted through (iPad QA 12 Dec)
-  const sheetSolid = true;
-  const sheetBg = creamSheet
-    ? isDark
-      ? sheetSolid ? '#E2D7C5' : 'rgba(226,215,197,0.97)'
-      : sheetSolid ? '#FBF7F2' : 'rgba(251,247,242,0.97)'
-    : isDark
-      ? sheetSolid ? '#1C1A18' : 'rgba(28, 26, 24, 0.94)'
-      : sheetSolid ? '#2A2724' : 'rgba(42, 39, 36, 0.91)';
-
   const stripColors = {
     ink: sc.ink,
     sub: sc.sub,
@@ -1882,12 +1760,6 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     router.push('/compare' as never);
   };
 
-  const handleOpenFullMap = () => {
-    if (!activeTrip) return;
-    lightImpact();
-    router.push(`/map?trip=${encodeURIComponent(activeTrip.id)}` as never);
-  };
-
   const handleCalendarExport = async () => {
     if (!activeTrip || !schedule.length) return;
     // 1.3.6: straight into the phone's calendar (permission asked now, on tap); older builds keep the .ics file
@@ -2086,15 +1958,13 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     ]);
   };
 
-  // ---------------- the one trip card (approved design, 12 Dec 2026) ----------------
+  // ---------------- the page: Plan, Map, Costs, Tools (Oliver, 27 Dec 2026) ----------------
   const cc = tripCardColors(isDark);
   const [openStop, setOpenStop] = useState<string | null>(null);
   const [openLeg, setOpenLeg] = useState<string | null>(null);
-  const [touring, setTouring] = useState(false);
-  const [flyRequest, setFlyRequest] = useState(0);
+  const [packingOpen, setPackingOpen] = useState(false);
   const [addMenuOpen, setAddMenuOpen] = useState(false);
   const [recapOpen, setRecapOpen] = useState(false);
-  const [menuHint, setMenuHint] = useState<string | null>(null);
   const recapData = useMemo(() => buildRecap(schedule, activeMeta), [schedule, activeMeta]);
   useEffect(() => {
     setOpenStop(null);
@@ -2138,7 +2008,11 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     openEndLegEditor('arrival');
   };
 
-  const tripMetaLine = `${formatFullDateIso(startDateIso).replace(/ /g, ' ')} · ${orderedStopHotels.length} ${orderedStopHotels.length === 1 ? t('stop') : t('stops')}${metaReady ? ` · ${totalNights} ${totalNights === 1 ? t('night') : t('nights')}` : ''}`;
+  const tripMetaLine = [
+    schedule.length ? `${stayRange(schedule[0].checkIn, schedule[schedule.length - 1].checkOut)} ${schedule[schedule.length - 1].checkOut.slice(0, 4)}` : formatFullDateIso(startDateIso),
+    orderedStopHotels.length === 1 ? t('1 hotel') : t('{0} hotels', { 0: orderedStopHotels.length }),
+    metaReady && schedule.length ? nightsLabel(totalNights) : null,
+  ].filter(Boolean).join(' · ');
   const totalLine =
     estimatedTotalLocal != null
       ? `${fmtLocal(estimatedTotalLocal)} ${totalNote}`
@@ -2149,30 +2023,6 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
       : hasLiveCapable
       ? t('Check prices')
       : currency;
-
-  const renderTripLine = () =>
-    activeTrip ? (
-      <TripLine
-        name={activeTrip.name}
-        // always says so: "Is that my trip?" (Oliver's friend, 26 Dec 2026)
-        meta={activeTrip.id === SHOWCASE_TRIP_ID ? `${t('Demo trip')} · ${tripMetaLine}` : tripMetaLine}
-        odds={avgOdds}
-        total={totalLine}
-        totalNote={estimatedTotalLocal != null ? 'price' : 'note'}
-        fetching={fetchingLive}
-        compact={compactCard}
-        c={cc}
-        onOpenSwitcher={() => {
-          setRenaming(null);
-          setSwitcherOpen(true);
-        }}
-        onOpenCover={() => setCoverOpen(true)}
-        onTotalPress={() => {
-          if (hasLiveCapable) void fetchLiveRatesForTrip(true);
-          else setCurrencyMenuOpen(true);
-        }}
-      />
-    ) : null;
 
   const openWeather = () => { lightImpact(); openTripWeather(activeTrip?.name || t('Weather'), weatherStops); };
   /** the transport before the first stop, between two stops or after the last */
@@ -2189,7 +2039,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
           ? t('+ Going home · from {place}', { place: shortPlace(from.location) || from.location })
           : `${t('+ Add transport')} · ${shortPlace(from.location)} → ${shortPlace(to?.location)}`;
       return (
-        <LegRow key={key} icon={slot === 'departure' ? 'home-outline' : 'add-circle-outline'} text={text} empty c={cc} onPress={onPress} />
+        <LegLine key={key} icon={slot === 'departure' ? 'home-outline' : 'add-circle-outline'} text={text} empty c={cc} onPress={onPress} />
       );
     }
     // a journey of several flights shows all its airports and flight numbers (TOS → WAW → LHR · LO 492 + LO 1285)
@@ -2201,32 +2051,44 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     const legKey = `${key}:${leg.carrier || ''}`;
     const stayHotel = slot === 'arrival' ? from : slot === 'pair' ? to : null;
     const fromHotel = slot === 'arrival' ? null : from;
-    // flights with numbers: one box each, the same as the stays (Oliver, 27 Dec 2026, design B). Each opens the flight in
-    // Flights; the buttons in the last one add a connection or change the journey
+    // flights with numbers: one slim line each. It opens the flight in Flights; the arrow opens its box here, with the gate,
+    // the weather where it lands and the buttons to add a connection or change the journey
     if (isAir && chain.every((f) => f.carrier)) {
       return (
         <SwipeToDelete key={key} label={t('Remove')} onDelete={() => swipeDeleteLeg(slot, from, to ?? undefined)}>
-          <View style={{ gap: 10 }}>
-            {chain.map((f, fi) => (
-              <FlightBox
-                key={flightLegKey(f)}
-                leg={f}
-                c={cc}
-                homeZone={homeZone}
-                slotName={fi ? null : slot === 'arrival' ? t('Getting there') : slot === 'departure' ? t('Going home') : null}
-                landing={weatherStops.find((w) => w.key === `fly-${(f.toCode || '').toUpperCase()}@${f.date}`)}
-                onWeather={openWeather}
-                onConnection={fi === chain.length - 1 ? () => openFlightSheet(slot, from, to || from, chain[chain.length - 1]) : undefined}
-                onChange={fi === chain.length - 1 ? onPress : undefined}
-              />
-            ))}
+          <View>
+            {chain.map((f, fi) => {
+              const k = flightLegKey(f);
+              return (
+                <FlightLine
+                  key={k}
+                  leg={f}
+                  homeZone={homeZone}
+                  c={cc}
+                  onPress={() => router.push({ pathname: '/flights', params: { carrier: f.carrier || '', date: f.date || '' } } as never)}
+                  expanded={openLeg === k}
+                  onToggle={() => setOpenLeg((o) => (o === k ? null : k))}
+                >
+                  <FlightBox
+                    leg={f}
+                    c={cc}
+                    homeZone={homeZone}
+                    slotName={fi ? null : slot === 'arrival' ? t('Getting there') : slot === 'departure' ? t('Going home') : null}
+                    landing={weatherStops.find((w) => w.key === `fly-${(f.toCode || '').toUpperCase()}@${f.date}`)}
+                    onWeather={openWeather}
+                    onConnection={fi === chain.length - 1 ? () => openFlightSheet(slot, from, to || from, chain[chain.length - 1]) : undefined}
+                    onChange={fi === chain.length - 1 ? onPress : undefined}
+                  />
+                </FlightLine>
+              );
+            })}
           </View>
         </SwipeToDelete>
       );
     }
     return (
       <SwipeToDelete key={key} label={t('Remove')} onDelete={() => swipeDeleteLeg(slot, from, to ?? undefined)}>
-        <LegRow
+        <LegLine
           icon={(modeObj?.icon as string) || 'airplane-outline'}
           code={chain.length > 1 ? chain.map((x) => x.carrier).filter(Boolean).join(' + ') || modeObj?.label : leg.carrier || modeObj?.label}
           text={text || t('Tap to add the time')}
@@ -2289,24 +2151,16 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
               </Pressable>
             </>
           ) : null}
-        </LegRow>
+        </LegLine>
       </SwipeToDelete>
     );
   };
 
   const renderStop = (item: (typeof schedule)[number], idx: number) => {
     if (!activeTrip) return null;
-    const { hotel: h, nights, nightlyRate, stopCost } = item;
+    const { hotel: h, nights } = item;
     const odds = computeStayOdds(h).greatStayOdds;
     const bestSeason = activeTrip.targetMonth ? isBestInMonth(h, activeTrip.targetMonth) : null;
-    const price =
-      item.isLive && item.liveRate
-        ? `Live · ${fmtLocal(item.liveRate.total)} (${nights}n · ${fmtLocal(item.liveRate.perNight)}/nt${item.liveRate.refundable ? ' · Refundable' : ''})`
-        : fetchingLive && h.nuiteeHotelId
-        ? t('Checking live price')
-        : stopCost != null && nightlyRate != null
-        ? `Est. ${fmtMoney(stopCost)} (${fmtMoney(nightlyRate)}/nt)`
-        : h.priceRange || `+ Set nightly rate (${curSymbol.trim()})`;
     return (
       <Rise key={h.id} i={idx}>
       <SwipeToDelete label={t('Remove')} onDelete={() => swipeDeleteStop(h)}>
@@ -2316,25 +2170,15 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
           when={`${stayRange(item.checkIn, item.checkOut)} · ${nightsLabel(nights)}`}
           checkIn={item.checkIn}
           checkOut={item.checkOut}
-          price={item.isLive && item.liveRate ? `${fmtLocal(item.liveRate.total)} ${t('live')}` : fetchingLive && h.nuiteeHotelId ? t('Checking live price') : stopCost != null ? `${t('Est.')} ${fmtMoney(stopCost)}` : null}
           onWeather={openWeather}
           odds={odds}
           c={cc}
-          compact={compactCard}
           expanded={openStop === h.id}
           onOpen={() => openHotel(h)}
           onToggle={() => setOpenStop((o) => (o === h.id ? null : h.id))}
         >
           <StopControls
             c={cc}
-            price={price}
-            priceLive={Boolean(item.isLive && item.liveRate)}
-            onPrice={() =>
-              setRateEditor({
-                hotel: h,
-                rate: item.isLive && item.liveRate ? String(item.liveRate.perNight) : nightlyRate != null ? String(convertFromUsd(nightlyRate, currency, fxRates)) : '',
-              })
-            }
             season={
               bestSeason !== null
                 ? { text: bestSeason ? '✓ Best Season' : '⚠ Off-Peak', tone: bestSeason ? 'ok' : 'warn' }
@@ -2346,17 +2190,6 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
             onUp={idx > 0 ? () => moveStop(activeTrip.id, h.id, -1) : undefined}
             onDown={idx < schedule.length - 1 ? () => moveStop(activeTrip.id, h.id, 1) : undefined}
             onRemove={() => swipeDeleteStop(h)}
-            paid={
-              <PaidVsLive
-                tripId={activeTrip.id}
-                hotelId={h.id}
-                liveTotal={item.isLive && item.liveRate ? item.liveRate.total : null}
-                watch={h.nuiteeHotelId ? { hotelId: baseHotelId(h.id), hotelName: h.name, nuiteeId: h.nuiteeHotelId, checkIn: item.checkIn, checkOut: item.checkOut, currency } : undefined}
-                fmt={fmtLocal}
-                symbol={curSymbol}
-                colors={{ ink: cc.ink, sub: cc.sub, okBg: cc.okBg, okText: cc.okText, line: cc.line, deep: cc.deep }}
-              />
-            }
             wallet={<WalletPassButton stay={{ hotel: h, checkIn: item.checkIn, checkOut: item.checkOut, tripName: activeTrip.name }} />}
           />
         </StopRow>
@@ -2365,30 +2198,21 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     );
   };
 
-  const narrowSettings = settingsRowW > 0 && settingsRowW < 350;
-  /** dates, currency and travel month, under the stops */
+  /** the trip's first day and its month, under the timeline */
   const renderTripSettings = () =>
     activeTrip ? (
-      // one row always: on a narrow panel (iPad 11, 350 pt) "Jul" wrapped onto a second line (QA 12 Dec), so there the
-      // date drops its year and the currency shows just its symbol
-      <View
-        onLayout={(e) => {
-          const v = Math.round(e.nativeEvent.layout.width);
-          setSettingsRowW((o) => (Math.abs(o - v) < 2 ? o : v));
-        }}
-        style={[styles.metaBarRow, { marginTop: 12, flexWrap: 'nowrap' }]}
-      >
-        <View style={[styles.dateStepper, { backgroundColor: cc.btnBg, borderColor: cc.btnBorder }]}>
-          <Pressable accessibilityRole="button" accessibilityLabel={t('A day earlier')} onPress={() => shiftStartDate(activeTrip.id, -1)} style={styles.dateStepBtn} hitSlop={6}>
-            <Ionicons name="chevron-back" size={14} color={cc.deep} />
+      <View style={[styles.metaBarRow, { marginTop: 14 }]}>
+        <View style={[styles.dateStepper, { minHeight: 44, backgroundColor: cc.btnBg, borderColor: cc.btnBorder }]}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('A day earlier')} onPress={() => shiftStartDate(activeTrip.id, -1)} style={styles.dateStepBtn} hitSlop={8}>
+            <Ionicons name="chevron-back" size={17} color={cc.deep} />
           </Pressable>
-          <Pressable onPress={() => setStartPickerOpen(true)} hitSlop={6} accessibilityRole="button" accessibilityLabel={t('Pick the trip start date')}>
-            <Text style={[styles.dateStepText, { color: cc.ink, textDecorationLine: 'underline' }]}>{narrowSettings ? formatFullDateIso(startDateIso).replace(/\s+\d{4}$/, '') : formatFullDateIso(startDateIso)}</Text>
+          <Pressable onPress={() => setStartPickerOpen(true)} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('Pick the trip start date')}>
+            <Text style={[styles.dateStepText, { color: cc.ink, textDecorationLine: 'underline' }]}>{formatFullDateIso(startDateIso)}</Text>
           </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel={t('A day later')} onPress={() => shiftStartDate(activeTrip.id, 1)} style={styles.dateStepBtn} hitSlop={6}>
-            <Ionicons name="chevron-forward" size={14} color={cc.deep} />
+          <Pressable accessibilityRole="button" accessibilityLabel={t('A day later')} onPress={() => shiftStartDate(activeTrip.id, 1)} style={styles.dateStepBtn} hitSlop={8}>
+            <Ionicons name="chevron-forward" size={17} color={cc.deep} />
           </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel={t('A week later')} onPress={() => shiftStartDate(activeTrip.id, 7)} style={[styles.weekPill, { backgroundColor: cc.card }]}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('A week later')} onPress={() => shiftStartDate(activeTrip.id, 7)} hitSlop={8} style={[styles.weekPill, { backgroundColor: cc.card }]}>
             <Text style={[styles.weekPillText, { color: cc.deep }]}>+1w</Text>
           </Pressable>
         </View>
@@ -2396,111 +2220,174 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
           accessibilityRole="button"
           onPress={() => {
             lightImpact();
-            setCurrencyMenuOpen(true);
-          }}
-          style={[styles.statPill, { backgroundColor: cc.btnBg, borderColor: cc.btnBorder }]}
-        >
-          <Text style={[styles.statPillText, { color: cc.ink }]}>{narrowSettings ? curSymbol || currency : TRIP_CURRENCIES.find((x) => x.code === currency)?.label || currency}</Text>
-          <Ionicons name="chevron-down" size={13} color={cc.muted} />
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => {
-            lightImpact();
             setMonthMenuOpen(true);
           }}
-          style={[styles.statPill, { backgroundColor: cc.btnBg, borderColor: cc.btnBorder }]}
+          style={[styles.statPill, { minHeight: 44, backgroundColor: cc.btnBg, borderColor: cc.btnBorder }]}
         >
           <Text style={[styles.statPillText, { color: cc.ink }]}>{activeTrip.targetMonth ? getMonthShortName(activeTrip.targetMonth) : t('Month')}</Text>
-          <Ionicons name="chevron-down" size={13} color={cc.muted} />
+          <Ionicons name="chevron-down" size={15} color={cc.muted} />
         </Pressable>
       </View>
     ) : null;
 
-  /** the card's scrolling middle: Next up, the stops with their transport, the trip's settings */
-  const renderCardBody = () => {
+  /** Plan: the trip as one line from top to bottom, flights and stays in the order they happen */
+  const renderPlan = () => {
     if (!activeTrip) return null;
-    const first = schedule[0];
-    const firstLeg = first ? renderLegRow('arrive', 'arrival', first.hotel, null) : null;
     const boxed = new Set(allTripLegs(activeMeta).filter((l) => l.mode === 'flight' || l.mode === 'seaplane').filter((l) => l.carrier).map((l) => `fly-${(l.toCode || '').toUpperCase()}@${l.date}`));
     const looseWeather = weatherStops.filter((w) => w.flight && !boxed.has(w.key));
     return (
-      <>
-        <View
-          onLayout={(e) => {
-            const v = Math.round(e.nativeEvent.layout.height);
-            setCardLeadH((o) => (Math.abs(o - v) < 2 ? o : v));
-          }}
-        >
-          <View
-            onLayout={(e) => {
-              const v = Math.round(e.nativeEvent.layout.height);
-              setCardNextH((o) => (Math.abs(o - v) < 2 ? o : v));
-            }}
-          >
-            <NextUpBlock
-              tripId={activeTrip.id}
-              flights={nextUpFlights}
-              schedule={schedule}
-              compact={compactCard}
-              c={cc}
-              onOpenHotel={openHotel}
-              recap={<TripRecapButton trip={activeTrip} meta={activeMeta} schedule={schedule} part="card" />}
-            />
-          </View>
-          {first ? (
-            <View style={{ gap: 10, marginTop: 10 }}>
-              {firstLeg}
-              {renderStop(first, 0)}
-            </View>
-          ) : (
-            <View style={[styles.emptyStops, { backgroundColor: cc.rowBg, borderColor: cc.line }]}>
-              <Text style={[styles.emptyStopsTitle, { color: cc.ink }]}>{t('No hotels added yet')}</Text>
-              <Text style={[styles.emptyStopsSub, { color: cc.sub }]}>{t('Tap Add to build your route across {n} stays.', { n: fmtNum(hotels.length) })}</Text>
-            </View>
-          )}
-        </View>
-        {schedule.slice(1).map((item, i) => (
-          <View key={item.hotel.id} style={{ gap: 10, marginTop: 10 }}>
-            {renderLegRow(`leg${i}`, 'pair', schedule[i].hotel, item.hotel)}
-            {renderStop(item, i + 1)}
-          </View>
-        ))}
-        {first ? <View style={{ marginTop: 10 }}>{renderLegRow('depart', 'departure', schedule[schedule.length - 1].hotel, null)}</View> : null}
-        {/* each stay's weather is in its own box, and a flight's in the flight's; only what has no box is left for here */}
-        {first && looseWeather.length ? <TripWeatherTeaser title={activeTrip?.name || t('Weather')} stops={looseWeather} /> : null}
-        {first && activeTrip ? <TripBagsCard tripId={activeTrip.id} flights={nextUpFlights} c={cc} compact={compactCard} flightsShownAbove /> : null}
-        {renderTripSettings()}
-        <View style={{ marginTop: 12 }}>
-          <SharePlayTripBar trip={activeTrip} cream={!isDark} />
-        </View>
-        <FeatureTip
-          id="trip_menu"
-          icon="ellipsis-horizontal"
-          pointer="none"
-          title="Import bookings and plan together"
-          body="Tap ••• on your trip card to import a booking email, screenshot or calendar event, share the trip to edit together, or sync your devices."
+      <View>
+        <NextUpBlock
+          tripId={activeTrip.id}
+          flights={nextUpFlights}
+          schedule={schedule}
+          compact={compactCard}
+          c={cc}
+          onOpenHotel={openHotel}
+          recap={<TripRecapButton trip={activeTrip} meta={activeMeta} schedule={schedule} part="card" />}
         />
-      </>
+        {schedule.length ? (
+          <>
+            {renderLegRow('arrive', 'arrival', schedule[0].hotel, null)}
+            {schedule.map((item, i) => (
+              <View key={item.hotel.id}>
+                {i ? renderLegRow(`leg${i - 1}`, 'pair', schedule[i - 1].hotel, item.hotel) : null}
+                {renderStop(item, i)}
+              </View>
+            ))}
+            {renderLegRow('depart', 'departure', schedule[schedule.length - 1].hotel, null)}
+            {/* each stay's weather is with the stay, and a flight's with the flight; only what has no line is left for here */}
+            {looseWeather.length ? <TripWeatherTeaser title={activeTrip.name || t('Weather')} stops={looseWeather} /> : null}
+            <TripBagsCard tripId={activeTrip.id} flights={nextUpFlights} c={cc} compact={compactCard} flightsShownAbove />
+          </>
+        ) : (
+          <View style={[styles.emptyStops, { backgroundColor: cc.rowBg, borderColor: cc.line }]}>
+            <Text style={[styles.emptyStopsTitle, { color: cc.ink }]}>{t('No hotels added yet')}</Text>
+            <Text style={[styles.emptyStopsSub, { color: cc.sub }]}>{t('Tap Add to build your route across {n} stays.', { n: fmtNum(hotels.length) })}</Text>
+          </View>
+        )}
+        {renderTripSettings()}
+      </View>
     );
   };
 
-  const renderCardActions = () =>
-    activeTrip ? (
-      <TripActions
+  /** Costs: the total and what is in it, then every stay's price and what you paid */
+  const renderCosts = (w: number) => {
+    if (!activeTrip) return null;
+    const settled = estimatedTotalLocal != null && !fetchingLive;
+    return (
+      <TripCosts
+        w={w}
         c={cc}
-        compact={compactCard}
-        touring={touring}
-        // Oliver 14 Dec: no zooming flyover in the trip planner (Fly My Trip removed)
-        canFly={false}
-        canShare={schedule.length > 0}
-        onAdd={() => setAddMenuOpen(true)}
-        onFly={() => setFlyRequest((n) => n + 1)}
-        onTogether={() => setSyncOpen(true)}
-        onShare={() => setShareCardOpen(true)}
-        onMore={() => setActionsMenuOpen(true)}
+        total={estimatedTotalLocal != null ? fmtLocal(estimatedTotalLocal) : null}
+        note={estimatedTotalLocal != null ? (liveCount ? totalNote : t('Estimated from usual prices')) : totalPending ? t('Pricing your trip…') : liveTriedNone ? t('No live rooms') : t('No prices yet')}
+        stays={settled && hotelSubtotalLocal > 0 ? fmtLocal(hotelSubtotalLocal) : undefined}
+        travel={settled && transportSubtotalLocal > 0 ? fmtLocal(transportSubtotalLocal) : undefined}
+        checking={fetchingLive}
+        currency={TRIP_CURRENCIES.find((x) => x.code === currency)?.label || currency}
+        onCurrency={() => setCurrencyMenuOpen(true)}
+        onRefresh={hasLiveCapable ? () => void fetchLiveRatesForTrip(true) : undefined}
+        stops={schedule.map((item) => {
+          const { hotel: h, nights, nightlyRate, stopCost } = item;
+          const live = item.isLive && item.liveRate ? item.liveRate : null;
+          return {
+            hotel: h,
+            when: `${stayRange(item.checkIn, item.checkOut)} · ${nightsLabel(nights)}`,
+            live: Boolean(live),
+            price: live
+              ? `Live · ${fmtLocal(live.total)} (${nights}n · ${fmtLocal(live.perNight)}/nt${live.refundable ? ' · Refundable' : ''})`
+              : fetchingLive && h.nuiteeHotelId
+              ? t('Checking live price')
+              : stopCost != null && nightlyRate != null
+              ? `Est. ${fmtMoney(stopCost)} (${fmtMoney(nightlyRate)}/nt)`
+              : h.priceRange || `+ Set nightly rate (${curSymbol.trim()})`,
+            onEdit: () => setRateEditor({ hotel: h, rate: live ? String(live.perNight) : nightlyRate != null ? String(convertFromUsd(nightlyRate, currency, fxRates)) : '' }),
+            paid: (
+              <PaidVsLive
+                tripId={activeTrip.id}
+                hotelId={h.id}
+                liveTotal={live ? live.total : null}
+                watch={h.nuiteeHotelId ? { hotelId: baseHotelId(h.id), hotelName: h.name, nuiteeId: h.nuiteeHotelId, checkIn: item.checkIn, checkOut: item.checkOut, currency } : undefined}
+                fmt={fmtLocal}
+                symbol={curSymbol}
+                colors={{ ink: cc.ink, sub: cc.sub, okBg: cc.okBg, okText: cc.okText, line: cc.line, deep: cc.deep }}
+              />
+            ),
+          };
+        })}
       />
-    ) : null;
+    );
+  };
+
+  /** Tools: every other thing a trip can do, by name (what was behind ⋯ and the menu) */
+  const renderTools = (w: number) => {
+    if (!activeTrip) return null;
+    const some = schedule.length > 0;
+    const vote = voteLink(orderedStopHotels.map((h) => baseHotelId(h.id)));
+    const trips = (past = false) => {
+      setRenaming(null);
+      if (past) setPastOpen(true);
+      setSwitcherOpen(true);
+    };
+    type Tool = React.ComponentProps<typeof ToolGrid>['items'][number];
+    const only = (list: (Tool | false | null)[]) => list.filter((x): x is Tool => Boolean(x));
+    return (
+      <View style={{ gap: 22 }}>
+        <ToolGrid
+          title="Get ready"
+          width={w}
+          items={only([
+            some && { icon: 'partly-sunny-outline', name: 'Weather', onPress: openWeather },
+            { icon: 'briefcase-outline', name: 'Packing', onPress: () => setPackingOpen(true) },
+            some && (Platform.OS === 'ios' || Platform.OS === 'android') && { icon: 'timer-outline', name: 'Countdown', onPress: () => void handleLiveCountdown() },
+            some && { icon: 'calendar-outline', name: 'Calendar', onPress: () => void handleCalendarExport() },
+            { icon: 'airplane-outline', name: 'Flights', onPress: () => router.push('/flights' as never) },
+            { icon: 'grid-outline', name: 'Travel boards', onPress: () => openTravelBoards() },
+          ])}
+        />
+        <View style={{ gap: 12 }}>
+          <ToolGrid
+            title="Together"
+            width={w}
+            items={only([
+              some && { icon: 'share-outline', name: 'Share', onPress: () => void handleItineraryExport() },
+              { icon: 'people-outline', name: 'Plan together', onPress: () => setSyncOpen(true) },
+              vote ? { icon: 'checkbox-outline', name: 'Vote', onPress: () => void Share.share({ message: `${t('Which hotel would you pick? Tap your favourite:')}\n${vote}` }).catch(() => {}) } : null,
+              some && { icon: 'image-outline', name: 'Share card', onPress: () => setShareCardOpen(true) },
+            ])}
+          />
+          <SharePlayTripBar trip={activeTrip} />
+        </View>
+        <ToolGrid
+          title="Remember"
+          width={w}
+          items={only([
+            some && { icon: 'book-outline', name: 'Journal', onPress: () => setJournalChoice('journal') },
+            recapData ? { icon: 'film-outline', name: 'Recap', onPress: () => setRecapOpen(true) } : null,
+            { icon: 'earth-outline', name: 'Passport', onPress: () => router.push('/flights?tab=passport' as never) },
+            { icon: 'bed-outline', name: 'Hotel passport', onPress: () => router.push('/flights?tab=passport&hotels=1' as never) },
+            pastTrips.length > 0 && { icon: 'time-outline', name: 'Past trips', onPress: () => trips(true) },
+            activeTrip.id !== SHOWCASE_ID && { icon: 'sparkles-outline', name: 'Example journal', onPress: () => { setJournalExampleFrom(activeTrip.id); setJournalChoice('journal'); router.setParams({ trip: SHOWCASE_ID } as never); } },
+          ])}
+        />
+        <ToolGrid
+          title="This trip"
+          width={w}
+          items={only([
+            { icon: 'download-outline', name: 'Import', onPress: () => { setImportInitial(null); setImportOpen(true); } },
+            { icon: 'car-outline', name: 'Road trip', onPress: () => router.push('/road-trip' as never) },
+            { icon: 'create-outline', name: 'Rename', onPress: () => { setRenaming({ id: activeTrip.id, name: activeTrip.name }); setSwitcherOpen(true); } },
+            { icon: 'albums-outline', name: 'All trips', onPress: () => trips() },
+            { icon: 'add-circle-outline', name: 'New trip', onPress: () => setCreateOpen(true) },
+            { icon: 'chatbubble-ellipses-outline', name: 'Plan a trip', onPress: () => router.push('/plan-like-oliver' as never) },
+            orderedStopHotels.length > 1 && { icon: 'git-compare-outline', name: 'Compare', onPress: () => handleCompareTrip() },
+            { icon: 'home-outline', name: 'Your home time', onPress: () => setZonePickerOpen(true) },
+            { icon: 'trash-outline', name: 'Delete trip', color: '#DC2626', onPress: () => void handleDeleteTrip(activeTrip) },
+          ])}
+        />
+      </View>
+    );
+  };
 
   // one row for every trip that is over, with photos of where they were; tap to open the list
   const pastPhotos = pastTrips
@@ -2534,132 +2421,28 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     </Pressable>
   );
 
-  const renderTripTabs = (floatingOverMap = false) => (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      // over the map the row stops where the phone's own right-hand column starts (the Duo's clock pill and tab bar):
-      // pills scrolled under it before (Oliver 11 Dec: "+ Trip" under the clock)
-      style={floatingOverMap && !embedded ? { marginRight: railInsets.right } : undefined}
-      contentContainerStyle={[
-        styles.tripTabs,
-        floatingOverMap && { paddingLeft: padL, paddingRight: padR - (embedded ? 0 : railInsets.right), paddingVertical: 4 },
-      ]}
-    >
-      {sortedTrips.filter((c) => c.id === activeTrip?.id || !pastTrips.includes(c)).map((trip) => {
-        const on = activeTrip?.id === trip.id;
-        return (
-          <Pressable accessibilityRole="button"
-            key={trip.id}
-            onPress={() => {
-              lightImpact();
-              userPickedTripRef.current = true;
-              setSelectedTripId(trip.id);
-              // tapping the chip always brings the trip back into view (final test 12 Dec: after a pinch it stayed lost)
-              setRefitToken((n) => n + 1);
-            }}
-            onLongPress={() => {
-              lightImpact();
-              userPickedTripRef.current = true;
-              setSelectedTripId(trip.id);
-              setRenaming({ id: trip.id, name: trip.name });
-              setSwitcherOpen(true);
-            }}
-            accessibilityHint={t('Long-press to rename')}
-            style={[
-              styles.tripPill,
-              {
-                backgroundColor: on
-                  ? sc.orange
-                  : floatingOverMap
-                    ? isDark
-                      ? 'rgba(28, 26, 24, 0.94)'
-                      : 'rgba(251, 247, 242, 0.97)'
-                    : sc.cardBg,
-                borderColor: on ? sc.orange : floatingOverMap && isDark ? 'rgba(255, 255, 255, 0.22)' : sc.cardBorder,
-              },
-              floatingOverMap && styles.floatingPillShadow,
-            ]}
-          >
-            <Text style={[styles.tripPillText, { color: on ? '#FFFFFF' : sc.ink }]} numberOfLines={1}>
-              {trip.name}
-            </Text>
-            <View style={[styles.tripCountBadge, { backgroundColor: on ? 'rgba(255,255,255,0.22)' : sc.pillBg }]}>
-              <Text style={[styles.tripCountText, { color: on ? '#FFFFFF' : sc.deep }]}>{trip.hotelIds.length}</Text>
-            </View>
-          </Pressable>
-        );
-      })}
-
-      <Pressable accessibilityRole="button"
-        onPress={() => {
-          lightImpact();
-          setCreateOpen(true);
-        }}
-        style={[
-          styles.newTripBtn,
-          {
-            // dark mode: the same dark glass as the search bar and Fly My Trip, not a cream chip (QA 12 Dec)
-            backgroundColor: floatingOverMap
-              ? isDark
-                ? 'rgba(28, 26, 24, 0.94)'
-                : 'rgba(251, 247, 242, 0.97)'
-              : sc.pillBg,
-            borderColor: sc.orange,
-          },
-          floatingOverMap && styles.floatingPillShadow,
-        ]}
-      >
-        <Text style={[styles.newTripBtnText, { color: sc.orange }]}>+ {t('New Trip')}</Text>
-      </Pressable>
-      {/* plan a whole trip from a sentence ("a week in Thailand in March"); it was only in Settings and Ask (Oliver 17 Dec 2026) */}
-      <Pressable accessibilityRole="button"
-        accessibilityLabel={t('Plan a trip')}
-        onPress={() => {
-          lightImpact();
-          router.push('/plan-like-oliver' as never);
-        }}
-        style={[
-          styles.newTripBtn,
-          {
-            backgroundColor: floatingOverMap
-              ? isDark
-                ? 'rgba(28, 26, 24, 0.94)'
-                : 'rgba(251, 247, 242, 0.97)'
-              : sc.pillBg,
-            borderColor: sc.orange,
-          },
-          floatingOverMap && styles.floatingPillShadow,
-        ]}
-      >
-        <Ionicons name="sparkles" size={15} color={sc.orange} />
-        <Text style={[styles.newTripBtnText, { color: sc.orange }]}>{t('Plan a trip')}</Text>
-      </Pressable>
-      {/* Road trip planner: hotels for every night of a drive */}
-      <Pressable accessibilityRole="button"
-        accessibilityLabel={t('Road trip')}
-        onPress={() => {
-          lightImpact();
-          router.push('/road-trip' as never);
-        }}
-        style={[
-          styles.newTripBtn,
-          {
-            // dark mode: the same dark glass as the search bar and Fly My Trip, not a cream chip (QA 12 Dec)
-            backgroundColor: floatingOverMap
-              ? isDark
-                ? 'rgba(28, 26, 24, 0.94)'
-                : 'rgba(251, 247, 242, 0.97)'
-              : sc.pillBg,
-            borderColor: sc.orange,
-          },
-          floatingOverMap && styles.floatingPillShadow,
-        ]}
-      >
-        <Ionicons name="car-sport" size={16} color={sc.orange} />
-        <Text style={[styles.newTripBtnText, { color: sc.orange }]}>{t('Road trip')}</Text>
-      </Pressable>
-    </ScrollView>
+  /** with no trip yet: the ways to start one */
+  const startButtons = (
+    <View style={styles.tripTabs}>
+      {([
+        { k: 'new', icon: 'add', name: t('New Trip'), go: () => setCreateOpen(true) },
+        { k: 'plan', icon: 'sparkles', name: t('Plan a trip'), go: () => router.push('/plan-like-oliver' as never) },
+        { k: 'road', icon: 'car-sport', name: t('Road trip'), go: () => router.push('/road-trip' as never) },
+      ] as const).map((x) => (
+        <Pressable
+          key={x.k}
+          accessibilityRole="button"
+          onPress={() => {
+            lightImpact();
+            x.go();
+          }}
+          style={[styles.newTripBtn, { minHeight: 44, backgroundColor: sc.pillBg, borderColor: sc.orange }]}
+        >
+          <Ionicons name={x.icon} size={16} color={sc.deep} />
+          <Text style={[styles.newTripBtnText, { color: sc.deep }]}>{x.name}</Text>
+        </Pressable>
+      ))}
+    </View>
   );
 
   // iOS: start the Lock Screen countdown automatically when the app is opened in the 12 hours before the next check-in
@@ -2691,14 +2474,65 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     );
   }
 
+  const first = orderedStopHotels[0];
+  // a trip with no hotels yet: the best scored hotel of the country in its name, if there is one
+  const coverHotel = first ?? (activeTrip ? hotels.find((h) => h.country && activeTrip.name.toLowerCase().includes(h.country.toLowerCase())) : undefined);
+  const panelW = railInsets.left + sidePanelW;
+  const pageW = sideMode ? panelW : winW;
+  const edge = landscapePhone ? 14 : Math.min(horizontalPadding, 24);
+  const pageL = railInsets.left + edge;
+  const pageR = sideMode ? edge : railInsets.right + edge;
+  const bodyW = Math.min(1100, pageW - pageL - pageR);
+  const mapPage = shownTab === 'map' && !tripGlance;
+  const coverTop = Math.max(insets.top, 12) + 54;
+  // shorter over the map and on small screens, so what you came for has the room
+  const coverH = coverTop + (mapPage || landscapePhone ? 84 : compactCard ? 120 : wide ? Math.round(Math.min(260, winH * 0.24)) : Math.round(Math.min(230, winH * 0.24)));
+  const quickBeside = pageW - pageL - pageR >= 500;
+  const head = activeTrip ? (
+    <View
+      onLayout={(e) => {
+        const v = Math.round(e.nativeEvent.layout.height);
+        setHeadH((o) => (Math.abs(o - v) < 2 ? o : v));
+      }}
+      style={{ backgroundColor: sc.pageBg }}
+    >
+      <TripHead
+        photo={coverHotel ? resolveHotelPhotoSource(baseHotelId(coverHotel.id), coverHotel.thumbnail) : undefined}
+        name={activeTrip.name}
+        meta={tripMetaLine}
+        odds={avgOdds}
+        demo={activeTrip.id === SHOWCASE_TRIP_ID}
+        quick={!quickBeside}
+        minHeight={coverH}
+        top={coverTop}
+        left={pageL}
+        right={pageR}
+        onSwitch={() => {
+          setRenaming(null);
+          setSwitcherOpen(true);
+        }}
+        onCover={schedule.length ? () => setCoverOpen(true) : undefined}
+      />
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingLeft: pageL, paddingRight: pageR, paddingVertical: 12 }}>
+        <PageTabs tabs={tabs} value={shownTab} onChange={pickTab} edge={edge} /* flex: 1 loses to the row's own flexGrow 0 and left no width at all */ style={{ flexGrow: 1, flexShrink: 1, flexBasis: 0 }} />
+        {quickBeside ? <QuickLink page="trips" /> : null}
+      </View>
+    </View>
+  ) : null;
+
   return (
-    <View style={[styles.root, { backgroundColor: hasTopMap ? '#05080D' : sc.pageBg }]}>
-      {hasTopMap && screenFocused ? <StatusBar style="light" /> : null}
-      {hasTopMap && activeTrip ? (
+    <View style={[styles.root, { backgroundColor: tripGlance && hasMap ? '#05080D' : sc.pageBg }]}>
+      {screenFocused ? <StatusBar style={barStyle} /> : null}
+      {activeTrip ? (
         <View style={styles.root}>
-          {/* 1. The map: only the route and the stops' numbered pins (1, 2, 3, as on the card), fitted into the open part
-              beside or above the card */}
-          <View style={StyleSheet.absoluteFill}>
+          {hasMap && (mapOn || mapBuilt) ? (
+          // one map for the tab, the wide screen's right side and the half-folded view, kept while you look at other tabs
+          <View
+            pointerEvents={mapOn ? 'auto' : 'none'}
+            accessibilityElementsHidden={!mapOn}
+            importantForAccessibility={mapOn ? 'auto' : 'no-hide-descendants'}
+            style={{ position: 'absolute', right: 0, bottom: 0, top: tripGlance || sideMode ? 0 : headH, left: sideMode && !tripGlance ? panelW : 0, opacity: mapOn ? 1 : 0, backgroundColor: '#05080D' }}
+          >
           <TripRouteMap
             refitToken={refitToken}
             stops={orderedStopHotels}
@@ -2716,16 +2550,11 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
             fillParent
             routeOnly={!tripGlance}
             glance={tripGlance}
-            flyRequest={flyRequest}
-            onTourChange={setTouring}
             rightInset={railInsets.right}
-            coverRight={!sideMode ? railInsets.right : 0}
+            coverRight={railInsets.right}
             coverTop={!tripGlance && topStackBottom ? topStackBottom + 8 : 0}
-            coverPanel={sideMode && !tripGlance && sidePanelW ? { w: panelLeft + sidePanelW + 10, h: panelMaxH + sheetBottomGap } : null}
-            coverBottom={!sideMode && !tripGlance ? (sheetSnap === 'peek' ? peekH : Math.min(midH, fullH)) + sheetBottomGap + 8 : 0}
-            // the flyover's stop card sits just above the bottom sheet, or right of the side panel
-            flyLeft={sideMode && sidePanelW ? panelLeft + sidePanelW + 12 : 14}
-            bottomInset={!sideMode && !tripGlance ? (sheetSnap === 'full' ? Math.min(midH, fullH) : sheetSnap === 'peek' ? peekH : Math.min(midH, fullH)) + sheetBottomGap + 12 : sheetBottomGap}
+            coverBottom={tripGlance ? 0 : sheetBottomGap}
+            bottomInset={sheetBottomGap}
             searchPins={mapSearchResults}
             focusHotel={mapFocusHotel}
             here={nearHotel ? here : null}
@@ -2742,70 +2571,25 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
               showToast(`Added ${h.name} to ${activeTrip.name}`);
             }}
           />
-          </View>
-
+          {/* find a hotel or a price on the map and add it */}
           {!tripGlance ? (
-          <>
-          {/* the page's real height (above the tab bar), for the card's heights */}
           <View
-            pointerEvents="none"
-            style={StyleSheet.absoluteFill}
-            onLayout={(e) => {
-              const h = Math.round(e.nativeEvent.layout.height);
-              setPageH((v) => (Math.abs(v - h) < 2 ? v : h));
-            }}
-          />
-          {/* 2. The shared top search (find a hotel or a price on the map and add it): across the top on a phone, right of
-              the side panel on wide screens */}
-          <View
-            pointerEvents={sheetSnap === 'full' && !sideMode ? 'none' : 'box-none'}
-            style={[
-              styles.floatingTopStack,
-              { top: topStackY, left: sideMode && sidePanelW ? panelLeft + sidePanelW + 12 : 0, opacity: sheetSnap === 'full' && !sideMode ? 0 : 1 },
-            ]}
+            pointerEvents="box-none"
+            style={[styles.floatingTopStack, { top: topStackY, left: 0 }]}
             onLayout={(e) => {
               const b = Math.round(e.nativeEvent.layout.y + e.nativeEvent.layout.height);
-              setTopStackBottom((v) => (Math.abs(v - b) < 2 ? v : b));
+              // the results under the bar come and go; the map's room is the bar alone
+              if (!mapSearchResults.length) setTopStackBottom((v) => (Math.abs(v - b) < 2 ? v : b));
             }}
           >
-            <View style={{ paddingLeft: sideMode ? 0 : padL, paddingRight: padR }}>
-              {/* Flights (Oliver 13 Dec): a plane on the top row opens every flight in your trips, Flighty-style */}
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              {/* on iPhone Flights is a rail button under the three dots instead (Oliver 14 Dec); Android keeps this */}
-              {process.env.EXPO_OS === 'ios' ? null : (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t('Flights')}
-                onPress={() => {
-                  lightImpact();
-                  router.push('/flights' as never);
-                }}
-                style={({ pressed }) => [styles.mapSearchBar, styles.floatingPillShadow, { width: 46, paddingHorizontal: 0, justifyContent: 'center', flexGrow: 0, flexShrink: 0 }, pressed && { opacity: 0.75 }]}
-              >
-                <Ionicons name="airplane" size={19} color="#FF8B5E" />
-              </Pressable>
-              )}
-              {process.env.EXPO_OS === 'ios' ? null : (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t('Weather for your trip')}
-                onPress={() => {
-                  lightImpact();
-                  setWeatherOpen(true);
-                }}
-                style={({ pressed }) => [styles.mapSearchBar, styles.floatingPillShadow, { width: 46, paddingHorizontal: 0, justifyContent: 'center', flexGrow: 0, flexShrink: 0 }, pressed && { opacity: 0.75 }]}
-              >
-                <Ionicons name="partly-sunny" size={19} color="#F2A33A" />
-              </Pressable>
-              )}
-              <View style={[styles.mapSearchBar, styles.floatingPillShadow, { flex: 1 }]} onLayout={(e) => setMapSearchW(e.nativeEvent.layout.width)}>
+            <View style={{ paddingLeft: sideMode ? 12 : pageL, paddingRight: sideMode ? railInsets.right + 12 : pageR }}>
+              <View style={[styles.mapSearchBar, styles.floatingPillShadow]} onLayout={(e) => setMapSearchW(e.nativeEvent.layout.width)}>
                 <Ionicons name="search" size={16} color="#E8501A" />
                 <TextInput
                   value={mapSearch}
                   onChangeText={(v) => {
                     setMapSearch(v);
                     if (!v.trim()) setMapFocusHotel(null);
-                    else if (sheetSnap === 'full') setSheetSnap('peek');
                   }}
                   // the longest hint that fits the bar, so it is never cut with "…" (Oliver 4 Dec, Duo)
                   placeholder={mapSearchW >= 430 ? t('Search hotels or price, e.g. Bangkok £150 or Bali') : mapSearchW >= 340 ? t('Search hotels or price, e.g. Bali £150') : t('Hotel or price, e.g. Bali £150')}
@@ -2831,7 +2615,6 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                   </Pressable>
                 ) : null}
               </View>
-              </View>
 
               {mapSearchResults.length > 0 ? (
                 <View style={styles.mapSearchDropdown}>
@@ -2850,7 +2633,6 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                             onPress={() => {
                               lightImpact();
                               setMapFocusHotel(h);
-                              setSheetSnap('peek');
                             }}
                           >
                             <Text style={styles.mapSearchTitle} numberOfLines={1}>
@@ -2882,83 +2664,11 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
               ) : null}
             </View>
           </View>
-
-          {/* 3. The one trip card: a bottom sheet on a phone held upright (rests about half up: trip line, Next up, the
-              first stop and the actions; drag up for all), a full-height side panel on wide screens */}
-          <Animated.View
-            style={[
-              styles.floatingGlassSheet,
-              {
-                left: panelLeft,
-                backgroundColor: cc.card,
-                borderColor: cc.border,
-              },
-              sideMode && sidePanelW
-                ? { width: sidePanelW, top: topStackY, height: panelH }
-                : { right: 10 + (embedded ? 0 : railInsets.right), bottom: sheetBottomGap, height: sheetHeightAnim },
-            ]}
-          >
-            <View
-              {...(sideMode ? {} : sheetPanResponder.panHandlers)}
-              onLayout={(e) => {
-                const v = Math.round(e.nativeEvent.layout.height);
-                setCardHeadH((o) => (Math.abs(o - v) < 2 ? o : v));
-              }}
-              style={{ paddingHorizontal: compactCard ? 14 : 18, paddingTop: sideMode ? (compactCard ? 12 : 18) : 4, paddingBottom: compactCard ? 8 : 10 }}
-            >
-              {!sideMode ? (
-                <Pressable accessibilityRole="button" accessibilityLabel={t('Show more or less of the trip')} onPress={cycleSheetSnap} hitSlop={10} style={styles.grabberHit}>
-                  <View style={[styles.sheetGrabber, { backgroundColor: cc.grabber }]} />
-                </Pressable>
-              ) : null}
-              {embedded ? null : <FullPageBar page="trips" noWatch style={{ marginBottom: 10 }} />}
-              {renderTripLine()}
-            </View>
-            <View style={styles.floatingSheetScroll}>
-            <ScrollView keyboardDismissMode="on-drag"
-              style={styles.floatingSheetScroll}
-              contentContainerStyle={{ paddingHorizontal: compactCard ? 14 : 18, paddingBottom: 12 }}
-              showsVerticalScrollIndicator={false}
-              nestedScrollEnabled
-              scrollEventThrottle={32}
-              onContentSizeChange={(_w, h) => {
-                const v = Math.round(h);
-                setCardBodyH((o) => (Math.abs(o - v) < 2 ? o : v));
-              }}
-              onScroll={(e) => {
-                const on = e.nativeEvent.contentOffset.y > 2;
-                setCardScrolled((v) => (v === on ? v : on));
-              }}
-            >
-              {renderCardBody()}
-            </ScrollView>
-            {cardScrolled ? (
-              // just the hairline: the stepped fade under it showed as bands (Oliver 20 Dec, Android: "I don't like that")
-              <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: cc.line }} />
-            ) : null}
-            </View>
-            <View
-              onLayout={(e) => {
-                const v = Math.round(e.nativeEvent.layout.height);
-                setCardActH((o) => (Math.abs(o - v) < 2 ? o : v));
-              }}
-              style={{ paddingHorizontal: compactCard ? 14 : 18, paddingTop: 8, paddingBottom: compactCard ? 12 : 16, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: cc.line, backgroundColor: cc.card }}
-            >
-              {renderCardActions()}
-            </View>
-            {toast ? (
-              <View pointerEvents="none" style={{ position: 'absolute', left: 14, right: 14, bottom: (cardActH || 60) + 6, alignItems: 'center' }}>
-                <View style={{ backgroundColor: isDark ? '#F5F2EC' : '#1B1A17', borderRadius: 14, paddingHorizontal: 14, paddingVertical: 8, maxWidth: '100%' }}>
-                  <Text style={{ color: isDark ? '#1B1A17' : '#FFFFFF', fontSize: 12.5, fontWeight: '800' }} numberOfLines={3}>
-                    ✓ {toast}
-                  </Text>
-                </View>
-              </View>
-            ) : null}
-          </Animated.View>
-          </>
           ) : null}
-          {tripGlance ? (
+          </View>
+          ) : null}
+
+          {tripGlance && hasMap ? (
             <Pressable
               onPress={() => {
                 lightImpact();
@@ -2974,6 +2684,58 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
               </Text>
               <Ionicons name="chevron-up" size={14} color="#FFFFFF" />
             </Pressable>
+          ) : (
+            <View pointerEvents="box-none" style={sideMode ? { width: panelW, flex: 1 } : { flex: 1 }}>
+              {headFixed ? head : null}
+              <ScrollView
+                ref={pageScroll}
+                keyboardDismissMode="on-drag"
+                keyboardShouldPersistTaps="handled"
+                // on the Map tab only the top is left, and the map takes the rest
+                scrollEnabled={!mapPage}
+                style={[{ backgroundColor: sc.pageBg }, mapPage ? { flexGrow: 0 } : { flex: 1 }]}
+                contentContainerStyle={{ paddingBottom: mapPage ? 0 : sheetBottomGap + 96 }}
+                contentInsetAdjustmentBehavior="never"
+                automaticallyAdjustContentInsets={false}
+                automaticallyAdjustsScrollIndicatorInsets={false}
+                scrollEventThrottle={32}
+                onScroll={(e) => {
+                  const on = e.nativeEvent.contentOffset.y > coverH - Math.max(insets.top, 12) - 12;
+                  setCoverGone((v) => (v === on ? v : on));
+                }}
+              >
+                {headFixed ? null : head}
+                {mapPage ? null : (
+                  <View style={{ width: bodyW, marginLeft: pageL + Math.max(0, Math.floor((pageW - pageL - pageR - bodyW) / 2)), paddingTop: 2 }}>
+                    {shownTab === 'costs' ? renderCosts(bodyW) : shownTab === 'tools' ? renderTools(bodyW) : renderPlan()}
+                  </View>
+                )}
+              </ScrollView>
+              {/* the page's colour under the clock once the photo has gone up */}
+              {underClock && !mapPage ? <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top, backgroundColor: sc.pageBg }} /> : null}
+              {shownTab === 'plan' ? (
+                <PressableBounce
+                  scaleTo={0.92}
+                  wrapStyle={{ position: 'absolute', right: pageR, bottom: sheetBottomGap + 12 }}
+                  onPress={() => {
+                    lightImpact();
+                    setAddMenuOpen(true);
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('Add')}
+                  style={styles.addRound}
+                >
+                  <Ionicons name="add" size={32} color="#FFFFFF" />
+                </PressableBounce>
+              ) : null}
+            </View>
+          )}
+          {toast ? (
+            <View pointerEvents="none" style={{ position: 'absolute', left: 14 + railInsets.left, right: 14 + railInsets.right, bottom: sheetBottomGap + 84, alignItems: 'center' }}>
+              <View style={{ backgroundColor: isDark ? '#F5F2EC' : '#1B1A17', borderRadius: 14, paddingHorizontal: 16, paddingVertical: 10, maxWidth: '100%' }}>
+                <Text style={{ color: isDark ? '#1B1A17' : '#FFFFFF', fontSize: 15, lineHeight: 20, fontWeight: '700' }}>✓ {toast}</Text>
+              </View>
+            </View>
           ) : null}
         </View>
       ) : (
@@ -2982,7 +2744,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
           contentContainerStyle={[
             styles.content,
             {
-              paddingTop: embedded ? 4 : Math.max(insets.top, 12) + 8,
+              paddingTop: Math.max(insets.top, 12) + (Platform.OS === 'ios' ? 54 : 8),
               paddingLeft: padL,
               paddingRight: padR,
               paddingBottom: bottomPad,
@@ -2992,10 +2754,8 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
           automaticallyAdjustContentInsets={false}
           automaticallyAdjustsScrollIndicatorInsets={false}
         >
-          {embedded ? null : <FullPageBar page="trips" noWatch style={{ marginBottom: 12 }} />}
-          {renderTripTabs(false)}
-
-          {!activeTrip ? (
+          <FullPageBar page="trips" noWatch={Platform.OS === 'ios'} style={{ marginBottom: 12 }} />
+          {startButtons}
             <View style={[styles.emptyCard, { backgroundColor: sc.cardBg, borderColor: sc.cardBorder }]}>
               <Text style={[styles.emptyTitle, { color: sc.ink }]}>Start your first trip</Text>
               <View style={styles.emptyActions}>
@@ -3050,15 +2810,6 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                 ))}
               </View>
             </View>
-          ) : (
-            // a trip with no places on the map yet: the same card, in the page
-            <View style={{ backgroundColor: cc.card, borderRadius: 24, borderWidth: 1, borderColor: cc.border, padding: 16, gap: 12 }}>
-              {renderTripLine()}
-              <View>{renderCardBody()}</View>
-              {renderCardActions()}
-              {toast ? <Text style={[styles.toastText, { color: cc.deep }]}>✓ {toast}</Text> : null}
-            </View>
-          )}
         </ScrollView>
       )}
 
@@ -3151,7 +2902,9 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                       onPress={() => {
                         lightImpact();
                         userPickedTripRef.current = true;
-              setSelectedTripId(trip.id);
+                        setSelectedTripId(trip.id);
+                        // the map comes back to the whole trip (final test 12 Dec: after a pinch it stayed lost)
+                        setRefitToken((n) => n + 1);
                         setSwitcherOpen(false);
                       }}
                       accessibilityRole="button"
@@ -3818,137 +3571,16 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
       </Modal>
       {activeTrip && recapData && recapOpen ? <TripRecapModal visible={recapOpen} onClose={() => setRecapOpen(false)} trip={activeTrip} data={recapData} /> : null}
 
-      {/* Export & More Action Sheet Modal */}
-      <Modal
-        visible={actionsMenuOpen && Boolean(activeTrip)}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setActionsMenuOpen(false)}
-      >
-        <View style={styles.modalBackdrop}>
-          {/* the backdrop beside the card, not around it, so the options list scrolls (a wrapping Pressable kept the touch) */}
-          <Pressable accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={() => setActionsMenuOpen(false)} accessibilityLabel={t('Close')} />
-          {/* the list is taller than a phone in landscape or the open Duo: the card keeps its rounded top and bottom inside
-              the safe area and the options scroll (Oliver 13 Dec: "that card has no top and no bottom") */}
-          <View
-            style={[styles.modalCard, { backgroundColor: sc.cardBg, borderColor: sc.cardBorder, paddingHorizontal: 0, paddingBottom: 0, maxHeight: winH - insets.top - insets.bottom - 40, overflow: 'hidden' }]}
-          >
-            <Text style={[styles.modalTitle, { color: sc.ink, paddingHorizontal: 20 }]}>{t('Trip options')}</Text>
-            <ScrollView keyboardDismissMode="on-drag" style={{ flexShrink: 1 }} contentContainerStyle={{ gap: 10, paddingHorizontal: 20, paddingBottom: 20 }} showsVerticalScrollIndicator={false}>
-            {/* icons, not a wall of text (Oliver 13 Dec: "would it be better to have them as icons instead of text and then
-                have the text drop down?"): a grid of tiles with short names; press and hold one for what it does */}
-            {(() => {
-              type Tile = { k: string; icon: keyof typeof Ionicons.glyphMap; label: string; hint: string; off?: boolean; run: () => void; delay?: boolean };
-              const none = !schedule.length;
-              const tiles: Tile[] = [
-                { k: 'trips', icon: 'albums-outline', label: t('My trips'), hint: t('Rename trip · All my trips · New trip'), run: () => { if (activeTrip) setRenaming({ id: activeTrip.id, name: activeTrip.name }); setSwitcherOpen(true); } },
-                { k: 'flights', icon: 'airplane-outline', label: t('Flights'), hint: t('Every flight in your trips, with live status, gate and the flight board'), run: () => router.push('/flights' as never) },
-                { k: 'stays', icon: 'bed-outline', label: t('Hotel passport'), hint: t('Every hotel you have stayed in, on one card'), run: () => router.push('/flights?tab=passport&hotels=1' as never) },
-                ...(schedule.length ? [{ k: 'journal', icon: 'book-outline' as const, label: t('Journal'), hint: t('Trip journal'), run: () => setJournalChoice('journal') }] : []),
-                { k: 'boards', icon: 'grid-outline', label: t('Boards'), hint: t('Travel boards'), run: () => openTravelBoards() },
-                ...(recapData ? [{ k: 'recap', icon: 'sparkles' as const, label: t('Recap'), hint: t('Trip recap'), run: () => setRecapOpen(true), delay: true }] : []),
-                { k: 'card', icon: 'image-outline', label: t('Share card'), hint: t('Share trip card'), off: none, run: () => setShareCardOpen(true), delay: true },
-                { k: 'together', icon: 'people-outline', label: t('Together'), hint: t('Share to plan together · Sync my devices'), run: () => setSyncOpen(true) },
-                { k: 'import', icon: 'mail-unread-outline', label: t('Import'), hint: t('Import bookings (email, screenshot, calendar)'), run: () => { setImportInitial(null); setImportOpen(true); } },
-                { k: 'calendar', icon: 'calendar-outline', label: t('Calendar'), hint: calendarAvailable() ? t('Add to calendar') : t('Save to calendar (.ics)'), off: none, run: () => handleCalendarExport() },
-                ...(Platform.OS === 'ios' || Platform.OS === 'android'
-                  ? [{ k: 'countdown', icon: (Platform.OS === 'ios' ? 'phone-portrait-outline' : 'notifications-outline') as keyof typeof Ionicons.glyphMap, label: t('Countdown'), hint: Platform.OS === 'ios' ? t('Check-in countdown on Lock Screen') : t('Check-in countdown notification'), off: none, run: () => handleLiveCountdown() }]
-                  : []),
-                { k: 'text', icon: 'document-text-outline', label: t('Itinerary'), hint: t('Share text itinerary ({currency})', { currency }), off: none, run: () => handleItineraryExport() },
-                { k: 'compare', icon: 'git-compare-outline', label: t('Compare'), hint: t('Compare stops side by side'), off: orderedStopHotels.length < 2, run: () => handleCompareTrip() },
-                ...(activeTrip && activeTrip.id !== SHOWCASE_ID
-                  ? [{ k: 'example', icon: 'sparkles-outline' as const, label: t('Example'), hint: t('See an example journal'), run: () => { setJournalExampleFrom(activeTrip.id); setJournalChoice('journal'); router.setParams({ trip: SHOWCASE_ID } as never); } }]
-                  : []),
-              ];
-              return (
-                <>
-                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 10, justifyContent: 'space-between' }}>
-                    {tiles.map((x) => (
-                      <Pressable
-                        key={x.k}
-                        accessibilityRole="button"
-                        accessibilityLabel={x.hint}
-                        disabled={x.off}
-                        onPress={() => {
-                          lightImpact();
-                          setActionsMenuOpen(false);
-                          setMenuHint(null);
-                          if (x.delay) setTimeout(x.run, 250);
-                          else x.run();
-                        }}
-                        onLongPress={() => {
-                          lightImpact();
-                          setMenuHint(x.k);
-                        }}
-                        style={({ pressed }) => [
-                          {
-                            width: '31.5%',
-                            alignItems: 'center',
-                            gap: 7,
-                            paddingVertical: 14,
-                            paddingHorizontal: 6,
-                            borderRadius: 18,
-                            borderWidth: 1,
-                            backgroundColor: menuHint === x.k ? sc.orange + '1F' : sc.pillBg,
-                            borderColor: menuHint === x.k ? sc.orange : sc.cardBorder,
-                            opacity: x.off ? 0.4 : pressed ? 0.7 : 1,
-                          },
-                        ]}
-                      >
-                        <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: sc.orange + '1A' }}>
-                          <Ionicons name={x.icon} size={21} color={sc.orange} />
-                        </View>
-                        <Text style={{ color: sc.ink, fontSize: 13, fontWeight: '800', textAlign: 'center' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-                          {x.label}
-                        </Text>
-                      </Pressable>
-                    ))}
-                    {Array.from({ length: (3 - (tiles.length % 3)) % 3 }, (_, i) => (
-                      <View key={`pad${i}`} style={{ width: '31.5%' }} />
-                    ))}
-                  </View>
-                  <Text style={{ color: sc.sub, fontSize: 13, fontWeight: '600', textAlign: 'center', minHeight: 18 }}>
-                    {menuHint ? tiles.find((x) => x.k === menuHint)?.hint : t('Press and hold a tile to see what it does')}
-                  </Text>
-                </>
-              );
-            })()}
-
-            <Pressable accessibilityRole="button"
-              onPress={() => {
-                setActionsMenuOpen(false);
-                if (activeTrip) handleDeleteTrip(activeTrip);
-              }}
-              style={[styles.secondaryCta, { justifyContent: 'center', paddingVertical: 12, backgroundColor: 'transparent', borderColor: 'rgba(220,38,38,0.35)' }]}
-            >
-              <Ionicons name="trash-outline" size={17} color="#DC2626" />
-              <Text style={[styles.secondaryCtaText, { color: '#DC2626', fontSize: 14.5 }]}>{t('Delete trip')}</Text>
-            </Pressable>
-            </ScrollView>
-          </View>
-        </View>
-      </Modal>
+      {activeTrip ? <PackingSheet visible={packingOpen} onClose={() => setPackingOpen(false)} trip={activeTrip} hotels={hotels} /> : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  addRound: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', backgroundColor: '#E8501A', shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 6 },
   root: { flex: 1 },
   screen: { flex: 1 },
   content: { paddingTop: 10, gap: 12, maxWidth: 1180, width: '100%', alignSelf: 'center' },
-  topMapHero: { width: '100%', position: 'relative' },
-  topMapBounceFill: {
-    position: 'absolute',
-    top: -260,
-    left: 0,
-    right: 0,
-    height: 260,
-  },
-  floatingTabsOverlay: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-  },
   floatingPillShadow: {
     shadowColor: '#000',
     shadowOpacity: 0.14,
@@ -3985,13 +3617,13 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255, 255, 255, 0.22)',
     borderRadius: 999,
     paddingHorizontal: 14,
-    paddingVertical: 9,
+    paddingVertical: 11,
     maxWidth: 460,
   },
   mapSearchInput: {
     flex: 1,
     color: '#FFFFFF',
-    fontSize: 13.5,
+    fontSize: 15,
     fontWeight: '600',
     padding: 0,
   },
@@ -4038,140 +3670,9 @@ const styles = StyleSheet.create({
     fontSize: 11.5,
     fontWeight: '800',
   },
-  floatingGlassSheet: {
-    position: 'absolute',
-    zIndex: 25,
-    borderRadius: 30,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.18)',
-    overflow: 'hidden',
-    shadowColor: '#000',
-    shadowOpacity: 0.42,
-    shadowRadius: 20,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 14,
-  },
-  floatingSheetHandleZone: {
-    paddingHorizontal: 16,
-    paddingTop: 6,
-    paddingBottom: 6,
-    gap: 6,
-  },
-  grabberHit: {
-    alignItems: 'center',
-    paddingVertical: 5,
-  },
-  floatingSheetScroll: {
-    flex: 1,
-  },
-  floatingSheetScrollContent: {
-    paddingHorizontal: 14,
-    paddingBottom: 18,
-    gap: 12,
-  },
-  topMapSheet: {
-    marginTop: -28,
-    borderTopLeftRadius: 32,
-    borderTopRightRadius: 32,
-    borderTopWidth: 1,
-    borderColor: 'rgba(255,255,255,0.16)',
-    paddingTop: 12,
-  },
-  sheetGrabber: {
-    width: 42,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: 'rgba(255,255,255,0.42)',
-    alignSelf: 'center',
-  },
-  glassTripHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
-    paddingHorizontal: 2,
-  },
-  glassTripTitle: {
-    color: '#FFFFFF',
-    fontSize: 21,
-    fontWeight: '900',
-    letterSpacing: -0.4,
-  },
-  glassTripSub: {
-    color: 'rgba(255,255,255,0.75)',
-    fontSize: 13,
-    fontWeight: '600',
-    marginTop: 2,
-  },
-  glassTripOdds: {
-    color: '#FF7A47',
-    fontSize: 24,
-    fontWeight: '900',
-    letterSpacing: -0.7,
-    lineHeight: 26,
-  },
-  glassTripTotal: {
-    color: '#86EFAC',
-    fontSize: 12,
-    fontWeight: '800',
-    marginTop: 2,
-  },
-  circleActionRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-around',
-    paddingVertical: 6,
-  },
-  circleActionItem: {
-    alignItems: 'center',
-    gap: 6,
-  },
-  circleActionBtn: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 3 },
-  },
-  circleActionCode: {
-    color: '#FFFFFF',
-    fontSize: 13,
-    fontWeight: '900',
-    letterSpacing: 0.4,
-  },
-  circleActionLabel: {
-    color: 'rgba(255,255,255,0.88)',
-    fontSize: 11.5,
-    fontWeight: '700',
-  },
-  sheetInner: {
-    maxWidth: 1040,
-    width: '100%',
-    alignSelf: 'center',
-    gap: 12,
-  },
-  headerBlock: { gap: 2 },
   eyebrow: { fontSize: 11, fontWeight: '800', letterSpacing: 1.4, textTransform: 'uppercase' },
-  h1: { fontSize: 26, fontWeight: '900', letterSpacing: -0.6, lineHeight: 31 },
   sub: { fontSize: 13.5, lineHeight: 19 },
-  tripTabs: { gap: 8, paddingVertical: 2 },
-  tripPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-    paddingHorizontal: 14,
-    paddingVertical: 9,
-    borderRadius: 999,
-    borderWidth: 1,
-    maxWidth: 220,
-  },
-  tripPillText: { fontSize: 13.5, fontWeight: '800', flexShrink: 1 },
-  tripCountBadge: { paddingHorizontal: 7, paddingVertical: 1.5, borderRadius: 999 },
-  tripCountText: { fontSize: 11.5, fontWeight: '800' },
+  tripTabs: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingVertical: 2 },
   newTripBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -4183,9 +3684,7 @@ const styles = StyleSheet.create({
   },
   newTripBtnText: { fontSize: 13.5, fontWeight: '800' },
   emptyCard: { borderRadius: 24, borderWidth: 1, padding: 20, gap: 14, alignItems: 'center' },
-  emptyIconWrap: { width: 58, height: 58, borderRadius: 29, alignItems: 'center', justifyContent: 'center' },
   emptyTitle: { fontSize: 20, fontWeight: '900', letterSpacing: -0.3, textAlign: 'center' },
-  emptySub: { fontSize: 14, lineHeight: 20, textAlign: 'center', maxWidth: 440 },
   emptyActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, justifyContent: 'center' },
   starterHeading: { fontSize: 11, fontWeight: '800', letterSpacing: 1.2, marginTop: 6 },
   starterStack: { width: '100%', gap: 10 },
@@ -4194,27 +3693,6 @@ const styles = StyleSheet.create({
   starterTitle: { fontSize: 15, fontWeight: '800' },
   starterSub: { fontSize: 12.5 },
   starterTap: { fontSize: 12.5, fontWeight: '800', marginTop: 4 },
-  summaryCard: { borderRadius: 20, borderWidth: 1, padding: 11, gap: 8 },
-  heroStatsGrid: { flexDirection: 'row', gap: 8 },
-  heroStatTile: {
-    flex: 1,
-    borderRadius: 14,
-    borderWidth: 1.5,
-    paddingHorizontal: 11,
-    paddingVertical: 8,
-    gap: 1,
-    justifyContent: 'center',
-  },
-  heroStatBig: { fontSize: 26, fontWeight: '900', letterSpacing: -0.8, lineHeight: 28 },
-  heroPriceBig: { fontSize: 22, fontWeight: '900', letterSpacing: -0.6, lineHeight: 26 },
-  heroStatLbl: { fontSize: 11, fontWeight: '900', letterSpacing: 0.8, marginTop: 1 },
-  heroStatSub: { fontSize: 11, fontWeight: '600' },
-  summaryTopRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 },
-  summaryEyebrow: { fontSize: 11, fontWeight: '800', letterSpacing: 1.0 },
-  summaryTitle: { fontSize: 18, fontWeight: '900', letterSpacing: -0.3, marginTop: 1 },
-  avgOddsBox: { alignItems: 'flex-end' },
-  avgOddsNum: { fontSize: 26, fontWeight: '900', letterSpacing: -0.8, lineHeight: 28 },
-  avgOddsLbl: { fontSize: 11, fontWeight: '800', letterSpacing: 0.8 },
   metaBarRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
   dateStepper: {
     flexDirection: 'row',
@@ -4225,19 +3703,16 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     borderWidth: 1,
   },
-  dateStepBtn: { padding: 2 },
-  dateStepText: { fontSize: 12, fontWeight: '800' },
-  weekPill: { paddingHorizontal: 6, paddingVertical: 1.5, borderRadius: 999, marginLeft: 2 },
-  weekPillText: { fontSize: 11, fontWeight: '800' },
-  statPill: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 9, paddingVertical: 5, borderRadius: 999, borderWidth: 1 },
-  statPillText: { fontSize: 12, fontWeight: '700' },
+  dateStepBtn: { padding: 5 },
+  dateStepText: { fontSize: 15, fontWeight: '800' },
+  weekPill: { paddingHorizontal: 9, paddingVertical: 5, borderRadius: 999, marginLeft: 2 },
+  weekPillText: { fontSize: 14, fontWeight: '800' },
+  statPill: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 14, paddingVertical: 5, borderRadius: 999, borderWidth: 1 },
+  statPillText: { fontSize: 15, fontWeight: '700' },
   monthLabel: { fontSize: 12, fontWeight: '600' },
   monthStrip: { gap: 5, paddingVertical: 1 },
   monthChip: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, borderWidth: 1 },
   monthChipText: { fontSize: 12, fontWeight: '800' },
-  modeChip: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, borderWidth: 1 },
-  modeChipText: { fontSize: 12.5, fontWeight: '800' },
-  actionRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginTop: 1 },
   primaryCta: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -4259,8 +3734,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   secondaryCtaText: { fontSize: 13, fontWeight: '800' },
-  iconActionBtn: { width: 40, height: 40, borderRadius: 14, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  toastText: { fontSize: 12.5, fontWeight: '800' },
   undoBar: { position: 'absolute', left: 16, right: 16, bottom: 110, alignItems: 'center' },
   undoInner: {
     flexDirection: 'row',
@@ -4277,67 +3750,11 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 4 },
     elevation: 8,
   },
-  splitColumns: { flexDirection: 'row', gap: 16, alignItems: 'flex-start' },
-  leftMapCol: { flex: 0.95, gap: 12 },
-  rightTimelineCol: { flex: 1.05 },
-  budgetCard: { borderRadius: 20, borderWidth: 1, padding: 14, gap: 8 },
-  budgetRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  budgetLbl: { fontSize: 13, fontWeight: '600' },
-  budgetVal: { fontSize: 13.5, fontWeight: '800' },
-  budgetTotalRow: { paddingTop: 8, marginTop: 2, borderTopWidth: 1 },
-  budgetTotalLbl: { fontSize: 14, fontWeight: '900' },
-  budgetTotalVal: { fontSize: 17, fontWeight: '900' },
   emptyStops: { borderRadius: 20, borderWidth: 1, padding: 20, alignItems: 'center', gap: 6 },
   emptyStopsTitle: { fontSize: 16, fontWeight: '800' },
   emptyStopsSub: { fontSize: 13.5, textAlign: 'center', lineHeight: 19 },
-  timelineWrap: { gap: 0 },
-  stopCard: { borderRadius: 22, borderWidth: 1, padding: 14, gap: 11 },
-  stopTopRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' },
-  stopBadgeGroup: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  stopBadge: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999 },
-  stopBadgeText: { color: '#FFFFFF', fontSize: 11, fontWeight: '900', letterSpacing: 0.8 },
-  dateRangeText: { fontSize: 12, fontWeight: '800' },
-  seasonBadge: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999 },
-  seasonBadgeText: { fontSize: 11, fontWeight: '800' },
-  bestMonthsHint: { fontSize: 11.5, fontWeight: '700' },
-  stopMain: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  stopThumb: { width: 74, height: 64, borderRadius: 12 },
-  stopName: { fontSize: 16, fontWeight: '800', letterSpacing: -0.2 },
-  stopMeta: { fontSize: 12.5 },
   // the pill shrinks and wraps inside the name column so the edit mark never runs into the score (Oliver 11 Dec)
-  rateRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 3, maxWidth: '100%', paddingRight: 14 },
-  stopPrice: { fontSize: 12, fontWeight: '800' },
-  stopOddsBox: { alignItems: 'flex-end', minWidth: 62 },
-  stopOddsNum: { fontSize: 26, fontWeight: '900', letterSpacing: -0.8, lineHeight: 28 },
-  stopOddsLbl: { fontSize: 11, fontWeight: '800', letterSpacing: 0.7 },
-  stopControls: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingTop: 10,
-    borderTopWidth: StyleSheet.hairlineWidth,
-  },
-  stepper: { flexDirection: 'row', alignItems: 'center', borderRadius: 999, borderWidth: 1, paddingHorizontal: 4, paddingVertical: 3, gap: 8 },
-  stepperBtn: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
-  stepperText: { fontSize: 13, fontWeight: '800', minWidth: 60, textAlign: 'center' },
-  reorderGroup: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   miniBtn: { width: 32, height: 32, borderRadius: 10, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  connectorWrap: { alignItems: 'center', paddingHorizontal: 14 },
-  connectorLine: { width: 2, height: 10 },
-  legCard: {
-    width: '100%',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    borderRadius: 16,
-    borderWidth: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-  },
-  legIconBadge: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  legTitle: { fontSize: 13.5, fontWeight: '800' },
-  legAddTitle: { fontSize: 13, fontWeight: '800' },
-  legMeta: { fontSize: 12, marginTop: 1 },
   modalBackdrop: { flex: 1, backgroundColor: 'rgba(12,10,8,0.55)', justifyContent: 'center', padding: 20 },
   modalCard: { borderRadius: 24, borderWidth: 1, padding: 20, gap: 12, maxWidth: 440, width: '100%', alignSelf: 'center' },
   modalHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },

@@ -6,55 +6,37 @@ import { Text } from '../../lib/TText';
 import { resolveHotelPhotoSource } from '../../lib/bundledMedia';
 import { lightImpact } from '../../lib/haptics';
 import { t } from '../../lib/i18n';
+import { showTemp } from '../../lib/packing';
+import { useTempUnit } from '../../lib/temperature';
 import { baseHotelId } from '../../lib/tripExport';
 import type { Hotel } from '../../lib/types';
 import { Image } from '../SafeImage';
 import type { TripCardColors } from './tripCardColors';
 import { BrandPlate } from '../BrandPlate';
-import { Private } from '../Private';
-import { SmoothShade } from '../SmoothShade';
 import { useStayWeather } from '../StayWeather';
+import { skyColour, skyIcon } from './TripWeatherCard';
 import { WeatherStrip } from './WeatherStrip';
 
 /** The numbered pin used on the map and in the card, so the two read as one (1, 2, 3…). */
 export function StopNumber({ n, size = 26 }: { n: number | string; size?: number }) {
   return (
     <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: '#E8501A', alignItems: 'center', justifyContent: 'center' }}>
-      <Text style={{ color: '#FFFFFF', fontSize: size * 0.52, fontWeight: '900' }}>{n}</Text>
+      <Text style={{ color: '#FFFFFF', fontSize: size * 0.52, fontWeight: '900' }} maxFontSizeMultiplier={1.1}>{n}</Text>
     </View>
   );
 }
 
 /**
- * One stay as a photo box (design B, chosen by Oliver, 27 Dec 2026: "consistent, everything in boxes"): the hotel's photo with
- * its number, logo, score, name, dates and price, and that stay's weather under it in the same box. A tap opens the hotel;
- * the round arrow opens the stop's own controls (price, nights, order, stay again, Wallet).
+ * One stay on the Plan (Oliver, 27 Dec 2026): a white card with the hotel's photo, name and dates, then its logo, the usual
+ * weather and the score. A tap opens the hotel; the arrow opens the days' weather, the nights, the order and the Wallet pass.
  */
-export function StopRow({
-  num,
-  hotel,
-  when,
-  price,
-  odds,
-  c,
-  compact,
-  expanded,
-  onOpen,
-  onToggle,
-  onWeather,
-  children,
-  checkIn,
-  checkOut,
-}: {
+export function StopRow({ num, hotel, when, odds, c, expanded, onOpen, onToggle, onWeather, children, checkIn, checkOut }: {
   num: number;
   hotel: Hotel;
   /** "10 to 13 Jul · 3 nights" */
   when: string;
-  /** "£312 live", hidden while a foldable is part closed */
-  price?: string | null;
   odds: number | null;
   c: TripCardColors;
-  compact: boolean;
   expanded: boolean;
   onOpen: () => void;
   onToggle: () => void;
@@ -66,60 +48,58 @@ export function StopRow({
   checkOut?: string;
 }) {
   const wx = useStayWeather(hotel.lat, hotel.lng, checkIn, checkOut);
+  useTempUnit();
   const photo = resolveHotelPhotoSource(baseHotelId(hotel.id), hotel.thumbnail);
-  const white = { color: '#FFFFFF' } as const;
+  const days = wx?.days ?? [];
+  const sky = days.length ? skyIcon(days[0]) : null;
+  const high = days.length ? showTemp(days.reduce((a, d) => a + d.max, 0) / days.length, false) : null;
   return (
-    <View style={{ borderRadius: 22, overflow: 'hidden', borderWidth: 1, borderColor: c.line, backgroundColor: c.rowBg }}>
-      <View>
+    <View style={{ borderRadius: 20, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth, borderColor: c.line, backgroundColor: c.rowBg }}>
+      <View style={{ flexDirection: 'row', alignItems: 'stretch' }}>
         <PressableBounce
           scaleTo={0.98}
-          onPress={() => {
-            lightImpact();
-            onOpen();
-          }}
+          wrapStyle={{ flex: 1 }}
+          onPress={() => { lightImpact(); onOpen(); }}
           accessibilityRole="button"
-          accessibilityLabel={`${t('Stop')} ${num}: ${hotel.name}. ${when}${odds != null ? `. ${odds}% StayOdds` : ''}`}
+          accessibilityLabel={`${t('Stop')} ${num}: ${hotel.name}. ${when}${high ? `. ${high}` : ''}${odds != null ? `. ${odds}% StayOdds` : ''}`}
           accessibilityHint={t('Opens the hotel')}
-          style={{ minHeight: compact ? 168 : 190, justifyContent: 'flex-end', backgroundColor: '#2A231E' }}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, paddingRight: 0 }}
         >
-          {photo ? <Image source={photo} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
-          <SmoothShade stops={[[0, 0], [0.3, 0], [0.6, 0.4], [1, 0.92]]} />
-          <View style={{ position: 'absolute', top: 11, left: 11, right: 11, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <StopNumber n={num} size={28} />
-            <BrandPlate brand={hotel.brand} hotelId={baseHotelId(hotel.id)} height={15} maxWidth={96} />
-            <View style={{ flex: 1 }} />
-            {odds != null ? (
-              <View style={{ backgroundColor: '#15803D', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4 }}>
-                <Text style={[white, { fontSize: 20, lineHeight: 24, fontWeight: '900' }]} maxFontSizeMultiplier={1.2}>{`${odds}%`}</Text>
-              </View>
-            ) : null}
+          <View style={{ width: 88, minHeight: 78, alignSelf: 'stretch', borderRadius: 14, overflow: 'hidden', backgroundColor: '#2A231E' }}>
+            {photo ? <Image source={photo} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" /> : null}
+            <View style={{ position: 'absolute', left: 6, top: 6 }}><StopNumber n={num} size={23} /></View>
           </View>
-          <View style={{ paddingLeft: 14, paddingRight: 60, paddingBottom: 12, paddingTop: 56 }}>
-            <Text style={[white, { fontSize: 20, lineHeight: 24, fontWeight: '900', letterSpacing: -0.2 }]} numberOfLines={3} maxFontSizeMultiplier={1.3}>{hotel.name}</Text>
-            <Text style={[white, { fontSize: 15, lineHeight: 20, fontWeight: '700' }]} numberOfLines={2} maxFontSizeMultiplier={1.3}>{when}</Text>
-            {price ? (
-              <Private>
-                <Text style={[white, { fontSize: 15, lineHeight: 20, fontWeight: '700' }]} numberOfLines={1} maxFontSizeMultiplier={1.3}>{price}</Text>
-              </Private>
-            ) : null}
+          <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+            <Text style={{ color: c.ink, fontSize: 17, lineHeight: 21, fontWeight: '800' }} maxFontSizeMultiplier={1.5}>{hotel.name}</Text>
+            <Text style={{ color: c.sub, fontSize: 15, lineHeight: 20, fontWeight: '500' }} maxFontSizeMultiplier={1.5}>{when}</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 10, rowGap: 3, marginTop: 1 }}>
+              {odds != null ? <Text style={{ color: c.deep, fontSize: 16, lineHeight: 20, fontWeight: '900' }} maxFontSizeMultiplier={1.4}>{odds}%</Text> : null}
+              {sky && high ? (
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                  <Ionicons name={sky} size={16} color={skyColour(sky, c.dark)} />
+                  <Text style={{ color: c.ink, fontSize: 15, lineHeight: 20, fontWeight: '700' }} maxFontSizeMultiplier={1.4}>{high}</Text>
+                </View>
+              ) : null}
+              <BrandPlate brand={hotel.brand} hotelId={baseHotelId(hotel.id)} height={13} maxWidth={78} />
+            </View>
           </View>
         </PressableBounce>
         <Pressable
-          onPress={() => {
-            lightImpact();
-            onToggle();
-          }}
-          hitSlop={8}
+          onPress={() => { lightImpact(); onToggle(); }}
           accessibilityRole="button"
           accessibilityState={{ expanded }}
-          accessibilityLabel={expanded ? t('Hide details') : t('Price, nights and order')}
-          style={({ pressed }) => ({ position: 'absolute', right: 11, bottom: 12, width: 38, height: 38, borderRadius: 19, backgroundColor: 'rgba(255,255,255,0.94)', alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}
+          accessibilityLabel={expanded ? t('Hide details') : t('Nights, order and weather')}
+          style={({ pressed }) => ({ width: 46, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}
         >
-          <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color="#1B1A17" />
+          <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={19} color={c.muted} />
         </Pressable>
       </View>
-      <WeatherStrip wx={wx} c={c} onPress={onWeather} />
-      {expanded && children ? <View style={{ paddingHorizontal: 14, paddingTop: 4, paddingBottom: 12 }}>{children}</View> : null}
+      {expanded ? (
+        <>
+          <WeatherStrip wx={wx} c={c} onPress={onWeather} />
+          {children ? <View style={{ paddingHorizontal: 14, paddingTop: 4, paddingBottom: 14 }}>{children}</View> : null}
+        </>
+      ) : null}
     </View>
   );
 }

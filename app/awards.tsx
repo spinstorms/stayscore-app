@@ -1,8 +1,13 @@
-import { Ionicons } from '../lib/SystemIcon';
 import { Image } from '../components/SafeImage';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useMemo, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { FlatList, StyleSheet, View } from 'react-native';
+import { BrandPlate } from '../components/BrandPlate';
+import { FullTop, Group, LineRow } from '../components/FullPage';
+import { PressableBounce } from '../components/Motion';
+import { FullFrame, Heading, useDeepOrange, useRoom, useTeal } from '../components/SmallPageParts';
+import { lightImpact } from '../lib/haptics';
+import { useAdaptiveLayout } from '../lib/layout';
 import { Text } from '../lib/TText';
 import { useThemeColors } from '../lib/theme';
 import { openExternalUrl } from '../lib/api';
@@ -23,30 +28,38 @@ import {
   w50Rank,
   type AwardListId,
 } from '../lib/awards';
-import { FullPageBar } from '../components/SimplePageBar';
 import { withSimple } from '../components/SimplePages';
-import { FullHead, SimpleAwards } from '../components/SimplePagesMore';
+import { SimpleAwards } from '../components/SimplePagesMore';
 import { t } from '../lib/i18n';
 import { useStayOdds } from '../lib/store';
-import { Colors } from '../lib/theme';
 import type { Hotel } from '../lib/types';
 import { routes } from '../lib/nav';
 
 function AwardListsScreen() {
   const router = useRouter();
-  // iPad landscape: two columns, bigger photos, so a list of 100 doesn't run as thin strips across an empty screen
+  // wide screens: two columns, bigger photos, so a list of 100 doesn't run as thin strips across an empty screen
   // (QA 12 Dec 2026)
-  const { width: winW } = useWindowDimensions();
-  const cols = winW >= 1000 ? 2 : 1;
-  // follows Light/Dark (Oliver 6 Dec: every screen must match the phone's mode)
+  const { horizontalPadding } = useAdaptiveLayout();
+  const [room, onRoom] = useRoom();
+  const cols = room >= 760 ? 2 : 1;
+  const cellW = Math.floor((Math.min(room, 1240) - horizontalPadding * 2 - 10 * (cols - 1)) / cols);
   const { isDark, colors } = useThemeColors();
-  const card = isDark ? { backgroundColor: colors.unchartedTint, borderColor: colors.unchartedBorder } : null;
+  const orange = useDeepOrange();
+  const teal = useTeal();
+  const card = { backgroundColor: isDark ? '#1F1B18' : '#FFFFFF', borderColor: isDark ? '#3A322B' : '#EADDCD' };
   const ink = { color: colors.inkPrimary };
   const ink2 = { color: colors.inkSecondary };
   const params = useLocalSearchParams<{ list?: string }>();
   const { hotels } = useStayOdds();
   const initial = (AWARD_LISTS.find((l) => l.id === params.list)?.id || 'w50') as AwardListId;
   const [active, setActive] = useState<AwardListId>(initial);
+  // a second link while the page is already open
+  const [seen, setSeen] = useState(params.list);
+  if (params.list !== seen) {
+    setSeen(params.list);
+    const l = AWARD_LISTS.find((x) => x.id === params.list);
+    if (l) setActive(l.id);
+  }
   const def = AWARD_LISTS.find((l) => l.id === active)!;
   const rows = useMemo(() => awardList(hotels, active), [hotels, active]);
   const explainer =
@@ -63,58 +76,38 @@ function AwardListsScreen() {
     const ll = active === 'laliste' ? laListeScore(item) : null;
     const rankNum = active === 'w50' ? w50Rank(item) : active === 'tl100' ? tlRank(item) : index + 1;
     return (
-      <Pressable accessibilityRole="button" style={[styles.row, card, cols > 1 && { flex: 1, marginHorizontal: 4.5, padding: 14 }]} onPress={() => router.push({ pathname: '/hotel/[id]', params: { id: item.id } })}>
-        <Text style={styles.rank}>{rankNum}</Text>
-        <Image source={resolveHotelPhotoSource(item.id, item.thumbnail)} placeholder={regionalPhotoForHotel(item.id) ?? regionalPhotoForPlace(item.country)} placeholderContentFit="cover" style={[styles.thumb, cols > 1 && { width: 84, height: 84, borderRadius: 14 }]} contentFit="cover" cachePolicy="memory-disk" />
+      <PressableBounce scaleTo={0.98} wrapStyle={{ width: cellW }} accessibilityRole="button" style={[styles.row, card]} onPress={() => { lightImpact(); router.push({ pathname: '/hotel/[id]', params: { id: item.id } }); }}>
+        <Text style={[styles.rank, { color: orange }]} maxFontSizeMultiplier={1.2} numberOfLines={1} adjustsFontSizeToFit>{rankNum}</Text>
+        <Image source={resolveHotelPhotoSource(item.id, item.thumbnail)} placeholder={regionalPhotoForHotel(item.id) ?? regionalPhotoForPlace(item.country)} placeholderContentFit="cover" style={styles.thumb} contentFit="cover" cachePolicy="memory-disk" />
         <View style={styles.rowBody}>
-          <Text style={[styles.name, ink, item.name.length > 40 && { fontSize: 14 }]} numberOfLines={3}>
-            {item.name}
-          </Text>
-          <Text style={[styles.meta, ink2]} numberOfLines={1}>
-            {[item.location, item.country].filter(Boolean).join(", ")}
-          </Text>
+          <Text style={[styles.name, ink]}>{item.name}</Text>
+          <Text style={[styles.meta, ink2]}>{[item.location, item.country].filter(Boolean).join(', ')}</Text>
+          <BrandPlate brand={item.brand} hotelId={item.id} height={15} maxWidth={84} style={{ marginTop: 4 }} />
         </View>
         <View style={styles.scoreBox}>
-          {active === 'laliste' && ll != null ? (
-            <>
-              <Text style={styles.score}>{ll}</Text>
-              <Text style={styles.scoreLbl}>LA LISTE</Text>
-            </>
-          ) : (
-            <>
-              <Text style={styles.score}>{g ?? '—'}</Text>
-              <Text style={styles.scoreLbl}>{g != null ? 'guests' : 'no score'}</Text>
-            </>
-          )}
+          <Text style={[styles.score, { color: orange }]} maxFontSizeMultiplier={1.3}>{active === 'laliste' && ll != null ? ll : g != null ? `${Math.round(g)}%` : '—'}</Text>
+          <Text style={[styles.scoreLbl, ink2]} maxFontSizeMultiplier={1.3}>{active === 'laliste' && ll != null ? 'LA LISTE' : g != null ? t('guests') : t('No score yet')}</Text>
         </View>
-      </Pressable>
+      </PressableBounce>
     );
   };
 
   const header = (
-    <>
-    <FullHead title={t('Award Lists')} />
-    <FullPageBar page="brands" noWatch style={{ marginBottom: 12 }} />
-    <View style={styles.cockpit}>
-      <Text style={styles.cockpitKicker}>OFFICIAL LUXURY DISTINCTIONS</Text>
-      <Text style={styles.h1}>{def.title}</Text>
-      <Text style={styles.note}>{def.note(rows.length)}</Text>
-      <View style={styles.tabs}>
-        {AWARD_LISTS.map((l) => (
-          <Pressable accessibilityRole="button" key={l.id} onPress={() => setActive(l.id)} style={[styles.tab, active === l.id && styles.tabOn]}>
-            <Text style={[styles.tabText, active === l.id && styles.tabTextOn]}>{l.short}</Text>
-          </Pressable>
-        ))}
-      </View>
-      <Pressable accessibilityRole="button"
-        style={styles.mapBtn}
-        onPress={() => router.push(routes.map(active) as never)}
-      >
-        <Ionicons name="globe-outline" size={16} color="#FFFFFF" />
-        <Text style={styles.mapBtnText}>Explore these hotels on 3D Globe →</Text>
-      </Pressable>
+    <View style={{ gap: 14, paddingBottom: 14 }}>
+      <FullTop
+        page="brands"
+        title="Awards"
+        tabs={AWARD_LISTS.map((l) => ({ k: l.id, n: l.id === 'w50' ? "World's 50 Best" : l.short }))}
+        value={active}
+        onChange={setActive}
+        edge={horizontalPadding}
+        style={{ paddingBottom: 0 }}
+      />
+      <Heading title={def.title} sub={def.note(rows.length)} />
+      <Group>
+        <LineRow icon="globe-outline" title={t('Explore these hotels on 3D Globe')} onPress={() => router.push(routes.map(active) as never)} />
+      </Group>
     </View>
-    </>
   );
 
   const footer = (
@@ -129,66 +122,45 @@ function AwardListsScreen() {
           ))
         : null}
       {'footer' in explainer ? <Text style={[styles.aboutBody, ink2]}>{(explainer as typeof MICHELIN_EXPLAINER).footer}</Text> : null}
-      <Pressable accessibilityRole="button" onPress={() => openExternalUrl(explainer.sourceUrl)}>
-        <Text style={styles.source}>Source ↗</Text>
-      </Pressable>
+      <PressableBounce wrapStyle={{ alignSelf: 'flex-start' }} accessibilityRole="link" onPress={() => openExternalUrl(explainer.sourceUrl)} style={{ minHeight: 44, justifyContent: 'center' }}>
+        <Text style={{ color: teal, fontSize: 16, fontWeight: '800' }}>{t('Source')} ↗</Text>
+      </PressableBounce>
     </View>
   );
 
   return (
-    <FlatList
-      style={[styles.screen, { backgroundColor: colors.bgCanvas }]}
-      contentContainerStyle={styles.content}
-      data={rows}
-      keyExtractor={(h) => h.id}
-      renderItem={renderItem}
-      key={`cols-${cols}`}
-      numColumns={cols}
-      ListHeaderComponent={header}
-      ListFooterComponent={footer}
-      initialNumToRender={20}
-    />
+    <View style={{ flex: 1, backgroundColor: colors.sand }} onLayout={onRoom}>
+      <FullFrame />
+      <FlatList
+        contentContainerStyle={{ paddingHorizontal: horizontalPadding, paddingTop: 8, paddingBottom: 44, width: '100%', maxWidth: 1240, alignSelf: 'center' }}
+        data={rows}
+        keyExtractor={(h) => h.id}
+        renderItem={renderItem}
+        key={`cols-${cols}`}
+        numColumns={cols}
+        columnWrapperStyle={cols > 1 ? { gap: 10 } : undefined}
+        ListHeaderComponent={header}
+        ListFooterComponent={footer}
+        initialNumToRender={12}
+      />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#FAF6F0' },
-  content: { padding: 16, paddingBottom: 44 },
-  cockpit: {
-    backgroundColor: '#1D1916',
-    borderRadius: 24,
-    padding: 18,
-    marginBottom: 14,
-    shadowColor: '#1B1A17',
-    shadowOpacity: 0.16,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 6,
-  },
-  cockpitKicker: { fontSize: 11, fontWeight: '800', letterSpacing: 1.2, color: '#FF8C5A', marginBottom: 4 },
-  tabs: { flexDirection: 'row', gap: 7, marginTop: 12, marginBottom: 14, flexWrap: 'wrap' },
-  tab: { paddingHorizontal: 13, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)', backgroundColor: 'rgba(255,255,255,0.10)' },
-  tabOn: { backgroundColor: '#E8501A', borderColor: '#E8501A' },
-  tabText: { fontSize: 12.5, fontWeight: '700', color: 'rgba(255,255,255,0.88)' },
-  tabTextOn: { color: '#FFFFFF' },
-  h1: { fontSize: 23, fontWeight: '900', color: '#FFFFFF', letterSpacing: -0.4 },
-  note: { fontSize: 13.5, color: 'rgba(255,255,255,0.78)', marginTop: 4, lineHeight: 19 },
-  mapBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#E8501A', paddingHorizontal: 16, paddingVertical: 11, borderRadius: 14 },
-  mapBtnText: { color: '#FFFFFF', fontWeight: '800', fontSize: 13.5 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#FFFFFF', borderRadius: 18, padding: 12, marginBottom: 9, borderWidth: 1, borderColor: '#E6D6C5' },
-  rank: { width: 30, textAlign: 'center', fontSize: 16, fontWeight: '900', color: '#E8501A' },
-  thumb: { width: 56, height: 56, borderRadius: 12, backgroundColor: '#FFFFFF' },
-  rowBody: { flex: 1 },
-  name: { fontSize: 15, fontWeight: '800', color: '#1B1A17' },
-  meta: { fontSize: 12, color: '#4A443C', marginTop: 2 },
-  scoreBox: { alignItems: 'flex-end', minWidth: 50 },
-  score: { fontSize: 20, fontWeight: '900', color: '#E8501A', letterSpacing: -0.5 },
-  scoreLbl: { fontSize: 11, fontWeight: '800', color: '#C2410C', textTransform: 'uppercase' },
-  about: { marginTop: 18, backgroundColor: '#FFFFFF', borderRadius: 18, padding: 16, borderWidth: 1, borderColor: '#E6D6C5' },
-  aboutTitle: { fontSize: 16, fontWeight: '900', color: '#1B1A17', marginBottom: 6 },
-  aboutBody: { fontSize: 13.5, lineHeight: 20, color: '#4A443C', marginBottom: 6 },
-  aboutBullet: { fontSize: 13.5, color: '#1B1A17', marginBottom: 2 },
-  source: { color: '#E8501A', fontWeight: '800', marginTop: 4 },
+  row: { flexGrow: 1, flexDirection: 'row', alignItems: 'center', gap: 11, borderRadius: 20, padding: 11, marginBottom: 10, borderWidth: StyleSheet.hairlineWidth },
+  rank: { width: 34, textAlign: 'center', fontSize: 18, fontWeight: '800' },
+  thumb: { width: 84, height: 84, borderRadius: 14 },
+  rowBody: { flex: 1, minWidth: 0, gap: 1 },
+  name: { fontSize: 16.5, lineHeight: 21, fontWeight: '700' },
+  meta: { fontSize: 14, lineHeight: 18 },
+  scoreBox: { alignItems: 'flex-end', maxWidth: 84 },
+  score: { fontSize: 21, fontWeight: '800', letterSpacing: -0.5 },
+  scoreLbl: { fontSize: 13, fontWeight: '600', textAlign: 'right' },
+  about: { marginTop: 10, borderRadius: 20, padding: 16, borderWidth: StyleSheet.hairlineWidth },
+  aboutTitle: { fontSize: 18, fontWeight: '800', marginBottom: 6 },
+  aboutBody: { fontSize: 15, lineHeight: 21, marginBottom: 6 },
+  aboutBullet: { fontSize: 15, lineHeight: 21, marginBottom: 2 },
 });
 
 export default withSimple('brands', AwardListsScreen, SimpleAwards, (p) => p.list ?? '', true);

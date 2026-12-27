@@ -36,11 +36,11 @@ export type YearProps = {
 
 /** Two columns side by side, each filled from the top, so a short card never leaves an empty gap under it. */
 function Columns({ colW, left, right }: { colW: number | null; left: React.ReactNode; right: React.ReactNode }) {
-  if (!colW) return <Rise style={{ width: '100%', gap: 16 }}>{left}{right}</Rise>;
+  if (!colW) return <Rise style={{ width: '100%', gap: 9 }}>{left}{right}</Rise>;
   return (
     <View style={{ width: '100%', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-      <Rise style={{ width: colW, gap: 16 }}>{left}</Rise>
-      <Rise i={1} style={{ width: colW, gap: 16 }}>{right}</Rise>
+      <Rise style={{ width: colW, gap: 9 }}>{left}</Rise>
+      <Rise i={1} style={{ width: colW, gap: 9 }}>{right}</Rise>
     </View>
   );
 }

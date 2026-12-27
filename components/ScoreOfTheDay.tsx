@@ -44,7 +44,7 @@ export function hasDetailedScore(h: Hotel): boolean {
  * iOS: warm card with a photo. Android: Material You tonal card (28 dp corners, no shadow, system font).
  */
 /** Today's Score of the Day pick (shared by the card and the photo tile). */
-function useSotdPick(hotels: Hotel[]) {
+export function useSotdPick(hotels: Hotel[]) {
   return useMemo(() => {
     // Only hotels rated on Tripadvisor AND Google, scoring 90%+ and backed by critics or our own stay.
     // Hotels we stayed in and filmed alternate with critics' favourites, and the pick moves on every day.

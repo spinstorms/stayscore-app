@@ -4,5 +4,5 @@ import { SimpleHolidays } from '../components/SimplePagesMore';
 import { UnchartedHubScreen } from '../components/UnchartedHubScreen';
 import { holidaysAsked } from './(tabs)/(holidays)/holidays';
 
-// Unified sliding hub starting on Holiday Dates
+// The page itself: components/UnchartedHubScreen.tsx
 export default withSimple('holidays', () => <UnchartedHubScreen initialSection="holidays" />, SimpleHolidays, holidaysAsked, true);

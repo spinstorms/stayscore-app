@@ -1,17 +1,17 @@
 import { Ionicons } from '../../../lib/SystemIcon';
 import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
-import React, { useMemo, useState } from 'react';
-import { Platform, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import React, { useMemo, useRef, useState } from 'react';
+import { Platform, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { FullTop, Group, LineRow, TAB_ORANGE } from '../../../components/FullPage';
 import { PressableBounce } from '../../../components/Motion';
-import { Text, TextInput } from '../../../lib/TText';
+import { FullFrame, Heading, SearchField, useDeepOrange, useRoom, useTeal } from '../../../components/SmallPageParts';
+import { Text } from '../../../lib/TText';
 import { useLocalSearchParams } from 'expo-router';
-import { FullPageBar } from '../../../components/SimplePageBar';
 import { withSimple } from '../../../components/SimplePages';
 import { SimpleDeals } from '../../../components/SimplePagesMore';
 import { lazyTab } from '../../../components/LazyTab';
 import { QuickFeedbackModal, RequestResortModal } from '../../../components/SupportModals';
-import { UnchartedHubBar } from '../../../components/UnchartedHubBar';
 import { openExternalUrl } from '../../../lib/api';
 import { BRAND } from '../../../lib/brand';
 import { t } from '../../../lib/i18n';
@@ -19,22 +19,23 @@ import { useAdaptiveLayout } from '../../../lib/layout';
 import { useStayOdds } from '../../../lib/store';
 import { useThemeColors } from '../../../lib/theme';
 import type { AffiliateDeal } from '../../../lib/types';
-import { dkTone } from '../../../lib/appearance';
 
 /**
- * Deals: the same design as uncharteditinerary.com/links: five shelves grouped by what each offer is for,
- * with any discount code shown on its own row (copy, then tap through).
+ * Deals: the same shelves as uncharteditinerary.com/links, a tab for each. The first code on a shelf is big, with one tap
+ * to copy it, and everything else is a line.
  */
-type Shelf = { id: string; title: string; sub: string; test: (d: AffiliateDeal) => boolean };
+type Shelf = { id: string; /** its tab */ short: string; title: string; sub: string; test: (d: AffiliateDeal) => boolean };
 const txt = (d: AffiliateDeal) => `${d.category || ''} ${d.title || ''}`;
 const SHELVES: Shelf[] = [
-  { id: 'trip', title: 'For your trip', sub: "Data, money, transfers and tours once you're there.", test: (d) => d.category !== 'Our sites' && /esim|connect|tour|experience|travel money|transfer/i.test(txt(d)) },
-  { id: 'getting', title: 'Getting there: points, cards & booking', sub: 'The cards, points and booking sites that pay for the next stay.', test: (d) => /points|card|hotels? & booking|booking|flight(s)?$|kiwi/i.test(txt(d)) && !/pillow|earplug|comfort/i.test(txt(d)) },
-  { id: 'packing', title: 'Packing for the trip', sub: 'What goes in the case: chargers, trackers, beach kit and comfort for the flight.', test: (d) => /luggage|packing|beach|resort|gadget|tech|comfort/i.test(d.category || '') },
-  { id: 'kit', title: 'Our filming kit', sub: 'The cameras and microphones behind every hotel film.', test: (d) => /camera/i.test(d.category || '') },
-  { id: 'us', title: 'From us', sub: 'Our free hotel tools and guides.', test: (d) => d.category === 'Our sites' },
-  { id: 'other', title: 'Other perks', sub: "Useful offers that aren't about travel.", test: () => true },
+  { id: 'trip', short: 'For your trip', title: 'For your trip', sub: "Data, money, transfers and tours once you're there.", test: (d) => d.category !== 'Our sites' && /esim|connect|tour|experience|travel money|transfer/i.test(txt(d)) },
+  { id: 'getting', short: 'Getting there', title: 'Getting there: points, cards & booking', sub: 'The cards, points and booking sites that pay for the next stay.', test: (d) => /points|card|hotels? & booking|booking|flight(s)?$|kiwi/i.test(txt(d)) && !/pillow|earplug|comfort/i.test(txt(d)) },
+  { id: 'packing', short: 'Packing', title: 'Packing for the trip', sub: 'What goes in the case: chargers, trackers, beach kit and comfort for the flight.', test: (d) => /luggage|packing|beach|resort|gadget|tech|comfort/i.test(d.category || '') },
+  { id: 'kit', short: 'Our kit', title: 'Our filming kit', sub: 'The cameras and microphones behind every hotel film.', test: (d) => /camera/i.test(d.category || '') },
+  { id: 'us', short: 'From us', title: 'From us', sub: 'Our free hotel tools and guides.', test: (d) => d.category === 'Our sites' },
+  { id: 'other', short: 'Other perks', title: 'Other perks', sub: "Useful offers that aren't about travel.", test: () => true },
 ];
+/** the partners' texts use long dashes, which we don't */
+const plain = (s: string) => s.replace(/\s*[—–]\s*/g, ', ');
 /** Old video descriptions linked to our own sites; those aren't deals. */
 const OWN_SITE = /(^|\/\/)([a-z0-9-]+\.)?(uncharteditinerary\.com|stayodds\.com)(\/|$)/i;
 /** "Agoda Hotel Partner (via Travelpayouts)" reads like admin notes: show the plain name. */
@@ -60,40 +61,46 @@ export const dealsAsked = (p: Record<string, string | undefined>) => [p.shelf, p
 export function DealsScreen({ embedded = false }: { embedded?: boolean } = {}) {
   const { deals, refreshing, refresh } = useStayOdds();
   const { horizontalPadding } = useAdaptiveLayout();
-  const { isDark } = useThemeColors();
-  const c = {
-    page: isDark ? dkTone('#17120F') : '#FBF7F2',
-    card: isDark ? dkTone('#1E1915') : '#FFFFFF',
-    line: isDark ? dkTone('#3A302A') : '#EADFD3',
-    ink: isDark ? '#F5EEE8' : '#1F1A16',
-    sub: isDark ? '#C9BBAF' : '#6B6158',
-    soft: isDark ? dkTone('#2A211B') : '#FFF1E8',
-    coral: '#E8501A',
-  };
+  const { colors } = useThemeColors();
+  const teal = useTeal();
+  const [room, onRoom] = useRoom();
+  const inner = Math.min(room, 1100) - horizontalPadding * 2;
+  const wide = inner >= 680;
+  const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   // from the simple page: one or two shelves (shelf=kit,packing), or a word to look for (find=esim)
   const params = useLocalSearchParams<{ shelf?: string; find?: string }>();
   const [query, setQuery] = useState(params.find ?? '');
+  const [searching, setSearching] = useState(Boolean(params.find));
   const [active, setActive] = useState<string | null>(params.shelf || null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [requestOpen, setRequestOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
+  // a second link while the page is already open
+  const now = dealsAsked(params);
+  const [seen, setSeen] = useState(now);
+  if (now !== seen) {
+    setSeen(now);
+    if (now) {
+      setQuery(params.find ?? '');
+      setSearching(Boolean(params.find));
+      setActive(params.shelf || null);
+    }
+  }
 
-  const filtered = useMemo(() => {
+  const shelves = useMemo(() => {
+    const list = deals.filter((d) => d.category === 'Our sites' || !OWN_SITE.test(d.url || '')).sort((a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured)));
+    return SHELVES.map((sh) => ({ ...sh, items: list.filter((d) => shelfOf(d) === sh.id) })).filter((sh) => sh.items.length);
+  }, [deals]);
+  const asked = active?.split(',') ?? [];
+  const open = shelves.filter((sh) => asked.includes(sh.id));
+  const on = open.length ? open : shelves.slice(0, 1);
+  const found = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return deals
-      .filter((d) => (d.category === 'Our sites' || !OWN_SITE.test(d.url || '')))
-      .filter((d) => !q || [d.title, d.category, d.badge, d.description, d.promoCode].filter(Boolean).join(' ').toLowerCase().includes(q))
-      .sort((a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured)));
-  }, [deals, query]);
-
-  const shelves = useMemo(
-    () =>
-      SHELVES.map((sh) => ({
-        ...sh,
-        items: filtered.filter((d) => shelfOf(d) === sh.id),
-      })).filter((sh) => sh.items.length && (!active || active.split(',').includes(sh.id))),
-    [filtered, active]
-  );
+    if (!q) return shelves;
+    return shelves
+      .map((sh) => ({ ...sh, items: sh.items.filter((d) => [d.title, d.category, d.badge, d.description, d.promoCode].filter(Boolean).join(' ').toLowerCase().includes(q)) }))
+      .filter((sh) => sh.items.length);
+  }, [shelves, query]);
 
   const copy = async (d: AffiliateDeal) => {
     if (!d.promoCode) return;
@@ -102,159 +109,92 @@ export function DealsScreen({ embedded = false }: { embedded?: boolean } = {}) {
     setCopiedId(d.id);
     setTimeout(() => setCopiedId((p) => (p === d.id ? null : p)), 1800);
   };
+  const row = (d: AffiliateDeal) => <DealRow key={d.id} d={d} copied={copiedId === d.id} onCopy={() => void copy(d)} />;
 
-  const Mono = ({ title, size = 44 }: { title: string; size?: number }) => {
-    const m = monogram(title);
-    return (
-      <View style={[s.mono, { width: size, height: size, borderRadius: size * 0.3, backgroundColor: m.colour }]} accessibilityElementsHidden>
-        <Text style={[s.monoText, { fontSize: size * 0.4 }]}>{m.letter}</Text>
-      </View>
+  const help = (
+    <Group key="help">
+      <LineRow icon="search-outline" title={t('Search all deals')} onPress={() => { setSearching(true); scroll.current?.scrollTo({ y: 0, animated: true }); }} />
+      <LineRow icon="bed-outline" title={t('Ask us to review a resort')} onPress={() => setRequestOpen(true)} />
+      <LineRow icon="mail-outline" title={t('Contact us')} onPress={() => openExternalUrl(BRAND.contactUrl)} />
+      <LineRow icon="chatbubble-outline" title={t('Send feedback')} onPress={() => setFeedbackOpen(true)} />
+      <LineRow icon="help-circle-outline" title={t('Questions and scoring')} onPress={() => openExternalUrl(BRAND.faqUrl)} />
+      <LineRow icon="information-circle-outline" title={t('About us')} onPress={() => openExternalUrl(BRAND.aboutUrl)} />
+    </Group>
+  );
+
+  let left: React.ReactNode;
+  let right: React.ReactNode;
+  if (searching) {
+    left = found.length ? (
+      found.map((sh) => <View key={sh.id} style={{ gap: 10 }}><Heading title={t(sh.title)} /><Group>{sh.items.map(row)}</Group></View>)
+    ) : (
+      <Text style={{ color: colors.inkSecondary, textAlign: 'center', padding: 24, fontSize: 16 }}>{t('Nothing matches that search.')}</Text>
     );
-  };
+    right = null;
+  } else if (on.length > 1) {
+    left = on.map((sh) => <View key={sh.id} style={{ gap: 10 }}><Heading title={t(sh.title)} sub={t(sh.sub)} /><Group>{sh.items.map(row)}</Group></View>);
+    right = help;
+  } else if (on.length) {
+    const first = on[0].items.find((d) => d.promoCode);
+    const others = on[0].items.filter((d) => d !== first);
+    const card = first ? <BigDeal key="big" d={first} copied={copiedId === first.id} onCopy={() => void copy(first)} /> : null;
+    const list = others.length ? <Group key="list">{others.map(row)}</Group> : null;
+    const both = Boolean(wide && card && list);
+    left = both ? list : <>{card}{list}</>;
+    right = both ? <>{card}{help}</> : help;
+  } else {
+    left = help;
+    right = null;
+  }
 
   return (
-    <ScrollView keyboardDismissMode="on-drag"
-      style={{ flex: 1, backgroundColor: c.page }}
-      contentContainerStyle={{ paddingBottom: 48 }}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={c.coral} />}
+    <ScrollView
+      ref={scroll}
+      onLayout={onRoom}
+      keyboardDismissMode="on-drag"
+      keyboardShouldPersistTaps="handled"
+      style={{ flex: 1, backgroundColor: colors.sand }}
+      contentContainerStyle={{ paddingHorizontal: horizontalPadding, paddingTop: 8, paddingBottom: 48, gap: 16, width: '100%', maxWidth: 1100, alignSelf: 'center' }}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={TAB_ORANGE} />}
     >
-      {!embedded ? (
-        <View style={{ paddingHorizontal: horizontalPadding }}>
-          <UnchartedHubBar active="deals" />
-        </View>
-      ) : null}
-
-      <View style={{ paddingHorizontal: horizontalPadding, paddingTop: 10, gap: 6 }}>
-        <FullPageBar page="deals" noWatch style={{ marginBottom: 6 }} />
-        <Text style={[s.kicker, { color: c.coral }]}>{t('DEALS')}</Text>
-        <Text style={[s.h1, { color: c.ink }]} accessibilityRole="header">
-          {t('The travel perks and kit we actually use')}
-        </Text>
-        <Text style={[s.lead, { color: c.sub }]}>
-          {t('Discount codes, points cards and the cameras behind our hotel films. Only things we use ourselves.')}
-        </Text>
-      </View>
-
-      {/* shelf chips + search */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[s.chips, { paddingHorizontal: horizontalPadding }]}>
-        <PressableBounce scaleTo={0.94} accessibilityRole="button" onPress={() => setActive(null)} style={[s.chip, { borderColor: c.line, backgroundColor: !active ? c.ink : c.card }]}>
-          <Text style={[s.chipText, { color: !active ? c.page : c.ink }]}>{t('All')}</Text>
-        </PressableBounce>
-        {SHELVES.filter((sh) => deals.some((d) => (d.category === 'Our sites' || !OWN_SITE.test(d.url || '')) && shelfOf(d) === sh.id)).map((sh) => {
-          const on = !!active?.split(',').includes(sh.id);
-          return (
-            <PressableBounce scaleTo={0.94} accessibilityRole="button"
-              key={sh.id}
-              onPress={() => setActive(on && active === sh.id ? null : sh.id)}
-              style={[s.chip, { borderColor: c.line, backgroundColor: on ? c.ink : c.card }]}
-              accessibilityState={{ selected: on }}
-            >
-              <Text style={[s.chipText, { color: on ? c.page : c.ink }]}>{t(sh.title)}</Text>
-            </PressableBounce>
-          );
-        })}
-      </ScrollView>
-      <View style={[s.search, { marginHorizontal: horizontalPadding, borderColor: c.line, backgroundColor: c.card }]}>
-        <Ionicons name="search" size={16} color={c.sub} />
-        <TextInput
-          value={query}
-          onChangeText={setQuery}
-          placeholder={t('Search Holafly, Amex, Insta360…')}
-          placeholderTextColor={c.sub}
-          style={{ flex: 1, color: c.ink, fontSize: 14.5, fontWeight: '600' }}
-        />
-        {query ? (
-          <Pressable accessibilityRole="button" accessibilityLabel={t('Clear search')} onPress={() => setQuery('')} hitSlop={8}>
-            <Ionicons name="close-circle" size={18} color={c.sub} />
-          </Pressable>
-        ) : null}
-      </View>
-
-      {!shelves.length ? (
-        <Text style={{ color: c.sub, textAlign: 'center', padding: 28 }}>{t('Nothing matches that search.')}</Text>
-      ) : null}
-
-      {shelves.map((sh) => (
-        <View key={sh.id} style={{ marginTop: 22 }}>
-          <View style={{ paddingHorizontal: horizontalPadding, marginBottom: 10 }}>
-            <Text style={[s.h2, { color: c.ink }]} accessibilityRole="header">
-              {t(sh.title)}
-            </Text>
-            <Text style={{ color: c.sub, fontSize: 13.5, marginTop: 2 }}>{t(sh.sub)}</Text>
-          </View>
-
-          {(
-            <View style={[s.list, { marginHorizontal: horizontalPadding, backgroundColor: c.card, borderColor: c.line }]}>
-              {sh.items.map((d, i) => (
-                <Pressable
-                  key={d.id}
-                  onPress={() => openExternalUrl(d.url)}
-                  style={[s.row, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.line }]}
-                  accessibilityRole="link"
-                >
-                  <Mono title={d.title} size={40} />
-                  <View style={{ flex: 1, minWidth: 0 }}>
-                    <Text style={{ color: c.ink, fontWeight: '800', fontSize: 15 }} numberOfLines={2}>
-                      {cleanTitle(d.title)}
-                    </Text>
-                    {d.description ? (
-                      <Text style={{ color: c.sub, fontSize: 13, lineHeight: 18, marginTop: 2 }} numberOfLines={2}>
-                        {d.description}
-                      </Text>
-                    ) : null}
-                    {d.badge ? (
-                      <Text style={[s.badge, { color: c.coral, backgroundColor: c.soft }]}>{d.badge}</Text>
-                    ) : null}
-                    {d.promoCode ? (
-                      <PressableBounce scaleTo={0.94} wrapStyle={{ marginTop: 8, alignSelf: 'flex-start' }} accessibilityRole="button" onPress={() => void copy(d)} style={[s.code, { backgroundColor: c.soft, gap: 10 }]} accessibilityLabel={`${t('Copy code')} ${d.promoCode}`}>
-                        <Text style={[s.codeText, { color: c.ink, fontSize: 14 }]}>{d.promoCode}</Text>
-                        <View style={[s.copyBtn, { paddingVertical: 5, backgroundColor: copiedId === d.id ? '#16A34A' : c.ink }]}>
-                          <Text style={{ color: copiedId === d.id ? '#FFFFFF' : c.page, fontWeight: '800', fontSize: 12 }}>
-                            {copiedId === d.id ? t('Copied ✓') : t('Copy')}
-                          </Text>
-                        </View>
-                      </PressableBounce>
-                    ) : null}
-                  </View>
-                  <View style={[s.get, { borderColor: c.ink }]}>
-                    <Text style={{ color: c.ink, fontWeight: '800', fontSize: 13 }}>
-                      {d.section === 'Shopping & Gear' ? t('See it') : t('Get')} ↗
-                    </Text>
-                  </View>
-                </Pressable>
-              ))}
-            </View>
-          )}
-        </View>
-      ))}
-
-      {/* footer */}
-      <View style={{ paddingHorizontal: horizontalPadding, marginTop: 28, gap: 12 }}>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-          <PressableBounce scaleTo={0.94} accessibilityRole="button" onPress={() => setRequestOpen(true)} style={[s.footBtn, { backgroundColor: c.coral, borderColor: c.coral }]}>
-            <Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 13 }}>+ {t('Request a Resort')}</Text>
-          </PressableBounce>
-          <PressableBounce scaleTo={0.94} accessibilityRole="button" onPress={() => setFeedbackOpen(true)} style={[s.footBtn, { backgroundColor: c.card, borderColor: c.line }]}>
-            <Text style={{ color: c.ink, fontWeight: '700', fontSize: 13 }}>{t('Send Feedback')}</Text>
+      {embedded ? <FullFrame /> : null}
+      <FullTop
+        page="deals"
+        title="Deals"
+        tab={!embedded}
+        edge={horizontalPadding}
+        tabs={shelves.map((sh) => ({ k: sh.id, n: sh.short }))}
+        value={searching ? '' : (on[0]?.id ?? '')}
+        onChange={(k) => { setActive(k); setSearching(false); setQuery(''); }}
+        style={{ paddingBottom: 0 }}
+      />
+      {searching ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <View style={{ flex: 1 }}><SearchField value={query} onChange={setQuery} autoFocus={!params.find} placeholder={t('Search Holafly, Amex, Insta360…')} /></View>
+          <PressableBounce onPress={() => { setSearching(false); setQuery(''); }} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}>
+            <Text style={{ color: teal, fontSize: 16, fontWeight: '700' }} maxFontSizeMultiplier={1.3}>{t('Done')}</Text>
           </PressableBounce>
         </View>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
-          <Pressable accessibilityRole="button" onPress={() => openExternalUrl(BRAND.aboutUrl)}>
-            <Text style={{ color: c.sub, fontSize: 13, fontWeight: '700' }}>{t('About us')} ↗</Text>
-          </Pressable>
-          <Pressable accessibilityRole="button" onPress={() => openExternalUrl(BRAND.faqUrl)}>
-            <Text style={{ color: c.sub, fontSize: 13, fontWeight: '700' }}>{t('FAQ & scoring')} ↗</Text>
-          </Pressable>
-          <Pressable accessibilityRole="button" onPress={() => openExternalUrl(BRAND.contactUrl)}>
-            <Text style={{ color: c.sub, fontSize: 13, fontWeight: '700' }}>{t('Contact')} ↗</Text>
-          </Pressable>
-        </View>
-        <Text style={{ color: c.sub, fontSize: 12, lineHeight: 17 }}>
-          {t(
-            'Some links here are affiliate or referral links. If you book or buy through them, The Uncharted Itinerary may earn a small commission at no extra cost to you. As an Amazon Associate, we earn from qualifying purchases.'
-          )}
-        </Text>
+      ) : on.length === 1 ? (
+        <Text style={{ fontSize: 15.5, lineHeight: 21, color: colors.inkSecondary }}>{t(on[0].sub)}</Text>
+      ) : null}
+
+      <View style={wide && right ? { flexDirection: 'row', gap: 16, alignItems: 'flex-start' } : { gap: 16 }}>
+        {wide && right ? (
+          <>
+            <View style={{ flex: 1.2, minWidth: 0, gap: 16 }}>{left}</View>
+            <View style={{ flex: 1, minWidth: 0, gap: 16 }}>{right}</View>
+          </>
+        ) : (
+          <>{left}{right}</>
+        )}
       </View>
+
+      <Text style={{ color: colors.inkSecondary, fontSize: 13, lineHeight: 18 }}>
+        {t(
+          'Some links here are affiliate or referral links. If you book or buy through them, The Uncharted Itinerary may earn a small commission at no extra cost to you. As an Amazon Associate, we earn from qualifying purchases.'
+        )}
+      </Text>
 
       <RequestResortModal visible={requestOpen} onClose={() => setRequestOpen(false)} />
       <QuickFeedbackModal visible={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
@@ -262,28 +202,77 @@ export function DealsScreen({ embedded = false }: { embedded?: boolean } = {}) {
   );
 }
 
+function Mono({ title, size }: { title: string; size: number }) {
+  const m = monogram(title);
+  return (
+    <View style={{ width: size, height: size, borderRadius: size * 0.3, backgroundColor: m.colour, alignItems: 'center', justifyContent: 'center' }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Text style={{ color: '#FFFFFF', fontWeight: '900', fontSize: size * 0.42 }} maxFontSizeMultiplier={1}>{m.letter}</Text>
+    </View>
+  );
+}
+
+const getWord = (d: AffiliateDeal) => (d.section === 'Shopping & Gear' ? t('See it') : t('Get'));
+
+/** The shelf's first code: everything it says, the code, and one orange button to copy it. */
+function BigDeal({ d, copied, onCopy }: { d: AffiliateDeal; copied: boolean; onCopy: () => void }) {
+  const { colors, isDark } = useThemeColors();
+  const teal = useTeal();
+  return (
+    <View style={[s.big, { backgroundColor: isDark ? '#1F1B18' : '#FFFFFF', borderColor: isDark ? '#3A322B' : '#EADDCD' }]}>
+      <PressableBounce scaleTo={0.98} onPress={() => openExternalUrl(d.url)} accessibilityRole="link" style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 13 }}>
+        <Mono title={d.title} size={46} />
+        <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+          <Text style={{ color: colors.inkPrimary, fontSize: 21, lineHeight: 26, fontWeight: '800', letterSpacing: -0.3 }}>{cleanTitle(d.title)}</Text>
+          {d.description ? <Text style={{ color: colors.inkSecondary, fontSize: 15.5, lineHeight: 21 }}>{plain(d.description)}</Text> : null}
+        </View>
+      </PressableBounce>
+      <View style={[s.codeBox, { backgroundColor: isDark ? '#33231A' : '#FFEFE7' }]}>
+        <Text selectable style={[s.code, { color: colors.inkPrimary, fontSize: 20, flexGrow: 1, flexShrink: 1 }]} maxFontSizeMultiplier={1.4}>{d.promoCode}</Text>
+        <PressableBounce scaleTo={0.95} onPress={onCopy} accessibilityRole="button" accessibilityLabel={`${t('Copy code')} ${d.promoCode}`} style={[s.copy, { backgroundColor: copied ? '#15803D' : '#D9480F' }]}>
+          <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '800' }} maxFontSizeMultiplier={1.4}>{copied ? t('Copied ✓') : t('Copy code')}</Text>
+        </PressableBounce>
+      </View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 12 }}>
+        {d.badge ? <Text style={{ flexShrink: 1, color: colors.inkSecondary, fontSize: 14.5, fontWeight: '600' }}>{d.badge}</Text> : <View />}
+        <PressableBounce scaleTo={0.96} onPress={() => openExternalUrl(d.url)} accessibilityRole="link" accessibilityLabel={`${getWord(d)} ${cleanTitle(d.title)}`} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+          <Text style={{ color: teal, fontSize: 16.5, fontWeight: '800' }}>{getWord(d)}</Text>
+          <Ionicons name="open-outline" size={17} color={teal} />
+        </PressableBounce>
+      </View>
+    </View>
+  );
+}
+
+function DealRow({ d, copied, onCopy }: { d: AffiliateDeal; copied: boolean; onCopy: () => void }) {
+  const { colors, isDark } = useThemeColors();
+  const teal = useTeal();
+  const orange = useDeepOrange();
+  return (
+    <PressableBounce scaleTo={0.98} onPress={() => openExternalUrl(d.url)} style={s.row} accessibilityRole="link">
+      <Mono title={d.title} size={42} />
+      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+        <Text style={{ color: colors.inkPrimary, fontWeight: '700', fontSize: 16.5, lineHeight: 21 }}>{cleanTitle(d.title)}</Text>
+        {d.description ? <Text style={{ color: colors.inkSecondary, fontSize: 14.5, lineHeight: 19 }} numberOfLines={3}>{plain(d.description)}</Text> : null}
+        {d.badge ? <Text style={{ color: orange, fontSize: 13.5, fontWeight: '700', marginTop: 1 }}>{d.badge}</Text> : null}
+        {d.promoCode ? (
+          <PressableBounce scaleTo={0.95} wrapStyle={{ marginTop: 6, alignSelf: 'flex-start' }} accessibilityRole="button" onPress={onCopy} style={[s.small, { backgroundColor: isDark ? '#33231A' : '#FFEFE7' }]} accessibilityLabel={`${t('Copy code')} ${d.promoCode}`}>
+            <Text style={[s.code, { color: colors.inkPrimary, fontSize: 15, flexShrink: 1 }]}>{d.promoCode}</Text>
+            <Text style={{ color: copied ? (isDark ? '#4ADE80' : '#15803D') : orange, fontWeight: '800', fontSize: 14.5 }}>{copied ? t('Copied ✓') : t('Copy')}</Text>
+          </PressableBounce>
+        ) : null}
+      </View>
+      <Text style={{ color: teal, fontWeight: '800', fontSize: 16 }} maxFontSizeMultiplier={1.4}>{getWord(d)}</Text>
+    </PressableBounce>
+  );
+}
+
 const s = StyleSheet.create({
-  kicker: { fontSize: 12, fontWeight: '900', letterSpacing: 1.4 },
-  h1: { fontSize: 28, fontWeight: '900', letterSpacing: -0.5, lineHeight: 32 },
-  lead: { fontSize: 15, lineHeight: 21 },
-  chips: { gap: 8, paddingVertical: 14 },
-  chip: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 },
-  chipText: { fontWeight: '800', fontSize: 13.5 },
-  search: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 999, paddingHorizontal: 14, height: 44 },
-  h2: { fontSize: 21, fontWeight: '900', letterSpacing: -0.3 },
-  ticket: { width: 280, borderWidth: 1, borderRadius: 20, padding: 14, gap: 10 },
-  benefit: { fontSize: 19, fontWeight: '900', letterSpacing: -0.3 },
-  dash: { borderTopWidth: 2, borderStyle: 'dashed' },
-  code: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderRadius: 12, paddingLeft: 12, paddingRight: 6, paddingVertical: 6 },
-  codeText: { fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace', fontWeight: '900', fontSize: 16, letterSpacing: 1 },
-  copyBtn: { borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 },
-  list: { borderWidth: 1, borderRadius: 20, overflow: 'hidden' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 13 },
-  mono: { alignItems: 'center', justifyContent: 'center' },
-  monoText: { color: '#FFFFFF', fontWeight: '900' },
-  badge: { alignSelf: 'flex-start', fontSize: 11.5, fontWeight: '800', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, marginTop: 6, overflow: 'hidden' },
-  get: { borderWidth: 1.5, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7 },
-  footBtn: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 10 },
+  big: { borderRadius: 22, borderWidth: StyleSheet.hairlineWidth, padding: 16, paddingBottom: 6, gap: 14 },
+  codeBox: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10, borderRadius: 16, paddingLeft: 16, paddingRight: 8, paddingVertical: 8 },
+  code: { fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace', fontWeight: '900', letterSpacing: 1 },
+  copy: { minHeight: 44, borderRadius: 13, paddingHorizontal: 18, alignItems: 'center', justifyContent: 'center' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 66, paddingHorizontal: 14, paddingVertical: 12 },
+  small: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 44, borderRadius: 12, paddingHorizontal: 13 },
 });
 
 export default lazyTab(withSimple('deals', DealsScreen, SimpleDeals, dealsAsked));

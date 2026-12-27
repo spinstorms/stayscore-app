@@ -1,0 +1,64 @@
+A to Z
+De la A a la Z|De A a Z|De A à Z|A bis Z|Dalla A alla Z|أبجديًا|名前順|A sampai Z|به ترتیب الفبا|按名称排序|이름순
+Anywhere
+Cualquier lugar|Qualquer lugar|Partout|Überall|Ovunque|أي مكان|すべての地域|Di mana saja|همه‌جا|任何地方|모든 지역
+Best guest rating
+Mejor nota de los huéspedes|Melhor nota dos hóspedes|Meilleure note des clients|Beste Gästebewertung|Miglior voto degli ospiti|أفضل تقييم من النزلاء|宿泊者評価が高い順|Nilai tamu terbaik|بهترین امتیاز مهمانان|住客评分最高|투숙객 평점 높은 순
+Caribbean
+Caribe|Caribe|Caraïbes|Karibik|Caraibi|الكاريبي|カリブ海|Karibia|کارائیب|加勒比|카리브해
+Film
+Vídeo|Vídeo|Film|Film|Video|فيلم|動画|Film|فیلم|视频|영상
+Global directory
+Directorio mundial|Diretório mundial|Répertoire mondial|Weltweites Verzeichnis|Elenco mondiale|الدليل العالمي|世界のホテル|Direktori dunia|فهرست جهانی|全球酒店目录|전 세계 호텔
+Highest score
+Mayor puntuación|Maior pontuação|Meilleur score|Höchste Punktzahl|Punteggio più alto|أعلى درجة|スコアが高い順|Skor tertinggi|بالاترین امتیاز|分数最高|점수 높은 순
+Hotel or place
+Hotel o lugar|Hotel ou lugar|Hôtel ou lieu|Hotel oder Ort|Hotel o luogo|فندق أو مكان|ホテルまたは場所|Hotel atau tempat|هتل یا مکان|酒店或地点|호텔 또는 장소
+Lowest price
+Precio más bajo|Menor preço|Prix le plus bas|Niedrigster Preis|Prezzo più basso|أقل سعر|料金が安い順|Harga terendah|کمترین قیمت|价格最低|가격 낮은 순
+Map picture
+Imagen del mapa|Imagem do mapa|Image de la carte|Kartenbild|Immagine della mappa|شكل الخريطة|地図の種類|Tampilan peta|نمای نقشه|地图样式|지도 종류
+More for {0}
+Más de {0}|Mais sobre {0}|Plus pour {0}|Mehr zu {0}|Altro per {0}|المزيد عن {0}|{0}のその他の操作|Lainnya untuk {0}|بیشتر برای {0}|{0}的更多操作|{0} 더 보기
+Most guest reviews
+Más opiniones de huéspedes|Mais avaliações de hóspedes|Le plus d’avis de clients|Meiste Gästebewertungen|Più recensioni degli ospiti|أكثر آراء النزلاء|クチコミが多い順|Ulasan tamu terbanyak|بیشترین نظر مهمانان|住客点评最多|투숙객 후기 많은 순
+No hotels just here
+No hay hoteles justo aquí|Nenhum hotel bem aqui|Aucun hôtel ici|Genau hier gibt es keine Hotels|Nessun hotel proprio qui|لا توجد فنادق هنا|この場所にホテルはありません|Tidak ada hotel di sini|اینجا هتلی نیست|这里没有酒店|이곳에는 호텔이 없습니다
+On this map
+En este mapa|Neste mapa|Sur cette carte|Auf dieser Karte|Su questa mappa|على هذه الخريطة|この地図の表示|Di peta ini|روی این نقشه|在这张地图上|이 지도에서
+Only hotels we filmed
+Solo hoteles que grabamos|Só hotéis que filmamos|Seulement les hôtels que nous avons filmés|Nur Hotels, die wir gefilmt haben|Solo hotel che abbiamo filmato|الفنادق التي صورناها فقط|私たちが撮影したホテルのみ|Hanya hotel yang kami filmkan|فقط هتل‌هایی که فیلم گرفتیم|仅显示我们拍摄过的酒店|직접 촬영한 호텔만
+Open hotel
+Abrir hotel|Abrir hotel|Ouvrir l’hôtel|Hotel öffnen|Apri hotel|فتح الفندق|ホテルを開く|Buka hotel|باز کردن هتل|打开酒店|호텔 열기
+Order
+Orden|Ordem|Ordre|Reihenfolge|Ordine|الترتيب|並び順|Urutan|ترتیب|排序|정렬
+Ours and all others
+Los nuestros y todos los demás|Os nossos e todos os outros|Les nôtres et tous les autres|Unsere und alle anderen|I nostri e tutti gli altri|فنادقنا وكل الفنادق الأخرى|私たちの滞在先とその他すべて|Milik kami dan semua lainnya|هتل‌های ما و همهٔ بقیه|我们住过的和其他所有酒店|직접 묵은 곳과 나머지 모두
+Pick your dates to see live prices
+Elige tus fechas para ver precios en directo|Escolha suas datas para ver preços ao vivo|Choisissez vos dates pour voir les prix en direct|Wähle deine Daten, um aktuelle Preise zu sehen|Scegli le date per vedere i prezzi in tempo reale|اختر تواريخك لرؤية الأسعار المباشرة|日程を選ぶと最新料金が表示されます|Pilih tanggal untuk melihat harga langsung|تاریخ‌ها را انتخاب کنید تا قیمت‌های زنده را ببینید|选择日期查看实时价格|날짜를 선택하면 실시간 가격을 볼 수 있습니다
+Price a night
+Precio por noche|Preço por noite|Prix par nuit|Preis pro Nacht|Prezzo a notte|السعر لليلة|1泊の料金|Harga per malam|قیمت هر شب|每晚价格|1박 가격
+See them as a list
+Verlos en una lista|Ver em lista|Les voir en liste|Als Liste ansehen|Vedili in elenco|عرضها كقائمة|リストで見る|Lihat sebagai daftar|دیدن به شکل فهرست|以列表查看|목록으로 보기
+Show 1 hotel
+Mostrar 1 hotel|Mostrar 1 hotel|Afficher 1 hôtel|1 Hotel anzeigen|Mostra 1 hotel|عرض فندق واحد|1軒のホテルを表示|Tampilkan 1 hotel|نمایش ۱ هتل|显示 1 家酒店|호텔 1곳 보기
+Show live prices
+Mostrar precios en directo|Mostrar preços ao vivo|Afficher les prix en direct|Aktuelle Preise anzeigen|Mostra prezzi in tempo reale|عرض الأسعار المباشرة|最新料金を表示|Tampilkan harga langsung|نمایش قیمت‌های زنده|显示实时价格|실시간 가격 보기
+Show stays panel
+Mostrar el panel de hoteles|Mostrar o painel de hotéis|Afficher le panneau des hôtels|Hotelbereich anzeigen|Mostra il pannello degli hotel|إظهار لوحة الفنادق|ホテルパネルを表示|Tampilkan panel hotel|نمایش پنل هتل‌ها|显示酒店面板|호텔 패널 보기
+Show the hotel card
+Mostrar la tarjeta del hotel|Mostrar o cartão do hotel|Afficher la fiche de l’hôtel|Hotelkarte anzeigen|Mostra la scheda dell’hotel|إظهار بطاقة الفندق|ホテルカードを表示|Tampilkan kartu hotel|نمایش کارت هتل|显示酒店卡片|호텔 카드 보기
+Show {0} hotels
+Mostrar {0} hoteles|Mostrar {0} hotéis|Afficher {0} hôtels|{0} Hotels anzeigen|Mostra {0} hotel|عرض {0} فندق|{0}軒のホテルを表示|Tampilkan {0} hotel|نمایش {0} هتل|显示 {0} 家酒店|호텔 {0}곳 보기
+Verified by us
+Verificados por nosotros|Verificados por nós|Vérifiés par nous|Von uns geprüft|Verificati da noi|تحققنا منها بأنفسنا|私たちが確認済み|Diverifikasi oleh kami|تأییدشده توسط ما|由我们核实|직접 확인한 호텔
+Where
+Dónde|Onde|Où|Wo|Dove|أين|場所|Di mana|کجا|地点|지역
+Zoom out, or choose fewer filters.
+Aleja el mapa o elige menos filtros.|Afaste o mapa ou escolha menos filtros.|Dézoomez ou choisissez moins de filtres.|Zoome heraus oder wähle weniger Filter.|Riduci lo zoom o scegli meno filtri.|صغّر الخريطة أو اختر عوامل تصفية أقل.|地図を縮小するか、絞り込みを減らしてください。|Perkecil peta atau pilih lebih sedikit filter.|نقشه را دورتر کنید یا فیلترهای کمتری انتخاب کنید.|缩小地图，或减少筛选条件。|지도를 축소하거나 필터를 줄여 보세요.
+from {0} guests
+de {0} huéspedes|de {0} hóspedes|de {0} clients|von {0} Gästen|da {0} ospiti|من {0} نزيل|{0}人の宿泊者|dari {0} tamu|از {0} مهمان|来自 {0} 位住客|투숙객 {0}명
+{0} away
+a {0}|a {0}|à {0}|{0} entfernt|a {0}|على بُعد {0}|{0}先|berjarak {0}|در فاصلهٔ {0}|距离 {0}|{0} 거리
+{0} hotels here
+{0} hoteles aquí|{0} hotéis aqui|{0} hôtels ici|{0} Hotels hier|{0} hotel qui|{0} فندق هنا|ここに{0}軒のホテル|{0} hotel di sini|{0} هتل اینجا|此处有 {0} 家酒店|이곳 호텔 {0}곳

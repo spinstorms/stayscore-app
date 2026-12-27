@@ -1,12 +1,12 @@
 import { Image } from 'expo-image';
-import { Stack, router, useLocalSearchParams } from 'expo-router';
-import React from 'react';
-import { Alert, Platform, Pressable, ScrollView, View } from 'react-native';
-import { useSafeAreaInsets } from '../lib/safeArea';
-import { ORANGE, SettingsGroup, SettingsItem, useSettingsPalette } from '../components/SettingsList';
+import { router, useLocalSearchParams } from 'expo-router';
+import React, { useState } from 'react';
+import { Alert, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { FoldRow, FullTop, LineRow, type PageTab } from '../components/FullPage';
+import { FullFrame, GroupColumns, Heading, SearchField, useRoom, useTeal } from '../components/SmallPageParts';
+import { SmoothShade } from '../components/SmoothShade';
 import { PressableBounce } from '../components/Motion';
 import { GLOBE } from '../components/SimpleHome';
-import { FullPageBar } from '../components/SimplePageBar';
 import { Choice, GAP, SimplePage, withSimple } from '../components/SimplePages';
 import { PushedHead, region } from '../components/SimplePagesMore';
 import { openTravelBoards } from '../components/TravelBoardsButton';
@@ -291,62 +291,103 @@ function SimpleFeatures() {
   );
 }
 
-function FeaturesScreen() {
-  const c = useSettingsPalette();
-  const insets = useSafeAreaInsets();
-  const { isSplitScreen } = useAdaptiveLayout();
+type Tab = 'hotels' | 'trips' | 'flights' | 'phone' | 'ai';
+const TABS: PageTab<Tab>[] = [
+  { k: 'hotels', n: 'Hotels' },
+  { k: 'trips', n: 'Trips' },
+  { k: 'flights', n: 'Flights' },
+  { k: 'phone', n: IOS ? 'On your iPhone' : 'On your phone' },
+  { k: 'ai', n: 'AI' },
+];
+const IN_TAB: Record<Tab, string[]> = { hotels: ['hotels', 'prices'], trips: ['trips'], flights: ['flights'], phone: ['phone'], ai: ['ai', 'play'] };
+/** a link's own word for a group: "prices" and "clever" have no tab of their own */
+const tabFor = (g?: string): Tab => (g && g in IN_TAB ? (g as Tab) : 'hotels');
+
+/** One feature. One that needs a word on where to find it opens to say so. */
+function Feature({ r }: { r: Row }) {
+  const { colors } = useThemeColors();
+  const teal = useTeal();
+  const icon = r.ion as never;
+  if (!r.how) return <LineRow icon={icon} title={r.title} sub={r.sub} onPress={run(r)} />;
   return (
-    <>
-      <Stack.Screen
-        options={{
-          title: t('Everything StayOdds can do'),
-          headerShown: true,
-          headerLargeTitle: false,
-          headerTitle: IOS ? '' : undefined,
-          headerTransparent: false,
-          headerTintColor: IOS ? ORANGE : c.label,
-          headerBackButtonDisplayMode: 'minimal',
-          headerStyle: { backgroundColor: c.bg },
-          headerShadowVisible: false,
-          contentStyle: { backgroundColor: c.bg },
-        }}
-      />
-      <ScrollView
-        style={{ flex: 1, backgroundColor: c.bg }}
-        contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={{ padding: 16, paddingLeft: 16 + insets.left, paddingRight: 16 + insets.right, paddingBottom: insets.bottom + 40, gap: 6, maxWidth: 720, width: '100%', alignSelf: 'center' }}
-      >
-        {IOS ? <Text style={{ fontSize: 34, fontWeight: '700', letterSpacing: 0.4, color: c.label, marginHorizontal: 4 }}>{t('Everything StayOdds can do')}</Text> : null}
-        <FullPageBar page="features" noWatch style={{ marginHorizontal: 4 }} />
-        <Text style={{ fontSize: 17, lineHeight: 23, color: c.secondary, marginHorizontal: 4, marginBottom: 6 }}>
-          {t('Tap any feature to open it. The ones outside the app say where to find them.')}
-        </Text>
-        <Pressable
-          onPress={() => {
-            lightImpact();
-            router.push('/compare' as never);
-          }}
-          accessibilityRole="button"
-          accessibilityLabel={t('See two hotels on one map')}
-          style={{ borderRadius: 24, borderCurve: 'continuous', overflow: 'hidden', backgroundColor: c.cell, marginBottom: 10 }}
-        >
-          <Image source={require('../assets/images/feature-compare-map.webp')} style={{ width: '100%', aspectRatio: IOS ? 2480 / 1266 : 1744 / 1030 }} contentFit="cover" />
-          <View style={{ padding: 16, gap: 3 }}>
-            <Text style={{ fontSize: 20, fontWeight: '700', color: c.label }}>{t('See two hotels on one map')}</Text>
-            <Text style={{ fontSize: 15, lineHeight: 20, color: c.secondary }}>{t('How far apart they are, and which is closer to the airport, the beach and town')}</Text>
-          </View>
-        </Pressable>
-        {sections(isSplitScreen).map((s) => (
-          <View key={s.title}>
-            <SettingsGroup title={s.title}>
-              {s.rows.map((r, i) => (
-                <SettingsItem key={r.title} ion={r.ion as never} md={r.md as never} title={r.title} sub={r.sub} first={i === 0} last={i === s.rows.length - 1} onPress={run(r)} chevron={r.go ? 'right' : 'open'} />
-              ))}
-            </SettingsGroup>
-          </View>
-        ))}
-      </ScrollView>
-    </>
+    <FoldRow icon={icon} title={r.title} sub={r.sub}>
+      <View style={{ paddingLeft: 63, paddingRight: 16, paddingBottom: r.go ? 4 : 14 }}>
+        <Text style={{ fontSize: 15.5, lineHeight: 22, color: colors.inkPrimary }}>{r.how}</Text>
+        {r.go ? (
+          <PressableBounce scaleTo={0.95} wrapStyle={{ alignSelf: 'flex-start' }} onPress={() => { lightImpact(); r.go?.(); }} accessibilityRole="button" accessibilityLabel={`${t('Open')} ${r.title}`} style={{ minHeight: 44, paddingRight: 20, justifyContent: 'center' }}>
+            <Text style={{ fontSize: 17, fontWeight: '800', color: teal }}>{t('Open')}</Text>
+          </PressableBounce>
+        ) : null}
+      </View>
+    </FoldRow>
+  );
+}
+
+function FeaturesScreen() {
+  const { group } = useLocalSearchParams<{ group?: string }>();
+  const { colors, isDark } = useThemeColors();
+  const { isSplitScreen, horizontalPadding } = useAdaptiveLayout();
+  const [room, onRoom] = useRoom();
+  const inner = Math.min(room, 1100) - horizontalPadding * 2;
+  const cols = inner >= 680 ? 2 : 1;
+  const [tab, setTab] = useState<Tab>(() => tabFor(group));
+  const [query, setQuery] = useState('');
+  // a second link while the page is already open
+  const [seen, setSeen] = useState(group);
+  if (group !== seen) {
+    setSeen(group);
+    if (group) setTab(tabFor(group));
+  }
+  const all = sections(isSplitScreen);
+  const q = query.trim().toLowerCase();
+  const found = q ? all.flatMap((s) => s.rows).filter((r) => `${r.title} ${r.sub} ${r.how ?? ''}`.toLowerCase().includes(q)) : [];
+  const shown = IN_TAB[tab].map((id) => all.find((s) => s.id === id)).filter((s) => !!s);
+  const italy = region('italy');
+
+  // a picture first, where there is one to show
+  const picture =
+    tab === 'hotels' ? (
+      <PressableBounce scaleTo={0.98} onPress={() => { lightImpact(); router.push('/compare' as never); }} accessibilityRole="button" accessibilityLabel={t('See two hotels on one map')} style={{ borderRadius: 22, overflow: 'hidden', backgroundColor: isDark ? '#1F1B18' : '#FFFFFF', flexDirection: cols > 1 ? 'row' : 'column', alignItems: cols > 1 ? 'center' : 'stretch' }}>
+        <Image source={require('../assets/images/feature-compare-map.webp')} style={[{ aspectRatio: IOS ? 2480 / 1266 : 1744 / 1030 }, cols > 1 ? { width: '50%' } : null]} contentFit="cover" />
+        <View style={{ flexShrink: 1, padding: 16, gap: 3 }}>
+          <Text style={{ fontSize: 20, lineHeight: 25, fontWeight: '800', color: colors.inkPrimary }}>{t('See two hotels on one map')}</Text>
+          <Text style={{ fontSize: 15.5, lineHeight: 21, color: colors.inkSecondary }}>{t('How far apart they are, and which is closer to the airport, the beach and town')}</Text>
+        </View>
+      </PressableBounce>
+    ) : tab === 'trips' ? (
+      <PressableBounce scaleTo={0.98} onPress={() => { lightImpact(); router.push('/settings-more?p=demo' as never); }} accessibilityRole="button" style={{ minHeight: 176, borderRadius: 22, overflow: 'hidden', backgroundColor: '#2A2622', justifyContent: 'flex-end', padding: 16, gap: 2 }}>
+        <Image source={italy.photo} placeholder={italy.tiny} style={StyleSheet.absoluteFill} contentFit="cover" />
+        <SmoothShade stops={[[0, 0], [0.35, 0], [1, 1]]} />
+        <Text style={{ fontSize: 22, lineHeight: 27, fontWeight: '800', color: '#FFFFFF' }}>{t('Try it with a sample trip')}</Text>
+        <Text style={{ fontSize: 15.5, lineHeight: 21, fontWeight: '600', color: '#FFFFFF' }}>{t('See the newest features with a sample trip, without changing your own.')}</Text>
+      </PressableBounce>
+    ) : null;
+
+  return (
+    <ScrollView
+      onLayout={onRoom}
+      keyboardDismissMode="on-drag"
+      keyboardShouldPersistTaps="handled"
+      style={{ flex: 1, backgroundColor: colors.sand }}
+      contentContainerStyle={{ paddingHorizontal: horizontalPadding, paddingTop: 8, paddingBottom: 44, gap: 16, width: '100%', maxWidth: 1100, alignSelf: 'center' }}
+    >
+      <FullFrame />
+      <FullTop page="features" title="Everything" tabs={TABS} value={tab} onChange={(k) => { setTab(k); setQuery(''); }} edge={horizontalPadding} style={{ paddingBottom: 0 }} />
+      <SearchField value={query} onChange={setQuery} placeholder={t('What do you want to do?')} />
+      {q ? (
+        found.length ? <GroupColumns cols={cols}>{found.map((r) => <Feature key={r.title} r={r} />)}</GroupColumns> : <Text style={{ textAlign: 'center', padding: 24, fontSize: 16, color: colors.inkSecondary }}>{t('Nothing matches that search.')}</Text>
+      ) : (
+        <>
+          {picture}
+          {shown.map((s) => (
+            <View key={s.id} style={{ gap: 10 }}>
+              {shown.length > 1 ? <Heading title={s.title} /> : null}
+              <GroupColumns cols={cols}>{s.rows.map((r) => <Feature key={r.title} r={r} />)}</GroupColumns>
+            </View>
+          ))}
+        </>
+      )}
+    </ScrollView>
   );
 }
 

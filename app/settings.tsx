@@ -1,13 +1,15 @@
 import { Stack, router } from 'expo-router';
 import React, { useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { startWalk } from '../components/HomeWalk';
 import { PressableBounce } from '../components/Motion';
 import { Image } from '../components/SafeImage';
-import { FullButton, FullPageBar } from '../components/SimplePageBar';
+import { FullButton } from '../components/SimplePageBar';
+import { FullTop, Group, LineRow } from '../components/FullPage';
+import { FullFrame, SearchField, useRoom } from '../components/SmallPageParts';
+import { watchHeader } from '../components/WatchHeader';
 import { REGIONAL_PHOTO_ASSETS } from '../lib/regionalPhotoAssets';
 import { Ionicons } from '../lib/SystemIcon';
-import { AILogoRow } from '../components/AILogos';
 import { ORANGE, SettingsGroup, SettingsItem, useSettingsPalette } from '../components/SettingsList';
 import { widgetMakerAvailable } from '../components/WidgetMakerScreen';
 import { useSafeAreaInsets } from '../lib/safeArea';
@@ -29,6 +31,12 @@ import { Text } from '../lib/TText';
 import { useThemeColors } from '../lib/theme';
 import { setSimplePages, SIMPLE_PAGES, useSimpleViews, type SimplePageKey } from '../lib/simpleHome';
 
+const IOS = Platform.OS === 'ios';
+type Icon = React.ComponentProps<typeof LineRow>['icon'];
+type OpenKey = 'pages' | 'look' | 'temp' | 'lang' | 'cur' | 'zone';
+/** one setting: its line, and the words the search finds it by */
+type Leaf = { id: string; words: string; row: React.ReactNode };
+
 const LOOK_PHOTO = REGIONAL_PHOTO_ASSETS.greece;
 
 /**
@@ -37,6 +45,7 @@ const LOOK_PHOTO = REGIONAL_PHOTO_ASSETS.greece;
  * planner's currency and home time menus), and both places change the same saved choice.
  * 15 Dec 2026 redo (Oliver, from Tripsy): looks like the phone's own Settings (Apple on iPhone, Material 3 on Android),
  * with Connect your AI at the top. The bigger panels (Lock Screen, on-device AI, demo) moved to their own pages.
+ * 27 Dec 2026 (the calmer full pages): fewer lines, each holding its own, what is chosen on the right, and a search on top.
  */
 export default function SettingsScreen() {
   const { isDark } = useThemeColors();
@@ -67,8 +76,12 @@ export default function SettingsScreen() {
       accessibilityLabel={name}
     />
   );
-  const [open, setOpen] = useState<'pages' | 'look' | 'temp' | 'lang' | 'cur' | 'zone' | null>(null);
-  const toggle = (k: NonNullable<typeof open>) => {
+  // two levels: a line that holds others (folder) and one with choices (open), so choosing a language keeps its folder open
+  const [open, setOpen] = useState<OpenKey | null>(null);
+  const [folder, setFolder] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  const [room, onRoom] = useRoom();
+  const toggle = (k: OpenKey) => {
     lightImpact();
     setOpen((o) => (o === k ? null : k));
   };
@@ -99,7 +112,7 @@ export default function SettingsScreen() {
   const langName = LANGUAGES.find((l) => l.code === lang)?.name ?? 'English';
   const curLabel = TRIP_CURRENCIES.find((x) => x.code === currency)?.label ?? currency;
   const foldable = Boolean(fold.hinge);
-  const exp = (k: NonNullable<typeof open>) => (open === k ? 'collapse' : 'expand') as 'collapse' | 'expand';
+  const exp = (k: OpenKey) => (open === k ? 'collapse' : 'expand') as 'collapse' | 'expand';
 
   const simpleRow = (
     <>
@@ -208,11 +221,172 @@ export default function SettingsScreen() {
     </>
   );
 
+  /* ---- the full page: a few lines, each with its own under it, and a search over all of them ---- */
+  const track = { true: IOS ? '#34C759' : '#A33A0F', false: undefined };
+  const go = (to: string) => () => router.push(to as never);
+  const tick = <Ionicons name="checkmark" size={22} color={isDark ? '#FF8B5E' : '#C2410C'} />;
+  const choices = <V extends string>(k: OpenKey, icon: Icon, title: string, sub: string | undefined, value: string | undefined, list: { k: V; label: string }[], on: V, choose: (v: V) => void) => (
+    <View>
+      <LineRow icon={icon} title={title} sub={sub} value={value} chevron={open === k ? 'up' : 'down'} onPress={() => toggle(k)} />
+      {open === k ? (
+        <Inside>{list.map((o) => <LineRow key={o.k} title={o.label} selected={o.k === on} end={o.k === on ? tick : <View />} onPress={() => pick<V>(choose)(o.k)} />)}</Inside>
+      ) : null}
+    </View>
+  );
+  const pageSwitch = (k: SimplePageKey) => <LineRow key={k} title={pageNames[k]} end={simpleSwitch(pageNames[k], k === 'settings' ? views?.settings !== 'full' : simpleOn.includes(k), [k])} />;
+  const line = (id: string, icon: Icon, title: string, onPress: () => void, sub?: string): Leaf => ({ id, words: `${title} ${sub ?? ''}`, row: <LineRow icon={icon} title={title} sub={sub} onPress={onPress} /> });
+
+  const LEAF = {
+    quick: {
+      id: 'quick',
+      words: t('Quick view on every page'),
+      row: (
+        <LineRow
+          icon="sparkles-outline"
+          title={t('Quick view on every page')}
+          sub={simpleOn.length === PAGES.length ? undefined : simpleOn.length ? t('{0} of {1} pages', { 0: simpleOn.length, 1: PAGES.length }) : t('Every page shows everything')}
+          end={simpleSwitch(t('Quick view on every page'), simpleOn.length === PAGES.length, PAGES)}
+        />
+      ),
+    },
+    pages: {
+      id: 'pages',
+      words: `${t('Choose by page')} ${t('Quick view')}`,
+      row: (
+        <View>
+          <LineRow icon="options-outline" title={t('Choose by page')} chevron={open === 'pages' ? 'up' : 'down'} onPress={() => toggle('pages')} />
+          {/* Settings comes last: its own Quick view is the short page with the photos */}
+          {open === 'pages' ? <Inside>{[...PAGES, 'settings' as const].map(pageSwitch)}</Inside> : null}
+        </View>
+      ),
+    },
+    look: { id: 'look', words: [t('Appearance'), t('Day and night'), ...LOOKS.map((o) => o.label)].join(' '), row: choices('look', 'contrast-outline', t('Appearance'), undefined, LOOKS.find((l) => l.k === look)?.label, LOOKS, look, setAppearance) },
+    lang: { id: 'lang', words: `${t('Language')} Language ${LANGUAGES.map((l) => l.name).join(' ')}`, row: choices('lang', 'language-outline', t('Language'), undefined, langName, LANGUAGES.map((l) => ({ k: l.code as Lang, label: l.name })), lang as Lang, setLanguage) },
+    temp: {
+      id: 'temp',
+      words: [t('Temperature'), t('Units'), ...TEMPS.map((o) => o.label)].join(' '),
+      row: choices('temp', 'thermometer-outline', t('Temperature'), undefined, TEMPS.find((x) => x.k === tempChoice)?.label, TEMPS, tempChoice, (v) => { setTempChoice(v); setTempChoiceState(v); }),
+    },
+    cur: { id: 'cur', words: `${t('Currency')} ${t('Units')} ${TRIP_CURRENCIES.map((x) => `${x.code} ${x.label}`).join(' ')}`, row: choices('cur', 'cash-outline', t('Currency'), undefined, curLabel, TRIP_CURRENCIES.map((x) => ({ k: x.code, label: x.label })), currency as TripCurrencyCode, setUserCurrency) },
+    zone: { id: 'zone', words: `${t('Home time zone')} ${t('For flight times back home')}`, row: choices('zone', 'time-outline', t('Home time zone'), t('For flight times back home'), homeZoneLabel(homeZone), HOME_ZONES.map((z) => ({ k: z.zone as string, label: z.label })), homeZone as string, (v) => void setHomeTimeZone(v)) },
+    icon: canChangeIcon ? line('icon', 'color-palette-outline', t('App icon'), go('/settings-more?p=icon')) : null,
+    motion: {
+      id: 'motion',
+      words: t('Animations'),
+      row: (
+        <LineRow
+          icon="film-outline"
+          title={t('Animations')}
+          sub={phoneStill ? t("Off in your phone's settings") : t('Cards and photos move as pages open')}
+          end={<Switch value={!animationsOff && !phoneStill} disabled={phoneStill} onValueChange={(v) => { lightImpact(); setAnimationsOff(!v); }} trackColor={track} accessibilityLabel={t('Animations')} />}
+        />
+      ),
+    },
+    lock: line('lock', 'phone-portrait-outline', IOS ? t('Lock Screen and Dynamic Island') : t('Trip countdown'), more('trips'), t('Flight and check-in countdowns, hotel loyalty status')),
+    check: line('check', 'airplane-outline', t('Check my flights'), more('flights'), t('Something looks wrong? Ask the airline’s data again')),
+    fold:
+      foldable || !IOS
+        ? {
+            id: 'fold',
+            words: t('Privacy fold'),
+            row: (
+              <LineRow
+                icon="eye-off-outline"
+                title={t('Privacy fold')}
+                sub={t('Hides prices and booking references while a foldable is only partly open')}
+                end={<Switch value={fold.enabled} onValueChange={(v) => { lightImpact(); setPrivacyFoldEnabled(v); }} trackColor={track} accessibilityLabel={t('Privacy fold')} />}
+              />
+            ),
+          }
+        : null,
+    connect: { id: 'connect', words: `${t('Connect your AI')} ChatGPT Claude Gemini`, row: <LineRow icon="sparkles-outline" title={t('Connect your AI')} sub={t('ChatGPT, Claude, Gemini and more')} onPress={go('/connect-ai')} /> },
+    phoneAi: line('phoneAi', 'hardware-chip-outline', t('AI on this phone'), more('ai'), IOS ? t('Apple Intelligence: free and private') : t('Gemini Nano: free and private')),
+    widget: widgetMakerAvailable() ? line('widget', 'color-wand-outline', t('Make a widget'), go('/widget-maker'), t('Say what you want on your Home Screen')) : null,
+    oliver: line('oliver', 'map-outline', t('Plan it like Uncharted Itinerary'), go('/plan-like-oliver'), t('A route from hotels we stayed in and filmed')),
+    game: line('game', 'game-controller-outline', t('Higher or Lower'), go('/higher-lower'), t('Guess which hotel scores higher')),
+    all: line('all', 'grid-outline', t('Everything StayOdds can do'), go('/features'), t('Every feature, one tap away')),
+    guide: line('guide', 'book-outline', t('StayOdds guide'), () => void openExternalUrl(GUIDE_URL)),
+    news: line('news', 'newspaper-outline', t("What's new"), back(openWhatsNew)),
+    tour: line('tour', 'play-circle-outline', t('Quick tour'), startWalk),
+    demo: line('demo', 'flask-outline', t('Demo and try-outs'), more('demo')),
+    suggest: line('suggest', 'add-circle-outline', t('Suggest a hotel'), back(openSuggestHotel)),
+    ideas: line('ideas', 'chatbubble-ellipses-outline', t('Feedback and ideas'), back(openFeedback)),
+    rate: line('rate', 'star-outline', t('Rate StayOdds'), () => void openStoreReviewPage()),
+    contact: line('contact', 'mail-outline', t('Contact us'), () => void openExternalUrl('mailto:hello@uncharteditinerary.com?subject=StayOdds')),
+    site: line('site', 'globe-outline', t('StayOdds website'), () => void openExternalUrl('https://stayodds.com/')),
+    terms: line('terms', 'document-text-outline', t('Terms of use'), () => void openExternalUrl('https://stayodds.com/terms/')),
+    privacy: line('privacy', 'hand-left-outline', t('Privacy policy'), () => void openExternalUrl('https://stayodds.com/privacy/')),
+  } satisfies Record<string, Leaf | null>;
+  type Id = keyof typeof LEAF;
+  const leaf = (id: Id) => {
+    const l: Leaf | null = LEAF[id];
+    return l ? <View key={id}>{l.row}</View> : null;
+  };
+  const holder = (id: string, icon: Icon, title: string, ids: Id[], value?: string) => (
+    <View key={id}>
+      <LineRow icon={icon} title={title} value={value} chevron={folder === id ? 'up' : 'down'} onPress={() => { lightImpact(); setOpen(null); setFolder((f) => (f === id ? null : id)); }} />
+      {folder === id ? <Inside>{ids.map(leaf).filter(Boolean)}</Inside> : null}
+    </View>
+  );
+  const units = `${tempChoice === 'auto' ? phoneUnit : `°${tempChoice}`}, ${currency}`;
+  const q = query.trim().toLowerCase();
+  const found = q ? (Object.keys(LEAF) as Id[]).filter((id) => (LEAF[id] as Leaf | null)?.words.toLowerCase().includes(q)) : [];
+  const sideBySide = Math.min(room, 1000) >= 720;
+  const first = (
+    <>
+      <Group>{leaf('quick')}{leaf('pages')}</Group>
+      <Group>
+        {leaf('look')}
+        {leaf('lang')}
+        {holder('units', 'thermometer-outline', t('Units'), ['temp', 'cur', 'zone'], units)}
+        {LEAF.icon ? holder('app', 'color-palette-outline', t('App icon and animations'), ['icon', 'motion']) : leaf('motion')}
+      </Group>
+    </>
+  );
+  const second = (
+    <Group>
+      {holder('trips', 'airplane-outline', t('Trips, flights and alerts'), ['lock', 'check', 'fold'])}
+      {leaf('connect')}
+      {holder('fun', 'game-controller-outline', t('AI and fun'), ['phoneAi', 'widget', 'oliver', 'game'])}
+      {holder('help', 'help-circle-outline', t('Help, tour and contact'), ['all', 'guide', 'news', 'tour', 'demo', 'suggest', 'ideas', 'rate', 'contact'])}
+      {holder('about', 'document-text-outline', t('About and privacy'), ['site', 'terms', 'privacy'])}
+    </Group>
+  );
+
+  if (views != null && !simpleView) {
+    return (
+      <ScrollView
+        onLayout={onRoom}
+        keyboardDismissMode="on-drag"
+        keyboardShouldPersistTaps="handled"
+        style={{ flex: 1, backgroundColor: c.bg }}
+        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 44, gap: 16, maxWidth: 1000, width: '100%', alignSelf: 'center' }}
+      >
+        <FullFrame />
+        <FullTop page="settings" title="Settings" noQuick noPlane style={{ paddingBottom: 0 }} />
+        <SearchField value={query} onChange={(v) => { setQuery(v); setOpen(null); }} placeholder={t('Search settings')} />
+        {q ? (
+          found.length ? <Group>{found.map(leaf)}</Group> : <Text style={{ textAlign: 'center', padding: 24, fontSize: 16, color: c.secondary }}>{t('No settings match that.')}</Text>
+        ) : sideBySide ? (
+          <View style={{ flexDirection: 'row', gap: 16, alignItems: 'flex-start' }}>
+            <View style={{ flex: 1, minWidth: 0, gap: 16 }}>{first}</View>
+            <View style={{ flex: 1, minWidth: 0 }}>{second}</View>
+          </View>
+        ) : (
+          <>{first}{second}</>
+        )}
+        <Text style={[st.foot, { color: c.secondary }]}>{`StayOdds ${appVersion()}`}</Text>
+      </ScrollView>
+    );
+  }
+
   return (
     <>
       <Stack.Screen
         options={{
           title: t('Settings'),
+          // said again in full, as the full page sets its own and the header keeps what it was last told
+          headerTitle: t('Settings'),
           headerShown: true,
           // never a large title: with the red Watch button in the header it froze the iPad for good (27 Dec 2026, every time)
           headerLargeTitle: false,
@@ -221,6 +395,7 @@ export default function SettingsScreen() {
           headerStyle: { backgroundColor: c.bg },
           headerLargeStyle: { backgroundColor: c.bg },
           headerTitleStyle: { color: c.label },
+          ...watchHeader(isDark),
           headerShadowVisible: false,
           contentStyle: { backgroundColor: c.bg },
         }}
@@ -230,112 +405,7 @@ export default function SettingsScreen() {
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{ paddingHorizontal: 16, paddingLeft: 16 + insets.left, paddingRight: 16 + insets.right, paddingTop: 8, paddingBottom: insets.bottom + 40, gap: Platform.OS === 'ios' ? 30 : 24, maxWidth: 720, width: '100%', alignSelf: 'center' }}
       >
-        {views == null ? null : simpleView ? simplePage : (
-        <>
-        <FullPageBar page="settings" noWatch />
-        {/* Connect your AI: StayOdds inside ChatGPT, Claude and the rest (Oliver 15 Dec: "easy to connect them and find out what they do") */}
-        <PressableBounce scaleTo={0.97}
-          onPress={() => router.push('/connect-ai' as never)}
-          accessibilityRole="button"
-          accessibilityLabel={t('Connect your AI')}
-          android_ripple={{ color: c.pressed }}
-          style={({ pressed }) => [st.hero, { backgroundColor: c.cell, borderRadius: Platform.OS === 'ios' ? 26 : 28 }, pressed && Platform.OS === 'ios' && { backgroundColor: c.pressed }]}
-        >
-          <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
-            <Text style={[st.heroTitle, { color: c.label }]}>{t('Connect your AI')}</Text>
-            <Text style={[st.heroBody, { color: c.secondary }]}>{t('Ask ChatGPT, Claude and other assistants about any StayOdds hotel: scores, prices and what guests say.')}</Text>
-            <AILogoRow size={30} style={{ marginTop: 10 }} />
-            <Text style={[st.heroLink, { color: isDark ? '#FF7A45' : ORANGE }]}>{t('Set it up in a minute')}</Text>
-          </View>
-        </PressableBounce>
-
-        <SettingsGroup title={t('General')}>
-          {/* one switch for every page, and one for each under it (Oliver, 27 Dec 2026) */}
-          {simpleRow}
-          <SettingsItem ion="options-outline" md="tune" title={t('Choose by page')} onPress={() => toggle('pages')} chevron={exp('pages')} />
-          {open === 'pages' ? PAGES.map((k) => <SettingsItem key={k} option title={pageNames[k]} right={simpleSwitch(pageNames[k], simpleOn.includes(k), [k])} />) : null}
-          <SettingsItem ion="contrast-outline" md="contrast" title={t('Appearance')} value={LOOKS.find((l) => l.k === look)?.label} onPress={() => toggle('look')} chevron={exp('look')} />
-          {open === 'look' ? LOOKS.map((o) => <SettingsItem key={o.k} option title={o.label} checked={o.k === look} onPress={() => pick<AppearanceMode>(setAppearance)(o.k)} />) : null}
-          {motionRow}
-          {canChangeIcon ? <SettingsItem ion="key-outline" md="key" title={t('App icon')} onPress={() => router.push('/settings-more?p=icon' as never)} chevron="right" /> : null}
-          {langRows}
-        </SettingsGroup>
-
-        <SettingsGroup title={t('Units')}>
-          {tempRows}
-          {curRows}
-          <SettingsItem ion="time-outline" md="schedule" title={t('Home time zone')} sub={t('For flight times back home')} value={homeZoneLabel(homeZone)} onPress={() => toggle('zone')} chevron={exp('zone')} />
-          {open === 'zone' ? HOME_ZONES.map((z) => <SettingsItem key={z.zone} option title={z.label} checked={z.zone === homeZone} onPress={() => pick<string>((v) => void setHomeTimeZone(v))(z.zone)} />) : null}
-        </SettingsGroup>
-
-        <SettingsGroup title={t('Trips and flights')}>
-          <SettingsItem
-            ion="phone-portrait-outline"
-            md="smartphone"
-            title={Platform.OS === 'ios' ? t('Lock Screen and Dynamic Island') : t('Trip countdown')}
-            sub={t('Flight and check-in countdowns, hotel loyalty status')}
-            onPress={more('trips')}
-            chevron="right"
-          />
-          <SettingsItem ion="airplane-outline" md="flight" title={t('Check my flights')} sub={t('Something looks wrong? Ask the airline’s data again')} onPress={more('flights')} chevron="right" />
-          {foldable || Platform.OS === 'android' ? (
-            <SettingsItem
-              ion="eye-off-outline"
-              md="visibility-off"
-              title={t('Privacy fold')}
-              sub={t('Hides prices and booking references while a foldable is only partly open')}
-              right={
-                <Switch
-                  value={fold.enabled}
-                  onValueChange={(v) => {
-                    lightImpact();
-                    setPrivacyFoldEnabled(v);
-                  }}
-                  trackColor={{ true: Platform.OS === 'ios' ? '#34C759' : '#A33A0F', false: undefined }}
-                  accessibilityLabel={t('Privacy fold')}
-                />
-              }
-            />
-          ) : null}
-        </SettingsGroup>
-
-        <SettingsGroup title={t('AI')}>
-          {widgetMakerAvailable() ? (
-            <SettingsItem ion="color-wand-outline" md="widgets" title={t('Make a widget')} sub={t('Say what you want on your Home Screen')} onPress={() => router.push('/widget-maker' as never)} chevron="right" />
-          ) : null}
-          <SettingsItem ion="map-outline" md="route" title={t('Plan it like Uncharted Itinerary')} sub={t('A route from hotels we stayed in and filmed')} onPress={() => router.push('/plan-like-oliver' as never)} chevron="right" />
-          <SettingsItem ion="game-controller-outline" md="sports-esports" title={t('Higher or Lower')} sub={t('Guess which hotel scores higher')} onPress={() => router.push('/higher-lower' as never)} chevron="right" />
-          <SettingsItem ion="sparkles-outline" md="auto-awesome" title={t('Connect your AI')} sub={t('ChatGPT, Claude, Gemini and more')} onPress={() => router.push('/connect-ai' as never)} chevron="right" />
-          <SettingsItem
-            ion="hardware-chip-outline"
-            md="memory"
-            title={t('AI on this phone')}
-            sub={Platform.OS === 'ios' ? t('Apple Intelligence: free and private') : t('Gemini Nano: free and private')}
-            onPress={more('ai')}
-            chevron="right"
-          />
-        </SettingsGroup>
-
-        <SettingsGroup title={t('Help centre')}>
-          <SettingsItem ion="grid-outline" md="apps" title={t('Everything StayOdds can do')} sub={t('Every feature, one tap away')} onPress={() => router.push('/features' as never)} chevron="right" />
-          <SettingsItem ion="book-outline" md="menu-book" title={t('StayOdds guide')} onPress={() => void openExternalUrl(GUIDE_URL)} chevron="open" />
-          <SettingsItem ion="sparkles-outline" md="new-releases" title={t("What's new")} onPress={back(openWhatsNew)} chevron="right" />
-          <SettingsItem ion="play-circle-outline" md="play-circle-outline" title={t('Quick tour')} onPress={startWalk} chevron="right" />
-          <SettingsItem ion="flask-outline" md="science" title={t('Demo and try-outs')} onPress={more('demo')} chevron="right" />
-          <SettingsItem ion="add-circle-outline" md="add-circle-outline" title={t('Suggest a hotel')} onPress={back(openSuggestHotel)} chevron="right" />
-          <SettingsItem ion="chatbubble-ellipses-outline" md="chat-bubble-outline" title={t('Feedback and ideas')} onPress={back(openFeedback)} chevron="right" />
-          <SettingsItem ion="star-outline" md="star-outline" title={t('Rate StayOdds')} onPress={() => void openStoreReviewPage()} chevron="open" />
-          <SettingsItem ion="mail-outline" md="mail-outline" title={t('Contact us')} onPress={() => void openExternalUrl('mailto:hello@uncharteditinerary.com?subject=StayOdds')} chevron="open" />
-        </SettingsGroup>
-
-        <SettingsGroup title={t('About')}>
-          <SettingsItem ion="globe-outline" md="public" title={t('StayOdds website')} onPress={() => void openExternalUrl('https://stayodds.com/')} chevron="open" />
-          <SettingsItem ion="document-text-outline" md="description" title={t('Terms of use')} onPress={() => void openExternalUrl('https://stayodds.com/terms/')} chevron="open" />
-          <SettingsItem ion="hand-left-outline" md="privacy-tip" title={t('Privacy policy')} onPress={() => void openExternalUrl('https://stayodds.com/privacy/')} chevron="open" />
-        </SettingsGroup>
-
-        </>
-        )}
+        {views == null ? null : simplePage}
         <Text style={[st.foot, { color: c.secondary }]}>{`StayOdds ${appVersion()}`}</Text>
       </ScrollView>
     </>
@@ -344,9 +414,17 @@ export default function SettingsScreen() {
 
 const st = StyleSheet.create({
   look: { height: 104, borderRadius: 20, overflow: 'hidden', borderWidth: 3 },
-  hero: { flexDirection: 'row', padding: 20, overflow: 'hidden' },
-  heroTitle: { fontSize: 22, fontWeight: '700', letterSpacing: -0.4 },
-  heroBody: { fontSize: 16, lineHeight: 21 },
-  heroLink: { fontSize: 17, fontWeight: '600', marginTop: 12 },
   foot: { textAlign: 'center', fontSize: 13 },
 });
+
+/** What a line holds, on a quieter ground so it reads as part of it. */
+function Inside({ children }: { children: React.ReactNode }) {
+  const { isDark } = useThemeColors();
+  return (
+    <View style={{ backgroundColor: isDark ? '#292420' : '#FBF6EE' }}>
+      {React.Children.toArray(children).map((k, i) => (
+        <View key={(k as React.ReactElement).key ?? i} style={{ borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: isDark ? '#3A322B' : '#E8DCCB' }}>{k}</View>
+      ))}
+    </View>
+  );
+}

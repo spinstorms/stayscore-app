@@ -7,7 +7,7 @@ import { useThemeColors } from '../lib/theme';
 
 /**
  * Settings lists that look like the phone's own Settings (Oliver 15 Dec 2026, from Tripsy: "it keeps the Apple design
- * and we've totally destroyed the Apple design"). iPhone: grey grouped background, white rounded groups, orange line
+ * and we've totally destroyed the Apple design"). iPhone: sand background, white rounded groups, orange line
  * icons, hairlines that start under the text, grey values and chevrons. Android: Material 3 Expressive, as in Android
  * 16's Settings: each row its own tile with a 2 dp gap, big corners at the ends of a group, small ones in between,
  * section titles in the accent colour.
@@ -28,16 +28,18 @@ export type SettingsPalette = {
 };
 
 export function useSettingsPalette(): SettingsPalette {
-  const { isDark } = useThemeColors();
+  const { isDark, colors } = useThemeColors();
+  // the same warm page colour as every other page (27 Dec 2026, the calmer look)
+  const bg = colors.sand;
   if (IOS) {
     return isDark
-      ? { bg: '#000000', cell: '#1C1C1E', sep: '#38383A', label: '#FFFFFF', secondary: '#98989F', tertiary: '#5A5A5F', header: '#8D8D93', icon: '#FF7A45', pressed: '#2C2C2E' }
-      : { bg: '#F2F2F7', cell: '#FFFFFF', sep: '#C6C6C8', label: '#000000', secondary: '#8A8A8E', tertiary: '#C4C4C7', header: '#6D6D72', icon: ORANGE, pressed: '#E5E5EA' };
+      ? { bg, cell: '#1F1B18', sep: '#3A322B', label: '#FFFFFF', secondary: '#98989F', tertiary: '#5A5A5F', header: '#8D8D93', icon: '#FF7A45', pressed: '#2C2C2E' }
+      : { bg, cell: '#FFFFFF', sep: '#E8DCCB', label: '#000000', secondary: '#6E655B', tertiary: '#A79C8D', header: '#6D6D72', icon: ORANGE, pressed: '#E5E5EA' };
   }
   // Material 3 roles from the StayOdds orange seed (surfaceContainer behind, surfaceBright tiles)
   return isDark
-    ? { bg: '#1A1110', cell: '#2B211E', sep: 'transparent', label: '#F1DFDA', secondary: '#D8C2BB', tertiary: '#A08D87', header: '#FFB59B', icon: '#D8C2BB', pressed: '#3A2E2A' }
-    : { bg: '#FCFAF6', cell: '#F3ECE3', sep: 'transparent', label: '#231917', secondary: '#53433E', tertiary: '#85736D', header: '#A33A0F', icon: '#53433E', pressed: '#E8DFD4' };
+    ? { bg, cell: '#2B211E', sep: 'transparent', label: '#F1DFDA', secondary: '#D8C2BB', tertiary: '#A08D87', header: '#FFB59B', icon: '#D8C2BB', pressed: '#3A2E2A' }
+    : { bg, cell: '#F3ECE3', sep: 'transparent', label: '#231917', secondary: '#53433E', tertiary: '#85736D', header: '#A33A0F', icon: '#53433E', pressed: '#E8DFD4' };
 }
 
 type ItemProps = {

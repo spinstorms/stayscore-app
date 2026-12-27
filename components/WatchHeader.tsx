@@ -47,6 +47,11 @@ export const watchHeader = (dark: boolean) =>
     ? { unstable_headerRightItems: () => [planeItem(dark), watchItem()] }
     : { headerRight: () => <View style={{ marginRight: 4, flexDirection: 'row', alignItems: 'center', gap: 8 }}><FlightsRound /><WatchPill /></View> };
 
+/** the full pages' own: the plane (on a page opened over the tabs) and a round red Watch, with no words beside the title */
+export const watchIconHeader = (dark: boolean, noPlane?: boolean) => ({
+  unstable_headerRightItems: () => [...(noPlane ? [] : [planeItem(dark)]), { ...watchItem(), label: '' }],
+});
+
 /** Flights' own Quick view: Watch without the plane */
 export const watchOnlyHeader =
   Platform.OS === 'ios' ? { unstable_headerRightItems: () => [watchItem()] } : { headerRight: () => <View style={{ marginRight: 4 }}><WatchPill /></View> };

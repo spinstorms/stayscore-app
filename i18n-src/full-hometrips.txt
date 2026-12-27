@@ -1,0 +1,54 @@
+Films
+Vídeos|Vídeos|Films|Filme|Film|أفلام|動画|Film|فیلم‌ها|影片|영상
+Costs
+Costes|Custos|Coûts|Kosten|Costi|التكاليف|費用|Biaya|هزینه‌ها|费用|비용
+Tools
+Herramientas|Ferramentas|Outils|Werkzeuge|Strumenti|الأدوات|ツール|Alat|ابزارها|工具|도구
+Get ready
+Prepárate|Prepare-se|Préparez-vous|Vorbereiten|Preparati|استعد|準備|Bersiap|آماده شوید|出行准备|여행 준비
+Remember
+Recuerdos|Recordações|Souvenirs|Erinnerungen|Ricordi|الذكريات|思い出|Kenangan|خاطره‌ها|回忆|추억
+This trip
+Este viaje|Esta viagem|Ce voyage|Diese Reise|Questo viaggio|هذه الرحلة|この旅行|Perjalanan ini|این سفر|本次行程|이 여행
+Vote
+Votar|Votar|Voter|Abstimmen|Vota|تصويت|投票|Pilih suara|رأی‌گیری|投票|투표
+All trips
+Todos los viajes|Todas as viagens|Tous les voyages|Alle Reisen|Tutti i viaggi|كل الرحلات|すべての旅行|Semua perjalanan|همهٔ سفرها|所有行程|모든 여행
+Example journal
+Diario de ejemplo|Diário de exemplo|Exemple de journal|Beispieltagebuch|Diario di esempio|يوميات نموذجية|日記の例|Contoh jurnal|نمونهٔ دفترچه|示例日记|예시 일기
+Open map
+Abrir mapa|Abrir mapa|Ouvrir la carte|Karte öffnen|Apri mappa|افتح الخريطة|地図を開く|Buka peta|باز کردن نقشه|打开地图|지도 열기
+Tell me when I am near one
+Avísame cuando esté cerca de uno|Avise-me quando eu estiver perto de um|Me prévenir quand je suis à côté|Sag mir, wenn ich in der Nähe bin|Avvisami quando sono vicino|أخبرني عندما أكون قريبًا من أحدها|近くに来たら知らせる|Beri tahu saat saya dekat|وقتی نزدیک یکی هستم خبرم کن|靠近时提醒我|근처에 있으면 알려 주세요
+All collections
+Todas las colecciones|Todas as coleções|Toutes les collections|Alle Sammlungen|Tutte le raccolte|كل المجموعات|すべてのコレクション|Semua koleksi|همهٔ مجموعه‌ها|所有合集|모든 컬렉션
+See every one
+Verlas todas|Ver todas|Les voir toutes|Alle ansehen|Vedile tutte|شاهدها كلها|すべて見る|Lihat semuanya|دیدن همه|查看全部|모두 보기
+Prices, weather and what guests love
+Precios, clima y lo que les encanta a los huéspedes|Preços, clima e o que os hóspedes adoram|Prix, météo et ce que les clients adorent|Preise, Wetter und was Gäste lieben|Prezzi, meteo e cosa amano gli ospiti|الأسعار والطقس وما يحبه الضيوف|料金、天気、宿泊者に人気のこと|Harga, cuaca, dan yang disukai tamu|قیمت‌ها، هوا و آنچه مهمانان دوست دارند|价格、天气和住客最爱|가격, 날씨, 투숙객이 좋아하는 것
+How guests rate each one
+Cómo valoran los huéspedes cada una|Como os hóspedes avaliam cada uma|Comment les clients notent chacune|Wie Gäste jede bewerten|Come gli ospiti valutano ognuno|كيف يقيّم الضيوف كل علامة|宿泊者による各ブランドの評価|Penilaian tamu untuk masing-masing|امتیاز مهمانان به هر برند|住客对每个品牌的评价|브랜드별 투숙객 평가
+ChatGPT, Claude and more
+ChatGPT, Claude y más|ChatGPT, Claude e mais|ChatGPT, Claude et d’autres|ChatGPT, Claude und mehr|ChatGPT, Claude e altri|ChatGPT وClaude والمزيد|ChatGPT、Claudeなど|ChatGPT, Claude, dan lainnya|ChatGPT، Claude و بیشتر|ChatGPT、Claude 等|ChatGPT, Claude 등
+Price for {from} to {to}
+Precio del {from} al {to}|Preço de {from} a {to}|Prix du {from} au {to}|Preis für {from} bis {to}|Prezzo dal {from} al {to}|السعر من {from} إلى {to}|{from}から{to}の料金|Harga untuk {from} sampai {to}|قیمت از {from} تا {to}|{from} 至 {to} 的价格|{from}부터 {to}까지 가격
+Price you are watching
+Precio que sigues|Preço que você acompanha|Prix que vous suivez|Preis, den du beobachtest|Prezzo che stai seguendo|سعر تتابعه|見守っている料金|Harga yang Anda pantau|قیمتی که دنبال می‌کنید|您关注的价格|지켜보는 가격
+VIP perks
+Ventajas VIP|Vantagens VIP|Avantages VIP|VIP-Vorteile|Vantaggi VIP|مزايا VIP|VIP特典|Keuntungan VIP|مزایای VIP|VIP 礼遇|VIP 혜택
+The whole trip
+Todo el viaje|A viagem inteira|Tout le voyage|Die ganze Reise|Tutto il viaggio|الرحلة كاملة|旅行全体|Seluruh perjalanan|کل سفر|整个行程|전체 여행
+Stays
+Alojamientos|Estadias|Séjours|Aufenthalte|Soggiorni|الإقامات|宿泊|Penginapan|اقامت‌ها|住宿|숙박
+Travel between stays
+Trayectos entre alojamientos|Trajetos entre estadias|Trajets entre les séjours|Fahrten zwischen den Aufenthalten|Spostamenti tra i soggiorni|التنقل بين الإقامات|宿泊先間の移動|Perjalanan antar penginapan|رفت‌وآمد میان اقامت‌ها|住宿之间的交通|숙소 간 이동
+Check prices again
+Volver a consultar precios|Verificar preços novamente|Revérifier les prix|Preise erneut prüfen|Ricontrolla i prezzi|تحقق من الأسعار مجددًا|料金をもう一度確認|Cek harga lagi|بررسی دوبارهٔ قیمت‌ها|重新查看价格|가격 다시 확인
+No prices yet
+Aún no hay precios|Ainda sem preços|Pas encore de prix|Noch keine Preise|Ancora nessun prezzo|لا توجد أسعار بعد|料金はまだありません|Belum ada harga|هنوز قیمتی نیست|暂无价格|아직 가격 없음
+Change the price
+Cambiar el precio|Alterar o preço|Modifier le prix|Preis ändern|Modifica il prezzo|غيّر السعر|料金を変更|Ubah harga|تغییر قیمت|修改价格|가격 변경
+Nights, order and weather
+Noches, orden y clima|Noites, ordem e clima|Nuits, ordre et météo|Nächte, Reihenfolge und Wetter|Notti, ordine e meteo|الليالي والترتيب والطقس|泊数、順番、天気|Malam, urutan, dan cuaca|شب‌ها، ترتیب و هوا|晚数、顺序和天气|숙박일, 순서, 날씨
+Add a hotel and the dates of your trip to see what to pack.
+Añade un hotel y las fechas de tu viaje para ver qué llevar.|Adicione um hotel e as datas da viagem para ver o que levar.|Ajoutez un hôtel et les dates du voyage pour voir quoi emporter.|Füge ein Hotel und deine Reisedaten hinzu, um zu sehen, was du einpacken solltest.|Aggiungi un hotel e le date del viaggio per vedere cosa mettere in valigia.|أضف فندقًا وتواريخ رحلتك لترى ما تحزمه.|ホテルと旅行の日程を追加すると、持ち物がわかります。|Tambahkan hotel dan tanggal perjalanan untuk melihat apa yang perlu dibawa.|برای دیدن وسایل لازم، هتل و تاریخ سفر را اضافه کنید.|添加酒店和行程日期，查看该带什么。|호텔과 여행 날짜를 추가하면 챙길 것을 볼 수 있어요.

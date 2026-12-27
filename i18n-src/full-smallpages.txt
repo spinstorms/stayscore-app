@@ -1,0 +1,52 @@
+{0} reviews, {1} shorts
+{0} reseñas, {1} Shorts|{0} avaliações, {1} Shorts|{0} avis, {1} Shorts|{0} Bewertungen, {1} Shorts|{0} recensioni, {1} Shorts|{0} مراجعة، {1} مقطع Shorts|レビュー{0}本、ショート{1}本|{0} ulasan, {1} Shorts|{0} نقد، {1} ویدیوی کوتاه|{0} 个评测，{1} 个短视频|리뷰 {0}개, 쇼츠 {1}개
+Hotel Reviews
+Reseñas de hoteles|Avaliações de hotéis|Avis sur les hôtels|Hotelbewertungen|Recensioni di hotel|مراجعات الفنادق|ホテルレビュー|Ulasan hotel|نقد هتل‌ها|酒店评测|호텔 리뷰
+Bali & Indonesia
+Bali e Indonesia|Bali e Indonésia|Bali et Indonésie|Bali und Indonesien|Bali e Indonesia|بالي وإندونيسيا|バリ島とインドネシア|Bali & Indonesia|بالی و اندونزی|巴厘岛和印度尼西亚|발리와 인도네시아
+Ask us to review a resort
+Pídenos que reseñemos un resort|Peça para avaliarmos um resort|Demandez-nous de tester un resort|Bitte uns, ein Resort zu testen|Chiedici di recensire un resort|اطلب منا مراجعة منتجع|リゾートのレビューをリクエスト|Minta kami mengulas resor|از ما بخواهید یک اقامتگاه را بررسی کنیم|请我们评测一家度假村|리조트 리뷰 요청하기
+Our kit
+Nuestro equipo|Nosso equipamento|Notre matériel|Unsere Ausrüstung|La nostra attrezzatura|معداتنا|私たちの機材|Perlengkapan kami|تجهیزات ما|我们的装备|우리 장비
+Questions and scoring
+Preguntas y puntuación|Perguntas e pontuação|Questions et notation|Fragen und Bewertung|Domande e punteggi|الأسئلة وطريقة التقييم|よくある質問とスコア|Pertanyaan dan penilaian|پرسش‌ها و امتیازدهی|常见问题与评分|질문과 점수 산정
+Search all deals
+Buscar en todas las ofertas|Buscar em todas as ofertas|Chercher dans toutes les offres|Alle Angebote durchsuchen|Cerca tra tutte le offerte|ابحث في كل العروض|すべての特典を検索|Cari semua penawaran|جستجو در همه پیشنهادها|搜索所有优惠|모든 혜택 검색
+Show {0} hotels
+Mostrar {0} hoteles|Mostrar {0} hotéis|Afficher {0} hôtels|{0} Hotels anzeigen|Mostra {0} hotel|عرض {0} فندق|{0}軒のホテルを表示|Tampilkan {0} hotel|نمایش {0} هتل|显示 {0} 家酒店|호텔 {0}곳 보기
+A usual night
+Una noche normal|Uma noite comum|Une nuit habituelle|Eine übliche Nacht|Una notte tipica|سعر الليلة المعتاد|通常の1泊|Harga malam biasa|یک شب معمولی|平常一晚|평소 1박
+Best rated
+Mejor valoradas|Mais bem avaliadas|Les mieux notées|Am besten bewertet|I più apprezzati|الأعلى تقييمًا|高評価|Nilai terbaik|بهترین امتیاز|评分最高|평점 높은 순
+Biggest
+Más grandes|Maiores|Les plus grandes|Am größten|I più grandi|الأكبر|ホテル数が多い|Terbesar|بزرگ‌ترین|规模最大|규모 큰 순
+Four Seasons, Aman, Hyatt
+Four Seasons, Aman, Hyatt|Four Seasons, Aman, Hyatt|Four Seasons, Aman, Hyatt|Four Seasons, Aman, Hyatt|Four Seasons, Aman, Hyatt|Four Seasons، Aman، Hyatt|Four Seasons、Aman、Hyatt|Four Seasons, Aman, Hyatt|Four Seasons، Aman، Hyatt|Four Seasons、Aman、Hyatt|Four Seasons, Aman, Hyatt
+A good hotel for every night of the drive
+Un buen hotel para cada noche del viaje|Um bom hotel para cada noite da viagem|Un bon hôtel pour chaque nuit du trajet|Ein gutes Hotel für jede Nacht der Fahrt|Un buon hotel per ogni notte del viaggio|فندق جيد لكل ليلة من الرحلة|ドライブの毎晩に、いいホテルを|Hotel bagus untuk setiap malam perjalanan|یک هتل خوب برای هر شب سفر جاده‌ای|自驾途中每晚都有好酒店|드라이브 여행의 매일 밤, 좋은 호텔
+Or start with one of these
+O empieza con una de estas|Ou comece com uma destas|Ou commencez par l’une de celles-ci|Oder starte mit einer davon|Oppure parti da una di queste|أو ابدأ بإحدى هذه الرحلات|またはここから選ぶ|Atau mulai dengan salah satu ini|یا با یکی از این‌ها شروع کنید|或从这些路线开始|또는 이 중 하나로 시작하기
+Plan my drive
+Planear mi ruta|Planejar minha viagem|Planifier mon trajet|Meine Fahrt planen|Pianifica il mio viaggio|خطط رحلتي|ドライブを計画する|Rencanakan perjalanan saya|برنامه‌ریزی مسیر من|规划我的行程|드라이브 계획하기
+Where from?
+¿Desde dónde?|De onde?|D’où partez-vous ?|Von wo?|Da dove?|من أين؟|出発地は？|Dari mana?|از کجا؟|从哪里出发？|어디에서 출발하나요?
+Try it with a sample trip
+Pruébalo con un viaje de ejemplo|Experimente com uma viagem de exemplo|Essayez avec un voyage d’exemple|Mit einer Beispielreise ausprobieren|Provalo con un viaggio di esempio|جرّبه برحلة نموذجية|サンプルの旅行で試す|Coba dengan contoh perjalanan|با یک سفر نمونه امتحان کنید|用示例行程试一试|샘플 여행으로 체험하기
+What do you want to do?
+¿Qué quieres hacer?|O que você quer fazer?|Que voulez-vous faire ?|Was möchtest du tun?|Cosa vuoi fare?|ماذا تريد أن تفعل؟|何をしますか？|Apa yang ingin Anda lakukan?|می‌خواهید چه کار کنید؟|你想做什么？|무엇을 하고 싶으세요?
+About and privacy
+Información y privacidad|Sobre e privacidade|À propos et confidentialité|Info und Datenschutz|Informazioni e privacy|حول التطبيق والخصوصية|アプリ情報とプライバシー|Tentang dan privasi|درباره و حریم خصوصی|关于与隐私|정보 및 개인정보 보호
+App icon and animations
+Icono de la app y animaciones|Ícone do app e animações|Icône de l’app et animations|App-Symbol und Animationen|Icona dell’app e animazioni|أيقونة التطبيق والحركات|アプリアイコンとアニメーション|Ikon aplikasi dan animasi|نماد برنامه و پویانمایی‌ها|应用图标和动画|앱 아이콘 및 애니메이션
+Choose page by page
+Elegir página por página|Escolher página por página|Choisir page par page|Seite für Seite wählen|Scegli pagina per pagina|اختر صفحة بصفحة|ページごとに選ぶ|Pilih per halaman|انتخاب صفحه به صفحه|逐页选择|페이지별로 선택
+Help, tour and contact
+Ayuda, recorrido y contacto|Ajuda, tour e contato|Aide, visite et contact|Hilfe, Tour und Kontakt|Aiuto, tour e contatti|المساعدة والجولة والتواصل|ヘルプ、ツアー、お問い合わせ|Bantuan, tur, dan kontak|راهنما، تور و تماس|帮助、导览和联系|도움말, 둘러보기 및 문의
+No settings match that.
+Ningún ajuste coincide.|Nenhuma configuração corresponde.|Aucun réglage ne correspond.|Keine passende Einstellung gefunden.|Nessuna impostazione corrisponde.|لا توجد إعدادات مطابقة.|一致する設定はありません。|Tidak ada pengaturan yang cocok.|تنظیمی با این جستجو پیدا نشد.|没有匹配的设置。|일치하는 설정이 없습니다.
+Quick view on every page
+Vista rápida en todas las páginas|Visão rápida em todas as páginas|Vue rapide sur chaque page|Schnellansicht auf jeder Seite|Vista rapida in ogni pagina|العرض السريع في كل صفحة|すべてのページでクイックビュー|Tampilan cepat di setiap halaman|نمای سریع در همه صفحه‌ها|所有页面使用快速视图|모든 페이지에서 빠른 보기
+Search settings
+Buscar en ajustes|Buscar nas configurações|Rechercher dans les réglages|Einstellungen durchsuchen|Cerca nelle impostazioni|ابحث في الإعدادات|設定を検索|Cari pengaturan|جستجو در تنظیمات|搜索设置|설정 검색
+Trips, flights and alerts
+Viajes, vuelos y avisos|Viagens, voos e alertas|Voyages, vols et alertes|Reisen, Flüge und Hinweise|Viaggi, voli e avvisi|الرحلات والطيران والتنبيهات|旅行、フライト、通知|Perjalanan, penerbangan, dan pemberitahuan|سفرها، پروازها و هشدارها|行程、航班和提醒|여행, 항공편 및 알림

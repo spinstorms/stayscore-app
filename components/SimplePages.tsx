@@ -6,7 +6,7 @@
  */
 import { findByWeather, HEAT, type Extra, type Heat } from '../lib/weatherFinder';
 import { isKind } from '../lib/hotelKinds';
-import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useIsFocused, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, FlatList, Keyboard, Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { sharpHotelPhoto } from '../lib/bundledMedia';
@@ -33,7 +33,7 @@ import { loadSiteInsights, SITE_URL, type SiteInsights } from '../lib/siteInsigh
 import { useStayOdds, type TripCollection } from '../lib/store';
 import { Ionicons } from '../lib/SystemIcon';
 import { showTemp, useTempUnit } from '../lib/temperature';
-import { useThemeColors } from '../lib/theme';
+import { Fonts, useThemeColors } from '../lib/theme';
 import { thirdFallback, thirdHotel } from '../lib/thirdHotel';
 import { matchTripInfo, parseTripQuery, sortTripResults } from '../lib/tripQuery';
 import { Text, TextInput } from '../lib/TText';
@@ -50,6 +50,8 @@ import { InsightBox } from './InsightBox';
 import { withBuiltIn } from './YearInsights';
 import { Choice as PhotoChoice } from './SimpleHome';
 import { queueTripsCommand } from './TripsBuilderScreen';
+import { StayOddsWordmark } from './TabStack';
+import { noWatchHeader } from './WatchHeader';
 import { useNextFlight } from './WideHome';
 
 export { FullPageBar };
@@ -103,6 +105,24 @@ export function withSimple<P extends object>(page: SimplePageKey, Full: React.Co
 type Size = { w: number; /** room for the photos, so the page fills the screen */ room: number; wide: boolean };
 
 /** The question, the Watch button, whatever goes between, photos that fill the room, and the way to the full page. */
+/** a full page changes its tab's header (components/FullPage.tsx): these put it back */
+const TAB_HEADS: Partial<Record<SimplePageKey, string>> = { compare: 'Head-to-Head', insights: 'Insights', explore: 'StayOdds' };
+function TabHead({ page }: { page: SimplePageKey }) {
+  const { colors } = useThemeColors();
+  const name = TAB_HEADS[page];
+  if (!name) return null;
+  return (
+    <Stack.Screen
+      options={{
+        title: t(name),
+        headerTitle: page === 'explore' ? () => <StayOddsWordmark /> : t(name),
+        headerTitleStyle: { fontWeight: '700', color: colors.inkPrimary, fontFamily: Fonts.sansBold, fontSize: undefined },
+        ...noWatchHeader,
+      }}
+    />
+  );
+}
+
 export function SimplePage({ page, question, back, own, pushed, noWatch, noFull, about, above, extra, below: foot, children }: { /** one wide button of its own line over the others */ extra?: React.ReactNode; /** the place the page is about: its fact is about there too */ about?: { location?: string | null; country?: string | null }; /** a page with no longer version of itself */ noFull?: boolean; page: SimplePageKey; question: string; back?: () => void; /** opened over the tabs: its Back is in the header, and no tab bar covers its foot */ pushed?: boolean; /** Watch is in the header, or this is Watch */ noWatch?: boolean; /** the page has no side room of its own (Trips) */ own?: boolean; above?: React.ReactNode; below?: React.ReactNode | ((wide: boolean) => React.ReactNode); children: (s: Size) => React.ReactNode }) {
   const { colors, isDark } = useThemeColors();
   const insets = useSafeAreaInsets();
@@ -162,6 +182,7 @@ export function SimplePage({ page, question, back, own, pushed, noWatch, noFull,
       onLayout={(e) => { pageAt.current = { w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height }; measure(); }}
       style={[{ flex: 1, backgroundColor: colors.sand }, own ? side : null]}
     >
+      {pushed ? null : <TabHead page={page} />}
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"

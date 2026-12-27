@@ -92,7 +92,8 @@ function templateList() {
   tplList = [];
   for (const key of Object.keys(dict)) {
     // only for t(): matched against finished text it turned "Four Seasons Resort and Residences" into two halves
-    if (key === '{0} and {1}') continue;
+    // (and "{0}, {1} and {2}" half translated whole sentences: "Affordable global و regional")
+    if (/^\W*and\W*$/.test(key.replace(/\{\w+\}/g, ''))) continue;
     if (!/\{\w+\}/.test(key) || !/[A-Za-z]{3}/.test(key.replace(/\{\w+\}/g, ''))) continue;
     const parts = key.split(/\{\w+\}/);
     const body = parts.map((p) => p.replace(/[.*+?^$()|[\]\\]/g, '\\$&')).join('(.+?)');

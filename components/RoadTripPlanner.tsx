@@ -1,14 +1,16 @@
 import { Ionicons } from '../lib/SystemIcon';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { FullPageBar } from './SimplePageBar';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { FullTop, Group, LineRow, QuickLink } from './FullPage';
+import { PressableBounce } from './Motion';
 import { Modal } from './SheetModal';
+import { watchIconHeader } from './WatchHeader';
 import { useSafeAreaInsets } from '../lib/safeArea';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { lightImpact, selectionTick } from '../lib/haptics';
 import { t } from '../lib/i18n';
-import { useFoldablePosture } from '../lib/layout';
+import { useFoldablePosture, useSideInsetStyle } from '../lib/layout';
 import { pickRoadPhoto } from '../lib/roadPhotos';
 import { getCurrentLocation, getLastLocation, requestLocation } from '../lib/nearby';
 import {
@@ -24,6 +26,7 @@ import {
   type RoadPlace,
   type RouteResult,
 } from '../lib/roadTrip';
+import { useScreenStatusBar } from '../lib/useScreenStatusBar';
 import { useStayOdds } from '../lib/store';
 import { Text, TextInput } from '../lib/TText';
 import { useThemeColors } from '../lib/theme';
@@ -31,10 +34,12 @@ import { BrandPlate } from './BrandPlate';
 import RoadTripMap from './RoadTripMap';
 import type { RoadTripMapHotel } from './RoadTripMap.types';
 import { Image } from './SafeImage';
+import { FullFrame } from './SmallPageParts';
 import { SmoothShade } from './SmoothShade';
 import { usesMiles } from '../lib/units';
 
 const CORAL = '#E8501A';
+const IOS = Platform.OS === 'ios';
 
 type Target = 'start' | 'finish' | number;
 
@@ -78,6 +83,13 @@ export default function RoadTripPlanner() {
   const [start, setStart] = useState<RoadPlace | null>(null);
   const [finish, setFinish] = useState<RoadPlace | null>(null);
   const [stops, setStops] = useState<RoadPlace[]>([]);
+  // "Plan my drive" asks for the start, then the finish, one after the other
+  const chain = useRef(false);
+  const side = useSideInsetStyle();
+  // the road photo runs up behind the header until there is a map to show (iPhone and iPad)
+  const photoTop = IOS && !wide && !start && !finish;
+  // on a folded Duo the clock is beside the photo, on the page's own colour
+  useScreenStatusBar(photoTop && !(Number(side?.paddingRight) > 40 || Number(side?.paddingLeft) > 40) ? 'light' : null);
   const [hours, setHours] = useState<number>(4);
   const [picker, setPicker] = useState<Target | null>(null);
   const [fetched, setFetched] = useState<{ key: string; route: RouteResult } | null>(null);
@@ -191,8 +203,8 @@ export default function RoadTripPlanner() {
   }, [hotels]);
 
   const th = {
-    canvas: { backgroundColor: colors.bgCanvas },
-    card: { backgroundColor: colors.bgWhite, borderColor: colors.border },
+    canvas: { backgroundColor: colors.sand },
+    card: { backgroundColor: isDark ? '#1F1B18' : '#FFFFFF', borderColor: isDark ? '#3A322B' : '#EADDCD' },
     ink: { color: colors.inkPrimary },
     ink2: { color: colors.inkSecondary },
     muted: { color: colors.inkMuted },
@@ -207,102 +219,71 @@ export default function RoadTripPlanner() {
   const cardW = wide ? Math.floor((rowW - 12 * (perRow - 1)) / perRow) : Math.min(300, Math.max(230, width - 72));
 
   // ----- pieces -----
-  const field = (target: Target, place: RoadPlace | null, placeholder: string, dot: string) => (
-    <View style={styles.fieldRow} key={String(target)}>
-      <View style={[styles.fieldDot, { backgroundColor: dot }]} />
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={place ? place.label : placeholder}
-        onPress={() => {
-          selectionTick();
-          setPicker(target);
-        }}
-        style={[styles.field, { backgroundColor: isDark ? colors.bgWarm : colors.bgCanvas, borderColor: colors.border }]}
-      >
-        <Text style={[styles.fieldText, place ? th.ink : th.muted]} numberOfLines={1}>
-          {place ? place.label : placeholder}
-        </Text>
-        {place?.sub ? (
-          <Text style={[styles.fieldSub, th.muted]} numberOfLines={1}>
-            {place.sub}
-          </Text>
-        ) : null}
-      </Pressable>
-      {typeof target === 'number' ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('Remove stop')}
-          hitSlop={10}
-          onPress={() => {
-            lightImpact();
-            setStops((s) => s.filter((_, i) => i !== target));
-          }}
-          style={styles.fieldX}
-        >
-          <Ionicons name="close-circle" size={26} color={colors.inkMuted} />
-        </Pressable>
-      ) : null}
-    </View>
+  const ask = (target: Target) => {
+    selectionTick();
+    chain.current = false;
+    setPicker(target);
+  };
+  const teal = isDark ? '#5EC4C0' : '#0B7A7A';
+  const xButton = (icon: 'close-circle' | 'swap-vertical', label: string, run: () => void) => (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} hitSlop={6} onPress={() => { lightImpact(); run(); }} style={styles.lineEnd}>
+      <Ionicons name={icon} size={24} color={colors.inkSecondary} />
+    </Pressable>
+  );
+  const field = (target: Target, place: RoadPlace | null, placeholder: string, icon: React.ComponentProps<typeof LineRow>['icon'], tint: string, end?: React.ReactNode) => (
+    <LineRow key={String(target)} icon={icon} iconColor={tint} title={place ? place.label : placeholder} sub={place?.sub || undefined} label={place ? `${placeholder} ${place.label}` : placeholder} chevron={false} end={end} onPress={() => ask(target)} />
   );
 
   const form = (
-    <View style={[styles.card, th.card]}>
-      {field('start', start, t('Where are you starting?'), '#0B7A7A')}
-      {stops.map((s, i) => field(i, s, t('Add a stop'), '#334155'))}
-      {field('finish', finish, t('Where are you heading?'), CORAL)}
-      <View style={styles.formFoot}>
-        {stops.length < 2 ? (
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => {
-              selectionTick();
-              setPicker(stops.length);
-            }}
-            style={styles.addStop}
-          >
-            <Ionicons name="add-circle" size={20} color={colors.accent} />
-            <Text style={[styles.addStopText, { color: colors.accent }]}>{t('Add a stop on the way')}</Text>
-          </Pressable>
-        ) : (
-          <View />
-        )}
-        {start && finish ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('Swap start and finish')}
-            hitSlop={8}
-            onPress={() => {
-              lightImpact();
-              setStart(finish);
-              setFinish(start);
-              setStops((s) => [...s].reverse());
-            }}
-          >
-            <Ionicons name="swap-vertical" size={22} color={colors.inkSecondary} />
-          </Pressable>
-        ) : null}
-      </View>
-      <Text style={[styles.label, th.ink2]}>{t('Driving each day')}</Text>
+    <View style={{ gap: 14 }}>
+      <Group>
+        {field('start', start, t('Where from?'), 'ellipse-outline', teal)}
+        {stops.map((s, i) => field(i, s, t('Add a stop'), 'ellipse', colors.inkSecondary, xButton('close-circle', t('Remove stop'), () => setStops((all) => all.filter((_, k) => k !== i)))))}
+        {field('finish', finish, t('Where to?'), 'location-outline', isDark ? '#FF8B5E' : CORAL, start && finish ? xButton('swap-vertical', t('Swap start and finish'), () => {
+          setStart(finish);
+          setFinish(start);
+          setStops((s) => [...s].reverse());
+        }) : undefined)}
+        {stops.length < 2 ? <LineRow icon="add-circle-outline" title={t('Add a stop')} chevron={false} onPress={() => ask(stops.length)} /> : null}
+      </Group>
       <View style={styles.hoursRow}>
-        {DRIVE_HOURS.map((h) => {
-          const on = h === hours;
-          return (
-            <Pressable
-              key={h}
-              accessibilityRole="button"
-              accessibilityState={{ selected: on }}
-              onPress={() => {
-                selectionTick();
-                setHours(h);
-                setFocusDay(null);
-              }}
-              style={[styles.hourPill, { borderColor: on ? CORAL : colors.border, backgroundColor: on ? CORAL : 'transparent' }]}
-            >
-              <Text style={[styles.hourText, { color: on ? '#FFFFFF' : colors.inkPrimary }]}>{`${h} h`}</Text>
-            </Pressable>
-          );
-        })}
+        <Text style={[styles.hoursLabel, th.ink]}>{t('Driving each day')}</Text>
+        <View style={[styles.hours, th.card]} accessibilityRole="radiogroup">
+          {DRIVE_HOURS.map((h) => {
+            const on = h === hours;
+            return (
+              <Pressable
+                key={h}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: on }}
+                accessibilityLabel={`${t('Driving each day')}: ${h} h`}
+                onPress={() => {
+                  selectionTick();
+                  setHours(h);
+                  setFocusDay(null);
+                }}
+                style={[styles.hourPill, on && { backgroundColor: isDark ? '#F5F2EC' : '#0F2B33' }]}
+              >
+                <Text style={[styles.hourText, { color: on ? (isDark ? '#141312' : '#FFFFFF') : colors.inkPrimary }]} maxFontSizeMultiplier={1.4}>{`${h} h`}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
       </View>
+      {!start || !finish ? (
+        <PressableBounce
+          scaleTo={0.97}
+          accessibilityRole="button"
+          onPress={() => {
+            lightImpact();
+            chain.current = true;
+            setPicker(start ? 'finish' : 'start');
+          }}
+          style={styles.plan}
+        >
+          <Text style={styles.planText} maxFontSizeMultiplier={1.4}>{t('Plan my drive')}</Text>
+        </PressableBounce>
+      ) : null}
     </View>
   );
 
@@ -428,54 +409,46 @@ export default function RoadTripPlanner() {
     );
   };
 
-  const intro = (
-    <View style={styles.introBox}>
-      <Text style={[styles.introText, th.ink2]}>
-        {t('Pick where you start and finish. We will split the drive into days and find the best hotels for every night.')}
-      </Text>
-      {examples.length ? (
-        <>
-          <Text style={[styles.label, th.ink2, { marginTop: 14 }]}>{t('Or try one of these')}</Text>
-          <View style={styles.examples}>
-            {examples.map(([a, b]) => (
-              <Pressable
-                key={`${a.id}-${b.id}`}
-                accessibilityRole="button"
-                onPress={() => {
-                  lightImpact();
-                  setStops([]);
-                  setStart(a);
-                  setFinish(b);
-                }}
-                style={[styles.example, { borderColor: colors.unchartedBorder, backgroundColor: colors.unchartedTint }]}
-              >
-                <Text style={[styles.exampleText, { color: isDark ? '#FFB08A' : '#9A3412' }]}>{`${a.label} to ${b.label}`}</Text>
-              </Pressable>
-            ))}
-          </View>
-        </>
-      ) : null}
+  const intro = examples.length ? (
+    <View style={{ gap: 8 }}>
+      <Text accessibilityRole="header" style={[styles.introTitle, th.ink]}>{t('Or start with one of these')}</Text>
+      {examples.map(([a, b]) => (
+        <PressableBounce
+          key={`${a.id}-${b.id}`}
+          scaleTo={0.97}
+          wrapStyle={{ alignSelf: 'flex-start' }}
+          accessibilityRole="button"
+          onPress={() => {
+            lightImpact();
+            setStops([]);
+            setStart(a);
+            setFinish(b);
+          }}
+          style={styles.example}
+        >
+          <Ionicons name="car-outline" size={20} color={teal} />
+          <Text style={[styles.exampleText, { color: teal }]}>{t('{0} to {1}', { 0: t(a.label), 1: t(b.label) })}</Text>
+        </PressableBounce>
+      ))}
     </View>
-  );
+  ) : null;
 
   /** a banner of at least `base` points that also takes up any room the list below leaves empty (most of the screen) */
   const fillTo = (base: number) => (boxH > 0 && listH > 0 ? Math.round(Math.max(base, Math.min(boxH * 0.62, boxH - listH))) : base);
 
   const hero = (tall: boolean) => (
-    // a phone keeps the 170 pt banner; an upright iPad gets a deeper one (the 1600 px road photo across ~1000 pt)
-    <View style={[styles.hero, tall ? StyleSheet.absoluteFill : { height: fillTo(width >= 700 ? Math.round(Math.min(340, width * 0.32)) : 170) }]}>
+    // a phone keeps a shorter banner; an upright iPad gets a deeper one (the 1600 px road photo across ~1000 pt)
+    <View style={[styles.hero, tall ? StyleSheet.absoluteFill : { minHeight: fillTo((width >= 700 ? Math.round(Math.min(340, width * 0.32)) : 200) + (photoTop ? insets.top : 0)), paddingTop: (photoTop ? insets.top + 52 : 0) + 14 }]}>
       <Image source={heroRoad.src} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
-      {/* the shade rises higher behind the words, so the coral ROAD TRIP line reads on a bright sky (QA 12 Dec 2026) */}
-      <SmoothShade stops={[[0, 0.1], [0.25, 0], [0.42, 0.22], [0.7, 0.55], [1, 0.85]]} />
-      <View style={styles.heroText}>
-        <Text style={styles.kicker}>{t('ROAD TRIP')}</Text>
-        <Text style={styles.heroTitle}>{t('Hotels for every night of the drive')}</Text>
-        <View style={styles.heroRoadRow}>
-          <Ionicons name="car-sport" size={14} color="rgba(255,255,255,0.9)" />
-          <Text style={styles.heroRoad} numberOfLines={1}>{`${heroRoad.road}, ${heroRoad.place}`}</Text>
-        </View>
+      {/* the shade rises higher behind the words, so they read on a bright sky (QA 12 Dec 2026) */}
+      <SmoothShade stops={[[0, photoTop ? 0.4 : 0], [0.25, 0], [0.42, 0.1], [1, 0.95]]} />
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', columnGap: 12 }}>
+        {/* Android has the title in its header */}
+        <Text accessibilityRole="header" style={styles.heroTitle} maxFontSizeMultiplier={1.3}>{IOS ? t('Road trip') : t('A good hotel for every night of the drive')}</Text>
+        {IOS ? <QuickLink page="roadtrip" onPhoto /> : null}
       </View>
-      <Text style={styles.heroCredit} numberOfLines={1}>{heroRoad.credit}</Text>
+      {IOS ? <Text style={styles.heroSub} maxFontSizeMultiplier={1.4}>{t('A good hotel for every night of the drive')}</Text> : null}
+      <Text style={styles.heroCredit} maxFontSizeMultiplier={1.2}>{`${heroRoad.road}, ${heroRoad.place}. ${heroRoad.credit}`}</Text>
     </View>
   );
 
@@ -514,7 +487,7 @@ export default function RoadTripPlanner() {
 
   const list = (
     <>
-      <FullPageBar page="roadtrip" noWatch style={{ marginBottom: 12 }} />
+      {IOS && (start || finish) ? <FullTop header={false} page="roadtrip" title="Road trip" style={{ paddingBottom: 0 }} /> : null}
       {form}
       {!start || !finish ? intro : null}
       {summary}
@@ -540,15 +513,41 @@ export default function RoadTripPlanner() {
   const modal = (
     <PlacePicker
       visible={picking}
-      title={picker === 'start' ? t('Where are you starting?') : picker === 'finish' ? t('Where are you heading?') : t('Add a stop')}
-      onClose={() => setPicker(null)}
+      title={picker === 'start' ? t('Where from?') : picker === 'finish' ? t('Where to?') : t('Add a stop')}
+      onClose={() => { chain.current = false; setPicker(null); }}
       onPick={(p) => {
         if (picker === 'start') setStart(p);
         else if (picker === 'finish') setFinish(p);
         else if (typeof picker === 'number') setStops((s) => (picker < s.length ? s.map((x, i) => (i === picker ? p : x)) : [...s, p]));
-        setPicker(null);
+        const next = chain.current && picker === 'start' && !finish;
+        chain.current = false;
+        setPicker(next ? 'finish' : null);
       }}
     />
+  );
+
+  const head = IOS ? (
+    <Stack.Screen
+      options={{
+        title: '',
+        headerTitle: '',
+        headerShown: true,
+        headerBackTitle: t('Back'),
+        headerBackButtonDisplayMode: 'minimal',
+        headerTransparent: photoTop,
+        headerStyle: { backgroundColor: photoTop ? 'transparent' : colors.sand },
+        headerShadowVisible: false,
+        headerTintColor: isDark ? '#FFFFFF' : colors.inkPrimary,
+        scrollEdgeEffects: { top: photoTop ? ('hidden' as const) : ('automatic' as const) },
+        contentStyle: { backgroundColor: colors.sand, ...side },
+        ...watchIconHeader(isDark),
+      }}
+    />
+  ) : (
+    <>
+      <FullFrame />
+      <FullTop page="roadtrip" title="Road trip" style={{ paddingBottom: 0 }} />
+    </>
   );
 
   if (wide) {
@@ -566,16 +565,21 @@ export default function RoadTripPlanner() {
       </ScrollView>
     );
     return (
+      <>
+      {head}
       <View style={[styles.screen, th.canvas, { flexDirection: 'row' }]} onLayout={(e) => setBoxW(Math.round(e.nativeEvent.layout.width))}>
         <View style={{ flex: 1 }}>{mapOrHero(true)}</View>
         {halves && foldGap ? <View style={{ width: foldGap }} /> : null}
         {listPane}
         {modal}
       </View>
+      </>
     );
   }
 
   return (
+    <>
+    {head}
     <View
       style={[styles.screen, th.canvas]}
       onLayout={(e) => {
@@ -595,6 +599,7 @@ export default function RoadTripPlanner() {
       </ScrollView>
       {modal}
     </View>
+    </>
   );
 }
 
@@ -716,20 +721,14 @@ function PlacePicker({ visible, title, onClose, onPick }: { visible: boolean; ti
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { padding: 16, gap: 14 },
-  card: { borderRadius: 20, borderWidth: 1, padding: 14, gap: 10 },
-  fieldRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  fieldDot: { width: 14, height: 14, borderRadius: 7, borderWidth: 3, borderColor: '#FFFFFF' },
-  field: { flex: 1, borderRadius: 14, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 11, minHeight: 50, justifyContent: 'center' },
-  fieldText: { fontSize: 17, fontWeight: '800' },
-  fieldSub: { fontSize: 13, marginTop: 1 },
-  fieldX: { paddingLeft: 2 },
-  formFoot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 24 },
-  addStop: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 4 },
-  addStopText: { fontSize: 15, fontWeight: '800' },
-  label: { fontSize: 13, fontWeight: '800', letterSpacing: 0.4, marginTop: 4 },
-  hoursRow: { flexDirection: 'row', gap: 8 },
-  hourPill: { flex: 1, borderWidth: 1.5, borderRadius: 999, paddingVertical: 10, alignItems: 'center' },
-  hourText: { fontSize: 16, fontWeight: '900' },
+  lineEnd: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
+  hoursRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10, paddingHorizontal: 2 },
+  hoursLabel: { fontSize: 17, fontWeight: '700' },
+  hours: { flexDirection: 'row', borderRadius: 25, borderWidth: StyleSheet.hairlineWidth, padding: 3 },
+  hourPill: { minWidth: 52, minHeight: 44, borderRadius: 22, paddingHorizontal: 11, alignItems: 'center', justifyContent: 'center' },
+  hourText: { fontSize: 16, fontWeight: '800' },
+  plan: { minHeight: 56, borderRadius: 28, paddingHorizontal: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: CORAL },
+  planText: { color: '#FFFFFF', fontSize: 19, fontWeight: '800' },
   summary: { gap: 4, paddingHorizontal: 2 },
   summaryBig: { fontSize: 26, fontWeight: '900', letterSpacing: -0.5 },
   summarySub: { fontSize: 16, lineHeight: 22 },
@@ -757,20 +756,15 @@ const styles = StyleSheet.create({
   detourText: { fontSize: 15, fontWeight: '700', flex: 1 },
   addBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: 999, borderWidth: 1.5, paddingVertical: 10 },
   addText: { fontSize: 16, fontWeight: '900' },
-  introBox: { paddingHorizontal: 2 },
-  introText: { fontSize: 16, lineHeight: 23 },
-  examples: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 },
-  example: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 9 },
-  exampleText: { fontSize: 15, fontWeight: '800' },
+  introTitle: { fontSize: 20, lineHeight: 26, fontWeight: '800', letterSpacing: -0.3 },
+  example: { flexDirection: 'row', alignItems: 'center', gap: 9, minHeight: 44 },
+  exampleText: { fontSize: 17, lineHeight: 22, fontWeight: '700', flexShrink: 1 },
   foot: { fontSize: 13, lineHeight: 19 },
-  hero: { overflow: 'hidden', backgroundColor: '#2A2622' },
-  heroText: { position: 'absolute', left: 18, right: 18, bottom: 16 },
-  // a solid orange pill, white letters: pale orange text was lost on a bright sky even with a shadow (QA 12 Dec 2026)
-  kicker: { alignSelf: 'flex-start', color: '#FFFFFF', backgroundColor: '#E8501A', borderRadius: 999, overflow: 'hidden', paddingHorizontal: 9, paddingVertical: 3, fontSize: 12, fontWeight: '900', letterSpacing: 1.4 },
-  heroTitle: { color: '#FFFFFF', fontSize: 26, fontWeight: '900', letterSpacing: -0.5, marginTop: 2 },
-  heroRoadRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 6 },
-  heroRoad: { color: 'rgba(255,255,255,0.92)', fontSize: 14, fontWeight: '700', flexShrink: 1 },
-  heroCredit: { position: 'absolute', top: 8, right: 10, maxWidth: '80%', color: 'rgba(255,255,255,0.78)', fontSize: 10.5, fontWeight: '600', textShadowColor: 'rgba(0,0,0,0.55)', textShadowRadius: 3, textShadowOffset: { width: 0, height: 1 } },
+  hero: { overflow: 'hidden', backgroundColor: '#2A2622', justifyContent: 'flex-end', paddingHorizontal: 18, paddingBottom: 12 },
+  heroTitle: { color: '#FFFFFF', fontSize: 30, lineHeight: 36, fontWeight: '800', letterSpacing: -0.6, flexShrink: 1 },
+  heroSub: { color: '#FFFFFF', fontSize: 16.5, lineHeight: 22, fontWeight: '600' },
+  // these photos may be used if the people who took them are named beside them
+  heroCredit: { color: 'rgba(255,255,255,0.88)', fontSize: 11.5, lineHeight: 15, marginTop: 5 },
   loading: { position: 'absolute', top: 12, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(15,43,51,0.88)', borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 },
   loadingText: { color: '#FFFFFF', fontSize: 15, fontWeight: '800' },
   wholeRoute: { position: 'absolute', top: 12, left: 12, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(15,43,51,0.88)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7 },

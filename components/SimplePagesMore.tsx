@@ -59,6 +59,7 @@ export function PushedHead({ noWatch, noPlane }: { noWatch?: boolean; /** Flight
     <Stack.Screen
       options={{
         title: '',
+        headerTitle: '',
         headerBackTitle: t('Back'),
         headerShown: true,
         headerTransparent: false,

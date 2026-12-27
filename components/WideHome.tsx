@@ -1,12 +1,11 @@
 import { calendarDaysUntil, inTime, upper } from '../lib/countdown';
-import { useFoldColumns } from '../lib/layout';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '../lib/SystemIcon';
 import { SmoothShade } from './SmoothShade';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { Image as ExpoImage } from './SafeImage';
-import { PixelRatio, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { PixelRatio, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { PressableBounce } from './Motion';
 import { Text } from '../lib/TText';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
@@ -19,15 +18,12 @@ import type { TripCollection } from '../lib/store';
 import { useThemeColors } from '../lib/theme';
 import { allTripLegs, type TransportLeg } from '../lib/tripExport';
 import type { Hotel, VideoItem } from '../lib/types';
-import { openExternalUrl } from '../lib/api';
 import { awayFromHome, legTimes, useHomeNow, useHomeTimeZone } from '../lib/homeTime';
 import { applyLiveTimes, useLiveFlight } from '../lib/flightStatus';
 import { FlightShareCardModal } from './FlightShareCardModal';
 import { Tiles } from './FlipClock';
-import { NearbyTopCard } from './NearbyTopCard';
-import { TravelBoardsButton } from './TravelBoardsButton';
 import { BrandPlate } from './BrandPlate';
-import { SotdPhotoTile, TripPhotoTile, untilLabel, useHomeTrip } from './ScoreOfTheDay';
+import { useHomeTrip } from './ScoreOfTheDay';
 import { TripRouteMap } from './TripRouteMap';
 import { dkTone } from '../lib/appearance';
 
@@ -121,7 +117,7 @@ function FlightsChip() {
   );
 }
 
-function ShareFlightChip({ leg, stayHotel, demo = false }: { leg: TransportLeg; stayHotel?: Hotel | null; demo?: boolean }) {
+export function ShareFlightChip({ leg, stayHotel, demo = false }: { leg: TransportLeg; stayHotel?: Hotel | null; demo?: boolean }) {
   const homeZone = useHomeTimeZone();
   const [open, setOpen] = useState(false);
   const lt = legTimes(leg, homeZone);
@@ -308,48 +304,6 @@ function useNextHotel(hotels: Hotel[], trips: TripCollection[], pickId?: string)
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-/** Photo card: the hotel you check into next, its score, the date and nights. Opens the trip planner. */
-export function NextHotelCard({ hotels, trips, onOpen, height = 150 }: { hotels: Hotel[]; trips: TripCollection[]; onOpen: () => void; height?: number }) {
-  const { hotel, start, nights } = useNextHotel(hotels, trips);
-  if (!hotel) return null;
-  const odds = computeStayOdds(hotel).greatStayOdds;
-  const d = start && /^\d{4}-\d{2}-\d{2}$/.test(start) ? `${Number(start.slice(8, 10))} ${MONTHS[Number(start.slice(5, 7)) - 1]}` : null;
-  return (
-    <PressableBounce scaleTo={0.97}
-      onPress={() => {
-        lightImpact();
-        onOpen();
-      }}
-      accessibilityRole="button"
-      accessibilityLabel={`${t('Checking in at')} ${hotel.name}`}
-      android_ripple={{ color: 'rgba(255,255,255,0.12)' }}
-      style={{ height, borderRadius: Platform.OS === 'android' ? 24 : 20, overflow: 'hidden', backgroundColor: '#1D1916', justifyContent: 'flex-end' }}
-    >
-      <ExpoImage source={resolveHotelPhotoSource(hotel.id, hotel.thumbnail)} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
-      <SmoothShade stops={[[0.00, 0.25], [0.25, 0.1], [0.50, 0.2], [0.75, 0.5], [1.00, 0.78]]} />
-      {odds != null ? (
-        <View style={{ position: 'absolute', right: 10, top: 10, backgroundColor: '#E8501A', borderRadius: 999, paddingHorizontal: 9, paddingVertical: 2 }}>
-          <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '900' }}>{odds}%</Text>
-        </View>
-      ) : null}
-      <View style={{ padding: 12 }}>
-        <Text style={{ color: '#FFB38F', fontSize: 11, fontWeight: '900', letterSpacing: 1 }}>{t('CHECKING IN')}</Text>
-        <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '900' }} numberOfLines={1}>
-          {hotel.name}
-        </Text>
-        <Text style={{ color: '#E5DED6', fontSize: 11.5, fontWeight: '600' }} numberOfLines={1}>
-          {[d, `${nights} ${nights === 1 ? t('night') : t('nights')}`].filter(Boolean).join(' · ')}
-        </Text>
-      </View>
-    </PressableBounce>
-  );
-}
-
-/**
- * "Your next trip" panel (iPad): its own warm colour so it reads as one block, solid behind the text so it's
- * easy to read. The next flight (big departure time, route, landing), the hotel you check into (photo, score,
- * date, nights), a small satellite map of the trip and one tap to the trip planner.
- */
 /**
  * The check-in card, laid out like the check-in Live Activity: the hotel's photo, its logo and CHECK-IN with the score
  * pill on top, then "Checking in at", the name, the date and the countdown, a dot for each night. Shown with the flight
@@ -412,133 +366,10 @@ export function CheckInCard({ hotels, trips, tripId, onOpen, fill = false, margi
   );
 }
 
-export function NextTripPanel({ hotels, trips, onOpen, horizontal = false, compact = false, tripId, belowMap = false }: { hotels: Hotel[]; trips: TripCollection[]; onOpen: () => void; horizontal?: boolean; compact?: boolean; tripId?: string; belowMap?: boolean }) {
-  const flights = useTripFlights(trips);
-  const { trip, hotel, start, nights } = useNextHotel(hotels, trips, tripId);
-  // the flight shown belongs to the trip shown (never another trip's flight)
-  const next = trip ? (flights.byTrip[trip.id] ?? null) : flights.best;
-  const byId = useMemo(() => new Map(hotels.map((h) => [h.id, h] as const)), [hotels]);
-  if (!trip) return null;
-  const scores = trip.hotelIds
-    .map((id) => byId.get(id))
-    .filter((h): h is Hotel => Boolean(h))
-    .map((h) => computeStayOdds(h).greatStayOdds)
-    .filter((x): x is number => typeof x === 'number');
-  const tripScore = scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : null;
-  const odds = hotel ? computeStayOdds(hotel).greatStayOdds : null;
-  const days = next ? Math.floor((new Date(next.leg.date + 'T00:00:00').getTime() - new Date(new Date().toDateString()).getTime()) / 86400000) : null;
-  const when = days == null ? '' : upper(inTime(days));
-  const d = start && /^\d{4}-\d{2}-\d{2}$/.test(start) ? `${Number(start.slice(8, 10))} ${MONTHS[Number(start.slice(5, 7)) - 1]}` : null;
-  const PANEL = Platform.OS === 'android' ? '#2E211A' : '#271C16';
-  const INNER = 'rgba(255,255,255,0.06)';
-
-  // the approved departures-board card (split-flap local and UK times), not a plain line
-  const flightBlock = next ? (
-    <View style={{ flex: horizontal ? 1 : undefined }}>
-      <FlightIslandCard hotels={hotels} trip={trip} next={next} onOpen={onOpen} marginBottom={0} hideRing={Boolean(hotel)} />
-    </View>
-  ) : null;
-
-  const hotelBlock = hotel ? (
-    <View style={{ flex: horizontal ? 1 : undefined }}>
-      <CheckInCard hotels={hotels} trips={trips} tripId={trip.id} onOpen={onOpen} fill={horizontal} marginBottom={0} />
-    </View>
-  ) : null;
-
-  const mapAndButton = (
-    <View style={{ gap: 10, flex: horizontal ? 1 : undefined }}>
-      <View style={{ flexDirection: 'row' }}>
-        <TripMapTile hotels={hotels} trips={trips} tripId={trip.id} height={horizontal ? 104 : 130} onOpen={onOpen} flex={1} glance />
-      </View>
-      <PressableBounce
-        onPress={() => {
-          lightImpact();
-          onOpen();
-        }}
-        accessibilityRole="button"
-        style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#E8501A', borderRadius: Platform.OS === 'android' ? 24 : 16, paddingVertical: 12 }}
-      >
-        <Ionicons name="globe-outline" size={17} color="#FFFFFF" />
-        <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '900' }}>{t('Open trip planner')}</Text>
-      </PressableBounce>
-    </View>
-  );
-
-  return (
-    <View style={{ backgroundColor: PANEL, borderRadius: Platform.OS === 'android' ? 28 : 26, padding: 16, gap: 12, borderWidth: 1, borderColor: 'rgba(255,139,94,0.22)', flex: horizontal ? undefined : 1 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', display: compact ? 'none' : 'flex' }}>
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={{ color: '#FFB38F', fontSize: 11, fontWeight: '900', letterSpacing: 1.2 }}>{t('YOUR NEXT TRIP')}</Text>
-          <Text style={{ color: '#FFFFFF', fontSize: 22, fontWeight: '900' }} numberOfLines={1}>
-            {trip.name}
-          </Text>
-        </View>
-        {tripScore != null ? <Text style={{ color: '#FF8B5E', fontSize: 30, fontWeight: '900' }}>{tripScore}%</Text> : null}
-      </View>
-      {belowMap ? (
-        // under the globe (iPad portrait, QA 12 Dec): the flight and the check-in side by side at the same height, the
-        // planner button across the foot; no little map, the globe right above already shows the trip
-        <>
-          <View style={{ flexDirection: 'row', gap: 12, alignItems: 'stretch' }}>
-            {next ? (
-              <View style={{ flex: 1 }}>
-                <FlightIslandCard hotels={hotels} trip={trip} next={next} onOpen={onOpen} marginBottom={0} hideRing={Boolean(hotel)} fill />
-              </View>
-            ) : null}
-            {hotel ? (
-              <View style={{ flex: 1 }}>
-                <CheckInCard hotels={hotels} trips={trips} tripId={trip.id} onOpen={onOpen} fill marginBottom={0} />
-              </View>
-            ) : null}
-          </View>
-          <PressableBounce
-            onPress={() => {
-              lightImpact();
-              onOpen();
-            }}
-            accessibilityRole="button"
-            style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, backgroundColor: '#E8501A', borderRadius: Platform.OS === 'android' ? 24 : 16, minHeight: 54, paddingVertical: 12 }}
-          >
-            <Ionicons name="globe-outline" size={20} color="#FFFFFF" />
-            <Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '900' }}>{t('Open trip planner')}</Text>
-          </PressableBounce>
-        </>
-      ) : horizontal ? (
-        <View style={{ flexDirection: 'row', gap: 12, alignItems: 'stretch' }}>
-          {flightBlock}
-          {hotelBlock}
-          {mapAndButton}
-        </View>
-      ) : (
-        <>
-          {flightBlock}
-          {hotelBlock}
-          {compact ? null : <View style={{ flex: 1 }} />}
-          {compact ? (
-            <PressableBounce
-              onPress={() => {
-                lightImpact();
-                onOpen();
-              }}
-              accessibilityRole="button"
-              style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, backgroundColor: '#E8501A', borderRadius: Platform.OS === 'android' ? 24 : 16, minHeight: 54, paddingVertical: 12 }}
-            >
-              <Ionicons name="globe-outline" size={20} color="#FFFFFF" />
-              <Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '900' }}>{t('Open trip planner')}</Text>
-            </PressableBounce>
-          ) : (
-            mapAndButton
-          )}
-        </>
-      )}
-    </View>
-  );
-}
-
 const AREA_WORDS = ['bali', 'lombok', 'gili', 'maldives', 'bangkok', 'thailand', 'tokyo', 'japan', 'dubai', 'seychelles', 'greece', 'italy', 'paris', 'london', 'switzerland', 'singapore', 'vietnam', 'krabi', 'koh samui', 'iceland'];
 
 /** A clean hotel or destination photo for a film (never the busy YouTube thumbnail). */
-function filmPhoto(v: VideoItem, hotels: Hotel[]) {
+export function filmPhoto(v: VideoItem, hotels: Hotel[]) {
   const title = (v.title || '').toLowerCase();
   let h =
     hotels.find((x) => x.videoId && x.videoId === v.id && x.thumbnail) ||
@@ -553,57 +384,8 @@ function filmPhoto(v: VideoItem, hotels: Hotel[]) {
   return h ? resolveHotelPhotoSource(h.id, h.thumbnail) : require('../assets/images/hero/bali.jpg');
 }
 
-/** Our two newest filmed stays as big photo tiles; tap to watch on YouTube. */
-export function LatestFilms({ hotels, videos, height = 240, fill = false, titleColor = '#F4EDE3', small = false }: { hotels: Hotel[]; videos: VideoItem[]; height?: number; fill?: boolean; titleColor?: string; small?: boolean }) {
-  const films = videos.filter((v) => !v.isShort).slice(0, 2);
-  if (!films.length) return null;
-  return (
-    <View style={{ gap: 10, flex: fill ? 1 : undefined }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Ionicons name="logo-youtube" size={small ? 16 : 18} color="#DC2626" />
-        <Text style={{ color: titleColor, fontSize: small ? 17 : 20, fontWeight: '800', flex: 1 }}>{t('Our latest films')}</Text>
-      </View>
-      <View style={{ flexDirection: 'row', gap: small ? 10 : 16, flex: fill ? 1 : undefined, minHeight: fill ? height : undefined }}>
-        {films.map((v, i) => (
-          <PressableBounce scaleTo={0.97} wrapStyle={{ flex: 1 }}
-            key={v.id}
-            onPress={() => {
-              lightImpact();
-              openExternalUrl(v.url);
-            }}
-            accessibilityRole="button"
-            accessibilityLabel={`${t('Watch')}: ${v.title}`}
-            style={{ flex: 1, height: fill ? undefined : height, borderRadius: Platform.OS === 'android' ? 28 : small ? 20 : 24, overflow: 'hidden', backgroundColor: '#1D1916', justifyContent: 'flex-end' }}
-          >
-            <ExpoImage source={filmPhoto(v, hotels)} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
-            <SmoothShade stops={v.title.split(' | ')[0].length > 45 ? [[0.0, 0.35], [0.2, 0.15], [0.35, 0.25], [0.55, 0.55], [0.8, 0.78], [1.0, 0.86]] : [[0.0, 0.35], [0.2, 0.1], [0.4, 0.05], [0.6, 0.2], [0.8, 0.55], [1.0, 0.8]]} />
-            <View style={{ position: 'absolute', left: small ? 10 : 16, top: small ? 10 : 14, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#DC2626', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}>
-              <Ionicons name="play" size={12} color="#FFFFFF" />
-              <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '900', letterSpacing: 0.6 }}>{i === 0 ? t('NEW FILM') : t('FILMED STAY')}</Text>
-            </View>
-            <View style={{ padding: small ? 11 : 16 }}>
-              {/* never cut with "…" (Oliver 4 Dec): the hook big, the hotel names after " | " on their own line,
-                  and both shrink a little rather than truncate. A long title gets more lines, not smaller letters (Oliver
-                  26 Dec: the Reykjavik EDITION title was squeezed into three and hard to read) */}
-              <Text style={{ color: '#FFFFFF', fontSize: small ? 14.5 : 18, lineHeight: small ? 18 : 22, fontWeight: '900' }} numberOfLines={small ? 5 : 4} adjustsFontSizeToFit minimumFontScale={0.85}>
-                {v.title.split(' | ')[0]}
-              </Text>
-              {v.title.includes(' | ') ? (
-                <Text style={{ color: '#F4EDE3', fontSize: small ? 11.5 : 13, fontWeight: '800', marginTop: 2 }} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.75}>
-                  {v.title.split(' | ').slice(1).join(' · ')}
-                </Text>
-              ) : null}
-              {/* no view totals on videos (Oliver 5 Dec): a low count looks bad */}
-            </View>
-          </PressableBounce>
-        ))}
-      </View>
-    </View>
-  );
-}
-
 /** Trip buttons on the Home map (‹ Iceland · Thailand · … ›): the map and the trip details change together. */
-function TripPager({ list, idx, onPick, right, alignLeft = false }: { list: TripCollection[]; idx: number; onPick: (i: number) => void; right: number; alignLeft?: boolean }) {
+export function TripPager({ list, idx, onPick, right, alignLeft = false }: { list: TripCollection[]; idx: number; onPick: (i: number) => void; right: number; alignLeft?: boolean }) {
   if (list.length < 2) return null;
   const step = (d: number) => {
     lightImpact();
@@ -642,201 +424,12 @@ function TripPager({ list, idx, onPick, right, alignLeft = false }: { list: Trip
 }
 
 /**
- * iPad Home top (idea 1 + Score of the Day): your next trip on a wide satellite map across the top, with
- * "Fly my trip" and the flight + hotel floating on it; then Score of the Day beside a smaller 2×2 near-you grid;
- * then our two newest films. Standard top tab bar, full width.
- */
-export function WideHomeTop({ hotels, detailedHotels, trips, onOpenHotel, onOpenTrips, landscape, topPicks, videos = [] }: {
-  hotels: Hotel[];
-  detailedHotels: Hotel[];
-  trips: TripCollection[];
-  onOpenHotel: (h: Hotel) => void;
-  onOpenTrips: () => void;
-  landscape: boolean;
-  topPicks?: Hotel[];
-  videos?: VideoItem[];
-}) {
-  // the map grows to fit the flight and check-in panel over it: at 560 the panel ran off the bottom and cut the
-  // Open trip planner button in half (Oliver's iPad, 17 Dec 2026)
-  const [panelH, setPanelH] = useState(0);
-  const mapH = landscape ? Math.max(520, panelH) : 580;
-  const { colors } = useThemeColors();
-  const list = useTripList(hotels, trips);
-  const [sel, setSel] = useState(0);
-  const idx = list.length ? Math.min(sel, list.length - 1) : 0;
-  const cur = list[idx];
-  const flights = useTripFlights(trips);
-  const { width: winW, height: winH } = useWindowDimensions();
-  const panelW = landscape ? Math.min(440, Math.round(winW * 0.36)) : 400;
-  // an open foldable (Pixel Fold, Galaxy Fold): roughly square and under 900dp across, so a slightly shorter map
-  const foldOpen = Math.min(winW, winH) < 900 && Math.max(winW, winH) / Math.min(winW, winH) < 1.35;
-  if (Platform.OS === 'android' && foldOpen) {
-    // an open foldable that reaches the tablet layout: the big map across the top, then Score of the Day beside the
-    // trip shown on the map, near you, and our newest films, on the page colour. (Foldables normally get the iPhone
-    // Duo layout; Android tablets get the iPad layout below, Oliver 5 Dec.)
-    return (
-      <View style={{ gap: 18, marginTop: 8, marginBottom: 18 }}>
-        <View style={{ flexDirection: 'row' }}>
-          <TripMapTile hotels={hotels} trips={trips} tripId={cur?.id} height={foldOpen ? (landscape ? 360 : 390) : landscape ? 440 : 480} onOpen={onOpenTrips} flex={1} hotelCards>
-            <TripPager list={list} idx={idx} onPick={setSel} right={0} />
-          </TripMapTile>
-        </View>
-        {/* Score of the Day stretches to the full height of the flight + check-in column (same size, Oliver 5 Dec) */}
-        <View style={{ flexDirection: 'row', gap: 14, alignItems: 'stretch' }}>
-          <SotdPhotoTile hotels={hotels} onOpenHotel={onOpenHotel} height={landscape ? 320 : 340} stretch />
-          {cur && flights.byTrip[cur.id] ? (
-            <View style={{ flex: 1, gap: 12 }}>
-              <FlightIslandCard hotels={hotels} trip={cur} next={flights.byTrip[cur.id]} onOpen={onOpenTrips} hideRing marginBottom={0} />
-              <CheckInCard hotels={hotels} trips={trips} tripId={cur.id} onOpen={onOpenTrips} fill marginBottom={0} />
-            </View>
-          ) : (
-            <TripPhotoTile hotels={hotels} trips={trips} tripId={cur?.id} onOpenTrips={onOpenTrips} height={landscape ? 320 : 340} showFlight />
-          )}
-        </View>
-        <NearbyTopCard hotels={detailedHotels} onOpen={onOpenHotel} squares={4} columns={4} fillWith={topPicks} />
-        <LatestFilms hotels={hotels} videos={videos} height={landscape ? 230 : 210} titleColor={colors.inkPrimary} />
-      </View>
-    );
-  }
-  return (
-    <View style={{ gap: 22, marginTop: 8, marginBottom: 22 }}>
-      {/* the trip map, full width, with big hotel cards on it and the trip's own flight + hotel panel; page through your trips */}
-      <View style={{ flexDirection: 'row' }}>
-        {/* Gemini review (Oliver 5 Dec): the hotel shows as its small logo pin, not a big name card (the panel on the
-            right already names it); the trip chips sit in the map's top-left corner, with Fly my trip under them */}
-        {landscape ? (
-          // the flight and check-in panel sits beside the globe, not on it: over the map it hid the right of the trip,
-          // and more so with big text (Oliver's dad, iPad Pro landscape, 22 Dec 2026). The map is as tall as the panel.
-          <View style={{ flex: 1, flexDirection: 'row', gap: 14, alignItems: 'stretch' }}>
-            <TripMapTile hotels={hotels} trips={trips} tripId={cur?.id} height={mapH} onOpen={onOpenTrips} flex={1} logoPins flyTop={list.length > 1 ? 62 : 12}>
-              <TripPager list={list} idx={idx} onPick={setSel} right={0} alignLeft />
-            </TripMapTile>
-            {cur ? (
-              <View
-                style={{ width: panelW, alignSelf: 'flex-start' }}
-                onLayout={(e) => {
-                  const h = Math.ceil(e.nativeEvent.layout.height);
-                  if (Math.abs(h - panelH) > 2) setPanelH(h);
-                }}
-              >
-                <NextTripPanel hotels={hotels} trips={trips} tripId={cur.id} onOpen={onOpenTrips} compact />
-              </View>
-            ) : null}
-          </View>
-        ) : (
-          // portrait (QA 12 Dec): the panel over the globe left a narrow strip where the stops' plates overlapped and ran
-          // under it, so the globe takes the full width and the flight and check-in sit side by side underneath
-          <TripMapTile hotels={hotels} trips={trips} tripId={cur?.id} height={500} onOpen={onOpenTrips} flex={1} logoPins flyTop={list.length > 1 ? 62 : 12}>
-            <TripPager list={list} idx={idx} onPick={setSel} right={0} alignLeft />
-          </TripMapTile>
-        )}
-      </View>
-      {!landscape && cur ? <NextTripPanel hotels={hotels} trips={trips} tripId={cur.id} onOpen={onOpenTrips} compact belowMap /> : null}
-      {/* scores section on its own warm band, films on a deep red band, so the page reads in clear sections */}
-      <View style={{ flexDirection: 'row', gap: 18, alignItems: 'stretch', backgroundColor: '#1E1713', borderRadius: 30, padding: 16, borderWidth: 1, borderColor: 'rgba(255,139,94,0.14)' }}>
-        {/* both columns start with the same header row, so the titles share a baseline and the photos a top edge */}
-        <View style={{ flex: 1, gap: 10 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 34 }}>
-            <Ionicons name="trophy" size={15} color="#E8501A" />
-            <Text style={{ color: '#F4EDE3', fontSize: 20, fontWeight: '700' }} accessibilityRole="header">
-              {t('Score of the day')}
-            </Text>
-          </View>
-          <View style={{ flex: 1, flexDirection: 'row' }}>
-            <SotdPhotoTile hotels={hotels} onOpenHotel={onOpenHotel} height={landscape ? 500 : 430} stretch hideLabel />
-          </View>
-        </View>
-        <View style={{ flex: 1 }}>
-          <NearbyTopCard hotels={detailedHotels} onOpen={onOpenHotel} squares={6} columns={3} fillWith={topPicks} onDark flush />
-        </View>
-      </View>
-      <View style={{ backgroundColor: '#22100F', borderRadius: 30, padding: 16, borderWidth: 1, borderColor: 'rgba(220,38,38,0.2)' }}>
-        <LatestFilms hotels={hotels} videos={videos} height={landscape ? 260 : 230} />
-      </View>
-    </View>
-  );
-}
-
-/**
- * The trip on the phone / Duo Home (redesign, Oliver 4 Dec: the old box with a map, title, score, flight row and
- * four photos was too busy). With a flight it repeats the flight Live Activity, so Home and the Dynamic Island look
- * like one thing: the destination photo in its ring, the route, the local landing time on flaps, departs / at home
- * as label-over-value, then the trip and its score. Without a flight it is a big photo of the trip with its score,
- * like Score of the Day above it. Tapping opens the trip planner.
- */
-/** Home's trip card, with "Travel boards" above it while the trip is under way (any device: the boards were only on a fold) */
-export function TripBox(props: { hotels: Hotel[]; trips: TripCollection[]; onOpen: () => void; compact?: boolean }) {
-  const next = useNextFlight(props.trips);
-  const home = useHomeTrip(props.hotels, props.trips, 0);
-  const tripId = (next ? props.trips.find((tr) => tr.id === next.tripId)?.id : undefined) ?? home.trip?.id;
-  return (
-    <>
-      <TravelBoardsButton tripId={tripId} />
-      <TripBoxCard {...props} />
-    </>
-  );
-}
-
-function TripBoxCard({ hotels, trips, onOpen, compact = false }: { hotels: Hotel[]; trips: TripCollection[]; onOpen: () => void; compact?: boolean }) {
-  const next = useNextFlight(trips);
-  const skipIdx = 0;
-  const home = useHomeTrip(hotels, trips, skipIdx);
-  const byId = useMemo(() => new Map(hotels.map((h) => [h.id, h] as const)), [hotels]);
-  const flightTrip = next ? trips.find((tr) => tr.id === next.tripId) : undefined;
-  const trip = flightTrip ?? home.trip;
-  if (!trip) return null;
-  if ((!next || next.tripId !== trip.id) && compact) {
-    // half-open Duo: the card sits on the trip map, so no photo, just the trip and its score on black
-    const st = trip.hotelIds.map((id) => byId.get(id)).filter((h): h is Hotel => Boolean(h));
-    const s2 = st.map((h) => computeStayOdds(h).greatStayOdds).filter((x): x is number => typeof x === 'number');
-    const score = s2.length ? Math.round(s2.reduce((a, b) => a + b, 0) / s2.length) : null;
-    return (
-      <PressableBounce scaleTo={0.97} wrapStyle={{ marginBottom: 16 }}
-        onPress={() => {
-          lightImpact();
-          onOpen();
-        }}
-        accessibilityRole="button"
-        accessibilityLabel={`${trip.name}. ${t('Trip score')} ${score ?? ''} percent`}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#000000', borderRadius: 28, paddingHorizontal: 18, paddingVertical: 14 }}
-      >
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={{ color: '#FFB547', fontSize: 11, fontWeight: '900', letterSpacing: 0.8 }} numberOfLines={1}>
-            {trip.id === 'trip_showcase_asia_maldives' ? t('DEMO TRIP') : t('YOUR TRIP')}
-            {home.trip?.id === trip.id && home.days != null && home.days >= 0 ? ` · ${untilLabel(home.days)}` : ''}
-          </Text>
-          <Text style={{ color: '#FFFFFF', fontSize: 20, fontWeight: '900' }} numberOfLines={2}>
-            {trip.name}
-          </Text>
-        </View>
-        {score != null ? <Text style={{ color: '#FF8B5E', fontSize: 30, fontWeight: '900' }}>{score}%</Text> : null}
-      </PressableBounce>
-    );
-  }
-  if (!next || next.tripId !== trip.id) {
-    return (
-      <View style={{ flexDirection: 'row', marginBottom: 16 }}>
-        <TripPhotoTile hotels={hotels} trips={trips} tripId={trip.id} onOpenTrips={onOpen} height={compact ? 190 : 210} />
-      </View>
-    );
-  }
-  if (compact) return <FlightIslandCard hotels={hotels} trip={trip} next={next} onOpen={onOpen} compact />;
-  // the flight, then where you're staying, as the two Live Activities (the ring is left out: the hotel's photo is right below)
-  return (
-    <>
-      <FlightIslandCard hotels={hotels} trip={trip} next={next} onOpen={onOpen} hideRing marginBottom={12} />
-      <CheckInCard hotels={hotels} trips={trips} tripId={trip.id} onOpen={onOpen} />
-    </>
-  );
-}
-
-/**
  * The flight trip card, laid out like the flight Live Activity (photo ring · flight + route · city over the landing
  * flaps; departs · at home; the trip and its score). Used on every Home that has a trip with a flight: iPhone, iPad,
  * the Duo (open, half-open and folded) and Android tablets. fill: grows to fill its column, rows spread out.
  */
 /** the demo flight's stage while the demo is playing (null otherwise), kept up to date */
-function useDemoFlightState(on: boolean): DemoFlightState | null {
+export function useDemoFlightState(on: boolean): DemoFlightState | null {
   const [st, setSt] = useState<DemoFlightState | null>(null);
   useEffect(() => {
     if (!on) return;
@@ -1038,160 +631,5 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
         <ShareFlightChip leg={leg} stayHotel={photo ?? null} demo={demo} />
       </View>
     </PressableBounce>
-  );
-}
-
-type TopProps = {
-  videos?: VideoItem[];
-  hotels: Hotel[];
-  detailedHotels: Hotel[];
-  trips: TripCollection[];
-  topPicks: Hotel[];
-  onOpenHotel: (h: Hotel) => void;
-  onOpenTrips: () => void;
-};
-
-/** iPhone Home top: near-you squares, Score of the Day, then the trip box with its map and flight. */
-export function PhoneHomeTop({ hotels, detailedHotels, trips, topPicks, onOpenHotel, onOpenTrips, rows = 1, videos = [], scoutTile }: TopProps & { rows?: number; /** Rate Scout half tile, beside Score of the Day (Oliver 9 Dec) */ scoutTile?: React.ReactNode }) {
-  const { colors } = useThemeColors();
-  const firstTrip = useTripList(hotels, trips)[0];
-  const flights = useTripFlights(trips);
-  const foldFlight = firstTrip ? flights.byTrip[firstTrip.id] : undefined;
-  if (rows > 1) {
-    // folded Duo: one row of near-you squares, then two big photo tiles side by side
-    return (
-      <View>
-        <NearbyTopCard hotels={detailedHotels} onOpen={onOpenHotel} squares={3} columns={3} fillWith={topPicks} />
-        {firstTrip && foldFlight ? (
-          // a trip with a flight: Score of the Day across, then the flight card (as in the Live Activity)
-          <>
-            <View style={{ flexDirection: 'row', marginTop: 16, marginBottom: 14 }}>
-              <SotdPhotoTile hotels={hotels} onOpenHotel={onOpenHotel} height={220} />
-            </View>
-            <FlightIslandCard hotels={hotels} trip={firstTrip} next={foldFlight} onOpen={onOpenTrips} compact />
-          </>
-        ) : (
-          <View style={{ flexDirection: 'row', gap: 10, marginTop: 16, marginBottom: 16 }}>
-            <SotdPhotoTile hotels={hotels} onOpenHotel={onOpenHotel} height={270} />
-            <TripPhotoTile hotels={hotels} trips={trips} tripId={firstTrip?.id} onOpenTrips={onOpenTrips} height={270} showFlight />
-          </View>
-        )}
-        {/* our two newest films, up here rather than at the bottom of the page */}
-        <View style={{ marginBottom: 6 }}>
-          <LatestFilms hotels={hotels} videos={videos} height={170} small titleColor={colors.inkPrimary} />
-        </View>
-      </View>
-    );
-  }
-  return (
-    <View>
-      <NearbyTopCard hotels={detailedHotels} onOpen={onOpenHotel} squares={3 * rows} columns={3} fillWith={topPicks} />
-      <View style={{ flexDirection: 'row', gap: 10, marginTop: 16, marginBottom: 14 }}>
-        <SotdPhotoTile hotels={hotels} onOpenHotel={onOpenHotel} height={rows > 1 ? 200 : 210} />
-        {scoutTile}
-      </View>
-      <TripBox hotels={hotels} trips={trips} onOpen={onOpenTrips} compact={rows > 1} />
-    </View>
-  );
-}
-
-/**
- * The unfolded Duo (and Android foldables).
- * book: the trip on the map + next flight on the left page, scores on the right page.
- * half: half-open laptop pose or upright: the map fills the top with the trip box on it; near-you squares and
- * Score of the Day below.
- */
-export function DuoHomeTop({ hotels, detailedHotels, trips, topPicks, onOpenHotel, onOpenTrips, mode, gap, screenH, videos = [] }: TopProps & {
-  mode: 'book' | 'half';
-  gap: number;
-  screenH: number;
-}) {
-  const { colors } = useThemeColors();
-  // the map shows the same trip as the flight card (the trip with the next flight)
-  const firstTrip = useTripList(hotels, trips)[0];
-  const bookFlight = useNextFlight(trips);
-  const bookTrip = bookFlight ? trips.find((tr) => tr.id === bookFlight.tripId) : undefined;
-  // equal halves, not split at the fold: the map and Score of the Day read as a matched pair (Oliver 21 Dec, Pixel Fold)
-  const cols = useFoldColumns(Math.max(16, gap), false);
-  if (mode === 'book') {
-    // the map and Score of the Day sit side by side at exactly the same height (Oliver: always the same size)
-    const mapH = Math.max(280, Math.round(screenH * 0.4));
-    // Rail clearance now lives in TripHome's body padding (duoRailPad), so these rows end at the same right edge as
-    // every row below them (Oliver 12 Dec: the top two rows stopped short of the full width, the rows below didn't).
-    return (
-      // both halves end level: the flight card grows on the left page, our newest films fill the right page
-      <View ref={cols.ref} onLayout={cols.onLayout} style={{ flexDirection: 'row', gap: Math.max(16, gap), marginTop: 14, marginBottom: 18, alignItems: 'stretch' }}>
-        {/* equal halves whatever is inside (flexBasis 0): the right one took its content's width and ran under the rail */}
-        <View style={[{ flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, gap: 12 }, cols.left ? { width: cols.left, flexGrow: 0, flexShrink: 0, flexBasis: 'auto' as const } : null]}>
-          <View style={{ flexDirection: 'row' }}>
-            <TripMapTile hotels={hotels} trips={trips} tripId={firstTrip?.id} height={mapH} onOpen={onOpenTrips} flex={1} hotelCards />
-          </View>
-          {bookTrip && bookFlight ? (
-            <>
-              <FlightIslandCard hotels={hotels} trip={bookTrip} next={bookFlight} onOpen={onOpenTrips} hideRing marginBottom={0} />
-              <CheckInCard hotels={hotels} trips={trips} tripId={bookTrip.id} onOpen={onOpenTrips} fill marginBottom={0} />
-            </>
-          ) : (
-            <NextFlightCard hotels={hotels} trips={trips} onOpen={onOpenTrips} fill />
-          )}
-        </View>
-        <View style={[{ flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0 }, cols.right ? { width: cols.right, flexGrow: 0, flexShrink: 0, flexBasis: 'auto' as const } : null]}>
-          <View style={{ flexDirection: 'row' }}>
-            <SotdPhotoTile hotels={hotels} onOpenHotel={onOpenHotel} height={mapH} />
-          </View>
-          <NearbyTopCard hotels={detailedHotels} onOpen={onOpenHotel} squares={3} columns={3} fillWith={topPicks} />
-          {videos.some((v) => !v.isShort) ? (
-            <View style={{ flex: 1, marginTop: 14 }}>
-              <LatestFilms hotels={hotels} videos={videos} height={150} fill small titleColor={colors.inkPrimary} />
-            </View>
-          ) : null}
-        </View>
-      </View>
-    );
-  }
-  const mapH = Math.max(290, Math.round(screenH * 0.4));
-  return (
-    <View style={{ marginBottom: 18 }}>
-      <View style={{ flexDirection: 'row' }}>
-        <TripMapTile hotels={hotels} trips={trips} tripId={firstTrip?.id} height={mapH} onOpen={onOpenTrips} flex={1} glance>
-          <View style={{ position: 'absolute', left: 10, right: 10, bottom: -6 }}>
-            <TripBox hotels={hotels} trips={trips} onOpen={onOpenTrips} compact />
-          </View>
-        </TripMapTile>
-      </View>
-      <View style={{ flexDirection: 'row', gap: Math.max(12, gap), marginTop: 6, alignItems: 'flex-start' }}>
-        <View style={{ flex: 1.6 }}>
-          <NearbyTopCard hotels={detailedHotels} onOpen={onOpenHotel} squares={6} columns={3} fillWith={topPicks} />
-        </View>
-        <View style={{ flex: 1, flexDirection: 'row', marginTop: 14 }}>
-          <SotdPhotoTile hotels={hotels} onOpenHotel={onOpenHotel} height={330} />
-        </View>
-      </View>
-      <View style={{ marginTop: 10 }}>
-        <LatestFilms hotels={hotels} videos={videos} height={190} small titleColor={colors.inkPrimary} />
-      </View>
-    </View>
-  );
-}
-
-/** "YOUR NEXT TRIP · Iceland 89%" on the big map (iPad). */
-function TripNameChip({ hotels, trips }: { hotels: Hotel[]; trips: TripCollection[] }) {
-  const { trip } = useNextHotel(hotels, trips);
-  const byId = useMemo(() => new Map(hotels.map((h) => [h.id, h] as const)), [hotels]);
-  if (!trip) return null;
-  const sc = trip.hotelIds
-    .map((id) => byId.get(id))
-    .filter((h): h is Hotel => Boolean(h))
-    .map((h) => computeStayOdds(h).greatStayOdds)
-    .filter((x): x is number => typeof x === 'number');
-  const score = sc.length ? Math.round(sc.reduce((a, b) => a + b, 0) / sc.length) : null;
-  return (
-    <View pointerEvents="none" style={{ position: 'absolute', left: 14, top: 14, backgroundColor: 'rgba(20,16,13,0.88)', borderRadius: 16, paddingHorizontal: 14, paddingVertical: 9 }}>
-      <Text style={{ color: '#FFB38F', fontSize: 11, fontWeight: '900', letterSpacing: 1.2 }}>{t('YOUR NEXT TRIP')}</Text>
-      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10 }}>
-        <Text style={{ color: '#FFFFFF', fontSize: 20, fontWeight: '900' }}>{trip.name}</Text>
-        {score != null ? <Text style={{ color: '#FF8B5E', fontSize: 20, fontWeight: '900' }}>{score}%</Text> : null}
-      </View>
-    </View>
   );
 }

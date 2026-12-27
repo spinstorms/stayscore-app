@@ -19,7 +19,7 @@ import {
   type PackTrip,
   type WxSummary,
 } from '../lib/packing';
-import { useStayOdds, type TripCollection } from '../lib/store';
+import { SHOWCASE_TRIP_ID, useStayOdds, type TripCollection } from '../lib/store';
 import { formatShortDateIso } from '../lib/tripExport';
 import { Text } from '../lib/TText';
 import type { Hotel } from '../lib/types';
@@ -42,7 +42,10 @@ export function PackingCard({
   fallback,
   gap = 16,
   wide = false,
+  onlyTrip,
 }: {
+  /** this trip's list, however far off it is (Trips, Tools) */
+  onlyTrip?: string;
   /** big screens (iPad): the full width like the sections around it, not a 720 pt column */
   wide?: boolean;
   trips: TripCollection[];
@@ -60,7 +63,7 @@ export function PackingCard({
   const [trip, setTrip] = useState<PackTrip | null>(null);
   const [wx, setWx] = useState<WxSummary | null | undefined>(undefined);
   const [ticks, setTicks] = useState<string[]>([]);
-  const [all, setAll] = useState(false);
+  const [all, setAll] = useState(Boolean(onlyTrip));
   const [hidden, setHidden] = useState(false);
   const [cardW, setCardW] = useState(0);
   const [paneW, setPaneW] = useState(0);
@@ -71,7 +74,7 @@ export function PackingCard({
   useEffect(() => {
     let on = true;
     (async () => {
-      const p = await packingTrip(trips, hotels);
+      const p = await packingTrip(trips, hotels, onlyTrip === SHOWCASE_TRIP_ID, onlyTrip);
       if (!on) return;
       setTrip(p);
       if (!p) return;
@@ -304,7 +307,7 @@ export function PackingCard({
           ) : (
             <View />
           )}
-          {trip.demo ? (
+          {trip.demo && !onlyTrip ? (
             <Pressable
               onPress={() => {
                 lightImpact();

@@ -1,23 +1,30 @@
 import { Ionicons } from '../lib/SystemIcon';
 import { Image } from '../components/SafeImage';
-import { Stack, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import React, { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, FlatList, StyleSheet, Pressable, View } from 'react-native';
+import { BrandPlate } from '../components/BrandPlate';
 import { Modal } from '../components/FadeModal';
-import { Text, TextInput } from '../lib/TText';
+import { FullTop, Group, LineRow, type PageTab } from '../components/FullPage';
+import { PressableBounce } from '../components/Motion';
+import { FullFrame, SearchField, useDeepOrange, useRoom } from '../components/SmallPageParts';
+import { SmoothShade } from '../components/SmoothShade';
+import { Text } from '../lib/TText';
 import { lightImpact } from '../lib/haptics';
-import { FullPageBar } from '../components/SimplePageBar';
 import { withSimple } from '../components/SimplePages';
 import { SimpleBrands } from '../components/SimplePagesMore';
 import { t } from '../lib/i18n';
-import { useAdaptiveLayout, useSideInsetStyle } from '../lib/layout';
+import { useAdaptiveLayout } from '../lib/layout';
 import { computeStayOdds } from '../lib/scoring';
-import { resolveBrandLogoSource } from '../lib/bundledMedia';
+import { CARD_PHOTO_ASSETS, resolveBrandLogoSource, resolveHotelPhotoSource } from '../lib/bundledMedia';
+import { todayIso, useGuideMoney, usePriceYearFile } from '../lib/priceYear';
+import { hotelYear, spread } from '../lib/priceYearMath';
 import { SITE_URL } from '../lib/siteInsights';
 import { useStayOdds } from '../lib/store';
 import { useThemeColors } from '../lib/theme';
+import type { Hotel } from '../lib/types';
 import { routes } from '../lib/nav';
-import { dkTone } from '../lib/appearance';
+import { brandLogoSource } from '../lib/widgetSync';
 
 const SLUG_MAP: Record<string, string> = {
   accor: 'accor',
@@ -72,311 +79,258 @@ function logoUriForBrand(name: string): string {
   return `${SITE_URL}/assets/brand-logos/${brandSlug(name)}.png`;
 }
 
-function BrandCircleLogo({ name }: { name: string }) {
+type Brand = { name: string; count: number; median: number | null; /** its best scoring hotel with a photo of its own */ face: Hotel };
+type Sort = 'big' | 'best' | 'price';
+const TABS: PageTab<Sort>[] = [
+  { k: 'big', n: 'Biggest' },
+  { k: 'best', n: 'Best rated' },
+  { k: 'price', n: 'Price' },
+];
+
+/** The brand's logo on its white plate; one we only have online comes from our site, and none leaves the photo clear. */
+function BrandLogo({ name, height, maxWidth }: { name: string; height: number; maxWidth: number }) {
   const [failed, setFailed] = useState(false);
-  const words = name.replace(/[^A-Za-z0-9\s&]/g, '').trim().split(/\s+/).filter(Boolean);
-  const initials = !words.length ? 'H' : words.length === 1 ? words[0].slice(0, 2).toUpperCase() : (words[0][0] + words[1][0]).toUpperCase();
+  if (brandLogoSource(name)) return <BrandPlate brand={name} height={height} maxWidth={maxWidth} />;
   const src = resolveBrandLogoSource(brandSlug(name), logoUriForBrand(name));
+  if (failed || !src) return null;
   return (
-    <View style={styles.logoRing}>
-      {failed || !src ? (
-        <View style={styles.monoCircle}>
-          <Text style={styles.monoText}>{initials}</Text>
-        </View>
-      ) : (
-        <Image
-          source={src}
-          style={styles.logoImg}
-          contentFit="contain"
-          cachePolicy="memory-disk"
-          onError={() => setFailed(true)}
-        />
-      )}
+    <View style={{ alignSelf: 'flex-start', backgroundColor: '#FFFFFF', borderRadius: 12, paddingHorizontal: 10, paddingVertical: 5 }}>
+      <Image source={src} style={{ width: Math.min(maxWidth, height * 3), height }} contentFit="contain" cachePolicy="memory-disk" onError={() => setFailed(true)} />
     </View>
   );
 }
 
 function BrandsScreen() {
-  const router = useRouter();
   const { hotels } = useStayOdds();
-  const { isDark } = useThemeColors();
-  const { horizontalPadding, isSplitScreen, width } = useAdaptiveLayout();
-  const sidePadding = useSideInsetStyle();
+  const { colors } = useThemeColors();
+  const { horizontalPadding } = useAdaptiveLayout();
+  const [room, onRoom] = useRoom();
   const [q, setQ] = useState('');
-  const [pickedBrand, setPickedBrand] = useState<{ name: string; count: number; median: number | null } | null>(null);
+  const [tab, setTab] = useState<Sort>('big');
+  const [picked, setPicked] = useState<Brand | null>(null);
 
-  const brandRows = useMemo(() => {
-    const map = new Map<string, { name: string; count: number; scores: number[]; topId: string; topOdds: number; thumb?: string }>();
+  const brands = useMemo(() => {
+    const map = new Map<string, { hotels: Hotel[]; scores: number[]; top: number; face: Hotel }>();
     for (const h of hotels) {
       const b = (h.brand || '').trim();
       if (!b || b.toLowerCase() === 'independent') continue;
       const odds = computeStayOdds(h).greatStayOdds;
-      const cur = map.get(b) || { name: b, count: 0, scores: [], topId: h.id, topOdds: -1, thumb: h.thumbnail };
-      cur.count += 1;
-      if (odds != null) {
-        cur.scores.push(odds);
-        if (odds > cur.topOdds) {
-          cur.topOdds = odds;
-          cur.topId = h.id;
-          if (h.thumbnail) cur.thumb = h.thumbnail;
-        }
+      const cur = map.get(b) || { hotels: [], scores: [], top: -1, face: h };
+      cur.hotels.push(h);
+      if (odds != null) cur.scores.push(odds);
+      if ((h.thumbnail || CARD_PHOTO_ASSETS[h.id]) && (odds ?? 0) > cur.top) {
+        cur.top = odds ?? 0;
+        cur.face = h;
       }
       map.set(b, cur);
     }
-    const list = Array.from(map.values())
+    return Array.from(map, ([name, x]): Brand => {
+      const sorted = [...x.scores].sort((a, b) => a - b);
+      return { name, count: x.hotels.length, median: sorted.length ? sorted[Math.floor(sorted.length / 2)] : null, face: x.face };
+    })
       .filter((x) => x.count >= 2)
-      .map((x) => {
-        const sorted = [...x.scores].sort((a, b) => a - b);
-        const median = sorted.length ? sorted[Math.floor(sorted.length / 2)] : null;
-        return { ...x, median };
-      })
       .sort((a, b) => b.count - a.count || (b.median ?? 0) - (a.median ?? 0));
-    const needle = q.trim().toLowerCase();
-    return needle ? list.filter((x) => x.name.toLowerCase().includes(needle)) : list;
-  }, [hotels, q]);
+  }, [hotels]);
 
-  const cols = isSplitScreen || width >= 720 ? 3 : 2;
-  const pageBg = isDark ? dkTone('#141210') : '#FAF6F0';
-  const cardBg = isDark ? dkTone('#1F1B18') : '#FFFFFF';
-  const cardBorder = isDark ? dkTone('#342B24') : '#E8DCCE';
-  const ink = isDark ? '#F5F2EC' : '#1B1A17';
-  const muted = isDark ? '#9E948A' : '#6B6257';
+  const shown = useMemo(() => {
+    const needle = q.trim().toLowerCase();
+    const list = needle ? brands.filter((x) => x.name.toLowerCase().includes(needle)) : brands;
+    return tab === 'best' ? [...list].sort((a, b) => (b.median ?? -1) - (a.median ?? -1) || b.count - a.count) : list;
+  }, [brands, q, tab]);
+
+  const props = {
+    brands: shown,
+    room: Math.min(room, 1240) - horizontalPadding * 2,
+    edge: horizontalPadding,
+    onPick: (b: Brand) => { lightImpact(); setPicked(b); },
+    head: (
+      <View style={{ gap: 14, paddingBottom: 14 }}>
+        <FullTop page="brands" title="Brands" tabs={TABS} value={tab} onChange={setTab} edge={horizontalPadding} style={{ paddingBottom: 0 }} />
+        <SearchField value={q} onChange={setQ} placeholder={t('Four Seasons, Aman, Hyatt')} label={t('Search brands')} />
+        <Text style={{ fontSize: 15, lineHeight: 20, color: colors.inkSecondary, marginTop: -4 }}>{t('The % is the usual StayOdds score of its hotels')}</Text>
+      </View>
+    ),
+  };
 
   return (
-    <View style={[styles.screen, { backgroundColor: pageBg }]}>
-      <Stack.Screen
-        options={{
-          title: t('Luxury Brands'),
-          // no headerBackVisible here: at night app/_layout.tsx draws the round Back instead of the phone's own, and forcing
-          // this one on as well gave two back arrows (Oliver, 26 Dec 2026)
-          headerStyle: { backgroundColor: pageBg },
-          headerTintColor: '#E8501A',
-          headerTitleStyle: { fontWeight: '800', color: ink },
-          contentStyle: { backgroundColor: pageBg, ...sidePadding },
-        }}
-      />
-      <ScrollView keyboardDismissMode="on-drag" contentContainerStyle={{ paddingHorizontal: horizontalPadding, paddingTop: 10, paddingBottom: 40, gap: 14 }}>
-        <FullPageBar page="brands" noWatch />
-        <View style={styles.hero}>
-          <Text style={styles.eyebrow}>STAYODDS BRANDS DIRECTORY</Text>
-          <Text style={styles.heroTitle}>{t('Luxury hotel brands compared')}</Text>
-          <Text style={styles.heroSub}>
-            Explore {brandRows.length} global luxury brands ranked by portfolio size and real guest StayOdds.
-          </Text>
-          <View style={styles.searchWrap}>
-            <Ionicons name="search" size={16} color="rgba(255,255,255,0.65)" />
-            <TextInput
-              value={q}
-              onChangeText={setQ}
-              placeholder={t('Filter brands (e.g. Four Seasons, Aman, Hyatt)…')}
-              placeholderTextColor="rgba(255,255,255,0.55)"
-              style={styles.searchInput}
-              autoCorrect={false}
-              clearButtonMode="while-editing"
-            />
-          </View>
-        </View>
-
-        <View style={styles.grid}>
-          {brandRows.map((b) => (
-            <Pressable accessibilityRole="button"
-              key={b.name}
-              onPress={() => {
-                lightImpact();
-                setPickedBrand({ name: b.name, count: b.count, median: b.median });
-              }}
-              style={[
-                styles.card,
-                {
-                  width: cols === 3 ? '31.8%' : '48%',
-                  backgroundColor: cardBg,
-                  borderColor: cardBorder,
-                },
-              ]}
-            >
-              <View style={styles.cardTop}>
-                <BrandCircleLogo name={b.name} />
-                {b.median != null ? (
-                  <View style={styles.oddsBadge}>
-                    <Text style={styles.oddsText}>{b.median}%</Text>
-                  </View>
-                ) : null}
-              </View>
-              <Text style={[styles.brandName, { color: ink }]} numberOfLines={1}>
-                {b.name}
-              </Text>
-              <Text style={[styles.brandMeta, { color: muted }]}>
-                {b.count} {b.count === 1 ? 'hotel' : 'hotels'}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
-      </ScrollView>
-
-      <Modal visible={Boolean(pickedBrand)} transparent animationType="fade" onRequestClose={() => setPickedBrand(null)}>
-        <Pressable accessibilityRole="button"
-          style={{ flex: 1, backgroundColor: 'rgba(18,15,13,0.56)', justifyContent: 'center', alignItems: 'center', padding: 20 }}
-          onPress={() => setPickedBrand(null)}
-        >
-          {pickedBrand ? (
-            <Pressable accessibilityRole="button"
-              onPress={() => {}}
-              style={{
-                width: '100%',
-                maxWidth: 380,
-                backgroundColor: isDark ? dkTone('#1D1916') : '#FFFFFF',
-                borderColor: cardBorder,
-                borderWidth: 1,
-                borderRadius: 26,
-                padding: 20,
-                gap: 14,
-              }}
-            >
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                <BrandCircleLogo name={pickedBrand.name} />
-                <View style={{ flex: 1 }}>
-                  <Text style={{ fontSize: 18, fontWeight: '900', color: ink }}>{pickedBrand.name}</Text>
-                  <Text style={{ fontSize: 13, color: muted, marginTop: 2 }}>
-                    {pickedBrand.count} hotels{pickedBrand.median != null ? ` · ${pickedBrand.median}% median StayOdds` : ''}
-                  </Text>
-                </View>
-              </View>
-
-              <View style={{ gap: 10 }}>
-                <Pressable accessibilityRole="button"
-                  onPress={() => {
-                    const slug = brandSlug(pickedBrand.name);
-                    setPickedBrand(null);
-                    router.push(`${routes.insights()}?brand=${encodeURIComponent(slug)}` as never);
-                  }}
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    backgroundColor: '#1D1916',
-                    borderRadius: 16,
-                    paddingHorizontal: 16,
-                    paddingVertical: 14,
-                  }}
-                >
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                    <Ionicons name="bar-chart" size={18} color="#FF8C5A" />
-                    <Text style={{ color: '#FFFFFF', fontSize: 14.5, fontWeight: '800' }}>{t('View Brand Insights')}</Text>
-                  </View>
-                  <Ionicons name="chevron-forward" size={18} color="rgba(255,255,255,0.7)" />
-                </Pressable>
-
-                <Pressable accessibilityRole="button"
-                  onPress={() => {
-                    setPickedBrand(null);
-                    router.push('/brand-prices' as never);
-                  }}
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    backgroundColor: '#1D1916',
-                    borderRadius: 16,
-                    paddingHorizontal: 16,
-                    paddingVertical: 14,
-                  }}
-                >
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                    <Ionicons name="cash" size={18} color="#FF8C5A" />
-                    <Text style={{ color: '#FFFFFF', fontSize: 14.5, fontWeight: '800' }}>{t('What each brand costs')}</Text>
-                  </View>
-                  <Ionicons name="chevron-forward" size={18} color="rgba(255,255,255,0.7)" />
-                </Pressable>
-
-                <Pressable accessibilityRole="button"
-                  onPress={() => {
-                    const name = pickedBrand.name;
-                    setPickedBrand(null);
-                    router.push({ pathname: '/(tabs)/(explore)/explore', params: { q: name } } as never);
-                  }}
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    backgroundColor: '#E8501A',
-                    borderRadius: 16,
-                    paddingHorizontal: 16,
-                    paddingVertical: 14,
-                  }}
-                >
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                    <Ionicons name="bed" size={18} color="#FFFFFF" />
-                    <Text style={{ color: '#FFFFFF', fontSize: 14.5, fontWeight: '800' }}>{t('Browse Brand Hotels')}</Text>
-                  </View>
-                  <Ionicons name="chevron-forward" size={18} color="#FFFFFF" />
-                </Pressable>
-              </View>
-            </Pressable>
-          ) : null}
-        </Pressable>
-      </Modal>
+    <View style={{ flex: 1, backgroundColor: colors.sand }} onLayout={onRoom}>
+      <FullFrame />
+      {/* the prices are read only when their tab is open */}
+      {tab === 'price' ? <PricedBrands {...props} /> : <BrandGrid {...props} />}
+      <BrandActions brand={picked} onClose={() => setPicked(null)} />
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  hero: {
-    backgroundColor: '#1D1916',
-    borderRadius: 24,
-    padding: 20,
-    gap: 6,
-  },
-  eyebrow: { fontSize: 11, fontWeight: '800', letterSpacing: 1.2, color: '#FF8C5A' },
-  heroTitle: { fontSize: 24, fontWeight: '900', color: '#FFFFFF', letterSpacing: -0.4 },
-  heroSub: { fontSize: 13.5, color: 'rgba(255,255,255,0.8)', lineHeight: 19 },
-  searchWrap: {
-    marginTop: 10,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    backgroundColor: 'rgba(255,255,255,0.10)',
-    borderColor: 'rgba(255,255,255,0.16)',
-    borderWidth: 1,
-    borderRadius: 14,
-    paddingHorizontal: 12,
-    height: 42,
-  },
-  searchInput: { flex: 1, color: '#FFFFFF', fontSize: 14, fontWeight: '600' },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12 },
-  card: {
-    borderRadius: 20,
-    borderWidth: 1,
-    padding: 14,
-    gap: 6,
-  },
-  cardTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 },
-  logoRing: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1.5,
-    borderColor: '#E5D6C6',
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-    padding: 4,
-  },
-  logoImg: { width: 36, height: 36 },
-  monoCircle: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: '#1D1916',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  monoText: { fontSize: 12, fontWeight: '900', color: '#FF8C5A' },
-  oddsBadge: { backgroundColor: '#E8501A', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 },
-  oddsText: { color: '#FFFFFF', fontSize: 12, fontWeight: '900' },
-  brandName: { fontSize: 14.5, fontWeight: '800' },
-  brandMeta: { fontSize: 12, fontWeight: '600' },
+type GridProps = { brands: Brand[]; room: number; edge: number; onPick: (b: Brand) => void; head: React.ReactElement; /** a usual night, by brand */ prices?: Map<string, string>; foot?: React.ReactElement };
+
+function BrandGrid({ brands, room, edge, onPick, head, prices, foot }: GridProps) {
+  const { colors } = useThemeColors();
+  const cols = Math.min(5, Math.max(2, Math.floor((room + 12) / 212)));
+  const w = Math.floor((room - 12 * (cols - 1)) / cols);
+  const rows = useMemo(() => Array.from({ length: Math.ceil(brands.length / cols) }, (_, i) => brands.slice(i * cols, i * cols + cols)), [brands, cols]);
+  return (
+    <FlatList
+      data={rows}
+      keyExtractor={(r) => r[0].name}
+      keyboardDismissMode="on-drag"
+      keyboardShouldPersistTaps="handled"
+      initialNumToRender={5}
+      windowSize={7}
+      contentContainerStyle={{ paddingHorizontal: edge, paddingTop: 8, paddingBottom: 44, width: '100%', maxWidth: 1240, alignSelf: 'center' }}
+      ListHeaderComponent={head}
+      ListEmptyComponent={brands.length || foot ? undefined : <Text style={{ color: colors.inkSecondary, textAlign: 'center', padding: 24, fontSize: 16 }}>{t('Nothing matches that search.')}</Text>}
+      ListFooterComponent={foot}
+      renderItem={({ item }) => (
+        <View style={{ flexDirection: 'row', gap: 12, marginBottom: 12 }}>
+          {item.map((b) => <BrandCard key={b.name} b={b} w={w} price={prices?.get(b.name)} onPress={() => onPick(b)} />)}
+        </View>
+      )}
+    />
+  );
+}
+
+/** A real hotel of the brand, its logo, how many it has and how many guests loved their stay. */
+function BrandCard({ b, w, price, onPress }: { b: Brand; w: number; price?: string; onPress: () => void }) {
+  const { colors, isDark } = useThemeColors();
+  const orange = useDeepOrange();
+  const photo = resolveHotelPhotoSource(b.face.id, b.face.thumbnail);
+  const count = t('{0} hotels', { 0: b.count });
+  const pct = b.median != null ? <Text style={{ fontSize: 23, lineHeight: 28, fontWeight: '800', letterSpacing: -0.5, color: orange }} maxFontSizeMultiplier={1.3}>{b.median}%</Text> : null;
+  return (
+    <PressableBounce
+      scaleTo={0.97}
+      wrapStyle={{ width: w }}
+      style={[st.card, { backgroundColor: isDark ? '#1F1B18' : '#FFFFFF', borderColor: isDark ? '#3A322B' : '#EADDCD' }]}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={[b.name, count, b.median != null ? `${b.median}%` : '', price ? `${t('A usual night')}: ${price}` : ''].filter(Boolean).join(', ')}
+    >
+      <View style={{ height: Math.round(Math.min(170, w * 0.66)), backgroundColor: '#2A2622', justifyContent: 'flex-end', padding: 9 }}>
+        {photo ? <Image source={photo} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" /> : null}
+        <SmoothShade stops={[[0, 0], [0.5, 0], [1, 0.45]]} />
+        <BrandLogo name={b.name} height={26} maxWidth={Math.min(130, w - 48)} />
+      </View>
+      <View style={{ flexGrow: 1, padding: 12, paddingTop: 10, justifyContent: 'space-between', gap: 4 }}>
+        <Text style={{ fontSize: 16.5, lineHeight: 21, fontWeight: '800', color: colors.inkPrimary }}>{b.name}</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', columnGap: 8 }}>
+          {price ? (
+            <>
+              <View style={{ flexShrink: 1 }}>
+                <Text style={{ fontSize: 13, lineHeight: 17, color: colors.inkSecondary }}>{t('A usual night')}</Text>
+                <Text style={{ fontSize: 21, lineHeight: 26, fontWeight: '800', letterSpacing: -0.4, color: colors.inkPrimary }} maxFontSizeMultiplier={1.3}>{price}</Text>
+              </View>
+              {b.median != null ? <Text style={{ fontSize: 17, lineHeight: 25, fontWeight: '800', color: orange }} maxFontSizeMultiplier={1.3}>{b.median}%</Text> : null}
+            </>
+          ) : (
+            <>
+              <Text style={{ flexShrink: 1, fontSize: 14.5, lineHeight: 21, color: colors.inkSecondary }}>{count}</Text>
+              {pct}
+            </>
+          )}
+        </View>
+      </View>
+    </PressableBounce>
+  );
+}
+
+// the same as "What each brand costs" (app/brand-prices.tsx), so both pages give one figure: the middle hotel's usual
+// night, for brands with five or more priced hotels, and a brand written two ways counted once
+const MIN_HOTELS = 5;
+const SAME: Record<string, string> = {
+  'Leading Hotels of the World': 'Leading Hotels',
+  'Auberge Resorts': 'Auberge Resorts Collection',
+  'Hyatt / Park Hyatt': 'Park Hyatt',
+  'Accor / Raffles': 'Raffles',
+  'IHG / Six Senses': 'Six Senses',
+};
+
+/** The lowest usual price first. Brands without enough prices are left out rather than guessed. */
+function PricedBrands(props: GridProps) {
+  const router = useRouter();
+  const { colors } = useThemeColors();
+  const { hotels } = useStayOdds();
+  const { file, done } = usePriceYearFile();
+  const money = useGuideMoney();
+  const mids = useMemo(() => {
+    const by = new Map<string, number[]>();
+    if (!file) return new Map<string, number>();
+    const today = todayIso();
+    for (const h of hotels) {
+      const raw = (h.brand || '').trim();
+      const y = raw ? hotelYear(file, h.id, today) : null;
+      if (y) by.set(SAME[raw] ?? raw, [...(by.get(SAME[raw] ?? raw) ?? []), y.usual]);
+    }
+    return new Map([...by].filter(([, v]) => v.length >= MIN_HOTELS).map(([k, v]) => [k, spread(v).mid] as const));
+  }, [file, hotels]);
+  const mid = (b: Brand) => mids.get(SAME[b.name] ?? b.name);
+  const ready = Boolean(money && mids.size);
+  const list = ready ? props.brands.filter((b) => mid(b) != null).sort((a, b) => (mid(a) as number) - (mid(b) as number)) : [];
+  const prices = new Map(money ? list.map((b) => [b.name, money(mid(b) as number)] as const) : []);
+  return (
+    <BrandGrid
+      {...props}
+      brands={list}
+      prices={prices}
+      head={
+        <View>
+          {props.head}
+          <Group style={{ marginBottom: 14 }}><LineRow icon="cash-outline" title={t('What each brand costs')} sub={t('Usual prices, brand by brand')} onPress={() => router.push('/brand-prices' as never)} /></Group>
+        </View>
+      }
+      foot={
+        ready ? undefined : (
+          <View style={{ paddingVertical: 40, alignItems: 'center' }}>
+            {done && !file ? <Text style={{ fontSize: 16, color: colors.inkSecondary, textAlign: 'center' }}>{t('Prices could not load. Check your connection and open this page again.')}</Text> : <ActivityIndicator color={colors.accent} />}
+          </View>
+        )
+      }
+    />
+  );
+}
+
+/** What to see of the brand you tapped: its figures, its prices or its hotels. */
+function BrandActions({ brand, onClose }: { brand: Brand | null; onClose: () => void }) {
+  const router = useRouter();
+  const { colors, isDark } = useThemeColors();
+  const go = (to: unknown) => {
+    onClose();
+    router.push(to as never);
+  };
+  const photo = brand ? resolveHotelPhotoSource(brand.face.id, brand.face.thumbnail) : undefined;
+  return (
+    <Modal visible={Boolean(brand)} transparent animationType="fade" onRequestClose={onClose}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t('Close')} style={{ flex: 1, backgroundColor: 'rgba(18,15,13,0.56)', justifyContent: 'center', alignItems: 'center', padding: 20 }} onPress={onClose}>
+        {brand ? (
+          <Pressable accessible={false} onPress={() => {}} style={{ width: '100%', maxWidth: 420, backgroundColor: isDark ? '#1F1B18' : '#FFFFFF', borderRadius: 26, overflow: 'hidden' }}>
+            <View style={{ minHeight: 170, backgroundColor: '#2A2622', justifyContent: 'space-between', padding: 16 }}>
+              {photo ? <Image source={photo} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" /> : null}
+              <SmoothShade stops={[[0, 0], [0.3, 0], [1, 1]]} />
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', minHeight: 44 }}>
+                <BrandLogo name={brand.name} height={28} maxWidth={150} />
+                <PressableBounce onPress={onClose} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('Close')} style={{ marginLeft: 'auto', width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(20,16,13,0.62)' }}>
+                  <Ionicons name="close" size={21} color="#FFFFFF" />
+                </PressableBounce>
+              </View>
+              <View style={{ marginTop: 28 }}>
+                <Text style={{ fontSize: 24, lineHeight: 29, fontWeight: '800', color: '#FFFFFF' }}>{brand.name}</Text>
+                <Text style={{ fontSize: 15.5, lineHeight: 21, fontWeight: '600', color: '#FFFFFF' }}>{[t('{0} hotels', { 0: brand.count }), brand.median != null ? `${brand.median}%` : ''].filter(Boolean).join(' · ')}</Text>
+              </View>
+            </View>
+            <LineRow icon="bed-outline" title={t('Browse Brand Hotels')} onPress={() => go({ pathname: '/(tabs)/(explore)/explore', params: { q: brand.name } })} />
+            <View style={{ height: StyleSheet.hairlineWidth, marginHorizontal: 14, backgroundColor: colors.border }} />
+            <LineRow icon="bar-chart-outline" title={t('View Brand Insights')} onPress={() => go(`${routes.insights()}?brand=${encodeURIComponent(brandSlug(brand.name))}`)} />
+            <View style={{ height: StyleSheet.hairlineWidth, marginHorizontal: 14, backgroundColor: colors.border }} />
+            <LineRow icon="cash-outline" title={t('What each brand costs')} onPress={() => go('/brand-prices')} />
+          </Pressable>
+        ) : null}
+      </Pressable>
+    </Modal>
+  );
+}
+
+const st = StyleSheet.create({
+  card: { flexGrow: 1, borderRadius: 20, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
 });
 
 export default withSimple('brands', BrandsScreen, SimpleBrands, undefined, true);

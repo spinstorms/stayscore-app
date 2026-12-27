@@ -1,24 +1,30 @@
-import { Image } from '../../../components/SafeImage';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import React, { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import React, { useEffect, useMemo, useState } from 'react';
+import { FlatList, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { BrandPlate } from '../../../components/BrandPlate';
+import { FullTop, Group, LineRow, PageTabs, TAB_ORANGE } from '../../../components/FullPage';
 import { PressableBounce } from '../../../components/Motion';
+import { Image } from '../../../components/SafeImage';
+import { Modal } from '../../../components/SheetModal';
+import { FullFrame, Heading, useRoom } from '../../../components/SmallPageParts';
+import { SmoothShade } from '../../../components/SmoothShade';
 import { Text } from '../../../lib/TText';
 import { michelinKeys, w50Rank, type DiningMap } from '../../../lib/awards';
 import { resolveHotelPhotoSource } from '../../../lib/bundledMedia';
-import { findQuickDate, holidayDates, saveDates, shortDate, nightsBetween, type QuickDateKey } from '../../../lib/dates';
+import { exactDatesKey, findQuickDate, holidayDates, nightsBetween, saveDates, type QuickDateKey } from '../../../lib/dates';
+import { lightImpact } from '../../../lib/haptics';
 import { useAdaptiveLayout } from '../../../lib/layout';
+import { dayMonth } from '../../../lib/priceYear';
 import { loadGuestRanks } from '../../../lib/ranks';
+import { useSafeAreaInsets } from '../../../lib/safeArea';
 import { useStayOdds } from '../../../lib/store';
+import { Ionicons } from '../../../lib/SystemIcon';
 import { useThemeColors } from '../../../lib/theme';
 import type { Hotel } from '../../../lib/types';
-import { FullPageBar } from '../../../components/SimplePageBar';
 import { withSimple } from '../../../components/SimplePages';
 import { SimpleHolidays } from '../../../components/SimplePagesMore';
 import { lazyTab } from '../../../components/LazyTab';
-import { UnchartedHubBar } from '../../../components/UnchartedHubBar';
 import { t } from '../../../lib/i18n';
-import { dkTone } from '../../../lib/appearance';
 
 type Filter = 'top' | 'w50' | 'keys' | 'stars' | '';
 const FILTERS: [Filter, string][] = [
@@ -58,31 +64,39 @@ function tags(h: Hotel, dining: DiningMap): Filter[] {
 const byGuest = (a: Hotel, b: Hotel) =>
   (guest(b)[0] || 0) - (guest(a)[0] || 0) || guest(b)[1] - guest(a)[1] || a.name.localeCompare(b.name);
 
-/** The website's /holidays/ page: pick a holiday, and every hotel opens with those dates set. */
 /** what a link to the full page wants (withSimple) */
 export const holidaysAsked = (p: Record<string, string | undefined>) => p.when ?? '';
 
+type Item = { key: string; title: string; sub: string } | { key: string; hotels: Hotel[] };
+
+/** The website's /holidays/ page: a tab for each holiday, and every hotel opens with those dates set. */
 export function HolidaysScreen({ embedded }: { embedded?: boolean } = {}) {
-  const router = useRouter();
   const params = useLocalSearchParams<{ when?: string }>();
   const { hotels } = useStayOdds();
-  const { isSplitScreen, horizontalPadding } = useAdaptiveLayout();
-  const { isDark } = useThemeColors();
-  // your own dates from the simple page ("2027-05-01_2027-05-08") are the first choice
-  const [own] = useState(() => {
-    const d = findQuickDate(params.when);
-    return d?.key === 'custom' ? d : undefined;
-  });
-  const dates = useMemo(() => (own ? [own, ...holidayDates()] : holidayDates()), [own]);
-  const [cur, setCur] = useState<QuickDateKey>(
-    own ? 'custom' : dates.some((q) => q.key === params.when) ? (params.when as QuickDateKey) : 'christmas'
-  );
+  const { horizontalPadding } = useAdaptiveLayout();
+  const { colors, isDark } = useThemeColors();
+  const [room, onRoom] = useRoom();
+  // your own dates from the simple page ("2027-05-01_2027-05-08") are the first choice, then the soonest holiday
+  const dates = useMemo(() => {
+    const own = findQuickDate(params.when);
+    const list = holidayDates().sort((a, b) => Number(a.key === 'weekend') - Number(b.key === 'weekend') || a.checkin.localeCompare(b.checkin));
+    return own?.key === 'custom' ? [own, ...list] : list;
+  }, [params.when]);
+  const wanted = (when?: string): QuickDateKey => (dates[0].key === 'custom' ? 'custom' : (dates.find((x) => x.key === when) ?? dates[0]).key);
+  const [cur, setCur] = useState<QuickDateKey>(() => wanted(params.when));
+  // a second link while the page is already open
+  const [seen, setSeen] = useState(params.when);
+  if (params.when !== seen) {
+    setSeen(params.when);
+    if (params.when) setCur(wanted(params.when));
+  }
   const [filter, setFilter] = useState<Filter>('top');
   const [region, setRegion] = useState('');
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [limit, setLimit] = useState(PAGE);
   const [dining, setDining] = useState<DiningMap>({});
 
-  React.useEffect(() => {
+  useEffect(() => {
     loadGuestRanks().then((d) => {
       if (!d?.extras) return;
       const m: DiningMap = {};
@@ -92,7 +106,7 @@ export function HolidaysScreen({ embedded }: { embedded?: boolean } = {}) {
   }, []);
 
   const q = dates.find((x) => x.key === cur) || dates[0];
-  React.useEffect(() => {
+  useEffect(() => {
     saveDates({ checkin: q.checkin, checkout: q.checkout, adults: 2 });
   }, [q]);
 
@@ -104,239 +118,183 @@ export function HolidaysScreen({ embedded }: { embedded?: boolean } = {}) {
     return { filmed: filmedAll, fav: favAll, regions: regs };
   }, [hotels, dining]);
 
-  const ok = (h: Hotel) => (!filter || tags(h, dining).includes(filter)) && (!region || h.region === region);
-  const filmedShown = filmed.filter(ok);
-  const favMatch = fav.filter(ok);
+  const { filmedShown, favMatch } = useMemo(() => {
+    const ok = (h: Hotel) => (!filter || tags(h, dining).includes(filter)) && (!region || h.region === region);
+    return { filmedShown: filmed.filter(ok), favMatch: fav.filter(ok) };
+  }, [filmed, fav, filter, region, dining]);
   const nights = nightsBetween(q.checkin, q.checkout);
+  const when = q.key === 'custom' ? exactDatesKey(q.checkin, q.checkout) : q.key;
+  const range = t('{0} to {1}', { 0: dayMonth(q.checkin), 1: dayMonth(q.checkout) });
+  const says = `${t('Check prices for')} ${t(q.label)}, ${range}`;
 
-  // same palette as Watch and Deals (and the website)
-  const sc = {
-    pageBg: isDark ? dkTone('#17120F') : '#FBF7F2',
-    cardBg: isDark ? dkTone('#1E1915') : '#FFFFFF',
-    cardBorder: isDark ? dkTone('#3A302A') : '#EADFD3',
-    pillBg: isDark ? dkTone('#2A211B') : '#FFF1E8',
-    ink: isDark ? '#F5EEE8' : '#1F1A16',
-    sub: isDark ? '#C9BBAF' : '#6B6158',
-    muted: isDark ? '#9C8F84' : '#8A7F76',
-    orange: '#E8501A',
-    deep: isDark ? '#FF8A50' : '#C2410C',
-  };
+  const inner = Math.min(room, 1240) - horizontalPadding * 2;
+  const cols = inner >= 980 ? 3 : inner >= 530 ? 2 : 1;
+  const cardW = Math.floor((inner - 12 * (cols - 1)) / cols);
+  const cardH = Math.round(Math.max(196, Math.min(330, cardW * (cols === 1 ? 0.6 : 0.68))));
 
-  const Row = ({ h }: { h: Hotel }) => {
-    const [g] = guest(h);
-    const w = w50Rank(h);
-    const k = michelinKeys(h);
-    const st = stars(h, dining);
-    return (
-      <View
-        style={[
-          styles.row,
-          { backgroundColor: sc.cardBg, borderColor: sc.cardBorder },
-          isSplitScreen && styles.rowWide,
-        ]}
-      >
-        <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/hotel/[id]', params: { id: h.id, when: cur } })} style={styles.rowMain}>
-          {resolveHotelPhotoSource(h.id, h.thumbnail) ? <Image source={resolveHotelPhotoSource(h.id, h.thumbnail)} style={styles.thumb} contentFit="cover" cachePolicy="memory-disk" /> : <View style={[styles.thumb, { backgroundColor: sc.pillBg }]} />}
-          <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-            <Text style={[styles.name, { color: sc.ink }]} numberOfLines={2}>
-              {h.name}
-            </Text>
-            <Text style={[styles.meta, { color: sc.sub }]} numberOfLines={1}>
-              {[h.location, h.country].filter(Boolean).join(", ")}
-            </Text>
-            <View style={styles.badges}>
-              {h.visitedByUs ? (
-                <Text style={[styles.badge, { backgroundColor: sc.pillBg, color: sc.deep }]}>▶ We filmed it</Text>
-              ) : null}
-              {w ? (
-                <Text style={[styles.badge, { backgroundColor: sc.pillBg, color: sc.ink }]}>No. {w} World's 50 Best</Text>
-              ) : null}
-              {k ? (
-                <Text style={[styles.badge, { backgroundColor: sc.pillBg, color: sc.ink }]}>{k} MICHELIN Key{k > 1 ? 's' : ''}</Text>
-              ) : null}
-              {st ? (
-                <Text style={[styles.badge, { backgroundColor: sc.pillBg, color: sc.ink }]}>{st}-star restaurant</Text>
-              ) : null}
-            </View>
-          </View>
-          <View style={styles.score}>
-            <Text style={[styles.scoreNum, { color: sc.orange }]}>{g != null ? `${g}%` : '—'}</Text>
-            <Text style={[styles.scoreLbl, { color: sc.deep }]}>{g != null ? 'GUEST ODDS' : 'PENDING'}</Text>
-            {h.priceRange ? <Text style={[styles.from, { color: sc.sub }]}>from {h.priceRange}</Text> : null}
-          </View>
-        </Pressable>
-        <Pressable
-          style={[styles.cta, { borderTopColor: sc.cardBorder }]}
-          onPress={() => router.push({ pathname: '/hotel/[id]', params: { id: h.id, when: cur } })}
-          accessibilityRole="button"
-        >
-          <Text style={[styles.ctaText, { color: sc.ink }]}>
-            {t('Check prices for')} {q.label} <Text style={{ color: sc.sub, fontWeight: '600' }}>· {t('{0} to {1}', { 0: shortDate(q.checkin), 1: shortDate(q.checkout) })}</Text>
-          </Text>
-          <Text style={{ color: sc.orange, fontWeight: '900', fontSize: 15 }}>→</Text>
-        </Pressable>
-      </View>
-    );
-  };
+  const items = useMemo(() => {
+    const out: Item[] = [];
+    const add = (id: string, title: string, list: Hotel[], total: number) => {
+      if (!list.length) return;
+      out.push({ key: id, title, sub: t('{0} hotels, best first', { 0: total }) });
+      for (let i = 0; i < list.length; i += cols) out.push({ key: `${id}:${list[i].id}`, hotels: list.slice(i, i + cols) });
+    };
+    add('filmed', t("Stays we've filmed"), filmedShown, filmedShown.length);
+    add('fav', t(TITLES[filter]), favMatch.slice(0, limit), favMatch.length);
+    return out;
+  }, [filmedShown, favMatch, filter, limit, cols]);
+
+  const filterName = t(FILTERS.find(([f]) => f === filter)?.[1] ?? 'All').replace('★ ', '');
 
   return (
-    <ScrollView
-      style={[styles.screen, { backgroundColor: sc.pageBg }]}
-      contentContainerStyle={[
-        styles.content,
-        {
-          paddingHorizontal: horizontalPadding,
-          paddingTop: 0,
-        },
-      ]}
-      contentInsetAdjustmentBehavior="never"
-    >
-      {!embedded ? <UnchartedHubBar active="holidays" /> : null}
-      <View style={{ paddingTop: 10, gap: 6, marginBottom: 6 }}>
-        <FullPageBar page="holidays" noWatch style={{ marginBottom: 6 }} />
-        <Text style={[styles.eyebrow, { color: sc.orange }]}>{t('HOLIDAYS')}</Text>
-        <Text style={[styles.h1, { color: sc.ink }]} accessibilityRole="header">
-          {t('Where to stay this Christmas, New Year or Easter')}
-        </Text>
-        <Text style={[styles.sub, { color: sc.sub }]}>
-          {t('Pick your dates and every hotel below opens with them already set.')}
-        </Text>
-      </View>
-
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 6 }}>
-        {dates.map((d) => {
-          const on = d.key === cur;
-          return (
-            <PressableBounce scaleTo={0.94} accessibilityRole="button"
-              key={d.key}
-              onPress={() => setCur(d.key)}
-              style={[styles.q, { backgroundColor: on ? sc.orange : sc.cardBg, borderColor: on ? sc.orange : sc.cardBorder }]}
-              accessibilityState={{ selected: on }}
-            >
-              <Text style={[styles.qLabel, { color: on ? '#FFFFFF' : sc.ink }]}>{d.label}</Text>
-              <Text style={[styles.qDates, { color: on ? 'rgba(255,255,255,0.88)' : sc.sub }]}>
-                {t('{0} to {1}', { 0: shortDate(d.checkin), 1: shortDate(d.checkout) })}
-              </Text>
-            </PressableBounce>
-          );
-        })}
-      </ScrollView>
-      <Text style={{ color: sc.sub, fontSize: 13, fontWeight: '600' }}>
-        {nights} {nights === 1 ? t('night') : t('nights')} · {t('2 adults')}
-      </Text>
-
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingTop: 8 }}>
-        {FILTERS.map(([f, label]) => {
-          const on = filter === f;
-          return (
-            <PressableBounce scaleTo={0.94} accessibilityRole="button"
-              key={f || 'all'}
-              onPress={() => {
-                setFilter(f);
-                setLimit(PAGE);
-              }}
-              style={[styles.filter, { backgroundColor: on ? sc.ink : sc.cardBg, borderColor: sc.cardBorder }]}
-              accessibilityState={{ selected: on }}
-            >
-              <Text style={[styles.filterText, { color: on ? sc.pageBg : sc.ink }]}>{label}</Text>
-            </PressableBounce>
-          );
-        })}
-      </ScrollView>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
-        {['', ...regions].map((r) => {
-          const on = region === r;
-          return (
-            <PressableBounce scaleTo={0.94} accessibilityRole="button"
-              key={r || 'all'}
-              onPress={() => {
-                setRegion(r);
-                setLimit(PAGE);
-              }}
-              style={[styles.region, { backgroundColor: on ? sc.pillBg : 'transparent', borderColor: on ? sc.orange : sc.cardBorder }]}
-            >
-              <Text style={[styles.regionText, { color: on ? sc.deep : sc.sub }]}>{r || t('All regions')}</Text>
-            </PressableBounce>
-          );
-        })}
-      </ScrollView>
-
-      {filmedShown.length ? (
-        <View style={styles.section}>
-          <Text style={[styles.h2, { color: sc.ink }]}>{t("Stays we've filmed")}</Text>
-          <Text style={[styles.sub, { color: sc.sub }]}>{filmedShown.length} hotels we checked into ourselves, best guest score first.</Text>
-          <View style={isSplitScreen ? styles.grid : styles.stack}>
-            {filmedShown.map((h) => (
-              <Row key={h.id} h={h} />
-            ))}
+    <View style={{ flex: 1, backgroundColor: colors.sand }} onLayout={onRoom}>
+      {embedded ? <FullFrame /> : null}
+      <FlatList
+        data={items}
+        keyExtractor={(x) => x.key}
+        initialNumToRender={4}
+        windowSize={7}
+        contentContainerStyle={{ paddingHorizontal: horizontalPadding, paddingTop: 8, paddingBottom: 48, width: '100%', maxWidth: 1240, alignSelf: 'center' }}
+        ListHeaderComponent={
+          <View style={{ gap: 14 }}>
+            <FullTop
+              page="holidays"
+              title="Holidays"
+              tab={!embedded}
+              edge={horizontalPadding}
+              tabs={dates.map((d) => ({ k: d.key, n: d.label }))}
+              value={q.key}
+              onChange={setCur}
+              style={{ paddingBottom: 0 }}
+            />
+            {/* the dates, the people and what is shown, with every filter behind it */}
+            <Group>
+              <LineRow
+                icon="calendar-outline"
+                title={`${range} · ${t('2 adults')}`}
+                sub={`${nights} ${nights === 1 ? t('night') : t('nights')} · ${filterName} · ${region ? t(region) : t('All regions')}`}
+                label={`${range}, ${t('2 adults')}. ${t('Filters')}: ${filterName}, ${region ? t(region) : t('All regions')}`}
+                end={<Ionicons name="options-outline" size={24} color={colors.inkPrimary} />}
+                onPress={() => { lightImpact(); setFiltersOpen(true); }}
+              />
+            </Group>
+            <Text style={{ color: colors.inkSecondary, fontSize: 15, lineHeight: 21 }}>{t('Pick your dates and every hotel below opens with them already set.')}</Text>
           </View>
-        </View>
-      ) : null}
-
-      {favMatch.length ? (
-        <View style={styles.section}>
-          <Text style={[styles.h2, { color: sc.ink }]}>{TITLES[filter]}</Text>
-          <Text style={[styles.sub, { color: sc.sub }]}>{favMatch.length} hotels, best guest score first.</Text>
-          <View style={isSplitScreen ? styles.grid : styles.stack}>
-            {favMatch.slice(0, limit).map((h) => (
-              <Row key={h.id} h={h} />
-            ))}
+        }
+        renderItem={({ item }) =>
+          'hotels' in item ? (
+            <View style={{ flexDirection: 'row', gap: 12, marginBottom: 12 }}>
+              {item.hotels.map((h) => <HolidayHotel key={h.id} h={h} dining={dining} w={cardW} height={cardH} when={when} says={says} />)}
+            </View>
+          ) : (
+            <View style={{ marginTop: 20, marginBottom: 10 }}><Heading title={item.title} sub={item.sub} /></View>
+          )
+        }
+        ListEmptyComponent={hotels.length ? <Text style={{ color: colors.inkSecondary, textAlign: 'center', padding: 28, fontSize: 16 }}>{t('Nothing matches that search.')}</Text> : undefined}
+        ListFooterComponent={
+          <View style={{ gap: 14, marginTop: 4 }}>
+            {favMatch.length > limit ? <Group><LineRow title={t('Show more')} value={String(favMatch.length - limit)} chevron="down" onPress={() => setLimit(limit + PAGE)} /></Group> : null}
+            <Text style={{ color: colors.inkSecondary, fontSize: 13.5, lineHeight: 19 }}>
+              Guest scores are verified licensed guest ratings. “From” prices are indicative (middle of three sample dates); your holiday
+              dates usually cost more, so the live price for your dates is the one to go by.
+            </Text>
           </View>
-          {favMatch.length > limit ? (
-            <PressableBounce scaleTo={0.94} wrapStyle={{ alignSelf: 'center', marginTop: 10 }} accessibilityRole="button" style={[styles.more, { backgroundColor: sc.cardBg, borderColor: sc.cardBorder, marginTop: 0 }]} onPress={() => setLimit(limit + PAGE)}>
-              <Text style={[styles.moreText, { color: sc.deep }]}>Show more ({favMatch.length - limit} more)</Text>
-            </PressableBounce>
-          ) : null}
-        </View>
-      ) : null}
-
-      <Text style={[styles.note, { color: sc.muted }]}>
-        Guest scores are verified licensed guest ratings. “From” prices are indicative (middle of three sample dates); your holiday
-        dates usually cost more, so the live price for your dates is the one to go by.
-      </Text>
-    </ScrollView>
+        }
+      />
+      <Filters
+        visible={filtersOpen}
+        onClose={() => setFiltersOpen(false)}
+        filter={filter}
+        region={region}
+        regions={regions}
+        count={filmedShown.length + favMatch.length}
+        isDark={isDark}
+        onFilter={(f) => { setFilter(f); setLimit(PAGE); }}
+        onRegion={(r) => { setRegion(r); setLimit(PAGE); }}
+      />
+    </View>
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  content: { paddingTop: 4, paddingBottom: 44, gap: 10, maxWidth: 1100, width: '100%', alignSelf: 'center' },
-  eyebrow: { fontSize: 12, fontWeight: '900', letterSpacing: 1.4 },
-  h1: { fontSize: 28, fontWeight: '900', letterSpacing: -0.5, lineHeight: 32 },
-  h2: { fontSize: 21, fontWeight: '900', letterSpacing: -0.3 },
-  sub: { fontSize: 14, lineHeight: 20 },
-  chipRow: { gap: 8, paddingVertical: 2 },
-  q: { borderWidth: 1, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10, minHeight: 46 },
-  qLabel: { fontSize: 14, fontWeight: '800' },
-  qDates: { fontSize: 12, marginTop: 1 },
-  pickedBanner: { borderRadius: 16, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 10, gap: 2 },
-  picked: { fontSize: 14, fontWeight: '800' },
-  pickedSub: { fontSize: 12.5 },
-  filter: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: 999, borderWidth: 1, minHeight: 40, justifyContent: 'center' },
-  filterText: { fontSize: 13.5, fontWeight: '700' },
-  regions: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  region: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, borderWidth: 1 },
-  regionText: { fontSize: 12.5, fontWeight: '700' },
-  section: { gap: 8, marginTop: 12 },
-  stack: { gap: 10 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  row: { padding: 14, borderRadius: 20, borderWidth: 1, gap: 12 },
-  rowWide: { width: '48%', flexGrow: 1 },
-  rowMain: { flexDirection: 'row', gap: 12, alignItems: 'center' },
-  thumb: { width: 88, height: 72, borderRadius: 14 },
-  name: { fontSize: 15.5, fontWeight: '800', letterSpacing: -0.2 },
-  meta: { fontSize: 12.5 },
-  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: 3 },
-  badge: { fontSize: 11, fontWeight: '700', borderRadius: 99, paddingHorizontal: 8, paddingVertical: 2, overflow: 'hidden' },
-  score: { alignItems: 'flex-end', minWidth: 68 },
-  scoreNum: { fontSize: 26, fontWeight: '900', letterSpacing: -0.8, lineHeight: 28 },
-  scoreLbl: { fontSize: 11, fontWeight: '800', letterSpacing: 0.7, textAlign: 'right' },
-  from: { fontSize: 11, marginTop: 3, textAlign: 'right', fontWeight: '600' },
-  cta: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 11, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  ctaText: { fontWeight: '800', fontSize: 13.5, flex: 1 },
-  more: { alignSelf: 'center', marginTop: 10, paddingHorizontal: 20, paddingVertical: 11, borderRadius: 999, borderWidth: 1 },
-  moreText: { fontWeight: '800', fontSize: 13.5 },
-  note: { fontSize: 12.5, lineHeight: 18, marginTop: 16 },
+const HolidayHotel = React.memo(function HolidayHotel({ h, dining, w, height, when, says }: { h: Hotel; dining: DiningMap; w: number; height: number; when: string; says: string }) {
+  const router = useRouter();
+  const [g] = guest(h);
+  const w50 = w50Rank(h);
+  const k = michelinKeys(h);
+  const st = stars(h, dining);
+  const place = [h.location, h.country].filter(Boolean).join(', ');
+  const marks = [h.visitedByUs ? 'We filmed it' : '', w50 ? `No. ${w50} World's 50 Best` : '', k ? `${k} MICHELIN Key${k > 1 ? 's' : ''}` : '', st ? `${st}-star restaurant` : ''].filter(Boolean);
+  const photo = resolveHotelPhotoSource(h.id, h.thumbnail);
+  return (
+    <PressableBounce
+      scaleTo={0.98}
+      onPress={() => { lightImpact(); router.push({ pathname: '/hotel/[id]', params: { id: h.id, when } }); }}
+      accessibilityRole="button"
+      accessibilityLabel={[h.name, place, g != null ? `${g}% ${t('guests')}` : '', h.priceRange ? `${t('from')} ${h.priceRange}` : '', ...marks.map((m) => t(m)), says].filter(Boolean).join('. ')}
+      wrapStyle={{ width: w }}
+      style={[s.card, { minHeight: height }]}
+    >
+      {photo ? <Image source={photo} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" /> : null}
+      <SmoothShade stops={[[0, 0.12], [0.22, 0], [0.38, 0], [1, 1]]} />
+      <BrandPlate brand={h.brand} hotelId={h.id} height={24} maxWidth={120} />
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10, marginTop: 40 }}>
+        <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+          <Text style={s.name} maxFontSizeMultiplier={1.4}>{h.name}</Text>
+          <Text style={s.place} maxFontSizeMultiplier={1.4}>{[place, h.priceRange ? `${t('from')} ${h.priceRange}` : ''].filter(Boolean).join(' · ')}</Text>
+          {marks.length ? (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 5, marginTop: 3 }}>
+              {marks.map((m) => <Text key={m} style={s.mark} maxFontSizeMultiplier={1.3}>{m}</Text>)}
+            </View>
+          ) : null}
+        </View>
+        <View style={{ alignItems: 'flex-end' }}>
+          {g != null ? <Text style={s.pct} maxFontSizeMultiplier={1.2}>{g}%</Text> : null}
+          <Text style={[s.place, { fontWeight: '700' }]} maxFontSizeMultiplier={1.2}>{g != null ? t('guests') : t('No score yet')}</Text>
+        </View>
+      </View>
+    </PressableBounce>
+  );
+});
+
+/** What is shown: which award or list, and which part of the world. */
+function Filters({ visible, onClose, filter, region, regions, count, isDark, onFilter, onRegion }: { visible: boolean; onClose: () => void; filter: Filter; region: string; regions: string[]; count: number; isDark: boolean; onFilter: (f: Filter) => void; onRegion: (r: string) => void }) {
+  const { colors } = useThemeColors();
+  const insets = useSafeAreaInsets();
+  const ios = Platform.OS === 'ios';
+  const tick = <Ionicons name="checkmark" size={22} color={isDark ? '#FF8B5E' : '#C2410C'} />;
+  return (
+    <Modal visible={visible} animationType="slide" presentationStyle={ios ? 'pageSheet' : undefined} onRequestClose={onClose}>
+      <View style={{ flex: 1, backgroundColor: colors.sand, paddingTop: ios ? 18 : insets.top + 12 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, marginBottom: 12 }}>
+          <Text accessibilityRole="header" style={{ flex: 1, fontSize: 26, fontWeight: '800', letterSpacing: -0.5, color: colors.inkPrimary }}>{t('Filters')}</Text>
+          <PressableBounce onPress={onClose} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('Close')} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name="close-circle" size={32} color={colors.inkSecondary} />
+          </PressableBounce>
+        </View>
+        <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24, gap: 16, width: '100%', maxWidth: 640, alignSelf: 'center' }}>
+          <PageTabs tabs={['', ...regions].map((r) => ({ k: r, n: r || 'All regions' }))} value={region} onChange={onRegion} />
+          <Group>
+            {FILTERS.map(([f, label]) => (
+              <LineRow key={f || 'all'} title={t(label).replace('★ ', '')} selected={filter === f} end={filter === f ? tick : <View />} onPress={() => { lightImpact(); onFilter(f); }} />
+            ))}
+          </Group>
+        </ScrollView>
+        <View style={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: insets.bottom + 14, width: '100%', maxWidth: 640, alignSelf: 'center' }}>
+          <PressableBounce scaleTo={0.97} onPress={onClose} accessibilityRole="button" style={{ minHeight: 54, borderRadius: 27, paddingHorizontal: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: TAB_ORANGE }}>
+            <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '800' }} maxFontSizeMultiplier={1.4}>{t('Show {0} hotels', { 0: count })}</Text>
+          </PressableBounce>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+const s = StyleSheet.create({
+  card: { flexGrow: 1, borderRadius: 22, overflow: 'hidden', backgroundColor: '#2A2622', padding: 14, justifyContent: 'space-between' },
+  name: { color: '#FFFFFF', fontSize: 20, lineHeight: 25, fontWeight: '800', letterSpacing: -0.3 },
+  place: { color: '#FFFFFF', fontSize: 14.5, lineHeight: 19 },
+  mark: { color: '#FFFFFF', fontSize: 13, lineHeight: 17, fontWeight: '700', borderRadius: 9, overflow: 'hidden', paddingHorizontal: 8, paddingVertical: 3, backgroundColor: 'rgba(20,16,13,0.62)' },
+  pct: { color: '#FFFFFF', fontSize: 34, lineHeight: 38, fontWeight: '800', letterSpacing: -1 },
 });
 
 export default lazyTab(withSimple('holidays', HolidaysScreen, SimpleHolidays, holidaysAsked));

@@ -1,0 +1,44 @@
+All {0} brands
+Las {0} marcas|Todas as {0} marcas|Les {0} marques|Alle {0} Marken|Tutti i {0} marchi|كل العلامات الـ{0}|全{0}ブランド|Semua {0} merek|هر {0} برند|全部 {0} 个品牌|브랜드 {0}개 모두 보기
+Choose a brand
+Elige una marca|Escolha uma marca|Choisir une marque|Marke wählen|Scegli un marchio|اختر علامة|ブランドを選ぶ|Pilih merek|یک برند انتخاب کنید|选择品牌|브랜드 선택
+Show all hotels
+Ver todos los hoteles|Ver todos os hotéis|Voir tous les hôtels|Alle Hotels zeigen|Mostra tutti gli hotel|عرض كل الفنادق|すべてのホテルを表示|Tampilkan semua hotel|نمایش همهٔ هتل‌ها|显示全部酒店|모든 호텔 보기
+Show all {0}
+Ver los {0}|Ver todos os {0}|Tout voir ({0})|Alle {0} zeigen|Mostra tutti ({0})|عرض الكل ({0})|{0}件すべて表示|Tampilkan semua ({0})|نمایش همه ({0})|显示全部 {0} 个|{0}개 모두 보기
+half of them between {0} and {1}
+la mitad entre {0} y {1}|metade entre {0} e {1}|la moitié entre {0} et {1}|die Hälfte zwischen {0} und {1}|metà tra {0} e {1}|نصفها بين {0} و{1}|半数は{0}〜{1}|separuhnya antara {0} dan {1}|نیمی بین {0} و {1}|一半在 {0} 到 {1} 之间|절반은 {0}~{1}
+lowest {0}, highest {1}
+mínimo {0}, máximo {1}|menor {0}, maior {1}|minimum {0}, maximum {1}|niedrigster Wert {0}, höchster {1}|minimo {0}, massimo {1}|الأدنى {0}، الأعلى {1}|最低{0}、最高{1}|terendah {0}, tertinggi {1}|کمترین {0}، بیشترین {1}|最低 {0}，最高 {1}|최저 {0}, 최고 {1}
+{0} a night
+{0} por noche|{0} por noite|{0} la nuit|{0} pro Nacht|{0} a notte|{0} لليلة|1泊{0}|{0} per malam|شبی {0}|每晚 {0}|1박 {0}
+{0} km apart
+a {0} km de distancia|a {0} km de distância|à {0} km l'un de l'autre|{0} km voneinander entfernt|a {0} km di distanza|تفصل بينهما {0} كم|{0} km の距離|berjarak {0} km|{0} کیلومتر فاصله|相距 {0} 公里|{0}km 거리
+{0} reviews, over {1} hotels
+{0} opiniones, más de {1} hoteles|{0} avaliações, mais de {1} hotéis|{0} avis, plus de {1} hôtels|{0} Bewertungen, über {1} Hotels|{0} recensioni, oltre {1} hotel|{0} تقييم، أكثر من {1} فندق|{0}件の口コミ、{1}軒以上のホテル|{0} ulasan, lebih dari {1} hotel|{0} نظر، بیش از {1} هتل|{0} 条点评，超过 {1} 家酒店|후기 {0}개, 호텔 {1}곳 이상
+The hotels
+Los hoteles|Os hotéis|Les hôtels|Die Hotels|Gli hotel|الفنادق|ホテル|Hotelnya|هتل‌ها|酒店|호텔
+Reviews
+Opiniones|Avaliações|Avis|Bewertungen|Recensioni|التقييمات|口コミ|Ulasan|نظرها|点评|후기
+better
+mejor|melhor|mieux|besser|meglio|أفضل|良い|lebih baik|بهتر|更好|더 좋음
+worse
+peor|pior|moins bien|schlechter|peggio|أسوأ|劣る|lebih buruk|بدتر|更差|더 낮음
+Tap a brand to see every hotel it has, best rated first.
+Toca una marca para ver todos sus hoteles, los mejor valorados primero.|Toque em uma marca para ver todos os hotéis dela, os mais bem avaliados primeiro.|Touchez une marque pour voir tous ses hôtels, les mieux notés d'abord.|Tippe auf eine Marke, um alle ihre Hotels zu sehen, die bestbewerteten zuerst.|Tocca un marchio per vedere tutti i suoi hotel, dal più apprezzato.|اضغط على علامة لرؤية كل فنادقها، الأعلى تقييمًا أولًا.|ブランドをタップすると、評価の高い順にすべてのホテルが見られます。|Ketuk merek untuk melihat semua hotelnya, dari nilai tertinggi.|برای دیدن همهٔ هتل‌های یک برند روی آن بزنید، بهترین‌ها اول.|点按品牌查看旗下所有酒店，评分最高的在前。|브랜드를 누르면 평점이 높은 순으로 모든 호텔을 볼 수 있어요.
+Typical guest score by award. Tap one for its lowest and highest hotel.
+Nota habitual de los huéspedes por premio. Toca uno para ver su hotel con la nota más baja y la más alta.|Nota típica dos hóspedes por prêmio. Toque em um para ver a menor e a maior nota.|Note habituelle des clients par récompense. Touchez-en une pour voir la note la plus basse et la plus haute.|Typische Gästebewertung je Auszeichnung. Tippe auf eine für den niedrigsten und höchsten Wert.|Voto tipico degli ospiti per premio. Toccane uno per vedere il più basso e il più alto.|تقييم الضيوف المعتاد لكل جائزة. اضغط على واحدة لرؤية الأدنى والأعلى.|賞ごとの一般的なゲスト評価。タップすると最低と最高が見られます。|Nilai tamu yang umum per penghargaan. Ketuk untuk melihat yang terendah dan tertinggi.|امتیاز معمول مهمانان برای هر جایزه. برای دیدن کمترین و بیشترین روی یکی بزنید.|各奖项酒店的典型住客评分。点按可查看最低和最高分。|상별 일반적인 투숙객 평점. 누르면 최저와 최고를 볼 수 있어요.
+over {0} hotels
+más de {0} hoteles|mais de {0} hotéis|plus de {0} hôtels|über {0} Hotels|oltre {0} hotel|أكثر من {0} فندق|{0}軒以上のホテル|lebih dari {0} hotel|بیش از {0} هتل|超过 {0} 家酒店|호텔 {0}곳 이상
+Water isn't free
+El agua no es gratis|A água não é grátis|L'eau n'est pas gratuite|Wasser ist nicht kostenlos|L'acqua non è gratis|الماء ليس مجانيًا|水は有料|Air tidak gratis|آب رایگان نیست|饮用水收费|물은 유료
+Free, but rationed
+Gratis, pero limitada|Grátis, mas limitada|Gratuite, mais limitée|Kostenlos, aber begrenzt|Gratis, ma limitata|مجاني لكن بكمية محدودة|無料だが本数制限あり|Gratis, tetapi dibatasi|رایگان، ولی محدود|免费但限量|무료지만 수량 제한
+The % is what guests usually give its hotels
+El % es lo que los huéspedes suelen dar a sus hoteles|O % é a nota que os hóspedes costumam dar aos hotéis dela|Le % est la note habituelle des clients pour ses hôtels|Die % zeigen, wie Gäste ihre Hotels meist bewerten|La % è il voto che gli ospiti danno di solito ai suoi hotel|النسبة هي ما يمنحه الضيوف عادة لفنادقها|％はゲストがそのホテルに付ける一般的な評価です|Angka % adalah nilai yang biasa diberikan tamu|درصد، امتیازی است که مهمانان معمولاً به هتل‌هایش می‌دهند|百分比是住客通常给其酒店的评分|%는 투숙객이 보통 주는 점수예요
+The % is the usual StayOdds score of its hotels
+El % es la puntuación StayOdds habitual de sus hoteles|O % é a pontuação StayOdds típica dos hotéis dela|Le % est le score StayOdds habituel de ses hôtels|Die % zeigen den typischen StayOdds-Wert ihrer Hotels|La % è il punteggio StayOdds tipico dei suoi hotel|النسبة هي تقييم StayOdds المعتاد لفنادقها|％はそのホテルの一般的なStayOddsスコアです|Angka % adalah skor StayOdds yang umum untuk hotelnya|درصد، امتیاز معمول StayOdds هتل‌هایش است|百分比是其酒店通常的 StayOdds 评分|%는 그 호텔들의 일반적인 StayOdds 점수예요
+Turn on live prices first
+Activa antes los precios en directo|Ative antes os preços ao vivo|Activez d'abord les prix en direct|Schalte zuerst Live-Preise ein|Attiva prima i prezzi in tempo reale|فعّل الأسعار المباشرة أولًا|先に最新料金をオンにしてください|Aktifkan harga langsung dulu|اول قیمت‌های زنده را روشن کنید|请先开启实时价格|먼저 실시간 가격을 켜세요
+Estimated from usual prices
+Estimado con precios habituales|Estimado com preços habituais|Estimé d'après les prix habituels|Geschätzt aus üblichen Preisen|Stimato dai prezzi abituali|تقدير من الأسعار المعتادة|通常料金からの目安|Perkiraan dari harga biasa|برآورد از قیمت‌های معمول|按平常价格估算|평소 가격 기준 예상

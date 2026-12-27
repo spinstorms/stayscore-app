@@ -1,3 +1,5 @@
+import { shortHotel } from '../../../components/CompareMapSheet';
+import { FullTop, Group, PageTabs } from '../../../components/FullPage';
 import { AICompareVerdict } from '../../../components/AIInsightCard';
 import { AwardLink } from '../../../components/AwardLink';
 import { awardShortLabel } from '../../../lib/awards';
@@ -17,7 +19,6 @@ import { BrandPlate } from '../../../components/BrandPlate';
 import { CompareNeighboursSheet, NeighboursButton, useNeighboursUsed } from '../../../components/CompareExamples';
 import { CompareMapCard } from '../../../components/CompareMapSheet';
 import { CompareBreakdown } from '../../../components/CompareBreakdown';
-import { TwoColumns } from '../../../components/TwoColumns';
 import { thirdHotel } from '../../../lib/thirdHotel';
 import { pickSlot } from '../../../lib/columns';
 import { ComparePriceYear } from '../../../components/ComparePriceYear';
@@ -47,7 +48,7 @@ import { Fonts, useThemeColors, type ThemePalette } from '../../../lib/theme';
 import { useLocalPriceRange } from '../../../lib/localPriceRange';
 import type { Hotel } from '../../../lib/types';
 import { lazyTab } from '../../../components/LazyTab';
-import { FullPageBar, SimpleCompare, withSimple } from '../../../components/SimplePages';
+import { SimpleCompare, withSimple } from '../../../components/SimplePages';
 import { withRailShortcuts } from '../../../components/RailShortcuts';
 import { t } from '../../../lib/i18n';
 import { colPills, factsFor, loadShareFacts, verdictFor } from '../../../lib/shareCard';
@@ -99,6 +100,16 @@ function ComparePlaceholder() {
     </View>
   );
 }
+
+/** one thing at a time (Oliver, 27 Dec 2026); what used to be one long page */
+const COMPARE_TABS = [
+  { k: 'verdict', n: 'Verdict' },
+  { k: 'prices', n: 'Prices' },
+  { k: 'weather', n: 'Weather' },
+  { k: 'map', n: 'Map' },
+  { k: 'scores', n: 'Scores' },
+  { k: 'hotels', n: 'The hotels' },
+] as const;
 
 function CompareScreen() {
   const sheetTop = useSheetTop();
@@ -172,6 +183,7 @@ function CompareScreen() {
   const [copiedLink, setCopiedLink] = useState(false);
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const [showShareModal, setShowShareModal] = useState(false);
+  const [tab, setTab] = useState<(typeof COMPARE_TABS)[number]['k']>('verdict');
 
   // Support shareable deep-links (?a=slug1&b=slug2&c=slug3). Each link is applied once: the tab keeps its old
   // params, and re-applying them whenever the hotel list refreshed (live prices) put a stale hotel back over the
@@ -241,6 +253,7 @@ function CompareScreen() {
     const l = priceHotels.map((h) => factsFor(h, computeStayOdds(h), shareRaw));
     return yearPrices(l, yearFile, todayIso());
   }, [priceHotels, shareRaw, yearFile]);
+  const factOf = (h: Hotel) => yearFacts.find((x) => x.id === h.id) ?? factsFor(h, computeStayOdds(h), shareRaw);
   const pick = useMemo(() => {
     if (!hotelA || !hotelB || !oddsA || !oddsB) return null;
     const entries = [
@@ -367,15 +380,15 @@ function CompareScreen() {
     _query: string,
     _setQuery: (v: string) => void,
     _matches: Hotel[],
-    size: 'winner' | 'other' | 'even' = 'even'
+    size: 'winner' | 'other' | 'even' | 'side' = 'even'
   ) => {
     const isLeading =
       topCompareOdds != null &&
       topCompareTies === 1 &&
       selectedOdds?.greatStayOdds === topCompareOdds;
     // also three side by side: beside the %, a long name broke in the middle of a word
-    const nameAbove = (size === 'winner' && !isSplitScreen) || (size === 'even' && isThreeWay && isSplitScreen);
-    const pctSize = size === 'winner' ? (isSplitScreen ? 84 : 68) : size === 'other' ? (isSplitScreen ? 44 : 38) : isSplitScreen ? 54 : 46;
+    const nameAbove = size === 'side' || (size === 'winner' && !isSplitScreen) || (size === 'even' && isThreeWay && isSplitScreen);
+    const pctSize = size === 'side' ? 40 : size === 'winner' ? (isSplitScreen ? 84 : 68) : size === 'other' ? (isSplitScreen ? 44 : 38) : isSplitScreen ? 54 : 46;
     const name = (
       <>
         {selected ? <BrandPlate brand={selected.brand} hotelId={selected.id} height={size === 'winner' ? 18 : 13} maxWidth={size === 'winner' ? 120 : 84} style={{ alignSelf: 'flex-start', marginBottom: 6 }} /> : null}
@@ -391,12 +404,12 @@ function CompareScreen() {
             textShadowRadius: 6,
           }}
         >
-          {selected ? selected.name : `Tap to pick Hotel ${side}`}
+          {selected ? (size === 'side' ? shortHotel(selected.name) : selected.name) : `Tap to pick Hotel ${side}`}
         </Text>
       </>
     );
     return (
-      <PressableBounce scaleTo={0.97} wrapStyle={size !== 'even' && isSplitScreen ? { flex: 1, alignSelf: 'stretch' } : size === 'winner' ? { alignSelf: 'stretch' } : isSplitScreen ? { flexGrow: 1, flexShrink: 1, flexBasis: 0, width: 0, minWidth: 0 } : { flex: 1 }}
+      <PressableBounce scaleTo={0.97} wrapStyle={size === 'side' ? { flex: 1, minWidth: 0 } : size !== 'even' && isSplitScreen ? { flex: 1, alignSelf: 'stretch' } : size === 'winner' ? { alignSelf: 'stretch' } : isSplitScreen ? { flexGrow: 1, flexShrink: 1, flexBasis: 0, width: 0, minWidth: 0 } : { flex: 1 }}
         onPress={() => {
           lightImpact();
           setPickerTarget(side);
@@ -405,7 +418,7 @@ function CompareScreen() {
           {
             flex: 1,
             // stacked: the winner is the big one, so it is plain at a glance (Oliver 24 Dec 2026)
-            minHeight: size === 'winner' ? (isSplitScreen ? 236 : 218) : size === 'other' ? (isSplitScreen ? 150 : 122) : isSplitScreen ? 190 : 164,
+            minHeight: size === 'side' ? 224 : size === 'winner' ? (isSplitScreen ? 236 : 218) : size === 'other' ? (isSplitScreen ? 150 : 122) : isSplitScreen ? 190 : 164,
             borderRadius: 22,
             overflow: 'hidden',
             backgroundColor: isDark ? dkTone('#26211D') : '#2C241E',
@@ -457,7 +470,7 @@ function CompareScreen() {
               }}
             >
               <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '800' }}>
-                {isLeading ? '★ LEADER' : `HOTEL ${side} · Change`}
+                {isLeading ? '★ LEADER' : size === 'side' ? 'Change' : `HOTEL ${side} · Change`}
               </Text>
               <Ionicons name="chevron-down" size={12} color="#FFFFFF" />
             </View>
@@ -492,7 +505,7 @@ function CompareScreen() {
             <View style={{ flex: 1, minWidth: 0 }}>
               {nameAbove ? null : name}
               <Text style={{ color: 'rgba(255,255,255,0.92)', fontSize: 12.5, lineHeight: 17, fontWeight: '600', marginTop: 2, marginBottom: nameAbove ? 8 : 0 }}>
-                {selected ? `${selected.location}, ${selected.country}` : `Search ${hotels.length ? hotels.length.toLocaleString('en-GB') + ' ' : ''}luxury hotels`}
+                {selected ? (size === 'side' ? selected.location : `${selected.location}, ${selected.country}`) : `Search ${hotels.length ? hotels.length.toLocaleString('en-GB') + ' ' : ''}luxury hotels`}
               </Text>
             </View>
             {selectedOdds?.greatStayOdds != null ? (
@@ -800,93 +813,7 @@ function CompareScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.accent} />}
       >
         <View style={[styles.arenaHeader, { backgroundColor: colors.sand, paddingHorizontal: horizontalPadding, paddingBottom: 10 }]}>
-          <FullPageBar page="compare" style={{ marginBottom: 14 }} />
-          {/* Clean Single-Row Editorial Header */}
-          {/* bigger text on a phone (Oliver 21 Dec, his mum's Pixel): the title wrapped to three lines beside the buttons, so
-              the buttons move under the title instead */}
-          <View style={[styles.arenaTitleRow, { alignItems: 'center', marginBottom: 14 }, stackHeader && { flexDirection: 'column', alignItems: 'flex-start', gap: 10 }]}>
-            <View style={stackHeader ? { alignSelf: 'stretch' } : { flex: 1, minWidth: 0 }}>
-              <Text style={[styles.arenaEyebrow, { color: sc.deep }]}>
-                HEAD-TO-HEAD ARENA
-              </Text>
-              <Text style={[styles.arenaTitle, { color: sc.ink, fontFamily: Fonts.serifBold, marginBottom: 0 }]}>
-                {isThreeWay ? 'Compare 3 Stays' : 'Compare Luxury Stays'}
-              </Text>
-            </View>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, flexWrap: 'wrap' }}>
-              <PressableBounce scaleTo={0.94} accessibilityRole="button"
-                onPress={handleToggleThreeWay}
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: 4,
-                  paddingHorizontal: 12,
-                  paddingVertical: 8,
-                  borderRadius: 999,
-                  backgroundColor: isThreeWay ? sc.bg : sc.pill,
-                  borderWidth: 1,
-                  borderColor: isThreeWay ? sc.orange : sc.border,
-                }}
-              >
-                <Ionicons name={isThreeWay ? 'remove' : 'add'} size={14} color={sc.ink} />
-                <Text style={{ color: sc.ink, fontSize: 12, fontWeight: '700' }}>
-                  {isThreeWay ? '2 Hotels' : '3rd'}
-                </Text>
-              </PressableBounce>
-              <Pressable hitSlop={8} accessibilityRole="button"
-                onPress={handleSwap}
-                style={{
-                  width: 34,
-                  height: 34,
-                  borderRadius: 17,
-                  backgroundColor: sc.pill,
-                  borderWidth: 1,
-                  borderColor: sc.border,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-                accessibilityLabel={t('Swap hotels')}
-              >
-                <Ionicons name="swap-horizontal" size={16} color={sc.ink} />
-              </Pressable>
-              <PressableBounce scaleTo={0.94} accessibilityRole="button"
-                onPress={() => {
-                  lightImpact();
-                  setShowShareModal(true);
-                }}
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: 5,
-                  paddingHorizontal: 13,
-                  paddingVertical: 8,
-                  borderRadius: 999,
-                  backgroundColor: sc.orange,
-                }}
-              >
-                <Ionicons name="share-outline" size={14} color="#FFFFFF" />
-                <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '800' }}>Share Card</Text>
-              </PressableBounce>
-            </View>
-          </View>
-
-          {/* what the 3rd button adds, said before it is tapped */}
-          {third ? (
-            <Pressable
-              onPress={handleToggleThreeWay}
-              accessibilityRole="button"
-              hitSlop={6}
-              style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: -4, marginBottom: 12 }, pressed && { opacity: 0.6 }]}
-            >
-              <Ionicons name="add-circle" size={20} color={sc.orange} />
-              <Text style={{ flexShrink: 1, fontSize: cmpWide ? 15.5 : 14, lineHeight: cmpWide ? 21 : 19, color: sc.sub }}>
-                {t('Add a third:')} <Text style={{ fontWeight: '800', color: sc.ink }}>{third.hotel.name}</Text>
-                {', '}
-                {t(third.next ? (third.near ? 'next best rated near {0}' : 'next best rated in {0}') : third.near ? 'best rated near {0}' : 'best rated in {0}', { 0: third.place })}
-              </Text>
-            </Pressable>
-          ) : null}
-
+          <FullTop page="compare" title="Compare" noPlane tab edge={horizontalPadding} style={{ paddingBottom: 12 }} />
           {/* Photo-First VS Stage */}
           <View style={{ position: 'relative' }}>
             {(() => {
@@ -895,9 +822,14 @@ function CompareScreen() {
                 { side: 'B' as const, h: hotelB, o: oddsB, q: inlineSearchB, set: setInlineSearchB, m: inlineMatchesB },
                 ...(isThreeWay ? [{ side: 'C' as const, h: hotelC, o: oddsC, q: inlineSearchC, set: setInlineSearchC, m: inlineMatchesC }] : []),
               ];
-              const draw = (x: (typeof slots)[number], size: 'winner' | 'other' | 'even') => (
+              const draw = (x: (typeof slots)[number], size: 'winner' | 'other' | 'even' | 'side') => (
                 <React.Fragment key={x.side}>{renderSelectorBlock(x.side, x.h, x.o, x.q, x.set, x.m, size)}</React.Fragment>
               );
+              // two on a phone stand side by side, so the tabs are on the first screen (Oliver, 27 Dec 2026); very large
+              // text keeps one over the other
+              if (!isSplitScreen && !isThreeWay && fontScale <= 1.3) {
+                return <View style={[styles.selectorRow, { gap: 8 }]}>{slots.map((x) => draw(x, 'side'))}</View>;
+              }
               const winner = topCompareTies === 1 ? slots.find((x) => x.o?.greatStayOdds === topCompareOdds) : undefined;
               // two hotels side by side stay the same size; stacked, the winner goes on top and bigger, and with room for it
               // the other two share a row, so the map and the comparison aren't pushed down the page
@@ -957,10 +889,24 @@ function CompareScreen() {
               </View>
             ) : null}
           </View>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 14, marginTop: 10, marginBottom: 10 }}>
+            {([
+              ['swap-horizontal', 'Swap', 'Swap hotels', handleSwap],
+              [isThreeWay ? 'remove' : 'add', isThreeWay ? 'Two hotels' : 'Add a third', isThreeWay ? 'Two hotels' : third ? `${t('Add a third:')} ${third.hotel.name}` : 'Add a third', handleToggleThreeWay],
+              [copiedLink ? 'checkmark' : 'link-outline', copiedLink ? 'Copied' : 'Link', 'Copy Link', handleShareVsLink],
+              ['share-outline', 'Share', 'Share card', () => { lightImpact(); setShowShareModal(true); }],
+            ] as const).map(([icon, name, says, run]) => (
+              <PressableBounce key={name} scaleTo={0.93} hitSlop={6} onPress={run} accessibilityRole="button" accessibilityLabel={t(says)} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 38 }}>
+                <Ionicons name={icon} size={18} color={isDark ? '#5EC4C0' : '#0B7A7A'} />
+                <Text style={{ fontSize: 15, fontWeight: '700', color: isDark ? '#5EC4C0' : '#0B7A7A' }} maxFontSizeMultiplier={1.3}>{t(name)}</Text>
+              </PressableBounce>
+            ))}
+          </View>
+          {hotelA && hotelB ? <PageTabs tabs={COMPARE_TABS} value={tab} onChange={setTab} edge={horizontalPadding} /> : null}
         </View>
 
         {/* Option A Compact No-Image Winner Verdict Strip */}
-        {pick ? (() => {
+        {pick && tab === 'verdict' ? (() => {
           const candidates = [
             hotelA && oddsA ? { hotel: hotelA, odds: oddsA } : null,
             hotelB && oddsB ? { hotel: hotelB, odds: oddsB } : null,
@@ -973,10 +919,6 @@ function CompareScreen() {
             winEntry &&
             winEntry.odds.greatStayOdds != null &&
             (!runnerEntry || runnerEntry.odds.greatStayOdds == null || winEntry.odds.greatStayOdds > runnerEntry.odds.greatStayOdds);
-          const margin =
-            isClearWin && runnerEntry?.odds.greatStayOdds != null && winEntry?.odds.greatStayOdds != null
-              ? winEntry.odds.greatStayOdds - runnerEntry.odds.greatStayOdds
-              : null;
 
           return (
             <View
@@ -997,26 +939,8 @@ function CompareScreen() {
             >
               {/* very large text: the name goes under the score, so it isn't broken in the middle of a word */}
               <View style={{ flexDirection: fontScale > 1.3 && !cmpWide ? 'column' : 'row', alignItems: fontScale > 1.3 && !cmpWide ? 'stretch' : 'center', gap: 12, flex: 1, minWidth: 0 }}>
-                <View style={{ alignItems: 'flex-start' }}>
-                  <Text
-                    style={{
-                      fontSize: 38,
-                      fontWeight: '900',
-                      color: sc.orange,
-                      letterSpacing: -1.8,
-                      lineHeight: 40,
-                    }}
-                  >
-                    {winEntry?.odds.greatStayOdds != null ? `${winEntry.odds.greatStayOdds}%` : '—'}
-                  </Text>
-                  {margin != null && margin > 0 ? (
-                    <View style={{ backgroundColor: sc.orange, borderRadius: 999, paddingHorizontal: 7, paddingVertical: 2, marginTop: 2 }}>
-                      <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '800' }}>+{margin} pts ahead</Text>
-                    </View>
-                  ) : null}
-                </View>
                 <View style={fontScale > 1.3 && !cmpWide ? undefined : { flex: 1, minWidth: 0 }}>
-                  <Text style={{ fontSize: 11, fontWeight: '800', letterSpacing: 0.9, color: sc.deep, textTransform: 'uppercase' }}>
+                  <Text style={{ fontSize: 13, fontWeight: '800', letterSpacing: 0.6, color: sc.deep, textTransform: 'uppercase', marginBottom: 3 }}>
                     {isClearWin ? '★ STAYODDS PICK' : '★ CLOSE CALL'}
                   </Text>
                   {/* two lines for the name and three for the reason: one line cut them to "TA'AKTANA, a Lu…" and
@@ -1025,39 +949,52 @@ function CompareScreen() {
                     {isClearWin && winEntry ? winEntry.hotel.name : pick.title}
                   </Text>
                   {(() => {
-                    const runs = verdictFor(candidates.map((c) => yearFacts.find((x) => x.id === c.hotel.id) ?? factsFor(c.hotel, c.odds, shareRaw)), verdictMoney ?? undefined).runs;
+                    const runs = verdictFor(candidates.map((c) => factOf(c.hotel)), verdictMoney ?? undefined).runs;
                     return (
                       <Text style={{ fontSize: bodyFs, color: sc.ink, marginTop: 3, lineHeight: Math.round(bodyFs * 1.4) }}>
                         {runs.length ? runs.map((r, k) => (
-                          <Text key={k} style={r.b ? { fontWeight: '800', color: r.c === 'accent' ? sc.orange : sc.ink } : undefined}>{r.t}</Text>
+                          <Text key={k} style={r.b ? { fontWeight: '800', color: r.c === 'accent' ? sc.orange : sc.ink } : undefined}>{/* the name is the line above */ isClearWin && winEntry ? r.t.replace(`${factOf(winEntry.hotel).name} leads`, 'It leads') : r.t}</Text>
                         )) : pick.why[0]}
                       </Text>
                     );
                   })()}
                 </View>
               </View>
-
-              {/* a round link button, so the pick's name and reason get the width (the "Copy Link" pill squeezed them) */}
-              <Pressable accessibilityRole="button"
-                accessibilityLabel={t(copiedLink ? 'Copied' : 'Copy Link')}
-                onPress={handleShareVsLink}
-                hitSlop={6}
-                style={{
-                  width: 40,
-                  height: 40,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  borderRadius: 20,
-                  backgroundColor: copiedLink ? '#16A34A' : sc.pill,
-                  borderWidth: 1,
-                  borderColor: copiedLink ? '#16A34A' : sc.border,
-                }}
-              >
-                <Ionicons name={copiedLink ? 'checkmark' : 'link-outline'} size={18} color={copiedLink ? '#FFFFFF' : sc.ink} />
-              </Pressable>
             </View>
           );
         })() : null}
+
+        {tab === 'verdict' && priceHotels.length > 1 ? (
+          <Group style={{ marginHorizontal: horizontalPadding, marginBottom: 14 }}>
+            {([
+              // the same guest score and review count as the sentence above: every review site together
+              ['Guests', (h: Hotel) => factOf(h).guest100, (v: number) => `${Math.round(v)}%`],
+              ['Reviews', (h: Hotel) => factOf(h).reviews || null, (v: number) => v.toLocaleString('en-GB')],
+              ['Awards', (h: Hotel) => computeStayOdds(h).officialAwards.length || null, (v: number) => String(v)],
+            ] as const).map(([name, of, show]) => {
+              const v = priceHotels.map(of);
+              const best = Math.max(...v.map((x) => x ?? -1));
+              if (best < 0) return null;
+              const cell = (i: number) => {
+                const win = name !== 'Reviews' && v[i] === best && v.filter((x) => x === best).length === 1;
+                return (
+                  <View key={i} style={{ flex: 1, alignItems: 'center', gap: 3 }}>
+                    <Text style={{ fontSize: 19, fontWeight: win ? '900' : '700', color: win ? sc.ink : sc.sub }} maxFontSizeMultiplier={1.4}>{v[i] != null ? show(v[i]!) : t('None')}</Text>
+                    <View style={{ width: 24, height: 3, borderRadius: 2, backgroundColor: win ? sc.orange : 'transparent' }} />
+                  </View>
+                );
+              };
+              const two = priceHotels.length === 2;
+              const label = <Text key="l" style={{ flex: two ? 1 : undefined, textAlign: 'center', fontSize: 15, color: sc.sub }} maxFontSizeMultiplier={1.4}>{t(name)}</Text>;
+              return (
+                <View key={name} accessible accessibilityLabel={`${t(name)}. ${priceHotels.map((h, i) => `${h.name}: ${v[i] != null ? show(v[i]!) : t('None')}`).join('. ')}`} style={{ paddingVertical: 11, paddingHorizontal: 10, gap: 4 }}>
+                  {two ? null : label}
+                  <View style={{ flexDirection: 'row', alignItems: 'center' }}>{two ? [cell(0), label, cell(1)] : v.map((_, i) => cell(i))}</View>
+                </View>
+              );
+            })}
+          </Group>
+        ) : null}
 
         {(() => {
           // where they are, and which is closest to what (Oliver 24 Dec 2026). Above the prices: the map catches the eye
@@ -1069,21 +1006,17 @@ function CompareScreen() {
             </View>
           );
           const enough = priceHotels.length > 1;
-          const cards = [
-            { key: 'map', node: map },
-            { key: 'scores', node: enough ? <CompareBreakdown hotels={priceHotels} sc={sc} /> : null },
-            { key: 'prices', node: enough ? <ComparePriceYear hotels={priceHotels} sc={sc} isDark={isDark} /> : null },
-            { key: 'weather', node: enough ? <CompareWeatherYear hotels={priceHotels} sc={sc} isDark={isDark} /> : null },
-            { key: 'ai', node: hotelA && hotelB ? <AICompareVerdict a={hotelA} b={hotelB} sc={sc} /> : null },
-          ];
-          // open folding phones and tablets: two columns (Oliver 26 Dec 2026: "so much space wasted in that mode too")
-          return (
-            <View style={{ paddingHorizontal: horizontalPadding, gap: 14 }}>
-              {isSplitScreen ? <TwoColumns key={priceHotels.map((h) => h.id).join('|')} items={cards} /> : cards.map((c) => (c.node ? <React.Fragment key={c.key}>{c.node}</React.Fragment> : null))}
-            </View>
-          );
+          const body = {
+            verdict: hotelA && hotelB ? <AICompareVerdict a={hotelA} b={hotelB} sc={sc} /> : null,
+            prices: enough ? <ComparePriceYear hotels={priceHotels} sc={sc} isDark={isDark} /> : null,
+            weather: enough ? <CompareWeatherYear hotels={priceHotels} sc={sc} isDark={isDark} /> : null,
+            map,
+            scores: enough ? <CompareBreakdown hotels={priceHotels} sc={sc} /> : null,
+            hotels: null,
+          }[tab];
+          return body ? <View style={{ paddingHorizontal: horizontalPadding, gap: 14 }}>{body}</View> : null;
         })()}
-        {hotelA && hotelB ? (
+        {hotelA && hotelB && tab === 'verdict' ? (
           <View style={[styles.genWrap, { marginHorizontal: horizontalPadding }]}>
             {genInsights ? (
               <View
@@ -1153,7 +1086,7 @@ function CompareScreen() {
           </View>
         ) : null}
 
-        {hotelA && hotelB && oddsA && oddsB ? (
+        {hotelA && hotelB && oddsA && oddsB ? tab !== 'hotels' ? null : (
           <View
             onLayout={(e) => setGridWidth(e.nativeEvent.layout.width)}
             style={[
