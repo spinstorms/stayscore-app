@@ -940,3 +940,4 @@ Hotel pages: the look at the entrance (Look Around, Street View) is now the firs
 2026-12-27T14:00:04Z openings on every page, every time you come back, quicker, with an Animations switch in Settings; Did you know? facts all over (Oliver)
 2026-12-27T15:12:30Z New flight card: your plane on top, both airports side by side, small facts in one row; far dates in months and years (Oliver)
 2026-12-27T18:05:31Z New search suggestions and results you can swipe away, new More page, airport weather on flights, light map panel by day, better use of the open Pixel Fold, slower Android animations, 182 plane photos and 777-300ER matching (Oliver)
+2026-12-27T18:22:30Z Did you know? always has a photo, even on a slow connection (Oliver)

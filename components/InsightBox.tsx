@@ -3,6 +3,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
+import { FACT_PHOTOS } from '../lib/factPhotos';
+import { builtInHotelPhoto } from '../lib/hotelPhotos';
 import { factFor, insightFacts } from '../lib/insightFacts';
 import { routes } from '../lib/nav';
 import { PLACE_PHOTOS } from '../lib/placePhotos';
@@ -38,6 +40,9 @@ export function InsightBox({ hotel, style, page = '', onSky, nearOnly, fill }: {
   if (!fact) return null;
   const ink = onSky ? '#FFFFFF' : colors.inkPrimary;
   const site = d?.photos?.[fact.id] ?? `/assets/thumbs/${fact.id}.webp`;
+  // on the phone already, so the square is never empty while the real photo comes down (Oliver, 27 Dec 2026, on 4G)
+  const own = PLACE_PHOTOS[fact.id] ?? FACT_PHOTOS[fact.id];
+  const small = own ? { uri: own } : builtInHotelPhoto(fact.id) ?? undefined;
   return (
     <FloatIn style={style}>
     <PressableBounce
@@ -51,7 +56,7 @@ export function InsightBox({ hotel, style, page = '', onSky, nearOnly, fill }: {
       wrapStyle={fill ? { flex: 1 } : undefined}
       style={[st.box, fill ? { flex: 1 } : null, onSky ? { backgroundColor: 'rgba(255,255,255,0.16)', borderColor: 'rgba(255,255,255,0.22)' } : { backgroundColor: isDark ? '#1F1B18' : '#FFFFFF', borderColor: isDark ? '#3A322B' : '#E4D6C6' }]}
     >
-      <Image source={{ uri: site.startsWith('http') ? site : SITE_URL + site }} placeholder={PLACE_PHOTOS[fact.id] ? { uri: PLACE_PHOTOS[fact.id] } : undefined} placeholderContentFit="cover" style={[st.photo, fill ? { width: 128 } : null]} contentFit="cover" cachePolicy="memory-disk" />
+      <Image source={{ uri: site.startsWith('http') ? site : SITE_URL + site }} placeholder={small} placeholderContentFit="cover" style={[st.photo, fill ? { width: 128 } : null]} contentFit="cover" cachePolicy="memory-disk" />
       <View style={{ flex: 1, minWidth: 0, gap: 2, paddingVertical: 11 }}>
         <Text style={{ fontSize: 14, fontWeight: '800', color: onSky ? '#FFD9A8' : isDark ? '#FF9D6B' : '#C2410C' }} maxFontSizeMultiplier={1.3}>{t('Did you know?')}</Text>
         <Text style={{ fontSize: 16.5, lineHeight: 21, fontWeight: '800', color: ink }} maxFontSizeMultiplier={1.4}>{fact.text}</Text>
