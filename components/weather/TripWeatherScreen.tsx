@@ -4,7 +4,9 @@ import { SymbolView } from 'expo-symbols';
 import { router, Stack } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Easing, FlatList, Linking, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { PressableBounce } from '../Motion';
+import { useStayOdds } from '../../lib/store';
+import { FloatIn, PressableBounce } from '../Motion';
+import { InsightBox } from '../InsightBox';
 import { useSafeAreaInsets } from '../../lib/safeArea';
 import { lightImpact } from '../../lib/haptics';
 import { t } from '../../lib/i18n';
@@ -521,6 +523,9 @@ function StopPage({ stop, detail, width, wideLayout, title }: { stop: WxStopInpu
   const insets = useSafeAreaInsets();
   const { height: pageH } = useWindowDimensions();
   const scrollY = useRef(new Animated.Value(0)).current;
+  const { hotels } = useStayOdds();
+  // a fact about this place, or its country (never about somewhere else: this page is about where you are going)
+  const about = useMemo(() => ({ location: stop.name, country: hotels.find((h) => h.id === stop.hotelId?.split('#')[0])?.country }), [hotels, stop]);
   const hero = detail ? heroOf(detail) : null;
   const sky = skyFor(hero?.code ?? 1, hero?.isDay ?? false);
   // keep the words clear of the Duo's status column on the right; the sky still runs under it
@@ -590,7 +595,7 @@ function StopPage({ stop, detail, width, wideLayout, title }: { stop: WxStopInpu
             <View style={{ width: leftW, gap: 14 }}>
               <View style={{ alignItems: 'center', paddingVertical: 10, borderRadius: 26, overflow: 'hidden' }}>
                 <HotelSky stop={stop} sky={sky} height={620} pageH={pageH} />
-                {heroBits}
+                <FloatIn style={{ alignItems: 'center', alignSelf: 'stretch' }}>{heroBits}</FloatIn>
               </View>
               {detail ? <StayChart detail={detail} /> : null}
               {detail ? <SummaryCard detail={detail} /> : null}
@@ -601,6 +606,7 @@ function StopPage({ stop, detail, width, wideLayout, title }: { stop: WxStopInpu
               <View style={{ width: rightW, gap: 14 }}>
                 <HourlyCard detail={detail} />
                 <Tiles detail={detail} width={rightW} />
+                <InsightBox onSky nearOnly page="weather" hotel={about} />
                 <Footer detail={detail} />
               </View>
             ) : null}
@@ -608,7 +614,7 @@ function StopPage({ stop, detail, width, wideLayout, title }: { stop: WxStopInpu
         ) : (
         <>
         <Animated.View style={{ alignItems: 'center', paddingHorizontal: 24, marginBottom: 26, opacity: heroFade, transform: [{ translateY: heroLift }] }}>
-          {heroBits}
+          <FloatIn style={{ alignItems: 'center', alignSelf: 'stretch' }}>{heroBits}</FloatIn>
         </Animated.View>
         {detail ? (
           <View style={{ width: contentW, gap: 14 }}>
@@ -619,6 +625,7 @@ function StopPage({ stop, detail, width, wideLayout, title }: { stop: WxStopInpu
             <HourlyCard detail={detail} />
             <DaysCard detail={detail} />
             <Tiles detail={detail} width={contentW} />
+            <InsightBox onSky nearOnly page="weather" hotel={about} />
             <Footer detail={detail} />
           </View>
         ) : null}
@@ -633,7 +640,7 @@ function StopPage({ stop, detail, width, wideLayout, title }: { stop: WxStopInpu
 
 function Card({ children, title, sf, ion, right }: { children: React.ReactNode; title?: string; sf?: string; ion?: keyof typeof Ionicons.glyphMap; right?: React.ReactNode }) {
   return (
-    <View style={{ borderRadius: 22, backgroundColor: CARD, borderWidth: 1, borderColor: CARD_BORDER, padding: 16, overflow: 'hidden' }}>
+    <FloatIn style={{ borderRadius: 22, backgroundColor: CARD, borderWidth: 1, borderColor: CARD_BORDER, padding: 16, overflow: 'hidden' }}>
       {title ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 10 }}>
           {sf && ion ? <Glyph sf={sf} ion={ion} /> : null}
@@ -642,7 +649,7 @@ function Card({ children, title, sf, ion, right }: { children: React.ReactNode; 
         </View>
       ) : null}
       {children}
-    </View>
+    </FloatIn>
   );
 }
 
@@ -1038,14 +1045,14 @@ function DaysCard({ detail }: { detail: StopDetail }) {
 
 function Tile({ w, title, sf, ion, children, foot, big }: { w: number; title: string; sf: string; ion: keyof typeof Ionicons.glyphMap; children: React.ReactNode; foot?: string; /** a square tile, for the ones with a picture; the rest take only the room they need (Oliver 14 Dec: lots of empty space) */ big?: boolean }) {
   return (
-    <View style={{ width: w, minHeight: big ? Math.max(170, w * 0.92) : 0, borderRadius: 22, backgroundColor: CARD, borderWidth: 1, borderColor: CARD_BORDER, padding: 15, overflow: 'hidden' }}>
+    <FloatIn style={{ width: w, minHeight: big ? Math.max(170, w * 0.92) : 0, borderRadius: 22, backgroundColor: CARD, borderWidth: 1, borderColor: CARD_BORDER, padding: 15, overflow: 'hidden' }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 }}>
         <Glyph sf={sf} ion={ion} size={14} />
         <Text style={{ flex: 1, color: FAINT, fontSize: 12.5, fontWeight: '800', letterSpacing: 0.8 }} numberOfLines={1}>{title.toUpperCase()}</Text>
       </View>
       <View style={{ flex: 1 }}>{children}</View>
       {foot ? <Text style={{ color: WHITE, fontSize: 14, fontWeight: '600', lineHeight: 19, marginTop: 8 }}>{foot}</Text> : null}
-    </View>
+    </FloatIn>
   );
 }
 

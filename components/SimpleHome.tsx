@@ -24,6 +24,7 @@ import { useThemeColors } from '../lib/theme';
 import { Text } from '../lib/TText';
 import type { Hotel } from '../lib/types';
 import { DemoLiveBanner } from './DemoLiveBanner';
+import { InsightBox } from './InsightBox';
 import { PressableBounce, useCardOpening } from './Motion';
 import { Image } from './SafeImage';
 import { FullButton } from './SimplePageBar';
@@ -214,7 +215,10 @@ export function SimpleHome({ hotels, trips, width, height, dark }: { hotels: Hot
   const wide = width >= 600;
   const beside = wide && width > height * 1.15;
   // room for the button under the cards
-  const room = Math.max(beside ? 300 : wide ? 420 : 3 * 118 + 2 * GAP, height - 62);
+  // one fact from Insights (Oliver, 27 Dec 2026: "all over the place"): beside the button on a wide screen, over it on a
+  // phone where the three photos keep their size
+  const factOver = !wide && !soon && height - 62 - 78 - GAP >= 3 * 128 + 2 * GAP;
+  const room = Math.max(beside ? 300 : wide ? 420 : 3 * 118 + 2 * GAP, height - (wide ? 106 : 62) - (factOver ? 78 + GAP : 0));
 
   const spot = (k: WalkSpot, card: React.ReactNode) => <View key={k} ref={walkRef(k)} collapsable={false} style={{ flex: 1 }}>{card}</View>;
   const hotelsCard = (big?: boolean) => spot('hotels',
@@ -272,7 +276,11 @@ export function SimpleHome({ hotels, trips, width, height, dark }: { hotels: Hot
     <View>
       <DemoLiveBanner />
       {cards}
-      <View style={{ marginTop: 14, alignItems: 'center' }}><View ref={walkRef('full')} collapsable={false}><FullButton page="home" /></View></View>
+      {factOver ? <InsightBox page="home" style={{ marginTop: GAP }} /> : null}
+      <View style={{ marginTop: 14, alignItems: 'center', ...(wide ? { flexDirection: 'row', gap: GAP } : null) }}>
+        {wide ? <InsightBox page="home" style={{ flex: 1 }} /> : null}
+        <View ref={walkRef('full')} collapsable={false}><FullButton page="home" /></View>
+      </View>
     </View>
   );
 }

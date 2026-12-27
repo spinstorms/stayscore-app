@@ -1,3 +1,4 @@
+import { readReduceMotion } from '../lib/reduceMotion';
 import { Ionicons } from '../lib/SystemIcon';
 import React, { useEffect, useRef } from 'react';
 import { AccessibilityInfo, Animated, Easing, Platform, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
@@ -99,7 +100,7 @@ function GesturePicture({ kind, color }: { kind: TipIcon; color: string }) {
   useEffect(() => {
     let loop: Animated.CompositeAnimation | null = null;
     let alive = true;
-    AccessibilityInfo.isReduceMotionEnabled()
+    readReduceMotion()
       .catch(() => false)
       .then((reduce) => {
         if (!alive || reduce) return;

@@ -28,6 +28,8 @@ import { noteAppOpened } from '../lib/storeReview';
 import { installNotificationRouting } from '../lib/localNotifications';
 import { dkTone } from '../lib/appearance';
 import { useFonts } from 'expo-font';
+import { ReducedMotionConfig, ReduceMotion } from 'react-native-reanimated';
+import { useAnimationsOff } from '../lib/reduceMotion';
 import { CUSTOM_FONTS, FONT_FILES, markFontsReady } from '../lib/fonts';
 
 // Debug builds only: two native notices filled the yellow "Open debugger to view warnings" banner and hid real ones
@@ -52,6 +54,7 @@ function RootLayout() {
   // the whole app redraws in the new language when it changes
   const lang = useLanguage();
   const { isDark } = useThemeColors();
+  const animationsOff = useAnimationsOff();
   // Android: Newsreader + Plus Jakarta Sans ship inside the app; wait the moment they take to load so text never jumps
   const [fontsLoaded, fontError] = useFonts(FONT_FILES);
   const fontsDone = !CUSTOM_FONTS || fontsLoaded || Boolean(fontError);
@@ -62,6 +65,8 @@ function RootLayout() {
     <SafeAreaProvider>
       <StayOddsProvider>
         <StatusBar style={isDark ? 'light' : 'dark'} />
+        {/* the Animations switch: everything Reanimated moves goes straight to its place */}
+        {animationsOff ? <ReducedMotionConfig mode={ReduceMotion.Always} /> : null}
         <RootStack key={lang} />
         {/* iPhone Duo / foldable stood up half-folded on a flight day: a live flight board on the map (Oliver 11 Dec) */}
         {Platform.OS !== 'web' ? <TentFlightView /> : null}
@@ -76,6 +81,7 @@ function RootLayout() {
 
 function RootStack() {
   const router = useRouter();
+  const animationsOff = useAnimationsOff();
   // Home Screen quick actions (press and hold the icon): My trip, Around me, Search hotels, Rate Scout
   useQuickActions();
   // 1.3.6: banners while the app is open and tapped reminders opening their page (does nothing on older builds)
@@ -176,7 +182,8 @@ function RootStack() {
         ...watchHeader(isDark),
         ...(Platform.OS === 'ios' ? { statusBarStyle } : null),
         // one push for every page on Android, like iOS's: slides in from the right over the page before (Oliver 20 Dec)
-        animation: Platform.OS === 'android' ? 'ios_from_right' : 'default',
+        // with the Animations switch off, pages fade instead of sliding across
+        animation: animationsOff ? 'fade' : Platform.OS === 'android' ? 'ios_from_right' : 'default',
         contentStyle: { backgroundColor: colors.bgCanvas, ...sidePadding, ...bottomPad },
         // At night the native Back was a pale grey "< Back" pill with dark text on every pushed screen (road trip,
         // collections, award lists...; QA 12 Dec 2026). In dark mode on iOS each pushed screen gets the hotel page's

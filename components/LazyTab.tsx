@@ -1,7 +1,6 @@
 import { useFocusEffect } from 'expo-router';
 import React, { startTransition, useCallback, useEffect, useState } from 'react';
 import { Platform, View } from 'react-native';
-import { useThemeColors } from '../lib/theme';
 
 /**
  * Native tabs build every tab as soon as the app opens. The heavy ones (the map with 1,300+
@@ -19,7 +18,6 @@ export function lazyTab<P extends object>(Screen: React.ComponentType<P>, Placeh
   const readyAfter = Platform.OS === 'android' ? readyAfterAndroid : readyAfterIos;
   function LazyTabScreen(props: P) {
     const [opened, setOpened] = useState(false);
-    const { colors } = useThemeColors();
     useFocusEffect(
       useCallback(() => {
         if (opened) return;
@@ -45,7 +43,7 @@ export function lazyTab<P extends object>(Screen: React.ComponentType<P>, Placeh
       };
     }, [opened]);
     // a tab can show its own placeholder while it is built, so it never opens blank (QA 12 Dec 2026: Compare)
-    if (!opened) return Placeholder ? <Placeholder /> : <View style={{ flex: 1, backgroundColor: colors.bgCanvas }} />;
+    if (!opened) return Placeholder ? <Placeholder /> : <View style={{ flex: 1 }} />;
     return <Screen {...props} />;
   }
   LazyTabScreen.displayName = `Lazy(${Screen.displayName || Screen.name || 'Tab'})`;

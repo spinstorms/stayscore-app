@@ -1,3 +1,4 @@
+import { useAnimationsOff } from '../lib/reduceMotion';
 import { ScreenEnter } from './Motion';
 import { Stack } from 'expo-router';
 import { dkTone } from '../lib/appearance';
@@ -71,7 +72,11 @@ export function TabStack({
   transparentHeader,
   tone,
   scrollEdge,
+  back,
 }: {
+  /** what lies behind the page as it floats in, when that is not the tone's own: Home flashed dark over the map's near-black
+   *  (found 27 Dec 2026, filming the tabs) */
+  back?: 'sand' | 'night';
   /** iOS 26+: the soft scroll edge under the status bar and header buttons (Home: content no longer runs bare under them) */
   scrollEdge?: 'soft' | 'hidden';
   screen: string;
@@ -82,6 +87,7 @@ export function TabStack({
   tone?: Tone;
 }) {
   const { colors } = useThemeColors();
+  const animationsOff = useAnimationsOff();
   const t = resolveTone(tone ?? 'default', colors);
   const sidePadding = useTabSideInsetStyle();
   const barSpace = useAndroidBarSpace();
@@ -102,13 +108,13 @@ export function TabStack({
         headerTitleAlign: 'left',
         headerShadowVisible: false,
         headerShown: iosTransparent ? true : !compactChrome,
-        animation: process.env.EXPO_OS === 'android' ? 'ios_from_right' : 'default',
+        animation: animationsOff ? 'fade' : process.env.EXPO_OS === 'android' ? 'ios_from_right' : 'default',
         ...(iosTransparent ? { scrollEdgeEffects: { top: scrollEdge ?? ('hidden' as const) } } : null),
         contentStyle: {
           // On iPhone Duo (iOS 27), UINavigationBar starts below the ~18pt top bezel safe area.
           // Matching contentStyle.backgroundColor to the orange header fills that top strip
           // seamlessly with zero cream break while the screen's own ScrollView paints the canvas below.
-          backgroundColor: iosBand ? t.header : t.bg,
+          backgroundColor: back === 'sand' ? colors.sand : back === 'night' ? TONES.map.bg : iosBand ? t.header : t.bg,
           ...(hideHeader || transparentHeader || iosBand ? null : sidePadding),
           ...(compactChrome && !hideHeader && !transparentHeader ? { paddingTop: insets.top } : null),
           ...(process.env.EXPO_OS === 'android' && isSplitScreen && !hideHeader && !transparentHeader ? { paddingBottom: insets.bottom } : null),

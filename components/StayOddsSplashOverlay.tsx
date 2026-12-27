@@ -1,6 +1,7 @@
+import { readReduceMotion } from '../lib/reduceMotion';
 import { useSafeAreaInsets } from '../lib/safeArea';
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Image, Pressable, StyleSheet, View, AccessibilityInfo, useWindowDimensions } from 'react-native';
+import { Animated, Easing, Image, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { markSplash, setSplashVisible } from '../lib/splashState';
 import * as SplashScreen from 'expo-splash-screen';
 
@@ -135,7 +136,7 @@ export function StayOddsSplashOverlay() {
       ])
     );
     // no pulsing with Reduce Motion on
-    AccessibilityInfo.isReduceMotionEnabled()
+    readReduceMotion()
       .then((r) => { if (!r) pulseLoop.start(); })
       .catch(() => pulseLoop.start());
 
@@ -144,7 +145,7 @@ export function StayOddsSplashOverlay() {
     const beatTimer = setTimeout(() => setMinBeatDone(true), withHotel ? 1900 : 850);
     const capTimer = setTimeout(() => setHardCapDone(true), withHotel ? 3400 : 2600);
     if (pick) {
-      AccessibilityInfo.isReduceMotionEnabled()
+      readReduceMotion()
         .catch(() => false)
         .then((still) => {
           if (still) {

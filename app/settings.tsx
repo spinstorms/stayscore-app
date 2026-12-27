@@ -14,6 +14,7 @@ import { useSafeAreaInsets } from '../lib/safeArea';
 import { openFeedback, openSuggestHotel } from '../components/SupportModals';
 import { GUIDE_URL, openWhatsNew } from '../components/WelcomeTour';
 import { openExternalUrl } from '../lib/api';
+import { setAnimationsOff, useAnimationsOff, usePhoneReducesMotion } from '../lib/reduceMotion';
 import { setAppearance, useAppearanceMode, type AppearanceMode } from '../lib/appearance';
 import { setUserCurrency, useUserCurrency } from '../lib/deviceCurrency';
 import { lightImpact } from '../lib/haptics';
@@ -42,6 +43,8 @@ export default function SettingsScreen() {
   const c = useSettingsPalette();
   const insets = useSafeAreaInsets();
   const look = useAppearanceMode();
+  const animationsOff = useAnimationsOff();
+  const phoneStill = usePhoneReducesMotion();
   const lang = useLanguage();
   useTempUnit();
   const [tempChoice, setTempChoiceState] = useState<TempChoice>(getTempChoice());
@@ -109,6 +112,26 @@ export default function SettingsScreen() {
           />
     </>
   );
+  const motionRow = (
+    <SettingsItem
+      ion="film-outline"
+      md="animation"
+      title={t('Animations')}
+      sub={phoneStill ? t("Off in your phone's settings") : t('Cards and photos move as pages open')}
+      right={
+        <Switch
+          value={!animationsOff && !phoneStill}
+          disabled={phoneStill}
+          onValueChange={(v) => {
+            lightImpact();
+            setAnimationsOff(!v);
+          }}
+          trackColor={{ true: Platform.OS === 'ios' ? '#34C759' : '#A33A0F', false: undefined }}
+          accessibilityLabel={t('Animations')}
+        />
+      }
+    />
+  );
   const langRows = (
     <>
           <SettingsItem ion="language-outline" md="translate" title={t('Language')} value={langName} onPress={() => toggle('lang')} chevron={exp('lang')} />
@@ -171,6 +194,7 @@ export default function SettingsScreen() {
       </View>
       <SettingsGroup title={t('General')}>
         {simpleRow}
+        {motionRow}
         {langRows}
         {tempRows}
         {curRows}
@@ -232,6 +256,7 @@ export default function SettingsScreen() {
           {open === 'pages' ? PAGES.map((k) => <SettingsItem key={k} option title={pageNames[k]} right={simpleSwitch(pageNames[k], simpleOn.includes(k), [k])} />) : null}
           <SettingsItem ion="contrast-outline" md="contrast" title={t('Appearance')} value={LOOKS.find((l) => l.k === look)?.label} onPress={() => toggle('look')} chevron={exp('look')} />
           {open === 'look' ? LOOKS.map((o) => <SettingsItem key={o.k} option title={o.label} checked={o.k === look} onPress={() => pick<AppearanceMode>(setAppearance)(o.k)} />) : null}
+          {motionRow}
           {canChangeIcon ? <SettingsItem ion="key-outline" md="key" title={t('App icon')} onPress={() => router.push('/settings-more?p=icon' as never)} chevron="right" /> : null}
           {langRows}
         </SettingsGroup>

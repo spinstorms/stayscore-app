@@ -67247,5 +67247,44 @@
   "fa": "بعدازظهرهای {0} در تمام سال {1} تا {2} است",
   "zh-Hans": "{0}全年午后气温在{1}到{2}之间",
   "ko": "{0}의 오후 기온은 1년 내내 {1}에서 {2} 사이입니다"
+ },
+ "Animations": {
+  "es": "Animaciones",
+  "pt-BR": "Animações",
+  "fr": "Animations",
+  "de": "Animationen",
+  "it": "Animazioni",
+  "ar": "الرسوم المتحركة",
+  "ja": "アニメーション",
+  "id": "Animasi",
+  "fa": "پویانمایی",
+  "zh-Hans": "动画",
+  "ko": "애니메이션"
+ },
+ "Cards and photos move as pages open": {
+  "es": "Las tarjetas y fotos se mueven al abrir las páginas",
+  "pt-BR": "Os cartões e as fotos se movem quando as páginas abrem",
+  "fr": "Les cartes et les photos bougent à l'ouverture des pages",
+  "de": "Karten und Fotos bewegen sich, wenn Seiten aufgehen",
+  "it": "Schede e foto si muovono quando si aprono le pagine",
+  "ar": "تتحرك البطاقات والصور عند فتح الصفحات",
+  "ja": "ページを開くとカードと写真が動きます",
+  "id": "Kartu dan foto bergerak saat halaman terbuka",
+  "fa": "کارت‌ها و عکس‌ها هنگام باز شدن صفحه حرکت می‌کنند",
+  "zh-Hans": "打开页面时卡片和照片会动起来",
+  "ko": "페이지가 열릴 때 카드와 사진이 움직여요"
+ },
+ "Off in your phone's settings": {
+  "es": "Desactivadas en los ajustes de tu teléfono",
+  "pt-BR": "Desativadas nos ajustes do seu celular",
+  "fr": "Désactivées dans les réglages de votre téléphone",
+  "de": "In den Einstellungen deines Handys ausgeschaltet",
+  "it": "Disattivate nelle impostazioni del telefono",
+  "ar": "متوقفة في إعدادات هاتفك",
+  "ja": "スマートフォンの設定でオフになっています",
+  "id": "Dimatikan di pengaturan ponselmu",
+  "fa": "در تنظیمات گوشی شما خاموش است",
+  "zh-Hans": "已在手机设置中关闭",
+  "ko": "휴대폰 설정에서 꺼져 있어요"
  }
 }

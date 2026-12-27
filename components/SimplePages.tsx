@@ -39,7 +39,7 @@ import { tripEnd, tripLeaves, tripStart } from '../lib/pastTrips';
 import { usePastTrips } from '../lib/usePastTrips';
 import { BrandPlate } from './BrandPlate';
 import { shortHotel } from './CompareMapSheet';
-import { PressableBounce } from './Motion';
+import { FloatIn, PressableBounce } from './Motion';
 import { SearchSuggestions } from './SearchSuggestions';
 import { FlightsRound, FullButton, FullPageBar, SimpleAgain, WatchPill } from './SimplePageBar';
 import { Modal } from './SheetModal';
@@ -100,7 +100,7 @@ export function withSimple<P extends object>(page: SimplePageKey, Full: React.Co
 type Size = { w: number; /** room for the photos, so the page fills the screen */ room: number; wide: boolean };
 
 /** The question, the Watch button, whatever goes between, photos that fill the room, and the way to the full page. */
-export function SimplePage({ page, question, back, own, pushed, noWatch, noFull, beside, above, below, children }: { /** wide screens: what is below stands beside the button, on one line */ beside?: boolean; /** a page with no longer version of itself */ noFull?: boolean; page: SimplePageKey; question: string; back?: () => void; /** opened over the tabs: its Back is in the header, and no tab bar covers its foot */ pushed?: boolean; /** Watch is in the header, or this is Watch */ noWatch?: boolean; /** the page has no side room of its own (Trips) */ own?: boolean; above?: React.ReactNode; below?: React.ReactNode; children: (s: Size) => React.ReactNode }) {
+export function SimplePage({ page, question, back, own, pushed, noWatch, noFull, about, above, below, children }: { /** the place the page is about: its fact is about there too */ about?: { location?: string | null; country?: string | null }; /** a page with no longer version of itself */ noFull?: boolean; page: SimplePageKey; question: string; back?: () => void; /** opened over the tabs: its Back is in the header, and no tab bar covers its foot */ pushed?: boolean; /** Watch is in the header, or this is Watch */ noWatch?: boolean; /** the page has no side room of its own (Trips) */ own?: boolean; above?: React.ReactNode; below?: React.ReactNode; children: (s: Size) => React.ReactNode }) {
   const { colors, isDark } = useThemeColors();
   const insets = useSafeAreaInsets();
   const side = useTabSideInsetStyle();
@@ -117,6 +117,11 @@ export function SimplePage({ page, question, back, own, pushed, noWatch, noFull,
   const [aboveH, setAboveH] = useState(0);
   const [belowH, setBelowH] = useState(0);
   const [w, setW] = useState(0);
+  // one fact from Insights on every page (Oliver, 27 Dec 2026: "they should pop up all over the place"): beside the buttons
+  // on a wide screen, over them on a phone. Where the photos would shrink too far for it: at the very foot of a page without a tab bar, and
+  // not at all behind one
+  const fact = page !== 'insights' && page !== 'features' && page !== 'settings';
+  const [factH, setFactH] = useState(78 + GAP);
   const dragged = useRef(false);
   // measured against the page itself, so it is right while the page is still floating in
   const measure = () => {
@@ -139,7 +144,10 @@ export function SimplePage({ page, question, back, own, pushed, noWatch, noFull,
     return () => ids.forEach(clearTimeout);
   }, [width, height, focused]);
   const wide = w >= 600;
-  const room = height - top - aboveH - belowH - Math.max(insets.bottom, bar) - 22;
+  const free = height - top - aboveH - belowH - Math.max(insets.bottom, bar) - 22;
+  const factOver = fact && !wide && (page === 'explore' || free - factH >= 360);
+  const room = factOver ? free - factH : free;
+  const factBox = fact ? <InsightBox page={`${page}${question}`} hotel={about} style={wide ? { flex: 1 } : undefined} /> : null;
   return (
     <View
       ref={pageRef}
@@ -169,10 +177,17 @@ export function SimplePage({ page, question, back, own, pushed, noWatch, noFull,
           </View>
         </View>
         {w && aboveH && belowH && sized ? children({ w, room, wide }) : null}
-        <View style={{ gap: GAP, paddingTop: GAP, opacity: sized ? 1 : 0, ...(beside && w >= 600 ? { flexDirection: 'row', alignItems: 'center' } : null) }} onLayout={(e) => setBelowH(Math.round(e.nativeEvent.layout.height))}>
-          {below}
-          {noFull ? null : <FullButton page={page} />}
+        {factOver ? <View style={{ paddingTop: GAP, opacity: sized ? 1 : 0 }} onLayout={(e) => { const n = Math.round(e.nativeEvent.layout.height); if (n > GAP + 2) setFactH(n); }}>{factBox}</View> : null}
+        <View style={{ paddingTop: GAP, opacity: sized ? 1 : 0, ...(wide ? { flexDirection: 'row', alignItems: 'center', gap: GAP } : null) }} onLayout={(e) => setBelowH(Math.round(e.nativeEvent.layout.height))}>
+          {wide ? factBox : null}
+          {below || !noFull ? (
+            <FloatIn style={[{ gap: GAP }, wide ? (fact ? { minWidth: 260, maxWidth: '50%' } : { flex: 1 }) : null]}>
+              {below}
+              {noFull ? null : <FullButton page={page} />}
+            </FloatIn>
+          ) : null}
         </View>
+        {fact && pushed && !wide && !factOver ? <View style={{ paddingTop: GAP, opacity: sized ? 1 : 0 }}>{factBox}</View> : null}
       </ScrollView>
     </View>
   );
@@ -371,6 +386,7 @@ export function SimpleTrips() {
       page="trips"
       own
       question={t('Your next trip')}
+      about={stop}
       below={
         <View style={{ gap: 10 }}>
           {/* two trips have their own photo; the rest are one tap away (Oliver, 27 Dec 2026: "what happens if there's multiple trips?") */}
@@ -560,7 +576,7 @@ export function SimpleExplore() {
     <Choice key={k} title={names[k]} sub={sub} photo={HOME_HOTEL_PHOTOS[id]} tiny={HOME_TINY[id]} {...face} onPress={() => pick(k)} />
   );
   return (
-    <SimplePage key="kinds" page="explore" question={t('What kind of stay?')} above={search} beside below={<InsightBox style={{ flexGrow: 1, flexShrink: 1 }} />}>
+    <SimplePage key="kinds" page="explore" question={t('What kind of stay?')} above={search}>
       {({ room, wide, w }) => {
         const map = mapCard(t('Every hotel on one map'), () => router.push('/map' as never));
         // sideways screens (the open Duo, an iPad on its side): the map is a tall card down the side, the shape the world map

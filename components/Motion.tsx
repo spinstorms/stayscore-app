@@ -1,7 +1,9 @@
+import { useIsFocused, useNavigation, useNavigationContainerRef } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
-import { Platform, Pressable, type Insets, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { Easing, FadeInDown, ReduceMotion, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
+import { AppState, Platform, Pressable, type Insets, type PressableProps, type StyleProp, type ViewProps, type ViewStyle } from 'react-native';
+import Animated, { Easing, FadeInDown, ReduceMotion, useAnimatedStyle, useSharedValue, withDelay, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { useReduceMotion } from '../lib/reduceMotion';
+import { useSplashVisible } from '../lib/splashState';
 
 /**
  * The app's shared motion (Oliver 20 Dec: "nice animations and bounce everywhere, every page, iOS and Android").
@@ -93,7 +95,7 @@ export function Rise({ i = 0, style, children }: { i?: number; style?: StyleProp
  * tab (Oliver 20 Dec: "every page has a nice animation", Android looked still). Used as the navigators' screenLayout,
  * so new pages get it too.
  */
-export function ScreenEnter({ navigation, replayOnFocus = false, children }: { navigation?: { isFocused?: () => boolean; addListener: (e: 'focus', cb: () => void) => () => void }; replayOnFocus?: boolean; children: React.ReactNode }) {
+export function ScreenEnter({ navigation, replayOnFocus = false, children }: { navigation?: { isFocused?: () => boolean; addListener: (e: 'focus' | 'blur', cb: () => void) => () => void }; replayOnFocus?: boolean; children: React.ReactNode }) {
   const still = useReduceMotion();
   const y = useSharedValue(still ? 0 : ANDROID ? 48 : 34);
   const o = useSharedValue(still ? 1 : ANDROID ? 0 : 0.35);
@@ -101,9 +103,11 @@ export function ScreenEnter({ navigation, replayOnFocus = false, children }: { n
   // a tab made in the background has not been seen yet, so its first opening plays too (Oliver, 27 Dec 2026: "I'm not
   // really sure there's much animations": the entrance had played while the tab was hidden)
   const first = useRef(navigation?.isFocused?.() ?? true);
+  const root = useNavigationContainerRef();
   const stillRef = useRef(still);
   stillRef.current = still;
-  const play = () => {
+  // coming back is quicker than the first opening: polish, never a wait (Oliver, 27 Dec 2026)
+  const play = (again = false) => {
     if (stillRef.current) {
       y.value = 0;
       o.value = 1;
@@ -113,30 +117,41 @@ export function ScreenEnter({ navigation, replayOnFocus = false, children }: { n
     if (ANDROID) {
       // no whole-page scale on Android: scaling a page with a map and photos redraws all of it every frame (choppy);
       // a short eased glide and fade, started a frame late so it doesn't fight the page being built
-      y.value = 48;
+      y.value = again ? 28 : 48;
       o.value = 0;
       sc.value = 1;
-      y.value = withDelay(32, withTiming(0, { duration: 480, easing: Easing.bezier(0.16, 1, 0.3, 1) }));
-      o.value = withDelay(32, withTiming(1, { duration: 300, easing: Easing.out(Easing.quad) }));
+      y.value = withDelay(32, withTiming(0, { duration: again ? 300 : 480, easing: Easing.bezier(0.16, 1, 0.3, 1) }));
+      o.value = withDelay(32, withTiming(1, { duration: again ? 180 : 300, easing: Easing.out(Easing.quad) }));
       return;
     }
-    y.value = 34;
+    const spring = again ? { damping: 20, stiffness: 300, mass: 0.8 } : { damping: 15, stiffness: 140, mass: 0.9 };
+    y.value = again ? 20 : 34;
     o.value = 0.35;
-    sc.value = 0.97;
-    y.value = withSpring(0, { damping: 15, stiffness: 140, mass: 0.9 });
-    sc.value = withSpring(1, { damping: 15, stiffness: 140, mass: 0.9 });
-    o.value = withTiming(1, { duration: 280, easing: Easing.out(Easing.cubic) });
+    sc.value = again ? 0.985 : 0.97;
+    y.value = withSpring(0, spring);
+    sc.value = withSpring(1, spring);
+    o.value = withTiming(1, { duration: again ? 160 : 280, easing: Easing.out(Easing.cubic) });
   };
   useEffect(() => {
     play();
     if (!replayOnFocus || !navigation) return;
-    return navigation.addListener('focus', () => {
+    // coming back from a page on top, this one was in view already as that slid away: fading it in again made it blink
+    let under = false;
+    const offBlur = navigation.addListener('blur', () => {
+      under = pageOnTop(root as never);
+    });
+    const offFocus = navigation.addListener('focus', () => {
       if (first.current) {
         first.current = false;
         return;
       }
-      play();
+      if (!under) play(true);
+      under = false;
     });
+    return () => {
+      offBlur();
+      offFocus();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const anim = useAnimatedStyle(() => (ANDROID ? { flex: 1, opacity: o.value, transform: [{ translateY: y.value }] } : { flex: 1, opacity: o.value, transform: [{ translateY: y.value }, { scale: sc.value }] }));
@@ -153,35 +168,128 @@ const nextTurn = () => {
   return Math.min(turnNo, 6);
 };
 
+/** is another page lying over the tabs? (then the tab under it is seen again while you swipe back) */
+function pageOnTop(root: { getRootState?: () => unknown } | null): boolean {
+  type S = { index?: number; routes?: { name: string; state?: S }[] };
+  let st = root?.getRootState?.() as S | undefined;
+  for (let i = 0; i < 4 && st?.routes; i += 1) {
+    const r = st.routes[st.index ?? st.routes.length - 1];
+    if (r?.name === '(tabs)') return false;
+    if (r?.name !== '__root') return true;
+    st = r.state;
+  }
+  return false;
+}
+
 /**
  * A photo card's opening: the card floats up into place, one after another, while its photo settles from slightly closer.
  * It waits until the page is on the screen, so a tab made in the background still opens with it. `card` goes on the card,
  * `photo` on a layer round the picture.
+ *
+ * It plays every time you come back (Oliver, 27 Dec 2026: "you only get the animations once ... once I go out and go back
+ * in, it just pops up immediately"): the whole opening on a tab you return to; a soft ripple when the cards were in view
+ * already, coming back from a page on top or from another app, where starting from nothing would make them blink.
  */
 export function useCardOpening(seen: boolean, calm = false) {
   const still = useReduceMotion();
+  const root = useNavigationContainerRef();
+  const navigation = useNavigation();
   const p = useSharedValue(calm ? 1 : 0);
   const zoom = useSharedValue(calm ? 1 : 0);
-  const done = useRef(calm);
+  const dip = useSharedValue(0);
+  const opened = useRef(calm);
+  const ripple = () => {
+    const wait = 10 + nextTurn() * 32;
+    dip.set(withDelay(wait, withSequence(withTiming(1, { duration: 110, easing: SETTLE }), ANDROID ? withTiming(0, { duration: 260, easing: SETTLE }) : withSpring(0, { damping: 13, stiffness: 260, mass: 0.7 }))));
+  };
+  // quicker on a return than the first time, all in place within about half a second
+  const open = (again = false) => {
+    const wait = again ? 10 + nextTurn() * 32 : 30 + nextTurn() * 50;
+    p.set(withDelay(wait, ANDROID ? withTiming(1, { duration: again ? 280 : 440, easing: SETTLE }) : withSpring(1, again ? { damping: 19, stiffness: 280, mass: 0.8 } : { damping: 15, stiffness: 150, mass: 0.9 })));
+    zoom.set(withDelay(wait, withTiming(1, { duration: again ? 520 : 900, easing: SETTLE })));
+  };
   useEffect(() => {
-    if (!seen || done.current) return;
-    done.current = true;
+    if (!seen || opened.current) return;
+    opened.current = true;
     if (still) {
       p.set(withTiming(1, { duration: 150, reduceMotion: ReduceMotion.Never }));
       zoom.set(1);
-      return;
-    }
-    const wait = 40 + nextTurn() * 65;
-    p.set(withDelay(wait, ANDROID ? withTiming(1, { duration: 480, easing: SETTLE }) : withSpring(1, { damping: 15, stiffness: 130, mass: 0.9 })));
-    zoom.set(withDelay(wait, withTiming(1, { duration: 1100, easing: SETTLE })));
+    } else open();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seen]);
+  // the later visits go by the page's own signals: a hidden tab is frozen (app/_layout.tsx), so it is never drawn as unseen
+  useEffect(() => {
+    if (calm) return undefined;
+    if (still) {
+      // switched off while this tab was waiting to open again: its cards must not stay hidden
+      if (opened.current) {
+        p.set(1);
+        zoom.set(1);
+      }
+      return undefined;
+    }
+    let left: 'tab' | 'under' | null = null;
+    let away = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const subs = [
+      navigation.addListener('blur' as never, () => {
+        if (!opened.current) return;
+        left = pageOnTop(root as never) ? 'under' : 'tab';
+        if (left === 'under') return;
+        // ready for the next visit once this tab is out of sight
+        timer = setTimeout(() => {
+          p.set(0);
+          zoom.set(0);
+        }, 260);
+      }),
+      navigation.addListener('focus' as never, () => {
+        clearTimeout(timer);
+        const was = left;
+        left = null;
+        if (was === 'under') ripple();
+        else if (was === 'tab') {
+          p.set(0);
+          zoom.set(0);
+          open(true);
+        }
+      }),
+    ];
+    const app = AppState.addEventListener('change', (state) => {
+      if (state === 'background') away = true;
+      else if (state === 'active' && away) {
+        away = false;
+        if (opened.current && navigation.isFocused()) ripple();
+      }
+    });
+    return () => {
+      clearTimeout(timer);
+      subs.forEach((off) => off());
+      app.remove();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [calm, still, navigation]);
   const card = useAnimatedStyle(() => ({
     opacity: Math.min(1, p.get() * 1.6),
-    transform: [{ translateY: still ? 0 : (1 - p.get()) * 46 }],
+    transform: [{ translateY: still ? 0 : (1 - p.get()) * 46 + dip.get() * 9 }, { scale: 1 - dip.get() * 0.035 }],
   }));
-  const photo = useAnimatedStyle(() => ({ transform: [{ scale: still ? 1 : 1.12 - 0.12 * zoom.get() }] }));
-  return { card, photo };
+  const photo = useAnimatedStyle(() => ({ transform: [{ scale: still ? 1 : 1.12 - 0.12 * zoom.get() + dip.get() * 0.05 }] }));
+  return { card, photo, p };
+}
+
+/** any piece of a page that floats into place with the photo cards, each time the page is opened or come back to */
+export function FloatIn({ style, onLayout, children }: { style?: StyleProp<ViewStyle>; onLayout?: ViewProps['onLayout']; children: React.ReactNode }) {
+  const splashUp = useSplashVisible();
+  const { card } = useCardOpening(useIsFocused() && !splashUp);
+  return <Animated.View style={[style, card]} onLayout={onLayout}>{children}</Animated.View>;
+}
+
+/** a panel over a map, which slides in from its own edge as the map opens. It never fades: Apple's glass goes missing at
+ *  no opacity, and the map behind it is there already */
+export function SlideIn({ from, style, onLayout, pointerEvents, children }: { from: 'top' | 'bottom' | 'left'; style?: StyleProp<ViewStyle>; onLayout?: ViewProps['onLayout']; pointerEvents?: ViewProps['pointerEvents']; children: React.ReactNode }) {
+  const splashUp = useSplashVisible();
+  const { p } = useCardOpening(useIsFocused() && !splashUp);
+  const slide = useAnimatedStyle(() => ({ transform: from === 'left' ? [{ translateX: (p.get() - 1) * 420 }] : [{ translateY: (1 - p.get()) * (from === 'top' ? -190 : 330) }] }));
+  return <Animated.View style={[style, slide]} onLayout={onLayout} pointerEvents={pointerEvents}>{children}</Animated.View>;
 }
 
 /** the coloured part of a bar, which grows out to its length when it appears */

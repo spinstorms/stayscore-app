@@ -8,7 +8,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useIsFocused } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, NativeScrollEvent, NativeSyntheticEvent, PixelRatio, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { PressableBounce } from '../../../components/Motion';
+import { PressableBounce, SlideIn } from '../../../components/Motion';
 import { Text } from '../../../lib/TText';
 import { useSafeAreaInsets } from '../../../lib/safeArea';
 import { AroundHotelPanel, AroundHotelPill, mapPlacesFor, useAroundStay } from '../../../components/AroundHotelPanel';
@@ -360,9 +360,14 @@ export function WorldMapScreen() {
   const [searchRect, setSearchRect] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
   const searchPillRef = useRef<React.ComponentRef<typeof View> | null>(null);
   const suppressAreaUntilRef = useRef<number>(Date.now() + 1800);
+  const settledCam = useRef<MapCameraState | null>(null);
   const suppressAreaPrompt = useCallback(() => {
     suppressAreaUntilRef.current = Date.now() + 1400;
   }, []);
+  // the page floating into place is not somebody moving the map: "Search this area" popped up on every visit (27 Dec 2026)
+  useFocusEffect(useCallback(() => {
+    suppressAreaPrompt();
+  }, [suppressAreaPrompt]));
 
   const toggleAward = (id: AwardFilterId) => {
     lightImpact();
@@ -509,7 +514,13 @@ export function WorldMapScreen() {
       }
       setLastMapCamera(cam);
       setPendingAreaBounds(boundsOfCamera(cam));
-      if (Date.now() > suppressAreaUntilRef.current && cam.zoom >= 3.2) {
+      // the same picture told again (coming back to the tab, a late tile) is not a move
+      const was = settledCam.current;
+      const span = 360 / 2 ** cam.zoom;
+      const moved = !!was && (Math.abs(was.zoom - cam.zoom) > 0.08 || Math.abs((was.latitude ?? 0) - (cam.latitude ?? 0)) > span * 0.03 || Math.abs((was.longitude ?? 0) - (cam.longitude ?? 0)) > span * 0.03);
+      const quiet = Date.now() <= suppressAreaUntilRef.current;
+      if (!was || moved || quiet) settledCam.current = cam;
+      if (moved && !quiet && cam.zoom >= 3.2) {
         setShowSearchArea(true);
       }
     },
@@ -2038,7 +2049,7 @@ export function WorldMapScreen() {
       {/* Unfolded Foldable / iPad / Wide Desktop: Collapsible Floating Left Drawer */}
       {isSplitScreen ? (
         sheetVisible ? (
-          <View
+          <SlideIn from="left"
             style={[
               styles.sideSheetGlass,
               {
@@ -2132,7 +2143,7 @@ export function WorldMapScreen() {
               <Text style={styles.listHeaderHint}>Tap to fly</Text>
             </View>
             {renderStaysList()}
-          </View>
+          </SlideIn>
         ) : (
           <View
             style={[
@@ -2215,7 +2226,7 @@ export function WorldMapScreen() {
       ) : (
         /* Folded Phone / iPhone Portrait: Single Sleek Top Pill (zero right-edge clutter beside Duo rail) */
         <>
-          <View
+          <SlideIn from="top"
             style={[
               styles.mobileTopWrap,
               shortLandscape
@@ -2301,10 +2312,10 @@ export function WorldMapScreen() {
                 <View style={styles.mobileFiltersInner}>{renderFiltersBlock()}</View>
               ) : null}
             </GlassSurface>
-          </View>
+          </SlideIn>
 
           {aroundIsOpen ? null : sheetVisible ? (
-            <View
+            <SlideIn from="bottom"
               style={[
                 styles.bottomSheetGlass,
                 shortLandscape
@@ -2373,7 +2384,7 @@ export function WorldMapScreen() {
               ) : (
                 renderSyncedCarousel()
               )}
-            </View>
+            </SlideIn>
           ) : (
             <Pressable accessibilityRole="button"
               onLayout={(e) => {
