@@ -1,7 +1,7 @@
 import { FullPageBar } from './SimplePageBar';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons, RoutePlane } from '../lib/SystemIcon';
-import { Image as ExpoImage, useImage } from 'expo-image';
+import { Image as ExpoImage } from 'expo-image';
 import { router, Stack } from 'expo-router';
 import { DelayChips } from './trips/NextUpBlock';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -2556,7 +2556,6 @@ export default function FlightsScreen({ openAdd, openHotels, openCarrier, openDa
   );
   // narrow screens: both panels rest at one of two heights, low (the globe and the route show above) or up; drag the
   // handle or the card between them (Oliver 14 Dec: "drag the cards down so we can see the Earth")
-  const walletImg = useImage(require('../assets/rail/wallet-rail.png'));
   const sheetY = useRef(new Animated.Value(0)).current; // 0 up, peekRef.current low
   const peekRef = useRef(0);
   const sheetAt = useRef(0);

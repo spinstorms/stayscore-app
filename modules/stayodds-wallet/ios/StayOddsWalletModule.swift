@@ -7,6 +7,14 @@ public class StayOddsWalletModule: Module {
   public func definition() -> ModuleDefinition {
     Name("StayOddsWallet")
 
+    /// this build has Apple's own button (older ones get the drawn one from JS)
+    Constant("officialButton") { true }
+
+    View(WalletButtonView.self) {
+      Events("onFit")
+      Prop("tall") { (view: WalletButtonView, h: Double) in view.tall = CGFloat(h) }
+    }
+
     AsyncFunction("canAddPasses") { () -> Bool in
       MainActor.assumeIsolated { WalletPassPresenter.canAddPasses }
     }.runOnQueue(.main)

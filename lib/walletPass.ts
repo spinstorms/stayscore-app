@@ -31,6 +31,8 @@ import type { Hotel } from './types';
 import { widgetLogoKey } from './widgetSync';
 
 type NativeWallet = {
+  /** iPhone 1.7.11+: Apple's own "Add to Apple Wallet" button is in this build */
+  officialButton?: boolean;
   canAddPasses?: () => Promise<boolean>;
   addPass?: (base64: string) => Promise<string>;
   /** Android 1.5.8+ (N204): Google Wallet's own sheet for a server-signed pass */
@@ -58,6 +60,11 @@ function mod(): NativeWallet | null {
     cached = null;
   }
   return cached;
+}
+
+/** This build can show Apple's own Add to Apple Wallet button */
+export function officialWalletButton(): boolean {
+  return mod()?.officialButton === true;
 }
 
 /** This build can add passes: iPhone 1.3.5+ (the Wallet module) and every Android build (Google Wallet). */

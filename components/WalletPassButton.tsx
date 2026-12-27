@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { AccessibilityInfo, ActivityIndicator, Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, Image, Platform, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Image as ExpoImage } from 'expo-image';
+import { GOOGLE_WALLET_BUTTONS } from '../lib/googleWalletButtons';
 import { lightImpact } from '../lib/haptics';
-import { t } from '../lib/i18n';
+import { getLanguage, t } from '../lib/i18n';
 import { Text } from '../lib/TText';
 import { useLoyaltyStatuses } from '../lib/loyalty';
-import { addFlightToWallet, addPassportToWallet, addStayToWallet, canAddWalletPasses, flightCanBePass, googleWallet, passportCardReady, stayHasDates, stayLoyalty, walletPassesSupported, type WalletPassport, type WalletResult, type WalletStay } from '../lib/walletPass';
+import { addFlightToWallet, addPassportToWallet, addStayToWallet, canAddWalletPasses, flightCanBePass, googleWallet, officialWalletButton, passportCardReady, stayHasDates, stayLoyalty, walletPassesSupported, type WalletPassport, type WalletResult, type WalletStay } from '../lib/walletPass';
 import { baseHotelId, type TransportLeg } from '../lib/tripExport';
 import { HotelStatusSheet } from './HotelStatusSheet';
 
@@ -131,35 +133,38 @@ export function WalletPassButton({
   );
 }
 
-/** The Wallet glyph: a dark wallet with four coloured cards tucked in the top. */
+/** iPhones on 1.7.10 or older, until they update: they can't show Apple's own button (see AppleButton). */
 function WalletGlyph({ size }: { size: number }) {
-  const w = size;
-  const h = size * 0.78;
-  const r = size * 0.16;
-  const card = h * 0.2;
-  const colours = ['#3AA3E3', '#58C25B', '#F6B42C', '#F0563B'];
+  return <Image source={require('../assets/images/apple-wallet.png')} style={{ width: size, height: size * (202 / 268) }} resizeMode="contain" accessible={false} />;
+}
+
+type AppleButtonProps = { tall: number; onFit: (e: { nativeEvent: { width: number; height: number } }) => void; style?: StyleProp<ViewStyle>; pointerEvents?: 'none' };
+let appleView: React.ComponentType<AppleButtonProps> | null | undefined;
+/** Apple's own button (PKAddPassButton, 1.7.11+), drawn by iOS in the phone's language */
+function appleButtonView() {
+  if (appleView !== undefined) return appleView;
+  appleView = null;
+  if (Platform.OS === 'ios' && officialWalletButton()) {
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      appleView = (require('expo-modules-core') as typeof import('expo-modules-core')).requireNativeViewManager<AppleButtonProps>('StayOddsWallet');
+    } catch {
+      appleView = null;
+    }
+  }
+  return appleView;
+}
+
+function AppleButton({ View: Native, tall, busy }: { View: React.ComponentType<AppleButtonProps>; tall: number; busy: boolean }) {
+  const [size, setSize] = useState({ width: tall * 3.2, height: tall });
   return (
-    <View style={{ width: w, height: h, borderRadius: r, backgroundColor: '#D9D9DE', overflow: 'hidden', padding: size * 0.07 }}>
-      <View style={{ flex: 1, borderRadius: r * 0.7, overflow: 'hidden', backgroundColor: '#1C1C1E' }}>
-        {colours.map((c, i) => (
-          <View key={c} style={{ position: 'absolute', left: 0, right: 0, top: i * card * 0.62, height: card, borderRadius: card * 0.3, backgroundColor: c }} />
-        ))}
-        <View
-          style={{
-            position: 'absolute',
-            left: 0,
-            right: 0,
-            bottom: 0,
-            height: h * 0.46,
-            backgroundColor: '#D9D9DE',
-            borderTopLeftRadius: r * 0.5,
-            borderTopRightRadius: r * 0.5,
-          }}
-        />
-      </View>
+    <View style={size}>
+      <Native tall={tall} pointerEvents="none" style={[size, busy ? { opacity: 0.45 } : null]} onFit={(e) => setSize({ width: e.nativeEvent.width, height: e.nativeEvent.height })} />
+      {busy ? <ActivityIndicator size="small" color="#fff" style={StyleSheet.absoluteFill} /> : null}
     </View>
   );
 }
+
 
 /**
  * The same "Add to Apple Wallet" badge for any pass (airline status card, flight details). Draws nothing where
@@ -169,34 +174,22 @@ const WALLET_LABEL = () => (googleWallet ? t('Add to Google Wallet') : t('Add to
 // iPhone only: Android's Google Wallet says itself when the pass is saved
 const WALLET_ADDED = () => (googleWallet ? t('Added to Google Wallet') : t('Added to Apple Wallet'));
 
-/** Google Wallet's mark: four overlapping cards in Google's blue, red, yellow and green */
-function GoogleWalletGlyph({ size }: { size: number }) {
-  const bar = (top: number, color: string) => (
-    <View style={{ position: 'absolute', left: 0, right: 0, top: top * size, height: size * 0.36, borderRadius: size * 0.1, backgroundColor: color }} />
-  );
-  return (
-    <View style={{ width: size, height: size * 0.92 }} accessible={false}>
-      {bar(0, '#4285F4')}
-      {bar(0.18, '#EA4335')}
-      {bar(0.36, '#FBBC04')}
-      {bar(0.56, '#34A853')}
-    </View>
-  );
-}
-
-/** the button face: Apple's black "Add to Apple Wallet" on iPhone, Google's dark pill "Add to Google Wallet" on Android */
+/** the button face: the official ones, Apple's own button on iPhone, Google's own "Add to Google Wallet" on Android */
 function WalletBadge({ height, busy }: { height: number; busy: boolean }) {
   const s = height / 40;
   if (googleWallet) {
+    const g = GOOGLE_WALLET_BUTTONS[getLanguage()] ?? GOOGLE_WALLET_BUTTONS.en;
+    const tall = Math.max(48, height); // Google: never smaller than 48 dp
+    const size = { width: (tall * g.w) / g.h, height: tall };
     return (
-      <View style={{ height, paddingHorizontal: 16 * s, borderRadius: height / 2, backgroundColor: '#1F1F1F', borderWidth: 1, borderColor: '#747775', flexDirection: 'row', alignItems: 'center', gap: 10 * s }}>
-        {busy ? <ActivityIndicator size="small" color="#fff" /> : <GoogleWalletGlyph size={20 * s} />}
-        <Text style={{ color: '#fff', fontSize: 15 * s, fontWeight: '500', letterSpacing: 0.1 }} maxFontSizeMultiplier={1.2} numberOfLines={1}>
-          {t('Add to Google Wallet')}
-        </Text>
+      <View style={size}>
+        <ExpoImage source={{ uri: g.uri }} style={[size, busy ? { opacity: 0.45 } : null]} contentFit="contain" accessible={false} />
+        {busy ? <ActivityIndicator size="small" color="#fff" style={StyleSheet.absoluteFill} /> : null}
       </View>
     );
   }
+  const Apple = appleButtonView();
+  if (Apple) return <AppleButton View={Apple} tall={height} busy={busy} />;
   return (
     <View
       style={{

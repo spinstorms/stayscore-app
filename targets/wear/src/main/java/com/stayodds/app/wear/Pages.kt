@@ -380,9 +380,10 @@ fun FlightBoardCard(b: Board, now: Long, home: String? = null, homeLeg: Leg? = n
                 // should be used with the times, not just white")
                 val tint = Color(flightTint(b.delayMinutes, b.cancelled))
                 val late = (b.departWas != null && b.departWas != b.departTime) || (b.arriveWas != null && b.arriveWas != b.arriveTime)
-                TimeCell(b.departTime, b.departWas, b.fromCity, Alignment.Start, Modifier.weight(1f), tint, late)
-                TimeCell(b.arriveTime, b.arriveWas, b.toCity, Alignment.End, Modifier.weight(1f), tint, late)
+                TimeCell(b.departTime, b.departWas, null, Alignment.Start, Modifier.weight(1f), tint, late)
+                TimeCell(b.arriveTime, b.arriveWas, null, Alignment.End, Modifier.weight(1f), tint, late)
             }
+            CityRow(b.fromCity, b.toCity)
             // one line: home's clock now on the left, the landing on home's clock on the right (Oliver 19 and 20 Dec: home time
             // at all times; one row so the round screen doesn't cut it)
             val nowTz = homeLeg?.homeZoneIfAway
@@ -418,16 +419,9 @@ fun FlightBoardCard(b: Board, now: Long, home: String? = null, homeLeg: Leg? = n
             val heard = b.heard?.takeIf { stage == Stage.AIR && b.isFlight && now - it.at < 3 * 3_600_000L }
             if (heard != null) {
                 Gap(4.dp)
-                // with a plane beside it, so "Türkiye" is never read as where it lands
-                heard.place(now)?.let {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                        Icon(modeIcon(b.mode), Color(flightTint(b.delayMinutes, b.cancelled)), 13.dp)
-                        Spacer(Modifier.width(5.dp))
-                        Text(it, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center, modifier = Modifier.weight(1f, fill = false))
-                    }
-                }
+                heard.place(now)?.let { PlaneOver(it, modeIcon(b.mode), Color(flightTint(b.delayMinutes, b.cancelled))) }
                 val up = listOfNotNull(heard.height(now), heard.speed)
-                if (up.isNotEmpty()) Text(up.joinToString("  "), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                if (up.isNotEmpty()) Text(up.joinToString("  ") { it.replace(' ', '\u00A0') }, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             }
             val facts = when (stage) {
                 Stage.AIR -> if (heard != null) listOfNotNull(b.arriveTerminal?.let { t(R.string.terminal_caps) to it }, b.seat?.let { t(R.string.seat_caps) to it }) else listOfNotNull(b.terminal?.let { t(R.string.terminal_caps) to it }, (t(R.string.gate_caps) to (b.gate ?: t(R.string.tbc))), b.seat?.let { t(R.string.seat_caps) to it })
@@ -469,6 +463,62 @@ private fun TimeCell(time: String?, was: String?, city: String?, align: Alignmen
         if (wasLine) Text(if (was != null && was != time) was else " ", color = Sub, fontSize = 12.sp, textDecoration = TextDecoration.LineThrough, softWrap = false, maxLines = 1)
         Text(time ?: "", color = tint, fontSize = 14.sp, fontWeight = FontWeight.Black, softWrap = false, maxLines = 1)
         city?.let { Text(it, color = Sub, fontSize = 12.sp, textAlign = if (align == Alignment.End) TextAlign.End else TextAlign.Start) }
+    }
+}
+
+/** Where the plane is, with a small plane beside it (so "Türkiye" is never read as where it lands). A long name takes the
+ *  whole width with the plane above it, and no word breaks in the middle ("Kongo-Kinsh" over "asa", 27 Dec). */
+@Composable
+private fun PlaneOver(place: String, icon: Int, tint: Color) {
+    val m = androidx.compose.ui.text.rememberTextMeasurer()
+    val base = androidx.wear.compose.material3.LocalTextStyle.current
+    val beside = with(LocalDensity.current) { 18.dp.toPx() }
+    // a name with a hyphen may turn there
+    val text = place.replace("-", "-\u200B")
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        val wide = constraints.maxWidth
+        fun longest(sp: Int) = text.split(' ', '\u200B').maxOf {
+            m.measure(it, base.merge(TextStyle(fontSize = sp.sp, fontWeight = FontWeight.Black, letterSpacing = 0.sp)), softWrap = false).size.width
+        } + 2
+        val inline = longest(14) + beside <= wide
+        val sp = if (inline) 14 else (14 downTo 12).firstOrNull { longest(it) <= wide } ?: 12
+        val words: @Composable (Modifier) -> Unit = {
+            Text(text, color = Color.White, fontSize = sp.sp, fontWeight = FontWeight.Black, letterSpacing = 0.sp, textAlign = TextAlign.Center, modifier = it)
+        }
+        if (inline) Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, tint, 13.dp)
+            Spacer(Modifier.width(5.dp))
+            words(Modifier.weight(1f, fill = false))
+        } else Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Icon(icon, tint, 13.dp)
+            words(Modifier)
+        }
+    }
+}
+
+/** The two cities under their airports. Each side gets the room its longest word needs, so no name breaks in the middle
+ *  ("Singapor" over "e" at the largest text, 27 Dec); two very long names go on lines of their own. */
+@Composable
+private fun CityRow(from: String?, to: String?) {
+    if (from == null && to == null) return
+    val m = androidx.compose.ui.text.rememberTextMeasurer()
+    val gap = with(LocalDensity.current) { 8.dp.toPx() }
+    // the page's own style: another font measures narrower than what is drawn
+    val st = androidx.wear.compose.material3.LocalTextStyle.current.merge(TextStyle(fontSize = 12.sp, letterSpacing = 0.sp))
+    val word = { c: String? -> (c ?: "").split(' ').maxOf { m.measure(it, st, softWrap = false).size.width }.toFloat() + 2f }
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val room = constraints.maxWidth - gap
+        val a = word(from); val z = word(to)
+        if (a + z <= room) {
+            val left = (room / 2f).coerceIn(a, room - z)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(from ?: "", color = Sub, fontSize = 12.sp, letterSpacing = 0.sp, modifier = Modifier.weight(left))
+                Text(to ?: "", color = Sub, fontSize = 12.sp, letterSpacing = 0.sp, textAlign = TextAlign.End, modifier = Modifier.weight(room - left))
+            }
+        } else Column(Modifier.fillMaxWidth()) {
+            from?.let { Text(it, color = Sub, fontSize = 12.sp, letterSpacing = 0.sp, modifier = Modifier.fillMaxWidth()) }
+            to?.let { Text(it, color = Sub, fontSize = 12.sp, letterSpacing = 0.sp, textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth()) }
+        }
     }
 }
 
