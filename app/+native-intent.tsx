@@ -26,6 +26,10 @@ export function redirectSystemPath({ path }: { path: string; initial: boolean })
     // a flight someone shared (stayodds.com/flight/?f=..): offer to follow it in Family
     const fp = path.match(/^(?:https?:\/\/(?:www\.)?stayodds\.com|stayodds:\/)?\/?flight\/?\?([^#]*)/i);
     if (fp) return `/flights?${fp[1]}`;
+    // Watch, Deals and Holidays are tabs on wide screens only: on a phone these links (the Latest film widget uses
+    // stayodds://watch) landed on Home. The same pages opened on top work on every screen (27 Dec 2026).
+    const wide = path.match(/^(?:stayodds:\/\/|\/)?(watch|deals|holidays)\/?(\?.*)?$/i);
+    if (wide) return { watch: '/videos', deals: '/offers', holidays: '/holiday-dates' }[wide[1].toLowerCase()] + (wide[2] ?? '');
     // stayodds.com hotel pages (universal links, and the App Clip handing over to the full app): /stayodds/<slug>/
     const hp = path.match(/^(?:https?:\/\/(?:www\.)?stayodds\.com)?\/?stayodds\/([^/?#]+)/i);
     if (hp) return `/hotel/${hp[1]}`;

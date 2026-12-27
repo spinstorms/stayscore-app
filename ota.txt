@@ -923,3 +923,4 @@ Hotel pages: the look at the entrance (Look Around, Street View) is now the firs
 2026-12-27T02:00:00Z The flight board shows "Remaining distance" whole on narrower phones (Oliver)
 2026-12-27T02:13:53Z The same number of days on the trip and the flight, sharp photos on every simple page, and Trips fits shorter iPhones (Oliver)
 2026-12-27T02:18:49Z Long hotel names stay big and readable on the simple Compare page (Oliver)
+2026-12-27T02:22:48Z Tapping the Latest film widget opens the films, not Home (Oliver)
