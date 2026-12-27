@@ -15,7 +15,7 @@ export type HomeView = 'simple' | 'visit' | 'full';
  * one ... We could make that in the settings, of course. So you could turn it on and off by page"). The button on a page
  * changes that page only; Settings has them all, with one switch over them.
  */
-export const SIMPLE_PAGES = ['home', 'trips', 'explore', 'map', 'compare', 'insights', 'flights', 'watch', 'deals', 'holidays', 'brands', 'roadtrip', 'features', 'settings'] as const;
+export const SIMPLE_PAGES = ['home', 'trips', 'explore', 'compare', 'insights', 'flights', 'watch', 'deals', 'holidays', 'brands', 'roadtrip', 'features', 'settings'] as const;
 /** the pages that got a simple version first: somebody who has made every one of them full wants the later ones full too */
 const FIRST_PAGES = ['trips', 'explore', 'compare', 'insights'] as const;
 export type SimplePageKey = (typeof SIMPLE_PAGES)[number];

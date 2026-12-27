@@ -928,3 +928,4 @@ Hotel pages: the look at the entrance (Look Around, Street View) is now the firs
 2026-12-27T03:19:48Z Changing a flight: the boxes stay above the keyboard (Oliver)
 2026-12-27T03:24:37Z Live plane data in one tight panel, less scrolling (Oliver)
 2026-12-27T03:26:00Z Live plane data: figures read the right way round in Arabic and Farsi (Oliver)
+2026-12-27T03:30:17Z The Map is always the full map, with no Watch button on it (Oliver)

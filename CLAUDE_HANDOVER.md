@@ -252,7 +252,7 @@ SIMPLE HOME (26 Dec 2026, Oliver's brother and a friend found the app too compli
 # START HERE — handover to Claude Code (3 Dec 2026, 18:40 UK)
 
 - 27 Dec 2026, 03:30: iPhone 1.7.10 (100) is with Apple, waiting for review (ignore 1.7.9 on TestFlight). Google: 1.7.10 on internal testing, 1.6.9 still in review.
-  Over the air on 1.7.10: a simple version of every page but the hotel page (`components/SimplePagesMore.tsx`), Back on the open Duo's Flights,
+  Over the air on 1.7.10: a simple version of every page but the hotel page and the Map (Oliver took the simple Map out, and the Watch button off the Map) (`components/SimplePagesMore.tsx`), Back on the open Duo's Flights,
   edit a flight (`EditFlightSheet`), passport edge to edge, and live plane data from adsb.lol (`components/flights/PlaneFacts.tsx`, `lib/planeOver.ts`,
   server `_shared/air.ts`). The website's /flight/ page shows the same (`assets/flight/over.js` is written by `scripts/make-web-flight.mjs`).
   The flown line is solid where a receiver heard the plane, paler over gaps of 400 km or more, white for the likely way ahead.

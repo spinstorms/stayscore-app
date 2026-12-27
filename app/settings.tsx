@@ -52,7 +52,7 @@ export default function SettingsScreen() {
   // Settings itself is not one of the pages its own switch changes
   const PAGES = SIMPLE_PAGES.filter((k) => k !== 'settings');
   const simpleOn = PAGES.filter((k) => views?.[k] !== 'full');
-  const pageNames: Record<SimplePageKey, string> = { home: t('Home'), trips: t('Trips'), explore: t('Explore'), map: t('Map'), flights: t('Flights'), watch: t('Watch'), deals: t('Deals'), holidays: t('Holiday dates'), brands: t('Brands and awards'), roadtrip: t('Road trip'), features: t('What StayOdds can do'), compare: t('Compare'), insights: t('Insights'), settings: t('Settings') };
+  const pageNames: Record<SimplePageKey, string> = { home: t('Home'), trips: t('Trips'), explore: t('Explore'), flights: t('Flights'), watch: t('Watch'), deals: t('Deals'), holidays: t('Holiday dates'), brands: t('Brands and awards'), roadtrip: t('Road trip'), features: t('What StayOdds can do'), compare: t('Compare'), insights: t('Insights'), settings: t('Settings') };
   const simpleSwitch = (name: string, on: boolean, pages: readonly SimplePageKey[]) => (
     <Switch
       value={on}

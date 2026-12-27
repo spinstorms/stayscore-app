@@ -1,11 +1,11 @@
 /**
- * The simple Map, Flights, Watch, Deals, Holiday dates, Brands and awards, and Road trip (Oliver, 27 Dec 2026: "simpler
+ * The simple Flights, Watch, Deals, Holiday dates, Brands and awards, and Road trip (Oliver, 27 Dec 2026: "simpler
  * page designs for all the other pages as well ... literally every single other page"), from drawings sent first. The
- * hotel page stays full: "they are meant to have all that information". Parts and rules: components/SimplePages.tsx.
+ * hotel page stays full ("they are meant to have all that information"), and so does the map. Parts and rules: components/SimplePages.tsx.
  */
 import { router, Stack, useFocusEffect, useSegments } from 'expo-router';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import React, { useCallback, useMemo, useState } from 'react';
+import { Platform, StyleSheet, View } from 'react-native';
 import { airportCountry } from '../lib/airports';
 import { openExternalUrl } from '../lib/api';
 import { AWARD_LISTS, awardList, type AwardListId } from '../lib/awards';
@@ -14,11 +14,9 @@ import { calendarDaysUntil } from '../lib/countdown';
 import { countryPhotoOnline } from '../lib/countryPhotos';
 import { exactDatesKey, holidayDates, type QuickDateKey } from '../lib/dates';
 import { lightImpact } from '../lib/haptics';
-import { homeAreaNow, loadHomeArea, type HomeArea } from '../lib/homeArea';
 import { HOME_HOTEL_PHOTOS, HOME_TINY } from '../lib/homePhotos';
 import { t } from '../lib/i18n';
-import { useAndroidBarSpace, useRailInsets, useSideInsetStyle } from '../lib/layout';
-import { routes } from '../lib/nav';
+import { useSideInsetStyle } from '../lib/layout';
 import { isoForCountry } from '../lib/regionFlags';
 import { REGIONAL_PHOTO_ASSETS } from '../lib/regionalPhotoAssets';
 import { ROAD_PHOTOS } from '../lib/roadPhotos';
@@ -30,18 +28,13 @@ import { Ionicons } from '../lib/SystemIcon';
 import { useThemeColors } from '../lib/theme';
 import { Text } from '../lib/TText';
 import type { Hotel, VideoItem } from '../lib/types';
-import { onMapInsetChange, setMapBottomInset } from '../lib/widgetSync';
 import { hotelsInVideo } from '../lib/videoMatch';
 import { BrandPlate } from './BrandPlate';
 import { DateRangePicker } from './DateRangePicker';
-import { mapKitSafeArea } from './map/MapKitSafeProbe';
-import { NativeHotelMap } from './map/NativeHotelMap';
-import type { MapCameraState, NativeHotelMapHandle } from './map/types';
 import { PressableBounce } from './Motion';
 import { Image } from './SafeImage';
-import { FullButton, WatchPill } from './SimplePageBar';
 import { GLOBE, NextFlightChoice, useLooseFlight } from './SimpleHome';
-import { BigButton, Choice, findHotels, GAP, guest, odds, openHotel, Search, sharpFace, SimplePage } from './SimplePages';
+import { BigButton, Choice, GAP, sharpFace, SimplePage } from './SimplePages';
 import { noWatchHeader, watchHeader } from './WatchHeader';
 import { FlightIslandCard, useNextFlight } from './WideHome';
 import { YouTubeFrame } from './video/YouTubeFrame';
@@ -111,174 +104,6 @@ function Four({ kids, w, room, min = 380 }: { kids: React.ReactNode[]; w: number
       {[0, 2].map((i) => <View key={i} style={{ flex: 1, flexDirection: 'row', gap: GAP }}>{kids.slice(i, i + 2)}</View>)}
     </View>
   );
-}
-
-// ------------------------------------------------------------------ Map
-
-const lngGap = (a: number, b: number) => Math.abs(((a - b + 540) % 360) - 180);
-export function SimpleMap() {
-  const { colors, isDark } = useThemeColors();
-  const { hotels } = useStayOdds();
-  const insets = useSafeAreaInsets();
-  const rail = useRailInsets();
-  const bar = useAndroidBarSpace();
-  const { width, height } = useWindowDimensions();
-  const map = useRef<NativeHotelMapHandle | null>(null);
-  const [home, setHome] = useState<HomeArea | null | undefined>(() => homeAreaNow());
-  useEffect(() => {
-    if (home !== undefined || !hotels.length) return undefined;
-    let on = true;
-    void loadHomeArea(hotels).then((a) => on && setHome(a));
-    const id = setTimeout(() => on && setHome((c) => (c === undefined ? null : c)), 600);
-    return () => {
-      on = false;
-      clearTimeout(id);
-    };
-  }, [home, hotels]);
-  const placed = useMemo(
-    () => hotels.filter((h) => Number.isFinite(h.lat) && Number.isFinite(h.lng) && (Math.abs(h.lat) > 0.01 || Math.abs(h.lng) > 0.01)).sort((a, b) => odds(b) - odds(a) || guest(b) - guest(a)),
-    [hotels]
-  );
-  const top = Math.max(insets.top, 20) + 4;
-  const bottom = IOS ? insets.bottom + (insets.left > 40 || insets.right > 40 ? 12 : 62) : bar > 0 ? bar + 2 : Math.max(insets.bottom, 12) + 8;
-  const [topH, setTopH] = useState(110);
-  const [cardH, setCardH] = useState(166);
-  const wide = width - rail.left - rail.right >= 600;
-  // on a wide screen the search and the card stand down the left side, and the rest is map from top to bottom
-  const cover = wide ? { top: top + 6, bottom: bottom + 6, left: rail.left + 16 + 440, right: rail.right + 12 } : { top: top + topH, bottom: bottom + cardH, left: rail.left + 12, right: rail.right + 12 };
-  // the native map keeps its middle, and Apple's Legal mark, above our card: every Apple map shares this one number, so
-  // it is said again each time the page is in front
-  const clear = Math.max(0, Math.round(bottom + cardH - (mapKitSafeArea()?.bottom ?? insets.bottom)));
-  useFocusEffect(
-    useCallback(() => {
-      setMapBottomInset(clear);
-      return onMapInsetChange((v) => {
-        if (v !== clear) setTimeout(() => setMapBottomInset(clear), 0);
-      });
-    }, [clear])
-  );
-  const [cam, setCam] = useState<MapCameraState | null>(null);
-  const [q, setQ] = useState('');
-  const [picked, setPicked] = useState<string | null>(null);
-  const found = useMemo(() => (q ? findHotels(placed, q).slice(0, 40) : null), [placed, q]);
-  const at = cam ?? (home ? { latitude: home.latitude, longitude: home.longitude, zoom: home.zoom } : { latitude: 25, longitude: 20, zoom: 1.6 });
-  // The best of this part of the map, by where each one really is on the screen: the map knows that (Apple's own report
-  // of what it shows is out by half a screen when panels cover it). Kept apart, so every name can be read and tapped.
-  const [shown, setShown] = useState<Hotel[]>([]);
-  const [middle, setMiddle] = useState<Hotel | undefined>();
-  // the side column covers the left of a wide map: the first place is slid over to the part you can see
-  const slid = useRef(false);
-  const camKey = `${at.latitude},${at.longitude},${at.zoom}`;
-  useEffect(() => {
-    let tries = 0;
-    let id: ReturnType<typeof setTimeout>;
-    const pick = () => {
-      const project = map.current?.project;
-      if (!project?.(at.latitude, at.longitude)) {
-        if (tries++ < 12) id = setTimeout(pick, 250);
-        return;
-      }
-      if (wide && !slid.current && home) {
-        slid.current = true;
-        map.current?.flyToCoordinates?.(home.latitude, home.longitude, at.zoom);
-        id = setTimeout(pick, 1000);
-        return;
-      }
-      const out: { h: Hotel; x: number; y: number }[] = [];
-      for (const h of found ?? placed) {
-        const p = project(h.lat, h.lng);
-        // its name stands above it, so it needs room over it and to both sides
-        if (!p || p.x < (wide ? cover.left : rail.left) + 100 || p.x > width - rail.right - 100 || p.y < cover.top + 72 || p.y > height - cover.bottom - 14) continue;
-        if (out.some((o) => Math.abs(o.y - p.y) < 66 && Math.abs(o.x - p.x) < 215)) continue;
-        out.push({ h, ...p });
-        if (out.length >= (found ? 24 : 12)) break;
-      }
-      setShown(out.map((o) => o.h));
-      // nothing tapped yet: the one nearest the middle of what you can see
-      const mx = (cover.left + width - cover.right) / 2;
-      const my = (cover.top + height - cover.bottom) / 2;
-      setMiddle([...out].sort((a, b) => Math.hypot(a.x - mx, a.y - my) - Math.hypot(b.x - mx, b.y - my))[0]?.h);
-    };
-    id = setTimeout(pick, 120);
-    return () => clearTimeout(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [placed, found, camKey, width, height, rail.left, rail.right, cover.top, cover.bottom]);
-  const sel = shown.find((h) => h.id === picked) ?? (picked ? placed.find((h) => h.id === picked) : undefined) ?? middle ?? found?.[0];
-  const pins = useMemo(() => (sel && !shown.includes(sel) ? [...shown, sel] : shown), [shown, sel]);
-  const score = useMemo(() => new Map(pins.map((h) => [h.id, computeStayOdds(h).greatStayOdds ?? null])), [pins]);
-  // only once the map has come to rest, so the pins do not jump about under a finger
-  const rest = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => { if (rest.current) clearTimeout(rest.current); }, []);
-  const moved = (c: MapCameraState) => {
-    if (rest.current) clearTimeout(rest.current);
-    rest.current = setTimeout(() => setCam(c), 350);
-  };
-  const ask = (x: string) => {
-    setQ(x);
-    setPicked(null);
-    const list = x ? findHotels(placed, x).slice(0, 40) : [];
-    if (!list.length) return;
-    // most of them: one far away hotel must not zoom the map out to the world
-    const mid = (v: number[]) => [...v].sort((a, b) => a - b)[Math.floor(v.length / 2)];
-    const c = { lat: mid(list.map((h) => h.lat)), lng: mid(list.map((h) => h.lng)) };
-    const near = [...list].sort((a, b) => Math.hypot(a.lat - c.lat, lngGap(a.lng, c.lng)) - Math.hypot(b.lat - c.lat, lngGap(b.lng, c.lng))).slice(0, Math.max(1, Math.ceil(list.length * 0.85)));
-    const la = near.map((h) => h.lat);
-    const ln = near.map((h) => h.lng);
-    setPicked(list[0].id);
-    map.current?.flyToBounds({ minLat: Math.min(...la) - 0.02, maxLat: Math.max(...la) + 0.02, minLng: Math.min(...ln) - 0.02, maxLng: Math.max(...ln) + 0.02 });
-  };
-  const o = sel ? computeStayOdds(sel).greatStayOdds : null;
-  const none = Boolean(q) && !found?.length;
-  return (
-    <View style={{ flex: 1, backgroundColor: colors.sand }}>
-      {home === undefined ? null : (
-        <View style={StyleSheet.absoluteFill}>
-          <NativeHotelMap
-            ref={map}
-            hotels={pins}
-            selectedId={sel?.id ?? null}
-            onSelect={setPicked}
-            colorFor={(h) => (h.id === sel?.id ? '#EA580C' : '#2B2521')}
-            pinKind={(h) => (h.id === sel?.id ? 'ours' : 'global')}
-            scoreFor={(h) => score.get(h.id) ?? null}
-            bounds={{ minLat: -40, maxLat: 62, minLng: -120, maxLng: 150 }}
-            initialCamera={home}
-            onCameraMove={moved}
-            mapStyle="standard"
-            coverInsets={cover}
-          />
-        </View>
-      )}
-      <View pointerEvents="box-none" onLayout={(e) => setTopH(Math.round(e.nativeEvent.layout.height))} style={{ position: 'absolute', top, left: rail.left + 16, right: rail.right + 16, maxWidth: wide ? 440 : undefined, gap: 10 }}>
-        <View pointerEvents="box-none" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48, paddingRight: IOS && !wide ? 56 : 0 }}>
-          <View style={[st.chip, { backgroundColor: colors.sand }]}>
-            <Text style={{ fontSize: 25, lineHeight: 31, fontWeight: '900', letterSpacing: -0.5, color: colors.inkPrimary }} maxFontSizeMultiplier={1.3} accessibilityRole="header">{t('Where to?')}</Text>
-          </View>
-          {IOS ? null : <WatchPill />}
-        </View>
-        <Search key={q} start={q} placeholder={t('A place or a hotel')} onGo={ask} />
-        {none ? <View style={[st.chip, { backgroundColor: colors.sand, alignSelf: 'flex-start' }]}><Text style={{ fontSize: 16, fontWeight: '700', color: colors.inkPrimary }} maxFontSizeMultiplier={1.3}>{t('No hotels match that. Try just the place, like Bali.')}</Text></View> : null}
-      </View>
-      <View pointerEvents="box-none" onLayout={(e) => setCardH(Math.round(e.nativeEvent.layout.height))} style={{ position: 'absolute', bottom, left: rail.left + 16, right: rail.right + 16, maxWidth: wide ? 440 : undefined, gap: 10 }}>
-        {sel ? (
-          <PressableBounce scaleTo={0.98} onPress={() => { lightImpact(); openHotel(sel.id); }} accessibilityRole="button" accessibilityLabel={[sel.name, sel.location, o != null ? `${Math.round(o)}%` : ''].filter(Boolean).join('. ')} style={[st.hotel, { backgroundColor: isDark ? '#1F1B18' : '#FFFFFF' }]}>
-            <HotelThumb h={sel} />
-            <View style={{ flex: 1, gap: 3 }}>
-              <Text style={{ fontSize: 19, lineHeight: 23, fontWeight: '900', color: colors.inkPrimary }} maxFontSizeMultiplier={1.3} numberOfLines={2}>{sel.name}</Text>
-              <Text style={{ fontSize: 15, fontWeight: '600', color: colors.inkSecondary }} maxFontSizeMultiplier={1.3} numberOfLines={1}>{sel.location || sel.country}</Text>
-            </View>
-            {o != null ? <Text style={{ fontSize: 28, fontWeight: '900', color: isDark ? '#FF8B5E' : '#D9480F' }} maxFontSizeMultiplier={1.2}>{`${Math.round(o)}%`}</Text> : null}
-          </PressableBounce>
-        ) : null}
-        <FullButton page="map" solid />
-      </View>
-    </View>
-  );
-}
-
-function HotelThumb({ h }: { h: Hotel }) {
-  const f = sharpFace(h.id, h.thumbnail);
-  return <Image source={f.photo} placeholder={f.tiny as never} placeholderContentFit="cover" style={{ width: 84, height: 84, borderRadius: 16, backgroundColor: '#2B2521' }} contentFit="cover" cachePolicy="memory-disk" />;
 }
 
 // ------------------------------------------------------------------ Flights
