@@ -43,7 +43,9 @@ jobs:
           # Oliver 22 Dec: a new build must open with no 'restart to update'. The build for CUR already holds every change
           # up to the commit that set its version, so publish to CUR only once the app code has changed since that commit.
           BUILT=$(git log --format=%H -S"\"version\": \"$CUR\"" -- app.json | tail -1)
-          if [ -n "$BUILT" ] && git diff --quiet "$BUILT" HEAD -- . ':(exclude)ota.txt' ':(exclude).github' ':(exclude)*.md' ':(exclude)store' ':(exclude)scripts' ':(exclude)promo-artwork' ':(exclude)press-kit*'; then
+          # code added after the version moved but before the build was made: store/built.txt says "<version> <commit>"
+          REAL=$(awk -v v="$CUR" '$1==v{print $2}' store/built.txt 2>/dev/null | tail -1); [ -n "$REAL" ] && BUILT="$REAL"
+          if [ -n "$BUILT" ] && git diff --quiet "$BUILT" HEAD -- . ':(exclude)ota.txt' ':(exclude).github' ':(exclude)*.md' ':(exclude)store' ':(exclude)targets' ':(exclude)scripts' ':(exclude)promo-artwork' ':(exclude)press-kit*'; then
             echo "Nothing new since the $CUR build ($BUILT): not publishing to $CUR"
             LIST=""
           fi
