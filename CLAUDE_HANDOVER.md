@@ -581,4 +581,5 @@ Status 3 Dec 20:10: every item below now has its code (N1–N13, N15); only N14 
 
 ## Ideas waiting for a yes (27 Dec 2026)
 - App icon: Oliver would like to change the default one (needs a build; which icon is not chosen) and liked the idea of seasonal icons. An update can offer one ("Snowy icon for Christmas? Tap to use it"); check Apple's current rules before any switch nobody tapped for.
-- Flight card: plane photo instead of the SEAT / PLANE / BOOKING CODE / TIME CHANGE boxes; three drafts sent, waiting for the pick. Wikimedia Commons sorts photos by registration ("Category:HS-TKM (aircraft)"); ask it slowly, credit the photographer.
+- Flight card (DONE 27 Dec 2026, over the air): `components/flights/FlightCard.tsx`. Photos: `lib/planePhotos.ts` + `lib/plane-photos.json` (credits), files on stayodds.com/assets/planes (website repo `assets/planes`). Order: airline and type, the same family in plain white, the destination. To add a plane: put the webp in `assets/planes`, a row in the json, publish the website FIRST, then an update. Next build: N252 builds them in, like the country photos.
+- Countdowns: `lib/countdown.ts` `farOff` counts days up to two calendar months, then months, then years ("6 months", never "194 days"). Widgets and watches still use their own native wording.

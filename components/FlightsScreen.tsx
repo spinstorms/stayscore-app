@@ -30,7 +30,7 @@ import { FLIGHT_COLORS, flightStatusColor } from '../lib/flightColors';
 import { applyLiveTimes, cachedLiveFlight, flightPlusKey, heldOnGroundByData, holdLine, fetchRouteFlights, routeMissText, useLiveFlight, type LiveFlight, type RouteFlight } from '../lib/flightStatus';
 import { awayFromHome, legTimes, useHomeTimeZone, type LegTimes } from '../lib/homeTime';
 import { readFlightLink, type FlightLink } from '../lib/flightLink';
-import { calendarDaysUntil } from '../lib/countdown';
+import { calendarDaysUntil, farOff, flightCountdown, timeAgo, timeLength } from '../lib/countdown';
 import { lightImpact } from '../lib/haptics';
 import { buildPointsMapLayout } from '../lib/staticRouteMap';
 import { Text } from '../lib/TText';
@@ -49,6 +49,7 @@ import { OnBoardCard } from './flights/OnBoardCard';
 import { ShareLiveSheet } from './flights/ShareLiveSheet';
 import { openTravelBoards } from './TravelBoardsButton';
 import { WindowSeat } from './flights/WindowSeat';
+import { FactRow, FlightHeader, PhotoCredit, RouteSides, flightInk, useFlightPhoto } from './flights/FlightCard';
 import { PassportCountries, homeIso } from './flights/CountrySheet';
 import { PassportExpiry } from './flights/PassportExpiry';
 import { PhotoTripsRow } from './flights/PhotoTrips';
@@ -303,7 +304,8 @@ function clock(at: number, code?: string): string {
 function Flaps({ text, size = 30, color }: { text: string; size?: number; color?: string }) {
   const { s, p } = useFS();
   return (
-    <View style={{ flexDirection: 'row', gap: 3 }}>
+    // left to right in Arabic and Farsi too: 01:30 read 03:10
+    <View style={{ flexDirection: 'row', direction: 'ltr', gap: 3 }}>
       {text.split('').map((ch, i) =>
         ch === ' ' ? (
           <View key={i} style={{ width: size * 0.28 }} />
@@ -363,105 +365,6 @@ function placeName(place?: string | null, airport?: string | null, code?: string
 }
 
 /** one end of the flight, Flighty-like: airport, the time big in the flight's colour, the gate on a badge */
-function LegRow({ code, place, time, was, note, color, badge, sub, last, onPlace }: { code: string; place: string; time: string; was?: string | null; note: string; color: string; badge: { k: string; v: string } | null; sub?: string | null; last?: boolean; onPlace?: () => void }) {
-  const { s, p } = useFS();
-  return (
-    <View style={[s.leg, last && { borderBottomWidth: 0 }]}>
-      <View style={{ flex: 1, minWidth: 0 }}>
-        {/* the city opens the trip planner at this trip (Oliver 14 Dec: flights open Flights from the planner, and the
-            cities here open the planner) */}
-        <Pressable
-          onPress={onPlace ? () => { lightImpact(); onPlace(); } : undefined}
-          disabled={!onPlace}
-          accessibilityRole={onPlace ? 'button' : undefined}
-          accessibilityHint={onPlace ? t('Opens this trip in the trip planner') : undefined}
-          hitSlop={6}
-          style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', maxWidth: '100%' }, pressed && { opacity: 0.6 }]}
-        >
-          <Text style={[s.legPlace, { flexShrink: 1 }]} numberOfLines={1}>
-            <Text style={{ color: p.INK, fontWeight: '900' }}>{code}</Text>
-            {place ? `  ${place}` : ''}
-          </Text>
-          {onPlace ? <Ionicons name="chevron-forward" size={13} color={p.SUB} /> : null}
-        </Pressable>
-        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10 }}>
-          <Text style={[s.legTime, { color }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
-            {time}
-          </Text>
-          {was ? <Text style={s.was}>{was}</Text> : null}
-        </View>
-        <Text style={s.small} numberOfLines={2}>
-          {[note, sub].filter(Boolean).join(' · ')}
-        </Text>
-      </View>
-      {badge ? (
-        <View style={s.badge}>
-          <Text style={s.badgeK}>{badge.k}</Text>
-          <Text style={s.badgeV} numberOfLines={1} adjustsFontSizeToFit>
-            {badge.v}
-          </Text>
-        </View>
-      ) : (
-        <View style={[s.badge, { backgroundColor: p.TILE }]}>
-          <Text style={[s.badgeK, { color: p.SUB }]}>GATE</Text>
-          <Text style={[s.badgeV, { color: p.SUB, fontSize: 16 }]}>TBC</Text>
-        </View>
-      )}
-    </View>
-  );
-}
-
-function Tile({ label, value, accent, copy, empty, onAdd }: { label: string; value?: string | null; accent?: string; copy?: boolean; /** kept as a space when unknown (Oliver 14 Dec): this line shows instead, and a tap opens the flight to fill it in */ empty?: string; onAdd?: () => void }) {
-  const { s, p } = useFS();
-  const [done, setDone] = useState(false);
-  if (!value) {
-    if (!empty) return null;
-    const inner = (
-      <>
-        <Text style={s.tileLabel}>{label}</Text>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 }}>
-          {onAdd ? <Ionicons name="add-circle" size={16} color={p.CORAL} /> : null}
-          <Text style={[s.tileEmpty, { color: onAdd ? p.CORAL : p.SUB }]} numberOfLines={1}>{empty}</Text>
-        </View>
-      </>
-    );
-    return onAdd ? (
-      <Pressable style={({ pressed }) => [s.tile, { opacity: pressed ? 0.7 : 1 }]} accessibilityRole="button" accessibilityLabel={empty} onPress={() => { lightImpact(); onAdd(); }}>
-        {inner}
-      </Pressable>
-    ) : (
-      <View style={s.tile}>{inner}</View>
-    );
-  }
-  const body = (
-    <>
-      <View style={s.rowBetween}>
-        <Text style={s.tileLabel}>{label}</Text>
-        {copy ? <Text style={[s.tileLabel, { color: p.CORAL }]}>{done ? 'COPIED' : 'COPY'}</Text> : null}
-      </View>
-      <Text style={[s.tileValue, accent ? { color: accent } : null]} numberOfLines={1} adjustsFontSizeToFit>
-        {value}
-      </Text>
-    </>
-  );
-  return copy ? (
-    <Pressable
-      style={s.tile}
-      accessibilityRole="button"
-      accessibilityLabel={`Copy ${label.toLowerCase()} ${value}`}
-      onPress={() => {
-        lightImpact();
-        void Clipboard.setStringAsync(value).catch(() => undefined);
-        setDone(true);
-        setTimeout(() => setDone(false), 1800);
-      }}
-    >
-      {body}
-    </Pressable>
-  ) : (
-    <View style={s.tile}>{body}</View>
-  );
-}
 
 /** the flight's three actions, shared by the card and the Duo's side rail */
 function useFlightActions(f: FlightItem, now: number) {
@@ -485,7 +388,7 @@ function useFlightActions(f: FlightItem, now: number) {
       if (dep - Date.now() > 24 * 3600000) {
         const days = Math.round((new Date(dep).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 86400000);
         Alert.alert(
-          days > 1 ? t('Your flight is in {n} days', { n: days }) : t('Your flight is tomorrow'),
+          days > 1 ? flightCountdown(days)! : t('Your flight is tomorrow'),
           t('Its Lock Screen card starts when you open StayOdds in the 12 hours before take-off. Until then, the Next flight widget counts the days.'),
         );
         return;
@@ -649,7 +552,7 @@ function RouteMap({ f, width, height, progress, color, duration }: { f: FlightIt
   );
 }
 
-function HeroCard({ f, width, mapH, now, noActions, noMap, flat, onClose, closeGap = 0, onRemoved, onShare }: { /** where the card has no Share of its own floating over it */ onShare?: () => void; f: FlightItem; /** a flight was removed, or changed (then its new key) */ onRemoved?: (key?: string) => void; /** room kept at the top right for an X drawn outside the card */ closeGap?: number; width: number; mapH?: number; now: number; noActions?: boolean; /** the card's own close button (Oliver 14 Dec: the X belongs to the card, not the globe) */ onClose?: () => void; /** the map is drawn behind the card, across the screen */ noMap?: boolean; /** inside a panel that already has the corners and edge */ flat?: boolean }) {
+function HeroCard({ f, width, mapH, now, noActions, noMap, flat, onClose, photoW, onRemoved, onShare }: { /** the photo runs on under the Duo's buttons, wider than the text */ photoW?: number; /** where the card has no Share of its own floating over it */ onShare?: () => void; f: FlightItem; /** a flight was removed, or changed (then its new key) */ onRemoved?: (key?: string) => void; width: number; mapH?: number; now: number; noActions?: boolean; /** the card's own close button (Oliver 14 Dec: the X belongs to the card, not the globe) */ onClose?: () => void; /** the map is drawn behind the card, across the screen */ noMap?: boolean; /** inside a panel that already has the corners and edge */ flat?: boolean }) {
   const { s, p } = useFS();
   const live = useLiveFlight(f.leg.carrier, f.leg.date, f.lt.depart, f.lt.arrive);
   const lt = applyLiveTimes(f.lt, live);
@@ -676,11 +579,19 @@ function HeroCard({ f, width, mapH, now, noActions, noMap, flat, onClose, closeG
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [soon, f.leg.fromCode, f.leg.toCode]);
   const miles = flightMiles(f.leg);
-  const d = dayParts(item);
   const gate = live?.depart.gate || (f.leg as TransportLeg & { gate?: string }).gate;
   const terminal = live?.depart.terminal || f.leg.terminal;
   const belt = live?.arrive.baggage;
   const goal = stage === 'air' ? arr : dep;
+  const ink = flightInk(color, !!p.dark);
+  const planeName = live?.aircraft || f.leg.aircraft ? aircraftName(live?.aircraft || f.leg.aircraft) : null;
+  const photo = useFlightPhoto(f.leg.carrier, live?.aircraft || f.leg.aircraft, airportCountry(f.leg.toCode));
+  // "Fri 9 Jul", in the phone's language and the airport's own day
+  const day = new Intl.DateTimeFormat(getLanguage() === 'en' ? 'en-GB' : getLanguage(), { weekday: 'short', day: 'numeric', month: 'short', timeZone: airportTimeZone(f.leg.fromCode) || undefined }).format(new Date(dep)).replace(',', '');
+  const timeChange = flightTimeChange(f.leg.fromCode, f.leg.toCode, f.leg.date);
+  // far away it counts months and years, never "194d 06h" (Oliver, 27 Dec 2026)
+  const dayCount = calendarDaysUntil(f.leg.date);
+  const farDays = stage === 'upcoming' && dayCount != null && farOff(dayCount).unit !== 'days' ? dayCount : null;
   const flightNo = (f.leg.carrier || '').toUpperCase();
   // opens this flight in the trip planner's flight editor (seat, plane, booking code); not for the example trip
   const editLeg = f.demo || !f.tripId ? undefined : () => router.push({ pathname: '/my-trips', params: { trip: f.tripId, edit: flightLegKey(f.leg) } } as never);
@@ -701,8 +612,7 @@ function HeroCard({ f, width, mapH, now, noActions, noMap, flat, onClose, closeG
   // the clock at home whenever any part of this flight is on another clock (it was only when landing abroad, so WAW to
   // LHR showed no home time while you sat in Warsaw; Oliver 20 Dec: home time at all times)
   const homeNow = homeZone && awayFromHome(f.leg.fromCode, f.leg.toCode, homeZone) ? `${lt.homeName} ${formatInZone(new Date(now), homeZone).split(' ')[0]}` : null;
-  const depNote = old ? t('{n} ago', { n: span(now - dep) }) : [offsetNote(depDiff), stage === 'upcoming' || stage === 'boarding' ? t('in {n}', { n: span(dep - now) }) : t('{n} ago', { n: span(now - dep) })].join(' · ');
-  const arrNote = old ? (f.lateMin == null ? '' : offsetNote(f.lateMin)) : [offsetNote(arrDiff), stage === 'landed' || stage === 'past' ? t('Arrived {n} ago', { n: span(now - arr) }) : t('Arrives in {n}', { n: span(arr - now) })].join(' · ');
+  const ago = (ms: number) => (ms >= 7 * 86400000 ? timeAgo(Math.floor(ms / 86400000)) : t('{n} ago', { n: span(ms) }));
   // the weather where you land, that day: forecast when it's close, else what that date is usually like (Oliver 14 Dec)
   const arrDay = new Date(arr);
   const arrIso = `${arrDay.getFullYear()}-${String(arrDay.getMonth() + 1).padStart(2, '0')}-${String(arrDay.getDate()).padStart(2, '0')}`;
@@ -723,53 +633,32 @@ function HeroCard({ f, width, mapH, now, noActions, noMap, flat, onClose, closeG
   }, [stage === 'past', to?.code, arrIso, flightNo, lt.arriveLocal]);
 
   return (
-    <View style={[s.hero, { width }, flat && { borderWidth: 0, borderRadius: 0 }]}>
+    <View style={[s.hero, { width }, flat && { borderWidth: 0, borderRadius: 0, overflow: 'visible' }]}>
       {noMap ? null : <RouteMap f={f} width={width} height={Math.round(Math.min(WEB ? 240 : 340, Math.max(190, width * (WEB ? 0.36 : 0.46))))} progress={progress} color={color} duration={lt.durationLabel || ''} />}
+      {/* design A (Oliver, 27 Dec 2026): your plane on top with the route on it, then what matters now, both airports side by
+          side, one slim row of facts, and the window and weather as two pictures */}
+      <FlightHeader
+        photo={photo} width={photoW ?? width} wide={width > 560} gapEnd={photoW ? photoW - width : 0} carrier={f.leg.carrier}
+        title={t('{from} to {to}', { from: placeName(lt.departPlace, from?.name, f.leg.fromCode), to: placeName(lt.arrivePlace, to?.name, f.leg.toCode) })}
+        sub={[f.who, flightNo || t('Flight'), `${day}${stage === 'past' && new Date(dep).getFullYear() !== new Date(now).getFullYear() ? ` ${new Date(dep).getFullYear()}` : ''}`, planeName].filter(Boolean).join(' · ')}
+        onShare={onShare ? <ShareFlightButton small onPress={onShare} /> : null}
+        onEdit={change && !noActions ? change : undefined} onClose={onClose} onAddPlane={!planeName && editLeg && !f.who ? editLeg : undefined}
+      />
+      {changing ? <EditFlightSheet f={f} onClose={() => setChanging(false)} onSaved={(k) => { setChanging(false); onRemoved?.(k); }} /> : null}
       <View style={s.heroBody}>
-        {/* who and when */}
-        {/* like Flighty: the airline and date on one line, the route underneath on one line of its own (Oliver 14 Dec:
-            "look at how Flighty did it") */}
-        <View style={[s.rowBetween, { alignItems: 'center', gap: 10, paddingRight: closeGap }]}>
-          <Text style={[s.small, { flexShrink: 1 }]} numberOfLines={1}>
-            {[f.who, flightNo || 'Flight', `${d.wk} ${d.day} ${d.mon}${stage === 'past' && new Date(dep).getFullYear() !== new Date(now).getFullYear() ? ` ${new Date(dep).getFullYear()}` : ''}`].filter(Boolean).join(' · ')}
-          </Text>
-          {change && !noActions ? (
-            <Pressable onPress={() => { lightImpact(); change(); }} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('Change this flight')} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 32, paddingHorizontal: 11, borderRadius: 16, backgroundColor: p.TILE, marginRight: 'auto', opacity: pressed ? 0.7 : 1 })}>
-              <Ionicons name="pencil" size={13} color={p.INK} />
-              <Text style={{ fontSize: 14, fontWeight: '800', color: p.INK }} maxFontSizeMultiplier={1.2}>{t('Edit')}</Text>
-            </Pressable>
-          ) : null}
-          {changing ? <EditFlightSheet f={f} onClose={() => setChanging(false)} onSaved={(k) => { setChanging(false); onRemoved?.(k); }} /> : null}
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <AirlineBadge carrier={f.leg.carrier} height={26} />
-            {onClose ? (
-              <Pressable accessibilityRole="button" accessibilityLabel={t('Close the flight')} hitSlop={10} onPress={() => { lightImpact(); onClose(); }} style={({ pressed }) => [s.cardClose, { opacity: pressed ? 0.7 : 1 }]}>
-                <Ionicons name="close" size={20} color={p.INK} />
-              </Pressable>
-            ) : null}
-          </View>
-        </View>
-        {/* Share beside the flight's name, at the top like Flighty, on every device (Oliver, 26 Dec 2026) */}
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: onShare ? 8 : 0 }}>
-          <Text style={[s.heroTitle, { marginTop: 4, flex: 1, minWidth: 0 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
-            {placeName(lt.departPlace, from?.name, f.leg.fromCode) + ' to ' + placeName(lt.arrivePlace, to?.name, f.leg.toCode)}
-          </Text>
-          {onShare ? <ShareFlightButton small onPress={onShare} /> : null}
-        </View>
-
         {/* the one line that matters now, in the flight's colour (inspired by Flighty's status strip, our flip clock) */}
-        <View style={[s.banner, { backgroundColor: `${color}1F`, borderColor: `${color}55` }]}>
-          <View style={{ flexShrink: 1 }}>
-            <Text style={[s.bannerTitle, { color }]}>
+        <View style={s.banner}>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={[s.bannerTitle, { color: ink }]}>
               {stage === 'air' ? 'Lands in' : stage === 'landed' || stage === 'past' ? 'Landed' : cancelled ? 'Cancelled' : now >= dep ? t('Waiting to take off') : 'Departs in'}
             </Text>
-            <Text style={s.bannerSub} numberOfLines={1}>
+            <Text style={s.bannerSub} numberOfLines={2}>
               {stage === 'landed' || stage === 'past' ? landedNote(live, delay, f) : statusLabel(stage, delay, cancelled)}
               {homeNow && !old ? ` · ${t('now {time}', { time: homeNow })}` : ''}
               {stage === 'landed' && belt ? ` · bags on belt ${belt}` : ''}
             </Text>
           </View>
-          {stage !== 'past' && stage !== 'landed' && !cancelled && !(stage === 'boarding' && now >= dep) ? <Flaps text={countdown(goal - now)} size={24} color={color} /> : <Text style={[s.bannerBig, { color }]}>{f.noTimes ? '' : clock(arr, f.leg.toCode)}</Text>}
+          {stage !== 'past' && stage !== 'landed' && !cancelled && !(stage === 'boarding' && now >= dep) ? (farDays ? <Text style={[s.bannerBig, { color: ink }]}>{timeLength(farDays)}</Text> : <Flaps text={countdown(goal - now)} size={24} color={ink} />) : <Text style={[s.bannerBig, { color: ink }]}>{f.noTimes ? '' : clock(arr, f.leg.toCode)}</Text>}
         </View>
 
         {/* "We're delayed" here too (Oliver 18 Dec): from 3 h before the timetable departure until take-off, your own
@@ -778,72 +667,71 @@ function HeroCard({ f, width, mapH, now, noActions, noMap, flat, onClose, closeG
           <DelayChips carrier={f.leg.carrier} date={f.leg.date} liveDelay={delay} light={!p.dark} inAir={stage === 'air'} arriveMs={arr} schedArriveMs={arr - Math.round(live?.arrive.delay ?? 0) * 60000} arriveClock={lt.arriveLocal?.split(' ')[0]} />
         ) : null}
 
-        {/* Apple's own Add to Apple Wallet button, with the planner's note: flight details for the Lock Screen, never a
-            boarding pass. Right under the status so it's seen without scrolling (Oliver 14 Dec: "higher up") */}
-        {/* Wallet is on the card, with its name; its place on the rail went to Share (Oliver 26 Dec 2026) */}
-        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
-          {noActions || old || !canWallet ? null : <FlightWalletButton leg={f.leg} style={{ marginTop: 12, marginBottom: 2, flex: 1 }} />}
-        </View>
-
-        {/* the route as a line, the plane along it in the air (no extra map: the trip planner has one) */}
+        {/* where the plane is, right under the photo while it flies */}
         {pos ? <PlaneNowLine pos={pos} now={now} color={color} worked={live?.arrive.by === 'plane'} /> : stage === 'air' && !f.demo && now < arr ? <PlaneQuiet f={f} from={from} to={to} /> : null}
         {!old && !f.demo && !cancelled && f.leg.carrier && dep - now < 24 * 3600000 && now - arr < 6 * 3600000 ? <OtherTrackers carrier={f.leg.carrier} /> : null}
 
-        <LegRow
-          code={f.leg.fromCode || ''}
+        <RouteSides
           onPlace={!f.tripId ? undefined : () => router.push({ pathname: '/my-trips', params: { trip: f.tripId } } as never)}
-          place={from?.name || lt.departPlace || ''}
-          time={f.noTimes ? '' : lt.departLocal || clock(dep, f.leg.fromCode)}
-          was={Math.abs(depDiff) >= 5 && f.leg.departTime ? f.leg.departTime : null}
-          note={depNote}
-          sub={[lt.departHome ? t('{time} at home', { time: lt.departHome.split(' ')[0] }) : null, gate && terminal ? `${t('Terminal')} ${terminal}` : null, live?.depart.desks && stage !== 'air' && stage !== 'landed' && stage !== 'past' ? t('Check-in desks {n}', { n: live.depart.desks }) : null].filter(Boolean).join(' · ') || null}
-          color={depColor}
-          badge={gate ? { k: 'GATE', v: gate } : terminal ? { k: 'TERMINAL', v: terminal } : null}
+          length={lt.durationLabel} miles={miles ? (usesMiles() ? `${miles.toLocaleString('en-GB')} mi` : `${Math.round(miles * 1.609344).toLocaleString('en-GB')} km`) : null} progress={progress}
+          from={{
+            code: f.leg.fromCode || '', place: from?.name || lt.departPlace || '', color: flightInk(depColor, !!p.dark),
+            time: f.noTimes ? '' : lt.departLocal || clock(dep, f.leg.fromCode), was: Math.abs(depDiff) >= 5 && f.leg.departTime ? f.leg.departTime : null,
+            note: [Math.abs(depDiff) >= 5 ? offsetNote(depDiff) : null, stage === 'upcoming' || stage === 'boarding' ? null : ago(now - dep)].filter(Boolean).join(' · ') || null,
+            badge: gate ? { k: 'Gate', v: gate } : terminal ? { k: 'Terminal', v: terminal } : null, wait: stage === 'upcoming' || stage === 'boarding',
+            more: [gate && terminal ? `${t('Terminal')} ${terminal}` : null, lt.departHome ? t('{time} at home', { time: lt.departHome.split(' ')[0] }) : null, live?.depart.desks && stage !== 'air' && stage !== 'landed' && stage !== 'past' ? t('Check-in desks {n}', { n: live.depart.desks }) : null].filter((x): x is string => !!x),
+          }}
+          to={{
+            code: f.leg.toCode || '', place: to?.name || lt.arrivePlace || '', color: flightInk(arrColor, !!p.dark),
+            time: f.noTimes ? '' : lt.arriveLocal || clock(arr, f.leg.toCode), was: Math.abs(arrDiff) >= 5 && f.leg.arriveTime ? f.leg.arriveTime : null,
+            note: [Math.abs(arrDiff) >= 5 ? offsetNote(arrDiff) : null, stage === 'landed' || (stage === 'past' && !old) ? ago(now - arr) : null].filter(Boolean).join(' · ') || null,
+            badge: belt ? { k: 'Belt', v: belt } : live?.arrive.gate ? { k: 'Gate', v: live.arrive.gate } : live?.arrive.terminal ? { k: 'Terminal', v: live.arrive.terminal } : null, wait: false,
+            more: [lt.arriveHome && lt.diffLabel !== 'same time' ? t('{time} at home', { time: lt.arriveHome }) : null, live?.arrive.terminal && (belt || live.arrive.gate) ? `${t('Terminal')} ${live.arrive.terminal}` : null, belt && live?.arrive.gate ? `${t('Gate')} ${live.arrive.gate}` : null].filter((x): x is string => !!x),
+          }}
         />
-        {old ? null : <AirportInside code={f.leg.fromCode} terminal={terminal} />}
-        {lt.durationLabel || miles ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4, marginBottom: 2 }}>
-            <Ionicons name="time-outline" size={15} color={p.SUB} />
-            <Text style={s.small}>{[lt.durationLabel, miles ? `${miles.toLocaleString('en-GB')} mi` : null].filter(Boolean).join(' · ')}</Text>
-            <View style={{ flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: p.LINE, marginLeft: 6 }} />
+        {old ? null : (
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12, marginTop: 6 }}>
+            <View style={{ flex: 1, alignItems: 'flex-start' }}><AirportInside link code={f.leg.fromCode} terminal={terminal} /></View>
+            <View style={{ flex: 1, alignItems: 'flex-end' }}><AirportInside link code={f.leg.toCode} terminal={live?.arrive.terminal} /></View>
           </View>
-        ) : null}
-        <LegRow
-          code={f.leg.toCode || ''}
-          onPlace={!f.tripId ? undefined : () => router.push({ pathname: '/my-trips', params: { trip: f.tripId } } as never)}
-          place={to?.name || lt.arrivePlace || ''}
-          time={f.noTimes ? '' : lt.arriveLocal || clock(arr, f.leg.toCode)}
-          was={Math.abs(arrDiff) >= 5 && f.leg.arriveTime ? f.leg.arriveTime : null}
-          note={arrNote}
-          sub={[lt.arriveHome && lt.diffLabel !== 'same time' ? t('{time} at home', { time: lt.arriveHome }) : null, live?.arrive.terminal ? `${t('Terminal')} ${live.arrive.terminal}` : null, belt && live?.arrive.gate ? `${t('Gate')} ${live.arrive.gate}` : null].filter(Boolean).join(' · ') || null}
-          color={arrColor}
-          badge={belt ? { k: 'BELT', v: belt } : live?.arrive.gate ? { k: 'GATE', v: live.arrive.gate } : null}
-          last
+        )}
+        {/* seat and booking code always have a space, filled in from the flight's editor in the trip (Oliver 14 Dec) */}
+        <FactRow
+          facts={[
+            ...(f.who ? [] : [
+              { k: 'seat', label: t('Seat'), value: f.leg.seat, onAdd: editLeg },
+              { k: 'ref', label: t('Booking code'), value: f.leg.bookingRef, copy: true, onAdd: editLeg },
+            ]),
+            ...(timeChange ? [{ k: 'tz', label: t('Time change'), value: timeChange }] : []),
+            ...(!landStop && arrLine ? [{ k: 'wx', label: t('Weather'), value: arrLine.text }] : []),
+          ]}
         />
-        {old ? null : <AirportInside code={f.leg.toCode} terminal={live?.arrive.terminal} />}
         {old || stage === 'past' ? null : <AirportNews live={live} />}
         {f.demo || old || stage === 'past' ? null : <FlightPlusCard p={p} flightKey={flightPlusKey(f.leg.carrier, f.leg.date)} />}
         {/* your own flight, from the day before until it lands */}
         {!f.who && !old && !cancelled && (stage === 'boarding' || stage === 'air' || (stage === 'upcoming' && dep - now < 24 * 3600000)) ? <OnBoardCard p={p} inAir={stage === 'air'} tripId={f.tripId} onMap={openTravelBoards} /> : null}
         {f.who || f.demo ? null : <DelayRights f={f} lateMin={arrDiff} cancelled={cancelled} />}
-        {old || stage === 'past' || stage === 'landed' ? null : <WindowSeat f={f} />}
-        {/* the weather where you land, as the trip planner shows it: sky, icon, big temperature; tap for the full page
-            (Oliver 20 Dec: "why not have the little preview and you can click on it to get more") */}
-        {landStop ? <TripWeatherTeaser title={placeName(f.lt.arrivePlace, to?.name, f.leg.toCode)} stops={[landStop]} heading={t('WEATHER WHEN YOU LAND')} /> : null}
-        <View style={s.tiles}>
-          {/* seat, plane and booking code always have a space, filled in from the flight's editor in the trip
-              (Oliver 14 Dec: "there should be a space for it") */}
-          {f.who ? null : <Tile label="SEAT" value={f.leg.seat} empty="Add your seat" onAdd={editLeg} />}
-          <Tile label="PLANE" value={live?.aircraft || f.leg.aircraft ? aircraftName(live?.aircraft || f.leg.aircraft) : null} empty={editLeg ? 'Add the plane' : 'Shown when known'} onAdd={editLeg} />
-          {f.who ? null : <Tile label="BOOKING CODE" value={f.leg.bookingRef} copy empty="Add the code" onAdd={editLeg} />}
-          {landStop ? null : <Tile label={arrLine ? `WEATHER ON LANDING · ${arrLine.tag.toUpperCase()}` : 'WEATHER'} value={arrLine?.text} />}
-          <Tile label="TIME CHANGE" value={flightTimeChange(f.leg.fromCode, f.leg.toCode, f.leg.date)} />
+        {pos ? <PlaneFacts part="rest" pos={pos} p={p} width={width - 36} now={now} /> : null}
+        {/* side by side: which side to sit on, and the weather where you land (tap for the full page) */}
+        <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
+          {old || stage === 'past' || stage === 'landed' ? null : <WindowSeat f={f} card />}
+          {landStop ? <TripWeatherTeaser card title={placeName(f.lt.arrivePlace, to?.name, f.leg.toCode)} stops={[landStop]} /> : null}
         </View>
-
-        {noActions || old ? null : <View style={s.actions}>
-          <Action icon="tv-outline" label="Flight board" sub="Full screen" onPress={openBoard} />
-          <Action icon={Platform.OS === 'ios' ? 'phone-portrait-outline' : 'notifications-outline'} label={Platform.OS === 'ios' ? 'Lock Screen' : 'Live alert'} sub="Live countdown" onPress={() => void lockScreen()} />
-        </View>}
+        {noActions || old ? null : (
+          <>
+            {canWallet ? (
+              // the official button, with what the pass is beside it
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 14 }}>
+                <FlightWalletButton leg={f.leg} plain style={{ marginTop: 0 }} />
+                <Text style={[s.small, { flex: 1 }]}>{t('Flight details for your Lock Screen on the day. Not a boarding pass.')}</Text>
+              </View>
+            ) : null}
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: canWallet ? 10 : 14 }}>
+              <CardButton icon="tv-outline" label={t('Flight board')} onPress={openBoard} />
+              <CardButton icon={Platform.OS === 'ios' ? 'phone-portrait-outline' : 'notifications-outline'} label={Platform.OS === 'ios' ? t('Lock Screen') : t('Live alert')} onPress={() => void lockScreen()} />
+            </View>
+          </>
+        )}
         {f.familyId && !noActions ? (
           <Pressable
             accessibilityRole="button"
@@ -859,6 +747,7 @@ function HeroCard({ f, width, mapH, now, noActions, noMap, flat, onClose, closeG
             <Text style={[s.small, { fontWeight: '800' }]}>Stop following this flight</Text>
           </Pressable>
         ) : null}
+        <PhotoCredit photo={photo} />
         {f.demo ? <Text style={[s.small, { marginTop: 10 }]}>Example flight from the example trip. Add your own flights in Trips.</Text> : null}
       </View>
     </View>
@@ -927,7 +816,7 @@ function PlaneNowLine({ pos, worked, now, color }: { pos: PlaneNow; now: number;
         <Text style={{ fontSize: 16, fontWeight: '800', color: p.INK }}>{t('{n} to go', { n: far(pos.left) })}</Text>
       </View>
       {worked ? <Text style={[s.small, { marginTop: 3 }]}>{t('Landing time worked out from where the plane is.')}</Text> : null}
-      <PlaneFacts pos={pos} p={p} width={w} now={now} />
+      <PlaneFacts part="top" pos={pos} p={p} width={w} now={now} />
     </View>
   );
 }
@@ -1053,20 +942,12 @@ function Pill({ icon, color, label, text, onPress, disabled }: { icon: keyof typ
   );
 }
 
-function Action({ icon, label, sub, onPress }: { icon: keyof typeof Ionicons.glyphMap; label: string; sub: string; onPress: () => void }) {
-  const { s, p } = useFS();
+function CardButton({ icon, label, onPress }: { icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void }) {
+  const { p } = useFS();
   return (
-    <PressableBounce wrapStyle={{ flex: 1 }} scaleTo={0.95} onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => [s.action, { flex: undefined }, pressed && { opacity: 0.85 }]}>
-      <View style={s.rowBetween}>
-        <Ionicons name={icon} size={22} color={p.INK} />
-        <Ionicons name="chevron-forward" size={16} color={p.SUB} />
-      </View>
-      <Text style={s.actionText} numberOfLines={1}>
-        {label}
-      </Text>
-      <Text style={s.small} numberOfLines={1}>
-        {sub}
-      </Text>
+    <PressableBounce wrapStyle={{ flexGrow: 1, flexBasis: 130 }} scaleTo={0.95} onPress={() => { lightImpact(); onPress(); }} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => [{ minHeight: 46, borderRadius: 15, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: p.TILE, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7 }, pressed && { opacity: 0.85 }]}>
+      <Ionicons name={icon} size={18} color={p.INK} />
+      <Text style={{ color: p.INK, fontSize: 15.5, fontWeight: '800', flexShrink: 1, textAlign: 'center' }}>{label}</Text>
     </PressableBounce>
   );
 }
@@ -1085,7 +966,8 @@ function until(f: FlightItem, now: number, stage: Stage): { n: string; unit: str
   if (m < 60) return { n: String(m), unit: 'MIN' };
   if (m < 48 * 60) return { n: String(Math.floor(m / 60)), unit: Math.floor(m / 60) === 1 ? 'HOUR' : 'HOURS' };
   // calendar days, like the trip card and Home (25 Dec: a flight on the 28th said 2 days here and 3 there)
-  return { n: String(calendarDaysUntil(f.leg.date) ?? Math.floor(m / 1440)), unit: 'DAYS' };
+  const far = farOff(calendarDaysUntil(f.leg.date) ?? Math.floor(m / 1440));
+  return { n: String(far.n), unit: far.unit.toUpperCase() };
 }
 
 export function FlightRow({ f, now, selected, onPress }: { f: FlightItem; now: number; selected: boolean; onPress: () => void }) {
@@ -3232,14 +3114,14 @@ export default function FlightsScreen({ openAdd, openHotels, openCarrier, openDa
             ]}
           >
             {/* the handle: pull down to put the card away, or tap the cross */}
-            <View {...(wide ? widePan : sheetPan).panHandlers} style={{ paddingTop: 8, paddingBottom: 2, alignItems: 'center' }}>
-              <View style={{ width: 44, height: 5, borderRadius: 3, backgroundColor: p.LINE }} />
+            <View {...(wide ? widePan : sheetPan).panHandlers} style={{ position: 'absolute', top: 0, alignSelf: 'center', zIndex: 5, paddingTop: 7, paddingBottom: 5, paddingHorizontal: 40 }}>
+              <View style={{ width: 44, height: 5, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.9)', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(0,0,0,0.3)' }} />
             </View>
             {/* the X sits in the card's own top row, beside the airline logo, so no empty strip above it (Oliver 22 Dec: "a lot
                 of space ... a blank space which could be used"); the folded Duo keeps its X in the rail */}
             <ScrollView keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets ref={cardScroll} scrollEnabled={!wide || wideUp} showsVerticalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e) => (cardAtTop.current = e.nativeEvent.contentOffset.y <= 2)}>
               <View {...(wide ? widePan : sheetPan).panHandlers}>
-                <HeroCard key={hero.key} f={hero} onRemoved={flightChanged} width={cardW - gutter} now={now} noMap flat onShare={shareFlight} onClose={duoRail ? undefined : () => showCard(false)} closeGap={0} />
+                <HeroCard key={hero.key} f={hero} onRemoved={flightChanged} width={cardW - gutter} now={now} noMap flat onShare={shareFlight} onClose={duoRail ? undefined : () => showCard(false)} photoW={gutter ? cardW : undefined} />
                 <View style={{ height: 16 }} />
               </View>
             </ScrollView>
@@ -3404,17 +3286,12 @@ function mk(p: Pal) {
   conn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 26, marginVertical: -2 },
   connLine: { position: 'absolute', left: 42, top: -10, bottom: -10, width: 2 },
   heroTitle: { color: p.INK, fontSize: 22, fontWeight: '700', letterSpacing: -0.4, marginTop: 2 },
-  banner: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginTop: 16, borderRadius: 18, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 12 },
-  bannerTitle: { fontSize: 16, fontWeight: '700' },
-  bannerSub: { color: p.INK, fontSize: 13, fontWeight: '700', marginTop: 2, opacity: 0.85 },
-  bannerBig: { fontSize: 22, fontWeight: '900' },
+  banner: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  bannerTitle: { fontSize: 19, fontWeight: '900', letterSpacing: -0.2 },
+  bannerSub: { color: p.SUB, fontSize: 14.5, fontWeight: '600', marginTop: 1 },
+  bannerBig: { fontSize: 26, fontWeight: '900', letterSpacing: -0.5 },
   arcCode: { position: 'absolute', bottom: -4, color: p.SUB, fontSize: 12, fontWeight: '900', letterSpacing: 0.8 },
-  leg: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: p.LINE },
-  legPlace: { color: p.SUB, fontSize: 13.5, fontWeight: '700' },
-  legTime: { fontSize: 30, fontWeight: '700', letterSpacing: -0.6, fontVariant: ['tabular-nums'] },
   badge: { minWidth: 76, alignItems: 'center', backgroundColor: '#E8501A', borderRadius: 14, paddingHorizontal: 10, paddingVertical: 8 },
-  badgeK: { color: 'rgba(255,255,255,0.85)', fontSize: 10.5, fontWeight: '900', letterSpacing: 1 },
-  badgeV: { color: '#FFFFFF', fontSize: 20, fontWeight: '700' },
   glowCard: { borderRadius: 26, padding: 20, overflow: 'hidden' },
   glow: { position: 'absolute', width: 340, height: 340, borderRadius: 170, opacity: 0.7 },
   logTitle: { color: '#FFFFFF', fontSize: 17, fontWeight: '900', letterSpacing: 1.2 },
@@ -3449,29 +3326,21 @@ function mk(p: Pal) {
   heroBody: { padding: 18 },
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   flightNo: { color: p.INK, fontSize: 17, fontWeight: '900', letterSpacing: -0.3 },
-  small: { color: p.SUB, fontSize: 12.5, fontWeight: '400' },
+  small: { color: p.SUB, fontSize: 13.5, fontWeight: '400' },
   statusPill: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, borderWidth: 1, paddingHorizontal: 11, paddingVertical: 6 },
   statusDot: { width: 8, height: 8, borderRadius: 4 },
   statusText: { fontSize: 13, fontWeight: '800' },
   code: { color: p.INK, fontSize: 32, fontWeight: '900', letterSpacing: -1.5 },
   city: { color: p.SUB, fontSize: 13.5, fontWeight: '700', marginTop: -2 },
   time: { color: p.INK, fontSize: 18, fontWeight: '800', marginTop: 6, fontVariant: ['tabular-nums'] },
-  was: { color: p.SUB, fontSize: 14, fontWeight: '700', textDecorationLine: 'line-through' },
   bar: { height: 4, borderRadius: 2, backgroundColor: p.LINE, marginTop: 16, overflow: 'hidden' },
   barFill: { height: 4, borderRadius: 2 },
   countRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 18, paddingTop: 16, borderTopWidth: 1, borderTopColor: p.LINE },
   countLabel: { color: p.SUB, fontSize: 13, fontWeight: '800', letterSpacing: 1.2 },
   flap: { backgroundColor: p.dark ? '#24201D' : '#FFFFFF', borderWidth: p.dark ? 0 : 1, borderColor: p.LINE, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   flapSeam: { position: 'absolute', left: 0, right: 0, height: 1, backgroundColor: p.dark ? 'rgba(0,0,0,0.55)' : 'rgba(0,0,0,0.08)' },
-  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 16 },
   cardClose: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: p.TILE },
   tile: { backgroundColor: p.TILE, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10, minWidth: '30%', flexGrow: 1 },
-  tileLabel: { color: p.SUB, fontSize: 11, fontWeight: '800', letterSpacing: 0.8 },
-  tileEmpty: { fontSize: 15, fontWeight: '800' },
-  tileValue: { color: p.INK, fontSize: 17, fontWeight: '700', marginTop: 2 },
-  actions: { flexDirection: 'row', gap: 8, marginTop: 8 },
-  action: { flex: 1, gap: 2, backgroundColor: p.CARD, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 11, borderWidth: 1, borderColor: p.LINE },
-  actionText: { color: p.INK, fontSize: 14.5, fontWeight: '800', marginTop: 8 },
   stats: { flexDirection: 'row', gap: 8, marginTop: 14 },
   stat: { flex: 1, backgroundColor: p.CARD, borderRadius: 18, paddingVertical: 14, paddingHorizontal: 10, borderWidth: 1, borderColor: p.LINE },
   statValue: { color: p.CORAL, fontSize: 20, fontWeight: '900' },

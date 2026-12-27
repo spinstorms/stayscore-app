@@ -1,4 +1,4 @@
-import { calendarDaysUntil } from '../lib/countdown';
+import { calendarDaysUntil, timeLength, upper } from '../lib/countdown';
 import { tripLeaves } from '../lib/pastTrips';
 import { GapChip } from './GapChip';
 import { countryFilter } from '../lib/countrySearch';
@@ -225,8 +225,7 @@ export function TripScoreTile({ hotels, trips, onOpen }: { hotels: Hotel[]; trip
  *  to "218 D…" on narrow tiles, and months read better that far out). */
 export function untilLabel(days: number): string {
   if (days <= 0) return t('TODAY');
-  if (days < 60) return `${days} ${days === 1 ? t('DAY') : t('DAYS')}`;
-  return `${Math.round(days / 30.44)} ${t('MONTHS')}`;
+  return days === 1 ? `1 ${t('DAY')}` : upper(timeLength(days));
 }
 
 /** Soft dark shade at the top and bottom of a photo (smooth: no stripes). */

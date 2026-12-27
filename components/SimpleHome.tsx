@@ -5,7 +5,7 @@ import Animated from 'react-native-reanimated';
 import type { ImageSource } from 'expo-image';
 import { airportCountry } from '../lib/airports';
 import { sharpPhotoUri } from '../lib/collections';
-import { calendarDaysUntil } from '../lib/countdown';
+import { calendarDaysUntil, inTime } from '../lib/countdown';
 import { countryPhoto, countryPhotoOnline } from '../lib/countryPhotos';
 import { lightImpact } from '../lib/haptics';
 import { HOME_HOTEL_PHOTOS, HOME_TINY } from '../lib/homePhotos';
@@ -174,7 +174,7 @@ export function NextFlightChoice({ f, big, onPress }: { f: NextFlight; big?: boo
   const [y, m, d] = (f.leg.date || '').split('-').map(Number);
   const day = y ? `${d} ${t(MONTHS[m - 1])}` : '';
   const days = calendarDaysUntil(f.leg.date);
-  const when = days == null || days < 0 ? undefined : days === 0 ? t('Today') : days === 1 ? t('Tomorrow') : t('In {0} days', { 0: days });
+  const when = days == null || days < 0 ? undefined : inTime(days);
   return (
     <Choice
       title={`${airportTown(f.leg.fromCode)} → ${airportTown(f.leg.toCode)}`}

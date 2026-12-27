@@ -9,7 +9,7 @@ import { PixelRatio, type GestureResponderEvent, Image, Keyboard, Platform, Pres
 import { useSafeAreaInsets } from '../lib/safeArea';
 import { router } from 'expo-router';
 import { getJournalChoice, setJournalChoice, useJournalChoice } from '../lib/journalMode';
-import { calendarDaysUntil } from '../lib/countdown';
+import { calendarDaysUntil, timeLength } from '../lib/countdown';
 import { getLanguage, t } from '../lib/i18n';
 import { MapRail, railLayout, railWidth, type RailButton } from './MapRail';
 import { BoardsJournalSwitch, SWITCH_H, SWITCH_W, useFoldedNow, useHingeFolded, useTravelBoardsOpen } from './BoardsJournalSwitch';
@@ -1618,7 +1618,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
           <View style={{ flex: 1, alignItems: 'center' }}>
             <Text style={{ color: stage === 'landed' ? '#FFFFFF' : flightColor, fontSize: heroSize, fontWeight: '700', fontVariant: ['tabular-nums'] }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
               {/* in the air it follows the time dial: look 1 h ahead and 1 h less is left (Oliver 11 Dec) */}
-              {stage === 'landed' ? 'Landed' : far ? `${farDays} ${t('days')}` : hm(stage === 'before' ? dep - now : Math.max(0, arr - shownNow))}
+              {stage === 'landed' ? 'Landed' : far ? timeLength(farDays) : hm(stage === 'before' ? dep - now : Math.max(0, arr - shownNow))}
             </Text>
             <Text style={{ color: SUB, fontSize: heroSize * 0.4, fontWeight: '600' }} numberOfLines={1}>
               {stage === 'before' ? (departWas ? `to take-off · was ${departWas}` : far ? `${t('to take-off')} · ${farDay}` : 'to take-off') : `${stage === 'air' ? 'to' : 'in'} ${lt.arrivePlace || leg.toCode || ''}`}

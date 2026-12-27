@@ -3,7 +3,7 @@ import { t } from './i18n';
 /**
  * One countdown for every screen (QA 12 Dec 2026: the flip strip said "leaves in 209 days", Home's trip card "In 210
  * days", the Home flight card "Departs · 7 months" and the widget "In 7 months" for a flight on 9 Jul and a trip
- * starting 10 Jul). Always calendar days in the phone's own time zone, and always saying what it counts to: flight
+ * starting 10 Jul). Always counted from calendar days in the phone's own time zone, and always saying what it counts to: flight
  * things count to the flight's departure day, the trip card to the trip's first day.
  */
 
@@ -26,18 +26,48 @@ export function calendarDaysUntil(day: string | Date | number | null | undefined
   return Math.round((target.getTime() - today.getTime()) / 86400000);
 }
 
-/** Whole days under a year ("209 days"), months beyond ("14 months"). */
-function span(days: number, dayKey: string, monthKey: string): string {
-  if (days >= 365) return t(monthKey, { 0: String(Math.round(days / 30.44)) });
-  return t(dayKey, { 0: String(days) });
+/**
+ * Far off, nobody counts in days (Oliver, 27 Dec 2026: "don't show 194 days. Show it as 2 months or 3 months or 1 year").
+ * Days up to two months, then whole calendar months, then "1 year" on the year and years from two. Never rounded up:
+ * 27 Dec to 9 Jul is 6 months, not 7.
+ */
+export function farOff(days: number, today = new Date()): { unit: 'days' | 'months' | 'year' | 'years'; n: number } {
+  const to = new Date(today.getFullYear(), today.getMonth(), today.getDate() + days);
+  const months = (to.getFullYear() - today.getFullYear()) * 12 + to.getMonth() - today.getMonth() - (to.getDate() < today.getDate() ? 1 : 0);
+  if (months < 2) return { unit: 'days', n: days };
+  if (months === 12) return { unit: 'year', n: 1 };
+  if (months < 24) return { unit: 'months', n: months };
+  return { unit: 'years', n: Math.floor(months / 12) };
 }
 
-/** "Flight in 209 days", "Flight tomorrow", "Flight today" (null once the day has gone). */
+const KEYS = {
+  '': { days: '{0} days', months: '{0} months', year: '1 year', years: '{0} years' },
+  in: { days: 'In {0} days', months: 'In {0} months', year: 'In 1 year', years: 'In {0} years' },
+  ago: { days: '{0} days ago', months: '{0} months ago', year: '1 year ago', years: '{0} years ago' },
+  flight: { days: 'Flight in {0} days', months: 'Flight in {0} months', year: 'Flight in 1 year', years: 'Flight in {0} years' },
+  trip: { days: 'Trip starts in {0} days', months: 'Trip starts in {0} months', year: 'Trip starts in 1 year', years: 'Trip starts in {0} years' },
+} as const;
+
+function span(days: number, how: keyof typeof KEYS): string {
+  const f = farOff(days);
+  return t(KEYS[how][f.unit], { 0: String(f.n) });
+}
+
+/** "45 days", "6 months", "1 year" */
+export const timeLength = (days: number) => span(days, '');
+/** "8 days ago", "6 months ago" */
+export const timeAgo = (days: number) => span(days, 'ago');
+/** "Today", "Tomorrow", "In 45 days", "In 6 months", "In 1 year" */
+export function inTime(days: number): string {
+  return days <= 0 ? t('Today') : days === 1 ? t('Tomorrow') : span(days, 'in');
+}
+
+/** "Flight in 6 months", "Flight in 45 days", "Flight tomorrow", "Flight today" (null once the day has gone). */
 export function flightCountdown(days: number | null | undefined): string | null {
   if (days == null || days < 0) return null;
   if (days === 0) return t('Flight today');
   if (days === 1) return t('Flight tomorrow');
-  return span(days, 'Flight in {0} days', 'Flight in {0} months');
+  return span(days, 'flight');
 }
 
 /** "Flight in 5h": the last day, in hours. */
@@ -45,15 +75,15 @@ export function flightInHours(hours: number): string {
   return t('Flight in {0}h', { 0: String(Math.max(1, Math.round(hours))) });
 }
 
-/** "Trip starts in 210 days", "Trip starts tomorrow", "Trip starts today" (null once it has started). */
+/** "Trip starts in 6 months", "Trip starts tomorrow", "Trip starts today" (null once it has started). */
 export function tripCountdown(days: number | null | undefined): string | null {
   if (days == null || days < 0) return null;
   if (days === 0) return t('Trip starts today');
   if (days === 1) return t('Trip starts tomorrow');
-  return span(days, 'Trip starts in {0} days', 'Trip starts in {0} months');
+  return span(days, 'trip');
 }
 
-/** Capitals for the small tile labels: "FLIGHT IN 209 DAYS". */
+/** Capitals for the small tile labels: "FLIGHT IN 6 MONTHS". */
 export function upper(s: string | null | undefined): string {
   return (s ?? '').toLocaleUpperCase();
 }

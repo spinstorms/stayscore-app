@@ -45,7 +45,7 @@ function FlipDigit({ ch, big, mid = false }: { ch: string; big: boolean; mid?: b
 
 export function Tiles({ text, big, mid = false }: { text: string; big: boolean; mid?: boolean }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: big || mid ? 3 : 2 }}>
+    <View style={{ flexDirection: 'row', direction: 'ltr', alignItems: 'center', gap: big || mid ? 3 : 2 }}>
       {text.split('').map((c, i) =>
         c === ':' ? (
           <Text key={`c${i}`} allowFontScaling={false} style={[styles.colon, { fontSize: mid ? 18 : big ? 22 : 15, fontFamily: MONO }]}>

@@ -1,3 +1,4 @@
+import { inTime } from '../lib/countdown';
 import { Ionicons } from '../lib/SystemIcon';
 import { Image } from 'expo-image';
 import React, { useMemo } from 'react';
@@ -88,7 +89,7 @@ export function TripCover({
     const toStart = days(away ?? start);
     const sinceEnd = -days(end);
     const length = nights === 1 ? t('1-night trip') : t('{0}-night trip', { 0: nights });
-    if (toStart > 1) return `${t('In {0} days', { 0: toStart })} · ${length}`;
+    if (toStart > 1) return `${inTime(toStart)} · ${length}`;
     if (toStart === 1) return `${t('Tomorrow')} · ${length}`;
     if (toStart === 0) return `${t('Starts today')} · ${length}`;
     if (sinceEnd < 0) return `${t('Day {0} of {1}', { 0: 1 - toStart, 1: nights + 1 })}`;

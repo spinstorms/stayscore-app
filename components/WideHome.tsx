@@ -1,4 +1,4 @@
-import { calendarDaysUntil } from '../lib/countdown';
+import { calendarDaysUntil, inTime, upper } from '../lib/countdown';
 import { useFoldColumns } from '../lib/layout';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '../lib/SystemIcon';
@@ -180,7 +180,7 @@ export function NextFlightCard({ hotels, trips, onOpen, fill = false }: { hotels
   }, [home.stops, hotels]);
   const cover = (trip ? trip.hotelIds.map((id) => byId.get(id)).find((h): h is Hotel => Boolean(h)) : undefined) ?? (next ? undefined : fallback);
   const days = next ? Math.floor((new Date(next.leg.date + 'T00:00:00').getTime() - new Date(new Date().toDateString()).getTime()) / 86400000) : null;
-  const when = days == null ? '' : days <= 0 ? t('TODAY') : days === 1 ? t('TOMORROW') : `${t('IN')} ${days} ${t('DAYS')}`;
+  const when = days == null ? '' : upper(inTime(days));
   return (
     <PressableBounce scaleTo={0.97} wrapStyle={fill ? { flex: 1 } : undefined}
       onPress={() => {
@@ -404,7 +404,7 @@ export function CheckInCard({ hotels, trips, tripId, onOpen, fill = false, margi
           </View>
         </View>
         {checkInDays != null && checkInDays >= 0 ? (
-          <Text style={{ color: '#FF8C5A', fontSize: 22, fontWeight: '900', fontVariant: ['tabular-nums'] }}>{checkInDays === 0 ? t('TODAY') : checkInDays === 1 ? t('TOMORROW') : `${t('IN')} ${checkInDays >= 365 ? untilLabel(checkInDays) : `${checkInDays} ${t('DAYS')}`}`}</Text>
+          <Text style={{ color: '#FF8C5A', fontSize: 22, fontWeight: '900', fontVariant: ['tabular-nums'] }}>{upper(inTime(checkInDays))}</Text>
         ) : null}
       </View>
     </View>
@@ -427,7 +427,7 @@ export function NextTripPanel({ hotels, trips, onOpen, horizontal = false, compa
   const tripScore = scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : null;
   const odds = hotel ? computeStayOdds(hotel).greatStayOdds : null;
   const days = next ? Math.floor((new Date(next.leg.date + 'T00:00:00').getTime() - new Date(new Date().toDateString()).getTime()) / 86400000) : null;
-  const when = days == null ? '' : days <= 0 ? t('TODAY') : days === 1 ? t('TOMORROW') : `${t('IN')} ${days} ${t('DAYS')}`;
+  const when = days == null ? '' : upper(inTime(days));
   const d = start && /^\d{4}-\d{2}-\d{2}$/.test(start) ? `${Number(start.slice(8, 10))} ${MONTHS[Number(start.slice(5, 7)) - 1]}` : null;
   const PANEL = Platform.OS === 'android' ? '#2E211A' : '#271C16';
   const INNER = 'rgba(255,255,255,0.06)';
@@ -859,10 +859,9 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
   const sc = stops.map((h) => computeStayOdds(h).greatStayOdds).filter((x): x is number => typeof x === 'number');
   const tripScore = sc.length ? Math.round(sc.reduce((a, b) => a + b, 0) / sc.length) : null;
   const leg = next.leg;
-  // calendar days to the flight's own day, in whole days under a year like the flip strip and the trip card
-  // ("DEPARTS IN 209 DAYS"; it said "DEPARTS · 7 MONTHS", QA 12 Dec)
+  // calendar days to the flight's own day, counted like every other screen (lib/countdown)
   const days = calendarDaysUntil(leg.date);
-  const when = days == null || days < 0 ? '' : days === 0 ? ` ${t('TODAY')}` : days === 1 ? ` ${t('TOMORROW')}` : ` ${t('IN')} ${days >= 365 ? untilLabel(days) : `${days} ${t('DAYS')}`}`;
+  const when = days == null || days < 0 ? '' : ` ${upper(inTime(days))}`;
   const demo = trip.id === 'trip_showcase_asia_maldives';
   const label = demo ? t('DEMO TRIP') : t('YOUR TRIP');
   const lt = legTimes(leg, homeZone);

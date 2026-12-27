@@ -17,7 +17,7 @@ type Pal = { INK: string; SUB: string; LINE: string; TILE: string };
  * height, speeds, the air outside, wind, direction, which plane it is, its height all the way and the countries flown over.
  * A figure the plane does not send has no tile, never a dash or a guess.
  */
-export default function PlaneFacts({ pos, p, width, now }: { pos: PlaneNow; p: Pal; width: number; now: number }) {
+export default function PlaneFacts({ pos, p, width, now, part }: { /** 'top': height, speed and the air outside in one slim row; 'rest': everything else. The flight card puts the airports between them */ part?: 'top' | 'rest'; pos: PlaneNow; p: Pal; width: number; now: number }) {
   const mi = usesMiles();
   const n = (v: number, step: number) => (Math.round(v / step) * step).toLocaleString('en-GB');
   // a figure and its unit stay together, minus first, in Arabic and Farsi
@@ -31,7 +31,7 @@ export default function PlaneFacts({ pos, p, width, now }: { pos: PlaneNow; p: P
   const aim = said.aimM != null && pos.altM != null && Math.abs(said.aimM - pos.altM) > 250 && moving && up > 0 === said.aimM > pos.altM ? high(said.aimM) : null;
   const wind = said.windFrom != null && said.windKmh != null && said.track != null ? windOnNose(said.windFrom, said.windKmh, said.track) : null;
   const type = aircraftName(said.name && !/^[A-Z0-9]{3,4}$/.test(said.type || '') ? said.name : said.type);
-  const tiles = ([
+  const all = ([
     pos.altM ? { icon: 'cloud-outline', k: t('Height'), v: high(pos.altM), s: moving ? t(up > 0 ? 'Climbing {n} a minute' : 'Coming down {n} a minute', { n: rate }) + (aim ? `, ${t('to {h}', { h: aim })}` : '') : said.climbM == null ? null : t('Flying level') } : null,
     pos.kmh ? { icon: 'speedometer-outline', k: t('Speed'), v: fast(pos.kmh), s: said.airKmh ? t('{s} through the air', { s: fast(said.airKmh) }) : null } : null,
     wind != null ? { icon: 'flag-outline', k: t('Wind'), v: fast(said.windKmh as number), s: Math.abs(wind) < 15 ? t('From the side') : t(wind > 0 ? 'Slowing it down by {s}' : 'Pushing it along by {s}', { s: fast(Math.abs(wind)) }) } : null,
@@ -39,6 +39,8 @@ export default function PlaneFacts({ pos, p, width, now }: { pos: PlaneNow; p: P
     said.track != null ? { icon: 'compass-outline', k: t('Flying towards'), v: t(compassWords(said.track)), s: said.turn ? t(said.turn === 'left' ? 'Turning left' : 'Turning right') : `${said.track}°` } : null,
     said.reg ? { icon: 'airplane-outline', k: t('This plane'), v: said.reg, s: [type, said.built ? t('built {y}', { y: said.built }) : null].filter(Boolean).join(', ') } : null,
   ] as ({ icon: string; k: string; v: string; s: string | null } | null)[]).filter((x) => !!x);
+  const isTop = (x: { icon: string }) => /^(cloud|speedometer|thermometer)/.test(x.icon);
+  const tiles = part === 'rest' ? all.filter((x) => !isTop(x)) : all;
   const cols = width >= 400 ? 3 : 2;
   const profile = pos.profile ?? [];
   const top = Math.max(1, pos.altM ?? 0, ...profile.map((x) => x[1]));
@@ -50,6 +52,20 @@ export default function PlaneFacts({ pos, p, width, now }: { pos: PlaneNow; p: P
   const line = { borderTopWidth: 1, borderTopColor: p.LINE } as const;
   const pad = { paddingHorizontal: 13, paddingVertical: 9 } as const;
   const small = { fontSize: 14, lineHeight: 18, color: p.SUB } as const;
+  if (part === 'top') {
+    const top3 = all.filter(isTop);
+    return top3.length ? (
+      <View style={{ flexDirection: 'row', marginTop: 12, borderTopWidth: 1, borderBottomWidth: 1, borderColor: p.LINE }}>
+        {top3.map((x, i) => (
+          <View key={x.k} accessible style={[{ flex: 1, minWidth: 0, paddingVertical: 10 }, i ? { paddingStart: 10, borderStartWidth: 1, borderStartColor: p.LINE } : null, i < top3.length - 1 ? { paddingEnd: 6 } : null]}>
+            <Text style={{ fontSize: 13.5, fontWeight: '700', color: p.SUB }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{x.k}</Text>
+            <Text style={{ fontSize: 18.5, fontWeight: '900', letterSpacing: -0.3, color: p.INK, marginTop: 1 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65}>{x.v}</Text>
+            {x.s ? <Text style={{ fontSize: 13, lineHeight: 16, color: p.SUB }}>{x.s}</Text> : null}
+          </View>
+        ))}
+      </View>
+    ) : null;
+  }
   return (
     <View style={{ marginTop: 14 }}>
       {/* one panel, not a page of boxes, so most of it is seen without scrolling (Oliver, 27 Dec 2026) */}

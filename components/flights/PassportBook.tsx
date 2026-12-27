@@ -8,7 +8,7 @@ import { resolveHotelPhotoSource } from '../../lib/bundledMedia';
 import { decodeRings, makeCountryAt } from '../../lib/countryAt';
 import { countryPhoto, countryPhotoOnline } from '../../lib/countryPhotos';
 import { COUNTRY_SHAPES } from '../../lib/countryShapes';
-import { calendarDaysUntil } from '../../lib/countdown';
+import { calendarDaysUntil, inTime } from '../../lib/countdown';
 import { FLAG_IMAGES } from '../../lib/flagImages';
 import { lightImpact, selectionTick } from '../../lib/haptics';
 import { t } from '../../lib/i18n';
@@ -369,7 +369,7 @@ function NextStamp({ x }: { x: Ctx }) {
         </View>
         <Text allowFontScaling={false} style={{ color: '#C2410C', fontSize: 15 * u, fontWeight: '800', marginTop: 20 * u }}>{t('Your next stamp')}</Text>
         <Text allowFontScaling={false} style={{ color: INK, fontSize: 28 * u, fontWeight: '900', textAlign: 'center', letterSpacing: -0.6 }}>{next ? t(countryName(next.iso)) : t('Where to?')}</Text>
-        {next ? <Text allowFontScaling={false} style={{ color: SOFT, fontSize: 16 * u, fontWeight: '700', marginTop: 3 * u }}>{days === 0 ? t('Today') : days === 1 ? t('Tomorrow') : t('In {n} days', { n: days })}</Text> : null}
+        {next ? <Text allowFontScaling={false} style={{ color: SOFT, fontSize: 16 * u, fontWeight: '700', marginTop: 3 * u }}>{inTime(days)}</Text> : null}
       </View>
     </Paper>
   );

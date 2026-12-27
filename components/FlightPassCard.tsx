@@ -24,7 +24,7 @@ function Flaps({ text, size = 24, color = INK }: { text: string; size?: number; 
   const w = Math.round(size * 0.74);
   const h = Math.round(size * 1.32);
   return (
-    <View style={{ flexDirection: 'row', gap: 3 }}>
+    <View style={{ flexDirection: 'row', direction: 'ltr', gap: 3 }}>
       {text.split('').map((ch, i) =>
         ch === ':' || ch === ' ' ? (
           <Text key={i} style={{ color, fontSize: size, fontWeight: '900', lineHeight: h, marginHorizontal: ch === ' ' ? 2 : -1 }}>

@@ -1465,7 +1465,7 @@ function Footer({ detail }: { detail: StopDetail }) {
 }
 
 /** the trip's weather in the planner: a small sky with each stop, which opens the full page (Oliver 14 Dec) */
-export function TripWeatherTeaser({ title, stops, heading, marginTop = 14 }: { title: string; stops: WxStopInput[]; /** the small caps line at the top (Flights: WEATHER WHEN YOU LAND) */ heading?: string; marginTop?: number }) {
+export function TripWeatherTeaser({ title, stops, heading, marginTop = 14, card }: { /** a square-ish card for one stop, beside another (the flight card) */ card?: boolean; title: string; stops: WxStopInput[]; /** the small caps line at the top (Flights: WEATHER WHEN YOU LAND) */ heading?: string; marginTop?: number }) {
   const [details, setDetails] = useState<Record<string, StopDetail | null>>({});
   useTempUnit();
   const sig = stops.map((s) => `${s.key}@${s.checkIn}-${s.checkOut}`).join('|');
@@ -1480,6 +1480,31 @@ export function TripWeatherTeaser({ title, stops, heading, marginTop = 14 }: { t
   const shown = stops.filter((s) => details[s.key]);
   if (!shown.length) return null;
   const firstHero = heroOf(details[shown[0].key] as StopDetail);
+  if (card) {
+    return (
+      <PressableBounce
+        scaleTo={0.97} wrapStyle={{ flex: 1 }}
+        onPress={() => { lightImpact(); openTripWeather(title, shown); }}
+        accessibilityRole="button" accessibilityLabel={`${shown[0].name}: ${t('When you land')}, ${t(words(firstHero.code, firstHero.isDay))}, ${showTemp(firstHero.temp, false)}`} accessibilityHint={t('Opens the full forecast')}
+        style={({ pressed }) => ({ flexGrow: 1, minHeight: 164, borderRadius: 22, overflow: 'hidden', opacity: pressed ? 0.85 : 1 })}
+      >
+        <SkyBackdrop sky={skyFor(firstHero.code, firstHero.isDay)} />
+        <View style={{ flex: 1, padding: 14 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+            <Text style={{ flex: 1, color: WHITE, fontSize: 19, fontWeight: '900' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{shown[0].name}</Text>
+            <Ionicons name="chevron-forward" size={17} color={WHITE} />
+          </View>
+          <Text style={{ color: WHITE, fontSize: 14.5, fontWeight: '600', marginTop: 2 }}>{t('When you land')}</Text>
+          <Text style={{ color: WHITE, fontSize: 14.5, fontWeight: '600' }} numberOfLines={2}>{t(words(firstHero.code, firstHero.isDay))}</Text>
+          <View style={{ flex: 1, minHeight: 8 }} />
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Text style={{ color: WHITE, fontSize: 42, lineHeight: 48, fontWeight: '300' }} maxFontSizeMultiplier={1.2}>{showTemp(firstHero.temp, false)}</Text>
+            <WxIcon code={firstHero.code} isDay={firstHero.isDay} size={32} />
+          </View>
+        </View>
+      </PressableBounce>
+    );
+  }
   return (
     <PressableBounce scaleTo={0.97} wrapStyle={{ marginTop }}
       onPress={() => {

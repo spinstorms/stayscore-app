@@ -10,7 +10,7 @@ import { airportCountry } from '../lib/airports';
 import { openExternalUrl } from '../lib/api';
 import { AWARD_LISTS, awardList, type AwardListId } from '../lib/awards';
 import { dayMonth } from '../lib/priceYear';
-import { calendarDaysUntil } from '../lib/countdown';
+import { calendarDaysUntil, inTime } from '../lib/countdown';
 import { countryPhotoOnline } from '../lib/countryPhotos';
 import { exactDatesKey, holidayDates, type QuickDateKey } from '../lib/dates';
 import { lightImpact } from '../lib/haptics';
@@ -261,7 +261,7 @@ export function SimpleHolidays() {
                   key={d.key}
                   title={t(d.label)}
                   sub={t('{0} to {1}', { 0: dayMonth(d.checkin), 1: dayMonth(d.checkout) })}
-                  badge={n == null || n > 99 ? undefined : n <= 0 ? t('Now') : n === 1 ? t('Tomorrow') : t('In {0} days', { 0: n })}
+                  badge={n == null || n > 99 ? undefined : n <= 0 ? t('Now') : inTime(n)}
                   {...region(HOLIDAY_PHOTOS[d.key] as string)}
                   onPress={() => open(d.key)}
                 />

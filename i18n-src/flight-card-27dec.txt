@@ -1,0 +1,51 @@
+{0} months
+{0} meses|{0} meses|{0} mois|{0} Monate|{0} mesi|{0} أشهر|{0}か月|{0} bulan|{0} ماه|{0} 个月|{0}개월
+1 year
+1 año|1 ano|1 an|1 Jahr|1 anno|سنة واحدة|1年|1 tahun|1 سال|1 年|1년
+{0} years
+{0} años|{0} anos|{0} ans|{0} Jahre|{0} anni|{0} سنوات|{0}年|{0} tahun|{0} سال|{0} 年|{0}년
+In {0} months
+En {0} meses|Em {0} meses|Dans {0} mois|In {0} Monaten|Tra {0} mesi|بعد {0} أشهر|{0}か月後|Dalam {0} bulan|{0} ماه دیگر|{0} 个月后|{0}개월 후
+In 1 year
+En 1 año|Em 1 ano|Dans 1 an|In 1 Jahr|Tra 1 anno|بعد سنة|1年後|Dalam 1 tahun|1 سال دیگر|1 年后|1년 후
+In {0} years
+En {0} años|Em {0} anos|Dans {0} ans|In {0} Jahren|Tra {0} anni|بعد {0} سنوات|{0}年後|Dalam {0} tahun|{0} سال دیگر|{0} 年后|{0}년 후
+{0} months ago
+Hace {0} meses|Há {0} meses|Il y a {0} mois|Vor {0} Monaten|{0} mesi fa|قبل {0} أشهر|{0}か月前|{0} bulan lalu|{0} ماه پیش|{0} 个月前|{0}개월 전
+1 year ago
+Hace 1 año|Há 1 ano|Il y a 1 an|Vor 1 Jahr|1 anno fa|قبل سنة|1年前|1 tahun lalu|1 سال پیش|1 年前|1년 전
+{0} years ago
+Hace {0} años|Há {0} anos|Il y a {0} ans|Vor {0} Jahren|{0} anni fa|قبل {0} سنوات|{0}年前|{0} tahun lalu|{0} سال پیش|{0} 年前|{0}년 전
+Flight in 1 year
+Vuelo en 1 año|Voo em 1 ano|Vol dans 1 an|Flug in 1 Jahr|Volo tra 1 anno|الرحلة بعد سنة|フライトまであと1年|Penerbangan dalam 1 tahun|پرواز تا 1 سال دیگر|1 年后航班|비행까지 1년
+Flight in {0} years
+Vuelo en {0} años|Voo em {0} anos|Vol dans {0} ans|Flug in {0} Jahren|Volo tra {0} anni|الرحلة بعد {0} سنوات|フライトまであと{0}年|Penerbangan dalam {0} tahun|پرواز تا {0} سال دیگر|{0} 年后航班|비행까지 {0}년
+Trip starts in 1 year
+El viaje empieza en 1 año|A viagem começa em 1 ano|Le voyage commence dans 1 an|Reise beginnt in 1 Jahr|Il viaggio inizia tra 1 anno|تبدأ الرحلة بعد سنة|旅行まであと1年|Perjalanan dimulai dalam 1 tahun|سفر تا 1 سال دیگر شروع می‌شود|1 年后出发|여행 시작까지 1년
+Trip starts in {0} years
+El viaje empieza en {0} años|A viagem começa em {0} anos|Le voyage commence dans {0} ans|Reise beginnt in {0} Jahren|Il viaggio inizia tra {0} anni|تبدأ الرحلة بعد {0} سنوات|旅行まであと{0}年|Perjalanan dimulai dalam {0} tahun|سفر تا {0} سال دیگر شروع می‌شود|{0} 年后出发|여행 시작까지 {0}년
+YEAR
+AÑO|ANO|AN|JAHR|ANNO|سنة|年|TAHUN|سال|年|년
+YEARS
+AÑOS|ANOS|ANS|JAHRE|ANNI|سنوات|年|TAHUN|سال|年|년
+Booking code
+Código de reserva|Código da reserva|Code de réservation|Buchungscode|Codice prenotazione|رمز الحجز|予約番号|Kode booking|کد رزرو|预订编号|예약 번호
+Gate not out yet
+Puerta aún sin asignar|Portão ainda não divulgado|Porte pas encore affichée|Gate noch nicht bekannt|Gate non ancora assegnato|لم تُعلن البوابة بعد|ゲート未定|Gerbang belum diumumkan|گیت هنوز اعلام نشده|登机口待公布|게이트 미정
+Lounges and shops
+Salas VIP y tiendas|Salas VIP e lojas|Salons et boutiques|Lounges und Shops|Lounge e negozi|الصالات والمتاجر|ラウンジとお店|Lounge dan toko|لانژ و فروشگاه|休息室和商店|라운지와 상점
+Add the plane
+Añadir el avión|Adicionar o avião|Ajouter l'avion|Flugzeug eintragen|Aggiungi l'aereo|أضف الطائرة|機材を追加|Tambah pesawat|افزودن هواپیما|添加机型|기종 추가
+When you land
+Al aterrizar|Quando você pousar|À l'atterrissage|Bei der Landung|Quando atterri|عند الهبوط|到着時|Saat mendarat|هنگام فرود|抵达时|도착할 때
+From the usual route
+Según la ruta habitual|Pela rota habitual|Selon la route habituelle|Nach der üblichen Route|Dalla rotta abituale|حسب المسار المعتاد|通常ルートの場合|Dari rute biasa|بر اساس مسیر معمول|按常规航线|일반 항로 기준
+Usual route. Clouds can hide it
+Ruta habitual. Las nubes pueden taparlo|Rota habitual. Nuvens podem encobrir|Route habituelle. Les nuages peuvent le cacher|Übliche Route. Wolken können es verdecken|Rotta abituale. Le nuvole possono coprirlo|المسار المعتاد. قد تحجبه الغيوم|通常ルート。雲で見えないことも|Rute biasa. Bisa tertutup awan|مسیر معمول. شاید ابر آن را بپوشاند|常规航线，可能被云遮挡|일반 항로 기준. 구름에 가릴 수 있어요
+Plane photo: {by}
+Foto del avión: {by}|Foto do avião: {by}|Photo de l'avion : {by}|Foto des Flugzeugs: {by}|Foto dell'aereo: {by}|صورة الطائرة: {by}|機体写真: {by}|Foto pesawat: {by}|عکس هواپیما: {by}|飞机照片：{by}|항공기 사진: {by}
+Photo: {by}
+Foto: {by}|Foto: {by}|Photo : {by}|Foto: {by}|Foto: {by}|الصورة: {by}|写真: {by}|Foto: {by}|عکس: {by}|照片：{by}|사진: {by}
+
+{from} to {to}
+De {from} a {to}|De {from} para {to}|De {from} à {to}|{from} nach {to}|Da {from} a {to}|من {from} إلى {to}|{from}から{to}|{from} ke {to}|{from} به {to}|{from}飞往{to}|{from}에서 {to}

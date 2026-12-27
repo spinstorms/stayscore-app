@@ -23,7 +23,7 @@ const KINDS: { k: AirportKind[]; label: string; icon: keyof typeof Ionicons.glyp
 const FIRST = 6;
 
 /** the line under an airport on a flight's card; nothing where we have no list */
-export function AirportInside({ code, terminal }: { code?: string | null; terminal?: string | null }) {
+export function AirportInside({ code, terminal, link }: { /** plain coloured words, for the flight card's two sides */ link?: boolean; code?: string | null; terminal?: string | null }) {
   const { p } = useFS();
   const [has, setHas] = useState(false);
   const [open, setOpen] = useState(false);
@@ -39,11 +39,12 @@ export function AirportInside({ code, terminal }: { code?: string | null; termin
         onPress={() => { lightImpact(); setOpen(true); }}
         accessibilityRole="button"
         accessibilityLabel={`${t('Lounges, coffee and shops')}, ${code}`}
-        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', minHeight: 40, paddingHorizontal: 14, marginTop: 2, marginBottom: 10, borderRadius: 20, backgroundColor: p.TILE, opacity: pressed ? 0.7 : 1 })}
+        hitSlop={link ? 6 : undefined}
+        style={({ pressed }) => link ? { flexDirection: 'row', alignItems: 'center', gap: 3, minHeight: 34, opacity: pressed ? 0.6 : 1 } : ({ flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', minHeight: 40, paddingHorizontal: 14, marginTop: 2, marginBottom: 10, borderRadius: 20, backgroundColor: p.TILE, opacity: pressed ? 0.7 : 1 })}
       >
-        <Ionicons name="cafe-outline" size={17} color={p.CORAL} />
-        <Text style={{ color: p.INK, fontSize: 14.5, fontWeight: '700' }}>{t('Lounges, coffee and shops')}</Text>
-        <Ionicons name="chevron-forward" size={14} color={p.SUB} />
+        {link ? null : <Ionicons name="cafe-outline" size={17} color={p.CORAL} />}
+        <Text style={link ? { color: p.CORAL, fontSize: 15, fontWeight: '800', flexShrink: 1 } : { color: p.INK, fontSize: 14.5, fontWeight: '700' }}>{link ? t('Lounges and shops') : t('Lounges, coffee and shops')}</Text>
+        <Ionicons name="chevron-forward" size={14} color={link ? p.CORAL : p.SUB} />
       </Pressable>
       {open ? <AirportSheet code={code} terminal={terminal} onClose={() => setOpen(false)} /> : null}
     </>

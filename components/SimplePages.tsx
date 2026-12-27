@@ -13,7 +13,7 @@ import { sharpHotelPhoto } from '../lib/bundledMedia';
 import { sharpPhotoUri } from '../lib/collections';
 import { hotelClimate } from '../lib/climateMath';
 import { useClimateFile } from '../lib/climateYear';
-import { calendarDaysUntil } from '../lib/countdown';
+import { calendarDaysUntil, inTime } from '../lib/countdown';
 import { lightImpact, selectionTick } from '../lib/haptics';
 import { HOME_HOTEL_PHOTOS, HOME_TINY } from '../lib/homePhotos';
 import { t } from '../lib/i18n';
@@ -363,7 +363,7 @@ export function SimpleTrips() {
   };
   const inDays = (c: TripCollection) => {
     const n = calendarDaysUntil(tripLeaves(meta[c.id]));
-    return n == null ? undefined : n < 0 ? t('Now') : n === 0 ? t('Today') : n === 1 ? t('Tomorrow') : t('In {0} days', { 0: n });
+    return n == null ? undefined : n < 0 ? t('Now') : inTime(n);
   };
   const photo = (c: TripCollection) => {
     const h = c.hotelIds.map((id) => byId.get(id) ?? byId.get(id.split('#')[0])).find(Boolean);

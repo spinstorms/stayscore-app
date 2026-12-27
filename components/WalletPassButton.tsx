@@ -295,11 +295,11 @@ export function AddToWalletButton({
 }
 
 /** "Add to Apple Wallet" for a flight with a number, a date and both airports: its details, not a boarding pass. */
-export function FlightWalletButton({ leg, style }: { leg: TransportLeg; style?: StyleProp<ViewStyle> }) {
+export function FlightWalletButton({ leg, style, plain }: { /** the button alone; the card says what it is underneath */ plain?: boolean; leg: TransportLeg; style?: StyleProp<ViewStyle> }) {
   if (!flightCanBePass(leg)) return null;
   return (
     <View style={[{ gap: 4, marginTop: 4 }, style]}>
-      <AddToWalletButton label={`${leg.carrier} ${leg.fromCode} ${leg.toCode}`} make={() => addFlightToWallet(leg)} caption={t('Flight details for your Lock Screen on the day. Not a boarding pass.')} />
+      <AddToWalletButton label={`${leg.carrier} ${leg.fromCode} ${leg.toCode}`} make={() => addFlightToWallet(leg)} height={plain ? 46 : undefined} caption={plain ? undefined : t('Flight details for your Lock Screen on the day. Not a boarding pass.')} />
     </View>
   );
 }

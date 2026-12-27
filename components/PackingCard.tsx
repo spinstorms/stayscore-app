@@ -1,3 +1,4 @@
+import { inTime, upper } from '../lib/countdown';
 import { Ionicons } from '../lib/SystemIcon';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
@@ -105,11 +106,7 @@ export function PackingCard({
   const groups = grid ? groupItems(shown) : [];
   const when = trip.demo
     ? t('DEMO TRIP')
-    : trip.inDays === 0
-      ? t('TODAY')
-      : trip.inDays === 1
-        ? t('TOMORROW')
-        : t('IN {n} DAYS', { n: trip.inDays });
+    : upper(inTime(trip.inDays));
 
   const ink = dark ? '#FFFFFF' : '#1B1A17';
   const sub = dark ? '#C9BFB3' : '#6B6257';
