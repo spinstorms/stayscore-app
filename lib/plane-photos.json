@@ -1,1 +1,117 @@
-{}
+{
+ "BA-airbus-a350-1000": {
+  "by": "4300streetcar",
+  "lic": "CC BY 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:British_Airways_A350-1000_G-XWBF_on_final_approach_to_Boston_Aug_2020_2.jpg"
+ },
+ "BA-airbus-a380": {
+  "by": "Acroterion",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:British_Airways_Airbus_A380-800_G-XLEB_MD2.jpg"
+ },
+ "BA-boeing-777-200": {
+  "by": "Acroterion",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:British_Airways_Boeing_777-200ER_G-VIIE_MD1.jpg"
+ },
+ "BA-boeing-777-300er": {
+  "by": "4300streetcar",
+  "lic": "CC BY 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:British_Airways_Boeing_777-300ER_G-STBN_on_final_approach_to_Boston_April_2022.jpg"
+ },
+ "BA-boeing-787-10": {
+  "by": "Alan Wilson",
+  "lic": "CC BY-SA 2.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Boeing_787-10_%E2%80%98G-ZBLB%E2%80%99_British_Airways.jpg"
+ },
+ "BA-boeing-787-8": {
+  "by": "JCSigma2000",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:G-ZBJI(BA787-8)27L-TakeOff.jpg"
+ },
+ "BA-boeing-787-9": {
+  "by": "HawkeyeUK",
+  "lic": "CC BY-SA 2.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Boeing_787-9_%E2%80%98G-ZBKL%E2%80%99_British_Airways.jpg"
+ },
+ "BR-airbus-a321": {
+  "by": "Alan Wilson",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Airbus_A321-211_%E2%80%98B-16209%E2%80%99_EVA_Air_(55464668610).jpg"
+ },
+ "BR-airbus-a330-300": {
+  "by": "Bahnfrend",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:EVA_Air_Airbus_A330_B-16335_Taiwan_Taoyuan_2026_(02).jpg"
+ },
+ "BR-boeing-777-300er": {
+  "by": "4300streetcar",
+  "lic": "CC BY 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:EVA_Air_Boeing_777-300ER_B-16712_landing_at_Taoyuan_May_2026.jpg"
+ },
+ "BR-boeing-787-10": {
+  "by": "4084470 0.smil",
+  "lic": "CC BY 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:B-17808_at_SHA_in_China_20260510.jpg"
+ },
+ "BR-boeing-787-9": {
+  "by": "4300streetcar",
+  "lic": "CC BY 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:EVA_Air_Boeing_787-9_B-17886_on_final_approach_to_Taoyuan_February_2026.jpg"
+ },
+ "SQ-airbus-a350-900": {
+  "by": "S5A-0043",
+  "lic": "CC BY 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:(SGP-Singapore)_Singapore_Airlines_Airbus_A350-941_9V-SHD_@_WSSS_2026-01-01.jpg"
+ },
+ "SQ-airbus-a380": {
+  "by": "Feel free to use my photos, but please mention me as the author and if you want send me a message . or ( rufre@lenz-nenning.at )",
+  "lic": "CC BY-SA 3.0 at",
+  "url": "https://commons.wikimedia.org/wiki/File:Singapore_Airlines_Airbus_A380_9V-SKL@ZRH_26_07_2013_6.JPG"
+ },
+ "SQ-boeing-737-800": {
+  "by": "kitmasterbloke",
+  "lic": "CC BY 2.0",
+  "url": "https://commons.wikimedia.org/wiki/File:9V-MGN_SIN_220325.jpg"
+ },
+ "SQ-boeing-737-max-8": {
+  "by": "kitmasterbloke",
+  "lic": "CC BY 2.0",
+  "url": "https://commons.wikimedia.org/wiki/File:9V-MBG_SIN_220325.jpg"
+ },
+ "SQ-boeing-777-300er": {
+  "by": "S5A-0043",
+  "lic": "CC BY 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:(SGP-Singapore)_Singapore_Airlines_Boeing_777-312ER_9V-SWG_@_WSSS_2026-01-01.jpg"
+ },
+ "TG-airbus-a320": {
+  "by": "Dltl2010",
+  "lic": "CC0",
+  "url": "https://commons.wikimedia.org/wiki/File:HS-TXT_(21_Oct_2024).jpg"
+ },
+ "TG-airbus-a321neo": {
+  "by": "N509FZ",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:HS-TOI@PEK_(20261006104042).jpg"
+ },
+ "TG-airbus-a350-900": {
+  "by": "Windmemories",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:20250402_Airbus_A350-941_of_Thai_Airways_(HS-THO)_taking_off_from_SYD.jpg"
+ },
+ "TG-boeing-777-300er": {
+  "by": "HawkeyeUK",
+  "lic": "CC BY-SA 2.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Boeing_777-3ALER_%E2%80%98HS-TKP%E2%80%99_Thai_Airways.jpg"
+ },
+ "TG-boeing-787-8": {
+  "by": "Alec Wilson",
+  "lic": "CC BY-SA 2.0",
+  "url": "https://commons.wikimedia.org/wiki/File:HS-TQB_(22002576296).jpg"
+ },
+ "TG-boeing-787-9": {
+  "by": "N509FZ",
+  "lic": "CC BY-SA 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:HS-TWA@PEK_(20251225155033).jpg"
+ }
+}

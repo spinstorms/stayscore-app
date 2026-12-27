@@ -938,3 +938,4 @@ Hotel pages: the look at the entrance (Look Around, Street View) is now the firs
 2026-12-27T12:17:49Z Insights weather: warm sea, snow, white Christmas, humidity, blue skies, cool nights, daylight; Back button in every language (Oliver)
 2026-12-27T12:52:51Z Find by weather, Did you know box, flights plane on every page, proper beach list, opening animations, no cropped frames (Oliver)
 2026-12-27T14:00:04Z openings on every page, every time you come back, quicker, with an Animations switch in Settings; Did you know? facts all over (Oliver)
+2026-12-27T15:12:30Z New flight card: your plane on top, both airports side by side, small facts in one row; far dates in months and years (Oliver)
