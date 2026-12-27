@@ -516,8 +516,10 @@ private fun CityRow(from: String?, to: String?) {
                 Text(to ?: "", color = Sub, fontSize = 12.sp, letterSpacing = 0.sp, textAlign = TextAlign.End, modifier = Modifier.weight(room - left))
             }
         } else Column(Modifier.fillMaxWidth()) {
-            from?.let { Text(it, color = Sub, fontSize = 12.sp, letterSpacing = 0.sp, modifier = Modifier.fillMaxWidth()) }
-            to?.let { Text(it, color = Sub, fontSize = 12.sp, letterSpacing = 0.sp, textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth()) }
+            // only the very longest name at the largest text needs it: a little smaller, still bigger than normal text
+            val size = { c: String -> (12f * minOf(1f, (room + gap - 2f) / word(c))).sp }
+            from?.let { Text(it, color = Sub, fontSize = size(it), letterSpacing = 0.sp, modifier = Modifier.fillMaxWidth()) }
+            to?.let { Text(it, color = Sub, fontSize = size(it), letterSpacing = 0.sp, textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth()) }
         }
     }
 }
