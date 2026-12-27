@@ -5,7 +5,7 @@ import type { TripCollection } from './store';
 import type { TripPlanMeta } from './tripExport';
 
 /** The trips split into the ones ahead (or with no dates) and the ones that are over, for lists outside the planner. */
-export function usePastTrips(trips: TripCollection[], refresh?: unknown): { ahead: TripCollection[]; past: TripCollection[] } {
+export function usePastTrips(trips: TripCollection[], refresh?: unknown): { ahead: TripCollection[]; past: TripCollection[]; meta: Record<string, TripPlanMeta> } {
   const [meta, setMeta] = useState<Record<string, TripPlanMeta>>({});
   useEffect(() => {
     let live = true;
@@ -20,5 +20,5 @@ export function usePastTrips(trips: TripCollection[], refresh?: unknown): { ahea
     };
   }, [trips, refresh]);
   const over = (c: TripCollection) => c.id !== 'trip_showcase_asia_maldives' && isPastTrip(c, meta[c.id]);
-  return { ahead: trips.filter((c) => !over(c)), past: trips.filter(over) };
+  return { ahead: trips.filter((c) => !over(c)), past: trips.filter(over), meta };
 }

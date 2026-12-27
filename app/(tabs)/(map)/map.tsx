@@ -1,4 +1,5 @@
 import { fmtNum } from '../../../lib/format';
+import { visitFullPage } from '../../../lib/simpleHome';
 import { Ionicons } from '../../../lib/SystemIcon';
 import { Image } from '../../../components/SafeImage';
 import { distanceKm, findNearby, getCurrentLocation, getLastLocation, getLocationStatus, requestLocation } from '../../../lib/nearby';
@@ -1219,6 +1220,7 @@ export function WorldMapScreen() {
             onPress={() => {
               lightImpact();
               pushToCompare(hotel.id);
+              visitFullPage('compare');
               router.push('/compare');
             }}
           >

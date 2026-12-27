@@ -21,7 +21,7 @@ import { phoneUsesFahrenheit, setTempChoice, getTempChoice, useTempUnit, type Te
 import { TRIP_CURRENCIES, type TripCurrencyCode } from '../lib/tripExport';
 import { Text } from '../lib/TText';
 import { useThemeColors } from '../lib/theme';
-import { setSimpleHome, useHomeView } from '../lib/simpleHome';
+import { setSimplePages, SIMPLE_PAGES, useSimpleViews, type SimplePageKey } from '../lib/simpleHome';
 
 /**
  * Settings: everything you can change, in one place (Oliver 14 Dec 2026: "there's so much stuff going on... put it all
@@ -41,8 +41,21 @@ export default function SettingsScreen() {
   const currency = useUserCurrency();
   const homeZone = useHomeTimeZone();
   const fold = usePrivacyFold();
-  const homeView = useHomeView();
-  const [open, setOpen] = useState<'look' | 'temp' | 'lang' | 'cur' | 'zone' | null>(null);
+  const views = useSimpleViews();
+  const simpleOn = SIMPLE_PAGES.filter((k) => views?.[k] !== 'full');
+  const pageNames: Record<SimplePageKey, string> = { home: t('Home'), trips: t('Trips'), explore: t('Explore'), compare: t('Compare'), insights: t('Insights') };
+  const simpleSwitch = (name: string, on: boolean, pages: readonly SimplePageKey[]) => (
+    <Switch
+      value={on}
+      onValueChange={(v) => {
+        lightImpact();
+        setSimplePages(pages, v);
+      }}
+      trackColor={{ true: Platform.OS === 'ios' ? '#34C759' : '#A33A0F', false: undefined }}
+      accessibilityLabel={name}
+    />
+  );
+  const [open, setOpen] = useState<'pages' | 'look' | 'temp' | 'lang' | 'cur' | 'zone' | null>(null);
   const toggle = (k: NonNullable<typeof open>) => {
     lightImpact();
     setOpen((o) => (o === k ? null : k));
@@ -114,23 +127,16 @@ export default function SettingsScreen() {
         </PressableBounce>
 
         <SettingsGroup title={t('General')}>
+          {/* one switch for every page, and one for each under it (Oliver, 27 Dec 2026) */}
           <SettingsItem
-            ion="home-outline"
-            md="home"
-            title={t('Simple Home')}
-            sub={t('Three big buttons: Hotels, Flights and Trips')}
-            right={
-              <Switch
-                value={homeView !== 'full'}
-                onValueChange={(v) => {
-                  lightImpact();
-                  setSimpleHome(v);
-                }}
-                trackColor={{ true: Platform.OS === 'ios' ? '#34C759' : '#A33A0F', false: undefined }}
-                accessibilityLabel={t('Simple Home')}
-              />
-            }
+            ion="sparkles-outline"
+            md="auto-awesome"
+            title={t('Simple pages')}
+            sub={simpleOn.length === SIMPLE_PAGES.length ? t('Fewer things on every page') : simpleOn.length ? simpleOn.map((k) => pageNames[k]).join(', ') : t('Every page shows everything')}
+            right={simpleSwitch(t('Simple pages'), simpleOn.length === SIMPLE_PAGES.length, SIMPLE_PAGES)}
           />
+          <SettingsItem ion="options-outline" md="tune" title={t('Choose by page')} onPress={() => toggle('pages')} chevron={exp('pages')} />
+          {open === 'pages' ? SIMPLE_PAGES.map((k) => <SettingsItem key={k} option title={pageNames[k]} right={simpleSwitch(pageNames[k], simpleOn.includes(k), [k])} />) : null}
           <SettingsItem ion="contrast-outline" md="contrast" title={t('Appearance')} value={LOOKS.find((l) => l.k === look)?.label} onPress={() => toggle('look')} chevron={exp('look')} />
           {open === 'look' ? LOOKS.map((o) => <SettingsItem key={o.k} option title={o.label} checked={o.k === look} onPress={() => pick<AppearanceMode>(setAppearance)(o.k)} />) : null}
           {canChangeIcon ? <SettingsItem ion="key-outline" md="key" title={t('App icon')} onPress={() => router.push('/settings-more?p=icon' as never)} chevron="right" /> : null}

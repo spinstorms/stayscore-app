@@ -1,0 +1,68 @@
+Simple view
+Vista sencilla|Visão simples|Vue simple|Einfache Ansicht|Vista semplice|عرض بسيط|シンプル表示|Tampilan sederhana|نمای ساده|简洁视图|간단히 보기
+A place, a hotel or a mood
+Un lugar, un hotel o un ambiente|Um lugar, um hotel ou um clima|Un lieu, un hôtel ou une ambiance|Ein Ort, ein Hotel oder eine Stimmung|Un luogo, un hotel o un'atmosfera|مكان أو فندق أو أجواء|場所、ホテル、雰囲気|Tempat, hotel, atau suasana|یک مکان، هتل یا حال‌وهوا|地点、酒店或氛围|장소, 호텔 또는 분위기
+I have a trip booked
+Ya tengo un viaje reservado|Já tenho uma viagem reservada|J'ai déjà un voyage réservé|Ich habe schon gebucht|Ho già un viaggio prenotato|لدي رحلة محجوزة|予約済みの旅行がある|Saya sudah memesan perjalanan|سفری رزرو کرده‌ام|我已预订行程|예약한 여행이 있어요
+Your next trip
+Tu próximo viaje|Sua próxima viagem|Votre prochain voyage|Deine nächste Reise|Il tuo prossimo viaggio|رحلتك القادمة|次の旅行|Perjalanan Anda berikutnya|سفر بعدی شما|您的下一次旅行|다음 여행
+No dates yet
+Sin fechas todavía|Ainda sem datas|Pas encore de dates|Noch keine Daten|Ancora nessuna data|لا توجد تواريخ بعد|日程未定|Belum ada tanggal|هنوز تاریخی ندارد|尚无日期|아직 날짜 없음
+{0} in {1}
+{0} en {1}|{0} em {1}|{0} en {1}|{0} im {1}|{0} a {1}|{0} في {1}|{1}の{0}|{0} pada {1}|{0} در {1}|{1}的{0}|{1}의 {0}
+Add a trip
+Añadir un viaje|Adicionar uma viagem|Ajouter un voyage|Reise hinzufügen|Aggiungi un viaggio|إضافة رحلة|旅行を追加|Tambah perjalanan|افزودن سفر|添加行程|여행 추가
+After that
+Después|Depois disso|Ensuite|Danach|Dopo|بعد ذلك|その後|Setelah itu|پس از آن|之后|그다음
+Where next?
+¿Adónde ahora?|Para onde agora?|Où ensuite ?|Wohin als Nächstes?|Dove andare poi?|إلى أين بعد ذلك؟|次はどこへ？|Ke mana berikutnya?|مقصد بعدی کجاست؟|下一站去哪儿？|다음은 어디로?
+City
+Ciudad|Cidade|Ville|Stadt|Città|مدينة|都市|Kota|شهر|城市|도시
+Views
+Vistas|Vistas|Vues|Aussicht|Panorami|إطلالات|眺望|Pemandangan|چشم‌انداز|景观|전망
+Our own stays
+Donde hemos dormido|Onde nos hospedamos|Nos propres séjours|Wo wir selbst waren|I nostri soggiorni|إقاماتنا نحن|私たちが泊まった宿|Tempat kami menginap|اقامت‌های خودمان|我们亲自住过|우리가 묵은 곳
+Sand, reef and warm sea
+Arena, arrecife y mar cálido|Areia, recife e mar quente|Sable, récif et mer chaude|Sand, Riff und warmes Meer|Sabbia, barriera e mare caldo|رمال وشعاب وبحر دافئ|砂浜とサンゴ礁と暖かい海|Pasir, karang, dan laut hangat|شن، آبسنگ و دریای گرم|沙滩、礁石与温暖的海|모래, 산호, 따뜻한 바다
+In the middle of it all
+En pleno centro|No centro de tudo|Au cœur de tout|Mittendrin|Nel cuore di tutto|في قلب كل شيء|街の真ん中で|Di tengah segalanya|در دل همه‌چیز|置身市中心|도심 한가운데
+Hills, cliffs and sea views
+Colinas, acantilados y vistas al mar|Colinas, falésias e vista para o mar|Collines, falaises et vues sur la mer|Hügel, Klippen und Meerblick|Colline, scogliere e vista mare|تلال ومنحدرات وإطلالات بحرية|丘と崖と海の眺め|Bukit, tebing, dan pemandangan laut|تپه‌ها، صخره‌ها و منظره دریا|山丘、悬崖与海景|언덕, 절벽, 바다 전망
+Filmed and scored by us
+Filmados y puntuados por nosotros|Filmados e avaliados por nós|Filmés et notés par nous|Von uns gefilmt und bewertet|Filmati e valutati da noi|صورناها وقيّمناها بأنفسنا|私たちが撮影し採点|Kami rekam dan nilai sendiri|فیلم‌برداری و امتیازدهی خودمان|由我们拍摄并评分|직접 촬영하고 평가
+What kind of stay?
+¿Qué tipo de estancia?|Que tipo de estadia?|Quel genre de séjour ?|Welche Art von Aufenthalt?|Che tipo di soggiorno?|أي نوع من الإقامة؟|どんな滞在がいい？|Menginap seperti apa?|چه نوع اقامتی؟|想要怎样的住宿？|어떤 숙박을 원하세요?
+Search {count} hotels
+Buscar en {count} hoteles|Buscar em {count} hotéis|Chercher parmi {count} hôtels|{count} Hotels durchsuchen|Cerca tra {count} hotel|ابحث في {count} فندق|{count}軒のホテルを検索|Cari di {count} hotel|جستجو در {count} هتل|搜索 {count} 家酒店|{count}개 호텔 검색
+No hotels match that. Try just the place, like Bali.
+Ningún hotel coincide. Prueba solo con el lugar, como Bali.|Nenhum hotel corresponde. Tente só o lugar, como Bali.|Aucun hôtel ne correspond. Essayez juste le lieu, comme Bali.|Kein Hotel passt dazu. Versuche nur den Ort, zum Beispiel Bali.|Nessun hotel corrisponde. Prova solo con il luogo, come Bali.|لا توجد فنادق مطابقة. جرّب المكان فقط، مثل بالي.|該当するホテルがありません。「バリ」のように場所だけでお試しください。|Tidak ada hotel yang cocok. Coba tempatnya saja, seperti Bali.|هتلی مطابق نیست. فقط نام مکان را امتحان کنید، مانند بالی.|没有匹配的酒店。只输入地点试试，例如巴厘岛。|일치하는 호텔이 없습니다. 발리처럼 장소만 입력해 보세요.
+Which one is better?
+¿Cuál es mejor?|Qual é melhor?|Lequel est le meilleur ?|Welches ist besser?|Qual è il migliore?|أيهما أفضل؟|どちらが良い？|Mana yang lebih baik?|کدام بهتر است؟|哪一家更好？|어느 쪽이 더 좋을까요?
+Compare them
+Compararlos|Compará-los|Les comparer|Vergleichen|Confrontali|قارن بينهما|比較する|Bandingkan|مقایسه کنید|比较它们|비교하기
+Choose a hotel
+Elige un hotel|Escolha um hotel|Choisissez un hôtel|Hotel wählen|Scegli un hotel|اختر فندقًا|ホテルを選ぶ|Pilih hotel|یک هتل انتخاب کنید|选择酒店|호텔 선택
+A hotel, a brand or a place
+Un hotel, una marca o un lugar|Um hotel, uma marca ou um lugar|Un hôtel, une marque ou un lieu|Ein Hotel, eine Marke oder ein Ort|Un hotel, un marchio o un luogo|فندق أو علامة أو مكان|ホテル、ブランド、場所|Hotel, merek, atau tempat|هتل، برند یا مکان|酒店、品牌或地点|호텔, 브랜드 또는 장소
+Good to know before you book
+Bueno saberlo antes de reservar|Bom saber antes de reservar|Bon à savoir avant de réserver|Gut zu wissen vor dem Buchen|Da sapere prima di prenotare|معلومات مفيدة قبل الحجز|予約前に知っておきたいこと|Perlu tahu sebelum memesan|خوب است پیش از رزرو بدانید|预订前须知|예약 전에 알아두세요
+{0} costs {1} times its usual price at New Year
+{0} cuesta {1} veces su precio habitual en Año Nuevo|{0} custa {1} vezes o preço normal no Ano-Novo|{0} coûte {1} fois son prix habituel au Nouvel An|{0} kostet an Neujahr das {1}-Fache des üblichen Preises|{0} costa {1} volte il prezzo abituale a Capodanno|{0}: السعر في رأس السنة {1} أضعاف المعتاد|{0}は年末年始に通常の{1}倍の料金|{0} berharga {1} kali harga biasa saat Tahun Baru|{0} در سال نو {1} برابر قیمت معمول است|{0}新年期间价格是平常的 {1} 倍|{0}은(는) 새해에 평소 가격의 {1}배
+Where it is warm and dry, month by month
+Dónde hace calor y no llueve, mes a mes|Onde é quente e seco, mês a mês|Où il fait chaud et sec, mois par mois|Wo es warm und trocken ist, Monat für Monat|Dove fa caldo ed è asciutto, mese per mese|أين يكون الجو دافئًا وجافًا، شهرًا بشهر|暖かく雨の少ない場所を月ごとに|Tempat yang hangat dan kering, bulan demi bulan|کجا گرم و خشک است، ماه به ماه|逐月查看哪里温暖干燥|따뜻하고 건조한 곳, 월별로
+Award winners that guests do not love
+Hoteles premiados que no gustan tanto a los huéspedes|Premiados que os hóspedes não amam|Des hôtels primés que les clients n'aiment pas tant|Preisträger, die Gäste nicht lieben|Hotel premiati che gli ospiti non amano|فنادق حائزة جوائز لا يحبها النزلاء|受賞したのに宿泊客の評価は低いホテル|Pemenang penghargaan yang kurang disukai tamu|برندگان جایزه که مهمانان دوستشان ندارند|获奖却不受住客喜爱的酒店|수상했지만 투숙객은 좋아하지 않는 호텔
+Simple pages
+Páginas sencillas|Páginas simples|Pages simples|Einfache Seiten|Pagine semplici|صفحات بسيطة|シンプルなページ|Halaman sederhana|صفحه‌های ساده|简洁页面|간단한 페이지
+Fewer things on every page
+Menos cosas en cada página|Menos coisas em cada página|Moins de choses sur chaque page|Weniger auf jeder Seite|Meno cose in ogni pagina|محتوى أقل في كل صفحة|どのページもすっきり|Lebih sedikit isi di setiap halaman|موارد کمتر در هر صفحه|每个页面内容更少|모든 페이지를 더 간결하게
+Every page shows everything
+Cada página lo muestra todo|Cada página mostra tudo|Chaque page montre tout|Jede Seite zeigt alles|Ogni pagina mostra tutto|كل صفحة تعرض كل شيء|すべてのページで全部表示|Setiap halaman menampilkan semuanya|هر صفحه همه‌چیز را نشان می‌دهد|每个页面显示全部内容|모든 페이지에 전부 표시
+Choose by page
+Elegir por página|Escolher por página|Choisir page par page|Pro Seite wählen|Scegli per pagina|الاختيار حسب الصفحة|ページごとに選ぶ|Pilih per halaman|انتخاب برای هر صفحه|按页面选择|페이지별로 선택
+There is a lot more in here: maps, prices, weather and scores.
+Aquí hay mucho más: mapas, precios, tiempo y puntuaciones.|Há muito mais aqui: mapas, preços, clima e notas.|Il y a bien plus ici : cartes, prix, météo et notes.|Hier steckt noch viel mehr: Karten, Preise, Wetter und Bewertungen.|Qui c'è molto di più: mappe, prezzi, meteo e punteggi.|هنا المزيد: خرائط وأسعار وطقس ودرجات.|地図、料金、天気、スコアなど、まだまだあります。|Masih banyak lagi di sini: peta, harga, cuaca, dan skor.|اینجا چیزهای بیشتری هست: نقشه، قیمت، آب‌وهوا و امتیاز.|这里还有更多：地图、价格、天气和评分。|지도, 가격, 날씨, 점수까지 더 많은 정보가 있습니다.
+Every hotel on one map
+Todos los hoteles en un mapa|Todos os hotéis em um mapa|Tous les hôtels sur une carte|Alle Hotels auf einer Karte|Tutti gli hotel su una mappa|كل الفنادق على خريطة واحدة|すべてのホテルを一つの地図に|Semua hotel di satu peta|همه هتل‌ها روی یک نقشه|一张地图看所有酒店|모든 호텔을 한 지도에
+Your stops and route
+Tus paradas y tu ruta|Suas paradas e rota|Vos étapes et votre trajet|Deine Stopps und Route|Le tue tappe e il percorso|محطاتك ومسارك|立ち寄り先とルート|Persinggahan dan rute Anda|توقف‌ها و مسیر شما|您的站点和路线|경유지와 경로

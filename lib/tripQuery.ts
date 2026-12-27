@@ -1,3 +1,4 @@
+import { NOT_BY_THE_SEA } from './notByTheSea';
 import { countryFilter } from './countrySearch';
 import { FEATURE_FILTERS, getMichelinKeyCount, getW50BestRank, type VerifiedFeature } from './features';
 import { fuzzyMatch } from './fuzzy';
@@ -459,7 +460,7 @@ function matchTripWith(hotels: Hotel[], q: TripQuery, fuzzy: boolean): Hotel[] {
       if (guestScore < 93 || reviewCount < 20 || majorAwards > 0) return false;
     } else if (q.style !== 'all') {
       const re = STYLE_WORDS[q.style];
-      const beachFact = q.style === 'beach' && Boolean(h.keyFacts?.beachOrReef);
+      const beachFact = q.style === 'beach' && Boolean(h.keyFacts?.beachOrReef) && !NOT_BY_THE_SEA.has(h.id);
       if (re && !beachFact && !re.test(hotelText(h))) return false;
     }
     if (q.priceTier === 'under500' || q.maxGbp) {

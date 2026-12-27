@@ -23,6 +23,7 @@ import type { Hotel } from '../lib/types';
 import { DemoLiveBanner } from './DemoLiveBanner';
 import { PressableBounce } from './Motion';
 import { Image } from './SafeImage';
+import { FullButton } from './SimplePageBar';
 import { SmoothShade } from './SmoothShade';
 import { FlightIslandCard, useNextFlight, type NextFlight } from './WideHome';
 
@@ -42,7 +43,7 @@ const DAY = 24 * 3600000;
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /** One big photo with its name, filling the room it is given. */
-function Choice({ title, sub, photo, tiny, backup, onPress, onError, big, top, badge }: { title: string; sub: string; photo: Photo; /** a very small copy inside the code itself, shown until the photo is there */ tiny?: string; /** the same photo online, if the phone cannot read its own copy */ backup?: Photo; onPress: () => void; onError?: () => void; big?: boolean; /** a small plane and word above the title */ top?: string; badge?: string }) {
+export function Choice({ title, sub, photo, tiny, backup, onPress, onError, big, top, badge, badgeColor, logo, dim }: { title: string; sub: string; photo: Photo; /** a very small copy inside the code itself, shown until the photo is there */ tiny?: string; /** the same photo online, if the phone cannot read its own copy */ backup?: Photo; onPress: () => void; onError?: () => void; big?: boolean; /** a small plane and word above the title */ top?: string; badge?: string; badgeColor?: string; /** the hotel's logo, top left */ logo?: React.ReactNode; /** a darker shade under the words, for pale photos in smaller boxes */ dim?: boolean }) {
   // a photo that fails, or has not come after 2.5 seconds, is asked for again, then taken from the web (Oliver's Pixel,
   // 27 Dec 2026: Flights and Trips stayed plain blue)
   const [turn, setTurn] = useState(0);
@@ -57,7 +58,7 @@ function Choice({ title, sub, photo, tiny, backup, onPress, onError, big, top, b
     <PressableBounce
       scaleTo={0.98}
       wrapStyle={{ flex: 1 }}
-      style={styles.card}
+      style={simpleStyles.card}
       onPress={() => {
         lightImpact();
         onPress();
@@ -80,23 +81,24 @@ function Choice({ title, sub, photo, tiny, backup, onPress, onError, big, top, b
         }}
       />
       {/* a flight has three lines of words, so the shade starts higher */}
-      <SmoothShade stops={top ? [[0, 0], [0.12, 0], [0.5, 0.62], [1, 0.95]] : [[0, 0], [0.3, 0], [1, 0.95]]} />
+      <SmoothShade stops={top ? [[0, 0], [0.12, 0], [0.5, 0.62], [1, 0.95]] : dim ? [[0, 0], [0.18, 0.05], [0.52, 0.52], [1, 0.92]] : [[0, 0], [0.3, 0], [1, 0.95]]} />
       {badge ? (
-        <View style={styles.badge}>
+        <View style={[simpleStyles.badge, badgeColor ? { backgroundColor: badgeColor } : null]}>
           <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '900' }} maxFontSizeMultiplier={1.3}>{badge}</Text>
         </View>
       ) : null}
-      <View style={styles.words}>
+      {logo ? <View style={{ position: 'absolute', top: 12, left: 12 }}>{logo}</View> : null}
+      <View style={simpleStyles.words}>
         {top ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             <Ionicons name="airplane" size={14} color="#FFFFFF" />
             <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '900' }} maxFontSizeMultiplier={1.3}>{top}</Text>
           </View>
         ) : null}
-        <Text style={[styles.title, big && { fontSize: 32 }]} maxFontSizeMultiplier={1.4} numberOfLines={1} adjustsFontSizeToFit>
+        <Text style={[simpleStyles.title, big && { fontSize: 32 }, logo ? { fontSize: big ? 26 : 23, lineHeight: big ? 31 : 27 } : null]} maxFontSizeMultiplier={1.4} numberOfLines={logo ? 2 : 1} adjustsFontSizeToFit minimumFontScale={logo ? 0.75 : undefined}>
           {title}
         </Text>
-        <Text style={[styles.sub, big && { fontSize: 18 }]} maxFontSizeMultiplier={1.4} numberOfLines={2}>
+        <Text style={[simpleStyles.sub, big && { fontSize: 18 }]} maxFontSizeMultiplier={1.4} numberOfLines={2}>
           {sub}
         </Text>
       </View>
@@ -234,22 +236,7 @@ export function SimpleHome({ hotels, trips, width, height, dark }: { hotels: Hot
     <View>
       <DemoLiveBanner />
       {cards}
-      <PressableBounce
-        scaleTo={0.95}
-        wrapStyle={{ alignSelf: 'center', marginTop: 14 }}
-        style={[styles.full, { borderColor: dark ? '#FF8B5E' : '#E8501A' }]}
-        onPress={() => {
-          lightImpact();
-          setSimpleHome(false);
-        }}
-        accessibilityRole="button"
-        accessibilityLabel={t('Get the full experience')}
-      >
-        <Ionicons name="sparkles" size={17} color={dark ? '#FF8B5E' : '#E8501A'} />
-        <Text style={[styles.fullText, { color: colors.inkPrimary }]} maxFontSizeMultiplier={1.3}>
-          {t('Get the full experience')}
-        </Text>
-      </PressableBounce>
+      <View style={{ marginTop: 14 }}><FullButton page="home" /></View>
     </View>
   );
 }
@@ -261,7 +248,7 @@ export function SimpleHomeButton({ dark, inHeader }: { dark: boolean; inHeader?:
     <PressableBounce
       scaleTo={0.95}
       wrapStyle={inHeader ? undefined : { alignSelf: 'flex-start', marginBottom: 10 }}
-      style={[styles.back, { borderColor: dark ? '#FF8B5E' : '#E8501A' }]}
+      style={[simpleStyles.back, { borderColor: dark ? '#FF8B5E' : '#E8501A' }]}
       onPress={() => {
         lightImpact();
         setSimpleHome(true);
@@ -271,22 +258,20 @@ export function SimpleHomeButton({ dark, inHeader }: { dark: boolean; inHeader?:
       accessibilityLabel={t('Back to simple Home')}
     >
       <Ionicons name="chevron-back" size={16} color={dark ? '#FF8B5E' : '#E8501A'} />
-      <Text style={[styles.backText, { color: colors.inkPrimary }]} maxFontSizeMultiplier={1.3} numberOfLines={1}>
+      <Text style={[simpleStyles.backText, { color: colors.inkPrimary }]} maxFontSizeMultiplier={1.3} numberOfLines={1}>
         {t('Simple Home')}
       </Text>
     </PressableBounce>
   );
 }
 
-const styles = StyleSheet.create({
+const simpleStyles = StyleSheet.create({
   // the globe's own night blue shows while a picture loads
   card: { flex: 1, borderRadius: 28, overflow: 'hidden', backgroundColor: '#0B1430', justifyContent: 'flex-end' },
   badge: { position: 'absolute', top: 14, right: 14, backgroundColor: '#E8501A', borderRadius: 999, paddingHorizontal: 13, paddingVertical: 6 },
   words: { paddingHorizontal: 20, paddingBottom: 16 },
   title: { color: '#FFFFFF', fontSize: 27, fontWeight: '900', letterSpacing: -0.4 },
   sub: { color: '#FFFFFF', fontSize: 16, lineHeight: 21, fontWeight: '600', marginTop: 2 },
-  full: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 46, paddingHorizontal: 20, borderRadius: 23, borderWidth: 1.5 },
-  fullText: { fontSize: 16, fontWeight: '800' },
   back: { flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 36, paddingLeft: 9, paddingRight: 14, borderRadius: 18, borderWidth: 1.5 },
   backText: { fontSize: 15, fontWeight: '800' },
 });

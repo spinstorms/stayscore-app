@@ -13,6 +13,8 @@ import { Ionicons } from '../lib/SystemIcon';
 import { Image } from './SafeImage';
 import { useScreenStatusBar } from '../lib/useScreenStatusBar';
 import { useFocusEffect, useLocalSearchParams, useRouter, useSegments } from 'expo-router';
+import { visitFullPage } from '../lib/simpleHome';
+import { FullPageBar } from './SimplePageBar';
 import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Animated, FlatList, PanResponder, PermissionsAndroid, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -150,7 +152,7 @@ function shortPlace(loc?: string | null): string {
 }
 
 /** Commands from the Trips toolbar (the side / top button on iPhone, iPad and Mac). */
-export type TripsCommand = 'import' | 'trips' | 'share' | 'weather';
+export type TripsCommand = 'import' | 'new' | 'trips' | 'share' | 'weather';
 const tripsCommandListeners = new Set<(c: TripsCommand) => void>();
 /** a command sent before the planner was on screen (the features page opens it, then asks): run once it mounts */
 let pendingTripsCommand: { c: TripsCommand; at: number } | null = null;
@@ -184,6 +186,7 @@ export function sendTripsCommand(c: TripsCommand) {
 
 /** opens the planner's import, weather, share or trips panel even when the planner isn't mounted yet */
 export function queueTripsCommand(c: TripsCommand) {
+  visitFullPage('trips'); // its panels are on the full page
   pendingTripsCommand = { c, at: Date.now() };
 }
 
@@ -276,6 +279,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   useEffect(() => {
     const l = (c: TripsCommand) => {
       if (c === 'import') setImportOpen(true);
+      else if (c === 'new') setCreateOpen(true);
       else if (c === 'share') setSyncOpen(true);
       else if (c === 'weather') setWeatherOpen(true);
       else {
@@ -1874,6 +1878,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     setCompareA(uniq[0]);
     setCompareB(uniq[1]);
     setCompareC(uniq[2] ?? null);
+    visitFullPage('compare');
     router.push('/compare' as never);
   };
 
@@ -2919,6 +2924,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                   <View style={[styles.sheetGrabber, { backgroundColor: cc.grabber }]} />
                 </Pressable>
               ) : null}
+              {embedded ? null : <FullPageBar page="trips" style={{ marginBottom: 10 }} />}
               {renderTripLine()}
             </View>
             <View style={styles.floatingSheetScroll}>
@@ -2999,6 +3005,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
           automaticallyAdjustContentInsets={false}
           automaticallyAdjustsScrollIndicatorInsets={false}
         >
+          {embedded ? null : <FullPageBar page="trips" style={{ marginBottom: 12 }} />}
           {renderTripTabs(false)}
 
           {!activeTrip ? (

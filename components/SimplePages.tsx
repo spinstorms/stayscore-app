@@ -1,0 +1,633 @@
+/**
+ * The simple version of Trips, Explore, Compare and Insights (Oliver, 27 Dec 2026: "make the calmer ones", from drawings
+ * sent first). One question, big photos, and "Get the full experience" for today's page. lib/simpleHome.ts remembers the
+ * choice for each page; Settings has a switch for each. The Watch button is on top of every one ("we want people to
+ * know about that").
+ */
+import { NOT_BY_THE_SEA } from '../lib/notByTheSea';
+import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { BackHandler, FlatList, Keyboard, Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { resolveHotelPhotoSource } from '../lib/bundledMedia';
+import { hotelClimate } from '../lib/climateMath';
+import { useClimateFile } from '../lib/climateYear';
+import { calendarDaysUntil } from '../lib/countdown';
+import { lightImpact, selectionTick } from '../lib/haptics';
+import { HOME_HOTEL_PHOTOS, HOME_TINY } from '../lib/homePhotos';
+import { t } from '../lib/i18n';
+import { useAndroidBarSpace, useTabSideInsetStyle } from '../lib/layout';
+import { airportTown } from '../lib/legSlots';
+import { useLocalPriceRange } from '../lib/localPriceRange';
+import { fixPlaceTypos, hotelsNamedIn } from '../lib/onDeviceAI';
+import { dayMonth, monthLong, monthShort, num1 } from '../lib/priceYear';
+import { useSafeAreaInsets } from '../lib/safeArea';
+import { computeStayOdds, isVisitedProperty } from '../lib/scoring';
+import { suggestSearches } from '../lib/searchSuggest';
+import { backToSimplePage, usePageView, visitFullPage, type SimplePageKey } from '../lib/simpleHome';
+import { loadSiteInsights, SITE_URL, type SiteInsights } from '../lib/siteInsights';
+import { useStayOdds, type TripCollection } from '../lib/store';
+import { Ionicons } from '../lib/SystemIcon';
+import { showTemp, useTempUnit } from '../lib/temperature';
+import { useThemeColors } from '../lib/theme';
+import { matchTripInfo, parseTripQuery, sortTripResults } from '../lib/tripQuery';
+import { Text, TextInput } from '../lib/TText';
+import type { Hotel } from '../lib/types';
+import { tripEnd, tripStart } from '../lib/pastTrips';
+import { usePastTrips } from '../lib/usePastTrips';
+import { BrandPlate } from './BrandPlate';
+import { PressableBounce } from './Motion';
+import { SearchSuggestions } from './SearchSuggestions';
+import { FullButton, FullPageBar, WatchPill } from './SimplePageBar';
+import { Modal } from './SheetModal';
+import { Choice as PhotoChoice } from './SimpleHome';
+import { queueTripsCommand } from './TripsBuilderScreen';
+import { useNextFlight } from './WideHome';
+
+export { FullPageBar };
+
+const Choice = (p: React.ComponentProps<typeof PhotoChoice>) => <PhotoChoice dim {...p} />;
+const GAP = 12;
+// our own map: Natural Earth land with every StayOdds hotel on it (scripts/hotel-map.py)
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const MAP = require('../assets/images/hotel-map.webp') as number;
+const mapCard = (sub: string, onPress: () => void) => <Choice key="map" title={t('Map')} sub={sub} photo={MAP} onPress={onPress} />;
+const SHOWCASE = 'trip_showcase_asia_maldives';
+const guest = (h: Hotel) => h.verifiedGuest?.licensed?.normalized100 ?? 0;
+const odds = (h: Hotel) => computeStayOdds(h).greatStayOdds ?? -1;
+const openHotel = (id: string) => router.push({ pathname: '/hotel/[id]', params: { id } });
+
+/** The simple page or the full one. `asked`: a link that wants something only the full page has, taken once. */
+export function withSimple<P extends object>(page: SimplePageKey, Full: React.ComponentType<P>, Simple: React.ComponentType, asked: (p: Record<string, string | undefined>) => string = () => '') {
+  function SimpleOrFull(props: P) {
+    const view = usePageView(page);
+    const { colors } = useThemeColors();
+    const focused = useIsFocused();
+    const want = asked(useLocalSearchParams() as Record<string, string | undefined>);
+    useEffect(() => {
+      if (want) visitFullPage(page);
+    }, [want]);
+    useEffect(() => {
+      // Android's Back goes to the simple page first, not out of the tab
+      if (view !== 'visit' || !focused || Platform.OS !== 'android' || want) return undefined;
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+        backToSimplePage(page);
+        return true;
+      });
+      return () => sub.remove();
+    }, [view, focused, want]);
+    if (!view) return <View style={{ flex: 1, backgroundColor: colors.sand }} />;
+    return view === 'simple' ? <Simple /> : <Full {...props} />;
+  }
+  SimpleOrFull.displayName = `Simple(${page})`;
+  return SimpleOrFull;
+}
+
+type Size = { w: number; /** room for the photos, so the page fills the screen */ room: number; wide: boolean };
+
+/** The question, the Watch button, whatever goes between, photos that fill the room, and the way to the full page. */
+function SimplePage({ page, question, back, own, above, below, children }: { page: SimplePageKey; question: string; back?: () => void; /** the page has no side room of its own (Trips) */ own?: boolean; above?: React.ReactNode; below?: React.ReactNode; children: (s: Size) => React.ReactNode }) {
+  const { colors, isDark } = useThemeColors();
+  const insets = useSafeAreaInsets();
+  const side = useTabSideInsetStyle();
+  const bar = useAndroidBarSpace();
+  const { height, width } = useWindowDimensions();
+  const mark = useRef<React.ComponentRef<typeof View>>(null);
+  const [top, setTop] = useState(0);
+  const [aboveH, setAboveH] = useState(0);
+  const [belowH, setBelowH] = useState(0);
+  const [w, setW] = useState(0);
+  const dragged = useRef(false);
+  const measure = () => {
+    if (!dragged.current) mark.current?.measureInWindow((_x, y) => Number.isFinite(y) && setTop((was) => (Math.abs(was - y) > 1 ? Math.round(y) : was)));
+  };
+  // again when the page has finished floating in
+  // (and when the tab opens: it is made in the background, where nothing has a place on the screen yet)
+  const focused = useIsFocused();
+  useEffect(() => {
+    if (!focused) return undefined;
+    const ids = [60, 700].map((ms) => setTimeout(measure, ms));
+    return () => ids.forEach(clearTimeout);
+  }, [width, height, focused]);
+  const wide = w >= 600;
+  const room = height - top - aboveH - belowH - Math.max(insets.bottom, bar) - 22;
+  return (
+    <View style={[{ flex: 1, backgroundColor: colors.sand }, own ? side : null]}>
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        onScrollBeginDrag={() => { dragged.current = true; }}
+        contentContainerStyle={{ paddingHorizontal: width >= 700 ? 26 : 18, paddingTop: own && Platform.OS === 'android' ? insets.top + 10 : 8, paddingBottom: 14 + (own ? bar : 0) }}
+      >
+        <View ref={mark} collapsable={false} onLayout={(e) => { setW(Math.floor(e.nativeEvent.layout.width)); measure(); }}>
+          <View style={{ gap: GAP, paddingBottom: GAP }} onLayout={(e) => setAboveH(Math.round(e.nativeEvent.layout.height))}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 }}>
+              {back ? (
+                <PressableBounce onPress={() => { lightImpact(); back(); }} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('Back')} style={[st.round, { backgroundColor: isDark ? '#2B2521' : '#FFFFFF' }]}>
+                  <Ionicons name="chevron-back" size={20} color={colors.inkPrimary} />
+                </PressableBounce>
+              ) : null}
+              <Text style={{ flex: 1, fontSize: w >= 600 ? 34 : 28, lineHeight: w >= 600 ? 40 : 33, fontWeight: '900', letterSpacing: -0.6, color: colors.inkPrimary }} maxFontSizeMultiplier={1.3} accessibilityRole="header">{question}</Text>
+              <WatchPill />
+            </View>
+            {above}
+          </View>
+        </View>
+        {w && aboveH && belowH ? children({ w, room, wide }) : null}
+        <View style={{ gap: GAP, paddingTop: GAP }} onLayout={(e) => setBelowH(Math.round(e.nativeEvent.layout.height))}>
+          {below}
+          <FullButton page={page} />
+        </View>
+      </ScrollView>
+    </View>
+  );
+}
+
+function Search({ placeholder, start = '', onGo }: { placeholder: string; start?: string; onGo: (q: string) => void }) {
+  const { colors, isDark } = useThemeColors();
+  const { hotels } = useStayOdds();
+  const [text, setText] = useState(start);
+  const items = useMemo(() => (text.trim().length >= 2 && text.trim() !== start ? suggestSearches(hotels, text) : []), [hotels, text, start]);
+  const go = (q: string) => {
+    if (!q.trim()) return;
+    Keyboard.dismiss();
+    onGo(q.trim());
+  };
+  return (
+    <View style={{ gap: 8 }}>
+      <View style={[st.search, { backgroundColor: isDark ? '#1F1B18' : '#FFFFFF', borderColor: isDark ? '#3A322B' : '#E4D6C6' }]}>
+        <Ionicons name="search" size={19} color={colors.inkSecondary} />
+        <TextInput
+          value={text}
+          onChangeText={setText}
+          onSubmitEditing={() => go(text)}
+          placeholder={placeholder}
+          placeholderTextColor={colors.inkSecondary}
+          returnKeyType="search"
+          autoCorrect={false}
+          accessibilityLabel={placeholder}
+          style={{ flex: 1, fontSize: 17, fontWeight: '600', color: colors.inkPrimary, paddingVertical: 12 }}
+        />
+        {text ? (
+          <PressableBounce onPress={() => setText('')} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('Clear search')}>
+            <Ionicons name="close-circle" size={20} color={colors.inkSecondary} />
+          </PressableBounce>
+        ) : null}
+      </View>
+      {items.length ? <SearchSuggestions items={items} isDark={isDark} onPick={go} /> : null}
+    </View>
+  );
+}
+
+function BigButton({ icon, title, onPress }: { icon: React.ComponentProps<typeof Ionicons>['name']; title: string; onPress: () => void }) {
+  return (
+    <PressableBounce scaleTo={0.97} style={st.big} onPress={() => { lightImpact(); onPress(); }} accessibilityRole="button">
+      <Ionicons name={icon} size={20} color="#FFFFFF" />
+      <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '800' }} maxFontSizeMultiplier={1.4}>{title}</Text>
+    </PressableBounce>
+  );
+}
+
+function useSite(): SiteInsights | null {
+  const [d, setD] = useState<SiteInsights | null>(null);
+  useEffect(() => {
+    let on = true;
+    loadSiteInsights().then((x) => on && setD(x)).catch(() => undefined);
+    return () => {
+      on = false;
+    };
+  }, []);
+  return d;
+}
+function usePhotoFor(d?: SiteInsights | null) {
+  const { hotels } = useStayOdds();
+  const byId = useMemo(() => new Map(hotels.map((h) => [h.id, h])), [hotels]);
+  return {
+    byId,
+    photoFor: (id: string) => {
+      const site = d?.photos?.[id];
+      return resolveHotelPhotoSource(id, byId.get(id)?.thumbnail || (site ? (site.startsWith('http') ? site : SITE_URL + site) : undefined));
+    },
+  };
+}
+const toPlace = (place: string) => router.push({ pathname: '/explore', params: { q: place } } as never);
+
+// ------------------------------------------------------------------ Trips
+
+const useTripMeta = (trips: TripCollection[]) => usePastTrips(trips);
+
+export function SimpleTrips() {
+  const { colors } = useThemeColors();
+  const { hotels, tripCollections } = useStayOdds();
+  const d = useSite();
+  const { byId, photoFor } = usePhotoFor(d);
+  const inches = useTempUnit() === 'F';
+  const climate = useClimateFile();
+  const { ahead, meta } = useTripMeta(tripCollections);
+  const flight = useNextFlight(tripCollections);
+  // from the middle of the month, people look at the next one
+  const [first] = useState(() => new Date(Date.now() + 14 * 24 * 3600000).getMonth());
+  const [month, setMonth] = useState(first);
+  const mine = useMemo(() => {
+    const start = (c: TripCollection) => tripStart(meta[c.id]);
+    return ahead
+      .filter((c) => c.id !== SHOWCASE && (c.hotelIds.length || start(c)))
+      .sort((a, b) => (start(a) || '9999').localeCompare(start(b) || '9999'));
+  }, [ahead, meta]);
+  const places = (d?.year?.months[month] ?? []).filter((x) => !x.ramadan);
+  const rain = (mm: number) => (inches ? `${num1(mm / 25.4)} ${t('inches of rain')}` : `${mm} ${t('mm of rain')}`);
+  const placeCard = (x: (typeof places)[number], short?: boolean) => (
+    <Choice
+      key={x.place}
+      title={t(x.place)}
+      sub={short ? `${showTemp(x.t)} · ${t('in {0}', { 0: monthLong(month) })}` : `${showTemp(x.t)} · ${rain(x.r)}`}
+      badge={x.p < 0 ? t('{0}% below usual', { 0: -x.p }) : x.p > 0 ? t('{0}% above usual', { 0: x.p }) : t('Usual price')}
+      badgeColor={x.p < 0 ? '#15803D' : x.p > 0 ? '#C2410C' : '#1D1916'}
+      photo={photoFor(x.id)}
+      onPress={() => toPlace(x.place)}
+    />
+  );
+  const row = (kids: React.ReactNode) => <View style={{ flex: 1, flexDirection: 'row', gap: GAP }}>{kids}</View>;
+
+  const worldMap = mapCard(t('Every hotel on one map'), () => router.push('/map' as never));
+
+  if (!mine.length) {
+    return (
+      <SimplePage
+        page="trips"
+        own
+        question={t('Where do you want to go?')}
+        above={
+          <>
+            <Search placeholder={t('A place, a hotel or a mood')} onGo={toPlace} />
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+              {Array.from({ length: 12 }, (_, i) => (first + i) % 12).map((m) => (
+                <Chip key={m} on={m === month} label={monthShort(m)} name={monthLong(m)} onPress={() => setMonth(m)} />
+              ))}
+            </ScrollView>
+          </>
+        }
+        below={<BigButton icon="add" title={t('I have a trip booked')} onPress={() => { queueTripsCommand('import'); visitFullPage('trips'); }} />}
+      >
+        {({ room, wide, w }) => {
+          const h = Math.max(wide ? 380 : 390, room);
+          if (!places.length) return <View style={{ height: h }} />;
+          if (wide && w > h * 1.1) {
+            return (
+              <View style={{ height: h, flexDirection: 'row', gap: GAP }}>
+                <View style={{ flex: 1.3 }}>{placeCard(places[0])}</View>
+                <View style={{ flex: 1, gap: GAP }}>{places.slice(1, 2).map((x) => placeCard(x))}{worldMap}</View>
+              </View>
+            );
+          }
+          return (
+            <View style={{ height: h, gap: GAP }}>
+              <View style={{ flex: 1.15 }}>{placeCard(places[0])}</View>
+              {row(<>{places.slice(1, wide ? 3 : 2).map((x) => placeCard(x))}{worldMap}</>)}
+            </View>
+          );
+        }}
+      </SimplePage>
+    );
+  }
+
+  const next = mine[0];
+  const open = (id: string) => {
+    router.setParams({ trip: id } as never);
+    visitFullPage('trips');
+  };
+  const dates = (c: TripCollection) => {
+    const a = tripStart(meta[c.id]);
+    const b = tripEnd(c, meta[c.id]);
+    return a ? (b && b !== a ? t('{0} to {1}', { 0: dayMonth(a), 1: dayMonth(b) }) : dayMonth(a)) : t('No dates yet');
+  };
+  const inDays = (c: TripCollection) => {
+    const n = calendarDaysUntil(tripStart(meta[c.id]));
+    return n == null || !tripStart(meta[c.id]) ? undefined : n < 0 ? t('Now') : n === 0 ? t('Today') : n === 1 ? t('Tomorrow') : t('In {0} days', { 0: n });
+  };
+  const photo = (c: TripCollection) => {
+    const h = c.hotelIds.map((id) => byId.get(id) ?? byId.get(id.split('#')[0])).find(Boolean);
+    return h ? photoFor(h.id) : undefined;
+  };
+  const stop = next.hotelIds.map((id) => byId.get(id) ?? byId.get(id.split('#')[0])).find(Boolean);
+  const start = tripStart(meta[next.id]);
+  const m = start ? Number(start.slice(5, 7)) - 1 : -1;
+  const w0 = stop && m >= 0 ? hotelClimate(climate, stop.id) : null;
+  const leg = flight && !flight.demo && flight.tripId === next.id ? flight.leg : null;
+  const others = mine.slice(1, 2);
+  // when the next trip is over, people look at the months after it
+  const later = (d?.year?.months[m >= 0 ? m : first] ?? []).filter((x) => !x.ramadan && x.p <= 0 && x.country !== stop?.country).slice(0, 1);
+  const facts = [
+    leg ? { big: leg.departTime?.split(' ')[0] || dayMonth(leg.date || start), small: t('{0} to {1}', { 0: airportTown(leg.fromCode), 1: airportTown(leg.toCode) }), go: () => router.push('/flights' as never) } : null,
+    w0 ? { big: showTemp(w0.high[m]), small: t('{0} in {1}', { 0: stop?.location?.split(/[,/]/).pop()?.trim() || next.name, 1: monthLong(m) }), go: () => { queueTripsCommand('weather'); open(next.id); } } : null,
+  ].filter((x): x is { big: string; small: string; go: () => void } => !!x);
+  return (
+    <SimplePage
+      page="trips"
+      own
+      question={t('Your next trip')}
+      below={<BigButton icon="add" title={t('Add a trip')} onPress={() => { queueTripsCommand('new'); visitFullPage('trips'); }} />}
+    >
+      {({ room, wide, w }) => {
+        const h = Math.max(wide ? 380 : 400, room);
+        const trip = <Choice big title={next.name} sub={dates(next)} badge={inDays(next)} photo={photo(next)} onPress={() => open(next.id)} />;
+        const fact = facts.length ? (
+          <View style={{ flexDirection: 'row', gap: GAP }}>
+            {facts.map((f) => (
+              <PressableBounce key={f.small} scaleTo={0.97} wrapStyle={{ flex: 1 }} style={[st.fact, { backgroundColor: colors.bgWhite, borderColor: colors.border }]} onPress={() => { lightImpact(); f.go(); }} accessibilityRole="button">
+                <Text style={{ fontSize: 21, fontWeight: '900', color: colors.inkPrimary }} maxFontSizeMultiplier={1.3}>{f.big}</Text>
+                <Text style={{ fontSize: 15, fontWeight: '600', color: colors.inkSecondary }} maxFontSizeMultiplier={1.3} numberOfLines={2}>{f.small}</Text>
+              </PressableBounce>
+            ))}
+          </View>
+        ) : null;
+        const more = row(
+          <>
+            {others.length
+              ? others.map((c) => <Choice key={c.id} title={c.name} sub={dates(c)} badge={inDays(c)} photo={photo(c)} onPress={() => open(c.id)} />)
+              : later.map((x) => <Choice key={x.place} title={t(x.place)} sub={t('{0} in {1}', { 0: showTemp(x.t), 1: monthLong(m >= 0 ? m : first) })} badge={t('Where next?')} badgeColor="#1D1916" photo={photoFor(x.id)} onPress={() => toPlace(x.place)} />)}
+            {mapCard(t('Your stops and route'), () => open(next.id))}
+          </>
+        );
+        if (wide && w > h * 1.1) {
+          return (
+            <View style={{ height: h, flexDirection: 'row', gap: GAP }}>
+              <View style={{ flex: 1.3 }}>{trip}</View>
+              <View style={{ flex: 1, gap: GAP }}>{fact}{more}</View>
+            </View>
+          );
+        }
+        return (
+          <View style={{ height: h, gap: GAP }}>
+            <View style={{ flex: 1.35 }}>{trip}</View>
+            {fact}
+            {more}
+          </View>
+        );
+      }}
+    </SimplePage>
+  );
+}
+
+function Chip({ on, label, name, onPress }: { on: boolean; label: string; name?: string; onPress: () => void }) {
+  const { colors, isDark } = useThemeColors();
+  return (
+    <PressableBounce
+      scaleTo={0.95}
+      onPress={() => { selectionTick(); onPress(); }}
+      accessibilityRole="button"
+      accessibilityState={{ selected: on }}
+      accessibilityLabel={name}
+      style={[st.chip, { backgroundColor: on ? '#C2410C' : isDark ? '#1F1B18' : '#FFFFFF', borderColor: on ? '#C2410C' : isDark ? '#3A322B' : '#E4D6C6' }]}
+    >
+      <Text style={{ fontSize: 16, fontWeight: '800', color: on ? '#FFFFFF' : colors.inkPrimary }} maxFontSizeMultiplier={1.3}>{label}</Text>
+    </PressableBounce>
+  );
+}
+
+// ------------------------------------------------------------------ Explore
+
+// a city hotel stands in one of these (the word "city" alone also found a rainforest resort)
+const CITIES = /(?:^|[\s,])(?:Abu Dhabi|Amsterdam|Athens|Auckland|Austin|Bangkok|Barcelona|Beijing|Berlin|Bogot[aá]|Boston|Brussels|Budapest|Buenos Aires|Cairo|Cape Town|Chicago|Copenhagen|Delhi|Doha|Dubai|Dublin|Edinburgh|Florence|Hanoi|Helsinki|Ho Chi Minh|Hong Kong|Istanbul|Jakarta|Johannesburg|Kowloon|Kuala Lumpur|Kyoto|Lisbon|London|Los Angeles|Macau|Madrid|Manchester|Manila|Marrakech|Melbourne|Mexico City|Milan|Montr[eé]al|Mumbai|Munich|Nairobi|New Orleans|New York|Manhattan|Osaka|Oslo|Paris|Porto|Prague|Rio de Janeiro|Riyadh|Rome|San Francisco|Santiago|S[aã]o Paulo|Seoul|Seville|Shanghai|Singapore|Stockholm|Sydney|Taipei|Tel Aviv|Tokyo|Toronto|Vancouver|Venice|Vienna|Warsaw|Washington|Zurich)(?=$|[\s,.])/i;
+const VIEWS = /\b(?:views?|clifftop|cliffside|overlook(?:s|ing)?|panoram\w*)\b/i;
+type Kind = 'beach' | 'city' | 'views' | 'ours';
+
+function findHotels(hotels: Hotel[], q: string): Hotel[] {
+  const named = hotelsNamedIn(q, hotels, 40);
+  if (named.length) return named;
+  const p = parseTripQuery(fixPlaceTypos(q, hotels));
+  return sortTripResults(matchTripInfo(hotels, p).list, p, guest);
+}
+
+/** a hotel as one big photo: its logo, name, place, score and price */
+function HotelCard({ h, height, onPress }: { h: Hotel; height: number; onPress: () => void }) {
+  const price = useLocalPriceRange();
+  const o = computeStayOdds(h).greatStayOdds;
+  return (
+    <View style={{ height, flex: 1 }}>
+      <Choice
+        title={h.name}
+        sub={[h.location || h.country, price(h.priceRange)].filter(Boolean).join(' · ')}
+        badge={o != null ? `${Math.round(o)}%` : undefined}
+        badgeColor="#15803D"
+        photo={resolveHotelPhotoSource(h.id, h.thumbnail)}
+        logo={<BrandPlate brand={h.brand} hotelId={h.id} height={18} maxWidth={96} />}
+        onPress={onPress}
+      />
+    </View>
+  );
+}
+
+export function SimpleExplore() {
+  const { colors } = useThemeColors();
+  const { hotels } = useStayOdds();
+  const params = useLocalSearchParams<{ q?: string }>();
+  const [kind, setKind] = useState<Kind | null>(null);
+  const [q, setQ] = useState('');
+  const [more, setMore] = useState(12);
+  // a place asked for by another page (Trips' photos, a link), taken once
+  const asked = typeof params.q === 'string' ? params.q.trim() : '';
+  const [seen, setSeen] = useState('');
+  if (asked !== seen) {
+    setSeen(asked);
+    if (asked) {
+      setKind(null);
+      setQ(asked);
+      setMore(12);
+    }
+  }
+  // so the same place can be asked for again
+  const forget = () => {
+    if (asked) router.setParams({ q: undefined } as never);
+  };
+  const list = useMemo(() => {
+    if (q) return findHotels(hotels, q);
+    if (!kind) return [];
+    if (kind === 'ours') return hotels.filter(isVisitedProperty).sort((a, b) => odds(b) - odds(a));
+    if (kind === 'views') return hotels.filter((h) => VIEWS.test(`${h.standout ?? ''} ${h.verdict ?? ''}`)).sort((a, b) => odds(b) - odds(a) || guest(b) - guest(a));
+    return kind === 'beach' ? findHotels(hotels, 'beach').filter((h) => !NOT_BY_THE_SEA.has(h.id)) : hotels.filter((h) => CITIES.test(h.location || h.name)).sort((x, y) => odds(y) - odds(x) || guest(y) - guest(x));
+  }, [hotels, q, kind]);
+  const pick = (k: Kind) => {
+    forget();
+    setQ('');
+    setMore(12);
+    setKind(k);
+  };
+  const names: Record<Kind, string> = { beach: t('Beach'), city: t('City'), views: t('Views'), ours: t('Our own stays') };
+  const clear = () => {
+    forget();
+    setQ('');
+    setKind(null);
+  };
+  const focused = useIsFocused();
+  const inList = Boolean(q || kind);
+  useEffect(() => {
+    if (!inList || !focused || Platform.OS !== 'android') return undefined;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      clear();
+      return true;
+    });
+    return () => sub.remove();
+  }, [inList, focused]);
+  const count = hotels.length >= 1000 ? `${(Math.floor(hotels.length / 1000) * 1000).toLocaleString('en-GB')}+` : '4,000+';
+  const search = <Search key={q} start={q} placeholder={t('Search {count} hotels').replace('{count}', count)} onGo={(x) => { forget(); setKind(null); setMore(12); setQ(x); }} />;
+  if (inList) {
+    return (
+      <SimplePage
+        key="list"
+        page="explore"
+        question={q || names[kind as Kind]}
+        back={clear}
+        above={search}
+        below={list.length > more ? <BigButton icon="chevron-down" title={t('See more')} onPress={() => setMore((n) => n + 12)} /> : null}
+      >
+        {({ w }) => {
+          const cols = w >= 1000 ? 3 : w >= 600 ? 2 : 1;
+          const shown = list.slice(0, more);
+          if (!shown.length) return <Text style={{ fontSize: 17, lineHeight: 24, fontWeight: '600', color: colors.inkSecondary, paddingVertical: 20 }}>{t('No hotels match that. Try just the place, like Bali.')}</Text>;
+          const rows = Array.from({ length: Math.ceil(shown.length / cols) }, (_, i) => shown.slice(i * cols, i * cols + cols));
+          return (
+            <View style={{ gap: GAP }}>
+              {rows.map((r) => (
+                <View key={r[0].id} style={{ flexDirection: 'row', gap: GAP }}>
+                  {r.map((h) => <HotelCard key={h.id} h={h} height={cols === 1 ? 210 : 230} onPress={() => openHotel(h.id)} />)}
+                </View>
+              ))}
+            </View>
+          );
+        }}
+      </SimplePage>
+    );
+  }
+  const card = (k: Kind, id: string, sub: string, photo?: React.ComponentProps<typeof Choice>['photo']) => (
+    <Choice key={k} title={names[k]} sub={sub} photo={photo ?? HOME_HOTEL_PHOTOS[id]} tiny={HOME_TINY[id]} onPress={() => pick(k)} />
+  );
+  return (
+    <SimplePage key="kinds" page="explore" question={t('What kind of stay?')} above={search}>
+      {({ room }) => (
+        <View style={{ height: Math.max(440, room), gap: GAP }}>
+          <View style={{ flex: 1, flexDirection: 'row', gap: GAP }}>
+            {card('beach', 'st-regis-maldives', t('Sand, reef and warm sea'))}
+            {card('city', 'capella-hanoi', t('In the middle of it all'))}
+          </View>
+          <View style={{ flex: 1, flexDirection: 'row', gap: GAP }}>
+            {card('views', 'belmond-caruso-amalfi', t('Hills, cliffs and sea views'))}
+            {card('ours', '', t('Filmed and scored by us'), resolveHotelPhotoSource('the-sira-lombok', hotels.find((h) => h.id === 'the-sira-lombok')?.thumbnail))}
+          </View>
+          <View style={{ flex: 0.9 }}>{mapCard(t('Every hotel on one map'), () => router.push('/map' as never))}</View>
+        </View>
+      )}
+    </SimplePage>
+  );
+}
+
+// ------------------------------------------------------------------ Compare
+
+export function SimpleCompare() {
+  const { colors, isDark } = useThemeColors();
+  const insets = useSafeAreaInsets();
+  const { hotels, compareA, compareB, setCompareA, setCompareB, setCompareC } = useStayOdds();
+  const a = useMemo(() => hotels.find((h) => h.id === compareA) ?? hotels[0], [hotels, compareA]);
+  const b = useMemo(() => hotels.find((h) => h.id === compareB && h.id !== a?.id) ?? hotels.find((h) => h.id !== a?.id), [hotels, compareB, a]);
+  const [side, setSide] = useState<'a' | 'b' | null>(null);
+  const [q, setQ] = useState('');
+  const list = useMemo(() => {
+    if (!side) return [];
+    const other = side === 'a' ? b?.id : a?.id;
+    const base = q ? findHotels(hotels, q) : hotels.filter(isVisitedProperty).sort((x, y) => odds(y) - odds(x));
+    return base.filter((h) => h.id !== other).slice(0, 40);
+  }, [side, q, hotels, a, b]);
+  const card = (h: Hotel | undefined, s: 'a' | 'b') =>
+    h ? (
+      <Choice key={s} big title={h.name} sub={`${h.location || h.country} · ${t('Tap to change')}`} photo={resolveHotelPhotoSource(h.id, h.thumbnail)} logo={<BrandPlate brand={h.brand} hotelId={h.id} height={20} maxWidth={110} />} onPress={() => { setQ(''); setSide(s); }} />
+    ) : null;
+  return (
+    <>
+      <SimplePage
+        page="compare"
+        question={t('Which one is better?')}
+        below={<BigButton icon="git-compare" title={t('Compare them')} onPress={() => { if (a) setCompareA(a.id); if (b) setCompareB(b.id); setCompareC(null); visitFullPage('compare'); }} />}
+      >
+        {({ room, w }) => {
+          const h = Math.max(360, room);
+          return (
+            <View style={{ height: h, gap: GAP, flexDirection: w > h * 1.1 ? 'row' : 'column' }}>
+              {card(a, 'a')}
+              {card(b, 'b')}
+              <View pointerEvents="none" style={[StyleSheet.absoluteFill, { alignItems: w > h * 1.1 ? 'center' : 'flex-end', justifyContent: 'center', paddingRight: w > h * 1.1 ? 0 : 22 }]}>
+                <View style={st.vs}><Text style={{ color: '#C2410C', fontSize: 20, fontWeight: '900' }} maxFontSizeMultiplier={1.1}>VS</Text></View>
+              </View>
+            </View>
+          );
+        }}
+      </SimplePage>
+      <Modal visible={side !== null} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setSide(null)}>
+        <View style={{ flex: 1, backgroundColor: colors.sand, paddingHorizontal: 18, paddingTop: Platform.OS === 'android' ? insets.top + 14 : 18, gap: GAP }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <Text style={{ flex: 1, fontSize: 26, fontWeight: '900', color: colors.inkPrimary }} maxFontSizeMultiplier={1.3}>{t('Choose a hotel')}</Text>
+            <PressableBounce onPress={() => setSide(null)} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('Close')} style={[st.round, { backgroundColor: isDark ? '#2B2521' : '#FFFFFF' }]}>
+              <Ionicons name="close" size={20} color={colors.inkPrimary} />
+            </PressableBounce>
+          </View>
+          <Search key={q} start={q} placeholder={t('A hotel, a brand or a place')} onGo={setQ} />
+          <FlatList
+            data={list}
+            keyExtractor={(h) => h.id}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
+            contentContainerStyle={{ gap: GAP, paddingBottom: insets.bottom + 20 }}
+            initialNumToRender={6}
+            ListEmptyComponent={<Text style={{ fontSize: 17, lineHeight: 24, fontWeight: '600', color: colors.inkSecondary, paddingVertical: 20 }}>{t('No hotels match that. Try just the place, like Bali.')}</Text>}
+            renderItem={({ item }) => (
+              <HotelCard
+                h={item}
+                height={170}
+                onPress={() => {
+                  (side === 'a' ? setCompareA : setCompareB)(item.id);
+                  setSide(null);
+                }}
+              />
+            )}
+          />
+        </View>
+      </Modal>
+    </>
+  );
+}
+
+// ------------------------------------------------------------------ Insights
+
+export function SimpleInsights() {
+  const d = useSite();
+  const { photoFor } = usePhotoFor(d);
+  const go = (tab: string) => {
+    router.setParams({ tab } as never);
+    visitFullPage('insights');
+  };
+  const ny = d?.year?.ny[0];
+  const sun = d?.year?.sun[0];
+  const wow = d?.disappoint[0];
+  return (
+    <SimplePage page="insights" question={t('Good to know before you book')}>
+      {({ room, w }) => {
+        const h = Math.max(390, room);
+        return (
+          <View style={{ height: h, gap: GAP, flexDirection: w > h * 1.25 ? 'row' : 'column' }}>
+            <Choice title={t('Prices')} sub={ny ? t('{0} costs {1} times its usual price at New Year', { 0: t(ny.place), 1: num1(ny.x) }) : ''} photo={ny ? photoFor(ny.id) : undefined} onPress={() => go('prices')} />
+            <Choice title={t('Weather')} sub={t('Where it is warm and dry, month by month')} photo={sun ? photoFor(sun.id) : undefined} onPress={() => go('weather')} />
+            <Choice title={t('Guest scores')} sub={t('Award winners that guests do not love')} photo={wow ? photoFor(wow.id) : undefined} onPress={() => go('guests')} />
+          </View>
+        );
+      }}
+    </SimplePage>
+  );
+}
+
+const st = StyleSheet.create({
+  round: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  search: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingHorizontal: 16, borderRadius: 18, borderWidth: 1.5 },
+  big: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 54, borderRadius: 18, backgroundColor: '#C2410C', paddingHorizontal: 20 },
+  chip: { minHeight: 42, paddingHorizontal: 16, borderRadius: 999, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
+  fact: { borderRadius: 18, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 11, gap: 1 },
+  vs: { width: 62, height: 62, borderRadius: 31, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 6 },
+});

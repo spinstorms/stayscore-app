@@ -22,6 +22,7 @@ import { RankListModal, rankListFor, rankSlug } from '../../../components/RankLi
 import { BrandPlate } from '../../../components/BrandPlate';
 import { Colors, useThemeColors } from '../../../lib/theme';
 import { lazyTab } from '../../../components/LazyTab';
+import { FullPageBar, SimpleInsights, withSimple } from '../../../components/SimplePages';
 import { withRailShortcuts } from '../../../components/RailShortcuts';
 import { useSheetTop } from '../../../lib/useSheetTop';
 import { dkTone } from '../../../lib/appearance';
@@ -60,7 +61,7 @@ const HEADS: Record<Exclude<Tab, 'guests'>, [string, string]> = {
   weather: ['Where the weather is good each month', 'The usual temperature and rain in each place, next to what hotels cost that month.'],
 };
 
-export function InsightsScreen() {
+function FullInsights() {
   const router = useRouter();
   const { hotels } = useStayOdds();
   const { isSplitScreen, horizontalPadding, width: winWidth } = useAdaptiveLayout();
@@ -258,6 +259,7 @@ export function InsightsScreen() {
       contentInsetAdjustmentBehavior="never"
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={Colors.accent} />}
     >
+      <View style={{ width: '100%' }}><FullPageBar page="insights" /></View>
       {/* the three tabs come first, so Prices and Weather are the first things you see (Oliver, 27 Dec 2026) */}
       {d.year ? (
         <View style={{ flexDirection: 'row', gap: 10, width: '100%' }} accessibilityRole="tablist">
@@ -994,6 +996,8 @@ class InsightsGuard extends React.Component<{ children: React.ReactNode }, { fai
     );
   }
 }
+
+export const InsightsScreen = withSimple('insights', FullInsights, SimpleInsights, (p) => p.tab || p.brand || '');
 
 function GuardedInsightsScreen() {
   return (

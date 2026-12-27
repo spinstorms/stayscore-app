@@ -1,4 +1,5 @@
 import { fmtNum } from '../../../lib/format';
+import { visitFullPage } from '../../../lib/simpleHome';
 import { AwardLink } from '../../../components/AwardLink';
 import { awardShortLabel } from '../../../lib/awards';
 import { fuzzyMatch } from '../../../lib/fuzzy';
@@ -17,6 +18,7 @@ import { PressableBounce, Rise } from '../../../components/Motion';
 import { HotelDetailContent } from '../../../components/HotelDetailContent';
 import { HotelQuickActionsModal } from '../../../components/HotelQuickActionsModal';
 import { lazyTab } from '../../../components/LazyTab';
+import { FullPageBar, SimpleExplore, withSimple } from '../../../components/SimplePages';
 import { DARK_CIRCLE, withRailShortcuts } from '../../../components/RailShortcuts';
 import { ShortlistModal } from '../../../components/ShortlistModal';
 import { SplitComparePane } from '../../../components/SplitComparePane';
@@ -619,6 +621,7 @@ function StayOddsHomeScreen() {
     setCompareB(compareSecondHotel.id);
     // just these two: a third hotel from an earlier comparison stayed on (26 Dec 2026)
     setCompareC(null);
+    visitFullPage('compare');
     router.push('/compare');
   };
 
@@ -1034,6 +1037,7 @@ function StayOddsHomeScreen() {
 
   const listHeader = (
     <View style={[styles.navyHeaderPanel, { backgroundColor: colors.sand }]}>
+      <FullPageBar page="explore" style={{ marginBottom: 10 }} />
       {!IOS && isSplitScreen ? (
         <View
           ref={wordmarkRef}
@@ -1976,6 +1980,7 @@ function StayOddsHomeScreen() {
         onOpenFull={(h) => handleOpenHotel(h)}
         onCompare={(h) => {
           pushToCompare(h.id);
+          visitFullPage('compare');
           router.push('/compare');
         }}
         onSaveToTrip={(h) => handleHeartPress(h)}
@@ -2445,4 +2450,4 @@ const styles = StyleSheet.create({
   taChipText: { fontSize: 11, fontFamily: Fonts.sansBold, fontWeight: '700' },
 });
 
-export default lazyTab(withRailShortcuts(StayOddsHomeScreen), ExplorePlaceholder, 3500, 1800);
+export default lazyTab(withRailShortcuts(withSimple('explore', StayOddsHomeScreen, SimpleExplore, (p) => (p.ask === '1' ? `${p.q}` : ''))), ExplorePlaceholder, 3500, 1800);

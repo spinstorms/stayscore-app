@@ -1,4 +1,5 @@
 import { galleryWithoutHero } from '../lib/heroPhotos';
+import { visitFullPage } from '../lib/simpleHome';
 import { TwoColumns } from './TwoColumns';
 import { useHotelYear } from '../lib/priceYear';
 import { AwardLink } from './AwardLink';
@@ -1191,6 +1192,7 @@ export function HotelDetailContent({
                       setCompareA(hotel.id);
                       setCompareB(rv.id);
                       setCompareC(null);
+                      visitFullPage('compare');
                       router.push('/compare');
                     }}
                   >

@@ -47,6 +47,7 @@ import { Fonts, useThemeColors, type ThemePalette } from '../../../lib/theme';
 import { useLocalPriceRange } from '../../../lib/localPriceRange';
 import type { Hotel } from '../../../lib/types';
 import { lazyTab } from '../../../components/LazyTab';
+import { FullPageBar, SimpleCompare, withSimple } from '../../../components/SimplePages';
 import { withRailShortcuts } from '../../../components/RailShortcuts';
 import { t } from '../../../lib/i18n';
 import { colPills, factsFor, loadShareFacts, verdictFor } from '../../../lib/shareCard';
@@ -184,6 +185,8 @@ function CompareScreen() {
     const key = `${paramA}|${paramB}|${paramC}`;
     if (key === appliedParams.current) return;
     appliedParams.current = key;
+    // taken once: hotels picked on the simple page later must not be put back to an old link's
+    if (key !== '||') router.setParams({ a: undefined, b: undefined, c: undefined } as never);
     if (paramA && hotels.some((h) => h.id === paramA) && paramA !== compareA) {
       setCompareA(paramA);
     }
@@ -802,6 +805,7 @@ function CompareScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.accent} />}
       >
         <View style={[styles.arenaHeader, { backgroundColor: colors.sand, paddingHorizontal: horizontalPadding, paddingBottom: 10 }]}>
+          <FullPageBar page="compare" style={{ marginBottom: 14 }} />
           {/* Clean Single-Row Editorial Header */}
           {/* bigger text on a phone (Oliver 21 Dec, his mum's Pixel): the title wrapped to three lines beside the buttons, so
               the buttons move under the title instead */}
@@ -1668,4 +1672,4 @@ const makeStyles = (Colors: ThemePalette) => StyleSheet.create({
   pickerScoreText: { color: '#FFFFFF', fontSize: 12.5, fontWeight: '800' },
 });
 
-export default lazyTab(withRailShortcuts(CompareScreen), ComparePlaceholder);
+export default lazyTab(withRailShortcuts(withSimple('compare', CompareScreen, SimpleCompare, (p) => (p.a && p.b ? `${p.a}|${p.b}|${p.c ?? ''}` : ''))), ComparePlaceholder);
