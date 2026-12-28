@@ -35,6 +35,7 @@ export function ChoiceRow({ icon, title, sub, value, chosen, open, onToggle, cho
               <PressableBounce
                 key={c.k}
                 scaleTo={0.95}
+                wrapStyle={{ maxWidth: '100%' }}
                 onPress={() => { selectionTick(); c.onPress(); }}
                 accessibilityRole={many ? 'checkbox' : 'radio'}
                 accessibilityLabel={c.label}

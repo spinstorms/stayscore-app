@@ -276,7 +276,7 @@ function AwardChoice({ id, label, n, on }: { id: AwardFilterId; label: string; n
   const m = FILTER_MARK[id];
   const words = { fontSize: 15, lineHeight: 20, fontWeight: on ? '800' as const : '600' as const, color: on ? '#FFFFFF' : colors.inkPrimary, flexShrink: 1 };
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}>
       <AwardMark award={m.award} height={28} words={m.words ? null : <Text style={words} maxFontSizeMultiplier={1.5}>{t(label)}</Text>} />
       <Text style={words} maxFontSizeMultiplier={1.5}>{m.words ? `${t(m.words)} (${fmtNum(n)})` : fmtNum(n)}</Text>
     </View>

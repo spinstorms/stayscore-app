@@ -30,6 +30,7 @@ import { ShareCardModal } from '../../../components/ShareCardModal';
 import { getHotelVideoUrl, openExternalUrl } from '../../../lib/api';
 import { BRAND } from '../../../lib/brand';
 import { resolveHotelPhotoSource } from '../../../lib/bundledMedia';
+import { ScorePlate } from '../../../components/GapChip';
 import { facePhoto } from '../../../lib/photoSharp';
 import { useScreenStatusBar } from '../../../lib/useScreenStatusBar';
 import {
@@ -78,7 +79,6 @@ function matchesHotelQuery(h: Hotel, rawQuery: string, all?: Hotel[]): boolean {
 /** the photo's own shade: a little at the top for the button, more at the bottom for the name and the % */
 const SHADE = 'linear-gradient(to bottom, rgba(18,15,13,0.38) 0%, rgba(18,15,13,0.06) 34%, rgba(18,15,13,0.84) 100%)';
 /** the share card's own orange, and a light version of the share card's quiet taupe */
-const PCT_ORANGE = '#E8501A';
 
 function ComparePlaceholder() {
   const { colors, isDark } = useThemeColors();
@@ -515,23 +515,8 @@ function CompareScreen() {
               </Text>
             </View>
             {selectedOdds?.greatStayOdds != null ? (
-              <Text
-                maxFontSizeMultiplier={1.2}
-                accessibilityLabel={`${selectedOdds.greatStayOdds}% StayOdds`}
-                style={{
-                  // a percentage is always our orange; the winner is told by its size and its badge
-                  color: PCT_ORANGE,
-                  fontSize: pctSize,
-                  lineHeight: pctSize,
-                  fontWeight: '900',
-                  letterSpacing: size === 'winner' ? -3 : -1.5,
-                  textShadowColor: 'rgba(0,0,0,0.55)',
-                  textShadowOffset: { width: 0, height: 2 },
-                  textShadowRadius: 10,
-                }}
-              >
-                {selectedOdds.greatStayOdds}%
-              </Text>
+              // on the same white plate as everywhere else: orange straight on a dark photo was hard to read
+              <ScorePlate value={selectedOdds.greatStayOdds} size={Math.round(pctSize * 0.72)} />
             ) : null}
           </View>
         </View>
