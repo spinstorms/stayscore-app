@@ -10,6 +10,7 @@ a list of every text that is cut, shortened, squeezed small or off the edge, and
   python3 scripts/widget-check/check.py --widgets WindowSeat --cases sight,sunset,night
   python3 scripts/widget-check/check.py --widgets My --cases blocks,cards,list,light,colour,map
   python3 scripts/widget-check/check.py --widgets NearMe --cases long      the longest hotel names: does each logo still show?
+  python3 scripts/widget-check/check.py --widgets all --cases newcomer     every widget for somebody with no trip yet
   python3 scripts/widget-check/check.py --push                      a position update by push, app closed, then the picture
 
 The test page (WidgetSheet.kt) goes into android/app/src/debug, which git ignores and prebuild wipes, so it can never be in
@@ -85,6 +86,8 @@ def extras(n, was):
         'light': mine('Weather in Koh Samui', look='light', hero=dict(label='Weather', value='31°', detail='Dry, 26° at night'), tiles=tiles[1:]),
         'colour': mine('Price of Capella Bangkok', look='colour', accent='sea', hero=dict(label='Price', value='£3,321', detail='10 to 13 Jul'), tiles=tiles[:2]),
         'map': mine('Hotels in Koh Samui', look='map', hero=None, tiles=[], pins=pin),
+        # somebody new, with no trip or flight yet: no widget may invent one ("5 stops planned", found on the finished 1.8.1)
+        'newcomer': dict({k: None for k in ('upcomingTrip', 'flightBoard', 'tripWeather', 'passport', 'windowSeat', 'priceWatch', 'packing')}, trips=[], legs=[], flights=[], customWidgets=[]),
     }
 
 LONG = [('The Sira, a Luxury Collection Resort & Spa, Lombok', 'logo_the_luxury_collection'), ('InterContinental Phu Quoc Long Beach Resort', 'logo_intercontinental'), ('Four Seasons Resort Maldives at Landaa Giraavaru', 'logo_four_seasons'),
@@ -159,6 +162,7 @@ try:
         bad += sheet(','.join(w + 'WidgetProvider' for w in A.widgets.split(',')), f'{A.out}/after-push.png')
         sh('am force-stop ' + P); [pref(f, raw) if b'<map' in raw else sh(f'run-as {P} rm -f shared_prefs/{f}.xml') for f, raw in kept.items()]
     elif A.widgets == 'all':
+        if A.cases in X: write(dict(was, **X[A.cases]))   # e.g. --widgets all --cases newcomer
         for w in every: bad += sheet(w + 'WidgetProvider', f'{A.out}/{w}.png')
     else:
         cl = ','.join(w + 'WidgetProvider' for w in A.widgets.split(','))

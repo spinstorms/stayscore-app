@@ -297,6 +297,7 @@ ITEMS = [
     ('N272', 'Large "Make your own" on Android: every block and up to four hotels with photos and logos, whole at every size (Oliver 28 Dec)', [('targets/android-widgets/res/layout/stayodds_widget_custom_wide.xml', None), ('targets/android-widgets/StayOddsWidgetFit.kt', 'cwb_panel')]),
     ('N273', 'Watch: crest logos larger, and logos that came out grey are now solid white (Oliver 28 Dec: "the same issue on the watches")', [('targets/wear/src/main/java/com/stayodds/app/wear/Photos.kt', 'fun taller')]),
     ('N274', 'Watch in every language at the largest text: no word broken in two or clipped by the round edge, titles take a second line instead of fading, short day names in Arabic and Farsi (Oliver 28 Dec: "test the different languages")', [('targets/wear/src/main/java/com/stayodds/app/wear/Tiles.kt', 'fun longest'), ('targets/wear/src/main/java/com/stayodds/app/wear/Ui.kt', 'fun titleSide'), ('targets/wear/src/main/java/com/stayodds/app/wear/Words.kt', 'EEEEE')]),
+    ('N275', 'Android widgets for somebody with no trip yet: the Trip widget shows a hotel on its own photo with its score, like the iPhone, never an invented "5 stops planned"; weather, passport, prices, packing and drive get a photo instead of a black box (28 Dec, found on the finished 1.8.1)', [('targets/android-widgets/StayOddsAndroidWidgets.kt', 'Plan a trip around it'), ('targets/android-widgets/StayOddsAndroidWidgets.kt', 'regionArtFor.context, "thailand"'), ('scripts/widget-check/check.py', "'newcomer'")]),
 ]
 
 

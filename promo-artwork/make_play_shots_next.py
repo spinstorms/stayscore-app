@@ -51,6 +51,11 @@ if __name__=='__main__':
         (OUT/'foldable').mkdir(parents=True,exist_ok=True); fs=[]
         for n,(k,a,b) in enumerate(S,1):
             p=OUT/'foldable'/f"{n:02d}-{k}.jpg"; wide(C/f"fo-{k}.png",a,b,2160,2160,OPEN,(240,372,44,94)).save(p,quality=94,subsampling=0); fs.append(p)
+        # Google asks for one 4:3 of the open screen and one 10:16 of the folded one in this set
+        for n,k,src,a,b,W,H,skin,box in [(2,'home','fo-home','Hotels and flights,','in one app.',2160,1620,OPEN,(240,372,44,94)),(8,'folded','fc-hotel','One honest score','for every hotel.',1350,2160,SHUT,(164,296,40,112))]:
+            for old in (OUT/'foldable').glob(f'{n:02d}-*'): old.unlink()
+            p=OUT/'foldable'/f"{n:02d}-{k}.jpg"; wide(C/f"{src}.png",a,b,W,H,skin,box).save(p,quality=94,subsampling=0)
+            if p not in fs: fs.append(p)
         sheet(fs,R/'captures-next'/'sheet-play-fold.jpg',4,560)
     if which=='tablet':
         S=[("home","Hotels and flights,","in one app."),("live","Your flight, live","on the map."),("hotel","One honest score","for every hotel."),("cmp","Two hotels?","See which wins."),("top","Every big award,","in one place."),("trip","Plan the whole trip,","flights included.")]

@@ -664,12 +664,17 @@ class TripCountdownWidgetProvider : AppWidgetProvider() {
     val trip = if (count > 0) trips[idx] else null
     val expanded = isExpandedWidget(options)
 
-    val title = trip?.optString("name")?.takeIf { it.isNotBlank() } ?: "Plan your next trip"
+    // no trip yet: a saved (or top scored) hotel on its own photo, like the iPhone's (N135). Never an invented "5 stops"
+    // (28 Dec 2026: found on the finished 1.8.1, once the example trip stopped being added for everyone)
+    val idea = if (trip == null) jsonList(snap?.optJSONArray("shortlist")).firstOrNull() ?: jsonList(snap?.optJSONArray("nearby")).firstOrNull() else null
+    val title = trip?.optString("name")?.takeIf { it.isNotBlank() } ?: jstr(idea, "name") ?: "Plan your next trip"
     val days = if (trip != null && !trip.isNull("daysUntil")) trip.optInt("daysUntil") else -1
-    val stopCount = trip?.optInt("stopCount", 5) ?: 5
+    val stopCount = trip?.optInt("stopCount", 0) ?: 0
+    val stopWord = if (stopCount == 1) "stop" else "stops"
+    val ideaScore = if (idea != null && !idea.isNull("stayOdds")) "${idea.optInt("stayOdds")}%" else ""
     // past 99 days count months, not three digits of days (same wording as the iPhone widgets, Oliver 4 Dec)
     val months = if (days > 99) maxOf(4, Math.round(days / 30.44).toInt()) else -1
-    val badge = if (months > 0) "${months}mo" else if (days > 0) "${days}d" else if (days == 0) "Now" else "${stopCount} stops"
+    val badge = if (trip == null) ideaScore else if (months > 0) "${months}mo" else if (days > 0) "${days}d" else if (days == 0) "Now" else if (stopCount > 0) "$stopCount $stopWord" else ""
 
     val tripScore = if (trip != null && !trip.isNull("tripScore")) trip.optInt("tripScore") else -1
     // the next leg belongs to the upcoming trip only
@@ -685,10 +690,11 @@ class TripCountdownWidgetProvider : AppWidgetProvider() {
         setSpan(android.text.style.TypefaceSpan("monospace"), start, length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), start, length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
       }
-      if (months > 0) { append("In "); amber("$months"); append(" months · $stopCount ${if (stopCount == 1) "stop" else "stops"}") }
+      if (trip == null) append(if (idea != null) "Plan a trip around it" else "Add a hotel or a flight in StayOdds")
+      else if (months > 0) { append("In "); amber("$months"); append(" months · $stopCount ${if (stopCount == 1) "stop" else "stops"}") }
       else if (days == 0) append("On now · $stopCount ${if (stopCount == 1) "stop" else "stops"}")
       else if (days > 0) { append("In "); amber("$days"); append(if (days == 1) " day" else " days"); append(" · $stopCount ${if (stopCount == 1) "stop" else "stops"}") }
-      else append("$stopCount stops planned")
+      else append(if (stopCount > 0) "$stopCount $stopWord planned" else "Add a hotel or a flight")
       // one hotel: its own score is on its row already
       if (tripScore > 0 && stopCount > 1) append(" · Trip score $tripScore%")
       if (nextLeg != null) {
@@ -717,8 +723,8 @@ class TripCountdownWidgetProvider : AppWidgetProvider() {
       }
     }
 
-    applyBackdrop(views, context, trip?.optString("imageKey"), regionArtFor(context, trip?.optString("regionKey"), R.drawable.widget_neutral))
-    applyBrandLogo(views, context, trip?.optJSONArray("stops")?.optJSONObject(0)?.optString("logoKey"))
+    applyBackdrop(views, context, (trip ?: idea)?.optString("imageKey"), regionArtFor(context, (trip ?: idea)?.optString("regionKey"), R.drawable.widget_neutral))
+    applyBrandLogo(views, context, if (trip != null) trip.optJSONArray("stops")?.optJSONObject(0)?.optString("logoKey") else jstr(idea, "logoKey"))
     // only the hotel's logo here: the airline is on the flight widgets, the aircraft in the app (Oliver, 28 Dec 2026)
     applyFlightLogos(views, context, null)
     views.setTextViewText(R.id.widget_eyebrow, "")
@@ -1030,7 +1036,7 @@ class DriveHotelWidgetProvider : AppWidgetProvider() {
       if (stop == null && stops.length() > 0) stop = stops.getJSONObject(0)
     }
     val name = stop?.optString("name")?.takeIf { it.isNotBlank() } ?: "Your next hotel"
-    applyBackdrop(views, context, stop?.optString("imageKey"), regionArtFor(context, stop?.optString("regionKey"), R.drawable.widget_neutral))
+    applyBackdrop(views, context, stop?.optString("imageKey"), regionArtFor(context, jstr(stop, "regionKey") ?: "bali", R.drawable.widget_neutral))
     applyBrandLogo(views, context, stop?.optString("logoKey"))
     views.setTextViewText(R.id.widget_eyebrow, "")
     views.setTextViewText(R.id.widget_title, name)
@@ -1563,7 +1569,7 @@ class TripWeatherWidgetProvider : AppWidgetProvider() {
       ?: stops.firstOrNull { it.optString("checkIn") > today } ?: stops.lastOrNull()
     views.setOnClickPendingIntent(R.id.wx_root, deepLinkPendingIntent(context, "stayodds://trip-weather", 141))
     if (wx == null || stop == null) {
-      applyBackdrop(views, context, null, R.drawable.widget_neutral)
+      applyBackdrop(views, context, null, regionArtFor(context, "seychelles", R.drawable.widget_neutral))
       views.setTextViewText(R.id.wx_place, "Trip weather")
       views.setTextViewText(R.id.wx_hotel, "Add a hotel with dates to a trip")
       views.setTextViewText(R.id.wx_temp, "")
@@ -2140,7 +2146,7 @@ class PassportWidgetProvider : AppWidgetProvider() {
     val p = snap?.optJSONObject("passport")
     val trip = snap?.optJSONObject("upcomingTrip")
     // your next trip's destination behind the numbers, else the plain brand colour
-    applyBackdrop(views, context, jstr(trip, "imageKey"), regionArtFor(context, jstr(trip, "regionKey"), R.drawable.widget_neutral))
+    applyBackdrop(views, context, jstr(trip, "imageKey"), regionArtFor(context, jstr(trip, "regionKey") ?: "bora_bora", R.drawable.widget_neutral))
     views.setOnClickPendingIntent(R.id.pp_root, deepLinkPendingIntent(context, "stayodds://flights", 181))
     val year = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)
     if (p == null || p.optInt("flights", 0) <= 0) {
@@ -2308,7 +2314,7 @@ class PriceWatchWidgetProvider : AppWidgetProvider() {
     val w = scopedSnapshot(context, id)?.optJSONObject("priceWatch") // N149 (Oliver 14 Dec): this widget's watched stay
     val hotelId = jstr(w, "hotelId")
     if (w == null || hotelId == null || w.optInt("total", 0) <= 0) {
-      applyBackdrop(views, context, null, R.drawable.widget_neutral)
+      applyBackdrop(views, context, null, regionArtFor(context, "maldives", R.drawable.widget_neutral))
       views.setTextViewText(R.id.pw_eyebrow, "PRICE WATCH")
       views.setViewVisibility(R.id.pw_logo, View.GONE)
       views.setTextViewText(R.id.pw_name, "No prices watched yet")
@@ -2411,7 +2417,7 @@ class PackingWidgetProvider : AppWidgetProvider() {
     val p = snap?.optJSONObject("packing")
     views.setOnClickPendingIntent(R.id.pk_root, deepLinkPendingIntent(context, "stayodds://my-trips", 201))
     if (p == null || p.optInt("total", 0) <= 0) {
-      applyBackdrop(views, context, null, R.drawable.widget_neutral)
+      applyBackdrop(views, context, null, regionArtFor(context, "thailand", R.drawable.widget_neutral))
       views.setTextViewText(R.id.pk_trip, "Your next trip")
       views.setViewVisibility(R.id.pk_when, View.GONE)
       views.setTextViewText(R.id.pk_count, "Plan a trip in StayOdds and its packing list shows here")
