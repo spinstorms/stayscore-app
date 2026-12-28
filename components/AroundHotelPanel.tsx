@@ -38,7 +38,7 @@ const catOf = (k: AroundCategory) => AROUND_CATEGORIES.find((c) => c.key === k) 
 
 /** The numbered dots the map draws for the list (same numbers, same colours). */
 export function mapPlacesFor(list: NearPlace[], max = 20): MapPlace[] {
-  return list.slice(0, max).map((p, i) => ({ id: p.id, lat: p.lat, lng: p.lng, label: String(i + 1), name: p.name, about: p.about, color: catOf(p.cat).color }));
+  return list.slice(0, max).map((p, i) => ({ id: p.id, lat: p.lat, lng: p.lng, label: String(i + 1), name: p.name, about: p.about, color: catOf(p.cat).color, ink: catOf(p.cat).ink }));
 }
 
 /**
@@ -192,7 +192,9 @@ export function AroundHotelPanel({
               accessibilityState={{ selected: on }}
               style={[s.chip, on && s.chipOn]}
             >
-              <Ionicons name={c.icon as keyof typeof Ionicons.glyphMap} size={14} color={on ? '#FFFFFF' : c.color === '#8B5A2B' ? '#D6A77A' : c.color} />
+              <View style={[s.chipDot, !on && { backgroundColor: c.color }]}>
+                <Ionicons name={c.icon as keyof typeof Ionicons.glyphMap} size={14} color={on ? '#FFFFFF' : c.ink} />
+              </View>
               <Text style={[s.chipTxt, on && { color: '#FFFFFF' }]}>{t(c.label)}</Text>
             </Pressable>
           );
@@ -234,10 +236,10 @@ export function AroundHotelPanel({
                   {p.photo ? (
                     <Image source={{ uri: p.photo }} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" transition={120} />
                   ) : (
-                    <Ionicons name={c.icon as keyof typeof Ionicons.glyphMap} size={22} color="#FFFFFF" />
+                    <Ionicons name={c.icon as keyof typeof Ionicons.glyphMap} size={22} color={c.ink} />
                   )}
                   <View style={[s.num, { backgroundColor: c.color }]}>
-                    <Text style={s.numTxt}>{i + 1}</Text>
+                    <Text style={[s.numTxt, { color: c.ink }]}>{i + 1}</Text>
                   </View>
                 </View>
                 <View style={{ flex: 1 }}>
@@ -307,7 +309,8 @@ const s = StyleSheet.create({
   switchOn: { backgroundColor: '#E8501A', borderColor: '#E8501A' },
   switchTxt: { color: '#FFB38F', fontSize: 13.5, fontWeight: '900', flexShrink: 1 },
   chips: { gap: 7, paddingHorizontal: 12, paddingVertical: 11 },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 11, paddingVertical: 7, borderRadius: 999, borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)', backgroundColor: 'rgba(255,255,255,0.06)' },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 36, paddingHorizontal: 11, paddingVertical: 5, borderRadius: 999, borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)', backgroundColor: 'rgba(255,255,255,0.06)' },
+  chipDot: { width: 24, height: 24, borderRadius: 12, marginLeft: -5, alignItems: 'center', justifyContent: 'center' },
   chipOn: { backgroundColor: '#E8501A', borderColor: '#E8501A' },
   chipTxt: { color: '#E2E8F0', fontSize: 13.5, fontWeight: '800' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 11, paddingHorizontal: 12, paddingVertical: 7 },

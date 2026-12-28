@@ -78,6 +78,8 @@ export interface MapPlace {
   name: string;
   about?: string | null;
   color: string;
+  /** the number's colour on it (white when left out) */
+  ink?: string;
 }
 
 export interface CoverInsets {

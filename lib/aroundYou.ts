@@ -5,6 +5,7 @@ import type { TripCollection } from './store';
 import type { Hotel } from './types';
 import { SHOWCASE_ID } from './demoTrip';
 import { distanceKm, getCurrentLocation, getLastLocation, type LatLng } from './nearby';
+import { SUBJECT, type SubjectKey } from './palette';
 import { daysBetween, readAllTripMeta, todayIso, tripStartDate, tripStopDates } from './packing';
 
 /**
@@ -204,16 +205,18 @@ export const fmtKm = (km: number) => fmtNearKm(km);
 
 export type AroundCategory = 'top' | 'food' | 'coffee' | 'sights' | 'nature' | 'nightlife' | 'shopping' | 'wellness';
 
-/** The chips, in order, with an icon and a colour for the map dots and list tiles. Labels go through t() on screen. */
-export const AROUND_CATEGORIES: { key: AroundCategory; label: string; icon: string; color: string }[] = [
-  { key: 'top', label: 'Top picks', icon: 'sparkles', color: '#E8501A' },
-  { key: 'food', label: 'Food', icon: 'restaurant', color: '#D9480F' },
-  { key: 'coffee', label: 'Coffee', icon: 'cafe', color: '#8B5A2B' },
-  { key: 'sights', label: 'Sights', icon: 'camera', color: '#1D4ED8' },
-  { key: 'nature', label: 'Nature', icon: 'leaf', color: '#15803D' },
-  { key: 'nightlife', label: 'Nightlife', icon: 'wine', color: '#7C3AED' },
-  { key: 'shopping', label: 'Shopping', icon: 'bag-handle', color: '#BE185D' },
-  { key: 'wellness', label: 'Wellness', icon: 'water', color: '#0E7490' },
+/** The chips, in order, with an icon and the palette colour of their subject (lib/palette.ts) for the map dots and list
+ * tiles: eating and drinking is wine, water is blue, no subject is plain white. Labels go through t() on screen. */
+const cat = (key: AroundCategory, label: string, icon: string, about: SubjectKey) => ({ key, label, icon, color: SUBJECT[about].bg as string, ink: SUBJECT[about].ink as string });
+export const AROUND_CATEGORIES: { key: AroundCategory; label: string; icon: string; color: string; ink: string }[] = [
+  cat('top', 'Top picks', 'sparkles', 'ours'),
+  cat('food', 'Food', 'restaurant', 'food'),
+  cat('coffee', 'Coffee', 'cafe', 'food'),
+  cat('sights', 'Sights', 'camera', 'plain'),
+  cat('nature', 'Nature', 'leaf', 'plain'),
+  cat('nightlife', 'Nightlife', 'wine', 'food'),
+  cat('shopping', 'Shopping', 'bag-handle', 'plain'),
+  cat('wellness', 'Wellness', 'water', 'water'),
 ];
 
 /** A place in a category: Wikipedia places carry a photo; OpenStreetMap ones (cafes, bars…) may not. */

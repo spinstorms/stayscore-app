@@ -17,7 +17,7 @@ import { useStayOdds } from '../lib/store';
 import { useThemeColors } from '../lib/theme';
 import { Text } from '../lib/TText';
 import type { Hotel } from '../lib/types';
-import { AroundHotelMap, dist, KIND, useRows } from './CompareMapSheet';
+import { AroundHotelMap, dist, KIND, KindIcon, useRows } from './CompareMapSheet';
 import { PressableBounce } from './Motion';
 import { Image } from './SafeImage';
 import { HotelLine } from './HotelLine';
@@ -110,7 +110,7 @@ export function NearbyPlaces({ hotel, light = false }: { hotel: Hotel; /** on th
       {w && pics.length ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
           {pics.map((r) => (
-            <PressableBounce key={r.id} scaleTo={0.97} onPress={() => see(r.id)} accessibilityRole="button" accessibilityLabel={`${r.place!.name}, ${awayText(r.km[0]!)}`} style={{ width: pics.length < across ? Math.floor((w - 10 * (pics.length - 1)) / pics.length) : cell, height: 156, borderRadius: 20, overflow: 'hidden', backgroundColor: KIND.sight.bg, justifyContent: 'flex-end' }}>
+            <PressableBounce key={r.id} scaleTo={0.97} onPress={() => see(r.id)} accessibilityRole="button" accessibilityLabel={`${r.place!.name}, ${awayText(r.km[0]!)}`} style={{ width: pics.length < across ? Math.floor((w - 10 * (pics.length - 1)) / pics.length) : cell, height: 156, borderRadius: 20, overflow: 'hidden', backgroundColor: '#2A221D', justifyContent: 'flex-end' }}>
               <Image source={{ uri: r.photo! }} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" transition={200} />
               <View style={[StyleSheet.absoluteFill, { experimental_backgroundImage: 'linear-gradient(to bottom, rgba(0,0,0,0) 35%, rgba(0,0,0,0.78) 100%)' }]} />
               <View style={{ padding: 12 }}>
@@ -130,7 +130,7 @@ export function NearbyPlaces({ hotel, light = false }: { hotel: Hotel; /** on th
             const half = w >= 520 && !(rest.length % 2 && i === rest.length - 1);
             return (
               <PressableBounce key={r.id} scaleTo={0.98} onPress={() => see(r.id)} accessibilityRole="button" style={{ width: half ? Math.floor((w - 10) / 2) : w, minHeight: 66, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 18, borderWidth: 1, borderColor: line, backgroundColor: colors.bgWhite }}>
-                <View style={{ width: 40, height: 40, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: k.bg }}><Ionicons name={k.icon as never} size={19} color="#FFFFFF" /></View>
+                <KindIcon kind={r.kind} size={19} style={{ width: 40, height: 40, borderRadius: 13, alignItems: 'center', justifyContent: 'center' }} />
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text style={{ fontSize: 17, lineHeight: 21, fontWeight: '800', color: colors.inkPrimary }} numberOfLines={2} maxFontSizeMultiplier={1.3}>{r.place?.name ?? r.own?.[0]?.name}</Text>
                   <Text style={{ fontSize: 15, lineHeight: 20, color: colors.inkSecondary }} maxFontSizeMultiplier={1.3}>{t(k.label)}</Text>

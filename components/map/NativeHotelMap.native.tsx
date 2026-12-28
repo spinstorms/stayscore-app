@@ -662,7 +662,7 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
     // hotel's plate is left off. The list in the sheet still has every place.
     const placeLayout = useMemo(() => {
       const list = places ?? [];
-      if (!list.length) return { pins: [] as { id: string; lat: number; lng: number; label: string; color: string; name: string; about: string; group?: MapBounds; leadId?: string }[], hide: new Set<string>() };
+      if (!list.length) return { pins: [] as { id: string; lat: number; lng: number; label: string; color: string; ink?: string; name: string; about: string; group?: MapBounds; leadId?: string }[], hide: new Set<string>() };
       // the zoom the map really came to rest at (the aimed one can be a little off)
       const dpp = restCam && IOS ? 360 / (Math.pow(2, restCam.zoom) * restWorld) : degPerPx;
       const latPer = (lat: number) => dpp * Math.max(0.05, Math.cos((lat * Math.PI) / 180));
@@ -738,7 +738,7 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
       }
       const pins = groups.map((g) => {
         const p0 = g.lead;
-        if (g.list.length === 1) return { id: `place:${p0.id}`, lat: p0.lat, lng: p0.lng, label: p0.label, color: p0.color, name: p0.name, about: p0.about ?? '' };
+        if (g.list.length === 1) return { id: `place:${p0.id}`, lat: p0.lat, lng: p0.lng, label: p0.label, color: p0.color, ink: p0.ink, name: p0.name, about: p0.about ?? '' };
         const lats = g.list.map((x) => x.lat);
         const lngs = g.list.map((x) => x.lng);
         return {
@@ -749,6 +749,7 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
           // the best-ranked place's number (lists are ranked), wherever the pin stands
           label: `${g.list.reduce((m, x) => (Number(x.label) < Number(m) ? x.label : m), p0.label)} +${g.list.length - 1}`,
           color: p0.color,
+          ink: p0.ink,
           name: g.list.map((x) => `${x.label}. ${x.name}`).join(', '),
           about: '',
           group: { minLat: Math.min(...lats), maxLat: Math.max(...lats), minLng: Math.min(...lngs), maxLng: Math.max(...lngs) },
@@ -789,7 +790,7 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
       if (IOS) return [];
       const seen = new Set<string>();
       const out: LogoPinItem[] = [];
-      const add = (pill: { text: string; bg: string } | null) => {
+      const add = (pill: { text: string; bg: string; ink?: string } | null) => {
         if (!pill) return;
         const id = `pill:${pill.text}~${pill.bg}`;
         if (seen.has(id)) return;
@@ -797,11 +798,11 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
         out.push({ id, name: '', pill });
       };
       for (const it of drawnItems) add(pillOf(it));
-      for (const p of placePins) add({ text: p.label, bg: p.color });
+      for (const p of placePins) add({ text: p.label, bg: p.color, ink: p.ink });
       return out;
     }, [drawnItems, placePins, pillOf]);
     const { icons: pillIcons, factory: pillFactory } = useLogoPinIcons(pillItems, pillItems.length > 0);
-    const pillIcon = (pill: { text: string; bg: string } | null) => (pill ? pillIcons[`pill:${pill.text}~${pill.bg}`] : undefined);
+    const pillIcon = (pill: { text: string; bg: string; ink?: string } | null) => (pill ? pillIcons[`pill:${pill.text}~${pill.bg}`] : undefined);
 
     const clusterLookup = useMemo(() => {
       const map = new Map<string, HotelClusterBubble>();
@@ -991,7 +992,7 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
           coordinates: { latitude: p.lat, longitude: p.lng },
           text: p.label,
           backgroundColor: p.color,
-          textColor: '#FFFFFF',
+          textColor: p.ink ?? '#FFFFFF',
           anchor: { x: 0.5, y: 0.5 },
         });
       }

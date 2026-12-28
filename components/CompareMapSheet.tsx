@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useSafeAreaInsets } from '../lib/safeArea';
 import { StatusBar } from 'expo-status-bar';
@@ -9,6 +9,7 @@ import { lightImpact, selectionTick } from '../lib/haptics';
 import { greatCircle } from '../lib/satelliteCorridor';
 import { t } from '../lib/i18n';
 import { distanceKm, type LatLng } from '../lib/nearby';
+import { shade, type SubjectKey } from '../lib/palette';
 import { computeStayOdds } from '../lib/scoring';
 import { Text } from '../lib/TText';
 import { useThemeColors } from '../lib/theme';
@@ -23,15 +24,22 @@ import { Image } from './SafeImage';
 
 /** each hotel keeps one colour on the map lines and in the table */
 const HOTEL_COLORS = ['#E8501A', '#0B7A7A', '#6D4BC3'];
-export const KIND: Record<NearKind, { icon: keyof typeof Ionicons.glyphMap; bg: string; label: string }> = {
-  flight: { icon: 'time', bg: '#1F5FA8', label: 'Flight from home' },
-  airport: { icon: 'airplane', bg: '#1F5FA8', label: 'Airport' },
-  centre: { icon: 'business', bg: '#3A3530', label: 'Town centre' },
-  shopping: { icon: 'bag-handle', bg: '#A8327A', label: 'Shopping' },
-  beach: { icon: 'umbrella', bg: '#0E86A8', label: 'Nearest beach' },
-  sight: { icon: 'camera', bg: '#7A5A12', label: 'Worth seeing' },
-  island: { icon: 'boat', bg: '#E8501A', label: 'Private island' },
+export const KIND: Record<NearKind, { icon: keyof typeof Ionicons.glyphMap; about: SubjectKey; label: string }> = {
+  flight: { icon: 'time', about: 'travel', label: 'Flight from home' },
+  airport: { icon: 'airplane', about: 'travel', label: 'Airport' },
+  centre: { icon: 'business', about: 'plain', label: 'Town centre' },
+  shopping: { icon: 'bag-handle', about: 'plain', label: 'Shopping' },
+  beach: { icon: 'umbrella', about: 'water', label: 'Nearest beach' },
+  sight: { icon: 'camera', about: 'plain', label: 'Worth seeing' },
+  island: { icon: 'boat', about: 'travel', label: 'Private island' },
 };
+/** the round-cornered icon in front of a place, in the colour of what it is (lib/palette.ts) */
+export function KindIcon({ kind, size, style }: { kind: NearKind; size: number; style: StyleProp<ViewStyle> }) {
+  const { isDark } = useThemeColors();
+  const c = shade(KIND[kind].about, isDark);
+  // white on a white row: a thin line keeps its shape
+  return <View style={[style, { backgroundColor: c.bg }, KIND[kind].about === 'plain' ? { borderWidth: 1, borderColor: isDark ? '#4A4038' : '#E3D8C6' } : null]}><Ionicons name={KIND[kind].icon} size={size} color={c.ink} /></View>;
+}
 export const dist = (km: number) => (km < 1 ? fmtNearKm(km) : fmtRoadKm(km));
 const flightTime = (m: number) => (m % 60 ? t('about {h}h {m}m', { h: Math.floor(m / 60), m: m % 60 }) : t('about {h}h', { h: m / 60 }));
 /** "Vana Belle, a Luxury Collection Resort, Koh Samui" reads "Vana Belle" */
@@ -145,7 +153,8 @@ function Sheet({ hotels, pins, onClose, pick = null }: { hotels: Hotel[]; pins: 
   const [near, setNear] = useState<number | null>(null);
   const row = rows.find((r) => r.id === picked) ?? null;
 
-  const pin = (r: NearRow, p: LatLng & { name: string }, i: number): CompareMapPlace => ({ id: `${r.id}:${i}`, name: r.kind === 'airport' || r.kind === 'flight' ? `✈ ${p.name}` : p.name, lat: p.lat, lng: p.lng, bg: KIND[r.kind].bg, icon: KIND[r.kind].icon });
+  const pinColour = (k: NearKind) => { const c = shade(KIND[k].about, isDark); return { bg: c.bg, ink: c.ink }; };
+  const pin = (r: NearRow, p: LatLng & { name: string }, i: number): CompareMapPlace => ({ id: `${r.id}:${i}`, name: r.kind === 'airport' || r.kind === 'flight' ? `✈ ${p.name}` : p.name, lat: p.lat, lng: p.lng, ...pinColour(r.kind), icon: KIND[r.kind].icon });
   const placesOf = (r: NearRow): CompareMapPlace[] => {
     const seen = new Set<string>();
     return (r.place ? [r.place] : r.own ?? []).flatMap((p, i) => (p && !seen.has(p.name) && seen.add(p.name) ? [pin(r, p, i)] : []));
@@ -180,7 +189,7 @@ function Sheet({ hotels, pins, onClose, pick = null }: { hotels: Hotel[]; pins: 
       fit: [...pins, ...to.flatMap((p) => (p ? [p] : []))],
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [row, near, picked, rowIds, pins, together, wide]);
+  }, [row, near, picked, rowIds, pins, together, wide, isDark]);
   const goTo = (i: number | null, id: string | null) => { selectionTick(); setNear(i); setPicked(id); };
 
   const ink = colors.inkPrimary;
@@ -236,7 +245,7 @@ function Sheet({ hotels, pins, onClose, pick = null }: { hotels: Hotel[]; pins: 
             style={[styles.row, { backgroundColor: colors.bgWhite, borderColor: on ? '#E8501A' : line, borderWidth: on ? 2 : 1, padding: on ? 11 : 12 }]}
           >
             <View style={styles.rowTop}>
-              {r.photo ? <Image source={{ uri: r.photo }} style={styles.photo} contentFit="cover" cachePolicy="memory-disk" /> : <View style={[styles.icon, { backgroundColor: k.bg }]}><Ionicons name={k.icon} size={17} color="#FFFFFF" /></View>}
+              {r.photo ? <Image source={{ uri: r.photo }} style={styles.photo} contentFit="cover" cachePolicy="memory-disk" /> : <KindIcon kind={r.kind} size={17} style={styles.icon} />}
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={[styles.rowName, { color: ink }]}>{name ?? t(k.label)}</Text>
                 {solo ? <Text style={[styles.rowKind, { color: sub, fontSize: 15 }]}>{[r.place ? t(k.label) : r.own?.[0]?.name, r.km[0] != null ? dist(r.km[0]) : null].filter(Boolean).join(' · ')}</Text> : name && r.kind !== 'flight' ? <Text style={[styles.rowKind, { color: sub }]}>{t(k.label)}</Text> : null}

@@ -89,7 +89,7 @@ export default function CompareMap({ hotels, places, lines, fit, isDark, coverTo
     () => [
       ...hotels.map((h) => ({ id: h.id, brand: h.brand ?? null, name: h.name, pct: h.pct ?? null, showName: !h.brand, compact: still, lift: lift[h.id] || undefined })),
       // one picture per kind of place: two sights share the camera
-      ...places.flatMap((p, i): LogoPinItem[] => (p.dot && places.findIndex((q) => q.dot && q.icon === p.icon) < i ? [] : p.dot ? [{ id: `dot:${p.icon}`, name: '', dot: { icon: p.icon ?? 'location', bg: p.bg } }] : IOS ? [] : [{ id: `pill:${p.id}:${p.name}`, name: '', pill: { text: p.name, bg: p.bg } }])),
+      ...places.flatMap((p, i): LogoPinItem[] => (p.dot && places.findIndex((q) => q.dot && q.icon === p.icon) < i ? [] : p.dot ? [{ id: `dot:${p.icon}`, name: '', dot: { icon: p.icon ?? 'location', bg: p.bg, ink: p.ink } }] : IOS ? [] : [{ id: `pill:${p.id}:${p.name}`, name: '', pill: { text: p.name, bg: p.bg, ink: p.ink } }])),
     ],
     [hotels, places, still, lift],
   );
@@ -145,7 +145,7 @@ export default function CompareMap({ hotels, places, lines, fit, isDark, coverTo
           markers={[]}
           annotations={[
             ...places.flatMap((p): NonNullable<React.ComponentProps<typeof AppleMaps.View>['annotations']> => {
-              if (!p.dot) return [{ id: p.id, coordinates: at(p), text: p.name, backgroundColor: p.bg, textColor: '#FFFFFF', anchor: { x: 0.5, y: 0 } }];
+              if (!p.dot) return [{ id: p.id, coordinates: at(p), text: p.name, backgroundColor: p.bg, textColor: p.ink, anchor: { x: 0.5, y: 0 } }];
               const icon = icons[`dot:${p.icon}`];
               return icon ? [{ id: `${p.id}:dot`, coordinates: at(p), text: '', icon: icon.ref, anchor: icon.anchor }] : [];
             }),

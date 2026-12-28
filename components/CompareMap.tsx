@@ -13,8 +13,8 @@ export default function CompareMap({ hotels, places, fit, isDark }: CompareMapPr
   const at = (p: { lat: number; lng: number }) => ({ left: 70 + (p.lng - b.minLng) * k * s, top: 45 + (b.maxLat - p.lat) * s });
   return (
     <View style={[StyleSheet.absoluteFill, { backgroundColor: isDark ? '#12333B' : '#E6F2F2' }]} onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
-      {size.w ? [...places.map((p) => ({ ...p, color: p.bg })), ...hotels].map((p) => (
-        <Text key={p.id} numberOfLines={1} style={[styles.tag, at(p), { backgroundColor: p.color }]}>{p.name}</Text>
+      {size.w ? [...places.map((p) => ({ ...p, color: p.bg })), ...hotels.map((h) => ({ ...h, ink: '#FFFFFF' }))].map((p) => (
+        <Text key={p.id} numberOfLines={1} style={[styles.tag, at(p), { backgroundColor: p.color, color: p.ink }]}>{p.name}</Text>
       )) : null}
     </View>
   );

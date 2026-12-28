@@ -28,14 +28,14 @@ export type LogoPinItem = {
   selected?: boolean;
   /** a plain coloured pill instead of a hotel plate (Android airports, planes, flight labels: Google Maps has no
    * text markers, so without a picture they showed its default red pin; iPhone draws these as text annotations) */
-  pill?: { text: string; bg: string };
+  pill?: { text: string; bg: string; ink?: string };
   /** a round country flag with its name under it (Passport and trip maps, like Tripsy's visited countries; Oliver 15 Dec) */
   flag?: { iso: string; emoji: string; label: string };
   /** a plane in flight: a white plane with a dark edge and no box (Oliver, 27 Dec 2026: "why is it in a box?"), its nose turned to
    * `turn` (0 north, 90 east), and what it is over written under it */
   jet?: { turn: number; label?: string };
   /** a place's round picture (airport, town, shops) in a white ring, no words */
-  dot?: { icon: string; bg: string };
+  dot?: { icon: string; bg: string; ink?: string };
   /** a small round country flag inside the hotel's plate, next to its number (trip maps across countries; Oliver 15 Dec:
    * "put the flags next to the hotel logos... combine it into one logo") */
   badge?: string | null;
@@ -96,7 +96,7 @@ function trimCache() {
   }
 }
 const keyOf = (i: LogoPinItem) =>
-  [FULL_SIZE ? 'w2' : 's3', i.id, i.brand || '', i.pct ?? '', i.price ?? '', i.num ?? '', i.showName ? 1 : 0, i.selected ? 1 : 0, i.pill ? `${i.pill.text}~${i.pill.bg}` : '', i.dot ? `d1:${i.dot.icon}~${i.dot.bg}` : '', i.jet ? `j1:${i.jet.turn}~${i.jet.label ?? ''}` : '', i.flag ? `f3:${i.flag.iso}~${i.flag.label}` : '', i.badge ? `b:${i.badge}` : '', i.compact ? 'c' : '', i.lift ? `l${i.lift}` : ''].join('|');
+  [FULL_SIZE ? 'w2' : 's3', i.id, i.brand || '', i.pct ?? '', i.price ?? '', i.num ?? '', i.showName ? 1 : 0, i.selected ? 1 : 0, i.pill ? `${i.pill.text}~${i.pill.bg}${i.pill.ink ?? ''}` : '', i.dot ? `d1:${i.dot.icon}~${i.dot.bg}${i.dot.ink ?? ''}` : '', i.jet ? `j1:${i.jet.turn}~${i.jet.label ?? ''}` : '', i.flag ? `f3:${i.flag.iso}~${i.flag.label}` : '', i.badge ? `b:${i.badge}` : '', i.compact ? 'c' : '', i.lift ? `l${i.lift}` : ''].join('|');
 
 function shortName(name: string): string {
   // never cut with "…": the plate shows the full first part of the name on up to two lines
@@ -224,7 +224,7 @@ function Plate({ item, onReady }: { item: LogoPinItem; onReady: (view: ViewRef, 
     return (
       <View ref={ref} collapsable={false} style={{ width: SQ, height: SQ, alignItems: 'center', justifyContent: 'center', alignSelf: 'flex-start' }} onLayout={() => setLaidOut((o) => o || { w: SQ, h: SQ })}>
         <View style={{ width: 36, height: 36, borderRadius: 18, borderWidth: 2.5, borderColor: '#FFFFFF', backgroundColor: item.dot.bg, alignItems: 'center', justifyContent: 'center' }}>
-          <Ionicons name={item.dot.icon as never} size={17} color="#FFFFFF" />
+          <Ionicons name={item.dot.icon as never} size={17} color={item.dot.ink ?? '#FFFFFF'} />
         </View>
       </View>
     );
@@ -241,7 +241,7 @@ function Plate({ item, onReady }: { item: LogoPinItem; onReady: (view: ViewRef, 
         }}
       >
         <View style={[styles.pill, { backgroundColor: item.pill.bg }]}>
-          <Text style={styles.pillText} numberOfLines={1}>{item.pill.text}</Text>
+          <Text style={[styles.pillText, item.pill.ink ? { color: item.pill.ink } : null]} numberOfLines={1}>{item.pill.text}</Text>
         </View>
       </View>
     );
