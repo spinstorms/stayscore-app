@@ -23,6 +23,10 @@ export default function FlightCardMap({ from, to, width, height, progress, color
   const isOpen = open !== false;
   const appleRef = useRef<any>(null);
   const googleRef = useRef<any>(null);
+  // where the plane is, in steps of 2 degrees so the camera isn't nudged at every reading
+  const flownTo = plane ?? (progress != null && progress > 0 && progress < 1 ? ((pts) => pts[Math.round(progress * (pts.length - 1))])(smoothFlightPath(from, to)) : null);
+  const planeLng = flownTo ? Math.round(flownTo.lng / 2) * 2 : null;
+  const planeLat = flownTo ? Math.round(flownTo.lat / 2) * 2 : 0;
   const { path, cam, globeCam, flyZoom } = useMemo(() => {
     const raw = smoothFlightPath(from, to);
     // unwrap longitudes so a route over the date line doesn't span the whole world
@@ -78,12 +82,21 @@ export default function FlightCardMap({ from, to, width, height, progress, color
     // (Google's Android map stays flat, so only the flat sum counts there)
     const globeDeg = Platform.OS !== 'ios' ? Infinity : 180 / Math.PI / Math.max(scale / (2 * Math.PI), 0.58 * Math.min(width, height * 1.1));
     const degPerPt = Math.min(flatDeg, globeDeg);
-    const camLng = cLng - dx * degPerPt;
+    // a long flight is wider than a narrow Android screen however far out Google's map goes (Bangkok to London on a folded
+    // Pixel had the plane half off the left edge, 28 Dec 2026): the plane stays well inside, and the rest of the line runs off
+    let camLng = cLng - dx * degPerPt;
+    if (planeLng != null && Platform.OS !== 'ios' && (maxLng - minLng) / flatDeg > box.w * 0.9) {
+      const pl = cLng + ((((planeLng - cLng) % 360) + 540) % 360) - 180;
+      const px = width / 2 + (pl - camLng) / flatDeg;
+      camLng += (px - Math.max(box.x + box.w * 0.35, Math.min(box.x + box.w * 0.65, px))) * flatDeg;
+      // (the whole-globe view behind the flight's page looks there too: it shows the same flat map)
+      globeCam.coordinates = { latitude: Math.max(-60, Math.min(60, (Math.atan(Math.sinh(my(planeLat) + (dy * 2 * Math.PI) / scale)) * 180) / Math.PI)), longitude: ((camLng + 540) % 360) - 180 };
+    }
     const camLat = degPerPt < flatDeg ? cLat + dy * degPerPt : (Math.atan(Math.sinh(my(cLat) + (dy * 2 * Math.PI) / scale)) * 180) / Math.PI;
     // the zoomed-out globe sits the route above the middle (LHR to BKK had London at the top edge): look a little north
     const lift = degPerPt < flatDeg ? (maxLat - minLat) * 0.3 + north : 0;
     return { path, globeCam, flyZoom, cam: { coordinates: { latitude: Math.max(-75, Math.min(75, camLat + lift)), longitude: ((camLng + 540) % 360) - 180 }, zoom } };
-  }, [from.lat, from.lng, to.lat, to.lng, width, height, box?.x, box?.y, box?.w, box?.h, north]);
+  }, [from.lat, from.lng, to.lat, to.lng, width, height, box?.x, box?.y, box?.w, box?.h, north, planeLng, planeLat]);
 
   const bent = plane ? flightLine(path, plane, plane.trail) : null;
   const coords = (bent?.path ?? path).map((p) => ({ latitude: p.lat, longitude: p.lng }));

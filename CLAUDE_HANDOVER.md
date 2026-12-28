@@ -336,6 +336,11 @@ In 1.4.0: N137 flight card starts by itself (push-to-start, iOS 17.2+, server ro
 iOS local build needs `EXPO_NO_CAPABILITY_SYNC=1` (EAS fails syncing the App Clip's ONDEMANDINSTALL_EXTENSIONS capability; it is already on at Apple).
 Over the air the same night: Flights tab (app/flights.tsx, components/FlightsScreen.tsx) opened from a plane button beside the trip map search, a Flights chip on Home flight cards and a tile in Trip options; Trip options is now an icon grid (press and hold for the description).
 
+## 28 Dec 2026, new store pictures ready, NOT uploaded
+
+57 pictures from the newest version: `app-store-screenshots/next/` (iPhone 6.9 and 6.1, ten each; iPad 13, Duo open, Duo folded, eight each) and `promo-artwork/play-next/` (phone 8, foldable 7, tablet 6). Made by `make_store_shots_next.py`, `make_play_shots_next.py`, `make_ipad_duo_shots_next.py`; the raw captures stay on the Mac (`promo-artwork/captures-next/`). Upload them with the next version, after Oliver has seen them: Apple once 1.7.11 is through, Google once 1.6.9 is answered. Contact sheets: `promo-artwork/captures-next/sheet-*.jpg`. Picture 2 is a real flight (TG910) from the free position feed.
+Found on the way and fixed: on Android a long flight pushed the plane off the map (`FlightCardMap.native.tsx`); the plane photo stopped short of its card on tablets (`HomeFull.tsx`); Compare broke "Lombok" in two on a folded Duo; the score of the day now sits on the shared white plate.
+
 ## 28 Dec 2026, morning: any flight number is found
 
 Both the app and stayodds.com read `assets/flight/numbers/<airline>.json` on the website (246,000 numbers, every part of a flight with a stop), then the free lookup. Typing rules live twice: `lib/flightText.ts` here and `assets/flight/number.js` on the website: change both together. Short numbers looked up while typing never spend a timetable lookup. A number nobody knows asks From and To. Tests: `lib/__tests__/flightText.test.ts`, and `node scripts/test_flight_finder.mjs` in the website repo (offline). `stayodds://flights?add=1&f=QF2` opens Add a flight with the number in. See-through pop-ups take their side room from `lib/safeArea.ts`, not the native box (zero on a folded Duo). The website is light for everybody (`NIGHT = False` in `build_night.py`).

@@ -175,7 +175,7 @@ export function RouteStrip({ flights, now, value, count, year, onAll, onPick, ed
   const ink = { color: p.INK, fontSize: 16, fontWeight: '800' } as const;
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: edge }}>
-      {chip('all', value == null, <Text style={ink} maxFontSizeMultiplier={1.3}>{year ? String(year) : t('All flights')}</Text>, t('{n} flights', { n: count }), onAll, year ? String(year) : t('All flights'))}
+      {chip('all', value == null, <Text style={ink} maxFontSizeMultiplier={1.3}>{year ? String(year) : t('All flights')}</Text>, count === 1 ? t('1 flight') : t('{n} flights', { n: count }), onAll, year ? String(year) : t('All flights'))}
       {flights.map((f) =>
         chip(
           f.key,

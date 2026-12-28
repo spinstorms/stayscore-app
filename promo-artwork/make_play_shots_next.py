@@ -1,0 +1,44 @@
+import sys
+from pathlib import Path
+from PIL import Image, ImageDraw, ImageFilter
+R=Path('/Users/oliver/Documents/Claude/stayscore-app/promo-artwork'); sys.path.insert(0,str(R))
+import make_play_shots as mps
+from make_play_shots import canvas, font, INK, ORANGE
+from make_site_android_149 import framed, OPEN, SHUT, ART, clean_shield
+mps.clean_status=lambda im: clean_shield(im,164,220,40,112)
+OUT=R/"play-next"; C=R/'captures-next'/'android'
+TAB=ART/"pixel_tablet"
+def wide(src,a,b,W,H,skin,box):
+    """one headline on one line, the framed device under it, whole"""
+    im=canvas(W,H).convert('RGB'); d=ImageDraw.Draw(im); size=int(H*.066)
+    while d.textlength(a+' '+b,font=font(size))>W*.9: size-=2
+    f=font(size); t=d.textlength(a+' ',font=f); x=(W-t-d.textlength(b,font=f))/2; y=int(H*.045)
+    d.text((x,y),a,font=f,fill=INK,anchor='lt'); d.text((x+t,y),b,font=f,fill=ORANGE,anchor='lt')
+    dv=framed(clean_shield(Image.open(src).convert('RGB'),*box),skin); dv=dv.crop(dv.getbbox())
+    top=int(y+size*1.45); s=min(W*.94/dv.width,(H*.975-top)/dv.height); dv=dv.resize((int(dv.width*s),int(dv.height*s)),Image.LANCZOS)
+    x=(W-dv.width)//2; sh=Image.new('L',im.size,0); ImageDraw.Draw(sh).rounded_rectangle((x+20,top+30,x+dv.width-20,top+dv.height-4),radius=60,fill=110)
+    im.paste(Image.new('RGB',im.size,(130,72,40)),(0,0),sh.filter(ImageFilter.GaussianBlur(W*.02))); im.paste(dv,(x,top),dv); return im
+def sheet(fs,o,c,h):
+    I=[Image.open(f).convert('RGB') for f in fs]; I=[i.resize((int(i.width*h/i.height),h)) for i in I]; w=I[0].width+12; r=-(-len(I)//c); g=Image.new('RGB',(w*c,(h+12)*r),'white')
+    for n,i in enumerate(I): g.paste(i,((n%c)*w,(n//c)*(h+12)))
+    g.save(o,quality=88)
+if __name__=='__main__':
+    which=sys.argv[1]
+    if which=='phone':
+        S=[("home","Luxury hotels,","scored honestly."),("live2","Your flight, live","on the map."),("hotel","One honest score","for every hotel."),("cmp","Two hotels?","See which wins."),("cheap","Find the month","it costs least."),("top","The ten best hotels,","by one clear rule."),("ex","Over 4,000 hotels,","one place to look."),("trip","Plan the whole trip,","flights included.")]
+        (OUT/'phone').mkdir(parents=True,exist_ok=True); fs=[]
+        for n,(k,a,b) in enumerate(S,1):
+            p=OUT/'phone'/f"{n:02d}-{k}.jpg"; mps.make(C/f"ph-{k}.png",a,b,1440,2560,n==1).convert('RGB').save(p,quality=94,subsampling=0); fs.append(p)
+        sheet(fs,R/'captures-next'/'sheet-play-phone.jpg',4,860)
+    if which=='fold':
+        S=[("live","Your flight, live","on the map."),("home","Luxury hotels,","scored honestly."),("hotel","One honest score","for every hotel."),("cmp","Two hotels?","See which wins."),("top","The ten best hotels,","by one clear rule."),("trip","Plan the whole trip,","flights included."),("cheap","Find the month","it costs least.")]
+        (OUT/'foldable').mkdir(parents=True,exist_ok=True); fs=[]
+        for n,(k,a,b) in enumerate(S,1):
+            p=OUT/'foldable'/f"{n:02d}-{k}.jpg"; wide(C/f"fo-{k}.png",a,b,2160,2160,OPEN,(240,296,44,94)).save(p,quality=94,subsampling=0); fs.append(p)
+        sheet(fs,R/'captures-next'/'sheet-play-fold.jpg',4,560)
+    if which=='tablet':
+        S=[("home","Luxury hotels,","scored honestly."),("live","Your flight, live","on the map."),("hotel","One honest score","for every hotel."),("cmp","Two hotels?","See which wins."),("top","The ten best hotels,","by one clear rule."),("trip","Plan the whole trip,","flights included.")]
+        (OUT/'tablet').mkdir(parents=True,exist_ok=True); fs=[]
+        for n,(k,a,b) in enumerate(S,1):
+            p=OUT/'tablet'/f"{n:02d}-{k}.jpg"; wide(C/f"tb-{k}.png",a,b,2560,1440,TAB,(0,1,0,0)).save(p,quality=94,subsampling=0); fs.append(p)
+        sheet(fs,R/'captures-next'/'sheet-play-tablet.jpg',3,520)

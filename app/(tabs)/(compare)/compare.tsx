@@ -395,6 +395,11 @@ function CompareScreen() {
     // also three side by side: beside the %, a long name broke in the middle of a word
     const nameAbove = size === 'side' || (size === 'winner' && !isSplitScreen) || (size === 'even' && isThreeWay && isSplitScreen);
     const pctSize = size === 'side' ? 40 : size === 'winner' ? (isSplitScreen ? 84 : 68) : size === 'other' ? (isSplitScreen ? 44 : 38) : isSplitScreen ? 54 : 46;
+    const place = (
+      <Text style={{ color: 'rgba(255,255,255,0.92)', fontSize: 12.5, lineHeight: 17, fontWeight: '600', marginTop: 2, marginBottom: nameAbove && size !== 'side' ? 8 : 0 }}>
+        {selected ? (size === 'side' ? selected.location : `${selected.location}, ${selected.country}`) : `Search ${hotels.length ? fmtNum(hotels.length) + ' ' : ''}luxury hotels`}
+      </Text>
+    );
     const name = (
       <>
         {selected ? <BrandPlate brand={selected.brand} hotelId={selected.id} height={size === 'winner' ? 18 : 13} maxWidth={size === 'winner' ? 120 : 84} style={{ alignSelf: 'flex-start', marginBottom: 6 }} /> : null}
@@ -507,13 +512,16 @@ function CompareScreen() {
             (Oliver 24 Dec 2026): on a narrow screen the winner's gets the full width, with the % on the line below */}
         <View style={{ zIndex: 2, paddingTop: 14 }}>
           {nameAbove ? name : null}
-          <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 12 }}>
-            <View style={{ flex: 1, minWidth: 0 }}>
-              {nameAbove ? null : name}
-              <Text style={{ color: 'rgba(255,255,255,0.92)', fontSize: 12.5, lineHeight: 17, fontWeight: '600', marginTop: 2, marginBottom: nameAbove ? 8 : 0 }}>
-                {selected ? (size === 'side' ? selected.location : `${selected.location}, ${selected.country}`) : `Search ${hotels.length ? fmtNum(hotels.length) + ' ' : ''}luxury hotels`}
-              </Text>
-            </View>
+          {/* two cards side by side on a narrow screen: the place has the whole width too, or "Lombok" broke in two beside
+              the score on a folded Duo (28 Dec 2026) */}
+          {size === 'side' ? <View style={{ marginBottom: 8 }}>{place}</View> : null}
+          <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'flex-end', gap: 12 }}>
+            {size === 'side' ? null : (
+              <View style={{ flex: 1, minWidth: 0 }}>
+                {nameAbove ? null : name}
+                {place}
+              </View>
+            )}
             {selectedOdds?.greatStayOdds != null ? (
               // on the same white plate as everywhere else: orange straight on a dark photo was hard to read
               <ScorePlate value={selectedOdds.greatStayOdds} size={Math.round(pctSize * 0.72)} />

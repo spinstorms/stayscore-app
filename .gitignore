@@ -41,3 +41,6 @@ yarn-error.*
 /android
 logo-candidates/
 .venv-art/
+promo-artwork/captures-next/iphone/
+promo-artwork/captures-next/android/
+promo-artwork/captures-next/apple-wide/

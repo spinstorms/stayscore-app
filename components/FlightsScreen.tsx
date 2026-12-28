@@ -2875,7 +2875,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
           <Group>
             {flown.length ? (
               // open by itself when there is nothing else to see
-              <FoldRow key={`flown-${tab}-${live.length ? 1 : 0}`} icon="checkmark-done" title={t('Flown')} sub={t('{n} flights', { n: flown.length })} start={!live.length}>
+              <FoldRow key={`flown-${tab}-${live.length ? 1 : 0}`} icon="checkmark-done" title={t('Flown')} sub={flown.length === 1 ? t('1 flight') : t('{n} flights', { n: flown.length })} start={!live.length}>
                 {(allPast ? flown : flown.slice(0, 12)).map((f) => swipeRow(f, <FlightLine f={f} now={now} past selected={chosen(f)} onPress={() => open(f)} />))}
                 {flown.length > 12 && !allPast ? (
                   <Pressable onPress={() => { lightImpact(); setAllPast(true); }} accessibilityRole="button" style={({ pressed }) => [s.famGo, { backgroundColor: p.TILE, margin: 14, opacity: pressed ? 0.7 : 1 }]}>
@@ -3194,7 +3194,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
     <View style={{ gap: 14 }}>
       {tab === 'map' && mine.length ? (
         <Group>
-          <LineRow icon="globe-outline" title={mapYear ? String(mapYear) : t('All flights')} sub={t('{n} flights', { n: mapYear ? mine.filter((f) => new Date(f.dep).getFullYear() === mapYear).length : mine.length })} selected={everyRoute} chevron={false} end={everyRoute ? <Ionicons name="checkmark-circle" size={22} color="#E8501A" /> : undefined} onPress={() => { if (cardOpen) showCard(false); setAllRoutes(true); }} />
+          <LineRow icon="globe-outline" title={mapYear ? String(mapYear) : t('All flights')} sub={((n) => (n === 1 ? t('1 flight') : t('{n} flights', { n })))(mapYear ? mine.filter((f) => new Date(f.dep).getFullYear() === mapYear).length : mine.length)} selected={everyRoute} chevron={false} end={everyRoute ? <Ionicons name="checkmark-circle" size={22} color="#E8501A" /> : undefined} onPress={() => { if (cardOpen) showCard(false); setAllRoutes(true); }} />
         </Group>
       ) : null}
       {addBar}

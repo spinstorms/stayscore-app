@@ -1,6 +1,6 @@
 import { calendarDaysUntil, timeLength, upper } from '../lib/countdown';
 import { tripLeaves } from '../lib/pastTrips';
-import { GapTag } from './GapChip';
+import { ScorePlate } from './GapChip';
 import { countryFilter } from '../lib/countrySearch';
 import { Image as ExpoImage } from './SafeImage';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -309,26 +309,27 @@ function PhotoTile({
       {photo ? <ExpoImage source={photo} placeholder={photoPlaceholder} placeholderContentFit="cover" transition={0} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" /> : null}
       <PhotoShade />
       <View style={{ position: 'absolute', left: 12, right: 12, top: 12 }} onLayout={(e) => setTopH(Math.round(e.nativeEvent.layout.height))}>
+        {/* readable on any photo: the label on its own shade, the score on the white plate every other page uses (28 Dec 2026:
+            orange figures straight on a pale building could hardly be read) */}
         {label ? (
-          <Text style={{ color: '#FFB38F', fontSize: 11, fontWeight: '900', letterSpacing: 1 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-            {label}
-          </Text>
-        ) : null}
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 6, marginTop: 2 }}>
-          <Text style={{ color: '#FF8B5E', fontSize: (height > 270 ? 50 : 42) + (Fonts.serif ? 4 : 0), fontWeight: '900', fontFamily: Fonts.serif, letterSpacing: Fonts.serif ? -1 : -1.5 }} numberOfLines={1} adjustsFontSizeToFit>
-            {pct != null ? `${pct}%` : '—'}
-          </Text>
-          {/* narrow tiles (Duo outer screen, small phones): shrink the caption instead of letting it run off the photo */}
-          {/* on its own small shade: on a white building the plain label vanished (QA 12 Dec) */}
-          <View style={{ flexShrink: 1, backgroundColor: 'rgba(12,10,8,0.5)', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 }}>
-            {caption ? (
-          <Text style={{ color: '#F4EDE3', fontSize: 11, fontWeight: '900' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
-              {caption}
+          <View style={{ alignSelf: 'flex-start', maxWidth: '100%', backgroundColor: 'rgba(20,17,15,0.62)', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}>
+            <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '800', letterSpacing: 0.4 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+              {label}
             </Text>
-          ) : null}
           </View>
-        </View>
-        {gapHotel ? <View style={{ marginTop: 6 }}><GapTag hotel={gapHotel} size={narrow ? 12 : 14} /></View> : null}
+        ) : null}
+        {pct != null ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8, marginTop: label ? 8 : 0 }}>
+            <ScorePlate value={Math.round(pct)} size={narrow ? 26 : height > 270 ? 36 : 30} hotel={gapHotel} />
+            {caption ? (
+              <View style={{ flexShrink: 1, backgroundColor: 'rgba(20,17,15,0.62)', borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3 }}>
+                <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '800' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+                  {caption}
+                </Text>
+              </View>
+            ) : null}
+          </View>
+        ) : null}
       </View>
       {/* bottom: brand logo, name, then the reviews box, stacked so nothing covers the label or the name on narrow tiles */}
       <View style={{ position: 'absolute', left: 12, right: 12, bottom: 12, gap: 6 }}>

@@ -241,8 +241,12 @@ function FlightToday({ hotels, trip, next, onOpenTrips }: { hotels: Hotel[]; tri
         accessibilityLabel={`${title}. ${[leg.carrier, `${leg.fromCode ?? ''} ${leaves}`, `${leg.toCode ?? ''} ${lands}`].filter(Boolean).join(', ')}`}
         accessibilityHint={t('Opens this flight in Flights')}
       >
-        <View style={{ aspectRatio: 1.95, maxHeight: 260, width: '100%', backgroundColor: '#8FB4D8' }}>
-          {photo ? <Image source={photo} onError={plane ? () => setFailed((m) => [...m, plane.uri]) : undefined} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition={plane ? { top: '28%', left: '50%' } : 'center'} cachePolicy="memory-disk" /> : null}
+        {/* the shape inside, the height limit outside: together on one box they made it narrower than the card on a tablet, with
+            a white strip beside the plane (28 Dec 2026) */}
+        <View style={{ maxHeight: 260, width: '100%', overflow: 'hidden', justifyContent: 'center', backgroundColor: '#8FB4D8' }}>
+          <View style={{ aspectRatio: 1.95, width: '100%', flexShrink: 0 }}>
+            {photo ? <Image source={photo} onError={plane ? () => setFailed((m) => [...m, plane.uri]) : undefined} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition={plane ? { top: '28%', left: '50%' } : 'center'} cachePolicy="memory-disk" /> : null}
+          </View>
           {demo ? <View style={{ position: 'absolute', left: 12, top: 12, backgroundColor: 'rgba(20,17,15,0.78)', borderRadius: 999, paddingHorizontal: 11, paddingVertical: 5 }}><Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '800' }} maxFontSizeMultiplier={1.3}>{t('Demo trip')}</Text></View> : null}
         </View>
         <View style={{ paddingHorizontal: 16, paddingTop: 14, paddingBottom: 12, gap: 10 }}>
