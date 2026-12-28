@@ -185,7 +185,7 @@ export function SimplePage({ page, question, back, own, pushed, noWatch, noFull,
   const free = (lap.on ? lap.room - 8 : height - top) - aboveH - belowH - under - 22;
   const factOver = fact && !wide && (page === 'explore' || free - factH >= 360);
   const room = factOver ? free - factH : free;
-  const factBox = fact ? <InsightBox page={`${page}${question}`} hotel={about} fill={wide} style={wide ? { flex: 1, alignSelf: 'stretch' } : undefined} /> : null;
+  const factBox = fact ? <InsightBox page={`${page}${question}`} hotel={about} fill={wide} style={wide ? { flex: 1 } : undefined} /> : null;
   return (
     <View
       ref={pageRef}
@@ -220,13 +220,16 @@ export function SimplePage({ page, question, back, own, pushed, noWatch, noFull,
         {factOver ? <View style={{ paddingTop: GAP, opacity: sized ? 1 : 0 }} onLayout={(e) => { const n = Math.round(e.nativeEvent.layout.height); if (n > GAP + 2) setFactH(n); }}>{factBox}</View> : null}
         <View style={{ paddingTop: GAP, gap: GAP, opacity: sized ? 1 : 0 }} onLayout={(e) => setBelowH(Math.round(e.nativeEvent.layout.height))}>
           {extra}
-          <View style={wide ? { flexDirection: 'row', alignItems: 'center', gap: GAP } : null}>
-          {wide ? factBox : null}
+          <View style={wide ? { flexDirection: 'row', alignItems: 'stretch', gap: GAP } : null}>
+          {/* the same two columns as the photos above, so every edge lines up (Oliver, 28 Dec 2026: "that's what bothers me") */}
+          {wide && factBox ? <View style={{ width: Math.round((w - GAP) * (1.3 / 2.3)) }}>{factBox}</View> : null}
           {below || !noFull ? (
-            <FloatIn style={[{ gap: GAP }, wide ? (fact ? { minWidth: 260, maxWidth: '50%' } : { flex: 1 }) : null]}>
-              {below}
-              {noFull ? null : <FullButton page={page} />}
-            </FloatIn>
+            <View style={wide ? (factBox ? { width: w - GAP - Math.round((w - GAP) * (1.3 / 2.3)) } : { flex: 1 }) : null}>
+              <FloatIn style={{ gap: GAP, justifyContent: 'center', flexGrow: 1 }}>
+                {below}
+                {noFull ? null : <FullButton page={page} fill={!wide || fact} />}
+              </FloatIn>
+            </View>
           ) : null}
           </View>
         </View>
@@ -380,8 +383,8 @@ export function SimpleTrips() {
             return (
               <View style={{ height: h, flexDirection: 'row', gap: GAP }}>
                 <View style={{ flex: 1.3 }}>{placeCard(places[0])}</View>
-                {places.slice(1, 2).map((x) => <View key={x.place} style={{ flex: 1 }}>{placeCard(x)}</View>)}
-                <View style={{ flex: 0.9 }}>{worldMap}</View>
+                {/* wide pictures one over the other, never tall slices side by side (Oliver, 28 Dec 2026) */}
+                <View style={{ flex: 1, gap: GAP }}>{places.slice(1, 2).map((x) => placeCard(x))}{worldMap}</View>
               </View>
             );
           }
@@ -416,7 +419,11 @@ export function SimpleTrips() {
     const list = stays(c);
     // the photo somebody chose, or a flight with no hotels yet: where it goes
     const place = list.length ? null : tripPlace(meta[c.id]);
-    const own1 = covers[c.id] || place ? tripCover(covers[c.id], list.length ? list : hotelsNearPlace(hotels, place), undefined, place) : null;
+    // the very cover the trip has on its own page (Thailand's boats, not an office block across the road from its hotel), and
+    // another one for a second trip to the same place
+    const cover = (x: string, l: Hotel[], pl: typeof place, skip?: Set<string>) => tripCover(covers[x], l.length ? l : hotelsNearPlace(hotels, pl), skip, pl);
+    const main = not && next.id !== c.id ? cover(next.id, stays(next), stays(next).length ? null : tripPlace(meta[next.id]))?.k : undefined;
+    const own1 = cover(c.id, list, place, main ? new Set([main]) : undefined);
     if (own1?.source) return { photo: own1.source, ...(own1.placeholder != null ? { tiny: own1.placeholder, backup: own1.placeholder } : null) } as ReturnType<typeof faceFor>;
     const h = list.find((x) => x.id !== not) ?? undefined;
     if (h || !list[0]) return faceFor(h?.id);
@@ -448,7 +455,7 @@ export function SimpleTrips() {
         <View style={wide && mine.length > 2 ? st.pair : { gap: 10 }}>
           {/* two trips have their own photo; the rest are one tap away (Oliver, 27 Dec 2026: "what happens if there's multiple trips?") */}
           {mine.length > 2 ? (
-            <PressableBounce scaleTo={0.97} wrapStyle={wide ? st.half : undefined} style={[st.third, { borderColor: isDark ? '#FF8B5E' : '#E8501A', justifyContent: 'center' }]} onPress={() => { lightImpact(); queueTripsCommand('trips'); visitFullPage('trips'); }} accessibilityRole="button">
+            <PressableBounce scaleTo={0.97} wrapStyle={wide ? st.half : undefined} style={[st.third, { borderColor: isDark ? '#FF8B5E' : '#E8501A', justifyContent: 'center', gap: 8, paddingHorizontal: 10 }]} onPress={() => { lightImpact(); queueTripsCommand('trips'); visitFullPage('trips'); }} accessibilityRole="button">
               <Ionicons name="albums" size={20} color={isDark ? '#FF8B5E' : '#E8501A'} />
               <Text style={{ fontSize: 17, fontWeight: '800', color: colors.inkPrimary }} maxFontSizeMultiplier={1.3}>{t('See all {0} trips', { 0: mine.length })}</Text>
             </PressableBounce>
@@ -470,16 +477,18 @@ export function SimpleTrips() {
             ))}
           </View>
         ) : null;
-        const more = row(
-          <>
+        // beside the big trip: wide pictures one over the other, never tall slices side by side (Oliver, 28 Dec 2026: "it looks a bit ugly")
+        const stacked = !lap && wide && w > h * 1.1;
+        const more = (
+          <View style={{ flex: 1, flexDirection: stacked ? 'column' : 'row', gap: GAP }}>
             {others.length
               ? others.map((c) => <Choice key={c.id} title={c.name} sub={dates(c)} badge={inDays(c)} {...photo(c, stop?.id)} onPress={() => open(c.id)} />)
               : later.map((x) => <Choice key={x.place} title={t(x.place)} sub={t('{0} in {1}', { 0: showTemp(x.t), 1: monthLong(m >= 0 ? m : first) })} /* three words of name fill the small card: the label lay over them */ badge={x.place.length > 14 ? undefined : t('Where next?')} badgeColor="#1D1916" {...faceFor(x.id)} onPress={() => toPlace(x.place)} />)}
             {mapCard(t('Your stops and route'), () => open(next.id))}
-          </>
+          </View>
         );
         if (lap) return <View style={{ height: Math.max(fact ? 250 : 170, room), gap: GAP }}>{fact}{more}</View>;
-        if (wide && w > h * 1.1) {
+        if (stacked) {
           return (
             <View style={{ height: h, flexDirection: 'row', gap: GAP }}>
               <View style={{ flex: 1.3 }}>{trip}</View>
@@ -922,12 +931,12 @@ export function SimpleInsights() {
 
 const st = StyleSheet.create({
   // side by side with every word on one line, or one under the other where half a page is too narrow for that
-  pair: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, width: 440, maxWidth: '100%' },
-  half: { flexGrow: 1, flexShrink: 1, flexBasis: 195 },
-  third: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 54, borderRadius: 18, borderWidth: 1.5, paddingHorizontal: 16, paddingVertical: 8 },
+  pair: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  half: { flexGrow: 1, flexShrink: 1, flexBasis: 150 },
+  third: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 54, borderRadius: 27, borderWidth: 1.5, paddingHorizontal: 16, paddingVertical: 8 },
   round: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   search: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingHorizontal: 16, borderRadius: 18, borderWidth: 1.5 },
-  big: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 54, borderRadius: 18, backgroundColor: '#C2410C', paddingHorizontal: 20 },
+  big: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 54, borderRadius: 27, backgroundColor: '#C2410C', paddingHorizontal: 14 },
   chip: { flexDirection: 'row', gap: 7, minHeight: 42, paddingHorizontal: 16, borderRadius: 999, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
   fact: { borderRadius: 18, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 11, gap: 1 },
   vs: { width: 62, height: 62, borderRadius: 31, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 6 },

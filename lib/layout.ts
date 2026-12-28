@@ -224,11 +224,11 @@ function readHinge(): Hinge | null {
 let layoutHinge: Hinge | null | undefined;
 let layoutHingeOn = false;
 const layoutHingeListeners = new Set<() => void>();
-/** when the hinge last moved by more than 4 degrees (hands are never quite still: at 2 a half fold was often missed, 28 Dec 2026): a pose only counts once the phone is held still in it */
+/** when the hinge last moved by more than 2 degrees: a pose only counts once the phone is held still in it */
 let hingeRestAngle = 0;
 let hingeMovedAt = 0;
 function noteHinge(h: Hinge | null) {
-  if (h && Math.abs(h.angle - hingeRestAngle) > 4) {
+  if (h && Math.abs(h.angle - hingeRestAngle) > 2) {
     hingeRestAngle = h.angle;
     hingeMovedAt = Date.now();
   }
@@ -373,12 +373,12 @@ export function useFoldablePosture(): {
     }
     // a tabletop on Android settles over a longer moment, so passing through the pose while moving the phone doesn't count.
     // The hinge has to be still for that moment too: opening a Duo slowly passed through "tent" and flashed the flight
-    // board on the way (Oliver 26 Dec: "a bit erratic"). Never longer than 2 s, for a phone in shaky hands.
+    // board on the way (Oliver 26 Dec: "a bit erratic"). Never longer than 3 s, for a phone in shaky hands.
     const wait = Platform.OS === 'android' && raw === 'tabletop' ? 900 : 400;
     const since = Date.now();
     const tm = setInterval(() => {
       const now = Date.now();
-      if ((now - since >= wait && now - hingeMovedAt >= wait) || now - since > 2000) setSettled(raw);
+      if ((now - since >= wait && now - hingeMovedAt >= wait) || now - since > 3000) setSettled(raw);
     }, 100);
     return () => clearInterval(tm);
   }, [raw, settled]);
@@ -578,14 +578,18 @@ export function useLiveHinge(): Hinge | null {
 
 /** Held open like a book with a proper fold: 130 degrees or less, kept until past 150. A phone resting in the hand sits at
  *  160 to 175 (Oliver, 15 and 28 Dec 2026). Only draws again when the answer changes. */
-export function useBookHeld(): boolean {
+export function useBookHeld(/** folded at least this far */ at = 130, /** and kept there this long (ms) */ hold = 0): boolean {
   const { isBook } = useFoldablePosture();
   const [deep, setDeep] = useState(false);
   useEffect(() => {
     if (!isBook) return;
+    let since = 0;
     const read = () => {
       const a = readHinge()?.angle;
-      if (typeof a === 'number' && a > 0) setDeep((d) => a <= (d ? 150 : 130));
+      if (typeof a !== 'number' || a <= 0) return;
+      if (a > at) since = 0;
+      else if (!since) since = Date.now();
+      setDeep((d) => (d ? a <= 150 : since > 0 && Date.now() - since >= hold));
     };
     read();
     const tm = setInterval(read, 250);
@@ -593,6 +597,6 @@ export function useBookHeld(): boolean {
       clearInterval(tm);
       setDeep(false);
     };
-  }, [isBook]);
+  }, [isBook, at, hold]);
   return isBook && deep;
 }

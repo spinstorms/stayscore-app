@@ -167,7 +167,7 @@ export function FlightBox({ leg, c: card, homeZone, slotName, landing, onWeather
         </View>
       ) : null}
     </View>
-    {wx && landing ? <WeatherTile wx={wx} place={landing.name} stopKey={landing.key} onPress={onWeather} /> : null}
+    {wx && landing ? <WeatherTile wx={wx} place={landing.name} at={{ lat: landing.lat, lng: landing.lng }} stopKey={landing.key} onPress={onWeather} /> : null}
     </View>
   );
 }

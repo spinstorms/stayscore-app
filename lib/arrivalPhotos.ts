@@ -53,3 +53,28 @@ export function nearHotelPhoto(hotels: Hotel[], stop: Pick<WxStopInput, 'key' | 
   }
   return undefined;
 }
+
+/** the place round a stay, for its weather card: the city's own photo, else a well scored hotel close by. Never the hotel you
+ *  stay at, whose photo is on the card above (Oliver: never the same thing twice) */
+export function aroundPhoto(hotels: Hotel[], at: { lat?: number | null; lng?: number | null; country?: string | null; hotelId?: string }): { uri: string } | number | undefined {
+  const city = arrivalPhoto(at.lat, at.lng)?.photo.source as { uri: string } | number | undefined;
+  if (city || at.lat == null || at.lng == null) return city;
+  const here = { lat: at.lat, lng: at.lng };
+  const near = hotels
+    .filter((h) => h.id !== at.hotelId && typeof h.lat === 'number' && typeof h.lng === 'number' && (!at.country || h.country === at.country))
+    .map((h) => ({ h, km: kmBetween(here, { lat: h.lat, lng: h.lng }) }))
+    .filter((x) => x.km <= 40)
+    .map((x) => ({ ...x, s: computeStayOdds(x.h).greatStayOdds ?? -1 }))
+    .sort((a, b) => b.s - a.s)
+    .slice(0, 6)
+    .sort((a, b) => a.km - b.km);
+  for (const { h } of near) {
+    const wide = widePhotoUri(h.id);
+    if (wide) return { uri: wide };
+  }
+  for (const { h } of near) {
+    const own = resolveHotelPhotoSource(h.id, h.thumbnail) as { uri: string } | number | undefined;
+    if (own) return own;
+  }
+  return undefined;
+}

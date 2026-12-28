@@ -1,4 +1,5 @@
 import { followView } from '../lib/planeMath';
+import { loadPastFlights } from '../lib/pastFlights';
 import { usePlanePosition } from '../lib/planePosition';
 import { useBoardStatusBar } from '../lib/useScreenStatusBar';
 import { Ionicons, RoutePlane } from '../lib/SystemIcon';
@@ -16,6 +17,7 @@ import { getJournalChoice, setJournalChoice, useJournalChoice } from '../lib/jou
 import { calendarDaysUntil, timeLength } from '../lib/countdown';
 import { getLanguage, t } from '../lib/i18n';
 import { MapRail, railLayout, railWidth, type RailButton } from './MapRail';
+import { FoldHelp } from './FoldHelp';
 import { BoardsJournalSwitch, SWITCH_H, SWITCH_W, useFoldedNow, useHingeFolded, useTravelBoardsOpen } from './BoardsJournalSwitch';
 import { airlineCode } from '../lib/aircraft';
 import { AIRLINE_LOGO_ASSETS } from '../lib/airlineLogoAssets';
@@ -221,9 +223,13 @@ function useActiveFlight(homeZone: string): Active | null {
           const now = Date.now();
           let best: (Active & { at: number }) | null = null;
           let next: (Active & { at: number }) | null = null;
-          for (const [tripId, m] of Object.entries(meta || {})) {
-            const legs = allTripLegs(m);
-            const startCode = String(legs.find((l) => l.mode === 'flight' && l.fromCode)?.fromCode || '').toUpperCase();
+          // and the flights kept on their own on the Flights page, in no trip: the board played an example instead of the next
+          // one (seen 28 Dec 2026). The trip's copy of the same flight comes first
+          const since = new Date(now - 9 * 86400000).toISOString().slice(0, 10);
+          const alone = (await loadPastFlights().catch(() => [])).filter((l) => (l.date ?? '') >= since);
+          for (const [tripId, m] of [...Object.entries(meta || {}), ['', null] as const]) {
+            const legs: TransportLeg[] = m ? allTripLegs(m) : alone;
+            const startCode = !m ? '' : String(legs.find((l) => l.mode === 'flight' && l.fromCode)?.fromCode || '').toUpperCase();
             for (const leg of legs) {
               if (startCode && String(leg.toCode || '').toUpperCase() === startCode) homewardLegs.add(leg);
               if (leg.mode === 'flight' && leg.departTime && isDemoLeg(leg) && !demoFlightLeg) demoFlightLeg = { leg, tripId };
@@ -485,66 +491,14 @@ function useDemoHotel(): boolean {
   return on;
 }
 
-/** On a foldable the board opens by folding the phone, so its button says how */
-function TentHint() {
-  return (
-    <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 120, alignItems: 'center', zIndex: 60 }}>
-      <View style={{ maxWidth: 420, marginHorizontal: 20, backgroundColor: 'rgba(12,10,8,0.92)', borderRadius: 24, paddingHorizontal: 20, paddingVertical: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <Ionicons name="laptop-outline" size={22} color="#FFB066" />
-        <Text style={{ flexShrink: 1, color: '#FFFFFF', fontSize: 17, fontWeight: '700' }}>{t('Fold it halfway and hold still, or stand it up like a tent, to see the flight board')}</Text>
-      </View>
-    </View>
-  );
-}
-
 /** The boards, and once ever on the first fold, how folding works (Oliver's Duo 12 Dec: "I'm a bit unsure of how we
  *  swap between the different modes, and when it does one thing and when it does another"). */
 export default function TentFlightView() {
   return (
     <>
       <TentFlightViewInner />
-      <FoldHint />
+      <FoldHelp />
     </>
-  );
-}
-
-const FOLD_HINT_KEY = 'stayodds_fold_hint_seen_v2';
-function FoldHint() {
-  const folded = useHingeFolded();
-  const insets = useSafeAreaInsets();
-  const [show, setShow] = useState(false);
-  useEffect(() => {
-    if (!folded) return;
-    let on = true;
-    AsyncStorage.getItem(FOLD_HINT_KEY)
-      .then((v) => {
-        if (!on || v) return;
-        setShow(true);
-        AsyncStorage.setItem(FOLD_HINT_KEY, '1').catch(() => undefined);
-      })
-      .catch(() => undefined);
-    return () => {
-      on = false;
-    };
-  }, [folded]);
-  useEffect(() => {
-    if (!show) return;
-    const tm = setTimeout(() => setShow(false), 12000);
-    return () => clearTimeout(tm);
-  }, [show]);
-  if (!show || !folded) return null;
-  return (
-    <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: insets.bottom + 92, alignItems: 'center', zIndex: 60 }}>
-      <View style={{ maxWidth: 460, marginHorizontal: 20, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: 'rgba(245,240,232,0.97)', borderRadius: 22, paddingVertical: 14, paddingLeft: 16, paddingRight: 10, shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 14, shadowOffset: { width: 0, height: 4 } }}>
-        <Ionicons name="tablet-landscape-outline" size={26} color={CORAL} />
-        <Text style={{ flex: 1, color: '#1B1A17', fontSize: 15, fontWeight: '700', lineHeight: 20 }}>
-          {t('Fold it like a laptop: Explore, Trips, Map and hotels split in two, and Flights opens your flight board. Like a book, Trips opens your journal.')}
-        </Text>
-        <Pressable onPress={() => { lightImpact(); setShow(false); }} accessibilityRole="button" style={{ backgroundColor: CORAL, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 }}>
-          <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '900' }}>{t('Got it')}</Text>
-        </Pressable>
-      </View>
-    </View>
   );
 }
 
@@ -569,7 +523,8 @@ function TentFlightViewInner() {
   const noGravity = !fold.hingeAxis;
   // any fold at all (book, tent or tabletop); the journal / boards choice (lib/journalMode) holds while it lasts
   const folded = Boolean(hg && !hingeIsShut(hg) && (fold.isTabletop || fold.isBook || hg.angle > 190));
-  const bookHeld = useBookHeld();
+  // a deliberate half fold, held for a moment: closing the phone passes through it without opening the board
+  const bookHeld = useBookHeld(120, 700);
   const pick = useJournalChoice();
   const win0 = useWindowDimensions();
   const onFlights = usePathname().startsWith('/flights');
@@ -603,19 +558,12 @@ function TentFlightViewInner() {
   // a phone (or folded Duo) turned on its side on a flight day opens the board by itself, like Flighty; the Duo's tent
   // didn't always come through as half-open (Oliver 11 Dec)
   const sideways = win0.width > win0.height && Math.min(win0.width, win0.height) < 600;
-  // Oliver 11 Dec (4): on a foldable the boards are TENT MODE features only, never on the open inner screen or the
-  // folded cover screen, and no button opens them there (the expand button, previews and Try it explain the tent
-  // instead). Phones without a hinge keep turning sideways and the expand button.
+  // 28 Dec 2026 (Oliver, on the hinge being touch and go: "That's why I suggested maybe a button"): on a foldable the board
+  // opens by folding or by the button on Flights; only turning it on its side does not count there
   const hinged = hg != null;
   // the Travel boards opened by hand (Trips ⋯, Home's trip card) on any device, folded or not
   const travel = useTravelBoardsOpen();
-  const isTabletop = travel || (hinged ? halfOpen : halfOpen || forced || sideways);
-  const [tentHint, setTentHint] = useState(0);
-  useEffect(() => {
-    if (!tentHint) return;
-    const tm = setTimeout(() => setTentHint(0), 3200);
-    return () => clearTimeout(tm);
-  }, [tentHint]);
+  const isTabletop = travel || halfOpen || forced || (!hinged && sideways);
   // (a preview shows in any posture)
   const homeZone = useHomeTimeZone();
   const realActive = useActiveFlight(homeZone);
@@ -661,23 +609,20 @@ function TentFlightViewInner() {
     AsyncStorage.removeItem(HIDDEN_KEY).catch(() => undefined);
   }, []);
   const key = active ? `${active.demo ? `demo:${active.demo.stage}|` : ''}${active.leg.carrier}|${active.leg.date}` : `around|${demoHotel ? 'demo|' : ''}${new Date().toDateString()}`;
-  // on a foldable that isn't in a tent, anything that asked for a board just explains how to get it
-  if (hinged && !halfOpen && !travel && (aroundTry || preview || forced)) {
-    if (!tentHint) setTimeout(() => {
-      setTentHint(Date.now());
-      setPreview(null);
-      setAroundTry(null);
-      if (forced) setFlightBoardOpen(false);
-    }, 0);
-  }
-  if (tentHint && !(hinged && halfOpen) && !travel) {
-    return <TentHint />;
-  }
-  if (pick === 'journal') return null;
+  if (pick === 'journal' && !forced) return null;
   if (aroundTry) {
     return <TentAroundBoard demoHotel startMode={aroundTry} onAside={() => setAroundTry(null)} onHide={() => setAroundTry(null)} />;
   }
   if ((!isTabletop && !preview) || (hidden === key && !forced && !preview && !travel)) return null;
+  // from the Flights page (its button, or folding the phone there): the next flight, never the bedside clock or the taxi card of
+  // where you are now
+  if (!active && hinged && (forced || (onFlights && !tent && !travel && pick !== 'boards'))) {
+    const off = () => {
+      if (forced) setFlightBoardOpen(false);
+      if (halfOpen) setHidden(key);
+    };
+    return <TentNextTripBoard homeZone={homeZone} onHide={() => { lightImpact(); off(); }} onAside={off} />;
+  }
   if (!active) {
     return (
       <TentAroundBoard
@@ -1082,7 +1027,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
   const path = useMemo(() => (from && to ? smoothFlightPath({ lat: from.lat, lng: from.lng }, { lat: to.lat, lng: to.lng }) : []), [from, to]);
   // the phone's own GPS, which works on a plane without internet, puts the plane where it really is when it gets a fix
   // near the route (Oliver 19 Dec on LO 1285); otherwise, or while looking back or ahead in time, the timetable does
-  const gps = useGpsFix(stage === 'air' && !active.demo);
+  const gps = useGpsFix(stage === 'air' && !active.demo && !active.preview);
   const gpsOn = useMemo(() => {
     if (!gps || lookMs !== 0 || path.length < 2 || now - gps.at > 3 * 60000) return null;
     const legs = path.slice(1).map((p, k) => distKm(path[k], p));

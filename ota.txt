@@ -968,3 +968,4 @@ Hotel pages: the look at the entrance (Look Around, Street View) is now the firs
 2026-12-28T18:20:10Z flight box with a live map and clear landing and home times; a flight number with two legs shows the right one; Home stays whole when a phone is folded and opened (Oliver)
 2026-12-28T18:47:31Z Compare tabs stay in one place and its map holds every distance, true full screen; Ask StayOdds finds what was asked; photo cards for Rate Scout and Packing, soonest trip first; map places all coloured (Oliver)
 2026-12-28T18:49:35Z Flights: any proper half fold opens the flight board, held like a book or a laptop, and the hint says how (Oliver)
+2026-12-28T19:18:06Z weather on the planner is the place's photo with the days as a coloured line, Flights has a Flight board button and a question mark that shows the three ways to fold, simple Trips with wide pictures and lined-up buttons, clean corners on the journal map, globe clear of its buttons (Oliver)

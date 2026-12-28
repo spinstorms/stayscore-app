@@ -96,7 +96,7 @@ export function FullPageBar({ page, style, noWatch }: { page: SimplePageKey; /**
 }
 
 /** "Get the full experience", with a small reminder over it now and again. */
-export function FullButton({ page, label, solid }: { page: SimplePageKey; label?: string; /** over a map: with a ground of its own */ solid?: boolean }) {
+export function FullButton({ page, label, solid, fill }: { /** as wide as the buttons it stands with */ fill?: boolean; page: SimplePageKey; label?: string; /** over a map: with a ground of its own */ solid?: boolean }) {
   const { colors, isDark } = useThemeColors();
   const line = isDark ? '#FF8B5E' : ORANGE;
   const remind = useMoreInside();
@@ -106,7 +106,7 @@ export function FullButton({ page, label, solid }: { page: SimplePageKey; label?
     setSimplePages([page], false);
   };
   return (
-    <View style={{ alignItems: 'center', gap: 8 }}>
+    <View style={{ alignItems: fill ? 'stretch' : 'center', gap: 8 }}>
       {remind && !label ? (
         <View style={st.more} accessibilityRole="alert">
           <PressableBounce scaleTo={0.98} wrapStyle={{ flexShrink: 1 }} onPress={open} accessibilityRole="button">
@@ -117,7 +117,7 @@ export function FullButton({ page, label, solid }: { page: SimplePageKey; label?
           </PressableBounce>
         </View>
       ) : null}
-      <PressableBounce scaleTo={0.95} style={[st.full, { borderColor: line }, solid ? { backgroundColor: isDark ? '#1F1B18' : '#FFFDFA' } : null]} onPress={open} accessibilityRole="button" accessibilityLabel={label ?? t('Get the full experience')}>
+      <PressableBounce scaleTo={0.95} style={[st.full, fill ? { height: undefined, minHeight: 54, borderRadius: 27, justifyContent: 'center' } : null, { borderColor: line }, solid ? { backgroundColor: isDark ? '#1F1B18' : '#FFFDFA' } : null]} onPress={open} accessibilityRole="button" accessibilityLabel={label ?? t('Get the full experience')}>
         <Ionicons name="sparkles" size={17} color={line} />
         <Text style={{ fontSize: 16, fontWeight: '800', color: colors.inkPrimary }} maxFontSizeMultiplier={1.3}>{label ?? t('Get the full experience')}</Text>
       </PressableBounce>

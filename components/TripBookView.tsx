@@ -643,10 +643,11 @@ export function TripBookView({
 
       {/* RIGHT PAGE: the day's map */}
       {single ? null : <Animated.View style={[s.page, { left: rightX, top, width: rightW, height: pageH, backgroundColor: paper, borderColor: pageBorder, borderTopLeftRadius: 6, borderBottomLeftRadius: 6 }, rightStyle]}>
-        <View style={{ flex: 1, margin: 10, marginBottom: 0, borderRadius: 16, overflow: 'hidden', backgroundColor: '#0B1A20' }}>
+        {/* the page itself behind the map's round corners: a dark ground showed as black tips (Oliver's Duo, 28 Dec 2026) */}
+        <View style={{ flex: 1, margin: 10, borderRadius: 23, overflow: 'hidden' }}>
           {/* no map while the page turns, and a new one for each day: MapKit's Apple Maps logo and Legal mark, caught in the
               page's 3D turn, kept the stretched frame afterwards as a tall smeared stripe bottom left (Oliver's Duo, 12 Dec) */}
-          {dayMap(pageH - 10 - 56)}
+          {dayMap(pageH - 20 - 56)}
           <View pointerEvents="none" style={s.mapTag}>
             <Ionicons name="map-outline" size={14} color="#FFFFFF" />
             <Text style={s.mapTagTxt} numberOfLines={1}>
@@ -870,7 +871,7 @@ const s = StyleSheet.create({
   spineL: { position: 'absolute', top: 0, bottom: 0, right: 0, width: 14 },
   spineR: { position: 'absolute', top: 0, bottom: 0, left: 0, width: 14 },
   mapTag: { position: 'absolute', top: 10, right: 10, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(11,26,32,0.78)', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 6, maxWidth: '55%' },
-  mapTagTxt: { color: '#FFFFFF', fontSize: 14, fontWeight: '800' },
+  mapTagTxt: { flexShrink: 1, color: '#FFFFFF', fontSize: 14, fontWeight: '800' },
   exampleTag: { fontSize: 12, fontWeight: '800', borderWidth: 1, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, overflow: 'hidden' },
   planRow: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: StyleSheet.hairlineWidth, borderRadius: 14, paddingVertical: 10, paddingLeft: 10, paddingRight: 6 },
   planNum: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },

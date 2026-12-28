@@ -87,7 +87,7 @@ export function StopRow({ num, hotel, when, odds, c, expanded, onOpen, onToggle,
         children ? <View style={{ paddingHorizontal: 14, paddingTop: 4, paddingBottom: 14 }}>{children}</View> : null
       ) : null}
     </View>
-    <WeatherTile wx={wx} stopKey={`${hotel.id}@${checkIn}`} onPress={onWeather} />
+    <WeatherTile wx={wx} place={hotel.location?.split(/[,/]/).pop()?.trim() || undefined} at={{ lat: hotel.lat, lng: hotel.lng, country: hotel.country, hotelId: baseHotelId(hotel.id) }} stopKey={`${hotel.id}@${checkIn}`} onPress={onWeather} />
     </View>
   );
 }

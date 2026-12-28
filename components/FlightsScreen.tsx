@@ -29,6 +29,7 @@ import { airlineProgrammeForCode } from '../lib/airlineStatus';
 import { airportByCode, airportCountry, airportTimeZone, estimateFlightMinutes, formatInZone, localTimeToDate, searchAirports, type Airport, flightTimeChange } from '../lib/airports';
 import { isDemoLeg, readTripMeta } from '../lib/demoTrip';
 import { setFlightBoardOpen } from '../lib/flightBoard';
+import { BoardByTap } from './FoldHelp';
 import { clearLine, SKY_NAMES, skyLine, useAirportWeather, type SkyKind } from '../lib/airportWeather';
 import { FLIGHT_COLORS, flightStatusColor } from '../lib/flightColors';
 import { applyLiveTimes, cachedLiveFlight, flightPlusKey, heldOnGroundByData, holdLine, fetchRouteFlights, routeMissText, useLiveFlight, type LiveFlight, type RouteFlight, legEnds } from '../lib/flightStatus';
@@ -3057,7 +3058,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
           {everyRoute ? (
             <PassportGlobe flights={tab === 'passport' ? yearList : tab === 'map' && mapYear ? mine.filter((f) => new Date(f.dep).getFullYear() === mapYear) : mine} dark={p.dark} edge beside={behind ? x : 0} onNear={setGlobeNear} onTap={onTap} />
           ) : heroA && heroB ? (
-            <FlightCardMap from={heroA} to={heroB} codes={heroCodes} dark={!!p.dark} width={w} height={mapH} progress={heroProgress} plane={heroPlane} color={heroColor} onTap={onTap} box={full ? (mapH < h ? { x: 40, y: 40, w: w - 80, h: mapH - 80 } : { x: 40, y: 110, w: w - 80, h: Math.max(140, h - 200) }) : { x: beside ? (w > 420 ? 64 : 40) : 24, y: Math.max(16, 64 - off), w: w - (beside ? (w > 420 ? 128 : 80) + rail.right : 48), h: Math.max(low ? 90 : 140, (up0 ? cardRest : h - 40) - Math.max(low ? 180 : 80, off + 32)) }} onNear={full && !whole ? setRouteNear : undefined} bleed={full && !whole && routeNear ? { x: 0, y: off, always: true } : undefined} open={full ? whole : beside ? (IOS ? up0 : true) : false} />
+            <FlightCardMap flagNames={!low} from={heroA} to={heroB} codes={heroCodes} dark={!!p.dark} width={w} height={mapH} progress={heroProgress} plane={heroPlane} color={heroColor} onTap={onTap} box={full ? (mapH < h ? { x: 40, y: 40, w: w - 80, h: mapH - 80 } : { x: 40, y: 110, w: w - 80, h: Math.max(140, h - 200) }) : { x: beside ? (w > 420 ? 64 : 40) : 24, y: Math.max(16, 64 - off), w: w - (beside ? (w > 420 ? 128 : 80) + rail.right : 48), h: Math.max(low ? 90 : 140, (up0 ? cardRest : h - 40) - Math.max(low ? 180 : 80, off + 32)) }} onNear={full && !whole ? setRouteNear : undefined} bleed={full && !whole && routeNear ? { x: 0, y: off, always: true } : undefined} open={full ? whole : beside ? (IOS ? up0 : true) : false} />
           ) : null}
         </View>
       </>
@@ -3127,11 +3128,11 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
   }, [pageFocused, cardOpen, tapped, showCard]);
 
   /** the map's own buttons, for the one flight on it */
-  const pills = () =>
+  const pills = (small?: boolean) =>
     !hero ? null : (
       <>
-        {!hero.tripId ? null : <TripChip hotel={allHotels.find((h) => h.id === baseHotelId(tripCollections.find((c) => c.id === hero.tripId)?.hotelIds[0] ?? ''))} onPress={openPlanner} />}
-        <WeatherChip f={hero} onPress={openWeather} />
+        {!hero.tripId ? null : <TripChip small={small} hotel={allHotels.find((h) => h.id === baseHotelId(tripCollections.find((c) => c.id === hero.tripId)?.hotelIds[0] ?? ''))} onPress={openPlanner} />}
+        <WeatherChip small={small} f={hero} onPress={openWeather} />
       </>
     );
   const pillRow = { position: 'absolute', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 8, top: 12, left: 12, right: 12 } as const;
@@ -3244,10 +3245,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
         <View style={wide ? { width: leftW, marginLeft: rail.left + pad, flex: 1 } : phoneMap ? { flex: 1 } : { flex: 1, paddingLeft: rail.left, paddingRight: rail.right }}>
           {headStays && !phoneMap ? <View style={{ paddingHorizontal: wide ? 0 : pad }}>{pageHead}</View> : null}
           {hinge && wide && tab === 'flights' ? (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, paddingTop: 6, paddingBottom: 8 }}>
-              <Ionicons name="laptop-outline" size={17} color={colors.inkSecondary} />
-              <Text style={{ flex: 1, fontSize: 14, lineHeight: 19, fontWeight: '600', color: colors.inkSecondary }} maxFontSizeMultiplier={1.4}>{t('Fold it halfway and hold still, or stand it up like a tent, to see the flight board')}</Text>
-            </View>
+            <BoardByTap />
           ) : null}
           {phoneMap ? (
             // the map is the page: no title over it, the tabs and the flights float on top (Oliver, 28 Dec 2026: "Any map should
@@ -3301,7 +3299,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
         {wide && !WEB ? (
           <View style={{ position: 'absolute', left: mapX, top: mapTop, width: mapW, height: mapBoxH, ...floatBox, backgroundColor: '#000' }}>
             {mapWindow(mapW, mapBoxH, mapX)}
-            <View pointerEvents="box-none" style={[pillRow, { top: pillTop, right: 12 + rail.right }]}>{everyRoute ? null : pills()}<MapSizeButton onPress={openFull} /></View>
+            <View pointerEvents="box-none" style={[pillRow, { top: pillTop, right: 12 + rail.right }]}>{everyRoute ? null : pills(cardUp)}<MapSizeButton onPress={openFull} /></View>
             {over && hero && tab !== 'passport' && !(onList && bigLive && hero.key === big?.key) ? (
               // rests over the map's lower half and drags up from anywhere on it
               <Animated.View
