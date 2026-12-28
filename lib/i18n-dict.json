@@ -38376,8 +38376,8 @@
   "ko": "비교, 위젯, 엽서"
  },
  "Find a hotel": {
-  "es": "Encuentra un hotel",
-  "pt-BR": "Encontre um hotel",
+  "es": "Buscar un hotel",
+  "pt-BR": "Encontrar um hotel",
   "fr": "Trouver un hôtel",
   "de": "Hotel finden",
   "it": "Trova un hotel",
@@ -73370,5 +73370,31 @@
   "fa": "سفر {trip} هم حذف می‌شود، چون چیز دیگری در آن نیست.",
   "zh-Hans": "行程“{trip}”也会删除，因为其中没有其他内容。",
   "ko": "{trip} 여행도 다른 내용이 없어 함께 삭제됩니다."
+ },
+ "We can't find that hotel": {
+  "es": "No encontramos ese hotel",
+  "pt-BR": "Não encontramos esse hotel",
+  "fr": "Nous ne trouvons pas cet hôtel",
+  "de": "Wir finden dieses Hotel nicht",
+  "it": "Non troviamo questo hotel",
+  "ar": "لا يمكننا العثور على هذا الفندق",
+  "ja": "そのホテルは見つかりません",
+  "id": "Kami tidak menemukan hotel itu",
+  "fa": "این هتل را پیدا نمی‌کنیم",
+  "zh-Hans": "找不到这家酒店",
+  "ko": "해당 호텔을 찾을 수 없습니다"
+ },
+ "Is it one of these?": {
+  "es": "¿Es uno de estos?",
+  "pt-BR": "É um destes?",
+  "fr": "Est-ce l’un de ceux-ci ?",
+  "de": "Ist es eines von diesen?",
+  "it": "È uno di questi?",
+  "ar": "هل هو أحد هذه؟",
+  "ja": "この中にありますか？",
+  "id": "Apakah salah satu dari ini?",
+  "fa": "آیا یکی از این‌هاست؟",
+  "zh-Hans": "是其中一家吗？",
+  "ko": "이 중 하나인가요?"
  }
 }

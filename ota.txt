@@ -972,3 +972,4 @@ Hotel pages: the look at the entrance (Look Around, Street View) is now the firs
 2026-12-28T19:42:29Z Compare opens on the distances: a coloured line from each hotel with the miles on it, and a box for the airport, town, shops and sights that moves the lines (Oliver)
 2026-12-28T21:49:26Z distances stay on the full-screen Compare map, landed flights move to Flown, a put-away flight card comes back, Delete this flight, the same plus on Family, widgets follow the next trip, the map fits in Make a widget, tidier button rows and share page (Oliver)
 2026-12-28T22:00:31Z deleting the only flight of a trip takes the empty trip too, the plus sits beside Quick view on phones, the trip share page matches the hotel one (Oliver)
+2026-12-28T22:16:40Z a link to a hotel that isn't in the app shows the three closest ones instead of opening the wrong hotel

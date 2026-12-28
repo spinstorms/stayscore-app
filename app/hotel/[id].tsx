@@ -3,6 +3,7 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../../lib/TText';
 import { HotelDetailContent } from '../../components/HotelDetailContent';
+import { HotelNotFound } from '../../components/HotelNotFound';
 import { planeHeader, watchHeader } from '../../components/WatchHeader';
 import { getHotelVideoUrl, openExternalUrl } from '../../lib/api';
 import { BRAND } from '../../lib/brand';
@@ -16,7 +17,7 @@ const IOS = process.env.EXPO_OS === 'ios';
 
 export default function HotelDetailRoute() {
   const { id, when } = useLocalSearchParams<{ id: string; when?: string }>();
-  const { hotels, pushToCompare } = useStayOdds();
+  const { hotels, loading, pushToCompare } = useStayOdds();
   // at night the round header buttons drew dark icons on pale grey glass (QA 12 Dec 2026): a filled dark warm
   // circle with a white icon instead, and a light native Back
   const { isDark, colors } = useThemeColors();
@@ -44,9 +45,10 @@ export default function HotelDetailRoute() {
   const hotel =
     hotels.find((h) => h.id === id) ||
     hotels.find((h) => slug(h.id) === key || slug(h.name) === key) ||
-    (key.length > 6 ? hotels.find((h) => key.startsWith(slug(h.name)) || slug(h.name).startsWith(key)) : undefined) ||
-    hotels[0];
+    (key.length > 6 ? hotels.find((h) => key.startsWith(slug(h.name)) || slug(h.name).startsWith(key)) : undefined);
 
+  // never another hotel in its place: it would look as if the link was for that one
+  if (!hotel && hotels.length && !loading) return <HotelNotFound asked={key} hotels={hotels} />;
   if (!hotel) {
     return (
       <View style={styles.center}>

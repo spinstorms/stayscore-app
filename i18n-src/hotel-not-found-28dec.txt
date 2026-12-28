@@ -1,0 +1,6 @@
+We can't find that hotel
+No encontramos ese hotel|Não encontramos esse hotel|Nous ne trouvons pas cet hôtel|Wir finden dieses Hotel nicht|Non troviamo questo hotel|لا يمكننا العثور على هذا الفندق|そのホテルは見つかりません|Kami tidak menemukan hotel itu|این هتل را پیدا نمی‌کنیم|找不到这家酒店|해당 호텔을 찾을 수 없습니다
+Is it one of these?
+¿Es uno de estos?|É um destes?|Est-ce l’un de ceux-ci ?|Ist es eines von diesen?|È uno di questi?|هل هو أحد هذه؟|この中にありますか？|Apakah salah satu dari ini?|آیا یکی از این‌هاست؟|是其中一家吗？|이 중 하나인가요?
+Find a hotel
+Buscar un hotel|Encontrar um hotel|Trouver un hôtel|Hotel finden|Trova un hotel|ابحث عن فندق|ホテルを探す|Cari hotel|پیدا کردن هتل|查找酒店|호텔 찾기
