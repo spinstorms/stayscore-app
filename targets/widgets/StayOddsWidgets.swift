@@ -2853,8 +2853,8 @@ struct DriveHotelView: View {
       // N135: the hotel's brand logo heads the card (like the other widgets); "YOUR HOTEL" only when there's no logo
       HStack(spacing: 5) {
         Image(systemName: "car.fill").font(.system(size: 11, weight: .bold))
-        if let img = SharedArtwork.logo(s?.logoKey) {
-          BareMark(image: img, height: 16, maxWidthFactor: 5.5)
+        if SharedArtwork.logo(s?.logoKey) != nil {
+          LogoPlate(logoKey: s?.logoKey, height: 13)
         } else {
           Text("YOUR HOTEL").font(.system(size: 11, weight: .heavy))
         }
