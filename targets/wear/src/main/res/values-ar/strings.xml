@@ -27,7 +27,7 @@
     <string name="open_on_phone">افتح على الهاتف</string>
     <string name="stop_n">المحطة %1$d</string>
     <string name="check_in_x">الوصول %1$s</string>
-    <string name="nights_short">%1$d ل</string>
+    <string name="nights_short">%1$d\u00A0ل</string>
     <string name="directions">الاتجاهات</string>
     <string name="guest_critic_scores">النزلاء والنقاد</string>
     <string name="scorecard">بطاقة التقييم</string>

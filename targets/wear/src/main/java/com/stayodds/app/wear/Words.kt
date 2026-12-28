@@ -133,7 +133,8 @@ fun shortName(name: String): String {
 }
 
 /** "Mon" for a yyyy-MM-dd day */
-fun dayLetter(iso: String): String = try { LocalDate.parse(iso).format(DateTimeFormatter.ofPattern("EEE", appLocale())) } catch (_: Throwable) { "" }
+// Arabic and Farsi have no short day names ("الأربعاء" broke over three lines in a weather column): their one-letter ones
+fun dayLetter(iso: String): String = try { LocalDate.parse(iso).format(DateTimeFormatter.ofPattern(if (appLocale().language in setOf("ar", "fa")) "EEEEE" else "EEE", appLocale())) } catch (_: Throwable) { "" }
 
 /** Weather words and icon for a WMO code (the app's weather page, WxLook) */
 object Wx {

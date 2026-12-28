@@ -27,7 +27,7 @@
     <string name="open_on_phone">Abrir en el teléfono</string>
     <string name="stop_n">Parada %1$d</string>
     <string name="check_in_x">Llegada %1$s</string>
-    <string name="nights_short">%1$d n</string>
+    <string name="nights_short">%1$d\u00A0n</string>
     <string name="directions">Cómo llegar</string>
     <string name="guest_critic_scores">Huéspedes y crítica</string>
     <string name="scorecard">Puntuaciones</string>
@@ -35,7 +35,7 @@
     <string name="critics_caps">CRÍTICA</string>
     <string name="our_stay_caps">NUESTRA ESTANCIA</string>
     <string name="flight_timer">Cronómetro de vuelo</string>
-    <string name="getting_around">Desplazamientos</string>
+    <string name="getting_around">Moverse</string>
     <string name="empty_legs">Añade trayectos en StayOdds en el teléfono.</string>
     <string name="departs_in">Sale en</string>
     <string name="lands_in">Aterriza en</string>

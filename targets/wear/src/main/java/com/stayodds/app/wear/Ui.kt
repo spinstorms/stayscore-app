@@ -202,22 +202,29 @@ fun ScorePill(score: Int?, small: Boolean = false) {
     }
 }
 
+/** a title stands near the top, where the round screen is narrow: it takes a second line there instead of meeting the
+ *  edge and fading (Indonesian "Di dekat Anda", Portuguese "Frente a frente" at the largest text, 28 Dec 2026) */
+@Composable
+private fun titleSide(): Dp = (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp * 0.055f).dp
+
 /** a small section title in the list, apricot capitals */
 @Composable
 fun SectionTitle(text: String, modifier: Modifier = Modifier) {
+    val side = titleSide()
     Text(
         text.uppercase(), color = Apricot, fontSize = 12.sp, fontWeight = FontWeight.Black, letterSpacing = 0.6.sp,
         textAlign = TextAlign.Center,
-        modifier = modifier.fillMaxWidth().padding(top = 6.dp, bottom = 1.dp).semantics { heading() },
+        modifier = modifier.fillMaxWidth().padding(start = side, end = side, top = 6.dp, bottom = 1.dp).semantics { heading() },
     )
 }
 
 /** the page title at the top of each page */
 @Composable
 fun PageTitle(text: String) {
+    val side = titleSide()
     Text(
         text, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center,
-        modifier = Modifier.fillMaxWidth().padding(top = 4.dp).semantics { heading() },
+        modifier = Modifier.fillMaxWidth().padding(start = side, end = side, top = 4.dp).semantics { heading() },
     )
 }
 

@@ -198,9 +198,11 @@ abstract class StayTile : TileService() {
             return n
         }
         /** the largest size, from [from] down to [min], at which the words take no more than [max] lines */
-        fun fit(s: String, from: Float, max: Int, min: Float = 12f): Float { var z = from; while (z > min && linesOf(s, z) > max) z -= 1f; return z }
+        fun longest(s: String, size: Float) = s.split(' ').maxOf { width(it, size) }
+        fun fit(s: String, from: Float, max: Int, min: Float = 12f): Float { var z = from; while (z > min && (linesOf(s, z) > max || longest(s, z) > wide)) z -= 1f; return z }
         fun tall(s: String, size: Float) = size * fontScale * 1.22f * linesOf(s, size)
-        val kicker = f.kicker.uppercase(appLocale())
+        // capitals, unless one long word ("PREDOMINANTEMENTE") would break in the middle or touch the round edge at the largest text
+        val kicker = f.kicker.uppercase(appLocale()).let { if (longest(it, 12f) > wide * 0.92f) f.kicker else it }
         val kickerSize = fit(kicker, 12f, 1, 12f)
         val bigSize = f.big?.let { fit(it, 30f, 1, 16f) } ?: 30f
         fun wordsFor(titleSize: Float, sub: Boolean, chips: Boolean) = 18f + tall(kicker, kickerSize) + 1f + tall(f.title, titleSize) + (f.big?.let { tall(it, bigSize) } ?: 0f) +

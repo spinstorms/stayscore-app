@@ -13,7 +13,7 @@ One sheet a case and screen, round as the watch shows it, so a letter cut by the
 """
 import argparse, io, json, os, re, subprocess, sys, time, html, datetime as D
 from concurrent.futures import ThreadPoolExecutor
-from PIL import Image, ImageDraw
+from PIL import Image, ImageChops, ImageDraw, ImageStat
 ap = argparse.ArgumentParser(); ap.add_argument('--port', default='5584'); ap.add_argument('--out', default='/tmp/watch-check'); ap.add_argument('--screens', default='small'); ap.add_argument('--cases', default='usual,long'); ap.add_argument('--langs', default='', help='de,fr,ar...: StayOdds in each of these languages'); ap.add_argument('--only', default='pages,inner,tiles')
 A = ap.parse_args(); os.makedirs(A.out, exist_ok=True); P = 'com.stayodds.app'
 ADB = os.path.expanduser('~/Library/Android/sdk/platform-tools/adb')
@@ -73,9 +73,14 @@ try:
                     for i in range(2): swipe(px); time.sleep(1.4); out.append(shot(f'{p} +{i + 1}'))
             sheet(f'{tag}-{sc}-pages', out); out = []
             if 'tiles' in A.only:
+                sh('input keyevent HOME'); time.sleep(2); face = shot('')[1]
                 for t in TILES:
                     r = sh(f'am broadcast -a com.google.android.wearable.app.DEBUG_SURFACE --es operation add-tile --ecn component {P}/.wear.{t}TileService'); m = re.search(r'Index=\[?(\d+)', r)
-                    sh(f'am broadcast -a com.google.android.wearable.app.DEBUG_SYSUI --es operation show-tile --ei index {m[1] if m else 0}'); time.sleep(3); out.append(shot(t))
+                    sh(f'am broadcast -a com.google.android.wearable.app.DEBUG_SYSUI --es operation show-tile --ei index {m[1] if m else 0}'); time.sleep(3)
+                    for _ in range(4):  # still the watch face: ask for the tile again
+                        if ImageStat.Stat(ImageChops.difference(shot(t)[1], face)).rms[0] > 12: break
+                        sh(f'am broadcast -a com.google.android.wearable.app.DEBUG_SYSUI --es operation show-tile --ei index {m[1] if m else 0}'); time.sleep(3)
+                    out.append(shot(t))
                 sheet(f'{tag}-{sc}-tiles', out)
 finally:
     sh('dumpsys battery reset')
