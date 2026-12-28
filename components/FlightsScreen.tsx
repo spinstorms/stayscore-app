@@ -3017,7 +3017,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
   const mapWindow = (w: number, h: number, x: number) => {
     // Apple sizes the globe by the map's height, so in a tall window it lost both sides: there the map is only as tall as lets
     // the whole globe fit, in the middle, with the stars above and below it (Oliver's upright iPad)
-    const whole = !IOS || (everyRoute ? globeNear : span > 0 && span < 40);
+    const whole = !IOS || (everyRoute ? globeNear : !!heroPlane || (span > 0 && span < 40));
     // (a little smaller while a flight's card is up, so both ends of the route stay in sight above it)
     const up = wide && cardUp && !whole;
     // (the open Duo's half is squarer: there the map ends where the card begins, so the globe and Apple's mark both show)
@@ -3129,10 +3129,11 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
     const cardBottom = IOS ? 34 : insets.bottom + 16;
     // folded Duo: the sheet offset at which the whole group of buttons no longer fits; below it only the first two stay
     const duoButtons = 2 + (hero.tripId ? 1 : 0) + 1;
+    // (zoomed in on a plane that is really heard, the map is flat and fills the screen too)
     // iPhone, a long route: the globe is as tall as the space above the resting card, so both ends show (it was sized for the
     // whole screen, and London to Bangkok ran off both sides). A short route's flat map still fills the screen
     const globeTop = Math.round(insets.top * 0.7);
-    const globeH = IOS && span >= 40 ? Math.round(winH * 0.5) + 6 - globeTop : winH;
+    const globeH = IOS && span >= 40 && !heroPlane ? Math.round(winH * 0.5) + 6 - globeTop : winH;
     duoPushRef.current = winH - cardBottom - 18 - (duoButtons * RAIL_ROW + 8) - (listTop + 16) - 25;
     return (
       <>

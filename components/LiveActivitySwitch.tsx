@@ -25,7 +25,7 @@ export function LiveActivitySwitch() {
   }, []);
   // an iPad has no Dynamic Island (QA 12 Dec 2026)
   const isPad = Platform.OS === 'ios' && Boolean((Platform as { isPad?: boolean }).isPad);
-  const where = Platform.OS === 'ios' ? (isPad ? t('Lock Screen') : t('Lock Screen and Dynamic Island')) : t('notifications');
+  const where = Platform.OS === 'ios' ? (isPad ? t('Lock Screen') : t('Lock Screen and Dynamic Island')) : t('lock screen');
   return (
     <>
       <View
@@ -42,7 +42,7 @@ export function LiveActivitySwitch() {
             {t('Trip countdown on the')} {where}
           </Text>
           <Text style={[styles.sub, { color: colors.inkSecondary }]}>
-            {on ? t('Starts by itself on flight and check-in days.') : t('Off. You can still start it from a trip or with Siri.')}
+            {on ? t('Starts by itself on flight and check-in days.') : Platform.OS === 'ios' ? t('Off. You can still start it from a trip or with Siri.') : t('Off. You can still start it from a trip.')}
           </Text>
         </View>
         <Switch

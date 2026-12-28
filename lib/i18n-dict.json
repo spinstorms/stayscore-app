@@ -72447,5 +72447,57 @@
   "fa": "از {time}",
   "zh-Hans": "{time} 起",
   "ko": "{time}부터"
+ },
+ "lock screen": {
+  "es": "pantalla de bloqueo",
+  "pt-BR": "tela de bloqueio",
+  "fr": "écran de verrouillage",
+  "de": "Sperrbildschirm",
+  "it": "schermata di blocco",
+  "ar": "شاشة القفل",
+  "ja": "ロック画面",
+  "id": "layar kunci",
+  "fa": "صفحهٔ قفل",
+  "zh-Hans": "锁定屏幕",
+  "ko": "잠금 화면"
+ },
+ "Off. You can still start it from a trip.": {
+  "es": "Desactivada. Aún puedes iniciarla desde un viaje.",
+  "pt-BR": "Desativada. Você ainda pode iniciar por uma viagem.",
+  "fr": "Désactivé. Vous pouvez toujours le lancer depuis un voyage.",
+  "de": "Aus. Du kannst ihn weiterhin aus einer Reise starten.",
+  "it": "Disattivato. Puoi comunque avviarlo da un viaggio.",
+  "ar": "متوقف. لا يزال بإمكانك تشغيله من رحلة.",
+  "ja": "オフ。旅行から開始することはできます。",
+  "id": "Nonaktif. Anda tetap bisa memulainya dari perjalanan.",
+  "fa": "خاموش. همچنان می‌توانید از یک سفر آن را شروع کنید.",
+  "zh-Hans": "已关闭。您仍可从行程中启动。",
+  "ko": "꺼짐. 여행에서 직접 시작할 수 있어요."
+ },
+ "That link only shows the ride live. Share a screenshot or the receipt and StayOdds reads the time and places.": {
+  "es": "Ese enlace solo muestra el viaje en directo. Comparte una captura o el recibo y StayOdds lee la hora y los lugares.",
+  "pt-BR": "Esse link só mostra a corrida ao vivo. Compartilhe uma captura de tela ou o recibo e o StayOdds lê o horário e os lugares.",
+  "fr": "Ce lien montre seulement la course en direct. Partagez une capture d’écran ou le reçu et StayOdds lit l’heure et les lieux.",
+  "de": "Dieser Link zeigt die Fahrt nur live. Teile einen Screenshot oder die Quittung, dann liest StayOdds Zeit und Orte.",
+  "it": "Quel link mostra solo la corsa in diretta. Condividi uno screenshot o la ricevuta e StayOdds legge ora e luoghi.",
+  "ar": "يعرض هذا الرابط الرحلة مباشرة فقط. شارك لقطة شاشة أو الإيصال وسيقرأ StayOdds الوقت والأماكن.",
+  "ja": "このリンクは乗車中の様子を表示するだけです。スクリーンショットか領収書を共有すると、StayOddsが時刻と場所を読み取ります。",
+  "id": "Tautan itu hanya menampilkan perjalanan secara langsung. Bagikan tangkapan layar atau struknya, lalu StayOdds membaca waktu dan tempatnya.",
+  "fa": "این پیوند فقط سفر را زنده نشان می‌دهد. یک عکس صفحه یا رسید را به اشتراک بگذارید تا StayOdds زمان و مکان‌ها را بخواند.",
+  "zh-Hans": "该链接只显示实时行程。分享截图或收据，StayOdds 就能读取时间和地点。",
+  "ko": "이 링크는 실시간 이동만 보여 줍니다. 스크린샷이나 영수증을 공유하면 StayOdds가 시간과 장소를 읽습니다."
+ },
+ "Nights and order": {
+  "es": "Noches y orden",
+  "pt-BR": "Noites e ordem",
+  "fr": "Nuits et ordre",
+  "de": "Nächte und Reihenfolge",
+  "it": "Notti e ordine",
+  "ar": "الليالي والترتيب",
+  "ja": "泊数と順番",
+  "id": "Malam dan urutan",
+  "fa": "شب‌ها و ترتیب",
+  "zh-Hans": "晚数和顺序",
+  "ko": "숙박 일수와 순서"
  }
 }

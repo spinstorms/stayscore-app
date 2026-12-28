@@ -22,3 +22,16 @@ export function movedOn(p: PlaneSeen | null, from: P, to: P, now: number): Plane
   const done = kmBetween(from, { lat, lng }), left = kmBetween({ lat, lng }, to);
   return { lat, lng, altM: p.altM, kmh: p.kmh, done, left, part: Math.min(0.985, Math.max(0.002, done / Math.max(1, done + left))), trail: p.trail, profile: p.profile, at: p.at, said: p };
 }
+
+/**
+ * Where the map looks when the plane is really heard (Oliver, 28 Dec 2026: "it should zoom in on the plane when you know where it is"):
+ * round the plane at cruise, and closer and closer on the way in until the plane and the airport share the picture, so a plane
+ * going round before it lands is seen going round. `kmAcross` is what the shorter side of the open part of the map shows.
+ */
+export function followView(plane: P, to: P): { lat: number; lng: number; kmAcross: number } {
+  const left = kmBetween(plane, to);
+  if (left > 250) return { lat: plane.lat, lng: plane.lng, kmAcross: 600 };
+  const part = left < 120 ? 0.5 : (0.5 * (250 - left)) / 130; // from the plane alone to half way to the airport
+  const dLng = ((to.lng - plane.lng + 540) % 360) - 180;
+  return { lat: plane.lat + (to.lat - plane.lat) * part, lng: plane.lng + dLng * part, kmAcross: Math.max(24, Math.min(600, left * 2.4)) };
+}

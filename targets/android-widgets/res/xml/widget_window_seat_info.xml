@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- One fact, so it stops growing where it has nothing more to show (Oliver, 28 Dec 2026: "I don't want us just to have extra large widgets because we can"). -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
   android:initialLayout="@layout/stayodds_widget_loading"
   android:previewLayout="@layout/stayodds_widget_window_seat"
@@ -6,6 +7,8 @@
   android:minHeight="110dp"
   android:minResizeWidth="110dp"
   android:minResizeHeight="90dp"
+  android:maxResizeWidth="520dp"
+  android:maxResizeHeight="280dp"
   android:targetCellWidth="4"
   android:targetCellHeight="2"
   android:resizeMode="horizontal|vertical"

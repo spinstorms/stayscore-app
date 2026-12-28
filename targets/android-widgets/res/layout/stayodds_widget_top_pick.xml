@@ -15,7 +15,7 @@
 
     <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:orientation="vertical">
       <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
-        <TextView android:id="@+id/tp_eyebrow" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:ellipsize="end" android:fontFamily="sans-serif-black" android:maxLines="1" android:shadowColor="#99000000" android:shadowDy="1" android:shadowRadius="3" android:text="TOP PICK" android:textColor="#FF8C5A" android:textSize="11sp" />
+        <TextView android:id="@+id/tp_eyebrow" android:layout_width="wrap_content" android:layout_height="wrap_content" android:ellipsize="end" android:fontFamily="sans-serif-black" android:maxLines="1" android:shadowColor="#99000000" android:shadowDy="1" android:shadowRadius="3" android:text="TOP PICK" android:textColor="#FF8C5A" android:textSize="11sp" />
         <ImageView android:id="@+id/tp_logo" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:adjustViewBounds="true" android:contentDescription="Hotel brand" android:visibility="gone" />
       </LinearLayout>
       <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />

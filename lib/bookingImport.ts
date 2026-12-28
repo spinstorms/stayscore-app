@@ -290,11 +290,90 @@ const MODE_WORDS: { mode: TransportMode; re: RegExp }[] = [
   { mode: 'transfer', re: /\b(private (?:car|transfer|driver)|car transfer|chauffeur|limousine|taxi|pick-?up|airport transfer|drive)\b/i },
 ];
 
+/** ride apps and ferry companies by name (Oliver, 28 Dec 2026: "import Grab and Uber and ferry times"). A ride app's name is also an ordinary
+ *  word ("grab a towel", "bolt"), so it counts only as a name, beside a word about a ride */
+const RIDE = /\b(ride|trip|pick(?:ed)?[- ]?up|drop(?:ped)?[- ]?off|driver|fare|receipt|booking|reserv\w+|car)\b/i;
+const FIRMS: { mode: TransportMode; name: string; re: RegExp }[] = [
+  { mode: 'transfer', name: 'Uber', re: /\bUber\b/ },
+  { mode: 'transfer', name: 'Grab', re: /\bGrab(?:Car|Taxi|Van|Premium|SUV)?\b/ },
+  { mode: 'transfer', name: 'Bolt', re: /\bBolt\b/ },
+  { mode: 'transfer', name: 'Lyft', re: /\bLyft\b/ },
+  { mode: 'transfer', name: 'Careem', re: /\bCareem\b/ },
+  { mode: 'transfer', name: 'Gojek', re: /\bGojek\b/i },
+  { mode: 'transfer', name: 'inDrive', re: /\binDrive\b/i },
+  { mode: 'transfer', name: 'Blacklane', re: /\bBlacklane\b/i },
+  { mode: 'transfer', name: 'Welcome Pickups', re: /\bWelcome Pickups\b/i },
+  { mode: 'transfer', name: 'Addison Lee', re: /\bAddison Lee\b/i },
+  { mode: 'boat', name: 'Lomprayah', re: /\bLomprayah\b/i },
+  { mode: 'boat', name: 'Seatran', re: /\bSea ?tran(?: Discovery| Ferry)?\b/i },
+  { mode: 'boat', name: 'Raja Ferry', re: /\bRaja Ferry\b/i },
+  { mode: 'boat', name: 'Songserm', re: /\bSongserm\b/i },
+  { mode: 'boat', name: 'Boonsiri', re: /\bBoonsiri\b/i },
+  { mode: 'boat', name: 'Bundhaya', re: /\bBundhaya\b/i },
+  { mode: 'boat', name: 'Blue Star Ferries', re: /\bBlue Star Ferries\b/i },
+  { mode: 'boat', name: 'SeaJets', re: /\bSeajets\b/i },
+  { mode: 'boat', name: 'Hellenic Seaways', re: /\bHellenic Seaways\b/i },
+  { mode: 'boat', name: 'Jadrolinija', re: /\bJadrolinija\b/i },
+  { mode: 'boat', name: 'Red Funnel', re: /\bRed Funnel\b/i },
+  { mode: 'boat', name: 'Wightlink', re: /\bWightlink\b/i },
+];
+const PLACE_FROM = /^\s*(?:pick[- ]?up(?: (?:location|point|address|from))?|picked up(?: at| from)?|collected from|from|departure (?:port|pier|point|from)|departs? from|origin)\s*[:\-]?\s*(.*)$/i;
+const PLACE_TO = /^\s*(?:drop[- ]?off(?: (?:location|point|address|at))?|dropped off(?: at)?|destination|to|arrival (?:port|pier|point|at)|arrives? at)\s*[:\-]?\s*(.*)$/i;
+const AT_LINE = /^\s*(\d{1,2}[:.]\d{2}\s*(?:[ap]\.?m\.?)?)\s*[|·,\-]?\s*(.*)$/i;
+/** a place, not a time, a price or another label */
+const placeOf = (x: string | undefined) => {
+  const v = (x ?? '').replace(AT_LINE, '$2').replace(/\s+/g, ' ').trim().replace(/[.,;]+$/, '');
+  return v.length >= 3 && /[a-z\u00c0-\uffff]{2}/i.test(v) && !/^(?:on\b|time|date|location|address|point|code|your|the driver)\b|\d{1,2}[:.]\d{2}|[£$€฿]/i.test(v) ? v.slice(0, 60) : undefined;
+};
+/** the two ends as labelled ("Pick-up: Changi Airport"), the label on a line of its own, or a receipt's two lines that begin with a time */
+function endsOf(text: string): { from?: string; to?: string; start?: string; end?: string } {
+  const lines = text.split('\n').map((l) => l.trim()).filter(Boolean);
+  const out: { from?: string; to?: string; start?: string; end?: string } = {};
+  const look = (re: RegExp) => {
+    for (let i = 0; i < lines.length; i++) {
+      const m = re.exec(lines[i]);
+      const v = m ? placeOf(m[1]) ?? (m[1].replace(AT_LINE, '').trim() ? undefined : placeOf(lines[i + 1])) : undefined;
+      if (v && !PLACE_FROM.test(v) && !PLACE_TO.test(v)) return v;
+    }
+    return undefined;
+  };
+  out.from = look(PLACE_FROM);
+  out.to = look(PLACE_TO);
+  const stops = lines.map((l, i) => ({ m: AT_LINE.exec(l), next: lines[i + 1] })).filter((x) => x.m).map((x) => ({ t: x.m![1], p: placeOf(x.m![2]) ?? (x.m![2].trim() ? undefined : placeOf(x.next)) })).filter((x) => x.p);
+  if (stops.length === 2) {
+    out.from ??= stops[0].p; out.to ??= stops[1].p;
+    out.start = findTimes(stops[0].t)[0]?.hhmm; out.end = findTimes(stops[1].t)[0]?.hhmm;
+  }
+  return out;
+}
+function parseFirm(text: string, source: string, now: Date): ImportedLeg | undefined {
+  for (const f of FIRMS) {
+    const m = f.re.exec(text);
+    if (!m || (f.mode === 'transfer' && !RIDE.test(text))) continue;
+    const ends = endsOf(text), times = findTimes(text), dates = findDates(text, now);
+    const labelled = /(?:pick[- ]?up|depart\w*|leaves?)\s*(?:time|date|at)?\s*:?/i.exec(text);
+    const start = ends.start ?? (labelled ? times.find((x) => x.index >= labelled.index && x.index - labelled.index < 120)?.hhmm : undefined) ?? times[0]?.hhmm;
+    // a sentence about a company with no time and no place is not a booking
+    if (!start && !(ends.from && ends.to)) continue;
+    const arrives = /(?:drop[- ]?off|arriv\w*)\s*(?:time|at)?\s*:?/i.exec(text);
+    const end = ends.end ?? (arrives ? times.find((x) => x.index >= arrives.index && x.index - arrives.index < 60)?.hhmm : undefined);
+    return { kind: 'transport', mode: f.mode, carrier: f.name, fromName: ends.from, toName: ends.to, date: dates[0]?.iso, departTime: start, arriveTime: end && end !== start ? end : undefined, bookingRef: bookingRefNear(text), source };
+  }
+  return undefined;
+}
+/** a ride app's "share my ride" is only a link to a live page: there is no time or place in it to read */
+export function rideLinkOnly(text: string): boolean {
+  return /https?:\/\/\S*(?:uber\.com|grab\.(?:com|onelink\.me)|bolt\.eu|lyft\.com|careem\.com|gojek\.)/i.test(text || '') && !parseFirm(text, '', new Date());
+}
+
 function parseOtherTransport(text: string, source: string, now: Date, flightCount: number): ImportedLeg[] {
   const out: ImportedLeg[] = [];
   const dates = findDates(text, now);
   const times = findTimes(text);
+  const firm = flightCount ? undefined : parseFirm(text, source, now);
+  if (firm) out.push(firm);
   for (const { mode, re } of MODE_WORDS) {
+    if (firm?.mode === mode) continue;
     const m = re.exec(text);
     if (!m) continue;
     // a hotel email that mentions "airport transfer" in passing still counts, but only with a date or time near it

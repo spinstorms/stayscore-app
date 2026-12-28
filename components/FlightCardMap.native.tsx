@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useRef } from 'react';
 import { PixelRatio, Platform, StyleSheet, View } from 'react-native';
 import { runOn } from '../lib/dateLimits';
 import { flightLine, flownParts, smoothFlightPath } from '../lib/flightPath';
+import { followView } from '../lib/planeMath';
 import { appleZoomFor } from './map/types';
 import { useLogoPinIcons } from './LogoPinIcons';
 import { airportCountry } from '../lib/airports';
@@ -112,10 +113,29 @@ export default function FlightCardMap({ from, to, width, height, progress, color
   const ends = [from, to];
   // one map per route, so opening and closing the card glides the camera instead of redrawing the map
   const key = `${width}|${height}|${from.lat},${from.lng}|${to.lat},${to.lng}|${cut}`;
-  const target = isOpen ? cam : globeCam;
+  // the plane is really heard: look at the plane, closer the nearer it gets to landing (never at a place worked out from times)
+  const look = plane ? followView(plane, to) : null;
+  const followCam = (() => {
+    if (!look) return null;
+    const bx = box ?? { x: 0, y: 0, w: width, h: height };
+    const cos = Math.max(0.2, Math.cos((look.lat * Math.PI) / 180));
+    // points across the open part of the map for that many kilometres
+    const tile = Math.max(3, Math.min(11, Math.log2(((Math.min(bx.w, bx.h) / look.kmAcross) * 40075 * cos) / 256)));
+    const s = 256 * 2 ** tile, dx = bx.x + bx.w / 2 - width / 2, dy = bx.y + bx.h / 2 - height / 2;
+    const m = Math.log(Math.tan(Math.PI / 4 + (Math.max(-80, Math.min(80, look.lat)) * Math.PI) / 360)) + (dy * 2 * Math.PI) / s;
+    const lat = (Math.atan(Math.sinh(m)) * 180) / Math.PI;
+    return { coordinates: { latitude: lat, longitude: ((look.lng - (dx * 360) / s + 540) % 360) - 180 }, zoom: Platform.OS === 'ios' ? appleZoomFor(tile, width, height, lat) : tile };
+  })();
+  const following = !!followCam;
+  // moved by hand: the map stays where it was put until another flight is chosen
+  const held = useRef<typeof cam | null>(null);
+  const route = `${from.lat},${from.lng}|${to.lat},${to.lng}`;
+  const heldFor = useRef(route);
+  if (heldFor.current !== route) { heldFor.current = route; held.current = null; }
+  const target = followCam ?? (isOpen ? cam : globeCam);
   // a new route's map starts where the camera should be
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const firstCam = { current: useMemo(() => target, [key]) };
+  const firstCam = { current: useMemo(() => (following && held.current) || target, [key]) };
   // our own moves are not a pinch: nothing is read from the map until it has settled after one
   const quietTill = useRef(Date.now() + 3000);
   const move = (c: typeof cam) => {
@@ -123,17 +143,24 @@ export default function FlightCardMap({ from, to, width, height, progress, color
     if (Platform.OS === 'ios') Promise.resolve(appleRef.current?.setCameraPosition?.(c)).catch(() => {});
     else Promise.resolve(googleRef.current?.setCameraPosition?.({ ...c, duration: 900 })).catch(() => {});
   };
-  useEffect(() => { onNear?.(false); }, [key, isOpen, onNear]);
+  const byHand = (e: { zoom?: number; longitudeDelta?: number; latitudeDelta?: number; coordinates?: { latitude?: number; longitude?: number } }) => {
+    if (!following || Date.now() <= quietTill.current || typeof e?.zoom !== 'number' || e.coordinates?.latitude == null || e.coordinates.longitude == null) return;
+    // Apple says how wide the map is, but takes the side of a square that has to fit in it
+    const side = Math.min(e.longitudeDelta ?? 360, e.latitudeDelta ?? 360);
+    held.current = { coordinates: { latitude: e.coordinates.latitude, longitude: e.coordinates.longitude }, zoom: Platform.OS === 'ios' && side > 0 && side < 360 ? Math.log2(360 / side) : e.zoom };
+  };
+  useEffect(() => { onNear?.(following && !isOpen); }, [key, isOpen, onNear, following]);
   const flying = useRef<ReturnType<typeof setTimeout>[]>([]);
   useEffect(() => {
     flying.current.forEach(clearTimeout);
     flying.current = [];
+    if (following && held.current) return;
     // sent twice: Apple Maps drops a move made while it's still settling
     move(target);
     const t = setTimeout(() => move(target), 450);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen, target.coordinates.latitude, target.coordinates.longitude, target.zoom]);
+  }, [isOpen, following, target.coordinates.latitude, target.coordinates.longitude, target.zoom]);
   // fly the route: the camera follows the line from take-off to landing, then settles on the whole route
   useEffect(() => {
     // the folded screen keeps the whole globe, but still flies the route when a flight opens (Oliver 14 Dec)
@@ -206,7 +233,8 @@ export default function FlightCardMap({ from, to, width, height, progress, color
           ref={appleRef}
           style={bleed && isOpen ? { position: 'absolute', left: -bleed.x, top: -bleed.y, width: width + 2 * bleed.x, height: height + 2 * bleed.y } : StyleSheet.absoluteFill}
           cameraPosition={firstCam.current}
-          onCameraMove={((e: { zoom?: number }) => {
+          onCameraMove={((e: { zoom?: number; longitudeDelta?: number; latitudeDelta?: number; coordinates?: { latitude?: number; longitude?: number } }) => {
+            byHand(e);
             if (typeof e?.zoom === 'number' && Date.now() > quietTill.current) onNear?.(!isOpen && e.zoom > globeCam.zoom + 1.2);
           }) as never}
           colorScheme={'DARK' as never}
@@ -224,6 +252,7 @@ export default function FlightCardMap({ from, to, width, height, progress, color
           ref={googleRef}
           style={StyleSheet.absoluteFill}
           cameraPosition={firstCam.current}
+          onCameraMove={byHand as never}
           // the trip planner's map on Android: Google's ordinary map in the app's light or dark (Oliver 14 Dec)
           colorScheme={(dark ? 'DARK' : 'LIGHT') as never}
           properties={{ mapType: 'HYBRID' } as never}

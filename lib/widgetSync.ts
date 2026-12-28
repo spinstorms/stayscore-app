@@ -23,8 +23,8 @@ import { checkStarlinkStatus } from './flights';
 import { distanceKm, findNearby, getLastLocation, refreshNearbyAlerts } from './nearby';
 import { computeStayOdds, getVerifiedAwards } from './scoring';
 import type { TripCollection } from './store';
-import { awayFromHome, getHomeTimeZone, legTimes } from './homeTime';
-import { zoneShortName } from './airports';
+import { awayFromHome, getHomeTimeZone, legTimes, placeLegTimes } from './homeTime';
+import { airportTimeZone, nearestAirport, zoneShortName } from './airports';
 import type { Hotel, VideoItem } from './types';
 import type { WidgetFlightBoard } from './flightBoardWidget';
 import { readAllTripMeta, stopWeather, tripStartDate, tripStopDates } from './packing';
@@ -393,8 +393,9 @@ type RawLeg = {
   aircraft?: string;
 };
 
-function toLegSnapshot(id: string, leg: RawLeg, fallbackRoute: string, homeZone?: string): WidgetFlightSnapshot {
-  const planned = homeZone ? legTimes(leg, homeZone) : null;
+function toLegSnapshot(id: string, leg: RawLeg, fallbackRoute: string, homeZone?: string, fromZone?: string, toZone?: string): WidgetFlightSnapshot {
+  // a boat or a car between two hotels has no airports: the hotels' own clocks
+  const planned = homeZone ? placeLegTimes(leg, homeZone, fromZone, toZone) : null;
   // a known delay moves the widget's take-off and landing too: the in-air widget started its "lands in" timer at the
   // timetable time while BA803 sat at the gate 28 min late (Oliver 13 Dec). Saved answer only, no network here.
   let lt = planned;
@@ -472,17 +473,17 @@ async function readTripLegs(tripId: string | undefined, hotelIds: string[], byId
     const first = byId.get(baseHotelId(order[0]));
     const last = byId.get(baseHotelId(order[order.length - 1]));
     // a journey's connections are their own rows (TOS to WAW, then WAW to LHR)
-    const each = (id: string, leg: TransportLeg, label: string) =>
-      legFlights(leg).forEach((f, i) => out.push(toLegSnapshot(i ? `${id}#${i}` : id, f, label, home)));
-    if (meta.arrivalLeg && first) each('arrival', meta.arrivalLeg, `→ ${widgetCity(first.location, first.country) || first.country}`);
+    const each = (id: string, leg: TransportLeg, label: string, a?: Hotel, b?: Hotel) =>
+      legFlights(leg).forEach((f, i) => out.push(toLegSnapshot(i ? `${id}#${i}` : id, f, label, home, hotelZone(a), hotelZone(b))));
+    if (meta.arrivalLeg && first) each('arrival', meta.arrivalLeg, `→ ${widgetCity(first.location, first.country) || first.country}`, undefined, first);
     for (let i = 0; i < order.length - 1; i++) {
       const leg = legs[`${order[i]}__${order[i + 1]}`];
       const from = byId.get(baseHotelId(order[i]));
       const to = byId.get(baseHotelId(order[i + 1]));
       if (!leg || !from || !to) continue;
-      each(`${order[i]}__${order[i + 1]}`, leg, `${widgetCity(from.location, from.country) || from.country} → ${widgetCity(to.location, to.country) || to.country}`);
+      each(`${order[i]}__${order[i + 1]}`, leg, `${widgetCity(from.location, from.country) || from.country} → ${widgetCity(to.location, to.country) || to.country}`, from, to);
     }
-    if (meta.departureLeg && last) each('departure', meta.departureLeg, `${widgetCity(last.location, last.country) || last.country} →`);
+    if (meta.departureLeg && last) each('departure', meta.departureLeg, `${widgetCity(last.location, last.country) || last.country} →`, last);
     return out.slice(0, 10);
   } catch {
     return [];
@@ -1146,11 +1147,17 @@ export async function unpinHotelFromWidget(hotelId: string): Promise<void> {
 }
 
 /** Short name, bundled brand logo key and StayOdds % of a hotel the app has loaded (for the Live Activity plate). */
-export function hotelBrief(id?: string): { name: string; logoKey?: string; stayOdds: number | null; country?: string; city?: string } | null {
+/** the clock at a hotel, from the airport nearest to it */
+const hotelZone = (h?: { lat?: number | null; lng?: number | null } | null): string | undefined => {
+  if (typeof h?.lat !== 'number' || typeof h.lng !== 'number') return undefined;
+  return airportTimeZone(nearestAirport(h.lat, h.lng, 400)?.code) || undefined;
+};
+
+export function hotelBrief(id?: string): { name: string; logoKey?: string; stayOdds: number | null; country?: string; city?: string; zone?: string } | null {
   if (!id || !lastArgs) return null;
   const h = lastArgs.hotels.find((x) => x.id === id);
   if (!h) return null;
-  return { name: h.name.split(/[,(—–]/)[0].trim(), logoKey: widgetLogoKey(h.brand, h.id), stayOdds: computeStayOdds(h).greatStayOdds ?? null, country: h.country || undefined, city: widgetCity(h.location, h.country) || undefined };
+  return { name: h.name.split(/[,(—–]/)[0].trim(), logoKey: widgetLogoKey(h.brand, h.id), stayOdds: computeStayOdds(h).greatStayOdds ?? null, country: h.country || undefined, city: widgetCity(h.location, h.country) || undefined, zone: hotelZone(h) };
 }
 
 let lastResolveData: import('./widgetMaker').ResolveData | null = null;

@@ -47,6 +47,7 @@
         android:visibility="gone" />
 
       <TextView
+        android:shadowColor="#B3000000" android:shadowDy="1" android:shadowRadius="5"
         android:id="@+id/fb_code"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
@@ -66,6 +67,7 @@
       android:orientation="horizontal">
 
       <TextView
+        android:shadowColor="#B3000000" android:shadowDy="1" android:shadowRadius="5"
         android:id="@+id/fb_from"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
@@ -77,11 +79,13 @@
         android:textSize="20sp" />
 
       <TextView
+        android:shadowColor="#B3000000" android:shadowDy="1" android:shadowRadius="5"
         android:id="@+id/fb_to"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:fontFamily="sans-serif-black"
-        android:includeFontPadding="false"
+        android:gravity="end"
+          android:includeFontPadding="false"
         android:text="KEF"
         android:textColor="#FFFFFF"
         android:textSize="20sp" />
@@ -96,6 +100,7 @@
       android:src="@drawable/stayodds_board_track_preview" />
 
     <Chronometer
+        android:shadowColor="#B3000000" android:shadowDy="1" android:shadowRadius="5"
       android:id="@+id/fb_hero_timer"
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
@@ -107,6 +112,7 @@
       android:visibility="gone" />
 
     <TextView
+        android:shadowColor="#B3000000" android:shadowDy="1" android:shadowRadius="5"
       android:id="@+id/fb_hero"
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
@@ -119,6 +125,7 @@
       android:textStyle="bold" />
 
     <TextView
+        android:shadowColor="#B3000000" android:shadowDy="1" android:shadowRadius="5"
       android:id="@+id/fb_status"
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
@@ -144,15 +151,16 @@
         android:id="@+id/fb_hotel_logo"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:layout_marginEnd="6dp"
         android:adjustViewBounds="true"
         android:contentDescription="Hotel brand"
         android:visibility="gone" />
 
       <TextView
+        android:shadowColor="#B3000000" android:shadowDy="1" android:shadowRadius="5"
         android:id="@+id/fb_pct"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginStart="6dp"
         android:fontFamily="sans-serif-black"
         android:maxLines="1"
         android:text="93%"

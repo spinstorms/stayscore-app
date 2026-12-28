@@ -12,6 +12,9 @@ import { kmBetween, movedOn, type PlaneSeen } from './planeMath';
  */
 const URL = `${BRAND.supabaseUrl}/functions/v1/plane-position`;
 const EVERY = 5 * 60_000;
+/** coming in to land it turns every minute or two, and moving it straight on for five would be a guess */
+const NEAR_EVERY = 60_000;
+const NEAR_KM = 150;
 type P = { lat: number; lng: number };
 const seen: Record<string, { asked: number; p: PlaneSeen | null }> = {};
 // the map and the card both watch the same plane: only one asks, and both are told (the map was up to 30 seconds behind)
@@ -76,7 +79,7 @@ export function usePlanePosition(carrier: string | undefined, from: P | null | u
         watchers.forEach((tell) => tell());
       }
       const had = seen[id];
-      if (AppState.currentState !== 'active' || (had && Date.now() - had.asked < EVERY)) return;
+      if (AppState.currentState !== 'active' || (had && Date.now() - had.asked < (had.p && !had.p.ground && kmBetween(had.p, to) < NEAR_KM ? NEAR_EVERY : EVERY))) return;
       seen[id] = { asked: Date.now(), p: had?.p ?? null };
       const q = `flight=${flight}&ax=${from.lat}&ay=${from.lng}&bx=${to.lat}&by=${to.lng}`;
       fetch(`${URL}?${q}`, { headers: { apikey: BRAND.supabasePublishableKey } })

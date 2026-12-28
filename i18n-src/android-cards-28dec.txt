@@ -46,3 +46,7 @@ From {time}
 Desde las {time}|A partir das {time}|Dès {time}|Ab {time}|Dalle {time}|من {time}|{time}から|Mulai {time}|از {time}|{time} 起|{time}부터
 {n} nights
 {n} noches|{n} noites|{n} nuits|{n} Nächte|{n} notti|{n} ليالٍ|{n}泊|{n} malam|{n} شب|{n} 晚|{n}박
+lock screen
+pantalla de bloqueo|tela de bloqueio|écran de verrouillage|Sperrbildschirm|schermata di blocco|شاشة القفل|ロック画面|layar kunci|صفحهٔ قفل|锁定屏幕|잠금 화면
+Off. You can still start it from a trip.
+Desactivada. Aún puedes iniciarla desde un viaje.|Desativada. Você ainda pode iniciar por uma viagem.|Désactivé. Vous pouvez toujours le lancer depuis un voyage.|Aus. Du kannst ihn weiterhin aus einer Reise starten.|Disattivato. Puoi comunque avviarlo da un viaggio.|متوقف. لا يزال بإمكانك تشغيله من رحلة.|オフ。旅行から開始することはできます。|Nonaktif. Anda tetap bisa memulainya dari perjalanan.|خاموش. همچنان می‌توانید از یک سفر آن را شروع کنید.|已关闭。您仍可从行程中启动。|꺼짐. 여행에서 직접 시작할 수 있어요.

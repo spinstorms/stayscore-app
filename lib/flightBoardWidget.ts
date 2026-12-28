@@ -12,17 +12,17 @@ import { AIRLINE_LOGO_ASSETS } from './airlineLogoAssets';
 import { airportByCode, airportTimeZone, formatInZone } from './airports';
 import { demoFlightState, demoPlane, isDemoLeg, readTripMeta, SHOWCASE_DEMO_META } from './demoTrip';
 import { applyLiveTimes, fetchLiveFlight } from './flightStatus';
-import { getHomeTimeZone, legTimes } from './homeTime';
+import { getHomeTimeZone, legTimes, placeLegTimes } from './homeTime';
 import { heardForWidgets } from './planePosition';
 import { regionalKeyNear, regionalPhotoUrl } from './regionalPhotos';
 import { loadFamilyFlights } from './familyFlights';
-import { legFlights, type TransportLeg } from './tripExport';
+import { legFlights, orderedStopIds, type TransportLeg } from './tripExport';
 
 /**
  * Places whose widget photo changed in 1.7.12 (Singapore was fireworks at night; Oliver, 28 Dec 2026: "light, daytime,
  * beautiful widgets"). The widgets carry their photos inside the store app, so an older version downloads the new one.
  */
-const NEW_PLACE_PHOTOS = new Set(['singapore', 'hong_kong', 'austria']);
+const NEW_PLACE_PHOTOS = new Set(['singapore', 'hong_kong', 'austria', 'sri_lanka', 'uruguay', 'botswana', 'brazil', 'caribbean', 'malaysia']);
 async function newPlacePhoto(key?: string): Promise<string | undefined> {
   if (!key || !NEW_PLACE_PHOTOS.has(key) || atLeastVersion(1, 7, 12)) return undefined;
   const url = regionalPhotoUrl(key.replace(/_/g, '-'));
@@ -56,6 +56,11 @@ export interface WidgetFlightBoard {
   /** the real moments (live-adjusted); the widget's stage and progress come from these */
   departEpochMs: number;
   arriveEpochMs: number;
+  /** no arrival time was entered (a boat, a car): the widgets say it is on the way and never count down to a guess */
+  arriveUnknown?: boolean;
+  /** home's zone and short name ("UK") when the landing is on another clock: the widgets show the landing at home too */
+  homeTz?: string;
+  homeName?: string;
   terminal?: string;
   gate?: string;
   seat?: string;
@@ -79,7 +84,7 @@ export interface WidgetFlightBoard {
   plane?: ReturnType<typeof heardForWidgets>;
 }
 
-type HotelBrief = { name: string; logoKey?: string; stayOdds: number | null; city?: string } | null;
+type HotelBrief = { name: string; logoKey?: string; stayOdds: number | null; city?: string; zone?: string } | null;
 
 const META_KEY = 'stayodds_trip_plan_meta_v2';
 const code = (carrier?: string) => (carrier || '').toUpperCase().replace(/\s+/g, '').replace(/^([A-Z0-9]{2})0*(\d)/, '$1 $2');
@@ -166,15 +171,17 @@ export async function buildFlightBoard(
   // on "Add a flight to a trip" while that trip and its Live Activity showed TG917 (QA 12 Dec 2026)
   let demoBest: { leg: TransportLeg; hotelId?: string; dep: number } | null = null;
   // trips that still exist (a deleted trip's plan can stay behind in storage: never its flights)
-  let liveTrips: Set<string> | null = null;
+  let liveTrips: Map<string, string[]> | null = null;
   try {
     const arr = JSON.parse((await AsyncStorage.getItem('stayodds_trip_collections_v1').catch(() => null)) || 'null');
-    if (Array.isArray(arr)) liveTrips = new Set(arr.map((x: { id: string }) => x.id));
+    if (Array.isArray(arr)) liveTrips = new Map(arr.map((x: { id: string; hotelIds?: string[] }) => [x.id, x.hotelIds || []]));
   } catch {}
   for (const [tripId, m] of Object.entries(meta)) {
     if (onlyTrip && tripId !== onlyTrip) continue;
     if (liveTrips ? !liveTrips.has(tripId) : tripId === 'trip_showcase_asia_maldives') continue;
-    const order = m?.order || [];
+    // a trip whose stops were never moved has no order of its own: its hotels are the order (a one-hotel trip lost its
+    // hotel, score and photo here, Oliver 28 Dec 2026)
+    const order = orderedStopIds(liveTrips?.get(tripId) || [], m?.order);
     const legs: { leg?: TransportLeg; hotelId?: string; fromId?: string }[] = [
       // each flight of a journey (connections too): the hotel on the one that lands there, the stay left on the first
       ...legFlights(m?.arrivalLeg).map((leg, i, a) => ({ leg, hotelId: i === a.length - 1 ? order[0] : undefined })),
@@ -187,11 +194,11 @@ export async function buildFlightBoard(
       const isFlight = !leg.mode || leg.mode === 'flight';
       if (isFlight && (!leg.fromCode || !leg.toCode)) continue;
       if (!isFlight && !boardTakesTransfers()) continue;
-      const lt = legTimes(leg, home);
+      const lt = placeLegTimes(leg, home, hotel(fromId?.split('~r')[0])?.zone, hotel(hotelId?.split('~r')[0])?.zone);
       const dep = lt.depart?.getTime();
       if (!dep) continue;
-      const arr = lt.arrive?.getTime() ?? dep + 4 * 3600000;
-      if (arr + 3 * 3600000 < now) continue;
+      // gone an hour after it leaves when nobody said when it arrives
+      if ((lt.arrive ? lt.arrive.getTime() + 3 * 3600000 : dep + (isFlight ? 7 : 1) * 3600000) < now) continue;
       if (isDemoLeg(leg)) {
         if (!demoBest || dep < demoBest.dep) demoBest = { leg, hotelId, dep };
         continue;
@@ -215,15 +222,17 @@ export async function buildFlightBoard(
   if (!best) return null;
   const { leg } = best;
   const flight = !leg.mode || leg.mode === 'flight';
-  const planned = legTimes(leg, home);
+  const planned = placeLegTimes(leg, home, hotel(best.fromId?.split('~r')[0])?.zone, hotel(best.hotelId?.split('~r')[0])?.zone);
   // the same cached, windowed lookup the tent board and the Home card use: no extra calls (never for the example trip,
   // never for a boat or train)
   const live = isDemo || !flight ? null : await fetchLiveFlight(leg.carrier, leg.date, planned.depart, planned.estimated ? undefined : planned.arrive).catch(() => null);
   const lt = applyLiveTimes(planned, live);
   const dep = lt.depart?.getTime() ?? best.dep;
-  const arr = lt.arrive?.getTime() ?? dep + 4 * 3600000;
-  const h = hotel(best.hotelId);
+  const unknown = !lt.arrive && !flight;
+  const arr = lt.arrive?.getTime() ?? dep + (flight ? 4 : 1) * 3600000;
   const hid = best.hotelId?.split('~r')[0];
+  const h = hotel(hid);
+  const homeSees = Boolean(lt.arriveHome && lt.arriveLocal && lt.arriveHome !== lt.arriveLocal);
   // a transfer with no codes is named by the places either end: the stop it leaves and the stop it takes you to
   const fromPlace = lt.departPlace || hotel(best.fromId?.split('~r')[0])?.city;
   const toPlace = lt.arrivePlace || h?.city;
@@ -243,6 +252,9 @@ export async function buildFlightBoard(
     arriveWas: lt.arriveWas,
     departEpochMs: dep,
     arriveEpochMs: arr,
+    arriveUnknown: unknown || undefined,
+    homeTz: homeSees ? home : undefined,
+    homeName: homeSees ? lt.homeName : undefined,
     terminal: live?.depart.terminal || leg.terminal || undefined,
     gate: live?.depart.gate || (leg as TransportLeg & { gate?: string }).gate || undefined,
     seat: leg.seat || undefined,

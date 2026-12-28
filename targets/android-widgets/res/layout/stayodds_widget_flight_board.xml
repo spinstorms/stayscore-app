@@ -50,6 +50,7 @@
         android:visibility="gone" />
 
       <TextView
+        android:shadowColor="#B3000000" android:shadowDy="1" android:shadowRadius="5"
         android:id="@+id/fb_code"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
@@ -60,6 +61,7 @@
         android:textSize="16sp" />
 
       <TextView
+        android:shadowColor="#B3000000" android:shadowDy="1" android:shadowRadius="5"
         android:id="@+id/fb_status"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
@@ -81,6 +83,7 @@
         android:visibility="gone" />
 
       <TextView
+        android:shadowColor="#B3000000" android:shadowDy="1" android:shadowRadius="5"
         android:id="@+id/fb_pct"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
@@ -110,6 +113,7 @@
         android:orientation="vertical">
 
         <TextView
+        android:shadowColor="#B3000000" android:shadowDy="1" android:shadowRadius="5"
           android:id="@+id/fb_from"
           android:layout_width="wrap_content"
           android:layout_height="wrap_content"
@@ -120,6 +124,7 @@
           android:textSize="30sp" />
 
         <TextView
+        android:shadowColor="#B3000000" android:shadowDy="1" android:shadowRadius="5"
           android:id="@+id/fb_dep_time"
           android:layout_width="wrap_content"
           android:layout_height="wrap_content"
@@ -139,6 +144,7 @@
         android:orientation="vertical">
 
         <Chronometer
+        android:shadowColor="#B3000000" android:shadowDy="1" android:shadowRadius="5"
           android:id="@+id/fb_hero_timer"
           android:layout_width="wrap_content"
           android:layout_height="wrap_content"
@@ -150,6 +156,7 @@
           android:visibility="gone" />
 
         <TextView
+        android:shadowColor="#B3000000" android:shadowDy="1" android:shadowRadius="5"
           android:id="@+id/fb_hero"
           android:layout_width="wrap_content"
           android:layout_height="wrap_content"
@@ -162,6 +169,7 @@
           android:textStyle="bold" />
 
         <TextView
+        android:shadowColor="#B3000000" android:shadowDy="1" android:shadowRadius="5"
           android:id="@+id/fb_caption"
           android:layout_width="wrap_content"
           android:layout_height="wrap_content"
@@ -180,16 +188,19 @@
         android:orientation="vertical">
 
         <TextView
+        android:shadowColor="#B3000000" android:shadowDy="1" android:shadowRadius="5"
           android:id="@+id/fb_to"
           android:layout_width="wrap_content"
           android:layout_height="wrap_content"
           android:fontFamily="sans-serif-black"
+          android:gravity="end"
           android:includeFontPadding="false"
           android:text="KEF"
           android:textColor="#FFFFFF"
           android:textSize="30sp" />
 
         <TextView
+        android:shadowColor="#B3000000" android:shadowDy="1" android:shadowRadius="5"
           android:id="@+id/fb_arr_time"
           android:layout_width="wrap_content"
           android:layout_height="wrap_content"
@@ -216,15 +227,47 @@
       android:layout_height="0dp"
       android:layout_weight="1" />
 
-    <TextView
-      android:id="@+id/fb_facts"
+    <!-- the facts for the stage, then the hotel this journey takes you to, as on the iPhone -->
+    <LinearLayout
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
-      android:ellipsize="end"
-      android:maxLines="1"
-      android:text="SEAT 3A    LANDS 10:30"
-      android:textColor="#FFFFFF"
-      android:textSize="14sp"
-      android:textStyle="bold" />
+      android:gravity="center_vertical"
+      android:orientation="horizontal">
+
+      <TextView
+        android:shadowColor="#B3000000" android:shadowDy="1" android:shadowRadius="5"
+        android:id="@+id/fb_facts"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:text="SEAT 3A    GATE A10"
+        android:textColor="#FFFFFF"
+        android:textSize="14sp"
+        android:textStyle="bold" />
+
+      <ImageView
+        android:id="@+id/fb_hotel_logo2"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:adjustViewBounds="true"
+        android:contentDescription="Hotel brand"
+        android:visibility="gone" />
+
+      <TextView
+        android:shadowColor="#B3000000" android:shadowDy="1" android:shadowRadius="5"
+        android:id="@+id/fb_pct2"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="6dp"
+        android:fontFamily="sans-serif-black"
+        android:maxLines="1"
+        android:text=""
+        android:textColor="#FF8C5A"
+        android:textSize="16sp"
+        android:visibility="gone" />
+    </LinearLayout>
   </LinearLayout>
 </FrameLayout>

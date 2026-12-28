@@ -40,5 +40,6 @@
     </FrameLayout>
   </LinearLayout>
 
-  <TextView android:id="@+id/h2h_vs" android:layout_width="34dp" android:layout_height="34dp" android:layout_gravity="center" android:background="@drawable/stayodds_widget_vs_circle" android:fontFamily="sans-serif-black" android:gravity="center" android:text="VS" android:textColor="#FFFFFF" android:textSize="12sp" />
+  <TextView
+        android:shadowColor="#B3000000" android:shadowDy="1" android:shadowRadius="5" android:id="@+id/h2h_vs" android:layout_width="34dp" android:layout_height="34dp" android:layout_gravity="center" android:background="@drawable/stayodds_widget_vs_circle" android:fontFamily="sans-serif-black" android:gravity="center" android:text="VS" android:textColor="#FFFFFF" android:textSize="12sp" />
 </FrameLayout>

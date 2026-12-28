@@ -164,7 +164,7 @@ export function RateScoutHomeCard({
           <Text style={s.name} numberOfLines={2}>
             {h.name}
           </Text>
-          {odds != null ? <View style={{ alignSelf: 'flex-start', marginTop: 4 }}><ScorePlate value={odds} size={23} logoFor={h} /></View> : null}
+          {odds != null ? <View style={{ alignSelf: 'flex-end', marginBottom: 2 }}><ScorePlate value={odds} size={23} logoFor={h} /></View> : null}
         </View>
       </PressableBounce>
       <View style={s.body}>

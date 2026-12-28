@@ -1,3 +1,5 @@
+import { followView } from '../lib/planeMath';
+import { usePlanePosition } from '../lib/planePosition';
 import { Ionicons, RoutePlane } from '../lib/SystemIcon';
 import { fmtNum } from '../lib/format';
 import { showTemp } from '../lib/temperature';
@@ -894,7 +896,8 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
   }, []);
 
   const [sat, toggleSat] = useMapType();
-  const [follow, setFollow] = useState(false);
+  // null: by itself, close on the plane while it is really heard, else the whole route; the button settles it by hand
+  const [followSet, setFollow] = useState<boolean | null>(null);
   // the saved map (components/OfflineRouteMap): shown by itself with no internet, or picked with the rail button when
   // the plane's messaging Wi-Fi counts as online but won't load map tiles (Oliver 13 Dec)
   const online = useOnline();
@@ -1113,10 +1116,15 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
     if (best > 250 || (from && distKm(gps, from) < 25 && now - dep > 20 * 60000)) return null;
     return { at: { lat: gps.lat, lng: gps.lng }, progress: Math.max(0, Math.min(1, bestAt / Math.max(1, total))) };
   }, [gps, lookMs, path, now, from, dep]);
-  const routeProgress = gpsOn?.progress ?? progress;
-  const plane = gpsOn ? gpsOn.at : path.length >= 2 ? alongRoute(path, progress) : null;
+  // then where it was really heard (lib/planePosition.ts), as on the Flights page; looking back or ahead in time goes by the timetable
+  const heard = usePlanePosition(leg.carrier, from, to, stage === 'air' && !active.demo && !active.preview && lookMs === 0, now, progress);
+  const really = gpsOn?.at ?? (heard ? { lat: heard.lat, lng: heard.lng } : null);
+  const follow = followSet ?? !!really;
+  const routeProgress = gpsOn?.progress ?? heard?.part ?? progress;
+  const plane = really ? really : path.length >= 2 ? alongRoute(path, progress) : null;
   // the plane faces along the route where it is now (Oliver 11 Dec: it always pointed east on a north-west to south-east line)
-  const heading = useMemo(() => planeHeading(path, routeProgress), [path, routeProgress]);
+  const heardWay = gpsOn ? null : heard?.said.track ?? null;
+  const heading = useMemo(() => heardWay ?? planeHeading(path, routeProgress), [heardWay, path, routeProgress]);
   // flown part coral, the rest white: split the path at the plane
   // the path point just behind the plane, by distance (as alongRoute places it), not by point count
   const planeSeg = useMemo(() => {
@@ -1236,6 +1244,12 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
       const span = Math.max(Math.abs(from.lat - to.lat), Math.abs(from.lng - to.lng) * Math.cos((to.lat * Math.PI) / 180));
       if (follow) {
         // close on the plane, in the middle of the open map: a few hundred km across on a long haul, less on a hop
+        // coming in to land: the plane and the airport together, closer and closer
+        const near = really ? followView(plane, to) : null;
+        if (near && near.kmAcross < 600) {
+          const half = near.kmAcross / 2 / 111.2;
+          return fit([{ lat: near.lat + half * 0.6, lng: near.lng + half }, { lat: near.lat - half * 0.6, lng: near.lng - half }], 12, 0.1, { lat: near.lat, lng: near.lng });
+        }
         const pad = Math.max(0.6, Math.min(3, span * 0.07));
         return fit([{ lat: plane.lat + pad * 0.6, lng: plane.lng + pad }, { lat: plane.lat - pad * 0.6, lng: plane.lng - pad }], 9, 0.5, { lat: plane.lat, lng: plane.lng });
       }
@@ -1380,7 +1394,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
     { k: 'saved', icon: savedMap ? 'cloud-done-outline' : 'cloud-offline-outline', label: savedMap ? 'Show the live map' : 'Show the saved map (works without internet)', done: savedMap ? 'Live map (needs internet)' : 'Saved map: works without internet', onPress: () => setSavedPick(!savedMap) },
     ...(rearOk ? [{ k: 'rear', icon: 'phone-portrait-outline', label: 'Show the board on the outer screen', onPress: () => { void startRearDisplay(); } }] : []),
     { k: 'awake', icon: keepOn ? 'sunny' : 'moon', label: keepOn ? 'Let the screen sleep (saves battery)' : 'Keep the screen on', done: keepOn ? 'Screen can sleep (saves battery)' : 'Screen stays on', optional: true, onPress: () => { lightImpact(); setKeepOn((v) => !v); lastAsk.current = Date.now(); } },
-    { k: 'follow', icon: follow ? 'contract' : 'locate', label: follow ? 'Show the whole route' : 'Follow the plane', done: follow ? 'Whole route' : 'Following the plane', onPress: () => setFollow((f) => !f) },
+    { k: 'follow', icon: follow ? 'contract' : 'locate', label: follow ? 'Show the whole route' : 'Follow the plane', done: follow ? 'Whole route' : 'Following the plane', onPress: () => setFollow(!follow) },
     { k: 'in', icon: 'add', size: 24, label: 'Zoom in', optional: true, onPress: () => setZoomBias((z) => Math.min(8, z + 1)) },
     { k: 'out', icon: 'remove', size: 24, label: 'Zoom out', optional: true, onPress: () => setZoomBias((z) => Math.max(-6, z - 1)) },
     { k: 'close', icon: 'close', label: 'Close the flight board', onPress: onHide },

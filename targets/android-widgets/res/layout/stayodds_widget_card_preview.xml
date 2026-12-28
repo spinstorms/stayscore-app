@@ -46,6 +46,7 @@
         android:src="@drawable/stayodds_logo_white" />
 
       <TextView
+        android:shadowColor="#B3000000" android:shadowDy="1" android:shadowRadius="5"
         android:id="@+id/widget_eyebrow"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
@@ -150,6 +151,7 @@
       android:textStyle="bold" />
 
     <TextView
+        android:shadowColor="#B3000000" android:shadowDy="1" android:shadowRadius="5"
       android:id="@+id/widget_detail"
       android:layout_width="match_parent"
       android:layout_height="0dp"
@@ -181,6 +183,7 @@
       android:visibility="gone">
 
       <TextView
+        android:shadowColor="#B3000000" android:shadowDy="1" android:shadowRadius="5"
         android:id="@+id/widget_prev_btn"
         android:layout_width="48dp"
         android:layout_height="48dp"
@@ -193,6 +196,7 @@
         android:textStyle="bold" />
 
       <TextView
+        android:shadowColor="#B3000000" android:shadowDy="1" android:shadowRadius="5"
         android:id="@+id/widget_page_label"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
@@ -204,6 +208,7 @@
         android:textStyle="bold" />
 
       <TextView
+        android:shadowColor="#B3000000" android:shadowDy="1" android:shadowRadius="5"
         android:id="@+id/widget_next_btn"
         android:layout_width="48dp"
         android:layout_height="48dp"

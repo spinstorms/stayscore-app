@@ -120,7 +120,7 @@ private class WidgetFit(context: Context, private val views: RemoteViews, widthD
   private val drops: List<List<Int>> = listOf(listOf(LAST_ROW)) + first.map { listOf(it) } + listOf(
     listOf(R.id.widget_aircraft_plate), listOf(LAST_LINE), listOf(R.id.widget_airline_plate), listOf(R.id.widget_detail),
     listOf(ONLY_ROW), listOf(R.id.widget_nav_bar), listOf(R.id.widget_brand_plate),
-    listOf(R.id.fb_facts), listOf(R.id.fb_caption), listOf(R.id.fb_status), listOf(R.id.fb_dep_time, R.id.fb_arr_time), listOf(R.id.fb_track),
+    listOf(R.id.fb_facts, R.id.fb_hotel_logo2, R.id.fb_pct2), listOf(R.id.fb_caption), listOf(R.id.fb_status), listOf(R.id.fb_dep_time, R.id.fb_arr_time), listOf(R.id.fb_track),
     listOf(R.id.nl_progress), listOf(R.id.nl_facts, R.id.nl_home_label, R.id.nl_home_clock), listOf(R.id.nl_landing), listOf(R.id.nl_time_small),
     listOf(R.id.wx_hilo), listOf(R.id.wx_logo), listOf(R.id.wx_hotel), listOf(R.id.wx_words),
     listOf(R.id.wx_d0_rain, R.id.wx_d1_rain, R.id.wx_d2_rain, R.id.wx_d3_rain, R.id.wx_d4_rain),
@@ -154,9 +154,13 @@ private class WidgetFit(context: Context, private val views: RemoteViews, widthD
   private val textScale = dm.scaledDensity / dm.density
   private val sp = dm.density * minOf(textScale, if (heightDp < 120 || widthDp < 150) 1f else 1.1f)
 
+  /** A widget pulled out to half a tablet or an open fold grows its words with it, up to half as big again, so it never becomes a big
+   *  empty photo with tiny writing (Oliver, 28 Dec 2026: "make your own widget gets very large. So check that"). */
+  private val grow = minOf(1.5f, widthDp / 330f, heightDp / 290f).coerceAtLeast(1f)
+
   private fun capText() {
-    val by = sp / dm.scaledDensity
-    if (by > 0.99f) return
+    val by = sp / dm.scaledDensity * grow
+    if (by > 0.99f && by < 1.01f) return
     fun walk(v: View) {
       if (v is TextView) {
         if (v.id == View.NO_ID) return
@@ -332,7 +336,7 @@ private class WidgetFit(context: Context, private val views: RemoteViews, widthD
     if (n < 3) {
       shrunk[box] = n + 1
       for (t in all) if (t.id != View.NO_ID && t.textSize > 10.5f * sp) {
-        val px = maxOf(t.textSize * 0.9f, 10f * sp)
+        val px = maxOf(t.textSize * 0.9f, 11f * sp)
         t.setTextSize(TypedValue.COMPLEX_UNIT_PX, px); ownerOf(t).setTextViewTextSize(t.id, TypedValue.COMPLEX_UNIT_PX, px)
       }
       return true
@@ -363,7 +367,7 @@ internal fun cutTexts(root: View, tallToo: Boolean = false): List<TextView> {
         val e = l.getLineEnd(i)
         l.getEllipsisCount(i) > 0 || l.getLineWidth(i) > innerW + 1.5f ||
           (i < l.lineCount - 1 && e in 1 until s.length && (s[e - 1].isLetterOrDigit() || s[e - 1] in ",.") && (s[e].isLetterOrDigit() || s[e] == '-'))
-      } || l.lineCount > v.maxLines || v.right > right + 2 || (tallToo && (l.height > innerH + 2 || v.bottom > bottom + 2))
+      } || l.lineCount > v.maxLines || (v.id in CARDS && l.height > innerH + 2) || v.right > right + 2 || (tallToo && (l.height > innerH + 2 || v.bottom > bottom + 2))
       if (bad) out.add(v)
       return
     }
@@ -380,6 +384,8 @@ private val NAMES = setOf(
   R.id.cw_r1_title, R.id.cw_r2_title, R.id.cw_r3_title, R.id.cw_ca1_title, R.id.cw_ca2_title, R.id.cw_ca3_title, R.id.cw_cb1_title, R.id.cw_cb2_title,
   R.id.wm_title, R.id.wm_b1_value, R.id.wm_b2_value, R.id.wm_b3_value, R.id.fb_pct,
 )
+/** names on photo cards: the card is as tall as it is, so a name of two lines can be cut across */
+private val CARDS = setOf(R.id.cw_ca1_title, R.id.cw_ca2_title, R.id.cw_ca3_title, R.id.cw_cb1_title, R.id.cw_cb2_title)
 private val BREAKS = listOf("\n", "     ", "  ·  ", " · ", ": ", ", ")
 
 private class FitState(t: TextView, private val owner: RemoteViews, private val sp: Float) {
@@ -406,11 +412,11 @@ private class FitState(t: TextView, private val owner: RemoteViews, private val 
 
   /** the next shorter way to say it; false when there is nothing left to try */
   fun next(t: TextView): Boolean {
-    val least = maxOf(0.8f, 10f * sp / full).coerceAtMost(1f)
+    val least = maxOf(0.8f, 11f * sp / full).coerceAtMost(1f)
     val ticks = t is Chronometer || t is TextClock
     while (true) {
       when (step++) {
-        0 -> if (full * 0.92f >= 10f * sp) { size(t, 0.92f); return true }
+        0 -> if (full * 0.92f >= 11f * sp) { size(t, 0.92f); return true }
         1 -> if (!ticks && (t.text !is Spanned || t.id in NAMES)) FitWords.briefer(t.text.toString())?.let { size(t, 1f); text(t, it); return true }
         2 -> if (least < 0.88f) { size(t, 0.88f); return true }
         3 -> if (least < scale - 0.01f) { size(t, least); return true }
@@ -432,7 +438,7 @@ private class FitState(t: TextView, private val owner: RemoteViews, private val 
             text(t, body.substring(0, hyphen + 1) + "\n" + body.substring(hyphen + 1) + tail)
             return true
           }
-          if (wide && scale > 0.72f && full * 0.7f >= 8f * sp) { step = 4; size(t, 0.7f); return true }
+          if (wide && scale > 0.72f && full * 0.7f >= 10.9f * sp) { step = 4; size(t, 0.7f); return true }
           if (at < 3 || body.substring(0, at).count { it.isLetterOrDigit() } < 3) at = if (t.id in NAMES) FitWords.cutBefore(body, body.length) ?: -1 else -1
           if (at > 0) {
             step = 4
@@ -440,7 +446,7 @@ private class FitState(t: TextView, private val owner: RemoteViews, private val 
             return true
           }
         }
-        5 -> if (full * 0.7f >= 8f * sp) { size(t, minOf(scale, 0.7f)); return true }
+        5 -> if (full * 0.7f >= 10.9f * sp) { size(t, minOf(scale, 0.7f)); return true }
         6 -> if (wordy) FitWords.withoutKind(t.text.toString())?.let { size(t, least); text(t, it); return true }
         7 -> if (ticks || t.text.none { it.isLetter() }) { size(t, 0.55f); return true }
         else -> return false

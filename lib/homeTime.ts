@@ -169,6 +169,30 @@ function placeForAirport(code: string | undefined, zone: string): string {
 
 type LegLike = { date?: string; departTime?: string; arriveTime?: string; duration?: string; fromCode?: string; toCode?: string };
 
+/**
+ * legTimes for any journey: a boat, train or car often has no airport at either end, so the hotels it links give the
+ * clock (`fromZone`, `toZone`). An arrival nobody entered stays unknown: never a guess.
+ */
+export function placeLegTimes(leg: LegLike, homeZone: string, fromZone?: string, toZone?: string): LegTimes {
+  const lt = legTimes(leg, homeZone);
+  const fz = airportTimeZone(leg.fromCode) || fromZone || toZone;
+  if (lt.depart || !leg.date || !leg.departTime || !fz) return lt;
+  const dep = localTimeToDate(leg.date, leg.departTime, fz);
+  if (!dep) return lt;
+  const tz = airportTimeZone(leg.toCode) || toZone || fz;
+  const mins = parseDurationMinutes(leg.duration) || 0;
+  let arr = leg.arriveTime ? localTimeToDate(leg.date, leg.arriveTime, tz) : mins ? new Date(dep.getTime() + mins * 60000) : null;
+  while (arr && arr.getTime() <= dep.getTime()) arr = new Date(arr.getTime() + 86400000);
+  const out: LegTimes = { ...lt, depart: dep };
+  if (arr) {
+    out.arrive = arr;
+    out.arriveLocal = formatInZone(arr, tz, leg.date);
+    out.arriveHHMM = formatInZone(arr, tz);
+    if (tz !== homeZone) out.arriveHome = formatInZone(arr, homeZone, leg.date);
+  }
+  return out;
+}
+
 /** Departure/arrival in local and home time for a leg, from its date, times, duration and airports. */
 export function legTimes(leg: LegLike | undefined | null, homeZone: string): LegTimes {
   const homeName = zoneShortName(homeZone);

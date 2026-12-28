@@ -18,6 +18,10 @@ Live on Google now: 1.6.9, phone and watch (published 28 Dec 2026). Ticked = tes
 - [ ] 13. No grey strip on phones with three buttons
 - [ ] 14. Small example flight on Home
 - [ ] 15. Daytime photos in the widgets (Singapore was fireworks at night)
+- [x] 15a. Next flight widget: the same flight board as the iPhone, for planes, boats, cars and trains
+- [x] 15b. Widgets: lighter photos, fewer labels, readable colours, checked at every size up to a full tablet page
+- [x] 15c. Window seat widget without the drawn window
+- [x] 15d. Words grow with a big widget; one-fact widgets stop growing
 
 ## Built since 1.6.9, public on Google for the first time
 - [ ] 16. The new design, day and night colours
@@ -48,4 +52,4 @@ Live on Google now: 1.6.9, phone and watch (published 28 Dec 2026). Ticked = tes
 - Low-memory crash on the Duo: needs a new build
 
 ## Left out until Oliver says yes
-New widget colours. Time Out reviews in the scores.
+Time Out reviews in the scores.

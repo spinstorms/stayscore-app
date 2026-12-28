@@ -9,6 +9,7 @@ import {
   dedupe,
   describeItem,
   parseBooking,
+  rideLinkOnly,
   parseCalendarEvents,
   type ImportedItem,
 } from '../lib/bookingImport';
@@ -115,7 +116,7 @@ export function BookingImportModal({ visible, onClose, hotels, tripName, initial
     if (!visible) return;
     if (initialText) {
       setText(initialText.slice(0, 20000));
-      setFound(parseBooking(initialText, hotels, initialLabel || t('Shared booking')), t('No flights, transfers or hotel dates found in what was shared.'), initialText, initialLabel || t('Shared booking'));
+      setFound(parseBooking(initialText, hotels, initialLabel || t('Shared booking')), rideLinkOnly(initialText) ? t('That link only shows the ride live. Share a screenshot or the receipt and StayOdds reads the time and places.') : t('No flights, transfers or hotel dates found in what was shared.'), initialText, initialLabel || t('Shared booking'));
     } else {
       setItems([]);
       setPicked({});
@@ -127,7 +128,7 @@ export function BookingImportModal({ visible, onClose, hotels, tripName, initial
 
   const readText = (raw: string, source: string) => {
     setText(raw.slice(0, 20000));
-    setFound(parseBooking(raw, hotels, source), t('Nothing recognisable yet. Paste the whole confirmation email, including dates and times.'), raw, source);
+    setFound(parseBooking(raw, hotels, source), rideLinkOnly(raw) ? t('That link only shows the ride live. Share a screenshot or the receipt and StayOdds reads the time and places.') : t('Nothing recognisable yet. Paste the whole confirmation email, including dates and times.'), raw, source);
   };
 
   const pasteClipboard = async () => {
