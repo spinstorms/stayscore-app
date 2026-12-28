@@ -7,7 +7,7 @@ import React, { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { bestTime, goodMonths, heat, runs, seaHeat } from '../lib/climateMath';
 import { useHotelClimate } from '../lib/climateYear';
-import { t } from '../lib/i18n';
+import { keepLtr, t } from '../lib/i18n';
 import { getBestMonths } from '../lib/insights';
 import { monthLetter, monthLong, num1, useGuideMoney, useHotelYear } from '../lib/priceYear';
 import { bandColors } from '../lib/priceYearColors';
@@ -89,7 +89,7 @@ export function WeatherYearCard({ hotel, c: base }: { hotel: Hotel; c: SectionCo
           >
             <View style={st.lab}>
               <Text style={[st.name, { color: c.ink }]}>{t('Afternoon high')}</Text>
-              <Text style={[st.unit, { color: c.sub }]}>{`°${unit}`}</Text>
+              <Text style={[st.unit, { color: c.sub }]}>{keepLtr(`°${unit}`)}</Text>
             </View>
             <View style={row}>
               {bands}
@@ -103,7 +103,7 @@ export function WeatherYearCard({ hotel, c: base }: { hotel: Hotel; c: SectionCo
               <>
                 <View style={[st.lab, { marginTop: 17 }]}>
                   <Text style={[st.name, { color: c.ink }]}>{t('Sea')}</Text>
-                  <Text style={[st.unit, { color: c.sub }]}>{`°${unit}`}</Text>
+                  <Text style={[st.unit, { color: c.sub }]}>{keepLtr(`°${unit}`)}</Text>
                 </View>
                 <View style={row}>
                   {bands}

@@ -254,7 +254,7 @@ function LookUp({ p, wx, rain }: { p: YearProps; wx: NonNullable<YearInsightsDat
               style={{ gap: 4, borderRadius: 10, paddingVertical: 3, marginHorizontal: -1, paddingHorizontal: 1, backgroundColor: m === m0 ? (d ? '#4A3F35' : '#E3D3BF') : 'transparent' }}
             >
               <View style={{ alignItems: 'center', borderRadius: 8, paddingVertical: 6, backgroundColor: HEAT(h, d) }}>
-                <Text style={{ fontSize: 13.5, fontWeight: '800', letterSpacing: -0.4, color: INK(d) }} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.15}>{showTemp(h).replace(/[CF]$/, '')}</Text>
+                <Text style={{ fontSize: 13.5, fontWeight: '800', letterSpacing: -0.4, color: INK(d) }} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.15}>{showTemp(h, false)}</Text>
               </View>
               <View style={{ height: 64, borderRadius: 8, overflow: 'hidden', justifyContent: 'flex-end', backgroundColor: TRACK(d) }}>
                 <View style={{ height: Math.max(2, Math.round((x.r[m] / top) * 64)), backgroundColor: RAIN_BLUE, borderRadius: 3 }} />

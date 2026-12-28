@@ -2701,7 +2701,8 @@ export function TripsBuilderScreen() {
                 // on the Map tab only the top is left, and the map takes the rest
                 scrollEnabled={!mapPage}
                 style={[{ backgroundColor: sc.pageBg }, mapPage ? { flexGrow: 0 } : { flex: 1 }]}
-                contentContainerStyle={{ paddingBottom: mapPage ? 0 : sheetBottomGap + 96 }}
+                // the round + (64 high, 12 up) floats over the end of the Plan: the last card stops well above it
+                contentContainerStyle={{ paddingBottom: mapPage ? 0 : sheetBottomGap + (shownTab === 'plan' ? 12 + 64 + 36 : 28) }}
                 contentInsetAdjustmentBehavior="never"
                 automaticallyAdjustContentInsets={false}
                 automaticallyAdjustsScrollIndicatorInsets={false}

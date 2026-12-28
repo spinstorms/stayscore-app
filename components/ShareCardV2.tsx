@@ -167,12 +167,11 @@ export function SingleCard({ F, format, w }: { F: CardFacts; format: ShareFormat
 
 function Column({ F, v, u, s, row, photoH, maxPills, infoH, onInfoH }: { F: CardFacts; v: Verdict; u: number; s: number; row: boolean; photoH: number; maxPills: number; infoH?: number; onInfoH?: (h: number) => void }) {
   const isWin = v.winner === F.id;
-  const quiet = (v.winner && !isWin) || v.quiet.includes(F.id);
   const badge = v.badge && v.badge.id === F.id ? v.badge.t : undefined;
   const k = u * s;
   const info = (
     <View style={{ gap: 6 * k, flex: row ? 1 : undefined }}>
-      <Text style={{ fontSize: (isWin ? 96 : 84) * k, fontWeight: '900', color: quiet ? C.quiet : C.orange, letterSpacing: -3 * k, lineHeight: 98 * k /* the same for both, so the names line up */ }}>{score(F)}</Text>
+      <Text style={{ fontSize: (isWin ? 96 : 84) * k, fontWeight: '900', color: C.orange, letterSpacing: -3 * k, lineHeight: 98 * k /* the same for both, so the names line up */ }}>{score(F)}</Text>
       <Text style={{ fontSize: 28 * k, fontWeight: '800', color: C.ink, lineHeight: 32 * k }}>{F.name}</Text>
       <Text style={{ fontSize: 17 * k, color: C.sub, lineHeight: 22 * k }}>
         {F.where}

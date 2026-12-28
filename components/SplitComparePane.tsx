@@ -146,7 +146,6 @@ export function SplitComparePane({
             ] as const
           ).map(({ h, o }) => {
             const isWin = winnerId === h.id;
-            const isQuiet = Boolean(winnerId && !isWin);
             return (
               <Pressable accessibilityRole="button"
                 key={h.id}
@@ -169,7 +168,7 @@ export function SplitComparePane({
                 <Text
                   style={[
                     styles.giantScore,
-                    { color: isQuiet ? sc.quiet : sc.orange },
+                    { color: sc.orange },
                   ]}
                 >
                   {o.greatStayOdds != null ? `${o.greatStayOdds}%` : '—'}

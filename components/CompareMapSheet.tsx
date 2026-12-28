@@ -13,6 +13,8 @@ import { shade, type SubjectKey } from '../lib/palette';
 import { computeStayOdds } from '../lib/scoring';
 import { Text } from '../lib/TText';
 import { useThemeColors } from '../lib/theme';
+import { useFoldablePosture } from '../lib/layout';
+import { useOverlayStatusBar } from '../lib/useScreenStatusBar';
 import type { Hotel } from '../lib/types';
 import { fmtNearKm, fmtRoadKm } from '../lib/units';
 import { brandLogoSource } from '../lib/widgetSync';
@@ -72,15 +74,10 @@ function mapHotels(hotels: Hotel[]): CompareMapHotel[] {
 }
 
 /** The card on the Compare page: a small live map of the hotels that opens the full one. */
-export function CompareMapCard({ hotels, onOpenChange }: { hotels: Hotel[]; onOpenChange?: (open: boolean) => void }) {
+export function CompareMapCard({ hotels }: { hotels: Hotel[] }) {
   const { colors, isDark } = useThemeColors();
   const { height: winH } = useWindowDimensions();
-  const [open, setOpenState] = useState(false);
-  const setOpen = (v: boolean) => { setOpenState(v); onOpenChange?.(v); };
-  // folding the phone builds the page again, which takes this sheet away: say so, or the page keeps the map's white clock
-  const told = useRef(onOpenChange);
-  useEffect(() => { told.current = onOpenChange; });
-  useEffect(() => () => told.current?.(false), []);
+  const [open, setOpen] = useState(false);
   const [show, setShow] = useState(false);
   // the page and its photos first, the little map just after
   useEffect(() => {
@@ -146,6 +143,12 @@ function Sheet({ hotels, pins, onClose, pick = null }: { hotels: Hotel[]; pins: 
   const { width, height } = box ?? { width: 0, height: 0 };
   const wide = width >= 640 && width > height;
   const { rows, loading, failed, retry } = useRows(hotels, true);
+  // wide: the clock stands on the list, a light page by day, so it is dark there and the map starts under it (it was white on
+  // white). Upright the map is behind it, and that is always the satellite picture. A folded Duo keeps its clock at the side.
+  const clock = wide && !isDark ? 'dark' : 'light';
+  useOverlayStatusBar(true, clock);
+  const { hinge } = useFoldablePosture();
+  const barAtSide = hinge != null && insets.right > 40 ? insets.right : 0;
   const together = hotelsTogether(hotels);
   const [picked, setPicked] = useState<string | null>(pick);
   const solo = hotels.length === 1;
@@ -304,7 +307,7 @@ function Sheet({ hotels, pins, onClose, pick = null }: { hotels: Hotel[]; pins: 
     </ScrollView>
   );
   const map = (
-    <View style={wide ? { flex: 1 } : { height: Math.round(height * 0.44) }}>
+    <View style={wide ? { flex: 1, marginTop: insets.top, marginRight: barAtSide } : { height: Math.round(height * 0.44) }}>
       <CompareMap hotels={pins} places={places} lines={lines} fit={fit} isDark={isDark} coverTop={mapTop} />
     </View>
   );
@@ -316,7 +319,7 @@ function Sheet({ hotels, pins, onClose, pick = null }: { hotels: Hotel[]; pins: 
         setBox((o) => (o && Math.abs(o.width - l.width) < 1 && Math.abs(o.height - l.height) < 1 ? o : { width: l.width, height: l.height }));
       }}
     >
-      <StatusBar style="light" />
+      <StatusBar style={clock} />
       {wide ? <View style={{ width: Math.min(430, Math.round(width * 0.46)) + insets.left }}>{panel}</View> : null}
       {box ? map : null}
       {wide || !box ? null : panel}

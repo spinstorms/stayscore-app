@@ -79,7 +79,6 @@ function matchesHotelQuery(h: Hotel, rawQuery: string, all?: Hotel[]): boolean {
 const SHADE = 'linear-gradient(to bottom, rgba(18,15,13,0.38) 0%, rgba(18,15,13,0.06) 34%, rgba(18,15,13,0.84) 100%)';
 /** the share card's own orange, and a light version of the share card's quiet taupe */
 const PCT_ORANGE = '#E8501A';
-const PCT_QUIET = '#DDD0C1';
 
 function ComparePlaceholder() {
   const { colors, isDark } = useThemeColors();
@@ -121,8 +120,8 @@ function CompareScreen() {
   const { colors, isDark } = useThemeColors();
   // dark clock on this cream page: 'auto' follows the phone, so with the phone in Dark and StayOdds in Light it was white
   // on cream (Oliver 24 Dec 2026)
-  const [mapOpen, setMapOpen] = useState(false); // light clock over the comparison map
-  useScreenStatusBar(isDark || mapOpen ? 'light' : 'dark');
+  // (the comparison map asks for its own clock colour while it is open)
+  useScreenStatusBar(isDark ? 'light' : 'dark');
   // every box on Compare follows Light / Dark (QA 12 Dec 2026: white stats table with near-white text in dark mode)
   const Colors = colors;
   const styles = useMemo(() => makeStyles(colors), [colors]);
@@ -520,8 +519,8 @@ function CompareScreen() {
                 maxFontSizeMultiplier={1.2}
                 accessibilityLabel={`${selectedOdds.greatStayOdds}% StayOdds`}
                 style={{
-                  // the same rule as the share card: orange for the best, quiet for the ones it beat (all orange when level)
-                  color: topCompareOdds != null && selectedOdds.greatStayOdds < topCompareOdds ? PCT_QUIET : PCT_ORANGE,
+                  // a percentage is always our orange; the winner is told by its size and its badge
+                  color: PCT_ORANGE,
                   fontSize: pctSize,
                   lineHeight: pctSize,
                   fontWeight: '900',
@@ -578,7 +577,6 @@ function CompareScreen() {
     const maxOdds = validScores.length >= 2 ? Math.max(...validScores.map((x) => x.s)) : -1;
     const winnersWithMax = validScores.filter((x) => x.s === maxOdds);
     const isOddsWinner = winnersWithMax.length === 1 && winnersWithMax[0].id === hotel.id;
-    const isQuietContender = winnersWithMax.length === 1 && winnersWithMax[0].id !== hotel.id;
 
     return (
       <View
@@ -661,7 +659,7 @@ function CompareScreen() {
               style={{
                 fontSize: 48,
                 fontWeight: '900',
-                color: isQuietContender ? sc.quiet : sc.orange,
+                color: sc.orange,
                 letterSpacing: -2.2,
                 lineHeight: 50,
               }}
@@ -1009,7 +1007,7 @@ function CompareScreen() {
           // first (Oliver 26 Dec)
           const map = (
             <View>
-              {mapHotels.length > 1 ? <CompareMapCard hotels={mapHotels} onOpenChange={setMapOpen} /> : null}
+              {mapHotels.length > 1 ? <CompareMapCard hotels={mapHotels} /> : null}
               {neighboursUsed === false ? <NeighboursButton onPress={openNeighbours} style={{ marginTop: 14 }} /> : null}
             </View>
           );

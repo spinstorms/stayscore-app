@@ -8,6 +8,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
 import { NativeModules, Platform, Settings } from 'react-native';
 import { deviceRegion } from './deviceCurrency';
+import { keepLtr } from './i18n';
 
 export type TempChoice = 'auto' | 'C' | 'F';
 
@@ -83,5 +84,5 @@ export function useTempUnit(): 'C' | 'F' {
 export function showTemp(c: number, withUnit = true): string {
   const f = usesFahrenheit();
   const v = Math.round(f ? (c * 9) / 5 + 32 : c);
-  return withUnit ? `${v}°${f ? 'F' : 'C'}` : `${v}°`;
+  return keepLtr(withUnit ? `${v}°${f ? 'F' : 'C'}` : `${v}°`);
 }

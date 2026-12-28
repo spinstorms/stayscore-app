@@ -10,7 +10,7 @@ import { FloatIn, PressableBounce } from '../Motion';
 import { InsightBox } from '../InsightBox';
 import { useSafeAreaInsets } from '../../lib/safeArea';
 import { lightImpact } from '../../lib/haptics';
-import { t } from '../../lib/i18n';
+import { keepLtr, t } from '../../lib/i18n';
 import { generate, useOnDeviceAI } from '../../lib/onDeviceAI';
 import { showTemp, todayIso, type DayWx } from '../../lib/packing';
 import { Text } from '../../lib/TText';
@@ -844,7 +844,7 @@ function HourlyCard({ detail }: { detail: StopDetail }) {
 /** a difference in degrees, in the phone's unit */
 function degDiff(c: number): string {
   const n = Math.round(Math.abs(usesFahrenheit() ? c * 1.8 : c));
-  return `${n}°`;
+  return keepLtr(`${n}°`);
 }
 const dayName = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', timeZone: 'UTC' });
 function airWord(a: { aqi: number; scale: 'eu' | 'us' }): { word: string; colour: string; frac: number } {

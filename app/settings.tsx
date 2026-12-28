@@ -22,7 +22,7 @@ import { setAppearance, useAppearanceMode, type AppearanceMode } from '../lib/ap
 import { setUserCurrency, useUserCurrency } from '../lib/deviceCurrency';
 import { lightImpact } from '../lib/haptics';
 import { HOME_ZONES, homeZoneLabel, setHomeTimeZone, useHomeTimeZone } from '../lib/homeTime';
-import { LANGUAGES, setLanguage, t, useLanguage, type Lang } from '../lib/i18n';
+import { keepLtr, LANGUAGES, setLanguage, t, useLanguage, type Lang } from '../lib/i18n';
 import { canChangeIcon } from '../lib/appIcon';
 import { setPrivacyFoldEnabled, usePrivacyFold } from '../lib/privacyFold';
 import { appVersion, openStoreReviewPage } from '../lib/storeReview';
@@ -106,7 +106,7 @@ export default function SettingsScreen() {
     { k: 'midnight', label: t('Midnight') },
     { k: 'sunset', label: t('Sunset') },
   ];
-  const phoneUnit = phoneUsesFahrenheit() ? '°F' : '°C';
+  const phoneUnit = keepLtr(phoneUsesFahrenheit() ? '°F' : '°C');
   const TEMPS: { k: TempChoice; label: string }[] = [
     { k: 'auto', label: t('Automatic ({0})', { 0: phoneUnit }) },
     { k: 'C', label: t('Celsius') },
@@ -334,7 +334,7 @@ export default function SettingsScreen() {
       {folder === id ? <Inside>{ids.map(leaf).filter(Boolean)}</Inside> : null}
     </View>
   );
-  const units = `${tempChoice === 'auto' ? phoneUnit : `°${tempChoice}`}, ${currency}`;
+  const units = `${tempChoice === 'auto' ? phoneUnit : keepLtr(`°${tempChoice}`)}, ${currency}`;
   const q = query.trim().toLowerCase();
   const found = q ? (Object.keys(LEAF) as Id[]).filter((id) => (LEAF[id] as Leaf | null)?.words.toLowerCase().includes(q)) : [];
   const sideBySide = Math.min(room, 1000) >= 720;

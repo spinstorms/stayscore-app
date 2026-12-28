@@ -174,6 +174,9 @@ export function isRtl(l: Lang = current) {
   return LANGUAGES.some((x) => x.code === l && 'rtl' in x && x.rtl);
 }
 
+/** A figure with its sign ("31°C", "°F") kept together and left to right: Arabic and Farsi turned it round ("C°31"). */
+export const keepLtr = (s: string) => (isRtl() ? `\u2066${s}\u2069` : s);
+
 export async function setLanguage(l: Lang) {
   current = l;
   setNumberLanguage(l);
