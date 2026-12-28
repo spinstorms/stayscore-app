@@ -19,6 +19,8 @@ import type { TripCollection } from '../lib/store';
 import type { Hotel } from '../lib/types';
 import { ScoreRing } from './ScoreRing';
 import { BrandPlate } from './BrandPlate';
+import { ScoreLogo } from './ScoreLogo';
+import { logoTier } from '../lib/scoreLogo';
 import { readTripMeta } from '../lib/demoTrip';
 import { dkTone } from '../lib/appearance';
 
@@ -109,7 +111,8 @@ export function ScoreOfTheDay({ hotels, onOpen }: { hotels: Hotel[]; onOpen: (h:
             const p = sharpHotelPhoto(h.id, h.thumbnail, sharpPhotoUri(h.id));
             return <ExpoImage source={p.source} placeholder={p.placeholder} placeholderContentFit="cover" transition={0} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />;
           })()}
-          <View style={[styles.scorePill, { backgroundColor: android ? (isDark ? dkTone('#3B2A22') : '#FFDBC9') : '#FFFFFF', borderRadius: android ? 20 : 18 }]}>
+          <View style={[styles.scorePill, { backgroundColor: android ? (isDark ? dkTone('#3B2A22') : '#FFDBC9') : '#FFFFFF', borderRadius: android ? 20 : 18, flexDirection: 'row', alignItems: 'center', gap: 8 }]}>
+            <ScoreLogo tier={logoTier(odds, h)} size={30} specialOnly />
             <Text style={[styles.scoreBig, { color: accent }]}>{odds}%</Text>
           </View>
         </View>

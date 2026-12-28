@@ -8,6 +8,7 @@ import { Ionicons } from '../lib/SystemIcon';
 import { HEAVY, STRONG } from '../lib/theme';
 import { Text } from '../lib/TText';
 import { PressableBounce } from './Motion';
+import { LogoGuide } from './LogoGuide';
 
 /** what each colour stands for, in the order of lib/palette.ts */
 const NAMES: Record<SubjectKey, [string, string]> = {
@@ -54,6 +55,7 @@ export function ColourPalette({ isDark }: { isDark: boolean }) {
   ];
   return (
     <View style={{ gap: 12 }}>
+      <LogoGuide isDark={isDark} />
       <View style={{ flexDirection: 'row', gap: 10 }}>
         {([[false, 'Day', 'sunny'], [true, 'Night', 'moon']] as const).map(([k, label, icon]) => {
           const on = night === k;

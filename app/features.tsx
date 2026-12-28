@@ -134,7 +134,7 @@ function sections(isSplitScreen: boolean): { id: string; title: string; rows: Ro
       title: IOS ? t('On your iPhone') : t('On your phone'),
       rows: [
         { ion: 'color-palette-outline', md: 'palette', title: t('App icon'), sub: t('Pick the StayOdds icon you like best'), go: push('/settings-more?p=icon') },
-        { ion: 'color-fill-outline', md: 'format-color-fill', title: t('Our colours'), sub: t('What each colour means, by day and by night'), go: push('/settings-more?p=colours') },
+        { ion: 'color-fill-outline', md: 'format-color-fill', title: t('Our logos and colours'), sub: t('Gold, orange and what they mean'), go: push('/settings-more?p=colours') },
         ...(widgetMakerAvailable() ? [{ ion: 'color-wand-outline', md: 'widgets', title: t('Make a widget'), sub: t('Say what you want on your Home Screen'), go: push('/widget-maker') }] : []),
         {
           ion: 'apps-outline',

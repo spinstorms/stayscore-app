@@ -272,7 +272,7 @@ export default function SettingsScreen() {
     cur: { id: 'cur', words: `${t('Currency')} ${t('Units')} ${TRIP_CURRENCIES.map((x) => `${x.code} ${x.label}`).join(' ')}`, row: choices('cur', 'cash-outline', t('Currency'), undefined, curLabel, TRIP_CURRENCIES.map((x) => ({ k: x.code, label: x.label })), currency as TripCurrencyCode, setUserCurrency) },
     zone: { id: 'zone', words: `${t('Home time zone')} ${t('For flight times back home')}`, row: choices('zone', 'time-outline', t('Home time zone'), t('For flight times back home'), homeZoneLabel(homeZone), HOME_ZONES.map((z) => ({ k: z.zone as string, label: z.label })), homeZone as string, (v) => void setHomeTimeZone(v)) },
     icon: canChangeIcon ? line('icon', 'color-palette-outline', t('App icon'), go('/settings-more?p=icon')) : null,
-    colours: line('colours', 'color-fill-outline', t('Our colours'), go('/settings-more?p=colours'), t('What each colour means, by day and by night')),
+    colours: line('colours', 'color-fill-outline', t('Our logos and colours'), go('/settings-more?p=colours'), t('Gold, orange and what they mean')),
     motion: {
       id: 'motion',
       words: t('Animations'),

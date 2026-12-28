@@ -54,6 +54,7 @@ import { t } from '../../../lib/i18n';
 import { colPills, factsFor, loadShareFacts, verdictFor } from '../../../lib/shareCard';
 import { dkTone } from '../../../lib/appearance';
 import { useSheetTop } from '../../../lib/useSheetTop';
+import { AwardMark } from '../../../components/AwardMark';
 
 type PickerTarget = 'A' | 'B' | 'C' | null;
 
@@ -708,7 +709,8 @@ function CompareScreen() {
                     <Text style={txt}>☀ <Text style={bold}>{bestMonths.shortLabel}</Text></Text>
                   </View>
                   {award && !awardSaid ? (
-                    <AwardLink award={o.officialAwards[0]} style={pill}>
+                    <AwardLink award={o.officialAwards[0]} style={[pill, { flexDirection: 'row', alignItems: 'center', gap: 6 }]}>
+                      <AwardMark award={o.officialAwards[0]} height={22} />
                       <Text style={[txt, bold]}>{award}</Text>
                     </AwardLink>
                   ) : null}

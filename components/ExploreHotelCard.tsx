@@ -19,6 +19,9 @@ import { AwardLink } from './AwardLink';
 import { BrandPlate } from './BrandPlate';
 import { ExploreCardGallery } from './ExploreCardGallery';
 import { PressableBounce } from './Motion';
+import { ScoreLogo } from './ScoreLogo';
+import { logoTier } from '../lib/scoreLogo';
+import { AwardMark } from './AwardMark';
 
 /** dark only behind the words and the heart, so the photo keeps its colours */
 const SHADE = 'linear-gradient(to bottom, rgba(18,15,13,0.30) 0%, rgba(18,15,13,0) 26%, rgba(18,15,13,0) 44%, rgba(18,15,13,0.86) 100%)';
@@ -87,9 +90,12 @@ export const ExploreHotelCard = React.memo(function ExploreHotelCard({ h, height
               {place}{h.brand && !hasLogo ? ` · ${h.brand}` : ''}
             </Text>
           </View>
-          <Text style={[onPhoto, { fontSize: 32, lineHeight: 36, fontWeight: '900', letterSpacing: -1.2 }]} maxFontSizeMultiplier={1.2}>
-            {o.greatStayOdds != null ? `${o.greatStayOdds}%` : award ? '★' : ''}
-          </Text>
+          <View style={{ alignItems: 'flex-end', gap: 5 }}>
+            <ScoreLogo tier={logoTier(o.greatStayOdds, h)} size={32} specialOnly />
+            <Text style={[onPhoto, { fontSize: 32, lineHeight: 36, fontWeight: '900', letterSpacing: -1.2 }]} maxFontSizeMultiplier={1.2}>
+              {o.greatStayOdds != null ? `${o.greatStayOdds}%` : award ? '★' : ''}
+            </Text>
+          </View>
         </View>
         {ring ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, { zIndex: 6, borderRadius: 24, borderWidth: 3, borderColor: ring }]} /> : null}
         <Pressable
@@ -150,7 +156,7 @@ export const ExploreHotelCard = React.memo(function ExploreHotelCard({ h, height
           ) : null}
           {award ? (
             <AwardLink award={award} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', maxWidth: '100%' }}>
-              <Ionicons name="ribbon-outline" size={16} color={deep} />
+              <AwardMark award={award} height={26} />
               <Text style={{ flexShrink: 1, fontSize: 14, lineHeight: 19, fontWeight: '700', color: deep }}>{awardShortLabel(award)}</Text>
             </AwardLink>
           ) : null}

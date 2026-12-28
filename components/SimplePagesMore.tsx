@@ -39,6 +39,7 @@ import { noWatchHeader, planeHeader } from './WatchHeader';
 import { FlightIslandCard, useNextFlight } from './WideHome';
 import { YouTubeFrame } from './video/YouTubeFrame';
 import { youtubeId } from './video/youtube';
+import { AwardMark } from './AwardMark';
 
 const IOS = Platform.OS === 'ios';
 const RED = '#DC2626';
@@ -380,6 +381,13 @@ export function SimpleBrands() {
 
 const AWARDS: [AwardListId, string][] = [['w50', "World's 50 Best"], ['tl100', 'Travel + Leisure'], ['laliste', 'La Liste'], ['michelin3', 'MICHELIN Keys']];
 
+const MARKS: Partial<Record<AwardListId, { awardBody: string; label: string }>> = {
+  w50: { awardBody: "The World's 50 Best Hotels", label: 'No. 1' },
+  tl100: { awardBody: 'Travel + Leisure', label: 'No. 1' },
+  laliste: { awardBody: 'LaListe', label: 'LaListe' },
+  michelin3: { awardBody: 'MICHELIN Guide', label: '3 MICHELIN Keys' },
+};
+
 export function SimpleAwards() {
   const { hotels } = useStayOdds();
   const cards = useMemo(() => {
@@ -396,7 +404,7 @@ export function SimpleAwards() {
   return (
     <>
       <PushedHead />
-      <SimplePage page="brands" pushed noWatch question={t('Who won the awards?')}>
+      <SimplePage page="brands" pushed noWatch question={t('Who won the awards?')} below={<BigButton icon="medal" title={t('StayOdds Gold')} onPress={() => go('brands', { list: 'gold' }, '/awards')} />}>
         {({ w, room }) => (
           <Four
             w={w}
@@ -404,6 +412,7 @@ export function SimpleAwards() {
             kids={cards.map((a) => (
               <Choice
                 key={a.id}
+                logo={<View style={{ alignSelf: 'flex-start' }}><AwardMark award={MARKS[a.id] as never} height={34} /></View>}
                 title={a.name}
                 sub={a.id === 'michelin3' ? t('{0} hotels with three Keys', { 0: a.n }) : a.id === 'laliste' ? t('{0} hotels, scored by critics', { 0: a.n.toLocaleString('en-GB') }) : a.face && a.top && a.face.id === a.top.id ? t('First: {0}', { 0: a.top.name }) : a.face ? `${a.face.name}` : ''}
                 {...(a.face ? faceOf(a.face.id, a.face) : { photo: undefined })}

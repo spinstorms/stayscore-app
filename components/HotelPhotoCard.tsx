@@ -12,6 +12,8 @@ import { BrandPlate } from './BrandPlate';
 import { PressableBounce } from './Motion';
 import { Image } from './SafeImage';
 import { SmoothShade } from './SmoothShade';
+import { ScoreLogo } from './ScoreLogo';
+import { logoTier } from '../lib/scoreLogo';
 
 /** A hotel found by a search: a big photo with its score on top (Oliver, 26 Dec 2026: "bigger pictures of the hotels
  *  with the scores"). The same card on Home and in Ask StayOdds, where the phone's AI adds a line on why it fits. */
@@ -38,9 +40,12 @@ export function HotelPhotoCard({ h, width, ratio, onPress, note }: { h: Hotel; w
         <Image source={resolveHotelPhotoSource(h.id, h.thumbnail)} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" recyclingKey={h.id} transition={150} />
         <SmoothShade stops={[[0, 0], [0.35, 0], [0.55, 0.28], [0.78, 0.64], [1, 0.86]]} />
         <BrandPlate brand={h.brand} hotelId={h.id} height={22} maxWidth={120} style={{ position: 'absolute', top: 14, left: 14 }} />
-        <View style={{ position: 'absolute', top: 12, right: 12, backgroundColor: '#FFFFFF', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 6, alignItems: 'center' }}>
+        <View style={{ position: 'absolute', top: 12, right: 12, backgroundColor: '#FFFFFF', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 6, alignItems: 'center', flexDirection: 'row', gap: 8 }}>
+          <ScoreLogo tier={logoTier(odds, h)} size={30} specialOnly />
+          <View style={{ alignItems: 'center' }}>
           <Text style={{ color: '#D9430F', fontSize: 24, lineHeight: 28, fontWeight: '900' }} maxFontSizeMultiplier={1.2}>{odds ? `${odds}%` : '—'}</Text>
           <Text style={{ color: '#C2410C', fontSize: 11, fontWeight: '800' }} maxFontSizeMultiplier={1.2}>ODDS</Text>
+          </View>
         </View>
         <View style={{ padding: 16, gap: 3 }}>
           <Text style={{ color: '#FFFFFF', fontSize: 21, lineHeight: 27, fontWeight: '800' }} numberOfLines={2} maxFontSizeMultiplier={1.3}>{h.name}</Text>

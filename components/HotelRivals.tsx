@@ -94,7 +94,7 @@ export function RivalPhotos({ rivals, scoreOf, all, onOne, onAll, c }: { rivals:
             return (
               <PressableBounce key={h.id} scaleTo={0.97} accessibilityRole="button" accessibilityLabel={[t('Compare with {name}', { name: h.name }), v != null ? `${v}%` : ''].filter(Boolean).join(', ')} onPress={() => { lightImpact(); onOne(h); }} wrapStyle={{ width: wide ? third : full ? w : half }} style={{ height: wide ? 230 : 190, borderRadius: 24, overflow: 'hidden', backgroundColor: '#2A2420' }}>
                 <Pic photo={{ source: p.source, placeholder: p.placeholder }} />
-                {v != null ? <View pointerEvents="none" style={{ position: 'absolute', top: 12, right: 12 }}><ScorePlate value={v} size={21} /></View> : null}
+                {v != null ? <View pointerEvents="none" style={{ position: 'absolute', top: 12, right: 12 }}><ScorePlate value={v} size={21} logoFor={h} /></View> : null}
                 <View pointerEvents="none" style={{ position: 'absolute', left: 14, right: 14, bottom: 12 }}>
                   <Text style={{ color: '#FFFFFF', fontSize: 18, lineHeight: 22, fontWeight: STRONG }} numberOfLines={2} maxFontSizeMultiplier={1.2}>{h.name}</Text>
                   {h.priceRange ? <Text style={{ color: '#FFFFFF', fontSize: 15, lineHeight: 19, fontWeight: '600' }} numberOfLines={1} maxFontSizeMultiplier={1.2}>{h.priceRange}</Text> : null}

@@ -68,3 +68,18 @@ Maps keep their own line, which the map makers ask for on the map itself.
 - No box inside a box, and no cream box on the cream page.
 - Colour never works alone: always with its icon or a word.
 - Keep the animations. Dark mode uses the night colours in the same file.
+
+## Our logo beside a score (Oliver, 28 Dec 2026)
+
+| Logo | When |
+| --- | --- |
+| Navy and gold, "StayOdds Gold" | 98% and up AND the review sites agree: two sites with 50+ reviews each (Trip.com is not one of the two), 300+ in all, every site 95%+ |
+| Orange, "Our pick" | 95% and up where we stayed and filmed |
+| Gold with an orange ring | 98% and up AND we stayed there |
+| Everyday logo | every other hotel; on small cards nothing is shown |
+
+The rule is `lib/scoreLogo.ts` (tested); drawn by `components/ScoreLogo.tsx`; explained to people by `components/LogoGuide.tsx`. Top 10 and Guest
+Favourites stay ranked by guest score and show the logos too.
+
+Awards: each body has ONE tile, the most exact and newest; the same score said again by a critic is left out (`lib/awardTiles.ts`). Order on Reviews: our
+score, our stay, awards, guests, critics, things to read. An award is always shown with its own logo and colours (`AwardFace`, `AwardMark`, `AwardBanner`).

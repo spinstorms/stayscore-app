@@ -152,10 +152,17 @@ const NEW_NOW: { icon: IonName; big: string; title: string; body: string; k: Sub
     k: 'critics',
   },
   {
+    icon: 'medal',
+    big: 'Gold',
+    title: 'The best hotels wear gold',
+    body: 'A navy and gold logo means 98% or more, with every review site agreeing. An orange one means 95% or more and we stayed there ourselves. Gold with an orange ring is both.',
+    k: 'ours',
+  },
+  {
     icon: 'color-palette',
     big: 'Colours',
     title: 'Every colour means one thing',
-    body: 'Orange is StayOdds and anything you tap. Green is guests, yellow is sunshine and blue is water. See them all, for day and night, in Settings under Our colours.',
+    body: 'Orange is StayOdds and anything you tap. Green is guests, yellow is sunshine and blue is water. See them all, for day and night, in Settings under Our logos and colours.',
     k: 'ours',
   },
   {

@@ -17,6 +17,7 @@ import { useThemeColors } from '../lib/theme';
 import type { Hotel } from '../lib/types';
 import { dkTone } from '../lib/appearance';
 import { t } from '../lib/i18n';
+import { AwardMark } from './AwardMark';
 
 interface SplitComparePaneProps {
   hotelA: Hotel;
@@ -192,7 +193,8 @@ export function SplitComparePane({
                     </View>
                   ) : null}
                   {o.officialAwards[0]?.label ? (
-                    <AwardLink award={o.officialAwards[0]} style={[styles.factPill, { backgroundColor: sc.pill }]}>
+                    <AwardLink award={o.officialAwards[0]} style={[styles.factPill, { backgroundColor: sc.pill, flexDirection: 'row', alignItems: 'center', gap: 6 }]}>
+                      <AwardMark award={o.officialAwards[0]} height={22} />
                       <Text style={[styles.factPillText, { color: sc.deep, fontWeight: '700' }]} numberOfLines={1}>
                         {awardShortLabel(o.officialAwards[0])}
                       </Text>

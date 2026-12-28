@@ -12,6 +12,9 @@ import { computeStayOdds } from '../lib/scoring';
 import { useStayOdds } from '../lib/store';
 import type { Hotel } from '../lib/types';
 import { useThemeColors } from '../lib/theme';
+import { LogoGuide } from '../components/LogoGuide';
+import { ScoreLogo } from '../components/ScoreLogo';
+import { logoTier } from '../lib/scoreLogo';
 
 /** stayodds.com/collections/ in the app: overwater villas, safari lodges, ski hotels... best StayOdds score first. */
 /** lists the website ranks by what guests say (scripts/build_top_lists.py), not by the StayOdds score */
@@ -85,6 +88,7 @@ export default function CollectionsScreen() {
           </Text>
           {item.visitedByUs ? <Text style={styles.film}>▶ We filmed it</Text> : null}
         </View>
+        <View pointerEvents="none" style={{ position: 'absolute', right: 14, bottom: 14 }}><ScoreLogo tier={logoTier(so.greatStayOdds, item)} size={44} specialOnly /></View>
       </Pressable>
     );
   };
@@ -124,11 +128,14 @@ export default function CollectionsScreen() {
       renderItem={renderItem}
       ListHeaderComponent={header}
       ListFooterComponent={
+        <View style={{ gap: 14 }}>
+        <LogoGuide isDark={isDark} />
         <Text style={[styles.foot, th.foot]}>
           {guestRanked
             ? 'Ranked by guest score: verified reviews on Google, Tripadvisor, Booking.com and Expedia. The number on each photo is that guest score.'
             : 'Ranked by StayOdds score: verified guests, published critics and our own filmed stays. A hotel is listed when its own description or location places it in this collection.'}
         </Text>
+        </View>
       }
       initialNumToRender={8}
     />

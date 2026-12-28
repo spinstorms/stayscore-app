@@ -164,7 +164,7 @@ export function HotelWallBand({ topic, height, score, hotel }: { topic: WallTopi
         <View pointerEvents="none" style={[st.topRow, { alignItems: 'center' }]}>
           <Text style={[onPhoto, { flex: 1, fontSize: 17, lineHeight: 22, fontWeight: STRONG }]} numberOfLines={1} maxFontSizeMultiplier={1.2}>{hotel.name}</Text>
           <GapTag hotel={hotel} size={14} />
-          {score != null ? <ScorePlate value={score} size={25} /> : null}
+          {score != null ? <ScorePlate value={score} size={25} logoFor={hotel} /> : null}
         </View>
         <Words x={topic} bigSize={44} />
       </View>

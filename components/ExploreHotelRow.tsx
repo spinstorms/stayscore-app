@@ -17,6 +17,8 @@ import type { Hotel } from '../lib/types';
 import { PressableBounce } from './Motion';
 import { GapTag, ScorePlate } from './GapChip';
 import { Image } from './SafeImage';
+import { ScoreLogo } from './ScoreLogo';
+import { logoTier } from '../lib/scoreLogo';
 
 /**
  * A hotel in Explore on an open folding phone (Oliver, 27 Dec 2026: "A with one big photo"): a small photo and the facts in
@@ -75,7 +77,7 @@ export const ExploreHotelRow = React.memo(function ExploreHotelRow({ h, active, 
       <View style={[st.photo, tight ? { width: 78 } : null, { backgroundColor: isDark ? '#2A2420' : '#EFE0D0' }]}>
         <Image source={resolveHotelPhotoSource(h.id, h.thumbnail)} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" recyclingKey={h.id} transition={140} />
         {h.videoId ? <View style={st.film}><Ionicons name="play" size={10} color="#FFFFFF" /></View> : null}
-        {tight && o.greatStayOdds != null ? <View style={{ position: 'absolute', left: 5, top: 5 }}><ScorePlate value={o.greatStayOdds} size={17} /></View> : null}
+        {tight && o.greatStayOdds != null ? <View style={{ position: 'absolute', left: 5, top: 5 }}><ScorePlate value={o.greatStayOdds} size={17} logoFor={h} /></View> : null}
       </View>
       <View style={{ flex: 1, minWidth: 0, gap: 2, justifyContent: 'center' }}>
         <Text style={{ fontSize: 16.5, lineHeight: 20, fontWeight: STRONG, letterSpacing: -0.2, color: colors.inkPrimary }} numberOfLines={2} maxFontSizeMultiplier={1.35}>{h.name}</Text>
@@ -97,9 +99,12 @@ export const ExploreHotelRow = React.memo(function ExploreHotelRow({ h, active, 
       </View>
       <View style={{ alignItems: 'flex-end', justifyContent: tight ? 'center' : 'space-between' }}>
         {tight && o.greatStayOdds != null ? null : (
-        <Text style={{ fontSize: 23, lineHeight: 28, fontWeight: HEAVY, letterSpacing: -0.8, color: isDark ? '#FF8B5E' : '#E8501A' }} maxFontSizeMultiplier={1.2}>
-          {o.greatStayOdds != null ? `${o.greatStayOdds}%` : award ? '★' : ''}
-        </Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <ScoreLogo tier={logoTier(o.greatStayOdds, h)} size={22} specialOnly />
+          <Text style={{ fontSize: 23, lineHeight: 28, fontWeight: HEAVY, letterSpacing: -0.8, color: isDark ? '#FF8B5E' : '#E8501A' }} maxFontSizeMultiplier={1.2}>
+            {o.greatStayOdds != null ? `${o.greatStayOdds}%` : award ? '★' : ''}
+          </Text>
+        </View>
         )}
         <View style={{ flexDirection: tight ? 'column' : 'row', marginRight: tight ? -5 : -7, marginLeft: tight ? -8 : 0, marginBottom: tight ? 0 : -7 }}>
           <Pressable accessibilityRole="button" accessibilityLabel={t(saved ? 'Manage trip shortlists' : 'Save to shortlist')} onPress={() => onHeart(h)} hitSlop={4} style={({ pressed }) => [st.tap, { opacity: pressed ? 0.5 : 1 }]}>

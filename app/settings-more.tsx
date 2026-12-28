@@ -33,7 +33,7 @@ export default function SettingsMoreScreen() {
         : p === 'icon'
         ? { title: t('App icon'), intro: t('Pick the StayOdds icon you like best for your Home Screen.'), body: <AppIconPicker /> }
         : p === 'colours'
-        ? { title: t('Our colours'), intro: t('Every colour in StayOdds means one thing. Tap one to copy its code.'), body: <ColourPalette isDark={isDark} /> }
+        ? { title: t('Our logos and colours'), intro: t('What each logo and colour means. Tap a colour to copy its code.'), body: <ColourPalette isDark={isDark} /> }
         : { title: IOS ? t('Lock Screen') : t('Trip countdown'), intro: t('Countdowns to your flights and check-ins, and your hotel loyalty status.'), body: <LiveActivitySwitch /> };
   return (
     <>

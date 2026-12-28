@@ -5,7 +5,7 @@ import { FlatList, StyleSheet, View } from 'react-native';
 import { BrandPlate } from '../components/BrandPlate';
 import { FullTop, Group, LineRow } from '../components/FullPage';
 import { PressableBounce } from '../components/Motion';
-import { FullFrame, Heading, useDeepOrange, useRoom, useTeal } from '../components/SmallPageParts';
+import { FullFrame, useDeepOrange, useRoom, useTeal } from '../components/SmallPageParts';
 import { lightImpact } from '../lib/haptics';
 import { useAdaptiveLayout } from '../lib/layout';
 import { Text } from '../lib/TText';
@@ -34,6 +34,23 @@ import { t } from '../lib/i18n';
 import { useStayOdds } from '../lib/store';
 import type { Hotel } from '../lib/types';
 import { routes } from '../lib/nav';
+import { LogoGuide } from '../components/LogoGuide';
+import { ScoreLogo } from '../components/ScoreLogo';
+import { logoTier } from '../lib/scoreLogo';
+import { computeStayOdds } from '../lib/scoring';
+import { AwardBanner } from '../components/AwardMark';
+import { awardLook } from '../components/AwardFace';
+import type { OfficialAward } from '../lib/types';
+
+/** each list's award, for its logo and colours */
+const LIST_AWARD: Record<AwardListId, OfficialAward> = {
+  w50: { awardBody: "The World's 50 Best Hotels", label: 'No. 1' },
+  tl100: { awardBody: "Travel + Leisure World's Best Awards", label: 'No. 1' },
+  laliste: { awardBody: 'LaListe', label: 'LaListe' },
+  michelin3: { awardBody: 'MICHELIN Guide', label: '3 MICHELIN Keys' },
+  michelin2: { awardBody: 'MICHELIN Guide', label: '2 MICHELIN Keys' },
+  michelin1: { awardBody: 'MICHELIN Guide', label: '1 MICHELIN Key' },
+} as unknown as Record<AwardListId, OfficialAward>;
 
 function AwardListsScreen() {
   const router = useRouter();
@@ -51,17 +68,25 @@ function AwardListsScreen() {
   const ink2 = { color: colors.inkSecondary };
   const params = useLocalSearchParams<{ list?: string }>();
   const { hotels } = useStayOdds();
-  const initial = (AWARD_LISTS.find((l) => l.id === params.list)?.id || 'w50') as AwardListId;
-  const [active, setActive] = useState<AwardListId>(initial);
+  // our own award comes first (Oliver, 28 Dec 2026: "Always give preference to mine")
+  const [active, setActive] = useState<AwardListId | 'gold'>(AWARD_LISTS.find((l) => l.id === params.list)?.id ?? 'gold');
   // a second link while the page is already open
   const [seen, setSeen] = useState(params.list);
   if (params.list !== seen) {
     setSeen(params.list);
     const l = AWARD_LISTS.find((x) => x.id === params.list);
-    if (l) setActive(l.id);
+    if (l || params.list === 'gold') setActive(l?.id ?? 'gold');
   }
-  const def = AWARD_LISTS.find((l) => l.id === active)!;
-  const rows = useMemo(() => awardList(hotels, active), [hotels, active]);
+  const def = AWARD_LISTS.find((l) => l.id === active);
+  const rows = useMemo(() => {
+    if (active !== 'gold') return awardList(hotels, active);
+    // where we stayed first, then the highest score, then the most reviews
+    return hotels
+      .map((h) => ({ h, v: computeStayOdds(h).greatStayOdds ?? 0 }))
+      .filter((x) => logoTier(x.v, x.h) !== 'plain')
+      .sort((a, b) => Number(!!b.h.visitedByUs) - Number(!!a.h.visitedByUs) || b.v - a.v || (b.h.verifiedGuest?.licensed?.reviewCount ?? 0) - (a.h.verifiedGuest?.licensed?.reviewCount ?? 0))
+      .map((x) => x.h);
+  }, [hotels, active]);
   const explainer =
     active === 'w50'
       ? W50_EXPLAINER
@@ -71,13 +96,21 @@ function AwardListsScreen() {
           ? LALISTE_EXPLAINER
           : MICHELIN_EXPLAINER;
 
+  const look = awardLook(LIST_AWARD[active === 'gold' ? 'w50' : active]);
   const renderItem = ({ item, index }: { item: Hotel; index: number }) => {
-    const g = guestScore(item);
+    const odds = computeStayOdds(item).greatStayOdds;
+    const g = active === 'gold' ? odds : guestScore(item);
     const ll = active === 'laliste' ? laListeScore(item) : null;
     const rankNum = active === 'w50' ? w50Rank(item) : active === 'tl100' ? tlRank(item) : index + 1;
     return (
       <PressableBounce scaleTo={0.98} wrapStyle={{ width: cellW }} accessibilityRole="button" style={[styles.row, card]} onPress={() => { lightImpact(); router.push({ pathname: '/hotel/[id]', params: { id: item.id } }); }}>
-        <Text style={[styles.rank, { color: orange }]} maxFontSizeMultiplier={1.2} numberOfLines={1} adjustsFontSizeToFit>{rankNum}</Text>
+        {active === 'gold' ? (
+          <Text style={[styles.rank, { color: orange }]} maxFontSizeMultiplier={1.2} numberOfLines={1} adjustsFontSizeToFit>{rankNum}</Text>
+        ) : (
+          <View style={{ minWidth: 38, minHeight: 38, paddingHorizontal: 6, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: look.bg === '#FFFFFF' ? '#C8102E' : look.bg, backgroundImage: look.bg2, experimental_backgroundImage: look.bg2 } as object}>
+            <Text style={{ color: look.bg === '#FFFFFF' ? '#FFFFFF' : look.ink, fontSize: 17, fontWeight: '800' }} maxFontSizeMultiplier={1.1} numberOfLines={1}>{rankNum}</Text>
+          </View>
+        )}
         <Image source={resolveHotelPhotoSource(item.id, item.thumbnail)} placeholder={regionalPhotoForHotel(item.id) ?? regionalPhotoForPlace(item.country)} placeholderContentFit="cover" style={styles.thumb} contentFit="cover" cachePolicy="memory-disk" />
         <View style={styles.rowBody}>
           <Text style={[styles.name, ink]}>{item.name}</Text>
@@ -85,8 +118,9 @@ function AwardListsScreen() {
           <BrandPlate brand={item.brand} hotelId={item.id} height={15} maxWidth={84} style={{ marginTop: 4 }} />
         </View>
         <View style={styles.scoreBox}>
+          <ScoreLogo tier={logoTier(odds, item)} size={30} specialOnly />
           <Text style={[styles.score, { color: orange }]} maxFontSizeMultiplier={1.3}>{active === 'laliste' && ll != null ? ll : g != null ? `${Math.round(g)}%` : '—'}</Text>
-          <Text style={[styles.scoreLbl, ink2]} maxFontSizeMultiplier={1.3}>{active === 'laliste' && ll != null ? 'LA LISTE' : g != null ? t('guests') : t('No score yet')}</Text>
+          <Text style={[styles.scoreLbl, ink2]} maxFontSizeMultiplier={1.3}>{active === 'laliste' && ll != null ? 'LA LISTE' : active === 'gold' ? 'StayOdds' : g != null ? t('guests') : t('No score yet')}</Text>
         </View>
       </PressableBounce>
     );
@@ -97,20 +131,28 @@ function AwardListsScreen() {
       <FullTop
         page="brands"
         title="Awards"
-        tabs={AWARD_LISTS.map((l) => ({ k: l.id, n: l.id === 'w50' ? "World's 50 Best" : l.short }))}
+        tabs={[{ k: 'gold' as const, n: t('StayOdds Gold') }, ...AWARD_LISTS.map((l) => ({ k: l.id, n: l.id === 'w50' ? "World's 50 Best" : l.short }))]}
         value={active}
         onChange={setActive}
         edge={horizontalPadding}
         style={{ paddingBottom: 0 }}
       />
-      <Heading title={def.title} sub={def.note(rows.length)} />
-      <Group>
+      {def ? <AwardBanner key={active} award={LIST_AWARD[def.id]} title={def.title} sub={def.note(rows.length)} /> : (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18, borderRadius: 24, padding: 20, backgroundColor: '#1B2A5E' }}>
+          <ScoreLogo tier="gold" size={84} />
+          <View style={{ flex: 1, gap: 4 }}>
+            <Text style={{ color: '#F2D492', fontSize: 27, lineHeight: 32, fontWeight: '800', letterSpacing: -0.6 }} maxFontSizeMultiplier={1.3}>{t('StayOdds Gold')}</Text>
+            <Text style={{ color: '#FFFFFF', fontSize: 16, lineHeight: 21, fontWeight: '500' }} maxFontSizeMultiplier={1.3}>{t('{0} hotels, with the ones we stayed at first', { 0: rows.length })}</Text>
+          </View>
+        </View>
+      )}
+      {active !== 'gold' ? <Group>
         <LineRow icon="globe-outline" title={t('Explore these hotels on 3D Globe')} onPress={() => router.push(routes.map(active) as never)} />
-      </Group>
+      </Group> : null}
     </View>
   );
 
-  const footer = (
+  const footer = active === 'gold' ? <View style={{ marginTop: 10 }}><LogoGuide isDark={isDark} /></View> : (
     <View style={[styles.about, card]}>
       <Text style={[styles.aboutTitle, ink]}>{explainer.title}</Text>
       <Text style={[styles.aboutBody, ink2]}>{explainer.body}</Text>

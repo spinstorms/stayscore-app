@@ -80,6 +80,10 @@ import { dkTone } from '../lib/appearance';
 import { noteGoodMoment } from '../lib/nearby';
 import { AIInsightCard } from './AIInsightCard';
 import { WhyThisScore } from './WhyThisScore';
+import { ScoreLogo } from './ScoreLogo';
+import { logoTier, TIER_NAME } from '../lib/scoreLogo';
+import { AwardMark } from './AwardMark';
+import { onePerAward, withoutAwardRepeats } from '../lib/awardTiles';
 
 const formatTaDate = (d: string) => {
   const x = new Date(d);
@@ -427,6 +431,7 @@ export function HotelDetailContent({
       ) : null}
       {o.officialAwards[0]?.label ? (
         <AwardLink award={o.officialAwards[0]} style={[styles.scStatPill, { backgroundColor: sc.pill }]}>
+          <View style={{ alignSelf: 'flex-start', marginBottom: 4 }}><AwardMark award={o.officialAwards[0]} height={24} /></View>
           <Text style={[styles.scStatBig, { color: sc.deep }]} numberOfLines={1}>
             {awardShortLabel(o.officialAwards[0])}
           </Text>
@@ -913,7 +918,7 @@ export function HotelDetailContent({
       })()
   );
   // the wall of scores: ours first, then films, critics, guests and awards (components/WatchRead.tsx)
-  const { films, pages } = splitReviews(o.editorialRatings, o.youtubeReviews, videoUrl ? { url: videoUrl, score: o.firstHand && o.personalScoreLabel ? o.personalScoreLabel.replace(/ /g, '') : undefined } : null);
+  const { films, pages } = splitReviews(withoutAwardRepeats(o.editorialRatings, o.officialAwards), o.youtubeReviews, videoUrl ? { url: videoUrl, score: o.firstHand && o.personalScoreLabel ? o.personalScoreLabel.replace(/ /g, '') : undefined } : null);
   const wallSites: WallSite[] = [
     ...(((hotel.verifiedGuest?.licensed as any)?.sources || []) as WallSite[]).map((x) => ({ name: /google|tripadvisor/i.test(x.name) ? x.name : t('Booking guests'), rating: x.rating })),
     ...(ta && !(((hotel.verifiedGuest?.licensed as any)?.sources || []) as WallSite[]).some((x) => /tripadvisor/i.test(x.name)) ? [{ name: 'Tripadvisor', rating: ta.r }] : []),
@@ -921,7 +926,9 @@ export function HotelDetailContent({
   const guestTotal = Number(hotel.verifiedGuest?.licensed?.reviewCount || 0);
   const ourParts = o.firstHand && hotel.scores ? ([['Rooms', hotel.scores.rooms], ['Food', hotel.scores.food], ['Service', hotel.scores.service]] as const).filter(([, v]) => v != null).map(([k, v]) => `${t(k)} ${v}/5`).join(' · ') : undefined;
   // only on the pages by subject: the long page already opens with the score
+  const scoreTier = logoTier(o.greatStayOdds, hotel);
   const wallScore: WallScore | undefined = tabbed && o.greatStayOdds != null ? {
+    tier: scoreTier,
     value: o.greatStayOdds,
     parts: [
       ...(o.weights.firstHand > 0 && o.ours100 != null ? [{ name: t('Our stay'), value: Math.round(o.ours100), weight: o.weights.firstHand, color: '#E8501A' }] : []),
@@ -932,7 +939,7 @@ export function HotelDetailContent({
   } : undefined;
   const critics = wallScore || films.length + pages.length + o.officialAwards.length > 0 ? (
     <View style={{ marginTop: tabbed ? 0 : 22 }}>
-      <WatchRead score={wallScore} ownFilmAbove={!tabbed && !isShortTour} films={films} pages={pages} awards={o.officialAwards} oursSub={ourParts} sites={wallSites} guest100={o.guest100} guestCount={guestTotal ? `${fmtNum(guestTotal)} ${t('reviews')}` : undefined} guests={guestGroup} c={secC} />
+      <WatchRead score={wallScore} ownFilmAbove={!tabbed && !isShortTour} films={films} pages={pages} awards={onePerAward(o.officialAwards)} oursSub={ourParts} sites={wallSites} guest100={o.guest100} guestCount={guestTotal ? `${fmtNum(guestTotal)} ${t('reviews')}` : undefined} guests={guestGroup} c={secC} />
     </View>
   ) : null;
 
@@ -1235,8 +1242,8 @@ export function HotelDetailContent({
                   {o.greatStayOdds != null ? `${o.greatStayOdds}%` : '—'}
                 </Text>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                  <Image source={require('../assets/images/stayodds-logo-white.png')} style={{ width: 22, height: 22, borderRadius: 5 }} accessible={false} />
-                  <Text style={[styles.scScoreCaption, { color: sc.sub }]}>StayOdds score</Text>
+                  <ScoreLogo tier={scoreTier} size={scoreTier === 'plain' ? 22 : 30} />
+                  <Text style={[styles.scScoreCaption, { color: sc.sub }]} onPress={scoreTier === 'plain' ? undefined : () => router.push('/settings-more?p=colours')}>{scoreTier === 'plain' ? 'StayOdds score' : t(TIER_NAME[scoreTier])}</Text>
                 </View>
               </View>
               <View style={{ alignItems: 'flex-end', gap: 6, flexShrink: 1 }}>
@@ -1406,8 +1413,8 @@ export function HotelDetailContent({
                   {o.greatStayOdds != null ? `${o.greatStayOdds}%` : '—'}
                 </Text>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                  <Image source={require('../assets/images/stayodds-logo-white.png')} style={{ width: 22, height: 22, borderRadius: 5 }} accessible={false} />
-                  <Text style={[styles.scScoreCaption, { color: sc.sub }]}>StayOdds</Text>
+                  <ScoreLogo tier={scoreTier} size={scoreTier === 'plain' ? 22 : 30} />
+                  <Text style={[styles.scScoreCaption, { color: sc.sub, flexShrink: 1 }]} onPress={scoreTier === 'plain' ? undefined : () => router.push('/settings-more?p=colours')}>{scoreTier === 'plain' ? 'StayOdds' : t(TIER_NAME[scoreTier])}</Text>
                 </View>
               </View>
               )}

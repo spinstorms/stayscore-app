@@ -5,6 +5,8 @@ import { computeStayOdds } from '../lib/scoring';
 import { t } from '../lib/i18n';
 import { fmtNum } from '../lib/format';
 import type { Hotel } from '../lib/types';
+import { ScoreLogo } from './ScoreLogo';
+import { logoTier } from '../lib/scoreLogo';
 
 /**
  * The StayOdds Gap in plain words: how real guests compare with our filmed stay (when we stayed)
@@ -72,13 +74,16 @@ export function GapTag({ hotel, size = 13 }: { hotel: Hotel; size?: number }) {
  * Our score on a photo, with what guests think of it on a strip under it (Oliver, 27 Dec 2026: "the plus and minus with the
  * consensus. That's really important"). The same plate on the hotel page, in Explore and on Home.
  */
-export function ScorePlate({ value, size = 34, hotel }: { value: number; size?: number; hotel?: Hotel }) {
+export function ScorePlate({ value, size = 34, hotel, logoFor }: { value: number; size?: number; hotel?: Hotel; /** for our logo alone, without the line of guests against critics */ logoFor?: Hotel }) {
   const g = hotel ? gapInfo(hotel) : null;
   const c = g ? TONE[g.tone] : null;
   const small = Math.max(12, Math.round(size * 0.37));
   return (
     <View style={{ backgroundColor: 'rgba(255,255,255,0.97)', borderRadius: size * 0.42, overflow: 'hidden', alignItems: 'stretch' }} accessible accessibilityLabel={[`StayOdds ${value}%`, g?.text].filter(Boolean).join(', ')}>
-      <Text style={{ fontSize: size, lineHeight: size * 1.18, fontWeight: HEAVY, letterSpacing: -size * 0.035, color: '#E8501A', textAlign: 'center', paddingHorizontal: size * 0.36, paddingVertical: size * 0.1 }} maxFontSizeMultiplier={1.15}>{value}%</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: size * 0.2, paddingHorizontal: size * 0.36, paddingVertical: size * 0.1 }}>
+        <ScoreLogo tier={logoTier(value, hotel ?? logoFor)} size={Math.round(size * 0.82)} specialOnly />
+        <Text style={{ fontSize: size, lineHeight: size * 1.18, fontWeight: HEAVY, letterSpacing: -size * 0.035, color: '#E8501A', textAlign: 'center' }} maxFontSizeMultiplier={1.15}>{value}%</Text>
+      </View>
       {g && c ? (
         <View style={{ backgroundColor: g.tone === 'eq' ? '#F1EAE0' : c.bg, paddingHorizontal: 9, paddingTop: 3, paddingBottom: 5, alignItems: 'center' }}>
           <Text style={{ fontSize: small, lineHeight: small * 1.3, fontWeight: HEAVY, color: c.fg }} numberOfLines={1} maxFontSizeMultiplier={1.2}>{c.mark} {shortGap(g)}</Text>

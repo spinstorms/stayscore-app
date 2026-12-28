@@ -16,6 +16,8 @@ import { AwardFace, awardLook } from './AwardFace';
 import type { SectionColors } from './HotelSections';
 import { PressableBounce } from './Motion';
 import { youtubeId } from './video/youtube';
+import { ScoreLogo } from './ScoreLogo';
+import { TIER_NAME, type LogoTier } from '../lib/scoreLogo';
 
 /**
  * Critics, films, guests and awards as a wall of scores (Oliver, 28 Dec 2026: "I actually like option B with a score ... Always
@@ -130,17 +132,17 @@ function FilmPhoto({ f, h, big }: { f: Film; h: number; big?: boolean }) {
 }
 
 /** our own logo, on our own numbers (Oliver, 28 Dec 2026: "If we got logos for everyone else, then why wouldn't we have our own") */
-function OurMark({ size, color }: { size: number; /** the name beside it; none: the logo alone */ color?: string }) {
+function OurMark({ size, color, tier = 'plain' }: { tier?: LogoTier; size: number; /** the name beside it; none: the logo alone */ color?: string }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }} accessible={false}>
-      <Image source={require('../assets/images/stayodds-logo-white.png')} style={{ width: size, height: size, borderRadius: size * 0.23 }} accessible={false} />
+      <ScoreLogo tier={tier} size={tier === 'plain' ? size : size * 1.3} />
       {color ? <Text style={{ color, fontSize: size * 0.62, fontWeight: HEAVY, letterSpacing: -0.5 }} maxFontSizeMultiplier={1.1}>StayOdds<Text style={{ color: ORANGE }}>.</Text></Text> : null}
     </View>
   );
 }
 
 /** the StayOdds score and what it is made of */
-export interface WallScore { value: number; parts: { name: string; value: number; weight: number; color: string }[]; /** the figures behind it, opened by a tap */ why?: React.ReactNode }
+export interface WallScore { value: number; tier: LogoTier; parts: { name: string; value: number; weight: number; color: string }[]; /** the figures behind it, opened by a tap */ why?: React.ReactNode }
 
 /** the number one thing on the page (Oliver, 28 Dec 2026: "surely it should say 97% ... that should be the number 1 at the top") */
 function ScoreFace({ s, wide, open, c }: { s: WallScore; wide: boolean; open: boolean; c: SectionColors }) {
@@ -148,9 +150,10 @@ function ScoreFace({ s, wide, open, c }: { s: WallScore; wide: boolean; open: bo
   return (
     <View style={{ flexDirection: wide ? 'row' : 'column', alignItems: wide ? 'center' : 'stretch', gap: wide ? 34 : 14 }}>
       <View>
-        <OurMark size={wide ? 42 : 38} color={c.ink} />
+        <OurMark size={wide ? 42 : 38} color={c.ink} tier={s.tier} />
         <Text style={{ color: c.isDark ? '#FF7A3D' : ORANGE, fontSize: size, lineHeight: size * 1.06, fontWeight: HEAVY, letterSpacing: -4 }} numberOfLines={1} maxFontSizeMultiplier={1.1}>{`${s.value}%`}</Text>
         <Text style={{ color: c.ink, fontSize: 19, lineHeight: 24, fontWeight: STRONG }} maxFontSizeMultiplier={1.2}>{t('likely to love your stay')}</Text>
+        {s.tier !== 'plain' ? <Text style={{ color: c.sub, fontSize: 15, lineHeight: 20, fontWeight: STRONG, marginTop: 3 }} maxFontSizeMultiplier={1.2}>{t(TIER_NAME[s.tier])}</Text> : null}
       </View>
       <View style={{ flex: wide ? 1 : undefined, gap: 11 }}>
         {s.parts.map((p) => (
@@ -206,18 +209,16 @@ export function WatchRead({ score, ownFilmAbove, films, pages, awards, oursSub, 
         <View>{name(t('Our filmed stay'))}{oursSub ? small(oursSub) : null}</View>
       </>
     ) }] : []),
-    ...films.filter((f) => !f.ours && f.score).map((f): Tile => ({ key: f.id, span: 1, bg: shade('critics', c.isDark).bg, say: [f.name, f.score, t('Watch')].join(', '), go: openUrl(f.url), body: (
-      <>
-        <Big score={f.score as string} size={num} color="#FFFFFF" />
-        <View>{name(f.name)}{small(t('Watch'))}</View>
-      </>
-    ) })),
-    ...pages.filter((p) => p.score).map((p, i): Tile => ({ key: `p${i}`, span: (p.line?.length ?? 0) > 60 ? 2 : 1, bg: shade('critics', c.isDark).bg, say: [p.name, p.score, p.line].filter(Boolean).join(', '), go: openUrl(p.url), body: (
-      <>
-        <Big score={p.score as string} size={num} color="#FFFFFF" />
-        <View>{name(p.name)}{small(p.line ?? t('Read'), undefined, 3)}</View>
-      </>
-    ) })),
+    ...awards.map((a, i): Tile => {
+      const list = awardListIdOf(a);
+      const look = awardLook(a);
+      const label = `${a.label}${a.year && !String(a.label).includes(String(a.year)) ? ` (${a.year})` : ''}`;
+      return { key: `a${i}`, span: i === 0 || label.length > 26 ? 2 : 1, bg: look.bg, bg2: look.bg2, say: [label, a.awardBody].filter(Boolean).join(', '), go: list ? () => router.push(awardListHref(list) as never) : openUrl(a.sourceUrl), body: (
+        <>
+          <AwardFace a={a} lead={i === 0 || label.length > 26} wide={wide} />
+        </>
+      ) };
+    }),
     ...(sites.length ? [{ key: 'guests', span: 2 as const, bg: shade('guests', c.isDark).bg, say: sites.map((s) => `${s.name} ${s.rating}`).join(', '), go: guests && !only ? () => setOpen(!open) : undefined, body: (
       <>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 22, rowGap: 6 }}>
@@ -234,16 +235,18 @@ export function WatchRead({ score, ownFilmAbove, films, pages, awards, oursSub, 
         </View>
       </>
     ) }] : []),
-    ...awards.map((a, i): Tile => {
-      const list = awardListIdOf(a);
-      const look = awardLook(a);
-      const label = `${a.label}${a.year && !String(a.label).includes(String(a.year)) ? ` (${a.year})` : ''}`;
-      return { key: `a${i}`, span: i === 0 || label.length > 26 ? 2 : 1, bg: look.bg, bg2: look.bg2, say: [label, a.awardBody].filter(Boolean).join(', '), go: list ? () => router.push(awardListHref(list) as never) : openUrl(a.sourceUrl), body: (
-        <>
-          <AwardFace a={a} lead={i === 0 || label.length > 26} wide={wide} />
-        </>
-      ) };
-    }),
+    ...films.filter((f) => !f.ours && f.score).map((f): Tile => ({ key: f.id, span: 1, bg: shade('critics', c.isDark).bg, say: [f.name, f.score, t('Watch')].join(', '), go: openUrl(f.url), body: (
+      <>
+        <Big score={f.score as string} size={num} color="#FFFFFF" />
+        <View>{name(f.name)}{small(t('Watch'))}</View>
+      </>
+    ) })),
+    ...pages.filter((p) => p.score).map((p, i): Tile => ({ key: `p${i}`, span: (p.line?.length ?? 0) > 60 ? 2 : 1, bg: shade('critics', c.isDark).bg, say: [p.name, p.score, p.line].filter(Boolean).join(', '), go: openUrl(p.url), body: (
+      <>
+        <Big score={p.score as string} size={num} color="#FFFFFF" />
+        <View>{name(p.name)}{small(p.line ?? t('Read'), undefined, 3)}</View>
+      </>
+    ) })),
     ...pages.filter((p) => !p.score).map((p, i): Tile => ({ key: `r${i}`, span: 2, bg: '#FFFFFF', say: [p.name, p.line].filter(Boolean).join(', '), go: openUrl(p.url), body: (
       <>
         <View style={{ gap: 5 }}>

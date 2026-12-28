@@ -11,6 +11,8 @@ import { BrandPlate } from './BrandPlate';
 import { GapTag } from './GapChip';
 import { PressableBounce } from './Motion';
 import { Image } from './SafeImage';
+import { ScoreLogo } from './ScoreLogo';
+import { logoTier } from '../lib/scoreLogo';
 
 /** One hotel on a card a line high: photo, logo, name, our score and whether guests agree. Opens the hotel. */
 export function HotelLine({ hotel, sub, width }: { hotel: Hotel; sub?: string; width: number }) {
@@ -35,7 +37,10 @@ export function HotelLine({ hotel, sub, width }: { hotel: Hotel; sub?: string; w
       </View>
       {pct != null ? (
         <View style={{ alignItems: 'flex-end', gap: 3 }}>
-          <Text style={{ fontSize: 23, lineHeight: 27, fontWeight: '900', letterSpacing: -0.7, color: isDark ? '#FF8B5E' : '#E8501A' }} maxFontSizeMultiplier={1.2}>{pct}%</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <ScoreLogo tier={logoTier(pct, hotel)} size={22} specialOnly />
+            <Text style={{ fontSize: 23, lineHeight: 27, fontWeight: '900', letterSpacing: -0.7, color: isDark ? '#FF8B5E' : '#E8501A' }} maxFontSizeMultiplier={1.2}>{pct}%</Text>
+          </View>
           <GapTag hotel={hotel} size={12.5} />
         </View>
       ) : null}
