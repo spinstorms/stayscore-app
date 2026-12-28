@@ -22,7 +22,7 @@ import { legFlights, type TransportLeg } from './tripExport';
  * Places whose widget photo changed in 1.7.12 (Singapore was fireworks at night; Oliver, 28 Dec 2026: "light, daytime,
  * beautiful widgets"). The widgets carry their photos inside the store app, so an older version downloads the new one.
  */
-const NEW_PLACE_PHOTOS = new Set(['singapore', 'hong_kong', 'austria', 'sri_lanka', 'uruguay', 'botswana', 'brazil', 'caribbean', 'malaysia']);
+const NEW_PLACE_PHOTOS = new Set(['singapore', 'hong_kong', 'austria']);
 async function newPlacePhoto(key?: string): Promise<string | undefined> {
   if (!key || !NEW_PLACE_PHOTOS.has(key) || atLeastVersion(1, 7, 12)) return undefined;
   const url = regionalPhotoUrl(key.replace(/_/g, '-'));

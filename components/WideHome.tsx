@@ -19,7 +19,8 @@ import { SHOWCASE_ID } from '../lib/demoTrip';
 import { computeStayOdds } from '../lib/scoring';
 import type { TripCollection } from '../lib/store';
 import { useThemeColors } from '../lib/theme';
-import { allTripLegs, type TransportLeg } from '../lib/tripExport';
+import { allTripLegs, legFlights, orderedStopIds, type TransportLeg } from '../lib/tripExport';
+import { widgetName } from '../lib/widgetName';
 import type { Hotel, VideoItem } from '../lib/types';
 import { awayFromHome, legTimes, useHomeNow, useHomeTimeZone } from '../lib/homeTime';
 import { applyLiveTimes, useLiveFlight } from '../lib/flightStatus';
@@ -35,7 +36,8 @@ import { planePhotos } from '../lib/planePhotos';
 import { AirlineBadge } from './AirlineBadge';
 import { dkTone } from '../lib/appearance';
 
-export type NextFlight = { leg: TransportLeg; tripId: string; at: number; demo: boolean };
+/** toHotel: the hotel this flight takes you to; none for a flight home */
+export type NextFlight = { leg: TransportLeg; tripId: string; at: number; demo: boolean; toHotel?: string };
 
 /** Each trip's next flight still to come (from the trip planner's saved legs), and the soonest overall. */
 export function useTripFlights(trips: TripCollection[]): { best: NextFlight | null; byTrip: Record<string, NextFlight> } {
@@ -56,6 +58,12 @@ export function useTripFlights(trips: TripCollection[]): { best: NextFlight | nu
           const m = meta?.[tr.id];
           if (!m) continue;
           const legs: TransportLeg[] = allTripLegs(m);
+          const same = (a: TransportLeg, b: TransportLeg) => a.carrier === b.carrier && a.date === b.date && a.fromCode === b.fromCode && a.toCode === b.toCode;
+          const toHotel = (leg: TransportLeg): string | undefined => {
+            if (legFlights(m.arrivalLeg).some((x) => same(x, leg))) return orderedStopIds(tr.hotelIds, m.order)[0]?.split('~r')[0];
+            const pair = Object.entries((m.legsByPair ?? {}) as Record<string, TransportLeg>).find(([, l]) => legFlights(l).some((x) => same(x, leg)));
+            return pair?.[0].split('__')[1]?.split('~r')[0];
+          };
           const times = legs
             .filter((leg) => leg.mode === 'flight' && !!leg.date)
             .map((leg) => {
@@ -71,7 +79,7 @@ export function useTripFlights(trips: TripCollection[]): { best: NextFlight | nu
             // away: at Warsaw the card still said "Welcome to Warsaw" for LO 492 with LO 1285 to board (Oliver 19 Dec)
             if (lands <= now && times.some((o) => o.leg !== leg && o.at > at && o.at - now < 12 * 3600000 && o.lands > now)) continue;
             const demo = isDemoLeg(leg);
-            const f = { leg, tripId: tr.id, at, demo };
+            const f = { leg, tripId: tr.id, at, demo, toHotel: toHotel(leg) };
             if (!byTrip[tr.id] || at < byTrip[tr.id].at) byTrip[tr.id] = f;
             // a real flight always beats the example trip's
             if (!best || (best.demo && !demo) || (best.demo === demo && at < best.at)) best = f;
@@ -148,16 +156,24 @@ export function ShareFlightChip({ leg, stayHotel, demo = false }: { leg: Transpo
   );
 }
 
+/** under a flight: the hotel it takes you to, its logo and its own score; a flight home has only the trip's name */
+function FlightHotelLine({ dest, trip }: { dest?: Hotel; trip: string }) {
+  const odds = dest ? computeStayOdds(dest).greatStayOdds : null;
+  if (!dest) return <Text numberOfLines={2} style={{ flex: 1, color: '#FFFFFF', fontSize: 14, fontWeight: '800' }}>{trip}</Text>;
+  return (
+    <View style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <BrandPlate brand={dest.brand} hotelId={dest.id} height={14} maxWidth={52} style={{ alignSelf: 'center' }} />
+      <Text numberOfLines={2} style={{ flexShrink: 1, color: '#FFFFFF', fontSize: 14, fontWeight: '800' }}>{widgetName(dest.name)}</Text>
+      {odds != null ? <ScorePlate value={odds} size={14} logoFor={dest} /> : null}
+    </View>
+  );
+}
+
 export function NextFlightCard({ hotels, trips, onOpen, fill = false }: { hotels: Hotel[]; trips: TripCollection[]; onOpen: () => void; fill?: boolean }) {
   const next = useNextFlight(trips);
   const byId = useMemo(() => new Map(hotels.map((h) => [h.id, h] as const)), [hotels]);
   const trip = next ? trips.find((tr) => tr.id === next.tripId) : undefined;
-  const scores = (trip?.hotelIds ?? [])
-    .map((id) => byId.get(id))
-    .filter((h): h is Hotel => Boolean(h))
-    .map((h) => computeStayOdds(h).greatStayOdds)
-    .filter((x): x is number => typeof x === 'number');
-  const tripScore = scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : null;
+  const dest = next?.toHotel ? byId.get(next.toHotel) : undefined;
   // the hotel you're flying to (the trip's first stop) as the card's picture; with no flight yet, the first stop of
   // the trip Home features, else the best-scored hotel with a photo, so the card is never a plain black box
   // (Oliver 9 Dec: "that doesn't look good, we need to have something in that box")
@@ -173,7 +189,7 @@ export function NextFlightCard({ hotels, trips, onOpen, fill = false }: { hotels
     }
     return best;
   }, [home.stops, hotels]);
-  const cover = (trip ? trip.hotelIds.map((id) => byId.get(id)).find((h): h is Hotel => Boolean(h)) : undefined) ?? (next ? undefined : fallback);
+  const cover = dest ?? (trip ? trip.hotelIds.map((id) => byId.get(id)).find((h): h is Hotel => Boolean(h)) : undefined) ?? (next ? undefined : fallback);
   const days = next ? Math.floor((new Date(next.leg.date + 'T00:00:00').getTime() - new Date(new Date().toDateString()).getTime()) / 86400000) : null;
   const when = days == null ? '' : upper(inTime(days));
   return (
@@ -207,11 +223,8 @@ export function NextFlightCard({ hotels, trips, onOpen, fill = false }: { hotels
           </Text>
           {trip ? (
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', borderTopWidth: 1, borderTopColor: '#3A332D', marginTop: 12, paddingTop: 10 }}>
-              <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '800', flex: 1 }} numberOfLines={1}>
-                {trip.name}
-              </Text>
-              {tripScore != null ? <Text style={{ color: '#FF8B5E', fontSize: 20, fontWeight: '900', marginRight: 10 }}>{tripScore}%</Text> : null}
-              <ShareFlightChip leg={next.leg} stayHotel={cover ?? null} demo={next.demo} />
+              <FlightHotelLine dest={dest} trip={trip.name} />
+              <ShareFlightChip leg={next.leg} stayHotel={dest ?? null} demo={next.demo} />
             </View>
           ) : null}
         </>
@@ -447,8 +460,9 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
   const homeZone = useHomeTimeZone();
   const byId = useMemo(() => new Map(hotels.map((h) => [h.id, h] as const)), [hotels]);
   const stops = trip.hotelIds.map((id) => byId.get(id)).filter((h): h is Hotel => Boolean(h));
-  const sc = stops.map((h) => computeStayOdds(h).greatStayOdds).filter((x): x is number => typeof x === 'number');
-  const tripScore = sc.length ? Math.round(sc.reduce((a, b) => a + b, 0) / sc.length) : null;
+  // the hotel this flight takes you to, with its own score: the trip's name beside an average read as the flight's score
+  // (Oliver, 28 Dec 2026: "I'm guessing the 92% is the hotel, but it has it as the flight")
+  const dest = next.toHotel ? byId.get(next.toHotel) : undefined;
   const leg = next.leg;
   // calendar days to the flight's own day, counted like every other screen (lib/countdown)
   const days = calendarDaysUntil(leg.date);
@@ -459,7 +473,7 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
   // the clock at home, live, whenever any part of the flight is on another clock (Oliver 20 Dec: home time at all times)
   const homeNow = useHomeNow(homeZone, awayFromHome(leg.fromCode, leg.toCode, homeZone));
   const city = (lt.arrivePlace || leg.toCode || '').toUpperCase();
-  const photo = stops[0];
+  const photo = dest ?? stops[0];
   const ring = compact ? 50 : 56;
   // Oliver 11 Dec (flying BA800): on the day the card should follow the flight like the Live Activity, with terminal,
   // gate, seat and live status, not sit on the times. From 24 h before take-off until 3 h after landing.
@@ -548,7 +562,7 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
         onOpen();
       }}
       accessibilityRole="button"
-      accessibilityLabel={`${trip.name}. ${[leg.carrier, leg.fromCode && leg.toCode ? `${leg.fromCode} to ${leg.toCode}` : null].filter(Boolean).join(', ')}. ${t('Trip score')} ${tripScore ?? ''} percent`}
+      accessibilityLabel={`${trip.name}. ${[leg.carrier, leg.fromCode && leg.toCode ? `${leg.fromCode} to ${leg.toCode}` : null].filter(Boolean).join(', ')}. ${dest ? `${dest.name}${computeStayOdds(dest).greatStayOdds != null ? `, ${computeStayOdds(dest).greatStayOdds}% StayOdds` : ''}` : ''}`}
       android_ripple={{ color: 'rgba(255,255,255,0.12)' }}
       style={{ backgroundColor: '#000000', borderRadius: Platform.OS === 'android' ? 28 : 32, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 14, gap: 12, overflow: 'hidden', flex: fill ? 1 : undefined }}
     >
@@ -636,13 +650,10 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
           ))}
         </View>
       ) : null}
-      {/* row 3: the trip and its score, like the hotel line under the island, and Share (Oliver 11 Dec) */}
+      {/* row 3: the hotel it takes you to and its score, like the hotel line under the island, and Share (Oliver 11 Dec) */}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <Text numberOfLines={2} style={{ flex: 1 }}>
-          <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '800' }}>{trip.name}  </Text>
-          {tripScore != null ? <Text style={{ color: '#FF8B5E', fontSize: 14, fontWeight: '900' }}>{tripScore}%</Text> : null}
-        </Text>
-        <ShareFlightChip leg={leg} stayHotel={photo ?? null} demo={demo} />
+        <FlightHotelLine dest={dest} trip={trip.name} />
+        <ShareFlightChip leg={leg} stayHotel={dest ?? null} demo={demo} />
       </View>
     </PressableBounce>
   );
