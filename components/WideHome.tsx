@@ -328,7 +328,7 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 
 /**
  * The check-in card, laid out like the check-in Live Activity: the hotel's photo, its logo and CHECK-IN with the score
- * pill on top, then "Checking in at", the name, the date and the countdown, a dot for each night. Shown with the flight
+ * pill on top, then the name, the date and the countdown, a dot for each night. Shown with the flight
  * card on iPhone, iPad, the open Duo and Android. fill: grows to fill its column.
  */
 export function CheckInCard({ hotels, trips, tripId, onOpen, fill = false, marginBottom = 16 }: { hotels: Hotel[]; trips: TripCollection[]; tripId?: string; onOpen: () => void; fill?: boolean; marginBottom?: number }) {
@@ -361,7 +361,6 @@ export function CheckInCard({ hotels, trips, tripId, onOpen, fill = false, margi
       ) : null}
     </View>
     <View>
-      <Text style={{ color: '#E6DED4', fontSize: 12, fontWeight: '800' }}>{t('Checking in at')}</Text>
       <Text style={{ color: '#FFFFFF', fontSize: 22, fontWeight: '900' }} numberOfLines={2}>
         {hotel.name}
       </Text>

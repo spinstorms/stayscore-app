@@ -210,7 +210,7 @@ function LengthsSheet({ legs, onClose, onOpen, bg }: { legs: Parameters<typeof f
           <View accessibilityRole="tablist" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 14 }}>
             {[false, true].map((v) => (
               <Pressable key={String(v)} onPress={() => { lightImpact(); setShortest(v); setPicked(null); }} accessibilityRole="tab" accessibilityState={{ selected: shortest === v }} style={[s.chip, shortest === v && s.chipOn]}>
-                <Text style={[s.chipText, shortest === v && { color: p.INK }]}>{v ? t('Shortest first') : t('Longest first')}</Text>
+                <Text style={[s.chipText, shortest === v && { color: '#FFFFFF' }]}>{v ? t('Shortest first') : t('Longest first')}</Text>
               </Pressable>
             ))}
           </View>

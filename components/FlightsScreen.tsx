@@ -89,6 +89,7 @@ import { TripWeatherTeaser } from './weather/TripWeatherScreen';
 import { PressableBounce, Rise } from './Motion';
 import { HotelPassport } from './flights/HotelPassport';
 import { PassportBook } from './flights/PassportBook';
+import { SmoothShade } from './SmoothShade';
 import { LongestFlights } from './flights/LongestFlights';
 import { FlightWalletButton, PassportWalletButton } from './WalletPassButton';
 import { addFlightToWallet, flightCanBePass, type WalletPassport } from '../lib/walletPass';
@@ -1388,6 +1389,19 @@ function AddFlightBar({ onPress }: { onPress: () => void }) {
   );
 }
 
+/** Nothing here yet: a picture with the one thing to do, never an empty box (28 Dec 2026) */
+function PictureStart({ photo, title, sub, onPress }: { photo: number; title: string; sub: string; onPress: () => void }) {
+  return (
+    <PressableBounce scaleTo={0.98} onPress={onPress} accessibilityRole="button" accessibilityLabel={`${title}. ${sub}`} style={{ height: 230, borderRadius: 26, overflow: 'hidden', justifyContent: 'flex-end', padding: 18, backgroundColor: '#10284A' }}>
+      {/* lifted a little, so the words sit under the plane and not on it */}
+      <ExpoImage source={photo} style={[StyleSheet.absoluteFill, { transform: [{ translateY: -26 }] }]} contentFit="cover" />
+      <SmoothShade stops={[[0, 0], [0.35, 0], [0.86, 0.94], [1, 0.94]]} />
+      <Text style={{ color: '#FFFFFF', fontSize: 25, lineHeight: 30, fontWeight: '900', letterSpacing: -0.4 }}>{title}</Text>
+      <Text style={{ color: '#FFFFFF', fontSize: 15.5, lineHeight: 21, marginTop: 3 }}>{sub}</Text>
+    </PressableBounce>
+  );
+}
+
 /** the Family tab's add button, the same as Add a flight */
 function AddFamilyBar({ onPress }: { onPress: () => void }) {
   const { s, p } = useFS();
@@ -1478,7 +1492,7 @@ function AddFamilySheet({ visible, shared, onClose, onAdded }: { visible: boolea
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={t('Close')} />
         <View style={[s.famSheet, { backgroundColor: p.CARD, borderColor: p.LINE, maxHeight: winH - Math.max(insets.top + 12, Math.round(winH * 0.06)) - (keys ? keys + 8 : insets.bottom + 20) }]}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <View style={[s.addPlus, { backgroundColor: '#0F766E' }]}>
+            <View style={[s.addPlus, { backgroundColor: '#0B6E73' }]}>
               <Ionicons name="people" size={18} color="#FFFFFF" />
             </View>
             <Text style={[s.emptyTitle, { flex: 1 }]}>Follow someone's flight</Text>
@@ -2382,7 +2396,7 @@ export function AddMyFlightSheet({
             {choose ? (
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
                 {own.map((t) => (
-                  <Pressable key={t.id} onPress={() => { lightImpact(); void addLeg(choose, t); }} accessibilityRole="button" style={({ pressed }) => [s.chip, s.chipOn, { opacity: pressed ? 0.7 : 1 }]}>
+                  <Pressable key={t.id} onPress={() => { lightImpact(); void addLeg(choose, t); }} accessibilityRole="button" style={({ pressed }) => [s.chip, { backgroundColor: p.CARD, borderWidth: 1, borderColor: p.LINE, opacity: pressed ? 0.7 : 1 }]}>
                     <Text style={[s.chipText, { color: p.INK }]} numberOfLines={1}>{t.name}</Text>
                   </Pressable>
                 ))}
@@ -2429,7 +2443,7 @@ function YearChips({ years, year, onPick }: { years: number[]; year: number | 'a
   const { s, p } = useFS();
   const chip = (name: string, on: boolean, press: () => void, list?: boolean) => (
     <Pressable onPress={press} accessibilityRole="button" accessibilityState={{ selected: on }} style={[s.chip, on && s.chipOn]}>
-      <Text style={[s.chipText, { textAlign: 'center' }, on && { color: p.INK }]} numberOfLines={1}>{name}{list ? <> <Ionicons name="chevron-down" size={13} color={on ? p.INK : p.SUB} /></> : null}</Text>
+      <Text style={[s.chipText, { textAlign: 'center' }, on && { color: '#FFFFFF' }]} numberOfLines={1}>{name}{list ? <> <Ionicons name="chevron-down" size={13} color={on ? '#FFFFFF' : p.SUB} /></> : null}</Text>
     </Pressable>
   );
   const all: readonly (number | 'all')[] = ['all', ...years];
@@ -2813,21 +2827,12 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
   ) : undefined;
   const pageHead = <FullTop page="flights" title="My Flights" right={addRound} tabs={FLIGHT_TABS} value={tab} onChange={chooseTab} edge={pad} noPlane noWatch header={!bare} fitTabs={wide && !WEB} lead={bare ? <PressableBounce scaleTo={0.9} hitSlop={10} onPress={() => { lightImpact(); if (router.canGoBack()) router.back(); else router.replace('/'); }} accessibilityRole="button" accessibilityLabel={t('Back')} style={{ width: 34, height: 44, justifyContent: 'center' }}><Ionicons name="arrow-back" size={26} color={colors.inkPrimary} /></PressableBounce> : undefined} bg={IOS ? 'transparent' : undefined /* the bar floats over a flight's own map */} />;
 
-  const empty =
-    tab === 'family' ? (
-      family && !list.length ? (
-        <View style={[s.empty, { marginTop: 14 }]}>
-          <Ionicons name="people-outline" size={36} color={p.CORAL} />
-          <Text style={[s.small, { textAlign: 'center', fontSize: 15, lineHeight: 21 }]}>Add a friend or family member's flight number and date. You'll see it here and on the Flight board widget with live status, gate and landing time.</Text>
-        </View>
-      ) : null
-    ) : flights && !list.length ? (
-      <View style={s.empty}>
-        <Ionicons name="airplane-outline" size={36} color={p.CORAL} />
-        <Text style={s.emptyTitle}>No flights yet</Text>
-        <Text style={[s.small, { textAlign: 'center' }]}>Add a flight to a trip, or import a booking email, and it shows here with live status, gate and the flight board.</Text>
-      </View>
-    ) : null;
+  // the card is the button too, so the row above it only shows on the map
+  const empty = list.length || tab === 'map' ? null : tab === 'family' ? (
+    family ? <PictureStart photo={require('../assets/plane-photos-native/EK-airbus-a350-900.webp') as number} title={t("Follow someone's flight")} sub={t('Type their flight number')} onPress={() => { lightImpact(); setAddingFamily(true); }} /> : null
+  ) : flights ? (
+    <PictureStart photo={require('../assets/plane-photos-native/BA-boeing-787-9.webp') as number} title={t('Add a flight')} sub={t('Flight number and date, or a booking email')} onPress={() => { lightImpact(); setAddingMine(true); }} />
+  ) : null;
 
   // swipe left to delete: your own flight comes off its trip too; a family flight stops being followed (the example
   // trip's flights stay, they come back with the example)
@@ -2856,7 +2861,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
   const [adding, setAdding] = useState(false);
   const historyBar = (
     <PressableBounce scaleTo={0.97} onPress={() => { lightImpact(); setMoving(false); setHistory(true); }} accessibilityRole="button" accessibilityLabel={t('Bring your flights from Flighty or another app')} style={({ pressed }) => [s.addBar, { marginTop: 16, borderBottomWidth: 0 }, pressed && { opacity: 0.8 }]}>
-      <View style={[s.addPlus, { backgroundColor: '#3B6CF0' }]}>
+      <View style={[s.addPlus, { backgroundColor: '#0B6E73' }]}>
         <Ionicons name="cloud-download-outline" size={18} color="#FFFFFF" />
       </View>
       <View style={{ flex: 1 }}>
@@ -2870,7 +2875,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
   // the Passport on another phone: iCloud does it between Apple devices, this does it between any two (Oliver 26 Dec)
   const moveBar = (
     <PressableBounce scaleTo={0.97} onPress={() => { lightImpact(); setMoving(true); setHistory(true); }} accessibilityRole="button" accessibilityLabel={t('Copy your Passport')} style={({ pressed }) => [s.addBar, { marginTop: 4, borderBottomWidth: 0 }, pressed && { opacity: 0.8 }]}>
-      <View style={[s.addPlus, { backgroundColor: '#0F766E' }]}>
+      <View style={[s.addPlus, { backgroundColor: '#0B6E73' }]}>
         <Ionicons name="phone-portrait-outline" size={18} color="#FFFFFF" />
       </View>
       <View style={{ flex: 1 }}>
@@ -2965,19 +2970,21 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
       <LogCard list={list} year={year} now={now} onCountry={setCountry} />
       {WEB ? null : <PassportWalletButton make={() => walletPassport(list, year, placeCountries(places, year))} />}
       <PassportCountries open={country} setOpen={setCountry} list={list} year={year} now={now} homeZone={home} onOpen={(k) => { setPick(k); setTab('flights'); if (!WEB) showCard(true); }} />
-      {!WEB && tab === 'passport' ? <PassportExpiry list={list} home={homeIso(list, home)} now={now} /> : null}
+      {!WEB && tab === 'passport' ? <View style={{ borderRadius: 22, paddingHorizontal: 14, paddingVertical: 4, backgroundColor: p.dark ? '#26211D' : '#FFFFFF' }}><PassportExpiry list={list} home={homeIso(list, home)} now={now} /></View> : null}
       <LongestFlights list={list} year={year} onOpen={(k) => { setPick(k); setTab('flights'); if (!WEB) { showCard(true); } }} />
     </View>
   ) : !WEB && tab === 'passport' ? (
     <View style={{ gap: 12, marginTop: 4 }}>
-      {passportGlobe}
-      {historyBar}
-      {moveBar}
-      <PhotoTripsRow home={null} />
+      {/* nobody's first Passport is an empty globe: a picture and the one thing to do (28 Dec 2026) */}
+      <PictureStart photo={require('../assets/images/home-flights.webp') as number} title={t('Bring your past flights')} sub={t('From Flighty, myFlightradar24 or OpenFlights')} onPress={() => { lightImpact(); setMoving(false); setHistory(true); }} />
       <PassportBook list={list} year="all" now={now} home={null} onOpen={() => undefined} />
       <HotelPassport year="all" openNow={openHotels} />
+      <View style={{ borderRadius: 22, paddingHorizontal: 14, paddingVertical: 4, backgroundColor: p.dark ? '#26211D' : '#FFFFFF' }}>
+        <PhotoTripsRow home={null} />
+        {moveBar}
+        <PassportExpiry list={list} home={null} now={now} />
+      </View>
       <PassportCountries open={country} setOpen={setCountry} list={list} year="all" now={now} homeZone={home} onOpen={() => undefined} />
-      <PassportExpiry list={list} home={null} now={now} />
     </View>
   ) : null;
 
@@ -3248,8 +3255,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
           <LineRow icon="globe-outline" title={mapYear ? String(mapYear) : t('All flights')} sub={((n) => (n === 1 ? t('1 flight') : t('{n} flights', { n })))(mapYear ? mine.filter((f) => new Date(f.dep).getFullYear() === mapYear).length : mine.length)} selected={everyRoute} chevron={false} end={everyRoute ? <Ionicons name="checkmark-circle" size={22} color="#E8501A" /> : undefined} onPress={() => { if (cardOpen) showCard(false); setAllRoutes(true); }} />
         </Group>
       ) : null}
-      {addBar}
-      {empty}
+      {tab === 'map' ? addBar : empty}
       {listsFor(tab !== 'map')}
     </View>
   );
@@ -3447,10 +3453,10 @@ function mk(p: Pal) {
   famSheet: { width: '100%', maxWidth: 460, borderRadius: 26, padding: 20, borderWidth: 1 },
   famLabel: { color: p.SUB, fontSize: 11.5, fontWeight: '900', letterSpacing: 0.8, marginTop: 14, marginBottom: 6 },
   famInput: { borderWidth: 1, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, fontSize: 16, fontWeight: '700' },
-  famGo: { marginTop: 18, backgroundColor: '#0F766E', borderRadius: 16, paddingVertical: 15, alignItems: 'center' },
+  famGo: { marginTop: 18, backgroundColor: '#E8501A', borderRadius: 16, paddingVertical: 15, alignItems: 'center' },
   famGoText: { color: '#FFFFFF', fontSize: 16, fontWeight: '900' },
   chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999 },
-  chipOn: { backgroundColor: p.CARD, borderWidth: 1, borderColor: p.LINE },
+  chipOn: { backgroundColor: '#E8501A', borderColor: '#E8501A' },
   chipText: { color: p.SUB, fontSize: 14.5, fontWeight: '800' },
   back: { width: 38, height: 38, borderRadius: 19, backgroundColor: p.TILE, alignItems: 'center', justifyContent: 'center' },
   title: { color: p.INK, fontSize: 25, fontWeight: '700', letterSpacing: -0.4 },

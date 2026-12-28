@@ -975,3 +975,4 @@ Hotel pages: the look at the entrance (Look Around, Street View) is now the firs
 2026-12-28T22:16:40Z a link to a hotel that isn't in the app shows the three closest ones instead of opening the wrong hotel
 2026-12-28T22:33:23Z My Widget shows a hotel's usual price, or today's when its price is tracked, and a tap opens Prices saying which (Oliver)
 2026-12-28T22:43:59Z buttons tidied: long hotel names no longer run under our logo, months in order, one orange for what is chosen, amber for above usual, whole brand cards, weather buttons fill their rows (Oliver)
+2026-12-28 Empty flight pages get a picture and one thing to do; airport terminals fit the row; one orange for the chosen year; Home says check-in once

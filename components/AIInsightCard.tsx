@@ -140,15 +140,15 @@ export function AIInsightCard({ hotel, c, part = 'both' }: { hotel: Hotel; c: Se
           </Text>
           <View style={s.chips}>
             {(['weeks', 'season'] as const).map((k) => (
-              <Pressable key={k} onPress={() => setRange(k)} style={[s.chip, { borderColor: c.border, backgroundColor: range === k ? c.ink : 'transparent' }]}>
-                <Text style={[s.chipTxt, { color: range === k ? (c.isDark ? '#111' : '#fff') : c.ink }]}>{k === 'weeks' ? t('Next 6 weeks') : t('Best value this season')}</Text>
+              <Pressable key={k} onPress={() => setRange(k)} style={[s.chip, { borderColor: c.border, backgroundColor: range === k ? ACCENT : 'transparent' }]}>
+                <Text style={[s.chipTxt, { color: range === k ? '#fff' : c.ink }]}>{k === 'weeks' ? t('Next 6 weeks') : t('Best value this season')}</Text>
               </Pressable>
             ))}
           </View>
           <View style={s.chips}>
             {[3, 4, 5, 7].map((n) => (
-              <Pressable key={n} onPress={() => setNights(n)} style={[s.chip, { borderColor: c.border, backgroundColor: nights === n ? c.ink : 'transparent' }]}>
-                <Text style={[s.chipTxt, { color: nights === n ? (c.isDark ? '#111' : '#fff') : c.ink }]}>{t('{0} nights', { 0: n })}</Text>
+              <Pressable key={n} onPress={() => setNights(n)} style={[s.chip, { borderColor: c.border, backgroundColor: nights === n ? ACCENT : 'transparent' }]}>
+                <Text style={[s.chipTxt, { color: nights === n ? '#fff' : c.ink }]}>{t('{0} nights', { 0: n })}</Text>
               </Pressable>
             ))}
             <Pressable onPress={runScout} style={[s.chip, { backgroundColor: ACCENT, borderColor: ACCENT }]} accessibilityRole="button">

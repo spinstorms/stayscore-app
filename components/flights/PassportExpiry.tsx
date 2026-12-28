@@ -46,7 +46,7 @@ export function PassportExpiry({ list, home, now }: { list: FlightItem[]; home: 
   return (
     <View style={[s.addBar, { flexDirection: 'column', alignItems: 'stretch', gap: 0 }, bad ? { borderColor: '#D97706', borderStyle: 'solid' } : null]}>
       <Pressable onPress={() => { lightImpact(); setText(date ? niceExpiry(date) : ''); setOpen(!open); }} accessibilityRole="button" accessibilityLabel={`${date ? t('Passport runs out {date}', { date: niceExpiry(date) }) : t('When does your passport run out?')} ${line}`} accessibilityState={{ expanded: open }} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, opacity: pressed ? 0.75 : 1 })}>
-        <View style={[s.addPlus, { backgroundColor: bad ? '#B45309' : '#7A2436' }]}>
+        <View style={[s.addPlus, { backgroundColor: bad ? '#B45309' : '#0B6E73' }]}>
           <Ionicons name={bad ? 'alert' : 'book-outline'} size={18} color="#FFFFFF" />
         </View>
         <View style={{ flex: 1 }}>

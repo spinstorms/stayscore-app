@@ -96,7 +96,7 @@ export function PhotoTripsRow({ home }: { home: string | null }) {
         accessibilityLabel={`${t('Past trips from your photos')}${kept.length ? `, ${nTrips(kept.length)}` : ''}`}
         style={({ pressed }) => [s.addBar, { opacity: pressed ? 0.75 : 1 }]}
       >
-        <View style={[s.addPlus, { backgroundColor: '#C2417C' }]}>
+        <View style={[s.addPlus, { backgroundColor: '#0B6E73' }]}>
           {busy ? <ActivityIndicator color="#FFFFFF" /> : <Ionicons name="images-outline" size={18} color="#FFFFFF" />}
         </View>
         <View style={{ flex: 1 }}>

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { ChipRow } from '../FitRow';
 import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSafeAreaInsets } from '../../lib/safeArea';
@@ -12,13 +13,13 @@ import { useFS } from '../FlightsScreen';
 import { Modal } from '../SheetModal';
 
 const KINDS: { k: AirportKind[]; label: string; icon: keyof typeof Ionicons.glyphMap; color: string }[] = [
-  { k: ['lounge'], label: 'Lounges', icon: 'wine-outline', color: '#7C3AED' },
-  { k: ['coffee'], label: 'Coffee', icon: 'cafe-outline', color: '#0F766E' },
-  { k: ['food'], label: 'Food', icon: 'restaurant-outline', color: '#EA580C' },
-  { k: ['bar'], label: 'Bars', icon: 'beer-outline', color: '#B45309' },
-  { k: ['shop'], label: 'Shops', icon: 'bag-handle-outline', color: '#DB2777' },
-  { k: ['pharmacy', 'shower', 'prayer', 'water', 'money', 'bags'], label: 'Useful', icon: 'information-circle-outline', color: '#2563EB' },
-  { k: ['hotel'], label: 'Hotels at the airport', icon: 'bed-outline', color: '#475569' },
+  { k: ['lounge'], label: 'Lounges', icon: 'wine-outline', color: '#0B6E73' },
+  { k: ['coffee'], label: 'Coffee', icon: 'cafe-outline', color: '#7B2D4B' },
+  { k: ['food'], label: 'Food', icon: 'restaurant-outline', color: '#7B2D4B' },
+  { k: ['bar'], label: 'Bars', icon: 'beer-outline', color: '#7B2D4B' },
+  { k: ['shop'], label: 'Shops', icon: 'bag-handle-outline', color: '#0B6E73' },
+  { k: ['pharmacy', 'shower', 'prayer', 'water', 'money', 'bags'], label: 'Useful', icon: 'information-circle-outline', color: '#0B6E73' },
+  { k: ['hotel'], label: 'Hotels at the airport', icon: 'bed-outline', color: '#E8501A' },
 ];
 const FIRST = 6;
 
@@ -88,13 +89,7 @@ function AirportSheet({ code, terminal, onClose }: { code: string; terminal?: st
             </Pressable>
           </View>
           {data && data.terminals.length > 1 ? (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 14, marginHorizontal: -20 }} contentContainerStyle={{ gap: 6, paddingHorizontal: 20 }}>
-              {[null, ...data.terminals].map((x) => (
-                <Pressable key={x ?? 'all'} onPress={() => { lightImpact(); setPicked(x); }} accessibilityRole="button" accessibilityState={{ selected: x === term }} style={[s.chip, x === term && s.chipOn]}>
-                  <Text style={[s.chipText, x === term && { color: p.INK }]}>{x ? termName(x) : t('All terminals')}</Text>
-                </Pressable>
-              ))}
-            </ScrollView>
+            <ChipRow style={{ marginTop: 14 }} inOrder items={[{ k: 'all', name: t('All terminals') }, ...data.terminals.map((x) => ({ k: x, name: termName(x) }))]} value={term ?? 'all'} onPick={(k) => setPicked(k === 'all' ? null : k)} />
           ) : null}
           {data === undefined ? <ActivityIndicator style={{ marginTop: 60 }} color={p.CORAL} /> : null}
           {data === null ? <Text style={[s.small, { fontSize: 15, marginTop: 30, textAlign: 'center' }]}>{t("This list needs a connection the first time. Try again when you're online.")}</Text> : null}
