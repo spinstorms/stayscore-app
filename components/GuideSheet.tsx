@@ -129,6 +129,7 @@ export function GuideSheet() {
     },
     { icon: 'ribbon-outline', title: 'Hotel scores', sub: 'One score from guests, top critics and our own stays', run: to('/explore') },
     { icon: 'git-compare-outline', title: 'Compare hotels', sub: 'Two or three side by side, with a clear winner', run: to('/compare') },
+    { icon: 'trophy-outline', title: 'Awards', sub: 'StayOdds Gold, 50 Best, MICHELIN and more', run: to('/awards?list=gold') },
     { icon: 'airplane-outline', title: 'Live flights', sub: 'Gate, delays, landing time and flights for family', run: to('/flights') },
     { icon: 'wifi-outline', title: 'Flight updates on free messaging Wi-Fi', sub: 'They arrive without paid Wi-Fi on the plane', run: to('/flights') },
     { icon: 'partly-sunny-outline', title: 'Weather', sub: 'Where it is warm and dry in any month', run: to('/guest-insights?tab=weather') },

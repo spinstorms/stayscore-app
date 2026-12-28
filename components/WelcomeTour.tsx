@@ -146,6 +146,34 @@ const SLIDES: { icon: IonName; big: string; title: string; body: string; ai?: tr
  *  each page in the colour of its subject (lib/palette.ts). Change these pages whenever a big update goes out. */
 const NEW_NOW: { icon: IonName; big: string; title: string; body: string; k: SubjectKey; ai?: true; connect?: true }[] = [
   {
+    icon: 'images',
+    big: 'Photos',
+    title: 'A hotel opens as photos',
+    body: 'Tap a photo for its scores, prices, weather or what is nearby. The page is now the same on every phone and tablet.',
+    k: 'ours',
+  },
+  {
+    icon: 'trophy',
+    big: 'Awards',
+    title: 'Award lists in Explore',
+    body: 'In Explore, tap Awards. StayOdds Gold is first, then 50 Best, La Liste, MICHELIN and Travel + Leisure.',
+    k: 'critics',
+  },
+  {
+    icon: 'git-compare',
+    big: 'Compare',
+    title: 'Slide through the weather',
+    body: 'In Compare, tap Weather and slide along the coloured line. The month changes at every hotel at once.',
+    k: 'sun',
+  },
+  {
+    icon: 'image',
+    big: 'Trips',
+    title: "Choose your trip's photo",
+    body: 'Open a trip and tap Change photo. Pick the country, one of your hotels or a photo of your own.',
+    k: 'travel',
+  },
+  {
     icon: 'ribbon',
     big: 'Reviews',
     title: 'Every review at a glance',
