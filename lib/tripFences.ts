@@ -79,7 +79,7 @@ export async function syncTripFences(hotels: Hotel[], trips: { id: string; hotel
           lng: stay.lng,
           radius: 300,
           title: t('Welcome to {0}', { 0: stay.name }),
-          body: `${score != null ? `${score}% StayOdds. ` : ''}See what's around you in StayOdds.`,
+          body: `${score != null ? `${score}% StayOdds. ` : ''}${t("See what's around you in StayOdds.")}`,
           url: `stayodds://hotel/${encodeURIComponent(stay.id)}`,
         });
       }

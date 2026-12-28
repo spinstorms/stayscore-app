@@ -72590,5 +72590,31 @@
   "fa": "MICHELIN، 50 Best، StayOdds Gold و بیشتر",
   "zh-Hans": "MICHELIN、50 Best、StayOdds Gold 等",
   "ko": "MICHELIN, 50 Best, StayOdds Gold 등"
+ },
+ "Critics agree": {
+  "es": "Los críticos coinciden",
+  "pt-BR": "A crítica concorda",
+  "fr": "Les critiques sont d'accord",
+  "de": "Kritiker sind einig",
+  "it": "La critica concorda",
+  "ar": "النقاد متفقون",
+  "ja": "批評家も同意",
+  "id": "Kritikus sependapat",
+  "fa": "منتقدان هم‌نظرند",
+  "zh-Hans": "评论家一致认可",
+  "ko": "평론가도 동의"
+ },
+ "See what's around you in StayOdds.": {
+  "es": "Mira qué hay cerca en StayOdds.",
+  "pt-BR": "Veja o que há por perto no StayOdds.",
+  "fr": "Découvrez les environs dans StayOdds.",
+  "de": "Sieh dir in StayOdds an, was in der Nähe ist.",
+  "it": "Scopri cosa c'è intorno a te in StayOdds.",
+  "ar": "اكتشف ما حولك في StayOdds.",
+  "ja": "StayOddsで周辺をチェック。",
+  "id": "Lihat apa saja di sekitar Anda di StayOdds.",
+  "fa": "اطرافتان را در StayOdds ببینید.",
+  "zh-Hans": "在 StayOdds 查看周边。",
+  "ko": "StayOdds에서 주변을 둘러보세요."
  }
 }
