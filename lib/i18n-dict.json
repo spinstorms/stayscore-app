@@ -72122,5 +72122,18 @@
   "fa": "مسیر شما نیست؟ تغییر دهید",
   "zh-Hans": "不是你的航线？修改",
   "ko": "노선이 다른가요? 변경하기"
+ },
+ "LANDS AT": {
+  "es": "LLEGA A",
+  "pt-BR": "CHEGA A",
+  "fr": "ARRIVÉE",
+  "de": "ANKUNFT",
+  "it": "ARRIVO",
+  "ar": "الوصول",
+  "ja": "到着",
+  "id": "TIBA DI",
+  "fa": "ورود",
+  "zh-Hans": "抵达",
+  "ko": "도착"
  }
 }

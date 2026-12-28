@@ -28,6 +28,11 @@ import { Tiles } from './FlipClock';
 import { BrandPlate } from './BrandPlate';
 import { useHomeTrip } from './ScoreOfTheDay';
 import { TripRouteMap } from './TripRouteMap';
+import { aircraftName } from '../lib/aircraft';
+import { airportCountry } from '../lib/airports';
+import { countryPhotoOnline } from '../lib/countryPhotos';
+import { planePhotos } from '../lib/planePhotos';
+import { AirlineBadge } from './AirlineBadge';
 import { dkTone } from '../lib/appearance';
 
 export type NextFlight = { leg: TransportLeg; tripId: string; at: number; demo: boolean };
@@ -111,25 +116,6 @@ export function useTripList(hotels: Hotel[], trips: TripCollection[]): TripColle
  * "Share" on the Home flight cards: opens the same flight share card as the trip planner (Trip / Flight / Hotel
  * designs). Oliver 11 Dec: the Home card had no share button.
  */
-/** Flights (Oliver 13 Dec): next to Share on the Home flight cards, opens every flight in your trips */
-function FlightsChip() {
-  return (
-    <PressableBounce scaleTo={0.94}
-      onPress={() => {
-        lightImpact();
-        (require('expo-router') as typeof import('expo-router')).router.push('/flights' as never);
-      }}
-      hitSlop={8}
-      accessibilityRole="button"
-      accessibilityLabel={t('All flights')}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: 'rgba(255,255,255,0.12)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6, borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' }}
-    >
-      <Ionicons name="airplane" size={14} color="#FFFFFF" />
-      <Text style={{ color: '#FFFFFF', fontSize: 12.5, fontWeight: '900' }}>{t('Flights')}</Text>
-    </PressableBounce>
-  );
-}
-
 export function ShareFlightChip({ leg, stayHotel, demo = false }: { leg: TransportLeg; stayHotel?: Hotel | null; demo?: boolean }) {
   const homeZone = useHomeTimeZone();
   const [open, setOpen] = useState(false);
@@ -225,7 +211,6 @@ export function NextFlightCard({ hotels, trips, onOpen, fill = false }: { hotels
                 {trip.name}
               </Text>
               {tripScore != null ? <Text style={{ color: '#FF8B5E', fontSize: 20, fontWeight: '900', marginRight: 10 }}>{tripScore}%</Text> : null}
-              <View style={{ marginRight: 8 }}><FlightsChip /></View>
               <ShareFlightChip leg={next.leg} stayHotel={cover ?? null} demo={next.demo} />
             </View>
           ) : null}
@@ -526,12 +511,21 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
           ...(status ? [{ k: t('STATUS'), v: status.text, color: status.color }] : []),
         ].filter((x) => x.v)
       : [
-          { k: t('ARRIVES T'), v: live?.arrive.terminal || '' },
+          { k: t('LANDS AT'), v: live?.arrive.terminal ? `${t('Terminal')} ${live.arrive.terminal}` : '' },
           { k: t('BELT'), v: live?.arrive.baggage || '' },
           { k: t('SEAT'), v: stage === 'air' ? leg.seat || '' : '' },
           // no LANDS tile: the flaps above already show the landing, from the same live times (it read the raw estimate,
           // "LANDS 01:37" under flaps saying 02:19 after a 39 min late take-off; Oliver 19 Dec, LO 1285)
         ].filter((x) => x.v);
+  // a tall card had only black under its lines (Oliver, 28 Dec 2026): your plane fills whatever room is left
+  const [spare, setSpare] = useState(0);
+  const [failed, setFailed] = useState<string[]>([]);
+  const kind = aircraftName(live?.aircraft ?? leg.aircraft);
+  const planes = fill ? planePhotos(leg.carrier, live?.aircraft ?? leg.aircraft).map((x) => x.uri) : [];
+  const land = fill ? airportCountry((leg.toCode || '').toUpperCase()) : null;
+  const landPhoto = land ? countryPhotoOnline(land).uri : null;
+  const wide = [...planes, landPhoto].find((x): x is string => Boolean(x) && !failed.includes(x as string));
+  if (kind && dayOf && tiles.length < 3) tiles.push({ k: t('PLANE'), v: kind });
   // the demo flight playing: the card follows it like the Lock Screen card (final test 12 Dec: Home said "Demo flight is
   // live" while this card said "Departs in 209 days")
   const departLabel = demo && demoSt
@@ -556,8 +550,18 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
       accessibilityRole="button"
       accessibilityLabel={`${trip.name}. ${[leg.carrier, leg.fromCode && leg.toCode ? `${leg.fromCode} to ${leg.toCode}` : null].filter(Boolean).join(', ')}. ${t('Trip score')} ${tripScore ?? ''} percent`}
       android_ripple={{ color: 'rgba(255,255,255,0.12)' }}
-      style={{ backgroundColor: '#000000', borderRadius: Platform.OS === 'android' ? 28 : 32, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 14, gap: 12, flex: fill ? 1 : undefined }}
+      style={{ backgroundColor: '#000000', borderRadius: Platform.OS === 'android' ? 28 : 32, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 14, gap: 12, overflow: 'hidden', flex: fill ? 1 : undefined }}
     >
+      {fill ? (
+        <View style={{ flex: 1, minHeight: 0, marginHorizontal: -16, marginTop: -14, marginBottom: spare < 90 ? -12 : 0 }} onLayout={(e) => setSpare(e.nativeEvent.layout.height)}>
+          {wide && spare >= 90 ? (
+            <>
+              <ExpoImage source={{ uri: wide }} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" transition={200} onError={() => setFailed((x) => [...x, wide])} />
+              <View style={{ position: 'absolute', left: 14, bottom: 10 }}><AirlineBadge carrier={leg.carrier} height={28} /></View>
+            </>
+          ) : null}
+        </View>
+      ) : null}
       {/* row 1, as in the island: photo ring · flight + route · city over the landing flaps */}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         {hideRing ? null : (
@@ -638,7 +642,6 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
           <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '800' }}>{trip.name}  </Text>
           {tripScore != null ? <Text style={{ color: '#FF8B5E', fontSize: 14, fontWeight: '900' }}>{tripScore}%</Text> : null}
         </Text>
-        <FlightsChip />
         <ShareFlightChip leg={leg} stayHotel={photo ?? null} demo={demo} />
       </View>
     </PressableBounce>

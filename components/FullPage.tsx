@@ -57,7 +57,7 @@ export function QuickLink({ page, onPhoto, again: held }: { /** from a header, w
 }
 
 /** The page's parts. They slide sideways when they do not fit, and the chosen one always comes into view. */
-export function PageTabs<K extends string>({ tabs, value, onChange, edge = 16, style, night }: { tabs: readonly PageTab<K>[]; value: K; onChange: (k: K) => void; /** the page's own side room: the row runs to the screen's edge */ edge?: number; style?: StyleProp<ViewStyle>; /** over the night globe */ night?: boolean }) {
+export function PageTabs<K extends string>({ tabs, value, onChange, edge = 16, style, night, fit }: { /** four short names in half a screen: narrower, all in sight at once */ fit?: boolean; tabs: readonly PageTab<K>[]; value: K; onChange: (k: K) => void; /** the page's own side room: the row runs to the screen's edge */ edge?: number; style?: StyleProp<ViewStyle>; /** over the night globe */ night?: boolean }) {
   const { colors, isDark } = useThemeColors();
   const dark = isDark || night;
   // the tour lights up the row of the page on screen
@@ -78,14 +78,14 @@ export function PageTabs<K extends string>({ tabs, value, onChange, edge = 16, s
       keyboardShouldPersistTaps="handled"
       onLayout={(e) => setRoom(e.nativeEvent.layout.width)}
       style={{ marginHorizontal: -edge, flexGrow: 0 }}
-      contentContainerStyle={{ paddingHorizontal: edge, gap: 8, paddingVertical: 2 }}
+      contentContainerStyle={{ paddingHorizontal: edge, gap: fit ? 6 : 8, paddingVertical: 2, ...(fit ? { minWidth: '100%' as const } : null) }}
       accessibilityRole="tablist"
     >
       {tabs.map((x) => {
         const on = x.k === value;
         const ink = on ? '#FFFFFF' : dark ? '#F5F2EC' : colors.inkPrimary;
         return (
-          <View key={x.k} onLayout={(e) => { at.current[x.k] = { x: e.nativeEvent.layout.x, w: e.nativeEvent.layout.width }; }}>
+          <View key={x.k} style={fit ? { flexGrow: 1 } : undefined} onLayout={(e) => { at.current[x.k] = { x: e.nativeEvent.layout.x, w: e.nativeEvent.layout.width }; }}>
             <PressableBounce
               scaleTo={0.94}
               onPress={() => {
@@ -96,11 +96,11 @@ export function PageTabs<K extends string>({ tabs, value, onChange, edge = 16, s
               accessibilityRole="tab"
               accessibilityState={{ selected: on }}
               accessibilityLabel={x.badge ? `${t(x.n)}, ${x.badge}` : t(x.n)}
-              style={[st.tab, on ? { backgroundColor: TAB_ORANGE, borderColor: TAB_ORANGE } : { backgroundColor: dark ? '#26211D' : '#FFFFFF', borderColor: dark ? '#4A4038' : '#E0CDB8' }]}
+              style={[st.tab, fit ? { paddingHorizontal: 10, justifyContent: 'center' } : null, on ? { backgroundColor: TAB_ORANGE, borderColor: TAB_ORANGE } : { backgroundColor: dark ? '#26211D' : '#FFFFFF', borderColor: dark ? '#4A4038' : '#E0CDB8' }]}
             >
               {x.i ? <Ionicons name={x.i} size={16} color={ink} /> : null}
               {x.mark}
-              {x.markOnly ? null : <Text style={{ fontSize: 16, fontWeight: on ? '800' : '700', color: ink }} maxFontSizeMultiplier={1.35} numberOfLines={1}>{t(x.n)}</Text>}
+              {x.markOnly ? null : <Text style={{ fontSize: fit ? 15 : 16, fontWeight: on ? '800' : '700', color: ink }} maxFontSizeMultiplier={1.35} numberOfLines={1}>{t(x.n)}</Text>}
               {x.badge ? <Text style={{ fontSize: 13, fontWeight: '800', color: on ? '#FFFFFF' : TAB_ORANGE }} maxFontSizeMultiplier={1.2}>{x.badge}</Text> : null}
             </PressableBounce>
           </View>
@@ -115,7 +115,11 @@ export function PageTabs<K extends string>({ tabs, value, onChange, edge = 16, s
  * The top of a full page: title, Quick view and the tabs. Put it first inside the page's own scroll, or above it to keep
  * the tabs in view. Android phones have the title, Quick view, the plane and Watch in the header itself, so no height is lost.
  */
-export function FullTop<K extends string>({ page, title, tabs, value, onChange, edge = 16, right, style, tab, noPlane, noWatch, noQuick, header = true, bg, brand }: {
+export function FullTop<K extends string>({ page, title, tabs, value, onChange, edge = 16, right, style, tab, noPlane, noWatch, noQuick, header = true, bg, brand, lead, fitTabs }: {
+  /** before the title: a way back, on a page with no header of its own */
+  lead?: React.ReactNode;
+  /** all the tabs in sight at once, in half a screen */
+  fitTabs?: boolean;
   /** Home: our logo and name instead of a title; the tab bar already says where you are (Oliver, 28 Dec 2026) */
   brand?: boolean;
   /** the page's own colour behind the header, when it is not the usual cream */
@@ -160,6 +164,7 @@ export function FullTop<K extends string>({ page, title, tabs, value, onChange, 
       ) : null}
       {inPage ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: IOS ? 'wrap' : 'nowrap', columnGap: IOS ? 12 : 8, rowGap: 2 }}>
+          {lead}
           {/* beside an open hotel the column is narrow: the title gets smaller, never broken in two */}
           {brand ? <View accessible accessibilityRole="header" accessibilityLabel="StayOdds" style={{ flexGrow: 1, flexShrink: 1 }}><StayOddsWordmark big /></View> : (
           <Text accessibilityRole="header" numberOfLines={IOS ? undefined : 1} adjustsFontSizeToFit={!IOS} minimumFontScale={0.6} style={{ flexGrow: 1, flexShrink: 1, fontSize: 33, lineHeight: 40, fontWeight: STRONG, letterSpacing: -0.8, color: colors.inkPrimary }} maxFontSizeMultiplier={1.25}>{t(title)}</Text>
@@ -167,11 +172,11 @@ export function FullTop<K extends string>({ page, title, tabs, value, onChange, 
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: IOS ? 12 : 8 }}>
             {right}
             {noQuick ? null : <View ref={walk ? walkRef('quick') : undefined} collapsable={false}><QuickLink page={page} /></View>}
-            {IOS ? null : <><FlightsRound tab={tab} page={page} />{watch ? <WatchRound size={38} /> : null}</>}
+            {IOS ? null : <>{noPlane ? null : <FlightsRound tab={tab} page={page} />}{watch ? <WatchRound size={38} /> : null}</>}
           </View>
         </View>
       ) : right}
-      {tabs && value != null && onChange ? <PageTabs tabs={tabs} value={value} onChange={onChange} edge={edge} /> : null}
+      {tabs && value != null && onChange ? <PageTabs tabs={tabs} value={value} onChange={onChange} edge={edge} fit={fitTabs} /> : null}
       {noQuick ? null : <FullWalk ready={walk} />}
     </View>
   );

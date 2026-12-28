@@ -12,6 +12,7 @@ import { calendarDaysUntil, flightCountdown, flightInHours, tripCountdown } from
 import { sortPlans, useDayPlans } from '../../lib/dayPlans';
 import { flightStatusColor } from '../../lib/flightColors';
 import { applyLiveTimes, heldOnGroundByData, manualDelayOf, manualLandingOf, setManualDelay, setManualLanding, useLiveFlight } from '../../lib/flightStatus';
+import { useThemeColors } from '../../lib/theme';
 import { lightImpact } from '../../lib/haptics';
 import { awayFromHome, legTimes, type LegTimes, useHomeNow, useHomeTimeZone } from '../../lib/homeTime';
 import { t } from '../../lib/i18n';
@@ -108,6 +109,7 @@ export function NextUpBlock({
     const id = setInterval(() => setNow(Date.now()), 30_000);
     return () => clearInterval(id);
   }, []);
+  const { isDark } = useThemeColors();
   const pick = useMemo(() => pickNextUp(flights, schedule, homeZone, now), [flights, schedule, homeZone, now]);
   const f = pick && (pick.kind === 'flight' || pick.kind === 'air') ? pick.f : null;
   const planned = useMemo(() => (f ? legTimes(f.leg, homeZone) : null), [f, homeZone]);
@@ -217,13 +219,13 @@ export function NextUpBlock({
             {tileBlock}
           </View>
         </PressableBounce>
-        {canReportDelay ? <DelayChips carrier={f.leg.carrier} date={f.leg.date} liveDelay={lt.delayMin || 0} inAir={inAir} arriveMs={lt.arrive?.getTime()} schedArriveMs={planArr} arriveClock={lt.arriveLocal?.split(' ')[0]} /> : null}
+        {canReportDelay ? <DelayChips light={!isDark /* it lies on the page, not on the dark card */} carrier={f.leg.carrier} date={f.leg.date} liveDelay={lt.delayMin || 0} inAir={inAir} arriveMs={lt.arrive?.getTime()} schedArriveMs={planArr} arriveClock={lt.arriveLocal?.split(' ')[0]} /> : null}
         {/* up in the air: say what still works with no internet (Oliver 26 Dec 2026); the full list is on the flight's card */}
         {inAir ? (
           <PressableBounce scaleTo={0.97}
             onPress={() => { lightImpact(); router.push('/higher-lower?offline=1' as never); }}
             accessibilityRole="button"
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8, minHeight: 48, paddingVertical: 8, paddingHorizontal: 14, borderRadius: 16, backgroundColor: '#7C3AED' }}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8, minHeight: 48, paddingVertical: 8, paddingHorizontal: 14, borderRadius: 16, backgroundColor: '#0B6E73' }}
           >
             <Ionicons name="game-controller" size={19} color="#FFFFFF" />
             <Text style={{ flex: 1, minWidth: 0, color: '#FFFFFF', fontSize: 15, lineHeight: 20, fontWeight: '700' }}>{t('Play Higher or Lower, no internet needed')}</Text>

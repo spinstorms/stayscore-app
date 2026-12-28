@@ -1211,7 +1211,7 @@ function WorldMap() {
     // and below the "Prices for your dates" row, which stands under the header on every map (Oliver 17 Dec, Duo:
     // "Map of Rovaniemi" put the Rovaniemi hotels right behind that row, so none of them showed)
     top: Math.max(
-      topOffset + (isSplitScreen ? (sheetVisible ? 0 : 56) : searchPillOn ? 108 : 58),
+      topOffset + (isSplitScreen ? (sheetVisible ? 0 : 110) : searchPillOn ? 108 : 58),
       priceRect && priceRowOn ? priceRect.y + priceRect.h + 6 : 0
     ),
     right: rightInset + (aroundIsOpen && aroundSide ? AROUND_W + 12 : 0),
@@ -1383,7 +1383,7 @@ function WorldMap() {
             ? Math.max(insets.top, 12) + 8
             : isSplitScreen
               ? // the folded drawer's bar sits top left: go below it rather than over it
-                topOffset + (sheetVisible ? 0 : 60)
+                topOffset + (sheetVisible ? 0 : 114) /* the search box and the buttons under it */
               : topOffset + (shortLandscape ? 0 : topH + 8),
           // centred in the open map, never over the side sheet (QA 12 Dec, final: it sat on the sheet's Hide button)
           left: isSplitScreen && sheetVisible ? leftInset + 344 + 12 : shortLandscape && sheetVisible ? leftInset + DOCK_W + 12 : 0,
@@ -1540,9 +1540,8 @@ function WorldMap() {
     ...(nativeMapAvailable ? [{ icon: 'navigate-outline' as const, short: t('Top near me'), label: t('Show the top-scoring hotels near me'), onPress: () => void handleNearMe(), busy: locating }] : []),
     { icon: 'trophy-outline', short: t('Awards'), label: t('Filter by awards'), onPress: () => { lightImpact(); setChoices('awards'); }, on: awards.length > 0 },
     ...(nativeMapAvailable ? [{ icon: 'globe-outline' as const, short: t('Globe'), label: t('Reset globe view'), onPress: handleFlyToRegion }] : []),
-    // Android: Flights from the map as well (iPhone and iPad have it in the rail with the four squares);
-    // Insights where the side bar has Flights
-    ...(isIos ? [] : [{ icon: isSplitScreen ? ('stats-chart-outline' as const) : ('airplane' as const), label: t(isSplitScreen ? 'Insights' : 'Flights'), short: t(isSplitScreen ? 'Insights' : 'Flights'), onPress: () => { lightImpact(); if (isSplitScreen) router.navigate(routes.insights() as never); else router.push('/flights' as never); } }]),
+    // Android: Insights here, as Flights is in the menu, folded and open (iPhone and iPad have it in the rail with the four squares)
+    ...(isIos ? [] : [{ icon: 'stats-chart-outline' as const, label: t('Insights'), short: t('Insights'), onPress: () => { lightImpact(); router.navigate(routes.insights() as never); } }]),
   ];
   const openList = () => setListOpen(true);
 
