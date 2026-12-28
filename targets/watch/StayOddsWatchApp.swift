@@ -217,6 +217,12 @@ private func openDirections(name: String, lat: Double?, lng: Double?) {
 }
 
 /// The full scorecard for a hotel (shortlist, nearby, top-rated), with "Open on iPhone" through Handoff.
+/// A crest over its name (Capella, Four Seasons) is hard to read at a wordmark's height, so it is drawn taller (Oliver, 28 Dec 2026)
+private func crest(_ logo: UIImage, _ height: CGFloat) -> CGFloat {
+  let aspect = logo.size.height > 0 ? logo.size.width / logo.size.height : 3
+  return height * (aspect < 2.7 ? 1.5 : aspect < 3.6 ? 1.25 : 1)
+}
+
 struct HotelScoreWatchView: View {
   let hotel: WidgetHotelSnapshot
 
@@ -408,7 +414,7 @@ struct TripDetailWatchView: View {
             HStack {
               VStack(alignment: .leading, spacing: 2) {
                 if let logo = SharedArtwork.logo(stop.logoKey) {
-                  BareMark(image: logo, height: 14, onPhoto: true, maxWidthFactor: 6)
+                  BareMark(image: logo, height: crest(logo, 14), onPhoto: true, maxWidthFactor: 6)
                 }
                 Fit("\(idx + 1). \(stop.name)", 13, .bold, lines: 3)
                 Text([stop.checkInLabel, "\(stop.nights)n", stop.location].compactMap { $0 }.joined(separator: " · "))
@@ -430,7 +436,7 @@ struct TripDetailWatchView: View {
             HStack {
               VStack(alignment: .leading, spacing: 2) {
                 if let logo = SharedArtwork.logo(top.logoKey) {
-                  BareMark(image: logo, height: 14, onPhoto: true, maxWidthFactor: 6)
+                  BareMark(image: logo, height: crest(logo, 14), onPhoto: true, maxWidthFactor: 6)
                 }
                 Fit(top.name, 13, .bold, lines: 2)
               }
@@ -537,7 +543,7 @@ struct NearbyWatchView: View {
                 VStack(alignment: .leading, spacing: 2) {
                   // N79: the hotel's own or brand logo on each row (the list was plain grey boxes)
                   if let logo = SharedArtwork.logo(hotel.logoKey) {
-                    BareMark(image: logo, height: 14, onPhoto: true, maxWidthFactor: 6)
+                    BareMark(image: logo, height: crest(logo, 14), onPhoto: true, maxWidthFactor: 6)
                   }
                   Fit(hotel.name, 13, .bold, lines: 2)
                   Text(hotel.location).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
@@ -577,7 +583,7 @@ struct ShortlistWatchView: View {
           HStack {
             VStack(alignment: .leading, spacing: 2) {
               if let logo = SharedArtwork.logo(hotel.logoKey) {
-                BareMark(image: logo, height: 14, onPhoto: true, maxWidthFactor: 6)
+                BareMark(image: logo, height: crest(logo, 14), onPhoto: true, maxWidthFactor: 6)
               }
               Fit(hotel.name, 13, .bold, lines: 2)
               Text(hotel.country).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
@@ -830,7 +836,7 @@ struct CompareWatchView: View {
   private func row(_ hotel: WidgetHotelSnapshot) -> some View {
     HStack {
       VStack(alignment: .leading, spacing: 2) {
-        if let logo = SharedArtwork.logo(hotel.logoKey) { BareMark(image: logo, height: 14, onPhoto: true, maxWidthFactor: 6) }
+        if let logo = SharedArtwork.logo(hotel.logoKey) { BareMark(image: logo, height: crest(logo, 14), onPhoto: true, maxWidthFactor: 6) }
         Fit(hotel.name, 13, .bold, lines: 2)
         Text(hotel.location).font(.caption2).foregroundStyle(.white.opacity(0.75)).lineLimit(1)
       }
