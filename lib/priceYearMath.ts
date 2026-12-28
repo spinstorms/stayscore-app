@@ -34,6 +34,8 @@ export interface HotelYear {
   weeks: Week[];
   /** middle week of the year, in pounds a night */
   usual: number;
+  /** prices for fewer than half the weeks: how many months they are in (the weeks then start and end with a known price) */
+  months?: number;
   /** Monday to Sunday, each against its week (1 = the same) */
   days: number[] | null;
 }
@@ -72,7 +74,11 @@ export function perksYear(f: PriceYearFile | null, id: string, today: string): P
   return out.length >= 4 ? out : null;
 }
 
-export function hotelYear(f: PriceYearFile | null, id: string, today: string): HotelYear | null {
+/** the least a hotel's own chart is drawn from, about four months (Oliver, 28 Dec 2026: "I want prices for more hotels") */
+export const SHORT_YEAR = 16;
+
+/** `least`: weeks needed. Anything that compares hotels or speaks of the whole year keeps the 26 it has always asked for. */
+export function hotelYear(f: PriceYearFile | null, id: string, today: string, least = 26): HotelYear | null {
   const s = f?.h[id];
   if (!f || f.v !== 1 || !s || s.length < WEEKS * 2) return null;
   const weeks: Week[] = [];
@@ -83,8 +89,13 @@ export function hotelYear(f: PriceYearFile | null, id: string, today: string): H
     weeks.push({ from, gbp: decode(c) });
   }
   const have = weeks.flatMap((w) => (w.gbp ? [w.gbp] : []));
-  if (have.length < 26) return null;
+  if (have.length < least) return null;
   const d = s.slice(WEEKS * 2);
+  if (have.length < 26) {
+    const known = weeks.filter((w) => w.gbp);
+    const cut = weeks.slice(weeks.indexOf(known[0]), weeks.indexOf(known[known.length - 1]) + 1);
+    return { weeks: cut, usual: median(have), days: null, months: new Set(known.map((w) => addDays(w.from, 3).slice(0, 7))).size };
+  }
   return { weeks, usual: median(have), days: d.length === 7 ? [...d].map((c) => 0.65 + D36.indexOf(c) * 0.02) : null };
 }
 

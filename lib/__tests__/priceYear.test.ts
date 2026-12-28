@@ -22,6 +22,13 @@ test('prices come back within half a per cent, and past weeks are left out', () 
 });
 test('half a year or less of prices draws nothing; unknown hotels and new file versions too', () => {
   assert.equal(hotelYear(file(flat.map((v, i) => (i < 25 ? v : null))), 'x', from), null);
+  // a hotel's own chart can be about four months: only the stretch we know, and how many months it is
+  const part = hotelYear(file(flat.map((v, i) => (i >= 10 && i < 30 && i !== 15 ? v : null))), 'x', from, 16)!;
+  assert.equal(part.weeks.length, 20);
+  assert.equal(part.weeks[5].gbp, null);
+  assert.equal(part.months, 5);
+  assert.equal(hotelYear(file(flat.map((v, i) => (i < 15 ? v : null))), 'x', from, 16), null);
+  assert.equal(hotelYear(file(flat), 'x', from, 16)!.months, undefined);
   assert.equal(hotelYear(file(flat), 'nope', from), null);
   assert.equal(hotelYear({ ...file(flat), v: 2 }, 'x', from), null);
   assert.equal(hotelYear(null, 'x', from), null);

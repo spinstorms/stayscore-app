@@ -1,9 +1,10 @@
 import { useFocusEffect, useNavigation } from 'expo-router';
+import { setStatusBarStyle } from 'expo-status-bar';
 import { useCallback, useEffect, useRef } from 'react';
 import { useSplashVisible } from './splashState';
 
 /**
- * The one place that decides the colour of the clock, Wi-Fi, signal and battery on iPhone and iPad.
+ * The one place that decides the colour of the clock, Wi-Fi, signal and battery.
  *
  * Every page follows StayOdds' own look by itself: dark on the light pages, white on the dark ones, and it changes with
  * the Appearance setting. A page that is always dark (map, flights, weather) says so with useScreenStatusBar('light').
@@ -21,6 +22,7 @@ type Nav = { getParent?: () => Nav | undefined; setOptions?: (o: object) => void
 type Claim = { navs: Nav[]; style: Style };
 
 const IOS = process.env.EXPO_OS === 'ios';
+const ANDROID = process.env.EXPO_OS === 'android';
 let look: Style = 'dark';
 const claims: Claim[] = [];
 /** screens no claim holds any more: they keep following the look */
@@ -53,6 +55,27 @@ function claim(navigation: unknown, style: Style, over = false): () => void {
   };
 }
 
+/**
+ * Android has one clock colour for the whole app, set by whoever spoke last, so a page left through the side menu could
+ * leave its white clock on the next cream page (weather to Explore, Oliver's Pixel Fold, 28 Dec 2026). Never give an Android
+ * screen a `statusBarStyle` option: once one has it, react-native-screens paints the clock white on every page after it. The page on screen
+ * says its colour when it opens, and again once the one before has finished closing; leaving, the look comes back.
+ */
+let droidPage: object | null = null;
+function claimDroid(style: Style): () => void {
+  const mine = {};
+  droidPage = mine;
+  const say = () => { if (droidPage === mine) setStatusBarStyle(style); };
+  say();
+  const later = [80, 600].map((ms) => setTimeout(say, ms));
+  return () => {
+    later.forEach(clearTimeout);
+    if (droidPage !== mine) return;
+    droidPage = null;
+    setStatusBarStyle(look);
+  };
+}
+
 /** Root layout: StayOdds' own look. Also give the result to the root stack's screenOptions, for pages with no claim. */
 export function useStatusBarLook(isDark: boolean): Style {
   const style: Style = isDark ? 'light' : 'dark';
@@ -69,7 +92,7 @@ export function useScreenStatusBar(style: Style | null) {
   // light on the navy launch splash, then the screen's own style once it has gone
   const splash = useSplashVisible();
   const eff = style && splash ? 'light' : style;
-  useFocusEffect(useCallback(() => (IOS && eff ? claim(navigation, eff) : undefined), [navigation, eff]));
+  useFocusEffect(useCallback(() => (!eff ? undefined : IOS ? claim(navigation, eff) : ANDROID ? claimDroid(eff) : undefined), [navigation, eff]));
   // closed for good: nothing left to colour (runs after the claim above has gone)
   useEffect(() => () => void free.delete(navigation as unknown as Nav), [navigation]);
 }

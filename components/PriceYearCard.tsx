@@ -11,7 +11,7 @@ import { t } from '../lib/i18n';
 import { getBestMonths } from '../lib/insights';
 import { dayMonth, dayName, dayNumber, monthLetter, todayIso, useGuideMoney, useHotelYear, usePriceYearFile, weekSpan, monthsLabel, num1 } from '../lib/priceYear';
 import { bandColors } from '../lib/priceYearColors';
-import { addDays, afterPeak, band, busyName, busyThen, chartNames, eventIn, eventsFor, extremes, holidayWeeks, hotelYear, nextPriced, peaks, perksYear, placeOf, startDays, stayPrice } from '../lib/priceYearMath';
+import { addDays, afterPeak, band, busyName, busyThen, chartNames, eventIn, eventsFor, extremes, holidayWeeks, hotelYear, nextPriced, peaks, perksYear, placeOf, startDays, stayPrice, SHORT_YEAR } from '../lib/priceYearMath';
 import { useStayOdds } from '../lib/store';
 import { Text } from '../lib/TText';
 import type { Hotel } from '../lib/types';
@@ -24,7 +24,7 @@ type Dates = { checkin: string; checkout: string } | null;
 export function PriceYearCard({ part, hotel, c: base, dates, onPickDates, beside }: { part: 'chart' | 'dates'; /** next to the box the dates are picked in, not under it */ beside?: boolean; hotel: Hotel; c: SectionColors; dates: Dates; onPickDates: (checkin: string, checkout: string) => void }) {
   // white in the light theme, so the sand bars show
   const c = useMemo(() => (base.isDark ? base : { ...base, card: '#FFFFFF' }), [base]);
-  const y = useHotelYear(hotel.id);
+  const y = useHotelYear(hotel.id, SHORT_YEAR);
   const money = useGuideMoney();
   const { fontScale } = useWindowDimensions();
   const [at, setAt] = useState<number | null>(null);
@@ -54,6 +54,7 @@ export function PriceYearCard({ part, hotel, c: base, dates, onPickDates, beside
   }
 
   const today = todayIso();
+  const heading = y.months ? t('Prices for {0} months', { 0: y.months }) : t('A year of prices');
   const { low, high } = extremes(y, today);
   const times = high.gbp / low.gbp;
   const best = getBestMonths(hotel);
@@ -160,10 +161,10 @@ export function PriceYearCard({ part, hotel, c: base, dates, onPickDates, beside
   return (
     <View style={{ gap: 12, marginBottom: 12 }}>
       <View style={card}>
-        <Text style={[st.h, { color: c.ink }]} accessibilityRole="header">{t('A year of prices')}</Text>
+        <Text style={[st.h, { color: c.ink }]} accessibilityRole="header">{heading}</Text>
         <Text style={[st.sub, { color: c.sub }]}>
           {t('Usually about {0} a night.', { 0: money(y.usual) })}{' '}
-          {times >= 1.3 ? t('The most expensive week costs {0} times the cheapest.', { 0: num1(times) }) : t('It stays close to that all year.')}
+          {times >= 1.3 ? t('The most expensive week costs {0} times the cheapest.', { 0: num1(times) }) : y.months ? '' : t('It stays close to that all year.')}
         </Text>
         <View style={{ marginTop: showLabels ? 46 * fs : 16 }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
           {showLabels
@@ -195,7 +196,7 @@ export function PriceYearCard({ part, hotel, c: base, dates, onPickDates, beside
             : null}
           <Pressable
             accessibilityRole="image"
-            accessibilityLabel={`${t('A year of prices')}. ${t('Cheapest week')}: ${weekSpan(low.from, addDays(low.from, 6))}, ${money(low.gbp)}. ${t('Most expensive week')}: ${weekSpan(high.from, addDays(high.from, 6))}, ${money(high.gbp)}.`}
+            accessibilityLabel={`${heading}. ${t('Cheapest week')}: ${weekSpan(low.from, addDays(low.from, 6))}, ${money(low.gbp)}. ${t('Most expensive week')}: ${weekSpan(high.from, addDays(high.from, 6))}, ${money(high.gbp)}.`}
             onPress={(e) => {
               const i = Math.max(0, Math.min(n - 1, Math.floor((e.nativeEvent.locationX / Math.max(1, w)) * n)));
               selectionTick();
@@ -226,7 +227,7 @@ export function PriceYearCard({ part, hotel, c: base, dates, onPickDates, beside
         {perks && wins.length ? (
           <Text style={{ fontSize: 15, lineHeight: 21, fontWeight: '700', color: c.ink, marginTop: 8 }}>{t('The VIP perks rate was cheaper in {0} of {1} months.', { 0: wins.length, 1: perks.length })}</Text>
         ) : null}
-        {y.weeks.some((k) => k.gbp == null) ? <Text style={{ fontSize: 13.5, lineHeight: 19, color: c.muted, marginTop: 8 }}>{t('A gap means no price was found.')}</Text> : null}
+        {y.months || y.weeks.some((k) => k.gbp == null) ? <Text style={{ fontSize: 13.5, lineHeight: 19, color: c.muted, marginTop: 8 }}>{t(y.months ? 'We look for the other months every day.' : 'A gap means no price was found.')}</Text> : null}
       </View>
 
       {roomy && (extremesRow || why) && holidays ? (
@@ -249,7 +250,7 @@ export function PriceYearCard({ part, hotel, c: base, dates, onPickDates, beside
 }
 
 function YourDates({ hotel, c, dates, money, onPickDates }: { hotel: Hotel; c: SectionColors; dates: Dates; money: (n: number) => string; onPickDates: (a: string, b: string) => void }) {
-  const y = useHotelYear(hotel.id);
+  const y = useHotelYear(hotel.id, SHORT_YEAR);
   const { file } = usePriceYearFile();
   const { hotels } = useStayOdds();
   const { fontScale } = useWindowDimensions();

@@ -34,7 +34,23 @@ import org.json.JSONArray
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 
-private const val LIVE_CHANNEL_ID = "stayodds_live_trip"
+/** a new name on purpose: Android never lets an app raise the importance of a channel it has already made */
+private const val LIVE_CHANNEL_ID = "stayodds_live_countdown"
+private const val OLD_LIVE_CHANNEL_ID = "stayodds_live_trip"
+
+/** N256: the countdown was a "Silent" notification (IMPORTANCE_LOW), and Android keeps those off the lock screen (Oliver, Pixel
+ *  Fold, 28 Dec 2026: "there's no lock screen notification"). Default importance puts it there; it still makes no sound. */
+private fun liveChannel(context: Context) {
+  if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+  val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
+  manager.createNotificationChannel(NotificationChannel(LIVE_CHANNEL_ID, "Trip countdown", NotificationManager.IMPORTANCE_DEFAULT).apply {
+    description = "Your flight, and a countdown to your next check-in, on the lock screen."
+    setSound(null, null)
+    enableVibration(false)
+    setShowBadge(false)
+  })
+  manager.deleteNotificationChannel(OLD_LIVE_CHANNEL_ID)
+}
 private const val LIVE_NOTIFICATION_ID = 4201
 
 class StayOddsWidgetBridgeModule : Module() {
@@ -405,16 +421,7 @@ class StayOddsWidgetBridgeModule : Module() {
       val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
         ?: return@AsyncFunction false
 
-      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-        val channel = NotificationChannel(
-          LIVE_CHANNEL_ID,
-          "Trip countdown",
-          NotificationManager.IMPORTANCE_LOW
-        ).apply {
-          description = "A countdown to your next StayOdds check-in."
-        }
-        manager.createNotificationChannel(channel)
-      }
+      liveChannel(context)
 
       val title = (payload["title"] as? String) ?: "StayOdds trip"
       val subtitle = (payload["subtitle"] as? String) ?: ""
@@ -516,6 +523,7 @@ internal fun buildFlightProgressNotification(
   arriveMs: Long,
   pending: PendingIntent
 ): android.app.Notification {
+  liveChannel(context) // a push or the ticker can be first after an update
   val now = System.currentTimeMillis()
   val total = 1000
   val progress = (((now - departMs).toDouble() / (arriveMs - departMs).toDouble()) * total).toInt().coerceIn(0, total)
@@ -585,7 +593,7 @@ internal fun buildFlightProgressNotification(
       // N250: where it is, how high and how fast, on its own line
       val lands = listOfNotNull(arriveTime?.let { "Lands $it" + (toCity?.let { c -> " $c" } ?: "") }, home).joinToString(" · ")
       text = PlaneHeard.read(payload["plane"], now)?.let { p -> listOfNotNull(p.line(46), lands.ifEmpty { null }).joinToString("\n") } ?: lands
-      chip = arriveTime?.let { "Lands $it" }
+      chip = arriveTime // the time alone: "Lands 21:35" was too long, so Android showed an empty chip
     }
     else -> {
       title = toCity?.let { "Welcome to $it" } ?: listOfNotNull(code, "Landed").joinToString(" · ")
@@ -594,7 +602,7 @@ internal fun buildFlightProgressNotification(
     }
   }
 
-  val b = android.app.Notification.Builder(context, "stayodds_live_trip")
+  val b = android.app.Notification.Builder(context, LIVE_CHANNEL_ID)
     .setSmallIcon(context.applicationInfo.icon)
     .setContentTitle(if (demo) "DEMO · $title" else title)
     .setContentText(text.ifEmpty { (payload["subtitle"] as? String).orEmpty() })

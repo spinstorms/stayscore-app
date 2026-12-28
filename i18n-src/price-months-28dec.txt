@@ -1,0 +1,4 @@
+Prices for {0} months
+Precios de {0} meses|Preços de {0} meses|Prix sur {0} mois|Preise für {0} Monate|Prezzi di {0} mesi|أسعار {0} أشهر|{0}か月分の料金|Harga untuk {0} bulan|قیمت‌های {0} ماه|{0}个月的价格|{0}개월 요금
+We look for the other months every day.
+Buscamos los demás meses cada día.|Procuramos os outros meses todos os dias.|Nous cherchons les autres mois chaque jour.|Die anderen Monate suchen wir jeden Tag.|Cerchiamo gli altri mesi ogni giorno.|نبحث عن بقية الأشهر كل يوم.|ほかの月の料金も毎日探しています。|Kami mencari bulan lainnya setiap hari.|هر روز به دنبال قیمت ماه‌های دیگر هستیم.|我们每天都在查找其他月份的价格。|다른 달의 요금도 매일 찾고 있어요.

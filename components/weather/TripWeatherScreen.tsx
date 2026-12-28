@@ -8,7 +8,6 @@ import { ActivityIndicator, Animated, Easing, FlatList, Linking, Platform, Press
 import { useStayOdds } from '../../lib/store';
 import { FloatIn, PressableBounce } from '../Motion';
 import { InsightBox } from '../InsightBox';
-import { useSafeAreaInsets } from '../../lib/safeArea';
 import { lightImpact } from '../../lib/haptics';
 import { keepLtr, t } from '../../lib/i18n';
 import { generate, useOnDeviceAI } from '../../lib/onDeviceAI';
@@ -383,7 +382,7 @@ export default function TripWeatherScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: '#0C1230', flexDirection: 'row' }}>
-      <Stack.Screen options={{ ...screenOpts, animation: 'fade', statusBarStyle: 'light', contentStyle: { backgroundColor: '#0C1230' } }} />
+      <Stack.Screen options={{ ...screenOpts, animation: 'fade', ...(Platform.OS === 'ios' ? { statusBarStyle: 'light' as const } : null), contentStyle: { backgroundColor: '#0C1230' } }} />
       <StatusBar style="light" />
       {wide ? (
         <View style={{ width: sideW, overflow: 'hidden', borderRightWidth: 1, borderRightColor: 'rgba(255,255,255,0.12)' }}>
@@ -572,7 +571,8 @@ function StopCard({ stop, detail, selected, onPress }: { stop: WxStopInput; deta
 }
 
 function StopPage({ stop, index, line, date, onDay, detail, width, wideLayout, title }: { index: number; line: LineDay[]; date: string | null; onDay: (stop: number, date: string) => void; stop: WxStopInput; detail: StopDetail | null | undefined; width: number; wideLayout?: boolean; title?: string }) {
-  const insets = useSafeAreaInsets();
+  // with the room of Android's floating menu: it lay over the big number and the words (Oliver, Pixel Fold, 28 Dec 2026)
+  const insets = usePageInsets();
   const { height: pageH } = useWindowDimensions();
   const scrollY = useRef(new Animated.Value(0)).current;
   const { hotels } = useStayOdds();

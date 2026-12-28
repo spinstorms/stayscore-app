@@ -72187,5 +72187,31 @@
   "fa": "مثل لپ‌تاپ تا کنید: کاوش، سفرها، نقشه و هتل‌ها دو نیم می‌شوند و پروازها تابلوی پرواز شما را باز می‌کند. مثل کتاب، سفرها دفتر خاطرات شما را باز می‌کند.",
   "zh-Hans": "像笔记本电脑一样折叠：探索、行程、地图和酒店页会分成两半，航班页会打开航班看板。像书一样折叠时，行程页会打开旅行日记。",
   "ko": "노트북처럼 접으면 탐색, 여행, 지도, 호텔이 둘로 나뉘고 항공편에서는 항공편 보드가 열립니다. 책처럼 접으면 여행에서 일지가 열립니다."
+ },
+ "Prices for {0} months": {
+  "es": "Precios de {0} meses",
+  "pt-BR": "Preços de {0} meses",
+  "fr": "Prix sur {0} mois",
+  "de": "Preise für {0} Monate",
+  "it": "Prezzi di {0} mesi",
+  "ar": "أسعار {0} أشهر",
+  "ja": "{0}か月分の料金",
+  "id": "Harga untuk {0} bulan",
+  "fa": "قیمت‌های {0} ماه",
+  "zh-Hans": "{0}个月的价格",
+  "ko": "{0}개월 요금"
+ },
+ "We look for the other months every day.": {
+  "es": "Buscamos los demás meses cada día.",
+  "pt-BR": "Procuramos os outros meses todos os dias.",
+  "fr": "Nous cherchons les autres mois chaque jour.",
+  "de": "Die anderen Monate suchen wir jeden Tag.",
+  "it": "Cerchiamo gli altri mesi ogni giorno.",
+  "ar": "نبحث عن بقية الأشهر كل يوم.",
+  "ja": "ほかの月の料金も毎日探しています。",
+  "id": "Kami mencari bulan lainnya setiap hari.",
+  "fa": "هر روز به دنبال قیمت ماه‌های دیگر هستیم.",
+  "zh-Hans": "我们每天都在查找其他月份的价格。",
+  "ko": "다른 달의 요금도 매일 찾고 있어요."
  }
 }

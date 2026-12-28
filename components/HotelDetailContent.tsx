@@ -64,7 +64,7 @@ import { HotelRanks as RankTiles, RivalPhotos } from './HotelRivals';
 import { FactBlocks, type Fact } from './FactBlocks';
 import { HotelPhotoWall, HotelWallBand, HotelWallStrip, type Photo, type WallTopic } from './HotelPhotoWall';
 import { monthLong, todayIso, useGuideMoney, weekSpan } from '../lib/priceYear';
-import { addDays, extremes } from '../lib/priceYearMath';
+import { addDays, extremes, SHORT_YEAR } from '../lib/priceYearMath';
 import { showTemp } from '../lib/temperature';
 import { useHotelClimate } from '../lib/climateYear';
 import { PhotoViewerModal } from './PhotoViewerModal';
@@ -172,6 +172,8 @@ export function HotelDetailContent({
   const [bodyY, setBodyY] = useState(0);
   const [pricesY, setPricesY] = useState(0);
   const priceYear = useHotelYear(hotel.id);
+  /** enough for the chart on the Prices tab, which can be about four months */
+  const priceChart = useHotelYear(hotel.id, SHORT_YEAR);
   const [datesY, setDatesY] = useState(0); // the dates box, inside Prices
   // a trip stop opens straight on Prices with its exact dates (when=YYYY-MM-DD_YYYY-MM-DD)
   const [photoAt, setPhotoAt] = useState<number | null>(null);
@@ -1019,10 +1021,10 @@ export function HotelDetailContent({
                 one={!duoSpread}
                   key={hotel.id}
                   beside="dates"
-                  again={`${barDates?.checkin}${barDates?.checkout}${barDates?.total ?? ''}${Boolean(priceYear)}`}
+                  again={`${barDates?.checkin}${barDates?.checkout}${barDates?.total ?? ''}${Boolean(priceChart)}`}
                   items={[
                     { key: 'when', node: whenCard },
-                    { key: 'dates', node: priceYear ? <View style={{ marginTop: -12 }}>{datesCard}</View> : null },
+                    { key: 'dates', node: priceChart ? <View style={{ marginTop: -12 }}>{datesCard}</View> : null },
                     { key: 'perks', node: <View style={{ marginTop: -12 }}>{perksCard}</View> },
                     { key: 'scout', node: <AIInsightCard hotel={hotel} c={secC} part="scout" /> },
                   ]}

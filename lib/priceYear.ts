@@ -1,5 +1,5 @@
 /**
- * Loads "A year of prices" (stayodds.com/data/price-year.json, about 400 KB, refreshed every Monday) once, keeps it on
+ * Loads "A year of prices" (stayodds.com/data/price-year.json, about 400 KB, new prices every day) once, keeps it on
  * the phone, and shares it between the hotel page, "Where is cheap" and "What each brand costs". Nothing about the
  * person is sent: it is the same file for everyone.
  */
@@ -14,9 +14,9 @@ import { loadAllFx } from './perksRates';
 import { extremes, hotelYear, roundPrice, type HotelYear, type PriceYearFile } from './priceYearMath';
 
 const KEY = 'stayodds_price_year_v1';
-const FRESH = 24 * 60 * 60 * 1000; // new prices come about once a week, so once a day is plenty (223 KB)
-// a copy saved before the big fill of 26 Dec 2026 (800 more hotels) is fetched again once, whatever its age
-const BIG_FILL = Date.parse('2026-12-26T15:00:00Z');
+const FRESH = 24 * 60 * 60 * 1000; // new prices come once a day
+// a copy saved before the last big fill (28 Dec 2026, 246 more hotels) is fetched again once, whatever its age
+const BIG_FILL = Date.parse('2026-12-28T11:00:00Z');
 let file: PriceYearFile | null = null;
 let started: Promise<void> | null = null;
 const listeners = new Set<() => void>();
@@ -76,9 +76,9 @@ export function usePriceYearFile(): { file: PriceYearFile | null; done: boolean 
 
 export const todayIso = () => fmtDate(new Date());
 
-export function useHotelYear(id: string): HotelYear | null {
+export function useHotelYear(id: string, least?: number): HotelYear | null {
   const { file: f } = usePriceYearFile();
-  return useMemo(() => hotelYear(f, id, todayIso()), [f, id]);
+  return useMemo(() => hotelYear(f, id, todayIso(), least), [f, id, least]);
 }
 
 /** pounds in the person's own currency, rounded: these are typical prices, not quotes. Null until the rates are in. */
