@@ -15,7 +15,9 @@ import { WatchRound } from '../WatchHeader';
  * The top of the full Trips page (Oliver, 27 Dec 2026): the trip's own photo from edge to edge with its name, dates and
  * score. The name with the arrow changes the trip, the photo opens its cover.
  */
-export function TripHead({ photo, placeholder, name, meta, odds, demo, quick, minHeight, top, left, right, onSwitch, onCover, onPhoto }: {
+export function TripHead({ photo, placeholder, name, meta, odds, demo, quick, minHeight, top, left, right, onSwitch, onCover, onPhoto, onBack }: {
+  /** Android: the way back to where the trip was opened from (iPhone has it in the phone's own buttons) */
+  onBack?: () => void;
   photo?: React.ComponentProps<typeof Image>['source'];
   placeholder?: React.ComponentProps<typeof Image>['source'];
   name: string;
@@ -41,6 +43,11 @@ export function TripHead({ photo, placeholder, name, meta, odds, demo, quick, mi
       {photo ? <Image source={photo} placeholder={placeholder} placeholderContentFit="cover" style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" transition={150} /> : null}
       <SmoothShade stops={[[0, 0.45], [0.35, 0.05], [0.5, 0.2], [1, 1]]} />
       {onCover ? <Pressable style={StyleSheet.absoluteFill} onPress={() => { lightImpact(); onCover(); }} accessibilityRole="button" accessibilityLabel={`${name}. ${t('Open the trip cover')}`} /> : null}
+      {onBack ? (
+        <Pressable onPress={onBack} hitSlop={6} accessibilityRole="button" accessibilityLabel={t('Back')} style={({ pressed }) => ({ position: 'absolute', top: Math.max(8, top - 48), left, width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(20,17,15,0.55)', opacity: pressed ? 0.7 : 1 })}>
+          <Ionicons name="chevron-back" size={22} color="#FFFFFF" />
+        </Pressable>
+      ) : null}
       {Platform.OS === 'android' ? (
         <View style={{ position: 'absolute', top: Math.max(8, top - 48), right, flexDirection: 'row', gap: 10 }}>
           <FlightsRound tab page="trips" />

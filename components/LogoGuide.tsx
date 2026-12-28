@@ -1,5 +1,6 @@
 import React from 'react';
 import { View } from 'react-native';
+import { fmtNum } from '../lib/format';
 import { t } from '../lib/i18n';
 import { TIER_NAME, type LogoTier } from '../lib/scoreLogo';
 import { HEAVY, STRONG } from '../lib/theme';
@@ -7,15 +8,15 @@ import { Text } from '../lib/TText';
 import { ScoreLogo } from './ScoreLogo';
 
 const LOGOS: [LogoTier, string, string][] = [
-  ['gold', TIER_NAME.gold, '98% and up, and every review site agrees'],
-  ['ours', TIER_NAME.ours, '95% and up, and we stayed there ourselves'],
-  ['goldOurs', TIER_NAME.goldOurs, '98% and up, and we stayed there ourselves'],
+  ['gold', TIER_NAME.gold, '97% or more, with an expert award and lots of reviews'],
+  ['ours', TIER_NAME.ours, 'We stayed there ourselves, and it scores 90% or more'],
+  ['goldOurs', TIER_NAME.goldOurs, 'Both: earned gold, and we stayed there'],
   ['plain', 'StayOdds', 'Every other hotel'],
 ];
 const STEPS: [string, string][] = [
-  ['98%', 'A StayOdds score of 98% or more'],
-  ['300', 'reviews or more, on at least two sites with 50 each'],
-  ['95%', 'or more on every review site, so one site alone cannot win it'],
+  ['1', 'expert award: a MICHELIN Key, Forbes Five-Star or World\'s 50 Best'],
+  ['1,000', 'guest reviews or more, on at least three sites'],
+  ['97%', 'or more as its StayOdds score'],
 ];
 
 /** What each of our logos means and how a hotel earns gold (the rule itself: lib/scoreLogo.ts). In Settings, Awards and our own lists. */
@@ -37,11 +38,11 @@ export function LogoGuide({ isDark }: { isDark: boolean }) {
         <Text style={{ color: '#F2D492', fontSize: 20, lineHeight: 25, fontWeight: HEAVY, letterSpacing: -0.3 }} maxFontSizeMultiplier={1.3}>{t('How a hotel earns gold')}</Text>
         {STEPS.map(([big, words]) => (
           <View key={big} style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-            <Text style={{ width: 66, color: '#F2D492', fontSize: 27, lineHeight: 32, fontWeight: HEAVY, letterSpacing: -0.8 }} numberOfLines={1} maxFontSizeMultiplier={1.15}>{big}</Text>
+            <Text style={{ width: 84, color: '#F2D492', fontSize: 27, lineHeight: 32, fontWeight: HEAVY, letterSpacing: -0.8 }} numberOfLines={1} maxFontSizeMultiplier={1.15}>{big === '1,000' ? fmtNum(1000) : big}</Text>
             <Text style={{ flex: 1, color: '#FFFFFF', fontSize: 16, lineHeight: 21, fontWeight: '500' }} maxFontSizeMultiplier={1.3}>{t(words)}</Text>
           </View>
         ))}
-        <Text style={{ color: '#FFFFFF', fontSize: 16, lineHeight: 21, fontWeight: STRONG }} maxFontSizeMultiplier={1.3}>{t('Where we stayed and filmed, our own score decides.')}</Text>
+        <Text style={{ color: '#FFFFFF', fontSize: 16, lineHeight: 21, fontWeight: STRONG }} maxFontSizeMultiplier={1.3}>{t('The Top 10 is the ten best of these.')}</Text>
       </View>
     </View>
   );

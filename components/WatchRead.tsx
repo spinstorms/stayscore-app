@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Image, View } from 'react-native';
 import { router } from 'expo-router';
 import { openExternalUrl } from '../lib/api';
@@ -181,10 +181,17 @@ function ScoreFace({ s, wide, open, c }: { s: WallScore; wide: boolean; open: bo
 
 export interface WallSite { name: string; rating: number; url?: string }
 
-export function WatchRead({ score, films, pages, awards, oursSub, sites, guest100, guestCount, guests, c }: { /** only where the page has no score of its own above */ score?: WallScore; films: Film[]; pages: Page[]; awards: OfficialAward[]; /** "Rooms 5/5 \u00b7 Food 5/5" under our own score */ oursSub?: string; sites: WallSite[]; guest100?: number | null; guestCount?: string; /** the guest scores in full, folded away under the wall */ guests?: React.ReactNode; c: SectionColors }) {
+export function WatchRead({ score, films, pages, awards, oursSub, sites, guest100, guestCount, guests, bring, c }: { /** scrolls the page so that what stands at this height of the window comes to the top */ bring?: (windowY: number) => void; /** only where the page has no score of its own above */ score?: WallScore; films: Film[]; pages: Page[]; awards: OfficialAward[]; /** "Rooms 5/5 \u00b7 Food 5/5" under our own score */ oursSub?: string; sites: WallSite[]; guest100?: number | null; guestCount?: string; /** the guest scores in full, folded away under the wall */ guests?: React.ReactNode; c: SectionColors }) {
   const [w, setW] = useState(0);
   const [open, setOpen] = useState(false);
   const [whyOpen, setWhyOpen] = useState(false);
+  const guestRow = useRef<React.ComponentRef<typeof View>>(null);
+  // the details open right under the green box, and the page moves up so they are in sight (Oliver, 28 Dec 2026, Amanpuri: they
+  // opened below every other box, so the button seemed to do nothing)
+  const showGuests = () => {
+    if (!open) setTimeout(() => guestRow.current?.measureInWindow((_x, y) => bring?.(y)), 90);
+    setOpen(!open);
+  };
   if (!score && !films.length && !pages.length && !awards.length) return null;
   // nothing but guests: their scores are open from the start
   const only = !films.length && !pages.length && !awards.length;
@@ -219,7 +226,7 @@ export function WatchRead({ score, films, pages, awards, oursSub, sites, guest10
         </>
       ) };
     }),
-    ...(sites.length ? [{ key: 'guests', span: 2 as const, bg: shade('guests', c.isDark).bg, say: sites.map((s) => `${s.name} ${s.rating}`).join(', '), go: guests && !only ? () => setOpen(!open) : undefined, body: (
+    ...(sites.length ? [{ key: 'guests', span: 2 as const, bg: shade('guests', c.isDark).bg, say: sites.map((s) => `${s.name} ${s.rating}`).join(', '), go: guests && !only ? showGuests : undefined, body: (
       <>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 22, rowGap: 6 }}>
           {sites.map((s) => (
@@ -278,15 +285,18 @@ export function WatchRead({ score, films, pages, awards, oursSub, sites, guest10
             </>
           ) : null}
           {pack(tiles, cols).map((row, i) => (
-            <View key={i} style={{ flexDirection: 'row', gap }}>
+            <React.Fragment key={i}>
+            <View ref={row.some((x) => x.key === 'guests') ? guestRow : undefined} collapsable={false} style={{ flexDirection: 'row', gap }}>
               {row.map((x) => (
                 <PressableBounce key={x.key} scaleTo={0.97} disabled={!x.go} wrapStyle={{ width: across(x.w) }} accessibilityRole={x.go ? 'button' : undefined} accessibilityLabel={x.say} onPress={() => { lightImpact(); x.go?.(); }} style={{ flexGrow: 1, minHeight: row.every((y) => y.key.startsWith('a')) ? 132 : wide ? 168 : 146, borderRadius: 24, padding: wide ? 18 : 16, gap: 12, justifyContent: 'space-between', backgroundColor: x.bg, ...(x.bg2 ? ({ backgroundImage: x.bg2, experimental_backgroundImage: x.bg2 } as object) : null) }}>
                   {x.body}
                 </PressableBounce>
               ))}
             </View>
+            {open && !only && row.some((x) => x.key === 'guests') ? guests : null}
+            </React.Fragment>
           ))}
-          {open || only || !sites.length ? guests : null}
+          {only || !sites.length ? guests : null}
         </View>
       ) : null}
       {w && films.length ? (

@@ -94,7 +94,7 @@ function AwardListsScreen() {
       return ten.map((h, i) => ({ h, i })).sort((a, b) => pct.get(b.h.id)! - pct.get(a.h.id)! || a.i - b.i).map((x) => x.h);
     }
     if (active !== 'gold' && active !== 'ours') return awardList(hotels, active);
-    // the highest score, then the most reviews; a hotel that is Gold and our pick is in both lists
+    // the highest score, then the most reviews; a hotel that is Gold and Recommended is in both lists
     return hotels
       .map((h) => ({ h, v: computeStayOdds(h).greatStayOdds ?? 0 }))
       .filter((x) => { const k = logoTier(x.v, x.h); return k === 'goldOurs' || k === active; })
@@ -145,7 +145,7 @@ function AwardListsScreen() {
       <FullTop
         page="brands"
         title="Awards"
-        tabs={[{ k: 'top10' as const, n: t('Top 10'), mark: <ScoreLogo tier="plain" size={26} /> }, { k: 'gold' as const, n: t('StayOdds Gold'), mark: <ScoreLogo tier="gold" size={26} /> }, { k: 'ours' as const, n: t('Our picks'), mark: <ScoreLogo tier="ours" size={26} /> }, ...AWARD_LISTS.map((l) => ({ k: l.id, n: l.id === 'w50' ? "World's 50 Best" : l.short, markOnly: l.id === 'laliste' || l.id === 'tl100', mark: <AwardMark award={LIST_AWARD[l.id]} height={28} words={l.id === 'laliste' || l.id === 'tl100' ? <Text style={{ fontSize: 16, fontWeight: '700', color: active === l.id ? '#FFFFFF' : colors.inkPrimary }}>{l.short}</Text> : null} /> }))]}
+        tabs={[{ k: 'top10' as const, n: t('Top 10'), mark: <ScoreLogo tier="plain" size={26} /> }, { k: 'gold' as const, n: t('StayOdds Gold'), mark: <ScoreLogo tier="gold" size={26} /> }, { k: 'ours' as const, n: t('Recommended'), mark: <ScoreLogo tier="ours" size={26} /> }, ...AWARD_LISTS.map((l) => ({ k: l.id, n: l.id === 'w50' ? "World's 50 Best" : l.short, markOnly: l.id === 'laliste' || l.id === 'tl100', mark: <AwardMark award={LIST_AWARD[l.id]} height={28} words={l.id === 'laliste' || l.id === 'tl100' ? <Text style={{ fontSize: 16, fontWeight: '700', color: active === l.id ? '#FFFFFF' : colors.inkPrimary }}>{l.short}</Text> : null} /> }))]}
         value={active}
         onChange={setActive}
         edge={horizontalPadding}
@@ -156,15 +156,15 @@ function AwardListsScreen() {
           <Text style={{ color: '#FFFFFF', fontSize: 70, lineHeight: 78, fontWeight: '900', letterSpacing: -4 }} maxFontSizeMultiplier={1.1}>10</Text>
           <View style={{ flex: 1, gap: 4 }}>
             <Text style={{ color: '#FFFFFF', fontSize: 27, lineHeight: 32, fontWeight: '800', letterSpacing: -0.6 }} maxFontSizeMultiplier={1.3}>{t('StayOdds Top 10')}</Text>
-            <Text style={{ color: '#FFFFFF', fontSize: 18, lineHeight: 23, fontWeight: '700' }} maxFontSizeMultiplier={1.3}>{t('Our ten best hotels with an expert award')}</Text>
+            <Text style={{ color: '#FFFFFF', fontSize: 18, lineHeight: 23, fontWeight: '700' }} maxFontSizeMultiplier={1.3}>{t('The ten best of StayOdds Gold')}</Text>
           </View>
         </View>
       ) : def ? <AwardBanner key={active} award={LIST_AWARD[def.id]} title={def.title} sub={def.note(rows.length)} /> : (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18, borderRadius: 24, padding: 20, backgroundColor: active === 'ours' ? '#E8501A' : '#1B2A5E' }}>
           <View style={active === 'ours' ? { borderRadius: 22, borderWidth: 2, borderColor: '#FFFFFF' } : null}><ScoreLogo tier={active === 'ours' ? 'ours' : 'gold'} size={84} /></View>
           <View style={{ flex: 1, gap: 4 }}>
-            <Text style={{ color: active === 'ours' ? '#FFFFFF' : '#F2D492', fontSize: 27, lineHeight: 32, fontWeight: '800', letterSpacing: -0.6 }} maxFontSizeMultiplier={1.3}>{t(active === 'ours' ? 'Our picks' : 'StayOdds Gold')}</Text>
-            <Text style={{ color: '#FFFFFF', fontSize: 16, lineHeight: 21, fontWeight: '500' }} maxFontSizeMultiplier={1.3}>{t(active === 'ours' ? '{0} hotels we stayed in and loved' : '{0} hotels have earned it', { 0: rows.length })}</Text>
+            <Text style={{ color: active === 'ours' ? '#FFFFFF' : '#F2D492', fontSize: 27, lineHeight: 32, fontWeight: '800', letterSpacing: -0.6 }} maxFontSizeMultiplier={1.3}>{t(active === 'ours' ? 'StayOdds Recommended' : 'StayOdds Gold')}</Text>
+            <Text style={{ color: '#FFFFFF', fontSize: 16, lineHeight: 21, fontWeight: '500' }} maxFontSizeMultiplier={1.3}>{t(active === 'ours' ? '{0} hotels we stayed in ourselves and recommend' : '{0} hotels have earned it', { 0: rows.length })}</Text>
           </View>
         </View>
       )}
@@ -230,7 +230,7 @@ function TopTenGuide({ isDark }: { isDark: boolean }) {
       ))}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: 18, padding: 14, backgroundColor: '#1B2A5E' }}>
         <ScoreLogo tier="gold" size={48} />
-        <Text style={{ flex: 1, color: '#FFFFFF', fontSize: 16, lineHeight: 21, fontWeight: '600' }} maxFontSizeMultiplier={1.3}>{t('Gold is different: any hotel can earn it with 98% or more, no award needed.')}</Text>
+        <Text style={{ flex: 1, color: '#FFFFFF', fontSize: 16, lineHeight: 21, fontWeight: '600' }} maxFontSizeMultiplier={1.3}>{t('All ten come from StayOdds Gold: hotels with an expert award, lots of reviews and 97% or more.')}</Text>
       </View>
     </View>
   );

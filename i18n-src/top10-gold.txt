@@ -20,3 +20,11 @@ best by our score, in the order guests rate them
 mejores según nuestra puntuación, en el orden de los huéspedes|melhores pela nossa nota, na ordem dos hóspedes|meilleurs selon notre note, dans l'ordre des clients|beste nach unserer Wertung, in der Reihenfolge der Gäste|migliori secondo il nostro punteggio, nell'ordine degli ospiti|الأفضل حسب تقييمنا، بترتيب تقييم النزلاء|軒を当社スコアで選び、宿泊者の評価順に掲載|terbaik menurut skor kami, urut menurut penilaian tamu|هتل برتر با امتیاز ما، به ترتیب نظر مهمانان|家按我们的评分选出，按住客评分排序|곳을 저희 점수로 뽑아 투숙객 평가 순으로 정렬
 Gold is different: any hotel can earn it with 98% or more, no award needed.
 Gold es distinto: cualquier hotel puede lograrlo con un 98 % o más, sin necesidad de premios.|Gold é diferente: qualquer hotel pode conquistar com 98% ou mais, sem precisar de prêmio.|Gold est différent : tout hôtel peut l'obtenir avec 98 % ou plus, sans prix.|Gold ist etwas anderes: Jedes Hotel kann es mit 98 % oder mehr bekommen, ganz ohne Auszeichnung.|Gold è diverso: qualsiasi hotel può ottenerlo con il 98% o più, senza premi.|‏Gold مختلف: يمكن لأي فندق الحصول عليه بنسبة 98% أو أكثر، دون الحاجة إلى جائزة.|Gold は別物です。98%以上なら、賞がなくてもどのホテルでも獲得できます。|Gold berbeda: hotel mana pun bisa meraihnya dengan 98% atau lebih, tanpa penghargaan.|‏Gold فرق دارد: هر هتلی با ۹۸٪ یا بیشتر آن را می‌گیرد، بدون نیاز به جایزه.|Gold 不同：任何酒店只要达到 98% 或以上即可获得，无需奖项。|Gold는 다릅니다. 98% 이상이면 상이 없어도 어떤 호텔이든 받을 수 있습니다.
+Where will you stay in {place}?
+¿Dónde te alojarás en {place}?|Onde você vai ficar em {place}?|Où logerez-vous à {place} ?|Wo wohnst du in {place}?|Dove alloggerai a {place}?|أين ستقيم في {place}؟|{place}ではどこに泊まりますか？|Di mana Anda akan menginap di {place}?|در {place} کجا اقامت می‌کنید؟|在{place}住哪里？|{place}에서 어디에 묵으시나요?
+Where will you stay?
+¿Dónde te alojarás?|Onde você vai ficar?|Où logerez-vous ?|Wo wohnst du?|Dove alloggerai?|أين ستقيم؟|どこに泊まりますか？|Di mana Anda akan menginap?|کجا اقامت می‌کنید؟|住哪里？|어디에 묵으시나요?
+Add {name}
+Añadir {name}|Adicionar {name}|Ajouter {name}|{name} hinzufügen|Aggiungi {name}|أضف {name}|{name}を追加|Tambahkan {name}|افزودن {name}|添加{name}|{name} 추가
+{name} added
+{name} añadido|{name} adicionado|{name} ajouté|{name} hinzugefügt|{name} aggiunto|تمت إضافة {name}|{name}を追加しました|{name} ditambahkan|{name} اضافه شد|已添加{name}|{name} 추가됨

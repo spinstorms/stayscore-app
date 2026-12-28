@@ -157,10 +157,10 @@ export function GuestRatings({ c, sites, guest100, total, t, fmt, onOpen }: {
       {guest100 != null ? (
         <View style={roomy && showStrip ? { minWidth: 150 } : { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
           <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
-            <Text style={{ fontSize: 34 * k, fontWeight: '800', color: '#E8501A', fontVariant: ['tabular-nums'] }}>{`${guest100}%`}</Text>
+            <Text style={{ fontSize: 34 * k, fontWeight: '800', color: c.isDark ? '#4CC79E' : '#0F7A5C', fontVariant: ['tabular-nums'] }}>{`${guest100}%`}</Text>
             <Text style={{ fontSize: 14 * k, color: c.sub }}>{t('guests')}</Text>
           </View>
-          {agreeTxt ? <Text style={{ fontSize: 14 * k, fontWeight: '700', color: band === 'agree' ? GREEN : GAP_COLORS[band] }}>{agreeTxt}</Text> : null}
+          {agreeTxt ? <Text style={{ fontSize: 14 * k, fontWeight: '700', color: c.isDark ? c.ink : band === 'agree' ? GREEN : GAP_COLORS[band] }}>{agreeTxt}</Text> : null}
         </View>
       ) : null}
       {showStrip ? (

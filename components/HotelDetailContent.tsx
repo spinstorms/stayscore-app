@@ -167,6 +167,7 @@ export function HotelDetailContent({
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   // how tall the page is, for the weather picture
   const [scrollH, setScrollH] = useState(0);
+  const atY = useRef(0);
   const [bodyY, setBodyY] = useState(0);
   const [pricesY, setPricesY] = useState(0);
   const priceYear = useHotelYear(hotel.id);
@@ -666,7 +667,7 @@ export function HotelDetailContent({
                 {o.weights.critics > 0 ? <Text style={[styles.explainerBullet, { color: sc.sub }]}>• {t('Published Critics')}: {o.weights.critics}% · {o.critic100 != null ? `${o.critic100}%` : '—'}</Text> : null}
                 {o.weights.guests > 0 ? <Text style={[styles.explainerBullet, { color: sc.sub }]}>• {t('Guests')}: {o.weights.guests}% · {o.guest100 != null ? `${o.guest100}%` : '—'}</Text> : null}
                 <Text style={[styles.explainerBullet, { color: sc.sub }]}>• {t('Our stay: five categories, each out of 5.')} {t('Critics: only critics with a real published score.')} {t('Guests: every saved guest rating as a % of its maximum, weighted by review count; sites with under 20 reviews are shown but not counted.')}</Text>
-                <Text style={[styles.explainerBullet, { color: sc.sub }]}>• {t('Fixed weights: 40/30/30 with all three, 55/45 with our stay and one other, 35/65 critics and guests, 100% with one source.')}</Text>
+                <Text style={[styles.explainerBullet, { color: sc.sub }]}>• {t('Where we stayed, our own score counts for 70%, guests and critics for 30%. Everywhere else, critics count for 35% and guests for 65%.')}</Text>
                 {o.unverifiedEditorial && o.unverifiedEditorial.length > 0 ? (
                   <Text style={[styles.explainerBullet, { color: fgc('#92400E') }]}>
                     • {o.unverifiedEditorial.map((u) => u.sourceName).join(', ')}: {t('a score is mentioned but the exact figure could not be verified, so it is not counted.')}
@@ -704,7 +705,7 @@ export function HotelDetailContent({
   } : undefined;
   const critics = wallScore || films.length + pages.length + o.officialAwards.length > 0 ? (
     <View>
-      <WatchRead score={wallScore} films={films} pages={pages} awards={onePerAward(o.officialAwards)} oursSub={ourParts} sites={wallSites} guest100={o.guest100} guestCount={guestTotal ? `${fmtNum(guestTotal)} ${t('reviews')}` : undefined} guests={guestGroup} c={secC} />
+      <WatchRead bring={(y) => scrollRef.current?.scrollTo({ y: Math.max(0, atY.current + y - 70), animated: true })} score={wallScore} films={films} pages={pages} awards={onePerAward(o.officialAwards)} oursSub={ourParts} sites={wallSites} guest100={o.guest100} guestCount={guestTotal ? `${fmtNum(guestTotal)} ${t('reviews')}` : undefined} guests={guestGroup} c={secC} />
     </View>
   ) : null;
 
@@ -932,7 +933,7 @@ export function HotelDetailContent({
     <ScrollView
       ref={scrollRef}
       scrollEventThrottle={32}
-      onScroll={(e) => { const on = e.nativeEvent.contentOffset.y > 190; if (on !== scrolled) setScrolled(on); }}
+      onScroll={(e) => { atY.current = e.nativeEvent.contentOffset.y; const on = e.nativeEvent.contentOffset.y > 190; if (on !== scrolled) setScrolled(on); }}
       onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height); setScrollH((x) => (Math.abs(x - h) < 2 ? x : h)); }}
       style={[styles.scroll, { backgroundColor: colors.sand }]}
       contentContainerStyle={[

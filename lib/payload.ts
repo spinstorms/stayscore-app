@@ -327,12 +327,31 @@ export function withoutMerged(payload: StayOddsPayload): StayOddsPayload {
   if (payload?.hotels?.some((h) => h.priceRange && /[–—]/.test(h.priceRange))) {
     payload = { ...payload, hotels: payload.hotels.map((h) => (h.priceRange && /[–—]/.test(h.priceRange) ? { ...h, priceRange: h.priceRange.replace(/\s*[–—]\s*/g, ' to ') } : h)) };
   }
+  // and one with web page code in a critic's line (28 Dec 2026)
+  const coded = (h: Hotel) => [...(h.editorialRatings ?? []), ...(h.youtubeReviews ?? [])].some((r) => /&#?\w+;/.test(r.takeaway ?? ''));
+  if (payload?.hotels?.some(coded)) {
+    const clean = <T extends { takeaway?: string }>(r: T): T => (r.takeaway ? { ...r, takeaway: plainText(r.takeaway) } : r);
+    payload = { ...payload, hotels: payload.hotels.map((h) => (coded(h) ? { ...h, editorialRatings: h.editorialRatings?.map(clean), youtubeReviews: h.youtubeReviews?.map(clean) } : h)) };
+  }
   if (!payload?.hotels?.some((h) => MERGED_HOTELS[h.id] || REMOVED_HOTELS.has(h.id))) return payload;
   return { ...payload, hotels: payload.hotels.filter((h) => !MERGED_HOTELS[h.id] && !REMOVED_HOTELS.has(h.id)) };
 }
 
+/** Web page code left in a sentence ("Aman&#x27;s", seen on Amanpuri 28 Dec 2026) read as the letters it stands for */
+export function plainText(v: string): string {
+  if (!v.includes('&')) return v;
+  const NAMED: Record<string, string> = { amp: '&', quot: '"', apos: "'", lt: '<', gt: '>', nbsp: ' ', rsquo: '\u2019', lsquo: '\u2018', ldquo: '\u201c', rdquo: '\u201d', hellip: '...' };
+  return v
+    .replace(/&amp;(?=#?\w+;)/g, '&')
+    .replace(/&#(x[0-9a-f]{1,6}|\d{1,7});/gi, (m, n: string) => {
+      const c = /^x/i.test(n) ? parseInt(n.slice(1), 16) : Number(n);
+      return c > 0 && c <= 0x10ffff ? String.fromCodePoint(c) : m;
+    })
+    .replace(/&([a-z]+);/gi, (m, n: string) => NAMED[n.toLowerCase()] ?? m);
+}
+
 function takeaway(v: unknown): string {
-  const t = String(v || '').trim();
+  const t = plainText(String(v || '')).trim();
   // filler with nothing to say ("Great hotel", "Nice stay.") is left off rather than shown as a takeaway (QA 12 Dec)
   if (/^(an? )?(really |very )?(great|good|nice|lovely|excellent|amazing|fantastic|wonderful|beautiful|perfect)( hotel| stay| place| resort| property| location)?[.!]*$/i.test(t)) return '';
   return t.length < 4 || /^(none|n\/a|null|all)$/i.test(t) ? '' : t;
@@ -410,7 +429,7 @@ export function buildPayload(rawIn: RawDirectory): StayOddsPayload {
         sourceUrl: r.source_url,
         rawScore: r.raw_score,
         normalized100: r.normalized_100,
-        takeaway: r.takeaway ? thirdPerson(String(r.takeaway)) : r.takeaway,
+        takeaway: r.takeaway ? thirdPerson(plainText(String(r.takeaway))) : r.takeaway,
       },
     ]);
   });
@@ -424,7 +443,7 @@ export function buildPayload(rawIn: RawDirectory): StayOddsPayload {
         creatorName: r.creator_name,
         sourceUrl: r.source_url,
         sentiment: r.sentiment,
-        takeaway: r.takeaway ? thirdPerson(String(r.takeaway)) : r.takeaway,
+        takeaway: r.takeaway ? thirdPerson(plainText(String(r.takeaway))) : r.takeaway,
       },
     ]);
   });

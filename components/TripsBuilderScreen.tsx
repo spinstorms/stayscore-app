@@ -109,6 +109,8 @@ import { TripHead } from './trips/TripHead';
 import { CoverPicker } from './trips/CoverPicker';
 import { TripCard } from './trips/TripCard';
 import { tripCover, useTripCovers } from '../lib/tripCover';
+import { hotelsNearPlace, tripPlace } from '../lib/tripPlace';
+import { WhereToStay } from './trips/WhereToStay';
 import { PageTabs, QuickLink, ToolGrid } from './FullPage';
 import { voteLink } from '../lib/voteLink';
 import { NextUpBlock, type NextUpFlight } from './trips/NextUpBlock';
@@ -199,7 +201,7 @@ const TRIP_TABS = [
   { k: 'tools', n: 'Tools' },
 ] as const;
 
-export function TripsBuilderScreen() {
+export function TripsBuilderScreen({ onBack }: { /** Android: the way back to where the trip was opened */ onBack?: () => void } = {}) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { isSplitScreen, width: winW, horizontalPadding } = useAdaptiveLayout();
@@ -432,7 +434,7 @@ export function TripsBuilderScreen() {
   const updateActiveMeta = (tripId: string, patch: (cur: TripPlanMeta) => TripPlanMeta) => {
     persistMeta((prev) => ({
       ...prev,
-      [tripId]: patch(prev[tripId] || { ...EMPTY_META }),
+      [tripId]: patch({ ...EMPTY_META, ...prev[tripId] }),
     }));
   };
 
@@ -532,7 +534,8 @@ export function TripsBuilderScreen() {
   );
 
   const activeMeta: TripPlanMeta = useMemo(
-    () => (activeTrip ? metaMap[activeTrip.id] || EMPTY_META : EMPTY_META),
+    // a plan saved without one of its parts still opens (28 Dec 2026)
+    () => (activeTrip && metaMap[activeTrip.id] ? { ...EMPTY_META, ...metaMap[activeTrip.id] } : EMPTY_META),
     [activeTrip, metaMap]
   );
 
@@ -631,9 +634,10 @@ export function TripsBuilderScreen() {
     const fromText = (leg: TransportLeg) => airportsInText([leg.notes, leg.carrier].filter(Boolean).join(' '));
     const isAir = (leg?: TransportLeg) => leg?.mode === 'flight' || leg?.mode === 'seaplane';
     const stops = orderedStopHotels;
-    if (!stops.length) return out;
     const arr = activeMeta.arrivalLeg;
     const dep = activeMeta.departureLeg;
+    // a flight added as a trip of its own has a route before it has a hotel
+    if (!stops.length && !arr && !dep) return out;
     // home: where the flight out leaves from / the flight back lands, else a guess from the phone's region
     const arrText = arr ? fromText(arr) : [];
     const depText = dep ? fromText(dep) : [];
@@ -701,7 +705,7 @@ export function TripsBuilderScreen() {
       ),
     [orderedStopHotels]
   );
-  const hasMap = Boolean(activeTrip && hasGeoStops);
+  const hasMap = Boolean(activeTrip && (hasGeoStops || tripJourneys.length));
   const { height: winH } = useWindowDimensions();
   // Wide screens (iPad, the open Duo, a phone on its side): the page in a panel on the left and the map always beside it.
   // A phone held upright: one page, with the map in its own tab.
@@ -1364,10 +1368,12 @@ export function TripsBuilderScreen() {
     });
   };
 
+  // no hotels yet: where the flight goes stands in for the first and last stay
+  const place = orderedStopHotels.length ? null : tripPlace(activeMeta);
+  const placeStop = { id: '', name: place?.town || activeTrip?.name || '', location: place?.town || activeTrip?.name || '', country: place?.country ?? '', lat: place?.lat, lng: place?.lng } as unknown as Hotel;
   const openEndLegEditor = (slot: 'arrival' | 'departure', direct = false) => {
-    if (!orderedStopHotels.length) return;
     lightImpact();
-    const stop = slot === 'arrival' ? orderedStopHotels[0] : orderedStopHotels[orderedStopHotels.length - 1];
+    const stop = (slot === 'arrival' ? orderedStopHotels[0] : orderedStopHotels[orderedStopHotels.length - 1]) ?? placeStop;
     const existing = slot === 'arrival' ? activeMeta.arrivalLeg : activeMeta.departureLeg;
     if (!existing && !direct) return openFlightSheet(slot, stop, stop);
     setLegEditor({
@@ -1999,13 +2005,9 @@ export function TripsBuilderScreen() {
     [tripJourneys, orderedStopHotels]
   );
 
-  /** Add flight: the first missing one (getting there, between stops, going home), else the flight there */
+  /** Add flight: our own flight search, for the first missing one (getting there, between stops, going home) */
   const addFlight = () => {
     const stops = orderedStopHotels;
-    if (!stops.length) {
-      void openExternalUrl('https://www.google.com/travel/flights');
-      return;
-    }
     if (!activeMeta.arrivalLeg) return openEndLegEditor('arrival');
     for (let i = 0; i < stops.length - 1; i++) {
       if (!activeMeta.legsByPair[legPairKey(stops[i].id, stops[i + 1].id)]) return openLegEditor(stops[i], stops[i + 1]);
@@ -2016,7 +2018,7 @@ export function TripsBuilderScreen() {
 
   const tripMetaLine = [
     schedule.length ? `${stayRange(schedule[0].checkIn, schedule[schedule.length - 1].checkOut)} ${schedule[schedule.length - 1].checkOut.slice(0, 4)}` : formatFullDateIso(startDateIso),
-    orderedStopHotels.length === 1 ? t('1 hotel') : t('{0} hotels', { 0: orderedStopHotels.length }),
+    !orderedStopHotels.length ? null : orderedStopHotels.length === 1 ? t('1 hotel') : t('{0} hotels', { 0: orderedStopHotels.length }),
     metaReady && schedule.length ? nightsLabel(totalNights) : null,
   ].filter(Boolean).join(' · ');
   const totalLine =
@@ -2255,10 +2257,22 @@ export function TripsBuilderScreen() {
             <TripBagsCard tripId={activeTrip.id} flights={nextUpFlights} c={cc} compact={compactCard} flightsShownAbove />
           </>
         ) : (
-          <View style={[styles.emptyStops, { backgroundColor: cc.rowBg, borderColor: cc.line }]}>
-            <Text style={[styles.emptyStopsTitle, { color: cc.ink }]}>{t('No hotels added yet')}</Text>
-            <Text style={[styles.emptyStopsSub, { color: cc.sub }]}>{t('Tap Add to build your route across {n} stays.', { n: fmtNum(hotels.length) })}</Text>
-          </View>
+          <>
+            {place || activeMeta.arrivalLeg ? renderLegRow('arrive', 'arrival', placeStop, null) : null}
+            <WhereToStay
+              place={place?.town ?? null}
+              hotels={hotelsNearPlace(hotels, place)}
+              c={cc}
+              onOpen={openHotel}
+              onAdd={(h) => { toggleHotelInCollection(activeTrip.id, h.id); showToast(t('{name} added', { name: h.name })); }}
+              onAll={() => { setPickerSearch(place ? place.country || place.town : ''); setPickerOpen(true); }}
+            />
+            {place || activeMeta.departureLeg ? renderLegRow('depart', 'departure', placeStop, null) : (
+              <LegLine icon="airplane-outline" text={t('Add a flight')} empty c={cc} onPress={addFlight} />
+            )}
+            {looseWeather.length ? <TripWeatherTeaser title={activeTrip.name || t('Weather')} stops={looseWeather} /> : null}
+            {nextUpFlights.length ? <TripBagsCard tripId={activeTrip.id} flights={nextUpFlights} c={cc} compact={compactCard} flightsShownAbove /> : null}
+          </>
         )}
         {renderTripSettings()}
       </View>
@@ -2479,9 +2493,10 @@ export function TripsBuilderScreen() {
 
   const first = orderedStopHotels[0];
   // a trip with no hotels yet: the best scored hotel of the country in its name, if there is one
-  const coverHotel = first ?? (activeTrip ? hotels.find((h) => h.country && activeTrip.name.toLowerCase().includes(h.country.toLowerCase())) : undefined);
-  const coverHotels = orderedStopHotels.length ? orderedStopHotels : coverHotel ? [coverHotel] : [];
-  const cover = tripCover(covers[activeTrip?.id ?? ''], coverHotels);
+  const nearHotels = first ? [] : hotelsNearPlace(hotels, place);
+  const coverHotel = first ?? nearHotels[0] ?? (activeTrip ? hotels.find((h) => h.country && activeTrip.name.toLowerCase().includes(h.country.toLowerCase())) : undefined);
+  const coverHotels = orderedStopHotels.length ? orderedStopHotels : nearHotels.length ? nearHotels : coverHotel ? [coverHotel] : [];
+  const cover = tripCover(covers[activeTrip?.id ?? ''], coverHotels, undefined, place);
   const panelW = railInsets.left + sidePanelW;
   const pageW = sideMode ? panelW : winW;
   const edge = landscapePhone ? 14 : Math.min(horizontalPadding, 24);
@@ -2519,6 +2534,7 @@ export function TripsBuilderScreen() {
         }}
         onCover={schedule.length ? () => setCoverOpen(true) : undefined}
         onPhoto={coverHotels.length ? () => setCoverPick(true) : undefined}
+        onBack={onBack}
       />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingLeft: pageL, paddingRight: pageR, paddingVertical: 12 }}>
         <PageTabs tabs={tabs} value={shownTab} onChange={pickTab} edge={edge} /* flex: 1 loses to the row's own flexGrow 0 and left no width at all */ style={{ flexGrow: 1, flexShrink: 1, flexBasis: 0 }} />
@@ -2828,7 +2844,8 @@ export function TripsBuilderScreen() {
               if (!trip) return <View key="past" style={{ width: listW }}>{pastRow}</View>;
               const demo = trip.id === SHOWCASE_TRIP_ID;
               const own = trip.hotelIds.map((id) => hotelById.get(baseHotelId(id)) || hotelById.get(id)).filter((h): h is Hotel => Boolean(h));
-              const c = tripCover(covers[trip.id], own, usedCovers);
+              const goes = own.length ? null : tripPlace(metaMap[trip.id]);
+              const c = tripCover(covers[trip.id], own.length ? own : hotelsNearPlace(hotels, goes), usedCovers, goes);
               if (c) usedCovers.add(c.k);
               const pcts = own.map((h) => computeStayOdds(h).greatStayOdds).filter((x): x is number => typeof x === 'number');
               const start = tripStart(metaMap[trip.id]);
@@ -2840,7 +2857,7 @@ export function TripsBuilderScreen() {
                   photo={c?.source}
                   placeholder={c?.placeholder}
                   name={trip.name}
-                  line={[start && end ? `${stayRange(start, end)} ${end.slice(0, 4)}` : null, `${trip.hotelIds.length} ${trip.hotelIds.length === 1 ? t('hotel') : t('hotels')}`].filter(Boolean).join(' · ')}
+                  line={[start && end ? `${stayRange(start, end)} ${end.slice(0, 4)}` : null, trip.hotelIds.length ? `${trip.hotelIds.length} ${trip.hotelIds.length === 1 ? t('hotel') : t('hotels')}` : null].filter(Boolean).join(' · ')}
                   odds={pcts.length ? Math.round(pcts.reduce((x, y) => x + y, 0) / pcts.length) : null}
                   on={trip.id === activeTrip?.id}
                   demo={demo}

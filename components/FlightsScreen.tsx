@@ -458,7 +458,7 @@ function RouteMap({ f, width, height, progress, color, duration }: { f: FlightIt
   );
   const open = () => {
     lightImpact();
-    router.push({ pathname: '/my-trips', params: { trip: f.tripId } } as never);
+    router.push({ pathname: '/my-trips', params: { trip: f.tripId, from: 'flights' } } as never);
   };
   const bg = pal.dark ? '#15181C' : '#EEE7DD';
   if (!layout || layout.points.length < 2) return null;
@@ -610,7 +610,7 @@ function HeroCard({ f, live, still, width, mapH, now, noActions, noMap, flat, on
   const farDays = stage === 'upcoming' && dayCount != null && farOff(dayCount).unit !== 'days' ? dayCount : null;
   const flightNo = (f.leg.carrier || '').toUpperCase();
   // opens this flight in the trip planner's flight editor (seat, plane, booking code); not for the example trip
-  const editLeg = f.demo || !f.tripId ? undefined : () => router.push({ pathname: '/my-trips', params: { trip: f.tripId, edit: flightLegKey(f.leg) } } as never);
+  const editLeg = f.demo || !f.tripId ? undefined : () => router.push({ pathname: '/my-trips', params: { trip: f.tripId, from: 'flights', edit: flightLegKey(f.leg) } } as never);
 
   const [changing, setChanging] = useState(false);
   // a flight inside a trip is changed there; any other one right here
@@ -689,7 +689,7 @@ function HeroCard({ f, live, still, width, mapH, now, noActions, noMap, flat, on
         {!old && !f.demo && !cancelled && f.leg.carrier && dep - now < 24 * 3600000 && now - arr < 6 * 3600000 ? <OtherTrackers carrier={f.leg.carrier} /> : null}
 
         <RouteSides
-          onPlace={!f.tripId ? undefined : () => router.push({ pathname: '/my-trips', params: { trip: f.tripId } } as never)}
+          onPlace={!f.tripId ? undefined : () => router.push({ pathname: '/my-trips', params: { trip: f.tripId, from: 'flights' } } as never)}
           length={lt.durationLabel} miles={miles ? (usesMiles() ? `${fmtNum(miles)} mi` : `${fmtNum(Math.round(miles * 1.609344))} km`) : null} progress={progress}
           from={{
             code: f.leg.fromCode || '', place: from?.name || lt.departPlace || '', color: known ? flightInk(depColor, !!p.dark) : p.INK,
@@ -3006,7 +3006,7 @@ export default function FlightsScreen({ openAdd, openHotels, openCarrier, openDa
   const openPlanner = () => {
     if (!hero) return;
     lightImpact();
-    router.push({ pathname: '/my-trips', params: { trip: hero.tripId } } as never);
+    router.push({ pathname: '/my-trips', params: { trip: hero.tripId, from: 'flights' } } as never);
   };
   // the weather is a full page like Apple Weather (Oliver 14 Dec: the panel over the globe was boring)
   const openWeather = () => {

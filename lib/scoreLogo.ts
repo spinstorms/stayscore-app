@@ -1,39 +1,44 @@
 import type { Hotel } from './types';
 
 /**
- * Which of our logos a StayOdds score wears (Oliver, 28 Dec 2026):
- *  - gold (navy and gold): 98% and up, and the review sites agree
- *  - ours (orange): 95% and up where Oliver stayed and filmed
- *  - goldOurs (gold with an orange ring): 98% and up AND stayed there
+ * Our three awards, one clear rule each (Oliver, 28 Dec 2026: "every hotel on there has an award and it's got lots of good reviews. So
+ * maybe that should be the gold award. And then the ones that we recommended are ... orange ... anything which is both will get the
+ * gold with the orange around it"):
+ *  - gold, "StayOdds Gold" (navy and gold): an expert award, 1,000 or more guest reviews on three or more sites, and a StayOdds score
+ *    of 97% or more. The Top 10 is the ten best of these.
+ *  - ours, "StayOdds Recommended" (orange): we stayed there ourselves and it scores 90% or more
+ *  - goldOurs (gold with an orange ring): both
  *  - plain: everything else
- *
- * "The review sites agree": at least two sites with 50 or more reviews each, 300 or more in all, and every site with 20 or more
- * gives 95% or more by itself. A review count alone is not enough: some hotels have thousands of perfect scores on one site while the
- * others say 84 to 94. Where Oliver stayed, no such test: their own stay is 70% of the score.
- * Our ranked lists (Top 10, Guest Favourites) are separate: they go by guest score.
+ * An expert award is one given by inspectors or a panel: a MICHELIN Key, Forbes Five-Star or World's 50 Best. La Liste and Travel +
+ * Leisure are built from reviews and readers' votes, which the score has already. The same rule as the website
+ * (uncharted-itinerary-live/scripts/score_logo.py and build_top_lists.py).
  */
 export type LogoTier = 'plain' | 'gold' | 'ours' | 'goldOurs';
-export const GOLD_FROM = 98;
-export const OURS_FROM = 95;
-/** Trip.com's score counts, but not as one of the two: its reviews and Tripadvisor's alone gave gold to hotels others rate far lower */
-const NOT_ONE_OF_TWO = /trip\.com/i;
-const EACH = 50;
-const IN_ALL = 300;
-const EVERY_SITE = 95;
+export const GOLD_FROM = 97;
+export const OURS_FROM = 90;
+/** a review site counts as one of the three from this many reviews */
+const EACH = 100;
+const SITES = 3;
+const IN_ALL = 1000;
 
-export function sitesAgree(h: Pick<Hotel, 'verifiedGuest'> | null | undefined): boolean {
-  const sites = (h?.verifiedGuest?.licensed?.sources ?? []).filter((x) => (x.reviewCount ?? 0) >= 20);
-  return (
-    sites.filter((x) => (x.reviewCount ?? 0) >= EACH && !NOT_ONE_OF_TWO.test(x.name)).length >= 2 &&
-    sites.reduce((n, x) => n + (x.reviewCount ?? 0), 0) >= IN_ALL &&
-    sites.every((x) => x.normalized100 >= EVERY_SITE)
+export function enoughReviews(h: Pick<Hotel, 'verifiedGuest'> | null | undefined): boolean {
+  const sites = h?.verifiedGuest?.licensed?.sources ?? [];
+  return sites.filter((x) => (x.reviewCount ?? 0) >= EACH).length >= SITES && sites.reduce((n, x) => n + (x.reviewCount ?? 0), 0) >= IN_ALL;
+}
+
+export function hasExpertAward(h: Pick<Hotel, 'officialAwards'> | null | undefined): boolean {
+  return (h?.officialAwards ?? []).some(
+    (a) => /^http/.test(a.sourceUrl || '') && (/[123] MICHELIN|Five-Star/.test(a.label || '') || (/No\. \d+ (Hotel )?in the World/.test(a.label || '') && !/travelandleisure/.test(a.sourceUrl)))
   );
 }
 
-export function logoTier(score: number | null | undefined, h: Pick<Hotel, 'verifiedGuest' | 'visitedByUs'> | null | undefined): LogoTier {
+export function logoTier(score: number | null | undefined, h: Pick<Hotel, 'verifiedGuest' | 'visitedByUs' | 'officialAwards' | 'propertyStatus'> | null | undefined): LogoTier {
   if (score == null || !h) return 'plain';
-  if (h.visitedByUs) return score >= GOLD_FROM ? 'goldOurs' : score >= OURS_FROM ? 'ours' : 'plain';
-  return score >= GOLD_FROM && sitesAgree(h) ? 'gold' : 'plain';
+  // a hotel that has closed keeps its score and no award
+  if (/closed/i.test(h.propertyStatus?.operatingStatus || '')) return 'plain';
+  const gold = score >= GOLD_FROM && hasExpertAward(h) && enoughReviews(h);
+  if (h.visitedByUs && score >= OURS_FROM) return gold ? 'goldOurs' : 'ours';
+  return gold ? 'gold' : 'plain';
 }
 
-export const TIER_NAME: Record<Exclude<LogoTier, 'plain'>, string> = { gold: 'StayOdds Gold', ours: 'Our pick', goldOurs: 'Gold and our pick' };
+export const TIER_NAME: Record<Exclude<LogoTier, 'plain'>, string> = { gold: 'StayOdds Gold', ours: 'StayOdds Recommended', goldOurs: 'Gold and Recommended' };

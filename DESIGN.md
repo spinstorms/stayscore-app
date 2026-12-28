@@ -73,9 +73,9 @@ Maps keep their own line, which the map makers ask for on the map itself.
 
 | Logo | When |
 | --- | --- |
-| Navy and gold, "StayOdds Gold" | 98% and up AND the review sites agree: two sites with 50+ reviews each (Trip.com is not one of the two), 300+ in all, every site 95%+ |
-| Orange, "Our pick" | 95% and up where we stayed and filmed |
-| Gold with an orange ring | 98% and up AND we stayed there |
+| Navy and gold, "StayOdds Gold" | an expert award (MICHELIN Key, Forbes Five-Star, World's 50 Best) AND 1,000+ reviews on 3+ sites with 100+ each AND 97%+. The Top 10 is the ten best of these |
+| Orange, "StayOdds Recommended" | we stayed there ourselves AND 90%+ |
+| Gold with an orange ring | both |
 | Everyday logo | every other hotel; on small cards nothing is shown |
 
 The rule is `lib/scoreLogo.ts` (tested); drawn by `components/ScoreLogo.tsx`; explained to people by `components/LogoGuide.tsx`. Top 10 and Guest

@@ -18,7 +18,7 @@ const IOS = process.env.EXPO_OS === 'ios';
 /** night circle behind toolbar icons, shared with the hotel page's Back and Explore's filter button */
 export const DARK_CIRCLE = '#3A302A';
 
-export function RailShortcuts({ onDarkBackdrop = false }: { onDarkBackdrop?: boolean } = {}) {
+export function RailShortcuts({ onDarkBackdrop = false, back }: { onDarkBackdrop?: boolean; /** the way back to where this page was opened from, first in the row */ back?: () => void } = {}) {
   const router = useRouter();
   // the round glass buttons drew a dark icon on grey glass at night (QA 12 Dec 2026): icons follow Light / Dark
   const { isDark } = useThemeColors();
@@ -27,6 +27,10 @@ export function RailShortcuts({ onDarkBackdrop = false }: { onDarkBackdrop?: boo
   // at night the glass circles stayed pale grey behind the white icon (QA 12 Dec 2026): the same dark prominent
   // circle as the hotel page's Back button
   const btn = isDark ? ({ variant: 'prominent', tintColor: DARK_CIRCLE } as const) : ({ tintColor: tint } as const);
+  // the Duo's side column has no room for a fifth button above the tab bar (28 Dec 2026: Watch ran into it): with a way
+  // back there, More waits on the pages one step back
+  const insets = useSafeAreaInsets();
+  const noMore = !!back && (insets.left > 40 || insets.right > 40);
   if (!IOS) return null;
 
   // One "More" button on every screen size (Oliver 19 Dec 2026, iPad / Mac: six round buttons in the top-left corner
@@ -34,7 +38,8 @@ export function RailShortcuts({ onDarkBackdrop = false }: { onDarkBackdrop?: boo
   // the rest into two short sections so the corner stays one quiet glass button.
   return (
     <Stack.Toolbar placement="left" tintColor={tint}>
-      <Stack.Toolbar.Menu icon="square.grid.2x2" {...btn} accessibilityLabel={t('More from StayOdds')}>
+      {back ? <Stack.Toolbar.Button icon="chevron.backward" {...btn} iconRenderingMode="template" accessibilityLabel={t('Back')} onPress={back} /> : null}
+      {noMore ? null : <Stack.Toolbar.Menu icon="square.grid.2x2" {...btn} accessibilityLabel={t('More from StayOdds')}>
         <Stack.Toolbar.Menu inline title={t('Discover')}>
           <Stack.Toolbar.MenuAction icon="chart.bar" onPress={() => router.push(routes.insights() as never)}>
             {t('Insights')}
@@ -62,7 +67,7 @@ export function RailShortcuts({ onDarkBackdrop = false }: { onDarkBackdrop?: boo
             {t('Settings')}
           </Stack.Toolbar.MenuAction>
         </Stack.Toolbar.Menu>
-      </Stack.Toolbar.Menu>
+      </Stack.Toolbar.Menu>}
       {/* Flights, one tap from every screen (Oliver, 27 Dec 2026: "we've called it a flight tracker now ... so we should
           have flights be accessible on every screen") */}
       <Stack.Toolbar.Button icon="airplane" {...btn} iconRenderingMode="template" accessibilityLabel={t('Flights')} onPress={() => router.push('/flights' as never)} />

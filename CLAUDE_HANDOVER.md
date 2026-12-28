@@ -1,3 +1,8 @@
+**28 Dec 2026 04:25 (Mac Claude): GOLD, RECOMMENDED, TOP 10 AND TRIPS FROM A FLIGHT (OTA)**
+- One award rule (lib/scoreLogo.ts, DESIGN.md): StayOdds Gold = expert award + 1,000 reviews on 3 sites (100 each) + 97%; Top 10 = ten best of Gold; StayOdds Recommended (orange) = we stayed there and 90%+; both = gold with an orange ring. A closed hotel gets none.
+- A trip made from a flight: photo of where it lands (lib/tripPlace.ts), hotels to add (components/trips/WhereToStay.tsx), Back button, Trips tapped again = all trips. Add a flight never opens Google Flights. Day photos for Singapore, Hong Kong and Austria.
+- Reviews: guests' details open under the green box; web code like &#x27; is read as letters (plainText in lib/payload.ts); the weights text said 40/30/30, now the real 70/30 and 35/65.
+
 **28 Dec 2026 03:45 (Mac Claude): SMALL FIXES AND ONE SCORE PLATE (OTA)**
 - Every StayOdds % on a hotel photo is `ScorePlate` (components/GapChip.tsx): orange on white, with our gold or orange logo when earned. A guests-only % (Collections Top 10) is the guests' green pill. Never a bare white % on a photo again.
 - 13 small fixes: map and Nearby icon colours by subject, award logos in the map's choices, `fmtNum` writes 4.000+ the local way, `stayodds://insights` works, temperatures read right in Arabic and Farsi (`keepLtr`), date loops have limits (lib/dateLimits.ts), the old long hotel page is deleted, What's new and Everything list the new features.

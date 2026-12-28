@@ -5,3 +5,4 @@ export { distanceKm } from '../../lib/nearby';
 export { greatCircle } from '../../lib/satelliteCorridor';
 export { fmtNearKm, fmtRoadKm } from '../../lib/units';
 export { default as WORDS } from './words.json';
+export { isWhereYouAre } from '../../lib/whereYouAre';

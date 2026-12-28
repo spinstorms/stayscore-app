@@ -952,3 +952,4 @@ Hotel pages: the look at the entrance (Look Around, Street View) is now the firs
 2026-12-28T02:11:13Z gold and orange logos for the best hotels, StayOdds Gold list, award logos and colours everywhere, no award twice (Oliver)
 2026-12-28T03:15:53Z one hotel page on every phone, sharp photos, award lists on Explore, nicer trips, map buttons in the card, less memory for photos (Oliver)
 2026-12-28T03:44:26Z every score in the same orange plate, award logos on the map, local number styles, small fixes, What's new updated (Oliver)
+2026-12-28T04:23:26Z StayOdds Gold, Recommended and Top 10 explained by one rule, trips from a flight with photo, hotels and a way back, Singapore by day, guest scores open under the green box (Oliver)

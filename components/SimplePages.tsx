@@ -55,6 +55,8 @@ import { queueTripsCommand } from './TripsBuilderScreen';
 import { StayOddsWordmark } from './TabStack';
 import { noWatchHeader } from './WatchHeader';
 import { useNextFlight } from './WideHome';
+import { tripCover, useTripCovers } from '../lib/tripCover';
+import { hotelsNearPlace, tripPlace } from '../lib/tripPlace';
 
 export { FullPageBar };
 
@@ -316,6 +318,7 @@ export function SimpleTrips() {
   const climate = useClimateFile();
   const { ahead, meta } = useTripMeta(tripCollections);
   const flight = useNextFlight(tripCollections);
+  const covers = useTripCovers();
   // from the middle of the month, people look at the next one
   const [first] = useState(() => new Date(Date.now() + 14 * 24 * 3600000).getMonth());
   const [month, setMonth] = useState(first);
@@ -387,7 +390,7 @@ export function SimpleTrips() {
   const next = mine[0];
   const open = (id: string) => {
     router.setParams({ trip: id } as never);
-    visitFullPage('trips');
+    stepIn('trips'); // Android's Back comes back here
   };
   const dates = (c: TripCollection) => {
     const a = tripLeaves(meta[c.id]);
@@ -402,6 +405,10 @@ export function SimpleTrips() {
   // two trips to the same hotel: the second shows its next hotel, or the country (Oliver: never the same thing twice)
   const photo = (c: TripCollection, not?: string) => {
     const list = stays(c);
+    // the photo somebody chose, or a flight with no hotels yet: where it goes
+    const place = list.length ? null : tripPlace(meta[c.id]);
+    const own1 = covers[c.id] || place ? tripCover(covers[c.id], list.length ? list : hotelsNearPlace(hotels, place), undefined, place) : null;
+    if (own1?.source) return { photo: own1.source, ...(own1.placeholder != null ? { tiny: own1.placeholder, backup: own1.placeholder } : null) } as ReturnType<typeof faceFor>;
     const h = list.find((x) => x.id !== not) ?? undefined;
     if (h || !list[0]) return faceFor(h?.id);
     const iso = isoForCountry(list[0].country);
@@ -456,7 +463,7 @@ export function SimpleTrips() {
           <>
             {others.length
               ? others.map((c) => <Choice key={c.id} title={c.name} sub={dates(c)} badge={inDays(c)} {...photo(c, stop?.id)} onPress={() => open(c.id)} />)
-              : later.map((x) => <Choice key={x.place} title={t(x.place)} sub={t('{0} in {1}', { 0: showTemp(x.t), 1: monthLong(m >= 0 ? m : first) })} badge={t('Where next?')} badgeColor="#1D1916" {...faceFor(x.id)} onPress={() => toPlace(x.place)} />)}
+              : later.map((x) => <Choice key={x.place} title={t(x.place)} sub={t('{0} in {1}', { 0: showTemp(x.t), 1: monthLong(m >= 0 ? m : first) })} /* three words of name fill the small card: the label lay over them */ badge={x.place.length > 14 ? undefined : t('Where next?')} badgeColor="#1D1916" {...faceFor(x.id)} onPress={() => toPlace(x.place)} />)}
             {mapCard(t('Your stops and route'), () => open(next.id))}
           </>
         );

@@ -297,7 +297,11 @@ export const FloatingTabBar = memo(function FloatingTabBar({
           const focused = visualActiveName === t.name;
 
           const onPress = () => {
-            if (activeRouteName === t.name && !over) return;
+            if (activeRouteName === t.name && !over) {
+              // the page's own answer to a second tap (Trips goes back to all the trips), as on iPhone
+              if (emitter && route.key) emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+              return;
+            }
             selectionTick();
             if (go) {
               go(TAB_HREF[t.name] ?? '/');

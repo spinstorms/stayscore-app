@@ -23,7 +23,7 @@ const words = {};
 for (const w of WORDS) if (dict[w]) words[w] = dict[w]; else console.log('no translation:', w);
 fs.writeFileSync(path.join(here, 'words.json'), JSON.stringify(words));
 
-const KEEP = /compareNearby|aroundYou|airports(More)?$|nearby$|satelliteCorridor|units$|words\.json/;
+const KEEP = /compareNearby|aroundYou|whereYouAre|privateIslands|airports(More)?$|nearby$|satelliteCorridor|units$|words\.json/;
 await esbuild.build({
   entryPoints: [path.join(here, 'entry.ts')],
   outfile: path.join(site, 'assets', 'stayodds-near-core.js'),

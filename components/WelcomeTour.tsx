@@ -184,7 +184,7 @@ const NEW_NOW: { icon: IonName; big: string; title: string; body: string; k: Sub
     icon: 'medal',
     big: 'Gold',
     title: 'The best hotels wear gold',
-    body: 'A navy and gold logo means 98% or more, with every review site agreeing. An orange one means 95% or more and we stayed there ourselves. Gold with an orange ring is both.',
+    body: 'Gold is for hotels with an expert award, lots of reviews and 97% or more. Orange means we stayed there ourselves and recommend it. Gold with an orange ring is both.',
     k: 'ours',
   },
   {

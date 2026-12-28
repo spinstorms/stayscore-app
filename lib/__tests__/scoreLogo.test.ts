@@ -3,28 +3,33 @@ import { test } from 'node:test';
 // @ts-ignore: node runs the .ts file itself
 import { logoTier } from '../scoreLogo.ts';
 
-const h = (sites: [number, number][], visitedByUs = false) =>
-  ({ visitedByUs, verifiedGuest: { licensed: { sourceName: 'x', normalized100: 98, sources: sites.map(([n, c], i) => ({ name: `s${i}`, rating: n / 10, scale: 10, normalized100: n, reviewCount: c })) } } }) as any;
+const KEY = { label: '1 MICHELIN Key', sourceUrl: 'https://guide.michelin.com/x' };
+const LOTS: number[] = [900, 300, 120];
+const h = (counts: number[], awards: any[] = [KEY], visitedByUs = false) =>
+  ({ visitedByUs, officialAwards: awards, verifiedGuest: { licensed: { sources: counts.map((c, i) => ({ name: `s${i}`, rating: 9.8, scale: 10, normalized100: 98, reviewCount: c })) } } }) as any;
 
-test('gold needs 98% and sites that agree', () => {
-  assert.equal(logoTier(99, h([[100, 320], [96, 134]])), 'gold');
-  assert.equal(logoTier(97, h([[100, 320], [96, 134]])), 'plain');
+test('gold: 97%, an expert award and enough reviews', () => {
+  assert.equal(logoTier(97, h(LOTS)), 'gold');
+  assert.equal(logoTier(96, h(LOTS)), 'plain');
+  assert.equal(logoTier(99, h(LOTS, [])), 'plain');
 });
-test('one site alone never makes gold, however many reviews', () => {
-  assert.equal(logoTier(98, h([[100, 29563]])), 'plain');
-  assert.equal(logoTier(98, h([[100, 3152], [89, 36], [84, 35]])), 'plain');
-  assert.equal(logoTier(98, h([[100, 21132], [100, 1237], [94, 371]])), 'plain');
+test('three sites with 100 reviews each and 1,000 in all', () => {
+  assert.equal(logoTier(100, h([29563])), 'plain');
+  assert.equal(logoTier(98, h([21132, 1237])), 'plain');
+  assert.equal(logoTier(98, h([5000, 400, 99])), 'plain');
+  assert.equal(logoTier(98, h([300, 300, 300])), 'plain');
 });
-test('too few reviews: no gold', () => {
-  assert.equal(logoTier(100, h([[100, 60], [100, 60]])), 'plain');
-  assert.equal(logoTier(100, { visitedByUs: false } as any), 'plain');
+test('only inspectors and panels count as an expert award', () => {
+  const a = (label: string, sourceUrl: string) => logoTier(98, h(LOTS, [{ label, sourceUrl }]));
+  assert.equal(a('Forbes Five-Star', 'https://www.forbestravelguide.com/x'), 'gold');
+  assert.equal(a('Forbes Four-Star', 'https://www.forbestravelguide.com/x'), 'plain');
+  assert.equal(a('No. 3 Hotel in the World', 'https://www.theworlds50best.com/x'), 'gold');
+  assert.equal(a('No. 3 Hotel in the World', 'https://www.travelandleisure.com/x'), 'plain');
+  assert.equal(a('LaListe 98/100', 'https://www.laliste.com/x'), 'plain');
 });
-test('where we stayed the score is enough', () => {
-  assert.equal(logoTier(96, h([[96, 40]], true)), 'ours');
-  assert.equal(logoTier(98, h([], true)), 'goldOurs');
-  assert.equal(logoTier(94, h([[99, 900]], true)), 'plain');
-});
-test('Trip.com is not one of the two sites', () => {
-  const x = h([[100, 29563], [96, 5990]]); x.verifiedGuest.licensed.sources[1].name = 'Trip.com';
-  assert.equal(logoTier(98, x), 'plain');
+test('where we stayed: recommended from 90%, both when it is gold too', () => {
+  assert.equal(logoTier(90, h([], [], true)), 'ours');
+  assert.equal(logoTier(89, h(LOTS, [KEY], true)), 'plain');
+  assert.equal(logoTier(97, h(LOTS, [KEY], true)), 'goldOurs');
+  assert.equal(logoTier(98, h([], [], true)), 'ours');
 });

@@ -5,13 +5,14 @@ import type { ImageSource } from 'expo-image';
 import { useEffect, useState } from 'react';
 import { resolveHotelPhotoSource } from './bundledMedia';
 import { REGIONAL_COUNTRY_KEYS, REGIONAL_PHOTO_ASSETS } from './regionalPhotoAssets';
+import { placePhoto, type TripPlace } from './tripPlace';
 import type { Hotel } from './types';
 
 /**
  * The photo at the top of a trip (Oliver, 28 Dec 2026: "it would be nice if we could have a more attractive picture, if
  * there was an option to change the picture"). Without a choice it is the country's own photo (longtail boats for Thailand),
  * else the first hotel. The choice stays on this phone and is never sent to our server.
- *   country:thailand · hotel:<id> · url:<https…> · own:<file in the app's documents>
+ *   country:thailand · place:SG (a flight with no hotels yet) · hotel:<id> · url:<https…> · own:<file in the app's documents>
  */
 const KEY = 'stayodds_trip_cover_v1';
 const DIR = 'trip-covers';
@@ -62,6 +63,7 @@ function fromKey(k: string, hotels: Hotel[]): { source: Source; placeholder?: So
   const kind = k.slice(0, at);
   const v = k.slice(at + 1);
   if (kind === 'country') return REGIONAL_PHOTO_ASSETS[v] ? { source: REGIONAL_PHOTO_ASSETS[v] } : null;
+  if (kind === 'place') return { source: placePhoto({ iso: v } as TripPlace) };
   if (kind === 'url') return { source: { uri: v } };
   if (kind === 'hotel') {
     const h = hotels.find((x) => x.id === v);
@@ -81,11 +83,12 @@ function fromKey(k: string, hotels: Hotel[]): { source: Source; placeholder?: So
 }
 
 /** what a trip shows; `hotels` are its own, in order. `skip`: photos already on the page, so two trips never look the same */
-export function tripCover(choice: string | undefined, hotels: Hotel[], skip?: Set<string>): { k: string; source: Source; placeholder?: Source } | null {
+export function tripCover(choice: string | undefined, hotels: Hotel[], skip?: Set<string>, /** where its flight goes, for a trip with no hotels yet */ place?: TripPlace | null): { k: string; source: Source; placeholder?: Source } | null {
   if (choice) {
     const own = fromKey(choice, hotels);
     if (own) return { k: choice, ...own };
   }
+  if (place?.iso && !skip?.has(`place:${place.iso}`)) return { k: `place:${place.iso}`, source: placePhoto(place) };
   const first = hotels[0];
   const c = countryKey(first);
   if (c && REGIONAL_PHOTO_ASSETS[c] && !skip?.has(`country:${c}`)) return { k: `country:${c}`, source: REGIONAL_PHOTO_ASSETS[c] };
