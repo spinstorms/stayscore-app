@@ -87,6 +87,7 @@ export default function PassportGlobe({ flights, dark, height, edge, covered = 0
     const want = spread > 25 ? (Platform.OS === 'ios' ? widest : 0.5) : spread > 10 ? 2.5 : 3.5;
     const zoom = Platform.OS === 'ios' ? Math.max(want, widest) : want;
     let camLng = lng;
+    let camZoom = zoom;
     let camLat = cLat;
     if (Platform.OS === 'android' && edge && pts.length) {
       // Google's Android map can't zoom out past the world filling the longer side in screen pixels, so on a phone or
@@ -104,8 +105,26 @@ export default function PassportGlobe({ flights, dark, height, edge, covered = 0
       camLat = Math.min(80, Math.atan(Math.sinh(my)) / R);
       camLng = ((best.mid - ((beside / 2) * 360) / world + 540) % 360) - 180;
     }
-    return { lines, airports: [...ap.entries()], cam: { coordinates: { latitude: camLat, longitude: camLng }, zoom } };
-  }, [flights, landscape, beside, covered, edge, winW, winH]);
+    if (Platform.OS === 'android' && !edge && height && pts.length && spread > 25) {
+      // the card in the Passport is smaller still: London to Cape Town showed a line over the desert and no flag. It
+      // stands over the most airports that fit together, and between equals over a place you went to, not home
+      const world = 256 * Math.pow(2, Math.log2((Math.max(winW, winH) * PixelRatio.get()) / 256));
+      const across = Math.min(359, (360 * winW * 0.7) / world);
+      const down = across * Math.min(1, (height * 0.7) / (winW * 0.7));
+      const away = (a: number, b: number) => ((a - b + 540) % 360) - 180;
+      let group: typeof pts = [];
+      for (const a of pts) {
+        const near = pts.filter((q) => Math.abs(away(q.lng, a.lng)) <= across / 2 && Math.abs(q.lat - a.lat) <= down / 2);
+        if (near.length >= group.length) group = near;
+      }
+      // asked for less than Google can show, the map drew itself near the equator first
+      camZoom = Math.log2(world / 256);
+      const o = group[0];
+      camLat = Math.max(-70, Math.min(70, group.reduce((n, q) => n + q.lat, 0) / group.length));
+      camLng = ((o.lng + group.reduce((n, q) => n + away(q.lng, o.lng), 0) / group.length + 540) % 360) - 180;
+    }
+    return { lines, airports: [...ap.entries()], cam: { coordinates: { latitude: camLat, longitude: camLng }, zoom: camZoom } };
+  }, [flights, landscape, beside, covered, edge, height, winW, winH]);
 
   // one round flag per country you flew to or from, in the middle of its airports, with the country's name under it
   // (Oliver 15 Dec, from Tripsy's visited-countries globe)

@@ -910,7 +910,7 @@ export function HotelDetailContent({
     {
       k: 'prices',
       label: 'Prices',
-      big: least && guideMoney ? t('~{0} a night', { 0: guideMoney(least.gbp) }) : priceFrom ? `${t('from')} ${priceFrom}` : undefined,
+      big: least && guideMoney ? t('From {0}', { 0: `~${guideMoney(least.gbp)}` }) : priceFrom ? `${t('from')} ${priceFrom}` : undefined,
       sub: least && guideMoney ? `${t('Cheapest week')}: ${weekSpan(least.from, addDays(least.from, 6))}` : t('Check Live Prices'),
       photo: pic(1),
     },

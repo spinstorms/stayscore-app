@@ -9,6 +9,9 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { airportCountry } from '../lib/airports';
 import { openExternalUrl } from '../lib/api';
+import { logoTier, TIER_NAME } from '../lib/scoreLogo';
+import { ScoreLogo } from './ScoreLogo';
+import { useCollections } from '../lib/collections';
 import { AWARD_LISTS, awardList, type AwardListId } from '../lib/awards';
 import { dayMonth } from '../lib/priceYear';
 import { calendarDaysUntil, inTime } from '../lib/countdown';
@@ -408,11 +411,49 @@ export function SimpleAwards() {
       onPress={() => go('brands', { list: a.id }, '/awards')}
     />
   ));
+  const ten = useCollections().find((c) => c.slug === 'top-10')?.ids;
+  const first = useMemo(() => ten?.map((id) => hotels.find((h) => h.id === id)).find((h) => h?.thumbnail), [ten, hotels]);
+  // ours after the famous ones, as pictures with our own marks rather than two more orange buttons
+  const own = useMemo(() => {
+    const used = new Set(cards.map((c) => c.face?.id));
+    const all = hotels.map((h) => ({ h, v: computeStayOdds(h).greatStayOdds ?? 0 })).map((x) => ({ ...x, tier: logoTier(x.v, x.h) })).sort((a, b) => b.v - a.v);
+    return (['gold', 'ours'] as const).map((k) => {
+      const list = all.filter((x) => x.tier === k || x.tier === 'goldOurs');
+      const face = list.find((x) => !used.has(x.h.id) && x.h.thumbnail)?.h ?? list[0]?.h;
+      if (face) used.add(face.id);
+      return { k, n: list.length, face };
+    });
+  }, [hotels, cards]).filter((x) => x.face).map(({ k, n, face }) => (
+    <Choice
+      key={k}
+      logo={<View style={{ alignSelf: 'flex-start' }}><ScoreLogo tier={k} size={40} /></View>}
+      title={t(TIER_NAME[k])}
+      sub={t('{0} hotels', { 0: n })}
+      {...faceOf(face!.id, face!)}
+      onPress={() => go('brands', { list: k }, '/awards')}
+    />
+  ));
   return (
     <>
       <PushedHead />
-      <SimplePage page="brands" pushed noWatch question={t('Who won the awards?')} hero={kids[0] ? asTop(kids[0]) : undefined} below={<View style={{ gap: 8 }}><BigButton icon="restaurant" title={t('MICHELIN-starred restaurants')} onPress={() => go('brands', { list: 'stars' }, '/awards')} /><BigButton icon="trophy" title={t('StayOdds Top 10')} onPress={() => go('brands', { list: 'top10' }, '/awards')} /><BigButton icon="medal" title={t('StayOdds Gold')} onPress={() => go('brands', { list: 'gold' }, '/awards')} /></View>}>
-        {({ w, room, lap }) => <Four w={w} room={room} lap={lap} kids={kids} />}
+      <SimplePage page="brands" pushed noWatch question={t('Who won the awards?')} hero={kids[0] ? asTop(kids[0]) : undefined} below={<BigButton icon="restaurant" title={t('MICHELIN-starred restaurants')} onPress={() => go('brands', { list: 'stars' }, '/awards')} />}>
+        {({ w, room, lap }) => {
+          if (lap) return <Four w={w} room={room} lap={lap} kids={kids} />;
+          const topTen = first ? <Choice key="ten" logo={<View style={{ alignSelf: 'flex-start' }}><ScoreLogo tier="plain" size={40} /></View>} title={t('StayOdds Top 10')} sub={t('First: {0}', { 0: first.name })} {...faceOf(first.id, first)} onPress={() => go('brands', { list: 'top10' }, '/awards')} /> : null;
+          // a wide screen: our three side by side under the famous four; a phone: two, then the Top 10 across
+          return w > 560 ? (
+            <View style={{ gap: GAP }}>
+              <Four w={w} room={Math.max(230, room - 200 - GAP)} min={230} kids={kids} />
+              <View style={{ height: 200, flexDirection: 'row', gap: GAP }}>{own}{topTen}</View>
+            </View>
+          ) : (
+            <View style={{ gap: GAP }}>
+              <Four w={w} room={380} kids={kids} />
+              <View style={{ height: 200, flexDirection: 'row', gap: GAP }}>{own}</View>
+              {topTen ? <View style={{ height: 170, flexDirection: 'row' }}>{topTen}</View> : null}
+            </View>
+          );
+        }}
       </SimplePage>
     </>
   );

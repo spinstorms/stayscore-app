@@ -132,7 +132,7 @@ export function FlightHistorySheet({ visible, uri, move, flown, onClose, onAdded
   const miles = file ? file.flights.reduce((n, f) => n + (flightMiles({ mode: 'flight', ...f }) ?? 0), 0) : 0;
   const airlines = file ? topAirlines(file) : [];
   const go = (label: string, onPress: () => void) => (
-    <Pressable onPress={onPress} disabled={busy} accessibilityRole="button" style={({ pressed }) => [s.famGo, { backgroundColor: p.CORAL }, (pressed || busy) && { opacity: 0.75 }]}>
+    <Pressable onPress={onPress} disabled={busy} accessibilityRole="button" style={({ pressed }) => [s.famGo, (pressed || busy) && { opacity: 0.75 }]}>
       {busy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={s.famGoText}>{label}</Text>}
     </Pressable>
   );

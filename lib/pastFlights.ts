@@ -32,7 +32,7 @@ export async function loadPastFlights(): Promise<LogFlight[]> {
 }
 
 const listeners = new Set<() => void>();
-/** told when flights arrive from your other devices */
+/** told whenever the list changes: a file or a boarding pass here, or your other devices */
 export function onPastFlights(cb: () => void): () => void {
   listeners.add(cb);
   return () => { listeners.delete(cb); };
@@ -40,11 +40,12 @@ export function onPastFlights(cb: () => void): () => void {
 /** the list as it came from your other devices (lib/cloudPassport.ts) */
 export async function setPastFlights(list: LogFlight[]): Promise<void> {
   await save(list, true);
-  listeners.forEach((l) => l());
 }
 
 async function save(list: LogFlight[], fromCloud = false): Promise<void> {
   await AsyncStorage.setItem(PAST_FLIGHTS_KEY, JSON.stringify(list));
+  // before, a file brought in only showed after the app was opened again (28 Dec 2026)
+  listeners.forEach((l) => l());
   if (!fromCloud) {
     try {
       // eslint-disable-next-line @typescript-eslint/no-require-imports

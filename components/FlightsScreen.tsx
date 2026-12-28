@@ -2282,7 +2282,7 @@ export function AddMyFlightSheet({
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 }}>
               {([camera ? (['camera', t('Scan boarding pass'), 'scan-outline'] as const) : null, ['photo', camera ? t('From a screenshot') : t('Read a boarding pass screenshot'), 'image-outline'] as const]).map((b) =>
                 b ? (
-                  <Pressable key={b[0]} disabled={busy} onPress={() => void readPass(b[0])} accessibilityRole="button" style={({ pressed }) => ({ flexGrow: 1, minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 16, backgroundColor: b[0] === 'camera' ? p.CORAL : p.TILE, opacity: pressed || busy ? 0.6 : 1 })}>
+                  <Pressable key={b[0]} disabled={busy} onPress={() => void readPass(b[0])} accessibilityRole="button" style={({ pressed }) => ({ flexGrow: 1, minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 16, backgroundColor: b[0] === 'camera' ? '#E8501A' : p.TILE, opacity: pressed || busy ? 0.6 : 1 })}>
                     <Ionicons name={b[2]} size={20} color={b[0] === 'camera' ? '#FFFFFF' : p.INK} />
                     <Text style={{ color: b[0] === 'camera' ? '#FFFFFF' : p.INK, fontSize: 15.5, fontWeight: '800' }}>{b[1]}</Text>
                   </Pressable>
@@ -2406,7 +2406,7 @@ export function AddMyFlightSheet({
                 </Pressable>
               </View>
             ) : mode === 'route' && found ? null : (
-              <Pressable onPress={() => void (mode === 'route' ? findFlights() : submitNumber())} accessibilityRole="button" disabled={busy} style={({ pressed }) => [s.famGo, { backgroundColor: p.CORAL }, (pressed || busy) && { opacity: 0.75 }]}>
+              <Pressable onPress={() => void (mode === 'route' ? findFlights() : submitNumber())} accessibilityRole="button" disabled={busy} style={({ pressed }) => [s.famGo, (pressed || busy) && { opacity: 0.75 }]}>
                 {busy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={s.famGoText}>{mode === 'route' ? 'Find flights' : 'Add to my trip'}</Text>}
               </Pressable>
             )}
@@ -3504,7 +3504,7 @@ function mk(p: Pal) {
   mapFade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 40, backgroundColor: 'rgba(23,21,19,0.35)' },
   empty: { alignItems: 'center', gap: 10, backgroundColor: p.CARD, borderRadius: 24, padding: 26, borderWidth: 1, borderColor: p.LINE },
   emptyTitle: { color: p.INK, fontSize: 17, fontWeight: '700' },
-  emptyBtn: { marginTop: 6, backgroundColor: p.CORAL, borderRadius: 999, paddingHorizontal: 18, paddingVertical: 10 },
+  emptyBtn: { marginTop: 6, backgroundColor: '#E8501A', borderRadius: 999, paddingHorizontal: 18, paddingVertical: 10 },
   emptyBtnText: { color: '#1B0F08', fontWeight: '900', fontSize: 13.5 },
 });
 }
