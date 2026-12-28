@@ -1,0 +1,84 @@
+<ar>
+الجديد على الساعة:
+• شعارات أوضح للفنادق وشركات الطيران
+• رحلتك تبقى على واجهة الساعة
+• نص مريح عند أكبر حجم للخط
+</ar>
+<de-DE>
+Neu auf der Uhr:
+• Klarere Logos von Hotels und Airlines
+• Dein Flug bleibt auf dem Zifferblatt
+• Gut lesbar auch bei größter Schrift
+</de-DE>
+<en-GB>
+New on the watch:
+• Clearer hotel and airline logos
+• Your flight stays on the watch face
+• Easy to read at the largest text size
+</en-GB>
+<en-US>
+New on the watch:
+• Clearer hotel and airline logos
+• Your flight stays on the watch face
+• Easy to read at the largest text size
+</en-US>
+<es-419>
+Novedades en el reloj:
+• Logos de hoteles y aerolíneas más claros
+• Tu vuelo sigue en la carátula
+• Fácil de leer con el texto más grande
+</es-419>
+<es-ES>
+Novedades en el reloj:
+• Logos de hoteles y aerolíneas más claros
+• Tu vuelo sigue en la esfera
+• Fácil de leer con el texto más grande
+</es-ES>
+<fa>
+تازه‌ها در ساعت:
+• لوگوهای واضح‌تر هتل‌ها و شرکت‌های هواپیمایی
+• پرواز شما روی صفحه ساعت می‌ماند
+• خوانا حتی با بزرگ‌ترین اندازه متن
+</fa>
+<fr-FR>
+Nouveautés sur la montre :
+• Logos d'hôtels et de compagnies plus nets
+• Votre vol reste sur le cadran
+• Lisible même avec le texte le plus grand
+</fr-FR>
+<id>
+Baru di jam tangan:
+• Logo hotel dan maskapai lebih jelas
+• Penerbangan Anda tetap di tampilan jam
+• Mudah dibaca dengan ukuran teks terbesar
+</id>
+<it-IT>
+Novità sull'orologio:
+• Loghi di hotel e compagnie aeree più nitidi
+• Il tuo volo resta sul quadrante
+• Leggibile anche con il testo più grande
+</it-IT>
+<ja-JP>
+ウォッチの新機能:
+• ホテルと航空会社のロゴがより鮮明に
+• フライトを文字盤に表示し続けます
+• 最大の文字サイズでも読みやすく
+</ja-JP>
+<ko-KR>
+워치의 새로운 기능:
+• 더 선명한 호텔 및 항공사 로고
+• 항공편이 시계 화면에 계속 표시됩니다
+• 가장 큰 글자 크기에서도 읽기 쉽습니다
+</ko-KR>
+<pt-BR>
+Novidades no relógio:
+• Logos de hotéis e companhias aéreas mais nítidos
+• Seu voo continua no mostrador
+• Fácil de ler com o maior tamanho de texto
+</pt-BR>
+<zh-CN>
+手表新功能：
+• 酒店和航空公司标志更清晰
+• 航班始终显示在表盘上
+• 最大字号下也清晰易读
+</zh-CN>
