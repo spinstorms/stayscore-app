@@ -58,7 +58,7 @@ export const ExploreHotelRow = React.memo(function ExploreHotelRow({ h, active, 
   const facts = [
     guest ? `${guest.rating.toFixed(1)}${guest.scale === 10 ? '' : `/${guest.scale}`} ${t('guests')}` : '',
     o.firstHand ? `${o.personalScoreLabel ? o.personalScoreLabel.replace(/ /g, '') : `${formatPersonalScore(h.overall)}/5`} ${t('our stay')}` : '',
-  ].filter(Boolean);
+  ].filter(Boolean).map((x) => x.replace(/ /g, '\u00A0')); // each fact stays whole when the line wraps
   // a narrow half (the squarer Android foldables): the score goes on the photo, so the name has the room
   const [w, setW] = useState(0);
   const tight = w > 0 && w < 300;
@@ -80,9 +80,9 @@ export const ExploreHotelRow = React.memo(function ExploreHotelRow({ h, active, 
         {tight && o.greatStayOdds != null ? <View style={{ position: 'absolute', left: 5, top: 5 }}><ScorePlate value={o.greatStayOdds} size={17} logoFor={h} /></View> : null}
       </View>
       <View style={{ flex: 1, minWidth: 0, gap: 2, justifyContent: 'center' }}>
-        <Text style={{ fontSize: 16.5, lineHeight: 20, fontWeight: STRONG, letterSpacing: -0.2, color: colors.inkPrimary }} numberOfLines={2} maxFontSizeMultiplier={1.35}>{h.name}</Text>
-        <Text style={{ fontSize: 14, lineHeight: 18, color: colors.inkSecondary }} numberOfLines={2} maxFontSizeMultiplier={1.35}>
-          {place}{from && rate === undefined ? ` · ${t('from')} ${from}` : ''}
+        <Text style={{ fontSize: 16.5, lineHeight: 20, fontWeight: STRONG, letterSpacing: -0.2, color: colors.inkPrimary }} maxFontSizeMultiplier={1.35}>{h.name}</Text>
+        <Text style={{ fontSize: 14, lineHeight: 18, color: colors.inkSecondary }} numberOfLines={3} maxFontSizeMultiplier={1.35}>
+          {place}{from && rate === undefined ? ` · ${t('from')}\u00A0${from}` : ''}
         </Text>
         {rate ? (
           <Text style={{ fontSize: 14, lineHeight: 18, fontWeight: '800', color: deep }} maxFontSizeMultiplier={1.35}>{`${shortMoney(rate.perNight, currency)} ${t('a night')}`}</Text>
@@ -91,7 +91,7 @@ export const ExploreHotelRow = React.memo(function ExploreHotelRow({ h, active, 
         ) : null}
         {tripMonth ? <Text style={{ fontSize: 13, lineHeight: 17, fontWeight: '800', color: good ? (isDark ? '#5EE0A8' : '#047857') : deep }} maxFontSizeMultiplier={1.3}>{good ? `Best Season ✓ ${getMonthShortName(tripMonth)}` : `Off-Peak ⚠ ${getMonthShortName(tripMonth)}`}</Text> : null}
         {facts.length || award ? (
-          <Text style={{ fontSize: 13, lineHeight: 17, fontWeight: '700', color: facts.length ? colors.inkPrimary : deep }} numberOfLines={1} maxFontSizeMultiplier={1.3}>
+          <Text style={{ fontSize: 13, lineHeight: 17, fontWeight: '700', color: facts.length ? colors.inkPrimary : deep }} numberOfLines={2} maxFontSizeMultiplier={1.3}>
             {facts.length ? facts.join(' · ') : awardShortLabel(award!)}
           </Text>
         ) : null}

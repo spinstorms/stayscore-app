@@ -338,7 +338,7 @@ Over the air the same night: Flights tab (app/flights.tsx, components/FlightsScr
 
 ## 28 Dec 2026, new store pictures ready, NOT uploaded
 
-57 pictures from the newest version: `app-store-screenshots/next/` (iPhone 6.9 and 6.1, ten each; iPad 13, Duo open, Duo folded, eight each) and `promo-artwork/play-next/` (phone 8, foldable 7, tablet 6). Made by `make_store_shots_next.py`, `make_play_shots_next.py`, `make_ipad_duo_shots_next.py`; the raw captures stay on the Mac (`promo-artwork/captures-next/`). Upload them with the next version, after Oliver has seen them: Apple once 1.7.11 is through, Google once 1.6.9 is answered. Contact sheets: `promo-artwork/captures-next/sheet-*.jpg`. Picture 2 is a real flight (TG910) from the free position feed.
+65 pictures from the newest version: `app-store-screenshots/next/` (iPhone 6.9 and 6.1, ten each; iPad 13, Duo open, Duo folded, eight each) and `promo-artwork/play-next/` (phone 8, foldable 7, tablet 6). Made by `make_store_shots_next.py`, `make_play_shots_next.py`, `make_ipad_duo_shots_next.py`; the raw captures stay on the Mac (`promo-artwork/captures-next/`). Upload them with the next version, after Oliver has seen them: Apple once 1.7.11 is through, Google once 1.6.9 is answered. Contact sheets: `promo-artwork/captures-next/sheet-*.jpg`. Picture 2 is a real flight (TG910) from the free position feed.
 Found on the way and fixed: on Android a long flight pushed the plane off the map (`FlightCardMap.native.tsx`); the plane photo stopped short of its card on tablets (`HomeFull.tsx`); Compare broke "Lombok" in two on a folded Duo; the score of the day now sits on the shared white plate.
 
 ## 28 Dec 2026, morning: any flight number is found
