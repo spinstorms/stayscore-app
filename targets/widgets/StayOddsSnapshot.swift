@@ -633,10 +633,10 @@ public struct WidgetCustom: Codable, Hashable, Identifiable {
   public var rowStyle: String? = nil
 
   public static let sample = WidgetCustom(
-    id: "sample", name: "Koh Samui", title: "Koh Samui", subtitle: "Four Seasons Resort · 20 to 24 Jan",
+    id: "sample", name: "Koh Samui", title: "Koh Samui", subtitle: "Four Seasons Resort",
     imageKey: nil, regionKey: "thailand", logoKey: "logo_four_seasons", accent: "coral", look: "photo",
     hero: WidgetCustomTile(label: "Trip starts", value: "in 35 days", symbol: "airplane.departure"),
-    tiles: [WidgetCustomTile(label: "StayOdds", value: "94%", symbol: "star.fill"),
+    tiles: [WidgetCustomTile(label: "StayOdds", value: "87%", symbol: "star.fill"),
             WidgetCustomTile(label: "Weather", value: "31° Sunny", symbol: "sun.max.fill"),
             WidgetCustomTile(label: "Best price", value: "£7,349", symbol: "tag.fill")],
     rows: nil, deepLink: "stayodds://trips")

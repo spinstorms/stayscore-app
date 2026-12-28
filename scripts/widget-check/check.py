@@ -141,7 +141,7 @@ font = sh('settings get system font_scale')
 kt = open(f'{ROOT}/targets/android-widgets/StayOddsAndroidWidgets.kt').read(); every = re.findall(r'^class (\w+)WidgetProvider', kt, re.M)
 try:
     if A.font != 1: sh(f'settings put system font_scale {A.font}')
-    n = int(sh('date +%s')) * 1000; C = cases(n); X = extras(n, was)
+    n = int(sh('date +%s')) * 1000; C = cases(n); X = extras(n, was); X['asis'] = {}   # --cases asis: what the app itself saved
     if A.push:
         write(dict(was, flightBoard=C['air'])); b = C['air']
         d = dict(flightNumber='QF1', fromCode='SYD', toCode='SIN', departAtMs=b['departEpochMs'], arriveAtMs=b['arriveEpochMs'] + 25 * 60000, arriveTime='21:59', delayMinutes=25, liveKnown=1, phase='air', arriveNew='21:59',

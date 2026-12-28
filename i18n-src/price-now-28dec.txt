@@ -1,0 +1,4 @@
+You are tracking this price.
+Estás siguiendo este precio.|Está a acompanhar este preço.|Vous suivez ce prix.|Sie verfolgen diesen Preis.|Stai seguendo questo prezzo.|أنت تتابع هذا السعر.|この料金を追跡中です。|Anda memantau harga ini.|این قیمت را دنبال می‌کنید.|你正在跟踪此价格。|이 가격을 추적 중입니다.
+Not today's price. Pick your dates to see it and track it.
+No es el precio de hoy. Elige tus fechas para verlo y seguirlo.|Não é o preço de hoje. Escolha as datas para o ver e acompanhar.|Ce n’est pas le prix du jour. Choisissez vos dates pour le voir et le suivre.|Nicht der heutige Preis. Wählen Sie Ihre Daten, um ihn zu sehen und zu verfolgen.|Non è il prezzo di oggi. Scegli le date per vederlo e seguirlo.|ليس سعر اليوم. اختر تواريخك لرؤيته ومتابعته.|本日の料金ではありません。日付を選ぶと確認と追跡ができます。|Bukan harga hari ini. Pilih tanggal untuk melihat dan memantaunya.|قیمت امروز نیست. تاریخ‌ها را انتخاب کنید تا آن را ببینید و دنبال کنید.|不是今日价格。选择日期即可查看并跟踪。|오늘 가격이 아닙니다. 날짜를 선택해 확인하고 추적하세요.

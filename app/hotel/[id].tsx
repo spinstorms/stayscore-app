@@ -16,7 +16,7 @@ import { t } from '../../lib/i18n';
 const IOS = process.env.EXPO_OS === 'ios';
 
 export default function HotelDetailRoute() {
-  const { id, when } = useLocalSearchParams<{ id: string; when?: string }>();
+  const { id, when, from } = useLocalSearchParams<{ id: string; when?: string; from?: string }>();
   const { hotels, loading, pushToCompare } = useStayOdds();
   // at night the round header buttons drew dark icons on pale grey glass (QA 12 Dec 2026): a filled dark warm
   // circle with a white icon instead, and a light native Back
@@ -98,7 +98,7 @@ export default function HotelDetailRoute() {
           />
         </Stack.Toolbar>
       ) : null}
-      <HotelDetailContent hotel={hotel} when={typeof when === 'string' ? when : undefined} onInside={onInside} />
+      <HotelDetailContent hotel={hotel} when={typeof when === 'string' ? when : undefined} fromWidget={from === 'widget'} onInside={onInside} />
     </View>
   );
 }

@@ -13,6 +13,8 @@
 import { widgetName } from './widgetName';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { generate, aiStatus } from './onDeviceAI';
+import { nightsBetween } from './dates';
+import { usualNight } from './usualPrice';
 import { computeStayOdds } from './scoring';
 import { distanceKm } from './nearby';
 import { fmtRoadKm } from './units';
@@ -512,6 +514,22 @@ function priceTile(watches: WidgetPriceWatch[], hotelIds: string[]): CustomTile 
   };
 }
 
+/** One hotel's price: today's for the stay being tracked, else what a night usually costs. The label and the line under
+ *  it say which (Oliver, 28 Dec 2026), and a tap opens Prices with the same words (components/PriceNowBox.tsx). */
+function hotelPriceTile(watches: WidgetPriceWatch[], id: string): { tile: CustomTile; when: string } | null {
+  const w = watches.find((p) => p.hotelId === id && !p.suggest);
+  if (w) {
+    const nights = nightsBetween(w.checkIn, w.checkOut);
+    const diff = (w.dropFrom ?? w.startTotal) - w.total;
+    return {
+      tile: { label: 'Price today', value: money(w.symbol, w.total), symbol: 'tag.fill', detail: `${nights} ${nights === 1 ? 'night' : 'nights'}${diff > 0 ? `, ${money(w.symbol, diff)} down` : ''}` },
+      when: `${w.checkIn}_${w.checkOut}`,
+    };
+  }
+  const usual = usualNight(id);
+  return usual ? { tile: { label: 'Usual price', value: usual, symbol: 'tag.fill', detail: 'A night' }, when: 'prices' } : null;
+}
+
 /** Every saved recipe as a finished card, filled from today's data. Blocks with nothing to show are left out. */
 export function resolveCustomWidgets(recipes: WidgetRecipe[], d: ResolveData): WidgetCustom[] {
   const now = Date.now();
@@ -630,8 +648,11 @@ export function resolveCustomWidgets(recipes: WidgetRecipe[], d: ResolveData): W
             const s = computeStayOdds(h).greatStayOdds;
             if (typeof s === 'number') tiles.push({ label: 'StayOdds', value: `${Math.round(s)}%`, symbol: 'star.fill', detail: 'Chance of a great stay' });
           } else if (b === 'price') {
-            const pt = priceTile(d.priceWatches, [hid]);
-            if (pt) tiles.push(pt);
+            const pt = hotelPriceTile(d.priceWatches, hid);
+            if (pt) {
+              tiles.push(pt.tile);
+              base.deepLink = `stayodds://hotel/${encodeURIComponent(h.id)}?when=${pt.when}&from=widget`;
+            }
           } else if ((b === 'countdown' || b === 'checkin') && stop?.checkInISO) {
             const at = localMidnight(stop.checkInISO) + 15 * 3600000;
             if (at > now) {

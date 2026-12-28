@@ -48,6 +48,7 @@ import { shortsForHotel } from '../lib/hotelShorts';
 import { StayedHere } from './StayedHere';
 import { WhenBox } from './WhenBox';
 import { PerksYearCard } from './PerksYearCard';
+import { PriceNowBox } from './PriceNowBox';
 import { PriceYearCard } from './PriceYearCard';
 import { HotelWeather } from './weather/HotelWeather';
 import { splitReviews, WatchRead, type WallScore, type WallSite } from './WatchRead';
@@ -87,6 +88,8 @@ interface Props {
   onFullScreen?: () => void;
   /** quick-date key to preselect, e.g. 'christmas' (from the Holidays screen) */
   when?: string;
+  /** opened from a widget's price: Prices starts with which price that was */
+  fromWidget?: boolean;
   /** 1-Tap Split Compare trigger rendered in the dual-pane Explore detail header */
   onStartCompare?: () => void;
   comparingActive?: boolean;
@@ -133,7 +136,8 @@ export function HotelDetailContent({
   hotel,
   isSidePane = false,
   onFullScreen,
-  when,
+  when: asked,
+  fromWidget,
   onStartCompare,
   comparingActive = false,
   onInside,
@@ -176,10 +180,13 @@ export function HotelDetailContent({
   /** enough for the chart on the Prices tab, which can be about four months */
   const priceChart = useHotelYear(hotel.id, SHORT_YEAR);
   const [datesY, setDatesY] = useState(0); // the dates box, inside Prices
-  // a trip stop opens straight on Prices with its exact dates (when=YYYY-MM-DD_YYYY-MM-DD)
+  // a trip stop opens straight on Prices with its exact dates (when=YYYY-MM-DD_YYYY-MM-DD), a widget's usual price
+  // with none (when=prices)
+  const when = asked === 'prices' ? undefined : asked;
+  const toPrices = asked === 'prices' || Boolean(asked?.includes('_'));
   const [photoAt, setPhotoAt] = useState<number | null>(null);
   // open folding phone: a wall of photos, or the subject whose photo was tapped (Oliver 27 Dec 2026, "photos you tap")
-  const [spreadTab, setSpreadTab] = useState<SpreadTab | null>(() => (when && when.includes('_') ? 'prices' : null));
+  const [spreadTab, setSpreadTab] = useState<SpreadTab | null>(() => (toPrices ? 'prices' : null));
   const guideMoney = useGuideMoney();
   const climate = useHotelClimate(hotel.id);
   const focused = useIsFocused();
@@ -314,15 +321,16 @@ export function HotelDetailContent({
     setSpreadTab('prices');
     setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, bodyY + pricesY + datesY - 8), animated: true }), 80);
   };
-  // Opened with travel dates: go straight to the prices section once it has been laid out
+  // Opened with travel dates: go straight to the prices section once it has been laid out (from a widget the box that
+  // answers it is the first thing there)
   const pricesJumped = useRef(0);
   useEffect(() => {
-    if (!(when && when.includes('_')) || !pricesY || !bodyY || !datesY) return;
+    if (!toPrices || fromWidget || !pricesY || !bodyY || !datesY) return;
     // the street view and the chart above can arrive a moment later and push the box down: follow it, but only at first
     if (pricesJumped.current && Date.now() - pricesJumped.current > 2500) return;
     pricesJumped.current ||= Date.now();
     setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, bodyY + pricesY + datesY - 8), animated: false }), 60);
-  }, [when, pricesY, bodyY, datesY]);
+  }, [toPrices, fromWidget, pricesY, bodyY, datesY]);
 
   // Quick actions under the score card (Oliver, 11 Dec 2026: Directions was only at the bottom of the More menu).
   // Four tiles in the Apple Maps place-card style: Directions first in coral, then Map, Save and Share.
@@ -1009,6 +1017,7 @@ export function HotelDetailContent({
             </>
           ) : spreadTab === 'prices' ? (
             <View onLayout={(e) => setPricesY(e.nativeEvent.layout.y)}>
+              {fromWidget ? <PriceNowBox hotelId={hotel.id} when={when} onPress={() => scrollRef.current?.scrollTo({ y: Math.max(0, bodyY + pricesY + datesY - 8), animated: true })} /> : null}
               <VisitNowBar {...visit} card={{ backgroundColor: sc.card, borderColor: sc.border }} fallback={<></>} />
               <View style={{ height: 14 }} />
               <PriceYearCard
