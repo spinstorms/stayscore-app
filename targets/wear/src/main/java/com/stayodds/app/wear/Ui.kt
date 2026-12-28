@@ -127,7 +127,9 @@ fun Logo(key: String?, height: Dp, modifier: Modifier = Modifier, tint: Color? =
     val logo = remember(key) { Logos.get(ctx, key) } ?: return
     val (bmp, solid) = logo
     val aspect = if (bmp.height > 0) bmp.width.toFloat() / bmp.height else 3f
-    val w = minOf(height.value * aspect, height.value * maxWidthFactor)
+    // a crest over its name (Capella, Four Seasons) is hard to read at a wordmark's height: drawn taller (Oliver, 28 Dec 2026)
+    val h = height.value * Logos.taller(aspect)
+    val w = minOf(h * aspect, height.value * maxWidthFactor)
     Image(
         bmp.asImageBitmap(), contentDescription = null,
         colorFilter = if (!solid && tint != null) ColorFilter.tint(tint) else null,

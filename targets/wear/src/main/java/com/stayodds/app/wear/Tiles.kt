@@ -273,7 +273,7 @@ abstract class StayTile : TileService() {
         // the hotel's or airline's logo, else the feature's icon
         if (logo != null) {
             val aspect = logo.first.width.toFloat() / maxOf(1, logo.first.height)
-            val h = 15f
+            val h = 15f * minOf(1.35f, Logos.taller(aspect))
             val img = LayoutElementBuilders.Image.Builder().setResourceId("logo").setWidth(dp(minOf(h * aspect, h * 5f))).setHeight(dp(minOf(h * aspect, h * 5f) / aspect))
             if (!logo.second) img.setColorFilter(LayoutElementBuilders.ColorFilter.Builder().setTint(argb(ink.toInt())).build())
             col.addContent(img.build())

@@ -9,6 +9,7 @@ a list of every text that is cut, shortened, squeezed small or off the edge, and
   python3 scripts/widget-check/check.py --widgets FlightBoard --cases boat,car --font 1.3
   python3 scripts/widget-check/check.py --widgets WindowSeat --cases sight,sunset,night
   python3 scripts/widget-check/check.py --widgets My --cases blocks,cards,list,light,colour,map
+  python3 scripts/widget-check/check.py --widgets NearMe --cases long      the longest hotel names: does each logo still show?
   python3 scripts/widget-check/check.py --push                      a position update by push, app closed, then the picture
 
 The test page (WidgetSheet.kt) goes into android/app/src/debug, which git ignores and prebuild wipes, so it can never be in
@@ -69,7 +70,7 @@ def extras(n, was):
     seat = lambda kind, title, see, **k: dict(windowSeat=dict(dict(flight='JL 114', carrier='JL114', date='2030-01-01', airlineLogoKey='airline_jl', side='left', title=title, short='Left', arrow='arrow.left', regionKey='japan', seat='Window seats are A.', arrMs=n + 9e7, see=see, **{'from': 'ITM', 'to': 'HND'}), **k))
     sight = lambda kind, name, t: dict(kind=kind, name=name, time=t)
     hot = [h for h in was.get('shortlist', [])][:5]
-    row = [dict(title=h['name'], detail=h.get('location'), value=f"{h['stayOdds']}%", imageKey=h.get('imageKey'), regionKey=h.get('regionKey')) for h in hot]
+    row = [dict(title=h['name'], detail=h.get('location'), value=f"{h['stayOdds']}%", imageKey=h.get('imageKey'), regionKey=h.get('regionKey'), logoKey=h.get('logoKey')) for h in hot]
     tiles = [dict(label='Weather', value='31° / 24°', symbol='sun.max.fill'), dict(label='Packing', value='3 of 24', symbol='suitcase.fill'), dict(label='Flight', value='BR 68 · 21:20', symbol='airplane')]
     mine = lambda name, **k: dict(customWidgets=[dict(dict(id='t', name=name, title=name, accent='coral', look='photo', tiles=[], deepLink='stayodds://', imageKey=hot[0].get('imageKey'), regionKey=hot[0].get('regionKey'), logoKey=hot[0].get('logoKey')), **k)])
     hero = dict(label='Trip starts', value='in 18 days', detail='London to Bangkok', countdownMs=n + 18 * 864e5)
@@ -85,6 +86,20 @@ def extras(n, was):
         'colour': mine('Price of Capella Bangkok', look='colour', accent='sea', hero=dict(label='Price', value='£3,321', detail='10 to 13 Jul'), tiles=tiles[:2]),
         'map': mine('Hotels in Koh Samui', look='map', hero=None, tiles=[], pins=pin),
     }
+
+LONG = [('The Sira, a Luxury Collection Resort & Spa, Lombok', 'logo_the_luxury_collection'), ('InterContinental Phu Quoc Long Beach Resort', 'logo_intercontinental'), ('Four Seasons Resort Maldives at Landaa Giraavaru', 'logo_four_seasons'),
+        ('Mandarin Oriental Hyde Park, London', 'logo_mandarin_oriental'), ('Rissai Valley, a Ritz-Carlton Reserve', 'logo_ritz_carlton_reserve'), ('JW Marriott Khao Lak Resort Suites', 'logo_jw_marriott')]
+def longer(was):
+    """every hotel on the widgets given one of the longest names we have, with its brand's logo: does the logo still show?"""
+    seen = {}
+    def walk(x):
+        if isinstance(x, list): return [walk(v) for v in x]
+        if not isinstance(x, dict): return x
+        x = {k: walk(v) for k, v in x.items()}
+        for name, logo in (('name', 'logoKey'), ('hotelName', 'hotelLogoKey'), ('hotelName', 'logoKey'), ('hotel', 'logoKey'), ('title', 'logoKey')):
+            if isinstance(x.get(name), str) and logo in x: x[name], x[logo] = LONG[seen.setdefault(x[name], len(seen)) % len(LONG)]
+        return x
+    return walk(was)
 
 def same(was, b):
     """the same journey in the older list of flights too, so an old version and a new one are compared on one flight"""
@@ -115,6 +130,7 @@ if A.do == 'data':   # the data and hotel photos on the emulator, for iphone.py
     n = int(sh('date +%s')) * 1000
     for k, v in cases(n).items(): json.dump(same(was, v), open(f'{A.out}/{k}.json', 'w'))
     for k, v in extras(n, was).items(): json.dump(dict(was, **v), open(f'{A.out}/{k}.json', 'w'))
+    json.dump(longer(was), open(f'{A.out}/long.json', 'w'))
     os.makedirs(f'{A.out}/photos', exist_ok=True)
     for f in sh(f'run-as {P} ls files/widget-images').split(): open(f'{A.out}/photos/{f}', 'wb').write(adb('exec-out', 'run-as', P, 'cat', f'files/widget-images/{f}').stdout)
     sys.exit()
@@ -147,7 +163,7 @@ try:
     else:
         cl = ','.join(w + 'WidgetProvider' for w in A.widgets.split(','))
         for k in (C if A.cases == 'all' else A.cases.split(',')):
-            write(same(was, C[k]) if k in C else dict(was, **X[k])); bad += sheet(cl, f'{A.out}/{A.widgets.replace(",", "-")}-{k}.png')
+            write(longer(dict(was, **X.get(k[4:], {}))) if k.startswith('long') else same(was, C[k]) if k in C else dict(was, **X[k])); bad += sheet(cl, f'{A.out}/{A.widgets.replace(",", "-")}-{k}.png')
 finally:
     if A.font != 1: sh(f'settings put system font_scale {font}')
     write(was)

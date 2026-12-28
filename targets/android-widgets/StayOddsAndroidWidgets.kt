@@ -129,6 +129,18 @@ internal fun logoPlateFor(context: Context, key: String?, heightDp: Float, maxWi
   return if (res != 0) logoPlate(context, res, heightDp, maxWidthDp) else null
 }
 
+/** A hotel's logo key, found by its id wherever the app sent it (saved hotels, trips, near you). */
+internal fun logoKeyOf(snap: JSONObject?, id: String): String? {
+  if (snap == null) return null
+  val trip = snap.optJSONObject("upcomingTrip")
+  val lists = listOf(snap.optJSONArray("shortlist"), trip?.optJSONArray("stops"), snap.optJSONObject("tripWeather")?.optJSONArray("stops"), snap.optJSONArray("nearby"))
+  for (l in lists) for (h in jsonList(l)) {
+    val key = h.optString("logoKey")
+    if (key.isNotBlank() && !h.isNull("logoKey") && (h.optString("id") == id || h.optString("hotelId") == id)) return key
+  }
+  return null
+}
+
 /** A logo plate into an ImageView, hidden when there is no logo. */
 internal fun applyLogo(views: RemoteViews, viewId: Int, context: Context, key: String?, heightDp: Float, maxWidthDp: Float): Boolean {
   val plate = logoPlateFor(context, key, heightDp, maxWidthDp)
@@ -582,6 +594,8 @@ class NearMeWidgetProvider : AppWidgetProvider() {
     val topName = top?.optString("name").orEmpty()
     val nearRows = expanded && fillHotelRows(context, views, jsonList(list).filter { it.optString("name") != topName }, options, 3200)
     views.setViewVisibility(R.id.widget_detail, if (nearRows) View.GONE else View.VISIBLE)
+    // the rows are the next hotels, so the best one keeps its own logo (Oliver, 28 Dec 2026: logos missing beside long names)
+    if (nearRows) applyBrandLogo(views, context, top?.optString("logoKey"))
     val link = top?.optString("deepLink")?.takeIf { it.isNotBlank() } ?: "stayodds://explore"
     views.setOnClickPendingIntent(R.id.widget_root, deepLinkPendingIntent(context, link, 105))
     manager.updateAppWidget(id, fitWidget(context, views, manager.getAppWidgetOptions(id)))
@@ -1640,9 +1654,11 @@ class TopPickWidgetProvider : AppWidgetProvider() {
   }
 
   private fun render(context: Context, manager: AppWidgetManager, id: Int, options: Bundle?) {
-    val views = RemoteViews(context.packageName, R.layout.stayodds_widget_top_pick)
     val widthDp = widgetWidthDp(options)
     val heightDp = widgetHeightDp(options)
+    // tall: the next hotels under the best one, across the whole width, as on iPhone
+    val tall = heightDp >= 260 && widthDp in 250..599
+    val views = RemoteViews(context.packageName, if (tall) R.layout.stayodds_widget_top_pick_tall else R.layout.stayodds_widget_top_pick)
     val list = jsonList(scopedSnapshot(context, id)?.optJSONArray("shortlist")) // N149 (Oliver 14 Dec): this widget's hotels
     // the best score first (as the iPhone TopPick), ties keep the shortlist order
     val ranked = list.sortedByDescending { if (it.isNull("stayOdds")) -1 else it.optInt("stayOdds", -1) }
@@ -1679,7 +1695,7 @@ class TopPickWidgetProvider : AppWidgetProvider() {
 
     // wide: the next saved hotels as rows beside the winner
     val others = ranked.drop(1)
-    val rowsFit = maxOf(0, minOf(others.size, (heightDp - 28 - 18) / 44, 4))
+    val rowsFit = maxOf(0, minOf(others.size, (heightDp - 28 - 18 - if (tall) 130 else 0) / (if (tall) 48 else 44), 4))
     val showMore = widthDp >= 250 && rowsFit > 0
     views.setViewVisibility(R.id.tp_more, if (showMore) View.VISIBLE else View.GONE)
     if (showMore) {
@@ -1691,7 +1707,8 @@ class TopPickWidgetProvider : AppWidgetProvider() {
         row.setTextViewTextSize(R.id.row_name, TypedValue.COMPLEX_UNIT_SP, 13f)
         if (widthDp < 300) row.setInt(R.id.row_pct, "setMinWidth", 0)
         row.setTextViewTextSize(R.id.row_pct, TypedValue.COMPLEX_UNIT_SP, 14f)
-        val plate = logoPlateFor(context, jstr(o, "logoKey"), 13f, 56f)
+        // half a small widget is too narrow for a long name and its logo: none there rather than on some rows only
+        val plate = if (tall || widthDp >= 520) logoPlateFor(context, jstr(o, "logoKey"), 14f, 62f) else null
         if (plate != null) {
           row.setImageViewBitmap(R.id.row_logo, plate)
           row.setViewVisibility(R.id.row_logo_plate, View.VISIBLE)
@@ -2313,7 +2330,8 @@ class PriceWatchWidgetProvider : AppWidgetProvider() {
     val dropFrom = if (w.has("dropFrom") && !w.isNull("dropFrom")) w.optInt("dropFrom") else null
     val photoKey = hotelImageKey(hotelId)
     applyBackdrop(views, context, photoKey, R.drawable.widget_neutral)
-    val hasLogo = applyLogo(views, R.id.pw_logo, context, "logo_h_" + hotelId.replace('-', '_'), 15f, 70f)
+    // the hotel's own logo, else its brand's, as the app sent it with the trip or the saved hotels
+    val hasLogo = applyLogo(views, R.id.pw_logo, context, "logo_h_" + hotelId.replace('-', '_'), 15f, 70f) || applyLogo(views, R.id.pw_logo, context, logoKeyOf(readSnapshot(context), hotelId), 15f, 70f)
     views.setTextViewText(R.id.pw_eyebrow, when {
       suggest -> "NEXT STAY · PRICE TODAY"
       dropFrom != null && dropFrom > total -> "📉 NEW LOW"
@@ -2830,8 +2848,8 @@ class MyWidgetProvider : AppWidgetProvider() {
     val all = listOfNotNull(w.optJSONObject("hero")) + jsonList(w.optJSONArray("tiles"))
     val blocks = all.map { WidgetMap.Block(jstr(it, "label") ?: "", valueOf(it), jstr(it, "detail")) }
     // a short wide widget has no line for the name: it goes first, beside the blocks
-    // no blocks asked for: the hotels on the map by name, each with its score
-    val names = if (blocks.isEmpty() && tall) pins.take(3).map { WidgetMap.Block(it.score?.let { n -> "$n%" } ?: "", it.name) } else emptyList()
+    // no blocks asked for: the hotels on the map by name (their scores are on the map)
+    val names = if (blocks.isEmpty() && tall) pins.take(3).map { WidgetMap.Block("", it.name) } else emptyList()
     val shown = if (names.isNotEmpty()) names else if (!small && !tall && blocks.size < 2) listOf(WidgetMap.Block(jstr(w, "subtitle") ?: "StayOdds", title)) + blocks else blocks
     WidgetMap.panel(context, views, title, shown, small, tall, widthDp, accent(jstr(w, "accent")))
     WidgetMap.fixPanel(views, WidgetMap.panelDp(heightDp, small, true))
@@ -2923,7 +2941,7 @@ class MyWidgetProvider : AppWidgetProvider() {
         val eachDp = if (hotels.isEmpty()) panelH / lines.size else lineDp
         words(row, v[3], if (eachDp >= 84f) jstr(b, "detail") else null, soft)
       }
-      views.addView(R.id.cwb_panel, row)
+      addFitRow(views, R.id.cwb_panel, row)
     }
     if (cards) hotels.take(hotelLines * 2).chunked(2).forEach { line ->
       val row = RemoteViews(context.packageName, R.layout.stayodds_widget_custom_cards)
@@ -2935,11 +2953,11 @@ class MyWidgetProvider : AppWidgetProvider() {
         row.setViewVisibility(v[0], if (r != null) View.VISIBLE else View.GONE)
         if (r == null) return@forEachIndexed
         applyPhoto(row, v[1], context, jstr(r, "imageKey"), regionArtFor(context, jstr(r, "regionKey"), R.drawable.widget_neutral), 500)
-        row.setViewVisibility(v[2], if (applyLogo(row, v[2], context, jstr(r, "logoKey"), 18f, 70f)) View.VISIBLE else View.GONE)
+        row.setViewVisibility(v[2], if (applyLogo(row, v[2], context, jstr(r, "logoKey"), 18f, (panelW / 2f - 92f).coerceIn(30f, 70f))) View.VISIBLE else View.GONE)
         words(row, v[3], jstr(r, "value"), acc)
         words(row, v[4], jstr(r, "title"))
       }
-      views.addView(R.id.cwb_panel, row)
+      addFitRow(views, R.id.cwb_panel, row)
     } else hotels.take(hotelLines).forEach { r ->
       val row = RemoteViews(context.packageName, R.layout.stayodds_widget_custom_hotel)
       applyPhoto(row, R.id.cwh_photo, context, jstr(r, "imageKey"), regionArtFor(context, jstr(r, "regionKey"), R.drawable.widget_neutral), 300)
@@ -2947,7 +2965,7 @@ class MyWidgetProvider : AppWidgetProvider() {
       words(row, R.id.cwh_detail, jstr(r, "detail"), soft)
       words(row, R.id.cwh_value, jstr(r, "value"), panelAcc)
       row.setViewVisibility(R.id.cwh_logo, if (panelW >= 280f && applyLogo(row, R.id.cwh_logo, context, jstr(r, "logoKey"), 22f, 84f)) View.VISIBLE else View.GONE)
-      views.addView(R.id.cwb_panel, row)
+      addFitRow(views, R.id.cwb_panel, row)
     }
     manager.updateAppWidget(id, fitWidget(context, views, manager.getAppWidgetOptions(id)))
     return true

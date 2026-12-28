@@ -97,6 +97,10 @@ full-size photo by itself when a hotel cover is drawn bigger than its small copy
 `assets/data/soft-photos.json` lists the photos under 1,000 px wide (`lib/photoSharp.ts`, `isSharp`): never use one of those
 large. Rebuild it with `scripts/soft-photos.py` when the galleries change.
 
+A hotel's cover shows the hotel (outside, pool, view, then a room), never people posing, a logo or food; small people far off are fine,
+and people only when the hotel has no other sharp photo (Oliver, 28 Dec 2026: "we need hotel pictures, not pictures of people standing
+around"). Run `scripts/people-photos.py` on new photos; the ones to skip in tiles are in `assets/data/people-photos.json`.
+
 ## Half-screen maps and photos (Oliver, 28 Dec 2026)
 On open screens the map or photo half is a rounded box with a gap all round (`lib/floatBox.ts`: 12 pt gap, 28 radius), never a straight
 edge against the page. Half folded like a laptop, every page keeps its own layout, clear of the hinge; only Flights opens the flight board.

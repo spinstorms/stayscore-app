@@ -1,14 +1,15 @@
 # StayOdds: every feature waiting for the next build
 
-Made by `scripts/features-list.py` on 28 Dec 2026, 16:42 UTC from `scripts/verify-next-build.py`.
+Made by `scripts/features-list.py` on 28 Dec 2026, 16:52 UTC from `scripts/verify-next-build.py`.
 ✓ = the code is in this repo (checked now). Nothing here is built until Oliver says go; run the check before any build.
 Already built? = checked against the code of the latest builds (iPhone 1.3.9 on the App Store, Android 1.3.9 (20) in closed testing, both from 17f8b2f). Items marked ✓ there are in people's hands already and must not be redone; only **new** items (and any ✗) are for the next build.
 Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.md under the same number.
 
-**267 of 267 ready**
+**270 of 271 ready** · items marked ✗ still need code
 
-## For the next build (134)
+## For the next build (139)
 
+- **N135** ✗ code still to write · iPhone: Home screen widgets fixed and checked (1.3.9, Oliver 12 Dec): small flight board keeps the plane inside the arc, clear of "Flight tomorrow"; small trip shows "1 STOP" in full with a compact "1/2" flipper (or no arrows), plus the stop's logo and score on the trip; medium trip adds the next flight under one or two stops; trip widgets with no trip show the top shortlisted hotel on its own photo; medium flight board puts the hotel in the facts row (status pill no longer "..."), centres the live timer, no duplicate times/gate/LANDS, "Terminal 5" as 5, after landing the line gives belt and terminal; large trip and watchlist rows never cut or run out of their band; Drive widget heads with the hotel's brand logo; Near Me without location shows the user's shortlist (labelled as such, with "Turn on location for hotels near you"), never sample "Top hotel near you" rows
 - **N136** ✓ code written · iPhone: Live Activity header with no flight number saved shows just the route ("KEF → LHR"), not "· KEF → LHR" (Oliver 13 Dec, BA803 home from Reykjavik)
 - **N137** ✓ code written · iPhone: Live Activity push-to-start (iOS 17.2+): the flight card appears on the Lock Screen by itself on the travel day without opening StayOdds, like Flighty. The app sends its pushToStartToken to Supabase (live-activity-push stores it per device); a scheduled run sends an ActivityKit "start" push about 12 h before departure (and a fresh one for the second half of flights over Apple's 8 h limit), then the normal update pushes take over. Oliver 13 Dec: next build, not urgent
 - **N138** ✓ code written · iPhone: In-air Live Activity: no stranded plane on the moving bar (a Live Activity can't move a picture between pushes, so with no Wi-Fi the plane sat near the start while the bar filled, Oliver 13 Dec); landed widget row shows TERMINAL 5 when the app sends T5
@@ -143,6 +144,10 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 - **N267** ✓ code written · Android: Window seat widget: a photo with the words at the bottom on both phones, no drawn plane window (Oliver 28 Dec: "a funny picture of a window")
 - **N268** ✓ code written · Android: Big widgets use their room: the words grow with the widget, and widgets with one fact stop growing (Oliver 28 Dec: "I want them to look good")
 - **N269** ✓ code written · iPhone: iPhone: Top pick and Best near you have a large size, Drive to your hotel a medium one
+- **N270** ✓ code written · iPhone: Lock Screen and Dynamic Island: hotel logos in their own colours on a small white plate, sharp, never painted white and blurry (Oliver 28 Dec: "that raffles icon on the live activity looks really bad")
+- **N271** ✓ code written · iPhone + Android: Logos stay beside long hotel names on both phones: the name goes on two lines or is said shorter, the logo never drops out (Oliver 28 Dec)
+- **N272** ✓ code written · Android: Large "Make your own" on Android: every block and up to four hotels with photos and logos, whole at every size (Oliver 28 Dec)
+- **N273** ✓ code written · Both: Watch: crest logos larger, and logos that came out grey are now solid white (Oliver 28 Dec: "the same issue on the watches")
 
 ## Every item, with what is already built
 
@@ -280,7 +285,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N132 | Map centred right of the side panel (1.3.9): iPad landscape and the open Duo tell the native map how wide the full-height side panel on the left is (safeAreaPadding .leading), so MapKit centres the globe and fly-tos in the open part and keeps Apple's logo + Legal beside the panel; 0 on phones and portrait sheets | iPhone | ✓ | ✓ in iPhone 1.3.9 |
 | N133 | Rotation crash fix (Trip planner crash, 1.3.2 (51)): expo-modules-core attaches a SwiftUI view's hosting controller one run-loop tick after it moves window, so a map moving during a rotation no longer changes UIKit's child controller list mid-walk ("collection was mutated while being enumerated") | Both | ✓ | ✓ in both 1.3.9 builds |
 | N134 | Tent vs book from gravity (1.3.9, Oliver's real Duo 12 Dec: a tent reported exactly like a book fold, so the boards never opened): expo-sensors DeviceMotion added; useFoldablePosture decides from the share of gravity along the hinge axis (over 0.6 g book, under 0.4 g tent / tabletop; device y on the Duo, screen axes from the display rotation on Android), window rule only without a reading; fold counts from 15-170 degrees, over 190 or partiallyOpen | Both | ✓ | ✓ in both 1.3.9 builds |
-| N135 | Home screen widgets fixed and checked (1.3.9, Oliver 12 Dec): small flight board keeps the plane inside the arc, clear of "Flight tomorrow"; small trip shows "1 STOP" in full with a compact "1/2" flipper (or no arrows), plus the stop's logo and score on the trip; medium trip adds the next flight under one or two stops; trip widgets with no trip show the top shortlisted hotel on its own photo; medium flight board puts the hotel in the facts row (status pill no longer "..."), centres the live timer, no duplicate times/gate/LANDS, "Terminal 5" as 5, after landing the line gives belt and terminal; large trip and watchlist rows never cut or run out of their band; Drive widget heads with the hotel's brand logo; Near Me without location shows the user's shortlist (labelled as such, with "Turn on location for hotels near you"), never sample "Top hotel near you" rows | iPhone | ✓ | ✓ in iPhone 1.3.9 |
+| N135 | Home screen widgets fixed and checked (1.3.9, Oliver 12 Dec): small flight board keeps the plane inside the arc, clear of "Flight tomorrow"; small trip shows "1 STOP" in full with a compact "1/2" flipper (or no arrows), plus the stop's logo and score on the trip; medium trip adds the next flight under one or two stops; trip widgets with no trip show the top shortlisted hotel on its own photo; medium flight board puts the hotel in the facts row (status pill no longer "..."), centres the live timer, no duplicate times/gate/LANDS, "Terminal 5" as 5, after landing the line gives belt and terminal; large trip and watchlist rows never cut or run out of their band; Drive widget heads with the hotel's brand logo; Near Me without location shows the user's shortlist (labelled as such, with "Turn on location for hotels near you"), never sample "Top hotel near you" rows | iPhone | ✗ | ✓ in iPhone 1.3.9 |
 | N136 | Live Activity header with no flight number saved shows just the route ("KEF → LHR"), not "· KEF → LHR" (Oliver 13 Dec, BA803 home from Reykjavik) | iPhone | ✓ | **new** |
 | N137 | Live Activity push-to-start (iOS 17.2+): the flight card appears on the Lock Screen by itself on the travel day without opening StayOdds, like Flighty. The app sends its pushToStartToken to Supabase (live-activity-push stores it per device); a scheduled run sends an ActivityKit "start" push about 12 h before departure (and a fresh one for the second half of flights over Apple's 8 h limit), then the normal update pushes take over. Oliver 13 Dec: next build, not urgent | iPhone | ✓ | **new** |
 | N138 | In-air Live Activity: no stranded plane on the moving bar (a Live Activity can't move a picture between pushes, so with no Wi-Fi the plane sat near the start while the bar filled, Oliver 13 Dec); landed widget row shows TERMINAL 5 when the app sends T5 | iPhone | ✓ | **new** |
@@ -415,6 +420,10 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N267 | Window seat widget: a photo with the words at the bottom on both phones, no drawn plane window (Oliver 28 Dec: "a funny picture of a window") | Android | ✓ | **new for Android** |
 | N268 | Big widgets use their room: the words grow with the widget, and widgets with one fact stop growing (Oliver 28 Dec: "I want them to look good") | Android | ✓ | **new for Android** |
 | N269 | iPhone: Top pick and Best near you have a large size, Drive to your hotel a medium one | iPhone | ✓ | **new** |
+| N270 | Lock Screen and Dynamic Island: hotel logos in their own colours on a small white plate, sharp, never painted white and blurry (Oliver 28 Dec: "that raffles icon on the live activity looks really bad") | iPhone | ✓ | **new** |
+| N271 | Logos stay beside long hotel names on both phones: the name goes on two lines or is said shorter, the logo never drops out (Oliver 28 Dec) | iPhone + Android | ✓ | **new** |
+| N272 | Large "Make your own" on Android: every block and up to four hotels with photos and logos, whole at every size (Oliver 28 Dec) | Android | ✓ | **new for Android** |
+| N273 | Watch: crest logos larger, and logos that came out grey are now solid white (Oliver 28 Dec: "the same issue on the watches") | Both | ✓ | **new** |
 
 ## Already on phones by update (switch fully on with the build where noted)
 

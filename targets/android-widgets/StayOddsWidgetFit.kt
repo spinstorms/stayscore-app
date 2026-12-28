@@ -214,7 +214,7 @@ private class WidgetFit(context: Context, private val views: RemoteViews, widthD
     var x: View = v
     while (true) {
       val p = x.parent as? ViewGroup ?: return null
-      if (p.id == R.id.widget_rows || p.id == R.id.tp_rows) return p.indexOfChild(x) to x
+      if (p.id in LISTS) return p.indexOfChild(x) to x
       x = p
     }
   }
@@ -227,8 +227,11 @@ private class WidgetFit(context: Context, private val views: RemoteViews, widthD
     ownerOf(v).setViewVisibility(v.id, how)
   }
 
+  /** the list of rows this widget has: hotels, the next best, or the blocks and hotels of a large "Make your own" */
+  private fun rowList(): ViewGroup? = root.findViewById<ViewGroup>(R.id.widget_rows)?.takeIf { it.isShown2() } ?: root.findViewById(R.id.tp_rows) ?: root.findViewById(R.id.cwb_panel)
+
   private fun dropRow(i: Int) {
-    val list = root.findViewById<ViewGroup>(R.id.widget_rows)?.takeIf { it.isShown2() } ?: root.findViewById<ViewGroup>(R.id.tp_rows) ?: return
+    val list = rowList() ?: return
     list.getChildAt(i).visibility = View.GONE
     rows[i].setViewVisibility(R.id.row_root, View.GONE)
     if ((0 until list.childCount).none { list.getChildAt(it).visibility == View.VISIBLE }) hide(if (list.id == R.id.tp_rows) root.findViewById(R.id.tp_more) else list)
@@ -310,7 +313,7 @@ private class WidgetFit(context: Context, private val views: RemoteViews, widthD
           return true
         }
         LAST_ROW, ONLY_ROW -> {
-          val list = root.findViewById<ViewGroup>(R.id.widget_rows)?.takeIf { it.isShown2() } ?: root.findViewById<ViewGroup>(R.id.tp_rows) ?: continue
+          val list = rowList() ?: continue
           val i = (list.childCount - 1 downTo 0).firstOrNull { list.getChildAt(it).visibility == View.VISIBLE } ?: continue
           if (!list.isShown2() || !inside(list, box) || i >= rows.size || (group[0] == LAST_ROW && i == 0)) continue
           // a list with only one hotel left keeps it, and the line above it goes instead
@@ -378,14 +381,17 @@ internal fun cutTexts(root: View, tallToo: Boolean = false): List<TextView> {
 }
 
 /** the texts that may lose a word at the end: hotel, trip and film names */
+/** the lists whose rows are their own small layouts */
+private val LISTS = setOf(R.id.widget_rows, R.id.tp_rows, R.id.cwb_panel)
 private val NAMES = setOf(
   R.id.widget_title, R.id.row_name, R.id.tp_name, R.id.h2h_a_name, R.id.h2h_b_name, R.id.h2h_vs_line, R.id.pw_name, R.id.pk_trip, R.id.wx_place,
   R.id.cw_title, R.id.cw_hero_label, R.id.cw_t1_label, R.id.cw_t2_label, R.id.cw_hero_value, R.id.cw_t1_value, R.id.cw_t2_value, R.id.cw_t3, R.id.cw_small_line,
   R.id.cw_r1_title, R.id.cw_r2_title, R.id.cw_r3_title, R.id.cw_ca1_title, R.id.cw_ca2_title, R.id.cw_ca3_title, R.id.cw_cb1_title, R.id.cw_cb2_title,
+  R.id.cwh_title, R.id.cwc_a_title, R.id.cwc_b_title, R.id.cwt_a_value, R.id.cwt_b_value,
   R.id.wm_title, R.id.wm_b1_value, R.id.wm_b2_value, R.id.wm_b3_value, R.id.fb_pct,
 )
 /** names on photo cards: the card is as tall as it is, so a name of two lines can be cut across */
-private val CARDS = setOf(R.id.cw_ca1_title, R.id.cw_ca2_title, R.id.cw_ca3_title, R.id.cw_cb1_title, R.id.cw_cb2_title)
+private val CARDS = setOf(R.id.cwc_a_title, R.id.cwc_b_title, R.id.cw_ca1_title, R.id.cw_ca2_title, R.id.cw_ca3_title, R.id.cw_cb1_title, R.id.cw_cb2_title)
 private val BREAKS = listOf("\n", "     ", "  ·  ", " · ", ": ", ", ")
 
 private class FitState(t: TextView, private val owner: RemoteViews, private val sp: Float) {

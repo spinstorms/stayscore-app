@@ -167,16 +167,20 @@ private struct LogoPlate: View {
   @Environment(\.widgetRenderingMode) private var mode
   let logoKey: String?
   var height: CGFloat = 16
+  /// how many times wider than tall it may be
+  var widest: CGFloat = 4.5
 
   var body: some View {
     if let img = SharedArtwork.logo(logoKey) {
       if mode != .fullColor || BareMark.isSolidBadge(img) {
         BareMark(image: img, height: height, onPhoto: true)
       } else {
-        BareMark(image: img, height: height, onPhoto: false, maxWidthFactor: 4.5)
+        BareMark(image: img, height: height, onPhoto: false, maxWidthFactor: widest)
           .padding(.horizontal, height * 0.4)
           .padding(.vertical, height * 0.22)
           .background(RoundedRectangle(cornerRadius: height * 0.4, style: .continuous).fill(Color.white.opacity(0.96)))
+          // one picture, so the shadow under the widget's words falls round the plate, not inside it on the logo
+          .compositingGroup()
           .shadow(color: .black.opacity(0.25), radius: 2, y: 1)
       }
     }
@@ -551,8 +555,8 @@ struct TripCountdownWidgetView: View {
                 HStack(spacing: 6) {
                   Text("\(idx + 1)").font(.system(size: 11, weight: .black)).foregroundStyle(Brand.espresso)
                     .frame(width: 15, height: 15).modifier(AccentSafeFill(color: Brand.apricot, shape: .circle))
-                  Fit(stop.name, 12, .bold, least: 0.7).foregroundStyle(.white)
-                  Spacer()
+                  Fit(stop.name, 12, .bold, least: 0.7).foregroundStyle(.white).frame(maxWidth: .infinity, alignment: .leading)
+                  LogoPlate(logoKey: stop.logoKey, height: 10, widest: 4).fixedSize()
                   if let odds = stop.stayOdds {
                     Text("\(odds)%").font(.system(size: 11, weight: .black)).foregroundStyle(Brand.apricot)
                   }
@@ -633,7 +637,7 @@ struct TripCountdownWidgetView: View {
                 }
                 Spacer()
                 // N135: a wordmark (EDITION) no wider than 4x its height, so the name and dates keep their room
-                BrandLogoChip(logoKey: stop.logoKey, height: 18, maxWidthFactor: 4)
+                LogoPlate(logoKey: stop.logoKey, height: 14, widest: 4)
                 Text(pct(stop.stayOdds)).font(.system(size: 12, weight: .black)).foregroundStyle(Brand.apricot)
               }
             }
@@ -1051,7 +1055,7 @@ struct PinnedHotelWidgetView: View {
         } else if SharedArtwork.logo(h.logoKey) != nil {
           // N78 (Oliver 9 Dec: no hotel logos on his widget): the hotel's own or brand logo top left, so it shows
           // when the arrows are there too (they used to take its place); the StayOdds mark only when there is none
-          BrandLogoChip(logoKey: h.logoKey, height: family == .systemSmall ? 18 : 20, onPhoto: onPhoto)
+          if onPhoto { LogoPlate(logoKey: h.logoKey, height: family == .systemSmall ? 14 : 16) } else { BrandLogoChip(logoKey: h.logoKey, height: family == .systemSmall ? 18 : 20, onPhoto: false) }
         } else {
           StayOddsLogoMark(light: onPhoto, height: 12)
         }
@@ -1226,7 +1230,7 @@ struct ShortlistWatchlistView: View {
       HStack(alignment: .bottom, spacing: 8) {
         ForEach(Array(entry.hotels.prefix(3))) { h in
           VStack(alignment: .leading, spacing: 3) {
-            BrandLogoChip(logoKey: h.logoKey, height: 18)
+            LogoPlate(logoKey: h.logoKey, height: 13)
             // two lines in its column rather than "Capella Bang…" (Oliver: no truncation)
             Fit(h.name, 12, .heavy, lines: 2).foregroundStyle(.white)
             Text(h.stayOdds.map { "\($0)%" } ?? "—")
@@ -1558,7 +1562,7 @@ struct HeadToHeadView: View {
     // The photo sits behind the text and is clipped to this half, so a wide photo can no longer push the
     // hotel's name and score off the edge.
     return VStack(alignment: .leading, spacing: 3) {
-      BrandLogoChip(logoKey: h.logoKey, height: 18 * k)
+      LogoPlate(logoKey: h.logoKey, height: 14 * k)
       Spacer(minLength: 0)
       Text(pct(h.stayOdds))
         .font(.system(size: 26 * k, weight: .black, design: .rounded))
@@ -2171,12 +2175,13 @@ private struct HotelLine: View {
   let link: String
   var directions: URL? = nil
 
-  private func words(whole: Bool) -> some View {
+  private func words(whole: Bool, two: String? = nil) -> some View {
     VStack(alignment: .leading, spacing: 0) {
-      if whole { Text(name).font(.system(size: 14, weight: .bold)).foregroundStyle(.white).fixedSize() }
+      if let two { Text(two).font(.system(size: 12, weight: .bold)).multilineTextAlignment(.leading).foregroundStyle(.white).fixedSize() }
+      else if whole { Text(name).font(.system(size: 14, weight: .bold)).foregroundStyle(.white).fixedSize() }
       // "and Spa" as "& Spa": said shorter it is "Bardessono Hotel", never "Bardessono Hotel and"
       else { Fit(name.replacingOccurrences(of: " and Spa", with: " & Spa"), 14, .bold, least: 0.8).foregroundStyle(.white) }
-      if let detail, !detail.isEmpty { Fit(detail, 12, .medium, least: 0.92).foregroundStyle(.white.opacity(0.8)) }
+      if let detail, !detail.isEmpty { Fit(detail, two == nil ? 12 : 11, .medium, least: 0.92).foregroundStyle(.white.opacity(0.8)) }
     }
   }
 
@@ -2186,13 +2191,19 @@ private struct HotelLine: View {
         HStack(spacing: 8) {
           Text(pct(score)).font(.system(size: 18, weight: .black, design: .rounded)).foregroundStyle(Brand.apricot)
             .lineLimit(1).minimumScaleFactor(0.7).frame(width: 46, alignment: .leading)
-          // the whole name first, then the logo as big as there is room for; a hotel's own logo only says its name again
+          // the logo always shows (Oliver, 28 Dec 2026: "logos weren't showing because the name was too long"): the name on one line
+          // beside it, else on two lines, else said shorter
+          let two = FitWords.broken(name, 2)
           ViewThatFits(in: .horizontal) {
-            if let k = logoKey, !k.hasPrefix("logo_h_"), SharedArtwork.logo(k) != nil {
-              HStack(spacing: 8) { words(whole: true); Spacer(minLength: 0); LogoPlate(logoKey: k, height: 21) }
-              HStack(spacing: 8) { words(whole: true); Spacer(minLength: 0); LogoPlate(logoKey: k, height: 16) }
+            if let k = logoKey, SharedArtwork.logo(k) != nil {
+              HStack(spacing: 8) { words(whole: true); Spacer(minLength: 0); LogoPlate(logoKey: k, height: 19) }
+              HStack(spacing: 8) { words(whole: true); Spacer(minLength: 0); LogoPlate(logoKey: k, height: 15) }
+              HStack(spacing: 8) { words(whole: true, two: two); Spacer(minLength: 0); LogoPlate(logoKey: k, height: 19) }
+              HStack(spacing: 8) { words(whole: true, two: two); Spacer(minLength: 0); LogoPlate(logoKey: k, height: 15) }
+              HStack(spacing: 8) { words(whole: false).frame(maxWidth: .infinity, alignment: .leading); LogoPlate(logoKey: k, height: 15).fixedSize() }
+            } else {
+              words(whole: false)
             }
-            words(whole: false)
           }
           .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -2207,7 +2218,7 @@ private struct HotelLine: View {
       }
     }
     .padding(.horizontal, 9).padding(.vertical, 3)
-    .frame(minHeight: 38, maxHeight: 48)
+    .frame(minHeight: 36, maxHeight: 48)
     .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.black.opacity(0.32)))
   }
 }
@@ -2267,7 +2278,11 @@ struct TopPickView: View {
       default:
         // StandBy and the Home Screen: the score, big
         VStack(alignment: .leading, spacing: 2) {
-          Text("TOP PICK").font(.system(size: 11, weight: .heavy)).foregroundStyle(Brand.apricot)
+          HStack(spacing: 4) {
+            Text("TOP PICK").font(.system(size: 11, weight: .heavy)).foregroundStyle(Brand.apricot).fixedSize()
+            Spacer(minLength: 0)
+            LogoPlate(logoKey: h?.logoKey, height: 13, widest: 3.6)
+          }
           Spacer()
           Text(pct(h?.stayOdds)).font(.system(size: 44, weight: .black, design: .rounded)).foregroundStyle(Brand.apricot)
             .minimumScaleFactor(0.6)
@@ -2300,7 +2315,11 @@ struct TopPickView: View {
   private func medium(_ h: WidgetHotelSnapshot, side: CGFloat) -> some View {
     HStack(spacing: 10) {
       VStack(alignment: .leading, spacing: 2) {
-        Text("TOP PICK").font(.system(size: 11, weight: .heavy)).foregroundStyle(Brand.apricot)
+        HStack(spacing: 4) {
+          Text("TOP PICK").font(.system(size: 11, weight: .heavy)).foregroundStyle(Brand.apricot).fixedSize()
+          Spacer(minLength: 0)
+          LogoPlate(logoKey: h.logoKey, height: 13, widest: 3.6)
+        }
         Spacer(minLength: 0)
         Text(pct(h.stayOdds)).font(.system(size: 46, weight: .black, design: .rounded)).foregroundStyle(Brand.apricot).lineLimit(1).minimumScaleFactor(0.6)
         Fit(h.name, 17, .black, lines: 2, least: 0.75).foregroundStyle(.white)
@@ -2665,7 +2684,7 @@ struct NearMeView: View {
             Image(systemName: shortlist ? "heart.fill" : "location.fill").font(.system(size: 11, weight: .bold))
             Text(shortlist ? "SAVED" : "NEAR YOU").font(.system(size: 11, weight: .heavy)).lineLimit(1).fixedSize()
             Spacer(minLength: 2)
-            if let img = SharedArtwork.logo(top?.logoKey) { BareMark(image: img, height: 15, maxWidthFactor: 3.5) }
+            LogoPlate(logoKey: top?.logoKey, height: 12, widest: 3)
           }
           .foregroundStyle(Brand.apricot)
           Spacer()
@@ -3453,8 +3472,8 @@ struct TripWeatherView: View {
 
   /// the hotel: its logo on a white plate when we have one, else its name
   @ViewBuilder private func hotelMark(_ s: WidgetWeatherStop, height: CGFloat) -> some View {
-    if let img = SharedArtwork.logo(s.logoKey) {
-      BareMark(image: img, height: height, maxWidthFactor: 4.2)
+    if SharedArtwork.logo(s.logoKey) != nil {
+      LogoPlate(logoKey: s.logoKey, height: height * 0.9, widest: 4.2)
     } else if let h = s.hotel {
       HStack(spacing: 4) {
         Image(systemName: "bed.double.fill").font(.system(size: height * 0.7, weight: .bold)).foregroundStyle(Brand.apricot)

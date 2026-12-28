@@ -224,6 +224,9 @@ object Logos {
         return ctx.resources.getIdentifier(k, "drawable", ctx.packageName).takeIf { it != 0 }
     }
 
+    /** how much taller than a wordmark a logo of this shape is drawn (the files are 48 px tall, sharp to 24 dp) */
+    fun taller(aspect: Float) = if (aspect < 2.7f) 1.5f else if (aspect < 3.6f) 1.25f else 1f
+
     /** the logo and whether it is a solid badge (keeps its own colours) rather than a see-through mark (drawn white) */
     fun get(ctx: Context, key: String?): Pair<Bitmap, Boolean>? {
         key ?: return null

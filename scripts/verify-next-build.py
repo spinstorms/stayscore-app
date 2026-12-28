@@ -292,6 +292,10 @@ ITEMS = [
     ('N267', 'Window seat widget: a photo with the words at the bottom on both phones, no drawn plane window (Oliver 28 Dec: "a funny picture of a window")', [('targets/android-widgets/res/drawable/ws_sun.xml', None), ('targets/android-widgets/StayOddsAndroidWidgets.kt', 'R.id.ws_icon')]),
     ('N268', 'Big widgets use their room: the words grow with the widget, and widgets with one fact stop growing (Oliver 28 Dec: "I want them to look good")', [('targets/android-widgets/StayOddsWidgetFit.kt', 'private val grow'), ('targets/android-widgets/res/xml/widget_window_seat_info.xml', 'maxResizeHeight'), ('targets/android-widgets/res/xml/widget_drive_hotel_info.xml', 'maxResizeHeight')]),
     ('N269', 'iPhone: Top pick and Best near you have a large size, Drive to your hotel a medium one', [('targets/widgets/StayOddsWidgets.swift', 'systemLarge')]),
+    ('N270', 'Lock Screen and Dynamic Island: hotel logos in their own colours on a small white plate, sharp, never painted white and blurry (Oliver 28 Dec: "that raffles icon on the live activity looks really bad")', [('targets/widgets/StayOddsLiveActivity.swift', 'HotelPlate')]),
+    ('N271', 'Logos stay beside long hotel names on both phones: the name goes on two lines or is said shorter, the logo never drops out (Oliver 28 Dec)', [('targets/widgets/StayOddsWidgets.swift', 'the logo always shows'), ('targets/android-widgets/res/layout/stayodds_widget_top_pick_tall.xml', None), ('targets/android-widgets/StayOddsAndroidWidgets.kt', 'fun logoKeyOf')]),
+    ('N272', 'Large "Make your own" on Android: every block and up to four hotels with photos and logos, whole at every size (Oliver 28 Dec)', [('targets/android-widgets/res/layout/stayodds_widget_custom_wide.xml', None), ('targets/android-widgets/StayOddsWidgetFit.kt', 'cwb_panel')]),
+    ('N273', 'Watch: crest logos larger, and logos that came out grey are now solid white (Oliver 28 Dec: "the same issue on the watches")', [('targets/wear/src/main/java/com/stayodds/app/wear/Photos.kt', 'fun taller')]),
 ]
 
 
