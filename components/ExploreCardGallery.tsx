@@ -1,4 +1,5 @@
 import { galleryWithoutHero } from '../lib/heroPhotos';
+import { isSharp } from '../lib/photoSharp';
 import { Image } from './SafeImage';
 import React, { useMemo, useRef, useState } from 'react';
 import {
@@ -43,7 +44,9 @@ export function ExploreCardGallery({
     const smallCopy = !!thumbnail && /\/assets\/thumbs\//.test(thumbnail) && (gallery || []).some(Boolean);
     // the gallery photo our card photo was cut from is the same picture as the cover (QA 12 Dec 2026)
     const rest = smallCopy ? gallery || [] : galleryWithoutHero(null, thumbnail, gallery);
-    for (const u of smallCopy ? rest : [thumbnail, ...rest]) {
+    // the hotel's small photos would be stretched across the card: left out while it has sharp ones (the hotel page has them all)
+    const sharp = rest.filter((u) => u && isSharp(u));
+    for (const u of smallCopy ? (sharp.length ? sharp : rest) : [thumbnail, ...sharp]) {
       if (u && typeof u === 'string' && !seen.has(u)) {
         seen.add(u);
         out.push(u);

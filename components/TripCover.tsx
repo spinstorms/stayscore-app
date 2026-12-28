@@ -1,6 +1,7 @@
 import { inTime } from '../lib/countdown';
 import { Ionicons } from '../lib/SystemIcon';
-import { Image } from 'expo-image';
+import { Image } from './SafeImage';
+import { facePhoto } from '../lib/photoSharp';
 import React, { useMemo } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Modal } from './SheetModal';
@@ -68,7 +69,9 @@ export function TripCover({
   const { width } = useWindowDimensions();
   const { isDark } = useThemeColors();
   const first = stops[0]?.hotel;
-  const photo = chosen ?? (first ? first.gallery?.[0] || first.thumbnail : null);
+  // the first gallery photo is sometimes a small one, or the hotel's logo: its sharp face instead
+  const face = !chosen && first ? facePhoto(first) : null;
+  const photo = chosen ?? face?.source;
   const start = stops[0]?.checkIn;
   const away = leaves || start;
   const end = stops.length ? addDaysIso(stops[stops.length - 1].checkIn, stops[stops.length - 1].nights) : undefined;
@@ -129,7 +132,7 @@ export function TripCover({
   return (
     <Modal bar="light" visible={visible} animationType="slide" presentationStyle={Platform.OS === 'ios' ? 'pageSheet' : 'fullScreen'} onRequestClose={onClose}>
       <View style={{ flex: 1, backgroundColor: '#2B2B2E' }}>
-        {photo ? <Image source={photo} style={[StyleSheet.absoluteFill, { height: 560 }]} contentFit="cover" transition={200} /> : null}
+        {photo ? <Image source={photo} placeholder={face?.placeholder} placeholderContentFit="cover" style={[StyleSheet.absoluteFill, { height: 560 }]} contentFit="cover" transition={200} /> : null}
         {/* the photo fades into the dark grey below it, so the white text and buttons always read */}
         <View style={[StyleSheet.absoluteFill, { height: 560, backgroundColor: 'rgba(0,0,0,0.30)' }]} />
         {[0, 1, 2, 3, 4, 5].map((i) => (

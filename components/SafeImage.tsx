@@ -3,6 +3,7 @@ import { PixelRatio, Platform, StyleSheet, View, type LayoutChangeEvent, type St
 import { Image as RawImage, type ImageProps } from 'expo-image';
 import { hotelOfAsset } from '../lib/bundledMedia';
 import { sharpPhotoUri } from '../lib/collections';
+import { widePhotoUri } from '../lib/widePhotos';
 import { coverOwner, regionalPhotoForUri } from '../lib/regionalPhotos';
 
 // iPhone and iPad: expo-image keeps every photo it has shown in memory, with no limit of its own, and one full-size hotel
@@ -18,14 +19,16 @@ if (Platform.OS === 'ios') {
 
 /**
  * A hotel's cover drawn bigger than its small copy (800 x 450) can fill: the full-size original instead, wherever in the app
- * it is (Oliver, 28 Dec 2026: "these blurry photos have to be fixed"). The small copy shows until it arrives.
+ * it is (Oliver, 28 Dec 2026: "these blurry photos have to be fixed"). The small copy shows until it arrives. As facePhoto
+ * (lib/photoSharp.ts) does, a hotel whose cover has no bigger copy gets its own sharpest photo, but only right across a screen.
  */
 function sharperCover(source: ImageProps['source'], box: { w: number; h: number }): string | null {
   const px = PixelRatio.get();
-  if (Math.max((box.w * px) / 800, (box.h * px) / 450) < 1.2) return null;
+  const stretch = Math.max((box.w * px) / 800, (box.h * px) / 450);
+  if (stretch < 1.2) return null;
   const uri = (source as { uri?: string } | undefined)?.uri;
   const id = typeof source === 'number' ? hotelOfAsset(source) : uri ? coverOwner(uri) : undefined;
-  const big = id ? sharpPhotoUri(id, true) : null;
+  const big = id ? sharpPhotoUri(id, true) ?? (stretch >= 1.4 ? widePhotoUri(id) : null) : null;
   return big && big !== uri ? big : null;
 }
 

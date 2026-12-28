@@ -1,6 +1,8 @@
 import { fmtNum } from '../lib/format';
 import React, { useState } from 'react';
-import { Image, StyleSheet, View } from 'react-native';
+import { Image, StyleSheet, View, type ImageStyle, type StyleProp } from 'react-native';
+import { facePhoto } from '../lib/photoSharp';
+import type { Hotel } from '../lib/types';
 import { Text } from '../lib/TText';
 import { SmoothShade } from './SmoothShade';
 import {
@@ -22,7 +24,6 @@ const C = {
   muted: '#6B6257',
   orange: '#E8501A',
   deep: '#C2410C',
-  quiet: '#B4A596',
   bg: '#FFEFE4',
 };
 
@@ -82,6 +83,25 @@ export async function sharpPhotosReady(urls: (string | null | undefined)[], ms =
   const until = Date.now() + ms;
   while (want.some((u) => !READY.has(u)) && Date.now() < until) await new Promise((r) => setTimeout(r, 120));
 }
+/** A hotel's photo on a card you share: the copy in the app at once, its full-size one drawn over it. */
+export function SharePhoto({ hotel, fallback, style }: { hotel: Pick<Hotel, 'id' | 'thumbnail'>; /** for a hotel with no photo */ fallback?: unknown; style: StyleProp<ImageStyle> }) {
+  const face = shareFace(hotel);
+  const base = face.base ?? fallback;
+  const { sharp } = face;
+  return (
+    <>
+      {base ? <Image source={base as never} style={style} resizeMode="cover" /> : null}
+      {sharp ? <Image source={{ uri: sharp }} style={style} resizeMode="cover" fadeDuration={0} onLoadEnd={() => sharpReady(sharp)} /> : null}
+    </>
+  );
+}
+function shareFace(hotel: Pick<Hotel, 'id' | 'thumbnail'>) {
+  const p = facePhoto(hotel);
+  const uri = p.placeholder ? (p.source as { uri?: string } | undefined)?.uri ?? null : null;
+  return { base: uri ? p.placeholder : p.source, sharp: uri };
+}
+/** to wait for with sharpPhotosReady before the card is made into a picture */
+export const sharpUrlOf = (hotel?: Pick<Hotel, 'id' | 'thumbnail'> | null) => (hotel ? shareFace(hotel).sharp : null);
 function Photo({ uri, sharp, style, u, footer, badge, radius }: { uri: string; sharp?: string | null; style: any; u: number; footer?: boolean; badge?: string; radius: number }) {
   const fs = 19 * u * (footer ? 1 : 0.9);
   return (

@@ -28,6 +28,7 @@ import type { Hotel } from '../lib/types';
 import { useSheetTop } from '../lib/useSheetTop';
 import { BrandPlate } from './BrandPlate';
 import { FullSizeShot } from './FullSizeShot';
+import { SharePhoto, sharpPhotosReady, sharpUrlOf } from './ShareCardV2';
 import { RouteSky, routeMiles, routeSkyReady } from './flights/RouteSky';
 import { cardSize } from './ShareCardV2';
 import { t } from '../lib/i18n';
@@ -313,7 +314,7 @@ function TripCardCanvas({ info, format, w }: { info: FlightShareInfo; format: Sh
   ].filter((x): x is { k: string; v: string } => !!x);
   return (
     <View style={{ width: W, height: H, backgroundColor: '#1E3A5F', overflow: 'hidden' }}>
-      {photo ? <Image source={photo} style={{ position: 'absolute', left: 0, top: sky ? sky - 170 * u : 0, width: W, height: sky ? H - sky + 170 * u : H }} resizeMode="cover" /> : null}
+      {h ? <SharePhoto hotel={h} fallback={destinationPhoto(info)} style={{ position: 'absolute', left: 0, top: sky ? sky - 170 * u : 0, width: W, height: sky ? H - sky + 170 * u : H }} /> : photo ? <Image source={photo} style={{ position: 'absolute', left: 0, top: sky ? sky - 170 * u : 0, width: W, height: sky ? H - sky + 170 * u : H }} resizeMode="cover" /> : null}
       <Wash strength={photo ? 1 : 0.4} />
       {sky ? (
         <>
@@ -407,7 +408,6 @@ function HotelOnlyCanvas({ info, format, w }: { info: FlightShareInfo; format: S
   const story = format === '9:16';
   const wide = format === '16:9';
   const h = info.stayHotel!;
-  const photo = resolveHotelPhotoSource(h.id, h.thumbnail);
   const score = computeStayOdds(h).greatStayOdds;
   const pad = (story ? 70 : 60) * u;
   const arr = (info.lt.arriveLocal || '').split(' ')[0];
@@ -415,7 +415,7 @@ function HotelOnlyCanvas({ info, format, w }: { info: FlightShareInfo; format: S
   const arrival = [when ? `Arriving ${when}` : 'Arriving', flightLabel(info.carrier) ? `on ${flightLabel(info.carrier)}` : '', arr ? `· lands ${arr}` : ''].filter(Boolean).join(' ');
   return (
     <View style={{ width: W, height: H, backgroundColor: '#0B0A09', overflow: 'hidden' }}>
-      {photo ? <Image source={photo as never} style={{ position: 'absolute', left: 0, top: 0, width: W, height: H }} resizeMode="cover" /> : null}
+      <SharePhoto hotel={h} style={{ position: 'absolute', left: 0, top: 0, width: W, height: H }} />
       <Wash />
       <View style={{ flex: 1, padding: pad, justifyContent: 'space-between' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -475,6 +475,7 @@ export function FlightShareCardModal({ visible, onClose, info }: { visible: bool
     setBusy(true);
     try {
       await routeSkyReady();
+      if (design !== 'flight') await sharpPhotosReady([sharpUrlOf(info.stayHotel ?? info.fromHotel)]);
       const uri = await shot.current?.capture?.();
       if (!uri || !(await shareImageFile(uri, { title, mimeType: 'image/jpeg', UTI: 'public.jpeg' }))) {
         await Share.share({ message: flightShareText(info, locked) });
