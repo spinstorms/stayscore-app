@@ -276,7 +276,7 @@ ITEMS = [
     ('N252', 'Plane photos built into the app (iPhone and Android), so the flight card has them with no internet the first time', [('lib/planePhotos.ts', r'function builtIn\('), ('app.json', r'plane-photos-native')]),
     ('N253', 'Android with three buttons at the bottom: no grey strip behind them (Oliver 27 Dec, from the Pixel). Look at it on a phone or emulator set to three buttons', [('plugins/withClearNavBar.js', 'enforceNavigationBarContrast'), ('app.json', 'withClearNavBar')]),
     ('N254', 'Widgets, Live Activity, watches and Siri say "Scheduled", never "On time", until live data has said so (Oliver: no guesses ever). The app sends liveKnown with the flight', [('lib/widgetSync.ts', 'liveKnown'), ('lib/flightBoardWidget.ts', 'liveKnown'), ('targets/widgets/StayOddsWidgets.swift', 'liveKnown'), ('targets/widgets/StayOddsLiveActivity.swift', 'liveKnown'), ('targets/watch-widgets/StayOddsWatchWidgets.swift', 'liveKnown'), ('targets/app/StayOddsAppIntents.swift', 'liveKnown'), ('targets/android-widgets/StayOddsAndroidWidgets.kt', 'liveKnown')]),
-    ('N255', 'Navy and gold app icon from the passport cover, to pick in Settings (Oliver 28 Dec: "I\'d love it to be in the next version")', [('plugins/withAppIcons.js', "'passport'"), ('lib/appIcon.ts', "id: 'passport'"), ('scripts/make-app-icons.py', 'passport_icon')]),
+    ('N255', 'Navy and gold app icon from the passport cover, to pick in Settings (Oliver 28 Dec: "I\'d love it to be in the next version")', [('plugins/withAppIcons.js', "'passport'"), ('lib/appIcon.ts', "id: 'passport'"), ('scripts/make-app-icons.py', 'passport_icon'), ('modules/stayodds-app-icon/android/src/main/java/com/stayodds/appicon/StayOddsAppIconModule.kt', '"passport"')]),
     ('N256', 'Android: the flight countdown on the lock screen (it was a silent notification, which Android hides there), and the landing time in the little pill at the top (Oliver 28 Dec: "I would expect there to be a lock screen notification counting down")', [('modules/stayodds-widget-bridge/android/src/main/java/com/stayodds/widgetbridge/StayOddsWidgetBridgeModule.kt', 'stayodds_live_countdown'), ('modules/stayodds-widget-bridge/android/src/main/java/com/stayodds/widgetbridge/LiveFlightCard.kt', 'chip = land //')]),
     ('N257', 'Android starts its live cards by itself with the app closed: a flight 12 hours before take-off, and the hotel on check-in day (countdown), then "Night 2 of 3" and check-out. From the phone\'s own alarms, nothing sent to our server for it (Oliver 28 Dec: "add all the features that we need to add")', [('modules/stayodds-widget-bridge/android/src/main/java/com/stayodds/widgetbridge/LiveSchedule.kt', 'object LiveSchedule'), ('modules/stayodds-widget-bridge/android/src/main/java/com/stayodds/widgetbridge/StayOddsWidgetBridgeModule.kt', 'setLiveSchedule'), ('modules/stayodds-widget-bridge/android/src/main/java/com/stayodds/widgetbridge/NearbyGeofences.kt', 'restore = true'), ('lib/liveFlight.ts', 'syncAndroidCards')]),
     ('N258', 'Android older than 16: the live flight card moves and gets its delay, gate and cancellation alerts (they were dropped), and flights with no landing time get a card too', [('modules/stayodds-widget-bridge/android/src/main/java/com/stayodds/widgetbridge/LiveFlightCard.kt', 'NotificationCompat.Builder'), ('modules/stayodds-widget-bridge/android/src/main/java/com/stayodds/widgetbridge/FlightPush.kt', 'N258: the alert first')]),
@@ -466,6 +466,14 @@ def main() -> int:
     a, b = ROOT / ATTR, ROOT / ATTR2
     if a.exists() and b.exists() and a.read_text() != b.read_text():
         print('✗ Live Activity attribute files differ (targets/widgets vs modules/...): copy one over the other')
+        bad += 1
+    # an icon left out of Android's list is shown in Settings but never set (the gold one, 28 Dec 2026)
+    ids = lambda f, rx, q: set(re.findall(q, re.search(rx, (ROOT / f).read_text(), re.S)[1])) - {'classic'}
+    built = ids('plugins/withAppIcons.js', r"const ICONS = \[(.*?)\]", r"'(\w+)'")
+    kotlin = ids('modules/stayodds-app-icon/android/src/main/java/com/stayodds/appicon/StayOddsAppIconModule.kt', r'val ICONS = listOf\((.*?)\)', r'"(\w+)"')
+    offered = set(re.findall(r"\{ id: '(\w+)'", (ROOT / 'lib/appIcon.ts').read_text())) - {'classic'}
+    if not built == kotlin == offered:
+        print(f'✗ App icon lists differ: {sorted((built ^ kotlin) | (built ^ offered))}')
         bad += 1
     for code, title, checks in ITEMS:
         misses = [why for ok, why in (check(p, r) for p, r in checks) if not ok]
