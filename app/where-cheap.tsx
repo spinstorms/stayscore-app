@@ -155,7 +155,7 @@ export default function WhereCheapScreen() {
                     accessibilityRole="button"
                     accessibilityLabel={monthLong(m)}
                     accessibilityState={{ selected: on }}
-                    style={[st.chip, on ? { backgroundColor: '#0B7A7A', borderColor: '#0B7A7A' } : card]}
+                    style={[st.chip, on ? { backgroundColor: '#E8501A', borderColor: '#E8501A' } : card]}
                   >
                     <Text style={{ fontSize: 15, fontWeight: '700', color: on ? '#FFFFFF' : colors.inkPrimary }}>{monthShort(m)}</Text>
                   </Pressable>
@@ -172,7 +172,7 @@ export default function WhereCheapScreen() {
                 hitSlop={10}
                 accessibilityRole="button"
               >
-                <Text style={{ fontSize: 15, fontWeight: '700', color: isDark ? '#5FD6BF' : '#0B7A7A' }}>{dear ? t('Cheapest first') : t('Most expensive first')}</Text>
+                <Text style={{ fontSize: 15, fontWeight: '700', color: isDark ? '#FF8B5E' : '#C2410C' }}>{dear ? t('Cheapest first') : t('Most expensive first')}</Text>
               </Pressable>
             </View>
           </View>

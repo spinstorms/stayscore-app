@@ -32,7 +32,12 @@ export function hotelClimate(f: ClimateFile | null, id: string): HotelClimate | 
  *  ski season is not held against it. `best` counts January as 1, as getBestMonths does; the answer counts it as 0. */
 export function goodMonths(best: number[], c: HotelClimate): number[] {
   const mid = [...c.rain].sort((a, b) => a - b)[6];
-  return best.map((m) => m - 1).filter((m) => !(c.rain[m] > 150 && c.rain[m] > mid * 1.5 && c.high[m] > 8)).sort((a, b) => a - b);
+  const ok = best.map((m) => m - 1).filter((m) => !(c.rain[m] > 150 && c.rain[m] > mid * 1.5 && c.high[m] > 8)).sort((a, b) => a - b);
+  // never a rainy month (80 mm, as the weather line colours it) with three times the rain of the driest good one (28 Dec 2026:
+  // Bangkok starred April, with its dry winter unmarked). Where every month is much alike, as on Koh Samui, they all stay
+  const least = Math.min(...ok.map((m) => c.rain[m]));
+  const dry = ok.filter((m) => c.rain[m] < 80 || c.rain[m] < least * 3 || c.high[m] <= 8);
+  return dry.length >= 2 ? dry : ok;
 }
 
 export function bestTime(good: number[], ratios: (number | null)[] | null): BestTime | null {

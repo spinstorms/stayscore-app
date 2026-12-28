@@ -460,7 +460,7 @@ export function FlightShareCardModal({ visible, onClose, info }: { visible: bool
   const big = Math.min(winW, winH) >= 700;
   // the story card fits the space between the pickers and the buttons, so it never runs under them (Oliver 13 Dec:
   // only the top of the Trip story showed, and it looked blank)
-  const storyW = Math.max(180, Math.min(big ? 440 : 300, ((winH - 520) * 9) / 16));
+  const storyW = Math.max(180, Math.min(big ? 440 : 300, ((winH - 560) * 9) / 16));
   const previewW = Math.min(winW - 36, design === 'flight' || format === '16:9' ? (big ? 720 : design === 'flight' ? 620 : 560) : format === '9:16' ? storyW : big ? 600 : 400);
   const title = `${flightLabel(info.carrier)} ${info.fromCode || ''} → ${info.toCode || ''}`.trim();
 
@@ -503,6 +503,18 @@ export function FlightShareCardModal({ visible, onClose, info }: { visible: bool
             <Ionicons name="close" size={22} color="#1B1A17" />
           </Pressable>
         </View>
+        {/* the live link at the very top, the pictures under it (Oliver, 28 Dec 2026: "the number one thing should be the live
+            link at the top. And then you can share the images underneath that") */}
+        <View style={styles.live}>
+          {locked ? <FlightPlusCard flightKey={plusKey} p={{ INK: '#1B1A17', SUB: '#6B5E55', TILE: '#FFFFFF', LINE: '#C2410C' }} /> : <>
+            <Pressable accessibilityRole="button" onPress={shareText} style={({ pressed }) => [styles.shareBtn, pressed && { opacity: 0.85 }]}>
+              <Ionicons name="navigate" size={20} color="#FFFFFF" />
+              <Text style={styles.shareBtnText}>{t('Send the live tracking link')}</Text>
+            </Pressable>
+            <Text style={styles.note}>{t("Friends and family can follow your flight live on a map and see when you land, in their own time. It's free, and they don't need the app.")}</Text>
+          </>}
+        </View>
+        <Text style={styles.orPicture}>{t('Or share a picture')}</Text>
         <View style={[styles.formatRow, { paddingBottom: 0 }]}>
           {styles3.map((d) => (
             <Pressable
@@ -551,14 +563,6 @@ export function FlightShareCardModal({ visible, onClose, info }: { visible: bool
           </FullSizeShot>
         </ScrollView>
         <View style={styles.footer}>
-          {locked ? <FlightPlusCard flightKey={plusKey} p={{ INK: '#1B1A17', SUB: '#6B5E55', TILE: '#FFFFFF', LINE: '#C2410C' }} /> : <>
-          <Text style={styles.note}>{t("Friends and family can follow your flight live on a map and see when you land, in their own time. It's free, and they don't need the app.")}</Text>
-          {/* the live link first: it is what friends and family want (Oliver 26 Dec 2026) */}
-          <Pressable accessibilityRole="button" onPress={shareText} style={styles.shareBtn}>
-            <Ionicons name="navigate" size={18} color="#FFFFFF" />
-            <Text style={styles.shareBtnText}>{t('Send the live tracking link')}</Text>
-          </Pressable>
-          </>}
           <Pressable accessibilityRole="button" onPress={shareImage} style={styles.textBtn} disabled={busy}>
             {busy ? <ActivityIndicator size="small" color="#1B1A17" /> : <Ionicons name="image-outline" size={18} color="#1B1A17" />}
             <Text style={styles.textBtnText}>{busy ? t('Making the card…') : t('Share the picture')}</Text>
@@ -570,7 +574,7 @@ export function FlightShareCardModal({ visible, onClose, info }: { visible: bool
 }
 
 const styles = StyleSheet.create({
-  sheet: { flex: 1, backgroundColor: '#FAF6F0', paddingTop: 14 },
+  sheet: { flex: 1, backgroundColor: '#F7F0E3', paddingTop: 14 },
   head: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, paddingBottom: 10, borderBottomWidth: 1, borderColor: '#F2D7C3' },
   kicker: { fontSize: 11, fontWeight: '800', letterSpacing: 1.3, color: '#C2410C' },
   title: { fontSize: 19, fontWeight: '900', color: '#1B1A17', marginTop: 2 },
@@ -585,9 +589,11 @@ const styles = StyleSheet.create({
   previewWrap: { alignItems: 'center', paddingHorizontal: 18, paddingBottom: 24, gap: 12 },
   shotFrame: { borderRadius: 20, overflow: 'hidden', shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 16, shadowOffset: { width: 0, height: 8 }, elevation: 6 },
   note: { fontSize: 14.5, lineHeight: 19, fontWeight: '600', color: '#4A4640', textAlign: 'center', alignSelf: 'center', maxWidth: 460 },
-  footer: { paddingHorizontal: 18, paddingTop: 10, paddingBottom: 24, gap: 10, borderTopWidth: 1, borderColor: '#F2D7C3', backgroundColor: '#FAF6F0' },
-  shareBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#E8501A', borderRadius: 999, paddingVertical: 14 },
-  shareBtnText: { color: '#FFFFFF', fontSize: 15, fontWeight: '800' },
+  live: { gap: 10, paddingHorizontal: 18, paddingTop: 14, paddingBottom: 16, width: '100%', maxWidth: 620, alignSelf: 'center' },
+  orPicture: { fontSize: 17, fontWeight: '800', color: '#1B1A17', textAlign: 'center', paddingTop: 14, borderTopWidth: 1, borderColor: '#F2D7C3' },
+  footer: { paddingHorizontal: 18, paddingTop: 10, paddingBottom: 24, gap: 10, borderTopWidth: 1, borderColor: '#F2D7C3', backgroundColor: '#F7F0E3' },
+  shareBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#E8501A', borderRadius: 999, paddingVertical: 17 },
+  shareBtnText: { color: '#FFFFFF', fontSize: 17, fontWeight: '800' },
   textBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#F2D7C3', borderRadius: 999, paddingVertical: 13 },
   textBtnText: { color: '#1B1A17', fontSize: 15, fontWeight: '800' },
 });

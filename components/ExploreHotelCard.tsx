@@ -62,7 +62,7 @@ export const ExploreHotelCard = React.memo(function ExploreHotelCard({ h, height
     onMore(h);
   }, [onMore, h]);
   const good = tripMonth ? isBestInMonth(h, tripMonth) : null;
-  const ring = second ? colors.accent : active ? '#E8501A' : null;
+  const ring = second ? colors.inkPrimary : active ? '#E8501A' : null;
   const fact = { fontSize: 15, lineHeight: 21, color: colors.inkSecondary } as const;
   const strong = { fontWeight: '800', color: colors.inkPrimary } as const;
   return (
@@ -80,7 +80,7 @@ export const ExploreHotelCard = React.memo(function ExploreHotelCard({ h, height
                   <Text style={st.pillText} maxFontSizeMultiplier={1.3}>{good ? `Best Season ✓ ${getMonthShortName(tripMonth)}` : `Off-Peak ⚠ ${getMonthShortName(tripMonth)}`}</Text>
                 </View>
               ) : null}
-              {second ? <View style={[st.pill, { backgroundColor: colors.accent }]}><Text style={st.pillText} maxFontSizeMultiplier={1.3}>VS B</Text></View> : null}
+              {second ? <View style={[st.pill, { backgroundColor: '#0F2B33' }]}><Text style={st.pillText} maxFontSizeMultiplier={1.3}>VS B</Text></View> : null}
             </View>
             <Text style={[onPhoto, { fontSize: h.name.length > 38 ? 18 : 21, lineHeight: h.name.length > 38 ? 22 : 25, fontWeight: '800', letterSpacing: -0.3 }]} numberOfLines={3} maxFontSizeMultiplier={1.35}>{h.name}</Text>
             <Text style={[onPhoto, { fontSize: 15, lineHeight: 20, fontWeight: '500', marginTop: 1 }]} numberOfLines={2} maxFontSizeMultiplier={1.35}>

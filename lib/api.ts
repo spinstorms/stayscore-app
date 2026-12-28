@@ -485,7 +485,7 @@ export async function openExternalUrl(url: string) {
       }
     }
     await WebBrowser.openBrowserAsync(url, {
-      toolbarColor: '#0B7A7A',
+      toolbarColor: '#E8501A',
       controlsColor: '#FFFFFF',
       presentationStyle: WebBrowser.WebBrowserPresentationStyle.FULL_SCREEN,
     });

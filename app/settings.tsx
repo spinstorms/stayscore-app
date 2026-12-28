@@ -7,12 +7,12 @@ import { Image } from '../components/SafeImage';
 import { FullButton } from '../components/SimplePageBar';
 import { FullTop, Group, LineRow } from '../components/FullPage';
 import { FullFrame, SearchField, useRoom } from '../components/SmallPageParts';
-import { watchHeader } from '../components/WatchHeader';
+import { planeHeader } from '../components/WatchHeader';
 import { REGIONAL_PHOTO_ASSETS } from '../lib/regionalPhotoAssets';
 import { Ionicons } from '../lib/SystemIcon';
 import { ORANGE, SettingsGroup, SettingsItem, useSettingsPalette } from '../components/SettingsList';
 import { widgetMakerAvailable } from '../components/WidgetMakerScreen';
-import { useSafeAreaInsets } from '../lib/safeArea';
+import { usePageInsets } from '../lib/layout';
 import { openFeedback, openSuggestHotel } from '../components/SupportModals';
 import { GUIDE_URL, openWhatsNew } from '../components/WelcomeTour';
 import { openExternalUrl } from '../lib/api';
@@ -50,7 +50,7 @@ const LOOK_PHOTO = REGIONAL_PHOTO_ASSETS.greece;
 export default function SettingsScreen() {
   const { isDark } = useThemeColors();
   const c = useSettingsPalette();
-  const insets = useSafeAreaInsets();
+  const insets = usePageInsets();
   const look = useAppearanceMode();
   const animationsOff = useAnimationsOff();
   const phoneStill = usePhoneReducesMotion();
@@ -270,6 +270,7 @@ export default function SettingsScreen() {
     cur: { id: 'cur', words: `${t('Currency')} ${t('Units')} ${TRIP_CURRENCIES.map((x) => `${x.code} ${x.label}`).join(' ')}`, row: choices('cur', 'cash-outline', t('Currency'), undefined, curLabel, TRIP_CURRENCIES.map((x) => ({ k: x.code, label: x.label })), currency as TripCurrencyCode, setUserCurrency) },
     zone: { id: 'zone', words: `${t('Home time zone')} ${t('For flight times back home')}`, row: choices('zone', 'time-outline', t('Home time zone'), t('For flight times back home'), homeZoneLabel(homeZone), HOME_ZONES.map((z) => ({ k: z.zone as string, label: z.label })), homeZone as string, (v) => void setHomeTimeZone(v)) },
     icon: canChangeIcon ? line('icon', 'color-palette-outline', t('App icon'), go('/settings-more?p=icon')) : null,
+    colours: line('colours', 'color-fill-outline', t('Our colours'), go('/settings-more?p=colours'), t('What each colour means, by day and by night')),
     motion: {
       id: 'motion',
       words: t('Animations'),
@@ -317,6 +318,7 @@ export default function SettingsScreen() {
     site: line('site', 'globe-outline', t('StayOdds website'), () => void openExternalUrl('https://stayodds.com/')),
     terms: line('terms', 'document-text-outline', t('Terms of use'), () => void openExternalUrl('https://stayodds.com/terms/')),
     privacy: line('privacy', 'hand-left-outline', t('Privacy policy'), () => void openExternalUrl('https://stayodds.com/privacy/')),
+    credits: line('credits', 'images-outline', t('Photo credits'), () => void openExternalUrl('https://stayodds.com/credits/')),
   } satisfies Record<string, Leaf | null>;
   type Id = keyof typeof LEAF;
   const leaf = (id: Id) => {
@@ -341,6 +343,7 @@ export default function SettingsScreen() {
         {leaf('lang')}
         {holder('units', 'thermometer-outline', t('Units'), ['temp', 'cur', 'zone'], units)}
         {LEAF.icon ? holder('app', 'color-palette-outline', t('App icon and animations'), ['icon', 'motion']) : leaf('motion')}
+        {leaf('colours')}
       </Group>
     </>
   );
@@ -350,7 +353,7 @@ export default function SettingsScreen() {
       {leaf('connect')}
       {holder('fun', 'game-controller-outline', t('AI and fun'), ['phoneAi', 'widget', 'oliver', 'game'])}
       {holder('help', 'help-circle-outline', t('Help, tour and contact'), ['all', 'guide', 'news', 'tour', 'fulltour', 'demo', 'suggest', 'ideas', 'rate', 'contact'])}
-      {holder('about', 'document-text-outline', t('About and privacy'), ['site', 'terms', 'privacy'])}
+      {holder('about', 'document-text-outline', t('About and privacy'), ['site', 'terms', 'privacy', 'credits'])}
     </Group>
   );
 
@@ -396,7 +399,7 @@ export default function SettingsScreen() {
           headerStyle: { backgroundColor: c.bg },
           headerLargeStyle: { backgroundColor: c.bg },
           headerTitleStyle: { color: c.label },
-          ...watchHeader(isDark),
+          ...planeHeader(isDark),
           headerShadowVisible: false,
           contentStyle: { backgroundColor: c.bg },
         }}

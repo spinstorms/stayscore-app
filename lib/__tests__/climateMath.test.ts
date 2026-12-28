@@ -73,3 +73,10 @@ test('the sea is there for hotels that have it, and left out for the rest', () =
   assert.deepEqual(sameWeather([near(y(28)), near()])[0].w?.sea, y(28));
   assert.equal(sameWeather([near(), near()])[0].w?.sea, undefined);
 });
+
+test('a rainy month is never good weather where there are drier ones', () => {
+  const bangkok = { high: Array(12).fill(32), rain: [10, 20, 40, 90, 200, 180, 170, 200, 300, 220, 50, 12] };
+  assert.deepEqual(goodMonths([11, 12, 1, 2, 3, 4], bangkok), [0, 1, 2, 10, 11]);
+  // nothing drier to offer: the months stay
+  assert.deepEqual(goodMonths([4, 5], { ...bangkok, rain: Array(12).fill(120) }), [3, 4]);
+});

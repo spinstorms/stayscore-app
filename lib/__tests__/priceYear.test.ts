@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 // @ts-ignore node's test runner needs the .ts extension
-import { afterPeak, band, chartNames, easter, eventIn, eventsFor, extremes, groupMonths, holidayWeeks, hotelYear, monthRatios, peaks, perksYear, placeOf, rightNow, spread, startDays, stayPrice, yearPrices } from '../priceYearMath.ts';
+import { afterPeak, band, busyName, chartNames, easter, eventIn, eventsFor, extremes, groupMonths, holidayWeeks, hotelYear, monthRatios, peaks, perksYear, placeOf, rightNow, spread, startDays, stayPrice, yearPrices } from '../priceYearMath.ts';
 
 const D = '0123456789abcdefghijklmnopqrstuvwxyz';
 const enc = (v: number | null) => {
@@ -130,4 +130,11 @@ test('a month-long holiday is priced over all its weeks, not one of them', () =>
   assert.equal(h.name, 'Ramadan');
   near(h.gbp!, (2000 * 7 + 1000 * 22) / 29, 15);
   near(h.bar!, 2000, 15);
+});
+
+test('once Christmas has gone the busy weeks are New Year', () => {
+  assert.equal(busyName('Christmas and New Year', new Date(2026, 11, 20)), 'Christmas and New Year');
+  assert.equal(busyName('Christmas and New Year', new Date(2026, 11, 28)), 'New Year');
+  assert.equal(busyName('Christmas and New Year', new Date(2027, 0, 20)), 'Christmas and New Year');
+  assert.equal(busyName('Cherry blossom', new Date(2026, 11, 28)), 'Cherry blossom');
 });

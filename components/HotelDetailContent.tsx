@@ -23,6 +23,8 @@ import { showDirections } from '../lib/directionsSheet';
 import { fetchLiveGoogleRating, getHotelVideoUrl, LiveGoogleRating, openExternalUrl } from '../lib/api';
 import { BRAND } from '../lib/brand';
 import { resolveHotelPhotoSource, sharpHotelPhoto } from '../lib/bundledMedia';
+import { shade, subjectOf } from '../lib/palette';
+import { regionalPhotoForPlace } from '../lib/regionalPhotos';
 import { sharpPhotoUri } from '../lib/collections';
 import {
   getBestMonths,
@@ -31,15 +33,15 @@ import {
   getPartnerPrograms,
   getRoomTipInfo,
 } from '../lib/insights';
-import { formatPersonalScore, FOLD_DIVISION_BAND, useFoldablePosture } from '../lib/layout';
+import { formatPersonalScore, FOLD_DIVISION_BAND, useFoldablePosture, useRailInsets } from '../lib/layout';
 import { lightImpact } from '../lib/haptics';
 import { makeHotelPostcard, postcardAvailable } from '../lib/postcard';
 import { routes } from '../lib/nav';
-import { Alternative, HotelExtras, HotelRanks, NearbyHotel, loadGuestRanks, ordinal, RankEntry } from '../lib/ranks';
+import { Alternative, HotelExtras, HotelRanks, NearbyHotel, loadGuestRanks } from '../lib/ranks';
 import { getPropertyStatusMeta } from '../lib/propertyStatus';
 import { computeStayOdds, getTonePalette, getTripAdvisorUrl, isScoreUnverified } from '../lib/scoring';
 import { useStayOdds } from '../lib/store';
-import { Colors, Fonts, useThemeColors } from '../lib/theme';
+import { Colors, Fonts, STRONG, useThemeColors } from '../lib/theme';
 import type { Hotel } from '../lib/types';
 import { ShareCardModal } from './ShareCardModal';
 import { ShortlistModal } from './ShortlistModal';
@@ -50,7 +52,8 @@ import { StayedHere } from './StayedHere';
 import { WhenBox } from './WhenBox';
 import { PerksYearCard } from './PerksYearCard';
 import { PriceYearCard } from './PriceYearCard';
-import { WeatherYearCard } from './WeatherYearCard';
+import { HotelWeather } from './weather/HotelWeather';
+import { splitReviews, WatchRead, type WallScore, type WallSite } from './WatchRead';
 import { InsightBox } from './InsightBox';
 import { VisitNowBar } from './VisitNowBar';
 import { GapPanel, gapInfo } from './GapChip';
@@ -64,6 +67,8 @@ import { exactDatesKey, shortDate } from '../lib/dates';
 import { RankListModal, rankListFor } from './RankListModal';
 import { awayText, NearbyPlaces, useTopSights } from './NearbyPlaces';
 import { ToolGrid } from './FullPage';
+import { HotelRanks as RankTiles, RivalPhotos } from './HotelRivals';
+import { FactBlocks, type Fact } from './FactBlocks';
 import { HotelPhotoWall, HotelWallBand, HotelWallStrip, type Photo, type WallTopic } from './HotelPhotoWall';
 import { monthLong, todayIso, useGuideMoney, weekSpan } from '../lib/priceYear';
 import { addDays, extremes } from '../lib/priceYearMath';
@@ -137,31 +142,6 @@ function rivalShort(h: Hotel, other: Hotel): string {
   const b = (h.brand || '').trim();
   if (b && b.length > 2 && h.name.toLowerCase().includes(b.toLowerCase()) && (other.brand || '').trim().toLowerCase() !== b.toLowerCase()) return b;
   return h.name;
-}
-
-function RankScale({ title, r, onPress }: { title: string; r: RankEntry; onPress?: () => void }) {
-  const dark = useThemeColors().isDark;
-  const styles = dark ? darkStylesFor('hotel', lightStyles) : lightStyles;
-  const pos = r.of <= 1 ? 0 : Math.round(((r.rank - 1) / (r.of - 1)) * 100);
-  return (
-    <Pressable style={{ marginTop: 12 }} onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? 'button' : undefined}>
-      <Text style={styles.rankTitle}>
-        {title} {/* brighter teal at night: the day teal was hard to read on the dark card (QA 12 Dec 2026) */}<Text style={{ color: dark ? '#2DD4BF' : Colors.accent }}>{ordinal(r.rank)} of {r.of}</Text>
-        {onPress ? <Text style={styles.rankMore}>{`  ${t('See all')} ${r.of} ›`}</Text> : null}
-      </Text>
-      <View style={styles.rankTrack}>
-        <View style={[styles.rankDot, { left: `${pos}%` }]} />
-      </View>
-      <View style={styles.rankFoot}>
-        {/* two lines for a long name, and "Lowest" kept whole (it was "Namia River Retreat - Wellness Inclusive Resor…" over
-            "Lowest:" / "87"; QA 12 Dec 2026, iPhone 17) */}
-        <Text style={[styles.rankFootText, { flex: 1 }]} numberOfLines={2}>
-          Top: {r.top} ({r.topScore})
-        </Text>
-        <Text style={[styles.rankFootText, { flexShrink: 0 }]}>Lowest: {r.low}</Text>
-      </View>
-    </Pressable>
-  );
 }
 
 const DETAIL_TABS = [
@@ -378,29 +358,30 @@ export function HotelDetailContent({
         ink: '#F5F2EC',
         sub: '#C4B9AD',
         muted: '#9A8E82',
-        orange: '#FF6B35',
-        deep: '#FF8A5C',
+        orange: '#E8501A',
+        deep: '#FF8B5E',
         pageBg: '#141210',
       }
     : {
         bg: '#FFFFFF',
         border: '#E6D6C5',
-        card: '#F6EFE6',
+        card: '#FFFFFF',
         pill: '#F6EFE6',
         ink: '#1B1A17',
         sub: '#4A443C',
         muted: '#6B6257',
         orange: '#E8501A',
         deep: '#C2410C',
-        pageBg: '#FAF6F0',
+        pageBg: '#F7F0E3',
       };
 
   const secC: SectionColors = { card: sc.card, ink: sc.ink, sub: sc.sub, muted: sc.muted, border: sc.border, orange: sc.orange, isDark };
   const tabletopSplit = isTabletop && !isSidePane;
   // Concept C: unfolded iPhone Duo / Galaxy Z Fold / iPad wide 2-column Magazine Spread
   const insets = useSafeAreaInsets();
-  const railL = !isSidePane ? insets.left : 0;
-  const railR = !isSidePane ? insets.right : 0;
+  const pageEdges = useRailInsets();
+  const railL = !isSidePane ? pageEdges.left : 0;
+  const railR = !isSidePane ? pageEdges.right : 0;
   const duoSpread = !isSidePane && !tabletopSplit && winW - railL - railR >= 740;
   const tabbed = duoSpread && isFoldable;
   const tabsTop = () => (duoSpread ? bodyY + detailsY : sheetY + detailsY);
@@ -563,7 +544,7 @@ export function HotelDetailContent({
         </View>
       ) : takeawaysInVerdict ? (
         <View style={{ marginTop: 4 }}>
-          {hotel.standout ? <TakeawayRow c={secC} icon="heart-outline" color="#0F7A5C" title={o.firstHand ? t('Why go') : t('Why guests love it')} text={t(hotel.standout)} last={!hotel.watchOut} /> : null}
+          {hotel.standout ? <TakeawayRow c={secC} icon="heart-outline" color={isDark ? '#4CC79E' : '#0F7A5C'} title={o.firstHand ? t('Why go') : t('Why guests love it')} text={t(hotel.standout)} last={!hotel.watchOut} /> : null}
           {hotel.watchOut ? <TakeawayRow c={secC} icon="alert-circle-outline" color="#B45309" title={t('Know before you book')} text={t(hotel.watchOut)} last /> : null}
         </View>
       ) : null}
@@ -634,7 +615,7 @@ export function HotelDetailContent({
             pressed && { opacity: 0.75, transform: [{ scale: 0.97 }] },
           ]}
         >
-          <Ionicons name={q.icon} size={21} color={q.primary ? '#FFFFFF' : q.on ? '#E11D48' : sc.deep} />
+          <Ionicons name={q.icon} size={21} color={q.primary ? '#FFFFFF' : q.on ? '#E11D48' : sc.ink} />
           <Text style={[styles.qaText, { color: q.primary ? '#FFFFFF' : q.on ? (isDark ? '#FB7185' : '#BE123C') : sc.ink }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
             {q.label}
           </Text>
@@ -646,13 +627,20 @@ export function HotelDetailContent({
   // One "More" button replaces the row of six buttons: an iOS action sheet (Android: a simple menu)
   const hasCoords = typeof hotel.lat === 'number' && typeof hotel.lng === 'number' && !(hotel.lat === 0 && hotel.lng === 0);
   const [toolsW, setToolsW] = useState(0);
+  const sharp = sharpHotelPhoto(hotel.id, hotel.thumbnail, sharpPhotoUri(hotel.id));
+  const heroPic: Photo = { source: sharp.source, placeholder: sharp.placeholder };
+  const nPics = allPhotos.length;
+  const pic = (i: number): Photo => (nPics > 1 && i % nPics ? { source: { uri: allPhotos[i % nPics] }, backup: heroPic.source } : heroPic);
+  // the country's own photo, for what looks beyond this hotel
+  const countrySrc = regionalPhotoForPlace(hotel.country, hotel.region);
+  const countryPic: Photo | null = countrySrc ? { source: countrySrc } : null;
   // Directions, Map, Save and Share are the tiles under the score card, so these don't repeat them (QA 12 Dec 2026)
   const moreTools: React.ComponentProps<typeof ToolGrid>['items'] = [
-    { icon: 'git-compare-outline', name: 'Compare', onPress: () => { pushToCompare(hotel.id); router.push('/compare'); } },
-    { icon: 'apps-outline', name: 'Add to widget', onPress: () => void pinToWidget() },
-    { icon: 'stats-chart-outline', name: 'Insights', onPress: () => router.push(routes.insights() as never) },
+    { icon: 'git-compare-outline', name: 'Compare', photo: pic(2), onPress: () => { pushToCompare(hotel.id); router.push('/compare'); } },
+    { icon: 'apps-outline', name: 'Add to widget', photo: pic(nPics > 4 ? 4 : 0), onPress: () => void pinToWidget() },
+    { icon: 'stats-chart-outline', name: 'Insights', photo: countryPic ?? pic(6), onPress: () => router.push(routes.insights() as never) },
     // N154: Apple's Image Playground draws a postcard from the hotel's photo (iPhones with Apple Intelligence)
-    ...(postcardAvailable() ? [{ icon: 'image-outline' as const, name: 'Make a postcard', onPress: () => void makeHotelPostcard(hotel) }] : []),
+    ...(postcardAvailable() ? [{ icon: 'image-outline' as const, name: 'Make a postcard', photo: heroPic, onPress: () => void makeHotelPostcard(hotel) }] : []),
   ];
   // Scores first: our stay leads only when we filmed and scored it; otherwise the guest scores lead
   const ourStayGroup = !o.firstHand && !o.visited ? null : (
@@ -711,68 +699,49 @@ export function HotelDetailContent({
   const takeaways =
     (hotel.standout || hotel.watchOut) && !takeawaysInVerdict ? (
         <Group title={t('Key takeaways')} c={secC}>
-          {hotel.standout ? <TakeawayRow c={secC} icon="heart-outline" color="#0F7A5C" title={o.firstHand ? t('Why go') : t('Why guests love it')} text={t(hotel.standout)} last={!hotel.watchOut} /> : null}
+          {hotel.standout ? <TakeawayRow c={secC} icon="heart-outline" color={isDark ? '#4CC79E' : '#0F7A5C'} title={o.firstHand ? t('Why go') : t('Why guests love it')} text={t(hotel.standout)} last={!hotel.watchOut} /> : null}
           {hotel.watchOut ? <TakeawayRow c={secC} icon="alert-circle-outline" color="#B45309" title={t('Know before you book')} text={t(hotel.watchOut)} last /> : null}
         </Group>
       ) : null;
+  // on the pages by subject. Green is always guests and orange always ours, so "why" wears whichever said it; what to know
+  // first is in the colour for taking care (lib/palette.ts)
+  const blocks = hotel.standout || hotel.watchOut ? (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 14 }}>
+      {([
+        ['heart', o.firstHand ? t('Why go') : t('Why guests love it'), hotel.standout, o.firstHand ? 'ours' : 'guests'],
+        ['alert-circle', t('Know before you book'), hotel.watchOut, 'care'],
+      ] as const).filter((x) => x[2]).map(([icon, head, text, about]) => {
+        const { bg, ink } = shade(about, isDark);
+        return (
+          <View key={icon} accessible style={{ flexGrow: 1, flexBasis: 280, borderRadius: 24, padding: 18, gap: 10, backgroundColor: bg }}>
+            <Ionicons name={icon} size={30} color={ink} />
+            <Text style={{ color: ink, fontSize: 21, lineHeight: 26, fontWeight: STRONG, letterSpacing: -0.4 }} maxFontSizeMultiplier={1.25}>{head}</Text>
+            <Text style={{ color: ink, fontSize: 17, lineHeight: 23, fontWeight: '500' }}>{t(text as string).replace(/\s+[—–]\s+/g, ', ')}</Text>
+          </View>
+        );
+      })}
+    </View>
+  ) : null;
   // the year's own cheapest and most expensive weeks, so every price on the page agrees with the chart
   const ends = priceYear && guideMoney ? extremes(priceYear, todayIso()) : null;
   const yearRange = ends && guideMoney ? `${t('{0} to {1}', { 0: guideMoney(ends.low.gbp), 1: guideMoney(ends.high.gbp) })} ${t('a night')}` : null;
+  const facts: Fact[] = [
+    { k: 'months', about: 'sun', label: t('Best months'), value: /^\w+[–—]\w+$/.test(bestMonths.shortLabel) ? t('{0} to {1}', { 0: bestMonths.shortLabel.split(/[–—]/)[0], 1: bestMonths.shortLabel.split(/[–—]/)[1] }) : bestMonths.shortLabel.replace(/[–—]/g, '-'), note: bestMonths.note },
+    ...(hotel.priceRange ? [{ k: 'price', about: 'plain' as const, icon: 'pricetag', label: t('Price a night'), value: ends && guideMoney ? t('{0} to {1}', { 0: guideMoney(ends.low.gbp), 1: guideMoney(ends.high.gbp) }) : String(hotel.priceRange) }] : []),
+    ...(roomTip ? [{ k: 'room', about: 'plain' as const, icon: 'bed', label: roomTip.label, value: roomTip.text }] : []),
+    ...(extras?.dining?.length ? [{ k: 'dine', about: 'food' as const, label: t('Eat at the hotel'), value: extras.dining[0].name, note: `${extras.dining[0].distinction} · MICHELIN Guide`, onPress: () => openExternalUrl(extras.dining![0].url) }] : []),
+    ...(extras?.waterPolicy
+      ? [{ k: 'water', about: 'water' as const, label: t('Drinking water'), value: extras.waterPolicy.status, onPress: () => openExternalUrl(extras.waterPolicy!.url) }]
+      : extras?.water
+        ? [{ k: 'water', about: 'water' as const, label: t('Drinking water'), value: extras.water.paid && !extras.water.free ? "Guests say it isn't free" : extras.water.free && !extras.water.paid ? 'Guests report it free' : 'Mixed reports' }]
+        : []),
+    // the price is above already
+    ...o.keyFacts.filter((x) => x.label !== 'Price Tier').map((x) => ({ k: x.label, about: subjectOf(x.label), icon: /renovated/i.test(x.label) ? 'hammer' : /beach/i.test(x.label) ? 'umbrella' : undefined, ...(/^nearest airport code:\s*/i.test(String(x.value)) ? { label: t('Nearest airport'), value: String(x.value).replace(/^nearest airport code:\s*/i, '') } : { label: t(x.label), value: String(x.value) }) })),
+    ...o.redFlags.map((x) => ({ k: x, about: 'care' as const, label: t('Know before you book'), value: x })),
+  ];
   const glanceCard = (
-      <View style={[styles.sectionCard, { backgroundColor: sc.card, borderColor: sc.border }]}>
-        <Text style={[styles.sectionEyebrow, { color: sc.deep }]}>AT A GLANCE</Text>
-        <Text style={[styles.sectionTitle, { color: sc.ink }]}>{t('When to go and which room')}</Text>
-        <View style={styles.factGrid}>
-          {hotel.priceRange ? (
-            <View style={[styles.soFactTile, { backgroundColor: isDark ? dkTone('#2B2521') : '#FAF6F0', borderColor: sc.border }]}>
-              <Text style={[styles.factKicker, { color: sc.muted }]}>{t('PRICE')}</Text>
-              <Text style={[styles.soFactValue, { color: sc.ink }]}>{yearRange ?? `From ${hotel.priceRange}`}</Text>
-            </View>
-          ) : null}
-          <View style={[styles.soFactTile, { backgroundColor: isDark ? dkTone('#2B2521') : '#FAF6F0', borderColor: sc.border }]}>
-            <Text style={[styles.factKicker, { color: sc.muted }]}>{t('BEST MONTHS')}</Text>
-            <Text style={[styles.soFactValue, { color: sc.ink }]}>{bestMonths.shortLabel}</Text>
-            <Text style={[styles.factNote, { color: sc.sub }]} numberOfLines={2}>{bestMonths.note}</Text>
-          </View>
-          {roomTip ? (
-            <View style={[styles.soFactTile, { backgroundColor: isDark ? dkTone('#2B2521') : '#FAF6F0', borderColor: sc.border }]}>
-              <Text style={[styles.factKicker, { color: sc.muted }]}>{roomTip.label.toUpperCase()}</Text>
-              <Text style={[styles.soFactValue, { fontSize: 13, color: sc.ink }]} numberOfLines={3}>{roomTip.text}</Text>
-            </View>
-          ) : null}
-          {extras?.waterPolicy ? (
-            <PressableBounce scaleTo={0.97} wrapStyle={{ flexBasis: '47%', flexGrow: 1 }} accessibilityRole="button" style={[styles.soFactTile, { backgroundColor: isDark ? dkTone('#2B2521') : '#FAF6F0', borderColor: sc.border }, { flexBasis: 'auto' }]} onPress={() => openExternalUrl(extras.waterPolicy!.url)}>
-              <Text style={[styles.factKicker, { color: sc.muted }]}>DRINKING WATER</Text>
-              <Text style={[styles.soFactValue, { fontSize: 13, color: sc.ink }]}>{extras.waterPolicy.status}</Text>
-              <Text style={[styles.factNote, { color: sc.sub }]} numberOfLines={3}>
-                {extras.waterPolicy.summary} Source: isthewaterfree.com
-              </Text>
-            </PressableBounce>
-          ) : extras?.water ? (
-            <View style={[styles.soFactTile, { backgroundColor: isDark ? dkTone('#2B2521') : '#FAF6F0', borderColor: sc.border }]}>
-              <Text style={[styles.factKicker, { color: sc.muted }]}>DRINKING WATER</Text>
-              <Text style={[styles.soFactValue, { fontSize: 13, color: sc.ink }]}>
-                {extras.water.paid && !extras.water.free
-                  ? "Guests say it isn't free"
-                  : extras.water.free && !extras.water.paid
-                  ? 'Guests report it free'
-                  : 'Mixed reports'}
-              </Text>
-              <Text style={[styles.factNote, { color: sc.sub }]} numberOfLines={3}>
-                &ldquo;{extras.water.text}&rdquo; ({extras.water.source}, {extras.water.latest.slice(0, 7)})
-              </Text>
-            </View>
-          ) : null}
-          {extras?.dining?.length ? (
-            <PressableBounce scaleTo={0.97} wrapStyle={{ flexBasis: '47%', flexGrow: 1 }} accessibilityRole="button" style={[styles.soFactTile, { backgroundColor: isDark ? dkTone('#2B2521') : '#FAF6F0', borderColor: sc.border }, { flexBasis: 'auto' }]} onPress={() => openExternalUrl(extras.dining![0].url)}>
-              <Text style={[styles.factKicker, { color: sc.muted }]}>DINE AT THE HOTEL</Text>
-              <Text style={[styles.soFactValue, { fontSize: 13, color: sc.ink }]}>{extras.dining[0].name}</Text>
-              <Text style={[styles.factNote, { color: sc.sub }]}>{extras.dining[0].distinction} · MICHELIN Guide</Text>
-            </PressableBounce>
-          ) : null}
-          {/* no Status tile: Good to know, right below, says the same with its details */}
-        </View>
-
+    <View style={{ gap: 12, marginTop: 12 }}>
+      <FactBlocks facts={facts} isDark={isDark} />
         {(partnerInfo.preferredProgram || partnerInfo.pointsProgram || guestProfile.badgeLabel) ? (
           <View style={[styles.badgeRow, { marginTop: 12, marginBottom: 0 }]}>
             {partnerInfo.preferredProgram ? (
@@ -792,34 +761,11 @@ export function HotelDetailContent({
             ) : null}
           </View>
         ) : null}
-      </View>
+    </View>
   );
-  const knowCard = (
-      <View style={[styles.sectionCard, { backgroundColor: sc.card, borderColor: sc.border }]}>
-        <Text style={styles.sectionEyebrow}>GOOD TO KNOW</Text>
-        <Text style={styles.sectionTitle}>The details that matter</Text>
-        {o.keyFacts.length > 0 ? (
-          <View style={styles.factsGrid}>
-            {o.keyFacts.map((kf) => (
-              <View key={kf.label} style={styles.factTile}>
-                <Text style={styles.factLabel}>{kf.label}</Text>
-                <Text style={styles.factValue}>{kf.value}</Text>
-              </View>
-            ))}
-          </View>
-        ) : null}
-
-        {o.redFlags.length > 0 ? (
-          <View style={styles.flagsRow}>
-            {o.redFlags.map((flag) => (
-              <View key={flag} style={styles.flagChip}>
-                <Ionicons name="warning-outline" size={12} color={Colors.amber} />
-                <Text style={styles.flagText}>{flag}</Text>
-              </View>
-            ))}
-          </View>
-        ) : null}
-
+  // building work only when there is some to tell: "none confirmed" took a whole card to say nothing
+  const knowCard = !propStatus.hasDetails ? null : (
+      <View style={{ marginTop: 12 }}>
         {/* Property Status & Works (Strictly Verified Only) */}
         <View
           style={[
@@ -898,113 +844,28 @@ export function HotelDetailContent({
                 </View>
               ) : null}
             </View>
-          ) : (
-            <Text style={styles.statusNeutralTxt}>
-              No confirmed renovations, closures, or nearby works listed. StayOdds never invents renovation dates or construction notices.
-            </Text>
-          )}
+          ) : null}
         </View>
 
         {/* the standout and watch-out already show under Key takeaways (or in the verdict card), so they aren't
             repeated here (QA 12 Dec: "Great hotel" twice on one page) */}
       </View>
   );
-  const rankCard =
-    ranks?.area ? (
-        <View style={[styles.sectionCard, { backgroundColor: sc.card, borderColor: sc.border }]}>
-          <Text style={[styles.rankHeading, { color: sc.orange }]}>{t('How guests rank it')}</Text>
-          <Text style={[styles.rankSub, { color: sc.sub }]}>
-            Against other StayOdds hotels nearby, and against hotels at a similar price. Left is the best-rated.
-          </Text>
-          <RankScale title={`In ${ranks.area.group}:`} r={ranks.area} onPress={() => openRankList('area')} />
-          {ranks.price ? (
-            <RankScale
-              title={`At a similar price (${ranks.price.group.replace(/\s*[–—]\s*/g, ' to ')} a night${ranks.price.where ? ` in ${ranks.price.where}` : ', worldwide'}):`}
-              r={ranks.price}
-              onPress={() => openRankList('price')}
-            />
-          ) : null}
-          {nearby.length && o.guest100 != null ? (
-            <View style={{ marginTop: 14 }}>
-              <Text style={[styles.rankTitle, { color: sc.ink }]}>How guests compare nearby</Text>
-              {[{ id: hotel.id, name: hotel.name, g: o.guest100, rc: 0, km: 0, me: true }, ...nearby.map((n) => ({ ...n, me: false }))]
-                .sort((a, b) => b.g - a.g)
-                .map((a) => (
-                  <Pressable accessibilityRole="button"
-                    key={a.id}
-                    disabled={a.me}
-                    style={[styles.altRow, a.me && { backgroundColor: isDark ? dkTone('#32221A') : '#FFF7F2', borderRadius: 8, paddingHorizontal: 6 }]}
-                    onPress={() => router.push({ pathname: '/hotel/[id]', params: { id: a.id } })}
-                  >
-                    <Text style={[styles.altName, { color: sc.ink }, a.me && { fontWeight: '800' }]} numberOfLines={1}>
-                      {a.name}{a.me ? ' (this hotel)' : ''}
-                    </Text>
-                    <Text style={[styles.altMeta, { color: sc.sub }]}>
-                      <Text style={{ color: sc.deep, fontWeight: '700' }}>{a.g}</Text>/100{a.me ? '' : ` · ${a.km} km`}
-                    </Text>
-                  </Pressable>
-                ))}
-            </View>
-          ) : alts.length ? (
-            <View style={{ marginTop: 14 }}>
-              <Text style={[styles.rankTitle, { color: sc.ink }]}>{t('Guests rate these higher in {0}', { 0: t(ranks.area.group) })}</Text>
-              {alts.map((a) => (
-                <Pressable accessibilityRole="button"
-                  key={a.id}
-                  style={styles.altRow}
-                  onPress={() => router.push({ pathname: '/hotel/[id]', params: { id: a.id } })}
-                >
-                  <Text style={[styles.altName, { color: sc.ink }]} numberOfLines={1}>
-                    {a.name}
-                  </Text>
-                  <Text style={[styles.altMeta, { color: sc.sub }]}>
-                    <Text style={{ color: sc.deep, fontWeight: '700' }}>{a.g}</Text>/100 · {fmtNum(a.rc)}
-                    {a.band ? ` · ${a.band}` : ''}
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
-          ) : ranks.area.rank === 1 ? (
-            <Text style={[styles.rankTitle, { color: sc.ink, marginTop: 12 }]}>Guests&apos; top-rated hotel in {ranks.area.group}.</Text>
-          ) : null}
-        </View>
-      ) : null;
-  const critics =
-    o.officialAwards.length + o.editorialRatings.length + o.youtubeReviews.length > 0 ? (
-      <Group title={t('Critics and awards')} c={secC}>
-        {o.officialAwards.map((aw, idx) => (
-          <LinkRow key={`aw-${aw.label}-${idx}`} c={secC} icon="ribbon-outline" iconColor="#B45309" label={`${aw.label}${aw.year && !String(aw.label).includes(String(aw.year)) ? ` (${aw.year})` : ''}`} body={aw.awardBody || undefined} external={!awardListIdOf(aw)} onPress={awardListIdOf(aw) ? () => router.push(awardListHref(awardListIdOf(aw)!) as never) : aw.sourceUrl ? () => openExternalUrl(aw.sourceUrl) : undefined} />
-        ))}
-        {o.editorialRatings.map((item, idx) => {
-          const unverified = isScoreUnverified(item);
-          const isDirectLink = Boolean(item.sourceUrl) && !/isthewaterfree\.com/i.test(item.sourceUrl);
-          const cleanTakeaway = (item.takeaway || '').replace(/\s*\(as listed by isthewaterfree\.com\)/gi, '').trim();
-          return (
-            <LinkRow
-              key={`ed-${item.sourceName}-${idx}`}
-              c={secC}
-              icon="newspaper-outline"
-              label={item.sourceName}
-              body={cleanTakeaway && !/review\.?$/i.test(cleanTakeaway) ? cleanTakeaway : undefined}
-              right={unverified ? t('Score unverified') : item.normalized100 != null ? item.rawScore || `${item.normalized100}/100` : t('Review')}
-              external
-              onPress={isDirectLink ? () => openExternalUrl(item.sourceUrl) : undefined}
-            />
-          );
-        })}
-        {o.youtubeReviews
-          // a creator listed above as a critic with the same words is the same review: show it once (QA 12 Dec 2026, Capella Bangkok)
-          .filter((yt) => {
-            // compare the words after the first colon, so 'Walker Hotel Index Score: 28/50 ...' matches 'Walker Hotel Index (Ryan Walker): 28/50 ...'
-            const n = (x?: string | null) => { const s = x || ''; const i = s.indexOf(':'); return (i >= 0 ? s.slice(i + 1) : s).toLowerCase().replace(/[^a-z0-9]+/g, ''); };
-            const y = n(yt.takeaway);
-            return y.length < 12 || !o.editorialRatings.some((ed) => { const e = n(ed.takeaway); return e.length >= 12 && (e.includes(y) || y.includes(e)); });
-          })
-          .map((yt, idx) => (
-          <LinkRow key={`yt-${yt.creatorName}-${idx}`} c={secC} icon="logo-youtube" iconColor="#DC2626" label={`${yt.creatorName}${yt.sentiment ? ` · ${yt.sentiment}` : ''}`} body={yt.takeaway || undefined} right={isScoreUnverified(yt) ? t('Score unverified') : undefined} external onPress={() => openExternalUrl(yt.sourceUrl)} />
-        ))}
-      </Group>
-      ) : null;
+  const openHotel = (id: string) => () => router.push({ pathname: '/hotel/[id]', params: { id } });
+  const rankCard = ranks?.area ? (
+    <RankTiles
+      c={secC}
+      ranks={[
+        { r: ranks.area, photo: countryPic ?? pic(3), where: t('in {0}', { 0: t(ranks.area.group) }), onPress: () => openRankList('area') },
+        ...(ranks.price ? [{ r: ranks.price, photo: pic(2), where: t('at a similar price, {0}', { 0: `${ranks.price.group.replace(/\s*[–—]\s*/g, ' to ')}${ranks.price.where ? `, ${t(ranks.price.where)}` : ''}` }), onPress: () => openRankList('price') }] : []),
+      ]}
+      nearTitle={nearby.length ? t('What guests say nearby') : t('Guests rate these higher in {0}', { 0: t(ranks.area.group) })}
+      near={
+        o.guest100 == null ? []
+          : [{ id: hotel.id, name: hotel.name, g: Math.round(o.guest100), me: true }, ...(nearby.length ? nearby.map((n) => ({ id: n.id, name: n.name, g: Math.round(n.g), note: `${n.km} km`, onPress: openHotel(n.id) })) : alts.map((n) => ({ id: n.id, name: n.name, g: Math.round(n.g), note: n.band || undefined, onPress: openHotel(n.id) })))].sort((x, y) => y.g - x.g)
+      }
+    />
+  ) : null;
   const guestGroup = (
       (() => {
         const srcs = ((hotel.verifiedGuest?.licensed as any)?.sources || []) as { name: string; rating: number; scale: number; reviewCount?: number | null; url?: string }[];
@@ -1051,6 +912,29 @@ export function HotelDetailContent({
         );
       })()
   );
+  // the wall of scores: ours first, then films, critics, guests and awards (components/WatchRead.tsx)
+  const { films, pages } = splitReviews(o.editorialRatings, o.youtubeReviews, videoUrl ? { url: videoUrl, score: o.firstHand && o.personalScoreLabel ? o.personalScoreLabel.replace(/ /g, '') : undefined } : null);
+  const wallSites: WallSite[] = [
+    ...(((hotel.verifiedGuest?.licensed as any)?.sources || []) as WallSite[]).map((x) => ({ name: /google|tripadvisor/i.test(x.name) ? x.name : t('Booking guests'), rating: x.rating })),
+    ...(ta && !(((hotel.verifiedGuest?.licensed as any)?.sources || []) as WallSite[]).some((x) => /tripadvisor/i.test(x.name)) ? [{ name: 'Tripadvisor', rating: ta.r }] : []),
+  ];
+  const guestTotal = Number(hotel.verifiedGuest?.licensed?.reviewCount || 0);
+  const ourParts = o.firstHand && hotel.scores ? ([['Rooms', hotel.scores.rooms], ['Food', hotel.scores.food], ['Service', hotel.scores.service]] as const).filter(([, v]) => v != null).map(([k, v]) => `${t(k)} ${v}/5`).join(' · ') : undefined;
+  // only on the pages by subject: the long page already opens with the score
+  const wallScore: WallScore | undefined = tabbed && o.greatStayOdds != null ? {
+    value: o.greatStayOdds,
+    parts: [
+      ...(o.weights.firstHand > 0 && o.ours100 != null ? [{ name: t('Our stay'), value: Math.round(o.ours100), weight: o.weights.firstHand, color: '#E8501A' }] : []),
+      ...(o.weights.critics > 0 && o.critic100 != null ? [{ name: t('Critics'), value: Math.round(o.critic100), weight: o.weights.critics, color: isDark ? '#CFC6BB' : '#15110F' }] : []),
+      ...(o.weights.guests > 0 && o.guest100 != null ? [{ name: t('Guests'), value: Math.round(o.guest100), weight: o.weights.guests, color: isDark ? '#4CC79E' : '#0F7A5C' }] : []),
+    ],
+    why: <WhyThisScore hotel={hotel} odds={o} c={secC} start />,
+  } : undefined;
+  const critics = wallScore || films.length + pages.length + o.officialAwards.length > 0 ? (
+    <View style={{ marginTop: tabbed ? 0 : 22 }}>
+      <WatchRead score={wallScore} ownFilmAbove={!tabbed && !isShortTour} films={films} pages={pages} awards={o.officialAwards} oursSub={ourParts} sites={wallSites} guest100={o.guest100} guestCount={guestTotal ? `${fmtNum(guestTotal)} ${t('reviews')}` : undefined} guests={guestGroup} c={secC} />
+    </View>
+  ) : null;
 
   // the cards under the price chart: in a line on a phone, in two level columns where there is room (Oliver 26 Dec 2026,
   // iPad and open Duo: beside the dates box there was only an empty column)
@@ -1191,80 +1075,33 @@ export function HotelDetailContent({
           .map((x) => x.cand);
         if (!rivals.length) return null;
         return (
-          <View style={styles.sectionCard}>
-            <Text style={styles.sectionEyebrow}>COMPARE</Text>
-            <Text style={styles.sectionTitle}>Compare {hotel.name} vs. Top Rivals</Text>
-            <View style={{ marginTop: 10, gap: 8 }}>
-              {rivals.map((rv) => {
-                const rvo = computeStayOdds(rv);
-                return (
-                  <Pressable accessibilityRole="button"
-                    key={rv.id}
-                    style={styles.sourceRow}
-                    onPress={() => {
-                      setCompareA(hotel.id);
-                      setCompareB(rv.id);
-                      setCompareC(null);
-                      visitFullPage('compare');
-                      router.push('/compare');
-                    }}
-                  >
-                    <Ionicons name="git-compare-outline" size={18} color={Colors.accent} />
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.sourceTitle} numberOfLines={2}>
-                        vs {rv.name}
-                      </Text>
-                      <Text style={styles.sourceBody} numberOfLines={1}>
-                        {[rv.location, rv.country].filter(Boolean).join(", ")}
-                        {rv.priceRange ? ` • ${rv.priceRange}` : ''}
-                      </Text>
-                    </View>
-                    <View style={styles.sourceScorePill}>
-                      <Text style={styles.sourceScoreText}>
-                        {rvo.greatStayOdds != null ? `${rvo.greatStayOdds}%` : rvo.tierLabel} →
-                      </Text>
-                    </View>
-                  </Pressable>
-                );
-              })}
-              {/* Compare has three slots: this hotel and its top two rivals. The button said "Compare All 3" while a
-                  third rival was listed above and left out (QA 12 Dec 2026), so it now says what it opens */}
-              {rivals.length >= 1 ? (
-                <Pressable accessibilityRole="button"
-                  style={[
-                    styles.sourceRow,
-                    { backgroundColor: bgc('#FFF7ED'), borderColor: bdc('#FED7AA'), justifyContent: 'center' },
-                  ]}
-                  onPress={() => {
-                    setCompareA(hotel.id);
-                    setCompareB(rivals[0].id);
-                    setCompareC(rivals[1]?.id ?? null);
-                    // name the three in the link too, so the Compare tab can't fall back to an older link's hotels
-                    router.push({ pathname: '/compare', params: { a: hotel.id, b: rivals[0].id, c: rivals[1]?.id ?? '' } });
-                  }}
-                >
-                  <Ionicons name="layers-outline" size={16} color={Colors.accent} />
-                  {/* names the two it opens: "the top 2 rivals" under three rows read as the two highest scores
-                      (Kempinski, Chatrium) while it opens the first two rows (QA 12 Dec 2026) */}
-                  <Text style={[styles.sourceTitle, { color: Colors.accent, flexShrink: 1, textAlign: 'center' }]} numberOfLines={2}>
-                    {rivals.length >= 2
-                      ? `${t('Compare with {a} and {b}', { a: rivalShort(rivals[0], rivals[1]), b: rivalShort(rivals[1], rivals[0]) })} →`
-                      : `${t('Compare with {name}', { name: rivals[0].name })} →`}
-                  </Text>
-                </Pressable>
-              ) : null}
-            </View>
-          </View>
+          <RivalPhotos
+            c={secC}
+            rivals={rivals}
+            scoreOf={(h) => computeStayOdds(h).greatStayOdds}
+            // it names the two it opens: "the top 2 rivals" read as the two highest scores (QA 12 Dec 2026)
+            all={rivals.length >= 2 ? t('Compare with {a} and {b}', { a: rivalShort(rivals[0], rivals[1]), b: rivalShort(rivals[1], rivals[0]) }) : t('Compare with {name}', { name: rivals[0].name })}
+            onOne={(rv) => {
+              setCompareA(hotel.id);
+              setCompareB(rv.id);
+              setCompareC(null);
+              visitFullPage('compare');
+              router.push('/compare');
+            }}
+            onAll={() => {
+              setCompareA(hotel.id);
+              setCompareB(rivals[0].id);
+              setCompareC(rivals[1]?.id ?? null);
+              // name the three in the link too, so the Compare tab can't fall back to an older link's hotels
+              router.push({ pathname: '/compare', params: { a: hotel.id, b: rivals[0].id, c: rivals[1]?.id ?? '' } });
+            }}
+          />
         );
       })();
   useEffect(() => {
     if (tabbed) scrollRef.current?.scrollTo({ y: 0, animated: false });
   }, [tabbed, spreadTab, hotel.id]);
   // ---- the wall of photos on an open folding phone ----
-  const sharp = sharpHotelPhoto(hotel.id, hotel.thumbnail, sharpPhotoUri(hotel.id));
-  const heroPic: Photo = { source: sharp.source, placeholder: sharp.placeholder };
-  const nPics = allPhotos.length;
-  const pic = (i: number): Photo => (nPics > 1 && i % nPics ? { source: { uri: allPhotos[i % nPics] }, backup: heroPic.source } : heroPic);
   const least = priceYear ? extremes(priceYear, todayIso()).low : null;
   const thisMonth = new Date().getMonth();
   const five = (k: string, v: number | null | undefined) => (v != null ? `${t(k)} ${v}/5` : '');
@@ -1308,6 +1145,7 @@ export function HotelDetailContent({
     return () => sub.remove();
   }, [tabbed, topic, focused]);
   const inside = tabbed && Boolean(topic);
+  const weatherYear = (h: number) => <View style={{ marginTop: tabbed ? 0 : 14 }}><HotelWeather hotel={hotel} c={secC} photo={heroPic} height={h} name={hotel.name.split(',')[0]} /></View>;
   useEffect(() => {
     onInside?.(inside ? () => setSpreadTab(null) : null);
   }, [inside, onInside]);
@@ -1336,7 +1174,8 @@ export function HotelDetailContent({
       {tabbed ? (
         topic ? (
           <View style={{ paddingLeft: railL, paddingRight: railR, paddingTop: wallTop }}>
-            <HotelWallBand topic={topic} height={Math.round(Math.min(300, winH * 0.36))} score={o.greatStayOdds} hotel={hotel} />
+            {/* weather and reviews open with a picture of their own */}
+            {topic.k === 'weather' || topic.k === 'reviews' ? null : <HotelWallBand topic={topic} height={Math.round(Math.min(300, winH * 0.36))} score={o.greatStayOdds} hotel={hotel} />}
           </View>
         ) : null
       ) : duoSpread ? (
@@ -1382,13 +1221,6 @@ export function HotelDetailContent({
               </ScrollView>
             ) : null}
 
-            {hotel.photoCredit ? (
-              <Pressable accessibilityRole="button" onPress={() => openExternalUrl(hotel.photoCredit!.url)}>
-                <Text style={{ fontSize: 11, color: sc.muted, paddingHorizontal: 4 }}>
-                  {hotel.photoCredit.text}
-                </Text>
-              </Pressable>
-            ) : null}
           </View>
 
           {/* Right Column: Warm Apricot ShareCardV2 Panel */}
@@ -1629,11 +1461,6 @@ export function HotelDetailContent({
               </ScrollView>
             ) : null}
 
-            {hotel.photoCredit ? (
-              <Pressable accessibilityRole="button" onPress={() => openExternalUrl(hotel.photoCredit!.url)}>
-                <Text style={{ fontSize: 11, color: sc.muted }}>{hotel.photoCredit.text}</Text>
-              </Pressable>
-            ) : null}
 
             {quickActionBar}
             {/* beside a list there is no bar along the bottom, so the same line sits here */}
@@ -1668,27 +1495,23 @@ export function HotelDetailContent({
         <>
           {spreadTab === 'stay' ? (
             <>
+              {/* the entrance first (Oliver, 28 Dec 2026: "where is the entrance to the hotel?") */}
+              {hasCoords ? <LookAroundCard hotel={hotel} c={secC} height={270} /> : null}
               {quickActionBar}
               <StayedHere hotelId={hotel.id} />
-              {planGroup}
+              {blocks}
+              <View style={{ height: 12 }} />
               <TwoColumns
                 key={hotel.id}
                 items={[
                   { key: 'film', node: videoUrl && !isShortTour ? <View style={{ borderRadius: 24, overflow: 'hidden' }}><InlineVideo url={videoUrl} aspect={16 / 9} badge="Our filmed stay" /></View> : null },
-                  { key: 'verdict', node: verdictBarCard },
                   { key: 'ours', node: ourStayGroup },
-                  { key: 'take', node: takeawaysInVerdict ? null : takeaways },
-                  { key: 'why', node: <WhyThisScore hotel={hotel} odds={o} c={secC} /> },
-                  { key: 'glance', node: glanceCard },
-                  { key: 'know', node: knowCard },
                 ]}
               />
+              {glanceCard}
+              {knowCard}
+              {planGroup}
               {hotelShorts.length ? <ShortsShelf shorts={hotelShorts} ink={sc.ink} sub={sc.muted} card={sc.card} border={sc.border} posterW={170} /> : null}
-              {hotel.photoCredit ? (
-                <Pressable accessibilityRole="button" onPress={() => openExternalUrl(hotel.photoCredit!.url)}>
-                  <Text style={{ fontSize: 11, color: sc.muted }}>{hotel.photoCredit.text}</Text>
-                </Pressable>
-              ) : null}
             </>
           ) : spreadTab === 'prices' ? (
             <View onLayout={(e) => setPricesY(e.nativeEvent.layout.y)}>
@@ -1720,24 +1543,22 @@ export function HotelDetailContent({
               </View>
             </View>
           ) : spreadTab === 'weather' ? (
-            <WeatherYearCard hotel={hotel} c={secC} />
+            weatherYear(Math.max(400, (fitBox.scrollH || winH - 130) - wallTop - 50))
           ) : spreadTab === 'reviews' ? (
-            <TwoColumns
-              key={`${hotel.id}-r`}
-              items={[
-                { key: 'guests', node: guestGroup },
-                { key: 'critics', node: critics },
-                { key: 'rank', node: rankCard },
-                { key: 'rivals', node: rivalsCard },
-              ]}
-            />
+            <>
+            {critics}
+            {critics ? null : guestGroup}
+            <View style={{ gap: 28 }}>
+              {rankCard}
+              {rivalsCard}
+            </View>
+            </>
           ) : (
             <>
             {hasCoords ? <NearbyPlaces hotel={hotel} /> : null}
             <TwoColumns
               key={`${hotel.id}-n`}
               items={[
-                { key: 'look', node: hasCoords ? <LookAroundCard hotel={hotel} c={secC} /> : null },
                 { key: 'ask', node: <AIInsightCard hotel={hotel} c={secC} part="ask" /> },
               ]}
             />
@@ -1765,14 +1586,14 @@ export function HotelDetailContent({
           {hasCoords ? <LookAroundCard hotel={hotel} c={secC} /> : null}
           {/* order (Oliver 25 Dec 2026): every score (ours, then guests), the things to know, the year of prices and your dates, then everything else */}
           {o.firstHand ? ourStayGroup : null}
-          {guestGroup}
+          {critics ?? guestGroup}
           {takeaways}
           {glanceCard}
           {knowCard}
         </>
       )}
       {/* no prices for the year: the weather stands on its own, not under a "Prices" heading */}
-      {priceYear ? null : <WeatherYearCard hotel={hotel} c={secC} />}
+      {priceYear ? null : weatherYear(duoSpread ? 480 : 440)}
       {/* prices near the top, the year's chart first (Oliver 25 Dec 2026: "higher up on the page and not hidden at the bottom") */}
       <View onLayout={(e) => setPricesY(e.nativeEvent.layout.y)}>
       <View style={{ marginTop: 22, marginBottom: 2, paddingHorizontal: 4 }}>
@@ -1788,7 +1609,7 @@ export function HotelDetailContent({
             setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, bodyY + pricesY + datesY - 8), animated: true }), 80);
           }}
         />
-        {priceYear ? <WeatherYearCard hotel={hotel} c={secC} /> : null}
+        {priceYear ? weatherYear(duoSpread ? 480 : 440) : null}
         <InsightBox hotel={hotel} style={{ marginTop: 14 }} />
         <View onLayout={(e) => setDatesY(e.nativeEvent.layout.y)}>
           {duoSpread ? (
@@ -1827,7 +1648,6 @@ export function HotelDetailContent({
           {/* a hotel we haven't scored: only the line saying so, so it waits down here */}
           {o.firstHand ? null : ourStayGroup}
           {rankCard}
-          {critics}
           {hasCoords ? <View style={{ marginTop: 22 }}><NearbyPlaces hotel={hotel} light /></View> : null}
           {planGroup}
           {rivalsCard}
@@ -2330,8 +2150,8 @@ const lightStyles = StyleSheet.create({
   factGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 12 },
   soFactTile: { flexBasis: '47%', flexGrow: 1, backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: '#E7E2DA', padding: 12 },
   factKicker: { fontSize: 11, fontWeight: '700', letterSpacing: 0.8, color: '#64748B' },
-  soFactValue: { fontSize: 15, fontWeight: '700', color: '#0F172A', marginTop: 4 },
-  factNote: { fontSize: 11.5, color: '#64748B', marginTop: 2 },
+  soFactValue: { fontSize: 17, fontWeight: '700', color: '#0F172A', marginTop: 4 },
+  factNote: { fontSize: 13.5, lineHeight: 18, color: '#64748B', marginTop: 2 },
   loveCard: { marginTop: 10, backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: '#E7E2DA', borderTopWidth: 4, padding: 14 },
   loveTitle: { fontSize: 14, fontWeight: '700', color: '#0F172A' },
   loveText: { fontSize: 13, lineHeight: 19, color: '#334155', marginTop: 4 },
@@ -2343,7 +2163,7 @@ const lightStyles = StyleSheet.create({
   rankTrack: { height: 8, borderRadius: 99, backgroundColor: 'rgba(100,110,130,0.18)', marginTop: 10, marginBottom: 4 },
   rankDot: {
     position: 'absolute', top: -3, width: 14, height: 14, marginLeft: -7, borderRadius: 7,
-    backgroundColor: Colors.accent, borderWidth: 2, borderColor: '#FFFFFF',
+    backgroundColor: '#E8501A', borderWidth: 2, borderColor: '#FFFFFF',
   },
   rankFoot: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
   rankFootText: { fontSize: 11, color: '#64748B', flexShrink: 1 },
@@ -2399,7 +2219,7 @@ const lightStyles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: Colors.accent,
+    backgroundColor: '#E8501A',
     paddingVertical: 12,
     borderRadius: 999,
   },
@@ -2493,13 +2313,13 @@ const lightStyles = StyleSheet.create({
     minWidth: '47%',
     flex: 1,
     backgroundColor: Colors.bgWhite,
-    borderRadius: 10,
+    borderRadius: 16,
     borderWidth: 1,
     borderColor: Colors.borderSoft,
-    padding: 10,
+    padding: 13,
   },
   factLabel: { fontSize: 11, fontWeight: '800', color: Colors.inkMuted, textTransform: 'uppercase' },
-  factValue: { fontSize: 12.5, fontWeight: '700', color: Colors.inkPrimary, marginTop: 3 },
+  factValue: { fontSize: 15, fontWeight: '700', color: Colors.inkPrimary, marginTop: 3 },
   flagsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 },
   flagChip: {
     flexDirection: 'row',
@@ -2540,7 +2360,7 @@ const lightStyles = StyleSheet.create({
   tabCardNum: { fontSize: 24, fontWeight: '800', color: Colors.inkPrimary },
   tabCardNumRow: { fontSize: 20 },
   tabCardSub: { fontSize: 12.5, lineHeight: 17, color: '#4A443C' },
-  sectionTitle: { fontSize: 16.5, fontWeight: '800', color: Colors.inkPrimary, marginTop: 2 },
+  sectionTitle: { fontSize: 20, fontWeight: '800', color: Colors.inkPrimary, marginTop: 2 },
   sectionSub: { fontSize: 12.5, color: Colors.inkSecondary, marginTop: 4, lineHeight: 18 },
 
   weightGrid: { flexDirection: 'row', gap: 8, marginTop: 12 },

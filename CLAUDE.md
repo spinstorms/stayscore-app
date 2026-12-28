@@ -13,6 +13,11 @@ boxes. Wherever a hotel appears and it fits, show its brand logo (components/Bra
 logo_<slug> drawables in widgets) instead of generic icons, arrows or pins. Never show the same thing twice (e.g.
 a pin under a hotel card). Fill space rather than leaving empty gaps, and keep text big enough to read easily.
 
+SIMPLE AND FUN, NOT TEXT-HEAVY (Oliver, 28 Dec 2026: "That should be the rule for the entire app"): photos, one big number and
+blocks of colour first, few words, and no cream cards that blend into the cream page. Keep every feature: the detail goes
+behind a tap. COLOURS HAVE MEANINGS: read DESIGN.md and use lib/palette.ts; never pick a colour to fill a gap.
+Day AND night palettes are there: what you tap is orange or plain ink, green is only guests and good news. No photo credits on pictures.
+
 BEFORE ANY NATIVE BUILD (EAS cloud, `eas build --local` or Xcode): run `python3 scripts/verify-next-build.py`.
 Every item must show ✓. If anything is ✗, write it first (or ask Oliver to drop it). The EAS build workflow runs
 the same check and stops by itself. When an item is added to the next-build to-do (tracker doc + handover), add a

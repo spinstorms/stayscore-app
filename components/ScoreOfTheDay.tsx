@@ -111,7 +111,6 @@ export function ScoreOfTheDay({ hotels, onOpen }: { hotels: Hotel[]; onOpen: (h:
           })()}
           <View style={[styles.scorePill, { backgroundColor: android ? (isDark ? dkTone('#3B2A22') : '#FFDBC9') : '#FFFFFF', borderRadius: android ? 20 : 18 }]}>
             <Text style={[styles.scoreBig, { color: accent }]}>{odds}%</Text>
-            <Text style={[styles.scoreTag, { color: android ? (isDark ? '#F5EDE2' : '#5C4033') : '#5E554B' }]}>STAYODDS</Text>
           </View>
         </View>
         <View style={{ padding: 16, gap: 10 }}>
@@ -256,7 +255,8 @@ function PhotoTile({
   photoPlaceholder?: ReturnType<typeof resolveHotelPhotoSource>;
   label: string;
   pct: number | null;
-  caption: string;
+  /** only the trip's own score needs a word beside it */
+  caption?: string;
   title: string;
   sub: string;
   height: number;
@@ -316,9 +316,11 @@ function PhotoTile({
           {/* narrow tiles (Duo outer screen, small phones): shrink the caption instead of letting it run off the photo */}
           {/* on its own small shade: on a white building the plain label vanished (QA 12 Dec) */}
           <View style={{ flexShrink: 1, backgroundColor: 'rgba(12,10,8,0.5)', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 }}>
-            <Text style={{ color: '#F4EDE3', fontSize: 11, fontWeight: '900' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
+            {caption ? (
+          <Text style={{ color: '#F4EDE3', fontSize: 11, fontWeight: '900' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
               {caption}
             </Text>
+          ) : null}
           </View>
         </View>
         {gapHotel ? <View style={{ marginTop: 6 }}><GapTag hotel={gapHotel} size={narrow ? 12 : 14} /></View> : null}
@@ -384,7 +386,6 @@ export function SotdPhotoTile({ hotels, onOpenHotel, height = 250, stretch = fal
       photoPlaceholder={sharpHotelPhoto(sotd.h.id, sotd.h.thumbnail, sharpPhotoUri(sotd.h.id)).placeholder}
       label={hideLabel ? '' : t('SCORE OF THE DAY')}
       pct={sotd.odds}
-      caption="STAYODDS"
       title={sotd.h.name}
       brand={sotd.h.brand}
       gapHotel={sotd.h}
@@ -497,7 +498,6 @@ export function RecentPickTile({ hotels, recentIds, lastSearch, exclude = [], on
       photoPlaceholder={sharpHotelPhoto(pick.h.id, pick.h.thumbnail, sharpPhotoUri(pick.h.id)).placeholder}
       label={pick.label}
       pct={odds}
-      caption="STAYODDS"
       title={pick.h.name}
       brand={pick.h.brand}
       gapHotel={pick.h}

@@ -36,7 +36,7 @@ const styles = StyleSheet.create({
     marginTop: 16,
     paddingHorizontal: 18,
     paddingVertical: 11,
-    backgroundColor: Colors.accent,
+    backgroundColor: '#E8501A',
     borderRadius: 10,
   },
   linkText: {

@@ -51,11 +51,12 @@ import { OnBoardCard } from './flights/OnBoardCard';
 import { ShareLiveSheet } from './flights/ShareLiveSheet';
 import { openTravelBoards } from './TravelBoardsButton';
 import { WindowSeat } from './flights/WindowSeat';
-import { FactRow, FlightHeader, PhotoCredit, RouteSides, flightInk, useFlightPhoto } from './flights/FlightCard';
+import { FactRow, FlightHeader, RouteSides, flightInk, useFlightPhoto } from './flights/FlightCard';
 import { PassportCountries, homeIso } from './flights/CountrySheet';
 import { PassportExpiry } from './flights/PassportExpiry';
 import { PhotoTripsRow } from './flights/PhotoTrips';
 import { placeCountries, usePastPlaces } from '../lib/pastPlaces';
+import { ShareChip, TripChip, WeatherChip } from './flights/MapChips';
 import { FlightLine, NextFlightCard, RouteStrip } from './flights/ComingUp';
 import { FlightHistorySheet } from './flights/FlightHistorySheet';
 import { addPastFlights, changePastFlight, loadPastFlights, onPastFlights, removePastFlight } from '../lib/pastFlights';
@@ -641,7 +642,8 @@ function HeroCard({ f, live, still, width, mapH, now, noActions, noMap, flat, on
     if (stage === 'past' || !to) return null;
     const out = new Date(arr + 4 * 24 * 3600 * 1000);
     const outIso = `${out.getFullYear()}-${String(out.getMonth() + 1).padStart(2, '0')}-${String(out.getDate()).padStart(2, '0')}`;
-    const lands = lt.arriveLocal || clock(arr, f.leg.toCode);
+    // the stop already says which day, so no "+1d"
+    const lands = (lt.arriveLocal || clock(arr, f.leg.toCode)).replace(/\s*\+\d+d?$/, '');
     return { key: `land-${to.code}-${arrIso}`, name: placeName(f.lt.arrivePlace, to.name, to.code), lat: to.lat, lng: to.lng, checkIn: arrIso, checkOut: outIso, flight: t('{flight} lands {time}', { flight: flightNo || t('Flight'), time: lands }) };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stage === 'past', to?.code, arrIso, flightNo, lt.arriveLocal]);
@@ -762,7 +764,6 @@ function HeroCard({ f, live, still, width, mapH, now, noActions, noMap, flat, on
             <Text style={[s.small, { fontWeight: '800' }]}>Stop following this flight</Text>
           </Pressable>
         ) : null}
-        <PhotoCredit photo={photo} />
         {f.demo ? <Text style={[s.small, { marginTop: 10 }]}>Example flight from the example trip. Add your own flights in Trips.</Text> : null}
       </View>
     </View>
@@ -966,30 +967,6 @@ function ShareFlightButton({ onPress, style, small }: { onPress: () => void; sty
 
 /** the trip planner's Android map button: a 46 point round dark pill with a coloured icon (TripsBuilderScreen top row) */
 // text: a short word beside the icon (Oliver 22 Dec: the round Trip, Weather and Wallet buttons were unclear on Android)
-function Pill({ icon, color, label, text, onPress, disabled }: { icon: keyof typeof Ionicons.glyphMap; color: string; label: string; text?: string; onPress: () => void; disabled?: boolean }) {
-  return (
-    <Pressable
-      onPress={() => {
-        if (disabled) return;
-        lightImpact();
-        onPress();
-      }}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled: !!disabled }}
-      style={({ pressed }) => ({
-        minWidth: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 7, paddingHorizontal: text ? 16 : 0,
-        backgroundColor: 'rgba(26, 24, 22, 0.84)', borderWidth: 1, borderColor: 'rgba(255, 255, 255, 0.22)',
-        shadowColor: '#000', shadowOpacity: 0.14, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 4,
-        opacity: disabled ? 0.4 : pressed ? 0.75 : 1,
-      })}
-    >
-      <Ionicons name={icon} size={19} color={color} />
-      {text ? <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '700' }}>{t(text)}</Text> : null}
-    </Pressable>
-  );
-}
-
 function CardButton({ icon, label, onPress }: { icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void }) {
   const { p } = useFS();
   return (
@@ -2428,7 +2405,7 @@ export default function FlightsScreen({ openAdd, openHotels, openCarrier, openDa
   );
   const { s, p } = useFS();
   const insets = useSafeAreaInsets();
-  const rail = useRailInsets({ rail: false });
+  const rail = useRailInsets();
   const top = insets.top;
   // iPhone Duo: the status bar runs down one side, whichever edge it is on
   const sideCol = Math.max(insets.left, insets.right) > 40 ? Math.max(insets.left, insets.right) : 0;
@@ -2657,7 +2634,8 @@ export default function FlightsScreen({ openAdd, openHotels, openCarrier, openDa
 
   // wide screens (the open Duo, iPad, Fold, landscape): two columns that use the whole width (Oliver 13 Dec: "a huge
   // amount of black space at the side ... a waste of space")
-  const wide = avail >= 820;
+  // the Android rail takes its room out of the page, never the two-column look
+  const wide = avail >= (IOS || WEB ? 820 : 740);
   // the page under the header: the whole window on iPhone and iPad (their header floats), what the header leaves on Android
   const [area, setArea] = useState({ w: 0, h: 0 });
   const pageH = area.h || winH - (IOS ? 0 : top + 64);
@@ -2840,7 +2818,9 @@ export default function FlightsScreen({ openAdd, openHotels, openCarrier, openDa
     );
   };
   const bigW = wide ? leftW : Math.min(avail, 760) - pad * 2;
-  const listsFor = (withBig: boolean) => {
+  const listsFor = (first: boolean) => {
+    // a flight open at the side shows its plane there: the list stays a list, never the same plane twice (Oliver, 28 Dec 2026)
+    const withBig = first && !(wide && cardUp && !bigLive);
     const rows = withBig ? later : live;
     return (
       <View style={{ gap: 14 }}>
@@ -3087,9 +3067,9 @@ export default function FlightsScreen({ openAdd, openHotels, openCarrier, openDa
   const pills = (withShare: boolean) =>
     !hero ? null : (
       <>
-        {!hero.tripId ? null : <Pill icon="briefcase" color="#FF8B5E" label="Open this trip in the trip planner" text="Trip" onPress={openPlanner} />}
-        <Pill icon="partly-sunny" color="#F2A33A" label="Weather for this trip" text="Weather" onPress={openWeather} />
-        {withShare ? <Pill icon="share-social" color="#FFFFFF" label="Share this flight with friends and family" text="Share" onPress={shareFlight} /> : null}
+        {!hero.tripId ? null : <TripChip hotel={allHotels.find((h) => h.id === baseHotelId(tripCollections.find((c) => c.id === hero.tripId)?.hotelIds[0] ?? ''))} onPress={openPlanner} />}
+        <WeatherChip f={hero} onPress={openWeather} />
+        {withShare ? <ShareChip onPress={shareFlight} /> : null}
       </>
     );
   const pillRow = { position: 'absolute', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 8, top: 12, left: 12, right: 12 } as const;

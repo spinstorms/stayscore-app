@@ -48,7 +48,7 @@ export function TipBubble({
   const bg = isDark ? dkTone('#16262C') : '#FFFFFF';
   const border = isDark ? dkTone('#2C4249') : '#D8E7E7';
   const tint = isDark ? dkTone('#1F3A40') : '#E6F2F2';
-  const accent = isDark ? '#5FD0C8' : '#0B7A7A';
+  const accent = isDark ? '#FF8B5E' : '#C2410C';
   const ink = isDark ? '#FFFFFF' : '#0F2B33';
   const inkSoft = isDark ? '#C9D8DB' : '#3E5A63';
 

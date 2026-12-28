@@ -265,6 +265,12 @@ export function busyThen(p: Spot, checkin: string, checkout: string): PriceEvent
 export const nextPriced = (y: HotelYear, day: string) => y.weeks.find((w): w is Week & { gbp: number } => w.gbp != null && w.from >= day);
 
 /** names over the dear weeks of the chart: at most three, each over the dearest week it really falls in */
+/** what to call a busy time today: once Christmas has gone, the same weeks are New Year's (Oliver, 28 Dec 2026) */
+export function busyName(name: string, now = new Date()): string {
+  const md = `${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  return name === 'Christmas and New Year' && (md > '12-26' || md < '01-06') ? 'New Year' : name;
+}
+
 export function peaks(y: HotelYear, ev: PriceEvent[]): { name: string; week: number; gbp: number }[] {
   const found = new Map<string, { name: string; week: number; gbp: number }>();
   y.weeks.forEach((w, i) => {

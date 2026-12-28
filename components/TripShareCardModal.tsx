@@ -599,7 +599,7 @@ export function TripShareCardModal(props: TripShareCardModalProps) {
 }
 
 const styles = StyleSheet.create({
-  sheet: { flex: 1, backgroundColor: '#FAF6F0', paddingTop: 14 },
+  sheet: { flex: 1, backgroundColor: '#F7F0E3', paddingTop: 14 },
   head: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -663,7 +663,7 @@ const styles = StyleSheet.create({
     paddingBottom: 24,
     borderTopWidth: 1,
     borderColor: '#F2D7C3',
-    backgroundColor: '#FAF6F0',
+    backgroundColor: '#F7F0E3',
   },
   shareBtn: {
     flexDirection: 'row',

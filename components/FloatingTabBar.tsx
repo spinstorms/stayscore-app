@@ -127,6 +127,8 @@ export const FloatingTabBar = memo(function FloatingTabBar({
   navigateToTab,
   emitter,
   blurTarget,
+  over,
+  go,
 }: {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   state: any;
@@ -137,6 +139,9 @@ export const FloatingTabBar = memo(function FloatingTabBar({
   emitter?: any;
   /** Set when the build has native blur: the rail frosts whatever is behind it */
   blurTarget?: React.RefObject<React.ComponentRef<typeof View> | null>;
+  /** a page is open over the tabs (components/PageRail.tsx): which button is lit, and how to leave the page for a tab */
+  over?: 'flights' | 'more' | 'page';
+  go?: (href: string) => void;
 }) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -155,7 +160,7 @@ export const FloatingTabBar = memo(function FloatingTabBar({
   const isInHub =
     activeRouteName === '(watch)' || activeRouteName === '(deals)' || activeRouteName === '(holidays)';
   const inMore = isInHub || activeRouteName === '(insights)';
-  const visualActiveName = inMore ? 'more' : activeRouteName;
+  const visualActiveName = over === 'flights' || over === 'more' ? over : inMore ? 'more' : activeRouteName;
   // Watch, Deals, Holidays and Insights live behind "More", folded and open (Oliver, 27 Dec 2026: "the more button, which has
   // like the deals and stuff ... I just can't find now": the rail had none)
   const [moreOpen, setMoreOpen] = useState(false);
@@ -292,8 +297,12 @@ export const FloatingTabBar = memo(function FloatingTabBar({
           const focused = visualActiveName === t.name;
 
           const onPress = () => {
-            if (activeRouteName === t.name) return;
+            if (activeRouteName === t.name && !over) return;
             selectionTick();
+            if (go) {
+              go(TAB_HREF[t.name] ?? '/');
+              return;
+            }
             if (emitter && route.key) {
               const event = emitter.emit({
                 type: 'tabPress',
@@ -330,10 +339,11 @@ export const FloatingTabBar = memo(function FloatingTabBar({
           <TabItem
             key="flights"
             tab={{ ...FLIGHTS_TAB, label: tr('Flights') }}
-            focused={false}
+            focused={over === 'flights'}
             rail
-            tint={isDark ? (rail ? 'rgba(255,255,255,0.88)' : 'rgba(255,255,255,0.62)') : rail ? '#1B1A17' : '#736760'}
+            tint={over === 'flights' ? (isDark ? '#FF7A47' : '#D9480F') : isDark ? 'rgba(255,255,255,0.88)' : '#1B1A17'}
             onPress={() => {
+              if (over === 'flights') return;
               selectionTick();
               router.push('/flights' as never);
             }}

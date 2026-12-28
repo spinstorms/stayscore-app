@@ -1,14 +1,16 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import React from 'react';
 import { Platform, ScrollView, View } from 'react-native';
-import { useSafeAreaInsets } from '../lib/safeArea';
+import { usePageInsets } from '../lib/layout';
 import { AppIconPicker } from '../components/AppIconPicker';
 import { AITestCard } from '../components/AITestCard';
+import { ColourPalette } from '../components/ColourPalette';
 import { CheckFlights } from '../components/flights/CheckFlights';
 import { DemoControls } from '../components/DemoControls';
 import { LiveActivitySwitch } from '../components/LiveActivitySwitch';
 import { ORANGE, useSettingsPalette } from '../components/SettingsList';
 import { t } from '../lib/i18n';
+import { useThemeColors } from '../lib/theme';
 import { Text } from '../lib/TText';
 
 /**
@@ -18,7 +20,8 @@ import { Text } from '../lib/TText';
 export default function SettingsMoreScreen() {
   const { p } = useLocalSearchParams<{ p?: string }>();
   const c = useSettingsPalette();
-  const insets = useSafeAreaInsets();
+  const { isDark } = useThemeColors();
+  const insets = usePageInsets();
   const IOS = Platform.OS === 'ios';
   const page =
     p === 'ai'
@@ -29,6 +32,8 @@ export default function SettingsMoreScreen() {
         ? { title: t('Check my flights'), intro: t('If a time or a gate looks wrong, check it here. Nothing in your trip changes unless you say so.'), body: <CheckFlights /> }
         : p === 'icon'
         ? { title: t('App icon'), intro: t('Pick the StayOdds icon you like best for your Home Screen.'), body: <AppIconPicker /> }
+        : p === 'colours'
+        ? { title: t('Our colours'), intro: t('Every colour in StayOdds means one thing. Tap one to copy its code.'), body: <ColourPalette isDark={isDark} /> }
         : { title: IOS ? t('Lock Screen') : t('Trip countdown'), intro: t('Countdowns to your flights and check-ins, and your hotel loyalty status.'), body: <LiveActivitySwitch /> };
   return (
     <>

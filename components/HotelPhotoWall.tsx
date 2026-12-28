@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import type { ImageSource } from 'expo-image';
 import { lightImpact, selectionTick } from '../lib/haptics';
 import { t } from '../lib/i18n';
@@ -44,12 +44,23 @@ function useLivePhoto(photo: Photo) {
   return { source, placeholder: photo.placeholder, onError: () => setBad(key) };
 }
 
-function Pic({ photo, shade = true }: { photo: Photo; shade?: boolean }) {
+export function Pic({ photo, shade = true }: { photo: Photo; shade?: boolean }) {
   const live = useLivePhoto(photo);
   return (
     <>
       <Image {...live} placeholderContentFit="cover" style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" transition={160} />
       {shade ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundImage: SHADE, experimental_backgroundImage: SHADE } as object]} /> : null}
+    </>
+  );
+}
+
+/** a photo gone soft behind words: the box takes its colour from the place itself, never from a colour we picked (Oliver, 28 Dec 2026) */
+export function Soft({ photo, isDark, veil = isDark ? 'rgba(20,18,16,0.62)' : 'rgba(255,255,255,0.66)' }: { photo: Photo; isDark: boolean; veil?: string }) {
+  const live = useLivePhoto(photo);
+  return (
+    <>
+      <Image {...live} placeholderContentFit="cover" blurRadius={Platform.OS === 'ios' ? 28 : 14} style={[StyleSheet.absoluteFill, { transform: [{ scale: 1.12 }] }]} contentFit="cover" cachePolicy="memory-disk" transition={160} />
+      <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: veil }]} />
     </>
   );
 }

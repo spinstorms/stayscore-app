@@ -443,7 +443,7 @@ export function WhenBox({
           <Ionicons name="add" size={18} color={isDark ? '#F5EFE8' : Colors.navy} />
         </Pressable>
         <Pressable accessibilityRole="button" style={styles.holidaysLink} onPress={() => router.push(routes.holidays() as never)}>
-          <Text style={[styles.holidaysLinkText, isDark && { color: '#2DD4BF' }]}>{t("Holiday ideas →")}</Text>
+          <Text style={[styles.holidaysLinkText, isDark && { color: '#FF8B5E' }]}>{t("Holiday ideas →")}</Text>
         </Pressable>
       </View>
       {perksId ? (

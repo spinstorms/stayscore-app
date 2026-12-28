@@ -1,17 +1,20 @@
 import { Ionicons } from '../../lib/SystemIcon';
 import { router } from 'expo-router';
-import React from 'react';
+import { Image as ExpoImage } from 'expo-image';
+import React, { useState } from 'react';
 import { Image, Pressable, View } from 'react-native';
 import { airlineCode } from '../../lib/aircraft';
-import { airlineColour, liftDark } from '../../lib/airlineColours';
+import { airlineTint } from '../../lib/airlineColours';
 import { AIRLINE_LOGO_ASSETS } from '../../lib/airlineLogoAssets';
 import { calendarDaysUntil, flightCountdown, flightInHours } from '../../lib/countdown';
 import { flightStatusColor } from '../../lib/flightColors';
 import { applyLiveTimes, useLiveFlight } from '../../lib/flightStatus';
 import { lightImpact } from '../../lib/haptics';
+import { planePhotos } from '../../lib/planePhotos';
 import { awayFromHome, legTimes, useHomeNow } from '../../lib/homeTime';
 import { t } from '../../lib/i18n';
 import { Text } from '../../lib/TText';
+import { Colors } from '../../lib/theme';
 import type { TransportLeg } from '../../lib/tripExport';
 import type { WxStopInput } from '../../lib/weatherDetail';
 import { PressableBounce } from '../Motion';
@@ -20,12 +23,11 @@ import { dayMonth } from './tripFormat';
 import type { TripCardColors } from './tripCardColors';
 import { WeatherStrip } from './WeatherStrip';
 
-/** Each flight wears its airline's own colour (Thai purple, KLM blue), so it never passes for a stay; sky blue when we don't
- *  know the airline (Oliver, 27 Dec 2026). */
-export const flightBoxColors = (c: TripCardColors, carrier?: string | null): TripCardColors => {
-  const own = airlineColour(carrier);
-  if (own?.brightInk) return { ...c, rowBg: c.dark ? liftDark(own.bg) : own.bg, line: 'rgba(255,255,255,0.24)', ink: '#FFFFFF', sub: 'rgba(255,255,255,0.86)', deep: '#FFFFFF', dark: true };
-  if (own) return { ...c, rowBg: own.bg, line: 'rgba(20,17,14,0.2)', ink: '#14110E', sub: 'rgba(20,17,14,0.86)', deep: '#14110E', dark: false };
+/** With no photo of the plane, a flight wears a soft tint of its airline's own colour instead (lilac for Thai, pale blue for KLM), so it
+ *  never passes for a stay; sky blue when we don't know the airline (Oliver, 27 and 28 Dec 2026). */
+const flightBoxColors = (c: TripCardColors, carrier?: string | null): TripCardColors => {
+  const own = airlineTint(carrier, c.dark);
+  if (own) return { ...c, rowBg: own.bg, line: own.line, ink: own.ink, sub: own.sub, deep: own.accent };
   return {
     ...c,
     ...(c.dark
@@ -39,7 +41,7 @@ export const flightBoxColors = (c: TripCardColors, carrier?: string | null): Tri
  * route, day and number, then when it leaves, when it lands and the gate, each in its own cell, and how long is left. A tap
  * opens it in Flights; the two small buttons add a connection or change it.
  */
-export function FlightBox({ leg, c, homeZone, slotName, landing, onWeather, onConnection, onChange }: {
+export function FlightBox({ leg, c: card, homeZone, slotName, landing, onWeather, onConnection, onChange }: {
   leg: TransportLeg;
   c: TripCardColors;
   homeZone: string;
@@ -79,6 +81,20 @@ export function FlightBox({ leg, c, homeZone, slotName, landing, onWeather, onCo
     { k: t('Lands'), v: lands || '?', s: [landsDay, live?.arrive.terminal ? `${t('Terminal')} ${live.arrive.terminal}` : null].filter(Boolean).join(' · ') || null },
     { ...last, s: null as string | null },
   ];
+  // the plane you fly on, as on the card in Flights: nose to tail, never cropped or stretched. Across the top on a phone, beside the
+  // times on a wide box (Oliver, 28 Dec 2026: "Just consider the size and perspective of it")
+  const [boxW, setBoxW] = useState(0);
+  const [failed, setFailed] = useState<string[]>([]);
+  const plane = planePhotos(leg.carrier, live?.aircraft ?? leg.aircraft).find((x) => !failed.includes(x.uri));
+  // white like the stays under the photo: the plane says it is a flight (Oliver, 28 Dec 2026)
+  const c = plane ? card : flightBoxColors(card, leg.carrier);
+  const beside = boxW >= 560;
+  const planeView = plane && boxW ? (
+    <View style={beside ? { width: 290, alignSelf: 'stretch' } : { width: '100%', height: Math.round(boxW / 2.05) }}>
+      <ExpoImage source={{ uri: plane.uri }} onError={() => setFailed((m) => [...m, plane.uri])} contentFit="cover" cachePolicy="disk" transition={220} style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 }} />
+    </View>
+  ) : null;
+  const page = c.dark ? '#141210' : Colors.sand;
   const line = { borderTopWidth: 1, borderTopColor: c.line } as const;
   const small = (icon: string, label: string, onTap: () => void, first: boolean) => (
     <Pressable
@@ -92,7 +108,7 @@ export function FlightBox({ leg, c, homeZone, slotName, landing, onWeather, onCo
     </Pressable>
   );
   return (
-    <View style={{ borderRadius: 22, overflow: 'hidden', borderWidth: 1, borderColor: c.line, backgroundColor: c.rowBg }}>
+    <View onLayout={(e) => setBoxW(e.nativeEvent.layout.width)} style={{ borderRadius: 22, overflow: 'hidden', borderWidth: 1, borderColor: c.line, backgroundColor: c.rowBg }}>
       <PressableBounce
         scaleTo={0.98}
         onPress={() => {
@@ -104,6 +120,9 @@ export function FlightBox({ leg, c, homeZone, slotName, landing, onWeather, onCo
         accessibilityLabel={`${route}. ${under}. ${cells.map((x) => `${x.k} ${x.v}`).join(', ')}. ${status}`}
         accessibilityHint={t('Opens this flight in Flights')}
       >
+        <View style={beside ? { flexDirection: 'row' } : undefined}>
+        {planeView}
+        <View style={beside ? { flex: 1, minWidth: 0 } : undefined}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 12 }}>
           {/* white in the dark too: airlines draw their logos for white */}
           <View style={{ width: 84, height: 46, borderRadius: 12, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: c.line, alignItems: 'center', justifyContent: 'center' }}>
@@ -115,7 +134,13 @@ export function FlightBox({ leg, c, homeZone, slotName, landing, onWeather, onCo
           </View>
           <Ionicons name="chevron-forward" size={18} color={c.sub} />
         </View>
-        <View style={[{ flexDirection: 'row' }, line]}>
+        {/* torn like a boarding pass, so a flight is never taken for a hotel */}
+        <View pointerEvents="none" style={{ height: 22, marginVertical: -4, justifyContent: 'center' }}>
+          <View style={{ marginHorizontal: 18, height: 2, overflow: 'hidden' }}><View style={{ height: 4, borderWidth: 2, borderStyle: 'dashed', borderColor: c.line }} /></View>
+          <View style={{ position: 'absolute', left: -12, width: 22, height: 22, borderRadius: 11, backgroundColor: page, borderWidth: 1, borderColor: c.line }} />
+          <View style={{ position: 'absolute', right: -12, width: 22, height: 22, borderRadius: 11, backgroundColor: page, borderWidth: 1, borderColor: c.line }} />
+        </View>
+        <View style={{ flexDirection: 'row' }}>
           {cells.map((x, i) => (
             <View key={x.k} style={{ flex: 1, minWidth: 0, paddingHorizontal: 14, paddingVertical: 9, borderStartWidth: i ? 1 : 0, borderStartColor: c.line }}>
               <Text style={{ color: c.sub, fontSize: 15, lineHeight: 19, fontWeight: '600' }} numberOfLines={1} maxFontSizeMultiplier={1.2}>{x.k}</Text>
@@ -123,6 +148,8 @@ export function FlightBox({ leg, c, homeZone, slotName, landing, onWeather, onCo
               {x.s ? <Text style={{ color: c.sub, fontSize: 15, lineHeight: 19, fontWeight: '600' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.2}>{x.s}</Text> : null}
             </View>
           ))}
+        </View>
+        </View>
         </View>
         {status ? (
           <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingVertical: 9 }, line]}>

@@ -407,7 +407,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#F8FAFC',
   },
   choiceBtnActive: {
-    backgroundColor: Colors.accent,
+    backgroundColor: '#E8501A',
     borderColor: Colors.accent,
   },
   choiceText: { fontSize: 13.5, fontWeight: '700', color: Colors.inkPrimary },
@@ -415,7 +415,7 @@ const styles = StyleSheet.create({
   errorText: { fontSize: 12.5, color: '#B91C1C', fontWeight: '600' },
   primaryBtn: {
     marginTop: 6,
-    backgroundColor: Colors.accent,
+    backgroundColor: '#E8501A',
     borderRadius: 11,
     paddingVertical: 12,
     alignItems: 'center',

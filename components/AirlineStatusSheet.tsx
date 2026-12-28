@@ -20,7 +20,7 @@ import { AddToWalletButton } from './WalletPassButton';
 export function AirlineStatusSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const { isDark } = useThemeColors();
   const c = {
-    bg: isDark ? dkTone('#1B1815') : '#FAF6F0',
+    bg: isDark ? dkTone('#1B1815') : '#F7F0E3',
     card: isDark ? dkTone('#26211D') : '#FFFFFF',
     border: isDark ? dkTone('#3A322B') : '#ECE0D3',
     ink: isDark ? '#F5F2EC' : '#1B1A17',

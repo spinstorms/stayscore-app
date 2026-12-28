@@ -52,7 +52,7 @@ export const ExploreHotelRow = React.memo(function ExploreHotelRow({ h, active, 
     onMore(h);
   }, [onMore, h]);
   const good = tripMonth ? isBestInMonth(h, tripMonth) : null;
-  const ring = second ? colors.accent : active ? '#E8501A' : isDark ? '#3A322C' : '#EFE3D5';
+  const ring = second ? colors.inkPrimary : active ? '#E8501A' : isDark ? '#3A322C' : '#EFE3D5';
   const facts = [
     guest ? `${guest.rating.toFixed(1)}${guest.scale === 10 ? '' : `/${guest.scale}`} ${t('guests')}` : '',
     o.firstHand ? `${o.personalScoreLabel ? o.personalScoreLabel.replace(/ /g, '') : `${formatPersonalScore(h.overall)}/5`} ${t('our stay')}` : '',

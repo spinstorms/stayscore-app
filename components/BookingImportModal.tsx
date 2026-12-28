@@ -43,7 +43,7 @@ export interface BookingImportModalProps {
 export function BookingImportModal({ visible, onClose, hotels, tripName, initialText, initialLabel, onApply }: BookingImportModalProps) {
   const { isDark } = useThemeColors();
   const c = {
-    bg: isDark ? dkTone('#1B1815') : '#FAF6F0',
+    bg: isDark ? dkTone('#1B1815') : '#F7F0E3',
     card: isDark ? dkTone('#26211D') : '#FFFFFF',
     border: isDark ? dkTone('#3A322B') : '#ECE0D3',
     ink: isDark ? '#F5F2EC' : '#1B1A17',

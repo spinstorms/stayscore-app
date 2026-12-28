@@ -5,7 +5,7 @@ import { SmoothShade } from './SmoothShade';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { Image as ExpoImage } from './SafeImage';
-import { PixelRatio, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { PressableBounce } from './Motion';
 import { Text } from '../lib/TText';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
@@ -13,6 +13,7 @@ import { demoFlightState, isDemoLeg, onDemoLiveChange, readTripMeta, type DemoFl
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
 import { DemoTripRibbon } from './DemoTripRibbon';
+import { SHOWCASE_ID } from '../lib/demoTrip';
 import { computeStayOdds } from '../lib/scoring';
 import type { TripCollection } from '../lib/store';
 import { useThemeColors } from '../lib/theme';
@@ -256,8 +257,9 @@ export function TripMapTile({ hotels, trips, height, onOpen, flex = 1.55, childr
   const geo = stops.filter((h) => Number.isFinite(h.lat) && Number.isFinite(h.lng));
   const { isDark } = useThemeColors();
   if (geo.length < 1) return null;
-  return (
-    <View style={{ flex, height, borderRadius: Platform.OS === 'android' ? 28 : 24, overflow: 'hidden', backgroundColor: isDark ? dkTone('#0B0D12') : '#0B0D12' }}>
+  const demo = (picked ? picked.id : home.trip?.id) === SHOWCASE_ID;
+  const map = (
+    <View style={{ ...(demo ? null : { flex }), height, borderRadius: Platform.OS === 'android' ? 28 : 24, overflow: 'hidden', backgroundColor: isDark ? dkTone('#0B0D12') : '#0B0D12' }}>
       <TripRouteMap
         stops={geo}
         totalNights={0}
@@ -275,9 +277,9 @@ export function TripMapTile({ hotels, trips, height, onOpen, flex = 1.55, childr
         onSelectStop={onOpen}
       />
       {children}
-      <DemoTripRibbon tripId={picked ? picked.id : home.trip?.id} floating />
     </View>
   );
+  return demo ? <View style={{ flex, gap: 4 }}>{map}<DemoTripRibbon tripId={SHOWCASE_ID} /></View> : map;
 }
 
 /** The hotel you check into next: the first stop of the trip with the next flight (or your first trip). */
@@ -624,8 +626,6 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
         <Text numberOfLines={2} style={{ flex: 1 }}>
           <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '800' }}>{trip.name}  </Text>
           {tripScore != null ? <Text style={{ color: '#FF8B5E', fontSize: 14, fontWeight: '900' }}>{tripScore}%</Text> : null}
-          {/* the STAYODDS label goes at bigger text sizes, so the trip name and score fit (Oliver 21 Dec, his mum's Pixel) */}
-          {tripScore != null && PixelRatio.getFontScale() <= 1.1 ? <Text style={{ color: '#C9BFB3', fontSize: 11, fontWeight: '900', letterSpacing: 0.6 }}> STAYODDS</Text> : null}
         </Text>
         <FlightsChip />
         <ShareFlightChip leg={leg} stayHotel={photo ?? null} demo={demo} />

@@ -14,7 +14,7 @@ import { AroundHotelPanel, AroundHotelPill, mapPlacesFor, useAroundStay } from '
 import { GlassSurface } from '../../../components/GlassSurface';
 import { lazyTab } from '../../../components/LazyTab';
 import { DotMap } from '../../../components/map/DotMap';
-import { MapBar, MapChoices, MapColumn, MapHotelCard, MapListSheet, MapRows } from '../../../components/map/MapPanels';
+import { MapBar, MapChoices, MapColumn, MapHotelCard, MapListSheet, MapRows, MapTools, type ColumnButton } from '../../../components/map/MapPanels';
 import { NativeHotelMap, nativeMapAvailable } from '../../../components/map/NativeHotelMap';
 import type { MapBounds, MapCameraState, MapPlace, MapStyleMode, NativeHotelMapHandle } from '../../../components/map/types';
 import { mx, my } from '../../../components/map/types';
@@ -1245,7 +1245,8 @@ export function WorldMapScreen() {
     setMapBottomInset(v);
   }, [legalInset]);
 
-  const columnOn = !(aroundIsOpen && !aroundSide) && !isTabletop;
+  // with the card open beside the map the buttons sit in the card (MapTools), so nothing doubles up with the menu
+  const columnOn = !(aroundIsOpen && !aroundSide) && !isTabletop && !isSplitScreen;
   const mapCanvas = (
     <View style={StyleSheet.absoluteFill}>
       {nativeMapAvailable && !lastMapCamera && homeCam === undefined && !params.bounds && !params.hotel && !params.near ? null : nativeMapAvailable ? (
@@ -1528,6 +1529,14 @@ export function WorldMapScreen() {
     </>
   );
   const bar = (onList: () => void, listLabel: string) => <MapBar label={headLabel} listLabel={listLabel} on={choicesOn} onList={onList} onDates={() => setPricePickerOpen(true)} onFilters={() => setChoices('')} />;
+  const mapTools: ColumnButton[] = [
+    ...(nativeMapAvailable ? [{ icon: 'navigate-outline' as const, short: t('Top near me'), label: t('Show the top-scoring hotels near me'), onPress: () => void handleNearMe(), busy: locating }] : []),
+    { icon: 'trophy-outline', short: t('Awards'), label: t('Filter by awards'), onPress: () => { lightImpact(); setChoices('awards'); }, on: awards.length > 0 },
+    ...(nativeMapAvailable ? [{ icon: 'globe-outline' as const, short: t('Globe'), label: t('Reset globe view'), onPress: handleFlyToRegion }] : []),
+    // Android: Flights from the map as well (iPhone and iPad have it in the rail with the four squares);
+    // Insights where the side bar has Flights
+    ...(isIos ? [] : [{ icon: isSplitScreen ? ('stats-chart-outline' as const) : ('airplane' as const), label: t(isSplitScreen ? 'Insights' : 'Flights'), short: t(isSplitScreen ? 'Insights' : 'Flights'), onPress: () => { lightImpact(); if (isSplitScreen) router.navigate(routes.insights() as never); else router.push('/flights' as never); } }]),
+  ];
   const openList = () => setListOpen(true);
 
   // Tabletop / Half-Folded Horizontal Pose:
@@ -1754,6 +1763,7 @@ export function WorldMapScreen() {
             ]}
           >
             {bar(openList, t('See them as a list'))}
+            <MapTools buttons={mapTools} />
             {renderSelectedCard()}
 
             <View style={styles.listHeaderRow}>
@@ -1776,8 +1786,9 @@ export function WorldMapScreen() {
           </SlideIn>
         ) : (
           // folded away: the bar alone, and a tap on it brings the panel back
-          <View style={{ position: 'absolute', zIndex: 25, top: topOffset, left: leftInset, width: Math.min(360, winW - leftInset - rightInset - 70 - (aroundIsOpen ? AROUND_W : 0)) }}>
+          <View style={{ position: 'absolute', zIndex: 25, top: topOffset, left: leftInset, width: Math.min(360, winW - leftInset - rightInset - (aroundIsOpen ? AROUND_W : 0)) }}>
             {bar(() => setSheetVisible(true), t('Show stays panel'))}
+            <MapTools buttons={mapTools} />
           </View>
         )
       ) : (
@@ -1877,14 +1888,7 @@ export function WorldMapScreen() {
             top: topOffset + (isSplitScreen || shortLandscape ? (around && aroundNear && !aroundIsOpen ? 58 : 0) : 62),
             right: rightInset + (aroundIsOpen ? AROUND_W + 12 : 0),
           }}
-          buttons={[
-            ...(nativeMapAvailable ? [{ icon: 'navigate-outline' as const, label: t('Show the top-scoring hotels near me'), onPress: () => void handleNearMe(), busy: locating }] : []),
-            { icon: 'trophy-outline', label: t('Filter by awards'), onPress: () => { lightImpact(); setChoices('awards'); }, on: awards.length > 0 },
-            ...(nativeMapAvailable ? [{ icon: 'globe-outline' as const, label: t('Reset globe view'), onPress: handleFlyToRegion }] : []),
-            // Android: Flights from the map as well (iPhone and iPad have it in the rail with the four squares);
-            // Insights where the side bar has Flights
-            ...(isIos ? [] : [{ icon: isSplitScreen ? ('stats-chart-outline' as const) : ('airplane' as const), label: t(isSplitScreen ? 'Insights' : 'Flights'), onPress: () => { lightImpact(); if (isSplitScreen) router.navigate(routes.insights() as never); else router.push('/flights' as never); } }]),
-          ]}
+          buttons={mapTools}
         />
       ) : null}
 
@@ -2050,7 +2054,7 @@ const night = StyleSheet.create({
 const INK = { color: '#1B1A17' }, SOFT = { color: '#5E554B' }, TILE = { backgroundColor: '#FFFFFF', borderColor: '#E8DBCC' };
 const daytime: Record<string, object> = {
   sideSheetGlass: { backgroundColor: floatLight(0.97), borderColor: 'rgba(120, 68, 42, 0.14)', shadowOpacity: 0.22 },
-  tabletopBottom: { backgroundColor: '#FCFAF6' },
+  tabletopBottom: { backgroundColor: '#F7F0E3' },
   foldBand: { backgroundColor: '#EFE5D8', borderColor: '#E0D2C1' },
   foldBandLine: { backgroundColor: 'rgba(60, 30, 15, 0.22)' },
   collapseDrawerBtn: TILE,

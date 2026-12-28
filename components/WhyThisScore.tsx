@@ -170,13 +170,13 @@ export function buildWhyThisScore(h: Hotel, o: Odds): Why | null {
 
 const cache = new Map<string, { key: string; lines: string[]; ai: boolean }>();
 
-export function WhyThisScore({ hotel, odds, c }: { hotel: Hotel; odds?: Odds; c: SectionColors }) {
+export function WhyThisScore({ hotel, odds, c, start = false }: { hotel: Hotel; odds?: Odds; c: SectionColors; /** open from the first moment */ start?: boolean }) {
   const ai = useOnDeviceAI();
   const o = odds || computeStayOdds(hotel);
   const why = buildWhyThisScore(hotel, o);
   const key = `${o.greatStayOdds}|${o.guest100}|${o.verifiedGuest?.reviewCount ?? ''}`;
   const hit = cache.get(hotel.id);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(start);
   const [res, setRes] = useState<{ lines: string[]; ai: boolean } | null>(hit && hit.key === key ? hit : null);
   const [busy, setBusy] = useState(false);
 

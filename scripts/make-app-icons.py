@@ -620,7 +620,25 @@ def key_and_plane(scene, body, coin, c):
     return small_plane(scene(), c), k, k, 85, small_plane(scene(), c, True)
 
 
+def passport_icon():
+    """navy and gold, from the passport's cover (Oliver, 28 Dec 2026), with fine lines as on a banknote"""
+    light, deep = sky([(0, '#F7E2AE'), (0.45, '#E2BE78'), (1, '#B98A3E')], 45), sky([(0, '#D9B064'), (1, '#A87830')], 45)
+
+    def scene(round_=False):
+        im = sky([(0, '#2A3C78'), (0.5, '#17285A'), (1, '#0E1838')], 45).convert('RGBA')
+        lines = Image.new('RGBA', (W, W), (226, 190, 120, 0))
+        d = ImageDraw.Draw(lines)
+        for n in range(-14, 40):
+            d.line([(x, n * 46 * K + 26 * K * math.sin(x / (150 * K) + n * 0.42)) for x in range(0, W + 1, 12)], fill=(226, 190, 120, 26), width=int(2.2 * K))
+        im.alpha_composite(lines)
+        paint(im, small_plane(Image.new('RGBA', (W, W), (0, 0, 0, 0)), '#FFFFFF', round_).getchannel('A'), light)
+        return im
+    k = key(deep, light)
+    return scene(), k, k, 110, scene(True)
+
+
 ICONS = {
+    'passport': passport_icon,
     # name: (background, key), and for the flight icons what casts the shadow and how dark it is
     # A is the main icon, E its dark mode (write_main), and both can be picked too
     'main': lambda: key_and_plane(CREAM, NAVY, CORAL, NAVY),

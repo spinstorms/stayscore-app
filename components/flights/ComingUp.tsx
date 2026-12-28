@@ -1,6 +1,8 @@
 import { Image as ExpoImage } from 'expo-image';
 import React from 'react';
-import { I18nManager, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { I18nManager, Image, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { airlineCode } from '../../lib/aircraft';
+import { AIRLINE_LOGO_ASSETS } from '../../lib/airlineLogoAssets';
 import { airportByCode, airportCountry, airportTimeZone } from '../../lib/airports';
 import { calendarDaysUntil, inTime, timeAgo, timeLength } from '../../lib/countdown';
 import { flightStatusColor } from '../../lib/flightColors';
@@ -18,7 +20,7 @@ import { flightInk, useFlightPhoto } from './FlightCard';
 /** the Flights page's quiet parts (Oliver, 27 Dec 2026, from the drawing he approved: "Next flight big, the rest as a list") */
 
 const iso = (ms: number) => { const x = new Date(ms); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
-const useLandingWeather = (f: FlightItem, on: boolean) => {
+export const useLandingWeather = (f: FlightItem, on: boolean) => {
   const to = airportByCode(f.leg.toCode);
   return useStayWeather(to?.lat, to?.lng, on ? iso(f.arr) : undefined, iso(f.arr + 24 * 3600 * 1000));
 };
@@ -119,6 +121,7 @@ export function FlightLine({ f, now, past, selected, onPress }: { f: FlightItem;
   const far = days < 2 ? inTime(days) : timeLength(days);
   const cut = days < 2 ? null : /^(\d+)\s*(\D+)$/.exec(far);
   const live = past ? cachedLiveFlight(f.leg.carrier, f.leg.date) : null;
+  const logo = AIRLINE_LOGO_ASSETS[airlineCode(f.leg.carrier)];
   const oldYear = past && new Date(f.dep).getFullYear() !== new Date(now).getFullYear();
   const sub = [
     (f.leg.carrier || '').toUpperCase() || t('Flight'),
@@ -134,8 +137,9 @@ export function FlightLine({ f, now, past, selected, onPress }: { f: FlightItem;
       accessibilityLabel={[f.who, title, sub, past ? null : far].filter(Boolean).join(', ')}
       style={{ flexDirection: 'row', alignItems: 'center', gap: 13, paddingHorizontal: 14, paddingVertical: 11, backgroundColor: selected ? p.TILE : 'transparent', minHeight: Math.round((wx ? 82 : 62) * Math.max(1, Math.min(fontScale, 1.6))) }}
     >
-      <View style={{ width: 36, height: 36, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: p.dark ? '#2B2521' : '#F7F0E3' }}>
-        <Ionicons name="airplane-outline" size={20} color={p.INK} />
+      {/* the airline's own logo, not one more plane */}
+      <View style={{ width: 62, height: 40, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: logo ? '#FFFFFF' : p.dark ? '#2B2521' : '#F7F0E3', borderWidth: logo ? 1 : 0, borderColor: p.LINE }}>
+        {logo ? <Image source={logo.src} style={{ width: Math.min(50, 24 * logo.ratio), height: Math.min(24, 50 / logo.ratio) }} resizeMode="contain" /> : <Ionicons name="airplane-outline" size={20} color={p.INK} />}
       </View>
       <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
         <Text style={{ color: p.INK, fontSize: 17, lineHeight: 22, fontWeight: '700' }}>

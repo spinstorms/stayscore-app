@@ -8,15 +8,20 @@ import { withAppFont } from './fonts';
  * language (see tr() in lib/i18n.ts). Every screen imports Text from here, so nothing is left in English.
  * Text pieces with numbers between them ("{n} reviews") are joined first so the whole phrase is translated.
  */
+/** no long dashes in the middle of a sentence, whoever wrote it (hotel texts are full of them) */
+const say = (x: string) => {
+  const s = tr(x);
+  return s.includes('\u2014') ? s.replace(/(\S)\s+\u2014\s+(?=\S)/g, '$1, ') : s;
+};
 function translateChildren(children: React.ReactNode): React.ReactNode {
-  if (typeof children === 'string') return tr(children);
+  if (typeof children === 'string') return say(children);
   if (Array.isArray(children)) {
     if (children.length > 1 && children.every((c) => typeof c === 'string' || typeof c === 'number')) {
       const joined = children.join('');
-      const t = tr(joined);
+      const t = say(joined);
       if (t !== joined) return t;
     }
-    return children.map((c) => (typeof c === 'string' ? tr(c) : c));
+    return children.map((c) => (typeof c === 'string' ? say(c) : c));
   }
   return children;
 }

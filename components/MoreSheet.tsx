@@ -25,7 +25,7 @@ type Go = { key: string; label: string; sub: string; href?: () => string; action
 const PLACES: (Go & { photo: number; tiny?: string; film?: boolean })[] = [
   { key: 'watch', label: 'Watch', sub: 'Our hotel films and travel shorts', href: routes.watch, photo: HOME_HOTEL_PHOTOS['le-meridien-maldives'], tiny: HOME_TINY['le-meridien-maldives'], film: true },
   { key: 'deals', label: 'Deals', sub: 'Codes, points cards and our kit', href: routes.deals, photo: HOME_HOTEL_PHOTOS['hotel-suite-villa-maria-tenerife'], tiny: HOME_TINY['hotel-suite-villa-maria-tenerife'] },
-  { key: 'holidays', label: 'Holidays', sub: 'Where to stay for Christmas, Easter and more', href: routes.holidays, photo: REGIONAL_PHOTO_ASSETS.singapore },
+  { key: 'holidays', label: 'Holidays', sub: 'Where to stay on the big holidays', href: routes.holidays, photo: REGIONAL_PHOTO_ASSETS.singapore },
   { key: 'insights', label: 'Insights', sub: 'What guests love and complain about', href: routes.insights, photo: HOME_HOTEL_PHOTOS['sofitel-legend-old-cataract-aswan'], tiny: HOME_TINY['sofitel-legend-old-cataract-aswan'] },
   { key: 'byweather', label: 'By weather', sub: 'Hot, dry or snowy, month by month', href: () => '/by-weather', photo: REGIONAL_PHOTO_ASSETS.switzerland, tiny: HOME_TINY.switzerland },
 ];

@@ -1031,7 +1031,7 @@ function StayOddsHomeScreen() {
                 style={[
                   styles.tripPill,
                   {
-                    backgroundColor: on ? colors.accent : colors.bgWhite,
+                    backgroundColor: on ? '#E8501A' : colors.bgWhite,
                     borderColor: on ? colors.accent : colors.border,
                   },
                 ]}

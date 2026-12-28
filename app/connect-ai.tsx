@@ -2,7 +2,7 @@ import * as Clipboard from 'expo-clipboard';
 import { Stack } from 'expo-router';
 import React, { useState } from 'react';
 import { Platform, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from '../lib/safeArea';
+import { usePageInsets } from '../lib/layout';
 import { AI_APPS, AILogo, STAYODDS_MCP_URL, type AIApp } from '../components/AILogos';
 import { ORANGE, SettingsGroup, SettingsItem, useSettingsPalette } from '../components/SettingsList';
 import { openExternalUrl } from '../lib/api';
@@ -29,10 +29,10 @@ const ASK = [
 export default function ConnectAIScreen() {
   const c = useSettingsPalette();
   const { isDark } = useThemeColors();
-  const insets = useSafeAreaInsets();
+  const insets = usePageInsets();
   const [open, setOpen] = useState<AIApp['key'] | null>('claude');
   const [copied, setCopied] = useState<string | null>(null);
-  const accent = isDark ? '#FF7A45' : ORANGE;
+  const accent = ORANGE;
 
   const copy = async (text: string, what: string) => {
     lightImpact();

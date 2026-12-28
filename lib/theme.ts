@@ -8,7 +8,7 @@ const ANDROID_FONTS = false; // Roboto on Android (Oliver 21 Dec), Apple's font 
  * warm white on iPhone (Oliver, 27 Dec 2026: "it looks like some of it has that apricot color back"). Use `floatLight(0.97)`
  * and never write the colour out again, or one screen drifts from the rest.
  */
-export const floatLight = (alpha: number) => `rgba(${Platform.OS === 'android' ? '255, 255, 255' : '255, 250, 245'}, ${alpha})`;
+export const floatLight = (alpha: number) => `rgba(${'255, 250, 245'}, ${alpha})`;
 
 /**
  * Big scores, prices and hotel names. Apple's font grows wider with its weight, so its boldest looked stretched on iPhone
@@ -28,13 +28,13 @@ export const Fonts = {
 } as const;
 
 export const LightColors = {
-  // Lagoon: white and soft sea-glass surfaces, deep sea-ink text, lagoon-teal actions,
-  // with the logo's coral kept for the brand mark
-  accent: '#0B7A7A',
-  accentDark: '#075E5E',
+  // whatever can be tapped is orange or plain ink; green is only guests and good news (DESIGN.md, Oliver 28 Dec 2026).
+  // Words are this deeper orange, readable on cream; a filled button is #E8501A
+  accent: '#C2410C',
+  accentDark: '#9A3412',
   accentInk: '#FFFFFF',
-  accentSoft: '#E6F2F2',
-  accentBorder: '#BFDCDC',
+  accentSoft: '#FDEBE1',
+  accentBorder: '#F3C6B0',
 
   navy: '#0F2B33',
   navyDeep: '#0A1F25',
@@ -51,14 +51,14 @@ export const LightColors = {
   unchartedTint: '#FFF5EE',
   unchartedBorder: '#FFD4C2',
   // - Comparing and choosing (Compare): warm sand
-  // Android light pages read better a shade lighter (Oliver, 21 Dec 2026); iPhone keeps the warm sand
-  sand: Platform.OS === 'android' ? '#FCFAF6' : '#F7F0E3',
+  // the one page colour on every phone, to the very edges (Oliver, 28 Dec 2026: "Consistent colors")
+  sand: '#F7F0E3',
   sandCard: '#FFFBF4',
   sandBorder: '#E7DCC8',
 
   bgWhite: '#FFFFFF',
-  bgCanvas: '#F3F8F8',
-  bgWarm: '#F7FBFB',
+  bgCanvas: '#F7F0E3',
+  bgWarm: '#FBF6EC',
   border: '#DCE8E8',
   borderSoft: '#E8F1F1',
 
@@ -89,11 +89,11 @@ export const LightColors = {
 
 export const DarkColors: typeof LightColors = {
   // Warm-charcoal luxury Dark Mode (#141312 base, #1E1C1A elevated cards)
-  accent: '#14B8A6',
-  accentDark: '#2DD4BF',
-  accentInk: '#0D1110',
-  accentSoft: '#16312F',
-  accentBorder: '#1F4B47',
+  accent: '#FF8B5E',
+  accentDark: '#FFA37F',
+  accentInk: '#FFFFFF',
+  accentSoft: '#3A2018',
+  accentBorder: '#6B3722',
 
   navy: '#141312',
   navyDeep: '#0D0C0B',
@@ -156,7 +156,7 @@ const tonePalette = (v: DarkVariant, over: Partial<ThemePalette>): ThemePalette 
   return { ...out, ...over };
 };
 
-/** Midnight: true black for OLED screens at night (like X's "Lights out"); same teal actions. */
+/** Midnight: true black for OLED screens at night (like X's "Lights out"); same orange actions. */
 export const MidnightColors: ThemePalette = tonePalette('midnight', {
   navy: '#000000',
   sand: '#000000',

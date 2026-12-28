@@ -1,15 +1,17 @@
-import { routes } from '../../lib/nav';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import React from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Text } from '../../lib/TText';
 import { HotelDetailContent } from '../../components/HotelDetailContent';
+import { planeHeader, watchHeader } from '../../components/WatchHeader';
+import { getHotelVideoUrl, openExternalUrl } from '../../lib/api';
 import { BRAND } from '../../lib/brand';
 import { useIsFoldable } from '../../lib/tips';
 import { useFoldablePosture } from '../../lib/layout';
 import { useSafeAreaInsets } from '../../lib/safeArea';
 import { useStayOdds } from '../../lib/store';
 import { Colors, useThemeColors } from '../../lib/theme';
+import { lightImpact } from '../../lib/haptics';
 import { t } from '../../lib/i18n';
 
 const IOS = process.env.EXPO_OS === 'ios';
@@ -57,12 +59,16 @@ export default function HotelDetailRoute() {
     );
   }
 
+  // Watch only where there is a film of this hotel, and it plays that one (lib/watchPlaces.ts)
+  const video = getHotelVideoUrl(hotel);
+  const film = video ? () => { lightImpact(); void openExternalUrl(video); } : undefined;
+
   return (
     <View style={styles.screen}>
       {/* At night the native Back (pushed from Explore or Home) was a pale grey "< Back" pill with dark text
           (QA 12 Dec 2026): in dark mode every route gets the same dark circle, so the native one is hidden */}
       <Stack.Screen
-        options={{ title: bare ? '' : hotel.name, ...(IOS ? { headerTransparent: bare } : null), ...(bare ? { headerStyle: { backgroundColor: 'transparent' }, headerShadowVisible: false } : null), ...(barTint ? { headerTintColor: barTint } : null), ...(IOS && (isDark || bare) ? { headerBackVisible: false } : null) }}
+        options={{ title: bare ? '' : hotel.name, ...(IOS ? { headerTransparent: bare } : film ? watchHeader(isDark, film) : planeHeader(isDark)), ...(bare ? { headerStyle: { backgroundColor: 'transparent' }, headerShadowVisible: false } : null), ...(barTint ? { headerTintColor: barTint } : null), ...(IOS && (isDark || bare) ? { headerBackVisible: false } : null) }}
       />
       {IOS && (isDark || bare || !canGoBack) ? (
         // Opened straight onto this page (widget, Live Activity, link) there is no native Back: this one goes Home.
@@ -80,13 +86,9 @@ export default function HotelDetailRoute() {
         // doesn't repeat them (QA 12 Dec 2026). On iPhone Duo this moves into the side rail with Back.
         <Stack.Toolbar placement="right">
           <Stack.Toolbar.Button icon="airplane" {...btnDark} accessibilityLabel={t('Flights')} onPress={() => router.push('/flights' as never)} />
-          <Stack.Toolbar.Button
-            icon="play.rectangle.fill"
-            variant="prominent"
-            tintColor="#DC2626"
-            accessibilityLabel={t('Watch our YouTube hotel reviews')}
-            onPress={() => router.push(routes.watch() as never)}
-          />
+          {film ? (
+            <Stack.Toolbar.Button icon="play.rectangle.fill" variant="prominent" tintColor="#DC2626" accessibilityLabel={t('Watch our stay')} onPress={film} />
+          ) : null}
           <Stack.Toolbar.Button
             icon="arrow.left.arrow.right"
             {...btnDark}

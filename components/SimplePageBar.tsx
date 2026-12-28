@@ -8,6 +8,7 @@ import { routes } from '../lib/nav';
 import { countSimpleOpen, hideMore, setSimplePages, useMoreInside, type SimplePageKey } from '../lib/simpleHome';
 import { Ionicons } from '../lib/SystemIcon';
 import { useThemeColors } from '../lib/theme';
+import { watchBelongs } from '../lib/watchPlaces';
 import { Text } from '../lib/TText';
 import { PressableBounce } from './Motion';
 
@@ -16,14 +17,15 @@ const ORANGE = '#E8501A';
 /** a full page opened for one thing only (a flight, a date): its Quick view button closes that one */
 export const SimpleAgain = createContext<(() => void) | null>(null);
 
-/** The red YouTube button, on top of every page (Oliver, 27 Dec 2026). */
-export function WatchPill() {
+/** The red YouTube button; `play` plays one film instead of opening them all. */
+export function WatchPill({ play }: { play?: () => void }) {
   return (
     <PressableBounce
       scaleTo={0.94}
       onPress={() => {
         lightImpact();
-        router.push(routes.watch() as never);
+        if (play) play();
+        else router.push(routes.watch() as never);
       }}
       hitSlop={8}
       accessibilityRole="button"
@@ -85,7 +87,7 @@ export function FullPageBar({ page, style, noWatch }: { page: SimplePageKey; /**
         <Ionicons name="chevron-back" size={16} color={line} />
         <Text style={[st.backText, { color: colors.inkPrimary }]} maxFontSizeMultiplier={1.3} numberOfLines={1}>{t('Quick view')}</Text>
       </PressableBounce>
-      {noWatch ? null : <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><FlightsRound tab page={page} /><WatchPill /></View>}
+      {noWatch ? null : <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><FlightsRound tab page={page} />{watchBelongs(page) ? <WatchPill /> : null}</View>}
     </View>
   );
 }

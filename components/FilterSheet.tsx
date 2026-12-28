@@ -94,7 +94,7 @@ export function FilterSheet({ visible, title, onClose, onClear, done, first, sec
           <Text accessibilityRole="header" style={{ flex: 1, fontSize: 28, lineHeight: 34, fontWeight: '800', letterSpacing: -0.6, color: colors.inkPrimary }} maxFontSizeMultiplier={1.3}>{title}</Text>
           {onClear ? (
             <PressableBounce scaleTo={0.94} onPress={() => { selectionTick(); onClear(); }} hitSlop={8} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 }}>
-              <Text style={{ fontSize: 17, fontWeight: '700', color: isDark ? '#5EC4C0' : '#0B7A7A' }} maxFontSizeMultiplier={1.3}>{t('Clear')}</Text>
+              <Text style={{ fontSize: 17, fontWeight: '700', color: isDark ? '#FF8B5E' : '#C2410C' }} maxFontSizeMultiplier={1.3}>{t('Clear')}</Text>
             </PressableBounce>
           ) : null}
         </View>

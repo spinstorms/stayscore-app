@@ -218,11 +218,6 @@ export function ExploreSpotlight({ hotel, width, height, railRight, railLeft = 0
             <Ionicons name={saved ? 'heart' : 'heart-outline'} size={23} color={saved ? '#E11D48' : '#1B1A17'} />
           </PressableBounce>
         </View>
-        {hotel.photoCredit ? (
-          <Pressable accessibilityRole="link" onPress={() => openExternalUrl(hotel.photoCredit!.url)}>
-            <Text style={[onPhoto, { fontSize: 11 }]} numberOfLines={1}>{hotel.photoCredit.text}</Text>
-          </Pressable>
-        ) : null}
       </View>
     </View>
   );

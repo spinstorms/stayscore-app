@@ -29,23 +29,24 @@ const planeItem = (dark: boolean) => ({
 });
 
 /**
- * The Watch button in a page's own header, on every page (Oliver, 27 Dec 2026: "keep the YouTube watch button on the top
- * of every page because we want people to know about that"). iPhone and iPad: a red system button, which on the Duo moves
+ * The Watch button in a page's own header: on Home and the main pages, and on a hotel we have a film of, where it plays
+ * that film (Oliver, 28 Dec 2026: "in places which make sense and not just on every page"). lib/watchPlaces.ts has the list. iPhone and iPad: a red system button, which on the Duo moves
  * into the side rail by itself. Android: the same red pill as on the simple pages.
  */
-const watchItem = () => ({
+const watchItem = (play?: () => void) => ({
   type: 'button' as const,
   label: t('Watch'),
   accessibilityLabel: t('Watch our YouTube hotel reviews'),
   icon: { type: 'sfSymbol' as const, name: 'play.rectangle.fill' as const },
   variant: 'prominent' as const,
   tintColor: RED,
-  onPress: go,
+  onPress: play ?? go,
 });
-export const watchHeader = (dark: boolean) =>
+/** `play`: this hotel's own film */
+export const watchHeader = (dark: boolean, play?: () => void) =>
   Platform.OS === 'ios'
-    ? { unstable_headerRightItems: () => [planeItem(dark), watchItem()] }
-    : { headerRight: () => <View style={{ marginRight: 4, flexDirection: 'row', alignItems: 'center', gap: 8 }}><FlightsRound /><WatchPill /></View> };
+    ? { unstable_headerRightItems: () => [planeItem(dark), watchItem(play)] }
+    : { headerRight: () => <View style={{ marginRight: 4, flexDirection: 'row', alignItems: 'center', gap: 8 }}><FlightsRound /><WatchPill play={play} /></View> };
 
 /** the full pages' own: the plane (on a page opened over the tabs) and a round red Watch, with no words beside the title */
 export const watchIconHeader = (dark: boolean, noPlane?: boolean) => ({

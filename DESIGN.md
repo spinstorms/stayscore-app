@@ -1,0 +1,70 @@
+# StayOdds design
+
+Fun, simple and easy to see at a glance. A photo or one big number first, few words, and the detail behind a tap.
+
+## Where a colour comes from
+
+Ask what the box is about, in this order, and stop at the first yes:
+
+1. A place or a hotel: use its photo.
+2. Somebody's brand (an airline, an award): use their logo and colours.
+3. One of our subjects: use its colour and icon from `lib/palette.ts`.
+4. None of these: plain white. Never pick a colour to fill a gap.
+
+## The subjects
+
+| Colour | Means | Used for |
+|---|---|---|
+| Orange `#E8501A` | StayOdds | our score, our own stay, the one main button |
+| Green `#0F7A5C` | Guests, good news | guest scores, why guests love it, cheap weeks, on time |
+| Black `#15110F` | Critics | written and filmed critic scores |
+| Red `#DA1F26` | Films | Watch buttons and play marks |
+| Gold `#F9C74F` | Sunshine | dry weather, best months |
+| Blue `#74B4D8` | Water | sea, pool, beach, rain, drinking water |
+| Teal `#0B6E73` | Getting there | flights, transfers, maps |
+| Wine `#7B2D4B` | Food and drink | restaurants, bars |
+| Soft amber `#FFE3B8` | Take care | know before you book, closures, expensive weeks |
+| White | Everything else | on the cream page `#F7F0E3` |
+
+Weather keeps its own scale (`lib/weatherColours.ts`): gold is dry and blue is wet, the same as here.
+
+## Day and night
+
+The meanings never change at night, only the shade. Take both from `lib/palette.ts` (`shade(key, isDark)`, `TAP`, `PAGE`).
+
+| What | Day | Night |
+|---|---|---|
+| Page | `#F7F0E3` | `#141312` (true black on Android) |
+| Plain box | `#FFFFFF` | `#26211D` |
+| Main words | `#0F2B33` | `#F5F2EC` |
+| Quieter words | `#4A443C` | `#C4B9AD` |
+| Filled button, chosen tab pill | `#E8501A` | `#E8501A` |
+| Words and icons you can tap, the lit icon in the menu | `#C2410C` | `#FF8B5E` |
+| Guests | `#0F7A5C` | `#0F7A5C`, as words or a bar `#4CC79E` |
+| Critics | `#15110F` | `#3A342F` |
+| Films | `#DA1F26` | `#DA1F26` |
+| Sunshine | `#F9C74F` | `#F9C74F` |
+| Water | `#74B4D8` | `#0C3F69` |
+| Getting there | `#0B6E73` | `#0B6E73` |
+| Food and drink | `#7B2D4B` | `#7B2D4B` |
+| Take care | `#FFE3B8` | `#4A2F10` |
+
+- Something you tap is orange or plain ink, never green or blue. Green only ever means guests or good news.
+- At night a box is a step lighter than the page. Black never lies on black.
+
+## The Watch button
+
+On Home and the main pages, and on a hotel we have a film of, where it plays that film (`lib/watchPlaces.ts`).
+
+## Photo credits
+
+Never on the picture. Everybody is named on stayodds.com/credits: run `python3 scripts/photo-credits.py` after adding a photo.
+Maps keep their own line, which the map makers ask for on the map itself.
+
+## Layout
+
+- Fill every line: no tile alone beside an empty space.
+- 24 point corners, 12 points between boxes.
+- No box inside a box, and no cream box on the cream page.
+- Colour never works alone: always with its icon or a word.
+- Keep the animations. Dark mode uses the night colours in the same file.

@@ -11,7 +11,7 @@ import { t } from '../lib/i18n';
 import { getBestMonths } from '../lib/insights';
 import { dayMonth, dayName, dayNumber, monthLetter, todayIso, useGuideMoney, useHotelYear, usePriceYearFile, weekSpan, monthsLabel, num1 } from '../lib/priceYear';
 import { bandColors } from '../lib/priceYearColors';
-import { addDays, afterPeak, band, busyThen, chartNames, eventIn, eventsFor, extremes, holidayWeeks, hotelYear, nextPriced, peaks, perksYear, placeOf, startDays, stayPrice } from '../lib/priceYearMath';
+import { addDays, afterPeak, band, busyName, busyThen, chartNames, eventIn, eventsFor, extremes, holidayWeeks, hotelYear, nextPriced, peaks, perksYear, placeOf, startDays, stayPrice } from '../lib/priceYearMath';
 import { useStayOdds } from '../lib/store';
 import { Text } from '../lib/TText';
 import type { Hotel } from '../lib/types';
@@ -78,7 +78,10 @@ export function PriceYearCard({ part, hotel, c: base, dates, onPickDates, beside
   const fs = Math.min(1.3, fontScale);
   // names over the peaks: each gets its own room, pushed aside (never on top of each other) when two peaks are close;
   // when they can't all fit, the first ones (what makes weeks dear) stay
-  const short = (name: string) => t(name === 'Christmas and New Year' ? 'Christmas' : name);
+  // once Christmas has gone, the same dear weeks are New Year's (Oliver, 28 Dec 2026)
+  const md = todayIso().slice(5);
+  const newYear = md > '12-26' || md < '01-06';
+  const short = (name: string) => t(name === 'Christmas and New Year' ? (newYear ? 'New Year' : 'Christmas') : name);
   // about how wide a name is drawn (Chinese, Japanese and Korean letters are wider); longer names take two lines
   const wide = (x: string) => [...x].reduce((a, ch) => a + (/[\u1100-\u11ff\u3000-\u9fff\uac00-\ud7af\uff00-\uffef]/.test(ch) ? 14 : 7.6), 0) * fs + 4;
   const widthOf = (x: string) => Math.min(w, 170 * fs, wide(x) <= 108 * fs ? wide(x) : Math.max(wide(x) * 0.62, ...x.split(/\s+/).map(wide)));
@@ -211,7 +214,7 @@ export function PriceYearCard({ part, hotel, c: base, dates, onPickDates, beside
           </View>
         </View>
         {pick ? (
-          <View style={[st.pick, { backgroundColor: c.isDark ? '#2B2521' : '#FAF6F0' }]}>
+          <View style={[st.pick, { backgroundColor: c.isDark ? '#2B2521' : '#F7F0E3' }]}>
             <Text style={{ fontSize: 15, fontWeight: '700', color: c.ink }}>{weekSpan(pick.from, addDays(pick.from, 6))}</Text>
             <Text style={{ fontSize: 15, fontWeight: '700', color: pick.gbp ? tone.text[band(pick.gbp, y.usual)] : c.muted }}>
               {pick.gbp ? t('about {0} a night', { 0: money(pick.gbp) }) : t('No price found')}
@@ -279,7 +282,7 @@ function YourDates({ hotel, c, dates, money, onPickDates }: { hotel: Hotel; c: S
       <View style={[st.card, { backgroundColor: busy ? (c.isDark ? '#3A2116' : '#FFF1EA') : c.card, borderColor: busy ? (c.isDark ? '#6A3A22' : '#FFD4C2') : c.border }]}>
         <Text style={[st.sub, { color: c.sub, marginTop: 0 }]}>{t('Your dates')}: {weekSpan(dates.checkin, dates.checkout)}</Text>
         <Text style={{ fontSize: 22, fontWeight: '800', letterSpacing: -0.4, color: busy ? tone.text.high : c.ink, marginTop: 2 }}>
-          {busy ? t('Busy then: {0}', { 0: t(busy.name) }) : t('No usual price for these dates')}
+          {busy ? t('Busy then: {0}', { 0: t(busyName(busy.name)) }) : t('No usual price for these dates')}
         </Text>
         <Text style={[st.sub, { color: c.sub, marginBottom: 6 }]}>{t('We have no typical price for these dates, so check the live one.')}</Text>
         {weeks.map(({ l, w }) => (
@@ -371,7 +374,7 @@ function YourDates({ hotel, c, dates, money, onPickDates }: { hotel: Hotel; c: S
                   accessibilityRole="button"
                   accessibilityState={{ selected: on }}
                   accessibilityLabel={`${dayName(d.checkin)} ${dayMonth(d.checkin)}, ${d.gbp ? money(d.gbp) : t('No price found')}`}
-                  style={({ pressed }) => [{ flex: 1, minWidth: 44, minHeight: 66, alignItems: 'center', borderRadius: 13, paddingVertical: 8 }, on && { backgroundColor: '#0B7A7A' }, pressed && { opacity: 0.6 }]}
+                  style={({ pressed }) => [{ flex: 1, minWidth: 44, minHeight: 66, alignItems: 'center', borderRadius: 13, paddingVertical: 8 }, on && { backgroundColor: '#E8501A' }, pressed && { opacity: 0.6 }]}
                 >
                   <Text style={{ fontSize: 13, color: on ? '#FFFFFF' : c.sub }}>{dayName(d.checkin)}</Text>
                   <Text style={{ fontSize: 18, fontWeight: '700', color: ink }}>{dayNumber(d.checkin)}</Text>

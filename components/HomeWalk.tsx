@@ -32,7 +32,7 @@ const STEPS: Step[] = [
       { icon: 'map', title: 'Map', body: 'Every hotel on one map' },
     ],
   },
-  { spot: 'watch', round: 20, icon: 'logo-youtube', title: 'See it before you stay', body: 'Our films from the hotels we stayed in. This button is on top of every page.' },
+  { spot: 'watch', round: 20, icon: 'logo-youtube', title: 'See it before you stay', body: 'Our films from the hotels we stayed in. It is on Home, on the main pages and on every hotel we have filmed.' },
   { spot: 'full', round: 24, icon: 'options', title: 'Quick or full, you choose', body: 'Every page starts in Quick view. Tap here for all the maps, prices and scores, and Quick view to come back.' },
 ];
 

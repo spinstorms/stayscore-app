@@ -17,7 +17,7 @@ import { PressableBounce } from './Motion';
 const IOS = Platform.OS === 'ios';
 
 /** links in the page's own words */
-export const useTeal = () => (useThemeColors().isDark ? '#5EC4C0' : '#0B7A7A');
+export const useTeal = () => (useThemeColors().isDark ? '#FF8B5E' : '#C2410C');
 /** orange that reads on the page and on the cards */
 export const useDeepOrange = () => (useThemeColors().isDark ? '#FF8B5E' : '#C2410C');
 

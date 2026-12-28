@@ -96,7 +96,7 @@ import { buildRecap, TripRecapButton, TripRecapModal } from './TripRecap';
 import { tripCardColors } from './trips/tripCardColors';
 import { journeyWeatherStops, weatherInputs } from './trips/TripWeatherCard';
 import { NoTrips } from './trips/NoTrips';
-import { FlightBox, flightBoxColors } from './trips/FlightBox';
+import { FlightBox } from './trips/FlightBox';
 import { tidyAllLegSlots } from '../lib/legSlots';
 import { TripWeatherTeaser } from './weather/TripWeatherScreen';
 import { PressableBounce, Rise } from './Motion';
@@ -2062,7 +2062,7 @@ export function TripsBuilderScreen() {
               <FlightBox
                 key={flightLegKey(f)}
                 leg={f}
-                c={flightBoxColors(cc, f.carrier)}
+                c={cc}
                 homeZone={homeZone}
                 slotName={fi ? null : slot === 'arrival' ? t('Getting there') : slot === 'departure' ? t('Going home') : null}
                 landing={weatherStops.find((w) => w.key === `fly-${(f.toCode || '').toUpperCase()}@${f.date}`)}

@@ -6,13 +6,15 @@ import { atLeastVersion } from './nativeVersion';
  *  Free: the key ones. The planes and destinations (plus) are free too until live flight tracking is
  *  sold, then they come with it (lib/flightPlusRules.ts plusIcon). `from` = the first store version that has the icon
  *  built in: older ones never offer it. */
-export type AppIconId = 'classic' | 'midnight' | 'coralplane' | 'original' | 'black' | 'night' | 'runway' | 'sunset' | 'morning' | 'bluesky' | 'sunsetflight' | 'nightflight' | 'dayflight' | 'fuji' | 'maldives' | 'bali' | 'bangkok' | 'borabora' | 'iceland' | 'london' | 'newyork';
+export type AppIconId = 'classic' | 'midnight' | 'passport' | 'coralplane' | 'original' | 'black' | 'night' | 'runway' | 'sunset' | 'morning' | 'bluesky' | 'sunsetflight' | 'nightflight' | 'dayflight' | 'fuji' | 'maldives' | 'bali' | 'bangkok' | 'borabora' | 'iceland' | 'london' | 'newyork';
 export const APP_ICONS: { id: AppIconId; name: string; plus?: boolean; from?: [number, number, number]; /** not offered from this version on, but still built in for whoever has it */ until?: [number, number, number]; picture: ImageSourcePropType }[] = [
   // the store icon: the key and a small plane from 1.7.4 (Oliver 26 Dec 2026), dark by itself in an iPhone's dark mode
   atLeastVersion(1, 7, 4)
     ? { id: 'classic', name: 'StayOdds', picture: require('../assets/app-icons/small/main.png') }
     : { id: 'classic', name: 'Classic', picture: require('../assets/app-icons/small/classic.png') },
   { id: 'midnight', name: 'Midnight', from: [1, 7, 4], picture: require('../assets/app-icons/small/midnight.png') },
+  // navy and gold, from the passport's cover (Oliver, 28 Dec 2026)
+  { id: 'passport', name: 'Passport', from: [1, 7, 12], picture: require('../assets/app-icons/small/passport.png') },
   { id: 'coralplane', name: 'Coral plane', from: [1, 7, 4], picture: require('../assets/app-icons/small/coralplane.png') },
   { id: 'original', name: 'Original', from: [1, 7, 4], picture: require('../assets/app-icons/small/original.png') },
   { id: 'sunset', name: 'Sunset', from: [1, 7, 4], picture: require('../assets/app-icons/small/sunset.png') },

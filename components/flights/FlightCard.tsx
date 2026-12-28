@@ -196,12 +196,3 @@ export function FactRow({ facts: all }: { facts: SmallFact[] }) {
   );
 }
 
-/** who took the photo, which its licence asks for */
-export function PhotoCredit({ photo }: { photo: ReturnType<typeof useFlightPhoto> }) {
-  const { p } = useFS();
-  const x = photo.shown;
-  if (!x) return null;
-  return (
-    <Text style={{ color: p.SUB, fontSize: 12, marginTop: 14 }} accessibilityRole={x.page ? 'link' : undefined} onPress={x.page ? () => void Linking.openURL(x.page!).catch(() => undefined) : undefined}>{x.credit}</Text>
-  );
-}

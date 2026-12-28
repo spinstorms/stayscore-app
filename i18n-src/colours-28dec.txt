@@ -1,0 +1,210 @@
+likely to love your stay
+de probabilidad de que te encante|de chance de você amar a estadia|de chances d'adorer votre séjour|Chance auf einen tollen Aufenthalt|di probabilità di amare il soggiorno|احتمال أن تحب إقامتك|滞在を気に入る見込み|kemungkinan Anda menyukai masa inap|احتمال لذت بردن از اقامت|喜欢这次入住的可能性|숙박에 만족할 가능성
+{0}% of the score
+{0}% de la puntuación|{0}% da nota|{0} % de la note|{0} % der Bewertung|{0}% del punteggio|{0}% من التقييم|スコアの{0}%|{0}% dari skor|{0}٪ از امتیاز|占评分的 {0}%|점수의 {0}%
+{0}% from guests
+{0}% de los huéspedes|{0}% dos hóspedes|{0} % selon les clients|{0} % von Gästen|{0}% dagli ospiti|{0}% من النزلاء|宿泊客の評価{0}%|{0}% dari tamu|{0}٪ از مهمانان|住客评分 {0}%|투숙객 평가 {0}%
+Read
+Leer|Ler|Lire|Lesen|Leggi|اقرأ|読む|Baca|بخوانید|阅读|읽기
+Read the review
+Leer la reseña|Ler a avaliação|Lire la critique|Bewertung lesen|Leggi la recensione|اقرأ المراجعة|レビューを読む|Baca ulasannya|خواندن نقد|阅读评论|리뷰 읽기
+Booking guests
+Huéspedes de webs de reservas|Hóspedes de sites de reserva|Clients des sites de réservation|Gäste von Buchungsseiten|Ospiti dei siti di prenotazione|نزلاء مواقع الحجز|予約サイトの宿泊客|Tamu situs pemesanan|مهمانان سایت‌های رزرو|预订网站住客|예약 사이트 투숙객
+Compare it with
+Compáralo con|Compare com|Comparez-le avec|Vergleiche es mit|Confrontalo con|قارنه مع|比べてみる|Bandingkan dengan|مقایسه با|与之比较|비교해 보기
+What guests say nearby
+Lo que dicen los huéspedes cerca|O que os hóspedes dizem por perto|L'avis des clients à proximité|Was Gäste in der Nähe sagen|Cosa dicono gli ospiti nei dintorni|ما يقوله النزلاء في الجوار|近くのホテルの宿泊客の評価|Kata tamu di sekitar|نظر مهمانان در نزدیکی|附近酒店的住客评价|주변 호텔 투숙객 평가
+How guests rank it
+Cómo lo clasifican los huéspedes|Como os hóspedes o classificam|Son classement selon les clients|So ordnen Gäste es ein|Come lo classificano gli ospiti|ترتيبه لدى النزلاء|宿泊客による順位|Peringkat menurut tamu|رتبه از نگاه مهمانان|住客排名|투숙객 평가 순위
+at a similar price, {0}
+a un precio similar, {0}|a um preço parecido, {0}|à un prix similaire, {0}|zu einem ähnlichen Preis, {0}|a un prezzo simile, {0}|بسعر مماثل، {0}|同じくらいの料金で、{0}|dengan harga serupa, {0}|با قیمت مشابه، {0}|相近价位，{0}|비슷한 가격대, {0}
+Nearest airport
+Aeropuerto más cercano|Aeroporto mais próximo|Aéroport le plus proche|Nächster Flughafen|Aeroporto più vicino|أقرب مطار|最寄りの空港|Bandara terdekat|نزدیک‌ترین فرودگاه|最近的机场|가장 가까운 공항
+Eat at the hotel
+Comer en el hotel|Comer no hotel|Manger à l'hôtel|Essen im Hotel|Mangiare in hotel|تناول الطعام في الفندق|ホテルで食事|Makan di hotel|غذا در هتل|在酒店用餐|호텔에서 식사
+Free bottled water
+Agua embotellada gratis|Água engarrafada grátis|Eau en bouteille gratuite|Kostenloses Flaschenwasser|Acqua in bottiglia gratuita|مياه معبأة مجانية|ボトル入りの水が無料|Air minum botol gratis|آب بطری رایگان|免费瓶装水|생수 무료
+Best months
+Mejores meses|Melhores meses|Meilleurs mois|Beste Monate|Mesi migliori|أفضل الأشهر|ベストシーズン|Bulan terbaik|بهترین ماه‌ها|最佳月份|가장 좋은 달
+Why guests love it
+Por qué gusta a los huéspedes|Por que os hóspedes adoram|Pourquoi les clients l'adorent|Warum Gäste es lieben|Perché gli ospiti lo amano|لماذا يحبه النزلاء|宿泊客に愛される理由|Mengapa tamu menyukainya|چرا مهمانان دوستش دارند|住客喜爱的原因|투숙객이 좋아하는 이유
+Know before you book
+Antes de reservar|Saiba antes de reservar|À savoir avant de réserver|Vor dem Buchen wissen|Da sapere prima di prenotare|قبل أن تحجز|予約の前に知っておくこと|Ketahui sebelum memesan|پیش از رزرو بدانید|预订前须知|예약 전 알아두기
+See all
+Ver todos|Ver todos|Tout voir|Alle ansehen|Vedi tutti|عرض الكل|すべて見る|Lihat semua|دیدن همه|查看全部|모두 보기
+Compare with {a} and {b}
+Comparar con {a} y {b}|Comparar com {a} e {b}|Comparer avec {a} et {b}|Mit {a} und {b} vergleichen|Confronta con {a} e {b}|قارن مع {a} و{b}|{a}と{b}と比べる|Bandingkan dengan {a} dan {b}|مقایسه با {a} و {b}|与 {a} 和 {b} 比较|{a}, {b}와 비교
+Or share a picture
+O comparte una imagen|Ou compartilhe uma imagem|Ou partagez une image|Oder ein Bild teilen|Oppure condividi un'immagine|أو شارك صورة|または画像を共有|Atau bagikan gambar|یا یک تصویر بفرستید|或分享图片|또는 사진 공유
+Where to stay on the big holidays
+Dónde alojarse en las grandes fiestas|Onde ficar nos grandes feriados|Où séjourner pour les grandes fêtes|Wo man an den großen Feiertagen wohnt|Dove soggiornare nelle grandi feste|أين تقيم في الأعياد الكبرى|大型連休の宿泊先|Tempat menginap saat liburan besar|اقامت در تعطیلات بزرگ|重要节假日住哪里|큰 연휴에 묵을 곳
+Demo trip: an example to show you around.
+Viaje de muestra: un ejemplo para enseñarte la app.|Viagem de demonstração: um exemplo para você conhecer.|Voyage de démo : un exemple pour découvrir.|Demo-Reise: ein Beispiel zum Umsehen.|Viaggio demo: un esempio per orientarti.|رحلة تجريبية: مثال لتتعرف على التطبيق.|デモ旅行：使い方を知るための例です。|Perjalanan demo: contoh untuk melihat-lihat.|سفر نمونه: مثالی برای آشنایی.|演示行程：带你了解的示例。|데모 여행: 둘러보기용 예시입니다.
+Top near me
+Mejores cerca|Melhores perto de mim|Top près de moi|Top in der Nähe|Top vicino a me|الأفضل بالقرب مني|近くの高評価|Terbaik di dekat saya|بهترین‌های نزدیک من|附近最佳|내 주변 최고
+Globe
+Globo|Globo|Globe|Globus|Globo|الكرة الأرضية|地球儀|Bola dunia|کره زمین|地球仪|지구본
+Dry
+Seco|Seco|Sec|Trocken|Secco|جاف|雨が少ない|Kering|خشک|干燥|건조
+Mostly dry
+Casi seco|Quase seco|Plutôt sec|Meist trocken|Per lo più secco|جاف في الغالب|おおむね雨は少ない|Sebagian besar kering|بیشتر خشک|大多干燥|대체로 건조
+Rainy
+Lluvioso|Chuvoso|Pluvieux|Regnerisch|Piovoso|ممطر|雨が多い|Hujan|بارانی|多雨|비 잦음
+Very rainy
+Muy lluvioso|Muito chuvoso|Très pluvieux|Sehr regnerisch|Molto piovoso|ممطر جدًا|雨が非常に多い|Sangat sering hujan|بسیار بارانی|雨水很多|비 매우 잦음
+Cold and rainy
+Frío y lluvioso|Frio e chuvoso|Froid et pluvieux|Kalt und regnerisch|Freddo e piovoso|بارد وممطر|寒くて雨が多い|Dingin dan hujan|سرد و بارانی|寒冷多雨|춥고 비 잦음
+Cold, very rainy
+Frío, muy lluvioso|Frio, muito chuvoso|Froid, très pluvieux|Kalt, sehr regnerisch|Freddo, molto piovoso|بارد وممطر جدًا|寒くて雨が非常に多い|Dingin, sangat sering hujan|سرد، بسیار بارانی|寒冷，雨水很多|춥고 비 매우 잦음
+Very hot
+Mucho calor|Muito quente|Très chaud|Sehr heiß|Molto caldo|حار جدًا|とても暑い|Sangat panas|بسیار داغ|非常炎热|매우 더움
+Mild and dry
+Suave y seco|Ameno e seco|Doux et sec|Mild und trocken|Mite e secco|معتدل وجاف|穏やかで雨が少ない|Sejuk dan kering|معتدل و خشک|温和干燥|온화하고 건조
+Cool
+Fresco|Fresco|Frais|Kühl|Fresco|مائل للبرودة|涼しい|Sejuk|خنک|凉爽|선선함
+Cool and dry
+Fresco y seco|Fresco e seco|Frais et sec|Kühl und trocken|Fresco e secco|مائل للبرودة وجاف|涼しくて雨が少ない|Sejuk dan kering|خنک و خشک|凉爽干燥|선선하고 건조
+Cold and dry
+Frío y seco|Frio e seco|Froid et sec|Kalt und trocken|Freddo e secco|بارد وجاف|寒くて雨が少ない|Dingin dan kering|سرد و خشک|寒冷干燥|춥고 건조
+Very cold
+Mucho frío|Muito frio|Très froid|Sehr kalt|Molto freddo|بارد جدًا|とても寒い|Sangat dingin|بسیار سرد|非常寒冷|매우 추움
+rain
+lluvia|chuva|pluie|Regen|pioggia|مطر|雨|hujan|باران|降雨|비
+sea
+mar|mar|mer|Meer|mare|البحر|海|laut|دریا|海水|바다
+of rain
+de lluvia|de chuva|de pluie|Regen|di pioggia|من المطر|の雨|curah hujan|باران|降雨量|강수량
+at night
+por la noche|à noite|la nuit|nachts|di notte|ليلًا|夜|malam hari|در شب|夜间|밤
+{0} at night
+{0} por la noche|{0} à noite|{0} la nuit|{0} nachts|{0} di notte|{0} ليلًا|夜は{0}|{0} di malam hari|{0} در شب|夜间 {0}|밤 {0}
+chance of rain
+probabilidad de lluvia|chance de chuva|risque de pluie|Regenwahrscheinlichkeit|probabilità di pioggia|احتمال المطر|降水確率|kemungkinan hujan|احتمال بارش|降雨概率|강수 확률
+one of the best months
+uno de los mejores meses|um dos melhores meses|l'un des meilleurs mois|einer der besten Monate|uno dei mesi migliori|من أفضل الأشهر|ベストシーズンのひとつ|salah satu bulan terbaik|یکی از بهترین ماه‌ها|最佳月份之一|가장 좋은 달 중 하나
+Some rain, at about the usual price.
+Algo de lluvia, al precio habitual.|Um pouco de chuva, pelo preço de sempre.|Un peu de pluie, au prix habituel.|Etwas Regen, zum üblichen Preis.|Un po' di pioggia, al prezzo abituale.|بعض المطر، بالسعر المعتاد تقريبًا.|少し雨が降りますが、料金は通常並みです。|Sedikit hujan, dengan harga biasa.|کمی باران، با قیمت معمول.|有些降雨，价格与平时相近。|비가 조금 오고, 가격은 평소 수준입니다.
+Some rain, and about {0} a night less than usual.
+Algo de lluvia, y unos {0} menos por noche de lo habitual.|Um pouco de chuva, e cerca de {0} a menos por noite que o normal.|Un peu de pluie, et environ {0} de moins par nuit que d'habitude.|Etwas Regen, dafür etwa {0} pro Nacht weniger als üblich.|Un po' di pioggia, e circa {0} in meno a notte del solito.|بعض المطر، وأقل من المعتاد بنحو {0} لليلة.|少し雨が降りますが、1泊あたり通常より約{0}安くなります。|Sedikit hujan, dan sekitar {0} per malam lebih murah dari biasanya.|کمی باران، و شبی حدود {0} کمتر از معمول.|有些降雨，每晚比平时便宜约 {0}。|비가 조금 오고, 1박에 평소보다 약 {0} 저렴합니다.
+Typical weather and prices. Check both before you travel.
+Tiempo y precios habituales. Compruébalos antes de viajar.|Clima e preços típicos. Confira os dois antes de viajar.|Météo et prix habituels. Vérifiez les deux avant de partir.|Übliches Wetter und übliche Preise. Bitte vor der Reise prüfen.|Meteo e prezzi tipici. Controllali prima di partire.|الطقس والأسعار المعتادة. تحقق منهما قبل السفر.|通常の天気と料金です。旅行前に両方をご確認ください。|Cuaca dan harga umum. Periksa keduanya sebelum bepergian.|آب‌وهوا و قیمت معمول. پیش از سفر هر دو را بررسی کنید.|典型天气和价格。出行前请再次确认。|일반적인 날씨와 가격입니다. 여행 전에 확인하세요.
+What these dates are usually like
+Cómo suelen ser estas fechas|Como costumam ser estas datas|Ce qu'il fait d'habitude à ces dates|Wie es an diesen Tagen üblich ist|Com'è di solito in queste date|كيف يكون الطقس عادة في هذه التواريخ|この時期のいつもの天気|Cuaca biasanya pada tanggal ini|آب‌وهوای معمول این تاریخ‌ها|这些日期通常的天气|이 시기의 평소 날씨
+Forecast, then what is usual
+Previsión y después lo habitual|Previsão e depois o habitual|Prévisions, puis la normale|Vorhersage, danach das Übliche|Previsioni, poi la norma|التوقعات ثم المعتاد|予報、その後は平年の天気|Prakiraan, lalu yang biasa terjadi|پیش‌بینی، سپس حالت معمول|先是预报，之后为常年情况|예보, 이후는 평년 날씨
+Forecast for these days
+Previsión para estos días|Previsão para estes dias|Prévisions pour ces jours|Vorhersage für diese Tage|Previsioni per questi giorni|توقعات هذه الأيام|この日程の予報|Prakiraan untuk hari-hari ini|پیش‌بینی این روزها|这些天的预报|이 날짜의 예보
+Loading the weather…
+Cargando el tiempo…|Carregando o clima…|Chargement de la météo…|Wetter wird geladen…|Caricamento del meteo…|جارٍ تحميل الطقس…|天気を読み込み中…|Memuat cuaca…|در حال بارگیری آب‌وهوا…|正在加载天气…|날씨 불러오는 중…
+Landing in
+Aterrizas en|Pousando em|Arrivée à|Landung in|Atterraggio a|الهبوط في|到着地|Mendarat di|فرود در|降落于|도착지
+Swipe up or down to change it.
+Desliza arriba o abajo para cambiarlo.|Deslize para cima ou para baixo para mudar.|Balayez vers le haut ou le bas pour changer.|Zum Ändern nach oben oder unten wischen.|Scorri su o giù per cambiarlo.|مرر لأعلى أو لأسفل للتغيير.|上下にスワイプして変更します。|Usap ke atas atau bawah untuk mengubahnya.|برای تغییر به بالا یا پایین بکشید.|上下滑动以更改。|위아래로 쓸어 변경하세요.
+Share
+Compartir|Compartilhar|Partager|Teilen|Condividi|مشاركة|共有|Bagikan|هم‌رسانی|分享|공유
+About
+Información|Sobre|À propos|Info|Informazioni|حول|詳細|Tentang|درباره|关于|정보
+Trip
+Viaje|Viagem|Voyage|Reise|Viaggio|رحلة|旅行|Perjalanan|سفر|行程|여행
+To take your Passport between iPhone and Android, use Copy your Passport in Flights.
+Para pasar tu Pasaporte entre iPhone y Android, usa Copiar tu Pasaporte en Vuelos.|Para levar seu Passaporte entre iPhone e Android, use Copiar seu Passaporte em Voos.|Pour passer votre Passeport entre iPhone et Android, utilisez Copier votre Passeport dans Vols.|Um deinen Pass zwischen iPhone und Android zu übertragen, nutze „Pass kopieren“ unter Flüge.|Per portare il Passaporto tra iPhone e Android, usa Copia il Passaporto in Voli.|لنقل جوازك بين iPhone وAndroid، استخدم نسخ جوازك في الرحلات الجوية.|iPhoneとAndroidの間でパスポートを移すには、フライトの「パスポートをコピー」を使います。|Untuk memindahkan Paspor antara iPhone dan Android, gunakan Salin Paspor di Penerbangan.|برای بردن گذرنامه بین iPhone و Android، از «کپی گذرنامه» در پروازها استفاده کنید.|要在 iPhone 和 Android 之间转移护照，请使用“航班”中的“复制护照”。|iPhone과 Android 간에 여권을 옮기려면 항공편의 여권 복사를 사용하세요.
+Unlimited phone data
+Datos móviles ilimitados|Dados móveis ilimitados|Données mobiles illimitées|Unbegrenzte mobile Daten|Dati mobili illimitati|بيانات هاتف غير محدودة|データ通信が無制限|Data ponsel tanpa batas|اینترنت نامحدود|无限流量|무제한 데이터
+Phone data in 200+ places
+Datos móviles en más de 200 destinos|Dados móveis em mais de 200 lugares|Données mobiles dans plus de 200 destinations|Mobile Daten an über 200 Orten|Dati mobili in oltre 200 destinazioni|بيانات هاتف في أكثر من 200 وجهة|200以上の国と地域でデータ通信|Data ponsel di 200+ tempat|اینترنت در بیش از ۲۰۰ مقصد|覆盖 200 多个目的地|200곳 이상에서 데이터 사용
+Transfers and day trips
+Traslados y excursiones|Traslados e passeios|Transferts et excursions|Transfers und Tagesausflüge|Trasferimenti e gite|تنقلات ورحلات يومية|送迎と日帰り旅行|Transfer dan wisata harian|ترانسفر و گردش یک‌روزه|接送和一日游|교통편과 당일 여행
+Tours and tickets
+Tours y entradas|Passeios e ingressos|Visites et billets|Touren und Tickets|Tour e biglietti|جولات وتذاكر|ツアーとチケット|Tur dan tiket|تور و بلیت|游览和门票|투어와 티켓
+Spend at the real rate
+Gasta al cambio real|Gaste pelo câmbio real|Dépensez au vrai taux|Zum echten Kurs bezahlen|Spendi al cambio reale|أنفق بسعر الصرف الحقيقي|実際の為替レートで支払い|Belanja dengan kurs asli|خرج با نرخ واقعی|按真实汇率消费|실제 환율로 결제
+Bonus points
+Puntos extra|Pontos de bônus|Points bonus|Bonuspunkte|Punti bonus|نقاط إضافية|ボーナスポイント|Poin bonus|امتیاز هدیه|奖励积分|보너스 포인트
+Up to 2,000 bonus points
+Hasta 2.000 puntos extra|Até 2.000 pontos de bônus|Jusqu'à 2 000 points bonus|Bis zu 2.000 Bonuspunkte|Fino a 2.000 punti bonus|حتى 2,000 نقطة إضافية|最大2,000ボーナスポイント|Hingga 2.000 poin bonus|تا ۲٬۰۰۰ امتیاز هدیه|最多 2,000 奖励积分|최대 2,000 보너스 포인트
+Hotels
+Hoteles|Hotéis|Hôtels|Hotels|Hotel|فنادق|ホテル|Hotel|هتل‌ها|酒店|호텔
+Hotels, strong in Asia
+Hoteles, fuerte en Asia|Hotéis, forte na Ásia|Hôtels, très présent en Asie|Hotels, stark in Asien|Hotel, forte in Asia|فنادق، قوي في آسيا|ホテル、アジアに強い|Hotel, kuat di Asia|هتل‌ها، قوی در آسیا|酒店，亚洲资源丰富|호텔, 아시아에 강함
+Hotels and flights
+Hoteles y vuelos|Hotéis e voos|Hôtels et vols|Hotels und Flüge|Hotel e voli|فنادق ورحلات جوية|ホテルと航空券|Hotel dan penerbangan|هتل و پرواز|酒店和机票|호텔과 항공편
+Hotels and resorts
+Hoteles y resorts|Hotéis e resorts|Hôtels et resorts|Hotels und Resorts|Hotel e resort|فنادق ومنتجعات|ホテルとリゾート|Hotel dan resor|هتل و اقامتگاه|酒店和度假村|호텔과 리조트
+Find your bags, pack of 4
+Encuentra tus maletas, pack de 4|Encontre suas malas, pacote com 4|Retrouvez vos bagages, lot de 4|Finde dein Gepäck, 4er-Pack|Trova i bagagli, confezione da 4|اعثر على حقائبك، 4 قطع|荷物を見つける、4個入り|Temukan tas Anda, isi 4|چمدانتان را پیدا کنید، بسته ۴تایی|找到行李，4 件装|가방 찾기, 4개입
+Your earbuds on the plane
+Tus auriculares en el avión|Seus fones no avião|Vos écouteurs dans l'avion|Deine Ohrhörer im Flugzeug|I tuoi auricolari in aereo|سماعاتك على الطائرة|機内で自分のイヤホン|Earbud Anda di pesawat|هدفون شما در هواپیما|在飞机上用自己的耳机|기내에서 내 이어폰
+Anker, folds flat
+Anker, se pliega|Anker, dobrável|Anker, se plie à plat|Anker, flach faltbar|Anker, si piega|Anker، قابل للطي|Anker、折りたたみ式|Anker, bisa dilipat|Anker، تاشو|Anker，可折叠|Anker, 접이식
+Anker, fine on planes
+Anker, apta para aviones|Anker, permitido em aviões|Anker, autorisée en avion|Anker, im Flugzeug erlaubt|Anker, ammesso in aereo|Anker، مسموح على الطائرات|Anker、機内持ち込み可|Anker, boleh di pesawat|Anker، مجاز در هواپیما|Anker，可带上飞机|Anker, 기내 반입 가능
+One plug for everywhere
+Un enchufe para todo el mundo|Uma tomada para todo lugar|Une prise pour partout|Ein Stecker für überall|Una spina per ovunque|قابس واحد لكل مكان|どこでも使えるプラグ|Satu colokan untuk semua tempat|یک دوشاخه برای همه‌جا|一个插头走天下|어디서나 쓰는 플러그
+Loop, for sleeping
+Loop, para dormir|Loop, para dormir|Loop, pour dormir|Loop, zum Schlafen|Loop, per dormire|Loop، للنوم|Loop、睡眠用|Loop, untuk tidur|Loop، برای خواب|Loop，助眠|Loop, 수면용
+Trtl, for the flight
+Trtl, para el vuelo|Trtl, para o voo|Trtl, pour le vol|Trtl, für den Flug|Trtl, per il volo|Trtl، للرحلة الجوية|Trtl、機内用|Trtl, untuk penerbangan|Trtl، برای پرواز|Trtl，飞行用|Trtl, 비행용
+No DEET
+Sin DEET|Sem DEET|Sans DEET|Ohne DEET|Senza DEET|بدون DEET|DEET不使用|Tanpa DEET|بدون DEET|不含 DEET|DEET 무첨가
+10 litres, floating pouch
+10 litros, bolsa flotante|10 litros, bolsa flutuante|10 litres, pochette flottante|10 Liter, schwimmende Tasche|10 litri, custodia galleggiante|10 لترات، حافظة عائمة|10リットル、浮くポーチ付き|10 liter, kantong apung|۱۰ لیتر، کیف شناور|10 升，漂浮袋|10리터, 물에 뜨는 파우치
+Small, works anywhere
+Pequeña, funciona en todas partes|Pequeno, funciona em qualquer lugar|Petit, marche partout|Klein, funktioniert überall|Piccolo, funziona ovunque|صغير، يعمل في أي مكان|小型でどこでも使える|Kecil, bisa dipakai di mana saja|کوچک، همه‌جا کار می‌کند|小巧，随处可用|작고 어디서나 사용
+Hangs from your hand
+Se sujeta con la mano|Você segura na mão|Se tient à la main|Hängt an der Hand|Si tiene in mano|يُحمل باليد|手に持って量る|Digantung di tangan|با دست نگه داشته می‌شود|手提称重|손에 들고 측정
+Music for films, free trial
+Música para vídeos, prueba gratis|Música para vídeos, teste grátis|Musique pour vidéos, essai gratuit|Musik für Videos, kostenlos testen|Musica per video, prova gratuita|موسيقى للأفلام، تجربة مجانية|動画用の音楽、無料体験|Musik untuk film, uji coba gratis|موسیقی برای فیلم، آزمایش رایگان|影片配乐，免费试用|영상용 음악, 무료 체험
+Grow on YouTube
+Crece en YouTube|Cresça no YouTube|Développez votre chaîne YouTube|Auf YouTube wachsen|Cresci su YouTube|انمُ على YouTube|YouTubeで成長|Berkembang di YouTube|رشد در YouTube|在 YouTube 上成长|YouTube 성장
+For the Luna Ultra
+Para la Luna Ultra|Para a Luna Ultra|Pour la Luna Ultra|Für die Luna Ultra|Per la Luna Ultra|لكاميرا Luna Ultra|Luna Ultra用|Untuk Luna Ultra|برای Luna Ultra|适用于 Luna Ultra|Luna Ultra용
+Everyone whose photos we use
+Todas las personas cuyas fotos usamos|Todos cujas fotos usamos|Tous les auteurs des photos utilisées|Alle, deren Fotos wir verwenden|Tutti gli autori delle foto che usiamo|كل من نستخدم صورهم|使用している写真の撮影者一覧|Semua orang yang fotonya kami gunakan|همه کسانی که از عکس‌هایشان استفاده می‌کنیم|我们所用照片的全部作者|사진을 제공한 모든 분
+Our films from the hotels we stayed in. It is on Home, on the main pages and on every hotel we have filmed.
+Nuestros vídeos de los hoteles donde nos alojamos. Está en Inicio, en las páginas principales y en cada hotel que hemos filmado.|Nossos vídeos dos hotéis onde ficamos. Está no Início, nas páginas principais e em cada hotel que filmamos.|Nos films des hôtels où nous avons séjourné. Il est sur l'accueil, les pages principales et chaque hôtel que nous avons filmé.|Unsere Filme aus Hotels, in denen wir waren. Zu finden auf der Startseite, den Hauptseiten und bei jedem gefilmten Hotel.|I nostri video degli hotel in cui siamo stati. È nella Home, nelle pagine principali e in ogni hotel che abbiamo filmato.|أفلامنا من الفنادق التي أقمنا فيها. تجده في الصفحة الرئيسية والصفحات الأساسية وفي كل فندق صورناه.|泊まったホテルの動画です。ホーム、主なページ、撮影したホテルのページにあります。|Film kami dari hotel tempat kami menginap. Ada di Beranda, halaman utama, dan setiap hotel yang kami filmkan.|فیلم‌های ما از هتل‌هایی که در آن‌ها ماندیم. در خانه، صفحه‌های اصلی و هر هتلی که فیلم گرفته‌ایم هست.|我们入住酒店的影片。首页、主要页面和我们拍摄过的每家酒店都有。|저희가 묵은 호텔의 영상입니다. 홈, 주요 페이지, 촬영한 모든 호텔 페이지에 있습니다.
+Our colours
+Nuestros colores|Nossas cores|Nos couleurs|Unsere Farben|I nostri colori|ألواننا|StayOddsの色|Warna kami|رنگ‌های ما|我们的配色|StayOdds의 색상
+What each colour means, by day and by night
+Qué significa cada color, de día y de noche|O que cada cor significa, de dia e de noite|Ce que signifie chaque couleur, de jour comme de nuit|Was jede Farbe bedeutet, bei Tag und Nacht|Cosa significa ogni colore, di giorno e di notte|معنى كل لون، نهارًا وليلًا|それぞれの色の意味、昼と夜|Arti setiap warna, siang dan malam|معنای هر رنگ، در روز و شب|每种颜色的含义，日间与夜间|각 색상의 의미, 낮과 밤
+Every colour in StayOdds means one thing. Tap one to copy its code.
+Cada color de StayOdds significa una sola cosa. Toca uno para copiar su código.|Cada cor do StayOdds significa uma coisa só. Toque para copiar o código.|Chaque couleur de StayOdds a un seul sens. Touchez-en une pour copier son code.|Jede Farbe in StayOdds bedeutet genau eine Sache. Tippe auf eine, um den Code zu kopieren.|Ogni colore di StayOdds significa una sola cosa. Toccane uno per copiarne il codice.|كل لون في StayOdds يعني شيئًا واحدًا. انقر على لون لنسخ رمزه.|StayOddsの色にはそれぞれ1つの意味があります。タップするとコードをコピーします。|Setiap warna di StayOdds punya satu arti. Ketuk untuk menyalin kodenya.|هر رنگ در StayOdds یک معنا دارد. برای کپی کد، روی آن بزنید.|StayOdds 的每种颜色只代表一件事。轻点即可复制色号。|StayOdds의 모든 색상은 한 가지 의미를 가집니다. 탭하면 코드가 복사됩니다.
+Day
+Día|Dia|Jour|Tag|Giorno|نهار|昼|Siang|روز|日间|낮
+Night
+Noche|Noite|Nuit|Nacht|Notte|ليل|夜|Malam|شب|夜间|밤
+Our score, our own stay and the main button
+Nuestra puntuación, nuestra estancia y el botón principal|Nossa nota, nossa estadia e o botão principal|Notre score, notre séjour et le bouton principal|Unsere Bewertung, unser Aufenthalt und die Haupttaste|Il nostro punteggio, il nostro soggiorno e il pulsante principale|تقييمنا وإقامتنا والزر الرئيسي|スコア、実際の滞在、メインボタン|Skor kami, masa inap kami, dan tombol utama|امتیاز ما، اقامت خودمان و دکمه اصلی|我们的评分、亲自入住和主按钮|우리의 점수, 직접 묵은 숙박, 주요 버튼
+What guests say, and good news
+Lo que dicen los huéspedes y las buenas noticias|O que os hóspedes dizem e boas notícias|L'avis des clients et les bonnes nouvelles|Was Gäste sagen, und gute Nachrichten|Cosa dicono gli ospiti e le buone notizie|آراء النزلاء والأخبار الجيدة|宿泊客の声とうれしいお知らせ|Kata tamu, dan kabar baik|نظر مهمانان و خبرهای خوب|住客评价和好消息|투숙객의 의견과 좋은 소식
+Written and filmed reviews
+Reseñas escritas y en vídeo|Avaliações escritas e em vídeo|Critiques écrites et filmées|Geschriebene und gefilmte Kritiken|Recensioni scritte e video|مراجعات مكتوبة ومصورة|記事と動画のレビュー|Ulasan tertulis dan video|نقدهای نوشتاری و ویدیویی|文字和视频评论|글과 영상 리뷰
+Anything you can watch
+Todo lo que puedes ver|Tudo o que você pode assistir|Tout ce qui se regarde|Alles zum Ansehen|Tutto ciò che puoi guardare|كل ما يمكنك مشاهدته|見られる動画すべて|Semua yang bisa ditonton|هر چیزی که می‌توانید تماشا کنید|所有可以观看的内容|볼 수 있는 모든 영상
+Sunshine
+Sol|Sol|Soleil|Sonne|Sole|شمس|日差し|Matahari|آفتاب|阳光|햇살
+Dry weather and the best months
+Tiempo seco y los mejores meses|Tempo seco e os melhores meses|Temps sec et meilleurs mois|Trockenes Wetter und die besten Monate|Tempo secco e i mesi migliori|الطقس الجاف وأفضل الأشهر|雨の少ない天気とベストシーズン|Cuaca kering dan bulan terbaik|هوای خشک و بهترین ماه‌ها|干燥天气和最佳月份|건조한 날씨와 가장 좋은 달
+Sea, pool, beach and rain
+Mar, piscina, playa y lluvia|Mar, piscina, praia e chuva|Mer, piscine, plage et pluie|Meer, Pool, Strand und Regen|Mare, piscina, spiaggia e pioggia|البحر والمسبح والشاطئ والمطر|海、プール、ビーチ、雨|Laut, kolam, pantai, dan hujan|دریا، استخر، ساحل و باران|海、泳池、海滩和雨|바다, 수영장, 해변, 비
+Flights, transfers and maps
+Vuelos, traslados y mapas|Voos, traslados e mapas|Vols, transferts et cartes|Flüge, Transfers und Karten|Voli, trasferimenti e mappe|الرحلات الجوية والتنقلات والخرائط|フライト、送迎、地図|Penerbangan, transfer, dan peta|پرواز، ترانسفر و نقشه|航班、接送和地图|항공편, 교통편, 지도
+Food and drink
+Comida y bebida|Comida e bebida|Manger et boire|Essen und Trinken|Cibo e bevande|الطعام والشراب|食事と飲み物|Makanan dan minuman|غذا و نوشیدنی|餐饮|음식과 음료
+Restaurants and bars
+Restaurantes y bares|Restaurantes e bares|Restaurants et bars|Restaurants und Bars|Ristoranti e bar|المطاعم والبارات|レストランとバー|Restoran dan bar|رستوران‌ها و بارها|餐厅和酒吧|레스토랑과 바
+Take care
+Atención|Atenção|À surveiller|Achtung|Attenzione|انتبه|ご注意|Perhatikan|توجه|请留意|주의
+Good to know before you book
+Conviene saberlo antes de reservar|Bom saber antes de reservar|Bon à savoir avant de réserver|Gut zu wissen vor dem Buchen|Buono a sapersi prima di prenotare|من الجيد معرفته قبل الحجز|予約の前に知っておきたいこと|Perlu diketahui sebelum memesan|خوب است پیش از رزرو بدانید|预订前值得了解|예약 전에 알아두면 좋은 점
+Everything else
+Todo lo demás|Todo o resto|Tout le reste|Alles andere|Tutto il resto|كل ما عدا ذلك|その他すべて|Selain itu semua|بقیه چیزها|其他一切|그 밖의 모든 것
+Plain, so the colours stand out
+Liso, para que destaquen los colores|Liso, para as cores se destacarem|Neutre, pour faire ressortir les couleurs|Schlicht, damit die Farben auffallen|Neutro, per far risaltare i colori|بسيط، لتبرز الألوان|色が引き立つよう無地に|Polos, agar warna lain menonjol|ساده، تا رنگ‌ها دیده شوند|素色，让色彩更突出|색상이 돋보이도록 단순하게
+Page
+Página|Página|Page|Seite|Pagina|الصفحة|ページ|Halaman|صفحه|页面|페이지
+Main words
+Texto principal|Texto principal|Texte principal|Haupttext|Testo principale|النص الرئيسي|メインの文字|Teks utama|متن اصلی|主要文字|주요 글자
+Quieter words
+Texto secundario|Texto secundário|Texte secondaire|Nebentext|Testo secondario|النص الثانوي|控えめな文字|Teks sekunder|متن فرعی|次要文字|보조 글자
+Words you can tap
+Texto que puedes tocar|Texto que você pode tocar|Texte à toucher|Antippbarer Text|Testo toccabile|نص يمكن النقر عليه|タップできる文字|Teks yang bisa diketuk|متن قابل لمس|可轻点的文字|탭할 수 있는 글자

@@ -114,7 +114,7 @@ function Title({ children, action, onAction }: { children: string; action?: stri
       <Text accessibilityRole="header" style={{ flexShrink: 1, fontSize: 20, fontWeight: '800', letterSpacing: -0.3, color: colors.inkPrimary }} maxFontSizeMultiplier={1.4}>{children}</Text>
       {action ? (
         <Pressable onPress={() => { lightImpact(); onAction?.(); }} hitSlop={12} accessibilityRole="button">
-          <Text style={{ fontSize: 16, fontWeight: '700', color: isDark ? '#5EC4C0' : '#0B7A7A' }} maxFontSizeMultiplier={1.4}>{action}</Text>
+          <Text style={{ fontSize: 16, fontWeight: '700', color: isDark ? '#FF8B5E' : '#C2410C' }} maxFontSizeMultiplier={1.4}>{action}</Text>
         </Pressable>
       ) : null}
     </View>
@@ -242,8 +242,6 @@ function FlightToday({ hotels, trip, next, onOpenTrips }: { hotels: Hotel[]; tri
         <View style={{ aspectRatio: 1.95, maxHeight: 260, width: '100%', backgroundColor: '#8FB4D8' }}>
           {photo ? <Image source={photo} onError={plane ? () => setFailed((m) => [...m, plane.uri]) : undefined} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition={plane ? { top: '28%', left: '50%' } : 'center'} cachePolicy="memory-disk" /> : null}
           {demo ? <View style={{ position: 'absolute', left: 12, top: 12, backgroundColor: 'rgba(20,17,15,0.78)', borderRadius: 999, paddingHorizontal: 11, paddingVertical: 5 }}><Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '800' }} maxFontSizeMultiplier={1.3}>{t('Demo trip')}</Text></View> : null}
-          {/* the photographer's name goes with the photo (its licence asks for it) */}
-          {plane ? <View style={{ position: 'absolute', right: 8, bottom: 8, maxWidth: '80%', backgroundColor: 'rgba(20,17,15,0.6)', borderRadius: 8, paddingHorizontal: 7, paddingVertical: 2 }}><Text style={{ color: '#FFFFFF', fontSize: 13 }} numberOfLines={1} maxFontSizeMultiplier={1.1}>{t('Photo: {by}', { by: plane.credit })}</Text></View> : null}
         </View>
         <View style={{ paddingHorizontal: 16, paddingTop: 14, paddingBottom: 12, gap: 10 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -264,8 +262,8 @@ function FlightToday({ hotels, trip, next, onOpenTrips }: { hotels: Hotel[]; tri
       </PressableBounce>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, paddingLeft: 16, paddingRight: 12, paddingBottom: 13 }}>
         <Pressable onPress={() => { lightImpact(); onOpenTrips(); }} hitSlop={12} accessibilityRole="button" accessibilityHint={t('Opens this trip in the trip planner')} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-          <Text style={{ flexShrink: 1, fontSize: 16, lineHeight: 21, fontWeight: '700', color: isDark ? '#5EC4C0' : '#0B7A7A' }} maxFontSizeMultiplier={1.4}>{[leg.carrier, trip.name].filter(Boolean).join(' · ')}</Text>
-          <Ionicons name="chevron-forward" size={15} color={isDark ? '#5EC4C0' : '#0B7A7A'} />
+          <Text style={{ flexShrink: 1, fontSize: 16, lineHeight: 21, fontWeight: '700', color: isDark ? '#FF8B5E' : '#C2410C' }} maxFontSizeMultiplier={1.4}>{[leg.carrier, trip.name].filter(Boolean).join(' · ')}</Text>
+          <Ionicons name="chevron-forward" size={15} color={isDark ? '#FF8B5E' : '#C2410C'} />
         </Pressable>
         <ShareFlightChip leg={leg} stayHotel={stay ?? null} demo={demo} />
       </View>

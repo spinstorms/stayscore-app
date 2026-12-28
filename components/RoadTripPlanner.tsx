@@ -5,7 +5,7 @@ import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, View, u
 import { FullTop, Group, LineRow, QuickLink } from './FullPage';
 import { PressableBounce } from './Motion';
 import { Modal } from './SheetModal';
-import { watchIconHeader } from './WatchHeader';
+import { planeHeader } from './WatchHeader';
 import { useSafeAreaInsets } from '../lib/safeArea';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { lightImpact, selectionTick } from '../lib/haptics';
@@ -224,7 +224,7 @@ export default function RoadTripPlanner() {
     chain.current = false;
     setPicker(target);
   };
-  const teal = isDark ? '#5EC4C0' : '#0B7A7A';
+  const teal = isDark ? '#FF8B5E' : '#C2410C';
   const xButton = (icon: 'close-circle' | 'swap-vertical', label: string, run: () => void) => (
     <Pressable accessibilityRole="button" accessibilityLabel={label} hitSlop={6} onPress={() => { lightImpact(); run(); }} style={styles.lineEnd}>
       <Ionicons name={icon} size={24} color={colors.inkSecondary} />
@@ -448,7 +448,7 @@ export default function RoadTripPlanner() {
         {IOS ? <QuickLink page="roadtrip" onPhoto /> : null}
       </View>
       {IOS ? <Text style={styles.heroSub} maxFontSizeMultiplier={1.4}>{t('A good hotel for every night of the drive')}</Text> : null}
-      <Text style={styles.heroCredit} maxFontSizeMultiplier={1.2}>{`${heroRoad.road}, ${heroRoad.place}. ${heroRoad.credit}`}</Text>
+      <Text style={styles.heroCredit} maxFontSizeMultiplier={1.2}>{`${heroRoad.road}, ${heroRoad.place}`}</Text>
     </View>
   );
 
@@ -540,7 +540,7 @@ export default function RoadTripPlanner() {
         headerTintColor: isDark ? '#FFFFFF' : colors.inkPrimary,
         scrollEdgeEffects: { top: photoTop ? ('hidden' as const) : ('automatic' as const) },
         contentStyle: { backgroundColor: colors.sand, ...side },
-        ...watchIconHeader(isDark),
+        ...planeHeader(isDark),
       }}
     />
   ) : (

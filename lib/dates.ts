@@ -5,7 +5,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
  * quick dates are the next upcoming occurrence of each, worked out from today, and the
  * chosen dates are remembered and carried into booking links.
  */
-export type QuickDateKey = 'weekend' | 'christmas' | 'newyear' | 'valentines' | 'easter' | 'summer' | 'custom';
+export type QuickDateKey = 'weekend' | 'christmas' | 'newyear' | 'lunar' | 'valentines' | 'easter' | 'summer' | 'custom';
 
 export interface QuickDate {
   key: QuickDateKey;
@@ -51,8 +51,18 @@ function today(): Date {
   return t;
 }
 
-/** Quick dates in the website's hotel-page order (weekend first). */
+/** The day of Lunar New Year, looked up: it follows the moon. A year not here is left out. */
+const LUNAR: Record<number, [month: number, day: number]> = { 2027: [1, 6], 2028: [0, 26], 2029: [1, 13], 2030: [1, 3], 2031: [0, 23] };
+/** a holiday that has just gone stays away until it is this close again (Oliver, 28 Dec 2026: "Christmas is finished, so remove it") */
+const AHEAD = 300 * DAY;
+
+/** Quick dates in the website's hotel-page order (weekend first), without the holidays that have just gone. */
 export function quickDates(): QuickDate[] {
+  const last = fmtDate(new Date(today().getTime() + AHEAD));
+  return everyQuickDate().filter((x) => x.checkin <= last);
+}
+
+function everyQuickDate(): QuickDate[] {
   const t = today();
   const nextOf = (fn: (y: number) => [Date, Date]): [Date, Date] => {
     let r = fn(t.getFullYear());
@@ -64,6 +74,9 @@ export function quickDates(): QuickDate[] {
     ['weekend', fri.getTime() - t.getTime() <= 5 * DAY ? 'This weekend' : 'Next weekend', [fri, addDays(fri, 2)]],
     ['christmas', 'Christmas', nextOf((y) => [new Date(y, 11, 23), new Date(y, 11, 27)])],
     ['newyear', 'New Year', nextOf((y) => [new Date(y, 11, 30), new Date(y + 1, 0, 2)])],
+    ...(LUNAR[t.getFullYear()] && LUNAR[t.getFullYear() + 1]
+      ? [['lunar', 'Lunar New Year', nextOf((y) => { const d = new Date(y, ...LUNAR[y]); return [addDays(d, -1), addDays(d, 2)]; })] as [QuickDateKey, string, [Date, Date]]]
+      : LUNAR[t.getFullYear() + 1] ? [['lunar', 'Lunar New Year', [addDays(new Date(t.getFullYear() + 1, ...LUNAR[t.getFullYear() + 1]), -1), addDays(new Date(t.getFullYear() + 1, ...LUNAR[t.getFullYear() + 1]), 2)]] as [QuickDateKey, string, [Date, Date]]] : []),
     ['valentines', "Valentine's", nextOf((y) => [new Date(y, 1, 13), new Date(y, 1, 15)])],
     ['easter', 'Easter', nextOf((y) => { const e = easterSunday(y); return [addDays(e, -2), addDays(e, 2)]; })],
     ['summer', 'Summer week', nextOf((y) => [new Date(y, 7, 1), new Date(y, 7, 8)])],
@@ -82,7 +95,7 @@ export function findQuickDate(key?: string | null): QuickDate | undefined {
   // exact dates from a trip stop: "YYYY-MM-DD_YYYY-MM-DD"
   const m = /^(\d{4}-\d{2}-\d{2})_(\d{4}-\d{2}-\d{2})$/.exec(key);
   if (m && m[2] > m[1]) return { key: 'custom', label: 'Your dates', checkin: m[1], checkout: m[2] };
-  return quickDates().find((q) => q.key === key);
+  return everyQuickDate().find((q) => q.key === key);
 }
 
 /** Link param for exact dates, read back by findQuickDate. */

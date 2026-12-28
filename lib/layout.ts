@@ -440,8 +440,16 @@ export function useAdaptiveLayout() {
  * on landscape phones this keeps content clear of the notch. Zero everywhere else.
  */
 export function useSideInsetStyle() {
+  const r = useRailInsets();
+  return { paddingLeft: r.left, paddingRight: r.right };
+}
+
+/** The safe area of a page opened over the tabs, with the room of the Android rail that stays on screen there too
+ *  (components/PageRail.tsx). Not for sheets: they cover the rail. */
+export function usePageInsets() {
   const insets = useSafeAreaInsets();
-  return { paddingLeft: insets.left, paddingRight: insets.right };
+  const r = useRailInsets();
+  return { ...insets, left: r.left, right: r.right };
 }
 
 /** Width of the floating rail on unfolded Android (the pill plus its margins). */
@@ -456,7 +464,7 @@ export const ANDROID_BAR_HEIGHT = 64;
 /**
  * Space taken by the rail on each side of a tab screen: the iPhone Duo's system rail (safe-area
  * inset on whichever `verticalBarEdge` holds the rail), or the floating rail on unfolded Android.
- * `rail: false` for pushed screens, where Android has no rail.
+ * Pages opened over the tabs have the rail too (Oliver, 28 Dec 2026: "the navigation bar has vanished from Android").
  */
 export function useRailInsets(opts?: { rail?: boolean }) {
   const insets = useSafeAreaInsets();

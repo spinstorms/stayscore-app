@@ -18,11 +18,13 @@ import { setSimplePages, type SimplePageKey } from '../lib/simpleHome';
 import { Ionicons } from '../lib/SystemIcon';
 import { STRONG, useThemeColors } from '../lib/theme';
 import { Text } from '../lib/TText';
+import { watchBelongs } from '../lib/watchPlaces';
 import { FullWalk } from './HomeWalk';
+import { Pic, type Photo } from './HotelPhotoWall';
 import { PressableBounce } from './Motion';
 import { StayOddsWordmark } from './TabStack';
 import { FlightsRound, SimpleAgain } from './SimplePageBar';
-import { noWatchHeader, WatchRound, watchIconHeader } from './WatchHeader';
+import { noWatchHeader, planeHeader, WatchRound, watchIconHeader } from './WatchHeader';
 
 const IOS = Platform.OS === 'ios';
 export const TAB_ORANGE = '#E8501A';
@@ -34,7 +36,7 @@ export function QuickLink({ page, onPhoto, again: held }: { /** from a header, w
   const { isDark } = useThemeColors();
   const mine = useContext(SimpleAgain);
   const again = held ?? mine;
-  const ink = onPhoto ? '#FFFFFF' : isDark ? '#5EC4C0' : '#0B7A7A';
+  const ink = onPhoto ? '#FFFFFF' : isDark ? '#FF8B5E' : '#C2410C';
   return (
     <PressableBounce
       scaleTo={0.94}
@@ -142,6 +144,7 @@ export function FullTop<K extends string>({ page, title, tabs, value, onChange, 
   const focused = useIsFocused();
   // the tour lights up this page's own tabs and way back
   const walk = focused && !noQuick;
+  const watch = !noWatch && watchBelongs(page);
   const inPage = IOS || !header || Boolean(tab && inTabs && isSplitScreen);
   return (
     <View style={[{ gap: 12, paddingBottom: 14 }, style]}>
@@ -149,8 +152,8 @@ export function FullTop<K extends string>({ page, title, tabs, value, onChange, 
         <Stack.Screen
           options={
             IOS
-              ? { title: '', headerTitle: '', headerStyle: { backgroundColor: bg ?? colors.sand }, ...(noWatch ? noWatchHeader : watchIconHeader(isDark, noPlane)) }
-              : { title: t(title), headerTitle: t(title), headerStyle: { backgroundColor: bg ?? colors.sand }, headerTitleStyle: { fontSize: 26, fontWeight: STRONG, color: colors.inkPrimary }, headerRight: () => <View style={{ marginRight: 4, flexDirection: 'row', alignItems: 'center', gap: 10 }}>{noQuick ? null : <QuickLink page={page} again={again} />}{noPlane && !tab ? null : <FlightsRound tab={tab} page={page} />}{noWatch ? null : <WatchRound size={38} />}</View> }
+              ? { title: '', headerTitle: '', headerStyle: { backgroundColor: bg ?? colors.sand }, ...(watch ? watchIconHeader(isDark, noPlane) : noPlane ? noWatchHeader : planeHeader(isDark)) }
+              : { title: t(title), headerTitle: t(title), headerStyle: { backgroundColor: bg ?? colors.sand }, headerTitleStyle: { fontSize: 26, fontWeight: STRONG, color: colors.inkPrimary }, headerRight: () => <View style={{ marginRight: 4, flexDirection: 'row', alignItems: 'center', gap: 10 }}>{noQuick ? null : <QuickLink page={page} again={again} />}{noPlane && !tab ? null : <FlightsRound tab={tab} page={page} />}{watch ? <WatchRound size={38} /> : null}</View> }
           }
         />
       ) : null}
@@ -163,7 +166,7 @@ export function FullTop<K extends string>({ page, title, tabs, value, onChange, 
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: IOS ? 12 : 8 }}>
             {right}
             {noQuick ? null : <View ref={walk ? walkRef('quick') : undefined} collapsable={false}><QuickLink page={page} /></View>}
-            {IOS ? null : <><FlightsRound tab={tab} page={page} />{noWatch ? null : <WatchRound size={38} />}</>}
+            {IOS ? null : <><FlightsRound tab={tab} page={page} />{watch ? <WatchRound size={38} /> : null}</>}
           </View>
         </View>
       ) : right}
@@ -236,7 +239,7 @@ export function FoldRow({ icon, title, sub, start, open: held, onToggle, childre
 }
 
 /** Square feature buttons: every feature with its name, four across on a phone and more where there is room. */
-export function ToolGrid({ title, items, width }: { title?: string; items: { icon: Icon; name: string; onPress: () => void; color?: string }[]; /** the row's own width */ width: number }) {
+export function ToolGrid({ title, items, width }: { title?: string; items: { icon: Icon; name: string; onPress: () => void; color?: string; /** a photo of what it opens */ photo?: Photo }[]; /** the row's own width */ width: number }) {
   const { colors, isDark } = useThemeColors();
   const across = Math.min(items.length > 4 && width >= 560 ? 6 : Math.min(4, items.length), Math.max(3, Math.floor((width + 9) / 87)));
   const w = Math.floor((width - 9 * (across - 1)) / across);
@@ -245,9 +248,10 @@ export function ToolGrid({ title, items, width }: { title?: string; items: { ico
       {title ? <Text accessibilityRole="header" style={{ fontSize: 20, fontWeight: STRONG, letterSpacing: -0.3, color: colors.inkPrimary }} maxFontSizeMultiplier={1.4}>{t(title)}</Text> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 9 }}>
         {items.map((x) => (
-          <PressableBounce key={x.name} scaleTo={0.95} onPress={() => { lightImpact(); x.onPress(); }} accessibilityRole="button" accessibilityLabel={t(x.name)} style={{ width: w, minHeight: 84, borderRadius: 17, alignItems: 'center', justifyContent: 'center', gap: 7, paddingHorizontal: 4, paddingVertical: 10, backgroundColor: isDark ? '#1F1B18' : '#FFFFFF', borderWidth: StyleSheet.hairlineWidth, borderColor: isDark ? '#3A322B' : '#EADDCD' }}>
-            <Ionicons name={x.icon} size={25} color={x.color ?? colors.inkPrimary} />
-            <Text style={{ fontSize: 13, lineHeight: 16, fontWeight: '700', textAlign: 'center', color: colors.inkPrimary }} maxFontSizeMultiplier={1.2} numberOfLines={2}>{t(x.name)}</Text>
+          <PressableBounce key={x.name} scaleTo={0.95} onPress={() => { lightImpact(); x.onPress(); }} accessibilityRole="button" accessibilityLabel={t(x.name)} style={{ width: w, minHeight: 84, borderRadius: 17, alignItems: 'center', justifyContent: 'center', gap: 7, paddingHorizontal: 4, paddingVertical: 10, overflow: 'hidden', ...(x.photo ? { minHeight: 122, justifyContent: 'flex-end' as const, alignItems: 'flex-start' as const, paddingHorizontal: 14, paddingBottom: 12, borderRadius: 24 } : null), backgroundColor: isDark ? '#1F1B18' : '#FFFFFF', borderWidth: x.photo ? 0 : StyleSheet.hairlineWidth, borderColor: isDark ? '#3A322B' : '#EADDCD' }}>
+            {x.photo ? <Pic photo={x.photo} /> : null}
+            <Ionicons name={x.icon} size={25} color={x.photo ? '#FFFFFF' : x.color ?? colors.inkPrimary} />
+            <Text style={{ fontSize: x.photo ? 17 : 13, lineHeight: x.photo ? 21 : 16, fontWeight: '700', textAlign: x.photo ? 'left' : 'center', color: x.photo ? '#FFFFFF' : colors.inkPrimary }} maxFontSizeMultiplier={1.2} numberOfLines={2}>{t(x.name)}</Text>
           </PressableBounce>
         ))}
       </View>

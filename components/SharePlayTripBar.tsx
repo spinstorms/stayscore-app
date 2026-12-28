@@ -56,7 +56,7 @@ export function SharePlayTripBar({ trip, cream = false, trailing = null }: { tri
     border: dark ? '#3A2F28' : 'rgba(232,80,26,0.22)',
     ink: dark ? '#F5F2EC' : '#1B1A17',
     sub: dark ? '#C2B9AD' : '#5A5249',
-    tile: dark ? '#2E2824' : '#FAF6F0',
+    tile: dark ? '#2E2824' : '#F7F0E3',
   };
 
   const byId = useMemo(() => {
@@ -253,7 +253,7 @@ function AddHotelSheet({
 }) {
   const [q, setQ] = useState('');
   const insets = useSafeAreaInsets();
-  const bg = dark ? '#141210' : '#FAF6F0';
+  const bg = dark ? '#141210' : '#F7F0E3';
   const ink = dark ? '#F5F2EC' : '#1B1A17';
   const sub = dark ? '#C2B9AD' : '#5A5249';
   const field = dark ? '#2E2824' : '#FFFFFF';

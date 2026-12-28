@@ -31,7 +31,7 @@ function resolveTone(tone: Tone, colors: ThemePalette) {
     case 'map':
       return { header: '#07131A', tint: '#FFFFFF', title: '#FFFFFF', bg: '#07131A' };
     default:
-      return { header: colors.bgWhite, tint: colors.accent, title: colors.inkPrimary, bg: colors.bgCanvas };
+      return { header: colors.bgCanvas !== Colors.bgCanvas ? colors.bgWhite : colors.sand, tint: colors.accent, title: colors.inkPrimary, bg: colors.bgCanvas };
   }
 }
 
@@ -40,7 +40,7 @@ export const HUB_PAGE = { dark: '#17120F', light: '#FBF7F2' };
 
 export const TONES: Record<Tone, { header: string; tint: string; title: string; bg: string }> = {
   hub: { header: HUB_PAGE.light, tint: Colors.uncharted, title: '#1F1A16', bg: HUB_PAGE.light },
-  default: { header: Colors.bgWhite, tint: Colors.accent, title: Colors.inkPrimary, bg: Colors.bgCanvas },
+  default: { header: Colors.sand, tint: Colors.accent, title: Colors.inkPrimary, bg: Colors.bgCanvas },
   uncharted: { header: Colors.uncharted, tint: '#FFFFFF', title: '#FFFFFF', bg: Colors.uncharted },
   sand: { header: Colors.sand, tint: Colors.accentDark, title: Colors.inkPrimary, bg: Colors.sand },
   band: { header: Colors.uncharted, tint: '#FFFFFF', title: '#FFFFFF', bg: Colors.bgCanvas },

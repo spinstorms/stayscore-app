@@ -6,40 +6,33 @@ import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
 import { useStayOdds } from '../lib/store';
 import { Text } from '../lib/TText';
+import { useThemeColors } from '../lib/theme';
 
 /**
  * Says plainly that the trip on Home is our example, not yours (Oliver 14 Dec: a friend didn't realise the demo trip
  * was a demo). One tap hides it; it comes back from Settings > Demo and new features.
+ * Under the map, never on it: there it covered the pins (Oliver, 28 Dec 2026).
  */
-export function DemoTripRibbon({ tripId, floating = false }: { tripId?: string | null; floating?: boolean }) {
+export function DemoTripRibbon({ tripId }: { tripId?: string | null }) {
   const { deleteTripCollection } = useStayOdds();
+  const { colors, isDark } = useThemeColors();
   if (tripId !== SHOWCASE_ID) return null;
   return (
-    <View
-      pointerEvents="box-none"
-      style={floating ? { position: 'absolute', left: 12, right: 12, bottom: 82, zIndex: 6, alignItems: 'flex-start' } : { marginBottom: 10 }}
-    >
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, paddingLeft: 12, paddingRight: 8, borderRadius: 16, backgroundColor: 'rgba(232,80,26,0.95)' }}>
-        <Ionicons name="sparkles" size={16} color="#FFFFFF" />
-        <View style={{ flexShrink: 1 }}>
-          <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '900', letterSpacing: 0.6 }}>{t('DEMO TRIP')}</Text>
-          <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '600' }} numberOfLines={2}>
-            {t('An example to show you around. Plan your own in Trips.')}
-          </Text>
-        </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('Hide the demo trip')}
-          hitSlop={8}
-          onPress={() => {
-            lightImpact();
-            deleteTripCollection(SHOWCASE_ID);
-          }}
-          style={({ pressed }) => ({ paddingHorizontal: 12, height: 34, borderRadius: 17, justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.25)', opacity: pressed ? 0.7 : 1 })}
-        >
-          <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '800' }}>{t('Hide')}</Text>
-        </Pressable>
-      </View>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 40, paddingHorizontal: 6 }}>
+      <Ionicons name="sparkles" size={16} color={isDark ? '#FF8B5E' : '#E8501A'} />
+      <Text style={{ flex: 1, color: colors.inkPrimary, fontSize: 15, fontWeight: '600' }} numberOfLines={2} maxFontSizeMultiplier={1.3}>{t('Demo trip: an example to show you around.')}</Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t('Hide the demo trip')}
+        hitSlop={8}
+        onPress={() => {
+          lightImpact();
+          deleteTripCollection(SHOWCASE_ID);
+        }}
+        style={({ pressed }) => ({ paddingHorizontal: 16, height: 38, borderRadius: 19, justifyContent: 'center', backgroundColor: isDark ? '#2B2521' : '#FFFFFF', opacity: pressed ? 0.7 : 1 })}
+      >
+        <Text style={{ color: isDark ? '#FF8B5E' : '#C2410C', fontSize: 15, fontWeight: '700' }} maxFontSizeMultiplier={1.3}>{t('Hide')}</Text>
+      </Pressable>
     </View>
   );
 }

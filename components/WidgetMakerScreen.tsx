@@ -4,7 +4,7 @@ import { atLeastVersion } from '../lib/nativeVersion';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { useSafeAreaInsets } from '../lib/safeArea';
+import { usePageInsets } from '../lib/layout';
 import { BrandPlate } from './BrandPlate';
 import CompareMap from './CompareMap';
 import { Image } from './SafeImage';
@@ -201,7 +201,7 @@ function WidgetPreview({ w, size, hotelsById, width }: { w: WidgetCustom; size: 
   }
 
   return (
-    <View style={[styles.widget, box, { backgroundColor: light ? '#FAF6F0' : colour ? ACCENT_BRIGHT[w.accent ?? 'coral'] ?? ORANGE : ACCENT_DEEP[w.accent ?? 'coral'] ?? '#1D1916' }]}>
+    <View style={[styles.widget, box, { backgroundColor: light ? '#F7F0E3' : colour ? ACCENT_BRIGHT[w.accent ?? 'coral'] ?? ORANGE : ACCENT_DEEP[w.accent ?? 'coral'] ?? '#1D1916' }]}>
       {photo && (uri || regionPic) ? <Image source={uri ? { uri } : regionPic} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
       {photo ? (
         <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundImage: 'linear-gradient(to bottom, rgba(0,0,0,0.42) 0%, rgba(0,0,0,0.12) 42%, rgba(0,0,0,0.9) 100%)' } as never]} />
@@ -373,16 +373,16 @@ function Chip({ label, on, onPress, icon, dark, number }: { label: string; on: b
 
 export default function WidgetMakerScreen() {
   const { isDark } = useThemeColors();
-  const insets = useSafeAreaInsets();
+  const insets = usePageInsets();
   const { width: winW } = useWindowDimensions();
   const ai = useOnDeviceAI();
   const { hotels, shortlist, tripCollections } = useStayOdds();
   const { edit } = useLocalSearchParams<{ edit?: string }>();
-  const bg = isDark ? '#14110F' : '#FAF6F0';
+  const bg = isDark ? '#14110F' : '#F7F0E3';
   const card = isDark ? '#1F1B18' : '#FFFFFF';
   const label = isDark ? '#FFFFFF' : '#1D1916';
   const secondary = isDark ? 'rgba(255,255,255,0.65)' : 'rgba(29,25,22,0.62)';
-  const accent = isDark ? '#FF7A45' : ORANGE;
+  const accent = ORANGE;
 
   const hotelsById = useMemo(() => new Map(hotels.map((h) => [h.id, h] as const)), [hotels]);
   const ctx: MakerContext = useMemo(() => {

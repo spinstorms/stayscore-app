@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSafeAreaInsets } from '../../lib/safeArea';
 import { airportByCode, airportCountry, airportTimeZone } from '../../lib/airports';
 import { resolveHotelPhotoSource } from '../../lib/bundledMedia';
-import { countryPhoto, countryPhotoCredit, countryPhotoOnline } from '../../lib/countryPhotos';
+import { countryPhoto, countryPhotoOnline } from '../../lib/countryPhotos';
 import { countryStats, homeCountry, type CountryStats, type StatLeg } from '../../lib/countryStats';
 import { FLAG_IMAGES } from '../../lib/flagImages';
 import { lightImpact } from '../../lib/haptics';
@@ -108,7 +108,6 @@ function CountrySheet({ iso, photos, legs, home, now, flights, onClose, onOpen }
   const stays = useMemo(() => hotels.filter((h) => isoForCountry(h.country) === iso).map((h) => ({ h, odds: computeStayOdds(h).greatStayOdds ?? 0 })).sort((a, b) => b.odds - a.odds || a.h.name.localeCompare(b.h.name)), [hotels, iso]);
   const mine = useMemo(() => flights.filter((f) => !f.who && (airportCountry(f.leg.fromCode) === iso || airportCountry(f.leg.toCode) === iso)).sort((a, b) => b.dep - a.dep), [flights, iso]);
   const name = t(countryName(iso));
-  const credit = countryPhotoCredit(iso);
   // the photo built into the app can't be read: the same one from the website
   const [noFile, setNoFile] = useState(false);
   const openHotel = (h: Hotel) => { lightImpact(); onClose(); router.push({ pathname: '/hotel/[id]', params: { id: h.id } } as never); };
@@ -258,9 +257,6 @@ function CountrySheet({ iso, photos, legs, home, now, flights, onClose, onOpen }
                 </Pressable>
               ) : null}
             </View>
-          ) : null}
-          {credit ? (
-            <Text onPress={credit.page ? () => void Linking.openURL(credit.page!).catch(() => undefined) : undefined} style={[s.small, { fontSize: 12.5, textAlign: 'center', marginTop: 24 }]}>{t('Photo: {who}', { who: credit.text })}</Text>
           ) : null}
         </ScrollView>
       </SafeAreaView>

@@ -242,7 +242,7 @@ export default function HigherLowerScreen() {
 
   if (pool.length < 2 || !known) {
     return (
-      <View style={[styles.fill, styles.center, { backgroundColor: isDark ? '#141210' : '#FAF6F0' }]}>
+      <View style={[styles.fill, styles.center, { backgroundColor: isDark ? '#141210' : '#F7F0E3' }]}>
         <ActivityIndicator color={ORANGE} />
         <Text style={[styles.loading, { color: isDark ? '#E9E1D8' : '#3A302A' }]}>{t('Shuffling the hotels...')}</Text>
         <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.loadingClose} hitSlop={12}>

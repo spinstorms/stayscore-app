@@ -65,7 +65,22 @@ export function MapBar({ label, listLabel, on, onList, onDates, onFilters }: { l
   );
 }
 
-export type ColumnButton = { icon: Icon; label: string; onPress: () => void; busy?: boolean; on?: boolean };
+export type ColumnButton = { /** the short name on the button in the card */ short?: string; icon: Icon; label: string; onPress: () => void; busy?: boolean; on?: boolean };
+/** The same buttons in one line under the search box (Oliver, 28 Dec 2026: beside the menu they made "too much on the right-hand side"). */
+export function MapTools({ buttons }: { buttons: ColumnButton[] }) {
+  const c = usePanel();
+  return (
+    <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
+      {buttons.map((b) => (
+        <PressableBounce key={b.icon} scaleTo={0.95} wrapStyle={{ flexGrow: 1, flexShrink: 1 }} onPress={b.onPress} accessibilityRole="button" accessibilityLabel={b.label} style={{ height: 44, borderRadius: 22, paddingHorizontal: 8, flexDirection: 'row', gap: 5, alignItems: 'center', justifyContent: 'center', backgroundColor: b.on ? ORANGE : c.bg, borderWidth: 1, borderColor: b.on ? ORANGE : c.line }}>
+          {b.busy ? <ActivityIndicator size="small" color={c.ink} /> : buttons.length > 3 ? null : <Ionicons name={b.icon} size={18} color={b.on ? '#FFFFFF' : c.ink} />}
+          <Text style={{ flexShrink: 1, fontSize: 14.5, fontWeight: '700', color: b.on ? '#FFFFFF' : c.ink }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.1}>{b.short ?? b.label}</Text>
+        </PressableBounce>
+      ))}
+    </View>
+  );
+}
+
 /** The round buttons at the map's edge. */
 export function MapColumn({ buttons, style, onLayout }: { buttons: ColumnButton[]; style: ViewProps['style']; onLayout?: ViewProps['onLayout'] }) {
   const c = usePanel();

@@ -2,7 +2,7 @@
  * Famous roads for the Road trip pictures (Explore stories ring and the road trip planner before a route exists).
  * Oliver, 11 Dec 2026: "If it's a road trip, it should show Route 66, or famous roads in Thailand", not a hotel.
  * Every photo is freely licensed (Wikimedia Commons); authors, licences and source pages are in
- * assets/images/roads/CREDITS.md. CC BY and CC BY-SA need the credit line shown with the photo.
+ * assets/images/roads/CREDITS.md. Named on stayodds.com/credits, never on the picture (Oliver, 28 Dec 2026).
  */
 
 export interface RoadPhoto {

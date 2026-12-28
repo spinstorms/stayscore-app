@@ -2159,7 +2159,7 @@ export function TripRouteMap({
               date={leg.date}
               stayHotel={stayNear(pickedJourney.to)}
               fromHotel={stayNear(pickedJourney.from)}
-              colors={{ ink: sc.ink, sub: isDark ? '#C2B9AD' : '#4A443C', accent: isDark ? '#34C76F' : '#15803D', bg: isDark ? dkTone('#221E1B') : '#FAF6F0', border: sc.border }}
+              colors={{ ink: sc.ink, sub: isDark ? '#C2B9AD' : '#4A443C', accent: isDark ? '#34C76F' : '#15803D', bg: isDark ? dkTone('#221E1B') : '#F7F0E3', border: sc.border }}
             />
             {[leg.terminal ? `Terminal ${leg.terminal}` : null, leg.seat ? `Seat ${leg.seat}` : null, leg.aircraft ? aircraftName(leg.aircraft) : null, leg.bookingRef ? `Ref ${leg.bookingRef}` : null].filter(Boolean).length ? (
               <Text style={{ color: sc.ink, fontSize: 12, marginTop: 6 }}>

@@ -8,7 +8,7 @@ import { Ionicons } from '../lib/SystemIcon';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { useSafeAreaInsets } from '../lib/safeArea';
+import { usePageInsets } from '../lib/layout';
 import { openExternalUrl } from '../lib/api';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { lightImpact, selectionTick } from '../lib/haptics';
@@ -40,19 +40,19 @@ const nightsLabel = (n: number) => `${n} ${n === 1 ? t('night') : t('nights')}`;
 
 export default function PlanLikeOliverScreen() {
   const { isDark } = useThemeColors();
-  const insets = useSafeAreaInsets();
+  const insets = usePageInsets();
   const router = useRouter();
   const { width: winW } = useWindowDimensions();
   const ai = useOnDeviceAI();
   const { hotels, createTripCollection, setCollectionHotelIds } = useStayOdds();
   const { q } = useLocalSearchParams<{ q?: string }>();
 
-  const bg = isDark ? '#14110F' : '#FAF6F0';
+  const bg = isDark ? '#14110F' : '#F7F0E3';
   const card = isDark ? '#1F1B18' : '#FFFFFF';
   const label = isDark ? '#FFFFFF' : '#1D1916';
   const secondary = isDark ? 'rgba(255,255,255,0.68)' : 'rgba(29,25,22,0.64)';
   const hairline = isDark ? 'rgba(255,255,255,0.10)' : 'rgba(29,25,22,0.08)';
-  const accent = isDark ? '#FF7A45' : ORANGE;
+  const accent = ORANGE;
   const chipBg = isDark ? 'rgba(255,122,69,0.16)' : 'rgba(232,80,26,0.09)';
 
   const mine = useMemo(() => oliverHotels(hotels), [hotels]);
@@ -171,7 +171,7 @@ export default function PlanLikeOliverScreen() {
             <Text style={[s.body, { color: secondary }]}>
               {ai.available ? t('Say it your way. Your phone reads the places and the month; the route comes from StayOdds data.') : t('Name the places, the nights and the month if you know it.')}
             </Text>
-            <View style={[s.inputRow, { borderColor: busy ? accent : hairline, backgroundColor: isDark ? '#15120F' : '#FAF6F0' }]}>
+            <View style={[s.inputRow, { borderColor: busy ? accent : hairline, backgroundColor: isDark ? '#15120F' : '#F7F0E3' }]}>
               <TextInput
                 value={text}
                 onChangeText={setText}

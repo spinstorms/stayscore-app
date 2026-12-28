@@ -1,4 +1,6 @@
-import { watchHeader, planeHeader } from '../components/WatchHeader';
+import { PageRail } from '../components/PageRail';
+import { TABS } from '../components/tabList';
+import { planeHeader } from '../components/WatchHeader';
 import { ScreenEnter } from '../components/Motion';
 import { Stack, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -68,6 +70,7 @@ function RootLayout() {
         {/* the Animations switch: everything Reanimated moves goes straight to its place */}
         {animationsOff ? <ReducedMotionConfig mode={ReduceMotion.Always} /> : null}
         <RootStack key={lang} />
+        <PageRail tabs={TABS} />
         {/* iPhone Duo / foldable stood up half-folded on a flight day: a live flight board on the map (Oliver 11 Dec) */}
         {Platform.OS !== 'web' ? <TentFlightView /> : null}
         <StayOddsSplashOverlay />
@@ -157,14 +160,14 @@ function RootStack() {
   const bottomPad = process.env.EXPO_OS === 'android' ? { paddingBottom: insets.bottom } : null;
 
   const hubHeader = {
-    headerStyle: { backgroundColor: isDark ? dkTone('#141210') : '#FAF6F0' },
+    headerStyle: { backgroundColor: isDark ? dkTone('#141210') : '#F7F0E3' },
     headerTintColor: '#E8501A',
     headerTitleStyle: {
       fontWeight: '800' as const,
       color: isDark ? '#F5F2EC' : '#1B1A17',
       fontFamily: Fonts.sansBold,
     },
-    contentStyle: { backgroundColor: isDark ? dkTone('#141210') : '#FAF6F0', ...sidePadding, ...bottomPad },
+    contentStyle: { backgroundColor: isDark ? dkTone('#141210') : '#F7F0E3', ...sidePadding, ...bottomPad },
   };
 
   return (
@@ -175,11 +178,11 @@ function RootStack() {
       // tab (found 25 Dec 2026, iPhone 17 Pro Max, every cold start)
       screenLayout={({ navigation, route, children }) => (Platform.OS === 'ios' && route.name === '(tabs)' ? <>{children}</> : <ScreenEnter navigation={navigation}>{children}</ScreenEnter>)}
       screenOptions={({ navigation }) => ({
-        headerStyle: { backgroundColor: colors.bgWhite },
+        headerStyle: { backgroundColor: isDark ? colors.bgWhite : colors.sand },
         headerTintColor: colors.accent,
         headerTitleStyle: { fontWeight: '700', color: colors.inkPrimary, fontFamily: Fonts.sansBold },
         headerShadowVisible: false,
-        ...watchHeader(isDark),
+        ...planeHeader(isDark),
         ...(Platform.OS === 'ios' ? { statusBarStyle } : null),
         // one push for every page on Android, like iOS's: slides in from the right over the page before (Oliver 20 Dec)
         // with the Animations switch off, pages fade instead of sliding across

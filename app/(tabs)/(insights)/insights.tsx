@@ -929,7 +929,7 @@ class InsightsGuard extends React.Component<{ children: React.ReactNode }, { fai
         <Pressable
           accessibilityRole="button"
           onPress={() => this.setState((s) => ({ failed: false, tries: s.tries + 1 }))}
-          style={{ backgroundColor: Colors.accent, borderRadius: 999, paddingHorizontal: 22, paddingVertical: 12 }}
+          style={{ backgroundColor: '#E8501A', borderRadius: 999, paddingHorizontal: 22, paddingVertical: 12 }}
         >
           <Text style={{ color: '#FFFFFF', fontWeight: '800' }}>{t('Try again')}</Text>
         </Pressable>
@@ -1067,7 +1067,7 @@ function BrandTabs({ index, value, onChange, faceOf }: { index: BrandIndex; valu
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
         <Text accessibilityRole="header" style={[styles.h2, { flexShrink: 1 }]}>{value === 'all' ? t('Choose a brand') : (index.tabs[value]?.name ?? '').replace(' (all brands)', '')}</Text>
         <PressableBounce hitSlop={10} onPress={() => (value === 'all' ? (setQ(''), setOpen(true)) : onChange('all'))} accessibilityRole="button" style={{ minHeight: 36, justifyContent: 'center' }}>
-          <Text style={{ fontSize: 15.5, fontWeight: '700', color: isDark ? '#5EC4C0' : '#0B7A7A' }}>{value === 'all' ? t('All {0} brands', { 0: index.order.length }) : t('Show all hotels')}</Text>
+          <Text style={{ fontSize: 15.5, fontWeight: '700', color: isDark ? '#FF8B5E' : '#C2410C' }}>{value === 'all' ? t('All {0} brands', { 0: index.order.length }) : t('Show all hotels')}</Text>
         </PressableBounce>
       </View>
       <Text style={[styles.sub, { marginTop: -6 }]}>{t('The % is what guests usually give its hotels')}</Text>

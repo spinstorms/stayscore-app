@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const { AndroidConfig, withAndroidManifest, withDangerousMod, withXcodeProject } = require('expo/config-plugins');
 
-const ICONS = ['midnight', 'coralplane', 'original', 'sunset', 'morning', 'bluesky', 'black', 'night', 'runway', 'sunsetflight', 'nightflight', 'dayflight', 'fuji', 'maldives', 'bali', 'bangkok', 'borabora', 'iceland', 'london', 'newyork'];
+const ICONS = ['midnight', 'passport', 'coralplane', 'original', 'sunset', 'morning', 'bluesky', 'black', 'night', 'runway', 'sunsetflight', 'nightflight', 'dayflight', 'fuji', 'maldives', 'bali', 'bangkok', 'borabora', 'iceland', 'london', 'newyork'];
 const pictures = (root) => path.join(root, 'assets', 'app-icons');
 
 function withIphone(config) {

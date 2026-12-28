@@ -224,7 +224,7 @@ export function GuideSheet() {
     {
       icon: 'images-outline',
       title: 'Photo credits',
-      sub: 'Destination photos from Wikimedia Commons photographers',
+      sub: 'Everyone whose photos we use',
       run: () => openAfterClose('https://stayodds.com/credits/'),
     },
   ];

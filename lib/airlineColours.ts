@@ -49,12 +49,26 @@ export function airlineColour(carrier?: string | null): AirlineColour | null {
   return c ? { bg: c.slice(0, 7), brightInk: !c.endsWith('*') } : null;
 }
 
-/** On a dark page a navy or black box would sink into the background: lift it, keeping its hue. */
-export function liftDark(hex: string): string {
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-  const top = Math.max(r, g, b);
-  const want = 112;
-  if (top >= want) return hex;
-  const k = (want - top) * 0.55;
-  return '#' + [r, g, b].map((v) => Math.round(Math.min(255, v * (top ? Math.min(want / top, 1.7) : 1) + k * 0.6)).toString(16).padStart(2, '0')).join('');
+const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+const mix = (a: string, b: string, k: number) => {
+  const y = rgb(b);
+  return '#' + rgb(a).map((v, i) => Math.round(v + (y[i] - v) * k).toString(16).padStart(2, '0')).join('');
+};
+
+/**
+ * The airline's colour as a soft tint, for the flight boxes in Trips: lilac for Thai, pale blue for KLM, pale pink for Emirates
+ * (Oliver, 28 Dec 2026: "that purple for Thai Airlines is way too bright ... I don't think there should be any really deep
+ * colors ... black is too dark"). Null for black and grey airlines: they get the sky blue of an airline we don't know.
+ */
+export function airlineTint(carrier: string | null | undefined, dark: boolean): { bg: string; line: string; ink: string; sub: string; accent: string } | null {
+  const own = airlineColour(carrier);
+  if (!own) return null;
+  const v = rgb(own.bg);
+  if (Math.max(...v) - Math.min(...v) < 28) return null;
+  // navy and other very dark colours go grey when mixed with white: bring them up to a clear colour of the same hue first
+  const top = Math.max(...v);
+  const low = Math.min(...v);
+  const clear = '#' + v.map((x) => Math.round(((x - low * 0.6) / (top - low * 0.6)) * Math.max(top, 170)).toString(16).padStart(2, '0')).join('');
+  if (dark) return { bg: mix(clear, '#45413D', 0.66), line: 'rgba(255,255,255,0.22)', ink: '#FFFFFF', sub: mix(clear, '#FFFFFF', 0.78), accent: mix(clear, '#FFFFFF', 0.72) };
+  return { bg: mix(clear, '#FFFFFF', 0.85), line: mix(clear, '#FFFFFF', 0.58), ink: mix(clear, '#0F1A20', 0.82), sub: mix(clear, '#1A262C', 0.68), accent: mix(clear, '#101A20', 0.45) };
 }

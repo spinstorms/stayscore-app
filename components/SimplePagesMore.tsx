@@ -35,7 +35,7 @@ import { PressableBounce } from './Motion';
 import { Image } from './SafeImage';
 import { GLOBE, NextFlightChoice, useLooseFlight } from './SimpleHome';
 import { BigButton, Choice, GAP, sharpFace, SimplePage } from './SimplePages';
-import { noWatchHeader, planeHeader, watchHeader } from './WatchHeader';
+import { noWatchHeader, planeHeader } from './WatchHeader';
 import { FlightIslandCard, useNextFlight } from './WideHome';
 import { YouTubeFrame } from './video/YouTubeFrame';
 import { youtubeId } from './video/youtube';
@@ -51,7 +51,7 @@ function useOver(): boolean {
 }
 
 /** The header of a simple page opened over the tabs: Back and Watch, no title (the question under it is the title). */
-export function PushedHead({ noWatch, noPlane }: { noWatch?: boolean; /** Flights itself */ noPlane?: boolean }) {
+export function PushedHead({ noPlane }: { /** Flights itself */ noPlane?: boolean }) {
   const { colors, isDark } = useThemeColors();
   const side = useSideInsetStyle();
   const insets = useSafeAreaInsets();
@@ -67,7 +67,7 @@ export function PushedHead({ noWatch, noPlane }: { noWatch?: boolean; /** Flight
         headerShadowVisible: false,
         headerTintColor: isDark ? '#FFFFFF' : colors.accent,
         contentStyle: { backgroundColor: colors.sand, ...side, ...(IOS ? null : { paddingBottom: insets.bottom }) },
-        ...(noPlane ? noWatchHeader : noWatch ? planeHeader(isDark) : watchHeader(isDark)),
+        ...(noPlane ? noWatchHeader : planeHeader(isDark)),
       }}
     />
   );
@@ -78,7 +78,7 @@ export function FullHead({ title }: { title: string }) {
   const { colors } = useThemeColors();
   const side = useSideInsetStyle();
   const insets = useSafeAreaInsets();
-  return <Stack.Screen options={{ title, headerBackTitle: t('Back'), headerStyle: { backgroundColor: colors.bgWhite }, contentStyle: { backgroundColor: colors.bgCanvas, ...side, ...(IOS ? null : { paddingBottom: insets.bottom }) } }} />;
+  return <Stack.Screen options={{ title, headerBackTitle: t('Back'), headerStyle: { backgroundColor: colors.bgCanvas }, contentStyle: { backgroundColor: colors.bgCanvas, ...side, ...(IOS ? null : { paddingBottom: insets.bottom }) } }} />;
 }
 
 /** Opens the full page on one thing: a page of its own over this one, or (a tab) this tab's full page. */
@@ -208,7 +208,7 @@ export function SimpleWatch() {
   const fits = (h: number, w: number, cols: number) => Math.max(1, Math.floor((h + GAP) / ((w - GAP * (cols - 1)) / cols / (16 / 9) + cap(false) + GAP)));
   return (
     <>
-      {over ? <PushedHead noWatch /> : null}
+      {over ? <PushedHead /> : null}
       <SimplePage page="watch" pushed={over} noWatch question={t('Watch before you book')} below={<BigButton icon="logo-youtube" colour={RED} title={t('Subscribe on YouTube')} onPress={() => openExternalUrl('https://www.youtube.com/@TheUnchartedItinerary?sub_confirmation=1')} />}>
         {({ w, room }) => {
           if (!big) return <View style={{ height: Math.max(200, room) }} />;
@@ -260,13 +260,13 @@ export function SimpleWatch() {
 
 // ------------------------------------------------------------------ Holiday dates
 
-const HOLIDAY_PHOTOS: Partial<Record<QuickDateKey, string>> = { christmas: 'austria', newyear: 'australia', easter: 'italy', valentines: 'french-polynesia' };
+const HOLIDAY_PHOTOS: Partial<Record<QuickDateKey, string>> = { christmas: 'austria', newyear: 'australia', lunar: 'singapore', easter: 'italy', valentines: 'french-polynesia' };
 
 export function SimpleHolidays() {
   const over = useOver();
   const [own, setOwn] = useState(false);
   // the soonest first
-  const list = useMemo(() => holidayDates().filter((d) => HOLIDAY_PHOTOS[d.key]).sort((a, b) => a.checkin.localeCompare(b.checkin)), []);
+  const list = useMemo(() => holidayDates().filter((d) => HOLIDAY_PHOTOS[d.key]).sort((a, b) => a.checkin.localeCompare(b.checkin)).slice(0, 4), []);
   const open = (when: string) => go('holidays', { when }, over ? '/holiday-dates' : undefined);
   return (
     <>
@@ -439,10 +439,6 @@ export function SimpleRoadTrip() {
         question={t('Where are you driving?')}
         below={
           <View style={{ gap: 8 }}>
-            {/* these photos may be used if the people who took them are named beside them */}
-            <Text style={{ fontSize: 11.5, lineHeight: 15, color: colors.inkSecondary }} maxFontSizeMultiplier={1.2}>
-              {roads.map((d) => d.photo?.credit.replace(/^Photo: /, '').replace(/, Wikimedia Commons$/, '')).filter(Boolean).join(' · ')} · Wikimedia Commons
-            </Text>
             <BigButton icon="car-sport" title={t('Choose my own drive')} onPress={() => open({ own: '1' })} />
           </View>
         }

@@ -21,9 +21,9 @@ import { Image } from './SafeImage';
 
 const ACCENT = '#E8501A';
 const HEIGHT = 188;
-const MAP_MID = 58;
 
-export function LookAroundCard({ hotel, c }: { hotel: Hotel; c: SectionColors }) {
+export function LookAroundCard({ hotel, c, height = HEIGHT }: { hotel: Hotel; c: SectionColors; height?: number }) {
+  const mid = Math.round((height - 72) / 2);
   const lat = hotel.lat as number | undefined;
   const lng = hotel.lng as number | undefined;
   const [available, setAvailable] = useState(false);
@@ -48,18 +48,18 @@ export function LookAroundCard({ hotel, c }: { hotel: Hotel; c: SectionColors })
   useEffect(() => {
     if (!ios || !available || width < 50 || typeof lat !== 'number' || typeof lng !== 'number') return;
     let live = true;
-    void lookAroundSnapshot(lat, lng, width, HEIGHT).then((uri) => {
+    void lookAroundSnapshot(lat, lng, width, height).then((uri) => {
       if (live && uri) setSnap(uri);
     });
     return () => {
       live = false;
     };
-  }, [ios, available, width, lat, lng]);
+  }, [ios, available, width, height, lat, lng]);
 
   // centred a little high, so the hotel's dot clears the words along the bottom
   const map = useMemo(
-    () => (ios || width < 50 || typeof lat !== 'number' || typeof lng !== 'number' ? null : buildPointsMapLayout([{ id: hotel.id, lat, lng }], width, MAP_MID * 2, 'voyager', 0.62, 17)),
-    [ios, width, lat, lng, hotel.id]
+    () => (ios || width < 50 || typeof lat !== 'number' || typeof lng !== 'number' ? null : buildPointsMapLayout([{ id: hotel.id, lat, lng }], width, mid * 2, 'voyager', 0.62, 17)),
+    [ios, width, mid, lat, lng, hotel.id]
   );
 
   if (!available || typeof lat !== 'number' || typeof lng !== 'number') return null;
@@ -80,7 +80,7 @@ export function LookAroundCard({ hotel, c }: { hotel: Hotel; c: SectionColors })
       }}
       accessibilityRole="button"
       accessibilityLabel={t('{0}: see the street and entrance of {1}', { 0: label, 1: hotel.name })}
-      style={({ pressed }) => [s.card, { borderColor: c.border, backgroundColor: c.isDark ? '#1D1916' : '#2A2420', opacity: pressed ? 0.92 : 1 }]}
+      style={({ pressed }) => [s.card, { height, borderColor: c.border, backgroundColor: c.isDark ? '#1D1916' : '#2A2420', opacity: pressed ? 0.92 : 1 }]}
     >
       {photo ? <Image source={photo as never} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" transition={snap ? 260 : 0} /> : null}
       {map ? (
@@ -88,7 +88,7 @@ export function LookAroundCard({ hotel, c }: { hotel: Hotel; c: SectionColors })
           {map.tiles.map((tile) => (
             <Image key={tile.key} source={{ uri: tile.url }} style={{ position: 'absolute', left: tile.left, top: tile.top, width: tile.size, height: tile.size }} cachePolicy="memory-disk" />
           ))}
-          <View style={[s.dot, { left: width / 2 - 13, top: MAP_MID - 13 }]} />
+          <View style={[s.dot, { left: width / 2 - 13, top: mid - 13 }]} />
           <Text style={s.credit} maxFontSizeMultiplier={1}>© OpenStreetMap · CARTO</Text>
         </View>
       ) : null}

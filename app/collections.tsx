@@ -141,7 +141,7 @@ function BottomShade() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#FAF6F0' },
+  screen: { flex: 1, backgroundColor: '#F7F0E3' },
   content: { padding: 16, paddingBottom: 44, gap: 14 },
   head: { marginBottom: 2 },
   kicker: { fontSize: 11, fontWeight: '800', letterSpacing: 1.2, color: '#E8501A' },

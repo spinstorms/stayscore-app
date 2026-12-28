@@ -178,7 +178,7 @@ export function ShortlistModal({ visible, hotelId, hotelName, onClose }: Shortli
                         }
                       }}
                     >
-                      <View style={[styles.rowIcon, { backgroundColor: inCol ? colors.accent : colors.slateSoft }]}>
+                      <View style={[styles.rowIcon, { backgroundColor: inCol ? '#E8501A' : colors.slateSoft }]}>
                         <Ionicons
                           name="briefcase-outline"
                           size={16}
@@ -273,7 +273,7 @@ export function ShortlistModal({ visible, hotelId, hotelName, onClose }: Shortli
                             style={[
                               styles.monthChip,
                               {
-                                backgroundColor: on ? colors.accent : colors.bgWhite,
+                                backgroundColor: on ? '#E8501A' : colors.bgWhite,
                                 borderColor: on ? colors.accent : colors.border,
                               },
                             ]}
@@ -320,7 +320,7 @@ export function ShortlistModal({ visible, hotelId, hotelName, onClose }: Shortli
                 disabled={!newTripName.trim()}
                 style={[
                   styles.addBtn,
-                  { backgroundColor: colors.accent, opacity: newTripName.trim() ? 1 : 0.45 },
+                  { backgroundColor: '#E8501A', opacity: newTripName.trim() ? 1 : 0.45 },
                 ]}
               >
                 <Text style={styles.addBtnText}>Add</Text>
@@ -349,7 +349,7 @@ export function ShortlistModal({ visible, hotelId, hotelName, onClose }: Shortli
                       style={[
                         styles.monthChip,
                         {
-                          backgroundColor: on ? colors.accent : colors.bgCanvas,
+                          backgroundColor: on ? '#E8501A' : colors.bgCanvas,
                           borderColor: on ? colors.accent : colors.border,
                         },
                       ]}
@@ -390,7 +390,7 @@ export function ShortlistModal({ visible, hotelId, hotelName, onClose }: Shortli
             ) : null}
           </ScrollView>
 
-          <Pressable accessibilityRole="button" onPress={onClose} style={[styles.doneBtn, { backgroundColor: colors.accent }]}>
+          <Pressable accessibilityRole="button" onPress={onClose} style={[styles.doneBtn, { backgroundColor: '#E8501A' }]}>
             <Text style={styles.doneBtnText}>Done</Text>
           </Pressable>
         </View>

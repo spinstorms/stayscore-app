@@ -902,8 +902,8 @@ function CompareScreen() {
               ['share-outline', 'Share', 'Share card', () => { lightImpact(); setShowShareModal(true); }],
             ] as const).map(([icon, name, says, run]) => (
               <PressableBounce key={name} scaleTo={0.93} hitSlop={6} onPress={run} accessibilityRole="button" accessibilityLabel={t(says)} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 38 }}>
-                <Ionicons name={icon} size={18} color={isDark ? '#5EC4C0' : '#0B7A7A'} />
-                <Text style={{ fontSize: 15, fontWeight: '700', color: isDark ? '#5EC4C0' : '#0B7A7A' }} maxFontSizeMultiplier={1.3}>{t(name)}</Text>
+                <Ionicons name={icon} size={18} color={isDark ? '#FF8B5E' : '#C2410C'} />
+                <Text style={{ fontSize: 15, fontWeight: '700', color: isDark ? '#FF8B5E' : '#C2410C' }} maxFontSizeMultiplier={1.3}>{t(name)}</Text>
               </PressableBounce>
             ))}
           </View>
@@ -1257,8 +1257,8 @@ function CompareScreen() {
 }
 
 const makeStyles = (Colors: ThemePalette) => StyleSheet.create({
-  pickBox: { marginTop: 4, marginBottom: 14, padding: 16, borderRadius: 16, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E2E8F0', borderTopWidth: 4, borderTopColor: '#0B7A7A' },
-  pickEyebrow: { fontSize: 11.5, fontWeight: '800', letterSpacing: 0.6, color: '#0B7A7A', marginBottom: 4 },
+  pickBox: { marginTop: 4, marginBottom: 14, padding: 16, borderRadius: 16, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E2E8F0', borderTopWidth: 4, borderTopColor: '#C2410C' },
+  pickEyebrow: { fontSize: 11.5, fontWeight: '800', letterSpacing: 0.6, color: '#C2410C', marginBottom: 4 },
   pickTitle: { fontSize: 18, fontWeight: '900', color: '#0F172A', marginBottom: 8 },
   pickLine: { fontSize: 13.5, lineHeight: 20, color: '#334155', marginBottom: 4 },
   pickConsider: { color: '#64748B' },
@@ -1278,7 +1278,7 @@ const makeStyles = (Colors: ThemePalette) => StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: Colors.accent,
+    backgroundColor: '#E8501A',
     borderWidth: 1,
     borderColor: Colors.accent,
     alignItems: 'center',
@@ -1288,7 +1288,7 @@ const makeStyles = (Colors: ThemePalette) => StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: Colors.accent,
+    backgroundColor: '#E8501A',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1370,7 +1370,7 @@ const makeStyles = (Colors: ThemePalette) => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: Colors.accent,
+    backgroundColor: '#E8501A',
     borderRadius: 14,
     paddingVertical: 13,
     paddingHorizontal: 16,
@@ -1405,7 +1405,7 @@ const makeStyles = (Colors: ThemePalette) => StyleSheet.create({
     gap: 8,
   },
   sidePill: { paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999 },
-  sidePillA: { backgroundColor: Colors.accent },
+  sidePillA: { backgroundColor: '#E8501A' },
   sidePillB: { backgroundColor: Colors.teal },
   sidePillText: { fontSize: 11, fontWeight: '800', color: Colors.accentInk, letterSpacing: 0.5 },
   scopeBadge: { paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999 },
@@ -1512,7 +1512,7 @@ const makeStyles = (Colors: ThemePalette) => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: Colors.accent,
+    backgroundColor: '#E8501A',
     paddingVertical: 11,
     borderRadius: 999,
   },
@@ -1580,7 +1580,7 @@ const makeStyles = (Colors: ThemePalette) => StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.border,
   },
-  scopeChipActive: { backgroundColor: Colors.accent, borderColor: Colors.accent },
+  scopeChipActive: { backgroundColor: '#E8501A', borderColor: Colors.accent },
   scopeChipText: { fontSize: 12, fontWeight: '700', color: Colors.inkSecondary },
   scopeChipTextActive: { color: Colors.accentInk },
   pickerItem: {

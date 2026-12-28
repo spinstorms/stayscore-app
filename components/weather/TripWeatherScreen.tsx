@@ -1,3 +1,4 @@
+import { usePageInsets } from '../../lib/layout';
 import { Ionicons } from '../../lib/SystemIcon';
 import { useReduceMotion } from '../../lib/reduceMotion';
 import { SymbolView } from 'expo-symbols';
@@ -13,17 +14,21 @@ import { t } from '../../lib/i18n';
 import { generate, useOnDeviceAI } from '../../lib/onDeviceAI';
 import { showTemp, todayIso, type DayWx } from '../../lib/packing';
 import { Text } from '../../lib/TText';
+import { HEAVY, STRONG } from '../../lib/theme';
 import { usesFahrenheit, useTempUnit } from '../../lib/temperature';
 import { brandLogoSource } from '../../lib/widgetSync';
 import { BrandPlate } from '../BrandPlate';
 import { useScreenStatusBar } from '../../lib/useScreenStatusBar';
 import { StatusBar } from 'expo-status-bar';
 import { Image } from 'expo-image';
-import { sharpPhotoUri } from '../../lib/collections';
+import { widePhotoUri } from '../../lib/widePhotos';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { TRIP_WEATHER_LAST_KEY } from '../../lib/widgetSync';
 import { resolveHotelPhotoSource } from '../../lib/bundledMedia';
 import { regionalPhotoForHotel } from '../../lib/regionalPhotos';
+import { arrivalPhoto } from '../../lib/arrivalPhotos';
+import { dayShade } from '../../lib/weatherColours';
+import { RibbonScene, sayRibbon } from './WeatherRibbon';
 import {
   clock, compassPoint, localNow, usesMiles, minutesOf, moonPhase, openTripWeather, showDistance, showSnow, showSpeed, stopDetail, tripWeatherArgs,
   type DayDetail, type HourWx, type StopDetail, type WxStopInput,
@@ -289,11 +294,17 @@ export default function TripWeatherScreen() {
   }, [args]);
   const stops = useMemo(() => args?.stops ?? [], [args]);
   const { width } = useWindowDimensions();
-  const insets = useSafeAreaInsets();
+  const insets = usePageInsets();
   useTempUnit();
   const [details, setDetails] = useState<Record<string, StopDetail | null>>({});
   const [active, setActive] = useState(0);
   const listRef = useRef<FlatList<WxStopInput>>(null);
+  const [day, setDay] = useState<string | null>(null);
+  // every stay's days in one line; a date shared by two stays belongs to the one you wake up in
+  const line = useMemo(() => {
+    const seen = new Set<string>();
+    return stops.flatMap((s, i): LineDay[] => (s.flight ? [] : (details[s.key]?.days ?? []).map((d) => ({ stop: i, date: d.date, d })))).filter((x) => !seen.has(x.date) && seen.add(x.date));
+  }, [stops, details]);
   // the sky is dark enough everywhere for white status bar text
   useScreenStatusBar('light');
 
@@ -316,7 +327,15 @@ export default function TripWeatherScreen() {
   };
 
   const wide = width >= 760 && stops.length > 1;
-  const sideW = wide ? Math.min(360, Math.round(width * 0.32)) : 0;
+  const onDay = (stop: number, date: string) => {
+    setDay(date);
+    if (stop === active) return;
+    setActive(stop);
+    if (!wide) listRef.current?.scrollToIndex({ index: stop, animated: true });
+  };
+  // the Android rail lies over the list's left edge, so the list is that much wider
+  const railRoom = Platform.OS === 'android' ? insets.left : 0;
+  const sideW = wide ? Math.min(360, Math.round(width * 0.32)) + railRoom : 0;
   const pageW = width - sideW;
 
   // iPhone Duo: the status bar runs down one side; the X sits in that column under the clock and signal, where
@@ -369,7 +388,7 @@ export default function TripWeatherScreen() {
       {wide ? (
         <View style={{ width: sideW, overflow: 'hidden', borderRightWidth: 1, borderRightColor: 'rgba(255,255,255,0.12)' }}>
           {/* the list sits on the chosen place's own sky, dimmed, as Apple's does (Oliver 14 Dec: plain black was dull) */}
-          <SideSky detail={details[stops[active].key]} />
+          <SideSky />
           <ScrollView contentContainerStyle={{ paddingTop: insets.top + 14, paddingBottom: insets.bottom + 20, paddingLeft: (insets.left || 0) + 14, paddingRight: 14, gap: 12 }}>
             <Text style={{ color: WHITE, fontSize: 26, fontWeight: '800', marginBottom: 4, marginLeft: 4, marginRight: 4 }} numberOfLines={2}>
               {args?.title || t('Weather')}
@@ -382,7 +401,7 @@ export default function TripWeatherScreen() {
       ) : null}
       <View style={{ flex: 1 }}>
         {wide ? (
-          <StopPage key={stops[active].key} stop={stops[active]} detail={details[stops[active].key]} width={pageW} wideLayout title={args?.title} />
+          <StopPage key={stops[active].key} index={active} line={line} date={day} onDay={onDay} stop={stops[active]} detail={details[stops[active].key]} width={pageW} wideLayout title={args?.title} />
         ) : (
           <FlatList
             ref={listRef}
@@ -393,7 +412,7 @@ export default function TripWeatherScreen() {
             keyExtractor={(s) => s.key}
             onMomentumScrollEnd={(e) => setActive(Math.round(e.nativeEvent.contentOffset.x / Math.max(1, pageW)))}
             getItemLayout={(_, i) => ({ length: pageW, offset: pageW * i, index: i })}
-            renderItem={({ item }) => <StopPage stop={item} detail={details[item.key]} width={pageW} title={args?.title} />}
+            renderItem={({ item, index }) => <StopPage index={index} line={line} date={day} onDay={onDay} stop={item} detail={details[item.key]} width={pageW} title={args?.title} />}
           />
         )}
         {!wide && stops.length > 1 ? (
@@ -411,24 +430,22 @@ export default function TripWeatherScreen() {
   );
 }
 
-function SideSky({ detail }: { detail: StopDetail | null | undefined }) {
-  const h = detail ? heroOf(detail) : null;
-  const sky = skyFor(h?.code ?? 1, h?.isDay ?? false);
+function SideSky() {
   return (
     <>
-      <SkyBackdrop sky={sky} />
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: PAGE }]} />
       <View pointerEvents="none" style={[StyleSheet.absoluteFill, grad('linear-gradient(to bottom, rgba(6,10,26,0.42) 0%, rgba(6,10,26,0.30) 50%, rgba(6,10,26,0.48) 100%)')]} />
     </>
   );
 }
 
 /** the hotel's own photo, the best one we have (the big official one first) */
-function stayPhoto(stop: WxStopInput) {
-  if (!stop.hotelId) return undefined;
+function stayPhoto(stop: WxStopInput, thumb?: string | null) {
+  if (!stop.hotelId) return arrivalPhoto(stop.lat, stop.lng)?.photo.source as { uri: string } | number | undefined;
   try {
-    const sharp = sharpPhotoUri(stop.hotelId);
+    const sharp = widePhotoUri(stop.hotelId.split('#')[0]);
     if (sharp) return { uri: sharp };
-    const own = resolveHotelPhotoSource(stop.hotelId, null);
+    const own = resolveHotelPhotoSource(stop.hotelId.split('#')[0], thumb);
     // the country's stock photo is not this hotel: then the sky alone is better than someone else's boats
     // no photo of the hotel itself: a real photo of the place (Oliver 14 Dec, Duo: "no updated weather design with the
     // image of the hotel, just the old plain design" for stays without one)
@@ -438,25 +455,59 @@ function stayPhoto(stop: WxStopInput) {
   }
 }
 
-/** the top of each page: the hotel you stay at, fading down into that day's sky (Oliver 14 Dec: a design of our own,
- *  with real photos; no other weather app has the hotel) */
-function mixHex(a: string, b: string, f: number): string {
-  const n = (h: string, i: number) => parseInt(h.slice(1 + i * 2, 3 + i * 2), 16);
-  return `#${[0, 1, 2].map((i) => Math.round(n(a, i) + (n(b, i) - n(a, i)) * Math.max(0, Math.min(1, f))).toString(16).padStart(2, '0')).join('')}`;
+/** the page behind the photo and the blocks: one calm dark colour, so the weather colours are the only ones talking */
+const PAGE = '#13252C';
+
+/** with the hotel's own card photo when that is all we have, before any photo of the area */
+function useStayPhoto(stop: WxStopInput) {
+  const { hotels } = useStayOdds();
+  return useMemo(() => stayPhoto(stop, hotels.find((h) => h.id === stop.hotelId?.split('#')[0])?.thumbnail), [stop, hotels]);
 }
 
-function HotelSky({ stop, sky, height, scrollY, pageH }: { stop: WxStopInput; sky: Sky; height: number; scrollY?: Animated.Value; pageH?: number }) {
-  const src = stayPhoto(stop);
-  // the sky behind runs from top to bottom colour, so the photo fades into the colour the sky has where it ends
-  const edge = pageH ? mixHex(sky.top, sky.bottom, height / pageH) : sky.top;
-  if (!src) return null;
-  // the photo stays put and the cards scroll over it: moved, its faded edge would no longer meet the sky's colour
-  const lift = scrollY ? scrollY.interpolate({ inputRange: [-200, 0], outputRange: [40, 0], extrapolate: 'clamp' }) : 0;
+/** a day somewhere on the trip's line */
+type LineDay = { stop: number; date: string; d: StopDetail['days'][number] };
+const shortDay = (iso: string, long?: boolean) => {
+  const d = new Date(`${iso}T12:00:00Z`);
+  return `${d.toLocaleDateString(undefined, { weekday: long ? 'long' : 'short', timeZone: 'UTC' }).replace('.', '')} ${d.getUTCDate()}`;
+};
+
+/** the top of each page: the place's own photo with one big day on it, and the whole trip as a line to slide along; another stop's
+ *  day takes you to that stop (Oliver, 28 Dec 2026) */
+function StopScene({ stop, index, detail, line, date, onDay, photoH, pad }: { stop: WxStopInput; index: number; detail: StopDetail | null | undefined; line: LineDay[]; date: string | null; onDay: (stop: number, date: string) => void; photoH: number; pad: { left: number; right: number; top: number } }) {
+  const [w, setW] = useState(0);
+  const src = useStayPhoto(stop);
+  // a landing has its own day, outside the line of stays
+  const own: LineDay[] = (detail?.days ?? []).slice(0, 14).map((d) => ({ stop: index, date: d.date, d }));
+  const days = !stop.flight && line.some((x) => x.stop === index) ? line : own;
+  const at = Math.max(0, days.findIndex((x) => x.stop === index && x.date === date) >= 0 ? days.findIndex((x) => x.stop === index && x.date === date) : days.findIndex((x) => x.stop === index));
+  const d = days[at]?.d;
+  const now = detail?.underway ? detail.now : undefined;
+  const shade = d ? dayShade(d.max, d.rain) : null;
+  const seg = days.length ? (w - pad.left - pad.right) / days.length : 0;
+  const from = detail ? (detail.wx.typical ? t('What these dates are usually like') : detail.wx.mixed ? t('Forecast, then what is usual') : t('Forecast for these days')) : detail === null ? t('This stay is over or the weather is not available right now.') : t('Loading the weather…');
   return (
-    <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height, transform: [{ translateY: lift as never }] }}>
-      <Image source={src as never} style={StyleSheet.absoluteFill} contentFit="cover" transition={250} />
-      <View style={[StyleSheet.absoluteFill, grad(`linear-gradient(to bottom, rgba(10,12,24,0.45) 0%, rgba(10,12,24,0.10) 22%, rgba(10,12,24,0.18) 52%, ${edge}D9 80%, ${edge} 100%)`)]} />
-    </Animated.View>
+    <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ marginBottom: 14 }}>
+      <RibbonScene
+        photo={src ? { source: src } : null}
+        height={photoH}
+        small={!(stop.hotelId && widePhotoUri(stop.hotelId.split('#')[0]))}
+        radius={0}
+        pad={pad}
+        badge={stop.hotel && hasLogo(stop) ? <BrandPlate brand={stop.brand} hotelId={stop.hotelId} height={26} maxWidth={140} /> : null}
+        kicker={stop.flight ? t('Landing in') : stop.hotel}
+        title={d ? `${stop.name}, ${shortDay(d.date)}` : stop.name}
+        big={d ? showTemp(d.max, false) : ''}
+        word={shade ? t(shade.word) : undefined}
+        facts={d ? [{ v: showTemp(d.min, false), l: t('at night') }, { v: `${Math.round(d.rain)}%`, l: t('rain') }, ...(detail?.sea ? [{ v: showTemp(detail.sea.temp, false), l: t('sea') }] : [])] : []}
+        note={now && detail ? `${t('Now')} ${showTemp(now.temp, false)}, ${t(words(now.code, now.isDay))} · ${clock(localNow(detail.offsetSec))} ${t('local time')}` : from}
+        items={days.map((x) => {
+          const sh = dayShade(x.d.max, x.d.rain);
+          return { key: `${x.stop}-${x.date}`, label: seg >= 58 ? shortDay(x.date) : String(Number(x.date.slice(8))), shade: sh, dim: x.stop !== index, say: sayRibbon(shortDay(x.date, true), [t(sh.word), showTemp(x.d.max), t('{0} at night', { 0: showTemp(x.d.min) }), `${Math.round(x.d.rain)}% ${t('chance of rain')}`]) };
+        })}
+        at={at}
+        onAt={(i) => onDay(days[i].stop, days[i].date)}
+      />
+    </View>
   );
 }
 
@@ -487,6 +538,7 @@ function StayingAt({ stop, size = 14, center, lines = 2 }: { stop: WxStopInput; 
 function StopCard({ stop, detail, selected, onPress }: { stop: WxStopInput; detail: StopDetail | null | undefined; selected: boolean; onPress: () => void }) {
   const h = detail ? heroOf(detail) : null;
   const sky = skyFor(h?.code ?? 1, h?.isDay ?? true);
+  const pic = useStayPhoto(stop);
   return (
     <PressableBounce scaleTo={0.97}
       onPress={onPress}
@@ -495,10 +547,10 @@ function StopCard({ stop, detail, selected, onPress }: { stop: WxStopInput; deta
       style={({ pressed }) => ({ borderRadius: 22, overflow: 'hidden', borderWidth: selected ? 2 : 1, borderColor: selected ? 'rgba(255,255,255,0.75)' : 'rgba(255,255,255,0.08)', opacity: pressed ? 0.8 : 1 })}
     >
       <SkyBackdrop sky={sky} />
-      {stayPhoto(stop) ? (
+      {pic ? (
         <>
-          <Image source={stayPhoto(stop) as never} style={StyleSheet.absoluteFill} contentFit="cover" />
-          <View pointerEvents="none" style={[StyleSheet.absoluteFill, grad(`linear-gradient(100deg, ${sky.top}F2 0%, ${sky.top}B3 45%, rgba(0,0,0,0.25) 100%)`)]} />
+          <Image source={pic as never} style={StyleSheet.absoluteFill} contentFit="cover" />
+          <View pointerEvents="none" style={[StyleSheet.absoluteFill, grad('linear-gradient(100deg, rgba(8,34,48,0.66) 0%, rgba(8,34,48,0.34) 50%, rgba(8,34,48,0.12) 100%)')]} />
         </>
       ) : null}
       <View style={{ padding: 16, minHeight: 118, justifyContent: 'space-between' }}>
@@ -519,7 +571,7 @@ function StopCard({ stop, detail, selected, onPress }: { stop: WxStopInput; deta
   );
 }
 
-function StopPage({ stop, detail, width, wideLayout, title }: { stop: WxStopInput; detail: StopDetail | null | undefined; width: number; wideLayout?: boolean; title?: string }) {
+function StopPage({ stop, index, line, date, onDay, detail, width, wideLayout, title }: { index: number; line: LineDay[]; date: string | null; onDay: (stop: number, date: string) => void; stop: WxStopInput; detail: StopDetail | null | undefined; width: number; wideLayout?: boolean; title?: string }) {
   const insets = useSafeAreaInsets();
   const { height: pageH } = useWindowDimensions();
   const scrollY = useRef(new Animated.Value(0)).current;
@@ -527,77 +579,42 @@ function StopPage({ stop, detail, width, wideLayout, title }: { stop: WxStopInpu
   // a fact about this place, or its country (never about somewhere else: this page is about where you are going)
   const about = useMemo(() => ({ location: stop.name, country: hotels.find((h) => h.id === stop.hotelId?.split('#')[0])?.country }), [hotels, stop]);
   const hero = detail ? heroOf(detail) : null;
-  const sky = skyFor(hero?.code ?? 1, hero?.isDay ?? false);
   // keep the words clear of the Duo's status column on the right; the sky still runs under it
   // (Android on its side has the camera or the navigation buttons on one edge, so each side is its own; with the list of
   // places on the left, that column already keeps clear of the left edge)
   const railR = insets.right;
   const railL = wideLayout ? 0 : insets.left;
   const contentW = Math.min(width - 32 - railL - railR, 760);
-  const heroFade = scrollY.interpolate({ inputRange: [0, 140], outputRange: [1, 0], extrapolate: 'clamp' });
-  const heroLift = scrollY.interpolate({ inputRange: [0, 140], outputRange: [0, -30], extrapolate: 'clamp' });
-  const compactIn = scrollY.interpolate({ inputRange: [110, 170], outputRange: [0, 1], extrapolate: 'clamp' });
-  const topPad = insets.top + (wideLayout ? 30 : 56);
+  const photoH = Math.round(Math.max(430, Math.min(860, pageH * (wideLayout || width >= 640 ? 0.84 : 0.7))));
+  const compactIn = scrollY.interpolate({ inputRange: [photoH - 150, photoH - 80], outputRange: [0, 1], extrapolate: 'clamp' });
   // one place on the open screen: two columns, so nothing is stretched across the whole width (Oliver 14 Dec)
   const twoCol = !wideLayout && width - railL - railR >= 640;
   const colGap = 18;
   const leftW = twoCol ? Math.round((width - railL - railR - 48 - colGap) * 0.44) : 0;
   const rightW = twoCol ? width - railL - railR - 48 - colGap - leftW : 0;
 
-  const heroBits = (
-    <>
-          {!wideLayout && title ? <Text style={{ color: FAINT, fontSize: 13, fontWeight: '800', letterSpacing: 1.2 }} numberOfLines={1}>{title.toUpperCase()}</Text> : null}
-          <Text style={{ color: WHITE, fontSize: 36, fontWeight: '500', marginTop: 2 }} numberOfLines={1}>{stop.name}</Text>
-          {stop.hotel ? (
-            // the hotel, on brand: its logo on a white plate and its whole name (Oliver 14 Dec: the name didn't fit)
-            <View style={{ alignItems: 'center', gap: 7, marginTop: 8, marginBottom: 4, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.14)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)', maxWidth: '100%' }}>
-              {hasLogo(stop) ? <BrandPlate brand={stop.brand} hotelId={stop.hotelId} height={22} maxWidth={150} style={{ alignSelf: 'center' }} /> : null}
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, maxWidth: '100%' }}>
-                {hasLogo(stop) ? null : <Glyph sf="bed.double.fill" ion="bed" size={14} color={WHITE} />}
-                <Text style={{ color: WHITE, fontSize: 16, fontWeight: '700', textAlign: 'center', flexShrink: 1 }} numberOfLines={2}>{stop.hotel}</Text>
-              </View>
-            </View>
-          ) : null}
-          <Text style={{ color: SOFT, fontSize: 16, fontWeight: '600', marginTop: 2 }}>{stayLabel(stop)}</Text>
-          {hero ? (
-            <>
-              <Text style={{ color: WHITE, fontSize: 104, fontWeight: '200', lineHeight: 118, marginLeft: 22 }}>{showTemp(hero.temp, false)}</Text>
-              <Text style={{ color: WHITE, fontSize: 22, fontWeight: '600' }}>{t(words(hero.code, hero.isDay))}</Text>
-              <Text style={{ color: WHITE, fontSize: 20, fontWeight: '600', marginTop: 2 }}>{`H:${showTemp(hero.hi, false)}  L:${showTemp(hero.lo, false)}`}</Text>
-              <Text style={{ color: FAINT, fontSize: 13.5, fontWeight: '700', marginTop: 6 }}>{hero.line}</Text>
-            </>
-          ) : detail === null ? (
-            <Text style={{ color: SOFT, fontSize: 17, fontWeight: '600', marginTop: 30, textAlign: 'center' }}>{t('This stay is over or the weather is not available right now.')}</Text>
-          ) : (
-            <ActivityIndicator color={WHITE} style={{ marginTop: 50 }} />
-          )}
-    </>
-  );
 
   return (
     <View style={{ width, flex: 1, overflow: 'hidden' }}>
-      <SkyBackdrop sky={sky} under={twoCol ? null : <HotelSky stop={stop} sky={sky} height={Math.round(Math.min(640, Math.max(460, width * 1.05)))} scrollY={scrollY} pageH={pageH} />} />
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: PAGE }]} />
       {/* the short line that takes the hero's place as you scroll, as Apple's does, over a band of sky so the cards
           slide under it */}
-      <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top + 84, zIndex: 4, opacity: twoCol ? 0 : compactIn }, grad(`linear-gradient(to bottom, ${sky.top} 0%, ${sky.top} 70%, rgba(0,0,0,0) 100%)`)]} />
-      <Animated.View pointerEvents="none" style={{ position: 'absolute', top: insets.top + 8, left: 70 + railL, right: 70 + railR, zIndex: 5, alignItems: 'center', opacity: twoCol ? 0 : compactIn }}>
+      <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top + 84, zIndex: 4, opacity: compactIn }, grad(`linear-gradient(to bottom, ${PAGE} 0%, ${PAGE} 70%, ${PAGE}00 100%)`)]} />
+      <Animated.View pointerEvents="none" style={{ position: 'absolute', top: insets.top + 8, left: 70 + railL, right: 70 + railR, zIndex: 5, alignItems: 'center', opacity: compactIn }}>
         <Text style={{ color: WHITE, fontSize: 26, fontWeight: '600' }} numberOfLines={1}>{stop.name}</Text>
         {hero ? <Text style={{ color: SOFT, fontSize: 16, fontWeight: '600' }} numberOfLines={1}>{`${showTemp(hero.temp, false)}  |  ${t(words(hero.code, hero.isDay))}`}</Text> : null}
       </Animated.View>
       <Animated.ScrollView
         scrollEventThrottle={16}
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true })}
-        contentContainerStyle={twoCol ? { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 50, paddingLeft: railL + 24, paddingRight: railR + 24, flexDirection: 'row', alignItems: 'flex-start', gap: colGap } : { paddingTop: topPad, paddingBottom: insets.bottom + 70, paddingLeft: railL, paddingRight: railR, alignItems: 'center' }}
+        contentContainerStyle={{ paddingBottom: insets.bottom + 70 }}
         showsVerticalScrollIndicator={false}
       >
+        <StopScene stop={stop} index={index} line={line} date={date} onDay={onDay} detail={detail} photoH={photoH} pad={{ left: railL + 20, right: railR + 20, top: insets.top + (wideLayout || twoCol ? 22 : 60) }} />
+        <View style={twoCol ? { paddingLeft: railL + 24, paddingRight: railR + 24, flexDirection: 'row', alignItems: 'flex-start', gap: colGap } : { paddingLeft: railL, paddingRight: railR, alignItems: 'center' }}>
         {twoCol ? (
           <>
             <View style={{ width: leftW, gap: 14 }}>
-              <View style={{ alignItems: 'center', paddingVertical: 10, borderRadius: 26, overflow: 'hidden' }}>
-                <HotelSky stop={stop} sky={sky} height={620} pageH={pageH} />
-                <FloatIn style={{ alignItems: 'center', alignSelf: 'stretch' }}>{heroBits}</FloatIn>
-              </View>
-              {detail ? <StayChart detail={detail} /> : null}
               {detail ? <SummaryCard detail={detail} /> : null}
               {detail ? <HighlightsCard detail={detail} /> : null}
               {detail ? <DaysCard detail={detail} /> : null}
@@ -613,13 +630,8 @@ function StopPage({ stop, detail, width, wideLayout, title }: { stop: WxStopInpu
           </>
         ) : (
         <>
-        <Animated.View style={{ alignItems: 'center', paddingHorizontal: 24, marginBottom: 26, opacity: heroFade, transform: [{ translateY: heroLift }] }}>
-          <FloatIn style={{ alignItems: 'center', alignSelf: 'stretch' }}>{heroBits}</FloatIn>
-        </Animated.View>
         {detail ? (
           <View style={{ width: contentW, gap: 14 }}>
-            {/* your stay at a glance first (Oliver 14 Dec) */}
-            <StayChart detail={detail} />
             <SummaryCard detail={detail} />
             <HighlightsCard detail={detail} />
             <HourlyCard detail={detail} />
@@ -631,6 +643,7 @@ function StopPage({ stop, detail, width, wideLayout, title }: { stop: WxStopInpu
         ) : null}
         </>
         )}
+        </View>
       </Animated.ScrollView>
     </View>
   );
@@ -926,79 +939,6 @@ function HighlightsCard({ detail }: { detail: StopDetail }) {
           <Text style={{ flex: 1, color: WHITE, fontSize: 16, fontWeight: '600', lineHeight: 21 }}>{l.text}</Text>
         </View>
       ))}
-    </Card>
-  );
-}
-
-/** the whole stay in one picture: the daytime high as a line, the night low under it, rain as bars and the
- *  hours of sunshine as a band along the bottom (Oliver 14 Dec: a design of our own) */
-function StayChart({ detail }: { detail: StopDetail }) {
-  const unit = useTempUnit(); // eslint-disable-line @typescript-eslint/no-unused-vars
-  const [w, setW] = useState(0);
-  const days = detail.days.slice(0, 14);
-  if (days.length < 2) return null;
-  const H = 120;
-  const lo = Math.min(...days.map((d) => d.min));
-  const hi = Math.max(...days.map((d) => d.max));
-  const span = Math.max(1, hi - lo);
-  const colW = w / days.length;
-  // temperatures in the top lane, rain in its own lane under them, so nothing sits on anything else
-  const y = (c: number) => 24 + (1 - (c - lo) / span) * 46;
-  const pts = (key: 'max' | 'min') => days.map((d, i) => ({ x: colW * i + colW / 2, y: y(d[key]) }));
-  const seg = (a: { x: number; y: number }, b: { x: number; y: number }, color: string, thick: number, k: string) => {
-    const dx = b.x - a.x;
-    const dy = b.y - a.y;
-    const len = Math.sqrt(dx * dx + dy * dy);
-    const ang = (Math.atan2(dy, dx) * 180) / Math.PI;
-    return <View key={k} style={{ position: 'absolute', left: (a.x + b.x) / 2 - len / 2, top: (a.y + b.y) / 2 - thick / 2, width: len, height: thick, borderRadius: thick, backgroundColor: color, transform: [{ rotate: `${ang}deg` }] }} />;
-  };
-  const his = pts('max');
-  const los = pts('min');
-  return (
-    <Card title={t('Your stay at a glance')} sf="chart.xyaxis.line" ion="analytics-outline">
-      <View style={{ height: H + 44 }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
-        {w > 0 ? (
-          <>
-            {/* rain, from the bottom */}
-            {days.map((d, i) => (
-              <View key={`r${d.date}`} style={{ position: 'absolute', left: colW * i + colW * 0.25, width: colW * 0.5, bottom: 48, height: Math.max(2, (d.rain / 100) * 26), borderTopLeftRadius: 5, borderTopRightRadius: 5, backgroundColor: d.rain >= 50 ? 'rgba(125,211,252,0.55)' : 'rgba(125,211,252,0.25)' }} />
-            ))}
-            {los.slice(1).map((p, i) => seg(los[i], p, 'rgba(147,197,253,0.85)', 2.5, `l${i}`))}
-            {his.slice(1).map((p, i) => seg(his[i], p, '#FF9F5A', 3.5, `h${i}`))}
-            {days.map((d, i) => (
-              <React.Fragment key={`p${d.date}`}>
-                <View style={{ position: 'absolute', left: his[i].x - 5, top: his[i].y - 5, width: 10, height: 10, borderRadius: 5, backgroundColor: '#FFFFFF', borderWidth: 2.5, borderColor: '#FF9F5A' }} />
-                <Text style={{ position: 'absolute', left: his[i].x - 22, width: 44, top: his[i].y - 24, textAlign: 'center', color: WHITE, fontSize: 13, fontWeight: '800' }}>{showTemp(d.max, false)}</Text>
-                <Text style={{ position: 'absolute', left: los[i].x - 22, width: 44, top: los[i].y + 6, textAlign: 'center', color: SOFT, fontSize: 11.5, fontWeight: '700' }}>{showTemp(d.min, false)}</Text>
-              </React.Fragment>
-            ))}
-            {/* sunshine band and the day names */}
-            {days.map((d, i) => {
-              const sunFrac = d.polar === 'night' ? 0 : d.sunshine && d.daylight ? Math.min(1, d.sunshine / d.daylight) : d.rain >= 60 ? 0.25 : d.rain >= 30 ? 0.55 : 0.85;
-              return (
-                <View key={`d${d.date}`} style={{ position: 'absolute', left: colW * i, width: colW, bottom: 0, alignItems: 'center', gap: 4 }}>
-                  <View style={{ width: colW - 4, height: 5, borderRadius: 3, backgroundColor: `rgba(253,224,71,${(0.15 + sunFrac * 0.75).toFixed(2)})` }} />
-                  <WxIcon code={codeOf(d)} size={16} />
-                  <Text style={{ color: FAINT, fontSize: 11, fontWeight: '800' }} numberOfLines={1}>{new Date(`${d.date}T12:00:00Z`).toLocaleDateString(undefined, { weekday: colW < 40 ? 'narrow' : 'short', timeZone: 'UTC' })}</Text>
-                </View>
-              );
-            })}
-          </>
-        ) : null}
-      </View>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginTop: 10 }}>
-        {[
-          { c: '#FF9F5A', l: t('Daytime high') },
-          { c: 'rgba(147,197,253,0.9)', l: t('Night low') },
-          { c: 'rgba(125,211,252,0.55)', l: t('Chance of rain') },
-          { c: 'rgba(253,224,71,0.85)', l: t('Sunshine') },
-        ].map((k) => (
-          <View key={k.l} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <View style={{ width: 12, height: 6, borderRadius: 3, backgroundColor: k.c }} />
-            <Text style={{ color: SOFT, fontSize: 12, fontWeight: '700' }}>{k.l}</Text>
-          </View>
-        ))}
-      </View>
     </Card>
   );
 }
@@ -1464,6 +1404,19 @@ function Footer({ detail }: { detail: StopDetail }) {
   );
 }
 
+const ON_PHOTO = { color: WHITE, textShadowColor: 'rgba(0,0,0,0.5)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 6 } as const;
+/** the same scene, small: the place's photo with the colour of that day's heat along the bottom */
+function PhotoAndHeat({ stop, detail }: { stop: WxStopInput; detail: StopDetail | null | undefined }) {
+  const src = useStayPhoto(stop);
+  return (
+    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: '#1F3A43' }]}>
+      {src ? <Image source={src as never} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} /> : null}
+      <View style={[StyleSheet.absoluteFill, grad('linear-gradient(to bottom, rgba(12,14,20,0.55) 0%, rgba(12,14,20,0.05) 60%)')]} />
+      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 62, backgroundColor: dayShade(detail ? heroOf(detail).temp : 26, detail?.days[0]?.rain ?? 30).bg }} />
+    </View>
+  );
+}
+
 /** the trip's weather in the planner: a small sky with each stop, which opens the full page (Oliver 14 Dec) */
 export function TripWeatherTeaser({ title, stops, heading, marginTop = 14, card }: { /** a square-ish card for one stop, beside another (the flight card) */ card?: boolean; title: string; stops: WxStopInput[]; /** the small caps line at the top (Flights: WEATHER WHEN YOU LAND) */ heading?: string; marginTop?: number }) {
   const [details, setDetails] = useState<Record<string, StopDetail | null>>({});
@@ -1480,6 +1433,7 @@ export function TripWeatherTeaser({ title, stops, heading, marginTop = 14, card 
   const shown = stops.filter((s) => details[s.key]);
   if (!shown.length) return null;
   const firstHero = heroOf(details[shown[0].key] as StopDetail);
+  const firstShade = dayShade(firstHero.temp, details[shown[0].key]?.days[0]?.rain ?? 30);
   if (card) {
     return (
       <PressableBounce
@@ -1488,18 +1442,17 @@ export function TripWeatherTeaser({ title, stops, heading, marginTop = 14, card 
         accessibilityRole="button" accessibilityLabel={`${shown[0].name}: ${t('When you land')}, ${t(words(firstHero.code, firstHero.isDay))}, ${showTemp(firstHero.temp, false)}`} accessibilityHint={t('Opens the full forecast')}
         style={({ pressed }) => ({ flexGrow: 1, minHeight: 164, borderRadius: 22, overflow: 'hidden', opacity: pressed ? 0.85 : 1 })}
       >
-        <SkyBackdrop sky={skyFor(firstHero.code, firstHero.isDay)} />
+        <PhotoAndHeat stop={shown[0]} detail={details[shown[0].key]} />
         <View style={{ flex: 1, padding: 14 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-            <Text style={{ flex: 1, color: WHITE, fontSize: 19, fontWeight: '900' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{shown[0].name}</Text>
+            <Text style={[ON_PHOTO, { flex: 1, fontSize: 21, fontWeight: STRONG }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{shown[0].name}</Text>
             <Ionicons name="chevron-forward" size={17} color={WHITE} />
           </View>
-          <Text style={{ color: WHITE, fontSize: 14.5, fontWeight: '600', marginTop: 2 }}>{t('When you land')}</Text>
-          <Text style={{ color: WHITE, fontSize: 14.5, fontWeight: '600' }} numberOfLines={2}>{t(words(firstHero.code, firstHero.isDay))}</Text>
-          <View style={{ flex: 1, minHeight: 8 }} />
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Text style={{ color: WHITE, fontSize: 42, lineHeight: 48, fontWeight: '300' }} maxFontSizeMultiplier={1.2}>{showTemp(firstHero.temp, false)}</Text>
-            <WxIcon code={firstHero.code} isDay={firstHero.isDay} size={32} />
+          <Text style={[ON_PHOTO, { fontSize: 14.5, fontWeight: '600' }]}>{t('When you land')}</Text>
+          <View style={{ flex: 1, minHeight: 34 }} />
+          <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
+            <Text style={{ color: firstShade.ink, fontSize: 40, lineHeight: 44, fontWeight: HEAVY, letterSpacing: -1.4 }} maxFontSizeMultiplier={1.15}>{showTemp(firstHero.temp, false)}</Text>
+            <Text style={{ flex: 1, color: firstShade.ink, fontSize: 14.5, lineHeight: 18, fontWeight: '600', paddingBottom: 5 }} numberOfLines={2}>{t(words(firstHero.code, firstHero.isDay))}</Text>
           </View>
         </View>
       </PressableBounce>

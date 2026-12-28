@@ -49,7 +49,7 @@ export function PerksYearCard({ hotelId, c, onPickDates }: { hotelId: string; c:
                   accessibilityRole="button"
                   accessibilityLabel={`${monthLong(mon(r.date))}, ${t('VIP perks rate')}: ${amount}`}
                   accessibilityHint={t('See live prices for these dates')}
-                  style={({ pressed }) => [st.cell, { width: cell, backgroundColor: on ? '#0B7A7A' : c.isDark ? '#352E28' : '#F7F1E7' }, pressed && { opacity: 0.7 }]}
+                  style={({ pressed }) => [st.cell, { width: cell, backgroundColor: on ? '#E8501A' : c.isDark ? '#352E28' : '#F7F1E7' }, pressed && { opacity: 0.7 }]}
                 >
                   <Text style={{ fontSize: 15, fontWeight: '700', color: on ? '#FFFFFF' : c.ink }}>{monthShort(mon(r.date))}</Text>
                   <Text style={{ fontSize: 14, lineHeight: 18, fontWeight: on ? '700' : '500', color: on ? '#FFFFFF' : c.sub }} numberOfLines={2}>{amount}</Text>

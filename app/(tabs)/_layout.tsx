@@ -3,6 +3,7 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { Ionicons } from '../../lib/SystemIcon';
 import { Tabs } from 'expo-router';
 import { FloatingTabBar } from '../../components/FloatingTabBar';
+import { TABS } from '../../components/tabList';
 import { NativeTabs } from 'expo-router/native-tabs';
 import React, { startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { requireOptionalNativeModule } from 'expo-modules-core';
@@ -16,24 +17,6 @@ import { t as tr } from '../../lib/i18n';
 
 const IOS = process.env.EXPO_OS === 'ios';
 
-type IonName = keyof typeof Ionicons.glyphMap;
-type MdName = keyof typeof MaterialIcons.glyphMap;
-// Standardize folded phones & iPhone Duo primary rail to the exact same 5 core tabs:
-// Home, Trips, Explore, Map, Compare.
-// Insights, Watch, Deals, and Holidays sit in the secondary shortcut rail (wideOnly on Android, RailShortcuts on iOS).
-// md: Google's own Material icon for the tab, drawn on Android so its bar matches the Pixel's system apps (Oliver 22 Dec:
-// "use the exact same icons that they actually use"); the iPhone uses Apple's SF Symbols in the NativeTabs below
-const TABS: { name: string; label: string; ion: IonName; ionOn: IonName; md: MdName; wideOnly?: boolean }[] = [
-  { name: '(trip)', label: 'Home', ion: 'home-outline', ionOn: 'home', md: 'home' },
-  { name: '(trips)', label: 'Trips', ion: 'briefcase-outline', ionOn: 'briefcase', md: 'work' },
-  { name: '(explore)', label: 'Explore', ion: 'search-outline', ionOn: 'search', md: 'search' },
-  { name: '(map)', label: 'Map', ion: 'map-outline', ionOn: 'map', md: 'map' },
-  { name: '(compare)', label: 'Compare', ion: 'git-compare-outline', ionOn: 'git-compare', md: 'compare-arrows' },
-  { name: '(insights)', label: 'Insights', ion: 'stats-chart-outline', ionOn: 'stats-chart', md: 'insights', wideOnly: true },
-  { name: '(watch)', label: 'Watch', ion: 'play-circle-outline', ionOn: 'play-circle', md: 'play-circle', wideOnly: true },
-  { name: '(deals)', label: 'Deals', ion: 'pricetag-outline', ionOn: 'pricetag', md: 'sell', wideOnly: true },
-  { name: '(holidays)', label: 'Holidays', ion: 'gift-outline', ionOn: 'gift', md: 'redeem', wideOnly: true },
-];
 
 // Android makes a tab only when it is first tapped, so all of Explore was built while the person waited (Oliver's Pixel,
 // 27 Dec 2026: "when I move between different tabs, like to explore, it takes a few seconds"). Now each tab is made
@@ -72,7 +55,7 @@ const TAB_TRANSITION_SPEC = {
 export default function TabsLayout() {
   useDuoRailAtLaunch();
   const { isSplitScreen } = useAdaptiveLayout();
-  const { colors } = useThemeColors();
+  const { colors, isDark } = useThemeColors();
 
   const [warm, setWarm] = useState(0);
   useEffect(() => {
@@ -140,7 +123,7 @@ export default function TabsLayout() {
     return (
       // the standard system tab bar everywhere (top bar on iPad, rail on the Duo); the iPad sidebar was tried and dropped
       <NativeTabs
-        tintColor={colors.accent}
+        tintColor={isDark ? '#FF8B5E' : '#E8501A'}
         minimizeBehavior="onScrollDown"
       >
         <NativeTabs.Trigger name="(trip)">
@@ -170,7 +153,6 @@ export default function TabsLayout() {
   // Android: a white clock from the map, a flight page or a photo viewer could stay on Compare, Insights and Hub,
   // invisible on the cream page. Every plain page tab puts the dark clock back when it opens (the Map and Trips tabs
   // keep setting their own over their maps).
-  const { isDark } = useThemeColors();
   const tabListeners = useCallback(
     ({ route }: { route: { name: string } }) => ({
       focus: () => {
