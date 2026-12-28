@@ -1,3 +1,9 @@
+**28 Dec 2026 06:20 (Mac Claude): LIGHTER BIG PHOTOS (OTA)**
+98 of the full-size hotel photos were 1.2 to 5 MB straight from hotels' own sites. They now have 2,000 px webp copies on the website
+(assets/hotel-wide/<hotel>.webp) and the address in hero-photos / gallery-sharp / wide-photos.json ends in ?url=<original>, which
+photoKey() reads, so the same photo is still recognised and never shown twice. Six dead links and two wrong photos removed. When adding
+a new full-size photo, check its size first. Website app, guide and press pictures: promo-artwork/make_site_next.py.
+
 **28 Dec 2026 04:25 (Mac Claude): GOLD, RECOMMENDED, TOP 10 AND TRIPS FROM A FLIGHT (OTA)**
 - One award rule (lib/scoreLogo.ts, DESIGN.md): StayOdds Gold = expert award + 1,000 reviews on 3 sites (100 each) + 97%; Top 10 = ten best of Gold; StayOdds Recommended (orange) = we stayed there and 90%+; both = gold with an orange ring. A closed hotel gets none.
 - A trip made from a flight: photo of where it lands (lib/tripPlace.ts), hotels to add (components/trips/WhereToStay.tsx), Back button, Trips tapped again = all trips. Add a flight never opens Google Flights. Day photos for Singapore, Hong Kong and Austria.
