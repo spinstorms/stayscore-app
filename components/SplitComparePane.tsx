@@ -29,7 +29,7 @@ interface SplitComparePaneProps {
 
 /**
  * 1-Tap Split Compare pane styled in StayOdds' signature ShareCardV2 design:
- * warm apricot card (#FFEFE4), oversized orange winner score (#E8501A) vs quiet taupe (#B4A596),
+ * warm apricot card (#FFEFE4), oversized orange scores (#E8501A),
  * pure-white fact pills, and uncluttered rounded photography.
  */
 export function SplitComparePane({

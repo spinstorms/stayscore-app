@@ -1,14 +1,12 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import React from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Text } from '../../lib/TText';
 import { HotelDetailContent } from '../../components/HotelDetailContent';
 import { planeHeader, watchHeader } from '../../components/WatchHeader';
 import { getHotelVideoUrl, openExternalUrl } from '../../lib/api';
 import { BRAND } from '../../lib/brand';
-import { useIsFoldable } from '../../lib/tips';
 import { useFoldablePosture } from '../../lib/layout';
-import { useSafeAreaInsets } from '../../lib/safeArea';
 import { useStayOdds } from '../../lib/store';
 import { Colors, useThemeColors } from '../../lib/theme';
 import { lightImpact } from '../../lib/haptics';

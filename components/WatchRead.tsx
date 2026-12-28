@@ -181,7 +181,7 @@ function ScoreFace({ s, wide, open, c }: { s: WallScore; wide: boolean; open: bo
 
 export interface WallSite { name: string; rating: number; url?: string }
 
-export function WatchRead({ score, ownFilmAbove, films, pages, awards, oursSub, sites, guest100, guestCount, guests, c }: { /** only where the page has no score of its own above */ score?: WallScore; /** our film already plays further up the page: not a second time here */ ownFilmAbove?: boolean; films: Film[]; pages: Page[]; awards: OfficialAward[]; /** "Rooms 5/5 \u00b7 Food 5/5" under our own score */ oursSub?: string; sites: WallSite[]; guest100?: number | null; guestCount?: string; /** the guest scores in full, folded away under the wall */ guests?: React.ReactNode; c: SectionColors }) {
+export function WatchRead({ score, films, pages, awards, oursSub, sites, guest100, guestCount, guests, c }: { /** only where the page has no score of its own above */ score?: WallScore; films: Film[]; pages: Page[]; awards: OfficialAward[]; /** "Rooms 5/5 \u00b7 Food 5/5" under our own score */ oursSub?: string; sites: WallSite[]; guest100?: number | null; guestCount?: string; /** the guest scores in full, folded away under the wall */ guests?: React.ReactNode; c: SectionColors }) {
   const [w, setW] = useState(0);
   const [open, setOpen] = useState(false);
   const [whyOpen, setWhyOpen] = useState(false);
@@ -263,8 +263,7 @@ export function WatchRead({ score, ownFilmAbove, films, pages, awards, oursSub, 
     ) })),
   ];
   // our film first and widest, the others after it
-  const shown = ownFilmAbove ? films.filter((f) => !f.ours) : films;
-  const reel = pack([...shown].sort((a, b) => Number(b.ours ?? false) - Number(a.ours ?? false)).map((f): Tile => ({ key: f.id, span: f.ours ? 2 : 1, bg: '', say: '', body: null })), cols);
+  const reel = pack([...films].sort((a, b) => Number(b.ours ?? false) - Number(a.ours ?? false)).map((f): Tile => ({ key: f.id, span: f.ours ? 2 : 1, bg: '', say: '', body: null })), cols);
   const across = (n: number) => unit * n + gap * (n - 1);
   return (
     <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ gap: 20, marginBottom: 20 }}>
@@ -290,7 +289,7 @@ export function WatchRead({ score, ownFilmAbove, films, pages, awards, oursSub, 
           {open || only || !sites.length ? guests : null}
         </View>
       ) : null}
-      {w && shown.length ? (
+      {w && films.length ? (
         <View style={{ gap: 10 }}>
           <Text accessibilityRole="header" style={{ fontSize: 26, lineHeight: 31, fontWeight: STRONG, letterSpacing: -0.6, color: c.ink }}>{t('Watch')}</Text>
           {reel.map((row, i) => (
