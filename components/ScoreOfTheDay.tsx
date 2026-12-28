@@ -67,6 +67,7 @@ export function useSotdPick(hotels: Hotel[]) {
       if (critics[i]) pool.push(critics[i]);
     }
     if (!pool.length) return null;
+    // eslint-disable-next-line react-hooks/purity
     const day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);
     return pool[day % pool.length];
   }, [hotels]);
@@ -282,7 +283,10 @@ function PhotoTile({
   // a narrow column (Duo in tent mode, ~165 pt): name and chip get more lines rather than "Mandapa, a Ritz-Carlt…"
   const narrow = tileW > 0 && tileW < 230;
   const longestWord = Math.max(4, ...title.split(/\s+/).map((w) => w.length));
-  const titleSize = tileW > 0 ? Math.max(11, Math.min(narrow ? 14 : 15.5, (tileW - 24) / (longestWord * 0.64))) : narrow ? 14 : 15.5;
+  // half a tablet: the words as big, and as far in, as on the cards around it
+  const big = tileW >= 380;
+  const pad = big ? 16 : 12;
+  const titleSize = big ? 22 : tileW > 0 ? Math.max(11, Math.min(narrow ? 14 : 15.5, (tileW - 24) / (longestWord * 0.64))) : narrow ? 14 : 15.5;
   const [topH, setTopH] = useState(0);
   // the name block (always shown) is measured on its own, so what we hide never changes what we measure
   const [nameH, setNameH] = useState(0);
@@ -308,12 +312,12 @@ function PhotoTile({
     >
       {photo ? <ExpoImage source={photo} placeholder={photoPlaceholder} placeholderContentFit="cover" transition={0} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" /> : null}
       <PhotoShade />
-      <View style={{ position: 'absolute', left: 12, right: 12, top: 12 }} onLayout={(e) => setTopH(Math.round(e.nativeEvent.layout.height))}>
+      <View style={{ position: 'absolute', left: pad, right: pad, top: pad }} onLayout={(e) => setTopH(Math.round(e.nativeEvent.layout.height))}>
         {/* readable on any photo: the label on its own shade, the score on the white plate every other page uses (28 Dec 2026:
             orange figures straight on a pale building could hardly be read) */}
         {label ? (
           <View style={{ alignSelf: 'flex-start', maxWidth: '100%', backgroundColor: 'rgba(20,17,15,0.62)', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}>
-            <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '800', letterSpacing: 0.4 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+            <Text style={{ color: '#FFFFFF', fontSize: big ? 13 : 12, fontWeight: '800', letterSpacing: 0.4 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
               {label}
             </Text>
           </View>
@@ -332,8 +336,8 @@ function PhotoTile({
         ) : null}
       </View>
       {/* bottom: brand logo, name, then the reviews box, stacked so nothing covers the label or the name on narrow tiles */}
-      <View style={{ position: 'absolute', left: 12, right: 12, bottom: 12, gap: 6 }}>
-        {hide.plate ? null : <BrandPlate brand={brand} height={height > 270 ? 15 : 12} maxWidth={90} />}
+      <View style={{ position: 'absolute', left: pad, right: pad, bottom: pad, gap: 6 }}>
+        {hide.plate ? null : <BrandPlate brand={brand} height={big ? 18 : height > 270 ? 15 : 12} maxWidth={90} />}
         <View style={{ gap: 2 }} onLayout={(e) => setNameH(Math.round(e.nativeEvent.layout.height))}>
           {/* never a word broken across lines ("Mandapa" / ", a Ritz-" on Oliver's open Duo, 12 Dec): the size comes down
               until the longest word fits the tile */}
@@ -341,7 +345,7 @@ function PhotoTile({
             {title}
           </Text>
           {sub ? (
-            <Text style={{ color: '#E5DED6', fontSize: 11.5, fontWeight: '600' }} numberOfLines={2}>
+            <Text style={{ color: '#E5DED6', fontSize: big ? 15 : 11.5, fontWeight: '600' }} numberOfLines={2}>
               {sub}
             </Text>
           ) : null}
@@ -407,7 +411,9 @@ export function SotdPhotoTile({ hotels, onOpenHotel, height = 250, stretch = fal
   );
 }
 
-export function TripPhotoTile({ hotels, trips, onOpenTrips, height = 250, skip = 0, label, showFlight = false, tripId }: {
+export function TripPhotoTile({ hotels, trips, onOpenTrips, height = 250, skip = 0, label, showFlight = false, tripId, stretch = false }: {
+  /** taller than `height` when the column beside it is */
+  stretch?: boolean;
   /** show this trip (the one on the map) instead of the first */
   tripId?: string;
   hotels: Hotel[];
@@ -427,11 +433,11 @@ export function TripPhotoTile({ hotels, trips, onOpenTrips, height = 250, skip =
   const when = days == null || days < 0 ? '' : ` · ${untilLabel(days)}`;
   return (
     <PhotoTile
+      stretch={stretch}
       photo={cover?.source}
       photoPlaceholder={cover?.placeholder}
       label={`${label ?? (trip.id === 'trip_showcase_asia_maldives' ? t('DEMO TRIP') : t('YOUR TRIP'))}${when}`}
       pct={tripScore}
-      caption={t('TRIP')}
       title={trip.name}
       brand={first?.brand}
       sub={
@@ -495,6 +501,7 @@ export function RecentPickTile({ hotels, recentIds, lastSearch, exclude = [], on
     const skip = new Set(exclude);
     const gems = scored(hotels.filter((h) => !skip.has(h.id) && h.thumbnail)).slice(8, 48);
     if (!gems.length) return null;
+    // eslint-disable-next-line react-hooks/purity
     const day = Math.floor(Date.now() / 86400000);
     return { h: gems[day % gems.length].h, label: t('HIDDEN GEM') };
   }, [hotels, recentIds, lastSearch, exclude]);

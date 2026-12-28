@@ -966,3 +966,4 @@ Hotel pages: the look at the entrance (Look Around, Street View) is now the firs
 2026-12-28T17:15:25Z hotel photos show the hotel instead of people (78 covers), Guests and Critics in every language on widgets (Oliver)
 2026-12-28T17:51:02Z Compare and Explore stay whole when a folding phone opens, no empty circle on Home, no photo twice on a hotel page (Oliver)
 2026-12-28T18:20:10Z flight box with a live map and clear landing and home times; a flight number with two legs shows the right one; Home stays whole when a phone is folded and opened (Oliver)
+2026-12-28T18:47:31Z Compare tabs stay in one place and its map holds every distance, true full screen; Ask StayOdds finds what was asked; photo cards for Rate Scout and Packing, soonest trip first; map places all coloured (Oliver)

@@ -7,7 +7,7 @@ import { Ionicons } from '../../lib/SystemIcon';
 import { useThemeColors } from '../../lib/theme';
 import { Text } from '../../lib/TText';
 import type { Hotel } from '../../lib/types';
-import { PackingCard } from '../PackingCard';
+import { PackingList } from '../PackingCard';
 import { Modal } from '../SheetModal';
 
 /** What to pack for this trip, at any time: Home shows it only in the week before. */
@@ -24,12 +24,10 @@ export function PackingSheet({ visible, onClose, trip, hotels }: { visible: bool
           </Pressable>
         </View>
         <ScrollView contentContainerStyle={{ paddingTop: 12, paddingBottom: insets.bottom + 30, paddingLeft: insets.left + 16, paddingRight: insets.right + 16 }}>
-          <PackingCard
-            trips={[trip]}
+          <PackingList
+            trip={trip}
             hotels={hotels}
             dark={isDark}
-            wide
-            onlyTrip={trip.id}
             fallback={<Text style={{ fontSize: 17, lineHeight: 24, color: colors.inkSecondary }}>{t('Add a hotel and the dates of your trip to see what to pack.')}</Text>}
           />
         </ScrollView>

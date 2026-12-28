@@ -290,7 +290,8 @@ function FlightToday({ hotels, trip, next, onOpenTrips }: { hotels: Hotel[]; tri
       ) : null}
     </View>
   );
-  const dots = <View style={{ flex: 1, height: 0, borderBottomWidth: 2, borderStyle: 'dotted', borderColor: isDark ? '#5B5047' : '#CDBFAE' }} />;
+  // drawn dot by dot: iOS turned one of two dotted borders into a solid line
+  const dots = <View style={{ flex: 1, height: 3, flexDirection: 'row', flexWrap: 'wrap', overflow: 'hidden', gap: 4 }}>{Array.from({ length: 60 }, (_, i) => <View key={i} style={{ width: 3, height: 3, borderRadius: 1.5, backgroundColor: isDark ? '#5B5047' : '#CDBFAE' }} />)}</View>;
   return (
     <View style={{ borderRadius: 24, overflow: 'hidden', backgroundColor: isDark ? '#1F1B18' : '#FFFFFF', borderWidth: StyleSheet.hairlineWidth, borderColor: isDark ? '#3A322B' : '#EADDCD' }}>
       <PressableBounce
@@ -325,7 +326,7 @@ function FlightToday({ hotels, trip, next, onOpenTrips }: { hotels: Hotel[]; tri
           {live?.flightStatus === 'cancelled' ? <Text style={{ fontSize: 16, fontWeight: '800', color: isDark ? '#FCA5A5' : '#B91C1C' }}>{t('Cancelled')}</Text> : null}
         </View>
       </PressableBounce>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, paddingLeft: 16, paddingRight: 12, paddingBottom: 13 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, paddingHorizontal: 16, paddingBottom: 14 }}>
         <Pressable onPress={() => { lightImpact(); onOpenTrips(); }} hitSlop={12} accessibilityRole="button" accessibilityHint={t('Opens this trip in the trip planner')} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
           <Text style={{ flexShrink: 1, fontSize: 16, lineHeight: 21, fontWeight: '700', color: isDark ? '#FF8B5E' : '#C2410C' }} maxFontSizeMultiplier={1.4}>{[leg.carrier, trip.name].filter(Boolean).join(' · ')}</Text>
           <Ionicons name="chevron-forward" size={15} color={isDark ? '#FF8B5E' : '#C2410C'} />
@@ -374,8 +375,8 @@ function Today({ w, hotels, trips, recentIds, focused, tentTip, foldGap, onOpen,
   const demoOn = useDemoFlightState(Boolean(next?.demo));
   const example = Boolean(next?.demo) && !demoOn;
   const sotd = useSotdPick(hotels);
-  // two columns show the whole Rate Scout card instead of this line
-  const scout = useHomeScout(hotels, trips, recentIds, focused && !two);
+  // a line on a phone, a photo card where there are two columns
+  const scout = useHomeScout(hotels, trips, recentIds, focused);
   const watches = usePriceWatches().filter((x) => !x.booked && !(x.dropFrom && x.dropFrom > x.lastTotal)).slice(0, 3);
   const byId = useMemo(() => new Map(hotels.map((h) => [h.id, h] as const)), [hotels]);
   const price = (n: number, cur: string) => (
@@ -432,10 +433,11 @@ function Today({ w, hotels, trips, recentIds, focused, tentTip, foldGap, onOpen,
   }
   if (example && next) lines.push(<ExampleFlightRow key="example-flight" next={next} />);
   const flight = example || (lap && flying && flying.trip.id === trip?.id) ? null : trip && next ? <FlightToday key={trip.id} hotels={hotels} trip={trip} next={next} onOpenTrips={openTrip} /> : trip ? (
-    <View style={{ flexDirection: 'row' }}><TripPhotoTile hotels={hotels} trips={trips} tripId={trip.id} onOpenTrips={openTrip} height={230} /></View>
+    // without a flight this photo is all there is in its column, so it stands as tall as the column beside it
+    <View style={{ flexDirection: 'row', flexGrow: two ? 1 : 0 }}><TripPhotoTile hotels={hotels} trips={trips} tripId={trip.id} onOpenTrips={openTrip} height={two ? 280 : 230} stretch={two} /></View>
   ) : <NextFlightCard hotels={hotels} trips={trips} onOpen={openTrip} />;
   // without a flight the photo above is the hotel already
-  const checkIn = trip && next ? <CheckInCard hotels={hotels} trips={trips} tripId={trip.id} onOpen={openTrip} fill={two && example} marginBottom={0} /> : null;
+  const checkIn = trip && next ? <CheckInCard hotels={hotels} trips={trips} tripId={trip.id} onOpen={openTrip} fill={two} marginBottom={0} /> : null;
   const group = lines.length ? <Group>{lines}</Group> : null;
   const top = (
     <>
@@ -460,7 +462,7 @@ function Today({ w, hotels, trips, recentIds, focused, tentTip, foldGap, onOpen,
           <InsightBox page="home" />
           {checkIn}
           {trip ? null : <StartTrip hotels={hotels} avoid={sotd?.h.id} />}
-          <PackingCard trips={trips} hotels={hotels} dark={isDark} />
+          <PackingCard trips={trips} hotels={hotels} />
           {tip}
         </View>
       </View>
@@ -469,14 +471,14 @@ function Today({ w, hotels, trips, recentIds, focused, tentTip, foldGap, onOpen,
   return (
     <View>
       {top}
-      <View style={{ gap: 18 }}>
+      <View style={{ gap }}>
         <View style={{ flexDirection: 'row', gap, alignItems: 'stretch' }}>
-          <View style={{ width: half, gap: GAP }}>
+          <View style={{ width: half, gap }}>
             {flight}
             {checkIn}
             {trip ? null : <StartTrip hotels={hotels} avoid={sotd?.h.id} stretch />}
           </View>
-          <View style={{ width: half, gap: GAP }}>
+          <View style={{ width: half, gap }}>
             {/* takes the height the cards beside it leave, so both sides end level */}
             {lap && !flying ? null : <View style={{ flexGrow: 1, flexDirection: 'row' }}><SotdPhotoTile hotels={hotels} onOpenHotel={onOpen} height={280} stretch /></View>}
             {group}
@@ -484,8 +486,16 @@ function Today({ w, hotels, trips, recentIds, focused, tentTip, foldGap, onOpen,
           </View>
         </View>
         {trip && list.length ? <HomeTripMap w={w} hotels={hotels} trips={trips} list={list} idx={at} onPick={setSel} onOpenTrip={openTrip} onOpenHotel={onOpen} /> : null}
-        <RateScoutHomeCard hotels={hotels} trips={trips} recentIds={recentIds} active={focused} onOpenHotel={onOpen} side={<AskHomeCard onAsk={onAsk} />} />
-        <PackingCard trips={trips} hotels={hotels} dark={isDark} wide />
+        {/* the same two columns as above: the prices over the packing, both as tall as Ask StayOdds beside them */}
+        <View style={{ flexDirection: 'row', gap, alignItems: 'stretch' }}>
+          {scout.pick ? (
+            <View style={{ width: half, gap }}>
+              <RateScoutHomeCard scout={scout} onOpenHotel={onOpen} grow seen={trip?.hotelIds} />
+              <PackingCard trips={trips} hotels={hotels} grow />
+            </View>
+          ) : null}
+          <View style={{ width: scout.pick ? half : w, flexDirection: 'row' }}><AskHomeCard onAsk={onAsk} /></View>
+        </View>
         {tip}
       </View>
     </View>

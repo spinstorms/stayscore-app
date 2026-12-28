@@ -1,0 +1,68 @@
+Guests love: {0}
+A los huéspedes les encanta: {0}|Os hóspedes adoram: {0}|Les clients adorent : {0}|Gäste lieben: {0}|Gli ospiti adorano: {0}|يحب النزلاء: {0}|宿泊客に好評：{0}|Disukai tamu: {0}|محبوب مهمانان: {0}|住客喜爱：{0}|투숙객이 좋아하는 점: {0}
+Rooftop bar
+Bar en la azotea|Bar no rooftop|Bar sur le toit|Rooftop-Bar|Bar sul tetto|بار على السطح|ルーフトップバー|Bar rooftop|بار روی بام|屋顶酒吧|루프톱 바
+Rooftop
+Azotea|Rooftop|Toit-terrasse|Dachterrasse|Terrazza sul tetto|تراس على السطح|ルーフトップ|Rooftop|بام|屋顶露台|루프톱
+Pool
+Piscina|Piscina|Piscine|Pool|Piscina|مسبح|プール|Kolam renang|استخر|泳池|수영장
+Infinity pool
+Piscina infinita|Piscina de borda infinita|Piscine à débordement|Infinity-Pool|Piscina a sfioro|مسبح إنفينيتي|インフィニティプール|Kolam renang infinity|استخر بی‌کران|无边泳池|인피니티 풀
+Rooftop pool
+Piscina en la azotea|Piscina no rooftop|Piscine sur le toit|Rooftop-Pool|Piscina sul tetto|مسبح على السطح|ルーフトッププール|Kolam renang rooftop|استخر روی بام|屋顶泳池|루프톱 수영장
+Private pool
+Piscina privada|Piscina privativa|Piscine privée|Privater Pool|Piscina privata|مسبح خاص|プライベートプール|Kolam renang pribadi|استخر خصوصی|私人泳池|전용 수영장
+Indoor pool
+Piscina cubierta|Piscina coberta|Piscine intérieure|Hallenbad|Piscina coperta|مسبح داخلي|屋内プール|Kolam renang dalam ruangan|استخر سرپوشیده|室内泳池|실내 수영장
+Heated pool
+Piscina climatizada|Piscina aquecida|Piscine chauffée|Beheizter Pool|Piscina riscaldata|مسبح مُدفأ|温水プール|Kolam renang air hangat|استخر گرم|恒温泳池|온수 수영장
+Spa
+Spa|Spa|Spa|Spa|Spa|سبا|スパ|Spa|اسپا|水疗|스파
+Gym
+Gimnasio|Academia|Salle de sport|Fitnessraum|Palestra|صالة رياضية|ジム|Pusat kebugaran|باشگاه ورزشی|健身房|피트니스 센터
+Restaurants
+Restaurantes|Restaurantes|Restaurants|Restaurants|Ristoranti|المطاعم|レストラン|Restoran|رستوران‌ها|餐厅|레스토랑
+Breakfast
+Desayuno|Café da manhã|Petit-déjeuner|Frühstück|Colazione|الفطور|朝食|Sarapan|صبحانه|早餐|조식
+Kids club
+Club infantil|Clube infantil|Club enfants|Kinderclub|Miniclub|نادي الأطفال|キッズクラブ|Klub anak|باشگاه کودکان|儿童俱乐部|키즈 클럽
+Adults only
+Solo adultos|Só para adultos|Réservé aux adultes|Nur für Erwachsene|Solo adulti|للبالغين فقط|大人限定|Khusus dewasa|ویژه بزرگسالان|仅限成人|성인 전용
+Sauna
+Sauna|Sauna|Sauna|Sauna|Sauna|ساونا|サウナ|Sauna|سونا|桑拿|사우나
+Golf
+Golf|Golfe|Golf|Golf|Golf|غولف|ゴルフ|Golf|گلف|高尔夫|골프
+Tennis
+Tenis|Tênis|Tennis|Tennis|Tennis|تنس|テニス|Tenis|تنیس|网球|테니스
+Diving and snorkelling
+Buceo y snorkel|Mergulho e snorkel|Plongée et snorkeling|Tauchen und Schnorcheln|Immersioni e snorkeling|الغوص والسنوركل|ダイビングとシュノーケリング|Menyelam dan snorkeling|غواصی و اسنورکل|潜水和浮潜|다이빙과 스노클링
+Overwater villas
+Villas sobre el agua|Vilas sobre a água|Villas sur pilotis|Überwasservillen|Ville sull'acqua|فلل فوق الماء|水上ヴィラ|Vila di atas air|ویلاهای روی آب|水上别墅|수상 빌라
+Safari
+Safari|Safári|Safari|Safari|Safari|سفاري|サファリ|Safari|سافاری|野生动物之旅|사파리
+Wine
+Vino|Vinho|Vin|Wein|Vino|النبيذ|ワイン|Anggur|شراب|葡萄酒|와인
+Castle or palace
+Castillo o palacio|Castelo ou palácio|Château ou palais|Schloss oder Palast|Castello o palazzo|قلعة أو قصر|城または宮殿|Kastel atau istana|قلعه یا کاخ|城堡或宫殿|성 또는 궁전
+Chalet
+Chalet|Chalé|Chalet|Chalet|Chalet|شاليه|シャレー|Chalet|کلبه کوهستانی|木屋别墅|샬레
+Villas
+Villas|Vilas|Villas|Villen|Ville|فلل|ヴィラ|Vila|ویلاها|别墅|빌라
+Gardens
+Jardines|Jardins|Jardins|Gärten|Giardini|الحدائق|庭園|Taman|باغ‌ها|花园|정원
+Lake
+Lago|Lago|Lac|See|Lago|بحيرة|湖|Danau|دریاچه|湖泊|호수
+All-inclusive
+Todo incluido|Tudo incluído|Tout compris|All-inclusive|Tutto incluso|شامل كليًا|オールインクルーシブ|All-inclusive|همه‌چیز شامل|全包|올인클루시브
+Casino
+Casino|Cassino|Casino|Casino|Casinò|كازينو|カジノ|Kasino|کازینو|赌场|카지노
+Dogs welcome
+Se admiten perros|Aceita cães|Chiens acceptés|Hunde willkommen|Cani ammessi|يُسمح بالكلاب|犬連れ歓迎|Anjing diperbolehkan|پذیرش سگ|欢迎携带狗狗|반려견 환영
+Peace and quiet
+Paz y tranquilidad|Paz e sossego|Calme et tranquillité|Ruhe|Pace e tranquillità|الهدوء والسكينة|静けさ|Ketenangan|آرامش و سکوت|安静祥和|조용하고 평온함
+Romance
+Romanticismo|Romantismo|Romantisme|Romantik|Romanticismo|الرومانسية|ロマンチックな雰囲気|Suasana romantis|فضای رمانتیک|浪漫氛围|로맨틱한 분위기
+Design
+Diseño|Design|Design|Design|Design|التصميم|デザイン|Desain|طراحی|设计|디자인
+History
+Historia|História|Histoire|Geschichte|Storia|التاريخ|歴史|Sejarah|تاریخ|历史|역사

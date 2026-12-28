@@ -1,15 +1,12 @@
-import { inTime, upper } from '../lib/countdown';
-import { Ionicons } from '../lib/SystemIcon';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
-import { PressableBounce } from './Motion';
 import { affiliateUrl } from '../lib/affiliate';
-import { resolveHotelPhotoSource } from '../lib/bundledMedia';
+import { inTime } from '../lib/countdown';
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
+import { otherPhoto } from '../lib/otherPhotos';
 import {
   buildPackingList,
-  hideDemoPacking,
   loadTicks,
   packingTrip,
   saveTicks,
@@ -19,57 +16,27 @@ import {
   type PackTrip,
   type WxSummary,
 } from '../lib/packing';
+import { facePhoto } from '../lib/photoSharp';
 import { SHOWCASE_TRIP_ID, useStayOdds, type TripCollection } from '../lib/store';
+import { Ionicons } from '../lib/SystemIcon';
 import { formatShortDateIso } from '../lib/tripExport';
 import { Text } from '../lib/TText';
 import type { Hotel } from '../lib/types';
 import { BrandPlate } from './BrandPlate';
+import { HomePhotoCard } from './HomePhotoCard';
+import { PressableBounce } from './Motion';
 import { Image } from './SafeImage';
+import { SmoothShade } from './SmoothShade';
+import { PackingSheet } from './trips/PackingSheet';
 
 const ACCENT = '#E8501A';
-const FIRST_ROWS = 6;
 
-/**
- * Home: "Pack for Bangkok" when a trip starts within a week (or the example trip, so it can be tried). The first
- * hotel's photo and logo, the weather for the dates (free Open-Meteo forecast, or last year's weather when the stay
- * is too far off), and a tick list built from simple rules in lib/packing.ts. Ticks are kept on the phone per trip.
- */
-export function PackingCard({
-  trips,
-  hotels,
-  dark = false,
-  side,
-  fallback,
-  gap = 16,
-  wide = false,
-  onlyTrip,
-}: {
-  /** this trip's list, however far off it is (Trips, Tools) */
-  onlyTrip?: string;
-  /** big screens (iPad): the full width like the sections around it, not a 720 pt column */
-  wide?: boolean;
-  trips: TripCollection[];
-  hotels: Hotel[];
-  dark?: boolean;
-  /**
-   * Open Duo / book foldables: the card keeps to one pane (Oliver 11 Dec: "I don't want it to take both sides") and
-   * this sits in the other pane, `gap` apart so nothing straddles the hinge.
-   */
-  side?: React.ReactNode;
-  /** shown instead when there's no packing list (e.g. the side cards in their usual full-width row) */
-  fallback?: React.ReactNode;
-  gap?: number;
-}) {
+/** The trip to pack for, the weather for its dates (free Open-Meteo forecast, or last years' weather when the stay is too
+ *  far off), the list from the simple rules in lib/packing.ts, and what is ticked. Ticks are kept on the phone per trip. */
+function usePacking(trips: TripCollection[], hotels: Hotel[], onlyTrip?: string) {
   const [trip, setTrip] = useState<PackTrip | null>(null);
   const [wx, setWx] = useState<WxSummary | null | undefined>(undefined);
   const [ticks, setTicks] = useState<string[]>([]);
-  const [all, setAll] = useState(Boolean(onlyTrip));
-  const [hidden, setHidden] = useState(false);
-  const [cardW, setCardW] = useState(0);
-  const [paneW, setPaneW] = useState(0);
-  const { deals } = useStayOdds();
-  const dealById = useMemo(() => new Map((deals || []).filter((d) => d?.id && d.url).map((d) => [d.id, d])), [deals]);
-
   const tripKey = trips.map((tr) => `${tr.id}:${tr.hotelIds.join(',')}`).join('|');
   useEffect(() => {
     let on = true;
@@ -89,31 +56,74 @@ export function PackingCard({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tripKey, hotels.length]);
-
   const items = useMemo(() => (trip ? buildPackingList(trip, wx ?? null) : []), [trip, wx]);
-  if (!trip || hidden || !items.length) return fallback ? <>{fallback}</> : null;
+  const done = items.filter((i) => ticks.includes(i.id)).length;
+  return { trip, wx, ticks, setTicks, items, done };
+}
+
+/** Home: "Pack for Bangkok" when a trip starts within a week: a photo, how many things are left and the weather. The list is one tap away. */
+export function PackingCard({ trips, hotels, grow }: { trips: TripCollection[]; hotels: Hotel[]; /** as tall as the room beside it */ grow?: boolean }) {
+  const { trip, wx, items, done, setTicks } = usePacking(trips, hotels);
+  const [open, setOpen] = useState(false);
+  const first = trip?.stops[0];
+  const hotel = first?.hotel;
+  const photo = useMemo(() => (hotel ? otherPhoto(hotel, 1) : null), [hotel]);
+  if (!trip || !first || !photo || !items.length) return null;
+  const left = items.length - done;
+  const title = t('Pack for {city}', { city: first.city });
+  return (
+    <>
+      <HomePhotoCard
+        hotel={first.hotel}
+        photo={photo}
+        icon="bag-handle"
+        label={`${t('Packing')} · ${inTime(trip.inDays)}`}
+        title={title}
+        line={wx ? wx.line : `${formatShortDateIso(trip.start)} ${t('to')} ${formatShortDateIso(trip.end)}`}
+        lineIcon={wx ? wx.icon : undefined}
+        big={left ? String(left) : undefined}
+        bigNote={left ? t('left to pack') : undefined}
+        bigIcon={left ? undefined : 'checkmark-done-circle'}
+        button={left ? t('Packing list') : t('All packed')}
+        onPress={() => setOpen(true)}
+        grow={grow}
+        a11y={[title, wx?.line, left ? `${left} ${t('left to pack')}` : t('All packed')].filter(Boolean).join(', ')}
+      />
+      <PackingSheet
+        visible={open}
+        trip={trip.trip}
+        hotels={hotels}
+        onClose={() => {
+          setOpen(false);
+          void loadTicks(trip.trip.id).then(setTicks);
+        }}
+      />
+    </>
+  );
+}
+
+/** The whole list for one trip, however far off it is (components/trips/PackingSheet). */
+export function PackingList({ trip: only, hotels, dark = false, fallback }: { trip: TripCollection; hotels: Hotel[]; dark?: boolean; /** shown when there is nothing to pack for yet */ fallback?: React.ReactNode }) {
+  const list = useMemo(() => [only], [only]);
+  const { trip, wx, ticks, setTicks, items, done } = usePacking(list, hotels, only.id);
+  const [cardW, setCardW] = useState(0);
+  const { deals } = useStayOdds();
+  const dealById = useMemo(() => new Map((deals || []).filter((d) => d?.id && d.url).map((d) => [d.id, d])), [deals]);
+  if (!trip || !items.length) return fallback ? <>{fallback}</> : null;
 
   const first = trip.stops[0];
   const more = new Set(trip.stops.map((s) => s.city)).size - 1;
-  const photo = resolveHotelPhotoSource(first.hotel.id, first.hotel.thumbnail);
-  const done = items.filter((i) => ticks.includes(i.id)).length;
-  // a grid in a Duo pane (two columns) or an iPad-wide card (three): every item, grouped; phones keep the list
-  const cols = cardW >= 1000 ? 4 : cardW >= 600 ? 3 : side && cardW >= 300 ? 2 : 1;
+  const photo = facePhoto(first.hotel);
+  const left = items.length - done;
+  const cols = cardW >= 1000 ? 4 : cardW >= 600 ? 3 : 1;
   const grid = cols > 1;
-  // wide screens used to show every item at once, a wall of 16 tiles on Home (Oliver 14 Dec: Home too busy): now the
-  // weather and progress, and the list one tap away
-  const shown = all ? items : grid ? [] : items.slice(0, FIRST_ROWS);
-  // the card's 1 pt borders and the body's 14 pt padding come off first, and a point of slack, or the last cell wraps
-  // (QA 12 Dec, iPad: three-column cells laid out two to a row with an empty right third)
-  const cellW = grid ? Math.floor((cardW - 2 - 28 - (cols - 1) * 8 - 1) / cols) : 0;
-  const groups = grid ? groupItems(shown) : [];
-  const when = trip.demo
-    ? t('DEMO TRIP')
-    : upper(inTime(trip.inDays));
+  // a point of slack, or the last cell of a row wraps (QA 12 Dec, iPad)
+  const cellW = grid ? Math.floor((cardW - 28 - (cols - 1) * 8 - 1) / cols) : undefined;
 
-  const ink = dark ? '#FFFFFF' : '#1B1A17';
-  const sub = dark ? '#C9BFB3' : '#6B6257';
+  const ink = dark ? '#F5F2EC' : '#0F2B33';
+  const sub = dark ? '#C4B9AD' : '#4A443C';
   const line = dark ? '#3A332D' : '#EFE3D6';
+  const tap = dark ? '#FF8B5E' : '#C2410C';
 
   const toggle = (id: string) => {
     lightImpact();
@@ -122,221 +132,111 @@ export function PackingCard({
     void saveTicks(trip.trip.id, next);
   };
 
-  const card = (
-    <View
-      onLayout={(e) => setCardW(Math.round(e.nativeEvent.layout.width))}
-      style={[s.card, side ? s.cardPane : wide ? { maxWidth: '100%' } : null, { backgroundColor: dark ? '#1E1C1A' : '#FFFFFF', borderColor: dark ? '#332C26' : '#EADCCD' }]}
-    >
-      <View style={[s.hero, grid && { height: 132 }]}>
-        {photo ? <Image source={photo} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" transition={150} /> : null}
-        <View style={s.shadeTop} />
-        <View style={s.shadeBottom} />
-        <View style={s.kicker}>
-          <Ionicons name="bag-handle" size={13} color="#FFB38F" />
-          <Text style={s.kickerTxt}>
-            {t('PACKING')} · {when}
-          </Text>
-        </View>
-        <BrandPlate brand={first.hotel.brand} hotelId={first.hotel.id} height={24} maxWidth={110} style={s.logo} />
-        <View>
-          <Text style={s.title} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
-            {t('Pack for {city}', { city: first.city })}
-          </Text>
-          <Text style={s.heroSub} numberOfLines={1}>
-            {more > 0 ? (more === 1 ? t('and 1 more stop') : t('and {n} more stops', { n: more })) + ' · ' : `${first.hotel.name} · `}
-            {formatShortDateIso(trip.start)} {t('to')} {formatShortDateIso(trip.end)}
-          </Text>
-        </View>
-      </View>
-
-      <View style={s.body}>
-        {wx ? (
-          <View style={[s.wxRow, { borderColor: line }]}>
-            <View style={[s.wxIcon, { backgroundColor: dark ? '#2C2520' : '#FFF4EC' }]}>
-              <Ionicons name={wx.icon} size={26} color={ACCENT} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={[s.wxLine, { color: ink }]} numberOfLines={2}>
-                {wx.line}
-              </Text>
-              <Text style={[s.wxSub, { color: sub }]} numberOfLines={2}>
-                {t('Lows of {lo}', { lo: showTemp(wx.coldest) })}
-                {wx.uvMax >= 3 ? ` · ${t('UV up to {n}', { n: Math.round(wx.uvMax) })}` : ''}
-                {' · '}
-                {wx.typical ? t('usual for your dates (10-year average)') : t('forecast for your dates')}
-              </Text>
-            </View>
-          </View>
-        ) : wx === undefined ? (
-          <View style={[s.wxRow, { borderColor: line }]}>
-            <View style={[s.wxIcon, { backgroundColor: dark ? '#2C2520' : '#FFF4EC' }]}>
-              <Ionicons name="partly-sunny-outline" size={26} color={ACCENT} />
-            </View>
-            <Text style={[s.wxSub, { color: sub, flex: 1 }]}>{t('Checking the weather for your dates…')}</Text>
-          </View>
-        ) : null}
-
-        <View style={s.progressRow}>
-          <Text style={[s.progressTxt, { color: ink }]}>{t('{n} of {m} packed', { n: done, m: items.length })}</Text>
-          {done === items.length ? <Ionicons name="checkmark-done-circle" size={20} color="#0F7A5C" /> : null}
-        </View>
-        <View style={[s.bar, { backgroundColor: line }]}>
-          <View style={[s.barFill, { width: `${Math.round((done / items.length) * 100)}%` }]} />
-        </View>
-
-        {grid ? (
-          groups.map((g) => (
-            <View key={g.key} style={{ marginTop: 10 }}>
-              <Text style={[s.groupTxt, { color: sub }]}>{t(g.label).toUpperCase()}</Text>
-              <View style={s.gridWrap}>
-                {g.items.map((it) => {
-                  const on = ticks.includes(it.id);
-                  const deal = it.deal ? dealById.get(it.deal) : undefined;
-                  return (
-                    <PressableBounce scaleTo={0.97}
-                      key={it.id}
-                      onPress={() => toggle(it.id)}
-                      accessibilityRole="checkbox"
-                      accessibilityState={{ checked: on }}
-                      accessibilityLabel={it.why ? `${it.label}, ${it.why}` : it.label}
-                      style={[s.cell, { width: cellW, backgroundColor: on ? (dark ? '#1F2A24' : '#EEF6F1') : dark ? '#26221F' : '#FBF6F0', borderColor: on ? (dark ? '#2F4A3D' : '#CFE5D8') : line }]}
-                    >
-                      <Ionicons name={on ? 'checkmark-circle' : 'ellipse-outline'} size={22} color={on ? '#0F7A5C' : dark ? '#7C7067' : '#C9B8A6'} />
-                      <View style={{ flex: 1, minWidth: 0 }}>
-                        {/* narrow tiles (Duo tent, small phones): the label wraps to three lines instead of cutting off
-                            mid-word ("Data: get an eSIM before yo…", QA 12 Dec 2026) */}
-                        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 5 }}>
-                          <Ionicons name={`${it.icon}-outline` as keyof typeof Ionicons.glyphMap} size={14} color={on ? sub : ACCENT} style={{ marginTop: 3 }} />
-                          <Text style={[s.cellTxt, { color: on ? sub : ink }, on && s.itemDone]} numberOfLines={3}>
-                            {it.label}
-                          </Text>
-                        </View>
-                        {it.why ? (
-                          <Text style={[s.cellWhy, { color: sub }]} numberOfLines={2}>
-                            {it.why}
-                          </Text>
-                        ) : null}
-                        {deal ? (
-                          <Pressable
-                            onPress={() => {
-                              lightImpact();
-                              void Linking.openURL(affiliateUrl(deal.url)).catch(() => undefined);
-                            }}
-                            accessibilityRole="link"
-                            accessibilityLabel={`${t('Get one')}: ${deal.title}`}
-                            hitSlop={6}
-                            style={s.getOne}
-                          >
-                            <Text style={[s.getOneTxt, { fontSize: 12.5 }]}>
-                              {t('Get one')}
-                              {it.deal === 'sheet-1' ? ` · ${t('code {c}', { c: deal.promoCode || 'TRIPREADY' })}` : ''}
-                            </Text>
-                            <Ionicons name="open-outline" size={12} color={ACCENT} />
-                          </Pressable>
-                        ) : null}
-                      </View>
-                    </PressableBounce>
-                  );
-                })}
-              </View>
-            </View>
-          ))
-        ) : (
-          <>
-          {shown.map((it) => {
-            const on = ticks.includes(it.id);
-            return (
-              <Pressable
-                key={it.id}
-                onPress={() => toggle(it.id)}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: on }}
-                accessibilityLabel={it.why ? `${it.label}, ${it.why}` : it.label}
-                style={[s.item, { borderColor: line }]}
-              >
-                <Ionicons name={on ? 'checkmark-circle' : 'ellipse-outline'} size={26} color={on ? '#0F7A5C' : dark ? '#7C7067' : '#C9B8A6'} />
-                <Ionicons name={`${it.icon}-outline` as keyof typeof Ionicons.glyphMap} size={19} color={on ? sub : ACCENT} style={{ width: 22 }} />
-                <View style={{ flex: 1 }}>
-                  <Text style={[s.itemTxt, { color: on ? sub : ink }, on && s.itemDone]} numberOfLines={3}>
-                    {it.label}
-                  </Text>
-                  {it.why ? (
-                    <Text style={[s.why, { color: sub }]} numberOfLines={2}>
-                      {it.why}
-                    </Text>
-                  ) : null}
-                  {it.deal && dealById.get(it.deal) ? (
-                    <Pressable
-                      onPress={() => {
-                        lightImpact();
-                        void Linking.openURL(affiliateUrl(dealById.get(it.deal!)!.url)).catch(() => undefined);
-                      }}
-                      accessibilityRole="link"
-                      accessibilityLabel={`${t('Get one')}: ${dealById.get(it.deal)!.title}`}
-                      hitSlop={8}
-                      style={s.getOne}
-                    >
-                      <Text style={s.getOneTxt}>
-                        {t('Get one')}
-                        {it.deal === 'sheet-1' ? ` · ${t('code {c}', { c: dealById.get(it.deal)!.promoCode || 'TRIPREADY' })}` : ''}
-                      </Text>
-                      <Ionicons name="open-outline" size={13} color={ACCENT} />
-                    </Pressable>
-                  ) : null}
-                </View>
-              </Pressable>
-            );
-          })}
-          </>
-        )}
-
-        <View style={s.footer}>
-          {grid || items.length > FIRST_ROWS ? (
-            <Pressable
-              onPress={() => {
-                lightImpact();
-                setAll((v) => !v);
-              }}
-              accessibilityRole="button"
-              hitSlop={8}
-              style={s.more}
-            >
-              <Text style={s.moreTxt}>{all ? t('Show less') : t('Show all {n}', { n: items.length })}</Text>
-              <Ionicons name={all ? 'chevron-up' : 'chevron-down'} size={16} color={ACCENT} />
-            </Pressable>
-          ) : (
-            <View />
-          )}
-          {trip.demo && !onlyTrip ? (
-            <Pressable
-              onPress={() => {
-                lightImpact();
-                setHidden(true);
-                void hideDemoPacking();
-              }}
-              accessibilityRole="button"
-              hitSlop={8}
-            >
-              <Text style={[s.hideTxt, { color: sub }]}>{t('Hide the demo')}</Text>
-            </Pressable>
-          ) : null}
-        </View>
-        {items.some((it) => it.deal && dealById.has(it.deal)) ? (
-          <Text style={[s.partner, { color: sub }]}>{t('Some links are partner links that help fund StayOdds.')}</Text>
-        ) : null}
-      </View>
-    </View>
-  );
-  if (!side) return card;
-  // explicit half widths from the row's own width: with flex alone, the side's cards (width '100%', max 720) were
-  // measured against the whole row and squeezed the packing list to ~90 pt (Oliver's Duo, 12 Dec)
-  const half = paneW > 0 ? Math.floor((paneW - (gap ?? 16)) / 2) : undefined;
   return (
-    <View style={[s.paneRow, { gap }]} onLayout={(e) => setPaneW(Math.round(e.nativeEvent.layout.width))}>
-      {/* two equal halves whatever is inside (flexBasis 0): Rate Scout's width once squeezed the packing list to ~90 pt,
-          breaking every word, and ran the right half under the Duo's rail (Oliver's Duo, 12 Dec) */}
-      <View style={half ? { width: half } : { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0 }}>{card}</View>
-      <View style={half ? { width: half } : { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0 }}>{side}</View>
+    <View style={{ gap: 14 }} onLayout={(e) => setCardW(Math.round(e.nativeEvent.layout.width))}>
+      <View style={s.hero}>
+        {photo.source ? <Image source={photo.source} placeholder={photo.placeholder} placeholderContentFit="cover" style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" /> : null}
+        <SmoothShade stops={[[0, 0.35], [0.3, 0], [0.32, 0], [1, 1]]} />
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+          <BrandPlate brand={first.hotel.brand} hotelId={first.hotel.id} height={22} maxWidth={120} />
+          <View style={s.pill}><Text style={s.pillText} maxFontSizeMultiplier={1.3}>{trip.demo ? t('Demo trip') : inTime(trip.inDays)}</Text></View>
+        </View>
+        <View style={{ gap: 12 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', columnGap: 14, rowGap: 6 }}>
+            <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 170, gap: 3 }}>
+              <Text style={s.title} maxFontSizeMultiplier={1.3}>{t('Pack for {city}', { city: first.city })}</Text>
+              <Text style={s.heroSub} maxFontSizeMultiplier={1.3}>
+                {more > 0 ? (more === 1 ? t('and 1 more stop') : t('and {n} more stops', { n: more })) + ' · ' : ''}
+                {formatShortDateIso(trip.start)} {t('to')} {formatShortDateIso(trip.end)}
+              </Text>
+            </View>
+            {left ? (
+              <View style={{ alignItems: 'flex-end' }}>
+                <Text style={s.big} maxFontSizeMultiplier={1.2}>{left}</Text>
+                <Text style={s.heroSub} maxFontSizeMultiplier={1.3}>{t('left to pack')}</Text>
+              </View>
+            ) : (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <Ionicons name="checkmark-done-circle" size={28} color="#FFFFFF" />
+                <Text style={[s.heroSub, { fontSize: 18 }]} maxFontSizeMultiplier={1.3}>{t('All packed')}</Text>
+              </View>
+            )}
+          </View>
+          <View style={s.bar} accessible accessibilityLabel={t('{n} of {m} packed', { n: done, m: items.length })}>
+            <View style={[s.barFill, { width: `${Math.round((done / items.length) * 100)}%` }]} />
+          </View>
+        </View>
+      </View>
+
+      {wx === null ? null : (
+        <View style={[s.box, s.wxRow, { backgroundColor: dark ? '#26211D' : '#FFFFFF' }]}>
+          <Ionicons name={wx ? wx.icon : 'partly-sunny-outline'} size={34} color={ink} />
+          <View style={{ flex: 1 }}>
+            {wx ? (
+              <>
+                <Text style={[s.wxLine, { color: ink }]}>{wx.line}</Text>
+                <Text style={[s.wxSub, { color: sub }]}>
+                  {t('Lows of {lo}', { lo: showTemp(wx.coldest) })}
+                  {wx.uvMax >= 3 ? ` · ${t('UV up to {n}', { n: Math.round(wx.uvMax) })}` : ''}
+                  {' · '}
+                  {wx.typical ? t('usual for your dates (10-year average)') : t('forecast for your dates')}
+                </Text>
+              </>
+            ) : <Text style={[s.wxSub, { color: sub }]}>{t('Checking the weather for your dates…')}</Text>}
+          </View>
+        </View>
+      )}
+
+      {groupItems(items).map((g) => (
+        <View key={g.key} style={[s.box, { backgroundColor: dark ? '#26211D' : '#FFFFFF' }]}>
+          <Text style={[s.groupTxt, { color: ink }]} accessibilityRole="header">{t(g.label)}</Text>
+          <View key={cols} style={grid ? s.gridWrap : null}>
+            {g.items.map((it, i) => {
+              const on = ticks.includes(it.id);
+              const deal = it.deal ? dealById.get(it.deal) : undefined;
+              return (
+                <PressableBounce
+                  scaleTo={0.98}
+                  key={it.id}
+                  onPress={() => toggle(it.id)}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: on }}
+                  accessibilityLabel={it.why ? `${it.label}, ${it.why}` : it.label}
+                  style={[s.item, grid ? { width: cellW } : i ? { borderTopWidth: StyleSheet.hairlineWidth, borderColor: line } : null]}
+                >
+                  <Ionicons name={on ? 'checkmark-circle' : 'ellipse-outline'} size={26} color={on ? (dark ? '#4CC79E' : '#0F7A5C') : dark ? '#8A7F75' : '#B9A794'} />
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text style={[s.itemTxt, { color: on ? sub : ink }, on && s.itemDone]}>{it.label}</Text>
+                    {it.why ? <Text style={[s.why, { color: sub }]}>{it.why}</Text> : null}
+                    {deal ? (
+                      <Pressable
+                        onPress={() => {
+                          lightImpact();
+                          void Linking.openURL(affiliateUrl(deal.url)).catch(() => undefined);
+                        }}
+                        accessibilityRole="link"
+                        accessibilityLabel={`${t('Get one')}: ${deal.title}`}
+                        hitSlop={8}
+                        style={s.getOne}
+                      >
+                        <Text style={[s.getOneTxt, { color: tap }]}>
+                          {t('Get one')}
+                          {it.deal === 'sheet-1' ? ` · ${t('code {c}', { c: deal.promoCode || 'TRIPREADY' })}` : ''}
+                        </Text>
+                        <Ionicons name="open-outline" size={14} color={tap} />
+                      </Pressable>
+                    ) : null}
+                  </View>
+                  <Ionicons name={`${it.icon}-outline` as keyof typeof Ionicons.glyphMap} size={20} color={sub} />
+                </PressableBounce>
+              );
+            })}
+          </View>
+        </View>
+      ))}
+      {items.some((it) => it.deal && dealById.has(it.deal)) ? (
+        <Text style={[s.partner, { color: sub }]}>{t('Some links are partner links that help fund StayOdds.')}</Text>
+      ) : null}
     </View>
   );
 }
@@ -358,40 +258,25 @@ function groupItems<T extends { id: string }>(items: T[]): { key: string; label:
 }
 
 const s = StyleSheet.create({
-  card: { borderRadius: 22, overflow: 'hidden', borderWidth: 1, marginTop: 4, marginBottom: 16, maxWidth: 720, width: '100%', alignSelf: 'center' },
-  hero: { height: 156, justifyContent: 'flex-end', padding: 14, backgroundColor: '#3E6B5A' },
-  shadeTop: { position: 'absolute', top: 0, left: 0, right: 0, height: '45%', backgroundColor: 'rgba(0,0,0,0.18)' },
-  shadeBottom: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '62%', backgroundColor: 'rgba(11,10,9,0.45)' },
-  kicker: { position: 'absolute', top: 12, left: 12, flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: 'rgba(0,0,0,0.55)', borderRadius: 12, paddingHorizontal: 9, paddingVertical: 4 },
-  kickerTxt: { color: '#fff', fontSize: 12, fontWeight: '800', letterSpacing: 0.6 },
-  logo: { position: 'absolute', top: 10, right: 12 },
-  title: { color: '#fff', fontSize: 26, fontWeight: '900' },
-  heroSub: { color: '#F4EDE3', fontSize: 14, fontWeight: '700', marginTop: 2 },
-  body: { padding: 14, paddingTop: 12 },
-  wxRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingBottom: 12, marginBottom: 10, borderBottomWidth: 1 },
-  wxIcon: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
-  wxLine: { fontSize: 19, fontWeight: '900' },
-  wxSub: { fontSize: 13.5, fontWeight: '600', marginTop: 2 },
-  progressRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 },
-  progressTxt: { fontSize: 15, fontWeight: '800' },
-  bar: { height: 6, borderRadius: 3, overflow: 'hidden', marginBottom: 4 },
-  barFill: { height: 6, borderRadius: 3, backgroundColor: '#0F7A5C' },
-  item: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },
-  itemTxt: { fontSize: 16, fontWeight: '700' },
-  itemDone: { textDecorationLine: 'line-through' },
-  why: { fontSize: 13, fontWeight: '600', marginTop: 1 },
-  footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 10 },
-  more: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  moreTxt: { color: ACCENT, fontSize: 15, fontWeight: '800' },
-  hideTxt: { fontSize: 14, fontWeight: '600' },
-  getOne: { flexDirection: 'row', alignItems: 'center', gap: 3, alignSelf: 'flex-start', marginTop: 3 },
-  getOneTxt: { color: ACCENT, fontSize: 13.5, fontWeight: '800' },
-  cardPane: { maxWidth: '100%', marginTop: 14, marginBottom: 4 },
-  paneRow: { flexDirection: 'row', alignItems: 'stretch', marginBottom: 12 },
-  groupTxt: { fontSize: 11.5, fontWeight: '900', letterSpacing: 0.8, marginBottom: 6 },
+  hero: { minHeight: 220, borderRadius: 24, overflow: 'hidden', justifyContent: 'space-between', gap: 40, padding: 16, backgroundColor: '#1D1916' },
+  pill: { backgroundColor: 'rgba(20,17,15,0.68)', borderRadius: 999, paddingHorizontal: 11, paddingVertical: 5 },
+  pillText: { color: '#FFFFFF', fontSize: 13.5, fontWeight: '800' },
+  title: { color: '#FFFFFF', fontSize: 27, lineHeight: 32, fontWeight: '900', letterSpacing: -0.5 },
+  heroSub: { color: '#FFFFFF', fontSize: 15.5, lineHeight: 21, fontWeight: '700' },
+  big: { color: '#FFFFFF', fontSize: 40, lineHeight: 45, fontWeight: '900', letterSpacing: -1, fontVariant: ['tabular-nums'] },
+  bar: { height: 8, borderRadius: 4, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.35)' },
+  barFill: { height: 8, borderRadius: 4, backgroundColor: '#4CC79E' },
+  box: { borderRadius: 24, paddingHorizontal: 14, paddingVertical: 12 },
+  wxRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 18 },
+  wxLine: { fontSize: 19, lineHeight: 24, fontWeight: '900' },
+  wxSub: { fontSize: 14.5, lineHeight: 19, fontWeight: '600', marginTop: 1 },
+  groupTxt: { fontSize: 18, lineHeight: 23, fontWeight: '800', paddingHorizontal: 4, paddingBottom: 4 },
   gridWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  cell: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, paddingHorizontal: 9, paddingVertical: 8, borderRadius: 14, borderWidth: 1 },
-  cellTxt: { fontSize: 14.5, fontWeight: '800', flex: 1, minWidth: 0 },
-  cellWhy: { fontSize: 12, fontWeight: '600', marginTop: 2 },
-  partner: { fontSize: 12, fontWeight: '500', marginTop: 10, opacity: 0.85 },
+  item: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, minHeight: 48, paddingHorizontal: 4, paddingVertical: 10 },
+  itemTxt: { fontSize: 16.5, lineHeight: 22, fontWeight: '700' },
+  itemDone: { textDecorationLine: 'line-through' },
+  why: { fontSize: 14, lineHeight: 19, fontWeight: '600', marginTop: 1 },
+  getOne: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', marginTop: 5 },
+  getOneTxt: { fontSize: 15, fontWeight: '800' },
+  partner: { fontSize: 13, lineHeight: 18, fontWeight: '500', textAlign: 'center' },
 });

@@ -1,6 +1,6 @@
 import { calendarDaysUntil, inTime, upper } from '../lib/countdown';
 import { ScorePlate } from './GapChip';
-import { isPastTrip } from '../lib/pastTrips';
+import { isPastTrip, tripLeaves } from '../lib/pastTrips';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '../lib/SystemIcon';
 import { SmoothShade } from './SmoothShade';
@@ -102,25 +102,30 @@ export function useNextFlight(trips: TripCollection[]): NextFlight | null {
   return useTripFlights(trips).best;
 }
 
-/** Trips with stops, in the order Home pages through them: the one with the next flight first, the example trip last. */
+/** Trips with stops, in the order Home pages through them: the soonest first (28 Dec 2026: Japan in 46 days stood before Paris
+ *  in three, because only Japan had a flight), then the ones with no dates, the example trip last. The day before a flight its own trip leads. */
 export function useTripList(hotels: Hotel[], trips: TripCollection[]): TripCollection[] {
   const { best } = useTripFlights(trips);
   // a trip that is over leaves Home (Oliver, 28 Dec 2026: Norway and Iceland were still on the map)
   const [over, setOver] = useState<Set<string>>(() => new Set());
+  const [starts, setStarts] = useState<Record<string, string>>({});
+  const [flying, setFlying] = useState<string | undefined>();
   useEffect(() => {
     AsyncStorage.getItem('stayodds_trip_plan_meta_v2')
       .then((raw) => {
         const m = readTripMeta(raw);
         setOver(new Set(trips.filter((x) => isPastTrip(x, m[x.id])).map((x) => x.id)));
+        setStarts(Object.fromEntries(trips.map((x) => [x.id, tripLeaves(m[x.id])])));
+        setFlying(best && !best.demo && best.at - Date.now() < 24 * 3600000 ? best.tripId : undefined);
       })
       .catch(() => undefined);
-  }, [trips]);
+  }, [trips, best]);
   const known = useMemo(() => new Set(hotels.map((h) => h.id)), [hotels]);
   return useMemo(() => {
     const withStops = trips.filter((tr) => tr.hotelIds.some((id) => known.has(id)) && !over.has(tr.id));
-    const rank = (tr: TripCollection) => (best && tr.id === best.tripId ? 0 : tr.id === 'trip_showcase_asia_maldives' ? 2 : 1);
-    return [...withStops].sort((a, b) => rank(a) - rank(b));
-  }, [trips, known, best, over]);
+    const rank = (tr: TripCollection) => (tr.id === flying ? 0 : tr.id === SHOWCASE_ID ? 3 : starts[tr.id] ? 1 : 2);
+    return [...withStops].sort((a, b) => rank(a) - rank(b) || (starts[a.id] || '').localeCompare(starts[b.id] || ''));
+  }, [trips, known, starts, flying, over]);
 }
 
 /** Dark card: next flight's departure time, route and landing, then the trip it belongs to with its score. */
@@ -341,7 +346,7 @@ export function CheckInCard({ hotels, trips, tripId, onOpen, fill = false, margi
     }}
     accessibilityRole="button"
     accessibilityLabel={`${t('Checking in at')} ${hotel.name}${d ? `, ${d}` : ''}, ${nights} ${nights === 1 ? t('night') : t('nights')}${odds != null ? `, ${odds}% StayOdds` : ''}`}
-    style={{ minHeight: 200, borderRadius: Platform.OS === 'android' ? 28 : 32, overflow: 'hidden', backgroundColor: '#000000', padding: 16, justifyContent: 'space-between', gap: 14, flex: fill ? 1 : undefined }}
+    style={{ minHeight: 200, borderRadius: Platform.OS === 'android' ? 28 : 24, overflow: 'hidden', backgroundColor: '#000000', padding: 16, justifyContent: 'space-between', gap: 14, flex: fill ? 1 : undefined }}
   >
     <ExpoImage source={resolveHotelPhotoSource(hotel.id, hotel.thumbnail)} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
     <SmoothShade stops={[[0.0, 0.72], [0.22, 0.45], [0.45, 0.42], [0.7, 0.78], [1.0, 0.92]]} />

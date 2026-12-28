@@ -1,6 +1,6 @@
 import { shortHotel } from '../../../components/CompareMapSheet';
 import { fmtNum } from '../../../lib/format';
-import { FullTop, Group, PageTabs } from '../../../components/FullPage';
+import { FullTop, Group, PageTabs, QuickLink } from '../../../components/FullPage';
 import { useTabFrame } from '../../../components/TabStack';
 import { AICompareVerdict } from '../../../components/AIInsightCard';
 import { AwardLink } from '../../../components/AwardLink';
@@ -259,6 +259,10 @@ function CompareScreen() {
   const mapPage = tab === 'map' && !lap.on && Boolean(hotelA && hotelB) && fontScale <= 1.6;
   // an open phone or a tablet keeps the title and tabs, and the map is a rounded box under them
   const mapWide = compareWinW - rail.left - rail.right >= 600;
+  // the tabs stand in one place on every one of them, above what scrolls (Oliver, 28 Dec 2026: "They should stay in the same position")
+  const fixedTabs = Boolean(hotelA && hotelB) && !lap.on;
+  const phoneTop = !mapWide;
+  const tabTop = IOS ? Math.max(pageInsets.top, 12) + (rail.right > 40 ? 8 : 56) : pageInsets.top + 10;
   useScreenStatusBar(isDark || (mapPage && !mapWide) ? 'light' : 'dark');
   // new hotels picked: clear the old insights
   useEffect(() => setGenInsights(null), [hotelA?.id, hotelB?.id, hotelC?.id]);
@@ -859,34 +863,40 @@ function CompareScreen() {
   return (
     <View style={[styles.screen, { backgroundColor: colors.sand }]}>
       {/* the map runs under the header and the phone's own bars */}
-      <Stack.Screen options={mapPage && !mapWide
-        ? { title: '', headerTitle: '', headerShown: IOS, headerTransparent: true, headerStyle: { backgroundColor: 'transparent' }, contentStyle: { backgroundColor: '#0B0F14' } }
+      <Stack.Screen options={fixedTabs && phoneTop
+        ? { title: '', headerTitle: '', headerShown: IOS, headerTransparent: true, headerStyle: { backgroundColor: 'transparent' }, contentStyle: { backgroundColor: mapPage ? '#0B0F14' : colors.sand } }
         : { ...frame, title: t('Head-to-Head'), headerTitle: t('Head-to-Head') }} />
+      {fixedTabs && !phoneTop ? (
+        <View style={{ paddingHorizontal: horizontalPadding, paddingTop: IOS ? 0 : 4, backgroundColor: colors.sand }}>
+          <FullTop page="compare" title="Compare" noPlane tab edge={0} style={{ paddingBottom: 10 }} tabs={tabs} value={tab} onChange={setTab} />
+        </View>
+      ) : null}
+      {fixedTabs && phoneTop && !mapPage ? (
+        <View style={{ paddingTop: tabTop, paddingLeft: rail.left + 16, paddingRight: rail.right + 16, paddingBottom: 8, backgroundColor: colors.sand }}><PageTabs fit tabs={tabs} value={tab} onChange={setTab} /></View>
+      ) : null}
       {mapPage ? (
         <CompareMapPage
           hotels={mapHotels}
-          head={mapWide ? (
-            <View style={{ paddingHorizontal: 6, paddingTop: IOS ? 0 : 4 }}>
-              <FullTop page="compare" title="Compare" noPlane tab edge={0} style={{ paddingBottom: 10 }} tabs={tabs} value={tab} onChange={setTab} />
-            </View>
-          ) : undefined}
+          wide={mapWide}
           tabs={<PageTabs fit tabs={tabs} value={tab} onChange={setTab} />}
           actions={vsActions.map(([icon, name, says, run]) => ({ icon, name: t(name), label: t(says), run }))}
           onChange={(i) => { lightImpact(); setPickerTarget((['A', 'B', 'C'] as const)[i]); }}
-          top={IOS ? Math.max(pageInsets.top, 12) + (rail.right > 40 ? 8 : 56) : pageInsets.top + 10}
+          top={tabTop}
           bottom={Math.max(pageInsets.bottom + (IOS ? 0 : 12), barSpace, 10)}
           left={mapWide ? horizontalPadding : rail.left}
           right={mapWide ? horizontalPadding : rail.right}
         />
       ) : <ScrollView keyboardDismissMode="on-drag"
         ref={scrollRef}
-        style={lap.body}
-        contentContainerStyle={{ paddingBottom: 36 }}
+        // under fixed tabs iPhone no longer keeps the page clear of its bars by itself: the side column on a shut Duo, the bar below
+        style={[lap.body, IOS && fixedTabs ? { flex: 1, marginLeft: phoneTop ? rail.left : 0, marginRight: phoneTop ? rail.right : 0 } : null]}
+        contentInsetAdjustmentBehavior={IOS && fixedTabs ? 'never' : undefined}
+        contentContainerStyle={{ paddingBottom: IOS && fixedTabs ? Math.max(pageInsets.bottom, barSpace) + 24 : 36 }}
         keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.accent} />}
       >
         <View style={[styles.arenaHeader, { backgroundColor: colors.sand, paddingHorizontal: horizontalPadding, paddingBottom: 10 }]}>
-          <FullTop page="compare" title="Compare" noPlane tab edge={horizontalPadding} style={{ paddingBottom: 12 }} />
+          {fixedTabs ? (phoneTop ? <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginBottom: 6 }}><QuickLink page="compare" /></View> : null) : <FullTop page="compare" title="Compare" noPlane tab edge={horizontalPadding} style={{ paddingBottom: 12 }} />}
           {/* Photo-First VS Stage */}
           {lap.on ? null : <View style={{ position: 'relative' }}>
             {(() => {
@@ -940,7 +950,7 @@ function CompareScreen() {
               </PressableBounce>
             ))}
           </View>
-          {hotelA && hotelB ? <PageTabs tabs={tabs} value={tab} onChange={setTab} edge={horizontalPadding} /> : null}
+          {hotelA && hotelB && !fixedTabs ? <PageTabs tabs={tabs} value={tab} onChange={setTab} edge={horizontalPadding} /> : null}
         </View>
 
         {/* Option A Compact No-Image Winner Verdict Strip */}

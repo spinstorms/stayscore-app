@@ -3,47 +3,44 @@
  * they opened, else a top-scoring hotel we can price, then checks the next few weeks with BOTH price sources (standard
  * live rate + WhataHotel! VIP perks rate) and shows the cheapest stay, with "Book with VIP perks" first when there is one.
  * Gentle on the rate services: 4 stays, once a day per hotel (kept on the phone), only while Home is showing.
+ * The card is a photo with the price; every date, the perks and booking are in the sheet it opens (28 Dec 2026).
  */
-import { ScorePlate } from './GapChip';
-import { shortDate } from '../lib/dates';
-import { fmtNum } from '../lib/format';
-import { facePhoto } from '../lib/photoSharp';
-import { SmoothShade } from './SmoothShade';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Ionicons } from '../lib/SystemIcon';
 import React, { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
-import { PressableBounce } from './Motion';
+import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { openExternalUrl } from '../lib/api';
-import { lightImpact } from '../lib/haptics';
-import { t } from '../lib/i18n';
+import { shortDate } from '../lib/dates';
 import { useUserCurrency } from '../lib/deviceCurrency';
-import { cleanPerks, perksIdFor } from '../lib/perksRates';
+import { fmtNum } from '../lib/format';
+import { lightImpact, selectionTick } from '../lib/haptics';
+import { t } from '../lib/i18n';
 import { rateScout, scoutWindows, type ScoutWindow } from '../lib/onDeviceAI';
-import { dkTone } from '../lib/appearance';
+import { otherPhoto } from '../lib/otherPhotos';
+import { shade } from '../lib/palette';
+import { cleanPerks, perksIdFor } from '../lib/perksRates';
+import { facePhoto } from '../lib/photoSharp';
+import { privateText, usePrivacyFold } from '../lib/privacyFold';
+import { useSafeAreaInsets } from '../lib/safeArea';
 import { computeStayOdds } from '../lib/scoring';
-import { useThemeColors } from '../lib/theme';
 import { SHOWCASE_TRIP_ID, type TripCollection } from '../lib/store';
-import { Text } from '../lib/TText';
+import { Ionicons } from '../lib/SystemIcon';
+import { useThemeColors } from '../lib/theme';
 import { TRIP_CURRENCIES } from '../lib/tripExport';
+import { Text } from '../lib/TText';
 import type { Hotel } from '../lib/types';
 import { BrandPlate } from './BrandPlate';
-import { Image as ExpoImage } from './SafeImage';
+import { ScorePlate } from './GapChip';
+import { HomePhotoCard } from './HomePhotoCard';
+import { PressableBounce } from './Motion';
 import { Private } from './Private';
-import { privateText, usePrivacyFold } from '../lib/privacyFold';
+import { Image } from './SafeImage';
+import { Modal } from './SheetModal';
+import { SmoothShade } from './SmoothShade';
 
-const ACCENT = '#E8501A';
 const KEY = 'stayodds_scout_home_v1';
 
 const sym = (c: string) => TRIP_CURRENCIES.find((x) => x.code === c)?.symbol || `${c} `;
 const moneyRaw = (n: number, c: string) => `${sym(c)}${fmtNum(Math.round(n))}`;
-const fmtDate = (s: string) => {
-  try {
-    return new Date(`${s}T12:00:00Z`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
-  } catch {
-    return s;
-  }
-};
 const priceable = (h?: Hotel) => Boolean(h && (h.nuiteeHotelId || perksIdFor(h.id)));
 
 type Pick = { h: Hotel; why: string };
@@ -67,6 +64,7 @@ export function useHomeScout(hotels: Hotel[], trips: TripCollection[], recentIds
       .sort((a, b) => b.o - a.o)
       .slice(0, 20);
     if (!top.length) return null;
+    // eslint-disable-next-line react-hooks/purity
     const day = Math.floor(Date.now() / 86400000);
     return { h: top[day % top.length].h, why: t('Top pick') };
   }, [hotels, trips, recentIds]);
@@ -103,192 +101,153 @@ export function useHomeScout(hotels: Hotel[], trips: TripCollection[], recentIds
   return { pick, res };
 }
 
-export function RateScoutHomeCard({
-  hotels,
-  trips,
-  recentIds,
-  active,
-  onOpenHotel,
-  side,
-}: {
-  hotels: Hotel[];
-  trips: TripCollection[];
-  recentIds: string[];
-  /** only scouts while Home is on screen */
-  active: boolean;
-  onOpenHotel: (h: Hotel) => void;
-  /** iPad: a card shown beside Rate Scout (Oliver 9 Dec: alone it sat in the middle with empty sides); shown alone when there are no prices */
-  side?: React.ReactNode;
-}) {
-  const { pick, res } = useHomeScout(hotels, trips, recentIds, active);
-  const { isDark } = useThemeColors();
+type Scout = ReturnType<typeof useHomeScout>;
+
+export function RateScoutHomeCard({ scout, onOpenHotel, grow, seen }: { /** hotels whose own photo is on the page already */ seen?: string[]; scout: Scout; onOpenHotel: (h: Hotel) => void; /** as tall as the room beside it */ grow?: boolean }) {
+  const { pick, res } = scout;
+  const [open, setOpen] = useState(false);
+  if (!pick) return null;
+  const h = pick.h;
+  const best = res.state === 'ok' ? res.results?.[0] : undefined;
+  const none = res.state === 'none';
+  const price = best ? moneyRaw(best.total, best.currency) : undefined;
+  const dates = best ? t('{0} to {1}', { 0: shortDate(best.checkIn), 1: shortDate(best.checkOut) }) : '';
+  // the card keeps its place once it has a hotel, so Home never jumps (QA 12 Dec 2026): without prices it offers other dates
+  const line = none ? t('No live prices in the next few weeks') : best ? [dates, best.perks ? t('VIP perks') : null].filter(Boolean).join(' · ') : t('Checking prices');
+  return (
+    <>
+      <HomePhotoCard
+        hotel={h}
+        photo={seen?.includes(h.id) ? otherPhoto(h) : facePhoto(h)}
+        icon="pricetag"
+        label={`${t('Rate Scout')} · ${pick.why}`}
+        score={computeStayOdds(h).greatStayOdds}
+        title={h.name}
+        line={line}
+        big={price}
+        secret
+        busy={!best && !none}
+        button={none ? t('Try other dates') : t('See all dates and prices')}
+        onPress={() => (best ? setOpen(true) : onOpenHotel(h))}
+        grow={grow}
+        a11y={[t('Rate Scout'), h.name, line, price].filter(Boolean).join(', ')}
+      />
+      {best ? <ScoutSheet visible={open} onClose={() => setOpen(false)} h={h} results={res.results ?? []} onOpenHotel={onOpenHotel} /> : null}
+    </>
+  );
+}
+
+/** Every stay the scout found, cheapest first: tap one for its perks, then book it or go on to the hotel's own prices. */
+function ScoutSheet({ visible, onClose, h, results, onOpenHotel }: { visible: boolean; onClose: () => void; h: Hotel; results: ScoutWindow[]; onOpenHotel: (h: Hotel) => void }) {
+  const { colors, isDark } = useThemeColors();
+  const insets = useSafeAreaInsets();
   // privacy fold: amounts masked while a foldable is partly closed
   const { hidden } = usePrivacyFold();
   const money = (n: number, c: string) => privateText(moneyRaw(n, c), hidden);
-  const dk = isDark
-    ? {
-        card: { backgroundColor: dkTone('#221E1B'), borderColor: dkTone('#383029') },
-        ink: { color: '#F5EDE6' },
-        muted: { color: '#B5A89C' },
-        perks: { backgroundColor: 'rgba(232,80,26,0.16)' },
-        chip: { borderColor: dkTone('#3E322A') },
-      }
-    : null;
-  // the card keeps its place once it has a hotel: it showed 'Checking prices' and then vanished when none came back,
-  // so Home jumped (QA 12 Dec 2026). With no prices it offers the hotel's live prices instead.
-  if (!pick) return side ? <View style={s.sideRow}>{side}</View> : null;
-  const noPrices = res.state === 'none';
-  const h = pick.h;
-  const odds = computeStayOdds(h).greatStayOdds;
-  const best = res.results?.[0];
-  const pk = best?.perks;
-  const diff = pk?.total != null && best?.std != null ? pk.total - best.std : null;
+  const [at, setAt] = useState(0);
+  const now = results[at] ?? results[0];
+  const pk = now?.perks;
+  const diff = pk?.total != null && now?.std != null ? pk.total - now.std : null;
   const what = pk ? cleanPerks(pk.rate.perks) : '';
-  const sharp = facePhoto(h);
-  const photo = sharp.source;
-
-  const card = (
-    <View style={[s.card, dk?.card, side ? s.cardBeside : null]}>
-      {/* no prices beside Ask StayOdds: the photo takes the spare height instead of a big empty white box (Oliver 15 Dec, Pixel Fold) */}
-      <PressableBounce scaleTo={0.97} wrapStyle={side ? { flexGrow: 1 } : undefined} onPress={() => onOpenHotel(h)} accessibilityRole="button" accessibilityLabel={`${t('Rate Scout')}: ${h.name}`} style={side ? { flexGrow: 1 } : undefined}>
-        <View style={[s.hero, side ? { flexGrow: 1 } : null]}>
-          {photo ? <ExpoImage source={photo as any} placeholder={sharp.placeholder as any} placeholderContentFit="cover" style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
-          <SmoothShade stops={[[0, 0.3], [0.35, 0], [0.5, 0.1], [1, 0.95]]} />
-          <View style={s.kicker}>
-            <Ionicons name="pricetag" size={14} color="#fff" />
-            <Text style={s.kickerTxt}>
-              {t('Rate Scout')} · {pick.why}
-            </Text>
-          </View>
-          <BrandPlate brand={h.brand} hotelId={h.id} height={16} maxWidth={90} style={s.logo} />
-          <Text style={s.name} numberOfLines={2}>
-            {h.name}
-          </Text>
-          {odds != null ? <View style={{ alignSelf: 'flex-end', marginBottom: 2 }}><ScorePlate value={odds} size={23} logoFor={h} /></View> : null}
-        </View>
-      </PressableBounce>
-      <View style={s.body}>
-        {noPrices ? (
-          <>
-            <View style={s.loading}>
-              <Ionicons name="calendar-clear-outline" size={20} color={ACCENT} />
-              <Text style={[s.noneHead, dk?.ink]}>{t('No live prices in the next few weeks')}</Text>
-            </View>
-            <Text style={[s.muted, dk?.muted]}>{t('Nothing bookable came back for a 4-night stay. Try other dates, more nights or the whole season.')}</Text>
-            <PressableBounce wrapStyle={{ marginTop: 8 }}
-              onPress={() => {
-                lightImpact();
-                onOpenHotel(h);
-              }}
-              style={[s.btn, { marginTop: 0 }]}
-              accessibilityRole="button"
-            >
-              <Text style={s.btnTxt}>{t('Try other dates')}</Text>
-            </PressableBounce>
-          </>
-        ) : res.state !== 'ok' || !best ? (
-          <View style={s.loading}>
-            <ActivityIndicator color={ACCENT} />
-            <Text style={[s.muted, dk?.muted]}>{t('Checking live prices and VIP perks for the next few weeks')}</Text>
-          </View>
-        ) : (
-          <>
-            <Text style={[s.muted, dk?.muted]}>{t('Cheapest 4 nights in the next few weeks')}</Text>
-            <View style={s.row}>
-              <Text style={[s.dates, dk?.ink]}>
-                {t('{0} to {1}', { 0: shortDate(best.checkIn), 1: shortDate(best.checkOut) })}
-              </Text>
-              <Private align="right">
-                <Text style={[s.price, isDark && { color: '#F5EDE6' }]}>{moneyRaw(best.total, best.currency)}</Text>
-              </Private>
-            </View>
-            {pk && (what || diff != null) ? (
-              <View style={[s.perks, dk?.perks]}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                  <Ionicons name="ribbon-outline" size={15} color="#C2410C" />
-                  <Text style={s.perksHead}>
-                    {t('VIP perks rate')} · {pk.total != null ? money(pk.total, best.currency) : t('price on the booking page')}
-                  </Text>
-                </View>
-                {what ? <Text style={[s.perksBody, dk?.muted]}>{`${t('Includes')}: ${what}`}</Text> : null}
-                {diff != null ? (
-                  <Text style={[s.perksBody, { color: diff <= 0 ? (isDark ? '#FF9A6B' : '#C2410C') : isDark ? '#B5A89C' : '#6B6058', fontWeight: '600' }]}>
-                    {diff < 0
-                      ? t('{0} less than the standard rate, and the perks are included.', { 0: money(-diff, best.currency) })
-                      : diff === 0
-                        ? t('Same price as the standard rate, with the perks included.')
-                        : t('{0} more than the standard rate for the perks.', { 0: money(diff, best.currency) })}
-                  </Text>
-                ) : null}
-              </View>
-            ) : null}
-            {res.results && res.results.length > 1 ? (
-              <View style={s.chips}>
-                {res.results.slice(1, 4).map((r) => (
-                  <View key={r.checkIn} style={[s.chip, dk?.chip]}>
-                    <Text style={[s.chipTxt, dk?.ink]}>
-                      {shortDate(r.checkIn)} · {money(r.total, r.currency)}
-                    </Text>
-                  </View>
-                ))}
-              </View>
-            ) : null}
-            {pk ? (
-              <PressableBounce wrapStyle={{ marginTop: 8 }}
-                onPress={() => {
-                  lightImpact();
-                  openExternalUrl(pk.rate.url);
-                }}
-                style={[s.btn, { marginTop: 0 }]}
-                accessibilityRole="link"
-              >
-                <Text style={s.btnTxt}>{t('Book with VIP perks')} ↗</Text>
-              </PressableBounce>
-            ) : null}
-            <Pressable onPress={() => onOpenHotel(h)} style={pk ? s.link : s.btn} accessibilityRole="button">
-              <Text style={pk ? [s.linkTxt, dk?.muted] : s.btnTxt}>{t('See all dates and prices')}</Text>
-            </Pressable>
-          </>
-        )}
-      </View>
-    </View>
-  );
-  if (!side) return card;
+  const odds = computeStayOdds(h).greatStayOdds;
+  const face = facePhoto(h);
+  const box = shade('plain', isDark);
+  const tap = isDark ? '#FF8B5E' : '#C2410C';
+  const good = shade('guests', isDark);
+  if (!now) return null;
   return (
-    <View style={s.sideRow}>
-      {/* flexBasis 0: with the default basis a column took its content's width and pushed past the screen edge (open Duo, 12 Dec) */}
-      <View style={{ flexGrow: 1.35, flexShrink: 1, flexBasis: 0, minWidth: 0 }}>{card}</View>
-      {side}
-    </View>
+    <Modal visible={visible} animationType="slide" presentationStyle={Platform.OS === 'ios' ? 'pageSheet' : 'fullScreen'} onRequestClose={onClose}>
+      <View style={{ flex: 1, backgroundColor: colors.sand }}>
+        <ScrollView contentContainerStyle={{ gap: 14, paddingTop: Platform.OS === 'ios' ? 16 : insets.top + 8, paddingBottom: insets.bottom + 24, paddingLeft: insets.left + 16, paddingRight: insets.right + 16 }}>
+          <View style={s.hero}>
+            {face.source ? <Image source={face.source} placeholder={face.placeholder} placeholderContentFit="cover" style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" /> : null}
+            <SmoothShade stops={[[0, 0.4], [0.35, 0], [0.4, 0], [1, 0.95]]} />
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+              <BrandPlate brand={h.brand} hotelId={h.id} height={22} maxWidth={120} />
+              <View style={{ flex: 1 }} />
+              <Pressable onPress={onClose} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('Close')} style={s.close}>
+                <Ionicons name="close" size={22} color="#1B1A17" />
+              </Pressable>
+            </View>
+            <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 12 }}>
+              <Text accessibilityRole="header" style={s.name} maxFontSizeMultiplier={1.3}>{h.name}</Text>
+              {odds != null ? <ScorePlate value={odds} size={24} logoFor={h} /> : null}
+            </View>
+          </View>
+
+          <Text style={{ fontSize: 17, lineHeight: 23, fontWeight: '700', color: colors.inkPrimary }}>{t('Cheapest 4 nights in the next few weeks')}</Text>
+          <View style={{ gap: 10 }}>
+            {results.map((r, i) => {
+              const on = r === now;
+              return (
+                <PressableBounce key={r.checkIn} scaleTo={0.98} onPress={() => { selectionTick(); setAt(i); }} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={`${shortDate(r.checkIn)}, ${money(r.total, r.currency)}`} style={[s.stay, { backgroundColor: box.bg, borderColor: on ? '#E8501A' : box.bg }]}>
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Text style={{ fontSize: 18, lineHeight: 23, fontWeight: '800', color: colors.inkPrimary }}>{t('{0} to {1}', { 0: shortDate(r.checkIn), 1: shortDate(r.checkOut) })}</Text>
+                    {r.perks ? <Text style={{ fontSize: 15, lineHeight: 20, fontWeight: '700', color: colors.inkSecondary }}>{t('VIP perks')}</Text> : null}
+                  </View>
+                  <Private align="right"><Text style={{ fontSize: i ? 22 : 28, fontWeight: '900', letterSpacing: -0.6, color: colors.inkPrimary, fontVariant: ['tabular-nums'] }}>{moneyRaw(r.total, r.currency)}</Text></Private>
+                </PressableBounce>
+              );
+            })}
+          </View>
+
+          {pk && (what || diff != null) ? (
+            <View style={[s.perks, diff != null && diff < 0 ? { backgroundColor: good.bg } : { backgroundColor: box.bg }]}>
+              {(() => {
+                const ink = diff != null && diff < 0 ? good.ink : box.ink;
+                return (
+                  <>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                      <Ionicons name="ribbon" size={20} color={ink} />
+                      <Text style={{ flex: 1, fontSize: 18, lineHeight: 23, fontWeight: '800', color: ink }}>{t('VIP perks rate')} · {pk.total != null ? money(pk.total, now.currency) : t('price on the booking page')}</Text>
+                    </View>
+                    {what ? <Text style={{ fontSize: 16, lineHeight: 22, color: ink }}>{`${t('Includes')}: ${what}`}</Text> : null}
+                    {diff != null ? (
+                      <Text style={{ fontSize: 16, lineHeight: 22, fontWeight: '700', color: ink }}>
+                        {diff < 0
+                          ? t('{0} less than the standard rate, and the perks are included.', { 0: money(-diff, now.currency) })
+                          : diff === 0
+                            ? t('Same price as the standard rate, with the perks included.')
+                            : t('{0} more than the standard rate for the perks.', { 0: money(diff, now.currency) })}
+                      </Text>
+                    ) : null}
+                  </>
+                );
+              })()}
+            </View>
+          ) : null}
+
+          {pk ? (
+            <PressableBounce scaleTo={0.97} onPress={() => { lightImpact(); openExternalUrl(pk.rate.url); }} accessibilityRole="link" style={[s.btn, { backgroundColor: '#E8501A', borderColor: '#E8501A' }]}>
+              <Text style={[s.btnText, { color: '#FFFFFF' }]}>{t('Book with VIP perks')} ↗</Text>
+            </PressableBounce>
+          ) : null}
+          <PressableBounce
+            scaleTo={0.97}
+            onPress={() => {
+              lightImpact();
+              onClose();
+              // once the sheet is out of the way: iOS drops a page opened under a closing one
+              setTimeout(() => onOpenHotel(h), 350);
+            }}
+            accessibilityRole="button"
+            style={[s.btn, pk ? { borderColor: tap } : { backgroundColor: '#E8501A', borderColor: '#E8501A' }]}
+          >
+            <Text style={[s.btnText, { color: pk ? tap : '#FFFFFF' }]}>{t('Try other dates')}</Text>
+          </PressableBounce>
+          {pk ? <Text style={{ fontSize: 13, lineHeight: 18, textAlign: 'center', color: colors.inkSecondary }}>{t('Some links are partner links that help fund StayOdds.')}</Text> : null}
+        </ScrollView>
+      </View>
+    </Modal>
   );
 }
 
 const s = StyleSheet.create({
-  cardBeside: { marginTop: 0, marginBottom: 0, maxWidth: '100%', flex: 1 },
-  sideRow: { flexDirection: 'row', alignItems: 'stretch', gap: 16, marginTop: 14, marginBottom: 4 },
-  card: { backgroundColor: '#fff', borderRadius: 26, overflow: 'hidden', borderWidth: 0, borderColor: '#EADCCD', marginTop: 14, marginBottom: 4, maxWidth: 720, width: '100%', alignSelf: 'center' },
-  hero: { minHeight: 220, flexGrow: 1, flexDirection: 'row', alignItems: 'flex-end', gap: 12, padding: 16, backgroundColor: '#3E6B5A' },
-  shade: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.28)' },
-  kicker: { position: 'absolute', top: 14, left: 14, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#E8501A', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
-  kickerTxt: { color: '#fff', fontSize: 14, fontWeight: '800' },
-  logo: { position: 'absolute', top: 14, right: 14 },
-  name: { flex: 1, color: '#fff', fontSize: 25, lineHeight: 30, fontWeight: '800', letterSpacing: -0.5 },
-  odds: { color: '#FFFFFF', fontSize: 28, lineHeight: 33, fontWeight: '900', letterSpacing: -0.7 },
-  body: { padding: 18, gap: 8 },
-  loading: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 },
-  muted: { fontSize: 15, color: '#4A443C', flexShrink: 1 },
-  noneHead: { fontSize: 16, fontWeight: '700', color: '#1F1A16', flexShrink: 1 },
-  row: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
-  dates: { fontSize: 19, fontWeight: '700', color: '#1B1A17' },
-  price: { fontSize: 36, lineHeight: 41, letterSpacing: -1, fontWeight: '900', color: '#0F2B33' },
-  perks: { borderWidth: 1, borderColor: '#F2B89F', backgroundColor: '#FFF4EC', borderRadius: 14, padding: 10, gap: 3, marginTop: 4 },
-  perksHead: { fontSize: 16, fontWeight: '800', color: '#C2410C', flexShrink: 1 },
-  perksBody: { fontSize: 14, lineHeight: 20, color: '#6B6058' },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 },
-  chip: { borderWidth: 1, borderColor: '#E6D6C5', borderRadius: 14, paddingHorizontal: 10, paddingVertical: 5 },
-  chipTxt: { fontSize: 14, color: '#1B1A17' },
-  btn: { backgroundColor: ACCENT, borderRadius: 999, paddingVertical: 14, alignItems: 'center', marginTop: 8 },
-  btnTxt: { color: '#fff', fontSize: 16, fontWeight: '800' },
-  link: { alignItems: 'center', paddingVertical: 8 },
-  linkTxt: { color: '#4A443C', fontSize: 16, fontWeight: '600' },
+  hero: { minHeight: 240, borderRadius: 24, overflow: 'hidden', justifyContent: 'space-between', gap: 30, padding: 16, backgroundColor: '#1D1916' },
+  close: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.96)' },
+  name: { flex: 1, color: '#FFFFFF', fontSize: 27, lineHeight: 32, fontWeight: '900', letterSpacing: -0.5 },
+  stay: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 66, borderRadius: 20, borderWidth: 2, paddingHorizontal: 16, paddingVertical: 10 },
+  perks: { borderRadius: 24, padding: 16, gap: 6 },
+  btn: { minHeight: 52, borderRadius: 26, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 18, paddingVertical: 10 },
+  btnText: { fontSize: 17, lineHeight: 22, fontWeight: '800', textAlign: 'center' },
 });

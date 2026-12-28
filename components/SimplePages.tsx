@@ -448,12 +448,12 @@ export function SimpleTrips() {
         <View style={wide && mine.length > 2 ? st.pair : { gap: 10 }}>
           {/* two trips have their own photo; the rest are one tap away (Oliver, 27 Dec 2026: "what happens if there's multiple trips?") */}
           {mine.length > 2 ? (
-            <PressableBounce scaleTo={0.97} wrapStyle={wide ? { flex: 1 } : undefined} style={[st.third, { borderColor: isDark ? '#FF8B5E' : '#E8501A', justifyContent: 'center' }]} onPress={() => { lightImpact(); queueTripsCommand('trips'); visitFullPage('trips'); }} accessibilityRole="button">
+            <PressableBounce scaleTo={0.97} wrapStyle={wide ? st.half : undefined} style={[st.third, { borderColor: isDark ? '#FF8B5E' : '#E8501A', justifyContent: 'center' }]} onPress={() => { lightImpact(); queueTripsCommand('trips'); visitFullPage('trips'); }} accessibilityRole="button">
               <Ionicons name="albums" size={20} color={isDark ? '#FF8B5E' : '#E8501A'} />
               <Text style={{ fontSize: 17, fontWeight: '800', color: colors.inkPrimary }} maxFontSizeMultiplier={1.3}>{t('See all {0} trips', { 0: mine.length })}</Text>
             </PressableBounce>
           ) : null}
-          <View style={wide && mine.length > 2 ? { flex: 1 } : null}><BigButton icon="add" title={t('Add a trip')} onPress={() => { queueTripsCommand('new'); visitFullPage('trips'); }} /></View>
+          <View style={wide && mine.length > 2 ? st.half : null}><BigButton icon="add" title={t('Add a trip')} onPress={() => { queueTripsCommand('new'); visitFullPage('trips'); }} /></View>
         </View>
       )}
     >
@@ -462,9 +462,10 @@ export function SimpleTrips() {
         const fact = facts.length ? (
           <View style={{ flexDirection: 'row', gap: GAP }}>
             {facts.map((f) => (
-              <PressableBounce key={f.small} scaleTo={0.97} wrapStyle={{ flex: 1 }} style={[st.fact, { backgroundColor: colors.bgWhite, borderColor: colors.border }]} onPress={() => { lightImpact(); f.go(); }} accessibilityRole="button">
+              <PressableBounce key={f.small} scaleTo={0.97} wrapStyle={{ flex: 1 }} style={[st.fact, facts.length === 1 ? { flexDirection: 'row', alignItems: 'center', gap: 10 } : null, { backgroundColor: colors.bgWhite, borderColor: colors.border }]} onPress={() => { lightImpact(); f.go(); }} accessibilityRole="button">
                 <Text style={{ fontSize: 21, fontWeight: '900', color: colors.inkPrimary }} maxFontSizeMultiplier={1.3}>{f.big}</Text>
-                <Text style={{ fontSize: 15, fontWeight: '600', color: colors.inkSecondary }} maxFontSizeMultiplier={1.3} numberOfLines={2}>{f.small}</Text>
+                <Text style={{ fontSize: 15, fontWeight: '600', color: colors.inkSecondary, ...(facts.length === 1 ? { flex: 1 } : null) }} maxFontSizeMultiplier={1.3} numberOfLines={2}>{f.small}</Text>
+                {facts.length === 1 ? <Ionicons name="chevron-forward" size={18} color={colors.inkSecondary} /> : null}
               </PressableBounce>
             ))}
           </View>
@@ -920,7 +921,9 @@ export function SimpleInsights() {
 }
 
 const st = StyleSheet.create({
-  pair: { flexDirection: 'row', gap: 10 },
+  // side by side with every word on one line, or one under the other where half a page is too narrow for that
+  pair: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, width: 440, maxWidth: '100%' },
+  half: { flexGrow: 1, flexShrink: 1, flexBasis: 195 },
   third: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 54, borderRadius: 18, borderWidth: 1.5, paddingHorizontal: 16, paddingVertical: 8 },
   round: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   search: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingHorizontal: 16, borderRadius: 18, borderWidth: 1.5 },

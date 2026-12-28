@@ -7,6 +7,7 @@
  * figures, our stay notes, live prices fetched by the app). It never supplies a number of its own: any figure shown
  * comes from the data, and the instructions forbid inventing facts.
  */
+import { budgetCap, fits, hasWants, lineFits, readWants, reasons, hotelClass, unpackFacts, usualPrice, wholeHotelOnly, type AskExtra, type Wants } from './askRules';
 import { isKind } from './hotelKinds';
 import { climateFile } from './climateYear';
 import { priceYearFile, todayIso } from './priceYear';
@@ -204,6 +205,13 @@ function moreFacts(h: Hotel): string[] {
   return out;
 }
 
+/** pounds in the person's own money, once the rates are in */
+function sayGbp(gbp: number): string {
+  const a = money?.fx.GBP;
+  const b = money ? money.fx[money.cur] : 0;
+  return money && money.cur !== 'GBP' && a && b ? `${CODE_SYM[money.cur] || money.cur + ' '}${roundPrice((gbp / a) * b).toLocaleString('en-GB')}` : `£${gbp.toLocaleString('en-GB')}`;
+}
+
 /** the hotel's weather and prices through the year, in the person's own money; nothing when the files can't be read */
 async function yearLines(h: Hotel): Promise<string[]> {
   try {
@@ -211,16 +219,11 @@ async function yearLines(h: Hotel): Promise<string[]> {
     const files = Promise.all([climateFile().catch(() => null), priceYearFile().catch(() => null)]);
     const got = await Promise.race([files, new Promise<null>((r) => setTimeout(() => r(null), 3000))]);
     if (!got) return [];
-    const say = (gbp: number) => {
-      const a = money?.fx.GBP;
-      const b = money ? money.fx[money.cur] : 0;
-      return money && money.cur !== 'GBP' && a && b ? `${CODE_SYM[money.cur] || money.cur + ' '}${roundPrice((gbp / a) * b).toLocaleString('en-GB')}` : `£${gbp.toLocaleString('en-GB')}`;
-    };
     let best: number[] = [];
     try {
       best = getBestMonths(h).months ?? [];
     } catch {}
-    return yearFacts(h.id, best, got[0], got[1], todayIso(), say);
+    return yearFacts(h.id, best, got[0], got[1], todayIso(), sayGbp);
   } catch {
     return [];
   }
@@ -390,6 +393,12 @@ export type AskFilters = {
   month?: number;
   /** "northern lights" / "aurora": only places far enough north (or south) to see them, a hard rule on every step */
   aurora?: 'north' | 'south';
+  /** "Scotland", "Wales" or "England" within the United Kingdom */
+  nation?: string;
+  /** a hotel in a city, when the request names no place ("a city hotel with a rooftop bar") */
+  city?: boolean;
+  /** class, price and features asked for (lib/askRules.ts): a hard rule on every search step */
+  want?: Wants;
 };
 
 function parseJson<T>(raw: string): T | null {
@@ -515,26 +524,40 @@ function hasWordsLoose(text: string, word: string): boolean {
   return re.test(text);
 }
 
-/** Step 2: filter and rank locally (real data only). */
-export function applyFilters(hotels: Hotel[], f: AskFilters, limit = 8): Hotel[] {
+let askFacts: Record<string, string> | null = null;
+/** what the rules need to know about a hotel beyond its own page: usual price, what guests like, families or adults only */
+function askExtra(h: Hotel): AskExtra {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  askFacts ??= (require('../assets/data/ask-facts.json') as { h: Record<string, string> }).h;
+  // an adults-only pool is not an adults-only hotel, and "few families" in the warnings is not a family hotel
+  const own = { ...h, verdict: wholeHotelOnly(h.verdict), standout: wholeHotelOnly(h.standout) };
+  const adultsOnly = getGuestProfile({ ...own, watchOut: wholeHotelOnly(h.watchOut) }).adultsOnly;
+  return { adultsOnly, family: !adultsOnly && getGuestProfile({ ...own, watchOut: '' }).familyFriendly, facts: unpackFacts(askFacts[h.id]) };
+}
+
+/** Step 2: filter and rank locally (real data only). `part`: hotels with only some of the features asked for. */
+export function applyFilters(hotels: Hotel[], f: AskFilters, limit = 8, part = false): Hotel[] {
   const place = norm(f.place);
   const country = norm(f.country);
   const brand = norm(f.brand);
   const allKws = (f.keywords || []).map(norm).filter(Boolean).slice(0, 6);
   const wantsQuiet = allKws.some((k) => QUIET_WORDS.has(k));
   const wantsBeach = Boolean(f.beach) || allKws.some((k) => BEACH_WORDS.has(k));
+  // "Mexico" means the country: the region "Mexico & Caribbean" brought in Antigua and Saint Lucia
+  const isCountry = Boolean(place) && hotels.some((h) => norm(h.country) === place);
   const wantsSki = Boolean(f.ski) || allKws.some((k) => SKI_WORDS.has(k) && !(f.aurora && AURORA_WORDS.has(k)));
   // quiet-type words rank rather than filter; beach / ski are checked by beachOk / skiOk; months only rank; the rest
   // must appear in the hotel's own words
   const kws = allKws.filter((k) => !QUIET_WORDS.has(k) && !(wantsBeach && BEACH_WORDS.has(k)) && !(wantsSki && SKI_WORDS.has(k)) && !(f.aurora && AURORA_WORDS.has(k)) && !MONTHS[k]);
   const month = f.month || allKws.map((k) => MONTHS[k]).find(Boolean);
-  const scored = hotels
+  const want = f.want && hasWants(f.want) ? f.want : null;
+  const found = hotels
     .filter((h) => !h.propertyStatus?.operatingStatus || !/closed/i.test(h.propertyStatus.operatingStatus))
     .map((h) => {
       const o = computeStayOdds(h);
       const where = norm(`${h.location} ${h.country} ${h.region} ${h.name}`);
       // whole words only: "Bali" must not match Jabali Ridge (Tanzania), Rebali Riads (Morocco) or Chapung Sebali (QA 12 Dec 2026)
-      if (place && !hasWords(where, place)) return null;
+      if (place && !hasWords(isCountry ? norm(`${h.location} ${h.country} ${h.name}`) : where, place)) return null;
       if (country && !norm(`${h.country} ${h.location}`).includes(country)) return null;
       if (f.countries?.length && !f.countries.some((c) => norm(h.country).includes(norm(c)))) return null;
       if (brand && !norm(`${h.brand} ${h.name}`).includes(brand)) return null;
@@ -542,9 +565,12 @@ export function applyFilters(hotels: Hotel[], f: AskFilters, limit = 8): Hotel[]
       if (f.guestsAboveCritics && !(o.guest100 != null && o.critic100 != null && o.guest100 > o.critic100)) return null;
       if (f.aurora === 'north' && !(typeof h.lat === 'number' && h.lat >= AURORA_LAT)) return null;
       if (f.aurora === 'south' && !(typeof h.lat === 'number' && h.lat <= -42)) return null;
+      if (f.nation && !UK_NATION[f.nation]?.(h.lat, h.lng)) return null;
+      if (f.city && !isKind(h, 'c')) return null;
       if (wantsBeach && !isKind(h, 'b') && !isKind(h, 's')) return null;
       if (wantsSki && (!skiOk(h) || (!wantsBeach && BEACH_FACTS.test(norm(h.keyFacts?.beachOrReef)) && !MOUNTAIN_PLACES.test(where)))) return null;
-      const text = norm(`${h.name} ${h.verdict} ${h.standout} ${h.watchOut} ${h.whereWeDiffer} ${JSON.stringify(h.keyFacts || {})}`);
+      // never the warnings ("Know before you book"): a hotel whose bar is too expensive matched "a great bar" on them
+      const text = norm(`${h.name} ${h.verdict} ${h.standout} ${JSON.stringify(h.keyFacts || {})}`);
       const hits = kws.filter((k) => hasWordsLoose(text, k)).length;
       if (kws.length && hits === 0) return null;
       let bonus = 0;
@@ -558,6 +584,16 @@ export function applyFilters(hotels: Hotel[], f: AskFilters, limit = 8): Hotel[]
       return { h, rank: hits * 100 + bonus + (base ?? 0) };
     })
     .filter(Boolean) as { h: Hotel; rank: number }[];
+  let scored = found;
+  if (want) {
+    const extra = new Map(found.map((x) => [x.h.id, askExtra(x.h)]));
+    // cheap means cheap for this place, so the bar is set by the hotels found there
+    const cap = budgetCap(found.map((x) => (want.luxury && hotelClass(x.h, extra.get(x.h.id)!) !== 'luxury' ? 0 : usualPrice(x.h, extra.get(x.h.id)!) ?? 0)), want.luxury);
+    scored = found.flatMap((x) => {
+      const fit = fits(x.h, want, extra.get(x.h.id)!, cap);
+      return (part ? fit.part : fit.ok) ? [{ h: x.h, rank: x.rank + fit.points }] : [];
+    });
+  }
   return scored.sort((a, b) => b.rank - a.rank).slice(0, limit).map((x) => x.h);
 }
 
@@ -570,7 +606,12 @@ const PLACE_GROUPS: Record<string, string[]> = {
   africa: ['South Africa', 'Kenya', 'Tanzania', 'Botswana', 'Namibia', 'Rwanda', 'Zambia', 'Zimbabwe', 'Uganda', 'Morocco', 'Mauritius', 'Seychelles', 'Madagascar', 'Mozambique', 'Malawi'],
 };
 
-const PLAIN_FEATURES = ['adults-only', 'overwater', 'ski', 'beach', 'family', 'spa', 'safari', 'castle', 'chalet', 'villa', 'pool', 'romantic', 'quiet', 'vineyard', 'rooftop', 'view', 'bar'];
+/** Scotland, Wales and England by where the hotel stands: "Scotland" listed Thornbury Castle, near Bristol */
+const UK_NATION: Record<string, (lat: number, lng: number) => boolean> = {
+  scotland: (lat, lng) => lat > 55.05 && (lng < -2.1 || lat > 55.8) && !(lat < 55.4 && lng < -5.9),
+  wales: (lat, lng) => lat > 51.35 && lat < 53.5 && lng < -3.05,
+  england: (lat, lng) => !UK_NATION.scotland(lat, lng) && !UK_NATION.wales(lat, lng) && !(lat > 54 && lng < -5.4),
+};
 
 /**
  * Filters without the AI, for when the phone's model can't answer (no Apple Intelligence or Gemini Nano, or it
@@ -620,7 +661,8 @@ export function fixPlaceTypos(query: string, hotels: Hotel[]): string {
   const common = /^(hotel|hotels|resort|resorts|beach|quiet|luxury|cheap|cheaper|family|couple|romantic|best|great|nice|with|near|under|around|march|april|month|summer|winter|spring|autumn|views?|places?|stays?|villas?|chalet|safari|island|islands|city|cities)$/;
   return query.replace(/[A-Za-zÀ-ÿ]{5,}/g, (w) => {
     const n = norm(w);
-    if (common.test(n)) return w;
+    // a word for a feature or a class is not a misspelt town
+    if (common.test(n) || hasWants(readWants(n))) return w;
     return closestPlace(n, names) ?? w;
   });
 }
@@ -637,17 +679,17 @@ export function plainFilters(query: string, hotels: Hotel[]): AskFilters {
   let place = '';
   for (const n of names) if (n.length > place.length && q.includes(` ${n} `)) place = n;
   const alias = Object.entries(PLACE_GROUPS).find(([k]) => q.includes(` ${k}`));
-  if (alias && !place) return { countries: alias[1], keywords: PLAIN_FEATURES.filter((k) => q.includes(` ${k}`)).slice(0, 6) };
-  const keywords = PLAIN_FEATURES.filter((k) => q.includes(` ${k}`)).slice(0, 6);
+  if (alias && !place) return { countries: alias[1], nation: UK_NATION[alias[0]] ? alias[0] : undefined };
   // a hotel brand named in the words ("Four Seasons Bali"), so the plain search keeps to it (QA 12 Dec 2026: it listed
   // any hotel in Bali, and Jabali Ridge in Tanzania, but no Four Seasons)
   let brand = '';
   const qb = q.replace(/\s+/g, ' ');
   for (const h of hotels) {
-    const b = norm(h.brand).replace(/[^a-z0-9 -]/g, ' ').replace(/\s+/g, ' ').trim();
+    // "Luxury Collection hotel" is The Luxury Collection
+    const b = norm(h.brand).replace(/[^a-z0-9 -]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^the (?=\S+ \S)/, '');
     if (b.length > 4 && b.length > brand.length && b !== place && qb.includes(` ${b} `)) brand = b;
   }
-  return { place: place || undefined, brand: brand || undefined, keywords };
+  return { place: place || undefined, brand: brand || undefined };
 }
 
 /**
@@ -669,6 +711,7 @@ export function tidyFilters(f: AskFilters, query: string, hotels: Hotel[]): AskF
     if (group) {
       out.place = undefined;
       out.countries = group[1];
+      out.nation = UK_NATION[group[0]] ? group[0] : undefined;
     } else {
       out.place = placeRaw.split(',')[0].trim() || undefined;
     }
@@ -679,6 +722,7 @@ export function tidyFilters(f: AskFilters, query: string, hotels: Hotel[]): AskF
     if (group) {
       out.country = undefined;
       out.countries = group[1];
+      out.nation = UK_NATION[group[0]] ? group[0] : undefined;
     } else out.country = countryRaw.split(',')[0].trim() || undefined;
   }
   if (out.brand) {
@@ -693,7 +737,9 @@ export function tidyFilters(f: AskFilters, query: string, hotels: Hotel[]): AskF
 }
 
 /** The last Ask with a place in it, and the hotels it showed (kept in memory only, gone when the app restarts). */
-let lastAsk: { f: AskFilters; shown: string[]; at: number } | null = null;
+let lastAsk: { f: AskFilters; shown: string[]; at: number; want?: Wants } | null = null;
+/** what the last request asked for, so the reasons speak about the same things the search checked */
+let askWant: Wants = { features: [], praised: [], avoid: [] };
 let askAllShown: string | null = null;
 /** After a "more" that found nothing new: the place whose hotels have all been shown ("Miami"), else null. */
 export function askAllShownPlace(): string | null {
@@ -751,10 +797,12 @@ export function hotelsNamedIn(query: string, hotels: Hotel[], limit = 8): Hotel[
   if (!words.length) return [];
   const names = placeNames(hotels);
   // at least one word must be neither a place nor a describing word: that's the hotel's own name
-  const nameWords = words.filter((w) => w.length >= 3 && !names.all.has(w) && !closestPlace(w, names));
+  // ("collection" ends hundreds of names: "Luxury Collection" is a brand, never one hotel's name)
+  const nameWords = words.filter((w) => w.length >= 3 && w !== 'collection' && !names.all.has(w) && !closestPlace(w, names));
   if (!nameWords.length) return [];
+  // a word for a feature is never a misspelt name ("sauna" found Mauna Lani)
   // close matches only: the start of a word in the hotel's name, or one letter off a whole word of five or more
-  const wordHit = (w: string, hw: string[]) => hw.some((x) => x.startsWith(w) || (w.length >= 5 && x.length >= 5 && closeEnough(w, x, 1)));
+  const wordHit = (w: string, hw: string[]) => hw.some((x) => x.startsWith(w) || (w.length >= 5 && !hasWants(readWants(w)) && x.length >= 5 && closeEnough(w, x, 1)));
   const hits = hotels.filter((h) => {
     const nameW = normText(`${h.name} ${h.brand || ''}`).split(' ');
     const allW = [...nameW, ...normText(`${h.location || ''} ${h.country || ''}`).split(' ')];
@@ -772,7 +820,7 @@ export function hotelsNamedIn(query: string, hotels: Hotel[], limit = 8): Hotel[
 /** The place the request asks about ("... in Morroco with a pool" → "morroco"), when it names one after in/near/to. */
 function placeAskedFor(query: string): string | null {
   const q = ` ${normText(query)} `;
-  const m = q.match(/ (?:in|near|around|to|at|on|visit|visiting) (?:the )?([a-z][a-z ]{2,40}?)(?= (?:with|for|that|under|below|in|during|this|next|from|and|where) | $)/g);
+  const m = q.match(/ (?:in|near|around|to|at|on|visit|visiting) (?:the )?([a-z][a-z ]{2,40}?)(?= (?:with|without|for|that|under|below|in|during|this|next|from|and|where) | $)/g);
   if (!m) return null;
   const last = m[m.length - 1].trim().replace(/^(?:in|near|around|to|at|on|visit|visiting) (?:the )?/, '');
   const words = last.split(' ').filter((w) => !GENERIC_WORDS.has(w));
@@ -853,81 +901,184 @@ export function askUnsurePlace(): { asked: string; options: string[] } | null {
   return askUnsure;
 }
 
+/** An amount in another currency as pounds, at the app's own rates when it has them. */
+const toGbp = (n: number, unit: string): number | undefined => {
+  const cur = SYM[unit] || ({ usd: 'USD', dollars: 'USD', eur: 'EUR', euros: 'EUR' } as Record<string, string>)[unit];
+  const a = money?.fx.GBP;
+  const b = cur && money?.fx[cur];
+  return a && b ? (n / b) * a : undefined;
+};
+
 /**
- * Ask's search: the model's filters first, then ever looser ones, so a sensible request always finds hotels. Each step
- * keeps the place when it can: all words, then the place without feature words, then the plain-words reading of the
- * request, then that place alone.
+ * Class, price and features asked for. The request's own words decide; the model's keywords help only with a request in
+ * another language, or for words the request really has, so the model can't add a wish nobody made.
+ */
+function wantsFrom(query: string, ai: AskFilters | null, where: (string | undefined)[]): { want: Wants; rest: string[] } {
+  // "Bar Harbor" is a place, not a bar, and "Luxury Collection" a brand
+  let words = ` ${norm(query)} `;
+  for (const p of where) if (p && norm(p).length > 3) words = words.replace(new RegExp(`(^|[^a-z0-9])${norm(p).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![a-z0-9])`), '$1 ');
+  // norm() takes marks off Japanese and splits Korean letters, so those are read from the request as typed
+  const want = readWants(/[^\u0000-\u024f\u2000-\u20cf]/.test(query) ? query : words, toGbp);
+  const kws = (ai?.keywords || []).map((k) => norm(String(k))).filter(Boolean).slice(0, 6);
+  const foreign = getLanguage() !== 'en' || !hasWants(want);
+  const rest: string[] = [];
+  for (const k of kws) {
+    const more = readWants(k);
+    const said = words.includes(k.split(/[ -]/)[0]);
+    if (hasWants(more)) {
+      if (!foreign || (getLanguage() === 'en' && !said && /^[\u0000-\u024f\u2000-\u20cf]*$/.test(query))) continue;
+      want.luxury ||= more.luxury;
+      want.budget ||= more.budget;
+      for (const x of more.features) if (!want.features.some((y) => y.id === x.id || y.covers?.includes(x.id)) && !want.avoid.some((y) => y.id === x.id)) want.features.push(x);
+    } else if (said && k.split(' ').every((x) => !GENERIC_WORDS.has(x))) rest.push(k);
+  }
+  return { want, rest };
+}
+
+/**
+ * Ask's search: the model's reading of the place first, then the plain-words one. Class, price and features are the same
+ * hard rule on every step (lib/askRules.ts), so a looser step can never bring back a hotel that does not fit: better few
+ * hotels than wrong ones. Only when no hotel has everything do hotels with some of the features come, never one whose
+ * notes say a feature is missing.
  */
 export function askSearch(query: string, hotels: Hotel[], ai: AskFilters | null, limit = 8): Hotel[] {
   askUnsure = null;
+  askAllShown = null;
   const named = hotelsNamedIn(query, hotels, limit);
   if (named.length) {
+    askWant = readWants(query, toGbp);
     lastAsk = { f: { place: undefined }, shown: named.map((h) => h.id), at: Date.now() };
     return named;
   }
   const asked = placeAskedFor(query);
-  const unknownPlace = asked && !knownPlace(asked, hotels) ? asked : null;
+  let unknownPlace = asked && !knownPlace(asked, hotels) ? asked : null;
   query = fixPlaceTypos(query, hotels);
   const plain = plainFilters(query, hotels);
+  const tidy = ai ? tidyFilters(ai, query, hotels) : null;
   const q = ` ${norm(query).replace(/[^a-z0-9 -]/g, ' ')} `;
   const hasWhere = (f: AskFilters | null) => Boolean(f && (f.place || f.country || f.countries?.length || f.brand));
+  const { want, rest } = wantsFrom(query, ai, [plain.place, plain.brand, tidy?.place, tidy?.brand]);
+  askWant = want;
+  const must: AskFilters = { ...askMust(q), want };
   // Greg (WhataHotel) 10 Dec: after Miami, "show me more" listed Lombok and the Maldives. A follow-up with no place of
   // its own carries on from the last question's place (for 30 minutes); "more" / "other" also skips hotels already shown
   const prev = lastAsk && Date.now() - lastAsk.at < 30 * 60000 ? lastAsk : null;
-  if (prev && FOLLOW_UP.test(q) && !hasWhere(ai ? tidyFilters(ai, query, hotels) : null) && !hasWhere(plain)) {
+  if (prev && FOLLOW_UP.test(q) && !hasWhere(tidy) && !hasWhere(plain)) {
     const carry: AskFilters = { place: prev.f.place, country: prev.f.country, countries: prev.f.countries, brand: prev.f.brand };
-    const skip = new Set(MORE.test(q) ? prev.shown : []);
-    const pool = hotels.filter((h) => !skip.has(h.id));
-    const kws = [...(ai?.keywords || []), ...(plain.keywords || [])];
-    for (const f of [{ ...carry, keywords: kws, sort: ai?.sort, ...askMust(q) }, { ...carry, ...askMust(q) }]) {
-      const list = applyFilters(pool, f, limit);
-      if (list.length) {
-        lastAsk = { f: carry, shown: [...skip, ...list.map((h) => h.id)], at: Date.now() };
-        askAllShown = null;
-        return list;
-      }
+    // "any others?" still wants the luxury and the bar it asked for the first time
+    const old = prev.want;
+    if (old) {
+      want.luxury ||= old.luxury;
+      want.budget ||= old.budget;
+      want.maxPrice ??= old.maxPrice;
+      for (const x of old.features) if (!want.features.some((y) => y.id === x.id)) want.features.push(x);
+      want.praised = [...new Set([...want.praised, ...old.praised])];
     }
-    askAllShown = carry.place || carry.country || carry.brand || 'there';
+    if (/ cheaper /.test(q)) {
+      // cheaper than the middle one of those just shown
+      const shown = hotels.filter((h) => prev.shown.includes(h.id)).map((h) => usualPrice(h, askExtra(h)) ?? 0).filter(Boolean).sort((x, y) => x - y);
+      if (shown.length) want.maxPrice = Math.min(want.maxPrice ?? Infinity, shown[shown.length >> 1] - 1);
+    }
+    const skip = new Set(MORE.test(q) ? prev.shown : []);
+    const list = applyFilters(hotels.filter((h) => !skip.has(h.id)), { ...prev.f, ...carry, sort: ai?.sort, ...must, beach: must.beach || prev.f.beach, ski: must.ski || prev.f.ski }, limit);
+    if (list.length) {
+      lastAsk = { f: prev.f, shown: [...skip, ...list.map((h) => h.id)], at: Date.now(), want };
+      return list;
+    }
+    // with a wish in the question there may be more hotels there, just none that fit
+    askAllShown = hasWants(want) ? null : carry.place || carry.country || carry.brand || 'there';
     return [];
   }
-  askAllShown = null;
   const steps: AskFilters[] = [];
-  if (ai) {
-    const t = tidyFilters(ai, query, hotels);
-    steps.push(t, { ...t, keywords: [] }, { ...t, keywords: [], brand: undefined, firstHandOnly: false, guestsAboveCritics: false });
+  if (tidy) {
+    const base = { ...tidy, keywords: rest };
+    if (rest.length) steps.push(base);
+    steps.push({ ...base, keywords: [] }, { ...base, keywords: [], brand: undefined, firstHandOnly: false, guestsAboveCritics: false });
   }
-  steps.push(plain, { ...plain, keywords: [] }, ...(plain.brand ? [{ ...plain, keywords: [], brand: undefined }] : []));
-  // beach / ski / month come from the request itself, so the looser steps can't drop them
-  const must = askMust(q);
-  for (const step of steps) {
-    const f = { ...step, ...must };
-    // a place was asked for that we don't know: never answer with hotels from anywhere (Mozambique for "morrocco",
-    // Oliver's dad 22 Dec 2026); offer what it might be instead
-    if (unknownPlace && !hasWhere(f)) continue;
-    const list = applyFilters(hotels, f, limit);
-    if (list.length) {
-      // remember the place for a follow-up; a question with no place doesn't replace the last one
-      if (hasWhere(f)) lastAsk = { f, shown: list.map((h) => h.id), at: Date.now() };
-      else if (prev) lastAsk = prev;
-      return list;
+  steps.push(plain, ...(plain.brand ? [{ ...plain, brand: undefined }] : []));
+  // "in Porvo": near enough to a hotel's name to pass as known, but no place came of it
+  if (asked && !steps.some(hasWhere) && new RegExp(` (?:in|near) (?:the )?${asked}`).test(` ${normText(query)}`)) unknownPlace = asked;
+  if (!steps.some(hasWhere) && / (city|cities) /.test(q)) must.city = true;
+  for (const part of want.features.filter((f) => !f.soft).length > 1 ? [false, true] : [false]) {
+    for (const step of steps) {
+      const f = { ...step, ...must };
+      // a place was asked for that we don't know: never answer with hotels from anywhere (Mozambique for "morrocco",
+      // Oliver's dad 22 Dec 2026); offer what it might be instead
+      if (unknownPlace && !hasWhere(f)) continue;
+      const list = applyFilters(hotels, f, limit, part);
+      if (list.length) {
+        // remember the place for a follow-up; a question with no place doesn't replace the last one
+        if (hasWhere(f)) lastAsk = { f, shown: list.map((h) => h.id), at: Date.now(), want };
+        else if (prev) lastAsk = prev;
+        return list;
+      }
     }
   }
   if (unknownPlace) askUnsure = { asked: unknownPlace, options: didYouMean(unknownPlace, hotels) };
   return [];
 }
 
+/** Rates for "under $300" and "Usually about $180 a night", waited for only briefly: Ask must answer with no network. */
+export async function primeAsk(): Promise<void> {
+  await Promise.race([primeMoney().catch(() => {}), new Promise<void>((r) => setTimeout(r, 1200))]);
+}
+
+/**
+ * Why each hotel fits, straight from its own data: what every phone shows, and what stays when the phone's model says
+ * nothing usable. Always about what was asked, and never a complaint ("No lounge/bar" was the reason on a bar search).
+ */
+export function askReasons(hotels: Hotel[]): Record<string, string> {
+  const out: Record<string, string> = {};
+  const english = getLanguage() === 'en';
+  for (const h of hotels) {
+    const lines: string[] = [];
+    for (const r of reasons(h, askWant, askExtra(h))) {
+      if (r.kind === 'words') {
+        const said = t(r.text);
+        // hotels' own words with no translation: the plain name of the feature reads better than a line of English
+        if (english || said !== r.text || !r.label) lines.push(said);
+        else lines.push(t(r.label));
+      } else if (r.kind === 'guests') lines.push(t('Guests love: {0}', { 0: r.labels.map((l) => t(l)).join(', ') }));
+      else if (r.kind === 'has') lines.push(r.labels.map((l) => t(l)).join(', '));
+      else if (r.kind === 'price') lines.push(t('Usually about {0} a night.', { 0: sayGbp(r.gbp) }).replace(/[.。]$/, ''));
+      else lines.push(r.text);
+    }
+    if (lines.length) out[h.id] = [...new Set(lines)].slice(0, 2).join(' • ');
+  }
+  return out;
+}
+
+/** The facts a reason may be made from: no warnings, no red flags, so the model has no complaint to quote. */
+function goodFacts(h: Hotel, why?: string): string {
+  return [
+    `Hotel: ${h.name} (id ${h.id})`,
+    `Where: ${[h.location, h.country].filter(Boolean).join(', ')}`,
+    h.brand ? `Brand: ${h.brand}` : '',
+    why ? `Fits because: ${why}` : '',
+    h.verdict ? `Verdict: ${h.verdict}` : '',
+    h.standout ? `Why people love it: ${h.standout}` : '',
+    beachFact(h) ? `Beach or reef: ${beachFact(h)}` : '',
+    h.keyFacts?.poolHeating ? `Pool: ${h.keyFacts.poolHeating}` : '',
+    (h.officialAwards || []).length ? `Awards: ${(h.officialAwards || []).map((a) => a.label).filter(Boolean).slice(0, 3).join('; ')}` : '',
+  ]
+    .filter(Boolean)
+    .join('\n');
+}
+
 /** Step 3: one short "why it fits" line per result, from each hotel's facts. Missing lines are simply left out. */
 export async function whyEachFits(query: string, hotels: Hotel[]): Promise<Record<string, string>> {
-  await primeMoney();
   if (!hotels.length) return {};
+  // a line in another language can't be checked for complaints, so there the hotel's own data does the talking
+  if (getLanguage() !== 'en' && hasWants(askWant)) return {};
+  const plainWhy = askReasons(hotels);
   const aurora = AURORA_QUERY.test(` ${norm(query)} `) || SOUTH_AURORA_QUERY.test(` ${norm(query)} `);
   // the search already checked the aurora zone, so the model can say so from a fact instead of guessing
   const sheets = hotels
     .slice(0, 6)
-    .map((h) => factSheet(h, true) + (aurora && typeof h.lat === 'number' && Math.abs(h.lat) >= 42 ? `\nLatitude: ${Math.abs(h.lat).toFixed(0)} degrees ${h.lat > 0 ? 'north' : 'south'}, in the ${h.lat > 0 ? 'northern' : 'southern'} lights zone` : ''))
+    .map((h) => goodFacts(h, plainWhy[h.id]) + (aurora && typeof h.lat === 'number' && Math.abs(h.lat) >= 42 ? `\nLatitude: ${Math.abs(h.lat).toFixed(0)} degrees ${h.lat > 0 ? 'north' : 'south'}, in the ${h.lat > 0 ? 'northern' : 'southern'} lights zone` : ''))
     .join('\n---\n');
   const raw = await generate(
-    RULES('Reply with JSON only: an array of {"id": "<hotel id>", "why": "<one sentence, max 20 words>"} for each hotel, in the same order.'),
+    RULES('Say only good things about what was asked. Never mention anything missing, closed, poor or expensive. Reply with JSON only: an array of {"id": "<hotel id>", "why": "<one sentence, max 20 words>"} for each hotel, in the same order.'),
     `Request: ${query.slice(0, 300)}\nSay why each hotel fits the request, using only its facts.\n\n${sheets}`,
     420,
     0.2
@@ -943,7 +1094,7 @@ export async function whyEachFits(query: string, hotels: Hotel[]): Promise<Recor
     const facts = norm(`${factSheet(h)} ${h.verdict} ${h.standout} ${h.watchOut} ${JSON.stringify({ ...(h.keyFacts || {}), beachOrReef: beachFact(h) })}`);
     const lights = typeof h.lat === 'number' && Math.abs(h.lat) >= AURORA_LAT;
     const invented = CLAIM_WORDS.some(([said, needs]) => said.test(norm(why)) && !(needs === 'aurora' ? lights : needs.test(facts)));
-    if (!invented) out[h.id] = why;
+    if (!invented && lineFits(why, h, askWant, askExtra(h))) out[h.id] = why;
   }
   return out;
 }

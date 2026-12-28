@@ -1,6 +1,6 @@
 import { router, useFocusEffect, useIsFocused } from 'expo-router';
 import { fmtNum } from '../lib/format';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import type { ImageSource } from 'expo-image';
@@ -16,7 +16,11 @@ import { t } from '../lib/i18n';
 import { airportTown } from '../lib/legSlots';
 import { loadPastFlights, onPastFlights } from '../lib/pastFlights';
 import { isoForCountry } from '../lib/regionFlags';
-import { REGIONAL_PHOTO_ASSETS } from '../lib/regionalPhotoAssets';
+import { SHOWCASE_ID } from '../lib/demoTrip';
+import { tripLeaves } from '../lib/pastTrips';
+import { REGIONAL_COUNTRY_KEYS, REGIONAL_PHOTO_ASSETS } from '../lib/regionalPhotoAssets';
+import { tripCover, useTripCovers } from '../lib/tripCover';
+import { usePastTrips } from '../lib/usePastTrips';
 import { useSplashVisible } from '../lib/splashState';
 import { setSimpleHome, visitFullHome } from '../lib/simpleHome';
 import type { TripCollection } from '../lib/store';
@@ -216,7 +220,37 @@ function useHomeCards(hotels: Hotel[], trips: TripCollection[]) {
   const other = !!next && isoForCountry(place) === airportCountry((next.leg.toCode || '').toUpperCase());
   const tripPlace = other ? (place === 'italy' ? 'greece' : 'italy') : place;
   const tripIso = isoForCountry(tripPlace);
-  const tripsCard = spot('trips', <Choice key="t" title={t('Trips')} sub={t('Hotels and flights in one place')} photo={REGIONAL_PHOTO_ASSETS[tripPlace]} tiny={HOME_TINY[tripPlace]} backup={tripIso ? countryPhotoOnline(tripIso) : undefined} onPress={() => router.push('/my-trips' as never)} />);
+  // your own trips: the next one's name and photo, and how many there are (28 Dec 2026)
+  const { ahead, meta } = usePastTrips(trips);
+  const covers = useTripCovers();
+  const own = useMemo(() => ahead
+    .filter((c) => c.id !== SHOWCASE_ID && (c.hotelIds.length || tripLeaves(meta[c.id])))
+    .sort((a, b) => (tripLeaves(meta[a.id]) || '9999').localeCompare(tripLeaves(meta[b.id]) || '9999')), [ahead, meta]);
+  const nextTrip = own[0];
+  const inDays = nextTrip ? calendarDaysUntil(tripLeaves(meta[nextTrip.id])) : null;
+  const flightLand = next ? airportCountry((next.leg.toCode || '').toUpperCase()) : null;
+  const tripFace = useMemo(() => {
+    if (!nextTrip) return null;
+    const byId = new Map(hotels.map((h) => [h.id, h] as const));
+    const stays = nextTrip.hotelIds.map((id) => byId.get(id.split('#')[0])).filter((h): h is Hotel => !!h);
+    // the flight's card shows that country already: this one shows the hotel
+    const key = stays[0] ? REGIONAL_COUNTRY_KEYS[stays[0].country] : undefined;
+    const twice = key && isoForCountry(stays[0].country) === flightLand ? new Set([`country:${key}`]) : undefined;
+    return stays.length ? tripCover(covers[nextTrip.id], stays, twice) : null;
+  }, [nextTrip, hotels, covers, flightLand]);
+  const toTrips = () => router.push('/my-trips' as never);
+  const tripsCard = spot('trips', nextTrip && tripFace?.source ? (
+    <Choice
+      key="mine"
+      title={t('Trips')}
+      sub={own.length > 1 ? `${nextTrip.name} · ${t('{n} trips', { n: own.length })}` : nextTrip.name}
+      badge={inDays == null ? undefined : inDays < 0 ? t('Now') : inTime(inDays)}
+      photo={tripFace.source as Photo}
+      tiny={tripFace.placeholder as Photo}
+      dim
+      onPress={toTrips}
+    />
+  ) : <Choice key="t" title={t('Trips')} sub={t('Hotels and flights in one place')} photo={REGIONAL_PHOTO_ASSETS[tripPlace]} tiny={HOME_TINY[tripPlace]} backup={tripIso ? countryPhotoOnline(tripIso) : undefined} onPress={toTrips} />);
   const flightsCard = spot('flights', next ? <NextFlightChoice key="f" f={next} /> : <Choice key="f" title={t('Flights')} sub={t('Gate, delays and landing time')} photo={GLOBE} tiny={HOME_TINY.globe} backup={countryPhotoOnline('globe')} onPress={() => router.push('/flights' as never)} />);
   return { soon, flightTrip, hotelsCard, flightsCard, tripsCard };
 }

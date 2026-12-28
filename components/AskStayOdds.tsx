@@ -12,7 +12,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSafeAreaInsets } from '../lib/safeArea';
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
-import { askSearch, askUnsurePlace, fixPlaceTypos, queryToFilters, whyEachFits, askAllShownPlace } from '../lib/onDeviceAI';
+import { askReasons, askSearch, askUnsurePlace, primeAsk, fixPlaceTypos, queryToFilters, whyEachFits, askAllShownPlace } from '../lib/onDeviceAI';
 import { nightsFromWords } from '../lib/planLikeOliver';
 import { useStayOdds } from '../lib/store';
 import { Text } from '../lib/TText';
@@ -51,16 +51,19 @@ export function AskStayOdds({ query: asked, visible, onClose }: { query: string;
     (async () => {
       try {
         // the phone's AI turns the sentence into filters; if it can't answer, the plain-words filters still find hotels
-        const f = await queryToFilters(fixPlaceTypos(query, hotels)).catch(() => null);
-        // the model's filters first, then looser ones (askSearch), so a sensible request always finds hotels
+        const [f] = await Promise.all([queryToFilters(fixPlaceTypos(query, hotels)).catch(() => null), primeAsk()]);
+        // class, price and features asked for are checked against our own data (lib/askRules.ts): fewer hotels, never wrong ones
         const list = askSearch(query, hotels, f, 8);
         if (!live) return;
         setResults(list);
+        // the reasons from our own data show straight away; the phone's AI may put them better a moment later
+        const plain = askReasons(list);
+        setWhy(plain);
         setUnsure(list.length ? null : askUnsurePlace());
         setAllShown(list.length ? null : askAllShownPlace());
         setState('done');
         const w = await whyEachFits(query, list).catch(() => ({}));
-        if (live) setWhy(w);
+        if (live) setWhy({ ...plain, ...w });
       } catch {
         if (live) setState('error');
       }
@@ -123,8 +126,7 @@ export function AskStayOdds({ query: asked, visible, onClose }: { query: string;
           {state === 'done' && !results.length && !unsure ? <Text style={[s.empty, { color: sub }]}>{allShown ? t('That’s every StayOdds hotel in {0} we have. Try another place.', { 0: allShown.replace(/\b\w/g, (c) => c.toUpperCase()) }) : t('No StayOdds hotels match that yet. Try fewer details.')}</Text> : null}
           <View style={{ gap: 14, flexDirection: 'row', flexWrap: 'wrap' }} onLayout={(e) => setGridW(Math.floor(e.nativeEvent.layout.width))}>
             {gridW ? results.map((h) => (
-              // no line from the phone's AI (older phones, simulator): what guests love about it, from our data
-              <HotelPhotoCard key={h.id} h={h} width={gridW >= 620 ? Math.floor((gridW - 14) / 2) : gridW} ratio={0.6} note={why[h.id] || (h.standout ? t(h.standout) : undefined)} onPress={() => { lightImpact(); onClose(); router.push({ pathname: '/hotel/[id]', params: { id: h.id } }); }} />
+              <HotelPhotoCard key={h.id} h={h} width={gridW >= 620 ? Math.floor((gridW - 14) / 2) : gridW} ratio={0.6} note={why[h.id]} onPress={() => { lightImpact(); onClose(); router.push({ pathname: '/hotel/[id]', params: { id: h.id } }); }} />
             )) : null}
           </View>
           {state === 'done' && results.length ? <Text style={[s.note, { color: sub }]}>{t('Picked and ranked from StayOdds scores. Written on your device.')}</Text> : null}

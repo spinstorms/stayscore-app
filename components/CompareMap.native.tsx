@@ -5,10 +5,10 @@ import { boundsOf } from '../lib/roadTrip';
 import type { CompareMapProps } from './CompareMap.types';
 import { plateBoxFor, useLogoPinIcons, type LogoPinItem } from './LogoPinIcons';
 import { appleCameraForView, cameraForView, mx, my } from './map/types';
-import { useAppleCameraFix } from './map/useAppleCameraFix';
 import { useClearMapInset } from './map/useClearMapInset';
 import { useMapSafeArea } from './map/useMapSafeArea';
 import ApplePinMap from './map/ApplePinMap';
+import { currentMapBottomInset, onMapInsetChange } from '../lib/widgetSync';
 
 const NOTHING = { top: 0, right: 0, bottom: 0, left: 0 };
 const IOS = process.env.EXPO_OS === 'ios' && parseInt(String(Platform.Version), 10) >= 17;
@@ -25,8 +25,13 @@ export default function CompareMap({ hotels, places, lines, fit, isDark, coverTo
   const { ref: frameRef, onLayout: measureFrame, safe: measured, safeKey: measuredKey } = useMapSafeArea();
   // the card starts below the bottom of the screen, which read as "covered up": the camera was aimed to clear it and
   // went to Antarctica as the page scrolled (Oliver 24 Dec 2026). Nothing covers the card.
-  const safe = still ? NOTHING : measured;
-  const safeKey = still ? '' : measuredKey;
+  // the room the page asked Apple to keep clear at the foot counts too: Apple centres above it, and counting it twice pushed
+  // the hotels up under the tabs (28 Dec 2026)
+  const [inset, setInset] = useState(currentMapBottomInset());
+  useEffect(() => onMapInsetChange(() => setInset(currentMapBottomInset())), []);
+  const extra = IOS && !still && coverBottom ? inset : 0;
+  const safe = useMemo(() => (still ? NOTHING : measured && extra ? { ...measured, bottom: measured.bottom + extra } : measured), [still, measured, extra]);
+  const safeKey = still ? '' : `${measuredKey}+${extra}`;
 
   const fitKey = `${hotels.map((h) => h.id).join(',')}|${fit.map((p) => `${p.lat.toFixed(4)},${p.lng.toFixed(4)}`).join(';')}|${size.w}x${size.h}|${coverTop}|${coverBottom}|${coverLeft}|${safeKey}|${places.map((p) => `${p.id}${p.dot ? 'd' : ''}`).join(',')}`;
   const { camera, lift } = useMemo(() => {
@@ -39,7 +44,7 @@ export default function CompareMap({ hotels, places, lines, fit, isDark, coverTo
     const aim = (up: number) => {
       const cover = { top: 60 + up + coverTop, right: side, bottom: 34 + coverBottom, left: coverLeft + side };
       const view = cameraForView(box, size.w, size.h, cover, 15);
-      return { view, camera: IOS ? { ...view, zoom: appleCameraForView(box, size.w, size.h, cover, 15, safe).zoom } : view };
+      return { view, camera: IOS ? appleCameraForView(box, size.w, size.h, cover, 15, safe) : view };
     };
     // two plates that would cover each other: the one further north stands higher (Oliver 24 Dec 2026, Bulgari's
     // score was behind The Ungasan's logo)
@@ -96,7 +101,6 @@ export default function CompareMap({ hotels, places, lines, fit, isDark, coverTo
   const { icons, factory } = useLogoPinIcons(plates, true);
 
   const ready = size.w > 0 && size.h > 0 && (!IOS || safe != null);
-  const fix = useAppleCameraFix(size.w);
   const initialCamera = useRef(camera);
   const made = useRef(false);
   if (!made.current) initialCamera.current = camera;
@@ -105,11 +109,8 @@ export default function CompareMap({ hotels, places, lines, fit, isDark, coverTo
   useEffect(() => {
     if (!ready || still) return undefined;
     const move = () => {
-      if (IOS) {
-        const cam = fix.adjust(camera);
-        fix.markSent(cam);
-        Promise.resolve(appleRef.current?.setCameraPosition(cam)).catch(() => {});
-      } else Promise.resolve(googleRef.current?.setCameraPosition({ ...camera, duration: 600 })).catch(() => {});
+      // aimed at the middle of the part Apple's map really uses (safe), so nothing is left to correct
+      if (IOS) Promise.resolve(appleRef.current?.setCameraPosition(camera)).catch(() => {}); else Promise.resolve(googleRef.current?.setCameraPosition({ ...camera, duration: 600 })).catch(() => {});
     };
     const a = setTimeout(move, 60);
     const b = setTimeout(move, 450);
@@ -118,7 +119,7 @@ export default function CompareMap({ hotels, places, lines, fit, isDark, coverTo
       clearTimeout(b);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [camera, ready, still, fix.version]);
+  }, [camera, ready, still]);
 
   const at = (p: { lat: number; lng: number }) => ({ latitude: p.lat, longitude: p.lng });
   const polylines = lines.map((l) => ({ id: l.id, coordinates: l.path.map(at), color: l.color, width: IOS ? 5 : 10 }));
@@ -141,7 +142,6 @@ export default function CompareMap({ hotels, places, lines, fit, isDark, coverTo
           {...(onTap ? { onMapClick: onTap } : null)}
           style={StyleSheet.absoluteFill}
           cameraPosition={initialCamera.current}
-          onCameraMove={still ? undefined : (fix.onCameraMove as never)}
           colorScheme={(isDark ? 'DARK' : 'LIGHT') as never}
           markers={[]}
           annotations={[
