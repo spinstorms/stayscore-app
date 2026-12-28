@@ -1023,6 +1023,8 @@ struct WatchFlightPath: View {
   /// time, amber 15+ min late, red 45+
   private var pathTint: Color {
     let d = flight.delayMinutes ?? 0
+    // only the timetable so far: no flight colour until live data has said how it is doing (N254)
+    if d < 5, flight.liveKnown != true, flight.mode == nil || flight.mode == "flight", (flight.departureDate ?? .distantPast) > Date() { return Color(red: 0.541, green: 0.498, blue: 0.459) }
     return d >= 45 ? Color(red: 1, green: 0.318, blue: 0.278) : d >= 15 ? Color(red: 1, green: 0.639, blue: 0.102) : Color(red: 0.204, green: 0.780, blue: 0.435)
   }
   /** C+: the destination's picture behind the card (bundled region artwork on the Watch) */

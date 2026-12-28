@@ -109,6 +109,7 @@
     <string name="st_leaving_soon">Leaving soon</string>
     <string name="st_boarding">Boarding</string>
     <string name="st_on_time">On time</string>
+    <string name="st_scheduled">Scheduled</string>
     <string name="st_landed">Landed</string>
     <string name="st_landed_belt">Landed · Belt %1$s</string>
     <string name="st_delayed">Delayed %1$s</string>

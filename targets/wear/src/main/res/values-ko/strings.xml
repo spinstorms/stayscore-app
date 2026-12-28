@@ -109,6 +109,7 @@
     <string name="st_leaving_soon">곧 출발</string>
     <string name="st_boarding">탑승 중</string>
     <string name="st_on_time">정시</string>
+    <string name="st_scheduled">예정</string>
     <string name="st_landed">착륙함</string>
     <string name="st_landed_belt">착륙함 · 수하물 %1$s</string>
     <string name="st_delayed">%1$s 지연</string>

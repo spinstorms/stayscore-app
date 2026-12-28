@@ -7,7 +7,7 @@ import { AppState, Platform } from 'react-native';
 import { getHomeTimeZone, legTimes } from './homeTime';
 import { legFlights, type TransportLeg } from './tripExport';
 import { cacheWidgetPhoto, hotelBrief, liveActivityRunningNow, startTripLiveActivity } from './widgetSync';
-import type { LiveActivityPayload } from './widgetSync';
+import type { AndroidFlightCard, LiveActivityPayload } from './widgetSync';
 import { airportByCode } from './airports';
 import { regionalKeyNear, regionalPhotoUrl } from './regionalPhotos';
 import { aircraftShort, flightLogoKeys } from './aircraft';
@@ -124,19 +124,9 @@ export async function startNextFlightLive(opts: { auto?: boolean } = {}): Promis
   }
 }
 
-/**
- * Android: the next real flight as the live flight notification (the plane on a progress bar, a Live Update chip on
- * Android 16), started by itself within 12 hours of take-off, as the iPhone's Lock Screen card is. Before, Android only
- * showed it after a tap on the Flights page, so LO 1285 was never tracked (Oliver 19 Dec). Once per flight, so a
- * notification swiped away stays away; a connection's next flight gets its own once the one before has landed.
- */
-async function startAndroidFlight(best: { leg: TransportLeg; dep: number; arr?: number; hotelId?: string }, tripName: string, home: string, now: number, auto: boolean): Promise<boolean> {
-  if (auto && best.dep - now > 12 * 3600000) return false;
-  const key = `liveFlightAuto:${best.leg.carrier || ''}:${best.leg.date || ''}:${best.leg.fromCode || ''}`;
-  if (auto && (await AsyncStorage.getItem(key).catch(() => null))) return false;
-  const p = await flightLivePayload(best.leg, tripName, best.hotelId, best.dep, best.arr, home);
-  const { startAndroidLiveFlightNotification } = require('./widgetSync') as typeof import('./widgetSync');
-  const ok = await startAndroidLiveFlightNotification({
+/** the Android card for a flight, from the iPhone's payload */
+function androidCard(best: { leg: TransportLeg; dep: number; arr?: number }, p: LiveActivityPayload, tripName: string, now: number): AndroidFlightCard {
+  return {
     title: `${best.leg.fromCode || ''} → ${best.leg.toCode || ''}`,
     subtitle: p.subtitle || '',
     targetTimestampMs: best.dep > now ? best.dep : best.arr ?? best.dep,
@@ -164,7 +154,24 @@ async function startAndroidFlight(best: { leg: TransportLeg; dep: number; arr?: 
     flightDate: best.leg.date,
     schedDepartAtMs: best.dep,
     schedArriveAtMs: best.arr,
-  }).catch(() => false);
+  };
+}
+
+/**
+ * Android: the next real flight as the live flight notification (the plane on a progress bar, a Live Update chip on
+ * Android 16), started by itself within 12 hours of take-off, as the iPhone's Lock Screen card is. Before, Android only
+ * showed it after a tap on the Flights page, so LO 1285 was never tracked (Oliver 19 Dec). Once per flight, so a
+ * notification swiped away stays away; a connection's next flight gets its own once the one before has landed.
+ */
+async function startAndroidFlight(best: { leg: TransportLeg; dep: number; arr?: number; hotelId?: string }, tripName: string, home: string, now: number, auto: boolean): Promise<boolean> {
+  if (auto && best.dep - now > 12 * 3600000) return false;
+  // 1.7.12: the phone starts it by itself, with the app closed too (syncAndroidCards)
+  if (auto && (require('./widgetSync') as typeof import('./widgetSync')).androidStartsCards()) return false;
+  const key = `liveFlightAuto:${best.leg.carrier || ''}:${best.leg.date || ''}:${best.leg.fromCode || ''}`;
+  if (auto && (await AsyncStorage.getItem(key).catch(() => null))) return false;
+  const p = await flightLivePayload(best.leg, tripName, best.hotelId, best.dep, best.arr, home);
+  const { startAndroidLiveFlightNotification } = require('./widgetSync') as typeof import('./widgetSync');
+  const ok = await startAndroidLiveFlightNotification(androidCard(best, p, tripName, now)).catch(() => false);
   if (ok && auto) await AsyncStorage.setItem(key, '1').catch(() => undefined);
   return ok;
 }
@@ -178,10 +185,13 @@ export function watchFlightLive(): () => void {
     void endFarOffFlightLive();
     void autoLiveEnabled().then((on) => (on ? startNextFlightLive({ auto: true }) : false)).catch(() => false);
     void autoLiveEnabled().then((on) => (on ? registerFlightPushToStart() : undefined)).catch(() => undefined);
+    void autoLiveEnabled().then(syncAndroidCards).catch(() => undefined);
   };
   const t = setTimeout(run, 2500);
   const sub = AppState.addEventListener('change', (st) => {
     if (st === 'active') run();
+    // a trip changed since: its cards are up to date before the app closes
+    if (st === 'background') void autoLiveEnabled().then(syncAndroidCards).catch(() => undefined);
   });
   return () => {
     clearTimeout(t);
@@ -197,9 +207,9 @@ export async function flightLivePayload(leg: TransportLeg, tripName: string, hot
     const ap = airportByCode(leg.toCode);
     const rk = ap ? regionalKeyNear(ap.lat, ap.lng) : null;
     const rUrl = regionalPhotoUrl(rk);
-    if (rk && rUrl) await cacheWidgetPhoto(`r_${rk}`, rUrl);
+    if (rk && rUrl) await cacheWidgetPhoto(`r2_${rk}`, rUrl);
     return {
-      imageKey: rk && rUrl ? `r_${rk}` : undefined,
+      imageKey: rk && rUrl ? `r2_${rk}` : undefined,
       // the same destination photo is bundled in 1.3.0+, used if the saved copy isn't there
       regionKey: rk ? rk.replace(/-/g, '_') : undefined,
       destCountry: dest?.country,
@@ -237,6 +247,82 @@ export async function flightLivePayload(leg: TransportLeg, tripName: string, hot
 }
 
 const LIVE_PUSH_URL = 'https://yfupehkygkkccybefuam.supabase.co/functions/v1/live-activity-push';
+/** the real flights of the next 7 days in time order, each with its Lock Screen card, and the trips' names */
+async function comingFlights() {
+  const raw = await AsyncStorage.getItem(META_KEY);
+  const meta: Record<string, { arrivalLeg?: TransportLeg; departureLeg?: TransportLeg; legsByPair?: Record<string, TransportLeg>; order?: string[] }> = raw ? JSON.parse(raw) : {};
+  let names: Record<string, string> = {};
+  for (const k of COLLECTIONS_KEYS) {
+    const c = await AsyncStorage.getItem(k).catch(() => null);
+    if (!c) continue;
+    try {
+      const arr = JSON.parse(c) as { id: string; name: string }[];
+      if (Array.isArray(arr)) names = Object.fromEntries(arr.map((x) => [x.id, x.name]));
+      break;
+    } catch {
+      // ignore
+    }
+  }
+  const home = await getHomeTimeZone();
+  const now = Date.now();
+  const flights: { payload: LiveActivityPayload; departAt: number; arriveAt: number | null; leg: TransportLeg; tripId: string }[] = [];
+  for (const [tripId, m] of Object.entries(meta)) {
+    if (Object.keys(names).length && !names[tripId]) continue;
+    const legs: { leg: TransportLeg; hotelId?: string }[] = [
+      // connections too: each flight of a journey, the hotel only on the one that lands there
+      ...legFlights(m?.arrivalLeg).map((leg, i, a) => ({ leg, hotelId: i === a.length - 1 ? m.order?.[0] : undefined })),
+      ...Object.entries(m?.legsByPair || {}).flatMap(([k, l]) => legFlights(l).map((leg, i, a) => ({ leg, hotelId: i === a.length - 1 ? k.split('__')[1] : undefined }))),
+      ...legFlights(m?.departureLeg).map((leg) => ({ leg, hotelId: undefined as string | undefined })),
+    ];
+    for (const { leg, hotelId } of legs) {
+      if (leg.mode !== 'flight' || isDemoLeg(leg)) continue;
+      const lt = legTimes(leg, home);
+      const dep = lt.depart?.getTime();
+      // flights from the last 6 hours go too: the server never starts a card for them (it does that only 30+ minutes
+      // ahead), but a connection's card waits until the flight before it lands (Oliver 19 Dec, TOS → WAW → LHR)
+      if (!dep || dep < now - 6 * 3600000 || dep > now + 7 * 86400000) continue;
+      const arrRaw = lt.arrive && !lt.estimated ? lt.arrive.getTime() : undefined;
+      const arr = arrRaw != null && arrRaw > dep ? arrRaw : undefined;
+      const payload = await flightLivePayload(leg, names[tripId] || 'Your trip', hotelId, dep, arr, home);
+      const { flagForCountry, flagForRegion } = require('./regionFlags') as typeof import('./regionFlags');
+      const { liveWeatherFor } = require('./widgetSync') as typeof import('./widgetSync');
+      // 1.4.2: the weather where it lands, so a card Apple starts by itself has it too
+      flights.push({ payload: { ...payload, ...(liveWeatherFor(payload) ?? {}), destFlag: flagForCountry(payload.destCountry) ?? flagForRegion(payload.regionKey) } as LiveActivityPayload, departAt: dep, arriveAt: arr ?? null, leg, tripId });
+    }
+  }
+  flights.sort((a, b) => a.departAt - b.departAt);
+  return { flights, names };
+}
+
+/**
+ * N257 (Oliver 28 Dec 2026): Android starts the flight's and the hotel's cards by itself, with the app closed. The phone gets
+ * the list and keeps it; switching the live card off empties it.
+ */
+export async function syncAndroidCards(on: boolean): Promise<void> {
+  if (Platform.OS !== 'android') return;
+  const { androidStartsCards, saveAndroidLiveSchedule } = require('./widgetSync') as typeof import('./widgetSync');
+  if (!androidStartsCards()) return;
+  if (!on) return saveAndroidLiveSchedule([], {}, false);
+  const { flights, names } = await comingFlights();
+  const now = Date.now();
+  let landed: number | null = null;
+  const list = [];
+  for (const f of flights) {
+    // a connection's card waits for the flight before it (Oliver 19 Dec, TOS → WAW → LHR)
+    const after: number | null = landed != null && landed < f.departAt && landed > f.departAt - 12 * 3600000 ? landed : null;
+    landed = f.arriveAt ?? f.departAt + 3 * 3600000;
+    if (landed + 2 * 3600000 < now) continue;
+    const key = `liveFlightAuto:${f.leg.carrier || ''}:${f.leg.date || ''}:${f.leg.fromCode || ''}`;
+    list.push({
+      id: `${f.leg.carrier || ''}:${f.leg.date || ''}:${f.leg.fromCode || ''}`,
+      startAtMs: Math.max(f.departAt - 12 * 3600000, after ?? 0),
+      done: Boolean(await AsyncStorage.getItem(key).catch(() => null)),
+      card: androidCard({ leg: f.leg, dep: f.departAt, arr: f.arriveAt ?? undefined }, f.payload, names[f.tripId] || 'Your trip', f.departAt - 1),
+    });
+  }
+  await saveAndroidLiveSchedule(list, names);
+}
+
 /**
  * N137 (Oliver 13 Dec, "like Flighty"): hand Supabase the flights in the next 7 days with this iPhone's push-to-start
  * token, so the flight card appears on the Lock Screen by itself about 12 hours before take-off, even if StayOdds isn't
@@ -259,48 +345,8 @@ export async function registerFlightPushToStart(): Promise<void> {
       if (!token) await new Promise((r) => setTimeout(r, 1000));
     }
     if (!token) return;
-    const raw = await AsyncStorage.getItem(META_KEY);
-    const meta: Record<string, { arrivalLeg?: TransportLeg; departureLeg?: TransportLeg; legsByPair?: Record<string, TransportLeg>; order?: string[] }> = raw ? JSON.parse(raw) : {};
-    let names: Record<string, string> = {};
-    for (const k of COLLECTIONS_KEYS) {
-      const c = await AsyncStorage.getItem(k).catch(() => null);
-      if (!c) continue;
-      try {
-        const arr = JSON.parse(c) as { id: string; name: string }[];
-        if (Array.isArray(arr)) names = Object.fromEntries(arr.map((x) => [x.id, x.name]));
-        break;
-      } catch {
-        // ignore
-      }
-    }
-    const home = await getHomeTimeZone();
+    const { flights } = await comingFlights();
     const now = Date.now();
-    const flights: { payload: LiveActivityPayload; departAt: number; arriveAt: number | null }[] = [];
-    for (const [tripId, m] of Object.entries(meta)) {
-      if (Object.keys(names).length && !names[tripId]) continue;
-      const legs: { leg: TransportLeg; hotelId?: string }[] = [
-        // connections too: each flight of a journey, the hotel only on the one that lands there
-        ...legFlights(m?.arrivalLeg).map((leg, i, a) => ({ leg, hotelId: i === a.length - 1 ? m.order?.[0] : undefined })),
-        ...Object.entries(m?.legsByPair || {}).flatMap(([k, l]) => legFlights(l).map((leg, i, a) => ({ leg, hotelId: i === a.length - 1 ? k.split('__')[1] : undefined }))),
-        ...legFlights(m?.departureLeg).map((leg) => ({ leg, hotelId: undefined as string | undefined })),
-      ];
-      for (const { leg, hotelId } of legs) {
-        if (leg.mode !== 'flight' || isDemoLeg(leg)) continue;
-        const lt = legTimes(leg, home);
-        const dep = lt.depart?.getTime();
-        // flights from the last 6 hours go too: the server never starts a card for them (it does that only 30+ minutes
-        // ahead), but a connection's card waits until the flight before it lands (Oliver 19 Dec, TOS → WAW → LHR)
-        if (!dep || dep < now - 6 * 3600000 || dep > now + 7 * 86400000) continue;
-        const arrRaw = lt.arrive && !lt.estimated ? lt.arrive.getTime() : undefined;
-        const arr = arrRaw != null && arrRaw > dep ? arrRaw : undefined;
-        const payload = await flightLivePayload(leg, names[tripId] || 'Your trip', hotelId, dep, arr, home);
-        const { flagForCountry, flagForRegion } = require('./regionFlags') as typeof import('./regionFlags');
-        const { liveWeatherFor } = require('./widgetSync') as typeof import('./widgetSync');
-        // 1.4.2: the weather where it lands, so a card Apple starts by itself has it too
-        flights.push({ payload: { ...payload, ...(liveWeatherFor(payload) ?? {}), destFlag: flagForCountry(payload.destCountry) ?? flagForRegion(payload.regionKey) } as LiveActivityPayload, departAt: dep, arriveAt: arr ?? null });
-      }
-    }
-    flights.sort((a, b) => a.departAt - b.departAt);
     const list = flights.slice(0, 6);
     const sig = JSON.stringify([token, list.map((f) => [f.payload.flightCode, f.departAt, f.arriveAt, f.payload.fromCode, f.payload.toCode])]);
     const last = JSON.parse((await AsyncStorage.getItem('stayodds_push_to_start_sent_v1').catch(() => null)) || 'null') as { sig: string; at: number } | null;

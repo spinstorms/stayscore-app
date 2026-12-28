@@ -109,6 +109,7 @@
     <string name="st_leaving_soon">يغادر قريبًا</string>
     <string name="st_boarding">الصعود</string>
     <string name="st_on_time">في الموعد</string>
+    <string name="st_scheduled">مجدولة</string>
     <string name="st_landed">هبطت</string>
     <string name="st_landed_belt">هبطت · سير %1$s</string>
     <string name="st_delayed">متأخرة %1$s</string>

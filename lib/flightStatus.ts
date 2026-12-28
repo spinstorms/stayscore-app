@@ -491,6 +491,8 @@ export type LiveLegTimes = LegTimes & {
   cancelled: boolean;
   /** the flight data says it has left (actual departure time, or status active) */
   tookOff?: boolean;
+  /** live data has said how this flight is doing: only then is it "On time", before that "Scheduled" (N254) */
+  liveKnown?: boolean;
 };
 
 /**
@@ -499,7 +501,7 @@ export type LiveLegTimes = LegTimes & {
  */
 export function applyLiveTimes(lt: LegTimes, l: LiveFlight | null): LiveLegTimes {
   const cancelled = l?.flightStatus === 'cancelled';
-  if (!l || cancelled) return { ...lt, delayMin: 0, cancelled };
+  if (!l || cancelled) return { ...lt, delayMin: 0, cancelled, ...(l ? { liveKnown: true } : {}) };
   // after take-off (the D look), the real departure time wins over the estimate
   const mins = (iso: string | null) => (iso && iso.length >= 16 ? Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10), +iso.slice(11, 13), +iso.slice(14, 16)) / 60000 : null);
   const act = mins(l.depart.actual), sch = mins(l.depart.scheduled);
@@ -510,7 +512,7 @@ export function applyLiveTimes(lt: LegTimes, l: LiveFlight | null): LiveLegTimes
   // estimate always wins, so crews making up time still shows (BA800 11 Dec).
   const noArrivalData = l.arrive.delay == null && (!l.arrive.estimated || l.arrive.estimated === l.arrive.scheduled);
   const aDelay = l.arrive.delay && l.arrive.delay >= 5 ? Math.round(l.arrive.delay) : noArrivalData && dDelay >= 15 ? dDelay : 0;
-  const out: LiveLegTimes = { ...lt, delayMin: dDelay, cancelled: false, tookOff: !!l.depart.runway || l.flightStatus === 'active' };
+  const out: LiveLegTimes = { ...lt, delayMin: dDelay, cancelled: false, liveKnown: true, tookOff: !!l.depart.runway || l.flightStatus === 'active' };
   // move the trip's time to the flight data's own clock, never by the delay on top of it: a trip that already had the
   // new time saved (BA803 13 Dec: 18:27 in the trip, 37 min late) showed 19:04 on the card (Oliver's phone, 14 Dec)
   const clockOf = (iso: string | null) => (iso && iso.length >= 16 ? iso.slice(11, 16) : null);

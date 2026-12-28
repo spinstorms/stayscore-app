@@ -732,6 +732,8 @@ private struct SiriBoard: Decodable {
   var arriveTerminal: String?
   var baggage: String?
   var delayMinutes: Int?
+  /// N254: live data has said how this flight is doing; until then "Scheduled", never "On time"
+  var liveKnown: Bool?
   var cancelled: Bool?
   var hotelName: String?
   var hotelLogoKey: String?
@@ -781,8 +783,11 @@ private struct SiriBoard: Decodable {
     return min(1, max(0, now.timeIntervalSince(departDate) / span))
   }
 
-  var ink: Color {
+  func onlyScheduled(_ stage: Stage) -> Bool { isFlight && stage == .before && liveKnown != true && cancelled != true && (delayMinutes ?? 0) < 5 }
+
+  func ink(_ stage: Stage) -> Color {
     if cancelled == true { return SiriInk.bad }
+    if onlyScheduled(stage) { return SiriInk.sub }
     let d = delayMinutes ?? 0
     return d >= 45 ? SiriInk.bad : d >= 15 ? SiriInk.late : SiriInk.onTime
   }
@@ -792,7 +797,7 @@ private struct SiriBoard: Decodable {
     switch stage {
     case .before:
       if let d = delayMinutes, d >= 5 { return "Delayed \(d)m" }
-      return "On time"
+      return isFlight && liveKnown != true ? "Scheduled" : "On time"
     case .boarding:
       if !isFlight { return mode == "train" ? "Leaving soon" : "Boarding soon" }
       if let g = gate, !g.isEmpty { return "Boarding · Gate \(g)" }
@@ -1350,7 +1355,7 @@ private struct SiriFlightCardView<Actions: View>: View {
 
   var body: some View {
     let stage = b.stage(now)
-    let ink = b.ink
+    let ink = b.ink(stage)
     VStack(alignment: .leading, spacing: 12) {
       HStack(spacing: 8) {
         if let img = model.airlineLogo {

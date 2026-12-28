@@ -3,7 +3,14 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter
 R=Path('/Users/oliver/Documents/Claude/stayscore-app/promo-artwork'); sys.path.insert(0,str(R))
 import make_play_shots as mps
-from make_play_shots import canvas, font, INK, ORANGE
+from make_play_shots import font, INK, ORANGE
+def canvas(W,H):
+    """Google's set has its own sky background, not the cream and peach of the iPhone set (Oliver, 28 Dec 2026)"""
+    a,b,c=(226,242,250),(168,214,236),(104,176,214); g=Image.new('RGB',(1,H))
+    for y in range(H):
+        t=y/(H-1); p,q,k=(a,b,t/.55) if t<.55 else (b,c,(t-.55)/.45); g.putpixel((0,y),tuple(int(p[i]+(q[i]-p[i])*k) for i in range(3)))
+    return g.resize((W,H)).convert('RGBA')
+mps.canvas=canvas
 from make_site_android_149 import framed, OPEN, SHUT, ART, clean_shield
 mps.clean_status=lambda im: clean_shield(im,164,220,40,112)
 OUT=R/"play-next"; C=R/'captures-next'/'android'
@@ -17,7 +24,7 @@ def wide(src,a,b,W,H,skin,box):
     dv=framed(clean_shield(Image.open(src).convert('RGB'),*box),skin); dv=dv.crop(dv.getbbox())
     top=int(y+size*1.45); s=min(W*.94/dv.width,(H*.975-top)/dv.height); dv=dv.resize((int(dv.width*s),int(dv.height*s)),Image.LANCZOS)
     x=(W-dv.width)//2; sh=Image.new('L',im.size,0); ImageDraw.Draw(sh).rounded_rectangle((x+20,top+30,x+dv.width-20,top+dv.height-4),radius=60,fill=110)
-    im.paste(Image.new('RGB',im.size,(130,72,40)),(0,0),sh.filter(ImageFilter.GaussianBlur(W*.02))); im.paste(dv,(x,top),dv); return im
+    im.paste(Image.new('RGB',im.size,(20,58,84)),(0,0),sh.filter(ImageFilter.GaussianBlur(W*.02))); im.paste(dv,(x,top),dv); return im
 def sheet(fs,o,c,h):
     I=[Image.open(f).convert('RGB') for f in fs]; I=[i.resize((int(i.width*h/i.height),h)) for i in I]; w=I[0].width+12; r=-(-len(I)//c); g=Image.new('RGB',(w*c,(h+12)*r),'white')
     for n,i in enumerate(I): g.paste(i,((n%c)*w,(n//c)*(h+12)))

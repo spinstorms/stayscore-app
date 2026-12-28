@@ -109,6 +109,7 @@
     <string name="st_leaving_soon">即将出发</string>
     <string name="st_boarding">登机中</string>
     <string name="st_on_time">准点</string>
+    <string name="st_scheduled">计划中</string>
     <string name="st_landed">已落地</string>
     <string name="st_landed_belt">已落地 · 转盘 %1$s</string>
     <string name="st_delayed">延误%1$s</string>

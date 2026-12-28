@@ -1041,6 +1041,8 @@ class DriveHotelWidgetProvider : AppWidgetProvider() {
 class FlightBoardWidgetProvider : AppWidgetProvider() {
   companion object {
     private const val ON_TIME = 0xFF34C76F.toInt()
+    private const val PLAIN = 0xFFF5F2EC.toInt()
+    private const val PLAIN_TRACK = 0xFF8A7F75.toInt()
     private const val LATE = 0xFFFFA31A.toInt()
     private const val BAD = 0xFFFF5147.toInt()
     private const val SUB = 0xFFC9BFB3.toInt()
@@ -1219,9 +1221,13 @@ class FlightBoardWidgetProvider : AppWidgetProvider() {
     }
     val cancelled = b.optBoolean("cancelled", false)
     val delay = b.optInt("delayMinutes", 0)
+    // N254: before take-off with nothing from live data yet: "Scheduled", in no flight colour (Oliver: no guesses ever)
+    val planMode = s(b, "mode")
+    val scheduled = (planMode == null || planMode == "flight") && stage == "before" && !cancelled && delay < 5 && !b.optBoolean("liveKnown", false)
     val color = when {
       cancelled || delay >= 45 -> BAD
       delay >= 15 -> LATE
+      scheduled -> PLAIN
       else -> ON_TIME
     }
     val toCity = s(b, "toCity") ?: s(b, "toCode") ?: ""
@@ -1232,7 +1238,7 @@ class FlightBoardWidgetProvider : AppWidgetProvider() {
     val belt = s(b, "baggage")
     val status = when {
       cancelled -> "Cancelled"
-      stage == "before" -> if (delay >= 5) "Delayed ${delay}m" else "On time"
+      stage == "before" -> if (delay >= 5) "Delayed ${delay}m" else if (scheduled) "Scheduled" else "On time"
       stage == "boarding" -> if (!flight) (if (mode == "train") "Leaving soon" else "Boarding soon") else if (gate != null) "Boarding · Gate $gate" else "Boarding soon"
       stage == "air" -> when (mode) { "boat" -> "At sea"; "train", "transfer" -> "On the way"; else -> "In the air" }
       else -> if (!flight) "Arrived" else if (belt != null) "Landed · Belt $belt" else "Landed"
@@ -1306,7 +1312,7 @@ class FlightBoardWidgetProvider : AppWidgetProvider() {
     }
 
     val progress = if (arr > dep) ((now - dep).toFloat() / (arr - dep)).coerceIn(0f, 1f) else 0f
-    val trackBmp = track(context, maxOf(80, widthDp - if (small) 26 else 32), if (small) 24 else 26, progress, stage == "landed", color, mode)
+    val trackBmp = track(context, maxOf(80, widthDp - if (small) 26 else 32), if (small) 24 else 26, progress, stage == "landed", if (scheduled) PLAIN_TRACK else color, mode)
     if (trackBmp != null) views.setImageViewBitmap(R.id.fb_track, trackBmp)
     views.setViewVisibility(R.id.fb_track, View.VISIBLE)
 
@@ -2218,6 +2224,8 @@ class PriceWatchWidgetProvider : AppWidgetProvider() {
       booked -> "BOOKED · PRICE WATCH"
       else -> "PRICE WATCH"
     })
+    // good news is green, on every phone (Oliver 28 Dec 2026)
+    views.setTextColor(R.id.pw_eyebrow, if (!suggest && dropFrom != null && dropFrom > total) GREEN_TEXT else 0xFFFF8C5A.toInt())
     views.setTextViewText(R.id.pw_name, jstr(w, "hotelName") ?: "Your hotel")
     views.setTextViewTextSize(R.id.pw_name, TypedValue.COMPLEX_UNIT_SP, if (heightDp >= 200) 17f else 15f)
     // the name already says the hotel; with no logo there's room for both lines either way

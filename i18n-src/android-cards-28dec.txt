@@ -1,0 +1,48 @@
+Example flight
+Vuelo de ejemplo|Voo de exemplo|Vol d’exemple|Beispielflug|Volo di esempio|رحلة تجريبية|サンプルのフライト|Contoh penerbangan|پرواز نمونه|示例航班|예시 항공편
+Scheduled
+Programado|Programado|Prévu|Geplant|Programmato|مجدولة|定刻予定|Terjadwal|طبق برنامه|计划|예정
+Your flight
+Tu vuelo|Seu voo|Votre vol|Dein Flug|Il tuo volo|رحلتك|あなたのフライト|Penerbangan Anda|پرواز شما|您的航班|내 항공편
+{time} late
+{time} de retraso|{time} de atraso|{time} de retard|{time} verspätet|{time} di ritardo|متأخرة {time}|{time}遅れ|terlambat {time}|{time} تأخیر|晚点 {time}|{time} 지연
+Terminal {n}
+Terminal {n}|Terminal {n}|Terminal {n}|Terminal {n}|Terminal {n}|المبنى {n}|ターミナル{n}|Terminal {n}|ترمینال {n}|{n} 号航站楼|터미널 {n}
+Departs {time}
+Sale a las {time}|Parte às {time}|Départ à {time}|Abflug {time}|Parte alle {time}|المغادرة {time}|{time}発|Berangkat {time}|حرکت {time}|{time} 起飞|{time} 출발
+Gate {n}
+Puerta {n}|Portão {n}|Porte {n}|Gate {n}|Gate {n}|البوابة {n}|ゲート{n}|Gerbang {n}|گیت {n}|登机口 {n}|게이트 {n}
+Seat {n}
+Asiento {n}|Assento {n}|Siège {n}|Sitz {n}|Posto {n}|المقعد {n}|座席{n}|Kursi {n}|صندلی {n}|座位 {n}|좌석 {n}
+Belt {n}
+Cinta {n}|Esteira {n}|Tapis {n}|Band {n}|Nastro {n}|السير {n}|荷物{n}番|Ban {n}|نوار {n}|{n} 号转盘|수하물 {n}
+Check the airline app for your new flight
+Mira tu nuevo vuelo en la app de la aerolínea|Veja seu novo voo no app da companhia aérea|Consultez l’app de la compagnie pour votre nouveau vol|Deinen neuen Flug findest du in der App der Airline|Controlla il tuo nuovo volo nell’app della compagnia|راجع تطبيق شركة الطيران لمعرفة رحلتك الجديدة|新しい便は航空会社のアプリでご確認ください|Cek penerbangan baru Anda di aplikasi maskapai|پرواز جدیدتان را در برنامه شرکت هواپیمایی ببینید|请在航空公司 App 查看您的新航班|새 항공편은 항공사 앱에서 확인하세요
+to {city}
+a {city}|para {city}|vers {city}|nach {city}|per {city}|إلى {city}|{city}行き|ke {city}|به {city}|飞往{city}|{city}행
+Boarding soon
+Embarque pronto|Embarque em breve|Embarquement bientôt|Boarding beginnt bald|Imbarco a breve|الصعود قريبًا|まもなく搭乗|Segera naik pesawat|به‌زودی سوار شوید|即将登机|곧 탑승
+Lands {time}
+Aterriza a las {time}|Pousa às {time}|Atterrit à {time}|Landet {time}|Atterra alle {time}|الهبوط {time}|{time}着|Mendarat {time}|فرود {time}|{time} 降落|{time} 도착
+On the way to {hotel}
+De camino a {hotel}|A caminho de {hotel}|En route vers {hotel}|Unterwegs: {hotel}|In viaggio verso {hotel}|في الطريق إلى {hotel}|{hotel}へ移動中|Menuju {hotel}|در راه {hotel}|正前往{hotel}|{hotel}(으)로 가는 중
+Welcome to {city}
+Te damos la bienvenida a {city}|Boas-vindas a {city}|Bienvenue à {city}|Willkommen in {city}|Benvenuto a {city}|أهلًا بك في {city}|{city}へようこそ|Selamat datang di {city}|به {city} خوش آمدید|欢迎来到{city}|{city}에 오신 것을 환영합니다
+Landed {time}
+Aterrizó a las {time}|Pousou às {time}|Atterri à {time}|Gelandet {time}|Atterrato alle {time}|هبطت {time}|{time}に到着|Mendarat {time}|فرود آمد {time}|{time} 已降落|{time} 착륙
+Next: {hotel}
+Después: {hotel}|A seguir: {hotel}|Ensuite : {hotel}|Danach: {hotel}|Poi: {hotel}|التالي: {hotel}|次は{hotel}|Berikutnya: {hotel}|بعدی: {hotel}|下一站：{hotel}|다음: {hotel}
+in 1 day
+en 1 día|em 1 dia|dans 1 jour|in 1 Tag|tra 1 giorno|بعد يوم واحد|あと1日|1 hari lagi|۱ روز دیگر|1 天后|1일 후
+in {n} days
+en {n} días|em {n} dias|dans {n} jours|in {n} Tagen|tra {n} giorni|بعد {n} أيام|あと{n}日|{n} hari lagi|{n} روز دیگر|{n} 天后|{n}일 후
+Check in at {hotel}
+Check-in en {hotel}|Check-in em {hotel}|Arrivée : {hotel}|Check-in: {hotel}|Check-in: {hotel}|تسجيل الوصول: {hotel}|{hotel}にチェックイン|Check-in di {hotel}|ورود به {hotel}|入住{hotel}|{hotel} 체크인
+Check out by {time}
+Salida antes de las {time}|Check-out até {time}|Départ avant {time}|Check-out bis {time}|Check-out entro le {time}|المغادرة قبل {time}|{time}までにチェックアウト|Check-out sebelum {time}|خروج تا {time}|{time} 前退房|{time}까지 체크아웃
+Night {n} of {total}
+Noche {n} de {total}|Noite {n} de {total}|Nuit {n} sur {total}|Nacht {n} von {total}|Notte {n} di {total}|الليلة {n} من {total}|{total}泊中{n}泊目|Malam {n} dari {total}|شب {n} از {total}|第 {n} 晚，共 {total} 晚|{total}박 중 {n}박째
+From {time}
+Desde las {time}|A partir das {time}|Dès {time}|Ab {time}|Dalle {time}|من {time}|{time}から|Mulai {time}|از {time}|{time} 起|{time}부터
+{n} nights
+{n} noches|{n} noites|{n} nuits|{n} Nächte|{n} notti|{n} ليالٍ|{n}泊|{n} malam|{n} شب|{n} 晚|{n}박

@@ -49,7 +49,8 @@ object CheckinReminders {
       val at = o.optDouble("fireAtMs", 0.0).toLong()
       val id = o.optString("id")
       if (at <= now || id.isEmpty()) continue
-      alarms.set(AlarmManager.RTC_WAKEUP, at, pending(context, id, o.toString()))
+      // N260: a sleeping phone held plain alarms back until it was next picked up
+      alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending(context, id, o.toString()))
       count++
     }
     return count
@@ -90,7 +91,7 @@ object CheckinReminders {
     val tap = PendingIntent.getActivity(context, id.hashCode(), open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     val body = o.optString("body")
     val n = NotificationCompat.Builder(context, CHANNEL_ID)
-      .setSmallIcon(context.applicationInfo.icon)
+      .setSmallIcon(R.drawable.stayodds_stat_key)
       .setContentTitle(o.optString("title"))
       .setContentText(body)
       .setStyle(NotificationCompat.BigTextStyle().bigText(body))

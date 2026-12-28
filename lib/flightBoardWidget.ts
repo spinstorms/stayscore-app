@@ -14,9 +14,23 @@ import { demoFlightState, demoPlane, isDemoLeg, readTripMeta, SHOWCASE_DEMO_META
 import { applyLiveTimes, fetchLiveFlight } from './flightStatus';
 import { getHomeTimeZone, legTimes } from './homeTime';
 import { heardForWidgets } from './planePosition';
-import { regionalKeyNear } from './regionalPhotos';
+import { regionalKeyNear, regionalPhotoUrl } from './regionalPhotos';
 import { loadFamilyFlights } from './familyFlights';
 import { legFlights, type TransportLeg } from './tripExport';
+
+/**
+ * Places whose widget photo changed in 1.7.12 (Singapore was fireworks at night; Oliver, 28 Dec 2026: "light, daytime,
+ * beautiful widgets"). The widgets carry their photos inside the store app, so an older version downloads the new one.
+ */
+const NEW_PLACE_PHOTOS = new Set(['singapore', 'hong_kong', 'austria', 'sri_lanka', 'uruguay', 'botswana', 'brazil', 'caribbean', 'malaysia']);
+async function newPlacePhoto(key?: string): Promise<string | undefined> {
+  if (!key || !NEW_PLACE_PHOTOS.has(key) || atLeastVersion(1, 7, 12)) return undefined;
+  const url = regionalPhotoUrl(key.replace(/_/g, '-'));
+  if (!url) return undefined;
+  // required here: widgetSync imports this file
+  await (require('./widgetSync') as typeof import('./widgetSync')).cacheWidgetPhoto(`r2_${key.replace(/_/g, '-')}`, url);
+  return `r2_${key.replace(/_/g, '-')}`;
+}
 
 export interface WidgetFlightBoard {
   /** "BA800|2026-12-11" (or "demo") */
@@ -49,6 +63,8 @@ export interface WidgetFlightBoard {
   baggage?: string;
   /** minutes late (5+), else 0 */
   delayMinutes: number;
+  /** live data has said how this flight is doing; without it the widgets say "Scheduled", never "On time" (N254) */
+  liveKnown?: boolean;
   cancelled?: boolean;
   /** the hotel this flight takes you to */
   hotelName?: string;
@@ -130,6 +146,7 @@ export async function buildFlightBoard(
       arriveTerminal: demo.stage === 'landed' ? 'T1' : undefined,
       baggage: demo.baggage,
       delayMinutes: late,
+      liveKnown: true,
       hotelName: h?.name ?? 'Capella Bangkok',
       hotelLogoKey: h?.logoKey ?? 'logo_capella',
       stayOdds: h?.stayOdds ?? 94,
@@ -233,11 +250,12 @@ export async function buildFlightBoard(
     arriveTerminal: live?.arrive.terminal ? (/^\d+[A-Z]?$/i.test(live.arrive.terminal.trim()) ? `T${live.arrive.terminal.trim()}` : live.arrive.terminal) : undefined,
     baggage: live?.arrive.baggage || undefined,
     delayMinutes: lt.delayMin || 0,
+    liveKnown: lt.liveKnown || undefined,
     cancelled: lt.cancelled || undefined,
     hotelName: best.who ? `${best.who}'s flight` : h?.name,
     hotelLogoKey: h?.logoKey,
     stayOdds: h?.stayOdds ?? undefined,
-    imageKey: photoKey(hid),
+    imageKey: photoKey(hid) ?? (await newPlacePhoto(region(leg.toCode))),
     regionKey: region(leg.toCode),
     demo: isDemo || undefined,
     plane: flight && !isDemo && dep < now && arr > now ? heardForWidgets(leg.carrier, now) : undefined,

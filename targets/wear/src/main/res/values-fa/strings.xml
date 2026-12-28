@@ -109,6 +109,7 @@
     <string name="st_leaving_soon">به‌زودی حرکت</string>
     <string name="st_boarding">سوار شدن</string>
     <string name="st_on_time">به‌موقع</string>
+    <string name="st_scheduled">طبق برنامه</string>
     <string name="st_landed">فرود آمد</string>
     <string name="st_landed_belt">فرود آمد · نوار %1$s</string>
     <string name="st_delayed">%1$s تأخیر</string>

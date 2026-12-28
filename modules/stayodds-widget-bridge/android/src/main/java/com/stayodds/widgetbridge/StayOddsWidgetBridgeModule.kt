@@ -35,12 +35,12 @@ import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 
 /** a new name on purpose: Android never lets an app raise the importance of a channel it has already made */
-private const val LIVE_CHANNEL_ID = "stayodds_live_countdown"
+internal const val LIVE_CHANNEL_ID = "stayodds_live_countdown"
 private const val OLD_LIVE_CHANNEL_ID = "stayodds_live_trip"
 
 /** N256: the countdown was a "Silent" notification (IMPORTANCE_LOW), and Android keeps those off the lock screen (Oliver, Pixel
  *  Fold, 28 Dec 2026: "there's no lock screen notification"). Default importance puts it there; it still makes no sound. */
-private fun liveChannel(context: Context) {
+internal fun liveChannel(context: Context) {
   if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
   val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
   manager.createNotificationChannel(NotificationChannel(LIVE_CHANNEL_ID, "Trip countdown", NotificationManager.IMPORTANCE_DEFAULT).apply {
@@ -51,7 +51,7 @@ private fun liveChannel(context: Context) {
   })
   manager.deleteNotificationChannel(OLD_LIVE_CHANNEL_ID)
 }
-private const val LIVE_NOTIFICATION_ID = 4201
+internal const val LIVE_NOTIFICATION_ID = 4201
 
 class StayOddsWidgetBridgeModule : Module() {
   override fun definition() = ModuleDefinition {
@@ -441,7 +441,7 @@ class StayOddsWidgetBridgeModule : Module() {
       )
 
       val builder = NotificationCompat.Builder(context, LIVE_CHANNEL_ID)
-        .setSmallIcon(context.applicationInfo.icon)
+        .setSmallIcon(R.drawable.stayodds_stat_key)
         .setContentTitle(title)
         .setContentText(subtitle)
         .setSubText(if (hasStarlink) "Starlink Wi-Fi airline" else "StayOdds trip")
@@ -465,20 +465,9 @@ class StayOddsWidgetBridgeModule : Module() {
         builder.setTimeoutAfter(targetMs - System.currentTimeMillis() + 6 * 3600 * 1000L)
       }
 
-      // N12: Android 16+ shows a flight as a progress bar with the plane travelling along it (LHR ⟶ BKK), the
-      // destination hotel photo and a promoted "live update" chip. Older Android keeps the countdown above.
-      val departMs = (payload["departAtMs"] as? Number)?.toLong()
-      val arriveMs = (payload["arriveAtMs"] as? Number)?.toLong()
-      if (Build.VERSION.SDK_INT >= 36 && departMs != null && arriveMs != null && arriveMs > departMs) {
-        try {
-          manager.notify(LIVE_NOTIFICATION_ID, buildFlightProgressNotification(context, payload, departMs, arriveMs, pending))
-          // N92: post it again every few minutes so the plane moves and Departs → Lands → Welcome follow the flight
-          LiveFlightTicker.save(context, payload + mapOf("deepLink" to deepLink))
-          LiveFlightTicker.schedule(context, departMs, arriveMs)
-          return@AsyncFunction true
-        } catch (_: Throwable) {
-          // fall back to the plain countdown
-        }
+      // N92, N258: any flight gets the live card on every Android version; only a plain countdown is posted below
+      if ((payload["departAtMs"] as? Number) != null) {
+        return@AsyncFunction LiveFlightTicker.start(context, payload + mapOf("deepLink" to deepLink))
       }
       LiveFlightTicker.stop(context)
       manager.notify(LIVE_NOTIFICATION_ID, builder.build())
@@ -491,6 +480,14 @@ class StayOddsWidgetBridgeModule : Module() {
         ?: return@AsyncFunction false
       manager.cancel(LIVE_NOTIFICATION_ID)
       LiveFlightTicker.stop(context)
+      true
+    }
+
+    // N257: the flights and stays still to come, so their cards start by themselves with the app closed (LiveSchedule.kt).
+    // Kept on the phone only
+    AsyncFunction("setLiveSchedule") { json: String ->
+      val context = appContext.reactContext ?: return@AsyncFunction false
+      LiveSchedule.save(context, json)
       true
     }
   }
@@ -509,207 +506,4 @@ private fun saveLocation(context: Context, loc: Location) {
     .putFloat("last_lng", loc.longitude.toFloat())
     .putLong("last_loc_at", System.currentTimeMillis())
     .apply()
-}
-
-/** Android 16 (API 36) ProgressStyle flight notification, laid out like the iPhone Lock Screen card (N92, Oliver 10 Dec):
- *  before take-off "Departs 07:25" with terminal, gate and seat; in the air the route with the plane moving along the bar
- *  and "Lands 10:40"; after landing "Welcome to Reykjavik". The airport codes sit at each end of the bar, the airline
- *  logo is the large icon, and LiveFlightTicker posts it again every few minutes so the plane and the words move on. */
-@androidx.annotation.RequiresApi(36)
-internal fun buildFlightProgressNotification(
-  context: Context,
-  payload: Map<String, Any?>,
-  departMs: Long,
-  arriveMs: Long,
-  pending: PendingIntent
-): android.app.Notification {
-  liveChannel(context) // a push or the ticker can be first after an update
-  val now = System.currentTimeMillis()
-  val total = 1000
-  val progress = (((now - departMs).toDouble() / (arriveMs - departMs).toDouble()) * total).toInt().coerceIn(0, total)
-  // the flight colour (Oliver 20 Dec): green on time, amber 15+ min late, red 45+, from the new times against the
-  // timetable ones (the server's flight pushes move departAt/arriveAt, the timetable stays in schedDepartAtMs/schedArriveAtMs)
-  val schedMs = ((if (now < departMs) payload["schedDepartAtMs"] else payload["schedArriveAtMs"]) as? Number)?.toLong()
-  val lateMin = schedMs?.let { (((if (now < departMs) departMs else arriveMs) - it) / 60000).toInt() } ?: 0
-  val coral = when {
-    lateMin >= 45 -> Color.parseColor("#FF5147")
-    lateMin >= 15 -> Color.parseColor("#FFA31A")
-    else -> Color.parseColor("#34C76F")
-  }
-  val apricot = Color.parseColor("#FF8C5A")
-  val from = (payload["fromCode"] as? String).orEmpty()
-  val to = (payload["toCode"] as? String).orEmpty()
-  val style = android.app.Notification.ProgressStyle()
-    .setStyledByProgress(true)
-    .setProgressSegments(listOf(android.app.Notification.ProgressStyle.Segment(total).setColor(coral)))
-    .setProgressPoints(
-      listOf(
-        android.app.Notification.ProgressStyle.Point(0).setColor(apricot),
-        android.app.Notification.ProgressStyle.Point(total).setColor(apricot)
-      )
-    )
-    .setProgress(progress)
-  val planeRes = context.resources.getIdentifier("stayodds_plane", "drawable", context.packageName)
-  // the plane on a circle with a white rim, so it stands apart from the bar in the same colour (Oliver 19 Dec, Pixel
-  // Fold: "the plane looks like it is part of the line")
-  if (planeRes != 0) {
-    try { style.setProgressTrackerIcon(android.graphics.drawable.Icon.createWithBitmap(planeBadge(context, planeRes, coral))) }
-    catch (_: Throwable) { style.setProgressTrackerIcon(android.graphics.drawable.Icon.createWithResource(context, planeRes)) }
-  }
-  // the big airport codes at each end of the bar, as on the iPhone card
-  try {
-    if (from.isNotEmpty()) style.setProgressStartIcon(android.graphics.drawable.Icon.createWithBitmap(codeBadge(from, coral)))
-    if (to.isNotEmpty()) style.setProgressEndIcon(android.graphics.drawable.Icon.createWithBitmap(codeBadge(to, coral)))
-  } catch (_: Throwable) {}
-
-  val code = (payload["flightCode"] as? String).orEmpty().ifEmpty { "Your flight" }
-  val demo = (payload["statusLabel"] as? String)?.uppercase() == "DEMO"
-  val toCity = (payload["toCity"] as? String)?.takeIf { it.isNotBlank() }
-  val departTime = (payload["departTime"] as? String)?.takeIf { it.isNotBlank() }
-  val arriveTime = (payload["arriveTime"] as? String)?.takeIf { it.isNotBlank() }
-  val home = (payload["homeArrive"] as? String)?.takeIf { it.isNotBlank() }
-  val terminal = (payload["terminal"] as? String)?.takeIf { it.isNotBlank() }
-  val gate = (payload["gate"] as? String)?.takeIf { it.isNotBlank() }
-  val seat = (payload["seat"] as? String)?.takeIf { it.isNotBlank() }
-  val hotel = (payload["hotelName"] as? String)?.takeIf { it.isNotBlank() }
-  val route = if (from.isNotEmpty() && to.isNotEmpty()) "$from → $to" else null
-  val phase = when {
-    now < departMs -> "before"
-    now < arriveMs -> "air"
-    else -> "landed"
-  }
-  val title: String
-  val text: String
-  val chip: String?
-  when (phase) {
-    "before" -> {
-      title = listOfNotNull(code, departTime?.let { "Departs $it" } ?: route).joinToString(" · ")
-      text = listOfNotNull(toCity?.let { "to $it" } ?: route, terminal?.let { "Terminal $it" }, gate?.let { "Gate $it" }, seat?.let { "Seat $it" })
-        .joinToString(" · ")
-      chip = departTime
-    }
-    "air" -> {
-      title = listOfNotNull(code, route).joinToString(" · ")
-      // N250: where it is, how high and how fast, on its own line
-      val lands = listOfNotNull(arriveTime?.let { "Lands $it" + (toCity?.let { c -> " $c" } ?: "") }, home).joinToString(" · ")
-      text = PlaneHeard.read(payload["plane"], now)?.let { p -> listOfNotNull(p.line(46), lands.ifEmpty { null }).joinToString("\n") } ?: lands
-      chip = arriveTime // the time alone: "Lands 21:35" was too long, so Android showed an empty chip
-    }
-    else -> {
-      title = toCity?.let { "Welcome to $it" } ?: listOfNotNull(code, "Landed").joinToString(" · ")
-      text = listOfNotNull(arriveTime?.let { "Landed $it" }, hotel?.let { "Next: $it" }).joinToString(" · ")
-      chip = null
-    }
-  }
-
-  val b = android.app.Notification.Builder(context, LIVE_CHANNEL_ID)
-    .setSmallIcon(context.applicationInfo.icon)
-    .setContentTitle(if (demo) "DEMO · $title" else title)
-    .setContentText(text.ifEmpty { (payload["subtitle"] as? String).orEmpty() })
-    .setSubText((payload["tripName"] as? String) ?: "StayOdds")
-    .setColor(coral)
-    .setOngoing(phase != "landed")
-    .setOnlyAlertOnce(true)
-    .setContentIntent(pending)
-    .setCategory(android.app.Notification.CATEGORY_PROGRESS)
-    .setStyle(style)
-    @Suppress("DEPRECATION")
-    b.extend(android.app.Notification.WearableExtender().setBridgeTag("stayodds_flight"))
-  val goalMs = if (phase == "before") departMs else arriveMs
-  val daysAway = ((goalMs - now) / (24 * 3600 * 1000L)).toInt()
-  if (phase != "landed" && daysAway >= 1) {
-    // a day or more out: "in 2 days", as the iPhone's island says it (Oliver 14 Dec: a ticking clock read "49:12:03")
-    b.setShowWhen(false)
-      .setSubText(listOfNotNull((payload["tripName"] as? String) ?: "StayOdds", if (daysAway == 1) "in 1 day" else "in $daysAway days").joinToString(" · "))
-      .setTimeoutAfter((arriveMs - now).coerceAtLeast(0) + 6 * 3600 * 1000L)
-  } else if (phase != "landed") {
-    // counts down to take-off, then to landing
-    b.setWhen(goalMs)
-      .setUsesChronometer(true)
-      .setChronometerCountDown(true)
-      .setShowWhen(true)
-      .setTimeoutAfter((arriveMs - now).coerceAtLeast(0) + 6 * 3600 * 1000L)
-  } else {
-    b.setShowWhen(false).setTimeoutAfter(2 * 3600 * 1000L)
-  }
-  // the status-bar chip (Android 16 Live Updates): the next time that matters
-  if (chip != null) try { b.setShortCriticalText(chip) } catch (_: Throwable) {}
-  // a "live update" chip in the status bar where the system allows it
-  b.extras.putBoolean("android.requestPromotedOngoing", true)
-  // the airline's own logo on a white tile (bundled res/drawable/airline_<iata>.png), else the destination photo
-  val airlineKey = payload["airlineLogoKey"] as? String
-  val airlineRes = if (airlineKey.isNullOrBlank()) 0 else context.resources.getIdentifier(airlineKey, "drawable", context.packageName)
-  var hasLarge = false
-  if (airlineRes != 0) {
-    try {
-      val logo = android.graphics.BitmapFactory.decodeResource(context.resources, airlineRes)
-      if (logo != null) {
-        val size = 192
-        val tile = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888)
-        val canvas = android.graphics.Canvas(tile)
-        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG or android.graphics.Paint.FILTER_BITMAP_FLAG)
-        paint.color = android.graphics.Color.WHITE
-        canvas.drawRoundRect(0f, 0f, size.toFloat(), size.toFloat(), 36f, 36f, paint)
-        val pad = 22f
-        val scale = minOf((size - 2 * pad) / logo.width, (size - 2 * pad) / logo.height)
-        val w = logo.width * scale
-        val h = logo.height * scale
-        canvas.drawBitmap(logo, null, android.graphics.RectF((size - w) / 2f, (size - h) / 2f, (size + w) / 2f, (size + h) / 2f), paint)
-        b.setLargeIcon(tile)
-        hasLarge = true
-      }
-    } catch (_: Throwable) {}
-  }
-  val key = payload["imageKey"] as? String
-  if (!hasLarge && !key.isNullOrBlank()) {
-    try {
-      val dir = File(context.filesDir, "widget-images")
-      val f = listOf(File(dir, "$key.jpg"), File(dir, "h_${key.replace(Regex("[^A-Za-z0-9_-]"), "_").take(70)}.jpg")).firstOrNull { it.exists() }
-      if (f != null) {
-        val bmp = android.graphics.BitmapFactory.decodeFile(f.path, android.graphics.BitmapFactory.Options().apply { inSampleSize = 4 })
-        if (bmp != null) b.setLargeIcon(bmp)
-      }
-    } catch (_: Throwable) {}
-  }
-  return b.build()
-}
-
-/** A round badge with an airport code ("LHR") for each end of the progress bar. Android draws these in a square, so
- * the badge is square and the code is sized to fit (a wide badge came out squashed, "WAV", Oliver 19 Dec). */
-private fun codeBadge(code: String, color: Int): android.graphics.Bitmap {
-  val size = 96
-  val bmp = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888)
-  val c = android.graphics.Canvas(bmp)
-  val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
-  p.color = color
-  c.drawCircle(size / 2f, size / 2f, size / 2f, p)
-  p.color = Color.WHITE
-  p.textAlign = android.graphics.Paint.Align.CENTER
-  p.typeface = android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD)
-  val text = code.take(4).uppercase()
-  p.textSize = 34f
-  val maxW = size * 0.78f
-  val tw = p.measureText(text)
-  if (tw > maxW) p.textSize = p.textSize * maxW / tw
-  val y = size / 2f - (p.descent() + p.ascent()) / 2f
-  c.drawText(text, size / 2f, y, p)
-  return bmp
-}
-
-/** The moving plane: white plane on a circle in the flight colour, with a white rim. */
-private fun planeBadge(context: android.content.Context, planeRes: Int, color: Int): android.graphics.Bitmap {
-  val size = 96
-  val bmp = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888)
-  val c = android.graphics.Canvas(bmp)
-  val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
-  p.color = Color.WHITE
-  c.drawCircle(size / 2f, size / 2f, size / 2f, p)
-  p.color = color
-  c.drawCircle(size / 2f, size / 2f, size / 2f - 7f, p)
-  val d = context.resources.getDrawable(planeRes, null).mutate()
-  d.setTint(Color.WHITE)
-  val inset = 24
-  d.setBounds(inset, inset, size - inset, size - inset)
-  d.draw(c)
-  return bmp
 }

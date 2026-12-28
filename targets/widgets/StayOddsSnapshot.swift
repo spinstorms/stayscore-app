@@ -218,6 +218,8 @@ public struct WidgetFlightSnapshot: Codable, Identifiable, Hashable {
   public var aircraft: String? = nil
   /// N170: minutes late already in these times (the phone's live data or its "We're delayed")
   public var delayMinutes: Int? = nil
+  /// N254: live data has said how this flight is doing; until then it is "Scheduled", never "On time"
+  public var liveKnown: Bool? = nil
   /// N250: where the plane was last heard, its height and speed
   public var plane: PlaneHeard? = nil
 
@@ -295,6 +297,8 @@ public struct WidgetFlightBoard: Codable, Hashable {
   public var arriveTerminal: String? = nil
   public var baggage: String? = nil
   public var delayMinutes: Int? = nil
+  /// N254: live data has said how this flight is doing; until then it is "Scheduled", never "On time"
+  public var liveKnown: Bool? = nil
   public var cancelled: Bool? = nil
   public var hotelName: String? = nil
   public var hotelLogoKey: String? = nil
@@ -823,6 +827,7 @@ public enum SnapshotStore {
           }
         }
         if let dm = d["delayMinutes"] as? Int { legs[i].delayMinutes = dm }
+        if d["liveKnown"] as? Bool == true { legs[i].liveKnown = true }
         if let p = PlaneHeard.read(d["plane"] as? String), p.at > (l.plane?.at ?? 0) { legs[i].plane = p }
       }
       return legs
@@ -841,6 +846,7 @@ public enum SnapshotStore {
       if let dn = d["departNew"] as? String, !dn.isEmpty { b.departTime = dn }
       if let an = d["arriveNew"] as? String, !an.isEmpty { b.arriveTime = an }
       if let dm = d["delayMinutes"] as? Int { b.delayMinutes = dm }
+      if d["liveKnown"] as? Bool == true { b.liveKnown = true }
       if let g = d["gate"] as? String { b.gate = g }
       if let t = d["terminal"] as? String { b.terminal = t }
       if let t = d["arriveTerminal"] as? String { b.arriveTerminal = t }

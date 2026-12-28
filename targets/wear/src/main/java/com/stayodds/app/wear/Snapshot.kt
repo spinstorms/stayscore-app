@@ -218,6 +218,8 @@ data class Board(
     val arriveTerminal: String?,
     val baggage: String?,
     val delayMinutes: Int?,
+    /** N254: live data has said how this flight is doing; until then "Scheduled", never "On time" */
+    val liveKnown: Boolean,
     val cancelled: Boolean,
     val hotelName: String?,
     val hotelLogoKey: String?,
@@ -573,7 +575,7 @@ data class Snapshot(
             departTime = o.str("departTime"), departWas = o.str("departWas"), arriveTime = o.str("arriveTime"), arriveWas = o.str("arriveWas"),
             departMs = o.optDouble("departEpochMs", 0.0).toLong(), arriveMs = o.optDouble("arriveEpochMs", 0.0).toLong(),
             terminal = o.str("terminal"), gate = o.str("gate"), seat = o.str("seat"), arriveTerminal = o.str("arriveTerminal"),
-            baggage = o.str("baggage"), delayMinutes = o.int("delayMinutes"), cancelled = o.optBoolean("cancelled", false),
+            baggage = o.str("baggage"), delayMinutes = o.int("delayMinutes"), liveKnown = o.optBoolean("liveKnown", false), cancelled = o.optBoolean("cancelled", false),
             hotelName = o.str("hotelName"), hotelLogoKey = o.str("hotelLogoKey"), stayOdds = o.int("stayOdds"), pic = pic(o),
             demo = o.optBoolean("demo", false), heard = Heard.of(o.optJSONObject("plane")),
         )

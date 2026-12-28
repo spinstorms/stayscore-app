@@ -2,7 +2,7 @@
   "expo": {
     "name": "StayOdds",
     "slug": "stayodds",
-    "version": "1.7.11",
+    "version": "1.7.12",
     "orientation": "default",
     "icon": "./assets/images/icon-main.png",
     "scheme": "stayodds",
@@ -168,6 +168,7 @@
       "./plugins/withExpoMapsIconSize",
       "./plugins/withCountryPhotos",
       "./plugins/withHotelPhotos",
+      ["./plugins/withPlanePhotos", { "folder": "assets/plane-photos-native" }],
       "./plugins/withAppIcons",
       "./plugins/withExpoImageSafeLayout",
       "./plugins/withStayOddsExtensions",
@@ -195,6 +196,7 @@
         "expo-notifications",
         {
           "mode": "production",
+          "icon": "./assets/images/notification-icon.png",
           "color": "#E5532E",
           "enableBackgroundRemoteNotifications": false
         }

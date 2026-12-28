@@ -95,7 +95,7 @@ object TripFences {
     val pending = PendingIntent.getActivity(context, id.hashCode(), open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     val body = fence.optString("body")
     val n = NotificationCompat.Builder(context, CHANNEL_ID)
-      .setSmallIcon(context.applicationInfo.icon)
+      .setSmallIcon(R.drawable.stayodds_stat_key)
       .setContentTitle(fence.optString("title", "StayOdds"))
       .setContentText(body)
       .setStyle(NotificationCompat.BigTextStyle().bigText(body))
@@ -104,10 +104,13 @@ object TripFences {
       .setContentIntent(pending)
       .build()
     try { manager.notify(("trip_" + id).hashCode(), n) } catch (_: SecurityException) {}
-    // at the hotel the live flight notification is done
-    if (fence.optString("kind") == "arriveHotel") {
-      try { LiveFlightTicker.stop(context) } catch (_: Throwable) {}
-    }
+    // at the hotel the live flight notification is done; away from the airport it says where you are heading
+    try {
+      if (fence.optString("kind") == "arriveHotel") LiveFlightTicker.end(context)
+      else LiveFlightTicker.current(context)?.let { LiveFlightTicker.save(context, it.put("leftAirport", true)); LiveFlightTicker.tick(context) }
+      // the hotel's card takes over
+      LiveSchedule.tick(context) {}
+    } catch (_: Throwable) {}
   }
 }
 

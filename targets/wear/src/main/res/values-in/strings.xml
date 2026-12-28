@@ -109,6 +109,7 @@
     <string name="st_leaving_soon">Segera berangkat</string>
     <string name="st_boarding">Boarding</string>
     <string name="st_on_time">Tepat waktu</string>
+    <string name="st_scheduled">Terjadwal</string>
     <string name="st_landed">Telah mendarat</string>
     <string name="st_landed_belt">Mendarat · Bagasi %1$s</string>
     <string name="st_delayed">Terlambat %1$s</string>

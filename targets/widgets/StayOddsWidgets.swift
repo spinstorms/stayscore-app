@@ -9,6 +9,9 @@ private enum Brand {
   static let espresso = Color(red: 0.114, green: 0.098, blue: 0.086)
   static let coral = Color(red: 0.910, green: 0.314, blue: 0.102)
   static let apricot = Color(red: 1.0, green: 0.549, blue: 0.353)
+  /// good news, a price that dropped (Oliver 28 Dec 2026: green is good news, orange is ours); goodText on dark photos
+  static let good = Color(red: 0.059, green: 0.478, blue: 0.361)
+  static let goodText = Color(red: 0.306, green: 0.796, blue: 0.627)
   static let sand = Color(red: 0.980, green: 0.965, blue: 0.941)
   static let amber = Color(red: 1.0, green: 0.769, blue: 0.361) // #FFC45C, the flap amber in the mock-ups
 }
@@ -2662,21 +2665,29 @@ private enum BoardInk {
   static let time = Color(red: 1.0, green: 0.545, blue: 0.369) // #FF8B5E, the board's times
   static let sub = Color(red: 0.788, green: 0.749, blue: 0.702) // #C9BFB3
 
-  static func status(_ b: WidgetFlightBoard) -> Color {
+  /// only the timetable so far: no flight colour (N254)
+  static let plain = Color(red: 0.961, green: 0.949, blue: 0.925)
+  static let plainTrack = Color(red: 0.541, green: 0.498, blue: 0.459)
+
+  static func status(_ b: WidgetFlightBoard, _ stage: WidgetFlightBoard.Stage) -> Color {
     if b.cancelled == true { return bad }
+    if b.onlyScheduled(stage) { return plain }
     let d = b.delayMinutes ?? 0
     return d >= 45 ? bad : d >= 15 ? late : onTime
   }
 }
 
 private extension WidgetFlightBoard {
-  /// "On time", "Delayed 25m", "Boarding · Gate B32", "In the air", "Landed · Belt 7"
+  /// N254: before take-off with nothing from live data yet: "Scheduled", in no flight colour (Oliver: no guesses ever)
+  func onlyScheduled(_ stage: Stage) -> Bool { isFlight && stage == .before && liveKnown != true && (delayMinutes ?? 0) < 5 }
+
+  /// "Scheduled", "On time", "Delayed 25m", "Boarding · Gate B32", "In the air", "Landed · Belt 7"
   func statusText(_ stage: Stage) -> String {
     if cancelled == true { return "Cancelled" }
     switch stage {
     case .before:
       if let d = delayMinutes, d >= 5 { return "Delayed \(d)m" }
-      return "On time"
+      return isFlight && liveKnown != true ? "Scheduled" : "On time"
     case .boarding:
       if !isFlight { return mode == "train" ? "Leaving soon" : "Boarding soon" }
       if let g = gate, !g.isEmpty { return "Boarding · Gate \(g)" }
@@ -2901,7 +2912,7 @@ struct FlightBoardView: View {
   }
 
   private func header(_ b: WidgetFlightBoard, _ stage: WidgetFlightBoard.Stage, compact: Bool) -> some View {
-    let ink = BoardInk.status(b)
+    let ink = BoardInk.status(b, stage)
     return HStack(spacing: 6) {
       if let img = SharedArtwork.logo(b.airlineLogoKey) {
         BareMark(image: img, height: compact ? 15 : 17, maxWidthFactor: compact ? 3.2 : 4.5)
@@ -2913,7 +2924,8 @@ struct FlightBoardView: View {
         HStack(spacing: 5) {
           Circle().fill(ink).frame(width: 7, height: 7)
           // N135: after landing the big word says Landed and the belt has its own tile, so the pill says how on time
-          let pill = stage == .landed && b.cancelled != true ? b.statusText(.before) : b.statusText(stage)
+          // (nothing from live data: just Landed, no guess at how on time)
+          let pill = stage == .landed && b.cancelled != true && (!b.isFlight || b.liveKnown == true || (b.delayMinutes ?? 0) >= 5) ? b.statusText(.before) : b.statusText(stage)
           Fit(b.demo == true ? "Demo · \(pill)" : pill, 12, .heavy, least: 0.75).foregroundStyle(.white)
         }
         .padding(.horizontal, 8).padding(.vertical, 3)
@@ -2969,7 +2981,7 @@ struct FlightBoardView: View {
   }
 
   private func medium(_ b: WidgetFlightBoard, _ stage: WidgetFlightBoard.Stage) -> some View {
-    let ink = BoardInk.status(b)
+    let ink = BoardInk.status(b, stage)
     return VStack(alignment: .leading, spacing: 0) {
       // N135: the status pill was cut to "• …" beside a wide hotel logo (EDITION); the hotel now sits at the end of
       // the facts row at the bottom, so the top row is the airline, flight number and status in full
@@ -2984,7 +2996,7 @@ struct FlightBoardView: View {
         .frame(maxWidth: .infinity)
         BoardCode(code: b.toCode, time: b.arriveTime, was: b.arriveWas, size: 26, alignment: .trailing)
       }
-      BoardTrack(progress: b.progress(at: entry.date), landed: stage == .landed, color: ink, symbol: b.symbolName, plane: 18, contained: true)
+      BoardTrack(progress: b.progress(at: entry.date), landed: stage == .landed, color: b.onlyScheduled(stage) ? BoardInk.plainTrack : ink, symbol: b.symbolName, plane: 18, contained: true)
         // the plane inside its own strip: half way it sat on "to Fuerteventura"
         .frame(height: 25)
         .padding(.top, 1)
@@ -3014,7 +3026,7 @@ struct FlightBoardView: View {
   }
 
   private func small(_ b: WidgetFlightBoard, _ stage: WidgetFlightBoard.Stage) -> some View {
-    let ink = BoardInk.status(b)
+    let ink = BoardInk.status(b, stage)
     return VStack(alignment: .leading, spacing: 0) {
       header(b, stage, compact: true)
       Spacer(minLength: 2)
@@ -3025,7 +3037,7 @@ struct FlightBoardView: View {
       }
       .lineLimit(1).minimumScaleFactor(0.5)
       // N135: the whole line and plane inside their own 22 pt, clear of the codes above and the countdown below
-      BoardTrack(progress: b.progress(at: entry.date), landed: stage == .landed, color: ink, symbol: b.symbolName, plane: 16, contained: true)
+      BoardTrack(progress: b.progress(at: entry.date), landed: stage == .landed, color: b.onlyScheduled(stage) ? BoardInk.plainTrack : ink, symbol: b.symbolName, plane: 16, contained: true)
         .frame(height: 22)
         .padding(.top, 1)
       BoardHero(b: b, stage: stage, now: entry.date, size: 23)
@@ -4073,7 +4085,7 @@ struct PriceWatchView: View {
     } else if newLow(w) {
       Text("NEW LOW").font(.system(size: 11, weight: .heavy)).foregroundStyle(.white)
         .padding(.horizontal, 7).padding(.vertical, 3)
-        .modifier(AccentSafeFill(color: Brand.coral, shape: .capsule))
+        .modifier(AccentSafeFill(color: Brand.good, shape: .capsule))
     } else if w.booked == true {
       Text("BOOKED").font(.system(size: 11, weight: .heavy)).foregroundStyle(.white)
         .padding(.horizontal, 7).padding(.vertical, 3)
@@ -4090,7 +4102,7 @@ struct PriceWatchView: View {
     }
   }
 
-  private func savedColour(_ w: WidgetPriceWatch) -> Color { !w.isSuggestion && diff(w) > 0 ? Brand.apricot : .white.opacity(0.85) }
+  private func savedColour(_ w: WidgetPriceWatch) -> Color { !w.isSuggestion && diff(w) > 0 ? Brand.goodText : .white.opacity(0.85) }
 
   private func small(_ w: WidgetPriceWatch) -> some View {
     VStack(alignment: .leading, spacing: 2) {

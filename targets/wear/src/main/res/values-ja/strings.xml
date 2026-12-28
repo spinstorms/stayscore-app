@@ -109,6 +109,7 @@
     <string name="st_leaving_soon">まもなく出発</string>
     <string name="st_boarding">搭乗中</string>
     <string name="st_on_time">定刻</string>
+    <string name="st_scheduled">定刻予定</string>
     <string name="st_landed">着陸済み</string>
     <string name="st_landed_belt">着陸済み・%1$s番</string>
     <string name="st_delayed">%1$s遅れ</string>

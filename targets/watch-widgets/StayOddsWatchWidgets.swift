@@ -1256,6 +1256,9 @@ private struct BoardStatus {
     case .before:
       if let d = b.delayMinutes, d >= 5 {
         words = "Delayed \(d >= 60 ? "\(d / 60)h \(d % 60)m" : "\(d)m")"; color = orange; symbol = "clock.badge.exclamationmark"
+      } else if b.liveKnown != true {
+        // only the timetable so far: no guess, no flight colour (N254)
+        words = "Scheduled"; color = .white; symbol = "airplane.departure"
       } else {
         words = "On time"; color = boardGreen; symbol = "airplane.departure"
       }

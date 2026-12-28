@@ -143,8 +143,8 @@ export default function FlightPassCard({
         ? 'FLOWN'
         : lt.delayMin
           ? `DELAYED ${lt.delayMin >= 60 ? `${Math.floor(lt.delayMin / 60)}H ${lt.delayMin % 60}M` : `${lt.delayMin}M`}`
-          : 'ON TIME';
-  const statusBg = status === 'IN THE AIR' || status === 'ON TIME' ? '#10B981' : status.startsWith('DELAYED') ? '#D97706' : status === 'CANCELLED' ? '#DC2626' : CORAL;
+          : lt.liveKnown ? 'ON TIME' : 'SCHEDULED';
+  const statusBg = status === 'IN THE AIR' || status === 'ON TIME' ? '#10B981' : status.startsWith('DELAYED') ? '#D97706' : status === 'CANCELLED' ? '#DC2626' : status === 'SCHEDULED' ? '#6B5C4F' : CORAL;
   const big = compact ? 22 : 26;
   const homeName = (lt.homeName || 'Home').toUpperCase();
   const sameTime = lt.diffLabel === 'same time';

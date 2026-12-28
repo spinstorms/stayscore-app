@@ -171,6 +171,9 @@ const val RED = 0xFFFF453AL
 const val APRICOT = 0xFFFF8C5AL
 const val CORAL = 0xFFE8501AL
 const val AMBER = 0xFFFFA31AL
+const val PLAIN = 0xFFF5F2ECL
+/** behind the white plane, where PLAIN would hide it */
+const val PLAIN_BADGE = 0xFF6B5C4FL
 
 /** The one flight colour rule (lib/flightColors.ts): green on time, amber 15+ min late, red 45+ min late or cancelled */
 fun flightTint(delay: Int?, cancelled: Boolean = false): Long = when {
@@ -178,6 +181,10 @@ fun flightTint(delay: Int?, cancelled: Boolean = false): Long = when {
     (delay ?: 0) >= 15 -> AMBER
     else -> GREEN
 }
+
+/** the board's own colour: the rule above, and plain while only the timetable is known (N254) */
+fun boardTint(b: Board, now: Long): Long =
+    if (b.isFlight && !b.cancelled && !b.liveKnown && (b.delayMinutes ?: 0) < 5 && b.stage(now) == Stage.BEFORE) PLAIN else flightTint(b.delayMinutes, b.cancelled)
 
 fun boardStatus(b: Board, now: Long): BoardStatus {
     if (b.cancelled) return BoardStatus(t(R.string.st_cancelled), RED, R.drawable.ic_close)
@@ -195,7 +202,9 @@ fun boardStatus(b: Board, now: Long): BoardStatus {
         Stage.BOARDING -> BoardStatus(t(R.string.st_boarding), APRICOT, R.drawable.ic_walk)
         Stage.BEFORE -> {
             val d = b.delayMinutes
-            if (d != null && d >= 5) BoardStatus(t(R.string.st_delayed, if (d >= 60) t(R.string.dur_hm, d / 60, d % 60) else t(R.string.dur_m, d)), APRICOT, R.drawable.ic_clock)
+            if (d != null && d >= 5) BoardStatus(t(R.string.st_delayed, if (d >= 60) t(R.string.dur_hm, d / 60, d % 60) else t(R.string.dur_m, d)), flightTint(d), R.drawable.ic_clock)
+            // only the timetable so far: no guess, no flight colour (N254)
+            else if (!b.liveKnown) BoardStatus(t(R.string.st_scheduled), PLAIN, R.drawable.ic_takeoff)
             else BoardStatus(t(R.string.st_on_time), GREEN, R.drawable.ic_takeoff)
         }
     }

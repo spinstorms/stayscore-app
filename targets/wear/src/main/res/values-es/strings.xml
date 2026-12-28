@@ -109,6 +109,7 @@
     <string name="st_leaving_soon">Sale pronto</string>
     <string name="st_boarding">Embarcando</string>
     <string name="st_on_time">A tiempo</string>
+    <string name="st_scheduled">Programado</string>
     <string name="st_landed">Ha aterrizado</string>
     <string name="st_landed_belt">Aterrizado · Cinta %1$s</string>
     <string name="st_delayed">Retraso de %1$s</string>

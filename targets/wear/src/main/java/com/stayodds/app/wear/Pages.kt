@@ -374,11 +374,11 @@ fun FlightBoardCard(b: Board, now: Long, home: String? = null, homeLeg: Leg? = n
             Text(st.words.substringBefore(" · "), color = Color(st.color), fontSize = 12.sp, fontWeight = FontWeight.Black, modifier = Modifier.fillMaxWidth().padding(top = 2.dp))
             Gap(4.dp)
             // the plane and the flown line in the flight's colour, as on the Apple Watch (green, amber 15+ min late, red 45+)
-            PathRow(b.fromCode, b.toCode, if (stage == Stage.LANDED) 1f else b.progress(now), modeIcon(b.mode), Color(flightTint(b.delayMinutes, b.cancelled)))
+            PathRow(b.fromCode, b.toCode, if (stage == Stage.LANDED) 1f else b.progress(now), modeIcon(b.mode), boardTint(b, now).let { Color(if (it == PLAIN) PLAIN_BADGE else it) })
             Row(Modifier.fillMaxWidth()) {
                 // the times in the flight colour: green on time, amber 15+ min late, red 45+ (Oliver 20 Dec: "those colors
                 // should be used with the times, not just white")
-                val tint = Color(flightTint(b.delayMinutes, b.cancelled))
+                val tint = Color(boardTint(b, now))
                 val late = (b.departWas != null && b.departWas != b.departTime) || (b.arriveWas != null && b.arriveWas != b.arriveTime)
                 TimeCell(b.departTime, b.departWas, null, Alignment.Start, Modifier.weight(1f), tint, late)
                 TimeCell(b.arriveTime, b.arriveWas, null, Alignment.End, Modifier.weight(1f), tint, late)
@@ -412,14 +412,14 @@ fun FlightBoardCard(b: Board, now: Long, home: String? = null, homeLeg: Leg? = n
                 // the words above the time, so neither wraps in the middle ("197 / days") at a large text size
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
                     Text(w, color = Color.White.copy(alpha = 0.92f), fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-                    Text(t, color = Color(flightTint(b.delayMinutes, b.cancelled)), fontSize = 18.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
+                    Text(t, color = Color(boardTint(b, now)), fontSize = 18.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
                 }
             }
             // N250: in the air, where the plane is, how high and how fast, in place of the gate it left from
             val heard = b.heard?.takeIf { stage == Stage.AIR && b.isFlight && now - it.at < 3 * 3_600_000L }
             if (heard != null) {
                 Gap(4.dp)
-                heard.place(now)?.let { PlaneOver(it, modeIcon(b.mode), Color(flightTint(b.delayMinutes, b.cancelled))) }
+                heard.place(now)?.let { PlaneOver(it, modeIcon(b.mode), Color(boardTint(b, now))) }
                 val up = listOfNotNull(heard.height(now), heard.speed)
                 if (up.isNotEmpty()) Text(up.joinToString("  ") { it.replace(' ', '\u00A0') }, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             }

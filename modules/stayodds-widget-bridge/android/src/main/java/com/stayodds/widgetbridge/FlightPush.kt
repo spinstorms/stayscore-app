@@ -63,27 +63,33 @@ internal object FlightPush {
 
   /** a data message from Supabase: merge it into the saved flight and re-post the notification */
   fun apply(context: Context, data: Map<String, String>) {
-    val prefs = context.getSharedPreferences("stayodds_live_flight", Context.MODE_PRIVATE)
-    val raw = prefs.getString("payload", null) ?: return
-    val o = try { JSONObject(raw) } catch (_: Throwable) { return }
+    // N258: the alert first. It used to need a flight card on show, which only Android 16 kept, so on every older phone (and
+    // after a card was swiped away) delays, gates and cancellations never came through
+    val title = data["alertTitle"]
+    if (!title.isNullOrBlank()) alert(context, title, data["alertBody"] ?: "")
+    // its card may have been swiped away: the widgets and the watch still follow it
+    val o = LiveFlightTicker.followed(context) ?: return
+    // the timetable's own times, to go back to when a delay is called off
+    for (k in listOf("departTime", "arriveTime", "homeArrive")) if (!o.has("${k}0")) o.put("${k}0", o.optString(k))
     data["departAtMs"]?.toLongOrNull()?.let { o.put("departAtMs", it) }
     data["arriveAtMs"]?.toLongOrNull()?.let { o.put("arriveAtMs", it) }
     data["gate"]?.takeIf { it.isNotBlank() }?.let { o.put("gate", it) }
-    data["departNew"]?.takeIf { it.isNotBlank() }?.let { o.put("departTime", it) }
-    data["arriveNew"]?.takeIf { it.isNotBlank() }?.let { o.put("arriveTime", it) }
+    o.put("departTime", data["departNew"]?.takeIf { it.isNotBlank() } ?: o.optString("departTime0"))
+    o.put("arriveTime", data["arriveNew"]?.takeIf { it.isNotBlank() } ?: o.optString("arriveTime0"))
+    o.put("homeArrive", data["homeArrive"]?.takeIf { it.isNotBlank() } ?: o.optString("homeArrive0"))
+    if (data["liveKnown"] == "1") o.put("liveKnown", true)
+    data["phase"]?.let { o.put("phase", it) }
     data["baggage"]?.takeIf { it.isNotBlank() }?.let { o.put("baggage", it) }
     data["delayMinutes"]?.toIntOrNull()?.let { o.put("delayMinutes", it) }
-    if (data["cancelled"] == "1") o.put("cancelled", true)
+    o.put("cancelled", data["cancelled"] == "1")
     data["arriveTerminal"]?.takeIf { it.isNotBlank() }?.let { o.put("arriveTerminal", it) }
     // N250: where the plane is, its height, speed and more. A plane nobody hears for a while keeps what it last said, with
     // its time, as on the iPhone
     data["plane"]?.takeIf { it.isNotBlank() }?.let { o.put("plane", it) }
     o.put("pushedAt", System.currentTimeMillis())
-    prefs.edit().putString("payload", o.toString()).apply()
-    LiveFlightTicker.tick(context)
+    LiveFlightTicker.save(context, o)
+    LiveFlightTicker.tick(context) // does nothing for a card that was swiped away
     try { intoWidgets(context, o) } catch (_: Throwable) {}
-    val title = data["alertTitle"]
-    if (!title.isNullOrBlank()) alert(context, title, data["alertBody"] ?: "")
   }
 
   /**
@@ -125,6 +131,7 @@ internal object FlightPush {
         if (moved != 0) { shifted("arriveLocal"); shifted("arriveHome") }
       }
       if (plane != null) x.put("plane", plane)
+      if (card.optBoolean("liveKnown")) x.put("liveKnown", true)
     }
     fun board(b: JSONObject?) {
       if (b == null || !mine(b, "departEpochMs")) return
@@ -139,7 +146,8 @@ internal object FlightPush {
       b.put("departEpochMs", dep); if (arr > dep) b.put("arriveEpochMs", arr)
       if (card.has("delayMinutes")) b.put("delayMinutes", card.optInt("delayMinutes"))
       for (k in listOf("gate", "baggage", "arriveTerminal")) text(b, k, card.optString(k))
-      if (card.optBoolean("cancelled", false)) b.put("cancelled", true)
+      if (card.has("cancelled")) b.put("cancelled", card.optBoolean("cancelled"))
+      if (card.optBoolean("liveKnown")) b.put("liveKnown", true)
       if (plane != null) b.put("plane", plane)
     }
     for (k in listOf("legs", "flights")) snap.optJSONArray(k)?.let { l -> for (i in 0 until l.length()) leg(l.optJSONObject(i)) }
@@ -152,7 +160,7 @@ internal object FlightPush {
     WearSync.send(context, json)
   }
 
-  private fun alert(context: Context, title: String, body: String) {
+  fun alert(context: Context, title: String, body: String) {
     val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
       manager.createNotificationChannel(NotificationChannel(ALERT_CHANNEL, "Flight changes", NotificationManager.IMPORTANCE_HIGH).apply {
@@ -165,9 +173,10 @@ internal object FlightPush {
     }
     val pending = PendingIntent.getActivity(context, 4211, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     val n = NotificationCompat.Builder(context, ALERT_CHANNEL)
-      .setSmallIcon(context.applicationInfo.icon)
+      .setSmallIcon(R.drawable.stayodds_stat_plane)
       .setContentTitle(title)
       .setContentText(body)
+      .setStyle(NotificationCompat.BigTextStyle().bigText(body))
       .setAutoCancel(true)
       .setContentIntent(pending)
       .setPriority(NotificationCompat.PRIORITY_HIGH)

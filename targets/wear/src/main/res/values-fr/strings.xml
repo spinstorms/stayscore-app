@@ -109,6 +109,7 @@
     <string name="st_leaving_soon">Départ imminent</string>
     <string name="st_boarding">Embarquement</string>
     <string name="st_on_time">À l\'heure</string>
+    <string name="st_scheduled">Prévu</string>
     <string name="st_landed">Atterri</string>
     <string name="st_landed_belt">Atterri · Tapis %1$s</string>
     <string name="st_delayed">Retard de %1$s</string>

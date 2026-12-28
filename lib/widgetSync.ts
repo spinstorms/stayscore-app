@@ -9,6 +9,7 @@ import { buildWatchExtras } from './watchExtras';
 import { flagForCountry, flagForRegion } from './regionFlags';
 import { autoLiveEnabled } from './liveSettings';
 import { baseHotelId, legFlights, orderedStopIds, type TransportLeg } from './tripExport';
+import { t } from './i18n';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState, Platform } from 'react-native';
 import { BRAND_LOGO_ASSETS, CARD_PHOTO_ASSETS } from './bundledMedia';
@@ -26,7 +27,7 @@ import { awayFromHome, getHomeTimeZone, legTimes } from './homeTime';
 import { zoneShortName } from './airports';
 import type { Hotel, VideoItem } from './types';
 import type { WidgetFlightBoard } from './flightBoardWidget';
-import { stopWeather } from './packing';
+import { readAllTripMeta, stopWeather, tripStartDate, tripStopDates } from './packing';
 import { usesFahrenheit } from './temperature';
 import { fmtRoadKm, usesMiles } from './units';
 import { allWatchedPrices, packingFor, passportFor, priceWatchFor, windowSeatFor, type WidgetPacking, type WidgetPassport, type WidgetPriceWatch, type WidgetWindowSeat } from './widgetExtras';
@@ -298,6 +299,8 @@ export interface WidgetFlightSnapshot {
   arriveHomeHHMM?: string;
   /** N170: minutes late already in these times (live data or a delay entered on the phone) */
   delayMinutes?: number;
+  /** live data has said how this flight is doing (N254): without it, no "On time" and no flight colour */
+  liveKnown?: boolean;
   /** bundled native logos (airline_tg, aircraft_boeing) and the model "787-9" (1.3.0+ widgets, Watch, Android) */
   airlineLogoKey?: string;
   aircraftLogoKey?: string;
@@ -432,6 +435,7 @@ function toLegSnapshot(id: string, leg: RawLeg, fallbackRoute: string, homeZone?
     departTime: (lt && (lt as { delayMin?: number }).delayMin && lt.departLocal ? lt.departLocal.split(' ')[0] : leg.departTime) || undefined,
     // N170: how late the phone already made these times, so a delay entered on the Watch isn't added twice
     delayMinutes: (lt as { delayMin?: number } | null)?.delayMin || undefined,
+    liveKnown: (lt as { liveKnown?: boolean } | null)?.liveKnown || undefined,
     plane: (() => {
       const up = lt?.depart && lt.arrive && lt.depart.getTime() < Date.now() && lt.arrive.getTime() > Date.now();
       return up && (leg.mode || 'flight') === 'flight' ? (require('./planePosition') as typeof import('./planePosition')).heardForWidgets(leg.carrier) : undefined;
@@ -540,6 +544,8 @@ export interface LiveActivityPayload {
   flightDate?: string;
   /** N84 live flight facts (1.3.1+ builds draw them; older ones ignore them) */
   delayMinutes?: number;
+  /** live data has said how this flight is doing (N254): without it the card says "Scheduled", never "On time" */
+  liveKnown?: boolean;
   departNew?: string;
   arriveNew?: string;
   baggage?: string;
@@ -1308,6 +1314,7 @@ export async function syncWidgetsAndWatch(args: {
   if (Platform.OS === 'web') return;
   try {
     lastArgs = args;
+    void saveAllStays(args).catch(() => undefined);
     // widgets, Watch and Siri show the trip coming up next (by its start date), not the newest trip
     let ordered = args.tripCollections;
     try {
@@ -1586,6 +1593,7 @@ async function registerLivePush(bridge: NativeBridge, payload: LiveActivityPaylo
           homeArriveBase: (p as { homeArriveBase?: string; homeArrive?: string }).homeArriveBase ?? (p as { homeArrive?: string }).homeArrive ?? null,
           gate: (p as { gate?: string }).gate ?? null,
           // kept by the server once it passes them through (docs/live-activity-push.patch)
+          liveKnown: Boolean((p as { liveKnown?: boolean }).liveKnown),
           delayMinutes: (p as { delayMinutes?: number }).delayMinutes ?? null,
           departNew: (p as { departNew?: string }).departNew || null,
           arriveNew: (p as { arriveNew?: string }).arriveNew || null,
@@ -1686,10 +1694,43 @@ export async function saveStaySchedule(tripId: string, tripName: string, rows: S
     const raw = await AsyncStorage.getItem(STAY_SCHEDULE_KEY);
     const all: Record<string, { name: string; rows: StayRow[] }> = raw ? JSON.parse(raw) : {};
     all[tripId] = { name: tripName, rows };
-    await AsyncStorage.setItem(STAY_SCHEDULE_KEY, JSON.stringify(all));
+    await keepStays(all, raw);
   } catch {
     // ignore
   }
+}
+
+async function keepStays(all: Record<string, { name: string; rows: StayRow[] }>, before: string | null): Promise<void> {
+  const json = JSON.stringify(all);
+  if (json === before) return;
+  await AsyncStorage.setItem(STAY_SCHEDULE_KEY, json);
+  // Android's own list of cards follows the new dates at once (N257)
+  if (Platform.OS === 'android') await (require('./liveFlight') as typeof import('./liveFlight')).syncAndroidCards(await autoLiveEnabled());
+}
+
+/**
+ * Every trip's stays, each time the app opens or a trip changes. Before 1.7.12 only the Trips page saved them, so a trip a
+ * travel partner had moved, or one never opened there, put the wrong day on the Lock Screen, and a deleted trip stayed.
+ */
+async function saveAllStays({ tripCollections, hotels }: { tripCollections: TripCollection[]; hotels: Hotel[] }): Promise<void> {
+  if (!hotels.length || !tripCollections.length) return;
+  const meta = await readAllTripMeta();
+  const all: Record<string, { name: string; rows: StayRow[] }> = {};
+  for (const trip of [...tripCollections].sort((a, b) => (a.id < b.id ? -1 : 1))) {
+    const rows = tripStopDates(trip, meta[trip.id], hotels, tripStartDate(meta[trip.id])).map(({ hotel: h, checkIn, checkOut }) => ({
+      hotelId: h.id,
+      name: h.name,
+      location: [widgetCity(h.location, h.country), h.country].filter(Boolean).join(', '),
+      odds: computeStayOdds(h).greatStayOdds,
+      checkIn,
+      checkOut,
+      nights: Math.round((Date.parse(checkOut) - Date.parse(checkIn)) / 86400000),
+      lat: h.lat,
+      lng: h.lng,
+    }));
+    if (rows.length) all[trip.id] = { name: trip.name, rows };
+  }
+  await keepStays(all, await AsyncStorage.getItem(STAY_SCHEDULE_KEY));
 }
 
 /**
@@ -1833,6 +1874,7 @@ async function liveFlightChanges(p: LivePayload): Promise<{ changes: Partial<Liv
     ...(homeMoved ? { homeArrive: homeMoved } : {}),
     schedDepartAtMs: schedDep,
     schedArriveAtMs: schedArr,
+    liveKnown: true,
     delayMinutes: delay >= 5 ? delay : 0,
     departNew: delay >= 5 ? apiClock(l.depart.actual || l.depart.estimated) || '' : '',
     arriveNew: moved && l.arrive.scheduled ? apiClock(addMinutesIso(l.arrive.scheduled, arrDelay)) || '' : '',
@@ -1905,9 +1947,9 @@ export async function refreshLiveActivity(): Promise<void> {
     let shown = p;
     try {
       const raw = (bridge as { liveActivityState?: () => string | null }).liveActivityState?.();
-      const c = raw ? (JSON.parse(raw) as { departNew?: string; arriveNew?: string; delayMinutes?: number; departAt?: number; arriveAt?: number }) : null;
+      const c = raw ? (JSON.parse(raw) as { departNew?: string; arriveNew?: string; delayMinutes?: number; liveKnown?: boolean; departAt?: number; arriveAt?: number }) : null;
       // the card's own take-off and landing too: its countdown kept the timetable 02:00 for a 02:19 landing (20 Dec)
-      if (c) shown = { ...p, departNew: c.departNew ?? '', arriveNew: c.arriveNew ?? '', delayMinutes: c.delayMinutes ?? 0, ...(c.departAt ? { departAtMs: c.departAt } : {}), ...(c.arriveAt ? { arriveAtMs: c.arriveAt } : {}) };
+      if (c) shown = { ...p, departNew: c.departNew ?? '', arriveNew: c.arriveNew ?? '', delayMinutes: c.delayMinutes ?? 0, ...(c.liveKnown ? { liveKnown: true } : {}), ...(c.departAt ? { departAtMs: c.departAt } : {}), ...(c.arriveAt ? { arriveAtMs: c.arriveAt } : {}) };
     } catch {
       // older builds: the saved copy only
     }
@@ -2069,7 +2111,7 @@ export async function startAndroidLiveFlightNotification(payload: {
   try {
     const bridge = getNativeBridge();
     if (!bridge?.startLiveFlightNotification) return false;
-    const ok = await bridge.startLiveFlightNotification(payload);
+    const ok = await bridge.startLiveFlightNotification({ ...payload, words: androidCardWords() });
     if (ok) {
       void AsyncStorage.setItem(ANDROID_CARD_KEY, JSON.stringify(payload)).catch(() => undefined);
       void registerAndroidFlightPush(bridge, payload as unknown as Record<string, unknown>);
@@ -2271,6 +2313,88 @@ export async function registerRunningCard(): Promise<void> {
   else await registerAndroidFlightPush(bridge, p as unknown as Record<string, unknown>);
 }
 
+/** what the server needs to follow a flight for this phone's card (everything but the phone's own push token) */
+async function androidSignUp(p: Record<string, unknown>): Promise<Record<string, unknown>> {
+  const plus = await cardPlus(flightPlusKey(p.flightNumber as string | undefined, p.flightDate as string | undefined));
+  return {
+    action: 'register_android',
+    departAt: p.departAtMs ?? null,
+    arriveAt: p.arriveAtMs ?? null,
+    targetAt: p.arriveAtMs ?? p.targetTimestampMs ?? p.departAtMs,
+    state: {
+      ...plus,
+      flightNumber: p.flightNumber ?? null,
+      flightDate: p.flightDate ?? null,
+      schedDepartAt: p.schedDepartAtMs ?? p.departAtMs ?? null,
+      schedArriveAt: p.schedArriveAtMs ?? p.arriveAtMs ?? null,
+      fromCode: p.fromCode ?? null,
+      toCode: p.toCode ?? null,
+      gate: p.gate ?? null,
+      homeArrive: p.homeArrive ?? null,
+    },
+  };
+}
+
+/** the notification's words in the app's language, with {time}, {n}, {city} and {hotel} left for the phone to fill in */
+function androidCardWords(): string {
+  const w: Record<string, string> = {
+    yourFlight: 'Your flight', late: '{time} late', terminal: 'Terminal {n}', departs: 'Departs {time}', gate: 'Gate {n}', seat: 'Seat {n}', belt: 'Belt {n}',
+    cancelled: 'Cancelled', cancelledMore: 'Check the airline app for your new flight', toCity: 'to {city}', boarding: 'Boarding soon', lands: 'Lands {time}',
+    inAir: 'In the air', onTheWay: 'On the way to {hotel}', welcome: 'Welcome to {city}', landed: 'Landed', landedAt: 'Landed {time}', next: 'Next: {hotel}',
+    inDay: 'in 1 day', inDays: 'in {n} days', checkInAt: 'Check in at {hotel}', checkOut: 'Check out by {time}', night: 'Night {n} of {total}', from: 'From {time}',
+    oneNight: '1 night', nights: '{n} nights',
+  };
+  return JSON.stringify(Object.fromEntries(Object.entries(w).map(([k, v]) => [k, t(v)])));
+}
+
+export type AndroidFlightCard = Parameters<typeof startAndroidLiveFlightNotification>[0];
+/** N257: the phone starts these cards by itself (LiveSchedule.kt). Builds before 1.7.12 can't: false */
+export function androidStartsCards(): boolean {
+  return Platform.OS === 'android' && typeof (getNativeBridge() as { setLiveSchedule?: unknown } | null)?.setLiveSchedule === 'function';
+}
+/**
+ * N257: hand the phone the flights and stays still to come. Saved on the phone only: its own alarms start each card, and a
+ * flight signs up for live updates when its card starts, as it always has.
+ */
+export async function saveAndroidLiveSchedule(flights: { id: string; startAtMs: number; done: boolean; card: AndroidFlightCard }[], tripNames: Record<string, string>, on = true): Promise<void> {
+  const bridge = getNativeBridge() as unknown as { setLiveSchedule?: (json: string) => Promise<boolean>; setFirebaseConfig?: (a: string, k: string, pr: string, s: string) => void } | null;
+  if (!bridge?.setLiveSchedule) return;
+  const fb = (BRAND as { firebaseAndroid?: { appId: string; apiKey: string; projectId: string; senderId: string } }).firebaseAndroid;
+  if (fb?.appId) bridge.setFirebaseConfig?.(fb.appId, fb.apiKey, fb.projectId, fb.senderId);
+  const words = androidCardWords();
+  const list = await Promise.all(flights.map(async (f) => ({
+    id: f.id,
+    startAtMs: f.startAtMs,
+    departAtMs: f.card.departAtMs,
+    done: f.done,
+    payload: { ...f.card, words },
+    register: { url: LIVE_PUSH_URL, key: BRAND.supabasePublishableKey, body: JSON.stringify(await androidSignUp(f.card as unknown as Record<string, unknown>)) },
+  })));
+  const all = JSON.parse((on && (await AsyncStorage.getItem(STAY_SCHEDULE_KEY))) || '{}') as Record<string, { name: string; rows: StayRow[] }>;
+  const today = new Date();
+  const ymd = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  const stays = Object.entries(all)
+    .filter(([id]) => id !== 'trip_showcase_asia_maldives' && (!Object.keys(tripNames).length || tripNames[id]))
+    .flatMap(([id, trip]) => trip.rows.filter((r) => r.checkIn && r.checkOut >= ymd).map((r) => ({
+      id: `${id}:${r.hotelId}:${r.checkIn}`,
+      name: r.name,
+      place: r.location || '',
+      trip: tripNames[id] || trip.name,
+      checkIn: r.checkIn,
+      checkOut: r.checkOut,
+      nights: r.nights,
+      link: `stayodds://hotel/${encodeURIComponent(r.hotelId)}`,
+      imageKey: widgetImageKey(r.hotelId),
+      logoKey: widgetLogoKey(lastArgs?.hotels.find((x) => x.id === r.hotelId)?.brand, r.hotelId) ?? '',
+      words,
+    })))
+    .sort((a, b) => (a.checkIn < b.checkIn ? -1 : 1))
+    .slice(0, 12);
+  const json = JSON.stringify({ flights: list, stays });
+  // every time, even unchanged: notifications may have been switched on since, and this sets the cards going
+  await bridge.setLiveSchedule(json);
+}
+
 async function registerAndroidFlightPush(bridge: NativeBridge, p: Record<string, unknown>): Promise<void> {
   const fb = (BRAND as { firebaseAndroid?: { appId: string; apiKey: string; projectId: string; senderId: string } }).firebaseAndroid;
   const b = bridge as unknown as { setFirebaseConfig?: (a: string, k: string, pr: string, s: string) => void; fcmToken?: () => Promise<string | null> };
@@ -2279,27 +2403,10 @@ async function registerAndroidFlightPush(bridge: NativeBridge, p: Record<string,
     b.setFirebaseConfig(fb.appId, fb.apiKey, fb.projectId, fb.senderId);
     const token = await b.fcmToken();
     if (!token) return;
-    const plus = await cardPlus(flightPlusKey(p.flightNumber as string | undefined, p.flightDate as string | undefined));
     await fetch(LIVE_PUSH_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', apikey: BRAND.supabasePublishableKey, Authorization: `Bearer ${BRAND.supabasePublishableKey}` },
-      body: JSON.stringify({
-        action: 'register_android',
-        token,
-        departAt: p.departAtMs ?? null,
-        arriveAt: p.arriveAtMs ?? null,
-        targetAt: p.arriveAtMs ?? p.targetTimestampMs ?? p.departAtMs,
-        state: {
-          ...plus,
-          flightNumber: p.flightNumber ?? null,
-          flightDate: p.flightDate ?? null,
-          schedDepartAt: p.schedDepartAtMs ?? p.departAtMs ?? null,
-          schedArriveAt: p.schedArriveAtMs ?? p.arriveAtMs ?? null,
-          fromCode: p.fromCode ?? null,
-          toCode: p.toCode ?? null,
-          gate: p.gate ?? null,
-        },
-      }),
+      body: JSON.stringify({ ...(await androidSignUp(p)), token }),
     });
   } catch {}
 }

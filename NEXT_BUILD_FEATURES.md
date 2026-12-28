@@ -1,13 +1,13 @@
 # StayOdds: every feature waiting for the next build
 
-Made by `scripts/features-list.py` on 28 Dec 2026, 10:48 UTC from `scripts/verify-next-build.py`.
+Made by `scripts/features-list.py` on 28 Dec 2026, 14:11 UTC from `scripts/verify-next-build.py`.
 ✓ = the code is in this repo (checked now). Nothing here is built until Oliver says go; run the check before any build.
 Already built? = checked against the code of the latest builds (iPhone 1.3.9 on the App Store, Android 1.3.9 (20) in closed testing, both from 17f8b2f). Items marked ✓ there are in people's hands already and must not be redone; only **new** items (and any ✗) are for the next build.
 Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.md under the same number.
 
-**252 of 254 ready** · items marked ✗ still need code
+**263 of 263 ready**
 
-## For the next build (121)
+## For the next build (130)
 
 - **N136** ✓ code written · iPhone: Live Activity header with no flight number saved shows just the route ("KEF → LHR"), not "· KEF → LHR" (Oliver 13 Dec, BA803 home from Reykjavik)
 - **N137** ✓ code written · iPhone: Live Activity push-to-start (iOS 17.2+): the flight card appears on the Lock Screen by itself on the travel day without opening StayOdds, like Flighty. The app sends its pushToStartToken to Supabase (live-activity-push stores it per device); a scheduled run sends an ActivityKit "start" push about 12 h before departure (and a fresh one for the second half of flights over Apple's 8 h limit), then the normal update pushes take over. Oliver 13 Dec: next build, not urgent
@@ -125,11 +125,20 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 - **N249** ✓ code written · iPhone + Android: Same number of days on the trip, the flight, the widgets, the Lock Screen and Siri; the widget you build yourself never ends in three dots, on both phones (Oliver 27 Dec: "the flight says 19 days and the trip says 20 days")
 - **N250** ✓ code written · iPhone + Android: Where the plane is, its height, speed and miles to go on the Lock Screen, Dynamic Island, notification, widgets and watches, by the pushes that get through a plane's free messaging Wi-Fi (Oliver 27 Dec: "squeeze as much information as you can into the free messaging Wi-Fi")
 - **N251** ✓ code written · iPhone + Android: Apple's own Add to Apple Wallet button (PKAddPassButton) and Google's official Add to Google Wallet button in place of the drawn ones; on the watch no city, country or speed breaks in the middle of a word at the largest text (Oliver 27 Dec)
-- **N252** ✗ code still to write · Both: Plane photos built into the app (iPhone and Android), so the flight card has them with no internet the first time
+- **N252** ✓ code written · Both: Plane photos built into the app (iPhone and Android), so the flight card has them with no internet the first time
 - **N253** ✓ code written · Both: Android with three buttons at the bottom: no grey strip behind them (Oliver 27 Dec, from the Pixel). Look at it on a phone or emulator set to three buttons
-- **N254** ✗ code still to write · iPhone + Android: Widgets, Live Activity, watches and Siri say "Scheduled", never "On time", until live data has said so (Oliver: no guesses ever). The app sends liveKnown with the flight
+- **N254** ✓ code written · iPhone + Android: Widgets, Live Activity, watches and Siri say "Scheduled", never "On time", until live data has said so (Oliver: no guesses ever). The app sends liveKnown with the flight
 - **N255** ✓ code written · Both: Navy and gold app icon from the passport cover, to pick in Settings (Oliver 28 Dec: "I'd love it to be in the next version")
 - **N256** ✓ code written · Android: Android: the flight countdown on the lock screen (it was a silent notification, which Android hides there), and the landing time in the little pill at the top (Oliver 28 Dec: "I would expect there to be a lock screen notification counting down")
+- **N257** ✓ code written · Android: Android starts its live cards by itself with the app closed: a flight 12 hours before take-off, and the hotel on check-in day (countdown), then "Night 2 of 3" and check-out. From the phone's own alarms, nothing sent to our server for it (Oliver 28 Dec: "add all the features that we need to add")
+- **N258** ✓ code written · Android: Android older than 16: the live flight card moves and gets its delay, gate and cancellation alerts (they were dropped), and flights with no landing time get a card too
+- **N259** ✓ code written · Android: "Boarding soon" 45 minutes before take-off with the app closed: the phone itself on Android, our server on iPhone
+- **N260** ✓ code written · Android: Android check-in reminders on time while the phone sleeps
+- **N261** ✓ code written · Android: Android flight card says Cancelled, how late, the arrival terminal and the baggage belt, and "On the way to" your hotel after the airport
+- **N262** ✓ code written · Both: Destination photos in widgets are bright daytime ones of the right place (Singapore was fireworks at night, Oliver 28 Dec; Sri Lanka, Uruguay and Botswana showed other countries)
+- **N263** ✓ code written · Android: Android status bar: a white plane for flights and our key for hotels and prices, instead of a white blob (found 28 Dec)
+- **N264** ✓ code written · iPhone + Android: Widget colours (Oliver 28 Dec: "you can change the widget colors"): a flight 45+ minutes late is red on the Wear OS tile and complications, a price that dropped is green, the weather sign is blue for rain and gold for sun
+- **N265** ✓ code written · Android: Messaging Wi-Fi updates keep reaching the Android widgets and the Wear OS watch when the flight card was swiped away or notifications are off (Oliver 28 Dec: "double check that")
 
 ## Every item, with what is already built
 
@@ -384,11 +393,20 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N249 | Same number of days on the trip, the flight, the widgets, the Lock Screen and Siri; the widget you build yourself never ends in three dots, on both phones (Oliver 27 Dec: "the flight says 19 days and the trip says 20 days") | iPhone + Android | ✓ | **new** |
 | N250 | Where the plane is, its height, speed and miles to go on the Lock Screen, Dynamic Island, notification, widgets and watches, by the pushes that get through a plane's free messaging Wi-Fi (Oliver 27 Dec: "squeeze as much information as you can into the free messaging Wi-Fi") | iPhone + Android | ✓ | **new** |
 | N251 | Apple's own Add to Apple Wallet button (PKAddPassButton) and Google's official Add to Google Wallet button in place of the drawn ones; on the watch no city, country or speed breaks in the middle of a word at the largest text (Oliver 27 Dec) | iPhone + Android | ✓ | **new** |
-| N252 | Plane photos built into the app (iPhone and Android), so the flight card has them with no internet the first time | Both | ✗ | **new** |
+| N252 | Plane photos built into the app (iPhone and Android), so the flight card has them with no internet the first time | Both | ✓ | **new** |
 | N253 | Android with three buttons at the bottom: no grey strip behind them (Oliver 27 Dec, from the Pixel). Look at it on a phone or emulator set to three buttons | Both | ✓ | **new** |
-| N254 | Widgets, Live Activity, watches and Siri say "Scheduled", never "On time", until live data has said so (Oliver: no guesses ever). The app sends liveKnown with the flight | iPhone + Android | ✗ | **new** |
+| N254 | Widgets, Live Activity, watches and Siri say "Scheduled", never "On time", until live data has said so (Oliver: no guesses ever). The app sends liveKnown with the flight | iPhone + Android | ✓ | **new** |
 | N255 | Navy and gold app icon from the passport cover, to pick in Settings (Oliver 28 Dec: "I'd love it to be in the next version") | Both | ✓ | **new** |
 | N256 | Android: the flight countdown on the lock screen (it was a silent notification, which Android hides there), and the landing time in the little pill at the top (Oliver 28 Dec: "I would expect there to be a lock screen notification counting down") | Android | ✓ | **new for Android** |
+| N257 | Android starts its live cards by itself with the app closed: a flight 12 hours before take-off, and the hotel on check-in day (countdown), then "Night 2 of 3" and check-out. From the phone's own alarms, nothing sent to our server for it (Oliver 28 Dec: "add all the features that we need to add") | Android | ✓ | **new for Android** |
+| N258 | Android older than 16: the live flight card moves and gets its delay, gate and cancellation alerts (they were dropped), and flights with no landing time get a card too | Android | ✓ | **new for Android** |
+| N259 | "Boarding soon" 45 minutes before take-off with the app closed: the phone itself on Android, our server on iPhone | Android | ✓ | **new for Android** |
+| N260 | Android check-in reminders on time while the phone sleeps | Android | ✓ | **new for Android** |
+| N261 | Android flight card says Cancelled, how late, the arrival terminal and the baggage belt, and "On the way to" your hotel after the airport | Android | ✓ | **new for Android** |
+| N262 | Destination photos in widgets are bright daytime ones of the right place (Singapore was fireworks at night, Oliver 28 Dec; Sri Lanka, Uruguay and Botswana showed other countries) | Both | ✓ | **new** |
+| N263 | Android status bar: a white plane for flights and our key for hotels and prices, instead of a white blob (found 28 Dec) | Android | ✓ | **new for Android** |
+| N264 | Widget colours (Oliver 28 Dec: "you can change the widget colors"): a flight 45+ minutes late is red on the Wear OS tile and complications, a price that dropped is green, the weather sign is blue for rain and gold for sun | iPhone + Android | ✓ | **new** |
+| N265 | Messaging Wi-Fi updates keep reaching the Android widgets and the Wear OS watch when the flight card was swiped away or notifications are off (Oliver 28 Dec: "double check that") | Android | ✓ | **new for Android** |
 
 ## Already on phones by update (switch fully on with the build where noted)
 

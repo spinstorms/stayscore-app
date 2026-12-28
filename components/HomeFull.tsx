@@ -277,6 +277,25 @@ function FlightToday({ hotels, trip, next, onOpenTrips }: { hotels: Hotel[]; tri
   );
 }
 
+/** The example trip's flight: one small line. A big card with a plane is only for a flight of your own (Oliver, 28 Dec 2026). */
+function ExampleFlightRow({ next }: { next: NextFlight }) {
+  const { leg } = next;
+  const plane = planePhotos(leg.carrier, leg.aircraft)[0];
+  const days = calendarDaysUntil(leg.date);
+  return (
+    <LineRow
+      lead={
+        <View style={{ width: 56, height: 56, borderRadius: 14, overflow: 'hidden', backgroundColor: '#8FB4D8', alignItems: 'center', justifyContent: 'center' }}>
+          {plane ? <Image source={{ uri: plane.uri }} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" /> : <Ionicons name="airplane" size={24} color="#FFFFFF" />}
+        </View>
+      }
+      title={leg.fromCode && leg.toCode ? `${leg.fromCode} → ${leg.toCode}` : leg.carrier || t('Flights')}
+      sub={[t('Example flight'), days != null && days >= 0 ? inTime(days) : ''].filter(Boolean).join(' · ')}
+      onPress={() => go({ pathname: '/flights', params: { carrier: leg.carrier || '', date: leg.date || '' } })}
+    />
+  );
+}
+
 function Today({ w, hotels, trips, recentIds, focused, tentTip, foldGap, onOpen, onAsk }: Props & { w: number }) {
   const { isDark, colors } = useThemeColors();
   const two = w >= 600;
@@ -291,6 +310,9 @@ function Today({ w, hotels, trips, recentIds, focused, tentTip, foldGap, onOpen,
   const trip = list[at] ?? home.trip;
   const next = trip ? flights.byTrip[trip.id] : undefined;
   const openTrip = () => go(routes.trips());
+  // the example flight is a small line, until its demo is playing
+  const demoOn = useDemoFlightState(Boolean(next?.demo));
+  const example = Boolean(next?.demo) && !demoOn;
   const sotd = useSotdPick(hotels);
   // two columns show the whole Rate Scout card instead of this line
   const scout = useHomeScout(hotels, trips, recentIds, focused && !two);
@@ -302,7 +324,7 @@ function Today({ w, hotels, trips, recentIds, focused, tentTip, foldGap, onOpen,
   const best = scout.res.results?.[0];
   const perks = best?.perks;
   const lines: React.ReactNode[] = [];
-  if (sotd && !two) {
+  if (sotd && !two && !example) {
     const g = gapInfo(sotd.h);
     lines.push(
       <LineRow
@@ -348,11 +370,12 @@ function Today({ w, hotels, trips, recentIds, focused, tentTip, foldGap, onOpen,
     if (!h) continue;
     lines.push(<LineRow key={watchKey(x)} lead={<Thumb h={h} />} title={h.name} sub={`${t('Price you are watching')} · ${t('{0} to {1}', { 0: shortDate(x.checkIn), 1: shortDate(x.checkOut) })}`} end={price(x.lastTotal, x.currency)} onPress={() => onOpen(h)} />);
   }
-  const flight = trip && next ? <FlightToday key={trip.id} hotels={hotels} trip={trip} next={next} onOpenTrips={openTrip} /> : trip ? (
+  if (example && next) lines.push(<ExampleFlightRow key="example-flight" next={next} />);
+  const flight = example ? null : trip && next ? <FlightToday key={trip.id} hotels={hotels} trip={trip} next={next} onOpenTrips={openTrip} /> : trip ? (
     <View style={{ flexDirection: 'row' }}><TripPhotoTile hotels={hotels} trips={trips} tripId={trip.id} onOpenTrips={openTrip} height={230} /></View>
   ) : <NextFlightCard hotels={hotels} trips={trips} onOpen={openTrip} />;
   // without a flight the photo above is the hotel already
-  const checkIn = trip && next ? <CheckInCard hotels={hotels} trips={trips} tripId={trip.id} onOpen={openTrip} marginBottom={0} /> : null;
+  const checkIn = trip && next ? <CheckInCard hotels={hotels} trips={trips} tripId={trip.id} onOpen={openTrip} fill={two && example} marginBottom={0} /> : null;
   const group = lines.length ? <Group>{lines}</Group> : null;
   const top = (
     <>
@@ -373,7 +396,7 @@ function Today({ w, hotels, trips, recentIds, focused, tentTip, foldGap, onOpen,
       <View>
         {top}
         <View style={{ gap: GAP }}>
-          {flight}
+          {example && sotd ? <View style={{ flexDirection: 'row' }}><SotdPhotoTile hotels={hotels} onOpenHotel={onOpen} height={300} /></View> : flight}
           {group}
           <InsightBox page="home" />
           {checkIn}

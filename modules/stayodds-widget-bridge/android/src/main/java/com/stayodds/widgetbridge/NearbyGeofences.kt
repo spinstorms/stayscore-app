@@ -172,7 +172,7 @@ object NearbyGeofences {
     )
     val body = "StayOdds score ${hotel.score}%" + (if (hotel.place.isNotBlank()) " · ${hotel.place}" else "") + ". Tap to see why."
     val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-      .setSmallIcon(context.applicationInfo.icon)
+      .setSmallIcon(R.drawable.stayodds_stat_key)
       .setContentTitle("${hotel.name} is nearby")
       .setContentText(body)
       .setStyle(NotificationCompat.BigTextStyle().bigText(body))
@@ -209,5 +209,7 @@ class StayOddsBootReceiver : BroadcastReceiver() {
     // N97: travel-day fences come back after a restart too
     try { TripFences.apply(context) } catch (_: Throwable) {}
     CheckinReminders.arm(context)
+    // N257: a restart drops every notification and alarm: the flight's and the hotel's cards come back
+    try { LiveFlightTicker.tick(context, restore = true); LiveSchedule.tick(context) {} } catch (_: Throwable) {}
   }
 }

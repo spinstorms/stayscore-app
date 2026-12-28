@@ -11,6 +11,7 @@ import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
 import { autoLiveEnabled, onAutoLiveChange, setAutoLiveEnabled } from '../lib/liveSettings';
 import { useThemeColors } from '../lib/theme';
+import { syncAndroidCards } from '../lib/liveFlight';
 import { endAndroidLiveFlightNotification, endTripLiveActivity } from '../lib/widgetSync';
 import { dkTone } from '../lib/appearance';
 
@@ -49,6 +50,7 @@ export function LiveActivitySwitch() {
           onValueChange={(v) => {
             lightImpact();
             void setAutoLiveEnabled(v);
+            void syncAndroidCards(v).catch(() => undefined);
             // turning it off also clears the one showing now (not the demo flight's own controls)
             if (!v) {
               if (Platform.OS === 'ios') void endTripLiveActivity();

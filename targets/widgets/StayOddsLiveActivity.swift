@@ -199,6 +199,13 @@ private enum LiveBrand {
   static let espresso = Color(red: 0.078, green: 0.071, blue: 0.063)
   static let coral = Color(red: 0.910, green: 0.314, blue: 0.102)
   static let apricot = Color(red: 1.0, green: 0.549, blue: 0.353)
+  /// blue for rain, gold for sun, plain for cloud and snow (Oliver 28 Dec 2026)
+  static func weather(_ symbol: String?) -> Color {
+    let s = symbol ?? "cloud.sun.fill"
+    if s.contains("rain") || s.contains("drizzle") { return Color(red: 0.455, green: 0.706, blue: 0.847) }
+    if s.contains("sun") { return Color(red: 0.976, green: 0.780, blue: 0.310) }
+    return Color(red: 0.961, green: 0.949, blue: 0.925)
+  }
   static let peach = Color(red: 1.0, green: 0.702, blue: 0.561)
   static let emerald = Color(red: 0.063, green: 0.725, blue: 0.506)
   static let sand = Color(red: 0.788, green: 0.749, blue: 0.702)
@@ -209,6 +216,9 @@ private enum LiveBrand {
   static let go = Color(red: 0.204, green: 0.780, blue: 0.435)
   static let late = Color(red: 1.0, green: 0.639, blue: 0.102)
   static let bad = Color(red: 1.0, green: 0.318, blue: 0.278)
+  /// N254: only the timetable so far, so no flight colour; the darker one goes behind a white plane
+  static let plain = Color(red: 0.961, green: 0.949, blue: 0.925)
+  static let plainBadge = Color(red: 0.420, green: 0.361, blue: 0.310)
   static let sky = Color(red: 0.424, green: 0.769, blue: 1.0)
   static let card = Color(red: 0.102, green: 0.090, blue: 0.082)
 }
@@ -222,7 +232,7 @@ private struct LiveModel {
   /// 1.4.2: the weather where you land / at the hotel today, as an icon and "31°"
   var hasWx: Bool { s.wxTemp != nil }
   var wxValue: Text {
-    Text(Image(systemName: s.wxSymbol ?? "cloud.sun.fill")).foregroundColor(LiveBrand.apricot) + Text(" \(s.wxTemp ?? "")").foregroundColor(.white)
+    Text(Image(systemName: s.wxSymbol ?? "cloud.sun.fill")).foregroundColor(LiveBrand.weather(s.wxSymbol)) + Text(" \(s.wxTemp ?? "")").foregroundColor(.white)
   }
   /// "☀ 31° Sunny", for the line under a big hero value
   var wxLine: Text {
@@ -265,9 +275,15 @@ private struct LiveModel {
   var isCancelled: Bool { isFlight && s.cancelled == true }
   /** late enough to say so (5+ minutes), and still on the ground */
   var isDelayed: Bool { isFlight && delay >= 5 && phase != "air" && phase != "landed" }
+  /// N254: live data has said how the flight is doing (a new time or a belt also only come from live data)
+  var liveKnown: Bool { s.liveKnown == true || delay > 0 || s.departNew != nil || s.arriveNew != nil || s.baggage != nil || isDemo }
+  var onlyScheduled: Bool { isFlight && !isCancelled && phase == "before" && !liveKnown }
+  /// the round badge behind the white plane
+  var badgeColor: Color { onlyScheduled ? LiveBrand.plainBadge : statusColor }
   var statusColor: Color {
     if !isFlight { return LiveBrand.apricot }
     if isCancelled { return LiveBrand.bad }
+    if onlyScheduled { return LiveBrand.plain }
     // one flight colour everywhere (Oliver 11 Dec, lib/flightColors.ts in the app): green on time, amber 15+ min
     // late, red 45+ or cancelled, in the air too (no separate blue: being in the air isn't news, being late is)
     if delay >= 45 { return LiveBrand.bad }
@@ -281,7 +297,7 @@ private struct LiveModel {
     case "air": return "In the air"
     default:
       if isDelayed { return "Delayed \(delay >= 60 ? "\(delay / 60)h \(delay % 60)m" : "\(delay)m")" }
-      return phase == "boarding" ? "Boarding" : "On time"
+      return phase == "boarding" ? "Boarding" : liveKnown ? "On time" : "Scheduled"
     }
   }
   /** "15:00 +1d" -> "15:00" and "+1" */
@@ -777,7 +793,7 @@ private struct PlaneBar: View {
         Capsule().fill(m.statusColor).frame(width: max(0, min(g.size.width - 20, g.size.width * m.progress - 10) - 3), height: 4)
         ZStack {
           Circle().fill(Color.black).frame(width: 22, height: 22)
-          Circle().fill(m.statusColor).frame(width: 18, height: 18)
+          Circle().fill(m.badgeColor).frame(width: 18, height: 18)
           Image(systemName: "airplane").font(.system(size: 11, weight: .bold)).foregroundStyle(.white)
         }
         .offset(x: min(g.size.width - 22, max(0, g.size.width * m.progress - 11)))
@@ -808,7 +824,7 @@ private struct FlightLockScreen: View {
           .lineLimit(1).minimumScaleFactor(0.7)
         Spacer(minLength: 4)
         if m.s.hasStarlink { StatusPill(text: "Starlink", color: LiveBrand.emerald) }
-        StatusPill(text: m.isDemo ? "Demo" : (m.beforeDeparture ? "On time" : "In the air"), color: m.isDemo ? LiveBrand.coral : LiveBrand.emerald)
+        StatusPill(text: m.isDemo ? "Demo" : (m.beforeDeparture ? m.statusText : "In the air"), color: m.isDemo ? LiveBrand.coral : m.beforeDeparture ? m.statusColor : LiveBrand.emerald)
       }
       HStack(alignment: .center, spacing: 10) {
         CodeBlock(code: m.a.fromCode ?? "", time: m.a.departTime, city: m.a.fromCity, alignment: .leading)
@@ -1290,7 +1306,7 @@ private struct JRoute: View {
           if !inAir || m.fresh {
             ZStack {
               Circle().fill(Color.black).frame(width: 22, height: 22)
-              Circle().fill(m.statusColor).frame(width: 18, height: 18)
+              Circle().fill(m.badgeColor).frame(width: 18, height: 18)
               Image(systemName: "airplane").font(.system(size: 11, weight: .bold)).foregroundStyle(.white)
             }
             .offset(x: min(g.size.width - 22, max(0, g.size.width * p - 11)))
@@ -2228,7 +2244,8 @@ enum LiveCardStore {
     if let v = st.arriveTerminal, !v.isEmpty { o["arriveTerminal"] = v }
     if let v = st.baggage, !v.isEmpty { o["baggage"] = v }
     if st.cancelled == true { o["cancelled"] = true }
-    let sig = "\(from)\(to)\(o["departAt"] ?? "")\(o["arriveAt"] ?? "")\(st.delayMinutes ?? 0)\(st.departNew ?? "")\(st.arriveNew ?? "")\(st.gate ?? "")\(context.attributes.terminal ?? "")\(st.arriveTerminal ?? "")\(st.baggage ?? "")\(st.cancelled == true)"
+    if st.liveKnown == true { o["liveKnown"] = true }
+    let sig = "\(from)\(to)\(o["departAt"] ?? "")\(o["arriveAt"] ?? "")\(st.delayMinutes ?? 0)\(st.departNew ?? "")\(st.arriveNew ?? "")\(st.gate ?? "")\(context.attributes.terminal ?? "")\(st.arriveTerminal ?? "")\(st.baggage ?? "")\(st.cancelled == true)\(st.liveKnown == true)"
     if let v = st.plane ?? kept(from, to, dep) { o["plane"] = v }
     if defaults.string(forKey: "stayodds_live_card_sig") == sig {
       // N250: only the plane moved on: kept for the widgets each time, but they redraw for it every 20 minutes at most, as

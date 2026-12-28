@@ -50,6 +50,8 @@ public struct StayOddsTripAttributes: ActivityAttributes {
     // its height, speed and more, as JSON text (made by supabase/functions/_shared/onboard.ts), so a new figure never
     // breaks a card
     public var plane: String?
+    /** N254: live data has said how this flight is doing. Left out (older pushes) = not known: "Scheduled", never "On time" */
+    public var liveKnown: Bool?
 
     public init(
       subtitle: String,
