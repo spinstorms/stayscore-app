@@ -1,5 +1,6 @@
 import { followView } from '../lib/planeMath';
 import { usePlanePosition } from '../lib/planePosition';
+import { useBoardStatusBar } from '../lib/useScreenStatusBar';
 import { Ionicons, RoutePlane } from '../lib/SystemIcon';
 import { fmtNum } from '../lib/format';
 import { showTemp } from '../lib/temperature';
@@ -26,7 +27,7 @@ import { alongRoute, distKm, smoothFlightPath } from '../lib/flightPath';
 import { applyLiveTimes, useLiveFlight } from '../lib/flightStatus';
 import { lightImpact } from '../lib/haptics';
 import { legTimes, useHomeTimeZone } from '../lib/homeTime';
-import { useLiveHinge, gravityAlongHinge, useFoldablePosture, useHingeGravity, hingeIsShut } from '../lib/layout';
+import { useLiveHinge, useFoldablePosture, useRailInsets, hingeIsShut } from '../lib/layout';
 import { useScreenReader } from '../lib/screenReader';
 import { onFlightBoard, onFlightBoardPreview, onTryBoardFeature, setFlightBoardOpen, setTravelBoardsOpen } from '../lib/flightBoard';
 import { computeStayOdds } from '../lib/scoring';
@@ -484,29 +485,13 @@ function useDemoHotel(): boolean {
   return on;
 }
 
-/** "Stand your phone up as a tent" pill with what the hinge and gravity report, so a tent that isn't recognised can be
- * read off the screen. Its own component: gravity updates ~3 times a second and only this pill should redraw. */
-function TentHint({ fold, win }: { fold: ReturnType<typeof useFoldablePosture>; win: { width: number; height: number } }) {
-  const hg = useLiveHinge(); // the live angle, for the readout
-  const win0 = win;
-  const grav = useHingeGravity(Boolean(hg && !hingeIsShut(hg)));
+/** On a foldable the board opens by folding the phone, so its button says how */
+function TentHint() {
   return (
     <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 120, alignItems: 'center', zIndex: 60 }}>
-      <View style={{ backgroundColor: 'rgba(12,10,8,0.92)', borderRadius: 999, paddingHorizontal: 20, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <Ionicons name="triangle-outline" size={18} color="#FFB066" />
-        <View>
-          <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '700' }}>Stand your phone up as a tent to open this</Text>
-          {/* what the hinge reports, so a tent that isn't recognised can be read off the screen (Oliver's Duo, 12 Dec) */}
-          <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 12, marginTop: 2 }}>
-            {`Hinge ${hg ? `${Math.round(hg.angle)}° ${hg.status}` : 'none'} · ${Math.round(win0.width)}×${Math.round(win0.height)} · ${fold.posture ?? ''}`}
-          </Text>
-          {/* gravity in g (device axes) and the share along the hinge: over 0.6 = book, under 0.4 = tent (12 Dec) */}
-          <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 12, marginTop: 1 }}>
-            {grav.kind === 'reading'
-              ? `Gravity x ${grav.x.toFixed(2)} y ${grav.y.toFixed(2)} z ${grav.z.toFixed(2)} · ${grav.orientation}° · along hinge ${(gravityAlongHinge(grav, win0.width > win0.height) ?? 0).toFixed(2)} · ${fold.hingeAxis ?? '?'}`
-              : `Gravity ${grav.kind}`}
-          </Text>
-        </View>
+      <View style={{ maxWidth: 420, marginHorizontal: 20, backgroundColor: 'rgba(12,10,8,0.92)', borderRadius: 24, paddingHorizontal: 20, paddingVertical: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <Ionicons name="laptop-outline" size={22} color="#FFB066" />
+        <Text style={{ flexShrink: 1, color: '#FFFFFF', fontSize: 17, fontWeight: '700' }}>{t('Half fold your phone to open the flight board')}</Text>
       </View>
     </View>
   );
@@ -683,7 +668,7 @@ function TentFlightViewInner() {
     }, 0);
   }
   if (tentHint && !(hinged && halfOpen) && !travel) {
-    return <TentHint fold={fold} win={win0} />;
+    return <TentHint />;
   }
   if (pick === 'journal') return null;
   if (aroundTry) {
@@ -869,6 +854,9 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
   const { leg } = active;
   const { hotels, tripCollections } = useStayOdds();
   const insets = useSafeAreaInsets();
+  // the board's own buttons stand beside the app's menu bar on an open Android foldable, never under it
+  const toolsLeft = useRailInsets().left;
+  useBoardStatusBar('light');
   const win = useWindowDimensions();
   // the board stays on for the flight, like a seat-back screen, instead of locking with Auto-Lock. Keeping the screen on
   // drains the battery (Oliver 13 Dec), so every 45 minutes a card asks; with no answer in 2 minutes the screen goes
@@ -936,25 +924,15 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
   // covers the rest of the flight. "Now" puts it back.
   const foldNow = useFoldablePosture();
   const hingeAngle = useLiveHinge()?.angle ?? null; // the live angle: useFoldablePosture only follows the layout limits
-  // N139 (Oliver 13 Dec, Pixel Fold): a phone that folds inwards lights its inside screen as soon as it opens a little,
-  // so the board ended up inside the tent. On the inside screen, half open, move the board to the outer screen
-  // (Android's rear display mode; the system asks to turn the phone round). Once per board, and a rail button.
+  // N139 (Oliver 13 Dec, Pixel Fold): in a tent the board can move to the outer screen (Android's rear display mode). Only
+  // from its button: asked by itself, "Switch screens?" covered the board every time the phone was folded like a laptop
   const [rearOk, setRearOk] = useState(false);
-  const rearTried = useRef(false);
-  const halfOpen = foldNow.posture === 'tabletop' || foldNow.posture === 'book';
   useEffect(() => {
     if (Platform.OS !== 'android') return;
     let on = true;
-    void rearDisplayAvailable().then((x) => {
-      if (!on) return;
-      setRearOk(x);
-      if (x && !rearTried.current && win.width >= 600 && (foldNow.isTabletop || halfOpen)) {
-        rearTried.current = true;
-        void startRearDisplay();
-      }
-    });
+    void rearDisplayAvailable().then((x) => { if (on) setRearOk(x); });
     return () => { on = false; };
-  }, [foldNow.posture, foldNow.isTabletop, halfOpen, win.width]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [foldNow.posture]);
   useEffect(() => () => { if (Platform.OS === 'android') stopRearDisplay(); }, []);
   const baseAngle = useRef<number | null>(null);
   const [, bumpBase] = useState(0);
@@ -1182,7 +1160,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
     // bottom band and the chip that sits on it
     const cover = {
       top: insets.top + camTop,
-      left: insets.left + (roomy ? 20 : 74),
+      left: toolsLeft + (roomy ? 20 : 74),
       // (the switch sits over the column's top on a fold; the column itself is no wider)
       right: insets.right + 20,
       bottom: Math.min(H * 0.62, (camStripH || H * (H < 560 ? 0.45 : 0.3)) + chipRoom),
@@ -1208,7 +1186,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
       const minW = W * 0.34;
       if (W - cover.left - cover.right < minW) {
         const k = (W - minW) / Math.max(1, cover.left + cover.right);
-        cover.left = Math.max(insets.left + (roomy ? 20 : 74), cover.left * k);
+        cover.left = Math.max(toolsLeft + (roomy ? 20 : 74), cover.left * k);
         cover.right *= k;
       }
     }
@@ -1261,7 +1239,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
     }
     return fit([{ lat: from.lat, lng: from.lng }, { lat: to.lat, lng: to.lng }, ...(stay ? [{ lat: stay.lat, lng: stay.lng }] : []), ...path.filter((_, k) => k % 6 === 0)], 9, 0.5);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [from, to, stage, follow, plane?.lat, plane?.lng, planeSeg, mapSize.w, mapSize.h, camStripH, camTop, chipRoom, insets.top, insets.left, insets.right, stay?.id, showAirportMap, terminalAt?.lat, terminalAt?.lng, safeKey, ownRow]);
+  }, [from, to, stage, follow, plane?.lat, plane?.lng, planeSeg, mapSize.w, mapSize.h, camStripH, camTop, chipRoom, insets.top, toolsLeft, insets.right, stay?.id, showAirportMap, terminalAt?.lat, terminalAt?.lng, safeKey, ownRow]);
   const appleRef = useRef<React.ComponentRef<typeof AppleMaps.View>>(null);
   const googleRef = useRef<React.ComponentRef<typeof GoogleMaps.View>>(null);
   // + and − on the controls nudge the framing closer or further out; a new stage starts from the automatic framing
@@ -1331,7 +1309,8 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
   // the plane sits at `progress` of the path's LENGTH (alongRoute), so what's left is the rest of that length. Counting
   // from the point at progress × the number of points made it climb while the plane moved (5,707 then 5,709, 5,711 mi)
   const pathKm = useMemo(() => path.slice(1).reduce((km, p, k) => km + distKm(path[k], p), 0), [path]);
-  const remainingKm = plane && path.length >= 2 ? Math.max(0, pathKm * (1 - routeProgress)) : null;
+  // heard: the real distance, the same number as the flight card (the share of the way stops at 98.5%, so it said 59 mi at 42)
+  const remainingKm = heard && !gpsOn ? heard.left : plane && path.length >= 2 ? Math.max(0, pathKm * (1 - routeProgress)) : null;
   // the demo shows the trip's own TG917 clocks (21:35 to 15:00, moved by a delay) at every stage, like its Lock Screen
   // card and widget: worked out from each stage's replayed times they changed every stage (retest 12 Dec)
   const demoLeg = active.demo ? SHOWCASE_DEMO_META.arrivalLeg : null;
@@ -1401,7 +1380,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
   ];
   const railTop = insets.top + 10 + swOff;
   const railBottom = win.height - (stripH || win.height * 0.3) - fadeH - 40;
-  const railRight = insets.left + 10 + railWidth(flightRail, railTop, railBottom) + 10;
+  const railRight = toolsLeft + 10 + railWidth(flightRail, railTop, railBottom) + 10;
   // the Duo's clock column only takes the top of its edge, so the strip along the foot runs under it to the corner; everywhere
   // else (a phone on its side: camera one end, Android's navigation buttons the other) each end keeps its own space
   const sidePad = Math.max(18, insets.left + 14);
@@ -1546,7 +1525,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
             height={mapSize.h}
             cover={{
               top: insets.top + camTop,
-              left: insets.left + (roomy ? 20 : 74),
+              left: toolsLeft + (roomy ? 20 : 74),
               right: insets.right + 20,
               bottom: Math.max(0, Math.min(mapSize.h * 0.62, (camStripH || mapSize.h * 0.3) + chipRoom, mapSize.h - 140)),
             }}
@@ -1569,7 +1548,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
       {/* Flighty layout (Oliver 11 Dec): the map fills the screen, controls in one glass column on the right, the flight
           as a little pill at the top, and a full-width dark band at the bottom with the profile curve edge to edge */}
       {/* beside the switch on a wide screen; on a narrow one (an iPhone upright) the row under it, right of the rail */}
-      <View style={{ position: 'absolute', top: insets.top + 10 + (ownRow && !quiet ? SWITCH_H + 8 : 0), left: quiet ? insets.left + 10 : foldedNow && !ownRow ? Math.max(insets.left + 20 + SWITCH_W, railRight) : railRight, right: insets.right + 10, alignItems: 'center' }} pointerEvents="box-none">
+      <View style={{ position: 'absolute', top: insets.top + 10 + (ownRow && !quiet ? SWITCH_H + 8 : 0), left: quiet ? toolsLeft + 10 : foldedNow && !ownRow ? Math.max(insets.left + 20 + SWITCH_W, railRight) : railRight, right: insets.right + 10, alignItems: 'center' }} pointerEvents="box-none">
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(245,240,232,0.92)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 }}>
           {hintShown ? <Ionicons name="swap-horizontal" size={16} color={CORAL} /> : airline ? <Image source={airline.src} style={{ height: 16, width: Math.min(16 * airline.ratio, 100) }} resizeMode="contain" /> : <Ionicons name="airplane" size={15} color={CORAL} />}
           {hintShown ? null : <Text style={{ color: '#1B1A17', fontSize: 15, fontWeight: '900' }}>{code}</Text>}
@@ -1613,7 +1592,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
         </View>
       ) : null}
       {/* the shared rail rule (components/MapRail): ends above the fade over the band, + and - go first when short */}
-      {quiet ? null : <MapRail top={railTop} left={insets.left + 10} bottom={railBottom} buttons={flightRail} />}
+      {quiet ? null : <MapRail top={railTop} left={toolsLeft + 10} bottom={railBottom} buttons={flightRail} />}
 
       {/* the band, as Flighty: a fade from the map into black, the curve edge to edge, the airport codes inside its ends
           with their times just under, the time left in the middle, and three facts along the bottom */}
@@ -1802,6 +1781,9 @@ function isLodging(p: { name: string; about?: string | null; detail?: string | n
 function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode, atHotelId, whenEmpty }: { onHide: () => void; onAside: () => void; onPreview?: () => void; demoHotel?: boolean; startMode?: 'taxi' | 'bedside'; atHotelId?: string; whenEmpty?: React.ReactNode }) {
   const { hotels, tripCollections } = useStayOdds();
   const insets = useSafeAreaInsets();
+  // the board's own buttons stand beside the app's menu bar on an open Android foldable, never under it
+  const toolsLeft = useRailInsets().left;
+  useBoardStatusBar('light');
   const win = useWindowDimensions();
   const [mapSize, setMapSize] = useState({ w: 0, h: 0 });
   const [bandH, setBandH] = useState(0);
@@ -1921,7 +1903,7 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode, atH
     { k: 'nav', icon: 'navigate', label: 'Directions to your hotel', onPress: () => directionsToHotel(stay) },
     { k: 'close', icon: 'close', label: 'Close for today', onPress: onHide },
   ];
-  const aroundRailRight = insets.left + 10 + railWidth(aroundRail, insets.top + 10 + swOff, Hm - (bandH ? bandH + FADE_RISE : Hm * 0.4) - 40) + 10;
+  const aroundRailRight = toolsLeft + 10 + railWidth(aroundRail, insets.top + 10 + swOff, Hm - (bandH ? bandH + FADE_RISE : Hm * 0.4) - 40) + 10;
   const ctlH = railLayout(aroundRail, insets.top + 10 + swOff, Hm - (bandH ? bandH + FADE_RISE : Hm * 0.4) - 40).height;
   const actions = [
     { k: 'taxi', icon: 'car', label: 'Taxi card', on: () => setTaxi(true) },
@@ -1937,7 +1919,7 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode, atH
   // no room down the side for even two (a short tent): the actions go in the band as pills instead of vanishing
   const actionsMode: 'labelled' | 'icons' | 'scroll' | 'band' = foldedNow ? 'band' : need(ACT_H) <= actionsRoom ? 'labelled' : need(ACT_ICON) <= actionsRoom ? 'icons' : actionsRoom >= 2 * ACT_ICON + ACT_GAP ? 'scroll' : 'band';
   const aroundBox = { minLat: Math.min(...pts.map((p) => p.lat)), maxLat: Math.max(...pts.map((p) => p.lat)), minLng: Math.min(...pts.map((p) => p.lng)), maxLng: Math.max(...pts.map((p) => p.lng)) };
-  const aroundCover = { top: insets.top + 74 + (foldedNow ? 0 : 0), left: insets.left + (actionsMode === 'labelled' ? ACT_W + 22 : 74), right: insets.right + 20, bottom: Math.min(Hm * 0.7, (bandH ? bandH + FADE_RISE : Hm * 0.35) + 34) };
+  const aroundCover = { top: insets.top + 74 + (foldedNow ? 0 : 0), left: toolsLeft + (actionsMode === 'labelled' ? ACT_W + 22 : 74), right: insets.right + 20, bottom: Math.min(Hm * 0.7, (bandH ? bandH + FADE_RISE : Hm * 0.35) + 34) };
   // Apple's map fits inside its safe area (the Duo's clock column), Google's uses the whole view
   const camSafe = safe && legalInset ? { ...safe, bottom: Math.max(safe.bottom, legalInset) } : safe;
   const cam = IOS ? appleCameraForView(aroundBox, W, Hm, aroundCover, 15.5, camSafe) : cameraForView(aroundBox, W, Hm, aroundCover, 15.5);
@@ -2040,13 +2022,13 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode, atH
           <BoardsJournalSwitch value="boards" />
         </View>
       ) : null}
-      <MapRail top={insets.top + 10 + swOff} left={insets.left + 10} bottom={Hm - (bandH ? bandH + FADE_RISE : Hm * 0.4) - 40} buttons={aroundRail} />
+      <MapRail top={insets.top + 10 + swOff} left={toolsLeft + 10} bottom={Hm - (bandH ? bandH + FADE_RISE : Hm * 0.4) - 40} buttons={aroundRail} />
       {/* the board's actions down the left side again, big and labelled (Oliver 11 Dec: "a bit bigger ... I liked how it
           was down the side before, but then it overlapped"). The column is sized from the measured room between the
           map controls and the top of the bottom band, so it can never go under the band: labelled buttons when they
           fit, big icon-only buttons when they don't, and a scrolling column as the last resort. */}
       {ctlH > 0 && bandH > 0 && actionsMode !== 'band' ? (
-        <View style={{ position: 'absolute', top: actionsTop, left: insets.left + 10, maxHeight: actionsRoom }}>
+        <View style={{ position: 'absolute', top: actionsTop, left: toolsLeft + 10, maxHeight: actionsRoom }}>
           <ScrollView scrollEnabled={actionsMode === 'scroll'} showsVerticalScrollIndicator={false} bounces={false} contentContainerStyle={{ gap: ACT_GAP }}>
             {actions.map((a) => (
               <Pressable

@@ -184,8 +184,9 @@ abstract class StayTile : TileService() {
         // left out when they can't be shown whole (they are on the page a tap opens)
         val wide = screenDp - 52f
         val pen = android.graphics.Paint().apply { typeface = android.graphics.Typeface.DEFAULT_BOLD; textSize = 100f }
-        // measured on the watch's tile font the words come out about a fifth narrower than this pen draws them: 0.9 keeps a margin
-        fun width(s: String, size: Float) = pen.measureText(s) / 100f * size * fontScale * 0.9f
+        // the pen's own width, with nothing taken off: at 0.9 "CHECK-IN TOMORROW" took a second line nobody had counted on
+        // a small watch at the largest text, and the column ran over the ring (28 Dec 2026)
+        fun width(s: String, size: Float) = pen.measureText(s) / 100f * size * fontScale * 1.02f
         /** lines the words take at this size, wrapped word by word as the watch does (a word wider than the line breaks) */
         fun linesOf(s: String, size: Float): Int {
             var n = 1; var x = 0f; val gap = width(" ", size)
@@ -399,8 +400,9 @@ fun flightFace(snap: Snapshot?, now: Long): TileFace {
             Stage.LANDED -> b.hotelName?.let { t(R.string.next_x, it) } ?: t(R.string.st_arrived)
         }
         val chips = when (stage) {
-            Stage.LANDED -> listOfNotNull(t(R.string.belt_caps) to (b.baggage ?: t(R.string.tbc)), b.arriveTerminal?.let { t(R.string.term_caps) to it })
-            else -> listOfNotNull(b.terminal?.let { t(R.string.term_caps) to it }, t(R.string.gate_caps) to (b.gate ?: t(R.string.tbc)), b.seat?.let { t(R.string.seat_caps) to it })
+            // a boat, a train or a car has no gate and no baggage belt to wait for
+            Stage.LANDED -> listOfNotNull((b.baggage ?: t(R.string.tbc).takeIf { b.isFlight })?.let { t(R.string.belt_caps) to it }, b.arriveTerminal?.let { t(R.string.term_caps) to it })
+            else -> listOfNotNull(b.terminal?.let { t(R.string.term_caps) to it }, (b.gate ?: t(R.string.tbc).takeIf { b.isFlight })?.let { t(R.string.gate_caps) to it }, b.seat?.let { t(R.string.seat_caps) to it })
         }
         return TileFace(
             kicker = "${b.flightCode} · ${st.words}", kickerColor = st.color, title = "${b.fromCode} → ${b.toCode}", titleSize = 24f,

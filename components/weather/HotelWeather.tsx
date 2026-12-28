@@ -22,6 +22,7 @@ import type { SectionColors } from '../HotelSections';
 import { monthNames } from '../WeatherYearCard';
 import { monthShade } from '../../lib/weatherColours';
 import { widePhotoUri } from '../../lib/widePhotos';
+import { monthIcon } from './dayLook';
 import { RibbonScene, sayRibbon } from './WeatherRibbon';
 
 export function HotelWeather({ hotel, c, photo, height, name }: { hotel: Hotel; c: SectionColors; photo: Photo; height: number; name: string }) {
@@ -51,7 +52,7 @@ export function HotelWeather({ hotel, c, photo, height, name }: { hotel: Hotel; 
   const months = w.high.map((h, k) => {
     const shade = monthShade(h, w.rain[k]);
     return {
-      key: String(k), label: wide >= 560 ? monthShort(k) : monthShort(k).slice(0, 1), shade, star: marked.has(k),
+      key: String(k), label: wide >= 560 ? monthShort(k) : monthShort(k).slice(0, 1), shade, icon: monthIcon(h, w.rain[k]), star: marked.has(k),
       say: sayRibbon(monthLong(k), [t(shade.word), showTemp(h), `${rain(k)} ${t('of rain')}`, w.sea ? `${t('Sea')} ${showTemp(w.sea[k])}` : undefined, cost(k) ? `${cost(k)} ${t('a night')}` : undefined, marked.has(k) ? t('one of the best months') : undefined]),
     };
   });

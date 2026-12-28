@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { I18nManager, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { I18nManager, Platform, Pressable, ScrollView, StyleSheet, View, type LayoutRectangle } from 'react-native';
 import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { selectionTick } from '../../lib/haptics';
 import { useReduceMotion } from '../../lib/reduceMotion';
@@ -7,15 +7,20 @@ import { t } from '../../lib/i18n';
 import { HEAVY, STRONG } from '../../lib/theme';
 import { Text } from '../../lib/TText';
 import type { Shade } from '../../lib/weatherColours';
+import { Ionicons } from '../../lib/SystemIcon';
 import { Pic, type Photo } from '../HotelPhotoWall';
+import { WordShade } from '../WordShade';
+import type { SkyName } from './dayLook';
 
 /** one month, or one day */
-export interface RibbonItem { key: string; label: string; shade: Shade; star?: boolean; /** another stop's day: a lighter number, never a faded colour */ dim?: boolean; say: string }
+export interface RibbonItem { key: string; label: string; shade: Shade; /** its weather as a small picture; a starred one shows its star */ icon?: SkyName; star?: boolean; /** another stop's day: a lighter number, never a faded colour */ dim?: boolean; say: string }
 
-// only as much as white words need at the bottom: the photo stays light (Oliver, 28 Dec 2026: "inspired, not depressed")
-const SHADE = 'linear-gradient(to bottom, rgba(8,34,48,0.10) 0%, rgba(8,34,48,0) 18%, rgba(8,34,48,0) 42%, rgba(8,34,48,0.30) 66%, rgba(8,34,48,0.62) 100%)';
+// behind the words only, however tall they are: the photo above them stays light (Oliver, 28 Dec 2026: "inspired, not depressed"),
+// and white words read on a white building too (Raffles Singapore). WordShade adds a softer pool behind each group of words.
+const SHADE = 'linear-gradient(to bottom, rgba(8,34,48,0) 0%, rgba(8,34,48,0.24) 24%, rgba(8,34,48,0.34) 60%, rgba(8,34,48,0.62) 100%)';
+const SHADE_UP = 64;
 const SIDE = `linear-gradient(to ${I18nManager.isRTL ? 'left' : 'right'}, #1F3A43 0%, rgba(31,58,67,0) 45%)`;
-const on = { color: '#FFFFFF', textShadowColor: 'rgba(0,0,0,0.45)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 8 } as const;
+const on = { color: '#FFFFFF', textShadowColor: 'rgba(0,0,0,0.6)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 9 } as const;
 
 /** the coloured line you slide along: gold is dry, blue is wet (lib/weatherColours.ts) */
 export function Ribbon({ items, at, onAt, w, slim }: { /** several lines under each other (Compare): thinner, letters on the last one only */ slim?: 'line' | 'last'; items: RibbonItem[]; at: number; onAt: (i: number) => void; w: number }) {
@@ -40,6 +45,8 @@ export function Ribbon({ items, at, onAt, w, slim }: { /** several lines under e
   const thumb = useAnimatedStyle(() => ({ transform: [{ translateX: I18nManager.isRTL ? -x.get() : x.get() }] }));
   const tw = Math.max(seg, 26);
   // a long trip: every second or third label, always the chosen one
+  // a picture in every part while there is room for one, and a thin line between the parts
+  const pic = slim ? 0 : Math.floor(Math.min(h * 0.56, seg - 6));
   const every = seg >= 38 ? 1 : seg >= 20 ? 1 : Math.ceil(20 / seg);
   return (
     <View
@@ -52,9 +59,10 @@ export function Ribbon({ items, at, onAt, w, slim }: { /** several lines under e
     >
       <View pointerEvents="none" style={{ height: h }}>
         <Animated.View entering={calm ? undefined : FadeIn.duration(420)} style={{ flexDirection: 'row', height: h, borderRadius: h / 2, overflow: 'hidden' }}>
-          {items.map((b) => (
+          {items.map((b, i) => (
             <View key={b.key} style={{ width: seg, backgroundColor: b.shade.bg, alignItems: 'center', justifyContent: 'center' }}>
-              {b.star ? <Text style={{ color: b.shade.ink, fontSize: h * 0.42, lineHeight: h * 0.55 }} maxFontSizeMultiplier={1}>★</Text> : null}
+              {i && !slim && seg >= 9 ? <View style={{ position: 'absolute', start: 0, top: 0, bottom: 0, width: 1, backgroundColor: 'rgba(255,255,255,0.55)' }} /> : null}
+              {b.star ? <Text style={{ color: b.shade.ink, fontSize: h * 0.42, lineHeight: h * 0.55 }} maxFontSizeMultiplier={1}>★</Text> : b.icon && pic >= 11 ? <Ionicons name={b.icon} size={pic} color={b.shade.ink} /> : null}
             </View>
           ))}
         </Animated.View>
@@ -101,9 +109,14 @@ export function RibbonScene({ photo, height, radius = 26, pad, badge, kicker, ti
 }) {
   const calm = useReduceMotion();
   const [w, setW] = useState(0);
+  // where the words are, for the shade behind them
+  const [main, setMain] = useState<LayoutRectangle | null>(null);
+  const [side, setSide] = useState<LayoutRectangle | null>(null);
   const wide = w >= 620;
   const p = pad ?? { left: wide ? 30 : 20, right: wide ? 30 : 20, top: wide ? 24 : 18 };
   const room = Math.max(0, w - p.left - p.right);
+  // half a folded phone: the word goes beside the number, so nothing meets the logo
+  const short = height < 430;
   const size = Math.round(Math.max(84, Math.min(wide ? 190 : 124, height * 0.28)));
   // the figures change in place with a small bounce: a fade made them blink out while the finger was moving
   const pop = useSharedValue(1);
@@ -119,19 +132,25 @@ export function RibbonScene({ photo, height, radius = 26, pad, badge, kicker, ti
           </View>
         ) : <Pic photo={photo} shade={false} />
       ) : null}
-      <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundImage: SHADE, experimental_backgroundImage: SHADE } as object]} />
-      {badge ? <View style={{ position: 'absolute', left: p.left, top: p.top }}>{badge}</View> : null}
       <View pointerEvents="box-none" style={{ position: 'absolute', left: p.left, right: p.right, bottom: wide ? 16 : 12 }}>
+        {photo ? <View pointerEvents="none" style={[{ position: 'absolute', top: -SHADE_UP, bottom: -16, left: -p.left, right: -p.right, backgroundImage: SHADE, experimental_backgroundImage: SHADE } as object]} /> : null}
         <View pointerEvents="none" style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12, marginBottom: 12 }}>
-          <View style={{ flexShrink: 1 }}>
+          {/* both pools lie under all the words, or one would grey the other's figures; x is from the left, in Arabic too */}
+          {photo ? (
+            <View style={[StyleSheet.absoluteFill, { direction: 'ltr' }]}>
+              {main ? <View style={{ position: 'absolute', left: main.x, top: main.y, width: main.width, height: main.height }}><WordShade dark={0.48} /></View> : null}
+              {side && facts.length ? <View style={{ position: 'absolute', left: side.x, top: side.y, width: side.width, height: side.height }}><WordShade dark={0.46} spread={60} /></View> : null}
+            </View>
+          ) : null}
+          <View style={{ flexShrink: 1 }} onLayout={(e) => setMain(e.nativeEvent.layout)}>
             {kicker ? <Text style={[on, { fontSize: wide ? 18 : 16, fontWeight: '600' }]} numberOfLines={1} maxFontSizeMultiplier={1.2}>{kicker}</Text> : null}
             <Text accessibilityRole="header" style={[on, { fontSize: wide ? 32 : 27, lineHeight: wide ? 38 : 32, fontWeight: STRONG, letterSpacing: -0.6 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.15}>{title}</Text>
-            <Animated.View style={[{ transformOrigin: 'left bottom' }, bounce]}>
+            <Animated.View style={[{ transformOrigin: 'left bottom' }, short && { flexDirection: 'row', alignItems: 'flex-end', gap: 10 }, bounce]}>
               <Text style={[on, { fontSize: size, lineHeight: size * 1.02, marginBottom: -size * 0.1, fontWeight: HEAVY, letterSpacing: -size * 0.05, marginStart: -size * 0.03 }]} numberOfLines={1} maxFontSizeMultiplier={1}>{big}</Text>
-              {word ? <Text style={[on, { fontSize: wide ? 34 : 26, lineHeight: wide ? 40 : 31, fontWeight: HEAVY, letterSpacing: -0.7 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.15}>{word}</Text> : null}
+              {word ? <Text style={[on, { fontSize: wide ? 34 : 26, lineHeight: wide ? 40 : 31, fontWeight: HEAVY, letterSpacing: -0.7 }, short && { flexShrink: 1, marginBottom: 2 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.15}>{word}</Text> : null}
             </Animated.View>
           </View>
-          <Animated.View style={[{ flexDirection: wide ? 'row' : 'column', gap: wide ? 30 : 10, paddingBottom: 4, transformOrigin: 'right bottom' }, bounce]}>
+          <Animated.View onLayout={(e) => setSide(e.nativeEvent.layout)} style={[{ flexDirection: wide ? 'row' : 'column', gap: wide ? 30 : 10, paddingBottom: 4, transformOrigin: 'right bottom' }, bounce]}>
             {facts.map((f) => (
               <View key={f.l} style={{ alignItems: 'flex-end' }}>
                 <Text style={[on, { fontSize: wide ? 34 : 25, lineHeight: wide ? 40 : 30, fontWeight: HEAVY, letterSpacing: -0.8 }]} numberOfLines={1} maxFontSizeMultiplier={1.15}>{f.v}</Text>
@@ -143,6 +162,7 @@ export function RibbonScene({ photo, height, radius = 26, pad, badge, kicker, ti
         {room && items.length > 1 ? <Ribbon items={items} at={at} onAt={onAt} w={room} /> : null}
         {note ? <Text style={[on, { fontSize: 14, lineHeight: 18, fontWeight: '600', marginTop: 4 }]} numberOfLines={2} maxFontSizeMultiplier={1.2}>{note}</Text> : null}
       </View>
+      {badge ? <View style={{ position: 'absolute', left: p.left, top: p.top }}>{badge}</View> : null}
     </View>
   );
 }

@@ -1,5 +1,13 @@
 import type { Photo } from '../components/HotelPhotoWall';
+import { resolveHotelPhotoSource } from './bundledMedia';
+import { airportCountry } from './airports';
+import { kmBetween } from './planeMath';
+import { countryName } from './regionFlags';
 import { REGIONAL_PHOTO_ASSETS } from './regionalPhotoAssets';
+import { computeStayOdds } from './scoring';
+import type { Hotel } from './types';
+import type { WxStopInput } from './weatherDetail';
+import { widePhotoUri } from './widePhotos';
 
 /**
  * A real photo of the place you land in (Oliver, 28 Dec 2026), always a bright daytime one
@@ -14,10 +22,34 @@ const PLACES: { lat: number; lng: number; km: number; photo: Photo; credit: stri
     credit: 'Wat Arun. Photo: กสิณธร ราชโอรส, CC BY-SA 4.0, Wikimedia Commons',
   },
   { lat: -8.55, lng: 115.17, km: 70, photo: { source: REGIONAL_PHOTO_ASSETS.indonesia }, credit: 'Rice terraces, Bali. Photo: Vyacheslav Argenberg, CC BY 4.0, Wikimedia Commons' },
+  // looked at one by one: each shows the city itself. The circles stop short of Johor Bahru, Batam, Shenzhen and Zhuhai
+  { lat: 1.32, lng: 103.87, km: 19, photo: { source: REGIONAL_PHOTO_ASSETS.singapore }, credit: 'Marina Bay Sands. Photo: dronepicr, CC BY 2.0, Wikimedia Commons' },
+  { lat: 22.29, lng: 114.08, km: 24, photo: { source: REGIONAL_PHOTO_ASSETS['hong-kong'] }, credit: 'Hong Kong Island. Photo: Matti Blume, CC BY-SA 4.0, Wikimedia Commons' },
+  { lat: 22.16, lng: 113.56, km: 8, photo: { source: REGIONAL_PHOTO_ASSETS.macau }, credit: 'Nam Van Lake, Macau. Photo: Diego Delso, CC BY-SA 3.0, Wikimedia Commons' },
+  { lat: 25.29, lng: 51.53, km: 30, photo: { source: REGIONAL_PHOTO_ASSETS.qatar }, credit: 'Doha. Photo: Sebbe xy, CC BY-SA 3.0, Wikimedia Commons' },
+  { lat: 25.18, lng: 55.27, km: 22, photo: { source: REGIONAL_PHOTO_ASSETS['united-arab-emirates'] }, credit: 'Madinat Jumeirah, Dubai. Photo: Diego Delso, CC BY-SA 3.0, Wikimedia Commons' },
+  { lat: 25.04, lng: 121.5, km: 36, photo: { source: REGIONAL_PHOTO_ASSETS.taiwan }, credit: 'Taipei. Photo: AngMoKio, CC BY-SA 3.0, Wikimedia Commons' },
 ];
 
 export function arrivalPhoto(lat?: number | null, lng?: number | null): { photo: Photo; credit: string } | null {
   if (lat == null || lng == null) return null;
   const hit = PLACES.find((p) => Math.hypot((p.lat - lat) * 111, (p.lng - lng) * 111 * Math.cos((lat * Math.PI) / 180)) <= p.km);
   return hit ? { photo: hit.photo, credit: hit.credit } : null;
+}
+
+/** anywhere else you land: the best scored hotel within 40 km, by its own photo, in the same country when we know it */
+export function nearHotelPhoto(hotels: Hotel[], stop: Pick<WxStopInput, 'key' | 'lat' | 'lng'>): { uri: string } | number | undefined {
+  const iso = airportCountry(/^(?:fly|land)-([A-Z]{3})[@-]/.exec(stop.key)?.[1] ?? '');
+  const near = hotels.filter((h) => typeof h.lat === 'number' && typeof h.lng === 'number' && kmBetween(stop, { lat: h.lat, lng: h.lng }) <= 40);
+  const home = iso ? near.filter((h) => h.country === countryName(iso)) : [];
+  const own = (h: Hotel) => {
+    const wide = widePhotoUri(h.id);
+    return wide ? { uri: wide } : (resolveHotelPhotoSource(h.id, h.thumbnail) as { uri: string } | number | undefined);
+  };
+  const best = (home.length ? home : near).map((h) => ({ h, s: computeStayOdds(h).greatStayOdds ?? -1 })).sort((a, b) => b.s - a.s);
+  for (const { h } of best) {
+    const p = own(h);
+    if (p) return p;
+  }
+  return undefined;
 }

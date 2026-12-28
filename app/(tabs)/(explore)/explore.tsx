@@ -5,6 +5,7 @@ import { countryFilter } from '../../../lib/countrySearch';
 import { Ionicons } from '../../../lib/SystemIcon';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import RestingList from '../../../components/RestingList';
 import { Image } from '../../../components/SafeImage';
 import { ActivityIndicator, FlatList, Keyboard, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Text, TextInput } from '../../../lib/TText';
@@ -1312,7 +1313,7 @@ function StayOddsHomeScreen() {
           ) : null;
 
     const splitList = (
-          <FlatList
+          <RestingList
             ref={listRef}
             data={shownResults}
             keyboardDismissMode="on-drag"
@@ -1474,7 +1475,7 @@ function StayOddsHomeScreen() {
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.sand }]} onLayout={(e) => setListW(Math.round(e.nativeEvent.layout.width))}>
-      <FlatList
+      <RestingList
         // the number of columns can only change with a new list
         key={cols}
         numColumns={cols}

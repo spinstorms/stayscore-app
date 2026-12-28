@@ -961,3 +961,4 @@ Hotel pages: the look at the entrance (Look Around, Street View) is now the firs
 2026-12-28T10:29:32Z Rounded maps and photos on open screens; folding like a laptop keeps your page, Flights opens the board (Oliver)
 2026-12-28T11:05:01Z Android weather clear of the menu, dark clock on cream pages, price charts for 246 more hotels (Oliver)
 2026-12-28T14:14:36Z flight card shows the hotel you fly to with its own score, small example flight on Home, hotel dates always right on the lock screen, daytime Singapore widget photo (Oliver)
+2026-12-28T15:49:48Z Android memory fault behind Listings fixed, weather easier to read with icons and its own card, map zooms in on a heard plane, laptop flight board, ride and ferry import (Oliver)

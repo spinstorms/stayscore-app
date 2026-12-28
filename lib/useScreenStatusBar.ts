@@ -61,18 +61,20 @@ function claim(navigation: unknown, style: Style, over = false): () => void {
  * screen a `statusBarStyle` option: once one has it, react-native-screens paints the clock white on every page after it. The page on screen
  * says its colour when it opens, and again once the one before has finished closing; leaving, the look comes back.
  */
-let droidPage: object | null = null;
+let droidPage: { style: Style } | null = null;
+/** the flight board lies over every page, so its colour wins while it shows */
+let board: Style | null = null;
 function claimDroid(style: Style): () => void {
-  const mine = {};
+  const mine = { style };
   droidPage = mine;
-  const say = () => { if (droidPage === mine) setStatusBarStyle(style); };
+  const say = () => { if (droidPage === mine) setStatusBarStyle(board ?? style); };
   say();
   const later = [80, 600].map((ms) => setTimeout(say, ms));
   return () => {
     later.forEach(clearTimeout);
     if (droidPage !== mine) return;
     droidPage = null;
-    setStatusBarStyle(look);
+    setStatusBarStyle(board ?? look);
   };
 }
 
@@ -103,4 +105,17 @@ export function useOverlayStatusBar(on: boolean, style: Style) {
   const nav = useRef(navigation);
   nav.current = navigation;
   useEffect(() => (IOS && on ? claim(nav.current, style, true) : undefined), [on, style]);
+}
+
+/** Android's flight board, drawn over whatever page is open: a white clock on its dark map, then the page's own again. */
+export function useBoardStatusBar(style: Style) {
+  useEffect(() => {
+    if (!ANDROID) return undefined;
+    board = style;
+    setStatusBarStyle(style);
+    return () => {
+      board = null;
+      setStatusBarStyle(droidPage?.style ?? look);
+    };
+  }, [style]);
 }

@@ -367,7 +367,8 @@ fun FlightBoardCard(b: Board, now: Long, home: String? = null, homeLeg: Leg? = n
             androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(2.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                 AirlinePlate(b.airlineLogoKey, 11.dp, modeIcon(b.mode))
                 Text(b.flightCode, color = Apricot, fontSize = 12.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false)
-                Icon(st.icon, Color(st.color), 12.dp)
+                // never the same picture twice: with no airline logo the plate already shows the boat, train or car
+                if (b.airlineLogoKey != null || st.icon != modeIcon(b.mode)) Icon(st.icon, Color(st.color), 12.dp)
             }
             // the status on its own line, so a large font size never cuts it off (1.4.9 rejected 21 Dec); the belt has
             // its own box below, so this keeps just the status
@@ -383,7 +384,8 @@ fun FlightBoardCard(b: Board, now: Long, home: String? = null, homeLeg: Leg? = n
                 TimeCell(b.departTime, b.departWas, null, Alignment.Start, Modifier.weight(1f), tint, late)
                 TimeCell(b.arriveTime, b.arriveWas, null, Alignment.End, Modifier.weight(1f), tint, late)
             }
-            CityRow(b.fromCity, b.toCity)
+            // a boat's or car's ends are already named by their places
+            if (!b.fromCode.equals(b.fromCity, true) || !b.toCode.equals(b.toCity, true)) CityRow(b.fromCity, b.toCity)
             // one line: home's clock now on the left, the landing on home's clock on the right (Oliver 19 and 20 Dec: home time
             // at all times; one row so the round screen doesn't cut it)
             val nowTz = homeLeg?.homeZoneIfAway
@@ -424,9 +426,9 @@ fun FlightBoardCard(b: Board, now: Long, home: String? = null, homeLeg: Leg? = n
                 if (up.isNotEmpty()) Text(up.joinToString("  ") { it.replace(' ', '\u00A0') }, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             }
             val facts = when (stage) {
-                Stage.AIR -> if (heard != null) listOfNotNull(b.arriveTerminal?.let { t(R.string.terminal_caps) to it }, b.seat?.let { t(R.string.seat_caps) to it }) else listOfNotNull(b.terminal?.let { t(R.string.terminal_caps) to it }, (t(R.string.gate_caps) to (b.gate ?: t(R.string.tbc))), b.seat?.let { t(R.string.seat_caps) to it })
-                Stage.LANDED -> listOfNotNull(t(R.string.belt_caps) to (b.baggage ?: t(R.string.tbc)), b.arriveTerminal?.let { t(R.string.terminal_caps) to it })
-                else -> listOfNotNull(b.terminal?.let { t(R.string.terminal_caps) to it }, (t(R.string.gate_caps) to (b.gate ?: t(R.string.tbc))), b.seat?.let { t(R.string.seat_caps) to it })
+                Stage.AIR -> if (heard != null) listOfNotNull(b.arriveTerminal?.let { t(R.string.terminal_caps) to it }, b.seat?.let { t(R.string.seat_caps) to it }) else listOfNotNull(b.terminal?.let { t(R.string.terminal_caps) to it }, (b.gate ?: t(R.string.tbc).takeIf { b.isFlight })?.let { t(R.string.gate_caps) to it }, b.seat?.let { t(R.string.seat_caps) to it })
+                Stage.LANDED -> listOfNotNull((b.baggage ?: t(R.string.tbc).takeIf { b.isFlight })?.let { t(R.string.belt_caps) to it }, b.arriveTerminal?.let { t(R.string.terminal_caps) to it })
+                else -> listOfNotNull(b.terminal?.let { t(R.string.terminal_caps) to it }, (b.gate ?: t(R.string.tbc).takeIf { b.isFlight })?.let { t(R.string.gate_caps) to it }, b.seat?.let { t(R.string.seat_caps) to it })
             }
             Gap(6.dp)
             // side by side when there is room, else one under the other: labels stay readable and whole
@@ -556,13 +558,31 @@ fun PathRow(from: String?, to: String?, p: Float, icon: Int = R.drawable.ic_plan
             drawCircle(tint, r, Offset(x, y))
             val s = 12.dp.toPx()
             translate(x - s / 2, y - s / 2) {
-                rotate(90f, pivot = Offset(s / 2, s / 2)) { with(plane) { draw(Size(s, s), colorFilter = ColorFilter.tint(Color.White)) } }
+                rotate(if (icon == R.drawable.ic_plane) 90f else 0f, pivot = Offset(s / 2, s / 2)) { with(plane) { draw(Size(s, s), colorFilter = ColorFilter.tint(Color.White)) } }
             }
           }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(from ?: "", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Black)
-            Text(to ?: "", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Black)
+        EndsRow(from ?: "", to ?: "")
+    }
+}
+
+/** both ends of the route: codes at 18 sp; a boat's or car's places get smaller, then wrap between words, always with a gap */
+@Composable
+private fun EndsRow(from: String, to: String) {
+    val m = androidx.compose.ui.text.rememberTextMeasurer()
+    val base = androidx.wear.compose.material3.LocalTextStyle.current
+    val gap = with(LocalDensity.current) { 10.dp.toPx() }
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val room = constraints.maxWidth - gap
+        fun wide(s: String, sp: Int) = m.measure(s, base.merge(TextStyle(fontSize = sp.sp, fontWeight = FontWeight.Black)), softWrap = false).size.width + 2f
+        fun word(s: String, sp: Int) = s.split(' ').maxOf { wide(it, sp) }
+        val line = (18 downTo 14).firstOrNull { wide(from, it) + wide(to, it) <= room }
+        val sp = line ?: (16 downTo 12).firstOrNull { word(from, it) + word(to, it) <= room } ?: 12
+        val a = if (line != null) wide(from, sp) else word(from, sp); val z = if (line != null) wide(to, sp) else word(to, sp)
+        val left = if (a + z <= room) (room / 2f).coerceIn(a, room - z) else room / 2f
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(from, color = Color.White, fontSize = sp.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(left))
+            Text(to, color = Color.White, fontSize = sp.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.End, modifier = Modifier.weight(room - left))
         }
     }
 }
@@ -1013,19 +1033,18 @@ fun ComparePage() {
     }
     val far = CompareMap.apart(c, app.snap.miles)
     // A page like the others (Oliver 24 Dec: the map filled the whole screen and its words ran out to the round edge,
-    // unlike every other page). The map is a square card that sits whole inside the circle; the words scroll under it
-    // at the watch's own text size.
-    val side = (LocalConfiguration.current.screenWidthDp * 0.8f).dp
+    // unlike every other page). The map is a card that sits whole inside the circle, under the clock, and the words come
+    // straight after it at the watch's own text size.
+    val side = (LocalConfiguration.current.screenWidthDp * 0.72f).dp
     val says = listOf(c.a, c.b).joinToString(", ") { "${it.name} ${pct(it.stayOdds)}" }
-    // the plates are drawn inside the circle within the card (CompareMap), so the card is judged as that circle
-    ListScreen(clock = false, top = 0.1f) {
+    ListScreen(top = 0.22f) {
         item(key = "map") {
             Box(
-                Modifier.edgeSafe(round = true).size(side).clip(RoundedCornerShape(20.dp)).background(CardDeep)
+                Modifier.edgeSafe().size(side, side * CompareMap.WORDS_TOP).clip(RoundedCornerShape(20.dp)).background(CardDeep)
                     .clickable(onClickLabel = t(R.string.head_to_head), role = Role.Button) { app.go("compare") },
             ) {
                 val m = map
-                if (m != null) androidx.compose.foundation.Image(m.asImageBitmap(), says, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+                if (m != null) androidx.compose.foundation.Image(m.asImageBitmap(), says, Modifier.fillMaxSize(), alignment = Alignment.TopCenter, contentScale = androidx.compose.ui.layout.ContentScale.Crop)
                 else PhotoBackdrop((if ((c.b.stayOdds ?: 0) > (c.a.stayOdds ?: 0)) c.b else c.a).pic, Modifier.fillMaxSize()) {}
             }
         }

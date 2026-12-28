@@ -1,6 +1,6 @@
 import React from 'react';
 import { Platform, StyleSheet, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
-import { Ionicons as Ion, MaterialIcons } from '@expo/vector-icons';
+import { Ionicons as Ion, MaterialCommunityIcons, MaterialIcons } from '@expo/vector-icons';
 import { requireOptionalNativeModule } from 'expo-modules-core';
 import { SYSTEM_ICONS } from './systemIcons';
 
@@ -13,6 +13,11 @@ const SF_OK = Platform.OS === 'ios' && requireOptionalNativeModule('SymbolModule
 // loaded only where it exists, so older builds never touch the missing native view
 const SymbolView: React.ComponentType<any> | null = SF_OK ? require('expo-symbols').SymbolView : null;
 
+/** Google's basic set has no rain cloud (rain was a plain water drop) and its "partly sunny" is a bare cloud: the weather
+ *  comes from the Material weather set, so the pictures say the same as on the iPhone (Oliver, 28 Dec 2026) */
+const SKY: Record<string, keyof typeof MaterialCommunityIcons.glyphMap> = { rainy: 'weather-pouring', 'partly-sunny': 'weather-partly-cloudy', thunderstorm: 'weather-lightning-rainy' };
+for (const k of Object.keys(SKY)) SKY[`${k}-outline`] = SKY[`${k}-sharp`] = SKY[k];
+
 type Props = {
   name: keyof typeof Ion.glyphMap;
   size?: number;
@@ -24,6 +29,7 @@ type Props = {
 
 function SystemIconBase({ name, size = 12, color, style, ...rest }: Props) {
   const hit = SYSTEM_ICONS[name as string];
+  if (Platform.OS === 'android' && SKY[name]) return <MaterialCommunityIcons name={SKY[name]} size={size} color={color} style={style} {...rest} />;
   if (hit && Platform.OS === 'android') return <MaterialIcons name={hit[0] as never} size={size} color={color} style={style} {...rest} />;
   if (hit && SymbolView) {
     const flat = (StyleSheet.flatten(style) || {}) as TextStyle;

@@ -291,6 +291,11 @@ public struct WidgetFlightBoard: Codable, Hashable {
   public var arriveWas: String? = nil
   public var departEpochMs: Double
   public var arriveEpochMs: Double
+  /// N266: no arrival time was entered (a boat, a car): "On the way", never a countdown to a guess
+  public var arriveUnknown: Bool? = nil
+  /// N266: home's zone and short name when the landing is on another clock
+  public var homeTz: String? = nil
+  public var homeName: String? = nil
   public var terminal: String? = nil
   public var gate: String? = nil
   public var seat: String? = nil
@@ -328,10 +333,19 @@ public struct WidgetFlightBoard: Codable, Hashable {
   /// boarding shows for the last 45 minutes before the (live) departure
   public var boardingDate: Date { departDate.addingTimeInterval(-45 * 60) }
   /// the board keeps the flight for 3 hours after landing (the belt, then the hotel)
-  public var expiresDate: Date { arriveDate.addingTimeInterval(3 * 3600) }
+  public var expiresDate: Date { arriveUnknown == true ? arriveDate : arriveDate.addingTimeInterval(3 * 3600) }
+  /// "13:41 UK", worked out from the landing itself, so a push with a new landing time moves it too
+  public var landsAtHome: String? {
+    guard let id = homeTz, let tz = TimeZone(identifier: id), let name = homeName, arriveUnknown != true else { return nil }
+    let f = DateFormatter()
+    f.locale = Locale(identifier: "en_GB")
+    f.dateFormat = "HH:mm"
+    f.timeZone = tz
+    return "\(f.string(from: arriveDate)) \(name)"
+  }
 
   public func stage(at now: Date) -> Stage {
-    if now >= arriveDate { return .landed }
+    if now >= arriveDate && arriveUnknown != true { return .landed }
     if now >= departDate { return .air }
     if now >= boardingDate { return .boarding }
     return .before
@@ -339,6 +353,8 @@ public struct WidgetFlightBoard: Codable, Hashable {
 
   /// 0 before take-off, 1 after landing, the share of the flight flown in between
   public func progress(at now: Date) -> Double {
+    // half way along when nobody said when it arrives
+    if arriveUnknown == true { return now >= departDate ? 0.5 : 0 }
     let span = max(60, arriveDate.timeIntervalSince(departDate))
     return min(1, max(0, now.timeIntervalSince(departDate) / span))
   }

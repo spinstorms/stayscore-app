@@ -10,6 +10,7 @@ import { Image } from '../SafeImage';
 import { FlightsRound } from '../SimplePageBar';
 import { SmoothShade } from '../SmoothShade';
 import { WatchRound } from '../WatchHeader';
+import { WordShade } from '../WordShade';
 
 /**
  * The top of the full Trips page (Oliver, 27 Dec 2026): the trip's own photo from edge to edge with its name, dates and
@@ -57,7 +58,8 @@ export function TripHead({ photo, placeholder, name, meta, odds, demo, quick, mi
       <View pointerEvents="box-none" style={{ gap: 2 }}>
         {quick || demo ? (
           <View pointerEvents="box-none" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12 }}>
-            {quick ? <QuickLink page="trips" onPhoto /> : null}
+            {/* white words on a white photo: a soft shade right behind them */}
+            {quick ? <View><WordShade dark={0.62} spread={34} /><QuickLink page="trips" onPhoto /></View> : null}
             {/* always says so: "Is that my trip?" (Oliver's friend, 26 Dec 2026) */}
             {demo ? <View style={{ backgroundColor: 'rgba(20,17,15,0.72)', borderRadius: 999, paddingHorizontal: 11, paddingVertical: 4 }}><Text style={[white, { fontSize: 14, fontWeight: '800' }]} maxFontSizeMultiplier={1.3}>{t('Demo trip')}</Text></View> : null}
           </View>

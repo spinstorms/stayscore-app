@@ -19,9 +19,9 @@ import type { TransportLeg } from '../../lib/tripExport';
 import type { WxStopInput } from '../../lib/weatherDetail';
 import { PressableBounce } from '../Motion';
 import { useStayWeather } from '../StayWeather';
+import { WeatherTile } from '../weather/WeatherTile';
 import { dayMonth } from './tripFormat';
 import type { TripCardColors } from './tripCardColors';
-import { WeatherStrip } from './WeatherStrip';
 
 /** With no photo of the plane, a flight wears a soft tint of its airline's own colour instead (lilac for Thai, pale blue for KLM), so it
  *  never passes for a stay; sky blue when we don't know the airline (Oliver, 27 and 28 Dec 2026). */
@@ -47,7 +47,7 @@ export function FlightBox({ leg, c: card, homeZone, slotName, landing, onWeather
   homeZone: string;
   /** "Getting there" or "Going home" */
   slotName?: string | null;
-  /** where it lands, when that is not one of the trip's stays (home, a connection): its weather goes in this box */
+  /** where it lands, when that is not one of the trip's stays (home, a connection): its weather goes in a card under this box */
   landing?: WxStopInput;
   onWeather?: () => void;
   onConnection?: () => void;
@@ -75,11 +75,12 @@ export function FlightBox({ leg, c: card, homeZone, slotName, landing, onWeather
   const landsDay = (lt.arriveLocal || '').split(' ').slice(1).join(' ');
   const route = leg.fromCode && leg.toCode ? `${leg.fromCode} → ${leg.toCode}` : leg.fromCode || leg.toCode || '';
   const under = [slotName, leg.date ? dayMonth(leg.date) : null, leg.carrier?.trim()].filter(Boolean).join(' · ');
-  const last = belt && (landed || inAir) ? { k: t('Belt'), v: belt } : { k: t('Gate'), v: gate || t('Not yet') };
+  // once it has taken off only the belt matters: "Gate: Not yet" was wrong by then
+  const last = belt && (landed || inAir) ? { k: t('Belt'), v: belt } : landed || (inAir && !gate) ? null : { k: t('Gate'), v: gate || t('Not yet') };
   const cells = [
     { k: t('Leaves'), v: leaves || '?', s: terminal ? `${t('Terminal')} ${terminal}` : null },
     { k: t('Lands'), v: lands || '?', s: [landsDay, live?.arrive.terminal ? `${t('Terminal')} ${live.arrive.terminal}` : null].filter(Boolean).join(' · ') || null },
-    { ...last, s: null as string | null },
+    ...(last ? [{ ...last, s: null as string | null }] : []),
   ];
   // the plane you fly on, as on the card in Flights: nose to tail, never cropped or stretched. Across the top on a phone, beside the
   // times on a wide box (Oliver, 28 Dec 2026: "Just consider the size and perspective of it")
@@ -108,6 +109,7 @@ export function FlightBox({ leg, c: card, homeZone, slotName, landing, onWeather
     </Pressable>
   );
   return (
+    <View style={{ gap: 8 }}>
     <View onLayout={(e) => setBoxW(e.nativeEvent.layout.width)} style={{ borderRadius: 22, overflow: 'hidden', borderWidth: 1, borderColor: c.line, backgroundColor: c.rowBg }}>
       <PressableBounce
         scaleTo={0.98}
@@ -158,18 +160,14 @@ export function FlightBox({ leg, c: card, homeZone, slotName, landing, onWeather
           </View>
         ) : null}
       </PressableBounce>
-      {wx && landing ? (
-        <View style={line}>
-          <Text style={{ color: c.sub, fontSize: 15, lineHeight: 19, fontWeight: '600', paddingHorizontal: 14, paddingTop: 9 }} numberOfLines={1}>{landing.name}</Text>
-          <WeatherStrip wx={wx} c={c} onPress={onWeather} />
-        </View>
-      ) : null}
       {onConnection || onChange ? (
         <View style={[{ flexDirection: 'row' }, line]}>
           {onConnection ? small('add', t('Connection'), onConnection, true) : null}
           {onChange ? small('create-outline', t('Change'), onChange, !onConnection) : null}
         </View>
       ) : null}
+    </View>
+    {wx && landing ? <WeatherTile wx={wx} place={landing.name} stopKey={landing.key} onPress={onWeather} /> : null}
     </View>
   );
 }
