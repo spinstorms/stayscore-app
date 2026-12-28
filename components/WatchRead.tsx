@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View } from 'react-native';
+import { Image, View } from 'react-native';
 import { router } from 'expo-router';
 import { openExternalUrl } from '../lib/api';
 import { awardListHref, awardListIdOf } from '../lib/awards';
@@ -129,6 +129,16 @@ function FilmPhoto({ f, h, big }: { f: Film; h: number; big?: boolean }) {
   );
 }
 
+/** our own logo, on our own numbers (Oliver, 28 Dec 2026: "If we got logos for everyone else, then why wouldn't we have our own") */
+function OurMark({ size, color }: { size: number; /** the name beside it; none: the logo alone */ color?: string }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }} accessible={false}>
+      <Image source={require('../assets/images/stayodds-logo-white.png')} style={{ width: size, height: size, borderRadius: size * 0.23 }} accessible={false} />
+      {color ? <Text style={{ color, fontSize: size * 0.62, fontWeight: HEAVY, letterSpacing: -0.5 }} maxFontSizeMultiplier={1.1}>StayOdds<Text style={{ color: ORANGE }}>.</Text></Text> : null}
+    </View>
+  );
+}
+
 /** the StayOdds score and what it is made of */
 export interface WallScore { value: number; parts: { name: string; value: number; weight: number; color: string }[]; /** the figures behind it, opened by a tap */ why?: React.ReactNode }
 
@@ -138,6 +148,7 @@ function ScoreFace({ s, wide, open, c }: { s: WallScore; wide: boolean; open: bo
   return (
     <View style={{ flexDirection: wide ? 'row' : 'column', alignItems: wide ? 'center' : 'stretch', gap: wide ? 34 : 14 }}>
       <View>
+        <OurMark size={wide ? 42 : 38} color={c.ink} />
         <Text style={{ color: c.isDark ? '#FF7A3D' : ORANGE, fontSize: size, lineHeight: size * 1.06, fontWeight: HEAVY, letterSpacing: -4 }} numberOfLines={1} maxFontSizeMultiplier={1.1}>{`${s.value}%`}</Text>
         <Text style={{ color: c.ink, fontSize: 19, lineHeight: 24, fontWeight: STRONG }} maxFontSizeMultiplier={1.2}>{t('likely to love your stay')}</Text>
       </View>
@@ -188,7 +199,10 @@ export function WatchRead({ score, ownFilmAbove, films, pages, awards, oursSub, 
     // ours first, and the biggest (Oliver, 28 Dec 2026: "always give preference to mine")
     ...(mine?.score ? [{ key: 'ours', span: 2 as const, bg: ORANGE, say: [t('Our filmed stay'), mine.score, oursSub].filter(Boolean).join(', '), go: openUrl(mine.url), body: (
       <>
-        <Big score={mine.score} size={wide ? 84 : 76} color="#FFFFFF" />
+        <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+          <Big score={mine.score} size={wide ? 84 : 76} color="#FFFFFF" />
+          <OurMark size={wide ? 46 : 40} />
+        </View>
         <View>{name(t('Our filmed stay'))}{oursSub ? small(oursSub) : null}</View>
       </>
     ) }] : []),

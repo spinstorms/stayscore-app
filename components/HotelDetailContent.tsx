@@ -1234,7 +1234,10 @@ export function HotelDetailContent({
                 >
                   {o.greatStayOdds != null ? `${o.greatStayOdds}%` : '—'}
                 </Text>
-                <Text style={[styles.scScoreCaption, { color: sc.sub }]}>StayOdds score</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <Image source={require('../assets/images/stayodds-logo-white.png')} style={{ width: 22, height: 22, borderRadius: 5 }} accessible={false} />
+                  <Text style={[styles.scScoreCaption, { color: sc.sub }]}>StayOdds score</Text>
+                </View>
               </View>
               <View style={{ alignItems: 'flex-end', gap: 6, flexShrink: 1 }}>
                 {propStatus.tone === 'danger' || propStatus.tone === 'warn' ? (
@@ -1402,7 +1405,10 @@ export function HotelDetailContent({
                 >
                   {o.greatStayOdds != null ? `${o.greatStayOdds}%` : '—'}
                 </Text>
-                <Text style={[styles.scScoreCaption, { color: sc.sub }]}>StayOdds</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <Image source={require('../assets/images/stayodds-logo-white.png')} style={{ width: 22, height: 22, borderRadius: 5 }} accessible={false} />
+                  <Text style={[styles.scScoreCaption, { color: sc.sub }]}>StayOdds</Text>
+                </View>
               </View>
               )}
               <View style={{ flex: 1, minWidth: 0, gap: 3, paddingTop: 2 }}>

@@ -948,3 +948,4 @@ Hotel pages: the look at the entrance (Look Around, Street View) is now the firs
 2026-12-27T23:19:00Z hotels open as a wall of photos, Explore with one big photo, what is nearby on every hotel page, flights in their airline's colour, bigger hotel logos in Trips, white panels on Android, a tour of the full experience (Oliver)
 2026-12-27T23:46:04Z see-through slim menu on Android foldables, map first in Compare, StayOdds logo on Home, calmer bold on iPhone, clearer prices (Oliver)
 2026-12-28T01:37:19Z day and night colours that each mean one thing, reviews as tiles with award logos, new deals and weather, colour palettes in Settings, no names on photos, Watch where it makes sense (Oliver)
+2026-12-28T01:42:35Z our logo on our own score, new What's new pages, What's new opens from anywhere (Oliver)

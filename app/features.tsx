@@ -58,6 +58,8 @@ function sections(isSplitScreen: boolean): { id: string; title: string; rows: Ro
         { ion: 'git-compare-outline', md: 'compare-arrows', title: t('Compare'), sub: t('Side by side, and on a map with the distances'), go: push('/compare') },
         ...(isSplitScreen ? [{ ion: 'copy-outline', md: 'compare', title: t('Quick compare beside the list'), sub: t('Open a hotel in Explore, tap Split Compare, then tap a second hotel'), go: push('/explore') }] : []),
         { ion: 'locate-outline', md: 'near-me', title: t('Compare neighbours'), sub: t('In Compare: pairs of hotels close to each other, ready to compare'), go: push('/compare') },
+        { ion: 'reader-outline', md: 'reviews', title: t('Reviews and awards'), sub: t('On a hotel’s page: our stay, guests, critics and awards'), go: push('/explore') },
+        { ion: 'compass-outline', md: 'explore', title: t('Around the hotel'), sub: t('On a hotel’s page: beaches, sights and food nearby'), go: push('/explore') },
         { ion: 'hand-left-outline', md: 'touch-app', title: t('Press and hold a hotel'), sub: t('In Explore: compare, save, map, video and share in one place'), go: push('/explore') },
         { ion: 'walk-outline', md: 'streetview', title: t('Look around'), sub: t('See the street outside, near the top of a hotel’s page'), go: push('/explore') },
         { ion: 'albums-outline', md: 'collections-bookmark', title: t('Collections'), sub: t('Hand-picked lists, from honeymoons to the Northern Lights'), go: push('/collections') },
@@ -132,6 +134,7 @@ function sections(isSplitScreen: boolean): { id: string; title: string; rows: Ro
       title: IOS ? t('On your iPhone') : t('On your phone'),
       rows: [
         { ion: 'color-palette-outline', md: 'palette', title: t('App icon'), sub: t('Pick the StayOdds icon you like best'), go: push('/settings-more?p=icon') },
+        { ion: 'color-fill-outline', md: 'format-color-fill', title: t('Our colours'), sub: t('What each colour means, by day and by night'), go: push('/settings-more?p=colours') },
         ...(widgetMakerAvailable() ? [{ ion: 'color-wand-outline', md: 'widgets', title: t('Make a widget'), sub: t('Say what you want on your Home Screen'), go: push('/widget-maker') }] : []),
         {
           ion: 'apps-outline',

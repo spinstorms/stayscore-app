@@ -14,6 +14,7 @@ import { useStayOdds } from '../lib/store';
 import { aiSelfTest, useOnDeviceAI } from '../lib/onDeviceAI';
 import { openFeedback, openSuggestHotel } from './SupportModals';
 import { dkTone } from '../lib/appearance';
+import { shade, type SubjectKey } from '../lib/palette';
 import { router } from 'expo-router';
 import { AILogoRow } from './AILogos';
 
@@ -139,6 +140,46 @@ const SLIDES: { icon: IonName; big: string; title: string; body: string; ai?: tr
   },
 ];
 
+
+/** What's new, 28 Dec 2026 (Oliver: "people might try and find out what the new features are and not know anything about them"):
+ *  each page in the colour of its subject (lib/palette.ts). Change these pages whenever a big update goes out. */
+const NEW_NOW: { icon: IonName; big: string; title: string; body: string; k: SubjectKey; ai?: true; connect?: true }[] = [
+  {
+    icon: 'ribbon',
+    big: 'Reviews',
+    title: 'Every review at a glance',
+    body: 'Open a hotel and tap Reviews. Our own stay comes first where we have filmed it, then guests, critics and awards, with their own logos.',
+    k: 'critics',
+  },
+  {
+    icon: 'color-palette',
+    big: 'Colours',
+    title: 'Every colour means one thing',
+    body: 'Orange is StayOdds and anything you tap. Green is guests, yellow is sunshine and blue is water. See them all, for day and night, in Settings under Our colours.',
+    k: 'ours',
+  },
+  {
+    icon: 'sunny',
+    big: 'Weather',
+    title: 'See the best time to go',
+    body: 'Open a hotel and tap Weather. Yellow months are dry, blue months are wet, and the best month has a gold star.',
+    k: 'sun',
+  },
+  {
+    icon: 'compass',
+    big: 'Nearby',
+    title: 'What is around your hotel',
+    body: 'Open a hotel and tap Nearby for beaches, sights and places to eat close by, with how far each one is.',
+    k: 'water',
+  },
+  {
+    icon: 'airplane',
+    big: 'Share',
+    title: 'Send a live flight link',
+    body: 'Open a flight and tap Share. The live link is now at the top, so friends can follow the flight on a map without the app.',
+    k: 'travel',
+  },
+];
 
 /** New in 1.6: shown once to everyone who already had the app, and from Home's What's new. Hotels and flights first,
  *  Connect your AI last (Oliver 24 Dec 2026: "I don't think that should be the first thing which pops up"). */
@@ -319,7 +360,7 @@ export function WelcomeTour() {
     };
   }, []);
 
-  const slides = mode === 'welcome' ? SLIDES : mode === 'ai' ? [AI_SLIDE, SCOUT_SLIDE] : mode === 'scout' ? [SCOUT_SLIDE] : mode === 'tour' ? [...NEW_16.filter((x) => !x.connect), SCOUT_SLIDE, ...NEW_14, ...WHATS_NEW, AI_SLIDE, CONNECT_SLIDE] : NEW_16;
+  const slides = mode === 'welcome' ? SLIDES : mode === 'ai' ? [AI_SLIDE, SCOUT_SLIDE] : mode === 'scout' ? [SCOUT_SLIDE] : mode === 'tour' ? [...NEW_NOW, ...NEW_16.filter((x) => !x.connect), SCOUT_SLIDE, ...NEW_14, ...WHATS_NEW, AI_SLIDE, CONNECT_SLIDE] : NEW_NOW;
   // open the guide only once the tour has gone (a browser can't show over a closing modal on iPhone)
   const pendingGuide = useRef(false);
   const flushGuide = () => {
@@ -339,6 +380,7 @@ export function WelcomeTour() {
   if (!visible || splash) return null;
   const slide = slides[Math.min(index, slides.length - 1)];
   const last = index >= slides.length - 1;
+  const hero = shade('k' in slide ? (slide.k as SubjectKey) : 'ours', isDark);
 
   return (
     <Modal visible transparent animationType="fade" statusBarTranslucent onRequestClose={() => void finish(false)}>
@@ -354,12 +396,12 @@ export function WelcomeTour() {
           >
             <Text style={[styles.skipText, { color: colors.inkSecondary }]}>{t('Skip')}</Text>
           </Pressable>
-          <View style={styles.iconWrap}>
-            <Ionicons name={slide.icon} size={30} color="#FFFFFF" />
+          <View style={[styles.hero, { backgroundColor: hero.bg }]}>
+            <Ionicons name={slide.icon} size={34} color={hero.ink} />
+            <Text style={[styles.big, { color: hero.ink }]} accessibilityElementsHidden importantForAccessibility="no" maxFontSizeMultiplier={1.15} numberOfLines={1} adjustsFontSizeToFit>
+              {t(slide.big)}
+            </Text>
           </View>
-          <Text style={styles.big} accessibilityElementsHidden importantForAccessibility="no" maxFontSizeMultiplier={1.15}>
-            {t(slide.big)}
-          </Text>
           <Text style={[styles.title, { color: colors.inkPrimary }]} accessibilityRole="header" maxFontSizeMultiplier={1.35}>
             {t(slide.title)}
           </Text>
@@ -491,17 +533,9 @@ const styles = StyleSheet.create({
   helpBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8 },
   helpText: { fontSize: 13.5, fontWeight: '700' },
   skipText: { fontSize: 14, fontWeight: '700' },
-  iconWrap: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    backgroundColor: '#E8501A',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 12,
-  },
-  big: { fontSize: 40, fontWeight: '900', color: '#E8501A', marginTop: 14 },
-  title: { fontSize: 22, fontWeight: '800', textAlign: 'center', marginTop: 6 },
+  hero: { alignSelf: 'stretch', borderRadius: 20, alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 22, paddingHorizontal: 14, marginTop: 14 },
+  big: { fontSize: 38, fontWeight: '900' },
+  title: { fontSize: 22, fontWeight: '800', textAlign: 'center', marginTop: 16 },
   body: { fontSize: 15, lineHeight: 21, textAlign: 'center', marginTop: 10 },
   aiStatus: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 14, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999 },
   aiStatusText: { fontSize: 13.5, fontWeight: '700', flexShrink: 1 },

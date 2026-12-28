@@ -91,8 +91,10 @@ export default function SettingsScreen() {
     setOpen(null);
   };
   const back = (fn: () => void) => () => {
-    router.back();
-    setTimeout(fn, 350);
+    // these sheets live on Home. Going one page back was not enough where Settings was opened from a hotel page or
+    // the side bar: the sheet then never showed (found 28 Dec 2026)
+    router.dismissTo('/' as never);
+    setTimeout(fn, 450);
   };
   const more = (p: 'trips' | 'flights' | 'ai' | 'demo') => () => router.push({ pathname: '/settings-more', params: { p } } as never);
 
