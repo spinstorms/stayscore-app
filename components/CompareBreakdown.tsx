@@ -46,7 +46,7 @@ function Rows({ hotels, rows, sc }: { hotels: Hotel[]; rows: Row[]; sc: Tones })
                   <View key={hotels[i].id} style={{ flex: 1, minWidth: 0, gap: 5 }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: right(i) ? 'flex-end' : 'flex-start' }}>
                       {win ? <Ionicons name="star" size={13} color={sc.orange} /> : null}
-                      <Text style={{ fontSize: x.v ? 16 : 14.5, fontWeight: x.v ? '800' : '600', color: !x.v ? sc.sub : win ? sc.deep : sc.ink, fontVariant: ['tabular-nums'] }}>{x.text}</Text>
+                      <Text style={{ fontSize: x.v ? 16 : 14.5, fontWeight: x.v ? '800' : '600', color: !x.v ? sc.sub : win || x.text.endsWith('%') ? sc.deep : sc.ink, fontVariant: ['tabular-nums'] }}>{x.text}</Text>
                     </View>
                     {/* nothing to measure: no empty line (Oliver, 26 Dec 2026) */}
                     {x.v ? (
