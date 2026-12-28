@@ -1,6 +1,7 @@
 import { shortHotel } from '../../../components/CompareMapSheet';
 import { fmtNum } from '../../../lib/format';
 import { FullTop, Group, PageTabs } from '../../../components/FullPage';
+import { useTabFrame } from '../../../components/TabStack';
 import { AICompareVerdict } from '../../../components/AIInsightCard';
 import { AwardLink } from '../../../components/AwardLink';
 import { awardShortLabel } from '../../../lib/awards';
@@ -168,6 +169,7 @@ function CompareScreen() {
   const stackHeader = compareWinW < 600;
   const lap = useLaptop({ off: !hotels.length });
   const rail = useRailInsets();
+  const { options: frame } = useTabFrame({ tone: 'sand' });
   const pageInsets = useSafeAreaInsets();
   const barSpace = useAndroidBarSpace();
   // Measured width of the cards row. Cards get an explicit width when side by side, because on
@@ -857,7 +859,9 @@ function CompareScreen() {
   return (
     <View style={[styles.screen, { backgroundColor: colors.sand }]}>
       {/* the map runs under the header and the phone's own bars */}
-      {mapPage && !mapWide ? <Stack.Screen options={{ title: '', headerTitle: '', headerShown: IOS, headerTransparent: true, headerStyle: { backgroundColor: 'transparent' }, contentStyle: { backgroundColor: '#0B0F14' } }} /> : null}
+      <Stack.Screen options={mapPage && !mapWide
+        ? { title: '', headerTitle: '', headerShown: IOS, headerTransparent: true, headerStyle: { backgroundColor: 'transparent' }, contentStyle: { backgroundColor: '#0B0F14' } }
+        : { ...frame, title: t('Head-to-Head'), headerTitle: t('Head-to-Head') }} />
       {mapPage ? (
         <CompareMapPage
           hotels={mapHotels}

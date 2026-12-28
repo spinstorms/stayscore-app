@@ -3,7 +3,7 @@ import { fuzzyMatch } from '../../../lib/fuzzy';
 import { areaFor, inArea } from '../../../lib/placeAreas';
 import { countryFilter } from '../../../lib/countrySearch';
 import { Ionicons } from '../../../lib/SystemIcon';
-import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import RestingList from '../../../components/RestingList';
 import { Image } from '../../../components/SafeImage';
@@ -172,6 +172,18 @@ function StayOddsHomeScreen() {
   const rightPaneRef = useRef<React.ElementRef<typeof View>>(null);
   const [listCardTop, setListCardTop] = useState(0);
   const [rightTop, setRightTop] = useState(0);
+  // measured while the phone unfolds or the page floats in, these come out wrong and nothing asks again, so the photo stood
+  // under the clock (28 Dec 2026): ask once more when everything is still
+  useFocusEffect(useCallback(() => {
+    if (!isSplitScreen) return;
+    const again = () => {
+      splitRootRef.current?.measureInWindow((x, y) => { setSplitX(Math.round(x)); setSplitY(Math.round(y)); });
+      rightPaneRef.current?.measureInWindow((_x, y) => setRightTop(Math.round(y)));
+    };
+    const timers = [450, 1200].map((ms) => setTimeout(again, ms));
+    return () => timers.forEach(clearTimeout);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the window's size is what makes the numbers old
+  }, [isSplitScreen, laptop, winW, winH]));
   // the phone list's real width: two cards side by side on an open foldable held upright or a phone on its side
   const [listW, setListW] = useState(winW);
   const {

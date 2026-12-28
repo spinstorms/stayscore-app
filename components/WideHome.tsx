@@ -578,11 +578,12 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
       ) : null}
       {/* row 1, as in the island: photo ring · flight + route · city over the landing flaps */}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        {hideRing ? null : (
+        {/* a flight with no hotel yet has no photo for the ring: an empty black circle stood there (28 Dec 2026) */}
+        {hideRing || !photo ? null : (
           // the destination in its ring, as in the island (left out when a big photo of the same hotel is right there)
           <View style={{ width: ring, height: ring, borderRadius: ring / 2, borderWidth: 3, borderColor: '#E8501A', padding: 2 }}>
             <View style={{ flex: 1, borderRadius: ring / 2, overflow: 'hidden', backgroundColor: '#2A221D' }}>
-              {photo ? <ExpoImage source={resolveHotelPhotoSource(photo.id, photo.thumbnail)} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" /> : null}
+              <ExpoImage source={resolveHotelPhotoSource(photo.id, photo.thumbnail)} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
             </View>
           </View>
         )}

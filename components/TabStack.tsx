@@ -65,6 +65,48 @@ export function StayOddsWordmark({ big }: { big?: boolean } = {}) {
 }
 
 /**
+ * The frame every tab page sits in. A page that takes the whole screen for a while (Compare's map on a closed phone) has to
+ * hand this back when it stops: options set on a screen stay until others replace them, so unfolding on Compare left the
+ * heading under the clock and the page under the rail (28 Dec 2026).
+ */
+export function useTabFrame({ hideHeader, transparentHeader, tone, scrollEdge, back }: {
+  back?: 'sand' | 'night'; scrollEdge?: 'soft' | 'hidden'; hideHeader?: boolean; transparentHeader?: boolean; tone?: Tone;
+}) {
+  const { colors } = useThemeColors();
+  const animationsOff = useAnimationsOff();
+  const t = resolveTone(tone ?? 'default', colors);
+  const sidePadding = useTabSideInsetStyle();
+  const barSpace = useAndroidBarSpace();
+  const insets = useSafeAreaInsets();
+  const { isSplitScreen } = useAdaptiveLayout();
+  const iosTransparent = process.env.EXPO_OS === 'ios' && Boolean(transparentHeader);
+  const iosBand = process.env.EXPO_OS === 'ios' && !iosTransparent && (tone === 'band' || tone === 'bandSand');
+  const compactChrome = hideHeader || (!iosTransparent && Boolean(transparentHeader)) || (process.env.EXPO_OS !== 'ios' && isSplitScreen);
+  const options = {
+    headerStyle: { backgroundColor: iosTransparent ? 'transparent' : t.header },
+    headerTransparent: iosTransparent,
+    headerTintColor: t.tint,
+    headerTitleStyle: { fontWeight: '700' as const, color: t.title, fontFamily: Fonts.sansBold },
+    headerTitleAlign: 'left' as const,
+    headerShadowVisible: false,
+    headerShown: iosTransparent ? true : !compactChrome,
+    animation: animationsOff ? ('fade' as const) : process.env.EXPO_OS === 'android' ? ('ios_from_right' as const) : ('default' as const),
+    ...(iosTransparent ? { scrollEdgeEffects: { top: scrollEdge ?? ('hidden' as const) } } : null),
+    contentStyle: {
+      // On iPhone Duo (iOS 27), UINavigationBar starts below the ~18pt top bezel safe area.
+      // Matching contentStyle.backgroundColor to the orange header fills that top strip
+      // seamlessly with zero cream break while the screen's own ScrollView paints the canvas below.
+      backgroundColor: back === 'sand' ? colors.sand : back === 'night' ? TONES.map.bg : iosBand ? t.header : t.bg,
+      ...(hideHeader || transparentHeader || iosBand ? null : sidePadding),
+      ...(compactChrome && !hideHeader && !transparentHeader ? { paddingTop: insets.top } : null),
+      ...(process.env.EXPO_OS === 'android' && isSplitScreen && !hideHeader && !transparentHeader ? { paddingBottom: insets.bottom } : null),
+      ...(barSpace && !hideHeader && !transparentHeader ? { paddingBottom: barSpace } : null),
+    },
+  };
+  return { options, iosTransparent };
+}
+
+/**
  * The native Stack each tab lives in. Native headers move into the iPhone Duo rail
  * automatically; the side padding keeps screen content clear of the rail and notches.
  */
@@ -90,41 +132,12 @@ export function TabStack({
   transparentHeader?: boolean;
   tone?: Tone;
 }) {
-  const { colors } = useThemeColors();
-  const animationsOff = useAnimationsOff();
-  const t = resolveTone(tone ?? 'default', colors);
-  const sidePadding = useTabSideInsetStyle();
-  const barSpace = useAndroidBarSpace();
-  const insets = useSafeAreaInsets();
-  const { isSplitScreen } = useAdaptiveLayout();
-  const iosTransparent = process.env.EXPO_OS === 'ios' && Boolean(transparentHeader);
-  const iosBand = process.env.EXPO_OS === 'ios' && !iosTransparent && (tone === 'band' || tone === 'bandSand');
-  const compactChrome = hideHeader || (!iosTransparent && Boolean(transparentHeader)) || (process.env.EXPO_OS !== 'ios' && isSplitScreen);
+  const { options, iosTransparent } = useTabFrame({ hideHeader, transparentHeader, tone, scrollEdge, back });
   return (
     <Stack
       // each tab's page floats in when you open it and whenever you come back to the tab (Oliver 20 Dec)
       screenLayout={({ navigation, children }) => <ScreenEnter navigation={navigation} replayOnFocus>{children}</ScreenEnter>}
-      screenOptions={{
-        headerStyle: { backgroundColor: iosTransparent ? 'transparent' : t.header },
-        headerTransparent: iosTransparent,
-        headerTintColor: t.tint,
-        headerTitleStyle: { fontWeight: '700', color: t.title, fontFamily: Fonts.sansBold },
-        headerTitleAlign: 'left',
-        headerShadowVisible: false,
-        headerShown: iosTransparent ? true : !compactChrome,
-        animation: animationsOff ? 'fade' : process.env.EXPO_OS === 'android' ? 'ios_from_right' : 'default',
-        ...(iosTransparent ? { scrollEdgeEffects: { top: scrollEdge ?? ('hidden' as const) } } : null),
-        contentStyle: {
-          // On iPhone Duo (iOS 27), UINavigationBar starts below the ~18pt top bezel safe area.
-          // Matching contentStyle.backgroundColor to the orange header fills that top strip
-          // seamlessly with zero cream break while the screen's own ScrollView paints the canvas below.
-          backgroundColor: back === 'sand' ? colors.sand : back === 'night' ? TONES.map.bg : iosBand ? t.header : t.bg,
-          ...(hideHeader || transparentHeader || iosBand ? null : sidePadding),
-          ...(compactChrome && !hideHeader && !transparentHeader ? { paddingTop: insets.top } : null),
-          ...(process.env.EXPO_OS === 'android' && isSplitScreen && !hideHeader && !transparentHeader ? { paddingBottom: insets.bottom } : null),
-          ...(barSpace && !hideHeader && !transparentHeader ? { paddingBottom: barSpace } : null),
-        },
-      }}
+      screenOptions={options}
     >
       <Stack.Screen
         name={screen}

@@ -964,3 +964,4 @@ Hotel pages: the look at the entrance (Look Around, Street View) is now the firs
 2026-12-28T15:49:48Z Android memory fault behind Listings fixed, weather easier to read with icons and its own card, map zooms in on a heard plane, laptop flight board, ride and ferry import (Oliver)
 2026-12-28T16:42:54Z every map full screen with no header, Compare map with its floating box, laptop design on every page, slower iPhone animations, whole button rows, MICHELIN stars list and known awards first, Watch button only on main pages (Oliver)
 2026-12-28T17:15:25Z hotel photos show the hotel instead of people (78 covers), Guests and Critics in every language on widgets (Oliver)
+2026-12-28T17:51:02Z Compare and Explore stay whole when a folding phone opens, no empty circle on Home, no photo twice on a hotel page (Oliver)
