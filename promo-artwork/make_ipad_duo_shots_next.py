@@ -23,7 +23,7 @@ def pic(src,a,b,W,H,bez,wf,one):
     x=(W-dv.width)//2; sh=Image.new('L',im.size,0); ImageDraw.Draw(sh).rounded_rectangle((x+20,top+30,x+dv.width-20,top+dv.height-4),radius=80,fill=110)
     im.paste(Image.new('RGB',im.size,(130,72,40)),(0,0),sh.filter(ImageFilter.GaussianBlur(W*.02))); im.paste(dv,(x,top),dv); return im
 S=[("home","Luxury hotels,","scored honestly."),("live","Your flight, live","on the map."),("hotel","One honest score","for every hotel."),("cmp","Two hotels?","See which wins."),("top","The ten best hotels,","by one clear rule."),("ex","Over 4,000 hotels,","one place to look."),("trip","Plan the whole trip,","flights included."),("cheap","Find the month","it costs least.")]
-for folder,pre,W,H,bez,wf,one in (("ipad-13","pad",2064,2752,"ipad-pro-m5-portrait.png",.93,False),("iphone-duo-landscape","duo",1902,1338,"iphone-duo-open-landscape.png",.95,True),("iphone-duo-portrait","dc",1398,2034,"iphone-duo-closed-portrait.png",.9,False)):
+for folder,pre,W,H,bez,wf,one in (("ipad-13","pad",2064,2752,"ipad-pro-m5-portrait.png",.93,False),("iphone-duo-landscape","duo",2853,2007,"iphone-duo-open-landscape.png",.95,True),("iphone-duo-portrait","dc",1398,2034,"iphone-duo-closed-portrait.png",.9,False)):
     (OUT/folder).mkdir(parents=True,exist_ok=True); fs=[]
     for n,(k,a,b) in enumerate(S,1):
         p=OUT/folder/f"{n:02d}-{k}.jpg"; pic(R/'captures-next'/'apple-wide'/f"{pre}-{k}.png",a,b,W,H,bez,wf,one).save(p,quality=94,subsampling=0); fs.append(p)
