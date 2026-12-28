@@ -89,7 +89,8 @@ export default function CollectionsScreen() {
             <Text style={styles.pctText}>{pct}%</Text>
           </View>
         ) : null}
-        <View style={styles.cardBottom}>
+        {/* room for our logo in the corner: long names ran under it */}
+        <View style={[styles.cardBottom, guestRanked ? { right: 70 } : null]}>
           {item.brand ? <BrandPlate brand={item.brand} height={30} maxWidth={120} style={{ marginBottom: 8 }} /> : null}
           <Text style={styles.name} numberOfLines={2}>
             {item.name}
@@ -97,7 +98,7 @@ export default function CollectionsScreen() {
           <Text style={styles.loc} numberOfLines={1}>
             {[item.location, item.country].filter(Boolean).join(', ')}
           </Text>
-          {item.visitedByUs ? <Text style={styles.film}>▶ We filmed it</Text> : null}
+          {item.visitedByUs ? <Text style={styles.film}>▶ {t('We filmed it')}</Text> : null}
         </View>
         {guestRanked ? <View pointerEvents="none" style={{ position: 'absolute', right: 14, bottom: 14 }}><ScoreLogo tier={logoTier(so.greatStayOdds, item)} size={44} specialOnly /></View> : null}
       </Pressable>
@@ -106,7 +107,6 @@ export default function CollectionsScreen() {
 
   const header = (
     <View style={styles.head}>
-      <Text style={styles.kicker}>COLLECTIONS</Text>
       <Text style={[styles.h1, th.h1]}>{def?.title ?? 'Collections'}</Text>
       {def ? (
         <Text style={[styles.sub, th.sub]}>
@@ -159,7 +159,6 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#F7F0E3' },
   content: { padding: 16, paddingBottom: 44, gap: 14 },
   head: { marginBottom: 2 },
-  kicker: { fontSize: 11, fontWeight: '800', letterSpacing: 1.2, color: '#E8501A' },
   h1: { fontSize: 28, fontWeight: '900', color: '#1B1A17', letterSpacing: -0.5, marginTop: 2 },
   sub: { fontSize: 15, color: '#4A443C', marginTop: 4, lineHeight: 21 },
   tabs: { gap: 8, paddingVertical: 12 },

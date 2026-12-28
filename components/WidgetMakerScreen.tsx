@@ -524,7 +524,7 @@ export default function WidgetMakerScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ title: t('Make a widget'), headerShown: true, headerBackTitle: t('Back'), headerTintColor: IOS ? ORANGE : label, headerStyle: { backgroundColor: bg }, headerTitleStyle: { color: label }, headerShadowVisible: false, contentStyle: { backgroundColor: bg } }} />
+      <Stack.Screen options={{ title: t('Make a widget'), headerShown: true, headerBackTitle: t('Back'), headerTintColor: isDark ? '#FFFFFF' : ORANGE, headerStyle: { backgroundColor: bg }, headerTitleStyle: { color: label }, headerShadowVisible: false, contentStyle: { backgroundColor: bg } }} />
       <ScrollView keyboardDismissMode="on-drag"
         ref={scrollRef}
         style={[{ flex: 1, backgroundColor: bg }, lap.body]}

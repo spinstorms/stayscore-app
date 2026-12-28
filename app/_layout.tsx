@@ -161,7 +161,7 @@ function RootStack() {
 
   const hubHeader = {
     headerStyle: { backgroundColor: isDark ? dkTone('#141210') : '#F7F0E3' },
-    headerTintColor: '#E8501A',
+    headerTintColor: isDark ? '#FFFFFF' : colors.accent,
     headerTitleStyle: {
       fontWeight: '800' as const,
       color: isDark ? '#F5F2EC' : '#1B1A17',
@@ -179,9 +179,11 @@ function RootStack() {
       screenLayout={({ navigation, route, children }) => (Platform.OS === 'ios' && route.name === '(tabs)' ? <>{children}</> : <ScreenEnter navigation={navigation}>{children}</ScreenEnter>)}
       screenOptions={({ navigation }) => ({
         headerStyle: { backgroundColor: isDark ? colors.bgWhite : colors.sand },
-        headerTintColor: colors.accent,
+        headerTintColor: isDark ? '#FFFFFF' : colors.accent,
         headerTitleStyle: { fontWeight: '700', color: colors.inkPrimary, fontFamily: Fonts.sansBold },
         headerShadowVisible: false,
+        // the arrow alone on every page, as on most already
+        headerBackButtonDisplayMode: 'minimal' as const,
         ...planeHeader(isDark),
         ...(Platform.OS === 'ios' ? { statusBarStyle } : null),
         // one push for every page on Android, like iOS's: slides in from the right over the page before (Oliver 20 Dec)

@@ -348,7 +348,7 @@ export function SimpleTrips() {
       title={t(x.place)}
       sub={short ? `${showTemp(x.t)} · ${t('in {0}', { 0: monthLong(month) })}` : `${showTemp(x.t)} · ${rain(x.r)}`}
       badge={x.p < 0 ? t('{0}% below usual', { 0: -x.p }) : x.p > 0 ? t('{0}% above usual', { 0: x.p }) : t('Usual price')}
-      badgeColor={x.p < 0 ? '#15803D' : x.p > 0 ? '#C2410C' : '#1D1916'}
+      badgeColor={x.p < 0 ? '#15803D' : x.p > 0 ? '#8A4B0A' : '#1D1916'}
       {...faceFor(x.id)}
       onPress={() => toPlace(x.place)}
     />
@@ -369,7 +369,7 @@ export function SimpleTrips() {
             <Search placeholder={t('A place, a hotel or a mood')} onGo={toPlace} />
             <View style={{ flexDirection: 'row', gap: 8 }}>
               <Chip on={false} icon="partly-sunny" label={t('By weather')} name={t('Find a place by its weather')} onPress={() => router.push('/by-weather' as never)} />
-              <ChipRow style={{ flex: 1 }} value={String(month)} onPick={(k) => setMonth(Number(k))} items={Array.from({ length: 12 }, (_, i) => (first + i) % 12).map((m) => ({ k: String(m), name: monthShort(m), long: monthLong(m) }))} />
+              <ChipRow inOrder style={{ flex: 1 }} value={String(month)} onPick={(k) => setMonth(Number(k))} items={Array.from({ length: 12 }, (_, i) => (first + i) % 12).map((m) => ({ k: String(m), name: monthShort(m), long: monthLong(m) }))} />
             </View>
           </>
         }
@@ -508,16 +508,17 @@ export function SimpleTrips() {
   );
 }
 
-function Chip({ on, label, name, icon, onPress }: { icon?: React.ComponentProps<typeof Ionicons>['name']; on: boolean; label: string; name?: string; onPress: () => void }) {
+function Chip({ on, label, name, icon, tight, onPress }: { /** on a phone: less space inside, and the line is filled to its edge, so no button sits alone */ tight?: boolean; icon?: React.ComponentProps<typeof Ionicons>['name']; on: boolean; label: string; name?: string; onPress: () => void }) {
   const { colors, isDark } = useThemeColors();
   return (
     <PressableBounce
       scaleTo={0.95}
+      wrapStyle={tight ? { flexGrow: 1 } : undefined}
       onPress={() => { selectionTick(); onPress(); }}
       accessibilityRole="button"
       accessibilityState={{ selected: on }}
       accessibilityLabel={name}
-      style={[st.chip, { backgroundColor: on ? '#C2410C' : isDark ? '#1F1B18' : '#FFFFFF', borderColor: on ? '#C2410C' : isDark ? '#3A322B' : '#E4D6C6' }]}
+      style={[st.chip, { backgroundColor: on ? '#E8501A' : isDark ? '#1F1B18' : '#FFFFFF', borderColor: on ? '#E8501A' : isDark ? '#3A322B' : '#E4D6C6' }, tight ? { paddingHorizontal: 10, gap: 5 } : null]}
     >
       {icon ? <Ionicons name={icon} size={17} color={on ? '#FFFFFF' : isDark ? '#FF9D6B' : '#C2410C'} /> : null}
       <Text style={{ fontSize: 16, fontWeight: '800', color: on ? '#FFFFFF' : colors.inkPrimary }} maxFontSizeMultiplier={1.3}>{label}</Text>
@@ -828,6 +829,7 @@ const WISHES: { k: Extra; n: string; i: React.ComponentProps<typeof Ionicons>['n
  * have a tab for based on weather ... having it just in Insights seems like a shame").
  */
 export function SimpleByWeather() {
+  const phone = useWindowDimensions().width < 600;
   const { colors } = useThemeColors();
   const d = useSite();
   const { faceFor } = usePhotoFor(d);
@@ -847,7 +849,7 @@ export function SimpleByWeather() {
       title={t(x.place)}
       sub={[showTemp(x.t), rain(x.mm), x.warmSea != null ? t('Sea {0}', { 0: showTemp(x.warmSea) }) : ''].filter(Boolean).join(' · ')}
       badge={x.price == null ? undefined : x.price < 0 ? t('{0}% below usual', { 0: -x.price }) : x.price > 0 ? t('{0}% above usual', { 0: x.price }) : t('Usual price')}
-      badgeColor={(x.price ?? 0) < 0 ? '#15803D' : (x.price ?? 0) > 0 ? '#C2410C' : '#1D1916'}
+      badgeColor={(x.price ?? 0) < 0 ? '#15803D' : (x.price ?? 0) > 0 ? '#8A4B0A' : '#1D1916'}
       {...faceFor(x.id)}
       onPress={() => toPlace(x.place)}
     />
@@ -862,15 +864,15 @@ export function SimpleByWeather() {
       hero={list[0] ? asTop(placeCard(list[0])) : undefined}
       above={
         <>
-          <ChipRow value={String(month)} onPick={(k) => { setMore(12); setMonth(Number(k)); }} items={Array.from({ length: 12 }, (_, i) => (first + i) % 12).map((m) => ({ k: String(m), name: monthShort(m), long: monthLong(m) }))} />
+          <ChipRow inOrder value={String(month)} onPick={(k) => { setMore(12); setMonth(Number(k)); }} items={Array.from({ length: 12 }, (_, i) => (first + i) % 12).map((m) => ({ k: String(m), name: monthShort(m), long: monthLong(m) }))} />
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {HEATS.map((x) => (
-              <Chip key={x.k} on={heat === x.k} icon={x.i} label={t(x.n)} name={`${t(x.n)}, ${range(x.k)}`} onPress={() => { setMore(12); setHeat((h) => (h === x.k ? null : x.k)); }} />
+              <Chip key={x.k} tight={phone} on={heat === x.k} icon={x.i} label={t(x.n)} name={`${t(x.n)}, ${range(x.k)}`} onPress={() => { setMore(12); setHeat((h) => (h === x.k ? null : x.k)); }} />
             ))}
           </View>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {WISHES.map((x) => (
-              <Chip key={x.k} on={extras.includes(x.k)} icon={x.i} label={t(x.n)} onPress={() => { setMore(12); setExtras((e) => (e.includes(x.k) ? e.filter((y) => y !== x.k) : [...e, x.k])); }} />
+              <Chip key={x.k} tight={phone} on={extras.includes(x.k)} icon={x.i} label={t(x.n)} onPress={() => { setMore(12); setExtras((e) => (e.includes(x.k) ? e.filter((y) => y !== x.k) : [...e, x.k])); }} />
             ))}
           </View>
           <Text style={{ fontSize: 16, lineHeight: 22, fontWeight: '700', color: colors.inkSecondary }} accessibilityLiveRegion="polite">

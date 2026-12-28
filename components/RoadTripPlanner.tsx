@@ -548,7 +548,7 @@ export default function RoadTripPlanner() {
         headerTransparent: photoTop,
         headerStyle: { backgroundColor: photoTop ? 'transparent' : colors.sand },
         headerShadowVisible: false,
-        headerTintColor: isDark ? '#FFFFFF' : colors.inkPrimary,
+        headerTintColor: isDark ? '#FFFFFF' : colors.accent,
         scrollEdgeEffects: { top: photoTop ? ('hidden' as const) : ('automatic' as const) },
         contentStyle: { backgroundColor: colors.sand, ...side },
         ...planeHeader(isDark),

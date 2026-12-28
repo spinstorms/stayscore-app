@@ -150,7 +150,7 @@ export default function WhereCheapScreen() {
             <Text style={{ fontSize: 15, lineHeight: 21, color: colors.inkSecondary, marginTop: 4 }}>
               {t('Each place against its own usual price, so a cheap month in an expensive city still counts.')}
             </Text>
-            <ChipRow style={{ marginTop: 12 }} value={String(month)} onPick={(k) => setMonth(Number(k))} items={Array.from({ length: 12 }, (_, i) => (next + i) % 12).map((m) => ({ k: String(m), name: monthShort(m), long: monthLong(m) }))} />
+            <ChipRow inOrder style={{ marginTop: 12 }} value={String(month)} onPick={(k) => setMonth(Number(k))} items={Array.from({ length: 12 }, (_, i) => (next + i) % 12).map((m) => ({ k: String(m), name: monthShort(m), long: monthLong(m) }))} />
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginTop: 12 }}>
               <PriceKey isDark={isDark} color={colors.inkSecondary} />
               <Pressable

@@ -24,7 +24,7 @@ Live on Google now: 1.6.9, phone and watch (published 28 Dec 2026). Ticked = tes
 - [x] 15d. Words grow with a big widget; one-fact widgets stop growing
 
 ## Built since 1.6.9, public on Google for the first time
-- [ ] 16. The new design, day and night colours
+- [x] 16. The new design, day and night colours
 - [ ] 17. StayOdds Gold, Recommended and Top 10
 - [ ] 18. Rounded maps and photos, and the new folding rules
 - [ ] 19. Weather and price charts for each month

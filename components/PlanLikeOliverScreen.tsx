@@ -153,7 +153,7 @@ export default function PlanLikeOliverScreen() {
           title: t('Plan it like Uncharted Itinerary'),
           headerShown: true,
           headerBackTitle: t('Back'),
-          headerTintColor: IOS ? ORANGE : label,
+          headerTintColor: isDark ? '#FFFFFF' : ORANGE,
           headerStyle: { backgroundColor: bg },
           headerTitleStyle: { color: label },
           headerShadowVisible: false,

@@ -35,7 +35,7 @@ export function FullFrame() {
         headerBackButtonDisplayMode: 'minimal',
         headerStyle: { backgroundColor: colors.sand },
         headerShadowVisible: false,
-        headerTintColor: isDark ? '#FFFFFF' : colors.inkPrimary,
+        headerTintColor: isDark ? '#FFFFFF' : colors.accent,
         contentStyle: { backgroundColor: colors.sand, ...side, ...(IOS ? null : { paddingBottom: insets.bottom }) },
       }}
     />

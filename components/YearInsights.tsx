@@ -212,7 +212,7 @@ function LookUp({ p, wx, rain }: { p: YearProps; wx: NonNullable<YearInsightsDat
         ) : null}
       </View>
       {list.length ? (
-        <ChipRow on="#0369A1" value={x.place} onPick={(k) => { setName(k); setQ(''); Keyboard.dismiss(); }} items={list.slice(0, 40).map((w) => ({ k: w.place, name: w.place }))} />
+        <ChipRow value={x.place} onPick={(k) => { setName(k); setQ(''); Keyboard.dismiss(); }} items={list.slice(0, 40).map((w) => ({ k: w.place, name: w.place }))} />
       ) : (
         <Text style={{ fontSize: 15, color: BODY(d) }}>{t('We have no weather for that place yet.')}</Text>
       )}
@@ -297,7 +297,7 @@ export function YearWeather(p: YearProps & { /** opened from a fact: straight to
   const heat = (c: number) => (isDark ? (c < 24 ? '#4A4032' : c < 30 ? '#6B4A1E' : '#8A4A16') : c < 24 ? '#F3E9D6' : c < 30 ? '#FBDDB0' : '#F8C08A');
   const blue = isDark ? '#7CC4EE' : '#0369A1';
   const monthChips = (
-    <ChipRow on="#0369A1" value={String(month)} onPick={(k) => setMonth(Number(k))} items={Array.from({ length: 12 }, (_, i) => (next + i) % 12).map((m) => ({ k: String(m), name: monthShort(m), long: monthLong(m) }))} />
+    <ChipRow inOrder value={String(month)} onPick={(k) => setMonth(Number(k))} items={Array.from({ length: 12 }, (_, i) => (next + i) % 12).map((m) => ({ k: String(m), name: monthShort(m), long: monthLong(m) }))} />
   );
   const good = (
       <Panel plain eyebrow="Where to go each month" title="Good weather, and not at its most expensive" sub="Warm afternoons and little rain, cheapest against their own usual price first.">
@@ -583,7 +583,7 @@ export function YearWeather(p: YearProps & { /** opened from a fact: straight to
     { k: 'air', n: 'Air and light', i: 'partly-sunny' },
   ] as const;
   const pick = y.snow?.length ? (
-    <ChipRow on="#0369A1" style={{ width: '100%' }} value={topic} onPick={setTopic} items={topics.map((x) => ({ k: x.k, name: t(x.n), icon: x.i }))} />
+    <ChipRow style={{ width: '100%' }} value={topic} onPick={setTopic} items={topics.map((x) => ({ k: x.k, name: t(x.n), icon: x.i }))} />
   ) : null;
   const wide = !!p.colW;
   const sets: Record<Exclude<Topic, 'all'>, [React.ReactNode, React.ReactNode]> = {

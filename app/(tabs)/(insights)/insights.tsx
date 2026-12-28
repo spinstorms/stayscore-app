@@ -1072,6 +1072,10 @@ function BrandTabs({ index, value, onChange, faceOf }: { index: BrandIndex; valu
     const slug = slugMap[clean] || clean;
     return `${SITE_URL}/assets/brand-logos/${slug}.png`;
   };
+  // whole cards only, never one sliced by the edge
+  const [shelfW, setShelfW] = useState(0);
+  const fit = Math.max(1, Math.floor((shelfW + 10) / 168));
+  const cardW = shelfW ? Math.floor((shelfW - 10 * (fit - 1)) / fit) : 158;
   return (
     <View style={{ width: '100%', gap: 10 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
@@ -1081,11 +1085,11 @@ function BrandTabs({ index, value, onChange, faceOf }: { index: BrandIndex; valu
         </PressableBounce>
       </View>
       <Text style={[styles.sub, { marginTop: -6 }]}>{t('The % is what guests usually give its hotels')}</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={cardW + 10} decelerationRate="fast" onLayout={(e) => setShelfW(Math.floor(e.nativeEvent.layout.width))} contentContainerStyle={{ gap: 10 }}>
         {storyKeys.map((k) => {
           const tab = index.tabs[k];
           const name = (tab?.name || k).replace(' (all brands)', '');
-          return <BrandCard key={k} name={name} n={tab?.n} score={tab?.median} photo={faces.get(k)?.photo} logo={logoForKey(k)} width={158} on={value === k} onPress={() => onChange(value === k ? 'all' : k)} />;
+          return <BrandCard key={k} name={name} n={tab?.n} score={tab?.median} photo={faces.get(k)?.photo} logo={logoForKey(k)} width={cardW} on={value === k} onPress={() => onChange(value === k ? 'all' : k)} />;
         })}
       </ScrollView>
       <Modal visible={open} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setOpen(false)}>

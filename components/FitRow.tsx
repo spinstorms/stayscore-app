@@ -14,7 +14,7 @@ export type FitItem<K extends string> = { k: K; /** its words, for the list behi
  * I don't think that looks good"): as many as fit whole, then one at the end that opens the rest. When the chosen one is among
  * the rest, that last button carries its name.
  */
-export function FitRow<K extends string>({ items, value, onPick, more, gap = 8, fill, style }: {
+export function FitRow<K extends string>({ items, value, onPick, more, gap = 8, fill, inOrder, style }: {
   items: readonly FitItem<K>[];
   value: K | null;
   onPick: (k: K) => void;
@@ -23,6 +23,8 @@ export function FitRow<K extends string>({ items, value, onPick, more, gap = 8, 
   gap?: number;
   /** the buttons grow to fill the row even when they all fit */
   fill?: boolean;
+  /** months: stop at the first that doesn't fit, so April is never followed by July */
+  inOrder?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
   const { isDark } = useThemeColors();
@@ -40,9 +42,13 @@ export function FitRow<K extends string>({ items, value, onPick, more, gap = 8, 
     // in their own order, leaving out any that is too long for what is left, so a long name never leaves the row half empty
     const fits = (last: number) => {
       let used = last;
+      let full = false;
       return items.filter((i) => {
         const next = used + gap + (w[`i:${i.k}`] ?? 0);
-        if (next > room) return false;
+        if (full || next > room) {
+          full = full || !!inOrder;
+          return false;
+        }
         used = next;
         return true;
       });
@@ -105,7 +111,7 @@ const st = StyleSheet.create({
 });
 
 /** A row of ordinary choices (months, places, lists), whole on every phone: the rest are behind More. */
-export function ChipRow<K extends string>({ items, value, onPick, on = '#E8501A', style }: { items: readonly { k: K; name: string; /** the full name, for reading aloud and the list */ long?: string; icon?: React.ComponentProps<typeof Ionicons>['name'] }[]; value: K | null; onPick: (k: K) => void; /** the chosen one's colour */ on?: string; style?: StyleProp<ViewStyle> }) {
+export function ChipRow<K extends string>({ items, value, onPick, on = '#E8501A', inOrder, style }: { items: readonly { k: K; name: string; /** the full name, for reading aloud and the list */ long?: string; icon?: React.ComponentProps<typeof Ionicons>['name'] }[]; value: K | null; onPick: (k: K) => void; /** the chosen one's colour */ on?: string; style?: StyleProp<ViewStyle>; inOrder?: boolean }) {
   const { isDark } = useThemeColors();
   const ink = isDark ? '#F5F2EC' : '#0F2B33';
   const look = (sel: boolean) => [st.chip, sel ? { backgroundColor: on, borderColor: on } : { backgroundColor: isDark ? '#26211D' : '#FFFFFF', borderColor: isDark ? '#4A4038' : '#E0CDB8' }];
@@ -114,6 +120,7 @@ export function ChipRow<K extends string>({ items, value, onPick, on = '#E8501A'
   return (
     <FitRow
       gap={7}
+      inOrder={inOrder}
       style={style}
       value={value}
       onPick={pick}

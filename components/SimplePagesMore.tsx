@@ -474,5 +474,5 @@ const st = StyleSheet.create({
   chip: { borderRadius: 16, paddingHorizontal: 14, paddingVertical: 7, shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 3 },
   hotel: { flexDirection: 'row', alignItems: 'center', gap: 13, borderRadius: 24, padding: 11, paddingRight: 16, shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 14, shadowOffset: { width: 0, height: 5 }, elevation: 7 },
   film: { aspectRatio: 16 / 9, overflow: 'hidden', backgroundColor: '#1D1916' },
-  line: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, minHeight: 54, borderRadius: 18, borderWidth: 1.5, paddingHorizontal: 16 },
+  line: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, minHeight: 54, borderRadius: 27, borderWidth: 1.5, paddingHorizontal: 16 },
 });
