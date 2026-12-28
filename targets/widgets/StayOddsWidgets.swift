@@ -4937,19 +4937,21 @@ struct MyWidgetEntity: AppEntity {
 
 @available(iOS 17.0, *)
 struct MyWidgetQuery: EntityQuery {
+  /// the same first choice as on Android (Oliver, 28 Dec 2026: a widget made and saved later had to be picked by hand)
+  static let newest = MyWidgetEntity(id: autoChoice, name: "Your newest widget", detail: "The last one you saved in StayOdds")
   func all() -> [MyWidgetEntity] {
-    (SnapshotStore.load().customWidgets ?? []).map { MyWidgetEntity(id: $0.id, name: $0.name, detail: $0.subtitle ?? $0.title) }
+    [Self.newest] + (SnapshotStore.load().customWidgets ?? []).map { MyWidgetEntity(id: $0.id, name: $0.name, detail: $0.subtitle ?? $0.title) }
   }
   func entities(for identifiers: [String]) async throws -> [MyWidgetEntity] { all().filter { identifiers.contains($0.id) } }
   func suggestedEntities() async throws -> [MyWidgetEntity] { all() }
-  /// a newly added My Widget takes the newest one you made
-  func defaultResult() async -> MyWidgetEntity? { all().first }
+  /// a newly added My Widget follows the newest one you saved
+  func defaultResult() async -> MyWidgetEntity? { Self.newest }
 }
 
 @available(iOS 17.0, *)
 struct MyWidgetIntent: WidgetConfigurationIntent {
   static var title: LocalizedStringResource = "Choose Widget"
-  static var description = IntentDescription("Pick one of the widgets you made in StayOdds.")
+  static var description = IntentDescription("Show the newest widget you made, or always the same one.")
   @Parameter(title: "Widget")
   var widget: MyWidgetEntity?
 }

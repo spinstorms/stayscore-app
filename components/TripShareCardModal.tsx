@@ -517,7 +517,7 @@ export function TripShareCardModal(props: TripShareCardModalProps) {
     try {
       if (Platform.OS === 'web') {
         await Clipboard.setStringAsync(shareUrl).catch(() => {});
-        showToast('Trip link copied! Open on iOS/Android or stayodds.com/trips to export the image.');
+        showToast(t('Link copied'));
         return;
       }
       await routeSkyReady();
@@ -545,7 +545,7 @@ export function TripShareCardModal(props: TripShareCardModalProps) {
       <View style={[styles.sheet, sheetTop ? { paddingTop: sheetTop } : null]}>
         <View style={styles.head}>
           <View>
-            <Text style={styles.kicker}>SHARE TRIP CARD</Text>
+            <Text style={styles.kicker}>{t('Share picture')}</Text>
             <Text style={styles.title} numberOfLines={1}>
               {tripName}
             </Text>
@@ -556,19 +556,17 @@ export function TripShareCardModal(props: TripShareCardModalProps) {
         </View>
 
         <View style={styles.formatRow}>
-          {(['1:1', '9:16', '16:9'] as ShareFormat[]).map((f) => {
+          {/* the same three as a hotel's share page */}
+          {([
+            ['1:1', t('Square'), 'Instagram, Facebook'],
+            ['16:9', t('Wide'), 'X, LinkedIn, YouTube'],
+            ['9:16', t('Story'), 'Stories, TikTok'],
+          ] as const).map(([f, name, where]) => {
             const on = format === f;
-            const lbl = f === '1:1' ? 'Square (1:1)' : f === '9:16' ? 'Story (9:16)' : 'Wide (16:9)';
             return (
-              <Pressable accessibilityRole="button"
-                key={f}
-                onPress={() => {
-                  lightImpact();
-                  setFormat(f);
-                }}
-                style={[styles.fmtPill, on && styles.fmtPillOn]}
-              >
-                <Text style={[styles.fmtText, on && styles.fmtTextOn]}>{lbl}</Text>
+              <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} key={f} onPress={() => { lightImpact(); setFormat(f); }} style={[styles.fmtPill, on && styles.fmtPillOn]}>
+                <Text style={[styles.fmtText, on && styles.fmtTextOn]}>{name}</Text>
+                <Text style={styles.fmtSub}>{where}</Text>
               </Pressable>
             );
           })}
@@ -586,10 +584,10 @@ export function TripShareCardModal(props: TripShareCardModalProps) {
             {exporting ? (
               <ActivityIndicator size="small" color="#FFFFFF" />
             ) : (
-              <Ionicons name="image-outline" size={18} color="#FFFFFF" />
+              <Ionicons name="share-outline" size={18} color="#FFFFFF" />
             )}
             <Text style={styles.shareBtnText}>
-              {exporting ? 'Making the image…' : 'Export & Share Image'}
+              {exporting ? t('Making the picture…') : t('Share picture')}
             </Text>
           </Pressable>
         </View>
@@ -623,22 +621,22 @@ const styles = StyleSheet.create({
   },
   formatRow: {
     flexDirection: 'row',
-    justifyContent: 'center',
-    gap: 8,
+    gap: 10,
     paddingHorizontal: 18,
     paddingVertical: 12,
   },
   fmtPill: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 999,
-    borderWidth: 1,
+    flex: 1,
+    padding: 10,
+    borderRadius: 12,
+    borderWidth: 1.5,
     borderColor: '#F2D7C3',
     backgroundColor: '#FFFFFF',
   },
-  fmtPillOn: { backgroundColor: '#E8501A', borderColor: '#E8501A' },
-  fmtText: { fontSize: 12.5, fontWeight: '800', color: '#1B1A17' },
-  fmtTextOn: { color: '#FFFFFF' },
+  fmtPillOn: { backgroundColor: '#FFEFE4', borderColor: '#C2410C' },
+  fmtText: { fontSize: 13.5, fontWeight: '800', color: '#1B1A17' },
+  fmtTextOn: { color: '#C2410C' },
+  fmtSub: { fontSize: 11, color: '#4A443C', marginTop: 2 },
   previewWrap: {
     alignItems: 'center',
     paddingHorizontal: 18,

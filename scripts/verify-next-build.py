@@ -475,6 +475,10 @@ def main() -> int:
         if real < kinds:
             print(f'✗ {f}: {real} of {kinds} widgets show the real thing in their preview')
             bad += 1
+    # My Widget on the iPhone follows the newest one saved, as on Android (Oliver, 28 Dec 2026)
+    if 'MyWidgetEntity? { Self.newest }' not in (ROOT / 'targets/widgets/StayOddsWidgets.swift').read_text():
+        print('✗ My Widget on the iPhone does not follow the newest one saved')
+        bad += 1
     # an icon left out of Android's list is shown in Settings but never set (the gold one, 28 Dec 2026)
     ids = lambda f, rx, q: set(re.findall(q, re.search(rx, (ROOT / f).read_text(), re.S)[1])) - {'classic'}
     built = ids('plugins/withAppIcons.js', r"const ICONS = \[(.*?)\]", r"'(\w+)'")
