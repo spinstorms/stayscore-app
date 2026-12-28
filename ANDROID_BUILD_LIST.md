@@ -9,7 +9,7 @@ Live on Google now: 1.6.9, phone and watch (published 28 Dec 2026). Ticked = tes
 - [ ] 4. Delay, gate and cancellation alerts on phones older than Android 16
 - [x] 5. Cancelled, minutes late, arrival terminal and baggage belt on the card
 - [ ] 6. "Boarding soon" alert
-- [ ] 7. "On the way to your hotel" after the airport
+- [x] 7. "On the way to your hotel" after the airport
 - [x] 8. Cards come back after a restart
 - [x] 9. Reminders on time while the phone sleeps
 - [ ] 10. 182 plane photos built in
@@ -17,7 +17,7 @@ Live on Google now: 1.6.9, phone and watch (published 28 Dec 2026). Ticked = tes
 - [ ] 12. Navy and gold passport icon
 - [ ] 13. No grey strip on phones with three buttons
 - [ ] 14. Small example flight on Home
-- [ ] 15. Daytime photos in the widgets (Singapore was fireworks at night)
+- [x] 15. Daytime photos in the widgets (Singapore was fireworks at night)
 - [x] 15a. Next flight widget: the same flight board as the iPhone, for planes, boats, cars and trains
 - [x] 15b. Widgets: lighter photos, fewer labels, readable colours, checked at every size up to a full tablet page
 - [x] 15c. Window seat widget without the drawn window

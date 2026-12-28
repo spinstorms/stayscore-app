@@ -6,6 +6,7 @@ on the small and the large screen, with normal and with the largest text, and wi
   python3 scripts/widget-check/watch.py --out DIR                        everything, small screen, largest text
   python3 scripts/widget-check/watch.py --screens small,small-normal,large --cases usual,long,none
   python3 scripts/widget-check/watch.py --only tiles
+  python3 scripts/widget-check/watch.py --langs de,fr,es,it,pt-BR,in,ja,ko,zh-CN,ar,fa      each language StayOdds speaks
 
 Needs the debug watch app on an emulator (--port, default 5584). Its data is replaced by the made-up trip below and put back after.
 One sheet a case and screen, round as the watch shows it, so a letter cut by the edge is seen.
@@ -13,7 +14,7 @@ One sheet a case and screen, round as the watch shows it, so a letter cut by the
 import argparse, io, json, os, re, subprocess, sys, time, html, datetime as D
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image, ImageDraw
-ap = argparse.ArgumentParser(); ap.add_argument('--port', default='5584'); ap.add_argument('--out', default='/tmp/watch-check'); ap.add_argument('--screens', default='small'); ap.add_argument('--cases', default='usual,long'); ap.add_argument('--only', default='pages,inner,tiles')
+ap = argparse.ArgumentParser(); ap.add_argument('--port', default='5584'); ap.add_argument('--out', default='/tmp/watch-check'); ap.add_argument('--screens', default='small'); ap.add_argument('--cases', default='usual,long'); ap.add_argument('--langs', default='', help='de,fr,ar...: StayOdds in each of these languages'); ap.add_argument('--only', default='pages,inner,tiles')
 A = ap.parse_args(); os.makedirs(A.out, exist_ok=True); P = 'com.stayodds.app'
 ADB = os.path.expanduser('~/Library/Android/sdk/platform-tools/adb')
 def adb(*a): return subprocess.run([ADB, '-s', 'emulator-' + A.port, *a], capture_output=True).stdout
@@ -57,11 +58,12 @@ def sheet(name, shots):
     o.save(f'{A.out}/{name}.png'); print(f'{A.out}/{name}.png', len(shots))
 size, font = sh('wm size').split()[-1], sh('settings get system font_scale')
 try:
-    sh('svc power stayon true; input keyevent WAKEUP'); sh(f'pm grant {P} android.permission.POST_NOTIFICATIONS')
+    sh('dumpsys battery unplug; svc power stayon true; settings put system screen_off_timeout 1800000; input keyevent WAKEUP'); sh(f'pm grant {P} android.permission.POST_NOTIFICATIONS')
     for sc in A.screens.split(','):
         px, fs = SCREENS[sc]; sh(f'wm size {px}x{px}; settings put system font_scale {fs}'); time.sleep(2)
-        for kind in A.cases.split(','):
-            put(kind); out = []
+        for lang, kind in [(l, k) for l in A.langs.split(',') for k in A.cases.split(',')]:
+            if A.langs: sh(f'cmd locale set-app-locales {P} --user 0 --locales {lang}')
+            put(kind); out = []; tag = (lang + '-' if lang else '') + kind
             go = lambda page: sh(f'am start -n {P}/.wear.MainActivity --es page "{page}"')
             if 'pages' in A.only:
                 for p in ['flights', 'trips', 'taxi', 'bedside', 'nearby', 'shortlist', 'compare']: go(p); time.sleep(2.2 if out else 4); out.append(shot(p))
@@ -69,11 +71,13 @@ try:
                 for p in ['go:trip/sample', 'go:stop/sample/0', 'hotel:capella-bangkok', 'weather', 'go:compare', 'go:taxipick']:
                     go(p); time.sleep(2.6); out.append(shot(p))
                     for i in range(2): swipe(px); time.sleep(1.4); out.append(shot(f'{p} +{i + 1}'))
-            sheet(f'{kind}-{sc}-pages', out); out = []
+            sheet(f'{tag}-{sc}-pages', out); out = []
             if 'tiles' in A.only:
                 for t in TILES:
                     r = sh(f'am broadcast -a com.google.android.wearable.app.DEBUG_SURFACE --es operation add-tile --ecn component {P}/.wear.{t}TileService'); m = re.search(r'Index=\[?(\d+)', r)
                     sh(f'am broadcast -a com.google.android.wearable.app.DEBUG_SYSUI --es operation show-tile --ei index {m[1] if m else 0}'); time.sleep(3); out.append(shot(t))
-                sheet(f'{kind}-{sc}-tiles', out)
+                sheet(f'{tag}-{sc}-tiles', out)
 finally:
+    sh('dumpsys battery reset')
+    if A.langs: sh(f'cmd locale set-app-locales {P} --user 0 --locales ""')
     sh(f'wm size {size}; settings put system font_scale {font}'); write(was) if was else None
