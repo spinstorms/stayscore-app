@@ -1,3 +1,10 @@
+**28 Dec 2026 10:20 (Mac Claude): ANDROID FEEDBACK (OTA), AND TWO THINGS WAITING FOR OLIVER'S YES**
+Sent: the black flight card fills with the plane's photo when it is tall (FlightIslandCard `fill`); Flights on open Android screens has no
+header, its map fills its half (FlightsScreen `bare`), tabs always fit (PageTabs `fit`); the header plane (FlightsRound) shows only where no
+menu does; Search this area clear of the Map's buttons; Trips' landing-time button readable.
+Waiting: (1) the half-screen map/photo as a rounded floating box, 12 pt gap, 28 radius, on Trips, Explore and Flights, both platforms
+(mock-up sent); (2) half fold: laptop pose uses the page's own layout, the flight board only on Flights or on the front screen (tent).
+
 **28 Dec 2026 06:20 (Mac Claude): LIGHTER BIG PHOTOS (OTA)**
 98 of the full-size hotel photos were 1.2 to 5 MB straight from hotels' own sites. They now have 2,000 px webp copies on the website
 (assets/hotel-wide/<hotel>.webp) and the address in hero-photos / gallery-sharp / wide-photos.json ends in ?url=<original>, which

@@ -957,3 +957,4 @@ Hotel pages: the look at the entrance (Look Around, Street View) is now the firs
 2026-12-28T05:34:46Z long flights keep the plane on the Android map, plane photo fills its card on tablets, score of the day on the white plate, Compare names never break on a folded Duo (Oliver)
 2026-12-28T05:39:06Z nothing cut short in Explore's list on an open Android fold (Oliver)
 2026-12-28T06:18:24Z big hotel photos load faster, same sharpness (Oliver)
+2026-12-28T10:13:07Z Android: plane photo on the flight card, full map on Flights, no repeated plane buttons (Oliver)
