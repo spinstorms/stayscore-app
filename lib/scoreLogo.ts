@@ -6,7 +6,8 @@ import type { Hotel } from './types';
  * gold with the orange around it"):
  *  - gold, "StayOdds Gold" (navy and gold): an expert award, 1,000 or more guest reviews on three or more sites, and a StayOdds score
  *    of 97% or more. The Top 10 is the ten best of these.
- *  - ours, "StayOdds Recommended" (orange): we stayed there ourselves and it scores 90% or more
+ *  - ours, "StayOdds Recommended" (orange): we stayed there ourselves and it scores 90% or more. Stayed there = our own full-length film,
+ *    or STAYED: a stay whose film is not out yet. A hotel we only have a short clip of does not count (Oliver, 28 Dec 2026)
  *  - goldOurs (gold with an orange ring): both
  *  - plain: everything else
  * An expert award is one given by inspectors or a panel: a MICHELIN Key, Forbes Five-Star or World's 50 Best. La Liste and Travel +
@@ -16,6 +17,9 @@ import type { Hotel } from './types';
 export type LogoTier = 'plain' | 'gold' | 'ours' | 'goldOurs';
 export const GOLD_FROM = 97;
 export const OURS_FROM = 90;
+const STAYED = new Set(['hiliwatu-ubud', 'park-hyatt-maldives', 'cap-karoso-sumba']);
+/** our own stay, not only a short clip of the hotel */
+export const weStayed = (h: Pick<Hotel, 'visitedByUs' | 'coverageType'> & { id?: string }) => Boolean(h.visitedByUs) && (h.coverageType === 'Full Review' || STAYED.has(h.id ?? ''));
 /** a review site counts as one of the three from this many reviews */
 const EACH = 100;
 const SITES = 3;
@@ -32,12 +36,12 @@ export function hasExpertAward(h: Pick<Hotel, 'officialAwards'> | null | undefin
   );
 }
 
-export function logoTier(score: number | null | undefined, h: Pick<Hotel, 'verifiedGuest' | 'visitedByUs' | 'officialAwards' | 'propertyStatus'> | null | undefined): LogoTier {
+export function logoTier(score: number | null | undefined, h: Pick<Hotel, 'verifiedGuest' | 'visitedByUs' | 'coverageType' | 'officialAwards' | 'propertyStatus'> & { id?: string } | null | undefined): LogoTier {
   if (score == null || !h) return 'plain';
   // a hotel that has closed keeps its score and no award
   if (/closed/i.test(h.propertyStatus?.operatingStatus || '')) return 'plain';
   const gold = score >= GOLD_FROM && hasExpertAward(h) && enoughReviews(h);
-  if (h.visitedByUs && score >= OURS_FROM) return gold ? 'goldOurs' : 'ours';
+  if (weStayed(h) && score >= OURS_FROM) return gold ? 'goldOurs' : 'ours';
   return gold ? 'gold' : 'plain';
 }
 

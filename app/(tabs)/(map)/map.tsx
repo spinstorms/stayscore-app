@@ -1144,6 +1144,19 @@ function WorldMap() {
   };
   // (or, out on a tour, while where you are is in view)
   const aroundNear = !around ? true : nearView(around.stay) || (meAway ? nearView(meAway) : false);
+  // the map taken somewhere else (Oliver's iPad, 28 Dec 2026: back home in Surrey, the list still said "Around Raffles
+  // Singapore"): the list folds away, and its pill is there again when that hotel is back in view. Only once the map has
+  // been to the hotel, and not in the middle of a flight there.
+  const aroundLeft = aroundIsOpen && !aroundNear && aroundPlaces.length > 0;
+  useEffect(() => {
+    if (!aroundLeft) return undefined;
+    const timer = setTimeout(() => {
+      setAroundOpen(false);
+      setAroundPlaces([]);
+      aroundFlownFor.current = null;
+    }, 1600);
+    return () => clearTimeout(timer);
+  }, [aroundLeft]);
   // phones with the Around sheet up: the map is about that hotel, and the "Search this area" pill took most of the strip
   // of map left above the sheet (final check 12 Dec, closed Duo: Capella fitted under the sheet, only place pins above)
   const searchPillOn = showSearchArea && !(aroundIsOpen && !aroundSide);

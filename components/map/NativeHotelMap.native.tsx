@@ -7,6 +7,7 @@ import { Platform, StyleSheet, useWindowDimensions } from 'react-native';
 import { lightImpact } from '../../lib/haptics';
 import { useThemeColors } from '../../lib/theme';
 import { plateBoxFor, useLogoPinIcons, type LogoPinItem } from '../LogoPinIcons';
+import { t } from '../../lib/i18n';
 import { clusterHotels, mergeOnScreen, type HotelClusterBubble, type HotelScorePin } from '../../lib/mapCluster';
 import { useSafeAreaInsets } from '../../lib/safeArea';
 import { useAppleCameraFix } from './useAppleCameraFix';
@@ -756,7 +757,7 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
         };
       });
       const hide = new Set(
-        dots.filter((d) => pins.some((p) => touch(d, d.type === 'cluster' ? 34 : 48, 26, false, p, pillW(p.label)))).map((d) => d.id)
+        dots.filter((d) => pins.some((p) => touch(d, d.type === 'cluster' ? 74 : 48, 26, false, p, pillW(p.label)))).map((d) => d.id)
       );
       return { pins, hide };
       // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -773,10 +774,13 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
     // 21 Dec: "the way the hotels are shown on Android is different"). They are now the iPhone's number bubbles and
     // % / price pills, drawn as pictures. Each picture is keyed by its text and colour, so "4" in orange is drawn once
     // and shared by every bubble that shows it.
+    // beside the numbered places a bare "2" read as place 2 (Oliver's iPad, 28 Dec 2026)
+    const numbered = Boolean(places?.length);
+    const groupText = useCallback((n: number) => (numbered ? t('{0} hotels', { 0: n }) : String(n)), [numbered]);
     const pillOf = useCallback(
       (item: (typeof drawnItems)[number]): { text: string; bg: string } | null => {
         if (item.type === 'cluster') {
-          return { text: String(item.count), bg: item.hasSaved ? '#E11D48' : item.hasOurs ? '#E8501A' : '#3A342E' };
+          return { text: groupText(item.count), bg: item.hasSaved ? '#E11D48' : item.hasOurs ? '#E8501A' : '#3A342E' };
         }
         if (plateIcons[item.id]) return null;
         const price = resolvePrice(item.hotel);
@@ -784,7 +788,7 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
         const bg = item.id === selectedId ? '#1B1A17' : item.kind === 'saved' ? '#E11D48' : item.kind === 'ours' ? '#C2410C' : '#E8501A';
         return { text, bg };
       },
-      [plateIcons, resolvePrice, selectedId]
+      [plateIcons, resolvePrice, selectedId, groupText]
     );
     const pillItems = useMemo<LogoPinItem[]>(() => {
       if (IOS) return [];
@@ -952,7 +956,7 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
           return {
             id: item.id,
             coordinates: { latitude: item.lat, longitude: item.lng },
-            text: String(item.count),
+            text: groupText(item.count),
             backgroundColor: item.hasSaved
               ? '#E11D48'
               : item.hasOurs

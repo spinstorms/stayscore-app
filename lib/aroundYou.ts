@@ -206,8 +206,9 @@ export const fmtKm = (km: number) => fmtNearKm(km);
 export type AroundCategory = 'top' | 'food' | 'coffee' | 'sights' | 'nature' | 'nightlife' | 'shopping' | 'wellness';
 
 /** The chips, in order, with an icon and the palette colour of their subject (lib/palette.ts) for the map dots and list
- * tiles: eating and drinking is wine, water is blue, no subject is plain white. Labels go through t() on screen. */
-const cat = (key: AroundCategory, label: string, icon: string, about: SubjectKey) => ({ key, label, icon, color: SUBJECT[about].bg as string, ink: SUBJECT[about].ink as string });
+ * tiles: eating and drinking is wine, water is blue, no subject is plain ink. Plain white vanished on the white list, so
+ * shops and parks had no tile while their neighbours did (Oliver's iPad, 28 Dec 2026). Labels go through t() on screen. */
+const cat = (key: AroundCategory, label: string, icon: string, about: SubjectKey) => ({ key, label, icon, color: about === 'plain' ? '#33505A' : (SUBJECT[about].bg as string), ink: about === 'plain' ? '#FFFFFF' : (SUBJECT[about].ink as string) });
 export const AROUND_CATEGORIES: { key: AroundCategory; label: string; icon: string; color: string; ink: string }[] = [
   cat('top', 'Top picks', 'sparkles', 'ours'),
   cat('food', 'Food', 'restaurant', 'food'),

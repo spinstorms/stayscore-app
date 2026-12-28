@@ -6,7 +6,7 @@ import { logoTier } from '../scoreLogo.ts';
 const KEY = { label: '1 MICHELIN Key', sourceUrl: 'https://guide.michelin.com/x' };
 const LOTS: number[] = [900, 300, 120];
 const h = (counts: number[], awards: any[] = [KEY], visitedByUs = false) =>
-  ({ visitedByUs, officialAwards: awards, verifiedGuest: { licensed: { sources: counts.map((c, i) => ({ name: `s${i}`, rating: 9.8, scale: 10, normalized100: 98, reviewCount: c })) } } }) as any;
+  ({ visitedByUs, coverageType: visitedByUs ? 'Full Review' : 'Global Directory', officialAwards: awards, verifiedGuest: { licensed: { sources: counts.map((c, i) => ({ name: `s${i}`, rating: 9.8, scale: 10, normalized100: 98, reviewCount: c })) } } }) as any;
 
 test('gold: 97%, an expert award and enough reviews', () => {
   assert.equal(logoTier(97, h(LOTS)), 'gold');
@@ -32,4 +32,9 @@ test('where we stayed: recommended from 90%, both when it is gold too', () => {
   assert.equal(logoTier(89, h(LOTS, [KEY], true)), 'plain');
   assert.equal(logoTier(97, h(LOTS, [KEY], true)), 'goldOurs');
   assert.equal(logoTier(98, h([], [], true)), 'ours');
+});
+test('a short clip of a hotel is not a stay (Oliver, 28 Dec 2026)', () => {
+  const clip = { ...h(LOTS, [], true), coverageType: 'Short Tour' };
+  assert.equal(logoTier(96, { ...clip, id: 'kin-house-wiltshire' }), 'plain');
+  assert.equal(logoTier(95, { ...clip, id: 'hiliwatu-ubud' }), 'ours');
 });

@@ -22,7 +22,7 @@ import type { Hotel } from '../lib/types';
 import { ScoreRing } from './ScoreRing';
 import { BrandPlate } from './BrandPlate';
 import { ScoreLogo } from './ScoreLogo';
-import { logoTier } from '../lib/scoreLogo';
+import { logoTier, weStayed } from '../lib/scoreLogo';
 import { readTripMeta } from '../lib/demoTrip';
 import { dkTone } from '../lib/appearance';
 
@@ -84,7 +84,7 @@ export function ScoreOfTheDay({ hotels, onOpen }: { hotels: Hotel[]; onOpen: (h:
     : '';
   // Oliver 16 Dec: only show what someone actually said; a side with nothing to say is left out, never "not yet"
   const critics = (h.officialAwards ?? []).slice(0, 2).map((a) => a.label).filter(Boolean).join(' · ');
-  const ours = h.visitedByUs ? t('Stayed & filmed') : '';
+  const ours = weStayed(h) ? t('Stayed & filmed') : '';
   const android = Platform.OS === 'android';
   const ink = isDark ? '#F5EDE2' : android ? '#2B160C' : '#141210';
   const sub = isDark ? '#C9BFB3' : android ? '#5C4033' : '#5E554B';

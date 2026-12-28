@@ -13,7 +13,7 @@ import { PressableBounce } from './Motion';
 import { Image } from './SafeImage';
 import { SmoothShade } from './SmoothShade';
 import { ScoreLogo } from './ScoreLogo';
-import { logoTier } from '../lib/scoreLogo';
+import { logoTier, weStayed } from '../lib/scoreLogo';
 
 /** A hotel found by a search: a big photo with its score on top (Oliver, 26 Dec 2026: "bigger pictures of the hotels
  *  with the scores"). The same card on Home and in Ask StayOdds, where the phone's AI adds a line on why it fits. */
@@ -25,7 +25,7 @@ export function HotelPhotoCard({ h, width, ratio, onPress, note }: { h: Hotel; w
   const extras = [
     `☀ ${monthsLabel(getBestMonths(h).shortLabel)}`,
     gapDelta != null && Math.abs(gapDelta) > 3 ? (gapDelta < 0 ? t('+{0} Guests', { 0: Math.abs(gapDelta) }) : t('-{0} Gap', { 0: gapDelta })) : null,
-    h.visitedByUs ? `▶ ${t('Filmed stay')}` : null,
+    weStayed(h) ? `▶ ${t('Filmed stay')}` : null,
   ].filter(Boolean) as string[];
   return (
     <PressableBounce
