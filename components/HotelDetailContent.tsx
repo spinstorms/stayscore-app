@@ -28,7 +28,8 @@ import {
   getPartnerPrograms,
   getRoomTipInfo,
 } from '../lib/insights';
-import { FOLD_DIVISION_BAND, useFoldablePosture, useRailInsets } from '../lib/layout';
+import { FLOAT_GAP, floatBox } from '../lib/floatBox';
+import { useFoldablePosture, useRailInsets } from '../lib/layout';
 import { lightImpact } from '../lib/haptics';
 import { makeHotelPostcard, postcardAvailable } from '../lib/postcard';
 import { routes } from '../lib/nav';
@@ -1127,9 +1128,9 @@ export function HotelDetailContent({
     return (
       <View style={{ flex: 1, backgroundColor: sc.pageBg }}>
         {/* Top Half: Embedded YouTube review video or full-bleed hero photo */}
-        <View style={{ flex: 1, backgroundColor: bgc('#0D1114'), justifyContent: 'center', overflow: 'hidden' }}>
+        <View style={{ flex: 1, ...floatBox, marginTop: 4, marginLeft: pageEdges.left + FLOAT_GAP, marginRight: pageEdges.right + FLOAT_GAP, backgroundColor: videoUrl ? 'transparent' : bgc('#0D1114'), justifyContent: 'center' }}>
           {videoUrl ? (
-            <View style={{ paddingHorizontal: 14, width: '100%' }}>
+            <View style={{ width: '100%' }}>
               <InlineVideo
                 url={videoUrl}
                 aspect={16 / 9}
@@ -1185,20 +1186,8 @@ export function HotelDetailContent({
           )}
         </View>
 
-        {/* 40pt Empty Fold-Division Band — zero controls overlap the horizontal fold crease */}
-        <View
-          style={{
-            height: FOLD_DIVISION_BAND,
-            backgroundColor: sc.pageBg,
-            alignItems: 'center',
-            justifyContent: 'center',
-            borderTopWidth: 1,
-            borderBottomWidth: 1,
-            borderColor: sc.border,
-          }}
-        >
-          <View style={{ width: 44, height: 4, borderRadius: 2, backgroundColor: sc.border }} />
-        </View>
+        {/* the hinge: nothing to tap across it */}
+        <View style={{ height: 28 }} />
 
         {/* Bottom Half: Full StayOdds scorecard, ratings & controls */}
         <View style={{ flex: 1 }}>{scorecardScroll}</View>

@@ -96,3 +96,7 @@ The app carries small copies of hotel photos (800 by 450). They are for small ca
 full-size photo by itself when a hotel cover is drawn bigger than its small copy, and shows the small copy until it arrives.
 `assets/data/soft-photos.json` lists the photos under 1,000 px wide (`lib/photoSharp.ts`, `isSharp`): never use one of those
 large. Rebuild it with `scripts/soft-photos.py` when the galleries change.
+
+## Half-screen maps and photos (Oliver, 28 Dec 2026)
+On open screens the map or photo half is a rounded box with a gap all round (`lib/floatBox.ts`: 12 pt gap, 28 radius), never a straight
+edge against the page. Half folded like a laptop, every page keeps its own layout, clear of the hinge; only Flights opens the flight board.

@@ -2,8 +2,13 @@
 Sent: the black flight card fills with the plane's photo when it is tall (FlightIslandCard `fill`); Flights on open Android screens has no
 header, its map fills its half (FlightsScreen `bare`), tabs always fit (PageTabs `fit`); the header plane (FlightsRound) shows only where no
 menu does; Search this area clear of the Map's buttons; Trips' landing-time button readable.
-Waiting: (1) the half-screen map/photo as a rounded floating box, 12 pt gap, 28 radius, on Trips, Explore and Flights, both platforms
-(mock-up sent); (2) half fold: laptop pose uses the page's own layout, the flight board only on Flights or on the front screen (tent).
+
+**28 Dec 2026 10:35: ROUNDED BOXES AND FOLD RULES (OTA; Oliver said yes to the mock-up and will judge it on the real phones)**
+Boxes: lib/floatBox.ts (gap 12, radius 28) for the map/photo half on Trips, Explore and Flights, and Trips' cover photo. Oliver first
+meant the reverse (the cream half as a rounded sheet over a full map): try that if this doesn't please on the phone.
+Folds: laptop (inside screen) = the page you are on, split in two (Explore photo over list, Trips map over plan, Map, hotel); on Flights =
+flight board. Front screen lit while half folded, or folded past flat = tent = boards from any page. Book at 130 degrees or less on Trips =
+journal (useBookHeld, lib/journalMode), "Full trip" goes back. Pixel can't tell tent from laptop: open Flights first.
 
 **28 Dec 2026 06:20 (Mac Claude): LIGHTER BIG PHOTOS (OTA)**
 98 of the full-size hotel photos were 1.2 to 5 MB straight from hotels' own sites. They now have 2,000 px webp copies on the website

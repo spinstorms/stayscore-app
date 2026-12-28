@@ -20,6 +20,7 @@ import { useSafeAreaInsets } from '../lib/safeArea';
 import Reanimated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import * as Clipboard from 'expo-clipboard';
 import ViewShot from 'react-native-view-shot';
+import { FLOAT_GAP, floatBox, floatRoom } from '../lib/floatBox';
 import { useFoldablePosture, useRailInsets } from '../lib/layout';
 import { shareImageFile } from '../lib/shareImage';
 import { useThemeColors } from '../lib/theme';
@@ -980,8 +981,6 @@ function CardButton({ icon, label, onPress }: { icon: keyof typeof Ionicons.glyp
 }
 
 /** how far off a flight is, as Flighty's list shows it: a big number and its unit */
-const STATUS_LIGHT = 'linear-gradient(to bottom, rgba(247,240,227,0.86), rgba(247,240,227,0.6) 55%, rgba(247,240,227,0))';
-
 function until(f: FlightItem, now: number, stage: Stage): { n: string; unit: string } {
   if (stage === 'air') return { n: '✈', unit: 'IN AIR' };
   if (stage === 'landed') return { n: '✓', unit: 'LANDED' };
@@ -2674,7 +2673,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
   const wide = avail >= (IOS || WEB ? 820 : 740);
   // the page under the header: the whole window on iPhone and iPad (their header floats), what the header leaves on Android
   const [area, setArea] = useState({ w: 0, h: 0 });
-  // open Android screens have no header here: the map fills its half to the very top, as in Trips and Explore, and the way
+  // open Android screens have no header here: the map's box starts right under the clock, and the way
   // back stands beside the title (Oliver, 28 Dec 2026: "There shouldn't be a top section there so it matches the rest")
   const bare = !IOS && !WEB && wide;
   const pageH = area.h || winH - (IOS || bare ? 0 : top + 64);
@@ -2683,14 +2682,15 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
   // open screens: the map stands beside the list as a rounded window, and a flight's card slides up over its lower half
   // like the trip planner's: half the screen, right to its edges. On an iPad it starts under the clock's own strip
   // (Oliver, 28 Dec 2026: "make the maps half size, as in half the screen")
-  const mapTop = WEB ? pageTop : IOS && !sideCol ? top : 0;
-  const mapBoxH = Math.max(200, pageH - mapTop - (WEB ? pageFoot : 0));
+  const room = floatRoom(insets);
+  const mapTop = WEB ? pageTop : room.top;
+  const mapBoxH = Math.max(200, pageH - mapTop - (WEB ? pageFoot : room.bottom));
   const cardRest = Math.round(mapBoxH * 0.47);
   // narrow: the card lies over a full-screen map, from this far down when it is dragged right up
   const listTop = wide ? pageTop : Math.round(winH * 0.4);
   // where the cards rest: open screens push the flight card down to cardRest; narrow ones can go low, about two thirds down
   // dragged right up it stops below the bar's buttons (iPad) or just inside the map
-  const cardLift = IOS && !sideCol ? pageTop - mapTop + 10 : bare ? top + 10 : 12;
+  const cardLift = IOS && !sideCol ? pageTop - mapTop + 10 : 12;
   const wideRest = wide ? cardRest - cardLift : 0;
   // in the middle of its half while it rests (Oliver, 27 Dec 2026); pulled up, it slides clear of the open Duo's back button
   const cardShift = wideRest > 0 && rail.right > 0 ? wideY.interpolate({ inputRange: [0, wideRest], outputRange: [0, rail.right / 2], extrapolate: 'clamp' }) : 0;
@@ -3189,9 +3189,9 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
     );
   };
 
-  const mapW = Math.max(200, winW - mapX - (WEB ? pad + rail.right : 0));
+  const mapW = Math.max(200, winW - mapX - (WEB ? pad + rail.right : FLOAT_GAP));
   // the bar's own buttons float over the map on iPhone and iPad: the map's start under them
-  const pillTop = IOS ? pageTop - mapTop + 10 : bare ? top + 8 : 12;
+  const pillTop = IOS ? pageTop - mapTop + 10 : 12;
   // little height (a phone on its side): the title and tabs scroll away with the page
   const headStays = pageH >= 560;
   const phoneMap = !wide && tab === 'map';
@@ -3219,6 +3219,12 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
       <View style={{ flex: 1, paddingTop: pageTop }} accessibilityElementsHidden={layer} importantForAccessibility={layer ? 'no-hide-descendants' : 'auto'}>
         <View style={wide ? { width: leftW, marginLeft: rail.left + pad, flex: 1 } : { flex: 1, paddingLeft: rail.left, paddingRight: rail.right }}>
           {headStays || phoneMap ? <View style={{ paddingHorizontal: wide ? 0 : pad }}>{pageHead}</View> : null}
+          {hinge && wide && tab === 'flights' ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, paddingTop: 6, paddingBottom: 8 }}>
+              <Ionicons name="laptop-outline" size={17} color={colors.inkSecondary} />
+              <Text style={{ flex: 1, fontSize: 14, lineHeight: 19, fontWeight: '600', color: colors.inkSecondary }} maxFontSizeMultiplier={1.4}>{t('Half fold your phone to open the flight board')}</Text>
+            </View>
+          ) : null}
           {phoneMap ? (
             // built only here, and put away while a flight's own map lies over it
             <View style={{ flex: 1, gap: 12, paddingBottom: pageFoot }}>
@@ -3252,10 +3258,8 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
         </View>
 
         {wide && !WEB ? (
-          <View style={{ position: 'absolute', left: mapX, top: mapTop, width: mapW, height: mapBoxH, overflow: 'hidden', backgroundColor: '#000' }}>
+          <View style={{ position: 'absolute', left: mapX, top: mapTop, width: mapW, height: mapBoxH, ...floatBox, backgroundColor: '#000' }}>
             {mapWindow(mapW, mapBoxH, mapX)}
-            {/* the phone's own clock and Wi-Fi signs are dark here, for the cream half: a soft light behind them over the map */}
-            {bare && !pageLight ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, { bottom: undefined, height: top + 26, backgroundImage: STATUS_LIGHT, experimental_backgroundImage: STATUS_LIGHT } as object]} /> : null}
             {everyRoute ? null : <View pointerEvents="box-none" style={[pillRow, { top: pillTop, right: 12 + rail.right }]}>{pills(!cardUp)}</View>}
             {over && hero && tab !== 'passport' && !(onList && bigLive && hero.key === big?.key) ? (
               // rests over the map's lower half and drags up from anywhere on it
@@ -3263,7 +3267,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
                 pointerEvents={cardOpen ? 'auto' : 'none'}
                 style={[
                   s.panel,
-                  { position: 'absolute', left: 12, right: 12 + rail.right, top: Animated.add(wideY, cardLift) as never, bottom: 12 + insets.bottom, backgroundColor: p.CARD, opacity: slide, transform: [{ translateY: Animated.add(slide.interpolate({ inputRange: [0, 1], outputRange: [mapBoxH, 0] }), drag) }, { translateX: cardShift }] },
+                  { position: 'absolute', left: 12, right: 12 + rail.right, top: Animated.add(wideY, cardLift) as never, bottom: 12, backgroundColor: p.CARD, opacity: slide, transform: [{ translateY: Animated.add(slide.interpolate({ inputRange: [0, 1], outputRange: [mapBoxH, 0] }), drag) }, { translateX: cardShift }] },
                 ]}
               >
                 <View {...widePan.panHandlers} style={{ position: 'absolute', top: 0, alignSelf: 'center', zIndex: 5, paddingTop: 7, paddingBottom: 5, paddingHorizontal: 40 }}>

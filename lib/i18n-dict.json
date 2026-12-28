@@ -72135,5 +72135,57 @@
   "fa": "ورود",
   "zh-Hans": "抵达",
   "ko": "도착"
+ },
+ "Fold on any page to split it in two. On Flights it opens your flight board, and on Trips a book fold opens your journal.": {
+  "es": "Pliega en cualquier página para dividirla en dos. En Vuelos se abre tu panel de vuelo y en Viajes, plegado como un libro, tu diario.",
+  "pt-BR": "Dobre em qualquer página para dividi-la em duas. Em Voos abre o painel do voo e em Viagens, dobrado como um livro, abre o seu diário.",
+  "fr": "Pliez sur n'importe quelle page pour la diviser en deux. Dans Vols, cela ouvre le tableau de vol et dans Voyages, plié comme un livre, votre journal.",
+  "de": "Klappe auf jeder Seite, um sie zu teilen. Bei Flüge öffnet sich deine Flugtafel, bei Reisen wie ein Buch gehalten dein Tagebuch.",
+  "it": "Piega su qualsiasi pagina per dividerla in due. In Voli si apre il tabellone del volo e in Viaggi, piegato come un libro, il tuo diario.",
+  "ar": "اطوِ الهاتف في أي صفحة لتقسيمها إلى نصفين. في الرحلات الجوية تفتح لوحة رحلتك، وفي الرحلات يفتح دفتر يومياتك عند الطي مثل كتاب.",
+  "ja": "どのページでも半分に折ると画面が二つに分かれます。フライトではフライトボードが、旅行では本のように折ると日記が開きます。",
+  "id": "Lipat di halaman mana pun untuk membaginya jadi dua. Di Penerbangan, papan penerbangan terbuka, dan di Perjalanan, lipatan seperti buku membuka jurnal Anda.",
+  "fa": "در هر صفحه‌ای گوشی را تا کنید تا صفحه دو نیم شود. در پروازها تابلوی پرواز باز می‌شود و در سفرها اگر مثل کتاب تا شود دفتر خاطرات شما.",
+  "zh-Hans": "在任意页面半折手机，画面会分成上下两半。在航班页会打开航班看板，在行程页像书一样折叠会打开旅行日记。",
+  "ko": "어느 페이지에서든 반으로 접으면 화면이 둘로 나뉩니다. 항공편에서는 항공편 보드가, 여행에서는 책처럼 접으면 일지가 열립니다."
+ },
+ "Half fold your phone on Flights, or stand it up like a tent, to open the flight board.": {
+  "es": "Pliega el teléfono a medias en Vuelos, o ponlo como una tienda, para abrir el panel de vuelo.",
+  "pt-BR": "Dobre o telefone ao meio em Voos, ou coloque-o como uma tenda, para abrir o painel do voo.",
+  "fr": "Pliez à moitié votre téléphone dans Vols, ou posez-le comme une tente, pour ouvrir le tableau de vol.",
+  "de": "Klappe dein Telefon bei Flüge halb zu oder stelle es wie ein Zelt auf, um die Flugtafel zu öffnen.",
+  "it": "Piega a metà il telefono in Voli, o mettilo a tenda, per aprire il tabellone del volo.",
+  "ar": "اطوِ هاتفك نصف طية في الرحلات الجوية، أو أوقفه كخيمة، لفتح لوحة الرحلة.",
+  "ja": "フライトで半分に折るか、テントのように立てるとフライトボードが開きます。",
+  "id": "Lipat setengah ponsel Anda di Penerbangan, atau dirikan seperti tenda, untuk membuka papan penerbangan.",
+  "fa": "گوشی را در پروازها نیمه‌تا کنید یا مثل چادر بایستانید تا تابلوی پرواز باز شود.",
+  "zh-Hans": "在航班页半折手机，或像帐篷一样立起来，即可打开航班看板。",
+  "ko": "항공편에서 휴대폰을 반쯤 접거나 텐트처럼 세우면 항공편 보드가 열립니다."
+ },
+ "Half fold your phone to open the flight board": {
+  "es": "Pliega el teléfono a medias para abrir el panel de vuelo",
+  "pt-BR": "Dobre o telefone ao meio para abrir o painel do voo",
+  "fr": "Pliez à moitié le téléphone pour ouvrir le tableau de vol",
+  "de": "Telefon halb zuklappen, um die Flugtafel zu öffnen",
+  "it": "Piega a metà il telefono per aprire il tabellone del volo",
+  "ar": "اطوِ هاتفك نصف طية لفتح لوحة الرحلة",
+  "ja": "半分に折るとフライトボードが開きます",
+  "id": "Lipat setengah ponsel untuk membuka papan penerbangan",
+  "fa": "گوشی را نیمه‌تا کنید تا تابلوی پرواز باز شود",
+  "zh-Hans": "半折手机即可打开航班看板",
+  "ko": "휴대폰을 반쯤 접으면 항공편 보드가 열립니다"
+ },
+ "Fold it like a laptop: Explore, Trips, Map and hotels split in two, and Flights opens your flight board. Like a book, Trips opens your journal.": {
+  "es": "Pliégalo como un portátil: Explorar, Viajes, Mapa y hoteles se dividen en dos, y Vuelos abre tu panel de vuelo. Como un libro, Viajes abre tu diario.",
+  "pt-BR": "Dobre como um portátil: Explorar, Viagens, Mapa e hotéis dividem-se em dois, e Voos abre o painel do voo. Como um livro, Viagens abre o seu diário.",
+  "fr": "Pliez-le comme un ordinateur portable : Explorer, Voyages, Carte et hôtels se divisent en deux, et Vols ouvre votre tableau de vol. Comme un livre, Voyages ouvre votre journal.",
+  "de": "Klappe es wie einen Laptop: Entdecken, Reisen, Karte und Hotels teilen sich in zwei Hälften, und Flüge öffnet deine Flugtafel. Wie ein Buch öffnet Reisen dein Tagebuch.",
+  "it": "Piegalo come un portatile: Esplora, Viaggi, Mappa e hotel si dividono in due, e Voli apre il tabellone del volo. Come un libro, Viaggi apre il tuo diario.",
+  "ar": "اطوه مثل حاسوب محمول: تنقسم صفحات الاستكشاف والرحلات والخريطة والفنادق إلى نصفين، وتفتح الرحلات الجوية لوحة رحلتك. ومثل كتاب، تفتح الرحلات دفتر يومياتك.",
+  "ja": "ノートパソコンのように折ると、探す・旅行・地図・ホテルは二つに分かれ、フライトではフライトボードが開きます。本のように折ると、旅行で日記が開きます。",
+  "id": "Lipat seperti laptop: Jelajah, Perjalanan, Peta, dan hotel terbagi dua, dan Penerbangan membuka papan penerbangan Anda. Seperti buku, Perjalanan membuka jurnal Anda.",
+  "fa": "مثل لپ‌تاپ تا کنید: کاوش، سفرها، نقشه و هتل‌ها دو نیم می‌شوند و پروازها تابلوی پرواز شما را باز می‌کند. مثل کتاب، سفرها دفتر خاطرات شما را باز می‌کند.",
+  "zh-Hans": "像笔记本电脑一样折叠：探索、行程、地图和酒店页会分成两半，航班页会打开航班看板。像书一样折叠时，行程页会打开旅行日记。",
+  "ko": "노트북처럼 접으면 탐색, 여행, 지도, 호텔이 둘로 나뉘고 항공편에서는 항공편 보드가 열립니다. 책처럼 접으면 여행에서 일지가 열립니다."
  }
 }

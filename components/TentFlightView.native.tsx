@@ -8,7 +8,7 @@ import { captureRef } from 'react-native-view-shot';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { PixelRatio, type GestureResponderEvent, Image, Keyboard, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from '../lib/safeArea';
-import { router } from 'expo-router';
+import { router, usePathname } from 'expo-router';
 import { getJournalChoice, setJournalChoice, useJournalChoice } from '../lib/journalMode';
 import { calendarDaysUntil, timeLength } from '../lib/countdown';
 import { getLanguage, t } from '../lib/i18n';
@@ -521,10 +521,9 @@ export default function TentFlightView() {
   );
 }
 
-const FOLD_HINT_KEY = 'stayodds_fold_hint_seen_v1';
+const FOLD_HINT_KEY = 'stayodds_fold_hint_seen_v2';
 function FoldHint() {
   const folded = useHingeFolded();
-  const fold = useFoldablePosture();
   const insets = useSafeAreaInsets();
   const [show, setShow] = useState(false);
   useEffect(() => {
@@ -547,16 +546,12 @@ function FoldHint() {
     return () => clearTimeout(tm);
   }, [show]);
   if (!show || !folded) return null;
-  // with a gravity reading the fold's shape decides; without one (1.3.8 builds) every fold starts on the boards
-  const gravity = Boolean(fold.hingeAxis);
   return (
-    <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: insets.bottom + 24, alignItems: 'center', zIndex: 60 }}>
+    <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: insets.bottom + 92, alignItems: 'center', zIndex: 60 }}>
       <View style={{ maxWidth: 460, marginHorizontal: 20, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: 'rgba(245,240,232,0.97)', borderRadius: 22, paddingVertical: 14, paddingLeft: 16, paddingRight: 10, shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 14, shadowOffset: { width: 0, height: 4 } }}>
         <Ionicons name="tablet-landscape-outline" size={26} color={CORAL} />
         <Text style={{ flex: 1, color: '#1B1A17', fontSize: 15, fontWeight: '700', lineHeight: 20 }}>
-          {gravity
-            ? t('Stand it up like a tent for boards, or open it like a book for your journal. Use the switch to change.')
-            : t('Folded, StayOdds shows your boards. Use the switch for your trip journal.')}
+          {t('Fold it like a laptop: Explore, Trips, Map and hotels split in two, and Flights opens your flight board. Like a book, Trips opens your journal.')}
         </Text>
         <Pressable onPress={() => { lightImpact(); setShow(false); }} accessibilityRole="button" style={{ backgroundColor: CORAL, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 }}>
           <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '900' }}>{t('Got it')}</Text>
@@ -588,6 +583,9 @@ function TentFlightViewInner() {
   // any fold at all (book, tent or tabletop); the journal / boards choice (lib/journalMode) holds while it lasts
   const folded = Boolean(hg && !hingeIsShut(hg) && (fold.isTabletop || fold.isBook || hg.angle > 190));
   const pick = useJournalChoice();
+  const win0 = useWindowDimensions();
+  const onFlights = usePathname().startsWith('/flights');
+  const tent = Boolean(hg && (hg.angle > 190 || (Math.min(win0.width, win0.height) < 560 && fold.hingeAxis !== 'upright')));
   const wasFolded = useRef(folded);
   useEffect(() => {
     // opened flat or shut: forget the choice, the next fold starts fresh (a journal opened from ⋯ on a flat screen stays)
@@ -606,10 +604,12 @@ function TentFlightViewInner() {
       ? false
       : pick === 'boards'
         ? folded
-        : Boolean(hg && !hingeIsShut(hg) && (fold.isTabletop || (noGravity && (fold.isBook || hg.angle > 190))));
+        : // 28 Dec 2026 (Oliver: "I don't expect it to always open the flight map"): the board opens by itself as a tent
+          // (front screen on, or folded back past flat), and as a laptop only on the Flights page. Every other page keeps
+          // its own laptop layout.
+          folded && (tent || (onFlights && (fold.isTabletop || (noGravity && fold.isBook))));
   const [forced, setForced] = useState(false);
   useEffect(() => onFlightBoard((o) => setForced(o)), []);
-  const win0 = useWindowDimensions();
   // a phone (or folded Duo) turned on its side on a flight day opens the board by itself, like Flighty; the Duo's tent
   // didn't always come through as half-open (Oliver 11 Dec)
   const sideways = win0.width > win0.height && Math.min(win0.width, win0.height) < 600;
@@ -1643,7 +1643,8 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
               // upright: the row ran off both sides and "Remaining distance" was cut to "Remaining…")
               style={{ flex: 1, flexBasis: 0, maxWidth: facts.length <= 2 ? 220 : undefined, alignItems: 'center', paddingHorizontal: short ? 6 : 10, borderLeftWidth: i ? 1 : 0, borderLeftColor: 'rgba(255,255,255,0.22)' }}
             >
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              {/* a narrow front screen: the logo stands over the score instead of running off the edge */}
+              <View style={{ flexDirection: 'row', flexWrap: x.hotel ? 'wrap' : 'nowrap', justifyContent: 'center', maxWidth: '100%', alignItems: 'center', columnGap: 6, rowGap: 2 }}>
                 {x.hotel ? (
                   <View style={{ backgroundColor: '#FFFFFF', borderRadius: 7, paddingHorizontal: 6, height: factSize * 1.15, justifyContent: 'center' }}>
                     {x.hotel.brand ? <BrandPlate brand={x.hotel.brand} hotelId={x.hotel.id} height={factSize * 0.7} maxWidth={factSize * 3.4} bare /> : <Ionicons name="bed" size={factSize * 0.7} color="#1B1A17" />}

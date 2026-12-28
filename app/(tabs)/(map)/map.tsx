@@ -35,8 +35,8 @@ import {
 import { lightImpact } from '../../../lib/haptics';
 import { routes } from '../../../lib/nav';
 import { t } from '../../../lib/i18n';
+import { FLOAT_GAP, floatBox, floatRoom } from '../../../lib/floatBox';
 import {
-  FOLD_DIVISION_BAND,
   useAdaptiveLayout,
   useAndroidBarSpace,
   useFoldablePosture,
@@ -350,7 +350,8 @@ function WorldMap() {
   // the clock and battery follow the map under them: white on satellite, hybrid and the night map, black on the light
   // Standard map (final check 12 Dec, z-ipad-07 / z-iphone-01: white on the light Standard map, unreadable)
   const { isDark: uiDarkForBar } = useThemeColors();
-  const barStyle: 'light' | 'dark' = mapStyle === 'standard' && !uiDarkForBar ? 'dark' : 'light';
+  // the laptop pose has the page's cream behind the clock, not the map
+  const barStyle: 'light' | 'dark' = isTabletop && Math.min(winW, winH) >= 560 ? (uiDarkForBar ? 'light' : 'dark') : mapStyle === 'standard' && !uiDarkForBar ? 'dark' : 'light';
   useScreenStatusBar(barStyle);
   // Android keeps every tab mounted and the last <StatusBar> mounted wins, so the map's white clock stayed on Compare
   // and Hub (white on cream, Material 3 audit 21 Dec). Only the focused map sets it.
@@ -1547,7 +1548,7 @@ function WorldMap() {
 
   // Tabletop / Half-Folded Horizontal Pose:
   // Top Half = Interactive 3D Globe/Map; Middle = 40pt empty fold division band; Bottom Half = Synced Carousel & Controls
-  if (isTabletop && !mapGlanceOff) {
+  if (isTabletop && !mapGlanceOff && Math.min(winW, winH) < 560) {
     return (
       <View style={styles.screen}>
         {mapFocused ? <StatusBar style={barStyle} /> : null}
@@ -1575,17 +1576,15 @@ function WorldMap() {
   }
   if (isTabletop) {
     return (
-      <View style={styles.screen}>
-        {mapFocused ? <StatusBar style={barStyle} /> : null}
-        <View style={styles.tabletopTop}>
+      <View style={[styles.screen, { backgroundColor: darkUi ? '#141312' : '#F7F0E3' }]}>
+        {mapFocused ? <StatusBar style={darkUi ? 'light' : 'dark'} /> : null}
+        <View style={[styles.tabletopTop, floatBox, { marginTop: floatRoom(insets).top, marginLeft: leftInset ? leftInset : FLOAT_GAP, marginRight: FLOAT_GAP }]}>
           {mapCanvas}
           {searchAreaPill}
         </View>
 
         {/* 40pt Fold-Division Band — zero interactive controls overlap the hinge */}
-        <View style={styles.foldBand}>
-          <View style={styles.foldBandLine} />
-        </View>
+        <View style={styles.foldBand} />
 
         <View
           style={[
@@ -1923,25 +1922,10 @@ const night = StyleSheet.create({
     paddingVertical: 9,
     borderRadius: 999,
   },
-  foldBand: {
-    height: FOLD_DIVISION_BAND,
-    backgroundColor: '#0A1015',
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderTopWidth: 1,
-    borderBottomWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
-  },
-  foldBandLine: {
-    width: 48,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
-  },
+  foldBand: { height: 28 },
   tabletopBottom: {
     flex: 1,
-    backgroundColor: '#0D151C',
-    paddingTop: 12,
+    paddingTop: 0,
     gap: 12,
     justifyContent: 'flex-start',
   },
@@ -2048,8 +2032,6 @@ const INK = { color: '#1B1A17' }, SOFT = { color: '#5E554B' }, TILE = { backgrou
 const daytime: Record<string, object> = {
   sideSheetGlass: { backgroundColor: floatLight(0.97), borderColor: 'rgba(120, 68, 42, 0.14)', shadowOpacity: 0.22 },
   tabletopBottom: { backgroundColor: '#F7F0E3' },
-  foldBand: { backgroundColor: '#EFE5D8', borderColor: '#E0D2C1' },
-  foldBandLine: { backgroundColor: 'rgba(60, 30, 15, 0.22)' },
   collapseDrawerBtn: TILE,
   collapseDrawerText: INK,
   listHeaderLabel: SOFT,

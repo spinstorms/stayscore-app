@@ -7,7 +7,8 @@ import { useEffect, useState } from 'react';
  * - 'journal': the Trip journal (TripBookView on the Trips page) is shown and the tent boards stay away, from a board's
  *   "Trip journal" button or the trip card's ⋯ menu, on any device.
  * - 'boards': the tent boards are shown while the phone stays folded, from the journal's "Boards" button.
- * - null: the full planner (since 15 Dec 2026; it used to be the fold's call).
+ * - null: the fold decides (28 Dec 2026): held like a book on Trips = journal, laptop = the page you are on, laptop on
+ *   Flights or a tent = boards.
  * - (old) null: the fold decided. With a gravity reading (1.3.9 builds) held like a book = journal, stood as a tent = boards;
  *   without one (1.3.8 and earlier, where a book and a tent look the same) every fold = boards, and the journal only
  *   opens from a button, so it never flashes up first.
@@ -61,13 +62,11 @@ export function useJournalExampleFrom(): string | null {
   return useStore(() => exampleFrom);
 }
 
-/** Should the Trips page show the journal? `isBook` and `hasGravity` from useFoldablePosture (hingeAxis != null). */
-export function journalWanted(c: JournalChoice, isBook: boolean, hasGravity: boolean): boolean {
+/** Should the Trips page show the journal? By hand, or the phone held like a book with a proper fold (useBookHeld).
+ *  15 Dec 2026 it stopped opening by itself, because a Pixel bent a few degrees hid the planner; 28 Dec 2026 it is back,
+ *  only from a real fold, with "Full trip" to go back to the planner. */
+export function journalWanted(c: JournalChoice, bookHeld: boolean): boolean {
   if (c === 'journal') return true;
   if (c === 'boards') return false;
-  // Trips always opens on the full planner: held like a book, the Pixel Fold went straight into the journal and hid the
-  // planner's buttons (Oliver 15 Dec 2026). The journal opens from the trip's Journal tile, the board's button or ⋯
-  void isBook;
-  void hasGravity;
-  return false;
+  return bookHeld;
 }

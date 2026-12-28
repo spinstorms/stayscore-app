@@ -34,6 +34,7 @@ import {
 import { lightImpact } from '../../../lib/haptics';
 import { t } from '../../../lib/i18n';
 import { getBrandCategories, getMonthShortName, getPartnerPrograms, isBestInMonth } from '../../../lib/insights';
+import { FLOAT_GAP, floatBox, floatRoom } from '../../../lib/floatBox';
 import { useAdaptiveLayout, useAndroidBarSpace, useFoldablePosture, useRailInsets } from '../../../lib/layout';
 import { routes } from '../../../lib/nav';
 import { computeStayOdds, isVisitedProperty } from '../../../lib/scoring';
@@ -145,8 +146,8 @@ function ExplorePlaceholder() {
 function StayOddsHomeScreen() {
   const router = useRouter();
   const { colors, isDark } = useThemeColors();
-  const { isSplitScreen, isWideDesktop } = useAdaptiveLayout();
-  const { isBook, foldGap, hinge, isUnfolded } = useFoldablePosture();
+  const { isSplitScreen: sideBySide, isWideDesktop } = useAdaptiveLayout();
+  const { isBook, isTabletop, foldGap, hinge, isUnfolded } = useFoldablePosture();
   const { width: winW, height: winH } = useWindowDimensions();
   const rail = useRailInsets();
   // where the split starts on screen (after the side menu), so the two columns can meet at the real fold
@@ -154,10 +155,14 @@ function StayOddsHomeScreen() {
   const [splitX, setSplitX] = useState(0);
   const [splitY, setSplitY] = useState(0);
   // an open folding phone: the chosen hotel's photo fills the other half (Oliver 27 Dec 2026)
-  const spot = isSplitScreen && Boolean(hinge) && isUnfolded;
+  // half folded like a laptop: the photo stands up on top and the hotels lie below (Oliver, 28 Dec 2026: "when I fold the
+  // phone in like an L shape")
+  const laptop = isTabletop && Math.min(winW, winH) >= 560;
+  const isSplitScreen = sideBySide || laptop;
+  const spot = laptop || (isSplitScreen && Boolean(hinge) && isUnfolded);
   // Android keeps its menu on the left, where Google puts it, so there the photo takes the left half and the menu floats
   // over it in frosted glass, with nothing wasted (Oliver 27 Dec 2026: "swap the images so ... we stick to their guidance")
-  const photoLeft = spot && !IOS;
+  const photoLeft = spot && !IOS && !laptop;
   // the split's real width (onLayout), so both halves get fixed sizes instead of flex guesses (see splitLeftW below)
   const [splitW, setSplitW] = useState(0);
   // Android split: the hotel half starts level with the list's tabs (under the title), not up at the top
@@ -513,7 +518,7 @@ function StayOddsHomeScreen() {
   // under the list, the pill still needs to clear the floating tab bar (QA 12 Dec 2026, iPhone 17: its lower half
   // tucked under it)
   // iPhone Duo: the clock sits on the photo
-  useScreenStatusBar(isDark || (IOS && spot && compareMode !== 'active') ? 'light' : 'dark');
+  useScreenStatusBar(isDark || (IOS && spot && !laptop && compareMode !== 'active') ? 'light' : 'dark');
   const listContentStyle = mapPill
     ? [styles.listContent, { paddingBottom: mapPillInline ? mapButtonBottom + 12 : mapButtonBottom + 48 + 18 }]
     : styles.listContent;
@@ -637,6 +642,16 @@ function StayOddsHomeScreen() {
         if (selectedHotel && h.id === selectedHotel.id) {
           setCompareMode('idle');
           setCompareSecondId(null);
+          return;
+        }
+        if (laptop && selectedHotel) {
+          // no room for the short comparison here: straight to the full one
+          setCompareMode('idle');
+          setCompareA(selectedHotel.id);
+          setCompareB(h.id);
+          setCompareC(null);
+          visitFullPage('compare');
+          router.push('/compare');
           return;
         }
         setCompareSecondId(h.id);
@@ -1225,6 +1240,10 @@ function StayOddsHomeScreen() {
     // the photo runs to the screen's own edges, under the clock and the buttons
     const onPhoto = spot && onFold && !showSplitCompare && Boolean(selectedHotel);
     const photoW = Math.max(300, winW - splitX - leftW - creaseWidth);
+    // a rounded box in that half; Android's menu stands beside it, on the page
+    const box = floatRoom(insets);
+    const spotW = photoLeft ? photoW - rail.left - 4 - 6 : photoW - 6 - FLOAT_GAP;
+    const spotH = winH - box.top - box.bottom;
     const brandBox = activeBrandInsights ? (
             <View
               style={{
@@ -1292,6 +1311,72 @@ function StayOddsHomeScreen() {
             </View>
           ) : null;
 
+    const splitList = (
+          <FlatList
+            ref={listRef}
+            data={shownResults}
+            keyboardDismissMode="on-drag"
+            keyboardShouldPersistTaps="handled"
+            onScrollToIndexFailed={(info) => listRef.current?.scrollToOffset({ offset: info.averageItemLength * info.index, animated: false })}
+            keyExtractor={(item) => item.id}
+            renderItem={renderResult}
+            extraData={rowData}
+            ListHeaderComponent={(onPhoto || laptop) && brandBox ? <>{listHeader}{brandBox}</> : listHeader}
+            ListEmptyComponent={emptyList}
+            ListFooterComponent={listFooter}
+            contentContainerStyle={[listContentStyle, spot && { gap: 10 }]}
+            refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.accent} />}
+            removeClippedSubviews={process.env.EXPO_OS === 'android'}
+            initialNumToRender={spot ? 7 : 5}
+            maxToRenderPerBatch={3}
+            windowSize={9}
+            updateCellsBatchingPeriod={30}
+          />
+    );
+    const spotlight = (sh: Hotel, w: number, h: number, railR: number) => (
+            <ExploreSpotlight
+              hotel={sh}
+              width={w}
+              height={h}
+              railRight={railR}
+              top={0}
+              bottom={0}
+              saved={isShortlisted(sh.id)}
+              comparing={compareMode !== 'idle'}
+              onHeart={() => handleHeartPress(sh)}
+              onCompare={() => {
+                setCompareSecondId(null);
+                setCompareMode(compareMode === 'idle' ? 'picking' : 'idle');
+              }}
+              onOpen={() => router.push({ pathname: '/hotel/[id]', params: { id: sh.id } })}
+            />
+    );
+
+    if (laptop) {
+      const top = Math.max(2, (IOS ? insets.top + 4 : box.top) - splitY);
+      const boxL = rail.left ? rail.left + 4 : FLOAT_GAP;
+      const w = winW - boxL - rail.right - FLOAT_GAP;
+      // the hinge runs across the middle: 14 clear of it on both sides
+      const h = Math.max(200, winH / 2 - 14 - splitY - top);
+      return (
+        <View
+          ref={splitRootRef}
+          style={{ flex: 1, backgroundColor: colors.sand }}
+          onLayout={() => splitRootRef.current?.measureInWindow((x, y) => { setSplitX(Math.round(x)); setSplitY(Math.round(y)); })}
+        >
+          {IOS ? <Stack.Screen options={{ headerTransparent: true }} /> : null}
+          <View style={{ position: 'absolute', top, left: boxL - splitX, width: w, height: h, backgroundColor: '#1E1B18', ...floatBox }}>
+            {selectedHotel ? spotlight(selectedHotel, w, h, 0) : null}
+          </View>
+          <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, top: top + h + 28 }} onLayout={(e) => setListW(Math.round(e.nativeEvent.layout.width))}>
+            {splitList}
+            {searchMapButton}
+          </View>
+          {modals}
+        </View>
+      );
+    }
+
     return (
       <View
         ref={splitRootRef}
@@ -1317,26 +1402,7 @@ function StayOddsHomeScreen() {
             leftW > 0 && { width: leftW, minWidth: leftW, maxWidth: leftW, flexGrow: 0, flexShrink: 0, flexBasis: leftW },
           ]}
         >
-          <FlatList
-            ref={listRef}
-            data={shownResults}
-            keyboardDismissMode="on-drag"
-            keyboardShouldPersistTaps="handled"
-            onScrollToIndexFailed={(info) => listRef.current?.scrollToOffset({ offset: info.averageItemLength * info.index, animated: false })}
-            keyExtractor={(item) => item.id}
-            renderItem={renderResult}
-            extraData={rowData}
-            ListHeaderComponent={onPhoto && brandBox ? <>{listHeader}{brandBox}</> : listHeader}
-            ListEmptyComponent={emptyList}
-            ListFooterComponent={listFooter}
-            contentContainerStyle={[listContentStyle, spot && { gap: 10 }]}
-            refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.accent} />}
-            removeClippedSubviews={process.env.EXPO_OS === 'android'}
-            initialNumToRender={spot ? 7 : 5}
-            maxToRenderPerBatch={3}
-            windowSize={9}
-            updateCellsBatchingPeriod={30}
-          />
+          {splitList}
           {/* over the list it maps, not the middle of the screen where it covered the hotel's Ask box (QA 12 Dec 2026, iPad) */}
           {searchMapButton}
         </View>
@@ -1377,23 +1443,9 @@ function StayOddsHomeScreen() {
               }}
             />
           ) : selectedHotel && onPhoto ? (
-            <ExploreSpotlight
-              hotel={selectedHotel}
-              width={photoW}
-              height={winH}
-              railRight={rail.right}
-              railLeft={photoLeft ? rail.left : 0}
-              top={IOS ? 0 : insets.top}
-              bottom={IOS ? 0 : insets.bottom}
-              saved={isShortlisted(selectedHotel.id)}
-              comparing={compareMode !== 'idle'}
-              onHeart={() => handleHeartPress(selectedHotel)}
-              onCompare={() => {
-                setCompareSecondId(null);
-                setCompareMode(compareMode === 'idle' ? 'picking' : 'idle');
-              }}
-              onOpen={() => router.push({ pathname: '/hotel/[id]', params: { id: selectedHotel.id } })}
-            />
+            <View style={{ position: 'absolute', top: IOS ? box.top : box.top - rightTop, left: photoLeft ? rail.left + 4 : 6, width: spotW, height: spotH, ...floatBox }}>
+              {spotlight(selectedHotel, spotW, spotH, Math.max(0, rail.right - FLOAT_GAP))}
+            </View>
           ) : selectedHotel ? (
             <HotelDetailContent
               hotel={selectedHotel}

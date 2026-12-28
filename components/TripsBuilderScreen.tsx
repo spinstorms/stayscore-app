@@ -26,7 +26,8 @@ import { useSafeAreaInsets } from '../lib/safeArea';
 import { lightImpact } from '../lib/haptics';
 import { getLanguage, t } from '../lib/i18n';
 import { getBestMonths, getMonthShortName, isBestInMonth } from '../lib/insights';
-import { useAdaptiveLayout, useAndroidBarSpace, useFoldablePosture, useRailInsets } from '../lib/layout';
+import { FLOAT_GAP, floatBox, floatRoom } from '../lib/floatBox';
+import { useAdaptiveLayout, useAndroidBarSpace, useBookHeld, useFoldablePosture, useRailInsets } from '../lib/layout';
 import { computeStayOdds } from '../lib/scoring';
 import { TripCover } from './TripCover';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
@@ -711,21 +712,27 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
   // A phone held upright: one page, with the map in its own tab.
   const landscapePhone = winW > winH && winH < 520 && winW >= 560;
   const wide = winW >= 700 || landscapePhone;
-  const sideMode = wide && hasMap;
+  const { isTabletop, isBook } = useFoldablePosture();
+  // half folded like a laptop, inside screen on: the map stands up on top and the plan lies below (Oliver, 28 Dec 2026)
+  const laptop = isTabletop && hasMap && Math.min(winW, winH) >= 560;
+  const sideMode = wide && hasMap && !laptop;
+  // the map and the trip's photo are rounded boxes with a gap round them (lib/floatBox)
+  const floating = laptop || (sideMode && !landscapePhone);
+  const room = floatRoom(insets);
   const sidePanelW = landscapePhone ? Math.round(Math.min(400, Math.max(300, winW * 0.47))) : Math.round(Math.min(520, Math.max(360, winW * 0.44)));
   // a small screen (the folded Duo's cover screen either way up, a phone on its side, small phones): a shorter photo
   const compactCard = winH < 520 || (winW < 520 && winH < 760);
 
-  const { isTabletop, isBook, hingeAxis } = useFoldablePosture();
   // the journal: picked from a tent board or Tools (any device), or held like a book where gravity can tell (lib/journalMode)
   const journalPick = useJournalChoice();
-  const journalOn = journalWanted(journalPick, isBook, hingeAxis != null);
+  const bookHeld = useBookHeld();
+  const journalOn = journalWanted(journalPick, bookHeld);
   // book posture (foldable held open like a book): the trip journal, one day across two pages (TripBookView).
   // "Full trip" on it goes back to this planner until the phone is folded again.
   const [bookOff, setBookOff] = useState(false);
   useEffect(() => {
-    if (!isBook) setBookOff(false);
-  }, [isBook]);
+    if (!bookHeld) setBookOff(false);
+  }, [bookHeld]);
   useEffect(() => {
     if (journalPick === 'journal') setBookOff(false);
   }, [journalPick]);
@@ -734,7 +741,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
   useEffect(() => {
     if (!isTabletop) setGlanceOff(false);
   }, [isTabletop]);
-  const tripGlance = isTabletop && !glanceOff;
+  const tripGlance = isTabletop && !glanceOff && !laptop;
 
   // Android's bottom inset is exactly the taskbar / gesture bar, so things sat right on it (Oliver 21 Dec, open Fold):
   // keep a 12 dp gap above it, as the home indicator's inset gives on iPhone
@@ -743,8 +750,10 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
   // lib/useScreenStatusBar.ts. The book-posture journal is a cream page in light mode: dark there (final QA 12 Dec)
   const [coverGone, setCoverGone] = useState(false);
   const headFixed = sideMode && !landscapePhone;
-  const underClock = coverGone && !headFixed && !(tripGlance && hasMap);
-  const barStyle = isDark ? 'light' : isBook && !bookOff ? 'dark' : activeTrip && !underClock ? 'light' : 'dark';
+  const underClock = coverGone && !headFixed && !laptop && !(tripGlance && hasMap);
+  // floating boxes leave the page's cream behind the clock, but for the open Duo's, which stands over the map
+  const creamClock = floating && !(process.env.EXPO_OS === 'ios' && (insets.left > 40 || insets.right > 40));
+  const barStyle = isDark ? 'light' : journalOn && !bookOff ? 'dark' : activeTrip && !underClock && !creamClock ? 'light' : 'dark';
   useScreenStatusBar(barStyle);
   const [screenFocused, setScreenFocused] = useState(false);
   useFocusEffect(
@@ -755,19 +764,20 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
   );
   // the tab's page and the map's place under it
   const [headH, setHeadH] = useState(0);
-  const mapOn = hasMap && (tripGlance || sideMode || tab === 'map');
+  const mapOn = hasMap && (tripGlance || sideMode || laptop || tab === 'map');
   // built when it is first wanted, then kept behind the other tabs so it never loads twice
   const [mapBuilt, setMapBuilt] = useState(false);
   useEffect(() => {
     if (mapOn) setMapBuilt(true);
   }, [mapOn]);
   // no Map tab where the map is beside the page already, or with no places to show
-  const tabs = hasMap && !sideMode ? TRIP_TABS : TRIP_TABS.filter((x) => x.k !== 'map');
+  const tabs = hasMap && !sideMode && !laptop ? TRIP_TABS : TRIP_TABS.filter((x) => x.k !== 'map');
   const shownTab: TripTab = tabs.some((x) => x.k === tab) ? tab : 'plan';
   // bottom of the search bar over the map (measured)
   const [topStackBottom, setTopStackBottom] = useState(0);
   // the phone's own buttons are over the map's top corner where it reaches the top of the screen
-  const topStackY = sideMode ? Math.max(insets.top, 12) + (process.env.EXPO_OS === 'ios' && !landscapePhone ? 62 : 10) : 12;
+  const topStackY = floating ? (process.env.EXPO_OS === 'ios' ? Math.max(insets.top, 12) + 62 - room.top : 12) : sideMode ? Math.max(insets.top, 12) + 10 : 12;
+  const mapGap = floating ? Math.max(10, laptop ? 10 : sheetBottomGap - room.bottom) : sheetBottomGap;
   // Apple's Maps logo and Google's: clear of the tab bar. MapKit's own safe area already holds it
   useFocusEffect(
     useCallback(() => {
@@ -2498,15 +2508,18 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
   const coverHotels = orderedStopHotels.length ? orderedStopHotels : nearHotels.length ? nearHotels : coverHotel ? [coverHotel] : [];
   const cover = tripCover(covers[activeTrip?.id ?? ''], coverHotels, undefined, place);
   const panelW = railInsets.left + sidePanelW;
+  // what the open Duo's rail covers of the map
+  const mapRight = floating ? (laptop ? 0 : Math.max(0, railInsets.right - FLOAT_GAP)) : railInsets.right;
   const pageW = sideMode ? panelW : winW;
   const edge = landscapePhone ? 14 : Math.min(horizontalPadding, 24);
   const pageL = railInsets.left + edge;
   const pageR = sideMode ? edge : railInsets.right + edge;
   const bodyW = Math.min(1100, pageW - pageL - pageR);
   const mapPage = shownTab === 'map' && !tripGlance;
-  const coverTop = Math.max(insets.top, 12) + 54;
+  const coverTop = laptop ? (Platform.OS === 'android' ? 56 : 14) : Math.max(insets.top, 12) + 54 - (floating ? room.top : 0);
+  const boxL = railInsets.left ? railInsets.left + 4 : FLOAT_GAP;
   // shorter over the map and on small screens, so what you came for has the room
-  const coverH = coverTop + (mapPage || landscapePhone ? 84 : compactCard ? 120 : wide ? Math.round(Math.min(260, winH * 0.24)) : Math.round(Math.min(230, winH * 0.24)));
+  const coverH = coverTop + (mapPage || landscapePhone || laptop ? 84 : compactCard ? 120 : wide ? Math.round(Math.min(260, winH * 0.24)) : Math.round(Math.min(230, winH * 0.24)));
   const quickBeside = pageW - pageL - pageR >= 500;
   const head = activeTrip ? (
     <View
@@ -2516,6 +2529,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
       }}
       style={{ backgroundColor: sc.pageBg }}
     >
+      <View style={floating ? { ...floatBox, marginTop: laptop ? 0 : room.top, marginLeft: boxL, marginRight: sideMode ? FLOAT_GAP / 2 : railInsets.right + FLOAT_GAP } : null}>
       <TripHead
         photo={cover?.source}
         placeholder={cover?.placeholder}
@@ -2526,8 +2540,8 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
         quick={!quickBeside}
         minHeight={coverH}
         top={coverTop}
-        left={pageL}
-        right={pageR}
+        left={floating ? Math.max(12, pageL - boxL) : pageL}
+        right={floating ? Math.max(12, pageR - FLOAT_GAP) : pageR}
         onSwitch={() => {
           setRenaming(null);
           setSwitcherOpen(true);
@@ -2536,6 +2550,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
         onPhoto={coverHotels.length ? () => setCoverPick(true) : undefined}
         onBack={onBack}
       />
+      </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingLeft: pageL, paddingRight: pageR, paddingVertical: 12 }}>
         <PageTabs tabs={tabs} value={shownTab} onChange={pickTab} edge={edge} /* flex: 1 loses to the row's own flexGrow 0 and left no width at all */ style={{ flexGrow: 1, flexShrink: 1, flexBasis: 0 }} />
         {quickBeside ? <QuickLink page="trips" /> : null}
@@ -2554,7 +2569,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
             pointerEvents={mapOn ? 'auto' : 'none'}
             accessibilityElementsHidden={!mapOn}
             importantForAccessibility={mapOn ? 'auto' : 'no-hide-descendants'}
-            style={{ position: 'absolute', right: 0, bottom: 0, top: tripGlance || sideMode ? 0 : headH, left: sideMode && !tripGlance ? panelW : 0, opacity: mapOn ? 1 : 0, backgroundColor: '#05080D' }}
+            style={[{ position: 'absolute', right: 0, bottom: 0, top: tripGlance || sideMode ? 0 : headH, left: sideMode && !tripGlance ? panelW : 0, opacity: mapOn ? 1 : 0, backgroundColor: '#05080D' }, floating && { ...floatBox, top: room.top, right: FLOAT_GAP + (laptop ? railInsets.right : 0), bottom: laptop ? winH / 2 + 14 : room.bottom, left: laptop ? boxL : panelW + FLOAT_GAP / 2 }]}
           >
           <TripRouteMap
             refitToken={refitToken}
@@ -2573,11 +2588,11 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
             fillParent
             routeOnly={!tripGlance}
             glance={tripGlance}
-            rightInset={railInsets.right}
-            coverRight={railInsets.right}
+            rightInset={mapRight}
+            coverRight={mapRight}
             coverTop={!tripGlance && topStackBottom ? topStackBottom + 8 : 0}
-            coverBottom={tripGlance ? 0 : sheetBottomGap}
-            bottomInset={sheetBottomGap}
+            coverBottom={tripGlance ? 0 : mapGap}
+            bottomInset={mapGap}
             searchPins={mapSearchResults}
             focusHotel={mapFocusHotel}
             here={nearHotel ? here : null}
@@ -2605,7 +2620,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
               if (!mapSearchResults.length) setTopStackBottom((v) => (Math.abs(v - b) < 2 ? v : b));
             }}
           >
-            <View style={{ paddingLeft: sideMode ? 12 : pageL, paddingRight: sideMode ? railInsets.right + 12 : pageR }}>
+            <View style={{ paddingLeft: floating || sideMode ? 12 : pageL, paddingRight: floating || sideMode ? mapRight + 12 : pageR }}>
               <View style={[styles.mapSearchBar, styles.floatingPillShadow]} onLayout={(e) => setMapSearchW(e.nativeEvent.layout.width)}>
                 <Ionicons name="search" size={16} color="#E8501A" />
                 <TextInput
@@ -2708,7 +2723,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
               <Ionicons name="chevron-up" size={14} color="#FFFFFF" />
             </Pressable>
           ) : (
-            <View pointerEvents="box-none" style={sideMode ? { width: panelW, flex: 1 } : { flex: 1 }}>
+            <View pointerEvents="box-none" style={laptop ? { position: 'absolute', left: 0, right: 0, bottom: 0, top: winH / 2 + 14 } : sideMode ? { width: panelW, flex: 1 } : { flex: 1 }}>
               {headFixed ? head : null}
               <ScrollView
                 ref={pageScroll}

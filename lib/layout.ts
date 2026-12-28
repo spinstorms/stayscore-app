@@ -575,3 +575,24 @@ export function useLiveHinge(): Hinge | null {
   }, []);
   return hinge;
 }
+
+/** Held open like a book with a proper fold: 130 degrees or less, kept until past 150. A phone resting in the hand sits at
+ *  160 to 175 (Oliver, 15 and 28 Dec 2026). Only draws again when the answer changes. */
+export function useBookHeld(): boolean {
+  const { isBook } = useFoldablePosture();
+  const [deep, setDeep] = useState(false);
+  useEffect(() => {
+    if (!isBook) return;
+    const read = () => {
+      const a = readHinge()?.angle;
+      if (typeof a === 'number' && a > 0) setDeep((d) => a <= (d ? 150 : 130));
+    };
+    read();
+    const tm = setInterval(read, 250);
+    return () => {
+      clearInterval(tm);
+      setDeep(false);
+    };
+  }, [isBook]);
+  return isBook && deep;
+}

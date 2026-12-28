@@ -191,7 +191,7 @@ export function ExploreSpotlight({ hotel, width, height, railRight, railLeft = 0
 
       <View pointerEvents="box-none" style={{ position: 'absolute', left: railLeft + 20, right: right + 4, bottom: bottom + 22, gap: 12 }}>
         <View pointerEvents="none" style={{ gap: 3 }}>
-          {photos.length > 1 ? (
+          {photos.length > 1 && height >= 340 ? (
             <View style={st.count}>
               <Ionicons name="images-outline" size={13} color="#FFFFFF" />
               <Text style={{ fontSize: 13, fontWeight: '800', color: '#FFFFFF' }} maxFontSizeMultiplier={1.2}>{at + 1} / {photos.length}</Text>

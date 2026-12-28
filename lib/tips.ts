@@ -32,7 +32,7 @@ export const TIPS: Record<TipId, TipDef> = {
   'tent-flight-board': {
     id: 'tent-flight-board',
     title: 'Your flight board',
-    message: 'Stand your phone up like a tent to open the flight board.',
+    message: 'Half fold your phone on Flights, or stand it up like a tent, to open the flight board.',
     icon: 'tent',
   },
   'book-trip-journal': {
