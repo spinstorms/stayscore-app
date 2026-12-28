@@ -242,7 +242,10 @@ export function WhenBox({
   // the rate cards show only the price and the button; everything else opens with a tap
   const [perksOpen, setPerksOpen] = useState(false);
   // iPad / open Duo: no button runs the full width of the screen (Oliver, 10 Dec 2026, mock-up approved)
-  const wide = useWindowDimensions().width >= 600;
+  const { width: winW, fontScale } = useWindowDimensions();
+  const wide = winW >= 600;
+  // very large text: the price boxes stand one under the other, each the full width, and their words wrap
+  const bigText = fontScale >= (wide ? 1.7 : 1.3);
   const [stdOpen, setStdOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   // loads by itself for the dates shown (default dates until the person picks their own); ~1 KB per hotel opened
@@ -452,17 +455,17 @@ export function WhenBox({
           {perks.state === 'ok' && perks.rate ? (
             <Text style={[styles.totalLine, dk?.muted]}>{`${t('Your total')} · ${t('{0} to {1}', { 0: shortDate(dates.checkin), 1: shortDate(dates.checkout) })}`}</Text>
           ) : null}
-          <View style={styles.tilesRow}>
-            <View style={[styles.tile, styles.tileVip, isDark && { backgroundColor: '#2A1E16', borderColor: '#C2410C' }]}>
+          <View style={[styles.tilesRow, bigText && { flexDirection: 'column' }]}>
+            <View style={[styles.tile, bigText && styles.tileTall, styles.tileVip, isDark && { backgroundColor: '#2A1E16', borderColor: '#C2410C' }]}>
               <View style={styles.tileHead}>
-                <Text style={[styles.rateKicker, { color: isDark ? '#FB923C' : '#B8400F' }]} numberOfLines={1}>{t('VIP perks rate')}</Text>
+                <Text style={[styles.rateKicker, { color: isDark ? '#FB923C' : '#B8400F' }]} numberOfLines={bigText ? undefined : 1}>{t('VIP perks rate')}</Text>
                 {sideBySide && saving != null ? (
                   <View style={styles.badge}>
-                    <Text style={styles.badgeText} numberOfLines={1}>{saving >= 5 ? t('{0} less', { 0: money(saving) }) : t('Same price')}</Text>
+                    <Text style={styles.badgeText} numberOfLines={bigText ? undefined : 1}>{saving >= 5 ? t('{0} less', { 0: money(saving) }) : t('Same price')}</Text>
                   </View>
                 ) : null}
               </View>
-              <View style={sideBySide ? null : styles.tileWideBody}>
+              <View style={sideBySide ? null : bigText ? { gap: 6 } : styles.tileWideBody}>
                 <View style={sideBySide ? null : { flexShrink: 1 }}>
                   {perks.state === 'ok' && perks.rate ? (
                     <Private style={{ alignSelf: 'flex-start', maxWidth: '100%' }}>
@@ -475,14 +478,14 @@ export function WhenBox({
                   ) : null}
                   {sideBySide ? null : <Text style={[styles.tileSub, dk?.muted]}>{t('Through our partner WhataHotel!')}</Text>}
                 </View>
-                <Text style={[styles.tileSub, dk?.muted, !sideBySide && { textAlign: 'right' }]}>
+                <Text style={[styles.tileSub, dk?.muted, !sideBySide && !bigText && { textAlign: 'right' }, bigText && { lineHeight: undefined }]}>
                   {`${t('Breakfast for two')}\n${t('Hotel credit')}\n${t('Upgrade if available')}`}
                 </Text>
               </View>
             </View>
             {sideBySide && sTotal != null ? (
-              <View style={[styles.tile, dk?.card]}>
-                <Text style={[styles.rateKicker, dk?.ink]} numberOfLines={1}>{t('Standard rate')}</Text>
+              <View style={[styles.tile, bigText && styles.tileTall, dk?.card]}>
+                <Text style={[styles.rateKicker, dk?.ink]} numberOfLines={bigText ? undefined : 1}>{t('Standard rate')}</Text>
                 <Private style={{ alignSelf: 'flex-start', maxWidth: '100%' }}>
                   <Text style={[styles.tilePrice, dk?.ink]} numberOfLines={1} adjustsFontSizeToFit>{moneyRaw(sTotal)}</Text>
                 </Private>
@@ -490,7 +493,7 @@ export function WhenBox({
               </View>
             ) : null}
           </View>
-          <View style={wide ? styles.btnRow : null}>
+          <View style={wide ? [styles.btnRow, bigText && { flexWrap: 'wrap' }] : null}>
           <Pressable
             style={[styles.btnPerks, wide && { flex: 1 }]}
             onPress={() => openExternalUrl(perks.state === 'ok' && perks.rate ? perks.rate.url : whatahotelUrl(perksId, isValidRange(dates) ? dates : defaultDates()))}
@@ -710,6 +713,7 @@ const styles = StyleSheet.create({
   tilesRow: { flexDirection: 'row', gap: 10 },
   tile: { flex: 1, borderWidth: 1.5, borderColor: '#E2DAD0', backgroundColor: '#FFFFFF', borderRadius: 18, padding: 13, gap: 6 },
   tileVip: { borderWidth: 2.5, borderColor: '#E8501A', backgroundColor: '#FFF4EE' },
+  tileTall: { flex: 0, alignSelf: 'stretch' },
   tileHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
   tileWideBody: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 },
   tilePrice: { fontSize: 30, fontWeight: '900', color: '#1D1916', letterSpacing: -0.5 },
