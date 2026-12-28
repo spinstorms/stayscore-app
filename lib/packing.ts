@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { yearsBack } from './dateLimits';
 import { readTripMeta, SHOWCASE_ID } from './demoTrip';
 import { deviceRegion } from './deviceCurrency';
 import { t } from './i18n';
@@ -268,8 +269,7 @@ export async function stopWeather(lat: number, lng: number, checkIn: string, che
     if (restFrom <= lastDay) {
       const restTo = daysBetween(restFrom, lastDay) > 13 ? addDaysIso(restFrom, 13) : lastDay;
       // the archive runs about a week behind, so the newest year used is the last one that has fully happened
-      let newest = 1;
-      while (addDaysIso(restTo, -365 * newest) > addDaysIso(today, -7)) newest++;
+      const newest = yearsBack((n) => addDaysIso(restTo, -365 * n) <= addDaysIso(today, -7));
       const years = Array.from({ length: CLIMATE_YEARS }, (_, i) => newest + i);
       const shiftBy = (iso: string, y: number) => `${Number(iso.slice(0, 4)) - y}${iso.slice(4)}`.replace(/-02-29$/, '-02-28');
       const runs = await Promise.all(

@@ -3,6 +3,7 @@ import { Animated, Easing, Image as RNImage, Platform, Pressable, ScrollView, Te
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSafeAreaInsets } from '../../lib/safeArea';
 import { airportByCode, airportCountry } from '../../lib/airports';
+import { runOn } from '../../lib/dateLimits';
 import { decodeRings } from '../../lib/countryAt';
 import { COUNTRY_SHAPES } from '../../lib/countryShapes';
 import { coastPicture } from '../../lib/mapPicture';
@@ -97,9 +98,7 @@ function RouteMap({ from, to, width, height, ms = 5200, closest }: { from: strin
   const tilt = at.map((q, i) => {
     const n = at[Math.min(N, i + 1)];
     const m = at[Math.max(0, i - 1)];
-    let deg = (Math.atan2(n.y - m.y, n.x - m.x) * 180) / Math.PI;
-    while (i && deg - turn > 180) deg -= 360;
-    while (i && deg - turn < -180) deg += 360;
+    const deg = runOn((Math.atan2(n.y - m.y, n.x - m.x) * 180) / Math.PI, i ? turn : undefined);
     turn = deg;
     return `${deg}deg`;
   });

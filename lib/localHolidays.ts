@@ -4,6 +4,8 @@
  * next year's when they are published. `about` = still an estimate, or a season rather than a set day.
  */
 // @ts-ignore node's test runner needs the .ts ending; Metro and tsc resolve it either way
+import { onWeekday } from './dateLimits.ts';
+// @ts-ignore
 import { addDays, easter, orthodoxEaster, weekday } from './priceDates.ts';
 
 export interface LocalHoliday {
@@ -109,8 +111,7 @@ export function localHolidays(p: { location: string; country: string }, years: n
     if (/united states|^usa$/.test(c)) {
       add('Independence Day', '07-04');
       // the fourth Thursday of November
-      let d = `${y}-11-22`;
-      while (weekday(d) !== 3) d = addDays(d, 1);
+      const d = onWeekday(`${y}-11-22`, 3, weekday, addDays);
       add('Thanksgiving', d, addDays(d, 1));
     }
     if (/canada/.test(c)) add('Canada Day', '07-01');
@@ -126,9 +127,7 @@ export function localHolidays(p: { location: string; country: string }, years: n
 
 /** the Saturday after 15 September, to the first Sunday in October (3 October at the earliest) */
 export function oktoberfest(y: number): Span {
-  let a = `${y}-09-16`;
-  while (weekday(a) !== 5) a = addDays(a, 1);
-  let b = `${y}-10-01`;
-  while (weekday(b) !== 6) b = addDays(b, 1);
+  const a = onWeekday(`${y}-09-16`, 5, weekday, addDays);
+  const b = onWeekday(`${y}-10-01`, 6, weekday, addDays);
   return [a, b < `${y}-10-03` ? `${y}-10-03` : b];
 }

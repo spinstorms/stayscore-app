@@ -5,6 +5,7 @@
 import React, { useMemo } from 'react';
 import { Image, View } from 'react-native';
 import { airportByCode } from '../../lib/airports';
+import { runOn } from '../../lib/dateLimits';
 import { alongRoute, distKm, smoothFlightPath } from '../../lib/flightPath';
 import { RoutePlane } from '../../lib/SystemIcon';
 import { Text } from '../../lib/TText';
@@ -36,10 +37,7 @@ function layout(fromCode: string, toCode: string, W: number, H: number, box: { x
   // one run of longitudes over the date line
   const lng: number[] = [];
   raw.forEach((p, i) => {
-    let v = p.lng;
-    while (i && v - lng[i - 1] > 180) v -= 360;
-    while (i && v - lng[i - 1] < -180) v += 360;
-    lng.push(v);
+    lng.push(runOn(p.lng, i ? lng[i - 1] : undefined));
   });
   const soft = raw.map((p, i) => ({ x: X(lng[i]), y: Y(Math.max(-80, Math.min(80, p.lat))) }));
   const xs = soft.map((q) => q.x), ys = soft.map((q) => q.y);

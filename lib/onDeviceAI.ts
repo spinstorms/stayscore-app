@@ -970,7 +970,7 @@ const iso = (d: Date) => d.toISOString().slice(0, 10);
 export function scoutWindows(from: Date, nights: number, count = 6, weekday?: number): { checkIn: string; checkOut: string }[] {
   const out: { checkIn: string; checkOut: string }[] = [];
   const d = new Date(Date.UTC(from.getUTCFullYear(), from.getUTCMonth(), from.getUTCDate()));
-  if (weekday != null) while (d.getUTCDay() !== weekday) d.setUTCDate(d.getUTCDate() + 1);
+  if (weekday != null) for (let i = 0; i < 6 && d.getUTCDay() !== weekday; i++) d.setUTCDate(d.getUTCDate() + 1);
   for (let i = 0; i < count; i++) {
     const a = new Date(d);
     a.setUTCDate(a.getUTCDate() + i * 7);

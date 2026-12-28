@@ -1,6 +1,7 @@
 import { GoogleMaps } from 'expo-maps';
 import React, { useEffect, useMemo, useRef } from 'react';
 import { PixelRatio, Platform, StyleSheet, View } from 'react-native';
+import { runOn } from '../lib/dateLimits';
 import { flightLine, flownParts, smoothFlightPath } from '../lib/flightPath';
 import { appleZoomFor } from './map/types';
 import { useLogoPinIcons } from './LogoPinIcons';
@@ -27,11 +28,7 @@ export default function FlightCardMap({ from, to, width, height, progress, color
     // unwrap longitudes so a route over the date line doesn't span the whole world
     const path: P[] = [];
     for (const p of raw) {
-      const prev = path[path.length - 1];
-      let lng = p.lng;
-      if (prev) while (lng - prev.lng > 180) lng -= 360;
-      if (prev) while (lng - prev.lng < -180) lng += 360;
-      path.push({ lat: p.lat, lng });
+      path.push({ lat: p.lat, lng: runOn(p.lng, path[path.length - 1]?.lng) });
     }
     const lats = path.map((p) => p.lat);
     const lngs = path.map((p) => p.lng);

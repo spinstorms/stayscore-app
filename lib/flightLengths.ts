@@ -2,6 +2,9 @@
  * Every route you have flown, by how long it takes (Oliver 25 Dec: "click it through so it shows all of your longest
  * and shortest flights"). The same two airports, either way, are one row with how often you flew it. Pure, tested.
  */
+// @ts-ignore node's test runner needs the .ts ending; Metro and tsc resolve it either way
+import { runOn } from './dateLimits.ts';
+
 export interface LengthLeg {
   key: string;
   from: string;
@@ -49,10 +52,7 @@ export function hoursText(ms: number): string {
 export function routeWindow(route: { lat: number; lng: number }[], width: number, height: number, pad = 26, closest = 50) {
   const xs: number[] = [];
   for (const [i, q] of route.entries()) {
-    let x = q.lng;
-    while (i && x - xs[i - 1] > 180) x -= 360;
-    while (i && x - xs[i - 1] < -180) x += 360;
-    xs.push(x);
+    xs.push(runOn(q.lng, i ? xs[i - 1] : undefined));
   }
   const x0 = Math.min(...xs);
   const x1 = Math.max(...xs);

@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { yearsBack } from './dateLimits';
 import { deviceRegion } from './deviceCurrency';
 import { stopWeather, todayIso, type DayWx, type StopWx } from './packing';
 import { addDaysIso } from './tripExport';
@@ -184,8 +185,7 @@ async function airFor(s: WxStopInput, from: string, last: string, today: string)
 
 /** the usual high on the forecast days: the same dates over the last five years */
 async function normalMaxFor(s: WxStopInput, a: string, b: string, today: string): Promise<number | undefined> {
-  let newest = 1;
-  while (lastYear(b, newest) > addDaysIso(today, -7)) newest++;
+  const newest = yearsBack((n) => lastYear(b, n) <= addDaysIso(today, -7));
   const runs = await Promise.all(
     [0, 1, 2, 3, 4].map((i) =>
       getJson(`https://archive-api.open-meteo.com/v1/archive?latitude=${s.lat}&longitude=${s.lng}&timezone=auto&start_date=${lastYear(a, newest + i)}&end_date=${lastYear(b, newest + i)}&daily=temperature_2m_max`)

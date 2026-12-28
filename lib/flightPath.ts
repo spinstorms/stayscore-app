@@ -4,6 +4,9 @@
  * Yemen, Libya and North Korea) through a few well-used corridors (Turkey → Caucasus → Caspian → Central Asia,
  * the Gulf, India, the polar route). It is an illustration, not a flight plan. Pure maths, no network.
  */
+// @ts-ignore node's test runner needs the .ts ending; Metro and tsc resolve it either way
+import { runOn } from './dateLimits.ts';
+
 export type LL = { lat: number; lng: number };
 
 // [lng, lat] rings, deliberately rough
@@ -186,7 +189,7 @@ export function flightLine(path: LL[], plane: LL, trail?: [number, number][] | n
   }
   // keep the longitudes running on over the date line, as the rest of the line does
   let last = flown[0].lng;
-  const run = (p: LL) => { let lng = p.lng; while (lng - last > 180) lng -= 360; while (lng - last < -180) lng += 360; last = lng; return { lat: p.lat, lng }; };
+  const run = (p: LL) => { last = runOn(p.lng, last); return { lat: p.lat, lng: last }; };
   const cut = flown.length - 1;
   return { cut, gaps, path: [...flown, ...on.path.slice(on.cut + 1)].map(run) };
 }

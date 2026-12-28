@@ -1,6 +1,7 @@
 import { setPendingSharedFile } from '../lib/bookingImportNative';
 import { openDirections } from '../lib/directions';
 import { startNextFlightLive } from '../lib/liveFlight';
+import { routes } from '../lib/nav';
 import { importWebTrip } from '../lib/webTripImport';
 
 /**
@@ -30,6 +31,9 @@ export function redirectSystemPath({ path }: { path: string; initial: boolean })
     // stayodds://watch) landed on Home. The same pages opened on top work on every screen (27 Dec 2026).
     const wide = path.match(/^(?:stayodds:\/\/|\/)?(watch|deals|holidays)\/?(\?.*)?$/i);
     if (wide) return { watch: '/videos', deals: '/offers', holidays: '/holiday-dates' }[wide[1].toLowerCase()] + (wide[2] ?? '');
+    // Insights is a tab on Android only: on iPhone and iPad this link landed on Home
+    const ins = path.match(/^(?:stayodds:\/\/|\/)?\/?insights\/?(\?.*)?$/i);
+    if (ins) return routes.insights() + (ins[1] ?? '');
     // stayodds.com hotel pages (universal links, and the App Clip handing over to the full app): /stayodds/<slug>/
     const hp = path.match(/^(?:https?:\/\/(?:www\.)?stayodds\.com)?\/?stayodds\/([^/?#]+)/i);
     if (hp) return `/hotel/${hp[1]}`;
