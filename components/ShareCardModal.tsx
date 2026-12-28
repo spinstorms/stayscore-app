@@ -7,7 +7,7 @@ import { ActivityIndicator, Image, Platform, Pressable, ScrollView, Share, Style
 import { Modal } from './SheetModal';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { todayIso, usePriceYearFile } from '../lib/priceYear';
-import { yearPrices } from '../lib/priceYearMath';
+import { hotelYear, roundPrice, yearPrices } from '../lib/priceYearMath';
 import { Text } from '../lib/TText';
 import type ViewShot from 'react-native-view-shot';
 import { FullSizeShot } from './FullSizeShot';
@@ -155,7 +155,7 @@ export function ShareCardModal(props: ShareCardModalProps) {
     try {
       if (Platform.OS === 'web') {
         await Clipboard.setStringAsync(meta.deepLink).catch(() => {});
-        showToast('Deep link copied! Open on iOS/Android or live web to export the image.');
+        showToast(t('Link copied'));
         return;
       }
       // the picture people get has the full-size photos, not the small copies shown while they download
@@ -163,9 +163,7 @@ export function ShareCardModal(props: ShareCardModalProps) {
       const uri = await shotRef.current?.capture?.();
       if (!uri) throw new Error('Capture returned empty URI');
 
-      if (await shareImageFile(uri, { title: meta.title, mimeType: 'image/jpeg', UTI: 'public.jpeg' })) {
-        showToast('Scorecard image ready to share!');
-      } else {
+      if (!(await shareImageFile(uri, { title: meta.title, mimeType: 'image/jpeg', UTI: 'public.jpeg' }))) {
         await Share.share({
           title: meta.title,
           message: `${meta.tweetText} ${meta.deepLink}`,
@@ -178,7 +176,6 @@ export function ShareCardModal(props: ShareCardModalProps) {
         message: `${meta.tweetText} ${meta.deepLink}`,
         url: meta.deepLink,
       }).catch(() => {});
-      showToast('Opened share sheet with verified comparison link.');
     } finally {
       setExporting(false);
     }
@@ -193,12 +190,12 @@ export function ShareCardModal(props: ShareCardModalProps) {
 
   const handleCopyReddit = async () => {
     await Clipboard.setStringAsync(meta.redditMd);
-    showToast('✓ Reddit / FlyerTalk Markdown table copied!');
+    showToast(t('Table copied. Paste it into your post.'));
   };
 
   const handleCopyLink = async () => {
     await Clipboard.setStringAsync(meta.deepLink);
-    showToast('✓ Shareable deep link copied!');
+    showToast(t('Link copied'));
   };
 
   const vote = props.mode === 'vs' ? voteLink([props.hotelA.id, props.hotelB.id, ...(props.hotelC ? [props.hotelC.id] : [])]) : '';
@@ -224,7 +221,10 @@ export function ShareCardModal(props: ShareCardModalProps) {
       if (props.hotelC && props.oddsC) l.push(factsFor(props.hotelC, props.oddsC));
       return yearPrices(l, yearFile, todayIso());
     }
-    return [factsFor(props.hotel, props.odds)];
+    // the same usual price as the hotel's own page (it said £1,150 beside a usual £805, 28 Dec 2026)
+    const one = factsFor(props.hotel, props.odds);
+    const year = hotelYear(yearFile, props.hotel.id, todayIso());
+    return [year ? { ...one, gbp: roundPrice(year.usual), usual: true } : one];
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [props, factsTick, yearFile]);
   const cardVerdict = useMemo(() => (props.mode === 'vs' ? verdictFor(cardList) : null), [props.mode, cardList]);
@@ -490,7 +490,7 @@ export function ShareCardModal(props: ShareCardModalProps) {
         {/* the iPhone Duo's status rail runs down the right edge over full-width sheets: a native safe-area box keeps this bar's right-hand button clear of it (Oliver 18 Dec, Save hidden under the rail) */}
         <SafeAreaView edges={['right']} mode="padding" style={[styles.modalHeader, sheetTop ? { paddingTop: sheetTop + 10 } : null]}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.modalEyebrow}>STAYODDS SHARE CARD</Text>
+            <Text style={styles.modalEyebrow}>{t('Share picture')}</Text>
             <Text style={styles.modalTitle}>
               {meta.title}
             </Text>
@@ -503,12 +503,12 @@ export function ShareCardModal(props: ShareCardModalProps) {
         <ScrollView contentContainerStyle={styles.scrollBody} showsVerticalScrollIndicator={false}>
           <View style={styles.formatRow}>
             {([
-              ['1:1', 'Square', 'Instagram, Facebook'],
-              ['16:9', 'Wide', 'X, LinkedIn, YouTube'],
-              ['9:16', 'Story', 'Stories, TikTok'],
+              ['1:1', t('Square'), 'Instagram, Facebook'],
+              ['16:9', t('Wide'), 'X, LinkedIn, YouTube'],
+              ['9:16', t('Story'), 'Stories, TikTok'],
             ] as const).map(([f, t1, t2]) => (
               <Pressable accessibilityRole="button" key={f} style={[styles.formatPill, format === f && styles.formatPillActive]} onPress={() => setFormat(f)}>
-                <Text style={[styles.formatTitle, format === f && styles.formatTitleActive]}>{t1} {f}</Text>
+                <Text style={[styles.formatTitle, format === f && styles.formatTitleActive]}>{t1}</Text>
                 <Text style={styles.formatSub}>{t2}</Text>
               </Pressable>
             ))}
@@ -547,7 +547,7 @@ export function ShareCardModal(props: ShareCardModalProps) {
               <Ionicons name="share-outline" size={18} color="#FFFFFF" />
             )}
             <Text style={styles.btnPrimaryTxt}>
-              {exporting ? 'Making the image…' : `Share ${format === '1:1' ? 'square' : format === '16:9' ? 'wide' : 'story'} image`}
+              {exporting ? t('Making the picture…') : t('Share picture')}
             </Text>
           </Pressable>
 
@@ -555,27 +555,27 @@ export function ShareCardModal(props: ShareCardModalProps) {
             <Pressable accessibilityRole="button" style={[styles.btnSecondaryFull, styles.voteBtn]} onPress={handleVote}>
               <Ionicons name="chatbubbles-outline" size={20} color={Colors.accentDark} />
               <View style={{ flexShrink: 1 }}>
-                <Text style={styles.voteTitle}>Ask friends to vote</Text>
-                <Text style={styles.voteSub}>A link for WhatsApp, texts or any chat. They don’t need the app.</Text>
+                <Text style={styles.voteTitle}>{t('Ask friends to vote')}</Text>
+                <Text style={styles.voteSub}>{t('A link for any chat. They don’t need the app.')}</Text>
               </View>
             </Pressable>
           ) : null}
 
           <View style={styles.secondaryGrid}>
             <Pressable accessibilityRole="button" style={styles.btnSecondary} onPress={handlePostX}>
-              <Ionicons name="logo-twitter" size={16} color={Colors.inkPrimary} />
-              <Text style={styles.btnSecondaryTxt}>Post to X</Text>
+              <Ionicons name="logo-x" size={16} color={Colors.inkPrimary} />
+              <Text style={styles.btnSecondaryTxt}>{t('Post on X')}</Text>
             </Pressable>
             <Pressable accessibilityRole="button" style={styles.btnSecondary} onPress={handleCopyLink}>
               <Ionicons name="link-outline" size={16} color={Colors.inkPrimary} />
-              <Text style={styles.btnSecondaryTxt}>Copy Deep Link</Text>
+              <Text style={styles.btnSecondaryTxt}>{t('Copy link')}</Text>
             </Pressable>
           </View>
 
           <Pressable accessibilityRole="button" style={styles.btnSecondaryFull} onPress={handleCopyReddit}>
             <Ionicons name="copy-outline" size={16} color={Colors.accentDark} />
             <Text style={[styles.btnSecondaryTxt, { color: Colors.accentDark }]}>
-              Copy Reddit / FlyerTalk Markdown Table
+              {t('Copy as a table for Reddit')}
             </Text>
           </Pressable>
         </ScrollView>

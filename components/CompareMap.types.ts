@@ -19,4 +19,6 @@ export type CompareMapProps = {
   onTap?: () => void;
   /** the card on the Compare page: aimed once at the hotels, then never moved, by hand or by code */
   still?: boolean;
+  /** Make a widget's small and medium pictures: drawn larger, then shrunk to fit */
+  tiny?: boolean;
 };

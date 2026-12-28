@@ -4,7 +4,7 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { boundsOf } from '../lib/roadTrip';
 import type { CompareMapProps } from './CompareMap.types';
 import { plateBoxFor, useLogoPinIcons, type LogoPinItem } from './LogoPinIcons';
-import { appleCameraForView, cameraForView, mx, my } from './map/types';
+import { appleCameraForView, appleZoomFor, cameraForView, mx, my, shiftForCover } from './map/types';
 import { useClearMapInset } from './map/useClearMapInset';
 import { useMapSafeArea } from './map/useMapSafeArea';
 import ApplePinMap from './map/ApplePinMap';
@@ -17,7 +17,7 @@ const IOS = process.env.EXPO_OS === 'ios' && parseInt(String(Platform.Version), 
  * The comparison map: each hotel on its brand logo plate, the airport, town centre, shops and sights round them, and a
  * line from every hotel to the place you tapped. Same camera handling as the directions map (DirectionsMap.native.tsx).
  */
-export default function CompareMap({ hotels, places, lines, fit, isDark, coverTop = 0, coverBottom = 0, coverLeft = 0, onTap, still = false }: CompareMapProps) {
+export default function CompareMap({ hotels, places, lines, fit, isDark, coverTop = 0, coverBottom = 0, coverLeft = 0, onTap, still, tiny = false }: CompareMapProps) {
   const appleRef = useRef<AppleMaps.MapView | null>(null);
   const googleRef = useRef<GoogleMaps.MapView | null>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
@@ -34,23 +34,30 @@ export default function CompareMap({ hotels, places, lines, fit, isDark, coverTo
   const safeKey = still ? '' : `${measuredKey}+${extra}`;
 
   const fitKey = `${hotels.map((h) => h.id).join(',')}|${fit.map((p) => `${p.lat.toFixed(4)},${p.lng.toFixed(4)}`).join(';')}|${size.w}x${size.h}|${coverTop}|${coverBottom}|${coverLeft}|${safeKey}|${places.map((p) => `${p.id}${p.dot ? 'd' : ''}`).join(',')}`;
+  // Make a widget's small and medium pictures: drawn larger and shrunk (Apple's map cannot zoom out far enough in a tiny frame)
+  const small = !!tiny && size.h > 0;
   const { camera, lift, miles } = useMemo(() => {
     const b = boundsOf(fit);
     const padLat = Math.max(0.002, (b.maxLat - b.minLat) * 0.06);
     const padLng = Math.max(0.002, (b.maxLng - b.minLng) * 0.06);
     const box = { minLat: b.minLat - padLat, maxLat: b.maxLat + padLat, minLng: b.minLng - padLng, maxLng: b.maxLng + padLng };
     // plates stand above their point and are up to 200 pt wide: room for them at the top and sides
-    const side = Math.min(100, size.w * 0.2);
+    // a small still picture has small plates: just their own height and half their width (Oliver, 28 Dec 2026: "it looks like
+    // the map doesn't fit", Make a widget)
+    const plate = small ? hotels.map((h) => plateBoxFor({ id: h.id, brand: h.brand ?? null, name: h.name, pct: h.pct ?? null })) : [];
+    const side = small ? Math.min(size.w * 0.34, Math.max(0, ...plate.map((x) => x.w)) * 0.5 + 8) : Math.min(100, size.w * 0.2);
     const aim = (up: number) => {
-      const cover = { top: 60 + up + coverTop, right: side, bottom: 34 + coverBottom, left: coverLeft + side };
-      const view = cameraForView(box, size.w, size.h, cover, 15);
-      return { view, camera: IOS ? appleCameraForView(box, size.w, size.h, cover, 15, safe) : view };
+      const cover = small ? { top: 58 + up, right: side, bottom: 14, left: side } : { top: 60 + up + coverTop, right: side, bottom: 34 + coverBottom, left: coverLeft + side };
+      let view = cameraForView(box, size.w, size.h, cover, 15);
+      // the phones' maps stop zooming out here: a trip across countries stands on the picture's foot, its lowest hotel in sight
+      if (small && size.w > 400 && view.zoom < 3) view = shiftForCover(b.minLat, (b.minLng + b.maxLng) / 2, 3, { top: size.h - 32, right: 0, bottom: 0, left: 0 });
+      return { view, camera: small && IOS && view.zoom === 3 ? { ...view, zoom: appleZoomFor(3, size.w, size.h, view.coordinates.latitude) } : IOS ? appleCameraForView(box, size.w, size.h, cover, 15, safe) : view };
     };
     // two plates that would cover each other: the one further north stands higher (Oliver 24 Dec 2026, Bulgari's
     // score was behind The Ungasan's logo)
-    const lifts = (zoom: number) => {
+    const lifts = (zoom: number, mid = 0, midLng = 0) => {
       const world = 256 * 2 ** zoom;
-      const k = still ? 0.72 : 1;
+      const k = still && !small ? 0.72 : 1;
       const set: { x: number; y: number; w: number; up: number }[] = [];
       const out: Record<string, number> = {};
       // the place somebody picked: its name hangs under its point (not with every place on the map: clearing them all
@@ -59,7 +66,10 @@ export default function CompareMap({ hotels, places, lines, fit, isDark, coverTo
         const y = my(p.lat) * world;
         return { x: mx(p.lng) * world, w: p.name.length * 8.5 + 14, top: y, bottom: y + 32 };
       });
-      for (const h of [...hotels].sort((a, b) => a.lat - b.lat)) {
+      // a small picture has room for a stalk of a third of its height at most: a plate that needs more is left to the bigger
+      // sizes, the best scores staying (a five-stop trip threw every plate off the top)
+      const most = small ? (hotels.length > 2 ? 0 : size.h * 0.4) : Infinity; // with more, a stalk would cross a score
+      for (const h of [...hotels].sort((a, b) => (small && hotels.length > 3 ? (b.pct ?? 0) - (a.pct ?? 0) : a.lat - b.lat))) {
         const b1 = plateBoxFor({ id: h.id, brand: h.brand ?? null, name: h.name, pct: h.pct ?? null });
         const me = { x: mx(h.lng) * world, y: my(h.lat) * world, w: b1.w * k, up: b1.up * k };
         let l = 0;
@@ -79,15 +89,23 @@ export default function CompareMap({ hotels, places, lines, fit, isDark, coverTo
             l = at;
           }
         }
+        if (l > most) continue;
+        // it would be cut off at a side, the top or the foot of the picture
+        if (small && Math.abs((mx(h.lng) - mx(midLng)) * world) > size.w / 2 - b1.w / 2) continue;
+        if (small && size.h / 2 + (my(h.lat) - my(mid)) * world - l - b1.up < 1) continue;
+        if (small && size.h / 2 + (my(h.lat) - my(mid)) * world > size.h - 2) continue;
         out[h.id] = l;
         set.push({ ...me, up: me.up + l });
       }
       return out;
     };
+    const liftsAt = (a: ReturnType<typeof aim>) => lifts(a.view.zoom, a.view.coordinates.latitude, a.view.coordinates.longitude);
     const first = aim(0);
-    const need = Math.max(0, ...Object.values(lifts(first.view.zoom)));
-    const at = need > 0 ? aim(need) : first;
-    const lift = lifts(at.view.zoom);
+    const need = Math.max(0, ...Object.values(liftsAt(first)));
+    let at = need > 0 ? aim(need) : first;
+    // the small picture: whichever of these shows the most hotels
+    if (small) for (const a of [first, aim(12), aim(24), aim(36)]) if (Object.keys(liftsAt(a)).length > Object.keys(liftsAt(at)).length) at = a;
+    const lift = liftsAt(at);
     // each hotel's miles: on its line where nothing covers them, else just beside it (on a short phone a plate stood on them)
     const world = 256 * 2 ** at.view.zoom;
     const wide = (s: string) => s.length * (IOS ? 9.5 : 8) + 18;
@@ -110,16 +128,27 @@ export default function CompareMap({ hotels, places, lines, fit, isDark, coverTo
       taken.push({ x: best.x, w, top: best.y - tall / 2, bottom: best.y + tall / 2 });
       miles[p.id] = { lng: (best.x / world) * 360 - 180, lat: (Math.atan(Math.sinh(Math.PI * (1 - (2 * best.y) / world))) * 180) / Math.PI };
     }
+    // a raised plate stands on a stalk, which ran straight through the place's name ("Chaw|eng", Oliver's Duo, 28 Dec 2026): the
+    // name moves just beside it
+    for (const p of places) {
+      if (p.mid || p.dot || !p.name) continue;
+      const w = wide(p.name), x = mx(p.lng) * world, y = my(p.lat) * world;
+      const stalk = hotels.find((h) => { const hx = mx(h.lng) * world, hy = my(h.lat) * world; return (lift[h.id] ?? 0) > 0 && Math.abs(hx - x) < w / 2 + 4 && hy > y && hy - (lift[h.id] ?? 0) < y + tall; });
+      if (!stalk) continue;
+      const hx = mx(stalk.lng) * world;
+      const nx = x <= hx ? hx - w / 2 - 5 : hx + w / 2 + 5;
+      miles[p.id] = { lat: p.lat, lng: (nx / world) * 360 - 180 };
+    }
     return { camera: at.camera, lift, miles };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fitKey]);
   const plates = useMemo<LogoPinItem[]>(
     () => [
-      ...hotels.map((h) => ({ id: h.id, brand: h.brand ?? null, name: h.name, pct: h.pct ?? null, showName: !h.brand, compact: still, lift: lift[h.id] || undefined })),
+      ...hotels.filter((h) => lift[h.id] != null).map((h) => ({ id: h.id, brand: h.brand ?? null, name: h.name, pct: h.pct ?? null, showName: !h.brand, compact: still && !small, lift: lift[h.id] || undefined })),
       // one picture per kind of place: two sights share the camera
       ...places.flatMap((p, i): LogoPinItem[] => (p.dot && places.findIndex((q) => q.dot && q.icon === p.icon) < i ? [] : p.dot ? [{ id: `dot:${p.icon}`, name: '', dot: { icon: p.icon ?? 'location', bg: p.bg, ink: p.ink } }] : IOS ? [] : [{ id: `pill:${p.id}:${p.name}`, name: '', pill: { text: p.name, bg: p.bg, ink: p.ink } }])),
     ],
-    [hotels, places, still, lift],
+    [hotels, places, still, small, lift],
   );
   const { icons, factory } = useLogoPinIcons(plates, true);
 
@@ -173,7 +202,7 @@ export default function CompareMap({ hotels, places, lines, fit, isDark, coverTo
               const icon = icons[`dot:${p.icon}`];
               return icon ? [{ id: `${p.id}:dot`, coordinates: at(p), text: '', icon: icon.ref, anchor: icon.anchor }] : [];
             }),
-            ...hotels.map((h) => {
+            ...hotels.filter((h) => lift[h.id] != null).map((h) => {
               const icon = icons[h.id];
               return icon
                 ? { id: h.id, coordinates: at(h), text: '', icon: icon.ref, anchor: icon.anchor }
@@ -181,7 +210,7 @@ export default function CompareMap({ hotels, places, lines, fit, isDark, coverTo
             }),
           ]}
           polylines={polylines}
-          properties={{ mapType: 'HYBRID' as never, elevation: 'REALISTIC' as never, emphasis: 'MUTED' as never, pointsOfInterest: { excluding: ['HOTEL'] } as never }}
+          properties={{ mapType: 'HYBRID' as never, elevation: (small ? 'FLAT' : 'REALISTIC') as never, emphasis: 'MUTED' as never, pointsOfInterest: { excluding: ['HOTEL'] } as never }}
           uiSettings={{ compassEnabled: false, scaleBarEnabled: false, myLocationButtonEnabled: false, togglePitchEnabled: false }}
         />
       ) : (

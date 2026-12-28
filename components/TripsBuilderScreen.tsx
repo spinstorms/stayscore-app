@@ -3064,7 +3064,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
             />
 
             <Text style={[styles.monthLabel, { color: sc.sub }]}>Target travel month (optional):</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.monthStrip}>
+            <View style={styles.monthStrip}>
               {MONTHS.map((m) => {
                 const on = newTripMonth === m;
                 return (
@@ -3073,6 +3073,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
                     onPress={() => setNewTripMonth(on ? undefined : m)}
                     style={[
                       styles.monthChip,
+                      styles.monthSix,
                       { backgroundColor: on ? sc.orange : sc.cardBg, borderColor: on ? sc.orange : sc.cardBorder },
                     ]}
                   >
@@ -3082,7 +3083,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
                   </Pressable>
                 );
               })}
-            </ScrollView>
+            </View>
 
             <Pressable accessibilityRole="button"
               onPress={handleCreateTrip}
@@ -3648,8 +3649,10 @@ const styles = StyleSheet.create({
   statPill: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 14, paddingVertical: 5, borderRadius: 999, borderWidth: 1 },
   statPillText: { fontSize: 15, fontWeight: '700' },
   monthLabel: { fontSize: 12, fontWeight: '600' },
-  monthStrip: { gap: 5, paddingVertical: 1 },
+  monthStrip: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingVertical: 1 },
   monthChip: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, borderWidth: 1 },
+  /** two even lines of six */
+  monthSix: { flexGrow: 1, flexBasis: '14%', alignItems: 'center', paddingHorizontal: 0, paddingVertical: 9 },
   monthChipText: { fontSize: 12, fontWeight: '800' },
   primaryCta: {
     flexDirection: 'row',

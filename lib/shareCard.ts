@@ -125,7 +125,7 @@ const T = (t: string): Run => ({ t });
 export function rankPills(F: CardFacts): Pill[] {
   const out: Pill[] = [];
   if (F.ar && F.ar[0]) out.push([B(ord(F.ar[0])), T(` of ${F.ar[1]} in ${F.ar[2]}`)]);
-  if (F.pr && F.pr[0]) out.push([B(ord(F.pr[0])), T(` of ${F.pr[1]} ${F.pr[2]} in ${F.pr[3]}`)]);
+  if (F.pr && F.pr[0]) out.push([B(ord(F.pr[0])), T(` of ${F.pr[1]} at ${String(F.pr[2]).replace('–', ' to ')} in ${F.pr[3]}`)]);
   return out;
 }
 export function singlePills(F: CardFacts): Pill[] {

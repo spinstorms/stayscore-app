@@ -310,6 +310,12 @@ export function notifyMetaChanged() {
 async function writeMeta(meta: Record<string, unknown>) {
   await AsyncStorage.setItem(TRIP_META_KEY, JSON.stringify(dropDeleted(meta, deleted))).catch(() => undefined);
   metaListeners.forEach((l) => l());
+  // dates from iCloud or a trip partner: the widgets hear about them on every page, not only with the trip planner open
+  // (Oliver, 28 Dec 2026: the widget stayed on the old trip)
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    (require('./widgetSync') as typeof import('./widgetSync')).resyncWidgetsAndWatch();
+  } catch {}
 }
 
 /** The personal space: from iCloud Keychain / backup first, so a new device joins the same one. */

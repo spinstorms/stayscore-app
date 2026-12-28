@@ -6,6 +6,7 @@ import { atLeastVersion } from '../lib/nativeVersion';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ChipRow } from './FitRow';
 import { usePageInsets } from '../lib/layout';
 import { BrandPlate } from './BrandPlate';
 import CompareMap from './CompareMap';
@@ -167,7 +168,7 @@ function WidgetPreview({ w, size, hotelsById, width }: { w: WidgetCustom; size: 
         <Text numberOfLines={1} style={[styles.tileLabel, { color: light ? 'rgba(0,0,0,0.55)' : 'rgba(255,255,255,0.78)' }]}>{tl.label.toUpperCase()}</Text>
       </View>
       <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.tileValue, { color: ink, fontSize: big * unit }, shadow]}>{heroValue(tl)}</Text>
-      {tl.detail ? <Text numberOfLines={1} style={[styles.tileDetail, { color: light ? 'rgba(0,0,0,0.6)' : 'rgba(255,255,255,0.82)' }]}>{tl.detail}</Text> : null}
+      {tl.detail ? <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.tileDetail, { color: light ? 'rgba(0,0,0,0.6)' : 'rgba(255,255,255,0.82)' }]}>{tl.detail}</Text> : null}
     </View>
   );
 
@@ -189,8 +190,10 @@ function WidgetPreview({ w, size, hotelsById, width }: { w: WidgetCustom; size: 
     const line = [hero, ...tiles].filter(Boolean) as NonNullable<typeof hero>[];
     return (
       <View style={[styles.widget, box, { backgroundColor: '#1D1916' }]}>
-        <View style={{ flex: 1 }} pointerEvents="none">
-          <CompareMap key={`${size}|${pins.map((p) => p.id).join('|')}`} hotels={pins} places={[]} lines={[]} fit={pins} isDark still />
+        <View style={{ flex: 1, overflow: 'hidden' }} pointerEvents="none">
+          <View style={size === 'large' ? { flex: 1 } : { width: '170%', height: '170%', transform: [{ scale: 1 / 1.7 }], transformOrigin: 'top left' }}>
+            <CompareMap key={`${size}|${pins.map((p) => p.id).join('|')}`} hotels={pins} places={[]} lines={[]} fit={pins} isDark still tiny={size !== 'large'} />
+          </View>
         </View>
         <View style={{ paddingHorizontal: 14 * unit, paddingVertical: 9 * unit, gap: 5 }}>
           <Text numberOfLines={size === 'small' ? 2 : 1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.title, { color: '#fff', fontSize: size === 'small' ? 13 : 15 }]}>{w.title}</Text>
@@ -595,11 +598,8 @@ export default function WidgetMakerScreen() {
 
             <View style={[styles.askCard, { backgroundColor: card }]}>
               <Text style={[styles.h3, { color: label }]}>{t('About')}</Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-                {subjects.map((x) => (
-                  <Chip key={x.key} label={x.name} icon={x.icon} on={subjectKey(recipe.subject) === x.key} onPress={() => setSubject(x.s, x.name)} dark={isDark} />
-                ))}
-              </ScrollView>
+              {/* one whole row: a long trip has a dozen hotels, and their names ran past the box */}
+              <ChipRow items={subjects.map((x) => ({ k: x.key, name: x.name, icon: x.icon }))} value={subjectKey(recipe.subject)} onPick={(k) => { const x = subjects.find((y) => y.key === k); if (x) setSubject(x.s, x.name); }} />
               <Text style={[styles.h3, { color: label }]}>{t('Shows')}</Text>
               <View style={styles.wrap}>
                 {BLOCKS.filter((b) => fitBlocks(recipe.subject, [b.id]).includes(b.id) || recipe.blocks.includes(b.id)).map((b) => {

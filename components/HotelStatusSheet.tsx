@@ -196,7 +196,7 @@ export function HotelStatusSheet({
                   keyboardType="decimal-pad"
                   style={[s.input, { backgroundColor: c.bg, borderColor: c.border, color: c.ink, fontSize: 18, fontWeight: '700' }]}
                 />
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                   {PAY_CURRENCIES.map((k) => {
                     const on = cur === k;
                     return (
@@ -211,7 +211,7 @@ export function HotelStatusSheet({
                       </Pressable>
                     );
                   })}
-                </ScrollView>
+                </View>
               </View>
             ) : null}
           </ScrollView>

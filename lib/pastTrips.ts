@@ -40,3 +40,24 @@ export function isPastTrip(trip: Trip, m: TripPlanMeta | null | undefined, today
   const end = tripEnd(trip, m);
   return end !== '' && end < today;
 }
+
+/**
+ * Trips in the order widgets, the Watch and Siri show them: under way or coming up first (soonest first), then trips with
+ * no dates yet, then finished ones (latest first).
+ */
+export function nextTripFirst<T extends Trip & { id: string }>(trips: T[], metaAll: Record<string, TripPlanMeta | undefined> | null | undefined, today: string): T[] {
+  const start = (t: T) => isoDay(metaAll?.[t.id]?.startDate);
+  const end = (t: T) => {
+    const m = metaAll?.[t.id];
+    const s = start(t);
+    if (!m || !s) return '';
+    return addDays(s, (m.order?.length ? m.order : t.hotelIds).reduce((n, id) => n + (m.nightsByHotel?.[id] ?? 3), 0));
+  };
+  const rank = (t: T) => (!start(t) ? 1 : end(t) >= today ? 0 : 2);
+  return [...trips].sort((a, b) => {
+    const ra = rank(a);
+    const rb = rank(b);
+    if (ra !== rb) return ra - rb;
+    return ra === 0 ? start(a).localeCompare(start(b)) : ra === 2 ? start(b).localeCompare(start(a)) : 0;
+  });
+}

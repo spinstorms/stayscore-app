@@ -1,3 +1,4 @@
+import { FitRow } from './FitRow';
 import { FoldRow, FullTop, Group, LineRow, PageTabs, type PageTab } from './FullPage';
 import { fmtNum } from '../lib/format';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -665,7 +666,7 @@ function HeroCard({ f, live, still, width, mapH, now, noActions, noMap, flat, on
         onShare={onShare ? <ShareFlightButton small onPress={onShare} /> : null}
         onEdit={change && !noActions ? change : undefined} onClose={onClose} onAddPlane={!planeName && editLeg && !f.who ? editLeg : undefined}
       />
-      {changing ? <EditFlightSheet f={f} onClose={() => setChanging(false)} onSaved={(k) => { setChanging(false); onRemoved?.(k); }} /> : null}
+      {changing ? <EditFlightSheet f={f} onClose={() => setChanging(false)} onSaved={(k) => { setChanging(false); onRemoved?.(k); }} onDeleted={() => { setChanging(false); onRemoved?.(); }} /> : null}
       <View style={s.heroBody}>
         {/* the one line that matters now, in the flight's colour (inspired by Flighty's status strip, our flip clock) */}
         <View style={s.banner}>
@@ -754,21 +755,7 @@ function HeroCard({ f, live, still, width, mapH, now, noActions, noMap, flat, on
             </View>
           </>
         )}
-        {f.familyId && !noActions ? (
-          <Pressable
-            accessibilityRole="button"
-            onPress={() =>
-              Alert.alert(t('Stop following {name}?', { name: f.who ?? '' }), t('{flight} comes off your Family flights and the widget.', { flight: flightNo || t('This flight') }), [
-                { text: t('Cancel'), style: 'cancel' },
-                { text: t('Remove'), style: 'destructive', onPress: () => void removeFamilyFlight(f.familyId!).then(() => onRemoved?.()) },
-              ])
-            }
-            style={({ pressed }) => [{ marginTop: 14, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 8, paddingHorizontal: 14 }, pressed && { opacity: 0.6 }]}
-          >
-            <Ionicons name="trash-outline" size={16} color={p.SUB} />
-            <Text style={[s.small, { fontWeight: '800' }]}>Stop following this flight</Text>
-          </Pressable>
-        ) : null}
+        {f.demo || noActions || (!f.familyId && !f.logId && !f.tripId) ? null : <DeleteFlightButton f={f} onDeleted={() => onRemoved?.()} />}
         {f.demo ? <Text style={[s.small, { marginTop: 10 }]}>Example flight from the example trip. Add your own flights in Trips.</Text> : null}
       </View>
     </View>
@@ -1405,8 +1392,8 @@ function AddFamilyBar({ onPress }: { onPress: () => void }) {
   const { s, p } = useFS();
   return (
     <PressableBounce scaleTo={0.97} onPress={onPress} accessibilityRole="button" accessibilityLabel={t("Follow a friend's or family member's flight")} style={({ pressed }) => [s.addBar, pressed && { opacity: 0.8 }]}>
-      <View style={[s.addPlus, { backgroundColor: '#0F766E' }]}>
-        <Ionicons name="person-add" size={18} color="#FFFFFF" />
+      <View style={s.addPlus}>
+        <Ionicons name="add" size={22} color="#FFFFFF" />
       </View>
       <View style={{ flex: 1 }}>
         <Text style={s.addTitle}>Follow someone's flight</Text>
@@ -1544,7 +1531,7 @@ function AddFamilySheet({ visible, shared, onClose, onAdded }: { visible: boolea
  * Another day, number or name for a flight already added (Oliver, 27 Dec 2026: "I also can't edit flights once entered.
  * Maybe I just want to change the date for example"). A flight inside a trip opens the trip's own editor instead.
  */
-function EditFlightSheet({ f, onClose, onSaved }: { f: FlightItem; onClose: () => void; onSaved: (key: string) => void }) {
+function EditFlightSheet({ f, onClose, onSaved, onDeleted }: { f: FlightItem; onClose: () => void; onSaved: (key: string) => void; onDeleted: () => void }) {
   const { s, p } = useFS();
   const insets = useSafeAreaInsets();
   const { height: winH, width: winW } = useWindowDimensions();
@@ -1654,6 +1641,7 @@ function EditFlightSheet({ f, onClose, onSaved }: { f: FlightItem; onClose: () =
           <Pressable onPress={() => void save()} accessibilityRole="button" disabled={busy} style={({ pressed }) => [s.famGo, { backgroundColor: '#C2410C' }, (pressed || busy) && { opacity: 0.75 }]}>
             {busy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={s.famGoText}>{t('Save')}</Text>}
           </Pressable>
+            <DeleteFlightButton f={f} onDeleted={onDeleted} />
         </View>
       </View>
     </Modal>
@@ -1661,6 +1649,25 @@ function EditFlightSheet({ f, onClose, onSaved }: { f: FlightItem; onClose: () =
 }
 
 /** web has no Alert buttons: the browser's own confirm */
+/** the one way a flight is deleted: the swipe, the button on its card and the one under Edit all ask the same thing */
+function deleteThisFlight(f: FlightItem, done: () => void) {
+  const no = (f.leg.carrier || t('This flight')).toUpperCase();
+  if (f.familyId) askDelete(t('Delete {flight}?', { flight: no }), t('{flight} comes off your Family flights and the widget.', { flight: no }), t('Delete'), () => void removeFamilyFlight(f.familyId!).then(done));
+  else if (f.logId) askDelete(t('Delete {flight}?', { flight: no }), t('It comes off your flights and your Passport.'), t('Delete'), () => void removePastFlight(f.logId!).then(done));
+  else askDelete(t('Delete {flight}?', { flight: no }), t('It comes off {trip} too.', { trip: f.tripName }), t('Delete'), () => void removeFlightFromTrips(f.key).then(done));
+}
+
+function DeleteFlightButton({ f, onDeleted }: { f: FlightItem; onDeleted: () => void }) {
+  const { p } = useFS();
+  const red = p.dark ? '#FF9A8A' : '#B3261E';
+  return (
+    <PressableBounce scaleTo={0.97} onPress={() => { lightImpact(); deleteThisFlight(f, onDeleted); }} accessibilityRole="button" accessibilityLabel={t('Delete this flight')} style={{ marginTop: 14, minHeight: 48, borderRadius: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: p.dark ? '#3A2220' : '#FBE9E7' }}>
+      <Ionicons name="trash-outline" size={19} color={red} />
+      <Text style={{ fontSize: 16, lineHeight: 21, fontWeight: '800', color: red }} maxFontSizeMultiplier={1.3}>{t('Delete this flight')}</Text>
+    </PressableBounce>
+  );
+}
+
 function askDelete(title: string, body: string, yes: string, onYes: () => void) {
   if (WEB) {
     if (typeof window !== 'undefined' && window.confirm(`${title}\n\n${body}`)) onYes();
@@ -2405,18 +2412,14 @@ export function AddMyFlightSheet({
 
 function YearChips({ years, year, onPick }: { years: number[]; year: number | 'all'; onPick: (y: number | 'all') => void }) {
   const { s, p } = useFS();
-  return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
-      {(['all', ...years] as (number | 'all')[]).map((y) => {
-        const on = y === year;
-        return (
-          <Pressable key={String(y)} onPress={() => onPick(y)} accessibilityRole="button" style={[s.chip, on && s.chipOn]}>
-            <Text style={[s.chipText, on && { color: p.INK }]}>{y === 'all' ? 'All time' : y}</Text>
-          </Pressable>
-        );
-      })}
-    </ScrollView>
+  const chip = (name: string, on: boolean, press: () => void, list?: boolean) => (
+    <Pressable onPress={press} accessibilityRole="button" accessibilityState={{ selected: on }} style={[s.chip, on && s.chipOn]}>
+      <Text style={[s.chipText, { textAlign: 'center' }, on && { color: p.INK }]} numberOfLines={1}>{name}{list ? <> <Ionicons name="chevron-down" size={13} color={on ? p.INK : p.SUB} /></> : null}</Text>
+    </Pressable>
   );
+  const all: readonly (number | 'all')[] = ['all', ...years];
+  const name = (y: number | 'all') => (y === 'all' ? t('All time') : String(y));
+  return <FitRow gap={6} value={String(year)} onPick={(k) => onPick(k === 'all' ? 'all' : Number(k))} more={(n, on, open) => chip(n, on, open, true)} items={all.map((y) => ({ k: String(y), name: name(y), el: chip(name(y), y === year, () => onPick(y)) }))} />;
 }
 
 type FlightsTab = 'flights' | 'map' | 'family' | 'passport';
@@ -2467,6 +2470,8 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
   const [cardOpen, setCardOpen] = useState(false);
   // the card and its map stay up until the card has slid away
   const [over, setOver] = useState(false);
+  /** the flight whose card was last open at the side: put away, a bar on the map brings it back */
+  const [lastCard, setLastCard] = useState<string | null>(null);
   // opened by a tap here, not by a link: Back closes the card first
   const [tapped, setTapped] = useState(false);
   // what LiveLook heard about the flight it watches
@@ -2734,7 +2739,12 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
 
   const mine = flights ?? [];
   const list = tab === 'family' ? family ?? [] : mine;
-  const live = list.filter((f) => stageOf(f, now, cachedLiveFlight(f.leg.carrier, f.leg.date, legEnds(f.leg))) !== 'past');
+  // two hours after landing a flight makes way for the next one and joins Flown (Oliver, 28 Dec 2026: a flight that landed five
+  // hours before was still the big card under "Coming up")
+  const live = list.filter((f) => {
+    const stage = stageOf(f, now, cachedLiveFlight(f.leg.carrier, f.leg.date, legEnds(f.leg)));
+    return stage !== 'past' && !(stage === 'landed' && now - f.arr > 120 * MIN && list.some((x) => x.dep > now));
+  });
   const past = list.filter((f) => !live.includes(f)).reverse();
   const hero = list.find((f) => f.key === pick) ?? live[0] ?? past[0] ?? null;
   const thisYear = new Date().getFullYear();
@@ -2755,6 +2765,11 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
   const liveOf = (f: FlightItem) => (look?.key === f.key && look.live) || cachedLiveFlight(f.leg.carrier, f.leg.date, legEnds(f.leg));
   const year = yearPick ?? (flownYears.has(thisYear) || !hero ? thisYear : new Date(hero.dep).getFullYear());
 
+  const heroKey = hero?.key;
+  useEffect(() => { if (cardOpen && heroKey) setLastCard(heroKey); }, [cardOpen, heroKey]);
+  // swiped away, the card had no way back but its line further down the list (Oliver, 28 Dec 2026: "I can't get it back")
+  const backCard = !wide || WEB || !onList || over ? null : live.find((f) => f.key === lastCard && !(bigLive && f.key === big?.key)) ?? (bigLive ? later[0] : big) ?? null;
+
   const chooseTab = (k: FlightsTab) => {
     if (cardOpen) showCard(false);
     setOver(false);
@@ -2765,9 +2780,9 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
     setAllRoutes(!up);
     setTab(k);
   };
-  // beside the title (Oliver's Duo, 28 Dec 2026: floating, it covered the terminal and the landing time). While there is nothing yet
-  // the wide "Add a flight" row does it
-  const addRound = onList && list.length ? (
+  // beside the title (Oliver's Duo, 28 Dec 2026: floating, it covered the terminal and the landing time). Always there, so it is in the
+  // same place on both lists
+  const addRound = onList ? (
     <PressableBounce
       scaleTo={0.9}
       hitSlop={6}
@@ -2776,7 +2791,8 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
       accessibilityLabel={tab === 'family' ? t("Follow a friend's or family member's flight") : t('Add a flight')}
       style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: '#C2410C' }}
     >
-      <Ionicons name={tab === 'family' ? 'person-add' : 'add'} size={tab === 'family' ? 21 : 28} color="#FFFFFF" />
+      {/* the same plus on both lists (Oliver, 28 Dec 2026: the person with a small plus was not found) */}
+      <Ionicons name="add" size={28} color="#FFFFFF" />
     </PressableBounce>
   ) : undefined;
   const pageHead = <FullTop page="flights" title="My Flights" right={addRound} tabs={FLIGHT_TABS} value={tab} onChange={chooseTab} edge={pad} noPlane noWatch header={!bare} fitTabs={wide && !WEB} lead={bare ? <PressableBounce scaleTo={0.9} hitSlop={10} onPress={() => { lightImpact(); if (router.canGoBack()) router.back(); else router.replace('/'); }} accessibilityRole="button" accessibilityLabel={t('Back')} style={{ width: 34, height: 44, justifyContent: 'center' }}><Ionicons name="arrow-back" size={26} color={colors.inkPrimary} /></PressableBounce> : undefined} bg={IOS ? 'transparent' : undefined /* the bar floats over a flight's own map */} />;
@@ -2800,20 +2816,10 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
   // swipe left to delete: your own flight comes off its trip too; a family flight stops being followed (the example
   // trip's flights stay, they come back with the example)
   const deleteFlight = (f: FlightItem) => {
-    const no = (f.leg.carrier || 'this flight').toUpperCase();
-    const done = () => {
+    deleteThisFlight(f, () => {
       if (pick === f.key) setPick(null);
       load();
-    };
-    if (f.familyId) {
-      askDelete(`Stop following ${f.who}?`, `${no} comes off your Family flights and the widget.`, 'Remove', () => void removeFamilyFlight(f.familyId!).then(done));
-      return;
-    }
-    if (f.logId) {
-      askDelete(`Delete ${no}?`, t('It comes off your flights and your Passport.'), 'Delete', () => void removePastFlight(f.logId!).then(done));
-      return;
-    }
-    askDelete(`Delete ${no}?`, `It comes off ${f.tripName} too.`, 'Delete', () => void removeFlightFromTrips(f.key).then(done));
+    });
   };
   const flightChanged = (key?: string) => {
     load();
@@ -3300,6 +3306,21 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
           <View style={{ position: 'absolute', left: mapX, top: mapTop, width: mapW, height: mapBoxH, ...floatBox, backgroundColor: '#000' }}>
             {mapWindow(mapW, mapBoxH, mapX)}
             <View pointerEvents="box-none" style={[pillRow, { top: pillTop, right: 12 + rail.right }]}>{everyRoute ? null : pills(cardUp)}<MapSizeButton onPress={openFull} /></View>
+            {backCard && !mapFull ? (
+              <PressableBounce
+                scaleTo={0.97}
+                onPress={() => pickFlight(backCard.key)}
+                accessibilityRole="button"
+                accessibilityLabel={t('{from} to {to}', { from: airportTown(backCard.leg.fromCode) || backCard.leg.fromCode || '', to: airportTown(backCard.leg.toCode) || backCard.leg.toCode || '' })}
+                wrapStyle={{ position: 'absolute', left: 12, right: 12 + rail.right, bottom: 52, alignItems: 'center' }}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 54, maxWidth: '100%', paddingLeft: 18, paddingRight: 14, borderRadius: 27, backgroundColor: p.CARD }}
+              >
+                <Text style={{ flexShrink: 1, fontSize: 17, lineHeight: 22, fontWeight: '800', color: p.INK }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.2}>
+                  {t('{from} to {to}', { from: airportTown(backCard.leg.fromCode) || backCard.leg.fromCode || '', to: airportTown(backCard.leg.toCode) || backCard.leg.toCode || '' })}
+                </Text>
+                <Ionicons name="chevron-up" size={20} color={p.CORAL} />
+              </PressableBounce>
+            ) : null}
             {over && hero && tab !== 'passport' && !(onList && bigLive && hero.key === big?.key) ? (
               // rests over the map's lower half and drags up from anywhere on it
               <Animated.View

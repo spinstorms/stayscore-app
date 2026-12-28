@@ -74,7 +74,7 @@ export function FitRow<K extends string>({ items, value, onPick, more, gap = 8, 
       </View>
       <View style={{ flexDirection: 'row', gap, opacity: known ? 1 : 0, overflow: known ? 'visible' : 'hidden' }}>
         {shown.map((i) => <View key={i.k} style={rest.length || fill ? { flexGrow: 1 } : undefined}>{i.el}</View>)}
-        {rest.length ? <View ref={end} collapsable={false} style={{ flexGrow: 1 }}>{more(chosen ? chosen.name : t('More'), !!chosen, open)}</View> : null}
+        {rest.length ? <View ref={end} collapsable={false} style={{ flexGrow: 1, flexShrink: 1, maxWidth: room || undefined }}>{more(chosen ? chosen.name : t('More'), !!chosen, open)}</View> : null}
       </View>
       <Modal visible={!!at} transparent animationType="fade" statusBarTranslucent={Platform.OS === 'android'} onRequestClose={() => setAt(null)} supportedOrientations={['portrait', 'portrait-upside-down', 'landscape']}>
         <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.25)' }]} onPress={() => setAt(null)} accessibilityLabel={t('Close')} />
@@ -132,7 +132,7 @@ export function ChipRow<K extends string>({ items, value, onPick, on = '#E8501A'
       })}
       more={(label, sel, open) => (
         <Pressable onPress={open} accessibilityRole="button" style={({ pressed }) => [look(sel), pressed && { opacity: 0.75 }]}>
-          <Text style={words(sel)} numberOfLines={1} maxFontSizeMultiplier={1.35}>{label}</Text>
+          <Text style={[words(sel), { flexShrink: 1 }]} numberOfLines={1} maxFontSizeMultiplier={1.35}>{label}</Text>
           <Ionicons name="chevron-down" size={14} color={words(sel).color} />
         </Pressable>
       )}

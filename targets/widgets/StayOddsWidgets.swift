@@ -832,7 +832,7 @@ struct TripCountdownWidget: Widget {
   let kind = "TripCountdownWidget"
   var body: some WidgetConfiguration {
     AppIntentConfiguration(kind: kind, intent: TripChoiceIntent.self, provider: ScopedProvider<TripCountdownProvider, TripChoiceIntent>(base: TripCountdownProvider())) { entry in
-      TripCountdownWidgetView(entry: entry)
+      TripCountdownWidgetView(entry: entry).realInPlaceholder()
     }
     .configurationDisplayName("Trip Countdown")
     .description("See your next trip: days to go, each stop's score, the next flight or transfer, and the top hotel there.")
@@ -999,7 +999,9 @@ struct PinnedHotelProvider: AppIntentTimelineProvider {
   }
 
   func placeholder(in context: Context) -> PinnedHotelEntry {
-    PinnedHotelEntry(date: Date(), hotel: StayOddsWidgetSnapshot.placeholder.shortlist.first, index: 0, total: 3)
+    guard SnapshotStore.hasSynced else { return PinnedHotelEntry(date: Date(), hotel: StayOddsWidgetSnapshot.placeholder.shortlist.first, index: 0, total: 3) }
+    let (match, idx, total) = resolveHotel(for: SelectHotelIntent())
+    return PinnedHotelEntry(date: Date(), hotel: match, index: idx, total: total)
   }
   func snapshot(for configuration: SelectHotelIntent, in context: Context) async -> PinnedHotelEntry {
     let (match, idx, total) = resolveHotel(for: configuration)
@@ -1151,7 +1153,7 @@ struct PinnedHotelWidget: Widget {
   let kind = "PinnedHotelWidget"
   var body: some WidgetConfiguration {
     AppIntentConfiguration(kind: kind, intent: SelectHotelIntent.self, provider: PinnedHotelProvider()) { entry in
-      PinnedHotelWidgetView(entry: entry)
+      PinnedHotelWidgetView(entry: entry).realInPlaceholder()
     }
     .configurationDisplayName("Hotel Score")
     .description("See a hotel's StayOdds score and why: guests, critics and our own stay. Choose Photo, Light, Dark or Minimal.")
@@ -1346,7 +1348,7 @@ struct ShortlistWatchlistWidget: Widget {
   let kind = "ShortlistWatchlistWidget"
   var body: some WidgetConfiguration {
     AppIntentConfiguration(kind: kind, intent: HotelsFromIntent.self, provider: ScopedProvider<ShortlistProvider, HotelsFromIntent>(base: ShortlistProvider())) { entry in
-      ShortlistWatchlistView(entry: entry)
+      ShortlistWatchlistView(entry: entry).realInPlaceholder()
     }
     .configurationDisplayName("Shortlist Watchlist")
     .description("Compare your top saved resorts side by side.")
@@ -1438,8 +1440,8 @@ struct LatestFilmedView: View {
 struct LatestFilmedWidget: Widget {
   let kind = "LatestFilmedWidget"
   var body: some WidgetConfiguration {
-    StaticConfiguration(kind: kind, provider: LatestFilmProvider()) { entry in
-      LatestFilmedView(entry: entry)
+    StaticConfiguration(kind: kind, provider: RealFirst(base: LatestFilmProvider())) { entry in
+      LatestFilmedView(entry: entry).realInPlaceholder()
     }
     .configurationDisplayName("Latest Filmed Review")
     .description("Watch the newest Uncharted Itinerary hotel review.")
@@ -1590,7 +1592,7 @@ struct HeadToHeadWidget: Widget {
   let kind = "HeadToHeadWidget"
   var body: some WidgetConfiguration {
     AppIntentConfiguration(kind: kind, intent: CompareWidgetIntent.self, provider: ScopedProvider<HeadToHeadProvider, CompareWidgetIntent>(base: HeadToHeadProvider())) { entry in
-      HeadToHeadView(entry: entry)
+      HeadToHeadView(entry: entry).realInPlaceholder()
     }
     .configurationDisplayName("Head-to-Head")
     .description("See the two hotels you last compared and which one scores higher.")
@@ -1833,7 +1835,7 @@ struct CompareMapProvider: AppIntentTimelineProvider {
       : await WidgetMapMaker.picture(pins, size: MapPanel.mapSize(context.family, context.displaySize), small: context.family == .systemSmall)
     return CompareMapEntry(date: Date(), pair: pair, map: map, miles: snap?.miles ?? (Locale.current.measurementSystem != .metric), pins: pins)
   }
-  func placeholder(in context: Context) -> CompareMapEntry { CompareMapEntry(date: Date(), pair: Self.sample) }
+  func placeholder(in context: Context) -> CompareMapEntry { CompareMapEntry(date: Date(), pair: SnapshotStore.loadIfSynced()?.compare ?? Self.sample) }
   func snapshot(for configuration: CompareWidgetIntent, in context: Context) async -> CompareMapEntry { await entry(configuration, context) }
   func timeline(for configuration: CompareWidgetIntent, in context: Context) async -> Timeline<CompareMapEntry> {
     let e = await entry(configuration, context)
@@ -1946,7 +1948,7 @@ struct CompareMapWidget: Widget {
   let kind = "CompareMapWidget"
   var body: some WidgetConfiguration {
     AppIntentConfiguration(kind: kind, intent: CompareWidgetIntent.self, provider: CompareMapProvider()) { entry in
-      CompareMapView(entry: entry)
+      CompareMapView(entry: entry).realInPlaceholder()
     }
     .configurationDisplayName("Comparison map")
     .description("See two hotels on a satellite map: where each one is, how far apart, and which is closest to the airport.")
@@ -2138,7 +2140,7 @@ struct NextLegWidget: Widget {
   let kind = "NextLegWidget"
   var body: some WidgetConfiguration {
     AppIntentConfiguration(kind: kind, intent: TripChoiceIntent.self, provider: ScopedProvider<NextLegProvider, TripChoiceIntent>(base: NextLegProvider())) { entry in
-      NextLegView(entry: entry)
+      NextLegView(entry: entry).realInPlaceholder()
     }
     .configurationDisplayName("Next Flight or Transfer")
     .description("Count down to your next flight, seaplane, boat, train or drive.")
@@ -2393,7 +2395,7 @@ struct TopPickWidget: Widget {
   let kind = "TopPickWidget"
   var body: some WidgetConfiguration {
     AppIntentConfiguration(kind: kind, intent: HotelsFromIntent.self, provider: ScopedProvider<TopPickProvider, HotelsFromIntent>(base: TopPickProvider())) { entry in
-      TopPickView(entry: entry)
+      TopPickView(entry: entry).realInPlaceholder()
     }
     .configurationDisplayName("Top Pick Score")
     .description("See your highest-scoring saved hotel, with your next best beside it in the bigger sizes.")
@@ -2726,8 +2728,8 @@ struct NearMeView: View {
 struct NearMeWidget: Widget {
   let kind = "NearMeWidget"
   var body: some WidgetConfiguration {
-    StaticConfiguration(kind: kind, provider: NearMeProvider()) { entry in
-      NearMeView(entry: entry)
+    StaticConfiguration(kind: kind, provider: RealFirst(base: NearMeProvider())) { entry in
+      NearMeView(entry: entry).realInPlaceholder()
     }
     .configurationDisplayName("Best odds near you")
     .description("Find the highest-scoring hotels near you, with directions. Works in StandBy and CarPlay.")
@@ -2881,7 +2883,7 @@ struct DriveHotelWidget: Widget {
   let kind = "DriveHotelWidget"
   var body: some WidgetConfiguration {
     AppIntentConfiguration(kind: kind, intent: DriveHotelIntent.self, provider: ScopedProvider<DriveHotelProvider, DriveHotelIntent>(base: DriveHotelProvider())) { entry in
-      DriveHotelView(entry: entry)
+      DriveHotelView(entry: entry).realInPlaceholder()
     }
     .configurationDisplayName("Drive to your hotel")
     .description("See your trip's hotel and its StayOdds score, with directions. Made for CarPlay and StandBy.")
@@ -3385,7 +3387,7 @@ struct FlightBoardWidget: Widget {
   let kind = "FlightBoardWidget"
   var body: some WidgetConfiguration {
     AppIntentConfiguration(kind: kind, intent: TripChoiceIntent.self, provider: ScopedProvider<FlightBoardProvider, TripChoiceIntent>(base: FlightBoardProvider())) { entry in
-      FlightBoardView(entry: entry)
+      FlightBoardView(entry: entry).realInPlaceholder()
     }
     .configurationDisplayName("Flight Board")
     .description("Follow your next flight, seaplane, boat or train like a departures board: times, gate, delays, the journey on its way, your bags and your hotel's score.")
@@ -3636,7 +3638,7 @@ struct TripWeatherWidget: Widget {
   let kind = "TripWeatherWidget"
   var body: some WidgetConfiguration {
     AppIntentConfiguration(kind: kind, intent: TripChoiceIntent.self, provider: ScopedProvider<TripWeatherProvider, TripChoiceIntent>(base: TripWeatherProvider())) { entry in
-      TripWeatherView(entry: entry)
+      TripWeatherView(entry: entry).realInPlaceholder()
     }
     .configurationDisplayName("Trip Weather")
     .description("See the weather at each hotel on your next trip, day by day, on the hotel's own photo.")
@@ -4019,8 +4021,8 @@ struct PassportView: View {
 struct PassportWidget: Widget {
   let kind = "PassportWidget"
   var body: some WidgetConfiguration {
-    StaticConfiguration(kind: kind, provider: PassportProvider()) { entry in
-      PassportView(entry: entry)
+    StaticConfiguration(kind: kind, provider: RealFirst(base: PassportProvider())) { entry in
+      PassportView(entry: entry).realInPlaceholder()
     }
     .configurationDisplayName("Passport")
     .description("See your year in the air: flights, miles, hours, airports and how many times round the world.")
@@ -4208,8 +4210,8 @@ struct WindowSeatView: View {
 struct WindowSeatWidget: Widget {
   let kind = "WindowSeatWidget"
   var body: some WidgetConfiguration {
-    StaticConfiguration(kind: kind, provider: WindowSeatProvider()) { entry in
-      WindowSeatView(entry: entry)
+    StaticConfiguration(kind: kind, provider: RealFirst(base: WindowSeatProvider())) { entry in
+      WindowSeatView(entry: entry).realInPlaceholder()
     }
     .configurationDisplayName("Window seat")
     .description("See which side of the plane to sit on for the sunset and the sights on your next flight.")
@@ -4393,7 +4395,7 @@ struct PriceWatchWidget: Widget {
   let kind = "PriceWatchWidget"
   var body: some WidgetConfiguration {
     AppIntentConfiguration(kind: kind, intent: WatchedStayIntent.self, provider: ScopedProvider<PriceWatchProvider, WatchedStayIntent>(base: PriceWatchProvider())) { entry in
-      PriceWatchView(entry: entry)
+      PriceWatchView(entry: entry).realInPlaceholder()
     }
     .configurationDisplayName("Price Watch")
     .description("Track the price of a hotel you're watching or have booked, and see how much it has dropped.")
@@ -4586,7 +4588,7 @@ struct PackingWidget: Widget {
   let kind = "PackingWidget"
   var body: some WidgetConfiguration {
     AppIntentConfiguration(kind: kind, intent: TripChoiceIntent.self, provider: ScopedProvider<PackingProvider, TripChoiceIntent>(base: PackingProvider())) { entry in
-      PackingView(entry: entry)
+      PackingView(entry: entry).realInPlaceholder()
     }
     .configurationDisplayName("Packing")
     .description("Track your packing for the next trip: how much is in the case and how many days are left.")
@@ -4607,10 +4609,26 @@ protocol ScopedIntent: WidgetConfigurationIntent {
   var widgetScope: WidgetScope { get }
 }
 
+/// The first picture made from the person's own trips and hotels, the sample only before the first sync. The old providers answer
+/// `getSnapshot` at once, so it can be read here.
+struct RealFirst<Base: TimelineProvider>: TimelineProvider {
+  let base: Base
+  private final class Answer { var entry: Base.Entry? }
+  static func entry(_ base: Base, in context: Base.Context) -> Base.Entry {
+    guard SnapshotStore.hasSynced else { return base.placeholder(in: context) }
+    let answer = Answer()
+    base.getSnapshot(in: context) { answer.entry = $0 }
+    return answer.entry ?? base.placeholder(in: context)
+  }
+  func placeholder(in context: Context) -> Base.Entry { Self.entry(base, in: context) }
+  func getSnapshot(in context: Context, completion: @escaping (Base.Entry) -> Void) { base.getSnapshot(in: context, completion: completion) }
+  func getTimeline(in context: Context, completion: @escaping (Timeline<Base.Entry>) -> Void) { base.getTimeline(in: context, completion: completion) }
+}
+
 @available(iOS 17.0, *)
 struct ScopedProvider<Base: TimelineProvider, Intent: ScopedIntent>: AppIntentTimelineProvider {
   let base: Base
-  func placeholder(in context: Context) -> Base.Entry { base.placeholder(in: context) }
+  func placeholder(in context: Context) -> Base.Entry { RealFirst<Base>.entry(base, in: context) }
   func snapshot(for configuration: Intent, in context: Context) async -> Base.Entry {
     await withCheckedContinuation { c in
       SnapshotStore.$scope.withValue(configuration.widgetScope) { base.getSnapshot(in: context) { c.resume(returning: $0) } }
@@ -4949,7 +4967,7 @@ struct MyWidgetProvider: AppIntentTimelineProvider {
     }
     return MyWidgetEntry(date: Date(), widget: w, relevance: rel, noneMade: w == nil, map: map)
   }
-  func placeholder(in context: Context) -> MyWidgetEntry { MyWidgetEntry(date: Date(), widget: .sample, relevance: nil) }
+  func placeholder(in context: Context) -> MyWidgetEntry { MyWidgetEntry(date: Date(), widget: SnapshotStore.loadIfSynced()?.customWidgets?.first ?? .sample, relevance: nil) }
   func snapshot(for configuration: MyWidgetIntent, in context: Context) async -> MyWidgetEntry { await entry(configuration, context, preview: context.isPreview) }
   func timeline(for configuration: MyWidgetIntent, in context: Context) async -> Timeline<MyWidgetEntry> {
     // countdowns tick by themselves (Text(date, style:)); the app refreshes the values when they change
@@ -5722,7 +5740,7 @@ struct MyWidget: Widget {
   let kind = "MyWidget"
   var body: some WidgetConfiguration {
     AppIntentConfiguration(kind: kind, intent: MyWidgetIntent.self, provider: MyWidgetProvider()) { entry in
-      MyWidgetView(entry: entry)
+      MyWidgetView(entry: entry).realInPlaceholder()
     }
     .configurationDisplayName("My Widget")
     .description("Show a widget you made in StayOdds: say what you want to see and the app builds it from your trips and hotels.")

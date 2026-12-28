@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Fragment, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import type { ImageSource } from 'expo-image';
 import { lightImpact, selectionTick } from '../lib/haptics';
@@ -9,6 +9,7 @@ import { Text } from '../lib/TText';
 import type { Hotel } from '../lib/types';
 import { brandLogoSource } from '../lib/widgetSync';
 import { BrandPlate } from './BrandPlate';
+import { FitRow } from './FitRow';
 import { GapTag, ScorePlate } from './GapChip';
 import { PressableBounce, Rise } from './Motion';
 import { Image } from './SafeImage';
@@ -247,47 +248,49 @@ export function HotelWallBand({ topic, height, score, hotel, bleed }: { topic: W
 /** the other photos along the bottom, and the wall itself first */
 export function HotelWallStrip<K extends string>({ topics, value, photo, onPick, onWall, padding, narrow }: { narrow?: boolean; topics: WallTopic<K>[]; value: K; photo: Photo; onPick: (k: K) => void; onWall: () => void; padding: { left: number; right: number; bottom: number } }) {
   const { colors } = useThemeColors();
-  // a phone: the chosen page's button is always in view
-  const line = useRef<React.ComponentRef<typeof ScrollView>>(null);
-  const spots = useRef<Record<string, { x: number; w: number }>>({});
-  const [room, setRoom] = useState(0);
-  const show = (animated: boolean) => {
-    const p = spots.current[value];
-    if (narrow && room && p) line.current?.scrollTo({ x: Math.max(0, p.x + p.w / 2 - room / 2), animated });
+  const pick = (k: K) => {
+    if (k === value) return;
+    selectionTick();
+    onPick(k);
   };
-  useEffect(() => { show(true); });
-  const row = (
+  const face = (name: string, on: boolean, pic: Photo, press: () => void, more?: boolean) => (
+    <Pressable
+      accessibilityRole={more ? 'button' : 'tab'}
+      accessibilityState={{ selected: on }}
+      accessibilityLabel={name}
+      onPress={press}
+      style={({ pressed }) => [st.small, narrow ? { minWidth: more ? 106 : 70, paddingHorizontal: 9 } : { flex: 1 }, { opacity: pressed ? 0.7 : 1 }]}
+    >
+      <Pic photo={pic} shade={false} />
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: on ? 'rgba(232,80,26,0.88)' : 'rgba(18,15,13,0.46)' }]} />
+      <Text style={[onPhoto, { fontSize: narrow ? 15.5 : 16, fontWeight: '800', paddingHorizontal: narrow ? 0 : 6 }]} numberOfLines={1} {...(narrow ? {} : { adjustsFontSizeToFit: true, minimumFontScale: 0.7 })} maxFontSizeMultiplier={1.2}>
+        {name}{more ? <> <Ionicons name="chevron-down" size={14} color="#FFFFFF" /></> : null}
+      </Text>
+    </Pressable>
+  );
+  // the last button is as wide for "More" as for a page's name, so picking one never moves the others
+  return (
     <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: narrow ? 8 : 10, backgroundColor: colors.sand, paddingTop: 10, paddingLeft: padding.left, paddingRight: padding.right, paddingBottom: padding.bottom }}>
-      <Pressable accessibilityRole="button" accessibilityLabel={t('Overview')} onPress={() => { lightImpact(); onWall(); }} style={({ pressed }) => [st.small, { width: 64, opacity: pressed ? 0.7 : 1 }]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t('Overview')} onPress={() => { lightImpact(); onWall(); }} style={({ pressed }) => [st.small, { width: narrow ? 52 : 64, opacity: pressed ? 0.7 : 1 }]}>
         <Pic photo={photo} shade={false} />
         <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(18,15,13,0.42)' }]} />
         <Ionicons name="grid" size={22} color="#FFFFFF" />
       </Pressable>
-      {topics.map((x) => {
-        const on = x.k === value;
-        return (
-          <Pressable
-            key={x.k}
-            onLayout={(e) => { spots.current[x.k] = { x: e.nativeEvent.layout.x, w: e.nativeEvent.layout.width }; if (on) show(false); }}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: on }}
-            accessibilityLabel={t(x.label)}
-            onPress={() => {
-              if (on) return;
-              selectionTick();
-              onPick(x.k);
-            }}
-            style={({ pressed }) => [st.small, narrow ? { minWidth: 100, paddingHorizontal: 10 } : { flex: 1 }, { opacity: pressed ? 0.7 : 1 }]}
-          >
-            <Pic photo={x.photo} shade={false} />
-            <View style={[StyleSheet.absoluteFill, { backgroundColor: on ? 'rgba(232,80,26,0.88)' : 'rgba(18,15,13,0.46)' }]} />
-            <Text style={[onPhoto, { fontSize: 16, fontWeight: '800', paddingHorizontal: 6 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.2}>{t(x.label)}</Text>
-          </Pressable>
-        );
-      })}
+      {narrow ? (
+        // a phone: only whole buttons, the rest behind the last one (Oliver: no cut-off button rows)
+        <FitRow
+          style={{ flexGrow: 1, flexShrink: 1, flexBasis: 0 }}
+          gap={8}
+          value={value}
+          onPick={pick}
+          items={topics.map((x) => ({ k: x.k, name: t(x.label), el: face(t(x.label), x.k === value, x.photo, () => pick(x.k)) }))}
+          more={(name, on, open) => face(name, on, on ? topics.find((x) => x.k === value)?.photo ?? photo : topics[topics.length - 1]?.photo ?? photo, open, true)}
+        />
+      ) : (
+        topics.map((x) => <Fragment key={x.k}>{face(t(x.label), x.k === value, x.photo, () => pick(x.k))}</Fragment>)
+      )}
     </View>
   );
-  return narrow ? <ScrollView ref={line} onLayout={(e) => setRoom(e.nativeEvent.layout.width)} horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, backgroundColor: colors.sand }}>{row}</ScrollView> : row;
 }
 
 const st = StyleSheet.create({

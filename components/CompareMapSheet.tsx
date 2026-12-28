@@ -153,9 +153,11 @@ export function CompareMapPage({ hotels, wide, tabs, actions, onChange, top, bot
   const first = useMemo(() => (placed.length > 1 ? instantRows(placed)[0] ?? null : null), [placed]);
   const beside = Boolean(wide && area && (area.w >= 860 || area.w > area.h * 1.15));
   const listW = beside ? Math.min(420, Math.round((area?.w ?? 0) * 0.42)) : 0;
-  const { title, body, places, lines, fit, together, strip } = useDistances({ lead: true, hotels: placed, pins, names: Boolean(wide && area && area.w - listW >= 520 && (beside ? area.h : area.h * 0.46) >= 480), heads: false });
-  const cover = wide || full ? bottom : bottom + boxH + 8;
+  const { title, body, places, lines, fit, together, strip, named } = useDistances({ lead: true, hotels: placed, pins, names: Boolean(wide && area && area.w - listW >= 520 && (beside ? area.h : area.h * 0.46) >= 480), heads: false });
+  const [fullH, setFullH] = useState(0);
   const insets = useSafeAreaInsets();
+  const fullFoot = Math.max(insets.bottom, 12) + 4;
+  const cover = full ? (placed.length > 1 ? (wide ? fullFoot : bottom + 8) + fullH + 8 : bottom) : wide ? bottom : bottom + boxH + 8;
   useFocusEffect(
     React.useCallback(() => {
       // Apple's mark and Legal link stay in sight, above the box
@@ -194,6 +196,30 @@ export function CompareMapPage({ hotels, wide, tabs, actions, onChange, top, bot
       ))}
     </View>
   );
+  // the map on its own keeps the distances: a box over its foot, one tile a place, and a tap moves the lines there (Oliver, 28 Dec
+  // 2026: "why can't we still see the distances for the places?")
+  const fullBox = placed.length > 1 ? (
+    <View pointerEvents="box-none" style={{ position: 'absolute', left: (wide ? insets.left : left) + 12, right: (wide ? insets.right : right) + 12, bottom: wide ? fullFoot : bottom + 8, alignItems: 'center' }}>
+    <View
+      onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height); setFullH((o) => (Math.abs(o - h) < 2 ? o : h)); }}
+      style={[styles.floatBox, { position: 'relative', width: '100%', maxWidth: 640, padding: 10, gap: 8, backgroundColor: isDark ? '#26211D' : '#FFFFFF' }]}
+    >
+      {named ? (
+        <>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 2, paddingHorizontal: 4 }}>
+            {pins.map((h, i) => (
+              <View key={h.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: isDark ? HOTEL_NIGHT[i] : h.color }} />
+                <Text style={{ fontSize: 14, lineHeight: 18, fontWeight: '700', color: colors.inkPrimary }} maxFontSizeMultiplier={1.2}>{shortHotel(h.name)}</Text>
+              </View>
+            ))}
+          </View>
+          <View style={{ flexDirection: 'row' }}>{named}</View>
+        </>
+      ) : <Text style={{ fontSize: 15, lineHeight: 20, fontWeight: '700', color: colors.inkPrimary, textAlign: 'center' }} maxFontSizeMultiplier={1.3}>{closestLine(placed, first)}</Text>}
+    </View>
+    </View>
+  ) : null;
   if (wide) {
     const list = (
       <ScrollView style={beside ? { width: listW, flexGrow: 0 } : { flex: 1 }} contentContainerStyle={{ gap: 12, paddingBottom: beside ? 12 : bottom + 12 }} contentInsetAdjustmentBehavior="never" showsVerticalScrollIndicator={false}>
@@ -213,7 +239,7 @@ export function CompareMapPage({ hotels, wide, tabs, actions, onChange, top, bot
           <MapSizeButton onPress={() => setFull(true)} style={{ position: 'absolute', top: 12, right: 12 }} />
         </View>
         <FullMap open={full} onClose={() => setFull(false)}>
-          {() => <CompareMap key={`full:${mapKey}`} hotels={pins} places={places} lines={lines} fit={fit} isDark={isDark} coverTop={70} coverBottom={0} coverLeft={0} />}
+          {() => <><CompareMap key={`full:${mapKey}`} hotels={pins} places={places} lines={lines} fit={fit} isDark={isDark} coverTop={70} coverBottom={fullBox ? fullFoot + fullH : 0} coverLeft={0} />{fullBox}</>}
         </FullMap>
       </View>
     );
@@ -223,6 +249,7 @@ export function CompareMapPage({ hotels, wide, tabs, actions, onChange, top, bot
       {boxH ? <CompareMap key={mapKey} hotels={pins} places={places} lines={lines} fit={fit} isDark={isDark} coverTop={top + (together ? 60 : 130)} coverBottom={bottom + boxH} coverLeft={0} onTap={() => { if (open) setOpen(false); else setFull((v) => !v); }} /> : null}
       <View pointerEvents={full ? 'none' : 'auto'} style={{ position: 'absolute', top, left: left + 16, right: right + 16, opacity: full ? 0 : 1 }}>{tabs}</View>
       <MapSizeButton full={full} onPress={() => setFull((v) => !v)} style={{ position: 'absolute', top: full ? top : top + 56, right: right + 14, width: 44, height: 44, borderRadius: 22 }} />
+      {full ? fullBox : null}
       <View
         pointerEvents={full ? 'none' : 'auto'}
         onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height); setBoxH((o) => (Math.abs(o - h) < 2 ? o : h)); }}
@@ -448,20 +475,21 @@ function useDistances({ hotels, pins, pick = null, names, heads = true, lead = f
   );
   // one box a place: its picture and each hotel's miles in the colour of its line. A tap moves the lines there
   const spots = rows.filter((r) => r.place && r.kind !== 'flight' && r.kind !== 'beach').filter((r, i, l) => l.findIndex((q) => q.kind === r.kind) === i).slice(0, 4);
-  const strip = !led ? null : (
+  const stripOf = (named: boolean) => !led ? null : (
     <View style={{ flex: 1, flexDirection: 'row', gap: 6 }}>
       {spots.map((r) => {
         const on = r.id === led.id;
         return (
-          <PressableBounce key={r.id} scaleTo={0.95} wrapStyle={{ flex: 1, minWidth: 0 }} onPress={() => goTo(null, r.id)} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${r.place!.name}. ${pins.map((h, i) => (r.km[i] != null ? `${h.name} ${dist(r.km[i]!)}` : '')).join(', ')}`} style={{ borderRadius: 16, borderWidth: 2, borderColor: on ? '#E8501A' : 'transparent', backgroundColor: isDark ? '#1B1714' : '#F6EFE6', paddingVertical: 7, alignItems: 'center', gap: 2 }}>
+          <PressableBounce key={r.id} scaleTo={0.95} wrapStyle={{ flex: 1, minWidth: 0 }} onPress={() => goTo(null, r.id)} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${r.place!.name}. ${pins.map((h, i) => (r.km[i] != null ? `${h.name} ${dist(r.km[i]!)}` : '')).join(', ')}`} style={{ flexGrow: 1, borderRadius: 16, borderWidth: 2, borderColor: on ? '#E8501A' : 'transparent', backgroundColor: isDark ? '#1B1714' : '#F6EFE6', paddingVertical: 7, alignItems: 'center', gap: 2 }}>
             <Ionicons name={KIND[r.kind].icon} size={18} color={ink} />
+            {named ? <Text style={{ flexGrow: 1, fontSize: 13.5, lineHeight: 17, fontWeight: '700', color: ink, textAlign: 'center' }} numberOfLines={3} maxFontSizeMultiplier={1.1}>{r.place!.name}</Text> : null}
             {pins.map((h, i) => <Text key={h.id} style={{ fontSize: 14, lineHeight: 18, fontWeight: '800', color: isDark ? HOTEL_NIGHT[i] : h.color }} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.15}>{r.km[i] != null ? dist(r.km[i]!) : '–'}</Text>)}
           </PressableBounce>
         );
       })}
     </View>
   );
-  return { title, body, places, lines, fit, together, picked, near, strip };
+  return { title, body, places, lines, fit, together, picked, near, strip: stripOf(false), named: stripOf(true) };
 }
 
 function Sheet({ hotels, pins, onClose, pick = null }: { hotels: Hotel[]; pins: CompareMapHotel[]; onClose: () => void; pick?: string | null }) {

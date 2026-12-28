@@ -114,8 +114,9 @@ export const latOf = (y: number) => (Math.atan(Math.sinh(Math.PI * (1 - 2 * y)))
 export function cameraForView(b: MapBounds, w: number, h: number, cover?: CoverInsets, maxZoom = 15) {
   if (!(w > 0 && h > 0)) return cameraFor(b);
   const c = cover ?? { top: 0, right: 0, bottom: 0, left: 0 };
-  const visW = Math.max(120, w - c.left - c.right);
-  const visH = Math.max(120, h - c.top - c.bottom);
+  // a small picture of a map (Make a widget) is itself less than 120 high: its hotels stood outside it
+  const visW = Math.max(Math.min(120, w * 0.3), w - c.left - c.right);
+  const visH = Math.max(Math.min(120, h * 0.3), h - c.top - c.bottom);
   const dx = Math.max(1e-6, Math.abs(mx(b.maxLng) - mx(b.minLng)));
   const dy = Math.max(1e-6, Math.abs(my(b.minLat) - my(b.maxLat)));
   // 88% of the open area, so the edge hotels aren't flush against a panel
@@ -173,8 +174,8 @@ export function appleZoomFor(tileZoom: number, w: number, h: number, lat: number
  */
 export function appleCameraForView(b: MapBounds, w: number, h: number, cover: CoverInsets, maxZoom: number, safe?: CoverInsets | null) {
   const s = safe ?? { top: 0, right: 0, bottom: 0, left: 0 };
-  const W = Math.max(120, w - s.left - s.right);
-  const H = Math.max(120, h - s.top - s.bottom);
+  const W = Math.max(Math.min(120, w), w - s.left - s.right);
+  const H = Math.max(Math.min(120, h), h - s.top - s.bottom);
   const c = {
     top: Math.max(0, cover.top - s.top),
     right: Math.max(0, cover.right - s.right),

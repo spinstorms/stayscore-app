@@ -87,7 +87,7 @@ struct WatchComplicationProvider: TimelineProvider {
   /// flight complications rank themselves first while you travel (see WatchComplicationEntry.relevance)
   var flight = false
   func placeholder(in context: Context) -> WatchComplicationEntry {
-    WatchComplicationEntry(date: Date(), snapshot: .placeholder)
+    WatchComplicationEntry(date: Date(), snapshot: SnapshotStore.loadIfSynced() ?? .placeholder)
   }
 
   func getSnapshot(in context: Context, completion: @escaping (WatchComplicationEntry) -> Void) {
@@ -313,6 +313,7 @@ struct TripComplication: Widget {
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: kind, provider: WatchComplicationProvider()) { entry in
       TripComplicationView(entry: entry).facePhoto(photoKey: tripPhotoKey(entry.snapshot), regionKey: entry.snapshot?.upcomingTrip?.regionKey).containerBackground(for: .widget) { ComplicationBackdrop(photoKey: tripPhotoKey(entry.snapshot), regionKey: entry.snapshot?.upcomingTrip?.regionKey) }
+        .realInPlaceholder()
     }
     .configurationDisplayName("Trip countdown")
     .description("See the days to your next trip and its StayOdds trip score.")
@@ -498,7 +499,7 @@ struct WatchSelectHotelIntent: WidgetConfigurationIntent {
 }
 
 struct WatchHotelProvider: AppIntentTimelineProvider {
-  func placeholder(in context: Context) -> WatchComplicationEntry { WatchComplicationEntry(date: Date(), snapshot: .placeholder) }
+  func placeholder(in context: Context) -> WatchComplicationEntry { WatchComplicationEntry(date: Date(), snapshot: SnapshotStore.loadIfSynced() ?? .placeholder) }
   func snapshot(for configuration: WatchSelectHotelIntent, in context: Context) async -> WatchComplicationEntry {
     WatchComplicationEntry(date: Date(), snapshot: SnapshotStore.loadIfSynced() ?? (context.isPreview ? .placeholder : nil), pickedId: configuration.hotel?.id)
   }
@@ -529,6 +530,7 @@ struct HotelScoreComplication: Widget {
     AppIntentConfiguration(kind: kind, intent: WatchSelectHotelIntent.self, provider: WatchHotelProvider()) { entry in
       let top = HotelPick.chosen(entry)
       HotelScoreComplicationView(entry: entry).facePhoto(photoKey: top?.photoKeyValue, regionKey: top?.regionKey).containerBackground(for: .widget) { ComplicationBackdrop(photoKey: top?.photoKeyValue, regionKey: top?.regionKey) }
+        .realInPlaceholder()
     }
     .configurationDisplayName("Hotel score")
     .description("See any hotel's StayOdds score, or your next trip's hotel swapping with the best near you.")
@@ -806,6 +808,7 @@ struct NextLegComplication: Widget {
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: kind, provider: WatchComplicationProvider(flight: true)) { entry in
       NextLegComplicationView(entry: entry).widgetURL(NextLegComplicationView.link(entry)).facePhoto(photoKey: tripPhotoKey(entry.snapshot), regionKey: entry.snapshot?.upcomingTrip?.regionKey).containerBackground(for: .widget) { ComplicationBackdrop(photoKey: tripPhotoKey(entry.snapshot), regionKey: entry.snapshot?.upcomingTrip?.regionKey) }
+        .realInPlaceholder()
     }
     .configurationDisplayName("Next leg")
     .description("Count down to your next flight, seaplane, boat, train or drive.")
@@ -854,6 +857,7 @@ struct NearMeComplication: Widget {
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: kind, provider: WatchComplicationProvider()) { entry in
       NearMeComplicationView(entry: entry).facePhoto(photoKey: photoKey(id: entry.snapshot?.nearby?.first?.id, imageKey: entry.snapshot?.nearby?.first?.imageKey), regionKey: entry.snapshot?.nearby?.first?.regionKey).containerBackground(for: .widget) { ComplicationBackdrop(photoKey: photoKey(id: entry.snapshot?.nearby?.first?.id, imageKey: entry.snapshot?.nearby?.first?.imageKey), regionKey: entry.snapshot?.nearby?.first?.regionKey) }
+        .realInPlaceholder()
     }
     .configurationDisplayName("Best near you")
     .description("See the highest-scoring hotel near you.")
@@ -921,7 +925,7 @@ struct TaxiEntry: TimelineEntry {
 
 struct TaxiProvider: TimelineProvider {
   func placeholder(in context: Context) -> TaxiEntry {
-    TaxiEntry(date: Date(), stop: nil, localName: nil, relevance: nil)
+    entry(at: Date(), snap: SnapshotStore.loadIfSynced())
   }
 
   private func entry(at date: Date, snap: StayOddsWidgetSnapshot?) -> TaxiEntry {
@@ -1003,6 +1007,7 @@ struct TaxiCardComplication: Widget {
       TaxiComplicationView(entry: entry)
         .widgetURL(URL(string: "stayodds-watch://taxi"))
         .containerBackground(for: .widget) { Color.white }
+        .realInPlaceholder()
     }
     .configurationDisplayName("Taxi card")
     .description("Show your hotel to a taxi driver in the local language, in one tap.")
@@ -1060,6 +1065,7 @@ struct TripWeatherComplication: Widget {
     StaticConfiguration(kind: kind, provider: WatchComplicationProvider()) { entry in
       let stop = entry.snapshot?.tripWeather?.current(entry.date)
       TripWeatherComplicationView(entry: entry).facePhoto(photoKey: stop?.imageKey, regionKey: stop?.regionKey).containerBackground(for: .widget) { ComplicationBackdrop(photoKey: stop?.imageKey, regionKey: stop?.regionKey) }
+        .realInPlaceholder()
     }
     .configurationDisplayName("Trip weather")
     .description("See the weather at your hotel today, or at the next one on your trip.")
@@ -1089,7 +1095,7 @@ struct WatchExtrasProvider: TimelineProvider {
   /// the flight board ranks itself first in the Smart Stack while you travel
   var flight = false
   func placeholder(in context: Context) -> WatchComplicationEntry {
-    WatchComplicationEntry(date: Date(), snapshot: .watchSample)
+    WatchComplicationEntry(date: Date(), snapshot: SnapshotStore.loadIfSynced() ?? .watchSample)
   }
 
   func getSnapshot(in context: Context, completion: @escaping (WatchComplicationEntry) -> Void) {
@@ -1212,6 +1218,7 @@ struct TopPickComplication: Widget {
         .widgetURL(URL(string: "stayodds-watch://shortlist"))
         .facePhoto(photoKey: key, regionKey: h?.regionKey)
         .containerBackground(for: .widget) { ComplicationBackdrop(photoKey: key, regionKey: h?.regionKey) }
+        .realInPlaceholder()
     }
     .configurationDisplayName("Top pick")
     .description("See the best-scoring hotel on your shortlist and its StayOdds score.")
@@ -1412,6 +1419,7 @@ struct FlightBoardComplication: Widget {
         .widgetURL(URL(string: "stayodds-watch://flights"))
         .facePhoto(photoKey: b?.imageKey, regionKey: b?.regionKey)
         .containerBackground(for: .widget) { ComplicationBackdrop(photoKey: b?.imageKey, regionKey: b?.regionKey) }
+        .realInPlaceholder()
     }
     .configurationDisplayName("Flight board")
     .description("Track your flight's gate, delays and status from boarding to the baggage belt.")
@@ -1507,6 +1515,7 @@ struct CompareComplication: Widget {
         .widgetURL(URL(string: "stayodds-watch://compare"))
         .facePhoto(photoKey: key, regionKey: win?.regionKey)
         .containerBackground(for: .widget) { ComplicationBackdrop(photoKey: key, regionKey: win?.regionKey) }
+        .realInPlaceholder()
     }
     .configurationDisplayName("Head to head")
     .description("See the two hotels you last compared, their StayOdds scores and how far apart they are.")
@@ -1567,6 +1576,7 @@ struct PassportComplication: Widget {
       PassportComplicationView(entry: entry)
         .widgetURL(URL(string: "stayodds-watch://flights"))
         .containerBackground(for: .widget) { ComplicationBackdrop(photoKey: nil) }
+        .realInPlaceholder()
     }
     .configurationDisplayName("Passport")
     .description("Track your flights, miles and laps of the world this year.")
@@ -1619,6 +1629,7 @@ struct WindowSeatComplication: Widget {
       WindowSeatComplicationView(entry: entry)
         .widgetURL(URL(string: "stayodds-watch://flights"))
         .containerBackground(for: .widget) { ComplicationBackdrop(photoKey: nil) }
+        .realInPlaceholder()
     }
     .configurationDisplayName("Window seat")
     .description("See which side of the plane to sit on for the sunset and the sights.")
@@ -1690,6 +1701,7 @@ struct PriceWatchComplication: Widget {
         .widgetURL(URL(string: "stayodds-watch://shortlist"))
         .facePhoto(photoKey: key, regionKey: nil)
         .containerBackground(for: .widget) { ComplicationBackdrop(photoKey: key) }
+        .realInPlaceholder()
     }
     .configurationDisplayName("Price watch")
     .description("See what your watched or booked stay costs now and how much you've saved.")
@@ -1755,6 +1767,7 @@ struct PackingComplication: Widget {
         .widgetURL(URL(string: "stayodds-watch://trips"))
         .facePhoto(photoKey: tripPhotoKey(entry.snapshot), regionKey: entry.snapshot?.upcomingTrip?.regionKey)
         .containerBackground(for: .widget) { ComplicationBackdrop(photoKey: tripPhotoKey(entry.snapshot), regionKey: entry.snapshot?.upcomingTrip?.regionKey) }
+        .realInPlaceholder()
     }
     .configurationDisplayName("Packing")
     .description("Track how much is packed for your next trip and how many days are left.")

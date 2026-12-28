@@ -17,7 +17,7 @@ import { BRAND_LOGO_ASSETS, CARD_PHOTO_ASSETS } from './bundledMedia';
 import { HOTEL_LOGO_ASSETS, type InlineLogo } from './hotelLogos';
 import { FAINT_BRAND_LOGO_TINT, FAINT_HOTEL_LOGO_TINT } from './faintLogos';
 import { flightLogoKeys } from './aircraft';
-import { tripLeaves } from './pastTrips';
+import { nextTripFirst, tripLeaves } from './pastTrips';
 import { AIRLINE_LOGO_ASSETS } from './airlineLogoAssets';
 import { regionalKeyForPlace } from './regionalPhotos';
 import { checkStarlinkStatus } from './flights';
@@ -1110,6 +1110,8 @@ async function scheduleCheckinReminders(trips: WidgetTripSnapshot[], flights: Wi
 }
 
 let lastPayloadHash = '';
+let syncRuns = 0;
+let syncWritten = 0;
 let lastArgs: Parameters<typeof syncWidgetsAndWatch>[0] | null = null;
 
 /** Re-sends the widget / Watch snapshot after the Trip Planner saves a change (dates, flights). */
@@ -1322,6 +1324,7 @@ export async function syncWidgetsAndWatch(args: {
   compareIds?: string[];
 }): Promise<void> {
   if (Platform.OS === 'web') return;
+  const run = ++syncRuns;
   try {
     lastArgs = args;
     void saveAllStays(args).catch(() => undefined);
@@ -1330,23 +1333,7 @@ export async function syncWidgetsAndWatch(args: {
     try {
       const raw = await AsyncStorage.getItem(TRIP_META_STORAGE_KEY);
       const metaAll = raw ? JSON.parse(raw) : {};
-      const today = new Date().toISOString().slice(0, 10);
-      const start = (id: string): string => metaAll?.[id]?.startDate || '';
-      const end = (t: TripCollection): string => {
-        const m = metaAll?.[t.id];
-        if (!m?.startDate) return '';
-        const n = ((m.order?.length ? m.order : t.hotelIds) as string[]).reduce((a: number, id: string) => a + (m.nightsByHotel?.[id] ?? 3), 0);
-        const d = new Date(`${m.startDate}T12:00:00Z`);
-        d.setUTCDate(d.getUTCDate() + n);
-        return d.toISOString().slice(0, 10);
-      };
-      const rank = (t: TripCollection) => (!start(t.id) ? 1 : end(t) >= today ? 0 : 2);
-      ordered = [...args.tripCollections].sort((a, b) => {
-        const ra = rank(a);
-        const rb = rank(b);
-        if (ra !== rb) return ra - rb;
-        return ra === 0 ? start(a.id).localeCompare(start(b.id)) : ra === 2 ? start(b.id).localeCompare(start(a.id)) : 0;
-      });
+      ordered = nextTripFirst(args.tripCollections, metaAll, new Date().toISOString().slice(0, 10));
     } catch {
       ordered = args.tripCollections;
     }
@@ -1455,6 +1442,10 @@ export async function syncWidgetsAndWatch(args: {
     addWatchPhotoUrls(snapshot, args.hotels);
     // every name in its widget form, so nothing on a widget or a watch is ever cut off
     const named = withWidgetNames(snapshot);
+    // several syncs can run at once and a slow older one can finish last: it put the trip before back on the widgets
+    // (Oliver, 28 Dec 2026: the widget stayed on the old trip until it was changed by hand)
+    if (run < syncWritten) return;
+    syncWritten = run;
     const json = JSON.stringify(named);
     const hash = JSON.stringify({ ...named, updatedAt: 0 });
     const bridge = getNativeBridge();

@@ -131,7 +131,8 @@ test('a hot spring in Kyoto, dogs in Scotland', () => {
 });
 
 test('without a bar: only a hotel that says so', () => {
-  assert.deepEqual(ask('Hotel in Tokyo without a bar').ids, ['fufu-tokyo-ginza']);
+  // none does: "No lounge/bar" was about the Mitsui Garden Hotel, whose reviews FUFU Tokyo Ginza carried until 28 Dec 2026
+  assert.deepEqual(ask('Hotel in Tokyo without a bar').ids, []);
 });
 
 test('affordable luxury is luxury, and the cheaper half', () => {

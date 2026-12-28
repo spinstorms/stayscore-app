@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 // @ts-ignore node's test runner needs the .ts extension
-import { isPastTrip, tripEnd, tripLeaves } from '../pastTrips.ts';
+import { isPastTrip, nextTripFirst, tripEnd, tripLeaves } from '../pastTrips.ts';
 
 const trip = { hotelIds: ['a', 'b'] };
 const m = (x: object) => x as never;
@@ -22,4 +22,13 @@ test('a night flight out is the day the trip starts', () => {
   assert.equal(tripLeaves(m({ startDate: '2027-01-16', arrivalLeg: { date: '2026-11-02' } })), '2027-01-16');
   assert.equal(tripLeaves(m({ startDate: '2027-01-16' })), '2027-01-16');
   assert.equal(tripLeaves(null), '');
+});
+
+test('widgets: under way or coming up first, then undated, then finished', () => {
+  const trips = ['syd', 'ice', 'thai', 'nor', 'now'].map((id) => ({ id, hotelIds: ['a'] }));
+  const meta = { ice: m({ startDate: '2026-12-11' }), thai: m({ startDate: '2027-01-16' }), nor: m({ startDate: '2026-11-05' }), now: m({ startDate: '2026-12-28' }) };
+  assert.deepEqual(nextTripFirst(trips, meta, '2026-12-28').map((t) => t.id), ['now', 'thai', 'syd', 'ice', 'nor']);
+  // the one under way is over: the next one leads by itself
+  assert.equal(nextTripFirst(trips, meta, '2027-01-02')[0].id, 'thai');
+  assert.equal(nextTripFirst(trips, null, '2026-12-28')[0].id, 'syd');
 });

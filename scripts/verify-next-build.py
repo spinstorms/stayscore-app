@@ -468,6 +468,13 @@ def main() -> int:
     if a.exists() and b.exists() and a.read_text() != b.read_text():
         print('✗ Live Activity attribute files differ (targets/widgets vs modules/...): copy one over the other')
         bad += 1
+    # WidgetKit greys out a preview unless the widget says its own trips may show (Oliver's grey previews, 28 Dec 2026)
+    for f in ('targets/widgets/StayOddsWidgets.swift', 'targets/watch-widgets/StayOddsWatchWidgets.swift'):
+        body = (ROOT / f).read_text()
+        kinds, real = len(re.findall(r'\b(?:Static|AppIntent)Configuration\(', body)), body.count('.realInPlaceholder()')
+        if real < kinds:
+            print(f'✗ {f}: {real} of {kinds} widgets show the real thing in their preview')
+            bad += 1
     # an icon left out of Android's list is shown in Settings but never set (the gold one, 28 Dec 2026)
     ids = lambda f, rx, q: set(re.findall(q, re.search(rx, (ROOT / f).read_text(), re.S)[1])) - {'classic'}
     built = ids('plugins/withAppIcons.js', r"const ICONS = \[(.*?)\]", r"'(\w+)'")

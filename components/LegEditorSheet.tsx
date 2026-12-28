@@ -494,7 +494,7 @@ export default function LegEditorSheet({
           <View style={styles.head}>
             <View style={{ flex: 1 }}>
               <Text style={[styles.eyebrow, { color: c.deep }]}>{seed.eyebrow}</Text>
-              <Text style={[styles.title, { color: c.ink }]} numberOfLines={1}>
+              <Text style={[styles.title, { color: c.ink }]} numberOfLines={2}>
                 {seed.title}
               </Text>
             </View>
@@ -510,7 +510,7 @@ export default function LegEditorSheet({
             showsVerticalScrollIndicator={false}
           >
             {/* 1. how */}
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} keyboardShouldPersistTaps="handled">
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {TRANSPORT_MODES.map((m) => {
                 const on = f.mode === m.key;
                 return (
@@ -525,7 +525,7 @@ export default function LegEditorSheet({
                   </Pressable>
                 );
               })}
-            </ScrollView>
+            </View>
 
             {flying ? null : whichFlight}
             {flying ? (

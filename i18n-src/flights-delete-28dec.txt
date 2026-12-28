@@ -1,0 +1,6 @@
+Delete this flight
+Eliminar este vuelo|Excluir este voo|Supprimer ce vol|Diesen Flug löschen|Elimina questo volo|احذف هذه الرحلة|このフライトを削除|Hapus penerbangan ini|حذف این پرواز|删除此航班|이 항공편 삭제
+Delete {flight}?
+¿Eliminar {flight}?|Excluir {flight}?|Supprimer {flight} ?|{flight} löschen?|Eliminare {flight}?|هل تريد حذف {flight}؟|{flight}を削除しますか？|Hapus {flight}?|{flight} حذف شود؟|删除 {flight}？|{flight}을(를) 삭제할까요?
+It comes off {trip} too.
+También se quita de {trip}.|Também sai de {trip}.|Il est aussi retiré de {trip}.|Er wird auch aus {trip} entfernt.|Viene tolto anche da {trip}.|ستُزال أيضًا من {trip}.|{trip}からも削除されます。|Juga dihapus dari {trip}.|از {trip} هم حذف می‌شود.|它也会从 {trip} 中移除。|{trip}에서도 삭제됩니다.

@@ -767,6 +767,9 @@ public struct StayOddsWidgetSnapshot: Codable {
 
 public enum SnapshotStore {
   /// The phone's real data, or nil when the app has never synced to this device yet.
+  /// the app has sent its data at least once on this device
+  public static var hasSynced: Bool { UserDefaults(suiteName: stayOddsAppGroup)?.string(forKey: stayOddsSnapshotKey) != nil }
+
   public static func loadIfSynced() -> StayOddsWidgetSnapshot? {
     guard
       let defaults = UserDefaults(suiteName: stayOddsAppGroup),
@@ -1326,4 +1329,17 @@ struct FitInline: View {
       }
     }
   }
+}
+
+/// iOS draws a widget's first picture (in the list of widgets, and just after it is added) with grey bars for every word and
+/// photo. Ours is the person's own data by then, so it is shown (Oliver, 28 Dec 2026: "the previews aren't necessarily
+/// right, or they're missing"). Before the first sync, and whenever the device hides private things, the bars stay.
+struct RealInPlaceholder: ViewModifier {
+  @Environment(\.redactionReasons) private var why
+  func body(content: Content) -> some View {
+    if why.contains(.placeholder), !why.contains(.privacy), SnapshotStore.hasSynced { content.unredacted() } else { content }
+  }
+}
+extension View {
+  func realInPlaceholder() -> some View { modifier(RealInPlaceholder()) }
 }

@@ -3,7 +3,8 @@ import { fmtNum } from '../lib/format';
 import { Ionicons } from '../lib/SystemIcon';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { FitRow } from './FitRow';
 import { Text } from '../lib/TText';
 import { privateText, usePrivacyFold } from '../lib/privacyFold';
 import { Private } from './Private';
@@ -395,38 +396,55 @@ export function WhenBox({
         <Text style={[styles.title, dk?.ink]}>{t("When are you going?")}</Text>
         {label ? <Text style={[styles.picked, dk?.green]}>{label}</Text> : null}
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.quickRow}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('Pick your own dates')}
-          onPress={() => setPickerOpen(true)}
-          style={[styles.chip, dk?.chip, isCustom && styles.chipOn]}
-        >
-          <Text style={[styles.chipLabel, dk?.ink, isCustom && styles.chipLabelOn]}>
-            <Ionicons name="calendar-outline" size={14} color={isCustom ? '#FFFFFF' : isDark ? '#F5EFE8' : '#1D1916'} /> {t('Your dates')}
-          </Text>
-          <Text style={[styles.chipDates, dk?.muted, isCustom && styles.chipDatesOn]}>
-            {isCustom ? `${t('{0} to {1}', { 0: shortDate(dates.checkin), 1: shortDate(dates.checkout) })}` : t('Pick any dates')}
-          </Text>
-        </Pressable>
-        {quick.map((q) => {
-          const on = picked && q.checkin === dates.checkin && q.checkout === dates.checkout;
+      <FitRow
+        value={isCustom ? 'own' : (quick.find((q) => picked && q.checkin === dates.checkin && q.checkout === dates.checkout)?.key ?? null)}
+        onPick={(k) => {
+          const q = quick.find((x) => x.key === k);
+          if (q) update({ checkin: q.checkin, checkout: q.checkout, adults: dates.adults });
+          else setPickerOpen(true);
+        }}
+        items={[
+          {
+            k: 'own' as string,
+            name: t('Your dates'),
+            el: (
+              <Pressable accessibilityRole="button" accessibilityLabel={t('Pick your own dates')} onPress={() => setPickerOpen(true)} style={[styles.chip, dk?.chip, isCustom && styles.chipOn]}>
+                <Text style={[styles.chipLabel, dk?.ink, isCustom && styles.chipLabelOn]} numberOfLines={1}>
+                  <Ionicons name="calendar-outline" size={14} color={isCustom ? '#FFFFFF' : isDark ? '#F5EFE8' : '#1D1916'} /> {t('Your dates')}
+                </Text>
+                <Text style={[styles.chipDates, dk?.muted, isCustom && styles.chipDatesOn]} numberOfLines={1}>
+                  {isCustom ? t('{0} to {1}', { 0: shortDate(dates.checkin), 1: shortDate(dates.checkout) }) : t('Pick any dates')}
+                </Text>
+              </Pressable>
+            ),
+          },
+          ...quick.map((q) => {
+            const on = picked && q.checkin === dates.checkin && q.checkout === dates.checkout;
+            const when = t('{0} to {1}', { 0: shortDate(q.checkin), 1: shortDate(q.checkout) });
+            return {
+              k: q.key as string,
+              name: `${q.label}, ${when}`,
+              el: (
+                <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => update({ checkin: q.checkin, checkout: q.checkout, adults: dates.adults })} style={[styles.chip, dk?.chip, on && styles.chipOn]}>
+                  <Text style={[styles.chipLabel, dk?.ink, on && styles.chipLabelOn]} numberOfLines={1}>{q.label}</Text>
+                  <Text style={[styles.chipDates, dk?.muted, on && styles.chipDatesOn]} numberOfLines={1}>{when}</Text>
+                </Pressable>
+              ),
+            };
+          }),
+        ]}
+        more={(name, on, open) => {
+          const [label, when] = name.split(', ');
           return (
-            <Pressable
-              key={q.key}
-              accessibilityRole="button"
-              accessibilityState={{ selected: on }}
-              onPress={() => update({ checkin: q.checkin, checkout: q.checkout, adults: dates.adults })}
-              style={[styles.chip, dk?.chip, on && styles.chipOn]}
-            >
-              <Text style={[styles.chipLabel, dk?.ink, on && styles.chipLabelOn]}>{q.label}</Text>
-              <Text style={[styles.chipDates, dk?.muted, on && styles.chipDatesOn]}>
-                {t('{0} to {1}', { 0: shortDate(q.checkin), 1: shortDate(q.checkout) })}
+            <Pressable accessibilityRole="button" onPress={open} style={[styles.chip, dk?.chip, on && styles.chipOn]}>
+              <Text style={[styles.chipLabel, dk?.ink, on && styles.chipLabelOn]} numberOfLines={1}>
+                {label} <Ionicons name="chevron-down" size={13} color={on ? '#FFFFFF' : isDark ? '#F5EFE8' : '#1D1916'} />
               </Text>
+              {when ? <Text style={[styles.chipDates, dk?.muted, on && styles.chipDatesOn]} numberOfLines={1}>{when}</Text> : null}
             </Pressable>
           );
-        })}
-      </ScrollView>
+        }}
+      />
       <View style={styles.adultsRow}>
         <Text style={[styles.adultsLabel, dk?.ink2]}>{t("Adults")}</Text>
         <Pressable accessibilityRole="button"
@@ -653,7 +671,6 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', gap: 6 },
   title: { fontSize: 15, fontWeight: '800', color: Colors.inkPrimary },
   picked: { fontSize: 13, fontWeight: '700', color: '#C2410C' },
-  quickRow: { gap: 8, paddingRight: 4 },
   chip: {
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
@@ -661,7 +678,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     paddingHorizontal: 13,
     paddingVertical: 8,
-    minHeight: 44,
+    minHeight: 52,
     justifyContent: 'center',
   },
   chipOn: { backgroundColor: '#E8501A', borderColor: '#E8501A' },
