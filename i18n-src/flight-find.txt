@@ -1,5 +1,5 @@
-Which part do you fly?
-¿Qué tramo vuelas?|Qual trecho você voa?|Quel tronçon prenez-vous ?|Welche Strecke fliegst du?|Quale tratta voli?|أي جزء من الرحلة ستسافر؟|どの区間に乗りますか？|Bagian mana yang kamu terbangi?|کدام بخش را پرواز می‌کنید؟|你乘坐哪一段？|어느 구간을 타시나요?
+Which flight is yours?
+¿Cuál es tu vuelo?|Qual é o seu voo?|Quel est votre vol ?|Welcher Flug ist deiner?|Qual è il tuo volo?|أي رحلة هي رحلتك؟|あなたの便はどちらですか？|Penerbangan mana yang milikmu?|پرواز شما کدام است؟|哪一趟是你的航班？|어느 항공편을 타시나요?
 Where does it fly?
 ¿Adónde vuela?|Para onde ele voa?|Où va ce vol ?|Wohin fliegt er?|Dove vola?|إلى أين تتجه الرحلة؟|どこを飛ぶ便ですか？|Ke mana penerbangannya?|این پرواز از کجا به کجاست؟|这趟航班飞哪里？|어디로 가는 항공편인가요?
 City or airport
@@ -8,3 +8,5 @@ We couldn't get the times for that day. Add them from your booking.
 No pudimos obtener los horarios de ese día. Añádelos desde tu reserva.|Não conseguimos os horários desse dia. Adicione-os da sua reserva.|Nous n'avons pas trouvé les horaires de ce jour. Ajoutez-les depuis votre réservation.|Wir haben die Zeiten für diesen Tag nicht. Trag sie aus deiner Buchung ein.|Non abbiamo gli orari di quel giorno. Aggiungili dalla tua prenotazione.|لم نتمكن من الحصول على أوقات ذلك اليوم. أضفها من حجزك.|その日の時刻を取得できませんでした。予約内容から入力してください。|Kami tidak mendapatkan jadwal hari itu. Tambahkan dari pemesananmu.|ساعت‌های آن روز را پیدا نکردیم. از روی رزرو خود وارد کنید.|未能获取当天的时间，请按你的预订填写。|그날의 시간을 가져오지 못했습니다. 예약 내역에서 입력해 주세요.
 We don't know {flight} yet. Say where it flies from and to.
 Aún no conocemos {flight}. Indica de dónde sale y adónde va.|Ainda não conhecemos o {flight}. Diga de onde sai e para onde vai.|Nous ne connaissons pas encore {flight}. Indiquez d'où il part et où il va.|Wir kennen {flight} noch nicht. Sag uns, von wo nach wo er fliegt.|Non conosciamo ancora {flight}. Indica da dove parte e dove arriva.|لا نعرف {flight} بعد. حدد من أين وإلى أين تتجه.|{flight}はまだ登録がありません。出発地と到着地を教えてください。|Kami belum mengenal {flight}. Beri tahu dari mana dan ke mana.|هنوز {flight} را نمی‌شناسیم. بگویید از کجا به کجا پرواز می‌کند.|我们还不认识 {flight}，请填写出发地和目的地。|아직 {flight} 편을 모릅니다. 출발지와 도착지를 알려 주세요.
+Not your route? Change it
+¿No es tu ruta? Cámbiala|Não é a sua rota? Altere|Ce n'est pas votre trajet ? Modifiez-le|Nicht deine Strecke? Ändern|Non è la tua tratta? Cambiala|ليست وجهتك؟ غيّرها|区間が違いますか？変更する|Bukan rutemu? Ubah|مسیر شما نیست؟ تغییر دهید|不是你的航线？修改|노선이 다른가요? 변경하기

@@ -72096,5 +72096,31 @@
   "fa": "هنوز {flight} را نمی‌شناسیم. بگویید از کجا به کجا پرواز می‌کند.",
   "zh-Hans": "我们还不认识 {flight}，请填写出发地和目的地。",
   "ko": "아직 {flight} 편을 모릅니다. 출발지와 도착지를 알려 주세요."
+ },
+ "Which flight is yours?": {
+  "es": "¿Cuál es tu vuelo?",
+  "pt-BR": "Qual é o seu voo?",
+  "fr": "Quel est votre vol ?",
+  "de": "Welcher Flug ist deiner?",
+  "it": "Qual è il tuo volo?",
+  "ar": "أي رحلة هي رحلتك؟",
+  "ja": "あなたの便はどちらですか？",
+  "id": "Penerbangan mana yang milikmu?",
+  "fa": "پرواز شما کدام است؟",
+  "zh-Hans": "哪一趟是你的航班？",
+  "ko": "어느 항공편을 타시나요?"
+ },
+ "Not your route? Change it": {
+  "es": "¿No es tu ruta? Cámbiala",
+  "pt-BR": "Não é a sua rota? Altere",
+  "fr": "Ce n'est pas votre trajet ? Modifiez-le",
+  "de": "Nicht deine Strecke? Ändern",
+  "it": "Non è la tua tratta? Cambiala",
+  "ar": "ليست وجهتك؟ غيّرها",
+  "ja": "区間が違いますか？変更する",
+  "id": "Bukan rutemu? Ubah",
+  "fa": "مسیر شما نیست؟ تغییر دهید",
+  "zh-Hans": "不是你的航线？修改",
+  "ko": "노선이 다른가요? 변경하기"
  }
 }

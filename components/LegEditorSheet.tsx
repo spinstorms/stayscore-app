@@ -1,5 +1,5 @@
 import { Ionicons } from '../lib/SystemIcon';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from '../lib/safeArea';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { aircraftName } from '../lib/aircraft';
 import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -191,6 +191,8 @@ export default function LegEditorSheet({
   const [f, setF] = useState<LegForm | null>(seed?.form ?? null);
   const [more, setMore] = useState(false);
   const [zonesOpen, setZonesOpen] = useState(false);
+  // the page's own safe areas: inside a see-through pop-up the native ones are zero on a folded Duo (28 Dec 2026)
+  const side = useSafeAreaInsets();
   const [routeNote, setRouteNote] = useState<string | null>(null);
   /** a number that makes two flights (QF1): tap the part you fly */
   const [parts, setParts] = useState<{ flight: string; all: { from: string; to: string }[] } | null>(null);
@@ -447,7 +449,7 @@ export default function LegEditorSheet({
               {routeNote ? <Text style={{ color: c.sub, fontSize: 12 }}>{routeNote}</Text> : null}
               {parts && parts.flight === flightNo ? (
                 <View style={{ gap: 7 }}>
-                  <Text style={{ color: c.ink, fontSize: 15, fontWeight: '800' }}>{t('Which part do you fly?')}</Text>
+                  <Text style={{ color: c.ink, fontSize: 15, fontWeight: '800' }}>{t('Which flight is yours?')}</Text>
                   {parts.all.map((x) => {
                     const on = f.fromCode.toUpperCase() === x.from && f.toCode.toUpperCase() === x.to;
                     return (
@@ -486,7 +488,7 @@ export default function LegEditorSheet({
     <Modal visible transparent animationType="slide" statusBarTranslucent onRequestClose={onClose}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.backdrop}>
         {/* Duo: clear of the status rail down the right edge (Oliver 19 Dec, close X under it) */}
-        <SafeAreaView edges={['right', 'left']} mode="padding" style={{ flex: 1, justifyContent: 'flex-end' }}>
+        <View style={{ flex: 1, justifyContent: 'flex-end', paddingRight: side.right, paddingLeft: side.left }}>
         <Pressable accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={onClose} />
         <View style={[styles.card, { backgroundColor: c.pageBg, borderColor: c.cardBorder }]}>
           <View style={styles.head}>
@@ -837,7 +839,7 @@ export default function LegEditorSheet({
             ) : null}
           </View>
         </View>
-      </SafeAreaView>
+      </View>
       </KeyboardAvoidingView>
       {f ? (
         <DateRangePicker

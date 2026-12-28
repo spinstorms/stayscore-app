@@ -3,12 +3,13 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../lib/TText';
 import { BRAND } from '../lib/brand';
+import { t } from '../lib/i18n';
 import { Colors } from '../lib/theme';
 
 export default function NotFoundScreen() {
   return (
     <>
-      <Stack.Screen options={{ title: BRAND.name }} />
+      <Stack.Screen options={{ title: BRAND.name, headerBackTitle: t('Back') }} />
       <View style={styles.container}>
         <Text style={styles.title}>We couldn't find that screen.</Text>
         <Link href="/" style={styles.link}>

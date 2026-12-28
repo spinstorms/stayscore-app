@@ -336,6 +336,10 @@ In 1.4.0: N137 flight card starts by itself (push-to-start, iOS 17.2+, server ro
 iOS local build needs `EXPO_NO_CAPABILITY_SYNC=1` (EAS fails syncing the App Clip's ONDEMANDINSTALL_EXTENSIONS capability; it is already on at Apple).
 Over the air the same night: Flights tab (app/flights.tsx, components/FlightsScreen.tsx) opened from a plane button beside the trip map search, a Flights chip on Home flight cards and a tile in Trip options; Trip options is now an icon grid (press and hold for the description).
 
+## 28 Dec 2026, morning: any flight number is found
+
+Both the app and stayodds.com read `assets/flight/numbers/<airline>.json` on the website (246,000 numbers, every part of a flight with a stop), then the free lookup. Typing rules live twice: `lib/flightText.ts` here and `assets/flight/number.js` on the website: change both together. Short numbers looked up while typing never spend a timetable lookup. A number nobody knows asks From and To. Tests: `lib/__tests__/flightText.test.ts`, and `node scripts/test_flight_finder.mjs` in the website repo (offline). `stayodds://flights?add=1&f=QF2` opens Add a flight with the number in. See-through pop-ups take their side room from `lib/safeArea.ts`, not the native box (zero on a folded Duo). The website is light for everybody (`NIGHT = False` in `build_night.py`).
+
 ## Hotel kinds, Find by weather, Did you know (27 Dec 2026)
 - Beach, City, Mountain and Safari lists come from `assets/data/hotel-kinds.json` (`lib/hotelKinds.ts`), made by `scripts/hotel-kinds.py`
   from each hotel's position, never from loose words. The booking feed's "private beach" fact is wrong for many hotels: don't use it.

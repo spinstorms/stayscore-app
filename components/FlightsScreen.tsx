@@ -1433,6 +1433,8 @@ function AddFamilySheet({ visible, shared, onClose, onAdded }: { visible: boolea
   const whoRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const found0 = useFlightNumber(flight, visible && !shared);
   const [picked, setPicked] = useState<{ flight: string; from: string; to: string } | null>(null);
+  /** "Not your route?" was tapped for this number */
+  const [otherWay, setOtherWay] = useState<string | null>(null);
   const mine = picked && flightFromText(flight) === picked.flight ? picked : null;
   const number = withPart(found0, mine);
   const part = mine ?? (number.info?.parts ? { from: number.info.from, to: number.info.to } : null);
@@ -1481,7 +1483,7 @@ function AddFamilySheet({ visible, shared, onClose, onAdded }: { visible: boolea
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} supportedOrientations={['portrait', 'landscape']}>
       {/* pinned near the top so the keyboard never covers it or moves it about */}
       {/* Duo: clear of the status rail down the right edge (Oliver 19 Dec, close and By flight number under it) */}
-      <SafeAreaView edges={['right', 'left']} mode="padding" style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'flex-start', padding: 20, paddingTop: Math.max(insets.top + 12, Math.round(winH * 0.06)) }}>
+      <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'flex-start', padding: 20, paddingRight: Math.max(20, insets.right + 8), paddingLeft: Math.max(20, insets.left + 8), paddingTop: Math.max(insets.top + 12, Math.round(winH * 0.06)) }}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={t('Close')} />
         <View style={[s.famSheet, { backgroundColor: p.CARD, borderColor: p.LINE, maxHeight: winH - Math.max(insets.top + 12, Math.round(winH * 0.06)) - (keys ? keys + 8 : insets.bottom + 20) }]}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -1510,8 +1512,8 @@ function AddFamilySheet({ visible, shared, onClose, onAdded }: { visible: boolea
             <>
               <Text style={s.famLabel}>FLIGHT NUMBER</Text>
               <TextInput value={flight} onChangeText={setFlight} placeholder="BA 117" placeholderTextColor={p.SUB} autoCapitalize="characters" autoCorrect={false} autoFocus returnKeyType="done" style={[...input, { fontSize: 20, fontWeight: '800' }]} />
-              <NumberFound info={number.info} looking={number.looking} ink={p.INK} sub={p.SUB} tile={p.TILE} line={p.LINE} onPart={(x) => setPicked({ flight: flightFromText(flight) ?? '', ...x })} />
-              {number.unknown ? <WhereItFlies key={flightFromText(flight)} onRoute={(x) => setPicked({ flight: flightFromText(flight) ?? '', ...x })} /> : null}
+              <NumberFound info={number.info} looking={number.looking} ink={p.INK} sub={p.SUB} tile={p.TILE} line={p.LINE} onPart={(x) => setPicked({ flight: flightFromText(flight) ?? '', ...x })} onOther={() => setOtherWay(flightFromText(flight))} />
+              {number.unknown || (otherWay && otherWay === flightFromText(flight)) ? <WhereItFlies key={flightFromText(flight)} onRoute={(x) => { setOtherWay(null); setPicked({ flight: flightFromText(flight) ?? '', ...x }); }} /> : null}
               <DayPick value={date} onChange={setDate} open={famCal} onOpen={setFamCal} />
               <DateCalendar value={date} onChange={setDate} open={famCal} onOpen={setFamCal} />
             </>
@@ -1530,7 +1532,7 @@ function AddFamilySheet({ visible, shared, onClose, onAdded }: { visible: boolea
             {busy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={s.famGoText}>Follow this flight</Text>}
           </Pressable>
         </View>
-      </SafeAreaView>
+      </View>
     </Modal>
   );
 }
@@ -1604,7 +1606,7 @@ function EditFlightSheet({ f, onClose, onSaved }: { f: FlightItem; onClose: () =
   const top = Math.max(insets.top + 12, Math.round(winH * 0.06));
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onClose} supportedOrientations={['portrait', 'landscape']}>
-      <SafeAreaView edges={['right', 'left']} mode="padding" style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'flex-start', padding: 20, paddingTop: top }}>
+      <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'flex-start', padding: 20, paddingRight: Math.max(20, insets.right + 8), paddingLeft: Math.max(20, insets.left + 8), paddingTop: top }}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={t('Close')} />
         <View style={[s.famSheet, { backgroundColor: p.CARD, borderColor: p.LINE, maxHeight: winH - top - (keys ? keys + 8 : insets.bottom + 20) }]}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -1650,7 +1652,7 @@ function EditFlightSheet({ f, onClose, onSaved }: { f: FlightItem; onClose: () =
             {busy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={s.famGoText}>{t('Save')}</Text>}
           </Pressable>
         </View>
-      </SafeAreaView>
+      </View>
     </Modal>
   );
 }
@@ -2031,6 +2033,8 @@ export function AddMyFlightSheet({
   }, [visible]);
   // chosen from the list between two airports: that part of the flight is the one shown (BA15 also goes on to Sydney)
   const [picked, setPicked] = useState<{ flight: string; from: string; to: string } | null>(null);
+  /** "Not your route?" was tapped for this number */
+  const [otherWay, setOtherWay] = useState<string | null>(null);
   const found0 = useFlightNumber(flight, visible && mode === 'number');
   const mine = picked && flightFromText(flight) === picked.flight ? picked : null;
   const number = withPart(found0, mine);
@@ -2219,7 +2223,7 @@ export function AddMyFlightSheet({
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} supportedOrientations={['portrait', 'landscape']}>
       {/* Duo: clear of the status rail down the right edge (Oliver 19 Dec, close and By flight number under it) */}
-      <SafeAreaView edges={['right', 'left']} mode="padding" style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'flex-start', padding: 20, paddingTop: Math.max(insets.top + 12, Math.round(winH * 0.06)) }}>
+      <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'flex-start', padding: 20, paddingRight: Math.max(20, insets.right + 8), paddingLeft: Math.max(20, insets.left + 8), paddingTop: Math.max(insets.top + 12, Math.round(winH * 0.06)) }}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={t('Close')} />
         <View style={[s.famSheet, { backgroundColor: p.CARD, borderColor: p.LINE, maxHeight: winH - Math.max(insets.top + 12, Math.round(winH * 0.06)) - (keys ? keys + 8 : insets.bottom + 20) }]}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -2276,9 +2280,9 @@ export function AddMyFlightSheet({
                   <Text style={[s.small, { marginTop: 10 }]}>Type the flight number and it shows here. Then pick the day, and it joins the trip on those dates.</Text>
                 )}
                 <Text style={s.famLabel}>FLIGHT NUMBER</Text>
-                <TextInput value={flight} onChangeText={setFlight} placeholder="BA 612" placeholderTextColor={p.SUB} autoCapitalize="characters" autoCorrect={false} autoFocus returnKeyType="done" style={[...input, { fontSize: 20, fontWeight: '800' }]} />
-                <NumberFound info={number.info} looking={number.looking} ink={p.INK} sub={p.SUB} tile={p.TILE} line={p.LINE} onPart={(x) => setPicked({ flight: flightFromText(flight) ?? '', ...x })} />
-                {number.unknown ? <WhereItFlies key={flightFromText(flight)} onRoute={(x) => setPicked({ flight: flightFromText(flight) ?? '', ...x })} /> : null}
+                <TextInput value={flight} onChangeText={setFlight} placeholder="BA 612" placeholderTextColor={p.SUB} autoCapitalize="characters" autoCorrect={false} autoFocus={!startNumber} returnKeyType="done" style={[...input, { fontSize: 20, fontWeight: '800' }]} />
+                <NumberFound info={number.info} looking={number.looking} ink={p.INK} sub={p.SUB} tile={p.TILE} line={p.LINE} onPart={(x) => setPicked({ flight: flightFromText(flight) ?? '', ...x })} onOther={() => setOtherWay(flightFromText(flight))} />
+                {number.unknown || (otherWay && otherWay === flightFromText(flight)) ? <WhereItFlies key={flightFromText(flight)} onRoute={(x) => { setOtherWay(null); setPicked({ flight: flightFromText(flight) ?? '', ...x }); }} /> : null}
                 <DayPick value={date} open={calOpen} onOpen={setCalOpen} onChange={(d) => { setDate(d); setChoose(null); setErr(null); }} />
                 {calendar}
                 {needTimes ? (
@@ -2391,7 +2395,7 @@ export function AddMyFlightSheet({
             </Pressable>}
           </ScrollView>
         </View>
-      </SafeAreaView>
+      </View>
     </Modal>
   );
 }

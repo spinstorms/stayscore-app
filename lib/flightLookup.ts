@@ -1,7 +1,7 @@
 import { MAIN_AIRLINE } from './airlineMain';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { airportByCode, registerAirport } from './airports';
-import { flightFromText } from './flightText';
+import { flightFromText, flightWays } from './flightText';
 
 /**
  * Finds the airports for a flight number (e.g. "BA 800" → LHR → KEF) from adsbdb.com, a free public
@@ -42,20 +42,25 @@ function list(path: string): Promise<Record<string, any> | null> {
  * Our own free list of 240,000 flight numbers (28 Dec 2026: QF1 was in it, filed by airport, and nothing could look it up by its
  * number). One small file for each airline; nothing here costs a lookup.
  */
-async function fromOurList(flight: string): Promise<FlightRoute | null> {
-  const trips = String((await list(`numbers/${flight.slice(0, 2)}`))?.[flight.slice(2)] ?? '')
+export async function ourTrips(flight: string): Promise<string[][]> {
+  return String((await list(`numbers/${flight.slice(0, 2)}`))?.[flight.slice(2)] ?? '')
     .split('|')
     .map((x) => x.split(' ').filter((c) => /^[A-Z]{3}$/.test(c)))
     .filter((x) => x.length > 1);
-  if (!trips.length) return null;
-  const parts: { from: string; to: string }[] = [];
-  for (const x of trips) for (let i = 0; i + 1 < x.length; i++) if (!parts.some((p) => p.from === x[i] && p.to === x[i + 1])) parts.push({ from: x[i], to: x[i + 1] });
-  for (const c of new Set(parts.flatMap((p) => [p.from, p.to]))) {
+}
+/** puts airports the phone doesn't know yet on its own list */
+export async function knowAirports(codes: string[]): Promise<void> {
+  for (const c of new Set(codes)) {
     if (airportByCode(c)) continue;
     const a = (await list(`airports/${c[0]}`))?.[c];
     if (Array.isArray(a)) registerAirport(c, a[0], a[1], a[2], a[3]);
   }
-  const known = parts.filter((p) => airportByCode(p.from) && airportByCode(p.to)).slice(0, 6);
+}
+async function fromOurList(flight: string): Promise<FlightRoute | null> {
+  const parts = flightWays(await ourTrips(flight));
+  if (!parts.length) return null;
+  await knowAirports(parts.flatMap((p) => [p.from, p.to]));
+  const known = parts.filter((p) => airportByCode(p.from) && airportByCode(p.to));
   return known.length ? { flight, fromCode: known[0].from, toCode: known[0].to, parts: known } : null;
 }
 

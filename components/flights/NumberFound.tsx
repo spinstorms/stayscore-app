@@ -6,8 +6,8 @@ import { Text } from '../../lib/TText';
 import { aircraftName } from '../../lib/aircraft';
 import { airportTimeZone, formatInZone } from '../../lib/airports';
 import { BRAND } from '../../lib/brand';
-import { lookupFlightRoute } from '../../lib/flightLookup';
-import { flightFromText } from '../../lib/flightText';
+import { knowAirports, lookupFlightRoute, ourTrips } from '../../lib/flightLookup';
+import { flightFromText, flightWays } from '../../lib/flightText';
 import { lightImpact } from '../../lib/haptics';
 import { t } from '../../lib/i18n';
 import { airportTown } from '../../lib/legSlots';
@@ -46,13 +46,16 @@ async function look(flight: string): Promise<NumberInfo | null> {
     // no answer from our server: the route alone, straight from the free list
   }
   clearTimeout(timer);
-  // also puts airports we don't have yet on the phone's own list
-  const own = await lookupFlightRoute(flight).catch(() => null);
-  if (!info && own) info = { flight, from: own.fromCode, to: own.toCode };
-  if (info && own?.parts && own.parts.length > 1) {
-    const all = own.parts;
-    const at = info;
-    info = { ...info, parts: all.some((x) => x.from === at.from && x.to === at.to) ? all : [{ from: at.from, to: at.to }, ...all] };
+  const trips = await ourTrips(flight).catch(() => []);
+  // a plane heard on a route settles it; without one our own list goes before the free lookup's older answer
+  const parts = flightWays(trips, info?.from, info?.to, !!info?.now);
+  if (parts.length) {
+    await knowAirports(parts.flatMap((x) => [x.from, x.to]));
+    const at = parts.find((x) => x.from === info?.from && x.to === info?.to) ?? parts[0];
+    info = { flight, now: info?.now, ...at, parts: parts.length > 1 ? parts : undefined };
+  } else {
+    const own = await lookupFlightRoute(flight).catch(() => null);
+    if (own) info = { flight, from: own.fromCode, to: own.toCode };
   }
   if (info) kept[flight] = { at: Date.now(), info };
   return info;
@@ -75,7 +78,7 @@ export function useFlightNumber(text: string, on: boolean): { info: NumberInfo |
 /** the answer with the chosen part of the flight in front; a plane heard on another part is left out */
 export function withPart<T extends { info: NumberInfo | null; looking: boolean; unknown?: boolean }>(got: T, part: { flight: string; from: string; to: string } | null): T {
   if (!part || (got.info?.from === part.from && got.info?.to === part.to)) return got;
-  return { ...got, looking: false, unknown: false, info: { ...part, parts: got.info?.parts } };
+  return { ...got, looking: false, unknown: false, info: { ...part, parts: got.info?.parts?.some((x) => x.from === part.from && x.to === part.to) ? got.info.parts : undefined } };
 }
 
 /** the day it left, at the airport it left from (a plane up there now may have left yesterday) */
@@ -85,12 +88,12 @@ export function leftOn(info: NumberInfo): string | null {
   return new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(info.now.at - (info.now.done / 850 + 0.25) * 3_600_000);
 }
 
-export function NumberFound({ info, looking, ink, sub, tile, line, onPart }: { /** the part chosen, for a number that makes two flights */ onPart?: (part: { from: string; to: string }) => void; info: NumberInfo | null; looking: boolean; ink: string; sub: string; tile: string; line: string }) {
+export function NumberFound({ info, looking, ink, sub, tile, line, onPart, onOther }: { /** "Not your route?" */ onOther?: () => void; /** the part chosen, for a number that makes two flights */ onPart?: (part: { from: string; to: string }) => void; info: NumberInfo | null; looking: boolean; ink: string; sub: string; tile: string; line: string }) {
   if (info?.parts && onPart) {
     return (
       <View style={{ marginTop: 12, borderRadius: 18, padding: 14, backgroundColor: tile, borderWidth: 1, borderColor: line, gap: 9 }}>
         <View style={{ flexDirection: 'row' }}><AirlineBadge carrier={info.flight} height={24} /></View>
-        <Text style={{ color: ink, fontSize: 18, fontWeight: '900' }}>{t('Which part do you fly?')}</Text>
+        <Text style={{ color: ink, fontSize: 18, fontWeight: '900' }}>{t('Which flight is yours?')}</Text>
         {info.parts.map((x) => {
           const on = x.from === info.from && x.to === info.to;
           return (
@@ -100,6 +103,7 @@ export function NumberFound({ info, looking, ink, sub, tile, line, onPart }: { /
             </Pressable>
           );
         })}
+        {onOther ? <Pressable onPress={() => { lightImpact(); onOther(); }} accessibilityRole="button" hitSlop={8} style={{ alignSelf: 'flex-start', marginTop: 4 }}><Text style={{ color: sub, fontSize: 15, fontWeight: '700', textDecorationLine: 'underline' }}>{t('Not your route? Change it')}</Text></Pressable> : null}
       </View>
     );
   }
@@ -128,6 +132,7 @@ export function NumberFound({ info, looking, ink, sub, tile, line, onPart }: { /
           {n.type ? <Text style={{ color: sub, fontSize: 15, fontWeight: '600' }}>{`${t('Plane')}: ${aircraftName(n.type)}`}</Text> : null}
         </View>
       ) : null}
+      {onOther ? <Pressable onPress={() => { lightImpact(); onOther(); }} accessibilityRole="button" hitSlop={8} style={{ alignSelf: 'flex-start', marginTop: 4 }}><Text style={{ color: sub, fontSize: 15, fontWeight: '700', textDecorationLine: 'underline' }}>{t('Not your route? Change it')}</Text></Pressable> : null}
     </View>
   );
 }
