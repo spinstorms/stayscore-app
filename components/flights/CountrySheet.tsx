@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router';
+import { ScorePlate } from '../GapChip';
 import { fmtNum } from '../../lib/format';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Image as RNImage, Linking, Platform, Pressable, ScrollView, View } from 'react-native';
@@ -238,7 +239,7 @@ function CountrySheet({ iso, photos, legs, home, now, flights, onClose, onOpen }
                 {stays.slice(0, 10).map(({ h, odds }) => (
                   <Pressable key={h.id} onPress={() => openHotel(h)} accessibilityRole="button" accessibilityLabel={`${h.name}, ${odds}%`} style={({ pressed }) => ({ width: 210, borderRadius: 22, overflow: 'hidden', backgroundColor: p.CARD, borderWidth: 1, borderColor: p.LINE, opacity: pressed ? 0.8 : 1 })}>
                     <Image source={resolveHotelPhotoSource(h.id, h.thumbnail) ?? undefined} style={{ width: '100%', height: 128, backgroundColor: p.TILE }} contentFit="cover" cachePolicy="memory-disk" />
-                    {odds ? <View style={{ position: 'absolute', top: 10, right: 10, backgroundColor: '#E8501A', borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3 }}><Text style={{ color: '#FFFFFF', fontSize: 13.5, fontWeight: '900' }}>{odds}%</Text></View> : null}
+                    {odds ? <View style={{ position: 'absolute', top: 8, right: 8 }}><ScorePlate value={odds} size={18} logoFor={h} /></View> : null}
                     <View style={{ padding: 12 }}>
                       <Text style={{ color: p.INK, fontSize: 15.5, fontWeight: '800' }} numberOfLines={2}>{h.name}</Text>
                       <Text style={[s.small, { marginTop: 2 }]} numberOfLines={1}>{h.location}</Text>

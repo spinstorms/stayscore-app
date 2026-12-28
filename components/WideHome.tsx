@@ -1,4 +1,5 @@
 import { calendarDaysUntil, inTime, upper } from '../lib/countdown';
+import { ScorePlate } from './GapChip';
 import { isPastTrip } from '../lib/pastTrips';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '../lib/SystemIcon';
@@ -349,9 +350,7 @@ export function CheckInCard({ hotels, trips, tripId, onOpen, fill = false, margi
       </Text>
       <View style={{ flex: 1 }} />
       {odds != null ? (
-        <View style={{ backgroundColor: '#E8501A', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 }}>
-          <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '900', fontVariant: ['tabular-nums'] }}>{odds}%</Text>
-        </View>
+        <ScorePlate value={odds} size={18} logoFor={hotel} />
       ) : null}
     </View>
     <View>

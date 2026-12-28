@@ -1,4 +1,5 @@
 import React, { useCallback } from 'react';
+import { ScorePlate } from './GapChip';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { getHotelVideoUrl, openExternalUrl } from '../lib/api';
 import { awardShortLabel } from '../lib/awards';
@@ -19,8 +20,6 @@ import { AwardLink } from './AwardLink';
 import { BrandPlate } from './BrandPlate';
 import { ExploreCardGallery } from './ExploreCardGallery';
 import { PressableBounce } from './Motion';
-import { ScoreLogo } from './ScoreLogo';
-import { logoTier } from '../lib/scoreLogo';
 import { AwardMark } from './AwardMark';
 
 /** dark only behind the words and the heart, so the photo keeps its colours */
@@ -91,10 +90,7 @@ export const ExploreHotelCard = React.memo(function ExploreHotelCard({ h, height
             </Text>
           </View>
           <View style={{ alignItems: 'flex-end', gap: 5 }}>
-            <ScoreLogo tier={logoTier(o.greatStayOdds, h)} size={32} specialOnly />
-            <Text style={[onPhoto, { fontSize: 32, lineHeight: 36, fontWeight: '900', letterSpacing: -1.2 }]} maxFontSizeMultiplier={1.2}>
-              {o.greatStayOdds != null ? `${o.greatStayOdds}%` : award ? '★' : ''}
-            </Text>
+            {o.greatStayOdds != null ? <ScorePlate value={o.greatStayOdds} size={26} logoFor={h} /> : award ? <Text style={[onPhoto, { fontSize: 30, lineHeight: 36, fontWeight: '900' }]} maxFontSizeMultiplier={1.2}>★</Text> : null}
           </View>
         </View>
         {ring ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, { zIndex: 6, borderRadius: 24, borderWidth: 3, borderColor: ring }]} /> : null}

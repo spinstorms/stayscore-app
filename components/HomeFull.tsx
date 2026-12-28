@@ -38,7 +38,7 @@ import CompareMap from './CompareMap';
 import { DemoLiveBanner } from './DemoLiveBanner';
 import { FeatureTip } from './FeatureTip';
 import { Group, LineRow, ToolGrid } from './FullPage';
-import { gapInfo, GapTag } from './GapChip';
+import { gapInfo, GapTag, ScorePlate } from './GapChip';
 import { openGuide } from './GuideSheet';
 import { InsightBox } from './InsightBox';
 import { PressableBounce } from './Motion';
@@ -144,7 +144,7 @@ function PhotoCard({ w, h, photo, name, line, score, brand, hotelId, play, onPre
           <Text style={{ color: '#FFFFFF', fontSize: 18, lineHeight: 22, fontWeight: '800' }} maxFontSizeMultiplier={1.4}>{name}</Text>
           {line ? <Text style={{ color: '#FFFFFF', fontSize: 14.5, lineHeight: 19, fontWeight: '600' }} maxFontSizeMultiplier={1.4}>{line}</Text> : null}
         </View>
-        {score != null ? <Text style={{ color: '#FFFFFF', fontSize: 24, lineHeight: 28, fontWeight: '900' }} maxFontSizeMultiplier={1.2}>{score}%</Text> : null}
+        {score != null ? <ScorePlate value={score} size={20} /> : null}
       </View>
     </PressableBounce>
   );

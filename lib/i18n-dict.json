@@ -71615,5 +71615,18 @@
   "fa": "کشورش، یکی از هتل‌هایش یا عکس خودتان",
   "zh-Hans": "所在国家、其中一家酒店或您自己的照片",
   "ko": "나라, 호텔 또는 내 사진"
+ },
+ "Two hotels": {
+  "es": "Dos hoteles",
+  "pt-BR": "Dois hotéis",
+  "fr": "Deux hôtels",
+  "de": "Zwei Hotels",
+  "it": "Due hotel",
+  "ar": "فندقان",
+  "ja": "2軒だけ",
+  "id": "Dua hotel",
+  "fa": "دو هتل",
+  "zh-Hans": "两家酒店",
+  "ko": "호텔 2곳"
  }
 }

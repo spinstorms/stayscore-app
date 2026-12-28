@@ -1,4 +1,5 @@
 import React from 'react';
+import { ScorePlate } from '../GapChip';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { lightImpact } from '../../lib/haptics';
 import { t } from '../../lib/i18n';
@@ -73,7 +74,7 @@ export function TripHead({ photo, placeholder, name, meta, odds, demo, quick, mi
               <Ionicons name="image" size={19} color="#FFFFFF" />
             </Pressable>
           ) : null}
-          {odds != null ? <Text accessibilityLabel={`${odds}% StayOdds`} style={[white, { fontSize: 33, lineHeight: 39, fontWeight: '900', letterSpacing: -0.8 }]} maxFontSizeMultiplier={1.2}>{odds}%</Text> : null}
+          {odds != null ? <ScorePlate value={odds} size={26} /> : null}
           </View>
         </View>
       </View>

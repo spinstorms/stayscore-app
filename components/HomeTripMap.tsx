@@ -1,4 +1,5 @@
 import React from 'react';
+import { ScorePlate } from './GapChip';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
@@ -52,7 +53,7 @@ export function HomeTripMap({ w, hotels, trips, list, idx, onPick, onOpenTrip, o
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, padding: 11 }}>
           <Text style={{ flex: 1, fontSize: 17, lineHeight: 21, fontWeight: '800', color: '#FFFFFF' }} numberOfLines={2} maxFontSizeMultiplier={1.3}>{h.name}</Text>
-          {odds != null ? <Text style={{ fontSize: 22, lineHeight: 26, fontWeight: '900', color: '#FFFFFF' }} maxFontSizeMultiplier={1.2}>{odds}%</Text> : null}
+          {odds != null ? <ScorePlate value={odds} size={18} logoFor={h} /> : null}
         </View>
       </PressableBounce>
     );

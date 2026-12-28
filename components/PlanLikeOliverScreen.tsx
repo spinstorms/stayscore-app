@@ -4,6 +4,7 @@
  * on why it's in and a link to his video. "Make it a trip" puts it in the Trip Planner with the nights and start date.
  * The phone's AI only reads the sentence (places, month); the route, nights and scores are plain code over our data.
  */
+import { ScorePlate } from './GapChip';
 import { Ionicons } from '../lib/SystemIcon';
 import { fmtNum } from '../lib/format';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
@@ -341,10 +342,7 @@ function StopCard({ stop, index, last, c, wide, month, onHotel }: { stop: PlanSt
                 <BrandPlate brand={h.brand} hotelId={h.id} height={18} maxWidth={96} />
               </View>
               {stop.score != null ? (
-                <View style={[s.scorePill, { backgroundColor: ORANGE }]}>
-                  <Text style={s.scoreText}>{stop.score}%</Text>
-                  <Text style={s.scoreSub}>{t('StayOdds')}</Text>
-                </View>
+                <ScorePlate value={stop.score} size={22} logoFor={h} />
               ) : null}
             </View>
             <View style={s.photoBottom}>

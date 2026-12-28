@@ -59,7 +59,7 @@ function wholeWordSize(title: string, base: number, room: number, scale: number)
 }
 
 /** One big photo with its name, filling the room it is given. */
-export function Choice({ title, sub, photo, tiny, backup, onPress, onError, big, top, badge, badgeColor, logo, dim, clear, calm }: { /** a row of a long list: there at once, with no opening of its own */ calm?: boolean; /** room kept free at the right of the words, for a button on the card */ clear?: number; title: string; sub: string; photo: Photo; /** a very small copy inside the code itself, shown until the photo is there */ tiny?: Photo | string; /** the same photo online, if the phone cannot read its own copy */ backup?: Photo; onPress: () => void; onError?: () => void; big?: boolean; /** a small plane and word above the title */ top?: string; badge?: string; badgeColor?: string; /** the hotel's logo, top left */ logo?: React.ReactNode; /** a darker shade under the words, for pale photos in smaller boxes */ dim?: boolean }) {
+export function Choice({ title, sub, photo, tiny, backup, onPress, onError, big, top, badge, badgeColor, score, logo, dim, clear, calm }: { /** the StayOdds score, on the same white plate as everywhere else */ score?: React.ReactNode; /** a row of a long list: there at once, with no opening of its own */ calm?: boolean; /** room kept free at the right of the words, for a button on the card */ clear?: number; title: string; sub: string; photo: Photo; /** a very small copy inside the code itself, shown until the photo is there */ tiny?: Photo | string; /** the same photo online, if the phone cannot read its own copy */ backup?: Photo; onPress: () => void; onError?: () => void; big?: boolean; /** a small plane and word above the title */ top?: string; badge?: string; badgeColor?: string; /** the hotel's logo, top left */ logo?: React.ReactNode; /** a darker shade under the words, for pale photos in smaller boxes */ dim?: boolean }) {
   // a photo that fails, or has not come after 2.5 seconds, is asked for again, then taken from the web (Oliver's Pixel,
   // 27 Dec 2026: Flights and Trips stayed plain blue)
   const [turn, setTurn] = useState(0);
@@ -121,6 +121,7 @@ export function Choice({ title, sub, photo, tiny, backup, onPress, onError, big,
           <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '900' }} maxFontSizeMultiplier={1.3}>{badge}</Text>
         </View>
       ) : null}
+      {score ? <View style={{ position: 'absolute', top: 12, right: 12 }}>{score}</View> : null}
       {logo ? <View style={{ position: 'absolute', top: 12, left: 12 }}>{logo}</View> : null}
       <View style={[simpleStyles.words, narrow ? { paddingHorizontal: 16 } : null, clear ? { paddingRight: clear } : null]}>
         {top ? (

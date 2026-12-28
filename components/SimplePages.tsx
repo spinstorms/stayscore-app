@@ -41,6 +41,7 @@ import type { Hotel } from '../lib/types';
 import { tripEnd, tripLeaves, tripStart } from '../lib/pastTrips';
 import { usePastTrips } from '../lib/usePastTrips';
 import { watchBelongs } from '../lib/watchPlaces';
+import { ScorePlate } from './GapChip';
 import { BrandPlate } from './BrandPlate';
 import { shortHotel } from './CompareMapSheet';
 import { FloatIn, PressableBounce } from './Motion';
@@ -518,8 +519,7 @@ function HotelCard({ h, height, calm, onPress }: { h: Hotel; height: number; cal
         calm={calm}
         title={h.name}
         sub={[h.location || h.country, price(h.priceRange)].filter(Boolean).join(' · ')}
-        badge={o != null ? `${Math.round(o)}%` : undefined}
-        badgeColor="#15803D"
+        score={o != null ? <ScorePlate value={Math.round(o)} size={22} logoFor={h} /> : null}
         {...sharpFace(h.id, h.thumbnail)}
         logo={<BrandPlate brand={h.brand} hotelId={h.id} height={18} maxWidth={96} />}
         onPress={onPress}

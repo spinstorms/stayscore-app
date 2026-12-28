@@ -951,3 +951,4 @@ Hotel pages: the look at the entrance (Look Around, Street View) is now the firs
 2026-12-28T01:42:35Z our logo on our own score, new What's new pages, What's new opens from anywhere (Oliver)
 2026-12-28T02:11:13Z gold and orange logos for the best hotels, StayOdds Gold list, award logos and colours everywhere, no award twice (Oliver)
 2026-12-28T03:15:53Z one hotel page on every phone, sharp photos, award lists on Explore, nicer trips, map buttons in the card, less memory for photos (Oliver)
+2026-12-28T03:44:26Z every score in the same orange plate, award logos on the map, local number styles, small fixes, What's new updated (Oliver)

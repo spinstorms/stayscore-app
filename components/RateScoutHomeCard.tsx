@@ -4,6 +4,7 @@
  * live rate + WhataHotel! VIP perks rate) and shows the cheapest stay, with "Book with VIP perks" first when there is one.
  * Gentle on the rate services: 4 stays, once a day per hotel (kept on the phone), only while Home is showing.
  */
+import { ScorePlate } from './GapChip';
 import { shortDate } from '../lib/dates';
 import { fmtNum } from '../lib/format';
 import { facePhoto } from '../lib/photoSharp';
@@ -163,7 +164,7 @@ export function RateScoutHomeCard({
           <Text style={s.name} numberOfLines={2}>
             {h.name}
           </Text>
-          {odds != null ? <Text style={s.odds} maxFontSizeMultiplier={1.2}>{`${odds}%`}</Text> : null}
+          {odds != null ? <View style={{ alignSelf: 'flex-start', marginTop: 4 }}><ScorePlate value={odds} size={23} logoFor={h} /></View> : null}
         </View>
       </PressableBounce>
       <View style={s.body}>

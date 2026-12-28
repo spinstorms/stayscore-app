@@ -1,4 +1,5 @@
 import { Ionicons } from '../lib/SystemIcon';
+import { ScorePlate } from '../components/GapChip';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import { FlatList, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -72,9 +73,11 @@ export default function CollectionsScreen() {
         <View style={styles.rank}>
           <Text style={styles.rankText}>{index + 1}</Text>
         </View>
-        {pct != null ? (
-          <View style={[styles.pct, guestRanked && styles.pctGuest]}>
-            {guestRanked ? <Ionicons name="people" size={15} color="#FFFFFF" /> : null}
+        {pct != null && !guestRanked ? (
+          <View style={{ position: 'absolute', top: 12, right: 12 }}><ScorePlate value={pct} size={24} logoFor={item} /></View>
+        ) : pct != null ? (
+          <View style={[styles.pct, styles.pctGuest]}>
+            <Ionicons name="people" size={15} color="#FFFFFF" />
             <Text style={styles.pctText}>{pct}%</Text>
           </View>
         ) : null}
@@ -88,7 +91,7 @@ export default function CollectionsScreen() {
           </Text>
           {item.visitedByUs ? <Text style={styles.film}>▶ We filmed it</Text> : null}
         </View>
-        <View pointerEvents="none" style={{ position: 'absolute', right: 14, bottom: 14 }}><ScoreLogo tier={logoTier(so.greatStayOdds, item)} size={44} specialOnly /></View>
+        {guestRanked ? <View pointerEvents="none" style={{ position: 'absolute', right: 14, bottom: 14 }}><ScoreLogo tier={logoTier(so.greatStayOdds, item)} size={44} specialOnly /></View> : null}
       </Pressable>
     );
   };
@@ -172,7 +175,7 @@ const styles = StyleSheet.create({
   rank: { position: 'absolute', top: 12, left: 12, minWidth: 30, height: 30, borderRadius: 15, backgroundColor: 'rgba(255,255,255,0.94)', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
   rankText: { fontSize: 14, fontWeight: '900', color: '#1B1A17' },
   pct: { position: 'absolute', top: 12, right: 12, backgroundColor: '#E8501A', borderRadius: 999, paddingHorizontal: 11, paddingVertical: 5 },
-  pctGuest: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  pctGuest: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#0F7A5C' },
   pctText: { color: '#FFFFFF', fontWeight: '900', fontSize: 16 },
   cardBottom: { position: 'absolute', left: 14, right: 14, bottom: 14 },
   name: { color: '#FFFFFF', fontSize: 20, fontWeight: '900', letterSpacing: -0.3 },

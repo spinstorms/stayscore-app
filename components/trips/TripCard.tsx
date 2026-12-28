@@ -1,4 +1,5 @@
 import React from 'react';
+import { ScorePlate } from '../GapChip';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { lightImpact } from '../../lib/haptics';
 import { t } from '../../lib/i18n';
@@ -44,7 +45,7 @@ export function TripCard({ width, photo, placeholder, name, line, odds, on, demo
               </>
             )}
           </View>
-          {odds != null && !edit ? <Text style={{ fontSize: 28, lineHeight: 33, fontWeight: '900', letterSpacing: -0.7, color: '#FFFFFF' }} maxFontSizeMultiplier={1.2}>{odds}%</Text> : null}
+          {odds != null && !edit ? <ScorePlate value={odds} size={23} /> : null}
         </View>
         {on ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: 22, borderWidth: 4, borderColor: '#E8501A' }]} /> : null}
       </PressableBounce>
