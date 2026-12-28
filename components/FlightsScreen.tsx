@@ -3246,7 +3246,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
           {hinge && wide && tab === 'flights' ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, paddingTop: 6, paddingBottom: 8 }}>
               <Ionicons name="laptop-outline" size={17} color={colors.inkSecondary} />
-              <Text style={{ flex: 1, fontSize: 14, lineHeight: 19, fontWeight: '600', color: colors.inkSecondary }} maxFontSizeMultiplier={1.4}>{t('Half fold your phone to open the flight board')}</Text>
+              <Text style={{ flex: 1, fontSize: 14, lineHeight: 19, fontWeight: '600', color: colors.inkSecondary }} maxFontSizeMultiplier={1.4}>{t('Fold it halfway and hold still, or stand it up like a tent, to see the flight board')}</Text>
             </View>
           ) : null}
           {phoneMap ? (

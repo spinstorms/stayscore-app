@@ -27,7 +27,7 @@ import { alongRoute, distKm, smoothFlightPath } from '../lib/flightPath';
 import { applyLiveTimes, useLiveFlight, legEnds } from '../lib/flightStatus';
 import { lightImpact } from '../lib/haptics';
 import { legTimes, useHomeTimeZone } from '../lib/homeTime';
-import { useLiveHinge, useFoldablePosture, useRailInsets, hingeIsShut } from '../lib/layout';
+import { useBookHeld, useLiveHinge, useFoldablePosture, useRailInsets, hingeIsShut } from '../lib/layout';
 import { useScreenReader } from '../lib/screenReader';
 import { onFlightBoard, onFlightBoardPreview, onTryBoardFeature, setFlightBoardOpen, setTravelBoardsOpen } from '../lib/flightBoard';
 import { computeStayOdds } from '../lib/scoring';
@@ -491,7 +491,7 @@ function TentHint() {
     <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 120, alignItems: 'center', zIndex: 60 }}>
       <View style={{ maxWidth: 420, marginHorizontal: 20, backgroundColor: 'rgba(12,10,8,0.92)', borderRadius: 24, paddingHorizontal: 20, paddingVertical: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <Ionicons name="laptop-outline" size={22} color="#FFB066" />
-        <Text style={{ flexShrink: 1, color: '#FFFFFF', fontSize: 17, fontWeight: '700' }}>{t('Half fold your phone to open the flight board')}</Text>
+        <Text style={{ flexShrink: 1, color: '#FFFFFF', fontSize: 17, fontWeight: '700' }}>{t('Fold it halfway and hold still, or stand it up like a tent, to see the flight board')}</Text>
       </View>
     </View>
   );
@@ -569,6 +569,7 @@ function TentFlightViewInner() {
   const noGravity = !fold.hingeAxis;
   // any fold at all (book, tent or tabletop); the journal / boards choice (lib/journalMode) holds while it lasts
   const folded = Boolean(hg && !hingeIsShut(hg) && (fold.isTabletop || fold.isBook || hg.angle > 190));
+  const bookHeld = useBookHeld();
   const pick = useJournalChoice();
   const win0 = useWindowDimensions();
   const onFlights = usePathname().startsWith('/flights');
@@ -594,7 +595,9 @@ function TentFlightViewInner() {
         : // 28 Dec 2026 (Oliver: "I don't expect it to always open the flight map"): the board opens by itself as a tent
           // (front screen on, or folded back past flat), and as a laptop only on the Flights page. Every other page keeps
           // its own laptop layout.
-          folded && (tent || (onFlights && (fold.isTabletop || (noGravity && fold.isBook))));
+          folded && (tent || (onFlights && (fold.isTabletop || (fold.isBook && (noGravity || bookHeld)))));
+          // on Flights a proper half fold opens it whichever way the phone is held: half folding it as you hold it makes a
+          // book, which was left out, so nothing happened until it was nearly shut (Oliver, 28 Dec 2026: "touch and go")
   const [forced, setForced] = useState(false);
   useEffect(() => onFlightBoard((o) => setForced(o)), []);
   // a phone (or folded Duo) turned on its side on a flight day opens the board by itself, like Flighty; the Duo's tent
