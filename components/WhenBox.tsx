@@ -1,4 +1,5 @@
 import { useOnDeviceAI } from '../lib/onDeviceAI';
+import { fmtNum } from '../lib/format';
 import { Ionicons } from '../lib/SystemIcon';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -181,7 +182,7 @@ export function WhenBox({
       checkin: dates.checkin,
       checkout: dates.checkout,
       nights,
-      total: live.state === 'ok' && live.rate ? privateText(`${getCurrencySymbol(currency)}${Math.round(live.rate.total).toLocaleString('en-GB')}`, priceHidden) : undefined,
+      total: live.state === 'ok' && live.rate ? privateText(`${getCurrencySymbol(currency)}${fmtNum(Math.round(live.rate.total))}`, priceHidden) : undefined,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [picked, dates.checkin, dates.checkout, live.state, live.rate?.total, currency, priceHidden]);
@@ -206,7 +207,7 @@ export function WhenBox({
         startTotal: live.rate.total,
       });
   };
-  const moneyRaw = (n: number) => `${getCurrencySymbol(currency)}${Math.round(n).toLocaleString('en-GB')}`;
+  const moneyRaw = (n: number) => `${getCurrencySymbol(currency)}${fmtNum(Math.round(n))}`;
   const money = (n: number) => privateText(moneyRaw(n), priceHidden);
   // the big tile prices: shown raw inside <Private>, which draws the mask itself
   const perksPrice = (r: PerksRate): { main: string; charged: string } => {
@@ -216,7 +217,7 @@ export function WhenBox({
   // perks rate: in the visitor's currency (approximate, live ECB rate) with what WhataHotel! actually charges kept small
   const perksPriceRaw = (r: PerksRate): { main: string; charged: string } => {
     const from = r.currency as TripCurrencyCode;
-    const orig = `${CUR[r.currency] || (TRIP_CURRENCIES.some((c) => c.code === from) ? getCurrencySymbol(from) : r.currency + ' ')}${Math.round(r.total).toLocaleString('en-GB')}`;
+    const orig = `${CUR[r.currency] || (TRIP_CURRENCIES.some((c) => c.code === from) ? getCurrencySymbol(from) : r.currency + ' ')}${fmtNum(Math.round(r.total))}`;
     if (from === currency) return { main: orig, charged: '' };
     // no rate for the hotel's currency yet: point to the booking page rather than show baht or yen
     if (!(from in fx) || !fx[from]) return { main: t('price on the booking page'), charged: '' };

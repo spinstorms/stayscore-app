@@ -1,4 +1,5 @@
 import type { Hotel } from './types';
+import { fmtNum, fmtNumEn } from './format';
 
 export type AwardListId = 'w50' | 'tl100' | 'laliste' | 'michelin3' | 'michelin2' | 'michelin1';
 
@@ -240,5 +241,5 @@ export function awardListHref(id: AwardListId): string {
 
 /** "120 of 155 three-Key hotels", or "All 156" once we hold every one (Oliver 22 Dec: it read "156 of 155") */
 function keyNote(n: number, total: number, label: string): string {
-  return n >= total ? `All ${n.toLocaleString('en-GB')} ${label} hotels, ordered by verified guest score.` : `${n} of ${total.toLocaleString('en-GB')} ${label} hotels, ordered by verified guest score.`;
+  return n >= total ? `All ${fmtNum(n)} ${label} hotels, ordered by verified guest score.` : `${n} of ${fmtNumEn(total)} ${label} hotels, ordered by verified guest score.`;
 }

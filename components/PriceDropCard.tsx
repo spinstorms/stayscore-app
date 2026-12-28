@@ -1,4 +1,5 @@
 import { Ionicons } from '../lib/SystemIcon';
+import { fmtNum } from '../lib/format';
 import { useIsFocused } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { AppState, Pressable, StyleSheet, View } from 'react-native';
@@ -63,7 +64,7 @@ export function PriceDropCards({ hotels, trips = [], onOpenHotel }: { hotels: Ho
               <View style={styles.body}>
                 <View style={styles.kickerRow}>
                   <Ionicons name="trending-down" size={15} color="#15803D" />
-                  <Text style={styles.kicker}>{t('YOUR BOOKING · SAVE {amount}', { amount: `${sym}${line.saved.toLocaleString('en-GB')}` })}</Text>
+                  <Text style={styles.kicker}>{t('YOUR BOOKING · SAVE {amount}', { amount: `${sym}${fmtNum(line.saved)}` })}</Text>
                 </View>
                 <BrandPlate brand={h?.brand} hotelId={h?.id} height={22} maxWidth={96} style={{ marginBottom: 4 }} />
                 <Text style={styles.headline} numberOfLines={3}>
@@ -72,11 +73,11 @@ export function PriceDropCards({ hotels, trips = [], onOpenHotel }: { hotels: Ho
                 <Text style={styles.price}>
                   <Text style={styles.was}>
                     {sym}
-                    {w.startTotal.toLocaleString('en-GB')}
+                    {fmtNum(w.startTotal)}
                   </Text>
                   {'  '}
                   {sym}
-                  {w.lastTotal.toLocaleString('en-GB')}
+                  {fmtNum(w.lastTotal)}
                 </Text>
                 {line.body ? (
                   <View style={styles.cancelRow}>
@@ -113,7 +114,7 @@ export function PriceDropCards({ hotels, trips = [], onOpenHotel }: { hotels: Ho
             <View style={styles.body}>
               <View style={styles.kickerRow}>
                 <Ionicons name="trending-down" size={15} color="#15803D" />
-                <Text style={styles.kicker}>{t('PRICE DROP · SAVE {amount}', { amount: `${sym}${saved.toLocaleString('en-GB')}` })}</Text>
+                <Text style={styles.kicker}>{t('PRICE DROP · SAVE {amount}', { amount: `${sym}${fmtNum(saved)}` })}</Text>
               </View>
               <BrandPlate brand={h?.brand} hotelId={h?.id} height={22} maxWidth={96} style={{ marginBottom: 4 }} />
               <Text style={styles.name} numberOfLines={2}>
@@ -122,11 +123,11 @@ export function PriceDropCards({ hotels, trips = [], onOpenHotel }: { hotels: Ho
               <Text style={styles.price}>
                 <Text style={styles.was}>
                   {sym}
-                  {(w.dropFrom ?? 0).toLocaleString('en-GB')}
+                  {fmtNum(w.dropFrom ?? 0)}
                 </Text>
                 {'  '}
                 {sym}
-                {w.lastTotal.toLocaleString('en-GB')}
+                {fmtNum(w.lastTotal)}
               </Text>
               <Text style={styles.dates}>
                 {w.adults === 1
@@ -183,7 +184,7 @@ function BookedWatchRow({
                   {b.hotelName}
                 </Text>
                 <Text style={styles.watchSub} numberOfLines={1}>
-                  {dayLabel(b.checkIn)} · {t('paid {amount}', { amount: `${getCurrencySymbol(b.currency)}${b.paid.toLocaleString('en-GB')}` })}
+                  {dayLabel(b.checkIn)} · {t('paid {amount}', { amount: `${getCurrencySymbol(b.currency)}${fmtNum(b.paid)}` })}
                 </Text>
               </View>
               <Switch value={!b.off} onValueChange={(v) => void setBookedWatch(b.key, v)} trackColor={{ true: '#15803D', false: '#CBD5CF' }} accessibilityLabel={t('Watch the price of {hotel}', { hotel: b.hotelName })} />

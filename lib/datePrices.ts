@@ -8,6 +8,7 @@
  * counts against the live price service's daily allowance.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { fmtNum } from './format';
 import { useEffect, useState } from 'react';
 import { loadSavedDates, saveDates, shortDate, type TripDates } from './dates';
 import { regionCurrency } from './deviceCurrency';
@@ -111,7 +112,7 @@ export async function priceHotels(hotels: Hotel[], dates?: TripDates): Promise<n
 export function shortMoney(amount: number, currency: TripCurrencyCode): string {
   const sym = getCurrencySymbol(currency);
   const n = Math.round(amount);
-  const body = n >= 100000 ? `${Math.round(n / 1000)}k` : n.toLocaleString('en-GB');
+  const body = n >= 100000 ? `${Math.round(n / 1000)}k` : fmtNum(n);
   return /^[A-Za-z]/.test(sym) ? `${sym} ${body}` : `${sym}${body}`;
 }
 

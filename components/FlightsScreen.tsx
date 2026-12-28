@@ -1,4 +1,5 @@
 import { FoldRow, FullTop, Group, LineRow, type PageTab } from './FullPage';
+import { fmtNum } from '../lib/format';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons, RoutePlane } from '../lib/SystemIcon';
 import { Image as ExpoImage } from 'expo-image';
@@ -689,7 +690,7 @@ function HeroCard({ f, live, still, width, mapH, now, noActions, noMap, flat, on
 
         <RouteSides
           onPlace={!f.tripId ? undefined : () => router.push({ pathname: '/my-trips', params: { trip: f.tripId } } as never)}
-          length={lt.durationLabel} miles={miles ? (usesMiles() ? `${miles.toLocaleString('en-GB')} mi` : `${Math.round(miles * 1.609344).toLocaleString('en-GB')} km`) : null} progress={progress}
+          length={lt.durationLabel} miles={miles ? (usesMiles() ? `${fmtNum(miles)} mi` : `${fmtNum(Math.round(miles * 1.609344))} km`) : null} progress={progress}
           from={{
             code: f.leg.fromCode || '', place: from?.name || lt.departPlace || '', color: known ? flightInk(depColor, !!p.dark) : p.INK,
             time: f.noTimes ? '' : lt.departLocal || clock(dep, f.leg.fromCode), was: Math.abs(depDiff) >= 5 && f.leg.departTime ? f.leg.departTime : null,
@@ -853,7 +854,7 @@ function PlaneNowLine({ pos, worked, now, color }: { pos: PlaneNow; now: number;
   const [w, setW] = useState(0);
   const over = planeOver(pos.lat, pos.lng);
   const mi = usesMiles();
-  const far = (km: number) => `${Math.round(mi ? km / 1.609344 : km).toLocaleString('en-GB')} ${mi ? 'mi' : 'km'}`;
+  const far = (km: number) => `${fmtNum(Math.round(mi ? km / 1.609344 : km))} ${mi ? 'mi' : 'km'}`;
   return (
     <View style={{ marginTop: 14 }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
       <Text style={{ fontSize: 22, fontWeight: '900', letterSpacing: -0.4, color: p.INK, marginBottom: 9 }}>{'iso' in over ? `${flagEmoji(over.iso)} ` : '🌊 '}{t('Over {place} now', { place: overName(pos) })}</Text>
@@ -1197,7 +1198,7 @@ function walletPassport(list: FlightItem[], year: number | 'all', extra: string[
     title: t('Flight Passport'),
     stats: [
       { label: t('Flights'), value: String(sel.length) },
-      { label: t('Distance'), value: `${miles.toLocaleString('en-GB')} mi` },
+      { label: t('Distance'), value: `${fmtNum(miles)} mi` },
       { label: t('Countries'), value: String(isos.length) },
       { label: t('Flight time'), value: hm(sel.reduce((n, f) => n + (f.arr - f.dep), 0)) },
       { label: t('Airports'), value: String(new Set(sel.flatMap((f) => [f.leg.fromCode, f.leg.toCode]).filter(Boolean)).size) },
@@ -1275,7 +1276,7 @@ function LogCard({ list, year, now, onCountry }: { list: FlightItem[]; year: num
         <View style={{ flex: 1 }}>
           <Text style={s.logLabel}>DISTANCE</Text>
           <Text style={s.logBig} numberOfLines={1} adjustsFontSizeToFit>
-            {miles.toLocaleString('en-GB')} mi
+            {fmtNum(miles)} mi
           </Text>
           <Text style={s.logNote}>{laps >= 0.1 ? `${laps.toFixed(1)}x around the world` : 'a short hop'}</Text>
         </View>

@@ -1,4 +1,5 @@
 import { Platform } from 'react-native';
+import { fmtNum } from './format';
 import { t } from './i18n';
 import { haversineKm, thinLine, type LatLng } from './roadTrip';
 import { usesMiles } from './units';
@@ -484,11 +485,11 @@ export function fmtDistance(meters: number): string {
   if (miles) {
     const mi = meters / 1609.344;
     if (mi < 0.1) return `${Math.max(10, Math.round((meters * 1.09361) / 10) * 10)} yd`;
-    return `${mi < 10 ? mi.toFixed(1) : Math.round(mi).toLocaleString('en-GB')} mi`;
+    return `${mi < 10 ? mi.toFixed(1) : fmtNum(Math.round(mi))} mi`;
   }
   if (meters < 1000) return `${Math.max(10, Math.round(meters / 10) * 10)} m`;
   const km = meters / 1000;
-  return `${km < 10 ? km.toFixed(1) : Math.round(km).toLocaleString()} km`;
+  return `${km < 10 ? km.toFixed(1) : fmtNum(Math.round(km))} km`;
 }
 
 /** "14:35" in the phone's own clock style */

@@ -1,4 +1,5 @@
 import { Ionicons, RoutePlane } from '../lib/SystemIcon';
+import { fmtNum } from '../lib/format';
 import React, { useRef, useState } from 'react';
 import { ActivityIndicator, Image, type ImageSourcePropType, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Modal } from './SheetModal';
@@ -306,7 +307,7 @@ function TripCardCanvas({ info, format, w }: { info: FlightShareInfo; format: Sh
   const miles = routeMiles(info.fromCode, info.toCode);
   const shift = flightTimeChange(info.fromCode, info.toCode, info.date);
   const facts = [
-    miles ? { k: t('Distance'), v: usesMiles() ? `${miles.toLocaleString('en-GB')} mi` : `${Math.round(miles * 1.609344).toLocaleString('en-GB')} km` } : null,
+    miles ? { k: t('Distance'), v: usesMiles() ? `${fmtNum(miles)} mi` : `${fmtNum(Math.round(miles * 1.609344))} km` } : null,
     shift ? { k: t('Time change'), v: shift } : null,
     info.live?.depart.gate ? { k: t('Gate'), v: info.live.depart.gate } : info.live?.depart.terminal ? { k: t('Terminal'), v: info.live.depart.terminal } : null,
   ].filter((x): x is { k: string; v: string } => !!x);

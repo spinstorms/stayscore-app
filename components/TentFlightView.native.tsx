@@ -1,4 +1,5 @@
 import { Ionicons, RoutePlane } from '../lib/SystemIcon';
+import { fmtNum } from '../lib/format';
 import { showTemp } from '../lib/temperature';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppleMaps, GoogleMaps } from 'expo-maps';
@@ -270,7 +271,7 @@ const localNow = (zone: string | null) => {
 /** miles for UK/US English phones, else km */
 const fmtDist = (km: number) => {
   const miles = /^en-(GB|US)/.test(Intl.DateTimeFormat().resolvedOptions().locale || '');
-  return miles ? `${Math.round(km * 0.621371).toLocaleString('en-GB')} mi` : `${Math.round(km).toLocaleString('en-GB')} km`;
+  return miles ? `${fmtNum(Math.round(km * 0.621371))} mi` : `${fmtNum(Math.round(km))} km`;
 };
 
 /**

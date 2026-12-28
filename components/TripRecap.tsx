@@ -1,4 +1,5 @@
 import { Ionicons } from '../lib/SystemIcon';
+import { fmtNum } from '../lib/format';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSafeAreaInsets } from '../lib/safeArea';
@@ -86,12 +87,7 @@ function kmBetween(aLat: number, aLng: number, bLat: number, bLng: number) {
 
 /** a flown distance in the phone's unit (lib/units): the recap said "17,225 KM FLOWN" where the app shows miles */
 function fmtKm(km: number) {
-  const n = Math.round(usesMiles() ? km / 1.609344 : km);
-  try {
-    return n.toLocaleString(getLanguage() === 'en' ? 'en-GB' : getLanguage());
-  } catch {
-    return String(n);
-  }
+  return fmtNum(Math.round(usesMiles() ? km / 1.609344 : km));
 }
 
 function flightLabel(carrier?: string) {

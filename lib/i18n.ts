@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from 'react';
+import { setNumberLanguage } from './format';
 import DICT from './i18n-dict.json';
 
 /**
@@ -26,6 +27,7 @@ export type Lang = (typeof LANGUAGES)[number]['code'];
 const KEY = 'stayodds_language_v1';
 const dict = DICT as Record<string, Partial<Record<Lang, string>>>;
 let current: Lang = detect();
+setNumberLanguage(current);
 const listeners = new Set<(l: Lang) => void>();
 
 function match(tag: string | undefined): Lang | null {
@@ -174,6 +176,7 @@ export function isRtl(l: Lang = current) {
 
 export async function setLanguage(l: Lang) {
   current = l;
+  setNumberLanguage(l);
   memo.clear();
   await AsyncStorage.setItem(KEY, l).catch(() => {});
   listeners.forEach((f) => f(l));
@@ -196,6 +199,7 @@ export function useLanguage() {
         const l = saved ? match(saved) ?? (saved as Lang) : null;
         if (l && l !== current && LANGUAGES.some((x) => x.code === l)) {
           current = l;
+          setNumberLanguage(l);
           listeners.forEach((g) => g(l));
           void loadContent(l);
         }

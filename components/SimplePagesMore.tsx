@@ -4,6 +4,7 @@
  * hotel page stays full ("they are meant to have all that information"), and so does the map. Parts and rules: components/SimplePages.tsx.
  */
 import { router, Stack, useFocusEffect, useSegments } from 'expo-router';
+import { fmtNum } from '../lib/format';
 import React, { useCallback, useMemo, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { airportCountry } from '../lib/airports';
@@ -414,7 +415,7 @@ export function SimpleAwards() {
                 key={a.id}
                 logo={<View style={{ alignSelf: 'flex-start' }}><AwardMark award={MARKS[a.id] as never} height={34} /></View>}
                 title={a.name}
-                sub={a.id === 'michelin3' ? t('{0} hotels with three Keys', { 0: a.n }) : a.id === 'laliste' ? t('{0} hotels, scored by critics', { 0: a.n.toLocaleString('en-GB') }) : a.face && a.top && a.face.id === a.top.id ? t('First: {0}', { 0: a.top.name }) : a.face ? `${a.face.name}` : ''}
+                sub={a.id === 'michelin3' ? t('{0} hotels with three Keys', { 0: a.n }) : a.id === 'laliste' ? t('{0} hotels, scored by critics', { 0: fmtNum(a.n) }) : a.face && a.top && a.face.id === a.top.id ? t('First: {0}', { 0: a.top.name }) : a.face ? `${a.face.name}` : ''}
                 {...(a.face ? faceOf(a.face.id, a.face) : { photo: undefined })}
                 onPress={() => go('brands', { list: a.id }, '/awards')}
               />

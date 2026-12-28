@@ -1,4 +1,5 @@
 import React from 'react';
+import { fmtNum } from '../lib/format';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../lib/TText';
 import { t } from '../lib/i18n';
@@ -20,7 +21,7 @@ export function LivePriceBreakdown({
   const sym = getCurrencySymbol(rate.currency);
   // privacy fold: amounts masked while a foldable is partly closed
   const { hidden } = usePrivacyFold();
-  const money = (n: number) => privateText(`${sym}${Math.round(n).toLocaleString('en-GB')}`, hidden);
+  const money = (n: number) => privateText(`${sym}${fmtNum(Math.round(n))}`, hidden);
   const ink = dark ? '#F5EFE8' : '#1D1916';
   const sub = dark ? '#CFC4B8' : '#5C5048';
   const lines: string[] = [];

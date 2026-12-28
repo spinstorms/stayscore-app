@@ -1,4 +1,5 @@
 import { File, Paths } from 'expo-file-system';
+import { fmtNum } from '../../lib/format';
 import * as Sharing from 'expo-sharing';
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Image, Platform, Pressable, ScrollView, View } from 'react-native';
@@ -160,7 +161,7 @@ export function FlightHistorySheet({ visible, uri, move, flown, onClose, onAdded
               <View>
                 <Text style={[s.logBigger, { color: p.INK }]}>{file.flights.length ? flightsLabel(file.flights.length) : tripsLabel(visits.length)}</Text>
                 {file.flights.length ? <Text style={[s.small, { fontSize: 14.5, marginTop: 2 }]}>
-                  {[years[0] === years[years.length - 1] ? years[0] : `${years[0]} ${t('to')} ${years[years.length - 1]}`, `${miles.toLocaleString('en-GB')} mi`, countries.length === 1 ? t('1 country') : t('{n} countries', { n: countries.length })].join(' · ')}
+                  {[years[0] === years[years.length - 1] ? years[0] : `${years[0]} ${t('to')} ${years[years.length - 1]}`, `${fmtNum(miles)} mi`, countries.length === 1 ? t('1 country') : t('{n} countries', { n: countries.length })].join(' · ')}
                 </Text> : null}
                 {file.flights.length && visits.length ? <Text style={[s.small, { fontSize: 14.5, marginTop: 2 }]}>{tripsLabel(visits.length)}</Text> : null}
               </View>

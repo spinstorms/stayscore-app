@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router';
+import { fmtNum } from '../../lib/format';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Image as RNImage, PanResponder, Platform, Pressable, ScrollView, StatusBar as RNStatusBar, Text as RawText, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from '../../lib/safeArea';
@@ -37,7 +38,7 @@ const KEY = require('../../assets/images/splash-icon.png');
 const GOLD = '#E2BE78', NAVY = '#14224A', INK = '#1D1A16', SOFT = '#6A5F51', PAPER = '#F8F1E2';
 const dayText = (d: string, year = true) => { const [y, m, n] = d.split('-').map(Number); return `${n} ${t(MONTHS[m - 1])}${year ? ` ${y}` : ''}`; };
 const lines = (list: string[]) => list.filter(Boolean).join(' · ');
-const count = (n: number, one: string, many: string) => (n === 1 ? t(one) : t(many, { n: n.toLocaleString('en-GB') }));
+const count = (n: number, one: string, many: string) => (n === 1 ? t(one) : t(many, { n: fmtNum(n) }));
 const seed = (s: string) => { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; };
 
 let ringMemo: ReturnType<typeof decodeRings> | null = null;
@@ -224,7 +225,7 @@ function World({ x }: { x: Ctx }) {
     mode !== 'flights' && book.hotels ? [String(book.hotels), book.hotels === 1 ? t('Hotel') : t('Hotels')] : null,
     mode !== 'flights' && book.nights ? [String(book.nights), book.nights === 1 ? t('Night') : t('Nights')] : null,
     mode !== 'hotels' && book.flights ? [String(book.flights), book.flights === 1 ? t('Flight') : t('Flights')] : null,
-    mode !== 'hotels' && book.miles ? [book.miles.toLocaleString('en-GB'), t('Miles flown')] : null,
+    mode !== 'hotels' && book.miles ? [fmtNum(book.miles), t('Miles flown')] : null,
     mode !== 'hotels' && book.airports ? [String(book.airports), t('Airports')] : null,
   ] as ([string, string] | null)[]).filter((v): v is [string, string] => !!v);
   const cols = nums.length === 4 ? 2 : Math.min(3, nums.length);
@@ -288,9 +289,9 @@ function Records({ x }: { x: Ctx }) {
         {best ? <Row u={u} label={t('Best stay')} title={best.h.name} sub={`${best.n}%`} left={pic(best.h)} onPress={() => x.openHotel(best.h.id)} /> : null}
         {again && again.h.id !== best?.h.id ? <Row u={u} label={t('You keep going back')} title={again.h.name} sub={t('{n} stays', { n: again.s.times })} left={pic(again.h)} onPress={() => x.openHotel(again.h.id)} /> : null}
         {book.most ? <Row u={u} label={t('Most visited')} title={t(countryName(book.most.iso))} sub={t('{n} visits', { n: book.most.n })} left={<Flag iso={book.most.iso} size={46 * u} />} onPress={() => x.go(book.most!.iso)} /> : null}
-        {longest ? <Row u={u} label={t('Longest flight')} title={`${town(longest.from)} → ${town(longest.to)}`} sub={`${longest.miles.toLocaleString('en-GB')} mi · ${dayText(longest.day)}`} left={<Ionicons name="airplane" size={32 * u} color={NAVY} />} onPress={() => x.openFlight(longest.key)} /> : null}
+        {longest ? <Row u={u} label={t('Longest flight')} title={`${town(longest.from)} → ${town(longest.to)}`} sub={`${fmtNum(longest.miles)} mi · ${dayText(longest.day)}`} left={<Ionicons name="airplane" size={32 * u} color={NAVY} />} onPress={() => x.openFlight(longest.key)} /> : null}
         {book.airline && book.airline.n > 1 ? <Row u={u} label={t('Airline you fly most')} title={t('{n} flights', { n: book.airline.n })} left={<AirlineBadge carrier={`${book.airline.code} 1`} height={12 * u} orCode />} /> : null}
-        {mode !== 'hotels' && laps >= 0.5 ? <Row u={u} label={t('Around the world')} title={t('{n} times', { n: laps.toFixed(1) })} sub={`${book.miles.toLocaleString('en-GB')} mi`} left={<Ionicons name="globe-outline" size={36 * u} color={NAVY} />} /> : null}
+        {mode !== 'hotels' && laps >= 0.5 ? <Row u={u} label={t('Around the world')} title={t('{n} times', { n: laps.toFixed(1) })} sub={`${fmtNum(book.miles)} mi`} left={<Ionicons name="globe-outline" size={36 * u} color={NAVY} />} /> : null}
       </View>
     </Paper>
   );

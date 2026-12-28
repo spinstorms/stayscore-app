@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { fmtNum } from '../lib/format';
 import { AccessibilityInfo, ActivityIndicator, Image, Platform, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Image as ExpoImage } from 'expo-image';
 import { GOOGLE_WALLET_BUTTONS } from '../lib/googleWalletButtons';
@@ -109,8 +110,8 @@ export function WalletPassButton({
           <Text style={{ fontSize: 12.5, color: '#8E8E93' }} numberOfLines={2}>
             {info.estimate
               ? info.estimate.tier
-                ? t('About {n} {points} with your {tier} status', { n: info.estimate.points.toLocaleString('en-GB'), points: info.estimate.pointsName, tier: info.estimate.tier })
-                : t('About {n} {points} for this stay', { n: info.estimate.points.toLocaleString('en-GB'), points: info.estimate.pointsName })
+                ? t('About {n} {points} with your {tier} status', { n: fmtNum(info.estimate.points), points: info.estimate.pointsName, tier: info.estimate.tier })
+                : t('About {n} {points} for this stay', { n: fmtNum(info.estimate.points), points: info.estimate.pointsName })
               : info.status
               ? [info.programme.name, info.status.tier].filter(Boolean).join(' · ')
               : null}

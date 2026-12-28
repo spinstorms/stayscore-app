@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { fmtNum } from '../lib/format';
 import { Ionicons } from '../lib/SystemIcon';
 import React, { useEffect, useRef, useState } from 'react';
 import { useSplashVisible } from '../lib/splashState';
@@ -351,7 +352,7 @@ export function WelcomeTour() {
   const { hotels } = useStayOdds();
   // "4,000+": rounded down to the thousand so it stays true as hotels are added and matches the store listings
   // (Oliver 17 Dec: "say over 4,000 hotels instead of actually trying to pin down a number")
-  const countLabel = hotels.length >= 1000 ? `${(Math.floor(hotels.length / 1000) * 1000).toLocaleString('en-GB')}+` : hotels.length >= 100 ? `${(Math.floor(hotels.length / 100) * 100).toLocaleString('en-GB')}+` : 'thousands of';
+  const countLabel = hotels.length >= 1000 ? `${fmtNum(Math.floor(hotels.length / 1000) * 1000)}+` : hotels.length >= 100 ? `${fmtNum(Math.floor(hotels.length / 100) * 100)}+` : 'thousands of';
 
   // these pages open only when asked for (the Guide, Settings, What's new): the short tours in HomeWalk open by themselves
   useEffect(() => {

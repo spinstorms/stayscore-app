@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { fmtNum } from './format';
 import { Platform } from 'react-native';
 import { computeStayOdds } from './scoring';
 import type { Hotel } from './types';
@@ -158,7 +159,7 @@ export function formatDistance(km: number): string {
   if (usesMiles()) {
     const mi = km / 1.609344;
     if (mi < 10) return `${Math.max(0.1, Math.round(mi * 10) / 10).toFixed(1)} mi`;
-    return `${Math.round(mi).toLocaleString('en-GB')} mi`;
+    return `${fmtNum(Math.round(mi))} mi`;
   }
   if (km < 1) return `${Math.max(100, Math.round((km * 1000) / 100) * 100)} m`;
   if (km < 10) return `${km.toFixed(1)} km`;

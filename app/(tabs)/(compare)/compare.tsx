@@ -1,4 +1,5 @@
 import { shortHotel } from '../../../components/CompareMapSheet';
+import { fmtNum } from '../../../lib/format';
 import { FullTop, Group, PageTabs } from '../../../components/FullPage';
 import { AICompareVerdict } from '../../../components/AIInsightCard';
 import { AwardLink } from '../../../components/AwardLink';
@@ -511,7 +512,7 @@ function CompareScreen() {
             <View style={{ flex: 1, minWidth: 0 }}>
               {nameAbove ? null : name}
               <Text style={{ color: 'rgba(255,255,255,0.92)', fontSize: 12.5, lineHeight: 17, fontWeight: '600', marginTop: 2, marginBottom: nameAbove ? 8 : 0 }}>
-                {selected ? (size === 'side' ? selected.location : `${selected.location}, ${selected.country}`) : `Search ${hotels.length ? hotels.length.toLocaleString('en-GB') + ' ' : ''}luxury hotels`}
+                {selected ? (size === 'side' ? selected.location : `${selected.location}, ${selected.country}`) : `Search ${hotels.length ? fmtNum(hotels.length) + ' ' : ''}luxury hotels`}
               </Text>
             </View>
             {selectedOdds?.greatStayOdds != null ? (
@@ -976,7 +977,7 @@ function CompareScreen() {
             {([
               // the same guest score and review count as the sentence above: every review site together
               ['Guests', (h: Hotel) => factOf(h).guest100, (v: number) => `${Math.round(v)}%`],
-              ['Reviews', (h: Hotel) => factOf(h).reviews || null, (v: number) => v.toLocaleString('en-GB')],
+              ['Reviews', (h: Hotel) => factOf(h).reviews || null, (v: number) => fmtNum(v)],
               ['Awards', (h: Hotel) => computeStayOdds(h).officialAwards.length || null, (v: number) => String(v)],
             ] as const).map(([name, of, show]) => {
               const v = priceHotels.map(of);

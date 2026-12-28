@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { fmtNum } from './format';
 
 /**
  * Guide prices in the user's own currency (QA 12 Dec 2026: Compare showed "£600+/night" next to "$1,500/night").
@@ -42,13 +43,14 @@ export function localPriceRange(range: string | null | undefined): string {
   const { cur, fx } = cache;
   return s.replace(/([$£€¥])\s?(\d[\d,]{1,8})/g, (all, sym: string, num: string) => {
     const from = SYM[sym];
-    if (!from || from === cur) return all;
+    if (from === cur) return `${sym}${fmtNum(Number(num.replace(/,/g, '')))}`;
+    if (!from) return all;
     const a = fx[from];
     const b = fx[cur];
     const n = Number(num.replace(/,/g, ''));
     if (!a || !b || !Number.isFinite(n)) return all;
     const v = niceRound((n / a) * b);
-    return `${CODE_SYM[cur] || `${cur} `}${v.toLocaleString('en-GB')}`;
+    return `${CODE_SYM[cur] || `${cur} `}${fmtNum(v)}`;
   });
 }
 

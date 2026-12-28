@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router';
+import { fmtNum } from '../../lib/format';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Image as RNImage, Linking, Platform, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -117,7 +118,7 @@ function CountrySheet({ iso, photos, legs, home, now, flights, onClose, onOpen }
     c.stopovers ? [c.stopovers === 1 ? t('Stopover') : t('Stopovers'), String(c.stopovers)] : null,
     [c.flights === 1 ? t('Flight') : t('Flights'), String(c.flights)],
     c.domestic ? [t('Domestic'), String(c.domestic)] : null,
-    [t('Miles flown'), c.miles.toLocaleString('en-GB')],
+    [t('Miles flown'), fmtNum(c.miles)],
   ] as ([string, string] | null)[]).filter((x): x is [string, string] => !!x);
   const bestMonth = Math.max(...c.months);
   const usual = !c.home && c.visits >= 3 && bestMonth >= 2 ? c.months.map((n, i) => (n === bestMonth ? t(MONTHS[i]) : null)).filter(Boolean).slice(0, 3).join(', ') : null;

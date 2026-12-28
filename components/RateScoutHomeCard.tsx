@@ -5,6 +5,7 @@
  * Gentle on the rate services: 4 stays, once a day per hotel (kept on the phone), only while Home is showing.
  */
 import { shortDate } from '../lib/dates';
+import { fmtNum } from '../lib/format';
 import { facePhoto } from '../lib/photoSharp';
 import { SmoothShade } from './SmoothShade';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -34,7 +35,7 @@ const ACCENT = '#E8501A';
 const KEY = 'stayodds_scout_home_v1';
 
 const sym = (c: string) => TRIP_CURRENCIES.find((x) => x.code === c)?.symbol || `${c} `;
-const moneyRaw = (n: number, c: string) => `${sym(c)}${Math.round(n).toLocaleString('en-GB')}`;
+const moneyRaw = (n: number, c: string) => `${sym(c)}${fmtNum(Math.round(n))}`;
 const fmtDate = (s: string) => {
   try {
     return new Date(`${s}T12:00:00Z`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });

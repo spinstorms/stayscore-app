@@ -1,4 +1,5 @@
 import { readReduceMotion } from '../lib/reduceMotion';
+import { fmtNum } from '../lib/format';
 import { useSafeAreaInsets } from '../lib/safeArea';
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Image, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
@@ -49,7 +50,7 @@ const HERO_IMG = require('../assets/images/hero/maldives.jpg');
 const APP_ICON = require('../assets/images/icon-main.png');
 
 const subtitlesFor = (count: number) => [
-  count ? `${count.toLocaleString('en-GB')} luxury hotels · Real guest odds` : 'Luxury hotels · Real guest odds',
+  count ? `${fmtNum(count)} luxury hotels · Real guest odds` : 'Luxury hotels · Real guest odds',
   'No paid rankings · Guests and critics side by side',
   'Weather, dining and guest reviews in one place',
 ];

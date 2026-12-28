@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { fmtNum } from '../../lib/format';
 import React, { useMemo } from 'react';
 import { View } from 'react-native';
 import { Text } from '../../lib/TText';
@@ -19,7 +20,7 @@ type Pal = { INK: string; SUB: string; LINE: string; TILE: string };
  */
 export default function PlaneFacts({ pos, p, width, now, part }: { /** 'top': height, speed and the air outside in one slim row; 'rest': everything else. The flight card puts the airports between them */ part?: 'top' | 'rest'; pos: PlaneNow; p: Pal; width: number; now: number }) {
   const mi = usesMiles();
-  const n = (v: number, step: number) => (Math.round(v / step) * step).toLocaleString('en-GB');
+  const n = (v: number, step: number) => fmtNum(Math.round(v / step) * step);
   // a figure and its unit stay together, minus first, in Arabic and Farsi
   const ltr = (x: string) => `\u2066${x}\u2069`;
   const high = (m: number) => ltr(mi ? `${n(m * 3.28084, 100)} ft` : `${n(m, 100)} m`);

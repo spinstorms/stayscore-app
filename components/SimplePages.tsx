@@ -5,6 +5,7 @@
  * know about that").
  */
 import { findByWeather, HEAT, type Extra, type Heat } from '../lib/weatherFinder';
+import { fmtNum } from '../lib/format';
 import { isKind } from '../lib/hotelKinds';
 import { router, Stack, useIsFocused, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -579,7 +580,7 @@ export function SimpleExplore() {
     });
     return () => sub.remove();
   }, [inList, focused]);
-  const count = hotels.length >= 1000 ? `${(Math.floor(hotels.length / 1000) * 1000).toLocaleString('en-GB')}+` : '4,000+';
+  const count = hotels.length >= 1000 ? `${fmtNum(Math.floor(hotels.length / 1000) * 1000)}+` : `${fmtNum(4000)}+`;
   const search = <Search key={q} start={q} placeholder={t('Search {count} hotels').replace('{count}', count)} onGo={(x) => { forget(); setKind(null); setMore(12); setQ(x); }} />;
   if (inList) {
     return (

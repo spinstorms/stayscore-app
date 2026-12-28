@@ -5,6 +5,7 @@
  * The phone's AI only reads the sentence (places, month); the route, nights and scores are plain code over our data.
  */
 import { Ionicons } from '../lib/SystemIcon';
+import { fmtNum } from '../lib/format';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -329,7 +330,7 @@ function StopCard({ stop, index, last, c, wide, month, onHotel }: { stop: PlanSt
       </View>
       <View style={{ flex: 1, minWidth: 0, paddingBottom: last ? 0 : 18, gap: 8 }}>
         {stop.kmFromPrev != null && stop.kmFromPrev > 0 ? (
-          <Text style={[s.small, { color: c.secondary, textAlign: 'left', marginTop: 4 }]}>{t('About {0} km from the last stop', { 0: stop.kmFromPrev.toLocaleString('en-GB') })}</Text>
+          <Text style={[s.small, { color: c.secondary, textAlign: 'left', marginTop: 4 }]}>{t('About {0} km from the last stop', { 0: fmtNum(stop.kmFromPrev) })}</Text>
         ) : null}
         <Pressable onPress={() => onHotel(h)} style={[s.stopCard, { backgroundColor: c.card, borderColor: c.hairline }]} accessibilityRole="button" accessibilityLabel={h.name}>
           <View style={{ height: photoH }}>

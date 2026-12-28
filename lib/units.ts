@@ -9,6 +9,7 @@
  * set to the US system gets miles.
  */
 import { NativeModules, Platform, Settings } from 'react-native';
+import { fmtNum } from './format';
 import { deviceRegion } from './deviceCurrency';
 
 const MILE_REGIONS = new Set(['GB', 'US', 'LR', 'MM']);
@@ -46,9 +47,9 @@ export function usesMiles(): boolean {
 export function fmtRoadKm(km: number): string {
   if (usesMiles()) {
     const mi = km / 1.609344;
-    return `${mi < 10 ? mi.toFixed(1) : Math.round(mi).toLocaleString('en-GB')} mi`;
+    return `${mi < 10 ? mi.toFixed(1) : fmtNum(Math.round(mi))} mi`;
   }
-  return `${km < 10 ? km.toFixed(1) : Math.round(km).toLocaleString('en-GB')} km`;
+  return `${km < 10 ? km.toFixed(1) : fmtNum(Math.round(km))} km`;
 }
 
 /**
@@ -58,8 +59,8 @@ export function fmtRoadKm(km: number): string {
 export function fmtNearKm(km: number): string {
   if (usesMiles()) {
     const mi = km / 1.609344;
-    return `${mi < 10 ? Math.max(0.1, mi).toFixed(1) : Math.round(mi).toLocaleString('en-GB')} mi`;
+    return `${mi < 10 ? Math.max(0.1, mi).toFixed(1) : fmtNum(Math.round(mi))} mi`;
   }
   if (km < 1) return `${Math.max(50, Math.round((km * 1000) / 50) * 50)} m`;
-  return `${km < 10 ? km.toFixed(1) : Math.round(km).toLocaleString('en-GB')} km`;
+  return `${km < 10 ? km.toFixed(1) : fmtNum(Math.round(km))} km`;
 }

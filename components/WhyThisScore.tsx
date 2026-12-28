@@ -10,7 +10,7 @@
 import { Ionicons } from '../lib/SystemIcon';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, LayoutAnimation, Pressable, StyleSheet, View } from 'react-native';
-import { fmtNum } from '../lib/format';
+import { fmtNum, fmtNumEn } from '../lib/format';
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
 import { useOnDeviceAI, whyThisScoreAI } from '../lib/onDeviceAI';
@@ -153,8 +153,8 @@ export function buildWhyThisScore(h: Hotel, o: Odds): Why | null {
       : g != null
       ? 'Worked out as: the guest score only'
       : 'Worked out as: critics only',
-    g != null ? `Guests: ${g}%${reviews ? ` from ${fmtNum(reviews)} reviews` : ''}` : 'Guests: no score yet',
-    sites.length ? `Guest sites: ${sites.map((s) => `${s.name} ${num(s.rating)}/${s.scale}${s.reviews ? ` (${fmtNum(s.reviews)} reviews)` : ''}`).join('; ')}` : '',
+    g != null ? `Guests: ${g}%${reviews ? ` from ${fmtNumEn(reviews)} reviews` : ''}` : 'Guests: no score yet',
+    sites.length ? `Guest sites: ${sites.map((s) => `${s.name} ${num(s.rating)}/${s.scale}${s.reviews ? ` (${fmtNumEn(s.reviews)} reviews)` : ''}`).join('; ')}` : '',
     c != null ? `Critics: ${c}% from ${critics.length} critic${critics.length === 1 ? '' : 's'}: ${critics.map((x) => `${x.name} ${x.v}%`).join('; ')}` : 'Critics: no score yet',
     ours != null ? `Our own stay: ${ours}%${ourLabel ? `, scored ${ourLabel}` : ''}${subs.length ? ` (${subs.map((s) => `${s.label} ${num(s.v)}/5`).join(', ')})` : ''}` : 'We have not stayed here ourselves.',
     weakest ? `Our weakest sub-score: ${weakest.label} ${num(weakest.v)}/5` : '',

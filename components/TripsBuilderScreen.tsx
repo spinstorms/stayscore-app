@@ -3251,7 +3251,7 @@ export function TripsBuilderScreen() {
             <TextInput
               value={pickerSearch}
               onChangeText={setPickerSearch}
-              placeholder={`Search ${hotels.length ? hotels.length.toLocaleString('en-GB') + ' ' : ''}luxury hotels, cities, brands...`}
+              placeholder={`Search ${hotels.length ? fmtNum(hotels.length) + ' ' : ''}luxury hotels, cities, brands...`}
               placeholderTextColor={sc.muted}
               style={[styles.searchInput, { color: sc.ink }]}
               clearButtonMode="while-editing"

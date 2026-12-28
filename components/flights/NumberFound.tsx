@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { fmtNum } from '../../lib/format';
 import { View } from 'react-native';
 import { AirlineBadge } from '../AirlineBadge';
 import { Text } from '../../lib/TText';
@@ -73,7 +74,7 @@ export function NumberFound({ info, looking, ink, sub, tile, line }: { info: Num
   if (!info) return looking ? <Text style={{ color: sub, fontSize: 15, fontWeight: '600', marginTop: 10 }}>{t('Finding your flight…')}</Text> : null;
   const n = info.now;
   const zone = airportTimeZone(info.to);
-  const far = (km: number) => (usesMiles() ? `${Math.round(km / 1.609344).toLocaleString('en-GB')} mi` : `${Math.round(km).toLocaleString('en-GB')} km`);
+  const far = (km: number) => (usesMiles() ? `${fmtNum(Math.round(km / 1.609344))} mi` : `${fmtNum(Math.round(km))} km`);
   return (
     <View style={{ marginTop: 12, borderRadius: 18, padding: 14, backgroundColor: tile, borderWidth: 1, borderColor: line, gap: 5 }}>
       <View style={{ flexDirection: 'row' }}>

@@ -1,4 +1,5 @@
 import { router, useFocusEffect, useIsFocused } from 'expo-router';
+import { fmtNum } from '../lib/format';
 import React, { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated from 'react-native-reanimated';
@@ -210,7 +211,7 @@ export function SimpleHome({ hotels, trips, width, height, dark }: { hotels: Hot
   const villaOnline = sharpPhotoUri(face);
   // never the country of your next flight twice
   const place = TRIP_PHOTOS[Math.floor(TURN / HOTEL_PHOTOS.length) % TRIP_PHOTOS.length];
-  const count = hotels.length >= 1000 ? `${(Math.floor(hotels.length / 1000) * 1000).toLocaleString('en-GB')}+` : '4,000+';
+  const count = hotels.length >= 1000 ? `${fmtNum(Math.floor(hotels.length / 1000) * 1000)}+` : `${fmtNum(4000)}+`;
 
   const wide = width >= 600;
   const beside = wide && width > height * 1.15;

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { fmtNum } from '../../lib/format';
 import { Animated, Easing, Image as RNImage, Platform, Pressable, ScrollView, Text as RawText, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSafeAreaInsets } from '../../lib/safeArea';
@@ -167,7 +168,7 @@ export function LongestFlights({ list, year, onOpen }: { list: FlightItem[]; yea
           <Text style={{ color: '#C9D6FF', fontSize: 14, fontWeight: '800' }}>{t('Your longest flight')}</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', gap: 10, marginTop: 8 }}>
             <FlipTime key={top.key} text={hoursText(top.ms)} />
-            {mi ? <Text style={{ color: '#FFFFFF', fontSize: 20, fontWeight: '900' }}>{mi.toLocaleString('en-GB')} mi</Text> : null}
+            {mi ? <Text style={{ color: '#FFFFFF', fontSize: 20, fontWeight: '900' }}>{fmtNum(mi)} mi</Text> : null}
           </View>
           <Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '800', marginTop: 12 }}>
             {airportTown(top.from)} {t('to')} {airportTown(top.to)}
@@ -219,7 +220,7 @@ function LengthsSheet({ legs, onClose, onOpen, bg }: { legs: Parameters<typeof f
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingBottom: 14, paddingTop: 8 }}>
                 <View style={{ flex: 1, minWidth: 0 }} accessibilityLiveRegion="polite">
                   <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '900' }} numberOfLines={2} maxFontSizeMultiplier={1.4}>{airportTown(top.from)} {t('to')} {airportTown(top.to)}</Text>
-                  <Text style={{ color: '#C9D6FF', fontSize: 15, fontWeight: '800', marginTop: 1 }} maxFontSizeMultiplier={1.4}>{[hoursText(top.ms), topMi ? `${topMi.toLocaleString('en-GB')} mi` : null].filter(Boolean).join(' · ')}</Text>
+                  <Text style={{ color: '#C9D6FF', fontSize: 15, fontWeight: '800', marginTop: 1 }} maxFontSizeMultiplier={1.4}>{[hoursText(top.ms), topMi ? `${fmtNum(topMi)} mi` : null].filter(Boolean).join(' · ')}</Text>
                 </View>
                 <Pressable onPress={() => { lightImpact(); onOpen(top.key); }} accessibilityRole="button" style={({ pressed }) => ({ minHeight: 42, flexDirection: 'row', alignItems: 'center', gap: 6, justifyContent: 'center', paddingHorizontal: 15, borderRadius: 21, backgroundColor: 'rgba(255,255,255,0.18)', opacity: pressed ? 0.7 : 1 })}>
                   <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '800' }} maxFontSizeMultiplier={1.2}>{t('Show this flight')}</Text>
@@ -242,7 +243,7 @@ function LengthsSheet({ legs, onClose, onOpen, bg }: { legs: Parameters<typeof f
                     <View style={{ width: `${Math.max(3, (r.ms / max) * 100)}%`, height: 7, borderRadius: 4, backgroundColor: r.key === top.key ? '#E8501A' : '#3F62CF' }} />
                   </View>
                   <Text style={{ marginLeft: 36, marginTop: 7, color: p.SUB, fontSize: 14, fontWeight: '600' }}>
-                    {[mi ? `${mi.toLocaleString('en-GB')} mi` : null, r.times > 1 ? t('flown {n} times', { n: r.times }) : dayText(r.dep)].filter(Boolean).join(' · ')}
+                    {[mi ? `${fmtNum(mi)} mi` : null, r.times > 1 ? t('flown {n} times', { n: r.times }) : dayText(r.dep)].filter(Boolean).join(' · ')}
                   </Text>
                 </Pressable>
               );

@@ -6,6 +6,7 @@
  * Hidden parts: the AI rows don't appear on phones without on-device AI; Rate Scout needs a bookable listing.
  */
 import { Ionicons } from '../lib/SystemIcon';
+import { fmtNum } from '../lib/format';
 import React, { useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { openExternalUrl } from '../lib/api';
@@ -158,7 +159,7 @@ export function AIInsightCard({ hotel, c, part = 'both' }: { hotel: Hotel; c: Se
           {scout && !scout.results.length ? <Text style={[s.body, { color: c.sub, marginTop: 10 }]}>{t('No rooms came back for these dates. The hotel may be full then (holidays sell out first), or our live-rate partner doesn’t sell those nights. Try other nights or Best value this season.')}</Text> : null}
           {scout?.results.map((r, i) => {
             const bestValue = range === 'season' && scout.results.find((x) => inBest(x.checkIn))?.checkIn === r.checkIn;
-            const moneyRaw = (n: number, cur = r.currency) => `${sym(cur)}${Math.round(n).toLocaleString('en-GB')}`;
+            const moneyRaw = (n: number, cur = r.currency) => `${sym(cur)}${fmtNum(Math.round(n))}`;
             const money = (n: number, cur = r.currency) => privateText(moneyRaw(n, cur), priceHidden);
             const pk = r.perks;
             const pkCheaper = pk?.total != null && (r.std == null || pk.total <= r.std);

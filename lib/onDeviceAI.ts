@@ -1111,8 +1111,8 @@ export async function priceDropLine(hotelName: string, oldPrice: string, newPric
 
 // ---------- "Why this score?" on the hotel page ----------
 
-/** Every number in a text, without thousands commas or a trailing ".0" ("1,924" → "1924", "4.0" → "4"). */
-const numbersIn = (s: string) => (s.match(/\d[\d,]*(?:\.\d+)?/g) || []).map((x) => x.replace(/,/g, '').replace(/\.0+$/, ''));
+/** Every number in a text, without thousands marks (any language's) or a trailing ".0" ("1,924" and "1.924" → "1924", "4.0" → "4"). */
+const numbersIn = (s: string) => (s.replace(/(\d)[.\u00a0\u202f](?=\d{3}(?!\d))/g, '$1').match(/\d[\d,]*(?:\.\d+)?/g) || []).map((x) => x.replace(/,/g, '').replace(/\.0+$/, ''));
 
 /**
  * Three short lines on why a hotel's StayOdds score is what it is: what it is built from, what stops it going higher
