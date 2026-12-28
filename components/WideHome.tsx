@@ -23,17 +23,21 @@ import { allTripLegs, legFlights, orderedStopIds, type TransportLeg } from '../l
 import { widgetName } from '../lib/widgetName';
 import type { Hotel, VideoItem } from '../lib/types';
 import { awayFromHome, legTimes, useHomeNow, useHomeTimeZone } from '../lib/homeTime';
-import { applyLiveTimes, useLiveFlight } from '../lib/flightStatus';
+import { applyLiveTimes, useLiveFlight, legEnds } from '../lib/flightStatus';
 import { FlightShareCardModal } from './FlightShareCardModal';
 import { Tiles } from './FlipClock';
 import { BrandPlate } from './BrandPlate';
 import { useHomeTrip } from './ScoreOfTheDay';
 import { TripRouteMap } from './TripRouteMap';
 import { aircraftName } from '../lib/aircraft';
-import { airportCountry } from '../lib/airports';
+import { airportByCode, airportCountry } from '../lib/airports';
+import { airportTown } from '../lib/legSlots';
 import { countryPhotoOnline } from '../lib/countryPhotos';
 import { planePhotos } from '../lib/planePhotos';
 import { AirlineBadge } from './AirlineBadge';
+import { canMapFlight, FlightMiniMap } from './FlightMiniMap';
+import { kmBetween } from '../lib/planeMath';
+import { fmtNum } from '../lib/format';
 import { dkTone } from '../lib/appearance';
 
 /** toHotel: the hotel this flight takes you to; none for a flight home */
@@ -128,7 +132,7 @@ export function ShareFlightChip({ leg, stayHotel, demo = false }: { leg: Transpo
   const homeZone = useHomeTimeZone();
   const [open, setOpen] = useState(false);
   const lt = legTimes(leg, homeZone);
-  const live = useLiveFlight(demo ? undefined : leg.carrier, leg.date, lt.depart ?? undefined, lt.arrive && !lt.estimated ? lt.arrive : undefined);
+  const live = useLiveFlight(demo ? undefined : leg.carrier, leg.date, lt.depart ?? undefined, lt.arrive && !lt.estimated ? lt.arrive : undefined, legEnds(leg));
   if (!leg.fromCode || !leg.toCode) return null;
   return (
     <>
@@ -472,19 +476,21 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
   const lt = legTimes(leg, homeZone);
   // the clock at home, live, whenever any part of the flight is on another clock (Oliver 20 Dec: home time at all times)
   const homeNow = useHomeNow(homeZone, awayFromHome(leg.fromCode, leg.toCode, homeZone));
-  const city = (lt.arrivePlace || leg.toCode || '').toUpperCase();
+  // what the time under it is, and where: "UK 06:15" beside "AT HOME 18:16" read as one moment on two clocks a minute
+  // apart, when one was the landing and the other the time now (Oliver, 28 Dec 2026)
+  const town = airportTown(leg.toCode) || lt.arrivePlace || leg.toCode || '';
   const photo = dest ?? stops[0];
   const ring = compact ? 50 : 56;
   // Oliver 11 Dec (flying BA800): on the day the card should follow the flight like the Live Activity, with terminal,
   // gate, seat and live status, not sit on the times. From 24 h before take-off until 3 h after landing.
-  const [now, setNow] = useState(Date.now());
+  const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 30_000);
     return () => clearInterval(id);
   }, []);
   const demoSt = useDemoFlightState(demo);
   // with the landing time, so the Home card also gets the halfway check and the baggage belt after landing
-  const live = useLiveFlight(demo ? undefined : leg.carrier, leg.date, lt.depart ?? undefined, lt.arrive && !lt.estimated ? lt.arrive : undefined);
+  const live = useLiveFlight(demo ? undefined : leg.carrier, leg.date, lt.depart ?? undefined, lt.arrive && !lt.estimated ? lt.arrive : undefined, legEnds(leg));
   // the live times (late take-off, new landing) drive the countdown and the air/landed switch too, so "lands in" counts
   // to the same landing as the flaps, the Flights page and the Lock Screen (Oliver 19 Dec, LO 1285)
   const liveLt = applyLiveTimes(lt, live);
@@ -539,7 +545,23 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
   const land = fill ? airportCountry((leg.toCode || '').toUpperCase()) : null;
   const landPhoto = land ? countryPhotoOnline(land).uri : null;
   const wide = [...planes, landPhoto].find((x): x is string => Boolean(x) && !failed.includes(x as string));
-  if (kind && dayOf && tiles.length < 3) tiles.push({ k: t('PLANE'), v: kind });
+  // a wide card (open phone, tablet) was half empty: the route on a map stands beside the times, and the flight's own
+  // facts fill the rest (Oliver, 28 Dec 2026: "not very efficient use of space")
+  const [cardW, setCardW] = useState(0);
+  const beside = !fill && cardW >= 520 && canMapFlight(leg.fromCode, leg.toCode);
+  // a phone gets the flight's facts too when the airport has said nothing yet (terminal, gate): one lone tile sat there
+  const factsOn = beside || (!fill && cardW > 0 && dayOf && !tiles.length);
+  const [apA, apB] = factsOn ? [airportByCode(leg.fromCode), airportByCode(leg.toCode)] : [null, null];
+  const km = apA && apB ? kmBetween(apA, apB) : 0;
+  const facts = !factsOn ? [] : [
+    ...(stage === 'before' ? [] : [{ k: t('TOOK OFF'), v: (liveLt.departLocal || leg.departTime || '').split(' ')[0] }]),
+    { k: t('FLIGHT TIME'), v: lt.durationLabel || '' },
+    { k: t('DISTANCE'), v: km ? (/^en-(GB|US)/.test(Intl.DateTimeFormat().resolvedOptions().locale || '') ? `${fmtNum(Math.round(km * 0.621371))} mi` : `${fmtNum(Math.round(km))} km`) : '' },
+  ].filter((x) => x.v);
+  if (kind && dayOf && !factsOn && tiles.length < 3) tiles.push({ k: t('PLANE'), v: kind });
+  const tileRows = [tiles, facts, factsOn && kind ? [{ k: t('PLANE'), v: kind }] : []].filter((x) => x.length);
+  const mapStage = demo ? (demoSt?.stage === 'air' ? 'air' : demoSt?.stage === 'landed' ? 'landed' : 'before') : stage;
+  const part = depMs && arrMs && arrMs > depMs ? (now - depMs) / (arrMs - depMs) : 0;
   // the demo flight playing: the card follows it like the Lock Screen card (final test 12 Dec: Home said "Demo flight is
   // live" while this card said "Departs in 209 days")
   const departLabel = demo && demoSt
@@ -555,6 +577,7 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
       : stage === 'air'
         ? `${t('IN THE AIR')} · ${t('LANDS IN')}`
         : t('LANDED');
+  const landing = `${(demo ? demoSt?.stage : stage) === 'landed' ? t('LANDED') : t('LANDS')}${town ? ` · ${upper(town)}` : ''}`;
   return (
     <PressableBounce scaleTo={0.97} wrapStyle={{ marginBottom, flex: fill ? 1 : undefined }}
       onPress={() => {
@@ -576,6 +599,8 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
           ) : null}
         </View>
       ) : null}
+      <View style={{ flexDirection: 'row', gap: 16 }} onLayout={(e) => setCardW(e.nativeEvent.layout.width)}>
+      <View style={{ flex: 1, minWidth: 0, gap: 12 }}>
       {/* row 1, as in the island: photo ring · flight + route · city over the landing flaps */}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         {/* a flight with no hotel yet has no photo for the ring: an empty black circle stood there (28 Dec 2026) */}
@@ -588,18 +613,20 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
           </View>
         )}
         <View style={{ flex: 1, minWidth: 0 }}>
+          {beside ? <View style={{ alignSelf: 'flex-start', marginBottom: 6 }}><AirlineBadge carrier={leg.carrier} height={24} /></View> : null}
           <Text style={{ color: '#FFB547', fontSize: 11, fontWeight: '900', letterSpacing: 0.8 }} numberOfLines={1}>
             {/* as in the island: the flight code (and DEMO); how long until it goes sits by DEPARTS below */}
             {(leg.carrier ? [leg.carrier, demo ? t('DEMO') : null] : [label]).filter(Boolean).join(' · ')}
           </Text>
-          <Text style={{ color: '#FFFFFF', fontSize: 22, fontWeight: '900' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+          {/* drawn afresh at each width: Android kept the shrunken size after a phone was folded shut (28 Dec 2026) */}
+          <Text key={`route${Math.round(cardW)}`} style={{ color: '#FFFFFF', fontSize: 22, fontWeight: '900' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
             {leg.fromCode && leg.toCode ? `${leg.fromCode} → ${leg.toCode}` : trip.name}
           </Text>
         </View>
         {landLocal ? (
           <View style={{ alignItems: 'flex-end', gap: 4 }}>
             <Text style={{ color: '#C9BFB3', fontSize: 11, fontWeight: '900', letterSpacing: 0.8 }} numberOfLines={1}>
-              {city}
+              {landing}
             </Text>
             <Tiles text={landLocal} big={false} mid={!compact} />
           </View>
@@ -616,7 +643,7 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
               {newDepart && leg.departTime ? <Text style={{ color: '#8A7F75', fontSize: 15, textDecorationLine: 'line-through' }}>  {leg.departTime}</Text> : null}
             </Text>
           ) : (
-            <Text style={{ color: '#FFFFFF', fontSize: 26, fontWeight: '900', fontVariant: ['tabular-nums'] }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
+            <Text key={`left${Math.round(cardW)}`} style={{ color: '#FFFFFF', fontSize: 26, fontWeight: '900', fontVariant: ['tabular-nums'] }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
               {stage === 'air' ? hm((arrMs ?? 0) - now) : `${t('Welcome to')} ${lt.arrivePlace || leg.toCode || ''}`}
             </Text>
           )}
@@ -630,7 +657,7 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
         ) : homeNow ? (
           // landing at home (Warsaw to London): the time there now, as the phone may still be on the other clock
           <View style={{ alignItems: 'flex-end' }}>
-            <Text style={{ color: '#C9BFB3', fontSize: 11, fontWeight: '900', letterSpacing: 0.8 }}>{t('AT HOME')}</Text>
+            <Text style={{ color: '#C9BFB3', fontSize: 11, fontWeight: '900', letterSpacing: 0.8 }}>{t('NOW AT HOME')}</Text>
             <Text style={{ color: '#FFB38F', fontSize: 26, fontWeight: '900', fontVariant: ['tabular-nums'] }}>{homeNow}</Text>
           </View>
         ) : sameZone && lt.durationLabel && stage === 'before' ? (
@@ -641,16 +668,23 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
         ) : null}
       </View>
       {/* flight day: terminal, gate, seat and live status as tiles, like the Live Activity (Oliver 11 Dec) */}
-      {tiles.length ? (
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          {tiles.map((x) => (
-            <View key={x.k} style={{ flex: 1, minWidth: 0, backgroundColor: '#1C1916', borderRadius: 14, paddingVertical: 8, paddingHorizontal: 10 }}>
+      {tileRows.map((row) => (
+        <View key={row[0].k} style={{ flexDirection: 'row', gap: 8 }}>
+          {row.map((x: { k: string; v: string; color?: string }) => (
+            <View key={`${x.k}${Math.round(cardW)}`} style={{ flex: 1, minWidth: 0, backgroundColor: '#1C1916', borderRadius: 14, paddingVertical: 8, paddingHorizontal: 10 }}>
               <Text style={{ color: '#C9BFB3', fontSize: 10.5, fontWeight: '900', letterSpacing: 0.7 }} numberOfLines={1}>{x.k}</Text>
               <Text style={{ color: x.color || '#FFFFFF', fontSize: 19, fontWeight: '900' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{x.v}</Text>
             </View>
           ))}
         </View>
+      ))}
+      </View>
+      {beside ? (
+        <View style={{ flex: 1, minHeight: 200 }}>
+          <FlightMiniMap carrier={leg.carrier} fromCode={leg.fromCode} toCode={leg.toCode} stage={mapStage} part={part} now={now} delay={delay} cancelled={cancelled} demo={demo} />
+        </View>
       ) : null}
+      </View>
       {/* row 3: the hotel it takes you to and its score, like the hotel line under the island, and Share (Oliver 11 Dec) */}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <FlightHotelLine dest={dest} trip={trip.name} />

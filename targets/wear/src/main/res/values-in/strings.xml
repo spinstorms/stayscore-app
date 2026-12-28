@@ -56,7 +56,6 @@
     <string name="timer_reset">Atur ulang</string>
     <string name="in_x">Dalam %1$s</string>
     <string name="seat_x">Kursi %1$s</string>
-    <string name="taxi_empty">Tambahkan perjalanan di ponsel untuk melihat hotel dalam bahasa setempat.</string>
     <string name="taxi_translated">Nama diterjemahkan di ponsel</string>
     <string name="taxi_other_a11y">Kartu taksi untuk hotel lain</string>
     <string name="other_hotels">Hotel lain</string>
@@ -65,7 +64,6 @@
     <string name="sunrise">Matahari terbit</string>
     <string name="rain_pct">%1$d%% hujan</string>
     <string name="list_sep">", "</string>
-    <string name="bedside_empty">Tambahkan perjalanan di ponsel untuk waktu dan cuaca hotel Anda</string>
     <string name="near_empty">Buka StayOdds di ponsel dengan lokasi aktif.</string>
     <string name="shortlist_empty">Simpan hotel di StayOdds pada ponsel.</string>
     <string name="trip_weather">Cuaca perjalanan</string>

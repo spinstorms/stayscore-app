@@ -1,5 +1,5 @@
 import { placeOf } from './priceYearMath';
-import { flightPlusKey } from './flightStatus';
+import { flightPlusKey, legEnds } from './flightStatus';
 import { cardPlus } from './flightPlus';
 import { widgetName as widgetHotelName, withWidgetNames } from './widgetName';
 import Constants from 'expo-constants';
@@ -403,7 +403,7 @@ function toLegSnapshot(id: string, leg: RawLeg, fallbackRoute: string, homeZone?
   if (planned && (leg.mode === 'flight' || !leg.mode) && leg.carrier) {
     try {
       const fs = require('./flightStatus') as typeof import('./flightStatus');
-      const live = fs.cachedLiveFlight(leg.carrier, leg.date);
+      const live = fs.cachedLiveFlight(leg.carrier, leg.date, fs.legEnds(leg));
       if (live) lt = fs.applyLiveTimes(planned, live);
     } catch {
       // keep the timetable
@@ -1851,10 +1851,10 @@ type LivePayload = LiveActivityPayload & { phase?: string | null; schedDepartAtM
 async function liveFlightChanges(p: LivePayload): Promise<{ changes: Partial<LivePayload>; alert?: { alertTitle: string; alertBody: string } } | null> {
   if (!p.flightNumber || !p.flightDate || !p.departAtMs) return null;
   // required here, not imported at the top: flightStatus -> demoTrip -> widgetSync would be a cycle
-  const { fetchLiveFlight } = require('./flightStatus') as typeof import('./flightStatus');
+  const { fetchLiveFlight, legEnds } = require('./flightStatus') as typeof import('./flightStatus');
   const schedDep = p.schedDepartAtMs ?? p.departAtMs;
   const schedArr = p.schedArriveAtMs ?? p.arriveAtMs;
-  const l = await fetchLiveFlight(p.flightNumber, p.flightDate, new Date(schedDep), schedArr ? new Date(schedArr) : undefined);
+  const l = await fetchLiveFlight(p.flightNumber, p.flightDate, new Date(schedDep), schedArr ? new Date(schedArr) : undefined, false, legEnds(p));
   if (!l) return null;
   // the real take-off time when there is one, as on the trip card and the widgets (the Lock Screen said "left 18:18"
   // while the widget said 18:27, Oliver 13 Dec)

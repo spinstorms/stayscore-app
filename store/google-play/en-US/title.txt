@@ -1,1 +1,1 @@
-StayOdds: Your Travel Sidekick
+StayOdds: Hotel+Flight Tracker

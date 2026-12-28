@@ -1,5 +1,8 @@
-Nouveautés de StayOdds 1.6.7 :
-• Wear OS : le texte tient sur chaque écran de la montre, quelle que soit la taille de police, sans coupure sur les écrans ronds
-• Wear OS : votre vol, ou le minuteur de vol de la montre, s'affiche sur le cadran comme activité en cours
-• Comparer : voyez sur une carte satellite où se trouvent deux hôtels, sur téléphone et montre
-• Widgets et complications : des noms d'hôtels plus courts et plus clairs
+Nouveautés de StayOdds 1.7.12 :
+• Votre vol en direct sur l'écran verrouillé : porte, retards et position de l'avion
+• Compte à rebours avant l'arrivée et le départ de l'hôtel
+• Nouveau style : grandes photos, pages simples, cartes plein écran
+• Widgets nouveaux et plus grands
+• Deux hôtels sur une carte satellite
+• Clefs MICHELIN et restaurants étoilés dans Prix
+• 1 000 photos d'hôtels sans internet

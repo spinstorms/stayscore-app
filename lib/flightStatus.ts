@@ -1,4 +1,5 @@
 import { flightPass, liveFlightAllowed } from './flightPlus';
+import { legEnds, rightLeg } from './flightLeg';
 import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 import { isDemoFlight } from './demoTrip';
@@ -14,6 +15,7 @@ import type { LegTimes } from './homeTime';
  * twice per flight (shared by every device), with a hard monthly cap. Before that window, in the air,
  * or when the cap is reached, the app keeps showing its own free estimate.
  */
+export { legEnds, rightLeg };
 const URL_BASE = 'https://yfupehkygkkccybefuam.supabase.co/functions/v1/flight-status';
 const HOUR = 3600_000;
 const CACHE_KEY = 'stayodds_flight_status_v1';
@@ -23,8 +25,8 @@ export interface LiveFlight {
   flightStatus: string | null;
   fetchedAt: string;
   /** actual = left the gate; runway = took off (from 18 Dec; a runway closure kept BA612 taxiing 25 min after pushback) */
-  depart: { terminal: string | null; gate: string | null; delay: number | null; scheduled: string | null; estimated: string | null; actual: string | null; runway?: string | null; /** check-in desks, from the airport itself */ desks?: string };
-  arrive: { terminal: string | null; gate: string | null; baggage: string | null; delay: number | null; scheduled: string | null; estimated: string | null; /** 'plane': worked out from where the plane really is */ by?: string };
+  depart: { iata?: string | null; terminal: string | null; gate: string | null; delay: number | null; scheduled: string | null; estimated: string | null; actual: string | null; runway?: string | null; /** check-in desks, from the airport itself */ desks?: string };
+  arrive: { iata?: string | null; terminal: string | null; gate: string | null; baggage: string | null; delay: number | null; scheduled: string | null; estimated: string | null; /** 'plane': worked out from where the plane really is */ by?: string };
   /** the type actually flying, "A388" */
   aircraft?: string | null;
   /** airports whose own boards the gate, belt and times come from (Avinor asks for a link) */
@@ -81,11 +83,11 @@ function withDelayTimes(l: LiveFlight | null): LiveFlight | null {
   return { ...l, depart: fix(l.depart), arrive: fix(l.arrive) };
 }
 
-export async function fetchLiveFlight(carrier: string | undefined, date: string | undefined, depart: Date | undefined, arrive?: Date, again = false): Promise<LiveFlight | null> {
+export async function fetchLiveFlight(carrier: string | undefined, date: string | undefined, depart: Date | undefined, arrive?: Date, again = false, ends?: string): Promise<LiveFlight | null> {
   await loadManual();
   await absorbLiveActivity();
   const flight = normaliseFlightNumber(carrier);
-  return withManual(withDelayTimes(await fetchLiveFlightRaw(carrier, date, depart, arrive, again)), flight && date ? `${flight}|${date}` : '');
+  return withManual(withDelayTimes(rightLeg(await fetchLiveFlightRaw(carrier, date, depart, arrive, again, ends), ends)), flight && date ? `${flight}|${date}` : '');
 }
 
 // ---- "We're delayed" (Oliver 18 Dec, BA612 held by a runway closure while both feeds still said on time) ----
@@ -219,7 +221,7 @@ export function flightPlusKey(carrier?: string, date?: string): string | null {
 }
 
 /** again: "Check my flights" in Settings was pressed, so ask now whatever we already hold (the server allows two a flight) */
-async function fetchLiveFlightRaw(carrier: string | undefined, date: string | undefined, depart: Date | undefined, arrive?: Date, again = false): Promise<LiveFlight | null> {
+async function fetchLiveFlightRaw(carrier: string | undefined, date: string | undefined, depart: Date | undefined, arrive?: Date, again = false, ends?: string): Promise<LiveFlight | null> {
   const flight = normaliseFlightNumber(carrier);
   if (!flight || !date || !depart) return null;
   // the example trip's demo flights never use a live lookup (those are kept for real trips)
@@ -228,6 +230,8 @@ async function fetchLiveFlightRaw(carrier: string | undefined, date: string | un
   const cache = await load();
   const key = `${flight}|${date}`;
   if (toGo > 8 * HOUR) return null;
+  // a saved answer about the number's other leg makes way for this one
+  if (cache[key]?.data && !rightLeg(cache[key].data, ends)) delete cache[key];
   // Looks per flight, matching the server (Oliver 11/13 Dec): A 8 h-2 h, B 2 h-90 min, C 90-45 min (the gate), G last 45 min,
   // D 15-90 min after the timetable departure (took off, new landing time). Outside those, keep the last answer.
   const MIN = 60_000;
@@ -261,10 +265,10 @@ async function fetchLiveFlightRaw(carrier: string | undefined, date: string | un
       // the paywall, OFF for now (lib/flightPlus.ts): a locked flight keeps its timetable and anything already known.
       // Asked only here, so an old flight or a saved answer never uses up a free one
       if (!(await liveFlightAllowed(key))) return cache[key]?.data ?? null;
-      const u = `${URL_BASE}?flight=${flight}&date=${date}&departUtc=${encodeURIComponent(depart.toISOString())}${arrive ? `&arriveUtc=${encodeURIComponent(arrive.toISOString())}` : ''}${again ? '&fresh=1' : ''}`;
+      const u = `${URL_BASE}?flight=${flight}&date=${date}&departUtc=${encodeURIComponent(depart.toISOString())}${arrive ? `&arriveUtc=${encodeURIComponent(arrive.toISOString())}` : ''}${again ? '&fresh=1' : ''}${ends ? `&from=${ends.slice(0, 3)}&to=${ends.slice(4)}` : ''}`;
       const r = await fetch(u, await withPlus());
       const j = r.ok ? await r.json() : null;
-      const fresh: LiveFlight | null = j?.status === 'live' ? j : null;
+      const fresh = rightLeg(j?.status === 'live' ? j : null, ends);
       // a window that gives nothing new (server says departed / cap reached) keeps the last real answer: the tent
       // board lost the 18-min delay at landing and showed 07:25 again (Oliver 11 Dec)
       const data: LiveFlight | null = fresh ?? cache[key]?.data ?? null;
@@ -359,19 +363,19 @@ export async function warmLiveFlightCache(): Promise<void> {
   await loadManual().catch(() => undefined);
 }
 
-export function cachedLiveFlight(carrier?: string, date?: string): LiveFlight | null {
+export function cachedLiveFlight(carrier?: string, date?: string, ends?: string): LiveFlight | null {
   const flight = normaliseFlightNumber(carrier);
   if (!mem || !flight || !date) return null;
-  return withManual(mem[`${flight}|${date}`]?.data ?? null, `${flight}|${date}`);
+  return withManual(rightLeg(mem[`${flight}|${date}`]?.data, ends), `${flight}|${date}`);
 }
 
-export function useLiveFlight(carrier?: string, date?: string, depart?: Date, arrive?: Date): LiveFlight | null {
+export function useLiveFlight(carrier?: string, date?: string, depart?: Date, arrive?: Date, ends?: string): LiveFlight | null {
   const [live, setLive] = useState<LiveFlight | null>(null);
   const t = depart?.getTime();
   const ta = arrive?.getTime();
   useEffect(() => {
     let on = true;
-    const run = () => fetchLiveFlight(carrier, date, t ? new Date(t) : undefined, ta ? new Date(ta) : undefined).then((d) => on && setLive(d));
+    const run = () => fetchLiveFlight(carrier, date, t ? new Date(t) : undefined, ta ? new Date(ta) : undefined, false, ends).then((d) => on && setLive(d));
     run();
     // re-check every 10 min while the screen is open (the cache means this only calls out when a window opens),
     // and at once when the traveller enters a delay
@@ -387,7 +391,7 @@ export function useLiveFlight(carrier?: string, date?: string, depart?: Date, ar
       manualListeners.delete(run);
       sub.remove();
     };
-  }, [carrier, date, t, ta]);
+  }, [carrier, date, t, ta, ends]);
   return live;
 }
 

@@ -11,7 +11,7 @@ import { resolveHotelPhotoSource } from '../../lib/bundledMedia';
 import { calendarDaysUntil, flightCountdown, flightInHours, tripCountdown } from '../../lib/countdown';
 import { sortPlans, useDayPlans } from '../../lib/dayPlans';
 import { flightStatusColor } from '../../lib/flightColors';
-import { applyLiveTimes, heldOnGroundByData, manualDelayOf, manualLandingOf, setManualDelay, setManualLanding, useLiveFlight } from '../../lib/flightStatus';
+import { applyLiveTimes, heldOnGroundByData, manualDelayOf, manualLandingOf, setManualDelay, setManualLanding, useLiveFlight, legEnds } from '../../lib/flightStatus';
 import { useThemeColors } from '../../lib/theme';
 import { lightImpact } from '../../lib/haptics';
 import { awayFromHome, legTimes, type LegTimes, useHomeNow, useHomeTimeZone } from '../../lib/homeTime';
@@ -113,7 +113,7 @@ export function NextUpBlock({
   const pick = useMemo(() => pickNextUp(flights, schedule, homeZone, now), [flights, schedule, homeZone, now]);
   const f = pick && (pick.kind === 'flight' || pick.kind === 'air') ? pick.f : null;
   const planned = useMemo(() => (f ? legTimes(f.leg, homeZone) : null), [f, homeZone]);
-  const live = useLiveFlight(f?.leg.carrier, f?.leg.date, planned?.depart);
+  const live = useLiveFlight(f?.leg.carrier, f?.leg.date, planned?.depart, undefined, legEnds(f?.leg));
   // the clock at home, live, whenever the flight touches another clock (Oliver 20 Dec: home time at all times)
   const homeNow = useHomeNow(homeZone, f ? awayFromHome(f.leg.fromCode, f.leg.toCode, homeZone) : false);
   const { plans } = useDayPlans(tripId);

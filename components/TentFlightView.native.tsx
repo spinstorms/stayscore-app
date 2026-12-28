@@ -24,7 +24,7 @@ import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { demoFlightState, demoLiveKind, demoNextStage, isDemoLeg, onDemoLiveChange, readTripMeta, SHOWCASE_DEMO_META, SHOWCASE_ID, type DemoFlightState } from '../lib/demoTrip';
 import type { LiveFlight } from '../lib/flightStatus';
 import { alongRoute, distKm, smoothFlightPath } from '../lib/flightPath';
-import { applyLiveTimes, useLiveFlight } from '../lib/flightStatus';
+import { applyLiveTimes, useLiveFlight, legEnds } from '../lib/flightStatus';
 import { lightImpact } from '../lib/haptics';
 import { legTimes, useHomeTimeZone } from '../lib/homeTime';
 import { useLiveHinge, useFoldablePosture, useRailInsets, hingeIsShut } from '../lib/layout';
@@ -892,7 +892,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
   const [savedPick, setSavedPick] = useState<boolean | null>(null);
   const savedMap = savedPick ?? !online;
   const planned = useMemo(() => legTimes(leg, homeZone), [leg, homeZone]);
-  const realLive = useLiveFlight(active.preview || active.demo || (planned.depart && planned.depart.getTime() - now > FAR_MS) ? undefined : leg.carrier, leg.date, planned.depart, planned.arrive);
+  const realLive = useLiveFlight(active.preview || active.demo || (planned.depart && planned.depart.getTime() - now > FAR_MS) ? undefined : leg.carrier, leg.date, planned.depart, planned.arrive, legEnds(leg));
   const live: LiveFlight | null = active.demo
     ? {
         flightStatus: active.demo.stage,

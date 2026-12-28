@@ -8,7 +8,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 import { setFamilyFlightTimes } from '../../lib/familyFlights';
 import { compareFlight, type Compared } from '../../lib/flightCheckRules';
-import { fetchFlightSchedule, fetchLiveFlight, type LiveFlight } from '../../lib/flightStatus';
+import { fetchFlightSchedule, fetchLiveFlight, type LiveFlight, legEnds } from '../../lib/flightStatus';
 import { setFlightTimes } from '../../lib/flightTrips';
 import { legTimes, useHomeTimeZone } from '../../lib/homeTime';
 import { getLanguage, t } from '../../lib/i18n';
@@ -84,7 +84,7 @@ function Row({ f, first, home, reload }: { f: FlightItem; first: boolean; home: 
     let r: Compared = { kind: 'none' };
     let at: number | null = null;
     if (lt.depart && lt.depart.getTime() - Date.now() <= 8 * HOUR) {
-      live = await fetchLiveFlight(leg.carrier, leg.date, lt.depart, lt.arrive, true);
+      live = await fetchLiveFlight(leg.carrier, leg.date, lt.depart, lt.arrive, true, legEnds(leg));
       if (live) {
         at = Date.parse(live.fetchedAt) || null;
         r = compareFlight(leg, { fromCode: leg.fromCode, toCode: leg.toCode, departTime: live.depart.scheduled?.slice(11, 16) || leg.departTime, arriveTime: live.arrive.scheduled?.slice(11, 16) });

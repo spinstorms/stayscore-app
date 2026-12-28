@@ -3,7 +3,7 @@ import React from 'react';
 import { Image, Platform, Pressable, View } from 'react-native';
 import { Text } from '../lib/TText';
 import type { LegTimes } from '../lib/homeTime';
-import { applyLiveTimes, liveFlightLine, useLiveFlight } from '../lib/flightStatus';
+import { applyLiveTimes, liveFlightLine, useLiveFlight, legEnds } from '../lib/flightStatus';
 import type { Hotel } from '../lib/types';
 import { FlightShareCardModal } from './FlightShareCardModal';
 import { airlineCode } from '../lib/aircraft';
@@ -110,7 +110,7 @@ export default function FlightPassCard({
   // width of the times row: under ~260 pt each half is too narrow for "DEPARTS · UK TIME" on one line
   const [rowW, setRowW] = React.useState(0);
   const narrow = rowW > 0 && rowW < 260;
-  const liveData = useLiveFlight(carrier, date, plannedLt.depart);
+  const liveData = useLiveFlight(carrier, date, plannedLt.depart, undefined, legEnds({ fromCode, toCode }));
   // on the day, the board shows the live times (a delay moves departure; landing moves only when the airline says)
   const lt = applyLiveTimes(plannedLt, liveData);
   const live = liveFlightLine(liveData, { timesShown: true });

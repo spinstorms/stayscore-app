@@ -246,12 +246,14 @@ export function SimpleHome({ hotels, trips, width, height, lap }: { hotels: Hote
 
   const today = soon && flightTrip ? <View ref={walkRef('flights')} collapsable={false} style={beside ? { flex: 1 } : undefined}><FlightIslandCard hotels={hotels} trip={flightTrip} next={soon} onOpen={() => router.push('/flights' as never)} fill={beside} hideRing={!wide} marginBottom={0} /></View> : null;
 
+  // each arrangement is its own set of boxes: a phone being opened kept the closed one's heights, and the cards ran under
+  // the box below them (28 Dec 2026)
   let cards: React.ReactNode;
   if (lap) {
-    cards = <View style={{ flexDirection: 'row', gap: GAP, height: Math.max(152, height - 106) }}>{soon ? hotelsCard() : flightsCard}{tripsCard}</View>;
+    cards = <View key="lap" style={{ flexDirection: 'row', gap: GAP, height: Math.max(152, height - 106) }}>{soon ? hotelsCard() : flightsCard}{tripsCard}</View>;
   } else if (beside) {
     cards = (
-      <View style={{ flexDirection: 'row', gap: GAP, height: room }}>
+      <View key="beside" style={{ flexDirection: 'row', gap: GAP, height: room }}>
         <View style={{ flex: 1.35 }}>{today ?? hotelsCard(true)}</View>
         <View style={{ flex: 1, gap: GAP }}>
           {today ? hotelsCard() : flightsCard}
@@ -261,7 +263,7 @@ export function SimpleHome({ hotels, trips, width, height, lap }: { hotels: Hote
     );
   } else if (wide) {
     cards = (
-      <View style={{ gap: GAP, height: room }}>
+      <View key="wide" style={{ gap: GAP, height: room }}>
         {today ?? <View style={{ flex: 1.3 }}>{hotelsCard(true)}</View>}
         <View style={{ flex: 1, flexDirection: 'row', gap: GAP }}>
           {today ? hotelsCard() : flightsCard}
@@ -271,7 +273,7 @@ export function SimpleHome({ hotels, trips, width, height, lap }: { hotels: Hote
     );
   } else if (today) {
     cards = (
-      <View style={{ gap: GAP, minHeight: room }}>
+      <View key="today" style={{ gap: GAP, minHeight: room }}>
         {today}
         <View style={{ flex: 1, minHeight: 2 * 118 + GAP, gap: GAP }}>
           {hotelsCard()}
@@ -281,7 +283,7 @@ export function SimpleHome({ hotels, trips, width, height, lap }: { hotels: Hote
     );
   } else {
     cards = (
-      <View style={{ gap: GAP, height: room }}>
+      <View key="three" style={{ gap: GAP, height: room }}>
         {hotelsCard()}
         {flightsCard}
         {tripsCard}

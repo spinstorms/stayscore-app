@@ -11,7 +11,7 @@ import { flightLogoKeys } from './aircraft';
 import { AIRLINE_LOGO_ASSETS } from './airlineLogoAssets';
 import { airportByCode, airportTimeZone, formatInZone } from './airports';
 import { demoFlightState, demoPlane, isDemoLeg, readTripMeta, SHOWCASE_DEMO_META } from './demoTrip';
-import { applyLiveTimes, fetchLiveFlight } from './flightStatus';
+import { applyLiveTimes, fetchLiveFlight, legEnds } from './flightStatus';
 import { getHomeTimeZone, legTimes, placeLegTimes } from './homeTime';
 import { heardForWidgets } from './planePosition';
 import { regionalKeyNear, regionalPhotoUrl } from './regionalPhotos';
@@ -225,7 +225,7 @@ export async function buildFlightBoard(
   const planned = placeLegTimes(leg, home, hotel(best.fromId?.split('~r')[0])?.zone, hotel(best.hotelId?.split('~r')[0])?.zone);
   // the same cached, windowed lookup the tent board and the Home card use: no extra calls (never for the example trip,
   // never for a boat or train)
-  const live = isDemo || !flight ? null : await fetchLiveFlight(leg.carrier, leg.date, planned.depart, planned.estimated ? undefined : planned.arrive).catch(() => null);
+  const live = isDemo || !flight ? null : await fetchLiveFlight(leg.carrier, leg.date, planned.depart, planned.estimated ? undefined : planned.arrive, false, legEnds(leg)).catch(() => null);
   const lt = applyLiveTimes(planned, live);
   const dep = lt.depart?.getTime() ?? best.dep;
   const unknown = !lt.arrive && !flight;

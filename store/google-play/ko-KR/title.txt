@@ -1,1 +1,1 @@
-StayOdds: 여행 단짝
+StayOdds: 호텔·항공편 추적

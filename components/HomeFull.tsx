@@ -13,7 +13,7 @@ import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { collectionPhoto, useCollections } from '../lib/collections';
 import { calendarDaysUntil, inTime } from '../lib/countdown';
 import { shortDate } from '../lib/dates';
-import { applyLiveTimes, useLiveFlight } from '../lib/flightStatus';
+import { applyLiveTimes, useLiveFlight, legEnds } from '../lib/flightStatus';
 import { fmtNum } from '../lib/format';
 import { lightImpact } from '../lib/haptics';
 import { legTimes, useHomeTimeZone } from '../lib/homeTime';
@@ -254,7 +254,7 @@ function FlightToday({ hotels, trip, next, onOpenTrips }: { hotels: Hotel[]; tri
   const homeZone = useHomeTimeZone();
   const { leg, demo } = next;
   const planned = legTimes(leg, homeZone);
-  const live = useLiveFlight(demo ? undefined : leg.carrier, leg.date, planned.depart ?? undefined, planned.arrive && !planned.estimated ? planned.arrive : undefined);
+  const live = useLiveFlight(demo ? undefined : leg.carrier, leg.date, planned.depart ?? undefined, planned.arrive && !planned.estimated ? planned.arrive : undefined, legEnds(leg));
   const lt = applyLiveTimes(planned, live);
   const demoOn = useDemoFlightState(demo);
   const stay = useMemo(() => trip.hotelIds.map((id) => hotels.find((h) => h.id === id)).find((h): h is Hotel => Boolean(h)), [trip.hotelIds, hotels]);

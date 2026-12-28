@@ -187,6 +187,7 @@ final class SharedFlightModel: ObservableObject {
     c.queryItems = [
       .init(name: "flight", value: f.flight), .init(name: "date", value: day.string(from: f.dep)),
       .init(name: "departUtc", value: iso.string(from: f.dep)), .init(name: "arriveUtc", value: iso.string(from: f.arr)),
+      .init(name: "from", value: f.from), .init(name: "to", value: f.to),
     ]
     var r = URLRequest(url: c.url!)
     let key = "sb_publishable_uOxstpHWaiYEhRUnmKY4hg_o_30iq0U"  // public key, as on the website

@@ -31,7 +31,7 @@ import { isDemoLeg, readTripMeta } from '../lib/demoTrip';
 import { setFlightBoardOpen } from '../lib/flightBoard';
 import { clearLine, SKY_NAMES, skyLine, useAirportWeather, type SkyKind } from '../lib/airportWeather';
 import { FLIGHT_COLORS, flightStatusColor } from '../lib/flightColors';
-import { applyLiveTimes, cachedLiveFlight, flightPlusKey, heldOnGroundByData, holdLine, fetchRouteFlights, routeMissText, useLiveFlight, type LiveFlight, type RouteFlight } from '../lib/flightStatus';
+import { applyLiveTimes, cachedLiveFlight, flightPlusKey, heldOnGroundByData, holdLine, fetchRouteFlights, routeMissText, useLiveFlight, type LiveFlight, type RouteFlight, legEnds } from '../lib/flightStatus';
 import { awayFromHome, legTimes, useHomeTimeZone, type LegTimes } from '../lib/homeTime';
 import { readFlightLink, type FlightLink } from '../lib/flightLink';
 import { calendarDaysUntil, farOff, flightCountdown, timeAgo, timeLength } from '../lib/countdown';
@@ -198,7 +198,7 @@ export async function loadAllFlights(homeZone: string): Promise<FlightItem[]> {
     ];
     for (const leg of legs) {
       if (!leg || leg.mode !== 'flight' || !leg.fromCode || !leg.toCode) continue;
-      const lt = applyLiveTimes(legTimes(leg, homeZone), cachedLiveFlight(leg.carrier, leg.date));
+      const lt = applyLiveTimes(legTimes(leg, homeZone), cachedLiveFlight(leg.carrier, leg.date, legEnds(leg)));
       const dep = lt.depart?.getTime();
       if (!dep) continue;
       const arrRaw = lt.arrive?.getTime();
@@ -218,7 +218,7 @@ export async function loadAllFlights(homeZone: string): Promise<FlightItem[]> {
 export async function loadFamilyFlightItems(homeZone: string): Promise<FlightItem[]> {
   const out: FlightItem[] = [];
   for (const leg of await loadFamilyFlights()) {
-    const lt = applyLiveTimes(legTimes(leg, homeZone), cachedLiveFlight(leg.carrier, leg.date));
+    const lt = applyLiveTimes(legTimes(leg, homeZone), cachedLiveFlight(leg.carrier, leg.date, legEnds(leg)));
     const dep = lt.depart?.getTime();
     if (!dep) continue;
     const arrRaw = lt.arrive?.getTime();
@@ -565,7 +565,7 @@ function RouteMap({ f, width, height, progress, color, duration }: { f: FlightIt
 /** Asks for one flight's live data for the whole page, so a flight drawn in two places (the list, and its card over the map)
  *  is still looked up once. Draws nothing. */
 function LiveLook({ f, onLive }: { f: FlightItem; onLive: (v: { key: string; live: LiveFlight | null }) => void }) {
-  const live = useLiveFlight(f.leg.carrier, f.leg.date, f.lt.depart, f.lt.arrive);
+  const live = useLiveFlight(f.leg.carrier, f.leg.date, f.lt.depart, f.lt.arrive, legEnds(f.leg));
   useEffect(() => onLive({ key: f.key, live }), [f.key, live, onLive]);
   return null;
 }
@@ -1001,7 +1001,7 @@ function until(f: FlightItem, now: number, stage: Stage): { n: string; unit: str
 
 export function FlightRow({ f, now, selected, bare, onPress }: { /** inside a card that has its own ground and dividers */ bare?: boolean; f: FlightItem; now: number; selected: boolean; onPress: () => void }) {
   const { s, p } = useFS();
-  const live = cachedLiveFlight(f.leg.carrier, f.leg.date);
+  const live = cachedLiveFlight(f.leg.carrier, f.leg.date, legEnds(f.leg));
   // the same live times as the card, so the list and the card never disagree (Oliver's phone, 14 Dec)
   const rlt = applyLiveTimes(f.lt, live);
   const stage = stageOf(f, now, live);
@@ -2733,7 +2733,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
 
   const mine = flights ?? [];
   const list = tab === 'family' ? family ?? [] : mine;
-  const live = list.filter((f) => stageOf(f, now, cachedLiveFlight(f.leg.carrier, f.leg.date)) !== 'past');
+  const live = list.filter((f) => stageOf(f, now, cachedLiveFlight(f.leg.carrier, f.leg.date, legEnds(f.leg))) !== 'past');
   const past = list.filter((f) => !live.includes(f)).reverse();
   const hero = list.find((f) => f.key === pick) ?? live[0] ?? past[0] ?? null;
   const thisYear = new Date().getFullYear();
@@ -2745,13 +2745,13 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
   const later = live.filter((f) => f !== big);
   const flown = past.filter((f) => f !== big);
   // from the day before until it has landed: everything the live card shows, right on the page
-  const bigLive = !!big && (WEB || big.dep - now < 24 * 60 * MIN || stageOf(big, now, cachedLiveFlight(big.leg.carrier, big.leg.date)) !== 'upcoming');
+  const bigLive = !!big && (WEB || big.dep - now < 24 * 60 * MIN || stageOf(big, now, cachedLiveFlight(big.leg.carrier, big.leg.date, legEnds(big.leg))) !== 'upcoming');
   const onList = tab === 'flights' || tab === 'family';
   // beside a list that already shows that whole card, its map is enough: never the same card twice
   const cardUp = cardOpen && tab !== 'passport' && !!hero && !(wide && onList && bigLive && hero.key === big?.key);
   // one flight is looked up at a time: the one whose card is open or on the map, else the next one
   const watched = tab === 'passport' ? null : WEB || cardOpen || tab === 'map' ? hero : big ?? hero;
-  const liveOf = (f: FlightItem) => (look?.key === f.key && look.live) || cachedLiveFlight(f.leg.carrier, f.leg.date);
+  const liveOf = (f: FlightItem) => (look?.key === f.key && look.live) || cachedLiveFlight(f.leg.carrier, f.leg.date, legEnds(f.leg));
   const year = yearPick ?? (flownYears.has(thisYear) || !hero ? thisYear : new Date(hero.dep).getFullYear());
 
   const chooseTab = (k: FlightsTab) => {
@@ -2759,7 +2759,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
     setOver(false);
     setMapYear(null);
     // a flight in the air is what you want to see on the map; otherwise every route
-    const up = k === 'map' ? mine.find((f) => stageOf(f, now, cachedLiveFlight(f.leg.carrier, f.leg.date)) === 'air') : undefined;
+    const up = k === 'map' ? mine.find((f) => stageOf(f, now, cachedLiveFlight(f.leg.carrier, f.leg.date, legEnds(f.leg))) === 'air') : undefined;
     setPick(up?.key ?? null);
     setAllRoutes(!up);
     setTab(k);
@@ -2863,7 +2863,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
   const lineOf = (f: FlightItem) => {
     const before = live[live.indexOf(f) - 1];
     // from the day before, a line keeps its status, both times and their colours
-    const near = f.dep - now < 24 * 60 * MIN || !!cachedLiveFlight(f.leg.carrier, f.leg.date);
+    const near = f.dep - now < 24 * 60 * MIN || !!cachedLiveFlight(f.leg.carrier, f.leg.date, legEnds(f.leg));
     return (
       <View key={f.key}>
         {before ? <Connection a={before} b={f} bare /> : null}
@@ -3005,7 +3005,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
   // the map should be on top and the card should be drawn over the top", like the trip planner)
   const heroA = hero ? airportByCode(hero.leg.fromCode) : null;
   const heroB = hero ? airportByCode(hero.leg.toCode) : null;
-  const heroLive = hero ? cachedLiveFlight(hero.leg.carrier, hero.leg.date) : null;
+  const heroLive = hero ? cachedLiveFlight(hero.leg.carrier, hero.leg.date, legEnds(hero.leg)) : null;
   const heroStage = hero ? stageOf(hero, now, heroLive) : 'upcoming';
   // flown in to one country, or pinched in by hand, the globe's map is flat and needs all of its window
   const [globeNear, setGlobeNear] = useState(false);

@@ -1,5 +1,8 @@
-Baru di StayOdds 1.6.7:
-• Wear OS: teks pas di setiap layar jam dengan ukuran font apa pun, tanpa terpotong di layar bulat
-• Wear OS: penerbanganmu, atau timer penerbangan di jam, tampil di tampilan jam sebagai aktivitas berlangsung
-• Bandingkan: lihat lokasi dua hotel di peta satelit, di ponsel dan jam
-• Widget dan komplikasi: nama hotel lebih pendek dan jelas
+Baru di StayOdds 1.7.12:
+• Penerbanganmu langsung di layar kunci: gate, keterlambatan, dan posisi pesawat
+• Hitung mundur check-in dan check-out
+• Tampilan baru: foto besar, halaman sederhana, peta layar penuh
+• Widget baru dan lebih besar
+• Dua hotel berdampingan di peta satelit
+• Kunci MICHELIN dan restoran berbintang di Penghargaan
+• 1.000 foto hotel tanpa internet

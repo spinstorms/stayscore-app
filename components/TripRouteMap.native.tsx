@@ -27,7 +27,7 @@ import { useFocusEffect } from 'expo-router';
 import { plateBoxFor, useLogoPinIcons, type LogoPinItem } from './LogoPinIcons';
 import { countryName, flagEmoji, isoForCountry } from '../lib/regionFlags';
 import { legTimes, useHomeTimeZone } from '../lib/homeTime';
-import { applyLiveTimes, useLiveFlight } from '../lib/flightStatus';
+import { applyLiveTimes, useLiveFlight, legEnds } from '../lib/flightStatus';
 import type { TransportLeg } from '../lib/tripExport';
 import FlightTimesStrip from './FlightTimesStrip';
 import FlightPassCard from './FlightPassCard';
@@ -1138,7 +1138,7 @@ export function TripRouteMap({
   };
   const curPlanned = upcoming[Math.min(flightIdx, Math.max(upcoming.length - 1, 0))];
   // on the day, the map clock and countdown follow the live times (a delay moves departure; Oliver 11 Dec, BA800)
-  const curLive = useLiveFlight((curPlanned?.j.leg as TransportLeg | undefined)?.carrier, (curPlanned?.j.leg as TransportLeg | undefined)?.date, curPlanned?.lt.depart);
+  const curLive = useLiveFlight((curPlanned?.j.leg as TransportLeg | undefined)?.carrier, (curPlanned?.j.leg as TransportLeg | undefined)?.date, curPlanned?.lt.depart, undefined, legEnds(curPlanned?.j.leg as TransportLeg | undefined));
   const cur = curPlanned ? { ...curPlanned, lt: applyLiveTimes(curPlanned.lt, curLive) } : curPlanned;
   // the full flight card only opens by itself from 24 hours before take-off (or in the air); before that it's a slim pill
   const curDepartMs = cur?.lt.depart?.getTime();

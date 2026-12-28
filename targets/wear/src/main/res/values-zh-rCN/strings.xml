@@ -56,7 +56,6 @@
     <string name="timer_reset">重置</string>
     <string name="in_x">%1$s后</string>
     <string name="seat_x">座位 %1$s</string>
-    <string name="taxi_empty">在手机上添加行程，即可以当地语言显示酒店。</string>
     <string name="taxi_translated">名称已在手机上翻译</string>
     <string name="taxi_other_a11y">其他酒店的出租车卡片</string>
     <string name="other_hotels">其他酒店</string>
@@ -65,7 +64,6 @@
     <string name="sunrise">日出</string>
     <string name="rain_pct">降雨%1$d%%</string>
     <string name="list_sep">，</string>
-    <string name="bedside_empty">在手机上添加行程，查看酒店当地时间和天气</string>
     <string name="near_empty">开启定位，在手机上打开 StayOdds。</string>
     <string name="shortlist_empty">在手机上的 StayOdds 收藏酒店。</string>
     <string name="trip_weather">行程天气</string>

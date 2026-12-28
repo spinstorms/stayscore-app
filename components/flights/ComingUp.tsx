@@ -6,7 +6,7 @@ import { AIRLINE_LOGO_ASSETS } from '../../lib/airlineLogoAssets';
 import { airportByCode, airportCountry, airportTimeZone } from '../../lib/airports';
 import { calendarDaysUntil, inTime, timeAgo, timeLength } from '../../lib/countdown';
 import { flightStatusColor } from '../../lib/flightColors';
-import { applyLiveTimes, cachedLiveFlight } from '../../lib/flightStatus';
+import { applyLiveTimes, cachedLiveFlight, legEnds } from '../../lib/flightStatus';
 import { lightImpact } from '../../lib/haptics';
 import { getLanguage, t } from '../../lib/i18n';
 import { Ionicons, RoutePlane } from '../../lib/SystemIcon';
@@ -55,7 +55,7 @@ function BigTime({ place, code, time, color, end }: { place: string; code?: stri
 /** The next flight while it is still a day or more away. From the day before, the whole live card takes its place. */
 export function NextFlightCard({ f, now, width, onPress }: { f: FlightItem; now: number; width: number; onPress: () => void }) {
   const { p } = useFS();
-  const live = cachedLiveFlight(f.leg.carrier, f.leg.date);
+  const live = cachedLiveFlight(f.leg.carrier, f.leg.date, legEnds(f.leg));
   const lt = applyLiveTimes(f.lt, live);
   const cancelled = live?.flightStatus === 'cancelled';
   const delay = delayOf(live);
@@ -120,7 +120,7 @@ export function FlightLine({ f, now, past, selected, onPress }: { f: FlightItem;
   // "6 months" in the phone's language: the number over its word
   const far = days < 2 ? inTime(days) : timeLength(days);
   const cut = days < 2 ? null : /^(\d+)\s*(\D+)$/.exec(far);
-  const live = past ? cachedLiveFlight(f.leg.carrier, f.leg.date) : null;
+  const live = past ? cachedLiveFlight(f.leg.carrier, f.leg.date, legEnds(f.leg)) : null;
   const logo = AIRLINE_LOGO_ASSETS[airlineCode(f.leg.carrier)];
   const oldYear = past && new Date(f.dep).getFullYear() !== new Date(now).getFullYear();
   const sub = [

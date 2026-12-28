@@ -429,7 +429,8 @@ export async function addFlightToWallet(leg: TransportLeg): Promise<WalletResult
   // 17:50 with no gate while BA803 was 28 min late from D32)
   let live: import('./flightStatus').LiveFlight | null = null;
   try {
-    live = (require('./flightStatus') as typeof import('./flightStatus')).cachedLiveFlight(leg.carrier, leg.date);
+    const fs = require('./flightStatus') as typeof import('./flightStatus');
+    live = fs.cachedLiveFlight(leg.carrier, leg.date, fs.legEnds(leg));
   } catch {
     live = null;
   }

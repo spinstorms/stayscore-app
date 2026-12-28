@@ -27,7 +27,7 @@ export function homeFlightAboutToLand(meta: TripPlanMeta | null | undefined, hom
   let lt = legTimes(leg, homeZone);
   try {
     const fs = require('./flightStatus') as typeof import('./flightStatus');
-    const live = fs.cachedLiveFlight(leg.carrier, leg.date);
+    const live = fs.cachedLiveFlight(leg.carrier, leg.date, fs.legEnds(leg));
     if (live?.flightStatus === 'landed') return true;
     if (live) lt = fs.applyLiveTimes(lt, live);
   } catch {}

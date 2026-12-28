@@ -56,7 +56,6 @@
     <string name="timer_reset">إعادة ضبط</string>
     <string name="in_x">بعد %1$s</string>
     <string name="seat_x">المقعد %1$s</string>
-    <string name="taxi_empty">أضف رحلة على هاتفك لترى فندقك باللغة المحلية.</string>
     <string name="taxi_translated">تُرجم الاسم على هاتفك</string>
     <string name="taxi_other_a11y">بطاقة التاكسي لفندق آخر</string>
     <string name="other_hotels">فنادق أخرى</string>
@@ -65,7 +64,6 @@
     <string name="sunrise">الشروق</string>
     <string name="rain_pct">%1$d%% مطر</string>
     <string name="list_sep">"، "</string>
-    <string name="bedside_empty">أضف رحلة على هاتفك لترى وقت فندقك وطقسه</string>
     <string name="near_empty">افتح StayOdds على هاتفك مع تشغيل الموقع.</string>
     <string name="shortlist_empty">احفظ فنادق في StayOdds على هاتفك.</string>
     <string name="trip_weather">طقس الرحلة</string>

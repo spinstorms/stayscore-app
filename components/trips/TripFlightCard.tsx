@@ -12,7 +12,7 @@ import { PressableBounce } from '../Motion';
 import { airlineCode } from '../../lib/aircraft';
 import { AIRLINE_LOGO_ASSETS } from '../../lib/airlineLogoAssets';
 import { flightStatusColor } from '../../lib/flightColors';
-import { applyLiveTimes, useLiveFlight } from '../../lib/flightStatus';
+import { applyLiveTimes, useLiveFlight, legEnds } from '../../lib/flightStatus';
 import { lightImpact } from '../../lib/haptics';
 import { t } from '../../lib/i18n';
 import { legTimes } from '../../lib/homeTime';
@@ -37,7 +37,7 @@ export function TripFlightCard({
   style?: object;
 }) {
   const planned = legTimes(leg, homeZone);
-  const live = useLiveFlight(leg.carrier, leg.date, planned.depart, planned.arrive);
+  const live = useLiveFlight(leg.carrier, leg.date, planned.depart, planned.arrive, legEnds(leg));
   const lt = applyLiveTimes(planned, live);
   const dep = lt.depart?.getTime();
   const arr = lt.arrive?.getTime();

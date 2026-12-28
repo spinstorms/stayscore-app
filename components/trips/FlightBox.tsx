@@ -8,7 +8,7 @@ import { airlineTint } from '../../lib/airlineColours';
 import { AIRLINE_LOGO_ASSETS } from '../../lib/airlineLogoAssets';
 import { calendarDaysUntil, flightCountdown, flightInHours } from '../../lib/countdown';
 import { flightStatusColor } from '../../lib/flightColors';
-import { applyLiveTimes, useLiveFlight } from '../../lib/flightStatus';
+import { applyLiveTimes, useLiveFlight, legEnds } from '../../lib/flightStatus';
 import { lightImpact } from '../../lib/haptics';
 import { planePhotos } from '../../lib/planePhotos';
 import { awayFromHome, legTimes, useHomeNow } from '../../lib/homeTime';
@@ -54,7 +54,7 @@ export function FlightBox({ leg, c: card, homeZone, slotName, landing, onWeather
   onChange?: () => void;
 }) {
   const planned = legTimes(leg, homeZone);
-  const live = useLiveFlight(leg.carrier, leg.date, planned.depart, planned.arrive);
+  const live = useLiveFlight(leg.carrier, leg.date, planned.depart, planned.arrive, legEnds(leg));
   const lt = applyLiveTimes(planned, live);
   const homeNow = useHomeNow(homeZone, awayFromHome(leg.fromCode, leg.toCode, homeZone));
   const wx = useStayWeather(landing?.lat, landing?.lng, landing?.checkIn, landing?.checkOut);

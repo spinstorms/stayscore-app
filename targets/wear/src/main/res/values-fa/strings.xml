@@ -56,7 +56,6 @@
     <string name="timer_reset">بازنشانی</string>
     <string name="in_x">%1$s دیگر</string>
     <string name="seat_x">صندلی %1$s</string>
-    <string name="taxi_empty">روی گوشی سفر اضافه کنید تا هتلتان به زبان محلی دیده شود.</string>
     <string name="taxi_translated">نام در گوشی ترجمه شد</string>
     <string name="taxi_other_a11y">کارت تاکسی برای هتل دیگر</string>
     <string name="other_hotels">هتل‌های دیگر</string>
@@ -65,7 +64,6 @@
     <string name="sunrise">طلوع آفتاب</string>
     <string name="rain_pct">%1$d%% باران</string>
     <string name="list_sep">"، "</string>
-    <string name="bedside_empty">برای ساعت و آب‌وهوای هتل، در گوشی سفر اضافه کنید</string>
     <string name="near_empty">StayOdds را با موقعیت مکانی روشن روی گوشی باز کنید.</string>
     <string name="shortlist_empty">هتل‌ها را در StayOdds روی گوشی ذخیره کنید.</string>
     <string name="trip_weather">آب‌وهوای سفر</string>

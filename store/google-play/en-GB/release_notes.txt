@@ -1,5 +1,8 @@
-New in StayOdds 1.6.7:
-• Wear OS: text on every watch screen fits at any font size, with nothing cut off on round screens
-• Wear OS: your flight, or the watch's own flight timer, shows on the watch face as an ongoing activity
-• Compare: see where two hotels are on a satellite map, on phone and watch
-• Widgets and watch complications: shorter, clearer hotel names
+New in StayOdds 1.7.12:
+• Your flight live on the lock screen: gate, delays and where the plane is
+• A countdown to check-in and check-out, by itself
+• A new look: big photos, simple pages and full-screen maps
+• New and larger widgets, including Flight board and Window seat
+• Two hotels side by side on a satellite map
+• MICHELIN Keys, starred restaurants and more in Awards
+• 1,000 hotel photos that show with no internet

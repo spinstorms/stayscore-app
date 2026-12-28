@@ -1,5 +1,8 @@
-Neu in StayOdds 1.6.7:
-• Wear OS: Text passt auf jedem Uhrenbildschirm bei jeder Schriftgröße, nichts wird auf runden Displays abgeschnitten
-• Wear OS: Dein Flug oder der Flug-Timer der Uhr erscheint als laufende Aktivität auf dem Zifferblatt
-• Vergleichen: Sieh auf einer Satellitenkarte, wo zwei Hotels liegen, auf Handy und Uhr
-• Widgets und Komplikationen: kürzere, klarere Hotelnamen
+Neu in StayOdds 1.7.12:
+• Dein Flug live auf dem Sperrbildschirm: Gate, Verspätung und Position
+• Countdown bis zum Check-in und Check-out
+• Neues Design: große Fotos, einfache Seiten, Karten im Vollbild
+• Neue und größere Widgets
+• Zwei Hotels auf einer Satellitenkarte
+• MICHELIN Keys und Sternerestaurants bei den Auszeichnungen
+• 1.000 Hotelfotos auch ohne Internet

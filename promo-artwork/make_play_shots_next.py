@@ -12,7 +12,8 @@ def canvas(W,H):
     return g.resize((W,H)).convert('RGBA')
 mps.canvas=canvas
 from make_site_android_149 import framed, OPEN, SHUT, ART, clean_shield
-mps.clean_status=lambda im: clean_shield(im,164,220,40,112)
+mps.clean_status=lambda im: clean_shield(im,164,296,40,112)  # the plane and the shield beside the clock
+import make_store_shots_v9 as v9; v9.ICON=R.parent/'assets'/'images'/'icon-main.png'
 OUT=R/"play-next"; C=R/'captures-next'/'android'
 TAB=ART/"pixel_tablet"
 def wide(src,a,b,W,H,skin,box):
@@ -32,20 +33,20 @@ def sheet(fs,o,c,h):
 if __name__=='__main__':
     which=sys.argv[1]
     if which=='phone':
-        S=[("home","Luxury hotels,","scored honestly."),("live2","Your flight, live","on the map."),("hotel","One honest score","for every hotel."),("cmp","Two hotels?","See which wins."),("cheap","Find the month","it costs least."),("top","The ten best hotels,","by one clear rule."),("ex","Over 4,000 hotels,","one place to look."),("trip","Plan the whole trip,","flights included.")]
+        S=[("home","Hotels and flights,","in one app."),("live2","Your flight, live","on the map."),("hotel","One honest score","for every hotel."),("cmp","Two hotels?","See which wins."),("cheap","Find the month","it costs least."),("top","Every big award,","in one place."),("ex","Over 4,000 hotels,","one place to look."),("trip","Plan the whole trip,","flights included.")]
         (OUT/'phone').mkdir(parents=True,exist_ok=True); fs=[]
         for n,(k,a,b) in enumerate(S,1):
             p=OUT/'phone'/f"{n:02d}-{k}.jpg"; mps.make(C/f"ph-{k}.png",a,b,1440,2560,n==1).convert('RGB').save(p,quality=94,subsampling=0); fs.append(p)
         sheet(fs,R/'captures-next'/'sheet-play-phone.jpg',4,860)
     if which=='fold':
-        S=[("live","Your flight, live","on the map."),("home","Luxury hotels,","scored honestly."),("hotel","One honest score","for every hotel."),("cmp","Two hotels?","See which wins."),("top","The ten best hotels,","by one clear rule."),("trip","Plan the whole trip,","flights included."),("cheap","Find the month","it costs least.")]
+        S=[("live","Your flight, live","on the map."),("home","Hotels and flights,","in one app."),("hotel","One honest score","for every hotel."),("cmp","Two hotels?","See which wins."),("top","Every big award,","in one place."),("trip","Plan the whole trip,","flights included."),("cheap","Find the month","it costs least.")]
         (OUT/'foldable').mkdir(parents=True,exist_ok=True); fs=[]
         for n,(k,a,b) in enumerate(S,1):
-            p=OUT/'foldable'/f"{n:02d}-{k}.jpg"; wide(C/f"fo-{k}.png",a,b,2160,2160,OPEN,(240,296,44,94)).save(p,quality=94,subsampling=0); fs.append(p)
+            p=OUT/'foldable'/f"{n:02d}-{k}.jpg"; wide(C/f"fo-{k}.png",a,b,2160,2160,OPEN,(240,372,44,94)).save(p,quality=94,subsampling=0); fs.append(p)
         sheet(fs,R/'captures-next'/'sheet-play-fold.jpg',4,560)
     if which=='tablet':
-        S=[("home","Luxury hotels,","scored honestly."),("live","Your flight, live","on the map."),("hotel","One honest score","for every hotel."),("cmp","Two hotels?","See which wins."),("top","The ten best hotels,","by one clear rule."),("trip","Plan the whole trip,","flights included.")]
+        S=[("home","Hotels and flights,","in one app."),("live","Your flight, live","on the map."),("hotel","One honest score","for every hotel."),("cmp","Two hotels?","See which wins."),("top","Every big award,","in one place."),("trip","Plan the whole trip,","flights included.")]
         (OUT/'tablet').mkdir(parents=True,exist_ok=True); fs=[]
         for n,(k,a,b) in enumerate(S,1):
-            p=OUT/'tablet'/f"{n:02d}-{k}.jpg"; wide(C/f"tb-{k}.png",a,b,2560,1440,TAB,(0,1,0,0)).save(p,quality=94,subsampling=0); fs.append(p)
+            p=OUT/'tablet'/f"{n:02d}-{k}.jpg"; wide(C/f"tb-{k}.png",a,b,2560,1440,TAB,(262,362,24,80)).save(p,quality=94,subsampling=0); fs.append(p)
         sheet(fs,R/'captures-next'/'sheet-play-tablet.jpg',3,520)

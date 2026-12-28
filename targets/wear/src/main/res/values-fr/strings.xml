@@ -56,7 +56,6 @@
     <string name="timer_reset">Remettre à zéro</string>
     <string name="in_x">Dans %1$s</string>
     <string name="seat_x">Siège %1$s</string>
-    <string name="taxi_empty">Ajoutez un voyage sur le téléphone pour voir votre hôtel dans la langue locale.</string>
     <string name="taxi_translated">Nom traduit sur votre téléphone</string>
     <string name="taxi_other_a11y">Carte taxi pour un autre hôtel</string>
     <string name="other_hotels">Autres hôtels</string>
@@ -65,7 +64,6 @@
     <string name="sunrise">Lever du soleil</string>
     <string name="rain_pct">%1$d%% pluie</string>
     <string name="list_sep">", "</string>
-    <string name="bedside_empty">Ajoutez un voyage sur votre téléphone pour l\'heure et la météo de votre hôtel</string>
     <string name="near_empty">Ouvrez StayOdds sur le téléphone, localisation activée.</string>
     <string name="shortlist_empty">Enregistrez des hôtels dans StayOdds sur le téléphone.</string>
     <string name="trip_weather">Météo du voyage</string>

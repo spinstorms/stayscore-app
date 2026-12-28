@@ -23,7 +23,7 @@ function merc(p: LL): { x: number; y: number } {
 }
 
 export function OfflineRouteMap({
-  width, height, cover, path, flown, ahead, plane, heading, from, to, fromCode, toCode, flightColor, planeIcon, zoom, follow,
+  width, height, cover, path, flown, ahead, plane, heading, from, to, fromCode, toCode, flightColor, planeIcon, zoom, follow, noCredit,
 }: {
   width: number;
   height: number;
@@ -43,6 +43,8 @@ export function OfflineRouteMap({
   planeIcon?: React.ReactNode;
   /** the board's + and − buttons: each step doubles or halves the scale */
   zoom?: number;
+  /** a small picture of the route: the satellite credit is on the Photo credits page (Settings) instead (Oliver, 28 Dec 2026) */
+  noCredit?: boolean;
   /** keep the plane in the middle (the board's follow button) */
   follow?: boolean;
 }) {
@@ -211,7 +213,7 @@ export function OfflineRouteMap({
           )}
         </View>
       ) : null}
-      {sat.length ? (
+      {sat.length && !noCredit ? (
         <Text style={{ position: 'absolute', right: cover.right + 6, bottom: cover.bottom + 4, color: 'rgba(255,255,255,0.7)', fontSize: 9 }}>{SAT_CREDIT}</Text>
       ) : null}
     </View>

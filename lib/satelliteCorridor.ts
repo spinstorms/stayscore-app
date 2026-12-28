@@ -146,10 +146,13 @@ export function corridorTiles(path: LL[]): { z: number; x: number; y: number }[]
   const seen = new Set<string>();
   for (const z of SAT_ZOOMS) {
     const n = 2 ** z;
+    // the few big pictures seen when a whole long route is on screen reach one further each way: the corner of the
+    // Singapore to London map was left dark (28 Dec 2026)
+    const reach = z <= 4 ? 2 : 1;
     for (const p of path) {
       const t = tileOf(p, z);
-      for (let dx = -1; dx <= 1; dx++) {
-        for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -reach; dx <= reach; dx++) {
+        for (let dy = -reach; dy <= reach; dy++) {
           const x = (((t.x + dx) % n) + n) % n;
           const y = t.y + dy;
           if (y < 0 || y >= n) continue;
@@ -172,11 +175,11 @@ const running = new Set<string>();
  * Saves the strip for a flight, once, on any connection (on mobile data without the most detailed zoom). Safe to call on every render of a
  * flight screen: it does nothing if the strip is saved or a download for it is running.
  */
-export async function prepareSatelliteForRoute(from: LL | null | undefined, to: LL | null | undefined): Promise<void> {
+export async function prepareSatelliteForRoute(from: LL | null | undefined, to: LL | null | undefined, /** a small map needs only the first zooms (about 1 MB at most) */ topZ = SAT_MAX_Z): Promise<void> {
   const F = fs();
   const N = net();
   if (!F || !from || !to || !Number.isFinite(from.lat) || !Number.isFinite(to.lat)) return;
-  const id = `${from.lat.toFixed(2)},${from.lng.toFixed(2)}>${to.lat.toFixed(2)},${to.lng.toFixed(2)}`;
+  const id = `${from.lat.toFixed(2)},${from.lng.toFixed(2)}>${to.lat.toFixed(2)},${to.lng.toFixed(2)}:${topZ}`;
   if (running.has(id)) return;
   const have = loadSaved();
   let wifi = false;
@@ -187,7 +190,7 @@ export async function prepareSatelliteForRoute(from: LL | null | undefined, to: 
   } catch {
     return;
   }
-  const want = corridorTiles(greatCircle(from, to)).filter((t) => !have.has(satKey(t.z, t.x, t.y)) && (wifi || t.z <= MOBILE_MAX_Z));
+  const want = corridorTiles(greatCircle(from, to)).filter((t) => !have.has(satKey(t.z, t.x, t.y)) && t.z <= topZ && (wifi || t.z <= MOBILE_MAX_Z));
   if (!want.length) return;
   const d = folder();
   if (!d) return;

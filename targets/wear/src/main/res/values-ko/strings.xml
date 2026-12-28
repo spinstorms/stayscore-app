@@ -56,7 +56,6 @@
     <string name="timer_reset">재설정</string>
     <string name="in_x">%1$s 후</string>
     <string name="seat_x">좌석 %1$s</string>
-    <string name="taxi_empty">휴대폰에서 여행을 추가하면 호텔이 현지 언어로 표시됩니다.</string>
     <string name="taxi_translated">휴대폰에서 이름 번역됨</string>
     <string name="taxi_other_a11y">다른 호텔 택시 카드</string>
     <string name="other_hotels">기타 호텔</string>
@@ -65,7 +64,6 @@
     <string name="sunrise">일출</string>
     <string name="rain_pct">비 %1$d%%</string>
     <string name="list_sep">", "</string>
-    <string name="bedside_empty">휴대폰에서 여행을 추가하면 호텔 시간과 날씨가 표시됩니다</string>
     <string name="near_empty">위치를 켜고 휴대폰에서 StayOdds를 여세요.</string>
     <string name="shortlist_empty">휴대폰의 StayOdds에서 호텔을 저장하세요.</string>
     <string name="trip_weather">여행 날씨</string>

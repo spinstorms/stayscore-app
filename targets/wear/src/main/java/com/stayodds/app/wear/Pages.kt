@@ -788,7 +788,7 @@ fun TaxiPage(pickedId: String? = null, showPill: Boolean = true) {
         ListScreen(clock = false, top = 0.2f) {
             item { Icon(R.drawable.ic_car, Apricot, 28.dp) }
             item { Text(t(R.string.page_taxi), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold) }
-            item { InfoText(if (app.snap != null) t(R.string.taxi_empty) else t(R.string.empty_not_synced), size = 12.sp) }
+            item { InfoText(if (app.snap != null) t(R.string.add_trip_on_phone) else t(R.string.empty_not_synced), size = 12.sp) }
             if (showPill) item { NextPagePill(t(R.string.page_bedside)) { app.page(3) } }
         }
         return
@@ -964,7 +964,7 @@ fun BedsidePage() {
                     Spacer(Modifier.width(5.dp))
                     FitText(listOf(stop.name, shortName(stop.name)), 11f, 10f, soft, FontWeight.SemiBold, Modifier.weight(1f, fill = false))
                 }
-            } else InfoText(t(R.string.bedside_empty), color = soft, size = 12.sp)
+            } else InfoText(t(R.string.add_trip_on_phone), color = soft, size = 12.sp)
         }
         if (!app.ambient) item { NextPagePill(t(R.string.page_near), bedside = true) { app.page(4) } }
     }
