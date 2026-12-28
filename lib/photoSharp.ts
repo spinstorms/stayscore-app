@@ -34,8 +34,25 @@ export function isSharp(url: string, px = 1000): boolean {
   return !w || w >= px;
 }
 
-/** a party, a parade or an offer banner says nothing about the hotel: left out of its big pictures while it has others */
-export const isOccasion = (url: string) => /festive|countdown|xmas|christmas|new-?years?-|halloween|parade|[-_]offers?[-_.]|voucher|gift-?card|brochure/i.test(url.split('/').pop() ?? '');
+/** photos looked at by eye that don't show the hotel: people as the subject, or a logo, a bank card, a blank background */
+let notHotel: Set<string> | null = null;
+function notHotelPhotos(): Set<string> {
+  if (!notHotel) {
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const file = require('../assets/data/people-photos.json') as { people: string; other: string };
+      notHotel = new Set([...file.people.split('|'), ...file.other.split('|')]);
+    } catch {
+      notHotel = new Set();
+    }
+  }
+  return notHotel;
+}
+
+/** a party, a parade, an offer banner or people posing (Oliver, 28 Dec 2026: "we need hotel pictures, not pictures of people
+ *  standing around") says nothing about the hotel: left out of its big pictures while it has others */
+export const isOccasion = (url: string) =>
+  /festive|countdown|xmas|christmas|new-?years?-|halloween|parade|[-_]offers?[-_.]|voucher|gift-?card|brochure/i.test(url.split('/').pop() ?? '') || notHotelPhotos().has(photoKey(url));
 
 /** the hotel's face, sharp enough for the whole screen, with the built-in copy under it while it loads */
 export function facePhoto(h: Pick<Hotel, 'id' | 'thumbnail'>) {

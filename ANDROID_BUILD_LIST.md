@@ -3,15 +3,15 @@
 Live on Google now: 1.6.9, phone and watch (published 28 Dec 2026). Ticked = tested on a device or emulator.
 
 ## Written for this build
-- [ ] 1. Flight countdown on the lock screen
-- [ ] 2. Flight card starts by itself, 12 hours before take-off
-- [ ] 3. Hotel card starts by itself: check-in countdown, "Night 2 of 3", check-out countdown
+- [x] 1. Flight countdown on the lock screen
+- [x] 2. Flight card starts by itself, 12 hours before take-off
+- [x] 3. Hotel card starts by itself: check-in countdown, "Night 2 of 3", check-out countdown
 - [ ] 4. Delay, gate and cancellation alerts on phones older than Android 16
-- [ ] 5. Cancelled, minutes late, arrival terminal and baggage belt on the card
+- [x] 5. Cancelled, minutes late, arrival terminal and baggage belt on the card
 - [ ] 6. "Boarding soon" alert
 - [ ] 7. "On the way to your hotel" after the airport
-- [ ] 8. Cards come back after a restart
-- [ ] 9. Reminders on time while the phone sleeps
+- [x] 8. Cards come back after a restart
+- [x] 9. Reminders on time while the phone sleeps
 - [ ] 10. 182 plane photos built in
 - [ ] 11. "Scheduled" until live data says "On time"
 - [ ] 12. Navy and gold passport icon

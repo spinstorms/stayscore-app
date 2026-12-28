@@ -21,6 +21,7 @@ import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { shade, subjectOf } from '../lib/palette';
 import { regionalPhotoForPlace } from '../lib/regionalPhotos';
 import { facePhoto, isOccasion, isSharp } from '../lib/photoSharp';
+import { brightPhotoUri } from '../lib/widePhotos';
 import { useScreenStatusBar } from '../lib/useScreenStatusBar';
 import {
   getBestMonths,
@@ -404,7 +405,11 @@ export function HotelDetailContent({
   const faceUri = (sharp.source as { uri?: string } | undefined)?.uri;
   const viewerPhotos = faceUri && !thumbIsCopy ? [faceUri, ...allPhotos.slice(1).filter((u) => photoKey(u) !== photoKey(faceUri))] : allPhotos;
   // the tiles take the sharp ones of the hotel's own photos; small ones only when there is nothing better
-  const others = allPhotos.slice(1).filter((u) => (!faceUri || photoKey(u) !== photoKey(faceUri)) && !isOccasion(u));
+  // the Weather tile shows the sunny photo its page opens with, when one was picked, and no other tile repeats it (28 Dec 2026:
+  // the tile took the fourth photo of the gallery whatever it was, a boxing gym at W Koh Samui)
+  const brightUri = brightPhotoUri(hotel.id);
+  const sunny = brightUri && (!faceUri || photoKey(brightUri) !== photoKey(faceUri)) ? brightUri : null;
+  const others = allPhotos.slice(1).filter((u) => (!faceUri || photoKey(u) !== photoKey(faceUri)) && (!sunny || photoKey(u) !== photoKey(sunny)) && !isOccasion(u));
   const best = others.filter((u) => isSharp(u));
   const tiles = best.length >= 3 ? best : [...best, ...others.filter((u) => !best.includes(u) && isSharp(u, 600))];
   const pic = (i: number): Photo => (i && tiles.length ? { source: { uri: tiles[(i - 1) % tiles.length] }, backup: heroPic.source } : heroPic);
@@ -900,7 +905,7 @@ export function HotelDetailContent({
       photo: pic(1),
     },
     ...(climate
-      ? [{ k: 'weather' as const, label: 'Weather', big: showTemp((climate.sea ?? climate.high)[thisMonth]), sub: t(climate.sea ? 'sea in {0}' : 'usual high in {0}', { 0: monthLong(thisMonth) }), photo: pic(4) }]
+      ? [{ k: 'weather' as const, label: 'Weather', big: showTemp((climate.sea ?? climate.high)[thisMonth]), sub: t(climate.sea ? 'sea in {0}' : 'usual high in {0}', { 0: monthLong(thisMonth) }), photo: sunny ? { source: { uri: sunny }, backup: heroPic.source } : pic(4) }]
       : []),
     {
       k: 'reviews',

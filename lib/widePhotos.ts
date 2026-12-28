@@ -21,6 +21,12 @@ const load = (): File => {
 // most come from one place, kept as their number alone
 const full = (u: string) => (/^\d+$/.test(u) ? `https://static.cupid.travel/hotels/${u}.jpg` : u);
 
+/** the sunny photo picked by eye for this hotel's weather, when its cover isn't one */
+export function brightPhotoUri(hotelId: string): string | null {
+  const u = load().bright[hotelId];
+  return u ? full(u) : null;
+}
+
 export function widePhotoUri(hotelId: string): string | null {
   const f = load();
   // a sunny photo before a night one: the weather should make you want to go (Oliver, 28 Dec 2026: "light and airy")

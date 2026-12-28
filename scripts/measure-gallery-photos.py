@@ -16,6 +16,12 @@ for f in ('hero-photos', 'gallery-sharp', 'collection-photos'):
 # a party, a parade or an offer banner is never the hotel's face (Oliver, 28 Dec 2026: Cocana showed New Year fireworks)
 OCCASION = re.compile(r'festive|countdown|xmas|christmas|new-?years?-|halloween|parade|[-_]offers?[-_.]|voucher|gift-?card|brochure', re.I)
 
+# people posing, logos and bank cards, checked by eye (scripts/people-photos.py)
+sys.path.insert(0, f'{web}/scripts')
+from sharp_photos import photo_key
+skip = json.load(open('assets/data/people-photos.json'))
+SKIP = set((skip['people'] + '|' + skip['other']).split('|'))
+
 def size(url):
     try:
         r = urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'}), timeout=7)
@@ -31,7 +37,7 @@ def size(url):
         return None
 
 def best(hid):
-    found = [(x['u'], size(x['u'])) for x in gallery[hid]['photos'][:8] if not OCCASION.search(x['u'].rsplit('/', 1)[-1])]
+    found = [(x['u'], size(x['u'])) for x in gallery[hid]['photos'][:8] if not OCCASION.search(x['u'].rsplit('/', 1)[-1]) and photo_key(x['u']) not in SKIP]
     wide = [(u, s) for u, s in found if s and s[0] >= 1600 and 1.2 <= s[0] / s[1] <= 2.4]
     if not wide:
         return hid, None
