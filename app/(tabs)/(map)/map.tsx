@@ -14,7 +14,7 @@ import { AroundHotelPanel, AroundHotelPill, mapPlacesFor, useAroundStay } from '
 import { GlassSurface } from '../../../components/GlassSurface';
 import { lazyTab } from '../../../components/LazyTab';
 import { DotMap } from '../../../components/map/DotMap';
-import { MapBar, MapChoices, MapColumn, MapHotelCard, MapListSheet, MapRows, MapTools, type ColumnButton } from '../../../components/map/MapPanels';
+import { MapBar, MapChoices, MapHotelCard, MapListSheet, MapRows, MapTools, MapTopCard, type ColumnButton } from '../../../components/map/MapPanels';
 import { NativeHotelMap, nativeMapAvailable } from '../../../components/map/NativeHotelMap';
 import type { MapBounds, MapCameraState, MapPlace, MapStyleMode, NativeHotelMapHandle } from '../../../components/map/types';
 import { mx, my } from '../../../components/map/types';
@@ -107,7 +107,23 @@ function boundsOfCamera(cam: MapCameraState | null | undefined): MapBounds | nul
   return { minLat: cam.latitude - latSpan / 2, maxLat: cam.latitude + latSpan / 2, minLng: cam.longitude - lngSpan / 2, maxLng: cam.longitude + lngSpan / 2 };
 }
 
+/** The map itself starts once there are hotels: leaving it half way through its own hooks broke the page when it was opened first. */
 export function WorldMapScreen() {
+  const { hotels, loading } = useStayOdds();
+  const { isDark } = useThemeColors();
+  if (loading && !hotels.length) {
+    const st = isDark ? night : day;
+    return (
+      <View style={st.center}>
+        <ActivityIndicator size="large" color={Colors.uncharted} />
+        <Text style={st.loadingText}>{t('Plotting luxury stays worldwide…')}</Text>
+      </View>
+    );
+  }
+  return <WorldMap />;
+}
+
+function WorldMap() {
   const router = useRouter();
   const {
     hotels,
@@ -328,7 +344,8 @@ export function WorldMapScreen() {
   const [choices, setChoices] = useState<string | null>(null);
   const [listOpen, setListOpen] = useState(false);
   // where the round buttons stand: pins keep out from under them
-  const [columnRect, setColumnRect] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
+  /** how tall the phone's top card is: the search box with the buttons under it */
+  const [topH, setTopH] = useState(114);
   const [mapStyle, setMapStyle] = useState<MapStyleMode>('hybrid');
   // the clock and battery follow the map under them: white on satellite, hybrid and the night map, black on the light
   // Standard map (final check 12 Dec, z-ipad-07 / z-iphone-01: white on the light Standard map, unreadable)
@@ -912,16 +929,6 @@ export function WorldMapScreen() {
     setShortlistTarget({ id: h.id, name: h.name });
   };
 
-  if (loading && !hotels.length) {
-    return (
-      <View style={styles.center}>
-        {mapFocused ? <StatusBar style={barStyle} /> : null}
-        <ActivityIndicator size="large" color={Colors.uncharted} />
-        <Text style={styles.loadingText}>{t('Plotting luxury stays worldwide…')}</Text>
-      </View>
-    );
-  }
-
   const isIos = process.env.EXPO_OS === 'ios';
   const topOffset = Math.max(insets.top, 20) + (isIos ? 58 : 10);
   const leftInset = railInsets.left + 12;
@@ -1246,7 +1253,7 @@ export function WorldMapScreen() {
   }, [legalInset]);
 
   // with the card open beside the map the buttons sit in the card (MapTools), so nothing doubles up with the menu
-  const columnOn = !(aroundIsOpen && !aroundSide) && !isTabletop && !isSplitScreen;
+  const toolsIn = !(aroundIsOpen && !aroundSide) && !isTabletop && !isSplitScreen;
   const mapCanvas = (
     <View style={StyleSheet.absoluteFill}>
       {nativeMapAvailable && !lastMapCamera && homeCam === undefined && !params.bounds && !params.hotel && !params.near ? null : nativeMapAvailable ? (
@@ -1278,7 +1285,7 @@ export function WorldMapScreen() {
           avoidRects={[
             ...(searchPillOn && searchRect ? [searchRect] : []),
             ...(priceRect && priceRowOn ? [priceRect] : []),
-            ...(columnRect && columnOn ? [columnRect] : []),
+            ...(toolsIn ? [{ x: leftInset, y: topOffset, w: shortLandscape ? DOCK_W : winW - leftInset - rightInset, h: topH }] : []),
           ]}
         />
       ) : (
@@ -1377,7 +1384,7 @@ export function WorldMapScreen() {
             : isSplitScreen
               ? // the folded drawer's bar sits top left: go below it rather than over it
                 topOffset + (sheetVisible ? 0 : 60)
-              : topOffset + 62,
+              : topOffset + (shortLandscape ? 0 : topH + 8),
           // centred in the open map, never over the side sheet (QA 12 Dec, final: it sat on the sheet's Hide button)
           left: isSplitScreen && sheetVisible ? leftInset + 344 + 12 : shortLandscape && sheetVisible ? leftInset + DOCK_W + 12 : 0,
           // and clear of the Around panel or its folded pill, both top right beside the map (a phone on its side has
@@ -1807,7 +1814,11 @@ export function WorldMapScreen() {
             ]}
             pointerEvents="box-none"
           >
-            {bar(openList, t('See them as a list'))}
+            {/* the buttons sit under the search box as they do on the open screen, never loose on the map (Oliver, 28 Dec 2026) */}
+            <MapTopCard on={toolsIn} onHeight={setTopH}>
+              {bar(openList, t('See them as a list'))}
+              {toolsIn ? <MapTools buttons={mapTools} /> : null}
+            </MapTopCard>
           </SlideIn>
 
           {aroundIsOpen ? null : sheetVisible ? (
@@ -1874,23 +1885,6 @@ export function WorldMapScreen() {
           )}
         </>
       )}
-
-      {columnOn ? (
-        <MapColumn
-          onLayout={(e) => {
-            const { x, y, width: w, height: h } = e.nativeEvent.layout;
-            setColumnRect((r) => (r && r.x === x && r.y === y && r.w === w && r.h === h ? r : { x, y, w, h }));
-          }}
-          style={{
-            position: 'absolute',
-            zIndex: 24,
-            // under the bar on a phone; beside the Around panel, or under its folded pill, where that has the corner
-            top: topOffset + (isSplitScreen || shortLandscape ? (around && aroundNear && !aroundIsOpen ? 58 : 0) : 62),
-            right: rightInset + (aroundIsOpen ? AROUND_W + 12 : 0),
-          }}
-          buttons={mapTools}
-        />
-      ) : null}
 
       {overlays}
     </View>

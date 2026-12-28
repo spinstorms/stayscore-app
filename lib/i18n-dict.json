@@ -71368,5 +71368,83 @@
   "fa": "{0} هتل، نخست آن‌هایی که در آن‌ها اقامت کرده‌ایم",
   "zh-Hans": "{0} 家酒店，我们入住过的排在前面",
   "ko": "호텔 {0}곳, 우리가 숙박한 곳부터"
+ },
+ "Choose a photo": {
+  "es": "Elige una foto",
+  "pt-BR": "Escolha uma foto",
+  "fr": "Choisissez une photo",
+  "de": "Foto auswählen",
+  "it": "Scegli una foto",
+  "ar": "اختر صورة",
+  "ja": "写真を選ぶ",
+  "id": "Pilih foto",
+  "fa": "یک عکس انتخاب کنید",
+  "zh-Hans": "选择照片",
+  "ko": "사진 선택"
+ },
+ "Change photo": {
+  "es": "Cambiar foto",
+  "pt-BR": "Mudar foto",
+  "fr": "Changer la photo",
+  "de": "Foto ändern",
+  "it": "Cambia foto",
+  "ar": "تغيير الصورة",
+  "ja": "写真を変更",
+  "id": "Ganti foto",
+  "fa": "تغییر عکس",
+  "zh-Hans": "更换照片",
+  "ko": "사진 변경"
+ },
+ "Your own photo": {
+  "es": "Tu propia foto",
+  "pt-BR": "A sua própria foto",
+  "fr": "Votre propre photo",
+  "de": "Eigenes Foto",
+  "it": "Una tua foto",
+  "ar": "صورتك الخاصة",
+  "ja": "自分の写真",
+  "id": "Foto Anda sendiri",
+  "fa": "عکس خودتان",
+  "zh-Hans": "您自己的照片",
+  "ko": "내 사진"
+ },
+ "Fly my trip": {
+  "es": "Volar mi viaje",
+  "pt-BR": "Voar a minha viagem",
+  "fr": "Survoler mon voyage",
+  "de": "Meine Reise abfliegen",
+  "it": "Sorvola il mio viaggio",
+  "ar": "حلّق فوق رحلتي",
+  "ja": "旅を空からたどる",
+  "id": "Terbangi perjalanan saya",
+  "fa": "پرواز روی سفر من",
+  "zh-Hans": "飞览我的行程",
+  "ko": "내 여행 따라 날기"
+ },
+ "Weather and price": {
+  "es": "Tiempo y precio",
+  "pt-BR": "Tempo e preço",
+  "fr": "Météo et prix",
+  "de": "Wetter und Preis",
+  "it": "Meteo e prezzo",
+  "ar": "الطقس والسعر",
+  "ja": "天気と料金",
+  "id": "Cuaca dan harga",
+  "fa": "آب‌وهوا و قیمت",
+  "zh-Hans": "天气与价格",
+  "ko": "날씨와 가격"
+ },
+ "Airport information from {source}.": {
+  "es": "Información del aeropuerto de {source}.",
+  "pt-BR": "Informações do aeroporto de {source}.",
+  "fr": "Informations de l'aéroport : {source}.",
+  "de": "Flughafeninformationen von {source}.",
+  "it": "Informazioni dell'aeroporto da {source}.",
+  "ar": "معلومات المطار من {source}.",
+  "ja": "空港情報の提供元：{source}。",
+  "id": "Informasi bandara dari {source}.",
+  "fa": "اطلاعات فرودگاه از {source}.",
+  "zh-Hans": "机场信息来自 {source}。",
+  "ko": "공항 정보 제공: {source}."
  }
 }

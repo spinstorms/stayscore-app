@@ -4,13 +4,15 @@
  * live rate + WhataHotel! VIP perks rate) and shows the cheapest stay, with "Book with VIP perks" first when there is one.
  * Gentle on the rate services: 4 stays, once a day per hotel (kept on the phone), only while Home is showing.
  */
+import { shortDate } from '../lib/dates';
+import { facePhoto } from '../lib/photoSharp';
+import { SmoothShade } from './SmoothShade';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '../lib/SystemIcon';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { PressableBounce } from './Motion';
 import { openExternalUrl } from '../lib/api';
-import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
 import { useUserCurrency } from '../lib/deviceCurrency';
@@ -140,17 +142,18 @@ export function RateScoutHomeCard({
   const pk = best?.perks;
   const diff = pk?.total != null && best?.std != null ? pk.total - best.std : null;
   const what = pk ? cleanPerks(pk.rate.perks) : '';
-  const photo = resolveHotelPhotoSource(h.id, h.thumbnail);
+  const sharp = facePhoto(h);
+  const photo = sharp.source;
 
   const card = (
     <View style={[s.card, dk?.card, side ? s.cardBeside : null]}>
       {/* no prices beside Ask StayOdds: the photo takes the spare height instead of a big empty white box (Oliver 15 Dec, Pixel Fold) */}
-      <PressableBounce scaleTo={0.97} wrapStyle={noPrices && side ? { flex: 1 } : undefined} onPress={() => onOpenHotel(h)} accessibilityRole="button" accessibilityLabel={`${t('Rate Scout')}: ${h.name}`} style={noPrices && side ? { flex: 1 } : undefined}>
-        <View style={[s.hero, noPrices && side ? { flex: 1, minHeight: 120 } : null]}>
-          {photo ? <ExpoImage source={photo as any} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
-          <View style={s.shade} />
+      <PressableBounce scaleTo={0.97} wrapStyle={side ? { flexGrow: 1 } : undefined} onPress={() => onOpenHotel(h)} accessibilityRole="button" accessibilityLabel={`${t('Rate Scout')}: ${h.name}`} style={side ? { flexGrow: 1 } : undefined}>
+        <View style={[s.hero, side ? { flexGrow: 1 } : null]}>
+          {photo ? <ExpoImage source={photo as any} placeholder={sharp.placeholder as any} placeholderContentFit="cover" style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
+          <SmoothShade stops={[[0, 0.3], [0.35, 0], [0.5, 0.1], [1, 0.95]]} />
           <View style={s.kicker}>
-            <Ionicons name="pricetags-outline" size={12} color="#fff" />
+            <Ionicons name="pricetag" size={14} color="#fff" />
             <Text style={s.kickerTxt}>
               {t('Rate Scout')} · {pick.why}
             </Text>
@@ -158,8 +161,8 @@ export function RateScoutHomeCard({
           <BrandPlate brand={h.brand} hotelId={h.id} height={16} maxWidth={90} style={s.logo} />
           <Text style={s.name} numberOfLines={2}>
             {h.name}
-            {odds != null ? <Text style={s.odds}>{`  ${odds}%`}</Text> : null}
           </Text>
+          {odds != null ? <Text style={s.odds} maxFontSizeMultiplier={1.2}>{`${odds}%`}</Text> : null}
         </View>
       </PressableBounce>
       <View style={s.body}>
@@ -191,13 +194,13 @@ export function RateScoutHomeCard({
             <Text style={[s.muted, dk?.muted]}>{t('Cheapest 4 nights in the next few weeks')}</Text>
             <View style={s.row}>
               <Text style={[s.dates, dk?.ink]}>
-                {t('{0} to {1}', { 0: fmtDate(best.checkIn), 1: fmtDate(best.checkOut) })}
+                {t('{0} to {1}', { 0: shortDate(best.checkIn), 1: shortDate(best.checkOut) })}
               </Text>
               <Private align="right">
                 <Text style={[s.price, isDark && { color: '#F5EDE6' }]}>{moneyRaw(best.total, best.currency)}</Text>
               </Private>
             </View>
-            {pk ? (
+            {pk && (what || diff != null) ? (
               <View style={[s.perks, dk?.perks]}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                   <Ionicons name="ribbon-outline" size={15} color="#C2410C" />
@@ -205,7 +208,7 @@ export function RateScoutHomeCard({
                     {t('VIP perks rate')} · {pk.total != null ? money(pk.total, best.currency) : t('price on the booking page')}
                   </Text>
                 </View>
-                <Text style={[s.perksBody, dk?.muted]}>{what ? `${t('Includes')}: ${what}` : t('Perks for this hotel are listed on the WhataHotel! booking page.')}</Text>
+                {what ? <Text style={[s.perksBody, dk?.muted]}>{`${t('Includes')}: ${what}`}</Text> : null}
                 {diff != null ? (
                   <Text style={[s.perksBody, { color: diff <= 0 ? (isDark ? '#FF9A6B' : '#C2410C') : isDark ? '#B5A89C' : '#6B6058', fontWeight: '600' }]}>
                     {diff < 0
@@ -222,7 +225,7 @@ export function RateScoutHomeCard({
                 {res.results.slice(1, 4).map((r) => (
                   <View key={r.checkIn} style={[s.chip, dk?.chip]}>
                     <Text style={[s.chipTxt, dk?.ink]}>
-                      {fmtDate(r.checkIn)} · {money(r.total, r.currency)}
+                      {shortDate(r.checkIn)} · {money(r.total, r.currency)}
                     </Text>
                   </View>
                 ))}
@@ -243,7 +246,6 @@ export function RateScoutHomeCard({
             <Pressable onPress={() => onOpenHotel(h)} style={pk ? s.link : s.btn} accessibilityRole="button">
               <Text style={pk ? [s.linkTxt, dk?.muted] : s.btnTxt}>{t('See all dates and prices')}</Text>
             </Pressable>
-            <Text style={[{ fontSize: 12, lineHeight: 16, color: '#8A7D70', textAlign: 'center', marginTop: 2 }, dk?.muted]}>{t('Prices are in your currency at today’s exchange rate, so they’re a close guide, not exact. Tap through to see the exact amount before you book.')}</Text>
           </>
         )}
       </View>
@@ -262,29 +264,29 @@ export function RateScoutHomeCard({
 const s = StyleSheet.create({
   cardBeside: { marginTop: 0, marginBottom: 0, maxWidth: '100%', flex: 1 },
   sideRow: { flexDirection: 'row', alignItems: 'stretch', gap: 16, marginTop: 14, marginBottom: 4 },
-  card: { backgroundColor: '#fff', borderRadius: 22, overflow: 'hidden', borderWidth: 1, borderColor: '#EADCCD', marginTop: 14, marginBottom: 4, maxWidth: 720, width: '100%', alignSelf: 'center' },
-  hero: { height: 120, justifyContent: 'flex-end', padding: 14, backgroundColor: '#3E6B5A' },
+  card: { backgroundColor: '#fff', borderRadius: 26, overflow: 'hidden', borderWidth: 0, borderColor: '#EADCCD', marginTop: 14, marginBottom: 4, maxWidth: 720, width: '100%', alignSelf: 'center' },
+  hero: { minHeight: 220, flexGrow: 1, flexDirection: 'row', alignItems: 'flex-end', gap: 12, padding: 16, backgroundColor: '#3E6B5A' },
   shade: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.28)' },
-  kicker: { position: 'absolute', top: 12, left: 12, flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: 'rgba(0,0,0,0.5)', borderRadius: 12, paddingHorizontal: 9, paddingVertical: 4 },
-  kickerTxt: { color: '#fff', fontSize: 12, fontWeight: '800', letterSpacing: 0.5, textTransform: 'uppercase' },
-  logo: { position: 'absolute', top: 10, right: 12 },
-  name: { color: '#fff', fontSize: 20, fontWeight: '800' },
-  odds: { color: '#FFB37A', fontSize: 18, fontWeight: '800' },
-  body: { padding: 14, gap: 6 },
+  kicker: { position: 'absolute', top: 14, left: 14, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#E8501A', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
+  kickerTxt: { color: '#fff', fontSize: 14, fontWeight: '800' },
+  logo: { position: 'absolute', top: 14, right: 14 },
+  name: { flex: 1, color: '#fff', fontSize: 25, lineHeight: 30, fontWeight: '800', letterSpacing: -0.5 },
+  odds: { color: '#FFFFFF', fontSize: 28, lineHeight: 33, fontWeight: '900', letterSpacing: -0.7 },
+  body: { padding: 18, gap: 8 },
   loading: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 },
-  muted: { fontSize: 14, color: '#8A7D70', flexShrink: 1 },
+  muted: { fontSize: 15, color: '#4A443C', flexShrink: 1 },
   noneHead: { fontSize: 16, fontWeight: '700', color: '#1F1A16', flexShrink: 1 },
   row: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
   dates: { fontSize: 19, fontWeight: '700', color: '#1B1A17' },
-  price: { fontSize: 24, fontWeight: '800', color: '#1B1A17' },
+  price: { fontSize: 36, lineHeight: 41, letterSpacing: -1, fontWeight: '900', color: '#0F2B33' },
   perks: { borderWidth: 1, borderColor: '#F2B89F', backgroundColor: '#FFF4EC', borderRadius: 14, padding: 10, gap: 3, marginTop: 4 },
   perksHead: { fontSize: 16, fontWeight: '800', color: '#C2410C', flexShrink: 1 },
   perksBody: { fontSize: 14, lineHeight: 20, color: '#6B6058' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 },
   chip: { borderWidth: 1, borderColor: '#E6D6C5', borderRadius: 14, paddingHorizontal: 10, paddingVertical: 5 },
   chipTxt: { fontSize: 14, color: '#1B1A17' },
-  btn: { backgroundColor: ACCENT, borderRadius: 14, paddingVertical: 12, alignItems: 'center', marginTop: 8 },
+  btn: { backgroundColor: ACCENT, borderRadius: 999, paddingVertical: 14, alignItems: 'center', marginTop: 8 },
   btnTxt: { color: '#fff', fontSize: 16, fontWeight: '800' },
   link: { alignItems: 'center', paddingVertical: 8 },
-  linkTxt: { color: '#8A7D70', fontSize: 15, fontWeight: '600' },
+  linkTxt: { color: '#4A443C', fontSize: 16, fontWeight: '600' },
 });

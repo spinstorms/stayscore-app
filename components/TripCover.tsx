@@ -25,6 +25,8 @@ import { GlassSurface } from './GlassSurface';
 export type TripCoverStop = { hotel: Hotel; nights: number; checkIn: string; odds: number | null };
 
 export function TripCover({
+  photo: chosen,
+  onPhoto,
   visible,
   onClose,
   name,
@@ -41,6 +43,9 @@ export function TripCover({
   onShare,
   onStop,
 }: {
+  /** the trip's photo (lib/tripCover.ts) */
+  photo?: React.ComponentProps<typeof Image>['source'];
+  onPhoto?: () => void;
   visible: boolean;
   onClose: () => void;
   name: string;
@@ -63,7 +68,7 @@ export function TripCover({
   const { width } = useWindowDimensions();
   const { isDark } = useThemeColors();
   const first = stops[0]?.hotel;
-  const photo = first ? first.gallery?.[0] || first.thumbnail : null;
+  const photo = chosen ?? (first ? first.gallery?.[0] || first.thumbnail : null);
   const start = stops[0]?.checkIn;
   const away = leaves || start;
   const end = stops.length ? addDaysIso(stops[stops.length - 1].checkIn, stops[stops.length - 1].nights) : undefined;
@@ -201,6 +206,14 @@ export function TripCover({
         </ScrollView>
 
         {/* close and switch trip, top right like Tripsy */}
+        {onPhoto ? (
+          <Pressable onPress={() => { lightImpact(); onPhoto(); }} accessibilityRole="button" accessibilityLabel={t('Change photo')} hitSlop={6} style={{ position: 'absolute', left: 16, top: Platform.OS === 'ios' ? 14 : insets.top + 8 }}>
+            <GlassSurface style={[s.topBtn, { width: undefined, paddingHorizontal: 15, flexDirection: 'row', gap: 8 }]} fallbackBackground="rgba(0,0,0,0.35)" colorScheme="dark" interactive>
+              <Ionicons name="image-outline" size={20} color="#FFFFFF" />
+              <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '700' }} maxFontSizeMultiplier={1.3}>{t('Change photo')}</Text>
+            </GlassSurface>
+          </Pressable>
+        ) : null}
         <View style={[s.topBtns, { top: (Platform.OS === 'ios' ? 14 : insets.top + 8) }]}>
           <Pressable onPress={onSwitch} accessibilityRole="button" accessibilityLabel={t('My trips')} hitSlop={6}>
             <GlassSurface style={s.topBtn} fallbackBackground="rgba(0,0,0,0.35)" colorScheme="dark" interactive>

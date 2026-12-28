@@ -1,6 +1,7 @@
 import { Stack, router } from 'expo-router';
 import React, { useState } from 'react';
-import { Platform, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Switch } from '../components/Switch';
 import { startFullWalk, startWalk } from '../components/HomeWalk';
 import { PressableBounce } from '../components/Motion';
 import { Image } from '../components/SafeImage';

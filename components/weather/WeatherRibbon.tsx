@@ -18,11 +18,11 @@ const SIDE = `linear-gradient(to ${I18nManager.isRTL ? 'left' : 'right'}, #1F3A4
 const on = { color: '#FFFFFF', textShadowColor: 'rgba(0,0,0,0.45)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 8 } as const;
 
 /** the coloured line you slide along: gold is dry, blue is wet (lib/weatherColours.ts) */
-function Ribbon({ items, at, onAt, w }: { items: RibbonItem[]; at: number; onAt: (i: number) => void; w: number }) {
+export function Ribbon({ items, at, onAt, w, slim }: { /** several lines under each other (Compare): thinner, letters on the last one only */ slim?: 'line' | 'last'; items: RibbonItem[]; at: number; onAt: (i: number) => void; w: number }) {
   const calm = useReduceMotion();
   const n = items.length;
   const seg = w / n;
-  const h = w >= 620 ? 46 : 36;
+  const h = slim ? 26 : w >= 620 ? 46 : 36;
   const x = useSharedValue(at * seg);
   useEffect(() => { x.set(calm ? at * seg : withSpring(at * seg, { duration: 320, dampingRatio: 0.82 })); }, [at, seg, calm, x]);
   // The finger is followed by an invisible sideways scroller over the line (three widths, resting in the middle). A scroller is the one
@@ -60,11 +60,11 @@ function Ribbon({ items, at, onAt, w }: { items: RibbonItem[]; at: number; onAt:
         </Animated.View>
         <Animated.View style={[{ position: 'absolute', start: (seg - tw) / 2, top: -6, width: tw, height: h + 12, borderRadius: 15, borderWidth: 4, borderColor: '#FFFFFF', boxShadow: '0 3px 12px rgba(0,0,0,0.4)' }, thumb]} />
       </View>
-      <View pointerEvents="none" style={{ flexDirection: 'row', marginTop: 11 }}>
+      {slim === 'line' ? null : <View pointerEvents="none" style={{ flexDirection: 'row', marginTop: 11 }}>
         {items.map((b, i) => (
           <Text key={b.key} style={[on, { width: seg, textAlign: 'center', fontSize: seg >= 44 ? 15 : 13, fontWeight: i === at ? HEAVY : b.dim ? '500' : STRONG }]} numberOfLines={1} adjustsFontSizeToFit={seg < 44} minimumFontScale={0.7} maxFontSizeMultiplier={1.1}>{i === at || i % every === 0 ? b.label : ''}</Text>
         ))}
-      </View>
+      </View>}
       <ScrollView
         ref={pad}
         horizontal

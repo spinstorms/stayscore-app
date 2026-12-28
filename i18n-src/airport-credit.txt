@@ -1,0 +1,2 @@
+Airport information from {source}.
+Información del aeropuerto de {source}.|Informações do aeroporto de {source}.|Informations de l'aéroport : {source}.|Flughafeninformationen von {source}.|Informazioni dell'aeroporto da {source}.|معلومات المطار من {source}.|空港情報の提供元：{source}。|Informasi bandara dari {source}.|اطلاعات فرودگاه از {source}.|机场信息来自 {source}。|공항 정보 제공: {source}.

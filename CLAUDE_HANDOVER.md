@@ -1,3 +1,6 @@
+**28 Dec 2026 03:20 (Mac Claude): ONE HOTEL PAGE EVERYWHERE, SHARP PHOTOS, AWARDS ON EXPLORE, DUO MEMORY**
+- Oliver's Duo quit at 02:44 on Cocana (1.7.8, OTA 83edbe62) after photos appeared and were tapped. The log: the JavaScript side failed on a tiny memory request inside one task while the main thread was handling an error during a scroll, which points to the whole app being out of memory. NOT reproduced on a simulator (old bundle, slow photos, past dates, photo viewer: 560 to 1,220 MB, flat). `useScreenStatusBar` was counted and cleared (never more than 4 entries). Done: a 192 MB limit on photos kept in memory (`SafeImage`, expo-image had none; saves about 65 MB over 12 hotels), the photo viewer shares the page's copies and draws 3 at a time, instead of downloading all again. If it comes back, consider Apple's increased-memory entitlement in the next build.
+- `facePhoto` (lib/photoSharp.ts) is the one way to draw a hotel's big photo; `isOccasion` keeps parties and offers off it; `isWhereYouAre` (lib/whereYouAre.ts) stops "Nearby: Gili Islands" on Gili Trawangan. Awards is a tab on Explore. The map's buttons sit in the top card on phones (`MapTopCard`). The map no longer leaves half way through its hooks while hotels load.
 **26 Dec 2026 21:35 (Mac Claude): FOLDING PHONE MEMORY FIX (OVER THE AIR), 1.7.8 IPHONE (BUILD 98)**
 - Oliver's Duo crashed on Compare at 19:51 on 1.7.7 (97): out of memory in JavaScript while drawing. Found: the flight board (`TentFlightView`) used expo-hinge's own `useHinge`, which redraws on EVERY sensor report, so a phone half folded and still made 100 to 190 MB a second. Now `useLiveHinge` in lib/layout.ts (a full degree, ten a second at most): about 1 MB a second. NEVER use expo-hinge's `useHinge` in a screen. Also: hinge layout changes wait 400 ms when they come in quick succession, TwoColumns moves cards twice at most, Compare never shows one hotel twice (`pickSlot`).
 - Honest state: the crash itself was never reproduced on a simulator; the memory churn was. If it comes back, read the new TestFlight log first.
@@ -263,6 +266,9 @@ SIMPLE HOME (26 Dec 2026, Oliver's brother and a friend found the app too compli
 
 # START HERE — handover to Claude Code (3 Dec 2026, 18:40 UK)
 
+- 28 Dec 2026: the photo-tile hotel page is now the only hotel page, on every phone and tablet (the older branches in
+  `components/HotelDetailContent.tsx` are dead code). Photos sharpen themselves (`components/SafeImage.tsx`, DESIGN.md "Sharp photos").
+  Trips has a photo chooser (`components/trips/CoverPicker.tsx`; the choice stays on the phone). Compare's weather is one shared slide.
 - 27 Dec 2026, 03:30: iPhone 1.7.10 (100) is with Apple, waiting for review (ignore 1.7.9 on TestFlight). Google: 1.7.10 on internal testing, 1.6.9 still in review.
   Over the air on 1.7.10: a simple version of every page but the hotel page and the Map (Oliver took the simple Map out, and the Watch button off the Map) (`components/SimplePagesMore.tsx`), Back on the open Duo's Flights,
   edit a flight (`EditFlightSheet`), passport edge to edge, and live plane data from adsb.lol (`components/flights/PlaneFacts.tsx`, `lib/planeOver.ts`,

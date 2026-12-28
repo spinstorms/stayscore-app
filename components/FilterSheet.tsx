@@ -4,7 +4,8 @@
  * buttons right under it, so nothing is more than two taps away.
  */
 import React, { useState } from 'react';
-import { Platform, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Switch } from './Switch';
 import { selectionTick } from '../lib/haptics';
 import { t } from '../lib/i18n';
 import { useSafeAreaInsets } from '../lib/safeArea';

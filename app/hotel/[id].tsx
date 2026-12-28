@@ -21,13 +21,11 @@ export default function HotelDetailRoute() {
   const { hotels, pushToCompare } = useStayOdds();
   // at night the round header buttons drew dark icons on pale grey glass (QA 12 Dec 2026): a filled dark warm
   // circle with a white icon instead, and a light native Back
-  const { isDark } = useThemeColors();
+  const { isDark, colors } = useThemeColors();
   const barTint = isDark ? '#F5EFE6' : undefined;
-  // open iPhone Duo: the page's own tabs sit at the top and the name is on the page, so there is no strip above them
-  const { width } = useWindowDimensions();
-  const insets = useSafeAreaInsets();
+  // the hotel's name is on its photo, so there is no strip with the name above it (half-folded keeps one)
   const { isTabletop } = useFoldablePosture();
-  const bare = useIsFoldable() && IOS && !isTabletop && width - insets.left - insets.right >= 740;
+  const bare = !isTabletop;
   // Back goes from a tapped photo to the wall of photos first, then out of the hotel
   const inside = React.useRef<(() => void) | null>(null);
   const onInside = React.useCallback((back: (() => void) | null) => {
@@ -68,7 +66,7 @@ export default function HotelDetailRoute() {
       {/* At night the native Back (pushed from Explore or Home) was a pale grey "< Back" pill with dark text
           (QA 12 Dec 2026): in dark mode every route gets the same dark circle, so the native one is hidden */}
       <Stack.Screen
-        options={{ title: bare ? '' : hotel.name, ...(IOS ? { headerTransparent: bare } : film ? watchHeader(isDark, film) : planeHeader(isDark)), ...(bare ? { headerStyle: { backgroundColor: 'transparent' }, headerShadowVisible: false } : null), ...(barTint ? { headerTintColor: barTint } : null), ...(IOS && (isDark || bare) ? { headerBackVisible: false } : null) }}
+        options={{ title: bare ? '' : hotel.name, ...(IOS ? { headerTransparent: bare } : film ? watchHeader(isDark, film) : planeHeader(isDark)), ...(bare ? { headerStyle: { backgroundColor: IOS ? 'transparent' : colors.sand }, headerShadowVisible: false } : null), ...(barTint ? { headerTintColor: barTint } : null), ...(IOS && (isDark || bare) ? { headerBackVisible: false } : null) }}
       />
       {IOS && (isDark || bare || !canGoBack) ? (
         // Opened straight onto this page (widget, Live Activity, link) there is no native Back: this one goes Home.

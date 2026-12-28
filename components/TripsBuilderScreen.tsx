@@ -1,5 +1,5 @@
 import { isTripShared, noteLocalChange, onSyncedMeta } from '../lib/sync';
-import { isPastTrip, tripLeaves, tripStart } from '../lib/pastTrips';
+import { isPastTrip, tripEnd, tripLeaves, tripStart } from '../lib/pastTrips';
 import { countryFilter } from '../lib/countrySearch';
 import { SyncShareModal } from './SyncShareModal';
 import { openExternalUrl } from '../lib/api';
@@ -106,6 +106,9 @@ import { LegLine } from './trips/LegLine';
 import { PackingSheet } from './trips/PackingSheet';
 import { TripCosts } from './trips/TripCosts';
 import { TripHead } from './trips/TripHead';
+import { CoverPicker } from './trips/CoverPicker';
+import { TripCard } from './trips/TripCard';
+import { tripCover, useTripCovers } from '../lib/tripCover';
 import { PageTabs, QuickLink, ToolGrid } from './FullPage';
 import { voteLink } from '../lib/voteLink';
 import { NextUpBlock, type NextUpFlight } from './trips/NextUpBlock';
@@ -228,6 +231,8 @@ export function TripsBuilderScreen() {
     () => (tripCollections.find((c) => c.hotelIds.length > 0) ?? tripCollections[0])?.id ?? null
   );
   const [metaMap, setMetaMap] = useState<AllMetaMap>({});
+  const covers = useTripCovers();
+  const [coverPick, setCoverPick] = useState(false);
   const [syncOpen, setSyncOpen] = useState(false);
   // nothing chosen yet: the phone's region, the same as Rate Scout and prices elsewhere (was always GBP; 12 Dec)
   const [currency, setCurrency] = useState<TripCurrencyCode>(() => regionCurrency());
@@ -2365,6 +2370,7 @@ export function TripsBuilderScreen() {
           items={only([
             { icon: 'download-outline', name: 'Import', onPress: () => { setImportInitial(null); setImportOpen(true); } },
             { icon: 'car-outline', name: 'Road trip', onPress: () => router.push('/road-trip' as never) },
+            { icon: 'image-outline', name: 'Change photo', onPress: () => setCoverPick(true) },
             { icon: 'create-outline', name: 'Rename', onPress: () => { setRenaming({ id: activeTrip.id, name: activeTrip.name }); setSwitcherOpen(true); } },
             { icon: 'albums-outline', name: 'All trips', onPress: () => trips() },
             { icon: 'add-circle-outline', name: 'New trip', onPress: () => setCreateOpen(true) },
@@ -2386,6 +2392,14 @@ export function TripsBuilderScreen() {
     })
     .filter((x) => x?.src)
     .slice(0, 3);
+  // the list of trips: two side by side on an open screen
+  const listW = Math.min(760, winW) - 36;
+  const cardW = listW >= 600 ? Math.floor((listW - 12) / 2) : listW;
+  const saveName = () => {
+    const n = renaming?.name.trim();
+    if (renaming && n) renameTripCollection(renaming.id, n);
+    setRenaming(null);
+  };
   const pastRow = (
     <Pressable
       key="past-trips"
@@ -2395,7 +2409,7 @@ export function TripsBuilderScreen() {
       }}
       accessibilityRole="button"
       accessibilityState={{ expanded: pastOpen }}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingHorizontal: 12, marginBottom: 8, borderRadius: 16, borderWidth: 1.5, borderColor: sc.cardBorder, backgroundColor: sc.pillBg }}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 20, borderWidth: 0, borderColor: sc.cardBorder, backgroundColor: sc.pillBg }}
     >
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={{ color: sc.ink, fontSize: 16, fontWeight: '800' }}>{t('Past trips')}</Text>
@@ -2466,6 +2480,8 @@ export function TripsBuilderScreen() {
   const first = orderedStopHotels[0];
   // a trip with no hotels yet: the best scored hotel of the country in its name, if there is one
   const coverHotel = first ?? (activeTrip ? hotels.find((h) => h.country && activeTrip.name.toLowerCase().includes(h.country.toLowerCase())) : undefined);
+  const coverHotels = orderedStopHotels.length ? orderedStopHotels : coverHotel ? [coverHotel] : [];
+  const cover = tripCover(covers[activeTrip?.id ?? ''], coverHotels);
   const panelW = railInsets.left + sidePanelW;
   const pageW = sideMode ? panelW : winW;
   const edge = landscapePhone ? 14 : Math.min(horizontalPadding, 24);
@@ -2486,7 +2502,8 @@ export function TripsBuilderScreen() {
       style={{ backgroundColor: sc.pageBg }}
     >
       <TripHead
-        photo={coverHotel ? resolveHotelPhotoSource(baseHotelId(coverHotel.id), coverHotel.thumbnail) : undefined}
+        photo={cover?.source}
+        placeholder={cover?.placeholder}
         name={activeTrip.name}
         meta={tripMetaLine}
         odds={avgOdds}
@@ -2501,6 +2518,7 @@ export function TripsBuilderScreen() {
           setSwitcherOpen(true);
         }}
         onCover={schedule.length ? () => setCoverOpen(true) : undefined}
+        onPhoto={coverHotels.length ? () => setCoverPick(true) : undefined}
       />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingLeft: pageL, paddingRight: pageR, paddingVertical: 12 }}>
         <PageTabs tabs={tabs} value={shownTab} onChange={pickTab} edge={edge} /* flex: 1 loses to the row's own flexGrow 0 and left no width at all */ style={{ flexGrow: 1, flexShrink: 1, flexBasis: 0 }} />
@@ -2789,9 +2807,9 @@ export function TripsBuilderScreen() {
             borderTopRightRadius: 26,
             padding: 18,
             paddingBottom: insets.bottom + 16,
-            maxHeight: '80%',
+            maxHeight: '88%',
             width: '100%',
-            maxWidth: 620,
+            maxWidth: 760,
             alignSelf: 'center',
           }}
         >
@@ -2804,150 +2822,85 @@ export function TripsBuilderScreen() {
           {/* the trips and the demo controls scroll together: with the demo controls fixed under the list, the list
               shrank to nothing on the folded Duo (Oliver 11 Dec: "My trips lists no trips") */}
           <ScrollView keyboardDismissMode="on-drag" style={{ marginTop: 6, flexGrow: 0, flexShrink: 1 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-            {[...sortedTrips.filter((c) => !pastTrips.includes(c)), ...(pastTrips.length ? [null] : []), ...(pastOpen ? pastTrips : [])].map((trip) => {
-              if (!trip) return pastRow;
-              const on = trip.id === activeTrip?.id;
-              const editing = renaming?.id === trip.id;
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+            {((usedCovers: Set<string>) => [...sortedTrips.filter((c) => !pastTrips.includes(c)), ...(pastTrips.length ? [null] : []), ...(pastOpen ? pastTrips : [])].map((trip, _i, all) => {
+              if (!trip) return <View key="past" style={{ width: listW }}>{pastRow}</View>;
+              const demo = trip.id === SHOWCASE_TRIP_ID;
+              const own = trip.hotelIds.map((id) => hotelById.get(baseHotelId(id)) || hotelById.get(id)).filter((h): h is Hotel => Boolean(h));
+              const c = tripCover(covers[trip.id], own, usedCovers);
+              if (c) usedCovers.add(c.k);
+              const pcts = own.map((h) => computeStayOdds(h).greatStayOdds).filter((x): x is number => typeof x === 'number');
+              const start = tripStart(metaMap[trip.id]);
+              const end = tripEnd(trip, metaMap[trip.id]);
               return (
-                <View
+                <TripCard
                   key={trip.id}
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: 10,
-                    paddingVertical: 10,
-                    paddingHorizontal: 12,
-                    marginBottom: 8,
-                    borderRadius: 16,
-                    borderWidth: 1.5,
-                    borderColor: on ? sc.orange : sc.cardBorder,
-                    backgroundColor: sc.cardBg,
+                  width={all.length === 1 ? listW : cardW}
+                  photo={c?.source}
+                  placeholder={c?.placeholder}
+                  name={trip.name}
+                  line={[start && end ? `${stayRange(start, end)} ${end.slice(0, 4)}` : null, `${trip.hotelIds.length} ${trip.hotelIds.length === 1 ? t('hotel') : t('hotels')}`].filter(Boolean).join(' · ')}
+                  odds={pcts.length ? Math.round(pcts.reduce((x, y) => x + y, 0) / pcts.length) : null}
+                  on={trip.id === activeTrip?.id}
+                  demo={demo}
+                  edit={renaming?.id === trip.id ? (
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                      <TextInput
+                        value={renaming.name}
+                        onChangeText={(v) => setRenaming({ id: trip.id, name: v })}
+                        autoFocus
+                        selectTextOnFocus
+                        returnKeyType="done"
+                        maxLength={60}
+                        onSubmitEditing={saveName}
+                        style={[styles.input, { flex: 1, marginVertical: 0, backgroundColor: '#FFFFFF', borderColor: '#FFFFFF', color: '#0F2B33', fontSize: 17 }]}
+                        accessibilityLabel={t('Trip name')}
+                      />
+                      <Pressable onPress={() => { lightImpact(); saveName(); }} style={[styles.doneBtn, { backgroundColor: '#E8501A' }]} accessibilityRole="button">
+                        <Text style={styles.doneBtnText}>{t('Save')}</Text>
+                      </Pressable>
+                    </View>
+                  ) : undefined}
+                  onOpen={() => {
+                    lightImpact();
+                    userPickedTripRef.current = true;
+                    setSelectedTripId(trip.id);
+                    // the map comes back to the whole trip (final test 12 Dec: after a pinch it stayed lost)
+                    setRefitToken((n) => n + 1);
+                    setSwitcherOpen(false);
                   }}
-                >
-                  {editing ? (
-                    <TextInput
-                      value={renaming.name}
-                      onChangeText={(v) => setRenaming({ id: trip.id, name: v })}
-                      autoFocus
-                      selectTextOnFocus
-                      returnKeyType="done"
-                      maxLength={60}
-                      onSubmitEditing={() => {
-                        const n = renaming.name.trim();
-                        if (n) renameTripCollection(trip.id, n);
-                        setRenaming(null);
-                      }}
-                      style={[styles.input, { flex: 1, marginVertical: 0, backgroundColor: sc.pillBg, borderColor: sc.cardBorder, color: sc.ink }]}
-                      accessibilityLabel={t('Trip name')}
-                    />
-                  ) : (
-                    <Pressable
-                      style={{ flex: 1, minWidth: 0 }}
-                      onPress={() => {
-                        lightImpact();
-                        userPickedTripRef.current = true;
-                        setSelectedTripId(trip.id);
-                        // the map comes back to the whole trip (final test 12 Dec: after a pinch it stayed lost)
-                        setRefitToken((n) => n + 1);
-                        setSwitcherOpen(false);
-                      }}
-                      accessibilityRole="button"
-                    >
-                      <Text style={{ color: sc.ink, fontSize: 16, fontWeight: '800' }} numberOfLines={1}>
-                        {trip.name}
-                      </Text>
-                      <Text style={{ color: sc.sub, fontSize: 13, marginTop: 2 }}>
-                        {trip.id === SHOWCASE_TRIP_ID ? `${t('Demo trip')} · ` : ''}
-                        {trip.hotelIds.length} {trip.hotelIds.length === 1 ? t('hotel') : t('hotels')}
-                        {pastTrips.includes(trip) ? ` · ${new Date(`${tripStart(metaMap[trip.id])}T12:00:00`).toLocaleDateString(getLanguage() === 'en' ? 'en-GB' : getLanguage(), { month: 'long', year: 'numeric' })}` : ''}
-                        {on ? ` · ${t('Open now')}` : ''}
-                      </Text>
-                    </Pressable>
-                  )}
-                  {editing ? (
-                    <Pressable
-                      onPress={() => {
-                        lightImpact();
-                        const n = renaming.name.trim();
-                        if (n) renameTripCollection(trip.id, n);
-                        setRenaming(null);
-                      }}
-                      style={[styles.doneBtn, { backgroundColor: sc.orange }]}
-                      accessibilityRole="button"
-                    >
-                      <Text style={styles.doneBtnText}>{t('Save')}</Text>
-                    </Pressable>
-                  ) : (
-                    <Pressable accessibilityRole="button"
-                      onPress={() => {
-                        lightImpact();
-                        setRenaming({ id: trip.id, name: trip.name });
-                      }}
-                      hitSlop={8}
-                      style={[styles.miniBtn, { backgroundColor: sc.pillBg, borderColor: sc.cardBorder }]}
-                      accessibilityLabel={`${t('Rename')} ${trip.name}`}
-                    >
-                      <Ionicons name="pencil" size={15} color={sc.ink} />
-                    </Pressable>
-                  )}
-                  {!editing ? (
-                    <Pressable accessibilityRole="button"
-                      onPress={() => {
-                        if (trip.id === SHOWCASE_TRIP_ID) {
-                          lightImpact();
-                          deleteTripCollection(trip.id);
-                          showToast(t('Demo trip hidden. Bring it back below or on Home any time.'));
-                        } else {
-                          void handleDeleteTrip(trip);
-                        }
-                      }}
-                      hitSlop={8}
-                      style={[styles.miniBtn, { backgroundColor: sc.pillBg, borderColor: sc.cardBorder }]}
-                      accessibilityLabel={trip.id === SHOWCASE_TRIP_ID ? t('Hide the demo trip') : `${t('Delete')} ${trip.name}`}
-                    >
-                      <Ionicons name={trip.id === SHOWCASE_TRIP_ID ? 'eye-off-outline' : 'trash-outline'} size={15} color={sc.muted} />
-                    </Pressable>
-                  ) : null}
-                </View>
+                  onRename={() => setRenaming({ id: trip.id, name: trip.name })}
+                  onRemove={() => {
+                    if (demo) {
+                      deleteTripCollection(trip.id);
+                      showToast(t('Demo trip hidden. Bring it back below or on Home any time.'));
+                    } else {
+                      void handleDeleteTrip(trip);
+                    }
+                  }}
+                />
               );
-            })}
-            <Pressable
-              onPress={() => {
-                lightImpact();
-                setSwitcherOpen(false);
-                setTimeout(() => setCreateOpen(true), 300);
-              }}
-              style={[styles.primaryCta, { backgroundColor: sc.orange, marginTop: 6 }]}
-              accessibilityRole="button"
-            >
-              <Text style={styles.primaryCtaText}>+ {t('New trip')}</Text>
-            </Pressable>
-            {/* Road trip planner: hotels for every night of a drive (was a pill over the map) */}
-            <Pressable
-              onPress={() => {
-                lightImpact();
-                setSwitcherOpen(false);
-                router.push('/road-trip' as never);
-              }}
-              style={[styles.secondaryCta, { backgroundColor: sc.cardBg, borderColor: sc.orange, marginTop: 8 }]}
-              accessibilityRole="button"
-            >
-              <Ionicons name="car-sport" size={16} color={sc.orange} />
-              <Text style={[styles.secondaryCtaText, { color: sc.orange, fontSize: 14 }]}>{t('Road trip')}</Text>
-            </Pressable>
-            {/* plan a whole trip from a sentence */}
-            <Pressable
-              onPress={() => {
-                lightImpact();
-                setSwitcherOpen(false);
-                router.push('/plan-like-oliver' as never);
-              }}
-              style={[styles.secondaryCta, { backgroundColor: sc.cardBg, borderColor: sc.orange, marginTop: 8 }]}
-              accessibilityRole="button"
-            >
-              <Ionicons name="sparkles" size={16} color={sc.orange} />
-              <Text style={[styles.secondaryCtaText, { color: sc.orange, fontSize: 14 }]}>{t('Plan a trip from a sentence')}</Text>
-            </Pressable>
+            }))(new Set<string>())}
+            </View>
+            {/* three ways to start another */}
+            <View style={{ flexDirection: 'row', gap: 10, marginVertical: 14 }}>
+              {([
+                { k: 'new', icon: 'add', name: t('New trip'), go: () => setCreateOpen(true) },
+                { k: 'road', icon: 'car-sport', name: t('Road trip'), go: () => router.push('/road-trip' as never) },
+                { k: 'plan', icon: 'sparkles', name: t('Plan a trip'), go: () => router.push('/plan-like-oliver' as never) },
+              ] as const).map((x, i) => (
+                <Pressable
+                  key={x.k}
+                  onPress={() => { lightImpact(); setSwitcherOpen(false); setTimeout(x.go, 300); }}
+                  accessibilityRole="button"
+                  accessibilityLabel={x.name}
+                  style={({ pressed }) => ({ flex: 1, minHeight: 84, borderRadius: 20, padding: 10, gap: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: i ? sc.cardBg : '#E8501A', opacity: pressed ? 0.75 : 1 })}
+                >
+                  <Ionicons name={x.icon} size={26} color={i ? sc.ink : '#FFFFFF'} />
+                  <Text style={{ fontSize: 15, lineHeight: 19, fontWeight: '700', textAlign: 'center', color: i ? sc.ink : '#FFFFFF' }} maxFontSizeMultiplier={1.3}>{x.name}</Text>
+                </Pressable>
+              ))}
+            </View>
             {/* Demo trip and demo flight: hide them, bring them back, play the flight; the board opens once the sheet has gone */}
             <DemoControls compact onBeforeBoard={() => setSwitcherOpen(false)} />
           </ScrollView>
@@ -2969,9 +2922,12 @@ export function TripsBuilderScreen() {
         onApply={(items) => void applyImportWithRoutes(items)}
       />
 
+      {activeTrip && coverHotels.length ? <CoverPicker visible={coverPick} onClose={() => setCoverPick(false)} tripId={activeTrip.id} hotels={coverHotels} /> : null}
       {activeTrip && schedule.length > 0 ? (
         <>
           <TripCover
+            photo={cover?.source}
+            onPhoto={() => { setCoverOpen(false); setTimeout(() => setCoverPick(true), 350); }}
             visible={coverOpen}
             onClose={() => setCoverOpen(false)}
             name={activeTrip.name}

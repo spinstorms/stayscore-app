@@ -28,8 +28,8 @@ import { yearPrices } from '../../../lib/priceYearMath';
 import { ShareCardModal } from '../../../components/ShareCardModal';
 import { getHotelVideoUrl, openExternalUrl } from '../../../lib/api';
 import { BRAND } from '../../../lib/brand';
-import { resolveHotelPhotoSource, sharpHotelPhoto } from '../../../lib/bundledMedia';
-import { sharpPhotoUri } from '../../../lib/collections';
+import { resolveHotelPhotoSource } from '../../../lib/bundledMedia';
+import { facePhoto } from '../../../lib/photoSharp';
 import { useScreenStatusBar } from '../../../lib/useScreenStatusBar';
 import {
   getBestMonths,
@@ -442,7 +442,7 @@ function CompareScreen() {
         {selected ? (
           <Image
             // right across the screen: the full-size original from the hotel's photo host, over our 800 px copy
-            {...sharpHotelPhoto(selected.id, selected.thumbnail, sharpPhotoUri(selected.id, true))}
+            {...facePhoto(selected)}
             placeholderContentFit="cover"
             style={StyleSheet.absoluteFill}
             contentFit="cover"

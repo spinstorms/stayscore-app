@@ -8,7 +8,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { bestSplit } from '../lib/columns';
 
-export function TwoColumns({ items, gap = 14, again = '', beside }: { items: { key: string; node: React.ReactNode }[]; gap?: number; /** levels the columns once more when this changes (a card grew because dates were picked) */ again?: string; /** the card that always sits on the right, next to the first one */ beside?: string }) {
+export function TwoColumns({ items, gap = 14, again = '', beside, one }: { /** a phone: all in one line, in this order */ one?: boolean; items: { key: string; node: React.ReactNode }[]; gap?: number; /** levels the columns once more when this changes (a card grew because dates were picked) */ again?: string; /** the card that always sits on the right, next to the first one */ beside?: string }) {
   const shown = items.filter((i) => i.node != null && i.node !== false);
   const heights = useRef<Record<string, number>>({});
   const settled = useRef(false);
@@ -50,6 +50,7 @@ export function TwoColumns({ items, gap = 14, again = '', beside }: { items: { k
       ))}
     </View>
   );
+  if (one) return <View style={{ gap }}>{shown.map((i) => <View key={i.key} style={empty.includes(i.key) ? { marginBottom: -gap } : null} onLayout={(e) => { const h = e.nativeEvent.layout.height; setEmpty((x) => (x.includes(i.key) === (h < 1) ? x : h < 1 ? [...x, i.key] : x.filter((k) => k !== i.key))); }}>{i.node}</View>)}</View>;
   return (
     <View style={[st.row, { gap }]}>
       {column(false)}

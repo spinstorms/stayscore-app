@@ -22,12 +22,19 @@ const REGION_KEYS: Record<string, string> = {
 
 /** Called once the hotel list is loaded. */
 export function registerHotelGeo(
-  hotels: { id: string; country?: string | null; region?: string | null; lat?: number | string | null; lng?: number | string | null }[]
+  hotels: { id: string; thumbnail?: string | null; country?: string | null; region?: string | null; lat?: number | string | null; lng?: number | string | null }[]
 ): void {
   for (const h of hotels) {
+    if (h.thumbnail) byThumb.set(h.thumbnail, h.id);
     const lat = Number(h.lat), lng = Number(h.lng);
     geo.set(h.id, { country: h.country || undefined, region: h.region || undefined, lat: Number.isFinite(lat) ? lat : undefined, lng: Number.isFinite(lng) ? lng : undefined });
   }
+}
+
+const byThumb = new Map<string, string>();
+/** The hotel whose cover photo this address is, whichever copy (the website's, or the one built into the app). */
+export function coverOwner(uri: string): string | undefined {
+  return byThumb.get(uri) ?? byUri.get(uri) ?? /\/(?:card-photos|HotelPhotos|hotel-photos)\/([a-z0-9-]+)\.webp/.exec(uri)?.[1];
 }
 
 /** Remember which hotel a remote photo belongs to, so the image view can show that hotel's regional placeholder. */

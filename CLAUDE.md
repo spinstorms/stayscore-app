@@ -18,6 +18,10 @@ blocks of colour first, few words, and no cream cards that blend into the cream 
 behind a tap. COLOURS HAVE MEANINGS: read DESIGN.md and use lib/palette.ts; never pick a colour to fill a gap.
 Day AND night palettes are there: what you tap is orange or plain ink, green is only guests and good news. No photo credits on pictures.
 
+ONE DESIGN ON EVERY DEVICE (Oliver, 28 Dec 2026: "it needs to have the same consistent design. That's very important"): never a
+new design on one kind of phone and the old one on another. Look at every redesigned page on a standard phone, a folding phone
+folded and open, and an iPad, on iPhone and Android, before sending. No blurry photos: see "Sharp photos" in DESIGN.md.
+
 BEFORE ANY NATIVE BUILD (EAS cloud, `eas build --local` or Xcode): run `python3 scripts/verify-next-build.py`.
 Every item must show ✓. If anything is ✗, write it first (or ask Oliver to drop it). The EAS build workflow runs
 the same check and stops by itself. When an item is added to the next-build to-do (tracker doc + handover), add a

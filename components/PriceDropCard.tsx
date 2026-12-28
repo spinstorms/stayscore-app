@@ -1,7 +1,8 @@
 import { Ionicons } from '../lib/SystemIcon';
 import { useIsFocused } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { AppState, Pressable, StyleSheet, Switch, View } from 'react-native';
+import { AppState, Pressable, StyleSheet, View } from 'react-native';
+import { Switch } from './Switch';
 import { PressableBounce } from './Motion';
 import { t } from '../lib/i18n';
 import { Text } from '../lib/TText';

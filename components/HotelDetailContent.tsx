@@ -1,4 +1,4 @@
-import { galleryWithoutHero } from '../lib/heroPhotos';
+import { galleryWithoutHero, photoKey } from '../lib/heroPhotos';
 import { visitFullPage } from '../lib/simpleHome';
 import { TwoColumns } from './TwoColumns';
 import { useHotelYear } from '../lib/priceYear';
@@ -25,6 +25,8 @@ import { BRAND } from '../lib/brand';
 import { resolveHotelPhotoSource, sharpHotelPhoto } from '../lib/bundledMedia';
 import { shade, subjectOf } from '../lib/palette';
 import { regionalPhotoForPlace } from '../lib/regionalPhotos';
+import { facePhoto, isOccasion, isSharp } from '../lib/photoSharp';
+import { useScreenStatusBar } from '../lib/useScreenStatusBar';
 import { sharpPhotoUri } from '../lib/collections';
 import {
   getBestMonths,
@@ -387,7 +389,12 @@ export function HotelDetailContent({
   const railL = !isSidePane ? pageEdges.left : 0;
   const railR = !isSidePane ? pageEdges.right : 0;
   const duoSpread = !isSidePane && !tabletopSplit && winW - railL - railR >= 740;
-  const tabbed = duoSpread && isFoldable;
+  // the wall of photos is the hotel page on every phone, tablet and in the panel beside a list (Oliver, 28 Dec 2026: "to have
+  // an old design on one type and a new design on a different type", never again)
+  const tabbed = true;
+  const landscapeWall = duoSpread && winW > winH * 0.9;
+  // iPhone and iPad: the header's buttons float over the photo, except on a folding iPhone, where they stand at the side
+  const headerH = Platform.OS === 'ios' && !isSidePane && !tabletopSplit && railR <= 40 ? 50 : 0;
   const tabsTop = () => (duoSpread ? bodyY + detailsY : sheetY + detailsY);
   // dates picked in the Prices section (WhenBox), shown in the bottom bar
   const [barDates, setBarDates] = useState<{ checkin: string; checkout: string; nights: number; total?: string } | null>(null);
@@ -632,10 +639,18 @@ export function HotelDetailContent({
   // One "More" button replaces the row of six buttons: an iOS action sheet (Android: a simple menu)
   const hasCoords = typeof hotel.lat === 'number' && typeof hotel.lng === 'number' && !(hotel.lat === 0 && hotel.lng === 0);
   const [toolsW, setToolsW] = useState(0);
-  const sharp = sharpHotelPhoto(hotel.id, hotel.thumbnail, sharpPhotoUri(hotel.id));
+  const sharp = facePhoto(hotel);
   const heroPic: Photo = { source: sharp.source, placeholder: sharp.placeholder };
   const nPics = allPhotos.length;
-  const pic = (i: number): Photo => (nPics > 1 && i % nPics ? { source: { uri: allPhotos[i % nPics] }, backup: heroPic.source } : heroPic);
+  const faceUri = (sharp.source as { uri?: string } | undefined)?.uri;
+  const viewerPhotos = faceUri && !thumbIsCopy ? [faceUri, ...allPhotos.slice(1).filter((u) => photoKey(u) !== photoKey(faceUri))] : allPhotos;
+  // the tiles take the sharp ones of the hotel's own photos; small ones only when there is nothing better
+  const others = allPhotos.slice(1).filter((u) => (!faceUri || photoKey(u) !== photoKey(faceUri)) && !isOccasion(u));
+  const best = others.filter((u) => isSharp(u));
+  const tiles = best.length >= 3 ? best : [...best, ...others.filter((u) => !best.includes(u) && isSharp(u, 600))];
+  const pic = (i: number): Photo => (i && tiles.length ? { source: { uri: tiles[(i - 1) % tiles.length] }, backup: heroPic.source } : heroPic);
+  /** the photo across the top of a page: never a small one stretched */
+  const bandPic = (p: Photo): Photo => (isSharp((p.source as { uri?: string } | undefined)?.uri ?? '') ? p : heroPic);
   // the country's own photo, for what looks beyond this hotel
   const countrySrc = regionalPhotoForPlace(hotel.country, hotel.region);
   const countryPic: Photo | null = countrySrc ? { source: countrySrc } : null;
@@ -919,8 +934,12 @@ export function HotelDetailContent({
   );
   // the wall of scores: ours first, then films, critics, guests and awards (components/WatchRead.tsx)
   const { films, pages } = splitReviews(withoutAwardRepeats(o.editorialRatings, o.officialAwards), o.youtubeReviews, videoUrl ? { url: videoUrl, score: o.firstHand && o.personalScoreLabel ? o.personalScoreLabel.replace(/ /g, '') : undefined } : null);
+  // booking sites share one name on screen, so they share one line too ("Booking guests 9.4" stood there twice)
+  const guestSites = ((hotel.verifiedGuest?.licensed as any)?.sources || []) as WallSite[];
+  const bookers = guestSites.filter((x) => !/google|tripadvisor/i.test(x.name));
   const wallSites: WallSite[] = [
-    ...(((hotel.verifiedGuest?.licensed as any)?.sources || []) as WallSite[]).map((x) => ({ name: /google|tripadvisor/i.test(x.name) ? x.name : t('Booking guests'), rating: x.rating })),
+    ...guestSites.filter((x) => /google|tripadvisor/i.test(x.name)).map((x) => ({ name: x.name, rating: x.rating })),
+    ...(bookers.length ? [{ name: t('Booking guests'), rating: Math.round((bookers.reduce((a, x) => a + Number(x.rating), 0) / bookers.length) * 10) / 10 }] : []),
     ...(ta && !(((hotel.verifiedGuest?.licensed as any)?.sources || []) as WallSite[]).some((x) => /tripadvisor/i.test(x.name)) ? [{ name: 'Tripadvisor', rating: ta.r }] : []),
   ];
   const guestTotal = Number(hotel.verifiedGuest?.licensed?.reviewCount || 0);
@@ -1140,7 +1159,7 @@ export function HotelDetailContent({
       sub: guestSays?.reviewCount ? t('from {0} guests', { 0: fmtNum(guestSays.reviewCount) }) : o.critic100 != null ? `${t('Critics')} ${Math.round(o.critic100)}%` : undefined,
       photo: pic(5),
     },
-    { k: 'nearby', label: 'Nearby', big: topSight ? topSight.name : (hotel.location || hotel.country || '').split(',')[0].trim(), sub: topSight ? topSight.id.startsWith('island:') ? `${t('Private island')}${Number.isFinite(topSight.km) ? ` · ${awayText(topSight.km)}` : ''}` : `${awayText(topSight.km)}${topSights[1] ? ` · ${topSights[1].name}` : ''}` : t('Map and directions'), photo: pic(nPics >= 7 ? nPics - 1 : 2) },
+    { k: 'nearby', label: 'Nearby', big: topSight ? topSight.name : t('Map and directions'), sub: topSight ? topSight.id.startsWith('island:') ? `${t('Private island')}${Number.isFinite(topSight.km) ? ` · ${awayText(topSight.km)}` : ''}` : `${awayText(topSight.km)}${topSights[1] ? ` · ${topSights[1].name}` : ''}` : undefined, photo: pic(2) },
   ];
   const topic = wall.find((x) => x.k === spreadTab);
   useEffect(() => {
@@ -1156,16 +1175,23 @@ export function HotelDetailContent({
   useEffect(() => {
     onInside?.(inside ? () => setSpreadTab(null) : null);
   }, [inside, onInside]);
-  const wallTop = Platform.OS === 'ios' ? Math.max(insets.top, 18) : 4;
+  // a phone's photo runs under the clock: white there, whatever the photo; dark again once the page's own cream is under it
+  const [scrolled, setScrolled] = useState(false);
+  const underClock = Platform.OS === 'ios' && !landscapeWall && !isSidePane && !tabletopSplit && (!topic || (!scrolled && topic.k !== 'weather' && topic.k !== 'reviews'));
+  useScreenStatusBar(isDark || underClock ? 'light' : 'dark');
+  useEffect(() => { setScrolled(false); }, [spreadTab, hotel.id]);
+  const wallTop = isSidePane || tabletopSplit ? 0 : Platform.OS === 'ios' ? Math.max(insets.top, 18) + headerH : 4;
   const wallBottom = Math.max(insets.bottom - (Platform.OS === 'ios' ? 6 : 0), 14);
   const scorecardPage = (
     <ScrollView
       ref={scrollRef}
+      scrollEventThrottle={32}
+      onScroll={(e) => { const on = e.nativeEvent.contentOffset.y > 190; if (on !== scrolled) setScrolled(on); }}
       onLayout={(e) => setFit('scrollH', e.nativeEvent.layout.height)}
       style={[styles.scroll, { backgroundColor: tabbed ? colors.sand : sc.pageBg }]}
       contentContainerStyle={[
         styles.content,
-        { padding: duoSpread ? 18 : 0, paddingBottom: tabbed ? 20 : !isSidePane && !tabletopSplit ? 104 : 40 },
+        { padding: landscapeWall ? 18 : 0, paddingBottom: tabbed ? 20 : !isSidePane && !tabletopSplit ? 104 : 40 },
         tabbed && { paddingTop: 0 },
         isSidePane && styles.contentSidePane,
       ]}
@@ -1175,14 +1201,14 @@ export function HotelDetailContent({
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
     >
-      <PhotoViewerModal photos={allPhotos} start={photoAt} name={hotel.name} onClose={() => setPhotoAt(null)} />
+      <PhotoViewerModal photos={viewerPhotos} start={photoAt} name={hotel.name} onClose={() => setPhotoAt(null)} />
 
       {/* CONCEPT C: Unfolded iPhone Duo / Foldable / Tablet 2-Column Magazine Spread */}
       {tabbed ? (
         topic ? (
-          <View style={{ paddingLeft: railL, paddingRight: railR, paddingTop: wallTop }}>
+          <View style={landscapeWall ? { paddingLeft: railL, paddingRight: railR, paddingTop: wallTop } : { paddingTop: topic.k === 'weather' || topic.k === 'reviews' ? wallTop : 0 }}>
             {/* weather and reviews open with a picture of their own */}
-            {topic.k === 'weather' || topic.k === 'reviews' ? null : <HotelWallBand topic={topic} height={Math.round(Math.min(300, winH * 0.36))} score={o.greatStayOdds} hotel={hotel} />}
+            {topic.k === 'weather' || topic.k === 'reviews' ? null : <HotelWallBand topic={{ ...topic, photo: bandPic(topic.photo) }} height={Math.round(Math.min(300, landscapeWall ? winH * 0.36 : 210))} score={o.greatStayOdds} hotel={hotel} bleed={landscapeWall ? undefined : { top: wallTop, left: 18 + railL, right: 18 + railR }} />}
           </View>
         ) : null
       ) : duoSpread ? (
@@ -1510,11 +1536,12 @@ export function HotelDetailContent({
             <>
               {/* the entrance first (Oliver, 28 Dec 2026: "where is the entrance to the hotel?") */}
               {hasCoords ? <LookAroundCard hotel={hotel} c={secC} height={270} /> : null}
-              {quickActionBar}
+              {landscapeWall ? quickActionBar : null}
               <StayedHere hotelId={hotel.id} />
               {blocks}
               <View style={{ height: 12 }} />
               <TwoColumns
+                one={!duoSpread}
                 key={hotel.id}
                 items={[
                   { key: 'film', node: videoUrl && !isShortTour ? <View style={{ borderRadius: 24, overflow: 'hidden' }}><InlineVideo url={videoUrl} aspect={16 / 9} badge="Our filmed stay" /></View> : null },
@@ -1541,8 +1568,10 @@ export function HotelDetailContent({
                 }}
               />
               <InsightBox hotel={hotel} style={{ marginTop: 14 }} />
-              <View onLayout={(e) => setDatesY(e.nativeEvent.layout.y)}>
+              {/* clear of the fact above (Oliver, 28 Dec 2026: "on top of each other") */}
+              <View style={{ marginTop: 14 }} onLayout={(e) => setDatesY(e.nativeEvent.layout.y)}>
                 <TwoColumns
+                one={!duoSpread}
                   key={hotel.id}
                   beside="dates"
                   again={`${barDates?.checkin}${barDates?.checkout}${barDates?.total ?? ''}${Boolean(priceYear)}`}
@@ -1570,6 +1599,7 @@ export function HotelDetailContent({
             <>
             {hasCoords ? <NearbyPlaces hotel={hotel} /> : null}
             <TwoColumns
+                one={!duoSpread}
               key={`${hotel.id}-n`}
               items={[
                 { key: 'ask', node: <AIInsightCard hotel={hotel} c={secC} part="ask" /> },
@@ -1676,7 +1706,7 @@ export function HotelDetailContent({
   ) : topic ? (
     <View style={{ flex: 1, backgroundColor: sc.pageBg }}>
       {scorecardPage}
-      <HotelWallStrip topics={wall} value={topic.k} photo={heroPic} onPick={setSpreadTab} onWall={() => setSpreadTab(null)} padding={{ left: 18 + railL, right: 18 + railR, bottom: wallBottom }} />
+      <HotelWallStrip narrow={!duoSpread} topics={wall} value={topic.k} photo={heroPic} onPick={setSpreadTab} onWall={() => setSpreadTab(null)} padding={{ left: 18 + railL, right: 18 + railR, bottom: wallBottom }} />
     </View>
   ) : (
     <>
@@ -1691,8 +1721,36 @@ export function HotelDetailContent({
         onPick={setSpreadTab}
         onPhotos={() => setPhotoAt(0)}
         onHold={() => void pinToWidget()}
+        tall={!landscapeWall}
+        paddingless={!isSidePane}
+        noHero={tabletopSplit}
+        tools={landscapeWall ? undefined : quickActionBar}
+        corner={isSidePane && onFullScreen ? (
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+          {onStartCompare ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('Compare')}
+              onPress={() => { lightImpact(); onStartCompare(); }}
+              hitSlop={4}
+              style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: comparingActive ? '#E8501A' : 'rgba(18,15,13,0.55)', opacity: pressed ? 0.7 : 1 })}
+            >
+              <Ionicons name="swap-horizontal" size={20} color="#FFFFFF" />
+            </Pressable>
+          ) : null}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('Full screen')}
+            onPress={onFullScreen}
+            hitSlop={8}
+            style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(18,15,13,0.55)', opacity: pressed ? 0.7 : 1 })}
+          >
+            <Ionicons name="expand-outline" size={20} color="#FFFFFF" />
+          </Pressable>
+          </View>
+        ) : undefined}
       />
-      <PhotoViewerModal photos={allPhotos} start={photoAt} name={hotel.name} onClose={() => setPhotoAt(null)} />
+      <PhotoViewerModal photos={viewerPhotos} start={photoAt} name={hotel.name} onClose={() => setPhotoAt(null)} />
     </>
   );
 

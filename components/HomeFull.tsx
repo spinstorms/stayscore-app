@@ -5,7 +5,8 @@
  */
 import { router } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, StyleSheet, Switch, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Switch } from './Switch';
 import { openExternalUrl } from '../lib/api';
 import { BRAND } from '../lib/brand';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
@@ -31,6 +32,7 @@ import type { Hotel, VideoItem } from '../lib/types';
 import { AILogoRow } from './AILogos';
 import { AirlineBadge } from './AirlineBadge';
 import { AskHomeCard } from './AskHomeCard';
+import { HomeTripMap } from './HomeTripMap';
 import { BrandPlate } from './BrandPlate';
 import CompareMap from './CompareMap';
 import { DemoLiveBanner } from './DemoLiveBanner';
@@ -395,13 +397,7 @@ function Today({ w, hotels, trips, recentIds, focused, tentTip, foldGap, onOpen,
             <InsightBox page="home" />
           </View>
         </View>
-        {trip ? (
-          <View style={{ flexDirection: 'row' }}>
-            <TripMapTile hotels={hotels} trips={trips} tripId={trip.id} height={w >= 900 ? 440 : 340} onOpen={openTrip} flex={1} logoPins flyTop={list.length > 1 ? 62 : 12}>
-              <TripPager list={list} idx={at} onPick={setSel} right={0} alignLeft />
-            </TripMapTile>
-          </View>
-        ) : null}
+        {trip && list.length ? <HomeTripMap w={w} hotels={hotels} trips={trips} list={list} idx={at} onPick={setSel} onOpenTrip={openTrip} onOpenHotel={onOpen} /> : null}
         <RateScoutHomeCard hotels={hotels} trips={trips} recentIds={recentIds} active={focused} onOpenHotel={onOpen} side={<AskHomeCard onAsk={onAsk} />} />
         <PackingCard trips={trips} hotels={hotels} dark={isDark} wide />
         {tip}
@@ -429,7 +425,7 @@ function Near({ w, detailed, hotels, top, onOpen }: Props & { w: number }) {
     router.navigate({ pathname: '/map', params: { near: '1', t: String(Date.now()) } } as never);
   };
   const map = pins.length ? (
-    <Pressable onPress={openMap} accessibilityRole="button" accessibilityLabel={t('See the hotels near me on the map')} style={{ height: two ? 420 : 250, borderRadius: 24, overflow: 'hidden', backgroundColor: isDark ? '#12333B' : '#DCE9E2' }}>
+    <Pressable onPress={openMap} accessibilityRole="button" accessibilityLabel={t('See the hotels near me on the map')} style={{ ...(two ? { flexGrow: 1, minHeight: 420 } : { height: 250 }), borderRadius: 24, overflow: 'hidden', backgroundColor: isDark ? '#12333B' : '#DCE9E2' }}>
       <CompareMap key={pins.map((x) => x.id).join('|')} hotels={pins} places={[]} lines={[]} fit={pins} isDark={isDark} still />
       <View pointerEvents="none" style={{ position: 'absolute', right: 12, bottom: 12, flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 40, borderRadius: 20, paddingHorizontal: 15, backgroundColor: '#FFFFFF' }}>
         <Ionicons name="expand" size={16} color="#1B1A17" />
@@ -462,7 +458,7 @@ function Near({ w, detailed, hotels, top, onOpen }: Props & { w: number }) {
           sub={x.sub}
           end={(
             <View style={{ alignItems: 'flex-end', gap: 4 }}>
-              <Text style={{ fontSize: 19, fontWeight: '800', color: colors.inkPrimary }} maxFontSizeMultiplier={1.4}>{x.score}%</Text>
+              <Text style={{ fontSize: 21, lineHeight: 25, fontWeight: '900', letterSpacing: -0.5, color: isDark ? '#FF8B5E' : '#E8501A' }} maxFontSizeMultiplier={1.4}>{x.score}%</Text>
               <BrandPlate brand={x.h.brand} hotelId={x.h.id} height={13} maxWidth={72} />
             </View>
           )}
@@ -473,7 +469,8 @@ function Near({ w, detailed, hotels, top, onOpen }: Props & { w: number }) {
     </Group>
   ) : null;
   return (
-    <View style={two ? { flexDirection: 'row', gap: 18, alignItems: 'flex-start' } : { gap: GAP }}>
+    <View style={two ? { flexDirection: 'row', gap: 18, alignItems: pins.length ? 'stretch' : 'flex-start' } : { gap: GAP }}>
+      {/* the map is as tall as the list beside it, so nothing is empty under it (Oliver, 28 Dec 2026) */}
       <View style={{ width: side, gap: GAP }}>
         {map}
         {two ? alert : null}

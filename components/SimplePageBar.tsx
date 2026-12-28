@@ -44,9 +44,9 @@ export function WatchPill({ play }: { play?: () => void }) {
  */
 export function FlightsRound({ tab, page }: { /** on a tab, where the side bar is */ tab?: boolean; page?: string }) {
   const { colors, isDark } = useThemeColors();
-  const { isSplitScreen } = useAdaptiveLayout();
   if (Platform.OS === 'ios') return null;
-  const insights = tab && isSplitScreen;
+  // Flights has its own place in the menu, folded and open, so a tab's header shows Insights
+  const insights = tab;
   if (insights && page === 'insights') return null;
   return (
     <PressableBounce

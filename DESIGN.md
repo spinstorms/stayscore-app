@@ -83,3 +83,16 @@ Favourites stay ranked by guest score and show the logos too.
 
 Awards: each body has ONE tile, the most exact and newest; the same score said again by a critic is left out (`lib/awardTiles.ts`). Order on Reviews: our
 score, our stay, awards, guests, critics, things to read. An award is always shown with its own logo and colours (`AwardFace`, `AwardMark`, `AwardBanner`).
+
+## One design on every device (Oliver, 28 Dec 2026: "it needs to have the same consistent design. That's very important")
+
+A page looks the same on a standard iPhone, a small Android phone, a folded or open folding phone and an iPad. A smaller
+screen may stack or scroll the same pieces, but never show an older or different design. When a page is redesigned, look at
+it on all of those before it is sent. Sections never touch: leave 14 pt between cards.
+
+## Sharp photos (Oliver, 28 Dec 2026: "You need to find a strategy to fix them")
+
+The app carries small copies of hotel photos (800 by 450). They are for small cards only. `components/SafeImage.tsx` fetches the
+full-size photo by itself when a hotel cover is drawn bigger than its small copy, and shows the small copy until it arrives.
+`assets/data/soft-photos.json` lists the photos under 1,000 px wide (`lib/photoSharp.ts`, `isSharp`): never use one of those
+large. Rebuild it with `scripts/soft-photos.py` when the galleries change.

@@ -1,0 +1,10 @@
+Choose a photo
+Elige una foto|Escolha uma foto|Choisissez une photo|Foto auswählen|Scegli una foto|اختر صورة|写真を選ぶ|Pilih foto|یک عکس انتخاب کنید|选择照片|사진 선택
+Change photo
+Cambiar foto|Mudar foto|Changer la photo|Foto ändern|Cambia foto|تغيير الصورة|写真を変更|Ganti foto|تغییر عکس|更换照片|사진 변경
+Your own photo
+Tu propia foto|A sua própria foto|Votre propre photo|Eigenes Foto|Una tua foto|صورتك الخاصة|自分の写真|Foto Anda sendiri|عکس خودتان|您自己的照片|내 사진
+Fly my trip
+Volar mi viaje|Voar a minha viagem|Survoler mon voyage|Meine Reise abfliegen|Sorvola il mio viaggio|حلّق فوق رحلتي|旅を空からたどる|Terbangi perjalanan saya|پرواز روی سفر من|飞览我的行程|내 여행 따라 날기
+Weather and price
+Tiempo y precio|Tempo e preço|Météo et prix|Wetter und Preis|Meteo e prezzo|الطقس والسعر|天気と料金|Cuaca dan harga|آب‌وهوا و قیمت|天气与价格|날씨와 가격

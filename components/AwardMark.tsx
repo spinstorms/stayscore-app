@@ -9,10 +9,10 @@ import { Image } from './SafeImage';
 const AT = 'https://stayodds.com/assets/awards/';
 
 /** An award's own logo in its own colour, small enough for a line on a card (Oliver, 28 Dec 2026: "put the Michelin logos and symbols everywhere. And the colors"). MICHELIN shows its Keys. */
-export function AwardMark({ award, height = 26 }: { award: OfficialAward; height?: number }) {
+export function AwardMark({ award, height = 26, words = null }: { award: OfficialAward; height?: number; /** shown when there is no logo, or it can't load */ words?: React.ReactNode }) {
   const [bad, setBad] = useState(false);
   const x = awardLook(award);
-  if (!x.logo || bad) return null;
+  if (!x.logo || bad) return words;
   const pad = Math.round(height * 0.2);
   const art = height - pad * 2;
   const box = { height, borderRadius: Math.round(height * 0.3), paddingHorizontal: pad + 3, backgroundColor: x.bg, backgroundImage: x.bg2, experimental_backgroundImage: x.bg2, borderWidth: x.bg === '#FFFFFF' ? 1 : 0, borderColor: '#E3D8C6', flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 3 };

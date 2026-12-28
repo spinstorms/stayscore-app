@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { FlatList, Image, Modal, NativeScrollEvent, NativeSyntheticEvent, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { FlatList, Modal, NativeScrollEvent, NativeSyntheticEvent, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
+import { Image } from './SafeImage';
 import { useOverlayStatusBar } from '../lib/useScreenStatusBar';
 import { Text } from '../lib/TText';
 import { useSafeAreaInsets } from '../lib/safeArea';
@@ -96,6 +97,10 @@ export function PhotoViewerModal({
               horizontal
               pagingEnabled
               initialScrollIndex={start}
+              // the photo you look at and its neighbours, not the whole gallery at once
+              initialNumToRender={1}
+              maxToRenderPerBatch={2}
+              windowSize={3}
               getItemLayout={(_, k) => ({ length: width, offset: width * k, index: k })}
               showsHorizontalScrollIndicator={false}
               onMomentumScrollEnd={onEnd}
@@ -104,9 +109,13 @@ export function PhotoViewerModal({
               renderItem={({ item, index }) => (
                 <View style={[s.slide, { width, height: stageH }]}>
                   <Image
+                    // the page's own copy shows at once: the viewer used to download every photo a second time
                     source={{ uri: bigPhoto(item) }}
+                    placeholder={{ uri: item }}
+                    placeholderContentFit="contain"
+                    cachePolicy="memory-disk"
                     style={{ width: width - 20, height: stageH - 12, borderRadius: 14 }}
-                    resizeMode="contain"
+                    contentFit="contain"
                     accessibilityLabel={`${name}, ${t('photo')} ${index + 1}`}
                   />
                 </View>
@@ -135,10 +144,12 @@ export function PhotoViewerModal({
               contentContainerStyle={s.strip}
               keyExtractor={(u, k) => `s${k}-${u}`}
               getItemLayout={(_, k) => ({ length: 76, offset: 12 + 76 * k, index: k })}
+              initialNumToRender={12}
+              windowSize={5}
               onScrollToIndexFailed={() => {}}
               renderItem={({ item, index }) => (
                 <Pressable accessibilityRole="button" onPress={() => go(index)} accessibilityLabel={`${t('Photo')} ${index + 1}`}>
-                  <Image source={{ uri: item }} style={[s.thumb, index === i && s.thumbOn]} resizeMode="cover" />
+                  <Image source={{ uri: item }} style={[s.thumb, index === i && s.thumbOn]} contentFit="cover" cachePolicy="memory-disk" />
                 </Pressable>
               )}
             />

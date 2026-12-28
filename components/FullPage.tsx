@@ -29,7 +29,7 @@ import { noWatchHeader, planeHeader, WatchRound, watchIconHeader } from './Watch
 const IOS = Platform.OS === 'ios';
 export const TAB_ORANGE = '#E8501A';
 type Icon = React.ComponentProps<typeof Ionicons>['name'];
-export type PageTab<K extends string = string> = { k: K; n: string; i?: Icon; /** a small number or a dot's worth of news */ badge?: string };
+export type PageTab<K extends string = string> = { k: K; n: string; i?: Icon; /** a small number or a dot's worth of news */ badge?: string; /** a logo beside the words */ mark?: React.ReactNode; /** the logo is the name: no words beside it */ markOnly?: boolean };
 
 /** The way back to the calm page, as a small link. */
 export function QuickLink({ page, onPhoto, again: held }: { /** from a header, which is drawn outside the page */ again?: (() => void) | null; page: SimplePageKey; /** white, over a photo or a map */ onPhoto?: boolean }) {
@@ -99,7 +99,8 @@ export function PageTabs<K extends string>({ tabs, value, onChange, edge = 16, s
               style={[st.tab, on ? { backgroundColor: TAB_ORANGE, borderColor: TAB_ORANGE } : { backgroundColor: dark ? '#26211D' : '#FFFFFF', borderColor: dark ? '#4A4038' : '#E0CDB8' }]}
             >
               {x.i ? <Ionicons name={x.i} size={16} color={ink} /> : null}
-              <Text style={{ fontSize: 16, fontWeight: on ? '800' : '700', color: ink }} maxFontSizeMultiplier={1.35} numberOfLines={1}>{t(x.n)}</Text>
+              {x.mark}
+              {x.markOnly ? null : <Text style={{ fontSize: 16, fontWeight: on ? '800' : '700', color: ink }} maxFontSizeMultiplier={1.35} numberOfLines={1}>{t(x.n)}</Text>}
               {x.badge ? <Text style={{ fontSize: 13, fontWeight: '800', color: on ? '#FFFFFF' : TAB_ORANGE }} maxFontSizeMultiplier={1.2}>{x.badge}</Text> : null}
             </PressableBounce>
           </View>

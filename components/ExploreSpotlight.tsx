@@ -5,9 +5,10 @@ import { ANDROID_RAIL_HEIGHT, ANDROID_RAIL_PILL, ANDROID_RAIL_WIDTH } from '../l
 import { getHotelVideoUrl, openExternalUrl } from '../lib/api';
 import { awardShortLabel } from '../lib/awards';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
+import { facePhoto, isOccasion, isSharp } from '../lib/photoSharp';
 import { useHotelClimate } from '../lib/climateYear';
 import { lightImpact } from '../lib/haptics';
-import { galleryWithoutHero } from '../lib/heroPhotos';
+import { galleryWithoutHero, photoKey } from '../lib/heroPhotos';
 import { t } from '../lib/i18n';
 import { monthShort, useCheapest } from '../lib/priceYear';
 import { recordHotelView } from '../lib/recentHotels';
@@ -73,11 +74,21 @@ export function ExploreSpotlight({ hotel, width, height, railRight, railLeft = 0
     setAt(0);
   }
 
+  const face = useMemo(() => facePhoto(hotel), [hotel]);
   const photos = useMemo(() => {
     const rest = galleryWithoutHero(hotel.id, hotel.thumbnail, hotel.gallery);
     const copy = !!hotel.thumbnail && /\/assets\/thumbs\//.test(hotel.thumbnail) && rest.length > 0;
-    return (copy ? rest : [hotel.thumbnail, ...rest]).filter(Boolean) as string[];
-  }, [hotel]);
+    // half a screen each: the hotel's face first, then its sharp photos, never the face again
+    const all = (copy ? rest : [hotel.thumbnail, ...rest]).filter(Boolean) as string[];
+    const first = (face.source as { uri?: string } | undefined)?.uri ?? all[0] ?? '';
+    const more = all.slice(copy ? 0 : 1).filter((u) => photoKey(u) !== photoKey(first) && !isOccasion(u));
+    const sharp = more.filter((u) => isSharp(u));
+    return [first, ...(sharp.length >= 2 ? sharp : more)].filter(Boolean);
+  }, [hotel, face]);
+  // the hotel page opens with these: fetched while you look at this one, so it doesn't start empty
+  useEffect(() => {
+    if (photos.length > 1) void Image.prefetch(photos.slice(1, 6), 'disk').catch(() => false);
+  }, [photos]);
 
   const go = useCallback(() => {
     lightImpact();
@@ -141,7 +152,8 @@ export function ExploreSpotlight({ hotel, width, height, railRight, railLeft = 0
               accessibilityLabel={`${hotel.name}, ${t('Photo')} ${index + 1}`}
             >
               <Image
-                source={item ? { uri: item } : resolveHotelPhotoSource(hotel.id, hotel.thumbnail)}
+                // half a screen, edge to edge: the full-size photo, over the 800 px card photo (Oliver, 28 Dec 2026: "not sharp")
+                source={index === 0 ? face.source : { uri: item }}
                 placeholder={index === 0 ? resolveHotelPhotoSource(hotel.id, hotel.thumbnail) : undefined}
                 placeholderContentFit="cover"
                 style={{ width, height }}

@@ -9,8 +9,7 @@ import { isKind } from '../lib/hotelKinds';
 import { router, Stack, useIsFocused, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, FlatList, Keyboard, Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { sharpHotelPhoto } from '../lib/bundledMedia';
-import { sharpPhotoUri } from '../lib/collections';
+import { facePhoto } from '../lib/photoSharp';
 import { hotelClimate } from '../lib/climateMath';
 import { useClimateFile } from '../lib/climateYear';
 import { calendarDaysUntil, inTime } from '../lib/countdown';
@@ -69,7 +68,7 @@ export const odds = (h: Hotel) => computeStayOdds(h).greatStayOdds ?? -1;
 /** a hotel's photo at full size, over the smaller copy that is there at once (and stays with no internet). The 800 px copy
  *  alone was blurry across a phone (Oliver 27 Dec 2026, the Koh Samui comparison) */
 export const sharpFace = (id: string, thumbnail?: string | null) => {
-  const p = sharpHotelPhoto(id, thumbnail, sharpPhotoUri(id, true));
+  const p = facePhoto({ id, thumbnail: thumbnail ?? '' });
   return p.placeholder != null ? { photo: p.source, tiny: p.placeholder, backup: p.placeholder } : { photo: p.source };
 };
 export const openHotel = (id: string) => router.push({ pathname: '/hotel/[id]', params: { id } });
@@ -616,7 +615,7 @@ export function SimpleExplore() {
   return (
     <SimplePage key="kinds" page="explore" question={t('What kind of stay?')} above={search}>
       {({ room, wide, w }) => {
-        const map = mapCard(t('Every hotel on one map'), () => router.push('/map' as never));
+        const map = mapCard('', () => router.push('/map' as never));
         // sideways screens (the open Duo, an iPad on its side): the map is a tall card down the side, the shape the world map
         // was drawn for, not a thin strip along the bottom (Oliver, 27 Dec 2026)
         const side = wide && w > room;
@@ -634,7 +633,8 @@ export function SimpleExplore() {
           </View>
           <View style={{ flex: 0.9, flexDirection: side ? 'column' : 'row', gap: GAP }}>
             {map}
-            <Choice title={t('Weather')} sub={t('Hot, dry or snowy, month by month')} {...faceFor('banyan-tree-samui')} onPress={() => router.push('/by-weather' as never)} />
+            <Choice title={t('Weather')} sub="" {...faceFor('banyan-tree-samui')} onPress={() => router.push('/by-weather' as never)} />
+            <Choice title={t('Awards')} sub="" {...faceFor('il-san-pietro-positano')} onPress={() => router.push('/awards' as never)} />
           </View>
         </View>
         );

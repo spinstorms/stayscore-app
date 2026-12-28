@@ -8,8 +8,10 @@ import { SmoothShade } from './SmoothShade';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../lib/TText';
-import { resolveHotelPhotoSource, sharpHotelPhoto } from '../lib/bundledMedia';
-import { hasHeroPhoto, sharpPhotoUri } from '../lib/collections';
+import { resolveHotelPhotoSource } from '../lib/bundledMedia';
+import { hasHeroPhoto } from '../lib/collections';
+import { facePhoto } from '../lib/photoSharp';
+import { tripCover, useTripCovers } from '../lib/tripCover';
 import { fmtNum } from '../lib/format';
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
@@ -108,7 +110,7 @@ export function ScoreOfTheDay({ hotels, onOpen }: { hotels: Hotel[]; onOpen: (h:
       >
         <View style={{ height: 180 }}>
           {(() => {
-            const p = sharpHotelPhoto(h.id, h.thumbnail, sharpPhotoUri(h.id));
+            const p = facePhoto(h);
             return <ExpoImage source={p.source} placeholder={p.placeholder} placeholderContentFit="cover" transition={0} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />;
           })()}
           <View style={[styles.scorePill, { backgroundColor: android ? (isDark ? dkTone('#3B2A22') : '#FFDBC9') : '#FFFFFF', borderRadius: android ? 20 : 18, flexDirection: 'row', alignItems: 'center', gap: 8 }]}>
@@ -385,8 +387,8 @@ export function SotdPhotoTile({ hotels, onOpenHotel, height = 250, stretch = fal
   return (
     <PhotoTile
       stretch={stretch}
-      photo={sharpHotelPhoto(sotd.h.id, sotd.h.thumbnail, sharpPhotoUri(sotd.h.id)).source}
-      photoPlaceholder={sharpHotelPhoto(sotd.h.id, sotd.h.thumbnail, sharpPhotoUri(sotd.h.id)).placeholder}
+      photo={facePhoto(sotd.h).source}
+      photoPlaceholder={facePhoto(sotd.h).placeholder}
       label={hideLabel ? '' : t('SCORE OF THE DAY')}
       pct={sotd.odds}
       title={sotd.h.name}
@@ -417,13 +419,15 @@ export function TripPhotoTile({ hotels, trips, onOpenTrips, height = 250, skip =
   showFlight?: boolean;
 }) {
   const { trip, stops, tripScore, days, flight, leg } = useHomeTrip(hotels, trips, skip, tripId);
+  const covers = useTripCovers();
   if (!trip) return null;
   const first = stops[0];
+  const cover = tripCover(covers[trip.id], stops);
   const when = days == null || days < 0 ? '' : ` · ${untilLabel(days)}`;
   return (
     <PhotoTile
-      photo={first ? sharpHotelPhoto(first.id, first.thumbnail, sharpPhotoUri(first.id)).source : undefined}
-      photoPlaceholder={first ? sharpHotelPhoto(first.id, first.thumbnail, sharpPhotoUri(first.id)).placeholder : undefined}
+      photo={cover?.source}
+      photoPlaceholder={cover?.placeholder}
       label={`${label ?? (trip.id === 'trip_showcase_asia_maldives' ? t('DEMO TRIP') : t('YOUR TRIP'))}${when}`}
       pct={tripScore}
       caption={t('TRIP')}
@@ -497,8 +501,8 @@ export function RecentPickTile({ hotels, recentIds, lastSearch, exclude = [], on
   const odds = computeStayOdds(pick.h).greatStayOdds;
   return (
     <PhotoTile
-      photo={sharpHotelPhoto(pick.h.id, pick.h.thumbnail, sharpPhotoUri(pick.h.id)).source}
-      photoPlaceholder={sharpHotelPhoto(pick.h.id, pick.h.thumbnail, sharpPhotoUri(pick.h.id)).placeholder}
+      photo={facePhoto(pick.h).source}
+      photoPlaceholder={facePhoto(pick.h).placeholder}
       label={pick.label}
       pct={odds}
       title={pick.h.name}

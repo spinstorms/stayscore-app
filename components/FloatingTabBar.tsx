@@ -29,7 +29,7 @@ type ItemLayout = { x: number; y: number; width: number; height: number };
 // the rail is icons only, like the iPhone's and Material 3 Expressive's floating toolbar (Oliver, 28 Dec 2026)
 const INDICATOR_W_RAIL = 44;
 const INDICATOR_H_RAIL = 44;
-const INDICATOR_W_BAR = 54;
+const INDICATOR_W_BAR = 46;
 const INDICATOR_H = 32;
 const INDICATOR_RADIUS = INDICATOR_H / 2;
 
@@ -335,13 +335,15 @@ export const FloatingTabBar = memo(function FloatingTabBar({
         })}
 
         {/* Flights is a page over the tabs, not one of them: you need it on the day you fly (Oliver, 27 Dec 2026) */}
-        {rail ? (
+        {/* on the folded screen too, where the header has Insights instead (Oliver, 28 Dec 2026: "that needs to be reflected on
+            the outside screen") */}
+        {(
           <TabItem
             key="flights"
             tab={{ ...FLIGHTS_TAB, label: tr('Flights') }}
             focused={over === 'flights'}
-            rail
-            tint={over === 'flights' ? (isDark ? '#FF7A47' : '#D9480F') : isDark ? 'rgba(255,255,255,0.88)' : '#1B1A17'}
+            rail={rail}
+            tint={over === 'flights' ? (isDark ? '#FF7A47' : '#D9480F') : isDark ? (rail ? 'rgba(255,255,255,0.88)' : 'rgba(255,255,255,0.62)') : rail ? '#1B1A17' : '#736760'}
             onPress={() => {
               if (over === 'flights') return;
               selectionTick();
@@ -349,7 +351,7 @@ export const FloatingTabBar = memo(function FloatingTabBar({
             }}
             onLayoutItem={handleItemLayout}
           />
-        ) : null}
+        )}
           <TabItem
             key="more"
             tab={{ ...MORE_TAB, label: tr('More') }}

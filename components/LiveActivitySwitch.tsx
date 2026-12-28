@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Ionicons } from '../lib/SystemIcon';
-import { Platform, Pressable, StyleSheet, Switch, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Switch } from './Switch';
 import { useAirlineStatuses } from '../lib/airlineStatus';
 import { useLoyaltyStatuses } from '../lib/loyalty';
 import { AirlineStatusSheet } from './AirlineStatusSheet';

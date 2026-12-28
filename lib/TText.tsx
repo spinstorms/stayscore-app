@@ -1,6 +1,6 @@
 import React, { forwardRef } from 'react';
 import { Text as RNText, TextInput as RNTextInput, type TextInputProps, type TextProps } from 'react-native';
-import { tr } from './i18n';
+import { getLanguage, tr } from './i18n';
 import { withAppFont } from './fonts';
 
 /**
@@ -11,7 +11,9 @@ import { withAppFont } from './fonts';
 /** no long dashes in the middle of a sentence, whoever wrote it (hotel texts are full of them) */
 const say = (x: string) => {
   const s = tr(x);
-  return s.includes('\u2014') ? s.replace(/(\S)\s+\u2014\s+(?=\S)/g, '$1, ') : s;
+  if (s.includes('\u2014')) return s.replace(/(\S)\s+\u2014\s+(?=\S)/g, '$1, ');
+  // "Jan\u2013Aug", "2\u20134 nights": "Jan to Aug", "2 to 4 nights"
+  return s === x && s.includes('\u2013') && getLanguage() === 'en' ? s.replace(/([A-Za-z\d])\s?\u2013\s?(?=[A-Z\d])/g, '$1 to ') : s;
 };
 function translateChildren(children: React.ReactNode): React.ReactNode {
   if (typeof children === 'string') return say(children);

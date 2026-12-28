@@ -83,7 +83,7 @@ export function PriceYearCard({ part, hotel, c: base, dates, onPickDates, beside
   const newYear = md > '12-26' || md < '01-06';
   const short = (name: string) => t(name === 'Christmas and New Year' ? (newYear ? 'New Year' : 'Christmas') : name);
   // about how wide a name is drawn (Chinese, Japanese and Korean letters are wider); longer names take two lines
-  const wide = (x: string) => [...x].reduce((a, ch) => a + (/[\u1100-\u11ff\u3000-\u9fff\uac00-\ud7af\uff00-\uffef]/.test(ch) ? 14 : 7.6), 0) * fs + 4;
+  const wide = (x: string) => [...x].reduce((a, ch) => a + (/[\u1100-\u11ff\u3000-\u9fff\uac00-\ud7af\uff00-\uffef]/.test(ch) ? 14.5 : 8.6), 0) * fs + 8;
   const widthOf = (x: string) => Math.min(w, 170 * fs, wide(x) <= 108 * fs ? wide(x) : Math.max(wide(x) * 0.62, ...x.split(/\s+/).map(wide)));
   const labels: { name: string; x: number; bar: number; left: number; wide: number }[] = [];
   let used = 0;

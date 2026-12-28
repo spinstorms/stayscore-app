@@ -97,6 +97,8 @@ export interface TripRouteMapProps {
   coverRight?: number;
   /** where the Fly my trip button sits from the top (iPad Home: under the trip chips in the top-left corner) */
   flyTop?: number;
+  /** Home's own card: only the pins, one white "Fly my trip" in the corner and a round button for the big map */
+  plain?: boolean;
   /** points covered at the top (search, pills, flight clock) and bottom (the sheet): the first view fits the stops
       into the open band between them, so no pin opens under a card */
   coverTop?: number;
@@ -179,6 +181,7 @@ export function TripRouteMap({
   logoPins = false,
   coverRight = 0,
   flyTop = 12,
+  plain = false,
   coverTop: coverTopProp = 0,
   coverBottom = 0,
   coverPanel = null,
@@ -1863,8 +1866,8 @@ export function TripRouteMap({
           style={[
             styles.flyBtn,
             {
-              backgroundColor: tourIdx !== null ? '#E8501A' : 'rgba(20, 17, 15, 0.86)',
-              borderColor: tourIdx !== null ? '#FF8B5E' : 'rgba(255,255,255,0.2)',
+              backgroundColor: tourIdx !== null ? '#E8501A' : plain ? '#FFFFFF' : 'rgba(20, 17, 15, 0.86)',
+              borderColor: plain ? 'transparent' : tourIdx !== null ? '#FF8B5E' : 'rgba(255,255,255,0.2)',
             },
             fullBleed
               ? // Apple's Maps logo and Legal stand just above the sheet in the same corner now: the button goes above
@@ -1872,16 +1875,18 @@ export function TripRouteMap({
                 // (N132: beside a side panel the mark stands in the bottom corner right of it, where this button starts: it
                 // goes just above the mark)
                 { top: undefined, bottom: IOS && legalInset > 0 && flyLeft < 100 ? Math.max(bottomInset, (mkSafe?.bottom ?? 0) + legalInset + 36) : IOS && leadingInset > 0 && flyLeft < leadingInset + 120 ? Math.max(bottomInset, (mkSafe?.bottom ?? 0) + 40) : bottomInset, left: flyLeft }
-              : { top: flyTop, left: 12 },
+              : plain
+                ? { bottom: tourIdx !== null ? undefined : Platform.OS === 'android' ? 32 : 12, top: tourIdx !== null ? 12 : undefined, right: 12, minHeight: 42, paddingHorizontal: 16 }
+                : { top: flyTop, left: 12 },
           ]}
         >
           <Ionicons
             name={tourIdx !== null ? 'stop' : 'airplane'}
-            size={13}
-            color="#FFFFFF"
+            size={plain ? 17 : 13}
+            color={plain && tourIdx === null ? '#E8501A' : '#FFFFFF'}
           />
-          <Text style={styles.flyBtnText}>
-            {tourIdx !== null ? 'Stop Tour' : 'Fly My Trip'}
+          <Text style={[styles.flyBtnText, plain && { fontSize: 16, color: tourIdx === null ? '#1B1A17' : '#FFFFFF' }]} maxFontSizeMultiplier={1.3}>
+            {plain ? t(tourIdx !== null ? 'Stop' : 'Fly my trip') : tourIdx !== null ? 'Stop Tour' : 'Fly My Trip'}
           </Text>
         </Pressable>
       ) : null}
@@ -1990,7 +1995,7 @@ export function TripRouteMap({
       })() : null}
 
       {onOpenFullMap && !glance ? (
-        <Pressable accessibilityRole="button"
+        <Pressable accessibilityRole="button" accessibilityLabel={t('Open map')}
           onPress={() => {
             lightImpact();
             onOpenFullMap();
@@ -1999,17 +2004,18 @@ export function TripRouteMap({
           style={[
             styles.fullMapBtn,
             { backgroundColor: sc.btnBg, borderColor: sc.border },
+            plain && { width: 42, height: 42, paddingHorizontal: 0, justifyContent: 'center', backgroundColor: '#FFFFFF', borderColor: 'transparent', ...(tourIdx !== null ? { opacity: 0 } : null) },
             fullBleed
               ? { top: undefined, bottom: bottomInset, right: 14 + rightInset }
               : null,
           ]}
         >
-          <Text style={[styles.fullMapText, { color: sc.ink }]}>Full Map →</Text>
+          {plain ? <Ionicons name="expand" size={19} color="#1B1A17" /> : <Text style={[styles.fullMapText, { color: sc.ink }]}>Full Map →</Text>}
         </Pressable>
       ) : null}
 
       {/* glance (tent view, trip-box thumbnail): pins only; the summary pill doesn't fit a small map */}
-      {!fullBleed && !glance && tourIdx === null ? (
+      {!fullBleed && !glance && !plain && tourIdx === null ? (
         // sits above Apple's Maps logo and Legal link (Apple Maps terms), which keep the bottom edge to themselves
         <View style={[styles.summaryStrip, { backgroundColor: sc.pillBg, borderColor: sc.border, right: 12 + coverRight }]}>
           <Text style={[styles.summaryText, { color: sc.ink }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>

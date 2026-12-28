@@ -3,6 +3,7 @@
  * 27 Dec 2026: "what's nearby? You need to give a bit more information"). The same places as Compare's map, and a tap opens
  * that map on the place.
  */
+import { isWhereYouAre } from '../lib/whereYouAre';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { knownSights, type AroundPlace } from '../lib/aroundYou';
@@ -35,7 +36,7 @@ export function useTopSights(hotel: Hotel, on: boolean): AroundPlace[] {
     };
   }, [hotel.id, hotel.lat, hotel.lng, on]);
   const own: AroundPlace[] = privateIslands(hotel).map((x) => ({ id: `island:${x.name}`, name: x.name, about: null, photo: '', lat: x.at?.lat ?? hotel.lat, lng: x.at?.lng ?? hotel.lng, km: x.km ?? NaN, url: '' }));
-  return [...own, ...(got?.id === hotel.id ? got.list : [])];
+  return [...own, ...(got?.id === hotel.id ? got.list : [])].filter((x) => !isWhereYouAre(x.name, hotel));
 }
 
 export const awayText = (km: number) => t('{distance} away', { distance: dist(km) });
@@ -48,7 +49,7 @@ export function NearbyPlaces({ hotel, light = false }: { hotel: Hotel; /** on th
   const [w, setW] = useState(0);
   const [open, setOpen] = useState<{ pick: string | null } | null>(null);
   const line = isDark ? '#342B24' : '#E6D6C5';
-  const shown = rows.filter((r) => r.km[0] != null);
+  const shown = rows.filter((r) => r.km[0] != null && !(r.kind === 'sight' && isWhereYouAre(r.place?.name ?? '', hotel)));
   const sights = light
     ? known.filter((x) => !x.id.startsWith('island:')).map((x) => ({ id: `sight:${x.id}`, place: { lat: x.lat, lng: x.lng, name: x.name }, photo: x.photo, km: [x.km] as (number | null)[] }))
     : shown.filter((r) => r.kind === 'sight');

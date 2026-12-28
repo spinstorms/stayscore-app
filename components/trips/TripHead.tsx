@@ -14,8 +14,9 @@ import { WatchRound } from '../WatchHeader';
  * The top of the full Trips page (Oliver, 27 Dec 2026): the trip's own photo from edge to edge with its name, dates and
  * score. The name with the arrow changes the trip, the photo opens its cover.
  */
-export function TripHead({ photo, name, meta, odds, demo, quick, minHeight, top, left, right, onSwitch, onCover }: {
+export function TripHead({ photo, placeholder, name, meta, odds, demo, quick, minHeight, top, left, right, onSwitch, onCover, onPhoto }: {
   photo?: React.ComponentProps<typeof Image>['source'];
+  placeholder?: React.ComponentProps<typeof Image>['source'];
   name: string;
   /** "10 to 26 Jul 2027 · 5 hotels · 16 nights" */
   meta: string;
@@ -30,11 +31,13 @@ export function TripHead({ photo, name, meta, odds, demo, quick, minHeight, top,
   right: number;
   onSwitch: () => void;
   onCover?: () => void;
+  /** choose another photo */
+  onPhoto?: () => void;
 }) {
   const white = { color: '#FFFFFF' } as const;
   return (
     <View style={{ minHeight, paddingTop: top, paddingLeft: left, paddingRight: right, paddingBottom: 14, justifyContent: 'flex-end', backgroundColor: '#123A40', overflow: 'hidden' }}>
-      {photo ? <Image source={photo} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" transition={150} /> : null}
+      {photo ? <Image source={photo} placeholder={placeholder} placeholderContentFit="cover" style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" transition={150} /> : null}
       <SmoothShade stops={[[0, 0.45], [0.35, 0.05], [0.5, 0.2], [1, 1]]} />
       {onCover ? <Pressable style={StyleSheet.absoluteFill} onPress={() => { lightImpact(); onCover(); }} accessibilityRole="button" accessibilityLabel={`${name}. ${t('Open the trip cover')}`} /> : null}
       {Platform.OS === 'android' ? (
@@ -64,7 +67,14 @@ export function TripHead({ photo, name, meta, odds, demo, quick, minHeight, top,
             </View>
             <Text style={[white, { fontSize: 15, lineHeight: 20, fontWeight: '700' }]} maxFontSizeMultiplier={1.4}>{meta}</Text>
           </Pressable>
+          <View pointerEvents="box-none" style={{ alignItems: 'flex-end', gap: 4 }}>
+          {onPhoto ? (
+            <Pressable onPress={() => { lightImpact(); onPhoto(); }} hitSlop={6} accessibilityRole="button" accessibilityLabel={t('Change photo')} style={({ pressed }) => ({ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(20,17,15,0.55)', opacity: pressed ? 0.7 : 1 })}>
+              <Ionicons name="image" size={19} color="#FFFFFF" />
+            </Pressable>
+          ) : null}
           {odds != null ? <Text accessibilityLabel={`${odds}% StayOdds`} style={[white, { fontSize: 33, lineHeight: 39, fontWeight: '900', letterSpacing: -0.8 }]} maxFontSizeMultiplier={1.2}>{odds}%</Text> : null}
+          </View>
         </View>
       </View>
     </View>

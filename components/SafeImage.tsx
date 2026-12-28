@@ -1,7 +1,33 @@
 import React, { useState } from 'react';
-import { StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
+import { PixelRatio, Platform, StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
 import { Image as RawImage, type ImageProps } from 'expo-image';
-import { regionalPhotoForUri } from '../lib/regionalPhotos';
+import { hotelOfAsset } from '../lib/bundledMedia';
+import { sharpPhotoUri } from '../lib/collections';
+import { coverOwner, regionalPhotoForUri } from '../lib/regionalPhotos';
+
+// iPhone and iPad: expo-image keeps every photo it has shown in memory, with no limit of its own, and one full-size hotel
+// photo is about 24 MB there. Oliver's Duo ran out of memory while photos were loading (28 Dec 2026). 192 MB is about eight
+// full-size photos; the rest stay on disk and come back at once.
+if (Platform.OS === 'ios') {
+  try {
+    RawImage.configureCache({ maxMemoryCost: 192 * 1024 * 1024 });
+  } catch {
+    // an older build without it
+  }
+}
+
+/**
+ * A hotel's cover drawn bigger than its small copy (800 x 450) can fill: the full-size original instead, wherever in the app
+ * it is (Oliver, 28 Dec 2026: "these blurry photos have to be fixed"). The small copy shows until it arrives.
+ */
+function sharperCover(source: ImageProps['source'], box: { w: number; h: number }): string | null {
+  const px = PixelRatio.get();
+  if (Math.max((box.w * px) / 800, (box.h * px) / 450) < 1.2) return null;
+  const uri = (source as { uri?: string } | undefined)?.uri;
+  const id = typeof source === 'number' ? hotelOfAsset(source) : uri ? coverOwner(uri) : undefined;
+  const big = id ? sharpPhotoUri(id, true) : null;
+  return big && big !== uri ? big : null;
+}
 
 /**
  * expo-image, but the native image view is only created once it has a real size.
@@ -10,12 +36,15 @@ import { regionalPhotoForUri } from '../lib/regionalPhotos';
  * because the position it works out is not a number. A plain placeholder holds the space until then.
  */
 function SafeImageImpl(props: ImageProps) {
-  const [sized, setSized] = useState(false);
+  const [box, setBox] = useState<{ w: number; h: number } | null>(null);
+  const [missing, setMissing] = useState<string | null>(null);
+  const sized = box !== null;
   const { onLayout } = props;
   const handleLayout = (e: LayoutChangeEvent) => {
     const { width, height } = e.nativeEvent.layout;
     const ok = Number.isFinite(width) && Number.isFinite(height) && width >= 1 && height >= 1;
-    if (ok !== sized) setSized(ok);
+    // a new size counts only when it could change which copy is wanted, so a moving picture isn't drawn again each frame
+    if (ok !== sized || (ok && box && Math.max(width / box.w, height / box.h) > 1.25)) setBox(ok ? { w: width, h: height } : null);
     onLayout?.(e);
   };
   // a width or height that is not a real number (NaN from a sum on missing data) aborts the native view the same way
@@ -29,6 +58,20 @@ function SafeImageImpl(props: ImageProps) {
   }
   // a hotel photo from the web: show its country's bundled photo instantly, and keep it if the download fails
   // (not for inline images such as hotel logos, which are already on the phone)
+  const sharper = box && !props.blurRadius && props.contentFit !== 'contain' ? sharperCover(props.source, box) : null;
+  if (sharper && sharper !== missing) {
+    return (
+      <RawImage
+        {...props}
+        source={{ uri: sharper }}
+        placeholder={props.source as ImageProps['placeholder']}
+        placeholderContentFit="cover"
+        transition={props.transition ?? 220}
+        onError={() => setMissing(sharper)}
+        onLayout={handleLayout}
+      />
+    );
+  }
   const src = props.source as { uri?: string } | undefined;
   const placeholder =
     props.placeholder ?? (src && typeof src === 'object' && !Array.isArray(src) && src.uri && !src.uri.startsWith('data:') ? regionalPhotoForUri(src.uri) : undefined);

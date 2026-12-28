@@ -81,16 +81,12 @@ export function MapTools({ buttons }: { buttons: ColumnButton[] }) {
   );
 }
 
-/** The round buttons at the map's edge. */
-export function MapColumn({ buttons, style, onLayout }: { buttons: ColumnButton[]; style: ViewProps['style']; onLayout?: ViewProps['onLayout'] }) {
+/** The phone's card at the top of the map: the search box with the buttons under it, as on the open screens. */
+export function MapTopCard({ on, onHeight, children }: { on: boolean; onHeight: (h: number) => void; children: React.ReactNode }) {
   const c = usePanel();
   return (
-    <View onLayout={onLayout} style={[st.column, st.lift, { backgroundColor: c.bg, borderColor: c.line }, style]}>
-      {buttons.map((b) => (
-        <Pressable key={b.icon} onPress={b.onPress} accessibilityRole="button" accessibilityLabel={b.label} style={({ pressed }) => [st.columnBtn, { opacity: pressed ? 0.5 : 1 }]}>
-          {b.busy ? <ActivityIndicator size="small" color={c.ink} /> : <Ionicons name={b.icon} size={21} color={b.on ? c.orange : c.ink} />}
-        </Pressable>
-      ))}
+    <View onLayout={(e) => onHeight(Math.round(e.nativeEvent.layout.height))} style={on ? [st.lift, { padding: 8, borderRadius: 34, borderWidth: StyleSheet.hairlineWidth, backgroundColor: c.bg, borderColor: c.line }] : undefined}>
+      {children}
     </View>
   );
 }
@@ -429,8 +425,6 @@ const st = StyleSheet.create({
   barMain: { flex: 1, minWidth: 0, minHeight: 50, flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 16 },
   barDates: { minHeight: 50, flexShrink: 0, flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 12 },
   barFilter: { minHeight: 50, minWidth: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: 12 },
-  column: { width: 48, borderRadius: 24, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', paddingVertical: 4 },
-  columnBtn: { width: 48, height: 46, alignItems: 'center', justifyContent: 'center' },
   card: { flexDirection: 'row', gap: 13, padding: 11, borderRadius: 24, borderWidth: StyleSheet.hairlineWidth },
   act: { width: 46, height: 44, alignItems: 'center', justifyContent: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 8, borderRadius: 18, minHeight: 74 },

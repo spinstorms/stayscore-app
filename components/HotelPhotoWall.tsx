@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import type { ImageSource } from 'expo-image';
 import { lightImpact, selectionTick } from '../lib/haptics';
 import { t } from '../lib/i18n';
@@ -14,7 +14,8 @@ import { PressableBounce, Rise } from './Motion';
 import { Image } from './SafeImage';
 
 /**
- * A hotel on an open folding phone (Oliver, 27 Dec 2026, "photos you tap"): a wall of its photos, each with one answer on it.
+ * A hotel on every screen (Oliver, 27 Dec 2026, "photos you tap"; 28 Dec: "it shouldn't be only for foldable phones"):
+ * a wall of its photos, each with one answer on it. Wide screens lay it side by side, phones one under the other (`tall`).
  * Tap one and it stretches across the top with everything about that subject under it; the others wait along the bottom.
  */
 export interface WallTopic<K extends string = string> {
@@ -33,6 +34,8 @@ export interface Photo {
 }
 
 const SHADE = 'linear-gradient(to bottom, rgba(18,15,13,0) 28%, rgba(18,15,13,0.84) 100%)';
+// a small tile is mostly words, so its shade starts higher up
+const SHADE_SMALL = 'linear-gradient(to bottom, rgba(18,15,13,0) 0%, rgba(18,15,13,0.3) 40%, rgba(18,15,13,0.82) 100%)';
 const onPhoto = { color: '#FFFFFF', textShadowColor: 'rgba(0,0,0,0.5)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 6 } as const;
 const GAP = 12;
 
@@ -44,12 +47,12 @@ function useLivePhoto(photo: Photo) {
   return { source, placeholder: photo.placeholder, onError: () => setBad(key) };
 }
 
-export function Pic({ photo, shade = true }: { photo: Photo; shade?: boolean }) {
+export function Pic({ photo, shade = true, small }: { photo: Photo; shade?: boolean; small?: boolean }) {
   const live = useLivePhoto(photo);
   return (
     <>
       <Image {...live} placeholderContentFit="cover" style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" transition={160} />
-      {shade ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundImage: SHADE, experimental_backgroundImage: SHADE } as object]} /> : null}
+      {shade ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundImage: small ? SHADE_SMALL : SHADE, experimental_backgroundImage: small ? SHADE_SMALL : SHADE } as object]} /> : null}
     </>
   );
 }
@@ -65,9 +68,9 @@ export function Soft({ photo, isDark, veil = isDark ? 'rgba(20,18,16,0.62)' : 'r
   );
 }
 
-function Words({ x, bigSize = 30 }: { x: WallTopic; bigSize?: number }) {
+function Words({ x, bigSize = 30, left, right }: { x: WallTopic; bigSize?: number; left?: number; right?: number }) {
   return (
-    <View pointerEvents="none" style={st.words}>
+    <View pointerEvents="none" style={[st.words, left != null && { left }, right != null && { right }]}>
       <Text style={[onPhoto, { fontSize: 15, lineHeight: 19, fontWeight: '800' }]} numberOfLines={1} maxFontSizeMultiplier={1.2}>{t(x.label)}</Text>
       {x.big ? <Text style={[onPhoto, { fontSize: bigSize, lineHeight: bigSize * 1.16, fontWeight: HEAVY, letterSpacing: -0.8 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={1.15}>{x.big}</Text> : null}
       {x.sub ? <Text style={[onPhoto, { fontSize: 15, lineHeight: 19, fontWeight: '600' }]} numberOfLines={x.big ? 2 : 4} maxFontSizeMultiplier={1.2}>{x.sub}</Text> : null}
@@ -75,7 +78,7 @@ function Words({ x, bigSize = 30 }: { x: WallTopic; bigSize?: number }) {
   );
 }
 
-export function HotelPhotoWall<K extends string>({ hotel, score, photo, count, alert, topics, padding, onPick, onPhotos, onHold }: {
+export function HotelPhotoWall<K extends string>({ hotel, score, photo, count, alert, topics, padding, onPick, onPhotos, onHold, tall, noHero, tools, corner, paddingless }: {
   hotel: Hotel;
   score: number | null;
   photo: Photo;
@@ -88,8 +91,18 @@ export function HotelPhotoWall<K extends string>({ hotel, score, photo, count, a
   onPick: (k: K) => void;
   onPhotos: () => void;
   onHold: () => void;
+  /** a phone, a portrait tablet or the panel beside a list */
+  tall?: boolean;
+  /** half-folded: the photo already fills the half above the fold */
+  noHero?: boolean;
+  /** Directions, Map, Save and Share */
+  tools?: React.ReactNode;
+  /** a button in the photo's corner (Full screen, beside a list) */
+  corner?: React.ReactNode;
+  /** the photo runs to the screen's edges */
+  paddingless?: boolean;
 }) {
-  const { colors } = useThemeColors();
+  const { colors, isDark } = useThemeColors();
   const [box, setBox] = useState({ w: 0, h: 0 });
   const tile = (x: WallTopic<K>, i: number, style: object) => (
     <Rise key={x.k} i={i + 1} style={style}>
@@ -104,11 +117,69 @@ export function HotelPhotoWall<K extends string>({ hotel, score, photo, count, a
         }}
         style={st.tile}
       >
-        <Pic photo={x.photo} />
-        <Words x={x} />
+        <Pic photo={x.photo} small={tall} />
+        <Words x={x} bigSize={tall ? 25 : 30} />
       </PressableBounce>
     </Rise>
   );
+  if (tall) {
+    const wide = box.w - padding.left - padding.right >= 560;
+    const pairs = wide ? 3 : 2;
+    const rows: WallTopic<K>[][] = [];
+    for (let i = 0; i < topics.length; i += pairs) rows.push(topics.slice(i, i + pairs));
+    const rowH = wide ? Math.max(168, Math.round((box.h * 0.4 - (tools ? 92 : 0) - padding.bottom) / rows.length)) : 128;
+    const last = rows[rows.length - 1]?.length === 1 ? 112 : rowH;
+    const rest = (rows.length - 1) * (rowH + GAP) + last + GAP + (tools ? 92 : 0) + padding.bottom;
+    // the photo takes what the tiles leave, so a phone's first screen is full to the last line
+    const heroH = Math.min(Math.round(box.h * 0.62), Math.max(padding.top + 236, box.h - rest - 4));
+    return (
+      <View style={{ flex: 1, backgroundColor: colors.sand }} onLayout={(e) => setBox({ w: Math.round(e.nativeEvent.layout.width), h: Math.round(e.nativeEvent.layout.height) })}>
+        {box.h ? (
+          <ScrollView showsVerticalScrollIndicator={false} contentInsetAdjustmentBehavior="never" contentContainerStyle={{ paddingBottom: padding.bottom, gap: GAP }}>
+            {noHero ? <View style={{ height: 4 }} /> : (
+              <Rise i={0} style={{ height: heroH, ...(paddingless ? null : { marginLeft: padding.left, marginRight: padding.right, marginTop: 14 }) }}>
+                <PressableBounce scaleTo={0.985} wrapStyle={{ flex: 1 }} accessibilityRole="imagebutton" accessibilityLabel={`${hotel.name}, ${t('Photos')}`} onPress={onPhotos} onLongPress={onHold} delayLongPress={380} style={[st.tile, paddingless ? { borderRadius: 0, borderBottomLeftRadius: 30, borderBottomRightRadius: 30 } : null]}>
+                  <Pic photo={photo} />
+                  {/* the clock and the round buttons read on any photo */}
+                  {paddingless && padding.top > 30 ? <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: padding.top + 24, experimental_backgroundImage: 'linear-gradient(to bottom, rgba(18,15,13,0.5), rgba(18,15,13,0))' }} /> : null}
+                  {/* folded Duo: the clock and buttons run down the right edge */}
+                  {Platform.OS === 'ios' && padding.right > 60 ? <View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, right: 0, width: padding.right + 30, experimental_backgroundImage: `linear-gradient(to left, ${isDark ? 'rgba(20,19,18,0.8)' : 'rgba(18,15,13,0.55)'}, rgba(18,15,13,0))` }} /> : null}
+                  <View pointerEvents="none" style={{ position: 'absolute', left: paddingless ? padding.left : 16, right: paddingless ? padding.right : 14, bottom: 16, flexDirection: 'row', alignItems: 'flex-end', gap: 12 }}>
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      {alert ? (
+                        <View style={{ alignSelf: 'flex-start', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, marginBottom: 6, backgroundColor: alert.danger ? '#B91C1C' : '#9A4A07' }}>
+                          <Text style={{ fontSize: 13, fontWeight: '800', color: '#FFFFFF' }}>{alert.text}</Text>
+                        </View>
+                      ) : null}
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+                        {brandLogoSource(hotel.brand, hotel.id) ? <BrandPlate brand={hotel.brand} hotelId={hotel.id} height={24} maxWidth={130} /> : null}
+                        {count > 1 ? (
+                          <View style={st.count}>
+                            <Ionicons name="images-outline" size={13} color="#FFFFFF" />
+                            <Text style={{ fontSize: 13, fontWeight: '800', color: '#FFFFFF' }} maxFontSizeMultiplier={1.2}>{count}</Text>
+                          </View>
+                        ) : null}
+                      </View>
+                      <Text accessibilityRole="header" style={[onPhoto, { fontSize: hotel.name.length > 24 ? 24 : 30, lineHeight: hotel.name.length > 24 ? 28 : 35, fontWeight: STRONG, letterSpacing: -0.7 }]} numberOfLines={3} maxFontSizeMultiplier={1.2}>{hotel.name}</Text>
+                      <Text style={[onPhoto, { fontSize: 15.5, lineHeight: 20, fontWeight: '600', marginTop: 2 }]} numberOfLines={2} maxFontSizeMultiplier={1.2}>{[hotel.location, hotel.country].filter(Boolean).join(', ')}</Text>
+                    </View>
+                    {score != null ? <ScorePlate value={score} size={36} hotel={hotel} /> : null}
+                  </View>
+                </PressableBounce>
+                {corner ? <View style={{ position: 'absolute', right: 12, top: 12 }}>{corner}</View> : null}
+              </Rise>
+            )}
+            {rows.map((r, i) => (
+              <View key={r[0].k} style={{ flexDirection: 'row', gap: GAP, height: r.length === 1 && i ? last : rowH, marginLeft: padding.left, marginRight: padding.right }}>
+                {r.map((x, j) => tile(x, i * pairs + j, { flex: 1 }))}
+              </View>
+            ))}
+            {tools ? <View style={{ marginLeft: padding.left, marginRight: padding.right }}>{tools}</View> : null}
+          </ScrollView>
+        ) : null}
+      </View>
+    );
+  }
   // two beside the big photo, the rest in a row under it
   const side = topics.slice(0, 2);
   const row = topics.slice(2);
@@ -156,27 +227,37 @@ export function HotelPhotoWall<K extends string>({ hotel, score, photo, count, a
 }
 
 /** the tapped photo, stretched across the top of its page */
-export function HotelWallBand({ topic, height, score, hotel }: { topic: WallTopic; height: number; score: number | null; hotel: Hotel }) {
+export function HotelWallBand({ topic, height, score, hotel, bleed }: { topic: WallTopic; height: number; score: number | null; hotel: Hotel; /** a phone: the photo runs under the header, up to the screen's edges */ bleed?: { top: number; left: number; right: number } }) {
   return (
-    <Rise key={topic.k} i={0} style={{ height }}>
-      <View style={st.tile}>
+    <Rise key={topic.k} i={0} style={{ height: height + (bleed?.top ?? 0) }}>
+      <View style={[st.tile, bleed && { borderRadius: 0, borderBottomLeftRadius: 30, borderBottomRightRadius: 30 }]}>
         <Pic photo={topic.photo} />
-        <View pointerEvents="none" style={[st.topRow, { alignItems: 'center' }]}>
-          <Text style={[onPhoto, { flex: 1, fontSize: 17, lineHeight: 22, fontWeight: STRONG }]} numberOfLines={1} maxFontSizeMultiplier={1.2}>{hotel.name}</Text>
-          <GapTag hotel={hotel} size={14} />
+        <View pointerEvents="none" style={[st.topRow, { alignItems: 'center' }, bleed && { top: bleed.top + 8, left: bleed.left, right: bleed.right }]}>
+          <Text style={[onPhoto, { flex: 1, fontSize: 17, lineHeight: 22, fontWeight: STRONG }]} numberOfLines={bleed ? 2 : 1} maxFontSizeMultiplier={1.2}>{hotel.name}</Text>
+          {/* a phone keeps the room for the name: guests against us is on the first page */}
+          {bleed ? null : <GapTag hotel={hotel} size={14} />}
           {score != null ? <ScorePlate value={score} size={25} logoFor={hotel} /> : null}
         </View>
-        <Words x={topic} bigSize={44} />
+        <Words x={topic} bigSize={bleed ? 36 : 44} left={bleed?.left} right={bleed?.right} />
       </View>
     </Rise>
   );
 }
 
 /** the other photos along the bottom, and the wall itself first */
-export function HotelWallStrip<K extends string>({ topics, value, photo, onPick, onWall, padding }: { topics: WallTopic<K>[]; value: K; photo: Photo; onPick: (k: K) => void; onWall: () => void; padding: { left: number; right: number; bottom: number } }) {
+export function HotelWallStrip<K extends string>({ topics, value, photo, onPick, onWall, padding, narrow }: { narrow?: boolean; topics: WallTopic<K>[]; value: K; photo: Photo; onPick: (k: K) => void; onWall: () => void; padding: { left: number; right: number; bottom: number } }) {
   const { colors } = useThemeColors();
-  return (
-    <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: 10, backgroundColor: colors.sand, paddingTop: 10, paddingLeft: padding.left, paddingRight: padding.right, paddingBottom: padding.bottom }}>
+  // a phone: the chosen page's button is always in view
+  const line = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const spots = useRef<Record<string, { x: number; w: number }>>({});
+  const [room, setRoom] = useState(0);
+  const show = (animated: boolean) => {
+    const p = spots.current[value];
+    if (narrow && room && p) line.current?.scrollTo({ x: Math.max(0, p.x + p.w / 2 - room / 2), animated });
+  };
+  useEffect(() => { show(true); });
+  const row = (
+    <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: narrow ? 8 : 10, backgroundColor: colors.sand, paddingTop: 10, paddingLeft: padding.left, paddingRight: padding.right, paddingBottom: padding.bottom }}>
       <Pressable accessibilityRole="button" accessibilityLabel={t('Overview')} onPress={() => { lightImpact(); onWall(); }} style={({ pressed }) => [st.small, { width: 64, opacity: pressed ? 0.7 : 1 }]}>
         <Pic photo={photo} shade={false} />
         <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(18,15,13,0.42)' }]} />
@@ -187,6 +268,7 @@ export function HotelWallStrip<K extends string>({ topics, value, photo, onPick,
         return (
           <Pressable
             key={x.k}
+            onLayout={(e) => { spots.current[x.k] = { x: e.nativeEvent.layout.x, w: e.nativeEvent.layout.width }; if (on) show(false); }}
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
             accessibilityLabel={t(x.label)}
@@ -195,7 +277,7 @@ export function HotelWallStrip<K extends string>({ topics, value, photo, onPick,
               selectionTick();
               onPick(x.k);
             }}
-            style={({ pressed }) => [st.small, { flex: 1, opacity: pressed ? 0.7 : 1 }]}
+            style={({ pressed }) => [st.small, narrow ? { minWidth: 100, paddingHorizontal: 10 } : { flex: 1 }, { opacity: pressed ? 0.7 : 1 }]}
           >
             <Pic photo={x.photo} shade={false} />
             <View style={[StyleSheet.absoluteFill, { backgroundColor: on ? 'rgba(232,80,26,0.88)' : 'rgba(18,15,13,0.46)' }]} />
@@ -205,6 +287,7 @@ export function HotelWallStrip<K extends string>({ topics, value, photo, onPick,
       })}
     </View>
   );
+  return narrow ? <ScrollView ref={line} onLayout={(e) => setRoom(e.nativeEvent.layout.width)} horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, backgroundColor: colors.sand }}>{row}</ScrollView> : row;
 }
 
 const st = StyleSheet.create({

@@ -1,7 +1,8 @@
 import { Ionicons } from '../lib/SystemIcon';
 import * as Clipboard from 'expo-clipboard';
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, Share, StyleSheet, Switch, View } from 'react-native';
+import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
+import { Switch } from './Switch';
 import { Text, TextInput } from '../lib/TText';
 import { useSafeAreaInsets } from '../lib/safeArea';
 import { passportUsesCloud } from '../lib/cloudPassport';

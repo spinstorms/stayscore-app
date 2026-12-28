@@ -744,6 +744,8 @@ function StayOddsHomeScreen() {
   const tab = region !== 'All' ? `r:${region}` : scope === 'visited' ? 'filmed' : scope === 'saved' ? 'saved' : 'all';
   const tabs: PageTab[] = [
     { k: 'all', n: 'All' },
+    // StayOdds Gold, 50 Best, La Liste, Michelin… (Oliver, 28 Dec 2026: "make it easy to find them")
+    { k: 'awards', n: 'Awards', i: 'trophy' },
     { k: 'filmed', n: 'Filmed' },
     ...(savedCount > 0 || scope === 'saved' ? [{ k: 'saved', n: 'Saved', badge: String(savedCount) }] : []),
     ...['Maldives & Indian Ocean', 'Asia', 'Europe', ...regions.filter((r) => !['All', 'Maldives & Indian Ocean', 'Asia', 'Europe'].includes(r))]
@@ -751,6 +753,10 @@ function StayOddsHomeScreen() {
       .map((r) => ({ k: `r:${r}`, n: r === 'Maldives & Indian Ocean' ? 'Maldives' : t(r).split('&')[0].trim() })),
   ];
   const openTab = (k: string) => {
+    if (k === 'awards') {
+      router.push('/awards?list=gold' as never);
+      return;
+    }
     setScope(k === 'filmed' ? 'visited' : k === 'saved' ? 'saved' : 'all');
     setRegion(k.startsWith('r:') ? k.slice(2) : 'All');
   };

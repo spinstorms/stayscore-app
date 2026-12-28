@@ -563,6 +563,13 @@ export function resolveHotelPhotoSource(hotelId: string | undefined | null, fall
  * listing is drawn over the bundled one (shown at once, and kept if offline). Other sites' images, so no
  * bandwidth of ours (Oliver 6 Dec: "Score of the Day on my iPhone is blurry").
  */
+let byAsset: Map<number, string> | null = null;
+/** The hotel a photo built into the app belongs to. */
+export function hotelOfAsset(asset: number): string | undefined {
+  byAsset ??= new Map(Object.entries(CARD_PHOTO_ASSETS).map(([id, n]) => [n, id]));
+  return byAsset.get(asset);
+}
+
 export function sharpHotelPhoto(
   hotelId: string | undefined | null,
   thumbnail?: string | null,

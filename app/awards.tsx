@@ -38,7 +38,7 @@ import { LogoGuide } from '../components/LogoGuide';
 import { ScoreLogo } from '../components/ScoreLogo';
 import { logoTier } from '../lib/scoreLogo';
 import { computeStayOdds } from '../lib/scoring';
-import { AwardBanner } from '../components/AwardMark';
+import { AwardBanner, AwardMark } from '../components/AwardMark';
 import { awardLook } from '../components/AwardFace';
 import type { OfficialAward } from '../lib/types';
 
@@ -131,7 +131,7 @@ function AwardListsScreen() {
       <FullTop
         page="brands"
         title="Awards"
-        tabs={[{ k: 'gold' as const, n: t('StayOdds Gold') }, ...AWARD_LISTS.map((l) => ({ k: l.id, n: l.id === 'w50' ? "World's 50 Best" : l.short }))]}
+        tabs={[{ k: 'gold' as const, n: t('StayOdds Gold'), mark: <ScoreLogo tier="gold" size={26} /> }, ...AWARD_LISTS.map((l) => ({ k: l.id, n: l.id === 'w50' ? "World's 50 Best" : l.short, markOnly: l.id === 'laliste' || l.id === 'tl100', mark: <AwardMark award={LIST_AWARD[l.id]} height={28} words={l.id === 'laliste' || l.id === 'tl100' ? <Text style={{ fontSize: 16, fontWeight: '700', color: active === l.id ? '#FFFFFF' : colors.inkPrimary }}>{l.short}</Text> : null} /> }))]}
         value={active}
         onChange={setActive}
         edge={horizontalPadding}

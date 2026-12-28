@@ -274,7 +274,7 @@ export function WhenBox({
                   accessibilityState={{ checked: Boolean(watching) }}
                   accessibilityLabel={t('Alert me if this price drops')}
                 >
-                  <Ionicons name={watching ? 'notifications' : 'notifications-outline'} size={17} color={watching ? '#FFFFFF' : '#166534'} />
+                  <Ionicons name={watching ? 'notifications' : 'notifications-outline'} size={17} color={watching ? '#FFFFFF' : '#C2410C'} />
                   <Text style={[styles.watchText, dk?.green, watching && { color: '#FFFFFF' }]}>
                     {watching
                       ? watching.lastTotal < watching.startTotal
@@ -315,7 +315,7 @@ export function WhenBox({
                 style={styles.moreRow}
               >
                 <Text style={[styles.moreText, dk?.green]}>{`${t('Total for your dates')} · ${money(live.rate.total)}`}</Text>
-                <Ionicons name={stdOpen ? 'chevron-up' : 'chevron-down'} size={15} color="#166534" />
+                <Ionicons name={stdOpen ? 'chevron-up' : 'chevron-down'} size={15} color="#C2410C" />
               </Pressable>
               {stdOpen ? (
                 <>
@@ -323,7 +323,7 @@ export function WhenBox({
                   <LivePriceBreakdown
                     rate={live.rate}
                     adults={dates.adults}
-                    rangeLabel={`${shortDate(dates.checkin)} – ${shortDate(dates.checkout)}`}
+                    rangeLabel={t('{0} to {1}', { 0: shortDate(dates.checkin), 1: shortDate(dates.checkout) })}
                     dark={isDark}
                   />
                 </>
@@ -399,10 +399,10 @@ export function WhenBox({
           style={[styles.chip, dk?.chip, isCustom && styles.chipOn]}
         >
           <Text style={[styles.chipLabel, dk?.ink, isCustom && styles.chipLabelOn]}>
-            <Ionicons name="calendar-outline" size={13} /> {t('Your dates')}
+            <Ionicons name="calendar-outline" size={14} color={isCustom ? '#FFFFFF' : isDark ? '#F5EFE8' : '#1D1916'} /> {t('Your dates')}
           </Text>
           <Text style={[styles.chipDates, dk?.muted, isCustom && styles.chipDatesOn]}>
-            {isCustom ? `${shortDate(dates.checkin)} – ${shortDate(dates.checkout)}` : t('Pick any dates')}
+            {isCustom ? `${t('{0} to {1}', { 0: shortDate(dates.checkin), 1: shortDate(dates.checkout) })}` : t('Pick any dates')}
           </Text>
         </Pressable>
         {quick.map((q) => {
@@ -449,7 +449,7 @@ export function WhenBox({
       {perksId ? (
         <>
           {perks.state === 'ok' && perks.rate ? (
-            <Text style={[styles.totalLine, dk?.muted]}>{`${t('Your total')} · ${shortDate(dates.checkin)} – ${shortDate(dates.checkout)}`}</Text>
+            <Text style={[styles.totalLine, dk?.muted]}>{`${t('Your total')} · ${t('{0} to {1}', { 0: shortDate(dates.checkin), 1: shortDate(dates.checkout) })}`}</Text>
           ) : null}
           <View style={styles.tilesRow}>
             <View style={[styles.tile, styles.tileVip, isDark && { backgroundColor: '#2A1E16', borderColor: '#C2410C' }]}>
@@ -504,8 +504,8 @@ export function WhenBox({
             </Text>
           </Pressable>
           {wide && sideBySide && url ? (
-            <Pressable onPress={() => openExternalUrl(url)} accessibilityRole="link" style={[styles.btnStd, isDark && { backgroundColor: 'transparent', borderColor: '#4ADE80' }]}>
-              <Text style={[styles.btnStdText, isDark && { color: '#4ADE80' }]} numberOfLines={1} adjustsFontSizeToFit>{`${t('Book standard rate')} · ${partnerLabel} ↗`}</Text>
+            <Pressable onPress={() => openExternalUrl(url)} accessibilityRole="link" style={[styles.btnStd, isDark && { backgroundColor: 'transparent', borderColor: '#FF8B5E' }]}>
+              <Text style={[styles.btnStdText, isDark && { color: '#FF8B5E' }]} numberOfLines={1} adjustsFontSizeToFit>{`${t('Book standard rate')} · ${partnerLabel} ↗`}</Text>
             </Pressable>
           ) : wide ? (
             <Pressable onPress={() => setPerksOpen((o) => !o)} accessibilityRole="button" accessibilityState={{ expanded: perksOpen }} style={[styles.btnStd, { flexDirection: 'row', gap: 6, borderColor: isDark ? '#C2410C' : '#F3C9B0', backgroundColor: isDark ? 'transparent' : '#FFF7F1' }]}>
@@ -529,7 +529,7 @@ export function WhenBox({
               <Text style={[styles.rateSub, dk?.muted]}>{t('Through our partner WhataHotel!: usually breakfast for two, a hotel credit and an upgrade if available')}</Text>
           {perks.state === 'ok' && perks.rate ? (
             <Text style={[styles.perksLive, isDark && { color: '#F5E6DA' }]}>
-              {`${picked ? t('Total for your dates') : `${t('Total for')} ${shortDate(dates.checkin)}–${shortDate(dates.checkout)}`} · ${perks.rate.room}`}
+              {`${picked ? t('Total for your dates') : `${t('Total for')} ${t('{0} to {1}', { 0: shortDate(dates.checkin), 1: shortDate(dates.checkout) })}`} · ${perks.rate.room}`}
               {perks.rate.perks ? `\n${t('Includes')}: ${perks.rate.perks.replace(/(WhataHotel!\s*)+/g, 'WhataHotel! ').trim()}` : ''}
               {perks.rate.cancelBy ? `\n${t('Free cancellation until')} ${shortDate(perks.rate.cancelBy)}` : ''}
               {perksPrice(perks.rate).charged ? `\n${t('Charged by WhataHotel! as')} ${perksPrice(perks.rate).charged}` : ''}
@@ -648,7 +648,7 @@ const styles = StyleSheet.create({
   box: { gap: 10, marginTop: 4 },
   head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', gap: 6 },
   title: { fontSize: 15, fontWeight: '800', color: Colors.inkPrimary },
-  picked: { fontSize: 13, fontWeight: '700', color: '#15803D' },
+  picked: { fontSize: 13, fontWeight: '700', color: '#C2410C' },
   quickRow: { gap: 8, paddingRight: 4 },
   chip: {
     backgroundColor: '#FFFFFF',
@@ -660,11 +660,11 @@ const styles = StyleSheet.create({
     minHeight: 44,
     justifyContent: 'center',
   },
-  chipOn: { backgroundColor: '#16A34A', borderColor: '#16A34A' },
+  chipOn: { backgroundColor: '#E8501A', borderColor: '#E8501A' },
   chipLabel: { fontSize: 13.5, fontWeight: '800', color: Colors.inkPrimary },
   chipLabelOn: { color: '#FFFFFF' },
   chipDates: { fontSize: 11.5, color: Colors.inkMuted, marginTop: 1 },
-  chipDatesOn: { color: '#DCFCE7' },
+  chipDatesOn: { color: '#FFFFFF' },
   adultsRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   adultsLabel: { fontSize: 13, fontWeight: '700', color: Colors.inkSecondary },
   stepBtn: {
@@ -680,28 +680,28 @@ const styles = StyleSheet.create({
   adultsValue: { fontSize: 15, fontWeight: '800', color: Colors.inkPrimary, minWidth: 14, textAlign: 'center' },
   holidaysLink: { marginLeft: 'auto' },
   holidaysLinkText: { fontSize: 13, fontWeight: '700', color: Colors.accentDark },
-  btnPrice: { backgroundColor: '#16A34A', borderRadius: 12, minHeight: 46, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
-  btnPriceAlt: { backgroundColor: 'transparent', borderWidth: 1.5, borderColor: '#16A34A' },
-  btnPriceAltText: { color: '#16A34A' },
+  btnPrice: { backgroundColor: '#E8501A', borderRadius: 999, minHeight: 46, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
+  btnPriceAlt: { backgroundColor: 'transparent', borderWidth: 1.5, borderColor: '#C2410C' },
+  btnPriceAltText: { color: '#C2410C' },
   btnPriceText: { color: '#FFFFFF', fontWeight: '700', fontSize: 15 },
-  btnPerks: { backgroundColor: '#E8501A', borderRadius: 12, minHeight: 46, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
+  btnPerks: { backgroundColor: '#E8501A', borderRadius: 999, minHeight: 46, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
   btnPerksText: { color: '#FFFFFF', fontWeight: '800', fontSize: 15 },
   btnRow: { flexDirection: 'row', gap: 10 },
-  btnStd: { flex: 1, borderWidth: 1.5, borderColor: '#166534', backgroundColor: '#FFFFFF', borderRadius: 12, minHeight: 46, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
-  btnStdText: { color: '#166534', fontWeight: '800', fontSize: 15 },
+  btnStd: { flex: 1, borderWidth: 1.5, borderColor: '#C2410C', backgroundColor: '#FFFFFF', borderRadius: 999, minHeight: 46, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
+  btnStdText: { color: '#C2410C', fontWeight: '800', fontSize: 15 },
   perksLive: { fontSize: 14, lineHeight: 20, color: '#1D1916' },
-  altBtn: { borderWidth: 1, borderColor: '#16A34A', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8, minHeight: 36, justifyContent: 'center' },
-  altBtnText: { color: '#166534', fontWeight: '800', fontSize: 13 },
+  altBtn: { borderWidth: 1, borderColor: '#D9C7B4', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8, minHeight: 36, justifyContent: 'center' },
+  altBtnText: { color: '#C2410C', fontWeight: '800', fontSize: 13 },
   liveBox: { backgroundColor: '#F7F3EE', borderRadius: 12, padding: 11, gap: 3 },
-  liveBig: { fontSize: 16, fontWeight: '900', color: '#166534' },
-  liveSmall: { fontSize: 13, fontWeight: '700', color: '#166534' },
-  watchBtn: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8, alignSelf: 'flex-start', borderWidth: 1, borderColor: '#16A34A', borderRadius: 999, paddingHorizontal: 13, paddingVertical: 8, minHeight: 38 },
-  watchBtnOn: { backgroundColor: '#16A34A' },
-  watchText: { fontSize: 13.5, fontWeight: '800', color: '#166534' },
+  liveBig: { fontSize: 16, fontWeight: '900', color: '#C2410C' },
+  liveSmall: { fontSize: 13, fontWeight: '700', color: '#C2410C' },
+  watchBtn: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8, alignSelf: 'flex-start', borderWidth: 1, borderColor: '#D9C7B4', borderRadius: 999, paddingHorizontal: 13, paddingVertical: 8, minHeight: 38 },
+  watchBtnOn: { backgroundColor: '#E8501A' },
+  watchText: { fontSize: 13.5, fontWeight: '800', color: '#C2410C' },
   liveMuted: { fontSize: 13, color: '#4A3F38', lineHeight: 18 },
   rateCard: { borderWidth: 1.5, borderColor: '#E2DAD0', backgroundColor: '#FFFFFF', borderRadius: 16, padding: 12, gap: 8 },
   rateCardVip: { borderColor: '#F0B48E', backgroundColor: '#FFF8F2' },
-  rateKicker: { fontSize: 12, fontWeight: '900', letterSpacing: 0.9, textTransform: 'uppercase', color: '#1D1916' },
+  rateKicker: { fontSize: 16, fontWeight: '800', color: '#1D1916' },
   rateSub: { fontSize: 12.5, lineHeight: 17, color: '#6B5E55', marginTop: -4 },
   moreRow: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 4 },
   moreText: { fontSize: 14, fontWeight: '700' },
@@ -716,7 +716,7 @@ const styles = StyleSheet.create({
   badge: { backgroundColor: '#E2F5E9', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3, flexShrink: 1 },
   badgeText: { color: '#1A8C4A', fontWeight: '800', fontSize: 12 },
   divided: { borderTopWidth: 1, borderTopColor: '#E8E2DA', paddingTop: 12 },
-  linkText: { fontSize: 15, fontWeight: '700', color: '#166534' },
+  linkText: { fontSize: 15, fontWeight: '700', color: '#C2410C' },
   moreOptions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   moreTitle: { fontSize: 15, fontWeight: '700', color: '#1D1916' },
 });

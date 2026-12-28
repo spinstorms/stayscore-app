@@ -108,14 +108,19 @@ export function defaultDates(): TripDates {
   return { checkin: fmtDate(addDays(t, 45)), checkout: fmtDate(addDays(t, 47)), adults: 2 };
 }
 
-export const shortDate = (s: string) => parse(s).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+export const shortDate = (s: string) => {
+  const d = parse(s);
+  // nearly a year away: with its year, or "23 Dec" on 28 December reads as last week (Oliver's Duo, 28 Dec 2026)
+  const far = d.getTime() - Date.now() > 330 * DAY;
+  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(far ? { year: 'numeric' as const } : null) });
+};
 export const nightsBetween = (a: string, b: string) => Math.round((parse(b).getTime() - parse(a).getTime()) / DAY);
 export const isValidRange = (d: TripDates) => Boolean(d.checkin && d.checkout && d.checkout > d.checkin);
 
 export function rangeLabel(d: TripDates): string {
   if (!isValidRange(d)) return '';
   const n = nightsBetween(d.checkin, d.checkout);
-  return `${shortDate(d.checkin)} – ${shortDate(d.checkout)} · ${n} night${n === 1 ? '' : 's'}`;
+  return `${shortDate(d.checkin)} to ${shortDate(d.checkout)} · ${n} night${n === 1 ? '' : 's'}`;
 }
 
 /** Saved dates from an earlier visit, if they are still in the future. */

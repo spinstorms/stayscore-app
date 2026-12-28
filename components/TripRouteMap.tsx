@@ -55,6 +55,7 @@ export interface TripRouteMapProps {
   coverRight?: number;
   /** native only: where Fly my trip sits from the top (iPad Home) */
   flyTop?: number;
+  plain?: boolean;
   /** native only: points covered at the top and bottom (the web map ignores them) */
   coverTop?: number;
   coverBottom?: number;

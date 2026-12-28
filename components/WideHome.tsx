@@ -1,4 +1,5 @@
 import { calendarDaysUntil, inTime, upper } from '../lib/countdown';
+import { isPastTrip } from '../lib/pastTrips';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '../lib/SystemIcon';
 import { SmoothShade } from './SmoothShade';
@@ -86,12 +87,22 @@ export function useNextFlight(trips: TripCollection[]): NextFlight | null {
 /** Trips with stops, in the order Home pages through them: the one with the next flight first, the example trip last. */
 export function useTripList(hotels: Hotel[], trips: TripCollection[]): TripCollection[] {
   const { best } = useTripFlights(trips);
+  // a trip that is over leaves Home (Oliver, 28 Dec 2026: Norway and Iceland were still on the map)
+  const [over, setOver] = useState<Set<string>>(() => new Set());
+  useEffect(() => {
+    AsyncStorage.getItem('stayodds_trip_plan_meta_v2')
+      .then((raw) => {
+        const m = readTripMeta(raw);
+        setOver(new Set(trips.filter((x) => isPastTrip(x, m[x.id])).map((x) => x.id)));
+      })
+      .catch(() => undefined);
+  }, [trips]);
   const known = useMemo(() => new Set(hotels.map((h) => h.id)), [hotels]);
   return useMemo(() => {
-    const withStops = trips.filter((tr) => tr.hotelIds.some((id) => known.has(id)));
+    const withStops = trips.filter((tr) => tr.hotelIds.some((id) => known.has(id)) && !over.has(tr.id));
     const rank = (tr: TripCollection) => (best && tr.id === best.tripId ? 0 : tr.id === 'trip_showcase_asia_maldives' ? 2 : 1);
     return [...withStops].sort((a, b) => rank(a) - rank(b));
-  }, [trips, known, best]);
+  }, [trips, known, best, over]);
 }
 
 /** Dark card: next flight's departure time, route and landing, then the trip it belongs to with its score. */
@@ -247,7 +258,7 @@ export function NextFlightCard({ hotels, trips, onOpen, fill = false }: { hotels
 }
 
 /** The trip on the map, as a big rounded tile (iPad Home). */
-export function TripMapTile({ hotels, trips, height, onOpen, flex = 1.55, children, glance = false, tripId, hotelCards = false, coverRight = 0, logoPins = false, flyTop }: { hotels: Hotel[]; trips: TripCollection[]; height: number; onOpen: () => void; flex?: number; children?: React.ReactNode; glance?: boolean; tripId?: string; hotelCards?: boolean; coverRight?: number; logoPins?: boolean; flyTop?: number }) {
+export function TripMapTile({ hotels, trips, height, onOpen, flex = 1.55, children, glance = false, tripId, hotelCards = false, coverRight = 0, logoPins = false, flyTop, plain = false }: { hotels: Hotel[]; trips: TripCollection[]; height: number; onOpen: () => void; flex?: number; children?: React.ReactNode; glance?: boolean; tripId?: string; hotelCards?: boolean; coverRight?: number; logoPins?: boolean; flyTop?: number; plain?: boolean }) {
   const home = useHomeTrip(hotels, trips, 0);
   const byId = useMemo(() => new Map(hotels.map((h) => [h.id, h] as const)), [hotels]);
   const picked = tripId ? trips.find((tr) => tr.id === tripId) : undefined;
@@ -272,6 +283,7 @@ export function TripMapTile({ hotels, trips, height, onOpen, flex = 1.55, childr
         hotelCards={hotelCards}
         logoPins={logoPins}
         flyTop={flyTop}
+        plain={plain}
         coverRight={coverRight}
         onOpenFullMap={onOpen}
         onSelectStop={onOpen}

@@ -794,7 +794,7 @@ function AirportNews({ live }: { live: LiveFlight | null | undefined }) {
       ) : null}
       {from.map((x) => (
         <Pressable key={x.by} accessibilityRole="link" hitSlop={8} onPress={() => void Linking.openURL(x.url)}>
-          <Text style={[s.small, { textDecorationLine: 'underline' }]}>{t('Gate, desks, belt and airport times from {source}.', { source: x.by })}</Text>
+          <Text style={[s.small, { textDecorationLine: 'underline' }]}>{t('Airport information from {source}.', { source: x.by })}</Text>
         </Pressable>
       ))}
     </View>
