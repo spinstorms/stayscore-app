@@ -1,3 +1,7 @@
+import { useFocusEffect } from 'expo-router';
+import { MapSizeButton } from './map/FullMap';
+import { ScorePlate } from './GapChip';
+import { facePhoto } from '../lib/photoSharp';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
@@ -17,7 +21,7 @@ import { useFoldablePosture } from '../lib/layout';
 import { useOverlayStatusBar } from '../lib/useScreenStatusBar';
 import type { Hotel } from '../lib/types';
 import { fmtNearKm, fmtRoadKm } from '../lib/units';
-import { brandLogoSource } from '../lib/widgetSync';
+import { brandLogoSource, setMapBottomInset } from '../lib/widgetSync';
 import { BrandPlate } from './BrandPlate';
 import CompareMap from './CompareMap';
 import type { CompareMapHotel, CompareMapPlace } from './CompareMap.types';
@@ -73,6 +77,16 @@ function mapHotels(hotels: Hotel[]): CompareMapHotel[] {
   return hotels.map((h, i) => ({ id: h.id, name: shortHotel(h.name), brand: brandLogoSource(h.brand, h.id, false) ? h.brand ?? h.name : null, pct: computeStayOdds(h).greatStayOdds, lat: h.lat, lng: h.lng, color: HOTEL_COLORS[i] }));
 }
 
+/** "Vana Belle is closest to the airport, 6 mi away" */
+function closestLine(placed: Hotel[], first: NearRow | null): string {
+  const win = first && first.closest.length === 1 ? first.closest[0] : null;
+  return first && win != null
+    ? first.minutes
+      ? t(placed.length > 2 ? '{hotel} is the shortest flight from home, {time}' : '{hotel} is the shorter flight from home, {time}', { hotel: shortHotel(placed[win].name), time: flightTime(first.minutes[win]!) })
+      : t('{hotel} is closest to the airport, {distance} away', { hotel: shortHotel(placed[win].name), distance: dist(first.km[win]!) })
+    : t('How far each one is from the airport, town, shops and sights');
+}
+
 /** The card on the Compare page: a small live map of the hotels that opens the full one. */
 export function CompareMapCard({ hotels }: { hotels: Hotel[] }) {
   const { colors, isDark } = useThemeColors();
@@ -89,39 +103,115 @@ export function CompareMapCard({ hotels }: { hotels: Hotel[] }) {
   const arcs = useMemo(() => (hotelsTogether(pins) ? [] : pins.slice(1).map((h, i) => ({ id: `way:${i}`, path: greatCircle(pins[i], h) as LatLng[], color: '#FFFFFF' }))), [pins]);
   const first = useMemo(() => (placed.length > 1 ? instantRows(placed)[0] ?? null : null), [placed]);
   if (placed.length < 2) return null;
-  const win = first && first.closest.length === 1 ? first.closest[0] : null;
-  const line = first && win != null
-    ? first.minutes
-      ? t(placed.length > 2 ? '{hotel} is the shortest flight from home, {time}' : '{hotel} is the shorter flight from home, {time}', { hotel: shortHotel(placed[win].name), time: flightTime(first.minutes[win]!) })
-      : t('{hotel} is closest to the airport, {distance} away', { hotel: shortHotel(placed[win].name), distance: dist(first.km[win]!) })
-    : t('How far each one is from the airport, town, shops and sights');
+  const line = closestLine(placed, first);
   return (
     <>
-      <PressableBounce
-        scaleTo={0.98}
-        wrapStyle={{ marginTop: 0 }}
-        accessibilityRole="button"
-        accessibilityLabel={t('See these hotels on the map')}
-        onPress={() => { lightImpact(); setOpen(true); }}
-        style={[styles.card, { borderColor: isDark ? '#342B24' : '#E6D6C5', backgroundColor: colors.bgWhite }]}
-      >
-        <View style={[styles.cardMap, { height: Math.min(420, Math.max(220, Math.round(winH * 0.38))) }]}>
-          {show && !open ? <CompareMap key={pins.map((p) => p.id).join('|')} hotels={pins} places={[]} lines={arcs} fit={pins} isDark={isDark} still /> : null}
+      {/* one rounded box like every other map, its words floating on it (Oliver, 28 Dec 2026: "doesn't match your other maps") */}
+      <View style={[styles.cardMap, { borderRadius: 26, height: Math.min(560, Math.max(300, Math.round(winH * 0.52))) }]}>
+        {show && !open ? <CompareMap key={pins.map((p) => p.id).join('|')} hotels={pins} places={[]} lines={arcs} fit={pins} isDark={isDark} still coverBottom={86} /> : null}
+        <Pressable style={StyleSheet.absoluteFill} accessibilityRole="button" accessibilityLabel={t('See these hotels on the map')} onPress={() => { lightImpact(); setOpen(true); }} />
+        <MapSizeButton onPress={() => setOpen(true)} style={{ position: 'absolute', top: 12, right: 12 }} />
+        <View pointerEvents="none" style={[styles.cardFoot, styles.floatBox, { left: 12, right: 12, bottom: 12, backgroundColor: isDark ? '#26211D' : '#FFFFFF' }]}>
+          <Ionicons name="airplane" size={18} color="#E8501A" />
+          <Text style={{ flex: 1, fontSize: 16, lineHeight: 21, fontWeight: '700', color: colors.inkPrimary }}>{line}</Text>
         </View>
-        <View style={styles.cardFoot}>
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={[styles.cardTitle, { color: colors.inkPrimary }]}>{placed.length === 3 ? t('See all three on the map') : t('See both on the map')}</Text>
-            <Text style={[styles.cardSub, { color: colors.inkSecondary }]}>{line}</Text>
-          </View>
-          <View style={styles.cardGo}><Ionicons name="map" size={18} color="#FFFFFF" /></View>
-        </View>
-      </PressableBounce>
+      </View>
       <Modal visible={open} animationType="slide" presentationStyle="fullScreen" statusBarTranslucent={Platform.OS === 'android'} navigationBarTranslucent={Platform.OS === 'android'} onRequestClose={() => setOpen(false)} supportedOrientations={['portrait', 'portrait-upside-down', 'landscape', 'landscape-left', 'landscape-right']}>
         <SafeAreaProvider>{open ? <Sheet hotels={placed} pins={pins} onClose={() => setOpen(false)} /> : null}</SafeAreaProvider>
       </Modal>
     </>
   );
 }
+
+/**
+ * Compare's Map on a phone or a folding phone shut: the map is the page, the tabs float on top and the hotels stand in a box over
+ * its foot (Oliver, 28 Dec 2026: "that should also be full screen with the information floating on a box over the top").
+ */
+export function CompareMapPage({ hotels, head, tabs, actions, onChange, top, bottom, left, right }: {
+  /** an open phone or a tablet: the title and tabs stand over the map, which fills the rest as a rounded box */
+  head?: React.ReactNode;
+  hotels: Hotel[];
+  tabs: React.ReactNode;
+  actions: { icon: keyof typeof Ionicons.glyphMap; name: string; label: string; run: () => void }[];
+  /** change the hotel in this place */
+  onChange: (i: number) => void;
+  /** what the screen's own bars cover */
+  top: number; bottom: number; left: number; right: number;
+}) {
+  const { colors, isDark } = useThemeColors();
+  const [open, setOpen] = useState(false);
+  const [full, setFull] = useState(false);
+  const [boxH, setBoxH] = useState(0);
+  const placed = useMemo(() => hotels.filter((h) => Number.isFinite(h.lat) && Number.isFinite(h.lng) && (h.lat || h.lng)), [hotels]);
+  const pins = useMemo(() => mapHotels(placed), [placed]);
+  const arcs = useMemo(() => (hotelsTogether(pins) ? [] : pins.slice(1).map((h, i) => ({ id: `way:${i}`, path: greatCircle(pins[i], h) as LatLng[], color: '#FFFFFF' }))), [pins]);
+  const first = useMemo(() => (placed.length > 1 ? instantRows(placed)[0] ?? null : null), [placed]);
+  const wide = Boolean(head);
+  const cover = wide || full ? bottom : bottom + boxH + 8;
+  const insets = useSafeAreaInsets();
+  useFocusEffect(
+    React.useCallback(() => {
+      // Apple's mark and Legal link stay in sight, above the box
+      setMapBottomInset(Platform.OS === 'ios' ? Math.max(0, cover - insets.bottom) : 0);
+      return () => setMapBottomInset(0);
+    }, [cover, insets.bottom])
+  );
+  const tap = isDark ? '#FF8B5E' : '#C2410C';
+  const boxed = wide && !full;
+  return (
+    <View style={{ flex: 1, backgroundColor: boxed ? colors.sand : '#0B0F14', paddingLeft: boxed ? left : 0, paddingRight: boxed ? right : 0, paddingBottom: boxed ? bottom : 0 }}>
+      {boxed ? head : null}
+      <View style={[{ flex: 1, overflow: 'hidden' }, boxed ? { borderRadius: 26 } : null]}>
+        {boxH && !open ? <CompareMap key={pins.map((p) => p.id).join('|')} hotels={pins} places={[]} lines={arcs} fit={pins} isDark={isDark} coverTop={wide ? 0 : top + (arcs.length ? 130 : 60)} coverBottom={wide ? 0 : bottom + boxH} coverLeft={wide && !full ? WIDE_BOX : 0} onTap={() => setFull((v) => !v)} /> : null}
+        {wide ? (
+          <MapSizeButton full={full} onPress={() => setFull((v) => !v)} style={{ position: 'absolute', top: full ? top + 12 : 12, right: full ? right + 12 : 12 }} />
+        ) : (
+          <View pointerEvents="box-none" style={{ position: 'absolute', top, left: left + 14, right: right + 14, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <View pointerEvents={full ? 'none' : 'auto'} style={{ flex: 1, opacity: full ? 0 : 1 }}>{tabs}</View>
+            <MapSizeButton full={full} onPress={() => setFull((v) => !v)} style={{ width: 44, height: 44, borderRadius: 22 }} />
+          </View>
+        )}
+      <View
+        pointerEvents={full ? 'none' : 'auto'}
+        onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height); setBoxH((o) => (Math.abs(o - h) < 2 ? o : h)); }}
+        style={[styles.floatBox, wide ? { left: 14, width: WIDE_BOX, bottom: 40 } : { left: left + 12, right: right + 12, bottom: bottom + 8 }, { padding: 10, gap: 10, opacity: full ? 0 : 1, backgroundColor: isDark ? '#26211D' : '#FFFFFF' }]}
+      >
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          {hotels.map((h, i) => (
+            <PressableBounce key={h.id} scaleTo={0.97} wrapStyle={{ flex: 1, minWidth: 0 }} onPress={() => onChange(i)} accessibilityRole="button" accessibilityLabel={`${h.name}. ${t('Change')}`} style={{ height: 116, borderRadius: 18, overflow: 'hidden', backgroundColor: '#2C241E', justifyContent: 'space-between', padding: 8 }}>
+              <Image {...facePhoto(h)} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" transition={150} />
+              <View style={[StyleSheet.absoluteFill, { backgroundImage: PHOTO_SHADE, experimental_backgroundImage: PHOTO_SHADE } as object]} />
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                <BrandPlate brand={h.brand} hotelId={h.id} height={15} maxWidth={hotels.length > 2 ? 44 : 66} />
+                <ScorePlate value={computeStayOdds(h).greatStayOdds ?? 0} size={hotels.length > 2 ? 15 : 20} />
+              </View>
+              <Text style={{ color: '#FFFFFF', fontSize: hotels.length > 2 ? 14 : 16, lineHeight: 19, fontWeight: '800' }} numberOfLines={2} maxFontSizeMultiplier={1.2}>{shortHotel(h.name)}</Text>
+            </PressableBounce>
+          ))}
+        </View>
+        <PressableBounce scaleTo={0.98} onPress={() => { lightImpact(); setOpen(true); }} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 9, minHeight: 40, paddingHorizontal: 4 }}>
+          <Ionicons name="airplane" size={18} color="#E8501A" />
+          <Text style={{ flex: 1, fontSize: 15, lineHeight: 20, fontWeight: '700', color: colors.inkPrimary }} maxFontSizeMultiplier={1.3}>{closestLine(placed, first)}</Text>
+          <Ionicons name="chevron-forward" size={18} color={tap} />
+        </PressableBounce>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 4 }}>
+          {actions.map((a) => (
+            <PressableBounce key={a.name} scaleTo={0.93} hitSlop={6} onPress={a.run} accessibilityRole="button" accessibilityLabel={a.label} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 34 }}>
+              <Ionicons name={a.icon} size={17} color={tap} />
+              <Text style={{ fontSize: 15, fontWeight: '700', color: tap }} maxFontSizeMultiplier={1.2}>{a.name}</Text>
+            </PressableBounce>
+          ))}
+        </View>
+      </View>
+      </View>
+      <Modal visible={open} animationType="slide" presentationStyle="fullScreen" statusBarTranslucent={Platform.OS === 'android'} navigationBarTranslucent={Platform.OS === 'android'} onRequestClose={() => setOpen(false)} supportedOrientations={['portrait', 'portrait-upside-down', 'landscape']}>
+        <SafeAreaProvider>{open ? <Sheet hotels={placed} pins={pins} onClose={() => setOpen(false)} /> : null}</SafeAreaProvider>
+      </Modal>
+    </View>
+  );
+}
+const WIDE_BOX = 372;
+const PHOTO_SHADE = 'linear-gradient(180deg, rgba(0,0,0,0.05) 0%, rgba(0,0,0,0) 45%, rgba(0,0,0,0.72) 100%)';
 
 /** The same map for one hotel: everything round it (Oliver, 27 Dec 2026: "maybe that opens the compare tab map"). */
 export function AroundHotelMap({ hotel, open, onClose, pick }: { hotel: Hotel; open: boolean; onClose: () => void; /** the place tapped, shown first */ pick?: string | null }) {
@@ -139,6 +229,7 @@ function Sheet({ hotels, pins, onClose, pick = null }: { hotels: Hotel[]; pins: 
   const insets = useSafeAreaInsets();
   // Measured here, not asked of the system: on Oliver's open iPhone Duo this sheet was given the size of a narrow screen
   // (27 Dec 2026), so it drew the phone layout and left the places off the map.
+  const [mapFull, setMapFull] = useState(false);
   const [box, setBox] = useState<{ width: number; height: number } | null>(null);
   const { width, height } = box ?? { width: 0, height: 0 };
   const wide = width >= 640 && width > height;
@@ -307,7 +398,7 @@ function Sheet({ hotels, pins, onClose, pick = null }: { hotels: Hotel[]; pins: 
     </ScrollView>
   );
   const map = (
-    <View style={wide ? { flex: 1, marginTop: insets.top, marginRight: barAtSide } : { height: Math.round(height * 0.44) }}>
+    <View style={mapFull ? { flex: 1 } : wide ? { flex: 1, marginTop: insets.top, marginRight: barAtSide } : { height: Math.round(height * 0.44) }}>
       <CompareMap hotels={pins} places={places} lines={lines} fit={fit} isDark={isDark} coverTop={mapTop} />
     </View>
   );
@@ -320,9 +411,10 @@ function Sheet({ hotels, pins, onClose, pick = null }: { hotels: Hotel[]; pins: 
       }}
     >
       <StatusBar style={clock} />
-      {wide ? <View style={{ width: Math.min(430, Math.round(width * 0.46)) + insets.left }}>{panel}</View> : null}
+      {wide && !mapFull ? <View style={{ width: Math.min(430, Math.round(width * 0.46)) + insets.left }}>{panel}</View> : null}
       {box ? map : null}
-      {wide || !box ? null : panel}
+      {wide || !box || mapFull ? null : panel}
+      <MapSizeButton full={mapFull} onPress={() => setMapFull((v) => !v)} style={{ position: 'absolute', top: Math.max(insets.top, 14) - 2, left: 70 + insets.left }} />
       <Pressable accessibilityRole="button" accessibilityLabel={t('Close')} onPress={onClose} hitSlop={10} style={[styles.close, { top: Math.max(insets.top, 14), left: 14 + insets.left }]}>
         <Ionicons name="close" size={22} color="#1B1A17" />
       </Pressable>
@@ -333,6 +425,7 @@ function Sheet({ hotels, pins, onClose, pick = null }: { hotels: Hotel[]; pins: 
 const styles = StyleSheet.create({
   card: { borderRadius: 22, overflow: 'hidden', borderWidth: 1 },
   cardMap: { height: 220, overflow: 'hidden', backgroundColor: '#2C4A3E' },
+  floatBox: { position: 'absolute', borderRadius: 22, shadowColor: '#000', shadowOpacity: 0.22, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 8 },
   cardFoot: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 },
   cardTitle: { fontSize: 17, fontWeight: '800' },
   cardSub: { fontSize: 13.5, lineHeight: 18, marginTop: 2 },

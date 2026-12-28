@@ -1,3 +1,5 @@
+import { LaptopPhoto, LaptopTop } from '../../../components/LaptopTop';
+import { useLaptop } from '../../../lib/laptop';
 import { fmtNum } from '../../../lib/format';
 import { SmoothShade } from '@/components/SmoothShade';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -150,6 +152,7 @@ function FullInsights() {
   // a search field near the bottom of the screen moves up when it is tapped, so the keyboard never hides it
   const pageRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const pageY = useRef(0);
+  const lap = useLaptop({ off: !d });
   const reveal = (v: React.ComponentRef<typeof View> | null) =>
     v?.measureInWindow((_x, y) => {
       if (Number.isFinite(y)) pageRef.current?.scrollTo({ y: Math.max(0, pageY.current + y - 150), animated: true });
@@ -289,13 +292,19 @@ function FullInsights() {
         </Panel>
       ) : null;
 
+  // one big photo a tab, about that tab's first question
+  const face = (show === 'guests' ? (d.favourites.find((f) => f.id === 'gili-lankanfushi-maldives') ?? d.favourites.find((f) => f.id !== 'jabulani-safari'))?.id : show === 'prices' ? d.year?.ny[0]?.id : d.year?.sun[0]?.id) ?? 'w-maldives';
+  const sub = show === 'guests' && d.stats ? t('{0} reviews, over {1} hotels', { 0: d.stats.reviews >= 1e6 ? `${(d.stats.reviews / 1e6).toFixed(1).replace(/\.0$/, '')}M` : n(d.stats.reviews), 1: n(Math.floor(d.stats.hotels / 1000) * 1000) }) : t(HEADS[show][1]);
+  const picked = show === 'guests' && brand !== 'all' ? bIndex?.tabs[brand] : undefined;
+  const pickedFace = picked ? brandFace(picked.name) : undefined;
+
   return (
     <InsightsDarkContext.Provider value={isDark}>
     <InsightsColWidthContext.Provider value={colWidth}>
     <FaceContext.Provider value={(id) => ({ photo: photoFor(id), brand: byId.get(id)?.brand })}>
     <OpenContext.Provider value={params.topic ? 'all' : show === 'guests' && brand !== 'all' ? ['Hotel group', 'Brand', 'Every hotel'] : show === 'weather' ? ['Any place, all year'] : []}>
     <ScrollView ref={pageRef} onScroll={(e) => { pageY.current = e.nativeEvent.contentOffset.y; }} scrollEventThrottle={32} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
-      style={styles.screen}
+      style={[styles.screen, lap.body]}
       onLayout={(e) => {
         const w = Math.round(e.nativeEvent.layout.width);
         if (w > 0 && Math.abs(w - contentW) > 2) setContentW(w);
@@ -311,10 +320,7 @@ function FullInsights() {
       <View style={{ width: '100%' }}>
         <FullTop page="insights" title="Insights" noPlane tab edge={horizontalPadding} tabs={d.year ? TABS : undefined} value={show} onChange={setTab} style={{ paddingBottom: 0 }} />
       </View>
-      {brand === 'all' || show !== 'guests' ? (() => {
-        // one big photo a tab, about that tab's first question
-        const face = (show === 'guests' ? (d.favourites.find((f) => f.id === 'gili-lankanfushi-maldives') ?? d.favourites.find((f) => f.id !== 'jabulani-safari'))?.id : show === 'prices' ? d.year?.ny[0]?.id : d.year?.sun[0]?.id) ?? 'w-maldives';
-        const sub = show === 'guests' && d.stats ? t('{0} reviews, over {1} hotels', { 0: d.stats.reviews >= 1e6 ? `${(d.stats.reviews / 1e6).toFixed(1).replace(/\.0$/, '')}M` : n(d.stats.reviews), 1: n(Math.floor(d.stats.hotels / 1000) * 1000) }) : t(HEADS[show][1]);
+      {!lap.on && (brand === 'all' || show !== 'guests') ? (() => {
         return (
           <PressableBounce scaleTo={0.985} wrapStyle={{ width: '100%' }} onPress={() => (show === 'guests' ? setFav((v) => !v) : open(face))} accessibilityRole="button" accessibilityLabel={`${t(HEADS[show][0])}. ${sub}`} style={{ height: twoCol ? 260 : 206, borderRadius: 22, overflow: 'hidden', backgroundColor: '#2A231E', justifyContent: 'flex-end' }}>
             <Image source={photoFor(face)} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
@@ -568,6 +574,10 @@ function FullInsights() {
       )}
       </View>
     </ScrollView>
+    <LaptopTop lap={lap}>
+      {picked ? <LaptopPhoto key={brand} title={picked.name} sub={`${t('{0} hotels', { 0: picked.n })} · ${fmt(picked.median)}%`} photo={photoFor(pickedFace?.id ?? face)} />
+        : <LaptopPhoto key={face} title={t(HEADS[show][0])} sub={sub} photo={photoFor(face)} onPress={() => (show === 'guests' ? setFav((v) => !v) : open(face))} />}
+    </LaptopTop>
     </OpenContext.Provider>
     </FaceContext.Provider>
     </InsightsColWidthContext.Provider>

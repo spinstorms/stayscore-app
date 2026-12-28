@@ -3,7 +3,7 @@ import { useRailInsets, useFoldablePosture } from '../lib/layout';
 import { Ionicons } from '../lib/SystemIcon';
 import { useIsFocused, useLocalSearchParams, useNavigation, usePathname, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Keyboard, I18nManager, BackHandler, Image, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { PressableBounce } from './Motion';
 import { Modal } from './FadeModal';
@@ -29,11 +29,13 @@ import { ShortHotels } from './ShortHotels';
 import { HotelPhotoCard } from './HotelPhotoCard';
 import { SearchHeader } from './SearchHeader';
 import { SwipeAway } from './SwipeAway';
-import { SimpleHome } from './SimpleHome';
+import { SimpleHome, SimpleHomeTop } from './SimpleHome';
+import { LaptopHotel, LaptopTop } from './LaptopTop';
+import { useLaptop } from '../lib/laptop';
 import { FlightsRound } from './SimplePageBar';
 import { backToSimpleHome, useHomeView } from '../lib/simpleHome';
 import { FullTop, PageTabs } from './FullPage';
-import { HOME_TABS, HomeFull, type HomeTab } from './HomeFull';
+import { HOME_TABS, HomeFull, HomeFullTop, SotdTop, type HomeTab } from './HomeFull';
 import { noWatchHeader } from './WatchHeader';
 import { useRecentHotelViews } from '../lib/recentHotels';
 import { HomeWalk } from './HomeWalk';
@@ -202,13 +204,36 @@ export function TripHome() {
   // simple Home's cards fill it exactly down to the tab bar, and coming back to it lands at the very top
   const headRef = useRef<React.ComponentRef<typeof View>>(null);
   const dragged = useRef(false);
-  const [pageTop, setPageTop] = useState(0);
+  const [openTop, setPageTop] = useState(0);
+  // half folded like a laptop the page begins under the fold, so it rests at 0
+  const lap = useLaptop({ off: !homeView || !hotels.length });
+  const pageTop = lap.on ? 0 : openTop;
   const [cards, setCards] = useState({ y: 0, w: 0 });
   const androidBar = useAndroidBarSpace();
   const simpleBottom = Math.max(insets.bottom, androidBar) + 10;
+  const lapOn = useRef(false);
+  const scrollY = useRef(0);
+  const barRef = useRef(0);
+  useEffect(() => { barRef.current = openTop || safe.top; }, [openTop, safe.top]);
+  useLayoutEffect(() => {
+    if (lapOn.current === lap.on) return undefined;
+    lapOn.current = lap.on;
+    if (Platform.OS !== 'ios') return undefined;
+    const at = scrollY.current;
+    // iOS puts a page at rest back by itself
+    if (!lap.on && at <= 4) return undefined;
+    // the same words stay at the top: the open page begins under the phone's bar, the folded one does not. The bar's
+    // height is read once the phone has settled: during the change it is still the other pose's
+    const id = setTimeout(() => {
+      const bar = barRef.current;
+      scrollRef.current?.scrollTo({ y: lap.on ? (at > 0 ? at + bar : 0) : at - bar, animated: true });
+    }, 450);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lap.on]);
   const measureTop = () => {
     // the full Home may be scrolled: only its first resting place counts
-    if (dragged.current) return;
+    if (dragged.current || lapOn.current || scrollY.current > 4) return;
     headRef.current?.measureInWindow((_x, y) => setPageTop((was) => (Math.abs(was - y) > 1 ? Math.round(y) : was)));
   };
   const placed = () => {
@@ -272,6 +297,12 @@ export function TripHome() {
       .sort((a, b) => b.odds - a.odds || b.rev - a.rev)
       .slice(0, 8);
   }, [detailedHotels]);
+  // half folded like a laptop: a photo stands in the top half, and everything else is under the fold
+  const searched = query ? results[0] : undefined;
+  const lapTop = searched ? <LaptopHotel h={searched} onPress={() => open(searched)} />
+    : simple ? <SimpleHomeTop hotels={hotels} trips={tripCollections} />
+    : homeView === 'visit' && !more ? <SotdTop hotels={detailedHotels.length ? detailedHotels : hotels} onOpen={open} />
+    : <HomeFullTop tab={tab} hotels={hotels} detailed={detailedHotels} trips={tripCollections} videos={videos} top={topRatedHotels} onOpen={open} />;
   // iPad: logo, search and the Watch / language pills share one header row (Gemini review, Oliver 5 Dec), so the
   // trip map starts higher up the screen
   // (Android tablets too, so they match the iPad, Oliver 5 Dec). The full Home has it under its tabs.
@@ -347,8 +378,10 @@ export function TripHome() {
       ref={scrollRef}
       // iOS: back to its resting place, which is above 0
       scrollToOverflowEnabled
+      onScroll={(e) => { scrollY.current = e.nativeEvent.contentOffset.y; }}
+      scrollEventThrottle={32}
       onScrollBeginDrag={() => { if (!simple) dragged.current = true; }}
-      style={[styles.screen, { backgroundColor: colors.sand }]}
+      style={[styles.screen, { backgroundColor: colors.sand }, lap.body]}
       contentContainerStyle={{ paddingBottom: simple && !query ? simpleBottom : insets.bottom + 90 }}
       keyboardDismissMode="on-drag"
       keyboardShouldPersistTaps="handled"
@@ -499,7 +532,7 @@ export function TripHome() {
         style={{
           // iOS already insets this ScrollView by the safe area (status bar + the transparent nav bar's height),
           // so adding insets.top again left a ~110pt gap above the wordmark on iPhone (and ~55pt on iPad).
-          paddingTop: process.env.EXPO_OS === 'ios' ? (width >= 580 ? 24 : 10) : insets.top + 10,
+          paddingTop: lap.on ? 4 : process.env.EXPO_OS === 'ios' ? (width >= 580 ? 24 : 10) : insets.top + 10,
           paddingLeft: insets.left + leftPad + padStart,
           paddingRight: insets.right + horizontalPadding + padEnd,
           paddingBottom: 6,
@@ -624,7 +657,7 @@ export function TripHome() {
                   </View>
                 ) : null}
                 <View style={[styles.grid, { gap: 14 }]} onLayout={(e) => setGridW(Math.floor(e.nativeEvent.layout.width))}>
-                  {gridW ? results.slice(0, limit).map((h) => renderCard(h)) : null}
+                  {gridW ? results.slice(lap.on ? 1 : 0, limit).map((h) => renderCard(h)) : null}
                 </View>
                 {results.length > limit ? (
                   <PressableBounce scaleTo={0.94} wrapStyle={{ alignSelf: 'center', marginTop: 4 }} accessibilityRole="button"
@@ -676,10 +709,10 @@ export function TripHome() {
               placed();
             }}
           >
-            {cards.w ? <SimpleHome hotels={hotels} trips={tripCollections} width={cards.w} height={height - pageTop - cards.y - simpleBottom} dark={isDark} /> : null}
+            {cards.w ? <SimpleHome hotels={hotels} trips={tripCollections} width={cards.w} height={(lap.on ? lap.room : height - pageTop) - cards.y - simpleBottom} dark={isDark} lap={lap.on} /> : null}
           </View>
         ) : homeView === 'visit' && !more ? (
-          <ShortHotels hotels={detailedHotels.length ? detailedHotels : hotels} onOpen={open} onPlace={run} onMore={() => setMore(true)} />
+          <ShortHotels hotels={detailedHotels.length ? detailedHotels : hotels} onOpen={open} onPlace={run} onMore={() => setMore(true)} lap={lap.on} />
         ) : (
           <HomeFull
             tab={tab}
@@ -695,11 +728,13 @@ export function TripHome() {
             foldGap={fold.foldGap}
             onOpen={open}
             onAsk={openAsk}
+            lap={lap.on}
           />
         )}
       </View>
       </View>
     </ScrollView>
+    <LaptopTop lap={lap}>{lapTop}</LaptopTop>
     {/* Android: page text scrolled up under the clock and battery (Oliver's Fold video, 21 Dec); a solid strip behind the status bar */}
     {Platform.OS === 'android' ? <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top, backgroundColor: colors.sand }} /> : null}
     </View>

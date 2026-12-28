@@ -3,6 +3,10 @@
  * month at a time, from the weekly price file. A place needs five hotels with prices that month, so one hotel's sale can't
  * make a whole city look cheap.
  */
+import { ChipRow } from '../components/FitRow';
+import { facePhoto } from '../lib/photoSharp';
+import { LaptopPhoto, LaptopPlace, LaptopTop } from '../components/LaptopTop';
+import { useLaptop } from '../lib/laptop';
 import { Stack, useRouter } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -72,6 +76,10 @@ export default function WhereCheapScreen() {
     () => places.filter((p) => p.months[month] != null).sort((a, b) => (dear ? -1 : 1) * ((a.months[month] as number) - (b.months[month] as number))),
     [places, month, dear]
   );
+  const says = (r: number) => { const pct = Math.round(Math.abs(r - 1) * 100); return pct < 3 ? t('Usual price') : r < 1 ? t('{0}% below usual', { 0: pct }) : t('{0}% above usual', { 0: pct }); };
+  // half folded like a laptop: the first place stands in the top half
+  const lap = useLaptop();
+  const best = rows[0];
   const card = { backgroundColor: isDark ? colors.charcoalCard : '#FFFFFF', borderColor: isDark ? colors.border : '#E9DFD0' };
 
   const renderItem = ({ item: p }: { item: Place }) => {
@@ -127,12 +135,12 @@ export default function WhereCheapScreen() {
       <FlatList
         key={`cols-${cols}`}
         numColumns={cols}
-        data={rows}
+        data={lap.on ? rows.slice(1) : rows}
         keyExtractor={(p) => `${p.name}|${p.country}`}
         renderItem={renderItem}
         initialNumToRender={6}
         windowSize={7}
-        style={{ flex: 1, backgroundColor: colors.bgCanvas }}
+        style={[{ flex: 1, backgroundColor: colors.bgCanvas }, lap.body]}
         contentContainerStyle={{ paddingTop: 14, paddingBottom: 48, paddingHorizontal: horizontalPadding, width: '100%', maxWidth: 1400, alignSelf: 'center' }}
         ListHeaderComponent={
           <View style={{ marginBottom: 12, paddingHorizontal: cols > 1 ? 5 : 0 }}>
@@ -142,26 +150,7 @@ export default function WhereCheapScreen() {
             <Text style={{ fontSize: 15, lineHeight: 21, color: colors.inkSecondary, marginTop: 4 }}>
               {t('Each place against its own usual price, so a cheap month in an expensive city still counts.')}
             </Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 12, marginHorizontal: -horizontalPadding }} contentContainerStyle={{ gap: 7, paddingHorizontal: horizontalPadding }}>
-              {Array.from({ length: 12 }, (_, i) => (next + i) % 12).map((m) => {
-                const on = m === month;
-                return (
-                  <Pressable
-                    key={m}
-                    onPress={() => {
-                      selectionTick();
-                      setMonth(m);
-                    }}
-                    accessibilityRole="button"
-                    accessibilityLabel={monthLong(m)}
-                    accessibilityState={{ selected: on }}
-                    style={[st.chip, on ? { backgroundColor: '#E8501A', borderColor: '#E8501A' } : card]}
-                  >
-                    <Text style={{ fontSize: 15, fontWeight: '700', color: on ? '#FFFFFF' : colors.inkPrimary }}>{monthShort(m)}</Text>
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
+            <ChipRow style={{ marginTop: 12 }} value={String(month)} onPick={(k) => setMonth(Number(k))} items={Array.from({ length: 12 }, (_, i) => (next + i) % 12).map((m) => ({ k: String(m), name: monthShort(m), long: monthLong(m) }))} />
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginTop: 12 }}>
               <PriceKey isDark={isDark} color={colors.inkSecondary} />
               <Pressable
@@ -187,6 +176,10 @@ export default function WhereCheapScreen() {
           </View>
         }
       />
+      <LaptopTop lap={lap}>
+        {best ? <LaptopPhoto key={best.hotel.id} title={best.name} sub={[says(best.months[month] as number), money ? t('About {0} a night then, the middle of {1} hotels', { 0: money(best.usual * (best.months[month] as number)), 1: best.n }) : ''].filter(Boolean).join(' · ')} photo={facePhoto(best.hotel).source} tiny={facePhoto(best.hotel).placeholder} logo={<BrandPlate brand={best.hotel.brand} hotelId={best.hotel.id} height={26} maxWidth={140} />} onPress={() => router.push({ pathname: '/explore', params: { q: best.name } } as never)} />
+          : <LaptopPlace k="indonesia" />}
+      </LaptopTop>
     </>
   );
 }

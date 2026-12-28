@@ -9,7 +9,6 @@ import { QuickLink } from '../FullPage';
 import { Image } from '../SafeImage';
 import { FlightsRound } from '../SimplePageBar';
 import { SmoothShade } from '../SmoothShade';
-import { WatchRound } from '../WatchHeader';
 import { WordShade } from '../WordShade';
 
 /**
@@ -52,7 +51,6 @@ export function TripHead({ photo, placeholder, name, meta, odds, demo, quick, mi
       {Platform.OS === 'android' ? (
         <View style={{ position: 'absolute', top: Math.max(8, top - 48), right, flexDirection: 'row', gap: 10 }}>
           <FlightsRound tab page="trips" />
-          <WatchRound size={38} />
         </View>
       ) : null}
       <View pointerEvents="box-none" style={{ gap: 2 }}>

@@ -1,3 +1,5 @@
+import { useLaptop } from '../lib/laptop';
+import { LaptopPlace, LaptopTop } from './LaptopTop';
 import { regionalPhotoForHotel } from '../lib/regionalPhotos';
 import { Ionicons } from '../lib/SystemIcon';
 import { atLeastVersion } from '../lib/nativeVersion';
@@ -402,6 +404,7 @@ export default function WidgetMakerScreen() {
   const [justSaved, setJustSaved] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const lap = useLaptop();
   /** open a saved widget to change it, and bring the editor into view (Oliver 16 Dec: "is there any way to edit it?") */
   const openSaved = (r: WidgetRecipe) => { selectionTick(); setRecipe(r); setJustSaved(false); setText(''); scrollRef.current?.scrollTo({ y: 0, animated: true }); };
 
@@ -521,7 +524,7 @@ export default function WidgetMakerScreen() {
       <Stack.Screen options={{ title: t('Make a widget'), headerShown: true, headerBackTitle: t('Back'), headerTintColor: IOS ? ORANGE : label, headerStyle: { backgroundColor: bg }, headerTitleStyle: { color: label }, headerShadowVisible: false, contentStyle: { backgroundColor: bg } }} />
       <ScrollView keyboardDismissMode="on-drag"
         ref={scrollRef}
-        style={{ flex: 1, backgroundColor: bg }}
+        style={[{ flex: 1, backgroundColor: bg }, lap.body]}
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ padding: 16, paddingLeft: 16 + insets.left, paddingRight: 16 + insets.right, paddingBottom: insets.bottom + 40, gap: 18, maxWidth: 720, width: '100%', alignSelf: 'center' }}
@@ -583,7 +586,7 @@ export default function WidgetMakerScreen() {
                   </Pressable>
                 ))}
               </View>
-              {preview ? (
+              {lap.on && preview ? null : preview ? (
                 <WidgetPreview w={preview} size={size} hotelsById={hotelsById} width={previewW} />
               ) : (
                 <Text style={[styles.body, { color: secondary }]}>{t('The preview shows once StayOdds has loaded your trips.')}</Text>
@@ -675,6 +678,19 @@ export default function WidgetMakerScreen() {
 
         {recipe ? savedList : null}
       </ScrollView>
+      {/* half folded like a laptop: your widget as it looks over a photo, while you change it below */}
+      <LaptopTop lap={lap}>
+        {({ w, h }) => (
+          <>
+            <LaptopPlace k="iceland" />
+            {recipe && preview ? (
+              <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}>
+                <WidgetPreview w={preview} size={size} hotelsById={hotelsById} width={Math.min(w - 48, 440, Math.floor(((h - 32) * 360) / (size === 'large' ? 378 : 170)))} />
+              </View>
+            ) : null}
+          </>
+        )}
+      </LaptopTop>
     </>
   );
 }

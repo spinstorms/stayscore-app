@@ -19,7 +19,7 @@ export function AwardMark({ award, height = 26, words = null }: { award: Officia
   if (x.keys) {
     return (
       <View style={box as object} accessible={false}>
-        {Array.from({ length: x.keys }, (_, i) => <Image key={i} source={{ uri: `${AT}michelin-key.webp` }} onError={() => setBad(true)} style={{ width: art * 1.12, height: art * 1.2 }} contentFit="contain" cachePolicy="memory-disk" />)}
+        {Array.from({ length: x.keys }, (_, i) => <Image key={i} source={{ uri: `${AT}${x.art ?? 'michelin-key'}.webp` }} onError={() => setBad(true)} style={{ width: art * 1.12, height: art * 1.2 }} contentFit="contain" cachePolicy="memory-disk" />)}
       </View>
     );
   }
@@ -42,7 +42,7 @@ export function AwardBanner({ award, title, sub }: { award: OfficialAward; title
       {x.logo && !bad ? <Image source={{ uri: `${AT}${x.logo.file}.webp` }} onError={() => setBad(true)} style={{ height: h, width: h * x.logo.ratio, maxWidth: '100%' }} contentFit="contain" contentPosition="left" cachePolicy="memory-disk" /> : null}
       {x.keys && !bad ? (
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          {Array.from({ length: x.keys }, (_, i) => <Image key={i} source={{ uri: `${AT}michelin-key.webp` }} style={{ width: 46, height: 50 }} contentFit="contain" cachePolicy="memory-disk" />)}
+          {Array.from({ length: x.keys }, (_, i) => <Image key={i} source={{ uri: `${AT}${x.art ?? 'michelin-key'}.webp` }} style={{ width: 46, height: 50 }} contentFit="contain" cachePolicy="memory-disk" />)}
         </View>
       ) : null}
       <View style={{ gap: 4 }}>

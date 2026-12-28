@@ -1,3 +1,6 @@
+import { useLaptop } from '../lib/laptop';
+import { FullMap, MapSizeButton } from './map/FullMap';
+import { LaptopTop } from './LaptopTop';
 import { Ionicons } from '../lib/SystemIcon';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -77,7 +80,8 @@ export default function RoadTripPlanner() {
   const halves = isBook || posture === 'flat';
   // side by side only when there's width to spare: an iPad held upright (952 wide) squeezed the map into a 276 pt strip
   // that cut off the start and finish, so tall screens stack the map over the list like a phone (QA 12 Dec 2026)
-  const wide = width >= 700 && (halves || width > winH * 0.9);
+  const lap = useLaptop();
+  const wide = !lap.on && width >= 700 && (halves || width > winH * 0.9);
   const panelW = wide ? (halves ? Math.floor((width - foldGap) / 2) : Math.min(480, Math.max(380, Math.round(width * 0.42)))) : width;
 
   const [start, setStart] = useState<RoadPlace | null>(null);
@@ -87,7 +91,7 @@ export default function RoadTripPlanner() {
   const chain = useRef(false);
   const side = useSideInsetStyle();
   // the road photo runs up behind the header until there is a map to show (iPhone and iPad)
-  const photoTop = IOS && !wide && !start && !finish;
+  const photoTop = IOS && !lap.on && !wide && !start && !finish;
   // on a folded Duo the clock is beside the photo, on the page's own colour
   useScreenStatusBar(photoTop && !(Number(side?.paddingRight) > 40 || Number(side?.paddingLeft) > 40) ? 'light' : null);
   const [hours, setHours] = useState<number>(4);
@@ -452,28 +456,35 @@ export default function RoadTripPlanner() {
     </View>
   );
 
+  const [mapFull, setMapFull] = useState(false);
+  const roadMap = (
+    <RoadTripMap
+      line={line}
+      start={start}
+      finish={finish}
+      stops={stops}
+      nights={nights}
+      focus={focus}
+      hotels={mapHotels}
+      isDark={isDark}
+      onPressNight={showDay}
+      onPressHotel={(id) => router.push({ pathname: '/hotel/[id]', params: { id } })}
+    />
+  );
+
   const mapOrHero = (tall: boolean) =>
     start || finish ? (
       // an upright iPad gets a deeper map (the phone's 360 pt cap left a letterbox over a long list)
       <View style={tall ? StyleSheet.absoluteFill : { height: fillTo(width >= 700 ? Math.round(Math.min(620, winH * 0.45)) : Math.round(Math.min(360, Math.max(240, winH * 0.36)))) }}>
-        <RoadTripMap
-          line={line}
-          start={start}
-          finish={finish}
-          stops={stops}
-          nights={nights}
-          focus={focus}
-          hotels={mapHotels}
-          isDark={isDark}
-          onPressNight={showDay}
-          onPressHotel={(id) => router.push({ pathname: '/hotel/[id]', params: { id } })}
-        />
+        {mapFull ? null : roadMap}
         {loading ? (
           <View style={styles.loading} pointerEvents="none">
             <ActivityIndicator color="#FFFFFF" />
             <Text style={styles.loadingText}>{t('Finding the road')}</Text>
           </View>
         ) : null}
+        <MapSizeButton onPress={() => setMapFull(true)} style={{ position: 'absolute', right: 12, bottom: 12 }} />
+        <FullMap open={mapFull} onClose={() => setMapFull(false)} title={t('Road trip')}>{(w, h) => <View style={{ width: w, height: h }}>{roadMap}</View>}</FullMap>
         {focusDay ? (
           <Pressable accessibilityRole="button" onPress={() => setFocusDay(null)} style={styles.wholeRoute}>
             <Ionicons name="expand" size={16} color="#FFFFFF" />
@@ -587,16 +598,17 @@ export default function RoadTripPlanner() {
         setBoxH(Math.round(e.nativeEvent.layout.height));
       }}
     >
-      {mapOrHero(false)}
+      {lap.on ? null : mapOrHero(false)}
       <ScrollView keyboardDismissMode="on-drag"
         ref={scrollRef}
-        style={styles.screen}
+        style={[styles.screen, lap.body]}
         onContentSizeChange={(_w, h) => setListH((v) => (Math.abs(v - h) < 2 ? v : Math.round(h)))}
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 32 }]}
         keyboardShouldPersistTaps="handled"
       >
         {list}
       </ScrollView>
+      <LaptopTop lap={lap}>{mapOrHero(true)}</LaptopTop>
       {modal}
     </View>
     </>

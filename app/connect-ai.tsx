@@ -1,3 +1,5 @@
+import { LaptopPlace, LaptopTop } from '../components/LaptopTop';
+import { useLaptop } from '../lib/laptop';
 import * as Clipboard from 'expo-clipboard';
 import { Stack } from 'expo-router';
 import React, { useState } from 'react';
@@ -57,6 +59,7 @@ export default function ConnectAIScreen() {
   };
 
   // one tap: Claude opens already filled in; Gemini and ChatGPT open their steps (set up on a computer); Grok gets
+  const lap = useLaptop();
   // the address copied first, then opens where it's pasted
   const connect = async (a: AIApp) => {
     lightImpact();
@@ -111,7 +114,7 @@ export default function ConnectAIScreen() {
         }}
       />
       <ScrollView
-        style={{ flex: 1, backgroundColor: c.bg }}
+        style={[{ flex: 1, backgroundColor: c.bg }, lap.body]}
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{ paddingHorizontal: 16, paddingLeft: 16 + insets.left, paddingRight: 16 + insets.right, paddingTop: 4, paddingBottom: insets.bottom + 40, gap: IOS ? 30 : 24, maxWidth: 720, width: '100%', alignSelf: 'center' }}
       >
@@ -209,6 +212,7 @@ export default function ConnectAIScreen() {
           {t('Read only and private: the assistant can read StayOdds scores, but it never sees your trips and can’t change anything. What each assistant can do depends on its plan. ChatGPT, Claude, Gemini and Grok are trademarks of their owners.')}
         </Text>
       </ScrollView>
+      <LaptopTop lap={lap}><LaptopPlace k="hong-kong" /></LaptopTop>
     </>
   );
 }

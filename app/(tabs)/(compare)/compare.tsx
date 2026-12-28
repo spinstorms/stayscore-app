@@ -8,7 +8,7 @@ import { countryFilter } from '../../../lib/countrySearch';
 import { Ionicons } from '../../../lib/SystemIcon';
 import * as Clipboard from 'expo-clipboard';
 import { Image } from '../../../components/SafeImage';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { buildCompareInsights, type CompareInsight } from '../../../lib/compareInsights';
 import { loadGuestRanks } from '../../../lib/ranks';
@@ -18,9 +18,11 @@ import { PressableBounce } from '../../../components/Motion';
 import { Text, TextInput } from '../../../lib/TText';
 import { BrandPlate } from '../../../components/BrandPlate';
 import { CompareNeighboursSheet, NeighboursButton, useNeighboursUsed } from '../../../components/CompareExamples';
-import { CompareMapCard } from '../../../components/CompareMapSheet';
+import { CompareMapCard, CompareMapPage } from '../../../components/CompareMapSheet';
 import { CompareBreakdown } from '../../../components/CompareBreakdown';
 import { thirdHotel } from '../../../lib/thirdHotel';
+import { useLaptop } from '../../../lib/laptop';
+import { LaptopTop } from '../../../components/LaptopTop';
 import { pickSlot } from '../../../lib/columns';
 import { ComparePriceYear } from '../../../components/ComparePriceYear';
 import { CompareWeatherYear } from '../../../components/CompareWeatherYear';
@@ -40,7 +42,8 @@ import {
   getPartnerPrograms,
   getVerifiedRoomTip,
 } from '../../../lib/insights';
-import { formatPersonalScore, useAdaptiveLayout, useFoldablePosture } from '../../../lib/layout';
+import { formatPersonalScore, useAdaptiveLayout, useAndroidBarSpace, useFoldablePosture, useRailInsets } from '../../../lib/layout';
+import { useSafeAreaInsets } from '../../../lib/safeArea';
 import { lightImpact } from '../../../lib/haptics';
 import { formatCriticSlot, getPropertyStatusMeta } from '../../../lib/propertyStatus';
 import { computeStayOdds, getTonePalette, getTripAdvisorUrl, isVisitedProperty } from '../../../lib/scoring';
@@ -60,6 +63,7 @@ import { AwardMark } from '../../../components/AwardMark';
 
 type PickerTarget = 'A' | 'B' | 'C' | null;
 
+const IOS = Platform.OS === 'ios';
 const PICKER_FILLER = new Set(['hotel', 'hotels', 'in', 'near', 'the', 'a', 'an', 'at', 'for', 'of', 'and', '&', 'best', 'top', 'florida']);
 
 function matchesHotelQuery(h: Hotel, rawQuery: string, all?: Hotel[]): boolean {
@@ -121,7 +125,6 @@ function CompareScreen() {
   // dark clock on this cream page: 'auto' follows the phone, so with the phone in Dark and StayOdds in Light it was white
   // on cream (Oliver 24 Dec 2026)
   // (the comparison map asks for its own clock colour while it is open)
-  useScreenStatusBar(isDark ? 'light' : 'dark');
   // every box on Compare follows Light / Dark (QA 12 Dec 2026: white stats table with near-white text in dark mode)
   const Colors = colors;
   const styles = useMemo(() => makeStyles(colors), [colors]);
@@ -163,6 +166,10 @@ function CompareScreen() {
   const { isSplitScreen, horizontalPadding } = useAdaptiveLayout();
   // on any phone the buttons go under the title: beside them it broke into "Compare / Luxury / Stays"
   const stackHeader = compareWinW < 600;
+  const lap = useLaptop({ off: !hotels.length });
+  const rail = useRailInsets();
+  const pageInsets = useSafeAreaInsets();
+  const barSpace = useAndroidBarSpace();
   // Measured width of the cards row. Cards get an explicit width when side by side, because on
   // Android a long unbroken line inside a card could stop flex from shrinking it and push the
   // second hotel off screen.
@@ -246,6 +253,11 @@ function CompareScreen() {
   const canMap = mapHotels.filter((h) => Number.isFinite(h.lat) && Number.isFinite(h.lng) && (h.lat || h.lng)).length > 1;
   const tabs = canMap ? COMPARE_TABS : COMPARE_TABS.filter((x) => x.k !== 'map');
   const tab = tabPicked === 'map' && !canMap ? 'verdict' : tabPicked;
+  // a phone, or a folding phone shut: the map fills the page
+  const mapPage = tab === 'map' && !lap.on && Boolean(hotelA && hotelB) && fontScale <= 1.6;
+  // an open phone or a tablet keeps the title and tabs, and the map is a rounded box under them
+  const mapWide = compareWinW - rail.left - rail.right >= 600;
+  useScreenStatusBar(isDark || (mapPage && !mapWide) ? 'light' : 'dark');
   // new hotels picked: clear the old insights
   useEffect(() => setGenInsights(null), [hotelA?.id, hotelB?.id, hotelC?.id]);
 
@@ -803,10 +815,68 @@ function CompareScreen() {
     );
   };
 
+  const slots = [
+    { side: 'A' as const, h: hotelA, o: oddsA, q: inlineSearchA, set: setInlineSearchA, m: inlineMatchesA },
+    { side: 'B' as const, h: hotelB, o: oddsB, q: inlineSearchB, set: setInlineSearchB, m: inlineMatchesB },
+    ...(isThreeWay ? [{ side: 'C' as const, h: hotelC, o: oddsC, q: inlineSearchC, set: setInlineSearchC, m: inlineMatchesC }] : []),
+  ];
+  const draw = (x: (typeof slots)[number], size: 'winner' | 'other' | 'even' | 'side') => (
+    <React.Fragment key={x.side}>{renderSelectorBlock(x.side, x.h, x.o, x.q, x.set, x.m, size)}</React.Fragment>
+  );
+  const vs = (
+    <View
+      pointerEvents="none"
+      style={{
+        position: 'absolute',
+        left: '50%',
+        top: '50%',
+        marginLeft: -21,
+        marginTop: -21,
+        width: 42,
+        height: 42,
+        borderRadius: 21,
+        backgroundColor: '#171513',
+        borderWidth: 3,
+        borderColor: colors.sand,
+        alignItems: 'center',
+        justifyContent: 'center',
+        zIndex: 10,
+      }}
+    >
+      <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '900', letterSpacing: 0.5 }}>VS</Text>
+    </View>
+  );
+
+  const vsActions = [
+              ['swap-horizontal', 'Swap', 'Swap hotels', handleSwap],
+              [isThreeWay ? 'remove' : 'add', isThreeWay ? 'Two hotels' : 'Add a third', isThreeWay ? 'Two hotels' : third ? `${t('Add a third:')} ${third.hotel.name}` : 'Add a third', handleToggleThreeWay],
+              [copiedLink ? 'checkmark' : 'link-outline', copiedLink ? 'Copied' : 'Link', 'Copy Link', handleShareVsLink],
+              ['share-outline', 'Share', 'Share card', () => { lightImpact(); setShowShareModal(true); }],
+  ] as const;
+
   return (
     <View style={[styles.screen, { backgroundColor: colors.sand }]}>
-      <ScrollView keyboardDismissMode="on-drag"
+      {/* the map runs under the header and the phone's own bars */}
+      {mapPage && !mapWide ? <Stack.Screen options={{ title: '', headerTitle: '', headerShown: IOS, headerTransparent: true, headerStyle: { backgroundColor: 'transparent' }, contentStyle: { backgroundColor: '#0B0F14' } }} /> : null}
+      {mapPage ? (
+        <CompareMapPage
+          hotels={mapHotels}
+          head={mapWide ? (
+            <View style={{ paddingHorizontal: 6, paddingTop: IOS ? 0 : 4 }}>
+              <FullTop page="compare" title="Compare" noPlane tab edge={0} style={{ paddingBottom: 10 }} tabs={tabs} value={tab} onChange={setTab} />
+            </View>
+          ) : undefined}
+          tabs={<PageTabs fit tabs={tabs} value={tab} onChange={setTab} />}
+          actions={vsActions.map(([icon, name, says, run]) => ({ icon, name: t(name), label: t(says), run }))}
+          onChange={(i) => { lightImpact(); setPickerTarget((['A', 'B', 'C'] as const)[i]); }}
+          top={IOS ? Math.max(pageInsets.top, 12) + (rail.right > 40 ? 8 : 56) : pageInsets.top + 10}
+          bottom={Math.max(pageInsets.bottom + (IOS ? 0 : 12), barSpace, 10)}
+          left={mapWide ? horizontalPadding : rail.left}
+          right={mapWide ? horizontalPadding : rail.right}
+        />
+      ) : <ScrollView keyboardDismissMode="on-drag"
         ref={scrollRef}
+        style={lap.body}
         contentContainerStyle={{ paddingBottom: 36 }}
         keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.accent} />}
@@ -814,16 +884,8 @@ function CompareScreen() {
         <View style={[styles.arenaHeader, { backgroundColor: colors.sand, paddingHorizontal: horizontalPadding, paddingBottom: 10 }]}>
           <FullTop page="compare" title="Compare" noPlane tab edge={horizontalPadding} style={{ paddingBottom: 12 }} />
           {/* Photo-First VS Stage */}
-          <View style={{ position: 'relative' }}>
+          {lap.on ? null : <View style={{ position: 'relative' }}>
             {(() => {
-              const slots = [
-                { side: 'A' as const, h: hotelA, o: oddsA, q: inlineSearchA, set: setInlineSearchA, m: inlineMatchesA },
-                { side: 'B' as const, h: hotelB, o: oddsB, q: inlineSearchB, set: setInlineSearchB, m: inlineMatchesB },
-                ...(isThreeWay ? [{ side: 'C' as const, h: hotelC, o: oddsC, q: inlineSearchC, set: setInlineSearchC, m: inlineMatchesC }] : []),
-              ];
-              const draw = (x: (typeof slots)[number], size: 'winner' | 'other' | 'even' | 'side') => (
-                <React.Fragment key={x.side}>{renderSelectorBlock(x.side, x.h, x.o, x.q, x.set, x.m, size)}</React.Fragment>
-              );
               // two on a phone stand side by side, so the tabs are on the first screen (Oliver, 27 Dec 2026); very large
               // text keeps one over the other
               if (!isSplitScreen && !isThreeWay && fontScale <= 1.3) {
@@ -864,37 +926,10 @@ function CompareScreen() {
                 </View>
               );
             })()}
-            {isSplitScreen && !isThreeWay ? (
-              <View
-                pointerEvents="none"
-                style={{
-                  position: 'absolute',
-                  left: '50%',
-                  top: '50%',
-                  marginLeft: -21,
-                  marginTop: -21,
-                  width: 42,
-                  height: 42,
-                  borderRadius: 21,
-                  backgroundColor: '#171513',
-                  borderWidth: 3,
-                  borderColor: colors.sand,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  zIndex: 10,
-                }}
-              >
-                <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '900', letterSpacing: 0.5 }}>VS</Text>
-              </View>
-            ) : null}
-          </View>
+            {isSplitScreen && !isThreeWay ? vs : null}
+          </View>}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 14, marginTop: 10, marginBottom: 10 }}>
-            {([
-              ['swap-horizontal', 'Swap', 'Swap hotels', handleSwap],
-              [isThreeWay ? 'remove' : 'add', isThreeWay ? 'Two hotels' : 'Add a third', isThreeWay ? 'Two hotels' : third ? `${t('Add a third:')} ${third.hotel.name}` : 'Add a third', handleToggleThreeWay],
-              [copiedLink ? 'checkmark' : 'link-outline', copiedLink ? 'Copied' : 'Link', 'Copy Link', handleShareVsLink],
-              ['share-outline', 'Share', 'Share card', () => { lightImpact(); setShowShareModal(true); }],
-            ] as const).map(([icon, name, says, run]) => (
+            {vsActions.map(([icon, name, says, run]) => (
               <PressableBounce key={name} scaleTo={0.93} hitSlop={6} onPress={run} accessibilityRole="button" accessibilityLabel={t(says)} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 38 }}>
                 <Ionicons name={icon} size={18} color={isDark ? '#FF8B5E' : '#C2410C'} />
                 <Text style={{ fontSize: 15, fontWeight: '700', color: isDark ? '#FF8B5E' : '#C2410C' }} maxFontSizeMultiplier={1.3}>{t(name)}</Text>
@@ -1103,7 +1138,12 @@ function CompareScreen() {
             <Text style={[styles.emptyText, { color: colors.inkSecondary }]}>{t('Loading luxury stays...')}</Text>
           </View>
         )}
-      </ScrollView>
+      </ScrollView>}
+      {/* half folded like a laptop: the hotels stand up side by side, everything about them lies below */}
+      <LaptopTop lap={lap} bg="transparent">
+        <View style={{ flex: 1, flexDirection: 'row', gap: isThreeWay ? 8 : 12 }}>{slots.map((x) => draw(x, isThreeWay ? 'side' : 'even'))}</View>
+        {isThreeWay ? null : vs}
+      </LaptopTop>
 
       {hotelA && hotelB && oddsA && oddsB ? (
         <ShareCardModal

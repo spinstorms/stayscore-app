@@ -1,3 +1,5 @@
+import { LaptopPlace, LaptopTop } from '../components/LaptopTop';
+import { useLaptop } from '../lib/laptop';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
@@ -11,6 +13,7 @@ export default function JoinTripScreen() {
   const { c, k, n } = useLocalSearchParams<{ c?: string; k?: string; n?: string }>();
   const router = useRouter();
   const { colors } = useThemeColors();
+  const lap = useLaptop();
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -30,7 +33,8 @@ export default function JoinTripScreen() {
   }, [c, k, router]);
 
   return (
-    <View style={[styles.wrap, { backgroundColor: colors.sand }]}>
+    <>
+    <View style={[styles.wrap, { backgroundColor: colors.sand }, lap.body]}>
       {failed ? (
         <>
           <Text style={[styles.title, { color: colors.inkPrimary }]}>{t("Couldn't open this trip")}</Text>
@@ -50,6 +54,8 @@ export default function JoinTripScreen() {
         </>
       )}
     </View>
+    <LaptopTop lap={lap}><LaptopPlace k="thailand" /></LaptopTop>
+    </>
   );
 }
 

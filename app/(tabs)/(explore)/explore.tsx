@@ -445,7 +445,7 @@ function StayOddsHomeScreen() {
         try {
           // iPhone: the list runs under the see-through navigation bar, so stop below it (the first result's name
           // was hidden under the bar after Return, QA 12 Dec 2026)
-          listRef.current?.scrollToIndex({ index: 0, animated: false, viewPosition: 0, viewOffset: IOS ? insets.top + 58 : 8 });
+          listRef.current?.scrollToIndex({ index: 0, animated: false, viewPosition: 0, viewOffset: IOS ? insets.top + 86 : 8 });
         } catch {
           listRef.current?.scrollToOffset({ offset: 0, animated: false });
         }
@@ -760,7 +760,7 @@ function StayOddsHomeScreen() {
   const tab = region !== 'All' ? `r:${region}` : scope === 'visited' ? 'filmed' : scope === 'saved' ? 'saved' : 'all';
   const tabs: PageTab[] = [
     { k: 'all', n: 'All' },
-    // StayOdds Gold, 50 Best, La Liste, Michelin… (Oliver, 28 Dec 2026: "make it easy to find them")
+    // Michelin, 50 Best, La Liste, StayOdds Gold… (Oliver, 28 Dec 2026: "make it easy to find them")
     { k: 'awards', n: 'Awards', i: 'trophy' },
     { k: 'filmed', n: 'Filmed' },
     ...(savedCount > 0 || scope === 'saved' ? [{ k: 'saved', n: 'Saved', badge: String(savedCount) }] : []),
@@ -770,7 +770,7 @@ function StayOddsHomeScreen() {
   ];
   const openTab = (k: string) => {
     if (k === 'awards') {
-      router.push('/awards?list=top10' as never);
+      router.push('/awards' as never);
       return;
     }
     setScope(k === 'filmed' ? 'visited' : k === 'saved' ? 'saved' : 'all');
@@ -970,7 +970,7 @@ function StayOddsHomeScreen() {
             <Text style={[styles.chipRowLabel, { color: colors.inkSecondary }]}>{t('Recent searches')}</Text>
           ) : null}
           {recentSearches.length > 0 ? (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.regionRow}>
+            <View style={[styles.regionRow, { flexDirection: 'row', flexWrap: 'wrap' }]}>
               {recentSearches.map((term) => (
                 <Pressable accessibilityRole="button"
                   key={`rec-${term}`}
@@ -988,10 +988,10 @@ function StayOddsHomeScreen() {
               <Pressable accessibilityRole="button" onPress={clearRecentSearches} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 }}>
                 <Text style={{ fontSize: 15, fontWeight: '700', color: colors.inkSecondary }}>{t('Clear')}</Text>
               </Pressable>
-            </ScrollView>
+            </View>
           ) : null}
           <Text style={[styles.chipRowLabel, { color: colors.inkSecondary }]}>{t('Popular')}</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.regionRow}>
+          <View style={[styles.regionRow, { flexDirection: 'row', flexWrap: 'wrap' }]}>
             {TRENDING_DESTINATIONS.map((dest) => (
               <Pressable accessibilityRole="button"
                 key={`tr-${dest}`}
@@ -1006,13 +1006,13 @@ function StayOddsHomeScreen() {
                 <Text style={[styles.tripPillText, { color: colors.accent }]}>{dest}</Text>
               </Pressable>
             ))}
-          </ScrollView>
+          </View>
         </View>
       ) : null}
 
       {/* Named Trip Shortlists row when viewing Saved */}
       {scope === 'saved' ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.regionRow}>
+        <View style={[styles.regionRow, { flexDirection: 'row', flexWrap: 'wrap' }]}>
           <Pressable accessibilityRole="button"
             onPress={() => {
               lightImpact();
@@ -1129,7 +1129,7 @@ function StayOddsHomeScreen() {
             <Ionicons name="add" size={18} color={colors.accent} />
             <Text style={[styles.tripPillText, { color: colors.accent }]}>New Trip</Text>
           </Pressable>
-        </ScrollView>
+        </View>
       ) : null}
 
       {chosen.length || priceNow ? (

@@ -194,13 +194,8 @@ export function NextFlightChoice({ f, big, onPress }: { f: NextFlight; big?: boo
   );
 }
 
-/**
- * The simple Home (Oliver, 26 Dec 2026): Hotels, Flights and Trips, nothing else. Hotels opens today's full Home; on
- * the day you fly your flight takes the top. It fills whatever it is given: three in a column on a phone, one big and
- * two beside or under it on an open foldable or an iPad. lib/simpleHome.ts remembers who has switched it off.
- */
-export function SimpleHome({ hotels, trips, width, height, dark }: { hotels: Hotel[]; trips: TripCollection[]; width: number; /** room for the page, down to the bar */ height: number; dark: boolean }) {
-  const { colors } = useThemeColors();
+/** Home's three cards, and today's flight if there is one */
+function useHomeCards(hotels: Hotel[], trips: TripCollection[]) {
   const tripFlight = useNextFlight(trips);
   const loose = useLooseFlight();
   const mine = tripFlight && !tripFlight.demo ? tripFlight : null;
@@ -214,14 +209,6 @@ export function SimpleHome({ hotels, trips, width, height, dark }: { hotels: Hot
   const place = TRIP_PHOTOS[Math.floor(TURN / HOTEL_PHOTOS.length) % TRIP_PHOTOS.length];
   const count = hotels.length >= 1000 ? `${fmtNum(Math.floor(hotels.length / 1000) * 1000)}+` : `${fmtNum(4000)}+`;
 
-  const wide = width >= 600;
-  const beside = wide && width > height * 1.15;
-  // room for the button under the cards
-  // one fact from Insights (Oliver, 27 Dec 2026: "all over the place"): beside the button on a wide screen, over it on a
-  // phone where the three photos keep their size
-  const factOver = !wide && !soon && height - 62 - 78 - GAP >= 3 * 128 + 2 * GAP;
-  const room = Math.max(beside ? 300 : wide ? 420 : 3 * 118 + 2 * GAP, height - (wide ? 106 : 62) - (factOver ? 78 + GAP : 0));
-
   const spot = (k: WalkSpot, card: React.ReactNode) => <View key={k} ref={walkRef(k)} collapsable={false} style={{ flex: 1 }}>{card}</View>;
   const hotelsCard = (big?: boolean) => spot('hotels',
     <Choice key="h" big={big} title={t('Hotels')} sub={t('{count} hotels scored, so you know before you book').replace('{count}', count)} photo={HOME_HOTEL_PHOTOS[face]} tiny={HOME_TINY[face]} backup={villaOnline ? { uri: villaOnline } : undefined} onPress={visitFullHome} />
@@ -231,10 +218,38 @@ export function SimpleHome({ hotels, trips, width, height, dark }: { hotels: Hot
   const tripIso = isoForCountry(tripPlace);
   const tripsCard = spot('trips', <Choice key="t" title={t('Trips')} sub={t('Hotels and flights in one place')} photo={REGIONAL_PHOTO_ASSETS[tripPlace]} tiny={HOME_TINY[tripPlace]} backup={tripIso ? countryPhotoOnline(tripIso) : undefined} onPress={() => router.push('/my-trips' as never)} />);
   const flightsCard = spot('flights', next ? <NextFlightChoice key="f" f={next} /> : <Choice key="f" title={t('Flights')} sub={t('Gate, delays and landing time')} photo={GLOBE} tiny={HOME_TINY.globe} backup={countryPhotoOnline('globe')} onPress={() => router.push('/flights' as never)} />);
+  return { soon, flightTrip, hotelsCard, flightsCard, tripsCard };
+}
+
+/** Quick view's top half while the phone is folded like a laptop: today's flight, or one big photo */
+export function SimpleHomeTop({ hotels, trips }: { hotels: Hotel[]; trips: TripCollection[] }) {
+  const { soon, flightTrip, hotelsCard } = useHomeCards(hotels, trips);
+  if (!soon || !flightTrip) return <>{hotelsCard(true)}</>;
+  return <View ref={walkRef('flights')} collapsable={false} style={{ flex: 1 }}><FlightIslandCard hotels={hotels} trip={flightTrip} next={soon} onOpen={() => router.push('/flights' as never)} fill hideRing marginBottom={0} /></View>;
+}
+
+/**
+ * The simple Home (Oliver, 26 Dec 2026): Hotels, Flights and Trips, nothing else. Hotels opens today's full Home; on
+ * the day you fly your flight takes the top. It fills whatever it is given: three in a column on a phone, one big and
+ * two beside or under it on an open foldable or an iPad. lib/simpleHome.ts remembers who has switched it off.
+ */
+export function SimpleHome({ hotels, trips, width, height, lap }: { hotels: Hotel[]; trips: TripCollection[]; width: number; /** room for the page, down to the bar */ height: number; dark: boolean; /** half folded like a laptop: the first card stands in the top half (SimpleHomeTop) */ lap?: boolean }) {
+  const { soon, flightTrip, hotelsCard, flightsCard, tripsCard } = useHomeCards(hotels, trips);
+
+  const wide = width >= 600;
+  const beside = wide && width > height * 1.15;
+  // room for the button under the cards
+  // one fact from Insights (Oliver, 27 Dec 2026: "all over the place"): beside the button on a wide screen, over it on a
+  // phone where the three photos keep their size
+  const factOver = !wide && !soon && height - 62 - 78 - GAP >= 3 * 128 + 2 * GAP;
+  const room = Math.max(beside ? 300 : wide ? 420 : 3 * 118 + 2 * GAP, height - (wide ? 106 : 62) - (factOver ? 78 + GAP : 0));
+
   const today = soon && flightTrip ? <View ref={walkRef('flights')} collapsable={false} style={beside ? { flex: 1 } : undefined}><FlightIslandCard hotels={hotels} trip={flightTrip} next={soon} onOpen={() => router.push('/flights' as never)} fill={beside} hideRing={!wide} marginBottom={0} /></View> : null;
 
   let cards: React.ReactNode;
-  if (beside) {
+  if (lap) {
+    cards = <View style={{ flexDirection: 'row', gap: GAP, height: Math.max(152, height - 106) }}>{soon ? hotelsCard() : flightsCard}{tripsCard}</View>;
+  } else if (beside) {
     cards = (
       <View style={{ flexDirection: 'row', gap: GAP, height: room }}>
         <View style={{ flex: 1.35 }}>{today ?? hotelsCard(true)}</View>

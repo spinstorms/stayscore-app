@@ -1,3 +1,4 @@
+import { placeOf } from './priceYearMath';
 import { flightPlusKey } from './flightStatus';
 import { cardPlus } from './flightPlus';
 import { widgetName as widgetHotelName, withWidgetNames } from './widgetName';
@@ -135,7 +136,7 @@ async function tripWeatherFor(trip: WidgetTripSnapshot | null): Promise<WidgetTr
     const sea = soon ? await seaNear(st.lat as number, st.lng as number, checkIn < today ? today : checkIn, isoPlus(checkIn < today ? today : checkIn, 2)) : undefined;
     stops.push({
       id: st.id,
-      place: st.location || st.name,
+      place: placeOf({ location: st.location || st.name, country: st.country || '' } as Parameters<typeof placeOf>[0]),
       hotel: st.name,
       logoKey: st.logoKey,
       imageKey: st.imageKey,
@@ -156,7 +157,7 @@ async function tripWeatherFor(trip: WidgetTripSnapshot | null): Promise<WidgetTr
       TRIP_WEATHER_LAST_KEY,
       JSON.stringify({
         title: trip.name,
-        stops: stays.map(({ st, checkIn, checkOut }) => ({ key: `${st.id}-${checkIn}`, name: st.location || st.name, lat: st.lat, lng: st.lng, checkIn, checkOut, hotel: st.name, hotelId: baseHotelId(st.id), brand: st.brand })),
+        stops: stays.map(({ st, checkIn, checkOut }) => ({ key: `${st.id}-${checkIn}`, name: placeOf({ location: st.location || st.name, country: st.country || '' } as Parameters<typeof placeOf>[0]), lat: st.lat, lng: st.lng, checkIn, checkOut, hotel: st.name, hotelId: baseHotelId(st.id), brand: st.brand })),
       })
     );
   } catch {
@@ -846,6 +847,8 @@ function addWatchPhotoUrls(snapshot: StayOddsWidgetSnapshot, hotels: Hotel[]): v
  * and nothing when that is the country itself (Singapore), so the line reads "Bangkok, Thailand" (Oliver 4 Dec).
  */
 export function widgetCity(location: string, country: string): string {
+  // a city that is a country: "Civic District" told nobody it was Singapore (Oliver's lock screen, 28 Dec 2026)
+  if (/^(Singapore|Hong Kong|Macau|Monaco)$/.test(country)) return '';
   const last = (location || '').split(/[,/]/).map((x) => x.trim()).filter(Boolean).pop() || '';
   return last.toLowerCase() === (country || '').trim().toLowerCase() ? '' : last;
 }

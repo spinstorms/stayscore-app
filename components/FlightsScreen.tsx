@@ -1,4 +1,4 @@
-import { FoldRow, FullTop, Group, LineRow, type PageTab } from './FullPage';
+import { FoldRow, FullTop, Group, LineRow, PageTabs, type PageTab } from './FullPage';
 import { fmtNum } from '../lib/format';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons, RoutePlane } from '../lib/SystemIcon';
@@ -59,7 +59,8 @@ import { PassportCountries, homeIso } from './flights/CountrySheet';
 import { PassportExpiry } from './flights/PassportExpiry';
 import { PhotoTripsRow } from './flights/PhotoTrips';
 import { placeCountries, usePastPlaces } from '../lib/pastPlaces';
-import { ShareChip, TripChip, WeatherChip } from './flights/MapChips';
+import { TripChip, WeatherChip } from './flights/MapChips';
+import { FullMap, MapSizeButton } from './map/FullMap';
 import { FlightLine, NextFlightCard, RouteStrip } from './flights/ComingUp';
 import { FlightHistorySheet } from './flights/FlightHistorySheet';
 import { addPastFlights, changePastFlight, loadPastFlights, onPastFlights, removePastFlight } from '../lib/pastFlights';
@@ -2763,7 +2764,21 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
     setAllRoutes(!up);
     setTab(k);
   };
-  const pageHead = <FullTop page="flights" title="My Flights" tabs={FLIGHT_TABS} value={tab} onChange={chooseTab} edge={pad} noPlane noWatch header={!bare} fitTabs={wide && !WEB} lead={bare ? <PressableBounce scaleTo={0.9} hitSlop={10} onPress={() => { lightImpact(); if (router.canGoBack()) router.back(); else router.replace('/'); }} accessibilityRole="button" accessibilityLabel={t('Back')} style={{ width: 34, height: 44, justifyContent: 'center' }}><Ionicons name="arrow-back" size={26} color={colors.inkPrimary} /></PressableBounce> : undefined} bg={IOS ? 'transparent' : undefined /* the bar floats over a flight's own map */} />;
+  // beside the title (Oliver's Duo, 28 Dec 2026: floating, it covered the terminal and the landing time). While there is nothing yet
+  // the wide "Add a flight" row does it
+  const addRound = onList && list.length ? (
+    <PressableBounce
+      scaleTo={0.9}
+      hitSlop={6}
+      onPress={() => { lightImpact(); if (tab === 'family') setAddingFamily(true); else setAddingMine(true); }}
+      accessibilityRole="button"
+      accessibilityLabel={tab === 'family' ? t("Follow a friend's or family member's flight") : t('Add a flight')}
+      style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: '#C2410C' }}
+    >
+      <Ionicons name={tab === 'family' ? 'person-add' : 'add'} size={tab === 'family' ? 21 : 28} color="#FFFFFF" />
+    </PressableBounce>
+  ) : undefined;
+  const pageHead = <FullTop page="flights" title="My Flights" right={addRound} tabs={FLIGHT_TABS} value={tab} onChange={chooseTab} edge={pad} noPlane noWatch header={!bare} fitTabs={wide && !WEB} lead={bare ? <PressableBounce scaleTo={0.9} hitSlop={10} onPress={() => { lightImpact(); if (router.canGoBack()) router.back(); else router.replace('/'); }} accessibilityRole="button" accessibilityLabel={t('Back')} style={{ width: 34, height: 44, justifyContent: 'center' }}><Ionicons name="arrow-back" size={26} color={colors.inkPrimary} /></PressableBounce> : undefined} bg={IOS ? 'transparent' : undefined /* the bar floats over a flight's own map */} />;
 
   const empty =
     tab === 'family' ? (
@@ -2908,9 +2923,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
       style={{ borderRadius: 26, overflow: 'hidden' }}
     >
       <View pointerEvents="none"><PassportGlobe flights={yearList} dark={p.dark} height={Math.round(Math.min(340, Math.max(230, rightW * 0.66)))} /></View>
-      <View pointerEvents="none" style={{ position: 'absolute', right: 12, top: 12, width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(26,24,22,0.84)' }}>
-        <Ionicons name="expand" size={19} color="#FFFFFF" />
-      </View>
+      <View pointerEvents="none" style={{ position: 'absolute', right: 12, top: 12 }}><MapSizeButton onPress={() => undefined} /></View>
     </PressableBounce>
   );
 
@@ -2996,6 +3009,10 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
   const heroStage = hero ? stageOf(hero, now, heroLive) : 'upcoming';
   // flown in to one country, or pinched in by hand, the globe's map is flat and needs all of its window
   const [globeNear, setGlobeNear] = useState(false);
+  // the map on its own across the whole screen (Oliver, 28 Dec 2026); the page's own map is put away meanwhile
+  const [mapFull, setMapFull] = useState(false);
+  const [routeNear, setRouteNear] = useState(false);
+  const openFull = useCallback(() => setMapFull(true), []);
   const heroPos = usePlanePosition(hero?.leg.carrier, heroA, heroB, heroStage === 'air' && !hero?.demo, now, hero ? (now - hero.dep) / Math.max(1, hero.arr - hero.dep) : undefined);
   const heroProgress = hero && heroStage === 'air' ? heroPos?.part ?? Math.min(1, (now - hero.dep) / (hero.arr - hero.dep)) : heroStage === 'landed' || heroStage === 'past' ? 1 : null;
   const heroColor = flightStatusColor(delayOf(heroLive), heroLive?.flightStatus === 'cancelled');
@@ -3014,28 +3031,33 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
   const everyRoute = tab === 'passport' || !hero || !heroA || !heroB || (tab === 'map' && allRoutes && !cardUp);
 
   /** the globe in its own rounded window: the Map tab on a phone, beside the list on an open screen. Always dark. */
-  const mapWindow = (w: number, h: number, x: number) => {
+  // zoomed in by hand, the full-screen route map grows over the stars to the screen's edges
+  const mapWindow = (w: number, h: number, x: number, full = false, page = false) => {
+    if (mapFull && (!full || page)) return <StarField w={w} h={h} />;
+    const beside = wide && !full;
+    const up0 = cardUp && !full;
+    const onTap = full && !page ? undefined : openFull;
     // Apple sizes the globe by the map's height, so in a tall window it lost both sides: there the map is only as tall as lets
     // the whole globe fit, in the middle, with the stars above and below it (Oliver's upright iPad)
     const whole = !IOS || (everyRoute ? globeNear : !!heroPlane || (span > 0 && span < 40));
     // (a little smaller while a flight's card is up, so both ends of the route stay in sight above it)
-    const up = wide && cardUp && !whole;
+    const up = beside && up0 && !whole;
     // (the open Duo's half is squarer: there the map ends where the card begins, so the globe and Apple's mark both show)
     const low = up && h < w * 1.6;
     const lift = low ? Math.round(h * 0.09) : 0;
-    const mapH = whole ? h : low ? cardRest + lift : Math.round(Math.min(h, w * 1.55) * (up ? 0.8 : 1));
+    const mapH = whole ? h : low ? cardRest + lift : Math.round(Math.min(h, w * (full && !everyRoute ? 1.28 : 1.55)) * (up ? 0.8 : 1));
     // with the flight's card up, the globe moves to the top, clear of it
-    const off = wide && cardUp ? -lift : Math.round((h - mapH) / 2);
+    const off = beside && up0 ? -lift : Math.round((h - mapH) / 2);
     // Google's map works out where to look from the whole screen's width, so there it runs on behind the list as it always did
-    const behind = !IOS && wide && everyRoute;
+    const behind = !IOS && beside && everyRoute;
     return (
       <>
         {mapH < h || off < 0 ? <StarField w={w} h={h} /> : null}
         <View style={{ position: 'absolute', left: behind ? -x : 0, top: off, width: behind ? winW : w, height: mapH }}>
           {everyRoute ? (
-            <PassportGlobe flights={tab === 'passport' ? yearList : tab === 'map' && mapYear ? mine.filter((f) => new Date(f.dep).getFullYear() === mapYear) : mine} dark={p.dark} edge beside={behind ? x : 0} onNear={setGlobeNear} />
+            <PassportGlobe flights={tab === 'passport' ? yearList : tab === 'map' && mapYear ? mine.filter((f) => new Date(f.dep).getFullYear() === mapYear) : mine} dark={p.dark} edge beside={behind ? x : 0} onNear={setGlobeNear} onTap={onTap} />
           ) : heroA && heroB ? (
-            <FlightCardMap from={heroA} to={heroB} codes={heroCodes} dark={!!p.dark} width={w} height={mapH} progress={heroProgress} plane={heroPlane} color={heroColor} box={{ x: wide ? (w > 420 ? 64 : 40) : 24, y: Math.max(16, 64 - off), w: w - (wide ? (w > 420 ? 128 : 80) + rail.right : 48), h: Math.max(low ? 90 : 140, (cardUp ? cardRest : h - 40) - Math.max(low ? 180 : 80, off + 32)) }} open={wide ? (IOS ? cardUp : true) : false} />
+            <FlightCardMap from={heroA} to={heroB} codes={heroCodes} dark={!!p.dark} width={w} height={mapH} progress={heroProgress} plane={heroPlane} color={heroColor} onTap={onTap} box={full ? (mapH < h ? { x: 40, y: 40, w: w - 80, h: mapH - 80 } : { x: 40, y: 110, w: w - 80, h: Math.max(140, h - 200) }) : { x: beside ? (w > 420 ? 64 : 40) : 24, y: Math.max(16, 64 - off), w: w - (beside ? (w > 420 ? 128 : 80) + rail.right : 48), h: Math.max(low ? 90 : 140, (up0 ? cardRest : h - 40) - Math.max(low ? 180 : 80, off + 32)) }} onNear={full && !whole ? setRouteNear : undefined} bleed={full && !whole && routeNear ? { x: 0, y: off, always: true } : undefined} open={full ? whole : beside ? (IOS ? up0 : true) : false} />
           ) : null}
         </View>
       </>
@@ -3090,7 +3112,8 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
   // phones: a flight opened over its own full-screen map, dark right up under the clock
   const layer = !WEB && !wide && over && tab !== 'passport' && !!hero;
   // an open Duo's clock is over the map too
-  const pageLight = layer || isDark || (wide && IOS && insets.right > 40);
+  const phoneMap = !wide && tab === 'map';
+  const pageLight = layer || phoneMap || isDark || (wide && IOS && insets.right > 40);
   // the clock, signal and battery: white over the night map and at night, dark on the cream page
   useScreenStatusBar(pageLight ? 'light' : 'dark');
   const canBack = layer && cardOpen && tapped && !duoRail;
@@ -3104,12 +3127,11 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
   }, [pageFocused, cardOpen, tapped, showCard]);
 
   /** the map's own buttons, for the one flight on it */
-  const pills = (withShare: boolean) =>
+  const pills = () =>
     !hero ? null : (
       <>
         {!hero.tripId ? null : <TripChip hotel={allHotels.find((h) => h.id === baseHotelId(tripCollections.find((c) => c.id === hero.tripId)?.hotelIds[0] ?? ''))} onPress={openPlanner} />}
         <WeatherChip f={hero} onPress={openWeather} />
-        {withShare ? <ShareChip onPress={shareFlight} /> : null}
       </>
     );
   const pillRow = { position: 'absolute', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 8, top: 12, left: 12, right: 12 } as const;
@@ -3132,7 +3154,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
     // (zoomed in on a plane that is really heard, the map is flat and fills the screen too)
     // iPhone, a long route: the globe is as tall as the space above the resting card, so both ends show (it was sized for the
     // whole screen, and London to Bangkok ran off both sides). A short route's flat map still fills the screen
-    const globeTop = Math.round(insets.top * 0.7);
+    const globeTop = Math.round(insets.top * 0.7) + (IOS ? 20 : 0);
     const globeH = IOS && span >= 40 && !heroPlane ? Math.round(winH * 0.5) + 6 - globeTop : winH;
     duoPushRef.current = winH - cardBottom - 18 - (duoButtons * RAIL_ROW + 8) - (listTop + 16) - 25;
     return (
@@ -3141,7 +3163,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
           <>
             {globeH < winH ? <StarField w={winW} h={winH} /> : null}
             <View style={{ position: 'absolute', left: 0, top: globeH < winH ? globeTop : 0, width: winW, height: globeH }}>
-              <FlightCardMap from={heroA} to={heroB} codes={heroCodes} dark={!!p.dark} width={winW} height={globeH} progress={heroProgress} plane={heroPlane} color={heroColor} box={{ x: 24, y: top + 12, w: winW - 88, h: Math.max(160, listTop - top - 40) }} open={false} north={globeH < winH ? 0 : 14} />
+              {mapFull ? null : <FlightCardMap onTap={openFull} from={heroA} to={heroB} codes={heroCodes} dark={!!p.dark} width={winW} height={globeH} progress={heroProgress} plane={heroPlane} color={heroColor} box={{ x: 24, y: top + 12, w: winW - 88, h: Math.max(160, listTop - top - 40) }} open={false} north={globeH < winH ? 0 : 14} />}
             </View>
           </>
         ) : <StarField w={winW} h={winH} />}
@@ -3169,6 +3191,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
             </View>
           </ScrollView>
         </Animated.View>
+        {duoRail && cardOpen ? <MapSizeButton onPress={openFull} style={{ position: 'absolute', top: Math.max(insets.top, 12) + 6, left: 14 + insets.left }} /> : null}
         {duoRail && cardOpen ? (
           // one group at the card's top corner, moving with it, instead of the system's buttons, which stayed put (Oliver 20 Dec)
           <Animated.View pointerEvents="box-none" style={{ position: 'absolute', zIndex: 20, left: winW - Math.round(sideCol / 2) - 30, top: listTop + 16, transform: [{ translateY: sheetY }] }}>
@@ -3185,7 +3208,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
           </Animated.View>
         ) : null}
         {/* Trip and Weather, over the map: at the foot of the page they covered the airports' names (27 Dec 2026) */}
-        {duoRail || !cardOpen ? null : <View pointerEvents="box-none" style={[pillRow, { top: insets.top + (IOS ? 60 : 12), right: 12 + insets.right }]}>{pills(false)}</View>}
+        {duoRail || !cardOpen ? null : <View pointerEvents="box-none" style={[pillRow, { top: insets.top + (IOS ? 56 : 12), right: 12 + insets.right }]}>{/* under the phone's own bar: a button inside it never gets the tap */}{pills()}<MapSizeButton onPress={openFull} /></View>}
       </>
     );
   };
@@ -3195,7 +3218,6 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
   const pillTop = IOS ? pageTop - mapTop + 10 : 12;
   // little height (a phone on its side): the title and tabs scroll away with the page
   const headStays = pageH >= 560;
-  const phoneMap = !wide && tab === 'map';
   const parts = tab === 'passport' ? log : (
     <View style={{ gap: 14 }}>
       {tab === 'map' && mine.length ? (
@@ -3212,14 +3234,15 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
   return (
     <View style={{ flex: 1, backgroundColor: colors.sand }} onLayout={(e) => { const { width: w, height: h } = e.nativeEvent.layout; if (!layer) setArea((a) => (a.w === Math.round(w) && a.h === Math.round(h) ? a : { w: Math.round(w), h: Math.round(h) })); }}>
       {/* the folded Duo's open flight has its own buttons, and Android's open flight has the whole screen */}
-      <Stack.Screen options={IOS ? { headerShown: !(duoRail && layer), headerTintColor: pageLight ? '#FFFFFF' : colors.accent } : { headerShown: !layer && !bare }} />
+      <Stack.Screen options={IOS ? { title: '', headerTitle: '', /* no plane button on Flights itself */ unstable_headerRightItems: undefined, headerShown: !(duoRail && layer), headerTintColor: pageLight ? '#FFFFFF' : colors.accent } : { headerShown: !layer && !bare && !phoneMap }} />
       {pageFocused && Platform.OS === 'android' ? <StatusBar style={pageLight ? 'light' : 'dark'} /> : null}
       {watched ? <LiveLook key={watched.key} f={watched} onLive={setLook} /> : null}
       {familySheet}
+      {WEB ? null : <FullMap open={mapFull} onClose={() => setMapFull(false)} title={everyRoute || !hero ? (tab === 'map' && mapYear ? String(mapYear) : undefined) : t('{from} to {to}', { from: airportTown(heroCodes?.[0]) || heroCodes?.[0] || '', to: airportTown(heroCodes?.[1]) || heroCodes?.[1] || '' })}>{(w, h) => mapWindow(w, h, 0, true)}</FullMap>}
 
-      <View style={{ flex: 1, paddingTop: pageTop }} accessibilityElementsHidden={layer} importantForAccessibility={layer ? 'no-hide-descendants' : 'auto'}>
-        <View style={wide ? { width: leftW, marginLeft: rail.left + pad, flex: 1 } : { flex: 1, paddingLeft: rail.left, paddingRight: rail.right }}>
-          {headStays || phoneMap ? <View style={{ paddingHorizontal: wide ? 0 : pad }}>{pageHead}</View> : null}
+      <View style={{ flex: 1, paddingTop: phoneMap ? 0 : pageTop }} accessibilityElementsHidden={layer} importantForAccessibility={layer ? 'no-hide-descendants' : 'auto'}>
+        <View style={wide ? { width: leftW, marginLeft: rail.left + pad, flex: 1 } : phoneMap ? { flex: 1 } : { flex: 1, paddingLeft: rail.left, paddingRight: rail.right }}>
+          {headStays && !phoneMap ? <View style={{ paddingHorizontal: wide ? 0 : pad }}>{pageHead}</View> : null}
           {hinge && wide && tab === 'flights' ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, paddingTop: 6, paddingBottom: 8 }}>
               <Ionicons name="laptop-outline" size={17} color={colors.inkSecondary} />
@@ -3227,22 +3250,39 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
             </View>
           ) : null}
           {phoneMap ? (
-            // built only here, and put away while a flight's own map lies over it
-            <View style={{ flex: 1, gap: 12, paddingBottom: pageFoot }}>
-              <PhoneMapBox>{(w, h) => (layer ? null : <>{mapWindow(w, h, 0)}{everyRoute ? null : <View pointerEvents="box-none" style={pillRow}>{pills(true)}</View>}</>)}</PhoneMapBox>
-              {mine.length ? (
-                <RouteStrip
-                  flights={[...live, ...past.slice(0, 12)]}
-                  now={now}
-                  value={everyRoute ? null : hero?.key ?? null}
-                  year={mapYear ?? undefined}
-                  count={mapYear ? mine.filter((f) => new Date(f.dep).getFullYear() === mapYear).length : mine.length}
-                  onAll={() => setAllRoutes(true)}
-                  onPick={pickFlight}
-                  edge={pad}
-                />
-              ) : <View style={{ paddingHorizontal: pad }}>{addBar}</View>}
-            </View>
+            // the map is the page: no title over it, the tabs and the flights float on top (Oliver, 28 Dec 2026: "Any map should
+            // be full screen. There shouldn't be any headers"). Built only here, and put away while a flight's own map lies over it
+            <>
+              <PhoneMapBox>{(w, h) => (layer ? null : mapWindow(w, h, 0, true, true))}</PhoneMapBox>
+              {layer ? null : (
+                <View pointerEvents="box-none" style={{ position: 'absolute', top: insets.top + (IOS ? (sideCol ? 28 : 56) : 10), left: 12 + rail.left, right: 12 + rail.right, gap: 10 }}>
+                  <View pointerEvents="box-none" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                    {IOS ? null : (
+                      <Pressable onPress={() => { lightImpact(); if (router.canGoBack()) router.back(); else chooseTab('flights'); }} hitSlop={6} accessibilityRole="button" accessibilityLabel={t('Back')} style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF' }}>
+                        <Ionicons name="chevron-back" size={24} color="#1B1A17" />
+                      </Pressable>
+                    )}
+                    <View style={{ flex: 1 }}><PageTabs fit tabs={FLIGHT_TABS} value={tab} onChange={chooseTab} /></View>
+                    <MapSizeButton onPress={openFull} style={{ width: 44, height: 44, borderRadius: 22 }} />
+                  </View>
+                  {everyRoute ? null : <View pointerEvents="box-none" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{pills()}</View>}
+                </View>
+              )}
+              <View pointerEvents="box-none" style={{ position: 'absolute', left: rail.left, right: 0, bottom: insets.bottom + 24 }}>
+                {mine.length ? (
+                  <RouteStrip
+                    flights={[...live, ...past.slice(0, 12)]}
+                    now={now}
+                    value={everyRoute ? null : hero?.key ?? null}
+                    year={mapYear ?? undefined}
+                    count={mapYear ? mine.filter((f) => new Date(f.dep).getFullYear() === mapYear).length : mine.length}
+                    onAll={() => setAllRoutes(true)}
+                    onPick={pickFlight}
+                    edge={12}
+                  />
+                ) : <View style={{ paddingHorizontal: pad }}>{addBar}</View>}
+              </View>
+            </>
           ) : (
             <ScrollView
               key={tab}
@@ -3261,7 +3301,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
         {wide && !WEB ? (
           <View style={{ position: 'absolute', left: mapX, top: mapTop, width: mapW, height: mapBoxH, ...floatBox, backgroundColor: '#000' }}>
             {mapWindow(mapW, mapBoxH, mapX)}
-            {everyRoute ? null : <View pointerEvents="box-none" style={[pillRow, { top: pillTop, right: 12 + rail.right }]}>{pills(!cardUp)}</View>}
+            <View pointerEvents="box-none" style={[pillRow, { top: pillTop, right: 12 + rail.right }]}>{everyRoute ? null : pills()}<MapSizeButton onPress={openFull} /></View>
             {over && hero && tab !== 'passport' && !(onList && bigLive && hero.key === big?.key) ? (
               // rests over the map's lower half and drags up from anywhere on it
               <Animated.View
@@ -3289,19 +3329,6 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
           </ScrollView>
         ) : null}
 
-        {/* the round add button; while there is nothing yet the wide "Add a flight" row does it */}
-        {onList && list.length && !layer ? (
-          <PressableBounce
-            scaleTo={0.9}
-            wrapStyle={{ position: 'absolute', bottom: insets.bottom + 18, ...(wide ? { left: rail.left + pad + leftW - 64 } : { right: rail.right + pad }) }}
-            onPress={() => { lightImpact(); if (tab === 'family') setAddingFamily(true); else setAddingMine(true); }}
-            accessibilityRole="button"
-            accessibilityLabel={tab === 'family' ? t("Follow a friend's or family member's flight") : t('Add a flight')}
-            style={{ width: 60, height: 60, borderRadius: 30, alignItems: 'center', justifyContent: 'center', backgroundColor: '#E8501A', shadowColor: '#000', shadowOpacity: 0.24, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 6 }}
-          >
-            <Ionicons name={tab === 'family' ? 'person-add' : 'add'} size={tab === 'family' ? 25 : 32} color="#FFFFFF" />
-          </PressableBounce>
-        ) : null}
       </View>
 
       {layer && hero ? (
@@ -3325,7 +3352,7 @@ function PhoneMapBox({ children }: { children: (w: number, h: number) => React.R
   return (
     <View
       onLayout={(e) => { const w = Math.round(e.nativeEvent.layout.width), h = Math.round(e.nativeEvent.layout.height); setBox((b) => (b.w === w && b.h === h ? b : { w, h })); }}
-      style={{ flex: 1, minHeight: 160, marginHorizontal: 12, borderRadius: 26, overflow: 'hidden', backgroundColor: '#000' }}
+      style={{ flex: 1, backgroundColor: '#000' }}
     >
       {box.w && box.h ? children(box.w, box.h) : null}
     </View>

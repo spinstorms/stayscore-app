@@ -19,6 +19,7 @@ import { Ionicons } from '../lib/SystemIcon';
 import { STRONG, useThemeColors } from '../lib/theme';
 import { Text } from '../lib/TText';
 import { watchBelongs } from '../lib/watchPlaces';
+import { FitRow } from './FitRow';
 import { FullWalk } from './HomeWalk';
 import { Pic, type Photo } from './HotelPhotoWall';
 import { PressableBounce } from './Motion';
@@ -56,57 +57,55 @@ export function QuickLink({ page, onPhoto, again: held }: { /** from a header, w
   );
 }
 
-/** The page's parts. They slide sideways when they do not fit, and the chosen one always comes into view. */
-export function PageTabs<K extends string>({ tabs, value, onChange, edge = 16, style, night, fit }: { /** four short names in half a screen: narrower, all in sight at once */ fit?: boolean; tabs: readonly PageTab<K>[]; value: K; onChange: (k: K) => void; /** the page's own side room: the row runs to the screen's edge */ edge?: number; style?: StyleProp<ViewStyle>; /** over the night globe */ night?: boolean }) {
+/** The page's parts, never cut off at the edge: what does not fit whole is behind the last button (components/FitRow). */
+export function PageTabs<K extends string>({ tabs, value, onChange, style, night, fit }: { /** four short names in half a screen: narrower, all in sight at once */ fit?: boolean; tabs: readonly PageTab<K>[]; value: K; onChange: (k: K) => void; /** the page's own side room */ edge?: number; style?: StyleProp<ViewStyle>; /** over the night globe */ night?: boolean }) {
   const { colors, isDark } = useThemeColors();
   const dark = isDark || night;
   // the tour lights up the row of the page on screen
   const focused = useIsFocused();
-  const row = useRef<React.ComponentRef<typeof ScrollView>>(null);
-  const at = useRef<Partial<Record<K, { x: number; w: number }>>>({});
-  const [room, setRoom] = useState(0);
-  useEffect(() => {
-    const p = at.current[value];
-    if (p && room) row.current?.scrollTo({ x: Math.max(0, p.x + p.w / 2 - room / 2), animated: true });
-  }, [value, room]);
+  const look = (on: boolean) => [st.tab, { justifyContent: 'center' as const }, fit ? { paddingHorizontal: 10 } : null, on ? { backgroundColor: TAB_ORANGE, borderColor: TAB_ORANGE } : { backgroundColor: dark ? '#26211D' : '#FFFFFF', borderColor: dark ? '#4A4038' : '#E0CDB8' }];
+  const words = (on: boolean) => ({ fontSize: fit ? 15 : 16, fontWeight: on ? ('800' as const) : ('700' as const), color: on ? '#FFFFFF' : dark ? '#F5F2EC' : colors.inkPrimary });
+  const items = tabs.map((x) => {
+    const on = x.k === value;
+    return {
+      k: x.k,
+      name: x.badge ? `${t(x.n)}  ${x.badge}` : t(x.n),
+      el: (
+        <PressableBounce
+          scaleTo={0.94}
+          onPress={() => {
+            if (on) return;
+            selectionTick();
+            onChange(x.k);
+          }}
+          accessibilityRole="tab"
+          accessibilityState={{ selected: on }}
+          accessibilityLabel={x.badge ? `${t(x.n)}, ${x.badge}` : t(x.n)}
+          style={look(on)}
+        >
+          {x.i ? <Ionicons name={x.i} size={16} color={words(on).color} /> : null}
+          {x.mark}
+          {x.markOnly ? null : <Text style={words(on)} maxFontSizeMultiplier={1.35} numberOfLines={1}>{t(x.n)}</Text>}
+          {x.badge ? <Text style={{ fontSize: 13, fontWeight: '800', color: on ? '#FFFFFF' : TAB_ORANGE }} maxFontSizeMultiplier={1.2}>{x.badge}</Text> : null}
+        </PressableBounce>
+      ),
+    };
+  });
   return (
-    <View ref={focused ? walkRef('tabs') : undefined} collapsable={false} style={[{ flexGrow: 0 }, style]}>
-    <ScrollView
-      ref={row}
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      keyboardShouldPersistTaps="handled"
-      onLayout={(e) => setRoom(e.nativeEvent.layout.width)}
-      style={{ marginHorizontal: -edge, flexGrow: 0 }}
-      contentContainerStyle={{ paddingHorizontal: edge, gap: fit ? 6 : 8, paddingVertical: 2, ...(fit ? { minWidth: '100%' as const } : null) }}
-      accessibilityRole="tablist"
-    >
-      {tabs.map((x) => {
-        const on = x.k === value;
-        const ink = on ? '#FFFFFF' : dark ? '#F5F2EC' : colors.inkPrimary;
-        return (
-          <View key={x.k} style={fit ? { flexGrow: 1 } : undefined} onLayout={(e) => { at.current[x.k] = { x: e.nativeEvent.layout.x, w: e.nativeEvent.layout.width }; }}>
-            <PressableBounce
-              scaleTo={0.94}
-              onPress={() => {
-                if (on) return;
-                selectionTick();
-                onChange(x.k);
-              }}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: on }}
-              accessibilityLabel={x.badge ? `${t(x.n)}, ${x.badge}` : t(x.n)}
-              style={[st.tab, fit ? { paddingHorizontal: 10, justifyContent: 'center' } : null, on ? { backgroundColor: TAB_ORANGE, borderColor: TAB_ORANGE } : { backgroundColor: dark ? '#26211D' : '#FFFFFF', borderColor: dark ? '#4A4038' : '#E0CDB8' }]}
-            >
-              {x.i ? <Ionicons name={x.i} size={16} color={ink} /> : null}
-              {x.mark}
-              {x.markOnly ? null : <Text style={{ fontSize: fit ? 15 : 16, fontWeight: on ? '800' : '700', color: ink }} maxFontSizeMultiplier={1.35} numberOfLines={1}>{t(x.n)}</Text>}
-              {x.badge ? <Text style={{ fontSize: 13, fontWeight: '800', color: on ? '#FFFFFF' : TAB_ORANGE }} maxFontSizeMultiplier={1.2}>{x.badge}</Text> : null}
-            </PressableBounce>
-          </View>
-        );
-      })}
-    </ScrollView>
+    <View ref={focused ? walkRef('tabs') : undefined} collapsable={false} accessibilityRole="tablist" style={[{ flexGrow: 0, paddingVertical: 2 }, style]}>
+      <FitRow
+        items={items}
+        value={value}
+        gap={fit ? 6 : 8}
+        fill={fit}
+        onPick={(k) => { selectionTick(); onChange(k); }}
+        more={(label, on, open) => (
+          <PressableBounce scaleTo={0.94} onPress={open} accessibilityRole="button" accessibilityLabel={label} style={look(on)}>
+            <Text style={words(on)} maxFontSizeMultiplier={1.35} numberOfLines={1}>{label}</Text>
+            <Ionicons name="chevron-down" size={15} color={words(on).color} />
+          </PressableBounce>
+        )}
+      />
     </View>
   );
 }
@@ -258,7 +257,7 @@ export function ToolGrid({ title, items, width }: { title?: string; items: { ico
           <PressableBounce key={x.name} scaleTo={0.95} onPress={() => { lightImpact(); x.onPress(); }} accessibilityRole="button" accessibilityLabel={t(x.name)} style={{ width: w, minHeight: 84, borderRadius: 17, alignItems: 'center', justifyContent: 'center', gap: 7, paddingHorizontal: 4, paddingVertical: 10, overflow: 'hidden', ...(x.photo ? { minHeight: 122, justifyContent: 'flex-end' as const, alignItems: 'flex-start' as const, paddingHorizontal: 14, paddingBottom: 12, borderRadius: 24 } : null), backgroundColor: isDark ? '#1F1B18' : '#FFFFFF', borderWidth: x.photo ? 0 : StyleSheet.hairlineWidth, borderColor: isDark ? '#3A322B' : '#EADDCD' }}>
             {x.photo ? <Pic photo={x.photo} /> : null}
             <Ionicons name={x.icon} size={25} color={x.photo ? '#FFFFFF' : x.color ?? colors.inkPrimary} />
-            <Text style={{ fontSize: x.photo ? 17 : 13, lineHeight: x.photo ? 21 : 16, fontWeight: '700', textAlign: x.photo ? 'left' : 'center', color: x.photo ? '#FFFFFF' : colors.inkPrimary }} maxFontSizeMultiplier={1.2} numberOfLines={2}>{t(x.name)}</Text>
+            <Text style={{ fontSize: x.photo ? 17 : 13, lineHeight: x.photo ? 21 : 16, fontWeight: '700', textAlign: x.photo ? 'left' : 'center', color: x.photo ? '#FFFFFF' : colors.inkPrimary }} maxFontSizeMultiplier={1.2} numberOfLines={t(x.name).includes(' ') ? 2 : 1} adjustsFontSizeToFit minimumFontScale={0.75}>{t(x.name)}</Text>
           </PressableBounce>
         ))}
       </View>

@@ -1,0 +1,4 @@
+Open the map full screen
+Abrir el mapa a pantalla completa|Abrir o mapa em tela cheia|Ouvrir la carte en plein écran|Karte im Vollbild öffnen|Apri la mappa a schermo intero|افتح الخريطة بملء الشاشة|地図を全画面で開く|Buka peta layar penuh|باز کردن نقشه در تمام صفحه|全屏打开地图|지도를 전체 화면으로 열기
+Make the map small again
+Volver a hacer pequeño el mapa|Deixar o mapa pequeno de novo|Réduire la carte|Karte wieder verkleinern|Riduci di nuovo la mappa|صغّر الخريطة مرة أخرى|地図を元の大きさに戻す|Kecilkan peta lagi|کوچک کردن دوباره نقشه|将地图恢复为小图|지도를 다시 작게

@@ -100,3 +100,29 @@ large. Rebuild it with `scripts/soft-photos.py` when the galleries change.
 ## Half-screen maps and photos (Oliver, 28 Dec 2026)
 On open screens the map or photo half is a rounded box with a gap all round (`lib/floatBox.ts`: 12 pt gap, 28 radius), never a straight
 edge against the page. Half folded like a laptop, every page keeps its own layout, clear of the hinge; only Flights opens the flight board.
+
+## The laptop pose is for every page (Oliver, 28 Dec 2026: "we want to have a laptop design for every page")
+
+Half folded like a laptop, the top half is one rounded photo or map (or two, on Compare) and the bottom half is the page, clear of
+the hinge. lib/laptop.ts and components/LaptopTop.tsx do it: use them for any new page.
+
+## Widget sizes (Oliver, 28 Dec 2026: "I want them to look good")
+
+A widget gets a bigger size only when it has more to show there. Make your own and the compare map go up to extra large and are rich in
+data. Nothing under 11 pt, nothing cut, a row shows only when it fits whole. No drawn window frame on the window seat widget.
+
+## Weather
+
+Words on a photo sit on `WordShade`, never bare white on a pale picture. The strip of days or months carries small sun, cloud and rain
+icons. A hotel's weather is a card of its own that you can tap.
+
+## Maps, buttons and awards (Oliver, 28 Dec 2026)
+- On a phone or a folding phone shut, a map IS the page: no title or header over it. Tabs float on top, facts float in a white box
+  (dark at night) at the foot. On an open phone or a tablet it is a rounded box with the button that opens it full screen.
+- Every map opens full screen (`components/map/FullMap.tsx`), by its round button or a tap on the empty map.
+- No row of buttons is ever cut off: `components/FitRow.tsx` shows the whole ones and puts the rest under "More".
+- No button floats over words. The + stands beside the title or the tabs.
+- The red Watch button is on Home, Explore and hotels we filmed, nowhere else (`lib/watchPlaces.ts`).
+- Awards: the ones people know come first (MICHELIN Keys, MICHELIN stars, 50 Best), our own last.
+- iPhone and Android move at the same pace (`components/Motion.tsx`).
+- Logos keep their own colours on a small white plate. After adding logos run `scripts/solid-logos.py`.

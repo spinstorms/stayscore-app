@@ -38,6 +38,7 @@ import CompareMap from './CompareMap';
 import { DemoLiveBanner } from './DemoLiveBanner';
 import { FeatureTip } from './FeatureTip';
 import { Group, LineRow, ToolGrid } from './FullPage';
+import { LaptopHotel, LaptopPhoto } from './LaptopTop';
 import { gapInfo, GapTag, ScorePlate } from './GapChip';
 import { openGuide } from './GuideSheet';
 import { InsightBox } from './InsightBox';
@@ -51,7 +52,6 @@ import { SotdPhotoTile, TripPhotoTile, useHomeTrip, useSotdPick } from './ScoreO
 import { SmoothShade } from './SmoothShade';
 import { openFeedback, openSuggestHotel } from './SupportModals';
 import { TipBubble } from './TipBubble';
-import { TravelBoardsButton } from './TravelBoardsButton';
 import { useNearYou } from './useNearYou';
 import { openWhatsNew } from './WelcomeTour';
 import { CheckInCard, filmPhoto, FlightIslandCard, NextFlightCard, ShareFlightChip, TripMapTile, TripPager, useDemoFlightState, useTripFlights, useTripList, type NextFlight } from './WideHome';
@@ -87,6 +87,8 @@ type Props = {
   foldGap: number;
   onOpen: (h: Hotel) => void;
   onAsk: (q: string) => void;
+  /** half folded like a laptop: the open tab's first picture stands in the top half (HomeFullTop) */
+  lap?: boolean;
 };
 
 export function HomeFull(p: Props) {
@@ -97,6 +99,63 @@ export function HomeFull(p: Props) {
       {!w ? null : p.tab === 'today' ? <Today {...p} w={w} /> : p.tab === 'near' ? <Near {...p} w={w} /> : p.tab === 'discover' ? <Discover {...p} w={w} /> : <Films {...p} w={w} />}
     </View>
   );
+}
+
+/** your own flight, from the day before until after landing: it has the top half of the page */
+function useFlightOnTop(trips: TripCollection[], hotels: Hotel[]): { next: NextFlight; trip: TripCollection } | null {
+  const next = useTripFlights(trips).best;
+  const trip = next && !next.demo ? trips.find((x) => x.id === next.tripId) : undefined;
+  // eslint-disable-next-line react-hooks/purity
+  return next && trip && hotels.length && next.at - Date.now() < 24 * 3600000 ? { next, trip } : null;
+}
+
+/** The top half of the full Home while the phone is folded like a laptop: the open tab's own main thing. */
+export function HomeFullTop({ tab, hotels, detailed, trips, videos, top, onOpen }: Pick<Props, 'tab' | 'hotels' | 'detailed' | 'trips' | 'videos' | 'top' | 'onOpen'>) {
+  return tab === 'near' ? <NearTop hotels={detailed.length ? detailed : hotels} top={top} onOpen={onOpen} />
+    : tab === 'discover' ? <DiscoverTop hotels={hotels} />
+    : tab === 'films' ? <FilmsTop hotels={hotels} videos={videos} />
+    : <TodayTop hotels={hotels} trips={trips} onOpen={onOpen} />;
+}
+
+/** the score of the day, over the whole top half (also on the short Hotels page) */
+export function SotdTop({ hotels, onOpen }: { hotels: Hotel[]; onOpen: (h: Hotel) => void }) {
+  const sotd = useSotdPick(hotels);
+  if (!sotd) return null;
+  return <LaptopHotel h={sotd.h} line={[t('Score of the day'), sotd.h.location || sotd.h.country].filter(Boolean).join(' · ')} onPress={() => onOpen(sotd.h)} />;
+}
+
+function TodayTop({ hotels, trips, onOpen }: Pick<Props, 'hotels' | 'trips' | 'onOpen'>) {
+  const flight = useFlightOnTop(trips, hotels);
+  if (!flight) return <SotdTop hotels={hotels} onOpen={onOpen} />;
+  return <FlightIslandCard hotels={hotels} trip={flight.trip} next={flight.next} onOpen={() => go(routes.trips())} fill hideRing marginBottom={0} />;
+}
+
+function NearTop({ hotels, top, onOpen }: Pick<Props, 'hotels' | 'top' | 'onOpen'>) {
+  const { isDark } = useThemeColors();
+  const near = useNearYou(hotels);
+  const pins = useMemo(() => nearPins(near.nearby), [near.nearby]);
+  if (pins.length) {
+    return (
+      <Pressable onPress={openNearMap} accessibilityRole="button" accessibilityLabel={t('See the hotels near me on the map')} style={{ flex: 1 }}>
+        <CompareMap key={pins.map((x) => x.id).join('|')} hotels={pins} places={[]} lines={[]} fit={pins} isDark={isDark} still />
+        <OpenMapPill />
+      </Pressable>
+    );
+  }
+  return top[0] ? <LaptopHotel h={top[0].hotel} onPress={() => onOpen(top[0].hotel)} /> : null;
+}
+
+function DiscoverTop({ hotels }: { hotels: Hotel[] }) {
+  const first = useCovers(hotels)[0];
+  if (!first) return null;
+  return <LaptopPhoto title={first.c.short} sub={t('{0} hotels', { 0: fmtNum(first.count) })} photo={collectionPhoto(first.first.id, first.first.thumbnail)} logo={<BrandPlate brand={first.first.brand} hotelId={first.first.id} height={26} maxWidth={140} />} onPress={() => router.push({ pathname: '/collections', params: { c: first.c.slug } } as never)} />;
+}
+
+function FilmsTop({ hotels, videos }: Pick<Props, 'hotels' | 'videos'>) {
+  const v = videos.find((x) => !x.isShort);
+  if (!v) return null;
+  const [name, ...rest] = v.title.split(' | ');
+  return <LaptopPhoto title={name} sub={rest.join(' · ')} photo={filmPhoto(v, hotels)} logo={<View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: '#DC2626', alignItems: 'center', justifyContent: 'center' }}><Ionicons name="play" size={26} color="#FFFFFF" /></View>} onPress={() => openExternalUrl(v.url)} />;
 }
 
 function Thumb({ h, size = 56 }: { h: Hotel; size?: number }) {
@@ -296,7 +355,8 @@ function ExampleFlightRow({ next }: { next: NextFlight }) {
   );
 }
 
-function Today({ w, hotels, trips, recentIds, focused, tentTip, foldGap, onOpen, onAsk }: Props & { w: number }) {
+function Today({ w, hotels, trips, recentIds, focused, tentTip, foldGap, onOpen, onAsk, lap }: Props & { w: number }) {
+  const flying = useFlightOnTop(trips, hotels);
   const { isDark, colors } = useThemeColors();
   const two = w >= 600;
   const gap = two ? Math.max(16, foldGap) : GAP;
@@ -371,7 +431,7 @@ function Today({ w, hotels, trips, recentIds, focused, tentTip, foldGap, onOpen,
     lines.push(<LineRow key={watchKey(x)} lead={<Thumb h={h} />} title={h.name} sub={`${t('Price you are watching')} · ${t('{0} to {1}', { 0: shortDate(x.checkIn), 1: shortDate(x.checkOut) })}`} end={price(x.lastTotal, x.currency)} onPress={() => onOpen(h)} />);
   }
   if (example && next) lines.push(<ExampleFlightRow key="example-flight" next={next} />);
-  const flight = example ? null : trip && next ? <FlightToday key={trip.id} hotels={hotels} trip={trip} next={next} onOpenTrips={openTrip} /> : trip ? (
+  const flight = example || (lap && flying && flying.trip.id === trip?.id) ? null : trip && next ? <FlightToday key={trip.id} hotels={hotels} trip={trip} next={next} onOpenTrips={openTrip} /> : trip ? (
     <View style={{ flexDirection: 'row' }}><TripPhotoTile hotels={hotels} trips={trips} tripId={trip.id} onOpenTrips={openTrip} height={230} /></View>
   ) : <NextFlightCard hotels={hotels} trips={trips} onOpen={openTrip} />;
   // without a flight the photo above is the hotel already
@@ -383,7 +443,6 @@ function Today({ w, hotels, trips, recentIds, focused, tentTip, foldGap, onOpen,
       <TipBubble tip="tent-flight-board" when={tentTip} />
       {/* only when a price has fallen, or a booked stay is watched */}
       <PriceDropCards hotels={hotels} trips={trips} onOpenHotel={onOpen} />
-      <TravelBoardsButton tripId={trip?.id} />
     </>
   );
   const tip = Platform.OS === 'ios' ? (
@@ -419,7 +478,7 @@ function Today({ w, hotels, trips, recentIds, focused, tentTip, foldGap, onOpen,
           </View>
           <View style={{ width: half, gap: GAP }}>
             {/* takes the height the cards beside it leave, so both sides end level */}
-            <View style={{ flexGrow: 1, flexDirection: 'row' }}><SotdPhotoTile hotels={hotels} onOpenHotel={onOpen} height={280} stretch /></View>
+            {lap && !flying ? null : <View style={{ flexGrow: 1, flexDirection: 'row' }}><SotdPhotoTile hotels={hotels} onOpenHotel={onOpen} height={280} stretch /></View>}
             {group}
             <InsightBox page="home" />
           </View>
@@ -435,7 +494,19 @@ function Today({ w, hotels, trips, recentIds, focused, tentTip, foldGap, onOpen,
 
 // ---------------------------------------------------------------- Near you
 
-function Near({ w, detailed, hotels, top, onOpen }: Props & { w: number }) {
+const nearPins = (list: ReturnType<typeof useNearYou>['nearby']) => [...list].sort((a, b) => a.distanceKm - b.distanceKm).slice(0, 5).map((n) => ({ id: n.hotel.id, name: n.hotel.name, brand: n.hotel.brand, pct: n.score, color: '#E8501A', lat: n.hotel.lat as number, lng: n.hotel.lng as number }));
+const openNearMap = () => {
+  lightImpact();
+  router.navigate({ pathname: '/map', params: { near: '1', t: String(Date.now()) } } as never);
+};
+const OpenMapPill = () => (
+  <View pointerEvents="none" style={{ position: 'absolute', right: 12, bottom: 12, flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 40, borderRadius: 20, paddingHorizontal: 15, backgroundColor: '#FFFFFF' }}>
+    <Ionicons name="expand" size={16} color="#1B1A17" />
+    <Text style={{ fontSize: 16, fontWeight: '700', color: '#1B1A17' }} maxFontSizeMultiplier={1.3}>{t('Open map')}</Text>
+  </View>
+);
+
+function Near({ w, detailed, hotels, top, onOpen, lap }: Props & { w: number }) {
   const { colors, isDark } = useThemeColors();
   const from = detailed.length ? detailed : hotels;
   const near = useNearYou(from);
@@ -444,20 +515,14 @@ function Near({ w, detailed, hotels, top, onOpen }: Props & { w: number }) {
   const rows = near.nearby.length
     ? near.nearby.map((n) => ({ h: n.hotel, score: n.score, sub: [formatDistance(n.distanceKm), n.hotel.location || n.hotel.country].filter(Boolean).join(' · ') }))
     // no location: our best scored hotels, so the page is never empty
-    : top.map((x) => ({ h: x.hotel, score: x.odds, sub: [t('Top pick'), x.hotel.location || x.hotel.country].filter(Boolean).join(' · ') }));
+    : top.slice(lap ? 1 : 0).map((x) => ({ h: x.hotel, score: x.odds, sub: [t('Top pick'), x.hotel.location || x.hotel.country].filter(Boolean).join(' · ') }));
   // the nearest few: with all eight the map is too far out to read
-  const pins = useMemo(() => [...near.nearby].sort((a, b) => a.distanceKm - b.distanceKm).slice(0, 5).map((n) => ({ id: n.hotel.id, name: n.hotel.name, brand: n.hotel.brand, pct: n.score, color: '#E8501A', lat: n.hotel.lat as number, lng: n.hotel.lng as number })), [near.nearby]);
-  const openMap = () => {
-    lightImpact();
-    router.navigate({ pathname: '/map', params: { near: '1', t: String(Date.now()) } } as never);
-  };
+  const pins = useMemo(() => nearPins(near.nearby), [near.nearby]);
+  const openMap = openNearMap;
   const map = pins.length ? (
     <Pressable onPress={openMap} accessibilityRole="button" accessibilityLabel={t('See the hotels near me on the map')} style={{ ...(two ? { flexGrow: 1, minHeight: 420 } : { height: 250 }), borderRadius: 24, overflow: 'hidden', backgroundColor: isDark ? '#12333B' : '#DCE9E2' }}>
       <CompareMap key={pins.map((x) => x.id).join('|')} hotels={pins} places={[]} lines={[]} fit={pins} isDark={isDark} still />
-      <View pointerEvents="none" style={{ position: 'absolute', right: 12, bottom: 12, flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 40, borderRadius: 20, paddingHorizontal: 15, backgroundColor: '#FFFFFF' }}>
-        <Ionicons name="expand" size={16} color="#1B1A17" />
-        <Text style={{ fontSize: 16, fontWeight: '700', color: '#1B1A17' }} maxFontSizeMultiplier={1.3}>{t('Open map')}</Text>
-      </View>
+      <OpenMapPill />
     </Pressable>
   ) : (
     <Group>
@@ -495,6 +560,8 @@ function Near({ w, detailed, hotels, top, onOpen }: Props & { w: number }) {
       ))}
     </Group>
   ) : null;
+  // the map stands in the top half: the hotels have the whole width
+  if (lap && pins.length) return <View style={{ gap: GAP }}>{rowsCard}{alert}</View>;
   return (
     <View style={two ? { flexDirection: 'row', gap: 18, alignItems: pins.length ? 'stretch' : 'flex-start' } : { gap: GAP }}>
       {/* the map is as tall as the list beside it, so nothing is empty under it (Oliver, 28 Dec 2026) */}
@@ -517,10 +584,11 @@ function Near({ w, detailed, hotels, top, onOpen }: Props & { w: number }) {
  *  Peace Hotel's roof and a lot of sky. */
 const COVER: Record<string, string> = { 'vip-perks': 'baros-maldives' };
 
-function Discover({ w, hotels, top, onOpen }: Props & { w: number }) {
+/** each collection with a photo of its own */
+function useCovers(hotels: Hotel[]) {
   const collections = useCollections();
   const byId = useMemo(() => new Map(hotels.map((h) => [h.id, h] as const)), [hotels]);
-  const covers = useMemo(() => {
+  return useMemo(() => {
     // every tile its own cover: Top 10 and Guest favourites both opened with the same hotel (QA 12 Dec)
     const used = new Set<string>();
     return collections
@@ -534,6 +602,11 @@ function Discover({ w, hotels, top, onOpen }: Props & { w: number }) {
       })
       .filter((x): x is NonNullable<typeof x> => x !== null);
   }, [collections, byId]);
+}
+
+function Discover({ w, hotels, top, onOpen, lap }: Props & { w: number }) {
+  const all = useCovers(hotels);
+  const covers = lap ? all.slice(1) : all;
   const cols = w >= 900 ? 4 : w >= 600 ? 3 : 2;
   const card = Math.floor((w - 12 * (cols - 1)) / cols);
   const high = Math.max(150, Math.min(210, Math.round(card * 0.86)));
@@ -593,11 +666,11 @@ function Discover({ w, hotels, top, onOpen }: Props & { w: number }) {
 
 // ---------------------------------------------------------------- Films
 
-function Films({ w, hotels, videos }: Props & { w: number }) {
+function Films({ w, hotels, videos, lap }: Props & { w: number }) {
   const { colors, isDark } = useThemeColors();
   const cols = w >= 900 ? 3 : w >= 560 ? 2 : 1;
   const card = Math.floor((w - 14 * (cols - 1)) / cols);
-  const films = useMemo(() => videos.filter((v) => !v.isShort).slice(0, cols === 1 ? 6 : cols === 2 ? 8 : 9), [videos, cols]);
+  const films = useMemo(() => videos.filter((v) => !v.isShort).slice(lap ? 1 : 0, (cols === 1 ? 6 : cols === 2 ? 8 : 9) + (lap ? 1 : 0)), [videos, cols, lap]);
   const photos = useMemo(() => new Map(films.map((v) => [v.id, filmPhoto(v, hotels)] as const)), [films, hotels]);
   return (
     <View style={{ gap: 16 }}>

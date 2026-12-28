@@ -1,3 +1,5 @@
+import { LaptopPlace, LaptopTop } from '../../../components/LaptopTop';
+import { useLaptop } from '../../../lib/laptop';
 import { Ionicons } from '../../../lib/SystemIcon';
 import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
@@ -34,6 +36,8 @@ const SHELVES: Shelf[] = [
   { id: 'kit', short: 'Our kit', title: 'Our filming kit', sub: 'The cameras and microphones behind every hotel film.', test: (d) => /camera/i.test(d.category || '') },
   { id: 'other', short: 'Other perks', title: 'Other perks', sub: "Useful offers that aren't about travel.", test: () => true },
 ];
+/** a photo for each shelf, for the top half of a phone folded like a laptop */
+const SHELF_PHOTO: Record<string, string> = { trip: 'thailand', getting: 'japan', packing: 'maldives', kit: 'norway', other: 'greece' };
 /** the partners' texts use long dashes, which we don't */
 const plain = (s: string) => s.replace(/\s*[—–]\s*/g, ', ');
 /** Links back to our own site or app aren't deals: people are already here (Oliver, 28 Dec 2026: "redundant"). */
@@ -58,6 +62,7 @@ export function DealsScreen({ embedded = false }: { embedded?: boolean } = {}) {
   const [room, onRoom] = useRoom();
   const inner = Math.min(room, 1100) - horizontalPadding * 2;
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const lap = useLaptop();
   // from the simple page: one or two shelves (shelf=kit,packing), or a word to look for (find=esim)
   const params = useLocalSearchParams<{ shelf?: string; find?: string }>();
   const [query, setQuery] = useState(params.find ?? '');
@@ -115,12 +120,13 @@ export function DealsScreen({ embedded = false }: { embedded?: boolean } = {}) {
   const shown = searching ? found : on;
 
   return (
+    <>
     <ScrollView
       ref={scroll}
       onLayout={onRoom}
       keyboardDismissMode="on-drag"
       keyboardShouldPersistTaps="handled"
-      style={{ flex: 1, backgroundColor: colors.sand }}
+      style={[{ flex: 1, backgroundColor: colors.sand }, lap.body]}
       contentContainerStyle={{ paddingHorizontal: horizontalPadding, paddingTop: 8, paddingBottom: 48, gap: 16, width: '100%', maxWidth: 1100, alignSelf: 'center' }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={TAB_ORANGE} />}
     >
@@ -162,6 +168,8 @@ export function DealsScreen({ embedded = false }: { embedded?: boolean } = {}) {
       <RequestResortModal visible={requestOpen} onClose={() => setRequestOpen(false)} />
       <QuickFeedbackModal visible={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
     </ScrollView>
+    <LaptopTop lap={lap}><LaptopPlace k={SHELF_PHOTO[searching ? 'other' : (on[0]?.id ?? 'trip')]} title={searching ? t('Deals') : t(on[0]?.short ?? 'Deals')} sub={searching ? undefined : on[0] ? t(on[0].sub) : undefined} /></LaptopTop>
+    </>
   );
 }
 

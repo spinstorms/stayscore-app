@@ -1,3 +1,5 @@
+import { LaptopPlace, LaptopTop } from '../components/LaptopTop';
+import { useLaptop } from '../lib/laptop';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
@@ -12,6 +14,7 @@ export default function LinkDeviceScreen() {
   const n: string | undefined = undefined;
   const router = useRouter();
   const { colors } = useThemeColors();
+  const lap = useLaptop();
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -31,7 +34,8 @@ export default function LinkDeviceScreen() {
   }, [c, k, router]);
 
   return (
-    <View style={[styles.wrap, { backgroundColor: colors.sand }]}>
+    <>
+    <View style={[styles.wrap, { backgroundColor: colors.sand }, lap.body]}>
       {failed ? (
         <>
           <Text style={[styles.title, { color: colors.inkPrimary }]}>{t("Couldn't link this device")}</Text>
@@ -51,6 +55,8 @@ export default function LinkDeviceScreen() {
         </>
       )}
     </View>
+    <LaptopTop lap={lap}><LaptopPlace k="portugal" /></LaptopTop>
+    </>
   );
 }
 

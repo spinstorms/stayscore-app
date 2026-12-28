@@ -38,7 +38,3 @@ export function WeatherChip({ f, onPress }: { f: FlightItem; onPress: () => void
   const shade = day ? dayShade(day.max, day.rain) : { bg: '#F9C74F', ink: '#14110E' };
   return <Chip text={t('Weather')} label={t('Weather for this trip')} onPress={onPress} start={<View style={{ minWidth: 40, height: 40, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: shade.bg }}>{day ? <Text style={{ color: shade.ink, fontSize: 17, fontWeight: '800', letterSpacing: -0.4 }} maxFontSizeMultiplier={1}>{showTemp(day.max, false)}</Text> : <Ionicons name="partly-sunny" size={21} color={shade.ink} />}</View>} />;
 }
-
-export function ShareChip({ onPress }: { onPress: () => void }) {
-  return <Chip text={t('Share')} label={t('Share this flight with friends and family')} onPress={onPress} start={<View style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center', backgroundColor: '#E8501A' }}><Ionicons name="share-social" size={19} color="#FFFFFF" /></View>} />;
-}

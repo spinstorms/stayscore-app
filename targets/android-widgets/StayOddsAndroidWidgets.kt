@@ -2830,7 +2830,9 @@ class MyWidgetProvider : AppWidgetProvider() {
     val all = listOfNotNull(w.optJSONObject("hero")) + jsonList(w.optJSONArray("tiles"))
     val blocks = all.map { WidgetMap.Block(jstr(it, "label") ?: "", valueOf(it), jstr(it, "detail")) }
     // a short wide widget has no line for the name: it goes first, beside the blocks
-    val shown = if (!small && !tall && blocks.size < 2) listOf(WidgetMap.Block(jstr(w, "subtitle") ?: "StayOdds", title)) + blocks else blocks
+    // no blocks asked for: the hotels on the map by name, each with its score
+    val names = if (blocks.isEmpty() && tall) pins.take(3).map { WidgetMap.Block(it.score?.let { n -> "$n%" } ?: "", it.name) } else emptyList()
+    val shown = if (names.isNotEmpty()) names else if (!small && !tall && blocks.size < 2) listOf(WidgetMap.Block(jstr(w, "subtitle") ?: "StayOdds", title)) + blocks else blocks
     WidgetMap.panel(context, views, title, shown, small, tall, widthDp, accent(jstr(w, "accent")))
     WidgetMap.fixPanel(views, WidgetMap.panelDp(heightDp, small, true))
     val map = WidgetMap.draw(context, pins, widthDp, heightDp - WidgetMap.panelDp(heightDp, small, true), small, fetch)
@@ -2841,6 +2843,114 @@ class MyWidgetProvider : AppWidgetProvider() {
     views.setContentDescription(R.id.wm_map, pins.joinToString { it.name })
     manager.updateAppWidget(id, fitWidget(context, views, manager.getAppWidgetOptions(id)))
     return map != null || fetch
+  }
+
+  /**
+   * Large and extra large (Oliver, 28 Dec 2026: "we definitely want extra large widgets so you can add a lot of information
+   * to them"): the photo with the big number, then a panel with every block and the hotels, as on the iPhone. False when
+   * the widget is smaller, or has one fact only, which the plain photo shows best.
+   */
+  private fun renderLarge(context: Context, manager: AppWidgetManager, id: Int, w: JSONObject, look: String, widthDp: Int, heightDp: Int): Boolean {
+    val wide = widthDp >= 480 && heightDp >= 230
+    val tall = !wide && widthDp >= 300 && heightDp >= 320
+    val tiles = jsonList(w.optJSONArray("tiles"))
+    val hero = w.optJSONObject("hero") ?: tiles.firstOrNull()
+    val blocks = (if (w.has("hero")) tiles else tiles.drop(1)).take(4)
+    val hotels = jsonList(w.optJSONArray("rows"))
+    if ((!wide && !tall) || (blocks.isEmpty() && hotels.isEmpty())) return false
+    val light = look == "light"
+    val acc = accent(jstr(w, "accent"))
+    val panelAcc = if (light) 0xFFC2410C.toInt() else acc
+    val ink = if (light) 0xFF15110F.toInt() else 0xFFFFFFFF.toInt()
+    val soft = if (light) 0xFF4A443C.toInt() else 0xE6FFFFFF.toInt()
+    val views = RemoteViews(context.packageName, if (wide) R.layout.stayodds_widget_custom_wide else R.layout.stayodds_widget_custom_tall)
+    views.setOnClickPendingIntent(R.id.cw_root, deepLinkPendingIntent(context, jstr(w, "deepLink") ?: "stayodds://", 260 + (id % 1000)))
+    applyBackdrop(views, context, jstr(w, "imageKey"), regionArtFor(context, jstr(w, "regionKey"), R.drawable.widget_neutral))
+    val photoW = if (wide) widthDp * 0.475f - 32f else widthDp - 32f
+    val panelW = (if (wide) widthDp * 0.525f else widthDp.toFloat()) - 24f
+    val panelH = (if (wide) heightDp.toFloat() else heightDp * 1.1f / 2.1f) - 18f
+
+    views.setViewVisibility(R.id.cw_logo, if (applyLogo(views, R.id.cw_logo, context, jstr(w, "logoKey"), 22f, 120f)) View.VISIBLE else View.GONE)
+    fun words(v: RemoteViews, viewId: Int, text: String?, colour: Int? = null) {
+      v.setTextViewText(viewId, text ?: "")
+      v.setViewVisibility(viewId, if (text.isNullOrEmpty()) View.GONE else View.VISIBLE)
+      if (colour != null) v.setTextColor(viewId, colour)
+    }
+    words(views, R.id.cw_title, jstr(w, "title") ?: jstr(w, "name") ?: "My widget")
+    words(views, R.id.cw_sub, jstr(w, "subtitle"))
+    words(views, R.id.cw_hero_value, hero?.let { valueOf(it) })
+    fitTextSp(views, R.id.cw_hero_value, valueOf(hero), photoW, 48f, 20f)
+    words(views, R.id.cw_hero_label, jstr(hero, "label"), acc)
+    words(views, R.id.cw_hero_detail, jstr(hero, "detail"))
+
+    val bg: Bitmap
+    if (look == "colour") {
+      bg = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888)
+      val paint = Paint()
+      paint.shader = android.graphics.LinearGradient(0f, 0f, 64f, 64f, bright(jstr(w, "accent")), deep(jstr(w, "accent")), android.graphics.Shader.TileMode.CLAMP)
+      Canvas(bg).drawRect(0f, 0f, 64f, 64f, paint)
+    } else {
+      bg = Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888)
+      bg.eraseColor(if (light) 0xFFFAF6F0.toInt() else 0xFF1D1916.toInt())
+    }
+    views.setImageViewBitmap(R.id.cwb_bg, bg)
+    views.removeAllViews(R.id.cwb_panel)
+
+    // the hotels first get their room (a row 46 dp, a photo card 84), then as many lines of blocks as still fit
+    val cards = jstr(w, "rowStyle") == "cards"
+    val rowDp = if (cards) 84f else 46f
+    val linesOfHotels = if (cards) (hotels.size.coerceAtMost(4) + 1) / 2 else hotels.size.coerceAtMost(4)
+    val oneEach = wide && hotels.isEmpty() && blocks.size <= 3
+    val blockLines = if (oneEach) blocks.map { listOf(it) } else blocks.chunked(2)
+    val lineDp = 62f
+    val lines = if (hotels.isEmpty()) blockLines else blockLines.take(((panelH - rowDp * minOf(linesOfHotels, if (cards) 1 else 2)) / lineDp).toInt().coerceIn(0, 2))
+    val hotelLines = minOf(linesOfHotels, ((panelH - lines.size * lineDp) / rowDp).toInt())
+    val valueSp = if (oneEach) 32f else 26f
+    lines.forEach { line ->
+      val row = RemoteViews(context.packageName, R.layout.stayodds_widget_custom_tiles)
+      listOf(
+        listOf(R.id.cwt_a, R.id.cwt_a_label, R.id.cwt_a_value, R.id.cwt_a_detail),
+        listOf(R.id.cwt_b, R.id.cwt_b_label, R.id.cwt_b_value, R.id.cwt_b_detail),
+      ).forEachIndexed { i, v ->
+        val b = line.getOrNull(i)
+        row.setViewVisibility(v[0], if (b != null) View.VISIBLE else View.GONE)
+        if (b == null) return@forEachIndexed
+        row.setInt(v[0], "setBackgroundResource", if (light) R.drawable.stayodds_widget_tile_light else R.drawable.stayodds_widget_tile)
+        words(row, v[1], jstr(b, "label"), panelAcc)
+        words(row, v[2], valueOf(b), ink)
+        fitTextSp(row, v[2], valueOf(b), panelW / line.size - 30f, valueSp, 14f)
+        // the small line only where the block is tall enough for three
+        val eachDp = if (hotels.isEmpty()) panelH / lines.size else lineDp
+        words(row, v[3], if (eachDp >= 84f) jstr(b, "detail") else null, soft)
+      }
+      views.addView(R.id.cwb_panel, row)
+    }
+    if (cards) hotels.take(hotelLines * 2).chunked(2).forEach { line ->
+      val row = RemoteViews(context.packageName, R.layout.stayodds_widget_custom_cards)
+      listOf(
+        listOf(R.id.cwc_a, R.id.cwc_a_photo, R.id.cwc_a_logo, R.id.cwc_a_value, R.id.cwc_a_title),
+        listOf(R.id.cwc_b, R.id.cwc_b_photo, R.id.cwc_b_logo, R.id.cwc_b_value, R.id.cwc_b_title),
+      ).forEachIndexed { i, v ->
+        val r = line.getOrNull(i)
+        row.setViewVisibility(v[0], if (r != null) View.VISIBLE else View.GONE)
+        if (r == null) return@forEachIndexed
+        applyPhoto(row, v[1], context, jstr(r, "imageKey"), regionArtFor(context, jstr(r, "regionKey"), R.drawable.widget_neutral), 500)
+        row.setViewVisibility(v[2], if (applyLogo(row, v[2], context, jstr(r, "logoKey"), 18f, 70f)) View.VISIBLE else View.GONE)
+        words(row, v[3], jstr(r, "value"), acc)
+        words(row, v[4], jstr(r, "title"))
+      }
+      views.addView(R.id.cwb_panel, row)
+    } else hotels.take(hotelLines).forEach { r ->
+      val row = RemoteViews(context.packageName, R.layout.stayodds_widget_custom_hotel)
+      applyPhoto(row, R.id.cwh_photo, context, jstr(r, "imageKey"), regionArtFor(context, jstr(r, "regionKey"), R.drawable.widget_neutral), 300)
+      words(row, R.id.cwh_title, jstr(r, "title"), ink)
+      words(row, R.id.cwh_detail, jstr(r, "detail"), soft)
+      words(row, R.id.cwh_value, jstr(r, "value"), panelAcc)
+      row.setViewVisibility(R.id.cwh_logo, if (panelW >= 280f && applyLogo(row, R.id.cwh_logo, context, jstr(r, "logoKey"), 22f, 84f)) View.VISIBLE else View.GONE)
+      views.addView(R.id.cwb_panel, row)
+    }
+    manager.updateAppWidget(id, fitWidget(context, views, manager.getAppWidgetOptions(id)))
+    return true
   }
 
   private fun render(context: Context, manager: AppWidgetManager, id: Int, fetch: Boolean): Boolean {
@@ -2869,6 +2979,7 @@ class MyWidgetProvider : AppWidgetProvider() {
     val pins = if (jstr(w, "look") == "map" && heightDp >= 140) mapPinsOf(jsonList(w.optJSONArray("pins"))) else emptyList()
     if (pins.isNotEmpty()) return renderMap(context, manager, id, w, pins, fetch)
     val look = (jstr(w, "look") ?: "photo").let { if (it == "map") "photo" else it }
+    if (renderLarge(context, manager, id, w, look, widthDp, heightDp)) return true
     val light = look == "light"
     val acc = if (light) 0xFFE8501A.toInt() else accent(jstr(w, "accent"))
     val ink = if (light) 0xFF000000.toInt() else 0xFFFFFFFF.toInt()

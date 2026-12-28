@@ -15,7 +15,7 @@ import { Image } from './SafeImage';
 const AT = 'https://stayodds.com/assets/awards/';
 const INK = '#14110E';
 
-interface Look { bg: string; bg2?: string; ink: string; logo?: { file: string; ratio: number; name: string }; big: string; small?: string; keys?: number; /** no logo of its own here: a plain medal */ medal?: boolean }
+interface Look { bg: string; bg2?: string; ink: string; logo?: { file: string; ratio: number; name: string }; big: string; small?: string; keys?: number; /** what is shown that many times: a Key, or a restaurant's Star */ art?: string; /** no logo of its own here: a plain medal */ medal?: boolean }
 
 export function awardLook(a: OfficialAward): Look {
   const body = a.awardBody || '';
@@ -28,7 +28,8 @@ export function awardLook(a: OfficialAward): Look {
   if (/forbes/i.test(body)) return { bg: '#49425B', bg2: 'linear-gradient(to bottom right, #6D5E97 0%, #3A3449 100%)', ink: '#FFFFFF', logo: { file: 'forbes', ratio: 834 / 240, name: 'Forbes Travel Guide' }, big: a.label.replace(/^forbes\s+/i, ''), small: year || undefined };
   if (/michelin/i.test(body)) {
     const n = Number(/^([123]) MICHELIN Key/i.exec(a.label)?.[1] || 0);
-    return { bg: '#FFFFFF', ink: INK, logo: { file: 'michelin', ratio: 1200 / 99, name: 'MICHELIN Guide' }, big: a.label, small: year || undefined, keys: n || undefined };
+    const stars = Number(/^([123]) MICHELIN Star/i.exec(a.label)?.[1] || 0);
+    return { bg: '#FFFFFF', ink: INK, logo: { file: 'michelin', ratio: 1200 / 99, name: 'MICHELIN Guide' }, big: a.label, small: year || undefined, keys: n || stars || undefined, art: stars ? 'michelin-star' : undefined };
   }
   // "No. 2 in the World (2026)" and "No. 80 Hotel in the World (2026)"
   if (/50 best/i.test(body)) return { bg: '#24242B', bg2: 'linear-gradient(to bottom right, #45454F 0%, #1B1B21 100%)', ink: '#FFFFFF', logo: { file: 'fifty-best', ratio: 640 / 376, name: "The World's 50 Best" }, big: `${a.label}${year ? ` (${year})` : ''}`, small: body };
@@ -52,7 +53,7 @@ export function AwardFace({ a, lead, wide }: { a: OfficialAward; /** a tile acro
       <View style={{ gap: 6 }}>
         {x.keys && !bad ? (
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            {Array.from({ length: x.keys }, (_, i) => <Image key={i} source={{ uri: `${AT}michelin-key.webp` }} style={{ width: 31, height: 34 }} contentFit="contain" cachePolicy="memory-disk" />)}
+            {Array.from({ length: x.keys }, (_, i) => <Image key={i} source={{ uri: `${AT}${x.art ?? 'michelin-key'}.webp` }} style={{ width: 31, height: 34 }} contentFit="contain" cachePolicy="memory-disk" />)}
           </View>
         ) : null}
         <Text style={{ color: x.ink, fontSize: size, lineHeight: size * 1.14, fontWeight: HEAVY, letterSpacing: -size / 36 }} numberOfLines={3} maxFontSizeMultiplier={1.15}>

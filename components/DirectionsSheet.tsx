@@ -1,3 +1,4 @@
+import { MapSizeButton } from './map/FullMap';
 import { Ionicons } from '../lib/SystemIcon';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
@@ -259,7 +260,9 @@ export function DirectionsSheet({ target, onClose }: { target: DirectionsTarget 
   }, []);
   // the line still ahead of you, from where you are
   const shownLine = useMemo(() => (going && track && liveAt ? [liveAt, ...line.slice(track.lineIdx + 1)] : line), [going, track, liveAt, line]);
-  const mapH = Math.round(going ? Math.max(300, win.height * 0.5) : Math.min(460, Math.max(240, win.height * 0.42)));
+  const [mapFull, setMapFull] = useState(false);
+  useEffect(() => { if (!target) setMapFull(false); }, [target]);
+  const mapH = Math.round(mapFull ? win.height : going ? Math.max(300, win.height * 0.5) : Math.min(460, Math.max(240, win.height * 0.42)));
   const hasLogo = Boolean(target && brandLogoSource(target.brand, target.hotelId));
   const wide = win.width >= 600;
   const transitHere = canShowTransit();
@@ -353,6 +356,7 @@ export function DirectionsSheet({ target, onClose }: { target: DirectionsTarget 
             >
               <Ionicons name="close" size={22} color="#1B1A17" />
             </Pressable>
+            <MapSizeButton full={mapFull} onPress={() => setMapFull((v) => !v)} style={{ position: 'absolute', top: (Platform.OS === 'android' ? insets.top : 0) + 12, left: 70 + insets.left }} />
           </View>
 
           <ScrollView

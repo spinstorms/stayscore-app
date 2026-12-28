@@ -1,3 +1,6 @@
+import { facePhoto } from '../lib/photoSharp';
+import { LaptopPhoto, LaptopPlace, LaptopTop } from '../components/LaptopTop';
+import { useLaptop } from '../lib/laptop';
 import { Ionicons } from '../lib/SystemIcon';
 import { Image } from '../components/SafeImage';
 import { useRouter } from 'expo-router';
@@ -168,9 +171,18 @@ function BrandGrid({ brands, room, edge, onPick, head, prices, foot }: GridProps
   const { colors } = useThemeColors();
   const cols = Math.min(5, Math.max(2, Math.floor((room + 12) / 212)));
   const w = Math.floor((room - 12 * (cols - 1)) / cols);
-  const rows = useMemo(() => Array.from({ length: Math.ceil(brands.length / cols) }, (_, i) => brands.slice(i * cols, i * cols + cols)), [brands, cols]);
+  // half folded like a laptop: the first brand stands in the top half
+  const lap = useLaptop();
+  const best = brands[0];
+  const face = best ? facePhoto(best.face) : undefined;
+  const rows = useMemo(() => {
+    const list = lap.on ? brands.slice(1) : brands;
+    return Array.from({ length: Math.ceil(list.length / cols) }, (_, i) => list.slice(i * cols, i * cols + cols));
+  }, [brands, cols, lap.on]);
   return (
+    <>
     <FlatList
+      style={lap.body}
       data={rows}
       keyExtractor={(r) => r[0].name}
       keyboardDismissMode="on-drag"
@@ -187,6 +199,11 @@ function BrandGrid({ brands, room, edge, onPick, head, prices, foot }: GridProps
         </View>
       )}
     />
+    <LaptopTop lap={lap}>
+      {best ? <LaptopPhoto key={best.name} title={best.name} sub={[prices?.get(best.name) ? `${t('A usual night')}: ${prices.get(best.name)}` : t('{0} hotels', { 0: best.count }), best.median != null ? `${best.median}%` : ''].filter(Boolean).join(' · ')} photo={face?.source} tiny={face?.placeholder} logo={<BrandLogo name={best.name} height={28} maxWidth={150} />} onPress={() => onPick(best)} />
+        : <LaptopPlace k="maldives" />}
+    </LaptopTop>
+    </>
   );
 }
 

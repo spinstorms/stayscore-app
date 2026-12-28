@@ -8,9 +8,11 @@ import { directionsToPlace } from '../lib/directionsSheet';
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
 import type { TripCollection } from '../lib/store';
+import { useThemeColors } from '../lib/theme';
 import { Text } from '../lib/TText';
 import type { Hotel } from '../lib/types';
 import { BrandPlate } from './BrandPlate';
+import { FitRow } from './FitRow';
 import type { MapPlace } from './map/types';
 import { Image } from './SafeImage';
 
@@ -67,6 +69,7 @@ export function AroundHotelPanel({
   maxListHeight?: number;
   onLayout?: (e: LayoutChangeEvent) => void;
 }) {
+  const { s, pal } = useLook();
   const { stay, when } = around;
   // out on a tour (Oliver 18 Dec 2026 in Tromsø: it only ever showed what was round the hotel): what's round you,
   // with the hotel one tap away
@@ -146,7 +149,7 @@ export function AroundHotelPanel({
           <Ionicons name="close" size={16} color="#FFFFFF" />
         </Pressable>
         <View style={s.heroText}>
-          <Text style={s.kicker}>{(me ? t('Where you are now') : whenTxt).toUpperCase()}</Text>
+          <Text style={s.kicker}>{me ? t('Where you are now') : whenTxt}</Text>
           <Text style={s.title} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
             {me ? t('Around you') : t('Around {hotel}', { hotel: stay.name })}
           </Text>
@@ -169,8 +172,8 @@ export function AroundHotelPanel({
               accessibilityState={{ selected: o.on }}
               style={[s.switchBtn, o.on && s.switchOn]}
             >
-              <Ionicons name={o.icon} size={14} color={o.on ? '#FFFFFF' : '#FFB38F'} />
-              <Text style={[s.switchTxt, o.on && { color: '#FFFFFF' }]} numberOfLines={1}>
+              <Ionicons name={o.icon} size={14} color={o.on ? '#FFFFFF' : pal.ink} />
+              <Text style={[s.switchTxt, o.on && { color: '#FFFFFF' }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
                 {o.label}
               </Text>
             </Pressable>
@@ -178,43 +181,50 @@ export function AroundHotelPanel({
         </View>
       ) : null}
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={s.chips}>
-        {cats.map((c) => {
+      <FitRow
+        style={s.chips}
+        gap={7}
+        value={shownCat}
+        onPick={(k) => { lightImpact(); setCat(k); }}
+        items={cats.map((c) => {
           const on = c.key === shownCat;
-          return (
-            <Pressable
-              key={c.key}
-              onPress={() => {
-                lightImpact();
-                setCat(c.key);
-              }}
-              accessibilityRole="button"
-              accessibilityState={{ selected: on }}
-              style={[s.chip, on && s.chipOn]}
-            >
-              <View style={[s.chipDot, !on && { backgroundColor: c.color }]}>
-                <Ionicons name={c.icon as keyof typeof Ionicons.glyphMap} size={14} color={on ? '#FFFFFF' : c.ink} />
-              </View>
-              <Text style={[s.chipTxt, on && { color: '#FFFFFF' }]}>{t(c.label)}</Text>
-            </Pressable>
-          );
+          return {
+            k: c.key,
+            name: t(c.label),
+            el: (
+              <Pressable
+                onPress={() => {
+                  lightImpact();
+                  setCat(c.key);
+                }}
+                accessibilityRole="button"
+                accessibilityState={{ selected: on }}
+                style={[s.chip, on && s.chipOn]}
+              >
+                <View style={[s.chipDot, !on && { backgroundColor: c.color }]}>
+                  <Ionicons name={c.icon as keyof typeof Ionicons.glyphMap} size={14} color={on ? '#FFFFFF' : c.ink} />
+                </View>
+                <Text style={[s.chipTxt, on && { color: '#FFFFFF' }]} maxFontSizeMultiplier={1.3} numberOfLines={1}>{t(c.label)}</Text>
+              </Pressable>
+            ),
+          };
         })}
-        {osmLoading && sets ? (
-          <View style={[s.chip, { borderStyle: 'dashed' }]}>
-            <ActivityIndicator size="small" color="#FF8B5E" />
-            <Text style={[s.chipTxt, { color: '#AEB8C2' }]}>{t('More on the way')}</Text>
-          </View>
-        ) : null}
-      </ScrollView>
+        more={(label, on, open) => (
+          <Pressable onPress={open} accessibilityRole="button" style={[s.chip, on && s.chipOn]}>
+            <Text style={[s.chipTxt, on && { color: '#FFFFFF' }]} maxFontSizeMultiplier={1.3} numberOfLines={1}>{label}</Text>
+            <Ionicons name="chevron-down" size={14} color={on ? '#FFFFFF' : pal.ink} />
+          </Pressable>
+        )}
+      />
 
       {list === null || (!list.length && osmLoading) ? (
         <View style={[s.empty, { minHeight: listMin }]}>
-          <ActivityIndicator color="#FF8B5E" />
+          <ActivityIndicator color={pal.tap} />
           <Text style={s.emptyTxt}>{me ? t('Finding places near you…') : t('Finding places near the hotel…')}</Text>
         </View>
       ) : list.length === 0 ? (
         <View style={[s.empty, { minHeight: listMin }]}>
-          <Ionicons name="compass-outline" size={22} color="#8E9AA6" />
+          <Ionicons name="compass-outline" size={22} color={pal.soft} />
           <Text style={s.emptyTxt}>{me ? t('Nothing listed near you yet.') : t('Nothing listed near the hotel yet.')}</Text>
         </View>
       ) : (
@@ -243,26 +253,27 @@ export function AroundHotelPanel({
                   </View>
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={s.name} numberOfLines={1}>
+                  <Text style={s.name} numberOfLines={2}>
                     {p.name}
                   </Text>
-                  <Text style={s.about} numberOfLines={1}>
-                    {[p.about, me ? t('{d} away', { d: fmtNearKm(p.km) }) : t('{d} from the hotel', { d: fmtNearKm(p.km) })].filter(Boolean).join(' · ')}
+                  <Text style={s.about} numberOfLines={2}>
+                    {[me ? t('{d} away', { d: fmtNearKm(p.km) }) : t('{d} from the hotel', { d: fmtNearKm(p.km) }), p.about].filter(Boolean).join(' · ')}
                   </Text>
                 </View>
-                <Ionicons name="navigate-circle" size={26} color="#FF8B5E" />
+                <Ionicons name="navigate-circle" size={28} color={pal.tap} />
               </Pressable>
             );
           })}
         </ScrollView>
       )}
-      <Text style={s.credit}>{t('Tap a place for directions. Places from Wikipedia and OpenStreetMap.')}</Text>
+      <Text style={s.credit}>Wikipedia · © OpenStreetMap contributors</Text>
     </View>
   );
 }
 
 /** The folded state: a glass pill with the hotel's logo, to open the panel again. */
 export function AroundHotelPill({ around, onPress, style, here = null }: { around: AroundStay; onPress: () => void; style?: StyleProp<ViewStyle>; here?: { lat: number; lng: number } | null }) {
+  const { s, pal } = useLook();
   const label = here ? t('Around you') : t('Around {hotel}', { hotel: around.stay.name });
   return (
     <Pressable
@@ -274,25 +285,29 @@ export function AroundHotelPill({ around, onPress, style, here = null }: { aroun
       accessibilityLabel={label}
       style={[s.pill, style]}
     >
-      <Ionicons name={here ? 'locate' : 'compass'} size={16} color="#FF8B5E" />
+      <Ionicons name={here ? 'locate' : 'compass'} size={16} color={pal.tap} />
       {here ? null : <BrandPlate brand={around.stay.brand} hotelId={around.stay.id} height={16} maxWidth={70} />}
       <Text style={s.pillTxt} numberOfLines={1}>
         {label}
       </Text>
-      <Ionicons name="chevron-forward" size={14} color="rgba(255,255,255,0.7)" />
+      <Ionicons name="chevron-forward" size={14} color={pal.soft} />
     </Pressable>
   );
 }
 
-const s = StyleSheet.create({
+// white by day like the search bar beside it, warm dark by night (Oliver, 28 Dec 2026: "we're in light mode, so why is that a
+// dark box?")
+const DAY = { box: '#FFFFFF', edge: 'rgba(15,43,51,0.10)', ink: '#0F2B33', soft: '#4A443C', chip: '#FFFFFF', chipEdge: '#E0CDB8', tap: '#C2410C' };
+const NIGHT: typeof DAY = { box: '#26211D', edge: 'rgba(255,255,255,0.15)', ink: '#F5F2EC', soft: '#CFC7BC', chip: '#322B26', chipEdge: '#4A4038', tap: '#FF8B5E' };
+const styles = (c: typeof DAY) => StyleSheet.create({
   card: {
-    backgroundColor: 'rgba(13, 21, 28, 0.92)',
+    backgroundColor: c.box,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.15)',
+    borderColor: c.edge,
     borderRadius: 26,
     overflow: 'hidden',
     shadowColor: '#000',
-    shadowOpacity: 0.45,
+    shadowOpacity: 0.25,
     shadowRadius: 18,
     shadowOffset: { width: 0, height: 8 },
     elevation: 12,
@@ -302,26 +317,26 @@ const s = StyleSheet.create({
   logo: { position: 'absolute', top: 10, left: 12 },
   close: { position: 'absolute', top: 9, right: 10, width: 30, height: 30, borderRadius: 15, backgroundColor: 'rgba(0,0,0,0.5)', alignItems: 'center', justifyContent: 'center' },
   heroText: { paddingHorizontal: 14, paddingBottom: 10 },
-  kicker: { color: '#FFB38F', fontSize: 11.5, fontWeight: '900', letterSpacing: 0.8 },
-  title: { color: '#FFFFFF', fontSize: 21, fontWeight: '900', marginTop: 1 },
+  kicker: { color: '#FFFFFF', fontSize: 14, fontWeight: '700', textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 6 },
+  title: { color: '#FFFFFF', fontSize: 21, fontWeight: '900', marginTop: 1, textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 6 },
   switchRow: { flexDirection: 'row', gap: 8, paddingHorizontal: 12, paddingTop: 11 },
-  switchBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 36, borderRadius: 18, paddingHorizontal: 10, borderWidth: 1, borderColor: 'rgba(255,179,143,0.45)' },
+  switchBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 36, borderRadius: 18, paddingHorizontal: 10, borderWidth: 1, borderColor: c.chipEdge },
   switchOn: { backgroundColor: '#E8501A', borderColor: '#E8501A' },
-  switchTxt: { color: '#FFB38F', fontSize: 13.5, fontWeight: '900', flexShrink: 1 },
-  chips: { gap: 7, paddingHorizontal: 12, paddingVertical: 11 },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 36, paddingHorizontal: 11, paddingVertical: 5, borderRadius: 999, borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)', backgroundColor: 'rgba(255,255,255,0.06)' },
+  switchTxt: { color: c.ink, fontSize: 14.5, fontWeight: '900', flexShrink: 1 },
+  chips: { marginHorizontal: 12, marginVertical: 11 },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 36, paddingHorizontal: 11, paddingVertical: 5, borderRadius: 999, borderWidth: 1, justifyContent: 'center', borderColor: c.chipEdge, backgroundColor: c.chip },
   chipDot: { width: 24, height: 24, borderRadius: 12, marginLeft: -5, alignItems: 'center', justifyContent: 'center' },
   chipOn: { backgroundColor: '#E8501A', borderColor: '#E8501A' },
-  chipTxt: { color: '#E2E8F0', fontSize: 13.5, fontWeight: '800' },
+  chipTxt: { color: c.ink, fontSize: 14.5, fontWeight: '800' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 11, paddingHorizontal: 12, paddingVertical: 7 },
   tile: { width: 52, height: 52, borderRadius: 14, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   num: { position: 'absolute', left: 3, top: 3, minWidth: 19, height: 19, borderRadius: 10, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#FFFFFF' },
   numTxt: { color: '#FFFFFF', fontSize: 10.5, fontWeight: '900' },
-  name: { color: '#FFFFFF', fontSize: 15.5, fontWeight: '800' },
-  about: { color: '#AEB8C2', fontSize: 12.5, fontWeight: '600', marginTop: 2 },
+  name: { color: c.ink, fontSize: 16, fontWeight: '800' },
+  about: { color: c.soft, fontSize: 14, lineHeight: 18, fontWeight: '600', marginTop: 2 },
   empty: { alignItems: 'center', gap: 8, paddingVertical: 22, paddingHorizontal: 18 },
-  emptyTxt: { color: '#AEB8C2', fontSize: 13.5, fontWeight: '700', textAlign: 'center' },
-  credit: { color: '#7D8893', fontSize: 11, fontWeight: '700', paddingHorizontal: 14, paddingTop: 6, paddingBottom: 12 },
+  emptyTxt: { color: c.soft, fontSize: 15, fontWeight: '700', textAlign: 'center' },
+  credit: { color: c.soft, fontSize: 12, fontWeight: '700', paddingHorizontal: 14, paddingTop: 6, paddingBottom: 12 },
   pill: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -329,9 +344,9 @@ const s = StyleSheet.create({
     paddingHorizontal: 13,
     paddingVertical: 9,
     borderRadius: 999,
-    backgroundColor: 'rgba(13, 21, 28, 0.9)',
+    backgroundColor: c.box,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.18)',
+    borderColor: c.edge,
     maxWidth: 340,
     shadowColor: '#000',
     shadowOpacity: 0.4,
@@ -339,5 +354,7 @@ const s = StyleSheet.create({
     shadowOffset: { width: 0, height: 4 },
     elevation: 8,
   },
-  pillTxt: { color: '#FFFFFF', fontSize: 13, fontWeight: '800', flexShrink: 1 },
+  pillTxt: { color: c.ink, fontSize: 15, fontWeight: '800', flexShrink: 1 },
 });
+const LOOKS = { day: styles(DAY), night: styles(NIGHT) };
+const useLook = () => { const { isDark } = useThemeColors(); return isDark ? { s: LOOKS.night, pal: NIGHT } : { s: LOOKS.day, pal: DAY }; };

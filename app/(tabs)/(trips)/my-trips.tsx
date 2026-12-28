@@ -5,20 +5,16 @@ import { lazyTab } from '../../../components/LazyTab';
 import { SimpleTrips, withSimple } from '../../../components/SimplePages';
 import { RailShortcuts, withRailShortcuts } from '../../../components/RailShortcuts';
 import { sendTripsCommand, TripsBuilderScreen } from '../../../components/TripsBuilderScreen';
-import { noWatchHeader, watchIconHeader } from '../../../components/WatchHeader';
+import { noWatchHeader } from '../../../components/WatchHeader';
 import { lightImpact } from '../../../lib/haptics';
 import { backToSimplePage, usePageView } from '../../../lib/simpleHome';
-import { useThemeColors } from '../../../lib/theme';
 
 function MyTrips() {
-  const { isDark } = useThemeColors();
   const navigation = useNavigation();
-  // the red Watch in the phone's own header, gone again with this page: the simple Trips has its own
+  // no red Watch here: a trip is mostly its map (lib/watchPlaces.ts)
   useEffect(() => {
-    if (Platform.OS !== 'ios') return;
-    navigation.setOptions(watchIconHeader(isDark, true) as never);
-    return () => navigation.setOptions(noWatchHeader as never);
-  }, [navigation, isDark]);
+    if (Platform.OS === 'ios') navigation.setOptions(noWatchHeader as never);
+  }, [navigation]);
   // a way back to where the trip was opened (Oliver, 28 Dec 2026: "I had no way of getting back. There was no back button.
   // The trip button didn't go anywhere"): the flight it came from, else all the trips on Quick view
   const router = useRouter();

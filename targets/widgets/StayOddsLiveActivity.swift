@@ -29,6 +29,30 @@ func liveFill(_ img: UIImage?, minPx: CGFloat) -> UIImage? {
   return img.preparingThumbnail(of: CGSize(width: max(1, w * k), height: max(1, h * k))) ?? img
 }
 func liveLogo(_ key: String?) -> UIImage? { liveFit(SharedArtwork.logo(key), maxPx: 150) }
+/// For the two wide presentations only (Lock Screen 371 pt, held-open island 360 pt): the logo at full size. At 150 px it was
+/// stretched to two and a half times its size, and the Raffles tree went to pieces (Oliver, 28 Dec 2026).
+func liveWideLogo(_ key: String?) -> UIImage? { liveFit(SharedArtwork.logo(key), maxPx: 420) }
+
+/// The hotel's own logo in its own colours on a small white plate, as everywhere in the app (white-only logos on navy).
+/// Never recoloured: painted white, a fine drawing loses its lines.
+@available(iOS 16.2, *)
+struct HotelPlate: View {
+  let key: String?
+  let logo: UIImage
+  var height: CGFloat = 22
+  var maxWidth: CGFloat = 104
+  init(key: String?, logo: UIImage, height: CGFloat = 22, maxWidth: CGFloat = 104) { self.key = key; self.logo = logo; self.height = height; self.maxWidth = maxWidth }
+  var body: some View {
+    let ratio = logo.size.height > 0 ? logo.size.width / logo.size.height : 3
+    // a square or upright logo stands a little taller, or its name could not be read
+    let height = ratio < 1.6 ? height * 1.25 : height
+    let w = min(maxWidth, height * ratio)
+    Image(uiImage: logo).resizable().interpolation(.high).scaledToFit().frame(width: w, height: min(height, w / max(0.2, ratio)))
+      .padding(.horizontal, 7).padding(.vertical, 4)
+      .background(SharedArtwork.isPaleLogo(key, logo) ? Color(red: 0.09, green: 0.16, blue: 0.24) : Color.white, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+      .fixedSize()
+  }
+}
 
 /// Hotel check-in / check-out countdowns tick in hours and minutes, no seconds (Oliver 4 Dec: "we can keep that to
 /// hrs and mins"). Flights keep Apple's second-by-second timer. A Live Activity can't run its own clock, and every
@@ -1014,8 +1038,8 @@ private struct NightsLockScreen: View {
     VStack(alignment: .leading, spacing: 6) {
       HStack(spacing: 6) {
         // the hotel's own logo in white on the photo, as in the mock-up (Soneva on the Night 2 of 3 card)
-        if let logo = liveLogo(m.a.hotelLogoKey) {
-          BareLogo(image: logo, height: 26).frame(maxWidth: 90, alignment: .leading)
+        if let logo = liveWideLogo(m.a.hotelLogoKey) {
+          HotelPlate(key: m.a.hotelLogoKey, logo: logo, height: 19, maxWidth: 84)
         } else {
           Image(systemName: "moon.stars.fill").font(.system(size: 11, weight: .black)).foregroundStyle(LiveBrand.apricot)
         }
@@ -1063,8 +1087,8 @@ private struct CheckInLockScreen: View {
     let n = m.a.nights ?? 0
     VStack(alignment: .leading, spacing: 5) {
       HStack(spacing: 6) {
-        if let logo = liveLogo(m.a.hotelLogoKey) {
-          BareLogo(image: logo, height: 26).frame(maxWidth: 90, alignment: .leading)
+        if let logo = liveWideLogo(m.a.hotelLogoKey) {
+          HotelPlate(key: m.a.hotelLogoKey, logo: logo, height: 19, maxWidth: 84)
         } else {
           Image(systemName: "key.fill").font(.system(size: 11, weight: .black)).foregroundStyle(LiveBrand.apricot)
         }
@@ -1585,9 +1609,9 @@ private struct HotelJourneyLockScreen: View {
         }
         VStack(alignment: .leading, spacing: 2) {
           HStack(spacing: 6) {
-            if let logo = liveLogo(m.a.hotelLogoKey) {
+            if let logo = liveWideLogo(m.a.hotelLogoKey) {
               // big enough to read as the hotel's own mark over the blurred photo (Oliver 9 Dec: logo + photo)
-              BareLogo(image: logo, height: 32).frame(maxWidth: 140, alignment: .leading)
+              HotelPlate(key: m.a.hotelLogoKey, logo: logo, height: 21, maxWidth: 104)
             } else {
               Image(systemName: stay ? "moon.stars.fill" : "key.fill").font(.system(size: 13, weight: .black)).foregroundStyle(LiveBrand.apricot)
             }
@@ -1950,8 +1974,8 @@ struct StayOddsTripLiveActivity: Widget {
             CodeBlock(code: m.a.fromCode ?? "", time: m.a.departTime, city: nil, alignment: .leading, big: 22)
               .padding(.leading, 6)
           } else if hotelCard {
-            if let logo = liveLogo(m.a.hotelLogoKey) {
-              BareLogo(image: logo, height: 30).frame(maxWidth: 110, maxHeight: 34, alignment: .leading)
+            if let logo = liveWideLogo(m.a.hotelLogoKey) {
+              HotelPlate(key: m.a.hotelLogoKey, logo: logo, height: 21, maxWidth: 96)
                 .padding(.leading, 8).padding(.top, 4)
             } else {
               Image(systemName: m.phase == "stay" ? "moon.stars.fill" : "key.fill").font(.system(size: 15, weight: .black))
@@ -1978,11 +2002,10 @@ struct StayOddsTripLiveActivity: Widget {
             if let odds = m.s.stayOdds {
               JStatus(text: "\(odds)% StayOdds", color: LiveBrand.apricot).padding(.trailing, 6).padding(.top, 6)
             }
-          } else if !m.isFlight, let logo = liveLogo(m.a.hotelLogoKey) {
+          } else if !m.isFlight, let logo = liveWideLogo(m.a.hotelLogoKey) {
             // hotel cards: the brand logo, big, in the space right of the island (Oliver 4 Dec: "the hotel logos
             // could be bigger because there's a lot of wasted space there")
-            BareLogo(image: logo, height: 42)
-              .frame(maxWidth: 120, maxHeight: 52, alignment: .trailing)
+            HotelPlate(key: m.a.hotelLogoKey, logo: logo, height: 30, maxWidth: 100)
               .padding(.trailing, 6).padding(.top, 4)
           } else if m.isFlight, let odds = m.s.stayOdds {
             VStack(alignment: .trailing, spacing: 0) {

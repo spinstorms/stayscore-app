@@ -2,6 +2,12 @@
  * "What each brand costs" (mock-up 4, approved by Oliver 25 Dec 2026): the middle hotel and the middle half of each
  * brand, from each hotel's usual price over the year. Brands with five or more priced hotels.
  */
+import { BrandPlate } from '../components/BrandPlate';
+import { facePhoto } from '../lib/photoSharp';
+import type { Hotel } from '../lib/types';
+import { computeStayOdds } from '../lib/scoring';
+import { LaptopPhoto, LaptopPlace, LaptopTop } from '../components/LaptopTop';
+import { useLaptop } from '../lib/laptop';
 import { Stack, useRouter } from 'expo-router';
 import React, { useMemo } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
@@ -55,11 +61,20 @@ export default function BrandPricesScreen() {
   const pc = (v: number) => Math.min(100, (v / max) * 100);
   const line = isDark ? colors.border : '#F0E8DC';
   const half = Math.ceil(rows.length / cols);
+  // half folded like a laptop: the most expensive brand's best hotel stands in the top half
+  const lap = useLaptop();
+  const dearest = rows[0]?.brand;
+  const top = useMemo(() => {
+    let a: Hotel | undefined;
+    if (dearest) for (const h of hotels) if ((SAME[(h.brand || '').trim()] ?? (h.brand || '').trim()) === dearest && h.thumbnail && (!a || (computeStayOdds(h).greatStayOdds ?? 0) > (computeStayOdds(a).greatStayOdds ?? 0))) a = h;
+    return a;
+  }, [hotels, dearest]);
+  const topPhoto = top ? facePhoto(top) : undefined;
 
   return (
     <>
       <Stack.Screen options={{ title: t('What each brand costs') }} />
-      <ScrollView style={{ flex: 1, backgroundColor: colors.bgCanvas }} contentContainerStyle={{ paddingTop: 14, paddingBottom: 48, paddingHorizontal: horizontalPadding, width: '100%', maxWidth: 1200, alignSelf: 'center' }}>
+      <ScrollView style={[{ flex: 1, backgroundColor: colors.bgCanvas }, lap.body]} contentContainerStyle={{ paddingTop: 14, paddingBottom: 48, paddingHorizontal: horizontalPadding, width: '100%', maxWidth: 1200, alignSelf: 'center' }}>
         <Text style={{ fontSize: 28, lineHeight: 34, fontWeight: '800', letterSpacing: -0.6, color: colors.inkPrimary }} accessibilityRole="header">{t('What each brand costs')}</Text>
         <Text style={{ fontSize: 15, lineHeight: 21, color: colors.inkSecondary, marginTop: 4, marginBottom: 12 }}>
           {t('A usual night for two over the next year. The dark mark is the middle hotel, the bar is the middle half of the brand.')}
@@ -116,6 +131,10 @@ export default function BrandPricesScreen() {
           </View>
         )}
       </ScrollView>
+      <LaptopTop lap={lap}>
+        {top && money ? <LaptopPhoto key={top.id} title={money(rows[0].mid)} sub={`${dearest} · ${t('A usual night')}`} photo={topPhoto?.source} tiny={topPhoto?.placeholder} logo={<BrandPlate brand={top.brand} hotelId={top.id} height={28} maxWidth={150} />} onPress={() => router.push({ pathname: '/explore', params: { q: dearest } } as never)} />
+          : <LaptopPlace k="maldives" />}
+      </LaptopTop>
     </>
   );
 }

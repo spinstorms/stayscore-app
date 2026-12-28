@@ -1,3 +1,5 @@
+import { LaptopTop } from '../../../components/LaptopTop';
+import { useLaptop } from '../../../lib/laptop';
 import { Ionicons } from '../../../lib/SystemIcon';
 import React, { useMemo, useRef, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
@@ -39,6 +41,7 @@ export function WatchScreen({ embedded = false }: { embedded?: boolean } = {}) {
   const inner = Math.min(room, 1200) - horizontalPadding * 2;
   const wide = inner >= 680;
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const lap = useLaptop({ off: !videos.length });
 
   const [tab, setTab] = useState('All');
   const [query, setQuery] = useState('');
@@ -78,7 +81,9 @@ export function WatchScreen({ embedded = false }: { embedded?: boolean } = {}) {
   const chosen = picked ? (videos.find((v) => v.id === picked) ?? null) : null;
   // while searching, the results come straight under the search box
   const big = chosen ?? (q ? null : (films[0] ?? null));
-  const rest = films.filter((v) => v !== big);
+  // half folded like a laptop: the film stands in the top half, also while searching and on Shorts
+  const topFilm = big ?? films[0] ?? videos[0];
+  const rest = films.filter((v) => v !== (lap.on ? topFilm : big));
   const rows = all || q ? rest : rest.slice(0, FEW);
   const meta = (v: VideoItem) => [v.location, v.publishedDate ? fmtDate(v.publishedDate) : null].filter(Boolean).join(' · ');
 
@@ -95,13 +100,13 @@ export function WatchScreen({ embedded = false }: { embedded?: boolean } = {}) {
 
   const bigFilm = (v: VideoItem) => (
     <View style={wide ? { flexDirection: 'row', gap: 20, alignItems: 'flex-start' } : { gap: 12 }}>
-      <View style={wide ? { flex: 1.35 } : undefined}>
+      {lap.on ? null : <View style={wide ? { flex: 1.35 } : undefined}>
         {chosen ? (
           <View style={s.player}><YouTubeFrame key={v.id} id={youtubeId(v.url) as string} /></View>
         ) : (
           <InlineVideo key={v.id} url={v.url} thumbnail={v.thumbnail || v.fallbackThumbnail} badge={v.category || undefined} style={{ borderRadius: 22 }} />
         )}
-      </View>
+      </View>}
       <View style={[{ gap: 5 }, wide && { flex: 1, minWidth: 0 }]}>
         <Text style={[s.title, { color: colors.inkPrimary }]}>{v.title}</Text>
         <Text style={{ color: colors.inkSecondary, fontSize: 14.5, lineHeight: 19, fontWeight: '600' }}>{meta(v)}</Text>
@@ -139,12 +144,13 @@ export function WatchScreen({ embedded = false }: { embedded?: boolean } = {}) {
   const search = <SearchField key="search" value={query} onChange={(v) => { setQuery(v); setPicked(null); }} placeholder={t('Search hotels, places or cameras…')} />;
 
   return (
+    <>
     <ScrollView
       ref={scroll}
       onLayout={onRoom}
       keyboardDismissMode="on-drag"
       keyboardShouldPersistTaps="handled"
-      style={{ flex: 1, backgroundColor: colors.sand }}
+      style={[{ flex: 1, backgroundColor: colors.sand }, lap.body]}
       contentContainerStyle={{ paddingHorizontal: horizontalPadding, paddingTop: 8, paddingBottom: 56, gap: 16, width: '100%', maxWidth: 1200, alignSelf: 'center' }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={orange} />}
     >
@@ -187,6 +193,15 @@ export function WatchScreen({ embedded = false }: { embedded?: boolean } = {}) {
         </PressableBounce>
       </View>
     </ScrollView>
+    <LaptopTop lap={lap} bg="#000000">
+      {!topFilm ? null : chosen ? <YouTubeFrame key={chosen.id} id={youtubeId(chosen.url) as string} /> : (
+        <PressableBounce key={topFilm.id} scaleTo={0.98} wrapStyle={{ flex: 1 }} style={{ flex: 1 }} onPress={() => play(topFilm)} accessibilityRole="button" accessibilityLabel={`${t('Play')}. ${topFilm.title}`}>
+          <Image source={{ uri: topFilm.thumbnail || topFilm.fallbackThumbnail }} placeholder={topFilm.fallbackThumbnail ? { uri: topFilm.fallbackThumbnail } : undefined} placeholderContentFit="cover" style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
+          <View style={{ position: 'absolute', left: 16, bottom: 14 }}><Ionicons name="play-circle" size={54} color="#DC2626" /></View>
+        </PressableBounce>
+      )}
+    </LaptopTop>
+    </>
   );
 }
 

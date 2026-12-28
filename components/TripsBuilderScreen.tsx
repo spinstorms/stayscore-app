@@ -16,7 +16,7 @@ import { visitFullPage } from '../lib/simpleHome';
 import { FullPageBar } from './SimplePageBar';
 import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, FlatList, PermissionsAndroid, Platform, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Alert, BackHandler, FlatList, PermissionsAndroid, Platform, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { distanceKm, getCurrentLocation, getLocationStatus } from '../lib/nearby';
 import { directionsToHotel } from '../lib/directionsSheet';
 import { Modal } from './FadeModal';
@@ -90,6 +90,7 @@ import { autoLiveEnabled } from '../lib/liveSettings';
 import { aircraftShort, flightLogoKeys } from '../lib/aircraft';
 import type { ImportedItem, ImportedLeg, ImportedStay } from '../lib/bookingImport';
 import { onShareReceived, takeSharedPayload } from '../lib/bookingImportNative';
+import { MapSizeButton } from './map/FullMap';
 import { TripRouteMap } from './TripRouteMap';
 import { TripShareCardModal } from './TripShareCardModal';
 import { SharePlayTripBar } from './SharePlayTripBar';
@@ -753,8 +754,6 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
   const underClock = coverGone && !headFixed && !laptop && !(tripGlance && hasMap);
   // floating boxes leave the page's cream behind the clock, but for the open Duo's, which stands over the map
   const creamClock = floating && !(process.env.EXPO_OS === 'ios' && (insets.left > 40 || insets.right > 40));
-  const barStyle = isDark ? 'light' : journalOn && !bookOff ? 'dark' : activeTrip && !underClock && !creamClock ? 'light' : 'dark';
-  useScreenStatusBar(barStyle);
   const [screenFocused, setScreenFocused] = useState(false);
   useFocusEffect(
     useCallback(() => {
@@ -765,6 +764,22 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
   // the tab's page and the map's place under it
   const [headH, setHeadH] = useState(0);
   const mapOn = hasMap && (tripGlance || sideMode || laptop || tab === 'map');
+  // the map across the whole screen, by its button or a tap on it (Oliver, 28 Dec 2026: "every map should be openable in full
+  // screen"). On a folded phone the Map tab opens that way at once, with the tabs floating on it: the photo took a third of it.
+  const [wantFull, setWantFull] = useState(false);
+  const mapFull = wantFull && mapOn && !tripGlance;
+  const mapBare = !mapFull && hasMap && tab === 'map' && !sideMode && !laptop && !tripGlance && (compactCard || (winW < 600 && !landscapePhone));
+  const mapAll = mapFull || mapBare;
+  useEffect(() => { setWantFull(false); }, [tab, activeTrip?.id]);
+  useEffect(() => {
+    if (!mapFull || Platform.OS !== 'android') return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => { setWantFull(false); return true; });
+    return () => sub.remove();
+  }, [mapFull]);
+  const barStyle = isDark || mapAll ? 'light' : journalOn && !bookOff ? 'dark' : activeTrip && !underClock && !creamClock ? 'light' : 'dark';
+  useScreenStatusBar(barStyle);
+  // under the page's own buttons, which the Duo keeps down its side
+  const clearTop = Math.max(insets.top, 12) + (process.env.EXPO_OS === 'ios' && Math.max(insets.left, insets.right) > 40 ? 8 : 54);
   // built when it is first wanted, then kept behind the other tabs so it never loads twice
   const [mapBuilt, setMapBuilt] = useState(false);
   useEffect(() => {
@@ -776,8 +791,8 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
   // bottom of the search bar over the map (measured)
   const [topStackBottom, setTopStackBottom] = useState(0);
   // the phone's own buttons are over the map's top corner where it reaches the top of the screen
-  const topStackY = floating ? (process.env.EXPO_OS === 'ios' ? Math.max(insets.top, 12) + 62 - room.top : 12) : sideMode ? Math.max(insets.top, 12) + 10 : 12;
-  const mapGap = floating ? Math.max(10, laptop ? 10 : sheetBottomGap - room.bottom) : sheetBottomGap;
+  const topStackY = mapFull ? clearTop : mapBare ? headH + 2 : floating ? (process.env.EXPO_OS === 'ios' ? Math.max(insets.top, 12) + 62 - room.top : 12) : sideMode ? Math.max(insets.top, 12) + 10 : 12;
+  const mapGap = mapAll ? sheetBottomGap : floating ? Math.max(10, laptop ? 10 : sheetBottomGap - room.bottom) : sheetBottomGap;
   // Apple's Maps logo and Google's: clear of the tab bar. MapKit's own safe area already holds it
   useFocusEffect(
     useCallback(() => {
@@ -2509,7 +2524,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
   const cover = tripCover(covers[activeTrip?.id ?? ''], coverHotels, undefined, place);
   const panelW = railInsets.left + sidePanelW;
   // what the open Duo's rail covers of the map
-  const mapRight = floating ? (laptop ? 0 : Math.max(0, railInsets.right - FLOAT_GAP)) : railInsets.right;
+  const mapRight = mapAll ? railInsets.right : floating ? (laptop ? 0 : Math.max(0, railInsets.right - FLOAT_GAP)) : railInsets.right;
   const pageW = sideMode ? panelW : winW;
   const edge = landscapePhone ? 14 : Math.min(horizontalPadding, 24);
   const pageL = railInsets.left + edge;
@@ -2521,7 +2536,11 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
   // shorter over the map and on small screens, so what you came for has the room
   const coverH = coverTop + (mapPage || landscapePhone || laptop ? 84 : compactCard ? 120 : wide ? Math.round(Math.min(260, winH * 0.24)) : Math.round(Math.min(230, winH * 0.24)));
   const quickBeside = pageW - pageL - pageR >= 500;
-  const head = activeTrip ? (
+  const head = activeTrip && mapBare ? (
+    <View onLayout={(e) => { const v = Math.round(e.nativeEvent.layout.height); setHeadH((o) => (Math.abs(o - v) < 2 ? o : v)); }} style={{ paddingTop: clearTop, paddingLeft: pageL, paddingRight: pageR, paddingBottom: 8 }}>
+      <PageTabs tabs={tabs} value={shownTab} onChange={pickTab} edge={edge} />
+    </View>
+  ) : activeTrip ? (
     <View
       onLayout={(e) => {
         const v = Math.round(e.nativeEvent.layout.height);
@@ -2551,9 +2570,15 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
         onBack={onBack}
       />
       </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingLeft: pageL, paddingRight: pageR, paddingVertical: 12 }}>
-        <PageTabs tabs={tabs} value={shownTab} onChange={pickTab} edge={edge} /* flex: 1 loses to the row's own flexGrow 0 and left no width at all */ style={{ flexGrow: 1, flexShrink: 1, flexBasis: 0 }} />
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: quickBeside ? 14 : 8, paddingLeft: pageL, paddingRight: pageR, paddingVertical: 12 }}>
+        <PageTabs fit={!quickBeside} tabs={tabs} value={shownTab} onChange={pickTab} edge={edge} /* flex: 1 loses to the row's own flexGrow 0 and left no width at all */ style={{ flexGrow: 1, flexShrink: 1, flexBasis: 0 }} />
         {quickBeside ? <QuickLink page="trips" /> : null}
+        {/* beside the tabs, not floating: over the page it covered the flight card's words (Oliver, 28 Dec 2026, on Flights) */}
+        {shownTab === 'plan' ? (
+          <PressableBounce scaleTo={0.92} hitSlop={4} onPress={() => { lightImpact(); setAddMenuOpen(true); }} accessibilityRole="button" accessibilityLabel={t('Add')} style={styles.addRound}>
+            <Ionicons name="add" size={26} color="#FFFFFF" />
+          </PressableBounce>
+        ) : null}
       </View>
     </View>
   ) : null;
@@ -2569,7 +2594,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
             pointerEvents={mapOn ? 'auto' : 'none'}
             accessibilityElementsHidden={!mapOn}
             importantForAccessibility={mapOn ? 'auto' : 'no-hide-descendants'}
-            style={[{ position: 'absolute', right: 0, bottom: 0, top: tripGlance || sideMode ? 0 : headH, left: sideMode && !tripGlance ? panelW : 0, opacity: mapOn ? 1 : 0, backgroundColor: '#05080D' }, floating && { ...floatBox, top: room.top, right: FLOAT_GAP + (laptop ? railInsets.right : 0), bottom: laptop ? winH / 2 + 14 : room.bottom, left: laptop ? boxL : panelW + FLOAT_GAP / 2 }]}
+            style={[{ position: 'absolute', right: 0, bottom: 0, top: tripGlance || sideMode ? 0 : headH, left: sideMode && !tripGlance ? panelW : 0, opacity: mapOn ? 1 : 0, backgroundColor: '#05080D' }, mapAll ? { top: 0, left: 0, right: 0, bottom: 0 } : floating && { ...floatBox, top: room.top, right: FLOAT_GAP + (laptop ? railInsets.right : 0), bottom: laptop ? winH / 2 + 14 : room.bottom, left: laptop ? boxL : panelW + FLOAT_GAP / 2 }]}
           >
           <TripRouteMap
             refitToken={refitToken}
@@ -2602,6 +2627,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
             }}
             onAroundHere={() => router.push(`/map?around=${Date.now()}` as never)}
             onSelectStop={openHotel}
+            onTapMap={tripGlance ? undefined : () => setWantFull((v) => !v)}
             onSelectSearchPin={(h) => {
               toggleHotelInCollection(activeTrip.id, h.id);
               setMapFocusHotel(null);
@@ -2620,8 +2646,11 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
               if (!mapSearchResults.length) setTopStackBottom((v) => (Math.abs(v - b) < 2 ? v : b));
             }}
           >
-            <View style={{ paddingLeft: floating || sideMode ? 12 : pageL, paddingRight: floating || sideMode ? mapRight + 12 : pageR }}>
-              <View style={[styles.mapSearchBar, styles.floatingPillShadow]} onLayout={(e) => setMapSearchW(e.nativeEvent.layout.width)}>
+            <View style={{ paddingLeft: mapAll ? railInsets.left + 12 : floating || sideMode ? 12 : pageL, paddingRight: floating || sideMode || mapAll ? mapRight + 12 : pageR }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              {/* on a phone the map fills the page already: a tap on it puts the tabs away */}
+              {mapBare ? null : <MapSizeButton full={mapFull} onPress={() => setWantFull((v) => !v)} />}
+              <View style={[styles.mapSearchBar, styles.floatingPillShadow, { flex: 1 }, isDark ? null : { backgroundColor: 'rgba(255,255,255,0.97)', borderColor: 'rgba(15,43,51,0.10)' }]} onLayout={(e) => setMapSearchW(e.nativeEvent.layout.width)}>
                 <Ionicons name="search" size={16} color="#E8501A" />
                 <TextInput
                   value={mapSearch}
@@ -2631,8 +2660,8 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
                   }}
                   // the longest hint that fits the bar, so it is never cut with "…" (Oliver 4 Dec, Duo)
                   placeholder={mapSearchW >= 430 ? t('Search hotels or price, e.g. Bangkok £150 or Bali') : mapSearchW >= 340 ? t('Search hotels or price, e.g. Bali £150') : t('Hotel or price, e.g. Bali £150')}
-                  placeholderTextColor="rgba(255,255,255,0.65)"
-                  style={styles.mapSearchInput}
+                  placeholderTextColor={isDark ? 'rgba(255,255,255,0.7)' : '#5B544B'}
+                  style={[styles.mapSearchInput, isDark ? null : { color: '#0F2B33' }]}
                   returnKeyType="search"
                 />
                 {parsedMapQuery.priceLabel ? (
@@ -2649,13 +2678,14 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
                     }}
                     hitSlop={8}
                   >
-                    <Ionicons name="close-circle" size={18} color="rgba(255,255,255,0.75)" />
+                    <Ionicons name="close-circle" size={18} color={isDark ? 'rgba(255,255,255,0.75)' : '#5B544B'} />
                   </Pressable>
                 ) : null}
               </View>
+              </View>
 
               {mapSearchResults.length > 0 ? (
-                <View style={styles.mapSearchDropdown}>
+                <View style={[styles.mapSearchDropdown, isDark ? null : { backgroundColor: 'rgba(255,255,255,0.98)', borderColor: 'rgba(15,43,51,0.10)' }]}>
                   <ScrollView keyboardDismissMode="on-drag"
                     style={{ maxHeight: 205 }}
                     keyboardShouldPersistTaps="handled"
@@ -2673,10 +2703,10 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
                               setMapFocusHotel(h);
                             }}
                           >
-                            <Text style={styles.mapSearchTitle} numberOfLines={1}>
+                            <Text style={[styles.mapSearchTitle, isDark ? null : { color: '#0F2B33' }]} numberOfLines={1}>
                               {h.name}
                             </Text>
-                            <Text style={styles.mapSearchSub} numberOfLines={1}>
+                            <Text style={[styles.mapSearchSub, isDark ? null : { color: '#4A443C' }]} numberOfLines={1}>
                               {[h.location, h.country].filter(Boolean).join(", ")}
                               {odds != null ? ` · ${odds}%` : ''}
                             </Text>
@@ -2723,7 +2753,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
               <Ionicons name="chevron-up" size={14} color="#FFFFFF" />
             </Pressable>
           ) : (
-            <View pointerEvents="box-none" style={laptop ? { position: 'absolute', left: 0, right: 0, bottom: 0, top: winH / 2 + 14 } : sideMode ? { width: panelW, flex: 1 } : { flex: 1 }}>
+            <View pointerEvents="box-none" style={mapFull ? { display: 'none' } : laptop ? { position: 'absolute', left: 0, right: 0, bottom: 0, top: winH / 2 + 14 } : sideMode ? { width: panelW, flex: 1 } : { flex: 1 }}>
               {headFixed ? head : null}
               <ScrollView
                 ref={pageScroll}
@@ -2731,7 +2761,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
                 keyboardShouldPersistTaps="handled"
                 // on the Map tab only the top is left, and the map takes the rest
                 scrollEnabled={!mapPage}
-                style={[{ backgroundColor: sc.pageBg }, mapPage ? { flexGrow: 0 } : { flex: 1 }]}
+                style={[{ backgroundColor: mapBare ? 'transparent' : sc.pageBg }, mapPage ? { flexGrow: 0 } : { flex: 1 }]}
                 // the round + (64 high, 12 up) floats over the end of the Plan: the last card stops well above it
                 contentContainerStyle={{ paddingBottom: mapPage ? 0 : sheetBottomGap + (shownTab === 'plan' ? 12 + 64 + 36 : 28) }}
                 contentInsetAdjustmentBehavior="never"
@@ -2752,21 +2782,6 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
               </ScrollView>
               {/* the page's colour under the clock once the photo has gone up */}
               {underClock && !mapPage ? <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top, backgroundColor: sc.pageBg }} /> : null}
-              {shownTab === 'plan' ? (
-                <PressableBounce
-                  scaleTo={0.92}
-                  wrapStyle={{ position: 'absolute', right: pageR, bottom: sheetBottomGap + 12 }}
-                  onPress={() => {
-                    lightImpact();
-                    setAddMenuOpen(true);
-                  }}
-                  accessibilityRole="button"
-                  accessibilityLabel={t('Add')}
-                  style={styles.addRound}
-                >
-                  <Ionicons name="add" size={32} color="#FFFFFF" />
-                </PressableBounce>
-              ) : null}
             </View>
           )}
           {toast ? (
@@ -3510,7 +3525,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
 }
 
 const styles = StyleSheet.create({
-  addRound: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', backgroundColor: '#E8501A', shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 6 },
+  addRound: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: '#C2410C' },
   root: { flex: 1 },
   screen: { flex: 1 },
   content: { paddingTop: 10, gap: 12, maxWidth: 1180, width: '100%', alignSelf: 'center' },

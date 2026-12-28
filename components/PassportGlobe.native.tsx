@@ -18,7 +18,7 @@ import ApplePinMap from './map/ApplePinMap';
  * open up with a globe with all of the places that you've flown to ... that should be a live map"). Satellite
  * globe, one line per route, a code on each airport. Follows the year picked in the Passport.
  */
-export default function PassportGlobe({ flights, dark, height, edge, covered = 0, beside = 0, onNear }: { /** true while the map is flown in to one country */ onNear?: (near: boolean) => void; flights: FlightItem[]; dark: boolean; height?: number; edge?: boolean; /** Android: how much of the bottom a card hides, so the map centres above it */ covered?: number; /** Android, open screens: how much of the left a list hides */ beside?: number }) {
+export default function PassportGlobe({ flights, dark, height, edge, covered = 0, beside = 0, onNear, onTap }: { /** a tap on the empty map */ onTap?: () => void; /** true while the map is flown in to one country */ onNear?: (near: boolean) => void; flights: FlightItem[]; dark: boolean; height?: number; edge?: boolean; /** Android: how much of the bottom a card hides, so the map centres above it */ covered?: number; /** Android, open screens: how much of the left a list hides */ beside?: number }) {
   const [landscape, setLandscape] = useState<boolean | null>(null);
   const { width: winW, height: winH } = useWindowDimensions();
   const { lines, airports, cam } = useMemo(() => {
@@ -203,6 +203,7 @@ export default function PassportGlobe({ flights, dark, height, edge, covered = 0
           ref={map as never}
           onAnnotationClick={(a) => flyTo(a.id)}
           // pinched in by hand the map is flat too, and needs the whole screen just the same
+          {...(onTap ? { onMapClick: onTap } : null)}
           onCameraMove={((e: { zoom?: number }) => {
             if (!near.current && Date.now() > born.current + 3000 && typeof e?.zoom === 'number' && filled.current !== e.zoom > cam.zoom + 1.2) tell(!filled.current);
           }) as never}
@@ -225,6 +226,7 @@ export default function PassportGlobe({ flights, dark, height, edge, covered = 0
         />
       ) : (
         <GoogleMaps.View
+          {...(onTap ? { onMapClick: onTap } : null)}
           ref={map as never}
           onMarkerClick={(m) => flyTo(m.id)}
           // a new screen size (folding or opening the phone) draws a new map: a change of contentPadding on a live one

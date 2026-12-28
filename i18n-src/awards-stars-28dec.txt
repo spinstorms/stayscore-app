@@ -1,0 +1,8 @@
+Stars
+Estrellas|Estrelas|Étoiles|Sterne|Stelle|النجوم|星|Bintang|ستاره‌ها|星级|스타
+MICHELIN-starred restaurants
+Restaurantes con estrella MICHELIN|Restaurantes com estrela MICHELIN|Restaurants étoilés MICHELIN|Restaurants mit MICHELIN-Stern|Ristoranti stellati MICHELIN|مطاعم حائزة على نجوم MICHELIN|ミシュラン星付きレストラン|Restoran berbintang MICHELIN|رستوران‌های ستاره‌دار MICHELIN|米其林星级餐厅|미쉐린 스타 레스토랑
+{0} hotels with a starred restaurant inside
+{0} hoteles con un restaurante con estrella dentro|{0} hotéis com um restaurante com estrela dentro|{0} hôtels avec un restaurant étoilé sur place|{0} Hotels mit einem Sternerestaurant im Haus|{0} hotel con un ristorante stellato all'interno|{0} فندقًا بداخله مطعم حائز على نجوم|館内に星付きレストランがあるホテル{0}軒|{0} hotel dengan restoran berbintang di dalamnya|{0} هتل با رستوران ستاره‌دار در داخل|{0} 家酒店内设星级餐厅|호텔 안에 스타 레스토랑이 있는 호텔 {0}곳
+MICHELIN, 50 Best, StayOdds Gold and more
+MICHELIN, 50 Best, StayOdds Gold y más|MICHELIN, 50 Best, StayOdds Gold e mais|MICHELIN, 50 Best, StayOdds Gold et plus|MICHELIN, 50 Best, StayOdds Gold und mehr|MICHELIN, 50 Best, StayOdds Gold e altro|MICHELIN و50 Best وStayOdds Gold والمزيد|MICHELIN、50 Best、StayOdds Gold など|MICHELIN, 50 Best, StayOdds Gold, dan lainnya|MICHELIN، 50 Best، StayOdds Gold و بیشتر|MICHELIN、50 Best、StayOdds Gold 等|MICHELIN, 50 Best, StayOdds Gold 등

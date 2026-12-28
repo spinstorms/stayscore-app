@@ -1,3 +1,5 @@
+import { LaptopPhoto, LaptopTop } from '../components/LaptopTop';
+import { useLaptop } from '../lib/laptop';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useState } from 'react';
@@ -64,7 +66,7 @@ function sections(isSplitScreen: boolean): { id: string; title: string; rows: Ro
         { ion: 'hand-left-outline', md: 'touch-app', title: t('Press and hold a hotel'), sub: t('In Explore: compare, save, map, video and share in one place'), go: push('/explore') },
         { ion: 'walk-outline', md: 'streetview', title: t('Look around'), sub: t('See the street outside, near the top of a hotel’s page'), go: push('/explore') },
         { ion: 'albums-outline', md: 'collections-bookmark', title: t('Collections'), sub: t('Hand-picked lists, from honeymoons to the Northern Lights'), go: push('/collections') },
-        { ion: 'ribbon-outline', md: 'emoji-events', title: t('Award lists'), sub: t('StayOdds Gold, 50 Best, MICHELIN and more'), go: push('/awards?list=top10') },
+        { ion: 'ribbon-outline', md: 'emoji-events', title: t('Award lists'), sub: t('MICHELIN, 50 Best, StayOdds Gold and more'), go: push('/awards') },
         { ion: 'pricetags-outline', md: 'sell', title: t('Luxury Brands'), sub: t('Every hotel from each brand'), go: push('/brands') },
         { ion: 'partly-sunny-outline', md: 'wb-sunny', title: t('Weather'), sub: t('Where it is warm and dry in any month'), go: push('/guest-insights?tab=weather') },
         { ion: 'chatbubbles-outline', md: 'forum', title: t('Guest insights'), sub: t('What guests praise and complain about'), go: push('/guest-insights') },
@@ -211,6 +213,17 @@ const run = (r: Row) => () => {
 // what people do not expect from a hotel app, by icon name so a new title cannot break it
 const CLEVER = ['wifi', 'airline-seat-recline-normal', 'gavel', 'cloud-off', 'hotel', 'query-stats', 'vpn-key', 'chat', 'photo-camera', 'share', 'auto-awesome', 'near-me'];
 
+/** each group's photo */
+const FACES: Record<string, { photo: React.ComponentProps<typeof Choice>['photo']; tiny?: React.ComponentProps<typeof Choice>['tiny'] }> = {
+  clever: region('iceland'),
+  hotels: { photo: HOME_HOTEL_PHOTOS['soneva-jani'], tiny: HOME_TINY['soneva-jani'] },
+  flights: { photo: GLOBE, tiny: HOME_TINY.globe },
+  trips: region('italy'),
+  prices: region('thailand'),
+  phone: region('japan'),
+  ai: region('singapore'),
+};
+
 function SimpleFeatures() {
   const { group } = useLocalSearchParams<{ group?: string }>();
   const { isSplitScreen } = useAdaptiveLayout();
@@ -233,7 +246,7 @@ function SimpleFeatures() {
     return (
       <>
         <PushedHead />
-        <SimplePage page="features" pushed noWatch question={g.title}>
+        <SimplePage page="features" pushed noWatch question={g.title} hero={<LaptopPhoto {...FACES[group as string]} />}>
           {({ w }) => {
             const cols = w >= 600 ? 2 : 1;
             const lines = Array.from({ length: Math.ceil(g.rows.length / cols) }, (_, i) => g.rows.slice(i * cols, i * cols + cols));
@@ -263,24 +276,25 @@ function SimpleFeatures() {
     );
   }
   const open = (k: string) => router.push({ pathname: '/features', params: { group: k } } as never);
+  const clever = <Choice big title={groups.clever.title} sub={t('Things you may not expect from a hotel app')} {...FACES.clever} onPress={() => open('clever')} />;
   const card = (k: string, sub: string, face: { photo: React.ComponentProps<typeof Choice>['photo']; tiny?: React.ComponentProps<typeof Choice>['tiny'] }, big?: boolean) => (
     <Choice key={k} big={big} title={groups[k].title} sub={sub} {...face} onPress={() => open(k)} />
   );
   return (
     <>
       <PushedHead />
-      <SimplePage page="features" pushed noWatch question={t('What StayOdds can do')}>
-        {({ w, room }) => {
-          const clever = card('clever', t('Things you may not expect from a hotel app'), region('iceland'), true);
+      <SimplePage page="features" pushed noWatch question={t('What StayOdds can do')} hero={clever}>
+        {({ w, room, lap }) => {
           const rest = [
-            card('hotels', t('Scores, maps and awards'), { photo: HOME_HOTEL_PHOTOS['soneva-jani'], tiny: HOME_TINY['soneva-jani'] }),
-            card('flights', t('Live times and your passport'), { photo: GLOBE, tiny: HOME_TINY.globe }),
-            card('trips', t('Plan, share and pack'), region('italy')),
-            card('prices', t('The cheapest weeks to go'), region('thailand')),
-            card('phone', t('Widgets, watch and voice'), region('japan')),
-            card('ai', t('Ask, watch and play'), region('singapore')),
+            card('hotels', t('Scores, maps and awards'), FACES.hotels),
+            card('flights', t('Live times and your passport'), FACES.flights),
+            card('trips', t('Plan, share and pack'), FACES.trips),
+            card('prices', t('The cheapest weeks to go'), FACES.prices),
+            card('phone', t('Widgets, watch and voice'), FACES.phone),
+            card('ai', t('Ask, watch and play'), FACES.ai),
           ];
           const row = (a: number, b: number) => <View key={a} style={{ flex: 1, flexDirection: 'row', gap: GAP }}>{rest.slice(a, b)}</View>;
+          if (lap) return <View style={{ height: Math.max(300, room), gap: GAP }}>{row(0, 3)}{row(3, 6)}</View>;
           if (w >= 600 && w > room * 1.1) {
             return (
               <View style={{ height: Math.max(340, room), flexDirection: 'row', gap: GAP }}>
@@ -335,6 +349,7 @@ function FeaturesScreen() {
   const [room, onRoom] = useRoom();
   const inner = Math.min(room, 1100) - horizontalPadding * 2;
   const cols = inner >= 680 ? 2 : 1;
+  const lap = useLaptop();
   const [tab, setTab] = useState<Tab>(() => tabFor(group));
   const [query, setQuery] = useState('');
   // a second link while the page is already open
@@ -369,11 +384,12 @@ function FeaturesScreen() {
     ) : null;
 
   return (
+    <>
     <ScrollView
       onLayout={onRoom}
       keyboardDismissMode="on-drag"
       keyboardShouldPersistTaps="handled"
-      style={{ flex: 1, backgroundColor: colors.sand }}
+      style={[{ flex: 1, backgroundColor: colors.sand }, lap.body]}
       contentContainerStyle={{ paddingHorizontal: horizontalPadding, paddingTop: 8, paddingBottom: 44, gap: 16, width: '100%', maxWidth: 1100, alignSelf: 'center' }}
     >
       <FullFrame />
@@ -383,7 +399,7 @@ function FeaturesScreen() {
         found.length ? <GroupColumns cols={cols}>{found.map((r) => <Feature key={r.title} r={r} />)}</GroupColumns> : <Text style={{ textAlign: 'center', padding: 24, fontSize: 16, color: colors.inkSecondary }}>{t('Nothing matches that search.')}</Text>
       ) : (
         <>
-          {picture}
+          {lap.on && tab === 'trips' ? null : picture}
           {shown.map((s) => (
             <View key={s.id} style={{ gap: 10 }}>
               {shown.length > 1 ? <Heading title={s.title} /> : null}
@@ -393,6 +409,11 @@ function FeaturesScreen() {
         </>
       )}
     </ScrollView>
+    <LaptopTop lap={lap}>
+      {tab === 'trips' ? <LaptopPhoto key={tab} title={t('Try it with a sample trip')} sub={t('See the newest features with a sample trip, without changing your own.')} {...FACES.trips} onPress={() => router.push('/settings-more?p=demo' as never)} />
+        : <LaptopPhoto key={tab} title={t(TABS.find((x) => x.k === tab)?.n ?? 'Everything')} {...FACES[tab]} />}
+    </LaptopTop>
+    </>
   );
 }
 

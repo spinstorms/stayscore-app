@@ -1,3 +1,7 @@
+import { GLOBE } from '../components/SimpleHome';
+import { HOME_TINY } from '../lib/homePhotos';
+import { LaptopPhoto, LaptopPlace, LaptopTop } from '../components/LaptopTop';
+import { useLaptop } from '../lib/laptop';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import React from 'react';
 import { Platform, ScrollView, View } from 'react-native';
@@ -13,6 +17,9 @@ import { t } from '../lib/i18n';
 import { useThemeColors } from '../lib/theme';
 import { Text } from '../lib/TText';
 
+/** the photo over the top half of a phone folded like a laptop */
+const PHOTO: Record<string, string> = { ai: 'singapore', demo: 'italy', icon: 'maldives', colours: 'morocco' };
+
 /**
  * The bigger Settings panels on their own pages (15 Dec 2026 Settings redo), so the main list stays a plain list like
  * the phone's own Settings: Lock Screen countdowns and loyalty status, the on-device AI check, and the demo try-outs.
@@ -23,6 +30,7 @@ export default function SettingsMoreScreen() {
   const { isDark } = useThemeColors();
   const insets = usePageInsets();
   const IOS = Platform.OS === 'ios';
+  const lap = useLaptop();
   const page =
     p === 'ai'
       ? { title: t('AI on this phone'), intro: IOS ? t('Ask StayOdds runs on your iPhone with Apple Intelligence: free, private and with no internet needed.') : t('Ask StayOdds runs on your phone with Gemini Nano: free and private.'), body: <AITestCard /> }
@@ -55,7 +63,7 @@ export default function SettingsMoreScreen() {
         }}
       />
       <ScrollView
-        style={{ flex: 1, backgroundColor: c.bg }}
+        style={[{ flex: 1, backgroundColor: c.bg }, lap.body]}
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{ padding: 16, paddingLeft: 16 + insets.left, paddingRight: 16 + insets.right, paddingBottom: insets.bottom + 40, gap: 16, maxWidth: 720, width: '100%', alignSelf: 'center' }}
       >
@@ -63,6 +71,7 @@ export default function SettingsMoreScreen() {
         <Text style={{ fontSize: 17, lineHeight: 23, color: c.secondary, marginHorizontal: 4 }}>{page.intro}</Text>
         <View style={{ backgroundColor: c.cell, borderRadius: IOS ? 26 : 28, padding: 12, gap: 10 }}>{page.body}</View>
       </ScrollView>
+      <LaptopTop lap={lap}>{p === 'flights' ? <LaptopPhoto photo={GLOBE} tiny={HOME_TINY.globe} /> : <LaptopPlace k={PHOTO[p ?? ''] ?? 'japan'} />}</LaptopTop>
     </>
   );
 }

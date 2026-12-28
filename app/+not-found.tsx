@@ -1,3 +1,5 @@
+import { LaptopPlace, LaptopTop } from '../components/LaptopTop';
+import { useLaptop } from '../lib/laptop';
 import { Link, Stack } from 'expo-router';
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -7,15 +9,17 @@ import { t } from '../lib/i18n';
 import { Colors } from '../lib/theme';
 
 export default function NotFoundScreen() {
+  const lap = useLaptop();
   return (
     <>
       <Stack.Screen options={{ title: BRAND.name, headerBackTitle: t('Back') }} />
-      <View style={styles.container}>
+      <View style={[styles.container, lap.body]}>
         <Text style={styles.title}>We couldn't find that screen.</Text>
         <Link href="/" style={styles.link}>
           <Text style={styles.linkText}>Return to {BRAND.name} Home</Text>
         </Link>
       </View>
+      <LaptopTop lap={lap}><LaptopPlace k="iceland" /></LaptopTop>
     </>
   );
 }

@@ -1,3 +1,5 @@
+import { FLOAT_GAP, floatBox } from '../lib/floatBox';
+import { HINGE_CLEAR, useLaptop } from '../lib/laptop';
 import { Ionicons } from '../lib/SystemIcon';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -72,7 +74,9 @@ export default function HigherLowerScreen() {
     if (width > 0 && height > 0 && (Math.abs(width - stage.w) > 0.5 || Math.abs(height - stage.h) > 0.5)) setStage({ w: width, h: height });
   };
   // side by side when the screen is wider than tall (iPad landscape, an open foldable), stacked when tall
-  const wide = stage.w >= stage.h;
+  // half folded like a laptop: one hotel on each half, each in its own rounded box clear of the hinge
+  const { on: laptop } = useLaptop({ rail: false });
+  const wide = !laptop && stage.w >= stage.h;
   const pw = wide ? stage.w / 2 : stage.w;
   const ph = wide ? stage.h : stage.h / 2;
   const step = wide ? pw : ph;
@@ -269,6 +273,7 @@ export default function HigherLowerScreen() {
               offset={offset}
               step={step}
               wide={wide}
+              boxed={laptop}
               pw={pw}
               ph={ph}
               role={role}
@@ -296,8 +301,8 @@ export default function HigherLowerScreen() {
             width: badgeSize,
             height: badgeSize,
             borderRadius: badgeSize / 2,
-            left: stage.w / 2 - badgeSize / 2,
-            top: stage.h / 2 - badgeSize / 2,
+            left: laptop ? stage.w - badgeSize - 28 : stage.w / 2 - badgeSize / 2,
+            top: laptop ? stage.h / 2 - HINGE_CLEAR - badgeSize - 18 : stage.h / 2 - badgeSize / 2,
             backgroundColor: phase === 'right' ? GREEN : phase === 'wrong' || phase === 'over' ? RED : ORANGE,
           },
           badgeStyle,
@@ -313,7 +318,7 @@ export default function HigherLowerScreen() {
       </Animated.View>
 
       {/* top bar over the photos */}
-      <View style={[styles.topBar, { top: insets.top + 6, left: insets.left + 14, right: insets.right + 14 }]} pointerEvents="box-none">
+      <View style={[styles.topBar, laptop ? { top: Math.max(insets.top + 6, HINGE_CLEAR + 12), left: insets.left + 26, right: insets.right + 26 } : { top: insets.top + 6, left: insets.left + 14, right: insets.right + 14 }]} pointerEvents="box-none">
         <Pressable accessibilityRole="button" accessibilityLabel={t('Close')} onPress={() => router.back()} style={styles.glassBtn} hitSlop={8}>
           <Ionicons name="close" size={22} color="#fff" />
         </Pressable>
@@ -347,6 +352,7 @@ export default function HigherLowerScreen() {
           onShare={onShare}
           onClose={() => router.back()}
           bottomInset={insets.bottom}
+          halves={laptop}
         />
       ) : null}
     </View>
@@ -359,6 +365,7 @@ function Panel({
   offset,
   step,
   wide,
+  boxed,
   pw,
   ph,
   role,
@@ -378,6 +385,7 @@ function Panel({
   offset: SharedValue<number>;
   step: number;
   wide: boolean;
+  boxed: boolean;
   pw: number;
   ph: number;
   role: 'known' | 'challenger';
@@ -400,14 +408,15 @@ function Panel({
     return { transform: wide ? [{ translateX: d }] : [{ translateY: d }] };
   });
   const base = Math.min(pw, ph * 1.15);
-  const numSize = clamp(base * 0.25, 56, 132);
+  // in a half screen of its own the number is a little smaller, so a two line name stays clear of the close button
+  const numSize = clamp(base * (boxed ? 0.21 : 0.25), 56, 132);
   const nameSize = clamp(base * 0.072, 22, 40);
   const placeSize = clamp(base * 0.04, 15, 20);
   const plateH = clamp(base * 0.04, 14, 22);
   const padX = clamp(pw * 0.07, 20, 48);
   // stacked: the top photo keeps its words clear of the badge below it; the bottom one clear of the home bar
   const isTop = !wide && role === 'known';
-  const padBottom = isTop ? clamp(ph * 0.11, 44, 70) : bottomInset + clamp(ph * 0.06, 20, 40);
+  const padBottom = isTop && boxed ? 20 : isTop ? clamp(ph * 0.11, 44, 70) : bottomInset + clamp(ph * 0.06, 20, 40);
   const padTop = wide ? topInset : role === 'known' ? topInset : clamp(ph * 0.11, 44, 70);
   const showNumber = role === 'known' || revealed != null;
   const value = role === 'known' ? card.score : revealed ?? 0;
@@ -417,6 +426,7 @@ function Panel({
 
   return (
     <Animated.View style={[styles.panel, { width: pw, height: ph }, pos]}>
+      <View style={boxed ? { position: 'absolute', top: HINGE_CLEAR, bottom: HINGE_CLEAR, left: FLOAT_GAP, right: FLOAT_GAP + rightInset, ...floatBox } : StyleSheet.absoluteFill}>
       <Image
         source={photo.source}
         placeholder={photo.placeholder}
@@ -432,8 +442,9 @@ function Panel({
         style={[
           StyleSheet.absoluteFill,
           {
-            backgroundImage:
-              'linear-gradient(to bottom, rgba(12,9,7,0.55) 0%, rgba(12,9,7,0.05) 26%, rgba(12,9,7,0.10) 46%, rgba(12,9,7,0.72) 78%, rgba(12,9,7,0.92) 100%)',
+            backgroundImage: boxed
+              ? 'linear-gradient(to bottom, rgba(12,9,7,0.45) 0%, rgba(12,9,7,0.05) 20%, rgba(12,9,7,0.42) 38%, rgba(12,9,7,0.72) 72%, rgba(12,9,7,0.92) 100%)'
+              : 'linear-gradient(to bottom, rgba(12,9,7,0.55) 0%, rgba(12,9,7,0.05) 26%, rgba(12,9,7,0.10) 46%, rgba(12,9,7,0.72) 78%, rgba(12,9,7,0.92) 100%)',
           } as object,
         ]}
       />
@@ -490,6 +501,7 @@ function Panel({
           </View>
         )}
       </View>
+      </View>
     </Animated.View>
   );
 }
@@ -525,6 +537,7 @@ function GameOver({
   onShare,
   onClose,
   bottomInset,
+  halves,
 }: {
   streak: number;
   best: number;
@@ -536,6 +549,8 @@ function GameOver({
   onShare: () => void;
   onClose: () => void;
   bottomInset: number;
+  /** half folded like a laptop: the result on the top half and the buttons on the lower one, so the fold cuts neither */
+  halves: boolean;
 }) {
   const card = isDark ? '#1E1C1A' : '#FFFFFF';
   const ink = isDark ? '#F4EEE8' : '#1B1714';
@@ -549,35 +564,53 @@ function GameOver({
         y: known.score,
       })
     : t('You have seen every hotel in the deck.');
+  const result = (
+    <>
+      <Text style={styles.overEyebrow}>{t('GAME OVER')}</Text>
+      <Text style={[styles.overNum, { color: ORANGE }]}>{streak}</Text>
+      <Text style={[styles.overSub, { color: ink }]}>{t('right in a row')}</Text>
+      {newBest ? (
+        <View style={styles.newBest}>
+          <Ionicons name="trophy" size={15} color="#fff" />
+          <Text style={styles.newBestText}>{t('New best!')}</Text>
+        </View>
+      ) : (
+        <Text style={[styles.overBest, { color: ink2 }]}>{t('Your best: {n}', { n: best })}</Text>
+      )}
+    </>
+  );
+  const next = (
+    <>
+      <Text style={[styles.overLine, { color: ink2 }]}>{line}</Text>
+      <Pressable accessibilityRole="button" onPress={onAgain} style={({ pressed }) => [styles.againBtn, pressed && { opacity: 0.9, transform: [{ scale: 0.98 }] }]}>
+        <Ionicons name="refresh" size={20} color="#fff" />
+        <Text style={styles.againText}>{t('Play again')}</Text>
+      </Pressable>
+      <View style={styles.overRow}>
+        <Pressable accessibilityRole="button" onPress={onShare} style={[styles.ghostBtn, { borderColor: isDark ? '#3A3430' : '#E7DCC8' }]}>
+          <Ionicons name="share-outline" size={18} color={ORANGE} />
+          <Text style={[styles.ghostText, { color: ink }]}>{t('Share')}</Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" onPress={onClose} style={[styles.ghostBtn, { borderColor: isDark ? '#3A3430' : '#E7DCC8' }]}>
+          <Ionicons name="home-outline" size={18} color={ORANGE} />
+          <Text style={[styles.ghostText, { color: ink }]}>{t('Done')}</Text>
+        </Pressable>
+      </View>
+    </>
+  );
+  if (halves) {
+    return (
+      <Animated.View entering={FadeIn.duration(260)} style={[StyleSheet.absoluteFill, styles.overBackdrop, { padding: 0 }]}>
+        <View style={styles.overHalf}><Animated.View entering={FadeInDown.springify().damping(16)} style={[styles.overCard, { backgroundColor: card }]}>{result}</Animated.View></View>
+        <View style={[styles.overHalf, { paddingBottom: bottomInset }]}><Animated.View entering={FadeInDown.springify().damping(16)} style={[styles.overCard, { backgroundColor: card }]}>{next}</Animated.View></View>
+      </Animated.View>
+    );
+  }
   return (
     <Animated.View entering={FadeIn.duration(260)} style={[StyleSheet.absoluteFill, styles.overBackdrop, { paddingBottom: bottomInset }]}>
       <Animated.View entering={FadeInDown.springify().damping(16)} style={[styles.overCard, { backgroundColor: card }]}>
-        <Text style={styles.overEyebrow}>{t('GAME OVER')}</Text>
-        <Text style={[styles.overNum, { color: ORANGE }]}>{streak}</Text>
-        <Text style={[styles.overSub, { color: ink }]}>{t('right in a row')}</Text>
-        {newBest ? (
-          <View style={styles.newBest}>
-            <Ionicons name="trophy" size={15} color="#fff" />
-            <Text style={styles.newBestText}>{t('New best!')}</Text>
-          </View>
-        ) : (
-          <Text style={[styles.overBest, { color: ink2 }]}>{t('Your best: {n}', { n: best })}</Text>
-        )}
-        <Text style={[styles.overLine, { color: ink2 }]}>{line}</Text>
-        <Pressable accessibilityRole="button" onPress={onAgain} style={({ pressed }) => [styles.againBtn, pressed && { opacity: 0.9, transform: [{ scale: 0.98 }] }]}>
-          <Ionicons name="refresh" size={20} color="#fff" />
-          <Text style={styles.againText}>{t('Play again')}</Text>
-        </Pressable>
-        <View style={styles.overRow}>
-          <Pressable accessibilityRole="button" onPress={onShare} style={[styles.ghostBtn, { borderColor: isDark ? '#3A3430' : '#E7DCC8' }]}>
-            <Ionicons name="share-outline" size={18} color={ORANGE} />
-            <Text style={[styles.ghostText, { color: ink }]}>{t('Share')}</Text>
-          </Pressable>
-          <Pressable accessibilityRole="button" onPress={onClose} style={[styles.ghostBtn, { borderColor: isDark ? '#3A3430' : '#E7DCC8' }]}>
-            <Ionicons name="home-outline" size={18} color={ORANGE} />
-            <Text style={[styles.ghostText, { color: ink }]}>{t('Done')}</Text>
-          </Pressable>
-        </View>
+        {result}
+        {next}
       </Animated.View>
     </Animated.View>
   );
@@ -638,6 +671,7 @@ const styles = StyleSheet.create({
   pillGlass: { backgroundColor: 'rgba(20,16,13,0.45)', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.3)' },
   pillText: { color: '#fff', fontWeight: '900', fontSize: 16, fontVariant: ['tabular-nums'] },
   overBackdrop: { backgroundColor: 'rgba(8,6,5,0.62)', alignItems: 'center', justifyContent: 'center', padding: 20 },
+  overHalf: { flex: 1, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
   overCard: { width: '100%', maxWidth: 440, borderRadius: 28, paddingHorizontal: 26, paddingTop: 26, paddingBottom: 22, alignItems: 'center', ...shadow },
   overEyebrow: { color: ORANGE, fontWeight: '900', letterSpacing: 2, fontSize: 14 },
   overNum: { fontSize: 112, lineHeight: 118, fontWeight: '900', letterSpacing: -3, fontVariant: ['tabular-nums'] },

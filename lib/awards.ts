@@ -179,6 +179,16 @@ export function hasStarRestaurant(h: Hotel, dining: DiningMap): boolean {
   return (dining[h.id] || []).some((r) => /MICHELIN Star/.test(r.distinction || ''));
 }
 
+/** how many stars a hotel's best restaurant has, and that restaurant's name */
+export function bestStar(h: Hotel, dining: Record<string, { name?: string; distinction: string }[] | undefined>): { stars: number; name: string } | null {
+  let best: { stars: number; name: string } | null = null;
+  for (const r of dining[h.id] || []) {
+    const n = Number(/^([123]) MICHELIN Star/.exec(r.distinction || '')?.[1] || 0);
+    if (n && (!best || n > best.stars)) best = { stars: n, name: r.name || '' };
+  }
+  return best;
+}
+
 /** The world map's multi-select award filters, same ids and wording as stayodds.com/hotels/. */
 export const AWARD_FILTERS: { id: AwardFilterId; label: string; test: (h: Hotel, dining: DiningMap) => boolean }[] = [
   { id: 'keys', label: 'MICHELIN Keys', test: (h) => michelinKeys(h) != null },

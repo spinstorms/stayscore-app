@@ -40,7 +40,7 @@ export function StayWeatherLine({ wx, ink, sub, size = 13 }: { wx: StopWx | null
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 2 }} accessibilityLabel={`Weather: ${line.text}, ${line.tag}`}>
       <Ionicons name={`${line.icon}${line.icon === 'sunny' || line.icon === 'snow' ? '' : '-outline'}` as never} size={size + 1} color="#F2A23A" />
       <Text style={{ color: sub, fontSize: size - 0.5, fontWeight: '700' }}>{line.short}</Text>
-      <Text style={{ color: ink, fontSize: size, fontWeight: '700', flexShrink: 1 }} numberOfLines={1}>
+      <Text style={{ color: ink, fontSize: size, fontWeight: '700', flexShrink: 1 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78}>
         {line.text}
       </Text>
     </View>

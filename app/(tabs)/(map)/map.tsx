@@ -1120,7 +1120,7 @@ function WorldMap() {
   // "76 hotels here", "Bali: 61 hotels", or the trip's name
   const headLabel =
     inView !== null || areaBounds
-      ? t('{0} hotels here', { 0: fmtNum(headCount) })
+      ? t(headCount === 1 ? '1 hotel here' : '{0} hotels here', { 0: fmtNum(headCount) })
       : !activeTrip && viewport.id === 'world' && headCount >= 4000
         ? t('{0} hotels', { 0: `${fmtNum(4000)}+` }) // Oliver: over 4,000, never an exact count
         : `${activeTrip ? activeTrip.name : t(viewport.label)}: ${t('{0} hotels', { 0: fmtNum(headCount) })}`;
@@ -1432,7 +1432,7 @@ function WorldMap() {
             >
               <Ionicons name="locate" size={14} color="#FFFFFF" />
               <Text style={[styles.reopenPillText, { color: '#FFFFFF' }]}>
-                {t('{0} hotels here', { 0: fmtNum(countOf(visibleHotels.length)) })}
+                {t(countOf(visibleHotels.length) === 1 ? '1 hotel here' : '{0} hotels here', { 0: fmtNum(countOf(visibleHotels.length)) })}
               </Text>
               <Ionicons name="close-circle" size={15} color="rgba(255,255,255,0.9)" />
             </GlassSurface>

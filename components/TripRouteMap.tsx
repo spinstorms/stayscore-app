@@ -33,6 +33,7 @@ export interface TripRouteMapProps {
   onSelectStop?: (hotel: Hotel) => void;
   onSelectSearchPin?: (hotel: Hotel) => void;
   onOpenFullMap?: () => void;
+  onTapMap?: () => void;
   /** drawn on the native map only */
   journeys?: TripJourney[];
   /** native only: "Edit" on a flight's details card */

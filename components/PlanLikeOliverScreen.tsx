@@ -4,6 +4,8 @@
  * on why it's in and a link to his video. "Make it a trip" puts it in the Trip Planner with the nights and start date.
  * The phone's AI only reads the sentence (places, month); the route, nights and scores are plain code over our data.
  */
+import { useLaptop } from '../lib/laptop';
+import { LaptopTop } from './LaptopTop';
 import { ScorePlate } from './GapChip';
 import { Ionicons } from '../lib/SystemIcon';
 import { fmtNum } from '../lib/format';
@@ -69,6 +71,8 @@ export default function PlanLikeOliverScreen() {
 
   const heroHotel = plan?.stops[0]?.hotel ?? mine.find((h) => h.overall != null) ?? mine[0];
   const wide = winW >= 700;
+  const lap = useLaptop();
+  const lapOn = lap.on;
   const contentW = Math.min(winW - insets.left - insets.right, 760);
 
   const run = useCallback(
@@ -83,12 +87,12 @@ export default function PlanLikeOliverScreen() {
         const p = await planLikeOliver(query, hotels);
         setPlan(p);
         setText('');
-        setTimeout(() => scrollRef.current?.scrollTo({ y: wide ? 280 : 330, animated: true }), 250);
+        setTimeout(() => scrollRef.current?.scrollTo({ y: lapOn ? 0 : wide ? 280 : 330, animated: true }), 250);
       } finally {
         setBusy(false);
       }
     },
-    [hotels, wide]
+    [hotels, wide, lapOn]
   );
 
   // opened with words already (Ask StayOdds, a link): plan straight away once the hotels are here
@@ -122,6 +126,25 @@ export default function PlanLikeOliverScreen() {
   };
 
   const heroH = wide ? 260 : 300;
+  const hero = (
+    <View style={[s.hero, lap.on ? { flex: 1, borderRadius: 0 } : { height: heroH }, { backgroundColor: card }]}>
+      {heroHotel ? (
+        <Image source={resolveHotelPhotoSource(heroHotel.id, heroHotel.thumbnail) as never} style={StyleSheet.absoluteFill} contentFit="cover" transition={250} />
+      ) : null}
+      <SmoothShade stops={[[0, 0.35], [0.35, 0.05], [0.55, 0.2], [1, 0.92]]} />
+      <View style={s.heroTop}>
+        <View style={s.heroBadge}>
+          <Ionicons name="videocam" size={14} color="#fff" />
+          <Text style={s.heroBadgeText}>{t('{0} hotels we filmed', { 0: mine.length })}</Text>
+        </View>
+        {heroHotel ? <BrandPlate brand={heroHotel.brand} hotelId={heroHotel.id} height={16} maxWidth={90} /> : null}
+      </View>
+      <View style={s.heroBottom}>
+        <Text style={s.heroTitle}>{t('Plan it like Uncharted Itinerary')}</Text>
+        <Text style={s.heroSub}>{t('A route made only of hotels Uncharted Itinerary stayed in and reviewed on film.')}</Text>
+      </View>
+    </View>
+  );
 
   return (
     <>
@@ -139,30 +162,14 @@ export default function PlanLikeOliverScreen() {
       />
       <ScrollView keyboardDismissMode="on-drag"
         ref={scrollRef}
-        style={{ flex: 1, backgroundColor: bg }}
+        style={[{ flex: 1, backgroundColor: bg }, lap.body]}
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingBottom: insets.bottom + 48, paddingLeft: insets.left, paddingRight: insets.right }}
       >
         <View style={{ width: contentW, alignSelf: 'center', paddingHorizontal: 16, gap: 18, paddingTop: 8 }}>
           {/* hero: a real photo from one of Oliver's own stays */}
-          <View style={[s.hero, { height: heroH, backgroundColor: card }]}>
-            {heroHotel ? (
-              <Image source={resolveHotelPhotoSource(heroHotel.id, heroHotel.thumbnail) as never} style={StyleSheet.absoluteFill} contentFit="cover" transition={250} />
-            ) : null}
-            <SmoothShade stops={[[0, 0.35], [0.35, 0.05], [0.55, 0.2], [1, 0.92]]} />
-            <View style={s.heroTop}>
-              <View style={s.heroBadge}>
-                <Ionicons name="videocam" size={14} color="#fff" />
-                <Text style={s.heroBadgeText}>{t('{0} hotels we filmed', { 0: mine.length })}</Text>
-              </View>
-              {heroHotel ? <BrandPlate brand={heroHotel.brand} hotelId={heroHotel.id} height={16} maxWidth={90} /> : null}
-            </View>
-            <View style={s.heroBottom}>
-              <Text style={s.heroTitle}>{t('Plan it like Uncharted Itinerary')}</Text>
-              <Text style={s.heroSub}>{t('A route made only of hotels Uncharted Itinerary stayed in and reviewed on film.')}</Text>
-            </View>
-          </View>
+          {lap.on ? null : hero}
 
           {/* the ask */}
           <View style={[s.askCard, { backgroundColor: card, borderColor: hairline }]}>
@@ -230,6 +237,7 @@ export default function PlanLikeOliverScreen() {
           ) : null}
         </View>
       </ScrollView>
+      <LaptopTop lap={lap}>{hero}</LaptopTop>
     </>
   );
 }

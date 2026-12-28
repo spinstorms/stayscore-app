@@ -1,6 +1,8 @@
+import { GuestPill, LaptopHotel, LaptopTop } from '../components/LaptopTop';
+import { useLaptop } from '../lib/laptop';
 import { Image } from '../components/SafeImage';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 import { BrandPlate } from '../components/BrandPlate';
 import { FullTop, Group, LineRow } from '../components/FullPage';
@@ -22,12 +24,14 @@ import {
   TL_EXPLAINER,
   W50_EXPLAINER,
   awardList,
+  bestStar,
   guestScore,
   laListeScore,
   tlRank,
   w50Rank,
   type AwardListId,
 } from '../lib/awards';
+import { loadGuestRanks } from '../lib/ranks';
 import { withSimple } from '../components/SimplePages';
 import { SimpleAwards } from '../components/SimplePagesMore';
 import { t } from '../lib/i18n';
@@ -55,7 +59,11 @@ const LIST_AWARD: Record<AwardListId, OfficialAward> = {
 } as unknown as Record<AwardListId, OfficialAward>;
 
 type OurList = 'top10' | 'gold' | 'ours';
-const listFrom = (x?: string): OurList | AwardListId => (x === 'gold' || x === 'ours' ? x : AWARD_LISTS.find((l) => l.id === x)?.id ?? 'top10');
+type ListId = OurList | 'stars' | AwardListId;
+const listFrom = (x?: string): ListId => (x === 'gold' || x === 'ours' || x === 'top10' || x === 'stars' ? x : AWARD_LISTS.find((l) => l.id === x)?.id ?? 'michelin3');
+const STAR = (n: number) => ({ awardBody: 'MICHELIN Guide', label: `${n} MICHELIN Star${n > 1 ? 's' : ''}` }) as unknown as OfficialAward;
+/** the best known first (Oliver, 28 Dec 2026: "I think we should put the other awards first, such as Michelin Keys") */
+const ORDER: (AwardListId | 'stars')[] = ['michelin3', 'stars', 'w50', 'tl100', 'laliste', 'michelin2', 'michelin1'];
 
 function AwardListsScreen() {
   const router = useRouter();
@@ -73,11 +81,11 @@ function AwardListsScreen() {
   const ink2 = { color: colors.inkSecondary };
   const params = useLocalSearchParams<{ list?: string }>();
   const { hotels } = useStayOdds();
-  // our own two come first (Oliver, 28 Dec 2026: "Always give preference to mine"). They are not the
+  // our own three come last (Oliver, 28 Dec 2026: "it's a bit pretentious to have our awards at the top"). They are not the
   // same: Gold is a grade any hotel can earn; the Top 10 is our own ranking, for hotels with an expert award only, 1,000 reviews
   // on three sites, and guests set the order (scripts/build_top_lists.py on the website, since 11 Dec)
   const collections = useCollections();
-  const [active, setActive] = useState<OurList | AwardListId>(listFrom(params.list));
+  const [active, setActive] = useState<ListId>(listFrom(params.list));
   // a second link while the page is already open
   const [seen, setSeen] = useState(params.list);
   if (params.list !== seen) {
@@ -86,7 +94,20 @@ function AwardListsScreen() {
   }
   const def = AWARD_LISTS.find((l) => l.id === active);
   const ours = active === 'gold' || active === 'top10' || active === 'ours';
+  const [dining, setDining] = useState<Record<string, { name: string; distinction: string }[] | undefined>>({});
+  useEffect(() => {
+    let on = true;
+    loadGuestRanks().then((d) => { if (on && d?.extras) setDining(Object.fromEntries(Object.entries(d.extras).map(([id, x]) => [id, x.dining]))); });
+    return () => { on = false; };
+  }, []);
   const rows = useMemo(() => {
+    if (active === 'stars') {
+      return hotels
+        .map((h) => ({ h, n: bestStar(h, dining)?.stars ?? 0, g: guestScore(h) ?? -1 }))
+        .filter((x) => x.n)
+        .sort((a, b) => b.n - a.n || b.g - a.g || a.h.name.localeCompare(b.h.name))
+        .map((x) => x.h);
+    }
     if (active === 'top10') {
       const byId = new Map(hotels.map((h) => [h.id, h]));
       const ten = (collections.find((c) => c.slug === 'top-10')?.ids ?? []).map((id) => byId.get(id)).filter(Boolean) as Hotel[];
@@ -100,7 +121,7 @@ function AwardListsScreen() {
       .filter((x) => { const k = logoTier(x.v, x.h); return k === 'goldOurs' || k === active; })
       .sort((a, b) => b.v - a.v || (b.h.verifiedGuest?.licensed?.reviewCount ?? 0) - (a.h.verifiedGuest?.licensed?.reviewCount ?? 0))
       .map((x) => x.h);
-  }, [hotels, active, collections]);
+  }, [hotels, active, collections, dining]);
   const explainer =
     active === 'w50'
       ? W50_EXPLAINER
@@ -110,17 +131,23 @@ function AwardListsScreen() {
           ? LALISTE_EXPLAINER
           : MICHELIN_EXPLAINER;
 
-  const look = awardLook(LIST_AWARD[ours ? 'w50' : (active as AwardListId)]);
+  // half folded like a laptop: the first hotel stands in the top half, and the list goes on from the second
+  const lap = useLaptop({ off: !rows.length });
+  const skip = lap.on ? 1 : 0;
+  const best = rows[0];
+  const bestG = best && (active === 'laliste' ? laListeScore(best) : active === 'top10' ? computeStayOdds(best).guest100 : ours ? null : guestScore(best));
+  const look = awardLook(LIST_AWARD[ours || active === 'stars' ? 'michelin3' : (active as AwardListId)]);
   const renderItem = ({ item, index }: { item: Hotel; index: number }) => {
     const odds = computeStayOdds(item).greatStayOdds;
     const g = active === 'top10' ? computeStayOdds(item).guest100 : ours ? odds : guestScore(item);
     const ll = active === 'laliste' ? laListeScore(item) : null;
-    const rankNum = active === 'w50' ? w50Rank(item) : active === 'tl100' ? tlRank(item) : index + 1;
+    const star = active === 'stars' ? bestStar(item, dining) : null;
+    const rankNum = active === 'w50' ? w50Rank(item) : active === 'tl100' ? tlRank(item) : index + 1 + skip;
     return (
       <PressableBounce scaleTo={0.98} wrapStyle={{ width: cellW }} accessibilityRole="button" style={[styles.row, card]} onPress={() => { lightImpact(); router.push({ pathname: '/hotel/[id]', params: { id: item.id } }); }}>
         {ours ? (
           <Text style={[styles.rank, { color: orange }]} maxFontSizeMultiplier={1.2} numberOfLines={1} adjustsFontSizeToFit>{rankNum}</Text>
-        ) : (
+        ) : star ? null : (
           <View style={{ minWidth: 38, minHeight: 38, paddingHorizontal: 6, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: look.bg === '#FFFFFF' ? '#C8102E' : look.bg, backgroundImage: look.bg2, experimental_backgroundImage: look.bg2 } as object}>
             <Text style={{ color: look.bg === '#FFFFFF' ? '#FFFFFF' : look.ink, fontSize: 17, fontWeight: '800' }} maxFontSizeMultiplier={1.1} numberOfLines={1}>{rankNum}</Text>
           </View>
@@ -129,6 +156,12 @@ function AwardListsScreen() {
         <View style={styles.rowBody}>
           <Text style={[styles.name, ink]}>{item.name}</Text>
           <Text style={[styles.meta, ink2]}>{[item.location, item.country].filter(Boolean).join(', ')}</Text>
+          {star ? (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8, rowGap: 3, marginTop: 5 }}>
+              <AwardMark award={STAR(star.stars)} height={26} words={<Text style={[styles.meta, ink]}>{STAR(star.stars).label}</Text>} />
+              <Text style={[styles.meta, ink, { fontWeight: '700', flexShrink: 1 }]}>{star.name}</Text>
+            </View>
+          ) : null}
           <BrandPlate brand={item.brand} hotelId={item.id} height={15} maxWidth={84} style={{ marginTop: 4 }} />
         </View>
         <View style={styles.scoreBox}>
@@ -145,7 +178,14 @@ function AwardListsScreen() {
       <FullTop
         page="brands"
         title="Awards"
-        tabs={[{ k: 'top10' as const, n: t('Top 10'), mark: <ScoreLogo tier="plain" size={26} /> }, { k: 'gold' as const, n: t('StayOdds Gold'), mark: <ScoreLogo tier="gold" size={26} /> }, { k: 'ours' as const, n: t('Recommended'), mark: <ScoreLogo tier="ours" size={26} /> }, ...AWARD_LISTS.map((l) => ({ k: l.id, n: l.id === 'w50' ? "World's 50 Best" : l.short, markOnly: l.id === 'laliste' || l.id === 'tl100', mark: <AwardMark award={LIST_AWARD[l.id]} height={28} words={l.id === 'laliste' || l.id === 'tl100' ? <Text style={{ fontSize: 16, fontWeight: '700', color: active === l.id ? '#FFFFFF' : colors.inkPrimary }}>{l.short}</Text> : null} /> }))]}
+        tabs={[
+          ...ORDER.map((id) => {
+            if (id === 'stars') return { k: 'stars' as const, n: t('Stars'), mark: <AwardMark award={STAR(1)} height={28} /> };
+            const l = AWARD_LISTS.find((y) => y.id === id)!;
+            return { k: l.id, n: l.id === 'w50' ? "World's 50 Best" : l.short, markOnly: l.id === 'laliste' || l.id === 'tl100', mark: <AwardMark award={LIST_AWARD[l.id]} height={28} words={l.id === 'laliste' || l.id === 'tl100' ? <Text style={{ fontSize: 16, fontWeight: '700', color: active === l.id ? '#FFFFFF' : colors.inkPrimary }}>{l.short}</Text> : null} /> };
+          }),
+          { k: 'top10' as const, n: t('Top 10'), mark: <ScoreLogo tier="plain" size={26} /> }, { k: 'gold' as const, n: t('StayOdds Gold'), mark: <ScoreLogo tier="gold" size={26} /> }, { k: 'ours' as const, n: t('Recommended'), mark: <ScoreLogo tier="ours" size={26} /> },
+        ]}
         value={active}
         onChange={setActive}
         edge={horizontalPadding}
@@ -159,6 +199,8 @@ function AwardListsScreen() {
             <Text style={{ color: '#FFFFFF', fontSize: 18, lineHeight: 23, fontWeight: '700' }} maxFontSizeMultiplier={1.3}>{t('The ten best of StayOdds Gold')}</Text>
           </View>
         </View>
+      ) : active === 'stars' ? (
+        <AwardBanner award={STAR(3)} title={t('MICHELIN-starred restaurants')} sub={t('{0} hotels with a starred restaurant inside', { 0: rows.length })} />
       ) : def ? <AwardBanner key={active} award={LIST_AWARD[def.id]} title={def.title} sub={def.note(rows.length)} /> : (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18, borderRadius: 24, padding: 20, backgroundColor: active === 'ours' ? '#E8501A' : '#1B2A5E' }}>
           <View style={active === 'ours' ? { borderRadius: 22, borderWidth: 2, borderColor: '#FFFFFF' } : null}><ScoreLogo tier={active === 'ours' ? 'ours' : 'gold'} size={84} /></View>
@@ -169,12 +211,12 @@ function AwardListsScreen() {
         </View>
       )}
       {!ours ? <Group>
-        <LineRow icon="globe-outline" title={t('Explore these hotels on 3D Globe')} onPress={() => router.push(routes.map(active) as never)} />
+        <LineRow icon="globe-outline" title={t('Explore these hotels on 3D Globe')} onPress={() => router.push((active === 'stars' ? '/map?awards=stars' : routes.map(active)) as never)} />
       </Group> : null}
     </View>
   );
 
-  const footer = active === 'top10' ? <TopTenGuide isDark={isDark} /> : ours ? <View style={{ marginTop: 10 }}><LogoGuide isDark={isDark} /></View> : (
+  const footer = active === 'top10' ? <TopTenGuide isDark={isDark} /> : ours ? <View style={{ marginTop: 10 }}><LogoGuide isDark={isDark} /></View> : active === 'stars' ? undefined : (
     <View style={[styles.about, card]}>
       <Text style={[styles.aboutTitle, ink]}>{explainer.title}</Text>
       <Text style={[styles.aboutBody, ink2]}>{explainer.body}</Text>
@@ -196,8 +238,9 @@ function AwardListsScreen() {
     <View style={{ flex: 1, backgroundColor: colors.sand }} onLayout={onRoom}>
       <FullFrame />
       <FlatList
+        style={lap.body}
         contentContainerStyle={{ paddingHorizontal: horizontalPadding, paddingTop: 8, paddingBottom: 44, width: '100%', maxWidth: 1240, alignSelf: 'center' }}
-        data={rows}
+        data={skip ? rows.slice(1) : rows}
         keyExtractor={(h) => h.id}
         renderItem={renderItem}
         key={`cols-${cols}`}
@@ -207,6 +250,7 @@ function AwardListsScreen() {
         ListFooterComponent={footer}
         initialNumToRender={12}
       />
+      <LaptopTop lap={lap}>{best ? <LaptopHotel h={best} line={[`${t('No.')} ${(active === 'w50' ? w50Rank(best) : active === 'tl100' ? tlRank(best) : null) ?? 1}`, best.location, best.country].filter(Boolean).join(' · ')} score={bestG != null ? <GuestPill value={active === 'laliste' ? `${bestG}` : `${Math.round(bestG)}%`} plain={active === 'laliste'} /> : undefined} /> : null}</LaptopTop>
     </View>
   );
 }

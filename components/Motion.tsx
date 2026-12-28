@@ -60,8 +60,10 @@ export function PressableBounce({ scaleTo = 0.95, wrapStyle, onPressIn, onPressO
 // still being built, dropped frames there. Android gets a calm eased glide instead, a shorter rise and tighter stagger.
 const ANDROID = Platform.OS === 'android';
 // Android (Oliver, 27 Dec 2026: "the animations on android are a bit fast"): this curve does nearly all its moving in the
-// first third, so a longer time alone still looked quick. Android has a gentler start and more time; iPhone is unchanged.
-const SETTLE = ANDROID ? Easing.bezier(0.25, 0.75, 0.3, 1) : Easing.bezier(0.16, 1, 0.3, 1);
+// first third, so a longer time alone still looked quick. Android has a gentler start and more time.
+// iPhone (Oliver, 28 Dec 2026: "the animations are really fast on the iPhone now ... almost just popping up"): it had stayed at the
+// quicker speeds of the 27th. Its springs are softer now, so both phones take the same time.
+const SETTLE = Easing.bezier(0.25, 0.75, 0.3, 1);
 
 export function riseIn(i: number) {
   if (ANDROID) {
@@ -74,11 +76,11 @@ export function riseIn(i: number) {
       .reduceMotion(ReduceMotion.System);
   }
   return FadeInDown.springify()
-    .damping(13)
-    .stiffness(120)
-    .mass(0.9)
-    .withInitialValues({ opacity: 0, transform: [{ translateY: 44 }] })
-    .delay(80 + Math.min(i, 7) * 70)
+    .damping(14)
+    .stiffness(62)
+    .mass(1)
+    .withInitialValues({ opacity: 0, transform: [{ translateY: 56 }] })
+    .delay(70 + Math.min(i, 7) * 90)
     .reduceMotion(ReduceMotion.System);
 }
 
@@ -99,8 +101,8 @@ export function Rise({ i = 0, style, children }: { i?: number; style?: StyleProp
  */
 export function ScreenEnter({ navigation, replayOnFocus = false, children }: { navigation?: { isFocused?: () => boolean; addListener: (e: 'focus' | 'blur', cb: () => void) => () => void }; replayOnFocus?: boolean; children: React.ReactNode }) {
   const still = useReduceMotion();
-  const y = useSharedValue(still ? 0 : ANDROID ? 48 : 34);
-  const o = useSharedValue(still ? 1 : ANDROID ? 0 : 0.35);
+  const y = useSharedValue(still ? 0 : ANDROID ? 48 : 52);
+  const o = useSharedValue(still ? 1 : 0);
   const sc = useSharedValue(still || ANDROID ? 1 : 0.97);
   // a tab made in the background has not been seen yet, so its first opening plays too (Oliver, 27 Dec 2026: "I'm not
   // really sure there's much animations": the entrance had played while the tab was hidden)
@@ -126,13 +128,13 @@ export function ScreenEnter({ navigation, replayOnFocus = false, children }: { n
       o.value = withDelay(32, withTiming(1, { duration: again ? 260 : 420, easing: Easing.out(Easing.quad) }));
       return;
     }
-    const spring = again ? { damping: 20, stiffness: 300, mass: 0.8 } : { damping: 15, stiffness: 140, mass: 0.9 };
-    y.value = again ? 20 : 34;
-    o.value = 0.35;
+    const spring = again ? { damping: 17, stiffness: 95, mass: 1 } : { damping: 14, stiffness: 62, mass: 1 };
+    y.value = again ? 34 : 52;
+    o.value = 0;
     sc.value = again ? 0.985 : 0.97;
     y.value = withSpring(0, spring);
     sc.value = withSpring(1, spring);
-    o.value = withTiming(1, { duration: again ? 160 : 280, easing: Easing.out(Easing.cubic) });
+    o.value = withTiming(1, { duration: again ? 320 : 460, easing: Easing.out(Easing.cubic) });
   };
   useEffect(() => {
     play();
@@ -201,14 +203,14 @@ export function useCardOpening(seen: boolean, calm = false) {
   const dip = useSharedValue(0);
   const opened = useRef(calm);
   const ripple = () => {
-    const wait = 10 + nextTurn() * (ANDROID ? 45 : 32);
-    dip.set(withDelay(wait, withSequence(withTiming(1, { duration: ANDROID ? 160 : 110, easing: SETTLE }), ANDROID ? withTiming(0, { duration: 380, easing: SETTLE }) : withSpring(0, { damping: 13, stiffness: 260, mass: 0.7 }))));
+    const wait = 10 + nextTurn() * 45;
+    dip.set(withDelay(wait, withSequence(withTiming(1, { duration: 160, easing: SETTLE }), ANDROID ? withTiming(0, { duration: 380, easing: SETTLE }) : withSpring(0, { damping: 13, stiffness: 120, mass: 0.8 }))));
   };
   // quicker on a return than the first time, all in place within about half a second
   const open = (again = false) => {
-    const wait = again ? 10 + nextTurn() * (ANDROID ? 45 : 32) : 30 + nextTurn() * (ANDROID ? 70 : 50);
-    p.set(withDelay(wait, ANDROID ? withTiming(1, { duration: again ? 420 : 640, easing: SETTLE }) : withSpring(1, again ? { damping: 19, stiffness: 280, mass: 0.8 } : { damping: 15, stiffness: 150, mass: 0.9 })));
-    zoom.set(withDelay(wait, withTiming(1, { duration: (again ? 520 : 900) * (ANDROID ? 1.35 : 1), easing: SETTLE })));
+    const wait = again ? 10 + nextTurn() * 45 : 30 + nextTurn() * 70;
+    p.set(withDelay(wait, ANDROID ? withTiming(1, { duration: again ? 420 : 640, easing: SETTLE }) : withSpring(1, again ? { damping: 17, stiffness: 95, mass: 1 } : { damping: 14, stiffness: 62, mass: 1 })));
+    zoom.set(withDelay(wait, withTiming(1, { duration: (again ? 700 : 1215), easing: SETTLE })));
   };
   useEffect(() => {
     if (!seen || opened.current) return;
@@ -299,7 +301,7 @@ export function GrowFill({ style, i = 0, from = 'left' }: { style?: StyleProp<Vi
   const still = useReduceMotion();
   const g = useSharedValue(0);
   useEffect(() => {
-    g.set(still ? 1 : withDelay(120 + Math.min(i, 8) * 45, withTiming(1, { duration: ANDROID ? 840 : 620, easing: SETTLE })));
+    g.set(still ? 1 : withDelay(120 + Math.min(i, 8) * 45, withTiming(1, { duration: 840, easing: SETTLE })));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const anim = useAnimatedStyle(() => ({ transform: from === 'bottom' ? [{ scaleY: g.get() }] : [{ scaleX: g.get() }] }));

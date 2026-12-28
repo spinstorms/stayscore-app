@@ -32,6 +32,7 @@ import { useClearMapInset } from './map/useClearMapInset';
 import { router } from 'expo-router';
 import { SHOWCASE_ID } from '../lib/demoTrip';
 import { setJournalExampleFrom, useJournalExampleFrom } from '../lib/journalMode';
+import { FullMap, MapSizeButton } from './map/FullMap';
 import { BoardsJournalSwitch, useFoldedNow } from './BoardsJournalSwitch';
 
 /** a day's plans are lettered A, B, C: the trip's stops (hotels) already use 1, 2, 3 on the same map (Oliver 18 Dec) */
@@ -171,6 +172,7 @@ export function TripBookView({
   const { plans, save: savePlans } = useDayPlans(tripId);
   const [editor, setEditor] = useState<{ id?: string; date: string; title: string; time: string; place?: DayPlan['place']; demo?: boolean } | null>(null);
   const [timeBad, setTimeBad] = useState(false);
+  const [mapFull, setMapFull] = useState(false);
   const [undo, setUndo] = useState<{ label: string; run: () => void } | null>(null);
   const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => {
@@ -195,7 +197,8 @@ export function TripBookView({
 
   // page geometry: the hinge is the middle of the window; each page keeps half the fold gap clear of it
   const edge = 12;
-  const top = safeEdges.top + 10;
+  // a standard iPhone has the menu and YouTube buttons floating across the top: the page starts below them
+  const top = safeEdges.top + (Platform.OS === 'ios' && safeEdges.top > 40 && W < 600 ? 60 : 10);
   const bottom = safeEdges.bottom + 10;
   const mid = W / 2;
   const gap = Math.max(foldGap, 24) / 2;
@@ -203,7 +206,10 @@ export function TripBookView({
   // Pixel Fold held like a book had the rail over the day's first lines). iOS has no rail, so this is safeEdges.left there.
   const rail = useRailInsets();
   const leftX = Math.max(safeEdges.left, rail.left) + edge;
-  const leftW = Math.max(200, mid - gap - leftX);
+  // two pages need two pages' room: on a phone, or a folding phone shut, they came out as two slivers with the text one
+  // letter wide and the map under the buttons (Oliver, 28 Dec 2026: "horrible"). There it is one page, its map in the day.
+  const single = W - leftX - Math.max(safeEdges.right, rail.right) < 600;
+  const leftW = single ? W - leftX - Math.max(safeEdges.right, rail.right) - edge : Math.max(200, mid - gap - leftX);
   const rightX = mid + gap;
   const rightW = Math.max(200, W - safeEdges.right - edge - rightX);
   const pageH = Math.max(260, H - top - bottom);
@@ -231,8 +237,8 @@ export function TripBookView({
     busy.current = true;
     setTurning(true);
     lightImpact();
-    const lead = dir === 1 ? rightTurn : leftTurn;
-    const land = dir === 1 ? leftTurn : rightTurn;
+    const lead = single || dir !== 1 ? leftTurn : rightTurn;
+    const land = single || dir === 1 ? leftTurn : rightTurn;
     Animated.timing(lead, { toValue: 1, duration: 190, easing: Easing.in(Easing.quad), useNativeDriver: true }).start(() => {
       setIdx(next);
       lead.setValue(0);
@@ -312,7 +318,7 @@ export function TripBookView({
 
   // left page turns about its right edge (the spine), the right page about its left edge
   const leftStyle = !turning ? null : {
-    transformOrigin: 'right center',
+    transformOrigin: single ? 'left center' : 'right center',
     transform: [{ perspective: 1400 }, { rotateY: leftTurn.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '90deg'] }) }],
   } as const;
   const rightStyle = !turning ? null : {
@@ -419,13 +425,35 @@ export function TripBookView({
     </Pressable>
   );
 
+  const mapName = `${shortDay(day.date)}${hero?.hotel.location ? ` · ${hero.hotel.location.split(',').pop()?.trim()}` : ''}`;
+  // one map at a time: the page's own goes while it is open across the whole screen
+  const dayMap = (h: number, full = false) =>
+    turning || (mapFull && !full) ? null : (
+          <TripRouteMap
+            key={`day-map:${day.date}${full ? ':full' : ''}`}
+            stops={day.mapStops}
+            journeys={dayJourneys}
+            totalNights={day.night ? 1 : 0}
+            estimatedTotal={null}
+            avgOdds={null}
+            height={h}
+            logoPins
+            fitView
+            noFlightNote
+            onSelectStop={(x) => { setMapFull(false); onOpenHotel(x); }}
+            onTapMap={full ? undefined : () => setMapFull(true)}
+            // the day's plans with a place, numbered as in the list on the left
+            planPins={dayPlans.flatMap((p, i) => (p.place && typeof p.place.lat === 'number' && typeof p.place.lng === 'number' ? [{ id: p.id, num: i + 1, label: planLetter(i), lat: p.place.lat, lng: p.place.lng, title: p.title }] : []))}
+          />
+    );
+
   const quiet = !day.legs.length && !day.checkIns.length && !day.checkOut;
   const odds = hero ? computeStayOdds(hero.hotel).greatStayOdds : null;
 
   return (
     <View style={[StyleSheet.absoluteFill, { backgroundColor: isDark ? colors.bgCanvas : '#EFE6DA' }]} {...pan.panHandlers}>
       {/* LEFT PAGE: the day's plan */}
-      <Animated.View style={[s.page, { left: leftX, top, width: leftW, height: pageH, backgroundColor: paper, borderColor: pageBorder, borderTopRightRadius: 6, borderBottomRightRadius: 6 }, leftStyle]}>
+      <Animated.View style={[s.page, { left: leftX, top, width: leftW, height: pageH, backgroundColor: paper, borderColor: pageBorder }, single ? null : { borderTopRightRadius: 6, borderBottomRightRadius: 6 }, leftStyle]}>
         {/* the photo grows to fill the page, so a quiet day isn't a card and a blank page (Oliver 11 Dec) */}
         <ScrollView keyboardDismissMode="on-drag" contentContainerStyle={{ padding: 18, paddingBottom: 56 + 10, gap: 14, flexGrow: 1 }} showsVerticalScrollIndicator={false}>
           {/* top left, as on every folded screen: the Boards | Journal switch (Oliver's Duo 12 Dec: "I'm a bit unsure of how
@@ -478,7 +506,7 @@ export function TripBookView({
             <Pressable
               onPress={seeExample}
               accessibilityRole="button"
-              style={[s.closeBtn, { borderColor: pageBorder, alignSelf: 'stretch', paddingVertical: 9, paddingHorizontal: 12, gap: 8 }]}
+              style={[s.closeBtn, { borderColor: pageBorder, alignSelf: 'stretch', borderRadius: 16, paddingVertical: 9, paddingHorizontal: 12, gap: 8 }]}
             >
               <Ionicons name="sparkles-outline" size={16} color={ORANGE} />
               <Text style={{ color: sub, fontSize: 13.5, fontWeight: '700', flex: 1 }}>{t('No plans for this trip yet. See how a planned trip looks.')}</Text>
@@ -487,7 +515,7 @@ export function TripBookView({
           ) : null}
 
           {hero ? (
-            <Pressable onPress={() => onOpenHotel(hero.hotel)} accessibilityRole="button" accessibilityLabel={hero.hotel.name} style={[s.hero, dayPlans.length ? { height: Math.max(190, Math.min(260, pageH * 0.36)) } : { flexGrow: 1, maxHeight: Math.max(210, pageH * 0.62) }]}>
+            <Pressable onPress={() => onOpenHotel(hero.hotel)} accessibilityRole="button" accessibilityLabel={hero.hotel.name} style={[s.hero, single || dayPlans.length ? { height: Math.max(190, Math.min(260, pageH * 0.36)) } : { flexGrow: 1, maxHeight: Math.max(210, pageH * 0.62) }]}>
               <Image source={resolveHotelPhotoSource(baseHotelId(hero.hotel.id), hero.hotel.thumbnail) as never} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
               <SmoothShade stops={[[0, 0.45], [0.3, 0.1], [0.55, 0.15], [1, 0.85]]} />
               <View style={s.heroTop}>
@@ -523,6 +551,13 @@ export function TripBookView({
             <Text style={[s.quiet, { color: sub }]}>{t('Nothing booked to move today. A whole day to enjoy {0}.', { 0: hero.hotel.location || hero.hotel.name })}</Text>
           ) : null}
 
+          {single ? (
+            <View style={{ height: 230, borderRadius: 18, overflow: 'hidden', backgroundColor: '#0B1A20' }}>
+              {dayMap(230)}
+              <MapSizeButton onPress={() => setMapFull(true)} style={{ position: 'absolute', top: 10, right: 10 }} />
+            </View>
+          ) : null}
+
           {/* THE DAY'S PLANS: what you mean to do, in time order, each one tap to change; and a clear way to add more */}
           <View style={{ gap: 10 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -538,7 +573,7 @@ export function TripBookView({
                   <Text style={[s.rowTitle, { color: ink }]} numberOfLines={2}>
                     {p.title}
                   </Text>
-                  <Text style={[s.rowSub, { color: sub }]} numberOfLines={1}>
+                  <Text style={[s.rowSub, { color: sub }]} numberOfLines={2}>
                     {[p.time || t('Any time'), p.place && p.place.name !== p.title ? p.place.name : null].filter(Boolean).join(' · ')}
                   </Text>
                 </View>
@@ -594,35 +629,24 @@ export function TripBookView({
             <View />
           )}
           {/* no page number: on the Duo held like a book it peeked in at the bottom edge between the pages (12 Dec) */}
-          <View />
+          {single && next ? (
+            <Pressable onPress={() => turn(1)} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('Next day')} style={s.footBtn}>
+              <Text style={[s.footTxt, { color: ink }]}>{shortDay(next.date)}</Text>
+              <Ionicons name="chevron-forward" size={20} color={ORANGE} />
+            </Pressable>
+          ) : <View />}
         </View>
         {/* the spine's soft shadow on the inside edge */}
-        <View pointerEvents="none" style={[s.spineL, { backgroundColor: isDark ? 'rgba(0,0,0,0.25)' : 'rgba(90,60,30,0.07)' }]} />
+        {single ? null : <View pointerEvents="none" style={[s.spineL, { backgroundColor: isDark ? 'rgba(0,0,0,0.25)' : 'rgba(90,60,30,0.07)' }]} />}
         <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: '#000', opacity: leftShade }]} />
       </Animated.View>
 
       {/* RIGHT PAGE: the day's map */}
-      <Animated.View style={[s.page, { left: rightX, top, width: rightW, height: pageH, backgroundColor: paper, borderColor: pageBorder, borderTopLeftRadius: 6, borderBottomLeftRadius: 6 }, rightStyle]}>
+      {single ? null : <Animated.View style={[s.page, { left: rightX, top, width: rightW, height: pageH, backgroundColor: paper, borderColor: pageBorder, borderTopLeftRadius: 6, borderBottomLeftRadius: 6 }, rightStyle]}>
         <View style={{ flex: 1, margin: 10, marginBottom: 0, borderRadius: 16, overflow: 'hidden', backgroundColor: '#0B1A20' }}>
           {/* no map while the page turns, and a new one for each day: MapKit's Apple Maps logo and Legal mark, caught in the
               page's 3D turn, kept the stretched frame afterwards as a tall smeared stripe bottom left (Oliver's Duo, 12 Dec) */}
-          {turning ? null : (
-          <TripRouteMap
-            key={`day-map:${day.date}`}
-            stops={day.mapStops}
-            journeys={dayJourneys}
-            totalNights={day.night ? 1 : 0}
-            estimatedTotal={null}
-            avgOdds={null}
-            height={pageH - 10 - 56}
-            logoPins
-            fitView
-            noFlightNote
-            onSelectStop={onOpenHotel}
-            // the day's plans with a place, numbered as in the list on the left
-            planPins={dayPlans.flatMap((p, i) => (p.place && typeof p.place.lat === 'number' && typeof p.place.lng === 'number' ? [{ id: p.id, num: i + 1, label: planLetter(i), lat: p.place.lat, lng: p.place.lng, title: p.title }] : []))}
-          />
-          )}
+          {dayMap(pageH - 10 - 56)}
           <View pointerEvents="none" style={s.mapTag}>
             <Ionicons name="map-outline" size={14} color="#FFFFFF" />
             <Text style={s.mapTagTxt} numberOfLines={1}>
@@ -631,6 +655,7 @@ export function TripBookView({
               {hero?.hotel.location ? ` · ${hero.hotel.location.split(',').pop()?.trim()}` : ''}
             </Text>
           </View>
+          <MapSizeButton onPress={() => setMapFull(true)} style={{ position: 'absolute', top: 10, left: 10 }} />
         </View>
         <View style={[s.foot, { borderTopColor: pageBorder, backgroundColor: paper }]}>
           <View />
@@ -645,7 +670,8 @@ export function TripBookView({
         </View>
         <View pointerEvents="none" style={[s.spineR, { backgroundColor: isDark ? 'rgba(0,0,0,0.25)' : 'rgba(90,60,30,0.07)' }]} />
         <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: '#000', opacity: rightShade }]} />
-      </Animated.View>
+      </Animated.View>}
+      <FullMap open={mapFull} onClose={() => setMapFull(false)} title={mapName}>{(_w, h) => dayMap(h, true)}</FullMap>
 
       {/* Undo, like the rest of Trips: on the left page, above its foot */}
       {undo && !editor ? (

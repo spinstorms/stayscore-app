@@ -1,6 +1,9 @@
+import RestingList from '../../../components/RestingList';
+import { LaptopPlace, LaptopTop } from '../../../components/LaptopTop';
+import { useLaptop } from '../../../lib/laptop';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
-import { FlatList, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { BrandPlate } from '../../../components/BrandPlate';
 import { FullTop, Group, LineRow, PageTabs, TAB_ORANGE } from '../../../components/FullPage';
 import { PressableBounce } from '../../../components/Motion';
@@ -22,7 +25,7 @@ import { Ionicons } from '../../../lib/SystemIcon';
 import { useThemeColors } from '../../../lib/theme';
 import type { Hotel } from '../../../lib/types';
 import { withSimple } from '../../../components/SimplePages';
-import { SimpleHolidays } from '../../../components/SimplePagesMore';
+import { HOLIDAY_PHOTOS, SimpleHolidays } from '../../../components/SimplePagesMore';
 import { lazyTab } from '../../../components/LazyTab';
 import { t } from '../../../lib/i18n';
 
@@ -127,6 +130,7 @@ export function HolidaysScreen({ embedded }: { embedded?: boolean } = {}) {
   const range = t('{0} to {1}', { 0: dayMonth(q.checkin), 1: dayMonth(q.checkout) });
   const says = `${t('Check prices for')} ${t(q.label)}, ${range}`;
 
+  const lap = useLaptop();
   const inner = Math.min(room, 1240) - horizontalPadding * 2;
   const cols = inner >= 980 ? 3 : inner >= 530 ? 2 : 1;
   const cardW = Math.floor((inner - 12 * (cols - 1)) / cols);
@@ -149,7 +153,8 @@ export function HolidaysScreen({ embedded }: { embedded?: boolean } = {}) {
   return (
     <View style={{ flex: 1, backgroundColor: colors.sand }} onLayout={onRoom}>
       {embedded ? <FullFrame /> : null}
-      <FlatList
+      <RestingList
+        style={lap.body}
         data={items}
         keyExtractor={(x) => x.key}
         initialNumToRender={4}
@@ -201,6 +206,7 @@ export function HolidaysScreen({ embedded }: { embedded?: boolean } = {}) {
           </View>
         }
       />
+      <LaptopTop lap={lap}><LaptopPlace k={HOLIDAY_PHOTOS[q.key] ?? 'maldives'} title={t(q.label)} sub={range} /></LaptopTop>
       <Filters
         visible={filtersOpen}
         onClose={() => setFiltersOpen(false)}

@@ -35,7 +35,7 @@ import { DateRangePicker } from './DateRangePicker';
 import { PressableBounce } from './Motion';
 import { Image } from './SafeImage';
 import { GLOBE, NextFlightChoice, useLooseFlight } from './SimpleHome';
-import { BigButton, Choice, GAP, sharpFace, SimplePage } from './SimplePages';
+import { asTop, BigButton, Choice, GAP, sharpFace, SimplePage } from './SimplePages';
 import { noWatchHeader, planeHeader } from './WatchHeader';
 import { FlightIslandCard, useNextFlight } from './WideHome';
 import { YouTubeFrame } from './video/YouTubeFrame';
@@ -99,7 +99,8 @@ export const region = (k: string) => {
 };
 
 /** Four photos, two by two; side by side when the screen is much wider than it is tall. */
-function Four({ kids, w, room, min = 380 }: { kids: React.ReactNode[]; w: number; room: number; min?: number }) {
+function Four({ kids, w, room, lap, min = 380 }: { kids: React.ReactNode[]; w: number; room: number; /** the first one stands in the top half: the other three in a row */ lap?: boolean; min?: number }) {
+  if (lap) return <View style={{ height: Math.max(180, room), flexDirection: 'row', gap: GAP }}>{kids.slice(1)}</View>;
   const h = Math.max(w > room * 1.9 ? 300 : min, room);
   if (w > h * 1.9) return <View style={{ height: h, flexDirection: 'row', gap: GAP }}>{kids}</View>;
   return (
@@ -183,7 +184,14 @@ export function SimpleWatch() {
   };
   // the whole picture, always 16 by 9, with nothing on top: the words on our thumbnails run to every edge (Oliver, 27 Dec
   // 2026: "it shows cut off thumbnails. Find a way to show full thumbnails")
-  const film = (f: (typeof films)[number], large: boolean) => (
+  const film = (f: (typeof films)[number], large: boolean, /** over the whole top half */ top?: boolean) => top ? (
+    playing ? <YouTubeFrame key={f.v.id} id={youtubeId(f.v.url) as string} /> : (
+      <PressableBounce key={f.v.id} scaleTo={0.98} wrapStyle={{ flex: 1 }} style={{ flex: 1 }} onPress={() => play(f.v)} accessibilityRole="button" accessibilityLabel={`${t('Play')}. ${f.name}`}>
+        <Image source={{ uri: f.v.thumbnail }} placeholder={f.v.fallbackThumbnail ? { uri: f.v.fallbackThumbnail } : undefined} placeholderContentFit="cover" style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
+        <View style={{ position: 'absolute', left: 16, bottom: 14 }}><Ionicons name="play-circle" size={54} color={RED} /></View>
+      </PressableBounce>
+    )
+  ) : (
     <View key={f.v.id} style={{ gap: 6 }}>
       <View style={[st.film, { borderRadius: large ? 22 : 16 }]}>
         {large && playing && f === big ? <YouTubeFrame key={f.v.id} id={youtubeId(f.v.url) as string} /> : (
@@ -211,9 +219,10 @@ export function SimpleWatch() {
   return (
     <>
       {over ? <PushedHead /> : null}
-      <SimplePage page="watch" pushed={over} noWatch question={t('Watch before you book')} below={<BigButton icon="logo-youtube" colour={RED} title={t('Subscribe on YouTube')} onPress={() => openExternalUrl('https://www.youtube.com/@TheUnchartedItinerary?sub_confirmation=1')} />}>
-        {({ w, room }) => {
+      <SimplePage page="watch" pushed={over} noWatch question={t('Watch before you book')} hero={big ? film(big, true, true) : undefined} below={<BigButton icon="logo-youtube" colour={RED} title={t('Subscribe on YouTube')} onPress={() => openExternalUrl('https://www.youtube.com/@TheUnchartedItinerary?sub_confirmation=1')} />}>
+        {({ w, room, lap }) => {
           if (!big) return <View style={{ height: Math.max(200, room) }} />;
+          if (lap) return grid(rest, 3, w);
           if (w >= 600 && w > room) {
             // sideways: the big film with two under it, the others down the side
             // the side films are as wide as makes a whole number of them fill the height
@@ -262,7 +271,7 @@ export function SimpleWatch() {
 
 // ------------------------------------------------------------------ Holiday dates
 
-const HOLIDAY_PHOTOS: Partial<Record<QuickDateKey, string>> = { christmas: 'austria', newyear: 'australia', lunar: 'singapore', easter: 'italy', valentines: 'french-polynesia' };
+export const HOLIDAY_PHOTOS: Partial<Record<QuickDateKey, string>> = { christmas: 'austria', newyear: 'australia', lunar: 'singapore', easter: 'italy', valentines: 'french-polynesia' };
 
 export function SimpleHolidays() {
   const over = useOver();
@@ -270,29 +279,24 @@ export function SimpleHolidays() {
   // the soonest first
   const list = useMemo(() => holidayDates().filter((d) => HOLIDAY_PHOTOS[d.key]).sort((a, b) => a.checkin.localeCompare(b.checkin)).slice(0, 4), []);
   const open = (when: string) => go('holidays', { when }, over ? '/holiday-dates' : undefined);
+  const kids = list.map((d) => {
+    const n = calendarDaysUntil(d.checkin);
+    return (
+      <Choice
+        key={d.key}
+        title={t(d.label)}
+        sub={t('{0} to {1}', { 0: dayMonth(d.checkin), 1: dayMonth(d.checkout) })}
+        badge={n == null || n > 99 ? undefined : n <= 0 ? t('Now') : inTime(n)}
+        {...region(HOLIDAY_PHOTOS[d.key] as string)}
+        onPress={() => open(d.key)}
+      />
+    );
+  });
   return (
     <>
       {over ? <PushedHead /> : null}
-      <SimplePage page="holidays" pushed={over} noWatch={over} question={t('When are you going?')} below={<BigButton icon="calendar" title={t('Pick my own dates')} onPress={() => setOwn(true)} />}>
-        {({ w, room }) => (
-          <Four
-            w={w}
-            room={room}
-            kids={list.map((d) => {
-              const n = calendarDaysUntil(d.checkin);
-              return (
-                <Choice
-                  key={d.key}
-                  title={t(d.label)}
-                  sub={t('{0} to {1}', { 0: dayMonth(d.checkin), 1: dayMonth(d.checkout) })}
-                  badge={n == null || n > 99 ? undefined : n <= 0 ? t('Now') : inTime(n)}
-                  {...region(HOLIDAY_PHOTOS[d.key] as string)}
-                  onPress={() => open(d.key)}
-                />
-              );
-            })}
-          />
-        )}
+      <SimplePage page="holidays" pushed={over} noWatch={over} question={t('When are you going?')} hero={kids[0] ? asTop(kids[0]) : undefined} below={<BigButton icon="calendar" title={t('Pick my own dates')} onPress={() => setOwn(true)} />}>
+        {({ w, room, lap }) => <Four w={w} room={room} lap={lap} kids={kids} />}
       </SimplePage>
       <DateRangePicker visible={own} onClose={() => setOwn(false)} onDone={(a, b) => { setOwn(false); open(exactDatesKey(a, b)); }} />
     </>
@@ -304,22 +308,17 @@ export function SimpleHolidays() {
 export function SimpleDeals() {
   const over = useOver();
   const open = (params: Record<string, string>) => go('deals', { shelf: '', find: '', ...params }, over ? '/offers' : undefined);
+  const kids = [
+    <Choice key="data" title={t('Phone data')} sub={t('eSIMs, with a code')} {...region('hong-kong')} onPress={() => open({ find: 'esim' })} />,
+    <Choice key="points" title={t('Points and cards')} sub={t('Money off your trip')} photo={HOME_HOTEL_PHOTOS['capella-hanoi']} tiny={HOME_TINY['capella-hanoi']} onPress={() => open({ shelf: 'getting' })} />,
+    <Choice key="tours" title={t('Tours')} sub={t('Transfers and days out')} {...region('peru')} onPress={() => open({ find: 'tours' })} />,
+    <Choice key="kit" title={t('Cameras and bags')} sub={t('What we film and pack with')} {...region('norway')} onPress={() => open({ shelf: 'kit,packing' })} />,
+  ];
   return (
     <>
       {over ? <PushedHead /> : null}
-      <SimplePage page="deals" pushed={over} noWatch={over} question={t('Things we really use')}>
-        {({ w, room }) => (
-          <Four
-            w={w}
-            room={room}
-            kids={[
-              <Choice key="data" title={t('Phone data')} sub={t('eSIMs, with a code')} {...region('hong-kong')} onPress={() => open({ find: 'esim' })} />,
-              <Choice key="points" title={t('Points and cards')} sub={t('Money off your trip')} photo={HOME_HOTEL_PHOTOS['capella-hanoi']} tiny={HOME_TINY['capella-hanoi']} onPress={() => open({ shelf: 'getting' })} />,
-              <Choice key="tours" title={t('Tours')} sub={t('Transfers and days out')} {...region('peru')} onPress={() => open({ find: 'tours' })} />,
-              <Choice key="kit" title={t('Cameras and bags')} sub={t('What we film and pack with')} {...region('norway')} onPress={() => open({ shelf: 'kit,packing' })} />,
-            ]}
-          />
-        )}
+      <SimplePage page="deals" pushed={over} noWatch={over} question={t('Things we really use')} hero={asTop(kids[0])}>
+        {({ w, room, lap }) => <Four w={w} room={room} lap={lap} kids={kids} />}
       </SimplePage>
     </>
   );
@@ -344,6 +343,16 @@ export function SimpleBrands() {
     [hotels]
   );
   const line = isDark ? '#FF8B5E' : '#E8501A';
+  const kids = facts.map((b) => (
+    <Choice
+      key={b.name}
+      title={b.name}
+      sub={[b.n ? t('{0} hotels', { 0: b.n }) : '', b.mid != null ? `${b.mid}%` : ''].filter(Boolean).join(' · ')}
+      {...faceOf(b.face, b.hotel)}
+      logo={<BrandPlate brand={b.name} height={20} maxWidth={104} />}
+      onPress={() => router.push({ pathname: '/(tabs)/(explore)/explore', params: { q: b.name } } as never)}
+    />
+  ));
   return (
     <>
       <PushedHead />
@@ -352,6 +361,7 @@ export function SimpleBrands() {
         pushed
         noWatch
         question={t('Which hotels do you love?')}
+        hero={asTop(kids[0])}
         below={
           <PressableBounce scaleTo={0.97} style={[st.line, { borderColor: line }]} onPress={() => { lightImpact(); router.push('/awards' as never); }} accessibilityRole="button">
             <Ionicons name="trophy" size={20} color={line} />
@@ -359,28 +369,14 @@ export function SimpleBrands() {
           </PressableBounce>
         }
       >
-        {({ w, room }) => (
-          <Four
-            w={w}
-            room={room}
-            kids={facts.map((b) => (
-              <Choice
-                key={b.name}
-                title={b.name}
-                sub={[b.n ? t('{0} hotels', { 0: b.n }) : '', b.mid != null ? `${b.mid}%` : ''].filter(Boolean).join(' · ')}
-                {...faceOf(b.face, b.hotel)}
-                logo={<BrandPlate brand={b.name} height={20} maxWidth={104} />}
-                onPress={() => router.push({ pathname: '/(tabs)/(explore)/explore', params: { q: b.name } } as never)}
-              />
-            ))}
-          />
-        )}
+        {({ w, room, lap }) => <Four w={w} room={room} lap={lap} kids={kids} />}
       </SimplePage>
     </>
   );
 }
 
-const AWARDS: [AwardListId, string][] = [['w50', "World's 50 Best"], ['tl100', 'Travel + Leisure'], ['laliste', 'La Liste'], ['michelin3', 'MICHELIN Keys']];
+/** the best known first, ours under them */
+const AWARDS: [AwardListId, string][] = [['michelin3', 'MICHELIN Keys'], ['w50', "World's 50 Best"], ['tl100', 'Travel + Leisure'], ['laliste', 'La Liste']];
 
 const MARKS: Partial<Record<AwardListId, { awardBody: string; label: string }>> = {
   w50: { awardBody: "The World's 50 Best Hotels", label: 'No. 1' },
@@ -402,26 +398,21 @@ export function SimpleAwards() {
       return { id, name, top, face, n: list.length };
     });
   }, [hotels]);
+  const kids = cards.map((a) => (
+    <Choice
+      key={a.id}
+      logo={<View style={{ alignSelf: 'flex-start' }}><AwardMark award={MARKS[a.id] as never} height={34} /></View>}
+      title={a.name}
+      sub={a.id === 'michelin3' ? t('{0} hotels with three Keys', { 0: a.n }) : a.id === 'laliste' ? t('{0} hotels, scored by critics', { 0: fmtNum(a.n) }) : a.face && a.top && a.face.id === a.top.id ? t('First: {0}', { 0: a.top.name }) : a.face ? `${a.face.name}` : ''}
+      {...(a.face ? faceOf(a.face.id, a.face) : { photo: undefined })}
+      onPress={() => go('brands', { list: a.id }, '/awards')}
+    />
+  ));
   return (
     <>
       <PushedHead />
-      <SimplePage page="brands" pushed noWatch question={t('Who won the awards?')} below={<View style={{ gap: 8 }}><BigButton icon="trophy" title={t('StayOdds Top 10')} onPress={() => go('brands', { list: 'top10' }, '/awards')} /><BigButton icon="medal" title={t('StayOdds Gold')} onPress={() => go('brands', { list: 'gold' }, '/awards')} /></View>}>
-        {({ w, room }) => (
-          <Four
-            w={w}
-            room={room}
-            kids={cards.map((a) => (
-              <Choice
-                key={a.id}
-                logo={<View style={{ alignSelf: 'flex-start' }}><AwardMark award={MARKS[a.id] as never} height={34} /></View>}
-                title={a.name}
-                sub={a.id === 'michelin3' ? t('{0} hotels with three Keys', { 0: a.n }) : a.id === 'laliste' ? t('{0} hotels, scored by critics', { 0: fmtNum(a.n) }) : a.face && a.top && a.face.id === a.top.id ? t('First: {0}', { 0: a.top.name }) : a.face ? `${a.face.name}` : ''}
-                {...(a.face ? faceOf(a.face.id, a.face) : { photo: undefined })}
-                onPress={() => go('brands', { list: a.id }, '/awards')}
-              />
-            ))}
-          />
-        )}
+      <SimplePage page="brands" pushed noWatch question={t('Who won the awards?')} hero={kids[0] ? asTop(kids[0]) : undefined} below={<View style={{ gap: 8 }}><BigButton icon="restaurant" title={t('MICHELIN-starred restaurants')} onPress={() => go('brands', { list: 'stars' }, '/awards')} /><BigButton icon="trophy" title={t('StayOdds Top 10')} onPress={() => go('brands', { list: 'top10' }, '/awards')} /><BigButton icon="medal" title={t('StayOdds Gold')} onPress={() => go('brands', { list: 'gold' }, '/awards')} /></View>}>
+        {({ w, room, lap }) => <Four w={w} room={room} lap={lap} kids={kids} />}
       </SimplePage>
     </>
   );
@@ -439,6 +430,9 @@ export function SimpleRoadTrip() {
   const { colors } = useThemeColors();
   const open = (params: Record<string, string>) => go('roadtrip', params, '/road-trip');
   const roads = DRIVES.map((d) => ({ ...d, photo: ROAD_PHOTOS.find((r) => r.id === d.road) }));
+  const card = (d: (typeof roads)[number], big?: boolean) => (
+    <Choice key={d.road} big={big} title={t('{0} to {1}', { 0: t(d.from), 1: t(d.to) })} sub={t(d.sub)} photo={d.photo?.src} tiny={d.photo?.thumb} onPress={() => open({ from: d.from, to: d.to })} />
+  );
   return (
     <>
       <PushedHead />
@@ -447,16 +441,15 @@ export function SimpleRoadTrip() {
         pushed
         noWatch
         question={t('Where are you driving?')}
+        hero={card(roads[0], true)}
         below={
           <View style={{ gap: 8 }}>
             <BigButton icon="car-sport" title={t('Choose my own drive')} onPress={() => open({ own: '1' })} />
           </View>
         }
       >
-        {({ w, room }) => {
-          const card = (d: (typeof roads)[number], big?: boolean) => (
-            <Choice key={d.road} big={big} title={t('{0} to {1}', { 0: t(d.from), 1: t(d.to) })} sub={t(d.sub)} photo={d.photo?.src} tiny={d.photo?.thumb} onPress={() => open({ from: d.from, to: d.to })} />
-          );
+        {({ w, room, lap }) => {
+          if (lap) return <View style={{ height: Math.max(180, room), flexDirection: 'row', gap: GAP }}>{roads.slice(1).map((d) => card(d))}</View>;
           if (w >= 600 && w > room * 1.1) {
             return (
               <View style={{ height: Math.max(320, room), flexDirection: 'row', gap: GAP }}>

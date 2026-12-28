@@ -1,3 +1,6 @@
+import { ChipRow } from '../components/FitRow';
+import { GuestPill, LaptopHotel, LaptopTop } from '../components/LaptopTop';
+import { useLaptop } from '../lib/laptop';
 import { Ionicons } from '../lib/SystemIcon';
 import { ScorePlate } from '../components/GapChip';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -53,6 +56,11 @@ export default function CollectionsScreen() {
     const g = new Map(list.map((h) => [h.id, computeStayOdds(h).guest100 ?? -1] as const));
     return list.map((h, i) => ({ h, i })).sort((a, b) => g.get(b.h.id)! - g.get(a.h.id)! || a.i - b.i).map((x) => x.h);
   }, [def, byId, guestRanked]);
+  // half folded like a laptop: the first hotel stands in the top half, and the list goes on from the second
+  const lap = useLaptop({ off: !rows.length });
+  const skip = lap.on ? 1 : 0;
+  const best = rows[0];
+  const bestG = best && guestRanked ? computeStayOdds(best).guest100 : null;
   const cols = width >= 1100 ? 3 : width >= 700 ? 2 : 1;
   const gap = 14;
   const cardW = Math.floor((Math.min(width, 1400) - 32 - gap * (cols - 1)) / cols);
@@ -66,12 +74,12 @@ export default function CollectionsScreen() {
         style={[styles.card, { width: cardW, height: Math.round(cardW * (cols === 1 ? 0.7 : 0.75)) }]}
         onPress={() => router.push({ pathname: '/hotel/[id]', params: { id: item.id } })}
         accessibilityRole="button"
-        accessibilityLabel={`${index + 1}. ${item.name}, ${pct ?? ''}% ${guestRanked ? 'guest score' : 'StayOdds'}`}
+        accessibilityLabel={`${index + 1 + skip}. ${item.name}, ${pct ?? ''}% ${guestRanked ? 'guest score' : 'StayOdds'}`}
       >
         {src ? <Image source={src} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" /> : null}
         <BottomShade />
         <View style={styles.rank}>
-          <Text style={styles.rankText}>{index + 1}</Text>
+          <Text style={styles.rankText}>{index + 1 + skip}</Text>
         </View>
         {pct != null && !guestRanked ? (
           <View style={{ position: 'absolute', top: 12, right: 12 }}><ScorePlate value={pct} size={24} logoFor={item} /></View>
@@ -105,26 +113,21 @@ export default function CollectionsScreen() {
           {t(def.sub)} {t('{0} hotels', { 0: rows.length })}.
         </Text>
       ) : null}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs}>
-        {collections.map((c) => (
-          <Pressable accessibilityRole="button" key={c.slug} onPress={() => setActive(c.slug)} style={[styles.tab, th.tab, active === c.slug && styles.tabOn]}>
-            <Text style={[styles.tabText, th.tabText, active === c.slug && styles.tabTextOn]}>{c.short}</Text>
-          </Pressable>
-        ))}
-      </ScrollView>
+      <ChipRow style={{ marginVertical: 12 }} value={active} onPick={setActive} items={collections.map((c) => ({ k: c.slug, name: c.short }))} />
     </View>
   );
 
   return (
+    <>
     <FlatList
       key={`cols-${cols}`}
-      style={[styles.screen, th.screen]}
+      style={[styles.screen, th.screen, lap.body]}
       onLayout={(e) => {
         const w = Math.round(e.nativeEvent.layout.width);
         if (w > 0 && Math.abs(w - listW) > 1) setListW(w);
       }}
       contentContainerStyle={styles.content}
-      data={rows}
+      data={skip ? rows.slice(1) : rows}
       numColumns={cols}
       columnWrapperStyle={cols > 1 ? { gap } : undefined}
       keyExtractor={(h) => h.id}
@@ -142,6 +145,8 @@ export default function CollectionsScreen() {
       }
       initialNumToRender={8}
     />
+    <LaptopTop lap={lap}>{best ? <LaptopHotel h={best} line={[`${t('No.')} 1`, best.location, best.country].filter(Boolean).join(' · ')} score={bestG != null ? <GuestPill value={`${bestG}%`} /> : undefined} /> : null}</LaptopTop>
+    </>
   );
 }
 

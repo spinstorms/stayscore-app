@@ -1,3 +1,12 @@
+**28 Dec 2026 15:50 (Mac Claude): HIDDEN LISTINGS ATE ALL THE MEMORY, WEATHER, PLANE ZOOM (OTA a8695ffb), 1.7.12 NEXT**
+- A list on a hidden tab measures as nothing, never finds itself full and builds for ever: Listings, prepared behind the other tabs since 27 Dec, grew 100 MB a second until Android closed the app. Use `components/RestingList.tsx` for any long list on a tab. (`maxToRenderPerBatch={0}` throws in React Native's list.) iPhone prepares Listings the same way, so this may be behind Duo memory closes too: not proven.
+- Google approved 1.6.9 (91): the hold on production is over. Phone and watch now go in SEPARATELY, phone first. Next: 1.7.12 (102), then the Wear build.
+- A heard plane: the map zooms to it (`followView`, lib/planeMath.ts), closer as it lands; never on a place worked out from times. Distance left on the flight board is the heard one.
+- Flight board on open Android: its buttons stand beside the menu bar (`toolsLeft`), white clock (`useBoardStatusBar`), "Switch screens?" only from its button. To see a laptop pose on the emulator: `cmd device_state state 1`, `emu sensor set hinge-angle0 100`, `cmd window user-rotation lock 1`.
+- Android cards start from the phone's own alarms; nothing about a coming flight reaches our server until its card starts. Pushes also fill the widgets and the Wear watch with the app closed (`scripts/widget-check/check.py --push` proves it).
+- Test tools to keep: scripts/widget-check (check.py Android, iphone.py, watch.py Wear). Run them before any widget or watch build.
+- Rides and ferries: Uber and Grab "share my ride" links hold no times, so the app asks for a screenshot or the receipt (lib/bookingImport.ts). iPhone's share button takes no pictures until the next iPhone build.
+
 **28 Dec 2026 10:20 (Mac Claude): ANDROID FEEDBACK (OTA), AND TWO THINGS WAITING FOR OLIVER'S YES**
 Sent: the black flight card fills with the plane's photo when it is tall (FlightIslandCard `fill`); Flights on open Android screens has no
 header, its map fills its half (FlightsScreen `bare`), tabs always fit (PageTabs `fit`); the header plane (FlightsRound) shows only where no

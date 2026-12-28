@@ -1,3 +1,5 @@
+import { LaptopPlace, LaptopTop } from '../components/LaptopTop';
+import { useLaptop } from '../lib/laptop';
 import { Stack, router } from 'expo-router';
 import React, { useState } from 'react';
 import { Platform, ScrollView, StyleSheet, View } from 'react-native';
@@ -49,6 +51,7 @@ const LOOK_PHOTO = REGIONAL_PHOTO_ASSETS.greece;
  * 27 Dec 2026 (the calmer full pages): fewer lines, each holding its own, what is chosen on the right, and a search on top.
  */
 export default function SettingsScreen() {
+  const lap = useLaptop();
   const { isDark } = useThemeColors();
   const c = useSettingsPalette();
   const insets = usePageInsets();
@@ -362,11 +365,12 @@ export default function SettingsScreen() {
 
   if (views != null && !simpleView) {
     return (
+      <>
       <ScrollView
         onLayout={onRoom}
         keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
-        style={{ flex: 1, backgroundColor: c.bg }}
+        style={[{ flex: 1, backgroundColor: c.bg }, lap.body]}
         contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 44, gap: 16, maxWidth: 1000, width: '100%', alignSelf: 'center' }}
       >
         <FullFrame />
@@ -384,6 +388,8 @@ export default function SettingsScreen() {
         )}
         <Text style={[st.foot, { color: c.secondary }]}>{`StayOdds ${appVersion()}`}</Text>
       </ScrollView>
+      <LaptopTop lap={lap}><LaptopPlace k="switzerland" /></LaptopTop>
+      </>
     );
   }
 
@@ -408,13 +414,14 @@ export default function SettingsScreen() {
         }}
       />
       <ScrollView
-        style={{ flex: 1, backgroundColor: c.bg }}
+        style={[{ flex: 1, backgroundColor: c.bg }, lap.body]}
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{ paddingHorizontal: 16, paddingLeft: 16 + insets.left, paddingRight: 16 + insets.right, paddingTop: 8, paddingBottom: insets.bottom + 40, gap: Platform.OS === 'ios' ? 30 : 24, maxWidth: 720, width: '100%', alignSelf: 'center' }}
       >
         {views == null ? null : simplePage}
         <Text style={[st.foot, { color: c.secondary }]}>{`StayOdds ${appVersion()}`}</Text>
       </ScrollView>
+      <LaptopTop lap={lap}><LaptopPlace k="switzerland" /></LaptopTop>
     </>
   );
 }

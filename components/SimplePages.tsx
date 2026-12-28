@@ -4,6 +4,7 @@
  * choice for each page; Settings has a switch for each. The Watch button is on top of every one ("we want people to
  * know about that").
  */
+import { ChipRow } from './FitRow';
 import { findByWeather, HEAT, type Extra, type Heat } from '../lib/weatherFinder';
 import { fmtNum } from '../lib/format';
 import { isKind } from '../lib/hotelKinds';
@@ -53,6 +54,8 @@ import { withBuiltIn } from './YearInsights';
 import { Choice as PhotoChoice } from './SimpleHome';
 import { queueTripsCommand } from './TripsBuilderScreen';
 import { StayOddsWordmark } from './TabStack';
+import { LaptopHotel, LaptopTop } from './LaptopTop';
+import { useLaptop } from '../lib/laptop';
 import { noWatchHeader } from './WatchHeader';
 import { useNextFlight } from './WideHome';
 import { tripCover, useTripCovers } from '../lib/tripCover';
@@ -106,7 +109,10 @@ export function withSimple<P extends object>(page: SimplePageKey, Full: React.Co
   return SimpleOrFull;
 }
 
-type Size = { w: number; /** room for the photos, so the page fills the screen */ room: number; wide: boolean };
+type Size = { w: number; /** room for the photos, so the page fills the screen */ room: number; wide: boolean; /** half folded like a laptop: the first card stands in the top half, so these are the rest */ lap: boolean };
+
+/** a card for the top half: the same one, with the bigger words */
+export const asTop = (card: React.ReactElement<{ big?: boolean }>) => React.cloneElement(card, { key: 'top', big: true });
 
 /** The question, the Watch button, whatever goes between, photos that fill the room, and the way to the full page. */
 /** a full page changes its tab's header (components/FullPage.tsx): these put it back */
@@ -127,7 +133,7 @@ function TabHead({ page }: { page: SimplePageKey }) {
   );
 }
 
-export function SimplePage({ page, question, back, own, pushed, noWatch, noFull, about, above, extra, below: foot, children }: { /** one wide button of its own line over the others */ extra?: React.ReactNode; /** the place the page is about: its fact is about there too */ about?: { location?: string | null; country?: string | null }; /** a page with no longer version of itself */ noFull?: boolean; page: SimplePageKey; question: string; back?: () => void; /** opened over the tabs: its Back is in the header, and no tab bar covers its foot */ pushed?: boolean; /** Watch is in the header, or this is Watch */ noWatch?: boolean; /** the page has no side room of its own (Trips) */ own?: boolean; above?: React.ReactNode; below?: React.ReactNode | ((wide: boolean) => React.ReactNode); children: (s: Size) => React.ReactNode }) {
+export function SimplePage({ page, question, back, own, pushed, noWatch, noFull, about, above, extra, below: foot, hero, children }: { /** the card that stands in the top half while the phone is folded like a laptop */ hero?: React.ComponentProps<typeof LaptopTop>['children']; /** one wide button of its own line over the others */ extra?: React.ReactNode; /** the place the page is about: its fact is about there too */ about?: { location?: string | null; country?: string | null }; /** a page with no longer version of itself */ noFull?: boolean; page: SimplePageKey; question: string; back?: () => void; /** opened over the tabs: its Back is in the header, and no tab bar covers its foot */ pushed?: boolean; /** Watch is in the header, or this is Watch */ noWatch?: boolean; /** the page has no side room of its own (Trips) */ own?: boolean; above?: React.ReactNode; below?: React.ReactNode | ((wide: boolean) => React.ReactNode); children: (s: Size) => React.ReactNode }) {
   const { colors, isDark } = useThemeColors();
   const insets = useSafeAreaInsets();
   const side = useTabSideInsetStyle();
@@ -150,6 +156,7 @@ export function SimplePage({ page, question, back, own, pushed, noWatch, noFull,
   const fact = page !== 'insights' && page !== 'features' && page !== 'settings';
   const [factH, setFactH] = useState(78 + GAP);
   const dragged = useRef(false);
+  const lap = useLaptop({ off: !hero });
   // measured against the page itself, so it is right while the page is still floating in
   const measure = () => {
     if (dragged.current || !pageAt.current.w) return;
@@ -169,13 +176,13 @@ export function SimplePage({ page, question, back, own, pushed, noWatch, noFull,
     const ids = [16, 60, 700].map((ms) => setTimeout(measure, ms));
     ids.push(setTimeout(() => setSized(true), 90));
     return () => ids.forEach(clearTimeout);
-  }, [width, height, focused]);
+  }, [width, height, focused, lap.on]);
   const wide = w >= 600;
   const below = typeof foot === 'function' ? foot(wide) : foot;
   // Android without a bar at the bottom: the page already ends above the gesture line, so it is not taken off again (Oliver's
   // Fold, 27 Dec 2026: an empty strip under every page)
   const under = Platform.OS === 'android' && !own && !bar ? 0 : Math.max(insets.bottom, bar);
-  const free = height - top - aboveH - belowH - under - 22;
+  const free = (lap.on ? lap.room - 8 : height - top) - aboveH - belowH - under - 22;
   const factOver = fact && !wide && (page === 'explore' || free - factH >= 360);
   const room = factOver ? free - factH : free;
   const factBox = fact ? <InsightBox page={`${page}${question}`} hotel={about} fill={wide} style={wide ? { flex: 1, alignSelf: 'stretch' } : undefined} /> : null;
@@ -191,8 +198,9 @@ export function SimplePage({ page, question, back, own, pushed, noWatch, noFull,
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
-        onScrollBeginDrag={() => { dragged.current = true; }}
-        contentContainerStyle={{ paddingHorizontal: width >= 700 ? 26 : 18, paddingTop: own && Platform.OS === 'android' ? insets.top + 10 : 8, paddingBottom: 14 + (own ? bar : 0) }}
+        onScrollBeginDrag={() => { if (!lap.on) dragged.current = true; }}
+        style={lap.body}
+        contentContainerStyle={{ paddingHorizontal: width >= 700 ? 26 : 18, paddingTop: own && Platform.OS === 'android' && !lap.on ? insets.top + 10 : 8, paddingBottom: 14 + (own ? bar : 0) }}
       >
         <View ref={mark} collapsable={false} style={{ zIndex: 40 }} onLayout={(e) => { setW(Math.floor(e.nativeEvent.layout.width)); measure(); }}>
           <View style={{ gap: GAP, paddingBottom: GAP }} onLayout={(e) => setAboveH(Math.round(e.nativeEvent.layout.height))}>
@@ -208,7 +216,7 @@ export function SimplePage({ page, question, back, own, pushed, noWatch, noFull,
             {above}
           </View>
         </View>
-        {w && aboveH && belowH && sized ? children({ w, room, wide }) : null}
+        {w && aboveH && belowH && sized ? children({ w, room, wide, lap: lap.on }) : null}
         {factOver ? <View style={{ paddingTop: GAP, opacity: sized ? 1 : 0 }} onLayout={(e) => { const n = Math.round(e.nativeEvent.layout.height); if (n > GAP + 2) setFactH(n); }}>{factBox}</View> : null}
         <View style={{ paddingTop: GAP, gap: GAP, opacity: sized ? 1 : 0 }} onLayout={(e) => setBelowH(Math.round(e.nativeEvent.layout.height))}>
           {extra}
@@ -224,6 +232,7 @@ export function SimplePage({ page, question, back, own, pushed, noWatch, noFull,
         </View>
         {fact && pushed && !wide && !factOver ? <View style={{ paddingTop: GAP, opacity: sized ? 1 : 0 }}>{factBox}</View> : null}
       </ScrollView>
+      <LaptopTop lap={lap}>{hero}</LaptopTop>
     </View>
   );
 }
@@ -351,20 +360,20 @@ export function SimpleTrips() {
         page="trips"
         own
         question={t('Where do you want to go?')}
+        hero={places[0] ? asTop(placeCard(places[0])) : undefined}
         above={
           <>
             <Search placeholder={t('A place, a hotel or a mood')} onGo={toPlace} />
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
               <Chip on={false} icon="partly-sunny" label={t('By weather')} name={t('Find a place by its weather')} onPress={() => router.push('/by-weather' as never)} />
-              {Array.from({ length: 12 }, (_, i) => (first + i) % 12).map((m) => (
-                <Chip key={m} on={m === month} label={monthShort(m)} name={monthLong(m)} onPress={() => setMonth(m)} />
-              ))}
-            </ScrollView>
+              <ChipRow style={{ flex: 1 }} value={String(month)} onPick={(k) => setMonth(Number(k))} items={Array.from({ length: 12 }, (_, i) => (first + i) % 12).map((m) => ({ k: String(m), name: monthShort(m), long: monthLong(m) }))} />
+            </View>
           </>
         }
         below={<BigButton icon="add" title={t('I have a trip booked')} onPress={() => { queueTripsCommand('import'); visitFullPage('trips'); }} />}
       >
-        {({ room, wide, w }) => {
+        {({ room, wide, w, lap }) => {
+          if (lap) return <View style={{ height: Math.max(170, room), flexDirection: 'row', gap: GAP }}>{places.slice(1, 3).map((x) => placeCard(x, true))}{worldMap}</View>;
           const h = Math.max(wide ? 340 : 335, room);
           if (!places.length) return <View style={{ height: h }} />;
           if (wide && w > h * 1.1) {
@@ -427,11 +436,13 @@ export function SimpleTrips() {
     leg ? { big: leg.departTime?.split(' ')[0] || dayMonth(leg.date || start), small: t('{0} to {1}', { 0: airportTown(leg.fromCode), 1: airportTown(leg.toCode) }), go: () => router.push('/flights' as never) } : null,
     w0 ? { big: showTemp(w0.high[m]), small: t('{0} in {1}', { 0: stop?.location?.split(/[,/]/).pop()?.trim() || next.name, 1: monthLong(m) }), go: () => { queueTripsCommand('weather'); open(next.id); } } : null,
   ].filter((x): x is { big: string; small: string; go: () => void } => !!x);
+  const trip = <Choice big title={next.name} sub={dates(next)} badge={inDays(next)} {...photo(next)} onPress={() => open(next.id)} />;
   return (
     <SimplePage
       page="trips"
       own
       question={t('Your next trip')}
+      hero={trip}
       about={stop}
       below={(wide) => (
         <View style={wide && mine.length > 2 ? st.pair : { gap: 10 }}>
@@ -446,9 +457,8 @@ export function SimpleTrips() {
         </View>
       )}
     >
-      {({ room, wide, w }) => {
+      {({ room, wide, w, lap }) => {
         const h = Math.max(wide ? 340 : 335, room);
-        const trip = <Choice big title={next.name} sub={dates(next)} badge={inDays(next)} {...photo(next)} onPress={() => open(next.id)} />;
         const fact = facts.length ? (
           <View style={{ flexDirection: 'row', gap: GAP }}>
             {facts.map((f) => (
@@ -467,6 +477,7 @@ export function SimpleTrips() {
             {mapCard(t('Your stops and route'), () => open(next.id))}
           </>
         );
+        if (lap) return <View style={{ height: Math.max(fact ? 250 : 170, room), gap: GAP }}>{fact}{more}</View>;
         if (wide && w > h * 1.1) {
           return (
             <View style={{ height: h, flexDirection: 'row', gap: GAP }}>
@@ -597,11 +608,13 @@ export function SimpleExplore() {
         question={q || names[kind as Kind]}
         back={clear}
         above={search}
+        hero={list[0] ? <LaptopHotel h={list[0]} onPress={() => openHotel(list[0].id)} /> : undefined}
         below={list.length > more ? <BigButton icon="chevron-down" title={t('See more')} onPress={() => setMore((n) => n + 12)} /> : null}
       >
-        {({ w }) => {
+        {({ w, lap }) => {
           const cols = w >= 1000 ? 3 : w >= 600 ? 2 : 1;
-          const shown = list.slice(0, more);
+          const shown = list.slice(lap ? 1 : 0, lap ? more + 1 : more);
+          if (lap && list.length === 1) return null;
           if (!shown.length) return <Text style={{ fontSize: 17, lineHeight: 24, fontWeight: '600', color: colors.inkSecondary, paddingVertical: 20 }}>{t('No hotels match that. Try just the place, like Bali.')}</Text>;
           const rows = Array.from({ length: Math.ceil(shown.length / cols) }, (_, i) => shown.slice(i * cols, i * cols + cols));
           return (
@@ -621,9 +634,22 @@ export function SimpleExplore() {
     <Choice key={k} title={names[k]} sub={sub} photo={HOME_HOTEL_PHOTOS[id]} tiny={HOME_TINY[id]} {...face} onPress={() => pick(k)} />
   );
   return (
-    <SimplePage key="kinds" page="explore" question={t('What kind of stay?')} above={search}>
-      {({ room, wide, w }) => {
+    <SimplePage key="kinds" page="explore" question={t('What kind of stay?')} above={search} hero={asTop(card('beach', 'st-regis-maldives', t('Sand, reef and warm sea')))}>
+      {({ room, wide, w, lap }) => {
         const map = mapCard('', () => router.push('/map' as never));
+        const weather = <Choice title={t('Weather')} sub="" {...faceFor('banyan-tree-samui')} onPress={() => router.push('/by-weather' as never)} />;
+        const awards = <Choice title={t('Awards')} sub="" {...faceFor('il-san-pietro-positano')} onPress={() => router.push('/awards' as never)} />;
+        const city = card('city', 'capella-hanoi', t('In the middle of it all'));
+        const views = card('views', 'belmond-caruso-amalfi', t('Hills, cliffs and sea views'));
+        const ours = card('ours', '', t('Filmed and scored by us'), sharpFace('the-sira-lombok', hotels.find((h) => h.id === 'the-sira-lombok')?.thumbnail));
+        if (lap) {
+          return (
+            <View style={{ height: Math.max(332, room), gap: GAP }}>
+              <View style={{ flex: 1.3, flexDirection: 'row', gap: GAP }}>{city}{views}{ours}</View>
+              <View style={{ flex: 1, flexDirection: 'row', gap: GAP }}>{map}{weather}{awards}</View>
+            </View>
+          );
+        }
         // sideways screens (the open Duo, an iPad on its side): the map is a tall card down the side, the shape the world map
         // was drawn for, not a thin strip along the bottom (Oliver, 27 Dec 2026)
         const side = wide && w > room;
@@ -632,17 +658,17 @@ export function SimpleExplore() {
           <View style={{ flex: side ? 2.1 : 2, gap: GAP }}>
           <View style={{ flex: 1, flexDirection: 'row', gap: GAP }}>
             {card('beach', 'st-regis-maldives', t('Sand, reef and warm sea'))}
-            {card('city', 'capella-hanoi', t('In the middle of it all'))}
+            {city}
           </View>
           <View style={{ flex: 1, flexDirection: 'row', gap: GAP }}>
-            {card('views', 'belmond-caruso-amalfi', t('Hills, cliffs and sea views'))}
-            {card('ours', '', t('Filmed and scored by us'), sharpFace('the-sira-lombok', hotels.find((h) => h.id === 'the-sira-lombok')?.thumbnail))}
+            {views}
+            {ours}
           </View>
           </View>
           <View style={{ flex: 0.9, flexDirection: side ? 'column' : 'row', gap: GAP }}>
             {map}
-            <Choice title={t('Weather')} sub="" {...faceFor('banyan-tree-samui')} onPress={() => router.push('/by-weather' as never)} />
-            <Choice title={t('Awards')} sub="" {...faceFor('il-san-pietro-positano')} onPress={() => router.push('/awards' as never)} />
+            {weather}
+            {awards}
           </View>
         </View>
         );
@@ -677,11 +703,41 @@ export function SimpleCompare() {
     h ? (
       <Choice key={s} big={!c} clear={s === 'c' ? 66 : undefined} title={cardName(h.name)} sub={`${h.location || h.country} · ${t('Tap to change')}`} {...sharpFace(h.id, h.thumbnail)} logo={<BrandPlate brand={h.brand} hotelId={h.id} height={20} maxWidth={110} />} onPress={() => { setQ(''); setSide(s); }} />
     ) : null;
+  // side by side when there is more width than height, else one over the other
+  const cards = (w: number, h: number, flat?: boolean) => {
+    const row = flat || w > h * 1.1;
+    return (
+      <View style={{ height: h, gap: GAP, flexDirection: row ? 'row' : 'column' }}>
+        {card(a, 'a')}
+        {card(b, 'b')}
+        {c ? (
+          <View style={{ flex: 1 }}>
+            {card(c, 'c')}
+            {/* half way down, clear of the VS on the card's edge */}
+            <View pointerEvents="box-none" style={{ position: 'absolute', right: 14, top: 0, bottom: 0, justifyContent: 'center' }}>
+              <PressableBounce onPress={() => { lightImpact(); setCompareC(null); }} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('Remove this hotel')} style={[st.round, { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(20,16,13,0.82)', borderWidth: 1.5, borderColor: '#FFFFFF' }]}>
+                <Ionicons name="close" size={22} color="#FFFFFF" />
+              </PressableBounce>
+            </View>
+          </View>
+        ) : null}
+        {(c ? [1 / 3, 2 / 3] : [1 / 2]).map((at) => {
+          const size = c ? 48 : 62;
+          return (
+            <View key={at} pointerEvents="none" style={[st.vs, { width: size, height: size, borderRadius: size / 2, position: 'absolute' }, row ? { left: w * at - size / 2, top: h / 2 - size / 2 } : { right: 22, top: h * at - size / 2 }]}>
+              <Text style={{ color: '#C2410C', fontSize: c ? 16 : 20, fontWeight: '900' }} maxFontSizeMultiplier={1.1}>VS</Text>
+            </View>
+          );
+        })}
+      </View>
+    );
+  };
   return (
     <>
       <SimplePage
         page="compare"
         question={t('Which one is better?')}
+        hero={a && b ? ({ w, h }) => cards(w, h, true) : undefined}
         extra={!c && a && b ? (
               <PressableBounce
                 scaleTo={0.97}
@@ -704,35 +760,7 @@ export function SimpleCompare() {
             <BigButton icon="git-compare" title={t('Compare them')} onPress={() => { if (a) setCompareA(a.id); if (b) setCompareB(b.id); setCompareC(c?.id ?? null); visitFullPage('compare'); }} />
         }
       >
-        {({ room, w }) => {
-          const h = Math.max(360, room);
-          return (
-            <View style={{ height: h, gap: GAP, flexDirection: w > h * 1.1 ? 'row' : 'column' }}>
-              {card(a, 'a')}
-              {card(b, 'b')}
-              {c ? (
-                <View style={{ flex: 1 }}>
-                  {card(c, 'c')}
-                  {/* half way down, clear of the VS on the card's edge */}
-                  <View pointerEvents="box-none" style={{ position: 'absolute', right: 14, top: 0, bottom: 0, justifyContent: 'center' }}>
-                    <PressableBounce onPress={() => { lightImpact(); setCompareC(null); }} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('Remove this hotel')} style={[st.round, { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(20,16,13,0.82)', borderWidth: 1.5, borderColor: '#FFFFFF' }]}>
-                      <Ionicons name="close" size={22} color="#FFFFFF" />
-                    </PressableBounce>
-                  </View>
-                </View>
-              ) : null}
-              {(c ? [1 / 3, 2 / 3] : [1 / 2]).map((at) => {
-                const row = w > h * 1.1;
-                const size = c ? 48 : 62;
-                return (
-                  <View key={at} pointerEvents="none" style={[st.vs, { width: size, height: size, borderRadius: size / 2, position: 'absolute' }, row ? { left: w * at - size / 2, top: h / 2 - size / 2 } : { right: 22, top: h * at - size / 2 }]}>
-                    <Text style={{ color: '#C2410C', fontSize: c ? 16 : 20, fontWeight: '900' }} maxFontSizeMultiplier={1.1}>VS</Text>
-                  </View>
-                );
-              })}
-            </View>
-          );
-        }}
+        {({ room, w, lap }) => (lap ? null : cards(w, Math.max(360, room)))}
       </SimplePage>
       <Modal visible={side !== null} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setSide(null)}>
         <View style={{ flex: 1, backgroundColor: colors.sand, paddingHorizontal: 18, paddingTop: Platform.OS === 'android' ? insets.top + 14 : 18, gap: GAP }}>
@@ -803,6 +831,17 @@ export function SimpleByWeather() {
   const list = useMemo(() => findByWeather(wx, month, heat, extras), [wx, month, heat, extras]);
   const rain = (mm: number) => (inches ? `${num1(mm / 25.4)} ${t('inches of rain')}` : `${mm} ${t('mm of rain')}`);
   const range = (k: Heat) => (k === 'hot' ? `${showTemp(HEAT.hot[0])}+` : k === 'cold' ? `< ${showTemp(HEAT.cold[1] + 1)}` : t('{0} to {1}', { 0: showTemp(HEAT[k][0]), 1: showTemp(HEAT[k][1]) }));
+  const placeCard = (x: (typeof list)[number]) => (
+    <Choice
+      key={x.place}
+      title={t(x.place)}
+      sub={[showTemp(x.t), rain(x.mm), x.warmSea != null ? t('Sea {0}', { 0: showTemp(x.warmSea) }) : ''].filter(Boolean).join(' · ')}
+      badge={x.price == null ? undefined : x.price < 0 ? t('{0}% below usual', { 0: -x.price }) : x.price > 0 ? t('{0}% above usual', { 0: x.price }) : t('Usual price')}
+      badgeColor={(x.price ?? 0) < 0 ? '#15803D' : (x.price ?? 0) > 0 ? '#C2410C' : '#1D1916'}
+      {...faceFor(x.id)}
+      onPress={() => toPlace(x.place)}
+    />
+  );
   return (
     <SimplePage
       page="trips"
@@ -810,23 +849,20 @@ export function SimpleByWeather() {
       noWatch
       noFull
       question={t('What weather do you want?')}
+      hero={list[0] ? asTop(placeCard(list[0])) : undefined}
       above={
         <>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-            {Array.from({ length: 12 }, (_, i) => (first + i) % 12).map((m) => (
-              <Chip key={m} on={m === month} label={monthShort(m)} name={monthLong(m)} onPress={() => { setMore(12); setMonth(m); }} />
-            ))}
-          </ScrollView>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+          <ChipRow value={String(month)} onPick={(k) => { setMore(12); setMonth(Number(k)); }} items={Array.from({ length: 12 }, (_, i) => (first + i) % 12).map((m) => ({ k: String(m), name: monthShort(m), long: monthLong(m) }))} />
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {HEATS.map((x) => (
               <Chip key={x.k} on={heat === x.k} icon={x.i} label={t(x.n)} name={`${t(x.n)}, ${range(x.k)}`} onPress={() => { setMore(12); setHeat((h) => (h === x.k ? null : x.k)); }} />
             ))}
-          </ScrollView>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+          </View>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {WISHES.map((x) => (
               <Chip key={x.k} on={extras.includes(x.k)} icon={x.i} label={t(x.n)} onPress={() => { setMore(12); setExtras((e) => (e.includes(x.k) ? e.filter((y) => y !== x.k) : [...e, x.k])); }} />
             ))}
-          </ScrollView>
+          </View>
           <Text style={{ fontSize: 16, lineHeight: 22, fontWeight: '700', color: colors.inkSecondary }} accessibilityLiveRegion="polite">
             {[t('{0} places in {1}', { 0: list.length, 1: monthLong(month) }), heat ? range(heat) : ''].filter(Boolean).join(' · ')}
           </Text>
@@ -834,26 +870,16 @@ export function SimpleByWeather() {
       }
       below={list.length > more ? <BigButton icon="chevron-down" title={t('See more')} onPress={() => setMore((n) => n + 12)} /> : null}
     >
-      {({ w }) => {
+      {({ w, lap }) => {
         if (!wx.length) return <View style={{ height: 300 }} />;
         if (!list.length) return <Text style={{ fontSize: 17, lineHeight: 24, fontWeight: '600', color: colors.inkSecondary, paddingVertical: 20 }}>{t('Nowhere fits all of that in {0}. Take one wish away, or try another month.', { 0: monthLong(month) })}</Text>;
         const cols = w >= 1000 ? 3 : w >= 600 ? 2 : 1;
-        const shown = list.slice(0, more);
+        const shown = list.slice(lap ? 1 : 0, lap ? more + 1 : more);
         return (
           <View style={{ gap: GAP }}>
             {Array.from({ length: Math.ceil(shown.length / cols) }, (_, i) => shown.slice(i * cols, i * cols + cols)).map((r) => (
               <View key={r[0].place} style={{ flexDirection: 'row', gap: GAP, height: 196 }}>
-                {r.map((x) => (
-                  <Choice
-                    key={x.place}
-                    title={t(x.place)}
-                    sub={[showTemp(x.t), rain(x.mm), x.warmSea != null ? t('Sea {0}', { 0: showTemp(x.warmSea) }) : ''].filter(Boolean).join(' · ')}
-                    badge={x.price == null ? undefined : x.price < 0 ? t('{0}% below usual', { 0: -x.price }) : x.price > 0 ? t('{0}% above usual', { 0: x.price }) : t('Usual price')}
-                    badgeColor={(x.price ?? 0) < 0 ? '#15803D' : (x.price ?? 0) > 0 ? '#C2410C' : '#1D1916'}
-                    {...faceFor(x.id)}
-                    onPress={() => toPlace(x.place)}
-                  />
-                ))}
+                {r.map((x) => placeCard(x))}
                 {Array.from({ length: cols - r.length }, (_, i) => <View key={i} style={{ flex: 1 }} />)}
               </View>
             ))}
@@ -876,13 +902,14 @@ export function SimpleInsights() {
   const ny = d?.year?.ny[0];
   const sun = d?.year?.sun[0];
   const wow = d?.disappoint[0];
+  const prices = <Choice title={t('Prices')} sub={ny ? t('{0} costs {1} times its usual price at New Year', { 0: t(ny.place), 1: num1(ny.x) }) : ''} {...faceFor(ny?.id)} onPress={() => go('prices')} />;
   return (
-    <SimplePage page="insights" question={t('Good to know before you book')}>
-      {({ room, w }) => {
-        const h = Math.max(390, room);
+    <SimplePage page="insights" question={t('Good to know before you book')} hero={asTop(prices)}>
+      {({ room, w, lap }) => {
+        const h = Math.max(lap ? 180 : 390, room);
         return (
-          <View style={{ height: h, gap: GAP, flexDirection: w > h * 1.25 ? 'row' : 'column' }}>
-            <Choice title={t('Prices')} sub={ny ? t('{0} costs {1} times its usual price at New Year', { 0: t(ny.place), 1: num1(ny.x) }) : ''} {...faceFor(ny?.id)} onPress={() => go('prices')} />
+          <View style={{ height: h, gap: GAP, flexDirection: lap || w > h * 1.25 ? 'row' : 'column' }}>
+            {lap ? null : prices}
             <Choice title={t('Weather')} sub={t('Sun, sea, snow and rain, month by month')} {...faceFor(sun?.id)} onPress={() => go('weather')} />
             <Choice title={t('Guest scores')} sub={t('Award winners that guests do not love')} {...faceFor(wow?.id)} onPress={() => go('guests')} />
           </View>

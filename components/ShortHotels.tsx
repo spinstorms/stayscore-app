@@ -140,7 +140,7 @@ function NearYou({ hotels, w, h2, onOpen }: { hotels: Hotel[]; w: number; h2: ob
   );
 }
 
-export function ShortHotels({ hotels, onOpen, onPlace, onMore }: { hotels: Hotel[]; onOpen: (h: Hotel) => void; onPlace: (name: string) => void; onMore: () => void }) {
+export function ShortHotels({ hotels, onOpen, onPlace, onMore, lap }: { /** half folded like a laptop: the score of the day stands in the top half */ lap?: boolean; hotels: Hotel[]; onOpen: (h: Hotel) => void; onPlace: (name: string) => void; onMore: () => void }) {
   const { colors } = useThemeColors();
   const inches = useTempUnit() === 'F';
   const [w, setW] = useState(0);
@@ -166,9 +166,11 @@ export function ShortHotels({ hotels, onOpen, onPlace, onMore }: { hotels: Hotel
     <View style={{ gap: 22, paddingBottom: 20 }} onLayout={(e) => setW(Math.floor(e.nativeEvent.layout.width))}>
       {w ? (
         <>
-          <View style={{ flexDirection: 'row', marginTop: 10 }}>
-            <SotdPhotoTile hotels={hotels} onOpenHotel={onOpen} height={wide ? 340 : 240} />
-          </View>
+          {lap ? null : (
+            <View style={{ flexDirection: 'row', marginTop: 10 }}>
+              <SotdPhotoTile hotels={hotels} onOpenHotel={onOpen} height={wide ? 340 : 240} />
+            </View>
+          )}
           <NearYou hotels={hotels} w={w} h2={h2} onOpen={onOpen} />
           {good.length ? (
             <View style={{ gap: 10 }}>

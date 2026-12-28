@@ -1,3 +1,5 @@
+import { LaptopPlace, LaptopTop } from '../components/LaptopTop';
+import { useLaptop } from '../lib/laptop';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useState } from 'react';
@@ -19,6 +21,7 @@ export default function TripBagsRoute() {
   const { colors, isDark } = useThemeColors();
   const c = tripCardColors(isDark);
   const insets = useSafeAreaInsets();
+  const lap = useLaptop();
   const [tripId, setTripId] = useState<string | null>(typeof params.tripId === 'string' && params.tripId ? params.tripId : null);
   const [looked, setLooked] = useState(!!tripId);
 
@@ -37,7 +40,7 @@ export default function TripBagsRoute() {
   return (
     <View style={{ flex: 1, backgroundColor: isDark ? '#141210' : colors.sand }}>
       <Stack.Screen options={{ title: t('Your bags'), headerBackTitle: t('Back') }} />
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 32, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
+      <ScrollView style={lap.body} contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 32, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
         {tripId ? (
           <TripBagsCard tripId={tripId} c={c} />
         ) : looked ? (
@@ -46,6 +49,7 @@ export default function TripBagsRoute() {
           </Text>
         ) : null}
       </ScrollView>
+      <LaptopTop lap={lap}><LaptopPlace k="greece" /></LaptopTop>
     </View>
   );
 }

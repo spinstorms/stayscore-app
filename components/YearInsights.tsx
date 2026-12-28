@@ -5,6 +5,7 @@
  */
 import React, { useMemo, useRef, useState } from 'react';
 import { Keyboard, ScrollView, StyleSheet, View } from 'react-native';
+import { ChipRow } from './FitRow';
 import { runs } from '../lib/climateMath';
 import { daylight } from '../lib/daylight';
 import { bandColors } from '../lib/priceYearColors';
@@ -211,20 +212,7 @@ function LookUp({ p, wx, rain }: { p: YearProps; wx: NonNullable<YearInsightsDat
         ) : null}
       </View>
       {list.length ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 7 }}>
-          {list.slice(0, 40).map((w) => (
-            <PressableBounce
-              key={w.place}
-              scaleTo={0.94}
-              onPress={() => { selectionTick(); setName(w.place); setQ(''); Keyboard.dismiss(); }}
-              accessibilityRole="button"
-              accessibilityState={{ selected: w.place === x.place }}
-              style={[st.chip, { borderColor: LINE(d), backgroundColor: w.place === x.place ? '#0369A1' : d ? '#2B2521' : '#FFFFFF' }]}
-            >
-              <Text style={{ fontSize: 15, fontWeight: '800', color: w.place === x.place ? '#FFFFFF' : INK(d) }}>{w.place}</Text>
-            </PressableBounce>
-          ))}
-        </ScrollView>
+        <ChipRow on="#0369A1" value={x.place} onPick={(k) => { setName(k); setQ(''); Keyboard.dismiss(); }} items={list.slice(0, 40).map((w) => ({ k: w.place, name: w.place }))} />
       ) : (
         <Text style={{ fontSize: 15, color: BODY(d) }}>{t('We have no weather for that place yet.')}</Text>
       )}
@@ -309,21 +297,7 @@ export function YearWeather(p: YearProps & { /** opened from a fact: straight to
   const heat = (c: number) => (isDark ? (c < 24 ? '#4A4032' : c < 30 ? '#6B4A1E' : '#8A4A16') : c < 24 ? '#F3E9D6' : c < 30 ? '#FBDDB0' : '#F8C08A');
   const blue = isDark ? '#7CC4EE' : '#0369A1';
   const monthChips = (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 7 }}>
-      {Array.from({ length: 12 }, (_, i) => (next + i) % 12).map((m) => (
-        <PressableBounce
-          key={m}
-          scaleTo={0.94}
-          onPress={() => { selectionTick(); setMonth(m); }}
-          accessibilityRole="button"
-          accessibilityLabel={monthLong(m)}
-          accessibilityState={{ selected: m === month }}
-          style={[st.chip, { borderColor: LINE(isDark), backgroundColor: m === month ? '#0369A1' : isDark ? '#2B2521' : '#FFFFFF' }]}
-        >
-          <Text style={{ fontSize: 15, fontWeight: '800', color: m === month ? '#FFFFFF' : INK(isDark) }}>{monthShort(m)}</Text>
-        </PressableBounce>
-      ))}
-    </ScrollView>
+    <ChipRow on="#0369A1" value={String(month)} onPick={(k) => setMonth(Number(k))} items={Array.from({ length: 12 }, (_, i) => (next + i) % 12).map((m) => ({ k: String(m), name: monthShort(m), long: monthLong(m) }))} />
   );
   const good = (
       <Panel plain eyebrow="Where to go each month" title="Good weather, and not at its most expensive" sub="Warm afternoons and little rain, cheapest against their own usual price first.">
@@ -609,22 +583,7 @@ export function YearWeather(p: YearProps & { /** opened from a fact: straight to
     { k: 'air', n: 'Air and light', i: 'partly-sunny' },
   ] as const;
   const pick = y.snow?.length ? (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 7, paddingVertical: 2 }} style={{ width: '100%' }}>
-      {topics.map((x) => (
-        <PressableBounce
-          key={x.k}
-          scaleTo={0.94}
-          onPress={() => { selectionTick(); setTopic(x.k); }}
-          accessibilityRole="button"
-          accessibilityState={{ selected: topic === x.k }}
-          accessibilityLabel={t(x.n)}
-          style={[st.chip, { flexDirection: 'row', gap: 6, borderColor: LINE(isDark), backgroundColor: topic === x.k ? '#0369A1' : isDark ? '#2B2521' : '#FFFFFF' }]}
-        >
-          <Ionicons name={x.i} size={16} color={topic === x.k ? '#FFFFFF' : blue} />
-          <Text style={{ fontSize: 15, fontWeight: '800', color: topic === x.k ? '#FFFFFF' : INK(isDark) }}>{x.n}</Text>
-        </PressableBounce>
-      ))}
-    </ScrollView>
+    <ChipRow on="#0369A1" style={{ width: '100%' }} value={topic} onPick={setTopic} items={topics.map((x) => ({ k: x.k, name: t(x.n), icon: x.i }))} />
   ) : null;
   const wide = !!p.colW;
   const sets: Record<Exclude<Topic, 'all'>, [React.ReactNode, React.ReactNode]> = {

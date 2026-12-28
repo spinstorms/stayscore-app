@@ -64,6 +64,8 @@ export interface TripRouteMapProps {
   onSelectStop?: (hotel: Hotel) => void;
   onSelectSearchPin?: (hotel: Hotel) => void;
   onOpenFullMap?: () => void;
+  /** a tap on the empty map, not on a pin */
+  onTapMap?: () => void;
   /** flights, boats and transfers with known airports/places, drawn as their own lines (e.g. LHR → KEF) */
   journeys?: TripJourney[];
   /** open the editor for a flight tapped on the map */
@@ -166,6 +168,7 @@ export function TripRouteMap({
   onSelectStop,
   onSelectSearchPin,
   onOpenFullMap,
+  onTapMap,
   journeys = [],
   onEditJourney,
   glance = false,
@@ -1713,6 +1716,7 @@ export function TripRouteMap({
             ...routeSegs.map((seg) => ({ ...seg, color: '#E8501A', width: 3.5 })),
           ]}
           {...({ onPolylineClick: (e: { id?: string }) => pickFromId(e?.id) } as object)}
+          {...(onTapMap ? { onMapClick: onTapMap } : null)}
           onAnnotationClick={(a0) => {
             const a = { ...a0, id: typeof a0.id === 'string' ? a0.id.replace(/^logo(?:name)?:/, '') : a0.id };
             if (pickFromId(a.id)) return;
@@ -1825,6 +1829,7 @@ export function TripRouteMap({
             ...routeSegs.map((seg) => ({ ...seg, color: '#E8501A', width: 5 * PixelRatio.get(), geodesic: true })),
           ]}
           {...({ onPolylineClick: (e: { id?: string }) => pickFromId(e?.id) } as object)}
+          {...(onTapMap ? { onMapClick: onTapMap } : null)}
           onMarkerClick={(m0) => {
             const m = { ...m0, id: typeof m0.id === 'string' ? m0.id.replace(/^(logo|logoname|pill):/, '') : m0.id };
             if (pickFromId(m.id)) return;
@@ -2015,7 +2020,7 @@ export function TripRouteMap({
       ) : null}
 
       {/* glance (tent view, trip-box thumbnail): pins only; the summary pill doesn't fit a small map */}
-      {!fullBleed && !glance && !plain && tourIdx === null ? (
+      {!fullBleed && !glance && !plain && !noFlightNote && tourIdx === null ? (
         // sits above Apple's Maps logo and Legal link (Apple Maps terms), which keep the bottom edge to themselves
         <View style={[styles.summaryStrip, { backgroundColor: sc.pillBg, borderColor: sc.border, right: 12 + coverRight }]}>
           <Text style={[styles.summaryText, { color: sc.ink }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
