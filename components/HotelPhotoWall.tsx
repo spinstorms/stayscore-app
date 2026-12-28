@@ -271,7 +271,7 @@ export function HotelWallStrip<K extends string>({ topics, value, photo, onPick,
   // the last button is as wide for "More" as for a page's name, so picking one never moves the others
   return (
     <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: narrow ? 8 : 10, backgroundColor: colors.sand, paddingTop: 10, paddingLeft: padding.left, paddingRight: padding.right, paddingBottom: padding.bottom }}>
-      <Pressable accessibilityRole="button" accessibilityLabel={t('Overview')} onPress={() => { lightImpact(); onWall(); }} style={({ pressed }) => [st.small, { width: narrow ? 52 : 64, opacity: pressed ? 0.7 : 1 }]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t('Back to Quick view')} onPress={() => { lightImpact(); onWall(); }} style={({ pressed }) => [st.small, { width: narrow ? 52 : 64, opacity: pressed ? 0.7 : 1 }]}>
         <Pic photo={photo} shade={false} />
         <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(18,15,13,0.42)' }]} />
         <Ionicons name="grid" size={22} color="#FFFFFF" />

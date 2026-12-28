@@ -157,7 +157,7 @@ export function FullTop<K extends string>({ page, title, tabs, value, onChange, 
           options={
             IOS
               ? { title: '', headerTitle: '', headerStyle: { backgroundColor: bg ?? colors.sand }, ...(watch ? watchIconHeader(isDark, noPlane) : noPlane ? noWatchHeader : planeHeader(isDark)) }
-              : { title: t(title), headerTitle: t(title), headerStyle: { backgroundColor: bg ?? colors.sand }, headerTitleStyle: { fontSize: 26, fontWeight: STRONG, color: colors.inkPrimary }, headerRight: () => <View style={{ marginRight: 4, flexDirection: 'row', alignItems: 'center', gap: 10 }}>{noQuick ? null : <QuickLink page={page} again={again} />}{noPlane && !tab ? null : <FlightsRound tab={tab} page={page} />}{watch ? <WatchRound size={38} /> : null}</View> }
+              : { title: t(title), headerTitle: t(title), headerStyle: { backgroundColor: bg ?? colors.sand }, headerTitleStyle: { fontSize: 26, fontWeight: STRONG, color: colors.inkPrimary }, headerRight: () => <View style={{ marginRight: 4, flexDirection: 'row', alignItems: 'center', gap: 10 }}>{noQuick ? null : <QuickLink page={page} again={again} />}{right}{noPlane && !tab ? null : <FlightsRound tab={tab} page={page} />}{watch ? <WatchRound size={38} /> : null}</View> }
           }
         />
       ) : null}
@@ -175,7 +175,7 @@ export function FullTop<K extends string>({ page, title, tabs, value, onChange, 
             {IOS ? null : <>{noPlane ? null : <FlightsRound tab={tab} page={page} />}{watch ? <WatchRound size={38} /> : null}</>}
           </View>
         </View>
-      ) : right}
+      ) : null}
       {tabs && value != null && onChange ? <PageTabs tabs={tabs} value={value} onChange={onChange} edge={edge} fit={fitTabs} /> : null}
       {noQuick ? null : <FullWalk ready={walk} />}
     </View>

@@ -73357,5 +73357,18 @@
   "fa": "از {trip} هم حذف می‌شود.",
   "zh-Hans": "它也会从 {trip} 中移除。",
   "ko": "{trip}에서도 삭제됩니다."
+ },
+ "The trip {trip} goes too, as nothing else is in it.": {
+  "es": "También se borra el viaje {trip}, porque no contiene nada más.",
+  "pt-BR": "A viagem {trip} também é apagada, porque não tem mais nada.",
+  "fr": "Le voyage {trip} part aussi, car il ne contient rien d’autre.",
+  "de": "Die Reise {trip} wird auch gelöscht, weil sonst nichts darin ist.",
+  "it": "Si elimina anche il viaggio {trip}, perché non contiene altro.",
+  "ar": "تُحذف الرحلة {trip} أيضًا لأنها لا تحتوي على شيء آخر.",
+  "ja": "旅行「{trip}」もほかに何もないため削除されます。",
+  "id": "Perjalanan {trip} juga dihapus karena tidak ada isi lainnya.",
+  "fa": "سفر {trip} هم حذف می‌شود، چون چیز دیگری در آن نیست.",
+  "zh-Hans": "行程“{trip}”也会删除，因为其中没有其他内容。",
+  "ko": "{trip} 여행도 다른 내용이 없어 함께 삭제됩니다."
  }
 }

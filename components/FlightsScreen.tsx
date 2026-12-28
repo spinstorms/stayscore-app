@@ -43,7 +43,7 @@ import { Text } from '../lib/TText';
 import { FLAG_IMAGES } from '../lib/flagImages';
 import { countryName, flagEmoji } from '../lib/regionFlags';
 import { useReduceMotion } from '../lib/reduceMotion';
-import { allTripLegs, baseHotelId, chainLegs, flightLegKey, type TransportLeg, type TripPlanMeta } from '../lib/tripExport';
+import { legFlights, allTripLegs, baseHotelId, chainLegs, flightLegKey, type TransportLeg, type TripPlanMeta } from '../lib/tripExport';
 import { AirlineBadge } from './AirlineBadge';
 import { AirportInside } from './flights/AirportSheet';
 import { DelayRights } from './flights/DelayRights';
@@ -76,6 +76,7 @@ import { usesMiles } from '../lib/units';
 import { openTripWeather, type WxStopInput } from '../lib/weatherDetail';
 import { journeyWeatherStops, weatherInputs } from './trips/TripWeatherCard';
 import { tripStartDate, tripStopDates } from '../lib/packing';
+import { isOnlyThisFlight } from '../lib/flightOnlyTrip';
 import { useStayOdds } from '../lib/store';
 import { useScreenStatusBar } from '../lib/useScreenStatusBar';
 import { StatusBar } from 'expo-status-bar';
@@ -1650,18 +1651,32 @@ function EditFlightSheet({ f, onClose, onSaved, onDeleted }: { f: FlightItem; on
 
 /** web has no Alert buttons: the browser's own confirm */
 /** the one way a flight is deleted: the swipe, the button on its card and the one under Edit all ask the same thing */
-function deleteThisFlight(f: FlightItem, done: () => void) {
-  const no = (f.leg.carrier || t('This flight')).toUpperCase();
-  if (f.familyId) askDelete(t('Delete {flight}?', { flight: no }), t('{flight} comes off your Family flights and the widget.', { flight: no }), t('Delete'), () => void removeFamilyFlight(f.familyId!).then(done));
-  else if (f.logId) askDelete(t('Delete {flight}?', { flight: no }), t('It comes off your flights and your Passport.'), t('Delete'), () => void removePastFlight(f.logId!).then(done));
-  else askDelete(t('Delete {flight}?', { flight: no }), t('It comes off {trip} too.', { trip: f.tripName }), t('Delete'), () => void removeFlightFromTrips(f.key).then(done));
+function useDeleteFlight() {
+  const { tripCollections, deleteTripCollection } = useStayOdds();
+  return async (f: FlightItem, done: () => void) => {
+    const no = (f.leg.carrier || t('This flight')).toUpperCase();
+    const ask = (why: string, go: () => void) => askDelete(t('Delete {flight}?', { flight: no }), why, t('Delete'), go);
+    if (f.familyId) return ask(t('{flight} comes off your Family flights and the widget.', { flight: no }), () => void removeFamilyFlight(f.familyId!).then(done));
+    if (f.logId) return ask(t('It comes off your flights and your Passport.'), () => void removePastFlight(f.logId!).then(done));
+    // a trip that was only ever this flight goes with it, and the question says so
+    const trip = tripCollections.find((c) => c.id === f.tripId);
+    const meta = readTripMeta(await AsyncStorage.getItem('stayodds_trip_plan_meta_v2').catch(() => null));
+    const alone = !!trip && isOnlyThisFlight(trip, meta[trip.id], f.key, airportTown(f.leg.fromCode), airportTown(f.leg.toCode), (l) => legFlights(l).map(flightLegKey));
+    ask(alone ? t('The trip {trip} goes too, as nothing else is in it.', { trip: f.tripName }) : t('It comes off {trip} too.', { trip: f.tripName }), () => {
+      void removeFlightFromTrips(f.key).then(() => {
+        if (alone) deleteTripCollection(trip.id);
+        done();
+      });
+    });
+  };
 }
 
 function DeleteFlightButton({ f, onDeleted }: { f: FlightItem; onDeleted: () => void }) {
+  const deleteThisFlight = useDeleteFlight();
   const { p } = useFS();
   const red = p.dark ? '#FF9A8A' : '#B3261E';
   return (
-    <PressableBounce scaleTo={0.97} onPress={() => { lightImpact(); deleteThisFlight(f, onDeleted); }} accessibilityRole="button" accessibilityLabel={t('Delete this flight')} style={{ marginTop: 14, minHeight: 48, borderRadius: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: p.dark ? '#3A2220' : '#FBE9E7' }}>
+    <PressableBounce scaleTo={0.97} onPress={() => { lightImpact(); void deleteThisFlight(f, onDeleted); }} accessibilityRole="button" accessibilityLabel={t('Delete this flight')} style={{ marginTop: 14, minHeight: 48, borderRadius: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: p.dark ? '#3A2220' : '#FBE9E7' }}>
       <Ionicons name="trash-outline" size={19} color={red} />
       <Text style={{ fontSize: 16, lineHeight: 21, fontWeight: '800', color: red }} maxFontSizeMultiplier={1.3}>{t('Delete this flight')}</Text>
     </PressableBounce>
@@ -2432,6 +2447,7 @@ const FLIGHT_TABS: readonly PageTab<FlightsTab>[] = [
 
 export default function FlightsScreen({ openAdd, openNumber, openHotels, openCarrier, openDate, openTab, openHistory, openShared }: { /** a flight number to have ready in that sheet (the website's "open in the app") */ openNumber?: string; /** from the simple page: the Add a flight sheet first */ openAdd?: boolean; /** the hotel passport's own button was tapped */ openHotels?: boolean; /** a flight someone shared (stayodds.com/flight/) */ openShared?: { f?: string; a?: string; b?: string; t?: string; u?: string }; /** a flight history file opened with StayOdds */ openHistory?: string; openCarrier?: string; openDate?: string; /** from the Passport widget / complication: stayodds://flights?tab=passport */ openTab?: 'map' | 'family' | 'passport' } = {}) {
   const { hotels: allHotels, tripCollections } = useStayOdds();
+  const deleteThisFlight = useDeleteFlight();
   const places = usePastPlaces();
   const { colors, isDark } = useThemeColors();
   // Android: a mounted <StatusBar> is what lasts. Setting the style once lost to the Trips tab under this page, whose own
@@ -2816,7 +2832,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
   // swipe left to delete: your own flight comes off its trip too; a family flight stops being followed (the example
   // trip's flights stay, they come back with the example)
   const deleteFlight = (f: FlightItem) => {
-    deleteThisFlight(f, () => {
+    void deleteThisFlight(f, () => {
       if (pick === f.key) setPick(null);
       load();
     });
