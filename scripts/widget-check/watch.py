@@ -55,7 +55,9 @@ def put(kind):
     x = html.escape(json.dumps(data(kind), ensure_ascii=False), quote=True); t = was.decode(); new = f'<string name="snapshot_v1">{x}</string>'
     write((re.sub(r'<string name="snapshot_v1">.*?</string>', lambda m: new, t, flags=re.S) if 'snapshot_v1' in t else f"<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n<map>{new}</map>").encode())
 def shot(n):
-    im = Image.open(io.BytesIO(adb('exec-out', 'screencap', '-p'))).convert('RGB'); m = Image.new('L', im.size, 0); ImageDraw.Draw(m).ellipse((0, 0, *im.size), fill=255); o = Image.new('RGB', im.size, (120, 120, 120)); o.paste(im, (0, 0), m); return n, o
+    im = Image.open(io.BytesIO(adb('exec-out', 'screencap', '-p'))).convert('RGB')
+    if n: os.makedirs(A.out + '/raw', exist_ok=True); im.save(f"{A.out}/raw/{re.sub(r'[^A-Za-z0-9]+', '-', n)}-{im.size[0]}.png")  # untouched, square: the ones for Google Play, which refuses masked pictures
+    m = Image.new('L', im.size, 0); ImageDraw.Draw(m).ellipse((0, 0, *im.size), fill=255); o = Image.new('RGB', im.size, (120, 120, 120)); o.paste(im, (0, 0), m); return n, o
 def swipe(px): sh(f'input swipe {px // 2} {int(px * .72)} {px // 2} {int(px * .3)} 500')
 def sheet(name, shots):
     if not shots: return
@@ -86,7 +88,7 @@ try:
                     for _ in range(4):  # still the watch face: ask for the tile again
                         if ImageStat.Stat(ImageChops.difference(shot(t)[1], face)).rms[0] > 12: break
                         sh(f'am broadcast -a com.google.android.wearable.app.DEBUG_SYSUI --es operation show-tile --ei index {m[1] if m else 0}'); time.sleep(3)
-                    out.append(shot(t))
+                    out.append(shot('tile ' + t))
                 sheet(f'{tag}-{sc}-tiles', out)
 finally:
     sh('dumpsys battery reset')
