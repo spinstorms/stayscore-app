@@ -1,0 +1,19 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { registerHooks } from 'node:module';
+// the app's own files are imported without their ending
+registerHooks({ resolve: (s, c, n) => (/^\.{1,2}\//.test(s) && !/\.\w+$/.test(s) ? n(`${s}.ts`, c) : n(s, c)) });
+const { flightFromText } = await import('../flightText.ts' as string);
+
+test('a flight number the ways people type it', () => {
+  for (const x of ['QF2', 'qf 2', 'QF002', 'qf02', 'QF-2', 'QF\u20132', 'QF\u00a02', ' QF2 ', 'QFA2', 'qfa 2', 'Qantas 2', 'qantas2', 'flight QF2', 'Flight number QF 2', 'QF2A']) assert.equal(flightFromText(x), 'QF2', x);
+  for (const x of ['British Airways 15', 'BA 0015', 'BA15', 'BAW15']) assert.equal(flightFromText(x), 'BA15', x);
+  assert.equal(flightFromText('U2 8001'), 'U28001');
+  assert.equal(flightFromText('easyJet 8001'), 'U28001');
+  assert.equal(flightFromText('6E 1'), '6E1');
+  assert.equal(flightFromText('Singapore Airlines 322'), 'SQ322');
+  assert.equal(flightFromText('Jet2 123'), 'LS123');
+});
+test('what is not a flight number', () => {
+  for (const x of ['', 'QF', '123', '12 345', 'hello', 'Lomprayah ferry 3', 'BA0', null, undefined]) assert.equal(flightFromText(x), null, String(x));
+});

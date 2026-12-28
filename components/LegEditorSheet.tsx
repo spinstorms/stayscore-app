@@ -6,6 +6,8 @@ import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, Sc
 import { Text, TextInput } from '../lib/TText';
 import { airportByCode, estimateFlightMinutes } from '../lib/airports';
 import { lookupFlightRoute, normaliseFlightNumber } from '../lib/flightLookup';
+import { flightFromText } from '../lib/flightText';
+import { airportTown } from '../lib/legSlots';
 import { RouteNumbers } from './flights/RouteNumbers';
 import { fetchFlightSchedule, fetchRouteFlights, routeMissText, type RouteFlight, type RouteMiss } from '../lib/flightStatus';
 import { AirlineBadge } from './AirlineBadge';
@@ -190,6 +192,8 @@ export default function LegEditorSheet({
   const [more, setMore] = useState(false);
   const [zonesOpen, setZonesOpen] = useState(false);
   const [routeNote, setRouteNote] = useState<string | null>(null);
+  /** a number that makes two flights (QF1): tap the part you fly */
+  const [parts, setParts] = useState<{ flight: string; all: { from: string; to: string }[] } | null>(null);
   const [busy, setBusy] = useState(false);
   const [dateOpen, setDateOpen] = useState(false);
   const guessed = useRef(false);
@@ -205,7 +209,8 @@ export default function LegEditorSheet({
 
   const set = (patch: Partial<LegForm>) => setF((cur) => (cur ? { ...cur, ...patch } : cur));
   const flying = f?.mode === 'flight' || f?.mode === 'seaplane';
-  const flightNo = f ? normaliseFlightNumber(f.carrier) : null;
+  const numberOf = (x: string) => (flying ? flightFromText(x) : normaliseFlightNumber(x));
+  const flightNo = f ? numberOf(f.carrier) : null;
   const liveFlight = useRef<string | null>(null);
   liveFlight.current = flightNo;
 
@@ -228,14 +233,23 @@ export default function LegEditorSheet({
     setSchedOffer(null);
     // no date yet: the free list first, so a timetable lookup is only spent once the day is known (Oliver, 26 Dec 2026)
     const when = normDate(f.date) || null;
-    const free = when ? null : await lookupFlightRoute(flightNo);
-    const sch = free ? null : await fetchFlightSchedule(flightNo, when);
-    const r = free ?? (sch?.fromCode && sch?.toCode ? null : await lookupFlightRoute(flightNo));
+    // a short number looked up by itself may be half typed (BA1 of BA117): the free list only, never a timetable lookup (28 Dec 2026)
+    const quick = !force && !/\d{3}/.test(flightNo.slice(2));
+    const free = when && !quick ? null : await lookupFlightRoute(flightNo);
+    const sch0 = free || quick ? null : await fetchFlightSchedule(flightNo, when);
+    // a number that makes two flights: the times of the part whose airports are here, never the other part's (28 Dec 2026)
+    const here = userAirports ? sch0?.legs?.find((l) => l.fromCode === f.fromCode.toUpperCase() && l.toCode === f.toCode.toUpperCase()) : undefined;
+    const sch = sch0 && here ? { ...sch0, ...here } : sch0;
+    const r0 = free ?? (sch?.fromCode && sch?.toCode && !sch.legs?.length ? null : await lookupFlightRoute(flightNo));
+    // the airports already here are one of its parts: that part it is
+    const own = userAirports ? r0?.parts?.find((x) => x.from === f.fromCode.toUpperCase() && x.to === f.toCode.toUpperCase()) : undefined;
+    const r = r0 && own ? { ...r0, fromCode: own.from, toCode: own.to } : r0;
     setBusy(false);
     // the flight number was changed (or another leg opened) while we waited: this answer is for something else
     if (liveFlight.current !== flightNo) return;
     const setIfSame = (patch: Partial<LegForm>) =>
-      setF((cur) => (cur && normaliseFlightNumber(cur.carrier) === flightNo ? { ...cur, ...patch } : cur));
+      setF((cur) => (cur && numberOf(cur.carrier) === flightNo ? { ...cur, ...patch } : cur));
+    setParts(r0?.parts && r0.parts.length > 1 && !own ? { flight: flightNo, all: r0.parts } : null);
     const from = sch?.fromCode || r?.fromCode || null;
     const to = sch?.toCode || r?.toCode || null;
     const fromName = (from && airportByCode(from)?.name) || r?.fromCity || from || '';
@@ -265,11 +279,12 @@ export default function LegEditorSheet({
       }
     }
     if (sch?.aircraft && !f.aircraft) {
-      setF((cur) => (cur && normaliseFlightNumber(cur.carrier) === flightNo && !cur.aircraft ? { ...cur, aircraft: aircraftName(sch.aircraft) } : cur));
+      setF((cur) => (cur && numberOf(cur.carrier) === flightNo && !cur.aircraft ? { ...cur, aircraft: aircraftName(sch.aircraft) } : cur));
     }
     // times only when the airline's data has this flight on this exact date; never another day's times
     // (Oliver 17 Dec 2026: "You're literally creating a fake time for a flight that people rely on")
-    let datedTimes = sch?.day === 'matched' && Boolean(sch.departTime && sch.arriveTime);
+    const sameAirports = !userAirports || (force && !!sch) || (f.fromCode.toUpperCase() === from && f.toCode.toUpperCase() === to);
+    let datedTimes = sameAirports && sch?.day === 'matched' && Boolean(sch.departTime && sch.arriveTime);
     const day = normDate(f.date) || null;
     // (that day's whole list costs two paid lookups, so only when the button was pressed, never by itself)
     if (sch && !datedTimes && from && to && force) {
@@ -284,13 +299,13 @@ export default function LegEditorSheet({
       } else if (!normTime(f.departTime)) {
         notes.push(t(routeMissText(ans && !ans.flights ? ans.reason : 'not_found')));
       }
-    } else if (!datedTimes && !normTime(f.departTime)) notes.push(t(routeMissText(day ? 'not_found' : 'need_date')));
+    } else if (!datedTimes && !normTime(f.departTime) && !(quick && (day || !from))) notes.push(t(routeMissText(day ? 'not_found' : 'need_date')));
     if (sch && datedTimes && sch.departTime && sch.arriveTime) {
       const typedDep = normTime(f.departTime);
       const typedArr = normTime(f.arriveTime);
       if (!typedDep) {
         setF((cur) =>
-          cur && normaliseFlightNumber(cur.carrier) === flightNo
+          cur && numberOf(cur.carrier) === flightNo
             ? {
                 ...cur,
                 departTime: normTime(cur.departTime) ? cur.departTime : sch.departTime || '',
@@ -327,8 +342,9 @@ export default function LegEditorSheet({
   }, [legDate]);
   useEffect(() => {
     // "BA8" and "BA80" are real flights on other routes: don't look up a number that is still being typed
-    if (!flightNo || !flying || !/\d{3}/.test(flightNo)) return;
-    const tm = setTimeout(() => void findRoute(false), 1200);
+    // (short ones like QF1 are real too, 28 Dec 2026: they wait a little longer)
+    if (!flightNo || !flying) return;
+    const tm = setTimeout(() => void findRoute(false), /\d{3}/.test(flightNo.slice(2)) ? 1200 : 2600);
     return () => clearTimeout(tm);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [flightNo, flying]);
@@ -429,6 +445,26 @@ export default function LegEditorSheet({
                 ) : null}
               </View>
               {routeNote ? <Text style={{ color: c.sub, fontSize: 12 }}>{routeNote}</Text> : null}
+              {parts && parts.flight === flightNo ? (
+                <View style={{ gap: 7 }}>
+                  <Text style={{ color: c.ink, fontSize: 15, fontWeight: '800' }}>{t('Which part do you fly?')}</Text>
+                  {parts.all.map((x) => {
+                    const on = f.fromCode.toUpperCase() === x.from && f.toCode.toUpperCase() === x.to;
+                    return (
+                      <Pressable
+                        key={`${x.from}${x.to}`}
+                        // times found for another part are never left on this one
+                        onPress={() => { if (on) return; autoTimes.current = null; setSchedOffer(null); setRouteNote(null); set({ fromCode: x.from, toCode: x.to, departTime: '', arriveTime: '' }); }}
+                        accessibilityRole="radio"
+                        accessibilityState={{ checked: on }}
+                        style={{ minHeight: 46, justifyContent: 'center', borderRadius: 14, borderWidth: 2, borderColor: on ? c.orange : c.cardBorder, backgroundColor: c.pillBg, paddingHorizontal: 12, paddingVertical: 8 }}
+                      >
+                        <Text style={{ color: c.ink, fontSize: 15.5, fontWeight: '800' }}>{airportTown(x.from)} {t('to')} {airportTown(x.to)}</Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              ) : null}
               {schedOffer ? (
                 <Pressable
                   onPress={() => {

@@ -46,7 +46,8 @@ import { AirportInside } from './flights/AirportSheet';
 import { DelayRights } from './flights/DelayRights';
 import { sharedFlightFree } from '../lib/flightPlus';
 import { FlightPlusCard } from './flights/FlightPlusCard';
-import { NumberFound, leftOn, useFlightNumber } from './flights/NumberFound';
+import { flightFromText } from '../lib/flightText';
+import { NumberFound, leftOn, useFlightNumber, withPart } from './flights/NumberFound';
 import { RouteNumbers } from './flights/RouteNumbers';
 import { OnBoardCard } from './flights/OnBoardCard';
 import { ShareLiveSheet } from './flights/ShareLiveSheet';
@@ -1430,16 +1431,20 @@ function AddFamilySheet({ visible, shared, onClose, onAdded }: { visible: boolea
   const { height: winH } = useWindowDimensions();
   const [keys, setKeys] = useState(0);
   const whoRef = useRef<React.ComponentRef<typeof TextInput>>(null);
-  const number = useFlightNumber(flight, visible && !shared);
+  const found0 = useFlightNumber(flight, visible && !shared);
+  const [picked, setPicked] = useState<{ flight: string; from: string; to: string } | null>(null);
+  const mine = picked && flightFromText(flight) === picked.flight ? picked : null;
+  const number = withPart(found0, mine);
+  const part = mine ?? (number.info?.parts ? { from: number.info.from, to: number.info.to } : null);
   const filled = useRef('');
   // the plane is up there now: the day it left is filled in (it may have been yesterday), and can still be changed
   useEffect(() => {
-    if (!number.info) return;
-    const d = leftOn(number.info) ?? '';
+    if (!found0.info) return;
+    const d = leftOn(found0.info) ?? '';
     // a day filled in for the number typed before goes with it; one you chose stays
     setDate((had) => (!had || had === filled.current ? d : had));
     filled.current = d;
-  }, [number.info]);
+  }, [found0.info]);
   useEffect(() => {
     if (!visible) return;
     const a = Keyboard.addListener('keyboardDidShow', (e) => setKeys(e.endCoordinates.height));
@@ -1460,7 +1465,7 @@ function AddFamilySheet({ visible, shared, onClose, onAdded }: { visible: boolea
     lightImpact();
     setBusy(true);
     setErr(null);
-    const r = await addFamilyFlight(shared ? { who, flight: shared.flight, date: sharedDate, known } : { who, flight, date, time }).catch(() => ({ ok: false as const, reason: 'Something went wrong. Try again.' }));
+    const r = await addFamilyFlight(shared ? { who, flight: shared.flight, date: sharedDate, known } : { who, flight, date, time, part }).catch(() => ({ ok: false as const, reason: 'Something went wrong. Try again.' }));
     setBusy(false);
     if (r.ok) onAdded(r.flight.id);
     else {
@@ -1505,7 +1510,8 @@ function AddFamilySheet({ visible, shared, onClose, onAdded }: { visible: boolea
             <>
               <Text style={s.famLabel}>FLIGHT NUMBER</Text>
               <TextInput value={flight} onChangeText={setFlight} placeholder="BA 117" placeholderTextColor={p.SUB} autoCapitalize="characters" autoCorrect={false} autoFocus returnKeyType="done" style={[...input, { fontSize: 20, fontWeight: '800' }]} />
-              <NumberFound info={number.info} looking={number.looking} ink={p.INK} sub={p.SUB} tile={p.TILE} line={p.LINE} />
+              <NumberFound info={number.info} looking={number.looking} ink={p.INK} sub={p.SUB} tile={p.TILE} line={p.LINE} onPart={(x) => setPicked({ flight: flightFromText(flight) ?? '', ...x })} />
+              {number.unknown ? <WhereItFlies key={flightFromText(flight)} onRoute={(x) => setPicked({ flight: flightFromText(flight) ?? '', ...x })} /> : null}
               <DayPick value={date} onChange={setDate} open={famCal} onOpen={setFamCal} />
               <DateCalendar value={date} onChange={setDate} open={famCal} onOpen={setFamCal} />
             </>
@@ -1829,6 +1835,24 @@ function DateCalendar({ value, onChange, open, onOpen }: { value: string; onChan
   );
 }
 
+/** a number nobody knows yet is no dead end: the two things a traveller does know, where from and where to (28 Dec 2026) */
+function WhereItFlies({ onRoute }: { onRoute: (r: { from: string; to: string }) => void }) {
+  const { p } = useFS();
+  const [a, setA] = useState<Airport | null>(null);
+  const [b, setB] = useState<Airport | null>(null);
+  const [edit, setEdit] = useState<'a' | 'b' | null>(null);
+  const done = (x: Airport | null, y: Airport | null) => { if (x && y && x.code !== y.code) { Keyboard.dismiss(); onRoute({ from: x.code, to: y.code }); } };
+  return (
+    <View style={{ marginTop: 12, gap: 8 }}>
+      <Text style={{ color: p.INK, fontSize: 18, fontWeight: '900' }}>{t('Where does it fly?')}</Text>
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        <AirportBox label="FROM" value={a} editing={edit === 'a'} onEdit={() => { setA(null); setEdit('a'); }} onPick={(x) => { setA(x); setEdit(b ? null : 'b'); done(x, b); }} placeholder={t('City or airport')} />
+        <AirportBox label="TO" value={b} editing={edit === 'b'} onEdit={() => { setB(null); setEdit('b'); }} onPick={(x) => { setB(x); setEdit(null); done(a, x); }} placeholder={t('City or airport')} />
+      </View>
+    </View>
+  );
+}
+
 function AirportBox({ label, value, onPick, placeholder, editing, onEdit }: { label: string; value: Airport | null; onPick: (a: Airport) => void; placeholder: string; editing: boolean; onEdit: () => void }) {
   const { s, p } = useFS();
   const [text, setText] = useState('');
@@ -1933,7 +1957,10 @@ export function AddMyFlightSheet({
   forTrip,
   onPickLeg,
   onOther,
+  startNumber,
 }: {
+  /** already typed when it opens: a flight sent over from the website */
+  startNumber?: string;
   visible: boolean;
   onClose: () => void;
   onAdded?: (key: string) => void;
@@ -1998,15 +2025,16 @@ export function AddMyFlightSheet({
     // the slot's own date, past ones too (the flight there for a trip that has started)
     const d = forTrip?.date && /^\d{4}-\d{2}-\d{2}$/.test(forTrip.date) ? forTrip.date : '';
     setMode(a || b ? 'route' : 'number'); setFrom(a); setTo(b); setFound(null); setEditing(a ? (b ? null : 'to') : 'from');
-    setFlight(''); setDate(d); setLeaves(''); setLands(''); setNeedTimes(false); setErr(null); setBusy(false); setChoose(null); setAsNewTrip(false); setPass(null);
+    setFlight(startNumber && flightFromText(startNumber) ? flightFromText(startNumber)!.replace(/^(..)/, '$1 ') : ''); setDate(d); setLeaves(''); setLands(''); setNeedTimes(false); setErr(null); setBusy(false); setChoose(null); setAsNewTrip(false); setPass(null);
     setCalOpen(!!a && !!b && !d);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible]);
   // chosen from the list between two airports: that part of the flight is the one shown (BA15 also goes on to Sydney)
   const [picked, setPicked] = useState<{ flight: string; from: string; to: string } | null>(null);
   const found0 = useFlightNumber(flight, visible && mode === 'number');
-  const mine = picked && flight.replace(/\s/g, '').toUpperCase() === picked.flight ? picked : null;
-  const number = mine && !(found0.info?.from === mine.from && found0.info?.to === mine.to) ? { info: mine, looking: false } : found0;
+  const mine = picked && flightFromText(flight) === picked.flight ? picked : null;
+  const number = withPart(found0, mine);
+  const part = mine ?? (number.info?.parts ? { from: number.info.from, to: number.info.to } : null);
   const iso = parseFlightDate(date);
   /** a trip of its own, named from the airports ("Warsaw to London"), with this flight as its way there */
   const startNewTrip = async (leg: TransportLeg) => {
@@ -2113,7 +2141,7 @@ export function AddMyFlightSheet({
     setBusy(true);
     setErr(null);
     setChoose(null);
-    const r = await lookupMyFlight({ flight, date, leaves, lands, part: mine }).catch(() => ({ ok: false as const, reason: 'Something went wrong. Try again.', needTimes: false }));
+    const r = await lookupMyFlight({ flight, date, leaves, lands, part }).catch(() => ({ ok: false as const, reason: 'Something went wrong. Try again.', needTimes: false }));
     setBusy(false);
     if (!r.ok) {
       setErr(r.reason);
@@ -2249,7 +2277,8 @@ export function AddMyFlightSheet({
                 )}
                 <Text style={s.famLabel}>FLIGHT NUMBER</Text>
                 <TextInput value={flight} onChangeText={setFlight} placeholder="BA 612" placeholderTextColor={p.SUB} autoCapitalize="characters" autoCorrect={false} autoFocus returnKeyType="done" style={[...input, { fontSize: 20, fontWeight: '800' }]} />
-                <NumberFound info={number.info} looking={number.looking} ink={p.INK} sub={p.SUB} tile={p.TILE} line={p.LINE} />
+                <NumberFound info={number.info} looking={number.looking} ink={p.INK} sub={p.SUB} tile={p.TILE} line={p.LINE} onPart={(x) => setPicked({ flight: flightFromText(flight) ?? '', ...x })} />
+                {number.unknown ? <WhereItFlies key={flightFromText(flight)} onRoute={(x) => setPicked({ flight: flightFromText(flight) ?? '', ...x })} /> : null}
                 <DayPick value={date} open={calOpen} onOpen={setCalOpen} onChange={(d) => { setDate(d); setChoose(null); setErr(null); }} />
                 {calendar}
                 {needTimes ? (
@@ -2391,7 +2420,7 @@ const FLIGHT_TABS: readonly PageTab<FlightsTab>[] = [
   { k: 'passport', n: 'Passport' },
 ];
 
-export default function FlightsScreen({ openAdd, openHotels, openCarrier, openDate, openTab, openHistory, openShared }: { /** from the simple page: the Add a flight sheet first */ openAdd?: boolean; /** the hotel passport's own button was tapped */ openHotels?: boolean; /** a flight someone shared (stayodds.com/flight/) */ openShared?: { f?: string; a?: string; b?: string; t?: string; u?: string }; /** a flight history file opened with StayOdds */ openHistory?: string; openCarrier?: string; openDate?: string; /** from the Passport widget / complication: stayodds://flights?tab=passport */ openTab?: 'map' | 'family' | 'passport' } = {}) {
+export default function FlightsScreen({ openAdd, openNumber, openHotels, openCarrier, openDate, openTab, openHistory, openShared }: { /** a flight number to have ready in that sheet (the website's "open in the app") */ openNumber?: string; /** from the simple page: the Add a flight sheet first */ openAdd?: boolean; /** the hotel passport's own button was tapped */ openHotels?: boolean; /** a flight someone shared (stayodds.com/flight/) */ openShared?: { f?: string; a?: string; b?: string; t?: string; u?: string }; /** a flight history file opened with StayOdds */ openHistory?: string; openCarrier?: string; openDate?: string; /** from the Passport widget / complication: stayodds://flights?tab=passport */ openTab?: 'map' | 'family' | 'passport' } = {}) {
   const { hotels: allHotels, tripCollections } = useStayOdds();
   const places = usePastPlaces();
   const { colors, isDark } = useThemeColors();
@@ -2931,6 +2960,7 @@ export default function FlightsScreen({ openAdd, openHotels, openCarrier, openDa
       <AddFamilySheet visible={addingFamily} shared={sharedFlight} onClose={() => { setAddingFamily(false); setSharedFlight(null); }} onAdded={(id) => { setAddingFamily(false); setSharedFlight(null); load(); setPick(`fam-${id}`); if (!WEB) { showCard(true); } }} />
       <AddMyFlightSheet
         visible={addingMine}
+        startNumber={openNumber}
         trips={tripCollections}
         nameOf={nameOf}
         placeOf={(stopId) => {

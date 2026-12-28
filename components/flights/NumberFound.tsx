@@ -1,12 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { fmtNum } from '../../lib/format';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { AirlineBadge } from '../AirlineBadge';
 import { Text } from '../../lib/TText';
 import { aircraftName } from '../../lib/aircraft';
 import { airportTimeZone, formatInZone } from '../../lib/airports';
 import { BRAND } from '../../lib/brand';
-import { lookupFlightRoute, normaliseFlightNumber } from '../../lib/flightLookup';
+import { lookupFlightRoute } from '../../lib/flightLookup';
+import { flightFromText } from '../../lib/flightText';
+import { lightImpact } from '../../lib/haptics';
 import { t } from '../../lib/i18n';
 import { airportTown } from '../../lib/legSlots';
 import { usesMiles } from '../../lib/units';
@@ -21,6 +23,8 @@ export interface NumberInfo {
   flight: string;
   from: string;
   to: string;
+  /** a number that makes two flights or more: each of them */
+  parts?: { from: string; to: string }[];
   /** the plane, when it is flying this route right now */
   now?: { done: number; left: number; gateAt: number | null; at: number; type: string | null };
 }
@@ -45,13 +49,18 @@ async function look(flight: string): Promise<NumberInfo | null> {
   // also puts airports we don't have yet on the phone's own list
   const own = await lookupFlightRoute(flight).catch(() => null);
   if (!info && own) info = { flight, from: own.fromCode, to: own.toCode };
+  if (info && own?.parts && own.parts.length > 1) {
+    const all = own.parts;
+    const at = info;
+    info = { ...info, parts: all.some((x) => x.from === at.from && x.to === at.to) ? all : [{ from: at.from, to: at.to }, ...all] };
+  }
   if (info) kept[flight] = { at: Date.now(), info };
   return info;
 }
 
 /** the flight for what has been typed so far, half a second after the last letter */
-export function useFlightNumber(text: string, on: boolean): { info: NumberInfo | null; looking: boolean } {
-  const flight = on ? normaliseFlightNumber(text) : null;
+export function useFlightNumber(text: string, on: boolean): { info: NumberInfo | null; looking: boolean; /** a whole number was typed and nobody knows it */ unknown?: boolean } {
+  const flight = on ? flightFromText(text) : null;
   const [got, setGot] = useState<{ flight: string; info: NumberInfo | null } | null>(null);
   useEffect(() => {
     if (!flight) return;
@@ -60,7 +69,13 @@ export function useFlightNumber(text: string, on: boolean): { info: NumberInfo |
     return () => { live = false; clearTimeout(wait); };
   }, [flight]);
   const mine = flight && got?.flight === flight ? got : null;
-  return { info: mine?.info ?? null, looking: !!flight && !mine };
+  return { info: mine?.info ?? null, looking: !!flight && !mine, unknown: !!mine && !mine.info };
+}
+
+/** the answer with the chosen part of the flight in front; a plane heard on another part is left out */
+export function withPart<T extends { info: NumberInfo | null; looking: boolean; unknown?: boolean }>(got: T, part: { flight: string; from: string; to: string } | null): T {
+  if (!part || (got.info?.from === part.from && got.info?.to === part.to)) return got;
+  return { ...got, looking: false, unknown: false, info: { ...part, parts: got.info?.parts } };
 }
 
 /** the day it left, at the airport it left from (a plane up there now may have left yesterday) */
@@ -70,7 +85,24 @@ export function leftOn(info: NumberInfo): string | null {
   return new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(info.now.at - (info.now.done / 850 + 0.25) * 3_600_000);
 }
 
-export function NumberFound({ info, looking, ink, sub, tile, line }: { info: NumberInfo | null; looking: boolean; ink: string; sub: string; tile: string; line: string }) {
+export function NumberFound({ info, looking, ink, sub, tile, line, onPart }: { /** the part chosen, for a number that makes two flights */ onPart?: (part: { from: string; to: string }) => void; info: NumberInfo | null; looking: boolean; ink: string; sub: string; tile: string; line: string }) {
+  if (info?.parts && onPart) {
+    return (
+      <View style={{ marginTop: 12, borderRadius: 18, padding: 14, backgroundColor: tile, borderWidth: 1, borderColor: line, gap: 9 }}>
+        <View style={{ flexDirection: 'row' }}><AirlineBadge carrier={info.flight} height={24} /></View>
+        <Text style={{ color: ink, fontSize: 18, fontWeight: '900' }}>{t('Which part do you fly?')}</Text>
+        {info.parts.map((x) => {
+          const on = x.from === info.from && x.to === info.to;
+          return (
+            <Pressable key={`${x.from}${x.to}`} onPress={() => { lightImpact(); onPart(x); }} accessibilityRole="radio" accessibilityState={{ checked: on }} style={{ minHeight: 50, borderRadius: 16, borderWidth: 2, borderColor: on ? '#E8501A' : line, paddingHorizontal: 14, paddingVertical: 9, justifyContent: 'center' }}>
+              <Text style={{ color: ink, fontSize: 17, fontWeight: '800' }}>{airportTown(x.from)} {t('to')} {airportTown(x.to)}</Text>
+              {on && info.now ? <Text style={{ color: sub, fontSize: 14.5, fontWeight: '600' }}>{t('In the air now')}</Text> : null}
+            </Pressable>
+          );
+        })}
+      </View>
+    );
+  }
   if (!info) return looking ? <Text style={{ color: sub, fontSize: 15, fontWeight: '600', marginTop: 10 }}>{t('Finding your flight…')}</Text> : null;
   const n = info.now;
   const zone = airportTimeZone(info.to);

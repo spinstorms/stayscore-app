@@ -72031,5 +72031,70 @@
   "fa": "جایی که خودمان اقامت کرده‌ایم، امتیاز ما ۷۰٪ و امتیاز مهمانان و منتقدان ۳۰٪ حساب می‌شود. در بقیه، منتقدان ۳۵٪ و مهمانان ۶۵٪.",
   "zh-Hans": "我们住过的酒店，我们的评分占70%，住客和评论家占30%。其他酒店，评论家占35%，住客占65%。",
   "ko": "저희가 묵은 곳은 저희 점수가 70%, 투숙객과 평론가가 30%입니다. 그 외에는 평론가 35%, 투숙객 65%입니다."
+ },
+ "Which part do you fly?": {
+  "es": "¿Qué tramo vuelas?",
+  "pt-BR": "Qual trecho você voa?",
+  "fr": "Quel tronçon prenez-vous ?",
+  "de": "Welche Strecke fliegst du?",
+  "it": "Quale tratta voli?",
+  "ar": "أي جزء من الرحلة ستسافر؟",
+  "ja": "どの区間に乗りますか？",
+  "id": "Bagian mana yang kamu terbangi?",
+  "fa": "کدام بخش را پرواز می‌کنید؟",
+  "zh-Hans": "你乘坐哪一段？",
+  "ko": "어느 구간을 타시나요?"
+ },
+ "Where does it fly?": {
+  "es": "¿Adónde vuela?",
+  "pt-BR": "Para onde ele voa?",
+  "fr": "Où va ce vol ?",
+  "de": "Wohin fliegt er?",
+  "it": "Dove vola?",
+  "ar": "إلى أين تتجه الرحلة؟",
+  "ja": "どこを飛ぶ便ですか？",
+  "id": "Ke mana penerbangannya?",
+  "fa": "این پرواز از کجا به کجاست؟",
+  "zh-Hans": "这趟航班飞哪里？",
+  "ko": "어디로 가는 항공편인가요?"
+ },
+ "City or airport": {
+  "es": "Ciudad o aeropuerto",
+  "pt-BR": "Cidade ou aeroporto",
+  "fr": "Ville ou aéroport",
+  "de": "Stadt oder Flughafen",
+  "it": "Città o aeroporto",
+  "ar": "مدينة أو مطار",
+  "ja": "都市または空港",
+  "id": "Kota atau bandara",
+  "fa": "شهر یا فرودگاه",
+  "zh-Hans": "城市或机场",
+  "ko": "도시 또는 공항"
+ },
+ "We couldn't get the times for that day. Add them from your booking.": {
+  "es": "No pudimos obtener los horarios de ese día. Añádelos desde tu reserva.",
+  "pt-BR": "Não conseguimos os horários desse dia. Adicione-os da sua reserva.",
+  "fr": "Nous n'avons pas trouvé les horaires de ce jour. Ajoutez-les depuis votre réservation.",
+  "de": "Wir haben die Zeiten für diesen Tag nicht. Trag sie aus deiner Buchung ein.",
+  "it": "Non abbiamo gli orari di quel giorno. Aggiungili dalla tua prenotazione.",
+  "ar": "لم نتمكن من الحصول على أوقات ذلك اليوم. أضفها من حجزك.",
+  "ja": "その日の時刻を取得できませんでした。予約内容から入力してください。",
+  "id": "Kami tidak mendapatkan jadwal hari itu. Tambahkan dari pemesananmu.",
+  "fa": "ساعت‌های آن روز را پیدا نکردیم. از روی رزرو خود وارد کنید.",
+  "zh-Hans": "未能获取当天的时间，请按你的预订填写。",
+  "ko": "그날의 시간을 가져오지 못했습니다. 예약 내역에서 입력해 주세요."
+ },
+ "We don't know {flight} yet. Say where it flies from and to.": {
+  "es": "Aún no conocemos {flight}. Indica de dónde sale y adónde va.",
+  "pt-BR": "Ainda não conhecemos o {flight}. Diga de onde sai e para onde vai.",
+  "fr": "Nous ne connaissons pas encore {flight}. Indiquez d'où il part et où il va.",
+  "de": "Wir kennen {flight} noch nicht. Sag uns, von wo nach wo er fliegt.",
+  "it": "Non conosciamo ancora {flight}. Indica da dove parte e dove arriva.",
+  "ar": "لا نعرف {flight} بعد. حدد من أين وإلى أين تتجه.",
+  "ja": "{flight}はまだ登録がありません。出発地と到着地を教えてください。",
+  "id": "Kami belum mengenal {flight}. Beri tahu dari mana dan ke mana.",
+  "fa": "هنوز {flight} را نمی‌شناسیم. بگویید از کجا به کجا پرواز می‌کند.",
+  "zh-Hans": "我们还不认识 {flight}，请填写出发地和目的地。",
+  "ko": "아직 {flight} 편을 모릅니다. 출발지와 도착지를 알려 주세요."
  }
 }

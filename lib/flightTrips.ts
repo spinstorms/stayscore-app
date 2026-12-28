@@ -8,7 +8,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { readTripMeta, SHOWCASE_ID } from './demoTrip';
 import { parseFlightDate } from './familyFlights';
-import { lookupFlightRoute, normaliseFlightNumber } from './flightLookup';
+import { lookupFlightRoute } from './flightLookup';
+import { flightFromText } from './flightText';
+import { t } from './i18n';
 import { fetchFlightSchedule } from './flightStatus';
 import { tripStartDate } from './packing';
 import type { TripCollection } from './store';
@@ -236,7 +238,7 @@ export type FlightLookup =
 
 /** The flight from its number and date: route from the lookups, times only from that date's timetable or as typed. */
 export async function lookupMyFlight(input: { flight: string; date: string; leaves?: string; lands?: string; /** the part of it that was chosen, for a number that makes two flights */ part?: { from: string; to: string } | null }): Promise<FlightLookup> {
-  const flight = normaliseFlightNumber(input.flight);
+  const flight = flightFromText(input.flight);
   const date = parseFlightDate(input.date);
   if (!flight) return { ok: false, reason: "That flight number doesn't look right. Try one like BA 117." };
   if (!date) return { ok: false, reason: 'Add the date you fly, like 20 Dec.' };
@@ -248,11 +250,13 @@ export async function lookupMyFlight(input: { flight: string; date: string; leav
   const lands = hhmm(input.lands);
   const all = await fetchFlightSchedule(flight, date).catch(() => null);
   const own = input.part && all?.day === 'matched' ? all.legs?.find((l) => l.fromCode === input.part!.from && l.toCode === input.part!.to) : undefined;
-  const sch = own && all ? { ...all, fromCode: own.fromCode, toCode: own.toCode, departTime: own.departTime, arriveTime: own.arriveTime } : all;
+  const sch = own && all ? { ...all, fromCode: own.fromCode, toCode: own.toCode, departTime: own.departTime, arriveTime: own.arriveTime }
+    // times of another part of the same number are never put on this one (28 Dec 2026: QF2, London to Singapore, got Singapore to Sydney)
+    : input.part && all && !(all.fromCode === input.part.from && all.toCode === input.part.to) ? null : all;
   const route = sch?.fromCode && sch?.toCode ? null : input.part ? { fromCode: input.part.from, toCode: input.part.to } : await lookupFlightRoute(flight).catch(() => null);
   const fromCode = sch?.fromCode || route?.fromCode;
   const toCode = sch?.toCode || route?.toCode;
-  if (!fromCode || !toCode) return { ok: false, reason: `We couldn't find ${flight}. Check the number, or try again with a connection.` };
+  if (!fromCode || !toCode) return { ok: false, reason: t("We don't know {flight} yet. Say where it flies from and to.", { flight }) };
   const matched = sch?.day === 'matched';
   const departTime = leaves || (matched ? sch?.departTime : null) || undefined;
   const arriveTime = leaves ? lands : lands || (matched ? sch?.arriveTime : null) || undefined;
@@ -260,7 +264,7 @@ export async function lookupMyFlight(input: { flight: string; date: string; leav
     return {
       ok: false,
       needTimes: true,
-      reason: 'There may be no flight on this date. Try another date, or add the times from your booking.',
+      reason: "We couldn't get the times for that day. Add them from your booking.",
     };
   }
   return {

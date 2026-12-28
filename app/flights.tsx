@@ -31,7 +31,7 @@ function FlightsRoute() {
           ...(IOS ? { scrollEdgeEffects: { top: 'hidden' as const } } : { headerTintColor: colors.inkPrimary }),
         }}
       />
-      <FlightsScreen openAdd={add === '1'} openHotels={hotels === '1'} openShared={f ? { f, a, b, t, u } : undefined} openHistory={history} openCarrier={carrier} openDate={date} openTab={tab === 'passport' || tab === 'family' || tab === 'map' ? tab : undefined} />
+      <FlightsScreen openAdd={add === '1'} openNumber={add === '1' ? f : undefined} openHotels={hotels === '1'} openShared={f && add !== '1' ? { f, a, b, t, u } : undefined} openHistory={history} openCarrier={carrier} openDate={date} openTab={tab === 'passport' || tab === 'family' || tab === 'map' ? tab : undefined} />
     </>
   );
 }
