@@ -1,5 +1,5 @@
 <ar>
-الجديد في StayOdds 1.7.12:
+الجديد في StayOdds 1.8:
 • رحلتك مباشرة على شاشة القفل: البوابة والتأخير وموقع الطائرة
 • عد تنازلي لتسجيل الوصول والمغادرة
 • مظهر جديد: صور كبيرة وصفحات بسيطة وخرائط بملء الشاشة
@@ -9,7 +9,7 @@
 • 1000 صورة فندق تظهر من دون إنترنت
 </ar>
 <de-DE>
-Neu in StayOdds 1.7.12:
+Neu in StayOdds 1.8:
 • Dein Flug live auf dem Sperrbildschirm: Gate, Verspätung und Position
 • Countdown bis zum Check-in und Check-out
 • Neues Design: große Fotos, einfache Seiten, Karten im Vollbild
@@ -19,7 +19,7 @@ Neu in StayOdds 1.7.12:
 • 1.000 Hotelfotos auch ohne Internet
 </de-DE>
 <en-GB>
-New in StayOdds 1.7.12:
+New in StayOdds 1.8:
 • Your flight live on the lock screen: gate, delays and where the plane is
 • A countdown to check-in and check-out, by itself
 • A new look: big photos, simple pages and full-screen maps
@@ -29,7 +29,7 @@ New in StayOdds 1.7.12:
 • 1,000 hotel photos that show with no internet
 </en-GB>
 <en-US>
-New in StayOdds 1.7.12:
+New in StayOdds 1.8:
 • Your flight live on the lock screen: gate, delays and where the plane is
 • A countdown to check-in and check-out, by itself
 • A new look: big photos, simple pages and full-screen maps
@@ -39,7 +39,7 @@ New in StayOdds 1.7.12:
 • 1,000 hotel photos that show with no internet
 </en-US>
 <es-419>
-Novedades de StayOdds 1.7.12:
+Novedades de StayOdds 1.8:
 • Tu vuelo en directo en la pantalla de bloqueo: puerta, retrasos y dónde está el avión
 • Cuenta atrás para el check-in y el check-out
 • Nuevo diseño: fotos grandes, páginas sencillas y mapas a pantalla completa
@@ -49,7 +49,7 @@ Novedades de StayOdds 1.7.12:
 • 1000 fotos de hoteles sin internet
 </es-419>
 <es-ES>
-Novedades de StayOdds 1.7.12:
+Novedades de StayOdds 1.8:
 • Tu vuelo en directo en la pantalla de bloqueo: puerta, retrasos y dónde está el avión
 • Cuenta atrás para el check-in y el check-out
 • Nuevo diseño: fotos grandes, páginas sencillas y mapas a pantalla completa
@@ -59,7 +59,7 @@ Novedades de StayOdds 1.7.12:
 • 1000 fotos de hoteles sin internet
 </es-ES>
 <fa>
-تازه‌های StayOdds 1.7.12:
+تازه‌های StayOdds 1.8:
 • پرواز شما زنده روی صفحه قفل: گیت، تأخیر و جای هواپیما
 • شمارش معکوس تا ورود به هتل و خروج
 • ظاهر تازه: عکس‌های بزرگ، صفحه‌های ساده و نقشه تمام‌صفحه
@@ -69,7 +69,7 @@ Novedades de StayOdds 1.7.12:
 • ۱۰۰۰ عکس هتل بدون اینترنت
 </fa>
 <fr-FR>
-Nouveautés de StayOdds 1.7.12 :
+Nouveautés de StayOdds 1.8 :
 • Votre vol en direct sur l'écran verrouillé : porte, retards et position de l'avion
 • Compte à rebours avant l'arrivée et le départ de l'hôtel
 • Nouveau style : grandes photos, pages simples, cartes plein écran
@@ -79,7 +79,7 @@ Nouveautés de StayOdds 1.7.12 :
 • 1 000 photos d'hôtels sans internet
 </fr-FR>
 <id>
-Baru di StayOdds 1.7.12:
+Baru di StayOdds 1.8:
 • Penerbanganmu langsung di layar kunci: gate, keterlambatan, dan posisi pesawat
 • Hitung mundur check-in dan check-out
 • Tampilan baru: foto besar, halaman sederhana, peta layar penuh
@@ -89,7 +89,7 @@ Baru di StayOdds 1.7.12:
 • 1.000 foto hotel tanpa internet
 </id>
 <it-IT>
-Novità di StayOdds 1.7.12:
+Novità di StayOdds 1.8:
 • Il tuo volo in diretta nella schermata di blocco: gate, ritardi e posizione dell'aereo
 • Conto alla rovescia per check-in e check-out
 • Nuovo stile: foto grandi, pagine semplici, mappe a tutto schermo
@@ -99,7 +99,7 @@ Novità di StayOdds 1.7.12:
 • 1.000 foto di hotel senza internet
 </it-IT>
 <ja-JP>
-StayOdds 1.7.12の新機能：
+StayOdds 1.8の新機能：
 • ロック画面でフライトをライブ表示：搭乗口、遅延、飛行機の現在地
 • チェックインとチェックアウトまでのカウントダウン
 • 新デザイン：大きな写真、シンプルなページ、全画面の地図
@@ -109,7 +109,7 @@ StayOdds 1.7.12の新機能：
 • ホテル写真1,000枚をオフラインでも表示
 </ja-JP>
 <ko-KR>
-StayOdds 1.7.12의 새로운 기능:
+StayOdds 1.8의 새로운 기능:
 • 잠금 화면에서 항공편 실시간 확인: 탑승구, 지연, 비행기 위치
 • 체크인과 체크아웃까지 카운트다운
 • 새 디자인: 큰 사진, 간단한 페이지, 전체 화면 지도
@@ -119,7 +119,7 @@ StayOdds 1.7.12의 새로운 기능:
 • 인터넷 없이도 보이는 호텔 사진 1,000장
 </ko-KR>
 <pt-BR>
-Novidades do StayOdds 1.7.12:
+Novidades do StayOdds 1.8:
 • Seu voo ao vivo na tela de bloqueio: portão, atrasos e onde o avião está
 • Contagem regressiva para check-in e check-out
 • Novo visual: fotos grandes, páginas simples e mapas em tela cheia
@@ -129,7 +129,7 @@ Novidades do StayOdds 1.7.12:
 • 1.000 fotos de hotéis sem internet
 </pt-BR>
 <zh-CN>
-StayOdds 1.7.12 新功能：
+StayOdds 1.8 新功能：
 • 锁定屏幕实时显示航班：登机口、延误和飞机位置
 • 入住和退房倒计时自动显示
 • 全新外观：大图、简洁页面和全屏地图

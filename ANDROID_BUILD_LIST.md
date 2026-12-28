@@ -1,4 +1,4 @@
-# The next Android version: 1.7.12
+# The next Android version: 1.8.0
 
 Live on Google now: 1.6.9, phone and watch (published 28 Dec 2026). Ticked = tested on a device or emulator.
 
@@ -8,7 +8,7 @@ Live on Google now: 1.6.9, phone and watch (published 28 Dec 2026). Ticked = tes
 - [x] 3. Hotel card starts by itself: check-in countdown, "Night 2 of 3", check-out countdown
 - [ ] 4. Delay, gate and cancellation alerts on phones older than Android 16
 - [x] 5. Cancelled, minutes late, arrival terminal and baggage belt on the card
-- [ ] 6. "Boarding soon" alert
+- [x] 6. "Boarding soon" alert
 - [x] 7. "On the way to your hotel" after the airport
 - [x] 8. Cards come back after a restart
 - [x] 9. Reminders on time while the phone sleeps
