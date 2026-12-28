@@ -405,7 +405,7 @@ export function SimpleAwards() {
   return (
     <>
       <PushedHead />
-      <SimplePage page="brands" pushed noWatch question={t('Who won the awards?')} below={<BigButton icon="medal" title={t('StayOdds Gold')} onPress={() => go('brands', { list: 'gold' }, '/awards')} />}>
+      <SimplePage page="brands" pushed noWatch question={t('Who won the awards?')} below={<View style={{ gap: 8 }}><BigButton icon="trophy" title={t('StayOdds Top 10')} onPress={() => go('brands', { list: 'top10' }, '/awards')} /><BigButton icon="medal" title={t('StayOdds Gold')} onPress={() => go('brands', { list: 'gold' }, '/awards')} /></View>}>
         {({ w, room }) => (
           <Four
             w={w}

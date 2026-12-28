@@ -64,7 +64,7 @@ function sections(isSplitScreen: boolean): { id: string; title: string; rows: Ro
         { ion: 'hand-left-outline', md: 'touch-app', title: t('Press and hold a hotel'), sub: t('In Explore: compare, save, map, video and share in one place'), go: push('/explore') },
         { ion: 'walk-outline', md: 'streetview', title: t('Look around'), sub: t('See the street outside, near the top of a hotel’s page'), go: push('/explore') },
         { ion: 'albums-outline', md: 'collections-bookmark', title: t('Collections'), sub: t('Hand-picked lists, from honeymoons to the Northern Lights'), go: push('/collections') },
-        { ion: 'ribbon-outline', md: 'emoji-events', title: t('Award lists'), sub: t('StayOdds Gold, 50 Best, MICHELIN and more'), go: push('/awards?list=gold') },
+        { ion: 'ribbon-outline', md: 'emoji-events', title: t('Award lists'), sub: t('StayOdds Gold, 50 Best, MICHELIN and more'), go: push('/awards?list=top10') },
         { ion: 'pricetags-outline', md: 'sell', title: t('Luxury Brands'), sub: t('Every hotel from each brand'), go: push('/brands') },
         { ion: 'partly-sunny-outline', md: 'wb-sunny', title: t('Weather'), sub: t('Where it is warm and dry in any month'), go: push('/guest-insights?tab=weather') },
         { ion: 'chatbubbles-outline', md: 'forum', title: t('Guest insights'), sub: t('What guests praise and complain about'), go: push('/guest-insights') },

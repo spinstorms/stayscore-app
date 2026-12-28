@@ -754,7 +754,7 @@ function StayOddsHomeScreen() {
   ];
   const openTab = (k: string) => {
     if (k === 'awards') {
-      router.push('/awards?list=gold' as never);
+      router.push('/awards?list=top10' as never);
       return;
     }
     setScope(k === 'filmed' ? 'visited' : k === 'saved' ? 'saved' : 'all');
