@@ -16,13 +16,21 @@ mps.clean_status=lambda im: clean_shield(im,164,296,40,112)  # the plane and the
 import make_store_shots_v9 as v9; v9.ICON=R.parent/'assets'/'images'/'icon-main.png'
 OUT=R/"play-next"; C=R/'captures-next'/'android'
 TAB=ART/"pixel_tablet"
+def tidy_tablet(im):
+    """wipes the emulator's own icons beside the tablet's clock: everything after the first wide gap, up to the middle"""
+    bg=im.getpixel((im.width//2,14)); y0,y1=20,84
+    ink=[x for x in range(140,900) if any(sum(abs(a-b) for a,b in zip(im.getpixel((x,y)),bg))>90 for y in range(y0,y1,3))]
+    end=next((a for a,b in zip(ink,ink[1:]) if b-a>14),None)
+    if end: ImageDraw.Draw(im).rectangle((end+4,y0,900,y1),fill=bg)
 def wide(src,a,b,W,H,skin,box):
     """one headline on one line, the framed device under it, whole"""
     im=canvas(W,H).convert('RGB'); d=ImageDraw.Draw(im); size=int(H*.066)
     while d.textlength(a+' '+b,font=font(size))>W*.9: size-=2
     f=font(size); t=d.textlength(a+' ',font=f); x=(W-t-d.textlength(b,font=f))/2; y=int(H*.045)
     d.text((x,y),a,font=f,fill=INK,anchor='lt'); d.text((x+t,y),b,font=f,fill=ORANGE,anchor='lt')
-    dv=framed(clean_shield(Image.open(src).convert('RGB'),*box),skin); dv=dv.crop(dv.getbbox())
+    shot=Image.open(src).convert('RGB')
+    if box is None: tidy_tablet(shot)
+    dv=framed(clean_shield(shot,*box) if box else shot,skin); dv=dv.crop(dv.getbbox())
     top=int(y+size*1.45); s=min(W*.94/dv.width,(H*.975-top)/dv.height); dv=dv.resize((int(dv.width*s),int(dv.height*s)),Image.LANCZOS)
     x=(W-dv.width)//2; sh=Image.new('L',im.size,0); ImageDraw.Draw(sh).rounded_rectangle((x+20,top+30,x+dv.width-20,top+dv.height-4),radius=60,fill=110)
     im.paste(Image.new('RGB',im.size,(20,58,84)),(0,0),sh.filter(ImageFilter.GaussianBlur(W*.02))); im.paste(dv,(x,top),dv); return im
@@ -48,5 +56,5 @@ if __name__=='__main__':
         S=[("home","Hotels and flights,","in one app."),("live","Your flight, live","on the map."),("hotel","One honest score","for every hotel."),("cmp","Two hotels?","See which wins."),("top","Every big award,","in one place."),("trip","Plan the whole trip,","flights included.")]
         (OUT/'tablet').mkdir(parents=True,exist_ok=True); fs=[]
         for n,(k,a,b) in enumerate(S,1):
-            p=OUT/'tablet'/f"{n:02d}-{k}.jpg"; wide(C/f"tb-{k}.png",a,b,2560,1440,TAB,(262,362,24,80)).save(p,quality=94,subsampling=0); fs.append(p)
+            p=OUT/'tablet'/f"{n:02d}-{k}.jpg"; wide(C/f"tb-{k}.png",a,b,2560,1440,TAB,None).save(p,quality=94,subsampling=0); fs.append(p)
         sheet(fs,R/'captures-next'/'sheet-play-tablet.jpg',3,520)

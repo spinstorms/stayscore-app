@@ -34,7 +34,7 @@ export default function CompareMap({ hotels, places, lines, fit, isDark, coverTo
   const safeKey = still ? '' : `${measuredKey}+${extra}`;
 
   const fitKey = `${hotels.map((h) => h.id).join(',')}|${fit.map((p) => `${p.lat.toFixed(4)},${p.lng.toFixed(4)}`).join(';')}|${size.w}x${size.h}|${coverTop}|${coverBottom}|${coverLeft}|${safeKey}|${places.map((p) => `${p.id}${p.dot ? 'd' : ''}`).join(',')}`;
-  const { camera, lift } = useMemo(() => {
+  const { camera, lift, miles } = useMemo(() => {
     const b = boundsOf(fit);
     const padLat = Math.max(0.002, (b.maxLat - b.minLat) * 0.06);
     const padLng = Math.max(0.002, (b.maxLng - b.minLng) * 0.06);
@@ -55,7 +55,7 @@ export default function CompareMap({ hotels, places, lines, fit, isDark, coverTo
       const out: Record<string, number> = {};
       // the place somebody picked: its name hangs under its point (not with every place on the map: clearing them all
       // took the plates far off their hotels and the map zoomed out)
-      const spots = (places.length <= hotels.length ? places : []).filter((p) => !p.dot).map((p) => {
+      const spots = (places.filter((p) => !p.dot && !p.mid).length <= hotels.length ? places : []).filter((p) => !p.dot && !p.mid).map((p) => {
         const y = my(p.lat) * world;
         return { x: mx(p.lng) * world, w: p.name.length * 8.5 + 14, top: y, bottom: y + 32 };
       });
@@ -87,7 +87,30 @@ export default function CompareMap({ hotels, places, lines, fit, isDark, coverTo
     const first = aim(0);
     const need = Math.max(0, ...Object.values(lifts(first.view.zoom)));
     const at = need > 0 ? aim(need) : first;
-    return { camera: at.camera, lift: lifts(at.view.zoom) };
+    const lift = lifts(at.view.zoom);
+    // each hotel's miles: on its line where nothing covers them, else just beside it (on a short phone a plate stood on them)
+    const world = 256 * 2 ** at.view.zoom;
+    const wide = (s: string) => s.length * (IOS ? 9.5 : 8) + 18;
+    const tall = IOS ? 32 : 26;
+    const taken = [
+      ...hotels.map((h) => { const b1 = plateBoxFor({ id: h.id, brand: h.brand ?? null, name: h.name, pct: h.pct ?? null }); const foot = my(h.lat) * world - (lift[h.id] ?? 0); return { x: mx(h.lng) * world, w: b1.w, top: foot - b1.up, bottom: foot }; }),
+      ...places.filter((p) => !p.mid).map((p) => { const y = my(p.lat) * world; return p.dot ? { x: mx(p.lng) * world, w: 38, top: y - 19, bottom: y + 19 } : { x: mx(p.lng) * world, w: wide(p.name), top: y, bottom: y + tall }; }),
+    ];
+    const miles: Record<string, { lat: number; lng: number }> = {};
+    for (const p of places) {
+      if (!p.mid) continue;
+      const a = { x: mx(p.mid.from.lng) * world, y: my(p.mid.from.lat) * world }, b2 = { x: mx(p.mid.to.lng) * world, y: my(p.mid.to.lat) * world };
+      const w = wide(p.name);
+      let best = { hit: Infinity, x: 0, y: 0 };
+      for (const dx of [0, w / 2 + 8, -w / 2 - 8, w + 8, -w - 8]) for (const f of [0.5, 0.6, 0.4, 0.7, 0.3, 0.8, 0.2]) {
+        const x = a.x + (b2.x - a.x) * f + dx, y = a.y + (b2.y - a.y) * f;
+        const hit = taken.reduce((n, o) => n + Math.max(0, (o.w + w) / 2 + 3 - Math.abs(o.x - x)) * Math.max(0, Math.min(o.bottom, y + tall / 2) - Math.max(o.top, y - tall / 2) + 3), 0);
+        if (hit < best.hit - 0.5) best = { hit, x, y };
+      }
+      taken.push({ x: best.x, w, top: best.y - tall / 2, bottom: best.y + tall / 2 });
+      miles[p.id] = { lng: (best.x / world) * 360 - 180, lat: (Math.atan(Math.sinh(Math.PI * (1 - (2 * best.y) / world))) * 180) / Math.PI };
+    }
+    return { camera: at.camera, lift, miles };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fitKey]);
   const plates = useMemo<LogoPinItem[]>(
@@ -122,7 +145,7 @@ export default function CompareMap({ hotels, places, lines, fit, isDark, coverTo
   }, [camera, ready, still]);
 
   const at = (p: { lat: number; lng: number }) => ({ latitude: p.lat, longitude: p.lng });
-  const polylines = lines.map((l) => ({ id: l.id, coordinates: l.path.map(at), color: l.color, width: IOS ? 5 : 10 }));
+  const polylines = lines.map((l) => ({ id: l.id, coordinates: l.path.map(at), color: l.color, width: IOS ? 2 : 10 }));
 
   return (
     <View
@@ -146,7 +169,7 @@ export default function CompareMap({ hotels, places, lines, fit, isDark, coverTo
           markers={[]}
           annotations={[
             ...places.flatMap((p): NonNullable<React.ComponentProps<typeof AppleMaps.View>['annotations']> => {
-              if (!p.dot) return [{ id: p.id, coordinates: at(p), text: p.name, backgroundColor: p.bg, textColor: p.ink, anchor: { x: 0.5, y: 0 } }];
+              if (!p.dot) return [{ id: p.id, coordinates: at(miles[p.id] ?? p), text: p.name, backgroundColor: p.bg, textColor: p.ink, anchor: { x: 0.5, y: p.mid ? 0.5 : 0 } }];
               const icon = icons[`dot:${p.icon}`];
               return icon ? [{ id: `${p.id}:dot`, coordinates: at(p), text: '', icon: icon.ref, anchor: icon.anchor }] : [];
             }),
@@ -171,7 +194,7 @@ export default function CompareMap({ hotels, places, lines, fit, isDark, coverTo
           markers={[
             ...places.flatMap((p) => {
               const icon = icons[p.dot ? `dot:${p.icon}` : `pill:${p.id}:${p.name}`];
-              return icon ? [{ id: p.id, coordinates: at(p), title: p.name, icon: icon.ref, anchor: p.dot ? icon.anchor : { x: 0.5, y: 0 }, zIndex: !p.dot && places.length <= hotels.length ? 40 : 10 }] : [];
+              return icon ? [{ id: p.id, coordinates: at(miles[p.id] ?? p), title: p.name, icon: icon.ref, anchor: p.dot ? icon.anchor : { x: 0.5, y: p.mid ? 0.5 : 0 }, zIndex: p.mid ? 35 : !p.dot && places.length <= hotels.length ? 40 : 10 }] : [];
             }),
             ...hotels.flatMap((h) => {
               const icon = icons[h.id];

@@ -30,6 +30,8 @@ import { Image } from './SafeImage';
 
 /** each hotel keeps one colour on the map lines and in the table */
 const HOTEL_COLORS = ['#E8501A', '#0B7A7A', '#6D4BC3'];
+/** the same three as words on a dark box */
+const HOTEL_NIGHT = ['#FF8B5E', '#4FC4C0', '#B9A3F5'];
 export const KIND: Record<NearKind, { icon: keyof typeof Ionicons.glyphMap; about: SubjectKey; label: string }> = {
   flight: { icon: 'time', about: 'travel', label: 'Flight from home' },
   airport: { icon: 'airplane', about: 'travel', label: 'Airport' },
@@ -151,7 +153,7 @@ export function CompareMapPage({ hotels, wide, tabs, actions, onChange, top, bot
   const first = useMemo(() => (placed.length > 1 ? instantRows(placed)[0] ?? null : null), [placed]);
   const beside = Boolean(wide && area && (area.w >= 860 || area.w > area.h * 1.15));
   const listW = beside ? Math.min(420, Math.round((area?.w ?? 0) * 0.42)) : 0;
-  const { title, body, places, lines, fit, together } = useDistances({ hotels: placed, pins, names: Boolean(wide && area && area.w - listW >= 520 && (beside ? area.h : area.h * 0.46) >= 480), heads: false });
+  const { title, body, places, lines, fit, together, strip } = useDistances({ lead: true, hotels: placed, pins, names: Boolean(wide && area && area.w - listW >= 520 && (beside ? area.h : area.h * 0.46) >= 480), heads: false });
   const cover = wide || full ? bottom : bottom + boxH + 8;
   const insets = useSafeAreaInsets();
   useFocusEffect(
@@ -166,7 +168,7 @@ export function CompareMapPage({ hotels, wide, tabs, actions, onChange, top, bot
   const photos = (
     <View style={{ flexDirection: 'row', gap: 8 }}>
       {hotels.map((h, i) => (
-        <PressableBounce key={h.id} scaleTo={0.97} wrapStyle={{ flex: 1, minWidth: 0 }} onPress={() => onChange(i)} accessibilityRole="button" accessibilityLabel={`${h.name}. ${t('Change')}`} style={{ height: wide ? 132 : 116, borderRadius: 18, overflow: 'hidden', backgroundColor: '#2C241E', justifyContent: 'space-between', padding: 8 }}>
+        <PressableBounce key={h.id} scaleTo={0.97} wrapStyle={{ flex: 1, minWidth: 0 }} onPress={() => onChange(i)} accessibilityRole="button" accessibilityLabel={`${h.name}. ${t('Change')}`} style={{ height: wide ? 132 : strip ? 100 : 116, borderRadius: 18, overflow: 'hidden', backgroundColor: '#2C241E', justifyContent: 'space-between', padding: 8 }}>
           <Image {...facePhoto(h)} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" transition={150} />
           <View style={[StyleSheet.absoluteFill, { backgroundImage: PHOTO_SHADE, experimental_backgroundImage: PHOTO_SHADE } as object]} />
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
@@ -211,7 +213,7 @@ export function CompareMapPage({ hotels, wide, tabs, actions, onChange, top, bot
           <MapSizeButton onPress={() => setFull(true)} style={{ position: 'absolute', top: 12, right: 12 }} />
         </View>
         <FullMap open={full} onClose={() => setFull(false)}>
-          {() => <CompareMap key={`full:${mapKey}`} hotels={pins} places={places.map((p) => ({ ...p, dot: false }))} lines={lines} fit={fit} isDark={isDark} coverTop={70} coverBottom={0} coverLeft={0} />}
+          {() => <CompareMap key={`full:${mapKey}`} hotels={pins} places={places} lines={lines} fit={fit} isDark={isDark} coverTop={70} coverBottom={0} coverLeft={0} />}
         </FullMap>
       </View>
     );
@@ -227,11 +229,19 @@ export function CompareMapPage({ hotels, wide, tabs, actions, onChange, top, bot
         style={[styles.floatBox, { left: left + 12, right: right + 12, bottom: bottom + 8, padding: 10, gap: 10, opacity: full ? 0 : 1, backgroundColor: isDark ? '#26211D' : '#FFFFFF' }]}
       >
         {open ? null : photos}
-        <PressableBounce scaleTo={0.98} onPress={() => { lightImpact(); setOpen((v) => !v); }} accessibilityRole="button" accessibilityState={{ expanded: open }} style={{ flexDirection: 'row', alignItems: 'center', gap: 9, minHeight: 40, paddingHorizontal: 4 }}>
+        {!open && strip ? (
+          <View style={{ flexDirection: 'row', gap: 6 }}>
+            {strip}
+            {/* every place and the distance between the hotels */}
+            <PressableBounce scaleTo={0.93} onPress={() => { lightImpact(); setOpen(true); }} accessibilityRole="button" accessibilityLabel={t('How far each one is from the airport, town, shops and sights')} style={{ width: 38, flex: 1, borderRadius: 16, backgroundColor: isDark ? '#1B1714' : '#F6EFE6', alignItems: 'center', justifyContent: 'center' }}>
+              <Ionicons name="chevron-up" size={19} color={tap} />
+            </PressableBounce>
+          </View>
+        ) : <PressableBounce scaleTo={0.98} onPress={() => { lightImpact(); setOpen((v) => !v); }} accessibilityRole="button" accessibilityState={{ expanded: open }} style={{ flexDirection: 'row', alignItems: 'center', gap: 9, minHeight: 40, paddingHorizontal: 4 }}>
           <Ionicons name={open ? 'location' : 'airplane'} size={18} color="#E8501A" />
           <Text style={{ flex: 1, fontSize: open ? 17 : 15, lineHeight: open ? 22 : 20, fontWeight: open ? '800' : '700', color: colors.inkPrimary }} maxFontSizeMultiplier={1.3}>{open ? title : closestLine(placed, first)}</Text>
           <Ionicons name={open ? 'chevron-down' : 'chevron-up'} size={18} color={tap} />
-        </PressableBounce>
+        </PressableBounce>}
         {open ? (
           <ScrollView style={{ maxHeight: Math.round(winH * 0.4) }} contentContainerStyle={{ gap: 10, paddingBottom: 4 }} contentInsetAdjustmentBehavior="never" nestedScrollEnabled>
             {placed.length > 1 && together ? (
@@ -267,7 +277,7 @@ export function AroundHotelMap({ hotel, open, onClose, pick }: { hotel: Hotel; o
 /** Everything the distances need, once: the places and lines for the map, and the list with a cell for each hotel. The sheet, the
  *  page beside the map and the phone's box all draw this (Oliver, 28 Dec 2026: "that map showing the locations should include
  *  everything in the compare... We shouldn't need to click on it to go into another map"). */
-function useDistances({ hotels, pins, pick = null, names, heads = true }: { hotels: Hotel[]; pins: CompareMapHotel[]; pick?: string | null; /** room on the map for the places' names; else their icons */ names: boolean; /** the hotels' own boxes on top of the list; not where their photos are already there */ heads?: boolean }) {
+function useDistances({ hotels, pins, pick = null, names, heads = true, lead = false }: { hotels: Hotel[]; pins: CompareMapHotel[]; pick?: string | null; /** room on the map for the places' names; else their icons */ names: boolean; /** the hotels' own boxes on top of the list; not where their photos are already there */ heads?: boolean; /** the Compare page: there is always a place with its lines and miles on the map, the airport to begin with */ lead?: boolean }) {
   const { colors, isDark } = useThemeColors();
   const { rows, loading, failed, retry } = useRows(hotels, true);
   const together = hotelsTogether(hotels);
@@ -276,6 +286,8 @@ function useDistances({ hotels, pins, pick = null, names, heads = true }: { hote
   // far apart: the hotel the map has flown to
   const [near, setNear] = useState<number | null>(null);
   const row = rows.find((r) => r.id === picked) ?? null;
+  // the Compare page opens on the distances (Oliver, 28 Dec 2026: "that's a cool feature and it's kind of hidden")
+  const led = lead && together && !solo ? (row ?? rows.find((r) => r.place && r.kind !== 'flight') ?? null) : null;
 
   const pinColour = (k: NearKind) => { const c = shade(KIND[k].about, isDark); return { bg: c.bg, ink: c.ink }; };
   const pin = (r: NearRow, p: LatLng & { name: string }, i: number): CompareMapPlace => ({ id: `${r.id}:${i}`, name: r.kind === 'airport' || r.kind === 'flight' ? `✈ ${p.name}` : p.name, lat: p.lat, lng: p.lng, ...pinColour(r.kind), icon: KIND[r.kind].icon });
@@ -292,6 +304,19 @@ function useDistances({ hotels, pins, pick = null, names, heads = true }: { hote
       const to = mine.find((m) => m.r.id === picked);
       const shown = to ? [to] : mine;
       return { places: shown.map(({ r, p }) => pin(r, p, near)), lines: to ? [{ id: 'own', path: [pins[near], to.p], color: pins[near].color }] : [], fit: [pins[near], ...shown.map((m) => m.p)] };
+    }
+    if (led?.place) {
+      const to = led.place;
+      const reach = Math.max(...pins.flatMap((a) => pins.map((b) => distanceKm(a, b))), ...pins.map((h) => distanceKm(h, to)));
+      // the miles stand on their line; the map moves them to where no plate or name covers them
+      const miles = pins.flatMap((h, i): CompareMapPlace[] => (led.km[i] != null ? [{ id: `mi:${h.id}`, name: dist(led.km[i]!), lat: h.lat + (to.lat - h.lat) * 0.5, lng: h.lng + (to.lng - h.lng) * 0.5, bg: h.color, ink: '#FFFFFF', mid: { from: h, to } }] : []));
+      // the other places keep their round pictures where they cover nothing
+      const rest = rows.filter((r) => r.id !== led.id && r.kind !== 'beach').flatMap(placesOf).filter((p) => [...pins, to, ...miles].every((h) => distanceKm(h, p) > reach * 0.16)).map((p) => ({ ...p, dot: true }));
+      return {
+        places: [...rest, ...placesOf(led), ...miles],
+        lines: pins.map((h) => ({ id: h.id, path: [h, to], color: h.color })),
+        fit: [...pins, to],
+      };
     }
     if (!row) {
       // a narrow map has no room for the names too: there each place is its round picture from the list, and its name comes
@@ -313,7 +338,7 @@ function useDistances({ hotels, pins, pick = null, names, heads = true }: { hote
       fit: [...pins, ...to.flatMap((p) => (p ? [p] : []))],
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [row, near, picked, rowIds, pins, together, names, isDark]);
+  }, [row, led, near, picked, rowIds, pins, together, names, isDark]);
   const goTo = (i: number | null, id: string | null) => { selectionTick(); setNear(i); setPicked(id); };
 
   const ink = colors.inkPrimary;
@@ -349,7 +374,7 @@ function useDistances({ hotels, pins, pick = null, names, heads = true }: { hote
         const k = KIND[r.kind];
         // far apart, a row has a place for each hotel, so it is the cells that go to the map
         const byCell = !together && !r.place;
-        const on = r.id === picked && !byCell;
+        const on = r.id === (led?.id ?? picked) && !byCell;
         const name = r.kind === 'flight' ? t('Flight from {place}', { place: r.place!.name }) : r.place?.name ?? null;
         return (
           <PressableBounce
@@ -359,7 +384,7 @@ function useDistances({ hotels, pins, pick = null, names, heads = true }: { hote
             accessibilityState={{ selected: on }}
             accessibilityLabel={`${name ?? t(k.label)}. ${pins.map((h, i) => (r.km[i] != null ? `${h.name} ${dist(r.km[i]!)}` : '')).join(', ')}`}
             disabled={byCell}
-            onPress={() => goTo(null, on ? null : r.id)}
+            onPress={() => goTo(null, on && !led ? null : r.id)}
             style={[styles.row, { backgroundColor: colors.bgWhite, borderColor: on ? '#E8501A' : line, borderWidth: on ? 2 : 1, padding: on ? 11 : 12 }]}
           >
             <View style={styles.rowTop}>
@@ -370,8 +395,8 @@ function useDistances({ hotels, pins, pick = null, names, heads = true }: { hote
               </View>
               {byCell ? null : (
                 <View style={[styles.show, { backgroundColor: on ? '#E8501A' : isDark ? '#3A2F26' : '#FFE9DC' }]}>
-                  <Ionicons name={on ? 'close' : 'location'} size={14} color={on ? '#FFFFFF' : isDark ? '#FFB08F' : '#B93A0C'} />
-                  <Text style={{ color: on ? '#FFFFFF' : isDark ? '#FFB08F' : '#B93A0C', fontSize: 14, fontWeight: '800' }}>{on ? t('Show all') : t('Show on map')}</Text>
+                  <Ionicons name={on ? (led ? 'checkmark' : 'close') : 'location'} size={14} color={on ? '#FFFFFF' : isDark ? '#FFB08F' : '#B93A0C'} />
+                  <Text style={{ color: on ? '#FFFFFF' : isDark ? '#FFB08F' : '#B93A0C', fontSize: 14, fontWeight: '800' }}>{on ? (led ? t('On the map') : t('Show all')) : t('Show on map')}</Text>
                 </View>
               )}
             </View>
@@ -421,7 +446,22 @@ function useDistances({ hotels, pins, pick = null, names, heads = true }: { hote
       <Text style={{ color: sub, fontSize: 12.5, lineHeight: 17 }}>{together ? t('Distances are in a straight line, so the drive is a little longer. Places from OpenStreetMap and Wikipedia.') : t('Distances are in a straight line. Flight times are estimates for a direct flight; many routes need a change. Places from OpenStreetMap.')}</Text>
     </>
   );
-  return { title, body, places, lines, fit, together, picked, near };
+  // one box a place: its picture and each hotel's miles in the colour of its line. A tap moves the lines there
+  const spots = rows.filter((r) => r.place && r.kind !== 'flight' && r.kind !== 'beach').filter((r, i, l) => l.findIndex((q) => q.kind === r.kind) === i).slice(0, 4);
+  const strip = !led ? null : (
+    <View style={{ flex: 1, flexDirection: 'row', gap: 6 }}>
+      {spots.map((r) => {
+        const on = r.id === led.id;
+        return (
+          <PressableBounce key={r.id} scaleTo={0.95} wrapStyle={{ flex: 1, minWidth: 0 }} onPress={() => goTo(null, r.id)} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${r.place!.name}. ${pins.map((h, i) => (r.km[i] != null ? `${h.name} ${dist(r.km[i]!)}` : '')).join(', ')}`} style={{ borderRadius: 16, borderWidth: 2, borderColor: on ? '#E8501A' : 'transparent', backgroundColor: isDark ? '#1B1714' : '#F6EFE6', paddingVertical: 7, alignItems: 'center', gap: 2 }}>
+            <Ionicons name={KIND[r.kind].icon} size={18} color={ink} />
+            {pins.map((h, i) => <Text key={h.id} style={{ fontSize: 14, lineHeight: 18, fontWeight: '800', color: isDark ? HOTEL_NIGHT[i] : h.color }} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.15}>{r.km[i] != null ? dist(r.km[i]!) : '–'}</Text>)}
+          </PressableBounce>
+        );
+      })}
+    </View>
+  );
+  return { title, body, places, lines, fit, together, picked, near, strip };
 }
 
 function Sheet({ hotels, pins, onClose, pick = null }: { hotels: Hotel[]; pins: CompareMapHotel[]; onClose: () => void; pick?: string | null }) {

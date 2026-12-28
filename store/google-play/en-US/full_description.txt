@@ -18,7 +18,7 @@ Built natively for phones, foldables and tablets: side-by-side comparisons and d
 
 ON YOUR WRIST: WEAR OS APP, TILES AND COMPLICATIONS
 StayOdds for Wear OS puts your next flight, trip countdown, tonight's hotel and your shortlist on your watch.
-• Complications: add any of 12 StayOdds complications to your watch face: trip countdown, hotel score, next leg, flight board, best nearby, taxi card, weather, top pick, head-to-head, passport, price watch and packing.
+• Complications: add any of 13 StayOdds complications to your watch face: trip countdown, hotel score, next leg, flight board, best nearby, taxi card, weather, top pick, head-to-head, passport, price watch, packing and window seat.
 • Tiles: swipe to 7 StayOdds Tiles: trip countdown, tonight's hotel, flight board, best nearby, trip weather, taxi card and comparison map.
 • Ongoing activity: while you fly, or while the watch's flight timer runs, it stays on your watch face as an ongoing activity.
 
