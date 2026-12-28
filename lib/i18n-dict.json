@@ -71446,5 +71446,18 @@
   "fa": "اطلاعات فرودگاه از {source}.",
   "zh-Hans": "机场信息来自 {source}。",
   "ko": "공항 정보 제공: {source}."
+ },
+ "Five-Star": {
+  "es": "Cinco estrellas",
+  "pt-BR": "Cinco estrelas",
+  "fr": "Cinq étoiles",
+  "de": "Fünf Sterne",
+  "it": "Cinque stelle",
+  "ar": "خمس نجوم",
+  "ja": "5つ星",
+  "id": "Bintang lima",
+  "fa": "پنج ستاره",
+  "zh-Hans": "五星",
+  "ko": "5성급"
  }
 }

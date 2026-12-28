@@ -18,7 +18,7 @@ import { PressableBounce } from './Motion';
 import { Modal } from './SheetModal';
 
 type Icon = React.ComponentProps<typeof Ionicons>['name'];
-export type SheetChoice = { k: string; label: string; on: boolean; onPress: () => void };
+export type SheetChoice = { k: string; label: string; on: boolean; onPress: () => void; /** a picture in place of the words (an award's own logo), with what it can't say itself; `label` is still what is read out */ face?: React.ReactNode };
 /** iOS drops a sheet or a page opened while another sheet is still closing: this long after it */
 export const SHEET_GONE_MS = Platform.OS === 'ios' ? 450 : 260;
 
@@ -37,10 +37,11 @@ export function ChoiceRow({ icon, title, sub, value, chosen, open, onToggle, cho
                 scaleTo={0.95}
                 onPress={() => { selectionTick(); c.onPress(); }}
                 accessibilityRole={many ? 'checkbox' : 'radio'}
+                accessibilityLabel={c.label}
                 accessibilityState={many ? { checked: c.on } : { selected: c.on }}
                 style={[st.choice, c.on ? { backgroundColor: TAB_ORANGE, borderColor: TAB_ORANGE } : { backgroundColor: isDark ? '#2B2521' : colors.sand, borderColor: isDark ? '#4A4038' : '#E0CDB8' }]}
               >
-                <Text style={{ fontSize: 15, lineHeight: 20, fontWeight: c.on ? '800' : '600', color: c.on ? '#FFFFFF' : colors.inkPrimary }} maxFontSizeMultiplier={1.5}>{c.label}</Text>
+                {c.face ?? <Text style={{ fontSize: 15, lineHeight: 20, fontWeight: c.on ? '800' : '600', color: c.on ? '#FFFFFF' : colors.inkPrimary }} maxFontSizeMultiplier={1.5}>{c.label}</Text>}
               </PressableBounce>
             ))}
           </View>

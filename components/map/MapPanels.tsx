@@ -16,9 +16,10 @@ import { suggestSearches } from '../../lib/searchSuggest';
 import { Ionicons } from '../../lib/SystemIcon';
 import { useThemeColors, floatLight } from '../../lib/theme';
 import { Text, TextInput } from '../../lib/TText';
-import type { Hotel } from '../../lib/types';
+import type { Hotel, OfficialAward } from '../../lib/types';
 import { useSheetTop } from '../../lib/useSheetTop';
 import { ChoiceRow, FilterSheet, SHEET_GONE_MS, SwitchRow } from '../FilterSheet';
+import { AwardMark } from '../AwardMark';
 import { Group, LineRow } from '../FullPage';
 import { PressableBounce } from '../Motion';
 import { Image } from '../SafeImage';
@@ -261,6 +262,27 @@ const awardListName = (id: string) => (id === 'w50' ? "World's 50 Best" : id ===
 export const mapPictureName = (m: MapStyleMode) => t(m === 'hybrid' ? '3D Hybrid' : m === 'satellite' ? 'Satellite' : 'Map');
 
 /** "On this map": every choice the map has, in one place. */
+/** each award list by its own logo, as on the Awards page; the words only add what the logo doesn't say */
+const FILTER_MARK: Record<AwardFilterId, { award: OfficialAward; words?: string }> = {
+  keys: { award: { awardBody: 'MICHELIN Guide', label: '1 MICHELIN Key' } as OfficialAward, words: 'MICHELIN Keys' },
+  stars: { award: { awardBody: 'MICHELIN Guide', label: 'Star' } as OfficialAward, words: 'Starred restaurant on site' },
+  w50: { award: { awardBody: "The World's 50 Best Hotels", label: 'No. 1' } as OfficialAward, words: "World's 50 Best" },
+  tl100: { award: { awardBody: 'Travel + Leisure', label: 'No. 1' } as OfficialAward },
+  laliste: { award: { awardBody: 'LaListe', label: 'LaListe' } as OfficialAward },
+  forbes5: { award: { awardBody: 'Forbes Travel Guide', label: 'Forbes Five-Star' } as OfficialAward, words: 'Five-Star' },
+};
+function AwardChoice({ id, label, n, on }: { id: AwardFilterId; label: string; n: number; on: boolean }) {
+  const { colors } = useThemeColors();
+  const m = FILTER_MARK[id];
+  const words = { fontSize: 15, lineHeight: 20, fontWeight: on ? '800' as const : '600' as const, color: on ? '#FFFFFF' : colors.inkPrimary, flexShrink: 1 };
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <AwardMark award={m.award} height={28} words={m.words ? null : <Text style={words} maxFontSizeMultiplier={1.5}>{t(label)}</Text>} />
+      <Text style={words} maxFontSizeMultiplier={1.5}>{m.words ? `${t(m.words)} (${fmtNum(n)})` : fmtNum(n)}</Text>
+    </View>
+  );
+}
+
 export function MapChoices({ visible, startAt, onClose, onClear, count, scope, setScope, scopeBase, dining, awards, toggleAward, match, setMatch, regions, region, setRegion, picture, setPicture, tripName, clearTrip, cardOn, setCard, onDates, onPrices, priced, free, more, onList, canPick, children }: {
   visible: boolean;
   /** the line that is open when the sheet comes up (the trophy opens Awards) */
@@ -356,7 +378,7 @@ export function MapChoices({ visible, startAt, onClose, onClear, count, scope, s
             {...row('awards')}
             choices={[
               ...(listScope ? [{ k: listScope, label: awardListName(listScope), on: true, onPress: () => setScope('all') }] : []),
-              ...AWARD_FILTERS.filter((f) => awards.includes(f.id) || awardCounts?.get(f.id)).map((f) => ({ k: f.id, label: `${f.label} (${fmtNum(awardCounts?.get(f.id) ?? 0)})`, on: awards.includes(f.id), onPress: () => toggleAward(f.id) })),
+              ...AWARD_FILTERS.filter((f) => awards.includes(f.id) || awardCounts?.get(f.id)).map((f) => ({ k: f.id, label: `${t(f.label)} (${fmtNum(awardCounts?.get(f.id) ?? 0)})`, face: <AwardChoice id={f.id} label={f.label} n={awardCounts?.get(f.id) ?? 0} on={awards.includes(f.id)} />, on: awards.includes(f.id), onPress: () => toggleAward(f.id) })),
             ]}
           >
             {awards.length > 1 ? (
