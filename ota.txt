@@ -1019,3 +1019,4 @@ Hotel pages: the look at the entrance (Look Around, Street View) is now the firs
 2026-12-29 17:31 Status cards: small labels always readable (Lotte, WorldHotels); the card in the app and in Wallet are the same flat colour
 2026-12-29 17:56 Is it right for you? now sits on the hotel's Overview with its photo, and the answer comes as one big line and coloured blocks; the same on Compare; upright iPad hotel pages no longer touch the screen edges
 2026-12-29 18:12 Trips: flight time and weather in matching coloured boxes; Prices: cheapest week in green, most expensive in amber, Rate Scout on the hotel's photo with its results as blocks, and it says so when live prices are busy; Why this score as three blocks
+2026-12-29 18:14 Make a postcard: Image Playground now draws the place itself, with its real sights, in the style of an old travel picture, instead of repainting the hotel's photo
