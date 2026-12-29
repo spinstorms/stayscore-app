@@ -10,6 +10,7 @@
  * Never a boarding pass: a flight is a card with its details, like on iPhone.
  */
 
+import { issuerSite } from './issuer-sites.js';
 import { flightLinks } from './passkit.js';
 
 export const ISSUER_ID = '3388000000023250912';
@@ -38,6 +39,9 @@ const airlineLogo = (code) =>
   `https://wsrv.nl/?url=${encodeURIComponent(`wsrv.nl/?url=${airlineLogoSource(code).replace(/^https:\/\//, '')}&w=160&h=160&fit=inside&output=png`)}&w=220&h=220&fit=contain&cbg=white&we&output=png`;
 /** the Open StayOdds button on Android (or the Play Store if the app isn't there) */
 const appLink = (what) => ({ androidAppLinkInfo: { title: str('StayOdds'), description: str(what), appTarget: { packageName: PACKAGE } } });
+
+/** a button to a company's own site: Android opens their app for it when it is there. Google wants a web link for this */
+const siteLink = (s) => ({ webAppLinkInfo: { appTarget: { targetUri: { uri: s.uri, description: s.name } } } });
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -174,12 +178,13 @@ export const artUrl = (art, q) => `${ART}?${new URLSearchParams({ art, ...q, v: 
 
 /** the traveller's own status card, airline or hotel, in the colour of the real card and laid out like the Apple one */
 export function googleStatus(card, issuer = ISSUER_ID) {
-  const serial = safeId(`status3-${card.airline || card.programme}-${card.number || card.tier}`);
+  const serial = safeId(`status4-${card.airline || card.programme}-${card.number || card.tier}`);
   const alliance = Boolean(card.alliance && card.allianceTier);
   const by = 'by';
+  const site = issuerSite(card);
   const front3 = card.number ? [['number', card.name ? 'tier' : by], ...(alliance ? [['alliance', card.name ? by : 'programme']] : card.name ? [['programme', by]] : [])] : card.name ? [['tier', by]] : [[alliance ? 'alliance' : 'programme', by]];
   // Google keeps a layout for good once a card uses it, so each layout has its own name
-  const classId = `${issuer}.stayodds_status3_${front3.flat().map((x) => x[0] + x.length).join('')}`;
+  const classId = `${issuer}.stayodds_status4_${front3.flat().map((x) => x[0] + x.length).join('')}`;
   const bg = (card.bg?.[0] || CORAL).slice(1);
   const ink = (card.cardInk || '#ffffff').slice(1);
   const look = { logo: card.logoKey || '', bg, ink };
@@ -205,10 +210,13 @@ export function googleStatus(card, issuer = ISSUER_ID) {
       { id: 'by', header: 'Made in', body: 'StayOdds' },
       { id: 'about', header: 'About this card', body: `Made in StayOdds, by you. Not issued by ${card.hotel ? 'the hotel group' : 'the airline'}.` },
     ]),
-    // without words of our own Google writes "Open The British Airways Club", which this button does not do
-    appLinkData: { ...appLink('Your loyalty cards in StayOdds'), displayText: str('Open StayOdds') },
+    // the airline or hotel group itself; StayOdds only for a programme we don't know
+    appLinkData: site ? { ...siteLink(site), displayText: str(`Open ${site.name}`) } : { ...appLink('Your loyalty cards in StayOdds'), displayText: str('Open StayOdds') },
   };
-  return { classes: [{ id: classId, classTemplateInfo: front(front3) }], object };
+  // under the card only what is not on its front: it said oneworld and Made in StayOdds twice (29 Dec 2026)
+  const below = [...(front3.flat().includes('programme') ? [] : ['programme']), 'about'];
+  const details = { detailsTemplateOverride: { detailsItemInfos: below.map((id) => ({ item: field(id) })) } };
+  return { classes: [{ id: classId, classTemplateInfo: { ...front(front3), ...details } }], object };
 }
 
 /** the flight Passport: totals on the front, and the world map with your countries as the picture */
