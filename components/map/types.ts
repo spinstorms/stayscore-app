@@ -135,6 +135,30 @@ export function shiftForCover(lat: number, lng: number, zoom: number, cover?: Co
 }
 
 /**
+ * Google's map stops zooming out at about 3 on a phone, however far out it is asked to go, so a long route does not fit
+ * and the middle worked out for the wider view left the plane cut off at the edge (London to Bangkok on the flight board,
+ * 29 Dec 2026). The camera for the zoom it really has: the whole route when it fits, else `keep` (the plane) a fifth of the
+ * way into the open part of the map with the way to `to` in front of it.
+ */
+export function cameraHeldAt(pts: { lat: number; lng: number }[], keep: { lat: number; lng: number }, to: { lat: number; lng: number }, zoom: number, w: number, h: number, cover: CoverInsets) {
+  const world = 256 * Math.pow(2, zoom);
+  const visW = Math.max(Math.min(120, w * 0.3), w - cover.left - cover.right) / world;
+  const xs = pts.map((p) => mx(p.lng));
+  const lo = Math.min(...xs);
+  const hi = Math.max(...xs);
+  let cx = (lo + hi) / 2;
+  if (hi - lo > visW) {
+    const dir = mx(to.lng) >= mx(keep.lng) ? 1 : -1;
+    cx = mx(keep.lng) + dir * visW * 0.3;
+    // near the end the destination is the edge, so there is never empty map beyond it
+    const last = mx(to.lng) - dir * visW * 0.45;
+    cx = dir > 0 ? Math.min(cx, Math.max(last, mx(keep.lng))) : Math.max(cx, Math.min(last, mx(keep.lng)));
+  }
+  const ys = pts.filter((_, i) => Math.abs(xs[i] - cx) <= visW / 2).map((p) => my(p.lat)).concat(my(keep.lat));
+  return shiftForCover(latOf((Math.min(...ys) + Math.max(...ys)) / 2), lngOf(cx), zoom, cover);
+}
+
+/**
  * expo-maps on iPhone turns `zoom` into an MKCoordinateRegion with BOTH spans 360 / 2^zoom degrees, and MapKit then
  * fits that square-in-degrees region inside the map (its latitude span stretched by 1 / cos(latitude) on the
  * Mercator map). So the same number frames very differently from Google's 256-point tile zoom, and depends on the
