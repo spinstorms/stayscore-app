@@ -58,12 +58,15 @@ def search():
 
 def header():
     W, H = 3840, 1646; img = sky(W, H)
-    duo = dev(*DUO, 1060); put(img, duo, 60, (H - duo.height) // 2 + 20)
-    ph = dev(*PHONE, 1430); put(img, ph, 2300, (H - ph.height) // 2 + 10)
-    w = dev(*WATCH, 1130); put(img, w, 3035, (H - w.height) // 2 + 90)
-    words(img, ("Hotels", "scored", "honestly.", "Flights live."), 1580, 540, 118)
+    # an iPhone shows only x 290 to 3550 of the header, with round buttons over the top corners (y under 400): all three
+    # devices whole inside that, the words in Apple's always-visible middle (first upload cut the Duo and the watch)
+    duo = dev(*DUO, 850); put(img, duo, 325, 480)
+    ph = dev(*PHONE, 1390); put(img, ph, 2185, (H - ph.height) // 2 + 20)
+    w = dev(*WATCH, 1030); put(img, w, 3515 - w.width, 460)
+    words(img, ("Hotels", "scored", "honestly.", "Flights live."), 1550, 615, 104)
+    print(duo.size, ph.size, w.size)
     img.save(OUT / "stayodds-header-3840x1646.png")
-    g = img.copy(); ImageDraw.Draw(g).rectangle((1097, 493, 2743, 1154), outline="red", width=8); g.resize((1920, 823)).save(OUT / "_safe.jpg", quality=88)
+    g = img.copy(); ImageDraw.Draw(g).rectangle((1097, 493, 2743, 1154), outline="red", width=8); ImageDraw.Draw(g).rectangle((290, 0, 3550, H), outline="yellow", width=8); g.resize((1920, 823)).save(OUT / "_safe.jpg", quality=88)
 
 
 search(); header()
