@@ -78,6 +78,11 @@ export function regionalPhotoForPlace(country?: string | null, region?: string |
   return REGIONAL_PHOTO_ASSETS[k] ?? REGIONAL_PHOTO_ASSETS['region-europe'];
 }
 
+/** by the key the widgets carry ('mexico', 'costa_rica') */
+export function regionalPhotoForKey(key?: string | null): number | undefined {
+  return key ? REGIONAL_PHOTO_ASSETS[key.replace(/_/g, '-')] : undefined;
+}
+
 export function regionalPhotoForHotel(hotelId?: string | null): number | undefined {
   if (!hotelId) return undefined;
   const g = geo.get(hotelId);

@@ -1394,7 +1394,7 @@ function PictureStart({ photo, title, sub, onPress }: { photo: number; title: st
   return (
     <PressableBounce scaleTo={0.98} onPress={onPress} accessibilityRole="button" accessibilityLabel={`${title}. ${sub}`} style={{ height: 230, borderRadius: 26, overflow: 'hidden', justifyContent: 'flex-end', padding: 18, backgroundColor: '#10284A' }}>
       {/* lifted a little, so the words sit under the plane and not on it */}
-      <ExpoImage source={photo} style={[StyleSheet.absoluteFill, { transform: [{ translateY: -26 }] }]} contentFit="cover" />
+      <ExpoImage source={photo} style={{ position: 'absolute', left: 0, right: 0, top: -52, bottom: 0 }} contentFit="cover" />
       <SmoothShade stops={[[0, 0], [0.35, 0], [0.86, 0.94], [1, 0.94]]} />
       <Text style={{ color: '#FFFFFF', fontSize: 25, lineHeight: 30, fontWeight: '900', letterSpacing: -0.4 }}>{title}</Text>
       <Text style={{ color: '#FFFFFF', fontSize: 15.5, lineHeight: 21, marginTop: 3 }}>{sub}</Text>
@@ -1422,7 +1422,7 @@ function AddFamilyBar({ onPress }: { onPress: () => void }) {
 }
 
 /** name, flight number and date; the route and times are looked up from the number (lib/familyFlights.ts) */
-function AddFamilySheet({ visible, shared, onClose, onAdded }: { visible: boolean; /** opened from a flight someone shared: only the name is left to fill in */ shared?: FlightLink | null; onClose: () => void; onAdded: (id: string) => void }) {
+export function AddFamilySheet({ visible, shared, start, onClose, onAdded }: { visible: boolean; /** typed already in Add a flight */ start?: { flight: string; date: string } | null; /** opened from a flight someone shared: only the name is left to fill in */ shared?: FlightLink | null; onClose: () => void; onAdded: (id: string) => void }) {
   const { s, p } = useFS();
   const [who, setWho] = useState('');
   const [flight, setFlight] = useState('');
@@ -1461,7 +1461,8 @@ function AddFamilySheet({ visible, shared, onClose, onAdded }: { visible: boolea
   const timeRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   useEffect(() => {
     if (!visible) return;
-    setWho(''); setFlight(''); setDate(''); setTime(''); setNeedTime(false); setErr(null); setBusy(false); setFamCal(false);
+    setWho(''); setFlight(start?.flight ?? ''); setDate(start?.date ?? ''); setTime(''); setNeedTime(false); setErr(null); setBusy(false); setFamCal(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible]);
   const zA = shared ? airportTimeZone(shared.from) : null;
   const zB = shared ? airportTimeZone(shared.to) : null;
@@ -1799,14 +1800,14 @@ function DayPick({ value, onChange, open, onOpen }: { value: string; onChange: (
   const { s, p } = useFS();
   const iso = parseFlightDate(value);
   const day = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-  const other = iso && iso !== day(0) && iso !== day(1) ? niceDate(iso) : null;
+  const other = iso && iso !== day(-1) && iso !== day(0) && iso !== day(1) ? niceDate(iso) : null;
   const chip = (label: string, on: boolean, go: () => void, icon?: boolean) => (
     <Pressable
       key={label}
       onPress={() => { lightImpact(); Keyboard.dismiss(); go(); }}
       accessibilityRole="button"
       accessibilityState={{ selected: on }}
-      style={({ pressed }) => ({ flexGrow: 1, minHeight: 48, paddingHorizontal: 12, borderRadius: 14, borderWidth: 1, borderColor: on ? '#E8501C' : p.LINE, backgroundColor: on ? '#E8501C' : p.TILE, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, opacity: pressed ? 0.75 : 1 })}
+      style={({ pressed }) => ({ flexGrow: 1, flexBasis: '40%', minHeight: 48, paddingHorizontal: 12, borderRadius: 14, borderWidth: 1, borderColor: on ? '#E8501C' : p.LINE, backgroundColor: on ? '#E8501C' : p.TILE, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, opacity: pressed ? 0.75 : 1 })}
     >
       {icon ? <Ionicons name="calendar-outline" size={18} color={on ? '#FFFFFF' : p.INK} /> : null}
       <Text style={{ fontSize: 16, fontWeight: '800', color: on ? '#FFFFFF' : p.INK }}>{label}</Text>
@@ -1816,6 +1817,8 @@ function DayPick({ value, onChange, open, onOpen }: { value: string; onChange: (
     <View>
       <Text style={s.famLabel}>{t('Which day does it leave?')}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {/* a flight that left before midnight is one tap too (Oliver, 29 Dec 2026) */}
+        {chip(t('Yesterday'), iso === day(-1), () => { onOpen(false); onChange(day(-1)); })}
         {chip(t('Today'), iso === day(0), () => { onOpen(false); onChange(day(0)); })}
         {chip(t('Tomorrow'), iso === day(1), () => { onOpen(false); onChange(day(1)); })}
         {chip(other ?? t('Another day'), !!other, () => onOpen(!open), true)}
@@ -1999,7 +2002,10 @@ export function AddMyFlightSheet({
   onPickLeg,
   onOther,
   startNumber,
+  onFamily,
 }: {
+  /** it is someone else's flight: the number and day typed so far go with it to the Family sheet */
+  onFamily?: (start: { flight: string; date: string }) => void;
   /** already typed when it opens: a flight sent over from the website */
   startNumber?: string;
   visible: boolean;
@@ -2079,6 +2085,14 @@ export function AddMyFlightSheet({
   const number = withPart(found0, mine);
   const part = mine ?? (number.info?.parts ? { from: number.info.from, to: number.info.to } : null);
   const iso = parseFlightDate(date);
+  // the plane is up there now: the day it left is filled in, which after midnight is yesterday (as for a family flight)
+  const filledDay = useRef('');
+  useEffect(() => {
+    if (!found0.info) return;
+    const d = leftOn(found0.info) ?? '';
+    setDate((had) => (!had || had === filledDay.current ? d : had));
+    filledDay.current = d;
+  }, [found0.info]);
   /** a trip of its own, named from the airports ("Warsaw to London"), with this flight as its way there */
   const startNewTrip = async (leg: TransportLeg) => {
     const name = `${airportTown(leg.fromCode)} ${t('to')} ${airportTown(leg.toCode)}`;
@@ -2410,6 +2424,16 @@ export function AddMyFlightSheet({
                 {busy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={s.famGoText}>{mode === 'route' ? 'Find flights' : 'Add to my trip'}</Text>}
               </Pressable>
             )}
+            {onFamily ? (
+              <Pressable
+                onPress={() => { lightImpact(); Keyboard.dismiss(); onFamily({ flight: mode === 'number' ? flight : '', date }); }}
+                accessibilityRole="button"
+                style={({ pressed }) => ({ marginTop: 10, minHeight: 50, borderRadius: 16, borderWidth: 1.5, borderColor: p.CORAL, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 12, opacity: pressed ? 0.7 : 1 })}
+              >
+                <Ionicons name="people" size={20} color={p.CORAL} />
+                <Text style={{ color: p.CORAL, fontSize: 16.5, fontWeight: '800' }}>{t('Or add to family member')}</Text>
+              </Pressable>
+            ) : null}
             {onOther ? (
               <Pressable
                 onPress={() => { lightImpact(); onOther(); }}
@@ -2486,6 +2510,8 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
   const [family, setFamily] = useState<FlightItem[] | null>(null);
   const [addingFamily, setAddingFamily] = useState(false);
   const [sharedFlight, setSharedFlight] = useState<FlightLink | null>(null);
+  /** typed in Add a flight, then "add to family member" was tapped */
+  const [familyStart, setFamilyStart] = useState<{ flight: string; date: string } | null>(null);
   const [addingMine, setAddingMine] = useState(!!openAdd);
   const [now, setNow] = useState(Date.now());
   const [pick, setPick] = useState<string | null>(null);
@@ -3009,7 +3035,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
           setTab('passport');
         }}
       />
-      <AddFamilySheet visible={addingFamily} shared={sharedFlight} onClose={() => { setAddingFamily(false); setSharedFlight(null); }} onAdded={(id) => { setAddingFamily(false); setSharedFlight(null); load(); setPick(`fam-${id}`); if (!WEB) { showCard(true); } }} />
+      <AddFamilySheet visible={addingFamily} shared={sharedFlight} start={familyStart} onClose={() => { setAddingFamily(false); setSharedFlight(null); setFamilyStart(null); }} onAdded={(id) => { setAddingFamily(false); setSharedFlight(null); setFamilyStart(null); setTab('family'); load(); setPick(`fam-${id}`); if (!WEB) { showCard(true); } }} />
       <AddMyFlightSheet
         visible={addingMine}
         startNumber={openNumber}
@@ -3020,6 +3046,12 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
           return h && Number.isFinite(h.lat) && Number.isFinite(h.lng) ? { lat: h.lat, lng: h.lng } : null;
         }}
         onClose={() => setAddingMine(false)}
+        onFamily={(x) => {
+          setAddingMine(false);
+          setFamilyStart(x);
+          // after the sheet has gone, so the two never sit on top of each other
+          setTimeout(() => setAddingFamily(true), 350);
+        }}
         onAdded={(key) => {
           setAddingMine(false);
           setTab('flights');

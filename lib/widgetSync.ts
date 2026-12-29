@@ -17,15 +17,18 @@ import { BRAND_LOGO_ASSETS, CARD_PHOTO_ASSETS } from './bundledMedia';
 import { HOTEL_LOGO_ASSETS, type InlineLogo } from './hotelLogos';
 import { FAINT_BRAND_LOGO_TINT, FAINT_HOTEL_LOGO_TINT } from './faintLogos';
 import { flightLogoKeys } from './aircraft';
-import { nextTripFirst, tripLeaves } from './pastTrips';
+import { airportTown } from './legSlots';
+import { countryName } from './regionFlags';
+import { isPastTrip, nextTripFirst, tripLeaves } from './pastTrips';
 import { AIRLINE_LOGO_ASSETS } from './airlineLogoAssets';
-import { regionalKeyForPlace } from './regionalPhotos';
+import { regionalKeyForPlace, regionalKeyNear } from './regionalPhotos';
+import { REGIONAL_COUNTRY_KEYS } from './regionalPhotoAssets';
 import { checkStarlinkStatus } from './flights';
 import { distanceKm, findNearby, getLastLocation, refreshNearbyAlerts } from './nearby';
 import { computeStayOdds, getVerifiedAwards } from './scoring';
 import type { TripCollection } from './store';
 import { awayFromHome, getHomeTimeZone, legTimes, placeLegTimes } from './homeTime';
-import { airportTimeZone, nearestAirport, zoneShortName } from './airports';
+import { airportTimeZone, nearestAirport, zoneShortName, airportByCode, airportCountry } from './airports';
 import type { Hotel, VideoItem } from './types';
 import type { WidgetFlightBoard } from './flightBoardWidget';
 import { readAllTripMeta, stopWeather, tripStartDate, tripStopDates } from './packing';
@@ -471,12 +474,12 @@ async function readTripLegs(tripId: string | undefined, hotelIds: string[], byId
       : hotelIds;
     const legs = meta.legsByPair || {};
     const out: WidgetFlightSnapshot[] = [];
-    const first = byId.get(baseHotelId(order[0]));
-    const last = byId.get(baseHotelId(order[order.length - 1]));
+    const first = order.length ? byId.get(baseHotelId(order[0])) : undefined;
+    const last = order.length ? byId.get(baseHotelId(order[order.length - 1])) : undefined;
     // a journey's connections are their own rows (TOS to WAW, then WAW to LHR)
     const each = (id: string, leg: TransportLeg, label: string, a?: Hotel, b?: Hotel) =>
       legFlights(leg).forEach((f, i) => out.push(toLegSnapshot(i ? `${id}#${i}` : id, f, label, home, hotelZone(a), hotelZone(b))));
-    if (meta.arrivalLeg && first) each('arrival', meta.arrivalLeg, `→ ${widgetCity(first.location, first.country) || first.country}`, undefined, first);
+    if (meta.arrivalLeg && (first || !hotelIds.length)) each('arrival', meta.arrivalLeg, `→ ${first ? widgetCity(first.location, first.country) || first.country : airportTown(landingOf(meta))}`, undefined, first);
     for (let i = 0; i < order.length - 1; i++) {
       const leg = legs[`${order[i]}__${order[i + 1]}`];
       const from = byId.get(baseHotelId(order[i]));
@@ -484,7 +487,7 @@ async function readTripLegs(tripId: string | undefined, hotelIds: string[], byId
       if (!leg || !from || !to) continue;
       each(`${order[i]}__${order[i + 1]}`, leg, `${widgetCity(from.location, from.country) || from.country} → ${widgetCity(to.location, to.country) || to.country}`, from, to);
     }
-    if (meta.departureLeg && last) each('departure', meta.departureLeg, `${widgetCity(last.location, last.country) || last.country} →`, last);
+    if (meta.departureLeg && (last || !hotelIds.length)) each('departure', meta.departureLeg, `${last ? widgetCity(last.location, last.country) || last.country : airportTown(legFlights(meta.departureLeg)[0]?.fromCode)} →`, last);
     return out.slice(0, 10);
   } catch {
     return [];
@@ -924,7 +927,15 @@ function compareClosest(a: Hotel, b: Hotel): WidgetCompareSnapshot['closest'] {
   }
 }
 
-function buildTripSnapshot(trip: TripCollection, hotels: Hotel[], byId: Map<string, Hotel>): WidgetTripSnapshot {
+/**
+ * a trip that is only a flight so far: where it lands (Oliver, 29 Dec 2026: a flight to Mexico tomorrow, and the trip widget
+ * still counted to the Bangkok trip that had hotels). Its name, its days and the country's photo; no hotel is made up.
+ */
+function landingOf(m: { arrivalLeg?: TransportLeg } | null | undefined): string | undefined {
+  return legFlights(m?.arrivalLeg).at(-1)?.toCode || undefined;
+}
+
+function buildTripSnapshot(trip: TripCollection, hotels: Hotel[], byId: Map<string, Hotel>, landing?: string): WidgetTripSnapshot {
   const daysUntil = estimateDaysUntilMonth(trip.targetMonth);
   const stops: WidgetTripStop[] = trip.hotelIds
     .slice(0, 6)
@@ -942,6 +953,11 @@ function buildTripSnapshot(trip: TripCollection, hotels: Hotel[], byId: Map<stri
       deepLink: `stayodds://hotel/${encodeURIComponent(h.id)}`,
       ...visualFor(h),
     }));
+  const iso = !stops.length && landing ? airportCountry(landing) : null;
+  const land = iso ? countryName(iso) : undefined;
+  const at = land ? airportByCode(landing) : null;
+  // that country's own photo, else the nearest place we know: never a photo of somewhere else
+  const landKey = !land ? undefined : REGIONAL_COUNTRY_KEYS[land] ? widgetRegionKey({ country: land, location: airportTown(landing), region: '' }) : regionalKeyNear(at?.lat, at?.lng)?.replace(/-/g, '_');
   const scored = stops.map((s) => s.stayOdds).filter((v): v is number => typeof v === 'number');
   const firstStopHotel = stops[0] ? byId.get(stops[0].id) : undefined;
   let topRated: WidgetHotelSnapshot | null = null;
@@ -961,7 +977,7 @@ function buildTripSnapshot(trip: TripCollection, hotels: Hotel[], byId: Map<stri
   }
   return {
     tripScore: scored.length ? Math.round(scored.reduce((a, b) => a + b, 0) / scored.length) : null,
-    regionKey: stops[0]?.regionKey,
+    regionKey: stops[0]?.regionKey ?? landKey,
     imageKey: stops[0]?.imageKey,
     topRated,
     id: trip.id,
@@ -969,7 +985,8 @@ function buildTripSnapshot(trip: TripCollection, hotels: Hotel[], byId: Map<stri
     targetMonth: trip.targetMonth,
     daysUntil,
     isUrgent: daysUntil != null && daysUntil <= 7,
-    stopCount: trip.hotelIds.length,
+    // the town you land in is the one stop until there are hotels
+    stopCount: trip.hotelIds.length || (land ? 1 : 0),
     stops,
     deepLink: 'stayodds://trips',
   };
@@ -981,7 +998,11 @@ export function buildWidgetSnapshot(args: {
   tripCollections: TripCollection[];
   videos: VideoItem[];
   compareIds?: string[];
+  /** trips with no hotel but a flight: the airport they land at, by trip id */
+  landings?: Record<string, string>;
 }): StayOddsWidgetSnapshot {
+  const landings = args.landings ?? {};
+  const shows = (t: TripCollection) => t.hotelIds.length > 0 || !!landings[t.id];
   const { hotels, shortlist, tripCollections, videos } = args;
   const byId = new Map<string, Hotel>();
   for (const h of hotels) byId.set(h.id, h);
@@ -992,12 +1013,12 @@ export function buildWidgetSnapshot(args: {
   // ...but with no trip of your own yet, the Trip widget shows the demo trip (with its hotel photos) instead of an
   // empty "Plan a Trip" (Oliver 4 Dec). Only here: it never joins `trips`, so no check-in reminders for it.
   const showcase = tripCollections.find((t) => t.id === 'trip_showcase_asia_maldives' && t.hotelIds.length > 0);
-  const firstTrip = ownTrips.find((t) => t.hotelIds.length > 0) ?? showcase ?? ownTrips[0];
-  const upcomingTrip: WidgetTripSnapshot | null = firstTrip ? buildTripSnapshot(firstTrip, hotels, byId) : null;
+  const firstTrip = ownTrips.find(shows) ?? showcase ?? ownTrips[0];
+  const upcomingTrip: WidgetTripSnapshot | null = firstTrip ? buildTripSnapshot(firstTrip, hotels, byId, landings[firstTrip.id]) : null;
   const trips = ownTrips
-    .filter((t) => t.hotelIds.length > 0)
+    .filter(shows)
     .slice(0, 6)
-    .map((t) => buildTripSnapshot(t, hotels, byId));
+    .map((t) => buildTripSnapshot(t, hotels, byId, landings[t.id]));
 
   // 2. Top 5 shortlisted hotels (fall back to top StayOdds hotels if shortlist is empty)
   const shortlistHotels: Hotel[] = [];
@@ -1309,8 +1330,11 @@ async function applyTripPlan(trip: WidgetTripSnapshot | null, tripId?: string): 
         cursor = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate() + st.nights);
       }
     }
-    trip.regionKey = trip.stops[0]?.regionKey;
-    trip.imageKey = trip.stops[0]?.imageKey;
+    // a trip with no hotel keeps the photo of the country it flies to
+    if (trip.stops.length) {
+      trip.regionKey = trip.stops[0].regionKey;
+      trip.imageKey = trip.stops[0].imageKey;
+    }
   } catch {
     // keep the plain snapshot
   }
@@ -1330,10 +1354,15 @@ export async function syncWidgetsAndWatch(args: {
     void saveAllStays(args).catch(() => undefined);
     // widgets, Watch and Siri show the trip coming up next (by its start date), not the newest trip
     let ordered = args.tripCollections;
+    const landings: Record<string, string> = {};
     try {
       const raw = await AsyncStorage.getItem(TRIP_META_STORAGE_KEY);
       const metaAll = raw ? JSON.parse(raw) : {};
       ordered = nextTripFirst(args.tripCollections, metaAll, new Date().toISOString().slice(0, 10));
+      for (const c of args.tripCollections) {
+        const at = c.hotelIds.length || isPastTrip(c, metaAll[c.id]) ? undefined : landingOf(metaAll[c.id]);
+        if (at) landings[c.id] = at;
+      }
     } catch {
       ordered = args.tripCollections;
     }
@@ -1341,7 +1370,7 @@ export async function syncWidgetsAndWatch(args: {
     let shortlist = args.shortlist;
     const pinned = await pinnedWidgetHotels();
     if (pinned.length) shortlist = [...pinned, ...args.shortlist.filter((x) => !pinned.includes(x))];
-    const snapshot = buildWidgetSnapshot({ ...args, shortlist, tripCollections: ordered });
+    const snapshot = buildWidgetSnapshot({ ...args, shortlist, tripCollections: ordered, landings });
     if (pinned.length) snapshot.pinnedIds = pinned;
     if (snapshot.upcomingTrip) {
       const byId = new Map(args.hotels.map((h) => [h.id, h] as const));

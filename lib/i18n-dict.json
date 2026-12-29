@@ -73422,5 +73422,70 @@
   "fa": "قیمت امروز نیست. تاریخ‌ها را انتخاب کنید تا آن را ببینید و دنبال کنید.",
   "zh-Hans": "不是今日价格。选择日期即可查看并跟踪。",
   "ko": "오늘 가격이 아닙니다. 날짜를 선택해 확인하고 추적하세요."
+ },
+ "Yesterday": {
+  "es": "Ayer",
+  "pt-BR": "Ontem",
+  "fr": "Hier",
+  "de": "Gestern",
+  "it": "Ieri",
+  "ar": "أمس",
+  "ja": "昨日",
+  "id": "Kemarin",
+  "fa": "دیروز",
+  "zh-Hans": "昨天",
+  "ko": "어제"
+ },
+ "Or add to family member": {
+  "es": "O añadir a un familiar",
+  "pt-BR": "Ou adicionar a um familiar",
+  "fr": "Ou ajouter à un proche",
+  "de": "Oder für ein Familienmitglied hinzufügen",
+  "it": "O aggiungi a un familiare",
+  "ar": "أو أضفها لأحد أفراد العائلة",
+  "ja": "または家族のフライトとして追加",
+  "id": "Atau tambahkan ke anggota keluarga",
+  "fa": "یا به یکی از اعضای خانواده اضافه کنید",
+  "zh-Hans": "或添加给家人",
+  "ko": "또는 가족에게 추가"
+ },
+ "Make it darker…": {
+  "es": "Hazlo más oscuro…",
+  "pt-BR": "Deixe mais escuro…",
+  "fr": "Rendez-le plus sombre…",
+  "de": "Mach es dunkler…",
+  "it": "Rendilo più scuro…",
+  "ar": "اجعله أغمق…",
+  "ja": "もっと暗く…",
+  "id": "Buat lebih gelap…",
+  "fa": "تیره‌ترش کن…",
+  "zh-Hans": "调暗一些…",
+  "ko": "더 어둡게…"
+ },
+ "It is already dark.": {
+  "es": "Ya es oscuro.",
+  "pt-BR": "Já está escuro.",
+  "fr": "Il est déjà sombre.",
+  "de": "Es ist schon dunkel.",
+  "it": "È già scuro.",
+  "ar": "إنه داكن بالفعل.",
+  "ja": "すでに暗い表示です。",
+  "id": "Sudah gelap.",
+  "fa": "از قبل تیره است.",
+  "zh-Hans": "已经是深色了。",
+  "ko": "이미 어두운 화면입니다."
+ },
+ "It is already light.": {
+  "es": "Ya es claro.",
+  "pt-BR": "Já está claro.",
+  "fr": "Il est déjà clair.",
+  "de": "Es ist schon hell.",
+  "it": "È già chiaro.",
+  "ar": "إنه فاتح بالفعل.",
+  "ja": "すでに明るい表示です。",
+  "id": "Sudah terang.",
+  "fa": "از قبل روشن است.",
+  "zh-Hans": "已经是浅色了。",
+  "ko": "이미 밝은 화면입니다."
  }
 }

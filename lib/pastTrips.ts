@@ -46,7 +46,8 @@ export function isPastTrip(trip: Trip, m: TripPlanMeta | null | undefined, today
  * no dates yet, then finished ones (latest first).
  */
 export function nextTripFirst<T extends Trip & { id: string }>(trips: T[], metaAll: Record<string, TripPlanMeta | undefined> | null | undefined, today: string): T[] {
-  const start = (t: T) => isoDay(metaAll?.[t.id]?.startDate);
+  // a trip dated only by its flight or a booking counts too, as everywhere else
+  const start = (t: T) => isoDay(tripStart(metaAll?.[t.id]));
   const end = (t: T) => {
     const m = metaAll?.[t.id];
     const s = start(t);

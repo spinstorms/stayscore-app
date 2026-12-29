@@ -7,7 +7,7 @@ import { SmoothShade } from './SmoothShade';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { Image as ExpoImage } from './SafeImage';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { PressableBounce } from './Motion';
 import { Text } from '../lib/TText';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
@@ -32,13 +32,15 @@ import { TripRouteMap } from './TripRouteMap';
 import { aircraftName } from '../lib/aircraft';
 import { airportByCode, airportCountry } from '../lib/airports';
 import { airportTown } from '../lib/legSlots';
-import { countryPhotoOnline } from '../lib/countryPhotos';
+import { countryPhoto } from '../lib/countryPhotos';
 import { planePhotos } from '../lib/planePhotos';
 import { AirlineBadge } from './AirlineBadge';
 import { canMapFlight, FlightMiniMap } from './FlightMiniMap';
 import { kmBetween } from '../lib/planeMath';
 import { fmtNum } from '../lib/format';
 import { dkTone } from '../lib/appearance';
+
+const GLOBE = require('../assets/images/home-flights.webp') as number;
 
 /** toHotel: the hotel this flight takes you to; none for a flight home */
 export type NextFlight = { leg: TransportLeg; tripId: string; at: number; demo: boolean; toHotel?: string };
@@ -545,14 +547,19 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
   const [spare, setSpare] = useState(0);
   const [failed, setFailed] = useState<string[]>([]);
   const kind = aircraftName(live?.aircraft ?? leg.aircraft);
-  const planes = fill ? planePhotos(leg.carrier, live?.aircraft ?? leg.aircraft).map((x) => x.uri) : [];
-  const land = fill ? airportCountry((leg.toCode || '').toUpperCase()) : null;
-  const landPhoto = land ? countryPhotoOnline(land).uri : null;
-  const wide = [...planes, landPhoto].find((x): x is string => Boolean(x) && !failed.includes(x as string));
+  const planes = planePhotos(leg.carrier, live?.aircraft ?? leg.aircraft).map((x) => x.uri);
+  const land = airportCountry((leg.toCode || '').toUpperCase());
+  const plane = planes.find((x) => !failed.includes(x));
+  // no photo of that plane: the place you fly to, from inside the app. Asked for online, Mexico, the US, the UK and nine
+  // more had none there, and the card was a big black box (Oliver's Duo, 29 Dec 2026: LHR to MEX); never black: the globe
+  const wide = plane ? { uri: plane } : land && !failed.includes(land) ? countryPhoto(land) : GLOBE;
   // a wide card (open phone, tablet) was half empty: the route on a map stands beside the times, and the flight's own
   // facts fill the rest (Oliver, 28 Dec 2026: "not very efficient use of space")
+  const { width: winW } = useWindowDimensions();
   const [cardW, setCardW] = useState(0);
   const beside = !fill && cardW >= 520 && canMapFlight(leg.fromCode, leg.toCode);
+  // the card in a column of an open phone or a tablet: the plane stands over it there too, never only black (29 Dec 2026)
+  const strip = !fill && !compact && !beside && cardW > 0 && winW >= 600;
   // a phone gets the flight's facts too when the airport has said nothing yet (terminal, gate): one lone tile sat there
   const factsOn = beside || (!fill && cardW > 0 && dayOf && !tiles.length);
   const [apA, apB] = factsOn ? [airportByCode(leg.fromCode), airportByCode(leg.toCode)] : [null, null];
@@ -595,12 +602,18 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
     >
       {fill ? (
         <View style={{ flex: 1, minHeight: 0, marginHorizontal: -16, marginTop: -14, marginBottom: spare < 90 ? -12 : 0 }} onLayout={(e) => setSpare(e.nativeEvent.layout.height)}>
-          {wide && spare >= 90 ? (
+          {spare >= 90 ? (
             <>
-              <ExpoImage source={{ uri: wide }} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" transition={200} onError={() => setFailed((x) => [...x, wide])} />
+              <ExpoImage source={wide} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" transition={200} onError={() => { const gone = plane ?? land; if (gone) setFailed((x) => (x.includes(gone) ? x : [...x, gone])); }} />
               <View style={{ position: 'absolute', left: 14, bottom: 10 }}><AirlineBadge carrier={leg.carrier} height={28} /></View>
             </>
           ) : null}
+        </View>
+      ) : null}
+      {strip ? (
+        <View style={{ height: 132, marginHorizontal: -16, marginTop: -14 }}>
+          <ExpoImage source={wide} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" transition={200} onError={() => { const gone = plane ?? land; if (gone) setFailed((x) => (x.includes(gone) ? x : [...x, gone])); }} />
+          <View style={{ position: 'absolute', left: 14, bottom: 10 }}><AirlineBadge carrier={leg.carrier} height={28} /></View>
         </View>
       ) : null}
       <View style={{ flexDirection: 'row', gap: 16 }} onLayout={(e) => setCardW(e.nativeEvent.layout.width)}>

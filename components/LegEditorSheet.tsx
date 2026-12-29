@@ -844,6 +844,7 @@ export default function LegEditorSheet({
       {f ? (
         <DateRangePicker
           single
+          past
           title={t('Flight date')}
           visible={dateOpen}
           checkin={normDate(f.date) || undefined}

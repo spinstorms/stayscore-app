@@ -29,8 +29,12 @@ export function DateRangePicker({
   onDone,
   onClose,
   single = false,
+  past = false,
   title,
 }: {
+  /** days already gone can be picked too, two years back: a flight or a trip that has started (Oliver, 29 Dec 2026: just
+   *  after midnight the flight that left on the 28th could only be put on the 29th). Never for searching hotel prices. */
+  past?: boolean;
   /** pick one day (e.g. a trip's start date); onDone gets it twice */
   single?: boolean;
   title?: string;
@@ -84,7 +88,9 @@ export function DateRangePicker({
   };
 
   const nights = start && end ? Math.round((parseIso(end).getTime() - parseIso(start).getTime()) / 86400000) : 0;
-  const minMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+  const now = new Date();
+  const firstIso = past ? iso(new Date(now.getFullYear() - 2, now.getMonth(), now.getDate())) : todayIso;
+  const minMonth = new Date(now.getFullYear() - (past ? 2 : 0), now.getMonth(), 1);
   const canBack = month > minMonth;
   const bg = isDark ? dkTone('#1C1916') : '#FFFFFF';
 
@@ -147,13 +153,13 @@ export function DateRangePicker({
           {Array.from({ length: 7 }, (_, k) => cells[w * 7 + k] ?? null).map((d, k) => {
             const i = w * 7 + k;
             if (!d) return <View key={`e${i}`} style={styles.cell} />;
-            const past = d < todayIso;
+            const gone = d < firstIso;
             const isEdge = d === start || d === end;
             const inRange = Boolean(!single && start && end && d > start && d < end);
             return (
               <Pressable
                 key={d}
-                disabled={past}
+                disabled={gone}
                 onPress={() => tap(d)}
                 style={[
                   styles.cell,
@@ -162,12 +168,12 @@ export function DateRangePicker({
                 ]}
                 accessibilityRole="button"
                 accessibilityLabel={label(d)}
-                accessibilityState={{ selected: isEdge, disabled: past }}
+                accessibilityState={{ selected: isEdge, disabled: gone }}
               >
                 <Text
                   style={[
                     styles.day,
-                    { color: past ? (isDark ? dkTone('#5A4F47') : '#C9BDB2') : colors.inkPrimary },
+                    { color: gone ? (isDark ? dkTone('#5A4F47') : '#C9BDB2') : colors.inkPrimary },
                     isEdge && { color: '#FFFFFF', fontWeight: '900' },
                   ]}
                 >

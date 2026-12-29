@@ -330,9 +330,10 @@ export function SimpleHome({ hotels, trips, width, height, lap }: { hotels: Hote
       <DemoLiveBanner />
       {cards}
       {factOver ? <InsightBox page="home" style={{ marginTop: GAP }} /> : null}
-      <View style={{ marginTop: 14, alignItems: 'center', ...(wide ? { flexDirection: 'row', gap: GAP } : null) }}>
-        {wide ? <InsightBox page="home" style={{ flex: 1 }} /> : null}
-        <View ref={walkRef('full')} collapsable={false}><FullButton page="home" /></View>
+      {/* the same columns as the cards above, so every edge lines up (Oliver's Duo, 29 Dec 2026) */}
+      <View style={wide ? { marginTop: GAP, flexDirection: 'row', alignItems: 'stretch', gap: GAP } : { marginTop: 14, alignItems: 'center' }}>
+        {wide ? <View style={{ flex: beside && !lap ? 1.35 : 1 }}><InsightBox page="home" fill style={{ flex: 1 }} /></View> : null}
+        <View ref={walkRef('full')} collapsable={false} style={wide ? { flex: 1, justifyContent: 'center' } : undefined}><FullButton page="home" fill={wide} /></View>
       </View>
     </View>
   );

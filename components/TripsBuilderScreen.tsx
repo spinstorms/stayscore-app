@@ -76,7 +76,7 @@ import { PaidVsLive } from './PaidVsLive';
 import { WalletPassButton } from './WalletPassButton';
 import FlightTimesStrip from './FlightTimesStrip';
 import LegEditorSheet, { type LegEditorSeed } from './LegEditorSheet';
-import { AddMyFlightSheet, type FlightSheetTarget } from './FlightsScreen';
+import { AddFamilySheet, AddMyFlightSheet, type FlightSheetTarget } from './FlightsScreen';
 import SwipeToDelete from './SwipeToDelete';
 import { directionsDeepLink } from '../lib/directions';
 import { lookupFlightRoute, primeFlightRoutes } from '../lib/flightLookup';
@@ -1348,6 +1348,8 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
   // Add a flight here opens the Flights tab's own sheet (Oliver 17 Dec: the trip planner couldn't find BA612
   // Heathrow to Tromsø when the Flights tab could; one way to add a flight, not two). It starts with the trip's
   // airports and date filled in and the flight goes straight into this slot.
+  /** the flight typed in that sheet, when it turns out to be a family member's */
+  const [familyStart, setFamilyStart] = useState<{ flight: string; date: string } | null>(null);
   const [flightSheet, setFlightSheet] = useState<{ slot: 'pair' | 'arrival' | 'departure'; from: Hotel; to: Hotel; target: FlightSheetTarget } | null>(null);
   const stopDates = (id: string) => schedule.find((x) => x.hotel.id === id);
   const openFlightSheet = (slot: 'pair' | 'arrival' | 'departure', from: Hotel, to: Hotel, after?: TransportLeg) => {
@@ -2825,6 +2827,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
       <SyncShareModal visible={syncOpen} onClose={() => setSyncOpen(false)} trip={activeTrip} />
       <DateRangePicker
         single
+        past
         title={t('Trip start date')}
         visible={startPickerOpen}
         checkin={startDateIso}
@@ -3109,12 +3112,27 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
           lightImpact();
           saveLeg(leg, flightSheet, 'add');
         }}
+        onFamily={(x) => {
+          setFlightSheet(null);
+          setTimeout(() => setFamilyStart(x), 350);
+        }}
         onOther={() => {
           const f = flightSheet;
           setFlightSheet(null);
           if (!f) return;
           // after the sheet has gone, so the two never sit on top of each other
           setTimeout(() => (f.slot === 'pair' ? openLegEditor(f.from, f.to, true) : openEndLegEditor(f.slot as 'arrival' | 'departure', true)), 350);
+        }}
+      />
+
+      {/* "add to family member" from that sheet: the same Family sheet as in Flights, then Flights opens on it */}
+      <AddFamilySheet
+        visible={!!familyStart}
+        start={familyStart}
+        onClose={() => setFamilyStart(null)}
+        onAdded={() => {
+          setFamilyStart(null);
+          router.push({ pathname: '/flights', params: { tab: 'family' } } as never);
         }}
       />
 

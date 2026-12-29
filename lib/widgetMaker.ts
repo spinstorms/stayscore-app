@@ -52,9 +52,9 @@ export interface WidgetRecipe {
 export const BLOCKS: { id: WidgetBlock; label: string; icon: string; words: RegExp }[] = [
   { id: 'countdown', label: 'Countdown', icon: 'hourglass-outline', words: /count ?down|days? (to|until|left)|how long|when do i (go|leave)|until/i },
   { id: 'flight', label: 'Next flight', icon: 'airplane-outline', words: /flight|fly|plane|gate|depart|take ?off|airport/i },
-  { id: 'weather', label: 'Weather', icon: 'partly-sunny-outline', words: /weather|temperature|sun|rain|forecast|hot|warm/i },
+  { id: 'weather', label: 'Weather', icon: 'partly-sunny-outline', words: /weather|temperature|\bsun|\brain|forecast|\bhot\b|\bwarm/i },
   { id: 'score', label: 'StayOdds score', icon: 'star-outline', words: /score|odds|rating|rated|how good/i },
-  { id: 'price', label: 'Price', icon: 'pricetag-outline', words: /price|cost|rate|cheap|deal|£|\$|€|money/i },
+  { id: 'price', label: 'Price', icon: 'pricetag-outline', words: /price|\bcosts?\b|\brates?\b|cheap|\bdeals?\b|£|\$|€|money/i },
   { id: 'packing', label: 'Packing', icon: 'bag-check-outline', words: /pack|suitcase|luggage|list/i },
   { id: 'checkin', label: 'Check-in', icon: 'key-outline', words: /check.?in|arriv/i },
   { id: 'stops', label: 'Trip hotels', icon: 'bed-outline', words: /hotels on|each hotel|stops|itinerary|every hotel|all (the )?hotels|\b(trip|my|the) (hotel )?cards\b|\bthe hotels\b/i },
@@ -152,6 +152,19 @@ function findNamed(text: string, ctx: MakerContext): WidgetSubject | null {
   return best ? (best as { s: WidgetSubject }).s : null;
 }
 
+/**
+ * the look the words plainly ask for, or null. "Make it lighter" and "make it darker" were not known, so the phone's AI
+ * guessed: lighter gave a map, darker did nothing (Oliver, 29 Dec 2026). "Remove the map" is not asking for one.
+ */
+export function lookAsked(text: string): WidgetLook | null {
+  const t = text.toLowerCase().replace(/\b(no|not|without|remove|drop|hide|lose|except)( the| a| an| any)? (map|satellite|photo|picture|image)s?\b/g, ' ');
+  if (/\b(dark(er|est|en)?|black(er)?|night|dim(mer)?)\b/.test(t)) return 'dark';
+  if (/\b(light(er|est|en)?|white(r)?|clean(er)?|pale(r)?)\b/.test(t)) return 'light';
+  if (/\b(map|satellite)\b/.test(t)) return 'map';
+  if (/\b(colou?r(s|ful|ed)?|bright(er|en)?|vivid|bold(er)?)\b/.test(t)) return 'colour';
+  return /photo|picture|image/.test(t) ? 'photo' : null;
+}
+
 /** a recipe from the words alone: phones without on-device AI, and a safety net when the AI answer doesn't parse */
 export function plainRecipe(text: string, ctx: MakerContext, base?: WidgetRecipe | null): WidgetRecipe {
   const found = BLOCKS.filter((b) => b.words.test(text)).map((b) => b.id);
@@ -164,7 +177,7 @@ export function plainRecipe(text: string, ctx: MakerContext, base?: WidgetRecipe
   // "make the hotels / cards bigger" on a widget without them: put the hotels in
   if (/\b(big|bigger|large|larger|huge)\b/i.test(text) && /hotel|card/i.test(text) && !blocks.some(isHotelsBlock)) blocks = [subject.kind === 'shortlist' ? 'shortlist' : 'stops', ...blocks];
   blocks = fitBlocks(subject, blocks, Boolean(base));
-  const look: WidgetLook = /\b(map|satellite)\b/i.test(text) ? 'map' : /\b(dark|black|night)\b/i.test(text) ? 'dark' : /\b(light|white|clean)\b/i.test(text) ? 'light' : /\b(colou?r(ful)?|bright|vivid|bold)\b/i.test(text) ? 'colour' : /photo|picture|image/i.test(text) ? 'photo' : base?.look ?? (subject.kind === 'compare' ? 'map' : 'photo');
+  const look: WidgetLook = lookAsked(text) ?? base?.look ?? (subject.kind === 'compare' ? 'map' : 'photo');
   const hotelSize: WidgetHotelSize | undefined = /\b(big|bigger|large|larger|huge|giant|full)\b/i.test(text) ? 'big' : /\b(small|smaller|compact|list|tiny)\b/i.test(text) ? 'list' : base?.hotelSize;
   const bgNamed = /background|backdrop|behind|photo of|picture of/i.test(text) ? findNamed(text, { trips: [], hotels: ctx.hotels }) : null;
   const backgroundHotelId = bgNamed?.kind === 'hotel' ? bgNamed.hotelId : base?.backgroundHotelId;
@@ -261,7 +274,8 @@ export async function recipeFromText(text: string, ctx: MakerContext, base?: Wid
     const asked = [...aiAsked, ...wordsAsked];
     // [] is "just the photo" only when changing a widget that had blocks, or when the words asked for no blocks
     const blocks = Array.isArray(j.blocks) && j.blocks.length === 0 && base ? [] : fitBlocks(subject, asked.length ? asked : plain.blocks);
-    const look = (['photo', 'map', 'dark', 'light', 'colour'] as const).find((l) => l === j.look) ?? plain.look;
+    // plain words win over the AI, and a change that says nothing about the look keeps it
+    const look = lookAsked(text) ?? (base ? base.look : (['photo', 'map', 'dark', 'light', 'colour'] as const).find((l) => l === j.look)) ?? plain.look;
     const accent = ACCENTS.find((a) => a.id === j.accent)?.id ?? plain.accent;
     const hotelSize = j.hotels === 'big' || j.hotels === 'list' ? j.hotels : plain.hotelSize;
     const bg = j.background ? subjectFrom(String(j.background), ctx) : null;
@@ -556,7 +570,7 @@ export function resolveCustomWidgets(recipes: WidgetRecipe[], d: ResolveData): W
         // a widget that follows the next trip (or whose trip has gone, like the demo trip) takes that trip's name: it said
         // "Grand Asia & Maldives" over Moxy Tromsø because the name was saved when the demo trip was next
         base.title = own ? r.name || t.name : t.name;
-        base.subtitle = [t.startLabel, t.stopCount ? `${t.stopCount} hotel${t.stopCount === 1 ? '' : 's'}` : null].filter(Boolean).join(' · ') || undefined;
+        base.subtitle = [t.startLabel, t.stops.length ? `${t.stopCount} hotel${t.stopCount === 1 ? '' : 's'}` : null].filter(Boolean).join(' · ') || undefined;
         base.imageKey = first?.imageKey ?? t.imageKey;
         base.photoHotelId = first?.id;
         base.regionKey = first?.regionKey ?? t.regionKey;

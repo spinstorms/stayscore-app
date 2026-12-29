@@ -982,3 +982,4 @@ Hotel pages: the look at the entrance (Look Around, Street View) is now the firs
 2026-12-29 Compare: the hotel photos no longer flicker to black on an open Android fold, with two hotels or three
 29 Dec 2026: quick-view pages on Android phones and a closed fold use the whole screen: no empty strip above the menu bar
 2026-12-29 Months and currencies stand in lined-up buttons, none cut off; the St. Regis Bora Bora shows its overwater villas; Trip weather fits an open Duo held upright; a flight with no hotel reaches the Watch; Ask no longer says a hotel has no bar when it has one
+2026-12-29 Flights from yesterday or earlier can be added; Add a flight can hand it to a family member; a photo sits above the flight on open folds and tablets, with every box lined up; the trip widget and next leg follow a trip that is only a flight; lighter and darker work in Make a widget

@@ -1,6 +1,6 @@
 import { useLaptop } from '../lib/laptop';
 import { LaptopPlace, LaptopTop } from './LaptopTop';
-import { regionalPhotoForHotel } from '../lib/regionalPhotos';
+import { regionalPhotoForHotel, regionalPhotoForKey } from '../lib/regionalPhotos';
 import { Ionicons } from '../lib/SystemIcon';
 import { atLeastVersion } from '../lib/nativeVersion';
 import { Stack, useLocalSearchParams } from 'expo-router';
@@ -29,6 +29,7 @@ import {
   hotelsAsCards,
   isHotelsBlock,
   loadRecipes,
+  lookAsked,
   makerSuggestions,
   newRecipeId,
   recipeFromText,
@@ -155,7 +156,7 @@ function WidgetPreview({ w, size, hotelsById, width }: { w: WidgetCustom; size: 
   const ph = w.photoHotelId ? hotelsById.get(w.photoHotelId) : undefined;
   const uri = ph ? widgetPhotoUrl(ph) : null;
   // no hotel behind it (its card already shows that photo): the place's own photo, as the widget draws it
-  const regionPic = !uri && rows[0]?.hotelId ? regionalPhotoForHotel(rows[0].hotelId) : undefined;
+  const regionPic = !uri && rows[0]?.hotelId ? regionalPhotoForHotel(rows[0].hotelId) : !uri ? regionalPhotoForKey(w.regionKey) : undefined;
   const unit = width / 360;
   const box = size === 'small' ? { width: 170 * unit, height: 170 * unit } : size === 'medium' ? { width: 360 * unit, height: 170 * unit } : { width: 360 * unit, height: 378 * unit };
   const shadow = light ? null : styles.textShadow;
@@ -206,7 +207,7 @@ function WidgetPreview({ w, size, hotelsById, width }: { w: WidgetCustom; size: 
   }
 
   return (
-    <View style={[styles.widget, box, { backgroundColor: light ? '#F7F0E3' : colour ? ACCENT_BRIGHT[w.accent ?? 'coral'] ?? ORANGE : ACCENT_DEEP[w.accent ?? 'coral'] ?? '#1D1916' }]}>
+    <View style={[styles.widget, box, { backgroundColor: light ? '#F7F0E3' : colour ? ACCENT_BRIGHT[w.accent ?? 'coral'] ?? ORANGE : ACCENT_DEEP[w.accent ?? 'coral'] ?? '#1D1916' }, light && ({ borderWidth: 1, borderColor: 'rgba(15,43,51,0.14)', boxShadow: '0px 6px 18px rgba(15,43,51,0.18)' } as never)]}>
       {photo && (uri || regionPic) ? <Image source={uri ? { uri } : regionPic} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
       {photo ? (
         <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundImage: 'linear-gradient(to bottom, rgba(0,0,0,0.42) 0%, rgba(0,0,0,0.12) 42%, rgba(0,0,0,0.9) 100%)' } as never]} />
@@ -436,7 +437,10 @@ export default function WidgetMakerScreen() {
       const r: WidgetRecipe = CARDS_READY ? (made.look === 'map' && !MAP_READY ? { ...made, look: 'photo' } : made) : { ...made, look: made.look === 'colour' ? 'dark' : made.look };
       setRecipe(r);
       setText('');
-      setNote(usedAI ? null : ai.available ? t('Made from your words. Change anything below.') : t('Pick what it shows below.'));
+      // asked for a look it already has: say so, or the tap seems to have done nothing
+      const asked = lookAsked(q);
+      const same = !!recipe && !!asked && asked === recipe.look && JSON.stringify(r.blocks) === JSON.stringify(recipe.blocks);
+      setNote(same ? (asked === 'dark' ? t('It is already dark.') : asked === 'light' ? t('It is already light.') : null) : usedAI ? null : ai.available ? t('Made from your words. Change anything below.') : t('Pick what it shows below.'));
     } finally {
       setBusy(false);
     }
@@ -555,7 +559,7 @@ export default function WidgetMakerScreen() {
             <TextInput
               value={text}
               onChangeText={setText}
-              placeholder={recipe ? t('Make the photo darker…') : t('Countdown to Thailand with the weather…')}
+              placeholder={recipe ? t('Make it darker…') : t('Countdown to Thailand with the weather…')}
               placeholderTextColor={secondary}
               style={[styles.input, { color: label }]}
               returnKeyType="go"

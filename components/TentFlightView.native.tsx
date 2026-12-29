@@ -40,6 +40,7 @@ import type { Hotel } from '../lib/types';
 import { useLogoPinIcons, type LogoPinItem } from './LogoPinIcons';
 import { BrandPlate } from './BrandPlate';
 import { BedsideClock } from './BedsideClock';
+import { SmoothShade } from './SmoothShade';
 import { TaxiCard } from './TaxiCard';
 import { PhrasesPill, PhrasesSheet, phrasesLang } from './PhrasesSheet';
 import { PartnerSheet } from './PartnerSheet';
@@ -2043,9 +2044,10 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode, atH
         </ScrollView>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingLeft: padX, paddingRight: padR }}>
           {list.map((p, i) => (
-            <Pressable key={p.id} onPress={() => { lightImpact(); directionsToPlace(p); }} accessibilityRole="button" accessibilityLabel={`${p.name}, ${fmtKm(p.km)}. Directions`} style={{ width: placeW, height: placeH, borderRadius: 14, overflow: 'hidden', backgroundColor: '#2A221D' }}>
+            <Pressable key={p.id} onPress={() => { lightImpact(); directionsToPlace(p); }} accessibilityRole="button" accessibilityLabel={`${p.name}, ${fmtKm(p.km)}. Directions`} style={{ width: placeW, height: placeH, borderRadius: 14, overflow: 'hidden', backgroundColor: '#0B6E73' }}>
               <ExpoImage source={{ uri: p.photo }} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
-              <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '72%', backgroundColor: 'rgba(11,10,9,0.6)' }} />
+              {/* a fade, not a flat band: the band left a hard line across every photo (29 Dec 2026) */}
+              <SmoothShade stops={[[0, 0], [0.02, 0], [1, 1]]} />
               <View style={{ position: 'absolute', top: 6, left: 6, width: 20, height: 20, borderRadius: 10, backgroundColor: CORAL, alignItems: 'center', justifyContent: 'center' }}>
                 <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '900' }}>{i + 1}</Text>
               </View>

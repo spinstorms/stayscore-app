@@ -1,0 +1,10 @@
+Yesterday
+Ayer|Ontem|Hier|Gestern|Ieri|أمس|昨日|Kemarin|دیروز|昨天|어제
+Or add to family member
+O añadir a un familiar|Ou adicionar a um familiar|Ou ajouter à un proche|Oder für ein Familienmitglied hinzufügen|O aggiungi a un familiare|أو أضفها لأحد أفراد العائلة|または家族のフライトとして追加|Atau tambahkan ke anggota keluarga|یا به یکی از اعضای خانواده اضافه کنید|或添加给家人|또는 가족에게 추가
+Make it darker…
+Hazlo más oscuro…|Deixe mais escuro…|Rendez-le plus sombre…|Mach es dunkler…|Rendilo più scuro…|اجعله أغمق…|もっと暗く…|Buat lebih gelap…|تیره‌ترش کن…|调暗一些…|더 어둡게…
+It is already dark.
+Ya es oscuro.|Já está escuro.|Il est déjà sombre.|Es ist schon dunkel.|È già scuro.|إنه داكن بالفعل.|すでに暗い表示です。|Sudah gelap.|از قبل تیره است.|已经是深色了。|이미 어두운 화면입니다.
+It is already light.
+Ya es claro.|Já está claro.|Il est déjà clair.|Es ist schon hell.|È già chiaro.|إنه فاتح بالفعل.|すでに明るい表示です。|Sudah terang.|از قبل روشن است.|已经是浅色了。|이미 밝은 화면입니다.
