@@ -961,7 +961,7 @@ export function createPassKit(deps) {
     const tint = mark && !mark.startsWith('oneworld') ? white : null;
     const edge = W - 16 * k;
     // Gold Guest List's card is white: the crest and the words take its gold
-    const art = contrastOf(base, white) < 2 ? rgbOf(inkOf(card)) : white;
+    const art = contrastOf(base, white) < 2 ? rgbOf(card.ink || '#9a7002') : white;
     if (club) {
       lay(data, W, ALLIANCE_MARKS['ba-crest'], Math.round(112 * k), 16 * k, 16 * k, art);
       lay(data, W, ALLIANCE_MARKS['ba-words'], Math.round(56 * k), edge, 16 * k, art, true);
@@ -974,7 +974,7 @@ export function createPassKit(deps) {
     const b = img.decodeImage(cardBand(card, W, H));
     const data = new Uint8Array(W * T * 3);
     const c = rgbOf(card.bg[0]);
-    for (let i = 0; i < W * T; i++) for (let j = 0; j < 3; j++) data[i * 3 + j] = i < W * H ? b.data[i * b.channels + j] : c[j];
+    for (let i = 0; i < W * T; i++) for (let j = 0; j < 3; j++) data[i * 3 + j] = i < W * H ? b.data[i * 4 + j] : c[j];
     return img.encodePNG({ width: W, height: T, data, channels: 3 });
   }
 
