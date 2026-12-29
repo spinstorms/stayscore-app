@@ -1,3 +1,10 @@
+**29 Dec 2026 20:50 (Mac Claude): 1.8.6 (109) IS WITH APPLE, WAITING FOR REVIEW; NEW GOOGLE WALLET STATUS CARDS**
+
+- 1.8.6 (109) uploaded to TestFlight and submitted 29 Dec 20:36, released by itself after approval. Review notes must stay under 4,000 characters (Apple refused 4,197). Test copy run on three test iPhones and two test Watches: no crash reports. The Watch's Smart Stack card itself does not appear on the simulators, so it is only seen as drawings at every size.
+- Google Wallet status cards (Oliver: "it doesn't look anything like the actual card"): the programme's own logo (round and wide), British Airways' crest, words and oneworld, or the alliance's logo, and "Open StayOdds" on the button. Pictures: `store/wallet-art/` (scripts/google-card-art.py), coloured by `wallet-pass?art=logo|wide|hero` (design only, never a name or number in the address). Google fixes the rest of the layout. Card ids are now `status3-`, so a new card stands beside an old one.
+- Loyalty and flight sheets: the last button sits clear of Android's three buttons (over the air).
+- Pixel lock screen: Oliver sees the flight card only on the resting screen. On the Android 16 test phone it shows on the lit lock screen with Compact, seen and silent hidden, a PIN, and private content off. Waiting for two screenshots.
+
 **29 Dec 2026 20:20 (Mac Claude): 1.8.4 IS LIVE ON THE APP STORE. 1.8.6 (109) TAKES 1.8.5's PLACE**
 
 - App Store: 1.8.4 (107) approved and on sale since 29 Dec 14:33. 1.8.5 (108) stays a TestFlight version. 1.8.6 = 1.8.5 + N291 (Apple Watch live card) + N290 (postcard). Oliver, 29 Dec: "add that to the Apple Watch, test it, and then send that to test flight, and then we can send it to Apple. I'm happy with everything else on the iPhone." Store text ready in store/i18n-1.8.6.
