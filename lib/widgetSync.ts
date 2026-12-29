@@ -1675,6 +1675,8 @@ async function registerLivePush(bridge: NativeBridge, payload: LiveActivityPaylo
           stayOdds: payload.stayOdds ?? null,
           homeArrive: (p as { homeArrive?: string }).homeArrive ?? null,
           homeArriveBase: (p as { homeArriveBase?: string; homeArrive?: string }).homeArriveBase ?? (p as { homeArrive?: string }).homeArrive ?? null,
+          // the timetable's landing on the clock there, for a flight only its first airport tells about
+          landDue: localLanding((p as { schedArriveAtMs?: number }).schedArriveAtMs ?? p.arriveAtMs, (p as { toCode?: string }).toCode),
           gate: (p as { gate?: string }).gate ?? null,
           // kept by the server once it passes them through (docs/live-activity-push.patch)
           liveKnown: Boolean((p as { liveKnown?: boolean }).liveKnown),
@@ -1949,6 +1951,13 @@ type LivePayload = LiveActivityPayload & { phase?: string | null; schedDepartAtM
  * cached flight-status lookup the trip screens use (at most two lookups per flight, from 8 h before departure).
  * Returns only what changed, ready for updateLiveActivity, plus a gentle alert for a new delay, gate or cancellation.
  */
+/** a landing on the clock where it lands, "2026-12-30T16:35" */
+function localLanding(ms: number | null | undefined, code?: string | null): string | null {
+  const { airportTimeZone, zoneOffsetMinutes } = require('./airports') as typeof import('./airports');
+  const zone = airportTimeZone(code);
+  return ms && zone ? new Date(ms + zoneOffsetMinutes(zone, new Date(ms)) * 60000).toISOString().slice(0, 16) : null;
+}
+
 async function liveFlightChanges(p: LivePayload): Promise<{ changes: Partial<LivePayload>; alert?: { alertTitle: string; alertBody: string } } | null> {
   if (!p.flightNumber || !p.flightDate || !p.departAtMs) return null;
   // required here, not imported at the top: flightStatus -> demoTrip -> widgetSync would be a cycle
@@ -1980,6 +1989,9 @@ async function liveFlightChanges(p: LivePayload): Promise<{ changes: Partial<Liv
     const t = (((+h * 60 + +m + landLate) % 1440) + 1440) % 1440;
     return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
   }) : undefined;
+  // only the airport it leaves from has spoken (Finavia for Helsinki to Bangkok): the timetable's landing on the clock there, or
+  // the card counts down to a later landing than the 16:35 it prints (29 Dec 2026)
+  const landDue = l.arrive.scheduled || localLanding(schedArr, p.toCode);
   const next: Partial<LivePayload> = {
     ...(homeBase ? { homeArriveBase: homeBase } : {}),
     ...(homeMoved ? { homeArrive: homeMoved } : {}),
@@ -1988,7 +2000,7 @@ async function liveFlightChanges(p: LivePayload): Promise<{ changes: Partial<Liv
     liveKnown: true,
     delayMinutes: delay >= 5 ? delay : 0,
     departNew: delay >= 5 ? apiClock(l.depart.actual || l.depart.estimated) || '' : '',
-    arriveNew: moved && l.arrive.scheduled ? apiClock(addMinutesIso(l.arrive.scheduled, arrDelay)) || '' : '',
+    arriveNew: moved && landDue ? apiClock(addMinutesIso(landDue, arrDelay)) || '' : '',
     departAtMs: schedDep + (delay >= 5 ? delay * 60000 : 0),
     ...(schedArr ? { arriveAtMs: schedArr + (moved ? arrDelay * 60000 : 0) } : {}),
     // older cards count down to this, so it moves with the landing too (it stayed on the timetable, 20 Dec)

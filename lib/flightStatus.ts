@@ -570,7 +570,8 @@ export function applyLiveTimes(lt: LegTimes, l: LiveFlight | null): LiveLegTimes
   const depSched = clockOf(l.depart.scheduled) ?? lt.departLocal?.split(' ')[0];
   if (dDelay && depSched && depSched !== out.departLocal?.split(' ')[0]) out.departWas = depSched;
   // landing only moves when the flight data says so (crews often make up a few minutes in the air)
-  const arrSched = clockOf(l.arrive.scheduled);
+  // (only the airport it leaves from has spoken: the timetable's own landing, as for the take-off above)
+  const arrSched = clockOf(l.arrive.scheduled) ?? lt.arriveLocal?.split(' ')[0] ?? null;
   const arrEst = clockOf(l.arrive.estimated);
   let arrTarget = aDelay || (arrEst && arrSched && arrEst !== arrSched) ? arrEst ?? (arrSched && shiftClock(arrSched, aDelay)) ?? null : null;
   // a late departure (15+ min) can't land sooner than the timetable's flying time allows (about 20 minutes made up),
