@@ -834,7 +834,10 @@ const WISHES: { k: Extra; n: string; i: React.ComponentProps<typeof Ionicons>['n
  * have a tab for based on weather ... having it just in Insights seems like a shame").
  */
 export function SimpleByWeather() {
-  const phone = useWindowDimensions().width < 600;
+  const winW = useWindowDimensions().width;
+  const phone = winW < 600;
+  // an open fold has room for all five wishes on one line when they stand a little closer (29 Dec 2026)
+  const snug = winW < 900;
   const { colors } = useThemeColors();
   const d = useSite();
   const { faceFor } = usePhotoFor(d);
@@ -884,7 +887,7 @@ export function SimpleByWeather() {
           </View>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {WISHES.map((x) => (
-              <Chip key={x.k} tight={phone} on={extras.includes(x.k)} icon={x.i} label={t(x.n)} onPress={() => { setMore(12); setExtras((e) => (e.includes(x.k) ? e.filter((y) => y !== x.k) : [...e, x.k])); }} />
+              <Chip key={x.k} tight={snug} on={extras.includes(x.k)} icon={x.i} label={t(x.n)} onPress={() => { setMore(12); setExtras((e) => (e.includes(x.k) ? e.filter((y) => y !== x.k) : [...e, x.k])); }} />
             ))}
           </View>
           <Text style={{ fontSize: 16, lineHeight: 22, fontWeight: '700', color: colors.inkSecondary }} accessibilityLiveRegion="polite">
