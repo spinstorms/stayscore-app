@@ -395,7 +395,7 @@ function useFlightActions(f: FlightItem, now: number, live: LiveFlight | null) {
     lightImpact();
     setFlightBoardOpen(true);
   };
-  const lockScreen = async () => {
+  const lockScreen = async (): Promise<boolean> => {
     lightImpact();
     if (Platform.OS === 'ios') {
       // Apple takes a Lock Screen card down after some hours, and a far-off flight's read "in 548:41:45" (Oliver 24 Dec 2026)
@@ -405,7 +405,7 @@ function useFlightActions(f: FlightItem, now: number, live: LiveFlight | null) {
           days > 1 ? flightCountdown(days)! : t('Your flight is tomorrow'),
           t('Its Lock Screen card starts by itself 12 hours before take-off. Until then, the Next flight widget counts the days.'),
         );
-        return;
+        return false;
       }
       const { flightLivePayload } = require('../lib/liveFlight') as typeof import('../lib/liveFlight');
       const { startTripLiveActivity, endTripLiveActivity, liveActivityRunningNow } = require('../lib/widgetSync') as typeof import('../lib/widgetSync');
@@ -413,6 +413,7 @@ function useFlightActions(f: FlightItem, now: number, live: LiveFlight | null) {
       if (liveActivityRunningNow() === true) await endTripLiveActivity().catch(() => false);
       const ok = await startTripLiveActivity(await flightLivePayload(f.leg, f.tripName, undefined, dep, arrRaw && arrRaw > dep ? arrRaw : undefined, await getHomeTimeZone()));
       Alert.alert(ok ? t('On your Lock Screen') : t('Live Activities are off'), ok ? t('{flight} {from} → {to} is on your Lock Screen and in the Dynamic Island.', { flight: flightNo || t('Your flight'), from: f.leg.fromCode ?? '', to: f.leg.toCode ?? '' }) : t('Turn on Live Activities for StayOdds in Settings.'));
+      return ok;
     } else {
       const { startAndroidLiveFlightNotification } = require('../lib/widgetSync') as typeof import('../lib/widgetSync');
       const ok = await startAndroidLiveFlightNotification({
@@ -438,6 +439,7 @@ function useFlightActions(f: FlightItem, now: number, live: LiveFlight | null) {
         schedArriveAtMs: f.lt.arrive?.getTime(),
       }).catch(() => false);
       Alert.alert(ok ? t('Live flight notification on') : t('Not available'), ok ? t('Your flight is in your notifications with a live countdown.') : t('Allow notifications for StayOdds to see your flight there.'));
+      return ok;
     }
   };
   const wallet = async () => {
@@ -685,7 +687,7 @@ function HeroCard({ f, live, still, width, mapH, now, noActions, noMap, flat, on
           {stage !== 'past' && stage !== 'landed' && !cancelled && !(stage === 'boarding' && now >= dep) ? (farDays ? <Text style={[s.bannerBig, { color: ink }]}>{timeLength(farDays)}</Text> : <Flaps text={countdown(goal - now)} size={24} color={ink} />) : <Text style={[s.bannerBig, { color: ink }]}>{f.noTimes ? '' : clock(arr, f.leg.toCode)}</Text>}
         </View>
 
-        {f.who || f.demo || old || noActions || cancelled || stage !== 'upcoming' ? null : <CardStarts dep={dep} now={now} onNow={() => void lockScreen()} />}
+        {f.who || f.demo || old || noActions || cancelled || stage !== 'upcoming' ? null : <CardStarts dep={dep} now={now} onNow={lockScreen} flight={f.leg} />}
 
         {/* "We're delayed" here too (Oliver 18 Dec): from 3 h before the timetable departure until take-off, your own
             delay while the flight data still says on time */}
@@ -964,24 +966,34 @@ function ShareFlightButton({ onPress, style, small }: { onPress: () => void; sty
 /** the trip planner's Android map button: a 46 point round dark pill with a coloured icon (TripsBuilderScreen top row) */
 // text: a short word beside the icon (Oliver 22 Dec: the round Trip, Weather and Wallet buttons were unclear on Android)
 /** says when the Lock Screen card comes up by itself (Oliver, 29 Dec 2026, 20 hours before AM 8: "surely it should be saying something now?") */
-function CardStarts({ dep, now, onNow }: { dep: number; now: number; onNow: () => void }) {
+function CardStarts({ dep, now, onNow, flight }: { dep: number; now: number; onNow: () => Promise<boolean>; flight: TransportLeg }) {
   const { s, p } = useFS();
   const [on, setOn] = useState(true);
   useEffect(() => {
     const { autoLiveEnabled } = require('../lib/liveSettings') as typeof import('../lib/liveSettings');
     void autoLiveEnabled().then(setOn);
   }, []);
+  // already up: put there by hand, and still showing
+  const [up, setUp] = useState(false);
+  useEffect(() => {
+    const { liveActivityRunningNow } = require('../lib/widgetSync') as typeof import('../lib/widgetSync');
+    if (liveActivityRunningNow() !== true) return setUp(false);
+    void AsyncStorage.getItem('stayodds_live_payload_v1').then((v) => {
+      const c = JSON.parse(v || 'null') as { flightNumber?: string; flightDate?: string } | null;
+      setUp(!!c && c.flightNumber === flight.carrier && c.flightDate === flight.date);
+    }).catch(() => undefined);
+  }, [flight.carrier, flight.date]);
   const { cardStartsAt } = require('../lib/liveFlight') as typeof import('../lib/liveFlight');
   const at = Platform.OS !== 'web' && dep - now < 48 * 3600000 ? cardStartsAt(dep, now) : null;
-  if (!at || !on) return null;
+  if (!at || (!on && !up)) return null;
   const lang = getLanguage() === 'en' ? 'en-GB' : getLanguage();
   const today = at.toDateString() === new Date(now).toDateString();
   const time = at.toLocaleString(lang, { hour: '2-digit', minute: '2-digit', hour12: false, ...(today ? {} : { weekday: 'short' }) }).replace(',', '');
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 10, marginTop: 6 }}>
-      <Text style={s.small}>{t('On your Lock Screen from {time}', { time })}</Text>
-      {dep - now < 24 * 3600000 ? (
-        <Pressable onPress={onNow} hitSlop={12} accessibilityRole="button" style={{ paddingVertical: 4 }}>
+      <Text style={s.small}>{up ? t('On your Lock Screen') : t('On your Lock Screen from {time}', { time })}</Text>
+      {!up && dep - now < 24 * 3600000 ? (
+        <Pressable onPress={() => void onNow().then((ok) => ok && setUp(true))} hitSlop={12} accessibilityRole="button" style={{ paddingVertical: 4 }}>
           <Text style={[s.small, { color: p.SAND, fontWeight: '800' }]}>{t('Show it now')}</Text>
         </Pressable>
       ) : null}
@@ -2181,7 +2193,8 @@ export function AddMyFlightSheet({
     }
     if (!m) {
       if (!own.length) {
-        setErr('Make a trip first, then add its flights here.');
+        // nobody has to make a trip first: the flight starts one, named from its airports (29 Dec 2026)
+        await startNewTrip(leg);
         return;
       }
       setChoose(leg);

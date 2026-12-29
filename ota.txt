@@ -986,3 +986,4 @@ Hotel pages: the look at the entrance (Look Around, Street View) is now the firs
 2026-12-29 W Maldives shows its private island Gaathafushi in real photos; the Nearby tile always shows the place it names
 2026-12-29 A flight says when its Lock Screen card starts, with Show it now; the card stays until you land (Oliver)
 2026-12-29 Where is cheap: the button that switches the order now says so (Oliver)
+2026-12-29 A first flight makes its own trip, no trip needed first; the Lock Screen line knows when the card is up
