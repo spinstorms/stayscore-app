@@ -410,11 +410,11 @@ export function statusCardJson(card, opts) {
   const { ink: _i, dark: _d, ...colours } = opts.look;
   const issuer = card.airlineName || card.programme;
   const secondary = [];
-  if (card.number) secondary.push({ key: 'number', label: 'MEMBER NUMBER', value: card.number });
+  if (card.number) secondary.push({ key: 'number', label: 'NUMBER', value: card.number });
   if (card.name) secondary.push({ key: 'name', label: 'NAME', value: card.name, textAlignment: 'PKTextAlignmentRight' });
   const auxiliary = [];
   if (card.alliance && card.allianceTier) auxiliary.push({ key: 'alliance', label: card.alliance.toUpperCase(), value: card.allianceTier });
-  auxiliary.push({ key: 'by', label: 'CARD MADE IN', value: 'StayOdds', textAlignment: 'PKTextAlignmentRight' });
+  auxiliary.push({ key: 'by', label: 'MADE IN', value: 'StayOdds', textAlignment: 'PKTextAlignmentRight' });
   const pass = {
     formatVersion: 1,
     passTypeIdentifier: opts.passTypeIdentifier,
