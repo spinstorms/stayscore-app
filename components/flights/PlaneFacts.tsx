@@ -9,6 +9,7 @@ import { compassWords, countriesUnder, windOnNose } from '../../lib/planeOver';
 import type { PlaneNow } from '../../lib/planeMath';
 import { countryName, flagEmoji } from '../../lib/regionFlags';
 import { showTemp, usesFahrenheit } from '../../lib/temperature';
+import HeightSpeedChart from './HeightSpeedChart';
 import { planeFast, planeHigh } from '../../lib/planeWords';
 import { usesMiles } from '../../lib/weatherDetail';
 
@@ -45,7 +46,6 @@ export default function PlaneFacts({ pos, p, width, now, part }: { /** 'top': he
   const tiles = part === 'rest' ? [] : all;
   const cols = width >= 400 ? 3 : 2;
   const profile = pos.profile ?? [];
-  const top = Math.max(1, pos.altM ?? 0, ...profile.map((x) => x[1]));
   const lands = useMemo(() => countriesUnder(pos.trail ?? []), [pos.trail]);
   const ago = Math.max(0, Math.round((now - pos.at) / 60000));
   const rows = Array.from({ length: Math.ceil(tiles.length / cols) }, (_, i) => tiles.slice(i * cols, i * cols + cols));
@@ -93,19 +93,8 @@ export default function PlaneFacts({ pos, p, width, now, part }: { /** 'top': he
           </View>
         ))}
         {profile.length >= 8 ? (
-          <View accessible style={[pad, rows.length ? line : null]}>
-            {/* each bar a moment heard; the way the flight goes, so never mirrored in Arabic or Farsi */}
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10 }}>
-              <Text style={{ fontSize: 14, fontWeight: '700', color: p.SUB }}>{t('Height so far')}</Text>
-              <Text style={{ fontSize: 14, fontWeight: '800', color: p.INK }}>{t('Highest {h}', { h: high(top) })}</Text>
-            </View>
-            <View style={{ flexDirection: 'row', direction: 'ltr', alignItems: 'flex-end', height: 40, gap: 1, marginTop: 6 }}>
-              {profile.map((x, i) => <View key={i} style={{ flex: 1, height: Math.max(3, (x[1] / top) * 40), borderTopLeftRadius: 2, borderTopRightRadius: 2, backgroundColor: i === profile.length - 1 ? '#E8501A' : '#F3A27F' }} />)}
-            </View>
-            <View style={{ flexDirection: 'row', direction: 'ltr', justifyContent: 'space-between', marginTop: 3 }}>
-              <Text style={small}>{span(profile[profile.length - 1][0] - profile[0][0])}</Text>
-              <Text style={small}>{t('Now')}</Text>
-            </View>
+          <View style={[pad, rows.length ? line : null]}>
+            <HeightSpeedChart profile={profile} p={p} tall={width >= 600} />
           </View>
         ) : null}
         {lands.length > 1 || foot ? (
@@ -128,7 +117,4 @@ export default function PlaneFacts({ pos, p, width, now, part }: { /** 'top': he
       </Text>
     </View>
   );
-  function span(m: number) {
-    return t('{t} ago', { t: ltr(`${m >= 60 ? `${Math.floor(m / 60)}h ` : ''}${m % 60}m`) });
-  }
 }

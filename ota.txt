@@ -1037,3 +1037,4 @@ Hotel pages: the look at the entrance (Look Around, Street View) is now the firs
 2026-12-29 22:35 Southwest's status levels change to Silver, Gold and Platinum by themselves on 1 January 2027
 2026-12-29 23:14 Flight card: the landing time counts the early or late minutes once (AM 8 said an hour too little), it comes back by itself in the air, and never 'TT2'; your own widget says Lands in while you fly; Check my flights is spaced out on a closed Duo; Make a widget has its own line in Settings
 2026-12-29 23:40 The full screen flight map shows where the plane is, when it lands, its height, speed and distance left, in the corner away from the flight; the flight card's countdown always matches the landing time it prints, on Android too
+2026-12-29 23:49 Flight page: the plane's height and speed all the way as a proper chart; hold or slide a finger along it to read any moment
