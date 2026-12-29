@@ -95,7 +95,7 @@ export function PhrasesSheet({ lang, hotel, onClose }: { lang: string; hotel?: H
         </Text>
         {isHotel && hotel ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#FFFFFF', borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10 }}>
-            {hotel.brand ? <BrandPlate brand={hotel.brand} hotelId={hotel.id} height={24} maxWidth={130} bare /> : <Ionicons name="bed" size={22} color="#1B1A17" />}
+            {hotel.brand ? <BrandPlate brand={hotel.brand} hotelId={hotel.id} height={24} maxWidth={130} bare onLight /> : <Ionicons name="bed" size={22} color="#1B1A17" />}
             <Text style={{ color: '#1B1A17', fontSize: 19, fontWeight: '800' }} numberOfLines={2}>{hotel.name}</Text>
           </View>
         ) : null}

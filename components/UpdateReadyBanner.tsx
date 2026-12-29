@@ -4,7 +4,8 @@ import { refreshLiveActivity } from '../lib/widgetSync';
 import { syncTripFences } from '../lib/tripFences';
 import { checkUsualTimes } from '../lib/usualTimes';
 import { useStayOdds } from '../lib/store';
-import React, { useEffect, useRef, useState } from 'react';
+import { boardCovers, onBoardCovers } from '../lib/flightBoard';
+import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { AppState, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../lib/TText';
 import { useSafeAreaInsets } from '../lib/safeArea';
@@ -24,6 +25,7 @@ const AWAY_RELOAD_MS = 30 * 1000;
  */
 export function UpdateReadyBanner() {
   const insets = useSafeAreaInsets();
+  const board = useSyncExternalStore(onBoardCovers, boardCovers, boardCovers);
   const { isUpdatePending } = Updates.useUpdates();
   const [hidden, setHidden] = useState(false);
   const lastCheck = useRef(0);
@@ -87,10 +89,19 @@ export function UpdateReadyBanner() {
     return () => sub.remove();
   }, []);
 
-  if (!Updates.isEnabled || !isUpdatePending || hidden) return null;
+  const showing = isUpdatePending && !hidden && !board;
+  useEffect(() => {
+    if (!showing) return;
+    const gone = setTimeout(() => setHidden(true), 10000);
+    return () => clearTimeout(gone);
+  }, [showing]);
+
+  if (!Updates.isEnabled || !isUpdatePending || hidden || board) return null;
+  // on the tab bar, for ten seconds: at the top it covered every page's heading and way back, higher up its buttons
+  // (29 Dec 2026). Nobody misses the update: it also opens by itself next time.
   // clear of the side the Duo keeps for its camera and clock: they covered Restart while folded (23 Dec)
   return (
-    <View pointerEvents="box-none" style={[styles.wrap, { top: insets.top + 8, left: insets.left + 12, right: insets.right + 12 }]}>
+    <View pointerEvents="box-none" style={[styles.wrap, { bottom: (Platform.OS === 'ios' ? Math.min(insets.bottom, 20) : insets.bottom) + 10, left: insets.left + 12, right: insets.right + 12 }]}>
       <View style={[styles.bar, Platform.OS === 'android' ? styles.android : styles.ios]} accessibilityRole="alert">
         <Ionicons name="sparkles" size={16} color="#FF8B5E" />
         <Text style={styles.text} numberOfLines={2}>

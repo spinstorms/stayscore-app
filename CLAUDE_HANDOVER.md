@@ -343,6 +343,7 @@ SIMPLE HOME (26 Dec 2026, Oliver's brother and a friend found the app too compli
 
 **29 Dec 2026, afternoon (app 1.8.4 live on TestFlight, in Apple's review; no new native build until Oliver has checked and says yes):**
 - Hotel postcard: lib/postcard.ts sends Image Playground the SCENE only (never a name, a place, "postcard" or "memory": it writes them on the drawing); components/PostcardModal.tsx adds the names, logo and stamp. Simulators have no Image Playground, so the drawing itself is only seen on Oliver's phones.
+- 29 Dec 2026 15:06: iPhone 1.8.4 (107) is LIVE in the App Store. Logos: always components/BrandPlate.tsx; on a white box of the page's own use `bare onLight`, or a pale logo stays pale.
 - One Lock Screen card per flight, made only by `flightLivePayload` in lib/liveFlight.ts. The trip page used to put up its own with no airline logo or flight number. Never build a flight card anywhere else.
 - Loyalty card colours: edit docs/status-cards.json (each tier has its source), run scripts/status-card-colours.py, never pick a colour. lib/__tests__/statusCards.test.ts checks every tier has one.
 - The new Wallet card maker (supabase/functions/wallet-pass) is committed but NOT live: it waits for Oliver's yes, then run wallet-pass-deploy.yml.

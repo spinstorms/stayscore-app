@@ -138,7 +138,7 @@ function ClockFace({ hotel, zone, checkoutTomorrow, onClose, modeSwitch }: { hot
         </View>
         {brandLogoSource(hotel.brand, hotel.id) ? (
           <View style={{ backgroundColor: '#D9CBB4', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 }}>
-            <BrandPlate brand={hotel.brand} hotelId={hotel.id} height={20} maxWidth={110} bare />
+            <BrandPlate brand={hotel.brand} hotelId={hotel.id} height={20} maxWidth={110} bare onLight />
           </View>
         ) : null}
         <Text style={{ color: WARM, fontSize: 17, fontWeight: '700' }} numberOfLines={1}>{hotel.name}</Text>

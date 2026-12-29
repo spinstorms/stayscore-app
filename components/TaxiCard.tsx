@@ -216,7 +216,7 @@ export function TaxiCard({ hotel, onClose, modeSwitch }: { hotel: Hotel; onClose
       </View>
       {/* the hotel's own logo, big enough to read across a taxi (the sharp 720 px copy, not the small bundled one) */}
       <View style={{ position: 'absolute', top: insets.top + 8, right: insets.right + 16, backgroundColor: '#FFFFFF', borderRadius: 16, paddingHorizontal: 14, paddingVertical: 8, shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 3 }}>
-        {hotel.brand || brandLogoSource(null, hotel.id) ? <BrandPlate brand={hotel.brand} hotelId={hotel.id} height={Math.round(Math.min(64, Math.max(44, base * 0.11)))} maxWidth={Math.round(Math.min(260, base * 0.5))} bare /> : <Ionicons name="bed" size={30} color="#1B1A17" />}
+        {hotel.brand || brandLogoSource(null, hotel.id) ? <BrandPlate brand={hotel.brand} hotelId={hotel.id} height={Math.round(Math.min(64, Math.max(44, base * 0.11)))} maxWidth={Math.round(Math.min(260, base * 0.5))} bare onLight /> : <Ionicons name="bed" size={30} color="#1B1A17" />}
       </View>
       <Pressable
         onPress={onClose}

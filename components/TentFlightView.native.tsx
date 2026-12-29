@@ -1656,7 +1656,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
               <View style={{ flexDirection: 'row', flexWrap: x.hotel ? 'wrap' : 'nowrap', justifyContent: 'center', maxWidth: '100%', alignItems: 'center', columnGap: 6, rowGap: 2 }}>
                 {x.hotel ? (
                   <View style={{ backgroundColor: '#FFFFFF', borderRadius: 7, paddingHorizontal: 6, height: factSize * 1.15, justifyContent: 'center' }}>
-                    {x.hotel.brand ? <BrandPlate brand={x.hotel.brand} hotelId={x.hotel.id} height={factSize * 0.7} maxWidth={factSize * 3.4} bare /> : <Ionicons name="bed" size={factSize * 0.7} color="#1B1A17" />}
+                    {x.hotel.brand ? <BrandPlate brand={x.hotel.brand} hotelId={x.hotel.id} height={factSize * 0.7} maxWidth={factSize * 3.4} bare onLight /> : <Ionicons name="bed" size={factSize * 0.7} color="#1B1A17" />}
                   </View>
                 ) : null}
                 {x.hl ? <Ionicons name="briefcase" size={factSize * 0.75} color={CORAL_SOFT} /> : null}
@@ -2024,7 +2024,7 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode, atH
         <Pressable onPress={() => openHotelPage(stay.id, onAside)} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(245,240,232,0.92)', borderRadius: 999, paddingLeft: 5, paddingRight: 12, paddingVertical: 5 }}>
           {/* the hotel once: its logo, name and score in this one plate (the map's logo pin under it repeated it, Oliver 12 Dec) */}
           {stay.brand ? (
-            <BrandPlate brand={stay.brand} hotelId={stay.id} height={18} maxWidth={90} bare style={{ marginLeft: 7 }} />
+            <BrandPlate brand={stay.brand} hotelId={stay.id} height={18} maxWidth={90} bare onLight style={{ marginLeft: 7 }} />
           ) : (
             <ExpoImage source={resolveHotelPhotoSource(stay.id, stay.thumbnail)} style={{ width: 26, height: 26, borderRadius: 13 }} contentFit="cover" cachePolicy="memory-disk" />
           )}
