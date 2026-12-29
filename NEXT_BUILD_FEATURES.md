@@ -1,13 +1,13 @@
 # StayOdds: every feature waiting for the next build
 
-Made by `scripts/features-list.py` on 29 Dec 2026, 10:22 UTC from `scripts/verify-next-build.py`.
+Made by `scripts/features-list.py` on 29 Dec 2026, 14:32 UTC from `scripts/verify-next-build.py`.
 ✓ = the code is in this repo (checked now). Nothing here is built until Oliver says go; run the check before any build.
 Already built? = checked against the code of the latest builds (iPhone 1.3.9 on the App Store, Android 1.3.9 (20) in closed testing, both from 17f8b2f). Items marked ✓ there are in people's hands already and must not be redone; only **new** items (and any ✗) are for the next build.
 Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.md under the same number.
 
-**285 of 285 ready**
+**286 of 286 ready**
 
-## For the next build (152)
+## For the next build (153)
 
 - **N136** ✓ code written · iPhone: Live Activity header with no flight number saved shows just the route ("KEF → LHR"), not "· KEF → LHR" (Oliver 13 Dec, BA803 home from Reykjavik)
 - **N137** ✓ code written · iPhone: Live Activity push-to-start (iOS 17.2+): the flight card appears on the Lock Screen by itself on the travel day without opening StayOdds, like Flighty. The app sends its pushToStartToken to Supabase (live-activity-push stores it per device); a scheduled run sends an ActivityKit "start" push about 12 h before departure (and a fresh one for the second half of flights over Apple's 8 h limit), then the normal update pushes take over. Oliver 13 Dec: next build, not urgent
@@ -161,6 +161,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 - **N285** ✓ code written · iPhone + Android: Widgets, Lock Screen and both watches count months from two months away, then years, as the app does: "In 6 months", never "In 192 days" (Oliver, 29 Dec 2026)
 - **N286** ✓ code written · iPhone + Android: Window seat: sunglasses for the side out of the sun, not a cloud (Oliver, 29 Dec 2026)
 - **N287** ✓ code written · iPhone + Android: Phone widgets: a boat, a train or a transfer "arrives"; "W Maldives" is never shortened to "W" on Android (Oliver, 29 Dec 2026)
+- **N288** ✓ code written · Android: Android: no crash when a folding phone makes the screen anew (Pixel Fold, 29 Dec 2026, 11:35: Pausing an activity that is not the current activity)
 
 ## Every item, with what is already built
 
@@ -451,6 +452,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N285 | Widgets, Lock Screen and both watches count months from two months away, then years, as the app does: "In 6 months", never "In 192 days" (Oliver, 29 Dec 2026) | iPhone + Android | ✓ | **new** |
 | N286 | Window seat: sunglasses for the side out of the sun, not a cloud (Oliver, 29 Dec 2026) | iPhone + Android | ✓ | **new** |
 | N287 | Phone widgets: a boat, a train or a transfer "arrives"; "W Maldives" is never shortened to "W" on Android (Oliver, 29 Dec 2026) | iPhone + Android | ✓ | **new** |
+| N288 | Android: no crash when a folding phone makes the screen anew (Pixel Fold, 29 Dec 2026, 11:35: Pausing an activity that is not the current activity) | Android | ✓ | **new for Android** |
 
 ## Already on phones by update (switch fully on with the build where noted)
 

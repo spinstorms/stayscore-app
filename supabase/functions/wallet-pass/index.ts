@@ -201,6 +201,9 @@ Deno.serve(async (req) => {
         const code = f.airline || (f.flightNumber.match(/^([A-Z0-9]{2})\s?\d/) || [])[1] || '';
         f.hasAirlineLogo = code ? await fetch(airlineLogoSource(code), { method: 'HEAD', signal: AbortSignal.timeout(2500) }).then((r) => r.ok).catch(() => false) : false;
       }
+      if (body.kind === 'status' && parsedG.card.airline) {
+        parsedG.card.hasAirlineLogo = await fetch(airlineLogoSource(parsedG.card.airline), { method: 'HEAD', signal: AbortSignal.timeout(2500) }).then((r) => r.ok).catch(() => false);
+      }
       const pass = body.kind === 'passport' ? googlePassport(parsedG.passport) : body.kind === 'status' ? googleStatus(parsedG.card) : body.kind === 'flight' ? googleFlight(parsedG.flight) : googleStay(parsedG.stay);
       return json(200, { saveUrl: await googleSaveUrl(gs, pass), id: pass.object.id });
     } catch (e) {

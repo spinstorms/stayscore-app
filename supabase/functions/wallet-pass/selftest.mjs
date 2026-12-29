@@ -253,6 +253,22 @@ check(card.ok, 'status card input accepted');
 const cardPass = await runOther('status-card', await kit.buildStatusCard(card.card, { signer, logoBytes: airlineLogo }));
 check(Boolean(cardPass.storeCard) && /Not issued by Royal Jordanian/.test(JSON.stringify(cardPass.storeCard.backFields)), 'status card: storeCard, says it is not issued by the airline');
 check(cardPass.backgroundColor === 'rgb(201, 162, 66)', `status card: gold card for a gold tier (${cardPass.backgroundColor})`);
+{
+  // the colours of the real card, and a hotel programme's card (29 Dec 2026)
+  const { googleStatus } = await import('./google.js');
+  const brand = (n) => (existsSync(join(root, `assets/brand-logos/${n}.png`)) ? readFileSync(join(root, `assets/brand-logos/${n}.png`)) : null);
+  const h = normaliseStatusCard({ hotel: true, airlineName: 'Marriott', programme: 'Marriott Bonvoy', tier: 'Titanium Elite', number: '123456789', name: 'Alex Morgan', bg: ['#4b4f54', '#8c9196'], ink: '#ffffff' });
+  const t0 = Date.now();
+  const hp = await runOther('status-hotel', await kit.buildStatusCard(h.card, { signer, logoBytes: brand('marriott-bonvoy') }));
+  check(Date.now() - t0 < 2500, `hotel card: made in ${Date.now() - t0} ms`);
+  check(hp.backgroundColor === 'rgb(75, 79, 84)' && /The hotel may ask/.test(JSON.stringify(hp)) && !/Airline staff/.test(JSON.stringify(hp)), 'hotel card: its own colour, says it is not issued by the hotel');
+  const bad = normaliseStatusCard({ programme: 'X', tier: 'Gold', bg: ['red', 'url(x)', '#fff'], ink: '#000' });
+  check(bad.ok && bad.card.bg.length === 0 && !bad.card.ink, 'status card: only real hex colours are taken');
+  const pale = await runOther('status-pale', await kit.buildStatusCard(normaliseStatusCard({ programme: 'Pale', tier: 'Silver', bg: ['#e4e6e8'], ink: '#ffffff' }).card, { signer }));
+  check(pale.foregroundColor === 'rgb(20, 20, 22)', 'status card: white writing on a pale card turns dark');
+  const g = googleStatus({ ...h.card });
+  check(g.object.hexBackgroundColor === '#4b4f54' && /hotel group/.test(JSON.stringify(g.object)), 'google status: the same colour');
+}
 const fl = normaliseFlight({ flightNumber: 'RJ 111', airline: 'RJ', airlineName: 'Royal Jordanian', date: '2027-03-10', departTime: '15:45', arriveTime: '19:30', from: 'LHR', to: 'AMM', fromName: 'London Heathrow', toName: 'Amman', fromZone: 'Europe/London', toZone: 'Asia/Amman', fromLat: 51.47, fromLng: -0.4543, terminal: '3', seat: '2A', programme: 'Royal Club', tier: 'Gold Sparrow' });
 check(fl.ok, 'flight input accepted');
 const flPass = await runOther('flight', await kit.buildFlight(fl.flight, { signer, logoBytes: airlineLogo }));

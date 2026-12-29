@@ -1,0 +1,19 @@
+diff --git a/node_modules/expo/android/src/main/java/expo/modules/ReactActivityDelegateWrapper.kt b/node_modules/expo/android/src/main/java/expo/modules/ReactActivityDelegateWrapper.kt
+index aa8f2f5..ae10caa 100644
+--- a/node_modules/expo/android/src/main/java/expo/modules/ReactActivityDelegateWrapper.kt
++++ b/node_modules/expo/android/src/main/java/expo/modules/ReactActivityDelegateWrapper.kt
+@@ -200,7 +200,13 @@ class ReactActivityDelegateWrapper(
+           Log.e(TAG, "Exception occurred during onPause with delayed app loading", e)
+         }
+       } else {
+-        delegate.onPause()
++        try {
++          delegate.onPause()
++        } catch (e: AssertionError) {
++          // StayOdds: Android can make the screen anew (folding, display size) before this late pause runs. The new
++          // screen is already the current one, so React Native refuses to pause the old one and the app would close.
++          Log.w(TAG, "Pause of a screen that was already replaced", e)
++        }
+       }
+     }
+   }

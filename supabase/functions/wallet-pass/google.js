@@ -168,15 +168,15 @@ export function googleFlight(f, issuer = ISSUER_ID) {
   return { classes: [{ id: `${issuer}.stayodds_flight`, issuerName: 'StayOdds', hexBackgroundColor: NAVY, classTemplateInfo: front([['dep', 'arr'], ['term', 'gate']]) }], object };
 }
 
-/** the traveller's own airline status card */
+/** the traveller's own status card, airline or hotel, in the colour of the real card */
 export function googleStatus(card, issuer = ISSUER_ID) {
   const serial = safeId(`status-${card.airline || card.programme}-${card.number || card.tier}`);
   const object = {
     id: `${issuer}.${serial}`,
     classId: `${issuer}.stayodds_status`,
     state: 'ACTIVE',
-    hexBackgroundColor: CORAL,
-    logo: img(LOGO, 'StayOdds'),
+    hexBackgroundColor: card.bg?.[0] || CORAL,
+    logo: card.hasAirlineLogo ? img(airlineLogo(card.airline), card.airlineName) : img(LOGO, 'StayOdds'),
     cardTitle: str(card.airlineName || card.programme),
     subheader: str(card.programme),
     header: str(card.tier),
@@ -184,8 +184,9 @@ export function googleStatus(card, issuer = ISSUER_ID) {
       { header: 'Member number', body: card.number },
       { header: 'Name', body: card.name },
       { header: card.alliance, body: card.alliance ? card.allianceTier : '' },
-      { header: 'Card made in', body: 'StayOdds, by you. Not issued by the airline.' },
+      { header: 'Card made in', body: `StayOdds, by you. Not issued by ${card.hotel ? 'the hotel group' : 'the airline'}.` },
     ]),
+    appLinkData: appLink('Your loyalty cards in StayOdds'),
   };
   return { classes: [{ id: `${issuer}.stayodds_status` }], object };
 }

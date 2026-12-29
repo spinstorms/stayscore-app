@@ -351,8 +351,35 @@ export function tierLook(tier) {
   return L('rgb(26, 54, 110)', 'rgb(255, 255, 255)', 'rgb(200, 214, 240)', [255, 255, 255], false);
 }
 
+const HEX = /^#[0-9a-f]{6}$/i;
+const rgbOf = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+const cssOf = (c) => `rgb(${c.map(Math.round).join(', ')})`;
+const mixOf = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
+const lightOf = (c) => {
+  const [r, g, b] = c.map((v) => { const x = v / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const contrastOf = (a, b) => (Math.max(lightOf(a), lightOf(b)) + 0.05) / (Math.min(lightOf(a), lightOf(b)) + 0.05);
+
 /**
- * { airline (IATA), airlineName, programme, tier, number, name?, alliance?, allianceTier?, logoPng? }
+ * The colours of the real card, sent by the app (lib/statusCards.ts, 29 Dec 2026): bg one or two hex colours, ink the
+ * writing. The writing is always readable: an ink too close to the card turns near-black or white. Older apps send no
+ * colours and get tierLook.
+ */
+export function cardLook(card) {
+  if (!card.bg.length) return tierLook(card.tier);
+  const bg = rgbOf(card.bg[0]);
+  let ink = card.ink ? rgbOf(card.ink) : [255, 255, 255];
+  if (contrastOf(ink, bg) < 4) ink = contrastOf([255, 255, 255], bg) >= contrastOf([20, 20, 22], bg) ? [255, 255, 255] : [20, 20, 22];
+  // the small labels: the ink, softened towards the card, never below 4 to 1 where the ink allows it
+  let label = ink;
+  for (const k of [0.3, 0.22, 0.14, 0.07]) if (contrastOf(mixOf(ink, bg, k), bg) >= 4) { label = mixOf(ink, bg, k); break; }
+  return { backgroundColor: cssOf(bg), foregroundColor: cssOf(ink), labelColor: cssOf(label), ink, dark: lightOf(ink) < 0.4 };
+}
+
+/**
+ * { airline (IATA), airlineName, programme, tier, number, name?, alliance?, allianceTier?, logoPng?, hotel?, bg?, ink? }
+ * `hotel`: a hotel programme's status (Marriott Bonvoy, 29 Dec 2026) instead of an airline's.
  */
 export function normaliseStatusCard(body) {
   if (!body || typeof body !== 'object') return { ok: false, error: 'Send the card as JSON.' };
@@ -363,6 +390,9 @@ export function normaliseStatusCard(body) {
   return {
     ok: true,
     card: {
+      hotel: body.hotel === true,
+      bg: (Array.isArray(body.bg) ? body.bg : []).filter((c) => typeof c === 'string' && HEX.test(c)).slice(0, 2),
+      ink: typeof body.ink === 'string' && HEX.test(body.ink) ? body.ink : '',
       airline: clean(body.airline, 3).toUpperCase().replace(/[^A-Z0-9]/g, ''),
       airlineName: clean(body.airlineName, 50),
       programme,
@@ -399,7 +429,7 @@ export function statusCardJson(card, opts) {
       secondaryFields: secondary,
       auxiliaryFields: auxiliary,
       backFields: [
-        { key: 'about', label: 'ABOUT THIS CARD', value: `Your status card, made by you in StayOdds. Not issued by ${issuer}. Airline staff may ask for your official card or app.` },
+        { key: 'about', label: 'ABOUT THIS CARD', value: `Your status card, made by you in StayOdds. Not issued by ${issuer}. ${card.hotel ? 'The hotel' : 'Airline staff'} may ask for your official card or app.` },
         { key: 'programmeBack', label: 'PROGRAMME', value: [card.programme, card.tier, card.number ? `Member number ${card.number}` : ''].filter(Boolean).join('\n') },
         ...(card.alliance && card.allianceTier ? [{ key: 'allianceBack', label: 'ALLIANCE', value: `${card.alliance} ${card.allianceTier}` }] : []),
         { key: 'stayodds', label: 'STAYODDS', value: 'https://stayodds.com/' },
@@ -804,10 +834,34 @@ export function createPassKit(deps) {
     return { files, hasLogo: Boolean(logo) };
   }
 
-  /** The traveller's own airline status card (storeCard): see statusCardJson. */
+  /** the band behind the tier's name: the card's own colours with a soft shine across, melting into the card top and bottom */
+  function sheen(a, b, lightCard) {
+    const out = {};
+    const shine = lightCard ? 0.34 : 0.12;
+    for (const [k, name] of [[1, 'strip.png'], [2, 'strip@2x.png'], [3, 'strip@3x.png']]) {
+      const w = 375 * k;
+      const h = 144 * k;
+      const data = new Uint8Array(w * h * 3);
+      for (let y = 0; y < h; y++) {
+        const edge = Math.sin((Math.PI * (y + 0.5)) / h) ** 0.7;
+        for (let x = 0; x < w; x++) {
+          const t = Math.min(1, Math.max(0, (x / w) * 0.75 + (y / h) * 0.25));
+          const band = Math.exp(-(((x / w + (y / h) * 0.35 - 0.86) / 0.17) ** 2));
+          const c = mixOf(mixOf(a, b, t), [255, 255, 255], band * shine);
+          const d = (y * w + x) * 3;
+          for (let i = 0; i < 3; i++) data[d + i] = Math.round(a[i] + (c[i] - a[i]) * edge);
+        }
+      }
+      out[name] = img.encodePNG({ width: w, height: h, data, channels: 3 });
+    }
+    return out;
+  }
+
+  /** The traveller's own status card, airline or hotel (storeCard): see statusCardJson. */
   async function buildStatusCard(card, { signer, logoBytes, passTypeIdentifier, teamIdentifier }) {
-    const look = tierLook(card.tier);
+    const look = cardLook(card);
     const { files, hasLogo } = baseFiles(logoBytes, look.ink, look.dark ? 'markLight' : 'markWhite');
+    if (card.bg.length) Object.assign(files, sheen(rgbOf(card.bg[0]), rgbOf(card.bg[1] || card.bg[0]), look.dark));
     const serialNumber = `status-${(await sha1Hex(new TextEncoder().encode([card.airline, card.programme, card.number].join('|')))).slice(0, 24)}`;
     const pass = statusCardJson(card, {
       look,
