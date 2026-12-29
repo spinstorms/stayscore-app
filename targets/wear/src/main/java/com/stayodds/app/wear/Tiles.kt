@@ -200,13 +200,18 @@ abstract class StayTile : TileService() {
         /** the largest size, from [from] down to [min], at which the words take no more than [max] lines */
         fun longest(s: String, size: Float) = s.split(' ').maxOf { width(it, size) }
         fun fit(s: String, from: Float, max: Int, min: Float = 12f): Float { var z = from; while (z > min && (linesOf(s, z) > max || longest(s, z) > wide)) z -= 1f; return z }
-        fun tall(s: String, size: Float) = size * fontScale * 1.22f * linesOf(s, size)
+        /** how tall a line of these words really is, as a share of its size: Arabic, Farsi and Thai letters come from taller fonts
+         *  than ours, and at 1.22 for all the Arabic Trips tile ran onto its ring at the largest text (29 Dec 2026) */
+        fun rise(s: String): Float = if (s.isEmpty()) 1.22f else maxOf(1.22f, 0.01f * android.text.StaticLayout.Builder
+            .obtain(s, 0, s.length, android.text.TextPaint(pen), 100_000).setIncludePad(false).setUseLineSpacingFromFallbacks(true).build().height)
+        fun tall(s: String, size: Float) = size * fontScale * rise(s) * linesOf(s, size)
+        val chipWords = f.chips.maxOfOrNull { (k, v) -> 12f * rise(k) + 14f * rise(v) } ?: 0f
         // capitals, unless one long word ("PREDOMINANTEMENTE") would break in the middle or touch the round edge at the largest text
         val kicker = f.kicker.uppercase(appLocale()).let { if (longest(it, 12f) > wide * 0.92f) f.kicker else it }
         val kickerSize = fit(kicker, 12f, 1, 12f)
         val bigSize = f.big?.let { fit(it, 30f, 1, 16f) } ?: 30f
         fun wordsFor(titleSize: Float, sub: Boolean, chips: Boolean) = 18f + tall(kicker, kickerSize) + 1f + tall(f.title, titleSize) + (f.big?.let { tall(it, bigSize) } ?: 0f) +
-            (if (sub && f.sub != null) 1f + tall(f.sub, 13f) else 0f) + (if (!chips) 0f else 11f + 26f * fontScale * 1.22f) + (if (f.days.isEmpty()) 0f else 21f + 25f * fontScale * 1.22f)
+            (if (sub && f.sub != null) 1f + tall(f.sub, 13f) else 0f) + (if (!chips) 0f else 11f + chipWords * fontScale) + (if (f.days.isEmpty()) 0f else 21f + 25f * fontScale * 1.22f)
         // the column must stand inside the circle with every line whole: the name takes two lines at its own size, then
         // gets smaller (never under 12sp, WO-V14), then takes a third line, and last the small line under it is left out
         val room = screenDp - (if (f.ring != null) 30f else 20f)
@@ -230,7 +235,7 @@ abstract class StayTile : TileService() {
             chips = chips.dropLast(1)
         }
         val words = wordsFor(titleSize, showSub, chips.isNotEmpty())
-        val footTall = 3f + 12f * fontScale * 1.22f
+        val footTall = 3f + 12f * fontScale * rise(f.foot ?: "")
         // the column stands in the middle, so its lowest line meets the circle at half its height
         fun chord(total: Float): Float { val r = screenDp / 2 - (if (f.ring != null) 8f else 3f); val d = total / 2; return if (d >= r) 0f else 2 * kotlin.math.sqrt(r * r - d * d) }
         // Every tile with a photo shows it, as a picture in its own box on the black tile (WO-V13: never behind the words).
