@@ -348,6 +348,7 @@ SIMPLE HOME (26 Dec 2026, Oliver's brother and a friend found the app too compli
 - Loyalty card colours: edit docs/status-cards.json (each tier has its source), run scripts/status-card-colours.py, never pick a colour. lib/__tests__/statusCards.test.ts checks every tier has one.
 - The new Wallet card maker (supabase/functions/wallet-pass) is committed but NOT live: it waits for Oliver's yes, then run wallet-pass-deploy.yml.
 - Pixel Fold crash of 29 Dec 11:35 (folding while Android rebuilds the screen): patches/expo+58.0.26.patch, goes out with the next Android build (N288).
+- N290 (iPhone, next build): Image Playground options for the postcard (landscape, always a new picture, no person). The words themselves went out over the air on 29 Dec; not yet seen on a real iPhone through our app.
 - No line round a box whose photo reaches its edge (lib/floatBox.ts photoBox).
 - Oliver allows real flight look-ups in simulator tests, in moderation (cap 2,400 a month).
 - publish-stayodds.yml on the website now has time limits: a frozen copy step held the website for an hour.

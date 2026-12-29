@@ -4,8 +4,7 @@ import ImagePlayground
 #endif
 
 /// N154 (1.4.4): a postcard of a stay drawn by Apple's Image Playground on the phone (free and private, iOS 18.1+
-/// on Apple Intelligence devices). The hotel's own photo is the starting picture and its name and place are the ideas;
-/// the person picks the style (animation, illustration, sketch) in Apple's sheet. Returns the saved PNG's file URL.
+/// on Apple Intelligence devices). The words describe the place (lib/postcardScene.ts); a starting photo is optional. Returns the saved PNG's file URL.
 enum StayOddsImagePlayground {
   static func available() -> Bool {
     #if canImport(ImagePlayground)
@@ -21,6 +20,16 @@ enum StayOddsImagePlayground {
       let vc = ImagePlaygroundViewController()
       vc.concepts = concepts.prefix(4).map { ImagePlaygroundConcept.text($0) }
       if let img = photoPath.flatMap(loadImage) { vc.sourceImage = img }
+      // N290: a new picture in the card's landscape shape, and never a question about who should be in it
+      if #available(iOS 26.4, *) {
+        var o = ImagePlaygroundOptions()
+        o.personalization = .disabled
+        if #available(iOS 27.0, *), photoPath == nil {
+          o.creationStrategy = .generateNew
+          o.sizeSpecification = .closest(to: CGSize(width: 1420, height: 1000))
+        }
+        vc.options = o
+      }
       let delegate = Delegate(completion: completion)
       vc.delegate = delegate
       // the sheet holds no strong reference to its delegate: keep it alive until it answers
