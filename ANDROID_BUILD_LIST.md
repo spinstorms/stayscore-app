@@ -28,12 +28,12 @@ Live on Google now: 1.6.9, phone and watch (published 28 Dec 2026). Ticked = tes
 - [x] 17. StayOdds Gold, Recommended and Top 10
 - [x] 18. Rounded maps and photos, and the new folding rules
 - [x] 19. Weather and price charts for each month
-- [ ] 20. Where your plane is: height, speed and miles to go
+- [x] 20. Where your plane is: height, speed and miles to go
 - [x] 21. Boarding pass scan
 - [x] 22. Past trips from Google Photos
 - [x] 23. Flights brought in from Flighty and other apps
 - [x] 24. Shared flights open in the app
-- [ ] 25. Window seat widget
+- [x] 25. Window seat widget
 - [x] 26. New main icon with the plane, and icons to choose from
 - [x] 27. Google's own Add to Wallet button
 - [x] 28. 1,000 hotel photos and 142 country photos built in
