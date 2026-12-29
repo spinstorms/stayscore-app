@@ -387,7 +387,7 @@ struct TripHeaderCard: View {
               .accessibilityLabel("Trip score \(score) percent")
           }
         }
-        Text(trip.daysUntil.map { ($0 <= 0 ? "Now" : $0 == 1 ? "Tomorrow" : "In \($0) days") + " · \(trip.stopCount) stop\(trip.stopCount == 1 ? "" : "s")" } ?? "\(trip.stopCount) stop\(trip.stopCount == 1 ? "" : "s")")
+        Text(trip.whenText)
           .font(.caption2)
           .foregroundStyle(apricot)
       }
@@ -880,7 +880,7 @@ struct FlightsWatchView: View {
       List {
         if let next = nextFlight {
           Section {
-            WatchFlightPath(flight: next, regionKey: store.snapshot.upcomingTrip?.regionKey)
+            WatchFlightPath(flight: next, regionKey: next.regionKey)
               .listRowInsets(EdgeInsets())
           }
         }

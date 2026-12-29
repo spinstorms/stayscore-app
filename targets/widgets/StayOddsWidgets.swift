@@ -724,9 +724,9 @@ struct TripCountdownWidgetView: View {
           Text("STAYODDS TRIP").font(.system(size: 11, weight: .heavy)).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
           Fit(entry.trip?.name ?? "Plan a Trip", 13, .bold, least: 0.7)
           if let days = entry.trip?.daysUntil, days > 0 {
-            Text("\(ToGo(days: days).tripPhrase) · \(entry.trip?.stopCount ?? 0) stops").font(.system(size: 11)).lineLimit(1).minimumScaleFactor(0.8)
+            Text("\(ToGo(days: days).tripPhrase) · \(entry.trip?.stopsText ?? "0 stops")").font(.system(size: 11)).lineLimit(1).minimumScaleFactor(0.8)
           } else {
-            Text("\(entry.trip?.stopCount ?? 0) luxury stops").font(.system(size: 11))
+            Text(entry.trip?.leavesToday == true ? entry.trip!.whenText : entry.trip?.stopCount == 1 ? "1 luxury stop" : "\(entry.trip?.stopCount ?? 0) luxury stops").font(.system(size: 11))
           }
         }
       case _ where nothing && !Extras.isAccessory(family):
@@ -763,7 +763,7 @@ struct TripCountdownWidgetView: View {
           // N135: "1 ST..." beside a squashed "‹ ›" with no count (Oliver's Duo, 12 Dec). The label never shrinks; the
           // arrows only show when they fit whole beside it, otherwise the label has the row to itself.
           let n = entry.trip?.stopCount ?? 0
-          let label = Text(n == 1 ? "1 STOP" : "\(n) STOPS").font(.system(size: 12, weight: .heavy)).foregroundStyle(CPlus.amber)
+          let label = Text(entry.trip?.leavesToday == true ? "TODAY" : n == 1 ? "1 STOP" : "\(n) STOPS").font(.system(size: 12, weight: .heavy)).foregroundStyle(CPlus.amber)
             .lineLimit(1).fixedSize()
           // the trip has started: no "0 days to go", its hotel instead (Oliver's phone, 28 Dec 2026)
           let showLabel = (entry.trip?.daysUntil ?? 0) <= 0 && entry.trip != nil
@@ -1023,7 +1023,7 @@ struct PinnedHotelWidgetView: View {
   /// N60 (Oliver 5 Dec): one reason line instead of a breakdown. The most telling fact only, else nothing:
   /// your own stay first, then an award, then the critics' score. Never repeats the big guest number, never shows a dash.
   private func reason(_ h: WidgetHotelSnapshot) -> (icon: String, text: String)? {
-    if let ours = h.ourStay, !ours.isEmpty { return ("star.fill", "You stayed · \(ours)") }
+    if let ours = h.ourStay, !ours.isEmpty { return ("star.fill", "We stayed · \(ours)") }
     if let award = h.awardLabel, !award.isEmpty { return ("rosette", award) }
     if let c = h.criticScore { return ("text.quote", "Critics \(c)%") }
     return nil

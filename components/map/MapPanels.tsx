@@ -3,7 +3,7 @@
  * buttons, one hotel card, and two sheets, "On this map" with every choice and the hotels as a list.
  */
 import React, { useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, Platform, Pressable, StyleSheet, View, type ViewProps } from 'react-native';
+import { ActivityIndicator, FlatList, Platform, Pressable, StyleSheet, useWindowDimensions, View, type ViewProps } from 'react-native';
 import { resolveHotelPhotoSource } from '../../lib/bundledMedia';
 import { AWARD_FILTERS, AWARD_LISTS, type AwardFilterId, type DiningMap } from '../../lib/awards';
 import { clearDatePrices, datesShort, priceSteps, setMaxPerNight, shortMoney, useDatePrices } from '../../lib/datePrices';
@@ -70,12 +70,20 @@ export type ColumnButton = { /** the short name on the button in the card */ sho
 /** The same buttons in one line under the search box (Oliver, 28 Dec 2026: beside the menu they made "too much on the right-hand side"). */
 export function MapTools({ buttons }: { buttons: ColumnButton[] }) {
   const c = usePanel();
+  // Android's own shrink-to-fit never grows back: after the map was used the words stood small and to the left (open fold,
+  // 29 Dec 2026). One size for the whole row instead, worked out from its width.
+  const [w, setW] = useState(0);
+  const droid = Platform.OS === 'android';
+  const big = Math.min(useWindowDimensions().fontScale, 1.1);
+  const words = buttons.reduce((n, b) => n + (b.short ?? b.label).length, 0) * 7.7 * big;
+  const room = w - buttons.length * 18 - (buttons.length - 1) * 8 - (buttons.length > 3 ? 0 : buttons.length * 23);
+  const size = droid && w ? 14.5 * Math.max(0.8, Math.min(1, room / words)) : 14.5;
   return (
-    <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
+    <View onLayout={(e) => setW(Math.round(e.nativeEvent.layout.width))} style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
       {buttons.map((b) => (
         <PressableBounce key={b.icon} scaleTo={0.95} wrapStyle={{ flexGrow: 1, flexShrink: 1 }} onPress={b.onPress} accessibilityRole="button" accessibilityLabel={b.label} style={{ height: 44, borderRadius: 22, paddingHorizontal: 8, flexDirection: 'row', gap: 5, alignItems: 'center', justifyContent: 'center', backgroundColor: b.on ? ORANGE : c.bg, borderWidth: 1, borderColor: b.on ? ORANGE : c.line }}>
           {b.busy ? <ActivityIndicator size="small" color={c.ink} /> : buttons.length > 3 ? null : <Ionicons name={b.icon} size={18} color={b.on ? '#FFFFFF' : c.ink} />}
-          <Text style={{ flexShrink: 1, fontSize: 14.5, fontWeight: '700', color: b.on ? '#FFFFFF' : c.ink }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.1}>{b.short ?? b.label}</Text>
+          <Text style={{ flexShrink: 1, fontSize: size, fontWeight: '700', color: b.on ? '#FFFFFF' : c.ink }} numberOfLines={1} adjustsFontSizeToFit={!droid} minimumFontScale={0.8} maxFontSizeMultiplier={1.1}>{b.short ?? b.label}</Text>
         </PressableBounce>
       ))}
     </View>

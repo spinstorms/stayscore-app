@@ -669,12 +669,14 @@ class TripCountdownWidgetProvider : AppWidgetProvider() {
     val idea = if (trip == null) jsonList(snap?.optJSONArray("shortlist")).firstOrNull() ?: jsonList(snap?.optJSONArray("nearby")).firstOrNull() else null
     val title = trip?.optString("name")?.takeIf { it.isNotBlank() } ?: jstr(idea, "name") ?: "Plan your next trip"
     val days = if (trip != null && !trip.isNull("daysUntil")) trip.optInt("daysUntil") else -1
+    // N280: the day you leave home (days stays 0 for the whole trip)
+    val leavesToday = days == 0 && jstr(trip, "startLabel") == java.text.SimpleDateFormat("d MMM yyyy", java.util.Locale.ENGLISH).format(java.util.Date())
     val stopCount = trip?.optInt("stopCount", 0) ?: 0
     val stopWord = if (stopCount == 1) "stop" else "stops"
     val ideaScore = if (idea != null && !idea.isNull("stayOdds")) "${idea.optInt("stayOdds")}%" else ""
     // past 99 days count months, not three digits of days (same wording as the iPhone widgets, Oliver 4 Dec)
     val months = if (days > 99) maxOf(4, Math.round(days / 30.44).toInt()) else -1
-    val badge = if (trip == null) ideaScore else if (months > 0) "${months}mo" else if (days > 0) "${days}d" else if (days == 0) "Now" else if (stopCount > 0) "$stopCount $stopWord" else ""
+    val badge = if (trip == null) ideaScore else if (months > 0) "${months}mo" else if (days > 0) "${days}d" else if (leavesToday) "Today" else if (days == 0) "Now" else if (stopCount > 0) "$stopCount $stopWord" else ""
 
     val tripScore = if (trip != null && !trip.isNull("tripScore")) trip.optInt("tripScore") else -1
     // the next leg belongs to the upcoming trip only
@@ -692,7 +694,7 @@ class TripCountdownWidgetProvider : AppWidgetProvider() {
       }
       if (trip == null) append(if (idea != null) "Plan a trip around it" else "Add a hotel or a flight in StayOdds")
       else if (months > 0) { append("In "); amber("$months"); append(" months · $stopCount ${if (stopCount == 1) "stop" else "stops"}") }
-      else if (days == 0) append("On now · $stopCount ${if (stopCount == 1) "stop" else "stops"}")
+      else if (days == 0) append("${if (leavesToday) "Today" else "On now"} · $stopCount ${if (stopCount == 1) "stop" else "stops"}")
       else if (days > 0) { append("In "); amber("$days"); append(if (days == 1) " day" else " days"); append(" · $stopCount ${if (stopCount == 1) "stop" else "stops"}") }
       else append(if (stopCount > 0) "$stopCount $stopWord planned" else "Add a hotel or a flight")
       // one hotel: its own score is on its row already
@@ -859,7 +861,7 @@ class PinnedHotelWidgetProvider : AppWidgetProvider() {
     val award = hotel?.optString("awardLabel")?.takeIf { it.isNotBlank() && it != "null" }
     val criticPct = if (hotel != null && !hotel.isNull("criticScore")) hotel.optInt("criticScore") else null
     val reason = when {
-      ourStay != null -> "★\u00a0You stayed · $ourStay"
+      ourStay != null -> "★\u00a0We stayed · $ourStay"
       award != null -> "🏅 $award"
       criticPct != null -> "Critics $criticPct%"
       else -> ""
@@ -1692,7 +1694,7 @@ class TopPickWidgetProvider : AppWidgetProvider() {
     views.setTextViewText(R.id.tp_name, h.optString("name"))
     views.setTextViewTextSize(R.id.tp_name, TypedValue.COMPLEX_UNIT_SP, if (big) 19f else 16f)
     // one reason line, as the pinned hotel widget: your stay, else an award, else the critics' score
-    val reason = jstr(h, "ourStay")?.let { "★\u00a0You stayed · $it" }
+    val reason = jstr(h, "ourStay")?.let { "★\u00a0We stayed · $it" }
       ?: jstr(h, "awardLabel")?.let { "🏅 $it" }
       ?: if (!h.isNull("criticScore") && h.has("criticScore")) "Critics ${h.optInt("criticScore")}%" else null
     val detail = listOfNotNull(jstr(h, "country"), if (widthDp >= 180 || big) reason else null).joinToString(" · ")

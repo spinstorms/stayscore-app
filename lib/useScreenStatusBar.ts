@@ -1,6 +1,7 @@
 import { useFocusEffect, useNavigation } from 'expo-router';
 import { setStatusBarStyle } from 'expo-status-bar';
 import { useCallback, useEffect, useRef } from 'react';
+import { StatusBar } from 'react-native';
 import { useSplashVisible } from './splashState';
 
 /**
@@ -112,10 +113,19 @@ export function useBoardStatusBar(style: Style) {
   useEffect(() => {
     if (!ANDROID) return undefined;
     board = style;
-    setStatusBarStyle(style);
+    // a claim on React Native's own stack: setStatusBarStyle only changes the default, so any page's <StatusBar> under the
+    // board took the clock back to black on the dark map (open Android fold, 29 Dec 2026)
+    const mine = StatusBar.pushStackEntry({ barStyle: `${style}-content` });
+    const say = () => setStatusBarStyle(style);
+    say();
+    const later = [80, 600].map((ms) => setTimeout(say, ms));
     return () => {
+      later.forEach(clearTimeout);
       board = null;
-      setStatusBarStyle(droidPage?.style ?? look);
+      StatusBar.popStackEntry(mine);
+      const back = () => { if (!board) setStatusBarStyle(droidPage?.style ?? look); };
+      back();
+      setTimeout(back, 80);
     };
   }, [style]);
 }

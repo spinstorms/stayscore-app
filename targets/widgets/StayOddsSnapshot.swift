@@ -41,6 +41,22 @@ public struct WidgetTripSnapshot: Codable, Identifiable, Hashable {
   public var imageKey: String? = nil
   public var topRated: WidgetHotelSnapshot? = nil
   public var startLabel: String? = nil
+
+  /// N280: the day you leave home. daysUntil stays 0 for the whole trip, so the date itself says it ("29 Dec 2026")
+  public var leavesToday: Bool {
+    guard daysUntil == 0, let startLabel else { return false }
+    let f = DateFormatter()
+    f.locale = Locale(identifier: "en_US_POSIX")
+    f.dateFormat = "d MMM yyyy"
+    return f.string(from: Date()) == startLabel
+  }
+  /// "3 stops", "1 stop"
+  public var stopsText: String { "\(stopCount) stop\(stopCount == 1 ? "" : "s")" }
+  /// "Today · 1 stop", "Now · 3 stops", "Tomorrow · 1 stop", "In 5 days · 3 stops"
+  public var whenText: String {
+    guard let d = daysUntil else { return stopsText }
+    return (leavesToday ? "Today" : d <= 0 ? "Now" : d == 1 ? "Tomorrow" : "In \(d) days") + " · " + stopsText
+  }
 }
 
 public struct WidgetHotelSnapshot: Codable, Identifiable, Hashable {
@@ -222,6 +238,8 @@ public struct WidgetFlightSnapshot: Codable, Identifiable, Hashable {
   public var liveKnown: Bool? = nil
   /// N250: where the plane was last heard, its height and speed
   public var plane: PlaneHeard? = nil
+  /// N279: the photo of the country this flight lands in (the watch showed the next trip's place, 29 Dec 2026)
+  public var regionKey: String? = nil
 
   public var arrivalDate: Date? { arrivalEpochMs.map { Date(timeIntervalSince1970: $0 / 1000) } }
 

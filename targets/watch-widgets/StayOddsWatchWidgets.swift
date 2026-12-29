@@ -284,12 +284,12 @@ struct TripComplicationView: View {
           }
         }
         Fit(trip?.name ?? "Plan a trip", 13, .black)
-        FitLine(text: days.map { "In \($0) days · \(trip?.stopCount ?? 0) stops" } ?? (trip == nil ? "Open StayOdds on iPhone" : "\(trip?.stopCount ?? 0) stops"), weight: .semibold)
+        FitLine(text: trip?.whenText ?? "Open StayOdds on iPhone", weight: .semibold)
           .foregroundStyle(.secondary)
       }
     case .accessoryInline:
       if let d = days {
-        FitInline(trip?.name ?? "StayOdds trip", head: "\(d)d · ", symbol: "suitcase.rolling")
+        FitInline(trip?.name ?? "StayOdds trip", head: d > 0 ? "\(d)d · " : trip?.leavesToday == true ? "Today · " : "Now · ", symbol: "suitcase.rolling")
       } else {
         FitInline(trip?.name ?? "StayOdds", symbol: "suitcase.rolling")
       }
@@ -297,7 +297,7 @@ struct TripComplicationView: View {
       ZStack {
         AccessoryWidgetBackground()
         VStack(spacing: 0) {
-          Text(days.map { "\($0)d" } ?? pct(trip?.tripScore))
+          Text(days.map { $0 > 0 ? "\($0)d" : "Now" } ?? pct(trip?.tripScore))
             .font(.system(size: 16, weight: .black, design: .rounded))
             .minimumScaleFactor(0.6).lineLimit(1).padding(.horizontal, 4)
           Text(days != nil ? "TRIP" : "SCORE").font(.system(size: 7.5, weight: .heavy))

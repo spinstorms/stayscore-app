@@ -1294,8 +1294,12 @@ private struct JRoute: View {
   let m: LiveModel
   @Environment(\.jIsland) private var island
   @Environment(\.jTight) private var tight
+  /// the codes' own size: the line and the plane stand level with them
+  private var code: CGFloat { island ? 22 : [30, 27, 24, 22][tight] }
   var body: some View {
-    HStack(alignment: .bottom, spacing: 10) {
+    // from the top, so the two airport codes are level whatever stands under them (29 Dec 2026: BKK had two lines under
+    // it and LHR one, and from the bottom LHR hung lower)
+    HStack(alignment: .top, spacing: 10) {
       VStack(alignment: .leading, spacing: island || tight > 0 ? 0 : 2) {
         Text(m.a.fromCode ?? "").font(.system(size: island ? 22 : [30, 27, 24, 22][tight], weight: .black)).foregroundStyle(.white)
         if !m.departClock.isEmpty {
@@ -1339,7 +1343,7 @@ private struct JRoute: View {
         .frame(height: 22).frame(maxHeight: .infinity, alignment: .center)
       }
       .frame(height: 22)
-      .padding(.bottom, 9)
+      .padding(.top, max(0, (code * 1.193 - 22) / 2))
       VStack(alignment: .trailing, spacing: island || tight > 0 ? 0 : 2) {
         Text(m.a.toCode ?? "").font(.system(size: island ? 22 : [30, 27, 24, 22][tight], weight: .black)).foregroundStyle(.white)
         if !m.arriveClock.isEmpty {

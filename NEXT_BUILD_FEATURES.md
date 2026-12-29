@@ -1,13 +1,13 @@
 # StayOdds: every feature waiting for the next build
 
-Made by `scripts/features-list.py` on 29 Dec 2026, 00:07 UTC from `scripts/verify-next-build.py`.
+Made by `scripts/features-list.py` on 29 Dec 2026, 03:07 UTC from `scripts/verify-next-build.py`.
 ✓ = the code is in this repo (checked now). Nothing here is built until Oliver says go; run the check before any build.
 Already built? = checked against the code of the latest builds (iPhone 1.3.9 on the App Store, Android 1.3.9 (20) in closed testing, both from 17f8b2f). Items marked ✓ there are in people's hands already and must not be redone; only **new** items (and any ✗) are for the next build.
 Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.md under the same number.
 
-**274 of 274 ready**
+**278 of 278 ready**
 
-## For the next build (141)
+## For the next build (145)
 
 - **N136** ✓ code written · iPhone: Live Activity header with no flight number saved shows just the route ("KEF → LHR"), not "· KEF → LHR" (Oliver 13 Dec, BA803 home from Reykjavik)
 - **N137** ✓ code written · iPhone: Live Activity push-to-start (iOS 17.2+): the flight card appears on the Lock Screen by itself on the travel day without opening StayOdds, like Flighty. The app sends its pushToStartToken to Supabase (live-activity-push stores it per device); a scheduled run sends an ActivityKit "start" push about 12 h before departure (and a fresh one for the second half of flights over Apple's 8 h limit), then the normal update pushes take over. Oliver 13 Dec: next build, not urgent
@@ -150,6 +150,10 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 - **N274** ✓ code written · Both: Watch in every language at the largest text: no word broken in two or clipped by the round edge, titles take a second line instead of fading, short day names in Arabic and Farsi (Oliver 28 Dec: "test the different languages")
 - **N275** ✓ code written · Android: Android widgets for somebody with no trip yet: the Trip widget shows a hotel on its own photo with its score, like the iPhone, never an invented "5 stops planned"; weather, passport, prices, packing and drive get a photo instead of a black box (28 Dec, found on the finished 1.8.1)
 - **N276** ✓ code written · Android: Android flight notification counts the days as the app and the widgets do, midnight to midnight (29 Dec 2026)
+- **N277** ✓ code written · iPhone + Android: Widgets say "We stayed", not "You stayed", with our own score out of 25, on iPhone and Android (29 Dec 2026)
+- **N278** ✓ code written · iPhone: Lock Screen flight card: the two airport codes and the plane line are level whatever stands under them (29 Dec 2026)
+- **N279** ✓ code written · iPhone / Watch: Apple Watch flight card: the photo is of the country the flight lands in, not the next trip (29 Dec 2026)
+- **N280** ✓ code written · iPhone + Android: The day you leave: trip widgets say "Today", on iPhone, Android and the watch faces (they said "1 STOP" and "In 0 days") (29 Dec 2026)
 
 ## Every item, with what is already built
 
@@ -429,6 +433,10 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N274 | Watch in every language at the largest text: no word broken in two or clipped by the round edge, titles take a second line instead of fading, short day names in Arabic and Farsi (Oliver 28 Dec: "test the different languages") | Both | ✓ | **new** |
 | N275 | Android widgets for somebody with no trip yet: the Trip widget shows a hotel on its own photo with its score, like the iPhone, never an invented "5 stops planned"; weather, passport, prices, packing and drive get a photo instead of a black box (28 Dec, found on the finished 1.8.1) | Android | ✓ | **new for Android** |
 | N276 | Android flight notification counts the days as the app and the widgets do, midnight to midnight (29 Dec 2026) | Android | ✓ | **new for Android** |
+| N277 | Widgets say "We stayed", not "You stayed", with our own score out of 25, on iPhone and Android (29 Dec 2026) | iPhone + Android | ✓ | **new** |
+| N278 | Lock Screen flight card: the two airport codes and the plane line are level whatever stands under them (29 Dec 2026) | iPhone | ✓ | **new** |
+| N279 | Apple Watch flight card: the photo is of the country the flight lands in, not the next trip (29 Dec 2026) | iPhone / Watch | ✓ | **new** |
+| N280 | The day you leave: trip widgets say "Today", on iPhone, Android and the watch faces (they said "1 STOP" and "In 0 days") (29 Dec 2026) | iPhone + Android | ✓ | **new** |
 
 ## Already on phones by update (switch fully on with the build where noted)
 

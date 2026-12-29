@@ -297,6 +297,8 @@ export interface WidgetFlightSnapshot {
   zoneDiff?: string;
   /** e.g. "Singapore" */
   arrivePlace?: string;
+  /** N279: the photo of the country it lands in, for the Apple Watch */
+  regionKey?: string;
   /** landing as a real moment, only when the times are real (not estimated): drives the landing alert */
   arrivalEpochMs?: number;
   /** "09:00" landing at home, no day marker, for the landing alert */
@@ -434,6 +436,10 @@ function toLegSnapshot(id: string, leg: RawLeg, fallbackRoute: string, homeZone?
     homeTz: homeZone || undefined,
     homeAway: homeZone ? awayFromHome(leg.fromCode, leg.toCode, homeZone) : undefined,
     arrivePlace: lt?.arrivePlace,
+    regionKey: (() => {
+      const to = airportByCode(leg.toCode);
+      return to ? regionalKeyNear(to.lat, to.lng)?.replace(/-/g, '_') : undefined;
+    })(),
     arrivalEpochMs: lt?.arrive && !lt.estimated ? lt.arrive.getTime() : undefined,
     arriveHomeHHMM: lt?.arriveHome ? lt.arriveHome.replace(/\s*[+-]\d+d$/, '') : undefined,
     // the new departure time when late, so the Watch's "Departs 09:20" says 09:50 like the phone (Oliver 18 Dec, BA612)
