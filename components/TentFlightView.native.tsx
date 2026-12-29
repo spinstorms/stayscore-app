@@ -55,7 +55,7 @@ import { FLIGHT_COLORS, flightStatusColor } from '../lib/flightColors';
 import { osmAround, weatherAround, type AroundWeather, type OsmPlace } from '../lib/aroundExtras';
 import { hasLeftAirport } from '../lib/nearby';
 import { terminalPoint } from '../lib/airportTerminals';
-import { appleCameraForView, cameraForView, cameraHeldAt, mx, my } from './map/types';
+import { appleCameraForView, applePart, cameraForView, cameraHeldAt, mx, my, tileZoomOfApple, tileZoomOfSpan } from './map/types';
 import { useMapSafeArea } from './map/useMapSafeArea';
 import { useClearMapInset } from './map/useClearMapInset';
 import { setHeldMapInset, rearDisplayAvailable, startRearDisplay, stopRearDisplay } from '../lib/widgetSync';
@@ -1138,8 +1138,10 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
   // Apple's map centres inside its safe area: the Duo's clock column on the right pushed the plane under the buttons
   const { ref: frameRef, onLayout: measureFrame, safe, safeKey } = useMapSafeArea();
   const chipRoom = roomy ? 30 : stage === 'before' ? 58 : stage === 'landed' ? 52 : 0;
-  // the furthest out Google's map really goes here, once it has shown it will not go as far as it was asked (Android)
-  const [heldZoom, setHeldZoom] = useState(0);
+  // the furthest out the map really goes here, once it has shown it will not go as far as it was asked (Google's and
+  // Apple's both stop); it goes with the size of the map, so a turned or folded phone finds its own again
+  const [held, setHeld] = useState({ zoom: 0, w: 0, h: 0 });
+  const heldZoom = held.w === mapSize.w && held.h === mapSize.h ? held.zoom : 0;
   const baseCamera = useMemo(() => {
     if (!from || !to || !(mapSize.w > 0 && mapSize.h > 0) || (IOS && !safe)) return null;
     const W = mapSize.w;
@@ -1193,9 +1195,10 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
       if (maxLat - minLat < minSpan) { const m = (minLat + maxLat) / 2; minLat = m - minSpan / 2; maxLat = m + minSpan / 2; }
       if (maxLng - minLng < minSpan) { const m = (minLng + maxLng) / 2; minLng = m - minSpan / 2; maxLng = m + minSpan / 2; }
       const box = { minLat, maxLat, minLng, maxLng };
-      if (IOS) return appleCameraForView(box, W, H, cover, maxZoom, safe);
+      const keep = stage === 'air' && plane ? plane : from;
+      if (IOS) return appleCameraForView(box, W, H, cover, maxZoom, safe, heldZoom ? { zoom: heldZoom, pts, keep, to } : null);
       const cam = cameraForView(box, W, H, cover, maxZoom);
-      return heldZoom && cam.zoom < heldZoom ? cameraHeldAt(pts, stage === 'air' && plane ? plane : from, to, heldZoom, W, H, cover) : cam;
+      return heldZoom && cam.zoom < heldZoom ? cameraHeldAt(pts, keep, to, heldZoom, W, H, cover) : cam;
     };
     if (showAirportMap && terminalAt) {
       // the terminal about 250 m across: all the way in, where Apple draws the terminal's inside and Google its indoor
@@ -1240,8 +1243,17 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
   const asked = useRef({ zoom: 0, at: 0 });
   const onGoogleCamera = (e: { zoom: number }) => {
     const z = e?.zoom;
-    if (typeof z !== 'number' || !(z > asked.current.zoom + 0.25) || z > 3.6 || Date.now() - asked.current.at > 6000) return;
-    setHeldZoom((o) => (o && o <= z + 0.02 ? o : z));
+    if (typeof z === 'number') mapWentTo(z, asked.current.zoom);
+  };
+  const mapWentTo = (z: number, wanted: number) => {
+    if (!Number.isFinite(z) || !(z > wanted + 0.25) || z > 3.6 || Date.now() - asked.current.at > 6000) return;
+    const { w, h } = mapSize;
+    setHeld((o) => (o.zoom && o.w === w && o.h === h && o.zoom <= z + 0.02 ? o : { zoom: z, w, h }));
+  };
+  const onAppleCamera = (e: { longitudeDelta?: number; coordinates?: { latitude?: number } }) => {
+    if (!e?.longitudeDelta || !camera || !(mapSize.w > 0)) return;
+    const part = applePart(mapSize.w, mapSize.h, safe);
+    mapWentTo(tileZoomOfSpan(e.longitudeDelta, part.w), tileZoomOfApple(asked.current.zoom, part.w, part.h, camera.coordinates.latitude ?? 0));
   };
   // the first camera the map is made with (set once, when the map's size is first known)
   const firstCam = useRef(camera);
@@ -1492,6 +1504,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
                 ...(aheadLine.length >= 2 ? [{ id: `tent:ahead:${mv}`, coordinates: aheadLine, color: '#FFFFFF', width: 4, contourStyle: 'GEODESIC' as never }] : []),
                 ...(flownLine.length >= 2 ? [{ id: `tent:flown:${mv}`, coordinates: flownLine, color: flightColor, width: 5, contourStyle: 'GEODESIC' as never }] : []),
               ]}
+              onCameraMove={onAppleCamera}
               properties={appleProps(sat && !showAirportMap, stage === 'landed')}
               uiSettings={{ compassEnabled: false, scaleBarEnabled: false, myLocationButtonEnabled: false, togglePitchEnabled: false } as never}
             />

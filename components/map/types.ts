@@ -196,16 +196,41 @@ export function appleZoomFor(tileZoom: number, w: number, h: number, lat: number
  * part MapKit really uses: the view less `safe` (the window's safe area where it overlaps the map, from
  * useMapSafeArea), with the covers measured from that part, then convert to Apple's zoom.
  */
-export function appleCameraForView(b: MapBounds, w: number, h: number, cover: CoverInsets, maxZoom: number, safe?: CoverInsets | null) {
+export function appleCameraForView(b: MapBounds, w: number, h: number, cover: CoverInsets, maxZoom: number, safe?: CoverInsets | null, held?: { zoom: number; pts: { lat: number; lng: number }[]; keep: { lat: number; lng: number }; to: { lat: number; lng: number } } | null) {
   const s = safe ?? { top: 0, right: 0, bottom: 0, left: 0 };
-  const W = Math.max(Math.min(120, w), w - s.left - s.right);
-  const H = Math.max(Math.min(120, h), h - s.top - s.bottom);
+  const { w: W, h: H } = applePart(w, h, safe);
   const c = {
     top: Math.max(0, cover.top - s.top),
     right: Math.max(0, cover.right - s.right),
     bottom: Math.max(0, cover.bottom - s.bottom),
     left: Math.max(0, cover.left - s.left),
   };
-  const cam = cameraForView(b, W, H, c, maxZoom);
+  let cam = cameraForView(b, W, H, c, maxZoom);
+  // Apple's map has a furthest view too (`held.zoom`, once it has shown it): frame for the view it really gives
+  if (held && cam.zoom < held.zoom) cam = cameraHeldAt(held.pts, held.keep, held.to, held.zoom, W, H, c);
   return { ...cam, zoom: appleZoomFor(cam.zoom, W, H, cam.coordinates.latitude) };
+}
+
+/** The part of the view Apple's map works in: the view less the safe area. */
+export function applePart(w: number, h: number, safe?: CoverInsets | null) {
+  const s = safe ?? { top: 0, right: 0, bottom: 0, left: 0 };
+  return { w: Math.max(Math.min(120, w), w - s.left - s.right), h: Math.max(Math.min(120, h), h - s.top - s.bottom) };
+}
+
+/** The tile zoom Apple's map really shows, from the degrees of longitude it says are across a map `w` points wide. */
+export function tileZoomOfSpan(longitudeDelta: number, w: number): number {
+  return Math.log2((360 * w) / (256 * longitudeDelta));
+}
+
+/** The tile zoom an Apple zoom stands for (the other way round from appleZoomFor). */
+export function tileZoomOfApple(appleZoom: number, w: number, h: number, lat: number): number {
+  let lo = -2;
+  let hi = 22;
+  for (let i = 0; i < 40; i++) {
+    const mid = (lo + hi) / 2;
+    // (<=: past the furthest region MapKit takes, many tile zooms share one Apple zoom, and the closest is the one shown)
+    if (appleZoomFor(mid, w, h, lat) <= appleZoom) lo = mid;
+    else hi = mid;
+  }
+  return (lo + hi) / 2;
 }
