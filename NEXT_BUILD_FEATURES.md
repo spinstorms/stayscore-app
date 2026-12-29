@@ -1,21 +1,20 @@
 # StayOdds: every feature waiting for the next build
 
-Made by `scripts/features-list.py` on 29 Dec 2026, 10:19 UTC from `scripts/verify-next-build.py`.
+Made by `scripts/features-list.py` on 29 Dec 2026, 10:22 UTC from `scripts/verify-next-build.py`.
 ✓ = the code is in this repo (checked now). Nothing here is built until Oliver says go; run the check before any build.
 Already built? = checked against the code of the latest builds (iPhone 1.3.9 on the App Store, Android 1.3.9 (20) in closed testing, both from 17f8b2f). Items marked ✓ there are in people's hands already and must not be redone; only **new** items (and any ✗) are for the next build.
 Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.md under the same number.
 
-**283 of 285 ready** · items marked ✗ still need code
+**285 of 285 ready**
 
-## For the next build (153)
+## For the next build (152)
 
-- **N129** ✗ code still to write · iPhone: Widget countdown agrees with the app (QA 12 Dec): flight widgets say "Flight in 209 days" in calendar days to the flight's day, whole days under a year (said "In 7 months"); the trip Lock Screen widget says "Trip starts in 210 days"
 - **N136** ✓ code written · iPhone: Live Activity header with no flight number saved shows just the route ("KEF → LHR"), not "· KEF → LHR" (Oliver 13 Dec, BA803 home from Reykjavik)
 - **N137** ✓ code written · iPhone: Live Activity push-to-start (iOS 17.2+): the flight card appears on the Lock Screen by itself on the travel day without opening StayOdds, like Flighty. The app sends its pushToStartToken to Supabase (live-activity-push stores it per device); a scheduled run sends an ActivityKit "start" push about 12 h before departure (and a fresh one for the second half of flights over Apple's 8 h limit), then the normal update pushes take over. Oliver 13 Dec: next build, not urgent
 - **N138** ✓ code written · iPhone: In-air Live Activity: no stranded plane on the moving bar (a Live Activity can't move a picture between pushes, so with no Wi-Fi the plane sat near the start while the bar filled, Oliver 13 Dec); landed widget row shows TERMINAL 5 when the app sends T5
 - **N139** ✓ code written · Android: Pixel Fold tent mode: the flight board moves to the outer screen when the phone is half open on its inside screen (Android rear display mode, WindowAreaController), plus a rail button (Oliver 13 Dec)
 - **N140** ✓ code written · iPhone: iPhone: the plane on the Lock Screen flight card moves with each 5-minute update while the phone has signal; when updates stop (no Wi-Fi) the card hands over to Apple's own moving bar with no plane left behind (Oliver 13 Dec: "why can't we put a plane which moves?")
-- **N141** ✗ code still to write · iPhone: Duo narrow Dynamic Island: a countdown of a day or more shows the days big over "days" (it read "2…d", Oliver 14 Dec)
+- **N141** ✓ code written · iPhone: Duo narrow Dynamic Island: a countdown of a day or more shows the days big over "days" (it read "2…d", Oliver 14 Dec)
 - **N142** ✓ code written · Android: Android live alert a day or more out says "in 2 days" instead of a ticking "49:12:03", matching the iPhone island (Oliver 14 Dec)
 - **N143** ✓ code written · iPhone + Android: Trip weather widget (iPhone small/medium/large + Lock Screen, Apple Watch complication, Android): the hotel you're at or the next one on its own photo with its logo, today's weather and the days to come, the rest of the trip on the large one; tapping opens the weather page on that trip (Oliver 14 Dec)
 - **N144** ✓ code written · iPhone: Weather on the Live Activities: the flight card shows the weather where you land (before take-off, in the air, after landing), the hotel card today's weather at the hotel; Supabase pushes keep it (Oliver 14 Dec)
@@ -293,7 +292,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N126 | Launch screen status bar light on the dark navy splash (QA 12 Dec, iPhone 17: dark clock and battery on #0B1720). TO WRITE before the build: app.json expo.ios.infoPlist "UIStatusBarStyle": "UIStatusBarStyleLightContent" (the app sets its own style per screen once it runs) | Both | ✓ | ✓ in both 1.3.9 builds |
 | N127 | Watch QA (12 Dec): flight card "Departs in"/"Lands in" in white with a shadow on a darker fade; Taxi card uses the demo trip when it is the only trip (said "Add a trip" while the demo showed); bedside clock hides the system time that repeated the big clock; Near you rows on the hotel photo (else its country photo); Emirates as its wide wordmark on the Watch flight card and widgets (assets/flight-logos/airline_ek.png, was a tiny red square) | iPhone / Watch | ✓ | ✓ in iPhone 1.3.9 |
 | N128 | Permission texts say "phone" nowhere (iPad QA 12 Dec) and are true (25 Dec, see N237), in app.json and all 11 InfoPlist locales | Both | ✓ | ✓ in both 1.3.9 builds |
-| N129 | Widget countdown agrees with the app (QA 12 Dec): flight widgets say "Flight in 209 days" in calendar days to the flight's day, whole days under a year (said "In 7 months"); the trip Lock Screen widget says "Trip starts in 210 days" | iPhone | ✗ | ✓ in iPhone 1.3.9 |
+| N129 | Widget countdown agrees with the app (QA 12 Dec): flight widgets say "Flight in 45 days" in calendar days to the flight's day, months from two months away (N285); the trip Lock Screen widget says "Trip starts in 45 days" | iPhone | ✓ | ✓ in iPhone 1.3.9 |
 | N130 | Watch crash fix (QA 12 Dec, found before 1.3.8 shipped): the Taxi card's "Other hotels" button moved from the toolbar into the card (a toolbar item there closed the app whenever a trip had more than one hotel); bedside clock in its own NavigationStack with the demo trip (said "Add a trip"); Near you uses the country photo once only | iPhone / Watch | ✓ | ✓ in iPhone 1.3.9 |
 | N131 | Native map keeps its camera (1.3.9): expo-maps remembers where its camera last came to rest and puts it back when the map appears again on MapKit's default view (the Americas) after a tab switch; the cameraPosition nudge in TripRouteMap stays as a fallback (a plain @StateObject was tried and broke every ref camera move) | Both | ✓ | ✓ in both 1.3.9 builds |
 | N132 | Map centred right of the side panel (1.3.9): iPad landscape and the open Duo tell the native map how wide the full-height side panel on the left is (safeAreaPadding .leading), so MapKit centres the globe and fly-tos in the open part and keeps Apple's logo + Legal beside the panel; 0 on phones and portrait sheets | iPhone | ✓ | ✓ in iPhone 1.3.9 |
@@ -305,7 +304,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N138 | In-air Live Activity: no stranded plane on the moving bar (a Live Activity can't move a picture between pushes, so with no Wi-Fi the plane sat near the start while the bar filled, Oliver 13 Dec); landed widget row shows TERMINAL 5 when the app sends T5 | iPhone | ✓ | **new** |
 | N139 | Pixel Fold tent mode: the flight board moves to the outer screen when the phone is half open on its inside screen (Android rear display mode, WindowAreaController), plus a rail button (Oliver 13 Dec) | Android | ✓ | **new for Android** |
 | N140 | iPhone: the plane on the Lock Screen flight card moves with each 5-minute update while the phone has signal; when updates stop (no Wi-Fi) the card hands over to Apple's own moving bar with no plane left behind (Oliver 13 Dec: "why can't we put a plane which moves?") | iPhone | ✓ | **new** |
-| N141 | Duo narrow Dynamic Island: a countdown of a day or more shows the days big over "days" (it read "2…d", Oliver 14 Dec) | iPhone | ✗ | **new** |
+| N141 | Duo narrow Dynamic Island: a countdown of a day or more shows the days big over "days" (it read "2…d", Oliver 14 Dec) | iPhone | ✓ | **new** |
 | N142 | Android live alert a day or more out says "in 2 days" instead of a ticking "49:12:03", matching the iPhone island (Oliver 14 Dec) | Android | ✓ | **new for Android** |
 | N143 | Trip weather widget (iPhone small/medium/large + Lock Screen, Apple Watch complication, Android): the hotel you're at or the next one on its own photo with its logo, today's weather and the days to come, the rest of the trip on the large one; tapping opens the weather page on that trip (Oliver 14 Dec) | iPhone + Android | ✓ | **new** |
 | N144 | Weather on the Live Activities: the flight card shows the weather where you land (before take-off, in the air, after landing), the hotel card today's weather at the hotel; Supabase pushes keep it (Oliver 14 Dec) | iPhone | ✓ | **new** |
