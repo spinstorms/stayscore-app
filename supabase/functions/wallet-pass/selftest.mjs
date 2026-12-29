@@ -263,9 +263,11 @@ check(cardPass.backgroundColor === 'rgb(201, 162, 66)', `status card: gold card 
   const hp = await runOther('status-hotel', await kit.buildStatusCard(h.card, { signer, logoBytes: brand('marriott-bonvoy') }));
   check(Date.now() - t0 < 2500, `hotel card: made in ${Date.now() - t0} ms`);
   check(hp.backgroundColor === 'rgb(75, 79, 84)' && /The hotel may ask/.test(JSON.stringify(hp)) && !/Airline staff/.test(JSON.stringify(hp)), 'hotel card: its own colour, says it is not issued by the hotel');
-  check(hp.storeCard?.headerFields?.[0]?.label === 'TITANIUM ELITE' && hp.storeCard.headerFields[0].value === '123456789' && !hp.barcodes, 'hotel card: status over number top right, nothing to scan');
+  check(hp.generic?.headerFields?.[0]?.value === 'Titanium Elite' && hp.generic.primaryFields[0].value === 'Alex Morgan' && hp.generic.secondaryFields[0].value === '123456789' && hp.generic.auxiliaryFields[0].value === 'StayOdds' && !hp.barcodes, 'hotel card: status top right, name, number and Made in one under the other, nothing to scan');
   const rj = await runOther('status-rj', await kit.buildStatusCard(normaliseStatusCard({ airline: 'RJ', airlineName: 'Royal Jordanian', programme: 'Royal Club', tier: 'Gold Sparrow', number: '1234567890', name: 'Alex Morgan', alliance: 'oneworld', allianceTier: 'Sapphire', bg: ['#aa7a36'], ink: '#fff3d6', label: '#fff3d6' }).card, { signer }));
   check(rj.foregroundColor === 'rgb(255, 243, 214)' && rj.labelColor === 'rgb(255, 243, 214)' && rj.generic.primaryFields[0].value === 'Alex Morgan', 'airline card: the real gold with its cream writing, name big');
+  const ba = await runOther('status-ba', await kit.buildStatusCard(normaliseStatusCard({ airline: 'BA', airlineName: 'British Airways', programme: 'The British Airways Club', tier: 'Gold', number: '12345678', name: 'Alex Morgan', alliance: 'oneworld', allianceTier: 'Emerald', bg: ['#9a7002'], ink: '#ffffff' }).card, { signer }));
+  check(ba.eventTicket?.secondaryFields[0].value === 'Alex Morgan' && ba.eventTicket.auxiliaryFields.map((f) => f.row).join() === '0,1', 'airline card: name, number and Made in on lines of their own');
   const bad = normaliseStatusCard({ programme: 'X', tier: 'Gold', bg: ['red', 'url(x)', '#fff'], ink: '#000' });
   check(bad.ok && bad.card.bg.length === 0 && !bad.card.ink, 'status card: only real hex colours are taken');
   const pale = await runOther('status-pale', await kit.buildStatusCard(normaliseStatusCard({ programme: 'Pale', tier: 'Silver', bg: ['#e4e6e8'], ink: '#ffffff' }).card, { signer }));

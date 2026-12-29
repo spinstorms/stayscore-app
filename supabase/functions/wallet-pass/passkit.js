@@ -364,7 +364,6 @@ export function allianceMark(card) {
 
 const HEX = /^#[0-9a-f]{6}$/i;
 const LAYOUTS = ['corner', 'name', 'club', 'band'];
-const TRIALS = ['t1', 't2', 't3', 't4'];
 const rgbOf = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 const cssOf = (c) => `rgb(${c.map(Math.round).join(', ')})`;
 const mixOf = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
@@ -414,7 +413,6 @@ export function normaliseStatusCard(body) {
       // 'club' = British Airways: status top right, a band with the Club's crest and oneworld; 'band' = the programme's
       // logo and the number on top, the status big on a band in its colour beside the alliance's logo
       layout: LAYOUTS.includes(body.layout) ? body.layout : body.hotel === true ? 'corner' : { BA: 'club', RJ: 'name' }[String(body.airline || '').toUpperCase()] || 'band',
-      trial: TRIALS.includes(body.trial) ? body.trial : '',
       band: typeof body.band === 'string' && HEX.test(body.band) ? body.band : '',
       airline: clean(body.airline, 3).toUpperCase().replace(/[^A-Z0-9]/g, ''),
       airlineName: clean(body.airlineName, 50),
@@ -437,29 +435,28 @@ export function statusCardJson(card, opts) {
   const right = 'PKTextAlignmentRight';
   const by = { key: 'by', label: 'MADE IN', value: 'StayOdds' };
   const alliance = card.alliance && card.allianceTier ? { key: 'alliance', label: card.alliance.toUpperCase(), value: card.allianceTier } : null;
-  const corner = card.layout === 'corner';
   const name = card.name ? { key: 'name', label: card.layout === 'club' ? 'MEMBER NAME' : 'NAME', value: card.name } : null;
   const number = card.number ? { key: 'number', label: 'MEMBERSHIP NUMBER', value: card.number } : null;
-  const fields = corner
+  // One under the other down the left, as on British Airways' own card, so the length of the card is used (Oliver, 29 Dec
+  // 2026). Wallet only does that for an event ticket (rows, and a 98 point band) and a generic card; a store card with no
+  // code to scan puts them all on one line.
+  const lines = [name, number].filter(Boolean);
+  const stacked = { secondaryFields: lines.slice(0, 1), auxiliaryFields: [...lines.slice(1).map((f) => ({ ...f, row: 0 })), { ...by, row: lines.length > 1 ? 1 : 0 }] };
+  const style = card.layout === 'club' || card.layout === 'band' ? 'eventTicket' : 'generic';
+  const fields = card.layout === 'corner'
     ? {
-        headerFields: number ? [{ key: 'number', label: card.tier.toUpperCase(), value: card.number, textAlignment: right }] : [],
-        primaryFields: [number && name ? { key: 'name', label: 'Member', value: card.name } : { key: 'tier', label: card.programme, value: card.tier }],
-        secondaryFields: alliance ? [alliance, { ...by, textAlignment: right }] : [by],
-        auxiliaryFields: [],
+        headerFields: name ? [{ key: 'tier', label: 'STATUS', value: card.tier, textAlignment: right }] : [],
+        primaryFields: [name || { key: 'tier', label: 'STATUS', value: card.tier }],
+        secondaryFields: number ? [number] : [by],
+        auxiliaryFields: number ? [by] : [],
       }
     : card.layout === 'club'
-      ? {
-          headerFields: [{ key: 'tier', value: card.tier, textAlignment: right }],
-          primaryFields: [],
-          secondaryFields: [name || number].filter(Boolean),
-          auxiliaryFields: [...(name && number ? [number] : []), { ...by, ...(name && number ? { textAlignment: right } : {}) }],
-        }
+      ? { headerFields: [{ key: 'tier', label: ' ', value: card.tier, textAlignment: right }], primaryFields: [], ...stacked }
       : card.layout === 'band'
         ? {
-            headerFields: number ? [{ key: 'number', label: 'MEMBER NO.', value: card.number, textAlignment: right }] : [],
+            headerFields: [],
             primaryFields: [{ key: 'tier', label: alliance ? `${card.alliance} ${String(card.allianceTier).replace(card.alliance, '').trim()}` : card.programme, value: card.tier }],
-            secondaryFields: [...(name ? [name] : []), { ...by, ...(name ? { textAlignment: right } : {}) }],
-            auxiliaryFields: [],
+            ...stacked,
           }
         : {
             headerFields: [],
@@ -475,7 +472,7 @@ export function statusCardJson(card, opts) {
     organizationName: 'StayOdds',
     description: `Your ${card.programme} status (made by you in StayOdds)`,
     ...colours,
-    [card.layout === 'name' ? 'generic' : 'storeCard']: {
+    [style]: {
       ...fields,
       backFields: [
         { key: 'about', label: 'ABOUT THIS CARD', value: `Your status card, made by you in StayOdds. Not issued by ${issuer}. ${card.hotel ? 'The hotel' : 'Airline staff'} may ask for your official card or app.` },
@@ -485,16 +482,6 @@ export function statusCardJson(card, opts) {
       ],
     },
   };
-  if (card.trial) {
-    const style = card.layout === 'name' ? 'generic' : 'storeCard';
-    const f = pass[style];
-    delete pass[style];
-    const rows = { secondaryFields: [name].filter(Boolean), auxiliaryFields: [{ ...number, row: 0 }, { ...by, row: 1 }] };
-    if (card.trial === 't1') pass.eventTicket = { ...f, ...rows };
-    if (card.trial === 't2') pass.generic = { ...f, primaryFields: [name], secondaryFields: [number], auxiliaryFields: [by] };
-    if (card.trial === 't3') pass.storeCard = { ...f, ...rows };
-    if (card.trial === 't4') pass.storeCard = { ...f, ...rows };
-  }
   if (opts.logoText) pass.logoText = opts.logoText;
   return pass;
 }
@@ -943,7 +930,7 @@ export function createPassKit(deps) {
    * white, so a pale colour is deepened until white reads on it.
    */
   function cardBand(card, W, H) {
-    const k = H / 144;
+    const k = W / 375;
     const club = card.layout === 'club';
     const white = [255, 255, 255];
     const deep = (c) => { let o = c; for (let i = 0; i < 24 && contrastOf(o, white) < 2.9; i++) o = mixOf(o, [0, 0, 0], 0.05); return o; };
@@ -963,19 +950,11 @@ export function createPassKit(deps) {
     // Gold Guest List's card is white: the crest and the words take its gold
     const art = contrastOf(base, white) < 2 ? rgbOf(card.ink || '#9a7002') : white;
     if (club) {
-      lay(data, W, ALLIANCE_MARKS['ba-crest'], Math.round(112 * k), 16 * k, 16 * k, art);
-      lay(data, W, ALLIANCE_MARKS['ba-words'], Math.round(56 * k), edge, 16 * k, art, true);
-      if (mark) lay(data, W, ALLIANCE_MARKS[mark], Math.round((mark === 'oneworld' ? 34 : 42) * k), edge, 86 * k, tint, true);
-    } else if (mark) lay(data, W, ALLIANCE_MARKS[mark], Math.round(76 * k), edge - 4 * k, 34 * k, tint, true);
+      lay(data, W, ALLIANCE_MARKS['ba-crest'], Math.round(78 * k), 16 * k, 10 * k, art);
+      lay(data, W, ALLIANCE_MARKS['ba-words'], Math.round(44 * k), edge, 8 * k, art, true);
+      if (mark) lay(data, W, ALLIANCE_MARKS[mark], Math.round((mark === 'oneworld' ? 30 : 38) * k), edge, 56 * k, tint, true);
+    } else if (mark) lay(data, W, ALLIANCE_MARKS[mark], Math.round(66 * k), edge - 4 * k, 16 * k, tint, true);
     return img.encodePNG({ width: W, height: H, data, channels: 3 });
-  }
-
-  function tallBand(card, W, H, T) {
-    const b = img.decodeImage(cardBand(card, W, H));
-    const data = new Uint8Array(W * T * 3);
-    const c = rgbOf(card.bg[0]);
-    for (let i = 0; i < W * T; i++) for (let j = 0; j < 3; j++) data[i * 3 + j] = i < W * H ? b.data[i * 4 + j] : c[j];
-    return img.encodePNG({ width: W, height: T, data, channels: 3 });
   }
 
   /** the band behind the tier's name: the card's own colours with a soft shine across, melting into the card top and bottom */
@@ -1009,9 +988,7 @@ export function createPassKit(deps) {
     const beside = card.layout === 'name' && allianceMark(card);
     const { files, hasLogo } = baseFiles(logoBytes, look.ink, look.dark ? 'markLight' : 'markWhite', beside ? 108 : card.layout === 'club' ? 66 : LOGO.w);
     if (beside) addAlliance(files, card, look.ink, hasLogo);
-    if (banded) for (const [k, file] of [[1, 'strip.png'], [2, 'strip@2x.png'], [3, 'strip@3x.png']]) files[file] = card.trial === 't4' ? tallBand(card, 375 * k, 144 * k, 250 * k) : cardBand(card, 375 * k, 144 * k);
-    // one flat colour, as Wallet's real cards are; the band only where the real card itself runs from one colour to another
-    else if (card.bg[1] && card.layout === 'corner') Object.assign(files, sheen(rgbOf(card.bg[0]), rgbOf(card.bg[1]), look.dark));
+    if (banded) for (const [k, file] of [[1, 'strip.png'], [2, 'strip@2x.png'], [3, 'strip@3x.png']]) files[file] = cardBand(card, 375 * k, 98 * k);
     const serialNumber = `status-${(await sha1Hex(new TextEncoder().encode([card.airline, card.programme, card.number].join('|')))).slice(0, 24)}`;
     const pass = statusCardJson(card, {
       look,
