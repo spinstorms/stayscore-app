@@ -192,7 +192,7 @@ export function instantRows(hs: Hotel[]): NearRow[] {
   if (hotelsTogether(hs)) {
     const a = nearestAirport(midOf(hs).lat, midOf(hs).lng);
     // one hotel: its own private island comes before everything else
-    const islands: NearRow[] = hs.length === 1 ? privateIslands(hs[0]).flatMap((x) => (x.at ? [{ id: `island:${x.name}`, kind: 'island' as const, place: { ...x.at, name: x.name }, km: [x.km], closest: [] }] : [])) : [];
+    const islands: NearRow[] = hs.length === 1 ? privateIslands(hs[0]).flatMap((x) => (x.at ? [{ id: `island:${x.name}`, kind: 'island' as const, place: { ...x.at, name: x.name }, photo: x.photo, km: [x.km], closest: [] }] : [])) : [];
     if (!a) return islands;
     const km = hs.map((h) => distanceKm(h, a));
     return [...islands, { id: 'airport', kind: 'airport', place: { lat: a.lat, lng: a.lng, name: airportName(a.name) }, km, closest: closestOf(km) }];

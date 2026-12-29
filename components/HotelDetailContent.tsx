@@ -898,7 +898,11 @@ export function HotelDetailContent({
   const five = (k: string, v: number | null | undefined) => (v != null ? `${t(k)} ${v}/5` : '');
   const guestSays = o.verifiedGuest;
   const topSights = useTopSights(hotel, true);
-  const topSight = topSights[0];
+  // the hotel's own island first, else the best-known sight we have a photo of: a sight's name never sits on a picture of a hotel room
+  const topSight = topSights[0]?.id.startsWith('island:') ? topSights[0] : topSights.find((x) => x.photo) ?? topSights[0];
+  const nextSight = topSights.find((x) => x !== topSight);
+  // a private island we have no picture of is not the headline over a picture of something else
+  const bareIsland = !!topSight?.id.startsWith('island:') && !topSight.photo;
   const wall: WallTopic<SpreadTab>[] = [
     {
       k: 'stay',
@@ -924,7 +928,7 @@ export function HotelDetailContent({
       sub: guestSays?.reviewCount ? t('from {0} guests', { 0: fmtNum(guestSays.reviewCount) }) : o.critic100 != null ? `${t('Critics')} ${Math.round(o.critic100)}%` : undefined,
       photo: pic(2),
     },
-    { k: 'nearby', label: 'Nearby', big: topSight ? topSight.name : t('Map and directions'), sub: topSight ? topSight.id.startsWith('island:') ? `${t('Private island')}${Number.isFinite(topSight.km) ? ` · ${awayText(topSight.km)}` : ''}` : `${awayText(topSight.km)}${topSights[1] ? ` · ${topSights[1].name}` : ''}` : undefined, photo: tiles.length >= tilesNeeded ? pic(tilesNeeded) : countryPic ?? pic(2) },
+    { k: 'nearby', label: 'Nearby', big: topSight && !bareIsland ? topSight.name : t('Map and directions'), sub: topSight ? topSight.id.startsWith('island:') ? `${bareIsland ? topSight.name : t('Private island')}${Number.isFinite(topSight.km) ? ` · ${awayText(topSight.km)}` : ''}` : `${awayText(topSight.km)}${nextSight ? ` · ${nextSight.name}` : ''}` : undefined, photo: topSight?.photo ? { source: { uri: topSight.photo }, backup: heroPic.source } : tiles.length >= tilesNeeded ? pic(tilesNeeded) : countryPic ?? pic(2) },
   ];
   const topic = wall.find((x) => x.k === spreadTab);
   useEffect(() => {
@@ -1060,7 +1064,7 @@ export function HotelDetailContent({
             </>
           ) : (
             <>
-            {hasCoords ? <NearbyPlaces hotel={hotel} /> : null}
+            {hasCoords ? <NearbyPlaces hotel={hotel} above={topSight?.photo ? topSight.id : undefined} /> : null}
             <TwoColumns
                 one={!duoSpread}
               key={`${hotel.id}-n`}

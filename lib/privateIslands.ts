@@ -5,10 +5,11 @@ import { distanceKm, type LatLng } from './nearby';
  * ... which belongs to them and they use"). Only islands the resort itself, or a trusted source, says are its own;
  * positions from OpenStreetMap. Wikipedia knows none of them, so they are kept here.
  */
-export type PrivateIsland = { name: string; /** only when the map is sure which island it is */ at?: LatLng; /** the hotel's own, let as a whole island, or shared by a few hotels of one group */ use: 'guests' | 'rent' | 'shared' };
+export type PrivateIsland = { name: string; /** a real picture of this very island, never of the hotel's main one */ photo?: string; /** all our pictures of it, whole, for the island's own page */ photos?: string[]; /** only when the map is sure which island it is */ at?: LatLng; /** the hotel's own, let as a whole island, or shared by a few hotels of one group */ use: 'guests' | 'rent' | 'shared' };
 
 const ISLANDS: Record<string, PrivateIsland[]> = {
-  'w-maldives': [{ name: 'Gaathafushi', at: { lat: 4.0237, lng: 72.8107 }, use: 'guests' }],
+  'w-maldives': [// Novi's photo of the island (Oliver gave the yes, 29 Dec 2026)
+    { name: 'Gaathafushi', photo: 'https://uncharteditinerary.com/assets/places/gaathafushi-beach.webp', photos: ['https://uncharteditinerary.com/assets/places/gaathafushi-1.webp', 'https://uncharteditinerary.com/assets/places/gaathafushi-2.webp', 'https://uncharteditinerary.com/assets/places/gaathafushi-3.webp'], at: { lat: 4.0237, lng: 72.8107 }, use: 'guests' }],
   'ja-manafaru': [
     { name: 'Medhafushi', at: { lat: 7.0107, lng: 72.9347 }, use: 'guests' },
     { name: 'Govvafushi', at: { lat: 7.0126, lng: 72.9194 }, use: 'guests' },
