@@ -86,9 +86,10 @@ export async function startNextFlightLive(opts: { auto?: boolean } = {}): Promis
     // a new version from the store can take the card down with the old one: that is not the person putting it away (29 Dec 2026)
     let updated = false;
     if (opts.auto && Platform.OS === 'ios') {
-      const { nativeVersion } = require('./nativeVersion') as typeof import('./nativeVersion');
+      const { atLeastVersion, nativeVersion } = require('./nativeVersion') as typeof import('./nativeVersion');
       const last = await AsyncStorage.getItem('stayodds_card_app_version').catch(() => null);
-      updated = last != null && last !== nativeVersion();
+      // 1.8.6 and before kept no note, so no note on 1.8.7 or later is an update too (seen on the test phone)
+      updated = last == null ? atLeastVersion(1, 8, 7) : last !== nativeVersion();
       if (last !== nativeVersion()) await AsyncStorage.setItem('stayodds_card_app_version', nativeVersion()).catch(() => undefined);
     }
     if (!best) return false;
