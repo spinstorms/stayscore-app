@@ -531,7 +531,8 @@ function TentFlightViewInner() {
   const bookHeld = useBookHeld(120, 700);
   const pick = useJournalChoice();
   const win0 = useWindowDimensions();
-  const onFlights = usePathname().startsWith('/flights');
+  const path = usePathname();
+  const onFlights = path.startsWith('/flights');
   const tent = Boolean(hg && (hg.angle > 190 || (Math.min(win0.width, win0.height) < 560 && fold.hingeAxis !== 'upright')));
   const wasFolded = useRef(folded);
   useEffect(() => {
@@ -596,6 +597,24 @@ function TentFlightViewInner() {
       }),
     []
   );
+  // a board opened by hand is over the page it was opened from: going to another page (a tapped notification, a widget, a
+  // shared link) puts it away, or the page you asked for opened out of sight underneath (Android, 29 Dec 2026). The board's
+  // own opening may change page just before it, so a moment's grace.
+  const byHand = Boolean(preview || aroundTry || travel || forced);
+  const openedAt = useRef<number | null>(null);
+  const lastPath = useRef(path);
+  useEffect(() => {
+    openedAt.current = byHand ? Date.now() : null;
+  }, [byHand]);
+  useEffect(() => {
+    if (lastPath.current === path) return;
+    lastPath.current = path;
+    if (openedAt.current === null || Date.now() - openedAt.current < 1000) return;
+    setPreview(null);
+    setAroundTry(null);
+    setTravelBoardsOpen(false);
+    setFlightBoardOpen(false);
+  }, [path]);
   const demoSt = useDemoFlight();
   const demoHotel = useDemoHotel();
   const { hotels: allHotels } = useStayOdds();

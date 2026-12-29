@@ -1,6 +1,6 @@
 import React from 'react';
 import { Image as RNImage, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import { brandLogoSource, faintLogoTint, hotelLogoPlaceholder } from '../lib/widgetSync';
+import { boxedLogoColour, brandLogoSource, faintLogoTint, hotelLogoPlaceholder } from '../lib/widgetSync';
 import { Image } from './SafeImage';
 
 /**
@@ -60,12 +60,14 @@ export function BrandPlate({ brand, hotelId, height: baseHeight = 14, maxWidth =
   ) : <Image source={src} placeholder={hotelLogoPlaceholder(hotelId)} placeholderContentFit="contain" style={{ width: w, height }} contentFit="contain" contentPosition={bare ? 'left' : 'center'} cachePolicy="memory-disk" transition={0} />;
   if (bare) return <View style={style}>{img}</View>;
   const lightLogo = !!hotelId && LIGHT_LOGOS.has(hotelId);
+  // a logo that comes on its own coloured box: the plate takes the box's colour, or it was a dark block in a white frame
+  const box = boxedLogoColour(brand, hotelId);
   return (
     <View
       style={[
         {
           alignSelf: 'flex-start',
-          backgroundColor: lightLogo ? 'rgba(27,23,20,0.94)' : 'rgba(255,255,255,0.96)',
+          backgroundColor: box ? box : lightLogo ? 'rgba(27,23,20,0.94)' : 'rgba(255,255,255,0.96)',
           borderRadius: Math.round(height * 0.45),
           paddingHorizontal: Math.round(height * 0.45),
           paddingVertical: Math.round(height * 0.22),

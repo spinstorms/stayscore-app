@@ -422,7 +422,15 @@ export function HotelDetailContent({
   // one photo for each tile, never the same one twice (W Koh Samui showed its beach cinema on Reviews and Nearby, 28 Dec 2026)
   const tilesNeeded = sunny ? 4 : 5;
   const tiles = best.length >= tilesNeeded ? best : [...best, ...others.filter((u) => !best.includes(u) && isSharp(u, 600))];
-  const pic = (i: number): Photo => (i && tiles.length ? { source: { uri: tiles[(i - 1) % tiles.length] }, backup: heroPic.source } : heroPic);
+  // a hotel with only a few photos takes turns, its main photo included, so two tiles side by side never match (GAJOEN's
+  // hens stood on Weather and Reviews, 29 Dec 2026). By the place of the tile: Overview, Prices, Weather, Reviews, Nearby.
+  const few: Photo[] = tiles.length < tilesNeeded ? [...tiles.map((uri): Photo => ({ source: { uri }, backup: heroPic.source })), heroPic] : [];
+  const pic = (i: number): Photo => {
+    if (!i || !tiles.length) return heroPic;
+    const place = [3, 1, 4, 2, 5].indexOf(i);
+    if (few.length && place >= 0) return few.length === 2 ? few[[0, 1, 1, 0, 1][place]] : few[place % few.length];
+    return { source: { uri: tiles[(i - 1) % tiles.length] }, backup: heroPic.source };
+  };
   /** the photo across the top of a page: never a small one stretched */
   const bandPic = (p: Photo): Photo => (isSharp((p.source as { uri?: string } | undefined)?.uri ?? '') ? p : heroPic);
   // the country's own photo, for what looks beyond this hotel
@@ -928,7 +936,7 @@ export function HotelDetailContent({
       sub: guestSays?.reviewCount ? t('from {0} guests', { 0: fmtNum(guestSays.reviewCount) }) : o.critic100 != null ? `${t('Critics')} ${Math.round(o.critic100)}%` : undefined,
       photo: pic(2),
     },
-    { k: 'nearby', label: 'Nearby', big: topSight && !bareIsland ? topSight.name : t('Map and directions'), sub: topSight ? topSight.id.startsWith('island:') ? `${bareIsland ? topSight.name : t('Private island')}${Number.isFinite(topSight.km) ? ` · ${awayText(topSight.km)}` : ''}` : `${awayText(topSight.km)}${nextSight ? ` · ${nextSight.name}` : ''}` : undefined, photo: topSight?.photo ? { source: { uri: topSight.photo }, backup: heroPic.source } : tiles.length >= tilesNeeded ? pic(tilesNeeded) : countryPic ?? pic(2) },
+    { k: 'nearby', label: 'Nearby', big: topSight && !bareIsland ? topSight.name : t('Map and directions'), sub: topSight ? topSight.id.startsWith('island:') ? `${bareIsland ? topSight.name : t('Private island')}${Number.isFinite(topSight.km) ? ` · ${awayText(topSight.km)}` : ''}` : `${awayText(topSight.km)}${nextSight ? ` · ${nextSight.name}` : ''}` : undefined, photo: topSight?.photo ? { source: { uri: topSight.photo }, backup: heroPic.source } : tiles.length >= tilesNeeded ? pic(tilesNeeded) : (bareIsland && countryPic) || pic(5) },
   ];
   const topic = wall.find((x) => x.k === spreadTab);
   useEffect(() => {

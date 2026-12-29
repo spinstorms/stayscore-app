@@ -707,6 +707,20 @@ export function brandLogoSource(
   return BRAND_LOGO_ASSETS[slugBrand(brand)] ?? null;
 }
 
+/** Brand logos that come drawn on a solid coloured box (measured, 29 Dec 2026), and that colour. */
+const BOXED_BRAND_LOGOS: Record<string, string> = {
+  'exclusive-collection': '#251F21',
+  iberostar: '#002855',
+  'the-shilla': '#412D2F',
+  'siro-kerzner': '#263838',
+  mgallery: '#00101D',
+  'swire-house-collective': '#010101',
+};
+export function boxedLogoColour(brand?: string | null, hotelId?: string | null): string | undefined {
+  if (!brand || (hotelId && (HOTEL_LOGO_ASSETS[hotelId] || hotelLogoSharp(hotelId)))) return undefined;
+  return BOXED_BRAND_LOGOS[slugBrand(brand)];
+}
+
 /**
  * A deeper shade of the logo's own colour when it reads faint on a white plate (lib/faintLogos.ts, measured by
  * scripts/find-faint-logos.js), for the logo brandLogoSource() picks: the hotel's own, else its brand's.
