@@ -1440,6 +1440,40 @@ export async function syncWidgetsAndWatch(args: {
     // Wear OS 1.4.9 watch: the hotel photos' web addresses, so the watch downloads them itself (the phone build sends it
     // only this JSON). A new optional field; iOS and older builds ignore it.
     addWatchPhotoUrls(snapshot, args.hotels);
+    // a trip that is only a flight, with no hotel yet: its flights join the Watch's list (29 Dec 2026: it never got there while
+    // another trip had a hotel). Only the Watch reads this list; a widget has its own flight board, which looks at every trip
+    try {
+      const metaAll = (await readAllTripMeta().catch(() => ({}))) as Record<string, { arrivalLeg?: TransportLeg; departureLeg?: TransportLeg; legsByPair?: Record<string, TransportLeg> } | undefined>;
+      const home = await getHomeTimeZone().catch(() => undefined);
+      const extra: WidgetFlightSnapshot[] = [];
+      const same = (x: WidgetFlightSnapshot, l: WidgetFlightSnapshot) => x.flightCode === l.flightCode && x.departureEpochMs === l.departureEpochMs;
+      for (const c of ordered) {
+        if (c.hotelIds.length || c.id === snapshot.upcomingTrip?.id || c.id === 'trip_showcase_asia_maldives') continue;
+        const m = metaAll[c.id];
+        const saved = [m?.arrivalLeg, ...Object.values(m?.legsByPair ?? {}), m?.departureLeg].flatMap((x) => legFlights(x));
+        for (const [n, f] of saved.entries()) {
+          // its own id: every trip calls its first flight "arrival"
+          const l = toLegSnapshot(`${c.id}:${n}`, f, c.name, home);
+          const over = l.arrivalEpochMs ?? (l.departureEpochMs != null ? l.departureEpochMs + 20 * 3600_000 : 0);
+          if (over > Date.now() && ![...(snapshot.legs ?? []), ...extra].some((x) => same(x, l))) extra.push(l);
+        }
+        if (extra.length >= 6) break;
+      }
+      if (extra.length) {
+        const at = (l: WidgetFlightSnapshot) => l.departureEpochMs ?? Number.MAX_SAFE_INTEGER;
+        extra.sort((x, y) => at(x) - at(y));
+        // before the first leg that leaves later, so a trip's own order stays as it is
+        const legs = [...(snapshot.legs ?? [])];
+        for (const l of extra.slice(0, 6)) {
+          const i = legs.findIndex((x) => at(x) > at(l));
+          legs.splice(i < 0 ? legs.length : i, 0, l);
+        }
+        snapshot.legs = legs;
+        snapshot.flights = legs.filter((l) => l.mode === 'flight').slice(0, 6);
+      }
+    } catch {
+      // the trip's own flights stand
+    }
     // every name in its widget form, so nothing on a widget or a watch is ever cut off
     const named = withWidgetNames(snapshot);
     // several syncs can run at once and a slow older one can finish last: it put the trip before back on the widgets

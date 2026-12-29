@@ -977,17 +977,20 @@ function DaysCard({ detail }: { detail: StopDetail }) {
   const hi = Math.max(...days.map((d) => d.max));
   const span = Math.max(1, hi - lo);
   const today = todayIso();
+  // half of an open Duo held upright is too narrow for the bar: the highs ran into the edge of the card (29 Dec 2026)
+  const [room, setRoom] = useState(0);
+  const slim = room > 0 && room < 290;
   const title = days.length === 1 ? t('Your day') : t('Your {n} days', { n: String(days.length) });
   return (
-    <Card title={title} sf="calendar" ion="calendar-outline" right={<Text style={{ color: FAINT, fontSize: 12.5, fontWeight: '700' }}>{detail.wx.typical ? t('usual for these dates') : detail.wx.mixed ? t('forecast, then usual') : t('forecast')}</Text>}>
+    <Card title={title} sf="calendar" ion="calendar-outline" /* narrow: the note cut the title off, and every such day says "usually" itself */ right={slim && (detail.wx.typical || detail.wx.mixed) ? null : <Text style={{ color: FAINT, fontSize: 12.5, fontWeight: '700' }}>{detail.wx.typical ? t('usual for these dates') : detail.wx.mixed ? t('forecast, then usual') : t('forecast')}</Text>}>
       {days.map((d, i) => {
         const left = ((d.min - lo) / span) * 100;
         const w = Math.max(6, ((d.max - d.min) / span) * 100);
         const label = d.date === today && detail.underway ? t('Today') : new Date(`${d.date}T12:00:00Z`).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', timeZone: 'UTC' });
         const nowDot = d.date === today && detail.now ? ((detail.now.temp - lo) / span) * 100 : null;
         return (
-          <View key={d.date} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 11, borderTopWidth: i ? 1 : 0, borderTopColor: LINE }}>
-            <View style={{ width: 74 }}>
+          <View key={d.date} onLayout={i ? undefined : (e) => setRoom(Math.round(e.nativeEvent.layout.width))} style={{ flexDirection: 'row', alignItems: 'center', gap: slim ? 4 : 10, paddingVertical: 11, borderTopWidth: i ? 1 : 0, borderTopColor: LINE }}>
+            <View style={slim ? { flex: 1, minWidth: 0 } : { width: 74 }}>
               <Text style={{ color: WHITE, fontSize: 18, fontWeight: '700' }} numberOfLines={1}>{label}</Text>
               {d.typical ? <Text style={{ color: FAINT, fontSize: 11, fontWeight: '700' }}>{t('usually')}</Text> : null}
             </View>
@@ -996,10 +999,10 @@ function DaysCard({ detail }: { detail: StopDetail }) {
               {d.rain >= 20 ? <Text style={{ color: '#7DD3FC', fontSize: 11.5, fontWeight: '800' }}>{`${Math.round(d.rain / 10) * 10}%`}</Text> : null}
             </View>
             <Text style={{ color: FAINT, fontSize: 18, fontWeight: '700', width: 44, textAlign: 'right' }}>{showTemp(d.min, false)}</Text>
-            <View style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: 'rgba(0,0,0,0.25)', overflow: 'visible' }}>
+            {slim ? null : <View style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: 'rgba(0,0,0,0.25)', overflow: 'visible' }}>
               <View style={[{ position: 'absolute', left: `${left}%`, width: `${Math.min(w, 100 - left)}%`, height: 6, borderRadius: 3, backgroundColor: heat(d.max) }, grad(`linear-gradient(to right, ${heat(d.min)}, ${heat(d.max)})`)]} />
               {nowDot != null ? <View style={{ position: 'absolute', left: `${Math.max(0, Math.min(100, nowDot))}%`, top: -3, marginLeft: -6, width: 12, height: 12, borderRadius: 6, backgroundColor: WHITE, borderWidth: 2, borderColor: 'rgba(0,0,0,0.35)' }} /> : null}
-            </View>
+            </View>}
             <Text style={{ color: WHITE, fontSize: 18, fontWeight: '700', width: 44, textAlign: 'right' }}>{showTemp(d.max, false)}</Text>
           </View>
         );
@@ -1015,7 +1018,7 @@ function Tile({ w, title, sf, ion, children, foot, big }: { w: number; title: st
     <FloatIn style={{ width: w, minHeight: big ? Math.max(170, w * 0.92) : 0, borderRadius: 22, backgroundColor: CARD, borderWidth: 1, borderColor: CARD_BORDER, padding: 15, overflow: 'hidden' }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 }}>
         <Glyph sf={sf} ion={ion} size={14} />
-        <Text style={{ flex: 1, color: FAINT, fontSize: 12.5, fontWeight: '800', letterSpacing: 0.8 }} numberOfLines={1}>{title.toUpperCase()}</Text>
+        <Text style={{ flex: 1, color: FAINT, fontSize: title.length > 18 ? 11.5 : 12.5, fontWeight: '800', letterSpacing: title.length > 18 ? 0 : 0.4 }} numberOfLines={2}>{title.toUpperCase()}</Text>
       </View>
       <View style={{ flex: 1 }}>{children}</View>
       {foot ? <Text style={{ color: WHITE, fontSize: 14, fontWeight: '600', lineHeight: 19, marginTop: 8 }}>{foot}</Text> : null}

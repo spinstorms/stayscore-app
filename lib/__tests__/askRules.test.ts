@@ -38,6 +38,9 @@ test('what a line says about a feature', () => {
   assert.equal(says('This hotel raises the bar', 'bar'), null);
   assert.equal(says('The pool was closed for renovation', 'pool'), 'missing');
   assert.equal(says('We wish there was a pool', 'pool'), 'missing');
+  // it has one, and guests want a better one
+  assert.equal(says('Lack of roomier bar', 'bar'), null);
+  assert.equal(says('Needs a bigger pool', 'pool'), null);
   assert.equal(says('Beautiful pools and gardens', 'pool'), 'praised');
 });
 

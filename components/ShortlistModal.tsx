@@ -1,6 +1,6 @@
 import { Ionicons } from '../lib/SystemIcon';
 import React, { Fragment, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Modal } from './FadeModal';
 import { Text, TextInput } from '../lib/TText';
 import { useSafeAreaInsets } from '../lib/safeArea';
@@ -26,7 +26,37 @@ const SUGGESTED_TRIPS = [
   { name: 'Winter Sun', month: 1 },
 ];
 
-const MONTHS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+/** every month on show, in columns that line up: a row that ran off the edge hid half the year. "Any month" stands beside the question */
+function MonthGrid({ value, onPick }: { value: number; onPick: (m: number) => void }) {
+  const { colors } = useThemeColors();
+  const chip = (m: number) => {
+    const on = value === m;
+    return (
+      <Pressable
+        key={m}
+        accessibilityRole="radio"
+        accessibilityState={{ selected: on }}
+        onPress={() => onPick(m)}
+        style={[styles.monthChip, { backgroundColor: on ? '#E8501A' : colors.bgWhite, borderColor: on ? '#E8501A' : colors.border }]}
+      >
+        <Text style={[styles.monthChipText, { color: on ? '#FFFFFF' : colors.inkPrimary }]} numberOfLines={1} maxFontSizeMultiplier={1.3}>
+          {m === 0 ? t('Any month') : getMonthShortName(m)}
+        </Text>
+      </Pressable>
+    );
+  };
+  return (
+    <View style={styles.monthGrid}>
+      <View style={[styles.monthRow, { alignItems: 'center' }]}>
+        <Text style={[styles.monthHelper, { color: colors.inkPrimary }]}>{t('When are you going?')}</Text>
+        {chip(0)}
+      </View>
+      {[1, 5, 9].map((from) => (
+        <View key={from} style={styles.monthRow}>{[0, 1, 2, 3].map((n) => chip(from + n))}</View>
+      ))}
+    </View>
+  );
+}
 
 /**
  * Named Trip Shortlists sheet: organize favourites into named trip collections
@@ -34,6 +64,7 @@ const MONTHS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
  */
 export function ShortlistModal({ visible, hotelId, hotelName, onClose }: ShortlistModalProps) {
   const insets = useSafeAreaInsets();
+  const { height: winH } = useWindowDimensions();
   const { colors, isDark } = useThemeColors();
   const {
     hotels,
@@ -99,7 +130,7 @@ export function ShortlistModal({ visible, hotelId, hotelName, onClose }: Shortli
           <View style={styles.header}>
             <View style={{ flex: 1 }}>
               <Text style={[styles.kicker, { color: colors.accent }]}>TRIP SHORTLISTS</Text>
-              <Text style={[styles.title, { color: colors.inkPrimary }]} numberOfLines={1}>
+              <Text style={[styles.title, { color: colors.inkPrimary }]} numberOfLines={2}>
                 {hotelName ? `Save ${hotelName}` : 'Manage Trip Collections'}
               </Text>
             </View>
@@ -113,7 +144,7 @@ export function ShortlistModal({ visible, hotelId, hotelName, onClose }: Shortli
             </Pressable>
           </View>
 
-          <ScrollView keyboardDismissMode="on-drag" style={{ maxHeight: 400 }} showsVerticalScrollIndicator={false}>
+          <ScrollView keyboardDismissMode="on-drag" style={{ maxHeight: Math.max(400, Math.round(winH * 0.66)) }} showsVerticalScrollIndicator={false}>
             {/* All Saved toggle */}
             {hotelId ? (
               <Pressable accessibilityRole="button"
@@ -256,40 +287,13 @@ export function ShortlistModal({ visible, hotelId, hotelName, onClose }: Shortli
 
                   {/* Inline target travel month selector */}
                   {isEditingMonth ? (
-                    <ScrollView
-                      horizontal
-                      showsHorizontalScrollIndicator={false}
-                      contentContainerStyle={styles.monthRow}
-                    >
-                      {MONTHS.map((m) => {
-                        const on = (col.targetMonth ?? 0) === m;
-                        return (
-                          <Pressable accessibilityRole="button"
-                            key={m}
-                            onPress={() => {
-                              setTripCollectionMonth(col.id, m > 0 ? m : undefined);
-                              setEditingMonthId(null);
-                            }}
-                            style={[
-                              styles.monthChip,
-                              {
-                                backgroundColor: on ? '#E8501A' : colors.bgWhite,
-                                borderColor: on ? colors.accent : colors.border,
-                              },
-                            ]}
-                          >
-                            <Text
-                              style={[
-                                styles.monthChipText,
-                                { color: on ? '#FFFFFF' : colors.inkSecondary },
-                              ]}
-                            >
-                              {m === 0 ? 'Any' : getMonthShortName(m)}
-                            </Text>
-                          </Pressable>
-                        );
-                      })}
-                    </ScrollView>
+                    <MonthGrid
+                      value={col.targetMonth ?? 0}
+                      onPick={(m) => {
+                        setTripCollectionMonth(col.id, m > 0 ? m : undefined);
+                        setEditingMonthId(null);
+                      }}
+                    />
                   ) : null}
                 </View>
                 </Fragment>
@@ -328,45 +332,12 @@ export function ShortlistModal({ visible, hotelId, hotelName, onClose }: Shortli
             </View>
 
             {/* Target travel month for new trip (auto weather badges) */}
+            {/* one set of months at a time: another trip's are open above */}
+            {editingMonthId ? null : (
             <View style={{ marginTop: 8 }}>
-              <Text style={[styles.monthHelper, { color: colors.inkMuted }]}>
-                Target travel month (optional — shows Best Season ✓ badges)
-              </Text>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.monthRow}
-              >
-                {MONTHS.map((m) => {
-                  const on = newTripMonth === m;
-                  return (
-                    <Pressable accessibilityRole="button"
-                      key={m}
-                      onPress={() => {
-                        lightImpact();
-                        setNewTripMonth(m);
-                      }}
-                      style={[
-                        styles.monthChip,
-                        {
-                          backgroundColor: on ? '#E8501A' : colors.bgCanvas,
-                          borderColor: on ? colors.accent : colors.border,
-                        },
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.monthChipText,
-                          { color: on ? '#FFFFFF' : colors.inkSecondary },
-                        ]}
-                      >
-                        {m === 0 ? 'Any month' : getMonthShortName(m)}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </ScrollView>
+              <MonthGrid value={newTripMonth} onPick={(m) => { lightImpact(); setNewTripMonth(m); }} />
             </View>
+            )}
 
             {/* Quick suggestions when user has no collections yet */}
             {tripCollections.length === 0 ? (
@@ -469,15 +440,11 @@ const styles = StyleSheet.create({
   },
   addBtn: { paddingHorizontal: 16, paddingVertical: 12, borderRadius: 12 },
   addBtnText: { color: '#FFFFFF', fontSize: 13.5, fontFamily: Fonts.sansBold, fontWeight: '700' },
-  monthHelper: { fontSize: 11.5, marginBottom: 6 },
-  monthRow: { gap: 6, paddingVertical: 2 },
-  monthChip: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 999,
-    borderWidth: 1,
-  },
-  monthChipText: { fontSize: 11.5, fontWeight: '700' },
+  monthHelper: { fontSize: 16, fontWeight: '800', flexGrow: 1, flexShrink: 1, flexBasis: 0 },
+  monthGrid: { gap: 8, paddingVertical: 2, alignSelf: 'stretch' },
+  monthRow: { flexDirection: 'row', gap: 8 },
+  monthChip: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minHeight: 42, paddingHorizontal: 6, borderRadius: 999, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  monthChipText: { fontSize: 15, fontWeight: '700' },
   suggestionsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 7, marginTop: 10 },
   suggestionPill: {
     flexDirection: 'row',

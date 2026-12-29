@@ -114,6 +114,9 @@ export type Says = 'praised' | 'has' | 'bad' | 'missing' | null;
 /** "No lounge/bar", "lacks a pool", "the pool was closed": the feature is not there to enjoy. `c` is plain() text. */
 function saysMissing(c: string, f: Feature): boolean {
   const src = f.e.source;
+  // "lack of roomier bar", "needs a bigger pool": there is one, and it could be better. That is a complaint, not a hotel
+  // without it (The Emory was the answer to "hotel in London without a bar")
+  if (new RegExp(`(?:^|[^a-z])(?:bigger|larger|better|nicer|wider|warmer|cooler|quieter|cheaper|more|[a-z]{3,}ier)(?:[^a-z0-9]+[a-z']+){0,2}?${src}`).test(c)) return false;
   // up to four words may stand between ("no lounge/bar", "no heated outdoor pool")
   if (new RegExp(`(?:^|[^a-z])(?:no|without|lacks?|lacking|lack of|missing|absence of|(?:not|n't) (?:have|offer|got)(?: an?| any)?|there(?:'s| is| are|'re) no(?:t an?)?|isn't an?|wish (?:there was|there were|it had|they had)(?: an?)?|(?:needs?|could use|would like|would have liked) an?|kein\\w*|senza|pas de)(?:[^a-z0-9]+[a-z']+){0,3}?${src}`).test(c)) return true;
   return new RegExp(`${src}(?:[^a-z0-9]+[a-z']+){0,4}?[^a-z0-9]+(?:closed|unavailable|missing|out of (?:order|service|use)|not (?:available|open|working|on site)|under (?:renovation|construction|maintenance))`).test(c);

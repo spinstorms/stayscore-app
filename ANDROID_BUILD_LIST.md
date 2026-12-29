@@ -12,11 +12,11 @@ Live on Google now: 1.6.9, phone and watch (published 28 Dec 2026). Ticked = tes
 - [x] 7. "On the way to your hotel" after the airport
 - [x] 8. Cards come back after a restart
 - [x] 9. Reminders on time while the phone sleeps
-- [ ] 10. 182 plane photos built in
-- [ ] 11. "Scheduled" until live data says "On time"
-- [ ] 12. Navy and gold passport icon
-- [ ] 13. No grey strip on phones with three buttons
-- [ ] 14. Small example flight on Home
+- [x] 10. 182 plane photos built in
+- [x] 11. "Scheduled" until live data says "On time"
+- [x] 12. Navy and gold passport icon
+- [x] 13. No grey strip on phones with three buttons
+- [x] 14. Small example flight on Home
 - [x] 15. Daytime photos in the widgets (Singapore was fireworks at night)
 - [x] 15a. Next flight widget: the same flight board as the iPhone, for planes, boats, cars and trains
 - [x] 15b. Widgets: lighter photos, fewer labels, readable colours, checked at every size up to a full tablet page
@@ -26,15 +26,15 @@ Live on Google now: 1.6.9, phone and watch (published 28 Dec 2026). Ticked = tes
 ## Built since 1.6.9, public on Google for the first time
 - [x] 16. The new design, day and night colours
 - [x] 17. StayOdds Gold, Recommended and Top 10
-- [ ] 18. Rounded maps and photos, and the new folding rules
+- [x] 18. Rounded maps and photos, and the new folding rules
 - [x] 19. Weather and price charts for each month
 - [ ] 20. Where your plane is: height, speed and miles to go
 - [x] 21. Boarding pass scan
 - [x] 22. Past trips from Google Photos
 - [x] 23. Flights brought in from Flighty and other apps
-- [ ] 24. Shared flights open in the app
+- [x] 24. Shared flights open in the app
 - [ ] 25. Window seat widget
-- [ ] 26. New main icon with the plane, and icons to choose from
+- [x] 26. New main icon with the plane, and icons to choose from
 - [x] 27. Google's own Add to Wallet button
 - [x] 28. 1,000 hotel photos and 142 country photos built in
 - [ ] 29. The same day count everywhere, and widget words never cut off
@@ -51,5 +51,5 @@ Live on Google now: 1.6.9, phone and watch (published 28 Dec 2026). Ticked = tes
 - Plane photos and "Scheduled": written, need the next iPhone build
 - Low-memory crash on the Duo: needs a new build
 
-## Left out until Oliver says yes
-Time Out reviews in the scores.
+## Added after Oliver's yes (29 Dec 2026)
+Time Out's own stars count in the scores.

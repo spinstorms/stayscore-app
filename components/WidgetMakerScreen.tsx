@@ -501,7 +501,7 @@ export default function WidgetMakerScreen() {
         return (
           <View key={r.id} style={styles.savedRow}>
             <Pressable style={({ pressed }) => [{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 12 }, pressed && { opacity: 0.6 }]} onPress={() => openSaved(r)} accessibilityRole="button" accessibilityLabel={t('Edit {0}', { 0: r.name })}>
-              <View style={{ width: 36, height: 36, borderRadius: 10, backgroundColor: ACCENTS.find((a) => a.id === r.accent)?.colour ?? ORANGE, alignItems: 'center', justifyContent: 'center' }}>
+              <View style={{ width: 36, height: 36, borderRadius: 10, backgroundColor: (r.accent !== 'coral' && ACCENTS.find((a) => a.id === r.accent)?.colour) || ORANGE, alignItems: 'center', justifyContent: 'center' }}>
                 <Ionicons name="apps" size={17} color="#fff" />
               </View>
               <View style={{ flex: 1, minWidth: 0 }}>

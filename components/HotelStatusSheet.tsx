@@ -126,7 +126,7 @@ export function HotelStatusSheet({
                         lightImpact();
                         set(p.id, { tier: on ? undefined : tier });
                       }}
-                      style={[s.chip, { borderColor: on ? c.chipOn : c.border, backgroundColor: on ? c.chipOn : 'transparent' }]}
+                      style={[s.chip, { borderColor: on ? c.orange : c.border, backgroundColor: on ? c.orange : 'transparent' }]}
                     >
                       <Text style={{ color: on ? '#FFFFFF' : c.ink, fontSize: 13, fontWeight: '700' }}>{tier}</Text>
                     </Pressable>
@@ -196,21 +196,26 @@ export function HotelStatusSheet({
                   keyboardType="decimal-pad"
                   style={[s.input, { backgroundColor: c.bg, borderColor: c.border, color: c.ink, fontSize: 18, fontWeight: '700' }]}
                 />
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-                  {PAY_CURRENCIES.map((k) => {
-                    const on = cur === k;
-                    return (
-                      <Pressable
-                        key={k}
-                        accessibilityRole="radio"
-                        accessibilityState={{ selected: on }}
-                        onPress={() => setCur(k)}
-                        style={[s.chip, { borderColor: on ? c.chipOn : c.border, backgroundColor: on ? c.chipOn : 'transparent' }]}
-                      >
-                        <Text style={{ color: on ? '#FFFFFF' : c.ink, fontSize: 13, fontWeight: '700' }}>{k}</Text>
-                      </Pressable>
-                    );
-                  })}
+                {/* three rows of three, so every edge lines up */}
+                <View style={{ gap: 8 }}>
+                  {[0, 3, 6].map((from) => (
+                    <View key={from} style={{ flexDirection: 'row', gap: 8 }}>
+                      {PAY_CURRENCIES.slice(from, from + 3).map((k) => {
+                        const on = cur === k;
+                        return (
+                          <Pressable
+                            key={k}
+                            accessibilityRole="radio"
+                            accessibilityState={{ selected: on }}
+                            onPress={() => setCur(k)}
+                            style={[s.chip, { flexGrow: 1, flexShrink: 1, flexBasis: 0, minHeight: 42, alignItems: 'center', justifyContent: 'center', borderColor: on ? c.orange : c.border, backgroundColor: on ? c.orange : 'transparent' }]}
+                          >
+                            <Text style={{ color: on ? '#FFFFFF' : c.ink, fontSize: 15, fontWeight: '700' }} maxFontSizeMultiplier={1.3}>{k}</Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  ))}
                 </View>
               </View>
             ) : null}
