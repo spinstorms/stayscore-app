@@ -39,6 +39,8 @@ export async function startNextFlightLive(opts: { auto?: boolean } = {}): Promis
     const home = await getHomeTimeZone();
     const now = Date.now();
     let best: { leg: TransportLeg; tripId: string; dep: number; arr?: number; hotelId?: string } | null = null;
+    /** every flight in the trips, to tell a card whose flight has been taken out of them */
+    const planned = new Set<string>();
     for (const [tripId, m] of Object.entries(meta)) {
       // a deleted trip's plan can stay behind in storage: never its flights
       if (Object.keys(names).length && !names[tripId]) continue;
@@ -51,6 +53,7 @@ export async function startNextFlightLive(opts: { auto?: boolean } = {}): Promis
       ];
       for (const { leg, hotelId } of legs) {
         if (leg.mode !== 'flight' || isDemoLeg(leg)) continue;
+        planned.add(`${leg.fromCode || ''}|${leg.date || ''}`);
         const lt = legTimes(leg, home);
         const dep = lt.depart?.getTime();
         if (!dep) continue;
@@ -60,6 +63,24 @@ export async function startNextFlightLive(opts: { auto?: boolean } = {}): Promis
         const arr = arrRaw != null && arrRaw > dep ? arrRaw : undefined;
         if ((arr ?? dep + 3 * 3600000) < now) continue;
         if (!best || dep < best.dep) best = { leg, tripId, dep, arr, hotelId };
+      }
+    }
+    if (opts.auto && Platform.OS === 'ios' && liveActivityRunningNow() === true) {
+      // the flight was changed or taken out of the trip before it left: its card stayed up, and kept the card of the
+      // flight you are really on away (AM 8 over TG910, 29 Dec 2026). The demo's card and stays' cards are left alone.
+      const cur = JSON.parse((await AsyncStorage.getItem('stayodds_live_payload_v1').catch(() => null)) || 'null') as LiveActivityPayload | null;
+      const lands = cur?.arriveAtMs ?? (cur?.departAtMs ?? 0) + 3 * 3600000;
+      if (cur?.mode === 'flight' && cur.statusLabel === 'FLIGHT' && cur.flightDate && cur.fromCode && lands > now && !planned.has(`${cur.fromCode}|${cur.flightDate}`)) {
+        const { loadFamilyFlights } = require('./familyFlights') as typeof import('./familyFlights');
+        // a friend's flight, put up by hand from the Family tab, is not in a trip either
+        if (!(await loadFamilyFlights()).some((l) => l.fromCode === cur.fromCode && l.date === cur.flightDate)) {
+          const { endTripLiveActivity } = require('./widgetSync') as typeof import('./widgetSync');
+          await endTripLiveActivity().catch(() => false);
+          if (!best || best.dep - now > 12 * 3600000) return false;
+          const ok = await startNextFlightLive();
+          if (ok) await AsyncStorage.setItem(`liveFlightAuto:${best.leg.carrier || ''}:${best.leg.date || ''}:${best.leg.fromCode || ''}`, String(Date.now())).catch(() => undefined);
+          return ok;
+        }
       }
     }
     if (!best) return false;

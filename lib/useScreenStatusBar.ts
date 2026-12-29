@@ -125,9 +125,12 @@ export function useBoardStatusBar(style: Style) {
     };
     boardAgain = say;
     say();
-    const later = [80, 600].map((ms) => setTimeout(say, ms));
+    // a page opening under it speaks up several times in its first second or so: hold the colour until it has settled
+    const hold = setInterval(say, 100);
+    const later = setTimeout(() => clearInterval(hold), 2500);
     return () => {
-      later.forEach(clearTimeout);
+      clearInterval(hold);
+      clearTimeout(later);
       board = null;
       boardAgain = null;
       StatusBar.popStackEntry(mine);
