@@ -374,7 +374,7 @@ export async function planLikeOliver(query: string, hotels: Hotel[]): Promise<Ol
 export function planSuggestions(hotels: Hotel[]): string[] {
   const counts = new Map<string, number>();
   for (const h of oliverHotels(hotels)) if (h.country) counts.set(h.country, (counts.get(h.country) || 0) + 1);
-  const top = [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([c]) => c);
+  const top = [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([c]) => (/^(United |Maldives$|Philippines$|Netherlands$|Bahamas$|Seychelles$|Czech Republic$|Dominican Republic$)/.test(c) ? `the ${c}` : c));
   const out: string[] = [];
   if (top[0]) out.push(`A week in ${top[0]} in March`);
   if (top[1] && top[2]) out.push(`10 days ${top[1]} and ${top[2]}`);

@@ -132,7 +132,7 @@ export default function WhereCheapScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ title: t('Where is cheap') }} />
+      <Stack.Screen options={{ title: t('Where is cheap'), headerTitle: '' }} />
       <FlatList
         key={`cols-${cols}`}
         numColumns={cols}

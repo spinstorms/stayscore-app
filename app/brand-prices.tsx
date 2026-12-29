@@ -73,7 +73,7 @@ export default function BrandPricesScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ title: t('What each brand costs') }} />
+      <Stack.Screen options={{ title: t('What each brand costs'), headerTitle: '' }} />
       <ScrollView style={[{ flex: 1, backgroundColor: colors.bgCanvas }, lap.body]} contentContainerStyle={{ paddingTop: 14, paddingBottom: 48, paddingHorizontal: horizontalPadding, width: '100%', maxWidth: 1200, alignSelf: 'center' }}>
         <Text style={{ fontSize: 28, lineHeight: 34, fontWeight: '800', letterSpacing: -0.6, color: colors.inkPrimary }} accessibilityRole="header">{t('What each brand costs')}</Text>
         <Text style={{ fontSize: 15, lineHeight: 21, color: colors.inkSecondary, marginTop: 4, marginBottom: 12 }}>

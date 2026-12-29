@@ -151,6 +151,8 @@ export default function PlanLikeOliverScreen() {
       <Stack.Screen
         options={{
           title: t('Plan it like Uncharted Itinerary'),
+          // the photo says it in full; up here it was cut off after "Itinera..."
+          headerTitle: '',
           headerShown: true,
           headerBackTitle: t('Back'),
           headerTintColor: isDark ? '#FFFFFF' : ORANGE,

@@ -404,7 +404,7 @@ export default function SettingsScreen() {
           // never a large title: with the red Watch button in the header it froze the iPad for good (27 Dec 2026, every time)
           headerLargeTitle: false,
           headerBackTitle: t('Back'),
-          headerTintColor: Platform.OS === 'ios' ? ORANGE : c.label,
+          headerTintColor: ORANGE,
           headerStyle: { backgroundColor: c.bg },
           headerLargeStyle: { backgroundColor: c.bg },
           headerTitleStyle: { color: c.label },

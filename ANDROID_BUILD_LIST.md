@@ -6,7 +6,7 @@ Live on Google now: 1.6.9, phone and watch (published 28 Dec 2026). Ticked = tes
 - [x] 1. Flight countdown on the lock screen
 - [x] 2. Flight card starts by itself, 12 hours before take-off
 - [x] 3. Hotel card starts by itself: check-in countdown, "Night 2 of 3", check-out countdown
-- [ ] 4. Delay, gate and cancellation alerts on phones older than Android 16
+- [ ] 4. Delay, gate and cancellation alerts on phones older than Android 16 (the alert is the same code on every Android; not seen on a real older phone, this Mac only has Android 16 and up)
 - [x] 5. Cancelled, minutes late, arrival terminal and baggage belt on the card
 - [x] 6. "Boarding soon" alert
 - [x] 7. "On the way to your hotel" after the airport
@@ -37,7 +37,7 @@ Live on Google now: 1.6.9, phone and watch (published 28 Dec 2026). Ticked = tes
 - [x] 26. New main icon with the plane, and icons to choose from
 - [x] 27. Google's own Add to Wallet button
 - [x] 28. 1,000 hotel photos and 142 country photos built in
-- [ ] 29. The same day count everywhere, and widget words never cut off
+- [x] 29. The same day count everywhere, and widget words never cut off
 
 ## The watch app, sent separately
 - [ ] 30. Plane position, Window seat, "Scheduled", new logo, words never broken in half

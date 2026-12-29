@@ -54,7 +54,7 @@ export default function SettingsMoreScreen() {
           headerTitle: IOS ? '' : undefined,
           headerTransparent: false,
           headerBackTitle: t('Settings'),
-          headerTintColor: IOS ? ORANGE : c.label,
+          headerTintColor: ORANGE,
           headerStyle: { backgroundColor: c.bg },
           headerLargeStyle: { backgroundColor: c.bg },
           headerTitleStyle: { color: c.label },
