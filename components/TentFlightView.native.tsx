@@ -1407,7 +1407,8 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
   const railRight = toolsLeft + 10 + (toolsOver ? 0 : railW);
   // the Duo's clock column only takes the top of its edge, so the strip along the foot runs under it to the corner; everywhere
   // else (a phone on its side: camera one end, Android's navigation buttons the other) each end keeps its own space
-  const sidePad = Math.max(18, insets.left + 14);
+  // (beside the app's own menu bar on an open Android foldable the words stop short of it: it covered "LHR 19:06", 29 Dec 2026)
+  const sidePad = toolsOver ? toolsLeft + 10 : Math.max(18, insets.left + 14);
   const sidePadR = Platform.OS === 'ios' && insets.left < 20 ? 18 : Math.max(18, insets.right + 14);
   // the iPhone Duo's front screen lying on its side has its camera in the bottom right corner, over the last fact
   // ("Remaining dista...", 26 Dec): the row of facts stops short of it
@@ -1723,7 +1724,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
       ) : arrival ? (
         <View style={{ position: 'absolute', left: 0, right: 0, bottom: stripH + 10 }} pointerEvents="box-none">
           {/* the row starts right of the control column, which it ran under ("Type C, F" cut at the edge, Oliver's Duo 12 Dec) */}
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingLeft: insets.left + 72, paddingRight: sidePadR, flexGrow: 1, justifyContent: 'center' }}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingLeft: Math.max(insets.left + 72, sidePad), paddingRight: sidePadR, flexGrow: 1, justifyContent: 'center' }}>
             {([
               { i: 'flag', t: `Welcome to ${arrival.country}` },
               { i: 'cellular', t: `eSIM, or ${arrival.sim}`, k: 'esim' },
@@ -1999,7 +2000,7 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode, atH
     return share > base ? Math.min(n <= 2 ? 380 : 300, share) : base;
   })();
   // each end its own margin, as on the flight strip
-  const padX = Math.max(18, insets.left + 14);
+  const padX = toolsOver ? toolsLeft + 10 : Math.max(18, insets.left + 14);
   const padR = Platform.OS === 'ios' && insets.left < 20 ? 18 : Math.max(18, insets.right + 14);
   // a short screen (the Duo's tent is ~460 pt a half) keeps the cards low so the map gets well over half
   const placeH = Math.round(Math.max(wide ? 92 : 100, Math.min(Hm < 1000 && wide ? 104 : 150, placeW * 0.6)));
