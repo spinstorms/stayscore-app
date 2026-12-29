@@ -1,5 +1,5 @@
 import { Ionicons } from '../lib/SystemIcon';
-import React, { Fragment, useState } from 'react';
+import React, { Fragment, useMemo, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Modal } from './FadeModal';
 import { Text, TextInput } from '../lib/TText';
@@ -10,6 +10,11 @@ import { shareTripShortlist } from '../lib/shareShortlist';
 import { useStayOdds } from '../lib/store';
 import { usePastTrips } from '../lib/usePastTrips';
 import { Fonts, useThemeColors } from '../lib/theme';
+import { Image } from 'expo-image';
+import { TAP } from '../lib/palette';
+import { baseHotelId } from '../lib/tripExport';
+import { tripCover, useTripCovers } from '../lib/tripCover';
+import { hotelsNearPlace, tripPlace } from '../lib/tripPlace';
 import { t } from '../lib/i18n';
 
 interface ShortlistModalProps {
@@ -77,7 +82,27 @@ export function ShortlistModal({ visible, hotelId, hotelName, onClose }: Shortli
     toggleHotelInCollection,
   } = useStayOdds();
 
-  const { ahead, past } = usePastTrips(tripCollections, visible);
+  const { ahead, past, meta } = usePastTrips(tripCollections, visible);
+  const covers = useTripCovers();
+  // each trip wears the same photo as on the Trips page, never the same one twice (Oliver: real photos, not plain icons)
+  const photos = useMemo(() => {
+    const out: Record<string, ReturnType<typeof tripCover>> = {};
+    if (!visible) return out;
+    const byId = new Map(hotels.map((h) => [h.id, h]));
+    const used = new Set<string>();
+    for (const c of [...ahead, ...past]) {
+      const own = c.hotelIds.flatMap((id) => byId.get(baseHotelId(id)) ?? byId.get(id) ?? []);
+      const goes = own.length ? null : tripPlace(meta[c.id]);
+      const near = own.length ? own : hotelsNearPlace(hotels, goes);
+      // its hotel is not in our list: a hotel of the country in the trip's name, as on the Trips page
+      const named = near.length || goes ? undefined : hotels.find((h) => h.country && c.name.toLowerCase().includes(h.country.toLowerCase()));
+      const pic = tripCover(covers[c.id], named ? [named] : near, used, goes);
+      if (pic) used.add(pic.k);
+      out[c.id] = pic;
+    }
+    return out;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible, hotels, tripCollections, meta, covers]);
   const [newTripName, setNewTripName] = useState('');
   const [newTripMonth, setNewTripMonth] = useState<number>(0);
   const [editingMonthId, setEditingMonthId] = useState<string | null>(null);
@@ -107,6 +132,7 @@ export function ShortlistModal({ visible, hotelId, hotelName, onClose }: Shortli
     <Modal
       visible={visible}
       transparent
+      reachesClock
       animationType="fade"
       statusBarTranslucent
       navigationBarTranslucent
@@ -124,6 +150,9 @@ export function ShortlistModal({ visible, hotelId, hotelName, onClose }: Shortli
               backgroundColor: colors.bgWhite,
               borderColor: colors.border,
               paddingBottom: Math.max(insets.bottom, 16) + 8,
+              /* the folded Duo's clock and camera stand down one side */
+              paddingLeft: 18 + (insets.left > 40 ? insets.left : 0),
+              paddingRight: 18 + (insets.right > 40 ? insets.right : 0),
             },
           ]}
         >
@@ -173,7 +202,7 @@ export function ShortlistModal({ visible, hotelId, hotelName, onClose }: Shortli
                 <Ionicons
                   name={saved ? 'checkmark-circle' : 'add-circle-outline'}
                   size={22}
-                  color={saved ? '#E11D48' : colors.inkMuted}
+                  color={saved ? '#E11D48' : isDark ? TAP.dark : TAP.light}
                 />
               </Pressable>
             ) : null}
@@ -209,13 +238,17 @@ export function ShortlistModal({ visible, hotelId, hotelName, onClose }: Shortli
                         }
                       }}
                     >
-                      <View style={[styles.rowIcon, { backgroundColor: inCol ? '#E8501A' : colors.slateSoft }]}>
+                      {photos[col.id] ? (
+                        <Image source={photos[col.id]!.source} placeholder={photos[col.id]!.placeholder} placeholderContentFit="cover" contentFit="cover" style={styles.rowPhoto} accessible={false} />
+                      ) : (
+                      <View style={[styles.rowIcon, styles.rowPhoto, { backgroundColor: inCol ? '#E8501A' : colors.slateSoft }]}>
                         <Ionicons
                           name="briefcase-outline"
                           size={16}
                           color={inCol ? '#FFFFFF' : colors.inkSecondary}
                         />
                       </View>
+                      )}
                       <View style={{ flex: 1 }}>
                         <Text style={[styles.rowTitle, { color: colors.inkPrimary }]} numberOfLines={1}>
                           {col.name}
@@ -229,7 +262,7 @@ export function ShortlistModal({ visible, hotelId, hotelName, onClose }: Shortli
                         <Ionicons
                           name={inCol ? 'checkmark-circle' : 'ellipse-outline'}
                           size={22}
-                          color={inCol ? colors.accent : colors.inkMuted}
+                          color={inCol ? colors.accent : isDark ? TAP.dark : TAP.light}
                         />
                       ) : null}
                     </Pressable>
@@ -426,6 +459,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   rowIcon: { width: 34, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
+  rowPhoto: { width: 58, height: 44, borderRadius: 11 },
   rowTitle: { fontSize: 14.5, fontFamily: Fonts.sansBold, fontWeight: '700' },
   rowSub: { fontSize: 12, fontFamily: Fonts.sans, marginTop: 1 },
   createRow: { flexDirection: 'row', gap: 8, alignItems: 'center' },

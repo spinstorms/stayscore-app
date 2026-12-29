@@ -11,13 +11,15 @@ import { Modal as SheetModal } from './SheetModal';
  * over 160 ms when it opens and is gone the moment it closes, so the next tap reaches the screen. Every other
  * animationType goes to the sheet Modal unchanged.
  */
-export function Modal(props: ModalProps) {
+export function Modal(props: ModalProps & { reachesClock?: boolean }) {
   if (props.animationType !== 'fade') return <SheetModal {...props} />;
   return <FadeInModal {...props} />;
 }
 
-function FadeInModal({ visible, children, animationType: _a, ...rest }: ModalProps) {
+function FadeInModal({ visible, children, animationType: _a, reachesClock, ...rest }: ModalProps & { reachesClock?: boolean }) {
   const opacity = useRef(new Animated.Value(0)).current;
+  // the sheet modal looks after the clock on a folded iPhone Duo; every other fading window stays React Native's own
+  const Host = reachesClock ? SheetModal : RNModal;
   useEffect(() => {
     if (visible) {
       opacity.setValue(0);
@@ -25,9 +27,9 @@ function FadeInModal({ visible, children, animationType: _a, ...rest }: ModalPro
     }
   }, [visible, opacity]);
   return (
-    <RNModal {...rest} visible={visible} animationType="none">
+    <Host {...rest} {...(reachesClock ? { reachesClock } : null)} visible={visible} animationType="none">
       <Animated.View style={{ flex: 1, opacity }}>{children}</Animated.View>
-    </RNModal>
+    </Host>
   );
 }
 

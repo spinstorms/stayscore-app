@@ -23,10 +23,10 @@ function sheetClock(style: 'light' | 'dark'): () => void {
  * side, but iOS still colours them for the page underneath: white on a cream sheet over the map or a flight (Oliver 23
  * Dec). So the sheet sets them while it is open: StayOdds' own look, or `bar` for a sheet that is always dark.
  */
-export function Modal({ bar, ...props }: ModalProps & { bar?: 'light' | 'dark' }) {
+export function Modal({ bar, reachesClock, ...props }: ModalProps & { bar?: 'light' | 'dark'; /** a see-through window whose own sheet reaches under the clock at the side (Save, More) */ reachesClock?: boolean }) {
   const { isDark } = useThemeColors();
   const { hinge } = useFoldablePosture();
-  const covers = props.presentationStyle === 'pageSheet' && hinge != null && hingeIsShut(hinge);
+  const covers = (props.presentationStyle === 'pageSheet' || Boolean(reachesClock)) && hinge != null && hingeIsShut(hinge);
   // React Native 0.88 also keeps the colour from the moment a sheet opened until its own StatusBar is told a DIFFERENT one
   // (Oliver 25 Dec: the clock was white on the white photo trips sheet again). The page under it has usually said the same
   // one already, which counts as no change, so: say the opposite, open the sheet, then say the right one once it is up.

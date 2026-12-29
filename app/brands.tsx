@@ -6,6 +6,7 @@ import { Image } from '../components/SafeImage';
 import { useRouter } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, StyleSheet, Pressable, View } from 'react-native';
+import { useSafeAreaInsets } from '../lib/safeArea';
 import { BrandPlate } from '../components/BrandPlate';
 import { Modal } from '../components/FadeModal';
 import { FullTop, Group, LineRow, type PageTab } from '../components/FullPage';
@@ -310,6 +311,7 @@ function PricedBrands(props: GridProps) {
 function BrandActions({ brand, onClose }: { brand: Brand | null; onClose: () => void }) {
   const router = useRouter();
   const { colors, isDark } = useThemeColors();
+  const insets = useSafeAreaInsets();
   const go = (to: unknown) => {
     onClose();
     router.push(to as never);
@@ -317,7 +319,7 @@ function BrandActions({ brand, onClose }: { brand: Brand | null; onClose: () => 
   const photo = brand ? resolveHotelPhotoSource(brand.face.id, brand.face.thumbnail) : undefined;
   return (
     <Modal visible={Boolean(brand)} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable accessibilityRole="button" accessibilityLabel={t('Close')} style={{ flex: 1, backgroundColor: 'rgba(18,15,13,0.56)', justifyContent: 'center', alignItems: 'center', padding: 20 }} onPress={onClose}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t('Close')} style={{ flex: 1, backgroundColor: 'rgba(18,15,13,0.56)', justifyContent: 'center', alignItems: 'center', padding: 20, paddingLeft: 20 + (insets.left > 40 ? insets.left : 0), paddingRight: 20 + (insets.right > 40 ? insets.right : 0) }} onPress={onClose}>
         {brand ? (
           <Pressable accessible={false} onPress={() => {}} style={{ width: '100%', maxWidth: 420, backgroundColor: isDark ? '#1F1B18' : '#FFFFFF', borderRadius: 26, overflow: 'hidden' }}>
             <View style={{ minHeight: 170, backgroundColor: '#2A2622', justifyContent: 'space-between', padding: 16 }}>

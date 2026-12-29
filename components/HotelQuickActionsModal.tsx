@@ -72,7 +72,7 @@ export function HotelQuickActionsModal({
       navigationBarTranslucent
       onRequestClose={onClose}
     >
-      <View style={styles.backdrop}>
+      <View style={[styles.backdrop, { paddingLeft: 14 + (insets.left > 40 ? insets.left : 0), paddingRight: 14 + (insets.right > 40 ? insets.right : 0) }]}>
         <Pressable accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={t('Dismiss')} />
 
         <View

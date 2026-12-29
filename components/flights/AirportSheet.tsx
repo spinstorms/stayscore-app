@@ -44,7 +44,7 @@ export function AirportInside({ code, terminal, link }: { /** plain coloured wor
         style={({ pressed }) => link ? { flexDirection: 'row', alignItems: 'center', gap: 3, minHeight: 34, opacity: pressed ? 0.6 : 1 } : ({ flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', minHeight: 40, paddingHorizontal: 14, marginTop: 2, marginBottom: 10, borderRadius: 20, backgroundColor: p.TILE, opacity: pressed ? 0.7 : 1 })}
       >
         {link ? null : <Ionicons name="cafe-outline" size={17} color={p.CORAL} />}
-        <Text style={link ? { color: p.CORAL, fontSize: 15, fontWeight: '800', flexShrink: 1 } : { color: p.INK, fontSize: 14.5, fontWeight: '700' }}>{link ? t('Lounges and shops') : t('Lounges, coffee and shops')}</Text>
+        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={link ? { color: p.CORAL, fontSize: 15, fontWeight: '800', flexShrink: 1 } : { color: p.INK, fontSize: 14.5, fontWeight: '700' }}>{link ? t('Lounges and shops') : t('Lounges, coffee and shops')}</Text>
         <Ionicons name="chevron-forward" size={14} color={link ? p.CORAL : p.SUB} />
       </Pressable>
       {open ? <AirportSheet code={code} terminal={terminal} onClose={() => setOpen(false)} /> : null}

@@ -123,24 +123,7 @@ export const ExploreHotelCard = React.memo(function ExploreHotelCard({ h, height
                 {t('our stay')}
               </Text>
             ) : null}
-            {h.videoId ? (
-              <Pressable
-                onPress={(e) => {
-                  e.stopPropagation?.();
-                  lightImpact();
-                  const url = getHotelVideoUrl(h);
-                  if (url) openExternalUrl(url);
-                }}
-                hitSlop={12}
-                accessibilityRole="button"
-                accessibilityLabel={`Watch our video of ${h.name}`}
-                style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 5, opacity: pressed ? 0.6 : 1 })}
-              >
-                <View style={st.play}><Ionicons name="play" size={11} color="#FFFFFF" /></View>
-                <Text style={[fact, strong]}>{t('Film')}</Text>
-              </Pressable>
-            ) : null}
-            {!guest && !o.firstHand && !h.videoId ? <Text style={fact}>{o.scoreTrackLabel}</Text> : null}
+            {!guest && !o.firstHand ? <Text style={fact}>{o.scoreTrackLabel}</Text> : null}
           </View>
           {rate ? (
             <Text style={fact}>
@@ -157,6 +140,23 @@ export const ExploreHotelCard = React.memo(function ExploreHotelCard({ h, height
             </AwardLink>
           ) : null}
         </View>
+        {/* the film stands beside the dots on every card: in the line of facts it wrapped to a line of its own (29 Dec 2026) */}
+        {h.videoId ? (
+          <Pressable
+            onPress={(e) => {
+              e.stopPropagation?.();
+              lightImpact();
+              const url = getHotelVideoUrl(h);
+              if (url) openExternalUrl(url);
+            }}
+            hitSlop={4}
+            accessibilityRole="button"
+            accessibilityLabel={`Watch our video of ${h.name}`}
+            style={({ pressed }) => [st.more, { opacity: pressed ? 0.6 : 1 }]}
+          >
+            <View style={st.play}><Ionicons name="play" size={14} color="#FFFFFF" /></View>
+          </Pressable>
+        ) : null}
         <Pressable onPress={more} hitSlop={6} accessibilityRole="button" accessibilityLabel={t('More for {0}', { 0: h.name })} style={({ pressed }) => [st.more, { opacity: pressed ? 0.5 : 1 }]}>
           <Ionicons name="ellipsis-horizontal" size={20} color={colors.inkSecondary} />
         </Pressable>
@@ -171,6 +171,6 @@ const st = StyleSheet.create({
   heart: { position: 'absolute', zIndex: 7, top: 4, right: 4, width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   pill: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
   pillText: { fontSize: 13, fontWeight: '800', color: '#FFFFFF' },
-  play: { width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: '#DC2626' },
+  play: { width: 27, height: 27, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: '#DC2626' },
   more: { width: 40, height: 40, marginTop: -9, alignItems: 'center', justifyContent: 'center' },
 });

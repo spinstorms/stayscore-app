@@ -53,10 +53,13 @@ export function MoreSheet({ visible, onClose }: { visible: boolean; onClose: () 
     if (it.action) setTimeout(it.action, 300);
     else if (it.href) router.navigate(it.href() as never);
   };
-  const w = Math.min(width, 680) - 32;
+  // the folded Duo's clock and camera stand down one side of the sheet
+  const padL = 16 + (insets.left > 40 && width < 700 ? insets.left : 0);
+  const padR = 16 + (insets.right > 40 && width < 700 ? insets.right : 0);
+  const w = Math.min(width, 680) - padL - padR;
   const half = Math.floor((w - GAP) / 2);
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
+    <Modal visible={visible} transparent reachesClock animationType="fade" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
       <View style={st.wrap}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityRole="button" accessibilityLabel={t('Close')} />
         <Animated.View style={[{ width: Math.min(width, 680), maxHeight: height - insets.top - 12 }, pull.style]}>
@@ -65,7 +68,7 @@ export function MoreSheet({ visible, onClose }: { visible: boolean; onClose: () 
               <View style={[st.handle, { backgroundColor: isDark ? 'rgba(255,255,255,0.3)' : 'rgba(60,30,15,0.22)' }]} />
               <Text style={{ color: colors.inkPrimary, fontSize: 28, lineHeight: 34, fontWeight: '900', letterSpacing: -0.6 }} maxFontSizeMultiplier={1.3} accessibilityRole="header">{t('More from StayOdds')}</Text>
             </View>
-            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 16, gap: GAP }}>
+            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingLeft: padL, paddingRight: padR, paddingBottom: insets.bottom + 16, gap: GAP }}>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: GAP }}>
                 {PLACES.map((it, i) => (
                   <Animated.View key={it.key} entering={riseIn(i)}>

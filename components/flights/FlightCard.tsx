@@ -125,7 +125,7 @@ function EndSide({ e, end, onPlace }: { e: FlightEnd; end?: boolean; onPlace?: (
           <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '900' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{`${t(e.badge.k)} ${e.badge.v}`}</Text>
         </View>
       ) : e.wait ? <Text style={[soft, text, { color: p.INK, fontWeight: '700' }]}>{t('Gate not out yet')}</Text> : null}
-      {e.more.map((x) => <Text key={x} style={[soft, text]}>{x}</Text>)}
+      {e.more.map((x) => <Text key={x} style={[soft, text]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{x}</Text>)}
     </View>
   );
 }

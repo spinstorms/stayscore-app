@@ -688,8 +688,8 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
       {tileRows.map((row) => (
         <View key={row[0].k} style={{ flexDirection: 'row', gap: 8 }}>
           {row.map((x: { k: string; v: string; color?: string }) => (
-            <View key={`${x.k}${Math.round(cardW)}`} style={{ flex: 1, minWidth: 0, backgroundColor: '#1C1916', borderRadius: 14, paddingVertical: 8, paddingHorizontal: 10 }}>
-              <Text style={{ color: '#C9BFB3', fontSize: 10.5, fontWeight: '900', letterSpacing: 0.7 }} numberOfLines={1}>{x.k}</Text>
+            <View key={`${x.k}${Math.round(cardW)}`} style={{ /* as wide as its words need, so no label is cut ("FLIGHT…") */ flexGrow: 1, flexShrink: 1, flexBasis: 'auto', minWidth: 0, backgroundColor: '#1C1916', borderRadius: 14, paddingVertical: 8, paddingHorizontal: row.length > 2 ? 8 : 10 }}>
+              <Text style={{ color: '#C9BFB3', fontSize: 10.5, fontWeight: '900', letterSpacing: row.length > 2 ? 0.2 : 0.7 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{x.k}</Text>
               <Text style={{ color: x.color || '#FFFFFF', fontSize: 19, fontWeight: '900' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{x.v}</Text>
             </View>
           ))}
