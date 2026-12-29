@@ -7,6 +7,7 @@
  * - Every other phone, or when the check fails, gets the plain version built here from the same figures.
  * Worked out once per hotel and kept in memory.
  */
+import { PAGE, shade } from '../lib/palette';
 import { Ionicons } from '../lib/SystemIcon';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, LayoutAnimation, Pressable, StyleSheet, View } from 'react-native';
@@ -131,7 +132,7 @@ export function buildWhyThisScore(h: Hotel, o: Odds): Why | null {
     const top = critics.reduce((a, b) => (b.v > a.v ? b : a));
     lower = t('{0} rates it {1}%, its strongest score.', { 0: top.name, 1: top.v });
   } else if (highSite && lowSite && highSite !== lowSite) {
-    lower = t('{0} guests rate it {1}/{2}, the highest of any site.', { 0: highSite.name, 1: num(highSite.rating), 2: highSite.scale });
+    lower = t('{0} guests rate it {1}/{2}, the highest of any site.', { 0: highSite.name.replace(/\s+guests$/i, ''), 1: num(highSite.rating), 2: highSite.scale });
   } else if (g != null && reviews && reviews >= 500) {
     lower = t('{0} guest reviews at {1}% keep it steady.', { 0: fmtNum(reviews), 1: g });
   } else if (g != null) {
@@ -223,10 +224,13 @@ export function WhyThisScore({ hotel, odds, c, start = false }: { hotel: Hotel; 
   };
 
   const tint = c.isDark ? 'rgba(255,107,53,0.16)' : '#FFF1E8';
-  const rows: { icon: keyof typeof Ionicons.glyphMap; color: string; bg: string; label: string }[] = [
-    { icon: 'layers-outline', color: c.orange, bg: tint, label: t('Built from') },
-    { icon: 'trending-down', color: c.isDark ? '#FFB45C' : AMBER, bg: c.isDark ? 'rgba(255,180,92,0.14)' : '#FFF4E0', label: t('Why not higher') },
-    { icon: 'trending-up', color: c.isDark ? '#5EE0A8' : GREEN, bg: c.isDark ? 'rgba(94,224,168,0.14)' : '#E7F6EE', label: t('Why not lower') },
+  // in the colours of the rest of the app: what holds it back in amber, what holds it up in green (lib/palette.ts)
+  const care = shade('care', c.isDark);
+  const good = shade('guests', c.isDark);
+  const rows: { icon: keyof typeof Ionicons.glyphMap; ink: string; bg: string; label: string }[] = [
+    { icon: 'layers', ink: c.ink, bg: PAGE[c.isDark ? 'dark' : 'light'].page, label: t('Built from') },
+    { icon: 'trending-down', ink: care.ink, bg: care.bg, label: t('Why not higher') },
+    { icon: 'trending-up', ink: good.ink, bg: good.bg, label: t('Why not lower') },
   ];
 
   return (
@@ -257,17 +261,17 @@ export function WhyThisScore({ hotel, odds, c, start = false }: { hotel: Hotel; 
               <Text style={[s.sub, { color: c.muted }]}>{t('Reading the figures')}</Text>
             </View>
           ) : (
-            (res?.lines || why.lines).map((line, i) => (
-              <View key={i} style={s.row}>
-                <View style={[s.icon, { backgroundColor: rows[i].bg }]}>
-                  <Ionicons name={rows[i].icon} size={16} color={rows[i].color} />
+            <View style={s.blocks}>
+            {(res?.lines || why.lines).map((line, i) => (
+              <View key={i} style={[s.block, { backgroundColor: rows[i].bg }]}>
+                <View style={s.row}>
+                  <Ionicons name={rows[i].icon} size={20} color={rows[i].ink} />
+                  <Text style={[s.label, { color: rows[i].ink }]}>{rows[i].label}</Text>
                 </View>
-                <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text style={[s.label, { color: rows[i].color }]}>{rows[i].label}</Text>
-                  <Text style={[s.line, { color: c.ink }]}>{line}</Text>
-                </View>
+                <Text style={[s.line, { color: rows[i].ink }]}>{line}</Text>
               </View>
-            ))
+            ))}
+            </View>
           )}
           {res ? (
             <View style={s.foot}>
@@ -291,10 +295,11 @@ const s = StyleSheet.create({
   sub: { fontSize: 13, marginTop: 1 },
   body: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 12, paddingBottom: 12, gap: 14 },
   loading: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 },
-  row: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
-  icon: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', marginTop: 2 },
-  label: { fontSize: 12, fontWeight: '800', letterSpacing: 0.5, textTransform: 'uppercase' },
-  line: { fontSize: 16, lineHeight: 23, marginTop: 2 },
+  blocks: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  block: { flexGrow: 1, flexShrink: 1, flexBasis: 210, borderRadius: 18, padding: 14, gap: 5 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  label: { flex: 1, fontSize: 18, lineHeight: 22, fontWeight: '800' },
+  line: { fontSize: 16, lineHeight: 22, fontWeight: '500' },
   foot: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: -2 },
   footTxt: { fontSize: 12.5 },
 });

@@ -32,6 +32,7 @@ import { suggestSearches } from '../lib/searchSuggest';
 import { backToSimplePage, hasStepped, stepIn, usePageView, visitFullPage, type SimplePageKey } from '../lib/simpleHome';
 import { loadSiteInsights, SITE_URL, type SiteInsights } from '../lib/siteInsights';
 import { useStayOdds, type TripCollection } from '../lib/store';
+import { shade, type SubjectKey } from '../lib/palette';
 import { Ionicons } from '../lib/SystemIcon';
 import { showTemp, useTempUnit } from '../lib/temperature';
 import { Fonts, useThemeColors } from '../lib/theme';
@@ -445,9 +446,9 @@ export function SimpleTrips() {
   // when the next trip is over, people look at the months after it
   const later = (d?.year?.months[m >= 0 ? m : first] ?? []).filter((x) => !x.ramadan && x.p <= 0 && x.country !== stop?.country).slice(0, 1);
   const facts = [
-    leg ? { big: leg.departTime?.split(' ')[0] || dayMonth(leg.date || start), small: t('{0} to {1}', { 0: airportTown(leg.fromCode), 1: airportTown(leg.toCode) }), go: () => router.push('/flights' as never) } : null,
-    w0 ? { big: showTemp(w0.high[m]), small: t('{0} in {1}', { 0: stop?.location?.split(/[,/]/).pop()?.trim() || next.name, 1: monthLong(m) }), go: () => { queueTripsCommand('weather'); open(next.id); } } : null,
-  ].filter((x): x is { big: string; small: string; go: () => void } => !!x);
+    leg ? { about: 'travel' as SubjectKey, icon: 'airplane', big: leg.departTime?.split(' ')[0] || dayMonth(leg.date || start), small: t('{0} to {1}', { 0: airportTown(leg.fromCode), 1: airportTown(leg.toCode) }), go: () => router.push('/flights' as never) } : null,
+    w0 ? { ...(w0.rain[m] >= 100 ? { about: 'water' as SubjectKey, icon: 'rainy' } : { about: 'sun' as SubjectKey, icon: 'sunny' }), big: showTemp(w0.high[m]), small: t('{0} in {1}', { 0: stop?.location?.split(/[,/]/).pop()?.trim() || next.name, 1: monthLong(m) }), go: () => { queueTripsCommand('weather'); open(next.id); } } : null,
+  ].filter((x): x is { about: SubjectKey; icon: string; big: string; small: string; go: () => void } => !!x);
   const trip = <Choice big title={next.name} sub={dates(next)} badge={inDays(next)} {...photo(next)} onPress={() => open(next.id)} />;
   return (
     <SimplePage
@@ -473,13 +474,20 @@ export function SimpleTrips() {
         const h = Math.max(wide ? 340 : 335, room);
         const fact = facts.length ? (
           <View style={{ flexDirection: 'row', gap: GAP }}>
-            {facts.map((f) => (
-              <PressableBounce key={f.small} scaleTo={0.97} wrapStyle={{ flex: 1 }} style={[st.fact, facts.length === 1 ? { flexDirection: 'row', alignItems: 'center', gap: 10 } : null, { backgroundColor: colors.bgWhite, borderColor: colors.border }]} onPress={() => { lightImpact(); f.go(); }} accessibilityRole="button">
-                <Text style={{ fontSize: 21, fontWeight: '900', color: colors.inkPrimary }} maxFontSizeMultiplier={1.3}>{f.big}</Text>
-                <Text style={{ fontSize: 15, fontWeight: '600', color: colors.inkSecondary, ...(facts.length === 1 ? { flex: 1 } : null) }} maxFontSizeMultiplier={1.3} numberOfLines={2}>{f.small}</Text>
-                {facts.length === 1 ? <Ionicons name="chevron-forward" size={18} color={colors.inkSecondary} /> : null}
+            {facts.map((f) => {
+              // each in the colour of what it is about, and always as tall as the one beside it (Oliver, 29 Dec 2026)
+              const k = shade(f.about, isDark);
+              return (
+              <PressableBounce key={f.small} scaleTo={0.97} wrapStyle={{ flex: 1 }} style={[st.fact, { backgroundColor: k.bg }, facts.length === 1 ? { flexDirection: 'row', alignItems: 'center', gap: 10 } : null]} onPress={() => { lightImpact(); f.go(); }} accessibilityRole="button">
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+                  <Ionicons name={f.icon as never} size={21} color={k.ink} />
+                  <Text style={{ fontSize: 23, fontWeight: '900', color: k.ink }} maxFontSizeMultiplier={1.3}>{f.big}</Text>
+                </View>
+                <Text style={{ fontSize: 15, fontWeight: '600', color: k.ink, ...(facts.length === 1 ? { flex: 1 } : null) }} maxFontSizeMultiplier={1.3} numberOfLines={2}>{f.small}</Text>
+                {facts.length === 1 ? <Ionicons name="chevron-forward" size={18} color={k.ink} /> : null}
               </PressableBounce>
-            ))}
+              );
+            })}
           </View>
         ) : null;
         // beside the big trip: wide pictures one over the other, never tall slices side by side (Oliver, 28 Dec 2026: "it looks a bit ugly")
@@ -966,6 +974,6 @@ const st = StyleSheet.create({
   search: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingHorizontal: 16, borderRadius: 18, borderWidth: 1.5 },
   big: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 54, borderRadius: 27, backgroundColor: '#C2410C', paddingHorizontal: 14 },
   chip: { flexDirection: 'row', gap: 7, minHeight: 42, paddingHorizontal: 16, borderRadius: 999, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
-  fact: { borderRadius: 18, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 11, gap: 1 },
+  fact: { flexGrow: 1, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 12, gap: 2 },
   vs: { width: 62, height: 62, borderRadius: 31, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 6 },
 });

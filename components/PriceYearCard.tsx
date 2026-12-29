@@ -3,6 +3,7 @@
  * week by week, why the dear weeks are dear, and how the chosen dates compare. Typical prices from a weekly file, so no
  * live lookup is spent here; the live price for the dates stays in the box above.
  */
+import { shade } from '../lib/palette';
 import { Ionicons } from '../lib/SystemIcon';
 import React, { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -110,13 +111,17 @@ export function PriceYearCard({ part, hotel, c: base, dates, onPickDates, beside
   const extremesRow =
     times >= 1.15 ? (
         <View style={{ flexDirection: 'row', gap: 12 }}>
-          {([[t('Cheapest week'), low, 'low'], [t('Most expensive week'), high, 'high']] as const).map(([l, wk, b]) => (
-            <Pressable key={b} style={({ pressed }) => [...card, { flex: 1, paddingVertical: 14, paddingHorizontal: 16 }, pressed && { opacity: 0.7 }]} onPress={() => goWeek(wk.from)} accessibilityRole="button" accessibilityHint={t('See live prices for these dates')}>
-              <Text style={[st.sub, { color: c.sub, marginTop: 0 }]}>{l}</Text>
-              <Text style={{ fontSize: 25, fontWeight: '800', color: tone.text[b], marginTop: 1 }} numberOfLines={1} adjustsFontSizeToFit>{money(wk.gbp)}</Text>
-              <Text style={{ fontSize: 15, fontWeight: '600', color: c.ink }}>{weekSpan(wk.from, addDays(wk.from, 6))}</Text>
+          {([[t('Cheapest week'), low, 'low'], [t('Most expensive week'), high, 'high']] as const).map(([l, wk, b]) => {
+            // green for the good news, amber for the expensive week, as everywhere (lib/palette.ts)
+            const k = shade(b === 'low' ? 'guests' : 'care', c.isDark);
+            return (
+            <Pressable key={b} style={({ pressed }) => [...card, { flex: 1, paddingVertical: 14, paddingHorizontal: 16, borderWidth: 0, backgroundColor: k.bg }, pressed && { opacity: 0.7 }]} onPress={() => goWeek(wk.from)} accessibilityRole="button" accessibilityHint={t('See live prices for these dates')}>
+              <Text style={[st.sub, { color: k.ink, marginTop: 0 }]}>{l}</Text>
+              <Text style={{ fontSize: 27, fontWeight: '800', color: k.ink, marginTop: 1 }} numberOfLines={1} adjustsFontSizeToFit>{money(wk.gbp)}</Text>
+              <Text style={{ fontSize: 15, fontWeight: '600', color: k.ink }}>{weekSpan(wk.from, addDays(wk.from, 6))}</Text>
             </Pressable>
-          ))}
+            );
+          })}
         </View>
       ) : null;
   const why =
@@ -316,27 +321,31 @@ function YourDates({ hotel, c, dates, money, onPickDates }: { hotel: Hotel; c: S
   const beats = rivals.filter((r) => r > stay).length;
   const saves = cheapest ? stay - cheapest.gbp : 0;
   const isCheapest = !cheapest || saves < y.usual * 0.02;
-  const box = verdict === 'low' ? (c.isDark ? ['#12332D', '#23564C'] : ['#EAF5F2', '#BFE0D8']) : verdict === 'high' ? (c.isDark ? ['#3A2116', '#6A3A22'] : ['#FFF1EA', '#FFD4C2']) : [c.card, c.border];
+  // good dates in green, expensive ones in amber, usual ones plain (lib/palette.ts)
+  const told = verdict === 'usual' ? null : shade(verdict === 'low' ? 'guests' : 'care', c.isDark);
+  const box = told ? [told.bg, `${told.ink}33`] : [c.card, c.border];
+  const ink = told?.ink ?? c.ink;
+  const soft = told?.ink ?? c.sub;
   const row = (good: boolean, head: string, sub: string, first?: boolean) => (
     <View style={{ flexDirection: 'row', gap: 11, alignItems: 'center', paddingVertical: 8, borderTopWidth: first ? 0 : StyleSheet.hairlineWidth, borderTopColor: box[1] }}>
-      <Ionicons name={good ? 'checkmark-circle' : 'remove-circle-outline'} size={25} color={good ? tone.bar.low : c.muted} />
+      <Ionicons name={good ? 'checkmark-circle' : 'remove-circle-outline'} size={25} color={told ? ink : good ? tone.bar.low : c.muted} />
       <View style={{ flex: 1 }}>
-        <Text style={{ fontSize: 16, fontWeight: '600', color: c.ink }}>{head}</Text>
-        <Text style={{ fontSize: 14, color: c.sub, marginTop: 1 }}>{sub}</Text>
+        <Text style={{ fontSize: 16, fontWeight: '600', color: ink }}>{head}</Text>
+        <Text style={{ fontSize: 14, color: soft, marginTop: 1 }}>{sub}</Text>
       </View>
     </View>
   );
   return (
     <>
       <View style={[st.card, { backgroundColor: box[0], borderColor: box[1], paddingBottom: 8 }]}>
-        <Text style={[st.sub, { color: c.sub, marginTop: 0 }]}>{t('Your dates')}: {weekSpan(dates.checkin, dates.checkout)}</Text>
+        <Text style={[st.sub, { color: soft, marginTop: 0 }]}>{t('Your dates')}: {weekSpan(dates.checkin, dates.checkout)}</Text>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginTop: 2, marginBottom: 6 }}>
-          <Text style={{ flex: 1, fontSize: 22, fontWeight: '800', letterSpacing: -0.4, color: verdict === 'usual' ? c.ink : tone.text[verdict] }}>
+          <Text style={{ flex: 1, fontSize: 22, fontWeight: '800', letterSpacing: -0.4, color: ink }}>
             {verdict === 'low' ? t('Good dates for this hotel') : verdict === 'high' ? t('An expensive time to go') : t('About the usual price')}
           </Text>
           <View style={{ alignItems: 'flex-end' }}>
-            <Text style={{ fontSize: 23, fontWeight: '800', color: c.ink }}>{money(stay)}</Text>
-            <Text style={{ fontSize: 13, color: c.sub }}>{t('typical night')}</Text>
+            <Text style={{ fontSize: 23, fontWeight: '800', color: ink }}>{money(stay)}</Text>
+            <Text style={{ fontSize: 13, color: soft }}>{t('typical night')}</Text>
           </View>
         </View>
         {row(
@@ -363,7 +372,7 @@ function YourDates({ hotel, c, dates, money, onPickDates }: { hotel: Hotel; c: S
             {days.map((d) => {
               const on = d.checkin === dates.checkin;
               const least = cheapest?.checkin === d.checkin;
-              const ink = on ? '#FFFFFF' : c.ink;
+              const dayInk = on ? '#FFFFFF' : c.ink;
               return (
                 <Pressable
                   key={d.checkin}
@@ -378,7 +387,7 @@ function YourDates({ hotel, c, dates, money, onPickDates }: { hotel: Hotel; c: S
                   style={({ pressed }) => [{ flex: 1, minWidth: 44, minHeight: 66, alignItems: 'center', borderRadius: 13, paddingVertical: 8 }, on && { backgroundColor: '#E8501A' }, pressed && { opacity: 0.6 }]}
                 >
                   <Text style={{ fontSize: 13, color: on ? '#FFFFFF' : c.sub }}>{dayName(d.checkin)}</Text>
-                  <Text style={{ fontSize: 18, fontWeight: '700', color: ink }}>{dayNumber(d.checkin)}</Text>
+                  <Text style={{ fontSize: 18, fontWeight: '700', color: dayInk }}>{dayNumber(d.checkin)}</Text>
                   <Text style={{ fontSize: 12.5, fontWeight: '700', marginTop: 2, color: on ? '#FFFFFF' : least ? tone.text.low : c.sub }} numberOfLines={1} adjustsFontSizeToFit>{d.gbp ? money(d.gbp) : ' '}</Text>
                 </Pressable>
               );

@@ -10,7 +10,7 @@ import { readAnswer } from '../lib/askPoints';
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
 import { askAboutHotel, rightForMe, useOnDeviceAI } from '../lib/onDeviceAI';
-import { PAGE, shade } from '../lib/palette';
+import { PAGE, PICKED, shade, SUBJECT } from '../lib/palette';
 import { useReduceMotion } from '../lib/reduceMotion';
 import { Ionicons } from '../lib/SystemIcon';
 import { Text, TextInput } from '../lib/TText';
@@ -71,6 +71,20 @@ export function WaitingBlocks({ isDark, inBox }: { isDark: boolean; inBox?: bool
   return <View style={[s.blocks, { marginTop: 14 }]}>{[0, 1, 2].map((i) => <Waiting key={i} i={i} color={PAGE[isDark ? 'dark' : 'light'][inBox ? 'page' : 'box']} />)}</View>;
 }
 
+/** the hotel's own photo with a big question and what to tap on it (also Rate Scout) */
+export function PhotoPanel({ photo, title, sub, onWidth, children }: { photo: Photo; title: string; sub?: string; onWidth?: (w: number) => void; children: React.ReactNode }) {
+  return (
+    <View style={s.panel} onLayout={(e) => onWidth?.(e.nativeEvent.layout.width)}>
+      <Pic photo={photo} />
+      <View style={{ gap: 3 }}>
+        <Text style={[s.on, s.title]} accessibilityRole="header">{title}</Text>
+        {sub ? <Text style={[s.on, { fontSize: 16, lineHeight: 21, fontWeight: '600' }]}>{sub}</Text> : null}
+      </View>
+      {children}
+    </View>
+  );
+}
+
 export function AskHotel({ hotel, photo, isDark }: { hotel: Hotel; photo: Photo; isDark: boolean }) {
   const ai = useOnDeviceAI();
   const [picked, setPicked] = useState<string | null>(null);
@@ -97,17 +111,15 @@ export function AskHotel({ hotel, photo, isDark }: { hotel: Hotel; photo: Photo;
 
   return (
     <View style={{ marginTop: 14 }}>
-      <View style={s.panel} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
-        <Pic photo={photo} />
-        <Text style={[s.on, s.title]} accessibilityRole="header">{t('Is it right for you?')}</Text>
+      <PhotoPanel photo={photo} title={t('Is it right for you?')} onWidth={setW}>
         <View style={s.who}>
           {WHO.map(([k, label, icon]) => {
             const on = picked === k;
             return (
               <PressableBounce key={k} wrapStyle={s.whoWrap} onPress={() => run(k, () => rightForMe(hotel, k))} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={t(label)}
-                style={[s.pill, phone && s.pillTall, on && { backgroundColor: ORANGE }]}>
-                <Ionicons name={icon} size={phone ? 20 : 18} color={on ? '#FFFFFF' : ORANGE} />
-                <Text style={[s.pillTxt, on && { color: '#FFFFFF' }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.25}>{t(label)}</Text>
+                style={[s.pill, phone && s.pillTall, on && { backgroundColor: PICKED.light.bg, borderColor: PICKED.light.edge }]}>
+                <Ionicons name={icon} size={phone ? 20 : 18} color={ORANGE} />
+                <Text style={s.pillTxt} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.25}>{t(label)}</Text>
               </PressableBounce>
             );
           })}
@@ -127,7 +139,7 @@ export function AskHotel({ hotel, photo, isDark }: { hotel: Hotel; photo: Photo;
             <Ionicons name="arrow-up" size={20} color="#FFFFFF" />
           </Pressable>
         </View>
-      </View>
+      </PhotoPanel>
       {busy ? <WaitingBlocks isDark={isDark} /> : answer ? <AnswerBlocks text={answer} isDark={isDark} note={t(Platform.OS === 'ios' && (Platform as { isPad?: boolean }).isPad ? 'On your iPad · {0}' : 'On your phone · {0}', { 0: engine })} /> : null}
     </View>
   );
@@ -139,12 +151,12 @@ const s = StyleSheet.create({
   title: { fontSize: 30, lineHeight: 35, fontWeight: '800', letterSpacing: -0.4 },
   who: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   whoWrap: { flexGrow: 1, flexShrink: 0, flexBasis: 96 },
-  pill: { minHeight: 46, borderRadius: 16, backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, paddingHorizontal: 10 },
+  pill: { minHeight: 46, borderWidth: 2.5, borderColor: '#FFFFFF', borderRadius: 16, backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, paddingHorizontal: 10 },
   pillTall: { flexDirection: 'column', gap: 3, minHeight: 62, paddingHorizontal: 6 },
   pillTxt: { fontSize: 16, fontWeight: '700', color: '#0F2B33', flexShrink: 1 },
   ask: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFFFF', borderRadius: 16, paddingLeft: 16, paddingRight: 8, minHeight: 52 },
   input: { flex: 1, fontSize: 17, paddingVertical: 12, color: '#0F2B33' },
-  send: { width: 36, height: 36, borderRadius: 18, backgroundColor: ORANGE, alignItems: 'center', justifyContent: 'center' },
+  send: { width: 36, height: 36, borderRadius: 18, backgroundColor: SUBJECT.ours.bg, alignItems: 'center', justifyContent: 'center' },
   line: { fontSize: 22, lineHeight: 28, fontWeight: '800', letterSpacing: -0.2, marginTop: 16, marginHorizontal: 4 },
   blocks: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 14 },
   block: { flexGrow: 1, flexShrink: 1, flexBasis: 230, borderRadius: 22, padding: 16, gap: 8 },

@@ -1,0 +1,2 @@
+{0} less than {1}
+{0} menos que el {1}|{0} a menos que em {1}|{0} de moins que le {1}|{0} weniger als am {1}|{0} in meno rispetto al {1}|أقل بـ {0} من {1}|{1}より{0}お得|{0} lebih murah dari {1}|{0} کمتر از {1}|比{1}便宜{0}|{1}보다 {0} 저렴

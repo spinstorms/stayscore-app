@@ -74072,5 +74072,18 @@
   "fa": "آیا برای شما مناسب است؟",
   "zh-Hans": "适合您吗？",
   "ko": "나에게 맞는 호텔일까요?"
+ },
+ "{0} less than {1}": {
+  "es": "{0} menos que el {1}",
+  "pt-BR": "{0} a menos que em {1}",
+  "fr": "{0} de moins que le {1}",
+  "de": "{0} weniger als am {1}",
+  "it": "{0} in meno rispetto al {1}",
+  "ar": "أقل بـ {0} من {1}",
+  "ja": "{1}より{0}お得",
+  "id": "{0} lebih murah dari {1}",
+  "fa": "{0} کمتر از {1}",
+  "zh-Hans": "比{1}便宜{0}",
+  "ko": "{1}보다 {0} 저렴"
  }
 }

@@ -1075,9 +1075,9 @@ export function HotelDetailContent({
                     { key: 'when', node: whenCard },
                     { key: 'dates', node: priceChart ? <View style={{ marginTop: -12 }}>{datesCard}</View> : null },
                     { key: 'perks', node: <View style={{ marginTop: -12 }}>{perksCard}</View> },
-                    { key: 'scout', node: <AIInsightCard hotel={hotel} c={secC} /> },
                   ]}
                 />
+                <AIInsightCard key={`${hotel.id}-scout`} hotel={hotel} c={secC} photo={heroPic} />
               </View>
             </View>
           ) : spreadTab === 'weather' ? (

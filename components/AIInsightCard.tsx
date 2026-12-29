@@ -6,7 +6,7 @@
 import { Ionicons } from '../lib/SystemIcon';
 import { fmtNum } from '../lib/format';
 import React, { useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { openExternalUrl } from '../lib/api';
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
@@ -14,12 +14,15 @@ import { getBestMonths } from '../lib/insights';
 import { rateScout, scoutWindows, seasonWindows, useOnDeviceAI, type ScoutWindow } from '../lib/onDeviceAI';
 import { userCurrency } from '../lib/deviceCurrency';
 import { cleanPerks, perksIdFor } from '../lib/perksRates';
+import { PAGE, PICKED, shade, SUBJECT, TAP } from '../lib/palette';
 import { useThemeColors } from '../lib/theme';
 import { Text } from '../lib/TText';
-import { TRIP_CURRENCIES, type TripCurrencyCode } from '../lib/tripExport';
+import { liveRatesBusy, TRIP_CURRENCIES, type TripCurrencyCode } from '../lib/tripExport';
 import type { Hotel } from '../lib/types';
-import { AnswerBlocks, WaitingBlocks } from './AskHotel';
-import { Group, type SectionColors } from './HotelSections';
+import { AnswerBlocks, PhotoPanel, WaitingBlocks } from './AskHotel';
+import type { Photo } from './HotelPhotoWall';
+import { type SectionColors } from './HotelSections';
+import { PressableBounce, Rise } from './Motion';
 import { Private } from './Private';
 import { privateText, usePrivacyFold } from '../lib/privacyFold';
 
@@ -35,8 +38,8 @@ const fmtDate = (s: string) => {
   }
 };
 
-export function AIInsightCard({ hotel, c }: { hotel: Hotel; c: SectionColors }) {
-  const [busy, setBusy] = useState<string | null>(null);
+export function AIInsightCard({ hotel, c, photo }: { hotel: Hotel; c: SectionColors; photo: Photo }) {
+  const [busy, setBusy] = useState(false);
   const [nights, setNights] = useState(4);
   const [range, setRange] = useState<'weeks' | 'season'>('weeks');
   const best = getBestMonths(hotel);
@@ -49,7 +52,7 @@ export function AIInsightCard({ hotel, c }: { hotel: Hotel; c: SectionColors }) 
 
   const runScout = async () => {
     lightImpact();
-    setBusy('scout');
+    setBusy(true);
     setScout(null);
     try {
       const start = new Date(Date.now() + 21 * 86400000);
@@ -59,121 +62,118 @@ export function AIInsightCard({ hotel, c }: { hotel: Hotel; c: SectionColors }) 
     } catch {
       setScout({ results: [] });
     } finally {
-      setBusy(null);
+      setBusy(false);
     }
   };
 
+  const p = PAGE[c.isDark ? 'dark' : 'light'];
+  const tap = TAP[c.isDark ? 'dark' : 'light'];
+  const most = scout?.results.length ? scout.results.reduce((a, b) => (b.currency === a.currency && b.total > a.total ? b : a)) : null;
+  const money = (n: number, cur: string) => privateText(`${sym(cur)}${fmtNum(Math.round(n))}`, priceHidden);
+  const bestValue = range === 'season' ? scout?.results.find((x) => inBest(x.checkIn))?.checkIn : undefined;
+
   return (
-    <Group title={t('Rate Scout')} c={c}>
-        <View style={{ paddingVertical: 12 }}>
-          <Text style={[s.body, { color: c.sub }]}>
-            {range === 'season'
-              ? t('Checks live prices across the next six months and marks the best months to visit ({0}).', { 0: t(best.shortLabel) })
-              : t('Checks live prices for the next six weeks and finds the cheapest dates.')}
-            {hasPerks ? ` ${t('It checks the VIP perks rate (breakfast, credit, upgrades) as well as the standard rate, and shows whichever is cheaper.')}` : ''}
-          </Text>
-          <View style={s.chips}>
-            {(['weeks', 'season'] as const).map((k) => (
-              <Pressable key={k} onPress={() => setRange(k)} style={[s.chip, { borderColor: c.border, backgroundColor: range === k ? ACCENT : 'transparent' }]}>
-                <Text style={[s.chipTxt, { color: range === k ? '#fff' : c.ink }]}>{k === 'weeks' ? t('Next 6 weeks') : t('Best value this season')}</Text>
-              </Pressable>
-            ))}
-          </View>
-          <View style={s.chips}>
-            {[3, 4, 5, 7].map((n) => (
-              <Pressable key={n} onPress={() => setNights(n)} style={[s.chip, { borderColor: c.border, backgroundColor: nights === n ? ACCENT : 'transparent' }]}>
-                <Text style={[s.chipTxt, { color: nights === n ? '#fff' : c.ink }]}>{t('{0} nights', { 0: n })}</Text>
-              </Pressable>
-            ))}
-            <Pressable onPress={runScout} style={[s.chip, { backgroundColor: ACCENT, borderColor: ACCENT }]} accessibilityRole="button">
-              <Text style={[s.chipTxt, { color: '#fff' }]}>{t('Find cheapest dates')}</Text>
-            </Pressable>
-          </View>
-          {busy === 'scout' ? <ActivityIndicator style={{ marginTop: 12 }} color={ACCENT} /> : null}
-          {scout && !scout.results.length ? <Text style={[s.body, { color: c.sub, marginTop: 10 }]}>{t('No rooms came back for these dates. The hotel may be full then (holidays sell out first), or our live-rate partner doesn’t sell those nights. Try other nights or Best value this season.')}</Text> : null}
-          {scout?.results.map((r, i) => {
-            const bestValue = range === 'season' && scout.results.find((x) => inBest(x.checkIn))?.checkIn === r.checkIn;
-            const moneyRaw = (n: number, cur = r.currency) => `${sym(cur)}${fmtNum(Math.round(n))}`;
-            const money = (n: number, cur = r.currency) => privateText(moneyRaw(n, cur), priceHidden);
+    <View style={{ marginTop: 14 }}>
+      <PhotoPanel photo={photo} title={t('Rate Scout')} sub={range === 'season' ? t('Checks live prices across the next six months and marks the best months to visit ({0}).', { 0: t(best.shortLabel) }) : t('Checks live prices for the next six weeks and finds the cheapest dates.')}>
+        <View style={s.line}>
+          {(['weeks', 'season'] as const).map((k) => <Pill key={k} on={range === k} label={k === 'weeks' ? t('Next 6 weeks') : t('Best value this season')} onPress={() => setRange(k)} />)}
+        </View>
+        <View style={s.line}>
+          {[3, 4, 5, 7].map((n) => <Pill key={n} on={nights === n} label={t('{0} nights', { 0: n })} onPress={() => setNights(n)} />)}
+        </View>
+        <PressableBounce onPress={runScout} disabled={busy} style={s.go} accessibilityRole="button">
+          <Ionicons name="search" size={20} color="#FFFFFF" />
+          <Text style={s.goTxt} maxFontSizeMultiplier={1.3}>{t('Find cheapest dates')}</Text>
+        </PressableBounce>
+      </PhotoPanel>
+      {busy ? <WaitingBlocks isDark={c.isDark} /> : null}
+      {scout && !scout.results.length ? <Text style={[s.none, { color: p.soft }]}>{liveRatesBusy() ? t('Live prices are busy right now. Try again later.') : t('No rooms came back for these dates. The hotel may be full then (holidays sell out first), or our live-rate partner doesn’t sell those nights. Try other nights or Best value this season.')}</Text> : null}
+      {scout?.results.length ? (
+        <View style={s.blocks}>
+          {scout.results.map((r, i) => {
+            const first = i === 0;
+            const about = first ? 'guests' : bestValue === r.checkIn ? 'sun' : 'plain';
+            const k = shade(about, c.isDark);
+            const link = about === 'plain' ? tap : k.ink;
             const pk = r.perks;
-            const pkCheaper = pk?.total != null && (r.std == null || pk.total <= r.std);
             const diff = pk?.total != null && r.std != null ? pk.total - r.std : null;
-            // never the hotel's own currency (baht, yen...): when it can't be converted, the booking page has the price
-            const pkPrice = pk ? (pk.total != null ? money(pk.total) : t('price on the booking page')) : '';
             const what = pk ? cleanPerks(pk.rate.perks) : '';
+            const saves = first && most ? most.total - r.total : 0;
             return (
-            <View key={r.checkIn} style={[s.rateBlock, { borderBottomColor: c.border }]}>
-              <View style={s.rateRow}>
-                <Text style={[s.rateDate, { color: c.ink, fontWeight: i === 0 || bestValue ? '700' : '500' }]}>
-                  {t('{0} to {1}', { 0: fmtDate(r.checkIn), 1: fmtDate(r.checkOut) })}
-                  {range === 'season' && inBest(r.checkIn) ? <Text style={{ color: '#0F7A5C', fontSize: 13, fontWeight: '700' }}>{'  '}{bestValue ? t('Best value') : t('Best months')}</Text> : null}
-                </Text>
-                <Private align="right">
-                  <Text style={[s.ratePrice, { color: i === 0 ? '#0F7A5C' : c.ink }]}>{moneyRaw(r.total)}</Text>
-                </Private>
-                <Text style={[s.rateNight, { color: c.muted }]}>
-                  {money(r.perNight)}/{t('night')}
-                </Text>
-              </View>
-              {pk ? (
-                <Pressable
-                  onPress={() => openExternalUrl(pk.rate.url)}
-                  accessibilityRole="link"
-                  accessibilityLabel={t('Book with VIP perks')}
-                  style={[s.perks, { borderColor: i === 0 ? ACCENT : c.border, backgroundColor: i === 0 ? (c.isDark ? 'rgba(232,80,26,0.14)' : '#FFF4EC') : 'transparent' }]}
-                >
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <Ionicons name="ribbon-outline" size={15} color={ACCENT} />
-                    <Text style={[s.perksHead, { color: ACCENT }]}>
-                      {t('VIP perks rate')} · {pkPrice}
+              <Rise key={r.checkIn} i={i} style={[s.block, first && s.firstBlock, { backgroundColor: k.bg }]}>
+                <View style={s.top}>
+                  <Ionicons name={first ? 'pricetag' : inBest(r.checkIn) ? 'sunny' : 'calendar'} size={19} color={k.ink} />
+                  <Text style={[s.date, { color: k.ink }]}>{t('{0} to {1}', { 0: fmtDate(r.checkIn), 1: fmtDate(r.checkOut) })}</Text>
+                  {first ? <Text style={[s.tag, { color: k.ink }]}>{t('Cheapest')}</Text> : range === 'season' && inBest(r.checkIn) ? <Text style={[s.tag, { color: k.ink }]}>{bestValue === r.checkIn ? t('Best value') : t('Best months')}</Text> : null}
+                </View>
+                <View style={s.price}>
+                  <Private><Text style={[first ? s.huge : s.big, { color: k.ink }]}>{`${sym(r.currency)}${fmtNum(Math.round(r.total))}`}</Text></Private>
+                  <Text style={[s.night, { color: k.ink }]}>{money(r.perNight, r.currency)}/{t('night')}</Text>
+                </View>
+                {saves > 0 && most ? <Text style={[s.small, { color: k.ink, fontWeight: '700' }]}>{t('{0} less than {1}', { 0: money(saves, r.currency), 1: `${fmtDate(most.checkIn)}` })}</Text> : null}
+                {pk ? (
+                  <Pressable onPress={() => openExternalUrl(pk.rate.url)} accessibilityRole="link" accessibilityLabel={t('Book with VIP perks')} style={{ gap: 3 }}>
+                    <Text style={[s.small, { color: link, fontWeight: '800' }]}>
+                      {/* never the hotel's own currency (baht, yen...): when it can't be converted, the booking page has the price */}
+                      {t('VIP perks rate')} · {pk.total != null ? money(pk.total, r.currency) : t('price on the booking page')} ↗
                     </Text>
-                    {pkCheaper ? <Text style={[s.perksTag]}>{t('Cheapest')}</Text> : null}
-                  </View>
-                  <Text style={[s.perksBody, { color: c.sub }]}>{what ? `${t('Includes')}: ${what}` : t('Perks for this hotel are listed on the WhataHotel! booking page.')}</Text>
-                  {diff != null ? (
-                    <Text style={[s.perksBody, { color: diff <= 0 ? '#0F7A5C' : c.sub, fontWeight: '600' }]}>
-                      {diff < 0
-                        ? t('{0} less than the standard rate, and the perks are included.', { 0: money(-diff) })
-                        : diff === 0
-                          ? t('Same price as the standard rate, with the perks included.')
-                          : t('{0} more than the standard rate for the perks.', { 0: money(diff) })}
-                    </Text>
-                  ) : null}
-                  {i === 0 ? (
-                    <View style={s.perksBtn}>
-                      <Text style={s.perksBtnTxt}>{t('Book with VIP perks')} ↗</Text>
-                    </View>
-                  ) : null}
-                </Pressable>
-              ) : null}
-            </View>
+                    <Text style={[s.small, { color: k.ink }]} numberOfLines={first ? undefined : 2}>{what ? `${t('Includes')}: ${what}` : t('Perks for this hotel are listed on the WhataHotel! booking page.')}</Text>
+                    {diff != null ? (
+                      <Text style={[s.small, { color: k.ink, fontWeight: '600' }]}>
+                        {diff < 0
+                          ? t('{0} less than the standard rate, and the perks are included.', { 0: money(-diff, r.currency) })
+                          : diff === 0
+                            ? t('Same price as the standard rate, with the perks included.')
+                            : t('{0} more than the standard rate for the perks.', { 0: money(diff, r.currency) })}
+                      </Text>
+                    ) : null}
+                    {first ? <View style={s.book}><Text style={s.bookTxt}>{t('Book with VIP perks')} ↗</Text></View> : null}
+                  </Pressable>
+                ) : null}
+              </Rise>
             );
           })}
-          {scout?.results.length ? <Text style={[s.note, { color: c.muted }]}>{t('Prices are in your currency at today’s exchange rate, so they’re a close guide, not exact. Tap through to see the exact amount before you book.')}</Text> : null}
-          {scout?.summary ? <Text style={[s.answer, { color: c.ink }]}>{privateText(scout.summary, priceHidden)}</Text> : null}
         </View>
-    </Group>
+      ) : null}
+      {scout?.summary ? <Text style={[s.none, { color: p.ink }]}>{privateText(scout.summary, priceHidden)}</Text> : null}
+      {scout?.results.length ? <Text style={[s.note, { color: p.soft }]}>{t('Prices are in your currency at today’s exchange rate, so they’re a close guide, not exact. Tap through to see the exact amount before you book.')}{hasPerks ? ` ${t('It checks the VIP perks rate (breakfast, credit, upgrades) as well as the standard rate, and shows whichever is cheaper.')}` : ''}</Text> : null}
+    </View>
+  );
+}
+
+/** a choice on the photo: white, our pale orange with an edge once picked, so only the main button is full orange */
+function Pill({ on, label, onPress }: { on: boolean; label: string; onPress: () => void }) {
+  return (
+    <PressableBounce wrapStyle={{ flexGrow: 1, flexShrink: 1, flexBasis: 0 }} style={[s.pill, on && { backgroundColor: PICKED.light.bg, borderColor: PICKED.light.edge }]} onPress={() => { lightImpact(); onPress(); }} accessibilityRole="button" accessibilityState={{ selected: on }}>
+      <Text style={s.pillTxt} numberOfLines={2} maxFontSizeMultiplier={1.25}>{label}</Text>
+    </PressableBounce>
   );
 }
 
 const s = StyleSheet.create({
-  body: { fontSize: 15, lineHeight: 21 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 },
   chip: { borderWidth: 1, borderRadius: 18, paddingHorizontal: 14, paddingVertical: Platform.OS === 'ios' ? 8 : 7 },
   chipTxt: { fontSize: 15, fontWeight: '600' },
-  answer: { fontSize: 16, lineHeight: 23, marginTop: 12 },
-  note: { fontSize: 12, marginTop: 6 },
-  rateBlock: { paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },
-  rateRow: { flexDirection: 'row', alignItems: 'baseline', gap: 10 },
-  perks: { marginTop: 8, borderWidth: 1, borderRadius: 14, padding: 10, gap: 4 },
-  perksHead: { fontSize: 15, fontWeight: '700', flexShrink: 1 },
-  perksTag: { fontSize: 12, fontWeight: '800', color: '#fff', backgroundColor: '#0F7A5C', borderRadius: 8, paddingHorizontal: 7, paddingVertical: 2, overflow: 'hidden' },
-  perksBody: { fontSize: 14, lineHeight: 20 },
-  perksBtn: { marginTop: 6, backgroundColor: ACCENT, borderRadius: 12, paddingVertical: 10, alignItems: 'center' },
-  perksBtnTxt: { color: '#fff', fontSize: 15, fontWeight: '700' },
-  rateDate: { flex: 1, fontSize: 16 },
-  ratePrice: { fontSize: 17, fontWeight: '700' },
-  rateNight: { fontSize: 13, minWidth: 82, textAlign: 'right' },
+  line: { flexDirection: 'row', gap: 8 },
+  pill: { flexGrow: 1, minHeight: 46, borderWidth: 2.5, borderColor: '#FFFFFF', borderRadius: 16, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6, paddingVertical: 5 },
+  pillTxt: { fontSize: 16, fontWeight: '700', color: '#0F2B33', textAlign: 'center' },
+  go: { minHeight: 54, borderRadius: 27, backgroundColor: SUBJECT.ours.bg, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9 },
+  goTxt: { color: '#FFFFFF', fontSize: 18, fontWeight: '800' },
+  blocks: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 14 },
+  block: { flexGrow: 1, flexShrink: 1, flexBasis: 230, borderRadius: 22, padding: 16, gap: 6 },
+  firstBlock: { flexBasis: '100%' },
+  top: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  date: { flex: 1, fontSize: 18, lineHeight: 23, fontWeight: '800' },
+  tag: { fontSize: 14, fontWeight: '800' },
+  price: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 10 },
+  huge: { fontSize: 44, lineHeight: 50, fontWeight: '900', letterSpacing: -1 },
+  big: { fontSize: 27, lineHeight: 32, fontWeight: '800', letterSpacing: -0.3 },
+  night: { fontSize: 15, fontWeight: '600' },
+  small: { fontSize: 15, lineHeight: 20 },
+  book: { marginTop: 8, borderRadius: 24, minHeight: 48, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  bookTxt: { color: ACCENT, fontSize: 17, fontWeight: '800' },
+  none: { fontSize: 17, lineHeight: 24, fontWeight: '600', marginTop: 14, marginHorizontal: 4 },
+  note: { fontSize: 13, lineHeight: 18, marginTop: 10, marginHorizontal: 4 },
 });
 
 /** Compare tab: "Why one wins" for the two hotels picked, written on the phone from both hotels' StayOdds data. */
