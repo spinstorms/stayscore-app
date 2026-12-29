@@ -112,6 +112,7 @@
     <string name="st_landed_belt">Aterrizado · Cinta %1$s</string>
     <string name="st_delayed">Retraso de %1$s</string>
     <string name="departs_x">Sale %1$s</string>
+    <string name="arrives_x">Llega %1$s</string>
     <string name="lands_x">Llega %1$s</string>
     <string name="mode_seaplane">Hidroavión</string>
     <string name="mode_boat">Barco</string>

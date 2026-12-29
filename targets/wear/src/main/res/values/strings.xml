@@ -112,6 +112,7 @@
     <string name="st_landed_belt">Landed · Belt %1$s</string>
     <string name="st_delayed">Delayed %1$s</string>
     <string name="departs_x">Departs %1$s</string>
+    <string name="arrives_x">Arrives %1$s</string>
     <string name="lands_x">Lands %1$s</string>
     <string name="mode_seaplane">Seaplane</string>
     <string name="mode_boat">Boat</string>

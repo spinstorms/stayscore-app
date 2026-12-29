@@ -974,7 +974,7 @@ struct FlightsWatchView: View {
                     .font(.system(size: 11, weight: .bold))
                     .foregroundStyle(.white)
                 }
-                if let landing = fl.landingLine {
+                if let landing = fl.arrivingLine {
                   Text(landing)
                     .font(.system(size: 11, weight: .bold))
                     .foregroundStyle(apricot)
@@ -1027,10 +1027,14 @@ struct WatchFlightPath: View {
   let flight: WidgetFlightSnapshot
   /// the plane and flown line in the flight's colour, as on the complications and Wear OS (Oliver 19 Dec): green on
   /// time, amber 15+ min late, red 45+
+  /// only the timetable so far, nothing live (N254). Its countdown is white: the grey vanished on the photo (29 Dec 2026)
+  private var timetableOnly: Bool {
+    (flight.delayMinutes ?? 0) < 5 && flight.liveKnown != true && (flight.mode == nil || flight.mode == "flight") && (flight.departureDate ?? .distantPast) > Date()
+  }
   private var pathTint: Color {
     let d = flight.delayMinutes ?? 0
-    // only the timetable so far: no flight colour until live data has said how it is doing (N254)
-    if d < 5, flight.liveKnown != true, flight.mode == nil || flight.mode == "flight", (flight.departureDate ?? .distantPast) > Date() { return Color(red: 0.541, green: 0.498, blue: 0.459) }
+    // no flight colour until live data has said how it is doing (N254)
+    if timetableOnly { return Color(red: 0.541, green: 0.498, blue: 0.459) }
     return d >= 45 ? Color(red: 1, green: 0.318, blue: 0.278) : d >= 15 ? Color(red: 1, green: 0.639, blue: 0.102) : Color(red: 0.204, green: 0.780, blue: 0.435)
   }
   /** C+: the destination's picture behind the card (bundled region artwork on the Watch) */
@@ -1087,7 +1091,7 @@ struct WatchFlightPath: View {
           HStack(spacing: 4) {
             // N127: white with a shadow (grey .secondary vanished on the destination photo, QA 12 Dec 2026)
             Text("Departs in").font(.system(size: 11, weight: .bold)).foregroundStyle(.white.opacity(0.92)).shadow(color: .black.opacity(0.7), radius: 2)
-            WatchCountdown(to: d, now: now).font(.system(size: 14, weight: .black, design: .rounded)).foregroundStyle(pathTint).monospacedDigit()
+            WatchCountdown(to: d, now: now).font(.system(size: 14, weight: .black, design: .rounded)).foregroundStyle(timetableOnly ? .white : pathTint).shadow(color: .black.opacity(0.7), radius: 2).monospacedDigit()
           }
         } else if let a = arr, a > now {
           HStack(spacing: 4) {
@@ -1108,7 +1112,7 @@ struct WatchFlightPath: View {
         if let departing = flight.departingLine {
           Text(departing).font(.system(size: 10, weight: .bold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.8)
         }
-        if let landing = flight.landingLine {
+        if let landing = flight.arrivingLine {
           Text(landing).font(.system(size: 10, weight: .bold)).foregroundStyle(.white.opacity(0.8)).lineLimit(2)
         }
         // home's clock now, while the flight or the Watch is on another clock (1.5.3, Oliver 20 Dec: "the local time of
@@ -1329,6 +1333,14 @@ private let taxiCoral = Color(red: 0.898, green: 0.325, blue: 0.180)
 /// The built-in example trip is never "your hotel"
 private let showcaseTripId = "trip_showcase_asia_maldives"
 
+extension WidgetFlightSnapshot {
+  /// "Arrives 11:30 · 04:30 UK" for a boat, a train or a transfer; a flight and a seaplane land (29 Dec 2026)
+  var arrivingLine: String? {
+    guard let line = landingLine, ["boat", "train", "transfer"].contains(mode ?? "") else { return landingLine }
+    return line.replacingOccurrences(of: "Lands ", with: "Arrives ", options: .anchored)
+  }
+}
+
 /// One stay's extras from the iPhone (lib/watchExtras.ts WatchStayExtra)
 struct WatchStayExtra: Codable, Hashable {
   let hotelId: String
@@ -1529,13 +1541,18 @@ struct TaxiCardView: View {
   let extra: WatchStayExtra?
   @Environment(\.isLuminanceReduced) private var dim
 
-  private static let sizes: [CGFloat] = [40, 34, 29, 25, 22]
+  /// 19 and 17: the smallest watches fit the whole address instead of cutting it off mid-line (29 Dec 2026)
+  private static let sizes: [CGFloat] = [40, 34, 29, 25, 22, 19, 17]
+  /// Then, for the smallest watches, everything the driver reads without our own English lines under it. Each with its own
+  /// id: ViewThatFits stops the app when two choices share one.
+  private static let fits: [(id: Int, size: CGFloat, driverOnly: Bool)] =
+    (sizes.map { ($0, false) } + [CGFloat(22), 19, 17].map { ($0, true) }).enumerated().map { (id: $0.offset, size: $0.element.0, driverOnly: $0.element.1) }
 
   var body: some View {
     GeometryReader { geo in
       ViewThatFits(in: .vertical) {
-        ForEach(Self.sizes, id: \.self) { size in
-          card(size: size)
+        ForEach(Self.fits, id: \.id) { f in
+          card(size: f.size, driverOnly: f.driverOnly)
             .frame(width: geo.size.width)
             .fixedSize(horizontal: false, vertical: true)
         }
@@ -1546,7 +1563,7 @@ struct TaxiCardView: View {
     }
   }
 
-  private func card(size: CGFloat) -> some View {
+  private func card(size: CGFloat, driverOnly: Bool = false) -> some View {
     let ink: Color = dim ? .white : .black
     let accent: Color = dim ? apricot : taxiCoral
     let lang = extra?.lang ?? TaxiWords.lang(for: stop.country)
@@ -1576,7 +1593,7 @@ struct TaxiCardView: View {
           .fixedSize(horizontal: false, vertical: true)
         if let address {
           Text(address)
-            .font(.system(size: max(15, (size * 0.6).rounded()), weight: .bold))
+            .font(.system(size: max(size < 20 ? 13 : 15, (size * 0.6).rounded()), weight: .bold))
             .fixedSize(horizontal: false, vertical: true)
         }
       }
@@ -1585,7 +1602,8 @@ struct TaxiCardView: View {
       .frame(maxWidth: .infinity, alignment: .leading)
       .environment(\.layoutDirection, localName != nil || address != nil ? (TaxiWords.isRightToLeft(lang) ? .rightToLeft : .leftToRight) : .leftToRight)
 
-      Rectangle().fill(ink.opacity(0.18)).frame(height: 1)
+      if !driverOnly {
+        Rectangle().fill(ink.opacity(0.18)).frame(height: 1)
 
       VStack(alignment: .leading, spacing: 1) {
         if big != stop.name {
@@ -1600,8 +1618,11 @@ struct TaxiCardView: View {
             .foregroundStyle(ink.opacity(0.5))
         }
       }
+      }
     }
-    .padding(.horizontal, 6)
+    // clear of the page dots down the right side: the logo and a long name ran into them (29 Dec 2026)
+    .padding(.leading, 6)
+    .padding(.trailing, 15)
     .padding(.vertical, 2)
   }
 }
@@ -1634,16 +1655,21 @@ struct TaxiCardPage: View {
             .safeAreaInset(edge: .bottom, spacing: 2) {
               let many = (trip?.stops.count ?? 0) > 1
               let pill = NextPagePill(title: "Bedside clock", hideInAlwaysOn: true, action: onNext)
+              // always one row: stacked, the two buttons lay over the hotel's English name as soon as a card had a local
+              // name and address (Capella Bangkok, 29 Dec 2026). The page's own colour behind them, so a long card
+              // scrolls away under them and never shows through.
               ViewThatFits(in: .horizontal) {
-                HStack(spacing: 4) {
-                  if many { otherHotelsButton }
-                  pill
-                }
-                VStack(spacing: 2) {
-                  if many { otherHotelsButton }
-                  pill
+                ForEach(["Other hotels", "Hotels", ""], id: \.self) { word in
+                  HStack(spacing: 4) {
+                    if many { otherHotelsButton(word) }
+                    pill
+                  }
+                  .fixedSize(horizontal: true, vertical: false)
                 }
               }
+              .frame(maxWidth: .infinity)
+              .padding(.top, 2)
+              .background(bg)
             }
             .sheet(isPresented: $choosing) {
               List {
@@ -1693,17 +1719,21 @@ struct TaxiCardPage: View {
     }
   }
 
-  /// "Other hotels" under the card (1.3.8), now its own view so it can sit beside the N148 pill
-  private var otherHotelsButton: some View {
+  /// "Other hotels" under the card (1.3.8), beside the N148 pill: as many words as the watch has room for, else its icon
+  private func otherHotelsButton(_ word: String) -> some View {
     Button { choosing = true } label: {
-      Label("Other hotels", systemImage: "list.bullet")
-        .font(.system(size: 12, weight: .semibold))
-        .foregroundStyle(dim ? apricot : taxiCoral)
-        .lineLimit(1)
-        .frame(maxWidth: .infinity)
+      HStack(spacing: 4) {
+        Image(systemName: "list.bullet")
+        if !word.isEmpty { Text(word) }
+      }
+      .font(.system(size: 12, weight: .semibold))
+      .foregroundStyle(dim ? apricot : taxiCoral)
+      .lineLimit(1)
+      .padding(.horizontal, 8)
+      .padding(.vertical, 6)
+      .contentShape(Capsule())
     }
     .buttonStyle(.plain)
-    .padding(.vertical, 4)
     .accessibilityLabel("Show another hotel")
   }
 }

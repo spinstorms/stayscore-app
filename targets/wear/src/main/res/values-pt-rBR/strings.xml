@@ -112,6 +112,7 @@
     <string name="st_landed_belt">Pousou · Esteira %1$s</string>
     <string name="st_delayed">Atrasado %1$s</string>
     <string name="departs_x">Parte %1$s</string>
+    <string name="arrives_x">Chega %1$s</string>
     <string name="lands_x">Chega %1$s</string>
     <string name="mode_seaplane">Hidroavião</string>
     <string name="mode_boat">Barco</string>

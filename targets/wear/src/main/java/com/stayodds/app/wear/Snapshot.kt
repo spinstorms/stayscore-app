@@ -158,7 +158,8 @@ data class Leg(
     val landingLine: String?
         get() {
             val local = arriveLocal ?: return null
-            var s = t(R.string.lands_x, local)
+            // a boat, a train or a transfer arrives; a flight and a seaplane land (29 Dec 2026)
+            var s = t(if (mode == "boat" || mode == "train" || mode == "transfer") R.string.arrives_x else R.string.lands_x, local)
             if (arrivePlace != null) s += " $arrivePlace"
             if (arriveHome != null && homeName != null && arriveHome != local) s += " · $arriveHome $homeName"
             return s

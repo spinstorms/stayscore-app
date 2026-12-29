@@ -112,6 +112,7 @@
     <string name="st_landed_belt">Mendarat · Bagasi %1$s</string>
     <string name="st_delayed">Terlambat %1$s</string>
     <string name="departs_x">Berangkat %1$s</string>
+    <string name="arrives_x">Tiba %1$s</string>
     <string name="lands_x">Tiba %1$s</string>
     <string name="mode_seaplane">Pesawat amfibi</string>
     <string name="mode_boat">Kapal</string>

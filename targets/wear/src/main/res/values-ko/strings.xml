@@ -112,6 +112,7 @@
     <string name="st_landed_belt">착륙함 · 수하물 %1$s</string>
     <string name="st_delayed">%1$s 지연</string>
     <string name="departs_x">출발 %1$s</string>
+    <string name="arrives_x">도착 %1$s</string>
     <string name="lands_x">도착 %1$s</string>
     <string name="mode_seaplane">수상비행기</string>
     <string name="mode_boat">배</string>

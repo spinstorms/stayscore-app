@@ -112,6 +112,7 @@
     <string name="st_landed_belt">Atterrato · Nastro %1$s</string>
     <string name="st_delayed">Ritardo di %1$s</string>
     <string name="departs_x">Parte %1$s</string>
+    <string name="arrives_x">Arriva %1$s</string>
     <string name="lands_x">Atterra %1$s</string>
     <string name="mode_seaplane">Idrovolante</string>
     <string name="mode_boat">Barca</string>

@@ -112,6 +112,7 @@
     <string name="st_landed_belt">هبطت · سير %1$s</string>
     <string name="st_delayed">متأخرة %1$s</string>
     <string name="departs_x">يغادر %1$s</string>
+    <string name="arrives_x">يصل %1$s</string>
     <string name="lands_x">يهبط %1$s</string>
     <string name="mode_seaplane">طائرة مائية</string>
     <string name="mode_boat">قارب</string>

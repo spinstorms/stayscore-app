@@ -225,10 +225,19 @@ struct FitLine: View {
   }
 }
 
+/// The wordings to try, each once and never none. ViewThatFits stops the whole widget process, so every complication goes
+/// blank, when two choices are the same or there are none: "TG910 · lands 05:55" came twice for a flight landing in home's
+/// own time zone, and the price for a price watch with no change (crash reports 27 to 29 Dec 2026).
+private func choices(_ words: [String?]) -> [String] {
+  var seen = Set<String>()
+  let out = words.compactMap { $0 }.filter { !$0.isEmpty && seen.insert($0).inserted }
+  return out.isEmpty ? ["StayOdds"] : out
+}
+
 /// The first of these that fits whole, for a line with set wordings.
 struct FitChoice: View {
   let words: [String], size: CGFloat, weight: Font.Weight
-  init(_ words: [String?], _ size: CGFloat, _ weight: Font.Weight) { self.words = words.compactMap { $0 }; self.size = size; self.weight = weight }
+  init(_ words: [String?], _ size: CGFloat, _ weight: Font.Weight) { self.words = choices(words); self.size = size; self.weight = weight }
   var body: some View {
     ViewThatFits(in: .horizontal) {
       ForEach(words, id: \.self) { Text($0).font(.system(size: size, weight: weight)).lineLimit(1).fixedSize(horizontal: true, vertical: false) }
@@ -239,7 +248,7 @@ struct FitChoice: View {
 /// The same for the one line beside the clock.
 struct FitChoiceInline: View {
   let words: [String], symbol: String
-  init(_ words: [String?], symbol: String) { self.words = words.compactMap { $0 }; self.symbol = symbol }
+  init(_ words: [String?], symbol: String) { self.words = choices(words); self.symbol = symbol }
   var body: some View {
     ViewThatFits(in: .horizontal) { ForEach(words, id: \.self) { Label($0, systemImage: symbol) } }
   }

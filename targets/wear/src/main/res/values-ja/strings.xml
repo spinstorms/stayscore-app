@@ -112,6 +112,7 @@
     <string name="st_landed_belt">着陸済み・%1$s番</string>
     <string name="st_delayed">%1$s遅れ</string>
     <string name="departs_x">出発 %1$s</string>
+    <string name="arrives_x">到着 %1$s</string>
     <string name="lands_x">到着 %1$s</string>
     <string name="mode_seaplane">水上飛行機</string>
     <string name="mode_boat">船</string>

@@ -112,6 +112,7 @@
     <string name="st_landed_belt">已落地 · 转盘 %1$s</string>
     <string name="st_delayed">延误%1$s</string>
     <string name="departs_x">出发 %1$s</string>
+    <string name="arrives_x">到达 %1$s</string>
     <string name="lands_x">到达 %1$s</string>
     <string name="mode_seaplane">水上飞机</string>
     <string name="mode_boat">船</string>

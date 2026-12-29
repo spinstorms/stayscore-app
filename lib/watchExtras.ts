@@ -19,7 +19,6 @@ import type { WidgetTripSnapshot, WidgetTripStop } from './widgetSync';
  * is cached by then and goes with the next sync.
  */
 
-const SHOWCASE_TRIP = 'trip_showcase_asia_maldives';
 const BUDGET_MS = 4000;
 
 export interface WatchStayExtra {
@@ -163,10 +162,10 @@ async function build(trip: WidgetTripSnapshot): Promise<WatchExtras> {
 }
 
 /**
- * The Watch extras for the trip coming up next (the snapshot's upcomingTrip), or null when there's no trip of your
- * own. Resolves within about 4 seconds whatever the network does.
+ * The Watch extras for the trip coming up next (the snapshot's upcomingTrip), or null when there's no trip. The example
+ * trip gets them too: the Watch shows its taxi card, which stood there in English with no address (29 Dec 2026). Resolves within about 4 seconds whatever the network does.
  */
 export async function buildWatchExtras(trip: WidgetTripSnapshot | null | undefined): Promise<WatchExtras | null> {
-  if (!trip || trip.id === SHOWCASE_TRIP || !trip.stops?.length) return null;
+  if (!trip || !trip.stops?.length) return null;
   return withTimeout(build(trip), BUDGET_MS);
 }

@@ -112,6 +112,7 @@
     <string name="st_landed_belt">Gelandet · Band %1$s</string>
     <string name="st_delayed">%1$s Verspätung</string>
     <string name="departs_x">Abflug %1$s</string>
+    <string name="arrives_x">Ankunft %1$s</string>
     <string name="lands_x">Landung %1$s</string>
     <string name="mode_seaplane">Wasserflugzeug</string>
     <string name="mode_boat">Boot</string>

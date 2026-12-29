@@ -112,6 +112,7 @@
     <string name="st_landed_belt">Atterri · Tapis %1$s</string>
     <string name="st_delayed">Retard de %1$s</string>
     <string name="departs_x">Départ %1$s</string>
+    <string name="arrives_x">Arrivée %1$s</string>
     <string name="lands_x">Arrivée %1$s</string>
     <string name="mode_seaplane">Hydravion</string>
     <string name="mode_boat">Bateau</string>

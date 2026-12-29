@@ -198,8 +198,8 @@ export interface LocalName {
   address: string | null;
 }
 
-const LN_KEY = 'stayodds_local_name_v2';
-const TABLE_KEY = 'stayodds_local_names_table_v1';
+const LN_KEY = 'stayodds_local_name_v3';
+const TABLE_KEY = 'stayodds_local_names_table_v2';
 const TABLE_TTL = 3 * 24 * 3600_000;
 
 type TableRow = { lang?: string; name?: string | null; address?: string | null };
@@ -288,6 +288,26 @@ function isTheHotel(p: any, h: { name: string; lat: number; lng: number }): bool
   return distM(p, h) < 300;
 }
 
+/** How much of our name the map's name for this place has, 0 to 1. */
+function nameShare(p: any, h: { name: string }): number {
+  const words = fold(h.name).split(' ').filter((w) => w.length >= 3 && !SKIP_WORDS.has(w));
+  const nd = (p?.namedetails ?? {}) as Record<string, string>;
+  const names = Object.keys(nd)
+    .filter((k) => k.startsWith('name') || k === 'int_name')
+    .map((k) => fold(String(nd[k])))
+    .join(' | ');
+  return words.length ? words.filter((w) => names.includes(w)).length / words.length : 0;
+}
+
+/** One of the map's names has exactly our name's real words, so it is this hotel even when our pin is a few hundred metres
+ *  out. Both ways, or Four Seasons Bogotá became its sister hotel Casa Medina (29 Dec 2026). */
+function sameName(p: any, h: { name: string }): boolean {
+  const words = (x: string) => fold(x).split(' ').filter((w) => w.length >= 2 && !SKIP_WORDS.has(w)).sort().join(' ');
+  const ours = words(h.name);
+  const nd = (p?.namedetails ?? {}) as Record<string, string>;
+  return !!ours && Object.keys(nd).some((k) => (k.startsWith('name') || k === 'int_name') && words(String(nd[k])) === ours);
+}
+
 /**
  * The hotel's own name in the local language, only when the map really has one: name:<lang> when it differs from
  * the English; for other scripts the plain name when it is written in that script; for Latin-script languages the
@@ -363,13 +383,19 @@ export async function localHotelName(h: { id: string; name: string; location?: s
     const j = await osmJson(`https://nominatim.openstreetmap.org/search?q=${q}&format=jsonv2&namedetails=1&addressdetails=1&limit=3&bounded=1&viewbox=${box}&accept-language=${al}`);
     const p = Array.isArray(j) ? j.find((x: any) => isTheHotel(x, h)) ?? null : null;
     let name = localNameFrom(p?.namedetails, lang, h.name, traditional);
-    // the street and district in the local language: from the hotel itself when the map has it (one request), else
-    // from the coordinates (works even when the hotel isn't on the map)
-    let ad: Record<string, string> | undefined = p && p.address?.road && distM(p, h) < 300 ? p.address : undefined;
-    if (!ad) {
+    // The street only ever comes from the hotel's own entry on the map. The road nearest to our pin is a guess, and a taxi
+    // driver reads this: The St. Regis Bali said "Mayaloka Residence III", the houses next door (29 Dec 2026). A hotel that
+    // isn't on the map gets its district and town. Same rule as scripts/fill_hotel_local_names.py on the website side.
+    let ad: Record<string, string> | undefined = p && (sameName(p, h) || (distM(p, h) < 300 && nameShare(p, h) >= 0.5)) ? p.address : undefined;
+    if (!ad?.road) {
       const rj = await osmJson(`https://nominatim.openstreetmap.org/reverse?lat=${h.lat}&lon=${h.lng}&format=jsonv2&zoom=18&addressdetails=1&namedetails=1&accept-language=${al}`);
-      if (!name && rj && isTheHotel(rj, h)) name = localNameFrom(rj.namedetails, lang, h.name, traditional);
-      ad = rj?.address ?? p?.address;
+      const same = rj && isTheHotel(rj, h) && nameShare(rj, h) >= 0.5; // not the hotel next door
+      if (!name && same) name = localNameFrom(rj.namedetails, lang, h.name, traditional);
+      if (same && !ad) ad = rj.address;
+      if (!ad) {
+        const { road: _road, house_number: _number, ...area } = (rj?.address ?? p?.address ?? {}) as Record<string, string>;
+        ad = area;
+      }
     }
     const address = addressFrom(ad, lang);
     if (!name && !address) return null;
