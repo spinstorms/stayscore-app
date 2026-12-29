@@ -147,7 +147,7 @@ export function NextUpBlock({
     const gate = live?.depart.gate || f.leg.gate;
     // no flight number = nothing to look the gate up with: say so instead of "Gate TBC" (Oliver 13 Dec, BA803 saved without one)
     const bits = f.leg.carrier
-      ? [f.leg.carrier, terminal ? `T${terminal}` : null, gate ? `${t('Gate')} ${gate}` : t('Gate TBC')].filter(Boolean).join(' · ')
+      ? [f.leg.carrier, terminal ? `T${String(terminal).replace(/^T(?=\d)/i, '')}` : null, gate ? `${t('Gate')} ${gate}` : t('Gate TBC')].filter(Boolean).join(' · ')
       : t('Add the flight number to see the gate');
     const depTime = (lt.departLocal || '').split(' ')[0];
     let countdown = '';

@@ -38,6 +38,11 @@ export interface LiveFlight {
   holds?: { code: string; kind: 'stop' | 'wait' | 'leave' | 'land' | 'closed'; min?: number; max?: number; why: string }[];
 }
 
+/** airports send "2", "T2" or "Terminal 2": kept as "2", as every screen says Terminal or T itself ("TT2", Oliver 29 Dec 2026) */
+export const bareTerminal = (x: string | null | undefined): string | null => (x ? String(x).trim().replace(/^(?:Terminal\s*|T)(?=\d)/i, '') || null : null);
+const bareTerminals = (l: LiveFlight | null): LiveFlight | null =>
+  l && { ...l, depart: { ...l.depart, terminal: bareTerminal(l.depart?.terminal) }, arrive: { ...l.arrive, terminal: bareTerminal(l.arrive?.terminal) } };
+
 /** a delay at a whole airport, in one plain line */
 export function holdLine(h: NonNullable<LiveFlight['holds']>[number]): string | null {
   const n = h.min && h.max && h.kind !== 'wait' ? `${h.min}-${h.max}` : h.min ?? h.max, v = { airport: h.code, n: n ?? '' };
@@ -271,7 +276,7 @@ async function fetchLiveFlightRaw(carrier: string | undefined, date: string | un
       const u = `${URL_BASE}?${FREE}flight=${flight}&date=${date}&departUtc=${encodeURIComponent(depart.toISOString())}${arrive ? `&arriveUtc=${encodeURIComponent(arrive.toISOString())}` : ''}${again ? '&fresh=1' : ''}${ends ? `&from=${ends.slice(0, 3)}&to=${ends.slice(4)}` : ''}`;
       const r = await fetch(u, await withPlus());
       const j = r.ok ? await r.json() : null;
-      const fresh = rightLeg(j?.status === 'live' ? j : null, ends);
+      const fresh = bareTerminals(rightLeg(j?.status === 'live' ? j : null, ends));
       // a window that gives nothing new (server says departed / cap reached) keeps the last real answer: the tent
       // board lost the 18-min delay at landing and showed 07:25 again (Oliver 11 Dec)
       const data: LiveFlight | null = fresh ?? cache[key]?.data ?? null;

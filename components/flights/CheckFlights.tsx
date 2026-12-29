@@ -125,12 +125,15 @@ function Row({ f, first, home, reload }: { f: FlightItem; first: boolean; home: 
   const leaves = (live?.depart.actual || live?.depart.estimated)?.slice(11, 16);
   return (
     <View style={{ paddingHorizontal: 8, paddingVertical: 12, gap: 10, borderTopWidth: first ? 0 : 1, borderTopColor: c.pressed }}>
+      {/* the logo above the words: beside them a long one (AEROMEXICO) left a strip one word wide on the closed Duo (Oliver, 29 Dec 2026) */}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <AirlineBadge carrier={leg.carrier} height={30} orCode />
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={{ fontSize: 17, fontWeight: '700', color: c.label }}>{ltr(`${leg.fromCode} → ${leg.toCode}`)}</Text>
-          <Text style={small}>{[leg.carrier, f.who].filter(Boolean).join(' · ')}</Text>
-          <Text style={small}>{[day, leg.departTime ? ltr(`${leg.departTime}${leg.arriveTime ? ` → ${leg.arriveTime}` : ''}`) : null].filter(Boolean).join('\n')}</Text>
+        <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 10, rowGap: 4, marginBottom: 2 }}>
+            <AirlineBadge carrier={leg.carrier} height={28} orCode />
+            <Text style={{ fontSize: 16, fontWeight: '600', color: c.label }}>{[leg.carrier, f.who].filter(Boolean).join(' · ')}</Text>
+          </View>
+          <Text style={{ fontSize: 20, fontWeight: '800', color: c.label }}>{ltr(`${leg.fromCode} → ${leg.toCode}`)}</Text>
+          <Text style={small}>{[day, leg.departTime ? ltr(`${leg.departTime}${leg.arriveTime ? ` → ${leg.arriveTime}` : ''}`) : null].filter(Boolean).join(' · ')}</Text>
         </View>
         <Btn label={t('Check')} busy={busy} quiet onPress={() => void check()} />
       </View>

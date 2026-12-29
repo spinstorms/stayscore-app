@@ -218,6 +218,7 @@ export default function SettingsScreen() {
         {langRows}
         {tempRows}
         {curRows}
+        {widgetMakerAvailable() ? <SettingsItem ion="color-wand-outline" md="widgets" title={t('Make a widget')} sub={t('Say what you want on your Home Screen')} onPress={() => router.push('/widget-maker' as never)} chevron="right" /> : null}
       </SettingsGroup>
       <SettingsGroup title={t('Help')}>
         <SettingsItem ion="sparkles-outline" md="auto-awesome" title={t('Quick tour')} sub={t('The best of StayOdds in six short steps')} onPress={startWalk} chevron="right" />
@@ -363,8 +364,9 @@ export default function SettingsScreen() {
   const second = (
     <Group>
       {holder('trips', 'airplane-outline', t('Trips, flights and alerts'), ['hotelLoyalty', 'airLoyalty', 'lock', 'check', 'fold'])}
+      {leaf('widget')}
       {leaf('connect')}
-      {holder('fun', 'game-controller-outline', t('AI and fun'), ['phoneAi', 'widget', 'oliver', 'game'])}
+      {holder('fun', 'game-controller-outline', t('AI and fun'), ['phoneAi', 'oliver', 'game'])}
       {holder('help', 'help-circle-outline', t('Help, tour and contact'), ['all', 'guide', 'news', 'tour', 'fulltour', 'flighttour', 'demo', 'suggest', 'ideas', 'rate', 'contact'])}
       {holder('about', 'document-text-outline', t('About and privacy'), ['site', 'terms', 'privacy', 'credits'])}
     </Group>

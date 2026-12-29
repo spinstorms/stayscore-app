@@ -255,6 +255,10 @@ private struct LiveModel {
   var isFlight: Bool { a.mode == "flight" }
   /// 1.4.2: the weather where you land / at the hotel today, as an icon and "31°"
   var hasWx: Bool { s.wxTemp != nil }
+  /// N300: "T2" and "Terminal 2" are kept as "2", as every line here says Terminal or T itself ("TT2", Oliver 29 Dec 2026)
+  var landTerminal: String? {
+    s.arriveTerminal.map { $0.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: "^(Terminal\\s*|T)(?=[0-9])", with: "", options: [.regularExpression, .caseInsensitive]) }
+  }
   var wxValue: Text {
     Text(Image(systemName: s.wxSymbol ?? "cloud.sun.fill")).foregroundColor(LiveBrand.weather(s.wxSymbol)) + Text(" \(s.wxTemp ?? "")").foregroundColor(.white)
   }
@@ -1489,7 +1493,7 @@ private struct FlightJourneyLockScreen: View {
       if let belt = m.s.baggage {
         JHero("BAGS", "Belt \(belt)", tint: m.statusColor) {
           if !m.arriveClock.isEmpty { (Text("Landed ") + Text(m.arriveClock).foregroundColor(m.statusColor).bold()) }
-          if let t = m.s.arriveTerminal { (Text("Terminal ") + Text(t).foregroundColor(.white).bold()) }
+          if let t = m.landTerminal { (Text("Terminal ") + Text(t).foregroundColor(.white).bold()) }
         }
       } else {
         JHero("WELCOME TO", m.a.toCity ?? m.a.toCode ?? "", size: 34) {
@@ -1499,7 +1503,7 @@ private struct FlightJourneyLockScreen: View {
           if let tz = m.homeZone { HStack(spacing: 3) { Text("\(m.homeName) now"); HomeNow(tz: tz).foregroundStyle(.white).fontWeight(.bold) } }
           else if let home = m.homeClockIfDifferent { (Text("At home ") + Text(home).foregroundColor(.white).bold()) }
           if m.hasWx { m.wxLine }
-          else if let t = m.s.arriveTerminal { (Text("Terminal ") + Text(t).foregroundColor(.white).bold()) }
+          else if let t = m.landTerminal { (Text("Terminal ") + Text(t).foregroundColor(.white).bold()) }
         }
       }
     } else if m.isDelayed {
@@ -1525,7 +1529,7 @@ private struct FlightJourneyLockScreen: View {
       if m.phase == "air" {
         JTile("Lands in") { JTimer(goal: m.arrive ?? m.s.targetDate, width: 110, tint: m.statusColor) }
         if m.hasWx { JTile(m.a.toCity ?? "Weather", align: island ? .center : .leading) { m.wxValue } }
-        else if let t = m.s.arriveTerminal { JTile("Arrival", align: island ? .center : .leading) { JText("T\(t)") } }
+        else if let t = m.landTerminal { JTile("Arrival", align: island ? .center : .leading) { JText("T\(t)") } }
         else if let seat = m.a.seat { JTile("Seat", align: island ? .center : .leading) { JText(seat) } }
         // home's landing time sits under the route on the card (never twice), so the island keeps it as a tile, right
         // under BKK and its landing time
@@ -1759,7 +1763,7 @@ private struct IslandTiles: View {
   var body: some View {
     HStack(spacing: 5) {
       if m.phase == "air" || m.phase == "landed" {
-        if m.phase == "landed", let t = m.s.arriveTerminal { IslandTile("Terminal") { JText(t) } }
+        if m.phase == "landed", let t = m.landTerminal { IslandTile("Terminal") { JText(t) } }
         if let hotel = m.a.hotelName {
           // the hotel you land into and its score in one chip (no hotel logo on flight islands: too busy, Oliver 4 Dec)
           IslandTile("Your hotel") {
@@ -2353,7 +2357,7 @@ private struct WatchSmallCard: View {
     if let belt {
       HStack(alignment: .firstTextBaseline, spacing: 6) {
         Text("Belt \(belt)").font(.system(size: big, weight: .black, design: .rounded)).foregroundStyle(m.statusColor)
-        if let t = Self.filled(m.s.arriveTerminal) { Text("Terminal \(t)").font(.system(size: 12, weight: .semibold)).foregroundStyle(LiveBrand.sand) }
+        if let t = Self.filled(m.landTerminal) { Text("Terminal \(t)").font(.system(size: 12, weight: .semibold)).foregroundStyle(LiveBrand.sand) }
       }.lineLimit(1).minimumScaleFactor(0.7)
     }
     LiveTitle(m.a.hotelName ?? "Welcome", belt == nil ? 15 : 13)

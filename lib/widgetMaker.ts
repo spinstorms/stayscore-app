@@ -500,8 +500,20 @@ function weatherTile(wx: WidgetTripWeather | null | undefined, hotelId?: string)
 
 function flightTile(legs: WidgetFlightSnapshot[] | undefined, asHero: boolean): CustomTile | null {
   const now = Date.now();
-  const next = (legs ?? []).find((l) => (l.mode ?? 'flight') === 'flight' && (l.departureEpochMs ?? 0) > now - 3 * 3600000);
+  const next = (legs ?? []).find((l) => (l.mode ?? 'flight') === 'flight' && (l.arrivalEpochMs ?? (l.departureEpochMs ?? 0) + 3 * 3600000) > now);
   if (!next) return null;
+  // on the flight: "Next flight" made no sense there (Oliver, 29 Dec 2026), so it counts down to the landing
+  if (next.departureEpochMs && next.departureEpochMs <= now) {
+    const lands = next.arriveLocal?.split(' ')[0];
+    return {
+      label: asHero && next.arrivalEpochMs ? 'Lands in' : 'In the air',
+      value: asHero || !lands ? next.flightCode : `${next.flightCode} · ${lands}`,
+      symbol: 'airplane',
+      detail: [asHero && next.arrivalEpochMs ? next.flightCode : null, next.route, asHero ? lands : null].filter(Boolean).join(' · ') || undefined,
+      countdownMs: asHero ? next.arrivalEpochMs : undefined,
+      airlineLogoKey: next.airlineLogoKey,
+    };
+  }
   const when = next.dateLabel && next.departTime ? `${next.dateLabel} · ${next.departTime}` : next.departTime ?? next.dateLabel;
   return {
     label: 'Next flight',

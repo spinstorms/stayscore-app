@@ -501,6 +501,9 @@ async function readTripLegs(tripId: string | undefined, hotelIds: string[], byId
 }
 
 export interface LiveActivityPayload {
+  /** the timetable's take-off and landing, never moved by live news */
+  schedDepartAtMs?: number;
+  schedArriveAtMs?: number;
   /** 1.5.3: home's zone and short name, and whether the flight touches another clock (the live home clock) */
   homeTz?: string;
   homeName?: string;
@@ -2007,7 +2010,9 @@ async function liveFlightChanges(p: LivePayload): Promise<{ changes: Partial<Liv
     ...(schedArr && p.mode === 'flight' ? { targetTimestampMs: schedArr + (moved ? arrDelay * 60000 : 0) } : {}),
     ...(l.depart.gate ? { gate: l.depart.gate } : {}),
     ...(l.arrive.baggage ? { baggage: l.arrive.baggage } : {}),
-    ...(l.arrive.terminal ? { arriveTerminal: /^\d+[A-Z]?$/i.test(String(l.arrive.terminal).trim()) ? `T${String(l.arrive.terminal).trim()}` : l.arrive.terminal } : {}),
+    // in the air the iPhone card puts its own T in front ("TT2", Oliver 29 Dec 2026), and only when it has no weather to show there:
+    // left out then until the build with N300
+    ...(l.arrive.terminal && (Platform.OS !== 'ios' || l.flightStatus === 'landed' || (p as { wxTemp?: string }).wxTemp) ? { arriveTerminal: /^\d+[A-Z]?$/i.test(String(l.arrive.terminal).trim()) ? `T${String(l.arrive.terminal).trim()}` : l.arrive.terminal } : {}),
     cancelled: l.flightStatus === 'cancelled',
   };
   const changes: Partial<LivePayload> = {};
@@ -2093,7 +2098,9 @@ export async function refreshLiveActivity(): Promise<void> {
       // older builds: the saved copy only
     }
     const live = await liveFlightChanges(shown).catch(() => null);
-    p = { ...p, ...(wx ?? {}), ...(live?.changes ?? {}) };
+    // nothing new to send, but the card already has the live times: the stage goes by those, not by the timetable (29 Dec 2026)
+    const has = shown !== p && shown.liveKnown ? { departAtMs: shown.departAtMs, arriveAtMs: shown.arriveAtMs } : {};
+    p = { ...p, ...has, ...(wx ?? {}), ...(live?.changes ?? {}) };
     const now = Date.now();
     const dep = p.departAtMs ?? now;
     // a landing time at or before take-off is a bad saved time: never call the flight landed before it leaves

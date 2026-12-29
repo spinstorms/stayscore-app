@@ -90,7 +90,8 @@ export async function startNextFlightLive(opts: { auto?: boolean } = {}): Promis
       const last = await AsyncStorage.getItem('stayodds_card_app_version').catch(() => null);
       // 1.8.6 and before kept no note, so no note on 1.8.7 or later is an update too (seen on the test phone)
       updated = last == null ? atLeastVersion(1, 8, 7) : last !== nativeVersion();
-      if (last !== nativeVersion()) await AsyncStorage.setItem('stayodds_card_app_version', nativeVersion()).catch(() => undefined);
+      // remembered only once the card is up again (or there is none to bring back): one failed try used up its only chance
+      if (last !== nativeVersion() && (!updated || !best || best.dep - now > 12 * 3600000 || liveActivityRunningNow() === true)) await AsyncStorage.setItem('stayodds_card_app_version', nativeVersion()).catch(() => undefined);
     }
     if (!best) return false;
     if (Platform.OS === 'android') return await startAndroidFlight(best, names[best.tripId] || 'Your trip', home, now, !!opts.auto);
@@ -103,7 +104,7 @@ export async function startNextFlightLive(opts: { auto?: boolean } = {}): Promis
         // replace a card that's out of date for this flight: started before its flight number was added, or stuck on
         // "Landed" before take-off (Oliver 13 Dec: Lock Screen said "Landed 10:40" while BA803 was still at the gate)
         const cur = JSON.parse((await AsyncStorage.getItem('stayodds_live_payload_v1').catch(() => null)) || 'null') as
-          | { mode?: string; flightNumber?: string; fromCode?: string; flightDate?: string; departAtMs?: number; arriveAtMs?: number; phase?: string | null }
+          | { mode?: string; flightNumber?: string; fromCode?: string; flightDate?: string; departAtMs?: number; arriveAtMs?: number; schedDepartAtMs?: number; schedArriveAtMs?: number; phase?: string | null }
           | null;
         const sameLeg = cur?.mode === 'flight' && cur.fromCode === best.leg.fromCode && cur.flightDate === best.leg.date;
         // a card Apple started by itself (push-to-start) for this flight: the app has no payload for it (or an old
@@ -111,6 +112,13 @@ export async function startNextFlightLive(opts: { auto?: boolean } = {}): Promis
         // Only when the app knows of no card that could still be showing: none saved, or one for a flight that ended
         // 6+ hours ago. A card's flight number and airports are fixed when it starts, so taking on the card of a
         // flight that has just landed would mix two flights on one card.
+        // a card put up with the live times as its timetable takes the same early or late minutes off twice (Oliver's AM 8, 29 Dec
+        // 2026): give it the real timetable, for the server too, and let the news move it once
+        const base = cur?.schedArriveAtMs ?? cur?.arriveAtMs, leaves = cur?.schedDepartAtMs ?? cur?.departAtMs;
+        if (sameLeg && (cur?.flightNumber || '') === (best.leg.carrier || '') && ((best.arr != null && base != null && Math.abs(base - best.arr) >= 60000) || (leaves != null && Math.abs(leaves - best.dep) >= 60000))) {
+          const { adoptRunningFlightLive } = require('./widgetSync') as typeof import('./widgetSync');
+          return adoptRunningFlightLive(await flightLivePayload(best.leg, names[best.tripId] || 'Your trip', best.hotelId, best.dep, best.arr, home));
+        }
         const curOver = cur?.mode === 'flight' && (cur.arriveAtMs ?? (cur.departAtMs ?? 0) + 3 * 3600000) < now - 6 * 3600000;
         if (!sameLeg && (!cur || curOver) && best.dep - now < 12 * 3600000) {
           const { adoptRunningFlightLive } = require('./widgetSync') as typeof import('./widgetSync');
@@ -149,9 +157,12 @@ export async function startNextFlightLive(opts: { auto?: boolean } = {}): Promis
       // Apple ends a card 8 hours after it starts: one started 12 hours ahead was gone four hours before take-off and never
       // came back (29 Dec 2026). Started less than 7.5 hours ago and not showing = put away by hand, so it stays away.
       const began = Number(await AsyncStorage.getItem(key).catch(() => null)) || 0;
-      if (!updated && (began === 1 || now - began < 7.5 * 3600000)) return false;
+      // taking off is news: a card that is not there gets one new start in the air, whenever the last one was (29 Dec 2026)
+      const lifted = now > best.dep && began < best.dep;
+      if (!updated && !lifted && (began === 1 || now - began < 7.5 * 3600000)) return false;
       const ok = await startNextFlightLive();
       if (ok) await AsyncStorage.setItem(key, String(Date.now())).catch(() => undefined);
+      if (ok && updated) await AsyncStorage.setItem('stayodds_card_app_version', (require('./nativeVersion') as typeof import('./nativeVersion')).nativeVersion()).catch(() => undefined);
       return ok;
     }
     return await startTripLiveActivity(await flightLivePayload(best.leg, names[best.tripId] || 'Your trip', best.hotelId, best.dep, best.arr, home));
@@ -280,6 +291,10 @@ export async function flightLivePayload(leg: TransportLeg, tripName: string, hot
       arriveTime: lt.arriveLocal?.split(' ')[0] || leg.arriveTime,
       departAtMs: dep,
       arriveAtMs: arr,
+      // the timetable's own times too: a card put up when news was already in took the 61 minutes off twice, and the pill said
+      // 9h 39m for a landing 10h 40m away (Oliver's AM 8, 29 Dec 2026)
+      schedDepartAtMs: lt.depart?.getTime(),
+      schedArriveAtMs: lt.arrive && !lt.estimated && lt.depart && lt.arrive > lt.depart ? lt.arrive.getTime() : undefined,
       // no 'At home' tile when home and the destination share a clock (Reykjavik = UK in winter; Oliver 11 Dec)
       homeArrive: lt.arriveHome && lt.diffLabel !== 'same time' ? `${lt.arriveHome.replace(/\s*[+-]\d+d$/, '')} at home` : undefined,
       seat: leg.seat,
