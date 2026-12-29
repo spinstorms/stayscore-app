@@ -1,9 +1,10 @@
 /**
  * N154 (1.4.4): an illustrated postcard of a hotel, drawn on the iPhone by Apple's Image Playground (free and
  * private, iOS 18.1+ with Apple Intelligence). The hotel's own photo is the starting picture; the person chooses the
- * style in Apple's sheet, then shares or saves it. Hidden everywhere else.
+ * style in Apple's sheet, then our postcard (components/PostcardModal.tsx) puts the names on it. Hidden everywhere else.
  */
-import { Platform, Share } from 'react-native';
+import { Platform } from 'react-native';
+import { isKind } from './hotelKinds';
 import type { Hotel } from './types';
 import { widgetPhotoUrl } from './widgetSync';
 
@@ -28,14 +29,22 @@ export function postcardAvailable(): boolean {
   }
 }
 
-/** opens Apple's sheet; shares the picture when the person keeps one */
-export async function makeHotelPostcard(h: Hotel): Promise<boolean> {
+/**
+ * What the drawing should look like, and nothing else. Never a name, a place, "postcard" or "memory": Image Playground
+ * writes those on the picture, cut off and misspelt ("Holiday TRAVICO CITAWEL" over Colima 71, Oliver 29 Dec 2026:
+ * "I think it's terrible"). Only what is true of the place: the photo brings the rest.
+ */
+export function postcardScene(h: Pick<Hotel, 'id' | 'region'>): string[] {
+  const place = isKind(h, 'w') ? 'golden grassland' : isKind(h, 'm') ? 'mountain air' : isKind(h, 'b') ? 'sandy beach' : isKind(h, 's') ? 'sea breeze' : 'green leaves';
+  return ['sunny day', 'clear blue sky', place];
+}
+
+/** opens Apple's sheet; the drawing when the person keeps one */
+export async function drawHotelPostcard(h: Hotel): Promise<string | null> {
   const b = bridge();
-  if (!b?.makePlaygroundImage) return false;
-  const place = [h.location, h.country].filter(Boolean).join(', ');
-  const concepts = [`${h.name}`, place ? `holiday postcard from ${place}` : 'holiday postcard', 'sunny travel memory'].filter(Boolean);
-  const url = await b.makePlaygroundImage(concepts, widgetPhotoUrl(h)).catch(() => null);
-  if (!url) return false;
-  await Share.share({ url, message: `${h.name}${place ? `, ${place}` : ''}` }).catch(() => undefined);
-  return true;
+  if (!b?.makePlaygroundImage) return null;
+  const url = await b.makePlaygroundImage(postcardScene(h), widgetPhotoUrl(h)).catch(() => null);
+  // Apple's sheet is still on its way down: a page opened at once never appears
+  if (url) await new Promise((r) => setTimeout(r, 700));
+  return url;
 }

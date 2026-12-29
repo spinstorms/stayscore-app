@@ -1,0 +1,6 @@
+Your postcard
+Tu postal|Seu cartão-postal|Votre carte postale|Deine Postkarte|La tua cartolina|بطاقتك البريدية|あなたのポストカード|Kartu pos Anda|کارت پستال شما|您的明信片|내 엽서
+Share postcard
+Compartir postal|Compartilhar cartão-postal|Partager la carte postale|Postkarte teilen|Condividi cartolina|مشاركة البطاقة|ポストカードを共有|Bagikan kartu pos|اشتراک‌گذاری کارت پستال|分享明信片|엽서 공유
+Draw another
+Dibujar otra|Desenhar outro|En dessiner une autre|Neu zeichnen|Disegnane un'altra|ارسم أخرى|描き直す|Gambar lagi|یکی دیگر بکش|再画一张|다시 그리기

@@ -73981,5 +73981,44 @@
   "fa": "شرکت هواپیمایی خود را پیدا کنید",
   "zh-Hans": "查找您的航空公司",
   "ko": "항공사 찾기"
+ },
+ "Your postcard": {
+  "es": "Tu postal",
+  "pt-BR": "Seu cartão-postal",
+  "fr": "Votre carte postale",
+  "de": "Deine Postkarte",
+  "it": "La tua cartolina",
+  "ar": "بطاقتك البريدية",
+  "ja": "あなたのポストカード",
+  "id": "Kartu pos Anda",
+  "fa": "کارت پستال شما",
+  "zh-Hans": "您的明信片",
+  "ko": "내 엽서"
+ },
+ "Share postcard": {
+  "es": "Compartir postal",
+  "pt-BR": "Compartilhar cartão-postal",
+  "fr": "Partager la carte postale",
+  "de": "Postkarte teilen",
+  "it": "Condividi cartolina",
+  "ar": "مشاركة البطاقة",
+  "ja": "ポストカードを共有",
+  "id": "Bagikan kartu pos",
+  "fa": "اشتراک‌گذاری کارت پستال",
+  "zh-Hans": "分享明信片",
+  "ko": "엽서 공유"
+ },
+ "Draw another": {
+  "es": "Dibujar otra",
+  "pt-BR": "Desenhar outro",
+  "fr": "En dessiner une autre",
+  "de": "Neu zeichnen",
+  "it": "Disegnane un'altra",
+  "ar": "ارسم أخرى",
+  "ja": "描き直す",
+  "id": "Gambar lagi",
+  "fa": "یکی دیگر بکش",
+  "zh-Hans": "再画一张",
+  "ko": "다시 그리기"
  }
 }

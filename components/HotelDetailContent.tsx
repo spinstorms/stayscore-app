@@ -32,7 +32,7 @@ import {
 import { FLOAT_GAP, floatBox } from '../lib/floatBox';
 import { useFoldablePosture, useRailInsets } from '../lib/layout';
 import { lightImpact } from '../lib/haptics';
-import { makeHotelPostcard, postcardAvailable } from '../lib/postcard';
+import { drawHotelPostcard, postcardAvailable } from '../lib/postcard';
 import { routes } from '../lib/nav';
 import { Alternative, HotelExtras, HotelRanks, NearbyHotel, loadGuestRanks } from '../lib/ranks';
 import { getPropertyStatusMeta } from '../lib/propertyStatus';
@@ -40,6 +40,7 @@ import { computeStayOdds, getTripAdvisorUrl } from '../lib/scoring';
 import { useStayOdds } from '../lib/store';
 import { Colors, Fonts, STRONG, useThemeColors } from '../lib/theme';
 import type { Hotel } from '../lib/types';
+import { PostcardModal } from './PostcardModal';
 import { ShareCardModal } from './ShareCardModal';
 import { ShortlistModal } from './ShortlistModal';
 import { InlineVideo } from './video/InlineVideo';
@@ -194,6 +195,19 @@ export function HotelDetailContent({
   const pinToWidget = () => pinHotelPhoto(hotel);
   const [showExplainer, setShowExplainer] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
+  const [postcard, setPostcard] = useState<string | null>(null);
+  const drawPostcard = async () => {
+    setPostcard(null);
+    const url = await drawHotelPostcard(hotel);
+    if (url) setPostcard(url);
+  };
+  // our page has to be down before Apple's sheet can come up; the first drawing comes back if no new one is kept
+  const drawAgain = async () => {
+    const before = postcard;
+    setPostcard(null);
+    await new Promise((r) => setTimeout(r, 700));
+    setPostcard((await drawHotelPostcard(hotel)) ?? before);
+  };
   const [showShortlistModal, setShowShortlistModal] = useState(false);
   const saved = isShortlisted(hotel.id);
   const [ranks, setRanks] = useState<HotelRanks | null>(null);
@@ -442,7 +456,7 @@ export function HotelDetailContent({
     { icon: 'apps-outline', name: 'Add to widget', photo: pic(nPics > 4 ? 4 : 0), onPress: () => void pinToWidget() },
     { icon: 'stats-chart-outline', name: 'Insights', photo: countryPic ?? pic(6), onPress: () => router.push(routes.insights() as never) },
     // N154: Apple's Image Playground draws a postcard from the hotel's photo (iPhones with Apple Intelligence)
-    ...(postcardAvailable() ? [{ icon: 'image-outline' as const, name: 'Make a postcard', photo: heroPic, onPress: () => void makeHotelPostcard(hotel) }] : []),
+    ...(postcardAvailable() ? [{ icon: 'image-outline' as const, name: 'Make a postcard', photo: heroPic, onPress: () => void drawPostcard() }] : []),
   ];
   // Scores first: our stay leads only when we filmed and scored it; otherwise the guest scores lead
   const ourStayGroup = !o.firstHand && !o.visited ? null : (
@@ -1138,6 +1152,7 @@ export function HotelDetailContent({
 
   const modals = (
     <>
+      <PostcardModal hotel={hotel} picture={postcard} onAgain={() => void drawAgain()} onClose={() => setPostcard(null)} />
       <ShareCardModal
         visible={showShareModal}
         onClose={() => setShowShareModal(false)}
