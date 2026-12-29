@@ -697,7 +697,6 @@ function HeroCard({ f, live, still, width, mapH, now, noActions, noMap, flat, on
 
         {/* where the plane is, right under the photo while it flies */}
         {pos ? <PlaneNowLine pos={pos} now={now} color={color} worked={live?.arrive.by === 'plane'} /> : stage === 'air' && !f.demo && !still && now < arr ? <PlaneQuiet f={f} from={from} to={to} /> : null}
-        {!old && !f.demo && !cancelled && f.leg.carrier && dep - now < 24 * 3600000 && now - arr < 6 * 3600000 ? <OtherTrackers carrier={f.leg.carrier} /> : null}
 
         <RouteSides
           onPlace={!f.tripId ? undefined : () => router.push({ pathname: '/my-trips', params: { trip: f.tripId, from: 'flights' } } as never)}
@@ -761,6 +760,8 @@ function HeroCard({ f, live, still, width, mapH, now, noActions, noMap, flat, on
             </View>
           </>
         )}
+        {/* the last thing on the page: our own answer comes first (Oliver, 29 Dec 2026: "not so in your face as it seems like we lack confidence") */}
+        {!old && !f.demo && !cancelled && f.leg.carrier && dep - now < 24 * 3600000 && now - arr < 6 * 3600000 ? <OtherTrackers carrier={f.leg.carrier} /> : null}
         {f.demo || noActions || (!f.familyId && !f.logId && !f.tripId) ? null : <DeleteFlightButton f={f} onDeleted={() => onRemoved?.()} />}
         {f.demo ? <Text style={[s.small, { marginTop: 10 }]}>Example flight from the example trip. Add your own flights in Trips.</Text> : null}
       </View>
@@ -873,10 +874,10 @@ function OtherTrackers({ carrier }: { carrier: string }) {
   const f = carrier.toUpperCase().replace(/\s+/g, '').replace(/^([A-Z0-9]{2})0+(?=\d)/, '$1');
   if (!/^[A-Z0-9]{2}\d{1,4}[A-Z]?$/.test(f)) return null;
   const link = (name: string, url: string) => (
-    <Text accessibilityRole="link" onPress={() => { lightImpact(); void Linking.openURL(url).catch(() => undefined); }} style={{ fontWeight: '800', color: p.INK, textDecorationLine: 'underline' }}>{name}</Text>
+    <Text accessibilityRole="link" onPress={() => { lightImpact(); void Linking.openURL(url).catch(() => undefined); }} style={{ textDecorationLine: 'underline' }}>{name}</Text>
   );
   return (
-    <Text style={[s.small, { marginTop: 10, lineHeight: 22 }]}>
+    <Text style={[s.small, { marginTop: 16, lineHeight: 22 }]}>
       {t('See this flight on')} {link('Flightradar24', `https://www.flightradar24.com/data/flights/${f.toLowerCase()}`)} · {link('FlightAware', `https://www.flightaware.com/live/flight/${f}`)}
     </Text>
   );
