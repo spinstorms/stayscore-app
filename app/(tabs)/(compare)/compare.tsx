@@ -865,7 +865,7 @@ function CompareScreen() {
       {/* the map runs under the header and the phone's own bars */}
       <Stack.Screen options={fixedTabs && phoneTop
         ? { title: '', headerTitle: '', headerShown: IOS, headerTransparent: true, headerStyle: { backgroundColor: 'transparent' }, contentStyle: { backgroundColor: mapPage ? '#0B0F14' : colors.sand } }
-        : { ...frame, title: t('Head-to-Head'), headerTitle: t('Head-to-Head') }} />
+        : { ...frame, title: IOS ? '' : t('Compare'), headerTitle: IOS ? '' : t('Compare') }} />
       {fixedTabs && !phoneTop ? (
         <View style={{ paddingHorizontal: horizontalPadding, paddingTop: IOS ? 0 : 4, backgroundColor: colors.sand }}>
           <FullTop page="compare" title="Compare" noPlane tab edge={0} style={{ paddingBottom: 10 }} tabs={tabs} value={tab} onChange={setTab} />

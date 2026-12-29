@@ -12,7 +12,6 @@ import { Stack, useRouter } from 'expo-router';
 import React, { useMemo } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { PressableBounce } from '../components/Motion';
-import { Image } from '../components/SafeImage';
 import { t } from '../lib/i18n';
 import { useAdaptiveLayout, useSideInsetStyle } from '../lib/layout';
 import { todayIso, useGuideMoney, usePriceYearFile } from '../lib/priceYear';
@@ -84,7 +83,7 @@ export default function BrandPricesScreen() {
             {Array.from({ length: cols }, (_, c) => (
               <View key={c} style={[st.card, { flex: 1, backgroundColor: isDark ? colors.charcoalCard : '#FFFFFF', borderColor: isDark ? colors.border : '#E9DFD0' }]}>
                 {rows.slice(c * half, (c + 1) * half).map((r, i) => {
-                  const logo = brandLogoSource(r.brand) ?? (r.brand === 'Hilton' ? brandLogoSource('Hilton Honors') : null);
+                  const logo = r.brand === 'Hilton' && !brandLogoSource(r.brand) ? 'Hilton Honors' : r.brand;
                   return (
                     <PressableBounce
                       key={r.brand}
@@ -96,9 +95,9 @@ export default function BrandPricesScreen() {
                     >
                       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
                         <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                          {logo ? (
-                            <View style={st.plate}>
-                              <Image source={logo} style={{ width: 62, height: 26 }} contentFit="contain" cachePolicy="memory-disk" />
+                          {brandLogoSource(logo) ? (
+                            <View style={[st.plate, { width: 76, alignItems: 'center' }]}>
+                              <BrandPlate brand={logo} height={26} maxWidth={62} style={{ paddingHorizontal: 0, paddingVertical: 0, alignSelf: 'center' }} />
                             </View>
                           ) : null}
                           <Text style={{ flex: 1, fontSize: 16, fontWeight: '600', color: colors.inkPrimary }} numberOfLines={3}>{r.brand}</Text>

@@ -22,7 +22,8 @@ import { appleZoomFor, cameraFor, cameraForView } from './map/types';
 import { useClearMapInset } from './map/useClearMapInset';
 import { Image as SafeImage } from './SafeImage';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
-import { brandLogoSource, currentMapBottomInset, currentMapLeadingInset, hotelLogoPlaceholder, onMapInsetChange, onMapLeadingInsetChange, setMapBottomInset, setMapLeadingInset } from '../lib/widgetSync';
+import { brandLogoSource, currentMapBottomInset, currentMapLeadingInset, onMapInsetChange, onMapLeadingInsetChange, setMapBottomInset, setMapLeadingInset } from '../lib/widgetSync';
+import { BrandPlate } from './BrandPlate';
 import { MapKitSafeProbe, mapKitSafeArea } from './map/MapKitSafeProbe';
 import { useFocusEffect } from 'expo-router';
 import { plateBoxFor, useLogoPinIcons, type LogoPinItem } from './LogoPinIcons';
@@ -1336,7 +1337,7 @@ export function TripRouteMap({
               <View style={styles.logoPinNum}><Text style={styles.logoPinNumText}>{pin.nums[0]}</Text></View>
               <View style={{ flex: 1, minWidth: 0, height: '100%', justifyContent: 'center' }}>
                 {logo ? (
-                  <SafeImage source={logo} placeholder={hotelLogoPlaceholder(h.id)} placeholderContentFit="contain" style={{ width: '100%', height: cardH - 16 }} contentFit="contain" contentPosition="center" cachePolicy="memory-disk" transition={0} />
+                  <BrandPlate brand={h.brand} hotelId={h.id} height={cardH - 16} maxWidth={Math.max(40, cardW - 84)} style={{ paddingHorizontal: 0, paddingVertical: 0, alignSelf: 'center' }} />
                 ) : (
                   <Text style={styles.logoPinName} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7}>{shortName}</Text>
                 )}
@@ -1363,7 +1364,7 @@ export function TripRouteMap({
             </View>
             <View style={{ flex: 1, minWidth: 0 }}>
               {logo ? (
-                <SafeImage source={logo} placeholder={hotelLogoPlaceholder(h.id)} placeholderContentFit="contain" style={{ width: big ? 64 : 52, height: big ? 14 : 12, marginBottom: 2 }} contentFit="contain" contentPosition="left" cachePolicy="memory-disk" />
+                <BrandPlate brand={h.brand} hotelId={h.id} height={big ? 14 : 12} maxWidth={big ? 64 : 52} style={{ paddingHorizontal: 0, paddingVertical: 0, marginBottom: 2 }} />
               ) : (
                 <Text style={styles.hotelCardKicker} numberOfLines={1}>{pin.nums.length > 1 ? `STOPS ${pin.nums.join(' · ')}` : `STOP ${pin.nums[0]}`}</Text>
               )}

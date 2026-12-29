@@ -116,7 +116,7 @@ export const asTop = (card: React.ReactElement<{ big?: boolean }>) => React.clon
 
 /** The question, the Watch button, whatever goes between, photos that fill the room, and the way to the full page. */
 /** a full page changes its tab's header (components/FullPage.tsx): these put it back */
-const TAB_HEADS: Partial<Record<SimplePageKey, string>> = { compare: 'Head-to-Head', insights: 'Insights', explore: 'StayOdds' };
+const TAB_HEADS: Partial<Record<SimplePageKey, string>> = { compare: 'Compare', insights: 'Insights', explore: 'StayOdds' };
 function TabHead({ page }: { page: SimplePageKey }) {
   const { colors } = useThemeColors();
   const name = TAB_HEADS[page];

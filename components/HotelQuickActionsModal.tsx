@@ -149,7 +149,7 @@ export function HotelQuickActionsModal({
               }}
             >
               <Ionicons name="git-compare-outline" size={18} color={colors.accent} />
-              <Text style={[styles.menuText, { color: colors.inkPrimary }]}>Compare Head-to-Head</Text>
+              <Text style={[styles.menuText, { color: colors.inkPrimary }]}>{t('Compare')}</Text>
               <Ionicons name="chevron-forward" size={16} color={colors.inkMuted} />
             </Pressable>
 
