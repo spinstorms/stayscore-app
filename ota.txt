@@ -1000,3 +1000,4 @@ Hotel pages: the look at the entrance (Look Around, Street View) is now the firs
 2026-12-29 13:20 Complete award lists and guest scores in the app from its first opening; Weather buttons in even rows on a folded phone; the bottom row of Home lines up with the photos
 2026-12-29 13:50 Android flight board: a long flight's map keeps the plane in view with the way ahead (Google's map does not zoom out as far as asked)
 2026-12-29 14:05 Titles said once on Brand prices, Where is cheap and Plan it like Uncharted Itinerary; one orange back arrow on Android; five Weather wishes on one line on an open fold
+2026-12-29 15:10 Right photos: Harbor House Inn, GAJOEN and The Manor House Castle Combe showed another hotel or town; adverts and badges off about 45 large photos
