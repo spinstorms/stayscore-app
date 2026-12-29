@@ -8,6 +8,10 @@
 - Lock Screen card: a card for a flight no longer in the trip ends by itself and the real next flight's card starts (`startNextFlightLive`, lib/liveFlight.ts).
 - Flight board clock on Android is held white for 2.5 s (`useBoardStatusBar`).
 - Hotel pins: corrections live in the website repo's `data/pin-overrides.json` (Nala Maldives, Four Seasons New York, Nobu Marbella and Venice Venice moved 29 Dec).
+- **AWARD LISTS COMPLETE (29 Dec 2026, Oliver's one-time yes for Supabase, used):** 170 hotels and 399 awards added (`scripts/award_gap.py`, website repo). MICHELIN Keys 155 / 657 / 2,017 match MICHELIN. Seventeen towers and wings the lists name separately stay part of the hotel we have. Wrong rows of ours are HIDDEN at build, not deleted: `hide`, `award_links`, `apps_too` in `data/property-corrections.json`. Google and Tripadvisor scores for the new hotels are paid: not fetched.
+- Android Lock Screen: our card shows with silent mode, Do Not Disturb, a PIN and private content hidden (tried on a Pixel emulator, 1.8.4). Only the phone's own Settings > Notifications > Notifications on lock screen > "Show on lock screen" hides it.
+- Links to other flight trackers sit at the foot of a flight, small (Oliver: near the top "it seems like we lack confidence"). Weather finder is a photo tile on Home. `CRASH_LOG.md` + the daily task read every crash source.
+- Taiwan's TDX (Songshan, Kaohsiung, Taichung) approved the account on 29 Dec; needs Oliver's client id and secret as Supabase secrets TDX_ID and TDX_SECRET. Check the field names on a real answer before writing the reader.
 - Oliver's hotel reviews on uncharteditinerary.com are out of 25, as in the app. StayOdds connector 1.2.0 is live with 11 tools.
 - Wear OS, WRITTEN BUT NOT BUILT FOR THE STORE (goes in the next watch build, needs its row in scripts/verify-next-build.py): the flight photo follows where the flight lands (`Leg.regionKey`; older phones fall back to the trip's), and the countdown never breaks in half on a small watch with large text (`CountLine`).
 

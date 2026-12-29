@@ -11,8 +11,8 @@ simulators, with the watch and the widgets).
 - **iPhone Duo, out of memory, 3 times** (26 Dec 19:51 on 1.7.7; 28 Dec 02:44 and 15:51 on 1.7.8), Oliver's own phone: Compare, then
   Cocana with the phone open (99 seconds after opening the app), then Flights. CAUSE NOT PROVEN. The Listings page's rows (a8695ffb)
   were the first suspect, but on a clean Duo simulator memory stays flat with that fix AND without it, folded and open (500 MB on
-  Home, 560 Trips, 655 Explore, 700 to 790 a hotel page). The simulator has no moving hinge or motion sensor: that is what is left to
-  suspect. None since 28 Dec 15:51. If it comes back: note the page, folded or open, and the update's id.
+  Home, 560 Trips, 655 Explore, 700 to 790 a hotel page). Folding, half folding and opening it with
+  Cocana on screen stayed level too (573 to 590 MB). The simulator has no motion sensor: that is what is left to suspect. None since 28 Dec 15:51. If it comes back: note the page, folded or open, and the update's id.
 - **Watch face widgets, 1.8.3 and earlier** (simulators, 27 to 29 Dec, 20 or more): `ViewThatFits` was given the same words twice, which
   stops the widget. Fixed in a307d5fb, first in 1.8.4. The watch app itself stopped once (29 Dec 09:51) on a half-finished edit of the
   taxi page, never in a version anyone had.
