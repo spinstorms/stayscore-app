@@ -1,8 +1,17 @@
+**29 Dec 2026 23:20 (Mac Claude): ANDROID WATCH 1.8.7 SENT TO GOOGLE; FLIGHT CARD FIXES OVER THE AIR**
+
+- WATCH (Wear OS) 1.8.7, bundle 900108071: on wear:internal and submitted for production in place of 1.8.1 (Oliver: "make it live as soon as you finish the testing"). Review restarted with phone 1.8.7 (110) and the listings. Google runs quick checks first: read Publishing overview before saying it is in review. NEVER send 900108070 (it can say "TT2" after landing).
+- OTA 4e9621bd: the landing time counted early minutes twice (AM 8 an hour short), the card comes back by itself in the air, no "TT2", own widget says "Lands in" / "In the air", Check my flights spaced out, Make a widget has its own line in Settings.
+- Servers (website b8ac5c93, a4cf1d8b): the plane tracker also listens for numbers with zeros (AM 8 = AMX008); the push leaves out the landing terminal in the air when there is no weather. flight-status does not use the zeros yet: ask Oliver first.
+- NEXT IPHONE BUILD: N300, the card's Arrival tile puts a T before "T2". Until then the tile shows the seat, or nothing, when there is no weather.
+- HOTEL PRICES: only the free job price-keepup.yml (01:20 UTC, one seventh of the weeks a night, first full round about 3 Jan) and the Monday snapshots. 3,203 of 4,514 hotels have a year chart (14.3% of weeks empty), 1,311 have none, 743 have no price at all, 308 of those have no id at either price source.
+- watch.py's "still the watch face?" check is fooled once the clock hands move: look at the pictures.
+
 **29 Dec 2026 22:20 (Mac Claude): 1.8.7 (110) IS WITH APPLE AND WITH GOOGLE**
 
 - iPhone 1.8.7 (110): TestFlight, and Waiting for Review at Apple in place of 1.8.6; released by itself after approval. It has the three small widget fixes (Compare map name plates, miles in Near you, Moxy's logo).
 - Android 1.8.7 (110): in Google's PRODUCTION review in place of 1.8.2 since 29 Dec about 22:20 (Oliver tried it on the Pixel: "Pixel is fine, swap it"). Full rollout, notes from 1.8 in 14 languages, same permissions as 1.8.3, App content and Policy status clean. Google ran its quick checks first: read Publishing overview before saying it is in review. Folded 18 times on the emulator with no crash (N288).
-- WATCH (Wear OS): 1.8.1 stays in the same review, not touched (Oliver: "Don't touch the watch app"). STANDING YES (Oliver, 29 Dec 2026): "when the watch app is approved, immediately put the newest one in". The newest is written, NOT built: months instead of days, flight photo by landing place, countdown never broken in half, a boat "arrives", sunglasses for the shady side. Build it, run the Wear checklist, then upload and send.
+- (SUPERSEDED 23:20, see above) WATCH (Wear OS): 1.8.1 stays in the same review, not touched (Oliver: "Don't touch the watch app"). STANDING YES (Oliver, 29 Dec 2026): "when the watch app is approved, immediately put the newest one in". The newest is written, NOT built: months instead of days, flight photo by landing place, countdown never broken in half, a boat "arrives", sunglasses for the shady side. Build it, run the Wear checklist, then upload and send.
 - Watch live card seen on the simulator pair with real flights: gate, late in amber, in the air; the belt with the demo flight. It follows the phone some seconds to minutes after the phone is locked: look again before calling it a fault.
 - OTA 76bba3e0: gate, new time and stage go in ONE `updateLiveActivity` call; two in a row lose the first. OTA 798a9820: with news from only the departure airport the landing time moves too (app `localLanding`, server `landDue`).
 - Taiwan's TDX reader is live (`fromTaiwan`, website `_shared/airports.ts`): a real look at CI 220 from Songshan gave gate 05, Terminal 1.
