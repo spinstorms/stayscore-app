@@ -31,6 +31,9 @@ export function planeLastHeard(carrier: string | undefined, from: P | null | und
  * N250: on a plane's messaging Wi-Fi the app has no internet, but the flight card's pushes get through, and each one carries
  * where the plane is, its height, speed and the way it has flown. Take what the card was last told. Nothing on builds before 1.7.11.
  */
+/** the newer place with whatever only the older one knows (wind, the way it points, which plane it is), when both are of the same quarter of an hour */
+const withMore = (newer: PlaneSeen, older: PlaneSeen | null | undefined): PlaneSeen =>
+  older && Math.abs(newer.at - older.at) < 15 * 60_000 ? { ...older, ...(Object.fromEntries(Object.entries(newer).filter(([, v]) => v != null)) as unknown as PlaneSeen) } : newer;
 export type CardPlane = PlaneSeen & { flight?: string; over?: string; iso?: string; left?: number };
 export function cardPlane(): CardPlane | null {
   try {
@@ -75,7 +78,7 @@ export function usePlanePosition(carrier: string | undefined, from: P | null | u
       const card = AppState.currentState === 'active' ? cardPlane() : null;
       if (card?.flight === flight && !(seen[id]?.p && (seen[id].p as PlaneSeen).at >= card.at)) {
         // the line it flew as the app knows it is finer than the push's
-        seen[id] = { asked: seen[id]?.asked ?? 0, p: { ...card, trail: (seen[id]?.p?.trail?.length ?? 0) > (card.trail?.length ?? 0) ? seen[id]?.p?.trail : card.trail } };
+        seen[id] = { asked: seen[id]?.asked ?? 0, p: { ...withMore(card, seen[id]?.p), trail: (seen[id]?.p?.trail?.length ?? 0) > (card.trail?.length ?? 0) ? seen[id]?.p?.trail : card.trail } };
         watchers.forEach((tell) => tell());
       }
       const had = seen[id];
@@ -85,7 +88,7 @@ export function usePlanePosition(carrier: string | undefined, from: P | null | u
       fetch(`${URL}?${q}`, { headers: { apikey: BRAND.supabasePublishableKey } })
         .then((r) => (r.ok ? r.json() : null))
         .then(async (p) => {
-          if (p?.status === 'live' && !(had?.p && had.p.at > p.at)) seen[id].p = p;
+          if (p?.status === 'live') seen[id].p = had?.p && had.p.at > p.at ? withMore(had.p, p) : p;
           // nobody hears it now: our server then sends what it last said, however old, so OpenSky is asked for something newer
           if (p?.calls?.length && !(p.status === 'live' && Date.now() - p.at < 8 * 60_000) && !(await onSale())) {
             const o = await askOpenSky(p.calls, alongGC(from, to, due.current));

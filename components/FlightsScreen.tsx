@@ -5,7 +5,7 @@ import { fmtNum } from '../lib/format';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons, RoutePlane } from '../lib/SystemIcon';
 import { Image as ExpoImage } from 'expo-image';
-import { router, Stack } from 'expo-router';
+import { router, Stack, useIsFocused } from 'expo-router';
 import { DelayChips } from './trips/NextUpBlock';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Animated, BackHandler, Easing, Image, Keyboard, Linking, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text as RawText, TextInput, useWindowDimensions, View } from 'react-native';
@@ -22,7 +22,7 @@ import { useSafeAreaInsets } from '../lib/safeArea';
 import Reanimated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import * as Clipboard from 'expo-clipboard';
 import ViewShot from 'react-native-view-shot';
-import { FLOAT_GAP, floatBox, floatRoom, screenCorners } from '../lib/floatBox';
+import { FLOAT_GAP, floatBox, floatRoom, screenCorners, photoBox } from '../lib/floatBox';
 import { useFoldablePosture, useRailInsets } from '../lib/layout';
 import { shareImageFile } from '../lib/shareImage';
 import { useThemeColors } from '../lib/theme';
@@ -32,6 +32,7 @@ import { airportByCode, airportCountry, airportTimeZone, estimateFlightMinutes, 
 import { isDemoLeg, readTripMeta } from '../lib/demoTrip';
 import { setFlightBoardOpen } from '../lib/flightBoard';
 import { BoardByTap } from './FoldHelp';
+import { FlightWalk } from './HomeWalk';
 import { clearLine, SKY_NAMES, skyLine, useAirportWeather, type SkyKind } from '../lib/airportWeather';
 import { FLIGHT_COLORS, flightStatusColor } from '../lib/flightColors';
 import { applyLiveTimes, cachedLiveFlight, flightPlusKey, heldOnGroundByData, holdLine, fetchRouteTimes, routeMissText, useLiveFlight, type LiveFlight, type RouteFlight, legEnds } from '../lib/flightStatus';
@@ -620,11 +621,12 @@ function HeroCard({ f, live, still, width, mapH, now, noActions, noMap, flat, on
   const farDays = stage === 'upcoming' && dayCount != null && farOff(dayCount).unit !== 'days' ? dayCount : null;
   const flightNo = (f.leg.carrier || '').toUpperCase();
   // opens this flight in the trip planner's flight editor (seat, plane, booking code); not for the example trip
-  const editLeg = f.demo || !f.tripId ? undefined : () => router.push({ pathname: '/my-trips', params: { trip: f.tripId, from: 'flights', edit: flightLegKey(f.leg) } } as never);
+  const openLeg = (more?: string) => router.push({ pathname: '/my-trips', params: { trip: f.tripId, from: 'flights', edit: flightLegKey(f.leg), ...(more ? { more } : {}) } } as never);
+  const editLeg = f.demo || !f.tripId ? undefined : () => openLeg('1');
 
   const [changing, setChanging] = useState(false);
   // a flight inside a trip is changed there; any other one right here
-  const change = editLeg ?? (f.familyId || f.logId ? () => setChanging(true) : undefined);
+  const change = editLeg ? () => openLeg() : (f.familyId || f.logId ? () => setChanging(true) : undefined);
 
   const { openBoard, lockScreen, canWallet } = useFlightActions(f, now, live);
   // Flighty-style ends (Oliver 19 Dec, LO 492: "15:29 16m Early · 2h 37m ago", "19:05 15m Late · Arrives in 58m"):
@@ -660,7 +662,7 @@ function HeroCard({ f, live, still, width, mapH, now, noActions, noMap, flat, on
   }, [stage === 'past', to?.code, arrIso, flightNo, lt.arriveLocal]);
 
   return (
-    <View style={[s.hero, { width }, flat && { borderWidth: 0, borderRadius: 0, overflow: 'visible' }]}>
+    <View style={[s.hero, { width }, flat && { boxShadow: undefined, borderRadius: 0, overflow: 'visible' }]}>
       {noMap ? null : <RouteMap f={f} width={width} height={Math.round(Math.min(WEB ? 240 : 340, Math.max(190, width * (WEB ? 0.36 : 0.46))))} progress={progress} color={color} duration={lt.durationLabel || ''} />}
       {/* design A (Oliver, 27 Dec 2026): your plane on top with the route on it, then what matters now, both airports side by
           side, one slim row of facts, and the window and weather as two pictures */}
@@ -734,18 +736,17 @@ function HeroCard({ f, live, still, width, mapH, now, noActions, noMap, flat, on
             ...(!landStop && arrLine ? [{ k: 'wx', label: t('Weather'), value: arrLine.text }] : []),
           ]}
         />
-        {old || stage === 'past' ? null : <AirportNews live={live} />}
-        {old || stage === 'past' || stage === 'landed' || cancelled || f.demo || f.noTimes ? null : <AirportSkies from={f.leg.fromCode} to={f.leg.toCode} dep={dep} arr={arr} off={stage === 'air'} now={now} />}
-        {f.demo || old || stage === 'past' ? null : <FlightPlusCard p={p} flightKey={flightPlusKey(f.leg.carrier, f.leg.date)} />}
-        {/* your own flight, from the day before until it lands */}
-        {!f.who && !old && !cancelled && (stage === 'boarding' || stage === 'air' || (stage === 'upcoming' && dep - now < 24 * 3600000)) ? <OnBoardCard p={p} inAir={stage === 'air'} tripId={f.tripId} onMap={openTravelBoards} /> : null}
-        {f.who || f.demo ? null : <DelayRights f={f} lateMin={arrDiff} cancelled={cancelled} />}
-        {pos ? <PlaneFacts part="rest" pos={pos} p={p} width={width - 36} now={now} /> : null}
         {/* side by side: which side to sit on, and the weather where you land (tap for the full page) */}
         <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
           {old || stage === 'past' || stage === 'landed' ? null : <WindowSeat f={f} card />}
           {landStop ? <TripWeatherTeaser card title={placeName(f.lt.arrivePlace, to?.name, f.leg.toCode)} stops={[landStop]} /> : null}
         </View>
+        {old || stage === 'past' ? null : <AirportNews live={live} />}
+        {old || stage === 'past' || stage === 'landed' || cancelled || f.demo || f.noTimes ? null : <AirportSkies from={f.leg.fromCode} to={f.leg.toCode} dep={dep} arr={arr} off={stage === 'air'} now={now} />}
+        {f.demo || old || stage === 'past' ? null : <FlightPlusCard p={p} flightKey={flightPlusKey(f.leg.carrier, f.leg.date)} />}
+        {f.who || f.demo ? null : <DelayRights f={f} lateMin={arrDiff} cancelled={cancelled} />}
+        {/* your own flight, from the day before until it lands */}
+        {!f.who && !old && !cancelled && (stage === 'boarding' || stage === 'air' || (stage === 'upcoming' && dep - now < 24 * 3600000)) ? <OnBoardCard p={p} inAir={stage === 'air'} tripId={f.tripId} onMap={openTravelBoards} /> : null}
         {noActions || old ? null : (
           <>
             {canWallet ? (
@@ -866,6 +867,7 @@ function PlaneNowLine({ pos, worked, now, color }: { pos: PlaneNow; now: number;
       </View>
       {worked ? <Text style={[s.small, { marginTop: 3 }]}>{t('Landing time worked out from where the plane is.')}</Text> : null}
       <PlaneFacts part="top" pos={pos} p={p} width={w} now={now} />
+      <PlaneFacts part="rest" pos={pos} p={p} width={w} now={now} />
     </View>
   );
 }
@@ -2022,6 +2024,10 @@ export type FlightSheetTarget = {
   toCode?: string;
   /** yyyy-mm-dd the trip says this flight is */
   date?: string;
+  /** the flight already there, when this is to change it (Oliver, 29 Dec 2026: "It should basically look the same as when you're adding the flight when you want to edit it") */
+  change?: TransportLeg;
+  /** that flight is all there is in the trip: deleting it takes the trip too */
+  alone?: boolean;
 };
 
 /**
@@ -2043,6 +2049,8 @@ export function AddMyFlightSheet({
   forTrip,
   onPickLeg,
   onOther,
+  onMore,
+  onDelete,
   startNumber,
   onFamily,
 }: {
@@ -2060,7 +2068,12 @@ export function AddMyFlightSheet({
   forTrip?: FlightSheetTarget | null;
   onPickLeg?: (leg: TransportLeg) => void;
   onOther?: () => void;
+  /** changing a flight: the long page with the seat, booking code, times and cost, with a number or day picked here but not saved yet */
+  onMore?: (draft: Pick<TransportLeg, 'carrier' | 'date' | 'fromCode' | 'toCode'> | null) => void;
+  /** changing a flight: take it out of the trip */
+  onDelete?: () => void;
 }) {
+  const old = forTrip?.change;
   const { s, p } = useFS();
   const [mode, setMode] = useState<'route' | 'number'>('route');
   /** which airport box is being typed in (the first one opens ready to type) */
@@ -2115,9 +2128,18 @@ export function AddMyFlightSheet({
     const today = isoOf(new Date());
     // the slot's own date, past ones too (the flight there for a trip that has started)
     const d = forTrip?.date && /^\d{4}-\d{2}-\d{2}$/.test(forTrip.date) ? forTrip.date : '';
-    setMode(a || b ? 'route' : 'number'); setFrom(a); setTo(b); setFound(null); setEditing(a ? (b ? null : 'to') : 'from');
+    setMode(!old && (a || b) ? 'route' : 'number'); setFrom(a); setTo(b); setFound(null); setEditing(a ? (b ? null : 'to') : 'from');
     setFlight(startNumber && flightFromText(startNumber) ? flightFromText(startNumber)!.replace(/^(..)/, '$1 ') : ''); setDate(d); setLeaves(''); setLands(''); setNeedTimes(false); setErr(null); setBusy(false); setChoose(null); setAsNewTrip(false); setPass(null);
     setCalOpen(!!a && !!b && !d);
+    setOtherWay(null);
+    setPicked(null);
+    filledDay.current = '';
+    if (old) {
+      const n = flightFromText(old.carrier || '');
+      setEditing(null);
+      setFlight(n ? n.replace(/^(..)/, '$1 ') : old.carrier || '');
+      if (n && old.fromCode && old.toCode) setPicked({ flight: n, from: old.fromCode, to: old.toCode });
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible]);
   // chosen from the list between two airports: that part of the flight is the one shown (BA15 also goes on to Sydney)
@@ -2238,10 +2260,13 @@ export function AddMyFlightSheet({
       aircraft: x.aircraft ? aircraftName(x.aircraft) : undefined,
     });
   };
+  const untouched = () => !!old && iso === old.date && flightFromText(flight) === flightFromText(old.carrier || '') && (!part || (part.from === old.fromCode && part.to === old.toCode));
   const submitNumber = async () => {
     Keyboard.dismiss(); setCalOpen(false);
     if (busy) return;
     lightImpact();
+    // nothing was changed: nothing to look up
+    if (!needTimes && untouched()) return onClose();
     setBusy(true);
     setErr(null);
     setChoose(null);
@@ -2331,7 +2356,7 @@ export function AddMyFlightSheet({
               <Ionicons name="airplane" size={18} color="#FFFFFF" />
             </View>
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={s.emptyTitle}>Add a flight</Text>
+              <Text style={s.emptyTitle}>{old ? t('Change this flight') : t('Add a flight')}</Text>
               {forTrip?.label ? <Text style={[s.small, { marginTop: 1 }]} numberOfLines={1}>{forTrip.label}</Text> : null}
             </View>
             <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={t('Close')} hitSlop={10} style={s.cardClose}>
@@ -2380,7 +2405,7 @@ export function AddMyFlightSheet({
                   <Text style={[s.small, { marginTop: 10 }]}>Type the flight number and it shows here. Then pick the day, and it joins the trip on those dates.</Text>
                 )}
                 <Text style={s.famLabel}>FLIGHT NUMBER</Text>
-                <TextInput value={flight} onChangeText={setFlight} placeholder="BA 612" placeholderTextColor={p.SUB} autoCapitalize="characters" autoCorrect={false} autoFocus={!startNumber} returnKeyType="done" style={[...input, { fontSize: 20, fontWeight: '800' }]} />
+                <TextInput value={flight} onChangeText={setFlight} placeholder="BA 612" placeholderTextColor={p.SUB} autoCapitalize="characters" autoCorrect={false} autoFocus={!startNumber && !old} returnKeyType="done" style={[...input, { fontSize: 20, fontWeight: '800' }]} />
                 <NumberFound info={number.info} looking={number.looking} ink={p.INK} sub={p.SUB} tile={p.TILE} line={p.LINE} onPart={(x) => setPicked({ flight: flightFromText(flight) ?? '', ...x })} onOther={() => setOtherWay(flightFromText(flight))} />
                 {number.unknown || (otherWay && otherWay === flightFromText(flight)) ? <WhereItFlies key={flightFromText(flight)} onRoute={(x) => { setOtherWay(null); setPicked({ flight: flightFromText(flight) ?? '', ...x }); }} /> : null}
                 <DayPick value={date} open={calOpen} onOpen={setCalOpen} onChange={(d) => { setDate(d); setChoose(null); setErr(null); }} />
@@ -2436,22 +2461,23 @@ export function AddMyFlightSheet({
                     accessibilityLabel={`${x.airline || ''} ${x.flight}, ${x.departTime} to ${x.arriveTime}`}
                     style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 16, borderWidth: 1, borderColor: p.LINE, backgroundColor: pressed ? p.LINE : p.TILE })}
                   >
-                    <View style={{ width: 118, alignItems: 'flex-start', overflow: 'hidden' }}>
-                      <AirlineBadge carrier={x.flight} height={20} />
+                    <View style={{ width: 92, alignItems: 'flex-start', overflow: 'hidden' }}>
+                      <AirlineBadge carrier={x.flight} height={20} maxWidth={92} />
                     </View>
                     <View style={{ flex: 1, minWidth: 0 }}>
-                      <Text style={{ color: p.INK, fontSize: 17, fontWeight: '900', fontFamily: MONO }} numberOfLines={1}>
+                      {/* both times in full, always: on an iPhone 17 the landing time was cut to "16:…" (29 Dec 2026) */}
+                      <Text style={{ color: p.INK, fontSize: 18, fontWeight: '900', fontVariant: ['tabular-nums'] }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.25}>
                         {x.departTime} → {x.arriveTime}
                         {x.days > 0 ? <Text style={{ color: p.CORAL, fontSize: 12 }}>{` +${x.days}`}</Text> : null}
                       </Text>
                       <Text style={s.small} numberOfLines={1}>
-                        {[`${x.flight.slice(0, 2)} ${x.flight.slice(2)}`, airlineProgrammeForCode(x.flight.slice(0, 2))?.airlineName ?? x.airline, x.aircraft ? aircraftName(x.aircraft) : null].filter(Boolean).join(' · ')}
+                        {[`${x.flight.slice(0, 2)} ${x.flight.slice(2)}`, x.aircraft ? aircraftName(x.aircraft) : airlineProgrammeForCode(x.flight.slice(0, 2))?.airlineName ?? x.airline].filter(Boolean).join(' · ')}
                       </Text>
                     </View>
-                    <Ionicons name="add-circle" size={24} color={p.CORAL} />
+                    <Ionicons name={!old ? 'add-circle' : flightFromText(old.carrier || '') === x.flight && old.date === iso ? 'checkmark-circle' : 'swap-horizontal'} size={24} color={p.CORAL} />
                   </Pressable>
                 ))}
-                {foundUsual ? <Text style={[s.small, { color: p.INK, fontWeight: '800' }]}>{t('Usual times. We check them again nearer the day.')}</Text> : <Text style={[s.small, { fontSize: 11.5 }]}>That day's times, local at each airport. Tap yours to add it to your trip.</Text>}
+                {foundUsual ? <Text style={[s.small, { color: p.INK, fontWeight: '800' }]}>{t('Usual times. We check them again nearer the day.')}</Text> : <Text style={[s.small, { fontSize: 11.5 }]}>That day's times, local at each airport. {old ? t('Tap the one you want instead.') : 'Tap yours to add it to your trip.'}</Text>}
               </View>
             ) : null}
             {choose ? (
@@ -2468,10 +2494,29 @@ export function AddMyFlightSheet({
               </View>
             ) : mode === 'route' && found ? null : (
               <Pressable onPress={() => void (mode === 'route' ? findFlights() : submitNumber())} accessibilityRole="button" disabled={busy} style={({ pressed }) => [s.famGo, (pressed || busy) && { opacity: 0.75 }]}>
-                {busy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={s.famGoText}>{mode === 'route' ? 'Find flights' : 'Add to my trip'}</Text>}
+                {busy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={s.famGoText}>{mode === 'route' ? 'Find flights' : old ? t('Save') : 'Add to my trip'}</Text>}
               </Pressable>
             )}
-            {onFamily ? (
+            {old && onMore ? (
+              <Pressable
+                onPress={() => { lightImpact(); Keyboard.dismiss(); onMore(untouched() ? null : { carrier: flight.trim(), date: iso || old.date, fromCode: part?.from, toCode: part?.to }); }}
+                accessibilityRole="button"
+                style={({ pressed }) => ({ marginTop: 10, minHeight: 56, borderRadius: 16, borderWidth: 1.5, borderColor: p.CORAL, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 8, opacity: pressed ? 0.7 : 1 })}
+              >
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={{ color: p.CORAL, fontSize: 16.5, fontWeight: '800' }}>{t('More details')}</Text>
+                  <Text style={[s.small, { marginTop: 1 }]}>{t('Seat, booking code, times and cost')}</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={20} color={p.CORAL} />
+              </Pressable>
+            ) : null}
+            {old && onDelete ? (
+              <PressableBounce scaleTo={0.97} onPress={() => { lightImpact(); Keyboard.dismiss(); askDelete(t('Delete {flight}?', { flight: (old.carrier || t('This flight')).toUpperCase() }), t(forTrip?.alone ? 'The trip {trip} goes too, as nothing else is in it.' : 'It comes off {trip} too.', { trip: forTrip?.label.split(' · ')[0] || '' }), t('Delete'), onDelete); }} accessibilityRole="button" accessibilityLabel={t('Delete this flight')} style={{ marginTop: 10, minHeight: 48, borderRadius: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: p.dark ? '#3A2220' : '#FBE9E7' }}>
+                <Ionicons name="trash-outline" size={19} color={p.dark ? '#FF9A8A' : '#B3261E'} />
+                <Text style={{ fontSize: 16, lineHeight: 21, fontWeight: '800', color: p.dark ? '#FF9A8A' : '#B3261E' }} maxFontSizeMultiplier={1.3}>{t('Delete this flight')}</Text>
+              </PressableBounce>
+            ) : null}
+            {onFamily && !old ? (
               <Pressable
                 onPress={() => { lightImpact(); Keyboard.dismiss(); onFamily({ flight: mode === 'number' ? flight : '', date }); }}
                 accessibilityRole="button"
@@ -2481,7 +2526,7 @@ export function AddMyFlightSheet({
                 <Text style={{ color: p.CORAL, fontSize: 16.5, fontWeight: '800' }}>{t('Or add to family member')}</Text>
               </Pressable>
             ) : null}
-            {onOther ? (
+            {onOther && !old ? (
               <Pressable
                 onPress={() => { lightImpact(); onOther(); }}
                 accessibilityRole="button"
@@ -2491,7 +2536,7 @@ export function AddMyFlightSheet({
                 <Text style={[s.small, { color: p.CORAL, fontWeight: '800' }]}>Going by train, car or ferry instead?</Text>
               </Pressable>
             ) : null}
-            {onOther ? null : <Pressable
+            {onOther || old ? null : <Pressable
               onPress={() => {
                 lightImpact();
                 onClose();
@@ -2808,6 +2853,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
   const lowRest = wide ? 0 : Math.max(0, Math.round(winH * 0.5 - listTop));
   // a folded phone's outer screen is short: the box opens low there, so the globe has the room; drag it up for the rest
   // (Oliver 25 Dec: "The box should be opened smaller on the folded screen")
+  const onTop = useIsFocused();
   const { hinge } = useFoldablePosture();
   const folded = !WEB && !wide && ((IOS && !!sideCol) || hinge != null);
   // folding or unfolding puts the card back at its opening height: it came out of a fold full height, over the route
@@ -3455,6 +3501,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
 
       </View>
 
+      {WEB ? null : <FlightWalk ready={onTop} card={!!hero && !hero.who && !hero.demo && tab === 'flights' && (wide || layer || (hero.key === big?.key && bigLive))} folds={!!hinge || folded} />}
       {layer && hero ? (
         <Reanimated.View entering={IOS ? FadeIn.duration(200) : undefined} exiting={IOS ? FadeOut.duration(180) : undefined} style={[StyleSheet.absoluteFill, { backgroundColor: '#000' }]}>
           {phoneCard()}
@@ -3543,7 +3590,7 @@ function mk(p: Pal) {
   chipText: { color: p.SUB, fontSize: 14.5, fontWeight: '800' },
   back: { width: 38, height: 38, borderRadius: 19, backgroundColor: p.TILE, alignItems: 'center', justifyContent: 'center' },
   title: { color: p.INK, fontSize: 25, fontWeight: '700', letterSpacing: -0.4 },
-  hero: { backgroundColor: p.CARD, borderRadius: 26, overflow: 'hidden', borderWidth: 1, borderColor: p.LINE },
+  hero: { backgroundColor: p.CARD, borderRadius: 26, overflow: 'hidden', ...photoBox },
   panel: { backgroundColor: p.BG, borderRadius: 30, overflow: 'hidden', shadowColor: '#000', shadowOpacity: 0.28, shadowRadius: 18, shadowOffset: { width: 0, height: 6 }, elevation: 10 },
   rail: { position: "absolute", width: 46, paddingVertical: 6, gap: 4, borderRadius: 23, backgroundColor: "rgba(28,24,22,0.82)", borderWidth: StyleSheet.hairlineWidth, borderColor: "rgba(255,255,255,0.18)", alignItems: "center", shadowColor: "#000", shadowOpacity: 0.3, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 8 },
   heroBody: { padding: 18 },

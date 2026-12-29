@@ -53,6 +53,7 @@ import {
   legPairKey,
   allTripLegs,
   chainLegs,
+  swapFlight,
   flightLegKey,
   legFlights,
   liveStopRateKey,
@@ -75,6 +76,9 @@ import { type Airport, airportByCode, airportsInText, homeAirportGuess, nearestA
 import { PaidVsLive } from './PaidVsLive';
 import { WalletPassButton } from './WalletPassButton';
 import FlightTimesStrip from './FlightTimesStrip';
+import { airportTown } from '../lib/legSlots';
+import { isOnlyThisFlight } from '../lib/flightOnlyTrip';
+import { REGIONAL_PHOTO_ASSETS } from '../lib/regionalPhotoAssets';
 import LegEditorSheet, { type LegEditorSeed } from './LegEditorSheet';
 import { AddFamilySheet, AddMyFlightSheet, type FlightSheetTarget } from './FlightsScreen';
 import SwipeToDelete from './SwipeToDelete';
@@ -111,7 +115,7 @@ import { TripHead } from './trips/TripHead';
 import { CoverPicker } from './trips/CoverPicker';
 import { TripCard } from './trips/TripCard';
 import { tripCover, useTripCovers } from '../lib/tripCover';
-import { hotelsNearPlace, tripPlace } from '../lib/tripPlace';
+import { hotelsNearPlace, tripPlace, placeFromName } from '../lib/tripPlace';
 import { WhereToStay } from './trips/WhereToStay';
 import { PageTabs, QuickLink, ToolGrid } from './FullPage';
 import { LOYALTY_ICON, useLoyaltySheets } from './Loyalty';
@@ -203,6 +207,8 @@ const TRIP_TABS = [
   { k: 'costs', n: 'Costs' },
   { k: 'tools', n: 'Tools' },
 ] as const;
+
+type FlightDraft = Pick<TransportLeg, 'carrier' | 'date' | 'fromCode' | 'toCode'>;
 
 export function TripsBuilderScreen({ onBack }: { /** Android: the way back to where the trip was opened */ onBack?: () => void } = {}) {
   const router = useRouter();
@@ -442,7 +448,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
   };
 
   // Home's trip cards open the Trip Planner on that trip
-  const linkParams = useLocalSearchParams<{ trip?: string; add?: string; weather?: string; edit?: string; tab?: string }>();
+  const linkParams = useLocalSearchParams<{ trip?: string; add?: string; weather?: string; edit?: string; more?: string; tab?: string }>();
   // the page's parts; a link can ask for one (/my-trips?tab=costs)
   const [tab, setTab] = useState<TripTab>('plan');
   const pageScroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
@@ -1353,7 +1359,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
   const [familyStart, setFamilyStart] = useState<{ flight: string; date: string } | null>(null);
   const [flightSheet, setFlightSheet] = useState<{ slot: 'pair' | 'arrival' | 'departure'; from: Hotel; to: Hotel; target: FlightSheetTarget } | null>(null);
   const stopDates = (id: string) => schedule.find((x) => x.hotel.id === id);
-  const openFlightSheet = (slot: 'pair' | 'arrival' | 'departure', from: Hotel, to: Hotel, after?: TransportLeg) => {
+  const openFlightSheet = (slot: 'pair' | 'arrival' | 'departure', from: Hotel, to: Hotel, after?: TransportLeg, change?: TransportLeg) => {
     const name = activeTrip?.name || '';
     const where =
       slot === 'arrival'
@@ -1365,6 +1371,11 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
     const fromCode = slot === 'arrival' ? '' : airportNear(from);
     const toCode = slot === 'departure' ? '' : airportNear(to);
     const date = slot === 'arrival' ? stopDates(to.id)?.checkIn : stopDates(from.id)?.checkOut;
+    // a flight already there: the same page, filled in with it
+    if (change) {
+      setFlightSheet({ slot, from, to, target: { label: [name, where].filter(Boolean).join(' · '), fromCode: change.fromCode, toCode: change.toCode, date: change.date, change, alone: onlyFlight(change) } });
+      return;
+    }
     // the next flight of a journey: from where the last one lands, that day, and the far end left open
     if (after) {
       setFlightSheet({ slot, from, to, target: { label: [name, t('Connecting flight')].filter(Boolean).join(' · '), fromCode: after.toCode || '', toCode: '', date: after.date || date || undefined } });
@@ -1373,12 +1384,21 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
     setFlightSheet({ slot, from, to, target: { label: [name, where].filter(Boolean).join(' · '), fromCode, toCode, date: date || undefined } });
   };
 
-  const openLegEditor = (from: Hotel, to: Hotel, direct = false) => {
+  /** changed on the same simple page a flight is added on; trains, cars and ferries keep the long one */
+  const simpleFlight = (l?: TransportLeg): l is TransportLeg => l?.mode === 'flight' && !!l.carrier;
+
+  /** a trip that adding this one flight made: it goes when the flight goes, never left behind blank (Oliver, 29 Dec 2026) */
+  const onlyFlight = (l?: TransportLeg) => !!activeTrip && !!l && isOnlyThisFlight(activeTrip, activeMeta, flightLegKey(l), airportTown(l.fromCode), airportTown(l.toCode), (x) => legFlights(x).map(flightLegKey));
+
+  /** a number or day picked on the simple page and not saved: its times and seat are not the old flight's */
+  const withDraft = (l: TransportLeg | undefined, draft?: FlightDraft | null) => (l && draft ? swapFlight(l, { mode: 'flight', ...draft }) : l);
+  const openLegEditor = (from: Hotel, to: Hotel, direct = false, draft?: FlightDraft | null) => {
     lightImpact();
-    const existing = activeMeta.legsByPair[legPairKey(from.id, to.id)];
+    const existing = withDraft(activeMeta.legsByPair[legPairKey(from.id, to.id)], draft);
     const dist = distanceKmBetween(from, to);
     const defaultMode: TransportMode = dist != null && dist < 80 ? 'transfer' : 'flight';
     if (!existing && !direct && defaultMode === 'flight') return openFlightSheet('pair', from, to);
+    if (!direct && simpleFlight(existing)) return openFlightSheet('pair', from, to, undefined, existing);
     setLegEditor({
       from,
       to,
@@ -1399,11 +1419,12 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
   // no hotels yet: where the flight goes stands in for the first and last stay
   const place = orderedStopHotels.length ? null : tripPlace(activeMeta);
   const placeStop = { id: '', name: place?.town || activeTrip?.name || '', location: place?.town || activeTrip?.name || '', country: place?.country ?? '', lat: place?.lat, lng: place?.lng } as unknown as Hotel;
-  const openEndLegEditor = (slot: 'arrival' | 'departure', direct = false) => {
+  const openEndLegEditor = (slot: 'arrival' | 'departure', direct = false, draft?: FlightDraft | null) => {
     lightImpact();
     const stop = (slot === 'arrival' ? orderedStopHotels[0] : orderedStopHotels[orderedStopHotels.length - 1]) ?? placeStop;
-    const existing = slot === 'arrival' ? activeMeta.arrivalLeg : activeMeta.departureLeg;
+    const existing = withDraft(slot === 'arrival' ? activeMeta.arrivalLeg : activeMeta.departureLeg, draft);
     if (!existing && !direct) return openFlightSheet(slot, stop, stop);
+    if (!direct && simpleFlight(existing)) return openFlightSheet(slot, stop, stop, undefined, existing);
     setLegEditor({
       from: stop,
       to: stop,
@@ -1425,24 +1446,28 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
   const editDone = useRef('');
   useEffect(() => {
     const want = typeof linkParams.edit === 'string' ? linkParams.edit : '';
+    // the address is cleared once it has opened: the same flight can be opened again
+    if (!want) editDone.current = '';
     if (!want || editDone.current === want || !activeTrip || activeTrip.id !== linkParams.trip) return;
     const m = activeMeta;
     const is = (l?: TransportLeg) => !!l && flightLegKey(l) === want;
     let opened = false;
-    if (is(m.arrivalLeg)) { openEndLegEditor('arrival'); opened = true; }
-    else if (is(m.departureLeg)) { openEndLegEditor('departure'); opened = true; }
+    // the empty seat, plane and booking code go straight to the page that has them
+    const more = linkParams.more === '1';
+    if (is(m.arrivalLeg)) { openEndLegEditor('arrival', more); opened = true; }
+    else if (is(m.departureLeg)) { openEndLegEditor('departure', more); opened = true; }
     else {
       const pair = Object.entries(m.legsByPair || {}).find(([, l]) => is(l));
       const [a, b] = pair ? pair[0].split('__') : [];
       const from = orderedStopHotels.find((h) => h.id === a);
       const to = orderedStopHotels.find((h) => h.id === b);
-      if (from && to) { openLegEditor(from, to); opened = true; }
+      if (from && to) { openLegEditor(from, to, more); opened = true; }
     }
     if (!opened) return;
     editDone.current = want;
-    router.setParams({ edit: undefined } as never);
+    router.setParams({ edit: undefined, more: undefined } as never);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [linkParams.edit, linkParams.trip, activeTrip?.id, activeMeta, orderedStopHotels]);
+  }, [linkParams.edit, linkParams.more, linkParams.trip, activeTrip?.id, activeMeta, orderedStopHotels]);
 
   const saveLeg = (
     raw: TransportLeg,
@@ -1469,7 +1494,8 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
             arrivalLeg: leg,
             // a trip with no start date starts the day the flight there leaves (Oliver 10 Dec: Iceland had BA800 on
             // 11 Dec but no start date, so its stop dates and place in the trip list were wrong)
-            ...(!cur.startDate && leg.date && /^\d{4}-\d{2}-\d{2}$/.test(leg.date) ? { startDate: leg.date } : {}),
+            // moved to another day with no stays yet: the trip moves with its flight
+            ...((!cur.startDate || (how === 'edit' && !orderedStopHotels.length && cur.startDate === old?.date)) && leg.date && /^\d{4}-\d{2}-\d{2}$/.test(leg.date) ? { startDate: leg.date } : {}),
           }
         : slot === 'departure'
         ? { ...cur, departureLeg: leg }
@@ -1516,18 +1542,34 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
     };
   }, [legEditor]);
 
-  const clearLegEditor = () => {
-    if (!activeTrip || !legEditor) return;
+  /** `keepRest`: only the first flight goes, its connections stay */
+  const clearLeg = (at: { from: Hotel; to: Hotel; slot?: 'pair' | 'arrival' | 'departure' }, keepRest = false) => {
+    if (!activeTrip) return;
     lightImpact();
-    const key = legPairKey(legEditor.from.id, legEditor.to.id);
-    const slot = legEditor.slot || 'pair';
+    const key = legPairKey(at.from.id, at.to.id);
+    const slot = at.slot || 'pair';
     updateActiveMeta(activeTrip.id, (cur) => {
-      if (slot === 'arrival') return { ...cur, arrivalLeg: undefined };
-      if (slot === 'departure') return { ...cur, departureLeg: undefined };
+      const rest = keepRest ? legFlights(slot === 'arrival' ? cur.arrivalLeg : slot === 'departure' ? cur.departureLeg : cur.legsByPair[key]).slice(1) : [];
+      const left = rest.length ? chainLegs(rest) : undefined;
+      if (slot === 'arrival') return { ...cur, arrivalLeg: left };
+      if (slot === 'departure') return { ...cur, departureLeg: left };
       const nextLegs = { ...cur.legsByPair };
-      delete nextLegs[key];
+      if (left) nextLegs[key] = left;
+      else delete nextLegs[key];
       return { ...cur, legsByPair: nextLegs };
     });
+  };
+  const clearLegEditor = () => {
+    if (!legEditor || !activeTrip) return;
+    const { id, name } = activeTrip;
+    if (legEditor.mode === 'flight' && onlyFlight(legEditor.base)) {
+      Alert.alert(t('Delete {flight}?', { flight: (legEditor.carrier || t('This flight')).toUpperCase() }), t('The trip {trip} goes too, as nothing else is in it.', { trip: name }), [
+        { text: t('Cancel'), style: 'cancel' },
+        { text: t('Delete'), style: 'destructive', onPress: () => { setLegEditor(null); deleteTripCollection(id); } },
+      ]);
+      return;
+    }
+    clearLeg(legEditor);
     setLegEditor(null);
   };
 
@@ -2304,6 +2346,17 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
           </>
         )}
         {renderTripSettings()}
+        {/* in sight on every trip, above all one with nothing left in it (Oliver, 29 Dec 2026: "It's not blatantly obvious how to delete it") */}
+        <PressableBounce
+          scaleTo={0.97}
+          onPress={() => { lightImpact(); void handleDeleteTrip(activeTrip); }}
+          accessibilityRole="button"
+          accessibilityLabel={t('Delete this trip')}
+          style={{ marginTop: 18, minHeight: 50, borderRadius: 25, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: isDark ? '#3A2220' : '#FBE9E7' }}
+        >
+          <Ionicons name="trash-outline" size={19} color={isDark ? '#FF9A8A' : '#B3261E'} />
+          <Text style={{ fontSize: 16, lineHeight: 21, fontWeight: '800', color: isDark ? '#FF9A8A' : '#B3261E' }} maxFontSizeMultiplier={1.3}>{t('Delete this trip')}</Text>
+        </PressableBounce>
       </View>
     );
   };
@@ -2527,7 +2580,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
   const nearHotels = first ? [] : hotelsNearPlace(hotels, place);
   const coverHotel = first ?? nearHotels[0] ?? (activeTrip ? hotels.find((h) => h.country && activeTrip.name.toLowerCase().includes(h.country.toLowerCase())) : undefined);
   const coverHotels = orderedStopHotels.length ? orderedStopHotels : nearHotels.length ? nearHotels : coverHotel ? [coverHotel] : [];
-  const cover = tripCover(covers[activeTrip?.id ?? ''], coverHotels, undefined, place);
+  const cover = tripCover(covers[activeTrip?.id ?? ''], coverHotels, undefined, place ?? (coverHotels.length ? null : placeFromName(activeTrip?.name))) ?? { k: 'country:japan', source: REGIONAL_PHOTO_ASSETS.japan, placeholder: undefined };
   const panelW = railInsets.left + sidePanelW;
   // what the open Duo's rail covers of the map
   const mapRight = mapAll ? railInsets.right : floating ? (laptop ? 0 : Math.max(0, railInsets.right - FLOAT_GAP)) : railInsets.right;
@@ -3114,7 +3167,25 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
         onPickLeg={(leg) => {
           if (!flightSheet) return;
           lightImpact();
-          saveLeg(leg, flightSheet, 'add');
+          const old = flightSheet.target.change;
+          if (!old) return saveLeg(leg, flightSheet, 'add');
+          saveLeg(swapFlight(old, leg), flightSheet, 'edit');
+          // a trip named after this flight ("London to Bangkok") is named after the new one
+          const named = (l: TransportLeg) => `${airportTown(l.fromCode)} ${t('to')} ${airportTown(l.toCode)}`;
+          if (activeTrip && activeTrip.name === named(old) && named(leg) !== named(old)) renameTripCollection(activeTrip.id, named(leg));
+        }}
+        onMore={(draft) => {
+          const f = flightSheet;
+          setFlightSheet(null);
+          if (!f) return;
+          setTimeout(() => (f.slot === 'pair' ? openLegEditor(f.from, f.to, true, draft) : openEndLegEditor(f.slot, true, draft)), 350);
+        }}
+        onDelete={() => {
+          const f = flightSheet;
+          if (!f || !activeTrip) return;
+          setFlightSheet(null);
+          if (f.target.alone) deleteTripCollection(activeTrip.id);
+          else clearLeg(f, true);
         }}
         onFamily={(x) => {
           setFlightSheet(null);

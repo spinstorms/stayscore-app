@@ -1,4 +1,5 @@
 import React from 'react';
+import { photoBox } from '../lib/floatBox';
 import { StyleSheet, View } from 'react-native';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { t } from '../lib/i18n';
@@ -31,7 +32,7 @@ export function HotelPhotoCard({ h, width, ratio, onPress, note }: { h: Hotel; w
     <PressableBounce
       scaleTo={0.97}
       wrapStyle={{ width }}
-      style={{ width, borderRadius: 24, overflow: 'hidden', backgroundColor: note ? colors.bgWhite : '#2A2724', borderWidth: note ? 1 : 0, borderColor: colors.border }}
+      style={{ width, borderRadius: 24, overflow: 'hidden', backgroundColor: note ? colors.bgWhite : '#2A2724', ...(note ? photoBox : null) }}
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={`${h.name}, ${h.location}. StayOdds score ${odds} percent${note ? `. ${note}` : ''}`}

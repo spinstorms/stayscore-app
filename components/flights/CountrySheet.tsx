@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router';
+import { photoBox } from '../../lib/floatBox';
 import { ScorePlate } from '../GapChip';
 import { fmtNum } from '../../lib/format';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -237,7 +238,7 @@ function CountrySheet({ iso, photos, legs, home, now, flights, onClose, onOpen }
               </View>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ gap: 12, paddingHorizontal: 16 }}>
                 {stays.slice(0, 10).map(({ h, odds }) => (
-                  <Pressable key={h.id} onPress={() => openHotel(h)} accessibilityRole="button" accessibilityLabel={`${h.name}, ${odds}%`} style={({ pressed }) => ({ width: 210, borderRadius: 22, overflow: 'hidden', backgroundColor: p.CARD, borderWidth: 1, borderColor: p.LINE, opacity: pressed ? 0.8 : 1 })}>
+                  <Pressable key={h.id} onPress={() => openHotel(h)} accessibilityRole="button" accessibilityLabel={`${h.name}, ${odds}%`} style={({ pressed }) => ({ width: 210, borderRadius: 22, overflow: 'hidden', backgroundColor: p.CARD, ...photoBox, opacity: pressed ? 0.8 : 1 })}>
                     <Image source={resolveHotelPhotoSource(h.id, h.thumbnail) ?? undefined} style={{ width: '100%', height: 128, backgroundColor: p.TILE }} contentFit="cover" cachePolicy="memory-disk" />
                     {odds ? <View style={{ position: 'absolute', top: 8, right: 8 }}><ScorePlate value={odds} size={18} logoFor={h} /></View> : null}
                     <View style={{ padding: 12 }}>

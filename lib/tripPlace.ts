@@ -1,4 +1,4 @@
-import { airportByCode, airportCountry } from './airports';
+import { airportByCode, airportCountry, searchAirports } from './airports';
 import { countryPhoto } from './countryPhotos';
 import { airportTown } from './legSlots';
 import { kmBetween } from './planeMath';
@@ -19,6 +19,19 @@ export function tripPlace(meta?: Partial<TripPlanMeta> | null): TripPlace | null
   if (!a) return null;
   const iso = airportCountry(a.code) ?? '';
   return { code: a.code, town: airportTown(a.code), iso, country: iso ? countryName(iso) : '', lat: a.lat, lng: a.lng };
+}
+
+/** A trip with nothing left in it, from its name ("London to Bangkok" is Bangkok): only for its photo, never a black box */
+export function placeFromName(name?: string): TripPlace | null {
+  const words = (name || '').trim().split(/\s+/);
+  // the end of the name, longest first: "London to New York" is New York, not York
+  for (let i = Math.max(0, words.length - 3); i < words.length; i++) {
+    const q = words.slice(i).join(' ');
+    if (q.length < 3) continue;
+    const a = searchAirports(q, 3).find((x) => airportTown(x.code).toLowerCase() === q.toLowerCase());
+    if (a) return tripPlace({ arrivalLeg: { mode: 'flight', toCode: a.code } });
+  }
+  return null;
 }
 
 const last: { key: string; list: Hotel[] } = { key: '', list: [] };

@@ -4,7 +4,7 @@ import { Stack, router } from 'expo-router';
 import React, { useState } from 'react';
 import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { Switch } from '../components/Switch';
-import { startFullWalk, startWalk } from '../components/HomeWalk';
+import { startFlightWalk, startFullWalk, startWalk } from '../components/HomeWalk';
 import { PressableBounce } from '../components/Motion';
 import { Image } from '../components/SafeImage';
 import { FullButton } from '../components/SimplePageBar';
@@ -320,6 +320,7 @@ export default function SettingsScreen() {
     news: line('news', 'newspaper-outline', t("What's new"), back(openWhatsNew)),
     tour: line('tour', 'play-circle-outline', t('Quick tour'), startWalk),
     fulltour: line('fulltour', 'albums-outline', t('Tour of the full experience'), startFullWalk),
+    flighttour: line('flighttour', 'airplane-outline', t('Tour of the flight page'), startFlightWalk),
     demo: line('demo', 'flask-outline', t('Demo and try-outs'), more('demo')),
     suggest: line('suggest', 'add-circle-outline', t('Suggest a hotel'), back(openSuggestHotel)),
     ideas: line('ideas', 'chatbubble-ellipses-outline', t('Feedback and ideas'), back(openFeedback)),
@@ -364,7 +365,7 @@ export default function SettingsScreen() {
       {holder('trips', 'airplane-outline', t('Trips, flights and alerts'), ['hotelLoyalty', 'airLoyalty', 'lock', 'check', 'fold'])}
       {leaf('connect')}
       {holder('fun', 'game-controller-outline', t('AI and fun'), ['phoneAi', 'widget', 'oliver', 'game'])}
-      {holder('help', 'help-circle-outline', t('Help, tour and contact'), ['all', 'guide', 'news', 'tour', 'fulltour', 'demo', 'suggest', 'ideas', 'rate', 'contact'])}
+      {holder('help', 'help-circle-outline', t('Help, tour and contact'), ['all', 'guide', 'news', 'tour', 'fulltour', 'flighttour', 'demo', 'suggest', 'ideas', 'rate', 'contact'])}
       {holder('about', 'document-text-outline', t('About and privacy'), ['site', 'terms', 'privacy', 'credits'])}
     </Group>
   );

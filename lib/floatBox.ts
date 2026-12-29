@@ -8,6 +8,12 @@ export const FLOAT_GAP = 12;
 export const FLOAT_RADIUS = 28;
 export const floatBox = { borderRadius: FLOAT_RADIUS, borderCurve: 'continuous', overflow: 'hidden' } as const;
 
+/**
+ * A box whose photo or map reaches its edge has no line round it: the line shows as a pale rim on the photo and breaks up at the
+ * corners (Oliver, 29 Dec 2026). A soft shadow lifts it off the page instead. Spread it last, after any borderWidth.
+ */
+export const photoBox = { borderWidth: 0, boxShadow: '0 1px 5px rgba(60, 35, 15, 0.16)' } as const;
+
 /** the open Duo's own screen corners are 55 round. No other iPhone opens wide enough for a box beside another. */
 const SCREEN_CORNER = Platform.OS === 'ios' && !Platform.isPad ? 55 : 0;
 export type Corner = 'topLeft' | 'topRight' | 'bottomLeft' | 'bottomRight';

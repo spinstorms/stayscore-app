@@ -63,3 +63,19 @@ export const fullWalkDone = () => {
   fullSeen = Promise.resolve(true);
   AsyncStorage.multiSet([[FULL_SEEN, String(Date.now())], ['stayodds_welcome_tour_v2', 'walk'], ['stayodds_whats_new_1_6_v1', 'walk']]).catch(() => undefined);
 };
+
+/** What is where on a flight's page: once, the first time a flight of your own is open there, and from Settings (Oliver, 29 Dec
+ * 2026: "a little screen pop up when they first open this to tell them a guide where everything is"). After the full tour, never over it. */
+const FLIGHT_SEEN = 'stayodds_flight_walk_v1';
+const flightOpeners = new Set<() => void>();
+export const onOpenFlightWalk = (f: () => void) => {
+  flightOpeners.add(f);
+  return () => {
+    flightOpeners.delete(f);
+  };
+};
+export const openFlightWalk = () => flightOpeners.forEach((f) => f());
+export const flightWalkSeen = async () => !(await fullWalkSeen()) || AsyncStorage.getItem(FLIGHT_SEEN).then(Boolean).catch(() => true);
+export const flightWalkDone = () => {
+  AsyncStorage.setItem(FLIGHT_SEEN, String(Date.now())).catch(() => undefined);
+};

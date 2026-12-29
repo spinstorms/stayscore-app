@@ -301,9 +301,8 @@ const DAY = { box: '#FFFFFF', edge: 'rgba(15,43,51,0.10)', ink: '#0F2B33', soft:
 const NIGHT: typeof DAY = { box: '#26211D', edge: 'rgba(255,255,255,0.15)', ink: '#F5F2EC', soft: '#CFC7BC', chip: '#322B26', chipEdge: '#4A4038', tap: '#FF8B5E' };
 const styles = (c: typeof DAY) => StyleSheet.create({
   card: {
+    // no line round it: the photo reaches the edge (Oliver, 29 Dec 2026)
     backgroundColor: c.box,
-    borderWidth: 1,
-    borderColor: c.edge,
     borderRadius: 26,
     overflow: 'hidden',
     shadowColor: '#000',

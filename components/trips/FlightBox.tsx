@@ -1,4 +1,5 @@
 import { Ionicons } from '../../lib/SystemIcon';
+import { photoBox } from '../../lib/floatBox';
 import { router } from 'expo-router';
 import { Image as ExpoImage } from 'expo-image';
 import React, { useState } from 'react';
@@ -110,7 +111,7 @@ export function FlightBox({ leg, c: card, homeZone, slotName, landing, onWeather
   );
   return (
     <View style={{ gap: 8 }}>
-    <View onLayout={(e) => setBoxW(e.nativeEvent.layout.width)} style={{ borderRadius: 22, overflow: 'hidden', borderWidth: 1, borderColor: c.line, backgroundColor: c.rowBg }}>
+    <View onLayout={(e) => setBoxW(e.nativeEvent.layout.width)} style={{ borderRadius: 22, overflow: 'hidden', backgroundColor: c.rowBg, ...photoBox }}>
       <PressableBounce
         scaleTo={0.98}
         onPress={() => {

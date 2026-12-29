@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { photoBox } from '../lib/floatBox';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
@@ -136,7 +137,7 @@ const styles = StyleSheet.create({
   close: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   title: { fontSize: 24, fontWeight: '800' },
   sub: { fontSize: 14, lineHeight: 19, marginTop: 2 },
-  card: { borderRadius: 22, borderWidth: 1, overflow: 'hidden' },
+  card: { borderRadius: 22, overflow: 'hidden', ...photoBox },
   photos: { flexDirection: 'row', height: 150, gap: 2 },
   half: { flex: 1, overflow: 'hidden', backgroundColor: '#2C4A3E' },
   shade: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, experimental_backgroundImage: 'linear-gradient(to bottom, rgba(18,15,13,0) 45%, rgba(18,15,13,0.7) 100%)' } as never,

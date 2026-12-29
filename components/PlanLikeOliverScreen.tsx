@@ -5,6 +5,7 @@
  * The phone's AI only reads the sentence (places, month); the route, nights and scores are plain code over our data.
  */
 import { useLaptop } from '../lib/laptop';
+import { photoBox } from '../lib/floatBox';
 import { LaptopTop } from './LaptopTop';
 import { ScorePlate } from './GapChip';
 import { Ionicons } from '../lib/SystemIcon';
@@ -446,7 +447,7 @@ const s = StyleSheet.create({
   dotNights: { fontSize: 13, fontWeight: '700', marginTop: -4 },
   railDot: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', marginTop: 4 },
   railDotText: { color: '#fff', fontSize: 15, fontWeight: '800' },
-  stopCard: { borderRadius: 20, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth },
+  stopCard: { borderRadius: 20, overflow: 'hidden', ...photoBox },
   photoTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', padding: 12 },
   logoPlate: { backgroundColor: 'rgba(255,255,255,0.94)', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 5 },
   scorePill: { borderRadius: 14, paddingHorizontal: 10, paddingVertical: 5, alignItems: 'center' },

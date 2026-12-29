@@ -5,7 +5,7 @@
  */
 import { router } from 'expo-router';
 import React, { useMemo } from 'react';
-import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { lightImpact } from '../../lib/haptics';
 import { offlineCards } from '../../lib/higherLower';
 import { t } from '../../lib/i18n';
@@ -14,26 +14,25 @@ import { Ionicons } from '../../lib/SystemIcon';
 import { Text } from '../../lib/TText';
 import type { OfferColours } from './FlightPlusCard';
 
-type Row = { key: string; icon: keyof typeof Ionicons.glyphMap; tint: string; title: string; sub: string; go?: () => void };
+type Row = { key: string; icon: keyof typeof Ionicons.glyphMap; tint: string; word: string; title: string; sub: string; go?: () => void };
 
 export function OnBoardCard({ p, inAir, tripId, onMap }: { p: OfferColours; inAir: boolean; tripId?: string; onMap: () => void }) {
   const { hotels } = useStayOdds();
-  const { width, fontScale } = useWindowDimensions();
   const ready = useMemo(() => offlineCards(hotels).length, [hotels]);
-  const [w, setW] = React.useState(0);
   const go = (path: unknown) => () => router.push(path as never);
   const rows: Row[] = [
-    { key: 'map', icon: 'map', tint: '#0B6E73', title: t('Follow the flight on the map'), sub: t('The map of your route is saved on this phone'), go: onMap },
-    ...(ready >= 20 ? [{ key: 'game', icon: 'game-controller' as const, tint: '#E8501A', title: t('Play Higher or Lower'), sub: t('{n} hotels are ready to play. Guess which one scores higher', { n: ready }), go: go('/higher-lower?offline=1') }] : []),
-    { key: 'compare', icon: 'git-compare', tint: '#E8501A', title: t('Pick your next hotel'), sub: t('Scores, comparisons and your saved hotels all open'), go: go('/compare') },
-    { key: 'trip', icon: 'briefcase', tint: '#0B6E73', title: t('Read your trip'), sub: t('Your hotels, booking codes and packing list'), go: go(tripId ? { pathname: '/my-trips', params: { trip: tripId } } : '/my-trips') },
+    { key: 'map', icon: 'map', tint: '#0B6E73', word: t('Map'), title: t('Follow the flight on the map'), sub: t('The map of your route is saved on this phone'), go: onMap },
+    ...(ready >= 20 ? [{ key: 'game', icon: 'game-controller' as const, tint: '#E8501A', word: t('Higher or Lower'), title: t('Play Higher or Lower'), sub: t('{n} hotels are ready to play. Guess which one scores higher', { n: ready }), go: go('/higher-lower?offline=1') }] : []),
+    { key: 'compare', icon: 'git-compare', tint: '#E8501A', word: t('Compare'), title: t('Pick your next hotel'), sub: t('Scores, comparisons and your saved hotels all open'), go: go('/compare') },
+    { key: 'trip', icon: 'briefcase', tint: '#0B6E73', word: t('My trip'), title: t('Read your trip'), sub: t('Your hotels, booking codes and packing list'), go: go(tripId ? { pathname: '/my-trips', params: { trip: tripId } } : '/my-trips') },
   ];
-  // two to a row where the card is wide (open folding phones, tablets)
-  const two = w >= 560 && fontScale <= 1.3 && width >= 600;
+  const [more, setMore] = React.useState(false);
+  // small on purpose: four pictures with a word each and one line about the Wi-Fi (Oliver, 29 Dec 2026: "it takes up a lot of
+  // space"). The longer words are read out, and the Wi-Fi ones come with a tap.
   return (
-    <View style={{ marginTop: 14, padding: 16, borderRadius: 22, backgroundColor: p.TILE }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
-      <Text style={{ color: p.INK, fontSize: 19, fontWeight: '900', lineHeight: 24 }} accessibilityRole="header">{inAir ? t('No internet? All of this still works') : t('On the plane, all of this works with no internet')}</Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, marginTop: 6 }}>
+    <View style={{ marginTop: 14, paddingHorizontal: 10, paddingTop: 12, paddingBottom: 4, borderRadius: 18, backgroundColor: p.TILE }}>
+      <Text style={{ color: p.INK, fontSize: 16, fontWeight: '800', lineHeight: 21, paddingHorizontal: 4 }} accessibilityRole="header">{inAir ? t('No internet? All of this still works') : t('On the plane, all of this works with no internet')}</Text>
+      <View style={{ flexDirection: 'row', gap: 6, marginTop: 6 }}>
         {rows.map((r) => (
           <Pressable
             key={r.key}
@@ -43,33 +42,35 @@ export function OnBoardCard({ p, inAir, tripId, onMap }: { p: OfferColours; inAi
             }}
             accessibilityRole="button"
             accessibilityLabel={`${r.title}. ${r.sub}`}
-            style={({ pressed }) => [st.row, { flexBasis: two ? '46%' : '100%', borderBottomColor: p.LINE }, pressed && { opacity: 0.6 }]}
+            style={({ pressed }) => [st.tile, pressed && { opacity: 0.6 }]}
           >
             <View style={[st.icon, { backgroundColor: r.tint }]}>
-              <Ionicons name={r.icon} size={20} color="#FFFFFF" />
+              <Ionicons name={r.icon} size={19} color="#FFFFFF" />
             </View>
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={{ color: p.INK, fontSize: 16.5, fontWeight: '800', lineHeight: 21 }}>{r.title}</Text>
-              <Text style={{ color: p.INK, opacity: 0.78, fontSize: 14.5, lineHeight: 19, marginTop: 1 }}>{r.sub}</Text>
-            </View>
-            <Ionicons name="chevron-forward" size={17} color={p.SUB} />
+            <Text style={{ color: p.INK, fontSize: 13.5, fontWeight: '700', lineHeight: 17, textAlign: 'center' }} numberOfLines={2} maxFontSizeMultiplier={1.4}>{r.word}</Text>
           </Pressable>
         ))}
       </View>
-      <View accessible style={{ flexDirection: 'row', gap: 12, marginTop: 14, padding: 14, borderRadius: 16, backgroundColor: '#0284C722', borderWidth: 1.5, borderColor: '#0284C7' }}>
-        <View style={[st.icon, { backgroundColor: '#0369A1' }]}>
-          <Ionicons name="wifi" size={21} color="#FFFFFF" />
-        </View>
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={{ color: p.INK, fontSize: 16.5, fontWeight: '800', lineHeight: 21 }}>{t('Free messaging Wi-Fi on board? Join it')}</Text>
-          <Text style={{ color: p.INK, fontSize: 14.5, lineHeight: 20, marginTop: 2 }}>{t('Delays, the gate and your landing time keep reaching the live card on this phone. No paid Wi-Fi needed.')}</Text>
-        </View>
-      </View>
+      <Pressable
+        onPress={() => {
+          lightImpact();
+          setMore((v) => !v);
+        }}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: more }}
+        style={({ pressed }) => [st.wifi, { borderTopColor: p.LINE }, pressed && { opacity: 0.6 }]}
+      >
+        <Ionicons name="wifi" size={18} color={p.INK} />
+        <Text style={{ flex: 1, color: p.INK, fontSize: 14.5, fontWeight: '700', lineHeight: 19 }}>{t('Free messaging Wi-Fi on board? Join it')}</Text>
+        <Ionicons name={more ? 'chevron-up' : 'chevron-down'} size={16} color={p.SUB} />
+      </Pressable>
+      {more ? <Text style={{ color: p.INK, fontSize: 14.5, lineHeight: 20, paddingHorizontal: 4, paddingBottom: 10 }}>{t('Delays, the gate and your landing time keep reaching the live card on this phone. No paid Wi-Fi needed.')}</Text> : null}
     </View>
   );
 }
 
 const st = StyleSheet.create({
-  row: { flexGrow: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingVertical: 9, borderBottomWidth: StyleSheet.hairlineWidth },
-  icon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  tile: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, alignItems: 'center', gap: 5, paddingVertical: 7 },
+  icon: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  wifi: { flexDirection: 'row', alignItems: 'center', gap: 9, minHeight: 44, marginTop: 4, paddingHorizontal: 4, borderTopWidth: 1 },
 });

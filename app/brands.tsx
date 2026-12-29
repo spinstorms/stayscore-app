@@ -1,4 +1,5 @@
 import { facePhoto } from '../lib/photoSharp';
+import { photoBox } from '../lib/floatBox';
 import { LaptopPhoto, LaptopPlace, LaptopTop } from '../components/LaptopTop';
 import { useLaptop } from '../lib/laptop';
 import { Ionicons } from '../lib/SystemIcon';
@@ -349,7 +350,7 @@ function BrandActions({ brand, onClose }: { brand: Brand | null; onClose: () => 
 }
 
 const st = StyleSheet.create({
-  card: { flexGrow: 1, borderRadius: 20, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
+  card: { flexGrow: 1, borderRadius: 20, overflow: 'hidden', ...photoBox },
 });
 
 export default withSimple('brands', BrandsScreen, SimpleBrands, undefined, true);

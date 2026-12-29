@@ -1,0 +1,20 @@
+Your flight, top to bottom
+Tu vuelo, de arriba abajo|Seu voo, de cima a baixo|Votre vol, de haut en bas|Dein Flug von oben bis unten|Il tuo volo, dall'alto in basso|رحلتك من الأعلى إلى الأسفل|フライトの見かた、上から順に|Penerbanganmu, dari atas ke bawah|پرواز شما از بالا تا پایین|你的航班，从上到下|내 항공편, 위에서 아래로
+Where the plane is
+Dónde está el avión|Onde está o avião|Où est l'avion|Wo das Flugzeug ist|Dov'è l'aereo|أين الطائرة|飛行機の現在地|Di mana pesawatnya|هواپیما کجاست|飞机在哪里|비행기 위치
+Height, speed, wind and which plane it is, live in the air
+Altura, velocidad, viento y qué avión es, en directo durante el vuelo|Altura, velocidade, vento e qual avião é, ao vivo no ar|Altitude, vitesse, vent et quel avion c'est, en direct pendant le vol|Höhe, Tempo, Wind und welches Flugzeug es ist, live in der Luft|Altezza, velocità, vento e quale aereo è, dal vivo in volo|الارتفاع والسرعة والرياح وأي طائرة هي، مباشرة أثناء الطيران|高度、速度、風、機体を飛行中にライブで|Ketinggian, kecepatan, angin, dan pesawat yang mana, langsung di udara|ارتفاع، سرعت، باد و اینکه کدام هواپیماست، زنده در آسمان|飞行中实时显示高度、速度、风和是哪架飞机|비행 중 고도, 속도, 바람, 기체 정보를 실시간으로
+Best side to sit
+El mejor lado para sentarte|O melhor lado para sentar|Le meilleur côté où s'asseoir|Die beste Seite zum Sitzen|Il lato migliore dove sederti|أفضل جانب للجلوس|座るならどちら側|Sisi terbaik untuk duduk|بهترین سمت برای نشستن|坐哪边最好|앉기 좋은 쪽
+And the weather where you land
+Y el tiempo donde aterrizas|E o tempo onde você pousa|Et la météo à l'arrivée|Und das Wetter, wo du landest|E il meteo dove atterri|والطقس حيث تهبط|到着地の天気も|Dan cuaca di tempat mendarat|و هوای جایی که فرود می‌آیید|还有落地地点的天气|그리고 도착지 날씨
+Tap the link under each airport
+Toca el enlace bajo cada aeropuerto|Toque no link embaixo de cada aeroporto|Touchez le lien sous chaque aéroport|Tippe auf den Link unter jedem Flughafen|Tocca il link sotto ogni aeroporto|اضغط على الرابط أسفل كل مطار|各空港の下のリンクをタップ|Ketuk tautan di bawah tiap bandara|پیوند زیر هر فرودگاه را بزنید|点按每个机场下方的链接|각 공항 아래 링크를 누르세요
+With no internet
+Sin internet|Sem internet|Sans internet|Ohne Internet|Senza internet|بدون إنترنت|インターネットがなくても|Tanpa internet|بدون اینترنت|没有网络时|인터넷이 없어도
+The map, your trip and a game still work on the plane
+El mapa, tu viaje y un juego siguen funcionando en el avión|O mapa, sua viagem e um jogo continuam funcionando no avião|La carte, votre voyage et un jeu marchent encore dans l'avion|Karte, Reise und ein Spiel gehen auch im Flugzeug|La mappa, il viaggio e un gioco funzionano anche in aereo|الخريطة ورحلتك ولعبة تعمل كلها على متن الطائرة|地図、旅程、ゲームは機内でも使えます|Peta, perjalanan, dan permainan tetap berfungsi di pesawat|نقشه، سفر شما و یک بازی در هواپیما هم کار می‌کنند|地图、行程和小游戏在飞机上照样能用|지도, 여행, 게임은 기내에서도 됩니다
+Fold it for the flight board
+Pliégalo para ver el panel de vuelo|Dobre para ver o painel de voo|Pliez-le pour le tableau de vol|Falte es für die Flugtafel|Piegalo per il tabellone del volo|اطوِ الهاتف لعرض لوحة الرحلة|折りたたむとフライトボードに|Lipat untuk papan penerbangan|تلفن را تا کنید تا تابلوی پرواز بیاید|折叠手机即可看航班面板|접으면 항공편 보드가 나와요
+Tour of the flight page
+Recorrido por la página del vuelo|Tour pela página do voo|Visite de la page du vol|Tour durch die Flugseite|Giro della pagina del volo|جولة في صفحة الرحلة|フライトページのツアー|Tur halaman penerbangan|گشتی در صفحه پرواز|航班页面导览|항공편 페이지 둘러보기

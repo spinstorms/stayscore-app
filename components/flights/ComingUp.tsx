@@ -1,4 +1,5 @@
 import { Image as ExpoImage } from 'expo-image';
+import { photoBox } from '../../lib/floatBox';
 import React from 'react';
 import { I18nManager, Image, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { airlineCode } from '../../lib/aircraft';
@@ -77,7 +78,7 @@ export function NextFlightCard({ f, now, width, onPress }: { f: FlightItem; now:
       onPress={() => { lightImpact(); onPress(); }}
       accessibilityRole="button"
       accessibilityLabel={[f.who, title, `${from} ${leaves}, ${to} ${lands}`, flightNo, dayOf(f), t(status)].filter(Boolean).join('. ')}
-      style={{ borderRadius: 24, overflow: 'hidden', flexDirection: side ? 'row' : 'column', backgroundColor: p.CARD, borderWidth: StyleSheet.hairlineWidth, borderColor: p.LINE }}
+      style={{ borderRadius: 24, overflow: 'hidden', flexDirection: side ? 'row' : 'column', backgroundColor: p.CARD, ...photoBox }}
     >
       <View style={[side ? { width: '44%', minHeight: 210 } : { height: Math.round(Math.max(150, Math.min(240, width * 0.4))) }, { backgroundColor: '#6FA0D2' }]}>
         {photo.shown ? (

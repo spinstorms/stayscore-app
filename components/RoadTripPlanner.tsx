@@ -1,4 +1,5 @@
 import { useLaptop } from '../lib/laptop';
+import { photoBox } from '../lib/floatBox';
 import { FullMap, MapSizeButton } from './map/FullMap';
 import { LaptopTop } from './LaptopTop';
 import { Ionicons } from '../lib/SystemIcon';
@@ -756,7 +757,7 @@ const styles = StyleSheet.create({
   wider: { fontSize: 14, paddingHorizontal: 14 },
   none: { fontSize: 15, lineHeight: 21, paddingHorizontal: 14 },
   hotelRow: { gap: 12, paddingHorizontal: 14 },
-  hotel: { borderRadius: 18, borderWidth: 1, overflow: 'hidden' },
+  hotel: { borderRadius: 18, overflow: 'hidden', ...photoBox },
   photo: { height: 190, backgroundColor: '#2A2622' },
   pct: { position: 'absolute', top: 10, right: 10, backgroundColor: CORAL, borderRadius: 999, paddingHorizontal: 11, paddingVertical: 5 },
   pctText: { color: '#FFFFFF', fontWeight: '900', fontSize: 17 },

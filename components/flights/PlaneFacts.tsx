@@ -41,7 +41,8 @@ export default function PlaneFacts({ pos, p, width, now, part }: { /** 'top': he
     said.reg ? { icon: 'airplane-outline', k: t('This plane'), v: said.reg, s: [type, said.built ? t('built {y}', { y: said.built }) : null].filter(Boolean).join(', ') } : null,
   ] as ({ icon: string; k: string; v: string; s: string | null } | null)[]).filter((x) => !!x);
   const isTop = (x: { icon: string }) => /^(cloud|speedometer|thermometer)/.test(x.icon);
-  const tiles = part === 'rest' ? all.filter((x) => !isTop(x)) : all;
+  // everything the plane says together, straight under where it is (Oliver, 29 Dec 2026): height, speed and air, then wind, way and plane
+  const tiles = part === 'rest' ? [] : all;
   const cols = width >= 400 ? 3 : 2;
   const profile = pos.profile ?? [];
   const top = Math.max(1, pos.altM ?? 0, ...profile.map((x) => x[1]));
@@ -54,21 +55,27 @@ export default function PlaneFacts({ pos, p, width, now, part }: { /** 'top': he
   const pad = { paddingHorizontal: 13, paddingVertical: 9 } as const;
   const small = { fontSize: 14, lineHeight: 18, color: p.SUB } as const;
   if (part === 'top') {
-    const top3 = all.filter(isTop);
-    return top3.length ? (
-      <View style={{ flexDirection: 'row', marginTop: 12, borderTopWidth: 1, borderBottomWidth: 1, borderColor: p.LINE }}>
-        {top3.map((x, i) => (
-          <View key={x.k} accessible style={[{ flex: 1, minWidth: 0, paddingVertical: 10 }, i ? { paddingStart: 10, borderStartWidth: 1, borderStartColor: p.LINE } : null, i < top3.length - 1 ? { paddingEnd: 6 } : null]}>
-            <Text style={{ fontSize: 13.5, fontWeight: '700', color: p.SUB }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{x.k}</Text>
-            <Text style={{ fontSize: 18.5, fontWeight: '900', letterSpacing: -0.3, color: p.INK, marginTop: 1 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65}>{x.v}</Text>
-            {x.s ? <Text style={{ fontSize: 13, lineHeight: 16, color: p.SUB }}>{x.s}</Text> : null}
+    const lines = [all.filter(isTop), all.filter((x) => !isTop(x))].filter((x) => x.length);
+    return lines.length ? (
+      <View style={{ marginTop: 12, borderBottomWidth: 1, borderColor: p.LINE }}>
+        {lines.map((row) => (
+          <View key={row[0].k} style={{ flexDirection: 'row', borderTopWidth: 1, borderColor: p.LINE }}>
+            {row.map((x, i) => (
+              <View key={x.k} accessible style={[{ flex: 1, minWidth: 0, paddingVertical: 10 }, i ? { paddingStart: 10, borderStartWidth: 1, borderStartColor: p.LINE } : null, i < row.length - 1 ? { paddingEnd: 6 } : null]}>
+                <Text style={{ fontSize: 13.5, fontWeight: '700', color: p.SUB }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{x.k}</Text>
+                <Text style={{ fontSize: 18.5, fontWeight: '900', letterSpacing: -0.3, color: p.INK, marginTop: 1 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65}>{x.v}</Text>
+                {x.s ? <Text style={{ fontSize: 13, lineHeight: 16, color: p.SUB }}>{x.s}</Text> : null}
+              </View>
+            ))}
+            {/* the same three columns in every row */}
+            {Array.from({ length: Math.max(0, (lines[0].length === 3 ? 3 : 0) - row.length) }, (_, i) => <View key={i} style={{ flex: 1 }} />)}
           </View>
         ))}
       </View>
     ) : null;
   }
   return (
-    <View style={{ marginTop: 14 }}>
+    <View style={{ marginTop: 12 }}>
       {/* one panel, not a page of boxes, so most of it is seen without scrolling (Oliver, 27 Dec 2026) */}
       <View style={{ backgroundColor: p.TILE, borderRadius: 18, overflow: 'hidden' }}>
         {rows.map((row, r) => (
@@ -86,7 +93,7 @@ export default function PlaneFacts({ pos, p, width, now, part }: { /** 'top': he
           </View>
         ))}
         {profile.length >= 8 ? (
-          <View accessible style={[pad, line]}>
+          <View accessible style={[pad, rows.length ? line : null]}>
             {/* each bar a moment heard; the way the flight goes, so never mirrored in Arabic or Farsi */}
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10 }}>
               <Text style={{ fontSize: 14, fontWeight: '700', color: p.SUB }}>{t('Height so far')}</Text>
@@ -102,7 +109,7 @@ export default function PlaneFacts({ pos, p, width, now, part }: { /** 'top': he
           </View>
         ) : null}
         {lands.length > 1 || foot ? (
-          <View accessible style={[pad, line]}>
+          <View accessible style={[pad, rows.length || profile.length >= 8 ? line : null]}>
             {lands.length > 1 ? (
               <>
                 <Text style={{ fontSize: 14, fontWeight: '700', color: p.SUB }}>{t('Flown over so far')}</Text>

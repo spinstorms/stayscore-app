@@ -4,6 +4,7 @@
  * Near you (map, list, alert), Discover (collections, best scores, every other page) and Films. Only the open tab is built.
  */
 import { router } from 'expo-router';
+import { photoBox } from '../lib/floatBox';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Switch } from './Switch';
@@ -296,7 +297,7 @@ function FlightToday({ hotels, trip, next, onOpenTrips }: { hotels: Hotel[]; tri
   // drawn dot by dot: iOS turned one of two dotted borders into a solid line
   const dots = <View style={{ flex: 1, height: 3, flexDirection: 'row', flexWrap: 'wrap', overflow: 'hidden', gap: 4 }}>{Array.from({ length: 60 }, (_, i) => <View key={i} style={{ width: 3, height: 3, borderRadius: 1.5, backgroundColor: isDark ? '#5B5047' : '#CDBFAE' }} />)}</View>;
   return (
-    <View style={{ borderRadius: 24, overflow: 'hidden', backgroundColor: isDark ? '#1F1B18' : '#FFFFFF', borderWidth: StyleSheet.hairlineWidth, borderColor: isDark ? '#3A322B' : '#EADDCD' }}>
+    <View style={{ borderRadius: 24, overflow: 'hidden', backgroundColor: isDark ? '#1F1B18' : '#FFFFFF', ...photoBox }}>
       <PressableBounce
         scaleTo={0.98}
         onPress={() => go({ pathname: '/flights', params: { carrier: leg.carrier || '', date: leg.date || '' } })}

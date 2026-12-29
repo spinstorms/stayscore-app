@@ -138,6 +138,24 @@ export function allTripLegs(m?: Partial<TripPlanMeta> | null): TransportLeg[] {
   return [...legFlights(m.arrivalLeg), ...Object.values(m.legsByPair || {}).flatMap((l) => legFlights(l)), ...legFlights(m.departureLeg)];
 }
 
+/** Another flight in the place of `old`: what belongs to the booking stays with it. The cost and notes always, the booking
+ * code with the same airline, the seat and terminal only on the very same flight number. */
+export function swapFlight(old: TransportLeg, leg: TransportLeg): TransportLeg {
+  const bare = (x?: string) => (x || '').replace(/\s/g, '').toUpperCase();
+  const sameNo = !!bare(leg.carrier) && bare(leg.carrier) === bare(old.carrier);
+  const sameLine = !!bare(leg.carrier) && bare(leg.carrier).slice(0, 2) === bare(old.carrier).slice(0, 2);
+  const kept: Partial<TransportLeg> = {
+    cost: old.cost,
+    notes: old.notes,
+    bookingRef: leg.bookingRef || (sameLine ? old.bookingRef : undefined),
+    seat: leg.seat || (sameNo ? old.seat : undefined),
+    terminal: leg.terminal || (sameNo ? old.terminal : undefined),
+  };
+  const out: TransportLeg = { ...leg };
+  for (const [k, v] of Object.entries(kept)) if (v !== undefined && v !== '') (out as unknown as Record<string, unknown>)[k] = v;
+  return out;
+}
+
 /** One journey from several flights: sorted by date and time, duplicates dropped, the first holding the rest. */
 export function chainLegs(legs: TransportLeg[]): TransportLeg {
   const seen = new Set<string>();

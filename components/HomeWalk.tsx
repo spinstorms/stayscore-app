@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { lightImpact } from '../lib/haptics';
-import { fullWalkDone, fullWalkSeen, measureSpot, onOpenFullWalk, onOpenWalk, openFullWalk, openWalk, walkDone, walkSeen, type WalkBox, type WalkSpot } from '../lib/homeWalk';
+import { flightWalkDone, flightWalkSeen, fullWalkDone, fullWalkSeen, measureSpot, onOpenFlightWalk, onOpenFullWalk, onOpenWalk, openFlightWalk, openFullWalk, openWalk, walkDone, walkSeen, type WalkBox, type WalkSpot } from '../lib/homeWalk';
 import { t } from '../lib/i18n';
 import { REGIONAL_PHOTO_ASSETS } from '../lib/regionalPhotoAssets';
 import { backToSimpleHome, visitFullHome } from '../lib/simpleHome';
@@ -64,6 +64,32 @@ const FULL_STEPS: Step[] = [
   },
   { spot: 'quick', round: 16, icon: 'leaf', title: 'Want it simpler?', body: 'Tap Quick view for the calm page. You can switch back at any time.' },
 ];
+
+const FLIGHT_STEPS: Step[] = [
+  {
+    icon: 'airplane',
+    title: 'Your flight, top to bottom',
+    body: '',
+    rows: [
+      { icon: 'navigate', title: 'Where the plane is', body: 'Height, speed, wind and which plane it is, live in the air' },
+      { icon: 'storefront', title: 'Lounges and shops', body: 'Tap the link under each airport' },
+      { icon: 'sunny', title: 'Best side to sit', body: 'And the weather where you land' },
+      { icon: 'wifi', title: 'With no internet', body: 'The map, your trip and a game still work on the plane' },
+    ],
+  },
+];
+/** only on a phone that folds */
+const FOLD_STEP: Step = {
+  icon: 'laptop',
+  title: 'Fold it for the flight board',
+  body: 'Stop about halfway and hold still for a second.',
+  photo: 'maldives' as never,
+  rows: [
+    { icon: 'laptop-outline', title: 'Like a laptop', body: 'Flights opens the flight board. Other pages split in two.' },
+    { icon: 'triangle-outline', title: 'Like a tent', body: 'The flight board, from any page.' },
+  ],
+};
+const FLIGHT_FOLD_STEPS = [...FLIGHT_STEPS, FOLD_STEP];
 const DIM = 'rgba(8,10,20,0.74)';
 const PAD = 6;
 
@@ -107,6 +133,17 @@ export function startFullWalk() {
 export const HomeWalk = ({ ready }: { /** the simple Home is on screen with nothing over it */ ready: boolean }) => <Walk ready={ready} steps={STEPS} seen={walkSeen} done={walkDone} onOpen={onOpenWalk} />;
 /** Lives on every full page (FullTop). Opens by itself once, on the first one somebody sees. */
 export const FullWalk = ({ ready }: { ready: boolean }) => <Walk ready={ready} steps={FULL_STEPS} seen={fullWalkSeen} done={fullWalkDone} onOpen={onOpenFullWalk} />;
+
+/** Lives on Flights. `card`: a flight of your own is open there, so it may come up by itself. */
+export function FlightWalk({ ready, card, folds }: { ready: boolean; card: boolean; folds: boolean }) {
+  const seen = useCallback(async () => !card || flightWalkSeen(), [card]);
+  return <Walk ready={ready} steps={folds ? FLIGHT_FOLD_STEPS : FLIGHT_STEPS} seen={seen} done={flightWalkDone} onOpen={onOpenFlightWalk} />;
+}
+/** from Settings */
+export function startFlightWalk() {
+  router.navigate('/flights' as never);
+  setTimeout(openFlightWalk, 1100);
+}
 
 function Walk({ ready, steps, seen, done, onOpen }: { ready: boolean; steps: Step[]; seen: () => Promise<boolean>; done: () => void; onOpen: (f: () => void) => () => void }) {
   const { colors, isDark } = useThemeColors();
