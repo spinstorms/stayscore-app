@@ -1212,17 +1212,26 @@ private struct JStatus: View {
   }
 }
 
-/// The airline's own logo, in its colours on a small white plate (as on a boarding pass)
+/// The airline's own logo, in its colours, in ONE white box of the same size for every airline (Oliver, 29 Dec 2026: "I don't
+/// want to open it and have different size logos"): AEROMEXICO took a third of the line and cut "MEX", and JAPAN AIRLINES
+/// pushed the whole card off both sides. No logo, or one too long and thin to read in the box: the airline's name.
 @available(iOS 16.2, *)
 private struct AirlinePlate: View {
   let key: String?
-  var height: CGFloat = 13
+  private static let box = CGSize(width: 56, height: 14)
+  private var logo: UIImage? {
+    guard let l = liveWideLogo(key), l.size.height > 0 else { return nil }
+    return l.size.width / l.size.height > 10 && name != nil ? nil : l
+  }
+  private var name: String? { key.flatMap { airlineNames[$0.replacingOccurrences(of: "airline_", with: "").uppercased()] } }
   var body: some View {
-    if let logo = liveLogo(key) {
-      Image(uiImage: logo).resizable().scaledToFit().frame(height: height)
-        .padding(.horizontal, 6).padding(.vertical, 4)
+    if let logo {
+      Image(uiImage: logo).resizable().interpolation(.high).scaledToFit().frame(width: Self.box.width, height: Self.box.height)
+        .padding(.horizontal, 5).padding(.vertical, 4)
         .background(Color.white, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
         .fixedSize()
+    } else if let name {
+      Text(name).font(.system(size: 13, weight: .heavy)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6)
     } else {
       Image(systemName: "airplane").font(.system(size: 12, weight: .black)).foregroundStyle(LiveBrand.sand)
     }
@@ -1233,14 +1242,36 @@ private struct AirlinePlate: View {
 private struct JHeader: View {
   let m: LiveModel
   var route = true
+  /// flights saved without a logo still name their airline: "AM 8" and "TG917" are AM and TG. Three letters ("DAL12") are
+  /// left alone, or the first two could name another airline.
+  private var airline: String? {
+    if let k = m.a.airlineLogoKey { return k }
+    guard let word = m.flightNo.split(separator: " ").first, word.count >= 2, word.dropFirst(2).allSatisfy(\.isNumber) else { return nil }
+    return "airline_\(word.prefix(2).lowercased())"
+  }
+  private func part(_ text: String) -> some View {
+    HStack(spacing: 7) { AirlinePlate(key: airline); Text(text).lineLimit(1) }
+  }
+  /// "AM 8 · LHR → MEX"; where that is too long "AM 8 → MEX", then "AM 8": never cut off with dots
+  /// (Oliver, 29 Dec 2026: MEX was cut on a folded Duo). The three wordings always differ: ViewThatFits stops the process
+  /// on two alike.
+  @ViewBuilder private var line: some View {
+    let from = m.a.fromCode ?? "", to = m.a.toCode ?? "", no = m.flightNo
+    if route, !no.isEmpty, !from.isEmpty, !to.isEmpty {
+      ViewThatFits(in: .horizontal) {
+        part("\(no) · \(from) → \(to)")
+        part("\(no) → \(to)")
+        part(no)
+      }
+    } else {
+      // N136: no flight number saved -> just the route, never "· KEF → LHR" (Oliver 13 Dec)
+      part(route ? [no.isEmpty ? nil : no, "\(from) → \(to)"].compactMap { $0 }.joined(separator: " · ") : no).minimumScaleFactor(0.7)
+    }
+  }
   var body: some View {
     HStack(spacing: 7) {
-      AirlinePlate(key: m.a.airlineLogoKey)
-      // N136: no flight number saved -> just the route, never "· KEF → LHR" (Oliver 13 Dec)
-      Text(route ? [m.flightNo.isEmpty ? nil : m.flightNo, "\(m.a.fromCode ?? "") → \(m.a.toCode ?? "")"].compactMap { $0 }.joined(separator: " · ") : m.flightNo)
-        .font(.system(size: 13, weight: .bold)).foregroundStyle(.white.opacity(0.75))
-        .lineLimit(1).minimumScaleFactor(0.7)
-      Spacer(minLength: 4)
+      line.font(.system(size: 13, weight: .bold)).foregroundStyle(.white.opacity(0.75)).lineLimit(1).layoutPriority(1)
+      Spacer(minLength: 0)
       if m.isDemo {
         Text("DEMO").font(.system(size: 11, weight: .heavy)).kerning(0.6).foregroundStyle(LiveBrand.sand).fixedSize()
       }
@@ -1915,24 +1946,11 @@ private struct FlagRingStroke: View {
   }
 }
 
-/// The airline's logo for the held-open island: big enough to read, capped at 100 pt wide so the route still fits.
+/// The airline in the held-open island: the same box as on the Lock Screen card.
 @available(iOS 16.2, *)
 private struct IslandPlate: View {
   let key: String?
-  var body: some View {
-    if let logo = liveLogo(key) {
-      // sized from the logo's own shape, so the white plate hugs it (a max frame stretched the plate to 100 pt)
-      let ratio = logo.size.width / max(1, logo.size.height)
-      let h = min(14, 100 / max(ratio, 0.1))
-      Image(uiImage: logo).resizable()
-        .frame(width: h * ratio, height: h)
-        .padding(.horizontal, 6).padding(.vertical, 4)
-        .background(Color.white, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-        .fixedSize()
-    } else {
-      Image(systemName: "airplane").font(.system(size: 13, weight: .black)).foregroundStyle(LiveBrand.sand)
-    }
-  }
+  var body: some View { AirlinePlate(key: key) }
 }
 
 // MARK: Widget
