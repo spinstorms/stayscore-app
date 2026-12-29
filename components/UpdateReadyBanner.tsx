@@ -2,6 +2,7 @@ import { Ionicons } from '../lib/SystemIcon';
 import * as Updates from 'expo-updates';
 import { refreshLiveActivity } from '../lib/widgetSync';
 import { syncTripFences } from '../lib/tripFences';
+import { checkUsualTimes } from '../lib/usualTimes';
 import { useStayOdds } from '../lib/store';
 import React, { useEffect, useRef, useState } from 'react';
 import { AppState, Platform, Pressable, StyleSheet, View } from 'react-native';
@@ -42,10 +43,17 @@ export function UpdateReadyBanner() {
   // move a running flight Live Activity on (boarding / landed) whenever the app comes back
   useEffect(() => {
     void refreshLiveActivity();
+    // far-off flights with usual times: that day's own, once they are out
+    const later = setTimeout(() => void checkUsualTimes(), 8000);
     const sub = AppState.addEventListener('change', (s) => {
-      if (s === 'active') void refreshLiveActivity();
+      if (s !== 'active') return;
+      void refreshLiveActivity();
+      void checkUsualTimes();
     });
-    return () => sub.remove();
+    return () => {
+      clearTimeout(later);
+      sub.remove();
+    };
   }, []);
 
   useEffect(() => {

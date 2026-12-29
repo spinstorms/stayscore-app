@@ -56,7 +56,7 @@ function span(days: number, how: keyof typeof KEYS): string {
 /** "45 days", "6 months", "1 year" */
 export const timeLength = (days: number) => span(days, '');
 /** "8 days ago", "6 months ago" */
-export const timeAgo = (days: number) => span(days, 'ago');
+export const timeAgo = (days: number) => (days <= 0 ? t('Today') : days === 1 ? t('Yesterday') : span(days, 'ago'));
 /** "Today", "Tomorrow", "In 45 days", "In 6 months", "In 1 year" */
 export function inTime(days: number): string {
   return days <= 0 ? t('Today') : days === 1 ? t('Tomorrow') : span(days, 'in');

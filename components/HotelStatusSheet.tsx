@@ -91,12 +91,13 @@ export function HotelStatusSheet({
     onClose();
   };
 
-  const Card = ({ p }: { p: Programme }) => {
+  // drawn as part of this sheet, not as a component of its own: made anew each time, it lost the keyboard at every letter
+  const card = (p: Programme) => {
     const d = draft[p.id] || { programme: p.id };
     const isOpen = open === p.id || list.length === 1;
     const summary = [d.tier, d.number ? `${t('No.')} ${d.number}` : null].filter(Boolean).join(' · ');
     return (
-      <View style={[s.card, { backgroundColor: c.card, borderColor: c.border }]}>
+      <View key={p.id} style={[s.card, { backgroundColor: c.card, borderColor: c.border }]}>
         <Pressable
           accessibilityRole="button"
           accessibilityState={{ expanded: isOpen }}
@@ -166,22 +167,20 @@ export function HotelStatusSheet({
         <View style={[s.sheet, { backgroundColor: c.bg, borderColor: c.border }]}>
           <View style={s.head}>
             <View style={{ flex: 1 }}>
-              <Text style={[s.eyebrow, { color: c.orange }]}>{t('HOTEL LOYALTY STATUS')}</Text>
+              {stay ? <Text style={[s.eyebrow, { color: c.orange }]}>{t('HOTEL LOYALTY STATUS')}</Text> : null}
               <Text style={[s.title, { color: c.ink }]} numberOfLines={2}>
-                {stay ? stay.hotelName : t('Your status on your Wallet passes')}
+                {stay ? stay.hotelName : t('Hotel loyalty')}
               </Text>
             </View>
             <Pressable accessibilityRole="button" onPress={onClose} hitSlop={10} accessibilityLabel={t('Close')}>
               <Ionicons name="close" size={22} color={c.ink} />
             </Pressable>
           </View>
-          <ScrollView keyboardDismissMode="on-drag" contentContainerStyle={{ gap: 10, paddingBottom: 8 }} keyboardShouldPersistTaps="handled">
+          <ScrollView automaticallyAdjustKeyboardInsets keyboardDismissMode="on-drag" contentContainerStyle={{ gap: 10, paddingBottom: 8 }} keyboardShouldPersistTaps="handled">
             <Text style={[s.help, { color: c.sub }]}>
               {t('Kept on this phone only. It goes on your Wallet pass for hotels in that programme, and nowhere else.')}
             </Text>
-            {list.map((p) => (
-              <Card key={p.id} p={p} />
-            ))}
+            {list.map(card)}
             {stay && !hasImportedTotal ? (
               <View style={[s.card, { backgroundColor: c.card, borderColor: c.border, gap: 10 }]}>
                 <View>

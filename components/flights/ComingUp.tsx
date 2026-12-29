@@ -60,7 +60,7 @@ export function NextFlightCard({ f, now, width, onPress }: { f: FlightItem; now:
   const cancelled = live?.flightStatus === 'cancelled';
   const delay = delayOf(live);
   const ink = live ? flightInk(flightStatusColor(delay, cancelled), p.dark) : p.INK;
-  const status = statusLabel(stageOf(f, now, live), delay, cancelled, !!live);
+  const status = statusLabel(stageOf(f, now, live), delay, cancelled, !!live, f.leg.usualTimes);
   const photo = useFlightPhoto(f.leg.carrier, live?.aircraft || f.leg.aircraft, airportCountry(f.leg.toCode));
   const wx = useLandingWeather(f, true);
   const [from, to] = towns(f);
@@ -126,7 +126,7 @@ export function FlightLine({ f, now, past, selected, onPress }: { f: FlightItem;
   const sub = [
     (f.leg.carrier || '').toUpperCase() || t('Flight'),
     dayOf(f, oldYear ? { year: 'numeric' } : {}),
-    past ? timeAgo(Math.max(1, Math.round((now - f.arr) / 86400000))) : f.noTimes ? '' : f.lt.departLocal || clock(f.dep, f.leg.fromCode),
+    past ? timeAgo(-(calendarDaysUntil(f.arr) ?? 0)) : f.noTimes ? '' : f.lt.departLocal || clock(f.dep, f.leg.fromCode),
   ].filter(Boolean).join(' · ');
   return (
     <PressableBounce

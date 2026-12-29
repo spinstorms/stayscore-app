@@ -1,5 +1,6 @@
 import { FitRow } from './FitRow';
 import { FoldRow, FullTop, Group, LineRow, PageTabs, type PageTab } from './FullPage';
+import { LoyaltyRow, useLoyaltySheets } from './Loyalty';
 import { fmtNum } from '../lib/format';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons, RoutePlane } from '../lib/SystemIcon';
@@ -33,7 +34,7 @@ import { setFlightBoardOpen } from '../lib/flightBoard';
 import { BoardByTap } from './FoldHelp';
 import { clearLine, SKY_NAMES, skyLine, useAirportWeather, type SkyKind } from '../lib/airportWeather';
 import { FLIGHT_COLORS, flightStatusColor } from '../lib/flightColors';
-import { applyLiveTimes, cachedLiveFlight, flightPlusKey, heldOnGroundByData, holdLine, fetchRouteFlights, routeMissText, useLiveFlight, type LiveFlight, type RouteFlight, legEnds } from '../lib/flightStatus';
+import { applyLiveTimes, cachedLiveFlight, flightPlusKey, heldOnGroundByData, holdLine, fetchRouteTimes, routeMissText, useLiveFlight, type LiveFlight, type RouteFlight, legEnds } from '../lib/flightStatus';
 import { awayFromHome, legTimes, useHomeTimeZone, type LegTimes } from '../lib/homeTime';
 import { readFlightLink, type FlightLink } from '../lib/flightLink';
 import { calendarDaysUntil, farOff, flightCountdown, timeAgo, timeLength } from '../lib/countdown';
@@ -245,13 +246,13 @@ export function delayOf(live: LiveFlight | null): number {
   return Math.round(live?.depart.delay ?? 0);
 }
 
-export function statusLabel(stage: Stage, delay: number, cancelled: boolean, known: boolean): string {
+export function statusLabel(stage: Stage, delay: number, cancelled: boolean, known: boolean, usual = false): string {
   if (cancelled) return 'Cancelled';
   if (stage === 'air') return 'In the air';
   if (stage === 'landed' || stage === 'past') return 'Landed';
   if (stage === 'boarding') return delay >= 5 ? `Boarding · ${delay}m late` : 'Boarding';
   // "On time" only once live data has said so; before that it is just what the timetable says (Oliver: no guesses ever)
-  return delay >= 5 ? `Delayed ${delay}m` : known ? 'On time' : t('Scheduled');
+  return delay >= 5 ? `Delayed ${delay}m` : known ? 'On time' : usual ? t('Usual times') : t('Scheduled');
 }
 
 /** after landing: how late it was, so "Landed" isn't said twice (Oliver's phone, 14 Dec) */
@@ -679,8 +680,8 @@ function HeroCard({ f, live, still, width, mapH, now, noActions, noMap, flat, on
               {stage === 'air' ? 'Lands in' : stage === 'landed' || stage === 'past' ? 'Landed' : cancelled ? 'Cancelled' : now >= dep ? t('Waiting to take off') : 'Departs in'}
             </Text>
             <Text style={s.bannerSub} numberOfLines={2}>
-              {stage === 'landed' || stage === 'past' ? landedNote(live, delay, f) : statusLabel(stage, delay, cancelled, !!live)}
-              {homeNow && !old ? ` · ${t('now {time}', { time: homeNow })}` : ''}
+              {stage === 'landed' || stage === 'past' ? landedNote(live, delay, f) : f.leg.usualTimes && !live && !cancelled && stage === 'upcoming' ? t('Usual times. We check them again nearer the day.') : statusLabel(stage, delay, cancelled, !!live)}
+              {homeNow && !old && !(f.leg.usualTimes && !live) ? ` · ${t('now {time}', { time: homeNow })}` : ''}
               {stage === 'landed' && belt ? ` · bags on belt ${belt}` : ''}
             </Text>
           </View>
@@ -1074,7 +1075,7 @@ export function FlightRow({ f, now, selected, bare, onPress }: { /** inside a ca
             </Text>
           </View>
           <Text style={[s.rowStatus, { color, flexShrink: 0, marginLeft: 8 }]} numberOfLines={1}>
-            {stage === 'landed' || stage === 'past' ? landedNote(live, delay, f) : /* "IN AIR" is on the left already */ stage === 'air' && !cancelled && delay < 5 ? '' : statusLabel(stage, delay, cancelled, !!live)}
+            {stage === 'landed' || stage === 'past' ? landedNote(live, delay, f) : /* "IN AIR" is on the left already */ stage === 'air' && !cancelled && delay < 5 ? '' : statusLabel(stage, delay, cancelled, !!live, f.leg.usualTimes)}
           </Text>
         </View>
         <Text style={s.rowTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
@@ -1850,7 +1851,7 @@ function DayPick({ value, onChange, open, onOpen }: { value: string; onChange: (
       accessibilityState={{ selected: on }}
       style={({ pressed }) => ({ flexGrow: 1, flexBasis: '40%', minHeight: 48, paddingHorizontal: 12, borderRadius: 14, borderWidth: 1, borderColor: on ? '#E8501C' : p.LINE, backgroundColor: on ? '#E8501C' : p.TILE, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, opacity: pressed ? 0.75 : 1 })}
     >
-      {icon ? <Ionicons name="calendar-outline" size={18} color={on ? '#FFFFFF' : p.INK} /> : null}
+      {icon && !on ? <Ionicons name="calendar-outline" size={18} color={on ? '#FFFFFF' : p.INK} /> : null}
       <Text style={{ fontSize: 16, fontWeight: '800', color: on ? '#FFFFFF' : p.INK }}>{label}</Text>
     </Pressable>
   );
@@ -2067,6 +2068,8 @@ export function AddMyFlightSheet({
   const [from, setFrom] = useState<Airport | null>(null);
   const [to, setTo] = useState<Airport | null>(null);
   const [found, setFound] = useState<RouteFlight[] | null>(null);
+  /** that day's flights are not out yet: these are the ones that fly on that weekday now */
+  const [foundUsual, setFoundUsual] = useState(false);
   const [flight, setFlight] = useState('');
   const [date, setDate] = useState('');
   const [leaves, setLeaves] = useState('');
@@ -2214,7 +2217,8 @@ export function AddMyFlightSheet({
     if (!from || !to) return setErr('Pick where you fly from and to.');
     if (!iso) return setErr('Add the date you fly, like 20 Dec.');
     setBusy(true);
-    const ans = await fetchRouteFlights(from.code, to.code, iso).catch(() => null);
+    const { ans, usual } = await fetchRouteTimes(from.code, to.code, iso);
+    setFoundUsual(usual);
     setBusy(false);
     if (ans?.flights) setFound([...ans.flights].sort((a, b) => a.departTime.localeCompare(b.departTime)));
     else setErr(routeMissText(ans && !ans.flights ? ans.reason : 'offline'));
@@ -2227,9 +2231,10 @@ export function AddMyFlightSheet({
       date: iso!,
       fromCode: from!.code,
       toCode: to!.code,
-      // that date's own timetable
+      // that date's own timetable, or the usual one, marked
       departTime: x.departTime,
       arriveTime: x.arriveTime,
+      ...(foundUsual ? { usualTimes: true } : {}),
       aircraft: x.aircraft ? aircraftName(x.aircraft) : undefined,
     });
   };
@@ -2446,7 +2451,7 @@ export function AddMyFlightSheet({
                     <Ionicons name="add-circle" size={24} color={p.CORAL} />
                   </Pressable>
                 ))}
-                <Text style={[s.small, { fontSize: 11.5 }]}>That day's times, local at each airport. Tap yours to add it to your trip.</Text>
+                {foundUsual ? <Text style={[s.small, { color: p.INK, fontWeight: '800' }]}>{t('Usual times. We check them again nearer the day.')}</Text> : <Text style={[s.small, { fontSize: 11.5 }]}>That day's times, local at each airport. Tap yours to add it to your trip.</Text>}
               </View>
             ) : null}
             {choose ? (
@@ -2926,6 +2931,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
     return h?.location?.split(',')[0]?.trim() || h?.name || 'the next stay';
   };
 
+  const { openLoyalty, loyaltySheets } = useLoyaltySheets();
   const [adding, setAdding] = useState(false);
   const historyBar = (
     <PressableBounce scaleTo={0.97} onPress={() => { lightImpact(); setMoving(false); setHistory(true); }} accessibilityRole="button" accessibilityLabel={t('Bring your flights from Flighty or another app')} style={({ pressed }) => [s.addBar, { marginTop: 16, borderBottomWidth: 0 }, pressed && { opacity: 0.8 }]}>
@@ -3001,6 +3007,8 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
               </FoldRow>
             ) : null}
             {tab !== 'family' && !WEB ? <LineRow key="history" icon="cloud-download-outline" title={t('Bring your past flights')} sub={t('From Flighty, myFlightradar24 or OpenFlights')} label={t('Bring your flights from Flighty or another app')} onPress={() => { lightImpact(); setMoving(false); setHistory(true); }} /> : null}
+            {tab !== 'family' && !WEB ? <LoyaltyRow key="air" kind="air" onOpen={openLoyalty} /> : null}
+            {tab !== 'family' && !WEB ? <LoyaltyRow key="hotel" kind="hotel" onOpen={openLoyalty} /> : null}
             <FeaturesButton key="can-do" />
           </Group>
         </Rise>
@@ -3341,6 +3349,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
       {pageFocused && Platform.OS === 'android' ? <StatusBar style={pageLight ? 'light' : 'dark'} /> : null}
       {watched ? <LiveLook key={watched.key} f={watched} onLive={setLook} /> : null}
       {familySheet}
+      {loyaltySheets}
       {WEB ? null : <FullMap open={mapFull} onClose={() => setMapFull(false)} title={everyRoute || !hero ? (tab === 'map' && mapYear ? String(mapYear) : undefined) : t('{from} to {to}', { from: airportTown(heroCodes?.[0]) || heroCodes?.[0] || '', to: airportTown(heroCodes?.[1]) || heroCodes?.[1] || '' })}>{(w, h) => mapWindow(w, h, 0, true)}</FullMap>}
 
       <View style={{ flex: 1, paddingTop: phoneMap ? 0 : pageTop }} accessibilityElementsHidden={layer} importantForAccessibility={layer ? 'no-hide-descendants' : 'auto'}>

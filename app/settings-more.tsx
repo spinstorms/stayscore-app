@@ -11,6 +11,7 @@ import { AITestCard } from '../components/AITestCard';
 import { ColourPalette } from '../components/ColourPalette';
 import { CheckFlights } from '../components/flights/CheckFlights';
 import { DemoControls } from '../components/DemoControls';
+import { LoyaltyRows } from '../components/Loyalty';
 import { LiveActivitySwitch } from '../components/LiveActivitySwitch';
 import { ORANGE, useSettingsPalette } from '../components/SettingsList';
 import { t } from '../lib/i18n';
@@ -22,7 +23,7 @@ const PHOTO: Record<string, string> = { ai: 'singapore', demo: 'italy', icon: 'm
 
 /**
  * The bigger Settings panels on their own pages (15 Dec 2026 Settings redo), so the main list stays a plain list like
- * the phone's own Settings: Lock Screen countdowns and loyalty status, the on-device AI check, and the demo try-outs.
+ * the phone's own Settings: Lock Screen countdowns, hotel and airline loyalty, the on-device AI check, and the demo try-outs.
  */
 export default function SettingsMoreScreen() {
   const { p } = useLocalSearchParams<{ p?: string }>();
@@ -42,7 +43,9 @@ export default function SettingsMoreScreen() {
         ? { title: t('App icon'), intro: t('Pick the StayOdds icon you like best for your Home Screen.'), body: <AppIconPicker /> }
         : p === 'colours'
         ? { title: t('Our logos and colours'), intro: t('What each logo and colour means. Tap a colour to copy its code.'), body: <ColourPalette isDark={isDark} /> }
-        : { title: IOS ? t('Lock Screen') : t('Trip countdown'), intro: t('Countdowns to your flights and check-ins, and your hotel loyalty status.'), body: <LiveActivitySwitch /> };
+        : p === 'loyalty'
+        ? { title: t('Hotel and airline loyalty'), intro: t('Your status and membership numbers, kept on this phone and shown on your Wallet passes.'), body: <LoyaltyRows /> }
+        : { title: IOS ? t('Lock Screen') : t('Trip countdown'), intro: t('Countdowns to your flights and check-ins.'), body: <LiveActivitySwitch /> };
   return (
     <>
       <Stack.Screen

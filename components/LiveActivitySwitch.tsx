@@ -1,11 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Ionicons } from '../lib/SystemIcon';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { Switch } from './Switch';
-import { useAirlineStatuses } from '../lib/airlineStatus';
-import { useLoyaltyStatuses } from '../lib/loyalty';
-import { AirlineStatusSheet } from './AirlineStatusSheet';
-import { HotelStatusSheet } from './HotelStatusSheet';
 import { Text } from '../lib/TText';
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
@@ -61,62 +56,6 @@ export function LiveActivitySwitch() {
           accessibilityLabel={`${t('Trip countdown on the')} ${where}`}
         />
       </View>
-      {Platform.OS === 'ios' ? <WalletStatusRows /> : null}
-    </>
-  );
-}
-
-/** Settings: hotel loyalty status and airline status, for Wallet passes (kept on this phone only). */
-function WalletStatusRows() {
-  const { colors, isDark } = useThemeColors();
-  const hotel = useLoyaltyStatuses();
-  const air = useAirlineStatuses();
-  const [open, setOpen] = useState<'hotel' | 'air' | null>(null);
-  const hotelN = Object.keys(hotel).length;
-  const airN = Object.keys(air).length;
-  const row = (key: 'hotel' | 'air', icon: 'bed-outline' | 'airplane-outline', title: string, sub: string) => (
-    <Pressable
-      key={key}
-      accessibilityRole="button"
-      onPress={() => {
-        lightImpact();
-        setOpen(key);
-      }}
-      style={({ pressed }) => [
-        styles.row,
-        {
-          opacity: pressed ? 0.8 : 1,
-          backgroundColor: isDark ? dkTone('#221D19') : '#FFF7F0',
-          borderColor: isDark ? dkTone('#3A3029') : '#F2D7C3',
-        },
-      ]}
-    >
-      <Ionicons name={icon} size={22} color="#E8501A" />
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={[styles.title, { color: colors.inkPrimary }]}>{title}</Text>
-        <Text style={[styles.sub, { color: colors.inkSecondary }]} numberOfLines={2}>
-          {sub}
-        </Text>
-      </View>
-      <Ionicons name="chevron-forward" size={18} color={colors.inkSecondary} />
-    </Pressable>
-  );
-  return (
-    <>
-      {row(
-        'hotel',
-        'bed-outline',
-        t('Hotel loyalty status'),
-        hotelN ? t('{n} saved. Shown on your Wallet passes.', { n: hotelN }) : t('Add your status to your Wallet passes')
-      )}
-      {row(
-        'air',
-        'airplane-outline',
-        t('Airline status'),
-        airN ? t('{n} saved. Make your own status card for Wallet.', { n: airN }) : t('Make your own status card for Apple Wallet')
-      )}
-      <HotelStatusSheet visible={open === 'hotel'} onClose={() => setOpen(null)} />
-      <AirlineStatusSheet visible={open === 'air'} onClose={() => setOpen(null)} />
     </>
   );
 }

@@ -114,6 +114,7 @@ import { tripCover, useTripCovers } from '../lib/tripCover';
 import { hotelsNearPlace, tripPlace } from '../lib/tripPlace';
 import { WhereToStay } from './trips/WhereToStay';
 import { PageTabs, QuickLink, ToolGrid } from './FullPage';
+import { LOYALTY_ICON, useLoyaltySheets } from './Loyalty';
 import { voteLink } from '../lib/voteLink';
 import { NextUpBlock, type NextUpFlight } from './trips/NextUpBlock';
 import { StopRow } from './trips/StopRow';
@@ -2002,6 +2003,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
   const [openStop, setOpenStop] = useState<string | null>(null);
   const [openLeg, setOpenLeg] = useState<string | null>(null);
   const [packingOpen, setPackingOpen] = useState(false);
+  const { openLoyalty, loyaltySheets } = useLoyaltySheets();
   const [addMenuOpen, setAddMenuOpen] = useState(false);
   const [recapOpen, setRecapOpen] = useState(false);
   const recapData = useMemo(() => buildRecap(schedule, activeMeta), [schedule, activeMeta]);
@@ -2378,6 +2380,8 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
             some && { icon: 'calendar-outline', name: 'Calendar', onPress: () => void handleCalendarExport() },
             { icon: 'airplane-outline', name: 'Flights', onPress: () => router.push('/flights' as never) },
             { icon: 'grid-outline', name: 'Travel boards', onPress: () => openTravelBoards() },
+            { icon: LOYALTY_ICON.hotel, name: 'Hotel loyalty', onPress: () => openLoyalty('hotel') },
+            { icon: LOYALTY_ICON.air, name: 'Airline loyalty', onPress: () => openLoyalty('air') },
           ])}
         />
         <View style={{ gap: 12 }}>
@@ -3538,6 +3542,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
       </Modal>
       {activeTrip && recapData && recapOpen ? <TripRecapModal visible={recapOpen} onClose={() => setRecapOpen(false)} trip={activeTrip} data={recapData} /> : null}
 
+      {loyaltySheets}
       {activeTrip ? <PackingSheet visible={packingOpen} onClose={() => setPackingOpen(false)} trip={activeTrip} hotels={hotels} /> : null}
     </View>
   );

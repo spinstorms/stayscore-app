@@ -9,6 +9,7 @@ import { PressableBounce } from '../components/Motion';
 import { Image } from '../components/SafeImage';
 import { FullButton } from '../components/SimplePageBar';
 import { FullTop, Group, LineRow } from '../components/FullPage';
+import { LoyaltyRow, loyaltyWords, useLoyaltySheets } from '../components/Loyalty';
 import { FullFrame, SearchField, useRoom } from '../components/SmallPageParts';
 import { planeHeader } from '../components/WatchHeader';
 import { REGIONAL_PHOTO_ASSETS } from '../lib/regionalPhotoAssets';
@@ -228,6 +229,7 @@ export default function SettingsScreen() {
   );
 
   /* ---- the full page: a few lines, each with its own under it, and a search over all of them ---- */
+  const { openLoyalty, loyaltySheets } = useLoyaltySheets();
   const track = { true: IOS ? '#34C759' : '#A33A0F', false: undefined };
   const go = (to: string) => () => router.push(to as never);
   const tick = <Ionicons name="checkmark" size={22} color={isDark ? '#FF8B5E' : '#C2410C'} />;
@@ -289,7 +291,9 @@ export default function SettingsScreen() {
         />
       ),
     },
-    lock: line('lock', 'phone-portrait-outline', IOS ? t('Lock Screen and Dynamic Island') : t('Trip countdown'), more('trips'), t('Flight and check-in countdowns, hotel loyalty status')),
+    lock: line('lock', 'phone-portrait-outline', IOS ? t('Lock Screen and Dynamic Island') : t('Trip countdown'), more('trips'), t('Flight and check-in countdowns')),
+    hotelLoyalty: { id: 'hotelLoyalty', words: loyaltyWords('hotel'), row: <LoyaltyRow kind="hotel" onOpen={openLoyalty} /> },
+    airLoyalty: { id: 'airLoyalty', words: loyaltyWords('air'), row: <LoyaltyRow kind="air" onOpen={openLoyalty} /> },
     check: line('check', 'airplane-outline', t('Check my flights'), more('flights'), t('Something looks wrong? Ask the airline’s data again')),
     fold:
       foldable || !IOS
@@ -339,7 +343,9 @@ export default function SettingsScreen() {
   );
   const units = `${tempChoice === 'auto' ? phoneUnit : keepLtr(`°${tempChoice}`)}, ${currency}`;
   const q = query.trim().toLowerCase();
-  const found = q ? (Object.keys(LEAF) as Id[]).filter((id) => (LEAF[id] as Leaf | null)?.words.toLowerCase().includes(q)) : [];
+  // every word typed, in any order: "airline status", "loyalty hotel"
+  const asked = q.split(/\s+/);
+  const found = q ? (Object.keys(LEAF) as Id[]).filter((id) => { const w = (LEAF[id] as Leaf | null)?.words.toLowerCase(); return !!w && asked.every((x) => w.includes(x)); }) : [];
   const sideBySide = Math.min(room, 1000) >= 720;
   const first = (
     <>
@@ -355,7 +361,7 @@ export default function SettingsScreen() {
   );
   const second = (
     <Group>
-      {holder('trips', 'airplane-outline', t('Trips, flights and alerts'), ['lock', 'check', 'fold'])}
+      {holder('trips', 'airplane-outline', t('Trips, flights and alerts'), ['hotelLoyalty', 'airLoyalty', 'lock', 'check', 'fold'])}
       {leaf('connect')}
       {holder('fun', 'game-controller-outline', t('AI and fun'), ['phoneAi', 'widget', 'oliver', 'game'])}
       {holder('help', 'help-circle-outline', t('Help, tour and contact'), ['all', 'guide', 'news', 'tour', 'fulltour', 'demo', 'suggest', 'ideas', 'rate', 'contact'])}
@@ -389,6 +395,7 @@ export default function SettingsScreen() {
         <Text style={[st.foot, { color: c.secondary }]}>{`StayOdds ${appVersion()}`}</Text>
       </ScrollView>
       <LaptopTop lap={lap}><LaptopPlace k="switzerland" /></LaptopTop>
+      {loyaltySheets}
       </>
     );
   }

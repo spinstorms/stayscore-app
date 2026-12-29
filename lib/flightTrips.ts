@@ -2,8 +2,8 @@
  * Flights screen edits that change the trips (Oliver 17 Dec: "swipe to delete flights ... and then obviously that will
  * update the trip", "add the flights in the flights menu, and then it gets added into the trip if the dates match up").
  * Both write the same saved trip plan the Trip Planner uses, then tell the open planner to reload it, resync the
- * widgets and Watch, and mark the change for iCloud/partner sync. Times only ever come from that date's own timetable
- * or from what the person types (never another day's times).
+ * widgets and Watch, and mark the change for iCloud/partner sync. Times come from that date's own timetable, from what the
+ * person types, or, far off, from the same weekday now, marked as usual times and checked again nearer the day (usualDays).
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { readTripMeta, SHOWCASE_ID } from './demoTrip';
@@ -11,7 +11,7 @@ import { parseFlightDate } from './familyFlights';
 import { lookupFlightRoute } from './flightLookup';
 import { flightFromText } from './flightText';
 import { t } from './i18n';
-import { fetchFlightSchedule } from './flightStatus';
+import { fetchFlightSchedule, fetchFlightTimes, partOfSchedule } from './flightStatus';
 import { tripStartDate } from './packing';
 import type { TripCollection } from './store';
 import { directionOf, type LatLng } from './legSlots';
@@ -92,7 +92,7 @@ export async function setFlightTimes(key: string, departTime: string, arriveTime
       if (!all.some((x) => flightLegKey(x) === key)) return leg;
       hit = true;
       // the length is worked out from the times again
-      return chainLegs(all.map((x) => (flightLegKey(x) === key ? { ...x, departTime, ...(arriveTime ? { arriveTime, duration: undefined } : {}) } : x)));
+      return chainLegs(all.map((x) => (flightLegKey(x) === key ? { ...x, departTime, usualTimes: undefined, ...(arriveTime ? { arriveTime, duration: undefined } : {}) } : x)));
     };
     const next: TripPlanMeta = { ...m, legsByPair: Object.fromEntries(Object.entries(m.legsByPair || {}).map(([k, l]) => [k, fix(l)])) };
     if (m.arrivalLeg) next.arrivalLeg = fix(m.arrivalLeg);
@@ -248,23 +248,21 @@ export async function lookupMyFlight(input: { flight: string; date: string; leav
   };
   const leaves = hhmm(input.leaves);
   const lands = hhmm(input.lands);
-  const all = await fetchFlightSchedule(flight, date).catch(() => null);
-  const own = input.part && all?.day === 'matched' ? all.legs?.find((l) => l.fromCode === input.part!.from && l.toCode === input.part!.to) : undefined;
-  const sch = own && all ? { ...all, fromCode: own.fromCode, toCode: own.toCode, departTime: own.departTime, arriveTime: own.arriveTime }
-    // times of another part of the same number are never put on this one (28 Dec 2026: QF2, London to Singapore, got Singapore to Sydney)
-    : input.part && all && !(all.fromCode === input.part.from && all.toCode === input.part.to) ? null : all;
+  // typed times win, so nothing more is looked up for them
+  const sch = leaves && lands ? partOfSchedule(await fetchFlightSchedule(flight, date).catch(() => null), input.part) : await fetchFlightTimes(flight, date, input.part);
   const route = sch?.fromCode && sch?.toCode ? null : input.part ? { fromCode: input.part.from, toCode: input.part.to } : await lookupFlightRoute(flight).catch(() => null);
   const fromCode = sch?.fromCode || route?.fromCode;
   const toCode = sch?.toCode || route?.toCode;
   if (!fromCode || !toCode) return { ok: false, reason: t("We don't know {flight} yet. Say where it flies from and to.", { flight }) };
-  const matched = sch?.day === 'matched';
-  const departTime = leaves || (matched ? sch?.departTime : null) || undefined;
-  const arriveTime = leaves ? lands : lands || (matched ? sch?.arriveTime : null) || undefined;
+  const known = sch?.day === 'matched' || sch?.day === 'usual';
+  const departTime = leaves || (known ? sch?.departTime : null) || undefined;
+  const arriveTime = leaves ? lands : lands || (known ? sch?.arriveTime : null) || undefined;
   if (!departTime || !arriveTime) {
     return {
       ok: false,
       needTimes: true,
-      reason: "We couldn't get the times for that day. Add them from your booking.",
+      // the flight is known, only that day's timetable is not (Oliver, 29 Dec 2026: QF2 in August read as "not flying")
+      reason: t("We know {flight}, but not its times for that day yet. Type them from your booking.", { flight: flight.replace(/^([A-Z0-9]{2})(\d)/, '$1 $2') }),
     };
   }
   return {
@@ -277,6 +275,7 @@ export async function lookupMyFlight(input: { flight: string; date: string; leav
       toCode: toCode.toUpperCase(),
       departTime,
       arriveTime,
+      ...(sch?.day === 'usual' && !leaves && !lands ? { usualTimes: true } : {}),
       aircraft: sch?.aircraft || undefined,
     },
   };

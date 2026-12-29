@@ -8,7 +8,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { lookupFlightRoute } from './flightLookup';
 import { flightFromText } from './flightText';
-import { fetchFlightSchedule } from './flightStatus';
+import { fetchFlightSchedule, fetchFlightTimes, partOfSchedule } from './flightStatus';
 import { estimateFlightMinutes } from './airports';
 import type { TransportLeg } from './tripExport';
 
@@ -39,7 +39,7 @@ async function save(list: FamilyFlight[]): Promise<void> {
 
 /** new times from "Check my flights" in Settings */
 export async function setFamilyFlightTimes(id: string, departTime: string, arriveTime?: string | null): Promise<void> {
-  await save((await loadFamilyFlights()).map((f) => (f.id === id ? { ...f, departTime, ...(arriveTime ? { arriveTime, duration: undefined } : {}) } : f)));
+  await save((await loadFamilyFlights()).map((f) => (f.id === id ? { ...f, departTime, usualTimes: undefined, ...(arriveTime ? { arriveTime, duration: undefined } : {}) } : f)));
 }
 
 export async function removeFamilyFlight(id: string): Promise<void> {
@@ -100,9 +100,8 @@ export async function addFamilyFlight(input: { /** the part of it that was chose
   const tm = /^(\d{1,2})[:.]?(\d{2})$/.exec((input.time || '').trim());
   const typedTime = tm && +tm[1] < 24 && +tm[2] < 60 ? `${tm[1].padStart(2, '0')}:${tm[2]}` : undefined;
   const k = input.known;
-  const all = k ? null : await fetchFlightSchedule(flight, date).catch(() => null);
-  const own = input.part && all?.day === 'matched' ? all.legs?.find((l) => l.fromCode === input.part!.from && l.toCode === input.part!.to) : undefined;
-  const sch = own && all ? { ...all, ...own } : input.part && all && !(all.fromCode === input.part.from && all.toCode === input.part.to) ? null : all;
+  const sch = k ? null : typedTime ? partOfSchedule(await fetchFlightSchedule(flight, date).catch(() => null), input.part) : await fetchFlightTimes(flight, date, input.part);
+  const known = sch?.day === 'matched' || sch?.day === 'usual';
   const route = k ? { fromCode: k.from, toCode: k.to } : sch?.fromCode && sch?.toCode ? null : input.part ? { fromCode: input.part.from, toCode: input.part.to } : await lookupFlightRoute(flight).catch(() => null);
   const fromCode = sch?.fromCode || route?.fromCode;
   const toCode = sch?.toCode || route?.toCode;
@@ -116,9 +115,10 @@ export async function addFamilyFlight(input: { /** the part of it that was chose
     date,
     fromCode: fromCode.toUpperCase(),
     toCode: toCode.toUpperCase(),
-    // only that date's own timetable, never another day's times
-    departTime: k?.departTime || typedTime || (sch?.day === 'matched' ? sch.departTime : null) || undefined,
-    arriveTime: k ? k.arriveTime : typedTime ? undefined : (sch?.day === 'matched' ? sch.arriveTime : null) || undefined,
+    // that date's own timetable, or far off the usual times, marked as such
+    departTime: k?.departTime || typedTime || (known ? sch!.departTime : null) || undefined,
+    arriveTime: k ? k.arriveTime : typedTime ? undefined : (known ? sch!.arriveTime : null) || undefined,
+    ...(sch?.day === 'usual' && !typedTime ? { usualTimes: true } : {}),
     aircraft: sch?.aircraft || undefined,
   };
   if (!f.arriveTime) {

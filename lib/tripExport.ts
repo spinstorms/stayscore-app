@@ -109,6 +109,8 @@ export interface TransportLeg {
   /** local departure time HH:mm */
   departTime?: string;
   arriveTime?: string;
+  /** the times this flight usually keeps: that day's own were not out yet, and are asked for again nearer the day */
+  usualTimes?: boolean;
   fromCode?: string;
   toCode?: string;
   bookingRef?: string;

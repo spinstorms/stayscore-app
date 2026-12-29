@@ -1,3 +1,4 @@
+import { usualDays } from './usualDays';
 import { flightPass, liveFlightAllowed } from './flightPlus';
 import { legEnds, rightLeg } from './flightLeg';
 import { useEffect, useState } from 'react';
@@ -17,6 +18,8 @@ import type { LegTimes } from './homeTime';
  */
 export { legEnds, rightLeg };
 const URL_BASE = 'https://yfupehkygkkccybefuam.supabase.co/functions/v1/flight-status';
+/** test copies of the app only read what has already been found out: a test never spends a lookup */
+const FREE = typeof __DEV__ !== 'undefined' && __DEV__ ? 'free=1&' : '';
 const HOUR = 3600_000;
 const CACHE_KEY = 'stayodds_flight_status_v1';
 const AUTH = { headers: { apikey: BRAND.supabasePublishableKey, Authorization: `Bearer ${BRAND.supabasePublishableKey}` } };
@@ -265,7 +268,7 @@ async function fetchLiveFlightRaw(carrier: string | undefined, date: string | un
       // the paywall, OFF for now (lib/flightPlus.ts): a locked flight keeps its timetable and anything already known.
       // Asked only here, so an old flight or a saved answer never uses up a free one
       if (!(await liveFlightAllowed(key))) return cache[key]?.data ?? null;
-      const u = `${URL_BASE}?flight=${flight}&date=${date}&departUtc=${encodeURIComponent(depart.toISOString())}${arrive ? `&arriveUtc=${encodeURIComponent(arrive.toISOString())}` : ''}${again ? '&fresh=1' : ''}${ends ? `&from=${ends.slice(0, 3)}&to=${ends.slice(4)}` : ''}`;
+      const u = `${URL_BASE}?${FREE}flight=${flight}&date=${date}&departUtc=${encodeURIComponent(depart.toISOString())}${arrive ? `&arriveUtc=${encodeURIComponent(arrive.toISOString())}` : ''}${again ? '&fresh=1' : ''}${ends ? `&from=${ends.slice(0, 3)}&to=${ends.slice(4)}` : ''}`;
       const r = await fetch(u, await withPlus());
       const j = r.ok ? await r.json() : null;
       const fresh = rightLeg(j?.status === 'live' ? j : null, ends);
@@ -425,7 +428,7 @@ export interface FlightSchedule {
   arriveTime: string | null;
   /** aircraft type when the lookup knows it ("B789") */
   aircraft?: string | null;
-  /** 'matched': the times that weekday flies; 'usual': the most common times (they can differ by day) */
+  /** 'matched': that date's own times; 'usual': the times of the same weekday close to today (usualDays) */
   day?: 'matched' | 'usual';
   /** the airline flies this number at different times on different days */
   varies?: boolean;
@@ -434,8 +437,9 @@ export interface FlightSchedule {
   /** one number, two flights: every one of them */
   legs?: { fromCode: string | null; toCode: string | null; departTime: string | null; arriveTime: string | null }[];
 }
+// v3: times per date (v2 handed one Tuesday's times to every Tuesday as that day's own, 29 Dec 2026)
 // v2: times per weekday (v1 kept one sample day's times for every date: BA612 said 11:40 on a Friday, Oliver 17 Dec 2026)
-const SCHED_KEY = 'stayodds_flight_sched_v2';
+const SCHED_KEY = 'stayodds_flight_sched_v3';
 
 /**
  * The usual departure and arrival times for a flight number (local airport times), asked only when someone
@@ -445,8 +449,7 @@ export async function fetchFlightSchedule(carrier?: string | null, date?: string
   const flight0 = normaliseFlightNumber(carrier);
   if (!flight0) return null;
   const day = date && /^\d{4}-\d{2}-\d{2}/.test(date) ? date.slice(0, 10) : null;
-  // cached per weekday: a flight's times can differ by day
-  const flight = day ? `${flight0}@${new Date(`${day}T12:00:00Z`).getUTCDay()}` : flight0;
+  const flight = day ? `${flight0}@${day}` : flight0;
   let local: Record<string, { at: number; s: FlightSchedule | null }> = {};
   try {
     local = JSON.parse((await AsyncStorage.getItem(SCHED_KEY)) || '{}') || {};
@@ -459,7 +462,7 @@ export async function fetchFlightSchedule(carrier?: string | null, date?: string
     const plus = await withPlus();
     const ctl = new AbortController();
     const timer = setTimeout(() => ctl.abort(), 8000);
-    const r = await fetch(`${URL_BASE}?mode=schedule&flight=${flight0}${day ? `&date=${day}` : ''}${again ? '&fresh=1' : ''}`, { ...plus, signal: ctl.signal }).finally(() => clearTimeout(timer));
+    const r = await fetch(`${URL_BASE}?${FREE}mode=schedule&flight=${flight0}${day ? `&date=${day}` : ''}${again ? '&fresh=1' : ''}`, { ...plus, signal: ctl.signal }).finally(() => clearTimeout(timer));
     const j = r.ok ? await r.json() : null;
     if (!j) return null;
     const s: FlightSchedule | null = j.status === 'schedule' && j.departTime ? j : null;
@@ -471,6 +474,31 @@ export async function fetchFlightSchedule(carrier?: string | null, date?: string
   } catch {
     return null;
   }
+}
+
+/** the part of a number that was chosen; times of another part are never put on it (28 Dec 2026: QF2, London to Singapore, got Singapore to Sydney) */
+export function partOfSchedule(all: FlightSchedule | null, part?: { from: string; to: string } | null): FlightSchedule | null {
+  if (!part || !all) return all;
+  const own = all.legs?.find((l) => l.fromCode === part.from && l.toCode === part.to);
+  if (own) return { ...all, fromCode: own.fromCode, toCode: own.toCode, departTime: own.departTime, arriveTime: own.arriveTime };
+  return all.fromCode === part.from && all.toCode === part.to ? all : null;
+}
+
+const localToday = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+
+/** the times this flight keeps on that weekday now, for a day whose own are not out yet: always shown as usual times */
+export async function fetchUsualTimes(carrier: string, date: string, part?: { from: string; to: string } | null): Promise<FlightSchedule | null> {
+  for (const d of usualDays(date, localToday())) {
+    const s = partOfSchedule(await fetchFlightSchedule(carrier, d).catch(() => null), part);
+    if (s?.day === 'matched' && s.departTime && s.arriveTime) return { ...s, day: 'usual', at: undefined };
+  }
+  return null;
+}
+
+/** that date's own times, or else the usual ones (day says which) */
+export async function fetchFlightTimes(carrier: string, date: string, part?: { from: string; to: string } | null): Promise<FlightSchedule | null> {
+  const s = partOfSchedule(await fetchFlightSchedule(carrier, date).catch(() => null), part);
+  return s?.day === 'matched' && s.departTime && s.arriveTime ? s : (await fetchUsualTimes(carrier, date, part)) ?? s;
 }
 
 /** "07:25" + 18 -> "07:43"; keeps a day marker ("16:00 +1d") and moves it on past midnight. */
@@ -603,7 +631,7 @@ export async function fetchRouteFlights(from?: string | null, to?: string | null
     const plus = await withPlus();
     const ctl = new AbortController();
     const timer = setTimeout(() => ctl.abort(), 12000);
-    const r = await fetch(`${URL_BASE}?mode=route&from=${a}&to=${b}&date=${day}`, { ...plus, signal: ctl.signal }).finally(() => clearTimeout(timer));
+    const r = await fetch(`${URL_BASE}?${FREE}mode=route&from=${a}&to=${b}&date=${day}`, { ...plus, signal: ctl.signal }).finally(() => clearTimeout(timer));
     const j = r.ok ? await r.json() : null;
     if (!j) return { flights: null, reason: 'offline' };
     if (j.status === 'route' && Array.isArray(j.flights) && j.flights.length) {
@@ -616,6 +644,16 @@ export async function fetchRouteFlights(from?: string | null, to?: string | null
   } catch {
     return { flights: null, reason: 'offline' };
   }
+}
+
+/** the flights between two airports that day, or the usual ones on that weekday when the day itself is not out yet */
+export async function fetchRouteTimes(from: string, to: string, date: string): Promise<{ ans: RouteAnswer | null; usual: boolean }> {
+  const ans = await fetchRouteFlights(from, to, date).catch(() => null);
+  // ("offline" is also the answer for a day the data does not hold: worth a try on a day it does)
+  if (!ans || ans.flights || ans.reason === 'cap_reached') return { ans, usual: false };
+  const day = usualDays(date, localToday())[0];
+  const other = day ? await fetchRouteFlights(from, to, day).catch(() => null) : null;
+  return other?.flights ? { ans: other, usual: true } : { ans, usual: false };
 }
 
 /** what to say when there are no times for that date */

@@ -5,7 +5,10 @@ import { Platform } from 'react-native';
  * against the page (Oliver, 28 Dec 2026: "it feels like it's half finished"). One size everywhere: Trips, Explore, Flights.
  */
 export const FLOAT_GAP = 12;
-export const FLOAT_RADIUS = 28;
+/** the open Duo's own screen corners are 55 round, so a box 12 inside them is 43: the two curves run side by side (Oliver, 29 Dec
+ * 2026: "the corners of the map are like not matching the radius of the duo"). No other iPhone opens wide enough for this box. */
+const DUO_CORNER = 55;
+export const FLOAT_RADIUS = Platform.OS === 'ios' && !Platform.isPad ? DUO_CORNER - FLOAT_GAP : 28;
 export const floatBox = { borderRadius: FLOAT_RADIUS, borderCurve: 'continuous', overflow: 'hidden' } as const;
 
 /** the box's top and bottom: clear of Android's status and gesture bars, and of an iPad's clock */

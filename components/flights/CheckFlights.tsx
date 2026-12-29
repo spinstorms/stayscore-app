@@ -96,6 +96,12 @@ function Row({ f, first, home, reload }: { f: FlightItem; first: boolean; home: 
         r = compareFlight(leg, s);
       }
     }
+    // the usual times it went in with turned out to be that day's own
+    if (r.kind === 'same' && leg.usualTimes) {
+      if (f.familyId) await setFamilyFlightTimes(f.familyId, r.dep, r.arr);
+      else await setFlightTimes(f.key, r.dep, r.arr);
+      await reload();
+    }
     setDone({ r, at, live, fresh: at != null && Date.now() - at < 10 * 60_000 });
     setBusy(false);
   };

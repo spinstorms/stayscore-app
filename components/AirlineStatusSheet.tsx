@@ -9,7 +9,7 @@ import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
 import { Text, TextInput } from '../lib/TText';
 import { useThemeColors } from '../lib/theme';
-import { addStatusCardToWallet } from '../lib/walletPass';
+import { addStatusCardToWallet, googleWallet } from '../lib/walletPass';
 import { AddToWalletButton } from './WalletPassButton';
 
 /**
@@ -60,16 +60,15 @@ export function AirlineStatusSheet({ visible, onClose }: { visible: boolean; onC
         <View style={[s.sheet, { backgroundColor: c.bg, borderColor: c.border }]}>
           <View style={s.head}>
             <View style={{ flex: 1 }}>
-              <Text style={[s.eyebrow, { color: c.orange }]}>{t('AIRLINE STATUS')}</Text>
-              <Text style={[s.title, { color: c.ink }]}>{t('Your frequent flyer status')}</Text>
+              <Text style={[s.title, { color: c.ink }]}>{t('Airline loyalty')}</Text>
             </View>
             <Pressable accessibilityRole="button" onPress={onClose} hitSlop={10} accessibilityLabel={t('Close')}>
               <Ionicons name="close" size={22} color={c.ink} />
             </Pressable>
           </View>
-          <ScrollView keyboardDismissMode="on-drag" contentContainerStyle={{ gap: 10, paddingBottom: 8 }} keyboardShouldPersistTaps="handled">
+          <ScrollView automaticallyAdjustKeyboardInsets keyboardDismissMode="on-drag" contentContainerStyle={{ gap: 10, paddingBottom: 8 }} keyboardShouldPersistTaps="handled">
             <Text style={[s.help, { color: c.sub }]}>
-              {t('Kept on this phone only. Make your own status card for Apple Wallet, and see your status on your flight passes. It is your card, made in StayOdds, not one issued by the airline.')}
+              {googleWallet ? t('Kept on this phone only. Make your own status card for Google Wallet, and see your status on your flight passes. It is your card, made in StayOdds, not one issued by the airline.') : t('Kept on this phone only. Make your own status card for Apple Wallet, and see your status on your flight passes. It is your card, made in StayOdds, not one issued by the airline.')}
             </Text>
             {list.map((p) => {
               const d = draft[p.id] || { programme: p.id };
@@ -163,8 +162,7 @@ const s = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' },
   sheet: { maxHeight: '88%', borderTopLeftRadius: 26, borderTopRightRadius: 26, borderWidth: 1, padding: 18, paddingBottom: 30, gap: 12, width: '100%', maxWidth: 720, alignSelf: 'center' },
   head: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
-  eyebrow: { fontSize: 11, fontWeight: '900', letterSpacing: 1.2 },
-  title: { fontSize: 20, fontWeight: '800', marginTop: 2 },
+  title: { fontSize: 20, fontWeight: '800' },
   help: { fontSize: 13, lineHeight: 18 },
   card: { borderWidth: 1, borderRadius: 16, padding: 14 },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },

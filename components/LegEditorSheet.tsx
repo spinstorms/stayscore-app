@@ -9,7 +9,7 @@ import { lookupFlightRoute, normaliseFlightNumber } from '../lib/flightLookup';
 import { flightFromText } from '../lib/flightText';
 import { airportTown } from '../lib/legSlots';
 import { RouteNumbers } from './flights/RouteNumbers';
-import { fetchFlightSchedule, fetchRouteFlights, routeMissText, type RouteFlight, type RouteMiss } from '../lib/flightStatus';
+import { fetchFlightSchedule, fetchUsualTimes, fetchRouteFlights, routeMissText, type RouteFlight, type RouteMiss } from '../lib/flightStatus';
 import { AirlineBadge } from './AirlineBadge';
 import { isDemoFlight, isDemoLeg } from '../lib/demoTrip';
 import { HOME_ZONES, homeZoneLabel, legTimes, parseDurationMinutes } from '../lib/homeTime';
@@ -29,6 +29,8 @@ export interface LegForm {
   date: string;
   departTime: string;
   arriveTime: string;
+  /** the usual times that were filled in, with their flight and day: changed by hand, they are no longer "usual" */
+  usual?: string;
   duration: string;
   cost: string;
   notes: string;
@@ -125,6 +127,8 @@ function fmtMins(m: number): string {
   return `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m`;
 }
 
+const usualMark = (carrier?: string, date?: string, dep?: string | null, arr?: string | null) => [(carrier || '').replace(/\s/g, '').toUpperCase(), date, dep, arr].join('|');
+
 /** What gets saved: arrival typed in wins (delays), else the flight length, else nothing (the app estimates). */
 export function formToLeg(form: LegForm, base: TransportLeg | undefined, homeZone: string, costToUsd: (n: number) => number | undefined): TransportLeg {
   const date = normDate(form.date);
@@ -149,7 +153,10 @@ export function formToLeg(form: LegForm, base: TransportLeg | undefined, homeZon
     cost: Number.isFinite(parsedCost) && parsedCost > 0 ? costToUsd(parsedCost) : undefined,
     arriveTime: undefined,
     duration: undefined,
+    usualTimes: undefined,
   };
+  const mark = usualMark(form.carrier, date, departTime, arriveTyped);
+  if (form.usual === mark || (base?.usualTimes && usualMark(base.carrier, base.date, base.departTime, base.arriveTime) === mark)) leg.usualTimes = true;
   const durMins = parseDurationMinutes(form.duration);
   if (arriveTyped) {
     leg.arriveTime = arriveTyped;
@@ -289,7 +296,18 @@ export default function LegEditorSheet({
     let datedTimes = sameAirports && sch?.day === 'matched' && Boolean(sch.departTime && sch.arriveTime);
     const day = normDate(f.date) || null;
     // (that day's whole list costs two paid lookups, so only when the button was pressed, never by itself)
-    if (sch && !datedTimes && from && to && force) {
+    // far off, that day's own times are not out yet: the usual ones go in, marked, and are checked again nearer the day
+    const usual = !datedTimes && !quick && day && from && to && !normTime(f.departTime) && !normTime(f.arriveTime) ? await fetchUsualTimes(flightNo, day, { from, to }) : null;
+    if (liveFlight.current !== flightNo) return;
+    if (usual) {
+      setF((cur) =>
+        cur && numberOf(cur.carrier) === flightNo && normDate(cur.date) === day && !normTime(cur.departTime) && !normTime(cur.arriveTime)
+          ? { ...cur, departTime: usual.departTime!, arriveTime: usual.arriveTime!, usual: usualMark(cur.carrier, day, usual.departTime, usual.arriveTime) }
+          : cur
+      );
+      autoTimes.current = `${usual.departTime}|${usual.arriveTime}`;
+      notes.push(t('Usual times filled in. We check them again nearer the day.'));
+    } else if (sch && !datedTimes && from && to && force) {
       const ans = await fetchRouteFlights(from, to, day);
       if (liveFlight.current !== flightNo) return;
       const mine = ans?.flights?.find((x) => x.flight === flightNo);
