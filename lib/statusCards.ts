@@ -40,7 +40,9 @@ function byName(tier: string): CardColours {
 
 export function statusColours(kind: 'hotel' | 'air', programme: string, tier?: string | null): CardColours {
   const c = tier ? TABLE[kind][programme]?.[tier] : undefined;
-  const got = c ?? byName(tier || '');
+  const own = c ?? byName(tier || '');
+  // small labels in the status's colour only where they can be read (Lotte's navy on plum could not, 29 Dec 2026)
+  const got = own.label && colourContrast(own.label, own.bg[0]) < 3 ? { ...own, label: undefined } : own;
   // the writing is always readable on the card's main colour
   // (3 to 1: Royal Jordanian's own gold card has cream writing at 3.4)
   if (colourContrast(got.ink, got.bg[0]) >= 3) return got;

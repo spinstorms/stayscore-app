@@ -30,8 +30,6 @@ export function StatusCard({ kind, id, programme, tier, number, name, alliance, 
   const level = group ? alliance!.slice(group.length).trim() : '';
   const ink = { color: c.ink };
   const label = { color: c.label ?? c.ink };
-  // one flat colour, as the real Wallet cards are; two only where the real card runs from one to the other
-  const ground = c.bg[1] && layout !== 'club' && layout !== 'band' ? `linear-gradient(118deg, ${c.bg[0]} 0%, ${c.bg[0]} 30%, ${c.bg[1]} 100%)` : null;
   const box = own ?? logo;
   const logoH = box ? Math.min(own ? 36 : 20, (layout === 'club' ? 66 : own ? 138 : 84) / Math.max(0.6, box.ratio)) : 0;
   const mark = own ? (
@@ -60,7 +58,7 @@ export function StatusCard({ kind, id, programme, tier, number, name, alliance, 
     <View
       accessible
       accessibilityLabel={[programme, tier, level ? alliance : '', number].filter(Boolean).join(', ')}
-      style={[s.card, { backgroundColor: c.bg[0] }, luma(c.bg[0]) > 0.8 ? s.pale : null, ground ? ({ backgroundImage: ground, experimental_backgroundImage: ground } as object) : null]}
+      style={[s.card, { backgroundColor: c.bg[0] }, luma(c.bg[0]) > 0.8 ? s.pale : null]}
     >
       <View style={s.top}>
         {mark}

@@ -1344,45 +1344,41 @@
     {
      "name": "Member",
      "bg": [
-      "#010101",
       "#C69840"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "basis": "Black at left; second colour is the glow at right. Between them it is brown #5b2700.",
+     "basis": "The status's own colour; the real card fades into it from black, which Wallet cannot draw",
      "source": "https://www.hotelnikkochangshu.com/wp-content/uploads/sites/277/2025/12/888.jpg"
     },
     {
      "name": "Loyal",
      "bg": [
-      "#010101",
       "#A0B37B"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "basis": "Black at left; second colour is the glow at right. Between them it is green #28471e.",
+     "basis": "The status's own colour; the real card fades into it from black, which Wallet cannot draw",
      "source": "https://www.hotelnikkochangshu.com/wp-content/uploads/sites/277/2025/12/888.jpg"
     },
     {
      "name": "Exclusive",
      "bg": [
-      "#010101",
       "#7773A5"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "basis": "Black at left; second colour is the glow at right. Between them it is violet #271f46.",
+     "basis": "The status's own colour; the real card fades into it from black, which Wallet cannot draw",
      "source": "https://www.hotelnikkochangshu.com/wp-content/uploads/sites/277/2025/12/888.jpg"
     },
     {
      "name": "Exclusive Plus",
      "bg": [
-      "#010101",
       "#7671A3"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "basis": "Black at left; second colour is the glow at right. Japanese star pattern over the whole card.",
+     "basis": "The status's own colour; the real card fades into it from black, which Wallet cannot draw",
      "source": "https://www.hotelnikkochangshu.com/wp-content/uploads/sites/277/2025/12/888.jpg"
     }
    ],
