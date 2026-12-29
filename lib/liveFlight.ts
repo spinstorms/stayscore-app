@@ -148,6 +148,12 @@ export async function startNextFlightLive(opts: { auto?: boolean } = {}): Promis
   }
 }
 
+/** the small line on Android's card: the trip's name, or the city it leaves when the name only repeats the flight
+ *  ("London to Mexico City" stood right over "to Mexico City", Oliver's Pixel, 29 Dec 2026) */
+export function androidCardTrip(tripName: string, toCity?: string, from?: string): string {
+  return toCity && from && tripName.toLowerCase().includes(toCity.toLowerCase()) ? from : tripName;
+}
+
 /** the Android card for a flight, from the iPhone's payload */
 function androidCard(best: { leg: TransportLeg; dep: number; arr?: number }, p: LiveActivityPayload, tripName: string, now: number): AndroidFlightCard {
   return {
@@ -164,7 +170,7 @@ function androidCard(best: { leg: TransportLeg; dep: number; arr?: number }, p: 
     arriveAtMs: best.arr,
     homeArrive: p.homeArrive,
     imageKey: p.imageKey,
-    tripName,
+    tripName: androidCardTrip(tripName, p.toCity, p.fromCity),
     statusLabel: 'FLIGHT',
     airlineLogoKey: p.airlineLogoKey,
     aircraftLogoKey: p.aircraftLogoKey,

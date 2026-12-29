@@ -996,3 +996,4 @@ Hotel pages: the look at the entrance (Look Around, Street View) is now the firs
 2026-12-29 10:51 Trips and Home cards: the label ("Where next?", "In 6 months") never lies over the name; a two-word name takes one line on a low card
 2026-12-29 12:00 Home: the weather finder has a photo tile of its own, in Quick view and on Today, no longer a line far down Discover; five wrong hotel logos off
 2026-12-29 12:45 Flights: the Flightradar24 and FlightAware links sit at the foot of the flight, quietly; our own live answer comes first
+2026-12-29 12:55 Android flight card: the city is said once (London to Mexico City stood over to Mexico City)
