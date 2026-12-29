@@ -11,6 +11,7 @@ from make_play_shots import font
 B, C, P = R / "apple-bezels", R / "captures-182", R / "captures-press"
 OUT = R / "final-183"; OUT.mkdir(exist_ok=True)
 SEA = (4, 40, 66)
+BG = "promo-artwork/final-183/bg/palmyra-atoll.jpg"
 
 
 def dev(frame, shot, h, angle=0):
@@ -25,10 +26,11 @@ def put(img, o, x, y, blur=60, a=120):
     img.paste(Image.new("RGB", img.size, SEA), (0, 0), m.filter(ImageFilter.GaussianBlur(blur))); img.paste(o, (x, y), o)
 
 
-def sky(W, H, at=.5, zoom=1.0, left=.5):
-    b = Image.open(R.parent / "assets/images/hero/bora-bora.jpg").convert("RGB"); s = max(W / b.width, H / b.height) * zoom
-    b = b.resize((round(b.width * s), round(b.height * s)), Image.LANCZOS); x, y = int((b.width - W) * left), int((b.height - H) * at)
-    return ImageEnhance.Color(ImageEnhance.Brightness(b.crop((x, y, x + W, y + H))).enhance(1.12)).enhance(1.08)
+def sky(W, H):
+    name, at, left, zoom = (sys.argv[2].split("@") + [".5", ".5", "1"])[:4] if len(sys.argv) > 2 else (BG, ".4", ".5", "1")
+    b = Image.open(R.parent / name).convert("RGB"); s = max(W / b.width, H / b.height) * float(zoom)
+    b = b.resize((round(b.width * s), round(b.height * s)), Image.LANCZOS); x, y = int((b.width - W) * float(left)), int((b.height - H) * float(at))
+    return ImageEnhance.Brightness(b.crop((x, y, x + W, y + H))).enhance(1.05)
 
 
 def words(img, lines, x, y, size, anchor="lt", lead=1.12):
@@ -42,24 +44,24 @@ def words(img, lines, x, y, size, anchor="lt", lead=1.12):
 
 DUO = ("iphone-duo-open-landscape.png", C / "o-hotel.png")
 PHONE = ("iphone-17-mist-blue.png", C / "live.png")
-WATCH = ("watch-ultra-4-natural-orange.png", Path(sys.argv[1]) if len(sys.argv) > 1 else P / "watch-flight.png")
+WATCH = ("watch-ultra-4-natural-orange.png", Path(sys.argv[1]) if len(sys.argv) > 1 else C / "watch-flight.png")
 
 
 def search():
-    W, H = 3840, 2560; img = sky(W, H, .3, 1.0, .75)
+    W, H = 3840, 2560; img = sky(W, H)
     words(img, ("Hotels scored honestly.", "Flights live."), W // 2, 150, 262, "mt")
-    duo = dev(*DUO, 1660); put(img, duo, 150, H - duo.height - 90)
-    ph = dev(*PHONE, 1790); put(img, ph, W - ph.width - 560, H - ph.height - 60)
-    w = dev(*WATCH, 900); put(img, w, W - w.width - 90, H - w.height - 70)
+    duo = dev(*DUO, 1470); put(img, duo, 60, H - duo.height - 150)
+    ph = dev(*PHONE, 1720); put(img, ph, 2115, H - ph.height - 70)
+    w = dev(*WATCH, 1240); put(img, w, W - w.width - 70, H - w.height - 110)
     img.save(OUT / "stayodds-search-3840x2560.png")
 
 
 def header():
-    W, H = 3840, 1646; img = sky(W, H, .45)
-    duo = dev(*DUO, 1130); put(img, duo, 40, (H - duo.height) // 2 + 20)
-    ph = dev(*PHONE, 1420); put(img, ph, 2560, (H - ph.height) // 2 + 10)
-    w = dev(*WATCH, 820); put(img, w, 3230, (H - w.height) // 2 + 180)
-    words(img, ("Hotels", "scored", "honestly.", "Flights live."), 1650, 530, 128)
+    W, H = 3840, 1646; img = sky(W, H)
+    duo = dev(*DUO, 1060); put(img, duo, 60, (H - duo.height) // 2 + 20)
+    ph = dev(*PHONE, 1430); put(img, ph, 2300, (H - ph.height) // 2 + 10)
+    w = dev(*WATCH, 1130); put(img, w, 3035, (H - w.height) // 2 + 90)
+    words(img, ("Hotels", "scored", "honestly.", "Flights live."), 1580, 540, 118)
     img.save(OUT / "stayodds-header-3840x1646.png")
     g = img.copy(); ImageDraw.Draw(g).rectangle((1097, 493, 2743, 1154), outline="red", width=8); g.resize((1920, 823)).save(OUT / "_safe.jpg", quality=88)
 
