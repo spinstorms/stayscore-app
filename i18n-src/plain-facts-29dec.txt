@@ -1,0 +1,10 @@
+Outdoor pool
+Piscina al aire libre|Piscina ao ar livre|Piscine extérieure|Außenpool|Piscina all'aperto|مسبح خارجي|屋外プール|Kolam renang luar ruangan|استخر روباز|室外泳池|야외 수영장
+Private beach
+Playa privada|Praia privativa|Plage privée|Privatstrand|Spiaggia privata|شاطئ خاص|プライベートビーチ|Pantai pribadi|ساحل اختصاصی|私人海滩|전용 해변
+Private beach, snorkelling and diving
+Playa privada, esnórquel y buceo|Praia privativa, snorkel e mergulho|Plage privée, snorkeling et plongée|Privatstrand, Schnorcheln und Tauchen|Spiaggia privata, snorkeling e immersioni|شاطئ خاص وغطس سطحي وغوص|プライベートビーチ、シュノーケリング、ダイビング|Pantai pribadi, snorkeling, dan menyelam|ساحل اختصاصی، اسنورکلینگ و غواصی|私人海滩、浮潜和潜水|전용 해변, 스노클링, 다이빙
+By the sea
+Junto al mar|À beira-mar|Au bord de la mer|Am Meer|Sul mare|على البحر|海のそば|Di tepi laut|کنار دریا|临海|바닷가
+Airport transfers
+Traslados al aeropuerto|Traslados do aeroporto|Transferts aéroport|Flughafentransfer|Trasferimenti aeroportuali|خدمة نقل من المطار وإليه|空港送迎|Antar-jemput bandara|ترانسفر فرودگاهی|机场接送|공항 교통편

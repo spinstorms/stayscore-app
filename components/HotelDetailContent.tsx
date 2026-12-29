@@ -19,6 +19,7 @@ import { showDirections } from '../lib/directionsSheet';
 import { fetchLiveGoogleRating, getHotelVideoUrl, LiveGoogleRating, openExternalUrl } from '../lib/api';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { shade, subjectOf } from '../lib/palette';
+import { plainFact, whyMonths } from '../lib/plainFacts';
 import { regionalPhotoForPlace } from '../lib/regionalPhotos';
 import { facePhoto, isOccasion, isSharp } from '../lib/photoSharp';
 import { brightPhotoUri } from '../lib/widePhotos';
@@ -535,7 +536,7 @@ export function HotelDetailContent({
   const ends = priceYear && guideMoney ? extremes(priceYear, todayIso()) : null;
   const yearRange = ends && guideMoney ? `${t('{0} to {1}', { 0: guideMoney(ends.low.gbp), 1: guideMoney(ends.high.gbp) })} ${t('a night')}` : null;
   const facts: Fact[] = [
-    { k: 'months', about: 'sun', label: t('Best months'), value: /^\w+[–—]\w+$/.test(bestMonths.shortLabel) ? t('{0} to {1}', { 0: bestMonths.shortLabel.split(/[–—]/)[0], 1: bestMonths.shortLabel.split(/[–—]/)[1] }) : bestMonths.shortLabel.replace(/[–—]/g, '-'), note: bestMonths.note },
+    { k: 'months', about: 'sun', label: t('Best months'), value: /^\w+[–—]\w+$/.test(bestMonths.shortLabel) ? t('{0} to {1}', { 0: bestMonths.shortLabel.split(/[–—]/)[0], 1: bestMonths.shortLabel.split(/[–—]/)[1] }) : bestMonths.shortLabel.replace(/[–—]/g, '-'), note: t(whyMonths(bestMonths.note)) },
     ...(hotel.priceRange ? [{ k: 'price', about: 'plain' as const, icon: 'pricetag', label: t('Price a night'), value: ends && guideMoney ? t('{0} to {1}', { 0: guideMoney(ends.low.gbp), 1: guideMoney(ends.high.gbp) }) : String(hotel.priceRange) }] : []),
     ...(roomTip ? [{ k: 'room', about: 'plain' as const, icon: 'bed', label: roomTip.label, value: roomTip.text }] : []),
     ...(extras?.dining?.length ? [{ k: 'dine', about: 'food' as const, label: t('Eat at the hotel'), value: extras.dining[0].name, note: `${extras.dining[0].distinction} · MICHELIN Guide`, onPress: () => openExternalUrl(extras.dining![0].url) }] : []),
@@ -545,7 +546,10 @@ export function HotelDetailContent({
         ? [{ k: 'water', about: 'water' as const, label: t('Drinking water'), value: extras.water.paid && !extras.water.free ? "Guests say it isn't free" : extras.water.free && !extras.water.paid ? 'Guests report it free' : 'Mixed reports' }]
         : []),
     // the price is above already
-    ...o.keyFacts.filter((x) => x.label !== 'Price Tier').map((x) => ({ k: x.label, about: subjectOf(x.label), icon: /renovated/i.test(x.label) ? 'hammer' : /beach/i.test(x.label) ? 'umbrella' : undefined, ...(/^nearest airport code:\s*/i.test(String(x.value)) ? { label: t('Nearest airport'), value: String(x.value).replace(/^nearest airport code:\s*/i, '') } : { label: t(x.label), value: String(x.value) }) })),
+    ...o.keyFacts.filter((x) => x.label !== 'Price Tier').map((x) => {
+      const p = plainFact(x.label, String(x.value));
+      return { k: x.label, about: subjectOf(x.label), icon: /renovated/i.test(x.label) ? 'hammer' : /beach/i.test(x.label) ? 'umbrella' : p.label === 'Spa' ? 'flower' : undefined, label: t(p.label), value: t(p.value, { 0: p.code ?? '' }) };
+    }),
     ...o.redFlags.map((x) => ({ k: x, about: 'care' as const, label: t('Know before you book'), value: x })),
   ];
   const glanceCard = (

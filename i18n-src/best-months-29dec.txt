@@ -1,0 +1,36 @@
+Calm sea, clear water
+Mar en calma y agua clara|Mar calmo e água clara|Mer calme, eau claire|Ruhige See, klares Wasser|Mare calmo, acqua limpida|بحر هادئ ومياه صافية|穏やかで澄んだ海|Laut tenang, air jernih|دریای آرام و آب زلال|海面平静，海水清澈|잔잔하고 맑은 바다
+Dry, with a calm sea
+Seco y con mar en calma|Seco, com mar calmo|Temps sec, mer calme|Trocken, ruhige See|Asciutto, mare calmo|جاف وبحر هادئ|雨が少なく海も穏やか|Kering, laut tenang|خشک با دریای آرام|干燥，海面平静|건조하고 바다가 잔잔해요
+Dry and sunny
+Seco y soleado|Seco e ensolarado|Sec et ensoleillé|Trocken und sonnig|Asciutto e soleggiato|جاف ومشمس|雨が少なく晴れ|Kering dan cerah|خشک و آفتابی|干燥晴朗|건조하고 맑아요
+Dry, sunny, cool nights
+Seco, soleado, noches frescas|Seco, sol e noites frescas|Sec, soleil, nuits fraîches|Trocken, sonnig, kühle Nächte|Asciutto, sole, notti fresche|جاف ومشمس وليالٍ باردة|晴れて夜は涼しい|Kering, cerah, malam sejuk|خشک، آفتابی، شب‌های خنک|干燥晴朗，夜晚凉爽|맑고 밤에는 선선해요
+Cooler, with the least rain
+Más fresco y con menos lluvia|Mais fresco e com menos chuva|Plus frais, moins de pluie|Kühler, am wenigsten Regen|Più fresco, meno pioggia|أبرد وأقل مطرًا|涼しく雨が最も少ない|Lebih sejuk, hujan paling sedikit|خنک‌تر با کمترین باران|较凉爽，雨最少|더 시원하고 비가 가장 적어요
+Outside cyclone season
+Fuera de la temporada de ciclones|Fora da época de ciclones|Hors saison des cyclones|Außerhalb der Zyklonzeit|Fuori dalla stagione dei cicloni|خارج موسم الأعاصير|サイクロンの季節を避けて|Di luar musim siklon|خارج از فصل توفان|避开气旋季|사이클론철이 아니에요
+Dry, outside hurricane season
+Seco, sin huracanes|Seco, fora dos furacões|Sec, hors saison des ouragans|Trocken, außerhalb der Hurrikanzeit|Asciutto, fuori dagli uragani|جاف وخارج موسم الأعاصير|雨が少なくハリケーンの季節外|Kering, di luar musim badai|خشک، خارج از فصل توفند|干燥，避开飓风季|건조하고 허리케인철이 아니에요
+Dry and sunny, whales in winter
+Seco y soleado, ballenas en invierno|Seco e ensolarado, baleias no inverno|Sec et ensoleillé, baleines en hiver|Trocken und sonnig, Wale im Winter|Asciutto e sole, balene in inverno|جاف ومشمس وحيتان في الشتاء|晴れが多く冬はクジラ|Kering dan cerah, paus di musim dingin|خشک و آفتابی، نهنگ‌ها در زمستان|干燥晴朗，冬季可观鲸|맑고 겨울에는 고래
+Snow in winter, hiking in summer
+Nieve en invierno, senderismo en verano|Neve no inverno, trilhas no verão|Neige en hiver, randonnée en été|Schnee im Winter, Wandern im Sommer|Neve in inverno, escursioni in estate|ثلج شتاءً ومشي صيفًا|冬は雪、夏はハイキング|Salju di musim dingin, mendaki di musim panas|برف زمستان، پیاده‌روی تابستان|冬季滑雪，夏季徒步|겨울엔 눈, 여름엔 하이킹
+Sunny, without the summer heat
+Sol sin el calor del verano|Sol sem o calor do verão|Soleil sans la chaleur de l’été|Sonnig, ohne Sommerhitze|Sole senza il caldo estivo|مشمس بلا حر الصيف|晴れて夏の暑さなし|Cerah tanpa panas musim panas|آفتابی بدون گرمای تابستان|晴朗，避开酷暑|여름 더위 없이 맑아요
+Cherry blossom or autumn leaves
+Cerezos en flor u hojas de otoño|Cerejeiras em flor ou folhas de outono|Cerisiers en fleurs ou couleurs d’automne|Kirschblüte oder Herbstlaub|Ciliegi in fiore o foglie d’autunno|أزهار الكرز أو أوراق الخريف|桜か紅葉|Bunga sakura atau daun musim gugur|شکوفه گیلاس یا برگ‌های پاییزی|樱花或红叶|벚꽃 또는 단풍
+Mild and clear
+Suave y despejado|Ameno e claro|Doux et dégagé|Mild und klar|Mite e sereno|معتدل وصافٍ|穏やかで晴れ|Sejuk dan cerah|معتدل و صاف|温和晴朗|온화하고 맑아요
+The best time to see animals
+La mejor época para ver animales|A melhor época para ver animais|La meilleure période pour voir les animaux|Die beste Zeit für Tierbeobachtung|Il periodo migliore per vedere gli animali|أفضل وقت لرؤية الحيوانات|動物を見るのに最適|Waktu terbaik melihat satwa|بهترین زمان دیدن حیوانات|观赏动物的最佳时节|동물을 보기 가장 좋은 때
+Warm and sunny
+Cálido y soleado|Quente e ensolarado|Chaud et ensoleillé|Warm und sonnig|Caldo e soleggiato|دافئ ومشمس|暖かく晴れ|Hangat dan cerah|گرم و آفتابی|温暖晴朗|따뜻하고 맑아요
+Warm all year, even in winter
+Cálido todo el año, también en invierno|Quente o ano todo, até no inverno|Doux toute l’année, même en hiver|Das ganze Jahr warm, auch im Winter|Caldo tutto l’anno, anche d’inverno|دافئ طوال العام حتى شتاءً|冬も暖かい|Hangat sepanjang tahun|گرم در تمام سال، حتی زمستان|全年温暖，冬季亦然|겨울에도 따뜻해요
+Long, mild days
+Días largos y suaves|Dias longos e amenos|Longues journées douces|Lange, milde Tage|Giornate lunghe e miti|أيام طويلة معتدلة|日が長く穏やか|Hari panjang dan sejuk|روزهای بلند و معتدل|白昼长，气候温和|낮이 길고 온화해요
+Warm, with the wine harvest
+Cálido y con la vendimia|Quente, com a colheita das uvas|Chaud, avec les vendanges|Warm, zur Weinlese|Caldo, con la vendemmia|دافئ مع موسم قطف العنب|暖かくワインの収穫期|Hangat, saat panen anggur|گرم، با برداشت انگور|温暖，正值葡萄丰收|따뜻하고 와인 수확철
+From {0} airport
+Desde el aeropuerto {0}|Do aeroporto {0}|Depuis l’aéroport {0}|Ab Flughafen {0}|Dall’aeroporto {0}|من مطار {0}|{0} 空港から|Dari bandara {0}|از فرودگاه {0}|从 {0} 机场出发|{0} 공항에서

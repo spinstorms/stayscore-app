@@ -47,6 +47,7 @@ import { formatPersonalScore, useAdaptiveLayout, useAndroidBarSpace, useFoldable
 import { useSafeAreaInsets } from '../../../lib/safeArea';
 import { lightImpact } from '../../../lib/haptics';
 import { formatCriticSlot, getPropertyStatusMeta } from '../../../lib/propertyStatus';
+import { plainFact } from '../../../lib/plainFacts';
 import { computeStayOdds, getTonePalette, getTripAdvisorUrl, isVisitedProperty } from '../../../lib/scoring';
 import { buildStayOddsPick } from '../../../lib/pick';
 import { useStayOdds } from '../../../lib/store';
@@ -756,8 +757,8 @@ function CompareScreen() {
                   ) : null}
                   {facts.length ? (
                     <View style={[box, { gap: 6 }]}>
-                      {facts.map((kf) => (
-                        <Text key={kf.label} style={body}><Text style={{ fontWeight: '800' }}>{kf.label}: </Text>{kf.value}</Text>
+                      {facts.map((kf) => ({ k: kf.label, ...plainFact(kf.label, String(kf.value)) })).map((kf) => (
+                        <Text key={kf.k} style={body}><Text style={{ fontWeight: '800' }}>{t(kf.label)}: </Text>{t(kf.value, { 0: kf.code ?? '' })}</Text>
                       ))}
                     </View>
                   ) : null}

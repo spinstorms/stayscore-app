@@ -34,7 +34,7 @@ export function FactBlocks({ facts, isDark }: { facts: Fact[]; isDark: boolean }
                 </View>
                 <View style={{ gap: 3 }}>
                   <Text style={{ color: c.ink, fontSize: f.value.length > 26 ? 18 : 23, lineHeight: f.value.length > 26 ? 23 : 28, fontWeight: f.value.length > 26 ? STRONG : HEAVY, letterSpacing: -0.4 }} maxFontSizeMultiplier={1.25}>{t(f.value)}</Text>
-                  {f.note ? <Text style={{ color: c.ink, fontSize: 15, lineHeight: 19, fontWeight: '500' }} numberOfLines={2} maxFontSizeMultiplier={1.25}>{f.note}</Text> : null}
+                  {f.note ? <Text style={{ color: c.ink, fontSize: 15, lineHeight: 19, fontWeight: '500' }} numberOfLines={3} maxFontSizeMultiplier={1.25}>{f.note}</Text> : null}
                 </View>
               </PressableBounce>
             );
