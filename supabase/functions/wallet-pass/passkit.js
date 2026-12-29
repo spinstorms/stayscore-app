@@ -7,6 +7,7 @@
  * never sees it.
  */
 import { createImaging } from './imaging.js';
+import { ALLIANCE_MARKS } from './alliance.js';
 import { ASSETS } from './assets.js';
 import { cleanCountries, worldMap } from './worldmap.js';
 
@@ -351,7 +352,18 @@ export function tierLook(tier) {
   return L('rgb(26, 54, 110)', 'rgb(255, 255, 255)', 'rgb(200, 214, 240)', [255, 255, 255], false);
 }
 
+/** which alliance logo a card carries: only when the status carries a level in that alliance, as on the real cards */
+export function allianceMark(card) {
+  if (!card.alliance) return null;
+  const a = String(card.alliance).toLowerCase();
+  const level = /emerald|sapphire|ruby/.exec(String(card.allianceTier || '').toLowerCase());
+  if (/one ?world/.test(a)) return level ? `oneworld-${level[0]}` : 'oneworld';
+  if (/star/.test(a)) return 'star';
+  return /sky ?team/.test(a) ? 'skyteam' : null;
+}
+
 const HEX = /^#[0-9a-f]{6}$/i;
+const LAYOUTS = ['corner', 'name', 'club', 'band'];
 const rgbOf = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 const cssOf = (c) => `rgb(${c.map(Math.round).join(', ')})`;
 const mixOf = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
@@ -398,7 +410,10 @@ export function normaliseStatusCard(body) {
       label: typeof body.label === 'string' && HEX.test(body.label) ? body.label : '',
       // how the real card is laid out: 'corner' = tier over number top right (Marriott Bonvoy); 'name' = name big, number
       // and tier under it (Royal Jordanian)
-      layout: body.layout === 'corner' || body.layout === 'name' ? body.layout : body.hotel === true ? 'corner' : 'name',
+      // 'club' = British Airways: status top right, a band with the Club's crest and oneworld; 'band' = the programme's
+      // logo and the number on top, the status big on a band in its colour beside the alliance's logo
+      layout: LAYOUTS.includes(body.layout) ? body.layout : body.hotel === true ? 'corner' : { BA: 'club', RJ: 'name' }[String(body.airline || '').toUpperCase()] || 'band',
+      band: typeof body.band === 'string' && HEX.test(body.band) ? body.band : '',
       airline: clean(body.airline, 3).toUpperCase().replace(/[^A-Z0-9]/g, ''),
       airlineName: clean(body.airlineName, 50),
       programme,
@@ -421,22 +436,35 @@ export function statusCardJson(card, opts) {
   const by = { key: 'by', label: 'MADE IN', value: 'StayOdds' };
   const alliance = card.alliance && card.allianceTier ? { key: 'alliance', label: card.alliance.toUpperCase(), value: card.allianceTier } : null;
   const corner = card.layout === 'corner';
+  const name = card.name ? { key: 'name', label: card.layout === 'club' ? 'MEMBER NAME' : 'NAME', value: card.name } : null;
+  const number = card.number ? { key: 'number', label: 'MEMBERSHIP NUMBER', value: card.number } : null;
   const fields = corner
     ? {
-        headerFields: card.number ? [{ key: 'number', label: card.tier.toUpperCase(), value: card.number, textAlignment: right }] : [],
-        primaryFields: [card.number && card.name ? { key: 'name', label: 'Member', value: card.name } : { key: 'tier', label: card.programme, value: card.tier }],
+        headerFields: number ? [{ key: 'number', label: card.tier.toUpperCase(), value: card.number, textAlignment: right }] : [],
+        primaryFields: [number && name ? { key: 'name', label: 'Member', value: card.name } : { key: 'tier', label: card.programme, value: card.tier }],
         secondaryFields: alliance ? [alliance, { ...by, textAlignment: right }] : [by],
         auxiliaryFields: [],
       }
-    : {
-        headerFields: [],
-        primaryFields: [card.name ? { key: 'name', label: 'NAME', value: card.name } : { key: 'tier', label: 'TIER', value: card.tier }],
-        secondaryFields: [
-          ...(card.number ? [{ key: 'number', label: 'MEMBERSHIP NUMBER', value: card.number }] : []),
-          ...(card.name ? [{ key: 'tier', label: 'TIER', value: card.tier.toUpperCase(), ...(card.number ? { textAlignment: right } : {}) }] : []),
-        ],
-        auxiliaryFields: alliance ? [alliance, { ...by, textAlignment: right }] : [by],
-      };
+    : card.layout === 'club'
+      ? {
+          headerFields: [{ key: 'tier', label: '', value: card.tier, textAlignment: right }],
+          primaryFields: [],
+          secondaryFields: [name || number].filter(Boolean),
+          auxiliaryFields: [...(name && number ? [number] : []), { ...by, ...(name && number ? { textAlignment: right } : {}) }],
+        }
+      : card.layout === 'band'
+        ? {
+            headerFields: number ? [{ key: 'number', label: 'MEMBER NO.', value: card.number, textAlignment: right }] : [],
+            primaryFields: [{ key: 'tier', label: alliance ? `${card.alliance} ${String(card.allianceTier).replace(card.alliance, '').trim()}` : card.programme, value: card.tier }],
+            secondaryFields: [...(name ? [name] : []), { ...by, ...(name ? { textAlignment: right } : {}) }],
+            auxiliaryFields: [],
+          }
+        : {
+            headerFields: [],
+            primaryFields: [name || { key: 'tier', label: 'TIER', value: card.tier }],
+            secondaryFields: [...(number ? [number] : []), ...(name ? [{ key: 'tier', label: 'TIER', value: card.tier.toUpperCase(), ...(number ? { textAlignment: right } : {}) }] : [])],
+            auxiliaryFields: alliance ? [alliance, { ...by, textAlignment: right }] : [by],
+          };
   const pass = {
     formatVersion: 1,
     passTypeIdentifier: opts.passTypeIdentifier,
@@ -445,7 +473,7 @@ export function statusCardJson(card, opts) {
     organizationName: 'StayOdds',
     description: `Your ${card.programme} status (made by you in StayOdds)`,
     ...colours,
-    [corner ? 'storeCard' : 'generic']: {
+    [card.layout === 'name' ? 'generic' : 'storeCard']: {
       ...fields,
       backFields: [
         { key: 'about', label: 'ABOUT THIS CARD', value: `Your status card, made by you in StayOdds. Not issued by ${issuer}. ${card.hotel ? 'The hotel' : 'Airline staff'} may ask for your official card or app.` },
@@ -841,16 +869,91 @@ export function createPassKit(deps) {
   }
 
   /** icon + logo (the given logo in `ink`, else the StayOdds mark with "StayOdds" next to it) */
-  function baseFiles(logoBytes, ink, markName) {
+  function baseFiles(logoBytes, ink, markName, maxW) {
     const files = {
       'icon.png': b64ToU8(ASSETS['icon.png']),
       'icon@2x.png': b64ToU8(ASSETS['icon@2x.png']),
       'icon@3x.png': b64ToU8(ASSETS['icon@3x.png']),
     };
-    const logo = logoFiles(logoBytes, ink);
+    const logo = logoFiles(logoBytes, ink, maxW);
     if (logo) Object.assign(files, logo);
     else for (const sfx of ['', '@2x', '@3x']) files[`logo${sfx}.png`] = b64ToU8(ASSETS[`${markName}${sfx}.png`]);
     return { files, hasLogo: Boolean(logo) };
+  }
+
+  /** the alliance's own logo beside the airline's, as on the real cards: oneworld in its colours with the level's oval */
+  function addAlliance(files, card, ink, hasLogo) {
+    const name = allianceMark(card);
+    if (!name) return;
+    const mark = img.decodeImage(b64ToU8(ALLIANCE_MARKS[name]));
+    const own = name.startsWith('oneworld');
+    for (const [s, file] of [[1, 'logo.png'], [2, 'logo@2x.png'], [3, 'logo@3x.png']]) {
+      const h = LOGO.h * s;
+      const left = hasLogo ? img.decodePNG(files[file]) : null;
+      const mw = Math.round((mark.width * h) / mark.height);
+      const m = img.resample({ width: mark.width, height: mark.height, data: mark.data, channels: 4 }, 0, 0, mark.width, mark.height, mw, h);
+      const gap = left ? 9 * s : 0;
+      const w = (left ? left.width : 0) + gap + mw;
+      const out = new Uint8Array(w * h * 4);
+      if (left) {
+        const top = Math.round((h - left.height) / 2);
+        for (let y = 0; y < left.height; y++) out.set(left.data.subarray(y * left.width * 4, (y + 1) * left.width * 4), (y + top) * w * 4);
+      }
+      for (let y = 0; y < h; y++)
+        for (let x = 0; x < mw; x++) {
+          const f = (y * mw + x) * 4;
+          const t = (y * w + (w - mw) + x) * 4;
+          for (let c = 0; c < 3; c++) out[t + c] = own ? m.data[f + c] : ink[c];
+          out[t + 3] = m.data[f + 3];
+        }
+      files[file] = img.encodePNG({ width: w, height: h, data: out, channels: 4 });
+    }
+  }
+
+  /** a one-colour or own-colour picture laid over an RGB one, h pixels tall, its left (or right) edge at x */
+  function lay(to, W, png, h, x, y, ink, fromRight) {
+    const src = typeof png === 'string' ? img.decodeImage(b64ToU8(png)) : png;
+    const w = Math.round((src.width * h) / src.height);
+    const p = img.resample({ width: src.width, height: src.height, data: src.data, channels: 4 }, 0, 0, src.width, src.height, w, h);
+    const x0 = Math.round(fromRight ? x - w : x);
+    for (let r = 0; r < h; r++)
+      for (let c = 0; c < w; c++) {
+        const f = (r * w + c) * 4;
+        const t = ((r + Math.round(y)) * W + x0 + c) * 3;
+        const a = p.data[f + 3] / 255;
+        for (let i = 0; i < 3; i++) to[t + i] = Math.round(to[t + i] + ((ink ? ink[i] : p.data[f + i]) - to[t + i]) * a);
+      }
+  }
+
+  /**
+   * The band across an airline card: British Airways' runs from a dark shade into the card with the Club's crest and name;
+   * every other one is the status's colour with the alliance's logo at the right. Wallet writes the status over it in
+   * white, so a pale colour is deepened until white reads on it.
+   */
+  function cardBand(card, W, H) {
+    const k = H / 144;
+    const club = card.layout === 'club';
+    const white = [255, 255, 255];
+    const deep = (c) => { let o = c; for (let i = 0; i < 24 && contrastOf(o, white) < 2.9; i++) o = mixOf(o, [0, 0, 0], 0.05); return o; };
+    const base = rgbOf(card.bg[0]);
+    const own = card.band ? rgbOf(card.band) : null;
+    const from = club ? mixOf(base, [0, 0, 0], 0.34) : own ? deep(own) : mixOf(deep(base), [0, 0, 0], 0.16);
+    const to = club ? base : own ? mixOf(from, white, 0.1) : card.bg[1] ? deep(rgbOf(card.bg[1])) : deep(base);
+    const data = new Uint8Array(W * H * 3);
+    for (let y = 0; y < H; y++)
+      for (let x = 0; x < W; x++) {
+        const t = club ? y / (H - 1) : Math.min(1, (x / W) * 0.8 + (y / H) * 0.2);
+        for (let i = 0; i < 3; i++) data[(y * W + x) * 3 + i] = Math.round(from[i] + (to[i] - from[i]) * t);
+      }
+    const mark = allianceMark(card);
+    const tint = mark && !mark.startsWith('oneworld') ? white : null;
+    const edge = W - 16 * k;
+    if (club) {
+      lay(data, W, ALLIANCE_MARKS['ba-crest'], Math.round(112 * k), 16 * k, 16 * k, white);
+      lay(data, W, ALLIANCE_MARKS['ba-words'], Math.round(56 * k), edge, 16 * k, white, true);
+      if (mark) lay(data, W, ALLIANCE_MARKS[mark], Math.round((mark === 'oneworld' ? 34 : 42) * k), edge, 86 * k, tint, true);
+    } else if (mark) lay(data, W, ALLIANCE_MARKS[mark], Math.round(76 * k), edge - 4 * k, 34 * k, tint, true);
+    return img.encodePNG({ width: W, height: H, data, channels: 3 });
   }
 
   /** the band behind the tier's name: the card's own colours with a soft shine across, melting into the card top and bottom */
@@ -879,13 +982,18 @@ export function createPassKit(deps) {
   /** The traveller's own status card, airline or hotel (storeCard): see statusCardJson. */
   async function buildStatusCard(card, { signer, logoBytes, passTypeIdentifier, teamIdentifier }) {
     const look = cardLook(card);
-    const { files, hasLogo } = baseFiles(logoBytes, look.ink, look.dark ? 'markLight' : 'markWhite');
+    const banded = card.bg.length > 0 && (card.layout === 'club' || card.layout === 'band');
+    // Royal Jordanian's own card has the alliance's logo beside the airline's (Wallet cuts the picture at 160 points)
+    const beside = card.layout === 'name' && allianceMark(card);
+    const { files, hasLogo } = baseFiles(logoBytes, look.ink, look.dark ? 'markLight' : 'markWhite', beside ? 108 : card.layout === 'club' ? 66 : LOGO.w);
+    if (beside) addAlliance(files, card, look.ink, hasLogo);
+    if (banded) for (const [k, file] of [[1, 'strip.png'], [2, 'strip@2x.png'], [3, 'strip@3x.png']]) files[file] = cardBand(card, 375 * k, 144 * k);
     // one flat colour, as Wallet's real cards are; the band only where the real card itself runs from one colour to another
-    if (card.bg[1] && card.layout === 'corner') Object.assign(files, sheen(rgbOf(card.bg[0]), rgbOf(card.bg[1]), look.dark));
+    else if (card.bg[1] && card.layout === 'corner') Object.assign(files, sheen(rgbOf(card.bg[0]), rgbOf(card.bg[1]), look.dark));
     const serialNumber = `status-${(await sha1Hex(new TextEncoder().encode([card.airline, card.programme, card.number].join('|')))).slice(0, 24)}`;
     const pass = statusCardJson(card, {
       look,
-      logoText: hasLogo ? null : card.airlineName || card.programme,
+      logoText: hasLogo ? null : card.programme || card.airlineName,
       serialNumber,
       passTypeIdentifier: passTypeIdentifier || DEFAULTS.passTypeIdentifier,
       teamIdentifier: teamIdentifier || DEFAULTS.teamIdentifier,
@@ -925,5 +1033,5 @@ export function createPassKit(deps) {
     return { pkpass: await pack(files, pass, signer), files, pass, serialNumber };
   }
 
-  return { build, buildStatusCard, buildFlight, buildPassport, imaging: img };
+  return { build, cardBand, buildStatusCard, buildFlight, buildPassport, imaging: img };
 }
