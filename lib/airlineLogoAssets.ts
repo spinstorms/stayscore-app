@@ -40,7 +40,7 @@ export const AIRLINE_LOGO_ASSETS: Record<string, { src: number | { uri: string }
   '8F': { src: require('../assets/airline-logos/8F.png'), ratio: 2.000 },
   '8H': { src: require('../assets/airline-logos/8H.png'), ratio: 2.821 },
   '9V': { src: require('../assets/airline-logos/9V.png'), ratio: 8.026 },
-  'A3': { src: INLINE['A3'], ratio: 5.175 },
+  'A3': { src: INLINE['A3'], ratio: 3.592 },
   'A4': { src: require('../assets/airline-logos/A4.png'), ratio: 3.267 },
   'A5': { src: INLINE['A5'], ratio: 6.346 },
   'AA': { src: require('../assets/airline-logos/AA.png'), ratio: 1.019 },

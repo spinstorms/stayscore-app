@@ -1923,8 +1923,19 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
       // start it once per stop, automatically, when the app is opened inside the 12-hour window; only marked done once
       // it really started (it used to be marked first, so one failed start meant none ever again; Oliver 11 Dec)
       const autoKey = `liveCountdownStarted:${activeTrip.id}:${next.hotel.id}:${next.checkIn}`;
+      // a flight has ONE card, made in lib/liveFlight. This page used to put up its own, with no airline logo or flight
+      // number, over the good one (Oliver's Duo, AM 8, 29 Dec 2026: the Aeromexico logo vanished from the Lock Screen)
+      const flightCard = flying && leg?.fromCode && leg?.toCode ? legTimes(leg, homeZone) : null;
+      const takesOff = flightCard?.depart?.getTime();
+      if (silent && takesOff) {
+        const { startNextFlightLive } = require('../lib/liveFlight') as typeof import('../lib/liveFlight');
+        await startNextFlightLive({ auto: true });
+        return;
+      }
       if (silent && (await AsyncStorage.getItem(autoKey))) return;
-      const ok = await startTripLiveActivity({
+      const { flightLivePayload } = require('../lib/liveFlight') as typeof import('../lib/liveFlight');
+      const lands = flightCard?.arrive && !flightCard.estimated ? flightCard.arrive.getTime() : undefined;
+      const ok = await startTripLiveActivity(takesOff && leg ? await flightLivePayload(leg, activeTrip.name, next.hotel.id, takesOff, lands && lands > takesOff ? lands : undefined, homeZone) : {
         tripName: activeTrip.name,
         title: next.hotel.name,
         destCountry: next.hotel.country || undefined,

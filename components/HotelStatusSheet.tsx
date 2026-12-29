@@ -1,6 +1,6 @@
 import { Ionicons } from '../lib/SystemIcon';
-import React, { useEffect, useMemo, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Image as RNImage, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { dkTone } from '../lib/appearance';
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
@@ -8,6 +8,9 @@ import { PROGRAMMES, saveStatus, useLoyaltyStatuses, type LoyaltyStatus, type Pr
 import { setStayPaid, stayBookingFor } from '../lib/stayBookings';
 import { Text, TextInput } from '../lib/TText';
 import { useThemeColors } from '../lib/theme';
+import { BRAND_LOGO_ASSETS } from '../lib/bundledMedia';
+import { addHotelStatusCardToWallet } from '../lib/walletPass';
+import { LoyaltyProgramme } from './LoyaltyProgramme';
 
 const PAY_CURRENCIES = ['GBP', 'EUR', 'USD', 'AUD', 'CAD', 'CHF', 'JPY', 'SGD', 'AED'];
 
@@ -48,7 +51,11 @@ export function HotelStatusSheet({
     chipOn: isDark ? '#FF7A47' : '#C2410C',
   };
   const saved = useLoyaltyStatuses();
-  const list = useMemo(() => (only ? PROGRAMMES.filter((p) => p.id === only) : PROGRAMMES), [only]);
+  // saved first, then the rest
+  const list = useMemo(() => (only ? PROGRAMMES.filter((p) => p.id === only) : [...PROGRAMMES].sort((a, b) => Number(Boolean(saved[b.id])) - Number(Boolean(saved[a.id])))), [only, saved]);
+  const [find, setFind] = useState('');
+  const words = find.trim().toLowerCase();
+  const page = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const [draft, setDraft] = useState<Record<string, LoyaltyStatus>>({});
   const [open, setOpen] = useState<string | null>(null);
   const [paid, setPaid] = useState('');
@@ -75,88 +82,54 @@ export function HotelStatusSheet({
   const set = (id: ProgrammeId, patch: Partial<LoyaltyStatus>) =>
     setDraft((d) => ({ ...d, [id]: { ...(d[id] || { programme: id }), ...patch, programme: id } }));
 
+  const changed = list.some((p) => (['tier', 'number', 'name'] as const).some((k) => (draft[p.id]?.[k] || '') !== (saved[p.id]?.[k] || '')));
+  // on the loyalty page Save keeps it open with the new card at the top and its Wallet button; Done closes it
   const save = async () => {
     lightImpact();
     for (const p of list) {
       const d = draft[p.id];
       const s = saved[p.id];
-      if ((d?.tier || '') !== (s?.tier || '') || (d?.number || '') !== (s?.number || '')) {
-        await saveStatus({ programme: p.id, tier: d?.tier, number: d?.number });
+      if ((d?.tier || '') !== (s?.tier || '') || (d?.number || '') !== (s?.number || '') || (d?.name || '') !== (s?.name || '')) {
+        await saveStatus({ programme: p.id, tier: d?.tier, number: d?.number, name: d?.name });
       }
     }
     if (stay) {
       const amount = Number(paid.replace(/[^\d.,]/g, '').replace(/,(?=\d{3}\b)/g, '').replace(',', '.'));
       await setStayPaid(stay.hotelId, stay.checkIn, stay.checkOut, Number.isFinite(amount) ? amount : 0, cur);
     }
+    if (!only && !stay && changed) {
+      setOpen(null);
+      setFind('');
+      page.current?.scrollTo({ y: 0, animated: true });
+      return;
+    }
     onClose();
   };
 
-  // drawn as part of this sheet, not as a component of its own: made anew each time, it lost the keyboard at every letter
   const card = (p: Programme) => {
     const d = draft[p.id] || { programme: p.id };
-    const isOpen = open === p.id || list.length === 1;
-    const summary = [d.tier, d.number ? `${t('No.')} ${d.number}` : null].filter(Boolean).join(' · ');
+    const asset = p.logo ? BRAND_LOGO_ASSETS[p.logo] : undefined;
+    const size = asset ? RNImage.resolveAssetSource(asset) : null;
     return (
-      <View key={p.id} style={[s.card, { backgroundColor: c.card, borderColor: c.border }]}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ expanded: isOpen }}
-          onPress={() => setOpen(isOpen && list.length > 1 ? null : p.id)}
-          style={s.cardHead}
-        >
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={[s.cardTitle, { color: c.ink }]}>{p.name}</Text>
-            <Text style={[s.cardSub, { color: summary ? c.chipOn : c.muted }]} numberOfLines={1}>
-              {summary || t('Not added')}
-            </Text>
-          </View>
-          {list.length > 1 ? <Ionicons name={isOpen ? 'chevron-up' : 'chevron-down'} size={18} color={c.muted} /> : null}
-        </Pressable>
-        {isOpen ? (
-          <View style={{ gap: 10, marginTop: 10 }}>
-            {p.tiers ? (
-              <View style={s.chips}>
-                {p.tiers.map((tier) => {
-                  const on = d.tier === tier;
-                  return (
-                    <Pressable
-                      key={tier}
-                      accessibilityRole="radio"
-                      accessibilityState={{ selected: on }}
-                      onPress={() => {
-                        lightImpact();
-                        set(p.id, { tier: on ? undefined : tier });
-                      }}
-                      style={[s.chip, { borderColor: on ? c.orange : c.border, backgroundColor: on ? c.orange : 'transparent' }]}
-                    >
-                      <Text style={{ color: on ? '#FFFFFF' : c.ink, fontSize: 13, fontWeight: '700' }}>{tier}</Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            ) : (
-              <TextInput
-                value={d.tier || ''}
-                onChangeText={(v) => set(p.id, { tier: v })}
-                placeholder={t('Your status, as your card shows it')}
-                placeholderTextColor={c.muted}
-                style={[s.input, { backgroundColor: c.bg, borderColor: c.border, color: c.ink }]}
-                maxLength={40}
-              />
-            )}
-            <TextInput
-              value={d.number || ''}
-              onChangeText={(v) => set(p.id, { number: v })}
-              placeholder={t('Membership number')}
-              placeholderTextColor={c.muted}
-              autoCapitalize="characters"
-              autoCorrect={false}
-              style={[s.input, { backgroundColor: c.bg, borderColor: c.border, color: c.ink }]}
-              maxLength={30}
-            />
-          </View>
-        ) : null}
-      </View>
+      <LoyaltyProgramme
+        key={p.id}
+        kind="hotel"
+        id={p.id}
+        title={p.name}
+        logo={asset ? { src: asset, ratio: size?.width && size?.height ? size.width / size.height : 3 } : null}
+        tiers={p.tiers}
+        short={p.tierShort}
+        draft={d}
+        open={open === p.id || list.length === 1}
+        fixed={list.length === 1}
+        onOpen={() => { lightImpact(); setOpen(open === p.id ? null : p.id); }}
+        onChange={(patch) => set(p.id, patch)}
+        makePass={async () => {
+          await saveStatus({ programme: p.id, tier: d.tier, number: d.number, name: d.name });
+          return addHotelStatusCardToWallet(p, { programme: p.id, tier: d.tier?.trim(), number: d.number, name: d.name });
+        }}
+        c={c}
+      />
     );
   };
 
@@ -176,11 +149,14 @@ export function HotelStatusSheet({
               <Ionicons name="close" size={22} color={c.ink} />
             </Pressable>
           </View>
-          <ScrollView automaticallyAdjustKeyboardInsets keyboardDismissMode="on-drag" contentContainerStyle={{ gap: 10, paddingBottom: 8 }} keyboardShouldPersistTaps="handled">
+          <ScrollView ref={page} automaticallyAdjustKeyboardInsets keyboardDismissMode="on-drag" contentContainerStyle={{ gap: 10, paddingBottom: 8 }} keyboardShouldPersistTaps="handled">
             <Text style={[s.help, { color: c.sub }]}>
-              {t('Kept on this phone only. It goes on your Wallet pass for hotels in that programme, and nowhere else.')}
+              {t('Add your card to Wallet. Your hotel passes show your status too, on your Lock Screen on the day.')}
             </Text>
-            {list.map(card)}
+            {!only && !stay ? (
+              <TextInput value={find} onChangeText={setFind} placeholder={t('Find your hotel programme')} placeholderTextColor={c.muted} autoCorrect={false} clearButtonMode="while-editing" style={[s.find, { backgroundColor: c.card, borderColor: c.border, color: c.ink }]} />
+            ) : null}
+            {list.filter((p) => !words || `${p.name} ${p.short} ${p.site ?? ''}`.toLowerCase().includes(words)).map(card)}
             {stay && !hasImportedTotal ? (
               <View style={[s.card, { backgroundColor: c.card, borderColor: c.border, gap: 10 }]}>
                 <View>
@@ -220,7 +196,7 @@ export function HotelStatusSheet({
             ) : null}
           </ScrollView>
           <Pressable accessibilityRole="button" onPress={() => void save()} style={({ pressed }) => [s.save, { backgroundColor: c.orange, opacity: pressed ? 0.85 : 1 }]}>
-            <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '800' }}>{t('Save')}</Text>
+            <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '800' }}>{only || stay || changed ? t('Save') : t('Done')}</Text>
           </Pressable>
         </View>
       </View>
@@ -234,9 +210,9 @@ const s = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   eyebrow: { fontSize: 11, fontWeight: '900', letterSpacing: 1.2 },
   title: { fontSize: 20, fontWeight: '800', marginTop: 2 },
-  help: { fontSize: 13, lineHeight: 18 },
+  help: { fontSize: 15, lineHeight: 21 },
+  find: { borderWidth: 1, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, fontSize: 16 },
   card: { borderWidth: 1, borderRadius: 16, padding: 14 },
-  cardHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   cardTitle: { fontSize: 16, fontWeight: '800' },
   cardSub: { fontSize: 13, marginTop: 2 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },

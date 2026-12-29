@@ -29,6 +29,8 @@ import { localHotelName } from './travelExtras';
 import { baseHotelId, type TransportLeg } from './tripExport';
 import type { Hotel } from './types';
 import { widgetLogoKey } from './widgetSync';
+import { BRAND_LOGO_ASSETS } from './bundledMedia';
+import { statusColours } from './statusCards';
 
 type NativeWallet = {
   /** iPhone 1.7.11+: Apple's own "Add to Apple Wallet" button is in this build */
@@ -311,13 +313,17 @@ async function requestAndAdd(body: Record<string, unknown>): Promise<WalletResul
 async function airlineLogoPng(code?: string | null): Promise<string | undefined> {
   const c = (code || '').trim().toUpperCase().slice(0, 2);
   const a = c ? AIRLINE_LOGO_ASSETS[c] : undefined;
-  if (!a) return undefined;
+  return a ? bundledPng(a.src) : undefined;
+}
+
+/** A picture that ships in the app, as base64 PNG. */
+async function bundledPng(src: number | { uri: string }): Promise<string | undefined> {
   // the small logos are already text inside the app
-  if (typeof a.src !== 'number') return a.src.uri.split(',')[1];
+  if (typeof src !== 'number') return src.uri.split(',')[1];
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { Asset } = require('expo-asset');
-    const asset = Asset.fromModule(a.src);
+    const asset = Asset.fromModule(src);
     if (!asset.localUri) await asset.downloadAsync();
     const uri: string | null = asset.localUri ?? null;
     if (!uri) return undefined;
@@ -347,6 +353,24 @@ export async function addStatusCardToWallet(p: AirlineProgramme, status: Airline
     alliance: p.alliance,
     allianceTier: allianceTierFor(p, status.tier),
     logoPng: await airlineLogoPng(p.airline),
+    ...statusColours('air', p.id, status.tier),
+  });
+}
+
+/** The same card for a hotel programme (Marriott Bonvoy Titanium), in that tier's own colour. */
+export async function addHotelStatusCardToWallet(p: Programme, status: LoyaltyStatus): Promise<WalletResult> {
+  if (!status.tier) return 'unavailable';
+  const logo = p.logo ? BRAND_LOGO_ASSETS[p.logo] : undefined;
+  return requestAndAdd({
+    kind: 'status',
+    hotel: true,
+    airlineName: p.name,
+    programme: p.name,
+    tier: status.tier,
+    number: status.number,
+    name: status.name,
+    logoPng: logo ? await bundledPng(logo) : undefined,
+    ...statusColours('hotel', p.id, status.tier),
   });
 }
 

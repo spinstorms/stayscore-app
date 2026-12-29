@@ -121,7 +121,10 @@ export async function startNextFlightLive(opts: { auto?: boolean } = {}): Promis
           if (ok) await AsyncStorage.setItem(`liveFlightAuto:${best.leg.carrier || ''}:${best.leg.date || ''}:${best.leg.fromCode || ''}`, String(Date.now())).catch(() => undefined);
           return ok;
         }
+        // a card the trip page put up before 29 Dec 2026 has no flight date, number or airline logo: swap it for the full one
+        const bare = cur?.mode === 'flight' && !cur.flightDate && cur.fromCode === best.leg.fromCode && Math.abs((cur.departAtMs ?? 0) - best.dep) < 6 * 3600000;
         const stale =
+          bare ||
           sameLeg &&
           ((cur!.flightNumber || '') !== (best.leg.carrier || '') ||
             (cur!.arriveAtMs != null && cur!.departAtMs != null && cur!.arriveAtMs <= cur!.departAtMs) ||

@@ -341,6 +341,16 @@ SIMPLE HOME (26 Dec 2026, Oliver's brother and a friend found the app too compli
 
 # START HERE — handover to Claude Code (3 Dec 2026, 18:40 UK)
 
+**29 Dec 2026, afternoon (app 1.8.4 live on TestFlight, in Apple's review; no new native build until Oliver has checked and says yes):**
+- One Lock Screen card per flight, made only by `flightLivePayload` in lib/liveFlight.ts. The trip page used to put up its own with no airline logo or flight number. Never build a flight card anywhere else.
+- Loyalty card colours: edit docs/status-cards.json (each tier has its source), run scripts/status-card-colours.py, never pick a colour. lib/__tests__/statusCards.test.ts checks every tier has one.
+- The new Wallet card maker (supabase/functions/wallet-pass) is committed but NOT live: it waits for Oliver's yes, then run wallet-pass-deploy.yml.
+- Pixel Fold crash of 29 Dec 11:35 (folding while Android rebuilds the screen): patches/expo+58.0.26.patch, goes out with the next Android build (N288).
+- No line round a box whose photo reaches its edge (lib/floatBox.ts photoBox).
+- Oliver allows real flight look-ups in simulator tests, in moderation (cap 2,400 a month).
+- publish-stayodds.yml on the website now has time limits: a frozen copy step held the website for an hour.
+
+
 - 28 Dec 2026: the photo-tile hotel page is now the only hotel page, on every phone and tablet (the older branches in
   `components/HotelDetailContent.tsx` are dead code). Photos sharpen themselves (`components/SafeImage.tsx`, DESIGN.md "Sharp photos").
   Trips has a photo chooser (`components/trips/CoverPicker.tsx`; the choice stays on the phone). Compare's weather is one shared slide.

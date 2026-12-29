@@ -3,7 +3,8 @@
  * (AsyncStorage). It leaves the phone only inside a Wallet pass the traveller asks for, for a hotel in that
  * programme. Also the points estimate for a stay.
  *
- * Tier names are the programmes' own. Where we couldn't confirm a programme's current tiers, `tiers` is null and the
+ * Tier names are the programmes' own (all checked again 29 Dec 2026, with where each was found, in docs/status-cards.json).
+ * Where we couldn't confirm a programme's current tiers, `tiers` is null and the
  * traveller types their status as their card shows it (or leaves it blank and keeps just the number).
  *
  * Points estimates use only earning rates checked on the programme's own site (11 Dec 2026):
@@ -42,7 +43,30 @@ export type ProgrammeId =
   | 'mo'
   | 'shangrila'
   | 'slh'
-  | 'iprefer';
+  | 'iprefer'
+  | 'langham'
+  | 'jumeirah'
+  | 'withbanyan'
+  | 'dusit'
+  | 'oberoi'
+  | 'taj'
+  | 'clubitc'
+  | 'melia'
+  | 'centara'
+  | 'seibuprince'
+  | 'oneharmony'
+  | 'lotte'
+  | 'mymillennium'
+  | 'ascott'
+  | 'omni'
+  | 'choice'
+  | 'worldhotels'
+  | 'sonesta'
+  | 'scandic'
+  | 'strawberry'
+  | 'fraserworld'
+  | 'barcelo'
+  | 'rotana';
 
 export interface Programme {
   id: ProgrammeId;
@@ -55,13 +79,15 @@ export interface Programme {
   tiers: string[] | null;
   /** short tier names for the pass header (same order as tiers) */
   tierShort?: string[];
+  /** whose logo goes on the card: a brand in assets/brand-logos */
+  logo?: string;
   /** the programme's own site, where the points price for given dates can be checked */
   site?: string;
 }
 
 export const PROGRAMMES: Programme[] = [
   {
-    id: 'marriott', site: 'https://www.marriott.com/',
+    id: 'marriott', logo: 'marriott-bonvoy', site: 'https://www.marriott.com/',
     name: 'Marriott Bonvoy',
     short: 'BONVOY',
     pointsName: 'Bonvoy points',
@@ -69,36 +95,73 @@ export const PROGRAMMES: Programme[] = [
     tierShort: ['Member', 'Silver', 'Gold', 'Platinum', 'Titanium', 'Ambassador'],
   },
   {
-    id: 'hilton', site: 'https://www.hilton.com/',
+    id: 'hilton', logo: 'hilton-honors', site: 'https://www.hilton.com/',
     name: 'Hilton Honors',
     short: 'HILTON HONORS',
     pointsName: 'Hilton Honors points',
     tiers: ['Member', 'Silver', 'Gold', 'Diamond', 'Diamond Reserve'],
   },
-  { id: 'hyatt', site: 'https://www.hyatt.com/', name: 'World of Hyatt', short: 'HYATT', pointsName: 'Hyatt points', tiers: ['Member', 'Discoverist', 'Explorist', 'Globalist'] },
+  { id: 'hyatt', logo: 'world-of-hyatt', site: 'https://www.hyatt.com/', name: 'World of Hyatt', short: 'HYATT', pointsName: 'Hyatt points', tiers: ['Member', 'Discoverist', 'Explorist', 'Globalist'] },
   {
-    id: 'ihg', site: 'https://www.ihg.com/',
+    id: 'ihg', logo: 'ihg-one-rewards', site: 'https://www.ihg.com/',
     name: 'IHG One Rewards',
     short: 'IHG',
     pointsName: 'IHG points',
     tiers: ['Club', 'Silver Elite', 'Gold Elite', 'Platinum Elite', 'Diamond Elite'],
     tierShort: ['Club', 'Silver', 'Gold', 'Platinum', 'Diamond'],
   },
-  { id: 'accor', site: 'https://all.accor.com/', name: 'ALL Accor', short: 'ALL', pointsName: 'ALL Reward points', tiers: ['Classic', 'Silver', 'Gold', 'Platinum', 'Diamond', 'Limitless'] },
-  { id: 'gha', site: 'https://www.ghadiscovery.com/', name: 'GHA DISCOVERY', short: 'GHA DISCOVERY', tiers: ['Silver', 'Gold', 'Platinum', 'Titanium'] },
+  { id: 'accor', logo: 'accor', site: 'https://all.accor.com/', name: 'ALL Accor', short: 'ALL', pointsName: 'ALL Reward points', tiers: ['Classic', 'Silver', 'Gold', 'Platinum', 'Diamond', 'Limitless'] },
+  { id: 'gha', site: 'https://www.ghadiscovery.com/', name: 'GHA DISCOVERY', short: 'GHA DISCOVERY', tiers: ['Silver', 'Gold', 'Platinum', 'Titanium', 'Red'] },
   { id: 'wyndham', site: 'https://www.wyndhamhotels.com/', name: 'Wyndham Rewards', short: 'WYNDHAM', tiers: ['Blue', 'Gold', 'Platinum', 'Diamond'] },
-  { id: 'radisson', site: 'https://www.radissonhotels.com/', name: 'Radisson Rewards', short: 'RADISSON', tiers: ['Club', 'Premium', 'VIP'] },
-  { id: 'shangrila', site: 'https://www.shangri-la.com/', name: 'Shangri-La Circle', short: 'SHANGRI-LA CIRCLE', tiers: null },
-  { id: 'mo', site: 'https://www.mandarinoriental.com/', name: 'Fans of M.O.', short: 'FANS OF M.O.', tiers: null },
-  { id: 'leaders', site: 'https://www.lhw.com/', name: 'Leaders Club (LHW)', short: 'LEADERS CLUB', tiers: null },
-  { id: 'slh', site: 'https://slh.com/', name: 'SLH INVITED', short: 'SLH INVITED', tiers: null },
-  { id: 'iprefer', site: 'https://iprefer.com/', name: 'I Prefer Hotel Rewards', short: 'I PREFER', tiers: null },
+  { id: 'radisson', logo: 'radisson', site: 'https://www.radissonhotels.com/', name: 'Radisson Rewards', short: 'RADISSON', tiers: ['Club', 'Premium', 'VIP'] },
+  { id: 'shangrila', logo: 'shangri-la', site: 'https://www.shangri-la.com/', name: 'Shangri-La Circle', short: 'SHANGRI-LA CIRCLE', tiers: ['Gold', 'Jade', 'Diamond', 'Polaris'] },
+  { id: 'mo', logo: 'mandarin-oriental', site: 'https://www.mandarinoriental.com/', name: 'Fans of M.O.', short: 'FANS OF M.O.', tiers: ['Fan of M.O.', 'Silk', 'Pearl'] },
+  { id: 'leaders', logo: 'leading-hotels-of-the-world', site: 'https://www.lhw.com/', name: 'Leaders Club (LHW)', short: 'LEADERS CLUB', tiers: ['Club', 'Sterling', 'Aurelian'] },
+  { id: 'slh', logo: 'small-luxury-hotels', site: 'https://slh.com/', name: 'SLH Club', short: 'SLH CLUB', tiers: ['Club 01', 'Club 02', 'Club 03'] },
+  { id: 'iprefer', logo: 'preferred-hotels', site: 'https://iprefer.com/', name: 'I Prefer Hotel Rewards', short: 'I PREFER', tiers: ['Silver', 'Gold', 'Titanium'] },
+  { id: 'langham', logo: 'langham', site: 'https://www.brilliantbylangham.com/', name: 'Brilliant by Langham', short: 'LANGHAM', tiers: ['Onyx', 'Topaz', 'Diamond', 'Sapphire', 'Ruby'] },
+  { id: 'jumeirah', logo: 'jumeirah', site: 'https://www.jumeirah.com/', name: 'Jumeirah One', short: 'JUMEIRAH ONE', tiers: ['Member', 'Silver', 'Gold', 'Platinum'] },
+  { id: 'withbanyan', logo: 'banyan-tree', site: 'https://www.withbanyan.com/', name: 'withBanyan', short: 'WITHBANYAN', tiers: ['Wanderer', 'Explorer', 'Voyager', 'Luminary'] },
+  { id: 'dusit', logo: 'dusit-thani', site: 'https://www.dusit.com/loyalty/', name: 'Dusit Gold', short: 'DUSIT GOLD', tiers: ['Silver', 'Gold', 'Platinum'] },
+  { id: 'oberoi', logo: 'oberoi', site: 'https://www.oberoihotels.com/', name: 'Oberoi One', short: 'OBEROI ONE', tiers: ['Blue', 'Silver', 'Gold', 'Platinum'] },
+  { id: 'taj', logo: 'taj-hotels', site: 'https://www.tajhotels.com/', name: 'Taj InnerCircle NeuPass', short: 'TAJ', tiers: ['Copper', 'Silver', 'Gold', 'Platinum'] },
+  { id: 'clubitc', site: 'https://www.itchotels.com/', name: 'Club ITC', short: 'CLUB ITC', tiers: ['Member', 'Silver', 'Gold', 'Platinum', 'Platinum Select'] },
+  { id: 'melia', logo: 'meli', site: 'https://www.melia.com/', name: 'MeliáRewards', short: 'MELIÁ', tiers: ['White', 'Silver', 'Gold', 'Platinum', 'Platinum for Life'] },
+  { id: 'centara', logo: 'centara-hotels-and-resorts', site: 'https://www.centarahotelsresorts.com/centarathe1', name: 'CentaraThe1', short: 'CENTARA', tiers: ['Preferred', 'Silver', 'Gold', 'Platinum Elite'] },
+  { id: 'seibuprince', site: 'https://www.seibuprince.com/loyalty', name: 'Seibu Prince Global Rewards', short: 'SEIBU PRINCE', tiers: ['Blue', 'Gold', 'Platinum', 'Diamond'] },
+  { id: 'oneharmony', logo: 'okura', site: 'https://www.ohm.okura-nikko.com/en/', name: 'One Harmony (Okura Nikko)', short: 'ONE HARMONY', tiers: ['Member', 'Loyal', 'Exclusive', 'Exclusive Plus'] },
+  { id: 'lotte', logo: 'lotte', site: 'https://www.lottehotel.com/', name: 'Lotte Hotel Rewards', short: 'LOTTE', tiers: ['Member', 'Silver', 'Gold', 'Platinum', 'Diamond'] },
+  { id: 'mymillennium', site: 'https://www.millenniumhotels.com/', name: 'MyMillennium', short: 'MILLENNIUM', tiers: ['Classic', 'Silver', 'Prestige'] },
+  { id: 'ascott', site: 'https://www.discoverasr.com/', name: 'Ascott Star Rewards', short: 'ASCOTT', tiers: ['Classic', 'Silver', 'Gold', 'Platinum'] },
+  { id: 'omni', site: 'https://www.omnihotels.com/loyalty', name: 'Omni Select Guest', short: 'OMNI', tiers: ['Member', 'Insider', 'Champion', 'Icon'] },
+  { id: 'choice', site: 'https://www.choicehotels.com/choice-privileges', name: 'Choice Privileges', short: 'CHOICE', tiers: ['Member', 'Gold', 'Platinum', 'Diamond', 'Titanium'] },
+  { id: 'worldhotels', site: 'https://www.bestwestern.com/en_US/best-western-rewards.html', name: 'WorldHotels Rewards (Best Western)', short: 'WORLDHOTELS', tiers: ['Bronze', 'Silver', 'Gold'] },
+  { id: 'sonesta', site: 'https://www.sonesta.com/', name: 'Sonesta Travel Pass', short: 'SONESTA', tiers: ['Bronze', 'Silver', 'Gold', 'Platinum'] },
+  { id: 'scandic', site: 'https://www.scandichotels.com/scandic-friends', name: 'Scandic Friends', short: 'SCANDIC', tiers: null },
+  { id: 'strawberry', site: 'https://www.strawberryhotels.com/membership', name: 'Strawberry', short: 'STRAWBERRY', tiers: ['Blue', 'Silver', 'Gold', 'Platinum'] },
+  { id: 'fraserworld', site: 'https://www.frasershospitality.com/en/fraser-world/', name: 'Fraser World', short: 'FRASER', tiers: ['Crystal', 'Sapphire', 'Diamond'] },
+  { id: 'barcelo', logo: 'barcel', site: 'https://www.barcelo.com/en-us/mybarcelo/', name: 'my Barceló', short: 'BARCELÓ', tiers: ['Essential', 'Special', 'Unique'] },
+  { id: 'rotana', site: 'https://www.rotana.com/rotanarewards', name: 'Rotana Rewards Select', short: 'ROTANA', tiers: ['Select', 'Select Gold', 'Select Platinum'] },
 ];
 
 export const programmeById = (id: string): Programme | undefined => PROGRAMMES.find((p) => p.id === id);
 
 /** GHA DISCOVERY member brands we can name with confidence */
 const GHA = /\b(kempinski|anantara|corinthia|pan pacific|parkroyal|avani|tivoli|nh collection)\b/i;
+
+const OWN_PROGRAMMES: [RegExp, ProgrammeId][] = [
+  [/^(the )?langham|^cordis/i, 'langham'],
+  [/^jumeirah/i, 'jumeirah'],
+  [/^(banyan tree|angsana)/i, 'withbanyan'],
+  [/^dusit/i, 'dusit'],
+  [/^(the )?oberoi/i, 'oberoi'],
+  [/^taj\b/i, 'taj'],
+  [/^(gran )?meli[aá]|^paradisus|^me by meli/i, 'melia'],
+  [/^centara/i, 'centara'],
+  [/^(the )?okura/i, 'oneharmony'],
+  [/^lotte/i, 'lotte'],
+  [/^(royal hideaway|barcel[oó])/i, 'barcelo'],
+];
 
 /** The programme a hotel belongs to, from the app's brand data; null when it has none (or we can't be sure). */
 export function programmeForHotel(h: Pick<Hotel, 'brand' | 'name'> & Partial<Hotel>): Programme | null {
@@ -134,6 +197,8 @@ export function programmeForHotel(h: Pick<Hotel, 'brand' | 'name'> & Partial<Hot
   if (!id && /preferred hotels/i.test(raw)) id = 'iprefer';
   if (!id && /wyndham/i.test(raw)) id = 'wyndham';
   if (!id && /radisson/i.test(raw)) id = 'radisson';
+  // the hotel groups with a programme of their own (checked 29 Dec 2026, docs/status-cards.json)
+  if (!id && !parent) id = OWN_PROGRAMMES.find(([rx]) => rx.test(primary || raw))?.[1];
   return id ? programmeById(id) ?? null : null;
 }
 
@@ -144,6 +209,8 @@ export interface LoyaltyStatus {
   /** a tier from the programme's list, or what the traveller typed */
   tier?: string;
   number?: string;
+  /** name as on the card (optional) */
+  name?: string;
 }
 
 const KEY = 'stayodds_loyalty_v1';
@@ -173,7 +240,8 @@ export async function saveStatus(s: LoyaltyStatus): Promise<void> {
   const all = { ...(await loyaltyStatuses()) };
   const tier = (s.tier || '').replace(/\s+/g, ' ').trim().slice(0, 40);
   const number = (s.number || '').replace(/\s+/g, ' ').trim().slice(0, 30);
-  if (tier || number) all[s.programme] = { programme: s.programme, tier: tier || undefined, number: number || undefined };
+  const name = (s.name || '').replace(/\s+/g, ' ').trim().slice(0, 50);
+  if (tier || number) all[s.programme] = { programme: s.programme, tier: tier || undefined, number: number || undefined, name: name || undefined };
   else delete all[s.programme];
   memo = all;
   listeners.forEach((f) => f(all));

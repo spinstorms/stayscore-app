@@ -1,6 +1,5 @@
 import { Ionicons } from '../lib/SystemIcon';
-import { Image } from 'expo-image';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { AIRLINE_LOGO_ASSETS } from '../lib/airlineLogoAssets';
 import { AIRLINE_PROGRAMMES, allianceTierFor, saveAirlineStatus, useAirlineStatuses, type AirlineProgramme, type AirlineStatus } from '../lib/airlineStatus';
@@ -9,8 +8,8 @@ import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
 import { Text, TextInput } from '../lib/TText';
 import { useThemeColors } from '../lib/theme';
-import { addStatusCardToWallet, googleWallet } from '../lib/walletPass';
-import { AddToWalletButton } from './WalletPassButton';
+import { addStatusCardToWallet } from '../lib/walletPass';
+import { LoyaltyProgramme } from './LoyaltyProgramme';
 
 /**
  * Airline status: the traveller's tier and number per frequent flyer programme, kept on this phone only. A saved
@@ -32,6 +31,8 @@ export function AirlineStatusSheet({ visible, onClose }: { visible: boolean; onC
   const saved = useAirlineStatuses();
   const [draft, setDraft] = useState<Record<string, AirlineStatus>>({});
   const [open, setOpen] = useState<string | null>(null);
+  const [find, setFind] = useState('');
+  const page = useRef<React.ComponentRef<typeof ScrollView>>(null);
   useEffect(() => {
     if (visible) setDraft({ ...saved });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -45,13 +46,19 @@ export function AirlineStatusSheet({ visible, onClose }: { visible: boolean; onC
       await saveAirlineStatus({ programme: p.id, tier: d?.tier, number: d?.number, name: d?.name });
     }
   };
+  const changed = AIRLINE_PROGRAMMES.some((p) => (['tier', 'number', 'name'] as const).some((k) => (draft[p.id]?.[k] || '') !== (saved[p.id]?.[k] || '')));
+  // Save keeps the page open with the new card at the top and its Wallet button; Done closes it
   const saveAll = async () => {
     lightImpact();
+    if (!changed) return onClose();
     for (const p of AIRLINE_PROGRAMMES) await persist(p);
-    onClose();
+    setOpen(null);
+    setFind('');
+    page.current?.scrollTo({ y: 0, animated: true });
   };
   // saved first, then the rest
-  const list = [...AIRLINE_PROGRAMMES].sort((a, b) => Number(Boolean(saved[b.id])) - Number(Boolean(saved[a.id])));
+  const words = find.trim().toLowerCase();
+  const list = AIRLINE_PROGRAMMES.filter((p) => !words || `${p.airlineName} ${p.programme} ${p.airline} ${p.alliance ?? ''}`.toLowerCase().includes(words)).sort((a, b) => Number(Boolean(saved[b.id])) - Number(Boolean(saved[a.id])) || a.airlineName.localeCompare(b.airlineName));
 
   return (
     <Modal visible={visible} transparent animationType="slide" statusBarTranslucent onRequestClose={onClose}>
@@ -66,91 +73,41 @@ export function AirlineStatusSheet({ visible, onClose }: { visible: boolean; onC
               <Ionicons name="close" size={22} color={c.ink} />
             </Pressable>
           </View>
-          <ScrollView automaticallyAdjustKeyboardInsets keyboardDismissMode="on-drag" contentContainerStyle={{ gap: 10, paddingBottom: 8 }} keyboardShouldPersistTaps="handled">
+          <ScrollView ref={page} automaticallyAdjustKeyboardInsets keyboardDismissMode="on-drag" contentContainerStyle={{ gap: 10, paddingBottom: 8 }} keyboardShouldPersistTaps="handled">
             <Text style={[s.help, { color: c.sub }]}>
-              {googleWallet ? t('Kept on this phone only. Make your own status card for Google Wallet, and see your status on your flight passes. It is your card, made in StayOdds, not one issued by the airline.') : t('Kept on this phone only. Make your own status card for Apple Wallet, and see your status on your flight passes. It is your card, made in StayOdds, not one issued by the airline.')}
+              {t('Add your card to Wallet. Your flight passes show your status too, on your Lock Screen on the day.')}
             </Text>
+            {AIRLINE_PROGRAMMES.length > 20 ? (
+              <TextInput value={find} onChangeText={setFind} placeholder={t('Find your airline')} placeholderTextColor={c.muted} autoCorrect={false} clearButtonMode="while-editing" style={[s.find, { backgroundColor: c.card, borderColor: c.border, color: c.ink }]} />
+            ) : null}
             {list.map((p) => {
               const d = draft[p.id] || { programme: p.id };
-              const isOpen = open === p.id;
-              const logo = AIRLINE_LOGO_ASSETS[p.airline];
-              const alliance = allianceTierFor(p, d.tier);
-              const sv = saved[p.id];
+              const level = allianceTierFor(p, d.tier);
               return (
-                <View key={p.id} style={[s.card, { backgroundColor: c.card, borderColor: c.border }]}>
-                  <Pressable accessibilityRole="button" accessibilityState={{ expanded: isOpen }} onPress={() => setOpen(isOpen ? null : p.id)} style={s.cardHead}>
-                    {logo ? (
-                      <View style={[s.logoBox, { backgroundColor: '#FFFFFF' }]}>
-                        <Image source={logo.src} style={{ width: 64, height: 64 / Math.max(1, logo.ratio) }} contentFit="contain" />
-                      </View>
-                    ) : null}
-                    <View style={{ flex: 1, minWidth: 0 }}>
-                      <Text style={[s.cardTitle, { color: c.ink }]} numberOfLines={1}>
-                        {p.programme}
-                      </Text>
-                      <Text style={[s.cardSub, { color: sv?.tier ? c.chipOn : c.muted }]} numberOfLines={1}>
-                        {sv?.tier ? [sv.tier, alliance && p.alliance ? `${p.alliance} ${alliance}` : null].filter(Boolean).join(' · ') : p.airlineName}
-                      </Text>
-                    </View>
-                    <Ionicons name={isOpen ? 'chevron-up' : 'chevron-down'} size={18} color={c.muted} />
-                  </Pressable>
-                  {isOpen ? (
-                    <View style={{ gap: 10, marginTop: 10 }}>
-                      <View style={s.chips}>
-                        {p.tiers.map((tier) => {
-                          const on = d.tier === tier.name;
-                          return (
-                            <Pressable
-                              key={tier.name}
-                              accessibilityRole="radio"
-                              accessibilityState={{ selected: on }}
-                              onPress={() => {
-                                lightImpact();
-                                set(p.id, { tier: on ? undefined : tier.name });
-                              }}
-                              style={[s.chip, { borderColor: on ? c.chipOn : c.border, backgroundColor: on ? c.chipOn : 'transparent' }]}
-                            >
-                              <Text style={{ color: on ? '#FFFFFF' : c.ink, fontSize: 13, fontWeight: '700' }}>{tier.name}</Text>
-                            </Pressable>
-                          );
-                        })}
-                      </View>
-                      <TextInput
-                        value={d.number || ''}
-                        onChangeText={(v) => set(p.id, { number: v })}
-                        placeholder={t('Membership number')}
-                        placeholderTextColor={c.muted}
-                        autoCapitalize="characters"
-                        autoCorrect={false}
-                        style={[s.input, { backgroundColor: c.bg, borderColor: c.border, color: c.ink }]}
-                        maxLength={30}
-                      />
-                      <TextInput
-                        value={d.name || ''}
-                        onChangeText={(v) => set(p.id, { name: v })}
-                        placeholder={t('Name on the card (optional)')}
-                        placeholderTextColor={c.muted}
-                        autoCapitalize="words"
-                        style={[s.input, { backgroundColor: c.bg, borderColor: c.border, color: c.ink }]}
-                        maxLength={50}
-                      />
-                      {d.tier ? (
-                        <AddToWalletButton
-                          label={`${p.programme} ${d.tier}`}
-                          make={async () => {
-                            await persist(p);
-                            return addStatusCardToWallet(p, { programme: p.id, tier: d.tier, number: d.number, name: d.name });
-                          }}
-                        />
-                      ) : null}
-                    </View>
-                  ) : null}
-                </View>
+                <LoyaltyProgramme
+                  key={p.id}
+                  kind="air"
+                  id={p.id}
+                  title={p.programme}
+                  sub={p.airlineName}
+                  logo={AIRLINE_LOGO_ASSETS[p.airline]}
+                  tiers={p.tiers.map((x) => x.name)}
+                  draft={d}
+                  alliance={level && p.alliance ? `${p.alliance} ${level}` : undefined}
+                  open={open === p.id}
+                  onOpen={() => { lightImpact(); setOpen(open === p.id ? null : p.id); }}
+                  onChange={(patch) => set(p.id, patch)}
+                  makePass={async () => {
+                    await persist(p);
+                    return addStatusCardToWallet(p, { programme: p.id, tier: d.tier, number: d.number, name: d.name });
+                  }}
+                  c={c}
+                />
               );
             })}
           </ScrollView>
           <Pressable accessibilityRole="button" onPress={() => void saveAll()} style={({ pressed }) => [s.save, { backgroundColor: c.orange, opacity: pressed ? 0.85 : 1 }]}>
-            <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '800' }}>{t('Save')}</Text>
+            <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '800' }}>{changed ? t('Save') : t('Done')}</Text>
           </Pressable>
         </View>
       </View>
@@ -163,14 +120,7 @@ const s = StyleSheet.create({
   sheet: { maxHeight: '88%', borderTopLeftRadius: 26, borderTopRightRadius: 26, borderWidth: 1, padding: 18, paddingBottom: 30, gap: 12, width: '100%', maxWidth: 720, alignSelf: 'center' },
   head: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   title: { fontSize: 20, fontWeight: '800' },
-  help: { fontSize: 13, lineHeight: 18 },
-  card: { borderWidth: 1, borderRadius: 16, padding: 14 },
-  cardHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  logoBox: { width: 76, height: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  cardTitle: { fontSize: 16, fontWeight: '800' },
-  cardSub: { fontSize: 13, marginTop: 2 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  chip: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7 },
-  input: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, fontSize: 15 },
+  help: { fontSize: 15, lineHeight: 21 },
+  find: { borderWidth: 1, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, fontSize: 16 },
   save: { borderRadius: 14, paddingVertical: 14, alignItems: 'center' },
 });
