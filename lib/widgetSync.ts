@@ -2080,6 +2080,7 @@ export async function refreshLiveActivity(): Promise<void> {
     // a landing time at or before take-off is a bad saved time: never call the flight landed before it leaves
     const arrRaw = p.arriveAtMs ?? p.targetTimestampMs;
     const arrive = arrRaw > dep ? arrRaw : dep + 3 * 3600000;
+    if (now > dep && now < arrive) void (require('./planePosition') as typeof import('./planePosition')).hearForCard(p.flightNumber, p.fromCode, p.toCode).catch(() => undefined);
     let phase: string | null = null;
     if (now >= arrive && now > dep) phase = 'landed';
     else if (now < dep && dep - now < 45 * 60000) phase = 'boarding';

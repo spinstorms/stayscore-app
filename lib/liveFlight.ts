@@ -83,6 +83,14 @@ export async function startNextFlightLive(opts: { auto?: boolean } = {}): Promis
         }
       }
     }
+    // a new version from the store can take the card down with the old one: that is not the person putting it away (29 Dec 2026)
+    let updated = false;
+    if (opts.auto && Platform.OS === 'ios') {
+      const { nativeVersion } = require('./nativeVersion') as typeof import('./nativeVersion');
+      const last = await AsyncStorage.getItem('stayodds_card_app_version').catch(() => null);
+      updated = last != null && last !== nativeVersion();
+      if (last !== nativeVersion()) await AsyncStorage.setItem('stayodds_card_app_version', nativeVersion()).catch(() => undefined);
+    }
     if (!best) return false;
     if (Platform.OS === 'android') return await startAndroidFlight(best, names[best.tripId] || 'Your trip', home, now, !!opts.auto);
     if (opts.auto) {
@@ -140,7 +148,7 @@ export async function startNextFlightLive(opts: { auto?: boolean } = {}): Promis
       // Apple ends a card 8 hours after it starts: one started 12 hours ahead was gone four hours before take-off and never
       // came back (29 Dec 2026). Started less than 7.5 hours ago and not showing = put away by hand, so it stays away.
       const began = Number(await AsyncStorage.getItem(key).catch(() => null)) || 0;
-      if (began === 1 || now - began < 7.5 * 3600000) return false;
+      if (!updated && (began === 1 || now - began < 7.5 * 3600000)) return false;
       const ok = await startNextFlightLive();
       if (ok) await AsyncStorage.setItem(key, String(Date.now())).catch(() => undefined);
       return ok;

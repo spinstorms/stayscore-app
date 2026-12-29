@@ -1030,3 +1030,4 @@ Hotel pages: the look at the entrance (Look Around, Street View) is now the firs
 2026-12-29 20:19 Flight board on an open Android fold: airport and time clear of the menu
 2026-12-29 Google Wallet cards carry the programme's own logo and artwork; Done and Save clear of Android's three buttons on the loyalty and flight sheets
 2026-12-29 21:20 The plane's place goes on the Lock Screen and Watch card as soon as the app hears it; the travel day question waits for the welcome guide; Moxy logo clean on white
+2026-12-29 21:20 The flight card comes back by itself after an app update, and hears where the plane is each time the app opens

@@ -82,6 +82,33 @@ async function tellCard(flight: string, p: PlaneSeen): Promise<void> {
   if (said) await w.updateLiveActivityState({ plane: JSON.stringify({ ...said, flight, lat: p.lat, lng: p.lng, track: p.track ?? undefined }) });
 }
 
+/** the app opened with a flight's card up: ask where the plane is for the card, on whatever page (free; at most every 5 minutes) */
+export async function hearForCard(carrier: string | undefined, fromCode: string | undefined, toCode: string | undefined): Promise<void> {
+  const { airportByCode } = require('./airports') as typeof import('./airports');
+  const flight = (carrier || '').toUpperCase().replace(/\s+/g, ''), from = airportByCode(fromCode), to = airportByCode(toCode);
+  if (!from || !to || !/^[A-Z0-9]{2}\d{1,4}[A-Z]?$/.test(flight)) return;
+  const id = `${flight}|${from.lat},${from.lng}|${to.lat},${to.lng}`, had = seen[id];
+  if (had && Date.now() - had.asked < EVERY) {
+    if (had.p) await tellCard(flight, had.p);
+    return;
+  }
+  seen[id] = { asked: Date.now(), p: had?.p ?? null };
+  try {
+    const r = await fetch(`${URL}?flight=${flight}&ax=${from.lat}&ay=${from.lng}&bx=${to.lat}&by=${to.lng}`, { headers: { apikey: BRAND.supabasePublishableKey } });
+    const p = r.ok ? await r.json() : null;
+    if (p?.status !== 'live') {
+      // nobody hears it: the flight's own page may still ask OpenSky straight away
+      seen[id].asked = had?.asked ?? 0;
+      return;
+    }
+    seen[id].p = had?.p && had.p.at > p.at ? withMore(had.p, p) : p;
+    watchers.forEach((tell) => tell());
+    await tellCard(flight, seen[id].p as PlaneSeen);
+  } catch {
+    seen[id].asked = had?.asked ?? 0;
+  }
+}
+
 export function usePlanePosition(carrier: string | undefined, from: P | null | undefined, to: P | null | undefined, inAir: boolean, now: number, /** how far along it should be by its times, 0 to 1 */ part?: number) {
   const flight = (carrier || '').toUpperCase().replace(/\s+/g, '');
   const id = inAir && from && to && /^[A-Z0-9]{2}\d{1,4}[A-Z]?$/.test(flight) ? `${flight}|${from.lat},${from.lng}|${to.lat},${to.lng}` : '';
