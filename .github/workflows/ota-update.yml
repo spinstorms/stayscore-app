@@ -55,10 +55,12 @@ jobs:
             LIST="${LIST:+$LIST,}\"$OLD\""
           done
           echo "list=[$LIST]" >> "$GITHUB_OUTPUT"
-      - name: Hotel data slot (pull from Supabase at most twice a day, to stay inside the free egress)
+      - name: Version of the hotel data on the website (a new list goes out with the next update; nothing is read from Supabase)
         id: slot
-        run: echo "slot=$(date -u +%Y%m%d)-$(( 10#$(date -u +%H) / 12 ))" >> "$GITHUB_OUTPUT"
-      - name: Reuse this half-day's hotel data if another run already pulled it
+        run: |
+          V=$(curl -fsS --max-time 20 https://uncharteditinerary.com/data/data-version.json | python3 -c "import json,sys; print(json.load(sys.stdin)['v'])" || true)
+          echo "slot=v2-${V:-$(date -u +%Y%m%d%H)}" >> "$GITHUB_OUTPUT"
+      - name: Reuse the same hotel data if another run already prepared it
         id: datacache
         uses: actions/cache@v4
         with:

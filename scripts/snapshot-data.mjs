@@ -27,7 +27,7 @@ const INSIGHTS = 'https://stayodds.com/insights/';
 
 async function sbSelect(table) {
   const all = [];
-  for (let offset = 0; offset < 5000; offset += 1000) {
+  for (let offset = 0; offset < 50000; offset += 1000) {
     const res = await fetch(`${SB_URL}/rest/v1/${table}?select=*&limit=1000&offset=${offset}`, {
       headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, Accept: 'application/json' },
     });
@@ -59,13 +59,18 @@ const save = (name, data) => {
 async function loadBuildPayload() {
   const ts = createRequire(join(root, 'package.json'))('typescript');
   const tmp = mkdtempSync(join(tmpdir(), 'stayodds-payload-'));
-  for (const name of ['brand', 'placeholders', 'payload']) {
-    const src = readFileSync(join(root, 'lib', `${name}.ts`), 'utf8');
-    let out = ts.transpileModule(src, {
+  // payload.ts and every file of ours it imports, found by following the imports: a fixed list of names went out of date
+  // on 22 Dec 2026 (filmMatch), and each update then carried the 15 MB of raw tables for a week instead of the finished list
+  const todo = ['payload'];
+  for (let i = 0; i < todo.length; i++) {
+    const src = readFileSync(join(root, 'lib', `${todo[i]}.ts`), 'utf8');
+    const out = ts.transpileModule(src, {
       compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022, verbatimModuleSyntax: false },
-    }).outputText;
-    out = out.replace(/from '\.\/(brand|placeholders|payload)'/g, "from './$1.mjs'").replace(/^import .* from '\.\/types';$/m, '');
-    writeFileSync(join(tmp, `${name}.mjs`), out);
+    }).outputText.replace(/^import .* from '\.\/types';$/m, '').replace(/from '\.\/([\w-]+)'/g, (_, name) => {
+      if (!todo.includes(name)) todo.push(name);
+      return `from './${name}.mjs'`;
+    });
+    writeFileSync(join(tmp, `${todo[i]}.mjs`), out);
   }
   return (await import(pathToFileURL(join(tmp, 'payload.mjs')).href)).buildPayload;
 }
@@ -73,8 +78,13 @@ async function loadBuildPayload() {
 async function main() {
   // Hotel directory (required tables first; optional ones fall back to empty, like the app does)
   try {
-    const props = await sbSelect('properties');
-    const opt = (t) => sbSelect(t).catch(() => []);
+    // The website's own copy of the tables, the file the app itself downloads: complete, with our corrections in it, and
+    // nothing read from Supabase. The old way stopped at 5,000 rows a table, so half the guest scores and the newest
+    // awards were missing from the bundled copy until the app had refreshed itself (29 Dec 2026).
+    const site = await json(`${LIVE}/data/app-tables.json`, null);
+    const fromSite = Array.isArray(site?.properties) && site.properties.length > 100;
+    const props = fromSite ? site.properties : await sbSelect('properties');
+    const opt = (t) => (fromSite ? site[t] || [] : sbSelect(t).catch(() => []));
     const [facts, fhReviews, licensedScores, awards, editorial, ytReviews, bookingLinks] = await Promise.all([
       opt('property_facts'),
       opt('first_hand_reviews'),
@@ -84,6 +94,7 @@ async function main() {
       opt('youtube_reviews'),
       opt('booking_links'),
     ]);
+    console.log(`snapshot: ${fromSite ? 'website copy' : 'Supabase'}: ${props.length} hotels, ${awards.length} awards, ${licensedScores.length} guest scores, ${ytReviews.length} videos`);
     const [videosRes, affRes] = await Promise.all([
       json(`${LIVE}/data/videos.json`, { videos: [], shorts: [] }),
       json(`${LIVE}/data/affiliates.json`, { curated: [], fromVideos: [] }),
@@ -105,6 +116,7 @@ async function main() {
         data = buildPayload({ ...raw, savedRatings });
         console.log(`snapshot: prepared ${data.hotels.length} hotels`);
       } catch (e) {
+        if (process.env.GITHUB_ACTIONS) console.log(`::warning::The finished hotel list could not be prepared: ${e.message}`);
         console.warn(`snapshot: could not prepare the hotel list here (${e.message}); bundling raw tables instead`);
       }
       save('snapshot.json', data);

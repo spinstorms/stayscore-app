@@ -227,7 +227,7 @@ export function SimplePage({ page, question, back, own, pushed, noWatch, noFull,
           {extra}
           <View style={wide ? { flexDirection: 'row', alignItems: 'stretch', gap: GAP } : null}>
           {/* the same two columns as the photos above, so every edge lines up (Oliver, 28 Dec 2026: "that's what bothers me") */}
-          {wide && factBox ? <View style={{ width: Math.round((w - GAP) * (1.3 / 2.3)) }}>{factBox}</View> : null}
+          {wide && factBox ? <View style={{ width: below || !noFull ? Math.round((w - GAP) * (1.3 / 2.3)) : w }}>{factBox}</View> : null}
           {below || !noFull ? (
             <View style={wide ? (factBox ? { width: w - GAP - Math.round((w - GAP) * (1.3 / 2.3)) } : { flex: 1 }) : null}>
               <FloatIn style={{ gap: GAP, justifyContent: 'center', flexGrow: 1 }}>
@@ -513,12 +513,12 @@ export function SimpleTrips() {
   );
 }
 
-function Chip({ on, label, name, icon, tight, onPress }: { /** on a phone: less space inside, and the line is filled to its edge, so no button sits alone */ tight?: boolean; icon?: React.ComponentProps<typeof Ionicons>['name']; on: boolean; label: string; name?: string; onPress: () => void }) {
+function Chip({ on, label, name, icon, tight, half, onPress }: { /** two to a line, in equal columns (a folded Duo) */ half?: boolean; /** on a phone: less space inside, and the line is filled to its edge, so no button sits alone */ tight?: boolean; icon?: React.ComponentProps<typeof Ionicons>['name']; on: boolean; label: string; name?: string; onPress: () => void }) {
   const { colors, isDark } = useThemeColors();
   return (
     <PressableBounce
       scaleTo={0.95}
-      wrapStyle={tight ? { flexGrow: 1 } : undefined}
+      wrapStyle={half ? { flexGrow: 1, flexShrink: 1, flexBasis: 0 } : tight ? { flexGrow: 1 } : undefined}
       onPress={() => { selectionTick(); onPress(); }}
       accessibilityRole="button"
       accessibilityState={{ selected: on }}
@@ -844,6 +844,8 @@ export function SimpleByWeather() {
   const [heat, setHeat] = useState<Heat | null>('warm');
   const [extras, setExtras] = useState<Extra[]>(['dry']);
   const [more, setMore] = useState(12);
+  const [wraps, setWraps] = useState(false);
+  const narrow = phone && wraps;
   const wx = useMemo(() => (d?.year ? withBuiltIn(d.year).wx ?? [] : []), [d]);
   const list = useMemo(() => findByWeather(wx, month, heat, extras), [wx, month, heat, extras]);
   const rain = (mm: number) => (inches ? `${num1(mm / 25.4)} ${t('inches of rain')}` : `${mm} ${t('mm of rain')}`);
@@ -870,9 +872,14 @@ export function SimpleByWeather() {
       above={
         <>
           <ChipRow inOrder value={String(month)} onPick={(k) => { setMore(12); setMonth(Number(k)); }} items={Array.from({ length: 12 }, (_, i) => (first + i) % 12).map((m) => ({ k: String(m), name: monthShort(m), long: monthLong(m) }))} />
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {HEATS.map((x) => (
-              <Chip key={x.k} tight={phone} on={heat === x.k} icon={x.i} label={t(x.n)} name={`${t(x.n)}, ${range(x.k)}`} onPress={() => { setMore(12); setHeat((h) => (h === x.k ? null : x.k)); }} />
+          {/* four that do not fit on one line go two and two, never three with "Cold" alone across the page (folded Duo, 29 Dec 2026) */}
+          <View onLayout={(e) => { if (phone && !narrow && e.nativeEvent.layout.height > 75) setWraps(true); }} style={{ gap: 8 }}>
+            {(narrow ? [HEATS.slice(0, 2), HEATS.slice(2)] : [HEATS]).map((line) => (
+              <View key={line.map((x) => x.k).join()} style={{ flexDirection: 'row', flexWrap: narrow ? 'nowrap' : 'wrap', gap: 8 }}>
+                {line.map((x) => (
+                  <Chip key={x.k} tight={phone} half={narrow} on={heat === x.k} icon={x.i} label={t(x.n)} name={`${t(x.n)}, ${range(x.k)}`} onPress={() => { setMore(12); setHeat((h) => (h === x.k ? null : x.k)); }} />
+                ))}
+              </View>
             ))}
           </View>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>

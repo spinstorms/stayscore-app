@@ -355,8 +355,8 @@ export function SimpleHome({ hotels, trips, width, height, lap }: { hotels: Hote
       {factOver ? <InsightBox page="home" style={{ marginTop: GAP }} /> : null}
       {/* the same columns as the cards above, so every edge lines up (Oliver's Duo, 29 Dec 2026) */}
       <View style={wide ? { marginTop: GAP, flexDirection: 'row', alignItems: 'stretch', gap: GAP } : { marginTop: 14, alignItems: 'center' }}>
-        {wide ? <View style={{ flex: beside && !lap ? 1.35 : 1 }}><InsightBox page="home" fill style={{ flex: 1 }} /></View> : null}
-        <View ref={walkRef('full')} collapsable={false} style={wide ? { flex: 1, justifyContent: 'center' } : undefined}><FullButton page="home" fill={wide} /></View>
+        {wide ? <View style={{ flexGrow: beside && !lap ? 1.35 : 1, flexShrink: 1, flexBasis: 0 }}><InsightBox page="home" fill style={{ flex: 1 }} /></View> : null}
+        <View ref={walkRef('full')} collapsable={false} style={wide ? { flexGrow: 1, flexShrink: 1, flexBasis: 0, justifyContent: 'center' } : undefined}><FullButton page="home" fill={wide} /></View>
       </View>
     </View>
   );

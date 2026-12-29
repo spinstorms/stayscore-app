@@ -46,7 +46,7 @@ export interface LiveGoogleRating {
 async function sbSelect<T>(table: string, select = '*'): Promise<T[]> {
   const pageSize = 1000;
   const all: T[] = [];
-  for (let offset = 0; offset < 5000; offset += pageSize) {
+  for (let offset = 0; offset < 50000; offset += pageSize) {
     const url = `${BRAND.supabaseUrl}/rest/v1/${table}?select=${encodeURIComponent(select)}&limit=${pageSize}&offset=${offset}`;
     const res = await fetch(url, {
       headers: {
