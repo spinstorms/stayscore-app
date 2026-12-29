@@ -426,8 +426,9 @@ export default function TripWeatherScreen() {
           />
         )}
         {!wide && stops.length > 1 ? (
-          <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: insets.bottom + 10, alignItems: 'center' }}>
-            <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 14, paddingVertical: 9, borderRadius: 999, backgroundColor: 'rgba(10,14,30,0.55)' }}>
+          // under the page, not over it: they stood on the words (29 Dec 2026)
+          <View pointerEvents="none" style={{ paddingTop: 10, paddingBottom: insets.bottom + 8, alignItems: 'center', backgroundColor: PAGE }}>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
               {stops.map((s, i) => (
                 <View key={s.key} style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: i === active ? WHITE : 'rgba(255,255,255,0.35)' }} />
               ))}

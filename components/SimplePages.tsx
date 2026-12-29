@@ -229,10 +229,10 @@ export function SimplePage({ page, question, back, own, pushed, noWatch, noFull,
           {/* the same two columns as the photos above, so every edge lines up (Oliver, 28 Dec 2026: "that's what bothers me") */}
           {wide && factBox ? <View style={{ width: below || !noFull ? Math.round((w - GAP) * (1.3 / 2.3)) : w }}>{factBox}</View> : null}
           {below || !noFull ? (
-            <View style={wide ? (factBox ? { width: w - GAP - Math.round((w - GAP) * (1.3 / 2.3)) } : { flex: 1 }) : null}>
+            <View style={wide ? (factBox ? { width: w - GAP - Math.round((w - GAP) * (1.3 / 2.3)) } : { flexGrow: 1, flexShrink: 1, flexBasis: 0, minHeight: 54 }) : null}>
               <FloatIn style={{ gap: GAP, justifyContent: 'center', flexGrow: 1 }}>
                 {below}
-                {noFull ? null : <FullButton page={page} fill={!wide || fact} />}
+                {noFull ? null : <FullButton page={page} fill />}
               </FloatIn>
             </View>
           ) : null}
@@ -934,11 +934,22 @@ export function SimpleInsights() {
     <SimplePage page="insights" question={t('Good to know before you book')} hero={asTop(prices)}>
       {({ room, w, lap }) => {
         const h = Math.max(lap ? 180 : 390, room);
+        const weather = <Choice title={t('Weather')} sub={t('Sun, sea, snow and rain, month by month')} {...faceFor(sun?.id)} onPress={() => go('weather')} />;
+        const guests = <Choice title={t('Guest scores')} sub={t('Award winners that guests do not love')} {...faceFor(wow?.id)} onPress={() => go('guests')} />;
+        // a big one and two beside it, as on Road trip: three in a row were tall slices on an open Duo (29 Dec 2026)
+        if (!lap && w > h * 1.25) {
+          return (
+            <View style={{ height: h, gap: GAP, flexDirection: 'row' }}>
+              <View style={{ width: Math.round((w - GAP) * (1.3 / 2.3)) }}>{prices}</View>
+              <View style={{ flex: 1, gap: GAP }}>{weather}{guests}</View>
+            </View>
+          );
+        }
         return (
-          <View style={{ height: h, gap: GAP, flexDirection: lap || w > h * 1.25 ? 'row' : 'column' }}>
+          <View style={{ height: h, gap: GAP, flexDirection: lap ? 'row' : 'column' }}>
             {lap ? null : prices}
-            <Choice title={t('Weather')} sub={t('Sun, sea, snow and rain, month by month')} {...faceFor(sun?.id)} onPress={() => go('weather')} />
-            <Choice title={t('Guest scores')} sub={t('Award winners that guests do not love')} {...faceFor(wow?.id)} onPress={() => go('guests')} />
+            {weather}
+            {guests}
           </View>
         );
       }}

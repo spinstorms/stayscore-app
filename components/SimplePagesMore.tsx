@@ -105,7 +105,8 @@ export const region = (k: string) => {
 function Four({ kids, w, room, lap, min = 380 }: { kids: React.ReactNode[]; w: number; room: number; /** the first one stands in the top half: the other three in a row */ lap?: boolean; min?: number }) {
   if (lap) return <View style={{ height: Math.max(180, room), flexDirection: 'row', gap: GAP }}>{kids.slice(1)}</View>;
   const h = Math.max(w > room * 1.9 ? 300 : min, room);
-  if (w > h * 1.9) return <View style={{ height: h, flexDirection: 'row', gap: GAP }}>{kids}</View>;
+  // two by two, so every picture is wide: four in a row were tall slices on an open Duo (29 Dec 2026)
+  if (w > h * 4) return <View style={{ height: h, flexDirection: 'row', gap: GAP }}>{kids}</View>;
   return (
     <View style={{ height: h, gap: GAP }}>
       {[0, 2].map((i) => <View key={i} style={{ flex: 1, flexDirection: 'row', gap: GAP }}>{kids.slice(i, i + 2)}</View>)}
