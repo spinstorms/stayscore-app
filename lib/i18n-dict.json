@@ -74059,5 +74059,18 @@
   "fa": "نام عضو",
   "zh-Hans": "会员姓名",
   "ko": "회원 이름"
+ },
+ "Is it right for you?": {
+  "es": "¿Es para ti?",
+  "pt-BR": "É para você?",
+  "fr": "Est-il fait pour vous ?",
+  "de": "Passt es zu Ihnen?",
+  "it": "Fa per te?",
+  "ar": "هل يناسبك؟",
+  "ja": "あなたに合うホテル？",
+  "id": "Cocok untuk Anda?",
+  "fa": "آیا برای شما مناسب است؟",
+  "zh-Hans": "适合您吗？",
+  "ko": "나에게 맞는 호텔일까요?"
  }
 }

@@ -96,6 +96,9 @@ const RULES = (extra = '') =>
     .filter(Boolean)
     .join('\n');
 
+/** how a point is written, so the page can draw it as a block (lib/askPoints.ts) */
+const POINT = 'each starting with "• ", then a headline of two to four words, then ": ", then one sentence of at most sixteen words.';
+
 /**
  * Tap-to-test on the AI guide page (Oliver, 9 Dec 2026: a Pixel 11 Pro Fold said "Not on this phone"). Skips the status
  * check and asks the model for one word, so the answer shows whether Gemini Nano / Apple Intelligence really runs here,
@@ -284,7 +287,7 @@ export function factSheet(h: Hotel, brief = false): string {
  * (QA 12 Dec: "Couldn't answer that just now" in the simulator, where Apple Intelligence's safety model is missing:
  * "SensitiveContentAnalysisML error 15"; a phone can fail the same way). On the phone only: never a paid call.
  */
-const tidyLine = (v?: string | null) => String(v || '').replace(/\s*[•—]\s*/g, ', ').replace(/\s*–\s*/g, '-').replace(/\s+/g, ' ').replace(/[.\s]+$/, '').trim();
+const tidyLine = (v?: string | null) => String(v || '').replace(/\.?\s*•\s*/g, '. ').replace(/\s*—\s*/g, ', ').replace(/\s*–\s*/g, '-').replace(/\s+/g, ' ').replace(/[.\s]+$/, '').trim();
 export function plainHotelAnswer(h: Hotel, topic = ''): string {
   const q = norm(topic);
   const o = computeStayOdds(h);
@@ -334,7 +337,7 @@ export async function rightForMe(h: Hotel, who: string): Promise<string> {
   return orPlain(
     async () =>
       generate(
-        RULES('Answer with exactly three short bullet points starting with "• ", then one short line starting with "Bottom line:".'),
+        RULES(`Answer with exactly three lines, ${POINT} Each about a different thing. Then one last line starting with "Bottom line:", at most twelve words.`),
         `Traveller: ${who}\nIs this hotel a good fit for them? Weigh what matters to this traveller.\n\nFACTS\n${await factSheetFull(h)}`,
         260
       ),
@@ -346,7 +349,7 @@ export async function rightForMe(h: Hotel, who: string): Promise<string> {
 export async function askAboutHotel(h: Hotel, question: string): Promise<string> {
   await primeMoney();
   return orPlain(
-    async () => generate(RULES('Answer in at most four sentences.'), `Question: ${question.slice(0, 300)}\n\nFACTS\n${await factSheetFull(h)}`, 260),
+    async () => generate(RULES(`First one line starting with "Bottom line:" that answers the question in at most sixteen words. Then up to three lines, ${POINT} Only points that help answer the question.`), `Question: ${question.slice(0, 300)}\n\nFACTS\n${await factSheetFull(h)}`, 260),
     () => plainHotelAnswer(h, question)
   );
 }
@@ -357,7 +360,7 @@ export async function whyAbeatsB(a: Hotel, b: Hotel, who?: string): Promise<stri
   return orPlain(
     async () =>
       generate(
-        RULES('Write at most five sentences. Name the winner for this traveller in the first sentence, then the trade-offs. Use the scores exactly as given.'),
+        RULES(`First one line starting with "Bottom line:" that names the winner for this traveller and why, at most sixteen words. Then exactly three lines with the trade-offs, ${POINT} Use the scores exactly as given.`),
         `${who ? `Traveller: ${who}\n` : ''}Compare these two hotels.\n\nHOTEL A\n${[factSheet(a, true), ...(await yearLines(a))].join('\n').slice(0, 2700)}\n\nHOTEL B\n${[factSheet(b, true), ...(await yearLines(b))].join('\n').slice(0, 2700)}`,
         320
       ),

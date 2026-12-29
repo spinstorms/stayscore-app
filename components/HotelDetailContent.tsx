@@ -75,6 +75,7 @@ import { getTripadvisor } from '../lib/tripadvisor';
 import { dkTone } from '../lib/appearance';
 import { noteGoodMoment } from '../lib/nearby';
 import { AIInsightCard } from './AIInsightCard';
+import { AskHotel } from './AskHotel';
 import { WhyThisScore } from './WhyThisScore';
 import { logoTier } from '../lib/scoreLogo';
 import { onePerAward, withoutAwardRepeats } from '../lib/awardTiles';
@@ -987,7 +988,7 @@ export function HotelDetailContent({
         isSidePane && styles.contentSidePane,
       ]}
       showsVerticalScrollIndicator={false}
-      // with the "Ask about this hotel" keyboard up, the first tap on Map, a tile or a chip only closed the keyboard
+      // with the keyboard of AskHotel up, the first tap on Map, a tile or a chip only closed the keyboard
       // (QA 12 Dec: Map took 2-3 taps); now it does its job and the keyboard goes too
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
@@ -1008,7 +1009,8 @@ export function HotelDetailContent({
         style={[
           styles.detailBody,
           duoSpread
-            ? { paddingLeft: railL, paddingRight: railR }
+            // an upright iPad or open phone: in line with the buttons along the bottom (its blocks touched the glass, 29 Dec 2026)
+            ? { paddingLeft: railL + (landscapeWall ? 0 : 18), paddingRight: railR + (landscapeWall ? 0 : 18) }
             : { paddingLeft: 14 + railL, paddingRight: 14 + railR },
         ]}
       >
@@ -1027,15 +1029,20 @@ export function HotelDetailContent({
               {landscapeWall ? quickActionBar : null}
               <StayedHere hotelId={hotel.id} />
               {blocks}
-              <View style={{ height: 12 }} />
-              <TwoColumns
-                one={!duoSpread}
-                key={hotel.id}
-                items={[
-                  { key: 'film', node: videoUrl && !isShortTour ? <View style={{ borderRadius: 24, overflow: 'hidden' }}><InlineVideo url={videoUrl} aspect={16 / 9} badge="Our filmed stay" /></View> : null },
-                  { key: 'ours', node: ourStayGroup },
-                ]}
-              />
+              <AskHotel key={`${hotel.id}-ask`} hotel={hotel} photo={heroPic} isDark={isDark} />
+              {(videoUrl && !isShortTour) || ourStayGroup ? (
+                <>
+                  <View style={{ height: 12 }} />
+                  <TwoColumns
+                    one={!duoSpread}
+                    key={hotel.id}
+                    items={[
+                      { key: 'film', node: videoUrl && !isShortTour ? <View style={{ borderRadius: 24, overflow: 'hidden' }}><InlineVideo url={videoUrl} aspect={16 / 9} badge="Our filmed stay" /></View> : null },
+                      { key: 'ours', node: ourStayGroup },
+                    ]}
+                  />
+                </>
+              ) : null}
               {glanceCard}
               {knowCard}
               {planGroup}
@@ -1068,7 +1075,7 @@ export function HotelDetailContent({
                     { key: 'when', node: whenCard },
                     { key: 'dates', node: priceChart ? <View style={{ marginTop: -12 }}>{datesCard}</View> : null },
                     { key: 'perks', node: <View style={{ marginTop: -12 }}>{perksCard}</View> },
-                    { key: 'scout', node: <AIInsightCard hotel={hotel} c={secC} part="scout" /> },
+                    { key: 'scout', node: <AIInsightCard hotel={hotel} c={secC} /> },
                   ]}
                 />
               </View>
@@ -1087,13 +1094,6 @@ export function HotelDetailContent({
           ) : (
             <>
             {hasCoords ? <NearbyPlaces hotel={hotel} above={topSight?.photo ? topSight.id : undefined} /> : null}
-            <TwoColumns
-                one={!duoSpread}
-              key={`${hotel.id}-n`}
-              items={[
-                { key: 'ask', node: <AIInsightCard hotel={hotel} c={secC} part="ask" /> },
-              ]}
-            />
             </>
           )}
       </View>

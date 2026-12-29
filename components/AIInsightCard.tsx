@@ -1,9 +1,7 @@
 /**
- * Hotel page: on-device AI (Apple Intelligence / Gemini Nano) and Rate Scout.
- * - "Is it right for me?" chips and a free question, answered only from this hotel's StayOdds data.
- * - Rate Scout: checks the live price for several weeks and lists them cheapest first (real prices from the app's
- *   rate lookup; the AI only adds a one-line summary when the phone has it). Rate Scout works on every phone.
- * Hidden parts: the AI rows don't appear on phones without on-device AI; Rate Scout needs a bookable listing.
+ * Rate Scout on the hotel page: checks the live price for several weeks and lists them cheapest first (real prices from the app's rate
+ * lookup; the AI only adds a one-line summary when the phone has it). It needs a bookable listing. And, for Compare, why one of two
+ * hotels wins, written on the phone. Questions about one hotel are in AskHotel.tsx.
  */
 import { Ionicons } from '../lib/SystemIcon';
 import { fmtNum } from '../lib/format';
@@ -13,12 +11,14 @@ import { openExternalUrl } from '../lib/api';
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
 import { getBestMonths } from '../lib/insights';
-import { askAboutHotel, rateScout, rightForMe, scoutWindows, seasonWindows, useOnDeviceAI, type ScoutWindow } from '../lib/onDeviceAI';
+import { rateScout, scoutWindows, seasonWindows, useOnDeviceAI, type ScoutWindow } from '../lib/onDeviceAI';
 import { userCurrency } from '../lib/deviceCurrency';
 import { cleanPerks, perksIdFor } from '../lib/perksRates';
-import { Text, TextInput } from '../lib/TText';
+import { useThemeColors } from '../lib/theme';
+import { Text } from '../lib/TText';
 import { TRIP_CURRENCIES, type TripCurrencyCode } from '../lib/tripExport';
 import type { Hotel } from '../lib/types';
+import { AnswerBlocks, WaitingBlocks } from './AskHotel';
 import { Group, type SectionColors } from './HotelSections';
 import { Private } from './Private';
 import { privateText, usePrivacyFold } from '../lib/privacyFold';
@@ -35,12 +35,8 @@ const fmtDate = (s: string) => {
   }
 };
 
-/** part (Oliver 10 Dec, mock-up approved): 'ask' sits right under the score card, 'scout' keeps Rate Scout lower down */
-export function AIInsightCard({ hotel, c, part = 'both' }: { hotel: Hotel; c: SectionColors; part?: 'ask' | 'scout' | 'both' }) {
-  const ai = useOnDeviceAI();
+export function AIInsightCard({ hotel, c }: { hotel: Hotel; c: SectionColors }) {
   const [busy, setBusy] = useState<string | null>(null);
-  const [answer, setAnswer] = useState<string | null>(null);
-  const [q, setQ] = useState('');
   const [nights, setNights] = useState(4);
   const [range, setRange] = useState<'weeks' | 'season'>('weeks');
   const best = getBestMonths(hotel);
@@ -49,23 +45,7 @@ export function AIInsightCard({ hotel, c, part = 'both' }: { hotel: Hotel; c: Se
   // privacy fold: amounts masked while a foldable is partly closed
   const { hidden: priceHidden } = usePrivacyFold();
   const hasPerks = Boolean(perksIdFor(hotel.id));
-  const canScout = Boolean(hotel.nuiteeHotelId) || hasPerks;
-  const showAsk = ai.available && part !== 'scout';
-  const showScout = canScout && part !== 'ask';
-  if (!showAsk && !showScout) return null;
-
-  const run = async (key: string, fn: () => Promise<string>) => {
-    lightImpact();
-    setBusy(key);
-    setAnswer(null);
-    try {
-      setAnswer(await fn());
-    } catch {
-      setAnswer(t('Couldn’t answer that just now. Please try again.'));
-    } finally {
-      setBusy(null);
-    }
-  };
+  if (!hotel.nuiteeHotelId && !hasPerks) return null;
 
   const runScout = async () => {
     lightImpact();
@@ -83,55 +63,9 @@ export function AIInsightCard({ hotel, c, part = 'both' }: { hotel: Hotel; c: Se
     }
   };
 
-  const who: [string, string][] = [
-    ['couple', t('Couples')],
-    ['honeymoon', t('Honeymoon')],
-    ['family', t('Families')],
-    ['solo', t('Solo')],
-    ['business', t('Business')],
-  ];
-  const engine = ai.engine === 'gemini-nano' ? 'Gemini Nano' : 'Apple Intelligence';
-
   return (
-    <Group title={showAsk ? t('Ask about this hotel') : t('Rate Scout')} sub={showAsk ? t(Platform.OS === 'ios' && (Platform as { isPad?: boolean }).isPad ? 'On your iPad · {0}' : 'On your phone · {0}', { 0: engine }) : undefined} c={c}>
-      {showAsk ? (
+    <Group title={t('Rate Scout')} c={c}>
         <View style={{ paddingVertical: 12 }}>
-          <Text style={[s.label, { color: c.sub }]}>{t('Is it right for me?')}</Text>
-          <View style={s.chips}>
-            {who.map(([k, label]) => (
-              <Pressable
-                key={k}
-                onPress={() => run(k, () => rightForMe(hotel, k))}
-                style={[s.chip, { borderColor: c.border, backgroundColor: busy === k ? ACCENT : 'transparent' }]}
-                accessibilityRole="button"
-              >
-                <Text style={[s.chipTxt, { color: busy === k ? '#fff' : c.ink }]}>{label}</Text>
-              </Pressable>
-            ))}
-          </View>
-          <View style={[s.askRow, { borderColor: c.border }]}>
-            <TextInput
-              value={q}
-              onChangeText={setQ}
-              placeholder={t('Ask anything about this hotel')}
-              placeholderTextColor={c.muted}
-              style={[s.input, { color: c.ink }]}
-              returnKeyType="send"
-              onSubmitEditing={() => q.trim() && run('q', () => askAboutHotel(hotel, q.trim()))}
-              maxLength={300}
-            />
-            <Pressable onPress={() => q.trim() && run('q', () => askAboutHotel(hotel, q.trim()))} hitSlop={10} accessibilityLabel={t('Ask')}>
-              <Ionicons name="arrow-up-circle" size={30} color={q.trim() ? ACCENT : c.muted} />
-            </Pressable>
-          </View>
-          {busy && busy !== 'scout' ? <ActivityIndicator style={{ marginTop: 12 }} color={ACCENT} /> : null}
-          {answer ? <Text style={[s.answer, { color: c.ink }]}>{answer}</Text> : null}
-          {answer ? <Text style={[s.note, { color: c.muted }]}>{t('Written on your device from this page’s StayOdds data.')}</Text> : null}
-        </View>
-      ) : null}
-      {showScout ? (
-        <View style={[{ paddingVertical: 12 }, showAsk && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.border }]}>
-          {showAsk ? <Text style={[s.label, { color: c.sub }]}>{t('Rate Scout')}</Text> : null}
           <Text style={[s.body, { color: c.sub }]}>
             {range === 'season'
               ? t('Checks live prices across the next six months and marks the best months to visit ({0}).', { 0: t(best.shortLabel) })
@@ -218,19 +152,15 @@ export function AIInsightCard({ hotel, c, part = 'both' }: { hotel: Hotel; c: Se
           {scout?.results.length ? <Text style={[s.note, { color: c.muted }]}>{t('Prices are in your currency at today’s exchange rate, so they’re a close guide, not exact. Tap through to see the exact amount before you book.')}</Text> : null}
           {scout?.summary ? <Text style={[s.answer, { color: c.ink }]}>{privateText(scout.summary, priceHidden)}</Text> : null}
         </View>
-      ) : null}
     </Group>
   );
 }
 
 const s = StyleSheet.create({
-  label: { fontSize: 13, fontWeight: '700', letterSpacing: 0.3, textTransform: 'uppercase', marginBottom: 8 },
   body: { fontSize: 15, lineHeight: 21 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 },
   chip: { borderWidth: 1, borderRadius: 18, paddingHorizontal: 14, paddingVertical: Platform.OS === 'ios' ? 8 : 7 },
   chipTxt: { fontSize: 15, fontWeight: '600' },
-  askRow: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: 14, paddingLeft: 12, paddingRight: 6, marginTop: 12 },
-  input: { flex: 1, fontSize: 16, paddingVertical: 10 },
   answer: { fontSize: 16, lineHeight: 23, marginTop: 12 },
   note: { fontSize: 12, marginTop: 6 },
   rateBlock: { paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },
@@ -248,6 +178,7 @@ const s = StyleSheet.create({
 
 /** Compare tab: "Why one wins" for the two hotels picked, written on the phone from both hotels' StayOdds data. */
 export function AICompareVerdict({ a, b, sc }: { a: Hotel; b: Hotel; sc: { bg: string; border: string; ink: string; sub: string; muted: string; pill: string } }) {
+  const { isDark } = useThemeColors();
   const ai = useOnDeviceAI();
   const [who, setWho] = useState<string | null>(null);
   const [text, setText] = useState<string | null>(null);
@@ -291,9 +222,8 @@ export function AICompareVerdict({ a, b, sc }: { a: Hotel; b: Hotel; sc: { bg: s
           </Pressable>
         ))}
       </View>
-      {busy ? <ActivityIndicator style={{ marginTop: 12 }} color={ACCENT} /> : null}
-      {text ? <Text style={[s.answer, { color: sc.ink }]}>{text}</Text> : null}
-      {text ? <Text style={[s.note, { color: sc.muted }]}>{t('Written on your device from both hotels’ StayOdds data.')}</Text> : null}
+      {busy ? <WaitingBlocks isDark={isDark} inBox /> : null}
+      {text ? <AnswerBlocks text={text} isDark={isDark} inBox note={t('Written on your device from both hotels’ StayOdds data.')} /> : null}
     </View>
   );
 }
