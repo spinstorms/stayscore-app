@@ -604,6 +604,9 @@ public class StayOddsWidgetBridgeModule: Module {
         guard let a = Activity<StayOddsTripAttributes>.activities.first(where: { $0.activityState == .active || $0.activityState == .stale }) else { return nil }
         let c = a.content.state
         var o: [String: Any] = [:]
+        // whose card it is (fixed when it starts): the app must never feed it another flight's gate (29 Dec 2026)
+        if let v = a.attributes.fromCode { o["fromCode"] = v }
+        if let v = a.attributes.toCode { o["toCode"] = v }
         if let v = c.pushedAt { o["pushedAt"] = v.timeIntervalSince1970 * 1000 }
         if let v = c.departAt { o["departAt"] = v.timeIntervalSince1970 * 1000 }
         if let v = c.arriveAt { o["arriveAt"] = v.timeIntervalSince1970 * 1000 }

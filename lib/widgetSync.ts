@@ -2022,6 +2022,11 @@ export async function adoptRunningFlightLive(payload: LiveActivityPayload): Prom
   try {
     const bridge = getNativeBridge();
     if (!bridge?.updateLiveActivity) return false;
+    if (runningCardIsAnother(payload.fromCode, payload.toCode)) {
+      // its number and airports can't be changed: AY 145's gate went onto AM 8's card (29 Dec 2026)
+      await endTripLiveActivity().catch(() => false);
+      return await startTripLiveActivity(payload);
+    }
     payload = { ...payload, ...(await liveHomeFields(payload)) };
     await AsyncStorage.setItem(LIVE_PAYLOAD_KEY, JSON.stringify({ ...payload, phase: null }));
     // a card Apple started has no home clock: give it one
@@ -2029,6 +2034,17 @@ export async function adoptRunningFlightLive(payload: LiveActivityPayload): Prom
     void registerLivePush(bridge, payload);
     await refreshLiveActivity();
     return true;
+  } catch {
+    return false;
+  }
+}
+
+/** the card that is up was started for another route (false when it is the same, or the build can't tell) */
+function runningCardIsAnother(fromCode?: string, toCode?: string): boolean {
+  try {
+    const raw = (getNativeBridge() as { liveActivityState?: () => string | null } | null)?.liveActivityState?.();
+    const c = raw ? (JSON.parse(raw) as { fromCode?: string; toCode?: string }) : null;
+    return !!(c?.fromCode && c.toCode && fromCode && toCode && (c.fromCode !== fromCode || c.toCode !== toCode));
   } catch {
     return false;
   }
@@ -2052,6 +2068,7 @@ export async function refreshLiveActivity(): Promise<void> {
       }
     }
     if (p.mode !== 'flight' || !p.departAtMs) return;
+    if (runningCardIsAnother(p.fromCode, p.toCode)) return;
     // N84: live gate / delay / belt first, so the stage below uses the new departure time
     // compare with what the card really shows, not only the saved copy: a card started (or taken on) from the timetable
     // kept 00:15 / 02:00 while the saved copy already had 00:54 / 02:19, so nothing was ever sent (20 Dec, Duo simulator)
