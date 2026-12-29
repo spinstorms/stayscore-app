@@ -71,6 +71,7 @@ export function Choice({ title, sub, photo, tiny, backup, onPress, onError, big,
   // three hotels on a phone: too low for two lines of name under the logo, so the name takes one
   const [low, setLow] = useState(false);
   const [width, setWidth] = useState(0);
+  const [tall, setTall] = useState(0);
   const { fontScale } = useWindowDimensions();
   // behind the opening screen nobody would see it
   const splashUp = useSplashVisible();
@@ -80,6 +81,20 @@ export function Choice({ title, sub, photo, tiny, backup, onPress, onError, big,
   const twoLines = logo ? !low : !top && !big && title.includes(' ');
   const base = logo ? (big ? 26 : 23) : big ? 32 : 27;
   const size = twoLines ? wholeWordSize(title, base, width ? width - (narrow ? 32 : 40) - (clear ? clear - 20 : 0) : 0, Math.min(fontScale, 1.4)) : base;
+  // the label never lies over the name ("Gran Canaria" on two lines went under "Where next?" on an iPhone 17, 29 Dec
+  // 2026): measured, the name first takes one line, and only a name too long for one line drops the label
+  const [labelEnd, setLabelEnd] = useState(0);
+  const [wordsTop, setWordsTop] = useState<number | null>(null);
+  const fit = `${title}|${sub}|${badge ?? ''}|${width}|${tall}|${fontScale}`;
+  const [tight, setTight] = useState<{ fit: string; step: 1 | 2 } | null>(null);
+  const step = tight?.fit === fit ? tight.step : 0;
+  useEffect(() => {
+    if (!badge || !width || !labelEnd || wordsTop == null || step === 2 || wordsTop >= labelEnd - 2) return undefined;
+    const oneLine = title.length * base * 0.54 * Math.min(fontScale, 1.4) * 0.7 <= width - (narrow ? 32 : 40);
+    // after the frame, so a card still finding its size is measured once it stands
+    const frame = requestAnimationFrame(() => setTight({ fit, step: step === 0 && twoLines && oneLine ? 1 : 2 }));
+    return () => cancelAnimationFrame(frame);
+  }, [badge, width, labelEnd, wordsTop, step, fit, title, base, fontScale, narrow, twoLines]);
   const soft = tiny != null && typeof tiny !== 'string';
   const again = () => setTurn((n) => (n < 2 ? n + 1 : n));
   useEffect(() => {
@@ -89,7 +104,7 @@ export function Choice({ title, sub, photo, tiny, backup, onPress, onError, big,
     return () => clearTimeout(timer);
   }, [there, turn, soft]);
   return (
-    <Animated.View style={[{ flex: 1 }, opening.card]} onLayout={(e) => setWidth(Math.round(e.nativeEvent.layout.width))}>
+    <Animated.View style={[{ flex: 1 }, opening.card]} onLayout={(e) => { setWidth(Math.round(e.nativeEvent.layout.width)); setTall(Math.round(e.nativeEvent.layout.height)); }}>
     <PressableBounce
       scaleTo={0.98}
       wrapStyle={{ flex: 1 }}
@@ -120,21 +135,21 @@ export function Choice({ title, sub, photo, tiny, backup, onPress, onError, big,
       </Animated.View>
       {/* a flight has three lines of words, so the shade starts higher */}
       <SmoothShade stops={top ? [[0, 0], [0.12, 0], [0.5, 0.62], [1, 0.95]] : dim ? [[0, 0], [0.18, 0.05], [0.52, 0.52], [1, 0.92]] : [[0, 0], [0.3, 0], [1, 0.95]]} />
-      {badge ? (
-        <View style={[simpleStyles.badge, badgeColor ? { backgroundColor: badgeColor } : null]}>
+      {badge && step < 2 ? (
+        <View onLayout={(e) => setLabelEnd(Math.round(e.nativeEvent.layout.y + e.nativeEvent.layout.height))} style={[simpleStyles.badge, badgeColor ? { backgroundColor: badgeColor } : null]}>
           <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '900' }} maxFontSizeMultiplier={1.3}>{badge}</Text>
         </View>
       ) : null}
       {score ? <View style={{ position: 'absolute', top: 12, right: 12 }}>{score}</View> : null}
       {logo ? <View style={{ position: 'absolute', top: 12, left: 12 }}>{logo}</View> : null}
-      <View style={[simpleStyles.words, narrow ? { paddingHorizontal: 16 } : null, clear ? { paddingRight: clear } : null]}>
+      <View onLayout={(e) => setWordsTop(Math.round(e.nativeEvent.layout.y))} style={[simpleStyles.words, narrow ? { paddingHorizontal: 16 } : null, clear ? { paddingRight: clear } : null]}>
         {top ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             <Ionicons name="airplane" size={14} color="#FFFFFF" />
             <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '900' }} maxFontSizeMultiplier={1.3}>{top}</Text>
           </View>
         ) : null}
-        <Text style={[simpleStyles.title, { fontSize: size }, logo ? { lineHeight: Math.round(size * 1.18) } : null]} maxFontSizeMultiplier={1.4} numberOfLines={twoLines ? 2 : 1} adjustsFontSizeToFit minimumFontScale={logo ? (low ? 0.66 : 0.75) : twoLines ? 0.8 : undefined}>
+        <Text style={[simpleStyles.title, { fontSize: size }, logo ? { lineHeight: Math.round(size * 1.18) } : null]} maxFontSizeMultiplier={1.4} numberOfLines={twoLines && step !== 1 ? 2 : 1} adjustsFontSizeToFit minimumFontScale={logo ? (low ? 0.66 : 0.75) : step === 1 ? 0.65 : twoLines ? 0.8 : undefined}>
           {title}
         </Text>
         <Text style={[simpleStyles.sub, big && { fontSize: 18 }]} maxFontSizeMultiplier={1.4} numberOfLines={narrow ? 3 : 2}>

@@ -488,7 +488,7 @@ export function SimpleTrips() {
           <View style={{ flex: 1, flexDirection: stacked ? 'column' : 'row', gap: GAP }}>
             {others.length
               ? others.map((c) => <Choice key={c.id} title={c.name} sub={dates(c)} badge={inDays(c)} {...photo(c, stop?.id)} onPress={() => open(c.id)} />)
-              : later.map((x) => <Choice key={x.place} title={t(x.place)} sub={t('{0} in {1}', { 0: showTemp(x.t), 1: monthLong(m >= 0 ? m : first) })} /* three words of name fill the small card: the label lay over them */ badge={x.place.length > 14 ? undefined : t('Where next?')} badgeColor="#1D1916" {...faceFor(x.id)} onPress={() => toPlace(x.place)} />)}
+              : later.map((x) => <Choice key={x.place} title={t(x.place)} sub={t('{0} in {1}', { 0: showTemp(x.t), 1: monthLong(m >= 0 ? m : first) })} badge={t('Where next?')} badgeColor="#1D1916" {...faceFor(x.id)} onPress={() => toPlace(x.place)} />)}
             {mapCard(t('Your stops and route'), () => open(next.id))}
           </View>
         );

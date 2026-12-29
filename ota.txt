@@ -993,3 +993,4 @@ Hotel pages: the look at the entrance (Look Around, Street View) is now the firs
 2026-12-29 04:30 Save window: each trip shows its photo, and the close button and clock are clear on a folded iPhone Duo; film button beside the dots on Explore; flight labels never cut on Home
 2026-12-29 05:06 Ask: "for two" is no longer a hotel's name, a name only counts in the place asked for, adults only never lists family hotels; Android Back closes the travel boards and their sheets; the price message on the map can be read
 2026-12-29 09:57 Taxi card: the street only comes from the hotel's own entry on the map, never the road nearest to our pin; the example trip's hotel in the local language on the Apple Watch too
+2026-12-29 10:51 Trips and Home cards: the label ("Where next?", "In 6 months") never lies over the name; a two-word name takes one line on a low card
