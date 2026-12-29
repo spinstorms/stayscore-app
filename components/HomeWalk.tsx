@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { boardCovers, onBoardCovers } from '../lib/flightBoard';
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { lightImpact } from '../lib/haptics';
 import { flightWalkDone, flightWalkSeen, fullWalkDone, fullWalkSeen, measureSpot, onOpenFlightWalk, onOpenFullWalk, onOpenWalk, openFlightWalk, openFullWalk, openWalk, walkDone, walkSeen, type WalkBox, type WalkSpot } from '../lib/homeWalk';
@@ -145,7 +146,9 @@ export function startFlightWalk() {
   setTimeout(openFlightWalk, 1100);
 }
 
-function Walk({ ready, steps, seen, done, onOpen }: { ready: boolean; steps: Step[]; seen: () => Promise<boolean>; done: () => void; onOpen: (f: () => void) => () => void }) {
+function Walk({ ready: pageReady, steps, seen, done, onOpen }: { ready: boolean; steps: Step[]; seen: () => Promise<boolean>; done: () => void; onOpen: (f: () => void) => () => void }) {
+  const covered = useSyncExternalStore(onBoardCovers, boardCovers, boardCovers);
+  const ready = pageReady && !covered;
   const { colors, isDark } = useThemeColors();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();

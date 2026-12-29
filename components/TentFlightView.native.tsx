@@ -32,7 +32,7 @@ import { lightImpact } from '../lib/haptics';
 import { legTimes, useHomeTimeZone } from '../lib/homeTime';
 import { useBookHeld, useLiveHinge, useFoldablePosture, useRailInsets, hingeIsShut } from '../lib/layout';
 import { useScreenReader } from '../lib/screenReader';
-import { onFlightBoard, onFlightBoardPreview, onTryBoardFeature, setFlightBoardOpen, setTravelBoardsOpen } from '../lib/flightBoard';
+import { onFlightBoard, onFlightBoardPreview, onTryBoardFeature, setBoardCovers, setFlightBoardOpen, setTravelBoardsOpen } from '../lib/flightBoard';
 import { computeStayOdds } from '../lib/scoring';
 import { useStayOdds } from '../lib/store';
 import { Text } from '../lib/TText';
@@ -645,6 +645,11 @@ function TentFlightViewInner() {
     if (forced) return setFlightBoardOpen(false);
     setHidden(key);
   }, Boolean(aroundTry || preview || travel || forced || (active && isTabletop && hidden !== key && pick !== 'journal')));
+  const covers = !(pick === 'journal' && !forced) && Boolean(aroundTry || ((isTabletop || preview) && !(hidden === key && !forced && !preview && !travel)));
+  useEffect(() => {
+    setBoardCovers(covers);
+    return () => setBoardCovers(false);
+  }, [covers]);
   if (pick === 'journal' && !forced) return null;
   if (aroundTry) {
     return <TentAroundBoard demoHotel startMode={aroundTry} onAside={() => setAroundTry(null)} onHide={() => setAroundTry(null)} />;

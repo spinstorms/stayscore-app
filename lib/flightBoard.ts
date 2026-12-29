@@ -62,3 +62,19 @@ export function onTravelBoards(l: BoardsListener): () => void {
     boardsListeners.delete(l);
   };
 }
+
+/** Is a board on the screen now? The first-time guides wait for it to go: one lit up empty map on a folding phone (29 Dec 2026). */
+let covering = false;
+const coverListeners = new Set<() => void>();
+export function setBoardCovers(on: boolean) {
+  if (covering === on) return;
+  covering = on;
+  coverListeners.forEach((l) => l());
+}
+export const boardCovers = () => covering;
+export function onBoardCovers(l: () => void): () => void {
+  coverListeners.add(l);
+  return () => {
+    coverListeners.delete(l);
+  };
+}
