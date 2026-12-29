@@ -1,4 +1,4 @@
-import { followView } from '../lib/planeMath';
+import { followView, gpsOnBoard } from '../lib/planeMath';
 import { loadPastFlights } from '../lib/pastFlights';
 import { usePlanePosition } from '../lib/planePosition';
 import { useBoardStatusBar } from '../lib/useScreenStatusBar';
@@ -358,8 +358,9 @@ function planeHeading(path: { lat: number; lng: number }[], progress: number): n
 
 /** The phone's GPS fix every 30 s while in the air, if location is allowed (no internet needed; a fix can take a few
  * minutes by a window). Null until there is one. */
-function useGpsFix(on: boolean): { lat: number; lng: number; at: number } | null {
-  const [fix, setFix] = useState<{ lat: number; lng: number; at: number } | null>(null);
+type Fix = { lat: number; lng: number; at: number };
+function useGpsFix(on: boolean): (Fix & { before?: Fix }) | null {
+  const [fix, setFix] = useState<(Fix & { before?: Fix }) | null>(null);
   useEffect(() => {
     if (!on) return;
     let stop = false;
@@ -368,7 +369,7 @@ function useGpsFix(on: boolean): { lat: number; lng: number; at: number } | null
       const st = await nearby.getLocationStatus().catch(() => 'unavailable');
       if (st !== 'whenInUse' && st !== 'always') return;
       const loc = await Promise.race([nearby.getCurrentLocation(), new Promise<null>((r) => setTimeout(() => r(null), 25000))]).catch(() => null);
-      if (!stop && loc) setFix({ lat: loc.lat, lng: loc.lng, at: Date.now() });
+      if (!stop && loc) setFix((b) => ({ lat: loc.lat, lng: loc.lng, at: Date.now(), before: b ? { lat: b.lat, lng: b.lng, at: b.at } : undefined }));
     };
     void look();
     const id = setInterval(() => void look(), 30000);
@@ -1040,8 +1041,10 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
     });
     // a fix far off the route, or still at the departure airport (a cached ground fix), isn't the plane
     if (best > 250 || (from && distKm(gps, from) < 25 && now - dep > 20 * 60000)) return null;
+    // and a phone at home by the airport isn't on the plane either
+    if (!gpsOnBoard({ flownKm: bestAt, dueKm: progress * total, minutes: (now - dep) / 60000, before: gps.before, here: gps })) return null;
     return { at: { lat: gps.lat, lng: gps.lng }, progress: Math.max(0, Math.min(1, bestAt / Math.max(1, total))) };
-  }, [gps, lookMs, path, now, from, dep]);
+  }, [gps, lookMs, path, now, from, dep, progress]);
   // then where it was really heard (lib/planePosition.ts), as on the Flights page; looking back or ahead in time goes by the timetable
   const heard = usePlanePosition(leg.carrier, from, to, stage === 'air' && !active.demo && !active.preview && lookMs === 0, now, progress);
   const really = gpsOn?.at ?? (heard ? { lat: heard.lat, lng: heard.lng } : null);

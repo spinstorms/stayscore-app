@@ -45,6 +45,7 @@ export function FlightHeader({ photo, width, wide, title, sub, carrier, onShare,
 }) {
   // a quarter of the screen at most, so the times still show under it where the card rests low (open Duo)
   const winH = useWindowDimensions().height;
+  const [room, setRoom] = useState<number | undefined>();
   // half an open Duo or a small iPhone: Edit is its pencil alone, so the close button is never pushed off the card
   const tight = width - gapEnd < 372;
   const h = Math.round(Math.max(166, Math.min(wide ? 290 : 250, width * 0.56, winH * 0.245)));
@@ -56,8 +57,10 @@ export function FlightHeader({ photo, width, wide, title, sub, carrier, onShare,
       ) : null}
       <View pointerEvents="none" style={[{ position: 'absolute', left: 0, right: 0, bottom: 0, top: 0 }, fade('linear-gradient(to bottom, rgba(8,12,24,0.16) 0%, rgba(8,12,24,0) 30%, rgba(8,12,24,0.1) 48%, rgba(8,12,24,0.86) 100%)')]} />
       <View style={{ position: 'absolute', top: 20, left: tight ? 12 : 14, right: (tight ? 12 : 14) + gapEnd, flexDirection: 'row', alignItems: 'center', gap: tight ? 6 : 8 }}>
-        <AirlineBadge carrier={carrier} height={tight ? 24 : 32} />
-        <View style={{ flex: 1 }} />
+        {/* the logo gives way, never the buttons: Aer Lingus pushed the close cross off the card (29 Dec 2026) */}
+        <View style={{ flex: 1, minWidth: 0 }} onLayout={(e) => setRoom(Math.floor(e.nativeEvent.layout.width))}>
+          <AirlineBadge carrier={carrier} height={tight ? 24 : 32} maxWidth={room} />
+        </View>
         {onEdit ? (
           <Pressable onPress={() => { lightImpact(); onEdit(); }} hitSlop={6} accessibilityRole="button" accessibilityLabel={t('Change this flight')} style={({ pressed }) => [round, tight ? { width: 40 } : { paddingHorizontal: 13 }, { opacity: pressed ? 0.75 : 1 }]}>
             <Ionicons name="pencil" size={tight ? 17 : 14} color="#1B1A17" />

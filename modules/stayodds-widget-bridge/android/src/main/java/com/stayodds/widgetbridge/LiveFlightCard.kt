@@ -122,7 +122,10 @@ internal fun buildFlightNotification(context: Context, payload: Map<String, Any?
   val over = f.cancelled || f.phase == "landed"
   // counts down to take-off, then to landing; no clock when there is nothing to count to
   val goal = if (over) null else if (now < f.departMs) f.departMs else f.arriveMs
-  val days = goal?.let { ((it - now) / (24 * 3_600_000L)).toInt() } ?: 0
+  // calendar days, midnight to midnight, as the app and the widgets count them: at 23:00 a flight at 10:00 three days on read
+  // "in 2 days" (28 Dec 2026). The last 24 hours keep the ticking clock.
+  val midnight = { ms: Long -> java.util.Calendar.getInstance().apply { timeInMillis = ms; set(java.util.Calendar.HOUR_OF_DAY, 0); set(java.util.Calendar.MINUTE, 0); set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0) }.timeInMillis }
+  val days = goal?.let { if (it - now < 24 * 3_600_000L) 0 else Math.round((midnight(it) - midnight(now)) / 86_400_000.0).toInt() } ?: 0
   // a day or more out: "in 2 days", as the iPhone's island says it (a ticking clock read "49:12:03", Oliver 14 Dec)
   val sub = listOfNotNull(f.s("tripName") ?: "StayOdds", if (days == 1) f.w("inDay", "in 1 day") else if (days > 1) f.w("inDays", "in {n} days", "n" to days) else null).joinToString(" · ")
   val title = if (f.demo) "DEMO · ${f.title}" else f.title

@@ -199,7 +199,7 @@ export function NextFlightCard({ hotels, trips, onOpen, fill = false }: { hotels
     return best;
   }, [home.stops, hotels]);
   const cover = dest ?? (trip ? trip.hotelIds.map((id) => byId.get(id)).find((h): h is Hotel => Boolean(h)) : undefined) ?? (next ? undefined : fallback);
-  const days = next ? Math.floor((new Date(next.leg.date + 'T00:00:00').getTime() - new Date(new Date().toDateString()).getTime()) / 86400000) : null;
+  const days = next ? calendarDaysUntil(next.leg.date) : null;
   const when = days == null ? '' : upper(inTime(days));
   return (
     <PressableBounce scaleTo={0.97} wrapStyle={fill ? { flex: 1 } : undefined}

@@ -701,14 +701,14 @@ function HeroCard({ f, live, still, width, mapH, now, noActions, noMap, flat, on
           from={{
             code: f.leg.fromCode || '', place: from?.name || lt.departPlace || '', color: known ? flightInk(depColor, !!p.dark) : p.INK,
             time: f.noTimes ? '' : lt.departLocal || clock(dep, f.leg.fromCode), was: Math.abs(depDiff) >= 5 && f.leg.departTime ? f.leg.departTime : null,
-            note: [Math.abs(depDiff) >= 5 ? offsetNote(depDiff) : null, stage === 'upcoming' || stage === 'boarding' ? null : ago(now - dep)].filter(Boolean).join(' · ') || null,
+            note: [Math.abs(depDiff) >= 5 ? offsetNote(depDiff) : null, stage === 'upcoming' || stage === 'boarding' ? null : ago(now - dep)].filter(Boolean).join('\n') || null,
             badge: gate ? { k: 'Gate', v: gate } : terminal ? { k: 'Terminal', v: terminal } : null, wait: stage === 'upcoming' || stage === 'boarding',
             more: [gate && terminal ? `${t('Terminal')} ${terminal}` : null, lt.departHome ? t('{time} at home', { time: lt.departHome.split(' ')[0] }) : null, live?.depart.desks && stage !== 'air' && stage !== 'landed' && stage !== 'past' ? t('Check-in desks {n}', { n: live.depart.desks }) : null].filter((x): x is string => !!x),
           }}
           to={{
             code: f.leg.toCode || '', place: to?.name || lt.arrivePlace || '', color: known ? flightInk(arrColor, !!p.dark) : p.INK,
             time: f.noTimes ? '' : lt.arriveLocal || clock(arr, f.leg.toCode), was: Math.abs(arrDiff) >= 5 && f.leg.arriveTime ? f.leg.arriveTime : null,
-            note: [Math.abs(arrDiff) >= 5 ? offsetNote(arrDiff) : null, stage === 'landed' || (stage === 'past' && !old) ? ago(now - arr) : null].filter(Boolean).join(' · ') || null,
+            note: [Math.abs(arrDiff) >= 5 ? offsetNote(arrDiff) : null, stage === 'landed' || (stage === 'past' && !old) ? ago(now - arr) : null].filter(Boolean).join('\n') || null,
             badge: belt ? { k: 'Belt', v: belt } : live?.arrive.gate ? { k: 'Gate', v: live.arrive.gate } : live?.arrive.terminal ? { k: 'Terminal', v: live.arrive.terminal } : null, wait: false,
             more: [lt.arriveHome && lt.diffLabel !== 'same time' ? t('{time} at home', { time: lt.arriveHome }) : null, live?.arrive.terminal && (belt || live.arrive.gate) ? `${t('Terminal')} ${live.arrive.terminal}` : null, belt && live?.arrive.gate ? `${t('Gate')} ${live.arrive.gate}` : null].filter((x): x is string => !!x),
           }}
@@ -3087,7 +3087,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
           {everyRoute ? (
             <PassportGlobe flights={tab === 'passport' ? yearList : tab === 'map' && mapYear ? mine.filter((f) => new Date(f.dep).getFullYear() === mapYear) : mine} dark={p.dark} edge beside={behind ? x : 0} onNear={setGlobeNear} onTap={onTap} />
           ) : heroA && heroB ? (
-            <FlightCardMap flagNames={!low} from={heroA} to={heroB} codes={heroCodes} dark={!!p.dark} width={w} height={mapH} progress={heroProgress} plane={heroPlane} color={heroColor} onTap={onTap} box={full ? (mapH < h ? { x: 40, y: 40, w: w - 80, h: mapH - 80 } : { x: 40, y: 110, w: w - 80, h: Math.max(140, h - 200) }) : { x: beside ? (w > 420 ? 64 : 40) : 24, y: Math.max(16, 64 - off), w: w - (beside ? (w > 420 ? 128 : 80) + rail.right : 48), h: Math.max(low ? 90 : 140, (up0 ? cardRest : h - 40) - Math.max(low ? 180 : 80, off + 32)) }} onNear={full && !whole ? setRouteNear : undefined} bleed={full && !whole && routeNear ? { x: 0, y: off, always: true } : undefined} open={full ? whole : beside ? (IOS ? up0 : true) : false} />
+            <FlightCardMap flagNames={!low} from={heroA} to={heroB} codes={heroCodes} dark={!!p.dark} width={w} height={mapH} progress={heroProgress} plane={heroPlane} color={heroColor} onTap={onTap} box={full ? (mapH < h ? { x: 40, y: 40, w: w - 80, h: mapH - 80 } : { x: 40, y: 110, w: w - 80, h: Math.max(140, h - 200) }) : { x: beside ? (w > 420 ? 64 : 40) : 24, y: Math.max(16, 64 - off), w: w - (beside ? (w > 420 ? 128 : 80) + rail.right : 48), h: Math.max(low ? 90 : 140, (up0 ? cardRest : h - 40) - Math.max(low ? 180 : 80, off + 32)) }} onNear={full && !whole ? setRouteNear : undefined} bleed={full && !whole && routeNear ? { x: 0, y: off, always: true } : undefined} open={full ? whole : beside && !IOS ? true : (beside && up0) || span < 40} />
           ) : null}
         </View>
       </>
@@ -3193,7 +3193,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
           <>
             {globeH < winH ? <StarField w={winW} h={winH} /> : null}
             <View style={{ position: 'absolute', left: 0, top: globeH < winH ? globeTop : 0, width: winW, height: globeH }}>
-              {mapFull ? null : <FlightCardMap onTap={openFull} from={heroA} to={heroB} codes={heroCodes} dark={!!p.dark} width={winW} height={globeH} progress={heroProgress} plane={heroPlane} color={heroColor} box={{ x: 24, y: top + 12, w: winW - 88, h: Math.max(160, listTop - top - 40) }} open={false} north={globeH < winH ? 0 : 14} />}
+              {mapFull ? null : <FlightCardMap onTap={openFull} from={heroA} to={heroB} codes={heroCodes} dark={!!p.dark} width={winW} height={globeH} progress={heroProgress} plane={heroPlane} color={heroColor} box={{ x: 24, y: top + 12, w: winW - 88, h: Math.max(160, listTop - top - 40) }} open={cardOpen && span < 40} north={globeH < winH ? 0 : 14} />}
             </View>
           </>
         ) : <StarField w={winW} h={winH} />}

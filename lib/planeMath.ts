@@ -35,3 +35,20 @@ export function followView(plane: P, to: P): { lat: number; lng: number; kmAcros
   const dLng = ((to.lng - plane.lng + 540) % 360) - 180;
   return { lat: plane.lat + (to.lat - plane.lat) * part, lng: plane.lng + dLng * part, kmAcross: Math.max(24, Math.min(600, left * 2.4)) };
 }
+
+/**
+ * Is this phone on the plane? Its own location near the route is not enough: at home by the airport where the plane will land,
+ * the flight board put the plane over your house with "13 mi" to go and seven hours left (29 Dec 2026). So not when
+ * - the plane can't have come this far in the time, or is far ahead of where its times put it (late is fine: a delay the
+ *   phone hasn't heard of, with no internet), or
+ * - the phone hardly moved between two looks. The very same spot twice says nothing: by a window that is an old fix again.
+ */
+export function gpsOnBoard(x: { flownKm: number; dueKm: number; minutes: number; before?: P & { at: number } | null; here: P & { at: number } }): boolean {
+  if (x.flownKm > 150 + (1150 * Math.max(0, x.minutes)) / 60) return false;
+  if (x.flownKm - x.dueKm > 900) return false;
+  if (x.before) {
+    const moved = kmBetween(x.before, x.here), mins = (x.here.at - x.before.at) / 60_000;
+    if (mins >= 0.3 && moved > 0 && moved / mins < 1.5) return false;
+  }
+  return true;
+}

@@ -22,7 +22,7 @@ export function DelayRights({ f, lateMin, cancelled }: { f: FlightItem; lateMin:
   });
   if (!r?.due) return null;
   const btn = (label: string, onPress: () => void, main?: boolean) => (
-    <Pressable onPress={() => { lightImpact(); onPress(); }} accessibilityRole="button" style={({ pressed }) => ({ flexGrow: 1, minHeight: 46, borderRadius: 15, paddingHorizontal: 14, paddingVertical: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: main ? '#0F766E' : 'transparent', borderWidth: main ? 0 : 1.5, borderColor: p.LINE, opacity: pressed ? 0.7 : 1 })}>
+    <Pressable onPress={() => { lightImpact(); onPress(); }} accessibilityRole="button" style={({ pressed }) => ({ flexGrow: 1, minHeight: 46, borderRadius: 15, paddingHorizontal: 14, paddingVertical: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: main ? '#E8501A' : 'transparent', borderWidth: main ? 0 : 1.5, borderColor: p.LINE, opacity: pressed ? 0.7 : 1 })}>
       <Text style={{ color: main ? '#FFFFFF' : p.INK, fontSize: 15.5, fontWeight: '800', textAlign: 'center' }}>{label}</Text>
     </Pressable>
   );

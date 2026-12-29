@@ -82,7 +82,9 @@ export default function FlightCardMap({ from, to, width, height, progress, color
     const flatDeg = 360 / scale;
     // (Google's Android map stays flat, so only the flat sum counts there)
     const globeDeg = Platform.OS !== 'ios' ? Infinity : 180 / Math.PI / Math.max(scale / (2 * Math.PI), 0.58 * Math.min(width, height * 1.1));
-    const degPerPt = Math.min(flatDeg, globeDeg);
+    // (zoomed in, both sums are the same number bar a rounding crumb, which took London to Dublin 14 degrees too far north)
+    const onGlobe = globeDeg < flatDeg * 0.999;
+    const degPerPt = onGlobe ? globeDeg : flatDeg;
     // a long flight is wider than a narrow Android screen however far out Google's map goes (Bangkok to London on a folded
     // Pixel had the plane half off the left edge, 28 Dec 2026): the plane stays well inside, and the rest of the line runs off
     let camLng = cLng - dx * degPerPt;
@@ -93,9 +95,9 @@ export default function FlightCardMap({ from, to, width, height, progress, color
       // (the whole-globe view behind the flight's page looks there too: it shows the same flat map)
       globeCam.coordinates = { latitude: Math.max(-60, Math.min(60, (Math.atan(Math.sinh(my(planeLat) + (dy * 2 * Math.PI) / scale)) * 180) / Math.PI)), longitude: ((camLng + 540) % 360) - 180 };
     }
-    const camLat = degPerPt < flatDeg ? cLat + dy * degPerPt : (Math.atan(Math.sinh(my(cLat) + (dy * 2 * Math.PI) / scale)) * 180) / Math.PI;
+    const camLat = onGlobe ? cLat + dy * degPerPt : (Math.atan(Math.sinh(my(cLat) + (dy * 2 * Math.PI) / scale)) * 180) / Math.PI;
     // the zoomed-out globe sits the route above the middle (LHR to BKK had London at the top edge): look a little north
-    const lift = degPerPt < flatDeg ? (maxLat - minLat) * 0.3 + north : 0;
+    const lift = onGlobe ? (maxLat - minLat) * 0.3 + north : 0;
     return { path, globeCam, flyZoom, cam: { coordinates: { latitude: Math.max(-75, Math.min(75, camLat + lift)), longitude: ((camLng + 540) % 360) - 180 }, zoom } };
   }, [from.lat, from.lng, to.lat, to.lng, width, height, box?.x, box?.y, box?.w, box?.h, north, planeLng, planeLat]);
 

@@ -977,3 +977,4 @@ Hotel pages: the look at the entrance (Look Around, Street View) is now the firs
 2026-12-28T22:43:59Z buttons tidied: long hotel names no longer run under our logo, months in order, one orange for what is chosen, amber for above usual, whole brand cards, weather buttons fill their rows (Oliver)
 2026-12-28 Empty flight pages get a picture and one thing to do; airport terminals fit the row; one orange for the chosen year; Home says check-in once
 2026-12-28 Flights brought in from Flighty show straight away; the Passport map on Android stands over places you have been; Awards in pictures; brighter night buttons; prices say From
+2026-12-29 Short flights zoom in on the map, the flight board no longer takes your phone at home for the plane, airline logos never push the close cross off, adults-only labels only on hotels that take no children

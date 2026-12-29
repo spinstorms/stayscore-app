@@ -23,10 +23,10 @@ export function OnBoardCard({ p, inAir, tripId, onMap }: { p: OfferColours; inAi
   const [w, setW] = React.useState(0);
   const go = (path: unknown) => () => router.push(path as never);
   const rows: Row[] = [
-    { key: 'map', icon: 'map', tint: '#0F766E', title: t('Follow the flight on the map'), sub: t('The map of your route is saved on this phone'), go: onMap },
-    ...(ready >= 20 ? [{ key: 'game', icon: 'game-controller' as const, tint: '#7C3AED', title: t('Play Higher or Lower'), sub: t('{n} hotels are ready to play. Guess which one scores higher', { n: ready }), go: go('/higher-lower?offline=1') }] : []),
-    { key: 'compare', icon: 'git-compare', tint: '#C2410C', title: t('Pick your next hotel'), sub: t('Scores, comparisons and your saved hotels all open'), go: go('/compare') },
-    { key: 'trip', icon: 'briefcase', tint: '#1F5FA8', title: t('Read your trip'), sub: t('Your hotels, booking codes and packing list'), go: go(tripId ? { pathname: '/my-trips', params: { trip: tripId } } : '/my-trips') },
+    { key: 'map', icon: 'map', tint: '#0B6E73', title: t('Follow the flight on the map'), sub: t('The map of your route is saved on this phone'), go: onMap },
+    ...(ready >= 20 ? [{ key: 'game', icon: 'game-controller' as const, tint: '#E8501A', title: t('Play Higher or Lower'), sub: t('{n} hotels are ready to play. Guess which one scores higher', { n: ready }), go: go('/higher-lower?offline=1') }] : []),
+    { key: 'compare', icon: 'git-compare', tint: '#E8501A', title: t('Pick your next hotel'), sub: t('Scores, comparisons and your saved hotels all open'), go: go('/compare') },
+    { key: 'trip', icon: 'briefcase', tint: '#0B6E73', title: t('Read your trip'), sub: t('Your hotels, booking codes and packing list'), go: go(tripId ? { pathname: '/my-trips', params: { trip: tripId } } : '/my-trips') },
   ];
   // two to a row where the card is wide (open folding phones, tablets)
   const two = w >= 560 && fontScale <= 1.3 && width >= 600;
