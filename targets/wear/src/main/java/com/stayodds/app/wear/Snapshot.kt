@@ -563,7 +563,7 @@ data class Snapshot(
             id = o.optString("id"), flightCode = o.optString("flightCode"), route = o.optString("route"), duration = o.str("duration"),
             departMs = o.dbl("departureEpochMs")?.toLong(), arriveMs = o.dbl("arrivalEpochMs")?.toLong(),
             starlinkBadge = o.str("starlinkBadge"), mode = o.str("mode") ?: "flight", departTime = o.str("departTime"),
-            dateLabel = o.str("dateLabel"), seat = o.str("seat"), terminal = o.str("terminal"), arriveLocal = o.str("arriveLocal"),
+            dateLabel = o.str("dateLabel"), seat = o.str("seat"), terminal = bareTerminal(o.str("terminal")), arriveLocal = o.str("arriveLocal"),
             arriveHome = o.str("arriveHome"), homeName = o.str("homeName"), arrivePlace = o.str("arrivePlace"),
             fromCode = o.str("fromCode"), toCode = o.str("toCode"), airlineLogoKey = o.str("airlineLogoKey"),
             aircraftLogoKey = o.str("aircraftLogoKey"), aircraft = o.str("aircraft"),
@@ -577,7 +577,7 @@ data class Snapshot(
             fromCode = o.optString("fromCode"), toCode = o.optString("toCode"), fromCity = o.str("fromCity"), toCity = o.str("toCity"),
             departTime = o.str("departTime"), departWas = o.str("departWas"), arriveTime = o.str("arriveTime"), arriveWas = o.str("arriveWas"),
             departMs = o.optDouble("departEpochMs", 0.0).toLong(), arriveMs = o.optDouble("arriveEpochMs", 0.0).toLong(),
-            terminal = o.str("terminal"), gate = o.str("gate"), seat = o.str("seat"), arriveTerminal = o.str("arriveTerminal"),
+            terminal = bareTerminal(o.str("terminal")), gate = o.str("gate"), seat = o.str("seat"), arriveTerminal = bareTerminal(o.str("arriveTerminal")),
             baggage = o.str("baggage"), delayMinutes = o.int("delayMinutes"), liveKnown = o.optBoolean("liveKnown", false), cancelled = o.optBoolean("cancelled", false),
             hotelName = o.str("hotelName"), hotelLogoKey = o.str("hotelLogoKey"), stayOdds = o.int("stayOdds"), pic = pic(o),
             demo = o.optBoolean("demo", false), heard = Heard.of(o.optJSONObject("plane")),
@@ -628,3 +628,6 @@ internal fun JSONObject.dbl(k: String): Double? = if (!has(k) || isNull(k)) null
 
 fun localDay(now: Long): LocalDate = Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault()).toLocalDate()
 fun isoDay(now: Long): String = localDay(now).toString()
+
+/** "T2" and "Terminal 2" are kept as "2": the watch says TERMINAL or puts its own T in front ("TT2" after landing, 29 Dec 2026) */
+private fun bareTerminal(x: String?): String? = x?.trim()?.replace(Regex("^(?:Terminal\\s*|T)(?=\\d)", RegexOption.IGNORE_CASE), "")
