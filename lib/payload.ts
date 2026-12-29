@@ -7,6 +7,7 @@ import { hotelForFilm } from './filmMatch';
 import { BRAND } from './brand';
 import { PLACEHOLDER_IDS } from './placeholders';
 import type { AffiliateDeal, Hotel, VideoItem } from './types';
+import { saysNothing } from './plainFacts';
 
 // Oliver 17 Dec 2026: "Can we add a Westin logo? And not just Marriott". When a hotel's brand is only the Marriott
 // Bonvoy programme but its own name says which Marriott brand it is, use that brand (and its logo). The website build
@@ -354,7 +355,7 @@ function takeaway(v: unknown): string {
   const t = plainText(String(v || '')).trim();
   // filler with nothing to say ("Great hotel", "Nice stay.") is left off rather than shown as a takeaway (QA 12 Dec)
   if (/^(an? )?(really |very )?(great|good|nice|lovely|excellent|amazing|fantastic|wonderful|beautiful|perfect)( hotel| stay| place| resort| property| location)?[.!]*$/i.test(t)) return '';
-  return t.length < 4 || /^(none|n\/a|null|all)$/i.test(t) ? '' : t;
+  return t.length < 4 || saysNothing(t) ? '' : t;
 }
 
 /**

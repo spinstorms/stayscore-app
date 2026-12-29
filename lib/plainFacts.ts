@@ -63,3 +63,37 @@ const WHY: Record<string, string> = {
 };
 
 export const whyMonths = (note: string): string => WHY[note] ?? note;
+
+const JOIN = /\s*(?:[,;:+]|\s[–—]|\swith|\soffering|\sfeaturing|\scombining)\s/g;
+const AND = /\s(?:and|&)\s/g;
+
+// words that promise another word: a line never ends on one
+const LOOSE = /\s(?:adjacent|next|to|of|a|an|the|just|over|toward|towards|across|on|in|at|by|for|with|within|into|off|between|beyond|but|most|and|sister|cascading|hanging|spread|wrapped|set|perched|built|located|hidden|centered|centred|calm|pristine|quiet|private|secluded|\/|just \d+(?:[–-]\d+)? minutes|widely ranked)$/i;
+const tidy = (s: string): string => { let x = s.trim().replace(/[.,;/\s]+$/, ''); while (LOOSE.test(x)) x = x.replace(LOOSE, ''); return x; };
+
+/** One whole thought of about `max` letters: cut where the sentence itself pauses, never in the middle of a word. */
+function clause(text: string, max: number): string {
+  const s = tidy(text.replace(/\s\/\s/g, ', '));
+  if (s.length <= max) return s;
+  // the first pause that leaves a finished thought
+  const pause = [...s.matchAll(JOIN)].map((m) => m.index).find((i) => i >= 14 && i <= max && !LOOSE.test(s.slice(0, i)));
+  if (pause) return s.slice(0, pause);
+  // "very friendly, professional and cooperative staff" is one thought, however it is cut
+  if (/^[^,]+, \S+ (?:and|&) \S+ \S+$/.test(s) && s.length <= max + 14) return s;
+  const and = [...s.matchAll(AND)].map((m) => m.index).filter((i) => i >= 14 && i <= max).pop();
+  if (and) return tidy(s.slice(0, and));
+  const short = s.slice(0, max + 1);
+  const weak = [...short.matchAll(/\s(?:around|overlooking|adjacent to|next to|near|just|steps|on|in|at|from|by|inside)\s/g)].map((m) => m.index).filter((i) => i >= 14).pop();
+  return tidy(weak ? short.slice(0, weak) : short.slice(0, short.lastIndexOf(' ')));
+}
+
+/** A hotel's best line for a small tile: "Stunning views" over "Exceptional service", or one whole thought of a longer one. */
+export function tileLine(text: string): string {
+  const parts = text.replace(/\s*\([^)]*\)/g, '').split(/\s*•\s*/).filter(Boolean);
+  return parts.length > 1 ? parts.slice(0, 2).map((p) => clause(p, 40)).join('\n') : clause(parts[0] ?? text, 66);
+}
+
+/** "None mentioned" (17 hotels, under Know before you book), or a line about the reviewer: "Loyal Marriott member" */
+export const saysNothing = (line: string): boolean =>
+  /^(none( (mentioned|reported|noted|specified|given))?(\s*•.*)?|no negative (aspects|points|comments) mentioned.*|n\/a|null|all)$/i.test(line) ||
+  /^(loyal|long-?time|returning) [\w ]*\b(member|guest|visitor)\b/i.test(line);

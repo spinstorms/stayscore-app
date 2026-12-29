@@ -19,7 +19,8 @@ import { showDirections } from '../lib/directionsSheet';
 import { fetchLiveGoogleRating, getHotelVideoUrl, LiveGoogleRating, openExternalUrl } from '../lib/api';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { shade, subjectOf } from '../lib/palette';
-import { plainFact, whyMonths } from '../lib/plainFacts';
+import { plainFact, tileLine, whyMonths } from '../lib/plainFacts';
+
 import { regionalPhotoForPlace } from '../lib/regionalPhotos';
 import { facePhoto, isOccasion, isSharp } from '../lib/photoSharp';
 import { brightPhotoUri } from '../lib/widePhotos';
@@ -80,6 +81,9 @@ import { AskHotel } from './AskHotel';
 import { WhyThisScore } from './WhyThisScore';
 import { logoTier } from '../lib/scoreLogo';
 import { onePerAward, withoutAwardRepeats } from '../lib/awardTiles';
+
+/** what guests love, short and whole on the Overview tile; a translation keeps its own words */
+const standoutLine = (s: string) => { const said = t(s); return said === s ? tileLine(s) : said.split(/\s*•\s*/).slice(0, 2).join('\n'); };
 
 /** the page's tabs on an open folding phone */
 type SpreadTab = 'stay' | 'prices' | 'weather' | 'reviews' | 'nearby';
@@ -935,7 +939,7 @@ export function HotelDetailContent({
       k: 'stay',
       label: o.firstHand || o.visited ? 'Our stay' : 'Overview',
       big: o.firstHand ? (o.personalScoreLabel ? o.personalScoreLabel.replace(/ /g, '') : undefined) : undefined,
-      sub: o.firstHand && s ? [five('Rooms', s.rooms), five('Food', s.food), five('Service', s.service)].filter(Boolean).join(' · ') : hotel.standout ? t(hotel.standout) : undefined,
+      sub: o.firstHand && s ? [five('Rooms', s.rooms), five('Food', s.food), five('Service', s.service)].filter(Boolean).join(' · ') : hotel.standout ? standoutLine(hotel.standout) : undefined,
       photo: pic(3),
     },
     {
