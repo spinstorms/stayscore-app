@@ -1183,7 +1183,8 @@ function WorldMap() {
     if (shownList.some((h) => h.id === selectedId)) return;
     // the hotel the map was just opened for keeps its card while the map flies there (a cold start can take seconds;
     // final check 12 Dec, iPhone: the card ran past a UK hotel to Siri Sala before the map reached Capella)
-    if (leadId && selectedId === leadId && Date.now() - pickedAtRef.current < 6000) return;
+    // It waits, never gives up: moving away inside those 6 seconds left the wrong hotel in the card (open fold, 29 Dec 2026)
+    const hold = leadId && selectedId === leadId ? 6000 : 1500;
     // still anywhere on screen (a pin, a plate or inside a count bubble) keeps its card (QA 12 Dec, final: zooming out
     // swapped Capella for Kempinski while Capella sat in a "2" bubble): the map's own scale, 360 deg across its width
     const cam = lastMapCamera;
@@ -1204,7 +1205,7 @@ function WorldMap() {
     // (or once the opening turn of the globe has landed, so the card isn't from the side it turned away from)
     const wait = !selectedId
       ? Math.max(0, openAimAtRef.current + 1300 - Date.now())
-      : Math.max(0, 1500 - (Date.now() - pickedAtRef.current));
+      : Math.max(0, hold - (Date.now() - pickedAtRef.current));
     const timer = setTimeout(() => {
       setSelectedMapHotelId(shownList[0].id);
       scrollCarouselToHotel(shownList[0].id);

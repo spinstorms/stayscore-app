@@ -1,4 +1,4 @@
-import { useFlightSoon } from '../lib/tips';
+import { useFlightSoon, useIsFoldable } from '../lib/tips';
 import { useRailInsets, useFoldablePosture } from '../lib/layout';
 import { Ionicons } from '../lib/SystemIcon';
 import { useIsFocused, useLocalSearchParams, useNavigation, usePathname, useRouter } from 'expo-router';
@@ -134,6 +134,7 @@ export function TripHome() {
   // Duo / foldables: open (600pt+ wide, smaller than an iPad) or folded (a wider-than-iPhone outer screen)
   const fold = useFoldablePosture();
   const flightSoon = useFlightSoon(2);
+  const foldable = useIsFoldable(); // an iPhone 17 was told to half fold itself (29 Dec 2026)
   // a book-style Android foldable opened flat (Pixel Fold, Galaxy Z Fold): a near-square inner screen. It gets the
   // Duo layout (map beside Score of the Day), not the iPad one, even though it is iPad-sized (Oliver 5 Dec).
   const squareFold = Platform.OS === 'android' && Math.min(width, height) >= 600 && Math.max(width, height) / Math.min(width, height) < 1.35 && Math.max(width, height) < 1100;
@@ -724,7 +725,7 @@ export function TripHome() {
             recentIds={recentViewIds}
             focused={focused}
             // tent pose is a phone or foldable thing: no "stand your phone up" on an iPad or big Android tablet (Oliver 17 Dec)
-            tentTip={flightSoon && !(Platform.OS === 'ios' && Platform.isPad) && Math.min(width, height) < 720}
+            tentTip={flightSoon && foldable && !(Platform.OS === 'ios' && Platform.isPad) && Math.min(width, height) < 720}
             foldGap={fold.foldGap}
             onOpen={open}
             onAsk={openAsk}

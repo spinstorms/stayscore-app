@@ -28,6 +28,9 @@ import type { MapStyleMode } from './types';
 
 type Icon = React.ComponentProps<typeof Ionicons>['name'];
 const ORANGE = '#E8501A';
+/** Android's own shrink-to-fit never grows back: after the map was used the words stood small and to the left (open fold,
+ *  29 Dec 2026), so there the size is worked out here */
+const DROID = Platform.OS === 'android';
 
 /** cream by day, near-black at night, the same for everything over the map */
 function usePanel() {
@@ -45,16 +48,23 @@ export function MapBar({ label, listLabel, on, onList, onDates, onFilters }: { l
   const [w, setW] = useState(0);
   // the closed Duo has the clock beside it: the dates are in the sheet there
   const roomy = w === 0 || w >= 270;
+  // the count and the dates share what the icons and padding (121) leave: about 0.53 of the size a letter in bold, 0.48 not
+  const big = Math.min(useWindowDimensions().fontScale, 1.2);
+  const bold = label.length * 0.53 * big;
+  const when = roomy ? (dates || t('Add dates')).length * 0.48 * big : 0;
+  const room = w - (roomy ? 121 : 97);
+  const dateSize = DROID && w ? Math.max(12, Math.min(15, room / (bold + when))) : 15;
+  const size = DROID && w ? Math.max(12, Math.min(17, (room - when * dateSize) / bold)) : 17;
   return (
     <View onLayout={(e) => setW(Math.round(e.nativeEvent.layout.width))} style={[st.bar, st.lift, { backgroundColor: c.bg, borderColor: c.line }]}>
       <Pressable onPress={() => { lightImpact(); onList(); }} accessibilityRole="button" accessibilityLabel={`${label}. ${listLabel}`} style={({ pressed }) => [st.barMain, { opacity: pressed ? 0.6 : 1 }]}>
         <Ionicons name="search" size={19} color={c.soft} />
-        <Text style={{ flex: 1, fontSize: 17, fontWeight: '700', color: c.ink }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.25}>{label}</Text>
+        <Text style={{ flex: 1, fontSize: size, fontWeight: '700', color: c.ink }} numberOfLines={1} adjustsFontSizeToFit={!DROID} minimumFontScale={0.75} maxFontSizeMultiplier={1.25}>{label}</Text>
       </Pressable>
       {roomy ? (
         <Pressable onPress={() => { lightImpact(); onDates(); }} accessibilityRole="button" accessibilityLabel={dates ? `${t('Change dates')}, ${dates}` : t('Prices for your dates')} style={({ pressed }) => [st.barDates, { opacity: pressed ? 0.6 : 1 }]}>
           {dp.loading ? <ActivityIndicator size="small" color={c.orange} /> : null}
-          <Text style={{ fontSize: 15, fontWeight: '600', color: dates ? c.soft : c.orange }} numberOfLines={1} maxFontSizeMultiplier={1.2}>{dates || t('Add dates')}</Text>
+          <Text style={{ fontSize: dateSize, fontWeight: '600', color: dates ? c.soft : c.orange }} numberOfLines={1} maxFontSizeMultiplier={1.2}>{dates || t('Add dates')}</Text>
         </Pressable>
       ) : null}
       <View style={{ width: StyleSheet.hairlineWidth, height: 26, backgroundColor: c.soft, opacity: 0.5 }} />
@@ -70,20 +80,18 @@ export type ColumnButton = { /** the short name on the button in the card */ sho
 /** The same buttons in one line under the search box (Oliver, 28 Dec 2026: beside the menu they made "too much on the right-hand side"). */
 export function MapTools({ buttons }: { buttons: ColumnButton[] }) {
   const c = usePanel();
-  // Android's own shrink-to-fit never grows back: after the map was used the words stood small and to the left (open fold,
-  // 29 Dec 2026). One size for the whole row instead, worked out from its width.
+  // one size for the whole row, worked out from its width (see DROID)
   const [w, setW] = useState(0);
-  const droid = Platform.OS === 'android';
   const big = Math.min(useWindowDimensions().fontScale, 1.1);
   const words = buttons.reduce((n, b) => n + (b.short ?? b.label).length, 0) * 7.7 * big;
   const room = w - buttons.length * 18 - (buttons.length - 1) * 8 - (buttons.length > 3 ? 0 : buttons.length * 23);
-  const size = droid && w ? 14.5 * Math.max(0.8, Math.min(1, room / words)) : 14.5;
+  const size = DROID && w ? 14.5 * Math.max(0.8, Math.min(1, room / words)) : 14.5;
   return (
     <View onLayout={(e) => setW(Math.round(e.nativeEvent.layout.width))} style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
       {buttons.map((b) => (
         <PressableBounce key={b.icon} scaleTo={0.95} wrapStyle={{ flexGrow: 1, flexShrink: 1 }} onPress={b.onPress} accessibilityRole="button" accessibilityLabel={b.label} style={{ height: 44, borderRadius: 22, paddingHorizontal: 8, flexDirection: 'row', gap: 5, alignItems: 'center', justifyContent: 'center', backgroundColor: b.on ? ORANGE : c.bg, borderWidth: 1, borderColor: b.on ? ORANGE : c.line }}>
           {b.busy ? <ActivityIndicator size="small" color={c.ink} /> : buttons.length > 3 ? null : <Ionicons name={b.icon} size={18} color={b.on ? '#FFFFFF' : c.ink} />}
-          <Text style={{ flexShrink: 1, fontSize: size, fontWeight: '700', color: b.on ? '#FFFFFF' : c.ink }} numberOfLines={1} adjustsFontSizeToFit={!droid} minimumFontScale={0.8} maxFontSizeMultiplier={1.1}>{b.short ?? b.label}</Text>
+          <Text style={{ flexShrink: 1, fontSize: size, fontWeight: '700', color: b.on ? '#FFFFFF' : c.ink }} numberOfLines={1} adjustsFontSizeToFit={!DROID} minimumFontScale={0.8} maxFontSizeMultiplier={1.1}>{b.short ?? b.label}</Text>
         </PressableBounce>
       ))}
     </View>
@@ -122,7 +130,7 @@ export function MapHotelCard({ h, pct, width, active, saved, me, onPress, onDire
   );
   return (
     <PressableBounce scaleTo={0.98} onPress={onPress} accessibilityRole="button" accessibilityLabel={`${active ? t('Open hotel') : t('Show on map')}: ${h.name}${pct != null ? `, ${pct}%` : ''}`} style={[st.card, { backgroundColor: c.bg, borderColor: c.line }, width ? { width } : null]}>
-      <Image source={resolveHotelPhotoSource(h.id, h.thumbnail)} style={{ width: slim ? 58 : 96, alignSelf: 'stretch', minHeight: slim ? 58 : 98, borderRadius: 16, backgroundColor: c.tile }} contentFit="cover" cachePolicy="memory-disk" />
+      <Image source={resolveHotelPhotoSource(h.id, h.thumbnail)} style={{ width: slim ? 58 : 96, alignSelf: 'stretch', minHeight: slim ? 58 : 98, borderRadius: 16, backgroundColor: c.tile }} contentFit="cover" cachePolicy="memory-disk" recyclingKey={h.id} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
           <Text style={{ flex: 1, paddingTop: 3, fontSize: slim ? 16 : 18, lineHeight: slim ? 20 : 22, fontWeight: '800', letterSpacing: -0.2, color: c.ink }} numberOfLines={3} maxFontSizeMultiplier={1.35}>{h.name}</Text>

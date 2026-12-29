@@ -1,6 +1,6 @@
 StayOdds needs no account or sign-in. Everything works straight away.
 
-New in 1.8.2
+New in 1.8.3
 - Hotel pages open as a wall of photos (score, prices, weather, reviews, nearby). Tap any photo for the full page.
 - Flights: earlier days can be chosen when adding a flight, and a flight can be added for a family member. To see the flight screens without a flight: Settings, All settings, Demo and try-outs.
 - Lock Screen, widgets and Apple Watch: hotel logos in their own colours, and "Scheduled" until live data has arrived.

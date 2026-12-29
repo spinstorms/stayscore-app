@@ -65,10 +65,11 @@ function claim(navigation: unknown, style: Style, over = false): () => void {
 let droidPage: { style: Style } | null = null;
 /** the flight board lies over every page, so its colour wins while it shows */
 let board: Style | null = null;
+let boardAgain: (() => void) | null = null;
 function claimDroid(style: Style): () => void {
   const mine = { style };
   droidPage = mine;
-  const say = () => { if (droidPage === mine) setStatusBarStyle(board ?? style); };
+  const say = () => { if (droidPage === mine) { if (boardAgain) boardAgain(); else setStatusBarStyle(style); } };
   say();
   const later = [80, 600].map((ms) => setTimeout(say, ms));
   return () => {
@@ -115,13 +116,20 @@ export function useBoardStatusBar(style: Style) {
     board = style;
     // a claim on React Native's own stack: setStatusBarStyle only changes the default, so any page's <StatusBar> under the
     // board took the clock back to black on the dark map (open Android fold, 29 Dec 2026)
-    const mine = StatusBar.pushStackEntry({ barStyle: `${style}-content` });
-    const say = () => setStatusBarStyle(style);
+    let mine = StatusBar.pushStackEntry({ barStyle: `${style}-content` });
+    // on top again: opening Flights with the phone already half folded puts the page's own <StatusBar> up after the board's
+    const say = () => {
+      StatusBar.popStackEntry(mine);
+      mine = StatusBar.pushStackEntry({ barStyle: `${style}-content` });
+      setStatusBarStyle(style);
+    };
+    boardAgain = say;
     say();
     const later = [80, 600].map((ms) => setTimeout(say, ms));
     return () => {
       later.forEach(clearTimeout);
       board = null;
+      boardAgain = null;
       StatusBar.popStackEntry(mine);
       const back = () => { if (!board) setStatusBarStyle(droidPage?.style ?? look); };
       back();
