@@ -149,7 +149,8 @@ export function SimpleFlights() {
           return (
             <View style={{ minHeight: h, height: soon && !side ? undefined : h, flexDirection: side ? 'row' : 'column', gap: GAP }}>
               <View style={soon && !side ? undefined : { flex: side ? 1.3 : 1.4 }}>{big}</View>
-              <View style={{ flex: 1, minHeight: side ? undefined : 170, flexDirection: side ? 'column' : 'row', gap: GAP }}>{family}{passport}</View>
+              {/* one above the other, so both photos stay wide */}
+              <View style={{ flex: side ? 1 : 1.5, minHeight: side ? undefined : 240, gap: GAP }}>{family}{passport}</View>
             </View>
           );
         }}

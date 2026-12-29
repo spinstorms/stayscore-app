@@ -124,7 +124,7 @@ function AirportSheet({ code, terminal, onClose }: { code: string; terminal?: st
               </View>
             );
           })}
-          {data ? <Text style={[s.small, { marginTop: 26, fontSize: 12.5 }]}>{t('Shops and lounges change, so check on the day.')} © OpenStreetMap contributors</Text> : null}
+          {data ? <Text style={[s.small, { marginTop: 26, fontSize: 12.5 }]}>{t('Shops and lounges change, so check on the day.')} <Text style={{ textDecorationLine: 'underline' }} accessibilityRole="link" onPress={() => void Linking.openURL('https://www.openstreetmap.org/copyright').catch(() => {})}>© OpenStreetMap contributors</Text></Text> : null}
         </ScrollView>
       </SafeAreaView>
     </Modal>

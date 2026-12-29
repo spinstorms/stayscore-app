@@ -44,7 +44,7 @@ export default function SettingsMoreScreen() {
         : p === 'colours'
         ? { title: t('Our logos and colours'), intro: t('What each logo and colour means. Tap a colour to copy its code.'), body: <ColourPalette isDark={isDark} /> }
         : p === 'loyalty'
-        ? { title: t('Hotel and airline loyalty'), intro: t('Your status and membership numbers, kept on this phone and shown on your Wallet passes.'), body: <LoyaltyRows /> }
+        ? { title: t('Hotel and airline loyalty'), intro: t('Your status and membership numbers, kept on this device and shown on your Wallet passes.'), body: <LoyaltyRows /> }
         : { title: IOS ? t('Lock Screen') : t('Trip countdown'), intro: t('Countdowns to your flights and check-ins.'), body: <LiveActivitySwitch /> };
   return (
     <>

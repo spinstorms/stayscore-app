@@ -74085,5 +74085,44 @@
   "fa": "{0} کمتر از {1}",
   "zh-Hans": "比{1}便宜{0}",
   "ko": "{1}보다 {0} 저렴"
+ },
+ "Your status and membership numbers, kept on this device and shown on your Wallet passes.": {
+  "es": "Tu nivel y tus números de socio, guardados en este dispositivo y visibles en tus pases de Wallet.",
+  "pt-BR": "Seu status e números de membro, guardados neste aparelho e mostrados nos seus passes da Wallet.",
+  "fr": "Votre statut et vos numéros de membre, gardés sur cet appareil et affichés sur vos cartes Wallet.",
+  "de": "Dein Status und deine Mitgliedsnummern, auf diesem Gerät gespeichert und auf deinen Wallet-Karten zu sehen.",
+  "it": "Il tuo livello e i tuoi numeri di socio, salvati su questo dispositivo e mostrati sui tuoi pass Wallet.",
+  "ar": "مستواك وأرقام عضويتك، محفوظة على هذا الجهاز وتظهر على بطاقاتك في Wallet.",
+  "ja": "会員ステータスと会員番号はこの端末に保存され、Wallet のパスに表示されます。",
+  "id": "Status dan nomor keanggotaan Anda, disimpan di perangkat ini dan ditampilkan di kartu Wallet Anda.",
+  "fa": "سطح و شماره‌های عضویت شما، ذخیره‌شده در این دستگاه و نمایش داده‌شده روی کارت‌های Wallet.",
+  "zh-Hans": "您的会员等级和会员号，保存在此设备上，并显示在您的 Wallet 票卡上。",
+  "ko": "회원 등급과 회원 번호는 이 기기에 저장되며 Wallet 패스에 표시됩니다."
+ },
+ "On your iPad": {
+  "es": "En tu iPad",
+  "pt-BR": "No seu iPad",
+  "fr": "Sur votre iPad",
+  "de": "Auf deinem iPad",
+  "it": "Sul tuo iPad",
+  "ar": "على iPad",
+  "ja": "iPadで",
+  "id": "Di iPad Anda",
+  "fa": "روی iPad شما",
+  "zh-Hans": "在 iPad 上",
+  "ko": "iPad에서"
+ },
+ "AI on this iPad": {
+  "es": "IA en este iPad",
+  "pt-BR": "IA neste iPad",
+  "fr": "L'IA sur cet iPad",
+  "de": "KI auf diesem iPad",
+  "it": "IA su questo iPad",
+  "ar": "الذكاء الاصطناعي على هذا الـ iPad",
+  "ja": "この iPad の AI",
+  "id": "AI di iPad ini",
+  "fa": "هوش مصنوعی روی این iPad",
+  "zh-Hans": "此 iPad 上的 AI",
+  "ko": "이 iPad의 AI"
  }
 }

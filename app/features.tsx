@@ -30,6 +30,8 @@ import { Text } from '../lib/TText';
  * and the Guide on Home. Add a row here whenever a feature ships.
  */
 const IOS = Platform.OS === 'ios';
+/** "On your iPhone" is wrong on an iPad, and an iPad has no Dynamic Island */
+const IPAD = IOS && (Platform as { isPad?: boolean }).isPad === true;
 
 type Row = { ion: string; md: string; title: string; sub: string; go?: () => void; how?: string; open?: boolean };
 
@@ -128,7 +130,7 @@ function sections(isSplitScreen: boolean): { id: string; title: string; rows: Ro
         { ion: 'wallet-outline', md: 'wallet', title: t('Wallet passes'), sub: t('Flights and stays in your phone’s wallet, from My trips'), go: push('/my-trips') },
         { ion: 'medal-outline', md: 'workspace-premium', title: t('Hotel and airline loyalty'), sub: t('Your status and numbers, on your Wallet passes'), go: push('/settings-more?p=loyalty') },
         { ion: 'briefcase-outline', md: 'luggage', title: t('Your bags'), sub: t('Your bags and their trackers, with a reminder when you land'), go: push('/trip-bags') },
-        { ion: 'phone-portrait-outline', md: 'smartphone', title: IOS ? t('Lock Screen and Dynamic Island') : t('Trip countdown'), sub: t('Flight and check-in countdowns'), go: push('/settings-more?p=trips') },
+        { ion: 'phone-portrait-outline', md: 'smartphone', title: IPAD ? t('Lock Screen') : IOS ? t('Lock Screen and Dynamic Island') : t('Trip countdown'), sub: t('Flight and check-in countdowns'), go: push('/settings-more?p=trips') },
         { ion: 'navigate-outline', md: 'route', title: t('Plan it like Uncharted Itinerary'), sub: t('A route from hotels we stayed in and filmed'), go: push('/plan-like-oliver') },
         { ion: 'car-outline', md: 'directions-car', title: t('Road trip'), sub: t('Hotels along a drive'), go: push('/road-trip') },
         { ion: 'images-outline', md: 'photo-library', title: t('Travel boards'), sub: t('Flight board, taxi card, local phrases and a bedside clock'), go: () => { router.navigate('/' as never); setTimeout(openTravelBoards, 400); } },
@@ -136,7 +138,7 @@ function sections(isSplitScreen: boolean): { id: string; title: string; rows: Ro
     },
     {
       id: 'phone',
-      title: IOS ? t('On your iPhone') : t('On your phone'),
+      title: IPAD ? t('On your iPad') : IOS ? t('On your iPhone') : t('On your phone'),
       rows: [
         { ion: 'color-palette-outline', md: 'palette', title: t('App icon'), sub: t('Pick the StayOdds icon you like best'), go: push('/settings-more?p=icon') },
         { ion: 'color-fill-outline', md: 'format-color-fill', title: t('Our logos and colours'), sub: t('Gold, orange and what they mean'), go: push('/settings-more?p=colours') },
@@ -175,7 +177,7 @@ function sections(isSplitScreen: boolean): { id: string; title: string; rows: Ro
       id: 'ai',
       title: t('AI'),
       rows: [
-        { ion: 'hardware-chip-outline', md: 'memory', title: t('AI on this phone'), sub: IOS ? t('Apple Intelligence: free and private') : t('Gemini Nano: free and private'), go: push('/settings-more?p=ai') },
+        { ion: 'hardware-chip-outline', md: 'memory', title: IPAD ? t('AI on this iPad') : t('AI on this phone'), sub: IOS ? t('Apple Intelligence: free and private') : t('Gemini Nano: free and private'), go: push('/settings-more?p=ai') },
         { ion: 'chatbubble-outline', md: 'chat-bubble-outline', title: t('Is it right for me?'), sub: t('Ask about a hotel on its page, on phones with built-in AI'), go: push('/explore') },
         { ion: 'sparkles-outline', md: 'auto-awesome', title: t('Connect your AI'), sub: t('ChatGPT, Claude, Gemini and more'), go: push('/connect-ai') },
       ],
@@ -238,7 +240,7 @@ function SimpleFeatures() {
     flights: { title: t('Flights'), rows: rowsOf('flights') },
     trips: { title: t('Trips'), rows: rowsOf('trips') },
     prices: { title: t('Prices'), rows: rowsOf('prices') },
-    phone: { title: IOS ? t('On your iPhone') : t('On your phone'), rows: rowsOf('phone') },
+    phone: { title: IPAD ? t('On your iPad') : IOS ? t('On your iPhone') : t('On your phone'), rows: rowsOf('phone') },
     ai: { title: t('AI and fun'), rows: rowsOf('ai', 'play') },
   };
   const g = group ? groups[group] : undefined;
@@ -298,9 +300,9 @@ function SimpleFeatures() {
           if (lap) return <View style={{ height: Math.max(300, room), gap: GAP }}>{row(0, 3)}{row(3, 6)}</View>;
           if (w >= 600 && w > room * 1.1) {
             return (
-              <View style={{ height: Math.max(340, room), flexDirection: 'row', gap: GAP }}>
-                <View style={{ flex: 1 }}>{clever}</View>
-                <View style={{ flex: 2, gap: GAP }}>{row(0, 3)}{row(3, 6)}</View>
+              // the big one across the top: down the side it was a tall slice of its photo
+              <View style={{ height: Math.max(400, room), gap: GAP }}>
+                <View style={{ flex: 1.1 }}>{clever}</View>{row(0, 3)}{row(3, 6)}
               </View>
             );
           }
@@ -316,7 +318,7 @@ const TABS: PageTab<Tab>[] = [
   { k: 'hotels', n: 'Hotels' },
   { k: 'trips', n: 'Trips' },
   { k: 'flights', n: 'Flights' },
-  { k: 'phone', n: IOS ? 'On your iPhone' : 'On your phone' },
+  { k: 'phone', n: IPAD ? 'On your iPad' : IOS ? 'On your iPhone' : 'On your phone' },
   { k: 'ai', n: 'AI' },
 ];
 const IN_TAB: Record<Tab, string[]> = { hotels: ['hotels', 'prices'], trips: ['trips'], flights: ['flights'], phone: ['phone'], ai: ['ai', 'play'] };
