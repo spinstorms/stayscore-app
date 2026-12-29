@@ -15,6 +15,8 @@ import { calendarDaysUntil, inTime } from '../lib/countdown';
 import { shortDate } from '../lib/dates';
 import { applyLiveTimes, useLiveFlight, legEnds } from '../lib/flightStatus';
 import { fmtNum } from '../lib/format';
+import { HOME_TINY } from '../lib/homePhotos';
+import { REGIONAL_PHOTO_ASSETS } from '../lib/regionalPhotoAssets';
 import { lightImpact } from '../lib/haptics';
 import { legTimes, useHomeTimeZone } from '../lib/homeTime';
 import { getLanguage, t } from '../lib/i18n';
@@ -42,6 +44,7 @@ import { LaptopHotel, LaptopPhoto } from './LaptopTop';
 import { gapInfo, GapTag, ScorePlate } from './GapChip';
 import { openGuide } from './GuideSheet';
 import { InsightBox } from './InsightBox';
+import { Choice } from './SimpleHome';
 import { PressableBounce } from './Motion';
 import { PackingCard } from './PackingCard';
 import { PriceDropCards } from './PriceDropCard';
@@ -356,6 +359,15 @@ function ExampleFlightRow({ next }: { next: NextFlight }) {
   );
 }
 
+/** The weather finder as a photo of its own: it was one line far down Discover (Oliver, 29 Dec 2026: "should be a tile and not hidden away. It's useful") */
+function WeatherTile({ height }: { height: number }) {
+  return (
+    <View style={{ height, flexDirection: 'row' }}>
+      <Choice title={t('Find a place by its weather')} sub={t('Hot, dry or snowy, month by month')} photo={REGIONAL_PHOTO_ASSETS.switzerland} tiny={HOME_TINY.switzerland} dim fromTop onPress={() => router.push('/by-weather' as never)} />
+    </View>
+  );
+}
+
 function Today({ w, hotels, trips, recentIds, focused, tentTip, foldGap, onOpen, onAsk, lap }: Props & { w: number }) {
   const flying = useFlightOnTop(trips, hotels);
   const { isDark, colors } = useThemeColors();
@@ -464,6 +476,7 @@ function Today({ w, hotels, trips, recentIds, focused, tentTip, foldGap, onOpen,
           {group}
           <InsightBox page="home" />
           {checkIn}
+          <WeatherTile height={176} />
           {trip ? null : <StartTrip hotels={hotels} avoid={sotd?.h.id} />}
           <PackingCard trips={trips} hotels={hotels} />
           {tip}
@@ -488,6 +501,7 @@ function Today({ w, hotels, trips, recentIds, focused, tentTip, foldGap, onOpen,
             <InsightBox page="home" />
           </View>
         </View>
+        <WeatherTile height={210} />
         {trip && list.length ? <HomeTripMap w={w} hotels={hotels} trips={trips} list={list} idx={at} onPick={setSel} onOpenTrip={openTrip} onOpenHotel={onOpen} /> : null}
         {/* the same two columns as above: the prices over the packing, both as tall as Ask StayOdds beside them */}
         <View style={{ flexDirection: 'row', gap, alignItems: 'stretch' }}>
@@ -629,8 +643,10 @@ function Discover({ w, hotels, top, onOpen, lap }: Props & { w: number }) {
   const topShown = top.slice(0, cols === 3 ? 6 : cols === 4 ? 8 : 4);
   const two = w >= 700;
   const col = two ? Math.floor((w - GAP) / 2) : w;
+  const ai = <LineRow icon="sparkles" title={t('Connect your AI')} sub={t('ChatGPT, Claude and more')} end={col >= 400 ? <AILogoRow size={19} style={{ gap: 6 }} /> : undefined} onPress={() => go('/connect-ai')} />;
   return (
     <View style={{ gap: 20 }}>
+      <WeatherTile height={two ? 210 : 176} />
       {shown.length ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
           {shown.map(({ c, first, count }) => (
@@ -643,14 +659,15 @@ function Discover({ w, hotels, top, onOpen, lap }: Props & { w: number }) {
         <Group style={{ width: col }}>
           <LineRow icon="stats-chart" title={t('Insights')} sub={t('Prices, weather and what guests love')} onPress={() => go(routes.insights())} />
           <LineRow icon="ribbon-outline" title={t('Brands')} sub={t('How guests rate each one')} onPress={() => go('/brands')} />
-          <LineRow icon="sparkles" title={t('Connect your AI')} sub={t('ChatGPT, Claude and more')} end={col >= 400 ? <AILogoRow size={19} style={{ gap: 6 }} /> : undefined} onPress={() => go('/connect-ai')} />
+          {two ? null : ai}
         </Group>
         <Group style={{ width: col }}>
           <LineRow icon="pricetag-outline" title={t('Deals')} onPress={() => go(routes.deals())} />
-          <LineRow icon="partly-sunny-outline" title={t('Find a place by its weather')} onPress={() => go('/by-weather')} />
           <LineRow icon="gift-outline" title={t('Holiday dates')} onPress={() => go(routes.holidays())} />
         </Group>
       </View>
+      {/* two columns: the same number of lines on both sides, and this one under them */}
+      {two ? <Group>{ai}</Group> : null}
       {topShown.length ? (
         <View style={{ gap: 10 }}>
           <Title action={t('See all')} onAction={() => router.push('/explore' as never)}>{t('Top StayOdds right now')}</Title>

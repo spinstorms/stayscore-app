@@ -1,0 +1,22 @@
+# Crash log
+
+One or two lines per crash: when, version, who, why, what was done. The daily check (scheduled task "StayOdds: daily crash
+check and fix", 8:10 every morning on Oliver's Mac) reads this first and adds to it. No names, emails, device ids or trips here.
+
+Sources: TestFlight, Expo Observe (real users, both platforms), Google Play, and `python3 scripts/mac-crash-reports.py` (the
+simulators, with the watch and the widgets).
+
+## 29 Dec 2026: everything read up to 11:20
+
+- **iPhone Duo, out of memory, 3 times** (26 Dec 19:51 on 1.7.7; 28 Dec 02:44 and 15:51 on 1.7.8), Oliver's own phone: Compare, then
+  Cocana with the phone open (99 seconds after opening the app), then Flights. CAUSE NOT PROVEN. The Listings page's rows (a8695ffb)
+  were the first suspect, but on a clean Duo simulator memory stays flat with that fix AND without it, folded and open (500 MB on
+  Home, 560 Trips, 655 Explore, 700 to 790 a hotel page). The simulator has no moving hinge or motion sensor: that is what is left to
+  suspect. None since 28 Dec 15:51. If it comes back: note the page, folded or open, and the update's id.
+- **Watch face widgets, 1.8.3 and earlier** (simulators, 27 to 29 Dec, 20 or more): `ViewThatFits` was given the same words twice, which
+  stops the widget. Fixed in a307d5fb, first in 1.8.4. The watch app itself stopped once (29 Dec 09:51) on a half-finished edit of the
+  taxi page, never in a version anyone had.
+- **Trip button in Control Centre** (simulator, 25 Dec 17:32, once, on the store-art test phone): not seen again, cause not known.
+- **Not app bugs:** 26 Dec 20:04 and 20:05 (memory profiler), 26 Dec 22:05 and 28 Dec 04:22 (development app being reloaded, one each),
+  Android SIGKILL 28 Dec twice (our own emulators being shut).
+- **Google Play:** four old entries, on builds 4, 22 and 45 only. Nothing on a current build.

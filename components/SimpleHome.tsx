@@ -45,7 +45,7 @@ const GAP = 12;
 // is 1,900 px or wider: Soneva Jani's small copy was soft on the open Duo
 // All of them are packed in the app (Oliver, 27 Dec 2026: "why not just package them in")
 const HOTEL_PHOTOS = Object.keys(HOME_HOTEL_PHOTOS);
-const TRIP_PHOTOS = ['italy', 'greece', 'japan', 'thailand', 'morocco', 'switzerland', 'iceland', 'portugal'] as const;
+const TRIP_PHOTOS = ['italy', 'greece', 'japan', 'thailand', 'morocco', 'iceland', 'portugal'] as const;
 const TURN = Math.floor(Math.random() * HOTEL_PHOTOS.length * TRIP_PHOTOS.length);
 const NO_TRIP = { id: '', name: '', hotelIds: [] } as unknown as TripCollection;
 const DAY = 24 * 3600000;
@@ -63,7 +63,7 @@ function wholeWordSize(title: string, base: number, room: number, scale: number)
 }
 
 /** One big photo with its name, filling the room it is given. */
-export function Choice({ title, sub, photo, tiny, backup, onPress, onError, big, top, badge, badgeColor, score, logo, dim, clear, calm }: { /** the StayOdds score, on the same white plate as everywhere else */ score?: React.ReactNode; /** a row of a long list: there at once, with no opening of its own */ calm?: boolean; /** room kept free at the right of the words, for a button on the card */ clear?: number; title: string; sub: string; photo: Photo; /** a very small copy inside the code itself, shown until the photo is there */ tiny?: Photo | string; /** the same photo online, if the phone cannot read its own copy */ backup?: Photo; onPress: () => void; onError?: () => void; big?: boolean; /** a small plane and word above the title */ top?: string; badge?: string; badgeColor?: string; /** the hotel's logo, top left */ logo?: React.ReactNode; /** a darker shade under the words, for pale photos in smaller boxes */ dim?: boolean }) {
+export function Choice({ title, sub, photo, tiny, backup, onPress, onError, big, top, badge, badgeColor, score, logo, dim, clear, calm, fromTop }: { /** a wide strip of a photo whose subject reaches its top edge: never cut there */ fromTop?: boolean; /** the StayOdds score, on the same white plate as everywhere else */ score?: React.ReactNode; /** a row of a long list: there at once, with no opening of its own */ calm?: boolean; /** room kept free at the right of the words, for a button on the card */ clear?: number; title: string; sub: string; photo: Photo; /** a very small copy inside the code itself, shown until the photo is there */ tiny?: Photo | string; /** the same photo online, if the phone cannot read its own copy */ backup?: Photo; onPress: () => void; onError?: () => void; big?: boolean; /** a small plane and word above the title */ top?: string; badge?: string; badgeColor?: string; /** the hotel's logo, top left */ logo?: React.ReactNode; /** a darker shade under the words, for pale photos in smaller boxes */ dim?: boolean }) {
   // a photo that fails, or has not come after 2.5 seconds, is asked for again, then taken from the web (Oliver's Pixel,
   // 27 Dec 2026: Flights and Trips stayed plain blue)
   const [turn, setTurn] = useState(0);
@@ -125,6 +125,7 @@ export function Choice({ title, sub, photo, tiny, backup, onPress, onError, big,
         style={StyleSheet.absoluteFill}
         onLayout={logo ? (e) => setLow(e.nativeEvent.layout.height < 150) : undefined}
         contentFit="cover"
+        contentPosition={fromTop ? 'top' : 'center'}
         cachePolicy="memory-disk"
         onLoad={() => setThere(true)}
         onError={() => {
@@ -265,9 +266,13 @@ function useHomeCards(hotels: Hotel[], trips: TripCollection[]) {
       dim
       onPress={toTrips}
     />
-  ) : <Choice key="t" title={t('Trips')} sub={t('Hotels and flights in one place')} photo={REGIONAL_PHOTO_ASSETS[tripPlace]} tiny={HOME_TINY[tripPlace]} backup={tripIso ? countryPhotoOnline(tripIso) : undefined} onPress={toTrips} />);
+  ) : <Choice key="t" title={t('Trips')} sub={t('Hotels and flights in one place')} photo={REGIONAL_PHOTO_ASSETS[tripPlace]} dim tiny={HOME_TINY[tripPlace]} backup={tripIso ? countryPhotoOnline(tripIso) : undefined} onPress={toTrips} />);
   const flightsCard = spot('flights', next ? <NextFlightChoice key="f" f={next} /> : <Choice key="f" title={t('Flights')} sub={t('Gate, delays and landing time')} photo={GLOBE} tiny={HOME_TINY.globe} backup={countryPhotoOnline('globe')} onPress={() => router.push('/flights' as never)} />);
-  return { soon, flightTrip, hotelsCard, flightsCard, tripsCard };
+  // find a place by its weather, a card of its own (Oliver, 29 Dec 2026: "should be a tile and not hidden away. It's
+  // useful"). The Matterhorn, unless the flight or the trip beside it is going there too
+  const alps = flightLand === 'CH' || nextTrip?.hotelIds.some((id) => hotels.find((h) => h.id === id.split('#')[0])?.country === 'Switzerland');
+  const weatherCard = <Choice key="w" title={t('Weather')} sub={t('Hot, dry or snowy, month by month')} photo={alps ? REGIONAL_PHOTO_ASSETS.norway : REGIONAL_PHOTO_ASSETS.switzerland} tiny={alps ? undefined : HOME_TINY.switzerland} dim backup={countryPhotoOnline(alps ? 'NO' : 'CH')} onPress={() => router.push('/by-weather' as never)} />;
+  return { soon, flightTrip, hotelsCard, flightsCard, tripsCard, weatherCard };
 }
 
 /** Quick view's top half while the phone is folded like a laptop: today's flight, or one big photo */
@@ -278,12 +283,14 @@ export function SimpleHomeTop({ hotels, trips }: { hotels: Hotel[]; trips: TripC
 }
 
 /**
- * The simple Home (Oliver, 26 Dec 2026): Hotels, Flights and Trips, nothing else. Hotels opens today's full Home; on
+ * The simple Home (Oliver, 26 Dec 2026): Hotels, Flights and Trips, and since 29 Dec the weather finder. Hotels opens today's full Home; on
  * the day you fly your flight takes the top. It fills whatever it is given: three in a column on a phone, one big and
  * two beside or under it on an open foldable or an iPad. lib/simpleHome.ts remembers who has switched it off.
  */
 export function SimpleHome({ hotels, trips, width, height, lap }: { hotels: Hotel[]; trips: TripCollection[]; width: number; /** room for the page, down to the bar */ height: number; dark: boolean; /** half folded like a laptop: the first card stands in the top half (SimpleHomeTop) */ lap?: boolean }) {
-  const { soon, flightTrip, hotelsCard, flightsCard, tripsCard } = useHomeCards(hotels, trips);
+  const { soon, flightTrip, hotelsCard, flightsCard, tripsCard, weatherCard } = useHomeCards(hotels, trips);
+  // side by side in one place of the column, so the other cards keep their size
+  const pair = <View key="pair" style={{ flex: 1, flexDirection: 'row', gap: GAP }}>{tripsCard}{weatherCard}</View>;
 
   const wide = width >= 600;
   const beside = wide && width > height * 1.15;
@@ -299,14 +306,14 @@ export function SimpleHome({ hotels, trips, width, height, lap }: { hotels: Hote
   // the box below them (28 Dec 2026)
   let cards: React.ReactNode;
   if (lap) {
-    cards = <View key="lap" style={{ flexDirection: 'row', gap: GAP, height: Math.max(152, height - 106) }}>{soon ? hotelsCard() : flightsCard}{tripsCard}</View>;
+    cards = <View key="lap" style={{ flexDirection: 'row', gap: GAP, height: Math.max(152, height - 106) }}>{soon ? hotelsCard() : flightsCard}{tripsCard}{weatherCard}</View>;
   } else if (beside) {
     cards = (
       <View key="beside" style={{ flexDirection: 'row', gap: GAP, height: room }}>
         <View style={{ flex: 1.35 }}>{today ?? hotelsCard(true)}</View>
         <View style={{ flex: 1, gap: GAP }}>
           {today ? hotelsCard() : flightsCard}
-          {tripsCard}
+          {pair}
         </View>
       </View>
     );
@@ -317,6 +324,7 @@ export function SimpleHome({ hotels, trips, width, height, lap }: { hotels: Hote
         <View style={{ flex: 1, flexDirection: 'row', gap: GAP }}>
           {today ? hotelsCard() : flightsCard}
           {tripsCard}
+          {weatherCard}
         </View>
       </View>
     );
@@ -326,7 +334,7 @@ export function SimpleHome({ hotels, trips, width, height, lap }: { hotels: Hote
         {today}
         <View style={{ flex: 1, minHeight: 2 * 118 + GAP, gap: GAP }}>
           {hotelsCard()}
-          {tripsCard}
+          {pair}
         </View>
       </View>
     );
@@ -335,7 +343,7 @@ export function SimpleHome({ hotels, trips, width, height, lap }: { hotels: Hote
       <View key="three" style={{ gap: GAP, height: room }}>
         {hotelsCard()}
         {flightsCard}
-        {tripsCard}
+        {pair}
       </View>
     );
   }
