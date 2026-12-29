@@ -2060,14 +2060,12 @@ export async function refreshLiveActivity(): Promise<void> {
     if (!raw) return;
     let p = JSON.parse(raw) as LivePayload;
     // 1.4.2: keep the weather current (a new day at the hotel, a fresher forecast where you land)
-    const wx = liveWeatherFor(p);
-    if (wx && (wx.wxTemp !== p.wxTemp || wx.wxSymbol !== p.wxSymbol)) {
-      if (await bridge.updateLiveActivity(wx)) {
-        p = { ...p, ...wx };
-        await AsyncStorage.setItem(LIVE_PAYLOAD_KEY, JSON.stringify(p));
-      }
+    const fresh = liveWeatherFor(p);
+    const wx = fresh && (fresh.wxTemp !== p.wxTemp || fresh.wxSymbol !== p.wxSymbol) ? fresh : null;
+    if (p.mode !== 'flight' || !p.departAtMs) {
+      if (wx && (await bridge.updateLiveActivity(wx))) await AsyncStorage.setItem(LIVE_PAYLOAD_KEY, JSON.stringify({ ...p, ...wx }));
+      return;
     }
-    if (p.mode !== 'flight' || !p.departAtMs) return;
     if (runningCardIsAnother(p.fromCode, p.toCode)) return;
     // N84: live gate / delay / belt first, so the stage below uses the new departure time
     // compare with what the card really shows, not only the saved copy: a card started (or taken on) from the timetable
@@ -2075,42 +2073,45 @@ export async function refreshLiveActivity(): Promise<void> {
     let shown = p;
     try {
       const raw = (bridge as { liveActivityState?: () => string | null }).liveActivityState?.();
-      const c = raw ? (JSON.parse(raw) as { departNew?: string; arriveNew?: string; delayMinutes?: number; liveKnown?: boolean; departAt?: number; arriveAt?: number }) : null;
+      const c = raw ? (JSON.parse(raw) as { departNew?: string; arriveNew?: string; delayMinutes?: number; liveKnown?: boolean; departAt?: number; arriveAt?: number; gate?: string; baggage?: string; arriveTerminal?: string; cancelled?: boolean }) : null;
       // the card's own take-off and landing too: its countdown kept the timetable 02:00 for a 02:19 landing (20 Dec)
-      if (c) shown = { ...p, departNew: c.departNew ?? '', arriveNew: c.arriveNew ?? '', delayMinutes: c.delayMinutes ?? 0, ...(c.liveKnown ? { liveKnown: true } : {}), ...(c.departAt ? { departAtMs: c.departAt } : {}), ...(c.arriveAt ? { arriveAtMs: c.arriveAt } : {}) };
+      // and its gate, belt and terminal: the saved copy had 45A while the card showed a dash (AY 145, 29 Dec 2026)
+      if (c) shown = { ...p, gate: c.gate, baggage: c.baggage, arriveTerminal: c.arriveTerminal, cancelled: c.cancelled ?? false, departNew: c.departNew ?? '', arriveNew: c.arriveNew ?? '', delayMinutes: c.delayMinutes ?? 0, ...(c.liveKnown ? { liveKnown: true } : {}), ...(c.departAt ? { departAtMs: c.departAt } : {}), ...(c.arriveAt ? { arriveAtMs: c.arriveAt } : {}) };
     } catch {
       // older builds: the saved copy only
     }
     const live = await liveFlightChanges(shown).catch(() => null);
-    if (live) {
-      const ok = await bridge.updateLiveActivity({ ...live.changes, ...(live.alert ?? {}) });
-      if (ok) {
-        p = { ...p, ...live.changes };
-        await AsyncStorage.setItem(LIVE_PAYLOAD_KEY, JSON.stringify(p));
-        // Supabase's 5-minute pushes replace the whole card, so give it the new times and delay too; otherwise the
-        // next push put the old times back (Oliver 11 Dec: island and Lock Screen disagreed)
-        void registerLivePush(bridge, p as unknown as LiveActivityPayload);
-      }
-    }
+    p = { ...p, ...(wx ?? {}), ...(live?.changes ?? {}) };
     const now = Date.now();
     const dep = p.departAtMs ?? now;
     // a landing time at or before take-off is a bad saved time: never call the flight landed before it leaves
     const arrRaw = p.arriveAtMs ?? p.targetTimestampMs;
     const arrive = arrRaw > dep ? arrRaw : dep + 3 * 3600000;
-    if (now > dep && now < arrive) void (require('./planePosition') as typeof import('./planePosition')).hearForCard(p.flightNumber, p.fromCode, p.toCode).catch(() => undefined);
+    const hear = () => { if (now > dep && now < arrive) void (require('./planePosition') as typeof import('./planePosition')).hearForCard(p.flightNumber, p.fromCode, p.toCode).catch(() => undefined); };
     let phase: string | null = null;
     if (now >= arrive && now > dep) phase = 'landed';
     else if (now < dep && dep - now < 45 * 60000) phase = 'boarding';
     else if (now >= dep) phase = 'air';
-    if (!phase || phase === p.phase) return;
-    const alert =
-      phase === 'boarding'
+    const stage = phase && phase !== p.phase ? phase : null;
+    if (!stage && !live && !wx) return hear();
+    const stageAlert =
+      stage === 'boarding'
         ? { alertTitle: `Boarding soon · ${p.flightCode ?? ''}`, alertBody: `${p.fromCode ?? ''} → ${p.toCode ?? ''}${p.gate ? ` · Gate ${p.gate}` : ''}` }
-        : phase === 'landed'
+        : stage === 'landed'
         ? { alertTitle: `Welcome to ${p.toCity ?? p.toCode ?? 'your destination'}`, alertBody: 'Tap for directions to your hotel' }
-        : {};
-    const ok = await bridge.updateLiveActivity({ phase, ...alert });
-    if (ok) await AsyncStorage.setItem(LIVE_PAYLOAD_KEY, JSON.stringify({ ...p, phase }));
+        : null;
+    // "boarding" already says the gate; a cancelled or late flight is the bigger news
+    const alert = live?.changes.cancelled || live?.changes.delayMinutes ? live.alert : stageAlert ?? live?.alert;
+    // all of it in ONE update: the native side starts from the card as it was, so "boarding" sent straight after the gate and
+    // the new time took them off again (AY 145, 29 Dec 2026)
+    if (await bridge.updateLiveActivity({ ...(wx ?? {}), ...(live?.changes ?? {}), ...(stage ? { phase: stage } : {}), ...(alert ?? {}) })) {
+      if (stage) p = { ...p, phase: stage };
+      await AsyncStorage.setItem(LIVE_PAYLOAD_KEY, JSON.stringify(p));
+      // Supabase's 5-minute pushes replace the whole card, so give it the new times and delay too; otherwise the
+      // next push put the old times back (Oliver 11 Dec: island and Lock Screen disagreed)
+      if (live) void registerLivePush(bridge, p as unknown as LiveActivityPayload);
+    }
+    hear();
   } catch {
     // never interrupt the app
   }
