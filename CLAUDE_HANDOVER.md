@@ -1,3 +1,9 @@
+**29 Dec 2026 02:40 (Mac Claude): 1.8.2 IS WITH APPLE, LOCK SCREEN CARD RULE**
+
+- App Store: 1.8.2 (build 105) sent for review on 29 Dec (Oliver: "I've checked it... fill it all out and send it"); WAITING_FOR_REVIEW read back from Apple. Goes live by itself on approval. Live until then: 1.7.11. Google: phone 1.8.2 and watch 1.8.1 in review; the trader form waits until they are approved and holds nothing up.
+- Lock Screen flight card: starts by itself 12 h before take-off, a fresh one every 7.5 h until landing (Apple ends a card at 8 h). `lib/liveFlight.ts` + `live-activity-push/slots.ts`. The automatic restart is not yet proven on a real flight.
+- Next native version 1.8.3: four small widget, Lock Screen and watch faults, each needs before and after pictures and Oliver's yes first.
+
 **28 Dec 2026 15:50 (Mac Claude): HIDDEN LISTINGS ATE ALL THE MEMORY, WEATHER, PLANE ZOOM (OTA a8695ffb), 1.7.12 NEXT**
 - A list on a hidden tab measures as nothing, never finds itself full and builds for ever: Listings, prepared behind the other tabs since 27 Dec, grew 100 MB a second until Android closed the app. Use `components/RestingList.tsx` for any long list on a tab. (`maxToRenderPerBatch={0}` throws in React Native's list.) iPhone prepares Listings the same way, so this may be behind Duo memory closes too: not proven.
 - Google approved 1.6.9 (91): the hold on production is over. Phone and watch now go in SEPARATELY, phone first. Next: 1.7.12 (102), then the Wear build.
