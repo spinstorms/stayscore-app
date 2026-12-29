@@ -1,9 +1,13 @@
-**29 Dec 2026 21:00 (Mac Claude): THREE SMALL iPHONE WIDGET FAULTS FOR THE NEXT iPHONE BUILD, NOT BUILT, NEED OLIVER'S YES ON BEFORE AND AFTER PICTURES**
+**29 Dec 2026 22:10 (Mac Claude): 1.8.7 (110) IS WITH APPLE AND IN GOOGLE'S INTERNAL TESTING**
 
-Found by the App PR Outreach session in Oliver's CarPlay screenshots, checked in the pictures and code. In `targets/widgets/StayOddsWidgets.swift` unless said. 1.8.6 is with Apple and has them; none is worth a resubmit.
-1. Compare map widget, small: a hotel with no logo puts a two-line name in a 23 point label, so it touches both edges (`MapPlateView`; the size is also in `MapPlate` and `WidgetMapView`, keep all three the same).
-2. Best odds near you always says km (`kmLabel`), the Compare map says miles. Use `snap.miles`, on the Lock Screen versions too.
-3. Moxy's logo has "HOTELS" in white, unseen on a white plate (`assets/brand-logos/moxy.png`, copied into the widgets). Needs Moxy's own version for white.
+- iPhone 1.8.7 (110): TestFlight, and Waiting for Review at Apple in place of 1.8.6; released by itself after approval. It has the three small widget fixes (Compare map name plates, miles in Near you, Moxy's logo).
+- Android 1.8.7 (110): internal testing since 22:03. Google's review of phone 1.8.2 and watch 1.8.1 still "Changes in review", untouched. Not to production without Oliver's yes, and only after that approval; the Wear OS upload needs its own yes. Folded 18 times on the emulator with no crash (N288). N292 and N293 (words) are in the build but not seen on a phone.
+- Watch live card seen on the simulator pair with real flights: gate, late in amber, in the air; the belt with the demo flight. It follows the phone some seconds to minutes after the phone is locked: look again before calling it a fault.
+- OTA 76bba3e0: gate, new time and stage go in ONE `updateLiveActivity` call; two in a row lose the first. OTA 798a9820: with news from only the departure airport the landing time moves too (app `localLanding`, server `landDue`).
+- Taiwan's TDX reader is live (`fromTaiwan`, website `_shared/airports.ts`): a real look at CI 220 from Songshan gave gate 05, Terminal 1.
+- Google Wallet status cards: the button opens the airline's or hotel's own site (`issuer-sites.js`), and adding a card again updates it.
+- Android Lock Screen: Face Unlock's "Skip lock screen" hides EVERY card on the lit lock screen (Oliver's Pixel, solved).
+- To look at: iOS noted about 1 GB of disk writes in 4.6 hours of heavy use on Oliver's Duo (1.8.4, no action taken by iOS).
 
 **29 Dec 2026 20:50 (Mac Claude): 1.8.6 (109) IS WITH APPLE, WAITING FOR REVIEW; NEW GOOGLE WALLET STATUS CARDS**
 
@@ -38,7 +42,7 @@ Found by the App PR Outreach session in Oliver's CarPlay screenshots, checked in
 - NEXT IPHONE BUILD, to do (needs Oliver's yes to a before/after picture first): on the folded Duo the flight card's top line reads "AM 8 · LHR →..." beside a wide airline logo, so MEX is lost (JHeader, StayOddsLiveActivity.swift). Seen on Oliver's phone 29 Dec 13:48.
 - NEXT ANDROID BUILD, to do (needs Oliver's yes to a before/after picture first): ShortlistWatchlistWidgetProvider says "Top Saved Resorts" over the trip's own hotels when nothing is saved. The packing widget is NOT a fault: it shows only in the last 7 days before a trip (lib/packing.ts SOON_DAYS).
 - Oliver's check page now has iPhone, Apple Watch, Android phone and "These take time" (19 checks). Oliver has no Android watch: check that on the emulator.
-- Android Lock Screen: our card shows with silent mode, Do Not Disturb, a PIN and private content hidden (tried on a Pixel emulator, 1.8.4). Only the phone's own Settings > Notifications > Notifications on lock screen > "Show on lock screen" hides it.
+- Android Lock Screen: our card shows with silent mode, Do Not Disturb, a PIN and private content hidden (tried on a Pixel emulator, 1.8.4). Only the phone's own Settings > Notifications > Notifications on lock screen > "Show on lock screen" hides it, or Face Unlock's "Skip lock screen" (see 22:10 above).
 - Links to other flight trackers sit at the foot of a flight, small (Oliver: near the top "it seems like we lack confidence"). Weather finder is a photo tile on Home. `CRASH_LOG.md` + the daily task read every crash source.
 - Taiwan's TDX (Songshan, Kaohsiung, Taichung) approved the account on 29 Dec; needs Oliver's client id and secret as Supabase secrets TDX_ID and TDX_SECRET. Check the field names on a real answer before writing the reader.
 - Oliver's hotel reviews on uncharteditinerary.com are out of 25, as in the app. StayOdds connector 1.2.0 is live with 11 tools.
