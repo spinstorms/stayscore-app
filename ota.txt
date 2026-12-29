@@ -1016,3 +1016,4 @@ Hotel pages: the look at the entrance (Look Around, Street View) is now the firs
 2026-12-29 16:15 Hotels with no photo yet show a real photo of the place, not the navy card
 2026-12-29 16:29 Wide pictures on every quick page, a full-size button on Insights, and weather dots that no longer cover words
 2026-12-29 17:30 Status cards like the real ones: 36 hotel and 54 airline programmes with today's colours, their own logos and the oneworld, Star Alliance and SkyTeam marks, details one under the other; the weather tile changes its photo; the open flight stands out in the list; the hotel's Lock Screen card waits until you are on the hotel's time
+2026-12-29 17:31 Status cards: small labels always readable (Lotte, WorldHotels); the card in the app and in Wallet are the same flat colour
