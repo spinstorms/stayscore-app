@@ -3,6 +3,7 @@
  * month at a time, from the weekly price file. A place needs five hotels with prices that month, so one hotel's sale can't
  * make a whole city look cheap.
  */
+import { Ionicons } from '../lib/SystemIcon';
 import { ChipRow } from '../components/FitRow';
 import { facePhoto } from '../lib/photoSharp';
 import { LaptopPhoto, LaptopPlace, LaptopTop } from '../components/LaptopTop';
@@ -160,8 +161,11 @@ export default function WhereCheapScreen() {
                 }}
                 hitSlop={10}
                 accessibilityRole="button"
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}
               >
-                <Text style={{ fontSize: 15, fontWeight: '700', color: isDark ? '#FF8B5E' : '#C2410C' }}>{dear ? t('Cheapest first') : t('Most expensive first')}</Text>
+                {/* says what a tap does: "Most expensive first" read as a heading over the cheapest places (29 Dec 2026) */}
+                <Ionicons name="swap-vertical" size={17} color={isDark ? '#FF8B5E' : '#C2410C'} />
+                <Text style={{ fontSize: 15, fontWeight: '700', color: isDark ? '#FF8B5E' : '#C2410C' }}>{dear ? t('Show the cheap ones') : t('Show the expensive ones')}</Text>
               </Pressable>
             </View>
           </View>

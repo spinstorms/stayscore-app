@@ -1,0 +1,4 @@
+Show the expensive ones
+Ver los más caros|Ver os mais caros|Voir les plus chers|Teure Orte zeigen|Mostra i più cari|عرض الأغلى|高い場所を見る|Lihat yang mahal|نمایش گران‌ترها|查看较贵的|비싼 곳 보기
+Show the cheap ones
+Ver los más baratos|Ver os mais baratos|Voir les moins chers|Günstige Orte zeigen|Mostra i più economici|عرض الأرخص|安い場所を見る|Lihat yang murah|نمایش ارزان‌ترها|查看较便宜的|저렴한 곳 보기

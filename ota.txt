@@ -985,3 +985,4 @@ Hotel pages: the look at the entrance (Look Around, Street View) is now the firs
 2026-12-29 Flights from yesterday or earlier can be added; Add a flight can hand it to a family member; a photo sits above the flight on open folds and tablets, with every box lined up; the trip widget and next leg follow a trip that is only a flight; lighter and darker work in Make a widget
 2026-12-29 W Maldives shows its private island Gaathafushi in real photos; the Nearby tile always shows the place it names
 2026-12-29 A flight says when its Lock Screen card starts, with Show it now; the card stays until you land (Oliver)
+2026-12-29 Where is cheap: the button that switches the order now says so (Oliver)

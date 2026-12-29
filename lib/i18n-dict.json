@@ -73526,5 +73526,31 @@
   "fa": "کارت صفحه قفل وقتی شروع می‌شود که در ۱۲ ساعت پیش از پرواز StayOdds را باز کنید. تا آن زمان ویجت پرواز بعدی روزها را می‌شمارد.",
   "zh-Hans": "在起飞前 12 小时内打开 StayOdds，锁屏卡片就会开始。在此之前，“下一航班”小组件会倒数天数。",
   "ko": "이륙 전 12시간 이내에 StayOdds를 열면 잠금 화면 카드가 시작됩니다. 그 전까지는 다음 항공편 위젯이 날짜를 셉니다."
+ },
+ "Show the expensive ones": {
+  "es": "Ver los más caros",
+  "pt-BR": "Ver os mais caros",
+  "fr": "Voir les plus chers",
+  "de": "Teure Orte zeigen",
+  "it": "Mostra i più cari",
+  "ar": "عرض الأغلى",
+  "ja": "高い場所を見る",
+  "id": "Lihat yang mahal",
+  "fa": "نمایش گران‌ترها",
+  "zh-Hans": "查看较贵的",
+  "ko": "비싼 곳 보기"
+ },
+ "Show the cheap ones": {
+  "es": "Ver los más baratos",
+  "pt-BR": "Ver os mais baratos",
+  "fr": "Voir les moins chers",
+  "de": "Günstige Orte zeigen",
+  "it": "Mostra i più economici",
+  "ar": "عرض الأرخص",
+  "ja": "安い場所を見る",
+  "id": "Lihat yang murah",
+  "fa": "نمایش ارزان‌ترها",
+  "zh-Hans": "查看较便宜的",
+  "ko": "저렴한 곳 보기"
  }
 }
