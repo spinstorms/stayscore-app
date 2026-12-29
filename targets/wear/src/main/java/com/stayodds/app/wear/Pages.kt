@@ -606,7 +606,7 @@ fun FlightPathCard(f: Leg, regionPic: Pic?, now: Long) {
             PathRow(f.fromCode, f.toCode, p)
             when {
                 dep != null && dep > now -> CountLine(t(R.string.departs_in), watchCountdown(dep, now))
-                arr != null && arr > now -> CountLine(t(R.string.lands_in), watchCountdown(arr, now))
+                arr != null && arr > now -> CountLine(t(if (f.mode == "boat" || f.mode == "train" || f.mode == "transfer") R.string.arrives_in else R.string.lands_in), watchCountdown(arr, now))
             }
             f.departingLine?.let { Text(it, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold) }
             f.landingLine?.let { Text(it, color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp, fontWeight = FontWeight.Bold) }
