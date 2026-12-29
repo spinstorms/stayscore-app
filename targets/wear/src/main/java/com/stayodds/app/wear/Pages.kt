@@ -133,6 +133,10 @@ fun ListScreen(background: Color = Color.Black, clock: Boolean = true, top: Floa
     else ScreenScaffold(scrollState = state, contentPadding = pads, timeText = {}, content = body)
 }
 
+/** what this page showed is no longer on the watch: the words sit in the middle, clear of the clock, or they would fade (29 Dec 2026) */
+@Composable
+private fun GoneScreen(words: String) = ListScreen(top = 0.34f) { item { InfoText(words) } }
+
 // MARK: Trips (page 1)
 
 /** A trip header card: photo, the StayOdds wordmark, name, score and countdown */
@@ -186,7 +190,7 @@ fun TripDetailScreen(tripId: String) {
     val snap = app.snap
     val ctx = LocalContext.current
     val trip = snap?.allTrips?.firstOrNull { it.id == tripId } ?: snap?.upcomingTrip?.takeIf { it.id == tripId }
-    if (trip == null) { ListScreen { item { InfoText(t(R.string.gone_trip)) } }; return }
+    if (trip == null) { GoneScreen(t(R.string.gone_trip)); return }
     val wx = snap?.weatherFor(trip)
     ListScreen {
         item { TripHeaderCard(trip) }
@@ -218,7 +222,7 @@ fun StopScreen(tripId: String, index: Int) {
     val ctx = LocalContext.current
     val trip = app.snap?.allTrips?.firstOrNull { it.id == tripId } ?: app.snap?.upcomingTrip
     val stop = trip?.stops?.getOrNull(index)
-    if (stop == null) { ListScreen { item { InfoText(t(R.string.gone_stop)) } }; return }
+    if (stop == null) { GoneScreen(t(R.string.gone_stop)); return }
     val known = app.snap?.known(stop.id)
     ListScreen {
         item { SectionTitle(t(R.string.stop_n, index + 1)) }
@@ -262,7 +266,7 @@ fun HotelScreen(id: String) {
     val app = LocalApp.current
     val ctx = LocalContext.current
     val h = app.snap?.known(id)
-    if (h == null) { ListScreen { item { InfoText(t(R.string.gone_hotel)) } }; return }
+    if (h == null) { GoneScreen(t(R.string.gone_hotel)); return }
     ListScreen {
         item { SectionTitle(t(R.string.scorecard)) }
         item { HotelHeader(h.name, h.pic, h.logoKey, allowRegion = false) }
@@ -885,6 +889,7 @@ fun TaxiPickScreen() {
     val trip = app.snap?.stayTrip(demo = true)
     ListScreen {
         item { PageTitle(t(R.string.taxi_to)) }
+        if (trip?.stops.isNullOrEmpty()) item { InfoText(t(R.string.add_trip_on_phone)) }
         trip?.stops?.forEach { st ->
             item(key = st.id) {
                 HotelRow(st.name, listOfNotNull(st.checkInLabel, st.location.takeIf { it.isNotBlank() }).joinToString(" · "), st.stayOdds, st.pic, st.logoKey) {

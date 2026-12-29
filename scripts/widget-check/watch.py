@@ -6,6 +6,7 @@ on the small and the large screen, with normal and with the largest text, and wi
   python3 scripts/widget-check/watch.py --out DIR                        everything, small screen, largest text
   python3 scripts/widget-check/watch.py --screens small,small-normal,large --cases usual,long,none
   python3 scripts/widget-check/watch.py --only tiles
+  python3 scripts/widget-check/watch.py --cases far,boat                 six months away; a boat in the place of a flight
   python3 scripts/widget-check/watch.py --langs de,fr,es,it,pt-BR,in,ja,ko,zh-CN,ar,fa      each language StayOdds speaks
 
 Needs the debug watch app on an emulator (--port, default 5584). Its data is replaced by the made-up trip below and put back after.
@@ -15,7 +16,7 @@ import argparse, io, json, os, re, subprocess, sys, time, html, datetime as D
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image, ImageChops, ImageDraw, ImageStat
 ap = argparse.ArgumentParser(); ap.add_argument('--port', default='5584'); ap.add_argument('--out', default='/tmp/watch-check'); ap.add_argument('--screens', default='small'); ap.add_argument('--cases', default='usual,long'); ap.add_argument('--langs', default='', help='de,fr,ar...: StayOdds in each of these languages'); ap.add_argument('--only', default='pages,inner,tiles')
-A = ap.parse_args(); os.makedirs(A.out, exist_ok=True); P = 'com.stayodds.app'
+ap.add_argument('--file', default='', help='for --cases file: the data the phone app really sent, as saved JSON'); A = ap.parse_args(); os.makedirs(A.out, exist_ok=True); P = 'com.stayodds.app'
 ADB = os.path.expanduser('~/Library/Android/sdk/platform-tools/adb')
 def adb(*a): return subprocess.run([ADB, '-s', 'emulator-' + A.port, *a], capture_output=True).stdout
 def sh(c): return adb('shell', c).decode(errors='replace').strip()
@@ -24,6 +25,7 @@ TILES = ['Trip', 'Stay', 'Flight', 'NearYou', 'Weather', 'Taxi', 'Compare']
 
 def data(kind):
     now = int(time.time() * 1000); H = 3600000; day = lambda n: (D.date.today() + D.timedelta(n)); iso = lambda n: day(n).isoformat(); lab = lambda n: f'{day(n).day} {day(n):%b}'
+    if kind == 'file': return json.load(open(A.file))
     if kind == 'none': return {'updatedAt': now, 'shortlist': [], 'legs': [], 'nearby': []}
     L = kind == 'long'
     a = dict(id='capella-bangkok', name='Landmar Costa Los Gigantes Family Resort' if L else 'Capella Bangkok', location='Santiago del Teide, Tenerife' if L else 'Bangkok', country='United Arab Emirates' if L else 'Thailand', stayOdds=97, guestScore=98, criticScore=95, gapLabel='Guests +3', awardLabel='3 MICHELIN Keys', deepLink='stayodds://hotel/capella-bangkok', regionKey='thailand', logoKey='logo_conrad' if L else 'logo_capella', lat=13.71, lng=100.51)
@@ -38,7 +40,12 @@ def data(kind):
     fb = dict(id='x', flightCode='TG 917', airlineLogoKey='airline_tg', fromCode='LHR', toCode='BKK', fromCity='Rio de Janeiro' if L else 'London', toCity='Ho Chi Minh City' if L else 'Bangkok', departTime='21:35', arriveTime='15:00', departEpochMs=now - 4 * H, arriveEpochMs=now + 7 * H, terminal='2', gate='C24', seat='11A', liveKnown=True, delayMinutes=50 if L else 0, homeTz='Europe/London', homeName='UK', hotelName=a['name'], hotelLogoKey=a['logoKey'], stayOdds=a['stayOdds'], regionKey='thailand', plane=dict(over='the United Arab Emirates' if L else 'India', altM=11900, kmh=905, left=2900, at=now - 120000))
     if kind == 'boat': fb.update(mode='boat', flightCode='Boat', airlineLogoKey=None, fromCode='KOH SAMUI', toCode='KOH PHANGAN', fromCity='Koh Samui', toCity='Koh Phangan', gate=None, seat=None, terminal=None, liveKnown=None, plane=None); fb = {k: v for k, v in fb.items() if v is not None}
     stops = [dict(a, nights=3, checkInLabel=lab(1), checkInISO=iso(1)), dict(b, nights=4, checkInLabel=lab(4), checkInISO=iso(4))]
-    trip = dict(id='sample', name='Honeymoon in the Maldives, Sri Lanka and the United Arab Emirates' if L else 'Thailand', daysUntil=1, isUrgent=True, stopCount=2, deepLink='stayodds://trips', tripScore=93 if kind == 'real' else 95, regionKey='thailand', stops=stops)
+    trip = dict(id='sample', name='Honeymoon in the Maldives, Sri Lanka and the United Arab Emirates' if L else 'Thailand', daysUntil=194 if kind == 'far' else 1, isUrgent=kind != 'far', stopCount=2, deepLink='stayodds://trips', tripScore=93 if kind == 'real' else 95, regionKey='thailand', stops=stops)
+    if kind == 'far':  # six months away: months, never 194 days
+        for i, x in enumerate(stops): x.update(checkInLabel=lab(194 + 3 * i), checkInISO=iso(194 + 3 * i))
+        for x in (leg, fb):
+            for k in list(x):
+                if k.endswith('EpochMs') and isinstance(x[k], int): x[k] += 194 * 24 * H
     return {'updatedAt': now, 'upcomingTrip': trip, 'trips': [trip], 'shortlist': [a, b] + ([c] if kind == 'real' else []), 'nearby': [a, b], 'legs': [leg], 'flights': [leg], 'flightBoard': fb,
             'compare': {'a': a, 'b': b, 'closest': dict(id=b['id'], label='Closest to the airport', detail='2.1 mi') if kind == 'real' else dict(id=a['id'], label='Closest to the airport', detail='6.9 mi')},
             'tripWeather': dict(tripName=trip['name'], stops=[dict(id=a['id'], place=a['location'], hotel=a['name'], regionKey='thailand', dates=f'{day(0):%a} {day(0).day} to {day(3):%a} {lab(3)}', checkIn=iso(0), checkOut=iso(3), days=[dict(date=iso(0), hi=33, lo=26, code=1, rain=10), dict(date=iso(1), hi=34, lo=27, code=95, rain=90), dict(date=iso(2), hi=32, lo=26, code=61, rain=70)])]),
