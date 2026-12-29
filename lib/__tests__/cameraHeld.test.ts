@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+// @ts-ignore node --test reads the .ts file directly
 import { cameraHeldAt, mx } from '../../components/map/types.ts';
 
 // a phone 411 x 914 whose Google map would not go below zoom 3.04 (measured on 29 Dec 2026)
