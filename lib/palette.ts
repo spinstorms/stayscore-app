@@ -36,6 +36,8 @@ export type SubjectKey = keyof typeof SUBJECT;
 
 /** Words and icons you can tap (links, Quick view, the chosen tab): never green or blue. A filled button is always ours.bg. */
 export const TAP = { light: '#C2410C', dark: '#FF8B5E' } as const;
+/** The line that is open beside a list: our orange, pale enough to read on, never the page's own cream (Oliver, 29 Dec 2026: "the highlight is merging with the background") */
+export const PICKED = { light: { bg: '#FFDCC9', edge: '#E8501A' }, dark: { bg: '#51301F', edge: '#FF8B5E' } } as const;
 /** The page and what lies on it. At night a box is always a step lighter than the page, so nothing vanishes into it. */
 export const PAGE = { light: { page: '#F7F0E3', box: '#FFFFFF', ink: '#0F2B33', soft: '#4A443C' }, dark: { page: '#141312', box: '#26211D', ink: '#F5F2EC', soft: '#C4B9AD' } } as const;
 

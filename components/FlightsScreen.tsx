@@ -1,3 +1,4 @@
+import { PICKED } from '../lib/palette';
 import { FitRow } from './FitRow';
 import { FoldRow, FullTop, Group, LineRow, PageTabs, type PageTab } from './FullPage';
 import { LoyaltyRow, useLoyaltySheets } from './Loyalty';
@@ -1041,11 +1042,12 @@ export function FlightRow({ f, now, selected, bare, onPress }: { /** inside a ca
   const stage = stageOf(f, now, live);
   const delay = delayOf(live);
   const cancelled = live?.flightStatus === 'cancelled';
-  const color = stage === 'past' || !live ? p.SUB : flightStatusColor(delay, cancelled);
+  // the readable green and amber of the big card, not the map's bright ones
+  const color = stage === 'past' || !live ? p.SUB : flightInk(flightStatusColor(delay, cancelled), !!p.dark);
   // each end in its own colour, as on the card (left early green, landing late amber)
   const ends = endDiffs(live, delay, rlt.delayMin);
-  const depC = stage === 'past' || cancelled || !live ? color : flightStatusColor(Math.max(0, ends.depDiff));
-  const arrC = stage === 'past' || cancelled || !live ? color : flightStatusColor(Math.max(0, ends.arrDiff));
+  const depC = stage === 'past' || cancelled || !live ? color : flightInk(flightStatusColor(Math.max(0, ends.depDiff)), !!p.dark);
+  const arrC = stage === 'past' || cancelled || !live ? color : flightInk(flightStatusColor(Math.max(0, ends.arrDiff)), !!p.dark);
   const d = dayParts(f);
   const u = until(f, now, stage);
   const from = airportByCode(f.leg.fromCode);
@@ -1059,7 +1061,7 @@ export function FlightRow({ f, now, selected, bare, onPress }: { /** inside a ca
   const { fontScale } = useWindowDimensions();
   const rowMin = Math.round(38 + 78 * Math.max(1, Math.min(fontScale, 1.6)));
   return (
-    <PressableBounce scaleTo={0.975} onPress={onPress} accessibilityRole="button" style={({ pressed }) => [s.row, bare && { backgroundColor: 'transparent', borderBottomWidth: 0 }, rowWx ? { minHeight: rowMin } : null, selected && { backgroundColor: p.TILE, borderRadius: 14, borderBottomColor: 'transparent' }, pressed && { opacity: 0.75 }, stage === 'past' && { opacity: 0.75 }]}>
+    <PressableBounce scaleTo={0.975} onPress={onPress} accessibilityRole="button" style={({ pressed }) => [s.row, bare && { backgroundColor: 'transparent', borderBottomWidth: 0 }, rowWx ? { minHeight: rowMin } : null, selected && { backgroundColor: bare ? 'transparent' : PICKED[p.dark ? 'dark' : 'light'].bg, borderRadius: bare ? 0 : 14, borderBottomColor: 'transparent' }, pressed && { opacity: 0.75 }, stage === 'past' && { opacity: 0.75 }]}>
       <View style={s.until}>
         <Text style={[s.untilN, (stage === 'air' || stage === 'landed') && { color }]} numberOfLines={1} adjustsFontSizeToFit>
           {u.n}
@@ -3015,7 +3017,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
     return (
       <View key={f.key}>
         {before ? <Connection a={before} b={f} bare /> : null}
-        {swipeRow(f, near ? <View style={{ paddingHorizontal: 8 }}><FlightRow bare f={f} now={now} selected={!!chosen(f)} onPress={() => open(f)} /></View> : <FlightLine f={f} now={now} selected={chosen(f)} onPress={() => open(f)} />)}
+        {swipeRow(f, near ? <View style={[{ paddingHorizontal: 8 }, chosen(f) ? { backgroundColor: PICKED[p.dark ? 'dark' : 'light'].bg, boxShadow: `inset 5px 0 0 ${PICKED[p.dark ? 'dark' : 'light'].edge}` } : null]}><FlightRow bare f={f} now={now} selected={!!chosen(f)} onPress={() => open(f)} /></View> : <FlightLine f={f} now={now} selected={chosen(f)} onPress={() => open(f)} />)}
       </View>
     );
   };

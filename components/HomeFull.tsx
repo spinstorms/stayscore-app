@@ -45,7 +45,7 @@ import { LaptopHotel, LaptopPhoto } from './LaptopTop';
 import { gapInfo, GapTag, ScorePlate } from './GapChip';
 import { openGuide } from './GuideSheet';
 import { InsightBox } from './InsightBox';
-import { Choice } from './SimpleHome';
+import { Choice, useWeatherFace } from './SimpleHome';
 import { PressableBounce } from './Motion';
 import { PackingCard } from './PackingCard';
 import { PriceDropCards } from './PriceDropCard';
@@ -362,9 +362,10 @@ function ExampleFlightRow({ next }: { next: NextFlight }) {
 
 /** The weather finder as a photo of its own: it was one line far down Discover (Oliver, 29 Dec 2026: "should be a tile and not hidden away. It's useful") */
 function WeatherTile({ height }: { height: number }) {
+  const face = useWeatherFace();
   return (
     <View style={{ height, flexDirection: 'row' }}>
-      <Choice title={t('Find a place by its weather')} sub={t('Hot, dry or snowy, month by month')} photo={REGIONAL_PHOTO_ASSETS.switzerland} tiny={HOME_TINY.switzerland} dim fromTop onPress={() => router.push('/by-weather' as never)} />
+      <Choice title={t('Find a place by its weather')} {...face} dim fromTop onPress={() => router.push('/by-weather' as never)} />
     </View>
   );
 }

@@ -1817,6 +1817,14 @@ async function saveAllStays({ tripCollections, hotels }: { tripCollections: Trip
   await keepStays(all, await AsyncStorage.getItem(STAY_SCHEDULE_KEY));
 }
 
+/** true when the phone's clock says the same as the clock at the hotel (or nobody knows the hotel's) */
+function onHotelsClock(r: StayRow, now: Date): boolean {
+  if (r.lat == null || r.lng == null) return true;
+  const { airportTimeZone, nearestAirport, zoneOffsetMinutes } = require('./airports') as typeof import('./airports');
+  const zone = airportTimeZone(nearestAirport(r.lat, r.lng, 600)?.code);
+  return !zone || zoneOffsetMinutes(zone, now) === -now.getTimezoneOffset();
+}
+
 /**
  * N10c: while you're staying at a trip's hotel (check-in day from 15:00 until 11:00 on check-out day), the
  * Lock Screen shows "Night 2 of 3" with the hotel photo. Once per night; needs the 1.3 build (updateLiveActivity).
@@ -1846,9 +1854,28 @@ async function startStayLiveIfDue(): Promise<void> {
       return false;
     }
   })();
+  // Check-in and check-out are the hotel's own clock. Until the phone is on it (still at home, or on the way) the card
+  // would count to the wrong hour and say "Night 1" before anyone has left: the flight keeps the Lock Screen (Oliver's
+  // Mexico City, from London, 29 Dec 2026)
+  try {
+    const cur = JSON.parse((await AsyncStorage.getItem(LIVE_PAYLOAD_KEY)) || 'null') as LiveActivityPayload | null;
+    if (cur?.mode === 'checkin' && liveActivityRunningNow() === true) {
+      for (const [tripId, trip] of Object.entries(all)) {
+        const r = trip.rows.find((x) => cur.deepLink === `stayodds://hotel/${encodeURIComponent(x.hotelId)}`);
+        if (!r || onHotelsClock(r, now)) continue;
+        await endTripLiveActivity();
+        // it may start again once there
+        await AsyncStorage.multiRemove([`stayodds_checkin_live_${tripId}_${r.hotelId}`, ...Array.from({ length: Math.max(1, r.nights) }, (_, i) => `stayodds_stay_live_${tripId}_${r.hotelId}_${i + 1}`)]);
+        break;
+      }
+    }
+  } catch {
+    // leave the card as it is
+  }
   for (const [tripId, trip] of Object.entries(all)) {
     if (tripId === 'trip_showcase_asia_maldives') continue;
     for (const r of trip.rows) {
+      if (!onHotelsClock(r, now)) continue;
       const morning = new Date(`${r.checkIn}T08:00:00`);
       const checkInAt = new Date(`${r.checkIn}T15:00:00`);
       if (!flightOn && now >= morning && now < checkInAt) {

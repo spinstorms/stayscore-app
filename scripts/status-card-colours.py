@@ -32,7 +32,7 @@ for kind in ('hotel', 'air'):
             bg = t.get('bg') or (['#E9E4DA'] if i == 0 else ['#2F3136', '#4A4D54'])
             ink = (t.get('ink') if t.get('bg') else None) or ('#1C1C1C' if i == 0 and not t.get('bg') else '#FFFFFF')
             bg = readable(bg[:2], ink)
-            tiers[t['name']] = {'bg': [c.lower() for c in bg[:2]], 'ink': ink.lower()}
+            tiers[t['name']] = {'bg': [c.lower() for c in bg[:2]], 'ink': ink.lower(), **({'label': t['label'].lower()} if t.get('bg') and t.get('label') else {}), **({'band': t['band'].lower()} if t.get('bg') and t.get('band') else {})}
         out[kind][p['id']] = tiers
 (ROOT / 'assets/data/status-card-colours.json').write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')) + '\n')
 print({k: (len(v), sum(map(len, v.values()))) for k, v in out.items()})

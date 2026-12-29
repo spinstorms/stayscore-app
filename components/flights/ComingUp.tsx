@@ -1,3 +1,4 @@
+import { PICKED } from '../../lib/palette';
 import { Image as ExpoImage } from 'expo-image';
 import { photoBox } from '../../lib/floatBox';
 import React from 'react';
@@ -136,7 +137,7 @@ export function FlightLine({ f, now, past, selected, onPress }: { f: FlightItem;
       accessibilityRole="button"
       accessibilityState={selected != null ? { selected } : undefined}
       accessibilityLabel={[f.who, title, sub, past ? null : far].filter(Boolean).join(', ')}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: 13, paddingHorizontal: 14, paddingVertical: 11, backgroundColor: selected ? p.TILE : 'transparent', minHeight: Math.round((wx ? 82 : 62) * Math.max(1, Math.min(fontScale, 1.6))) }}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 13, paddingHorizontal: 14, paddingVertical: 11, backgroundColor: selected ? PICKED[p.dark ? 'dark' : 'light'].bg : 'transparent', boxShadow: selected ? `inset 5px 0 0 ${PICKED[p.dark ? 'dark' : 'light'].edge}` : undefined, minHeight: Math.round((wx ? 82 : 62) * Math.max(1, Math.min(fontScale, 1.6))) }}
     >
       {/* the airline's own logo, not one more plane */}
       <View style={{ width: 62, height: 40, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: logo ? '#FFFFFF' : p.dark ? '#2B2521' : '#F7F0E3', borderWidth: logo ? 1 : 0, borderColor: p.LINE }}>

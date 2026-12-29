@@ -30,6 +30,7 @@ import { baseHotelId, type TransportLeg } from './tripExport';
 import type { Hotel } from './types';
 import { widgetLogoKey } from './widgetSync';
 import { BRAND_LOGO_ASSETS } from './bundledMedia';
+import { cardLayout, programmeLogo } from './programmeCards';
 import { statusColours } from './statusCards';
 
 type NativeWallet = {
@@ -316,6 +317,12 @@ async function airlineLogoPng(code?: string | null): Promise<string | undefined>
   return a ? bundledPng(a.src) : undefined;
 }
 
+/** The programme's own logo ("Royal Club"), when we have it. */
+async function programmeLogoPng(kind: 'hotel' | 'air', id: string): Promise<string | undefined> {
+  const l = programmeLogo(kind, id);
+  return l ? bundledPng(l) : undefined;
+}
+
 /** A picture that ships in the app, as base64 PNG. */
 async function bundledPng(src: number | { uri: string }): Promise<string | undefined> {
   // the small logos are already text inside the app
@@ -352,7 +359,8 @@ export async function addStatusCardToWallet(p: AirlineProgramme, status: Airline
     name: status.name,
     alliance: p.alliance,
     allianceTier: allianceTierFor(p, status.tier),
-    logoPng: await airlineLogoPng(p.airline),
+    logoPng: (await programmeLogoPng('air', p.id)) ?? (await airlineLogoPng(p.airline)),
+    layout: cardLayout('air', p.id),
     ...statusColours('air', p.id, status.tier),
   });
 }
@@ -369,7 +377,8 @@ export async function addHotelStatusCardToWallet(p: Programme, status: LoyaltySt
     tier: status.tier,
     number: status.number,
     name: status.name,
-    logoPng: logo ? await bundledPng(logo) : undefined,
+    logoPng: (await programmeLogoPng('hotel', p.id)) ?? (logo ? await bundledPng(logo) : undefined),
+    layout: cardLayout('hotel', p.id),
     ...statusColours('hotel', p.id, status.tier),
   });
 }

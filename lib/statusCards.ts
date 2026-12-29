@@ -9,8 +9,12 @@ import COLOURS from '../assets/data/status-card-colours.json';
 export interface CardColours {
   bg: string[];
   ink: string;
+  /** the small words over each value, where the real card has them in another colour */
+  label?: string;
+  /** the status's own colour where the real card keeps one colour for everyone and shows the status on a band (Thai, Qantas) */
+  band?: string;
 }
-type Tier = { bg: string[]; ink: string };
+type Tier = CardColours;
 const TABLE = COLOURS as unknown as { hotel: Record<string, Record<string, Tier>>; air: Record<string, Record<string, Tier>> };
 
 const light = (hex: string) => {
@@ -38,6 +42,7 @@ export function statusColours(kind: 'hotel' | 'air', programme: string, tier?: s
   const c = tier ? TABLE[kind][programme]?.[tier] : undefined;
   const got = c ?? byName(tier || '');
   // the writing is always readable on the card's main colour
-  if (colourContrast(got.ink, got.bg[0]) >= 4) return got;
+  // (3 to 1: Royal Jordanian's own gold card has cream writing at 3.4)
+  if (colourContrast(got.ink, got.bg[0]) >= 3) return got;
   return { bg: got.bg, ink: colourContrast('#ffffff', got.bg[0]) >= colourContrast('#141416', got.bg[0]) ? '#ffffff' : '#141416' };
 }

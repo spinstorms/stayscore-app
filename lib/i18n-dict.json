@@ -74020,5 +74020,44 @@
   "fa": "یکی دیگر بکش",
   "zh-Hans": "再画一张",
   "ko": "다시 그리기"
+ },
+ "Made in": {
+  "es": "Hecho en",
+  "pt-BR": "Feito no",
+  "fr": "Créée dans",
+  "de": "Erstellt in",
+  "it": "Creata in",
+  "ar": "صُنعت في",
+  "ja": "作成:",
+  "id": "Dibuat di",
+  "fa": "ساخته‌شده در",
+  "zh-Hans": "制作于",
+  "ko": "제작:"
+ },
+ "Status": {
+  "es": "Estatus",
+  "pt-BR": "Status",
+  "fr": "Statut",
+  "de": "Status",
+  "it": "Status",
+  "ar": "الفئة",
+  "ja": "ステータス",
+  "id": "Status",
+  "fa": "سطح",
+  "zh-Hans": "等级",
+  "ko": "등급"
+ },
+ "Member name": {
+  "es": "Nombre del socio",
+  "pt-BR": "Nome do associado",
+  "fr": "Nom du membre",
+  "de": "Name des Mitglieds",
+  "it": "Nome del socio",
+  "ar": "اسم العضو",
+  "ja": "会員名",
+  "id": "Nama anggota",
+  "fa": "نام عضو",
+  "zh-Hans": "会员姓名",
+  "ko": "회원 이름"
  }
 }

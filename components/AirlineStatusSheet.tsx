@@ -93,7 +93,7 @@ export function AirlineStatusSheet({ visible, onClose }: { visible: boolean; onC
                   logo={AIRLINE_LOGO_ASSETS[p.airline]}
                   tiers={p.tiers.map((x) => x.name)}
                   draft={d}
-                  alliance={level && p.alliance ? `${p.alliance} ${level}` : undefined}
+                  alliance={p.alliance ? `${p.alliance} ${level ?? ''}`.trim() : undefined}
                   open={open === p.id}
                   onOpen={() => { lightImpact(); setOpen(open === p.id ? null : p.id); }}
                   onChange={(patch) => set(p.id, patch)}

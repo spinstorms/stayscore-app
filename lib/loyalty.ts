@@ -137,11 +137,11 @@ export const PROGRAMMES: Programme[] = [
   { id: 'choice', site: 'https://www.choicehotels.com/choice-privileges', name: 'Choice Privileges', short: 'CHOICE', tiers: ['Member', 'Gold', 'Platinum', 'Diamond', 'Titanium'] },
   { id: 'worldhotels', site: 'https://www.bestwestern.com/en_US/best-western-rewards.html', name: 'WorldHotels Rewards (Best Western)', short: 'WORLDHOTELS', tiers: ['Bronze', 'Silver', 'Gold'] },
   { id: 'sonesta', site: 'https://www.sonesta.com/', name: 'Sonesta Travel Pass', short: 'SONESTA', tiers: ['Bronze', 'Silver', 'Gold', 'Platinum'] },
-  { id: 'scandic', site: 'https://www.scandichotels.com/scandic-friends', name: 'Scandic Friends', short: 'SCANDIC', tiers: null },
+  { id: 'scandic', site: 'https://www.scandichotels.com/scandic-friends', name: 'Scandic Friends', short: 'SCANDIC', tiers: ['New Friend', 'Good Friend', 'Close Friend', 'Dear Friend', 'Loyal Friend', 'True Friend', 'Best Friend'] },
   { id: 'strawberry', site: 'https://www.strawberryhotels.com/membership', name: 'Strawberry', short: 'STRAWBERRY', tiers: ['Blue', 'Silver', 'Gold', 'Platinum'] },
   { id: 'fraserworld', site: 'https://www.frasershospitality.com/en/fraser-world/', name: 'Fraser World', short: 'FRASER', tiers: ['Crystal', 'Sapphire', 'Diamond'] },
   { id: 'barcelo', logo: 'barcel', site: 'https://www.barcelo.com/en-us/mybarcelo/', name: 'my Barceló', short: 'BARCELÓ', tiers: ['Essential', 'Special', 'Unique'] },
-  { id: 'rotana', site: 'https://www.rotana.com/rotanarewards', name: 'Rotana Rewards Select', short: 'ROTANA', tiers: ['Select', 'Select Gold', 'Select Platinum'] },
+  { id: 'rotana', site: 'https://www.rotana.com/rotanarewards', name: 'Rotana DISCOVERY', short: 'ROTANA', tiers: ['Silver', 'Gold', 'Platinum', 'Titanium'] },
 ];
 
 export const programmeById = (id: string): Programme | undefined => PROGRAMMES.find((p) => p.id === id);

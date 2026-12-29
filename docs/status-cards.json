@@ -9,65 +9,68 @@
    "tiers": [
     {
      "name": "Member",
-     "bg": null,
-     "ink": null,
-     "confidence": null,
-     "basis": "no evidence found",
-     "source": null
+     "bg": [
+      "#B85330"
+     ],
+     "ink": "#FFFFFF",
+     "confidence": "SEEN",
+     "basis": "In-app card is a soft diagonal gradient; this is its middle tone. For Titanium the middle tone (#3f222e) equals the real Wallet colour, so the same is taken for this tier. Ends #e8845d to #9b4224; cop",
+     "source": "https://pageflows.com/ (Marriott Bonvoy iOS member card, seen as Google Images preview)"
     },
     {
      "name": "Silver Elite",
      "bg": [
-      "#707489"
+      "#79829F"
      ],
      "ink": "#FFFFFF",
-     "confidence": "DESCRIBED",
-     "basis": "programme site tier-icon colour, not a card",
-     "source": "https://princeoftravel.com/guides/marriott-bonvoy-elite-status-guide-to-qualifying-and-privileges/",
+     "confidence": "SEEN",
+     "basis": "In-app card is a soft diagonal gradient; this is its middle tone. For Titanium the middle tone (#3f222e) equals the real Wallet colour, so the same is taken for this tier. Lilac grey-blue, not plain g",
+     "source": "https://tierbooth.com/wp-content/uploads/2026/12/marriott-status-upgrades.webp",
      "minContrast": 4.6
     },
     {
      "name": "Gold Elite",
      "bg": [
-      "#866842",
-      "#694B25"
+      "#8C6F4A"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "basis": "member header in the app",
-     "source": "App Store listing screenshot (Dec 2026): Marriott Bonvoy",
+     "basis": "In-app card is a soft diagonal gradient; this is its middle tone. For Titanium the middle tone (#3f222e) equals the real Wallet colour, so the same is taken for this tier. Ends #cdac7b to #6d4d25.",
+     "source": "https://frugalflyer.ca/wp-content/uploads/2024/10/marriott-bonvoy-gold-elite-status-card.png",
      "minContrast": 5.2
     },
     {
      "name": "Platinum Elite",
      "bg": [
-      "#4B4D52",
-      "#727275"
+      "#737277"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "basis": "member header in the app, 2022 screenshot; site icon #5E5F61",
-     "source": "https://princeoftravel.com/guides/marriott-bonvoy-elite-status-guide-to-qualifying-and-privileges/",
+     "basis": "In-app card is a soft diagonal gradient; this is its middle tone. For Titanium the middle tone (#3f222e) equals the real Wallet colour, so the same is taken for this tier. Ends #a5a0a2 to about #5f5f6",
+     "source": "https://tierbooth.com/wp-content/uploads/2026/12/marriott-status-upgrades.webp",
      "minContrast": 4.8
     },
     {
      "name": "Titanium Elite",
      "bg": [
-      "#554646"
+      "#3E202C"
      ],
      "ink": "#FFFFFF",
-     "confidence": "DESCRIBED",
-     "basis": "programme site tier-icon colour, not a card",
-     "source": "https://princeoftravel.com/guides/marriott-bonvoy-elite-status-guide-to-qualifying-and-privileges/",
-     "minContrast": 8.9
+     "confidence": "SEEN",
+     "basis": "the real card in Apple Wallet, colour read from the owner's own (29 Dec 2026)",
+     "source": "Apple Wallet",
+     "minContrast": 8.9,
+     "label": "#FFFFFF"
     },
     {
      "name": "Ambassador Elite",
-     "bg": null,
-     "ink": null,
-     "confidence": null,
-     "basis": "no evidence found",
-     "source": null
+     "bg": [
+      "#4F4F51"
+     ],
+     "ink": "#FFFFFF",
+     "confidence": "SEEN",
+     "basis": "In-app card is a soft diagonal gradient; this is its middle tone. For Titanium the middle tone (#3f222e) equals the real Wallet colour, so the same is taken for this tier. Ends #777a7c to #242426; cha",
+     "source": "https://tierbooth.com/wp-content/uploads/2026/12/marriott-status-upgrades.webp"
     }
    ],
    "notes": "Tier list correct. No picture of a Member or Ambassador card found. Plastic cards not found in any image."
@@ -82,12 +85,13 @@
     {
      "name": "Member",
      "bg": [
-      "#003065"
+      "#032D57",
+      "#062143"
      ],
      "ink": "#FFFFFF",
-     "confidence": "DESCRIBED",
-     "basis": "Hilton's own tier text colour on its benefits page",
-     "source": "https://princeoftravel.com/guides/hilton-honors-elite-status/",
+     "confidence": "SEEN",
+     "basis": "Navy, a little darker lower down. Hilton's own 2026 Member benefits panel is #012f60.",
+     "source": "Google Images previews of the 2026 Hilton Honors app account screen",
      "minContrast": 13.0
     },
     {
@@ -95,42 +99,44 @@
      "bg": [
       "#9B9B9B"
      ],
-     "ink": "#1C1C1C",
-     "confidence": "DESCRIBED",
-     "basis": "Hilton's own tier text colour",
-     "source": "https://princeoftravel.com/guides/hilton-honors-elite-status/",
+     "ink": "#FFFFFF",
+     "confidence": "LIKELY",
+     "basis": "Hilton's 2026 tier chart; the app's Silver progress rings are also grey, but its Silver header was not seen.",
+     "source": "https://www.headforpoints.com/wp-content/uploads/2025/11/Hilton-infographic.webp",
      "minContrast": 6.1
     },
     {
      "name": "Gold",
      "bg": [
-      "#B48947"
+      "#B48847"
      ],
-     "ink": "#1C1C1C",
-     "confidence": "DESCRIBED",
-     "basis": "Hilton's own tier text colour",
-     "source": "https://princeoftravel.com/guides/hilton-honors-elite-status/",
+     "ink": "#FFFFFF",
+     "confidence": "SEEN",
+     "basis": "Hilton's 2026 tier chart; a cropped 2026 app screen shows the same bronze-gold header edge.",
+     "source": "https://www.headforpoints.com/wp-content/uploads/2025/11/Hilton-infographic.webp",
      "minContrast": 5.4
     },
     {
      "name": "Diamond",
      "bg": [
-      "#304351",
-      "#24323D"
+      "#293944",
+      "#2F4250"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "basis": "member header in the app; site text colour #2F4451 agrees",
-     "source": "App Store listing screenshot (Dec 2026): Hilton Honors",
+     "basis": "Dark slate, no longer purple. Second colour is Hilton's Diamond benefits panel; the chart has #324452.",
+     "source": "https://stories.hilton.com/uploads/2026/06/Hilton-Honors-App-Hilton-Honors-Details.png",
      "minContrast": 10.3
     },
     {
      "name": "Diamond Reserve",
-     "bg": null,
-     "ink": null,
-     "confidence": null,
-     "basis": "no evidence found",
-     "source": null
+     "bg": [
+      "#000000"
+     ],
+     "ink": "#FFFFFF",
+     "confidence": "SEEN",
+     "basis": "Plain black; the chart is black too.",
+     "source": "Google Images previews of the 2026 Hilton Honors app account screen"
     }
    ],
    "notes": "Tier list correct (Diamond Reserve started 1 Jan 2026). Diamond is dark slate blue, not pale. Hilton shows Diamond Reserve information on a navy page, but no card or header for the tier was found."
@@ -145,46 +151,45 @@
     {
      "name": "Member",
      "bg": [
-      "#FFFFFF"
+      "#006FC8"
      ],
-     "ink": "#252A82",
-     "confidence": "SEEN",
-     "basis": "card image (older design)",
-     "source": "https://www.pointhacks.com.au/world-of-hyatt/",
+     "ink": "#FFFFFF",
+     "confidence": "LIKELY",
+     "basis": "The Wallet pass is Hyatt blue. The pass seen does not name a tier; taken as the base tier.",
+     "source": "https://mobbin.com/ (World of Hyatt iOS, Add to Wallet; seen as Google Images preview)",
      "minContrast": 12.1
     },
     {
      "name": "Discoverist",
      "bg": [
-      "#00BCE8"
+      "#83634A"
      ],
-     "ink": "#252A82",
+     "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "basis": "card image (older design)",
-     "source": "https://www.pointhacks.com.au/world-of-hyatt/",
+     "basis": "Bronze brown with fine line pattern, blue logo square. From a small preview, so within a few shades. The 2019 art was light blue: old.",
+     "source": "https://www.google.com/search?udm=2 (current World of Hyatt app screens, status valid to Feb 2027, seen as small Google Images previews)",
      "minContrast": 5.4
     },
     {
      "name": "Explorist",
      "bg": [
-      "#0179BD"
+      "#2B5279"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "basis": "card image (older design)",
-     "source": "https://www.pointhacks.com.au/world-of-hyatt/",
+     "basis": "Dark blue with fine line pattern (pattern lifts it to about #386081). From a small preview. The 2019 art was brighter blue: old.",
+     "source": "https://www.google.com/search?udm=2 (current World of Hyatt app screens, status valid to Feb 2027, seen as small Google Images previews)",
      "minContrast": 4.7
     },
     {
      "name": "Globalist",
      "bg": [
-      "#3F4143",
-      "#171F21"
+      "#111111"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "basis": "current app card, dark charcoal pattern",
-     "source": "App Store listing screenshot (Dec 2026): World of Hyatt",
+     "basis": "Black with thin-line pattern and a blue (#2f6fc9) logo square. This is the in-app card that is added to Wallet. Some 2026 screens look lighter, about #3b3b3b.",
+     "source": "https://frugalflyer.ca/wp-content/uploads/2024/04/world-of-hyatt-globalist-status-membership-card.jpg",
      "minContrast": 10.3,
      "alt": {
       "bg": [
@@ -207,45 +212,45 @@
    "tiers": [
     {
      "name": "Club",
-     "bg": null,
-     "ink": null,
-     "confidence": null,
-     "basis": "no evidence found",
-     "source": null
+     "bg": [
+      "#667884"
+     ],
+     "ink": "#FFFFFF",
+     "confidence": "LIKELY",
+     "basis": "IHG's own tier colour from its 2022 relaunch chart; not a card. Whether it is still used in 2026 was not confirmed.",
+     "source": "https://cdn.onemileatatime.com/wp-content/uploads/2022/01/ihg-rewards-elite-changes-2-2.jpg"
     },
     {
      "name": "Silver Elite",
      "bg": [
-      "#7D8286"
+      "#7E8186"
      ],
      "ink": "#FFFFFF",
-     "confidence": "DESCRIBED",
-     "basis": "2022 tier swatch, not a full card",
-     "source": "https://www.pointhacks.com.au/ihg-one-rewards/",
+     "confidence": "LIKELY",
+     "basis": "IHG's own tier colour from its 2022 relaunch chart; not a card. Whether it is still used in 2026 was not confirmed.",
+     "source": "https://cdn.onemileatatime.com/wp-content/uploads/2022/01/ihg-rewards-elite-changes-2-2.jpg",
      "minContrast": 3.9
     },
     {
      "name": "Gold Elite",
      "bg": [
-      "#C7B263",
-      "#9F8B41"
+      "#C4B36E"
      ],
-     "ink": "#1C1C1C",
-     "confidence": "DESCRIBED",
-     "basis": "2022 tier swatch, not a full card",
-     "source": "https://www.pointhacks.com.au/ihg-one-rewards/",
+     "ink": "#FFFFFF",
+     "confidence": "LIKELY",
+     "basis": "IHG's own tier colour from its 2022 relaunch chart; not a card. Whether it is still used in 2026 was not confirmed.",
+     "source": "https://cdn.onemileatatime.com/wp-content/uploads/2022/01/ihg-rewards-elite-changes-2-2.jpg",
      "minContrast": 5.1
     },
     {
      "name": "Platinum Elite",
      "bg": [
-      "#DBE0E3",
-      "#B9BFC2"
+      "#E3E7EA"
      ],
      "ink": "#1C1C1C",
-     "confidence": "DESCRIBED",
-     "basis": "2022 tier swatch, not a full card",
-     "source": "https://www.pointhacks.com.au/ihg-one-rewards/",
+     "confidence": "LIKELY",
+     "basis": "IHG's own tier colour from its 2022 relaunch chart; not a card. Whether it is still used in 2026 was not confirmed.",
+     "source": "https://cdn.onemileatatime.com/wp-content/uploads/2022/01/ihg-rewards-elite-changes-2-2.jpg",
      "minContrast": 9.2
     },
     {
@@ -255,8 +260,8 @@
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "basis": "member header in the app; swatch agrees",
-     "source": "App Store listing screenshot (Dec 2026): IHG One Rewards",
+     "basis": "IHG's own press picture of the app.",
+     "source": "https://www.ihgplc.com/~/media/Images/I/Ihg-Plc/images/news/2022/pr-12-07-2022-account.jpg",
      "minContrast": 21.0
     }
    ],
@@ -272,73 +277,68 @@
     {
      "name": "Classic",
      "bg": [
-      "#0B0639",
-      "#2C2651"
+      "#080335"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "basis": "card image",
-     "source": "https://www.pointhacks.com.au/accor-live-limitless/",
+     "basis": "Flat colour with a faint photo fading to #2a2651 at right.",
+     "source": "https://all.accor.com/loyalty-program/cards-status-benefits-details/assets/images/cards/classic.svg",
      "minContrast": 14.0
     },
     {
      "name": "Silver",
      "bg": [
-      "#7A7B7F",
-      "#8C8C8E"
+      "#78797C"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "basis": "card image; current app art agrees",
-     "source": "https://www.pointhacks.com.au/accor-live-limitless/",
+     "basis": "Flat colour with a faint photo fading to #8a8b8e at right.",
+     "source": "https://all.accor.com/loyalty-program/cards-status-benefits-details/assets/images/cards/silver.svg",
      "minContrast": 3.4
     },
     {
      "name": "Gold",
      "bg": [
-      "#B09440",
-      "#BCA158"
+      "#B0923C"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "basis": "card image; current app art agrees",
-     "source": "https://www.pointhacks.com.au/accor-live-limitless/",
+     "basis": "Flat colour with a faint photo fading to #bba157 at right.",
+     "source": "https://all.accor.com/loyalty-program/cards-status-benefits-details/assets/images/cards/gold.svg",
      "minContrast": 2.5
     },
     {
      "name": "Platinum",
      "bg": [
-      "#3D444E",
-      "#585C65"
+      "#3B424B"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "basis": "card image; current app art agrees",
-     "source": "https://www.pointhacks.com.au/accor-live-limitless/",
+     "basis": "Flat colour with a faint photo fading to #575c64 at right.",
+     "source": "https://all.accor.com/loyalty-program/cards-status-benefits-details/assets/images/cards/platinum.svg",
      "minContrast": 6.7
     },
     {
      "name": "Diamond",
      "bg": [
-      "#BCBCBC",
-      "#C4C4C4"
+      "#BBBBBB"
      ],
-     "ink": "#1C1C1C",
+     "ink": "#1F1B3D",
      "confidence": "SEEN",
-     "basis": "card image; current app art agrees",
-     "source": "https://www.pointhacks.com.au/accor-live-limitless/",
+     "basis": "Ink is dark navy, not white.",
+     "source": "https://all.accor.com/loyalty-program/cards-status-benefits-details/assets/images/cards/diamond.svg",
      "minContrast": 9.0
     },
     {
      "name": "Limitless",
      "bg": [
-      "#0A0A0A",
-      "#282828"
+      "#23241E",
+      "#39302B"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "basis": "status card in the app",
-     "source": "https://www.pointhacks.com.au/accor-live-limitless/all-limitless/",
+     "basis": "Near-black with a brown sheen. Real card prints the logo dark-on-dark with a silver sheen, so white is only for legibility.",
+     "source": "https://all.accor.com/loyalty-program/cards-status-benefits-details/assets/images/cards/limitless.svg",
      "minContrast": 14.7
     }
    ],
@@ -354,63 +354,63 @@
     {
      "name": "Silver",
      "bg": [
-      "#8BC8DB",
-      "#65B2D1"
+      "#74ADCD",
+      "#99C8DC"
      ],
-     "ink": "#1C1C1C",
+     "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "basis": "card image; current app card agrees",
-     "source": "https://milelion.com/2025/12/16/gha-discovery-red-ghas-secret-invite-only-tier/",
+     "basis": "Light blue, not grey. White logo on it is low contrast.",
+     "source": "https://cdn.onemileatatime.com/wp-content/uploads/2025/12/GHA-Discovery-1.jpg",
      "minContrast": 7.2,
      "realInk": "#FFFFFF"
     },
     {
      "name": "Gold",
      "bg": [
-      "#CCBF9E",
-      "#8F886E"
+      "#98927A",
+      "#CCC2A5"
      ],
-     "ink": "#1C1C1C",
+     "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "basis": "card image",
-     "source": "https://milelion.com/2025/12/16/gha-discovery-red-ghas-secret-invite-only-tier/",
+     "basis": "official",
+     "source": "https://cdn.onemileatatime.com/wp-content/uploads/2025/12/GHA-Discovery-1.jpg",
      "minContrast": 4.8,
      "realInk": "#FFFFFF"
     },
     {
      "name": "Platinum",
      "bg": [
-      "#7B7B7B",
-      "#646464"
+      "#636363",
+      "#858585"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "basis": "card image",
-     "source": "https://milelion.com/2025/12/16/gha-discovery-red-ghas-secret-invite-only-tier/",
+     "basis": "White highlight top right.",
+     "source": "https://milelion.com/wp-content/uploads/2024/04/GHA_DISCOVERY_empty_state_3.Platinum_Card.jpg",
      "minContrast": 4.2
     },
     {
      "name": "Titanium",
      "bg": [
-      "#1E1B22",
-      "#1D1D26"
+      "#1E1E2A",
+      "#1A1A24"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "basis": "card image",
-     "source": "https://milelion.com/2025/12/16/gha-discovery-red-ghas-secret-invite-only-tier/",
+     "basis": "Near-black with violet tinge.",
+     "source": "https://cdn.onemileatatime.com/wp-content/uploads/2025/12/GHA-Discovery-1.jpg",
      "minContrast": 16.7
     },
     {
      "name": "Red",
      "bg": [
-      "#CB2C23",
-      "#B80200"
+      "#B80200",
+      "#ED7658"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "basis": "card image",
-     "source": "https://milelion.com/2025/12/16/gha-discovery-red-ghas-secret-invite-only-tier/",
+     "basis": "Highlight top right.",
+     "source": "https://milelion.com/wp-content/uploads/2025/12/gha-discovery-red.jpg",
      "minContrast": 5.4
     }
    ],
@@ -426,43 +426,45 @@
     {
      "name": "Blue",
      "bg": [
-      "#1A61AF"
+      "#0072B8"
      ],
      "ink": "#FFFFFF",
-     "confidence": "SEEN",
-     "basis": "level badge in the app",
-     "source": "App Store listing screenshot (Dec 2026): Wyndham Hotels & Resorts",
+     "confidence": "LIKELY",
+     "basis": "Official artwork but from 2016.",
+     "source": "https://media.superadrianme.com/wp-content/uploads/2016/05/16215351/Wyndham-Rewards-Card.jpg",
      "minContrast": 6.2
     },
     {
      "name": "Gold",
      "bg": [
-      "#B8963E"
+      "#AB9B67"
      ],
-     "ink": "#1C1C1C",
-     "confidence": "NAME",
-     "basis": "colour guessed from the tier name only; hex is ours",
-     "source": "https://www.wyndhamhotels.com/wyndham-rewards/member-levels",
+     "ink": "#FFFFFF",
+     "confidence": "LIKELY",
+     "basis": "Official artwork but from 2016.",
+     "source": "https://media.superadrianme.com/wp-content/uploads/2016/05/16215351/Wyndham-Rewards-Card.jpg",
      "minContrast": 6.1
     },
     {
      "name": "Platinum",
      "bg": [
-      "#8E9499"
+      "#818286"
      ],
-     "ink": "#1C1C1C",
-     "confidence": "NAME",
-     "basis": "colour guessed from the tier name only; hex is ours",
-     "source": "https://www.wyndhamhotels.com/wyndham-rewards/member-levels",
+     "ink": "#FFFFFF",
+     "confidence": "LIKELY",
+     "basis": "Official artwork but from 2016.",
+     "source": "https://media.superadrianme.com/wp-content/uploads/2016/05/16215351/Wyndham-Rewards-Card.jpg",
      "minContrast": 5.6
     },
     {
      "name": "Diamond",
-     "bg": null,
-     "ink": null,
-     "confidence": null,
-     "basis": "no evidence found",
-     "source": null
+     "bg": [
+      "#7A9AA9"
+     ],
+     "ink": "#FFFFFF",
+     "confidence": "LIKELY",
+     "basis": "Official artwork but from 2016. Diamond is pale blue-grey, not black.",
+     "source": "https://media.superadrianme.com/wp-content/uploads/2016/05/16215351/Wyndham-Rewards-Card.jpg"
     }
    ],
    "notes": "Four public tiers correct. Only Blue seen."
@@ -477,35 +479,34 @@
     {
      "name": "Club",
      "bg": [
-      "#68478E"
+      "#684E8F"
      ],
      "ink": "#FFFFFF",
-     "confidence": "DESCRIBED",
-     "basis": "tier heading colour in a programme benefits table (Point Hacks picture), not a card",
-     "source": "https://www.pointhacks.com.au/radisson-rewards/",
+     "confidence": "SEEN",
+     "basis": "official",
+     "source": "https://livefromalounge.com/wp-content/uploads/2022/10/Screenshot-2022-10-18-at-2.15.02-PM.png",
      "minContrast": 7.3
     },
     {
      "name": "Premium",
      "bg": [
-      "#53565B"
+      "#4D5053"
      ],
      "ink": "#FFFFFF",
-     "confidence": "DESCRIBED",
-     "basis": "tier heading colour in a programme benefits table (Point Hacks picture), not a card",
-     "source": "https://www.pointhacks.com.au/radisson-rewards/",
+     "confidence": "SEEN",
+     "basis": "official",
+     "source": "https://livefromalounge.com/wp-content/uploads/2022/10/Screenshot-2022-10-18-at-2.15.02-PM.png",
      "minContrast": 7.4
     },
     {
      "name": "VIP",
      "bg": [
-      "#000000",
-      "#2B2B2B"
+      "#242424"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "basis": "member panel in the app; table heading agrees",
-     "source": "App Store listing screenshot (Dec 2026): Radisson Hotels",
+     "basis": "official",
+     "source": "https://livefromalounge.com/wp-content/uploads/2022/10/Screenshot-2022-10-18-at-2.15.02-PM.png",
      "minContrast": 14.2
     }
    ],
@@ -521,48 +522,48 @@
     {
      "name": "Gold",
      "bg": [
-      "#EAD9B3"
+      "#EDDEBA"
      ],
-     "ink": "#1C1C1C",
+     "ink": "#3B3B3B",
      "confidence": "SEEN",
-     "basis": "card image",
-     "source": "https://www.pointhacks.com.au/shangri-la-circle/",
+     "basis": "Dark grey text, gold emblem.",
+     "source": "https://s.shangri-la.com/sl-fe-h5-prod/img/CARD_gold@2x.9cd06d5.png",
      "minContrast": 12.2,
      "realInk": "#FFFFFF"
     },
     {
      "name": "Jade",
      "bg": [
-      "#A9AE8F"
+      "#AFAF8C"
      ],
-     "ink": "#1C1C1C",
+     "ink": "#3B3B3B",
      "confidence": "SEEN",
-     "basis": "card image; app header agrees",
-     "source": "https://www.pointhacks.com.au/shangri-la-circle/",
+     "basis": "Dark grey text, gold emblem.",
+     "source": "https://s.shangri-la.com/sl-fe-h5-prod/img/CARD_jade@2x.f624699.png",
      "minContrast": 7.4,
      "realInk": "#FFFFFF"
     },
     {
      "name": "Diamond",
      "bg": [
-      "#F8F3F2"
+      "#F8F5F4"
      ],
-     "ink": "#1C1C1C",
+     "ink": "#3B3B3B",
      "confidence": "SEEN",
-     "basis": "card image",
-     "source": "https://www.pointhacks.com.au/shangri-la-circle/",
+     "basis": "Dark grey text, gold emblem.",
+     "source": "https://s.shangri-la.com/sl-fe-h5-prod/img/CARD_diamond@2x.6dfc367.png",
      "minContrast": 15.5
     },
     {
      "name": "Polaris",
      "bg": [
-      "#003340",
-      "#4E727B"
+      "#143E4A",
+      "#617E86"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "basis": "card image; fades lighter (#9FB2B7) at the foot",
-     "source": "https://www.pointhacks.com.au/shangri-la-circle/",
+     "basis": "Top to bottom fade; stars and white text.",
+     "source": "https://s.shangri-la.com/sl-fe-h5-prod/img/CARD_polaris@2x.159ed00.png",
      "minContrast": 5.2
     }
    ],
@@ -585,19 +586,27 @@
     },
     {
      "name": "Silk",
-     "bg": null,
-     "ink": null,
-     "confidence": null,
-     "basis": "no evidence found",
-     "source": null
+     "bg": [
+      "#0D1521",
+      "#27477A"
+     ],
+     "ink": "#FFFFFF",
+     "confidence": "SEEN",
+     "basis": "Midnight navy with blue silk; small gold labels.",
+     "source": "https://www.hotelnewsresource.com/ul/4/2025/05/06/1_1746546969.webp",
+     "label": "#B08A4F"
     },
     {
      "name": "Pearl",
-     "bg": null,
-     "ink": null,
-     "confidence": null,
-     "basis": "no evidence found",
-     "source": null
+     "bg": [
+      "#0A0A0B",
+      "#474642"
+     ],
+     "ink": "#FFFFFF",
+     "confidence": "LIKELY",
+     "basis": "Black with silver-white silk; from a card-art site, and the same layout as the app's Silk card.",
+     "source": "https://cardart.cc/img/cards/ahLeRaNeKu/v1/w1536.webp",
+     "label": "#B08A4F"
     }
    ],
    "notes": "No card or tier colour found anywhere; do not invent one."
@@ -611,32 +620,35 @@
    "tiers": [
     {
      "name": "Club",
-     "bg": null,
-     "ink": null,
-     "confidence": null,
-     "basis": "no evidence found",
-     "source": null
+     "bg": [
+      "#333649"
+     ],
+     "ink": "#FFFFFF",
+     "confidence": "SEEN",
+     "basis": "Slate navy; tier name in teal. Read from the Google Images preview.",
+     "source": "https://static-new.lhw.com/-/media/Images/Press-Center/Carousel-Images/Leaders-Club-Launch/club-card.png",
+     "label": "#00AEB9"
     },
     {
      "name": "Sterling",
      "bg": [
-      "#707676"
+      "#B8BCBD"
      ],
-     "ink": "#FFFFFF",
-     "confidence": "DESCRIBED",
-     "basis": "grey Sterling badge/button in the app on a white member panel; not a card",
-     "source": "App Store listing screenshot (Dec 2026): Leading Hotels",
+     "ink": "#333649",
+     "confidence": "SEEN",
+     "basis": "Light silver grey, navy text. Read from the Google Images preview.",
+     "source": "https://static-new.lhw.com/-/media/Images/Press-Center/Carousel-Images/Leaders-Club-Launch/sterling-card.png",
      "minContrast": 4.6
     },
     {
      "name": "Aurelian",
      "bg": [
-      "#B8963E"
+      "#967B50"
      ],
-     "ink": "#1C1C1C",
-     "confidence": "NAME",
-     "basis": "colour guessed from the tier name only; hex is ours",
-     "source": "https://lji.io/directory/hotels/leaders-club",
+     "ink": "#FFFFFF",
+     "confidence": "LIKELY",
+     "basis": "Tier colour block, not a card.",
+     "source": "https://www.verylvke.com/en/wp-content/uploads/sites/2/2022/02/lhw-membership-tiers.jpg",
      "minContrast": 6.1
     }
    ],
@@ -652,12 +664,12 @@
     {
      "name": "Club 01",
      "bg": [
-      "#DD781D"
+      "#DE781E"
      ],
-     "ink": "#FFFFFF",
+     "ink": "#FBF6EA",
      "confidence": "SEEN",
-     "basis": "digital card in the app (orange top, cream lower half)",
-     "source": "App Store listing screenshot (Dec 2026): Small Luxury Hotels",
+     "basis": "Lower half of the real card is cream #f8f8f0 with dark text.",
+     "source": "https://slh.com/-/media/slh/page4.png",
      "minContrast": 3.1
     },
     {
@@ -665,21 +677,21 @@
      "bg": [
       "#E87472"
      ],
-     "ink": "#1C1C1C",
-     "confidence": "DESCRIBED",
-     "basis": "SLH's own tier colour (coral); Club 01's official colour matches its card, so this very likely does too",
-     "source": "https://slh.com/about-slh/our-club",
+     "ink": "#FBF6EA",
+     "confidence": "LIKELY",
+     "basis": "Tier circle on SLH's page; card itself not seen.",
+     "source": "https://slh.com/-/media/slh/slh-club/next_tier_bannerv2.png",
      "minContrast": 5.8
     },
     {
      "name": "Club 03",
      "bg": [
-      "#911C13"
+      "#891F19"
      ],
-     "ink": "#FFFFFF",
-     "confidence": "DESCRIBED",
-     "basis": "SLH's own tier colour (dark red); same reasoning",
-     "source": "https://slh.com/about-slh/our-club",
+     "ink": "#FBF6EA",
+     "confidence": "SEEN",
+     "basis": "SLH's page circle is #911c13.",
+     "source": "https://slh.com/ (Club 03 card seen as Google Images preview)",
      "minContrast": 8.8
     }
    ],
@@ -695,23 +707,23 @@
     {
      "name": "Silver",
      "bg": [
-      "#A2A3A8"
+      "#B0ACB0"
      ],
      "ink": "#1C1C1C",
-     "confidence": "DESCRIBED",
-     "basis": "official tier accent colour in the page data",
-     "source": "https://iprefer.com/membership",
+     "confidence": "LIKELY",
+     "basis": "Tier table heading colour, not a card.",
+     "source": "https://www.grandhoteltremezzo.com/media/oqzjypzb/i-prefer-benefits-chart.png",
      "minContrast": 6.8
     },
     {
      "name": "Gold",
      "bg": [
-      "#977A49"
+      "#977B58"
      ],
      "ink": "#FFFFFF",
-     "confidence": "DESCRIBED",
-     "basis": "official tier accent colour in the page data",
-     "source": "https://iprefer.com/membership",
+     "confidence": "LIKELY",
+     "basis": "Tier table heading colour, not a card.",
+     "source": "https://www.grandhoteltremezzo.com/media/oqzjypzb/i-prefer-benefits-chart.png",
      "minContrast": 4.0
     },
     {
@@ -720,9 +732,9 @@
       "#33373B"
      ],
      "ink": "#FFFFFF",
-     "confidence": "DESCRIBED",
-     "basis": "official tier accent colour in the page data",
-     "source": "https://iprefer.com/membership",
+     "confidence": "LIKELY",
+     "basis": "Tier table heading colour, not a card.",
+     "source": "https://www.grandhoteltremezzo.com/media/oqzjypzb/i-prefer-benefits-chart.png",
      "minContrast": 12.0
     }
    ],
@@ -738,25 +750,25 @@
     {
      "name": "Onyx",
      "bg": [
-      "#50504E",
-      "#0A0B0B"
+      "#4F4F4F",
+      "#000000"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "basis": "card image; app card agrees",
-     "source": "https://www.pointhacks.com.au/brilliant-by-langham/",
+     "basis": "Glow of colour over black.",
+     "source": "https://asset.brilliantbylangham.com/is/image/brilliantProd/Card_1_ONYX_4x-1",
      "minContrast": 8.1
     },
     {
      "name": "Topaz",
      "bg": [
-      "#EEA121",
-      "#785221"
+      "#C68301",
+      "#000000"
      ],
-     "ink": "#1C1C1C",
+     "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "basis": "card image",
-     "source": "https://www.pointhacks.com.au/brilliant-by-langham/",
+     "basis": "Glow of colour over black.",
+     "source": "https://asset.brilliantbylangham.com/is/image/brilliantProd/Card_2_Topaz_4x-1",
      "minContrast": 2.5,
      "endsOn": "2027-01-12",
      "realInk": "#FFFFFF"
@@ -764,37 +776,37 @@
     {
      "name": "Diamond",
      "bg": [
-      "#4F8C7E",
-      "#080C0B"
+      "#4A8374",
+      "#000000"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "basis": "card image (green, not white)",
-     "source": "https://www.pointhacks.com.au/brilliant-by-langham/",
+     "basis": "Glow of colour over black.",
+     "source": "https://asset.brilliantbylangham.com/is/image/brilliantProd/Card_3_Diamond_4x-1",
      "minContrast": 3.9
     },
     {
      "name": "Sapphire",
      "bg": [
-      "#2B3189",
-      "#020403"
+      "#000D9A",
+      "#000000"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "basis": "card image",
-     "source": "https://www.pointhacks.com.au/brilliant-by-langham/",
+     "basis": "Glow of colour over black.",
+     "source": "https://asset.brilliantbylangham.com/is/image/brilliantProd/Card_4_Sapphire_4x-1",
      "minContrast": 11.0
     },
     {
      "name": "Ruby",
      "bg": [
-      "#A01C33",
-      "#240E11"
+      "#9B002C",
+      "#000000"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "basis": "card image",
-     "source": "https://www.headforpoints.com/2024/03/17/brilliant-by-langham-loyalty-scheme-review/",
+     "basis": "Glow of colour over black.",
+     "source": "https://asset.brilliantbylangham.com/is/image/brilliantProd/Card_5_Ruby_4x-1",
      "minContrast": 7.8
     }
    ],
@@ -822,23 +834,25 @@
     {
      "name": "Silver",
      "bg": [
-      "#9FAAB2"
+      "#ADB5B8",
+      "#D4D8DB"
      ],
      "ink": "#1C1C1C",
-     "confidence": "DESCRIBED",
-     "basis": "column heading colour in a Jumeirah tier table (2022), not a card",
-     "source": "https://turningleftforless.com/?p=40123",
+     "confidence": "SEEN",
+     "basis": "Tier not named on the picture: silver by look, could be Platinum.",
+     "source": "https://cdn.jumeirah.com/api/public/content/825e80471e1e4b64a052ba6b17f5ec4d",
      "minContrast": 7.2
     },
     {
      "name": "Gold",
      "bg": [
-      "#897450"
+      "#9F7A33",
+      "#D4BD6D"
      ],
      "ink": "#FFFFFF",
-     "confidence": "DESCRIBED",
-     "basis": "column heading colour in a Jumeirah tier table (2022), not a card",
-     "source": "https://turningleftforless.com/?p=40123",
+     "confidence": "SEEN",
+     "basis": "Gold leaf texture; darkens to #8c682b.",
+     "source": "https://cdn.jumeirah.com/api/public/content/198c63546e01424d888addea2138d742",
      "minContrast": 4.5
     },
     {
@@ -867,12 +881,12 @@
     {
      "name": "Wanderer",
      "bg": [
-      "#FBF8EE"
+      "#FFFFFF"
      ],
      "ink": "#121113",
-     "confidence": "DESCRIBED",
-     "basis": "official tier column colour on the benefits page, not a card",
-     "source": "https://www.withbanyan.com/member-benefits",
+     "confidence": "SEEN",
+     "basis": "official",
+     "source": "https://assets.withbanyan.com/assets/2025-11/Tier%201%20%282%29.svg",
      "minContrast": 17.7
     },
     {
@@ -880,10 +894,10 @@
      "bg": [
       "#E0DCC7"
      ],
-     "ink": "#121113",
-     "confidence": "DESCRIBED",
-     "basis": "official tier column colour on the benefits page, not a card",
-     "source": "https://www.withbanyan.com/member-benefits",
+     "ink": "#A1683A",
+     "confidence": "SEEN",
+     "basis": "official",
+     "source": "https://assets.withbanyan.com/assets/2025-11/Tier%202%20%281%29.svg",
      "minContrast": 13.7
     },
     {
@@ -892,9 +906,9 @@
       "#A1683A"
      ],
      "ink": "#FBF8EE",
-     "confidence": "DESCRIBED",
-     "basis": "official tier column colour on the benefits page, not a card",
-     "source": "https://www.withbanyan.com/member-benefits",
+     "confidence": "SEEN",
+     "basis": "official",
+     "source": "https://assets.withbanyan.com/assets/2025-11/Tier%203%20%281%29.svg",
      "minContrast": 4.3
     },
     {
@@ -903,9 +917,9 @@
       "#121113"
      ],
      "ink": "#BFF143",
-     "confidence": "DESCRIBED",
-     "basis": "official tier column colour on the benefits page, not a card; lime text on black",
-     "source": "https://www.withbanyan.com/member-benefits",
+     "confidence": "SEEN",
+     "basis": "official",
+     "source": "https://assets.withbanyan.com/assets/2025-11/Tier%204%20%281%29.svg",
      "minContrast": 14.2
     }
    ],
@@ -922,38 +936,38 @@
     {
      "name": "Silver",
      "bg": [
-      "#A5A0A1",
-      "#F4F4F4"
+      "#B5B2B3",
+      "#F1F1F1"
      ],
-     "ink": "#1C1C1C",
+     "ink": "#6E6A6B",
      "confidence": "SEEN",
-     "basis": "official card image",
-     "source": "https://www.dusit.com/loyalty/member-benefits",
+     "basis": "Grey text on silver.",
+     "source": "https://www.dusit.com/loyalty/wp-content/uploads/sites/44/2024/12/silver-607x383-1.png",
      "minContrast": 6.6
     },
     {
      "name": "Gold",
      "bg": [
       "#B4A666",
-      "#EAE5D3"
+      "#E5E0C9"
      ],
-     "ink": "#1C1C1C",
+     "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "basis": "official card image",
-     "source": "https://www.dusit.com/loyalty/member-benefits",
+     "basis": "Cream-white text, low contrast on the real one.",
+     "source": "https://www.dusit.com/loyalty/wp-content/uploads/sites/44/2024/12/gold-607x383-1.png",
      "minContrast": 7.0,
      "realInk": "pale cream"
     },
     {
      "name": "Platinum",
      "bg": [
-      "#303132",
-      "#BCC1C2"
+      "#2C2C2D",
+      "#B2B6B7"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "basis": "official card image, dark left to pale right",
-     "source": "https://www.dusit.com/loyalty/member-benefits",
+     "basis": "official",
+     "source": "https://www.dusit.com/loyalty/wp-content/uploads/sites/44/2024/12/platinum-607x383-1.png",
      "minContrast": 1.8
     }
    ],
@@ -970,12 +984,13 @@
     {
      "name": "Blue",
      "bg": [
-      "#1F5FA0"
+      "#292D76",
+      "#385696"
      ],
      "ink": "#FFFFFF",
-     "confidence": "NAME",
-     "basis": "colour guessed from the tier name only; hex is ours",
-     "source": "https://www.oberoihotels.com/oberoi-one/",
+     "confidence": "SEEN",
+     "basis": "Runs left to right. The 2022 email card is black with a blue outline.",
+     "source": "FlyerTalk post showing an Oberoi slide (cimg6.ibsrv.net, 2d5757f5_a6ac_4b43_b09f_96d8643ccd30)",
      "minContrast": 6.6
     },
     {
@@ -992,23 +1007,25 @@
     {
      "name": "Gold",
      "bg": [
-      "#B8963E"
+      "#D4BD64",
+      "#B8A04A"
      ],
-     "ink": "#1C1C1C",
-     "confidence": "NAME",
-     "basis": "colour guessed from the tier name only; hex is ours",
-     "source": "https://www.oberoihotels.com/oberoi-one/",
+     "ink": "#000000",
+     "confidence": "SEEN",
+     "basis": "Darker at the top.",
+     "source": "FlyerTalk post showing an Oberoi slide (cimg6.ibsrv.net, 2d5757f5_a6ac_4b43_b09f_96d8643ccd30)",
      "minContrast": 6.1
     },
     {
      "name": "Platinum",
      "bg": [
-      "#8E9499"
+      "#727272",
+      "#8F8A83"
      ],
-     "ink": "#1C1C1C",
-     "confidence": "NAME",
-     "basis": "colour guessed from the tier name only; hex is ours",
-     "source": "https://www.oberoihotels.com/oberoi-one/",
+     "ink": "#FFFFFF",
+     "confidence": "SEEN",
+     "basis": "Runs left to right.",
+     "source": "FlyerTalk post showing an Oberoi slide (cimg6.ibsrv.net, 2d5757f5_a6ac_4b43_b09f_96d8643ccd30)",
      "minContrast": 5.6
     }
    ],
@@ -1025,45 +1042,45 @@
     {
      "name": "Copper",
      "bg": [
-      "#A8623A"
+      "#C39B6D"
      ],
      "ink": "#FFFFFF",
-     "confidence": "NAME",
-     "basis": "colour guessed from the tier name only; hex is ours",
-     "source": "https://www.tajhotels.com/en-in/taj-innercircle-neupass/faqs",
+     "confidence": "SEEN",
+     "basis": "official",
+     "source": "https://loyaltylobby.com/wp-content/uploads/2026/06/TAJ-InnerCircle-Elite-Benefits.png",
      "minContrast": 4.7
     },
     {
      "name": "Silver",
      "bg": [
-      "#A7A9AC"
+      "#625F5E"
      ],
-     "ink": "#1C1C1C",
-     "confidence": "NAME",
-     "basis": "colour guessed from the tier name only; hex is ours",
-     "source": "https://www.tajhotels.com/en-in/taj-innercircle-neupass/faqs",
+     "ink": "#FFFFFF",
+     "confidence": "SEEN",
+     "basis": "Dark warm grey.",
+     "source": "https://cdn.sanity.io/images/ocl5w36p/ihcl_prod/5aa1fc1682e0ac43bfb2900bc6335078cb67aa85-246x159.png",
      "minContrast": 7.2
     },
     {
      "name": "Gold",
      "bg": [
-      "#B8963E"
+      "#997B47"
      ],
-     "ink": "#1C1C1C",
-     "confidence": "NAME",
-     "basis": "colour guessed from the tier name only; hex is ours",
-     "source": "https://www.tajhotels.com/en-in/taj-innercircle-neupass/faqs",
+     "ink": "#FFFFFF",
+     "confidence": "SEEN",
+     "basis": "official",
+     "source": "https://cdn.sanity.io/images/ocl5w36p/ihcl_prod/09f5dd916abf3dcfc66786d601df58bf4a7a7a89-246x159.png",
      "minContrast": 6.1
     },
     {
      "name": "Platinum",
      "bg": [
-      "#8E9499"
+      "#12181F"
      ],
-     "ink": "#1C1C1C",
-     "confidence": "NAME",
-     "basis": "colour guessed from the tier name only; hex is ours",
-     "source": "https://www.tajhotels.com/en-in/taj-innercircle-neupass/faqs",
+     "ink": "#FFFFFF",
+     "confidence": "SEEN",
+     "basis": "Near-black.",
+     "source": "https://loyaltylobby.com/wp-content/uploads/2026/06/TAJ-InnerCircle-Elite-Benefits.png",
      "minContrast": 5.6
     }
    ],
@@ -1099,23 +1116,24 @@
     {
      "name": "Gold",
      "bg": [
-      "#B8963E"
+      "#15320C",
+      "#836109"
      ],
-     "ink": "#1C1C1C",
-     "confidence": "NAME",
-     "basis": "colour guessed from the tier name only; hex is ours",
-     "source": "https://www.itchotels.com/in/en/clubitc/membership-tiers",
+     "ink": "#FFFFFF",
+     "confidence": "SEEN",
+     "basis": "Leaf photo: dark green at left, gold at right. Old card was plain gold #cba564.",
+     "source": "https://www.itchotels.com/content/dam/itchotels/in/umbrella/miscellaneous-pages/app/loyalty/desktop/clubitc-your-dashboard.jpg",
      "minContrast": 6.1
     },
     {
      "name": "Platinum",
      "bg": [
-      "#8E9499"
+      "#55595A"
      ],
-     "ink": "#1C1C1C",
-     "confidence": "NAME",
-     "basis": "colour guessed from the tier name only; hex is ours",
-     "source": "https://www.itchotels.com/in/en/clubitc/membership-tiers",
+     "ink": "#FFFFFF",
+     "confidence": "LIKELY",
+     "basis": "OLD 2016 card; the new leaf version was not found.",
+     "source": "https://cdn.businesstraveller.com/wp-content/uploads/2016/07/Club-ITC-Platinum-Card.jpg (Google Images preview)",
      "minContrast": 5.6
     },
     {
@@ -1143,56 +1161,56 @@
     {
      "name": "White",
      "bg": [
-      "#FFFFFF"
+      "#F7F7F7"
      ],
-     "ink": "#1C1C1C",
-     "confidence": "NAME",
-     "basis": "colour guessed from the tier name only; hex is ours",
-     "source": "https://www.melia.com/en/meliarewards/levels",
+     "ink": "#6B6B6B",
+     "confidence": "SEEN",
+     "basis": "Read from the Google Images preview of Melia's levels page.",
+     "source": "https://www.melia.com/_next/static/media/cards-white.13fr3j69tg__6.png",
      "minContrast": 17.0
     },
     {
      "name": "Silver",
      "bg": [
-      "#A7A9AC"
+      "#9D9F9E"
      ],
-     "ink": "#1C1C1C",
-     "confidence": "NAME",
-     "basis": "colour guessed from the tier name only; hex is ours",
-     "source": "https://www.melia.com/en/meliarewards/levels",
+     "ink": "#2B2B2B",
+     "confidence": "SEEN",
+     "basis": "Read from the Google Images preview of Melia's levels page.",
+     "source": "https://www.melia.com/_next/static/media/cards-silver.1fdiwqvplinrp.png",
      "minContrast": 7.2
     },
     {
      "name": "Gold",
      "bg": [
-      "#D0B889"
+      "#CDB287"
      ],
-     "ink": "#1C1C1C",
+     "ink": "#2B2B2B",
      "confidence": "SEEN",
-     "basis": "digital card in the app",
-     "source": "App Store listing screenshot (Dec 2026): Meliá",
+     "basis": "Read from the Google Images preview of Melia's levels page.",
+     "source": "https://www.melia.com/_next/static/media/cards-gold.1g4lnbgyh41oy.png",
      "minContrast": 8.8
     },
     {
      "name": "Platinum",
      "bg": [
-      "#8E9499"
+      "#9C9C9C"
      ],
-     "ink": "#1C1C1C",
-     "confidence": "NAME",
-     "basis": "colour guessed from the tier name only; hex is ours",
-     "source": "https://www.melia.com/en/meliarewards/levels",
+     "ink": "#4A4A4A",
+     "confidence": "LIKELY",
+     "basis": "2021 artwork, faded page picture; newer card not seen.",
+     "source": "https://puntosviajeros.com/wp-content/uploads/2021/05/melia-rewards-niveles.png",
      "minContrast": 5.6
     },
     {
      "name": "Platinum for Life",
      "bg": [
-      "#8E9499"
+      "#9B9B9B"
      ],
-     "ink": "#1C1C1C",
-     "confidence": "NAME",
-     "basis": "colour guessed from the tier name only; hex is ours",
-     "source": "https://www.melia.com/en/meliarewards/levels",
+     "ink": "#4A4A4A",
+     "confidence": "LIKELY",
+     "basis": "2021 artwork; 'for life' in script.",
+     "source": "https://puntosviajeros.com/wp-content/uploads/2021/05/melia-rewards-niveles.png",
      "minContrast": 5.6
     }
    ],
@@ -1208,43 +1226,49 @@
    "tiers": [
     {
      "name": "Preferred",
-     "bg": null,
-     "ink": null,
-     "confidence": null,
-     "basis": "no evidence found",
-     "source": null
+     "bg": [
+      "#A41217",
+      "#730D10"
+     ],
+     "ink": "#FFFFFF",
+     "confidence": "SEEN",
+     "basis": "Brushed-metal shine, lighter through the middle; second colour is the dark edge. File is named 2018; the same four cards were still in the July 2025 tier table on milelion.com.",
+     "source": "https://ireward.superghs.com/resource/centara/page/C1C_Card_2018_Red.jpg"
     },
     {
      "name": "Silver",
      "bg": [
-      "#A7A9AC"
+      "#D7D7D7",
+      "#969495"
      ],
-     "ink": "#1C1C1C",
-     "confidence": "NAME",
-     "basis": "colour guessed from the tier name only; hex is ours",
-     "source": "https://milelion.com/2026/11/26/mastercard-offering-instant-centarathe1-platinum-elite-status/",
+     "ink": "#333333",
+     "confidence": "SEEN",
+     "basis": "Brushed-metal shine, lighter through the middle; second colour is the dark edge. File is named 2018; the same four cards were still in the July 2025 tier table on milelion.com. Real card has silver le",
+     "source": "https://ireward.superghs.com/resource/centara/page/C1C_Card_2018_Silver.jpg",
      "minContrast": 7.2
     },
     {
      "name": "Gold",
      "bg": [
-      "#766402"
+      "#B39542",
+      "#877034"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "basis": "member bar in the app, not a full card",
-     "source": "App Store listing screenshot (Dec 2026): Centara Hotels & Resorts",
+     "basis": "Brushed-metal shine, lighter through the middle; second colour is the dark edge. File is named 2018; the same four cards were still in the July 2025 tier table on milelion.com.",
+     "source": "https://ireward.superghs.com/resource/centara/page/C1C_Card_2018_Gold.jpg",
      "minContrast": 5.8
     },
     {
      "name": "Platinum Elite",
      "bg": [
-      "#8E9499"
+      "#212A49",
+      "#171D33"
      ],
-     "ink": "#1C1C1C",
-     "confidence": "NAME",
-     "basis": "colour guessed from the tier name only; hex is ours",
-     "source": "https://milelion.com/2026/11/26/mastercard-offering-instant-centarathe1-platinum-elite-status/",
+     "ink": "#FFFFFF",
+     "confidence": "SEEN",
+     "basis": "Brushed-metal shine, lighter through the middle; second colour is the dark edge. File is named 2018; the same four cards were still in the July 2025 tier table on milelion.com. Platinum Elite is the n",
+     "source": "https://ireward.superghs.com/resource/centara/page/C1C_Card_2018_Blue.jpg",
      "minContrast": 5.6
     }
    ],
@@ -1261,45 +1285,50 @@
     {
      "name": "Blue",
      "bg": [
-      "#1F5FA0"
+      "#377DB5",
+      "#20659B"
      ],
      "ink": "#FFFFFF",
-     "confidence": "NAME",
-     "basis": "colour guessed from the tier name only; hex is ours",
-     "source": "https://seibuprince.com/loyalty/support/tokuyaku",
+     "confidence": "SEEN",
+     "basis": "Second colour is the bottom curve.",
+     "source": "https://d18slle4wlf9ku.cloudfront.net/seibuprince.com-1509694152/cms/imagepool/65c1e31ddb031.webp",
      "minContrast": 6.6
     },
     {
      "name": "Gold",
      "bg": [
-      "#B5A774",
-      "#AF9F68"
+      "#B0A169",
+      "#8B7B3E"
      ],
-     "ink": "#1C1C1C",
+     "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "basis": "digital card in the app",
-     "source": "App Store listing screenshot (Dec 2026): Seibu Prince Global Rewards",
+     "basis": "Second colour is the bottom curve.",
+     "source": "https://d18slle4wlf9ku.cloudfront.net/seibuprince.com-1509694152/cms/imagepool/65c1e36669e40.webp",
      "minContrast": 6.5,
      "realInk": "#FFFFFF"
     },
     {
      "name": "Platinum",
      "bg": [
-      "#8E9499"
+      "#D4D7DA",
+      "#C1C6C8"
      ],
-     "ink": "#1C1C1C",
-     "confidence": "NAME",
-     "basis": "colour guessed from the tier name only; hex is ours",
-     "source": "https://seibuprince.com/loyalty/support/tokuyaku",
+     "ink": "#7A7D80",
+     "confidence": "SEEN",
+     "basis": "Light silver with grey lettering; ink estimated by eye. Second colour is the right side.",
+     "source": "https://d18slle4wlf9ku.cloudfront.net/seibuprince.com-1509694152/cms/imagepool/65c1e1c966dbf.webp",
      "minContrast": 5.6
     },
     {
      "name": "Diamond",
-     "bg": null,
-     "ink": null,
-     "confidence": null,
-     "basis": "no evidence found",
-     "source": null
+     "bg": [
+      "#2A2827",
+      "#090808"
+     ],
+     "ink": "#FFFFFF",
+     "confidence": "SEEN",
+     "basis": "Runs to black at right.",
+     "source": "https://d18slle4wlf9ku.cloudfront.net/seibuprince.com-1509694152/cms/imagepool/65c1e35cae952.webp"
     }
    ],
    "notes": "Replaced Prince Status Service / Seibu Prince Club for overseas guests.",
@@ -1314,35 +1343,47 @@
    "tiers": [
     {
      "name": "Member",
-     "bg": null,
-     "ink": null,
-     "confidence": null,
-     "basis": "no evidence found",
-     "source": null
+     "bg": [
+      "#010101",
+      "#C69840"
+     ],
+     "ink": "#FFFFFF",
+     "confidence": "SEEN",
+     "basis": "Black at left; second colour is the glow at right. Between them it is brown #5b2700.",
+     "source": "https://www.hotelnikkochangshu.com/wp-content/uploads/sites/277/2025/12/888.jpg"
     },
     {
      "name": "Loyal",
-     "bg": null,
-     "ink": null,
-     "confidence": null,
-     "basis": "no evidence found",
-     "source": null
+     "bg": [
+      "#010101",
+      "#A0B37B"
+     ],
+     "ink": "#FFFFFF",
+     "confidence": "SEEN",
+     "basis": "Black at left; second colour is the glow at right. Between them it is green #28471e.",
+     "source": "https://www.hotelnikkochangshu.com/wp-content/uploads/sites/277/2025/12/888.jpg"
     },
     {
      "name": "Exclusive",
-     "bg": null,
-     "ink": null,
-     "confidence": null,
-     "basis": "no evidence found",
-     "source": null
+     "bg": [
+      "#010101",
+      "#7773A5"
+     ],
+     "ink": "#FFFFFF",
+     "confidence": "SEEN",
+     "basis": "Black at left; second colour is the glow at right. Between them it is violet #271f46.",
+     "source": "https://www.hotelnikkochangshu.com/wp-content/uploads/sites/277/2025/12/888.jpg"
     },
     {
      "name": "Exclusive Plus",
-     "bg": null,
-     "ink": null,
-     "confidence": null,
-     "basis": "no evidence found",
-     "source": null
+     "bg": [
+      "#010101",
+      "#7671A3"
+     ],
+     "ink": "#FFFFFF",
+     "confidence": "SEEN",
+     "basis": "Black at left; second colour is the glow at right. Japanese star pattern over the whole card.",
+     "source": "https://www.hotelnikkochangshu.com/wp-content/uploads/sites/277/2025/12/888.jpg"
     }
    ],
    "notes": "Relaunched 23 Mar 2026. Tiers from its own site. No card pictures could be loaded.",
@@ -1357,52 +1398,61 @@
    "tiers": [
     {
      "name": "Member",
-     "bg": null,
-     "ink": null,
-     "confidence": null,
-     "basis": "no evidence found",
-     "source": null
+     "bg": [
+      "#5E4B4F"
+     ],
+     "ink": "#FFFFFF",
+     "confidence": "SEEN",
+     "basis": "One plum card for all tiers, no tier on it. 'label' is the tier badge on lottehotel.com (runs to #9c8084 in the middle).",
+     "source": "https://deeparrival.com/wp-content/uploads/2026/07/da-news-b7f34f403a912dc217d8ec80210167366791a919013373e8d914e0d3f5a26fac-38049496f3d0c7b7.jpg",
+     "label": "#6D5458"
     },
     {
      "name": "Silver",
      "bg": [
-      "#A7A9AC"
+      "#5E4B4F"
      ],
-     "ink": "#1C1C1C",
-     "confidence": "NAME",
-     "basis": "colour guessed from the tier name only; hex is ours",
-     "source": "https://www.koreatimes.co.kr/lifestyle/travel-food/20260729/lotte-hotel-resorts-overhauls-loyalty-program-adds-top-tier-diamond-status",
-     "minContrast": 7.2
+     "ink": "#FFFFFF",
+     "confidence": "SEEN",
+     "basis": "One plum card for all tiers, no tier on it. 'label' is the tier badge on lottehotel.com (runs to #dbd7d7 in the middle).",
+     "source": "https://deeparrival.com/wp-content/uploads/2026/07/da-news-b7f34f403a912dc217d8ec80210167366791a919013373e8d914e0d3f5a26fac-38049496f3d0c7b7.jpg",
+     "minContrast": 7.2,
+     "label": "#A7A7A7"
     },
     {
      "name": "Gold",
      "bg": [
-      "#B8963E"
+      "#5E4B4F"
      ],
-     "ink": "#1C1C1C",
-     "confidence": "NAME",
-     "basis": "colour guessed from the tier name only; hex is ours",
-     "source": "https://www.koreatimes.co.kr/lifestyle/travel-food/20260729/lotte-hotel-resorts-overhauls-loyalty-program-adds-top-tier-diamond-status",
-     "minContrast": 6.1
+     "ink": "#FFFFFF",
+     "confidence": "SEEN",
+     "basis": "One plum card for all tiers, no tier on it. 'label' is the tier badge on lottehotel.com (runs to #ecbe7c in the middle).",
+     "source": "https://deeparrival.com/wp-content/uploads/2026/07/da-news-b7f34f403a912dc217d8ec80210167366791a919013373e8d914e0d3f5a26fac-38049496f3d0c7b7.jpg",
+     "minContrast": 6.1,
+     "label": "#C59B5E"
     },
     {
      "name": "Platinum",
      "bg": [
-      "#8E9499"
+      "#5E4B4F"
      ],
-     "ink": "#1C1C1C",
-     "confidence": "NAME",
-     "basis": "colour guessed from the tier name only; hex is ours",
-     "source": "https://www.koreatimes.co.kr/lifestyle/travel-food/20260729/lotte-hotel-resorts-overhauls-loyalty-program-adds-top-tier-diamond-status",
-     "minContrast": 5.6
+     "ink": "#FFFFFF",
+     "confidence": "SEEN",
+     "basis": "One plum card for all tiers, no tier on it. 'label' is the tier badge on lottehotel.com (runs to #53679e in the middle).",
+     "source": "https://deeparrival.com/wp-content/uploads/2026/07/da-news-b7f34f403a912dc217d8ec80210167366791a919013373e8d914e0d3f5a26fac-38049496f3d0c7b7.jpg",
+     "minContrast": 5.6,
+     "label": "#3C4767"
     },
     {
      "name": "Diamond",
-     "bg": null,
-     "ink": null,
-     "confidence": null,
-     "basis": "no evidence found",
-     "source": null
+     "bg": [
+      "#5E4B4F"
+     ],
+     "ink": "#FFFFFF",
+     "confidence": "SEEN",
+     "basis": "One plum card for all tiers, no tier on it. 'label' is the tier badge on lottehotel.com (runs to #666666 in the middle).",
+     "source": "https://deeparrival.com/wp-content/uploads/2026/07/da-news-b7f34f403a912dc217d8ec80210167366791a919013373e8d914e0d3f5a26fac-38049496f3d0c7b7.jpg",
+     "label": "#111111"
     }
    ],
    "notes": "Relaunched September 2026 with five tiers.",
@@ -1418,36 +1468,37 @@
     {
      "name": "Classic",
      "bg": [
-      "#BB2243",
-      "#BE1637"
+      "#B80D31",
+      "#961623"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "basis": "digital card in the app",
-     "source": "App Store listing screenshot (Dec 2026): MyMillennium",
+     "basis": "Red all over; second colour is the shaded right side.",
+     "source": "https://www.millenniumhotels.com/mhb-media/mm-page/tps-tier-classic.png",
      "minContrast": 6.1
     },
     {
      "name": "Silver",
      "bg": [
-      "#A7A9AC"
+      "#8C9194",
+      "#B90E30"
      ],
-     "ink": "#1C1C1C",
-     "confidence": "NAME",
-     "basis": "colour guessed from the tier name only; hex is ours",
-     "source": "https://www.millenniumhotels.com/en/programmes/mymillennium/faq/",
+     "ink": "#FFFFFF",
+     "confidence": "SEEN",
+     "basis": "Second colour is the red bottom band.",
+     "source": "https://www.millenniumhotels.com/mhb-media/mm-page/tps-tier-silver.png",
      "minContrast": 7.2
     },
     {
      "name": "Prestige",
      "bg": [
-      "#8D8479",
-      "#857667"
+      "#957125",
+      "#B80D2F"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "basis": "member header in the app, not the card itself",
-     "source": "App Store listing screenshot (Dec 2026): MyMillennium",
+     "basis": "Second colour is the red bottom band.",
+     "source": "https://www.millenniumhotels.com/mhb-media/mm-page/tpl-tier-gold.png",
      "minContrast": 3.7
     }
    ],
@@ -1464,46 +1515,45 @@
     {
      "name": "Classic",
      "bg": [
-      "#223964",
-      "#1D3C69"
+      "#223862"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "basis": "card image",
-     "source": "https://www.pointhacks.com.au/ascott-star-rewards/",
+     "basis": "Pattern runs to #1a406a.",
+     "source": "https://i.pointhacks.com/2025/04/10115204/ascott-star-rewards-inline-cards.jpg",
      "minContrast": 11.0
     },
     {
      "name": "Silver",
      "bg": [
-      "#727272"
+      "#696969"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "basis": "card image",
-     "source": "https://www.pointhacks.com.au/ascott-star-rewards/",
+     "basis": "photo",
+     "source": "https://i.pointhacks.com/2025/04/10115204/ascott-star-rewards-inline-cards.jpg",
      "minContrast": 4.8
     },
     {
      "name": "Gold",
      "bg": [
-      "#7C6743"
+      "#84673F"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "basis": "card image; app agrees",
-     "source": "https://www.pointhacks.com.au/ascott-star-rewards/",
+     "basis": "From the small flat swatch in a Google Images preview; the pattern on the card runs #796647 to #926f38.",
+     "source": "https://i.pointhacks.com/2025/04/10115204/ascott-star-rewards-inline-cards.jpg",
      "minContrast": 5.4
     },
     {
      "name": "Platinum",
      "bg": [
-      "#171717"
+      "#1A1A1A"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "basis": "card image",
-     "source": "https://www.pointhacks.com.au/ascott-star-rewards/",
+     "basis": "Pattern lines are #363636.",
+     "source": "https://i.pointhacks.com/2025/04/10115204/ascott-star-rewards-inline-cards.jpg",
      "minContrast": 17.9
     }
    ],
@@ -1519,35 +1569,43 @@
    "tiers": [
     {
      "name": "Member",
-     "bg": null,
-     "ink": null,
-     "confidence": null,
-     "basis": "no evidence found",
-     "source": null
+     "bg": [
+      "#F1F0EE"
+     ],
+     "ink": "#222220",
+     "confidence": "LIKELY",
+     "basis": " Tier block on Omni's current page, not a picture of a card.",
+     "source": "https://www.omnihotels.com/loyalty/member-tiers"
     },
     {
      "name": "Insider",
-     "bg": null,
-     "ink": null,
-     "confidence": null,
-     "basis": "no evidence found",
-     "source": null
+     "bg": [
+      "#CABFB9"
+     ],
+     "ink": "#222220",
+     "confidence": "LIKELY",
+     "basis": " Tier block on Omni's current page, not a picture of a card.",
+     "source": "https://www.omnihotels.com/loyalty/member-tiers"
     },
     {
      "name": "Champion",
-     "bg": null,
-     "ink": null,
-     "confidence": null,
-     "basis": "no evidence found",
-     "source": null
+     "bg": [
+      "#3D4645"
+     ],
+     "ink": "#FFFFFF",
+     "confidence": "LIKELY",
+     "basis": "Dec 2025 account panel differs: #1f3d50 with purple #7e5486 (frequentmiler.com). Tier block on Omni's current page, not a picture of a card.",
+     "source": "https://www.omnihotels.com/loyalty/member-tiers"
     },
     {
      "name": "Icon",
-     "bg": null,
-     "ink": null,
-     "confidence": null,
-     "basis": "no evidence found",
-     "source": null
+     "bg": [
+      "#222220"
+     ],
+     "ink": "#FFFFFF",
+     "confidence": "LIKELY",
+     "basis": " Tier block on Omni's current page, not a picture of a card.",
+     "source": "https://www.omnihotels.com/loyalty/member-tiers"
     }
    ],
    "notes": "Tier names from Omni pages dated 2024-25.",
@@ -1571,32 +1629,37 @@
     {
      "name": "Gold",
      "bg": [
-      "#B8963E"
+      "#FFFFFF"
      ],
-     "ink": "#1C1C1C",
-     "confidence": "NAME",
-     "basis": "colour guessed from the tier name only; hex is ours",
-     "source": "https://thepointsguy.com/news/choice-privileges-2026-changes/",
-     "minContrast": 6.1
+     "ink": "#333333",
+     "confidence": "LIKELY",
+     "basis": "White card; the tier word and foil are gold. Older design.",
+     "source": "https://upgradedpoints.com/wp-content/uploads/2017/10/Choice-Privileges-Gold-member-card.png",
+     "minContrast": 6.1,
+     "label": "#C89B2C"
     },
     {
      "name": "Platinum",
      "bg": [
-      "#8E9499"
+      "#FFFFFF"
      ],
-     "ink": "#1C1C1C",
-     "confidence": "NAME",
-     "basis": "colour guessed from the tier name only; hex is ours",
-     "source": "https://thepointsguy.com/news/choice-privileges-2026-changes/",
-     "minContrast": 5.6
+     "ink": "#333333",
+     "confidence": "LIKELY",
+     "basis": "White card with silver foil. Older design.",
+     "source": "https://upgradedpoints.com/wp-content/uploads/2017/10/Choice-Privileges-Platinum-member-card.png",
+     "minContrast": 5.6,
+     "label": "#8C8C8C"
     },
     {
      "name": "Diamond",
-     "bg": null,
-     "ink": null,
-     "confidence": null,
-     "basis": "no evidence found",
-     "source": null
+     "bg": [
+      "#343333"
+     ],
+     "ink": "#FFFFFF",
+     "confidence": "LIKELY",
+     "basis": "Charcoal with ice-blue foil. Older design.",
+     "source": "https://upgradedpoints.com/wp-content/uploads/2017/10/Choice-Privileges-Diamond-member-card.png",
+     "label": "#9FD0DA"
     },
     {
      "name": "Titanium",
@@ -1623,35 +1686,38 @@
     {
      "name": "Bronze",
      "bg": [
-      "#8C5A33"
+      "#FD5844"
      ],
      "ink": "#FFFFFF",
-     "confidence": "NAME",
-     "basis": "colour guessed from the tier name only; hex is ours",
-     "source": "https://milesopedia.com/en/news/programs/best-western-rewards-worldhotels-rewards/",
-     "minContrast": 5.8
+     "confidence": "LIKELY",
+     "basis": "One coral card seen for all, colour read from the logo panel. 'label' is the tier's medal colour in the launch pictures.",
+     "source": "https://www.headforpoints.com/wp-content/uploads/2026/10/WorldHotels-Rewards.webp",
+     "minContrast": 5.8,
+     "label": "#BB8957"
     },
     {
      "name": "Silver",
      "bg": [
-      "#A7A9AC"
+      "#FD5844"
      ],
-     "ink": "#1C1C1C",
-     "confidence": "NAME",
-     "basis": "colour guessed from the tier name only; hex is ours",
-     "source": "https://milesopedia.com/en/news/programs/best-western-rewards-worldhotels-rewards/",
-     "minContrast": 7.2
+     "ink": "#FFFFFF",
+     "confidence": "LIKELY",
+     "basis": "One coral card seen for all, colour read from the logo panel. 'label' is the tier's medal colour in the launch pictures.",
+     "source": "https://www.headforpoints.com/wp-content/uploads/2026/10/WorldHotels-Rewards.webp",
+     "minContrast": 7.2,
+     "label": "#BCCAD2"
     },
     {
      "name": "Gold",
      "bg": [
-      "#B8963E"
+      "#FD5844"
      ],
-     "ink": "#1C1C1C",
-     "confidence": "NAME",
-     "basis": "colour guessed from the tier name only; hex is ours",
-     "source": "https://milesopedia.com/en/news/programs/best-western-rewards-worldhotels-rewards/",
-     "minContrast": 6.1
+     "ink": "#FFFFFF",
+     "confidence": "LIKELY",
+     "basis": "One coral card seen for all, colour read from the logo panel. 'label' is the tier's medal colour in the launch pictures.",
+     "source": "https://www.headforpoints.com/wp-content/uploads/2026/10/WorldHotels-Rewards.webp",
+     "minContrast": 6.1,
+     "label": "#EACF8A"
     }
    ],
    "notes": "Launch with the new three tiers; the old scheme has a week left.",
@@ -1719,45 +1785,45 @@
     {
      "name": "Bronze",
      "bg": [
-      "#8C5A33"
+      "#8E6B51"
      ],
      "ink": "#FFFFFF",
-     "confidence": "NAME",
-     "basis": "colour guessed from the tier name only; hex is ours",
-     "source": "https://upgradedpoints.com/travel/hotels/sonesta-travel-pass-loyalty-program/",
+     "confidence": "LIKELY",
+     "basis": "Tier column colour in Sonesta's Aug 2025 table, not a card. The only plastic card seen (April 2025) is near black #322c26 with no tier on it.",
+     "source": "https://newsroom.sonesta.com/wp-content/uploads/2025/08/Loyalty-Travel-Pass.png",
      "minContrast": 5.8
     },
     {
      "name": "Silver",
      "bg": [
-      "#A7A9AC"
+      "#8E8F90"
      ],
-     "ink": "#1C1C1C",
-     "confidence": "NAME",
-     "basis": "colour guessed from the tier name only; hex is ours",
-     "source": "https://upgradedpoints.com/travel/hotels/sonesta-travel-pass-loyalty-program/",
+     "ink": "#FFFFFF",
+     "confidence": "LIKELY",
+     "basis": "Tier column colour in Sonesta's Aug 2025 table, not a card. The only plastic card seen (April 2025) is near black #322c26 with no tier on it.",
+     "source": "https://newsroom.sonesta.com/wp-content/uploads/2025/08/Loyalty-Travel-Pass.png",
      "minContrast": 7.2
     },
     {
      "name": "Gold",
      "bg": [
-      "#B8963E"
+      "#837653"
      ],
-     "ink": "#1C1C1C",
-     "confidence": "NAME",
-     "basis": "colour guessed from the tier name only; hex is ours",
-     "source": "https://upgradedpoints.com/travel/hotels/sonesta-travel-pass-loyalty-program/",
+     "ink": "#FFFFFF",
+     "confidence": "LIKELY",
+     "basis": "Tier column colour in Sonesta's Aug 2025 table, not a card. The only plastic card seen (April 2025) is near black #322c26 with no tier on it.",
+     "source": "https://newsroom.sonesta.com/wp-content/uploads/2025/08/Loyalty-Travel-Pass.png",
      "minContrast": 6.1
     },
     {
      "name": "Platinum",
      "bg": [
-      "#8E9499"
+      "#36343C"
      ],
-     "ink": "#1C1C1C",
-     "confidence": "NAME",
-     "basis": "colour guessed from the tier name only; hex is ours",
-     "source": "https://upgradedpoints.com/travel/hotels/sonesta-travel-pass-loyalty-program/",
+     "ink": "#FFFFFF",
+     "confidence": "LIKELY",
+     "basis": "Tier column colour in Sonesta's Aug 2025 table, not a card. The only plastic card seen (April 2025) is near black #322c26 with no tier on it.",
+     "source": "https://newsroom.sonesta.com/wp-content/uploads/2025/08/Loyalty-Travel-Pass.png",
      "minContrast": 5.6
     }
    ],
@@ -1807,12 +1873,12 @@
     {
      "name": "Platinum",
      "bg": [
-      "#8E9499"
+      "#585858"
      ],
-     "ink": "#1C1C1C",
-     "confidence": "NAME",
-     "basis": "colour guessed from the tier name only; hex is ours",
-     "source": "https://www.strawberryhotels.com/membership",
+     "ink": "#FFFFFF",
+     "confidence": "LIKELY",
+     "basis": "Drawn card in Strawberry's newsroom picture about the Norwegian status match.",
+     "source": "https://mnd-assets.mynewsdesk.com/image/upload/olf4ypn6ldd3keepcjihgf",
      "minContrast": 5.6
     }
    ],
@@ -1828,30 +1894,37 @@
    "tiers": [
     {
      "name": "Crystal",
-     "bg": null,
-     "ink": null,
-     "confidence": null,
-     "basis": "no evidence found",
-     "source": null
+     "bg": [
+      "#DBE0E3",
+      "#C2CAD0"
+     ],
+     "ink": "#333333",
+     "confidence": "SEEN",
+     "basis": "Logo on the card is tan; ink estimated by eye.",
+     "source": "https://www.frasershospitality.com/content/dam/frasers-hospitality/english/fraser-world/membership-tiers/Fraser%20World_Card_Digital_Crystal.png"
     },
     {
      "name": "Sapphire",
      "bg": [
-      "#1F3A7A"
+      "#253854",
+      "#2A5C85"
      ],
      "ink": "#FFFFFF",
-     "confidence": "NAME",
-     "basis": "colour guessed from the tier name only; hex is ours",
-     "source": "https://frasershospitality.com/en/fraser-world/membership-tiers",
+     "confidence": "SEEN",
+     "basis": "Brighter blue at left.",
+     "source": "https://www.frasershospitality.com/content/dam/frasers-hospitality/english/fraser-world/membership-tiers/Fraser%20World_Card_Digital_Sapphire.png",
      "minContrast": 10.8
     },
     {
      "name": "Diamond",
-     "bg": null,
-     "ink": null,
-     "confidence": null,
-     "basis": "no evidence found",
-     "source": null
+     "bg": [
+      "#615F74",
+      "#423C51"
+     ],
+     "ink": "#FFFFFF",
+     "confidence": "SEEN",
+     "basis": "Purple grey.",
+     "source": "https://www.frasershospitality.com/content/dam/frasers-hospitality/english/fraser-world/membership-tiers/Fraser%20World_Card_Digital_Diamond.png"
     }
    ],
    "notes": "",
@@ -1866,27 +1939,34 @@
    "tiers": [
     {
      "name": "Essential",
-     "bg": null,
-     "ink": null,
-     "confidence": null,
-     "basis": "no evidence found",
-     "source": null
+     "bg": [
+      "#DADAD9"
+     ],
+     "ink": "#000000",
+     "confidence": "SEEN",
+     "basis": "Silver foil; giant 'my' in near white.",
+     "source": "https://identity.barcelo.com/identityb2c/resource/1798017824000/CIAMB2CResources/resources/images/mybarcelo_essential.png"
     },
     {
      "name": "Special",
-     "bg": null,
-     "ink": null,
-     "confidence": null,
-     "basis": "no evidence found",
-     "source": null
+     "bg": [
+      "#D3AD6C",
+      "#A37F4D"
+     ],
+     "ink": "#000000",
+     "confidence": "SEEN",
+     "basis": "Gold foil, darker in places; giant 'my' in brown #665031.",
+     "source": "https://identity.barcelo.com/identityb2c/resource/1798017824000/CIAMB2CResources/resources/images/mybarcelo_special.png"
     },
     {
      "name": "Unique",
-     "bg": null,
-     "ink": null,
-     "confidence": null,
-     "basis": "no evidence found",
-     "source": null
+     "bg": [
+      "#090A0B"
+     ],
+     "ink": "#FFFFFF",
+     "confidence": "SEEN",
+     "basis": "Black silk; giant 'my' in #363637.",
+     "source": "https://identity.barcelo.com/identityb2c/resource/1798017824000/CIAMB2CResources/resources/images/mybarcelo_unique.png"
     }
    ],
    "notes": "No points; benefits only.",
@@ -1894,40 +1974,54 @@
   },
   {
    "id": "rotana",
-   "name": "Rotana Rewards Select",
+   "name": "Rotana DISCOVERY",
    "site": "https://www.rotana.com/rotanarewards",
    "isNew": true,
    "tiersChanged": null,
    "tiers": [
     {
-     "name": "Select",
-     "bg": null,
-     "ink": null,
-     "confidence": null,
-     "basis": "no evidence found",
-     "source": null
+     "name": "Silver",
+     "bg": [
+      "#94D4DE",
+      "#71C6DB"
+     ],
+     "ink": "#FFFFFF",
+     "confidence": "LIKELY",
+     "basis": "Rotana DISCOVERY's own picture of today's card",
+     "source": "https://media.rotana.com/rrimages/rc_176398683532_670.jpg"
     },
     {
-     "name": "Select Gold",
+     "name": "Gold",
      "bg": [
-      "#B8963E"
+      "#C2B79A",
+      "#82816F"
      ],
-     "ink": "#1C1C1C",
-     "confidence": "NAME",
-     "basis": "colour guessed from the tier name only; hex is ours",
-     "source": "https://www.rotana.com/rotanarewards/select/434",
-     "minContrast": 6.1
+     "ink": "#FFFFFF",
+     "confidence": "LIKELY",
+     "basis": "Rotana DISCOVERY's own picture of today's card",
+     "source": "https://media.rotana.com/rrimages/rc_176398795780_670.jpg"
     },
     {
-     "name": "Select Platinum",
+     "name": "Platinum",
      "bg": [
-      "#8E9499"
+      "#7A7E7F",
+      "#585E5E"
      ],
-     "ink": "#1C1C1C",
-     "confidence": "NAME",
-     "basis": "colour guessed from the tier name only; hex is ours",
-     "source": "https://www.rotana.com/rotanarewards/select/434",
-     "minContrast": 5.6
+     "ink": "#FFFFFF",
+     "confidence": "LIKELY",
+     "basis": "Rotana DISCOVERY's own picture of today's card",
+     "source": "https://media.rotana.com/rrimages/rc_176398796549_670.jpg"
+    },
+    {
+     "name": "Titanium",
+     "bg": [
+      "#1F2531",
+      "#111725"
+     ],
+     "ink": "#FFFFFF",
+     "confidence": "SEEN",
+     "basis": "Rotana DISCOVERY's own picture of today's card",
+     "source": "https://media.rotana.com/rrimages/rc_176398797359_670.jpg"
     }
    ],
    "notes": "The red card in the Rotana app (#CA1726 to #7D0005) is Rotana Rewards Exclusive, a separate dining/leisure membership, not a hotel stay tier. Rotana pages found are undated.",
@@ -1939,7 +2033,78 @@
    "site": "https://www.scandichotels.com/scandic-friends",
    "isNew": true,
    "tiersChanged": null,
-   "tiers": [],
+   "tiers": [
+    {
+     "name": "New Friend",
+     "bg": [
+      "#4C001A"
+     ],
+     "ink": "#FFFFFF",
+     "confidence": "LIKELY",
+     "basis": "Level 1. App shows one burgundy for the levels seen (5 and 6); use points button is red #c81326.",
+     "source": "Google Images preview of a Threads post showing the Scandic Friends app"
+    },
+    {
+     "name": "Good Friend",
+     "bg": [
+      "#4C001A"
+     ],
+     "ink": "#FFFFFF",
+     "confidence": "LIKELY",
+     "basis": "Level 2. App shows one burgundy for the levels seen (5 and 6); use points button is red #c81326.",
+     "source": "Google Images preview of a Threads post showing the Scandic Friends app"
+    },
+    {
+     "name": "Close Friend",
+     "bg": [
+      "#4C001A"
+     ],
+     "ink": "#FFFFFF",
+     "confidence": "LIKELY",
+     "basis": "Level 3. App shows one burgundy for the levels seen (5 and 6); use points button is red #c81326.",
+     "source": "Google Images preview of a Threads post showing the Scandic Friends app"
+    },
+    {
+     "name": "Dear Friend",
+     "bg": [
+      "#4C001A"
+     ],
+     "ink": "#FFFFFF",
+     "confidence": "LIKELY",
+     "basis": "Level 4. App shows one burgundy for the levels seen (5 and 6); use points button is red #c81326.",
+     "source": "Google Images preview of a Threads post showing the Scandic Friends app"
+    },
+    {
+     "name": "Loyal Friend",
+     "bg": [
+      "#4C001A"
+     ],
+     "ink": "#FFFFFF",
+     "confidence": "SEEN",
+     "basis": "Level 5. App shows one burgundy for the levels seen (5 and 6); use points button is red #c81326.",
+     "source": "Google Images preview of a Threads post showing the Scandic Friends app"
+    },
+    {
+     "name": "True Friend",
+     "bg": [
+      "#4C001A"
+     ],
+     "ink": "#FFFFFF",
+     "confidence": "SEEN",
+     "basis": "Level 6. App shows one burgundy for the levels seen (5 and 6); use points button is red #c81326.",
+     "source": "Google Images preview of a Threads post showing the Scandic Friends app"
+    },
+    {
+     "name": "Best Friend",
+     "bg": [
+      "#4C001A"
+     ],
+     "ink": "#FFFFFF",
+     "confidence": "LIKELY",
+     "basis": "Level 7. App shows one burgundy for the levels seen (5 and 6); use points button is red #c81326.",
+     "source": "Google Images preview of a Threads post showing the Scandic Friends app"
+    }
+   ],
    "notes": "Seven levels confirmed; names of levels 1 and 7 (thought to be New Friend and Best Friend) not confirmed.",
    "priority": "low"
   }
@@ -1962,7 +2127,8 @@
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://www.headforpoints.com/wp-content/uploads/2025/12/British-Airways-Club-Gold-Silver-Bronze-card.jpg"
+     "source": "https://www.headforpoints.com/wp-content/uploads/2025/12/British-Airways-Club-Gold-Silver-Bronze-card.jpg",
+     "basis": "BA's own picture of the four Wallet cards."
     },
     {
      "name": "Bronze",
@@ -1972,7 +2138,8 @@
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://www.headforpoints.com/wp-content/uploads/2025/12/British-Airways-Club-Gold-Silver-Bronze-card.jpg"
+     "source": "https://www.headforpoints.com/wp-content/uploads/2025/12/British-Airways-Club-Gold-Silver-Bronze-card.jpg",
+     "basis": "BA's own picture of the four Wallet cards."
     },
     {
      "name": "Silver",
@@ -1982,7 +2149,8 @@
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://www.headforpoints.com/wp-content/uploads/2025/12/British-Airways-Club-Gold-Silver-Bronze-card.jpg"
+     "source": "https://www.headforpoints.com/wp-content/uploads/2025/12/British-Airways-Club-Gold-Silver-Bronze-card.jpg",
+     "basis": "BA's own picture of the four Wallet cards."
     },
     {
      "name": "Gold",
@@ -1992,7 +2160,8 @@
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://www.headforpoints.com/wp-content/uploads/2025/12/British-Airways-Club-Gold-Silver-Bronze-card.jpg"
+     "source": "https://www.headforpoints.com/wp-content/uploads/2025/12/British-Airways-Club-Gold-Silver-Bronze-card.jpg",
+     "basis": "BA's own picture of the four Wallet cards."
     },
     {
      "name": "Gold Guest List",
@@ -2002,7 +2171,8 @@
      ],
      "ink": "#8A6A2F",
      "confidence": "SEEN",
-     "source": "https://loyaltylobby.com/wp-content/uploads/2026/03/BA-The-Club-GGL-Welcome-Letter-Luggage-Tags.png"
+     "source": "https://loyaltylobby.com/wp-content/uploads/2026/03/BA-The-Club-GGL-Welcome-Letter-Luggage-Tags.png",
+     "basis": "White plastic card and tag with gold print, 2026 welcome pack. Whether the Wallet card is also white is not known; the old 2018-20 app card was gold with \"GGL\"."
     }
    ],
    "notes": "Blue to Gold colours are BA's own wallet cards. Gold Guest List card is white with gold print; the photo is in soft light so plain white #FFFFFF is also right."
@@ -2020,22 +2190,24 @@
      "name": "Burgundy",
      "alliance": null,
      "bg": [
-      "#6E1F46"
+      "#65003A"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://loyaltylobby.com/wp-content/uploads/2024/02/Qatar-Airways-Membership-Cards.png"
+     "source": "https://dmassets.qatarairways.com/adobe/assets/urn:aaid:aem:ff27fa5f-953d-487d-a714-c8a70c0be2db/as/H2-Burgundy-card.jpg",
+     "basis": "Airline's own picture of the app. Flat dark burgundy, with a small pink glow in the bottom right corner only."
     },
     {
      "name": "Silver",
      "alliance": "Ruby",
      "bg": [
-      "#CECECE",
-      "#B2B2B4"
+      "#9D9D9D",
+      "#CBCBCB"
      ],
-     "ink": "#1A1A1A",
+     "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://www.executivetraveller.com/photos/view/size:1500,844/65c56fd4f7a04d23bbbf5324dd799465-qatar-airways-privilege-club.jpg"
+     "source": "https://dmassets.qatarairways.com/adobe/assets/urn:aaid:aem:7f9e413b-cdae-46a2-b869-eef6c68acee2/as/H3-Silver-card.jpg",
+     "basis": "Airline's own picture of the app: grey, lighter to the right, white text. The plastic card is paler (#cecece) with dark text."
     },
     {
      "name": "Gold",
@@ -2046,7 +2218,8 @@
      ],
      "ink": "#1A1A1A",
      "confidence": "SEEN",
-     "source": "https://loyaltylobby.com/wp-content/uploads/2024/02/Qatar-Airways-Membership-Cards.png"
+     "source": "https://loyaltylobby.com/wp-content/uploads/2024/02/Qatar-Airways-Membership-Cards.png",
+     "basis": "Airline picture of the plastic card, brushed gold with dark text."
     },
     {
      "name": "Platinum",
@@ -2057,7 +2230,8 @@
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://www.executivetraveller.com/photos/view/size:1500,844/65c56fd4f7a04d23bbbf5324dd799465-qatar-airways-privilege-club.jpg"
+     "source": "https://www.executivetraveller.com/photos/view/size:1500,844/65c56fd4f7a04d23bbbf5324dd799465-qatar-airways-privilege-club.jpg",
+     "basis": "Airline picture of the plastic card. Mid-grey brushed metal with dark logo; the web dashboard version is paler, near #b5b5b5."
     }
    ],
    "notes": ""
@@ -2076,11 +2250,12 @@
      "alliance": null,
      "bg": [
       "#1F1F20",
-      "#72B495"
+      "#61967E"
      ],
      "ink": "#FFFFFF",
-     "confidence": "SEEN",
-     "source": "https://www.rj.com/-/media/Royal-Club/membership-tiers/05-Bronze-Sunbird.jpg?h=585&iar=0&w=1920&rev=7fe262cb599f4d9f9392a1f299939a1b&hash=D9B9F77861460CA21D222A6360A5D9E3"
+     "confidence": "LIKELY",
+     "source": "https://www.rj.com/-/media/Royal-Club/membership-tiers/05-Bronze-Sunbird.jpg?h=585&iar=0&w=1920&rev=7fe262cb599f4d9f9392a1f299939a1b&hash=D9B9F77861460CA21D222A6360A5D9E3",
+     "basis": "Real plastic card is a feather close-up with a white Royal Club name plate. No Wallet card of this tier was found, so the flat Wallet colour is not known: these are the feather photo's two main colour"
     },
     {
      "name": "Silver Jay",
@@ -2090,19 +2265,21 @@
       "#199BC4"
      ],
      "ink": "#FFFFFF",
-     "confidence": "SEEN",
-     "source": "https://rj.statusmatch.com/images/RC_silver.jpg"
+     "confidence": "LIKELY",
+     "source": "https://rj.statusmatch.com/images/RC_silver.jpg",
+     "basis": "Real plastic card is a feather close-up with a white Royal Club name plate. No Wallet card of this tier was found, so the flat Wallet colour is not known: these are the feather photo's two main colour"
     },
     {
      "name": "Gold Sparrow",
      "alliance": "Sapphire",
      "bg": [
-      "#B79E83",
-      "#645853"
+      "#AA7A36"
      ],
-     "ink": "#FFFFFF",
+     "ink": "#FFF3D6",
      "confidence": "SEEN",
-     "source": "https://www.rj.com/-/media/Royal-Club/membership-tiers/07-Gold-Sparrow.jpg?h=585&iar=0&w=1920&rev=49e7b88ed7e24c59b614ed24043acef6&hash=08ABD287F59C0CD48457B2BB70B76336"
+     "source": "Apple Wallet",
+     "label": "#FFF3D6",
+     "basis": "the real card in Apple Wallet, colour read from the owner's own (29 Dec 2026)"
     },
     {
      "name": "Platinum Hawk",
@@ -2112,8 +2289,9 @@
       "#6D6E72"
      ],
      "ink": "#FFFFFF",
-     "confidence": "SEEN",
-     "source": "https://travelupdate.com/wp-content/uploads/2025/07/Royal-Jordanian-Platinum-Hawk-Card-800x453.jpg"
+     "confidence": "LIKELY",
+     "source": "https://travelupdate.com/wp-content/uploads/2025/07/Royal-Jordanian-Platinum-Hawk-Card-800x453.jpg",
+     "basis": "Real plastic card is a feather close-up with a white Royal Club name plate. No Wallet card of this tier was found, so the flat Wallet colour is not known: these are the feather photo's two main colour"
     }
    ],
    "notes": "The cards are close-up feather photos, so two colours are only an approximation."
@@ -2135,50 +2313,56 @@
      ],
      "ink": "#FFFFFF",
      "confidence": "NAME",
-     "source": "https://www.aa.com/i18n/aadvantage-program/aadvantage-status/aadvantage-status.jsp"
+     "source": "https://www.aa.com/i18n/aadvantage-program/aadvantage-status/aadvantage-status.jsp",
+     "band": "#0078D2"
     },
     {
      "name": "Gold",
      "alliance": "Ruby",
      "bg": [
-      "#C9B05E"
+      "#4F5458"
      ],
-     "ink": "#1A1A1A",
-     "confidence": "SEEN",
-     "source": "https://www.executivetraveller.com/photos/view/size:1500,844/Chris/american-airlines-aadvantage-cards.jpg"
+     "ink": "#FFFFFF",
+     "confidence": "LIKELY",
+     "source": "https://upgradedtoeconomy.com/wp-content/uploads/2022/08/image.png",
+     "basis": "Slate card seen for Platinum only; strip from the official card art: gold #dcb93c.",
+     "band": "#C9B05E"
     },
     {
      "name": "Platinum",
      "alliance": "Sapphire",
      "bg": [
-      "#F1F1F3",
-      "#CCCBD1"
+      "#4F5458"
      ],
-     "ink": "#1A1A1A",
+     "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://passageirodeprimeira.b-cdn.net/wp-content/uploads/2019/07/aadvantage-elite-status-platinum-card-art.jpg"
+     "source": "https://upgradedtoeconomy.com/wp-content/uploads/2022/08/image.png",
+     "basis": "Two real Wallet cards seen (2022: #576671, 2024: #4f5458). The card is slate; the strip is the pale Platinum art (#f1f1f3 / #cccbd1).",
+     "band": "#F1F1F3"
     },
     {
      "name": "Platinum Pro",
      "alliance": "Emerald",
      "bg": [
-      "#E6E4E5",
-      "#C5C5C5"
+      "#4F5458"
      ],
-     "ink": "#1A1A1A",
-     "confidence": "SEEN",
-     "source": "https://aviatechchannel.com/wp-content/uploads/2022/11/aadvantage-executive-platinum-vs-platinum-pro-status-aviatechchannel.jpg"
+     "ink": "#FFFFFF",
+     "confidence": "LIKELY",
+     "source": "https://upgradedtoeconomy.com/wp-content/uploads/2022/08/image.png",
+     "basis": "Slate card seen for Platinum only; strip from the official card art: pale grey #e6e4e5 / #c5c5c5.",
+     "band": "#E6E4E5"
     },
     {
      "name": "Executive Platinum",
      "alliance": "Emerald",
      "bg": [
-      "#4F5458",
-      "#8D9095"
+      "#4F5458"
      ],
      "ink": "#FFFFFF",
-     "confidence": "SEEN",
-     "source": "https://aviatechchannel.com/wp-content/uploads/2022/11/aadvantage-executive-platinum-vs-platinum-pro-status-aviatechchannel.jpg"
+     "confidence": "LIKELY",
+     "source": "https://upgradedtoeconomy.com/wp-content/uploads/2022/08/image.png",
+     "basis": "Slate card seen for Platinum only; strip from the official card art: dark grey #4f5458 / #8d9095.",
+     "band": "#4F5458"
     }
    ],
    "notes": "Member has no card seen: airline blue. Fiji Airways has used AAdvantage since 31 Mar 2025, so FJ can map here."
@@ -2200,7 +2384,8 @@
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://www.cathaypacific.com/content/dam/header-footer-lrp/green-card-face.originalimage.svg"
+     "source": "https://www.cathaypacific.com/content/dam/header-footer-lrp/green-card-face.originalimage.svg",
+     "basis": "Airline's own card picture: flat colour, white Cathay mark on the right, nothing else on the front."
     },
     {
      "name": "Silver",
@@ -2210,7 +2395,8 @@
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://www.cathaypacific.com/content/dam/header-footer-lrp/silver-card-face.originalimage.svg"
+     "source": "https://www.cathaypacific.com/content/dam/header-footer-lrp/silver-card-face.originalimage.svg",
+     "basis": "Airline's own card picture: flat colour, white Cathay mark on the right, nothing else on the front."
     },
     {
      "name": "Gold",
@@ -2220,29 +2406,32 @@
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://www.cathaypacific.com/content/dam/header-footer-lrp/gold-card-face.originalimage.svg"
+     "source": "https://www.cathaypacific.com/content/dam/header-footer-lrp/gold-card-face.originalimage.svg",
+     "basis": "Airline's own card picture: flat colour, white Cathay mark on the right, nothing else on the front."
     },
     {
      "name": "Diamond",
      "alliance": "Emerald",
      "bg": [
       "#171717",
-      "#B3B3B3"
+      "#949494"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://www.cathaypacific.com/content/dam/header-footer-lrp/diamond-card-face-alto.originalimage.svg"
+     "source": "https://www.cathaypacific.com/content/dam/header-footer-lrp/diamond-card-face-alto.originalimage.svg",
+     "basis": "Black, fading to grey on the left edge; silver-white mark."
     },
     {
      "name": "Diamond Exec",
      "alliance": "Emerald",
      "bg": [
       "#000000",
-      "#D3A955"
+      "#987A3D"
      ],
-     "ink": "#FFFFFF",
+     "ink": "#F3EAD6",
      "confidence": "SEEN",
-     "source": "https://www.cathaypacific.com/content/dam/header-footer-lrp/diamond-exec-card-face-alto.originalimage.svg"
+     "source": "https://www.cathaypacific.com/content/dam/header-footer-lrp/diamond-exec-card-face-alto.originalimage.svg",
+     "basis": "Black, fading to gold on the left edge; pale gold mark. Starts 1 Jan 2027."
     },
     {
      "name": "Diamond Plus",
@@ -2251,9 +2440,10 @@
       "#FFFFFF",
       "#E6E6E6"
      ],
-     "ink": "#2B2B2B",
+     "ink": "#5A84AE",
      "confidence": "SEEN",
-     "source": "https://www.cathaypacific.com/content/dam/header-footer-lrp/diamond-plus-card-face-alto.originalimage.svg"
+     "source": "https://www.cathaypacific.com/content/dam/header-footer-lrp/diamond-plus-card-face-alto.originalimage.svg",
+     "basis": "White with grey edge; mark goes from blue #5a84ae to pink #f0a5a8."
     }
    ],
    "notes": "Official card pictures. On Diamond and Diamond Exec print the text on the black part. Exec and Plus are by invitation; Exec starts 1 Jan 2027."
@@ -2271,51 +2461,61 @@
      "name": "Bronze",
      "alliance": null,
      "bg": [
-      "#E91514"
+      "#F7F7F7"
      ],
-     "ink": "#FFFFFF",
+     "ink": "#333333",
      "confidence": "SEEN",
-     "source": "https://www.qantas.com/adobe/assets/urn:aaid:aem:ec0e1ba5-59a8-437b-9df1-6d0aea23b095/original/as/bronze.jpg"
+     "source": "https://www.qantas.com/adobe/assets/urn:aaid:aem:ec0e1ba5-59a8-437b-9df1-6d0aea23b095/original/as/bronze.jpg",
+     "basis": "Airline's own card art (the picture inside the Wallet card). Seen in the real Wallet card on Apple's own page too, as #e40000.",
+     "band": "#E91514"
     },
     {
      "name": "Silver",
      "alliance": "Ruby",
      "bg": [
-      "#ABAFB0"
+      "#F7F7F7"
      ],
-     "ink": "#1A1A1A",
+     "ink": "#333333",
      "confidence": "SEEN",
-     "source": "https://images.ctfassets.net/fxj8pp39f3px/6HRsNHTrDReSJ7pEvGvcQs/0b422259de5d2d358fe4a2cd62480dd2/qff-tier-new-card-art-silver.svg"
+     "source": "https://images.ctfassets.net/fxj8pp39f3px/6HRsNHTrDReSJ7pEvGvcQs/0b422259de5d2d358fe4a2cd62480dd2/qff-tier-new-card-art-silver.svg",
+     "basis": "Airline's own card art (the picture inside the Wallet card). Dark grey text.",
+     "band": "#ABAFB0"
     },
     {
      "name": "Gold",
      "alliance": "Sapphire",
      "bg": [
-      "#AC9C63"
+      "#F7F7F7"
      ],
-     "ink": "#1A1A1A",
+     "ink": "#333333",
      "confidence": "SEEN",
-     "source": "https://images.ctfassets.net/fxj8pp39f3px/4IJOcLumBELz6TkTtqosTJ/0b049cb9e8fdffcb6ca70b9fc458f7ee/qff-tier-new-card-art-gold.svg"
+     "source": "https://images.ctfassets.net/fxj8pp39f3px/4IJOcLumBELz6TkTtqosTJ/0b049cb9e8fdffcb6ca70b9fc458f7ee/qff-tier-new-card-art-gold.svg",
+     "basis": "Airline's own card art (the picture inside the Wallet card). Dark grey text, not black.",
+     "band": "#AC9C63"
     },
     {
      "name": "Platinum",
      "alliance": "Emerald",
      "bg": [
-      "#3F464B"
+      "#F7F7F7"
      ],
-     "ink": "#FFFFFF",
+     "ink": "#333333",
      "confidence": "SEEN",
-     "source": "https://images.ctfassets.net/fxj8pp39f3px/5yy3ab1nTQQ5WTgRaLQBn7/10b86dfc31d7acb2b3a282945a17c32e/qff-tier-new-card-art-platinum.svg"
+     "source": "https://images.ctfassets.net/fxj8pp39f3px/5yy3ab1nTQQ5WTgRaLQBn7/10b86dfc31d7acb2b3a282945a17c32e/qff-tier-new-card-art-platinum.svg",
+     "basis": "Airline's own card art (the picture inside the Wallet card). Text is mid grey on dark grey on the real card; hard to read, so a lighter grey may be kinder.",
+     "band": "#3F464B"
     },
     {
      "name": "Platinum One",
      "alliance": "Emerald",
      "bg": [
-      "#0F2E4D"
+      "#F7F7F7"
      ],
-     "ink": "#FFFFFF",
+     "ink": "#333333",
      "confidence": "SEEN",
-     "source": "https://images.ctfassets.net/fxj8pp39f3px/4M265P22xv2sqlEHMj2xIg/a43a5d236ec0371eef3ce81fea9f9fe3/qff-tier-new-card-art-platinum-one.svg"
+     "source": "https://images.ctfassets.net/fxj8pp39f3px/4M265P22xv2sqlEHMj2xIg/a43a5d236ec0371eef3ce81fea9f9fe3/qff-tier-new-card-art-platinum-one.svg",
+     "basis": "Airline's own card art (the picture inside the Wallet card). White text.",
+     "band": "#0F2E4D"
     }
    ],
    "notes": "Official card art. The Bronze card really is red."
@@ -2333,11 +2533,12 @@
      "name": "Blue",
      "alliance": null,
      "bg": [
-      "#2597D5"
+      "#2697D5"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://c.ekstatic.net/ecl/skywards/membership-card-skywards-blue-m480x480.jpg?h=s0ZiYGhzextuINGNDoJ7GQ"
+     "source": "https://c.ekstatic.net/ecl/skywards/membership-card-skywards-blue-m480x480.jpg",
+     "basis": "Emirates' own picture. Tree strip is darker, near #2f4f9e."
     },
     {
      "name": "Silver",
@@ -2347,29 +2548,31 @@
       "#AAABAF"
      ],
      "ink": "#1A1A1A",
-     "confidence": "SEEN",
-     "source": "https://www.executivetraveller.com/photos/view/size:1500,844/Chris/emirates-skywards-cards.jpg"
+     "confidence": "LIKELY",
+     "source": "https://www.executivetraveller.com/photos/view/size:1500,844/Chris/emirates-skywards-cards.jpg",
+     "basis": "Only the older plastic card seen. By the pattern of the other three the Wallet card is a flat grey with white text."
     },
     {
      "name": "Gold",
      "alliance": null,
      "bg": [
-      "#E0C55E",
-      "#F7E28C"
+      "#BB8D51"
      ],
-     "ink": "#1A1A1A",
+     "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://www.executivetraveller.com/photos/view/size:1500,844/Chris/emirates-skywards-cards.jpg"
+     "source": "https://www.apple.com/mideast/wallet/h/images/en/back_loyalty_and_rewards__c1phqrlzmimq_large.jpg",
+     "basis": "Apple's own Wallet page."
     },
     {
      "name": "Platinum",
      "alliance": null,
      "bg": [
-      "#46474C"
+      "#5F5E5C"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://www.executivetraveller.com/photos/view/size:1500,844/Chris/emirates-skywards-cards.jpg"
+     "source": "https://www.executivetraveller.com/photos/view/size:1500,844/66173f70276c46b0a48487d4dd799465-emirates-skywards-platinum-card.jpeg",
+     "basis": "Emirates picture of the Wallet card. Tree strip is dark slate. A Dec 2025 press picture shows the same design as frosted grey glass."
     }
    ],
    "notes": "Physical card colours for Silver to Platinum. The digital Platinum card in Emirates press pictures (Dec 2025) is a paler smoked-glass grey."
@@ -2389,9 +2592,10 @@
      "bg": [
       "#FDF9EF"
      ],
-     "ink": "#8A6A2F",
+     "ink": "#A8863F",
      "confidence": "SEEN",
-     "source": "https://www.etihad.com/content/dam/eag/etihadairways/etihadcom/2025/global/products/loyalty/cards/Bronze-NoSahow-2x.png"
+     "source": "https://www.etihad.com/content/dam/eag/etihadairways/etihadcom/2025/global/products/loyalty/cards/Bronze-NoSahow-2x.png",
+     "basis": "Airline's own portrait card: ETIHAD GUEST top left, tier name small under it, thin gold or silver geometric lines. Seen as the picture search's copy, since etihad.com did not answer; colour is from th"
     },
     {
      "name": "Silver",
@@ -2400,9 +2604,10 @@
       "#D3D3D2",
       "#E9E9E9"
      ],
-     "ink": "#1A1A1A",
+     "ink": "#3A3A3A",
      "confidence": "SEEN",
-     "source": "https://www.etihad.com/content/dam/eag/etihadairways/etihadcom/2025/global/products/loyalty/cards/Silver-NoSahow-2x.png"
+     "source": "https://www.etihad.com/content/dam/eag/etihadairways/etihadcom/2025/global/products/loyalty/cards/Silver-NoSahow-2x.png",
+     "basis": "Airline's own portrait card: ETIHAD GUEST top left, tier name small under it, thin gold or silver geometric lines. Seen as the picture search's copy, since etihad.com did not answer; colour is from th"
     },
     {
      "name": "Gold",
@@ -2413,7 +2618,8 @@
      ],
      "ink": "#1A1A1A",
      "confidence": "SEEN",
-     "source": "https://www.etihad.com/content/dam/eag/etihadairways/etihadcom/2025/global/products/loyalty/cards/Gold-NoSahow-2x.png"
+     "source": "https://www.etihad.com/content/dam/eag/etihadairways/etihadcom/2025/global/products/loyalty/cards/Gold-NoSahow-2x.png",
+     "basis": "Airline's own portrait card: ETIHAD GUEST top left, tier name small under it, thin gold or silver geometric lines. Seen as the picture search's copy, since etihad.com did not answer; colour is from th"
     },
     {
      "name": "Platinum",
@@ -2424,7 +2630,8 @@
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://www.etihad.com/content/dam/eag/etihadairways/etihadcom/2025/global/products/loyalty/cards/Platinum-NoSahow-2x.png"
+     "source": "https://www.etihad.com/content/dam/eag/etihadairways/etihadcom/2025/global/products/loyalty/cards/Platinum-NoSahow-2x.png",
+     "basis": "Airline's own portrait card: ETIHAD GUEST top left, tier name small under it, thin gold or silver geometric lines. Seen as the picture search's copy, since etihad.com did not answer; colour is from th"
     },
     {
      "name": "Emerald",
@@ -2435,7 +2642,8 @@
      ],
      "ink": "#C9A35E",
      "confidence": "SEEN",
-     "source": "https://www.etihad.com/content/dam/eag/etihadairways/etihadcom/2025/global/products/loyalty/cards/Emerald-NoSahow-2x.png"
+     "source": "https://www.etihad.com/content/dam/eag/etihadairways/etihadcom/2025/global/products/loyalty/cards/Emerald-NoSahow-2x.png",
+     "basis": "Airline's own portrait card: ETIHAD GUEST top left, tier name small under it, thin gold or silver geometric lines. Seen as the picture search's copy, since etihad.com did not answer; colour is from th"
     }
    ],
    "notes": "Official card pictures. The Bronze card is cream with gold print, not bronze. Emerald is dark green with gold print, reached by spend."
@@ -2457,7 +2665,8 @@
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://www.travelguys.fr/wp-content/uploads/2019/11/carte-milesandmore-scaled.jpg"
+     "source": "https://www.travelguys.fr/wp-content/uploads/2019/11/carte-milesandmore-scaled.jpg",
+     "basis": "Only the blue plastic service card seen; new cards are a darker navy."
     },
     {
      "name": "Frequent Traveller",
@@ -2467,27 +2676,30 @@
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://reisetopia.de/wp-content/uploads/2025/10/Miles-and-More-FTL-New-800x528.png"
+     "source": "https://play-lh.googleusercontent.com/Mf1vTzqy-cg78Ze3spmj9woy_iDiID7a3kmnrlMZUw16fHzIQ-TBxAN1TFo5j5YFGeK1",
+     "basis": "Miles & More's own Google Play picture."
     },
     {
      "name": "Senator",
      "alliance": "Gold",
      "bg": [
-      "#C39855"
+      "#907231"
      ],
-     "ink": "#1A1A1A",
+     "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://www.swiss.com/content/dam/lx/images/local_variations/lx_senator.jpg.transform/lh-dcep-transform-width-1440/img.jpg"
+     "source": "https://reisetopia.de/wp-content/uploads/2025/12/2025_MMG_Digitale-Servicekarte_SEN-1024x576.jpg",
+     "basis": "Miles & More's own picture of the digital card; it reads #9b8049 in the soft light of that photo, #907231 on the flat 2025 card art. Older plastic was a lighter orange gold."
     },
     {
      "name": "HON Circle",
      "alliance": "Gold",
      "bg": [
-      "#292929"
+      "#3C3D41"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://www.swiss.com/content/dam/lx/images/local_variations/c-1229945029-honcircle.jpg.transform/lh-dcep-transform-width-720/img.jpg"
+     "source": "https://reisetopia.de/wp-content/uploads/2024/03/Miles-More_Digitale-Servicekarte_HON-Circle-1600x901.jpg",
+     "basis": "Photo style picture; the plastic card is darker, #292929."
     }
    ],
    "notes": "Also the programme of SWISS, Austrian, Brussels, Eurowings and, since Volare closed on 30 Mar 2026, ITA Airways (AZ)."
@@ -2505,53 +2717,61 @@
      "name": "KrisFlyer",
      "alliance": null,
      "bg": [
-      "#006D96"
+      "#FFFFFF"
      ],
-     "ink": "#FFFFFF",
+     "ink": "#8A6430",
      "confidence": "SEEN",
-     "source": "https://www.singaporeair.com/content/dam/sia/web-assets/images/local/in/t04-page/banks-hotels/2020DigitalKFcard_highlight.jpg"
+     "source": "https://www.apple.com/sg/wallet/images/overview/back_rewards_loyalty__c04sa9g7ky2q_large.jpg",
+     "basis": "Current design, on Apple's own Wallet page: colours are those of the picture strip; the card round it is #ffffff with ink #bb9459. The teal-blue card in the app today is the design before this.",
+     "band": "#1937CD"
     },
     {
      "name": "KrisFlyer Elite Silver",
      "alliance": "Silver",
      "bg": [
-      "#A8ABAC",
-      "#8D9091"
+      "#FFFFFF"
      ],
-     "ink": "#1A1A1A",
+     "ink": "#8A6430",
      "confidence": "SEEN",
-     "source": "https://mainlymiles.com/wp-content/uploads/2024/02/Silver-Above.png"
+     "source": "https://mainlymiles.com/wp-content/uploads/2024/02/Silver-Above.png",
+     "basis": "Current design in Singapore Airlines artwork shown by Mainly Miles; white text and outline.",
+     "band": "#A8ABAC"
     },
     {
      "name": "KrisFlyer Elite Gold",
      "alliance": "Gold",
      "bg": [
-      "#A59164",
-      "#887450"
+      "#FFFFFF"
      ],
-     "ink": "#FFFFFF",
+     "ink": "#8A6430",
      "confidence": "SEEN",
-     "source": "https://mainlymiles.com/wp-content/uploads/2024/02/Silver-Above.png"
+     "source": "https://mainlymiles.com/wp-content/uploads/2024/02/Silver-Above.png",
+     "basis": "As above.",
+     "band": "#A59164"
     },
     {
      "name": "PPS Club",
      "alliance": "Gold",
      "bg": [
-      "#555658"
+      "#FFFFFF"
      ],
-     "ink": "#FFFFFF",
+     "ink": "#8A6430",
      "confidence": "SEEN",
-     "source": "https://milelion.com/wp-content/uploads/2020/09/pps-club-card.jpg"
+     "source": "https://milelion.com/wp-content/uploads/2020/09/pps-club-card.jpg",
+     "basis": "Dark brushed grey; logo and edge pale gold, member details white.",
+     "band": "#555658"
     },
     {
      "name": "Solitaire PPS Club",
      "alliance": "Gold",
      "bg": [
-      "#1D2235"
+      "#FFFFFF"
      ],
-     "ink": "#FFFFFF",
+     "ink": "#8A6430",
      "confidence": "SEEN",
-     "source": "https://milelion.com/wp-content/uploads/2019/11/Pasted-into-Singapore-Airlines-is-introducing-new-KrisFlyerPPS-Club-card-designs.png"
+     "source": "https://milelion.com/wp-content/uploads/2022/01/krisflyer-pps.jpg",
+     "basis": "Navy, taken from the airline artwork; the plastic card in dim light looks darker (#1d2235). Logo and edge pale gold, member details white.",
+     "band": "#143959"
     }
    ],
    "notes": ""
@@ -2573,7 +2793,8 @@
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://cdn.turkishairlines.com/m/61eee3c769292b96/original/1400x400_kartlar_ufak-2.jpg"
+     "source": "https://cdn.turkishairlines.com/m/61eee3c769292b96/original/1400x400_kartlar_ufak-2.jpg",
+     "basis": "Airline's own picture: Miles&Smiles top left, Star Alliance top right, tier in handwriting bottom right, number, expiry and name bottom left."
     },
     {
      "name": "Classic Plus",
@@ -2584,7 +2805,8 @@
      ],
      "ink": "#1A1A1A",
      "confidence": "SEEN",
-     "source": "https://cdn.turkishairlines.com/m/2eed072331808efb/original/classic-plus.webps"
+     "source": "https://cdn.turkishairlines.com/m/2eed072331808efb/original/classic-plus.webps",
+     "basis": "Airline's own picture: Miles&Smiles top left, Star Alliance top right, tier in handwriting bottom right, number, expiry and name bottom left."
     },
     {
      "name": "Elite",
@@ -2594,18 +2816,20 @@
      ],
      "ink": "#1A1A1A",
      "confidence": "SEEN",
-     "source": "https://cdn.turkishairlines.com/m/61eee3c769292b96/original/1400x400_kartlar_ufak-2.jpg"
+     "source": "https://cdn.turkishairlines.com/m/61eee3c769292b96/original/1400x400_kartlar_ufak-2.jpg",
+     "basis": "Airline's own picture: Miles&Smiles top left, Star Alliance top right, tier in handwriting bottom right, number, expiry and name bottom left."
     },
     {
      "name": "Elite Plus",
      "alliance": "Gold",
      "bg": [
       "#121B22",
-      "#A1A1A3"
+      "#939496"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://cdn.turkishairlines.com/m/7360c667992c726/original/540x320-01.png"
+     "source": "https://cdn.turkishairlines.com/m/7360c667992c726/original/540x320-01.png",
+     "basis": "Airline's own picture: Miles&Smiles top left, Star Alliance top right, tier in handwriting bottom right, number, expiry and name bottom left."
     }
    ],
    "notes": "Official pictures."
@@ -2623,44 +2847,49 @@
      "name": "Silk",
      "alliance": null,
      "bg": [
-      "#321A4F",
-      "#3E296F"
+      "#2C1656"
      ],
      "ink": "#FFFFFF",
-     "confidence": "SEEN",
-     "source": "https://www.thaiairways.com/content/dam/thaiairways/images/statusandbenefits/ROP_Member_Card.png"
+     "confidence": "LIKELY",
+     "source": "https://www.thaiairways.com/content/dam/thaiairways/images/statusandbenefits/GoldBenefits.png",
+     "basis": "Same purple card; plastic Silk is purple #321a4f / #3e296f, used for the strip.",
+     "band": "#321A4F"
     },
     {
      "name": "Silver",
      "alliance": "Silver",
      "bg": [
-      "#B7B7B7",
-      "#D5D5D7"
+      "#2C1656"
      ],
-     "ink": "#1A1A1A",
-     "confidence": "SEEN",
-     "source": "https://www.thaiairways.com/content/dam/thaiairways/images/statusandbenefits/ROP_Silver_Card.png"
+     "ink": "#FFFFFF",
+     "confidence": "LIKELY",
+     "source": "https://www.thaiairways.com/content/dam/thaiairways/images/statusandbenefits/GoldBenefits.png",
+     "basis": "Same purple card; strip from the official Silver card, #b7b7b7 / #d5d5d7.",
+     "band": "#B7B7B7"
     },
     {
      "name": "Gold",
      "alliance": "Gold",
      "bg": [
-      "#D9BF89",
-      "#D4C19D"
+      "#2C1656"
      ],
-     "ink": "#1A1A1A",
+     "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://www.thaiairways.com/content/dam/thaiairways/images/statusandbenefits/ROP_Gold_Card.png"
+     "source": "https://www.thaiairways.com/content/dam/thaiairways/images/statusandbenefits/GoldBenefits.png",
+     "basis": "Airline's own Wallet picture. Strip is gold, #d5b878 to #a8861a.",
+     "band": "#D9BF89"
     },
     {
      "name": "Platinum",
      "alliance": "Gold",
      "bg": [
-      "#1A1A1A"
+      "#2C1656"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://www.thaiairways.com/content/dam/thaiairways/images/statusandbenefits/ROP_Platinum_Card.png"
+     "source": "https://www.painaimana.com/images/article/005-flight-lounge/25-ROP-Gold-Card/Thai-Airways-Frequent-Flyer-Member-ROP-Gold-Card-My_ROP-Platinum.png",
+     "basis": "Older Wallet card seen, purple #392860 with a black strip; new purple used to match Gold. Strip #1a1a1a.",
+     "band": "#1A1A1A"
     }
    ],
    "notes": "Official pictures of the current cards."
@@ -2678,11 +2907,12 @@
      "name": "Member",
      "alliance": null,
      "bg": [
-      "#0033A0"
+      "#0033A1"
      ],
      "ink": "#FFFFFF",
-     "confidence": "NAME",
-     "source": "https://www.united.com/en/us/fly/mileageplus/premier.html"
+     "confidence": "SEEN",
+     "source": "https://www.apple.com/mideast/wallet/h/images/loyalty_and_rewards__fujehtv17cia_large.jpg",
+     "basis": "Apple's own Wallet page: MileagePlus left, MEMBERSHIP / Member right, white."
     },
     {
      "name": "Premier Silver",
@@ -2691,39 +2921,42 @@
       "#AFB0B5"
      ],
      "ink": "#1A1A1A",
-     "confidence": "SEEN",
-     "source": "https://static0.simpleflyingimages.com/wordpress/wp-content/uploads/2018/08/15001500-chris-united-mileageplus-membership-cards-stacked.jpg?q=50&fit=crop&w=614&dpr=1.5"
+     "confidence": "LIKELY",
+     "source": "https://static0.simpleflyingimages.com/wordpress/wp-content/uploads/2018/08/15001500-chris-united-mileageplus-membership-cards-stacked.jpg?q=50&fit=crop&w=614&dpr=1.5",
+     "basis": "Older plastic only."
     },
     {
      "name": "Premier Gold",
      "alliance": "Gold",
      "bg": [
-      "#AB966A"
+      "#A07E25"
      ],
      "ink": "#1A1A1A",
      "confidence": "SEEN",
-     "source": "https://static0.simpleflyingimages.com/wordpress/wp-content/uploads/2018/08/15001500-chris-united-mileageplus-membership-cards-stacked.jpg?q=50&fit=crop&w=614&dpr=1.5"
+     "source": "https://millionkm.com/wp-content/uploads/2023/03/United-Premier-Gold-Star-Alliance-Gold-kxs-millionkm.com_.jpg",
+     "basis": "Black text. A FlyerTalk picture of the app shows the same gold."
     },
     {
      "name": "Premier Platinum",
      "alliance": "Gold",
      "bg": [
-      "#5B626C"
+      "#B6B6B6"
      ],
-     "ink": "#FFFFFF",
+     "ink": "#1A1A1A",
      "confidence": "SEEN",
-     "source": "https://static0.simpleflyingimages.com/wordpress/wp-content/uploads/2018/08/15001500-chris-united-mileageplus-membership-cards-stacked.jpg?q=50&fit=crop&w=614&dpr=1.5"
+     "source": "https://millionkm.com/wp-content/uploads/2023/01/Unite-Premier-Platinum-Max-millionkm.com_.jpg",
+     "basis": "Pale grey with black text, NOT the blue-grey of the old plastic."
     },
     {
      "name": "Premier 1K",
      "alliance": "Gold",
      "bg": [
-      "#C9CACC",
-      "#E8E8E7"
+      "#555555"
      ],
-     "ink": "#1A1A1A",
+     "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://static0.simpleflyingimages.com/wordpress/wp-content/uploads/2018/08/15001500-chris-united-mileageplus-membership-cards-stacked.jpg?q=50&fit=crop&w=614&dpr=1.5"
+     "source": "https://cimg9.ibsrv.net/gimg/www.flyertalk.com-vbulletin/1125x617/6f2387c2_7d92_48d2_bdb2_d77e67f7f349_fb791b1df4fdff1e5ffbbe7fe28d18c50aa362f4.jpeg",
+     "basis": "Current dark grey card with white text; the old plastic was white and grey."
     },
     {
      "name": "Global Services",
@@ -2732,8 +2965,9 @@
       "#3A3939"
      ],
      "ink": "#FFFFFF",
-     "confidence": "SEEN",
-     "source": "https://static0.simpleflyingimages.com/wordpress/wp-content/uploads/2018/08/15001500-chris-united-mileageplus-membership-cards-stacked.jpg?q=50&fit=crop&w=614&dpr=1.5"
+     "confidence": "LIKELY",
+     "source": "https://static0.simpleflyingimages.com/wordpress/wp-content/uploads/2018/08/15001500-chris-united-mileageplus-membership-cards-stacked.jpg?q=50&fit=crop&w=614&dpr=1.5",
+     "basis": "Older plastic only."
     }
    ],
    "notes": "The 1K card is white and pale grey. Member has no card seen: airline blue."
@@ -2761,11 +2995,12 @@
      "name": "Silver Medallion",
      "alliance": "Elite",
      "bg": [
-      "#A9ABAD"
+      "#ABABAD"
      ],
-     "ink": "#1A1A1A",
-     "confidence": "SEEN",
-     "source": "https://eyeoftheflyer.com/2025/02/11/heavy-metal-delta-is-now-accepting-orders"
+     "ink": "#FFFFFF",
+     "confidence": "LIKELY",
+     "source": "https://www.apple.com/mideast/wallet/h/images/loyalty_and_rewards__fujehtv17cia_large.jpg",
+     "basis": "Apple's own Wallet page shows a grey SkyMiles card with white text and VALID THRU; the tier name is hidden, grey fits Silver."
     },
     {
      "name": "Gold Medallion",
@@ -2773,19 +3008,21 @@
      "bg": [
       "#C7A25B"
      ],
-     "ink": "#1A1A1A",
+     "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://news.delta.com/sites/default/files/styles/crop_square/public/2025-02/2025_gold-medallion-4.jpg?itok=QuyHjJwG"
+     "source": "https://news.delta.com/sites/default/files/styles/crop_square/public/2025-02/2025_gold-medallion-4.jpg?itok=QuyHjJwG",
+     "basis": "Airline's own 2025 bag tag; no Wallet card seen."
     },
     {
      "name": "Platinum Medallion",
      "alliance": "Elite Plus",
      "bg": [
-      "#56656E"
+      "#302E3A"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://news.delta.com/sites/default/files/styles/crop_square/public/2025-02/2025_platinum-medallion-4.jpg?itok=Ry4JB4BW"
+     "source": "https://images.squarespace-cdn.com/content/v1/63e01c10437ad70adfeef14d/e0c3113d-d801-414b-8171-d0b11e5aa929/detla_medallion_status_card_platinum.jpg",
+     "basis": "Very dark plum-grey, NOT the blue-grey of the 2025 bag tag."
     },
     {
      "name": "Diamond Medallion",
@@ -2793,9 +3030,10 @@
      "bg": [
       "#84B4C9"
      ],
-     "ink": "#1A1A1A",
+     "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://news.delta.com/sites/default/files/styles/crop_square/public/2025-02/2025_diamond-medallion-4.jpg?itok=9CdY1g14"
+     "source": "https://news.delta.com/sites/default/files/styles/crop_square/public/2025-02/2025_diamond-medallion-4.jpg?itok=9CdY1g14",
+     "basis": "Airline's own 2025 bag tag; no Wallet card seen."
     }
    ],
    "notes": "From the official 2025 Medallion tags. Platinum is dark blue-grey, Diamond light blue. The only Silver photo is in yellow light, so its grey is set by eye. Member has no card seen: airline navy."
@@ -2813,11 +3051,12 @@
      "name": "Explorer",
      "alliance": null,
      "bg": [
-      "#0E08A1"
+      "#0A03B3"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://milesopedia.com/wp-content/uploads/2023/07/cartes-flying-blue.png"
+     "source": "https://upgradedpoints.com/wp-content/uploads/2025/05/Flying-Blue-app-Points-balance.jpg",
+     "basis": "app"
     },
     {
      "name": "Silver",
@@ -2827,7 +3066,8 @@
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://milesopedia.com/wp-content/uploads/2023/07/cartes-flying-blue.png"
+     "source": "https://milesopedia.com/wp-content/uploads/2023/07/cartes-flying-blue.png",
+     "basis": "Programme's own picture; same design as the app card."
     },
     {
      "name": "Gold",
@@ -2837,17 +3077,19 @@
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://milesopedia.com/wp-content/uploads/2023/07/cartes-flying-blue.png"
+     "source": "https://milesopedia.com/wp-content/uploads/2023/07/cartes-flying-blue.png",
+     "basis": "Programme's own picture; same design as the app card."
     },
     {
      "name": "Platinum",
      "alliance": "Elite Plus",
      "bg": [
-      "#2A3448"
+      "#252F43"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://milesopedia.com/wp-content/uploads/2023/07/cartes-flying-blue.png"
+     "source": "https://milesopedia.com/wp-content/uploads/2023/07/cartes-flying-blue.png",
+     "basis": "Programme's own picture; same design as the app card."
     },
     {
      "name": "Ultimate",
@@ -2857,7 +3099,8 @@
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://milesopedia.com/wp-content/uploads/2025/03/Flying-Blue-1024x538-16.jpg"
+     "source": "https://milesopedia.com/wp-content/uploads/2025/03/Flying-Blue-1024x538-16.jpg",
+     "basis": "Programme's own picture; same design as the app card."
     }
    ],
    "notes": ""
@@ -2879,27 +3122,30 @@
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://www.headforpoints.com/wp-content/uploads/2023/03/Virgin-Flying-Club-Red-card-new.jpg"
+     "source": "https://www.headforpoints.com/wp-content/uploads/2023/03/Virgin-Flying-Club-Red-card-new.jpg",
+     "basis": "Airline's own card picture: SkyTeam top left, Virgin Atlantic Flying Club top right, tier in big thin lower-case letters left, name, then Membership number and Tier expiry in a row."
     },
     {
      "name": "Silver",
      "alliance": "Elite",
      "bg": [
-      "#6B7880"
+      "#898F8F"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://www.virginatlantic.com/.imaging/Phone/dam/443ff477-c8b9-455d-9b70-8685d2486780.png"
+     "source": "https://www.headforpoints.com/wp-content/uploads/2023/03/Virgin-Flying-Club-Silver-card-new.jpg",
+     "basis": "Airline's own card picture: SkyTeam top left, Virgin Atlantic Flying Club top right, tier in big thin lower-case letters left, name, then Membership number and Tier expiry in a row."
     },
     {
      "name": "Gold",
      "alliance": "Elite Plus",
      "bg": [
-      "#8E7333"
+      "#C5AC6A"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://www.virginatlantic.com/.imaging/Phone/dam/23e54800-ad90-42ae-b505-40e7bce6c2e8.png"
+     "source": "https://www.headforpoints.com/wp-content/uploads/2023/03/Virgin-Flying-Club-Gold-and-Silver-2.jpg",
+     "basis": "Airline's own card picture: SkyTeam top left, Virgin Atlantic Flying Club top right, tier in big thin lower-case letters left, name, then Membership number and Tier expiry in a row. White text."
     }
    ],
    "notes": ""
@@ -2917,11 +3163,12 @@
      "name": "Clásica",
      "alliance": null,
      "bg": [
-      "#C63636"
+      "#D91D2E"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://cdn.onemileatatime.com/wp-content/uploads/2025/02/Iberia-Plus-Changes-3.jpg"
+     "source": "https://ultimallamada.com/wp-content/uploads/2026/09/iberia-club-niveles-clasica-plata-oro-2026.webp",
+     "basis": "Iberia's own site picture, 2026."
     },
     {
      "name": "Plata",
@@ -2929,19 +3176,21 @@
      "bg": [
       "#A2A2A2"
      ],
-     "ink": "#1A1A1A",
+     "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://cdn.onemileatatime.com/wp-content/uploads/2025/02/Iberia-Plus-Changes-3.jpg"
+     "source": "https://ultimallamada.com/wp-content/uploads/2026/09/iberia-club-niveles-clasica-plata-oro-2026.webp",
+     "basis": "Iberia's own site picture, 2026."
     },
     {
      "name": "Oro",
      "alliance": "Sapphire",
      "bg": [
-      "#807557"
+      "#837653"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://cdn.onemileatatime.com/wp-content/uploads/2025/02/Iberia-Plus-Changes-3.jpg"
+     "source": "https://ultimallamada.com/wp-content/uploads/2026/09/iberia-club-niveles-clasica-plata-oro-2026.webp",
+     "basis": "Iberia's own site picture, 2026."
     },
     {
      "name": "Platino",
@@ -2951,27 +3200,30 @@
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://cdn.onemileatatime.com/wp-content/uploads/2025/02/Iberia-Plus-Changes-3.jpg"
+     "source": "https://ultimallamada.com/wp-content/uploads/2026/09/iberia-club-niveles-platino-prime-infinita-2026.webp",
+     "basis": "Iberia's own site picture, 2026."
     },
     {
      "name": "Platino Prime",
      "alliance": "Emerald",
      "bg": [
-      "#4C4C4E"
+      "#575757"
      ],
      "ink": "#FFFFFF",
-     "confidence": "NAME",
-     "source": "https://www.iberia.com/es/en/iberiaclub/"
+     "confidence": "SEEN",
+     "source": "https://ultimallamada.com/wp-content/uploads/2026/09/iberia-club-niveles-platino-prime-infinita-2026.webp",
+     "basis": "Iberia's own site picture, 2026."
     },
     {
      "name": "Infinita",
      "alliance": "Emerald",
      "bg": [
-      "#373735"
+      "#2B2B2B"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://loyaltylobby.com/wp-content/uploads/2023/01/Iberia-Plus-Tier-Levels.png"
+     "source": "https://ultimallamada.com/wp-content/uploads/2026/09/iberia-club-niveles-platino-prime-infinita-2026.webp",
+     "basis": "Iberia's own site picture, 2026."
     },
     {
      "name": "Infinita Prime",
@@ -2980,8 +3232,9 @@
       "#3C3837"
      ],
      "ink": "#FFFFFF",
-     "confidence": "SEEN",
-     "source": "https://loyaltylobby.com/wp-content/uploads/2023/01/Iberia-Plus-Tier-Levels.png"
+     "confidence": "LIKELY",
+     "source": "https://loyaltylobby.com/wp-content/uploads/2023/01/Iberia-Plus-Tier-Levels.png",
+     "basis": "Only the older Iberia Plus card seen: near black with stars."
     }
    ],
    "notes": "Platino Prime card not seen: Platino colour used."
@@ -3002,8 +3255,9 @@
       "#F3F4F7"
      ],
      "ink": "#1A1A1A",
-     "confidence": "SEEN",
-     "source": "https://cdn.onemileatatime.com/wp-content/uploads/2018/02/Finnair-Status-Tiers.png"
+     "confidence": "LIKELY",
+     "source": "https://cdn.onemileatatime.com/wp-content/uploads/2018/02/Finnair-Status-Tiers.png",
+     "basis": "2018 card picture; current app card of this tier not seen."
     },
     {
      "name": "Silver",
@@ -3012,39 +3266,43 @@
       "#919193"
      ],
      "ink": "#FFFFFF",
-     "confidence": "SEEN",
-     "source": "https://cdn.onemileatatime.com/wp-content/uploads/2018/02/Finnair-Status-Tiers.png"
+     "confidence": "LIKELY",
+     "source": "https://cdn.onemileatatime.com/wp-content/uploads/2018/02/Finnair-Status-Tiers.png",
+     "basis": "2018 card picture; current app card of this tier not seen."
     },
     {
      "name": "Gold",
      "alliance": "Sapphire",
      "bg": [
-      "#A88454"
+      "#776149"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://cdn.onemileatatime.com/wp-content/uploads/2018/02/Finnair-Status-Tiers.png"
+     "source": "https://blog.awardfaresstatic.com/images/original/finnair-plus-calculator/finnair-plus-gold.webp",
+     "basis": "Brown gold, same as Finnair's own picture of the app."
     },
     {
      "name": "Platinum",
      "alliance": "Emerald",
      "bg": [
-      "#0E0717"
+      "#2B2B2B"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://cdn.onemileatatime.com/wp-content/uploads/2018/02/Finnair-Status-Tiers.png"
+     "source": "https://loyaltylobby.com/wp-content/uploads/2023/01/Finnair-Plus-Platinum-2023-Card.png",
+     "basis": "Dark grey; tier name in pale gold."
     },
     {
      "name": "Platinum Lumo",
      "alliance": "Emerald",
      "bg": [
       "#010101",
-      "#171A31"
+      "#0B2A26"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://loyaltylobby.com/wp-content/uploads/2018/02/Finnair-Plus-Platinum-Lumo-Card-1140x729.png"
+     "source": "https://blog.awardfaresstatic.com/images/original/finnair-plus-calculator/finnair-plus-platinum-lumo.webp",
+     "basis": "Black with a green northern-lights glow top right."
     }
    ],
    "notes": ""
@@ -3066,7 +3324,8 @@
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://rarak.jp/wp-content/uploads/2014/06/JAL-Card-set-s.jpg"
+     "source": "https://rarak.jp/wp-content/uploads/2014/06/JAL-Card-set-s.jpg",
+     "basis": "World map in a paler shade, JAPAN AIRLINES top left, tier in wide serif capitals in the centre."
     },
     {
      "name": "Crystal",
@@ -3076,7 +3335,8 @@
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://amatou-papa.com/wp-content/uploads/2022/10/jmb-crystal-card.jpg"
+     "source": "https://amatou-papa.com/wp-content/uploads/2022/10/jmb-crystal-card.jpg",
+     "basis": "World map in a paler shade, JAPAN AIRLINES top left, tier in wide serif capitals in the centre."
     },
     {
      "name": "Sapphire",
@@ -3087,7 +3347,8 @@
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://kinoshita-produce.tokyo/wp-content/uploads/2022/11/DSCN6116_R-1024x768.jpg"
+     "source": "https://kinoshita-produce.tokyo/wp-content/uploads/2022/11/DSCN6116_R-1024x768.jpg",
+     "basis": "World map in a paler shade, JAPAN AIRLINES top left, tier in wide serif capitals in the centre."
     },
     {
      "name": "JGC Premier",
@@ -3096,8 +3357,9 @@
       "#CE9D4D"
      ],
      "ink": "#1A1A1A",
-     "confidence": "DESCRIBED",
-     "source": "https://stat.ameba.jp/user_images/20230413/15/nonchiki777/d2/78/j/o1080081015269691065.jpg"
+     "confidence": "SEEN",
+     "source": "https://www.seize-one-world.com/wp-content/uploads/2016/12/2019202547.png",
+     "basis": "The gold card itself is now seen in JAL artwork; colour as before."
     },
     {
      "name": "Diamond",
@@ -3107,7 +3369,8 @@
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://stat.ameba.jp/user_images/20230413/15/nonchiki777/d2/78/j/o1080081015269691065.jpg"
+     "source": "https://stat.ameba.jp/user_images/20230413/15/nonchiki777/d2/78/j/o1080081015269691065.jpg",
+     "basis": "World map in a paler shade, JAPAN AIRLINES top left, tier in wide serif capitals in the centre."
     },
     {
      "name": "Diamond Metal",
@@ -3117,7 +3380,8 @@
      ],
      "ink": "#1A1A1A",
      "confidence": "SEEN",
-     "source": "https://cdn-ak.f.st-hatena.com/images/fotolife/k/kazooman/20230317/20230317135619.jpg"
+     "source": "https://cdn-ak.f.st-hatena.com/images/fotolife/k/kazooman/20230317/20230317135619.jpg",
+     "basis": "World map in a paler shade, JAPAN AIRLINES top left, tier in wide serif capitals in the centre."
     }
    ],
    "notes": "JGC Premier gold comes from the colour key in JAL's own brochure; the card itself was not seen. Plastic cards stop at the end of January 2027."
@@ -3150,7 +3414,8 @@
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://livedoor.blogimg.jp/kouichi72/imgs/4/1/412c60cb.png"
+     "source": "https://livedoor.blogimg.jp/kouichi72/imgs/4/1/412c60cb.png",
+     "basis": "Colours are the plastic card. digital card pale peach #edd2bf on #705740 (https://i0.wp.com/matsunosuke.jp/wp-content/uploads/2019/12/4b77f9305630cad4f2590690108edf55-1.png)."
     },
     {
      "name": "Platinum",
@@ -3161,7 +3426,8 @@
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://livedoor.blogimg.jp/kouichi72/imgs/4/1/412c60cb.png"
+     "source": "https://livedoor.blogimg.jp/kouichi72/imgs/4/1/412c60cb.png",
+     "basis": "Colours are the plastic card. digital card pale blue-white #e9e9ee on #3c5375 (https://i0.wp.com/matsunosuke.jp/wp-content/uploads/2019/12/4b77f9305630cad4f2590690108edf55-1.png)."
     },
     {
      "name": "Diamond",
@@ -3172,7 +3438,8 @@
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://livedoor.blogimg.jp/kouichi72/imgs/4/1/412c60cb.png"
+     "source": "https://livedoor.blogimg.jp/kouichi72/imgs/4/1/412c60cb.png",
+     "basis": "Colours are the plastic card. digital card pale rose #e5d3d3 on #68434a (https://i0.wp.com/matsunosuke.jp/wp-content/uploads/2019/12/4b77f9305630cad4f2590690108edf55-1.png)."
     },
     {
      "name": "Super Flyers",
@@ -3182,7 +3449,8 @@
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://livedoor.blogimg.jp/kouichi72/imgs/4/1/412c60cb.png"
+     "source": "https://livedoor.blogimg.jp/kouichi72/imgs/4/1/412c60cb.png",
+     "basis": "Colours are the plastic card."
     }
    ],
    "notes": "Platinum really is blue and Diamond wine red. Member has no card seen."
@@ -3205,7 +3473,8 @@
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://i.pointhacks.com/2023/04/04152333/malaysia-airlines-enrich-blue-card.jpg"
+     "source": "https://i.pointhacks.com/2023/04/04152333/malaysia-airlines-enrich-blue-card.jpg",
+     "basis": "Airline's own card picture; lettering is white on every tier."
     },
     {
      "name": "Silver",
@@ -3213,9 +3482,10 @@
      "bg": [
       "#9FAAB0"
      ],
-     "ink": "#1A1A1A",
+     "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://enrich.malaysiaairlines.com/content/dam/mas/enrich/enrich-revamp/news-information/oct25-new-enrich-2026/new/Benefit%20Table.jpeg"
+     "source": "https://enrich.malaysiaairlines.com/content/dam/mas/enrich/enrich-revamp/news-information/oct25-new-enrich-2026/new/Benefit%20Table.jpeg",
+     "basis": "Airline's own card picture; lettering is white on every tier."
     },
     {
      "name": "Gold",
@@ -3223,9 +3493,10 @@
      "bg": [
       "#CA9954"
      ],
-     "ink": "#1A1A1A",
+     "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://enrich.malaysiaairlines.com/content/dam/mas/enrich/enrich-revamp/news-information/oct25-new-enrich-2026/new/Benefit%20Table.jpeg"
+     "source": "https://enrich.malaysiaairlines.com/content/dam/mas/enrich/enrich-revamp/news-information/oct25-new-enrich-2026/new/Benefit%20Table.jpeg",
+     "basis": "Airline's own card picture; lettering is white on every tier."
     },
     {
      "name": "Platinum",
@@ -3235,7 +3506,8 @@
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://enrich.malaysiaairlines.com/content/dam/mas/enrich/enrich-revamp/news-information/oct25-new-enrich-2026/new/Benefit%20Table.jpeg"
+     "source": "https://enrich.malaysiaairlines.com/content/dam/mas/enrich/enrich-revamp/news-information/oct25-new-enrich-2026/new/Benefit%20Table.jpeg",
+     "basis": "Airline's own card picture; lettering is white on every tier."
     }
    ],
    "notes": ""
@@ -3293,11 +3565,12 @@
      "name": "Titanium",
      "alliance": "Emerald",
      "bg": [
-      "#4E5051"
+      "#0C0C0D"
      ],
      "ink": "#FFFFFF",
-     "confidence": "DESCRIBED",
-     "source": "https://thriftytraveler.com/wp-content/uploads/2025/08/atmos-tiers-768x875.jpg"
+     "confidence": "SEEN",
+     "source": "https://loyaltylobby.com/wp-content/uploads/2025/08/Atmos-Rewards-Titanium-Luggage-Tag.png",
+     "basis": "From the airline's black Titanium bag tag: Atmos Rewards oval centre, \"Titanium\" in white serif. No Wallet or member card found."
     }
    ],
    "notes": "Colours are from the airline's tier badges; no card picture found. Replaces Mileage Plan and HawaiianMiles. HA maps here."
@@ -3325,11 +3598,13 @@
      "name": "25K",
      "alliance": "Silver",
      "bg": [
+      "#E6E6E6",
       "#B5B4B5"
      ],
      "ink": "#1A1A1A",
      "confidence": "SEEN",
-     "source": "https://frugalflyer.ca/wp-content/uploads/2024/05/air-canada-aeroplan-status-25k-35k-50k-75k-super-elite-white-podium-pedestal-product-display-white-background.png"
+     "source": "https://creditcards.chase.com/content/dam/jpmc-ecm/cccaeroplan/2026/a134-00015/image-with-text/25k_Card_D.png",
+     "basis": "Silver-white, shading to grey; black text."
     },
     {
      "name": "35K",
@@ -3339,7 +3614,8 @@
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://frugalflyer.ca/wp-content/uploads/2024/05/air-canada-aeroplan-status-25k-35k-50k-75k-super-elite-white-podium-pedestal-product-display-white-background.png"
+     "source": "https://frugalflyer.ca/wp-content/uploads/2024/05/air-canada-aeroplan-status-25k-35k-50k-75k-super-elite-white-podium-pedestal-product-display-white-background.png",
+     "basis": "Aeroplan's own card picture: Star Alliance top left, AEROPLAN with red leaf top right, tier bottom left."
     },
     {
      "name": "50K",
@@ -3349,7 +3625,8 @@
      ],
      "ink": "#1A1A1A",
      "confidence": "SEEN",
-     "source": "https://frugalflyer.ca/wp-content/uploads/2024/05/air-canada-aeroplan-status-25k-35k-50k-75k-super-elite-white-podium-pedestal-product-display-white-background.png"
+     "source": "https://frugalflyer.ca/wp-content/uploads/2024/05/air-canada-aeroplan-status-25k-35k-50k-75k-super-elite-white-podium-pedestal-product-display-white-background.png",
+     "basis": "Aeroplan's own card picture: Star Alliance top left, AEROPLAN with red leaf top right, tier bottom left."
     },
     {
      "name": "75K",
@@ -3359,7 +3636,8 @@
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://frugalflyer.ca/wp-content/uploads/2024/05/air-canada-aeroplan-status-25k-35k-50k-75k-super-elite-white-podium-pedestal-product-display-white-background.png"
+     "source": "https://frugalflyer.ca/wp-content/uploads/2024/05/air-canada-aeroplan-status-25k-35k-50k-75k-super-elite-white-podium-pedestal-product-display-white-background.png",
+     "basis": "Aeroplan's own card picture: Star Alliance top left, AEROPLAN with red leaf top right, tier bottom left."
     },
     {
      "name": "Super Elite",
@@ -3369,7 +3647,8 @@
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://www.aircanada.com/content/dam/aircanada/compass/images/pages/elite/status-super-elite.png"
+     "source": "https://www.aircanada.com/content/dam/aircanada/compass/images/pages/elite/status-super-elite.png",
+     "basis": "Aeroplan's own card picture: Star Alliance top left, AEROPLAN with red leaf top right, tier bottom left."
     }
    ],
    "notes": "Member has no card seen: airline red."
@@ -3387,44 +3666,48 @@
      "name": "Member",
      "alliance": null,
      "bg": [
-      "#A9DCF4",
-      "#40B4E7"
+      "#AEDCF4",
+      "#28A6DE"
      ],
      "ink": "#1A1A1A",
      "confidence": "SEEN",
-     "source": "https://images.ctfassets.net/oz9qk43ly6yk/76JkaV6TyvHBBEsVB3mHhD/07fd8f9a49041f11ae12a51ade690403/EuroBonus-Member-card.png"
+     "source": "https://images.ctfassets.net/oz9qk43ly6yk/76JkaV6TyvHBBEsVB3mHhD/07fd8f9a49041f11ae12a51ade690403/EuroBonus-Member-card.png",
+     "basis": "SAS picture of the plastic card: pale blue top, stronger blue lower curve. This picture still has the old Star badge; the current SAS page shows the same blue card with SkyTeam. Wallet card of this ti"
     },
     {
      "name": "Silver",
      "alliance": "Elite",
      "bg": [
       "#DBDBDD",
-      "#7D7C82"
+      "#8D8C8F"
      ],
      "ink": "#1A1A1A",
      "confidence": "SEEN",
-     "source": "https://loyaltylobby.com/wp-content/uploads/2026/03/SAS-EuroBonus-Membership-Cards.png"
+     "source": "https://loyaltylobby.com/wp-content/uploads/2026/03/SAS-EuroBonus-Membership-Cards.png",
+     "basis": "Pale silver top, grey lower curve (2026 picture). Wallet card of this tier not seen."
     },
     {
      "name": "Gold",
      "alliance": "Elite Plus",
      "bg": [
-      "#FBF3E1",
-      "#CEB179"
+      "#DAB88C"
      ],
      "ink": "#1A1A1A",
      "confidence": "SEEN",
-     "source": "https://loyaltylobby.com/wp-content/uploads/2026/03/SAS-EuroBonus-Membership-Cards.png"
+     "source": "https://travelupdate.com/",
+     "basis": "Flat sand gold, seen in a Google Images preview of a real Wallet pass shown on TravelUpdate (pass dates from the Star Alliance days). The plastic card is #f7ecda running to #d0b67f. An alternative Wal"
     },
     {
      "name": "Diamond",
      "alliance": "Elite Plus",
      "bg": [
-      "#1D1C18"
+      "#191814",
+      "#FFFFFF"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://loyaltylobby.com/wp-content/uploads/2026/03/SAS-EuroBonus-Membership-Cards.png"
+     "source": "https://images.ctfassets.net/oz9qk43ly6yk/47CJJmgipBGySWpVmWUimm/7dbdbd22e8855bab2a8e55b23dad4498/eurobonus-diamond-sky-card.jpg",
+     "basis": "Black lower curve under a white top part on the plastic card (tier name in grey on the white part). Wallet card of this tier not seen; flat black is the matching colour."
     }
    ],
    "notes": "Moved from Star Alliance to SkyTeam. The Diamond card is white on top and black below; black used here."
@@ -3442,41 +3725,48 @@
      "name": "Miles",
      "alliance": null,
      "bg": [
-      "#E8F1E0"
+      "#F2F3ED",
+      "#ACBD7F"
      ],
      "ink": "#1A1A1A",
      "confidence": "SEEN",
-     "source": "https://www.melhoresdestinos.com.br/wp-content/uploads/2021/02/status-silver-gold-tap-milesandgo-capa.jpg"
+     "source": "https://liveandletsfly.boardingarea.com/wp-content/uploads/2020/03/TAP-Status-Match.png",
+     "basis": "White sky running to light green clouds."
     },
     {
      "name": "Silver",
      "alliance": "Silver",
      "bg": [
-      "#EBEBEB"
+      "#EEEEEE",
+      "#C2C2C2"
      ],
      "ink": "#1A1A1A",
      "confidence": "SEEN",
-     "source": "https://www.melhoresdestinos.com.br/wp-content/uploads/2021/02/status-silver-gold-tap-milesandgo-capa.jpg"
+     "source": "https://www.verylvke.com/en/wp-content/uploads/sites/2/2020/03/tap-portugal-silver.jpg",
+     "basis": "Near-white sky, grey clouds below."
     },
     {
      "name": "Gold",
      "alliance": "Gold",
      "bg": [
-      "#AC9E8D"
+      "#F1EAD2",
+      "#B19D54"
      ],
      "ink": "#1A1A1A",
      "confidence": "SEEN",
-     "source": "https://www.melhoresdestinos.com.br/wp-content/uploads/2021/02/status-silver-gold-tap-milesandgo-capa.jpg"
+     "source": "https://www.verylvke.com/en/wp-content/uploads/sites/2/2020/03/tap-portugal-gold.jpg",
+     "basis": "Cream sky, gold clouds below. The real plastic card in a 2021 photo is greyer: #cac1b2 with #afa189."
     },
     {
      "name": "Navigator",
      "alliance": "Gold",
      "bg": [
-      "#242021"
+      "#000000"
      ],
      "ink": "#D9B77E",
      "confidence": "SEEN",
-     "source": "https://www.melhoresdestinos.com.br/wp-content/uploads/2021/02/status-silver-gold-tap-milesandgo-capa.jpg"
+     "source": "https://passageirodeprimeira.com/wp-content/uploads/2019/08/Screen-Shot-2019-08-19-at-13.42.25.png",
+     "basis": "Black with gold lettering. Card picture from 2019."
     }
    ],
    "notes": "Silver and Gold cards are mostly white with a grey or brown cloud photo."
@@ -3494,41 +3784,49 @@
      "name": "Blue",
      "alliance": null,
      "bg": [
-      "#A0B6CA"
+      "#8AA3B9",
+      "#A4B9CD"
      ],
-     "ink": "#1A1A1A",
+     "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://loyaltylobby.com/wp-content/uploads/2025/11/Aegean-MilesBonus-Membership-Cards.png"
+     "source": "https://loyaltylobby.com/wp-content/uploads/2025/11/Aegean-MilesBonus-Membership-Cards.png",
+     "basis": "Greyish light blue, lighter to the right."
     },
     {
      "name": "Silver",
      "alliance": "Silver",
      "bg": [
-      "#8790A0"
+      "#7D8898",
+      "#8A94A3"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://loyaltylobby.com/wp-content/uploads/2025/11/Aegean-MilesBonus-Membership-Cards.png"
+     "source": "https://loyaltylobby.com/wp-content/uploads/2025/11/Aegean-MilesBonus-Membership-Cards.png",
+     "basis": "Blue-grey."
     },
     {
      "name": "Gold",
      "alliance": "Gold",
      "bg": [
-      "#928862"
+      "#8A7F5B",
+      "#948A65"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://loyaltylobby.com/wp-content/uploads/2025/11/Aegean-MilesBonus-Membership-Cards.png"
+     "source": "https://loyaltylobby.com/wp-content/uploads/2025/11/Aegean-MilesBonus-Membership-Cards.png",
+     "basis": "Olive gold."
     },
     {
      "name": "Platinum",
      "alliance": "Gold",
      "bg": [
-      "#4D5257"
+      "#282D32",
+      "#444A50"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://loyaltylobby.com/wp-content/uploads/2025/11/Aegean-MilesBonus-Membership-Cards.png"
+     "source": "https://en.aegeanair.com/milesandbonus/-/media/MnBV2/Announcement_Platinum_rules/platinum_sample_new.png",
+     "basis": "Near-black slate on Aegean's own newest picture (read from the Google preview); #444a50 in LoyaltyLobby's copy."
     }
    ],
    "notes": "Platinum has been live since 5 Nov 2026."
@@ -3546,45 +3844,49 @@
      "name": "Green",
      "alliance": null,
      "bg": [
-      "#0A0B09",
-      "#05854C"
+      "#0A0A08",
+      "#03834C"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://evaair-vn.com/static/team/upload/images/Duong%20Ha%201/quyen-loi-hoi-vien-eva-air/quyen-loi-hoi-vien-eva-air%20(2).jpg"
+     "source": "https://www.evaair.com/en-gb/images/green_348x348_tcm44-95585.png",
+     "basis": "Main colour is black; the second is the glow. Read from the Google Images preview of EVA's own picture."
     },
     {
      "name": "Silver",
      "alliance": "Silver",
      "bg": [
-      "#1E1C33",
-      "#1E3265"
+      "#0F0E1D",
+      "#2D4E71"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://evaair-vn.com/static/team/upload/images/Duong%20Ha%201/quyen-loi-hoi-vien-eva-air/quyen-loi-hoi-vien-eva-air%20(2).jpg"
+     "source": "https://www.evaair.com/en-gb/images/silver_348x348_tcm44-95586.png",
+     "basis": "Main colour is black; the second is the glow. Read from the Google Images preview of EVA's own picture."
     },
     {
      "name": "Gold",
      "alliance": "Gold",
      "bg": [
-      "#130806",
-      "#906110"
+      "#1C1108",
+      "#C08A10"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://evaair-vn.com/static/team/upload/images/Duong%20Ha%201/quyen-loi-hoi-vien-eva-air/quyen-loi-hoi-vien-eva-air%20(2).jpg"
+     "source": "https://www.evaair.com/en-gb/images/gold_348x348_tcm44-95584.png",
+     "basis": "Main colour is black; the second is the glow. Read from the Google Images preview of EVA's own picture. Gold glow runs from #82590d to #e2ac06; middle value given."
     },
     {
      "name": "Diamond",
      "alliance": "Gold",
      "bg": [
-      "#481B71",
-      "#824090"
+      "#110812",
+      "#742D88"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://evaair-vn.com/static/team/upload/images/Duong%20Ha%201/quyen-loi-hoi-vien-eva-air/quyen-loi-hoi-vien-eva-air%20(2).jpg"
+     "source": "https://www.evaair.com/en-gb/images/diamond_348x348_tcm44-95583.png",
+     "basis": "Main colour is black; the second is the glow. Read from the Google Images preview of EVA's own picture."
     }
    ],
    "notes": "Black cards with a coloured light: green, blue, amber, purple."
@@ -3602,33 +3904,37 @@
      "name": "Red",
      "alliance": null,
      "bg": [
-      "#DC2138",
-      "#E53743"
+      "#E12C3E",
+      "#D2142D"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://dmlib.airindia.com/adobe/assets/urn:aaid:aem:15f8212b-8672-4416-8850-e19e69746111/as/tiercard-red.webp"
+     "source": "https://dmlib.airindia.com/adobe/assets/urn:aaid:aem:15f8212b-8672-4416-8850-e19e69746111/as/tiercard-red.webp",
+     "basis": "Bright red."
     },
     {
      "name": "Silver",
      "alliance": "Silver",
      "bg": [
-      "#E7E7E8",
-      "#CFD1D2"
+      "#E6E7E8",
+      "#C8CBCC"
      ],
-     "ink": "#1A1A1A",
+     "ink": "#58595B",
      "confidence": "SEEN",
-     "source": "https://dmlib.airindia.com/adobe/assets/urn:aaid:aem:4227ca57-fdd5-453f-849d-87726cbd0a0c/as/lty-sec-tiercard-mc.webp"
+     "source": "https://dmlib.airindia.com/adobe/assets/urn:aaid:aem:4227ca57-fdd5-453f-849d-87726cbd0a0c/as/lty-sec-tiercard-mc.webp",
+     "basis": "Pale silver, dark grey lettering."
     },
     {
      "name": "Gold",
      "alliance": "Gold",
      "bg": [
-      "#846929"
+      "#806528",
+      "#AC9446"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://dmlib.airindia.com/adobe/assets/urn:aaid:aem:c395ca98-ca9d-40bf-983d-7b76d65cf77f/as/tiercard-gold.webp"
+     "source": "https://dmlib.airindia.com/adobe/assets/urn:aaid:aem:c395ca98-ca9d-40bf-983d-7b76d65cf77f/as/tiercard-gold.webp",
+     "basis": "Olive gold, white lettering."
     },
     {
      "name": "Platinum",
@@ -3637,8 +3943,9 @@
       "#2E3B45"
      ],
      "ink": "#FFFFFF",
-     "confidence": "SEEN",
-     "source": "https://unboxdailyhq.com/wp-content/uploads/2026/04/air_india_maharaja_club_membership_tiers_platinum_gold_silver_red_udhq.png"
+     "confidence": "LIKELY",
+     "source": "https://www.airindia.com/",
+     "basis": "Dark navy slate with lighter blue highlights. Card seen on Air India's page in Google Images; the exact colour is the app's earlier reading, not measured again."
     }
    ],
    "notes": "Platinum is navy."
@@ -3666,53 +3973,61 @@
      "name": "Red Plus",
      "alliance": "Silver",
      "bg": [
-      "#AB0005",
-      "#650011"
+      "#D90005",
+      "#83090F"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://d296xu67oj0g2g.cloudfront.net/lm_cms/images/CMS/LANDING-CUSTOM/AcumularyRedimir/tarjetaRedPlus_1.png"
+     "source": "https://cdn.buttercms.com/kJsBqKdOQ92A8vwuk398",
+     "basis": "Bright red on the left to dark red on the right."
     },
     {
      "name": "Silver",
      "alliance": "Silver",
      "bg": [
-      "#B4B7C3",
-      "#8E9098"
+      "#A6A8B3",
+      "#7C7C84"
      ],
-     "ink": "#1A1A1A",
+     "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://d296xu67oj0g2g.cloudfront.net/lm_cms/images/CMS/LANDING-CUSTOM/AcumularyRedimir/Silver-SA.png"
+     "source": "https://www.avianca.com/en/lifemiles/discover-lifemiles/",
+     "basis": "Read from the Google Images preview of avianca's own picture."
     },
     {
      "name": "Gold",
      "alliance": "Gold",
      "bg": [
-      "#A88942"
+      "#B16822",
+      "#B9833D"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://d296xu67oj0g2g.cloudfront.net/lm_cms/images/CMS/LANDING-CUSTOM/AcumularyRedimir/tarjetaGold.png"
+     "source": "https://www.avianca.com/en/lifemiles/discover-lifemiles/",
+     "basis": "Orange-brown gold. Read from the Google Images preview of avianca's own picture."
     },
     {
      "name": "Diamond",
      "alliance": "Gold",
      "bg": [
-      "#2A3032"
+      "#353535",
+      "#666A6A"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://d296xu67oj0g2g.cloudfront.net/lm_cms/images/CMS/LANDING-CUSTOM/AcumularyRedimir/tarjetaDiamond.png"
+     "source": "https://www.avianca.com/en/lifemiles/discover-lifemiles/",
+     "basis": "Read from the Google Images preview of avianca's own picture."
     },
     {
      "name": "Magno",
      "alliance": "Gold",
      "bg": [
-      "#19100D"
+      "#1A1311",
+      "#34302D"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://altarendablog.com.br/wp-content/uploads/2026/06/unnamed.png"
+     "source": "https://www.avianca.com/en/lifemiles/discover-lifemiles/",
+     "basis": "Read from the Google Images preview of avianca's own picture."
     }
    ],
    "notes": "Magno was added in June 2026. Member has no card seen."
@@ -3740,41 +4055,49 @@
      "name": "Silver",
      "alliance": "Silver",
      "bg": [
-      "#0B2A5B"
+      "#030C2C",
+      "#1C3772"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://www.viajeromillero.com/wp-content/uploads/2015/03/Niveles-Tarjetas-Copa-600x84.png"
+     "source": "http://liveandletsfly.boardingarea.com/wp-content/uploads/2017/02/COPA-ConnectMiles.png",
+     "basis": "Very dark navy; second colour is the band."
     },
     {
      "name": "Gold",
      "alliance": "Gold",
      "bg": [
-      "#C9B056"
+      "#A39545",
+      "#C6B456"
      ],
-     "ink": "#1A1A1A",
+     "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://www.viajeromillero.com/wp-content/uploads/2015/03/Niveles-Tarjetas-Copa-600x84.png"
+     "source": "http://liveandletsfly.boardingarea.com/wp-content/uploads/2017/02/COPA-ConnectMiles.png",
+     "basis": "Olive gold; second colour is the band."
     },
     {
      "name": "Platinum",
      "alliance": "Gold",
      "bg": [
-      "#70726F"
+      "#4C4F4A",
+      "#707070"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://www.viajeromillero.com/wp-content/uploads/2015/03/Niveles-Tarjetas-Copa-600x84.png"
+     "source": "http://liveandletsfly.boardingarea.com/wp-content/uploads/2017/02/COPA-ConnectMiles.png",
+     "basis": "Dark grey; second colour is the band."
     },
     {
      "name": "Presidential Platinum",
      "alliance": "Gold",
      "bg": [
-      "#222220"
+      "#3C3E3D",
+      "#000000"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://www.viajeromillero.com/wp-content/uploads/2015/03/Niveles-Tarjetas-Copa-600x84.png"
+     "source": "http://liveandletsfly.boardingarea.com/wp-content/uploads/2017/02/COPA-ConnectMiles.png",
+     "basis": "Charcoal; second colour is the band."
     }
    ],
    "notes": "Card picture is from 2015; no newer one found. The Silver card is navy. Member has no card seen."
@@ -3792,41 +4115,48 @@
      "name": "Blue",
      "alliance": null,
      "bg": [
-      "#288FEA"
+      "#015D96",
+      "#186CA3"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://www.thepublisheronline.com/wp-content/uploads/2019/10/ShebaMiles.jpg"
+     "source": "https://shebamiles.ethiopianairlines.com/images/default-source/default-album/blue-card22696f2bc-61e6-43a6-bffd-9a86802f80d9.png",
+     "basis": "Read from the Google Images preview of ShebaMiles' own picture (the site refuses direct downloads)."
     },
     {
      "name": "Silver",
      "alliance": "Silver",
      "bg": [
-      "#979B9C"
+      "#888B8C"
      ],
-     "ink": "#1A1A1A",
+     "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://shebamiles.ethiopianairlines.com/images/default-source/default-album/status-images/silver-card5500ddf4-5a76-4ca4-8295-b486658fcbe1.png?sfvrsn=2b4ef1dc_1"
+     "source": "https://shebamiles.ethiopianairlines.com/images/default-source/default-album/shebamiles-silver-card-with-star-logo43bd7239-0c69-4194-b7da-180d05edfe12.png",
+     "basis": "Read from the Google Images preview of ShebaMiles' own picture (the site refuses direct downloads)."
     },
     {
      "name": "Gold",
      "alliance": "Gold",
      "bg": [
-      "#A7AA68"
+      "#AE9A71",
+      "#B7A47F"
      ],
-     "ink": "#1A1A1A",
+     "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://www.thepublisheronline.com/wp-content/uploads/2019/10/ShebaMiles.jpg"
+     "source": "https://shebamiles.ethiopianairlines.com/images/default-source/default-album/status-images/gold-card16258e28-dc0e-41df-99ab-0b3efc851e7d.png",
+     "basis": "Read from the Google Images preview of ShebaMiles' own picture (the site refuses direct downloads)."
     },
     {
      "name": "Platinum",
      "alliance": "Gold",
      "bg": [
-      "#333E44"
+      "#5A6368",
+      "#4E575B"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://www.thepublisheronline.com/wp-content/uploads/2019/10/ShebaMiles.jpg"
+     "source": "https://shebamiles.ethiopianairlines.com/images/default-source/default-album/status-images/platinum-cardc6c24077-abf3-47af-bb2e-6acd1605a7f9.png",
+     "basis": "Read from the Google Images preview of ShebaMiles' own picture (the site refuses direct downloads)."
     }
    ],
    "notes": ""
@@ -3844,52 +4174,61 @@
      "name": "Bronze",
      "alliance": null,
      "bg": [
-      "#995010",
-      "#CF8341"
+      "#C06E3E",
+      "#DFA67A"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://flightsmilesandpoints.com/wp-content/uploads/2025/11/air-new-zealand-koru-loyalty-cards-bronze-silver-gold-platinum-black.webp"
+     "source": "https://cimg5.ibsrv.net/gimg/www.flyertalk.com-vbulletin/2000x631/new_cards_8fa427bb225dbc2347042e456993ca2c65d170a9.jpg",
+     "basis": "Copper; bottom #ad612b."
     },
     {
      "name": "Silver",
      "alliance": "Silver",
      "bg": [
-      "#B0B6CB"
+      "#A2B5D1",
+      "#C8D3E5"
      ],
-     "ink": "#1A1A1A",
+     "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://flightsmilesandpoints.com/wp-content/uploads/2025/11/air-new-zealand-koru-loyalty-cards-bronze-silver-gold-platinum-black.webp"
+     "source": "https://cimg5.ibsrv.net/gimg/www.flyertalk.com-vbulletin/2000x631/new_cards_8fa427bb225dbc2347042e456993ca2c65d170a9.jpg",
+     "basis": "Blue-silver."
     },
     {
      "name": "Gold",
      "alliance": "Gold",
      "bg": [
-      "#B48B3A"
+      "#D4B56E",
+      "#DAC689"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://flightsmilesandpoints.com/wp-content/uploads/2025/11/air-new-zealand-koru-loyalty-cards-bronze-silver-gold-platinum-black.webp"
+     "source": "https://cimg5.ibsrv.net/gimg/www.flyertalk.com-vbulletin/2000x631/new_cards_8fa427bb225dbc2347042e456993ca2c65d170a9.jpg",
+     "basis": "Air NZ's own web header for Gold: #ddca8f to #c8a45a with black lettering."
     },
     {
      "name": "Platinum",
      "alliance": "Gold",
      "bg": [
-      "#A69D95"
+      "#B2A7A1",
+      "#918579"
      ],
-     "ink": "#1A1A1A",
+     "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://flightsmilesandpoints.com/wp-content/uploads/2025/11/air-new-zealand-koru-loyalty-cards-bronze-silver-gold-platinum-black.webp"
+     "source": "https://cimg5.ibsrv.net/gimg/www.flyertalk.com-vbulletin/2000x631/new_cards_8fa427bb225dbc2347042e456993ca2c65d170a9.jpg",
+     "basis": "Warm grey."
     },
     {
      "name": "Black",
      "alliance": "Gold",
      "bg": [
-      "#010101"
+      "#1D1D1D",
+      "#0A0A0A"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://flightsmilesandpoints.com/wp-content/uploads/2025/11/air-new-zealand-koru-loyalty-cards-bronze-silver-gold-platinum-black.webp"
+     "source": "https://cimg5.ibsrv.net/gimg/www.flyertalk.com-vbulletin/2000x631/new_cards_8fa427bb225dbc2347042e456993ca2c65d170a9.jpg",
+     "basis": "Black, white lettering."
     }
    ],
    "notes": "Airpoints became Koru on 22 April 2026."
@@ -3907,51 +4246,61 @@
      "name": "Member",
      "alliance": null,
      "bg": [
-      "#00256C"
+      "#D9ECF5",
+      "#A9DBEF"
      ],
-     "ink": "#FFFFFF",
-     "confidence": "NAME",
-     "source": "https://jp.marinabaysands.com/sands-lifestyle/sands-alliance-partners/koreanair.html"
+     "ink": "#1B2A6B",
+     "confidence": "SEEN",
+     "source": "https://www.koreanair.com/content/dam/koreanair/skypass/benefits/tier/general/skypass-club.png",
+     "basis": "SKYPASS Club card: light sky blue with a white and pink ribbon, navy lettering. Colour read from the Google Images preview (the site refuses direct downloads)."
     },
     {
      "name": "Morning Calm",
      "alliance": "Elite",
      "bg": [
-      "#D5D5D5"
+      "#CFCFCF",
+      "#8D9298"
      ],
-     "ink": "#00256C",
+     "ink": "#1B2A6B",
      "confidence": "SEEN",
-     "source": "https://jp.marinabaysands.com/sands-lifestyle/sands-alliance-partners/koreanair.html"
+     "source": "https://www.marinabaysands.com/content/dam/marinabaysands/rewards-page/partnership/koreanair/skypass-morning-calm-members-v2-670x414.png",
+     "basis": "Flat silver, darker ribbon below, navy lettering. Colour read from the Google Images preview (the site refuses direct downloads)."
     },
     {
      "name": "Morning Calm Select",
      "alliance": "Elite Plus",
      "bg": [
-      "#00256C"
+      "#6C6F74",
+      "#A3A4A8"
      ],
      "ink": "#FFFFFF",
-     "confidence": "NAME",
-     "source": "https://awardfares.com/blog/korean-air-asiana-merger/"
+     "confidence": "SEEN",
+     "source": "https://www.marinabaysands.com/content/dam/marinabaysands/rewards-page/partnership/koreanair/morning-calm-select-670x414.png",
+     "basis": "Dark steel grey, lighter ribbon, white lettering. Colour read from the Google Images preview (the site refuses direct downloads)."
     },
     {
      "name": "Morning Calm Premium",
      "alliance": "Elite Plus",
      "bg": [
-      "#CCAB80"
+      "#CAAB80",
+      "#91714D"
      ],
-     "ink": "#1A1A1A",
+     "ink": "#1B2A6B",
      "confidence": "SEEN",
-     "source": "https://jp.marinabaysands.com/sands-lifestyle/sands-alliance-partners/koreanair.html"
+     "source": "https://a.storyblok.com/f/271050/980x600/f6ee60d117/ke-gold.png",
+     "basis": "Bronze gold, darker ribbon, navy lettering. SkyTeam picture."
     },
     {
      "name": "Million Miler",
      "alliance": "Elite Plus",
      "bg": [
-      "#000000"
+      "#000000",
+      "#595A5C"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://jp.marinabaysands.com/sands-lifestyle/sands-alliance-partners/koreanair.html"
+     "source": "https://a.storyblok.com/f/271050/980x600/324cfb4f59/ke-million-miller.png",
+     "basis": "Black, grey ribbon, white lettering. SkyTeam picture."
     }
    ],
    "notes": "New card design: Morning Calm is now silver (was blue), Premium gold, Million Miler black. Select is new with the Asiana merger (17 Dec 2026); its card was not seen, and the airline navy is only a stand-in."
@@ -3969,31 +4318,37 @@
      "name": "Green",
      "alliance": null,
      "bg": [
-      "#017737"
+      "#009839",
+      "#006E38"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://assets.foleon.com/eu-central-1/de-uploads-7e3kk3/43764/_alfursan-new-cards.a0c7b5dded66.png"
+     "source": "https://assets.foleon.com/eu-central-1/de-uploads-7e3kk3/43764/_alfursan-new-cards.a0c7b5dded66.png",
+     "basis": "Runs from bright green at the top to darker at the bottom."
     },
     {
      "name": "Silver",
      "alliance": "Elite",
      "bg": [
-      "#828383"
+      "#BDBDBD",
+      "#7C7C7D"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://assets.foleon.com/eu-central-1/de-uploads-7e3kk3/43764/_alfursan-new-cards.a0c7b5dded66.png"
+     "source": "https://assets.foleon.com/eu-central-1/de-uploads-7e3kk3/43764/_alfursan-new-cards.a0c7b5dded66.png",
+     "basis": "Light grey at the top to mid grey at the bottom."
     },
     {
      "name": "Gold",
      "alliance": "Elite Plus",
      "bg": [
-      "#C69E5A"
+      "#D8BD8E",
+      "#C69F5B"
      ],
-     "ink": "#1A1A1A",
+     "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://assets.foleon.com/eu-central-1/de-uploads-7e3kk3/43764/_alfursan-new-cards.a0c7b5dded66.png"
+     "source": "https://assets.foleon.com/eu-central-1/de-uploads-7e3kk3/43764/_alfursan-new-cards.a0c7b5dded66.png",
+     "basis": "Wallet card runs light to darker. SkyTeam's 2026 picture of the plastic card is flat #ceaa69."
     }
    ],
    "notes": "Saudia's own page may call the entry tier Blue, but its wallet card says Green."
@@ -4011,64 +4366,73 @@
      "name": "Red",
      "alliance": null,
      "bg": [
-      "#980021",
-      "#D70238"
+      "#970807",
+      "#6A0507"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://aussiejetsetter.com.au/wp-content/uploads/2022/06/image-13-1536x981.png"
+     "source": "https://www.velocityfrequentflyer.com/",
+     "basis": "New deep red card on Velocity's own page, read from the Google Images preview."
     },
     {
      "name": "Silver",
      "alliance": null,
      "bg": [
-      "#636770",
-      "#9FA3AE"
+      "#59585C",
+      "#6C6C6F"
      ],
-     "ink": "#1A1A1A",
+     "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://aussiejetsetter.com.au/wp-content/uploads/2022/06/image-13-1536x981.png"
+     "source": "https://www.velocityfrequentflyer.com/content/dam/vff/velocity-new/flying-status/flying-with-status/silver-membership/images/silver_status_vff_mobile_card_1920x1280px.png/jcr:content/renditions/vffcor",
+     "basis": "Runs diagonally from dark (top left) to lighter (bottom right)."
     },
     {
      "name": "Gold",
      "alliance": null,
      "bg": [
-      "#755A39",
-      "#B88D58"
+      "#6B5841",
+      "#9F8360"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://aussiejetsetter.com.au/wp-content/uploads/2022/06/image-13-1536x981.png"
+     "source": "https://www.velocityfrequentflyer.com/content/dam/vff/velocity-new/flying-status/flying-with-status/gold-membership/images/gold_status_vff_mobile_card_1920x1280px.png/jcr:content/renditions/vffcore.we",
+     "basis": "Runs diagonally from dark (top left) to lighter (bottom right). App card #6b5841 to #836e54; plastic card lighter, to #b29470."
     },
     {
      "name": "Platinum",
      "alliance": null,
      "bg": [
-      "#3E3935"
+      "#262524",
+      "#43413F"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://i.australianfrequentflyer.com.au/2021/08/velocity-status-tier-cards-2021.jpg"
+     "source": "https://www.velocityfrequentflyer.com/content/dam/vff/velocity-new/flying-status/flying-with-status/platinum-membership/images/platinum_status_vff_mobile_card_1920x1280px.png/jcr:content/renditions/vf",
+     "basis": "Runs diagonally from dark (top left) to lighter (bottom right)."
     },
     {
      "name": "Platinum Plus",
      "alliance": null,
      "bg": [
-      "#3D3C39"
+      "#262524",
+      "#43413F"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://www.pulsetravel.com.au/wp-content/uploads/2024/10/Untitled-1-3_0.jpg"
+     "source": "https://www.velocityfrequentflyer.com/content/dam/vff/velocity-new/flying-status/flying-with-status/platinum-plus-membership/images/platinum_plus_status_vff_mobile_card_1920x1280px.png/jcr:content/ren",
+     "basis": "Runs diagonally from dark (top left) to lighter (bottom right). Same charcoal as Platinum, only the name differs."
     },
     {
      "name": "Forever Gold",
      "alliance": null,
      "bg": [
-      "#9B7D5B"
+      "#6B5841",
+      "#9F8360"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://www.pulsetravel.com.au/wp-content/uploads/2024/10/Untitled-1-3_0.jpg"
+     "source": "https://www.pulsetravel.com.au/wp-content/uploads/2024/10/Untitled-1-3_0.jpg",
+     "basis": "Runs diagonally from dark (top left) to lighter (bottom right). Same as Gold, only the name differs."
     }
    ],
    "notes": ""
@@ -4086,31 +4450,37 @@
      "name": "Blue",
      "alliance": null,
      "bg": [
-      "#004B61"
+      "#024B61",
+      "#013848"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://www.breakingtravelnews.com/images/sized/images/uploads/airline/sindbad_cards-700x442.jpg"
+     "source": "https://sindbad.omanair.com/storage/frontend/Sindbad/images/FFP-blue-orb-.png",
+     "basis": "Photo in one colour; read from the Google Images preview of Sindbad's own picture."
     },
     {
      "name": "Silver",
      "alliance": "Ruby",
      "bg": [
-      "#4B4B4B"
+      "#888D93",
+      "#60696E"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://www.breakingtravelnews.com/images/sized/images/uploads/airline/sindbad_cards-700x442.jpg"
+     "source": "https://sindbad.omanair.com/storage/frontend/Sindbad/images/WY-Silver+-oneword-25.jpg",
+     "basis": "Photo in one colour; read from the Google Images preview of Sindbad's own picture."
     },
     {
      "name": "Gold",
      "alliance": "Sapphire",
      "bg": [
-      "#9C7B2A"
+      "#BF9530",
+      "#926F1E"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://www.breakingtravelnews.com/images/sized/images/uploads/airline/sindbad_cards-700x442.jpg"
+     "source": "https://sindbad.omanair.com/storage/frontend/Sindbad/images/WY-gold-+-oneword25.png",
+     "basis": "Photo in one colour; read from the Google Images preview of Sindbad's own picture."
     }
    ],
    "notes": "An older card picture. A new Platinum (Emerald) tier is reported by one blog but not on the official page: left out."
@@ -4138,31 +4508,37 @@
      "name": "Silver",
      "alliance": null,
      "bg": [
-      "#BBBCC0"
+      "#BBBCC1",
+      "#D0D1D3"
      ],
-     "ink": "#1A1A1A",
+     "ink": "#323033",
      "confidence": "SEEN",
-     "source": "https://dmcc-p-001.sitecorecontenthub.cloud/api/public/content/ac69c02a09cd42c59c44be069e83105f?v=c29dc21b"
+     "source": "https://dmcc-p-001.sitecorecontenthub.cloud/api/public/content/ac69c02a09cd42c59c44be069e83105f?v=c29dc21b",
+     "basis": "Light grey stripes; falcon in gold, lettering dark."
     },
     {
      "name": "Gold",
      "alliance": null,
      "bg": [
-      "#B08D57"
+      "#80714B",
+      "#9D8F73"
      ],
      "ink": "#FFFFFF",
-     "confidence": "NAME",
-     "source": "https://www.gulfair.com/falconflyer"
+     "confidence": "SEEN",
+     "source": "https://www.gulfair.com/",
+     "basis": "Olive gold stripes, white lettering. Read from the Google Images preview of Gulf Air's picture."
     },
     {
      "name": "Black",
      "alliance": null,
      "bg": [
+      "#242021",
       "#323033"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://dmcc-p-001.sitecorecontenthub.cloud/api/public/content/6da77ad5770940c0b86b9f6eec9f2afc?v=7904a031"
+     "source": "https://dmcc-p-001.sitecorecontenthub.cloud/api/public/content/6da77ad5770940c0b86b9f6eec9f2afc?v=7904a031",
+     "basis": "Black with dark grey stripes, gold falcon."
     }
    ],
    "notes": "The light-grey card carries no tier name in the picture; taken as Silver."
@@ -4180,51 +4556,57 @@
      "name": "Silver",
      "alliance": null,
      "bg": [
-      "#CDCDCD"
+      "#ECF0F1"
      ],
      "ink": "#1A1A1A",
      "confidence": "SEEN",
-     "source": "https://enews.vietnamairlines.com/wp-content/uploads/2020/03/%E1%BA%A2nh-4-th%E1%BA%BB-Lotusmiles-4.3.jpg"
+     "source": "https://www.vietnamairlines.com/content/dam/vna/vna-assets/global/images/lotusmiles/2026/BANNER-introduction-opt1.jpg",
+     "basis": "Near-white. Programme name in turquoise."
     },
     {
      "name": "Titanium",
      "alliance": "Elite",
      "bg": [
-      "#9FA6AC"
+      "#9EA5AD"
      ],
      "ink": "#1A1A1A",
      "confidence": "SEEN",
-     "source": "https://loyaltylobby.com/wp-content/uploads/2024/08/Vietnam-Airlines-Lotus-Miles-Titanium.png"
+     "source": "https://www.vietnamairlines.com/content/dam/vna/vna-assets/global/images/lotusmiles/2026/BANNER-introduction-opt1.jpg",
+     "basis": "Flat blue-grey."
     },
     {
      "name": "Gold",
      "alliance": "Elite",
      "bg": [
-      "#E0C88F"
+      "#D2AE5B"
      ],
      "ink": "#1A1A1A",
      "confidence": "SEEN",
-     "source": "https://enews.vietnamairlines.com/wp-content/uploads/2020/03/%E1%BA%A2nh-4-th%E1%BA%BB-Lotusmiles-4.3.jpg"
+     "source": "https://a.storyblok.com/f/271050/980x600/1008364c69/vn-gold.png",
+     "basis": "Flat gold. SkyTeam picture."
     },
     {
      "name": "Platinum",
      "alliance": "Elite Plus",
      "bg": [
-      "#3F474A"
+      "#242021"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://enews.vietnamairlines.com/wp-content/uploads/2020/03/%E1%BA%A2nh-4-th%E1%BA%BB-Lotusmiles-4.3.jpg"
+     "source": "https://i.pointhacks.com/2025/02/10142231/vietnam-airlines-lotusmiles-platinum-card.jpg",
+     "basis": "Near-black."
     },
     {
      "name": "Million Miler",
      "alliance": "Elite Plus",
      "bg": [
-      "#1A1A1A"
+      "#050608",
+      "#FED688"
      ],
-     "ink": "#FFFFFF",
-     "confidence": "NAME",
-     "source": "https://www.vietnamairlines.com/nl/en/lotusmiles/member-benefits/tier-benefits-eligibility"
+     "ink": "#FED688",
+     "confidence": "SEEN",
+     "source": "https://www.vietnamairlines.com/content/dam/vna/vna-assets/global/images/lotusmiles/2026/BANNER-introduction-opt1.jpg",
+     "basis": "Black card; the second colour is the gold band across the middle, with black lettering on it."
     }
    ],
    "notes": "Alliance levels from the airline's page. Million Miler card not seen: colour is a guess."
@@ -4242,45 +4624,53 @@
      "name": "Member",
      "alliance": null,
      "bg": [
-      "#2C3E8F"
+      "#B1B5B5",
+      "#BBBEBE"
      ],
      "ink": "#FFFFFF",
-     "confidence": "NAME",
-     "source": "https://www.china-airlines.com/us/en/member/planning/introduction/member-tiers",
-     "allianceNote": "not confirmed, so not shown"
+     "confidence": "SEEN",
+     "source": "https://a.storyblok.com/f/271050/980x600/879ea68241/ci-member.png",
+     "allianceNote": "not confirmed, so not shown",
+     "basis": "Flat light grey, printed DYNASTY."
     },
     {
      "name": "Gold",
      "alliance": null,
      "bg": [
-      "#D2B46B"
+      "#C19323",
+      "#D8B059"
      ],
-     "ink": "#1A1A1A",
+     "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://loyaltylobby.com/wp-content/uploads/2025/11/Dynasty-Tier-Status-2048x1112.png",
-     "allianceNote": "not confirmed, so not shown"
+     "source": "https://a.storyblok.com/f/271050/980x600/9b136447da/ci-gold.png",
+     "allianceNote": "not confirmed, so not shown",
+     "basis": "Gold, lighter on the left."
     },
     {
      "name": "Emerald",
      "alliance": null,
      "bg": [
-      "#4A6D4E"
+      "#1B5B38",
+      "#4B6F4A"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://loyaltylobby.com/wp-content/uploads/2025/11/Dynasty-Tier-Status-2048x1112.png",
-     "allianceNote": "not confirmed, so not shown"
+     "source": "https://a.storyblok.com/f/271050/980x600/382c6b46cf/ci-emerald.png",
+     "allianceNote": "not confirmed, so not shown",
+     "basis": "Deep green, lighter on the left."
     },
     {
      "name": "Paragon",
      "alliance": null,
      "bg": [
-      "#32343A"
+      "#000000",
+      "#262B33"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://loyaltylobby.com/wp-content/uploads/2025/11/Dynasty-Tier-Status-2048x1112.png",
-     "allianceNote": "not confirmed, so not shown"
+     "source": "https://a.storyblok.com/f/271050/980x600/d384ea39dc/ci-paragon.png",
+     "allianceNote": "not confirmed, so not shown",
+     "basis": "Black; the word PARAGON is red-pink."
     }
    ],
    "notes": "Remodelled Nov 2025. Alliance levels are the usual ones, not confirmed on the airline's page. Member card not seen."
@@ -4308,32 +4698,37 @@
      "name": "Silver",
      "alliance": "Silver",
      "bg": [
-      "#A7A9AC"
+      "#E1D6CF",
+      "#7A7A7C"
      ],
      "ink": "#1A1A1A",
-     "confidence": "NAME",
-     "source": "https://www.globalblue.com/cms/.imaging/focalarea/Cinema/1200x675/dam/jcr:896c363e-ec39-463e-b8ab-ad803604d89e/Phoenix-Miles-Gold-Card.jpg"
+     "confidence": "SEEN",
+     "source": "https://static.airchina.com.cn/cms/1874119753614753792.png",
+     "basis": "Light warm silver to grey."
     },
     {
      "name": "Gold",
      "alliance": "Gold",
      "bg": [
-      "#B68753"
+      "#B29964",
+      "#806E4C"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://www.globalblue.com/cms/.imaging/focalarea/Cinema/1200x675/dam/jcr:896c363e-ec39-463e-b8ab-ad803604d89e/Phoenix-Miles-Gold-Card.jpg"
+     "source": "https://static.airchina.com.cn/cms/1874119716214145024.png",
+     "basis": "official"
     },
     {
      "name": "Platinum",
      "alliance": "Gold",
      "bg": [
-      "#5E5B5C",
-      "#050503"
+      "#5B5550",
+      "#111011"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://www.globalblue.com/cms/.imaging/focalarea/Cinema/1200x675/dam/jcr:eece24f0-cdfc-4b29-9982-e2846ee44a9d/Phoenix-Miles-Platinum-Card.jpg"
+     "source": "https://static.airchina.com.cn/cms/1874119690490478592.png",
+     "basis": "Dark grey to black."
     }
    ],
    "notes": "Member and Silver cards not seen."
@@ -4361,31 +4756,37 @@
      "name": "Classic",
      "alliance": "Ruby",
      "bg": [
-      "#C91B21"
+      "#B9102B",
+      "#E21F26"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://images.ctfassets.net/m9ph4qvas97u/5uIZSDytbcuswU01WDi2Ff/88876c87d6333f4f41c76c1cbc511922/SriLankan_Airlines_FlySmiLes_tiers_table.jpg"
+     "source": "https://www.flysmiles.com/assets/images/member-category/classic-front.png",
+     "basis": "Red."
     },
     {
      "name": "Gold",
      "alliance": "Sapphire",
      "bg": [
-      "#7C6E31"
+      "#584E25",
+      "#8B7B3C"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://images.ctfassets.net/m9ph4qvas97u/5uIZSDytbcuswU01WDi2Ff/88876c87d6333f4f41c76c1cbc511922/SriLankan_Airlines_FlySmiLes_tiers_table.jpg"
+     "source": "https://www.flysmiles.com/assets/images/benefits/gold.png",
+     "basis": "Dark olive to gold."
     },
     {
      "name": "Platinum",
      "alliance": "Emerald",
      "bg": [
-      "#515254"
+      "#636467",
+      "#939598"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://images.ctfassets.net/m9ph4qvas97u/5uIZSDytbcuswU01WDi2Ff/88876c87d6333f4f41c76c1cbc511922/SriLankan_Airlines_FlySmiLes_tiers_table.jpg"
+     "source": "https://www.flysmiles.com/assets/images/member-category/platinum.png",
+     "basis": "Grey."
     }
    ],
    "notes": "Classic is red."
@@ -4403,41 +4804,49 @@
      "name": "Green",
      "alliance": null,
      "bg": [
-      "#016676"
+      "#0A6F80",
+      "#004E5B"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://images.aerlingus.com/resrc-origin/s=h660,pd1/o=85/https://www.aerlingus.com/media/images/content/aerclub/aerclub-green-card.png"
+     "source": "https://images.aerlingus.com/resrc-origin/s=h660,pd1/o=85/https://www.aerlingus.com/media/images/content/aerclub/aerclub-green-card.png",
+     "basis": "Second colour is the strip at the right."
     },
     {
      "name": "Silver",
      "alliance": null,
      "bg": [
-      "#C7CBCD"
+      "#C5C6C5",
+      "#8C8E90"
      ],
-     "ink": "#1A1A1A",
+     "ink": "#58595B",
      "confidence": "SEEN",
-     "source": "https://travelupdate.com/wp-content/uploads/2016/12/AC_tiers-cards-no-shadow.png"
+     "source": "https://images.aerlingus.com/resrc-origin/s=h660,pd1/o=85/https://www.aerlingus.com/media/images/content/aerclub/aerclub-silver-card.png",
+     "basis": "Second colour is the strip at the right; strip lettering is white."
     },
     {
      "name": "Platinum",
      "alliance": null,
      "bg": [
-      "#6B7A8A"
+      "#7A7D80",
+      "#63666A"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://travelupdate.com/wp-content/uploads/2016/12/AC_tiers-cards-no-shadow.png"
+     "source": "https://images.aerlingus.com/resrc-origin/s=h660,pd1/o=85/https://www.aerlingus.com/media/images/content/aerclub/aerclub-platinum-card.png",
+     "basis": "Second colour is the strip at the right."
     },
     {
      "name": "Concierge",
      "alliance": null,
      "bg": [
-      "#343333"
+      "#4E4D4C",
+      "#323535"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://travelupdate.com/wp-content/uploads/2016/12/AC_tiers-cards-no-shadow.png"
+     "source": "https://images.aerlingus.com/resrc-origin/s=h660,pd1/o=85/https://www.aerlingus.com/media/images/content/aerclub/aerclub-concierge-card.png",
+     "basis": "Second colour is the strip at the right."
     }
    ],
    "notes": ""
@@ -4455,52 +4864,61 @@
      "name": "LATAM",
      "alliance": null,
      "bg": [
+      "#201D7D",
       "#3F4ACA"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://blog-images.awardfares.com/latam-pass-changes-2025/latampass-categorias-2025.webp"
+     "source": "https://blog.awardfaresstatic.com/images/original/latam-pass-changes-2025/latampass-categorias-2025.webp",
+     "basis": "Indigo, dark to bright."
     },
     {
      "name": "Gold",
      "alliance": null,
      "bg": [
-      "#86723D"
+      "#86723D",
+      "#C1A863"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://www.infoviajera.com/wp-content/uploads/2024/10/Nuevos-Categorias-Elite-LATAM-Pass.jpg"
+     "source": "https://blog.awardfaresstatic.com/images/original/latam-pass-changes-2025/latampass-categorias-2025.webp",
+     "basis": "app"
     },
     {
      "name": "Platinum",
      "alliance": null,
      "bg": [
-      "#545454"
+      "#5B5B5B",
+      "#707070"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://www.infoviajera.com/wp-content/uploads/2024/10/Nuevos-Categorias-Elite-LATAM-Pass.jpg"
+     "source": "https://blog.awardfaresstatic.com/images/original/latam-pass-changes-2025/latampass-categorias-2025.webp",
+     "basis": "app"
     },
     {
      "name": "Black",
      "alliance": null,
      "bg": [
-      "#231F20"
+      "#2B2B2B",
+      "#0A0A0A"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://www.infoviajera.com/wp-content/uploads/2024/10/Nuevos-Categorias-Elite-LATAM-Pass.jpg"
+     "source": "https://blog.awardfaresstatic.com/images/original/latam-pass-changes-2025/latampass-categorias-2025.webp",
+     "basis": "app"
     },
     {
      "name": "Black Signature",
      "alliance": null,
      "bg": [
       "#AA1D3D",
-      "#231F20"
+      "#050101"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://www.infoviajera.com/wp-content/uploads/2024/10/Nuevos-Categorias-Elite-LATAM-Pass.jpg"
+     "source": "https://blog.awardfaresstatic.com/images/original/latam-pass-changes-2025/latampass-categorias-2025.webp",
+     "basis": "Black with a crimson glow from the lower left."
     }
    ],
    "notes": "Gold Plus was removed."
@@ -4518,11 +4936,12 @@
      "name": "Member",
      "alliance": null,
      "bg": [
-      "#304CB2"
+      "#1A2C80"
      ],
      "ink": "#FFFFFF",
-     "confidence": "NAME",
-     "source": "https://www.southwest.com/swa-resources/images/mkt/loyalty/rapid_rewards/rrcard-artsalist-pref-cardart.png"
+     "confidence": "SEEN",
+     "source": "https://images.squarespace-cdn.com/content/v1/63e01c10437ad70adfeef14d/d715375f-86aa-4371-9765-0754d4b4dae4/Starting+January+1%2C+2027%2C+Southwest+Airlines+will+introduce+a+new+three-tier+loyalty+str",
+     "basis": "Flat navy."
     },
     {
      "name": "A-List",
@@ -4532,7 +4951,8 @@
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://bonloyalty.com/wp-content/uploads/2024/01/rapid-rewards-tiers-1024x455.webp"
+     "source": "https://www.southwest.com/swa-resources/images/mkt/loyalty/rapid_rewards/rrcard-artsalist-pref-cardart.png",
+     "basis": "Card until 31 December 2026. From 1 January 2027 this is Silver: #e4ecf6 to #828d9d, navy lettering (source: https://images.squarespace-cdn.com/content/v1/63e01c10437ad70adfeef14d/d715375f-86aa-4371-9"
     },
     {
      "name": "A-List Preferred",
@@ -4542,7 +4962,8 @@
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://www.southwest.com/swa-resources/images/mkt/loyalty/rapid_rewards/rrcard-artsalist-pref-cardart.png"
+     "source": "https://www.southwest.com/swa-resources/images/mkt/loyalty/rapid_rewards/rrcard-artsalist-pref-cardart.png",
+     "basis": "Card until 31 December 2026. From 1 January 2027 this is Gold: #efe5d2 to #9e8663, navy lettering (source: https://images.squarespace-cdn.com/content/v1/63e01c10437ad70adfeef14d/d715375f-86aa-4371-976"
     }
    ],
    "notes": "Member has no card seen."
@@ -4560,42 +4981,49 @@
      "name": "Blue",
      "alliance": null,
      "bg": [
-      "#0398BC",
-      "#1C6A96"
+      "#183160",
+      "#1F85B0"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://www.executivetraveller.com/photos/view/size:1500,844/Chris/garudamiles-cards-plate.jpg"
+     "source": "https://i0.wp.com/pinterpoin.com/wp-content/uploads/2025/12/GA-adjustment.png",
+     "basis": "Navy with bright blue pattern."
     },
     {
      "name": "Silver",
      "alliance": null,
      "bg": [
-      "#6D6D6F"
+      "#737374",
+      "#ACACAC"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://www.executivetraveller.com/photos/view/size:1500,844/Chris/garudamiles-cards-plate.jpg"
+     "source": "https://i0.wp.com/pinterpoin.com/wp-content/uploads/2025/12/GA-adjustment.png",
+     "basis": "Mid grey."
     },
     {
      "name": "Gold",
      "alliance": "Elite",
      "bg": [
-      "#7E5505"
+      "#785202",
+      "#C39E46"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://www.executivetraveller.com/photos/view/size:1500,844/Chris/garudamiles-cards-plate.jpg"
+     "source": "https://a.storyblok.com/f/271050/980x600/a855730253/skyteam-frequent-flyer-program-garudamiles-980x600.png",
+     "basis": "Dark gold to light gold. SkyTeam picture (gold); same design in a December 2025 picture."
     },
     {
      "name": "Platinum",
      "alliance": "Elite Plus",
      "bg": [
-      "#333333"
+      "#1A1A1A",
+      "#303030"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://www.executivetraveller.com/photos/view/size:1500,844/Chris/garudamiles-cards-plate.jpg"
+     "source": "https://i0.wp.com/pinterpoin.com/wp-content/uploads/2025/12/GA-adjustment.png",
+     "basis": "Near-black."
     }
    ],
    "notes": ""
@@ -4613,53 +5041,62 @@
      "name": "Member",
      "alliance": null,
      "bg": [
-      "#0B2343"
+      "#0BE0C6"
      ],
-     "ink": "#FFFFFF",
-     "confidence": "NAME",
-     "source": "https://modoavion.com/wp-content/uploads/2024/10/Screenshot-2024-10-03-at-10.56.27-PM-1024x727.png"
+     "ink": "#1A1A1A",
+     "confidence": "SEEN",
+     "source": "https://www.aeromexico.com/",
+     "basis": "Bright turquoise app card for the Clásico level, dark lettering. Read from Aeromexico's own app picture in the Google Images preview."
     },
     {
      "name": "Plata",
      "alliance": null,
      "bg": [
-      "#C8C6C0"
+      "#C8C7C4",
+      "#BAB8B5"
      ],
      "ink": "#1A1A1A",
      "confidence": "SEEN",
-     "source": "https://modoavion.com/wp-content/uploads/2024/10/Screenshot-2024-10-03-at-10.56.27-PM-1024x727.png"
+     "source": "https://www.aeromexico.com/",
+     "basis": "Pale warm silver, read from a small Google Images preview."
     },
     {
      "name": "Oro",
      "alliance": null,
      "bg": [
-      "#7A6549"
+      "#B08E67",
+      "#72583B"
      ],
-     "ink": "#FFFFFF",
+     "ink": "#1A1A1A",
      "confidence": "SEEN",
-     "source": "https://modoavion.com/wp-content/uploads/2024/10/Screenshot-2024-10-03-at-10.56.27-PM-1024x727.png",
-     "allianceNote": "not confirmed, so not shown"
+     "source": "https://a.storyblok.com/f/271050/980x600/2dbd293a65/aeromexico-rewards-gold-980x600.png",
+     "allianceNote": "not confirmed, so not shown",
+     "basis": "Bronze gold, dark lettering. SkyTeam picture; Aeromexico's flat version is #c2a37d."
     },
     {
      "name": "Platino",
      "alliance": null,
      "bg": [
-      "#606164"
+      "#9C9C9C",
+      "#7B7B7A"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://modoavion.com/wp-content/uploads/2024/10/Screenshot-2024-10-03-at-10.56.27-PM-1024x727.png",
-     "allianceNote": "not confirmed, so not shown"
+     "source": "https://www.aeromexico.com/",
+     "allianceNote": "not confirmed, so not shown",
+     "basis": "Grey."
     },
     {
      "name": "Titanio",
      "alliance": "Elite Plus",
      "bg": [
-      "#191B22"
+      "#3B3B4E",
+      "#15151B"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://modoavion.com/wp-content/uploads/2024/10/Screenshot-2024-10-03-at-10.56.27-PM-1024x727.png"
+     "source": "https://www.aeromexico.com/",
+     "basis": "Dark blue-black, read from a small Google Images preview."
     }
    ],
    "notes": "Only Titanio = Elite Plus was confirmed; Oro and Platino are the usual levels. Plata level not found."
@@ -4677,51 +5114,59 @@
      "name": "Blue",
      "alliance": null,
      "bg": [
-      "#404D79"
+      "#2C4E72"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://www.getaway.co.za/wp-content/uploads/2020/01/Voyager-SAA-719x431.jpg"
+     "source": "https://voyager.flysaa.com/documents/d/voyager/card-001-blue",
+     "basis": "official"
     },
     {
      "name": "Silver",
      "alliance": "Silver",
      "bg": [
-      "#A7A9AC"
+      "#474E4F",
+      "#5B6264"
      ],
-     "ink": "#1A1A1A",
-     "confidence": "NAME",
-     "source": "https://voyager.flysaa.com/"
+     "ink": "#FFFFFF",
+     "confidence": "SEEN",
+     "source": "https://voyager.flysaa.com/documents/d/voyager/card-002-silver002",
+     "basis": "Dark grey, close to Platinum."
     },
     {
      "name": "Gold",
      "alliance": "Gold",
      "bg": [
-      "#B8924A"
+      "#825318",
+      "#A4712C"
      ],
-     "ink": "#1A1A1A",
-     "confidence": "NAME",
-     "source": "https://voyager.flysaa.com/"
+     "ink": "#FFFFFF",
+     "confidence": "SEEN",
+     "source": "https://voyager.flysaa.com/documents/d/voyager/card-003-gold002",
+     "basis": "official"
     },
     {
      "name": "Platinum",
      "alliance": "Gold",
      "bg": [
-      "#4A4B4D"
+      "#474E4F",
+      "#6B6F70"
      ],
      "ink": "#FFFFFF",
-     "confidence": "NAME",
-     "source": "https://voyager.flysaa.com/"
+     "confidence": "SEEN",
+     "source": "https://voyager.flysaa.com/documents/d/voyager/card-004-platinum003",
+     "basis": "official"
     },
     {
      "name": "Lifetime Platinum",
      "alliance": "Gold",
      "bg": [
-      "#1A1A1A"
+      "#1B1E20"
      ],
      "ink": "#FFFFFF",
-     "confidence": "NAME",
-     "source": "https://voyager.flysaa.com/"
+     "confidence": "SEEN",
+     "source": "https://voyager.flysaa.com/documents/d/voyager/card-005-lifetime-platinum002",
+     "basis": "official"
     }
    ],
    "notes": "Only the Blue card was seen."
@@ -4739,41 +5184,48 @@
      "name": "Blue",
      "alliance": null,
      "bg": [
-      "#276AB2"
+      "#276AB2",
+      "#2B7EC0"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://travel-dealz.de/app/uploads/sites/2/grafik-2289.png"
+     "source": "https://travel-dealz.de/app/uploads/sites/2/grafik-2289.png",
+     "basis": "The red flag shape top right is part of the design."
     },
     {
      "name": "Silver",
      "alliance": "Ruby",
      "bg": [
-      "#A6A7A7"
+      "#ADADAD",
+      "#A5A5A5"
      ],
-     "ink": "#1A1A1A",
+     "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://travel-dealz.de/app/uploads/sites/2/grafik-2289.png"
+     "source": "https://loyaltylobby.com/wp-content/uploads/2025/02/Royal-Air-Maroc-Safar-Flyer-Status-Booster-2025-Cards.png",
+     "basis": "photo"
     },
     {
      "name": "Gold",
      "alliance": "Sapphire",
      "bg": [
-      "#CAAA6E"
+      "#CAAB6F",
+      "#C4A568"
      ],
-     "ink": "#1A1A1A",
+     "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://travel-dealz.de/app/uploads/sites/2/grafik-2289.png"
+     "source": "https://loyaltylobby.com/wp-content/uploads/2025/02/Royal-Air-Maroc-Safar-Flyer-Status-Booster-2025-Cards.png",
+     "basis": "photo"
     },
     {
      "name": "Platinum",
      "alliance": "Emerald",
      "bg": [
-      "#1E1E1E"
+      "#1D1D1D"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://loyaltylobby.com/wp-content/uploads/2025/02/Royal-Air-Maroc-Safar-Flyer-Status-Booster-2025-Cards.png"
+     "source": "https://loyaltylobby.com/wp-content/uploads/2025/02/Royal-Air-Maroc-Safar-Flyer-Status-Booster-2025-Cards.png",
+     "basis": "No red on this card."
     }
    ],
    "notes": ""
@@ -4791,45 +5243,49 @@
      "name": "Classic",
      "alliance": null,
      "bg": [
-      "#0E688F",
-      "#0B2430"
+      "#193F6F",
+      "#0B275E"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://d94tn94v8mvlz.cloudfront.net/blog/wp-content/uploads/2015/09/SkyPearlClub_membership-levels.jpg"
+     "source": "https://skypearl.csair.com/cn/images/20200628_1.jpg",
+     "basis": "Dark blue with a bright blue glow (#008bc9)."
     },
     {
      "name": "Silver",
      "alliance": null,
      "bg": [
-      "#555A56",
-      "#282A27"
+      "#888787",
+      "#B9B8B8"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://d94tn94v8mvlz.cloudfront.net/blog/wp-content/uploads/2015/09/SkyPearlClub_membership-levels.jpg"
+     "source": "https://skypearl.csair.com/",
+     "basis": "official"
     },
     {
      "name": "Gold",
      "alliance": null,
      "bg": [
-      "#693714",
-      "#2D170A"
+      "#CBB06A",
+      "#7C5E2F"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://d94tn94v8mvlz.cloudfront.net/blog/wp-content/uploads/2015/09/SkyPearlClub_membership-levels.jpg"
+     "source": "https://skypearl.csair.com/",
+     "basis": "official"
     },
     {
      "name": "Platinum",
      "alliance": null,
      "bg": [
-      "#464449",
-      "#0A0A0C"
+      "#1B181E",
+      "#B2AEAE"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://efly.vn/uploads/images/hang_hang_khong/china-southern-airlines-sky-pearl-club-la-gi-2.jpg"
+     "source": "https://skypearl.csair.com/",
+     "basis": "Near-black; second colour is the light corner."
     }
    ],
    "notes": "Left SkyTeam. The Classic, Silver and Gold pictures are older ones."
@@ -4852,7 +5308,8 @@
      "ink": "#FFFFFF",
      "confidence": "SEEN",
      "source": "https://activity.ceair.com/UI/41022/pc/images/card.png",
-     "allianceNote": "not confirmed, so not shown"
+     "allianceNote": "not confirmed, so not shown",
+     "basis": "Card picture opened again and looked at; earlier colour kept."
     },
     {
      "name": "Silver",
@@ -4861,31 +5318,36 @@
       "#DBDBDC"
      ],
      "ink": "#1A1A1A",
-     "confidence": "SEEN",
-     "source": "https://activity.ceair.com/UI/41022/pc/images/card.png",
-     "allianceNote": "not confirmed, so not shown"
+     "confidence": "LIKELY",
+     "source": "https://activity.ceair.com/",
+     "allianceNote": "not confirmed, so not shown",
+     "basis": "OLD design: the 2026 Silver card was not found."
     },
     {
      "name": "Gold",
      "alliance": null,
      "bg": [
-      "#E9D05E"
+      "#BCAB97",
+      "#A49381"
      ],
-     "ink": "#1A1A1A",
+     "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://activity.ceair.com/UI/41022/pc/images/card.png",
-     "allianceNote": "not confirmed, so not shown"
+     "source": "https://a.storyblok.com/f/271050/980x600/9300d3b3a0/mu-gold-2026.png",
+     "allianceNote": "not confirmed, so not shown",
+     "basis": "Soft beige gold. SkyTeam picture of the 2026 card (mu-gold-2026.png)."
     },
     {
      "name": "Platinum",
      "alliance": null,
      "bg": [
-      "#1D1E1E"
+      "#434F5A",
+      "#65717D"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://activity.ceair.com/UI/41022/pc/images/card.png",
-     "allianceNote": "not confirmed, so not shown"
+     "source": "https://a.storyblok.com/f/271050/980x600/4c39cb2a4a/mu-platinum-2026.png",
+     "allianceNote": "not confirmed, so not shown",
+     "basis": "Blue slate. SkyTeam picture of the 2026 card (mu-platinum-2026.png)."
     }
    ],
    "notes": ""
@@ -4903,51 +5365,60 @@
      "name": "Blue",
      "alliance": null,
      "bg": [
-      "#0154C9"
+      "#025AC9",
+      "#1785C6"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://egyptian-gazette.com/wp-content/uploads/2024/07/egyptair-plus-20-x3-en-pdf-jpg.webp"
+     "source": "https://egyptian-gazette.com/wp-content/uploads/2024/07/egyptair-plus-20-x3-en-pdf-jpg.webp",
+     "basis": "Bright blue."
     },
     {
      "name": "Silver",
      "alliance": "Silver",
      "bg": [
-      "#C5CFCE"
+      "#C7D1D0",
+      "#899897"
      ],
      "ink": "#1A1A1A",
      "confidence": "SEEN",
-     "source": "https://egyptian-gazette.com/wp-content/uploads/2024/07/egyptair-plus-20-x3-en-pdf-jpg.webp"
+     "source": "https://egyptian-gazette.com/wp-content/uploads/2024/07/egyptair-plus-20-x3-en-pdf-jpg.webp",
+     "basis": "photo"
     },
     {
      "name": "Gold",
      "alliance": "Gold",
      "bg": [
-      "#997405"
+      "#A37B00",
+      "#8C6400"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://egyptian-gazette.com/wp-content/uploads/2024/07/egyptair-plus-20-x3-en-pdf-jpg.webp"
+     "source": "https://egyptian-gazette.com/wp-content/uploads/2024/07/egyptair-plus-20-x3-en-pdf-jpg.webp",
+     "basis": "photo"
     },
     {
      "name": "Elite",
      "alliance": "Gold",
      "bg": [
-      "#850200"
+      "#890200",
+      "#A70400"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://egyptian-gazette.com/wp-content/uploads/2024/07/egyptair-plus-20-x3-en-pdf-jpg.webp"
+     "source": "https://egyptian-gazette.com/wp-content/uploads/2024/07/egyptair-plus-20-x3-en-pdf-jpg.webp",
+     "basis": "Deep red."
     },
     {
      "name": "Platinum",
      "alliance": "Gold",
      "bg": [
-      "#080A09"
+      "#080908"
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://egyptian-gazette.com/wp-content/uploads/2024/07/egyptair-plus-20-x3-en-pdf-jpg.webp"
+     "source": "https://egyptian-gazette.com/wp-content/uploads/2024/07/egyptair-plus-20-x3-en-pdf-jpg.webp",
+     "basis": "Black."
     }
    ],
    "notes": "The Elite card is red."
@@ -4965,31 +5436,34 @@
      "name": "Ruby",
      "alliance": null,
      "bg": [
-      "#9B1B30"
+      "#ED2024"
      ],
      "ink": "#FFFFFF",
-     "confidence": "NAME",
-     "source": "https://businessradar.co.ke/asante-rewards-tiers/"
+     "confidence": "SEEN",
+     "source": "https://asante.kenya-airways.com/ccms-api/attachments/download/ruby-status",
+     "basis": "official"
     },
     {
      "name": "Silver",
      "alliance": "Elite",
      "bg": [
-      "#C6C2C3"
+      "#C5C2C3"
      ],
-     "ink": "#1A1A1A",
+     "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://loyaltylobby.com/wp-content/uploads/2025/08/Kenya-Airways-Asante-Cards-2025.png"
+     "source": "https://asante.kenya-airways.com/ccms-api/attachments/download/silver-status",
+     "basis": "official"
     },
     {
      "name": "Gold",
      "alliance": "Elite Plus",
      "bg": [
-      "#D0AB39"
+      "#D0AB3A"
      ],
-     "ink": "#1A1A1A",
+     "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://loyaltylobby.com/wp-content/uploads/2025/08/Kenya-Airways-Asante-Cards-2025.png"
+     "source": "https://asante.kenya-airways.com/ccms-api/attachments/download/gold-elite-status",
+     "basis": "official"
     },
     {
      "name": "Platinum",
@@ -4999,7 +5473,8 @@
      ],
      "ink": "#FFFFFF",
      "confidence": "SEEN",
-     "source": "https://loyaltylobby.com/wp-content/uploads/2025/08/Kenya-Airways-Asante-Cards-2025.png"
+     "source": "https://asante.kenya-airways.com/ccms-api/attachments/download/platinum-status",
+     "basis": "official"
     }
    ],
    "notes": "Ruby card not seen."
@@ -5017,11 +5492,13 @@
      "name": "Teal",
      "alliance": null,
      "bg": [
-      "#50AFAE"
+      "#017F7C",
+      "#0B8481"
      ],
-     "ink": "#1A1A1A",
-     "confidence": "DESCRIBED",
-     "source": "https://awardwallet.com/blog/wp-content/uploads/2025/02/WestJet-Tiers.png"
+     "ink": "#FFFFFF",
+     "confidence": "SEEN",
+     "source": "https://frugalflyer.ca/wp-content/uploads/2025/01/westjet-rewards-teal-membership-card.png",
+     "basis": "Teal; second colour is the leaf."
     },
     {
      "name": "Silver",
@@ -5030,18 +5507,21 @@
       "#A0B0BB"
      ],
      "ink": "#1A1A1A",
-     "confidence": "DESCRIBED",
-     "source": "https://awardwallet.com/blog/wp-content/uploads/2025/02/WestJet-Tiers.png"
+     "confidence": "LIKELY",
+     "source": "https://www.westjet.com/",
+     "basis": "Card not seen: this is the colour of WestJet's Silver tier chevron."
     },
     {
      "name": "Gold",
      "alliance": null,
      "bg": [
-      "#CC9D52"
+      "#CE9641",
+      "#D49D4C"
      ],
      "ink": "#1A1A1A",
-     "confidence": "DESCRIBED",
-     "source": "https://awardwallet.com/blog/wp-content/uploads/2025/02/WestJet-Tiers.png"
+     "confidence": "SEEN",
+     "source": "https://www.westjet.com/",
+     "basis": "WestJet's own app picture, read from the Google Images preview."
     },
     {
      "name": "Platinum",
@@ -5050,8 +5530,9 @@
       "#5A727A"
      ],
      "ink": "#FFFFFF",
-     "confidence": "DESCRIBED",
-     "source": "https://awardwallet.com/blog/wp-content/uploads/2025/02/WestJet-Tiers.png"
+     "confidence": "LIKELY",
+     "source": "https://www.westjet.com/",
+     "basis": "Card not seen: this is the colour of WestJet's Platinum tier chevron."
     }
    ],
    "notes": "Colours are WestJet's own tier symbols; no card picture found."
@@ -5069,51 +5550,56 @@
      "name": "Básico",
      "alliance": null,
      "bg": [
-      "#6AD1E2"
+      "#99E0EB"
      ],
-     "ink": "#1A1A1A",
-     "confidence": "DESCRIBED",
-     "source": "https://altarendablog.com.br/wp-content/uploads/2026/08/AZ1-768x713.jpg"
+     "ink": "#001D39",
+     "confidence": "SEEN",
+     "source": "https://www.cartoesdecredito.me/wp-content/uploads/2025/08/categorias-azul-fidelidade.png",
+     "basis": "Level tile, not a card."
     },
     {
      "name": "Topázio",
      "alliance": null,
      "bg": [
-      "#0499D8"
+      "#40B5E6"
      ],
-     "ink": "#FFFFFF",
-     "confidence": "DESCRIBED",
-     "source": "https://altarendablog.com.br/wp-content/uploads/2026/08/AZ1-768x713.jpg"
+     "ink": "#001D39",
+     "confidence": "SEEN",
+     "source": "https://www.cartoesdecredito.me/wp-content/uploads/2025/08/categorias-azul-fidelidade.png",
+     "basis": "Level tile, not a card."
     },
     {
      "name": "Safira",
      "alliance": null,
      "bg": [
-      "#025D97"
+      "#0061A0"
      ],
      "ink": "#FFFFFF",
-     "confidence": "DESCRIBED",
-     "source": "https://altarendablog.com.br/wp-content/uploads/2026/08/AZ1-768x713.jpg"
+     "confidence": "SEEN",
+     "source": "https://www.cartoesdecredito.me/wp-content/uploads/2025/08/categorias-azul-fidelidade.png",
+     "basis": "Level tile, not a card."
     },
     {
      "name": "Diamante",
      "alliance": null,
      "bg": [
-      "#013E71"
+      "#003D70"
      ],
      "ink": "#FFFFFF",
-     "confidence": "DESCRIBED",
-     "source": "https://altarendablog.com.br/wp-content/uploads/2026/08/AZ1-768x713.jpg"
+     "confidence": "SEEN",
+     "source": "https://www.cartoesdecredito.me/wp-content/uploads/2025/08/categorias-azul-fidelidade.png",
+     "basis": "Level tile, not a card."
     },
     {
      "name": "Diamante Unique",
      "alliance": null,
      "bg": [
-      "#041E41"
+      "#041E42"
      ],
      "ink": "#FFFFFF",
-     "confidence": "DESCRIBED",
-     "source": "https://altarendablog.com.br/wp-content/uploads/2026/08/AZ1-768x713.jpg"
+     "confidence": "SEEN",
+     "source": "https://www.cartoesdecredito.me/wp-content/uploads/2025/08/categorias-azul-fidelidade.png",
+     "basis": "Level tile, not a card."
     }
    ],
    "notes": "Colours are from the tier table; no card picture found."

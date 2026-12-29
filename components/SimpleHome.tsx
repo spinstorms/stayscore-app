@@ -2,7 +2,7 @@ import { router, useFocusEffect, useIsFocused } from 'expo-router';
 import { fmtNum } from '../lib/format';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
-import Animated from 'react-native-reanimated';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import type { ImageSource } from 'expo-image';
 import { airportCountry } from '../lib/airports';
 import { sharpPhotoUri } from '../lib/collections';
@@ -62,8 +62,31 @@ function wholeWordSize(title: string, base: number, room: number, scale: number)
   return longest * base * scale > room ? Math.max(17, Math.floor(room / (longest * scale))) : base;
 }
 
+const WEATHER_FACES: { key: string; words: [string, string] }[] = [
+  { key: 'caribbean', words: ['Warm sea', 'Blue skies'] },
+  { key: 'egypt', words: ['Hot', 'Little rain'] },
+  { key: 'switzerland', words: ['Cold', 'Snow'] },
+  { key: 'greece', words: ['Warm', 'Blue skies'] },
+  { key: 'canada', words: ['Mild', 'Not humid'] },
+];
+/** The weather finder's photo changes: sea, desert, snow, islands, lakes, each with its own weather in words (Oliver, 29 Dec 2026: "that should rotate, so it's not just a mountain") */
+export function useWeatherFace(skip?: string) {
+  const here = useIsFocused();
+  const still = useReducedMotion();
+  // another one first each time the app opens
+  const [at, setAt] = useState(() => Math.floor(Date.now() / 60000) % WEATHER_FACES.length);
+  useEffect(() => {
+    if (!here || still) return undefined;
+    const timer = setInterval(() => setAt((n) => n + 1), 6000);
+    return () => clearInterval(timer);
+  }, [here, still]);
+  const faces = WEATHER_FACES.filter((f) => f.key !== skip);
+  const face = faces[at % faces.length];
+  return { photo: REGIONAL_PHOTO_ASSETS[face.key], sub: face.words.map((w) => t(w)).join(' · '), fade: true };
+}
+
 /** One big photo with its name, filling the room it is given. */
-export function Choice({ title, sub, photo, tiny, backup, onPress, onError, big, top, badge, badgeColor, score, logo, dim, clear, calm, fromTop }: { /** a wide strip of a photo whose subject reaches its top edge: never cut there */ fromTop?: boolean; /** the StayOdds score, on the same white plate as everywhere else */ score?: React.ReactNode; /** a row of a long list: there at once, with no opening of its own */ calm?: boolean; /** room kept free at the right of the words, for a button on the card */ clear?: number; title: string; sub: string; photo: Photo; /** a very small copy inside the code itself, shown until the photo is there */ tiny?: Photo | string; /** the same photo online, if the phone cannot read its own copy */ backup?: Photo; onPress: () => void; onError?: () => void; big?: boolean; /** a small plane and word above the title */ top?: string; badge?: string; badgeColor?: string; /** the hotel's logo, top left */ logo?: React.ReactNode; /** a darker shade under the words, for pale photos in smaller boxes */ dim?: boolean }) {
+export function Choice({ title, sub, photo, tiny, backup, onPress, onError, big, top, badge, badgeColor, score, logo, dim, clear, calm, fromTop, fade }: { /** the photo changes while you look: the next one fades in over it */ fade?: boolean; /** a wide strip of a photo whose subject reaches its top edge: never cut there */ fromTop?: boolean; /** the StayOdds score, on the same white plate as everywhere else */ score?: React.ReactNode; /** a row of a long list: there at once, with no opening of its own */ calm?: boolean; /** room kept free at the right of the words, for a button on the card */ clear?: number; title: string; sub: string; photo: Photo; /** a very small copy inside the code itself, shown until the photo is there */ tiny?: Photo | string; /** the same photo online, if the phone cannot read its own copy */ backup?: Photo; onPress: () => void; onError?: () => void; big?: boolean; /** a small plane and word above the title */ top?: string; badge?: string; badgeColor?: string; /** the hotel's logo, top left */ logo?: React.ReactNode; /** a darker shade under the words, for pale photos in smaller boxes */ dim?: boolean }) {
   // a photo that fails, or has not come after 2.5 seconds, is asked for again, then taken from the web (Oliver's Pixel,
   // 27 Dec 2026: Flights and Trips stayed plain blue)
   const [turn, setTurn] = useState(0);
@@ -126,6 +149,7 @@ export function Choice({ title, sub, photo, tiny, backup, onPress, onError, big,
         onLayout={logo ? (e) => setLow(e.nativeEvent.layout.height < 150) : undefined}
         contentFit="cover"
         contentPosition={fromTop ? 'top' : 'center'}
+        transition={fade ? 900 : undefined}
         cachePolicy="memory-disk"
         onLoad={() => setThere(true)}
         onError={() => {
@@ -269,9 +293,10 @@ function useHomeCards(hotels: Hotel[], trips: TripCollection[]) {
   ) : <Choice key="t" title={t('Trips')} sub={t('Hotels and flights in one place')} photo={REGIONAL_PHOTO_ASSETS[tripPlace]} dim tiny={HOME_TINY[tripPlace]} backup={tripIso ? countryPhotoOnline(tripIso) : undefined} onPress={toTrips} />);
   const flightsCard = spot('flights', next ? <NextFlightChoice key="f" f={next} /> : <Choice key="f" title={t('Flights')} sub={t('Gate, delays and landing time')} photo={GLOBE} tiny={HOME_TINY.globe} backup={countryPhotoOnline('globe')} onPress={() => router.push('/flights' as never)} />);
   // find a place by its weather, a card of its own (Oliver, 29 Dec 2026: "should be a tile and not hidden away. It's
-  // useful"). The Matterhorn, unless the flight or the trip beside it is going there too
+  // useful"). No Matterhorn when the flight or the trip beside it is going there too
   const alps = flightLand === 'CH' || nextTrip?.hotelIds.some((id) => hotels.find((h) => h.id === id.split('#')[0])?.country === 'Switzerland');
-  const weatherCard = <Choice key="w" title={t('Weather')} sub={t('Hot, dry or snowy, month by month')} photo={alps ? REGIONAL_PHOTO_ASSETS.norway : REGIONAL_PHOTO_ASSETS.switzerland} tiny={alps ? undefined : HOME_TINY.switzerland} dim backup={countryPhotoOnline(alps ? 'NO' : 'CH')} onPress={() => router.push('/by-weather' as never)} />;
+  const weatherFace = useWeatherFace(alps ? 'switzerland' : undefined);
+  const weatherCard = <Choice key="w" title={t('Weather')} {...weatherFace} dim onPress={() => router.push('/by-weather' as never)} />;
   return { soon, flightTrip, hotelsCard, flightsCard, tripsCard, weatherCard };
 }
 
