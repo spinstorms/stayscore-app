@@ -178,7 +178,8 @@ export const artUrl = (art, q) => `${ART}?${new URLSearchParams({ art, ...q, v: 
 
 /** the traveller's own status card, airline or hotel, in the colour of the real card and laid out like the Apple one */
 export function googleStatus(card, issuer = ISSUER_ID) {
-  const serial = safeId(`status4-${card.airline || card.programme}-${card.number || card.tier}`);
+  // the same name since 29 Dec 2026, so adding a card again updates the one already in Wallet instead of making a second
+  const serial = safeId(`status3-${card.airline || card.programme}-${card.number || card.tier}`);
   const alliance = Boolean(card.alliance && card.allianceTier);
   const by = 'by';
   const site = issuerSite(card);
