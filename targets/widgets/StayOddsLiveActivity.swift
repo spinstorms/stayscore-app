@@ -2215,46 +2215,149 @@ private struct SmallFamilyReader<Full: View>: View {
   }
 }
 
-/// N96: the Watch / small card: route, a moving bar in the air, one big timer that fits, and the hotel after landing.
+/// The Watch's Smart Stack card (and CarPlay's small one). Oliver, 29 Dec 2026: the counter and the flight's length always; the gate,
+/// terminal and seat at the airport (the gate big in the last 45 minutes); any delay with the new time; where the plane is (ADS-B)
+/// while it is up; the belt after landing. No "UK now": the watch shows the time itself and redraws this too seldom (4 minutes behind).
+/// Apple gives it 152 x 69.5 pt (40 mm) to 198 x 81.5 pt (Ultra 3): the first size that is whole.
 @available(iOS 16.2, *)
 private struct WatchSmallLiveView: View {
   let m: LiveModel
-  var body: some View {
-    VStack(alignment: .leading, spacing: 4) {
-      HStack(spacing: 4) {
-        Image(systemName: m.isFlight ? "airplane" : "bed.double.fill").font(.system(size: 12, weight: .bold)).foregroundStyle(LiveBrand.coral)
-        Text(m.hasRoute ? "\(m.a.fromCode ?? "") → \(m.a.toCode ?? "")" : (m.a.hotelName ?? "StayOdds"))
-          .font(.system(size: 14, weight: .black)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
-        Spacer(minLength: 2)
-        Text(m.statusText).font(.system(size: 11, weight: .bold)).foregroundStyle(m.statusColor).lineLimit(1)
-      }
-      if m.isFlight, m.phase == "landed" {
-        LiveTitle(m.a.hotelName ?? "Welcome", 15)
-        if let odds = m.s.stayOdds { Text("\(odds)% StayOdds").font(.system(size: 12, weight: .bold)).foregroundStyle(LiveBrand.apricot) }
-      } else if m.isFlight {
-        let goal = m.beforeDeparture ? (m.depart ?? m.s.targetDate) : (m.arrive ?? m.s.targetDate)
-        HStack(alignment: .firstTextBaseline) {
-          Text(m.beforeDeparture ? "Leaves in" : "Lands in").font(.system(size: 11, weight: .semibold)).foregroundStyle(LiveBrand.sand)
-          Spacer(minLength: 4)
-          FlightCountdown(goal: goal)
-            .font(.system(size: 20, weight: .black, design: .rounded)).monospacedDigit().foregroundStyle(m.statusColor)
-            .multilineTextAlignment(.trailing).lineLimit(1).minimumScaleFactor(0.6)
+  var body: some View { ViewThatFits(in: .vertical) { WatchSmallCard(m: m, tight: 0); WatchSmallCard(m: m, tight: 1); WatchSmallCard(m: m, tight: 2) } }
+}
+
+@available(iOS 16.2, *)
+private struct WatchSmallCard: View {
+  let m: LiveModel
+  /// 0 as drawn, 2 for the smallest watch
+  let tight: Int
+
+  private static func filled(_ s: String?) -> String? { s.flatMap { $0.isEmpty ? nil : $0 } }
+  private var gate: String? { Self.filled(m.s.gate) }
+  /// "A10-A22" is too long to stand big beside the timer: it goes on the line below
+  private var gateBig: Bool { m.phase == "boarding" && (gate.map { $0.count <= 4 } ?? false) }
+  private var small: CGFloat { 11 }
+  private var big: CGFloat { [20, 19, 17][tight] }
+  /// "10h 50m"
+  private var length: String? {
+    guard let d = m.depart, let r = m.arrive, r > d else { return nil }
+    let min = Int(r.timeIntervalSince(d) / 60)
+    return min >= 60 ? "\(min / 60)h \(min % 60)m" : "\(min)m"
+  }
+  private var status: String {
+    if m.phase == "air", let l = length { return "\(l) flight" }
+    if m.isDelayed, !m.isCancelled { return "Late \(m.delay >= 60 ? "\(m.delay / 60)h \(m.delay % 60)m" : "\(m.delay)m")" }
+    return m.statusText
+  }
+  /// before take-off: the new time if it is late, the gate, the terminal, the seat
+  private var airport: String {
+    let late = m.isDelayed ? Self.filled(m.leftClock).map { "Now \($0)" } : nil
+    let g = gateBig ? nil : gate.map { "Gate \($0)" } ?? (m.a.mode == "flight" && late == nil ? "Gate to come" : nil)
+    let t = Self.filled(m.a.terminal).map { late == nil ? "Terminal \($0)" : "T\($0)" }
+    let seat = gateBig ? Self.filled(m.a.seat).map { "Seat \($0)" } : nil
+    return [late, g, t, seat].compactMap { $0 }.joined(separator: " · ")
+  }
+  /// both landing times, where there is no word from the plane
+  private var landing: String {
+    guard let at = Self.filled(m.arriveClock) else { return "" }
+    return "Lands \(at)" + (m.homeClock.map { " · \($0) \(m.homeName)" } ?? "")
+  }
+  private var route: String { m.hasRoute ? "\(m.a.fromCode ?? "") → \(m.a.toCode ?? "")" : (m.a.hotelName ?? "StayOdds") }
+  private var statusShort: String { m.phase == "air" ? length ?? status : status }
+  private func head(_ words: String, _ said: String, _ size: CGFloat, icon: Bool, whole: Bool = true) -> some View {
+    HStack(spacing: 4) {
+      if icon { Image(systemName: m.isFlight ? "airplane" : "bed.double.fill").font(.system(size: 12, weight: .bold)).foregroundStyle(LiveBrand.coral) }
+      if whole { Text(words).font(.system(size: size, weight: .black)).foregroundStyle(.white).lineLimit(1).fixedSize() }
+      else { LiveTitle(words, size) } // a long hotel name loses its last words, never a half word
+      Spacer(minLength: 2)
+      Text(said).font(.system(size: 11, weight: .bold)).foregroundStyle(m.statusColor).lineLimit(1).fixedSize()
+    }
+  }
+  /// "Leaves in" over the flight's length; on the smallest watch a little plane stands for the word
+  private var leaves: some View {
+    VStack(alignment: .leading, spacing: 0) {
+      Text("Leaves in").foregroundStyle(LiveBrand.sand)
+      if let l = length {
+        ViewThatFits(in: .horizontal) {
+          Text("\(l) flight").fixedSize()
+          (Text(Image(systemName: "airplane")) + Text(" \(l)")).fixedSize()
         }
-        if !m.beforeDeparture, let d = m.depart, let r = m.arrive, r > d {
-          ProgressView(timerInterval: d...r, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
-            .progressViewStyle(.linear).tint(m.statusColor)
-        }
-        if let p = m.plane { PlaneLine(p, now: Date(), size: 11, weight: .semibold).foregroundStyle(.white) }
-        if let tz = m.homeZone {
-          HStack(spacing: 3) { Text("\(m.homeName) now").foregroundStyle(LiveBrand.sand); HomeNow(tz: tz).foregroundStyle(.white).fontWeight(.bold) }
-            .font(.system(size: 11, weight: .semibold)).lineLimit(1)
-        }
-      } else {
-        FlightCountdown(goal: m.s.targetDate)
-          .font(.system(size: 20, weight: .black, design: .rounded)).monospacedDigit().foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6)
+        .foregroundStyle(.white)
       }
     }
-    .padding(10)
+    .font(.system(size: small, weight: .semibold)).lineLimit(1)
+  }
+  private func label(_ top: String, _ under: String?) -> some View {
+    VStack(alignment: .leading, spacing: 0) {
+      Text(top).foregroundStyle(LiveBrand.sand)
+      if let under { Text(under).foregroundStyle(.white) }
+    }
+    .font(.system(size: small, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
+  }
+  private func foot(_ words: String) -> some View {
+    Text(words).font(.system(size: tight == 2 ? 11 : 12, weight: .bold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.75)
+  }
+  private func timer(_ goal: Date, _ tint: Color) -> some View {
+    FlightCountdown(goal: goal)
+      .font(.system(size: big, weight: .black, design: .rounded)).monospacedDigit().foregroundStyle(tint)
+      .multilineTextAlignment(.trailing).lineLimit(1).minimumScaleFactor(0.6)
+  }
+  var body: some View {
+    VStack(alignment: .leading, spacing: [3, 2, 1][tight]) {
+      // never cut with dots: smaller, then without the little plane, then only where it goes
+      ViewThatFits(in: .horizontal) {
+        head(route, status, tight == 2 ? 13 : 14, icon: true)
+        head(route, status, 12.5, icon: true)
+        head(route, statusShort, 12, icon: true)
+        head(route, statusShort, 12, icon: false)
+        head(m.hasRoute ? "→ \(m.a.toCode ?? "")" : route, statusShort, 12, icon: false, whole: m.hasRoute)
+      }
+      if m.isFlight, m.phase == "landed" { landed }
+      else if m.isCancelled {
+        Text("Check the airline app").font(.system(size: 14, weight: .bold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
+      } else if m.isFlight, m.beforeDeparture { before }
+      else if m.isFlight { air }
+      else { timer(m.s.targetDate, .white) }
+    }
+    .padding(.horizontal, 10).padding(.vertical, [8, 6, 5][tight])
+    .frame(maxWidth: .infinity, alignment: .leading)
+  }
+  @ViewBuilder private var before: some View {
+    HStack(spacing: 4) {
+      if gateBig, let g = gate {
+        Text("Gate \(g)").font(.system(size: big, weight: .black, design: .rounded)).foregroundStyle(m.statusColor).lineLimit(1).minimumScaleFactor(0.6)
+      } else {
+        leaves
+      }
+      Spacer(minLength: 2)
+      timer(m.depart ?? m.s.targetDate, gateBig ? .white : m.statusColor)
+    }
+    if !airport.isEmpty { foot(airport) }
+  }
+  @ViewBuilder private var air: some View {
+    let heard = m.plane.flatMap { $0.lines(Date()).isEmpty ? nil : $0 }
+    HStack(spacing: 4) {
+      if heard != nil, let at = Self.filled(m.arriveClock) { label("Lands \(at)", tight == 2 ? nil : m.homeClock.map { "\($0) \(m.homeName)" }) }
+      else { label("Lands in", nil) }
+      Spacer(minLength: 2)
+      timer(m.arrive ?? m.s.targetDate, m.statusColor)
+    }
+    if let d = m.depart, let r = m.arrive, r > d {
+      ProgressView(timerInterval: d...r, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
+        .progressViewStyle(.linear).tint(m.statusColor)
+    }
+    if let heard { PlaneLine(heard, now: Date(), size: tight == 2 ? 11 : 12, weight: .bold).foregroundStyle(.white) }
+    else if !landing.isEmpty { foot(landing) }
+  }
+  @ViewBuilder private var landed: some View {
+    let belt = Self.filled(m.s.baggage)
+    if let belt {
+      HStack(alignment: .firstTextBaseline, spacing: 6) {
+        Text("Belt \(belt)").font(.system(size: big, weight: .black, design: .rounded)).foregroundStyle(m.statusColor)
+        if let t = Self.filled(m.s.arriveTerminal) { Text("Terminal \(t)").font(.system(size: 12, weight: .semibold)).foregroundStyle(LiveBrand.sand) }
+      }.lineLimit(1).minimumScaleFactor(0.7)
+    }
+    LiveTitle(m.a.hotelName ?? "Welcome", belt == nil ? 15 : 13)
+    if belt == nil, let odds = m.s.stayOdds { Text("\(odds)% StayOdds").font(.system(size: 12, weight: .bold)).foregroundStyle(LiveBrand.apricot) }
   }
 }
 
