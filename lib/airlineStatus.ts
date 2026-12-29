@@ -85,6 +85,22 @@ export const AIRLINE_PROGRAMMES: AirlineProgramme[] = [
   { id: 'ad', airline: 'AD', airlineName: 'Azul', programme: 'Azul Fidelidade', tiers: [{ name: 'Básico' }, { name: 'Topázio' }, { name: 'Safira' }, { name: 'Diamante' }, { name: 'Diamante Unique' }] },
 ];
 
+/** A programme whose levels change on a known day: the list to pick from changes by itself, and a saved level gets its new name. */
+export const LEVEL_CHANGES: Record<string, { from: string; tiers: AirlineTier[]; renamed: Record<string, string> }> = {
+  // announced 15 October 2026: A-List becomes Silver, A-List Preferred becomes Gold, and Platinum is new
+  wn: { from: '2027-01-01', tiers: [{ name: 'Member' }, { name: 'Silver' }, { name: 'Gold' }, { name: 'Platinum' }], renamed: { 'A-List': 'Silver', 'A-List Preferred': 'Gold' } },
+};
+const changed = (id: string, now: Date) => {
+  const c = LEVEL_CHANGES[id];
+  if (!c) return undefined;
+  const [y, m, d] = c.from.split('-').map(Number);
+  return now >= new Date(y, m - 1, d) ? c : undefined;
+};
+/** The levels to pick from today. */
+export const tiersOn = (p: AirlineProgramme, now = new Date()): AirlineTier[] => changed(p.id, now)?.tiers ?? p.tiers;
+/** A saved level by today's name. */
+export const tierNameOn = (id: string, tier?: string, now = new Date()) => (tier && changed(id, now)?.renamed[tier]) || tier;
+
 /** Airlines whose flights also count for a programme above (e.g. KLM flights for Flying Blue). */
 const ALSO: Record<string, string> = { KL: 'fb', AZ: 'lh', FJ: 'aa', LX: 'lh', OS: 'lh', SN: 'lh', EW: 'lh', HA: 'as' };
 
@@ -115,6 +131,7 @@ export async function airlineStatuses(): Promise<Record<string, AirlineStatus>> 
     const raw = await AsyncStorage.getItem(KEY);
     const v = raw ? JSON.parse(raw) : {};
     memo = v && typeof v === 'object' ? v : {};
+    for (const [id, x] of Object.entries(memo!)) if (x?.tier) memo![id] = { ...x, tier: tierNameOn(id, x.tier) };
   } catch {
     memo = {};
   }
@@ -152,5 +169,5 @@ export function useAirlineStatuses(): Record<string, AirlineStatus> {
 
 /** The alliance level for a saved tier ("oneworld Sapphire"), when the tier carries one. */
 export function allianceTierFor(p: AirlineProgramme, tier?: string): string | undefined {
-  return p.tiers.find((x) => x.name === tier)?.alliance;
+  return tiersOn(p).find((x) => x.name === tier)?.alliance;
 }

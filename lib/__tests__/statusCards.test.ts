@@ -23,3 +23,13 @@ test('a fading card never fades into its own writing', () => {
     for (const [id, tiers] of Object.entries(table[kind]))
       for (const [name, c] of Object.entries(tiers)) if (c.bg[1] && apart(c.bg[0], c.ink) >= 4) assert.ok(apart(c.bg[1], c.ink) >= 2.9, `${id} ${name}`);
 });
+test('a level that changes on a known day has its colours ready, and old names lead to new ones', () => {
+  const src = readFileSync('lib/airlineStatus.ts', 'utf8');
+  const rows = [...src.matchAll(/^ {2}(\w+): \{ from: '(\d{4}-\d\d-\d\d)', tiers: \[(.*?)\], renamed: \{(.*?)\} \}/gm)];
+  assert.ok(rows.length >= 1);
+  for (const [, id, , tiers, renamed] of rows) {
+    const now = [...tiers.matchAll(/name: '([^']+)'/g)].map((m) => m[1]);
+    for (const n of now) assert.ok(table.air[id]?.[n], `${id} ${n}`);
+    for (const m of renamed.matchAll(/'([^']+)': '([^']+)'/g)) assert.ok(table.air[id]?.[m[1]] && now.includes(m[2]), `${id} ${m[1]}`);
+  }
+});

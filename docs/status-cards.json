@@ -4960,6 +4960,42 @@
      "confidence": "SEEN",
      "source": "https://www.southwest.com/swa-resources/images/mkt/loyalty/rapid_rewards/rrcard-artsalist-pref-cardart.png",
      "basis": "Card until 31 December 2026. From 1 January 2027 this is Gold: #efe5d2 to #9e8663, navy lettering (source: https://images.squarespace-cdn.com/content/v1/63e01c10437ad70adfeef14d/d715375f-86aa-4371-976"
+    },
+    {
+     "name": "Silver",
+     "alliance": null,
+     "bg": [
+      "#E4ECF6",
+      "#828D9D"
+     ],
+     "ink": "#1A2C80",
+     "confidence": "SEEN",
+     "source": "https://images.squarespace-cdn.com/content/v1/63e01c10437ad70adfeef14d/d715375f-86aa-4371-9765-0754d4b4dae4/Starting+January+1%2C+2027%2C+Southwest+Airlines+will+introduce+a+new+three-tier+loyalty+structure+Silver%2C+Gold%2C+and+Platinum..png",
+     "basis": "From 1 January 2027. Navy lettering."
+    },
+    {
+     "name": "Gold",
+     "alliance": null,
+     "bg": [
+      "#EFE5D2",
+      "#9E8663"
+     ],
+     "ink": "#1A2C80",
+     "confidence": "SEEN",
+     "source": "https://images.squarespace-cdn.com/content/v1/63e01c10437ad70adfeef14d/d715375f-86aa-4371-9765-0754d4b4dae4/Starting+January+1%2C+2027%2C+Southwest+Airlines+will+introduce+a+new+three-tier+loyalty+structure+Silver%2C+Gold%2C+and+Platinum..png",
+     "basis": "From 1 January 2027. Navy lettering."
+    },
+    {
+     "name": "Platinum",
+     "alliance": null,
+     "bg": [
+      "#F0E9E2",
+      "#9A958F"
+     ],
+     "ink": "#1A2C80",
+     "confidence": "SEEN",
+     "source": "https://images.squarespace-cdn.com/content/v1/63e01c10437ad70adfeef14d/d715375f-86aa-4371-9765-0754d4b4dae4/Starting+January+1%2C+2027%2C+Southwest+Airlines+will+introduce+a+new+three-tier+loyalty+structure+Silver%2C+Gold%2C+and+Platinum..png",
+     "basis": "From 1 January 2027. Navy lettering."
     }
    ],
    "notes": "Member has no card seen."

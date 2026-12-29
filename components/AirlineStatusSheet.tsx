@@ -2,7 +2,7 @@ import { Ionicons } from '../lib/SystemIcon';
 import React, { useEffect, useRef, useState } from 'react';
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { AIRLINE_LOGO_ASSETS } from '../lib/airlineLogoAssets';
-import { AIRLINE_PROGRAMMES, allianceTierFor, saveAirlineStatus, useAirlineStatuses, type AirlineProgramme, type AirlineStatus } from '../lib/airlineStatus';
+import { AIRLINE_PROGRAMMES, allianceTierFor, saveAirlineStatus, tiersOn, useAirlineStatuses, type AirlineProgramme, type AirlineStatus } from '../lib/airlineStatus';
 import { dkTone } from '../lib/appearance';
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
@@ -94,7 +94,7 @@ export function AirlineStatusSheet({ visible, onClose }: { visible: boolean; onC
                   title={p.programme}
                   sub={p.airlineName}
                   logo={AIRLINE_LOGO_ASSETS[p.airline]}
-                  tiers={p.tiers.map((x) => x.name)}
+                  tiers={tiersOn(p).map((x) => x.name)}
                   draft={d}
                   alliance={p.alliance ? `${p.alliance} ${level ?? ''}`.trim() : undefined}
                   open={open === p.id}
