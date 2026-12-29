@@ -127,6 +127,8 @@ data class Leg(
     val homeAway: Boolean? = null,
     val driveMinutes: Int? = null,
     val heard: Heard? = null,
+    /** the photo of the place this flight lands in, not of the trip as a whole */
+    val regionKey: String? = null,
 ) {
     val isFlight get() = mode == "flight"
 
@@ -566,7 +568,7 @@ data class Snapshot(
             aircraftLogoKey = o.str("aircraftLogoKey"), aircraft = o.str("aircraft"),
             homeTz = o.str("homeTz"), homeAway = if (o.has("homeAway")) o.optBoolean("homeAway") else null,
             driveMinutes = if (o.has("driveMinutes") && !o.isNull("driveMinutes")) o.optInt("driveMinutes") else null,
-            heard = Heard.of(o.optJSONObject("plane")),
+            heard = Heard.of(o.optJSONObject("plane")), regionKey = o.str("regionKey"),
         )
 
         private fun board(o: JSONObject) = Board(

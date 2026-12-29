@@ -235,9 +235,10 @@ function FullInsights() {
   const innerW = Math.max(240, Math.min(effectiveW, twoCol ? 1400 : 960) - horizontalPadding * 2);
   const colWidth = twoCol ? Math.floor((innerW - 16) / 2) : null;
 
-  const panelIn = (colWidth ?? innerW) - 34;
-  const cols = panelIn >= 620 ? 4 : panelIn >= 460 ? 3 : 2;
-  const cardW = Math.floor((panelIn - 10 * (cols - 1)) / cols);
+  // the long list of brands takes the whole width when it is open: beside it half the page stood empty
+  const wallIn = innerW - 34;
+  const wallCols = wallIn >= 1000 ? 6 : wallIn >= 800 ? 5 : wallIn >= 620 ? 4 : wallIn >= 460 ? 3 : 2;
+  const wallW = Math.floor((wallIn - 10 * (wallCols - 1)) / wallCols);
 
   const brandMoney = bIndex && bIndex.value && bIndex.value.length ? (
         <Panel link={`${INSIGHTS_PAGE_URL}#brand-value`} eyebrow="Price and quality" title="Which luxury brands give the most for the money?"
@@ -393,6 +394,28 @@ function FullInsights() {
         <InsightsGuard key={brand}><BrandView brandKey={brand} open={open} openList={(id) => rankListFor(id, 'area').then((k) => k && setRankList({ key: k, me: id }))} /></InsightsGuard>
       ) : (
       <>
+      <Panel full eyebrow="Hotel brands" title="How guests rate each luxury brand"
+        sub="Tap a brand to see every hotel it has, best rated first.">
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+          {brands.map((b, i) => {
+            const top = brandFace(b.brand, b.best);
+            const key = bIndex?.tabs ? Object.entries(bIndex.tabs).find(([, v]) => v.name.toLowerCase() === b.brand.toLowerCase())?.[0] : undefined;
+            return (
+              <BrandCard key={b.brand} name={b.brand} n={b.n} score={b.median} sub={b.min != null ? t('{0} to {1}', { 0: `${b.min}%`, 1: `${b.max}%` }) : undefined}
+                photo={top ? photoFor(top.id) : undefined} logo={b.logo ? (b.logo.startsWith('http') ? b.logo : `${SITE_URL}${b.logo}`) : null}
+                width={/* one left over at the end fills its row */ i === brands.length - 1 && brands.length % wallCols === 1 ? wallW * wallCols + 10 * (wallCols - 1) : wallW} onPress={() => { if (key) setBrand(key); else if (top) open(top.id); }} />
+            );
+          })}
+        </View>
+        <Note>
+          {steady && wide
+            ? `Most consistent: ${steady.brand}, where every rated hotel scores between ${steady.min} and ${steady.max}. Widest spread: ${wide.brand}, from ${wide.min} to ${wide.max}. `
+            : ''}
+          The big number is the typical guest score, the small ones the lowest and highest hotel.
+        </Note>
+      </Panel>
+
+      <Halves w={colWidth}>
       {d.year ? null : brandMoney}
       <Panel eyebrow="Guests versus awards" title="Award winners guests don't love"
         sub="Award-winning hotels that rank lowest with guests in their own country, ranked against the other hotels in that country on StayOdds (countries with 10 or more hotels).">
@@ -410,27 +433,6 @@ function FullInsights() {
         <Note>
           Luxury guest scores sit close together (most are between 88 and 98), so a hotel can rank last in its country on a score
           that is still good. That is why the score and the number of reviews are shown under every rank.
-        </Note>
-      </Panel>
-
-      <Panel eyebrow="Hotel brands" title="How guests rate each luxury brand"
-        sub="Tap a brand to see every hotel it has, best rated first.">
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-          {brands.map((b, i) => {
-            const top = brandFace(b.brand, b.best);
-            const key = bIndex?.tabs ? Object.entries(bIndex.tabs).find(([, v]) => v.name.toLowerCase() === b.brand.toLowerCase())?.[0] : undefined;
-            return (
-              <BrandCard key={b.brand} name={b.brand} n={b.n} score={b.median} sub={b.min != null ? t('{0} to {1}', { 0: `${b.min}%`, 1: `${b.max}%` }) : undefined}
-                photo={top ? photoFor(top.id) : undefined} logo={b.logo ? (b.logo.startsWith('http') ? b.logo : `${SITE_URL}${b.logo}`) : null}
-                width={/* one left over at the end fills its row */ i === brands.length - 1 && brands.length % cols === 1 ? cardW * cols + 10 * (cols - 1) : cardW} onPress={() => { if (key) setBrand(key); else if (top) open(top.id); }} />
-            );
-          })}
-        </View>
-        <Note>
-          {steady && wide
-            ? `Most consistent: ${steady.brand}, where every rated hotel scores between ${steady.min} and ${steady.max}. Widest spread: ${wide.brand}, from ${wide.min} to ${wide.max}. `
-            : ''}
-          The big number is the typical guest score, the small ones the lowest and highest hotel.
         </Note>
       </Panel>
 
@@ -476,9 +478,9 @@ function FullInsights() {
       </Panel>
 
       <Panel eyebrow="Our stays vs guests" title="Where we and other guests disagree most"
-        sub="Our filmed-stay score next to the guest score for the hotels we've stayed in. Below zero: guests liked it more than we did.">
+        sub="Our own score from the stay next to the guests' score.">
         {d.ours.map((o, i) => (
-          <HotelLine key={o.id} id={o.id} name={o.name} first={!i} onPress={() => open(o.id)} pair={[['Us', o.ours], ['Guests', o.g]]} />
+          <HotelLine key={o.id} id={o.id} name={o.name} first={!i} onPress={() => open(o.id)} pair={[['Us', o.ours, of25(o.ours)], ['Guests', o.g]]} />
         ))}
       </Panel>
 
@@ -562,6 +564,8 @@ function FullInsights() {
         </PressableBounce>
       </Panel>
 
+      </Halves>
+
       <Text style={styles.foot}>
         Sources: StayOdds hotel scorecards (guest reviews from booking sites and Tripadvisor, published critic scores, World's 50 Best
         Hotels 2026, MICHELIN Guide 2026 Keys, Forbes Travel Guide 2026, The Telegraph and water policies via isthewaterfree.com,
@@ -585,7 +589,15 @@ function FullInsights() {
   );
 }
 
-function Panel({ eyebrow, title, sub, children, link: linkOverride, plain, open: held, onToggle }: { eyebrow: string; title: string; sub: string; children: React.ReactNode; link?: string; plain?: boolean; /** opened by something else on the page */ open?: boolean; onToggle?: (v: boolean) => void }) {
+/** two columns that each keep their own place: a box that opens on one side never leaves a gap on the other */
+function Halves({ w, children }: { w: number | null; children: React.ReactNode }) {
+  const all = React.Children.toArray(children);
+  if (!w) return <>{all}</>;
+  const side = (k: number) => <View style={{ width: w, gap: 10 }}>{all.filter((_, i) => i % 2 === k)}</View>;
+  return <>{side(0)}{side(1)}</>;
+}
+
+function Panel({ eyebrow, title, sub, children, link: linkOverride, plain, full, open: held, onToggle }: { /** the whole width, open or not */ full?: boolean; eyebrow: string; title: string; sub: string; children: React.ReactNode; link?: string; plain?: boolean; /** opened by something else on the page */ open?: boolean; onToggle?: (v: boolean) => void }) {
   // each question is one line until it is tapped (Oliver, 27 Dec 2026: the full page was "very cluttered")
   const from = React.useContext(OpenContext);
   const [mine, setMine] = useState(from === 'all' || from.includes(eyebrow));
@@ -631,13 +643,13 @@ function Panel({ eyebrow, title, sub, children, link: linkOverride, plain, open:
   };
   if (!isOpen) {
     return (
-      <View style={[styles.panelWrap, colWidth ? { width: colWidth } : { width: '100%' }]}>
+      <View style={[styles.panelWrap, colWidth && !full ? { width: colWidth } : { width: '100%' }]}>
         <View style={[styles.panel, { padding: 0, gap: 0 }]}><LineRow icon={ICONS[eyebrow]} title={t(title)} chevron="down" onPress={toggle} /></View>
       </View>
     );
   }
   return (
-    <View style={[styles.panelWrap, colWidth ? { width: colWidth } : { width: '100%' }]}>
+    <View style={[styles.panelWrap, colWidth && !full ? { width: colWidth } : { width: '100%' }]}>
       <ViewShot ref={shotRef} options={{ format: 'png', quality: 1, result: 'tmpfile', width: 1080 }} style={styles.panel}>
         {busy ? (
           <View style={styles.shareBrand}>
@@ -678,13 +690,16 @@ function Note({ children }: { children: React.ReactNode }) {
 }
 
 /** A hotel as one line: its photo with the brand's logo, the name, and what guests say as a big percentage. */
-function HotelLine({ id, name, sub, score, quiet, pair, chips, onChip, onPress, first, value }: { id: string; name: string; sub?: string; score?: number; /** the lower one of two */ quiet?: boolean; /** two scores side by side, the higher in orange */ pair?: [string, number][]; chips?: string[]; onChip?: (i: number) => void; onPress: () => void; first?: boolean; /** in place of the score */ value?: string }) {
+/** our own hotel scores are a total out of 25 (Oliver), never a percentage; the data holds them out of 100 */
+const of25 = (v: number) => `${v / 4}/25`;
+
+function HotelLine({ id, name, sub, score, quiet, pair, chips, onChip, onPress, first, value }: { id: string; name: string; sub?: string; score?: number; /** the lower one of two */ quiet?: boolean; /** two scores side by side, the higher in orange */ pair?: [string, number, string?][]; chips?: string[]; onChip?: (i: number) => void; onPress: () => void; first?: boolean; /** in place of the score */ value?: string }) {
   const { styles, isDark } = useInsightsStyles();
   const face = React.useContext(FaceContext)(id);
   const best = pair ? Math.max(...pair.map((x) => x[1])) : 0;
   return (
     <View style={first ? null : { borderTopWidth: StyleSheet.hairlineWidth, borderColor: isDark ? '#3A322B' : '#E4D6C6' }}>
-      <PressableBounce scaleTo={0.98} onPress={onPress} accessibilityRole="button" accessibilityLabel={[name, sub, value ?? (score != null ? `${score}%` : ''), ...(pair ?? []).map(([a, b]) => `${t(a)} ${b}%`)].filter(Boolean).join(', ')} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 9 }}>
+      <PressableBounce scaleTo={0.98} onPress={onPress} accessibilityRole="button" accessibilityLabel={[name, sub, value ?? (score != null ? `${score}%` : ''), ...(pair ?? []).map(([a, b, say]) => `${t(a)} ${say ?? `${b}%`}`)].filter(Boolean).join(', ')} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 9 }}>
         <View style={{ width: 84, height: 72, borderRadius: 14, overflow: 'hidden', backgroundColor: '#E7DCC8' }}>
           <Image source={face.photo} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
           <BrandPlate brand={face.brand} hotelId={id} height={9} maxWidth={54} style={{ position: 'absolute', left: 5, bottom: 5 }} />
@@ -694,8 +709,8 @@ function HotelLine({ id, name, sub, score, quiet, pair, chips, onChip, onPress, 
           {sub ? <Text style={styles.small}>{sub}</Text> : null}
           {pair ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 16 }}>
-              {pair.map(([who, v]) => (
-                <Text key={who} style={styles.small}>{t(who)} <Text style={{ fontSize: 17, fontWeight: '900', color: v === best ? (isDark ? '#FF8454' : '#C2410C') : isDark ? '#C2B9AD' : '#574E45' }}>{v}%</Text></Text>
+              {pair.map(([who, v, say]) => (
+                <Text key={who} style={styles.small}>{t(who)} <Text style={{ fontSize: 17, fontWeight: '900', color: v === best ? (isDark ? '#FF8454' : '#C2410C') : isDark ? '#C2B9AD' : '#574E45' }}>{say ?? `${v}%`}</Text></Text>
               ))}
             </View>
           ) : null}
@@ -1268,7 +1283,7 @@ function BrandView({ brandKey, open, openList }: { brandKey: string; open: (id: 
       ) : null}
       {d.ours.length ? (
         <Panel link={link} eyebrow="Our stays vs guests" title={`The ${nm} hotels we filmed`} sub="Our own score from the stay next to the guests' score.">
-          {d.ours.map((h, i) => <BRow key={h.id} id={h.id} rank={i + 1} title={h.name} onPress={() => open(h.id)} sub={`Guests ${h.g} · us ${h.ours}`} score={h.ours!} value={`${h.ours! - h.g > 0 ? '+' : ''}${h.ours! - h.g}`} />)}
+          {d.ours.map((h, i) => <BRow key={h.id} id={h.id} rank={i + 1} title={h.name} onPress={() => open(h.id)} sub={`${t('Guests')} ${h.g}%`} score={h.ours!} value={of25(h.ours!)} />)}
         </Panel>
       ) : null}
       {d.tel.length ? (

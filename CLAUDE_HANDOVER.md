@@ -7,7 +7,7 @@
 - Flight board clock on Android is held white for 2.5 s (`useBoardStatusBar`).
 - Hotel pins: corrections live in the website repo's `data/pin-overrides.json` (Nala Maldives, Four Seasons New York, Nobu Marbella and Venice Venice moved 29 Dec).
 - Oliver's hotel reviews on uncharteditinerary.com are out of 25, as in the app. StayOdds connector 1.2.0 is live with 11 tools.
-- Wear OS still picks the flight photo by the trip, not the landing place (`targets/wear/.../Pages.kt`, FlightPathCard): fix in the next watch build.
+- Wear OS, WRITTEN BUT NOT BUILT FOR THE STORE (goes in the next watch build, needs its row in scripts/verify-next-build.py): the flight photo follows where the flight lands (`Leg.regionKey`; older phones fall back to the trip's), and the countdown never breaks in half on a small watch with large text (`CountLine`).
 
 **29 Dec 2026 02:40 (Mac Claude): 1.8.2 IS WITH APPLE, LOCK SCREEN CARD RULE**
 

@@ -324,7 +324,7 @@ fun TravelPage() {
             val same = snap.legs?.firstOrNull { it.flightCode.replace(" ", "") == board.flightCode.replace(" ", "") && it.fromCode == board.fromCode }
             FlightBoardCard(board, now, homeLanding(same ?: snap.nextLeg(now), board.arriveTime ?: ""), same ?: snap.nextLeg(now))
         }
-        else if (next != null) item { FlightPathCard(next, snap.upcomingTrip?.pic?.copy(imageKey = null, photoUrl = null), now) }
+        else if (next != null) item { FlightPathCard(next, next.regionKey?.let { Pic(null, null, it) } ?: snap.upcomingTrip?.pic?.copy(imageKey = null, photoUrl = null), now) }
         // "We're delayed" (the Apple Watch's N170), from 3 h before take-off until landing (in the air it moves only the landing)
         val dFlight = board?.takeIf { it.isFlight }?.let { it.flightCode to it.departMs } ?: next?.departMs?.let { next.flightCode to it }
         if (dFlight != null && dFlight.first.isNotBlank() && now > dFlight.second - 3 * 3_600_000L && now < maxOf(dFlight.second + 3 * 3_600_000L, board?.arriveMs ?: next?.arriveMs ?: 0L)) {
@@ -624,11 +624,12 @@ fun FlightPathCard(f: Leg, regionPic: Pic?, now: Long) {
 }
 
 @Composable
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 private fun CountLine(words: String, time: String) {
-    Row(verticalAlignment = Alignment.Bottom) {
-        Text(words, color = Color.White.copy(alpha = 0.92f), fontSize = 12.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.width(4.dp))
-        Text(time, color = Color(flightTint(0)), fontSize = 15.sp, fontWeight = FontWeight.Black) // flight colour (no delay known here)
+    // small watch with large text: the time goes under the words, never broken in half ("2:59:" / "54")
+    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(words, color = Color.White.copy(alpha = 0.92f), fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.Bottom))
+        Text(time, color = Color(flightTint(0)), fontSize = 15.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false, modifier = Modifier.align(Alignment.Bottom)) // flight colour (no delay known here)
     }
 }
 

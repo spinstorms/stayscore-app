@@ -989,3 +989,4 @@ Hotel pages: the look at the entrance (Look Around, Street View) is now the firs
 2026-12-29 A first flight makes its own trip, no trip needed first; the Lock Screen line knows when the card is up
 2026-12-29 Map: the card is always the hotel you can see; names and dates share the search bar evenly on folds; the folding tip only on phones that fold; white clock on the flight board from the menu
 2026-12-29 03:42 Lock Screen card: a flight changed or taken out of the trip takes its card with it, and the flight you are on gets its own; the flight board's clock stays white from the start on folding Androids
+2026-12-29 04:13 Insights: our own hotel scores are out of 25; on open folding phones and iPads the brand list fills the page and an opened box no longer leaves a gap beside it

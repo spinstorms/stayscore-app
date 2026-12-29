@@ -303,6 +303,7 @@ ITEMS = [
     ('N278', 'Lock Screen flight card: the two airport codes and the plane line are level whatever stands under them (29 Dec 2026)', [('targets/widgets/StayOddsLiveActivity.swift', r'code \* 1\.193')]),
     ('N279', 'Apple Watch flight card: the photo is of the country the flight lands in, not the next trip (29 Dec 2026)', [('lib/widgetSync.ts', r'N279'), ('targets/watch/StayOddsWatchApp.swift', r'regionKey: next\.regionKey')]),
     ('N280', 'The day you leave: trip widgets say "Today", on iPhone, Android and the watch faces (they said "1 STOP" and "In 0 days") (29 Dec 2026)', [('targets/widgets/StayOddsSnapshot.swift', r'var leavesToday'), ('targets/watch-widgets/StayOddsWatchWidgets.swift', r'whenText'), ('targets/android-widgets/StayOddsAndroidWidgets.kt', r'val leavesToday')]),
+    ('N281', 'Android watch: the flight photo shows where the flight lands, not the trip\'s first place, and the countdown is never broken in half on a small watch with large text (29 Dec 2026)', [('targets/wear/src/main/java/com/stayodds/app/wear/Snapshot.kt', r'regionKey = o\.str'), ('targets/wear/src/main/java/com/stayodds/app/wear/Pages.kt', r'next\.regionKey\?\.let'), ('targets/wear/src/main/java/com/stayodds/app/wear/Pages.kt', r'softWrap = false')]),
 ]
 
 
