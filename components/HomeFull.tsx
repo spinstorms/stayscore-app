@@ -360,6 +360,9 @@ function ExampleFlightRow({ next }: { next: NextFlight }) {
   );
 }
 
+/** a photo across both columns: never thinner than a fifth of its width, or only a slice of the picture shows (29 Dec 2026) */
+const stripH = (w: number) => Math.round(Math.min(290, Math.max(210, w * 0.21)));
+
 /** The weather finder as a photo of its own: it was one line far down Discover (Oliver, 29 Dec 2026: "should be a tile and not hidden away. It's useful") */
 function WeatherTile({ height }: { height: number }) {
   const face = useWeatherFace();
@@ -503,7 +506,7 @@ function Today({ w, hotels, trips, recentIds, focused, tentTip, foldGap, onOpen,
             <InsightBox page="home" />
           </View>
         </View>
-        <WeatherTile height={210} />
+        <WeatherTile height={stripH(w)} />
         {trip && list.length ? <HomeTripMap w={w} hotels={hotels} trips={trips} list={list} idx={at} onPick={setSel} onOpenTrip={openTrip} onOpenHotel={onOpen} /> : null}
         {/* the same two columns as above: the prices over the packing, both as tall as Ask StayOdds beside them */}
         <View style={{ flexDirection: 'row', gap, alignItems: 'stretch' }}>
@@ -648,7 +651,7 @@ function Discover({ w, hotels, top, onOpen, lap }: Props & { w: number }) {
   const ai = <LineRow icon="sparkles" title={t('Connect your AI')} sub={t('ChatGPT, Claude and more')} end={col >= 400 ? <AILogoRow size={19} style={{ gap: 6 }} /> : undefined} onPress={() => go('/connect-ai')} />;
   return (
     <View style={{ gap: 20 }}>
-      <WeatherTile height={two ? 210 : 176} />
+      <WeatherTile height={two ? stripH(w) : 176} />
       {shown.length ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
           {shown.map(({ c, first, count }) => (

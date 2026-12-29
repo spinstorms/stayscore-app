@@ -62,12 +62,15 @@ function wholeWordSize(title: string, base: number, room: number, scale: number)
   return longest * base * scale > room ? Math.max(17, Math.floor(room / (longest * scale))) : base;
 }
 
-const WEATHER_FACES: { key: string; words: [string, string] }[] = [
-  { key: 'caribbean', words: ['Warm sea', 'Blue skies'] },
-  { key: 'egypt', words: ['Hot', 'Little rain'] },
-  { key: 'switzerland', words: ['Cold', 'Snow'] },
-  { key: 'greece', words: ['Warm', 'Blue skies'] },
-  { key: 'canada', words: ['Mild', 'Not humid'] },
+// only photos that still make sense as a low, wide strip, each with `y`: how far down the picture its subject is (Oliver, 29 Dec
+// 2026: "weirdly cropped, or the mountain's in the wrong position ... a bit of sky or a bit of the ground"). The Matterhorn is
+// tall and thin: a strip showed its tip and blue sky, so snow is a whole range, the Andes
+const WEATHER_FACES: { key: string; words: [string, string]; y: number }[] = [
+  { key: 'maldives', words: ['Warm sea', 'Blue skies'], y: 38 },
+  { key: 'egypt', words: ['Hot', 'Little rain'], y: 41 },
+  { key: 'argentina', words: ['Cold', 'Snow'], y: 28 },
+  { key: 'croatia', words: ['Warm', 'Blue skies'], y: 72 },
+  { key: 'canada', words: ['Mild', 'Not humid'], y: 0 },
 ];
 /** The weather finder's photo changes: sea, desert, snow, islands, lakes, each with its own weather in words (Oliver, 29 Dec 2026: "that should rotate, so it's not just a mountain") */
 export function useWeatherFace(skip?: string) {
@@ -82,11 +85,11 @@ export function useWeatherFace(skip?: string) {
   }, [here, still]);
   const faces = WEATHER_FACES.filter((f) => f.key !== skip);
   const face = faces[at % faces.length];
-  return { photo: REGIONAL_PHOTO_ASSETS[face.key], sub: face.words.map((w) => t(w)).join(' · '), fade: true };
+  return { photo: REGIONAL_PHOTO_ASSETS[face.key], sub: face.words.map((w) => t(w)).join(' · '), fade: true, focus: face.y };
 }
 
 /** One big photo with its name, filling the room it is given. */
-export function Choice({ title, sub, photo, tiny, backup, onPress, onError, big, top, badge, badgeColor, score, logo, dim, clear, calm, fromTop, fade }: { /** the photo changes while you look: the next one fades in over it */ fade?: boolean; /** a wide strip of a photo whose subject reaches its top edge: never cut there */ fromTop?: boolean; /** the StayOdds score, on the same white plate as everywhere else */ score?: React.ReactNode; /** a row of a long list: there at once, with no opening of its own */ calm?: boolean; /** room kept free at the right of the words, for a button on the card */ clear?: number; title: string; sub: string; photo: Photo; /** a very small copy inside the code itself, shown until the photo is there */ tiny?: Photo | string; /** the same photo online, if the phone cannot read its own copy */ backup?: Photo; onPress: () => void; onError?: () => void; big?: boolean; /** a small plane and word above the title */ top?: string; badge?: string; badgeColor?: string; /** the hotel's logo, top left */ logo?: React.ReactNode; /** a darker shade under the words, for pale photos in smaller boxes */ dim?: boolean }) {
+export function Choice({ title, sub, photo, tiny, backup, onPress, onError, big, top, badge, badgeColor, score, logo, dim, clear, calm, fromTop, fade, focus }: { /** how far down the photo its subject is, in percent: a low strip shows that part */ focus?: number; /** the photo changes while you look: the next one fades in over it */ fade?: boolean; /** a wide strip of a photo whose subject reaches its top edge: never cut there */ fromTop?: boolean; /** the StayOdds score, on the same white plate as everywhere else */ score?: React.ReactNode; /** a row of a long list: there at once, with no opening of its own */ calm?: boolean; /** room kept free at the right of the words, for a button on the card */ clear?: number; title: string; sub: string; photo: Photo; /** a very small copy inside the code itself, shown until the photo is there */ tiny?: Photo | string; /** the same photo online, if the phone cannot read its own copy */ backup?: Photo; onPress: () => void; onError?: () => void; big?: boolean; /** a small plane and word above the title */ top?: string; badge?: string; badgeColor?: string; /** the hotel's logo, top left */ logo?: React.ReactNode; /** a darker shade under the words, for pale photos in smaller boxes */ dim?: boolean }) {
   // a photo that fails, or has not come after 2.5 seconds, is asked for again, then taken from the web (Oliver's Pixel,
   // 27 Dec 2026: Flights and Trips stayed plain blue)
   const [turn, setTurn] = useState(0);
@@ -148,7 +151,7 @@ export function Choice({ title, sub, photo, tiny, backup, onPress, onError, big,
         style={StyleSheet.absoluteFill}
         onLayout={logo ? (e) => setLow(e.nativeEvent.layout.height < 150) : undefined}
         contentFit="cover"
-        contentPosition={fromTop ? 'top' : 'center'}
+        contentPosition={focus != null ? { top: `${focus}%`, left: '50%' } : fromTop ? 'top' : 'center'}
         transition={fade ? 900 : undefined}
         cachePolicy="memory-disk"
         onLoad={() => setThere(true)}
@@ -295,7 +298,7 @@ function useHomeCards(hotels: Hotel[], trips: TripCollection[]) {
   // find a place by its weather, a card of its own (Oliver, 29 Dec 2026: "should be a tile and not hidden away. It's
   // useful"). No Matterhorn when the flight or the trip beside it is going there too
   const alps = flightLand === 'CH' || nextTrip?.hotelIds.some((id) => hotels.find((h) => h.id === id.split('#')[0])?.country === 'Switzerland');
-  const weatherFace = useWeatherFace(alps ? 'switzerland' : undefined);
+  const weatherFace = useWeatherFace(alps ? 'argentina' : undefined);
   const weatherCard = <Choice key="w" title={t('Weather')} {...weatherFace} dim onPress={() => router.push('/by-weather' as never)} />;
   return { soon, flightTrip, hotelsCard, flightsCard, tripsCard, weatherCard };
 }

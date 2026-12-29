@@ -25,6 +25,8 @@ import * as Clipboard from 'expo-clipboard';
 import ViewShot from 'react-native-view-shot';
 import { FLOAT_GAP, floatBox, floatRoom, screenCorners, photoBox } from '../lib/floatBox';
 import { useFoldablePosture, useRailInsets } from '../lib/layout';
+import { useLaptop } from '../lib/laptop';
+import { LaptopTop } from './LaptopTop';
 import { shareImageFile } from '../lib/shareImage';
 import { useThemeColors } from '../lib/theme';
 import { aircraftName } from '../lib/aircraft';
@@ -1344,7 +1346,7 @@ function LogCard({ list, year, now, onCountry }: { list: FlightItem[]; year: num
 /** every flight feature in one place, so people find them (Oliver 13 Dec: "We want people to know about all the
  * features"). Opened from the button beside the title. The foldable one leads on a Duo or foldable. */
 const FEATURES: { icon: keyof typeof Ionicons.glyphMap; title: string; body: string; tint: string; fold?: boolean; ios?: boolean; android?: boolean }[] = [
-  { icon: 'tablet-landscape-outline', title: 'In-flight mode', body: 'Stand your phone half-open on the tray table and it becomes a live flight board: the plane on the map, the countdown and your hotel.', tint: '#0F766E', fold: true },
+  { icon: 'tablet-landscape-outline', title: 'In-flight mode', body: 'Stand your phone like a tent on the tray table and it becomes a live flight board: the plane on the map, the countdown and your hotel.', tint: '#0F766E', fold: true },
   { icon: 'phone-portrait-outline', title: 'Lock Screen and Dynamic Island', body: 'A live countdown to take-off and landing, with your gate and the plane along its route.', tint: '#3B6CF0', ios: true },
   { icon: 'grid-outline', title: 'Widgets', body: 'Your next flight and trip on the Home Screen and the Lock Screen.', tint: '#7C3AED' },
   { icon: 'wallet-outline', title: 'Wallet pass', body: 'Put the flight in Apple Wallet. It shows up at the airport by itself.', tint: '#16A34A', ios: true },
@@ -2827,12 +2829,15 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
   // wide screens (the open Duo, iPad, Fold, landscape): two columns that use the whole width (Oliver 13 Dec: "a huge
   // amount of black space at the side ... a waste of space")
   // the Android rail takes its room out of the page, never the two-column look
-  const wide = avail >= (IOS || WEB ? 820 : 740);
+  // half folded like a laptop (Oliver, 29 Dec 2026, his Pixel: "I want to have the flights view split"): the map stands in the top
+  // half, and the flights, or the one you tapped, lie in the lower half. The full-screen board is for the tent and its button
+  const lap = useLaptop();
+  const wide = !lap.on && avail >= (IOS || WEB ? 820 : 740);
   // the page under the header: the whole window on iPhone and iPad (their header floats), what the header leaves on Android
   const [area, setArea] = useState({ w: 0, h: 0 });
   // open Android screens have no header here: the map's box starts right under the clock, and the way
   // back stands beside the title (Oliver, 28 Dec 2026: "There shouldn't be a top section there so it matches the rest")
-  const bare = !IOS && !WEB && wide;
+  const bare = !IOS && !WEB && (wide || lap.on);
   const pageH = area.h || winH - (IOS || bare ? 0 : top + 64);
   const pageTop = IOS ? top + (sideCol ? /* the Duo's thin header strip */ 28 : 52) : WEB ? 12 : bare ? top + 10 : 10;
   const pageFoot = Math.max(16, insets.bottom);
@@ -2857,7 +2862,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
   // (Oliver 25 Dec: "The box should be opened smaller on the folded screen")
   const onTop = useIsFocused();
   const { hinge } = useFoldablePosture();
-  const folded = !WEB && !wide && ((IOS && !!sideCol) || hinge != null);
+  const folded = !WEB && !wide && !lap.on && ((IOS && !!sideCol) || hinge != null);
   // folding or unfolding puts the card back at its opening height: it came out of a fold full height, over the route
   // (Oliver 23 Dec, Duo and Android folds)
   const wasWide = useRef<string | null>(null);
@@ -2882,7 +2887,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
   }, [wide, folded, wideRest, lowRest, cardOpen, wideUp, wideY, sheetY, drag]);
   // folded iPhone Duo: our own rail inside the sheet's right margin, riding with it, instead of the system's header Back
   // and bottom toolbar, which stayed put while the sheet moved (Oliver 20 Dec, from Flighty)
-  const duoRail = IOS && !WEB && !!sideCol && !wide;
+  const duoRail = IOS && !WEB && !!sideCol && !wide && !lap.on;
   const pad = 16;
   const mapX = Math.min(Math.round(winW / 2), rail.left + 560 + pad * 2);
   const leftW = wide ? mapX - rail.left - pad * 2 : avail - pad * 2;
@@ -3021,7 +3026,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
       </View>
     );
   };
-  const bigW = wide ? leftW : Math.min(avail, 760) - pad * 2;
+  const bigW = wide || lap.on ? leftW : Math.min(avail, 760) - pad * 2;
   const listsFor = (first: boolean) => {
     // a flight open at the side shows its plane there: the list stays a list, never the same plane twice (Oliver, 28 Dec 2026)
     const withBig = first && !(wide && cardUp && !bigLive);
@@ -3066,7 +3071,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
 
   const yearList = year === 'all' ? list : list.filter((f) => new Date(f.dep).getFullYear() === year);
   // phones: the year's routes on a globe in the Passport itself; a tap opens it whole on the Map tab, where it can be turned
-  const passportGlobe = WEB || wide || tab !== 'passport' ? null : (
+  const passportGlobe = WEB || wide || lap.on || tab !== 'passport' ? null : (
     <PressableBounce
       scaleTo={0.985}
       onPress={() => { lightImpact(); setMapYear(year === 'all' ? null : year); setAllRoutes(true); setPick(null); setTab('map'); }}
@@ -3270,9 +3275,9 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
   };
 
   // phones: a flight opened over its own full-screen map, dark right up under the clock
-  const layer = !WEB && !wide && over && tab !== 'passport' && !!hero;
+  const layer = !WEB && !wide && !lap.on && over && tab !== 'passport' && !!hero;
   // an open Duo's clock is over the map too
-  const phoneMap = !wide && tab === 'map';
+  const phoneMap = !wide && !lap.on && tab === 'map';
   const pageLight = layer || phoneMap || isDark || (wide && IOS && insets.right > 40);
   // the clock, signal and battery: white over the night map and at night, dark on the cream page
   useScreenStatusBar(pageLight ? 'light' : 'dark');
@@ -3373,11 +3378,13 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
     );
   };
 
+  // the flight you tapped, in the lower half under its own map
+  const lapCard = lap.on && cardOpen && tab !== 'passport' ? hero : null;
   const mapW = Math.max(200, winW - mapX - (WEB ? pad + rail.right : FLOAT_GAP));
   // the bar's own buttons float over the map on iPhone and iPad: the map's start under them
   const pillTop = IOS ? pageTop - mapTop + 10 : 12;
   // little height (a phone on its side): the title and tabs scroll away with the page
-  const headStays = pageH >= 560;
+  const headStays = !lap.on && pageH >= 560;
   const parts = tab === 'passport' ? log : (
     <View style={{ gap: 14 }}>
       {tab === 'map' && mine.length ? (
@@ -3400,7 +3407,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
       {loyaltySheets}
       {WEB ? null : <FullMap open={mapFull} onClose={() => setMapFull(false)} title={everyRoute || !hero ? (tab === 'map' && mapYear ? String(mapYear) : undefined) : t('{from} to {to}', { from: airportTown(heroCodes?.[0]) || heroCodes?.[0] || '', to: airportTown(heroCodes?.[1]) || heroCodes?.[1] || '' })}>{(w, h) => mapWindow(w, h, 0, true)}</FullMap>}
 
-      <View style={{ flex: 1, paddingTop: phoneMap ? 0 : pageTop }} accessibilityElementsHidden={layer} importantForAccessibility={layer ? 'no-hide-descendants' : 'auto'}>
+      <View style={[{ flex: 1, paddingTop: phoneMap || lap.on ? 0 : pageTop }, lap.body]} accessibilityElementsHidden={layer} importantForAccessibility={layer ? 'no-hide-descendants' : 'auto'}>
         <View style={wide ? { width: leftW, marginLeft: rail.left + pad, flex: 1 } : phoneMap ? { flex: 1 } : { flex: 1, paddingLeft: rail.left, paddingRight: rail.right }}>
           {headStays && !phoneMap ? <View style={{ paddingHorizontal: wide ? 0 : pad }}>{pageHead}</View> : null}
           {hinge && wide && tab === 'flights' ? (
@@ -3447,10 +3454,20 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
               keyboardShouldPersistTaps="handled"
               automaticallyAdjustKeyboardInsets
               showsVerticalScrollIndicator={false}
-              contentContainerStyle={{ paddingHorizontal: wide ? 0 : pad, paddingTop: 2, paddingBottom: insets.bottom + 96, width: '100%', maxWidth: wide ? undefined : 760, alignSelf: 'center' }}
+              contentContainerStyle={{ paddingHorizontal: wide ? 0 : pad, paddingTop: 2, paddingBottom: insets.bottom + 96, width: '100%', maxWidth: wide || lap.on ? undefined : 760, alignSelf: 'center' }}
             >
-              {headStays ? null : pageHead}
-              {parts}
+              {lapCard ? (
+                <View style={[s.panel, { backgroundColor: p.CARD, marginTop: 6 }]}>
+                  <HeroCard key={lapCard.key} f={lapCard} live={liveOf(lapCard)} onRemoved={flightChanged} width={leftW} now={now} noMap flat onShare={shareFlight} onClose={() => showCard(false)} />
+                  <View style={{ height: 16 }} />
+                </View>
+              ) : (
+                <>
+                  {headStays ? null : pageHead}
+                  {lap.on && tab === 'flights' ? <BoardByTap /> : null}
+                  {parts}
+                </>
+              )}
             </ScrollView>
           )}
         </View>
@@ -3502,6 +3519,15 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
         ) : null}
 
       </View>
+
+      <LaptopTop lap={lap} bg="#000">
+        {({ w, h }) => (
+          <>
+            {layer ? null : mapWindow(w, h, 0)}
+            <View pointerEvents="box-none" style={pillRow}>{everyRoute ? null : pills(true)}<MapSizeButton onPress={openFull} /></View>
+          </>
+        )}
+      </LaptopTop>
 
       {WEB ? null : <FlightWalk ready={onTop} card={!!hero && !hero.who && !hero.demo && tab === 'flights' && (wide || layer || (hero.key === big?.key && bigLive))} folds={!!hinge || folded} />}
       {layer && hero ? (

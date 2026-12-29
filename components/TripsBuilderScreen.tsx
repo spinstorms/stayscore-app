@@ -727,7 +727,9 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
   // the map and the trip's photo are rounded boxes with a gap round them (lib/floatBox)
   const floating = laptop || (sideMode && !landscapePhone);
   const room = floatRoom(insets);
-  const sidePanelW = landscapePhone ? Math.round(Math.min(400, Math.max(300, winW * 0.47))) : Math.round(Math.min(520, Math.max(360, winW * 0.44)));
+  const sidePanelW = landscapePhone ? Math.round(Math.min(400, Math.max(300, winW * 0.47))) 
+    // an iPad: half and half with the map, as on Home (Oliver, 29 Dec 2026)
+    : winW >= 1000 ? Math.round(Math.min(700, winW * 0.5)) : Math.round(Math.min(520, Math.max(360, winW * 0.44)));
   // a small screen (the folded Duo's cover screen either way up, a phone on its side, small phones): a shorter photo
   const compactCard = winH < 520 || (winW < 520 && winH < 760);
 

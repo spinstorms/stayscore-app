@@ -103,7 +103,7 @@ around"). Run `scripts/people-photos.py` on new photos; the ones to skip in tile
 
 ## Half-screen maps and photos (Oliver, 28 Dec 2026)
 On open screens the map or photo half is a rounded box with a gap all round (`lib/floatBox.ts`: 12 pt gap, 28 radius), never a straight
-edge against the page. Half folded like a laptop, every page keeps its own layout, clear of the hinge; only Flights opens the flight board.
+edge against the page. Half folded like a laptop, every page keeps its own layout, clear of the hinge; Flights too (map on top, flights below: Oliver, 29 Dec 2026). The flight board opens by itself only in a tent on the front screen, else from its button.
 
 ## The laptop pose is for every page (Oliver, 28 Dec 2026: "we want to have a laptop design for every page")
 

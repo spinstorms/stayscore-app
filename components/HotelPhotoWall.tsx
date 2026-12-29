@@ -70,11 +70,13 @@ export function Soft({ photo, isDark, veil = isDark ? 'rgba(20,18,16,0.62)' : 'r
   );
 }
 
-function Words({ x, bigSize = 30, left, right }: { x: WallTopic; bigSize?: number; left?: number; right?: number }) {
+function Words({ x, bigSize = 30, left, right, narrow }: { x: WallTopic; bigSize?: number; left?: number; right?: number; /** a third of an open fold: a long place name takes two lines, never tiny letters */ narrow?: boolean }) {
+  const two = !!narrow && (x.big?.length ?? 0) > 20;
+  const size = two ? Math.round(bigSize * 0.76) : bigSize;
   return (
     <View pointerEvents="none" style={[st.words, left != null && { left }, right != null && { right }]}>
       <Text style={[onPhoto, { fontSize: 15, lineHeight: 19, fontWeight: '800' }]} numberOfLines={1} maxFontSizeMultiplier={1.2}>{t(x.label)}</Text>
-      {x.big ? <Text style={[onPhoto, { fontSize: bigSize, lineHeight: bigSize * 1.16, fontWeight: HEAVY, letterSpacing: -0.8 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={1.15}>{x.big}</Text> : null}
+      {x.big ? <Text style={[onPhoto, { fontSize: size, lineHeight: size * 1.16, fontWeight: HEAVY, letterSpacing: two ? -0.4 : -0.8 }]} numberOfLines={two ? 2 : 1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={1.15}>{x.big}</Text> : null}
       {x.sub ? <Text style={[onPhoto, { fontSize: 15, lineHeight: 19, fontWeight: '600' }]} numberOfLines={x.big ? 2 : 4} maxFontSizeMultiplier={1.2}>{x.sub}</Text> : null}
     </View>
   );
@@ -120,7 +122,7 @@ export function HotelPhotoWall<K extends string>({ hotel, score, photo, count, a
         style={[st.tile, corner]}
       >
         <Pic photo={x.photo} small={tall} />
-        <Words x={x} bigSize={tall ? 25 : 30} />
+        <Words x={x} bigSize={tall ? 25 : 30} narrow={!tall} />
       </PressableBounce>
     </Rise>
   );

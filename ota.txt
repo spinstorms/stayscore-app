@@ -1024,3 +1024,4 @@ Hotel pages: the look at the entrance (Look Around, Street View) is now the firs
 2026-12-29 18:30 Hotel Overview in fewer, plainer words; photos of people off the hotel tiles
 2026-12-29 18:40 Full Home page: no empty space under the last card
 2026-12-29 18:58 Hotel tiles: one short, whole line on Overview; 115 more photos of people off the tiles; lines that say nothing left out
+2026-12-29 19:52 Laptop fold: Flights splits like every page; fewer buttons on the flight map; iPad Compare and Trips half and half; sharper, better placed weather photos

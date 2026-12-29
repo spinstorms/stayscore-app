@@ -1,0 +1,8 @@
+Every page splits in two, Flights too.
+Todas las páginas se dividen en dos, también Vuelos.|Todas as páginas se dividem em duas, Voos também.|Chaque page se divise en deux, Vols aussi.|Jede Seite teilt sich in zwei Hälften, auch Flüge.|Ogni pagina si divide in due, anche Voli.|كل صفحة تنقسم إلى نصفين، والرحلات الجوية أيضًا.|すべてのページが上下2つに分かれます。フライトも同じです。|Setiap halaman terbagi dua, termasuk Penerbangan.|همه صفحه‌ها دو نیم می‌شوند، پروازها هم.|每个页面都会分成两半，航班页也一样。|모든 페이지가 둘로 나뉩니다. 항공편도 마찬가지입니다.
+Trips opens your journal.
+Viajes abre tu diario.|Viagens abre o seu diário.|Voyages ouvre votre journal.|Reisen öffnet dein Tagebuch.|Viaggi apre il tuo diario.|الرحلات تفتح يومياتك.|「旅行」で日記が開きます。|Perjalanan membuka jurnal Anda.|سفرها دفتر خاطرات شما را باز می‌کند.|“行程”会打开你的日记。|여행을 열면 일지가 나타납니다.
+More buttons
+Más botones|Mais botões|Plus de boutons|Mehr Tasten|Altri pulsanti|أزرار أخرى|その他のボタン|Tombol lainnya|دکمه‌های بیشتر|更多按钮|버튼 더 보기
+Fewer buttons
+Menos botones|Menos botões|Moins de boutons|Weniger Tasten|Meno pulsanti|أزرار أقل|ボタンを減らす|Lebih sedikit tombol|دکمه‌های کمتر|收起按钮|버튼 줄이기

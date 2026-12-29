@@ -152,7 +152,10 @@ export function CompareMapPage({ hotels, wide, tabs, actions, onChange, top, bot
   const pins = useMemo(() => mapHotels(placed), [placed]);
   const first = useMemo(() => (placed.length > 1 ? instantRows(placed)[0] ?? null : null), [placed]);
   const beside = Boolean(wide && area && (area.w >= 860 || area.w > area.h * 1.15));
-  const listW = beside ? Math.min(420, Math.round((area?.w ?? 0) * 0.42)) : 0;
+  // half and half with the map, like Home's two columns (Oliver, 29 Dec 2026, his iPad: "the hotels are too small ... maybe even half
+  // screen on the compare"): it was a quarter of an iPad on its side
+  const listW = beside ? Math.min(760, Math.round(((area?.w ?? 0) - 12) * 0.5)) : 0;
+  const photoH = !wide ? 0 : Math.round(Math.max(140, Math.min(230, ((listW || area?.w || 0) / Math.max(1, hotels.length)) * 0.62)));
   const { title, body, places, lines, fit, together, strip, named } = useDistances({ lead: true, hotels: placed, pins, names: Boolean(wide && area && area.w - listW >= 520 && (beside ? area.h : area.h * 0.46) >= 480), heads: false });
   const [fullH, setFullH] = useState(0);
   const insets = useSafeAreaInsets();
@@ -170,15 +173,15 @@ export function CompareMapPage({ hotels, wide, tabs, actions, onChange, top, bot
   const photos = (
     <View style={{ flexDirection: 'row', gap: 8 }}>
       {hotels.map((h, i) => (
-        <PressableBounce key={h.id} scaleTo={0.97} wrapStyle={{ flex: 1, minWidth: 0 }} onPress={() => onChange(i)} accessibilityRole="button" accessibilityLabel={`${h.name}. ${t('Change')}`} style={{ height: wide ? 132 : strip ? 100 : 116, borderRadius: 18, overflow: 'hidden', backgroundColor: '#2C241E', justifyContent: 'space-between', padding: 8 }}>
+        <PressableBounce key={h.id} scaleTo={0.97} wrapStyle={{ flex: 1, minWidth: 0 }} onPress={() => onChange(i)} accessibilityRole="button" accessibilityLabel={`${h.name}. ${t('Change')}`} style={{ height: wide ? photoH : strip ? 100 : 116, borderRadius: 18, overflow: 'hidden', backgroundColor: '#2C241E', justifyContent: 'space-between', padding: 8 }}>
           <Image {...facePhoto(h)} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" transition={150} />
           <View style={[StyleSheet.absoluteFill, { backgroundImage: PHOTO_SHADE, experimental_backgroundImage: PHOTO_SHADE } as object]} />
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-            <BrandPlate brand={h.brand} hotelId={h.id} height={15} maxWidth={hotels.length > 2 ? 44 : 66} />
-            <ScorePlate value={computeStayOdds(h).greatStayOdds ?? 0} size={hotels.length > 2 ? 15 : 20} />
+            <BrandPlate brand={h.brand} hotelId={h.id} height={photoH > 170 ? 24 : 15} maxWidth={photoH > 170 ? 110 : hotels.length > 2 ? 44 : 66} />
+            <ScorePlate value={computeStayOdds(h).greatStayOdds ?? 0} size={photoH > 170 ? 28 : hotels.length > 2 ? 15 : 20} />
           </View>
           <View style={{ gap: 5 }}>
-            <Text style={{ color: '#FFFFFF', fontSize: hotels.length > 2 ? 14 : 16, lineHeight: 19, fontWeight: '800' }} numberOfLines={2} maxFontSizeMultiplier={1.2}>{shortHotel(h.name)}</Text>
+            <Text style={{ color: '#FFFFFF', fontSize: photoH > 170 ? 21 : hotels.length > 2 ? 14 : 16, lineHeight: photoH > 170 ? 25 : 19, fontWeight: '800' }} numberOfLines={2} maxFontSizeMultiplier={1.2}>{shortHotel(h.name)}</Text>
             {/* its colour in the list and on the map's lines */}
             <View style={{ width: 34, height: 4, borderRadius: 2, backgroundColor: HOTEL_COLORS[i] }} />
           </View>

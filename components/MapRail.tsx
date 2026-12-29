@@ -57,7 +57,7 @@ export function railWidth(buttons: RailButton[], top: number, bottom: number): n
   return row ? PAD * 2 + shown.length * RAIL_BTN + (shown.length - 1) * GAP : RAIL_W;
 }
 
-export function MapRail({ buttons, top, left, bottom }: { buttons: RailButton[]; top: number; left: number; bottom: number }) {
+export function MapRail({ buttons, top, left, right, bottom }: { buttons: RailButton[]; top: number; left?: number; /** from the right edge instead */ right?: number; bottom: number }) {
   const { shown, row } = railLayout(buttons, top, bottom);
   // hold a button to see what it does (Oliver 19 Dec on the folded Duo: "what do all the buttons do?")
   const [tip, setTip] = useState<string | null>(null);
@@ -69,7 +69,7 @@ export function MapRail({ buttons, top, left, bottom }: { buttons: RailButton[];
   return (
     <>
     {tip ? (
-      <View pointerEvents="none" style={{ position: 'absolute', top: row ? top + RAIL_BTN + PAD * 2 + 8 : top, left: row ? left : left + RAIL_W + 8, maxWidth: 260, backgroundColor: 'rgba(11,10,9,0.9)', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, zIndex: 50 }}>
+      <View pointerEvents="none" style={{ position: 'absolute', top: row ? top + RAIL_BTN + PAD * 2 + 8 : top, ...(right != null ? { right: row ? right : right + RAIL_W + 8 } : { left: row ? left ?? 0 : (left ?? 0) + RAIL_W + 8 }), maxWidth: 260, backgroundColor: 'rgba(11,10,9,0.9)', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, zIndex: 50 }}>
         <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '700' }}>{tip}</Text>
       </View>
     ) : null}
@@ -77,7 +77,7 @@ export function MapRail({ buttons, top, left, bottom }: { buttons: RailButton[];
       style={{
         position: 'absolute',
         top,
-        left,
+        ...(right != null ? { right } : { left: left ?? 0 }),
         backgroundColor: floatLight(0.94),
         borderRadius: 26,
         alignItems: 'center',

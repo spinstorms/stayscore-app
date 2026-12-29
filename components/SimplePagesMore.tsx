@@ -132,20 +132,23 @@ export function SimpleFlights() {
   const flight = () => next && open({ carrier: next.leg.carrier || '', date: next.leg.date || '' });
   const family = <Choice key="fam" title={t("Family's flights")} sub={t('Follow someone home')} {...pick('indonesia', 'thailand')} onPress={() => open({ tab: 'family' })} />;
   const passport = <Choice key="pass" title={t('Passport')} sub={t('Everywhere you have flown')} {...pick('japan', 'greece')} onPress={() => open({ tab: 'passport' })} />;
+  const card = (/** as tall as its room */ fill: boolean, w: number) => soon ? (
+    <FlightIslandCard hotels={hotels} trip={tripCollections.find((x) => x.id === soon.tripId) ?? ({ id: '', name: '', hotelIds: [] } as unknown as TripCollection)} next={soon} onOpen={flight} fill={fill} hideRing={w < 600} marginBottom={0} />
+  ) : next ? (
+    <NextFlightChoice f={next} big onPress={flight} />
+  ) : (
+    <Choice big title={t('Add your flight')} sub={t('Gate, delays and landing time')} photo={GLOBE} tiny={HOME_TINY.globe} backup={countryPhotoOnline('globe')} onPress={add} />
+  );
   return (
     <>
       <PushedHead noPlane />
-      <SimplePage page="flights" pushed noWatch question={next ? t('Your next flight') : t('Where are you flying?')} below={<BigButton icon="add" title={t('Add a flight')} onPress={add} />}>
-        {({ w, room }) => {
+      <SimplePage page="flights" pushed noWatch question={next ? t('Your next flight') : t('Where are you flying?')} hero={({ w }) => (soon ? <View style={{ flex: 1, justifyContent: 'center', backgroundColor: '#000000' }}>{card(false, w)}</View> : card(true, w))} below={<BigButton icon="add" title={t('Add a flight')} onPress={add} />}>
+        {({ w, room, lap }) => {
+          // half folded like a laptop: the flight stands in the top half, these two side by side in the lower one
+          if (lap) return <View style={{ height: Math.max(180, room), flexDirection: 'row', gap: GAP }}><View style={{ flex: 1 }}>{family}</View><View style={{ flex: 1 }}>{passport}</View></View>;
           const side = w >= 600 && w > room * 1.1;
           const h = Math.max(side ? 340 : 440, room);
-          const big = soon ? (
-            <FlightIslandCard hotels={hotels} trip={tripCollections.find((x) => x.id === soon.tripId) ?? ({ id: '', name: '', hotelIds: [] } as unknown as TripCollection)} next={soon} onOpen={flight} fill={side} hideRing={w < 600} marginBottom={0} />
-          ) : next ? (
-            <NextFlightChoice f={next} big onPress={flight} />
-          ) : (
-            <Choice big title={t('Add your flight')} sub={t('Gate, delays and landing time')} photo={GLOBE} tiny={HOME_TINY.globe} backup={countryPhotoOnline('globe')} onPress={add} />
-          );
+          const big = card(side, w);
           return (
             <View style={{ minHeight: h, height: soon && !side ? undefined : h, flexDirection: side ? 'row' : 'column', gap: GAP }}>
               <View style={soon && !side ? undefined : { flex: side ? 1.3 : 1.4 }}>{big}</View>

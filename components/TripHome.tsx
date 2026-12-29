@@ -383,8 +383,9 @@ export function TripHome() {
       scrollEventThrottle={32}
       onScrollBeginDrag={() => { if (!simple) dragged.current = true; }}
       style={[styles.screen, { backgroundColor: colors.sand }, lap.body]}
-      // the bar's height is in simpleBottom already: 90 more left a third of the screen empty under the last card (29 Dec 2026)
-      contentContainerStyle={{ paddingBottom: simpleBottom + (simple && !query ? 0 : 14) }}
+      // iOS adds the menu bar's height to this page by itself, so counting it here too left a third of the screen empty
+      // under the last card (29 Dec 2026); the simple page is built to its own height
+      contentContainerStyle={{ paddingBottom: simple && !query ? simpleBottom : Platform.OS === 'ios' ? 14 : simpleBottom + 14 }}
       keyboardDismissMode="on-drag"
       keyboardShouldPersistTaps="handled"
       contentInsetAdjustmentBehavior="never"

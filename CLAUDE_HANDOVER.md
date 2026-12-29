@@ -54,8 +54,8 @@ menu does; Search this area clear of the Map's buttons; Trips' landing-time butt
 **28 Dec 2026 10:35: ROUNDED BOXES AND FOLD RULES (OTA; Oliver said yes to the mock-up and will judge it on the real phones)**
 Boxes: lib/floatBox.ts (gap 12, radius 28) for the map/photo half on Trips, Explore and Flights, and Trips' cover photo. Oliver first
 meant the reverse (the cream half as a rounded sheet over a full map): try that if this doesn't please on the phone.
-Folds: laptop (inside screen) = the page you are on, split in two (Explore photo over list, Trips map over plan, Map, hotel); on Flights =
-flight board. Front screen lit while half folded, or folded past flat = tent = boards from any page. Book at 130 degrees or less on Trips =
+Folds: laptop (inside screen) = the page you are on, split in two (Explore photo over list, Trips map over plan, Map, hotel, and since 29 Dec 2026
+Flights: map over flights, never the board by itself). Front screen lit while half folded, or folded past flat = tent = boards from any page. Book at 130 degrees or less on Trips =
 journal (useBookHeld, lib/journalMode), "Full trip" goes back. Pixel can't tell tent from laptop: open Flights first.
 
 **28 Dec 2026 06:20 (Mac Claude): LIGHTER BIG PHOTOS (OTA)**

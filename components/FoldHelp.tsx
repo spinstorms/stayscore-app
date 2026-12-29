@@ -67,9 +67,9 @@ export function FoldHelp() {
   // the outer screen on its side: everything a little smaller, so the buttons keep their margin
   const low = winH < 480;
   const ways = [
-    { kind: 'laptop' as const, bg: '#0B6E73', name: t('Like a laptop'), what: t('Flights opens the flight board. Other pages split in two.') },
+    { kind: 'laptop' as const, bg: '#0B6E73', name: t('Like a laptop'), what: t('Every page splits in two, Flights too.') },
     { kind: 'tent' as const, bg: '#C2410C', name: t('Like a tent'), what: t('The flight board, from any page.') },
-    { kind: 'book' as const, bg: '#7B2D4B', name: t('Like a book'), what: t('Trips opens your journal. Flights opens the flight board.') },
+    { kind: 'book' as const, bg: '#7B2D4B', name: t('Like a book'), what: t('Trips opens your journal.') },
   ];
   return (
     <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 80, alignItems: 'center', justifyContent: 'center', paddingTop: insets.top + 12, paddingBottom: insets.bottom + 12, paddingLeft: insets.left + 16, paddingRight: insets.right + 16 }} accessibilityViewIsModal>

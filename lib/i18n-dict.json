@@ -74436,5 +74436,57 @@
   "fa": "از فرودگاه {0}",
   "zh-Hans": "从 {0} 机场出发",
   "ko": "{0} 공항에서"
+ },
+ "Every page splits in two, Flights too.": {
+  "es": "Todas las páginas se dividen en dos, también Vuelos.",
+  "pt-BR": "Todas as páginas se dividem em duas, Voos também.",
+  "fr": "Chaque page se divise en deux, Vols aussi.",
+  "de": "Jede Seite teilt sich in zwei Hälften, auch Flüge.",
+  "it": "Ogni pagina si divide in due, anche Voli.",
+  "ar": "كل صفحة تنقسم إلى نصفين، والرحلات الجوية أيضًا.",
+  "ja": "すべてのページが上下2つに分かれます。フライトも同じです。",
+  "id": "Setiap halaman terbagi dua, termasuk Penerbangan.",
+  "fa": "همه صفحه‌ها دو نیم می‌شوند، پروازها هم.",
+  "zh-Hans": "每个页面都会分成两半，航班页也一样。",
+  "ko": "모든 페이지가 둘로 나뉩니다. 항공편도 마찬가지입니다."
+ },
+ "Trips opens your journal.": {
+  "es": "Viajes abre tu diario.",
+  "pt-BR": "Viagens abre o seu diário.",
+  "fr": "Voyages ouvre votre journal.",
+  "de": "Reisen öffnet dein Tagebuch.",
+  "it": "Viaggi apre il tuo diario.",
+  "ar": "الرحلات تفتح يومياتك.",
+  "ja": "「旅行」で日記が開きます。",
+  "id": "Perjalanan membuka jurnal Anda.",
+  "fa": "سفرها دفتر خاطرات شما را باز می‌کند.",
+  "zh-Hans": "“行程”会打开你的日记。",
+  "ko": "여행을 열면 일지가 나타납니다."
+ },
+ "More buttons": {
+  "es": "Más botones",
+  "pt-BR": "Mais botões",
+  "fr": "Plus de boutons",
+  "de": "Mehr Tasten",
+  "it": "Altri pulsanti",
+  "ar": "أزرار أخرى",
+  "ja": "その他のボタン",
+  "id": "Tombol lainnya",
+  "fa": "دکمه‌های بیشتر",
+  "zh-Hans": "更多按钮",
+  "ko": "버튼 더 보기"
+ },
+ "Fewer buttons": {
+  "es": "Menos botones",
+  "pt-BR": "Menos botões",
+  "fr": "Moins de boutons",
+  "de": "Weniger Tasten",
+  "it": "Meno pulsanti",
+  "ar": "أزرار أقل",
+  "ja": "ボタンを減らす",
+  "id": "Lebih sedikit tombol",
+  "fa": "دکمه‌های کمتر",
+  "zh-Hans": "收起按钮",
+  "ko": "버튼 줄이기"
  }
 }
