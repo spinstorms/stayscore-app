@@ -23,7 +23,7 @@ import { airlineCode } from '../lib/aircraft';
 import { AIRLINE_LOGO_ASSETS } from '../lib/airlineLogoAssets';
 import { airportByCode, airportTimeZone } from '../lib/airports';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
-import { demoFlightState, demoLiveKind, demoNextStage, isDemoLeg, onDemoLiveChange, readTripMeta, SHOWCASE_DEMO_META, SHOWCASE_ID, type DemoFlightState } from '../lib/demoTrip';
+import { demoFlightState, demoLiveKind, demoNextStage, isDemoLeg, onDemoLiveChange, readTripMeta, setDemoScore, SHOWCASE_DEMO_META, SHOWCASE_ID, type DemoFlightState } from '../lib/demoTrip';
 import type { LiveFlight } from '../lib/flightStatus';
 import { alongRoute, distKm, smoothFlightPath } from '../lib/flightPath';
 import { applyLiveTimes, useLiveFlight, legEnds } from '../lib/flightStatus';
@@ -43,6 +43,7 @@ import { BedsideClock } from './BedsideClock';
 import { SmoothShade } from './SmoothShade';
 import { TaxiCard } from './TaxiCard';
 import { PhrasesPill, PhrasesSheet, phrasesLang } from './PhrasesSheet';
+import { useAndroidBack } from '../lib/useAndroidBack';
 import { PartnerSheet } from './PartnerSheet';
 import { partnerOptions, type PartnerTopic } from '../lib/tripPartners';
 import { arrivalInfo, jetLagFirstDayTip, jetLagPlan, overPlace } from '../lib/travelExtras';
@@ -596,6 +597,11 @@ function TentFlightViewInner() {
   );
   const demoSt = useDemoFlight();
   const demoHotel = useDemoHotel();
+  const { hotels: allHotels } = useStayOdds();
+  useEffect(() => {
+    const h = allHotels.find((x) => x.id === 'capella-bangkok');
+    if (h) setDemoScore(computeStayOdds(h).greatStayOdds);
+  }, [allHotels]);
   const demo = useMemo(() => (demoSt ? demoActive(demoSt) : null), [demoSt]);
   const active = preview ?? demo ?? realActive;
   // ✕ closes the board only until the phone is folded or turned again: standing it up as a tent opens it every time
@@ -611,6 +617,14 @@ function TentFlightViewInner() {
     AsyncStorage.removeItem(HIDDEN_KEY).catch(() => undefined);
   }, []);
   const key = active ? `${active.demo ? `demo:${active.demo.stage}|` : ''}${active.leg.carrier}|${active.leg.date}` : `around|${demoHotel ? 'demo|' : ''}${new Date().toDateString()}`;
+  // Android's Back puts the board away, the same as its cross; a sheet open on the board (phrases, taxi card) goes first
+  useAndroidBack(() => {
+    if (aroundTry) return setAroundTry(null);
+    if (preview) return setPreview(null);
+    if (travel) return setTravelBoardsOpen(false);
+    if (forced) return setFlightBoardOpen(false);
+    setHidden(key);
+  }, Boolean(aroundTry || preview || travel || forced || (active && isTabletop && hidden !== key && pick !== 'journal')));
   if (pick === 'journal' && !forced) return null;
   if (aroundTry) {
     return <TentAroundBoard demoHotel startMode={aroundTry} onAside={() => setAroundTry(null)} onHide={() => setAroundTry(null)} />;

@@ -14,6 +14,7 @@ import { useScreenBrightness } from '../lib/screenBrightness';
 import { BrandPlate } from './BrandPlate';
 import { brandLogoSource } from '../lib/widgetSync';
 import { SpeakButton } from './SpeakButton';
+import { useAndroidBack } from '../lib/useAndroidBack';
 
 // Scripts written without spaces between words: Thai, Lao, Khmer, Burmese, Chinese, Japanese (Korean uses spaces)
 const NO_SPACE = /[\u0E00-\u0EFF\u1000-\u109F\u1780-\u17FF\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF]/;
@@ -95,6 +96,7 @@ function fitSpaced(text: string, width: number, height: number, maxSize: number,
  * OpenStreetMap once per hotel, then it works offline. "Please take me to" is hand-written for every language.
  */
 export function TaxiCard({ hotel, onClose, modeSwitch }: { hotel: Hotel; onClose: () => void; /** folded: the Boards | Journal switch */ modeSwitch?: boolean }) {
+  useAndroidBack(onClose);
   const insets = useSafeAreaInsets();
   const win = useWindowDimensions();
   const [local, setLocal] = useState<LocalName | null | undefined>(undefined);

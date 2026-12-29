@@ -195,3 +195,18 @@ test('reasons in other languages use translated words, never English', () => {
   for (const h of r.list) assert.doesNotMatch(r.why[h.id], /Guests love|Shinjuku/);
   i18n.setLanguage('en');
 });
+
+test('everyday words are not a hotel name', () => {
+  // "for two" listed The Twenty Two, in London and New York (29 Dec 2026)
+  assert.doesNotMatch(ask('Quiet beach hotel for two in Bali').names, /Twenty Two/);
+  assert.doesNotMatch(ask('hotel for two in London with a spa').names, /^The Twenty Two$/);
+  assert.match(ask('The Twenty Two London').names, /Twenty Two/);
+  // a name counts only in the place that was asked for
+  for (const h of ask('hideaway in Bali').list) assert.match(`${h.location} ${h.region} ${h.name}`, /bali/i);
+});
+
+test('adults only never means a hotel families love', () => {
+  for (const q of ['Adults-only hotel in Bali with a private pool villa', 'adults only hotel in London with a spa']) {
+    for (const h of ask(q).list) assert.ok(!rules.unpackFacts(saved.facts[h.id]).likes.family, `${q}: ${h.name}`);
+  }
+});

@@ -1385,7 +1385,12 @@ function WorldMap() {
             clearDatePrices();
           }, { icon: 'close', a11y: t('Hide prices') })
         : null}
-      {dp.busy ? <Text style={{ width: '100%', textAlign: 'center', color: '#FFFFFF', fontSize: 14, fontWeight: '700', textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 4 }}>{t('Live prices are busy right now. Try again later.')}</Text> : null}
+      {dp.busy ? (
+        // on a plate of its own: white words straight on the satellite picture could not be read
+        <View style={{ backgroundColor: 'rgba(27, 26, 23, 0.94)', borderRadius: 18, paddingHorizontal: 16, paddingVertical: 10, maxWidth: '100%' }}>
+          <Text style={{ textAlign: 'center', color: '#FFFFFF', fontSize: 15, lineHeight: 20, fontWeight: '700' }}>{t('Live prices are busy right now. Try again later.')}</Text>
+        </View>
+      ) : null}
     </View>
   );
 

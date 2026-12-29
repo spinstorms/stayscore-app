@@ -10,6 +10,7 @@ import type { Hotel } from '../lib/types';
 import { useScreenBrightness } from '../lib/screenBrightness';
 import { BrandPlate } from './BrandPlate';
 import { SpeakButton } from './SpeakButton';
+import { useAndroidBack } from '../lib/useAndroidBack';
 
 const CORAL = '#FF8A5C';
 
@@ -63,6 +64,7 @@ export function PhrasesSheet({ lang, hotel, onClose }: { lang: string; hotel?: H
   const win = useWindowDimensions();
   const [local, setLocal] = useState<string[] | null | undefined>(undefined);
   const [big, setBig] = useState<number | null>(null);
+  useAndroidBack(() => (big != null ? setBig(null) : onClose()));
   useEffect(() => {
     let on = true;
     translateMany(PHRASES.map((p) => p.en), lang)

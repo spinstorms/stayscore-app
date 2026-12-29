@@ -416,6 +416,11 @@ export function fits(h: Hotel, want: Wants, x: AskExtra, cap: number): Fit {
     }
     need += 1;
     if (e.missing) return NOT;
+    // "adults only": never a hotel families go to, and the real ones before any that only have the pool (29 Dec 2026)
+    if (f.id === 'adultsonly') {
+      if (e.good) points += 60;
+      else if (x.family || x.facts.likes.family || x.facts.likes.kidsclub) return NOT;
+    }
     const great = want.praised.includes(f.id);
     // a feature people grumble about is no answer to "a great bar", and a plain listing is no answer either
     const net = e.good - e.bad;

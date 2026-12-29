@@ -154,7 +154,7 @@ export async function buildFlightBoard(
       liveKnown: true,
       hotelName: h?.name ?? 'Capella Bangkok',
       hotelLogoKey: h?.logoKey ?? 'logo_capella',
-      stayOdds: h?.stayOdds ?? 94,
+      stayOdds: h?.stayOdds ?? 92,
       imageKey: photoKey('capella-bangkok'),
       regionKey: 'thailand',
       demo: true,

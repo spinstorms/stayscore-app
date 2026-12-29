@@ -150,7 +150,7 @@ const IDEAS = [
   'Family-friendly resort in the Caribbean in February',
   'Luxury city hotel in Tokyo with a view and a great bar',
   'Historic castle hotel in Scotland for a long weekend',
-  'Adults-only hideaway in Bali with a private pool villa',
+  'Adults-only hideaway in Mexico with a private pool villa',
 ];
 
 const styles = StyleSheet.create({

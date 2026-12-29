@@ -781,6 +781,8 @@ const GENERIC_WORDS = new Set([
   'private', 'plunge', 'adults-only', 'kid', 'children', 'party', 'nightlife', 'shopping', 'centre', 'center', 'central',
   'airport', 'station', 'old town', 'town', 'village', 'coast', 'coastal', 'bay', 'cliff', 'cliffs', 'hill', 'hills',
   'stars', 'review', 'reviews', 'guests', 'critics', 'score', 'scores', 'price', 'prices', 'under', 'over', 'less', 'per',
+  // how many are going: "for two" listed hotels called The Twenty Two (29 Dec 2026)
+  'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'both', 'us', 'person', 'persons', 'people', 'adult', 'long', 'short',
   ...Object.keys(MONTHS),
 ]);
 
@@ -803,10 +805,14 @@ export function hotelsNamedIn(query: string, hotels: Hotel[], limit = 8): Hotel[
   // a word for a feature is never a misspelt name ("sauna" found Mauna Lani)
   // close matches only: the start of a word in the hotel's name, or one letter off a whole word of five or more
   const wordHit = (w: string, hw: string[]) => hw.some((x) => x.startsWith(w) || (w.length >= 5 && !hasWants(readWants(w)) && x.length >= 5 && closeEnough(w, x, 1)));
+  // "hideaway in Bali" is not a Hideaway in the Maldives: a name counts only in the place that was asked for
+  const at = asked && knownPlace(asked, hotels) ? plainFilters(fixPlaceTypos(asked, hotels), hotels) : null;
+  const there = (h: Hotel) =>
+    at?.place ? hasWords(norm(`${h.location} ${h.country} ${h.region} ${h.name}`), at.place) : at?.countries?.length ? at.countries.some((c) => norm(h.country).includes(norm(c))) : true;
   const hits = hotels.filter((h) => {
     const nameW = normText(`${h.name} ${h.brand || ''}`).split(' ');
     const allW = [...nameW, ...normText(`${h.location || ''} ${h.country || ''}`).split(' ')];
-    return nameWords.every((w) => wordHit(w, nameW)) && words.every((w) => wordHit(w, allW));
+    return nameWords.every((w) => wordHit(w, nameW)) && words.every((w) => wordHit(w, allW)) && there(h);
   });
   if (!hits.length || hits.length > 20) return [];
   const want = words.join(' ');

@@ -7,9 +7,11 @@ import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
 import { Text } from '../lib/TText';
 import { PARTNER_TITLES, type PartnerOption, type PartnerTopic } from '../lib/tripPartners';
+import { useAndroidBack } from '../lib/useAndroidBack';
 
 /** A small dark panel over the board with Oliver's partner links for one need (eSIM, money, plugs, transfer, tours). */
 export function PartnerSheet({ topic, options, onClose }: { topic: PartnerTopic; options: PartnerOption[]; onClose: () => void }) {
+  useAndroidBack(onClose);
   const insets = useSafeAreaInsets();
   const [copied, setCopied] = useState<string | null>(null);
   if (!options.length) return null;

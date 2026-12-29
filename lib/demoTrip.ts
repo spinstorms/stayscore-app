@@ -13,6 +13,11 @@ import { regionalPhotoUrl } from './regionalPhotos';
  * looked up from 8 hours before a real departure, and these are in July 2027.
  */
 export const SHOWCASE_ID = 'trip_showcase_asia_maldives';
+/** Capella Bangkok's score today, so the demo never says another number than the hotel's own page (it said 94, the page 92) */
+let demoScore = 92;
+export function setDemoScore(v: number | null | undefined): void {
+  if (v) demoScore = v;
+}
 const DEMO = 'Demo flight: example times';
 
 const leg = (l: Omit<TransportLeg, 'notes'>): TransportLeg => ({ ...l, notes: DEMO });
@@ -140,7 +145,7 @@ export async function startDemoLive(): Promise<boolean> {
       homeArrive: '09:00 at home',
       imageKey: demoImage,
       regionKey: 'thailand',
-      stayOdds: 94,
+      stayOdds: demoScore,
       nights: 3,
       hotelName: 'Capella Bangkok',
       hotelLogoKey: 'logo_capella',
@@ -252,7 +257,7 @@ export async function startDemoHotelLive(): Promise<boolean> {
     deepLink: 'stayodds://hotel/capella-bangkok',
       // 1.4.2: the demo shows the weather on the Lock Screen too (a typical Bangkok day)
       ...demoWeather(),
-    stayOdds: 94,
+    stayOdds: demoScore,
     statusLabel: 'CHECK-IN',
     targetTimestampMs: target,
     imageKey: 'h_capella-bangkok',
