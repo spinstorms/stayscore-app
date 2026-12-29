@@ -202,9 +202,8 @@ private struct LegWhen: View {
   var body: some View {
     let cal = Calendar.current
     let days = cal.dateComponents([.day], from: cal.startOfDay(for: now), to: cal.startOfDay(for: to)).day ?? 0
-    let months = Int((Double(days) / 30.44).rounded())
-    if days >= 2 && bare { Text(days < 365 ? "In \(days) days" : "In \(months) months") }
-    else if days >= 2 { Text(days < 365 ? "Flight in \(days) days" : "Flight in \(months) months") }
+    if days >= 2 && bare { Text("In \(farWords(days, from: now))") }
+    else if days >= 2 { Text("Flight in \(farWords(days, from: now))") }
     else if days == 1 { Text(bare ? "Tomorrow" : "Flight tomorrow") }
     else { Text(to, style: .relative) }
   }
@@ -214,20 +213,16 @@ private struct ToGo {
   let value: String, unit: String, short: String, days: Int
   init(days: Int) {
     self.days = days
-    if days > 99 {
-      let m = max(4, Int((Double(days) / 30.44).rounded()))
-      value = "\(m)"; unit = "MONTHS"; short = "\(m)mo"
-    } else {
-      value = "\(days)"; unit = days == 1 ? "DAY" : "DAYS"; short = "\(days)d"
-    }
+    let f = farOff(days)
+    value = "\(f.n)"; unit = f.unit.uppercased(); short = farShort(days)
   }
   var label: String { "\(unit) TO GO" }
-  var phrase: String { unit == "MONTHS" ? "In \(value) months" : "In \(value) \(unit == "DAY" ? "day" : "days")" }
+  var phrase: String { unit == "MONTHS" ? "In \(value) months" : "In \(value) \(unit.lowercased())" }
   /// N129: the trip's own wording, like Home's trip card: "Trip starts in 210 days"
   var tripPhrase: String {
     if days <= 0 { return "Trip starts today" }
     if days == 1 { return "Trip starts tomorrow" }
-    return days < 365 ? "Trip starts in \(days) days" : "Trip starts in \(Int((Double(days) / 30.44).rounded())) months"
+    return "Trip starts in \(farWords(days))"
   }
 }
 
@@ -4506,7 +4501,7 @@ struct PackingView: View {
     if d < 0 { return "On the trip now" }
     if d == 0 { return "Trip starts today" }
     if d == 1 { return "Trip starts tomorrow" }
-    return "In \(d) days"
+    return "In \(farWords(d))"
   }
 
   private func small(_ p: WidgetPacking) -> some View {
@@ -5038,7 +5033,7 @@ private struct CustomHeroValue: View {
     let d = Date(timeIntervalSince1970: ms / 1000)
     guard d.timeIntervalSince(now) > 36 * 3600 else { return tile.value }
     let cal = Calendar.current
-    return "\(max(1, cal.dateComponents([.day], from: cal.startOfDay(for: now), to: cal.startOfDay(for: d)).day ?? 1)) days"
+    return farWords(max(1, cal.dateComponents([.day], from: cal.startOfDay(for: now), to: cal.startOfDay(for: d)).day ?? 1), from: now)
   }
   var body: some View {
     let now = shownAt ?? Date()

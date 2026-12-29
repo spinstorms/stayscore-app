@@ -38,7 +38,7 @@ export interface WidgetWindowSeat {
   short: string;
   /** "Your seat 14A is on this side." or "Window seats are A." */
   seat?: string;
-  /** 1.7.3 draws 'shade' (a cloud) and 'night' (a moon); older widgets get the nearest picture they have */
+  /** 1.7.3 draws 'shade' (sunglasses from 1.8.4) and 'night' (a moon); older widgets get the nearest picture they have */
   see: { kind: 'sunset' | 'sunrise' | 'sight' | 'shade' | 'night'; name: string; time: string }[];
   arrMs: number;
   carrier: string;

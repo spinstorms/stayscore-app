@@ -247,6 +247,38 @@
         <item quantity="one">%d ماه</item>
         <item quantity="other">%d ماه</item>
     </plurals>
+    <plurals name="years">
+        <item quantity="one">%d سال</item>
+        <item quantity="other">%d سال</item>
+    </plurals>
+    <plurals name="in_months">
+        <item quantity="one">%d ماه دیگر</item>
+        <item quantity="other">%d ماه دیگر</item>
+    </plurals>
+    <plurals name="in_years">
+        <item quantity="one">%d سال دیگر</item>
+        <item quantity="other">%d سال دیگر</item>
+    </plurals>
+    <plurals name="when_in_months">
+        <item quantity="one">%d ماه دیگر</item>
+        <item quantity="other">%d ماه دیگر</item>
+    </plurals>
+    <plurals name="when_in_years">
+        <item quantity="one">%d سال دیگر</item>
+        <item quantity="other">%d سال دیگر</item>
+    </plurals>
+    <plurals name="short_days">
+        <item quantity="one">%d ر</item>
+        <item quantity="other">%d ر</item>
+    </plurals>
+    <plurals name="short_months">
+        <item quantity="one">%d ماه</item>
+        <item quantity="other">%d ماه</item>
+    </plurals>
+    <plurals name="short_years">
+        <item quantity="one">%d سال</item>
+        <item quantity="other">%d سال</item>
+    </plurals>
     <plurals name="nights">
         <item quantity="one">%d شب</item>
         <item quantity="other">%d شب</item>

@@ -245,6 +245,30 @@
     <plurals name="months">
         <item quantity="other">%d개월</item>
     </plurals>
+    <plurals name="years">
+        <item quantity="other">%d년</item>
+    </plurals>
+    <plurals name="in_months">
+        <item quantity="other">%d개월 후</item>
+    </plurals>
+    <plurals name="in_years">
+        <item quantity="other">%d년 후</item>
+    </plurals>
+    <plurals name="when_in_months">
+        <item quantity="other">%d개월 후</item>
+    </plurals>
+    <plurals name="when_in_years">
+        <item quantity="other">%d년 후</item>
+    </plurals>
+    <plurals name="short_days">
+        <item quantity="other">%d일</item>
+    </plurals>
+    <plurals name="short_months">
+        <item quantity="other">%d개월</item>
+    </plurals>
+    <plurals name="short_years">
+        <item quantity="other">%d년</item>
+    </plurals>
     <plurals name="nights">
         <item quantity="other">%d박</item>
     </plurals>

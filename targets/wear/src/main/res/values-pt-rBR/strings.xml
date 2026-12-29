@@ -249,6 +249,46 @@
         <item quantity="many">%d meses</item>
         <item quantity="other">%d meses</item>
     </plurals>
+    <plurals name="years">
+        <item quantity="one">%d ano</item>
+        <item quantity="many">%d anos</item>
+        <item quantity="other">%d anos</item>
+    </plurals>
+    <plurals name="in_months">
+        <item quantity="one">Em %d meses</item>
+        <item quantity="many">Em %d meses</item>
+        <item quantity="other">Em %d meses</item>
+    </plurals>
+    <plurals name="in_years">
+        <item quantity="one">Em %d ano</item>
+        <item quantity="many">Em %d anos</item>
+        <item quantity="other">Em %d anos</item>
+    </plurals>
+    <plurals name="when_in_months">
+        <item quantity="one">em %d meses</item>
+        <item quantity="many">em %d meses</item>
+        <item quantity="other">em %d meses</item>
+    </plurals>
+    <plurals name="when_in_years">
+        <item quantity="one">em %d ano</item>
+        <item quantity="many">em %d anos</item>
+        <item quantity="other">em %d anos</item>
+    </plurals>
+    <plurals name="short_days">
+        <item quantity="one">%d d</item>
+        <item quantity="many">%d d</item>
+        <item quantity="other">%d d</item>
+    </plurals>
+    <plurals name="short_months">
+        <item quantity="one">%d mes.</item>
+        <item quantity="many">%d mes.</item>
+        <item quantity="other">%d mes.</item>
+    </plurals>
+    <plurals name="short_years">
+        <item quantity="one">%d a</item>
+        <item quantity="many">%d a</item>
+        <item quantity="other">%d a</item>
+    </plurals>
     <plurals name="nights">
         <item quantity="one">%d noite</item>
         <item quantity="many">%d noites</item>

@@ -481,7 +481,7 @@ data class Snapshot(
                     else -> t(R.string.check_in_x, st.checkInLabel ?: "").trim()
                 }
             }
-            pick.trip.daysUntil != null -> if (pick.trip.daysUntil == 0) t(R.string.today) else tq(R.plurals.in_days, pick.trip.daysUntil)
+            pick.trip.daysUntil != null -> if (pick.trip.daysUntil == 0) t(R.string.today) else inFar(pick.trip.daysUntil)
             else -> st.location
         }
         val pic = if (st.pic.imageKey == null && st.pic.regionKey == null) pick.trip.pic else st.pic

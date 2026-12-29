@@ -81,6 +81,8 @@ internal object FitWords {
       val words = text.substring(0, end).split(" ").filter { it.isNotEmpty() }
       if (words.isEmpty()) return null
       if (loose(words.last())) continue
+      // "W" says nothing of "W Maldives": the name gets smaller instead (the iPhone's rule)
+      if (words.sumOf { it.length } < 3) return null
       if (words.size == 1 && words[0].lowercase().trimEnd(',') in kinds) return null
       while (end > 1 && text[end - 1] in " ,·–&-:") end--
       return end

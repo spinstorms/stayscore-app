@@ -344,7 +344,7 @@ class TripTileService : StayTile() {
         val start = trip.startMs()
         val big = when {
             start != null && start > now -> countdownText(start - now).let { if (start - now > 36 * 3_600_000L) it else t(R.string.in_x, it) }
-            trip.daysUntil != null -> tq(R.plurals.days, trip.daysUntil)
+            trip.daysUntil != null -> farWords(trip.daysUntil)
             else -> null
         }
         return TileFace(

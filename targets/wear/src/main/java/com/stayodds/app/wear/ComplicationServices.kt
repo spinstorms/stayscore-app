@@ -27,13 +27,13 @@ class CountdownComplicationService : StayComplication() {
         return if (start != null && start > now) Spec(
             short = countdown(start, style = TimeDifferenceStyle.SHORT_SINGLE_UNIT), shortTitle = plain(t(R.string.c_trip)),
             long = countdown(start, t(R.string.c_in_t) + " · $stops"), longTitle = plain(FitWords.named(trip.name, trip.tripScore?.let { "$it%" }, FitWords.TITLE)),
-            description = "${trip.name}, " + (trip.daysUntil?.let { tq(R.plurals.in_days, it) } ?: ""), icon = R.drawable.ic_suitcase, pic = pic,
+            description = "${trip.name}, " + (trip.daysUntil?.let { inFar(it) } ?: ""), icon = R.drawable.ic_suitcase, pic = pic,
             ring = approachRing(start, now, 30 * 86_400_000L), ringText = countdown(start, style = TimeDifferenceStyle.SHORT_SINGLE_UNIT),
         ) else {
             val days = trip.daysUntil
             Spec(
-                short = plain(days?.let { t(R.string.short_d, it) } ?: pct(trip.tripScore)), shortTitle = plain(t(if (days != null) R.string.c_trip else R.string.c_score)),
-                long = plain(days?.let { tq(R.plurals.in_days, it) + " · $stops" } ?: stops), longTitle = plain(FitWords.named(trip.name, trip.tripScore?.let { "$it%" }, FitWords.TITLE)),
+                short = plain(days?.let { shortDays(it) } ?: pct(trip.tripScore)), shortTitle = plain(t(if (days != null) R.string.c_trip else R.string.c_score)),
+                long = plain(days?.let { inFar(it) + " · $stops" } ?: stops), longTitle = plain(FitWords.named(trip.name, trip.tripScore?.let { "$it%" }, FitWords.TITLE)),
                 description = trip.tripScore?.let { t(R.string.a11y_trip_score, it) } ?: trip.name, icon = R.drawable.ic_suitcase, pic = pic,
                 ring = Ring((trip.tripScore ?: 0).toFloat(), 0f, 100f), ringText = plain(pct(trip.tripScore)),
             )
@@ -291,7 +291,7 @@ class WindowSeatComplicationService : StayComplication() {
             longTitle = plain(FitWords.within(w.title, FitWords.TITLE) ?: w.title),
             description = "${w.flight}. ${w.title}: ${w.sight} ${w.time}", icon = when (w.kind) {
                 "sight" -> R.drawable.ic_mountain
-                "shade" -> R.drawable.ic_wx_cloud
+                "shade" -> R.drawable.ic_shades
                 "night" -> R.drawable.ic_moon
                 else -> R.drawable.ic_sunrise
             },

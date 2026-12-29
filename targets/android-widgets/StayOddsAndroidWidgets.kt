@@ -159,6 +159,29 @@ internal fun widgetWidthDp(options: Bundle?): Int =
     ?: options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 0)?.takeIf { it > 0 } ?: 250
 
 /**
+ * lib/countdown.ts farOff: days up to two calendar months, then whole months, then years (Oliver, 27 Dec 2026: "don't show
+ * 194 days. Show it as 2 months or 3 months or 1 year"). Never rounded up.
+ */
+internal fun farOff(days: Int): Pair<Int, String> {
+  val a = java.util.Calendar.getInstance()
+  val b = (a.clone() as java.util.Calendar).apply { add(java.util.Calendar.DAY_OF_YEAR, days) }
+  val y = java.util.Calendar.YEAR; val mo = java.util.Calendar.MONTH; val d = java.util.Calendar.DAY_OF_MONTH
+  val months = (b[y] - a[y]) * 12 + b[mo] - a[mo] - (if (b[d] < a[d]) 1 else 0)
+  return when {
+    months < 2 -> days to "days"
+    months == 12 -> 1 to "year"
+    months < 24 -> months to "months"
+    else -> months / 12 to "years"
+  }
+}
+/** a boat, a train or a car arrives; only a plane or a seaplane lands */
+internal fun arrivesWord(leg: JSONObject?): String = if (leg?.optString("mode") in setOf("boat", "train", "transfer")) "Arrives" else "Lands"
+/** "45 days", "6 months", "1 year" */
+internal fun farWords(days: Int): String = farOff(days).let { "${it.first} ${it.second}" }
+/** "45d", "6mo", "1y" */
+internal fun farShort(days: Int): String = farOff(days).let { "${it.first}${when (it.second) { "days" -> "d"; "months" -> "mo"; else -> "y" }}" }
+
+/**
  * N210 (Oliver 22 Dec): one-line big text sized to the room it has (about 0.6 em a character in the black font), so a
  * long value shrinks instead of running off the edge. autoSizeTextType does not work with wrap_content heights.
  */
@@ -674,9 +697,9 @@ class TripCountdownWidgetProvider : AppWidgetProvider() {
     val stopCount = trip?.optInt("stopCount", 0) ?: 0
     val stopWord = if (stopCount == 1) "stop" else "stops"
     val ideaScore = if (idea != null && !idea.isNull("stayOdds")) "${idea.optInt("stayOdds")}%" else ""
-    // past 99 days count months, not three digits of days (same wording as the iPhone widgets, Oliver 4 Dec)
-    val months = if (days > 99) maxOf(4, Math.round(days / 30.44).toInt()) else -1
-    val badge = if (trip == null) ideaScore else if (months > 0) "${months}mo" else if (days > 0) "${days}d" else if (leavesToday) "Today" else if (days == 0) "Now" else if (stopCount > 0) "$stopCount $stopWord" else ""
+    // two months or more away: months, then years, as in the app (Oliver, 27 Dec 2026: "don't show 194 days")
+    val far = farOff(days).takeIf { it.second != "days" }
+    val badge = if (trip == null) ideaScore else if (far != null) farShort(days) else if (days > 0) "${days}d" else if (leavesToday) "Today" else if (days == 0) "Now" else if (stopCount > 0) "$stopCount $stopWord" else ""
 
     val tripScore = if (trip != null && !trip.isNull("tripScore")) trip.optInt("tripScore") else -1
     // the next leg belongs to the upcoming trip only
@@ -693,7 +716,7 @@ class TripCountdownWidgetProvider : AppWidgetProvider() {
         setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), start, length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
       }
       if (trip == null) append(if (idea != null) "Plan a trip around it" else "Add a hotel or a flight in StayOdds")
-      else if (months > 0) { append("In "); amber("$months"); append(" months · $stopCount ${if (stopCount == 1) "stop" else "stops"}") }
+      else if (far != null) { append("In "); amber("${far.first}"); append(" ${far.second} · $stopCount ${if (stopCount == 1) "stop" else "stops"}") }
       else if (days == 0) append("${if (leavesToday) "Today" else "On now"} · $stopCount ${if (stopCount == 1) "stop" else "stops"}")
       else if (days > 0) { append("In "); amber("$days"); append(if (days == 1) " day" else " days"); append(" · $stopCount ${if (stopCount == 1) "stop" else "stops"}") }
       else append(if (stopCount > 0) "$stopCount $stopWord planned" else "Add a hotel or a flight")
@@ -709,7 +732,7 @@ class TripCountdownWidgetProvider : AppWidgetProvider() {
           val home = nextLeg.optString("arriveHome")
           val homeName = nextLeg.optString("homeName")
           val place = nextLeg.optString("arrivePlace")
-          append("\nLands "); amber(local); append(if (place.isNotBlank()) " $place" else "")
+          append("\n${arrivesWord(nextLeg)} "); amber(local); append(if (place.isNotBlank()) " $place" else "")
           if (home.isNotBlank() && home != local) { append(" · "); amber(home); append(if (homeName.isNotBlank()) " $homeName" else "") }
         }
       }
@@ -1381,7 +1404,7 @@ class FlightBoardWidgetProvider : AppWidgetProvider() {
       stage == "landed" -> if (flight) "Landed" else "Arrived"
       stage == "air" && unknown -> if (mode == "boat") "At sea" else "On the way"
       days == 1 -> "Tomorrow"
-      days > 1 -> "In $days days"
+      days > 1 -> "In ${farWords(days)}"
       else -> hm(target - now)
     }
     views.setTextViewText(R.id.fb_hero, heroText)
@@ -1825,7 +1848,7 @@ class NextLegWidgetProvider : AppWidgetProvider() {
   /** "Lands 16:00 +1d Bangkok · 09:00 +1d UK" (the iPhone landingLine) */
   private fun landingLine(leg: JSONObject): String? {
     val local = jstr(leg, "arriveLocal") ?: return null
-    var s = "Lands $local"
+    var s = "${arrivesWord(leg)} $local"
     jstr(leg, "arrivePlace")?.let { s += " $it" }
     val home = jstr(leg, "arriveHome")
     val name = jstr(leg, "homeName")
@@ -1934,7 +1957,7 @@ class NextLegWidgetProvider : AppWidgetProvider() {
     when (stage) {
       "before" -> if (dep != null) {
         val days = ((dep - now) / DAY).toInt()
-        if (days >= 1) whenText = "In $days ${if (days == 1) "day" else "days"}"
+        if (days >= 1) whenText = "In ${if (days == 1) "1 day" else farWords(days)}"
         else {
           views.setChronometer(R.id.nl_timer, android.os.SystemClock.elapsedRealtime() + (dep - now), "in %s", true)
           views.setChronometerCountDown(R.id.nl_timer, true)
@@ -2218,7 +2241,7 @@ class WindowSeatWidgetProvider : AppWidgetProvider() {
     "sunset", "sunrise" -> R.drawable.ws_sun
     "night" -> R.drawable.ws_moon
     "sight" -> R.drawable.ws_mountain
-    "shade" -> R.drawable.ws_cloud
+    "shade" -> R.drawable.ws_shades
     else -> R.drawable.ws_plane
   }
 
@@ -2443,7 +2466,7 @@ class PackingWidgetProvider : AppWidgetProvider() {
     val whenText = when {
       days <= 0 -> "Today"
       days == 1 -> "Tomorrow"
-      else -> "In $days days"
+      else -> "In ${farWords(days)}"
     }
     views.setTextViewText(R.id.pk_when, whenText)
     views.setViewVisibility(R.id.pk_when, View.VISIBLE)
@@ -2834,7 +2857,7 @@ class MyWidgetProvider : AppWidgetProvider() {
       // calendar days, the count every screen uses: rounding up said a day more in the evening (Oliver 27 Dec 2026)
       val f = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
       val gap = f.parse(f.format(java.util.Date(ms.toLong())))!!.time - f.parse(f.format(java.util.Date()))!!.time
-      return "${Math.round(gap / 86_400_000.0)} days"
+      return farWords(Math.round(gap / 86_400_000.0).toInt())
     }
     // a day to a week: "2d 10h", as the phone's Flights page and the watches (Oliver 20 Dec)
     if (left >= 86_400_000L) { val hrs = left / 3_600_000L; return if (hrs % 24 == 0L) "${hrs / 24}d" else "${hrs / 24}d ${hrs % 24}h" }

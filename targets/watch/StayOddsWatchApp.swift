@@ -1275,7 +1275,7 @@ func travelling(_ snap: StayOddsWidgetSnapshot, now: Date = Date()) -> Bool {
 }
 
 /// N79 (Oliver 9 Dec: Watch said "Departs in 5089:54:35"): a ticking timer only inside the last 24 hours;
-/// then "30 h" up to 3 days, then "212 days" (months only past a year), so each flight in a list reads differently.
+/// then "30 h" up to 3 days, then "45 days", then "6 months", so each flight in a list reads differently.
 struct WatchCountdown: View {
   let to: Date
   let now: Date
@@ -1287,10 +1287,9 @@ struct WatchCountdown: View {
       // calendar days, the same count the trip card uses ("In 213 days")
       let cal = Calendar.current
       let days = max(1, cal.dateComponents([.day], from: cal.startOfDay(for: now), to: cal.startOfDay(for: to)).day ?? 1)
-      if days > 365 {
-        Text("\(Int((Double(days) / 30.44).rounded())) months")
-      } else if secs >= 7 * 86_400 {
-        Text("\(days) days")
+      if secs >= 7 * 86_400 {
+        // two months or more away: months, then years, as in the app (Oliver, 27 Dec 2026)
+        Text(farWords(days, from: now))
       } else {
         // a day to a week: days and hours ("2d 10h"), never "58 h" (Oliver 20 Dec), as the phone's Flights page
         let h = Int(secs / 3_600)

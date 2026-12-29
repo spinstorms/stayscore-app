@@ -245,6 +245,30 @@
     <plurals name="months">
         <item quantity="other">%d bulan</item>
     </plurals>
+    <plurals name="years">
+        <item quantity="other">%d tahun</item>
+    </plurals>
+    <plurals name="in_months">
+        <item quantity="other">Dalam %d bulan</item>
+    </plurals>
+    <plurals name="in_years">
+        <item quantity="other">Dalam %d tahun</item>
+    </plurals>
+    <plurals name="when_in_months">
+        <item quantity="other">dalam %d bulan</item>
+    </plurals>
+    <plurals name="when_in_years">
+        <item quantity="other">dalam %d tahun</item>
+    </plurals>
+    <plurals name="short_days">
+        <item quantity="other">%d h</item>
+    </plurals>
+    <plurals name="short_months">
+        <item quantity="other">%d bln</item>
+    </plurals>
+    <plurals name="short_years">
+        <item quantity="other">%d thn</item>
+    </plurals>
     <plurals name="nights">
         <item quantity="other">%d malam</item>
     </plurals>

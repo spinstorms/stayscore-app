@@ -249,6 +249,46 @@
         <item quantity="many">%d mesi</item>
         <item quantity="other">%d mesi</item>
     </plurals>
+    <plurals name="years">
+        <item quantity="one">%d anno</item>
+        <item quantity="many">%d anni</item>
+        <item quantity="other">%d anni</item>
+    </plurals>
+    <plurals name="in_months">
+        <item quantity="one">Tra %d mesi</item>
+        <item quantity="many">Tra %d mesi</item>
+        <item quantity="other">Tra %d mesi</item>
+    </plurals>
+    <plurals name="in_years">
+        <item quantity="one">Tra %d anno</item>
+        <item quantity="many">Tra %d anni</item>
+        <item quantity="other">Tra %d anni</item>
+    </plurals>
+    <plurals name="when_in_months">
+        <item quantity="one">tra %d mesi</item>
+        <item quantity="many">tra %d mesi</item>
+        <item quantity="other">tra %d mesi</item>
+    </plurals>
+    <plurals name="when_in_years">
+        <item quantity="one">tra %d anno</item>
+        <item quantity="many">tra %d anni</item>
+        <item quantity="other">tra %d anni</item>
+    </plurals>
+    <plurals name="short_days">
+        <item quantity="one">%d g</item>
+        <item quantity="many">%d g</item>
+        <item quantity="other">%d g</item>
+    </plurals>
+    <plurals name="short_months">
+        <item quantity="one">%d mesi</item>
+        <item quantity="many">%d mesi</item>
+        <item quantity="other">%d mesi</item>
+    </plurals>
+    <plurals name="short_years">
+        <item quantity="one">%d a</item>
+        <item quantity="many">%d a</item>
+        <item quantity="other">%d a</item>
+    </plurals>
     <plurals name="nights">
         <item quantity="one">%d notte</item>
         <item quantity="many">%d notti</item>

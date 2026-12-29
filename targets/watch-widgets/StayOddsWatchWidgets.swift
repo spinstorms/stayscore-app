@@ -270,7 +270,9 @@ private func countdown(to date: Date?, from now: Date) -> String? {
   if hours < 24 { return "\(hours)h" }
   // days and hours up to a week ("2d 10h"), never "58h" (Oliver 20 Dec), the same as the phone's Flights page
   if hours < 168 { return hours % 24 == 0 ? "\(hours / 24)d" : "\(hours / 24)d \(hours % 24)h" }
-  return "\(hours / 24)d"
+  // calendar days, the count every other screen shows; months from two months away
+  let cal = Calendar.current
+  return farShort(cal.dateComponents([.day], from: cal.startOfDay(for: now), to: cal.startOfDay(for: date)).day ?? hours / 24, from: now)
 }
 
 // MARK: - 1. Trip: days to go and the trip score
@@ -298,7 +300,7 @@ struct TripComplicationView: View {
       }
     case .accessoryInline:
       if let d = days {
-        FitInline(trip?.name ?? "StayOdds trip", head: d > 0 ? "\(d)d · " : trip?.leavesToday == true ? "Today · " : "Now · ", symbol: "suitcase.rolling")
+        FitInline(trip?.name ?? "StayOdds trip", head: d > 0 ? "\(farShort(d)) · " : trip?.leavesToday == true ? "Today · " : "Now · ", symbol: "suitcase.rolling")
       } else {
         FitInline(trip?.name ?? "StayOdds", symbol: "suitcase.rolling")
       }
@@ -306,7 +308,7 @@ struct TripComplicationView: View {
       ZStack {
         AccessoryWidgetBackground()
         VStack(spacing: 0) {
-          Text(days.map { $0 > 0 ? "\($0)d" : "Now" } ?? pct(trip?.tripScore))
+          Text(days.map { $0 > 0 ? farShort($0) : "Now" } ?? pct(trip?.tripScore))
             .font(.system(size: 16, weight: .black, design: .rounded))
             .minimumScaleFactor(0.6).lineLimit(1).padding(.horizontal, 4)
           Text(days != nil ? "TRIP" : "SCORE").font(.system(size: 7.5, weight: .heavy))
@@ -403,7 +405,7 @@ struct HotelPick {
         else if days < 15 { when = "Check-in in \(days) days" }
         else { when = "Check-in \(st.checkInLabel ?? "")" }
       } else if let n = trip.daysUntil {
-        when = n == 0 ? "Today" : "In \(n) days"
+        when = n == 0 ? "Today" : "In \(farWords(n))"
       } else {
         when = st.location
       }
@@ -1721,7 +1723,7 @@ struct PriceWatchComplication: Widget {
 // MARK: Packing: how much is packed for your next trip
 
 private func whenWords(_ days: Int) -> String {
-  days <= 0 ? "today" : (days == 1 ? "tomorrow" : "in \(days) days")
+  days <= 0 ? "today" : (days == 1 ? "tomorrow" : "in \(farWords(days))")
 }
 
 struct PackingComplicationView: View {

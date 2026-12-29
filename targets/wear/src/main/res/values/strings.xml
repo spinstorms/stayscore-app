@@ -247,6 +247,38 @@
         <item quantity="one">%d month</item>
         <item quantity="other">%d months</item>
     </plurals>
+    <plurals name="years">
+        <item quantity="one">%d year</item>
+        <item quantity="other">%d years</item>
+    </plurals>
+    <plurals name="in_months">
+        <item quantity="one">In %d months</item>
+        <item quantity="other">In %d months</item>
+    </plurals>
+    <plurals name="in_years">
+        <item quantity="one">In %d year</item>
+        <item quantity="other">In %d years</item>
+    </plurals>
+    <plurals name="when_in_months">
+        <item quantity="one">in %d months</item>
+        <item quantity="other">in %d months</item>
+    </plurals>
+    <plurals name="when_in_years">
+        <item quantity="one">in %d year</item>
+        <item quantity="other">in %d years</item>
+    </plurals>
+    <plurals name="short_days">
+        <item quantity="one">%dd</item>
+        <item quantity="other">%dd</item>
+    </plurals>
+    <plurals name="short_months">
+        <item quantity="one">%dmo</item>
+        <item quantity="other">%dmo</item>
+    </plurals>
+    <plurals name="short_years">
+        <item quantity="one">%dy</item>
+        <item quantity="other">%dy</item>
+    </plurals>
     <plurals name="nights">
         <item quantity="one">%d night</item>
         <item quantity="other">%d nights</item>

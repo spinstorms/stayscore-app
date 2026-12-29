@@ -55,7 +55,7 @@ public struct WidgetTripSnapshot: Codable, Identifiable, Hashable {
   /// "Today · 1 stop", "Now · 3 stops", "Tomorrow · 1 stop", "In 5 days · 3 stops"
   public var whenText: String {
     guard let d = daysUntil else { return stopsText }
-    return (leavesToday ? "Today" : d <= 0 ? "Now" : d == 1 ? "Tomorrow" : "In \(d) days") + " · " + stopsText
+    return (leavesToday ? "Today" : d <= 0 ? "Now" : d == 1 ? "Tomorrow" : "In \(farWords(d))") + " · " + stopsText
   }
 }
 
@@ -257,7 +257,7 @@ public struct WidgetFlightSnapshot: Codable, Identifiable, Hashable {
   /// "Lands 16:00 +1d Bangkok · 09:00 +1d UK"
   public var landingLine: String? {
     guard let local = arriveLocal else { return nil }
-    var s = "Lands \(local)"
+    var s = (["boat", "train", "transfer"].contains(mode ?? "") ? "Arrives " : "Lands ") + local
     if let place = arrivePlace { s += " \(place)" }
     if let home = arriveHome, let name = homeName, home != local { s += " · \(home) \(name)" }
     return s
@@ -456,7 +456,7 @@ public struct WidgetWindowSeat: Codable, Hashable {
       switch kind {
       case "sunset": return "sunset.fill"
       case "sunrise": return "sunrise.fill"
-      case "shade": return "cloud.fill"
+      case "shade": return "sunglasses.fill"
       case "night": return "moon.stars.fill"
       default: return "mountain.2.fill"
       }
@@ -1360,4 +1360,23 @@ struct RealInPlaceholder: ViewModifier {
 }
 extension View {
   func realInPlaceholder() -> some View { modifier(RealInPlaceholder()) }
+}
+
+/// lib/countdown.ts farOff: days up to two calendar months, then whole months, then years (Oliver, 27 Dec 2026: "don't show
+/// 194 days. Show it as 2 months or 3 months or 1 year"). Never rounded up.
+func farOff(_ days: Int, from now: Date = Date()) -> (n: Int, unit: String) {
+  let cal = Calendar(identifier: .gregorian)
+  let to = cal.date(byAdding: .day, value: days, to: now) ?? now
+  let a = cal.dateComponents([.year, .month, .day], from: now), b = cal.dateComponents([.year, .month, .day], from: to)
+  let months = (b.year! - a.year!) * 12 + b.month! - a.month! - (b.day! < a.day! ? 1 : 0)
+  if months < 2 { return (days, days == 1 ? "day" : "days") }
+  if months == 12 { return (1, "year") }
+  return months < 24 ? (months, "months") : (months / 12, "years")
+}
+/// "45 days", "6 months", "1 year"
+func farWords(_ days: Int, from now: Date = Date()) -> String { let f = farOff(days, from: now); return "\(f.n) \(f.unit)" }
+/// "45d", "6mo", "1y"
+func farShort(_ days: Int, from now: Date = Date()) -> String {
+  let f = farOff(days, from: now)
+  return "\(f.n)\(f.unit.hasPrefix("day") ? "d" : f.unit == "months" ? "mo" : "y")"
 }

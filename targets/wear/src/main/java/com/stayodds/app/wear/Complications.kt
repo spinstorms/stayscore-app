@@ -68,8 +68,9 @@ fun plain(s: String): ComplicationText = PlainComplicationText.Builder(s).build(
 /** a live countdown the face redraws itself: "5h 12m", "3d"; `around` wraps it ("In ^1") */
 fun countdown(atMs: Long, around: String? = null, style: TimeDifferenceStyle = TimeDifferenceStyle.SHORT_DUAL_UNIT): ComplicationText {
     // the face editor draws previews at its own fixed time, so a live countdown there would read "Now": write it out
-    if (inPreview.get() == true) {
-        val now = System.currentTimeMillis()
+    // and the system's own countdown knows no months: months away it is written out too (refreshed every hour)
+    val now = System.currentTimeMillis()
+    if (inPreview.get() == true || isFar(atMs, now)) {
         val left = if (style == TimeDifferenceStyle.SHORT_SINGLE_UNIT) shortLeft(atMs, now) ?: t(R.string.short_now) else countdownText(atMs - now)
         return plain(around?.replace("^1", left) ?: left)
     }

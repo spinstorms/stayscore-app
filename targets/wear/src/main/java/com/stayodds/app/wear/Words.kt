@@ -52,7 +52,7 @@ fun shortLeft(atMs: Long?, now: Long): String? {
     if (hours < 24) return t(R.string.short_h, hours.toInt())
     // days and hours up to a week ("2d 10h"), never "58h" (Oliver 20 Dec), as the phone's Flights page
     if (hours < 168) return daysHours(hours)
-    return t(R.string.short_d, (hours / 24).toInt())
+    return shortDays(maxOf(1, ChronoUnit.DAYS.between(localDay(now), localDay(atMs)).toInt()))
 }
 
 /** "2d 10h" (or "2d" on the hour) */
@@ -62,8 +62,8 @@ fun daysHours(hours: Long): String {
 }
 
 /**
- * N79: a ticking timer only inside the last 24 hours ("5:12:03"), then "30 h" up to 3 days, then "212 days" (months past
- * a year), so each flight in a list reads differently.
+ * N79: a ticking timer only inside the last 24 hours ("5:12:03"), then "30 h" up to 3 days, then "45 days", then
+ * "6 months", so each flight in a list reads differently.
  */
 fun watchCountdown(atMs: Long, now: Long): String {
     val secs = (atMs - now) / 1000
@@ -74,11 +74,32 @@ fun watchCountdown(atMs: Long, now: Long): String {
     }
     val days = maxOf(1, ChronoUnit.DAYS.between(localDay(now), localDay(atMs)).toInt())
     return when {
-        days > 365 -> tq(R.plurals.months, Math.round(days / 30.44).toInt())
-        secs >= 7 * 86_400 -> tq(R.plurals.days, days)
+        secs >= 7 * 86_400 -> farWords(days)
         else -> daysHours(secs / 3600)
     }
 }
+
+/**
+ * lib/countdown.ts farOff: days up to two calendar months, then whole months, then years (Oliver, 27 Dec 2026: "don't show
+ * 194 days. Show it as 2 months or 3 months or 1 year"). Never rounded up.
+ */
+private fun farPlural(days: Int, d: Int, m: Int, y: Int): String {
+    val now = java.time.LocalDate.now()
+    val months = ChronoUnit.MONTHS.between(now, now.plusDays(days.toLong())).toInt()
+    return when {
+        months < 2 -> tq(d, days)
+        months == 12 || months >= 24 -> tq(y, months / 12)
+        else -> tq(m, months)
+    }
+}
+/** "45 days", "6 months", "1 year" */
+fun farWords(days: Int): String = farPlural(days, R.plurals.days, R.plurals.months, R.plurals.years)
+/** "In 45 days", "In 6 months", "In 1 year" */
+fun inFar(days: Int): String = farPlural(days, R.plurals.in_days, R.plurals.in_months, R.plurals.in_years)
+/** "45d", "6mo", "1y" */
+fun shortDays(days: Int): String = farPlural(days, R.plurals.short_days, R.plurals.short_months, R.plurals.short_years)
+/** far enough away to be counted in months */
+fun isFar(atMs: Long, now: Long): Boolean = java.time.LocalDate.now().let { ChronoUnit.MONTHS.between(it, it.plusDays(ChronoUnit.DAYS.between(localDay(now), localDay(atMs)))) >= 2 }
 
 /** "3 days", "5 hr 20 min", "12 min" */
 fun countdownText(leftMs: Long): String {
@@ -86,7 +107,7 @@ fun countdownText(leftMs: Long): String {
     if (leftMs >= 7 * 86_400_000L) {
         // calendar days, as on the phone
         val now = System.currentTimeMillis()
-        return tq(R.plurals.days, maxOf(1, ChronoUnit.DAYS.between(localDay(now), localDay(now + leftMs)).toInt()))
+        return farWords(maxOf(1, ChronoUnit.DAYS.between(localDay(now), localDay(now + leftMs)).toInt()))
     }
     if (leftMs >= 86_400_000L) return daysHours(leftMs / 3_600_000L)
     val h = (leftMs / 3_600_000L).toInt()
@@ -123,7 +144,7 @@ fun stayDates(inIso: String, outIso: String): String? = try {
 
 fun lapsText(laps: Double): String = if (laps >= 10) "${Math.round(laps)}" else String.format(Locale.UK, "%.1f", laps)
 
-fun whenWords(days: Int): String = if (days <= 0) t(R.string.when_today) else if (days == 1) t(R.string.when_tomorrow) else tq(R.plurals.when_in_days, days)
+fun whenWords(days: Int): String = if (days <= 0) t(R.string.when_today) else if (days == 1) t(R.string.when_tomorrow) else farPlural(days, R.plurals.when_in_days, R.plurals.when_in_months, R.plurals.when_in_years)
 
 /** "Four Seasons Resort Koh Samui" -> "Koh Samui" (head to head, where two names share a line) */
 fun shortName(name: String): String {

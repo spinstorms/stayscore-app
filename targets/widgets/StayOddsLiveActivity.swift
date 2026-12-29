@@ -87,7 +87,7 @@ struct FlightCountdown: View {
     let left = goal.timeIntervalSinceNow
     if left > 24 * 3600 {
       let days = calendarDaysTo(goal)
-      Text(days == 1 ? "1 day" : "\(days) days").lineLimit(1)
+      Text(farWords(days)).lineLimit(1)
     } else {
       Text(timerInterval: Date()...max(Date(), goal), countsDown: true)
     }
@@ -636,12 +636,12 @@ private struct DuoShortTrailing: View {
         if left >= 24 * 3600 {
           // days away (Oliver 14 Dec: "2 days" came out as "2…d" in the 30 pt slot): the number big over "DAYS",
           // like "1h" over "29m". Calendar days, as everywhere else; the app refreshes the island whenever it's opened
-          let days = calendarDaysTo(goal)
+          let far = farOff(calendarDaysTo(goal))
           VStack(spacing: -2) {
             if let flag = m.a.destFlag, !flag.isEmpty { Text(flag).font(.system(size: 13)).lineLimit(1).fixedSize().padding(.bottom, 1) }
-            Text("\(days)").font(.system(size: days >= 100 ? 14 : 19, weight: .black, design: .rounded)).foregroundStyle(.white)
+            Text("\(far.n)").font(.system(size: far.n >= 100 ? 14 : 19, weight: .black, design: .rounded)).foregroundStyle(.white)
               .lineLimit(1).minimumScaleFactor(0.6)
-            Text(days == 1 ? "day" : "days").font(.system(size: 11, weight: .heavy, design: .rounded)).foregroundStyle(LiveBrand.sand)
+            Text(far.unit == "months" ? "mo" : far.unit.hasPrefix("year") ? "yr" : far.unit).font(.system(size: 11, weight: .heavy, design: .rounded)).foregroundStyle(LiveBrand.sand)
               .lineLimit(1).minimumScaleFactor(0.8)
           }
         } else {
@@ -1810,8 +1810,9 @@ private struct HMTimer: View {
     if left > 24 * 3600 {
       // more than a day out: whole days, there's no ticking needed
       HStack(alignment: .lastTextBaseline, spacing: 0) {
-        Text("\(calendarDaysTo(goal))").font(.system(size: size, weight: .black, design: .rounded)).foregroundStyle(tint)
-        unit("d")
+        let far = farOff(calendarDaysTo(goal))
+        Text("\(far.n)").font(.system(size: size, weight: .black, design: .rounded)).foregroundStyle(tint)
+        unit(far.unit == "months" ? "mo" : far.unit.hasPrefix("year") ? "y" : "d")
       }
     } else if left >= 3600 {
       // under 10 hours a one-digit hour window from a timer 10 hours ahead, so the hour never drops to a blank
