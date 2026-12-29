@@ -962,7 +962,7 @@ class ShortlistWatchlistWidgetProvider : AppWidgetProvider() {
     applyBackdrop(views, context, firstSaved?.optString("imageKey"), regionArtFor(context, firstSaved?.optString("regionKey"), R.drawable.widget_neutral))
     applyBrandLogo(views, context, firstSaved?.optString("logoKey"))
     views.setTextViewText(R.id.widget_eyebrow, "")
-    views.setTextViewText(R.id.widget_title, if (count > 0) "Top Saved Resorts" else "Save hotels to compare")
+    views.setTextViewText(R.id.widget_title, if (count > 0) "Hotels to compare" else "Save hotels to compare")
     views.setTextViewText(R.id.widget_badge, if (count > 0) "$count" else "VS")
     views.setTextViewText(R.id.widget_detail, lines)
     applyCardScale(views, options)

@@ -1,3 +1,10 @@
+**29 Dec 2026 20:20 (Mac Claude): 1.8.4 IS LIVE ON THE APP STORE. 1.8.6 (109) TAKES 1.8.5's PLACE**
+
+- App Store: 1.8.4 (107) approved and on sale since 29 Dec 14:33. 1.8.5 (108) stays a TestFlight version. 1.8.6 = 1.8.5 + N291 (Apple Watch live card) + N290 (postcard). Oliver, 29 Dec: "add that to the Apple Watch, test it, and then send that to test flight, and then we can send it to Apple. I'm happy with everything else on the iPhone." Store text ready in store/i18n-1.8.6.
+- N291, the Watch's Smart Stack card (`WatchSmallCard`): Apple gives it a FIXED size, 152 x 69.5 pt (40 mm) to 198 x 81.5 pt (Ultra 3 and 4). Three sizes tried in a ViewThatFits; the header drops the little plane, then the "from" airport, before anything is cut.
+- NEXT ANDROID BUILD (only after Google approves 1.8.2, and only to testing): N288 Pixel Fold crash, N292 "Hotels to compare", N293 city not twice. Watch (Wear OS): months and "Arrives" fixes wait for its next upload.
+- Crashes checked 29 Dec 20:10: StayOdds none newer than 28 Dec 15:51 (1.7.8, Duo out of memory). PostRelay one, 8 Dec, 1.7: passed to its chat.
+
 **29 Dec 2026 04:05 (Mac Claude): 1.8.3 (106) IS WITH APPLE, NEW BANNERS, LOCK SCREEN CARD FIX**
 
 - App Store: 1.8.2 was pulled back and replaced by 1.8.3 (build 106, same number on Android), sent for review 29 Dec 03:57 with two new banners. Goes live by itself on approval. Live until then: 1.7.11.
