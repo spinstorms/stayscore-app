@@ -1,1 +1,1 @@
-{"mode": "version", "version": "1.8.2", "build": "105", "releaseType": "AFTER_APPROVAL", "setLocales": ["en-US"], "sets": {"APP_IPHONE_67": "app-store-screenshots/1.8.2/iphone-6.9", "APP_IPHONE_61": "app-store-screenshots/1.8.2/iphone-6.1", "APP_IPAD_PRO_3GEN_129": "app-store-screenshots/1.8.2/ipad-13", "APP_IPHONE_DUO": "app-store-screenshots/1.8.2/duo"}}
+{"mode":"resubmit","version":"1.8.2","clipFrom":"1.7.11","submit":true}
