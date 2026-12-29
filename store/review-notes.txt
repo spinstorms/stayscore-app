@@ -5,7 +5,6 @@ New in 1.8.6
 - On iPhone Duo, opening the phone like a laptop splits every page at the fold.
 
 New in 1.8.4
-- Hotel pages open as a wall of photos (score, prices, weather, reviews, nearby). Tap any photo for the full page.
 - Flights: earlier days can be chosen when adding a flight, and a flight can be added for a family member. To see the flight screens without a flight: Settings, All settings, Demo and try-outs.
 - Lock Screen, widgets and Apple Watch: hotel logos in their own colours, and "Scheduled" until live data has arrived.
 - On iPhone Duo, standing the phone up like a tent on the Flights page opens the flight board. The Flight board button opens it on any phone.
@@ -16,8 +15,6 @@ New in 1.7.11
 
 New in 1.7.10
 - Simple pages: Home, Trips, Explore, Compare and Insights open in a simple view. "Get the full experience" at the bottom of each page shows the full page, and Settings has a switch for all of them.
-- About 1,000 hotel photos are included in the app, so they show with no internet.
-- A six-step tour appears on Home the first time (Settings, Quick tour shows it again).
 - Ask StayOdds answers with the usual monthly weather and prices already in the app. On-device only.
 - The example trip is now off at first. To see the flight screens without booking anything: Settings, All settings, Demo and try-outs, then Demo trip: Show. The same page plays a demo flight and previews the flight board.
 
