@@ -360,6 +360,7 @@ export async function addStatusCardToWallet(p: AirlineProgramme, status: Airline
     alliance: p.alliance,
     allianceTier: allianceTierFor(p, status.tier),
     logoPng: (await programmeLogoPng('air', p.id)) ?? (await airlineLogoPng(p.airline)),
+    logoKey: `air-${p.id}`,
     layout: cardLayout('air', p.id),
     ...statusColours('air', p.id, status.tier),
   });
@@ -378,6 +379,7 @@ export async function addHotelStatusCardToWallet(p: Programme, status: LoyaltySt
     number: status.number,
     name: status.name,
     logoPng: (await programmeLogoPng('hotel', p.id)) ?? (logo ? await bundledPng(logo) : undefined),
+    logoKey: `hotel-${p.id}`,
     layout: cardLayout('hotel', p.id),
     ...statusColours('hotel', p.id, status.tier),
   });

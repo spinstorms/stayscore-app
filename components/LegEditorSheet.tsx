@@ -195,6 +195,8 @@ export default function LegEditorSheet({
   curSymbol: string;
   costToUsd: (n: number) => number | undefined;
 }) {
+  // Android's three buttons lay over the last button on the sheet (Oliver, 29 Dec 2026)
+  const insets = useSafeAreaInsets();
   const [f, setF] = useState<LegForm | null>(seed?.form ?? null);
   const [more, setMore] = useState(false);
   const [zonesOpen, setZonesOpen] = useState(false);
@@ -508,7 +510,7 @@ export default function LegEditorSheet({
         {/* Duo: clear of the status rail down the right edge (Oliver 19 Dec, close X under it) */}
         <View style={{ flex: 1, justifyContent: 'flex-end', paddingRight: side.right, paddingLeft: side.left }}>
         <Pressable accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={onClose} />
-        <View style={[styles.card, { backgroundColor: c.pageBg, borderColor: c.cardBorder }]}>
+        <View style={[styles.card, Platform.OS === 'android' && { paddingBottom: insets.bottom + 16 }, { backgroundColor: c.pageBg, borderColor: c.cardBorder }]}>
           <View style={styles.head}>
             <View style={{ flex: 1 }}>
               <Text style={[styles.eyebrow, { color: c.deep }]}>{seed.eyebrow}</Text>

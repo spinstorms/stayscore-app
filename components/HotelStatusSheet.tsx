@@ -1,9 +1,10 @@
 import { Ionicons } from '../lib/SystemIcon';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Image as RNImage, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Image as RNImage, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { dkTone } from '../lib/appearance';
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
+import { useSafeAreaInsets } from '../lib/safeArea';
 import { PROGRAMMES, saveStatus, useLoyaltyStatuses, type LoyaltyStatus, type Programme, type ProgrammeId } from '../lib/loyalty';
 import { setStayPaid, stayBookingFor } from '../lib/stayBookings';
 import { Text, TextInput } from '../lib/TText';
@@ -39,6 +40,8 @@ export function HotelStatusSheet({
   only?: ProgrammeId | null;
   stay?: StatusSheetStay | null;
 }) {
+  // Android's three buttons lay over the last button on the sheet (Oliver, 29 Dec 2026)
+  const insets = useSafeAreaInsets();
   const { isDark } = useThemeColors();
   const c = {
     bg: isDark ? dkTone('#1B1815') : '#F7F0E3',
@@ -137,7 +140,7 @@ export function HotelStatusSheet({
     <Modal visible={visible} transparent animationType="slide" statusBarTranslucent onRequestClose={onClose}>
       <View style={s.backdrop}>
         <Pressable accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={t('Close')} />
-        <View style={[s.sheet, { backgroundColor: c.bg, borderColor: c.border }]}>
+        <View style={[s.sheet, Platform.OS === 'android' && { paddingBottom: insets.bottom + 16 }, { backgroundColor: c.bg, borderColor: c.border }]}>
           <View style={s.head}>
             <View style={{ flex: 1 }}>
               {stay ? <Text style={[s.eyebrow, { color: c.orange }]}>{t('HOTEL LOYALTY STATUS')}</Text> : null}

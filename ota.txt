@@ -1028,3 +1028,4 @@ Hotel pages: the look at the entrance (Look Around, Street View) is now the firs
 2026-12-29 20:05 Postcard: the city as its title, and the top of the drawing kept
 2026-12-29 20:16 Laptop fold: the lower half sits on the same edges as the picture above it, on every simple page
 2026-12-29 20:19 Flight board on an open Android fold: airport and time clear of the menu
+2026-12-29 Google Wallet cards carry the programme's own logo and artwork; Done and Save clear of Android's three buttons on the loyalty and flight sheets

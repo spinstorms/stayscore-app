@@ -1,11 +1,12 @@
 import { Ionicons } from '../lib/SystemIcon';
 import React, { useEffect, useRef, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { AIRLINE_LOGO_ASSETS } from '../lib/airlineLogoAssets';
 import { AIRLINE_PROGRAMMES, allianceTierFor, saveAirlineStatus, useAirlineStatuses, type AirlineProgramme, type AirlineStatus } from '../lib/airlineStatus';
 import { dkTone } from '../lib/appearance';
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
+import { useSafeAreaInsets } from '../lib/safeArea';
 import { Text, TextInput } from '../lib/TText';
 import { useThemeColors } from '../lib/theme';
 import { addStatusCardToWallet } from '../lib/walletPass';
@@ -17,6 +18,8 @@ import { LoyaltyProgramme } from './LoyaltyProgramme';
  * on Wallet flight passes for that airline.
  */
 export function AirlineStatusSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+  // Android's three buttons lay over the last button on the sheet (Oliver, 29 Dec 2026)
+  const insets = useSafeAreaInsets();
   const { isDark } = useThemeColors();
   const c = {
     bg: isDark ? dkTone('#1B1815') : '#F7F0E3',
@@ -64,7 +67,7 @@ export function AirlineStatusSheet({ visible, onClose }: { visible: boolean; onC
     <Modal visible={visible} transparent animationType="slide" statusBarTranslucent onRequestClose={onClose}>
       <View style={s.backdrop}>
         <Pressable accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={t('Close')} />
-        <View style={[s.sheet, { backgroundColor: c.bg, borderColor: c.border }]}>
+        <View style={[s.sheet, Platform.OS === 'android' && { paddingBottom: insets.bottom + 16 }, { backgroundColor: c.bg, borderColor: c.border }]}>
           <View style={s.head}>
             <View style={{ flex: 1 }}>
               <Text style={[s.title, { color: c.ink }]}>{t('Airline loyalty')}</Text>
