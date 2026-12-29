@@ -21,6 +21,7 @@ import { useFoldablePosture, useRailInsets } from '../lib/layout';
 import { computeStayOdds } from '../lib/scoring';
 import { useThemeColors } from '../lib/theme';
 import { addDaysIso, baseHotelId, legFlights, TRANSPORT_MODES, type ScheduledStop, type TransportLeg } from '../lib/tripExport';
+import { cornersInset } from '../lib/floatBox';
 import { Text } from '../lib/TText';
 import type { Hotel } from '../lib/types';
 import { AirlineBadge } from './AirlineBadge';
@@ -453,7 +454,7 @@ export function TripBookView({
   return (
     <View style={[StyleSheet.absoluteFill, { backgroundColor: isDark ? colors.bgCanvas : '#EFE6DA' }]} {...pan.panHandlers}>
       {/* LEFT PAGE: the day's plan */}
-      <Animated.View style={[s.page, { left: leftX, top, width: leftW, height: pageH, backgroundColor: paper, borderColor: pageBorder }, single ? null : { borderTopRightRadius: 6, borderBottomRightRadius: 6 }, leftStyle]}>
+      <Animated.View style={[s.page, { left: leftX, top, width: leftW, height: pageH, backgroundColor: paper, borderColor: pageBorder }, top <= 16 && leftX <= 16 ? cornersInset(top, 'topLeft') : null, single ? null : { borderTopRightRadius: 6, borderBottomRightRadius: 6 }, leftStyle]}>
         {/* the photo grows to fill the page, so a quiet day isn't a card and a blank page (Oliver 11 Dec) */}
         <ScrollView keyboardDismissMode="on-drag" contentContainerStyle={{ padding: 18, paddingBottom: 56 + 10, gap: 14, flexGrow: 1 }} showsVerticalScrollIndicator={false}>
           {/* top left, as on every folded screen: the Boards | Journal switch (Oliver's Duo 12 Dec: "I'm a bit unsure of how

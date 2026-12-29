@@ -26,7 +26,7 @@ import { useSafeAreaInsets } from '../lib/safeArea';
 import { lightImpact } from '../lib/haptics';
 import { getLanguage, t } from '../lib/i18n';
 import { getBestMonths, getMonthShortName, isBestInMonth } from '../lib/insights';
-import { FLOAT_GAP, floatBox, floatRoom } from '../lib/floatBox';
+import { FLOAT_GAP, floatBox, floatRoom, screenCorners } from '../lib/floatBox';
 import { useAdaptiveLayout, useAndroidBarSpace, useBookHeld, useFoldablePosture, useRailInsets } from '../lib/layout';
 import { computeStayOdds } from '../lib/scoring';
 import { TripCover } from './TripCover';
@@ -2554,7 +2554,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
       }}
       style={{ backgroundColor: sc.pageBg }}
     >
-      <View style={floating ? { ...floatBox, marginTop: laptop ? 0 : room.top, marginLeft: boxL, marginRight: sideMode ? FLOAT_GAP / 2 : railInsets.right + FLOAT_GAP } : null}>
+      <View style={floating ? { ...floatBox, ...screenCorners(!laptop && !railInsets.left && 'topLeft'), marginTop: laptop ? 0 : room.top, marginLeft: boxL, marginRight: sideMode ? FLOAT_GAP / 2 : railInsets.right + FLOAT_GAP } : null}>
       <TripHead
         photo={cover?.source}
         placeholder={cover?.placeholder}
@@ -2600,7 +2600,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
             pointerEvents={mapOn ? 'auto' : 'none'}
             accessibilityElementsHidden={!mapOn}
             importantForAccessibility={mapOn ? 'auto' : 'no-hide-descendants'}
-            style={[{ position: 'absolute', right: 0, bottom: 0, top: tripGlance || sideMode ? 0 : headH, left: sideMode && !tripGlance ? panelW : 0, opacity: mapOn ? 1 : 0, backgroundColor: '#05080D' }, mapAll ? { top: 0, left: 0, right: 0, bottom: 0 } : floating && { ...floatBox, top: room.top, right: FLOAT_GAP + (laptop ? railInsets.right : 0), bottom: laptop ? winH / 2 + 14 : room.bottom, left: laptop ? boxL : panelW + FLOAT_GAP / 2 }]}
+            style={[{ position: 'absolute', right: 0, bottom: 0, top: tripGlance || sideMode ? 0 : headH, left: sideMode && !tripGlance ? panelW : 0, opacity: mapOn ? 1 : 0, backgroundColor: '#05080D' }, mapAll ? { top: 0, left: 0, right: 0, bottom: 0 } : floating && { ...floatBox, ...(laptop ? null : screenCorners('topRight', 'bottomRight')), top: room.top, right: FLOAT_GAP + (laptop ? railInsets.right : 0), bottom: laptop ? winH / 2 + 14 : room.bottom, left: laptop ? boxL : panelW + FLOAT_GAP / 2 }]}
           >
           <TripRouteMap
             refitToken={refitToken}

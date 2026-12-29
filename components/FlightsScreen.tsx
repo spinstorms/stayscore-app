@@ -22,7 +22,7 @@ import { useSafeAreaInsets } from '../lib/safeArea';
 import Reanimated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import * as Clipboard from 'expo-clipboard';
 import ViewShot from 'react-native-view-shot';
-import { FLOAT_GAP, floatBox, floatRoom } from '../lib/floatBox';
+import { FLOAT_GAP, floatBox, floatRoom, screenCorners } from '../lib/floatBox';
 import { useFoldablePosture, useRailInsets } from '../lib/layout';
 import { shareImageFile } from '../lib/shareImage';
 import { useThemeColors } from '../lib/theme';
@@ -3408,7 +3408,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
         </View>
 
         {wide && !WEB ? (
-          <View style={{ position: 'absolute', left: mapX, top: mapTop, width: mapW, height: mapBoxH, ...floatBox, backgroundColor: '#000' }}>
+          <View style={{ position: 'absolute', left: mapX, top: mapTop, width: mapW, height: mapBoxH, ...floatBox, ...screenCorners('topRight', 'bottomRight'), backgroundColor: '#000' }}>
             {mapWindow(mapW, mapBoxH, mapX)}
             <View pointerEvents="box-none" style={[pillRow, { top: pillTop, right: 12 + rail.right }]}>{everyRoute ? null : pills(cardUp)}<MapSizeButton onPress={openFull} /></View>
             {backCard && !mapFull ? (

@@ -5,11 +5,31 @@ import { Platform } from 'react-native';
  * against the page (Oliver, 28 Dec 2026: "it feels like it's half finished"). One size everywhere: Trips, Explore, Flights.
  */
 export const FLOAT_GAP = 12;
-/** the open Duo's own screen corners are 55 round, so a box 12 inside them is 43: the two curves run side by side (Oliver, 29 Dec
- * 2026: "the corners of the map are like not matching the radius of the duo"). No other iPhone opens wide enough for this box. */
-const DUO_CORNER = 55;
-export const FLOAT_RADIUS = Platform.OS === 'ios' && !Platform.isPad ? DUO_CORNER - FLOAT_GAP : 28;
+export const FLOAT_RADIUS = 28;
 export const floatBox = { borderRadius: FLOAT_RADIUS, borderCurve: 'continuous', overflow: 'hidden' } as const;
+
+/** the open Duo's own screen corners are 55 round. No other iPhone opens wide enough for a box beside another. */
+const SCREEN_CORNER = Platform.OS === 'ios' && !Platform.isPad ? 55 : 0;
+export type Corner = 'topLeft' | 'topRight' | 'bottomLeft' | 'bottomRight';
+/**
+ * A box that sits in a corner of the open Duo's screen follows that corner, so the gap stays even all the way round it
+ * (Oliver, 29 Dec 2026). Only that corner: the box's others stay like every other box's. Bottom corners only where the page
+ * does not scroll. Half folded like a laptop the boxes start under the clock, clear of the corners, so they have none. `gap`: how far the box stands from the edge of the screen.
+ */
+export function screenCorners(...at: (Corner | false | undefined)[]) {
+  return cornersInset(FLOAT_GAP, ...at);
+}
+export function cornersInset(gap: number, ...at: (Corner | false | undefined)[]) {
+  const r = SCREEN_CORNER - gap;
+  if (r <= 0) return null;
+  const on = (c: Corner) => at.includes(c);
+  return {
+    ...(on('topLeft') ? { borderTopLeftRadius: r } : null),
+    ...(on('topRight') ? { borderTopRightRadius: r } : null),
+    ...(on('bottomLeft') ? { borderBottomLeftRadius: r } : null),
+    ...(on('bottomRight') ? { borderBottomRightRadius: r } : null),
+  };
+}
 
 /** the box's top and bottom: clear of Android's status and gesture bars, and of an iPad's clock */
 export function floatRoom(insets: { top: number; bottom: number; left: number; right: number }): { top: number; bottom: number } {

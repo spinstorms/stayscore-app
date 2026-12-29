@@ -1,4 +1,4 @@
-import { FLOAT_GAP, floatBox } from '../lib/floatBox';
+import { FLOAT_GAP, floatBox, screenCorners } from '../lib/floatBox';
 import { HINGE_CLEAR, useLaptop } from '../lib/laptop';
 import { Ionicons } from '../lib/SystemIcon';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -426,7 +426,7 @@ function Panel({
 
   return (
     <Animated.View style={[styles.panel, { width: pw, height: ph }, pos]}>
-      <View style={boxed ? { position: 'absolute', top: HINGE_CLEAR, bottom: HINGE_CLEAR, left: FLOAT_GAP, right: FLOAT_GAP + rightInset, ...floatBox } : StyleSheet.absoluteFill}>
+      <View style={boxed ? { position: 'absolute', top: HINGE_CLEAR, bottom: HINGE_CLEAR, left: FLOAT_GAP, right: FLOAT_GAP + rightInset, ...floatBox, ...screenCorners(role === 'known' ? 'topLeft' : 'bottomLeft', !rightInset && (role === 'known' ? 'topRight' : 'bottomRight')) } : StyleSheet.absoluteFill}>
       <Image
         source={photo.source}
         placeholder={photo.placeholder}

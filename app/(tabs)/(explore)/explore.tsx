@@ -35,7 +35,7 @@ import {
 import { lightImpact } from '../../../lib/haptics';
 import { t } from '../../../lib/i18n';
 import { getBrandCategories, getMonthShortName, getPartnerPrograms, isBestInMonth } from '../../../lib/insights';
-import { FLOAT_GAP, floatBox, floatRoom } from '../../../lib/floatBox';
+import { FLOAT_GAP, floatBox, floatRoom, screenCorners } from '../../../lib/floatBox';
 import { useAdaptiveLayout, useAndroidBarSpace, useFoldablePosture, useRailInsets } from '../../../lib/layout';
 import { routes } from '../../../lib/nav';
 import { computeStayOdds, isVisitedProperty } from '../../../lib/scoring';
@@ -1456,7 +1456,7 @@ function StayOddsHomeScreen() {
               }}
             />
           ) : selectedHotel && onPhoto ? (
-            <View style={{ position: 'absolute', top: IOS ? box.top : box.top - rightTop, left: photoLeft ? rail.left + 4 : 6, width: spotW, height: spotH, ...floatBox }}>
+            <View style={{ position: 'absolute', top: IOS ? box.top : box.top - rightTop, left: photoLeft ? rail.left + 4 : 6, width: spotW, height: spotH, ...floatBox, ...screenCorners('topRight', 'bottomRight') }}>
               {spotlight(selectedHotel, spotW, spotH, Math.max(0, rail.right - FLOAT_GAP))}
             </View>
           ) : selectedHotel ? (

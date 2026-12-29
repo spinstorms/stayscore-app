@@ -1004,3 +1004,4 @@ Hotel pages: the look at the entrance (Look Around, Street View) is now the firs
 2026-12-29 15:20 Android: maps no longer stay black after a page with a map is left quickly
 2026-12-29 13:33 Flight board: the plane and its airport stay in view on iPhone too, and it closes when you open another page; hotel tiles no longer repeat a photo side by side or show another town; Blantyre has its own photo
 2026-12-29 13:50 Flights months away go in with their usual times and are checked again nearer the day; hotel and airline loyalty in Tools, My Flights and Settings; the map's corners follow the open Duo
+2026-12-29 14:02 Open Duo: every photo and map that sits in a corner of the screen follows its curve (trips, flights, hotel pages, journal); all other boxes keep the usual corners

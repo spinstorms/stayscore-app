@@ -5,6 +5,7 @@ import { lightImpact, selectionTick } from '../lib/haptics';
 import { t } from '../lib/i18n';
 import { Ionicons } from '../lib/SystemIcon';
 import { HEAVY, STRONG, useThemeColors } from '../lib/theme';
+import { cornersInset } from '../lib/floatBox';
 import { Text } from '../lib/TText';
 import type { Hotel } from '../lib/types';
 import { brandLogoSource } from '../lib/widgetSync';
@@ -105,7 +106,7 @@ export function HotelPhotoWall<K extends string>({ hotel, score, photo, count, a
 }) {
   const { colors, isDark } = useThemeColors();
   const [box, setBox] = useState({ w: 0, h: 0 });
-  const tile = (x: WallTopic<K>, i: number, style: object) => (
+  const tile = (x: WallTopic<K>, i: number, style: object, corner?: object | null) => (
     <Rise key={x.k} i={i + 1} style={style}>
       <PressableBounce
         scaleTo={0.97}
@@ -116,7 +117,7 @@ export function HotelPhotoWall<K extends string>({ hotel, score, photo, count, a
           lightImpact();
           onPick(x.k);
         }}
-        style={st.tile}
+        style={[st.tile, corner]}
       >
         <Pic photo={x.photo} small={tall} />
         <Words x={x} bigSize={tall ? 25 : 30} />
@@ -185,6 +186,8 @@ export function HotelPhotoWall<K extends string>({ hotel, score, photo, count, a
   const side = topics.slice(0, 2);
   const row = topics.slice(2);
   const top = Math.round((box.h - GAP) * 0.6);
+  // the open Duo: nothing scrolls here, so the tiles in the screen's own corners follow them (the clock's side has none)
+  const atLeft = padding.left <= 24;
   return (
     <View style={{ flex: 1, backgroundColor: colors.sand, paddingLeft: padding.left, paddingRight: padding.right, paddingTop: padding.top, paddingBottom: padding.bottom }}>
       <View style={{ flex: 1 }} onLayout={(e) => setBox({ w: Math.round(e.nativeEvent.layout.width), h: Math.round(e.nativeEvent.layout.height) })}>
@@ -192,7 +195,7 @@ export function HotelPhotoWall<K extends string>({ hotel, score, photo, count, a
           <View style={{ gap: GAP }}>
             <View style={{ flexDirection: 'row', gap: GAP, height: top }}>
               <Rise i={0} style={{ flex: 1.42 }}>
-                <PressableBounce scaleTo={0.98} wrapStyle={{ flex: 1 }} accessibilityRole="imagebutton" accessibilityLabel={`${hotel.name}, ${t('Photos')}`} onPress={onPhotos} onLongPress={onHold} delayLongPress={380} style={st.tile}>
+                <PressableBounce scaleTo={0.98} wrapStyle={{ flex: 1 }} accessibilityRole="imagebutton" accessibilityLabel={`${hotel.name}, ${t('Photos')}`} onPress={onPhotos} onLongPress={onHold} delayLongPress={380} style={[st.tile, atLeft && cornersInset(padding.left, 'topLeft')]}>
                   <Pic photo={photo} />
                   <View pointerEvents="none" style={st.topRow}>
                     {brandLogoSource(hotel.brand, hotel.id) ? <BrandPlate brand={hotel.brand} hotelId={hotel.id} height={28} maxWidth={150} /> : <View />}
@@ -219,7 +222,7 @@ export function HotelPhotoWall<K extends string>({ hotel, score, photo, count, a
               </Rise>
               <View style={{ flex: 1, gap: GAP }}>{side.map((x, i) => tile(x, i, { flex: 1 }))}</View>
             </View>
-            <View style={{ flexDirection: 'row', gap: GAP, height: box.h - GAP - top }}>{row.map((x, i) => tile(x, i + 2, { flex: 1 }))}</View>
+            <View style={{ flexDirection: 'row', gap: GAP, height: box.h - GAP - top }}>{row.map((x, i) => tile(x, i + 2, { flex: 1 }, !i && atLeft ? cornersInset(padding.left, 'bottomLeft') : null))}</View>
           </View>
         ) : null}
       </View>
