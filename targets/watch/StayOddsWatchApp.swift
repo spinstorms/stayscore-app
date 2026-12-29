@@ -875,6 +875,24 @@ struct FlightsWatchView: View {
     return String(format: "%02d:%02d:%02d", h, m, s)
   }
 
+  /// the airline's logo and the flight number, with the flight's length at the end where there is room
+  private func gettingAroundHead(_ fl: WidgetFlightSnapshot, length: Bool) -> some View {
+    HStack(spacing: 6) {
+      if let logo = SharedArtwork.logo(fl.airlineLogoKey) {
+        // N79: logos sized from their own shape, wide ones capped at 52 pt
+        let aspect = logo.size.height > 0 ? logo.size.width / logo.size.height : 1
+        let lw = min(52, 13 * aspect)
+        Image(uiImage: logo).resizable().scaledToFit().frame(width: lw, height: lw / aspect)
+          .padding(.horizontal, 5).padding(.vertical, 3).background(Capsule().fill(Color.white))
+      } else {
+        Image(systemName: fl.symbolName).foregroundStyle(apricot)
+      }
+      Text(fl.flightCode).font(.system(size: 14, weight: .black)).lineLimit(1).fixedSize()
+      Spacer(minLength: 0)
+      if length, let dur = fl.duration { Text(dur).lineLimit(1).fixedSize().font(.caption2).foregroundStyle(.secondary) }
+    }
+  }
+
   var body: some View {
     NavigationStack {
       List {
@@ -945,25 +963,12 @@ struct FlightsWatchView: View {
           } else {
             ForEach(flights) { fl in
               VStack(alignment: .leading, spacing: 4) {
-                HStack {
-                  if let logo = SharedArtwork.logo(fl.airlineLogoKey) {
-                    // N79: logos sized from their own shape, wide ones capped at 52 pt, so "SQ 949" and "13h 05m" stay on one line
-                    let aspect = logo.size.height > 0 ? logo.size.width / logo.size.height : 1
-                    let lw = min(52, 13 * aspect)
-                    Image(uiImage: logo).resizable().scaledToFit().frame(width: lw, height: lw / aspect)
-                      .padding(.horizontal, 5).padding(.vertical, 3).background(Capsule().fill(Color.white))
-                  } else {
-                    Image(systemName: fl.symbolName).foregroundStyle(apricot)
-                  }
-                  Text(fl.flightCode)
-                    .font(.system(size: 14, weight: .black))
-                    .lineLimit(1).minimumScaleFactor(0.8).layoutPriority(1)
-                  Spacer()
-                  if let dur = fl.duration {
-                    Text(dur)
-                      .lineLimit(1).fixedSize()
-                      .font(.caption2)
-                      .foregroundStyle(.secondary)
+                // the flight number is never cut ("TG…"): on a small watch the length goes on its own line
+                ViewThatFits(in: .horizontal) {
+                  gettingAroundHead(fl, length: true)
+                  VStack(alignment: .leading, spacing: 2) {
+                    gettingAroundHead(fl, length: false)
+                    if let dur = fl.duration { Text(dur).font(.caption2).foregroundStyle(.secondary) }
                   }
                 }
                 Text(fl.route)

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { AppState } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { AppState, Platform } from 'react-native';
 import { BRAND } from './brand';
 import { alongGC } from './flightPath';
 import { onSale } from './flightPlus';
@@ -64,6 +65,23 @@ export function heardForWidgets(carrier: string | undefined, now = Date.now()): 
   return { at: p.at, over: placeName(p, (x) => x, countryName), iso: 'iso' in o ? o.iso : undefined, altM: n(p.altM), kmh: n(p.kmh), climbM: n(p.climbM), left: n(kmBetween(p, { lat, lng })) };
 }
 
+/**
+ * The card's own pushes carry the plane, but the first can be minutes away: a flight added while it was up had a card with no
+ * place on it (BA 11 over Hungary, 29 Dec 2026). The app has just heard it, so it says so. iPhone; one flight's card, only with
+ * something newer.
+ */
+async function tellCard(flight: string, p: PlaneSeen): Promise<void> {
+  if (Platform.OS !== 'ios' || p.ground) return;
+  const w = require('./widgetSync') as typeof import('./widgetSync');
+  if (w.liveActivityRunningNow() !== true) return;
+  const card = cardPlane();
+  if (card && card.flight === flight && card.at >= p.at - 60_000) return;
+  const cur = JSON.parse((await AsyncStorage.getItem('stayodds_live_payload_v1').catch(() => null)) || 'null') as { mode?: string; flightNumber?: string } | null;
+  if (cur?.mode !== 'flight' || (cur.flightNumber || '').toUpperCase().replace(/\s+/g, '') !== flight) return;
+  const said = heardForWidgets(flight);
+  if (said) await w.updateLiveActivityState({ plane: JSON.stringify({ ...said, flight, lat: p.lat, lng: p.lng, track: p.track ?? undefined }) });
+}
+
 export function usePlanePosition(carrier: string | undefined, from: P | null | undefined, to: P | null | undefined, inAir: boolean, now: number, /** how far along it should be by its times, 0 to 1 */ part?: number) {
   const flight = (carrier || '').toUpperCase().replace(/\s+/g, '');
   const id = inAir && from && to && /^[A-Z0-9]{2}\d{1,4}[A-Z]?$/.test(flight) ? `${flight}|${from.lat},${from.lng}|${to.lat},${to.lng}` : '';
@@ -96,6 +114,8 @@ export function usePlanePosition(carrier: string | undefined, from: P | null | u
             if (o && !o.ground && kmBetween(from, o) + kmBetween(o, to) < kmBetween(from, to) * 1.25 + 250) seen[id].p = o;
           }
           watchers.forEach((tell) => tell());
+          const heard = seen[id]?.p;
+          if (heard) await tellCard(flight, heard);
         })
         .catch(() => undefined);
     };

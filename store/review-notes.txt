@@ -1,6 +1,6 @@
 StayOdds needs no account or sign-in. Everything works straight away.
 
-New in 1.8.6
+New in 1.8.7
 - Apple Watch: the live flight card in the Smart Stack shows a countdown, the flight's length, the gate, terminal and seat, any delay, and where the plane is. To see it without a flight: Settings, All settings, Demo and try-outs, then play the demo flight.
 - On iPhone Duo, opening the phone like a laptop splits every page at the fold.
 

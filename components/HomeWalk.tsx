@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useState, useSyncExternalStore } from 'r
 import { boardCovers, onBoardCovers } from '../lib/flightBoard';
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { lightImpact } from '../lib/haptics';
-import { flightWalkDone, flightWalkSeen, fullWalkDone, fullWalkSeen, measureSpot, onOpenFlightWalk, onOpenFullWalk, onOpenWalk, openFlightWalk, openFullWalk, openWalk, walkDone, walkSeen, type WalkBox, type WalkSpot } from '../lib/homeWalk';
+import { flightWalkDone, flightWalkSeen, fullWalkDone, fullWalkSeen, measureSpot, onOpenFlightWalk, onOpenFullWalk, onOpenWalk, openFlightWalk, openFullWalk, openWalk, setGuideUp, walkDone, walkSeen, type WalkBox, type WalkSpot } from '../lib/homeWalk';
 import { t } from '../lib/i18n';
 import { REGIONAL_PHOTO_ASSETS } from '../lib/regionalPhotoAssets';
 import { backToSimpleHome, visitFullHome } from '../lib/simpleHome';
@@ -154,6 +154,12 @@ function Walk({ ready: pageReady, steps, seen, done, onOpen }: { ready: boolean;
   const { width, height } = useWindowDimensions();
   const splash = useSplashVisible();
   const [step, setStep] = useState(-1);
+  const up = step >= 0;
+  useEffect(() => {
+    if (!up) return;
+    setGuideUp(true);
+    return () => setGuideUp(false);
+  }, [up]);
   const [box, setBox] = useState<WalkBox | null>(null);
   const [cardH, setCardH] = useState(230);
 

@@ -37,6 +37,8 @@ subprocess.run(['plutil', '-convert', 'binary1', f'{W}/i.json', '-o', f'{APP}/In
 app = subprocess.check_output(['xcrun', 'simctl', 'get_app_container', A.device, 'com.stayodds.app'], text=True).strip()   # its pictures only
 for x in glob.glob(f'{app}/PlugIns/*.appex/*.png') + glob.glob(f'{app}/PlugIns/*.appex/*.jpg'): shutil.copy(x, APP)
 for x in glob.glob(f'{ROOT}/assets/region-photos-native/*.jpg'): shutil.copy(x, APP)
+if not A.ref:   # a logo changed since that app was built
+    for x in glob.glob(f'{ROOT}/assets/brand-logos/*.png'): shutil.copy(x, f"{APP}/logo_{os.path.basename(x).replace('-', '_')}")
 shutil.copytree(A.photos, f'{APP}/widget-images')
 if A.catalog: shutil.copy(A.catalog, f'{APP}/hotel-catalog.json')
 cases, sizes, n = A.data.split(','), A.sizes.split(','), 0

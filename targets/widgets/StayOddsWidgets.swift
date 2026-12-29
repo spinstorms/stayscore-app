@@ -1617,11 +1617,19 @@ private enum MapPlate {
     let a = img.size.height > 0 ? img.size.width / img.size.height : 3
     return min(logoHeight(small) * a, small ? 58 : 84)
   }
+  /// a name with no logo runs to two lines where it is too long for one: its plate is taller, so the words never touch the
+  /// edge (Oliver's CarPlay, 29 Dec 2026: "The Library Samui")
+  static func height(_ p: WidgetMapPin, small: Bool) -> CGFloat {
+    let one: CGFloat = small ? 23 : 30
+    guard SharedArtwork.logo(p.logoKey) == nil else { return one }
+    let wide = (p.name as NSString).size(withAttributes: [.font: UIFont.systemFont(ofSize: small ? 11 : 12.5, weight: .black)]).width
+    return wide > (small ? 64 : 94) ? (small ? 35 : 41) : one
+  }
   /// the plate as MapPlateView lays it out, so the map can keep two of them apart
   static func size(_ p: WidgetMapPin, small: Bool) -> CGSize {
     let score: CGFloat = p.score == nil ? 0 : (small ? 29 : 39)
     let mark = SharedArtwork.logo(p.logoKey).map { logoWidth($0, small: small) + (isPale(p.logoKey, $0) ? 7 : 0) } ?? min(small ? 66 : 96, CGFloat(p.name.count) * (small ? 5.6 : 6.8))
-    return CGSize(width: mark + score + (small ? 12 : 16) + (score > 0 ? 4 : 0), height: small ? 23 : 30)
+    return CGSize(width: mark + score + (small ? 12 : 16) + (score > 0 ? 4 : 0), height: height(p, small: small))
   }
   static let tip: CGFloat = 5
 
@@ -1683,7 +1691,7 @@ enum WidgetMapMaker {
 
   static func picture(_ pins: [WidgetMapPin], size: CGSize, small: Bool) async -> WidgetMapPicture? {
     guard !pins.isEmpty, size.width > 40, size.height > 40 else { return nil }
-    let key = "v1_\(Int(size.width))x\(Int(size.height))_" + pins.map { "\($0.id)_\(Int($0.lat * 10000))_\(Int($0.lng * 10000))" }.joined(separator: "_")
+    let key = "v2_\(Int(size.width))x\(Int(size.height))_" + pins.map { "\($0.id)_\(Int($0.lat * 10000))_\(Int($0.lng * 10000))" }.joined(separator: "_")
     var hash: UInt64 = 5381
     for b in key.utf8 { hash = hash &* 33 &+ UInt64(b) }
     let file = folder()?.appendingPathComponent("m\(hash).jpg"), side = folder()?.appendingPathComponent("m\(hash).json")
@@ -1743,7 +1751,7 @@ private struct MapPlateView: View {
       }
     }
     .padding(.horizontal, small ? 6 : 8)
-    .frame(height: small ? 23 : 30)
+    .frame(height: MapPlate.height(pin, small: small))
     .background(RoundedRectangle(cornerRadius: small ? 7 : 9, style: .continuous).fill(tinted ? Color.black.opacity(0.7) : .white))
   }
 
@@ -1783,7 +1791,7 @@ private struct WidgetMapView: View {
         Image(uiImage: map.image).resizable().keepColoursWhenTinted()
           .frame(width: map.image.size.width * s, height: map.image.size.height * s).offset(x: dx, y: dy)
         ForEach(Array(pins.enumerated()).sorted { map.points[$0.offset].y < map.points[$1.offset].y }, id: \.element.id) { i, p in
-          let h = (small ? 23 : 30) + MapPlate.tip + lifts[i]
+          let h = MapPlate.height(p, small: small) + MapPlate.tip + lifts[i]
           MapPlateView(pin: p, best: p.score == top, small: small, lift: lifts[i])
             .position(x: dx + map.points[i].x * s, y: dy + map.points[i].y * s - h / 2)
         }
@@ -2437,6 +2445,8 @@ struct NearMeEntry: TimelineEntry {
   let hasLocation: Bool
   /** gallery sample only: a destination photo behind the neutral rows (the sample hotels have no photo) */
   var sampleRegion: String? = nil
+  /** distances in miles, as the app decided for this phone */
+  var miles = SnapshotStore.loadIfSynced()?.miles ?? (Locale.current.measurementSystem != .metric)
 }
 
 private struct NearMeCatalogRow: Decodable {
@@ -2532,8 +2542,13 @@ struct NearMeProvider: TimelineProvider {
   }
 }
 
-private func kmLabel(_ km: Double) -> String? {
+/// in the phone's own unit, as the app's formatDistance (lib/nearby.ts) and the Compare map say it
+private func farLabel(_ km: Double, miles: Bool) -> String? {
   if km < 0 { return nil }
+  if miles {
+    let mi = km / 1.609344
+    return mi < 10 ? String(format: "%.1f mi", max(0.1, mi)) : "\(Int(mi.rounded())) mi"
+  }
   if km < 1 { return "\(max(100, Int((km * 10).rounded()) * 100)) m" }
   if km < 10 { return String(format: "%.1f km", km) }
   return "\(Int(km.rounded())) km"
@@ -2566,14 +2581,15 @@ struct NearMeView: View {
                     Text("\(h.score)%")
                       .font(.system(size: 20, weight: .black, design: .rounded))
                       .foregroundStyle(Brand.apricot)
+                      .lineLimit(1).minimumScaleFactor(0.7) // "100%" broke before its %
                       .frame(width: 58, alignment: .leading)
                     // never under 11 pt: long names wrap to a second line, and a long place drops its country
                     VStack(alignment: .leading, spacing: 0) {
                       Fit(h.name, 13, .bold, lines: 2, least: 0.85).foregroundStyle(.white)
                       ViewThatFits(in: .horizontal) {
-                        Text([kmLabel(h.km), h.place].compactMap { $0 }.joined(separator: " · ")).lineLimit(1)
-                        Text([kmLabel(h.km), h.place.components(separatedBy: ", ").first].compactMap { $0 }.joined(separator: " · ")).lineLimit(1)
-                        Text(kmLabel(h.km) ?? h.place).lineLimit(1)
+                        Text([farLabel(h.km, miles: entry.miles), h.place].compactMap { $0 }.joined(separator: " · ")).lineLimit(1)
+                        Text([farLabel(h.km, miles: entry.miles), h.place.components(separatedBy: ", ").first].compactMap { $0 }.joined(separator: " · ")).lineLimit(1)
+                        Text(farLabel(h.km, miles: entry.miles) ?? h.place).lineLimit(1)
                       }
                       .font(.system(size: 11)).foregroundStyle(.white.opacity(0.75))
                     }
@@ -2604,7 +2620,7 @@ struct NearMeView: View {
   }
 
   private func fact(_ h: NearMeHotel) -> String {
-    [kmLabel(h.km), h.place.components(separatedBy: ", ").first].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+    [farLabel(h.km, miles: entry.miles), h.place.components(separatedBy: ", ").first].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
   }
 
   /// the best one big on its photo with its directions, then as many of the others as fit whole
@@ -2657,7 +2673,7 @@ struct NearMeView: View {
         VStack(alignment: .leading, spacing: 1) {
           Label("BEST NEAR YOU", systemImage: "location.fill").font(.system(size: 11, weight: .heavy)).frame(maxWidth: .infinity, alignment: .leading)
           Fit(top?.name ?? "Open StayOdds", 13, .bold, least: 0.7)
-          Text([top.map { "\($0.score)%" }, top.flatMap { kmLabel($0.km) }].compactMap { $0 }.joined(separator: " · "))
+          Text([top.map { "\($0.score)%" }, top.flatMap { farLabel($0.km, miles: entry.miles) }].compactMap { $0 }.joined(separator: " · "))
             .font(.system(size: 11, weight: .semibold))
         }
       case .accessoryInline:
@@ -2694,7 +2710,7 @@ struct NearMeView: View {
           } else {
             Fit("Open StayOdds to find top hotels near you", 14, .black, lines: 3, least: 0.8).foregroundStyle(.white)
           }
-          if let km = top.flatMap({ kmLabel($0.km) }) {
+          if let km = top.flatMap({ farLabel($0.km, miles: entry.miles) }) {
             Text(km).font(.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.8))
           } else if shortlist {
             Fit("Turn on location for hotels near you", 12, .semibold, lines: 2, least: 0.92)

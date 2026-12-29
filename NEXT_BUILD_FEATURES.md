@@ -1,13 +1,13 @@
 # StayOdds: every feature waiting for the next build
 
-Made by `scripts/features-list.py` on 29 Dec 2026, 20:11 UTC from `scripts/verify-next-build.py`.
+Made by `scripts/features-list.py` on 29 Dec 2026, 21:06 UTC from `scripts/verify-next-build.py`.
 ✓ = the code is in this repo (checked now). Nothing here is built until Oliver says go; run the check before any build.
 Already built? = checked against the code of the latest builds (iPhone 1.3.9 on the App Store, Android 1.3.9 (20) in closed testing, both from 17f8b2f). Items marked ✓ there are in people's hands already and must not be redone; only **new** items (and any ✗) are for the next build.
 Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.md under the same number.
 
-**291 of 291 ready**
+**294 of 294 ready**
 
-## For the next build (158)
+## For the next build (161)
 
 - **N136** ✓ code written · iPhone: Live Activity header with no flight number saved shows just the route ("KEF → LHR"), not "· KEF → LHR" (Oliver 13 Dec, BA803 home from Reykjavik)
 - **N137** ✓ code written · iPhone: Live Activity push-to-start (iOS 17.2+): the flight card appears on the Lock Screen by itself on the travel day without opening StayOdds, like Flighty. The app sends its pushToStartToken to Supabase (live-activity-push stores it per device); a scheduled run sends an ActivityKit "start" push about 12 h before departure (and a fresh one for the second half of flights over Apple's 8 h limit), then the normal update pushes take over. Oliver 13 Dec: next build, not urgent
@@ -167,6 +167,9 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 - **N291** ✓ code written · iPhone: Apple Watch live card in the Smart Stack: countdown and flight length always, gate, terminal and seat at the airport (gate big in the last 45 minutes), a delay with the new time, where the plane is while it is up, the belt after landing; whole on every watch size (Oliver, 29 Dec 2026)
 - **N292** ✓ code written · Android: Android saved hotels widget says "Hotels to compare": it can hold a trip's hotels or our top ones, which nobody saved (it said "Top Saved Resorts")
 - **N293** ✓ code written · Android: Android live flight card never says the city twice: "Lands 03:20" when the trip is already named "London to Mexico City" (Oliver's Pixel, 29 Dec 2026)
+- **N294** ✓ code written · iPhone: iPhone Compare map widget: a hotel name on two lines gets a taller plate, so the words never touch the edge (Oliver's CarPlay, 29 Dec 2026)
+- **N295** ✓ code written · iPhone: iPhone Best odds near you: miles on a phone that uses miles, like the rest of the app, and "100%" never breaks in two (Oliver, 29 Dec 2026)
+- **N297** ✓ code written · iPhone / Watch: Apple Watch Getting around: the flight number is never cut ("TG…"); on a small watch the flight's length goes on its own line (29 Dec 2026)
 
 ## Every item, with what is already built
 
@@ -463,6 +466,9 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N291 | Apple Watch live card in the Smart Stack: countdown and flight length always, gate, terminal and seat at the airport (gate big in the last 45 minutes), a delay with the new time, where the plane is while it is up, the belt after landing; whole on every watch size (Oliver, 29 Dec 2026) | iPhone | ✓ | **new** |
 | N292 | Android saved hotels widget says "Hotels to compare": it can hold a trip's hotels or our top ones, which nobody saved (it said "Top Saved Resorts") | Android | ✓ | **new for Android** |
 | N293 | Android live flight card never says the city twice: "Lands 03:20" when the trip is already named "London to Mexico City" (Oliver's Pixel, 29 Dec 2026) | Android | ✓ | **new for Android** |
+| N294 | iPhone Compare map widget: a hotel name on two lines gets a taller plate, so the words never touch the edge (Oliver's CarPlay, 29 Dec 2026) | iPhone | ✓ | **new** |
+| N295 | iPhone Best odds near you: miles on a phone that uses miles, like the rest of the app, and "100%" never breaks in two (Oliver, 29 Dec 2026) | iPhone | ✓ | **new** |
+| N297 | Apple Watch Getting around: the flight number is never cut ("TG…"); on a small watch the flight's length goes on its own line (29 Dec 2026) | iPhone / Watch | ✓ | **new** |
 
 ## Already on phones by update (switch fully on with the build where noted)
 

@@ -32,6 +32,20 @@ export const measureSpot = (spot: WalkSpot) =>
     });
   });
 
+/** a guide is on screen now: nothing else may ask anything on top of it */
+let guideUp = false;
+export const setGuideUp = (on: boolean) => {
+  guideUp = on;
+};
+/** false when a guide is still up after five minutes: ask another day */
+export async function afterGuide(): Promise<boolean> {
+  const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  // a guide opens a moment after its page does
+  await wait(6000);
+  for (let i = 0; guideUp && i < 300; i++) await wait(1000);
+  return !guideUp;
+}
+
 const openers = new Set<() => void>();
 export const onOpenWalk = (f: () => void) => {
   openers.add(f);

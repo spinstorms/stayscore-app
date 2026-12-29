@@ -3,6 +3,7 @@ import { Alert, Platform } from 'react-native';
 import { airportByCode } from './airports';
 import { isDemoLeg, readTripMeta } from './demoTrip';
 import { legTimes } from './homeTime';
+import { afterGuide } from './homeWalk';
 import { computeStayOdds } from './scoring';
 import { allTripLegs, type TransportLeg } from './tripExport';
 import type { Hotel } from './types';
@@ -21,6 +22,7 @@ type Bridge = {
   nearbyStatus?: () => Promise<{ status?: string; background?: boolean }>;
 };
 const ASKED_KEY = 'stayodds_trip_fences_asked_v1';
+let asking = false;
 
 function bridge(): Bridge | null {
   if (Platform.OS === 'web') return null;
@@ -98,7 +100,12 @@ export async function syncTripFences(hotels: Hotel[], trips: { id: string; hotel
   // ask for "Always" once, after saying why (Apple and Google both want the reason first)
   const st = await b.nearbyStatus?.().catch(() => null);
   if (st?.status === 'always' || st?.background) return;
-  if (await AsyncStorage.getItem(ASKED_KEY)) return;
+  if (asking || (await AsyncStorage.getItem(ASKED_KEY))) return;
+  // never on top of the welcome guide (a new phone with a flight added, 29 Dec 2026)
+  asking = true;
+  const clear = await afterGuide();
+  asking = false;
+  if (!clear) return;
   await AsyncStorage.setItem(ASKED_KEY, '1');
   Alert.alert(
     t('Follow your travel day'),
