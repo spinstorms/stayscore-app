@@ -5,6 +5,7 @@ import type ViewShot from 'react-native-view-shot';
 import { dkTone } from '../lib/appearance';
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
+import { postcardTown } from '../lib/postcardSights';
 import { countryName, flagForCountry, isoForCountry } from '../lib/regionFlags';
 import { shareImageFile } from '../lib/shareImage';
 import { Ionicons } from '../lib/SystemIcon';
@@ -43,12 +44,13 @@ export function PostcardCanvas({ hotel, picture, w }: { hotel: Hotel; picture: s
   const u = w / 100;
   const flag = flagForCountry(hotel.country);
   const iso = isoForCountry(hotel.country);
-  const town = (hotel.location || hotel.country || '').split(',')[0].trim();
+  const town = postcardTown(hotel.location, hotel.country);
   const name = hotel.name.split(' (')[0];
   return (
     <View style={{ width: w, height: w * 0.71, backgroundColor: '#FFFFFF', padding: 3 * u }}>
       <View style={{ flex: 1, overflow: 'hidden', backgroundColor: '#E9E4DA' }}>
-        <Image source={{ uri: picture }} style={StyleSheet.absoluteFill} contentFit="cover" />
+        {/* Apple's drawing is square: more comes off the bottom (sand, water) than the top, or a spire loses its tip */}
+        <Image source={{ uri: picture }} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition={{ top: '20%', left: '50%' }} />
         {flag ? (
           <View style={{ position: 'absolute', right: 3 * u, top: 3 * u }}>
             <Stamp flag={flag} country={iso ? countryName(iso) : hotel.country || ''} u={u} />

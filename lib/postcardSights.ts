@@ -67,4 +67,16 @@ export function sightFor(where: string): { place: string; scene: string } | null
   return hit ? { place: hit[1], scene: hit[2] } : null;
 }
 
+/**
+ * The big name on the card: the city the drawing is of, not its district ("Ratchaprasong, Bangkok" is Bangkok, 29 Dec 2026).
+ * A town with its own line keeps its name ("Ubud, Bali" is Ubud), and a place with no sight keeps the first part, as before.
+ */
+export function postcardTown(location?: string | null, country?: string | null): string {
+  const land = (country || '').trim();
+  if (/^(Singapore|Hong Kong|Macau|Monaco)$/i.test(land)) return land;
+  const parts = (location || '').split(',').map((x) => x.trim()).filter(Boolean);
+  const known = parts.find((x) => x.toLowerCase() !== land.toLowerCase() && sightFor(x));
+  return known ?? parts[0] ?? land;
+}
+
 export const allSights = SIGHTS;
