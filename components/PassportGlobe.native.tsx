@@ -113,15 +113,19 @@ export default function PassportGlobe({ flights, dark, height, edge, covered = 0
       const down = across * Math.min(1, (height * 0.7) / (winW * 0.7));
       const away = (a: number, b: number) => ((a - b + 540) % 360) - 180;
       let group: typeof pts = [];
-      for (const a of pts) {
-        const near = pts.filter((q) => Math.abs(away(q.lng, a.lng)) <= across / 2 && Math.abs(q.lat - a.lat) <= down / 2);
-        if (near.length >= group.length) group = near;
+      // around each airport, and around halfway between any two: Bangkok and Bali both fit, but not from either of them
+      for (const [i, a] of pts.entries()) for (const b of pts.slice(0, i + 1)) {
+        const c = { lat: (a.lat + b.lat) / 2, lng: a.lng + away(b.lng, a.lng) / 2 };
+        const near = pts.filter((q) => Math.abs(away(q.lng, c.lng)) <= across / 2 && Math.abs(q.lat - c.lat) <= down / 2);
+        if (near.length > group.length || (a === b && near.length === group.length)) group = near;
       }
       // asked for less than Google can show, the map drew itself near the equator first
       camZoom = Math.log2(world / 256);
       const o = group[0];
-      camLat = Math.max(-70, Math.min(70, group.reduce((n, q) => n + q.lat, 0) / group.length));
-      camLng = ((o.lng + group.reduce((n, q) => n + away(q.lng, o.lng), 0) / group.length + 540) % 360) - 180;
+      // halfway between the outermost, not their average: three airports in Indonesia pushed Thailand's flag off the top
+      const half = (v: number[]) => (Math.min(...v) + Math.max(...v)) / 2;
+      camLat = Math.max(-70, Math.min(70, half(group.map((q) => q.lat))));
+      camLng = ((o.lng + half(group.map((q) => away(q.lng, o.lng))) + 540) % 360) - 180;
     }
     return { lines, airports: [...ap.entries()], cam: { coordinates: { latitude: camLat, longitude: camLng }, zoom: camZoom } };
   }, [flights, landscape, beside, covered, edge, height, winW, winH]);
@@ -154,16 +158,34 @@ export default function PassportGlobe({ flights, dark, height, edge, covered = 0
     for (const c of countries) if (kept.every((k) => distKm(k, c) > 950)) kept.push(c);
     return kept;
   }, [countries, named]);
+  // a name stands over its flag where the next country's flag would cover it ("Thaila", with Indonesia's flag on the end)
+  const above = useMemo(() => {
+    const world = 256 * Math.pow(2, cam.zoom ?? 0);
+    const perDeg = Platform.OS === 'ios' ? Math.max(2.2, ((height || winH) * Math.pow(2, cam.zoom ?? 0)) / 360) : world / 360;
+    const gap = (a: (typeof flagged)[number], b: (typeof flagged)[number]) => ({
+      x: Math.abs(((b.lng - a.lng + 540) % 360) - 180) * perDeg * (Platform.OS === 'ios' ? Math.cos((a.lat * Math.PI) / 180) : 1),
+      down: (a.lat - b.lat) * perDeg,
+    });
+    const hits = (c: (typeof flagged)[number], way: 1 | -1) => flagged.some((k) => {
+      if (k === c) return false;
+      const g = gap(c, k);
+      return g.x < countryName(c.iso).length * 4.5 + 22 && g.down * way > 0 && g.down * way < 66;
+    });
+    return new Set(named ? flagged.filter((c) => hits(c, 1) && !hits(c, -1)).map((c) => c.iso) : []);
+  }, [flagged, named, cam, height, winH]);
   // an airport right under its country's flag needs no tag of its own: its ends stuck out behind the flag (Oliver's
   // Pixel Fold, 25 Dec)
-  const tagged = useMemo(() => airports.filter(([, p]) => !flagged.some((c) => distKm(c, p) < 90)), [airports, flagged]);
+  // Android's tags are as wide as a flag: from far out they stood on it, so there they wait until you tap the flag
+  const [inside, setInside] = useState(false);
+  const reach = Platform.OS === 'ios' || inside ? 90 : Math.max(90, (40 / ((256 * Math.pow(2, cam.zoom ?? 0)) / 360)) * 111);
+  const tagged = useMemo(() => airports.filter(([, p]) => !flagged.some((c) => distKm(c, p) < reach)), [airports, flagged, reach]);
   // Android: the planner's navy plane tags, not Google's red pins (Oliver 14 Dec, Pixel Fold); the flags on both
   const tagItems = useMemo(
     () => [
       ...(Platform.OS !== 'ios' ? tagged.map(([code]) => ({ id: `pp:ap:${code}`, name: '', pill: { text: `✈ ${code}`, bg: '#0B3B5C' } })) : []),
-      ...flagged.map((c) => ({ id: `pp:fl:${c.iso}`, name: '', flag: { iso: c.iso, emoji: flagEmoji(c.iso), label: named ? countryName(c.iso) : '' } })),
+      ...flagged.map((c) => ({ id: `pp:fl:${c.iso}`, name: '', flag: { iso: c.iso, emoji: flagEmoji(c.iso), label: named ? countryName(c.iso) : '', above: above.has(c.iso) } })),
     ],
-    [tagged, flagged, named],
+    [tagged, flagged, named, above],
   );
   const { icons: tagIcons, factory: tagFactory } = useLogoPinIcons(tagItems);
   const flagMarkers = flagged
@@ -174,13 +196,13 @@ export default function PassportGlobe({ flights, dark, height, edge, covered = 0
   const near = useRef<string | null>(null);
   const filled = useRef(false);
   const born = useRef(Date.now());
-  const tell = (on: boolean) => { filled.current = on; onNear?.(on); };
+  const tell = (on: boolean) => { filled.current = on; setInside(on); onNear?.(on); };
   // another year, another globe (by its value: the list is a new one on every draw)
   const camKey = JSON.stringify(cam);
   // the map takes a new object as an order to go back there, so it keeps the same one until the place really changes
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const home = useMemo(() => cam, [camKey]);
-  useEffect(() => { near.current = null; filled.current = false; onNear?.(false); }, [camKey, onNear]);
+  useEffect(() => { near.current = null; filled.current = false; setInside(false); onNear?.(false); }, [camKey, onNear]);
   const flyTo = (id?: string) => {
     if (!id?.startsWith('pp:fl:')) return;
     const iso = id.slice(6);

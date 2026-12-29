@@ -334,19 +334,24 @@ export async function localHotelName(h: { id: string; name: string; location?: s
   const lang = localLangFor(h.country, h.location);
   if (!lang) return null;
   const key = `${LN_KEY}:${h.id}`;
+  // what this phone found before. The website's table still goes first: kept for good, an address found once stayed even
+  // after ours was corrected (Capella Bangkok had its English name and another street, 29 Dec 2026)
+  let hit: LocalName | null = null;
   try {
-    const hit = await AsyncStorage.getItem(key);
-    if (hit) return JSON.parse(hit) as LocalName;
+    const raw = await AsyncStorage.getItem(key);
+    if (raw) hit = JSON.parse(raw) as LocalName;
   } catch {}
-  // 1. the website's table
+  // 1. the website's table (not waited for long when there is an answer already: a taxi is waiting)
   try {
-    const row = (await localNamesTable())[h.id];
+    const table = localNamesTable();
+    const row = (await (hit ? Promise.race([table, new Promise<Record<string, TableRow>>((ok) => setTimeout(() => ok({}), 2500))]) : table))[h.id];
     if (row && (row.name || row.address)) {
       const out: LocalName = { lang: row.lang || lang, name: row.name && row.name !== h.name ? row.name : null, address: row.address || null };
       AsyncStorage.setItem(key, JSON.stringify(out)).catch(() => undefined);
       return out;
     }
   } catch {}
+  if (hit) return hit;
   // 2. OpenStreetMap from the phone
   if (!Number.isFinite(h.lat) || !Number.isFinite(h.lng)) return null;
   try {

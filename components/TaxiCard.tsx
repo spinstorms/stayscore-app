@@ -43,12 +43,22 @@ function fitWords(text: string, width: number, height: number, maxSize: number, 
   const pieces = parts.flatMap((x) => x.split(/\s+/));
   const longest = Math.max(...pieces.map(emWidth), 1);
   let size = Math.min(maxSize, (width * 0.96) / longest);
+  // the lines are broken here, at the spaces: left to itself the iPhone evens out the lines and splits a name in the middle
+  // (โรงแรมคาเพล / ลา on the open Duo, 29 Dec 2026)
+  const wrap = (sz: number) => parts.flatMap((part, i) => {
+    const lines: string[] = [];
+    for (const w of `${part}${i < parts.length - 1 ? ',' : ''}`.split(/\s+/)) {
+      const last = lines[lines.length - 1];
+      if (last != null && emWidth(`${last} ${w}`) * sz <= width) lines[lines.length - 1] = `${last} ${w}`;
+      else lines.push(w);
+    }
+    return lines;
+  });
   for (let i = 0; i < 30; i++) {
-    const lines = parts.reduce((n, x) => n + Math.max(1, Math.ceil((emWidth(x) * size) / width)), 0);
-    if (lines * size * lineH <= height || size < 18) break;
+    if (wrap(size).length * size * lineH <= height || size < 18) break;
     size *= 0.92;
   }
-  return { text: parts.map((x, i) => (i < parts.length - 1 ? `${x},` : x)).join('\n'), size: Math.floor(size) };
+  return { text: wrap(size).join('\n'), size: Math.floor(size) };
 }
 
 /** Words with spaces (Latin, Cyrillic, Greek...): the biggest size whose greedy word wrap fits the box. The text then

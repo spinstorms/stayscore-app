@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { useEffect, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { setFlightBoardOpen } from '../lib/flightBoard';
 import { lightImpact } from '../lib/haptics';
@@ -35,6 +35,7 @@ function Shape({ kind }: { kind: 'laptop' | 'tent' | 'book' }) {
 export function FoldHelp() {
   const { colors, isDark } = useThemeColors();
   const insets = useSafeAreaInsets();
+  const { height: winH } = useWindowDimensions();
   const folded = useHingeFolded();
   const [open, setOpen] = useState(false);
   useEffect(() => {
@@ -63,6 +64,8 @@ export function FoldHelp() {
     AsyncStorage.setItem(SEEN, '1').catch(() => undefined);
     setOpen(false);
   };
+  // the outer screen on its side: everything a little smaller, so the buttons keep their margin
+  const low = winH < 480;
   const ways = [
     { kind: 'laptop' as const, bg: '#0B6E73', name: t('Like a laptop'), what: t('Flights opens the flight board. Other pages split in two.') },
     { kind: 'tent' as const, bg: '#C2410C', name: t('Like a tent'), what: t('The flight board, from any page.') },
@@ -72,11 +75,11 @@ export function FoldHelp() {
     <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 80, alignItems: 'center', justifyContent: 'center', paddingTop: insets.top + 12, paddingBottom: insets.bottom + 12, paddingLeft: insets.left + 16, paddingRight: insets.right + 16 }} accessibilityViewIsModal>
       <Pressable onPress={close} accessibilityLabel={t('Close')} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(10,14,16,0.6)' }} />
       <View style={{ width: '100%', maxWidth: 460, flexShrink: 1, borderRadius: 28, overflow: 'hidden', backgroundColor: isDark ? '#26211D' : '#FFFFFF' }}>
-        <ScrollView bounces={false} contentContainerStyle={{ padding: 20, gap: 12 }}>
+        <ScrollView bounces={false} contentContainerStyle={{ padding: low ? 16 : 20, gap: low ? 8 : 12 }}>
           <Text style={{ fontSize: 24, lineHeight: 29, fontWeight: '900', letterSpacing: -0.4, color: isDark ? '#F5F2EC' : INK }} maxFontSizeMultiplier={1.3} accessibilityRole="header">{t('Three ways to fold')}</Text>
           {ways.map((x) => (
             <View key={x.kind} style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-              <View style={{ width: 96, height: 76, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: x.bg }}><Shape kind={x.kind} /></View>
+              <View style={{ width: low ? 76 : 96, height: low ? 58 : 76, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: x.bg }}><View style={{ transform: [{ scale: low ? 0.8 : 1 }] }}><Shape kind={x.kind} /></View></View>
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={{ fontSize: 18, fontWeight: '800', color: isDark ? '#F5F2EC' : INK }} maxFontSizeMultiplier={1.3}>{x.name}</Text>
                 <Text style={{ fontSize: 15, lineHeight: 20, fontWeight: '500', color: colors.inkSecondary }} maxFontSizeMultiplier={1.3}>{x.what}</Text>

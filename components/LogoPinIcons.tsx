@@ -30,7 +30,7 @@ export type LogoPinItem = {
    * text markers, so without a picture they showed its default red pin; iPhone draws these as text annotations) */
   pill?: { text: string; bg: string; ink?: string };
   /** a round country flag with its name under it (Passport and trip maps, like Tripsy's visited countries; Oliver 15 Dec) */
-  flag?: { iso: string; emoji: string; label: string };
+  flag?: { iso: string; emoji: string; label: string; /** the name over the flag, where another flag stands on its place underneath */ above?: boolean };
   /** a plane in flight: a white plane with a dark edge and no box (Oliver, 27 Dec 2026: "why is it in a box?"), its nose turned to
    * `turn` (0 north, 90 east), and what it is over written under it */
   jet?: { turn: number; label?: string };
@@ -96,7 +96,7 @@ function trimCache() {
   }
 }
 const keyOf = (i: LogoPinItem) =>
-  [FULL_SIZE ? 'w2' : 's3', i.id, i.brand || '', i.pct ?? '', i.price ?? '', i.num ?? '', i.showName ? 1 : 0, i.selected ? 1 : 0, i.pill ? `${i.pill.text}~${i.pill.bg}${i.pill.ink ?? ''}` : '', i.dot ? `d1:${i.dot.icon}~${i.dot.bg}${i.dot.ink ?? ''}` : '', i.jet ? `j1:${i.jet.turn}~${i.jet.label ?? ''}` : '', i.flag ? `f3:${i.flag.iso}~${i.flag.label}` : '', i.badge ? `b:${i.badge}` : '', i.compact ? 'c' : '', i.lift ? `l${i.lift}` : ''].join('|');
+  [FULL_SIZE ? 'w2' : 's3', i.id, i.brand || '', i.pct ?? '', i.price ?? '', i.num ?? '', i.showName ? 1 : 0, i.selected ? 1 : 0, i.pill ? `${i.pill.text}~${i.pill.bg}${i.pill.ink ?? ''}` : '', i.dot ? `d1:${i.dot.icon}~${i.dot.bg}${i.dot.ink ?? ''}` : '', i.jet ? `j1:${i.jet.turn}~${i.jet.label ?? ''}` : '', i.flag ? `f3:${i.flag.iso}~${i.flag.label}${i.flag.above ? '^' : ''}` : '', i.badge ? `b:${i.badge}` : '', i.compact ? 'c' : '', i.lift ? `l${i.lift}` : ''].join('|');
 
 function shortName(name: string): string {
   // never cut with "…": the plate shows the full first part of the name on up to two lines
@@ -192,6 +192,7 @@ function Plate({ item, onReady }: { item: LogoPinItem; onReady: (view: ViewRef, 
           setLaidOut((o) => (o && Math.abs(o.w - w) < 0.5 && Math.abs(o.h - h) < 0.5 ? o : { w, h }));
         }}
       >
+        {item.flag.label && item.flag.above ? <Text style={styles.flagLabel} numberOfLines={1} allowFontScaling={false}>{item.flag.label}</Text> : null}
         <View style={[styles.flagRing, item.flag.label ? null : { width: 26, height: 26, borderRadius: 13, padding: 2 }]}>
           <View style={styles.flagDisc}>
             {flagImg ? (
@@ -201,7 +202,7 @@ function Plate({ item, onReady }: { item: LogoPinItem; onReady: (view: ViewRef, 
             )}
           </View>
         </View>
-        {item.flag.label ? <Text style={styles.flagLabel} numberOfLines={1} allowFontScaling={false}>{item.flag.label}</Text> : null}
+        {item.flag.label && !item.flag.above ? <Text style={styles.flagLabel} numberOfLines={1} allowFontScaling={false}>{item.flag.label}</Text> : null}
       </View>
     );
   }
@@ -365,7 +366,7 @@ export function useLogoPinIcons(items: LogoPinItem[], enabled = true): { icons: 
       const fallback = !item.pill && !item.jet && !item.dot && !withLogo && !!brandLogoSource(item.brand, item.id, false);
       retryDue.delete(k);
       // a retry that still has no logo keeps the name plate already on the map
-      if (!(fallback && cache.get(k))) cache.set(k, { ref: img, anchor: item.jet ? { x: 0.5, y: h > 0 ? SQ / 2 / h : 0.5 } : item.flag && !item.flag.label ? { x: 0.5, y: 0.5 } : item.flag ? { x: 0.5, y: h > 0 ? (PAD + FLAG / 2) / h : 0.3 } : item.pill || item.dot ? { x: 0.5, y: 0.5 } : { x: 0.5, y: FULL_SIZE && h > 0 ? Math.min(1, (h - PAD) / h) : 1 }, w, h, fallback });
+      if (!(fallback && cache.get(k))) cache.set(k, { ref: img, anchor: item.jet ? { x: 0.5, y: h > 0 ? SQ / 2 / h : 0.5 } : item.flag && !item.flag.label ? { x: 0.5, y: 0.5 } : item.flag ? { x: 0.5, y: h > 0 ? (item.flag.above ? 1 - (PAD + FLAG / 2) / h : (PAD + FLAG / 2) / h) : 0.3 } : item.pill || item.dot ? { x: 0.5, y: 0.5 } : { x: 0.5, y: FULL_SIZE && h > 0 ? Math.min(1, (h - PAD) / h) : 1 }, w, h, fallback });
       if (fallback) {
         const n = (nameRetries.get(k) || 0) + 1;
         nameRetries.set(k, n);

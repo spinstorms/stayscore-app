@@ -368,7 +368,10 @@ function Today({ w, hotels, trips, recentIds, focused, tentTip, foldGap, onOpen,
   // the trip whose flight comes next; on a big screen the arrows on the map change it
   const [sel, setSel] = useState(0);
   const at = list.length ? Math.min(sel, list.length - 1) : 0;
-  const trip = list[at] ?? home.trip;
+  // a flight added without a hotel (an imported booking) has no place in that list: from the day before until it lands it
+  // comes first all the same, where the example trip's flight used to stand
+  const loose = flying && !list.some((x) => x.id === flying.trip.id) ? flying.trip : null;
+  const trip = (sel === 0 ? loose : null) ?? list[at] ?? home.trip;
   const next = trip ? flights.byTrip[trip.id] : undefined;
   const openTrip = () => go(routes.trips());
   // the example flight is a small line, until its demo is playing

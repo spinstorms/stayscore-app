@@ -351,10 +351,15 @@ function useDistances({ hotels, pins, pick = null, names, heads = true, lead = f
       // (nor one right behind a hotel's plate, where only half of it could be read)
       const reach = Math.max(...pins.flatMap((a) => pins.map((b) => distanceKm(a, b))));
       const all = together ? rows.filter((r) => solo || r.kind !== 'beach').flatMap(placesOf).filter((p) => pins.every((h) => distanceKm(h, p) > reach * 0.1)).map((p) => (names ? p : { ...p, dot: true })) : [];
+      // far apart: the way between them, with how far it is on the line
+      const ways = together ? [] : pins.slice(1).map((h, i) => ({ id: `way:${i}`, path: greatCircle(pins[i], h) as LatLng[], color: '#FFFFFF', km: distanceKm(pins[i], h) }));
+      const far = ways.map(({ id, path, km }): CompareMapPlace => {
+        const from = path[Math.floor((path.length - 1) * 0.3)], to = path[Math.ceil((path.length - 1) * 0.7)], mid = path[Math.floor(path.length / 2)];
+        return { id: `mi:${id}`, name: dist(km), lat: mid.lat, lng: mid.lng, bg: '#FFFFFF', ink: '#0F2B33', mid: { from, to } };
+      });
       return {
-        places: all,
-        // far apart: the way between them
-        lines: together ? [] : pins.slice(1).map((h, i) => ({ id: `way:${i}`, path: greatCircle(pins[i], h) as LatLng[], color: '#FFFFFF' })),
+        places: [...all, ...far],
+        lines: ways.map(({ id, path, color }) => ({ id, path, color })),
         fit: [...pins, ...all.filter((p) => solo ? !p.id.startsWith('airport') : !p.id.startsWith('sight'))],
       };
     }
