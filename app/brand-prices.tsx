@@ -19,17 +19,11 @@ import { hotelYear, spread } from '../lib/priceYearMath';
 import { useStayOdds } from '../lib/store';
 import { useThemeColors } from '../lib/theme';
 import { Text } from '../lib/TText';
-import { brandLogoSource } from '../lib/widgetSync';
+import { brandKey, brandLogoSource } from '../lib/widgetSync';
 
 const MIN_HOTELS = 5;
-/** the same brand written two ways in our data counts once */
-const SAME: Record<string, string> = {
-  'Leading Hotels of the World': 'Leading Hotels',
-  'Auberge Resorts': 'Auberge Resorts Collection',
-  'Hyatt / Park Hyatt': 'Park Hyatt',
-  'Accor / Raffles': 'Raffles',
-  'IHG / Six Senses': 'Six Senses',
-};
+/** not brands, only a way of saying there is none */
+const NO_BRAND = /^(independent|boutique|boutique\s+ultra[- ]luxury|luxury\s+collection\s*&\s*boutique|other|none|unknown)$/i;
 
 export default function BrandPricesScreen() {
   const router = useRouter();
@@ -44,15 +38,26 @@ export default function BrandPricesScreen() {
   const rows = useMemo(() => {
     if (!file) return [];
     const today = todayIso();
-    const by = new Map<string, number[]>();
+    // one brand, once, however our data spells it ("St. Regis", "Marriott / St. Regis"), under the plainest of its names
+    const by = new Map<string, { usual: number[]; names: Map<string, number> }>();
     for (const h of hotels) {
       const raw = (h.brand || '').trim();
-      const b = SAME[raw] ?? raw;
-      if (!b || /^independent$/i.test(b)) continue;
+      if (!raw || NO_BRAND.test(raw)) continue;
       const y = hotelYear(file, h.id, today);
-      if (y) by.set(b, [...(by.get(b) ?? []), y.usual]);
+      if (!y) continue;
+      const key = brandKey(raw);
+      const b = by.get(key) ?? { usual: [], names: new Map<string, number>() };
+      b.usual.push(y.usual);
+      b.names.set(raw, (b.names.get(raw) ?? 0) + 1);
+      by.set(key, b);
     }
-    return [...by].filter(([, v]) => v.length >= MIN_HOTELS).map(([brand, v]) => ({ brand, n: v.length, ...spread(v) })).sort((a, b) => b.mid - a.mid);
+    return [...by]
+      .filter(([, v]) => v.usual.length >= MIN_HOTELS)
+      .map(([key, v]) => {
+        const [brand] = [...v.names].sort((x, z) => Number(x[0].includes('/')) - Number(z[0].includes('/')) || z[1] - x[1] || x[0].length - z[0].length)[0];
+        return { key, brand, n: v.usual.length, ...spread(v.usual) };
+      })
+      .sort((x, z) => z.mid - x.mid);
   }, [file, hotels]);
   // the scale ends where the dearest brands' middle halves do, bar one very dear brand that would squash the rest
   const his = rows.map((r) => r.hi).sort((a, b) => a - b);
@@ -63,11 +68,12 @@ export default function BrandPricesScreen() {
   // half folded like a laptop: the most expensive brand's best hotel stands in the top half
   const lap = useLaptop();
   const dearest = rows[0]?.brand;
+  const dearestKey = rows[0]?.key;
   const top = useMemo(() => {
     let a: Hotel | undefined;
-    if (dearest) for (const h of hotels) if ((SAME[(h.brand || '').trim()] ?? (h.brand || '').trim()) === dearest && h.thumbnail && (!a || (computeStayOdds(h).greatStayOdds ?? 0) > (computeStayOdds(a).greatStayOdds ?? 0))) a = h;
+    if (dearestKey) for (const h of hotels) if (h.brand && brandKey(h.brand) === dearestKey && h.thumbnail && (!a || (computeStayOdds(h).greatStayOdds ?? 0) > (computeStayOdds(a).greatStayOdds ?? 0))) a = h;
     return a;
-  }, [hotels, dearest]);
+  }, [hotels, dearestKey]);
   const topPhoto = top ? facePhoto(top) : undefined;
 
   return (

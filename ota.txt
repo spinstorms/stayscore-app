@@ -1011,3 +1011,4 @@ Hotel pages: the look at the entrance (Look Around, Street View) is now the firs
 2026-12-29 15:15 Hotel postcards: a real postcard with the hotel's name, logo and a stamp of the country, and no garbled words in the drawing; loyalty cards in their real colours; the airline's logo stays on the Lock Screen flight card
 2026-12-29 15:20 Pale hotel logos are dark enough to read on trip maps and the brand price page; the Compare page is called Compare everywhere
 2026-12-29 15:35 Pale logos readable on the flight board, taxi card and bedside clock; the 'newer StayOdds is ready' bar no longer covers headings and goes away after ten seconds
+2026-12-29 15:40 What each brand costs: every brand once, with all its hotels counted together
