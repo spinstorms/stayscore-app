@@ -1546,7 +1546,7 @@ struct TaxiCardView: View {
   /// Then, for the smallest watches, everything the driver reads without our own English lines under it. Each with its own
   /// id: ViewThatFits stops the app when two choices share one.
   private static let fits: [(id: Int, size: CGFloat, driverOnly: Bool)] =
-    (sizes.map { ($0, false) } + [CGFloat(22), 19, 17].map { ($0, true) }).enumerated().map { (id: $0.offset, size: $0.element.0, driverOnly: $0.element.1) }
+    (sizes.map { ($0, false) } + [CGFloat(22), 19, 17, 15].map { ($0, true) }).enumerated().map { (id: $0.offset, size: $0.element.0, driverOnly: $0.element.1) }
 
   var body: some View {
     GeometryReader { geo in
