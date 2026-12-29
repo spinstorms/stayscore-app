@@ -168,27 +168,33 @@ export function googleFlight(f, issuer = ISSUER_ID) {
   return { classes: [{ id: `${issuer}.stayodds_flight`, issuerName: 'StayOdds', hexBackgroundColor: NAVY, classTemplateInfo: front([['dep', 'arr'], ['term', 'gate']]) }], object };
 }
 
-/** the traveller's own status card, airline or hotel, in the colour of the real card */
+/** the traveller's own status card, airline or hotel, in the colour of the real card and laid out like the Apple one */
 export function googleStatus(card, issuer = ISSUER_ID) {
-  const serial = safeId(`status-${card.airline || card.programme}-${card.number || card.tier}`);
+  const serial = safeId(`status2-${card.airline || card.programme}-${card.number || card.tier}`);
+  const alliance = Boolean(card.alliance && card.allianceTier);
+  const front2 = [...(card.number ? [['number', card.name ? 'tier' : 'by']] : card.name ? [['tier', 'by']] : [['by', 'by2']]), ...(alliance ? [['alliance', card.number && card.name ? 'by' : 'programme']] : card.number && card.name ? [['programme', 'by']] : [])];
+  // Google keeps a layout for good once a card uses it, so each layout has its own name
+  const classId = `${issuer}.stayodds_status_${front2.flat().map((x) => x[0] + x.length).join('')}`;
   const object = {
     id: `${issuer}.${serial}`,
-    classId: `${issuer}.stayodds_status`,
+    classId,
     state: 'ACTIVE',
     hexBackgroundColor: card.bg?.[0] || CORAL,
     logo: card.hasAirlineLogo ? img(airlineLogo(card.airline), card.airlineName) : img(LOGO, 'StayOdds'),
-    cardTitle: str(card.airlineName || card.programme),
-    subheader: str(card.programme),
-    header: str(card.tier),
+    cardTitle: str(card.programme),
+    ...(card.name ? { subheader: str('Name') } : { subheader: str('Status') }),
+    header: str(card.name || card.tier),
     textModulesData: rows([
-      { header: 'Member number', body: card.number },
-      { header: 'Name', body: card.name },
-      { header: card.alliance, body: card.alliance ? card.allianceTier : '' },
-      { header: 'Card made in', body: `StayOdds, by you. Not issued by ${card.hotel ? 'the hotel group' : 'the airline'}.` },
+      { id: 'number', header: 'Membership number', body: card.number },
+      { id: 'tier', header: 'Status', body: card.name ? card.tier : '' },
+      { id: 'alliance', header: card.alliance, body: alliance ? card.allianceTier : '' },
+      { id: 'programme', header: card.hotel ? 'Hotels' : 'Airline', body: card.airlineName && card.airlineName !== card.programme ? card.airlineName : '' },
+      { id: 'by', header: 'Made in', body: 'StayOdds' },
+      { id: 'about', header: 'About this card', body: `Made in StayOdds, by you. Not issued by ${card.hotel ? 'the hotel group' : 'the airline'}.` },
     ]),
     appLinkData: appLink('Your loyalty cards in StayOdds'),
   };
-  return { classes: [{ id: `${issuer}.stayodds_status` }], object };
+  return { classes: [{ id: classId, classTemplateInfo: front(front2) }], object };
 }
 
 /** the flight Passport: totals on the front, and the world map with your countries as the picture */

@@ -251,7 +251,8 @@ const airlineLogo = existsSync(join(root, 'assets/airline-logos/RJ.png')) ? read
 const card = normaliseStatusCard({ airline: 'RJ', airlineName: 'Royal Jordanian', programme: 'Royal Club', tier: 'Gold Sparrow', number: 'RJ1234567', alliance: 'oneworld', allianceTier: 'Sapphire' });
 check(card.ok, 'status card input accepted');
 const cardPass = await runOther('status-card', await kit.buildStatusCard(card.card, { signer, logoBytes: airlineLogo }));
-check(Boolean(cardPass.storeCard) && /Not issued by Royal Jordanian/.test(JSON.stringify(cardPass.storeCard.backFields)), 'status card: storeCard, says it is not issued by the airline');
+check(Boolean(cardPass.generic) && /Not issued by Royal Jordanian/.test(JSON.stringify(cardPass.generic.backFields)), 'status card: name big, says it is not issued by the airline');
+check(!cardPass.barcodes && !cardPass.barcode && /"MADE IN","value":"StayOdds"/.test(JSON.stringify(cardPass)), 'status card: nothing to scan, and Made in StayOdds on the front');
 check(cardPass.backgroundColor === 'rgb(201, 162, 66)', `status card: gold card for a gold tier (${cardPass.backgroundColor})`);
 {
   // the colours of the real card, and a hotel programme's card (29 Dec 2026)
@@ -262,6 +263,9 @@ check(cardPass.backgroundColor === 'rgb(201, 162, 66)', `status card: gold card 
   const hp = await runOther('status-hotel', await kit.buildStatusCard(h.card, { signer, logoBytes: brand('marriott-bonvoy') }));
   check(Date.now() - t0 < 2500, `hotel card: made in ${Date.now() - t0} ms`);
   check(hp.backgroundColor === 'rgb(75, 79, 84)' && /The hotel may ask/.test(JSON.stringify(hp)) && !/Airline staff/.test(JSON.stringify(hp)), 'hotel card: its own colour, says it is not issued by the hotel');
+  check(hp.storeCard?.headerFields?.[0]?.label === 'TITANIUM ELITE' && hp.storeCard.headerFields[0].value === '123456789' && !hp.barcodes, 'hotel card: status over number top right, nothing to scan');
+  const rj = await runOther('status-rj', await kit.buildStatusCard(normaliseStatusCard({ airline: 'RJ', airlineName: 'Royal Jordanian', programme: 'Royal Club', tier: 'Gold Sparrow', number: '1234567890', name: 'Alex Morgan', alliance: 'oneworld', allianceTier: 'Sapphire', bg: ['#aa7a36'], ink: '#fff3d6', label: '#fff3d6' }).card, { signer }));
+  check(rj.foregroundColor === 'rgb(255, 243, 214)' && rj.labelColor === 'rgb(255, 243, 214)' && rj.generic.primaryFields[0].value === 'Alex Morgan', 'airline card: the real gold with its cream writing, name big');
   const bad = normaliseStatusCard({ programme: 'X', tier: 'Gold', bg: ['red', 'url(x)', '#fff'], ink: '#000' });
   check(bad.ok && bad.card.bg.length === 0 && !bad.card.ink, 'status card: only real hex colours are taken');
   const pale = await runOther('status-pale', await kit.buildStatusCard(normaliseStatusCard({ programme: 'Pale', tier: 'Silver', bg: ['#e4e6e8'], ink: '#ffffff' }).card, { signer }));

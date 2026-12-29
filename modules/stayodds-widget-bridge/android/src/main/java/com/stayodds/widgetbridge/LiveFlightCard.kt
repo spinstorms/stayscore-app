@@ -83,7 +83,10 @@ internal class FlightWords(private val p: Map<String, Any?>, val now: Long) {
     } else when (phase) {
       "before" -> {
         title = row(code, departs ?: route)
-        text = row(lateWords, toCity?.let { w("toCity", "to {city}", "city" to it) } ?: route, s("terminal")?.let { terminal(it) }, gate, seat)
+        // the line above is the trip's name: "London to Mexico City" over "to Mexico City" said it twice (Oliver's Pixel, 29 Dec 2026)
+        val named = toCity != null && s("tripName")?.contains(toCity, ignoreCase = true) == true
+        val going = if (named && land != null) w("lands", "Lands {time}", "time" to land) else toCity?.let { w("toCity", "to {city}", "city" to it) } ?: route
+        text = row(lateWords, going, s("terminal")?.let { terminal(it) }, gate, seat)
         chip = s("departTime")
       }
       "boarding" -> {

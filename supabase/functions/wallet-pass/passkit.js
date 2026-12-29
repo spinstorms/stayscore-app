@@ -370,15 +370,17 @@ export function cardLook(card) {
   if (!card.bg.length) return tierLook(card.tier);
   const bg = rgbOf(card.bg[0]);
   let ink = card.ink ? rgbOf(card.ink) : [255, 255, 255];
-  if (contrastOf(ink, bg) < 4) ink = contrastOf([255, 255, 255], bg) >= contrastOf([20, 20, 22], bg) ? [255, 255, 255] : [20, 20, 22];
+  // 3 to 1: Royal Jordanian's own gold card has cream writing at 3.3 (Oliver's real one, 29 Dec 2026)
+  if (contrastOf(ink, bg) < 3) ink = contrastOf([255, 255, 255], bg) >= contrastOf([20, 20, 22], bg) ? [255, 255, 255] : [20, 20, 22];
   // the small labels: the ink, softened towards the card, never below 4 to 1 where the ink allows it
   let label = ink;
-  for (const k of [0.3, 0.22, 0.14, 0.07]) if (contrastOf(mixOf(ink, bg, k), bg) >= 4) { label = mixOf(ink, bg, k); break; }
+  if (card.label && contrastOf(rgbOf(card.label), bg) >= 3) label = rgbOf(card.label);
+  else for (const k of [0.3, 0.22, 0.14, 0.07]) if (contrastOf(mixOf(ink, bg, k), bg) >= 4) { label = mixOf(ink, bg, k); break; }
   return { backgroundColor: cssOf(bg), foregroundColor: cssOf(ink), labelColor: cssOf(label), ink, dark: lightOf(ink) < 0.4 };
 }
 
 /**
- * { airline (IATA), airlineName, programme, tier, number, name?, alliance?, allianceTier?, logoPng?, hotel?, bg?, ink? }
+ * { airline (IATA), airlineName, programme, tier, number, name?, alliance?, allianceTier?, logoPng?, hotel?, bg?, ink?, label?, layout? }
  * `hotel`: a hotel programme's status (Marriott Bonvoy, 29 Dec 2026) instead of an airline's.
  */
 export function normaliseStatusCard(body) {
@@ -393,6 +395,10 @@ export function normaliseStatusCard(body) {
       hotel: body.hotel === true,
       bg: (Array.isArray(body.bg) ? body.bg : []).filter((c) => typeof c === 'string' && HEX.test(c)).slice(0, 2),
       ink: typeof body.ink === 'string' && HEX.test(body.ink) ? body.ink : '',
+      label: typeof body.label === 'string' && HEX.test(body.label) ? body.label : '',
+      // how the real card is laid out: 'corner' = tier over number top right (Marriott Bonvoy); 'name' = name big, number
+      // and tier under it (Royal Jordanian)
+      layout: body.layout === 'corner' || body.layout === 'name' ? body.layout : body.hotel === true ? 'corner' : 'name',
       airline: clean(body.airline, 3).toUpperCase().replace(/[^A-Z0-9]/g, ''),
       airlineName: clean(body.airlineName, 50),
       programme,
@@ -409,12 +415,28 @@ export function normaliseStatusCard(body) {
 export function statusCardJson(card, opts) {
   const { ink: _i, dark: _d, ...colours } = opts.look;
   const issuer = card.airlineName || card.programme;
-  const secondary = [];
-  if (card.number) secondary.push({ key: 'number', label: 'NUMBER', value: card.number });
-  if (card.name) secondary.push({ key: 'name', label: 'NAME', value: card.name, textAlignment: 'PKTextAlignmentRight' });
-  const auxiliary = [];
-  if (card.alliance && card.allianceTier) auxiliary.push({ key: 'alliance', label: card.alliance.toUpperCase(), value: card.allianceTier });
-  auxiliary.push({ key: 'by', label: 'MADE IN', value: 'StayOdds', textAlignment: 'PKTextAlignmentRight' });
+  // laid out as the real card is (Oliver, 29 Dec 2026: "if they don't look at least close, people are not going to use
+  // them"). No code to scan, and always "Made in StayOdds", so it can't be taken for the official one.
+  const right = 'PKTextAlignmentRight';
+  const by = { key: 'by', label: 'MADE IN', value: 'StayOdds' };
+  const alliance = card.alliance && card.allianceTier ? { key: 'alliance', label: card.alliance.toUpperCase(), value: card.allianceTier } : null;
+  const corner = card.layout === 'corner';
+  const fields = corner
+    ? {
+        headerFields: card.number ? [{ key: 'number', label: card.tier.toUpperCase(), value: card.number, textAlignment: right }] : [],
+        primaryFields: [card.number && card.name ? { key: 'name', label: 'Member', value: card.name } : { key: 'tier', label: card.programme, value: card.tier }],
+        secondaryFields: alliance ? [alliance, { ...by, textAlignment: right }] : [by],
+        auxiliaryFields: [],
+      }
+    : {
+        headerFields: [],
+        primaryFields: [card.name ? { key: 'name', label: 'NAME', value: card.name } : { key: 'tier', label: 'TIER', value: card.tier }],
+        secondaryFields: [
+          ...(card.number ? [{ key: 'number', label: 'MEMBERSHIP NUMBER', value: card.number }] : []),
+          ...(card.name ? [{ key: 'tier', label: 'TIER', value: card.tier.toUpperCase(), ...(card.number ? { textAlignment: right } : {}) }] : []),
+        ],
+        auxiliaryFields: alliance ? [alliance, { ...by, textAlignment: right }] : [by],
+      };
   const pass = {
     formatVersion: 1,
     passTypeIdentifier: opts.passTypeIdentifier,
@@ -423,11 +445,8 @@ export function statusCardJson(card, opts) {
     organizationName: 'StayOdds',
     description: `Your ${card.programme} status (made by you in StayOdds)`,
     ...colours,
-    storeCard: {
-      headerFields: [],
-      primaryFields: [{ key: 'tier', label: card.programme.toUpperCase(), value: card.tier }],
-      secondaryFields: secondary,
-      auxiliaryFields: auxiliary,
+    [corner ? 'storeCard' : 'generic']: {
+      ...fields,
       backFields: [
         { key: 'about', label: 'ABOUT THIS CARD', value: `Your status card, made by you in StayOdds. Not issued by ${issuer}. ${card.hotel ? 'The hotel' : 'Airline staff'} may ask for your official card or app.` },
         { key: 'programmeBack', label: 'PROGRAMME', value: [card.programme, card.tier, card.number ? `Member number ${card.number}` : ''].filter(Boolean).join('\n') },
@@ -861,7 +880,8 @@ export function createPassKit(deps) {
   async function buildStatusCard(card, { signer, logoBytes, passTypeIdentifier, teamIdentifier }) {
     const look = cardLook(card);
     const { files, hasLogo } = baseFiles(logoBytes, look.ink, look.dark ? 'markLight' : 'markWhite');
-    if (card.bg.length) Object.assign(files, sheen(rgbOf(card.bg[0]), rgbOf(card.bg[1] || card.bg[0]), look.dark));
+    // one flat colour, as Wallet's real cards are; the band only where the real card itself runs from one colour to another
+    if (card.bg[1] && card.layout === 'corner') Object.assign(files, sheen(rgbOf(card.bg[0]), rgbOf(card.bg[1]), look.dark));
     const serialNumber = `status-${(await sha1Hex(new TextEncoder().encode([card.airline, card.programme, card.number].join('|')))).slice(0, 24)}`;
     const pass = statusCardJson(card, {
       look,
