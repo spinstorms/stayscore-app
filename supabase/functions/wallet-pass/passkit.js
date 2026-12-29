@@ -447,7 +447,7 @@ export function statusCardJson(card, opts) {
       }
     : card.layout === 'club'
       ? {
-          headerFields: [{ key: 'tier', label: '', value: card.tier, textAlignment: right }],
+          headerFields: [{ key: 'tier', value: card.tier, textAlignment: right }],
           primaryFields: [],
           secondaryFields: [name || number].filter(Boolean),
           auxiliaryFields: [...(name && number ? [number] : []), { ...by, ...(name && number ? { textAlignment: right } : {}) }],
