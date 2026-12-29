@@ -184,9 +184,9 @@ export function SimplePage({ page, question, back, own, pushed, noWatch, noFull,
   }, [width, height, focused, lap.on]);
   const wide = w >= 600;
   const below = typeof foot === 'function' ? foot(wide) : foot;
-  // Android without a bar at the bottom: the page already ends above the gesture line, so it is not taken off again (Oliver's
-  // Fold, 27 Dec 2026: an empty strip under every page)
-  const under = Platform.OS === 'android' && !own && !bar ? 0 : Math.max(insets.bottom, bar);
+  // Android: the page already ends above the gesture line, and above the tab bar where there is one, so neither is taken off
+  // again (Oliver's Fold, 27 Dec 2026: an empty strip under every page; 29 Dec: still there folded, as tall as the tab bar)
+  const under = Platform.OS === 'android' && !own ? 0 : Math.max(insets.bottom, bar);
   const free = (lap.on ? lap.room - 8 : height - top) - aboveH - belowH - under - 22;
   const factOver = fact && !wide && (page === 'explore' || free - factH >= 360);
   const room = factOver ? free - factH : free;
