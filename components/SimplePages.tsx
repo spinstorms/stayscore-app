@@ -133,6 +133,11 @@ function TabHead({ page }: { page: SimplePageKey }) {
   );
 }
 
+/** A height that moved by one point is the same height. Android rounds every box to whole pixels by where it starts, so the
+ *  buttons under the photos measured 1 more or less each time the photos changed, which changed the photos again: about 15
+ *  times a second, and Android loads both photos anew each time (Oliver's Pixel, 29 Dec 2026: Compare flickered to black). */
+const steady = (v: number) => (was: number) => (Math.abs(was - v) > 1 ? v : was);
+
 export function SimplePage({ page, question, back, own, pushed, noWatch, noFull, about, above, extra, below: foot, hero, children }: { /** the card that stands in the top half while the phone is folded like a laptop */ hero?: React.ComponentProps<typeof LaptopTop>['children']; /** one wide button of its own line over the others */ extra?: React.ReactNode; /** the place the page is about: its fact is about there too */ about?: { location?: string | null; country?: string | null }; /** a page with no longer version of itself */ noFull?: boolean; page: SimplePageKey; question: string; back?: () => void; /** opened over the tabs: its Back is in the header, and no tab bar covers its foot */ pushed?: boolean; /** Watch is in the header, or this is Watch */ noWatch?: boolean; /** the page has no side room of its own (Trips) */ own?: boolean; above?: React.ReactNode; below?: React.ReactNode | ((wide: boolean) => React.ReactNode); children: (s: Size) => React.ReactNode }) {
   const { colors, isDark } = useThemeColors();
   const insets = useSafeAreaInsets();
@@ -165,7 +170,7 @@ export function SimplePage({ page, question, back, own, pushed, noWatch, noFull,
         const scale = pw / pageAt.current.w;
         if (!Number.isFinite(y) || !(scale > 0.5)) return;
         const v = Math.round(height - pageAt.current.h + (y - py) / scale);
-        setTop((was) => (Math.abs(was - v) > 1 ? v : was));
+        setTop(steady(v));
       });
     });
   };
@@ -203,7 +208,7 @@ export function SimplePage({ page, question, back, own, pushed, noWatch, noFull,
         contentContainerStyle={{ paddingHorizontal: width >= 700 ? 26 : 18, paddingTop: own && Platform.OS === 'android' && !lap.on ? insets.top + 10 : 8, paddingBottom: 14 + (own ? bar : 0) }}
       >
         <View ref={mark} collapsable={false} style={{ zIndex: 40 }} onLayout={(e) => { setW(Math.floor(e.nativeEvent.layout.width)); measure(); }}>
-          <View style={{ gap: GAP, paddingBottom: GAP }} onLayout={(e) => setAboveH(Math.round(e.nativeEvent.layout.height))}>
+          <View style={{ gap: GAP, paddingBottom: GAP }} onLayout={(e) => setAboveH(steady(Math.round(e.nativeEvent.layout.height)))}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 }}>
               {back ? (
                 <PressableBounce onPress={() => { lightImpact(); back(); }} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('Back')} style={[st.round, { backgroundColor: isDark ? '#2B2521' : '#FFFFFF' }]}>
@@ -217,8 +222,8 @@ export function SimplePage({ page, question, back, own, pushed, noWatch, noFull,
           </View>
         </View>
         {w && aboveH && belowH && sized ? children({ w, room, wide, lap: lap.on }) : null}
-        {factOver ? <View style={{ paddingTop: GAP, opacity: sized ? 1 : 0 }} onLayout={(e) => { const n = Math.round(e.nativeEvent.layout.height); if (n > GAP + 2) setFactH(n); }}>{factBox}</View> : null}
-        <View style={{ paddingTop: GAP, gap: GAP, opacity: sized ? 1 : 0 }} onLayout={(e) => setBelowH(Math.round(e.nativeEvent.layout.height))}>
+        {factOver ? <View style={{ paddingTop: GAP, opacity: sized ? 1 : 0 }} onLayout={(e) => { const n = Math.round(e.nativeEvent.layout.height); if (n > GAP + 2) setFactH(steady(n)); }}>{factBox}</View> : null}
+        <View style={{ paddingTop: GAP, gap: GAP, opacity: sized ? 1 : 0 }} onLayout={(e) => setBelowH(steady(Math.round(e.nativeEvent.layout.height)))}>
           {extra}
           <View style={wide ? { flexDirection: 'row', alignItems: 'stretch', gap: GAP } : null}>
           {/* the same two columns as the photos above, so every edge lines up (Oliver, 28 Dec 2026: "that's what bothers me") */}

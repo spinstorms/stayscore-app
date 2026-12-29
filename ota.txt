@@ -979,3 +979,4 @@ Hotel pages: the look at the entrance (Look Around, Street View) is now the firs
 2026-12-28 Flights brought in from Flighty show straight away; the Passport map on Android stands over places you have been; Awards in pictures; brighter night buttons; prices say From
 2026-12-29 Short flights zoom in on the map, the flight board no longer takes your phone at home for the plane, airline logos never push the close cross off, adults-only labels only on hotels that take no children
 2026-12-29 Home leads with your own flight when it is in the air; Compare shows the miles between hotels far apart; the taxi card never splits a Thai name and always uses our newest address; Passport names clear of the flags
+2026-12-29 Compare: the hotel photos no longer flicker to black on an open Android fold, with two hotels or three
