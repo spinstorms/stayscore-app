@@ -56380,19 +56380,6 @@
   "zh-Hans": "您的航班在明天",
   "ko": "항공편이 내일입니다"
  },
- "Its Lock Screen card starts when you open StayOdds in the 12 hours before take-off. Until then, the Next flight widget counts the days.": {
-  "es": "Su tarjeta de la pantalla bloqueada empieza cuando abres StayOdds en las 12 horas antes del despegue. Hasta entonces, el widget Próximo vuelo cuenta los días.",
-  "pt-BR": "O cartão da tela bloqueada começa quando você abre o StayOdds nas 12 horas antes da decolagem. Até lá, o widget Próximo voo conta os dias.",
-  "fr": "Sa carte sur l'écran verrouillé démarre quand tu ouvres StayOdds dans les 12 heures avant le décollage. D'ici là, le widget Prochain vol compte les jours.",
-  "de": "Die Karte auf dem Sperrbildschirm startet, wenn du StayOdds in den 12 Stunden vor dem Abflug öffnest. Bis dahin zählt das Widget Nächster Flug die Tage.",
-  "it": "La scheda sulla schermata di blocco parte quando apri StayOdds nelle 12 ore prima del decollo. Fino ad allora, il widget Prossimo volo conta i giorni.",
-  "ar": "تبدأ بطاقة شاشة القفل عندما تفتح StayOdds خلال 12 ساعة قبل الإقلاع. حتى ذلك الحين، تعد أداة الرحلة القادمة الأيام.",
-  "ja": "ロック画面のカードは、離陸前12時間以内にStayOddsを開くと始まります。それまでは「次のフライト」ウィジェットが日数を数えます。",
-  "id": "Kartu layar kunci dimulai saat kamu membuka StayOdds dalam 12 jam sebelum lepas landas. Sampai saat itu, widget Penerbangan berikutnya menghitung hari.",
-  "fa": "کارت صفحه قفل وقتی شروع می‌شود که در ۱۲ ساعت پیش از پرواز StayOdds را باز کنید. تا آن زمان ویجت پرواز بعدی روزها را می‌شمارد.",
-  "zh-Hans": "在起飞前 12 小时内打开 StayOdds，锁屏卡片就会开始。在此之前，“下一航班”小组件会倒数天数。",
-  "ko": "이륙 전 12시간 이내에 StayOdds를 열면 잠금 화면 카드가 시작됩니다. 그 전까지는 다음 항공편 위젯이 날짜를 셉니다."
- },
  "Wallet": {
   "es": "Wallet",
   "pt-BR": "Wallet",
@@ -73487,5 +73474,57 @@
   "fa": "از قبل روشن است.",
   "zh-Hans": "已经是浅色了。",
   "ko": "이미 밝은 화면입니다."
+ },
+ "Its Lock Screen card starts by itself 12 hours before take-off. Until then, the Next flight widget counts the days.": {
+  "es": "Su tarjeta en la pantalla bloqueada aparece sola 12 horas antes del despegue. Hasta entonces, el widget Próximo vuelo cuenta los días.",
+  "pt-BR": "O cartão na tela bloqueada aparece sozinho 12 horas antes da decolagem. Até lá, o widget Próximo voo conta os dias.",
+  "fr": "Sa carte sur l'écran verrouillé apparaît d'elle-même 12 heures avant le décollage. D'ici là, le widget Prochain vol compte les jours.",
+  "de": "Die Karte auf dem Sperrbildschirm erscheint 12 Stunden vor dem Abflug von selbst. Bis dahin zählt das Widget „Nächster Flug“ die Tage.",
+  "it": "La scheda sulla schermata di blocco appare da sola 12 ore prima del decollo. Fino ad allora, il widget Prossimo volo conta i giorni.",
+  "ar": "تظهر بطاقتها على شاشة القفل تلقائيًا قبل الإقلاع بـ 12 ساعة. وحتى ذلك الحين، تعدّ أداة الرحلة القادمة الأيام.",
+  "ja": "ロック画面のカードは出発の12時間前に自動で表示されます。それまでは「次のフライト」ウィジェットが日数を表示します。",
+  "id": "Kartunya di Layar Terkunci muncul sendiri 12 jam sebelum lepas landas. Sampai saat itu, widget Penerbangan berikutnya menghitung hari.",
+  "fa": "کارت آن روی صفحهٔ قفل ۱۲ ساعت پیش از پرواز خودش ظاهر می‌شود. تا آن زمان، ابزارک پرواز بعدی روزها را می‌شمارد.",
+  "zh-Hans": "锁定屏幕卡片会在起飞前 12 小时自动出现。在此之前，“下一航班”小组件会显示剩余天数。",
+  "ko": "잠금 화면 카드는 출발 12시간 전에 자동으로 나타납니다. 그때까지는 다음 항공편 위젯이 남은 일수를 표시합니다."
+ },
+ "On your Lock Screen from {time}": {
+  "es": "En tu pantalla bloqueada desde: {time}",
+  "pt-BR": "Na sua tela bloqueada a partir de: {time}",
+  "fr": "Sur votre écran verrouillé dès {time}",
+  "de": "Auf deinem Sperrbildschirm ab {time}",
+  "it": "Sulla schermata di blocco da: {time}",
+  "ar": "على شاشة القفل من {time}",
+  "ja": "{time}からロック画面に表示",
+  "id": "Di Layar Terkunci mulai {time}",
+  "fa": "روی صفحهٔ قفل از {time}",
+  "zh-Hans": "{time} 起显示在锁定屏幕上",
+  "ko": "{time}부터 잠금 화면에 표시"
+ },
+ "Show it now": {
+  "es": "Mostrar ahora",
+  "pt-BR": "Mostrar agora",
+  "fr": "Afficher maintenant",
+  "de": "Jetzt anzeigen",
+  "it": "Mostra ora",
+  "ar": "اعرضها الآن",
+  "ja": "今すぐ表示",
+  "id": "Tampilkan sekarang",
+  "fa": "همین حالا نشان بده",
+  "zh-Hans": "立即显示",
+  "ko": "지금 표시"
+ },
+ "Its Lock Screen card starts when you open StayOdds in the 12 hours before take-off. Until then, the Next flight widget counts the days.": {
+  "es": "Su tarjeta de la pantalla bloqueada empieza cuando abres StayOdds en las 12 horas antes del despegue. Hasta entonces, el widget Próximo vuelo cuenta los días.",
+  "pt-BR": "O cartão da tela bloqueada começa quando você abre o StayOdds nas 12 horas antes da decolagem. Até lá, o widget Próximo voo conta os dias.",
+  "fr": "Sa carte sur l'écran verrouillé démarre quand tu ouvres StayOdds dans les 12 heures avant le décollage. D'ici là, le widget Prochain vol compte les jours.",
+  "de": "Die Karte auf dem Sperrbildschirm startet, wenn du StayOdds in den 12 Stunden vor dem Abflug öffnest. Bis dahin zählt das Widget Nächster Flug die Tage.",
+  "it": "La scheda sulla schermata di blocco parte quando apri StayOdds nelle 12 ore prima del decollo. Fino ad allora, il widget Prossimo volo conta i giorni.",
+  "ar": "تبدأ بطاقة شاشة القفل عندما تفتح StayOdds خلال 12 ساعة قبل الإقلاع. حتى ذلك الحين، تعد أداة الرحلة القادمة الأيام.",
+  "ja": "ロック画面のカードは、離陸前12時間以内にStayOddsを開くと始まります。それまでは「次のフライト」ウィジェットが日数を数えます。",
+  "id": "Kartu layar kunci dimulai saat kamu membuka StayOdds dalam 12 jam sebelum lepas landas. Sampai saat itu, widget Penerbangan berikutnya menghitung hari.",
+  "fa": "کارت صفحه قفل وقتی شروع می‌شود که در ۱۲ ساعت پیش از پرواز StayOdds را باز کنید. تا آن زمان ویجت پرواز بعدی روزها را می‌شمارد.",
+  "zh-Hans": "在起飞前 12 小时内打开 StayOdds，锁屏卡片就会开始。在此之前，“下一航班”小组件会倒数天数。",
+  "ko": "이륙 전 12시간 이내에 StayOdds를 열면 잠금 화면 카드가 시작됩니다. 그 전까지는 다음 항공편 위젯이 날짜를 셉니다."
  }
 }

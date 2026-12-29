@@ -97,7 +97,7 @@ export async function startNextFlightLive(opts: { auto?: boolean } = {}): Promis
           const { endTripLiveActivity } = require('./widgetSync') as typeof import('./widgetSync');
           await endTripLiveActivity().catch(() => false);
           const ok = await startNextFlightLive();
-          if (ok) await AsyncStorage.setItem(`liveFlightAuto:${best.leg.carrier || ''}:${best.leg.date || ''}:${best.leg.fromCode || ''}`, '1').catch(() => undefined);
+          if (ok) await AsyncStorage.setItem(`liveFlightAuto:${best.leg.carrier || ''}:${best.leg.date || ''}:${best.leg.fromCode || ''}`, String(Date.now())).catch(() => undefined);
           return ok;
         }
         const stale =
@@ -109,13 +109,16 @@ export async function startNextFlightLive(opts: { auto?: boolean } = {}): Promis
         const { endTripLiveActivity } = require('./widgetSync') as typeof import('./widgetSync');
         await endTripLiveActivity().catch(() => false);
         const ok = await startNextFlightLive();
-        if (ok) await AsyncStorage.setItem(`liveFlightAuto:${best.leg.carrier || ''}:${best.leg.date || ''}:${best.leg.fromCode || ''}`, '1').catch(() => undefined);
+        if (ok) await AsyncStorage.setItem(`liveFlightAuto:${best.leg.carrier || ''}:${best.leg.date || ''}:${best.leg.fromCode || ''}`, String(Date.now())).catch(() => undefined);
         return ok;
       }
       const key = `liveFlightAuto:${best.leg.carrier || ''}:${best.leg.date || ''}:${best.leg.fromCode || ''}`;
-      if (await AsyncStorage.getItem(key).catch(() => null)) return false;
+      // Apple ends a card 8 hours after it starts: one started 12 hours ahead was gone four hours before take-off and never
+      // came back (29 Dec 2026). Started less than 7.5 hours ago and not showing = put away by hand, so it stays away.
+      const began = Number(await AsyncStorage.getItem(key).catch(() => null)) || 0;
+      if (began === 1 || now - began < 7.5 * 3600000) return false;
       const ok = await startNextFlightLive();
-      if (ok) await AsyncStorage.setItem(key, '1').catch(() => undefined);
+      if (ok) await AsyncStorage.setItem(key, String(Date.now())).catch(() => undefined);
       return ok;
     }
     return await startTripLiveActivity(await flightLivePayload(best.leg, names[best.tripId] || 'Your trip', best.hotelId, best.dep, best.arr, home));
@@ -174,6 +177,12 @@ async function startAndroidFlight(best: { leg: TransportLeg; dep: number; arr?: 
   const ok = await startAndroidLiveFlightNotification(androidCard(best, p, tripName, now)).catch(() => false);
   if (ok && auto) await AsyncStorage.setItem(key, '1').catch(() => undefined);
   return ok;
+}
+
+/** when the phone puts a flight's card up by itself: 12 hours before take-off (null once that time has passed) */
+export function cardStartsAt(departMs: number, now: number): Date | null {
+  const at = departMs - 12 * 3600000;
+  return at > now ? new Date(at) : null;
 }
 
 /** Start the next real flight's Live Activity (iPhone) or live flight notification (Android) by itself when the app
@@ -349,14 +358,14 @@ export async function registerFlightPushToStart(): Promise<void> {
     const now = Date.now();
     const list = flights.slice(0, 6);
     const sig = JSON.stringify([token, list.map((f) => [f.payload.flightCode, f.departAt, f.arriveAt, f.payload.fromCode, f.payload.toCode])]);
-    const last = JSON.parse((await AsyncStorage.getItem('stayodds_push_to_start_sent_v1').catch(() => null)) || 'null') as { sig: string; at: number } | null;
+    const last = JSON.parse((await AsyncStorage.getItem('stayodds_push_to_start_sent_v2').catch(() => null)) || 'null') as { sig: string; at: number } | null;
     if (last && last.sig === sig && now - last.at < 6 * 3600000) return;
     const res = await fetch(LIVE_PUSH_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', apikey: BRAND.supabasePublishableKey, Authorization: `Bearer ${BRAND.supabasePublishableKey}` },
       body: JSON.stringify({ action: 'register_start', token, flights: list }),
     });
-    if (res.ok) await AsyncStorage.setItem('stayodds_push_to_start_sent_v1', JSON.stringify({ sig, at: now })).catch(() => undefined);
+    if (res.ok) await AsyncStorage.setItem('stayodds_push_to_start_sent_v2', JSON.stringify({ sig, at: now })).catch(() => undefined);
   } catch {
     // no network or an older build: the app still starts the card itself when opened
   }

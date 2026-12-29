@@ -403,7 +403,7 @@ function useFlightActions(f: FlightItem, now: number, live: LiveFlight | null) {
         const days = Math.round((new Date(dep).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 86400000);
         Alert.alert(
           days > 1 ? flightCountdown(days)! : t('Your flight is tomorrow'),
-          t('Its Lock Screen card starts when you open StayOdds in the 12 hours before take-off. Until then, the Next flight widget counts the days.'),
+          t('Its Lock Screen card starts by itself 12 hours before take-off. Until then, the Next flight widget counts the days.'),
         );
         return;
       }
@@ -685,6 +685,8 @@ function HeroCard({ f, live, still, width, mapH, now, noActions, noMap, flat, on
           {stage !== 'past' && stage !== 'landed' && !cancelled && !(stage === 'boarding' && now >= dep) ? (farDays ? <Text style={[s.bannerBig, { color: ink }]}>{timeLength(farDays)}</Text> : <Flaps text={countdown(goal - now)} size={24} color={ink} />) : <Text style={[s.bannerBig, { color: ink }]}>{f.noTimes ? '' : clock(arr, f.leg.toCode)}</Text>}
         </View>
 
+        {f.who || f.demo || old || noActions || cancelled || stage !== 'upcoming' ? null : <CardStarts dep={dep} now={now} onNow={() => void lockScreen()} />}
+
         {/* "We're delayed" here too (Oliver 18 Dec): from 3 h before the timetable departure until take-off, your own
             delay while the flight data still says on time */}
         {!f.who && !f.demo && !cancelled && f.leg.carrier && f.leg.date && stage !== 'landed' && stage !== 'past' && now > f.dep - 3 * 3600000 && (stage === 'air' || now < f.dep + 3 * 3600000) ? (
@@ -961,6 +963,32 @@ function ShareFlightButton({ onPress, style, small }: { onPress: () => void; sty
 
 /** the trip planner's Android map button: a 46 point round dark pill with a coloured icon (TripsBuilderScreen top row) */
 // text: a short word beside the icon (Oliver 22 Dec: the round Trip, Weather and Wallet buttons were unclear on Android)
+/** says when the Lock Screen card comes up by itself (Oliver, 29 Dec 2026, 20 hours before AM 8: "surely it should be saying something now?") */
+function CardStarts({ dep, now, onNow }: { dep: number; now: number; onNow: () => void }) {
+  const { s, p } = useFS();
+  const [on, setOn] = useState(true);
+  useEffect(() => {
+    const { autoLiveEnabled } = require('../lib/liveSettings') as typeof import('../lib/liveSettings');
+    void autoLiveEnabled().then(setOn);
+  }, []);
+  const { cardStartsAt } = require('../lib/liveFlight') as typeof import('../lib/liveFlight');
+  const at = Platform.OS !== 'web' && dep - now < 48 * 3600000 ? cardStartsAt(dep, now) : null;
+  if (!at || !on) return null;
+  const lang = getLanguage() === 'en' ? 'en-GB' : getLanguage();
+  const today = at.toDateString() === new Date(now).toDateString();
+  const time = at.toLocaleString(lang, { hour: '2-digit', minute: '2-digit', hour12: false, ...(today ? {} : { weekday: 'short' }) }).replace(',', '');
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 10, marginTop: 6 }}>
+      <Text style={s.small}>{t('On your Lock Screen from {time}', { time })}</Text>
+      {dep - now < 24 * 3600000 ? (
+        <Pressable onPress={onNow} hitSlop={12} accessibilityRole="button" style={{ paddingVertical: 4 }}>
+          <Text style={[s.small, { color: p.SAND, fontWeight: '800' }]}>{t('Show it now')}</Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
 function CardButton({ icon, label, onPress }: { icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void }) {
   const { p } = useFS();
   return (
