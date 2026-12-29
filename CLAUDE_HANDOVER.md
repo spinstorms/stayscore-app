@@ -1,3 +1,14 @@
+**29 Dec 2026 04:05 (Mac Claude): 1.8.3 (106) IS WITH APPLE, NEW BANNERS, LOCK SCREEN CARD FIX**
+
+- App Store: 1.8.2 was pulled back and replaced by 1.8.3 (build 106, same number on Android), sent for review 29 Dec 03:57 with two new banners. Goes live by itself on approval. Live until then: 1.7.11.
+- Google: Android 1.8.3 (106) is in internal testing since 04:01. THAT UPLOAD RESTARTED THE PRODUCTION REVIEW (submission 21 of 28 Dec 21:07 cancelled, 22 began 29 Dec 04:01: phone 1.8.2, watch 1.8.1, listing, trader form), although `changesNotSentForReview` was true. Upload NOTHING to Google, not even to testing, while a review runs.
+- Banners: `promo-artwork/make_header_183.py`, finished pictures in `promo-artwork/final-183/`. Uploaded by hand on the version page ("Header and Search Results"); the tool never uploads them, so check them for EVERY new version. An iPhone shows only x 290 to 3550 of the 3840 header, with round buttons over the top corners (y under 400): keep every device inside that, then look at Apple's own Preview.
+- Lock Screen card: a card for a flight no longer in the trip ends by itself and the real next flight's card starts (`startNextFlightLive`, lib/liveFlight.ts).
+- Flight board clock on Android is held white for 2.5 s (`useBoardStatusBar`).
+- Hotel pins: corrections live in the website repo's `data/pin-overrides.json` (Nala Maldives, Four Seasons New York, Nobu Marbella and Venice Venice moved 29 Dec).
+- Oliver's hotel reviews on uncharteditinerary.com are out of 25, as in the app. StayOdds connector 1.2.0 is live with 11 tools.
+- Wear OS still picks the flight photo by the trip, not the landing place (`targets/wear/.../Pages.kt`, FlightPathCard): fix in the next watch build.
+
 **29 Dec 2026 02:40 (Mac Claude): 1.8.2 IS WITH APPLE, LOCK SCREEN CARD RULE**
 
 - App Store: 1.8.2 (build 105) sent for review on 29 Dec (Oliver: "I've checked it... fill it all out and send it"); WAITING_FOR_REVIEW read back from Apple. Goes live by itself on approval. Live until then: 1.7.11. Google: phone 1.8.2 and watch 1.8.1 in review; the trader form waits until they are approved and holds nothing up.
