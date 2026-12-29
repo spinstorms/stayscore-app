@@ -383,7 +383,8 @@ export function TripHome() {
       scrollEventThrottle={32}
       onScrollBeginDrag={() => { if (!simple) dragged.current = true; }}
       style={[styles.screen, { backgroundColor: colors.sand }, lap.body]}
-      contentContainerStyle={{ paddingBottom: simple && !query ? simpleBottom : insets.bottom + 90 }}
+      // the bar's height is in simpleBottom already: 90 more left a third of the screen empty under the last card (29 Dec 2026)
+      contentContainerStyle={{ paddingBottom: simpleBottom + (simple && !query ? 0 : 14) }}
       keyboardDismissMode="on-drag"
       keyboardShouldPersistTaps="handled"
       contentInsetAdjustmentBehavior="never"
