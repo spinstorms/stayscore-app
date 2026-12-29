@@ -1,3 +1,10 @@
+**29 Dec 2026 21:00 (Mac Claude): THREE SMALL iPHONE WIDGET FAULTS FOR THE NEXT iPHONE BUILD, NOT BUILT, NEED OLIVER'S YES ON BEFORE AND AFTER PICTURES**
+
+Found by the App PR Outreach session in Oliver's CarPlay screenshots, checked in the pictures and code. In `targets/widgets/StayOddsWidgets.swift` unless said. 1.8.6 is with Apple and has them; none is worth a resubmit.
+1. Compare map widget, small: a hotel with no logo puts a two-line name in a 23 point label, so it touches both edges (`MapPlateView`; the size is also in `MapPlate` and `WidgetMapView`, keep all three the same).
+2. Best odds near you always says km (`kmLabel`), the Compare map says miles. Use `snap.miles`, on the Lock Screen versions too.
+3. Moxy's logo has "HOTELS" in white, unseen on a white plate (`assets/brand-logos/moxy.png`, copied into the widgets). Needs Moxy's own version for white.
+
 **29 Dec 2026 20:50 (Mac Claude): 1.8.6 (109) IS WITH APPLE, WAITING FOR REVIEW; NEW GOOGLE WALLET STATUS CARDS**
 
 - 1.8.6 (109) uploaded to TestFlight and submitted 29 Dec 20:36, released by itself after approval. Review notes must stay under 4,000 characters (Apple refused 4,197). Test copy run on three test iPhones and two test Watches: no crash reports. The Watch's Smart Stack card itself does not appear on the simulators, so it is only seen as drawings at every size.
