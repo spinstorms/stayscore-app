@@ -75,6 +75,8 @@ export function useLaptop(opts?: { /** the page has nothing for the top half jus
     fold,
     /** the lower half, down to the edge of the screen */
     room: height - half - HINGE_CLEAR,
+    /** side room that puts the lower half on the same edges as the picture over it */
+    edges: on ? { paddingLeft: side.left ? 4 : FLOAT_GAP, paddingRight: FLOAT_GAP } : null,
     body: on ? { marginTop: typing ? top : fold } : null,
     pad: horizontalPadding,
   };

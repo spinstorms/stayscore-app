@@ -206,7 +206,7 @@ export function SimplePage({ page, question, back, own, pushed, noWatch, noFull,
         keyboardDismissMode="on-drag"
         onScrollBeginDrag={() => { if (!lap.on) dragged.current = true; }}
         style={lap.body}
-        contentContainerStyle={{ paddingHorizontal: width >= 700 ? 26 : 18, paddingTop: own && Platform.OS === 'android' && !lap.on ? insets.top + 10 : 8, paddingBottom: 14 + (own ? bar : 0) }}
+        contentContainerStyle={{ paddingHorizontal: width >= 700 ? 26 : 18, paddingTop: own && Platform.OS === 'android' && !lap.on ? insets.top + 10 : 8, paddingBottom: 14 + (own ? bar : 0), ...lap.edges }}
       >
         <View ref={mark} collapsable={false} style={{ zIndex: 40 }} onLayout={(e) => { setW(Math.floor(e.nativeEvent.layout.width)); measure(); }}>
           <View style={{ gap: GAP, paddingBottom: GAP }} onLayout={(e) => setAboveH(steady(Math.round(e.nativeEvent.layout.height)))}>
