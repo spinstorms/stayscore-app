@@ -1,5 +1,11 @@
 StayOdds needs no account or sign-in. Everything works straight away.
 
+New in 1.8.2
+- Hotel pages open as a wall of photos (score, prices, weather, reviews, nearby). Tap any photo for the full page.
+- Flights: earlier days can be chosen when adding a flight, and a flight can be added for a family member. To see the flight screens without a flight: Settings, All settings, Demo and try-outs.
+- Lock Screen, widgets and Apple Watch: hotel logos in their own colours, and "Scheduled" until live data has arrived.
+- On iPhone Duo, folding the phone halfway on the Flights page opens the flight board.
+
 New in 1.7.11
 - In the air, the live flight cards (Lock Screen, Dynamic Island, widgets, Apple Watch) add one line with where the plane is, its height, its speed and the distance left. To see it without a flight: Settings, All settings, Demo and try-outs, then play the demo flight.
 - The Add to Apple Wallet button is now Apple's own PKAddPassButton.
@@ -24,6 +30,6 @@ Already in the app since 1.7.6
 - "Sync my devices" keeps trips on a person's own devices under a random private code. The Passport (past flights and photo trips) is kept on the device and, with that switch on, passes between the person's own Apple devices through their own iCloud. It is not saved on our server.
 - Live gate and delay information comes from a flight data provider and is shown where the provider has it. Otherwise the app shows the timetable and a countdown.
 
-Purchases: nothing is on sale in this version. Everything in the app is free, including all 18 app icons (Settings, App icon). The code for an optional subscription for automatic flight updates is in the app but switched off: no price or purchase button is shown, nothing is locked, and no in-app purchase is submitted. It will come with its own submission.
+Purchases: nothing is on sale in this version. Everything in the app is free, including every app icon (Settings, App icon). The code for an optional subscription for automatic flight updates is in the app but switched off: no price or purchase button is shown, nothing is locked, and no in-app purchase is submitted. It will come with its own submission.
 
 Hotel scores come from public guest reviews, critics' lists and our own filmed stays. Booking links open partner sites and may be affiliate links.
