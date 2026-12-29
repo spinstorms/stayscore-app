@@ -20,6 +20,12 @@ const REGION_KEYS: Record<string, string> = {
   'Maldives & Indian Ocean': 'region-indian-ocean',
 };
 
+/**
+ * The website's drawn card for a hotel with no photo yet ("Luxury Hotel Directory" on navy, seen on Banyan Tree Dubai, 29 Dec
+ * 2026): never shown in the app, which has a real photo of every hotel's country instead.
+ */
+export const isStandIn = (uri?: string | null): boolean => !!uri && uri.includes('/assets/placeholders/');
+
 /** Called once the hotel list is loaded. */
 export function registerHotelGeo(
   hotels: { id: string; thumbnail?: string | null; country?: string | null; region?: string | null; lat?: number | string | null; lng?: number | string | null }[]

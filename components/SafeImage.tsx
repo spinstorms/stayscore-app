@@ -4,7 +4,7 @@ import { Image as RawImage, type ImageProps } from 'expo-image';
 import { hotelOfAsset } from '../lib/bundledMedia';
 import { sharpPhotoUri } from '../lib/collections';
 import { widePhotoUri } from '../lib/widePhotos';
-import { coverOwner, regionalPhotoForUri } from '../lib/regionalPhotos';
+import { coverOwner, isStandIn, regionalPhotoForHotel, regionalPhotoForUri } from '../lib/regionalPhotos';
 
 // iPhone and iPad: expo-image keeps every photo it has shown in memory, with no limit of its own, and one full-size hotel
 // photo is about 24 MB there. Oliver's Duo ran out of memory while photos were loading (28 Dec 2026). 192 MB is about eight
@@ -76,6 +76,9 @@ function SafeImageImpl(props: ImageProps) {
     );
   }
   const src = props.source as { uri?: string } | undefined;
+  // a hotel with no photo yet: its country, never the website's drawn card
+  const stand = src && typeof src === 'object' && isStandIn(src.uri) ? regionalPhotoForHotel(coverOwner(src.uri!)) : undefined;
+  if (stand) return <RawImage {...props} source={stand} onLayout={handleLayout} />;
   const placeholder =
     props.placeholder ?? (src && typeof src === 'object' && !Array.isArray(src) && src.uri && !src.uri.startsWith('data:') ? regionalPhotoForUri(src.uri) : undefined);
   return (

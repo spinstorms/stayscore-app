@@ -1,5 +1,5 @@
 import { builtInHotelPhoto } from './hotelPhotos';
-import { regionalPhotoForHotel, rememberPhotoOwner } from './regionalPhotos';
+import { regionalPhotoForHotel, rememberPhotoOwner, isStandIn } from './regionalPhotos';
 /* eslint-disable @typescript-eslint/no-require-imports */
 /**
  * Static Metro asset maps for all locally bundled brand logos and hotel card photos.
@@ -548,7 +548,7 @@ export function resolveHotelPhotoSource(hotelId: string | undefined | null, fall
     const local = CARD_PHOTO_ASSETS[hotelId];
     if (local) return local;
   }
-  if (fallbackUri) {
+  if (fallbackUri && !isStandIn(fallbackUri)) {
     // the image view shows this hotel's regional photo straight away, and keeps it if the download fails
     if (hotelId) rememberPhotoOwner(fallbackUri, hotelId);
     return { uri: fallbackUri };
@@ -575,6 +575,8 @@ export function sharpHotelPhoto(
   thumbnail?: string | null,
   sharpUri?: string | null,
 ): { source: ImageSource | number | undefined; placeholder: ImageSource | number | undefined } {
+  if (isStandIn(thumbnail)) thumbnail = null;
+  if (sharpUri && !thumbnail && !(hotelId && CARD_PHOTO_ASSETS[hotelId])) return { source: { uri: sharpUri }, placeholder: regionalPhotoForHotel(hotelId) };
   const local = hotelId ? CARD_PHOTO_ASSETS[hotelId] : undefined;
   const remote = sharpUri || (thumbnail && /^https?:/.test(thumbnail) ? thumbnail : null);
   if (local && remote) return { source: { uri: remote }, placeholder: local };

@@ -68,7 +68,7 @@ export function resolveHotelThumbnail(id: string, rawHero?: string | null): stri
     hero.endsWith('/logo.jpg');
   const ownPlaceholder = PLACEHOLDER_IDS.has(id)
     ? `${LIVE_BASE_URL}/assets/placeholders/${id}.webp?v=169`
-    : `${LIVE_BASE_URL}/assets/placeholders/default-stayodds.webp?v=169`;
+    : `${LIVE_BASE_URL}/assets/placeholders/default-stayodds.webp?v=169&h=${id}`;
   const missingPlaceholder = /\/assets\/placeholders\/([^/?]+)\.webp/.exec(hero);
   if (missingPlaceholder && !PLACEHOLDER_IDS.has(missingPlaceholder[1])) return ownPlaceholder;
   if (!isBlocked && /^https?:\/\//i.test(hero)) {

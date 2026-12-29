@@ -277,7 +277,7 @@ export function HotelDetailContent({
   // Capella Bangkok and The Sira showed the hero as the first thumbnail)
   const galleryRest = galleryWithoutHero(hotel.id, hotel.thumbnail, hotel.gallery);
   // the small list cover (assets/thumbs/…) is a copy of a gallery photo: with a gallery, show the full-size originals only
-  const thumbIsCopy = !!hotel.thumbnail && /\/assets\/thumbs\//.test(hotel.thumbnail) && galleryRest.length > 0;
+  const thumbIsCopy = !!hotel.thumbnail && /\/assets\/(thumbs|placeholders)\//.test(hotel.thumbnail) && galleryRest.length > 0;
   const allPhotos = (thumbIsCopy ? galleryRest : [hotel.thumbnail, ...galleryRest]).filter(Boolean) as string[];
   const roomTip = getRoomTipInfo(hotel);
 
