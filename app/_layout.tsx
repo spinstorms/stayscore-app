@@ -15,6 +15,7 @@ import { startShareWatcher } from '../lib/bookingImportNative';
 import { useQuickActions } from '../lib/quickActions';
 import { watchPendingShares } from '../lib/pendingShare';
 import { tidyDemoLive } from '../lib/demoTrip';
+import { GoogleMapsStarter } from '../components/map/GoogleMap';
 import { UpdateReadyBanner } from '../components/UpdateReadyBanner';
 import TentFlightView from '../components/TentFlightView';
 import { useLanguage, t } from '../lib/i18n';
@@ -69,6 +70,8 @@ function RootLayout() {
         <StatusBar style={isDark ? 'light' : 'dark'} />
         {/* the Animations switch: everything Reanimated moves goes straight to its place */}
         {animationsOff ? <ReducedMotionConfig mode={ReduceMotion.Always} /> : null}
+        {/* Android: starts Google Maps from a place no page can take away (black maps, 29 Dec 2026) */}
+        <GoogleMapsStarter />
         <RootStack key={lang} />
         <PageRail tabs={TABS} />
         {/* iPhone Duo / foldable stood up half-folded on a flight day: a live flight board on the map (Oliver 11 Dec) */}

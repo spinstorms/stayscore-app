@@ -1,6 +1,7 @@
 import { AppleMaps, GoogleMaps } from 'expo-maps';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
+import { GoogleMapView } from './map/GoogleMap';
 import { boundsOf } from '../lib/roadTrip';
 import type { CompareMapProps } from './CompareMap.types';
 import { plateBoxFor, useLogoPinIcons, type LogoPinItem } from './LogoPinIcons';
@@ -214,7 +215,7 @@ export default function CompareMap({ hotels, places, lines, fit, isDark, coverTo
           uiSettings={{ compassEnabled: false, scaleBarEnabled: false, myLocationButtonEnabled: false, togglePitchEnabled: false }}
         />
       ) : (
-        <GoogleMaps.View
+        <GoogleMapView
           ref={googleRef}
           {...(onTap ? { onMapClick: onTap } : null)}
           style={StyleSheet.absoluteFill}

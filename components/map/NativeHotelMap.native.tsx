@@ -1,4 +1,5 @@
 import Constants from 'expo-constants';
+import { GoogleMapView } from './GoogleMap';
 import { useReduceMotion } from '../../lib/reduceMotion';
 import { useImage } from 'expo-image';
 import { AppleMaps, GoogleMaps } from 'expo-maps';
@@ -1095,7 +1096,7 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
       <>
       {plateFactory}
       {pillFactory}
-      <GoogleMaps.View
+      <GoogleMapView
         ref={googleRef}
         style={StyleSheet.absoluteFill}
         cameraPosition={startCam}

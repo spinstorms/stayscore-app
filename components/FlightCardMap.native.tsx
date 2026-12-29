@@ -1,6 +1,6 @@
-import { GoogleMaps } from 'expo-maps';
 import React, { useEffect, useMemo, useRef } from 'react';
 import { PixelRatio, Platform, StyleSheet, View } from 'react-native';
+import { GoogleMapView } from './map/GoogleMap';
 import { runOn } from '../lib/dateLimits';
 import { flightLine, flownParts, smoothFlightPath } from '../lib/flightPath';
 import { followView } from '../lib/planeMath';
@@ -250,7 +250,7 @@ export default function FlightCardMap({ from, to, width, height, progress, color
           uiSettings={{ compassEnabled: false, scaleBarEnabled: false, myLocationButtonEnabled: false, togglePitchEnabled: false } as never}
         />
       ) : (
-        <GoogleMaps.View
+        <GoogleMapView
           key={key}
           ref={googleRef}
           style={StyleSheet.absoluteFill}

@@ -1,6 +1,6 @@
-import { GoogleMaps } from 'expo-maps';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { PixelRatio, Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { GoogleMapView } from './map/GoogleMap';
 import { airportByCode, airportCountry } from '../lib/airports';
 import { decodeRings } from '../lib/countryAt';
 import { COUNTRY_SHAPES } from '../lib/countryShapes';
@@ -266,7 +266,7 @@ export default function PassportGlobe({ flights, dark, height, edge, covered = 0
           uiSettings={{ compassEnabled: false, scaleBarEnabled: false, myLocationButtonEnabled: false, togglePitchEnabled: false } as never}
         />
       ) : (
-        <GoogleMaps.View
+        <GoogleMapView
           {...(onTap ? { onMapClick: onTap } : null)}
           ref={map as never}
           onMarkerClick={(m) => flyTo(m.id)}

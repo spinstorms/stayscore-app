@@ -1,6 +1,7 @@
 import { AppleMaps, GoogleMaps } from 'expo-maps';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
+import { GoogleMapView } from './map/GoogleMap';
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
 import { haversineKm, type LatLng } from '../lib/roadTrip';
@@ -422,7 +423,7 @@ export default function RoadTripMap({ line, start, finish, stops, nights, focus,
           uiSettings={{ compassEnabled: true, scaleBarEnabled: false, myLocationButtonEnabled: false, togglePitchEnabled: false }}
         />
       ) : (
-        <GoogleMaps.View
+        <GoogleMapView
           ref={googleRef}
           style={StyleSheet.absoluteFill}
           cameraPosition={initialCamera.current}

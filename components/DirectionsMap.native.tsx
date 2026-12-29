@@ -1,6 +1,7 @@
 import { AppleMaps, GoogleMaps } from 'expo-maps';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
+import { GoogleMapView } from './map/GoogleMap';
 import { t } from '../lib/i18n';
 import { boundsOf, type LatLng } from '../lib/roadTrip';
 import { appleCameraForView, cameraForView, mx, my } from './map/types';
@@ -143,7 +144,7 @@ export default function DirectionsMap({ from, to, line, destId, destBrand, destN
           uiSettings={{ compassEnabled: false, scaleBarEnabled: false, myLocationButtonEnabled: false, togglePitchEnabled: false }}
         />
       ) : (
-        <GoogleMaps.View
+        <GoogleMapView
           ref={googleRef}
           style={StyleSheet.absoluteFill}
           cameraPosition={initialCamera.current}

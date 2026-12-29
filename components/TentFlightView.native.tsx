@@ -1,3 +1,4 @@
+import { GoogleMapView } from './map/GoogleMap';
 import { followView, gpsOnBoard } from '../lib/planeMath';
 import { loadPastFlights } from '../lib/pastFlights';
 import { usePlanePosition } from '../lib/planePosition';
@@ -1476,7 +1477,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
               uiSettings={{ compassEnabled: false, scaleBarEnabled: false, myLocationButtonEnabled: false, togglePitchEnabled: false } as never}
             />
           ) : (
-            <GoogleMaps.View
+            <GoogleMapView
               ref={googleRef}
               style={StyleSheet.absoluteFill}
               cameraPosition={firstCam.current}
@@ -1967,7 +1968,7 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode, atH
             {...({ onAnnotationClick: (a: { id?: string }) => { const p = list.find((x) => `around:${x.id}` === a?.id); if (p) directionsToPlace(p); } } as object)}
           />
         ) : (
-          <GoogleMaps.View
+          <GoogleMapView
             style={StyleSheet.absoluteFill}
             cameraPosition={cam}
             colorScheme={'DARK' as never}

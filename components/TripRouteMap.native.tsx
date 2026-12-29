@@ -1,3 +1,4 @@
+import { GoogleMapView } from './map/GoogleMap';
 import { calendarDaysUntil, flightCountdown as flightCountdownLabel, flightInHours } from '../lib/countdown';
 import { useReduceMotion } from '../lib/reduceMotion';
 import { t } from '../lib/i18n';
@@ -1759,7 +1760,7 @@ export function TripRouteMap({
           }}
         />
       ) : (
-        <GoogleMaps.View
+        <GoogleMapView
           ref={googleRef}
           style={StyleSheet.absoluteFill}
           cameraPosition={initialCameraRef.current}
