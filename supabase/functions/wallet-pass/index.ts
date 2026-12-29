@@ -17,11 +17,13 @@
 import forge from 'npm:node-forge@1.4.4';
 import * as fflate from 'npm:fflate@0.8.4';
 import jpeg from 'npm:jpeg-js@0.4.4';
-import { createPassKit, createSigner, normaliseFlight, normaliseInput, normalisePassport, normaliseStatusCard, DEFAULTS } from './passkit.js';
+import { allianceMark, cardLook, createPassKit, createSigner, normaliseFlight, normaliseInput, normalisePassport, normaliseStatusCard, DEFAULTS } from './passkit.js';
 import { cleanCountries, worldMap } from './worldmap.js';
 import { airlineLogoSource, googleFlight, googlePassport, googleSaveUrl, googleSigner, googleStatus, googleStay } from './google.js';
 
 const kit = createPassKit({ forge, fflate, jpeg });
+/** the programmes' large logos, in this public repo (scripts/google-card-art.py) */
+const ART_FILES = 'https://raw.githubusercontent.com/spinstorms/stayscore-app/app-duo-foldables-and-website-parity/store/wallet-art/';
 
 let signer = null;
 let signerError = null;
@@ -152,6 +154,25 @@ Deno.serve(async (req) => {
       const png = kit.imaging.encodePNG(worldMap(cleanCountries(map), 1032, 336));
       return new Response(png, { status: 200, headers: { ...CORS, 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=31536000, immutable' } });
     }
+    // the pictures on a Google Wallet status card: a design from our own logos, nothing about the traveller
+    const q = new URL(req.url).searchParams;
+    if (q.has('art')) {
+      const a = { art: q.get('art'), logo: q.get('logo') || '', bg: `#${q.get('bg')}`, ink: `#${q.get('ink')}`, mark: q.get('mark') || '', layout: q.get('layout') || '' };
+      const hex = /^#[0-9a-f]{6}$/i;
+      const good = hex.test(a.bg) && hex.test(a.ink) && ['', 'star', 'skyteam', 'oneworld', 'oneworld-emerald', 'oneworld-sapphire', 'oneworld-ruby'].includes(a.mark)
+        && (a.art === 'hero' ? a.layout === 'club' || a.mark : ['logo', 'wide'].includes(a.art) && /^(air|hotel)-[a-z0-9]{2,20}$/.test(a.logo));
+      if (!good) return json(400, { error: 'No such picture.' });
+      try {
+        const get = (name) => fetch(`${ART_FILES}${name}.png`, { signal: AbortSignal.timeout(8000) }).then(async (r) => { if (!r.ok) throw new Error(`${name} ${r.status}`); return new Uint8Array(await r.arrayBuffer()); });
+        const pics = a.art === 'hero'
+          ? { mark: a.mark === 'star' ? await get('mark-star') : null, ...(a.layout === 'club' ? { crest: await get('mark-ba-crest'), words: await get('mark-ba-words') } : {}) }
+          : { logo: await get(a.logo) };
+        return new Response(kit.googleArt(a, pics), { status: 200, headers: { ...CORS, 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=31536000, immutable' } });
+      } catch (e) {
+        console.error('card art:', String(e?.message || e).slice(0, 200));
+        return json(404, { error: 'No such picture.' });
+      }
+    }
     const s = getSigner();
     let google = 'ready';
     try {
@@ -203,6 +224,13 @@ Deno.serve(async (req) => {
       }
       if (body.kind === 'status' && parsedG.card.airline) {
         parsedG.card.hasAirlineLogo = await fetch(airlineLogoSource(parsedG.card.airline), { method: 'HEAD', signal: AbortSignal.timeout(2500) }).then((r) => r.ok).catch(() => false);
+      }
+      if (body.kind === 'status') {
+        const c = parsedG.card;
+        // Google refuses a pass whose picture is missing, so the logo is looked up first
+        c.hasArt = c.logoKey && c.bg.length ? await fetch(`${ART_FILES}${c.logoKey}.png`, { method: 'HEAD', signal: AbortSignal.timeout(2500) }).then((r) => r.ok).catch(() => false) : false;
+        c.cardInk = `#${cardLook(c).ink.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
+        c.mark = allianceMark(c) || '';
       }
       const pass = body.kind === 'passport' ? googlePassport(parsedG.passport) : body.kind === 'status' ? googleStatus(parsedG.card) : body.kind === 'flight' ? googleFlight(parsedG.flight) : googleStay(parsedG.stay);
       return json(200, { saveUrl: await googleSaveUrl(gs, pass), id: pass.object.id });

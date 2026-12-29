@@ -168,19 +168,32 @@ export function googleFlight(f, issuer = ISSUER_ID) {
   return { classes: [{ id: `${issuer}.stayodds_flight`, issuerName: 'StayOdds', hexBackgroundColor: NAVY, classTemplateInfo: front([['dep', 'arr'], ['term', 'gate']]) }], object };
 }
 
+/** where the pictures of a status card come from: index.ts answers these. The design only, never a name or number */
+const ART = 'https://yfupehkygkkccybefuam.supabase.co/functions/v1/wallet-pass';
+export const artUrl = (art, q) => `${ART}?${new URLSearchParams({ art, ...q, v: '1' })}`;
+
 /** the traveller's own status card, airline or hotel, in the colour of the real card and laid out like the Apple one */
 export function googleStatus(card, issuer = ISSUER_ID) {
-  const serial = safeId(`status2-${card.airline || card.programme}-${card.number || card.tier}`);
+  const serial = safeId(`status3-${card.airline || card.programme}-${card.number || card.tier}`);
   const alliance = Boolean(card.alliance && card.allianceTier);
-  const front2 = [...(card.number ? [['number', card.name ? 'tier' : 'by']] : card.name ? [['tier', 'by']] : [['by', 'by2']]), ...(alliance ? [['alliance', card.number && card.name ? 'by' : 'programme']] : card.number && card.name ? [['programme', 'by']] : [])];
+  const by = 'by';
+  const front3 = card.number ? [['number', card.name ? 'tier' : by], ...(alliance ? [['alliance', card.name ? by : 'programme']] : card.name ? [['programme', by]] : [])] : card.name ? [['tier', by]] : [[alliance ? 'alliance' : 'programme', by]];
   // Google keeps a layout for good once a card uses it, so each layout has its own name
-  const classId = `${issuer}.stayodds_status_${front2.flat().map((x) => x[0] + x.length).join('')}`;
+  const classId = `${issuer}.stayodds_status3_${front3.flat().map((x) => x[0] + x.length).join('')}`;
+  const bg = (card.bg?.[0] || CORAL).slice(1);
+  const ink = (card.cardInk || '#ffffff').slice(1);
+  const look = { logo: card.logoKey || '', bg, ink };
+  const club = card.layout === 'club';
   const object = {
     id: `${issuer}.${serial}`,
     classId,
     state: 'ACTIVE',
-    hexBackgroundColor: card.bg?.[0] || CORAL,
-    logo: card.hasAirlineLogo ? img(airlineLogo(card.airline), card.airlineName) : img(LOGO, 'StayOdds'),
+    hexBackgroundColor: `#${bg}`,
+    // the programme's own logo in the card's colours; else the airline's; else the StayOdds mark
+    logo: card.hasArt ? img(artUrl('logo', look), card.programme) : card.hasAirlineLogo ? img(airlineLogo(card.airline), card.airlineName) : img(LOGO, 'StayOdds'),
+    ...(card.hasArt ? { wideLogo: img(artUrl('wide', look), card.programme) } : {}),
+    // as on the real card: British Airways' crest, words and oneworld; for the others their alliance's logo
+    ...(club || card.mark ? { heroImage: img(artUrl('hero', { bg, ink, mark: card.mark || '', layout: club ? 'club' : 'band' }), [card.programme, alliance ? `${card.alliance} ${card.allianceTier}` : ''].filter(Boolean).join(', ')) } : {}),
     cardTitle: str(card.programme),
     ...(card.name ? { subheader: str('Name') } : { subheader: str('Status') }),
     header: str(card.name || card.tier),
@@ -192,9 +205,10 @@ export function googleStatus(card, issuer = ISSUER_ID) {
       { id: 'by', header: 'Made in', body: 'StayOdds' },
       { id: 'about', header: 'About this card', body: `Made in StayOdds, by you. Not issued by ${card.hotel ? 'the hotel group' : 'the airline'}.` },
     ]),
-    appLinkData: appLink('Your loyalty cards in StayOdds'),
+    // without words of our own Google writes "Open The British Airways Club", which this button does not do
+    appLinkData: { ...appLink('Your loyalty cards in StayOdds'), displayText: str('Open StayOdds') },
   };
-  return { classes: [{ id: classId, classTemplateInfo: front(front2) }], object };
+  return { classes: [{ id: classId, classTemplateInfo: front(front3) }], object };
 }
 
 /** the flight Passport: totals on the front, and the world map with your countries as the picture */

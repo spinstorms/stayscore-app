@@ -391,6 +391,8 @@ export function cardLook(card) {
   return { backgroundColor: cssOf(bg), foregroundColor: cssOf(ink), labelColor: cssOf(label), ink, dark: lightOf(ink) < 0.4 };
 }
 
+const HOTEL_KEYS = { 'Marriott Bonvoy': 'hotel-marriott', 'Hilton Honors': 'hotel-hilton', 'World of Hyatt': 'hotel-hyatt', 'IHG One Rewards': 'hotel-ihg', 'GHA DISCOVERY': 'hotel-gha' };
+
 /**
  * { airline (IATA), airlineName, programme, tier, number, name?, alliance?, allianceTier?, logoPng?, hotel?, bg?, ink?, label?, layout? }
  * `hotel`: a hotel programme's status (Marriott Bonvoy, 29 Dec 2026) instead of an airline's.
@@ -414,6 +416,8 @@ export function normaliseStatusCard(body) {
       // logo and the number on top, the status big on a band in its colour beside the alliance's logo
       layout: LAYOUTS.includes(body.layout) ? body.layout : body.hotel === true ? 'corner' : { BA: 'club', RJ: 'name' }[String(body.airline || '').toUpperCase()] || 'band',
       band: typeof body.band === 'string' && HEX.test(body.band) ? body.band : '',
+      // which logo to use ('air-ba', 'hotel-marriott'): apps before 29 Dec 2026 send none, the airline's code does for them
+      logoKey: /^(air|hotel)-[a-z0-9]{2,20}$/.test(body.logoKey) ? body.logoKey : /^[A-Za-z0-9]{2}$/.test(body.airline || '') ? `air-${body.airline.toLowerCase()}` : HOTEL_KEYS[body.programme] || '',
       airline: clean(body.airline, 3).toUpperCase().replace(/[^A-Z0-9]/g, ''),
       airlineName: clean(body.airlineName, 50),
       programme,
@@ -563,6 +567,8 @@ export function normaliseFlight(body) {
     ok: true,
     flight: {
       flightNumber,
+      // which logo to use ('air-ba', 'hotel-marriott'): apps before 29 Dec 2026 send none, the airline's code does for them
+      logoKey: /^(air|hotel)-[a-z0-9]{2,20}$/.test(body.logoKey) ? body.logoKey : /^[A-Za-z0-9]{2}$/.test(body.airline || '') ? `air-${body.airline.toLowerCase()}` : HOTEL_KEYS[body.programme] || '',
       airline: clean(body.airline, 3).toUpperCase().replace(/[^A-Z0-9]/g, ''),
       airlineName: clean(body.airlineName, 50),
       date,
@@ -980,6 +986,65 @@ export function createPassKit(deps) {
     return out;
   }
 
+  /**
+   * The pictures on a Google Wallet status card (Oliver, 29 Dec 2026: "it doesn't look anything like the actual card").
+   * Google only takes pictures from a web address, so index.ts answers GET ?art=... with these. Only the design is in the
+   * address: never a name or a membership number.
+   *   logo  660 x 660   the programme's logo in the card's writing colour, on the card's colour (Google cuts it to a circle)
+   *   wide  1280 x 400  the same logo on see-through, for the top of the card
+   *   hero  1032 wide   British Airways' crest, words and alliance, or the alliance's logo, on see-through
+   */
+  function googleArt(a, pics) {
+    const ink = rgbOf(a.ink);
+    const canvas = (W, H, fill) => {
+      const data = new Uint8Array(W * H * 4);
+      if (fill) for (let i = 0; i < W * H; i++) data.set([...fill, 255], i * 4);
+      return { width: W, height: H, data, channels: 4 };
+    };
+    const put = (to, bytes, w, h, x, y, tint) => {
+      const src = img.decodeImage(bytes);
+      const k = Math.min(w / src.width, h / src.height);
+      const dw = Math.round(src.width * k);
+      const dh = Math.round(src.height * k);
+      const p = img.resample({ width: src.width, height: src.height, data: src.data, channels: 4 }, 0, 0, src.width, src.height, dw, dh);
+      // x and y: 0 = left or top of the box, 0.5 = middle, 1 = right or bottom
+      const x0 = Math.round(x[0] + (w - dw) * x[1]);
+      const y0 = Math.round(y[0] + (h - dh) * y[1]);
+      for (let r = 0; r < dh; r++)
+        for (let c = 0; c < dw; c++) {
+          const f = (r * dw + c) * 4;
+          const t = ((r + y0) * to.width + c + x0) * 4;
+          const al = p.data[f + 3] / 255;
+          if (!al) continue;
+          const under = to.data[t + 3] / 255;
+          const sum = al + under * (1 - al);
+          for (let i = 0; i < 3; i++) to.data[t + i] = Math.round(((tint ? tint[i] : p.data[f + i]) * al + to.data[t + i] * under * (1 - al)) / sum);
+          to.data[t + 3] = Math.round(sum * 255);
+        }
+    };
+    let out;
+    if (a.art === 'logo') {
+      out = canvas(660, 660, rgbOf(a.bg));
+      put(out, pics.logo, 430, 330, [115, 0.5], [165, 0.5], ink);
+    } else if (a.art === 'wide') {
+      out = canvas(1280, 400);
+      put(out, pics.logo, 1180, 300, [20, 0], [50, 0.5], ink);
+    } else {
+      const own = a.mark && !a.mark.startsWith('oneworld') ? ink : null;
+      const mark = !a.mark ? null : a.mark === 'star' ? pics.mark : b64ToU8(ALLIANCE_MARKS[a.mark]);
+      if (a.layout === 'club') {
+        out = canvas(1032, 400);
+        put(out, pics.crest, 320, 330, [64, 0], [35, 0.5], ink);
+        put(out, pics.words, 400, 150, [568, 1], [35, 0], ink);
+        if (mark) put(out, mark, 300, 150, [668, 1], [215, 1], own);
+      } else {
+        out = canvas(1032, 240);
+        put(out, mark, 500, 170, [266, 0.5], [35, 0.5], own);
+      }
+    }
+    return img.encodePNG(out);
+  }
+
   /** The traveller's own status card, airline or hotel (storeCard): see statusCardJson. */
   async function buildStatusCard(card, { signer, logoBytes, passTypeIdentifier, teamIdentifier }) {
     const look = cardLook(card);
@@ -1032,5 +1097,5 @@ export function createPassKit(deps) {
     return { pkpass: await pack(files, pass, signer), files, pass, serialNumber };
   }
 
-  return { build, cardBand, buildStatusCard, buildFlight, buildPassport, imaging: img };
+  return { build, cardBand, googleArt, buildStatusCard, buildFlight, buildPassport, imaging: img };
 }

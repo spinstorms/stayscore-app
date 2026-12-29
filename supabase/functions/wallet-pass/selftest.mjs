@@ -274,6 +274,15 @@ check(cardPass.backgroundColor === 'rgb(201, 162, 66)', `status card: gold card 
   check(pale.foregroundColor === 'rgb(20, 20, 22)', 'status card: white writing on a pale card turns dark');
   const g = googleStatus({ ...h.card });
   check(g.object.hexBackgroundColor === '#4b4f54' && /hotel group/.test(JSON.stringify(g.object)), 'google status: the same colour');
+  check(h.card.logoKey === 'hotel-marriott' && normaliseStatusCard({ airline: 'BA', programme: 'x', tier: 'Gold' }).card.logoKey === 'air-ba' && !normaliseStatusCard({ programme: 'x', tier: 'y', logoKey: '../z' }).card.logoKey, 'google status: finds the logo, for older apps too');
+  const secret = googleStatus({ ...normaliseStatusCard({ airline: 'BA', airlineName: 'British Airways', programme: 'The British Airways Club', tier: 'Gold', number: '12345678', name: 'Alex Morgan', alliance: 'oneworld', allianceTier: 'Emerald', bg: ['#9a7002'], ink: '#ffffff' }).card, hasArt: true, cardInk: '#ffffff', mark: 'oneworld-emerald' }).object;
+  check([secret.logo, secret.wideLogo, secret.heroImage].every((x) => x && !/12345678|Alex/.test(x.sourceUri.uri)), 'google status: no name or number in a picture address');
+  for (const [file, a, pics] of [['ba-hero', { art: 'hero', bg: '#9a7002', ink: '#ffffff', mark: 'oneworld-emerald', layout: 'club' }, { crest: 'mark-ba-crest', words: 'mark-ba-words' }], ['ba-logo', { art: 'logo', bg: '#9a7002', ink: '#ffffff' }, { logo: 'air-ba' }], ['ba-wide', { art: 'wide', bg: '#9a7002', ink: '#ffffff' }, { logo: 'air-ba' }], ['tg-hero', { art: 'hero', bg: '#4b0f6b', ink: '#ffffff', mark: 'star', layout: 'band' }, { mark: 'mark-star' }], ['mb-logo', { art: 'logo', bg: '#3f222e', ink: '#ffffff' }, { logo: 'hotel-marriott' }], ['mb-wide', { art: 'wide', bg: '#3f222e', ink: '#ffffff' }, { logo: 'hotel-marriott' }]]) {
+    const t1 = Date.now();
+    const png = kit.googleArt(a, Object.fromEntries(Object.entries(pics).map(([k, v]) => [k, readFileSync(join(root, `store/wallet-art/${v}.png`))])));
+    writeFileSync(join(out, `google-${file}.png`), png);
+    check(png.length > 2000 && Date.now() - t1 < 1500, `google art ${file}: ${png.length} bytes in ${Date.now() - t1} ms`);
+  }
 }
 const fl = normaliseFlight({ flightNumber: 'RJ 111', airline: 'RJ', airlineName: 'Royal Jordanian', date: '2027-03-10', departTime: '15:45', arriveTime: '19:30', from: 'LHR', to: 'AMM', fromName: 'London Heathrow', toName: 'Amman', fromZone: 'Europe/London', toZone: 'Asia/Amman', fromLat: 51.47, fromLng: -0.4543, terminal: '3', seat: '2A', programme: 'Royal Club', tier: 'Gold Sparrow' });
 check(fl.ok, 'flight input accepted');
