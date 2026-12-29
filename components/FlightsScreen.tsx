@@ -68,6 +68,8 @@ import { PhotoTripsRow } from './flights/PhotoTrips';
 import { placeCountries, usePastPlaces } from '../lib/pastPlaces';
 import { TripChip, WeatherChip } from './flights/MapChips';
 import { FullMap, MapSizeButton } from './map/FullMap';
+import MapPlanePanel from './flights/MapPlanePanel';
+import type { MapSpots } from '../lib/mapCorner';
 import { FlightLine, NextFlightCard, RouteStrip } from './flights/ComingUp';
 import { FlightHistorySheet } from './flights/FlightHistorySheet';
 import { addPastFlights, changePastFlight, loadPastFlights, onPastFlights, removePastFlight } from '../lib/pastFlights';
@@ -3178,8 +3180,13 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
   const [mapFull, setMapFull] = useState(false);
   const [routeNear, setRouteNear] = useState(false);
   const openFull = useCallback(() => setMapFull(true), []);
+  // where the plane and its line are on the full screen map, told straight to the panel of facts (not through this whole page)
+  const spots = useRef<{ last: MapSpots | null; tell: ((s: MapSpots) => void) | null }>({ last: null, tell: null });
+  const spotsSaid = useCallback((x: MapSpots) => { spots.current.last = x; spots.current.tell?.(x); }, []);
+  const spotsListen = useCallback((tell: (x: MapSpots) => void) => { spots.current = { last: null, tell }; return () => { spots.current = { last: null, tell: null }; }; }, []);
   const heroPos = usePlanePosition(hero?.leg.carrier, heroA, heroB, heroStage === 'air' && !hero?.demo, now, hero ? (now - hero.dep) / Math.max(1, hero.arr - hero.dep) : undefined);
   const heroProgress = hero && heroStage === 'air' ? heroPos?.part ?? Math.min(1, (now - hero.dep) / (hero.arr - hero.dep)) : heroStage === 'landed' || heroStage === 'past' ? 1 : null;
+  const heroHome = useHomeTimeZone();
   const heroColor = flightStatusColor(delayOf(heroLive), heroLive?.flightStatus === 'cancelled');
   // what the trip planner's card covered is not covered here: left set, the globe came out too big for its space
   useFocusEffect(
@@ -3222,10 +3229,32 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
           {everyRoute ? (
             <PassportGlobe flights={tab === 'passport' ? yearList : tab === 'map' && mapYear ? mine.filter((f) => new Date(f.dep).getFullYear() === mapYear) : mine} dark={p.dark} edge beside={behind ? x : 0} onNear={setGlobeNear} onTap={onTap} />
           ) : heroA && heroB ? (
-            <FlightCardMap flagNames={!low} from={heroA} to={heroB} codes={heroCodes} dark={!!p.dark} width={w} height={mapH} progress={heroProgress} plane={heroPlane} color={heroColor} onTap={onTap} box={full ? (mapH < h ? { x: 40, y: 40, w: w - 80, h: mapH - 80 } : { x: 40, y: 110, w: w - 80, h: Math.max(140, h - 200) }) : { x: beside ? (w > 420 ? 64 : 40) : 24, y: Math.max(16, 64 - off), w: w - (beside ? (w > 420 ? 128 : 80) + rail.right : 48), h: Math.max(low ? 90 : 140, (up0 ? cardRest : h - 40) - Math.max(low ? 180 : 80, off + 32)) }} onNear={full && !whole ? setRouteNear : undefined} bleed={full && !whole && routeNear ? { x: 0, y: off, always: true } : undefined} open={full ? whole : beside && !IOS ? true : (beside && up0) || span < 40} />
+            <FlightCardMap flagNames={!low} /* on a narrow screen the panel of facts lies low: the globe turns so the route sits higher, clear of it */ north={full && !page && heroStage === 'air' && w < 600 ? -16 : 0} from={heroA} to={heroB} codes={heroCodes} dark={!!p.dark} width={w} height={mapH} progress={heroProgress} plane={heroPlane && full && !page ? { ...heroPlane, name: '' } : heroPlane /* the panel says where it is */} color={heroColor} onTap={onTap} onSpots={full && !page && heroStage === 'air' ? (x) => spotsSaid(!off ? x : { ...x, plane: x.plane && { x: x.plane.x, y: x.plane.y + off }, path: x.path.map((q) => ({ x: q.x, y: q.y + off })) }) : undefined} box={full ? (mapH < h ? { x: 40, y: 40, w: w - 80, h: mapH - 80 } : { x: 40, y: 110, w: w - 80, h: Math.max(140, h - 200) }) : { x: beside ? (w > 420 ? 64 : 40) : 24, y: Math.max(16, 64 - off), w: w - (beside ? (w > 420 ? 128 : 80) + rail.right : 48), h: Math.max(low ? 90 : 140, (up0 ? cardRest : h - 40) - Math.max(low ? 180 : 80, off + 32)) }} onNear={full && !whole ? setRouteNear : undefined} bleed={full && !whole && routeNear ? { x: 0, y: off, always: true } : undefined} open={full ? whole : beside && !IOS ? true : (beside && up0) || span < 40} />
           ) : null}
         </View>
       </>
+    );
+  };
+
+  /** the flight's facts on the full screen map while it is in the air (Oliver, 29 Dec 2026) */
+  const planePanel = (w: number, h: number) => {
+    if (everyRoute || !hero || heroStage !== 'air') return null;
+    const lt = applyLiveTimes(hero.lt, heroLive);
+    const arr = lt.arrive?.getTime() ?? hero.arr;
+    const last = heroPos ? null : planeLastHeard(hero.leg.carrier, heroA, heroB);
+    const seen = heroPos ?? last;
+    const over = seen ? planeOver(seen.lat, seen.lng) : null;
+    const zone = heroHome || 'Europe/London';
+    const abroad = heroHome && awayFromHome(hero.leg.fromCode, hero.leg.toCode, heroHome);
+    return (
+      <MapPlanePanel
+        w={w} h={h} listen={spotsListen} pos={heroPos} last={last}
+        place={seen && over ? { flag: 'iso' in over ? flagEmoji(over.iso) : '🌊', name: overName(seen) } : null}
+        lastAt={last ? formatInZone(new Date(last.at), zone).split(' ')[0] : ''}
+        leftText={hm(Math.max(0, arr - now))} lands={lt.arriveLocal || clock(arr, hero.leg.toCode)}
+        landsHome={abroad ? t('{time} at home', { time: formatInZone(new Date(arr), zone).split(' ')[0] }) : null}
+        color={flightInk(heroColor, !!p.dark)} p={p}
+      />
     );
   };
 
@@ -3405,7 +3434,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
       {watched ? <LiveLook key={watched.key} f={watched} onLive={setLook} /> : null}
       {familySheet}
       {loyaltySheets}
-      {WEB ? null : <FullMap open={mapFull} onClose={() => setMapFull(false)} title={everyRoute || !hero ? (tab === 'map' && mapYear ? String(mapYear) : undefined) : t('{from} to {to}', { from: airportTown(heroCodes?.[0]) || heroCodes?.[0] || '', to: airportTown(heroCodes?.[1]) || heroCodes?.[1] || '' })}>{(w, h) => mapWindow(w, h, 0, true)}</FullMap>}
+      {WEB ? null : <FullMap open={mapFull} onClose={() => setMapFull(false)} title={everyRoute || !hero ? (tab === 'map' && mapYear ? String(mapYear) : undefined) : t('{from} to {to}', { from: airportTown(heroCodes?.[0]) || heroCodes?.[0] || '', to: airportTown(heroCodes?.[1]) || heroCodes?.[1] || '' })}>{(w, h) => <>{mapWindow(w, h, 0, true)}{planePanel(w, h)}</>}</FullMap>}
 
       <View style={[{ flex: 1, paddingTop: phoneMap || lap.on ? 0 : pageTop }, lap.body]} accessibilityElementsHidden={layer} importantForAccessibility={layer ? 'no-hide-descendants' : 'auto'}>
         <View style={wide ? { width: leftW, marginLeft: rail.left + pad, flex: 1 } : phoneMap ? { flex: 1 } : { flex: 1, paddingLeft: rail.left, paddingRight: rail.right }}>

@@ -3,6 +3,7 @@ import { PixelRatio, Platform, StyleSheet, View } from 'react-native';
 import { GoogleMapView } from './map/GoogleMap';
 import { runOn } from '../lib/dateLimits';
 import { flightLine, flownParts, smoothFlightPath } from '../lib/flightPath';
+import { onScreen, type MapSpots } from '../lib/mapCorner';
 import { followView } from '../lib/planeMath';
 import { appleZoomFor } from './map/types';
 import { useLogoPinIcons } from './LogoPinIcons';
@@ -20,7 +21,7 @@ const paler = (hex: string) => (/^#[0-9a-f]{6}$/i.test(hex) ? `#${[1, 3, 5].map(
  * the actual globe), with the route in thin pale white and the part already flown in the status colour. You can drag,
  * zoom and spin it (Oliver 14 Dec: keep it interactive); the trip planner opens from its own chip.
  */
-export default function FlightCardMap({ from, to, width, height, progress, color, box, open, fly, north = 0, flyLift = 0, flyZoomMin = 0, codes, dark = true, bleed, plane, onNear, onTap, flagNames = true }: { /** the country's name under its flag; off where the card right below says where it goes */ flagNames?: boolean; /** a tap on the empty map */ onTap?: () => void; /** zoomed in by hand past the globe (iPhone and iPad): the map is flat now and needs the whole screen */ onNear?: (near: boolean) => void; /** where the plane really is (lib/planePosition.ts), with its flight number */ plane?: (P & { name: string; trail?: [number, number][] }) | null; /** iOS, open card: how far the screen runs past this map on each side (x, y); the map is drawn that much larger, round the same middle, so a zoomed-in globe is never cut off where the moved map ends */ bleed?: { x: number; y: number; /** also while the whole globe shows */ always?: boolean }; from: P; to: P; width: number; height: number; progress: number | null; color: string; /** where on the map the route should sit (the full-screen map behind the Flights screen): x, y, w, h in points */ box?: { x: number; y: number; w: number; h: number }; /** false: the whole globe with the route on it (no card open) */ open?: boolean; /** bump to fly the camera along the route */ fly?: number; /** degrees to look further north when the whole globe shows (Apple tilts a short, wide map's globe south) */ north?: number; /** while flying, show each point this many points above the map's middle (the card covers the lower part) */ flyLift?: number; /** zoom in at least this far while flying */ flyZoomMin?: number; /** the two airports' codes, shown on the trip planner's navy tags */ codes?: [string, string]; /** Android: the map follows the app's light or dark */ dark?: boolean }) {
+export default function FlightCardMap({ from, to, width, height, progress, color, box, open, fly, north = 0, flyLift = 0, flyZoomMin = 0, codes, dark = true, bleed, plane, onNear, onTap, onSpots, flagNames = true }: { /** where the plane and the line are on screen, as the map moves */ onSpots?: (s: MapSpots) => void; /** the country's name under its flag; off where the card right below says where it goes */ flagNames?: boolean; /** a tap on the empty map */ onTap?: () => void; /** zoomed in by hand past the globe (iPhone and iPad): the map is flat now and needs the whole screen */ onNear?: (near: boolean) => void; /** where the plane really is (lib/planePosition.ts), with its flight number */ plane?: (P & { name: string; trail?: [number, number][] }) | null; /** iOS, open card: how far the screen runs past this map on each side (x, y); the map is drawn that much larger, round the same middle, so a zoomed-in globe is never cut off where the moved map ends */ bleed?: { x: number; y: number; /** also while the whole globe shows */ always?: boolean }; from: P; to: P; width: number; height: number; progress: number | null; color: string; /** where on the map the route should sit (the full-screen map behind the Flights screen): x, y, w, h in points */ box?: { x: number; y: number; w: number; h: number }; /** false: the whole globe with the route on it (no card open) */ open?: boolean; /** bump to fly the camera along the route */ fly?: number; /** degrees to look further north when the whole globe shows (Apple tilts a short, wide map's globe south) */ north?: number; /** while flying, show each point this many points above the map's middle (the card covers the lower part) */ flyLift?: number; /** zoom in at least this far while flying */ flyZoomMin?: number; /** the two airports' codes, shown on the trip planner's navy tags */ codes?: [string, string]; /** Android: the map follows the app's light or dark */ dark?: boolean }) {
   const isOpen = open !== false;
   const appleRef = useRef<any>(null);
   const googleRef = useRef<any>(null);
@@ -207,6 +208,35 @@ export default function FlightCardMap({ from, to, width, height, progress, color
   const jetItems = useMemo(() => (jetAt ? [{ id: 'fc:plane', name: '', jet: { turn, label: plane?.name } }] : []), [!!jetAt, turn, plane?.name]);
   const { icons: jetIcons, factory: jetFactory } = useLogoPinIcons(jetItems);
   const { icons: tagIcons, factory: tagFactory } = useLogoPinIcons(tagItems, Platform.OS !== 'ios');
+  // where all that is on screen, for the panel that keeps out of its way
+  const view = useRef<{ lat: number; lng: number; perPt: number } | null>(null);
+  const saidAt = useRef(0);
+  const later = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const tellSpots = () => {
+    if (!onSpots) return;
+    const side = Math.min(width, height);
+    const v = view.current ?? { lat: target.coordinates.latitude, lng: target.coordinates.longitude, perPt: Platform.OS === 'ios' ? 360 / 2 ** target.zoom / side : 360 / (256 * 2 ** target.zoom) };
+    const put = (c: P) => onScreen(c, v, v.perPt, width, height);
+    const step = Math.max(1, Math.floor(coords.length / 60));
+    const some = coords.filter((_, i) => i % step === 0 || i === coords.length - 1);
+    saidAt.current = Date.now();
+    onSpots({ plane: jetAt ? put(jetAt) : null, path: some.map((c) => put({ lat: c.latitude, lng: c.longitude })), at: Math.min(some.length - 1, Math.floor(cut / step)) });
+  };
+  const tell = useRef(tellSpots);
+  useEffect(() => { tell.current = tellSpots; });
+  const seeSpots = (e: { zoom?: number; longitudeDelta?: number; coordinates?: { latitude?: number; longitude?: number } }) => {
+    if (!onSpots || e?.coordinates?.latitude == null || e.coordinates.longitude == null) return;
+    const perPt = Platform.OS === 'ios' ? (e.longitudeDelta ?? 0) / (width + (bleed && (isOpen || bleed.always) ? 2 * bleed.x : 0)) : 360 / (256 * 2 ** (e.zoom ?? 1));
+    if (!(perPt > 0)) return;
+    view.current = { lat: e.coordinates.latitude, lng: e.coordinates.longitude, perPt };
+    // a few times a second while it moves, and once when it stops
+    if (later.current) clearTimeout(later.current);
+    if (Date.now() - saidAt.current > 300) tell.current();
+    else later.current = setTimeout(() => tell.current(), 320);
+  };
+  useEffect(() => () => { if (later.current) clearTimeout(later.current); }, []);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => tell.current(), [key, jetAt?.lat, jetAt?.lng, !!onSpots]);
   // the country you leave and the one you land in, as round flags with their names under the airports (Oliver 15 Dec:
   // "I wanted the flags on the flights"); a domestic flight shows its one flag once, where you land
   const flagEnds = useMemo(() => {
@@ -238,6 +268,7 @@ export default function FlightCardMap({ from, to, width, height, progress, color
           {...(onTap ? { onMapClick: onTap } : null)}
           onCameraMove={((e: { zoom?: number; longitudeDelta?: number; latitudeDelta?: number; coordinates?: { latitude?: number; longitude?: number } }) => {
             byHand(e);
+            seeSpots(e);
             if (typeof e?.zoom === 'number' && Date.now() > quietTill.current) onNear?.(!isOpen && e.zoom > globeCam.zoom + 1.2);
           }) as never}
           colorScheme={'DARK' as never}
@@ -256,7 +287,7 @@ export default function FlightCardMap({ from, to, width, height, progress, color
           style={StyleSheet.absoluteFill}
           cameraPosition={firstCam.current}
           {...(onTap ? { onMapClick: onTap } : null)}
-          onCameraMove={byHand as never}
+          onCameraMove={((e: Parameters<typeof byHand>[0]) => { byHand(e); seeSpots(e); }) as never}
           // the trip planner's map on Android: Google's ordinary map in the app's light or dark (Oliver 14 Dec)
           colorScheme={(dark ? 'DARK' : 'LIGHT') as never}
           properties={{ mapType: 'HYBRID' } as never}

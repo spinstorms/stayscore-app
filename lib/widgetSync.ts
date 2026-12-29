@@ -1679,7 +1679,8 @@ async function registerLivePush(bridge: NativeBridge, payload: LiveActivityPaylo
           homeArrive: (p as { homeArrive?: string }).homeArrive ?? null,
           homeArriveBase: (p as { homeArriveBase?: string; homeArrive?: string }).homeArriveBase ?? (p as { homeArrive?: string }).homeArrive ?? null,
           // the timetable's landing on the clock there, for a flight only its first airport tells about
-          landDue: localLanding((p as { schedArriveAtMs?: number }).schedArriveAtMs ?? p.arriveAtMs, (p as { toCode?: string }).toCode),
+          landDue: localClock((p as { schedArriveAtMs?: number }).schedArriveAtMs ?? p.arriveAtMs, (p as { toCode?: string }).toCode),
+          departDue: localClock((p as { schedDepartAtMs?: number }).schedDepartAtMs ?? p.departAtMs, (p as { fromCode?: string }).fromCode),
           gate: (p as { gate?: string }).gate ?? null,
           // kept by the server once it passes them through (docs/live-activity-push.patch)
           liveKnown: Boolean((p as { liveKnown?: boolean }).liveKnown),
@@ -1955,7 +1956,7 @@ type LivePayload = LiveActivityPayload & { phase?: string | null; schedDepartAtM
  * Returns only what changed, ready for updateLiveActivity, plus a gentle alert for a new delay, gate or cancellation.
  */
 /** a landing on the clock where it lands, "2026-12-30T16:35" */
-function localLanding(ms: number | null | undefined, code?: string | null): string | null {
+function localClock(ms: number | null | undefined, code?: string | null): string | null {
   const { airportTimeZone, zoneOffsetMinutes } = require('./airports') as typeof import('./airports');
   const zone = airportTimeZone(code);
   return ms && zone ? new Date(ms + zoneOffsetMinutes(zone, new Date(ms)) * 60000).toISOString().slice(0, 16) : null;
@@ -1985,16 +1986,21 @@ async function liveFlightChanges(p: LivePayload): Promise<{ changes: Partial<Liv
   const fromData = estMin != null && estMin !== 0 ? estMin : typeof l.arrive.delay === 'number' ? Math.round(l.arrive.delay) : noArr && delay >= 15 ? delay : 0;
   const arrDelay = l.flightStatus !== 'landed' && delay >= 15 ? Math.max(fromData, delay - 20, 0) : fromData;
   const moved = Math.abs(arrDelay) >= 5;
+  // a trip that already holds the new time: onto the data's timetable first, or the minutes count twice (AM 8, 29 Dec 2026)
+  const { dataClockMove } = require('./dataClock') as typeof import('./dataClock');
+  const depMove = dataClockMove(localClock(schedDep, p.fromCode), l.depart.scheduled);
+  const arrMove = dataClockMove(localClock(schedArr, p.toCode), l.arrive.scheduled);
+  const landAt = schedArr ? schedArr + (arrMove + (moved ? arrDelay : 0)) * 60000 : 0;
   // the home-time landing moves with the landing (it was left on the timetable while the local one moved)
   const homeBase = p.homeArriveBase ?? p.homeArrive;
-  const landLate = arrDelay;
+  const landLate = arrDelay + arrMove;
   const homeMoved = homeBase && /^\d{1,2}:\d{2}/.test(homeBase) ? homeBase.replace(/^(\d{1,2}):(\d{2})/, (_m, h, m) => {
     const t = (((+h * 60 + +m + landLate) % 1440) + 1440) % 1440;
     return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
   }) : undefined;
   // only the airport it leaves from has spoken (Finavia for Helsinki to Bangkok): the timetable's landing on the clock there, or
   // the card counts down to a later landing than the 16:35 it prints (29 Dec 2026)
-  const landDue = l.arrive.scheduled || localLanding(schedArr, p.toCode);
+  const landDue = l.arrive.scheduled || localClock(schedArr, p.toCode);
   const next: Partial<LivePayload> = {
     ...(homeBase ? { homeArriveBase: homeBase } : {}),
     ...(homeMoved ? { homeArrive: homeMoved } : {}),
@@ -2003,11 +2009,11 @@ async function liveFlightChanges(p: LivePayload): Promise<{ changes: Partial<Liv
     liveKnown: true,
     delayMinutes: delay >= 5 ? delay : 0,
     departNew: delay >= 5 ? apiClock(l.depart.actual || l.depart.estimated) || '' : '',
-    arriveNew: moved && landDue ? apiClock(addMinutesIso(landDue, arrDelay)) || '' : '',
-    departAtMs: schedDep + (delay >= 5 ? delay * 60000 : 0),
-    ...(schedArr ? { arriveAtMs: schedArr + (moved ? arrDelay * 60000 : 0) } : {}),
+    arriveNew: (moved || Math.abs(arrMove) >= 1) && landDue ? apiClock(addMinutesIso(landDue, moved ? arrDelay : 0)) || '' : '',
+    departAtMs: schedDep + (depMove + (delay >= 5 ? delay : 0)) * 60000,
+    ...(schedArr ? { arriveAtMs: landAt } : {}),
     // older cards count down to this, so it moves with the landing too (it stayed on the timetable, 20 Dec)
-    ...(schedArr && p.mode === 'flight' ? { targetTimestampMs: schedArr + (moved ? arrDelay * 60000 : 0) } : {}),
+    ...(schedArr && p.mode === 'flight' ? { targetTimestampMs: landAt } : {}),
     ...(l.depart.gate ? { gate: l.depart.gate } : {}),
     ...(l.arrive.baggage ? { baggage: l.arrive.baggage } : {}),
     // in the air the iPhone card puts its own T in front ("TT2", Oliver 29 Dec 2026), and only when it has no weather to show there:
@@ -2219,6 +2225,52 @@ export async function getMaterialYouPalette(): Promise<MaterialYouPalette | null
   }
 }
 
+/**
+ * The Android card with its landing on the flight data's timetable. A trip that already held the new landing had the early minutes
+ * taken off twice: AM 8 printed 03:29 and counted down to 02:19 (Oliver's Pixel, 29 Dec 2026).
+ */
+async function onDataClock(p: Record<string, unknown>): Promise<Record<string, unknown>> {
+  try {
+    const no = p.flightNumber as string | undefined, date = p.flightDate as string | undefined;
+    const dep = (p.schedDepartAtMs ?? p.departAtMs) as number | undefined, arr = (p.schedArriveAtMs ?? p.arriveAtMs) as number | undefined;
+    if (!no || !date || !dep || !arr || p.statusLabel === 'DEMO' || dep - Date.now() > 24 * 3600000) return p;
+    const { fetchLiveFlight, legEnds } = require('./flightStatus') as typeof import('./flightStatus');
+    const l = await fetchLiveFlight(no, date, new Date(dep), new Date(arr), false, legEnds(p as Parameters<typeof legEnds>[0]));
+    const { dataClockMove } = require('./dataClock') as typeof import('./dataClock');
+    const move = dataClockMove(localClock(arr, p.toCode as string | undefined), l?.arrive.scheduled);
+    if (!move) return p;
+    const by = (v: unknown) => (typeof v === 'string' ? v.replace(/^(\d{1,2}):(\d{2})/, (_m, h, m) => {
+      const x = (((+h * 60 + +m + move) % 1440) + 1440) % 1440;
+      return `${String(Math.floor(x / 60)).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}`;
+    }) : v);
+    const time = by(p.arriveTime0 ?? p.arriveTime), home = by(p.homeArrive0 ?? p.homeArrive);
+    return {
+      ...p, schedArriveAtMs: arr + move * 60000,
+      ...(typeof p.arriveAtMs === 'number' ? { arriveAtMs: p.arriveAtMs + move * 60000 } : {}),
+      ...(time ? { arriveTime: time, arriveTime0: time } : {}), ...(home ? { homeArrive: home, homeArrive0: home } : {}),
+    };
+  } catch {
+    return p;
+  }
+}
+
+/** a card already up with the minutes taken off twice is put right when the app opens (29 Dec 2026) */
+export async function healAndroidFlightCard(): Promise<void> {
+  if (Platform.OS !== 'android') return;
+  try {
+    const raw = (getNativeBridge() as { liveFlightState?: () => string | null } | null)?.liveFlightState?.();
+    const cur = raw ? (JSON.parse(raw) as Record<string, unknown>) : null;
+    // swiped away stays away
+    if (!cur || cur.hidden || !(Number(cur.arriveAtMs) > Date.now() - 6 * 3600000)) return;
+    const right = await onDataClock(cur);
+    if (right.schedArriveAtMs === cur.schedArriveAtMs) return;
+    delete right.register;
+    await startAndroidLiveFlightNotification(right as Parameters<typeof startAndroidLiveFlightNotification>[0]);
+  } catch {
+    // the server's next push still comes
+  }
+}
+
 export async function startAndroidLiveFlightNotification(payload: {
   title: string;
   subtitle: string;
@@ -2260,6 +2312,7 @@ export async function startAndroidLiveFlightNotification(payload: {
   try {
     const bridge = getNativeBridge();
     if (!bridge?.startLiveFlightNotification) return false;
+    payload = (await onDataClock(payload as Record<string, unknown>)) as typeof payload;
     const ok = await bridge.startLiveFlightNotification({ ...payload, words: androidCardWords() });
     if (ok) {
       void AsyncStorage.setItem(ANDROID_CARD_KEY, JSON.stringify(payload)).catch(() => undefined);
@@ -2476,6 +2529,8 @@ async function androidSignUp(p: Record<string, unknown>): Promise<Record<string,
       flightDate: p.flightDate ?? null,
       schedDepartAt: p.schedDepartAtMs ?? p.departAtMs ?? null,
       schedArriveAt: p.schedArriveAtMs ?? p.arriveAtMs ?? null,
+      departDue: localClock((p.schedDepartAtMs ?? p.departAtMs) as number | null, p.fromCode as string | null),
+      landDue: localClock((p.schedArriveAtMs ?? p.arriveAtMs) as number | null, p.toCode as string | null),
       fromCode: p.fromCode ?? null,
       toCode: p.toCode ?? null,
       gate: p.gate ?? null,

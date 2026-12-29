@@ -9,6 +9,7 @@ import { compassWords, countriesUnder, windOnNose } from '../../lib/planeOver';
 import type { PlaneNow } from '../../lib/planeMath';
 import { countryName, flagEmoji } from '../../lib/regionFlags';
 import { showTemp, usesFahrenheit } from '../../lib/temperature';
+import { planeFast, planeHigh } from '../../lib/planeWords';
 import { usesMiles } from '../../lib/weatherDetail';
 
 type Pal = { INK: string; SUB: string; LINE: string; TILE: string };
@@ -23,8 +24,7 @@ export default function PlaneFacts({ pos, p, width, now, part }: { /** 'top': he
   const n = (v: number, step: number) => fmtNum(Math.round(v / step) * step);
   // a figure and its unit stay together, minus first, in Arabic and Farsi
   const ltr = (x: string) => `\u2066${x}\u2069`;
-  const high = (m: number) => ltr(mi ? `${n(m * 3.28084, 100)} ft` : `${n(m, 100)} m`);
-  const fast = (k: number) => ltr(mi ? `${n(k / 1.609344, 1)} mph` : `${n(k, 1)} km/h`);
+  const high = planeHigh, fast = planeFast;
   const said = pos.said ?? {};
   const up = said.climbM ?? 0;
   const moving = Math.abs(up) >= 90;

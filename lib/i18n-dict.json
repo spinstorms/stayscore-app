@@ -74488,5 +74488,18 @@
   "fa": "دکمه‌های کمتر",
   "zh-Hans": "收起按钮",
   "ko": "버튼 줄이기"
+ },
+ "Distance left": {
+  "es": "Distancia restante",
+  "pt-BR": "Distância restante",
+  "fr": "Distance restante",
+  "de": "Verbleibende Strecke",
+  "it": "Distanza rimanente",
+  "ar": "المسافة المتبقية",
+  "ja": "残りの距離",
+  "id": "Sisa jarak",
+  "fa": "مسافت باقی‌مانده",
+  "zh-Hans": "剩余距离",
+  "ko": "남은 거리"
  }
 }
