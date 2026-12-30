@@ -1058,3 +1058,4 @@ Flight board (tent): the plane's speed and height under the time left, instead o
 2026-12-30T05:26Z Android: Trips, Explore and Compare open their own pages again (they opened the map)
 2026-12-30T05:26Z Hotel Prices: the More button is as tall as the date buttons
 2026-12-30T06:23Z iPad at night: the open tab's name at the top can be read
+2026-12-30T06:46Z Adding or changing a flight: "In the air now" only for the day that plane left

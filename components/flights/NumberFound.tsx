@@ -88,6 +88,12 @@ export function leftOn(info: NumberInfo): string | null {
   return new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(info.now.at - (info.now.done / 850 + 0.25) * 3_600_000);
 }
 
+/** the plane up there now is this flight only on the day it left: TG 917 in July 2027 said "In the air now" (30 Dec 2026) */
+export function onDay<T extends { info: NumberInfo | null }>(got: T, day?: string | null): T {
+  if (!day || !got.info?.now || leftOn(got.info) === day) return got;
+  return { ...got, info: { ...got.info, now: undefined } };
+}
+
 export function NumberFound({ info, looking, ink, sub, tile, line, onPart, onOther }: { /** "Not your route?" */ onOther?: () => void; /** the part chosen, for a number that makes two flights */ onPart?: (part: { from: string; to: string }) => void; info: NumberInfo | null; looking: boolean; ink: string; sub: string; tile: string; line: string }) {
   if (info?.parts && onPart) {
     return (

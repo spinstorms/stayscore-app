@@ -56,7 +56,7 @@ import { DelayRights } from './flights/DelayRights';
 import { sharedFlightFree } from '../lib/flightPlus';
 import { FlightPlusCard } from './flights/FlightPlusCard';
 import { flightFromText } from '../lib/flightText';
-import { NumberFound, leftOn, useFlightNumber, withPart } from './flights/NumberFound';
+import { NumberFound, leftOn, useFlightNumber, onDay, withPart } from './flights/NumberFound';
 import { RouteNumbers } from './flights/RouteNumbers';
 import { OnBoardCard } from './flights/OnBoardCard';
 import { ShareLiveSheet } from './flights/ShareLiveSheet';
@@ -1502,7 +1502,7 @@ export function AddFamilySheet({ visible, shared, start, onClose, onAdded }: { v
   /** "Not your route?" was tapped for this number */
   const [otherWay, setOtherWay] = useState<string | null>(null);
   const mine = picked && flightFromText(flight) === picked.flight ? picked : null;
-  const number = withPart(found0, mine);
+  const number = onDay(withPart(found0, mine), parseFlightDate(date));
   const part = mine ?? (number.info?.parts ? { from: number.info.from, to: number.info.to } : null);
   const filled = useRef('');
   // the plane is up there now: the day it left is filled in (it may have been yesterday), and can still be changed
@@ -2165,7 +2165,7 @@ export function AddMyFlightSheet({
   const [otherWay, setOtherWay] = useState<string | null>(null);
   const found0 = useFlightNumber(flight, visible && mode === 'number');
   const mine = picked && flightFromText(flight) === picked.flight ? picked : null;
-  const number = withPart(found0, mine);
+  const number = onDay(withPart(found0, mine), parseFlightDate(date));
   const part = mine ?? (number.info?.parts ? { from: number.info.from, to: number.info.to } : null);
   const iso = parseFlightDate(date);
   // the plane is up there now: the day it left is filled in, which after midnight is yesterday (as for a family flight)
