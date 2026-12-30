@@ -2268,10 +2268,7 @@ export async function healAndroidFlightCard(): Promise<void> {
     // swiped away stays away
     if (!cur || cur.hidden || !(Number(cur.arriveAtMs) > Date.now() - 6 * 3600000)) return;
     const right = await onDataClock(cur);
-    // a card put up before 30 Dec 2026 opened the Flights page, not its own flight
-    const link = cur.flightNumber ? flightLink({ carrier: String(cur.flightNumber), date: cur.flightDate ? String(cur.flightDate) : undefined }) : cur.deepLink;
-    if (right.schedArriveAtMs === cur.schedArriveAtMs && link === cur.deepLink) return;
-    right.deepLink = link;
+    if (right.schedArriveAtMs === cur.schedArriveAtMs) return;
     delete right.register;
     await startAndroidLiveFlightNotification(right as Parameters<typeof startAndroidLiveFlightNotification>[0]);
   } catch {
