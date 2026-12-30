@@ -1067,7 +1067,12 @@ function WorldMap() {
   const AROUND_W = shortLandscape ? Math.min(340, Math.round((winW - leftInset - rightInset - 12) * 0.5)) : 340;
   const sideL = isSplitScreen && sheetVisible ? leftInset + 344 + 12 : shortLandscape && sheetVisible ? leftInset + DOCK_W + 12 : 0;
   const sideR = Boolean(around) && (isSplitScreen || shortLandscape) && (aroundOpen ?? aroundAutoOpen) ? rightInset + AROUND_W + 12 : 0;
-  const fullBounds = pendingAreaBounds ? null : boundsOfCamera(lastMapCamera);
+  // until the map itself says where it is (Google's tells only once its pictures are in, up to 8 seconds), the list goes by the
+  // place it was opened on: "Stays in view" was Thailand over a map of America (30 Dec 2026)
+  const nowCam = lastMapCamera ?? (homeCam && !params.bounds && !params.hotel && !params.near ? homeCam : null);
+  // how much of the world this screen shows at that zoom, or a tablet's first count was far too low
+  const nowWide = nowCam && !lastMapCamera ? Math.min(360, (360 * winW) / (256 * 2 ** nowCam.zoom)) : 0;
+  const fullBounds = pendingAreaBounds ? null : boundsOfCamera(nowCam && nowWide ? { ...nowCam, longitudeDelta: nowWide, latitudeDelta: Math.min(170, ((nowWide * winH) / winW) * Math.cos((nowCam.latitude * Math.PI) / 180)) } : lastMapCamera);
   const viewBounds =
     pendingAreaBounds ??
     (fullBounds && (sideL || sideR) && fullBounds.maxLng > fullBounds.minLng
@@ -1086,7 +1091,7 @@ function WorldMap() {
   // zoomed out to the globe (QA 12 Dec, final: the iPad listed Koh Samui and Abu Dhabi over the Pacific): the list
   // keeps to the side of the Earth you can see, best first
   const globeList = useMemo(() => {
-    const cam = lastMapCamera;
+    const cam = nowCam;
     if (inViewHotels || areaBounds || !cam || typeof cam.latitude !== 'number' || typeof cam.longitude !== 'number') return null;
     const r = Math.PI / 180;
     const lat0 = cam.latitude * r;
@@ -1099,7 +1104,8 @@ function WorldMap() {
     return visibleHotels
       .filter((h) => Math.sin(lat0) * Math.sin(h.lat * r) + Math.cos(lat0) * Math.cos(h.lat * r) * Math.cos((h.lng - lng0) * r) > reach)
       .sort((a, b) => (scoreFor(b) ?? 0) - (scoreFor(a) ?? 0));
-  }, [inViewHotels, areaBounds, lastMapCamera, visibleHotels, scoreFor, sideL, sideR, winW, winH]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [inViewHotels, areaBounds, nowCam?.latitude, nowCam?.longitude, nowCam?.zoom, visibleHotels, scoreFor, sideL, sideR, winW, winH]);
   // the hotel the map was opened for ("Map of Capella Bangkok") heads the list while it is the card (final check 12 Dec,
   // fin-ipad-02: the list began with Siri Sala and Capella wasn't in the first rows)
   const leadFirst = (list: Hotel[]) => {
