@@ -34,12 +34,13 @@ export function HotelPhotoCard({ h, width, ratio, onPress, note }: { h: Hotel; w
     <PressableBounce
       scaleTo={0.97}
       wrapStyle={{ width }}
-      style={{ width, borderRadius: 24, overflow: 'hidden', backgroundColor: note ? colors.bgWhite : '#2A2724', ...(note ? photoBox : null) }}
+      // beside another card both are as tall as the taller one: the photo takes the extra, never a gap under a short card
+      style={{ width, flexGrow: 1, borderRadius: 24, overflow: 'hidden', backgroundColor: note ? colors.bgWhite : '#2A2724', ...(note ? photoBox : null) }}
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={`${h.name}, ${h.location}. StayOdds score ${odds} percent${note ? `. ${note}` : ''}`}
     >
-      <View style={{ height: Math.round(width * ratio), justifyContent: 'flex-end', backgroundColor: '#2A2724' }}>
+      <View style={{ minHeight: Math.round(width * ratio), flexGrow: 1, justifyContent: 'flex-end', backgroundColor: '#2A2724' }}>
         <Image source={resolveHotelPhotoSource(h.id, h.thumbnail)} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" recyclingKey={h.id} transition={150} />
         <SmoothShade stops={[[0, 0], [0.35, 0], [0.55, 0.28], [0.78, 0.64], [1, 0.86]]} />
         <BrandPlate brand={h.brand} hotelId={h.id} height={22} maxWidth={120} style={{ position: 'absolute', top: 14, left: 14 }} />
@@ -53,7 +54,7 @@ export function HotelPhotoCard({ h, width, ratio, onPress, note }: { h: Hotel; w
         <View style={{ padding: 16, gap: 3 }}>
           <Text style={{ color: '#FFFFFF', fontSize: 21, lineHeight: 27, fontWeight: '800' }} numberOfLines={2} maxFontSizeMultiplier={1.3}>{h.name}</Text>
           <Text style={{ color: 'rgba(255,255,255,0.94)', fontSize: 15, fontWeight: '600' }} numberOfLines={1} maxFontSizeMultiplier={1.3}>{[h.location, h.country].filter(Boolean).join(', ')}</Text>
-          <Text style={{ color: 'rgba(255,255,255,0.94)', fontSize: 14, fontWeight: '700' }} numberOfLines={1} maxFontSizeMultiplier={1.3}>{extras.join('  ·  ')}</Text>
+          <Text style={{ color: 'rgba(255,255,255,0.94)', fontSize: 14, fontWeight: '700' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.3}>{extras.join('  ·  ')}</Text>
         </View>
       </View>
       {note ? <Text style={{ color: colors.inkPrimary, fontSize: 16, lineHeight: 22, paddingHorizontal: 16, paddingVertical: 13 }}>{note}</Text> : null}

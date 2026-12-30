@@ -18,7 +18,7 @@ import { SearchSuggestions } from './SearchSuggestions';
 import { useStayOdds } from '../lib/store';
 import { Colors, Fonts, useThemeColors } from '../lib/theme';
 import { matchTripInfo, nextSurprise, parseTripQuery, sortTripResults, tripChips } from '../lib/tripQuery';
-import { fixPlaceTypos, hotelsNamedIn, searchUnsure } from '../lib/onDeviceAI';
+import { asksForOurs, fixPlaceTypos, hotelsNamedIn, searchUnsure } from '../lib/onDeviceAI';
 import type { Hotel } from '../lib/types';
 import { routes } from '../lib/nav';
 import { getLanguage, LANGUAGES, setLanguage, t, type Lang } from '../lib/i18n';
@@ -45,6 +45,7 @@ import { GuideSheet } from './GuideSheet';
 import { useScreenStatusBar } from '../lib/useScreenStatusBar';
 import { AskStayOdds } from './AskStayOdds';
 import { useOnDeviceAI } from '../lib/onDeviceAI';
+import { weStayed } from '../lib/scoreLogo';
 import { dkTone } from '../lib/appearance';
 
 const guest = (h: Hotel) => h.verifiedGuest?.licensed?.normalized100 ?? 0;
@@ -100,7 +101,7 @@ export function TripHome() {
   const parsed = useMemo(() => parseTripQuery(query && hotels.length ? fixPlaceTypos(query, hotels) : query), [query, hotels]);
   const placeUnsure = useMemo(() => (query && hotels.length && !named.length ? searchUnsure(query, hotels) : null), [query, hotels, named]);
   const tripMatch = useMemo(
-    () => (query && !named.length && !placeUnsure ? matchTripInfo(hotels, parsed) : { list: [] as Hotel[], loose: false }),
+    () => (query && !named.length && !placeUnsure ? matchTripInfo(asksForOurs(query) ? hotels.filter(weStayed) : hotels, parsed) : { list: [] as Hotel[], loose: false }),
     [hotels, parsed, query, named, placeUnsure]
   );
   const tripResults = useMemo(() => sortTripResults(tripMatch.list, parsed, guest), [tripMatch, parsed]);

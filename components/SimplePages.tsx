@@ -25,7 +25,8 @@ import { t } from '../lib/i18n';
 import { useAndroidBarSpace, useRailInsets, useTabSideInsetStyle } from '../lib/layout';
 import { airportTown } from '../lib/legSlots';
 import { useLocalPriceRange } from '../lib/localPriceRange';
-import { fixPlaceTypos, hotelsNamedIn } from '../lib/onDeviceAI';
+import { asksForOurs, fixPlaceTypos, hotelsNamedIn } from '../lib/onDeviceAI';
+import { weStayed } from '../lib/scoreLogo';
 import { dayMonth, monthLong, monthShort, num1 } from '../lib/priceYear';
 import { useSafeAreaInsets } from '../lib/safeArea';
 import { computeStayOdds, isVisitedProperty } from '../lib/scoring';
@@ -557,7 +558,8 @@ export function findHotels(hotels: Hotel[], q: string): Hotel[] {
   const named = hotelsNamedIn(q, hotels, 40);
   if (named.length) return named;
   const p = parseTripQuery(fixPlaceTypos(q, hotels));
-  return sortTripResults(matchTripInfo(hotels, p).list, p, guest);
+  // "hotels you filmed in the Maldives": only our own stays, as Ask StayOdds answers it
+  return sortTripResults(matchTripInfo(asksForOurs(q) ? hotels.filter(weStayed) : hotels, p).list, p, guest);
 }
 
 /** a hotel as one big photo: its logo, name, place, score and price */
@@ -638,7 +640,8 @@ export function SimpleExplore() {
       <SimplePage
         key="list"
         page="explore"
-        question={q || names[kind as Kind]}
+        // a whole sentence stood twice, once as a three-line heading and again in the box (30 Dec 2026)
+        question={q.split(/\s+/).length >= 4 && list.length ? (list.length === 1 ? t('1 hotel') : t('{0} hotels', { 0: fmtNum(list.length) })) : q || names[kind as Kind]}
         back={clear}
         above={search}
         hero={list[0] ? <LaptopHotel h={list[0]} onPress={() => openHotel(list[0].id)} /> : undefined}

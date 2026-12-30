@@ -32,7 +32,7 @@ export default function SettingsMoreScreen() {
   const insets = usePageInsets();
   const IOS = Platform.OS === 'ios';
   const lap = useLaptop();
-  const page =
+  const page: { title: string; intro: string; body: React.ReactNode; /** draws its own card */ bare?: boolean } =
     p === 'ai'
       ? { title: t('AI on this phone'), intro: IOS ? t('Ask StayOdds runs on your iPhone with Apple Intelligence: free, private and with no internet needed.') : t('Ask StayOdds runs on your phone with Gemini Nano: free and private.'), body: <AITestCard /> }
       : p === 'demo'
@@ -45,7 +45,7 @@ export default function SettingsMoreScreen() {
         ? { title: t('Our logos and colours'), intro: t('What each logo and colour means. Tap a colour to copy its code.'), body: <ColourPalette isDark={isDark} /> }
         : p === 'loyalty'
         ? { title: t('Hotel and airline loyalty'), intro: t('Your status and membership numbers, kept on this device and shown on your Wallet passes.'), body: <LoyaltyRows /> }
-        : { title: IOS ? t('Lock Screen') : t('Trip countdown'), intro: t('Countdowns to your flights and check-ins.'), body: <LiveActivitySwitch /> };
+        : { title: IOS ? t('Lock Screen') : t('Trip countdown'), intro: '', body: <LiveActivitySwitch photo={!lap.on} />, bare: true };
   return (
     <>
       <Stack.Screen
@@ -71,8 +71,8 @@ export default function SettingsMoreScreen() {
         contentContainerStyle={{ padding: 16, paddingLeft: 16 + insets.left, paddingRight: 16 + insets.right, paddingBottom: insets.bottom + 40, gap: 16, maxWidth: 720, width: '100%', alignSelf: 'center' }}
       >
         {IOS ? <Text style={{ fontSize: 34, fontWeight: '700', letterSpacing: 0.4, color: c.label, marginHorizontal: 4, marginBottom: -6 }}>{page.title}</Text> : null}
-        <Text style={{ fontSize: 17, lineHeight: 23, color: c.secondary, marginHorizontal: 4 }}>{page.intro}</Text>
-        <View style={{ backgroundColor: c.cell, borderRadius: IOS ? 26 : 28, padding: 12, gap: 10 }}>{page.body}</View>
+        {page.intro ? <Text style={{ fontSize: 17, lineHeight: 23, color: c.secondary, marginHorizontal: 4 }}>{page.intro}</Text> : null}
+        {page.bare ? page.body : <View style={{ backgroundColor: c.cell, borderRadius: IOS ? 26 : 28, padding: 12, gap: 10 }}>{page.body}</View>}
       </ScrollView>
       <LaptopTop lap={lap}>{p === 'flights' ? <LaptopPhoto photo={GLOBE} tiny={HOME_TINY.globe} /> : <LaptopPlace k={PHOTO[p ?? ''] ?? 'japan'} />}</LaptopTop>
     </>

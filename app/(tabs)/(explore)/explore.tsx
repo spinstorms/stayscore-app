@@ -19,7 +19,7 @@ import { FullTop, PageTabs, type PageTab } from '../../../components/FullPage';
 import { HotelDetailContent } from '../../../components/HotelDetailContent';
 import { HotelQuickActionsModal } from '../../../components/HotelQuickActionsModal';
 import { lazyTab } from '../../../components/LazyTab';
-import { SimpleExplore, withSimple } from '../../../components/SimplePages';
+import { findHotels, SimpleExplore, withSimple } from '../../../components/SimplePages';
 import { withRailShortcuts } from '../../../components/RailShortcuts';
 import { ShortlistModal } from '../../../components/ShortlistModal';
 import { SplitComparePane } from '../../../components/SplitComparePane';
@@ -379,7 +379,13 @@ function StayOddsHomeScreen() {
       }
       return v;
     };
-    return (byWords.length || !q ? byWords : pass(true))
+    const found = byWords.length || !q ? byWords : pass(true);
+    // a whole sentence ("quiet beach hotel in the maldives") is read as Quick view reads it, never "No resorts matched" (30 Dec 2026)
+    if (!found.length && listSearch.trim().split(/\s+/).length >= 3) {
+      const ok = new Set(scopedHotels.filter((h) => (region === 'All' || h.region === region) && activeFeat.match(h) && (selectedMonth <= 0 || isBestInMonth(h, selectedMonth))).map((h) => h.id));
+      return findHotels(hotels, listSearch).filter((h) => ok.has(h.id));
+    }
+    return found
       .sort((a, b) => {
         if (q) {
           const ca = core(a), cb = core(b);
@@ -516,7 +522,7 @@ function StayOddsHomeScreen() {
       >
         <Ionicons name="map" size={18} color={isDark ? dkTone('#1B1A17') : '#FFFFFF'} />
         <Text style={[styles.mapBtnText, { color: isDark ? dkTone('#1B1A17') : '#FFFFFF' }]} numberOfLines={1}>
-          {t('Map of {area}').replace('{area}', searchArea.label)}
+          {searchArea.label.split(/\s+/).length >= 4 ? t('Show on the map') : t('Map of {area}').replace('{area}', searchArea.label)}
         </Text>
       </Pressable>
   ) : null;

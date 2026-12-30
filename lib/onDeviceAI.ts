@@ -754,6 +754,8 @@ const FOLLOW_UP = / (more|other|others|another|else|next|similar|alternatives?|c
 const MORE = / (more|other|others|another|else|next|alternatives?) /;
 
 /** Hard rules read from the request's own words (any step keeps them). */
+/** asks for the hotels we stayed in ourselves */
+export const asksForOurs = (q: string) => OURS_QUERY.test(` ${norm(q).replace(/[^a-z0-9 -]/g, ' ')} `);
 const OURS_QUERY = / (?:filmed|(?:you|stayodds)(?: have| ve)?(?: actually)? (?:stayed|visited|been to|reviewed)|your own (?:stays?|hotels?)|first.?hand) /;
 function askMust(q: string): Pick<AskFilters, 'beach' | 'ski' | 'month' | 'aurora' | 'firstHandOnly'> {
   const out: Pick<AskFilters, 'beach' | 'ski' | 'month' | 'aurora' | 'firstHandOnly'> = {};

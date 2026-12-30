@@ -1066,3 +1066,4 @@ Flight board (tent): the plane's speed and height under the time left, instead o
 2026-12-30T08:13Z Directions, Map, Save and Share on the hotel's first page on open folds and iPads on their side, as on every phone
 2026-12-30T08:33:10Z Compare: two hotels are never squashed after three; three hotels stand in one row above each page; map pins clear of the buttons; the degree sign stays with its number
 2026-12-30T09:04:29Z Ask StayOdds answers sentences in the full Explore on every phone; hotels you filmed lists only our own stays; the same landing time on every page from the first moment; day and night photos lined up; plain words for the guest gap
+2026-12-30T09:59:10Z Home and Explore read whole sentences on every phone and keep hotels you filmed to our own stays; Ask cards side by side are the same height with nothing cut; trip countdown page has a photo

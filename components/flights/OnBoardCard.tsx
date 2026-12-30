@@ -61,7 +61,7 @@ export function OnBoardCard({ p, inAir, tripId, onMap }: { p: OfferColours; inAi
         style={({ pressed }) => [st.wifi, { borderTopColor: p.LINE }, pressed && { opacity: 0.6 }]}
       >
         <Ionicons name="wifi" size={18} color={p.INK} />
-        <Text style={{ flex: 1, color: p.INK, fontSize: 14.5, fontWeight: '700', lineHeight: 19 }}>{t('Free messaging Wi-Fi on board? Join it')}</Text>
+        <Text style={{ flex: 1, color: p.INK, fontSize: 14.5, fontWeight: '700', lineHeight: 19 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{t('Free messaging Wi-Fi on board? Join it')}</Text>
         <Ionicons name={more ? 'chevron-up' : 'chevron-down'} size={16} color={p.SUB} />
       </Pressable>
       {more ? <Text style={{ color: p.INK, fontSize: 14.5, lineHeight: 20, paddingHorizontal: 4, paddingBottom: 10 }}>{t('Delays, the gate and your landing time keep reaching the live card on this phone. No paid Wi-Fi needed.')}</Text> : null}
