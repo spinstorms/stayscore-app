@@ -1,6 +1,8 @@
 import { useFocusEffect } from 'expo-router';
 import { FullMap, MapSizeButton } from './map/FullMap';
 import { ScorePlate } from './GapChip';
+import { CompareActions, type CompareAction } from './CompareActions';
+import { ComparePen } from './ComparePen';
 import { facePhoto } from '../lib/photoSharp';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -130,12 +132,14 @@ export function CompareMapCard({ hotels }: { hotels: Hotel[] }) {
  * foot, which opens upwards into the distances. An open phone or a tablet: the hotels and the distances stand beside the map (above
  * it on a square screen), and the map is a rounded box. All the places are on this one map (Oliver, 28 Dec 2026).
  */
-export function CompareMapPage({ hotels, wide, tabs, actions, onChange, top, bottom, left, right }: {
+export function CompareMapPage({ hotels, wide, tabs, actions, onOpen, onChange, top, bottom, left, right }: {
   /** an open phone or a tablet; the page draws its title and tabs above this */
   wide?: boolean;
   hotels: Hotel[];
   tabs: React.ReactNode;
-  actions: { icon: keyof typeof Ionicons.glyphMap; name: string; label: string; run: () => void }[];
+  actions: CompareAction[];
+  /** everything about this hotel */
+  onOpen: (h: Hotel) => void;
   /** change the hotel in this place */
   onChange: (i: number) => void;
   /** what the screen's own bars cover */
@@ -155,7 +159,7 @@ export function CompareMapPage({ hotels, wide, tabs, actions, onChange, top, bot
   // half and half with the map, like Home's two columns (Oliver, 29 Dec 2026, his iPad: "the hotels are too small ... maybe even half
   // screen on the compare"): it was a quarter of an iPad on its side
   const listW = beside ? Math.min(760, Math.round(((area?.w ?? 0) - 12) * 0.5)) : 0;
-  const photoH = !wide ? 0 : Math.round(Math.max(140, Math.min(230, ((listW || area?.w || 0) / Math.max(1, hotels.length)) * 0.62)));
+  const photoH = !wide ? 0 : Math.round(Math.max(170, Math.min(276, ((listW || area?.w || 0) / Math.max(1, hotels.length)) * 0.78)));
   const { title, body, places, lines, fit, together, strip, named } = useDistances({ lead: true, hotels: placed, pins, names: Boolean(wide && area && area.w - listW >= 520 && (beside ? area.h : area.h * 0.46) >= 480), heads: false });
   const [fullH, setFullH] = useState(0);
   const insets = useSafeAreaInsets();
@@ -170,10 +174,16 @@ export function CompareMapPage({ hotels, wide, tabs, actions, onChange, top, bot
   );
   const tap = isDark ? '#FF8B5E' : '#C2410C';
   const mapKey = pins.map((p) => p.id).join('|');
+  // a shut Duo: the map needs the room more than the box does
+  const low = !wide && winH < 740;
+  // three across a phone: the pen stands under the name, not beside it
+  const three = !wide && hotels.length > 2;
+  const pen = photoH > 170 ? 44 : three ? 28 : 36;
   const photos = (
     <View style={{ flexDirection: 'row', gap: 8 }}>
       {hotels.map((h, i) => (
-        <PressableBounce key={h.id} scaleTo={0.97} wrapStyle={{ flex: 1, minWidth: 0 }} onPress={() => onChange(i)} accessibilityRole="button" accessibilityLabel={`${h.name}. ${t('Change')}`} style={{ height: wide ? photoH : strip ? 100 : 116, borderRadius: 18, overflow: 'hidden', backgroundColor: '#2C241E', justifyContent: 'space-between', padding: 8 }}>
+        <View key={h.id} style={{ flex: 1, minWidth: 0, gap: low ? 5 : 7 }}>
+        <PressableBounce scaleTo={0.97} onPress={() => { lightImpact(); onOpen(h); }} accessibilityRole="button" accessibilityLabel={`${h.name}. ${t('Details')}`} style={{ height: wide ? photoH : low ? (three ? 122 : 108) : three ? 136 : 128, borderRadius: 18, overflow: 'hidden', backgroundColor: '#2C241E', justifyContent: 'space-between', padding: 8 }}>
           <Image {...facePhoto(h)} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" transition={150} />
           <View style={[StyleSheet.absoluteFill, { backgroundImage: PHOTO_SHADE, experimental_backgroundImage: PHOTO_SHADE } as object]} />
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
@@ -181,24 +191,18 @@ export function CompareMapPage({ hotels, wide, tabs, actions, onChange, top, bot
             <ScorePlate value={computeStayOdds(h).greatStayOdds ?? 0} size={photoH > 170 ? 28 : hotels.length > 2 ? 15 : 20} />
           </View>
           <View style={{ gap: 5 }}>
-            <Text style={{ color: '#FFFFFF', fontSize: photoH > 170 ? 21 : hotels.length > 2 ? 14 : 16, lineHeight: photoH > 170 ? 25 : 19, fontWeight: '800' }} numberOfLines={2} maxFontSizeMultiplier={1.2}>{shortHotel(h.name)}</Text>
+            {/* the arrow says the photo opens the hotel */}
+            <Text style={{ paddingRight: three ? 0 : pen + 4, color: '#FFFFFF', fontSize: photoH > 170 ? 21 : hotels.length > 2 ? 14 : 16, lineHeight: photoH > 170 ? 25 : three ? 17 : 19, fontWeight: '800' }} numberOfLines={hotels.length > 2 ? 3 : 2} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.2}>{`${shortHotel(h.name)}\u00A0\u203A`}</Text>
             {/* its colour in the list and on the map's lines */}
-            <View style={{ width: 34, height: 4, borderRadius: 2, backgroundColor: HOTEL_COLORS[i] }} />
+            <View style={{ height: three ? pen : 4, justifyContent: 'flex-end' }}><View style={{ width: 34, height: 4, borderRadius: 2, backgroundColor: HOTEL_COLORS[i] }} /></View>
           </View>
         </PressableBounce>
+        <ComparePen name={h.name} size={pen} onPress={() => onChange(i)} style={{ right: 8, bottom: 8 }} />
+        </View>
       ))}
     </View>
   );
-  const doing = (
-    <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 4 }}>
-      {actions.map((a) => (
-        <PressableBounce key={a.name} scaleTo={0.93} hitSlop={6} onPress={a.run} accessibilityRole="button" accessibilityLabel={a.label} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 34 }}>
-          <Ionicons name={a.icon} size={17} color={tap} />
-          <Text style={{ fontSize: 15, fontWeight: '700', color: tap }} maxFontSizeMultiplier={1.2}>{a.name}</Text>
-        </PressableBounce>
-      ))}
-    </View>
-  );
+  const doing = <CompareActions actions={actions} inBox={!wide} low={low} />;
   // the map on its own keeps the distances: a box over its foot, one tile a place, and a tap moves the lines there (Oliver, 28 Dec
   // 2026: "why can't we still see the distances for the places?")
   const fullBox = placed.length > 1 ? (
@@ -256,7 +260,7 @@ export function CompareMapPage({ hotels, wide, tabs, actions, onChange, top, bot
       <View
         pointerEvents={full ? 'none' : 'auto'}
         onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height); setBoxH((o) => (Math.abs(o - h) < 2 ? o : h)); }}
-        style={[styles.floatBox, { left: left + 12, right: right + 12, bottom: bottom + 8, padding: 10, gap: 10, opacity: full ? 0 : 1, backgroundColor: isDark ? '#26211D' : '#FFFFFF' }]}
+        style={[styles.floatBox, { left: left + 12, right: right + 12, bottom: bottom + 8, padding: low ? 8 : 10, gap: low ? 7 : 10, opacity: full ? 0 : 1, backgroundColor: isDark ? '#26211D' : '#FFFFFF' }]}
       >
         {open ? null : photos}
         {!open && strip ? (

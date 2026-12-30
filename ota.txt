@@ -1040,3 +1040,4 @@ Hotel pages: the look at the entrance (Look Around, Street View) is now the firs
 2026-12-29 23:49 Flight page: the plane's height and speed all the way as a proper chart; hold or slide a finger along it to read any moment
 2026-12-30 Flight page: one big thing first (the countdown, the gate sign, the bags belt), your home time large under the arrival, everything else open underneath, seat and booking at the bottom
 2026-12-30 Flight page: the time at home without the little house
+Compare: the photo opens the hotel and a pen on it changes it, The hotels straight after Verdict, Swap, Add a third, Link and Share as buttons, and the hotel list's X no longer hides behind the clock on a closed Duo

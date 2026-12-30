@@ -1,4 +1,6 @@
 import { shortHotel } from '../../../components/CompareMapSheet';
+import { CompareActions } from '../../../components/CompareActions';
+import { ComparePen } from '../../../components/ComparePen';
 import { fmtNum } from '../../../lib/format';
 import { FullTop, Group, PageTabs, QuickLink } from '../../../components/FullPage';
 import { useTabFrame } from '../../../components/TabStack';
@@ -113,10 +115,11 @@ const COMPARE_TABS = [
   // first, so nobody misses it (Oliver, 28 Dec 2026: "I want people to see the map")
   { k: 'map', n: 'Map' },
   { k: 'verdict', n: 'Verdict' },
+  // straight after the verdict (Oliver, 30 Dec 2026)
+  { k: 'hotels', n: 'The hotels' },
   { k: 'prices', n: 'Prices' },
   { k: 'weather', n: 'Weather' },
   { k: 'scores', n: 'Scores' },
-  { k: 'hotels', n: 'The hotels' },
 ] as const;
 
 function CompareScreen() {
@@ -398,6 +401,7 @@ function CompareScreen() {
   const topCompareOdds = compareOddsVals.length >= 2 ? Math.max(...compareOddsVals) : null;
   const topCompareTies = topCompareOdds != null ? compareOddsVals.filter((v) => v === topCompareOdds).length : 0;
 
+  const openHotel = (h: Hotel) => router.push({ pathname: '/hotel/[id]', params: { id: h.id } });
   const renderSelectorBlock = (
     side: 'A' | 'B' | 'C',
     selected: Hotel | null,
@@ -434,21 +438,22 @@ function CompareScreen() {
             textShadowRadius: 6,
           }}
         >
-          {selected ? (size === 'side' ? shortHotel(selected.name) : selected.name) : `Tap to pick Hotel ${side}`}
+          {/* the arrow says the photo opens the hotel */ selected ? `${size === 'side' ? shortHotel(selected.name) : selected.name}\u00A0\u203A` : `Tap to pick Hotel ${side}`}
         </Text>
       </>
     );
     return (
-      <PressableBounce scaleTo={0.97} wrapStyle={size === 'side' ? { flex: 1, minWidth: 0 } : size !== 'even' && isSplitScreen ? { flex: 1, alignSelf: 'stretch' } : size === 'winner' ? { alignSelf: 'stretch' } : isSplitScreen ? { flexGrow: 1, flexShrink: 1, flexBasis: 0, width: 0, minWidth: 0 } : { flex: 1 }}
+      <View style={[size === 'side' ? { flex: 1, minWidth: 0 } : size !== 'even' && isSplitScreen ? { flex: 1, alignSelf: 'stretch' } : size === 'winner' ? { alignSelf: 'stretch' } : isSplitScreen ? { flexGrow: 1, flexShrink: 1, flexBasis: 0, width: 0, minWidth: 0 } : { flex: 1 }]}>
+      <PressableBounce scaleTo={0.97} wrapStyle={{ flexGrow: 1, flexShrink: 1 }}
         onPress={() => {
           lightImpact();
-          setPickerTarget(side);
+          if (selected) openHotel(selected); else setPickerTarget(side);
         }}
         style={({ pressed }) => [
           {
             flex: 1,
             // stacked: the winner is the big one, so it is plain at a glance (Oliver 24 Dec 2026)
-            minHeight: size === 'side' ? 224 : size === 'winner' ? (isSplitScreen ? 236 : 218) : size === 'other' ? (isSplitScreen ? 150 : 122) : isSplitScreen ? 190 : 164,
+            minHeight: size === 'side' ? 256 : size === 'winner' ? (isSplitScreen ? 268 : 240) : size === 'other' ? (isSplitScreen ? 160 : 134) : isSplitScreen ? 230 : 190,
             borderRadius: 22,
             overflow: 'hidden',
             backgroundColor: isDark ? dkTone('#26211D') : '#2C241E',
@@ -461,7 +466,7 @@ function CompareScreen() {
           },
         ]}
         accessibilityRole="button"
-        accessibilityLabel={`Change Hotel ${side}`}
+        accessibilityLabel={selected ? `${selected.name}. ${t('Details')}` : `Change Hotel ${side}`}
       >
         {selected ? (
           <Image
@@ -486,7 +491,7 @@ function CompareScreen() {
         {/* Top Row: Frosted "Tap to change" / Winner Pill + StayOdds % Badge */}
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6, zIndex: 2 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 }}>
-            <View
+            {isLeading || !selected ? <View
               style={{
                 flexDirection: 'row',
                 alignItems: 'center',
@@ -500,10 +505,9 @@ function CompareScreen() {
               }}
             >
               <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '800' }}>
-                {isLeading ? '★ LEADER' : size === 'side' ? 'Change' : `HOTEL ${side} · Change`}
+                {isLeading ? '★ LEADER' : `HOTEL ${side}`}
               </Text>
-              <Ionicons name="chevron-down" size={12} color="#FFFFFF" />
-            </View>
+            </View> : null}
             {side === 'C' ? (
               <Pressable accessibilityRole="button" accessibilityLabel={t('Remove hotel')}
                 onPress={(e) => {
@@ -524,7 +528,6 @@ function CompareScreen() {
               </Pressable>
             ) : null}
           </View>
-
         </View>
 
         {/* Bottom Row: the hotel, and its StayOdds big enough to compare from arm's length. Names are never cut short
@@ -548,6 +551,8 @@ function CompareScreen() {
           </View>
         </View>
       </PressableBounce>
+      {selected ? <ComparePen name={selected.name} size={size === 'side' ? 36 : 42} onPress={() => setPickerTarget(side)} style={{ right: 12, top: 12 }} /> : null}
+      </View>
     );
   };
 
@@ -860,6 +865,7 @@ function CompareScreen() {
               [copiedLink ? 'checkmark' : 'link-outline', copiedLink ? 'Copied' : 'Link', 'Copy Link', handleShareVsLink],
               ['share-outline', 'Share', 'Share card', () => { lightImpact(); setShowShareModal(true); }],
   ] as const;
+  const actions = vsActions.map(([icon, name, says, run]) => ({ icon, name: t(name), label: t(says), run }));
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.sand }]}>
@@ -880,7 +886,8 @@ function CompareScreen() {
           hotels={mapHotels}
           wide={mapWide}
           tabs={<PageTabs fit tabs={tabs} value={tab} onChange={setTab} />}
-          actions={vsActions.map(([icon, name, says, run]) => ({ icon, name: t(name), label: t(says), run }))}
+          actions={actions}
+          onOpen={openHotel}
           onChange={(i) => { lightImpact(); setPickerTarget((['A', 'B', 'C'] as const)[i]); }}
           top={tabTop}
           bottom={Math.max(pageInsets.bottom + (IOS ? 0 : 12), barSpace, 10)}
@@ -943,14 +950,7 @@ function CompareScreen() {
             })()}
             {isSplitScreen && !isThreeWay ? vs : null}
           </View>}
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 14, marginTop: 10, marginBottom: 10 }}>
-            {vsActions.map(([icon, name, says, run]) => (
-              <PressableBounce key={name} scaleTo={0.93} hitSlop={6} onPress={run} accessibilityRole="button" accessibilityLabel={t(says)} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 38 }}>
-                <Ionicons name={icon} size={18} color={isDark ? '#FF8B5E' : '#C2410C'} />
-                <Text style={{ fontSize: 15, fontWeight: '700', color: isDark ? '#FF8B5E' : '#C2410C' }} maxFontSizeMultiplier={1.3}>{t(name)}</Text>
-              </PressableBounce>
-            ))}
-          </View>
+          <View style={{ marginTop: 10, marginBottom: 10 }}><CompareActions actions={actions} /></View>
           {hotelA && hotelB && !fixedTabs ? <PageTabs tabs={tabs} value={tab} onChange={setTab} edge={horizontalPadding} /> : null}
         </View>
 
@@ -1195,6 +1195,8 @@ function CompareScreen() {
         onRequestClose={() => setPickerTarget(null)}
       >
         <View style={[styles.modalWrap, Platform.OS === 'android' ? { paddingTop: sheetTop + 12 } : null]}>
+          {/* a shut Duo: the clock's column lies over the sheet's top right and hid the X (30 Dec 2026) */}
+          <View style={{ paddingRight: IOS ? rail.right : 0 }}>
           <View style={styles.modalHeader}>
             <Text style={styles.modalTitle}>
               Choose Hotel {pickerTarget} ({pickerList.length})
@@ -1242,6 +1244,7 @@ function CompareScreen() {
             ))}
           </View>
 
+          </View>
           <FlatList keyboardDismissMode="on-drag"
             data={pickerList}
             keyExtractor={(item) => item.id}
