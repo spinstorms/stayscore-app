@@ -9,7 +9,7 @@ import { Text } from '../lib/TText';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from '../lib/safeArea';
 import { selectionTick } from '../lib/haptics';
-import { t as tr } from '../lib/i18n';
+import { getLanguage, t as tr } from '../lib/i18n';
 import { ANDROID_BAR_HEIGHT, ANDROID_RAIL_PILL } from '../lib/layout';
 import { Fonts, useThemeColors, floatLight } from '../lib/theme';
 import { loadMaterialYouPalette, type MaterialYouPalette } from '../lib/widgetSync';
@@ -75,6 +75,10 @@ const TabItem = memo(function TabItem({
   );
 
   const labelText = tab.label;
+  // seven names share a phone's width: the languages with long words get a shorter one and a slightly smaller row (all the
+  // same size), so none is cut ("Penerbang…", 30 Dec 2026)
+  const lang = getLanguage();
+  const short = SHORT_NAMES[lang]?.[labelText] ?? labelText;
 
   return (
     <Pressable
@@ -102,12 +106,13 @@ const TabItem = memo(function TabItem({
               styles.label,
               {
                 color: tint,
+                fontSize: SHORT_NAMES[lang] ? 10.5 : 11,
                 fontWeight: focused ? '800' : '600',
               },
             ]}
             numberOfLines={1}
           >
-            {labelText}
+            {short}
           </Text>
         )}
       </Animated.View>
@@ -375,6 +380,10 @@ export const FloatingTabBar = memo(function FloatingTabBar({
   );
 });
 
+const SHORT_NAMES: Partial<Record<string, Record<string, string>>> = {
+  de: { Vergleichen: 'Vergleich' },
+  id: { Penerbangan: 'Pesawat' },
+};
 const FLIGHTS_TAB: FloatingTab = { name: 'flights', label: 'Flights', ion: 'airplane-outline', ionOn: 'airplane', md: 'flight' };
 const MORE_TAB: FloatingTab = { name: 'more', label: 'More', ion: 'grid-outline', ionOn: 'grid', md: 'apps' };
 
@@ -447,7 +456,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingVertical: 5,
     borderRadius: 20,
-    overflow: 'hidden',
   },
   itemInner: {
     alignItems: 'center',
@@ -466,5 +474,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  label: { fontSize: 11, fontFamily: Fonts.sansBold, letterSpacing: 0.1 },
+  label: { fontSize: 11, fontFamily: Fonts.sansBold, letterSpacing: 0, marginHorizontal: -8, paddingHorizontal: 2, textAlign: 'center' },
 });

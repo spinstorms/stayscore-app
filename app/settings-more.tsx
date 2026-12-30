@@ -69,7 +69,7 @@ export default function SettingsMoreScreen() {
           contentStyle: { backgroundColor: c.bg },
         }}
       />
-      <ScrollView
+      <ScrollView keyboardShouldPersistTaps="handled"
         style={[{ flex: 1, backgroundColor: c.bg }, lap.body]}
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{ padding: 16, paddingLeft: 16 + insets.left, paddingRight: 16 + insets.right, paddingBottom: insets.bottom + 40, gap: 16, maxWidth: 720, width: '100%', alignSelf: 'center' }}

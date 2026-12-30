@@ -109,7 +109,7 @@ function trimCache() {
   }
 }
 const keyOf = (i: LogoPinItem) =>
-  [FULL_SIZE ? 'w2' : 's3', i.id, i.brand || '', i.pct ?? '', i.price ?? '', i.num ?? '', i.showName ? 1 : 0, i.selected ? 1 : 0, i.pill ? `${i.pill.text}~${i.pill.bg}${i.pill.ink ?? ''}` : '', i.dot ? `d1:${i.dot.icon}~${i.dot.bg}${i.dot.ink ?? ''}` : '', i.jet ? `j1:${i.jet.turn}~${i.jet.label ?? ''}` : '', i.flag ? `f3:${i.flag.iso}~${i.flag.label}${i.flag.above ? '^' : ''}` : '', i.badge ? `b:${i.badge}` : '', i.compact ? 'c' : '', i.lift ? `l${i.lift}` : ''].join('|');
+  [FULL_SIZE ? 'w2' : 's3', i.id, i.brand || '', i.pct ?? '', i.price ?? '', i.num ?? '', i.showName ? 1 : 0, i.selected ? 1 : 0, i.pill ? `${i.pill.text}~${i.pill.bg}${i.pill.ink ?? ''}` : '', i.dot ? `d1:${i.dot.icon}~${i.dot.bg}${i.dot.ink ?? ''}` : '', i.jet ? `j1:${i.jet.turn}~${i.jet.label ?? ''}` : '', i.flag ? `f4:${i.flag.iso}~${i.flag.label}${i.flag.above ? '^' : ''}` : '', i.badge ? `b:${i.badge}` : '', i.compact ? 'c' : '', i.lift ? `l${i.lift}` : ''].join('|');
 
 function shortName(name: string): string {
   // never cut with "…": the plate shows the full first part of the name on up to two lines
@@ -132,7 +132,8 @@ function Plate({ item, onReady }: { item: LogoPinItem; onReady: (view: ViewRef, 
   const [laidOut, setLaidOut] = useState<{ w: number; h: number } | null>(null);
   const flagIso = item.flag ? item.flag.iso : item.badge && FULL_SIZE && !item.pill ? item.badge : null;
   const flagImg = flagIso ? FLAG_IMAGES[flagIso.toUpperCase()] : undefined;
-  // a flag picture is captured only once it has drawn
+  // a flag picture is captured only once it has drawn. fadeDuration 0: Android fades a picture in over 0.3 s, and the copy was
+  // taken part way through (washed-out flags and thin logos on the map, 30 Dec 2026)
   const [flagDrawn, setFlagDrawn] = useState(!flagImg);
   const [logoDone, setLogoDone] = useState(!logo);
   // Oliver 7 Dec: the first trip's pin again came out without its logo. The hotel logos are now inline pictures
@@ -186,7 +187,7 @@ function Plate({ item, onReady }: { item: LogoPinItem; onReady: (view: ViewRef, 
     ) : tint ? (
       <View style={{ width: w, height: h }}>
         {[0, 1, 2].map((i) => (
-          <Image key={i} source={logo as never} style={{ position: 'absolute', width: w, height: h, tintColor: tint }} resizeMode="contain" onLoad={i === 0 ? () => setLogoDone(true) : undefined} onError={i === 0 ? () => setLogoDone(true) : undefined} />
+          <Image key={i} fadeDuration={0} source={logo as never} style={{ position: 'absolute', width: w, height: h, tintColor: tint }} resizeMode="contain" onLoad={i === 0 ? () => setLogoDone(true) : undefined} onError={i === 0 ? () => setLogoDone(true) : undefined} />
         ))}
       </View>
     ) : (
@@ -205,17 +206,17 @@ function Plate({ item, onReady }: { item: LogoPinItem; onReady: (view: ViewRef, 
           setLaidOut((o) => (o && Math.abs(o.w - w) < 0.5 && Math.abs(o.h - h) < 0.5 ? o : { w, h }));
         }}
       >
-        {item.flag.label && item.flag.above ? <Text style={styles.flagLabel} numberOfLines={1} allowFontScaling={false}>{item.flag.label}</Text> : null}
+        {item.flag.label && item.flag.above ? <Text style={styles.flagLabel} numberOfLines={2} allowFontScaling={false}>{item.flag.label}</Text> : null}
         <View style={[styles.flagRing, item.flag.label ? null : { width: 26, height: 26, borderRadius: 13, padding: 2 }]}>
           <View style={styles.flagDisc}>
             {flagImg ? (
-              <Image source={{ uri: flagImg }} style={StyleSheet.absoluteFill} onLoad={() => setFlagDrawn(true)} onError={() => setFlagDrawn(true)} />
+              <Image fadeDuration={0} source={{ uri: flagImg }} style={StyleSheet.absoluteFill} onLoad={() => setFlagDrawn(true)} onError={() => setFlagDrawn(true)} />
             ) : (
               <Text style={styles.flagEmoji} allowFontScaling={false}>{item.flag.emoji}</Text>
             )}
           </View>
         </View>
-        {item.flag.label && !item.flag.above ? <Text style={styles.flagLabel} numberOfLines={1} allowFontScaling={false}>{item.flag.label}</Text> : null}
+        {item.flag.label && !item.flag.above ? <Text style={styles.flagLabel} numberOfLines={2} allowFontScaling={false}>{item.flag.label}</Text> : null}
       </View>
     );
   }
@@ -291,7 +292,7 @@ function Plate({ item, onReady }: { item: LogoPinItem; onReady: (view: ViewRef, 
         ) : null}
         {item.badge && flagImg ? (
           <View style={[styles.badge, cp && styles.badgeCp]}>
-            <Image source={{ uri: flagImg }} style={StyleSheet.absoluteFill} onLoad={() => setFlagDrawn(true)} onError={() => setFlagDrawn(true)} />
+            <Image fadeDuration={0} source={{ uri: flagImg }} style={StyleSheet.absoluteFill} onLoad={() => setFlagDrawn(true)} onError={() => setFlagDrawn(true)} />
           </View>
         ) : null}
         {logo && (logoShown || !logoDone) ? (
@@ -474,7 +475,7 @@ const styles = StyleSheet.create({
   // an emoji flag is a rectangle: drawn big and centred, the circle crops it to a round flag
   flagEmoji: { fontSize: Platform.OS === 'ios' ? 48 : 44, lineHeight: Platform.OS === 'ios' ? 56 : 52, textAlign: 'center', width: 70, marginTop: Platform.OS === 'ios' ? 2 : 0 },
   flagLabel: {
-    marginTop: 3, color: '#FFFFFF', fontSize: 15, fontWeight: '900', letterSpacing: -0.2, maxWidth: 160,
+    marginTop: 3, color: '#FFFFFF', fontSize: 15, lineHeight: 18, fontWeight: '900', textAlign: 'center', paddingHorizontal: 4, maxWidth: 168,
     textShadowColor: 'rgba(0,0,0,0.95)', textShadowRadius: 3, textShadowOffset: { width: 0, height: 0 },
   },
   pillWrap: { padding: 4, alignSelf: 'flex-start', backgroundColor: 'transparent' },

@@ -52,7 +52,7 @@ export function LoyaltyProgramme({ kind, id, title, sub, logo, tiers, short, dra
             {logo ? <Image source={logo.src} style={{ width: Math.min(62, 30 * logo.ratio), height: Math.min(30, 62 / logo.ratio) }} contentFit="contain" /> : <Ionicons name={kind === 'hotel' ? 'bed-outline' : 'airplane-outline'} size={20} color="#4A443C" />}
           </View>
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={[s.title, { color: c.ink }]} numberOfLines={1}>{title}</Text>
+            <Text style={[s.title, { color: c.ink }]} numberOfLines={2}>{title}</Text>
             {draft.number || sub ? <Text style={[s.sub, { color: c.muted }]} numberOfLines={1}>{draft.number || sub}</Text> : null}
           </View>
           {fixed ? null : <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={18} color={c.muted} />}
