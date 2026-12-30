@@ -1,1 +1,1 @@
-{"mode":"version","version":"1.8.9","textDir":"store/i18n-1.8.9","reviewNotes":"store/review-notes.txt","releaseType":"AFTER_APPROVAL","sets":{"APP_WATCH_ULTRA":"app-store-screenshots/watch-ultra-1.8.9"},"setLocales":["en-US"]}
+{"mode":"resubmit","version":"1.8.9","cancel":false,"reviewNotes":"store/review-notes.txt","build":"112","clipFrom":"1.8.7","submit":true}
