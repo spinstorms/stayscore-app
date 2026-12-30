@@ -1047,3 +1047,4 @@ iPhone, iPad and Duo: Flights is in the bar and the map is at the top of every p
 Hotel page: the VIP perks rate over the hotel's photo with one big price, Rate Scout beside it on wide screens
 Hotel page: our scores as blocks exactly as tall as the film beside them, with the total out of 25
 Flights by length: real coastlines for every flight, long and short
+Flight board (tent): the plane's speed and height under the time left, instead of the city's name twice; the airport tag no longer sits behind the Duo's clock

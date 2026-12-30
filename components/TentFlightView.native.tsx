@@ -1,7 +1,8 @@
 import { GoogleMapView } from './map/GoogleMap';
 import { followView, gpsOnBoard } from '../lib/planeMath';
 import { loadPastFlights } from '../lib/pastFlights';
-import { usePlanePosition } from '../lib/planePosition';
+import { planeFast, planeHigh } from '../lib/planeWords';
+import { planeLastHeard, usePlanePosition } from '../lib/planePosition';
 import { useBoardStatusBar } from '../lib/useScreenStatusBar';
 import { Ionicons, RoutePlane } from '../lib/SystemIcon';
 import { fmtNum } from '../lib/format';
@@ -1087,6 +1088,8 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
   }, [gps, lookMs, path, now, from, dep, progress]);
   // then where it was really heard (lib/planePosition.ts), as on the Flights page; looking back or ahead in time goes by the timetable
   const heard = usePlanePosition(leg.carrier, from, to, stage === 'air' && !active.demo && !active.preview && lookMs === 0, now, progress);
+  // its speed and height as it last said them, under the time left: the code on the right already says where it is going (Oliver, 30 Dec 2026)
+  const said = stage === 'air' && !active.demo && !active.preview && lookMs === 0 ? planeLastHeard(leg.carrier, from, to) : null;
   const really = gpsOn?.at ?? (heard ? { lat: heard.lat, lng: heard.lng } : null);
   const follow = followSet ?? !!really;
   const routeProgress = gpsOn?.progress ?? heard?.part ?? progress;
@@ -1173,6 +1176,8 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
       const east = to.lng >= from.lng;
       const plate = stay ? 60 : 26;
       cover.top += 24;
+      // the Duo's clock and Wi-Fi hang down the right edge over the map: the airport tag at that end sat behind them (30 Dec 2026)
+      if (IOS && (safe?.right ?? 0) >= 50 && H > 500) cover.top += 44;
       cover.bottom += 10;
       // the origin's pill (e.g. "London  LHR", centred on the airport) needs about half its width clear of the control
       // column on the left as well (coordinator QA 12 Dec: LHR sat under the column and hit the minus button)
@@ -1452,6 +1457,11 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
             { k: lt.arrivePlace || 'Local time', v: destNow },
             hotelFact,
           ];
+  const saidBits = !said || !(said.kmh || said.altM) ? [] : ([
+    said.kmh ? planeFast(said.kmh) : null,
+    said.altM ? planeHigh(said.altM) : null,
+    now - said.at > 10 * 60_000 ? t('at {time}', { time: new Date(said.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) }) : null,
+  ].filter(Boolean) as string[]);
   const factsAll = factsRaw.filter((x): x is Fact => Boolean(x));
   // after landing, the tip for the time it is there now (it said "no coffee after 14:00" at 15:08, final test 12 Dec)
   const landedHour = parseInt((zoneNow(toZone) || '').slice(0, 2), 10);
@@ -1641,8 +1651,8 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
               {/* in the air it follows the time dial: look 1 h ahead and 1 h less is left (Oliver 11 Dec) */}
               {stage === 'landed' ? 'Landed' : far ? timeLength(farDays) : hm(stage === 'before' ? dep - now : Math.max(0, arr - shownNow))}
             </Text>
-            <Text style={{ color: SUB, fontSize: heroSize * 0.4, fontWeight: '600' }} numberOfLines={1}>
-              {stage === 'before' ? (departWas ? `to take-off · was ${departWas}` : far ? `${t('to take-off')} · ${farDay}` : 'to take-off') : `${stage === 'air' ? 'to' : 'in'} ${lt.arrivePlace || leg.toCode || ''}`}
+            <Text style={{ color: SUB, fontSize: heroSize * 0.4, fontWeight: '600', fontVariant: ['tabular-nums'] }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+              {saidBits.length ? saidBits.join(' · ') : stage === 'before' ? (departWas ? `to take-off · was ${departWas}` : far ? `${t('to take-off')} · ${farDay}` : 'to take-off') : `${stage === 'air' ? 'to' : 'in'} ${lt.arrivePlace || leg.toCode || ''}`}
             </Text>
           </View>
           <View style={{ minWidth: 80, alignItems: 'flex-end' }}>

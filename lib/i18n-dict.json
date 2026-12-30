@@ -74592,5 +74592,18 @@
   "fa": "چمدان‌ها روی نوار",
   "zh-Hans": "行李转盘",
   "ko": "수하물 벨트"
+ },
+ "at {time}": {
+  "es": "a las {time}",
+  "pt-BR": "às {time}",
+  "fr": "à {time}",
+  "de": "um {time}",
+  "it": "alle {time}",
+  "ar": "في {time}",
+  "ja": "{time}時点",
+  "id": "pukul {time}",
+  "fa": "در {time}",
+  "zh-Hans": "{time} 时",
+  "ko": "{time} 기준"
  }
 }
