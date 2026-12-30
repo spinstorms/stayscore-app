@@ -155,7 +155,12 @@ export function cameraHeldAt(pts: { lat: number; lng: number }[], keep: { lat: n
     cx = dir > 0 ? Math.min(cx, Math.max(last, mx(keep.lng))) : Math.max(cx, Math.min(last, mx(keep.lng)));
   }
   const ys = pts.filter((_, i) => Math.abs(xs[i] - cx) <= visW / 2).map((p) => my(p.lat)).concat(my(keep.lat));
-  return shiftForCover(latOf((Math.min(...ys) + Math.max(...ys)) / 2), lngOf(cx), zoom, cover);
+  let cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+  // a short wide board (a phone stood like a tent): what is in sight can still be taller than the open part, and the middle
+  // of it put the plane under the title pill (AM 8, 30 Dec 2026). The plane stays inside the open part
+  const visH = Math.max(Math.min(120, h * 0.3), h - cover.top - cover.bottom) / world;
+  if (Math.max(...ys) - Math.min(...ys) > visH) cy = Math.max(my(keep.lat) - visH / 2, Math.min(my(keep.lat) + visH / 2, cy));
+  return shiftForCover(latOf(cy), lngOf(cx), zoom, cover);
 }
 
 /**
