@@ -1,13 +1,13 @@
 # StayOdds: every feature waiting for the next build
 
-Made by `scripts/features-list.py` on 30 Dec 2026, 06:23 UTC from `scripts/verify-next-build.py`.
+Made by `scripts/features-list.py` on 30 Dec 2026, 14:05 UTC from `scripts/verify-next-build.py`.
 ✓ = the code is in this repo (checked now). Nothing here is built until Oliver says go; run the check before any build.
 Already built? = checked against the code of the latest builds (iPhone 1.3.9 on the App Store, Android 1.3.9 (20) in closed testing, both from 17f8b2f). Items marked ✓ there are in people's hands already and must not be redone; only **new** items (and any ✗) are for the next build.
 Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.md under the same number.
 
-**310 of 311 ready** · items marked ✗ still need code
+**310 of 312 ready** · items marked ✗ still need code
 
-## For the next build (178)
+## For the next build (179)
 
 - **N136** ✓ code written · iPhone: Live Activity header with no flight number saved shows just the route ("KEF → LHR"), not "· KEF → LHR" (Oliver 13 Dec, BA803 home from Reykjavik)
 - **N137** ✓ code written · iPhone: Live Activity push-to-start (iOS 17.2+): the flight card appears on the Lock Screen by itself on the travel day without opening StayOdds, like Flighty. The app sends its pushToStartToken to Supabase (live-activity-push stores it per device); a scheduled run sends an ActivityKit "start" push about 12 h before departure (and a fresh one for the second half of flights over Apple's 8 h limit), then the normal update pushes take over. Oliver 13 Dec: next build, not urgent
@@ -187,6 +187,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 - **N330** ✓ code written · Android: Android: tapping a flight alert (new gate, delay, Boarding soon) opens that flight, not whichever one the Flights page picks (Oliver, 30 Dec 2026)
 - **N331** ✓ code written · Android: Android flight card: the gate, belt and plane picture is sharp (Android shrank it to 117 dots and stretched it back, so B42 was blurry) (Oliver, 30 Dec 2026)
 - **N332** ✗ code still to write · Both: iPad: the bar at the top goes dark at night too (light grey now; the name of the open tab was made readable by update on 30 Dec 2026, but the tab settings colorScheme, userInterfaceStyle, backgroundColor and blurEffect all do nothing to it) (30 Dec 2026)
+- **N333** ✗ code still to write · Android: Android with three buttons (back, home, recent): white buttons on dark pages such as the full-screen maps, the official way (WindowInsetsControllerCompat.isAppearanceLightNavigationBars = false while that page shows), dark again after. No box or bar behind them: Oliver said no, 30 Dec 2026
 
 ## Every item, with what is already built
 
@@ -503,6 +504,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N330 | Android: tapping a flight alert (new gate, delay, Boarding soon) opens that flight, not whichever one the Flights page picks (Oliver, 30 Dec 2026) | Android | ✓ | **new for Android** |
 | N331 | Android flight card: the gate, belt and plane picture is sharp (Android shrank it to 117 dots and stretched it back, so B42 was blurry) (Oliver, 30 Dec 2026) | Android | ✓ | **new for Android** |
 | N332 | iPad: the bar at the top goes dark at night too (light grey now; the name of the open tab was made readable by update on 30 Dec 2026, but the tab settings colorScheme, userInterfaceStyle, backgroundColor and blurEffect all do nothing to it) (30 Dec 2026) | Both | ✗ | **new** |
+| N333 | Android with three buttons (back, home, recent): white buttons on dark pages such as the full-screen maps, the official way (WindowInsetsControllerCompat.isAppearanceLightNavigationBars = false while that page shows), dark again after. No box or bar behind them: Oliver said no, 30 Dec 2026 | Android | ✗ | **new for Android** |
 
 ## Already on phones by update (switch fully on with the build where noted)
 

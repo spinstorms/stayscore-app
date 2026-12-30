@@ -8,6 +8,7 @@ import { startFlightWalk, startFullWalk, startWalk } from '../components/HomeWal
 import { PressableBounce } from '../components/Motion';
 import { Image } from '../components/SafeImage';
 import { FullButton } from '../components/SimplePageBar';
+import { useSaving } from '../lib/dataSaving';
 import { FullTop, Group, LineRow } from '../components/FullPage';
 import { LoyaltyRow, loyaltyWords, useLoyaltySheets } from '../components/Loyalty';
 import { FullFrame, SearchField, useRoom } from '../components/SmallPageParts';
@@ -60,6 +61,9 @@ export default function SettingsScreen() {
   const look = useAppearanceMode();
   const animationsOff = useAnimationsOff();
   const phoneStill = usePhoneReducesMotion();
+  const lessData = useSaving('data');
+  const lessStorage = useSaving('storage');
+  const savingOn = lessData || lessStorage;
   const lang = useLanguage();
   useTempUnit();
   const [tempChoice, setTempChoiceState] = useState<TempChoice>(getTempChoice());
@@ -102,7 +106,7 @@ export default function SettingsScreen() {
     router.dismissTo('/' as never);
     setTimeout(fn, 450);
   };
-  const more = (p: 'trips' | 'flights' | 'ai' | 'demo') => () => router.push({ pathname: '/settings-more', params: { p } } as never);
+  const more = (p: 'data' | 'trips' | 'flights' | 'ai' | 'demo') => () => router.push({ pathname: '/settings-more', params: { p } } as never);
 
   const LOOKS: { k: AppearanceMode; label: string }[] = [
     { k: 'system', label: t('Automatic') },
@@ -218,6 +222,7 @@ export default function SettingsScreen() {
       <SettingsGroup title={t('General')}>
         {simpleRow}
         {motionRow}
+        <SettingsItem ion="cellular-outline" md="data-saver-on" title={t('Data saving')} sub={(IOS ? t('Use less data and storage') : t('Use less data'))} value={savingOn ? t('On') : undefined} onPress={more('data')} chevron="right" />
         {langRows}
         {tempRows}
         {curRows}
@@ -295,6 +300,7 @@ export default function SettingsScreen() {
         />
       ),
     },
+    data: line('data', 'cellular-outline', t('Data saving'), more('data'), (IOS ? t('Use less data and storage') : t('Use less data'))),
     lock: line('lock', 'phone-portrait-outline', IOS ? t('Lock Screen and Dynamic Island') : t('Trip countdown'), more('trips'), t('Flight and check-in countdowns')),
     hotelLoyalty: { id: 'hotelLoyalty', words: loyaltyWords('hotel'), row: <LoyaltyRow kind="hotel" onOpen={openLoyalty} /> },
     airLoyalty: { id: 'airLoyalty', words: loyaltyWords('air'), row: <LoyaltyRow kind="air" onOpen={openLoyalty} /> },
@@ -360,6 +366,7 @@ export default function SettingsScreen() {
         {leaf('lang')}
         {holder('units', 'thermometer-outline', t('Units'), ['temp', 'cur', 'zone'], units)}
         {LEAF.icon ? holder('app', 'color-palette-outline', t('App icon and animations'), ['icon', 'motion']) : leaf('motion')}
+        {leaf('data')}
         {leaf('colours')}
       </Group>
     </>

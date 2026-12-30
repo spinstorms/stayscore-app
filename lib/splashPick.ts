@@ -1,3 +1,4 @@
+import { isSaving } from './dataSaving';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { CARD_PHOTO_ASSETS } from './bundledMedia';
 import { computeStayOdds } from './scoring';
@@ -80,7 +81,7 @@ export function rememberSplashHotels(hotels: Hotel[]): void {
     .then((idxRaw) => {
       const usable = list.filter((x) => !SKIP.has(x.id));
       const next = usable[(Number(idxRaw ?? 0) || 0) % usable.length];
-      if (next?.big) void ExpoImage.prefetch(next.big, 'disk').catch(() => undefined);
+      if (next?.big && !isSaving('data')) void ExpoImage.prefetch(next.big, 'disk').catch(() => undefined);
     })
     .catch(() => undefined);
 }

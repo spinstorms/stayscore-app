@@ -458,7 +458,8 @@ export function MapChoices({ visible, startAt, onClose, onClear, count, scope, s
 }
 
 const st = StyleSheet.create({
-  lift: { shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 6 },
+  // Android: not `elevation`, whose shadow stayed behind as a grey box while the next page faded in over the map (30 Dec 2026)
+  lift: process.env.EXPO_OS === 'android' ? { boxShadow: '0 3px 10px rgba(0, 0, 0, 0.22)' } : { shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } },
   bar: { flexDirection: 'row', alignItems: 'center', minHeight: 50, borderRadius: 25, borderWidth: StyleSheet.hairlineWidth },
   barMain: { flex: 1, minWidth: 0, minHeight: 50, flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 16 },
   barDates: { minHeight: 50, flexShrink: 0, flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 12 },

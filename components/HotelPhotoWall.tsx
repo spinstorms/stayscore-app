@@ -33,6 +33,8 @@ export interface Photo {
   placeholder?: ImageSource | number;
   /** shown when the picture is no longer there, so a tile is never an empty box */
   backup?: ImageSource | number;
+  /** the hotel's one small photo gone soft, while saving data: the tile keeps the place's colours and downloads nothing */
+  soft?: boolean;
 }
 
 const SHADE = 'linear-gradient(to bottom, rgba(18,15,13,0) 28%, rgba(18,15,13,0.84) 100%)';
@@ -55,7 +57,7 @@ export function Pic({ photo, shade = true, small }: { photo: Photo; shade?: bool
   const live = useLivePhoto(photo);
   return (
     <>
-      <Image {...live} placeholderContentFit="cover" style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" transition={160} />
+      <Image {...live} placeholderContentFit="cover" blurRadius={photo.soft ? (Platform.OS === 'ios' ? 28 : 14) : undefined} style={[StyleSheet.absoluteFill, photo.soft ? { transform: [{ scale: 1.12 }] } : null]} contentFit="cover" cachePolicy="memory-disk" transition={160} />
       {shade ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundImage: small ? SHADE_SMALL : SHADE, experimental_backgroundImage: small ? SHADE_SMALL : SHADE } as object]} /> : null}
     </>
   );

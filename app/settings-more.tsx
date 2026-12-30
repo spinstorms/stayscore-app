@@ -10,6 +10,7 @@ import { AppIconPicker } from '../components/AppIconPicker';
 import { AITestCard } from '../components/AITestCard';
 import { ColourPalette } from '../components/ColourPalette';
 import { CheckFlights } from '../components/flights/CheckFlights';
+import { DataSaving } from '../components/DataSaving';
 import { DemoControls } from '../components/DemoControls';
 import { LoyaltyRows } from '../components/Loyalty';
 import { LiveActivitySwitch } from '../components/LiveActivitySwitch';
@@ -36,6 +37,8 @@ export default function SettingsMoreScreen() {
   const page: { title: string; intro: string; body: React.ReactNode; /** draws its own card */ bare?: boolean } =
     p === 'ai'
       ? { title: IPAD ? t('AI on this iPad') : t('AI on this phone'), intro: IPAD ? t('Ask StayOdds runs on your iPad with Apple Intelligence: free, private and with no internet needed.') : IOS ? t('Ask StayOdds runs on your iPhone with Apple Intelligence: free, private and with no internet needed.') : t('Ask StayOdds runs on your phone with Gemini Nano: free and private.'), body: <AITestCard />, bare: true }
+      : p === 'data'
+        ? { title: t('Data saving'), intro: '', body: <DataSaving />, bare: true }
       : p === 'demo'
         ? { title: t('Demo and try-outs'), intro: t('See the newest features with a sample trip, without changing your own.'), body: <DemoControls />, bare: true }
         : p === 'flights'

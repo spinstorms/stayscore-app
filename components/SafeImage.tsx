@@ -3,6 +3,7 @@ import { PixelRatio, Platform, StyleSheet, View, type LayoutChangeEvent, type St
 import { Image as RawImage, type ImageProps } from 'expo-image';
 import { hotelOfAsset } from '../lib/bundledMedia';
 import { sharpPhotoUri } from '../lib/collections';
+import { isSaving, onSaving, PHOTO_LIMIT, useSaving } from '../lib/dataSaving';
 import { widePhotoUri } from '../lib/widePhotos';
 import { coverOwner, isStandIn, regionalPhotoForHotel, regionalPhotoForUri } from '../lib/regionalPhotos';
 
@@ -12,6 +13,10 @@ import { coverOwner, isStandIn, regionalPhotoForHotel, regionalPhotoForUri } fro
 if (Platform.OS === 'ios') {
   try {
     RawImage.configureCache({ maxMemoryCost: 192 * 1024 * 1024 });
+    // Settings, Use less storage: the phone trims to it whenever the app is left. 0 is no limit
+    const limit = () => RawImage.configureCache({ maxDiskSize: isSaving('storage') ? PHOTO_LIMIT : 0 });
+    if (isSaving('storage')) limit();
+    onSaving(limit);
   } catch {
     // an older build without it
   }
@@ -30,6 +35,14 @@ function sharperCover(source: ImageProps['source'], box: { w: number; h: number 
   const id = typeof source === 'number' ? hotelOfAsset(source) : uri ? coverOwner(uri) : undefined;
   const big = id ? sharpPhotoUri(id, true) ?? (stretch >= 1.4 ? widePhotoUri(id) : null) : null;
   return big && big !== uri ? big : null;
+}
+
+/** Settings, Use less data: the hotel's own small photo, built in or 800 px, in place of the full-size one drawn over it */
+function smallCopy(props: ImageProps): ImageProps['source'] | null {
+  if (typeof props.source === 'number' || !props.placeholder) return null;
+  const p = props.placeholder as number | { uri?: string };
+  if (typeof p === 'number') return hotelOfAsset(p) ? p : null;
+  return p.uri && /\/assets\/(thumbs|card-photos)\//.test(p.uri) ? (p as ImageProps['source']) : null;
 }
 
 const nameOf = (x: ImageProps['source']) => (typeof x === 'string' || typeof x === 'number' ? String(x) : ((x as { uri?: string } | null | undefined)?.uri ?? JSON.stringify(x ?? null)));
@@ -68,7 +81,10 @@ const Photo = Platform.OS === 'android' ? FadeOnce : RawImage;
  * loading into a view that is 0 wide or 0 tall (hidden or collapsed while the layout changes),
  * because the position it works out is not a number. A plain placeholder holds the space until then.
  */
-function SafeImageImpl(props: ImageProps) {
+function SafeImageImpl(given: ImageProps) {
+  const less = useSaving('data');
+  const small = less ? smallCopy(given) : null;
+  const props = small ? { ...given, source: small, placeholder: undefined } : given;
   const [box, setBox] = useState<{ w: number; h: number } | null>(null);
   const [missing, setMissing] = useState<string | null>(null);
   const sized = box !== null;
@@ -91,7 +107,7 @@ function SafeImageImpl(props: ImageProps) {
   }
   // a hotel photo from the web: show its country's bundled photo instantly, and keep it if the download fails
   // (not for inline images such as hotel logos, which are already on the phone)
-  const sharper = box && !props.blurRadius && props.contentFit !== 'contain' ? sharperCover(props.source, box) : null;
+  const sharper = box && !less && !props.blurRadius && props.contentFit !== 'contain' ? sharperCover(props.source, box) : null;
   if (sharper && sharper !== missing) {
     return (
       <Photo
@@ -124,7 +140,8 @@ function SafeImageImpl(props: ImageProps) {
 }
 
 export const Image = Object.assign(SafeImageImpl, {
-  prefetch: RawImage.prefetch.bind(RawImage),
+  // nothing ahead of time while saving data
+  prefetch: ((...a: Parameters<typeof RawImage.prefetch>) => (isSaving('data') ? Promise.resolve(false) : RawImage.prefetch(...a))) as typeof RawImage.prefetch,
   clearMemoryCache: RawImage.clearMemoryCache.bind(RawImage),
   clearDiskCache: RawImage.clearDiskCache.bind(RawImage),
 });
