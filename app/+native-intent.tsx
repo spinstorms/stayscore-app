@@ -29,6 +29,10 @@ export function redirectSystemPath({ path }: { path: string; initial: boolean })
     // looked at another one (30 Dec 2026)
     const fl = path.match(/^(?:stayodds:\/\/|\/)?\/?flights\/?\?(.*\bcarrier=.*)$/i);
     if (fl) return `${process.env.EXPO_OS === 'ios' ? '/my-flights' : '/flights'}?${fl[1]}&tap=${Date.now()}`;
+    // iPhone and iPad: any other link to Flights (a widget, Siri, the icon's menu) opens it in the bar too, so Home is always
+    // there (30 Dec 2026). A shared flight or a history file still opens over the page you are on.
+    const bar = process.env.EXPO_OS === 'ios' ? path.match(/^(?:stayodds:\/\/|\/)?\/?flights\/?(?:\?(.*))?$/i) : null;
+    if (bar && !/(?:^|&)(?:f|history)=/.test(bar[1] ?? '')) return `/my-flights${bar[1] ? `?${bar[1]}&tap=${Date.now()}` : ''}`;
     const fp = path.match(/^(?:https?:\/\/(?:www\.)?stayodds\.com|stayodds:\/)?\/?flight\/?\?([^#]*)/i);
     if (fp) return `/flights?${fp[1]}`;
     // Watch, Deals and Holidays are tabs on wide screens only: on a phone these links (the Latest film widget uses
