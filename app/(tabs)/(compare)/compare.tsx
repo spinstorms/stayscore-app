@@ -1,4 +1,4 @@
-import { shortHotel } from '../../../components/CompareMapSheet';
+import { HotelStrip, shortHotel } from '../../../components/CompareMapSheet';
 import { CompareActions } from '../../../components/CompareActions';
 import { ComparePen } from '../../../components/ComparePen';
 import { fmtNum } from '../../../lib/format';
@@ -908,10 +908,15 @@ function CompareScreen() {
           {/* Photo-First VS Stage */}
           {lap.on ? null : <View style={{ position: 'relative' }}>
             {(() => {
+              // each layout has a row of its own (its key): going from three hotels to two reused the old row, and the first
+              // photo kept its full width while the second was squashed to a strip (30 Dec 2026)
+              if (fixedTabs && isThreeWay && mapHotels.length === 3 && tab !== 'verdict' && fontScale <= 1.3) {
+                return <HotelStrip key="strip" hotels={mapHotels} photoH={isSplitScreen ? 190 : 0} low={!isSplitScreen && rail.right > 40} colours={false} onOpen={openHotel} onChange={(i) => { lightImpact(); setPickerTarget((['A', 'B', 'C'] as const)[i]); }} />;
+              }
               // two on a phone stand side by side, so the tabs are on the first screen (Oliver, 27 Dec 2026); very large
               // text keeps one over the other
               if (!isSplitScreen && !isThreeWay && fontScale <= 1.3) {
-                return <View style={[styles.selectorRow, { gap: 8 }]}>{slots.map((x) => draw(x, 'side'))}</View>;
+                return <View key="side" style={[styles.selectorRow, { gap: 8 }]}>{slots.map((x) => draw(x, 'side'))}</View>;
               }
               const winner = topCompareTies === 1 ? slots.find((x) => x.o?.greatStayOdds === topCompareOdds) : undefined;
               // two hotels side by side stay the same size; stacked, the winner goes on top and bigger, and with room for it
@@ -919,14 +924,14 @@ function CompareScreen() {
               // three on a wide screen with no single winner: the same size side by side (stacked, they shrank to thin strips)
               if (!winner && isThreeWay && isSplitScreen) {
                 return (
-                  <View style={[styles.selectorRow, { gap: splitGap }]}>
+                  <View key="three" style={[styles.selectorRow, { gap: splitGap }]}>
                     {slots.map((x) => draw(x, 'even'))}
                   </View>
                 );
               }
               if (!winner || (isSplitScreen && !isThreeWay)) {
                 return (
-                  <View style={[styles.selectorRow, isSplitScreen && !isThreeWay && { gap: splitGap }, (!isSplitScreen || isThreeWay) && styles.selectorCol]}>
+                  <View key={isSplitScreen && !isThreeWay ? 'pair' : 'stack'} style={[styles.selectorRow, isSplitScreen && !isThreeWay && { gap: splitGap }, (!isSplitScreen || isThreeWay) && styles.selectorCol]}>
                     {slots.map((x) => draw(x, 'even'))}
                   </View>
                 );
@@ -935,14 +940,14 @@ function CompareScreen() {
               // wide: the winner on the left, the other two stacked beside it
               if (isSplitScreen) {
                 return (
-                  <View style={[styles.selectorRow, { gap: splitGap }]}>
+                  <View key="winner" style={[styles.selectorRow, { gap: splitGap }]}>
                     <View style={{ flex: 1.25, minWidth: 0 }}>{draw(winner, 'winner')}</View>
                     <View style={{ flex: 1, minWidth: 0, gap: splitGap }}>{rest.map((x) => draw(x, 'other'))}</View>
                   </View>
                 );
               }
               return (
-                <View style={[styles.selectorRow, styles.selectorCol]}>
+                <View key="tall" style={[styles.selectorRow, styles.selectorCol]}>
                   {draw(winner, 'winner')}
                   {rest.map((x) => draw(x, 'other'))}
                 </View>

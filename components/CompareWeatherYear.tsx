@@ -83,8 +83,8 @@ export function CompareWeatherYear({ hotels, sc, style }: { hotels: Hotel[]; sc:
                   <Text style={[on, { fontSize: 19, lineHeight: 24, fontWeight: STRONG }]} numberOfLines={2} maxFontSizeMultiplier={1.2}>{r.h.name}</Text>
                   {c ? (
                     <>
-                      <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 10, marginBottom: 8 }}>
-                        <View style={{ flexShrink: 1 }}>
+                      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', columnGap: 10, rowGap: 4, marginBottom: 8 }}>
+                        <View style={{ flexShrink: 0 }}>
                           <Text style={[on, { fontSize: 62, lineHeight: 68, fontWeight: HEAVY, letterSpacing: -3 }]} maxFontSizeMultiplier={1}>{showTemp(c.high[m], false)}</Text>
                           <Text style={[on, { fontSize: 18, lineHeight: 23, fontWeight: STRONG }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.15}>{items[m].star ? '★ ' : ''}{t(items[m].shade.word)}</Text>
                         </View>

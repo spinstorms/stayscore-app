@@ -15,6 +15,8 @@ export type CompareMapProps = {
   coverBottom?: number;
   /** or beside it, on an open phone or a tablet */
   coverLeft?: number;
+  /** a shut Duo's side column, and the full-screen button */
+  coverRight?: number;
   /** a tap on the empty map */
   onTap?: () => void;
   /** the card on the Compare page: aimed once at the hotels, then never moved, by hand or by code */

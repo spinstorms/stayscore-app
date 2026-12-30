@@ -18,7 +18,7 @@ const IOS = process.env.EXPO_OS === 'ios' && parseInt(String(Platform.Version), 
  * The comparison map: each hotel on its brand logo plate, the airport, town centre, shops and sights round them, and a
  * line from every hotel to the place you tapped. Same camera handling as the directions map (DirectionsMap.native.tsx).
  */
-export default function CompareMap({ hotels, places, lines, fit, isDark, coverTop = 0, coverBottom = 0, coverLeft = 0, onTap, still, tiny = false }: CompareMapProps) {
+export default function CompareMap({ hotels, places, lines, fit, isDark, coverTop = 0, coverBottom = 0, coverLeft = 0, coverRight = 0, onTap, still, tiny = false }: CompareMapProps) {
   const appleRef = useRef<AppleMaps.MapView | null>(null);
   const googleRef = useRef<GoogleMaps.MapView | null>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
@@ -34,9 +34,12 @@ export default function CompareMap({ hotels, places, lines, fit, isDark, coverTo
   const safe = useMemo(() => (still ? NOTHING : measured && extra ? { ...measured, bottom: measured.bottom + extra } : measured), [still, measured, extra]);
   const safeKey = still ? '' : `${measuredKey}+${extra}`;
 
-  const fitKey = `${hotels.map((h) => h.id).join(',')}|${fit.map((p) => `${p.lat.toFixed(4)},${p.lng.toFixed(4)}`).join(';')}|${size.w}x${size.h}|${coverTop}|${coverBottom}|${coverLeft}|${safeKey}|${places.map((p) => `${p.id}${p.dot ? 'd' : ''}`).join(',')}`;
+  const fitKey = `${hotels.map((h) => h.id).join(',')}|${fit.map((p) => `${p.lat.toFixed(4)},${p.lng.toFixed(4)}`).join(';')}|${size.w}x${size.h}|${coverTop}|${coverBottom}|${coverLeft}|${coverRight}|${safeKey}|${places.map((p) => `${p.id}${p.dot ? 'd' : ''}`).join(',')}`;
   // Make a widget's small and medium pictures: drawn larger and shrunk (Apple's map cannot zoom out far enough in a tiny frame)
   const small = !!tiny && size.h > 0;
+  // little map in sight (a phone's box of distances covers most of it): the smaller plates, or three of them stood on each other and
+  // under the full-screen button (a shut Duo, 30 Dec 2026)
+  const snug = !still && size.h > 0 && size.w < 600 && size.h - coverTop - coverBottom < 400;
   const { camera, lift, miles } = useMemo(() => {
     const b = boundsOf(fit);
     const padLat = Math.max(0.002, (b.maxLat - b.minLat) * 0.06);
@@ -48,7 +51,7 @@ export default function CompareMap({ hotels, places, lines, fit, isDark, coverTo
     const plate = small ? hotels.map((h) => plateBoxFor({ id: h.id, brand: h.brand ?? null, name: h.name, pct: h.pct ?? null })) : [];
     const side = small ? Math.min(size.w * 0.34, Math.max(0, ...plate.map((x) => x.w)) * 0.5 + 8) : Math.min(100, size.w * 0.2);
     const aim = (up: number) => {
-      const cover = small ? { top: 58 + up, right: side, bottom: 14, left: side } : { top: 60 + up + coverTop, right: side, bottom: 34 + coverBottom, left: coverLeft + side };
+      const cover = small ? { top: 58 + up, right: side, bottom: 14, left: side } : { top: (snug ? 44 : 60) + up + coverTop, right: side + coverRight, bottom: 34 + coverBottom, left: coverLeft + side };
       let view = cameraForView(box, size.w, size.h, cover, 15);
       // the phones' maps stop zooming out here: a trip across countries stands on the picture's foot, its lowest hotel in sight
       if (small && size.w > 400 && view.zoom < 3) view = shiftForCover(b.minLat, (b.minLng + b.maxLng) / 2, 3, { top: size.h - 32, right: 0, bottom: 0, left: 0 });
@@ -58,7 +61,7 @@ export default function CompareMap({ hotels, places, lines, fit, isDark, coverTo
     // score was behind The Ungasan's logo)
     const lifts = (zoom: number, mid = 0, midLng = 0) => {
       const world = 256 * 2 ** zoom;
-      const k = still && !small ? 0.72 : 1;
+      const k = snug || (still && !small) ? 0.72 : 1;
       const set: { x: number; y: number; w: number; up: number }[] = [];
       const out: Record<string, number> = {};
       // the place somebody picked: its name hangs under its point (not with every place on the map: clearing them all
@@ -112,7 +115,9 @@ export default function CompareMap({ hotels, places, lines, fit, isDark, coverTo
     const wide = (s: string) => s.length * (IOS ? 9.5 : 8) + 18;
     const tall = IOS ? 32 : 26;
     const taken = [
-      ...hotels.map((h) => { const b1 = plateBoxFor({ id: h.id, brand: h.brand ?? null, name: h.name, pct: h.pct ?? null }); const foot = my(h.lat) * world - (lift[h.id] ?? 0); return { x: mx(h.lng) * world, w: b1.w, top: foot - b1.up, bottom: foot }; }),
+      ...hotels.map((h) => { const b1 = plateBoxFor({ id: h.id, brand: h.brand ?? null, name: h.name, pct: h.pct ?? null }); const foot = my(h.lat) * world - (lift[h.id] ?? 0); const k = snug ? 0.72 : 1; return { x: mx(h.lng) * world, w: b1.w * k, top: foot - b1.up * k, bottom: foot }; }),
+      // the stalk under a raised plate ran through the miles
+      ...hotels.filter((h) => (lift[h.id] ?? 0) > 0).map((h) => { const y = my(h.lat) * world; return { x: mx(h.lng) * world, w: 6, top: y - (lift[h.id] ?? 0), bottom: y }; }),
       ...places.filter((p) => !p.mid).map((p) => { const y = my(p.lat) * world; return p.dot ? { x: mx(p.lng) * world, w: 38, top: y - 19, bottom: y + 19 } : { x: mx(p.lng) * world, w: wide(p.name), top: y, bottom: y + tall }; }),
     ];
     const miles: Record<string, { lat: number; lng: number }> = {};
@@ -145,11 +150,11 @@ export default function CompareMap({ hotels, places, lines, fit, isDark, coverTo
   }, [fitKey]);
   const plates = useMemo<LogoPinItem[]>(
     () => [
-      ...hotels.filter((h) => lift[h.id] != null).map((h) => ({ id: h.id, brand: h.brand ?? null, name: h.name, pct: h.pct ?? null, showName: !h.brand, compact: still && !small, lift: lift[h.id] || undefined })),
+      ...hotels.filter((h) => lift[h.id] != null).map((h) => ({ id: h.id, brand: h.brand ?? null, name: h.name, pct: h.pct ?? null, showName: !h.brand, compact: snug || (still && !small), lift: lift[h.id] || undefined })),
       // one picture per kind of place: two sights share the camera
       ...places.flatMap((p, i): LogoPinItem[] => (p.dot && places.findIndex((q) => q.dot && q.icon === p.icon) < i ? [] : p.dot ? [{ id: `dot:${p.icon}`, name: '', dot: { icon: p.icon ?? 'location', bg: p.bg, ink: p.ink } }] : IOS ? [] : [{ id: `pill:${p.id}:${p.name}`, name: '', pill: { text: p.name, bg: p.bg, ink: p.ink } }])),
     ],
-    [hotels, places, still, small, lift],
+    [hotels, places, still, small, snug, lift],
   );
   const { icons, factory } = useLogoPinIcons(plates, true);
 
