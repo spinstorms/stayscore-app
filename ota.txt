@@ -1043,3 +1043,7 @@ Hotel pages: the look at the entrance (Look Around, Street View) is now the firs
 Compare: the photo opens the hotel and a pen on it changes it, The hotels straight after Verdict, Swap, Add a third, Link and Share as buttons, and the hotel list's X no longer hides behind the clock on a closed Duo
 A flight always opens its own page: from its notification, Lock Screen card, widget and the card on Home, also when it is in no trip (the Aeromexico notification opened the Thailand trip)
 Compare Quick view: the photo opens the hotel and the pen changes it, as on the full page
+iPhone, iPad and Duo: Flights is in the bar and the map is at the top of every page (Android's bar is unchanged)
+Hotel page: the VIP perks rate over the hotel's photo with one big price, Rate Scout beside it on wide screens
+Hotel page: our scores as blocks exactly as tall as the film beside them, with the total out of 25
+Flights by length: real coastlines for every flight, long and short

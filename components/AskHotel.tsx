@@ -72,9 +72,9 @@ export function WaitingBlocks({ isDark, inBox }: { isDark: boolean; inBox?: bool
 }
 
 /** the hotel's own photo with a big question and what to tap on it (also Rate Scout) */
-export function PhotoPanel({ photo, title, sub, onWidth, children }: { photo: Photo; title: string; sub?: string; onWidth?: (w: number) => void; children: React.ReactNode }) {
+export function PhotoPanel({ photo, title, sub, onWidth, minHeight, children }: { /** as tall as the box beside it, more photo at the top */ minHeight?: number; photo: Photo; title: string; sub?: string; onWidth?: (w: number) => void; children: React.ReactNode }) {
   return (
-    <View style={s.panel} onLayout={(e) => onWidth?.(e.nativeEvent.layout.width)}>
+    <View style={[s.panel, minHeight ? { minHeight, justifyContent: 'flex-end' } : null]} onLayout={(e) => onWidth?.(e.nativeEvent.layout.width)}>
       <Pic photo={photo} />
       <View style={{ gap: 3 }}>
         <Text style={[s.on, s.title]} accessibilityRole="header">{title}</Text>

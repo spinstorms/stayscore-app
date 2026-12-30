@@ -22,7 +22,6 @@ import { Modal } from '../SheetModal';
 const MONO = Platform.select({ ios: 'Menlo', default: 'monospace' });
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 let ringMemo: ReturnType<typeof decodeRings> | null = null;
-const DOTS = require('../../assets/flights/dot-map.png');
 
 /** the time on flip tiles, like the departure board above it: the numbers roll and settle one after the other */
 function FlipTime({ text, size = 44 }: { text: string; size?: number }) {
@@ -52,7 +51,7 @@ function FlipTime({ text, size = 44 }: { text: string; size?: number }) {
   );
 }
 
-/** the real route over a dotted world; the plane flies it, waits, and flies it again */
+/** the real route over the real coasts, near or far alike (Oliver, 30 Dec 2026: "They shouldn't look different when you tap between them"); the plane flies it, waits, and flies it again */
 function RouteMap({ from, to, width, height, ms = 5200, closest }: { from: string; to: string; width: number; height: number; /** how long the plane takes */ ms?: number; closest?: number }) {
   const still = useReduceMotion();
   const [go] = useState(() => new Animated.Value(0));
@@ -61,12 +60,10 @@ function RouteMap({ from, to, width, height, ms = 5200, closest }: { from: strin
   const { w, coast } = useMemo(() => {
     if (!a || !b || !width) return { w: null, coast: null };
     const route = flightRoute(a, b);
-    const w = routeWindow(route, width, height, 38, closest);
-    if (width / w.k > 110 || w.left < -180 || w.left + width / w.k > 180) return { w, coast: null };
-    // a short hop: seen this close the dots are only blobs, so the real coasts are drawn, in their real proportions
+    // in their real proportions
     const squash = Math.cos((((a.lat + b.lat) / 2) * Math.PI) / 180);
     const up = (lat: number) => lat / squash;
-    const near = routeWindow(route.map((q) => ({ lat: up(q.lat), lng: q.lng })), width, height, 38, 22);
+    const near = routeWindow(route.map((q) => ({ lat: up(q.lat), lng: q.lng })), width, height, 38, closest ?? 22);
     const sharp = 1.5;
     const uri = coastPicture((ringMemo ??= decodeRings(COUNTRY_SHAPES)), { ...near, k: near.k * sharp }, width * sharp, height * sharp, up, [157, 180, 255, 66], [airportCountry(from), airportCountry(to)].filter((c): c is string => !!c), [157, 180, 255, 140]);
     return { w: near, coast: uri };
@@ -103,16 +100,12 @@ function RouteMap({ from, to, width, height, ms = 5200, closest }: { from: strin
     turn = deg;
     return `${deg}deg`;
   });
-  const world = 360 * w.k;
   const label = (code: string, q: { x: number; y: number }, other: { x: number; y: number }) => (
     <RawText allowFontScaling={false} style={{ position: 'absolute', left: Math.max(2, Math.min(width - 42, q.x - 20)), top: q.y <= other.y && q.y > 24 ? q.y - 25 : Math.min(height - 18, q.y + 9), width: 40, textAlign: 'center', color: '#FFFFFF', fontSize: 13, fontWeight: '900', textShadowColor: '#0D1740', textShadowRadius: 5 }}>{code}</RawText>
   );
   return (
     <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width, height, overflow: 'hidden' }}>
-      {coast ? <RNImage source={{ uri: coast }} fadeDuration={0} style={{ position: 'absolute', left: 0, top: 0, width, height }} /> : [-1, 0, 1].map((n) => {
-        const left = (-180 - w.left) * w.k + n * world;
-        return left > width || left + world < 0 ? null : <RNImage key={n} source={DOTS} fadeDuration={0} style={{ position: 'absolute', left, top: (w.top - 90) * w.k, width: world, height: world / 2, opacity: 0.42, tintColor: '#9DB4FF' }} />;
-      })}
+      {coast ? <RNImage source={{ uri: coast }} fadeDuration={0} style={{ position: 'absolute', left: 0, top: 0, width, height }} /> : null}
       {at.map((q, i) => (
         <React.Fragment key={i}>
           <View style={{ position: 'absolute', left: q.x - 1.25, top: q.y - 1.25, width: 2.5, height: 2.5, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.4)' }} />
@@ -216,7 +209,7 @@ function LengthsSheet({ legs, onClose, onOpen, bg }: { legs: Parameters<typeof f
           </View>
           <View style={{ backgroundColor: bg, paddingTop: 14, paddingBottom: 6 }}>
             <View onLayout={(e) => setMapW(Math.round(e.nativeEvent.layout.width))} style={{ borderRadius: 24, overflow: 'hidden', backgroundColor: '#223C8C', backgroundImage: sky, experimental_backgroundImage: sky } as never}>
-              <RouteMap key={`${top.key}${mapW}${picked?.again ?? 0}`} from={top.from} to={top.to} width={mapW} height={mapW > 480 ? 250 : 184} closest={30} ms={2200 + Math.round((top.ms / max) * 3000)} />
+              <RouteMap key={`${top.key}${mapW}${picked?.again ?? 0}`} from={top.from} to={top.to} width={mapW} height={mapW > 480 ? 250 : 184} closest={22} ms={2200 + Math.round((top.ms / max) * 3000)} />
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingBottom: 14, paddingTop: 8 }}>
                 <View style={{ flex: 1, minWidth: 0 }} accessibilityLiveRegion="polite">
                   <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '900' }} numberOfLines={2} maxFontSizeMultiplier={1.4}>{airportTown(top.from)} {t('to')} {airportTown(top.to)}</Text>

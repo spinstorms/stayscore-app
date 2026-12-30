@@ -134,13 +134,13 @@ export default function TabsLayout() {
           <NativeTabs.Trigger.Icon sf={{ default: 'suitcase', selected: 'suitcase.fill' }} md="work" />
           <NativeTabs.Trigger.Label>{tr('Trips')}</NativeTabs.Trigger.Label>
         </NativeTabs.Trigger>
+        <NativeTabs.Trigger name="(flights)">
+          <NativeTabs.Trigger.Icon sf="airplane" md="flight" />
+          <NativeTabs.Trigger.Label>{tr('Flights')}</NativeTabs.Trigger.Label>
+        </NativeTabs.Trigger>
         <NativeTabs.Trigger name="(explore)">
           <NativeTabs.Trigger.Icon sf={{ default: 'magnifyingglass', selected: 'magnifyingglass' }} md="search" />
           <NativeTabs.Trigger.Label>{tr('Explore')}</NativeTabs.Trigger.Label>
-        </NativeTabs.Trigger>
-        <NativeTabs.Trigger name="(map)">
-          <NativeTabs.Trigger.Icon sf={{ default: 'map', selected: 'map.fill' }} md="map" />
-          <NativeTabs.Trigger.Label>{tr('Map')}</NativeTabs.Trigger.Label>
         </NativeTabs.Trigger>
         <NativeTabs.Trigger name="(compare)">
           <NativeTabs.Trigger.Icon sf="arrow.left.arrow.right" md="compare_arrows" />

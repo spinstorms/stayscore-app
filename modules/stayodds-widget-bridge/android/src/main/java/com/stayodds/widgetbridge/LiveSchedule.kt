@@ -224,7 +224,7 @@ internal object LiveSchedule {
     val res = s.o.optString("logoKey").takeIf { it.isNotBlank() }?.let { context.resources.getIdentifier(it, "drawable", context.packageName) } ?: 0
     val logo = if (res != 0) logoTile(context, res) else null
     val photo = savedPhoto(context, s.o.optString("imageKey"), 1)
-    (logo ?: photo?.let { square(it) })?.let { b.setLargeIcon(it) }
+    (logo ?: photo?.let { square(it) })?.let { b.setLargeIcon(sharpIcon(it)) }
     // the hotel's own photo when it is opened out
     if (photo != null) b.setStyle(NotificationCompat.BigPictureStyle().bigPicture(photo).setBigContentTitle(title).setSummaryText(text))
     try { m.notify(STAY_ID, b.build()) } catch (_: Throwable) {}

@@ -8,6 +8,7 @@
  * the chosen one to JS, here. Android: static shortcuts open stayodds:// links that expo-router follows by itself,
  * so nothing is needed in JS there. On an older build the module is missing and this does nothing.
  */
+import { routes } from './nav';
 import { useRouter } from 'expo-router';
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
@@ -20,7 +21,7 @@ export function quickActionHref(action: string): string | null {
     case 'trip':
       return '/my-trips';
     case 'around':
-      return `/map?near=1&t=${Date.now()}`;
+      return `${routes.mapFromPage}?near=1&t=${Date.now()}`;
     case 'search':
       return '/explore';
     case 'scout':

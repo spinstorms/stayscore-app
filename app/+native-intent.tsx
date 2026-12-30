@@ -28,7 +28,7 @@ export function redirectSystemPath({ path }: { path: string; initial: boolean })
     // a flight's notification, card or widget: each tap counts, so a second tap comes back to that flight after you have
     // looked at another one (30 Dec 2026)
     const fl = path.match(/^(?:stayodds:\/\/|\/)?\/?flights\/?\?(.*\bcarrier=.*)$/i);
-    if (fl) return `/flights?${fl[1]}&tap=${Date.now()}`;
+    if (fl) return `${process.env.EXPO_OS === 'ios' ? '/my-flights' : '/flights'}?${fl[1]}&tap=${Date.now()}`;
     const fp = path.match(/^(?:https?:\/\/(?:www\.)?stayodds\.com|stayodds:\/)?\/?flight\/?\?([^#]*)/i);
     if (fp) return `/flights?${fp[1]}`;
     // Watch, Deals and Holidays are tabs on wide screens only: on a phone these links (the Latest film widget uses
@@ -79,5 +79,7 @@ export function redirectSystemPath({ path }: { path: string; initial: boolean })
   } catch {
     // fall through to normal routing
   }
+  const onMap = /^(?:stayodds:\/\/|\/)?map(?=$|[?/])\/?(.*)$/.exec(path);
+  if (onMap && process.env.EXPO_OS === 'ios') return `/(tabs)/(explore)/map${onMap[1]}`;
   return path;
 }

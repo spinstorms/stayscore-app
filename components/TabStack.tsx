@@ -119,7 +119,10 @@ export function TabStack({
   tone,
   scrollEdge,
   back,
+  map,
 }: {
+  /** the map can open in this tab (app/(tabs)/(trip,trips,...)/map.tsx) */
+  map?: boolean;
   /** what lies behind the page as it floats in, when that is not the tone's own: Home flashed dark over the map's near-black
    *  (found 27 Dec 2026, filming the tabs) */
   back?: 'sand' | 'night';
@@ -133,6 +136,7 @@ export function TabStack({
   tone?: Tone;
 }) {
   const { options, iosTransparent } = useTabFrame({ hideHeader, transparentHeader, tone, scrollEdge, back });
+  const overMap = useTabFrame({ transparentHeader: true, tone: 'map' });
   return (
     <Stack
       // each tab's page floats in when you open it and whenever you come back to the tab (Oliver 20 Dec)
@@ -146,6 +150,7 @@ export function TabStack({
           headerTitle: iosTransparent ? '' : wordmark ? () => <StayOddsWordmark /> : title,
         }}
       />
+      {map ? <Stack.Screen name="map" options={{ ...overMap.options, title: '', headerTitle: '' }} /> : null}
     </Stack>
   );
 }

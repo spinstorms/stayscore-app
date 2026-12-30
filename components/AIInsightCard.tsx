@@ -38,7 +38,7 @@ const fmtDate = (s: string) => {
   }
 };
 
-export function AIInsightCard({ hotel, c, photo }: { hotel: Hotel; c: SectionColors; photo: Photo }) {
+export function AIInsightCard({ hotel, c, photo, tall }: { /** the height of the box beside it on a wide screen */ tall?: number; hotel: Hotel; c: SectionColors; photo: Photo }) {
   const [busy, setBusy] = useState(false);
   const [nights, setNights] = useState(4);
   const [range, setRange] = useState<'weeks' | 'season'>('weeks');
@@ -74,7 +74,7 @@ export function AIInsightCard({ hotel, c, photo }: { hotel: Hotel; c: SectionCol
 
   return (
     <View style={{ marginTop: 14 }}>
-      <PhotoPanel photo={photo} title={t('Rate Scout')} sub={range === 'season' ? t('Checks live prices across the next six months and marks the best months to visit ({0}).', { 0: t(best.shortLabel) }) : t('Checks live prices for the next six weeks and finds the cheapest dates.')}>
+      <PhotoPanel photo={photo} minHeight={scout || busy ? undefined : tall} title={t('Rate Scout')} sub={range === 'season' ? t('Checks live prices across the next six months and marks the best months to visit ({0}).', { 0: t(best.shortLabel) }) : t('Checks live prices for the next six weeks and finds the cheapest dates.')}>
         <View style={s.line}>
           {(['weeks', 'season'] as const).map((k) => <Pill key={k} on={range === k} label={k === 'weeks' ? t('Next 6 weeks') : t('Best value this season')} onPress={() => setRange(k)} />)}
         </View>

@@ -498,7 +498,7 @@ function StayOddsHomeScreen() {
     // a hotel the map can plot (a missing position comes through as 0,0: Beana Laponia, Oliver 17 Dec, opened the map
     // on the Four Seasons Koh Samui card instead)
     const pick = filtered.find((h) => Number.isFinite(h.lat) && Number.isFinite(h.lng) && (Math.abs(h.lat) > 0.01 || Math.abs(h.lng) > 0.01))?.id;
-    router.navigate({ pathname: '/map', params: { bounds: searchArea.bounds, area: searchArea.label, ...(pick ? { pick } : {}), t: String(Date.now()) } } as never);
+    router.navigate({ pathname: routes.mapPath, params: { bounds: searchArea.bounds, area: searchArea.label, ...(pick ? { pick } : {}), t: String(Date.now()) } } as never);
   };
   const mapButtonBottom =
     // at least the home-indicator height: the first frame can measure a zero inset, and the pill then opened under

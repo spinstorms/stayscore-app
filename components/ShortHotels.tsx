@@ -4,6 +4,7 @@
  * month, popular places, and everything else behind one "See more" button on the same page.
  * Oliver, 27 Dec 2026: "I really like this new one. Yeah, switch on the shorter hotels page."
  */
+import { routes } from '../lib/nav';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, AppState, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
@@ -114,7 +115,7 @@ function NearYou({ hotels, w, h2, onOpen }: { hotels: Hotel[]; w: number; h2: ob
     <View style={{ gap: 10 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
         <Text style={[h2, { flexShrink: 1 }]}>{t('Near you')}</Text>
-        <PressableBounce scaleTo={0.94} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('See the hotels near me on the map')} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 32 }} onPress={() => { lightImpact(); router.navigate({ pathname: '/map', params: { near: '1', t: String(Date.now()) } } as never); }}>
+        <PressableBounce scaleTo={0.94} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('See the hotels near me on the map')} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 32 }} onPress={() => { lightImpact(); router.navigate({ pathname: routes.mapPath, params: { near: '1', t: String(Date.now()) } } as never); }}>
           <Ionicons name="map-outline" size={17} color="#E8501A" />
           <Text style={{ fontSize: 16, fontWeight: '800', color: colors.inkPrimary }}>{t('Map')}</Text>
         </PressableBounce>

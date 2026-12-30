@@ -11,14 +11,14 @@ const IOS = process.env.EXPO_OS === 'ios';
 
 /**
  * iPhone & iPhone Duo secondary shortcut group (`Insights`, `Watch`, `Deals`, `Holidays`).
- * Primary 5 tabs in NativeTabs are now: `Home`, `Trips`, `Explore`, `Map`, `Compare`.
+ * Primary 5 tabs in NativeTabs are now: `Home`, `Trips`, `Flights`, `Explore`, `Compare`.
  * Collapses to a single compact menu icon whenever a Duo side rail is present so active
  * Live Activities (podcasts, timers, navigation) NEVER push the two rail pills into each other.
  */
 /** night circle behind toolbar icons, shared with the hotel page's Back and Explore's filter button */
 export const DARK_CIRCLE = '#3A302A';
 
-export function RailShortcuts({ onDarkBackdrop = false, back }: { onDarkBackdrop?: boolean; /** the way back to where this page was opened from, first in the row */ back?: () => void } = {}) {
+export function RailShortcuts({ onDarkBackdrop = false, back, noMap }: { onDarkBackdrop?: boolean; /** on the map itself */ noMap?: boolean; /** the way back to where this page was opened from, first in the row */ back?: () => void } = {}) {
   const router = useRouter();
   // the round glass buttons drew a dark icon on grey glass at night (QA 12 Dec 2026): icons follow Light / Dark
   const { isDark } = useThemeColors();
@@ -68,9 +68,8 @@ export function RailShortcuts({ onDarkBackdrop = false, back }: { onDarkBackdrop
           </Stack.Toolbar.MenuAction>
         </Stack.Toolbar.Menu>
       </Stack.Toolbar.Menu>}
-      {/* Flights, one tap from every screen (Oliver, 27 Dec 2026: "we've called it a flight tracker now ... so we should
-          have flights be accessible on every screen") */}
-      <Stack.Toolbar.Button icon="airplane" {...btn} iconRenderingMode="template" accessibilityLabel={t('Flights')} onPress={() => router.push('/flights' as never)} />
+      {/* the map, where Flights was: Flights is in the bar now (Oliver, 30 Dec 2026) */}
+      {noMap ? null : <Stack.Toolbar.Button icon="map" {...btn} iconRenderingMode="template" accessibilityLabel={t('Map')} onPress={() => router.push('/map' as never)} />}
     </Stack.Toolbar>
   );
 }

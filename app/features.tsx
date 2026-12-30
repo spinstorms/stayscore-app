@@ -1,3 +1,4 @@
+import { routes } from '../lib/nav';
 import { LaptopPhoto, LaptopTop } from '../components/LaptopTop';
 import { useLaptop } from '../lib/laptop';
 import { Image } from 'expo-image';
@@ -58,7 +59,7 @@ function sections(isSplitScreen: boolean): { id: string; title: string; rows: Ro
           go: push('/explore'),
           how: t('In Explore, type a sentence in the search box, like "quiet beach hotel for two in May", then tap Ask StayOdds.'),
         },
-        { ion: 'map-outline', md: 'map', title: t('Map'), sub: t('Hotels around you and anywhere in the world'), go: push('/map') },
+        { ion: 'map-outline', md: 'map', title: t('Map'), sub: t('Hotels around you and anywhere in the world'), go: push(routes.mapFromPage) },
         { ion: 'git-compare-outline', md: 'compare-arrows', title: t('Compare'), sub: t('Side by side, and on a map with the distances'), go: push('/compare') },
         ...(isSplitScreen ? [{ ion: 'copy-outline', md: 'compare', title: t('Quick compare beside the list'), sub: t('Open a hotel in Explore, tap Split Compare, then tap a second hotel'), go: push('/explore') }] : []),
         { ion: 'thermometer-outline', md: 'thermostat', title: t('Compare the weather'), sub: t('In Compare: slide a month and see it at every hotel'), go: push('/compare') },
@@ -87,7 +88,7 @@ function sections(isSplitScreen: boolean): { id: string; title: string; rows: Ro
           go: push('/explore'),
           how: t('Open any hotel and scroll to Rate Scout. Pick the next six weeks or the season, and it lists the cheapest stays first. It shows on hotels with live prices.'),
         },
-        { ion: 'pricetag-outline', md: 'payments', title: t('Prices for your dates'), sub: t('Live prices a night on the map and in Explore'), go: push('/map'), how: t('On the Map tab, tap Prices for your dates and pick your nights.') },
+        { ion: 'pricetag-outline', md: 'payments', title: t('Prices for your dates'), sub: t('Live prices a night on the map and in Explore'), go: push(routes.mapFromPage), how: t('On the Map tab, tap Prices for your dates and pick your nights.') },
         { ion: 'flash-outline', md: 'local-offer', title: t('Deals'), sub: t('Offers and perks for your trip'), go: push('/offers') },
         { ion: 'calendar-outline', md: 'event', title: t('Holiday dates'), sub: t('School and bank holidays, when prices jump'), go: push('/holiday-dates') },
         { ion: 'bar-chart-outline', md: 'bar-chart', title: t('A year of prices'), sub: t('The cheapest and most expensive weeks, on a hotel’s page and in Compare'), go: push('/explore') },

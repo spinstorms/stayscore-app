@@ -129,7 +129,7 @@ export function SotdTop({ hotels, onOpen }: { hotels: Hotel[]; onOpen: (h: Hotel
 }
 
 /** a flight opens its own page, never Trips: one added by its number is in no trip (Oliver, 30 Dec 2026) */
-const toFlight = (leg: NextFlight['leg']) => go({ pathname: '/flights', params: { carrier: leg.carrier || '', date: leg.date || '' } });
+const toFlight = (leg: NextFlight['leg']) => { lightImpact(); router.navigate(routes.flights(leg) as never); };
 
 function TodayTop({ hotels, trips, onOpen }: Pick<Props, 'hotels' | 'trips' | 'onOpen'>) {
   const flight = useFlightOnTop(trips, hotels);
@@ -303,7 +303,7 @@ function FlightToday({ hotels, trip, next, onOpenTrips }: { hotels: Hotel[]; tri
     <View style={{ borderRadius: 24, overflow: 'hidden', backgroundColor: isDark ? '#1F1B18' : '#FFFFFF', ...photoBox }}>
       <PressableBounce
         scaleTo={0.98}
-        onPress={() => go({ pathname: '/flights', params: { carrier: leg.carrier || '', date: leg.date || '' } })}
+        onPress={() => toFlight(leg)}
         accessibilityRole="button"
         accessibilityLabel={`${title}. ${[leg.carrier, `${leg.fromCode ?? ''} ${leaves}`, `${leg.toCode ?? ''} ${lands}`].filter(Boolean).join(', ')}`}
         accessibilityHint={t('Opens this flight in Flights')}
@@ -358,7 +358,7 @@ function ExampleFlightRow({ next }: { next: NextFlight }) {
       }
       title={leg.fromCode && leg.toCode ? `${leg.fromCode} → ${leg.toCode}` : leg.carrier || t('Flights')}
       sub={[t('Example flight'), days != null && days >= 0 ? inTime(days) : ''].filter(Boolean).join(' · ')}
-      onPress={() => go({ pathname: '/flights', params: { carrier: leg.carrier || '', date: leg.date || '' } })}
+      onPress={() => toFlight(leg)}
     />
   );
 }
@@ -532,7 +532,7 @@ function Today({ w, hotels, trips, recentIds, focused, tentTip, foldGap, onOpen,
 const nearPins = (list: ReturnType<typeof useNearYou>['nearby']) => [...list].sort((a, b) => a.distanceKm - b.distanceKm).slice(0, 5).map((n) => ({ id: n.hotel.id, name: n.hotel.name, brand: n.hotel.brand, pct: n.score, color: '#E8501A', lat: n.hotel.lat as number, lng: n.hotel.lng as number }));
 const openNearMap = () => {
   lightImpact();
-  router.navigate({ pathname: '/map', params: { near: '1', t: String(Date.now()) } } as never);
+  router.navigate({ pathname: routes.mapPath, params: { near: '1', t: String(Date.now()) } } as never);
 };
 const OpenMapPill = () => (
   <View pointerEvents="none" style={{ position: 'absolute', right: 12, bottom: 12, flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 40, borderRadius: 20, paddingHorizontal: 15, backgroundColor: '#FFFFFF' }}>

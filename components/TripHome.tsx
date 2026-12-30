@@ -631,7 +631,7 @@ export function TripHome() {
               chips={understoodChips}
               count={ready && results.length ? results.length : null}
               spare={results[limit]}
-              onMap={ready && resultsArea ? () => router.navigate({ pathname: '/map', params: { bounds: resultsArea, area: query, t: String(Date.now()) } } as never) : undefined}
+              onMap={ready && resultsArea ? () => router.navigate({ pathname: routes.mapPath, params: { bounds: resultsArea, area: query, t: String(Date.now()) } } as never) : undefined}
               onClose={closeSearch}
             />
             {!ready ? (

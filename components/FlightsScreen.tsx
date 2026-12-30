@@ -6,7 +6,7 @@ import { fmtNum } from '../lib/format';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons, RoutePlane } from '../lib/SystemIcon';
 import { Image as ExpoImage } from 'expo-image';
-import { router, Stack, useIsFocused } from 'expo-router';
+import { router, Stack, useIsFocused, useSegments } from 'expo-router';
 import { DelayChips } from './trips/NextUpBlock';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Animated, BackHandler, Easing, I18nManager, Image, Keyboard, Linking, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text as RawText, TextInput, useWindowDimensions, View } from 'react-native';
@@ -25,6 +25,7 @@ import * as Clipboard from 'expo-clipboard';
 import ViewShot from 'react-native-view-shot';
 import { FLOAT_GAP, floatBox, floatRoom, screenCorners, photoBox } from '../lib/floatBox';
 import { useFoldablePosture, useRailInsets } from '../lib/layout';
+import { RailShortcuts } from './RailShortcuts';
 import { useLaptop } from '../lib/laptop';
 import { LaptopTop } from './LaptopTop';
 import { shareImageFile } from '../lib/shareImage';
@@ -2612,6 +2613,9 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
   // iPhone Duo: the status bar runs down one side, whichever edge it is on
   const sideCol = Math.max(insets.left, insets.right) > 40 ? Math.max(insets.left, insets.right) : 0;
   const { width: winW, height: winH } = useWindowDimensions();
+  // iPhone and iPad, in the bar's own tab: the iPhone's bar lies over the foot of the page (the Duo's is at the side, the iPad's at the top)
+  const inTab = !WEB && (useSegments()[0] as string) === '(tabs)';
+  const barH = inTab && IOS && !sideCol && !(Platform as unknown as { isPad?: boolean }).isPad ? 56 : 0;
   const home = useHomeTimeZone();
   const [country, setCountry] = useState<string | null>(null);
   const [flights, setFlights] = useState<FlightItem[] | null>(null);
@@ -2900,6 +2904,8 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
   // folded iPhone Duo: our own rail inside the sheet's right margin, riding with it, instead of the system's header Back
   // and bottom toolbar, which stayed put while the sheet moved (Oliver 20 Dec, from Flighty)
   const duoRail = IOS && !WEB && !!sideCol && !wide && !lap.on;
+  // in the bar's own tab the bar stands in that column, so the card stops beside it and keeps its own close button (30 Dec 2026)
+  const ownRail = duoRail && !inTab;
   const pad = 16;
   const mapX = Math.min(Math.round(winW / 2), rail.left + 560 + pad * 2);
   const leftW = wide ? mapX - rail.left - pad * 2 : avail - pad * 2;
@@ -2963,7 +2969,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
       <Ionicons name="add" size={28} color="#FFFFFF" />
     </PressableBounce>
   ) : undefined;
-  const pageHead = <FullTop page="flights" title="My Flights" right={addRound} tabs={FLIGHT_TABS} value={tab} onChange={chooseTab} edge={pad} noPlane noWatch header={!bare} fitTabs={wide && !WEB} lead={bare ? <PressableBounce scaleTo={0.9} hitSlop={10} onPress={() => { lightImpact(); if (router.canGoBack()) router.back(); else router.replace('/'); }} accessibilityRole="button" accessibilityLabel={t('Back')} style={{ width: 34, height: 44, justifyContent: 'center' }}><Ionicons name="arrow-back" size={26} color={colors.inkPrimary} /></PressableBounce> : undefined} bg={IOS ? 'transparent' : undefined /* the bar floats over a flight's own map */} />;
+  const pageHead = <FullTop page="flights" title="My Flights" right={addRound} tabs={FLIGHT_TABS} value={tab} onChange={chooseTab} edge={pad} tab={inTab} noPlane={IOS || !inTab} noWatch header={!bare} fitTabs={wide && !WEB} lead={bare && !inTab ? <PressableBounce scaleTo={0.9} hitSlop={10} onPress={() => { lightImpact(); if (router.canGoBack()) router.back(); else router.replace('/'); }} accessibilityRole="button" accessibilityLabel={t('Back')} style={{ width: 34, height: 44, justifyContent: 'center' }}><Ionicons name="arrow-back" size={26} color={colors.inkPrimary} /></PressableBounce> : undefined} bg={IOS ? 'transparent' : undefined /* the bar floats over a flight's own map */} />;
 
   // the card is the button too, so the row above it only shows on the map
   const empty = list.length || tab === 'map' ? null : tab === 'family' ? (
@@ -3346,13 +3352,13 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
     // Android on its side: the navigation buttons or the camera take one edge, so each side keeps its own space there (the
     // Duo's card runs under its clock column on purpose)
     const edgeL = IOS ? 0 : insets.left;
-    const edgeR = IOS ? 0 : insets.right;
+    const edgeR = IOS ? (duoRail && inTab ? sideCol - 6 : 0) : insets.right;
     const cardX = 11 + edgeL;
     const cardW = winW - 22 - edgeL - edgeR;
     // folded Duo: its buttons sit in a gutter inside the card's right side, which the text stays out of (Oliver 14 Dec)
-    const gutter = IOS && sideCol ? 58 : 0;
+    const gutter = IOS && sideCol && !(duoRail && inTab) ? 58 : 0;
     // Android draws under the navigation bar, so the card stops above it and shows its bottom corners (Oliver 22 Dec)
-    const cardBottom = IOS ? 34 : insets.bottom + 16;
+    const cardBottom = (IOS ? 34 : insets.bottom + 16) + barH;
     // folded Duo: the sheet offset at which the whole group of buttons no longer fits; below it only the first two stay
     const duoButtons = 2 + (hero.tripId ? 1 : 0) + 1;
     // (zoomed in on a plane that is really heard, the map is flat and fills the screen too)
@@ -3390,13 +3396,13 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
           </View>
           <ScrollView keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets ref={cardScroll} showsVerticalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e) => (cardAtTop.current = e.nativeEvent.contentOffset.y <= 2)}>
             <View {...sheetPan.panHandlers}>
-              <HeroCard key={hero.key} f={hero} live={liveOf(hero)} onRemoved={flightChanged} width={cardW - gutter} now={now} noMap flat onShare={shareFlight} onClose={duoRail ? undefined : () => showCard(false)} photoW={gutter ? cardW : undefined} />
+              <HeroCard key={hero.key} f={hero} live={liveOf(hero)} onRemoved={flightChanged} width={cardW - gutter} now={now} noMap flat onShare={shareFlight} onClose={ownRail ? undefined : () => showCard(false)} photoW={gutter ? cardW : undefined} />
               <View style={{ height: 16 }} />
             </View>
           </ScrollView>
         </Animated.View>
-        {duoRail && cardOpen ? <MapSizeButton onPress={openFull} style={{ position: 'absolute', top: Math.max(insets.top, 12) + 6, left: 14 + insets.left }} /> : null}
-        {duoRail && cardOpen ? (
+        {ownRail && cardOpen ? <MapSizeButton onPress={openFull} style={{ position: 'absolute', top: Math.max(insets.top, 12) + 6, left: 14 + insets.left }} /> : null}
+        {ownRail && cardOpen ? (
           // one group at the card's top corner, moving with it, instead of the system's buttons, which stayed put (Oliver 20 Dec)
           <Animated.View pointerEvents="box-none" style={{ position: 'absolute', zIndex: 20, left: winW - Math.round(sideCol / 2) - 30, top: listTop + 16, transform: [{ translateY: sheetY }] }}>
             <RailGroup>
@@ -3412,7 +3418,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
           </Animated.View>
         ) : null}
         {/* Trip and Weather, over the map: at the foot of the page they covered the airports' names (27 Dec 2026) */}
-        {duoRail || !cardOpen ? null : <View pointerEvents="box-none" style={[pillRow, { top: insets.top + (IOS ? 56 : 12), right: 12 + insets.right }]}>{/* under the phone's own bar: a button inside it never gets the tap */}{pills()}<MapSizeButton onPress={openFull} /></View>}
+        {ownRail || !cardOpen ? null : <View pointerEvents="box-none" style={[pillRow, { top: insets.top + (IOS && !sideCol ? 56 : 12), right: 12 + insets.right }]}>{/* under the phone's own bar: a button inside it never gets the tap */}{pills()}<MapSizeButton onPress={openFull} /></View>}
       </>
     );
   };
@@ -3439,7 +3445,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
   return (
     <View style={{ flex: 1, backgroundColor: colors.sand }} onLayout={(e) => { const { width: w, height: h } = e.nativeEvent.layout; if (!layer) setArea((a) => (a.w === Math.round(w) && a.h === Math.round(h) ? a : { w: Math.round(w), h: Math.round(h) })); }}>
       {/* the folded Duo's open flight has its own buttons, and Android's open flight has the whole screen */}
-      <Stack.Screen options={IOS ? { title: '', headerTitle: '', /* no plane button on Flights itself */ unstable_headerRightItems: undefined, headerShown: !(duoRail && layer), headerTintColor: pageLight ? '#FFFFFF' : colors.accent } : { headerShown: !layer && !bare && !phoneMap }} />
+      <Stack.Screen options={IOS ? { title: '', headerTitle: '', /* no plane button on Flights itself */ unstable_headerRightItems: undefined, headerShown: !(ownRail && layer), headerTintColor: pageLight ? '#FFFFFF' : colors.accent } : { headerShown: !layer && !bare && !phoneMap }} />
       {pageFocused && Platform.OS === 'android' ? <StatusBar style={pageLight ? 'light' : 'dark'} /> : null}
       {watched ? <LiveLook key={watched.key} f={watched} onLive={setLook} /> : null}
       {familySheet}
@@ -3471,7 +3477,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
                   {everyRoute ? null : <View pointerEvents="box-none" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{pills()}</View>}
                 </View>
               )}
-              <View pointerEvents="box-none" style={{ position: 'absolute', left: rail.left, right: 0, bottom: insets.bottom + 24 }}>
+              <View pointerEvents="box-none" style={{ position: 'absolute', left: rail.left, right: 0, bottom: insets.bottom + 24 + barH }}>
                 {mine.length ? (
                   <RouteStrip
                     flights={[...live, ...past.slice(0, 12)]}
@@ -3493,7 +3499,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
               keyboardShouldPersistTaps="handled"
               automaticallyAdjustKeyboardInsets
               showsVerticalScrollIndicator={false}
-              contentContainerStyle={{ paddingHorizontal: wide ? 0 : pad, paddingTop: 2, paddingBottom: insets.bottom + 96, width: '100%', maxWidth: wide || lap.on ? undefined : 760, alignSelf: 'center' }}
+              contentContainerStyle={{ paddingHorizontal: wide ? 0 : pad, paddingTop: 2, paddingBottom: insets.bottom + 96 + barH, width: '100%', maxWidth: wide || lap.on ? undefined : 760, alignSelf: 'center' }}
             >
               {lapCard ? (
                 <View style={[s.panel, { backgroundColor: p.CARD, marginTop: 6 }]}>
@@ -3574,6 +3580,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
           {phoneCard()}
         </Reanimated.View>
       ) : null}
+      {inTab && IOS && !canBack && !(ownRail && layer) ? <RailShortcuts onDarkBackdrop={layer || phoneMap} /> : null}
       {/* iPhone: the system's own glass buttons. Back closes a flight you opened here; opened from a link, it goes back there */}
       {canBack && IOS ? (
         <Stack.Toolbar placement="left" tintColor="#FFFFFF">

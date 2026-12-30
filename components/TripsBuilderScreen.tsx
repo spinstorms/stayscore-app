@@ -1,3 +1,4 @@
+import { routes } from '../lib/nav';
 import { openFlightLink } from '../lib/openFlightLink';
 import { isTripShared, noteLocalChange, onSyncedMeta } from '../lib/sync';
 import { isPastTrip, tripEnd, tripLeaves, tripStart } from '../lib/pastTrips';
@@ -2698,7 +2699,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
             onBackToHotel={(h) => {
               if (Number.isFinite(h.lat as number) && Number.isFinite(h.lng as number)) directionsToHotel({ ...h, lat: h.lat as number, lng: h.lng as number }, computeStayOdds(h).greatStayOdds);
             }}
-            onAroundHere={() => router.push(`/map?around=${Date.now()}` as never)}
+            onAroundHere={() => router.push(`${routes.mapPath}?around=${Date.now()}` as never)}
             onSelectStop={openHotel}
             onTapMap={tripGlance ? undefined : () => setWantFull((v) => !v)}
             onSelectSearchPin={(h) => {

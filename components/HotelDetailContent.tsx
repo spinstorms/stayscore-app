@@ -50,6 +50,7 @@ import { ShortsShelf } from './video/ShortsShelf';
 import { shortsForHotel } from '../lib/hotelShorts';
 import { StayedHere } from './StayedHere';
 import { WhenBox } from './WhenBox';
+import { OurStay } from './OurStay';
 import { PerksYearCard } from './PerksYearCard';
 import { PriceNowBox } from './PriceNowBox';
 import { PriceYearCard } from './PriceYearCard';
@@ -59,7 +60,7 @@ import { InsightBox } from './InsightBox';
 import { VisitNowBar } from './VisitNowBar';
 import { LookAroundCard } from './LookAroundCard';
 import { dkBg, dkBorder, dkFg, darkStylesFor } from '../lib/darkStyles';
-import { Group, GuestRatings, ScoreTiles, LinkRow, TextRow, type GuestSite, type SectionColors } from './HotelSections';
+import { Group, GuestRatings, LinkRow, TextRow, type GuestSite, type SectionColors } from './HotelSections';
 import { t } from '../lib/i18n';
 import { exactDatesKey } from '../lib/dates';
 import { RankListModal, rankListFor } from './RankListModal';
@@ -186,6 +187,7 @@ export function HotelDetailContent({
   const priceYear = useHotelYear(hotel.id);
   /** enough for the chart on the Prices tab, which can be about four months */
   const priceChart = useHotelYear(hotel.id, SHORT_YEAR);
+  const [whenH, setWhenH] = useState(0); // the dates box, for the photo beside it
   const [datesY, setDatesY] = useState(0); // the dates box, inside Prices
   // a trip stop opens straight on Prices with its exact dates (when=YYYY-MM-DD_YYYY-MM-DD), a widget's usual price
   // with none (when=prices)
@@ -365,7 +367,7 @@ export function HotelDetailContent({
             primary: true,
             run: () => showDirections({ lat: hotel.lat as number, lng: hotel.lng as number, name: hotel.name, hotelId: hotel.id, brand: hotel.brand, subtitle: [hotel.location, hotel.country].filter(Boolean).join(', ') || null }),
           },
-          { key: 'map', icon: 'map-outline' as const, label: t('Map'), run: () => router.navigate({ pathname: '/map', params: { hotel: hotel.id, t: String(Date.now()) } } as never) },
+          { key: 'map', icon: 'map-outline' as const, label: t('Map'), run: () => router.navigate({ pathname: routes.mapFromPage, params: { hotel: hotel.id, t: String(Date.now()) } } as never) },
         ]
       : []),
     {
@@ -465,27 +467,20 @@ export function HotelDetailContent({
     ...(postcardAvailable() ? [{ icon: 'image-outline' as const, name: 'Make a postcard', photo: heroPic, onPress: () => void drawPostcard() }] : []),
   ];
   // Scores first: our stay leads only when we filmed and scored it; otherwise the guest scores lead
+  // our own words once: the line on where we differ often starts with the verdict itself (The Sira, 30 Dec 2026)
+  const differs = o.opinionGap.narrative && !(hotel.verdict && o.opinionGap.narrative.includes(hotel.verdict.slice(0, 40))) ? `${t('Where our take differs')}: ${o.opinionGap.narrative}` : null;
+  const film = videoUrl && !isShortTour ? <View style={{ borderRadius: 24, overflow: 'hidden' }}><InlineVideo url={videoUrl} aspect={16 / 9} badge="Our filmed stay" /></View> : null;
+  const scored = Boolean(o.firstHand && s);
   const ourStayGroup = !o.firstHand && !o.visited ? null : (
     <>
-      <Group title={t('Our stay')} sub={o.firstHand ? t('filmed and scored by us') : undefined} c={secC}>
-        {o.firstHand && s ? (
-          <>
-            {hotel.verdict ? <TextRow c={secC} text={t(hotel.verdict)} /> : null}
-            <ScoreTiles
-              c={secC}
-              items={([
-                ['Rooms', s.rooms, 'bed-outline'],
-                ['Vibe and layout', s.grounds, 'leaf-outline'],
-                ['Food', s.food, 'restaurant-outline'],
-                ['Service', s.service, 'people-outline'],
-                ['Value', s.value, 'pricetag-outline'],
-              ] as [string, number | null | undefined, keyof typeof Ionicons.glyphMap][])
-                .filter(([, v]) => v != null)
-                .map(([k, v, icon]) => ({ key: k, icon, value: `${Number(v)}`, out: '/5', label: t(k) }))}
-            />
-            {o.opinionGap.narrative ? <TextRow c={secC} muted text={`${t('Where our take differs')}: ${o.opinionGap.narrative}`} /> : null}
-          </>
-        ) : (
+      {scored && s ? (
+        <View style={{ marginTop: 22, gap: 12 }}>
+          <OurStay scores={s} film={duoSpread ? film : null} words={hotel.verdict} isDark={isDark} />
+          {differs ? <Text style={{ fontSize: 15, lineHeight: 21, color: secC.muted, paddingHorizontal: 4 }}>{differs}</Text> : null}
+        </View>
+      ) : null}
+      {scored && !(videoUrl && isShortTour) ? null : <Group title={scored ? undefined : t('Our stay')} c={secC}>
+        {scored ? null : (
           <LinkRow
             c={secC}
             icon="videocam-outline"
@@ -504,12 +499,8 @@ export function HotelDetailContent({
         {videoUrl ? (
           <LinkRow c={secC} icon="play-circle" iconColor={secC.orange} label={hotel.coverageType === 'Short Tour' ? t('Watch our short') : t('Watch our stay')} onPress={() => openExternalUrl(videoUrl)} last />
         ) : null}
-      </Group>
-      {videoUrl && !isShortTour && !tabletopSplit && !duoSpread ? (
-        <View style={{ marginTop: 10, borderRadius: 18, overflow: 'hidden' }}>
-          <InlineVideo url={videoUrl} aspect={16 / 9} badge="Our video review" />
-        </View>
-      ) : null}
+      </Group>}
+      {film && !tabletopSplit && !duoSpread ? <View style={{ marginTop: 12 }}>{film}</View> : null}
       {hotelShorts.length && !tabletopSplit && !duoSpread ? (
         <View style={{ marginTop: 10 }}>
           <ShortsShelf shorts={hotelShorts} ink={sc.ink} sub={sc.muted} card={sc.card} border={sc.border} posterW={140} />
@@ -761,11 +752,12 @@ export function HotelDetailContent({
   // the cards under the price chart: in a line on a phone, in two level columns where there is room (Oliver 26 Dec 2026,
   // iPad and open Duo: beside the dates box there was only an empty column)
   const whenCard = (
-        <View style={[styles.sectionCard, { backgroundColor: sc.card, borderColor: sc.border }]}>
+        <View onLayout={(e) => setWhenH(Math.round(e.nativeEvent.layout.height))} style={[styles.sectionCard, { backgroundColor: sc.card, borderColor: sc.border }]}>
           {/* the group heading above already says Prices (it showed twice, QA 12 Dec 2026) */}
           {hotel.priceRange ? <Text style={[styles.subtitle, { color: sc.sub }]}>{yearRange ?? `From ${hotel.priceRange}`}</Text> : null}
           <TipBubble tip="fold-hide-prices" when={isFoldable} />
           <WhenBox
+            photo={pic(3)}
             bookingUrl={hotel.bookingUrl}
             priceFrom={hotel.priceRange ? hotel.priceRange.replace(/\s*\/\s*night/i, '') : undefined}
             when={pickedWhen ?? when}
@@ -1038,19 +1030,12 @@ export function HotelDetailContent({
               <StayedHere hotelId={hotel.id} />
               {blocks}
               <AskHotel key={`${hotel.id}-ask`} hotel={hotel} photo={heroPic} isDark={isDark} />
-              {(videoUrl && !isShortTour) || ourStayGroup ? (
+              {duoSpread && film && !scored ? (
                 <>
                   <View style={{ height: 12 }} />
-                  <TwoColumns
-                    one={!duoSpread}
-                    key={hotel.id}
-                    items={[
-                      { key: 'film', node: videoUrl && !isShortTour ? <View style={{ borderRadius: 24, overflow: 'hidden' }}><InlineVideo url={videoUrl} aspect={16 / 9} badge="Our filmed stay" /></View> : null },
-                      { key: 'ours', node: ourStayGroup },
-                    ]}
-                  />
+                  <TwoColumns key={hotel.id} items={[{ key: 'film', node: film }, { key: 'ours', node: ourStayGroup }]} />
                 </>
-              ) : null}
+              ) : ourStayGroup}
               {glanceCard}
               {knowCard}
               {planGroup}
@@ -1077,15 +1062,17 @@ export function HotelDetailContent({
                 <TwoColumns
                 one={!duoSpread}
                   key={hotel.id}
-                  beside="dates"
+                  beside={duoSpread ? 'scout' : 'dates'}
                   again={`${barDates?.checkin}${barDates?.checkout}${barDates?.total ?? ''}${Boolean(priceChart)}`}
                   items={[
                     { key: 'when', node: whenCard },
+                    // beside the dates there was only an empty column (Oliver, 30 Dec 2026)
+                    { key: 'scout', node: duoSpread ? <View style={{ marginTop: -14 }}><AIInsightCard key={`${hotel.id}-scout`} hotel={hotel} c={secC} photo={heroPic} tall={whenH > 80 && !barDates ? whenH - (priceChart ? 44 : 0) : undefined} /></View> : null },
                     { key: 'dates', node: priceChart ? <View style={{ marginTop: -12 }}>{datesCard}</View> : null },
                     { key: 'perks', node: <View style={{ marginTop: -12 }}>{perksCard}</View> },
                   ]}
                 />
-                <AIInsightCard key={`${hotel.id}-scout`} hotel={hotel} c={secC} photo={heroPic} />
+                {duoSpread ? null : <AIInsightCard key={`${hotel.id}-scout`} hotel={hotel} c={secC} photo={heroPic} />}
               </View>
             </View>
           ) : spreadTab === 'weather' ? (

@@ -127,7 +127,9 @@ export function SimpleFlights() {
   const soon = next && next.at - now < DAY ? next : null;
   const to = next ? airportCountry((next.leg.toCode || '').toUpperCase()) : null;
   const pick = (a: string, b: string) => region(isoForCountry(a.replace(/-/g, ' ')) === to ? b : a);
-  const open = (params: Record<string, string>) => go('flights', params, '/flights');
+  // in its own tab the page changes in place, so the bar stays; opened over another page, the flight opens over that
+  const inTab = (useSegments()[0] as string) === '(tabs)';
+  const open = (params: Record<string, string>) => (inTab ? router.setParams({ add: undefined, tab: undefined, carrier: undefined, date: undefined, ...params, tap: String(Date.now()) } as never) : go('flights', params, '/flights'));
   const add = () => open({ add: '1' });
   const flight = () => next && open({ carrier: next.leg.carrier || '', date: next.leg.date || '' });
   const family = <Choice key="fam" title={t("Family's flights")} sub={t('Follow someone home')} {...pick('indonesia', 'thailand')} onPress={() => open({ tab: 'family' })} />;
@@ -141,8 +143,8 @@ export function SimpleFlights() {
   );
   return (
     <>
-      <PushedHead noPlane />
-      <SimplePage page="flights" pushed noWatch question={next ? t('Your next flight') : t('Where are you flying?')} hero={({ w }) => (soon ? <View style={{ flex: 1, justifyContent: 'center', backgroundColor: '#000000' }}>{card(false, w)}</View> : card(true, w))} below={<BigButton icon="add" title={t('Add a flight')} onPress={add} />}>
+      {inTab ? null : <PushedHead noPlane />}
+      <SimplePage page="flights" pushed={!inTab} noWatch question={next ? t('Your next flight') : t('Where are you flying?')} hero={({ w }) => (soon ? <View style={{ flex: 1, justifyContent: 'center', backgroundColor: '#000000' }}>{card(false, w)}</View> : card(true, w))} below={<BigButton icon="add" title={t('Add a flight')} onPress={add} />}>
         {({ w, room, lap }) => {
           // half folded like a laptop: the flight stands in the top half, these two side by side in the lower one
           if (lap) return <View style={{ height: Math.max(180, room), flexDirection: 'row', gap: GAP }}><View style={{ flex: 1 }}>{family}</View><View style={{ flex: 1 }}>{passport}</View></View>;

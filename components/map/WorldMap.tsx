@@ -1,28 +1,28 @@
-import { fmtNum } from '../../../lib/format';
-import { visitFullPage } from '../../../lib/simpleHome';
-import { Ionicons } from '../../../lib/SystemIcon';
-import { distanceKm, findNearby, getCurrentLocation, getLastLocation, getLocationStatus, requestLocation } from '../../../lib/nearby';
-import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { fmtNum } from '../../lib/format';
+import { visitFullPage } from '../../lib/simpleHome';
+import { Ionicons } from '../../lib/SystemIcon';
+import { distanceKm, findNearby, getCurrentLocation, getLastLocation, getLocationStatus, requestLocation } from '../../lib/nearby';
+import { router, useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useIsFocused } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, NativeScrollEvent, NativeSyntheticEvent, Pressable, StyleSheet, View } from 'react-native';
-import { PressableBounce, SlideIn } from '../../../components/Motion';
-import { Text } from '../../../lib/TText';
-import { useSafeAreaInsets } from '../../../lib/safeArea';
-import { AroundHotelPanel, AroundHotelPill, mapPlacesFor, useAroundStay } from '../../../components/AroundHotelPanel';
-import { GlassSurface } from '../../../components/GlassSurface';
-import { lazyTab } from '../../../components/LazyTab';
-import { DotMap } from '../../../components/map/DotMap';
-import { MapBar, MapChoices, MapHotelCard, MapListSheet, MapRows, MapTools, MapTopCard, type ColumnButton } from '../../../components/map/MapPanels';
-import { NativeHotelMap, nativeMapAvailable } from '../../../components/map/NativeHotelMap';
-import type { MapBounds, MapCameraState, MapPlace, MapStyleMode, NativeHotelMapHandle } from '../../../components/map/types';
-import { mx, my } from '../../../components/map/types';
-import type { NearPlace } from '../../../lib/aroundYou';
-import { directionsToPlace } from '../../../lib/directionsSheet';
-import { useScreenStatusBar } from '../../../lib/useScreenStatusBar';
-import { RailShortcuts } from '../../../components/RailShortcuts';
-import { ShortlistModal } from '../../../components/ShortlistModal';
+import { PressableBounce, SlideIn } from '../Motion';
+import { Text } from '../../lib/TText';
+import { useSafeAreaInsets } from '../../lib/safeArea';
+import { AroundHotelPanel, AroundHotelPill, mapPlacesFor, useAroundStay } from '../AroundHotelPanel';
+import { GlassSurface } from '../GlassSurface';
+import { lazyTab } from '../LazyTab';
+import { DotMap } from './DotMap';
+import { MapBar, MapChoices, MapHotelCard, MapListSheet, MapRows, MapTools, MapTopCard, type ColumnButton } from './MapPanels';
+import { NativeHotelMap, nativeMapAvailable } from './NativeHotelMap';
+import type { MapBounds, MapCameraState, MapPlace, MapStyleMode, NativeHotelMapHandle } from './types';
+import { mx, my } from './types';
+import type { NearPlace } from '../../lib/aroundYou';
+import { directionsToPlace } from '../../lib/directionsSheet';
+import { useScreenStatusBar } from '../../lib/useScreenStatusBar';
+import { RailShortcuts } from '../RailShortcuts';
+import { ShortlistModal } from '../ShortlistModal';
 import {
   applyAwardFilters,
   AWARD_FILTERS,
@@ -31,22 +31,22 @@ import {
   type AwardFilterId,
   type AwardListId,
   type DiningMap,
-} from '../../../lib/awards';
-import { lightImpact } from '../../../lib/haptics';
-import { routes } from '../../../lib/nav';
-import { t } from '../../../lib/i18n';
-import { FLOAT_GAP, floatBox, floatRoom } from '../../../lib/floatBox';
+} from '../../lib/awards';
+import { lightImpact } from '../../lib/haptics';
+import { routes } from '../../lib/nav';
+import { t } from '../../lib/i18n';
+import { FLOAT_GAP, floatBox, floatRoom } from '../../lib/floatBox';
 import {
   useAdaptiveLayout,
   useAndroidBarSpace,
   useFoldablePosture,
   useRailInsets,
-} from '../../../lib/layout';
-import { openInMaps } from '../../../lib/openInMaps';
-import { homeAreaNow, loadHomeArea, type HomeArea } from '../../../lib/homeArea';
-import { loadGuestRanks } from '../../../lib/ranks';
-import { computeStayOdds, isVisitedProperty } from '../../../lib/scoring';
-import { useStayOdds } from '../../../lib/store';
+} from '../../lib/layout';
+import { openInMaps } from '../../lib/openInMaps';
+import { homeAreaNow, loadHomeArea, type HomeArea } from '../../lib/homeArea';
+import { loadGuestRanks } from '../../lib/ranks';
+import { computeStayOdds, isVisitedProperty } from '../../lib/scoring';
+import { useStayOdds } from '../../lib/store';
 import {
   clearDatePrices,
   PRICE_LIMIT,
@@ -58,12 +58,12 @@ import {
   shortMoney,
   underCap,
   useDatePrices,
-} from '../../../lib/datePrices';
-import { DateRangePicker } from '../../../components/DateRangePicker';
-import { Colors, Fonts, useThemeColors, floatLight } from '../../../lib/theme';
-import type { Hotel } from '../../../lib/types';
-import { onMapInsetChange, setMapBottomInset } from '../../../lib/widgetSync';
-import { MapKitSafeProbe, mapKitSafeArea } from '../../../components/map/MapKitSafeProbe';
+} from '../../lib/datePrices';
+import { DateRangePicker } from '../DateRangePicker';
+import { Colors, Fonts, useThemeColors, floatLight } from '../../lib/theme';
+import type { Hotel } from '../../lib/types';
+import { onMapInsetChange, setMapBottomInset } from '../../lib/widgetSync';
+import { MapKitSafeProbe, mapKitSafeArea } from './MapKitSafeProbe';
 
 type MapScope = 'all' | 'visited' | 'saved' | AwardListId;
 const AWARD_SCOPES = AWARD_LISTS.map((l) => l.id) as string[];
@@ -2070,18 +2070,46 @@ function setMapBackdropDark(dark: boolean) {
   mapBackdropDark = dark;
   for (const cb of backdropListeners) cb(dark);
 }
+/** one map at a time: it can open in every tab, and each would keep its own globe in memory. The one you look at is the real
+ *  one; an older one is drawn again when you come back to it. */
+let mapOwner = 0;
+let mapIds = 0;
+const ownerListeners = new Set<() => void>();
+function useOnlyMap() {
+  const [id] = useState(() => ++mapIds);
+  const [mine, setMine] = useState(true);
+  useFocusEffect(
+    useCallback(() => {
+      mapOwner = id;
+      ownerListeners.forEach((l) => l());
+    }, [id])
+  );
+  useEffect(() => {
+    const read = () => setMine(mapOwner === id || mapOwner === 0);
+    ownerListeners.add(read);
+    return () => void ownerListeners.delete(read);
+  }, [id]);
+  return mine;
+}
 function WorldMapWithShortcuts() {
   const [dark, setDark] = useState(mapBackdropDark);
+  const navigation = useNavigation();
+  const mine = useOnlyMap();
   useEffect(() => {
     backdropListeners.add(setDark);
     return () => {
       backdropListeners.delete(setDark);
     };
   }, []);
+  const back = () => {
+    lightImpact();
+    if ((navigation.getState()?.index ?? 0) > 0) navigation.goBack();
+    else router.replace('/' as never);
+  };
   return (
     <>
-      <RailShortcuts onDarkBackdrop={dark} />
-      <WorldMapScreen />
+      <RailShortcuts onDarkBackdrop={dark} back={back} noMap />
+      {mine ? <WorldMapScreen /> : <View style={{ flex: 1, backgroundColor: '#07131A' }} />}
     </>
   );
 }

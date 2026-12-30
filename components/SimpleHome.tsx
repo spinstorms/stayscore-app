@@ -1,4 +1,5 @@
 import { router, useFocusEffect, useIsFocused } from 'expo-router';
+import { routes } from '../lib/nav';
 import { fmtNum } from '../lib/format';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -213,7 +214,7 @@ export function useLooseFlight(): NextFlight | null {
 }
 
 /** a flight opens its own page (Oliver, 30 Dec 2026) */
-const toFlight = (leg: NextFlight['leg']) => router.push({ pathname: '/flights', params: { carrier: leg.carrier || '', date: leg.date || '' } } as never);
+const toFlight = (leg: NextFlight['leg']) => router.navigate(routes.flights(leg) as never);
 
 /** Your next flight on the Flights card, over a photo of where it goes (Oliver, 27 Dec 2026: "I do have flight details in the app, so why isn't it showing it?") */
 export function NextFlightChoice({ f, big, onPress }: { f: NextFlight; big?: boolean; onPress?: () => void }) {
@@ -297,7 +298,7 @@ function useHomeCards(hotels: Hotel[], trips: TripCollection[]) {
       onPress={toTrips}
     />
   ) : <Choice key="t" title={t('Trips')} sub={t('Hotels and flights in one place')} photo={REGIONAL_PHOTO_ASSETS[tripPlace]} dim tiny={HOME_TINY[tripPlace]} backup={tripIso ? countryPhotoOnline(tripIso) : undefined} onPress={toTrips} />);
-  const flightsCard = spot('flights', next ? <NextFlightChoice key="f" f={next} /> : <Choice key="f" title={t('Flights')} sub={t('Gate, delays and landing time')} photo={GLOBE} tiny={HOME_TINY.globe} backup={countryPhotoOnline('globe')} onPress={() => router.push('/flights' as never)} />);
+  const flightsCard = spot('flights', next ? <NextFlightChoice key="f" f={next} /> : <Choice key="f" title={t('Flights')} sub={t('Gate, delays and landing time')} photo={GLOBE} tiny={HOME_TINY.globe} backup={countryPhotoOnline('globe')} onPress={() => router.navigate(routes.flights() as never)} />);
   // find a place by its weather, a card of its own (Oliver, 29 Dec 2026: "should be a tile and not hidden away. It's
   // useful"). No Matterhorn when the flight or the trip beside it is going there too
   const alps = flightLand === 'CH' || nextTrip?.hotelIds.some((id) => hotels.find((h) => h.id === id.split('#')[0])?.country === 'Switzerland');

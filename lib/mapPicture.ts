@@ -176,7 +176,12 @@ export function countryWindow(rings: Ring[], iso: string, points: Point[]): Worl
 export function coastPicture(rings: Ring[], at: { left: number; top: number; k: number }, width: number, height: number, up: (lat: number) => number, land: RGBA, lit: string[], bright: RGBA): string {
   const v: View = { k: at.k * 2, x0: at.left, y0: at.top, up, W: Math.round(width) * 2, H: Math.round(height) * 2 };
   const px = new Uint8Array(v.W * v.H);
-  for (const r of rings) fillRing(px, v, r, lit.includes(r.iso) ? 2 : 1);
+  // a flight over the Pacific runs off the edge of the world: the other side is drawn again next to it
+  for (const turn of [-360, 0, 360]) {
+    if (at.left > 180 + turn || at.left + width / at.k < -180 + turn) continue;
+    const side = { ...v, x0: v.x0 - turn };
+    for (const r of rings) fillRing(px, side, r, lit.includes(r.iso) ? 2 : 1);
+  }
   return finish(px, v.W, v.H, land, bright);
 }
 

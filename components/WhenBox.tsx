@@ -8,6 +8,8 @@ import { FitRow } from './FitRow';
 import { Text } from '../lib/TText';
 import { privateText, usePrivacyFold } from '../lib/privacyFold';
 import { Private } from './Private';
+import { Pic, type Photo } from './HotelPhotoWall';
+import { TAP } from '../lib/palette';
 import {
   bookingComSearchUrl,
   bookingOptions,
@@ -52,7 +54,10 @@ const CUR: Record<string, string> = { USD: 'US$', EUR: '€', GBP: '£' };
  * New Year, Valentine's, Easter, summer), remembered between hotels, and carried into the
  * booking link. `when` preselects a quick date (from the Holidays screen or a ?when= link).
  */
+const capital = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
+
 export function WhenBox({
+  photo,
   bookingUrl,
   priceFrom,
   when,
@@ -67,6 +72,8 @@ export function WhenBox({
   /** the dates picked here and the live total when there is one, for the page's bottom bar (it still said "Pick your
    * dates" after "Next weekend" was picked, QA 12 Dec) */
   onDatesChange?: (v: { checkin: string; checkout: string; nights: number; total?: string } | null) => void;
+  /** the hotel, behind the VIP price */
+  photo?: Photo;
   bookingUrl?: string;
   priceFrom?: string;
   when?: string;
@@ -470,82 +477,66 @@ export function WhenBox({
       </View>
       {perksId ? (
         <>
-          {perks.state === 'ok' && perks.rate ? (
-            <Text style={[styles.totalLine, dk?.muted]}>{`${t('Your total')} · ${t('{0} to {1}', { 0: shortDate(dates.checkin), 1: shortDate(dates.checkout) })}`}</Text>
-          ) : null}
-          <View style={[styles.tilesRow, bigText && { flexDirection: 'column' }]}>
-            <View style={[styles.tile, bigText && styles.tileTall, styles.tileVip, isDark && { backgroundColor: '#2A1E16', borderColor: '#C2410C' }]}>
-              <View style={styles.tileHead}>
-                <Text style={[styles.rateKicker, { color: isDark ? '#FB923C' : '#B8400F' }]} numberOfLines={bigText ? undefined : 1}>{t('VIP perks rate')}</Text>
-                {sideBySide && saving != null ? (
-                  <View style={styles.badge}>
-                    <Text style={styles.badgeText} numberOfLines={bigText ? undefined : 1}>{saving >= 5 ? t('{0} less', { 0: money(saving) }) : t('Same price')}</Text>
-                  </View>
-                ) : null}
+          {/* the hotel behind it, one big price, what you get, one button: like Rate Scout below it (Oliver, 30 Dec 2026) */}
+          <View style={styles.vip}>
+            {photo ? <Pic photo={photo} /> : null}
+            {/* white words over a bright room need the photo a little darker behind them */}
+            <View pointerEvents="none" style={[StyleSheet.absoluteFill, { experimental_backgroundImage: 'linear-gradient(to bottom, rgba(0,0,0,0.62) 0%, rgba(0,0,0,0.38) 55%, rgba(0,0,0,0.45) 100%)' } as object]} />
+            <View style={styles.vipTop}>
+              <View style={{ flexShrink: 1, gap: 2 }}>
+                <Text style={[styles.vipInk, styles.vipTitle]} accessibilityRole="header">{t('VIP perks rate')}</Text>
+                <Text style={[styles.vipInk, styles.vipSmall]}>{t('Through our partner WhataHotel!')}</Text>
               </View>
-              <View style={sideBySide ? null : bigText ? { gap: 6 } : styles.tileWideBody}>
-                <View style={sideBySide ? null : { flexShrink: 1 }}>
-                  {perks.state === 'ok' && perks.rate ? (
-                    <Private style={{ alignSelf: 'flex-start', maxWidth: '100%' }}>
-                      <Text style={[styles.tilePrice, dk?.ink]} numberOfLines={1} adjustsFontSizeToFit>{perksPriceRaw(perks.rate).main}</Text>
-                    </Private>
-                  ) : perks.state === 'loading' ? (
-                    <Text style={[styles.liveMuted, dk?.greenMuted]}>{t('Checking live perks prices')}</Text>
-                  ) : perks.state === 'none' ? (
-                    <Text style={[styles.liveMuted, dk?.greenMuted]}>{t('No live perks rate came back for these dates. The button still opens WhataHotel! to check.')}</Text>
-                  ) : null}
-                  {sideBySide ? null : <Text style={[styles.tileSub, dk?.muted]}>{t('Through our partner WhataHotel!')}</Text>}
-                </View>
-                <Text style={[styles.tileSub, dk?.muted, !sideBySide && !bigText && { textAlign: 'right' }, bigText && { lineHeight: undefined }]}>
-                  {`${t('Breakfast for two')}\n${t('Hotel credit')}\n${t('Upgrade if available')}`}
-                </Text>
-              </View>
+              {sideBySide && saving != null ? <Text style={styles.vipBadge}>{saving >= 5 ? t('{0} less', { 0: money(saving) }) : t('Same price')}</Text> : null}
             </View>
-            {sideBySide && sTotal != null ? (
-              <View style={[styles.tile, bigText && styles.tileTall, dk?.card]}>
-                <Text style={[styles.rateKicker, dk?.ink]} numberOfLines={bigText ? undefined : 1}>{t('Standard rate')}</Text>
-                <Private style={{ alignSelf: 'flex-start', maxWidth: '100%' }}>
-                  <Text style={[styles.tilePrice, dk?.ink]} numberOfLines={1} adjustsFontSizeToFit>{moneyRaw(sTotal)}</Text>
-                </Private>
-                <Text style={[styles.tileSub, dk?.muted]}>{`${t('Room only')}\n${partnerLabel}`}</Text>
-              </View>
-            ) : null}
+            <View style={styles.vipPrices}>
+              {perks.state === 'ok' && perks.rate ? (
+                <View style={{ flexShrink: 1 }}>
+                  <Private style={{ alignSelf: 'flex-start', maxWidth: '100%' }}>
+                    <Text style={[styles.vipInk, styles.vipPrice]} numberOfLines={1} adjustsFontSizeToFit>{perksPriceRaw(perks.rate).main}</Text>
+                  </Private>
+                  <Text style={[styles.vipInk, styles.vipSmall]}>{t('{0} to {1}', { 0: shortDate(dates.checkin), 1: shortDate(dates.checkout) })}</Text>
+                </View>
+              ) : (
+                <Text style={[styles.vipInk, styles.vipWait]}>{perks.state === 'loading' ? t('Checking live perks prices') : capital(t('price on the booking page'))}</Text>
+              )}
+              {sideBySide && sTotal != null ? (
+                <View style={{ flexShrink: 1 }}>
+                  <Private style={{ alignSelf: 'flex-start', maxWidth: '100%' }}>
+                    <Text style={[styles.vipInk, styles.vipOther]} numberOfLines={1} adjustsFontSizeToFit>{moneyRaw(sTotal)}</Text>
+                  </Private>
+                  <Text style={[styles.vipInk, styles.vipSmall]}>{t('Standard rate')}</Text>
+                </View>
+              ) : null}
+            </View>
+            <View style={[styles.vipPerks, bigText && { flexDirection: 'column' }]}>
+              {([['cafe', 'Breakfast for two'], ['card', 'Hotel credit'], ['arrow-up-circle', 'Upgrade if available']] as const).map(([icon, name]) => (
+                <View key={name} style={[styles.vipPerk, bigText && { flexBasis: 'auto', flexDirection: 'row', alignItems: 'center' }]}>
+                  <Ionicons name={icon} size={22} color="#FFFFFF" />
+                  <Text style={[styles.vipInk, styles.vipPerkText]}>{t(name)}</Text>
+                </View>
+              ))}
+            </View>
+            <Pressable
+              style={styles.vipGo}
+              onPress={() => openExternalUrl(perks.state === 'ok' && perks.rate ? perks.rate.url : whatahotelUrl(perksId, isValidRange(dates) ? dates : defaultDates()))}
+              accessibilityRole="link"
+              accessibilityLabel={t('Book VIP perks rate')}
+            >
+              <Text style={styles.vipGoText} maxFontSizeMultiplier={1.4}>{t('Book VIP perks rate')}</Text>
+              <Ionicons name="open-outline" size={19} color="#FFFFFF" />
+            </Pressable>
           </View>
-          <View style={wide ? [styles.btnRow, bigText && { flexWrap: 'wrap' }] : null}>
           <Pressable
-            style={[styles.btnPerks, wide && { flex: 1 }]}
-            onPress={() => openExternalUrl(perks.state === 'ok' && perks.rate ? perks.rate.url : whatahotelUrl(perksId, isValidRange(dates) ? dates : defaultDates()))}
-            accessibilityRole="link"
-            accessibilityLabel={t('Book VIP perks rate')}
-          >
-            <Text style={styles.btnPerksText}>
-              <Ionicons name="gift-outline" size={15} color="#FFFFFF" />{' '}
-              {perks.state === 'ok' && perks.rate && !(wide && sideBySide)
-                ? `${t('Book VIP perks rate')} · ${perksPrice(perks.rate).main}`
-                : t('Book VIP perks rate')}{' '}↗
-            </Text>
-          </Pressable>
-          {wide && sideBySide && url ? (
-            <Pressable onPress={() => openExternalUrl(url)} accessibilityRole="link" style={[styles.btnStd, isDark && { backgroundColor: 'transparent', borderColor: '#FF8B5E' }]}>
-              <Text style={[styles.btnStdText, isDark && { color: '#FF8B5E' }]} numberOfLines={1} adjustsFontSizeToFit>{`${t('Book standard rate')} · ${partnerLabel} ↗`}</Text>
-            </Pressable>
-          ) : wide ? (
-            <Pressable onPress={() => setPerksOpen((o) => !o)} accessibilityRole="button" accessibilityState={{ expanded: perksOpen }} style={[styles.btnStd, { flexDirection: 'row', gap: 6, borderColor: isDark ? '#C2410C' : '#F3C9B0', backgroundColor: isDark ? 'transparent' : '#FFF7F1' }]}>
-              <Text style={[styles.btnStdText, { color: isDark ? '#FB923C' : '#B8400F' }]}>{perksOpen ? t('Hide details') : t('What is included')}</Text>
-              <Ionicons name={perksOpen ? 'chevron-up' : 'chevron-down'} size={15} color={isDark ? '#FB923C' : '#B8400F'} />
-            </Pressable>
-          ) : null}
-          </View>
-          {wide && !sideBySide ? null : <Pressable
             onPress={() => setPerksOpen((o) => !o)}
             hitSlop={8}
             accessibilityRole="button"
             accessibilityState={{ expanded: perksOpen }}
             style={styles.moreRow}
           >
-            <Text style={[styles.moreText, { color: isDark ? '#FB923C' : '#B8400F' }]}>{perksOpen ? t('Hide details') : t('What is included')}</Text>
-            <Ionicons name={perksOpen ? 'chevron-up' : 'chevron-down'} size={15} color={isDark ? '#FB923C' : '#B8400F'} />
-          </Pressable>}
+            <Text style={[styles.moreText, { fontSize: 16, color: isDark ? TAP.dark : TAP.light }]}>{perksOpen ? t('Hide details') : t('What is included')}</Text>
+            <Ionicons name={perksOpen ? 'chevron-up' : 'chevron-down'} size={17} color={isDark ? TAP.dark : TAP.light} />
+          </Pressable>
           {perksOpen ? (
             <>
               <Text style={[styles.rateSub, dk?.muted]}>{t('Through our partner WhataHotel!: usually breakfast for two, a hotel credit and an upgrade if available')}</Text>
@@ -604,7 +595,7 @@ export function WhenBox({
           ) : null}
             </>
           ) : null}
-          {sideBySide && url && !wide ? (
+          {sideBySide && url ? (
             <Pressable onPress={() => openExternalUrl(url)} accessibilityRole="link" hitSlop={6} style={[styles.divided, dk?.divider]}>
               <Text style={[styles.linkText, dk?.green]}>{`${t('Book standard rate')} · ${partnerLabel} ↗`}</Text>
             </Pressable>
@@ -667,6 +658,21 @@ export function WhenBox({
 }
 
 const styles = StyleSheet.create({
+  vip: { borderRadius: 22, overflow: 'hidden', backgroundColor: '#15110F', padding: 16, gap: 16 },
+  vipInk: { color: '#FFFFFF', textShadowColor: 'rgba(0,0,0,0.55)', textShadowRadius: 6 },
+  vipTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 },
+  vipTitle: { fontSize: 24, lineHeight: 29, fontWeight: '800', letterSpacing: -0.4 },
+  vipSmall: { fontSize: 14.5, lineHeight: 19, fontWeight: '600' },
+  vipBadge: { backgroundColor: '#0F7A5C', color: '#FFFFFF', fontSize: 15, fontWeight: '800', borderRadius: 14, overflow: 'hidden', paddingHorizontal: 11, paddingVertical: 6 },
+  vipPrices: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', gap: 24, minHeight: 50 },
+  vipPrice: { fontSize: 42, lineHeight: 48, fontWeight: '800', letterSpacing: -1 },
+  vipOther: { fontSize: 24, lineHeight: 32, fontWeight: '700' },
+  vipWait: { fontSize: 20, lineHeight: 26, fontWeight: '700' },
+  vipPerks: { flexDirection: 'row', gap: 8 },
+  vipPerk: { flexGrow: 1, flexShrink: 1, flexBasis: 0, gap: 6, borderRadius: 16, padding: 11, backgroundColor: 'rgba(0,0,0,0.45)' },
+  vipPerkText: { fontSize: 14.5, lineHeight: 18, fontWeight: '700', flexShrink: 1 },
+  vipGo: { minHeight: 52, borderRadius: 26, backgroundColor: '#E8501A', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 16 },
+  vipGoText: { color: '#FFFFFF', fontSize: 18, fontWeight: '800', flexShrink: 1 },
   box: { gap: 10, marginTop: 4 },
   head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', gap: 6 },
   title: { fontSize: 15, fontWeight: '800', color: Colors.inkPrimary },

@@ -4,6 +4,7 @@
  * choice for each page; Settings has a switch for each. The Watch button is on top of every one ("we want people to
  * know about that").
  */
+import { routes } from '../lib/nav';
 import { ChipRow } from './FitRow';
 import { findByWeather, HEAT, type Extra, type Heat } from '../lib/weatherFinder';
 import { fmtNum } from '../lib/format';
@@ -118,7 +119,7 @@ export const asTop = (card: React.ReactElement<{ big?: boolean }>) => React.clon
 
 /** The question, the Watch button, whatever goes between, photos that fill the room, and the way to the full page. */
 /** a full page changes its tab's header (components/FullPage.tsx): these put it back */
-const TAB_HEADS: Partial<Record<SimplePageKey, string>> = { compare: 'Compare', insights: 'Insights', explore: 'StayOdds' };
+const TAB_HEADS: Partial<Record<SimplePageKey, string>> = { compare: 'Compare', flights: 'Flights', insights: 'Insights', explore: 'StayOdds' };
 function TabHead({ page }: { page: SimplePageKey }) {
   const { colors } = useThemeColors();
   const name = TAB_HEADS[page];
@@ -362,7 +363,7 @@ export function SimpleTrips() {
   );
   const row = (kids: React.ReactNode) => <View style={{ flex: 1, flexDirection: 'row', gap: GAP }}>{kids}</View>;
 
-  const worldMap = mapCard(t('Every hotel on one map'), () => router.push('/map' as never));
+  const worldMap = mapCard(t('Every hotel on one map'), () => router.push(routes.mapPath as never));
 
   if (!mine.length) {
     return (
@@ -661,7 +662,7 @@ export function SimpleExplore() {
   return (
     <SimplePage key="kinds" page="explore" question={t('What kind of stay?')} above={search} hero={asTop(card('beach', 'st-regis-maldives', t('Sand, reef and warm sea')))}>
       {({ room, wide, w, lap }) => {
-        const map = mapCard('', () => router.push('/map' as never));
+        const map = mapCard('', () => router.push(routes.mapPath as never));
         const weather = <Choice title={t('Weather')} sub="" {...faceFor('banyan-tree-samui')} onPress={() => router.push('/by-weather' as never)} />;
         const awards = <Choice title={t('Awards')} sub="" {...faceFor('il-san-pietro-positano')} onPress={() => router.push('/awards' as never)} />;
         const city = card('city', 'capella-hanoi', t('In the middle of it all'));

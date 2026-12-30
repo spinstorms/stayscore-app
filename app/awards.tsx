@@ -211,7 +211,7 @@ function AwardListsScreen() {
         </View>
       )}
       {!ours ? <Group>
-        <LineRow icon="globe-outline" title={t('Explore these hotels on 3D Globe')} onPress={() => router.push((active === 'stars' ? '/map?awards=stars' : routes.map(active)) as never)} />
+        <LineRow icon="globe-outline" title={t('Explore these hotels on 3D Globe')} onPress={() => router.push((active === 'stars' ? `${routes.mapFromPage}?awards=stars` : (active ? `${routes.mapFromPage}?scope=${active}` : routes.mapFromPage)) as never)} />
       </Group> : null}
     </View>
   );

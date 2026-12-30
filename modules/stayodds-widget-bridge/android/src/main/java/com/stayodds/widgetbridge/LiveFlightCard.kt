@@ -217,7 +217,7 @@ internal fun buildFlightNotification(context: Context, payload: Map<String, Any?
     // the status-bar chip (Android 16 Live Updates): the next time that matters
     if (f.look.chip != null) try { b.setShortCriticalText(f.look.chip) } catch (_: Throwable) {}
     b.extras.putBoolean("android.requestPromotedOngoing", true)
-    if (large != null) b.setLargeIcon(large)
+    if (large != null) b.setLargeIcon(sharpIcon(large))
     return b.build()
   }
 
@@ -243,7 +243,7 @@ internal fun buildFlightNotification(context: Context, payload: Map<String, Any?
     b.setWhen(goal).setShowWhen(true).setUsesChronometer(true)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) b.setChronometerCountDown(true)
   } else b.setShowWhen(false)
-  if (large != null) b.setLargeIcon(large)
+  if (large != null) b.setLargeIcon(sharpIcon(large))
   return b.build()
 }
 
@@ -255,6 +255,15 @@ private fun flightLargeIcon(context: Context, f: FlightWords): Bitmap? {
   (if (f.look.picture == "plane") plane() ?: place() else place() ?: plane())?.let { return it }
   val res = f.s("airlineLogoKey")?.let { context.resources.getIdentifier(it, "drawable", context.packageName) } ?: 0
   return if (res != 0) logoTile(context, res) else null
+}
+
+/** Android shrinks a plain picture to 48 dp tall and then stretches it back on the card, so "B42" was blurry (Oliver's Pixel,
+ *  30 Dec 2026). Handed over as a picture file it keeps every dot. */
+internal fun sharpIcon(b: Bitmap): android.graphics.drawable.Icon {
+  val out = java.io.ByteArrayOutputStream()
+  if (Build.VERSION.SDK_INT >= 30) b.compress(Bitmap.CompressFormat.WEBP_LOSSY, 92, out) else b.compress(Bitmap.CompressFormat.PNG, 100, out)
+  val d = out.toByteArray()
+  return android.graphics.drawable.Icon.createWithData(d, 0, d.size)
 }
 
 private const val PIC_W = 480

@@ -7,6 +7,7 @@ import { RailShortcuts, withRailShortcuts } from '../../../components/RailShortc
 import { sendTripsCommand, TripsBuilderScreen } from '../../../components/TripsBuilderScreen';
 import { noWatchHeader } from '../../../components/WatchHeader';
 import { lightImpact } from '../../../lib/haptics';
+import { routes } from '../../../lib/nav';
 import { backToSimplePage, usePageView } from '../../../lib/simpleHome';
 
 function MyTrips() {
@@ -25,7 +26,7 @@ function MyTrips() {
     lightImpact();
     if (fromFlights) {
       navigation.setParams({ from: undefined } as never);
-      router.push('/flights' as never);
+      router.navigate(routes.flights() as never);
     } else backToSimplePage('trips');
   }, [fromFlights, navigation, router]);
   const back = fromFlights || visiting ? goBack : undefined;

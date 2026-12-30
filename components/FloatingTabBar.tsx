@@ -382,7 +382,7 @@ const TAB_HREF: Record<string, string> = {
   '(trip)': '/',
   '(trips)': '/my-trips',
   '(explore)': '/explore',
-  '(map)': '/map',
+  '(map)': '/hotel-map',
   '(compare)': '/compare',
   '(holidays)': '/holidays',
   '(insights)': '/insights',
