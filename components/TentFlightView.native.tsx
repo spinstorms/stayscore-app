@@ -9,8 +9,7 @@ import { fmtNum } from '../lib/format';
 import { showTemp } from '../lib/temperature';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppleMaps, GoogleMaps } from 'expo-maps';
-import { Image as ExpoImage, type ImageRef } from 'expo-image';
-import { captureRef } from 'react-native-view-shot';
+import { Image as ExpoImage } from 'expo-image';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { PixelRatio, type GestureResponderEvent, Image, Keyboard, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from '../lib/safeArea';
@@ -27,7 +26,7 @@ import { airportByCode, airportTimeZone } from '../lib/airports';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { demoFlightState, demoLiveKind, demoNextStage, isDemoLeg, onDemoLiveChange, readTripMeta, setDemoScore, SHOWCASE_DEMO_META, SHOWCASE_ID, type DemoFlightState } from '../lib/demoTrip';
 import type { LiveFlight } from '../lib/flightStatus';
-import { alongRoute, distKm, smoothFlightPath } from '../lib/flightPath';
+import { alongRoute, distKm, flightLine, smoothFlightPath } from '../lib/flightPath';
 import { applyLiveTimes, useLiveFlight, legEnds } from '../lib/flightStatus';
 import { lightImpact } from '../lib/haptics';
 import { legTimes, useHomeTimeZone } from '../lib/homeTime';
@@ -380,51 +379,6 @@ function useGpsFix(on: boolean): (Fix & { before?: Fix }) | null {
     return () => { stop = true; clearInterval(id); };
   }, [on]);
   return on ? fix : null;
-}
-
-/** The plane marker as a picture: the green rounded square (with the flight code beside it on Android, as before) and
- * the plane inside turned to `heading`. Map markers can't be rotated in expo-maps, so the glyph is turned and captured. */
-const planeIconCache = new Map<string, ImageRef>();
-function usePlaneIcon(heading: number, bg: string, label: string): { icon: ImageRef | null; factory: React.ReactNode } {
-  const key = `${heading}|${bg}|${label}`;
-  const [, bump] = useState(0);
-  const ref = useRef<React.ComponentRef<typeof View>>(null);
-  const busy = useRef<string | null>(null);
-  const icon = planeIconCache.get(key) ?? null;
-  useEffect(() => {
-    if (icon || busy.current === key) return;
-    busy.current = key;
-    const t = setTimeout(async () => {
-      try {
-        if (!ref.current) return;
-        const uri = await captureRef(ref.current, { format: 'png', quality: 1, result: 'tmpfile' });
-        const img = await ExpoImage.loadAsync(uri.startsWith('file://') ? uri : `file://${uri}`);
-        if (planeIconCache.size > 40) planeIconCache.clear();
-        planeIconCache.set(key, img);
-      } catch {
-        // the plain marker stays until the next heading step tries again
-      } finally {
-        busy.current = null;
-        bump((n) => n + 1);
-      }
-    }, 60);
-    return () => { clearTimeout(t); if (busy.current === key) busy.current = null; };
-  }, [key, icon]);
-  const factory = icon ? null : (
-    <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, zIndex: -1 }}>
-      <View ref={ref} collapsable={false} style={{ padding: 4, alignSelf: 'flex-start', backgroundColor: 'transparent' }}>
-        {/* white plate, plane in the flight colour, ring in the flight colour: the plane stands out from the flown line
-            in the same colour (Oliver 13 Dec: "orange line and orange plane meld into one") */}
-        {/* a plane on a circle in the flight colour with a white rim, no box (Oliver 19 Dec, LO 1285: "a plane on a
-            circle or even just the plane outline, it doesn't need to be in a box"); the rim keeps it apart from the line */}
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, height: 30, minWidth: 30, paddingHorizontal: label ? 8 : 0, justifyContent: 'center', borderRadius: 15, backgroundColor: bg, borderWidth: 2.5, borderColor: '#FFFFFF', shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 4 }}>
-          <RoutePlane size={17} color="#FFFFFF" turn={heading - 90} />
-          {label ? <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '800' }} numberOfLines={1}>{label}</Text> : null}
-        </View>
-      </View>
-    </View>
-  );
-  return { icon, factory };
 }
 
 /** The last flight replayed as if it were in the air now (70 min flown), with no live lookups. */
@@ -1112,8 +1066,12 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
   }, [path, routeProgress]);
   const split = useMemo(() => {
     if (!plane || path.length < 2) return { flown: [], ahead: path };
+    // where it was really heard, the line bends to it, as on the Flights map
+    const bent = really ? flightLine(path, plane, gpsOn ? undefined : heard?.trail) : null;
+    if (bent) return { flown: bent.path.slice(0, bent.cut + 1), ahead: bent.path.slice(bent.cut) };
     return { flown: [...path.slice(0, planeSeg + 1), plane], ahead: [plane, ...path.slice(planeSeg + 1)] };
-  }, [path, plane, planeSeg]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [path, plane?.lat, plane?.lng, planeSeg, !!really]);
 
   // camera: the whole route before take-off and after landing; in the air, close on the plane
   // camera (Oliver 11 Dec: "the plane is always in the top corner"; "when you land shouldn't it zoom into the airport"):
@@ -1295,7 +1253,11 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
     [from, to, leg.fromCode, leg.toCode, code, flightColor]
   );
   const { icons: pills, factory: pillFactory } = useLogoPinIcons(pillItems, !IOS);
-  const { icon: planeIcon, factory: planeFactory } = usePlaneIcon(heading, flightColor, IOS ? '' : code.trim());
+  // the white plane of every other map (Oliver, 30 Dec 2026: "you could just use the white plane like on the other screens")
+  const turn = (((Math.round(heading / 5) * 5) % 360) + 360) % 360;
+  const jetItems: LogoPinItem[] = useMemo(() => [{ id: 'tent:plane', name: '', jet: { turn } }], [turn]);
+  const { icons: jets, factory: planeFactory } = useLogoPinIcons(jetItems);
+  const planeMark = jets['tent:plane'];
   const logoItems: LogoPinItem[] = useMemo(() => (stay?.brand ? [{ id: `tent:${stay.id}`, brand: stay.brand, name: stay.name, pct: score }] : []), [stay, score]);
   const { icons: logos, factory: logoFactory } = useLogoPinIcons(logoItems, Boolean(stay?.brand));
   const logo0 = stay ? logos[`tent:${stay.id}`] : undefined;
@@ -1477,9 +1439,10 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
   const facts = factsAll;
   const lookChip = stage === 'air' && plane ? (looking ? `${lookMs > 0 ? `In ${hm(lookMs)}` : `${hm(-lookMs)} ago`} · ${overPlace(plane.lat, plane.lng)}` : `Now · ${overPlace(plane.lat, plane.lng)}`) : null;
   const flownLine = split.flown.map((p) => ({ latitude: p.lat, longitude: p.lng }));
-  // a new id every 0.2 % of the route: the maps keep an overlay with the same id as it was, so the line stood still
-  // while the plane moved (Oliver 13 Dec)
-  const mv = Math.round(progress * 500);
+  // a new id whenever the plane has moved: the maps keep an overlay with the same id as it was, so the line stood still
+  // while the plane moved (Oliver 13 Dec). By the plane's own place, not the timetable's: once it is really heard the plane
+  // steps to where it is and the line went on past it (Oliver, 30 Dec 2026, BA277)
+  const mv = plane ? `${plane.lat.toFixed(2)},${plane.lng.toFixed(2)}` : 'all';
   const aheadLine = split.ahead.map((p) => ({ latitude: p.lat, longitude: p.lng }));
 
   const sleepCard = askSleep ? (
@@ -1525,7 +1488,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
                 ...(from ? [{ id: 'tent:from', coordinates: { latitude: from.lat, longitude: from.lng }, text: leg.fromCode || '', backgroundColor: '#15110F', textColor: '#FFFFFF' }] : []),
                 ...(to ? [{ id: 'tent:to', coordinates: { latitude: to.lat, longitude: to.lng }, text: leg.toCode || '', backgroundColor: CORAL, textColor: '#FFFFFF' }] : []),
                 ...(stay && logo ? [{ id: `logo:${stay.id}`, coordinates: { latitude: stay.lat, longitude: stay.lng }, text: '', icon: logo.ref, anchor: logo.anchor }] : []),
-                ...(plane && stage === 'air' ? [planeIcon ? { id: 'tent:plane', coordinates: { latitude: plane.lat, longitude: plane.lng }, text: '', icon: planeIcon } : { id: 'tent:plane', coordinates: { latitude: plane.lat, longitude: plane.lng }, text: '✈', backgroundColor: '#FFFFFF', textColor: '#1B1A17' }] : []),
+                ...(plane && stage === 'air' ? [planeMark ? { id: 'tent:plane', coordinates: { latitude: plane.lat, longitude: plane.lng }, text: '', icon: planeMark.ref, anchor: planeMark.anchor } : { id: 'tent:plane', coordinates: { latitude: plane.lat, longitude: plane.lng }, text: '✈', backgroundColor: '#FFFFFF', textColor: '#1B1A17' }] : []),
               ] as never}
               polylines={[
                 ...(aheadLine.length >= 2 ? [{ id: `tent:ahead:${mv}`, coordinates: aheadLine, color: '#FFFFFF', width: 4, contourStyle: 'GEODESIC' as never }] : []),
@@ -1547,7 +1510,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
                 ...(from && pills['tent:from'] ? [{ id: 'tent:from', coordinates: { latitude: from.lat, longitude: from.lng }, icon: pills['tent:from'].ref, anchor: { x: 0.5, y: 0.5 } }] : []),
                 ...(to && pills['tent:to'] ? [{ id: 'tent:to', coordinates: { latitude: to.lat, longitude: to.lng }, icon: pills['tent:to'].ref, anchor: { x: 0.5, y: 0.5 } }] : []),
                 ...(stay && logo ? [{ id: `logo:${stay.id}`, coordinates: { latitude: stay.lat, longitude: stay.lng }, icon: logo.ref, anchor: logo.anchor }] : []),
-                ...(plane && stage === 'air' && planeIcon ? [{ id: 'tent:plane', coordinates: { latitude: plane.lat, longitude: plane.lng }, icon: planeIcon, anchor: { x: 0.5, y: 0.5 }, zIndex: 30 }] : []),
+                ...(plane && stage === 'air' && planeMark ? [{ id: 'tent:plane', coordinates: { latitude: plane.lat, longitude: plane.lng }, icon: planeMark.ref, anchor: planeMark.anchor, zIndex: 30 }] : []),
               ] as never}
               polylines={[
                 ...(aheadLine.length >= 2 ? [{ id: `tent:ahead:${mv}`, coordinates: aheadLine, color: '#FFFFFF', width: 4 * PixelRatio.get(), geodesic: true }] : []),

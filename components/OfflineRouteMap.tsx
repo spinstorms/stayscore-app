@@ -6,7 +6,7 @@
  * rest white), the two airports and the plane, framed on the whole route inside the open part of the screen.
  */
 import { floatLight } from '../lib/theme';
-import { RoutePlane } from '../lib/SystemIcon';
+import { JetMark } from './LogoPinIcons';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Image, PanResponder, View } from 'react-native';
 import { OFFLINE_TILES, OFFLINE_TILE_N, OFFLINE_TILE_PX } from '../lib/offlineMapTiles';
@@ -205,12 +205,9 @@ export function OfflineRouteMap({
       {pin(from, fromCode, 'from')}
       {pin(to, toCode, 'to')}
       {pl ? (
-        <View style={{ position: 'absolute', left: pl.x - 16, top: pl.y - 16, width: 32, height: 32, alignItems: 'center', justifyContent: 'center' }}>
-          {planeIcon ?? (
-            <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: flightColor, borderWidth: 2.5, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 4 }}>
-              <RoutePlane size={17} color="#FFFFFF" turn={heading - 90} />
-            </View>
-          )}
+        <View style={{ position: 'absolute', left: pl.x - 20, top: pl.y - 20, width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
+          {/* the same white plane as on the live maps (Oliver, 30 Dec 2026) */}
+          {planeIcon ?? <JetMark turn={heading} size={30} box={40} />}
         </View>
       ) : null}
       {sat.length && !noCredit ? (

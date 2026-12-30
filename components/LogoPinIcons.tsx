@@ -84,6 +84,19 @@ const retryDue = new Set<string>();
  */
 const inUse = new Map<string, number>();
 const MAX_CACHED = 240;
+/** a plane in flight on every map: white with a dark edge and no box, its nose turned to `turn` (0 north, 90 east) */
+export function JetMark({ turn, size = 38, box = SQ }: { turn: number; size?: number; box?: number }) {
+  const glyph = (color: string, x: number, y: number) => (
+    <Ionicons key={`${x}|${y}`} name="airplane" size={size} color={color} style={{ position: 'absolute', left: (box - size) / 2 + x, top: (box - size) / 2 + y }} />
+  );
+  return (
+    <View style={{ width: box, height: box, transform: [{ rotate: `${turn - 90}deg` }] }}>
+      {[[-2, 0], [2, 0], [0, -2], [0, 2], [-1.4, -1.4], [1.4, 1.4], [-1.4, 1.4], [1.4, -1.4]].map(([x, y]) => glyph('#0A1024', x, y))}
+      {glyph('#FFFFFF', 0, 0)}
+    </View>
+  );
+}
+
 function trimCache() {
   if (cache.size <= MAX_CACHED) return;
   for (const k of cache.keys()) {
@@ -207,16 +220,10 @@ function Plate({ item, onReady }: { item: LogoPinItem; onReady: (view: ViewRef, 
     );
   }
   if (item.jet) {
-    const glyph = (size: number, color: string, x: number, y: number) => (
-      <Ionicons key={`${x}|${y}`} name="airplane" size={size} color={color} style={{ position: 'absolute', left: (SQ - size) / 2 + x, top: (SQ - size) / 2 + y }} />
-    );
     // expo-maps draws an iPhone picture in a 50 point square on the oldest builds, so the plane alone is exactly that
     return (
       <View ref={ref} collapsable={false} style={{ alignItems: 'center', alignSelf: 'flex-start' }} onLayout={(e) => { const { width: w, height: h } = e.nativeEvent.layout; setLaidOut((o) => o || { w, h }); }}>
-        <View style={{ width: SQ, height: SQ, transform: [{ rotate: `${item.jet.turn - 90}deg` }] }}>
-          {[[-2, 0], [2, 0], [0, -2], [0, 2], [-1.4, -1.4], [1.4, 1.4], [-1.4, 1.4], [1.4, -1.4]].map(([x, y]) => glyph(38, '#0A1024', x, y))}
-          {glyph(38, '#FFFFFF', 0, 0)}
-        </View>
+        <JetMark turn={item.jet.turn} />
         {item.jet.label && FULL_SIZE ? <Text style={[styles.flagLabel, { marginTop: -4, maxWidth: 260 }]} numberOfLines={1} allowFontScaling={false}>{item.jet.label}</Text> : null}
       </View>
     );

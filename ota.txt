@@ -1079,3 +1079,4 @@ Flight board (tent): the plane's speed and height under the time left, instead o
 30 Dec 2026: before you leave, the flight page shows where the very plane you will fly on is now, free from the ADS-B network
 30 Dec 2026: type a flight number in the box on Home and the live flight comes up there; tap Speed or Height and they change places; the full screen map counts live
 30 Dec 2026: a flight number that covers two flights: neither is ticked until you choose
+30 Dec 2026 17:12: flight board in the tent: the white plane of the other maps, exactly where the line changes colour
