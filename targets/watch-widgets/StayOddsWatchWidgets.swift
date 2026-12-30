@@ -176,7 +176,7 @@ struct ComplicationBackdrop: View {
           .overlay(Image(uiImage: img).resizable().scaledToFill())
           .clipped()
         // darker only where the words are, so the hotel or destination shows clearly
-        LinearGradient(stops: [.init(color: .black.opacity(0.6), location: 0), .init(color: .black.opacity(0.4), location: 0.55), .init(color: .black.opacity(0.5), location: 1)], startPoint: .leading, endPoint: .trailing)
+        LinearGradient(stops: [.init(color: .black.opacity(0.6), location: 0), .init(color: .black.opacity(0.4), location: 0.55), .init(color: .black.opacity(0.64), location: 1)], startPoint: .leading, endPoint: .trailing)
       }
       if dim { Color.black.opacity(0.45) }
     }
@@ -254,10 +254,13 @@ struct FitLine: View {
   var weight: Font.Weight = .regular
   /// how small it may get before a fact goes
   var steps: [CGFloat] = [1, 0.9]
+  /// the last of two facts is a name: "Bags · Four Seasons" before it goes altogether
+  var trimLast = false
   var body: some View {
     // one flat list that is never empty: ViewThatFits stops the whole face when its last group has nothing in it
     let parts = text.components(separatedBy: " · ")
-    let all: [FitWords.Option] = (1...max(1, parts.count)).reversed().flatMap { n in steps.map { FitWords.Option(text: parts.prefix(n).joined(separator: " · "), scale: $0) } }
+    let names = trimLast && parts.count == 2 ? FitWords.shorter(parts[1]).map { FitWords.Option(text: "\(parts[0]) · \($0)", scale: 0.9) } : []
+    let all: [FitWords.Option] = (1...max(1, parts.count)).reversed().flatMap { n in (n == 1 ? names : []) + steps.map { FitWords.Option(text: parts.prefix(n).joined(separator: " · "), scale: $0) } }
       + FitWords.shorter(parts.first ?? text).map { FitWords.Option(text: $0, scale: 0.9) }
     ViewThatFits(in: .horizontal) {
       ForEach(Array(all.enumerated()), id: \.offset) { _, o in
@@ -369,6 +372,7 @@ private struct FlightFace<Big: View, Side: View, Mid: View>: View {
   let line: [String?], more: [String?]
   var tz: TimeZone? = nil
   var home = "Home"
+  var trimLast = false
   @ViewBuilder let big: (CGFloat) -> Big
   @ViewBuilder let side: (CGFloat) -> Side
   @ViewBuilder let mid: () -> Mid
@@ -387,7 +391,7 @@ private struct FlightFace<Big: View, Side: View, Mid: View>: View {
       }
       .layoutPriority(1) // or the counter is squeezed to a third of the height
       mid()
-      let words = FitLine(text: l.isEmpty ? "StayOdds" : l, size: t, weight: .bold)
+      let words = FitLine(text: l.isEmpty ? "StayOdds" : l, size: t, weight: .bold, trimLast: trimLast)
       if let tz {
         // home's clock, live, while away (1.5.3); on the smallest watch without "now", and never in place of the route
         ViewThatFits(in: .horizontal) {
@@ -1128,7 +1132,7 @@ struct TripWeatherComplicationView: View {
     case .accessoryRectangular:
       VStack(alignment: .leading, spacing: 1) {
         HStack(spacing: 4) {
-          Image(systemName: sym).symbolRenderingMode(.multicolor)
+          Image(systemName: sym).symbolRenderingMode(.multicolor).font(.system(size: 15, weight: .semibold)) // a set size: without one it grew with the text size
           Fit(stop?.place ?? "Trip weather", 14, .black, least: 0.7)
           Spacer(minLength: 2)
           if let d = day, let wx { Text(wx.temp(d.hi)).font(.system(size: 16, weight: .black, design: .rounded)) }
@@ -1137,7 +1141,7 @@ struct TripWeatherComplicationView: View {
           Fit(WxLook.words(d.code), 12, .semibold).foregroundStyle(orange)
           // the next days in one line: "Fri 36° Sat 35°"
           let next = wx.daysAhead(stop!, entry.date).dropFirst().prefix(2).map { "\(WxLook.dayLetter($0.date)) \(wx.temp($0.hi))" }.joined(separator: "  ")
-          FitLine(text: next.isEmpty ? "H:\(wx.temp(d.hi)) L:\(wx.temp(d.lo))" : next, weight: .semibold).foregroundStyle(.secondary)
+          FitLine(text: next.isEmpty ? "H:\(wx.temp(d.hi)) L:\(wx.temp(d.lo))" : next, weight: .semibold).foregroundStyle(.primary.opacity(0.85))
         } else {
           FitLine(text: "Open StayOdds on iPhone", weight: .semibold).foregroundStyle(.secondary)
         }
@@ -1421,7 +1425,7 @@ struct FlightBoardComplicationView: View {
         FlightFace(line: [route, b.flightCode], more: ["Check the airline app"]) { big("Cancelled", $0).foregroundStyle(boardRed) } side: { _ in EmptyView() } mid: { EmptyView() }
       } else if stage == .landed {
         FlightFace(line: b.baggage == nil ? [b.hotelName ?? route] : ["Bags", b.hotelName ?? route],
-                   more: [b.arriveTerminal.map { terminalShort($0) }, b.hotelName == nil ? nil : route, b.flightCode]) { size in
+                   more: [b.arriveTerminal.map { terminalShort($0) }, b.hotelName == nil ? nil : route, b.flightCode], trimLast: b.baggage != nil && b.hotelName != nil) { size in
           if let belt = b.baggage { big(belt, size + 4) } else { big(status.words, size).foregroundStyle(boardGreen) }
         } side: { size in
           if b.baggage != nil { Text("Landed") } else { AirlineMark(key: b.airlineLogoKey, symbol: b.symbolName) }
@@ -1546,13 +1550,13 @@ struct CompareComplicationView: View {
               Text(far).fixedSize()
               Text(far).lineLimit(1).minimumScaleFactor(0.6)
             }
-            .font(.system(size: 11, weight: .bold, design: .rounded)).foregroundStyle(.secondary)
+            .font(.system(size: 11, weight: .bold, design: .rounded)).foregroundStyle(.primary.opacity(0.85))
           }
-          else if c != nil && !tie { Text("+\(abs(sa - sb))").font(.system(size: 11, weight: .bold, design: .rounded)).foregroundStyle(.secondary) }
+          else if c != nil && !tie { Text("+\(abs(sa - sb))").font(.system(size: 11, weight: .bold, design: .rounded)).foregroundStyle(.primary.opacity(0.85)) }
         }
         if let first, let second {
           row(first, winner: !tie)
-          row(second, winner: false).foregroundStyle(.secondary)
+          row(second, winner: false).foregroundStyle(.primary.opacity(0.85))
         } else {
           Fit("Compare two hotels", 13, .bold)
           FitLine(text: entry.snapshot == nil ? "Open StayOdds on iPhone" : "Tap Compare on any hotel", weight: .semibold).foregroundStyle(.secondary)
@@ -1625,9 +1629,9 @@ struct PassportComplicationView: View {
       VStack(alignment: .leading, spacing: 1) {
         HStack(spacing: 4) {
           Image(systemName: "globe.europe.africa.fill").font(.system(size: 11, weight: .bold)).foregroundStyle(orange)
-          Text(p.map { "PASSPORT \(String($0.year))" } ?? "PASSPORT").font(.system(size: 11, weight: .heavy)).foregroundStyle(orange)
+          FitChoice([p.map { "PASSPORT \(String($0.year))" }, "PASSPORT"], 11, .heavy).foregroundStyle(orange)
           Spacer(minLength: 2)
-          if let p { Text("\(lapsText(p.laps))×").font(.system(size: 13, weight: .black, design: .rounded)).widgetAccentable() }
+          if let p { Text("\(lapsText(p.laps))×").font(.system(size: 13, weight: .black, design: .rounded)).fixedSize().layoutPriority(1).widgetAccentable() }
         }
         if let p {
           Fit("\(p.flights) flight\(p.flights == 1 ? "" : "s") · \(grouped(p.miles)) mi", 13, .bold)

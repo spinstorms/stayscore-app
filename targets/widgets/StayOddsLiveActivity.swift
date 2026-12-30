@@ -2307,7 +2307,7 @@ private struct WatchGround: View {
       look.colour ?? LiveBrand.espresso
       if let photo {
         Color.clear.overlay(Image(uiImage: photo).resizable().scaledToFill()).clipped()
-        LinearGradient(stops: [.init(color: .black.opacity(0.6), location: 0), .init(color: .black.opacity(0.34), location: 0.55), .init(color: .black.opacity(0.5), location: 1)], startPoint: .leading, endPoint: .trailing)
+        LinearGradient(stops: [.init(color: .black.opacity(0.6), location: 0), .init(color: .black.opacity(0.42), location: 0.55), .init(color: .black.opacity(0.66), location: 1)], startPoint: .leading, endPoint: .trailing)
       }
       if dim { Color.black.opacity(0.5) }
     }
