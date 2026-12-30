@@ -15,8 +15,10 @@ import { usesMiles } from '../../lib/weatherDetail';
 import Rolls, { useRolls } from './Rolls';
 
 export type LivePal = { INK: string; SUB: string; LINE: string; CARD: string; dark?: boolean };
-/** the big block's colour: travel's own (DESIGN.md) */
-const BLOCK = SUBJECT.travel.bg, WHITE = '#FFFFFF';
+const WHITE = '#FFFFFF';
+/** the drawings are travel's teal, on the page's own background: a big teal box was too heavy, most of all at night (Oliver, 30 Dec
+ *  2026). Figures are plain ink, so the teal never argues with the green of "on time" */
+const teal = (p: LivePal) => (p.dark ? '#4FB3B8' : SUBJECT.travel.bg);
 /** heard this lately, the figures are live */
 const LIVE_MS = 6 * 60_000; // (our own server asks every five)
 export const isLive = (at: number, now: number) => now - at < LIVE_MS;
@@ -51,12 +53,12 @@ export function LivePill({ pos, onPress }: { pos: PlaneNow; onPress: () => void 
 
 /** the height or speed all the way, on one line of time from take-off to landing. Slide along it to look back at any moment.
  *  Where nobody heard the plane there is a gap, never a made-up line; the dots are the way still to go */
-function SkyBlock({ pos, lands, width }: { pos: PlaneNow; lands: number; width: number }) {
+function SkyBlock({ pos, p, lands, width }: { pos: PlaneNow; p: LivePal; lands: number; width: number }) {
   const [kind, setKind] = useState<1 | 2>(1);
   const [at, setAt] = useState<number | null>(null);
   const high = useRolls(pos.altM ?? 0, pos.at), fast = useRolls(pos.kmh ?? 0, pos.at);
   const profile = useMemo<Heard[]>(() => (pos.profile ?? []) as Heard[], [pos.profile]);
-  const W = Math.max(0, width - 32), H = 118, drawn = profile.length >= 8;
+  const ink = teal(p), W = Math.max(0, width), H = 118, drawn = profile.length >= 8;
   const t0 = drawn ? profile[0][0] : 0, t1 = drawn ? profile[profile.length - 1][0] : 0, end = Math.max(t1 + 2, lands / 60_000);
   // the way flown has at least half the picture, so there is something to slide along an hour into a long flight
   const nowX = drawn ? Math.max(W * 0.5, Math.min(W - 10, (W * (t1 - t0)) / Math.max(1, end - t0))) : 0;
@@ -82,18 +84,18 @@ function SkyBlock({ pos, lands, width }: { pos: PlaneNow; lands: number; width: 
     setAt((was) => { if (was == null) selectionTick(); return c ? c.x + c.w / 2 : null; });
   };
   const tab = (k: 1 | 2, word: string) => (
-    <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: kind === k }} hitSlop={6} onPress={() => { selectionTick(); setKind(k); }} style={{ minHeight: 34, paddingHorizontal: 13, borderRadius: 17, justifyContent: 'center', backgroundColor: kind === k ? WHITE : 'transparent' }}>
-      <Text style={{ fontSize: 14, fontWeight: '800', color: kind === k ? '#0F2B33' : WHITE }}>{word}</Text>
+    <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: kind === k }} hitSlop={6} onPress={() => { selectionTick(); setKind(k); }} style={{ minHeight: 34, paddingHorizontal: 13, borderRadius: 17, justifyContent: 'center', backgroundColor: kind === k ? p.INK : 'transparent' }}>
+      <Text style={{ fontSize: 14, fontWeight: '800', color: kind === k ? p.CARD : p.INK }}>{word}</Text>
     </Pressable>
   );
   const tip = picked ? `${planeHigh(picked.heard[1])}${picked.heard[2] ? ` · ${planeFast(picked.heard[2])}` : ''}` : '';
   return (
-    <View style={{ backgroundColor: BLOCK, borderRadius: 22, padding: 16, marginTop: 2 }}>
+    <View style={{ marginBottom: 4 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <Text style={{ flex: 1, color: WHITE, fontSize: 42, lineHeight: 48, fontWeight: '900', letterSpacing: -1.2, fontVariant: ['tabular-nums'] }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={1.2}>{big}</Text>
-        {pos.altM && pos.kmh ? <View style={{ flexDirection: 'row', borderRadius: 19, padding: 2, backgroundColor: 'rgba(0,0,0,0.22)' }}>{tab(1, t('Height'))}{tab(2, t('Speed'))}</View> : null}
+        <Text style={{ flex: 1, color: p.INK, fontSize: 46, lineHeight: 52, fontWeight: '900', letterSpacing: -1.2, fontVariant: ['tabular-nums'] }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={1.2}>{big}</Text>
+        {pos.altM && pos.kmh ? <View style={{ flexDirection: 'row', borderRadius: 19, padding: 2, borderWidth: 1.5, borderColor: p.LINE }}>{tab(1, t('Height'))}{tab(2, t('Speed'))}</View> : null}
       </View>
-      <Text style={{ color: WHITE, fontSize: 15.5, lineHeight: 20, fontWeight: '600' }}>{under}</Text>
+      <Text style={{ color: p.SUB, fontSize: 15.5, lineHeight: 20, fontWeight: '600' }}>{under}</Text>
       {drawn && W > 0 ? (
         <View
           accessible
@@ -111,9 +113,9 @@ function SkyBlock({ pos, lands, width }: { pos: PlaneNow; lands: number; width: 
             <View style={{ height: 30, marginTop: 8, justifyContent: 'center' }}>
               {picked ? (
                 <View style={{ position: 'absolute', left: Math.max(0, Math.min(W - 210, picked.x - 105)), width: 210, alignItems: 'center' }}>
-                  <Text style={{ overflow: 'hidden', borderRadius: 11, paddingHorizontal: 10, paddingVertical: 4, backgroundColor: WHITE, color: '#0F2B33', fontSize: 14, fontWeight: '700' }} numberOfLines={1}><Text style={{ fontWeight: '900' }}>{ltrClock(picked.heard[0])}</Text>{`  ${tip}`}</Text>
+                  <Text style={{ overflow: 'hidden', borderRadius: 11, paddingHorizontal: 10, paddingVertical: 4, backgroundColor: p.INK, color: p.CARD, fontSize: 14, fontWeight: '700' }} numberOfLines={1}><Text style={{ fontWeight: '900' }}>{ltrClock(picked.heard[0])}</Text>{`  ${tip}`}</Text>
                 </View>
-              ) : <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 13.5, fontWeight: '600' }}>{t('Slide along to look back')}</Text>}
+              ) : <Text style={{ color: p.SUB, fontSize: 13.5, fontWeight: '600' }}>{t('Slide along to look back')}</Text>}
             </View>
             <View style={{ height: H }}>
               {cols.map((c, k) => {
@@ -122,19 +124,19 @@ function SkyBlock({ pos, lands, width }: { pos: PlaneNow; lands: number; width: 
                 const jump = before && c.x - before.x <= c.w + 0.5 ? Math.abs(h - y(before.heard[kind])) : 0;
                 // (whole pixels, or a sliver of the colour behind shows between the slices)
                 const at0 = PixelRatio.roundToNearestPixel(c.x), at1 = PixelRatio.roundToNearestPixel(c.x + c.w);
-                return <View key={c.x} style={{ position: 'absolute', left: at0, width: at1 - at0, bottom: 0, height: h, backgroundColor: 'rgba(255,255,255,0.2)', borderTopWidth: Math.min(h, 3 + jump), borderTopColor: WHITE }} />;
+                return <View key={c.x} style={{ position: 'absolute', left: at0, width: at1 - at0, bottom: 0, height: h, backgroundColor: `${ink}2E`, borderTopWidth: Math.min(h, 3 + jump), borderTopColor: ink }} />;
               })}
-              {dots.map((d) => <View key={d.x} style={{ position: 'absolute', left: d.x, bottom: d.b, width: 3, height: 3, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.65)' }} />)}
-              <View style={{ position: 'absolute', left: nowX - 14, bottom: planeY - 16 }}><RoutePlane size={30} color={WHITE} turn={kind === 1 && moving ? (up > 0 ? -14 : 14) : 0} /></View>
+              {dots.map((d) => <View key={d.x} style={{ position: 'absolute', left: d.x, bottom: d.b, width: 3, height: 3, borderRadius: 2, backgroundColor: ink, opacity: 0.6 }} />)}
+              <View style={{ position: 'absolute', left: nowX - 14, bottom: planeY - 16 }}><RoutePlane size={30} color={p.INK} turn={kind === 1 && moving ? (up > 0 ? -14 : 14) : 0} /></View>
               {picked ? (
                 <>
-                  <View style={{ position: 'absolute', left: picked.x + picked.w / 2 - 1, width: 2, top: 0, bottom: 0, backgroundColor: SUBJECT.sun.bg }} />
-                  <View style={{ position: 'absolute', left: picked.x + picked.w / 2 - 7, bottom: y(picked.heard[kind]) - 8, width: 14, height: 14, borderRadius: 7, borderWidth: 2.5, borderColor: WHITE, backgroundColor: SUBJECT.sun.bg }} />
+                  <View style={{ position: 'absolute', left: picked.x + picked.w / 2 - 1, width: 2, top: 0, bottom: 0, backgroundColor: SUBJECT.ours.bg }} />
+                  <View style={{ position: 'absolute', left: picked.x + picked.w / 2 - 7, bottom: y(picked.heard[kind]) - 8, width: 14, height: 14, borderRadius: 7, borderWidth: 2.5, borderColor: p.CARD, backgroundColor: SUBJECT.ours.bg }} />
                 </>
               ) : null}
             </View>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 }}>
-              {[t0, end].map((m) => <Text key={m} style={{ color: WHITE, fontSize: 14, fontWeight: '700' }}>{ltrClock(m)}</Text>)}
+              {[t0, end].map((m) => <Text key={m} style={{ color: p.INK, fontSize: 14, fontWeight: '700' }}>{ltrClock(m)}</Text>)}
             </View>
           </View>
         </View>
@@ -150,7 +152,7 @@ function SpeedDial({ pos, p }: { pos: PlaneNow; p: LivePal }) {
   const top = usesMiles() ? 1046 : 1050, air = pos.said?.airKmh;
   const [n, unit] = planeFast(v).replace(/[\u2066\u2069]/g, '').split(' ');
   const airTick = air ? Math.round((Math.min(1, air / top)) * (TICKS - 1)) : -1;
-  const color = p.dark ? '#4FB3B8' : BLOCK;
+  const color = teal(p);
   return (
     <View style={{ width: 2 * R + 16, height: 2 * R - 1, alignItems: 'center' }}>
       {Array.from({ length: TICKS }, (_, i) => {
@@ -203,7 +205,7 @@ export default function LivePanel({ pos, p, width, lands }: { pos: PlaneNow; p: 
   ].filter(Boolean);
   return (
     <View style={{ gap: 10 }}>
-      {pos.altM || pos.kmh ? <SkyBlock pos={pos} lands={lands} width={width} /> : null}
+      {pos.altM || pos.kmh ? <SkyBlock pos={pos} p={p} lands={lands} width={width} /> : null}
       {tiles.length ? <View style={{ flexDirection: 'row', gap: 10 }}>{tiles}</View> : null}
     </View>
   );
