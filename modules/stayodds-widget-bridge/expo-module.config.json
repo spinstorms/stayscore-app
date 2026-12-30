@@ -11,7 +11,8 @@
     "appDelegateSubscribers": [
       "StayOddsSpotlightAppDelegate",
       "StayOddsNearbyAppDelegate",
-      "StayOddsPriceCheckAppDelegate"
+      "StayOddsPriceCheckAppDelegate",
+      "StayOddsPadBarAppDelegate"
     ]
   },
   "android": {

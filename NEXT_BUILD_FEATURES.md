@@ -1,11 +1,11 @@
 # StayOdds: every feature waiting for the next build
 
-Made by `scripts/features-list.py` on 30 Dec 2026, 14:05 UTC from `scripts/verify-next-build.py`.
+Made by `scripts/features-list.py` on 30 Dec 2026, 15:03 UTC from `scripts/verify-next-build.py`.
 ✓ = the code is in this repo (checked now). Nothing here is built until Oliver says go; run the check before any build.
 Already built? = checked against the code of the latest builds (iPhone 1.3.9 on the App Store, Android 1.3.9 (20) in closed testing, both from 17f8b2f). Items marked ✓ there are in people's hands already and must not be redone; only **new** items (and any ✗) are for the next build.
 Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.md under the same number.
 
-**310 of 312 ready** · items marked ✗ still need code
+**311 of 312 ready** · items marked ✗ still need code
 
 ## For the next build (179)
 
@@ -186,7 +186,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 - **N323** ✓ code written · iPhone / Watch: Watch widgets fit at every text size and with bold text on: the Passport heading stays on one line on a 40 mm watch, the weather icon keeps its size, and a long hotel name stays beside the bags belt (30 Dec 2026)
 - **N330** ✓ code written · Android: Android: tapping a flight alert (new gate, delay, Boarding soon) opens that flight, not whichever one the Flights page picks (Oliver, 30 Dec 2026)
 - **N331** ✓ code written · Android: Android flight card: the gate, belt and plane picture is sharp (Android shrank it to 117 dots and stretched it back, so B42 was blurry) (Oliver, 30 Dec 2026)
-- **N332** ✗ code still to write · Both: iPad: the bar at the top goes dark at night too (light grey now; the name of the open tab was made readable by update on 30 Dec 2026, but the tab settings colorScheme, userInterfaceStyle, backgroundColor and blurEffect all do nothing to it) (30 Dec 2026)
+- **N332** ✓ code written · iPhone: iPad: the bar at the top goes dark at night too (light grey now; the name of the open tab was made readable by update on 30 Dec 2026, but the tab settings colorScheme, userInterfaceStyle, backgroundColor and blurEffect all do nothing to it) (30 Dec 2026)
 - **N333** ✗ code still to write · Android: Android with three buttons (back, home, recent): white buttons on dark pages such as the full-screen maps, the official way (WindowInsetsControllerCompat.isAppearanceLightNavigationBars = false while that page shows), dark again after. No box or bar behind them: Oliver said no, 30 Dec 2026
 
 ## Every item, with what is already built
@@ -503,7 +503,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N323 | Watch widgets fit at every text size and with bold text on: the Passport heading stays on one line on a 40 mm watch, the weather icon keeps its size, and a long hotel name stays beside the bags belt (30 Dec 2026) | iPhone / Watch | ✓ | **new** |
 | N330 | Android: tapping a flight alert (new gate, delay, Boarding soon) opens that flight, not whichever one the Flights page picks (Oliver, 30 Dec 2026) | Android | ✓ | **new for Android** |
 | N331 | Android flight card: the gate, belt and plane picture is sharp (Android shrank it to 117 dots and stretched it back, so B42 was blurry) (Oliver, 30 Dec 2026) | Android | ✓ | **new for Android** |
-| N332 | iPad: the bar at the top goes dark at night too (light grey now; the name of the open tab was made readable by update on 30 Dec 2026, but the tab settings colorScheme, userInterfaceStyle, backgroundColor and blurEffect all do nothing to it) (30 Dec 2026) | Both | ✗ | **new** |
+| N332 | iPad: the bar at the top goes dark at night too (light grey now; the name of the open tab was made readable by update on 30 Dec 2026, but the tab settings colorScheme, userInterfaceStyle, backgroundColor and blurEffect all do nothing to it) (30 Dec 2026) | iPhone | ✓ | **new** |
 | N333 | Android with three buttons (back, home, recent): white buttons on dark pages such as the full-screen maps, the official way (WindowInsetsControllerCompat.isAppearanceLightNavigationBars = false while that page shows), dark again after. No box or bar behind them: Oliver said no, 30 Dec 2026 | Android | ✗ | **new for Android** |
 
 ## Already on phones by update (switch fully on with the build where noted)
