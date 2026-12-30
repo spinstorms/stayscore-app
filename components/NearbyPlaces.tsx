@@ -102,7 +102,7 @@ export function NearbyPlaces({ hotel, light = false, above }: { hotel: Hotel; /*
       {w && headed && album.length > 1 ? (
         <View style={{ flexDirection: 'row', gap: 10 }}>
           {album.slice(1).map((uri, i) => (
-            <PressableBounce key={uri} scaleTo={0.97} wrapStyle={{ flex: 1 }} onPress={() => { lightImpact(); setPhotoAt(i + 1); }} accessibilityRole="imagebutton" accessibilityLabel={`${headed.name}, ${t('Photos')}`} style={{ height: w >= 640 ? 230 : 190, borderRadius: 20, overflow: 'hidden', backgroundColor: line }}>
+            <PressableBounce key={uri} scaleTo={0.97} wrapStyle={{ flex: 1 }} onPress={() => { lightImpact(); setPhotoAt(i + 1); }} accessibilityRole="imagebutton" accessibilityLabel={`${headed.name}, ${t('Photos')} ${i + 2}`} style={{ height: w >= 640 ? 230 : 190, borderRadius: 20, overflow: 'hidden', backgroundColor: line }}>
               <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition={{ top: '62%', left: '50%' }} cachePolicy="memory-disk" transition={200} />
             </PressableBounce>
           ))}

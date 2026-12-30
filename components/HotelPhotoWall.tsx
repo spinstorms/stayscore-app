@@ -79,7 +79,7 @@ function Words({ x, bigSize = 30, left, right, narrow }: { x: WallTopic; bigSize
     <View pointerEvents="none" style={[st.words, left != null && { left }, right != null && { right }]}>
       <Text style={[onPhoto, { fontSize: 15, lineHeight: 19, fontWeight: '800' }]} numberOfLines={1} maxFontSizeMultiplier={1.2}>{t(x.label)}</Text>
       {x.big ? <Text style={[onPhoto, { fontSize: size, lineHeight: size * 1.16, fontWeight: HEAVY, letterSpacing: two ? -0.4 : -0.8 }]} numberOfLines={two ? 2 : 1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={1.15}>{x.big}</Text> : null}
-      {x.sub ? <Text style={[onPhoto, { fontSize: 15, lineHeight: 19, fontWeight: '600' }]} numberOfLines={x.big ? 2 : 4} maxFontSizeMultiplier={1.2}>{x.sub}</Text> : null}
+      {x.sub ? <Text style={[onPhoto, { fontSize: 15, lineHeight: 19, fontWeight: '600' }]} numberOfLines={x.big ? 2 : 4} adjustsFontSizeToFit minimumFontScale={0.78} maxFontSizeMultiplier={1.2}>{x.sub}</Text> : null}
     </View>
   );
 }
@@ -167,7 +167,7 @@ export function HotelPhotoWall<K extends string>({ hotel, score, photo, count, a
                         ) : null}
                       </View>
                       <Text accessibilityRole="header" style={[onPhoto, { fontSize: hotel.name.length > 24 ? 24 : 30, lineHeight: hotel.name.length > 24 ? 28 : 35, fontWeight: STRONG, letterSpacing: -0.7 }]} numberOfLines={3} maxFontSizeMultiplier={1.2}>{hotel.name}</Text>
-                      <Text style={[onPhoto, { fontSize: 15.5, lineHeight: 20, fontWeight: '600', marginTop: 2 }]} numberOfLines={2} maxFontSizeMultiplier={1.2}>{[hotel.location, hotel.country].filter(Boolean).join(', ')}</Text>
+                      <Text style={[onPhoto, { fontSize: 15.5, lineHeight: 20, fontWeight: '600', marginTop: 2 }]} numberOfLines={3} maxFontSizeMultiplier={1.2}>{[hotel.location, hotel.country].filter(Boolean).join(', ')}</Text>
                     </View>
                     {score != null ? <ScorePlate value={score} size={36} hotel={hotel} /> : null}
                   </View>
@@ -220,7 +220,7 @@ export function HotelPhotoWall<K extends string>({ hotel, score, photo, count, a
                         </View>
                       ) : null}
                       <Text accessibilityRole="header" style={[onPhoto, { fontSize: hotel.name.length > 30 ? 25 : 31, lineHeight: hotel.name.length > 30 ? 29 : 36, fontWeight: STRONG, letterSpacing: -0.7 }]} numberOfLines={3} maxFontSizeMultiplier={1.15}>{hotel.name}</Text>
-                      <Text style={[onPhoto, { fontSize: 15.5, lineHeight: 20, fontWeight: '600', marginTop: 2 }]} numberOfLines={2} maxFontSizeMultiplier={1.2}>{[hotel.location, hotel.country].filter(Boolean).join(', ')}</Text>
+                      <Text style={[onPhoto, { fontSize: 15.5, lineHeight: 20, fontWeight: '600', marginTop: 2 }]} numberOfLines={3} maxFontSizeMultiplier={1.2}>{[hotel.location, hotel.country].filter(Boolean).join(', ')}</Text>
                     </View>
                     {score != null ? <ScorePlate value={score} size={38} hotel={hotel} /> : null}
                   </View>

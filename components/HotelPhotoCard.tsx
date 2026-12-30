@@ -53,7 +53,7 @@ export function HotelPhotoCard({ h, width, ratio, onPress, note }: { h: Hotel; w
         </View>
         <View style={{ padding: 16, gap: 3 }}>
           <Text style={{ color: '#FFFFFF', fontSize: 21, lineHeight: 27, fontWeight: '800' }} numberOfLines={2} maxFontSizeMultiplier={1.3}>{h.name}</Text>
-          <Text style={{ color: 'rgba(255,255,255,0.94)', fontSize: 15, fontWeight: '600' }} numberOfLines={1} maxFontSizeMultiplier={1.3}>{[h.location, h.country].filter(Boolean).join(', ')}</Text>
+          <Text style={{ color: 'rgba(255,255,255,0.94)', fontSize: 15, fontWeight: '600' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.3}>{[h.location, h.country].filter(Boolean).join(', ')}</Text>
           <Text style={{ color: 'rgba(255,255,255,0.94)', fontSize: 14, fontWeight: '700' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.3}>{extras.join('  ·  ')}</Text>
         </View>
       </View>

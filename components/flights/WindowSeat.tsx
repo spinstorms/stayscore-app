@@ -50,9 +50,11 @@ export function WindowSeat({ f, card }: { f: FlightItem; /** a coloured card the
     const k = pick.see[0].kind;
     // deep enough all the way down for white writing
     const sky = k === 'sunset' ? 'linear-gradient(to bottom, #2B3A8C 0%, #96375F 55%, #B9541F 100%)' : k === 'sunrise' ? 'linear-gradient(to bottom, #34589C 0%, #7D6296 50%, #B4553F 100%)' : 'linear-gradient(to bottom, #1F5FA8 0%, #2F77B5 100%)';
+    // the last two words stay together: "K." and "LHR" stood alone on lines of their own
+    const held = (x: string) => x.replace(/ (\S+)$/, '\u00A0$1');
     const line = (x: WindowSight, i: number) => (
       <Text key={`${x.kind}${x.name}${i}`} style={{ color: '#FFFFFF', fontSize: 14.5, lineHeight: 19, fontWeight: '800' }}>
-        {`${sightName(x)} `}<Text style={{ fontWeight: '600', color: '#FFFFFF' }}>{x.kind === 'shade' ? t('from {time}', { time: when(x) }) : t('about {time}', { time: when(x) })}</Text>
+        {`${sightName(x)} `}<Text style={{ fontWeight: '600', color: '#FFFFFF' }}>{x.kind === 'shade' ? t('from {time}', { time: held(when(x)) }) : t('about {time}', { time: held(when(x)) })}</Text>
       </Text>
     );
     return (
@@ -60,7 +62,7 @@ export function WindowSeat({ f, card }: { f: FlightItem; /** a coloured card the
       <View accessible style={{ flexGrow: 1, minHeight: 164, borderRadius: 22, padding: 14, overflow: 'hidden', backgroundColor: '#34589C', backgroundImage: sky, experimental_backgroundImage: sky } as never}>
         {k === 'sunset' || k === 'sunrise' ? <View style={{ position: 'absolute', end: -30, bottom: -30, width: 84, height: 84, borderRadius: 42, backgroundColor: 'rgba(255,205,120,0.3)' }} /> : null}
         <Text style={{ color: '#FFFFFF', fontSize: 19, lineHeight: 23, fontWeight: '900' }}>{left ? t('Sit on the left') : t('Sit on the right')}</Text>
-        {yours ? <Text style={{ color: '#FFFFFF', fontSize: 14.5, lineHeight: 19, fontWeight: '600', marginTop: 2 }}>{yours}</Text> : null}
+        {yours ? <Text style={{ color: '#FFFFFF', fontSize: 14.5, lineHeight: 19, fontWeight: '600', marginTop: 2 }}>{held(yours)}</Text> : null}
         <View style={{ flex: 1, minHeight: 10 }} />
         {pick.see.map(line)}
         {pick.other.length ? <Text style={{ color: '#FFFFFF', fontSize: 13.5, fontWeight: '700', marginTop: 6 }}>{left ? t('From the right') : t('From the left')}</Text> : null}

@@ -922,7 +922,7 @@ export function HotelDetailContent({
   // ---- the wall of photos on an open folding phone ----
   const least = priceYear ? extremes(priceYear, todayIso()).low : null;
   const thisMonth = new Date().getMonth();
-  const five = (k: string, v: number | null | undefined) => (v != null ? `${t(k)} ${v}/5` : '');
+  const five = (k: string, v: number | null | undefined) => (v != null ? `${t(k)}\u00A0${v}/5` : '');
   const guestSays = o.verifiedGuest;
   const topSights = useTopSights(hotel, true);
   // the hotel's own island first, else the best-known sight we have a photo of: a sight's name never sits on a picture of a hotel room
@@ -935,14 +935,14 @@ export function HotelDetailContent({
       k: 'stay',
       label: o.firstHand || o.visited ? 'Our stay' : 'Overview',
       big: o.firstHand ? (o.personalScoreLabel ? o.personalScoreLabel.replace(/ /g, '') : undefined) : undefined,
-      sub: o.firstHand && s ? [five('Rooms', s.rooms), five('Food', s.food), five('Service', s.service)].filter(Boolean).join(' · ') : hotel.standout ? standoutLine(hotel.standout) : undefined,
+      sub: o.firstHand && s ? [five('Rooms', s.rooms), five('Food', s.food), five('Service', s.service)].filter(Boolean).join('\u00A0· ') : hotel.standout ? standoutLine(hotel.standout) : undefined,
       photo: pic(3),
     },
     {
       k: 'prices',
       label: 'Prices',
       big: least && guideMoney ? t('From {0}', { 0: `~${guideMoney(least.gbp)}` }) : priceFrom ? `${t('from')} ${priceFrom}` : undefined,
-      sub: least && guideMoney ? `${t('Cheapest week')}: ${weekSpan(least.from, addDays(least.from, 6))}` : t('Check Live Prices'),
+      sub: least && guideMoney ? `${t('Cheapest week')}: ${weekSpan(least.from, addDays(least.from, 6)).replace(/ /g, '\u00A0')}` : t('Check Live Prices'),
       photo: pic(1),
     },
     ...(climate
