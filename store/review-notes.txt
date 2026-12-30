@@ -1,6 +1,7 @@
 StayOdds needs no account or sign-in. Everything works straight away.
 
-New in 1.8.10
+New in 1.8.11
+- Apple Watch: the menu boxes are all one size.
 - iPad: the tab bar at the top now follows Dark Mode.
 - Settings, Data saving: two switches, off at first, for less mobile data and less storage.
 - While a flight is in the air, its page follows the plane live: height, speed and wind, from the public service adsb.lol. Only the call sign is sent.
