@@ -73,7 +73,7 @@ internal object FlightPush {
     for (k in listOf("departTime", "arriveTime", "homeArrive")) if (!o.has("${k}0")) o.put("${k}0", o.optString(k))
     data["departAtMs"]?.toLongOrNull()?.let { o.put("departAtMs", it) }
     data["arriveAtMs"]?.toLongOrNull()?.let { o.put("arriveAtMs", it) }
-    data["gate"]?.takeIf { it.isNotBlank() }?.let { o.put("gate", it) }
+    data["gate"]?.takeIf { it.isNotBlank() }?.let { LiveFlightTicker.gate(o, it) }
     o.put("departTime", data["departNew"]?.takeIf { it.isNotBlank() } ?: o.optString("departTime0"))
     o.put("arriveTime", data["arriveNew"]?.takeIf { it.isNotBlank() } ?: o.optString("arriveTime0"))
     o.put("homeArrive", data["homeArrive"]?.takeIf { it.isNotBlank() } ?: o.optString("homeArrive0"))

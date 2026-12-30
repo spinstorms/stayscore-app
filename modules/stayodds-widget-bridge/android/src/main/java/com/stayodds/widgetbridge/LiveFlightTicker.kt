@@ -54,8 +54,24 @@ internal object LiveFlightTicker {
     stop(context)
   }
 
+  /** a new gate, and the one it replaces, which the card says once more */
+  fun gate(o: JSONObject, new: String) {
+    val old = o.optString("gate").takeIf { it.isNotBlank() && it != "null" }
+    if (old != null && old != new) o.put("gateWas", old)
+    o.put("gate", new)
+  }
+
   /** a flight's card, from the app or from LiveSchedule */
-  fun start(context: Context, payload: Map<String, Any?>): Boolean {
+  fun start(context: Context, sent: Map<String, Any?>): Boolean {
+    // the app doesn't know a gate changed while it was closed: the same flight keeps what the card had
+    val had = followed(context)?.takeIf { it.optString("fromCode") == sent["fromCode"] && it.optString("toCode") == sent["toCode"] && Math.abs(it.optLong("departAtMs") - ((sent["departAtMs"] as? Number)?.toLong() ?: 0L)) < 12 * 3_600_000L }
+    val payload = sent.toMutableMap()
+    if (had != null) {
+      val now = (sent["gate"] as? String)?.takeIf { it.isNotBlank() }
+      val o = JSONObject().put("gate", had.optString("gate")).put("gateWas", had.optString("gateWas"))
+      if (now != null) gate(o, now)
+      o.optString("gateWas").takeIf { it.isNotBlank() && it != "null" }?.let { payload["gateWas"] = it }
+    }
     val f = FlightWords(payload, System.currentTimeMillis())
     if (f.departMs == 0L || f.now > f.endMs) return false
     return try {

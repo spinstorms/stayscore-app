@@ -198,6 +198,7 @@ function androidCard(best: { leg: TransportLeg; dep: number; arr?: number }, p: 
     airlineLogoKey: p.airlineLogoKey,
     aircraftLogoKey: p.aircraftLogoKey,
     aircraft: p.aircraft,
+    planePhoto: (require('./planePhotos') as typeof import('./planePhotos')).planePhotoKey(best.leg.carrier, p.aircraft ?? best.leg.aircraft),
     toCity: p.toCity,
     terminal: p.terminal,
     gate: p.gate,

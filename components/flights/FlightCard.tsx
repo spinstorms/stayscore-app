@@ -91,6 +91,7 @@ export function FlightHeader({ photo, width, wide, title, sub, carrier, onShare,
 export interface FlightEnd {
   code: string; place: string; time: string; was: string | null; color: string;
   /** late, early, how long ago: only what the line above doesn't say already */ note: string | null;
+  /** what the clock says where you live when you land: always on show (Oliver, 30 Dec 2026: "non-negotiable") */ home?: string | null;
   /** home time, terminal, desks */ more: string[];
   /** GATE C54, BELT 14 */ badge: { k: 'Gate' | 'Belt' | 'Terminal'; v: string } | null; wait: boolean;
 }
@@ -99,6 +100,7 @@ function EndSide({ e, end, onPlace }: { e: FlightEnd; end?: boolean; onPlace?: (
   const { p } = useFS();
   // "15:00 +1d": the day beside the time, small
   const m = e.time.match(/^(.*?)\s*\+(\d)d?$/);
+  const home = e.home?.match(/^(.*?)(?:\s*([+-]\d)d)?$/);
   // React Native turns left and right round itself in Arabic and Farsi
   const align = { alignItems: end ? 'flex-end' : 'flex-start' } as const;
   const text = { textAlign: end ? 'right' : 'left' } as const;
@@ -116,12 +118,24 @@ function EndSide({ e, end, onPlace }: { e: FlightEnd; end?: boolean; onPlace?: (
             {m ? <Text style={{ color: e.color, fontSize: 14, fontWeight: '900', marginStart: 2, marginTop: 4 }} maxFontSizeMultiplier={1.2}>{`+${m[2]}`}</Text> : null}
           </View>
         ) : null}
+        {home ? (
+          <View accessible accessibilityLabel={t('{time} at home', { time: home[1] })} style={[{ maxWidth: '100%', marginTop: 1, marginBottom: 5 }, align]}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, maxWidth: '100%' }}>
+              <Ionicons name="home" size={17} color={p.INK} />
+              <View style={{ flexDirection: 'row', alignItems: 'flex-start', direction: 'ltr', flexShrink: 1 }}>
+                <Text style={{ color: p.INK, fontSize: 24, lineHeight: 29, fontWeight: '900', letterSpacing: -0.5, fontVariant: ['tabular-nums'], flexShrink: 1 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.25}>{home[1]}</Text>
+                {home[2] ? <Text style={{ color: p.INK, fontSize: 12, fontWeight: '900', marginStart: 2, marginTop: 2 }} maxFontSizeMultiplier={1.2}>{home[2]}</Text> : null}
+              </View>
+            </View>
+            <Text style={{ color: p.INK, fontSize: 14, lineHeight: 18, fontWeight: '700' }}>{t('{time} at home', { time: '' }).trim()}</Text>
+          </View>
+        ) : null}
         <Text style={[soft, text]} numberOfLines={2}>{e.place}</Text>
       </Pressable>
       {e.was ? <Text style={[soft, text, { textDecorationLine: 'line-through' }]}>{e.was}</Text> : null}
       {e.note ? <Text style={[soft, text, { color: e.color, fontWeight: '800' }]}>{e.note}</Text> : null}
       {e.badge ? (
-        <View style={{ backgroundColor: '#C2410C', borderRadius: 10, paddingHorizontal: 9, paddingVertical: 3, marginVertical: 4, maxWidth: '100%' }}>
+        <View style={{ backgroundColor: '#0B6E73', borderRadius: 10, paddingHorizontal: 9, paddingVertical: 3, marginVertical: 4, maxWidth: '100%' }}>
           <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '900' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{`${t(e.badge.k)} ${e.badge.v}`}</Text>
         </View>
       ) : e.wait ? <Text style={[soft, text, { color: p.INK, fontWeight: '700' }]}>{t('Gate not out yet')}</Text> : null}
@@ -131,7 +145,7 @@ function EndSide({ e, end, onPlace }: { e: FlightEnd; end?: boolean; onPlace?: (
 }
 
 /** both airports side by side, the way printed on a boarding pass */
-export function RouteSides({ from, to, onPlace, length, miles, progress }: { from: FlightEnd; to: FlightEnd; onPlace?: () => void; length?: string | null; miles?: string | null; progress: number | null }) {
+export function RouteSides({ from, to, onPlace, length, miles, progress, noLine }: { /** the line is drawn large above */ noLine?: boolean; from: FlightEnd; to: FlightEnd; onPlace?: () => void; length?: string | null; miles?: string | null; progress: number | null }) {
   const { p } = useFS();
   const at = `${Math.round(Math.min(1, Math.max(0, progress ?? 0.5)) * 100)}%` as const;
   const left = Math.min(1, Math.max(0, progress ?? 0.5));
@@ -139,11 +153,11 @@ export function RouteSides({ from, to, onPlace, length, miles, progress }: { fro
     <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginTop: 16 }}>
       <EndSide e={from} onPlace={onPlace} />
       <View style={{ width: 78, alignItems: 'center', paddingTop: 22 }} accessible accessibilityLabel={[length, miles].filter(Boolean).join(', ')}>
-        <View style={{ alignSelf: 'stretch', height: 20, flexDirection: 'row', alignItems: 'center' }}>
+        {noLine ? null : <View style={{ alignSelf: 'stretch', height: 20, flexDirection: 'row', alignItems: 'center' }}>
           <View style={{ flexGrow: left, flexBasis: 0, height: 2.5, borderRadius: 2, backgroundColor: progress != null ? from.color : p.LINE }} />
           <View style={{ marginHorizontal: 3, transform: [{ scaleX: I18nManager.isRTL ? -1 : 1 }] }}><RoutePlane size={18} color="#E8501A" turn={0} /></View>
           <View key={at} style={{ flexGrow: 1 - left, flexBasis: 0, height: 2.5, borderRadius: 2, backgroundColor: p.LINE }} />
-        </View>
+        </View>}
         {length ? <Text style={{ color: p.INK, fontSize: 13.5, fontWeight: '800', marginTop: 2 }} numberOfLines={1} adjustsFontSizeToFit>{length}</Text> : null}
         {miles ? <Text style={{ color: p.SUB, fontSize: 13, fontWeight: '600' }} numberOfLines={1} adjustsFontSizeToFit>{miles}</Text> : null}
       </View>

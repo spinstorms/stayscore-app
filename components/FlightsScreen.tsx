@@ -9,7 +9,7 @@ import { Image as ExpoImage } from 'expo-image';
 import { router, Stack, useIsFocused } from 'expo-router';
 import { DelayChips } from './trips/NextUpBlock';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Animated, BackHandler, Easing, Image, Keyboard, Linking, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text as RawText, TextInput, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Alert, Animated, BackHandler, Easing, I18nManager, Image, Keyboard, Linking, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text as RawText, TextInput, useWindowDimensions, View } from 'react-native';
 import { Modal } from './SheetModal';
 import { addFamilyFlight, changeFamilyFlight, loadFamilyFlights, parseFlightDate, removeFamilyFlight } from '../lib/familyFlights';
 import { addFlightToTrip, lookupMyFlight, matchTrip, removeFlightFromTrips, type TripMatch } from '../lib/flightTrips';
@@ -61,6 +61,7 @@ import { OnBoardCard } from './flights/OnBoardCard';
 import { ShareLiveSheet } from './flights/ShareLiveSheet';
 import { openTravelBoards } from './TravelBoardsButton';
 import { WindowSeat } from './flights/WindowSeat';
+import { useGateWas } from '../lib/gateSeen';
 import { FactRow, FlightHeader, RouteSides, flightInk, useFlightPhoto } from './flights/FlightCard';
 import { PassportCountries, homeIso } from './flights/CountrySheet';
 import { PassportExpiry } from './flights/PassportExpiry';
@@ -320,30 +321,6 @@ function dayParts(f: FlightItem): { mon: string; day: string; wk: string } {
 export function clock(at: number, code?: string): string {
   const z = airportTimeZone(code);
   return z ? formatInZone(new Date(at), z).split(' ')[0] : new Date(at).toTimeString().slice(0, 5);
-}
-
-/** split-flap style digits: each character on its own dark tile */
-function Flaps({ text, size = 30, color }: { text: string; size?: number; color?: string }) {
-  const { s, p } = useFS();
-  return (
-    // left to right in Arabic and Farsi too: 01:30 read 03:10
-    <View style={{ flexDirection: 'row', direction: 'ltr', gap: 3 }}>
-      {text.split('').map((ch, i) =>
-        ch === ' ' ? (
-          <View key={i} style={{ width: size * 0.28 }} />
-        ) : /[0-9]/.test(ch) ? (
-          <View key={i} style={[s.flap, { width: size * 0.78, height: size * 1.2, borderRadius: size * 0.16 }]}>
-            <View style={[s.flapSeam, { top: size * 0.6 }]} />
-            <Text style={{ color: color ?? (p.dark ? p.SAND : p.INK), fontFamily: MONO, fontWeight: '800', fontSize: size }}>{ch}</Text>
-          </View>
-        ) : (
-          <Text key={i} style={{ color: p.SUB, fontFamily: MONO, fontWeight: '800', fontSize: size * 0.7, alignSelf: 'center' }}>
-            {ch}
-          </Text>
-        )
-      )}
-    </View>
-  );
 }
 
 /** the route as a drawn arc between the two airports, the plane on it where the flight is now (no map tiles) */
@@ -646,6 +623,12 @@ function HeroCard({ f, live, still, width, mapH, now, noActions, noMap, flat, on
   // LHR showed no home time while you sat in Warsaw; Oliver 20 Dec: home time at all times)
   const homeNow = homeZone && awayFromHome(f.leg.fromCode, f.leg.toCode, homeZone) ? `${lt.homeName} ${formatInZone(new Date(now), homeZone).split(' ')[0]}` : null;
   const ago = (ms: number) => (ms >= 7 * 86400000 ? timeAgo(Math.floor(ms / 86400000)) : t('{n} ago', { n: span(ms) }));
+  // the gate as an airport sign from the day of the flight until take-off, the belt as one once it has landed
+  const gateWas = useGateWas(`${flightNo}:${f.leg.date}`, f.demo ? null : gate);
+  const signGate = gate && !cancelled && (stage === 'upcoming' || stage === 'boarding') && dep - now < 86400000 ? gate : null;
+  const signBelt = belt && stage === 'landed' ? belt : null;
+  const bigWord = stage === 'air' ? t('Lands in') : stage === 'landed' || stage === 'past' ? t('Landed') : cancelled ? t('Cancelled') : now >= dep ? t('Waiting to take off') : t('Departs in');
+  const bigNow = stage === 'past' || stage === 'landed' ? (f.noTimes ? '' : clock(arr, f.leg.toCode)) : cancelled || (stage !== 'air' && now >= dep) ? '' : farDays ? timeLength(farDays) : span(Math.max(0, goal - now));
   // the weather where you land, that day: forecast when it's close, else what that date is usually like (Oliver 14 Dec)
   const arrDay = new Date(arr);
   const arrIso = `${arrDay.getFullYear()}-${String(arrDay.getMonth() + 1).padStart(2, '0')}-${String(arrDay.getDate()).padStart(2, '0')}`;
@@ -680,48 +663,44 @@ function HeroCard({ f, live, still, width, mapH, now, noActions, noMap, flat, on
       />
       {changing ? <EditFlightSheet f={f} onClose={() => setChanging(false)} onSaved={(k) => { setChanging(false); onRemoved?.(k); }} onDeleted={() => { setChanging(false); onRemoved?.(); }} /> : null}
       <View style={s.heroBody}>
-        {/* the one line that matters now, in the flight's colour (inspired by Flighty's status strip, our flip clock) */}
-        <View style={s.banner}>
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={[s.bannerTitle, { color: ink }]}>
-              {stage === 'air' ? 'Lands in' : stage === 'landed' || stage === 'past' ? 'Landed' : cancelled ? 'Cancelled' : now >= dep ? t('Waiting to take off') : 'Departs in'}
-            </Text>
-            <Text style={s.bannerSub} numberOfLines={2}>
-              {stage === 'landed' || stage === 'past' ? landedNote(live, delay, f) : f.leg.usualTimes && !live && !cancelled && stage === 'upcoming' ? t('Usual times. We check them again nearer the day.') : statusLabel(stage, delay, cancelled, !!live)}
-              {homeNow && !old && !(f.leg.usualTimes && !live) ? ` · ${t('now {time}', { time: homeNow })}` : ''}
-              {stage === 'landed' && belt ? ` · bags on belt ${belt}` : ''}
-            </Text>
-          </View>
-          {stage !== 'past' && stage !== 'landed' && !cancelled && !(stage === 'boarding' && now >= dep) ? (farDays ? <Text style={[s.bannerBig, { color: ink }]}>{timeLength(farDays)}</Text> : <Flaps text={countdown(goal - now)} size={24} color={ink} />) : <Text style={[s.bannerBig, { color: ink }]}>{f.noTimes ? '' : clock(arr, f.leg.toCode)}</Text>}
+        {/* one big thing first (the countdown, the gate, the belt), then the flight and its times, then everything else (Oliver
+            chose it on 30 Dec 2026). No gate or belt: the countdown, or the landing time, stays the big thing */}
+        {signGate ? <AirportSign word={t('Gate')} big={signGate} care={!!gateWas} /> : signBelt ? <AirportSign word={t('Bags on belt')} big={signBelt} /> : null}
+        <View accessible style={{ alignItems: 'center' }}>
+          {signGate || signBelt ? (
+            <Text style={{ color: ink, fontSize: 21, lineHeight: 27, fontWeight: '900', textAlign: 'center' }}>{signBelt ? t('Landed {time}', { time: clock(arr, f.leg.toCode) }) : `${bigWord} ${bigNow}`}</Text>
+          ) : (
+            <>
+              <Text style={[s.bannerTitle, { color: ink, textAlign: 'center' }]}>{bigWord}</Text>
+              {bigNow ? <Text style={{ alignSelf: 'stretch', textAlign: 'center', color: ink, fontSize: 56, lineHeight: 64, fontWeight: '900', letterSpacing: -1.2, fontVariant: ['tabular-nums'] }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} maxFontSizeMultiplier={1.2}>{bigNow}</Text> : null}
+            </>
+          )}
+          <Text style={[s.bannerSub, { textAlign: 'center' }]} numberOfLines={3}>
+            {stage === 'landed' && live ? offsetNote(arrDiff) : stage === 'landed' || stage === 'past' ? landedNote(live, delay, f) : f.leg.usualTimes && !live && !cancelled && stage === 'upcoming' ? t('Usual times. We check them again nearer the day.') : statusLabel(stage, delay, cancelled, !!live)}
+            {gateWas && signGate ? ` · ${t('was {n}', { n: gateWas })}` : ''}
+            {homeNow && !old && !(f.leg.usualTimes && !live) ? ` · ${t('now {time}', { time: homeNow })}` : ''}
+          </Text>
         </View>
+        {stage === 'air' ? <WayFlown part={progress ?? 0} pos={pos} color={color} /> : null}
 
         {f.who || f.demo || old || noActions || cancelled || stage !== 'upcoming' ? null : <CardStarts dep={dep} now={now} onNow={lockScreen} flight={f.leg} />}
 
-        {/* "We're delayed" here too (Oliver 18 Dec): from 3 h before the timetable departure until take-off, your own
-            delay while the flight data still says on time */}
-        {!f.who && !f.demo && !cancelled && f.leg.carrier && f.leg.date && stage !== 'landed' && stage !== 'past' && now > f.dep - 3 * 3600000 && (stage === 'air' || now < f.dep + 3 * 3600000) ? (
-          <DelayChips carrier={f.leg.carrier} date={f.leg.date} liveDelay={delay} light={!p.dark} inAir={stage === 'air'} arriveMs={arr} schedArriveMs={arr - Math.round(live?.arrive.delay ?? 0) * 60000} arriveClock={lt.arriveLocal?.split(' ')[0]} />
-        ) : null}
-
-        {/* where the plane is, right under the photo while it flies */}
-        {pos ? <PlaneNowLine pos={pos} now={now} color={color} worked={live?.arrive.by === 'plane'} /> : stage === 'air' && !f.demo && !still && now < arr ? <PlaneQuiet f={f} from={from} to={to} /> : null}
-
         <RouteSides
           onPlace={!f.tripId ? undefined : () => router.push({ pathname: '/my-trips', params: { trip: f.tripId, from: 'flights' } } as never)}
-          length={lt.durationLabel} miles={miles ? (usesMiles() ? `${fmtNum(miles)} mi` : `${fmtNum(Math.round(miles * 1.609344))} km`) : null} progress={progress}
+          length={lt.durationLabel} miles={miles ? (usesMiles() ? `${fmtNum(miles)} mi` : `${fmtNum(Math.round(miles * 1.609344))} km`) : null} progress={progress} noLine={stage === 'air'}
           from={{
             code: f.leg.fromCode || '', place: from?.name || lt.departPlace || '', color: known ? flightInk(depColor, !!p.dark) : p.INK,
             time: f.noTimes ? '' : lt.departLocal || clock(dep, f.leg.fromCode), was: Math.abs(depDiff) >= 5 && f.leg.departTime ? f.leg.departTime : null,
             note: [Math.abs(depDiff) >= 5 ? offsetNote(depDiff) : null, stage === 'upcoming' || stage === 'boarding' ? null : ago(now - dep)].filter(Boolean).join('\n') || null,
-            badge: gate ? { k: 'Gate', v: gate } : terminal ? { k: 'Terminal', v: terminal } : null, wait: stage === 'upcoming' || stage === 'boarding',
-            more: [gate && terminal ? `${t('Terminal')} ${terminal}` : null, lt.departHome ? t('{time} at home', { time: lt.departHome.split(' ')[0] }) : null, live?.depart.desks && stage !== 'air' && stage !== 'landed' && stage !== 'past' ? t('Check-in desks {n}', { n: live.depart.desks }) : null].filter((x): x is string => !!x),
+            badge: gate && !signGate ? { k: 'Gate', v: gate } : terminal ? { k: 'Terminal', v: terminal } : null, wait: stage === 'upcoming' || stage === 'boarding',
+            more: [gate && !signGate && terminal ? `${t('Terminal')} ${terminal}` : null, lt.departHome ? t('{time} at home', { time: lt.departHome.split(' ')[0] }) : null, live?.depart.desks && stage !== 'air' && stage !== 'landed' && stage !== 'past' ? t('Check-in desks {n}', { n: live.depart.desks }) : null].filter((x): x is string => !!x),
           }}
           to={{
             code: f.leg.toCode || '', place: to?.name || lt.arrivePlace || '', color: known ? flightInk(arrColor, !!p.dark) : p.INK,
             time: f.noTimes ? '' : lt.arriveLocal || clock(arr, f.leg.toCode), was: Math.abs(arrDiff) >= 5 && f.leg.arriveTime ? f.leg.arriveTime : null,
             note: [Math.abs(arrDiff) >= 5 ? offsetNote(arrDiff) : null, stage === 'landed' || (stage === 'past' && !old) ? ago(now - arr) : null].filter(Boolean).join('\n') || null,
-            badge: belt ? { k: 'Belt', v: belt } : live?.arrive.gate ? { k: 'Gate', v: live.arrive.gate } : live?.arrive.terminal ? { k: 'Terminal', v: live.arrive.terminal } : null, wait: false,
-            more: [lt.arriveHome && lt.diffLabel !== 'same time' ? t('{time} at home', { time: lt.arriveHome }) : null, live?.arrive.terminal && (belt || live.arrive.gate) ? `${t('Terminal')} ${live.arrive.terminal}` : null, belt && live?.arrive.gate ? `${t('Gate')} ${live.arrive.gate}` : null].filter((x): x is string => !!x),
+            badge: belt && !signBelt ? { k: 'Belt', v: belt } : live?.arrive.gate ? { k: 'Gate', v: live.arrive.gate } : live?.arrive.terminal ? { k: 'Terminal', v: live.arrive.terminal } : null, wait: false, home: lt.diffLabel !== 'same time' ? lt.arriveHome : null,
+            more: [live?.arrive.terminal && ((belt && !signBelt) || live.arrive.gate) ? `${t('Terminal')} ${live.arrive.terminal}` : null, belt && live?.arrive.gate ? `${t('Gate')} ${live.arrive.gate}` : null].filter((x): x is string => !!x),
           }}
         />
         {old ? null : (
@@ -730,17 +709,13 @@ function HeroCard({ f, live, still, width, mapH, now, noActions, noMap, flat, on
             <View style={{ flex: 1, alignItems: 'flex-end' }}><AirportInside link code={f.leg.toCode} terminal={live?.arrive.terminal} /></View>
           </View>
         )}
-        {/* seat and booking code always have a space, filled in from the flight's editor in the trip (Oliver 14 Dec) */}
-        <FactRow
-          facts={[
-            ...(f.who ? [] : [
-              { k: 'seat', label: t('Seat'), value: f.leg.seat, onAdd: editLeg },
-              { k: 'ref', label: t('Booking code'), value: f.leg.bookingRef, copy: true, onAdd: editLeg },
-            ]),
-            ...(timeChange ? [{ k: 'tz', label: t('Time change'), value: timeChange }] : []),
-            ...(!landStop && arrLine ? [{ k: 'wx', label: t('Weather'), value: arrLine.text }] : []),
-          ]}
-        />
+        {/* "We're delayed" here too (Oliver 18 Dec): from 3 h before the timetable departure until take-off, your own
+            delay while the flight data still says on time */}
+        {!f.who && !f.demo && !cancelled && f.leg.carrier && f.leg.date && stage !== 'landed' && stage !== 'past' && now > f.dep - 3 * 3600000 && (stage === 'air' || now < f.dep + 3 * 3600000) ? (
+          <DelayChips carrier={f.leg.carrier} date={f.leg.date} liveDelay={delay} light={!p.dark} inAir={stage === 'air'} arriveMs={arr} schedArriveMs={arr - Math.round(live?.arrive.delay ?? 0) * 60000} arriveClock={lt.arriveLocal?.split(' ')[0]} />
+        ) : null}
+        {/* where the plane is and all it says, under the flight itself */}
+        {pos ? <PlaneNowLine pos={pos} now={now} worked={live?.arrive.by === 'plane'} /> : stage === 'air' && !f.demo && !still && now < arr ? <PlaneQuiet f={f} from={from} to={to} /> : null}
         {/* side by side: which side to sit on, and the weather where you land (tap for the full page) */}
         <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
           {old || stage === 'past' || stage === 'landed' ? null : <WindowSeat f={f} card />}
@@ -767,6 +742,17 @@ function HeroCard({ f, live, still, width, mapH, now, noActions, noMap, flat, on
             </View>
           </>
         )}
+        {/* seat and booking code always have a space, filled in from the flight's editor in the trip (Oliver 14 Dec); at the bottom, as they are often empty (30 Dec) */}
+        <FactRow
+          facts={[
+            ...(f.who ? [] : [
+              { k: 'seat', label: t('Seat'), value: f.leg.seat, onAdd: editLeg },
+              { k: 'ref', label: t('Booking code'), value: f.leg.bookingRef, copy: true, onAdd: editLeg },
+            ]),
+            ...(timeChange ? [{ k: 'tz', label: t('Time change'), value: timeChange }] : []),
+            ...(!landStop && arrLine ? [{ k: 'wx', label: t('Weather'), value: arrLine.text }] : []),
+          ]}
+        />
         {/* the last thing on the page: our own answer comes first (Oliver, 29 Dec 2026: "not so in your face as it seems like we lack confidence") */}
         {!old && !f.demo && !cancelled && f.leg.carrier && dep - now < 24 * 3600000 && now - arr < 6 * 3600000 ? <OtherTrackers carrier={f.leg.carrier} /> : null}
         {f.demo || noActions || (!f.familyId && !f.logId && !f.tripId) ? null : <DeleteFlightButton f={f} onDeleted={() => onRemoved?.()} />}
@@ -854,22 +840,46 @@ function PlaneQuiet({ f, from, to }: { f: FlightItem; from: { lat: number; lng: 
     </View>
   );
 }
-function PlaneNowLine({ pos, worked, now, color }: { pos: PlaneNow; now: number; /** on time, late or very late, the same as the line on the map */ color: string; /** the landing time comes from the plane's place too */ worked?: boolean }) {
+/** an airport sign: a small word over one large answer. Travel's teal, the care colours when the gate has changed */
+function AirportSign({ word, big, care }: { word: string; big: string; care?: boolean }) {
+  const ink = care ? '#5A2E05' : '#FFFFFF';
+  return (
+    <View accessible style={{ alignItems: 'center', backgroundColor: care ? '#FFE3B8' : '#0B6E73', borderRadius: 22, paddingHorizontal: 16, paddingTop: 11, paddingBottom: 8, marginBottom: 12 }}>
+      <Text style={{ color: ink, fontSize: 19, fontWeight: '900', letterSpacing: 0.5 }}>{word}</Text>
+      <Text style={{ alignSelf: 'stretch', textAlign: 'center', color: ink, fontSize: 84, lineHeight: 90, fontWeight: '900', letterSpacing: -2 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.4} maxFontSizeMultiplier={1.1}>{big}</Text>
+    </View>
+  );
+}
+/** the way flown: the plane on its line under the big number, with the miles behind it and ahead when it is heard */
+function WayFlown({ part, pos, color }: { part: number; pos: PlaneNow | null | undefined; /** on time, late or very late, the same as the line on the map */ color: string }) {
+  const { s, p } = useFS();
+  const mi = usesMiles();
+  const far = (km: number) => `${fmtNum(Math.round(mi ? km / 1.609344 : km))} ${mi ? 'mi' : 'km'}`;
+  const left = Math.min(1, Math.max(0, part));
+  const line = { flexBasis: 0, height: 6, borderRadius: 3 } as const;
+  return (
+    <View style={{ marginTop: 8 }}>
+      <View style={{ height: 30, flexDirection: 'row', alignItems: 'center' }}>
+        <View style={[line, { flexGrow: left, backgroundColor: color }]} />
+        <View style={{ marginHorizontal: 4, transform: [{ scaleX: I18nManager.isRTL ? -1 : 1 }] }}><RoutePlane size={26} color={color} turn={0} /></View>
+        <View style={[line, { flexGrow: 1 - left, backgroundColor: p.LINE }]} />
+      </View>
+      {pos ? (
+        <View style={[s.rowBetween, { marginTop: 2, gap: 12 }]}>
+          <Text style={{ fontSize: 15.5, fontWeight: '800', color: p.INK }}>{t('{n} flown', { n: far(pos.done) })}</Text>
+          <Text style={{ fontSize: 15.5, fontWeight: '800', color: p.INK }}>{t('{n} to go', { n: far(pos.left) })}</Text>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+function PlaneNowLine({ pos, worked, now }: { pos: PlaneNow; now: number; /** the landing time comes from the plane's place too */ worked?: boolean }) {
   const { s, p } = useFS();
   const [w, setW] = useState(0);
   const over = planeOver(pos.lat, pos.lng);
-  const mi = usesMiles();
-  const far = (km: number) => `${fmtNum(Math.round(mi ? km / 1.609344 : km))} ${mi ? 'mi' : 'km'}`;
   return (
     <View style={{ marginTop: 14 }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
       <Text style={{ fontSize: 22, fontWeight: '900', letterSpacing: -0.4, color: p.INK, marginBottom: 9 }}>{'iso' in over ? `${flagEmoji(over.iso)} ` : '🌊 '}{t('Over {place} now', { place: overName(pos) })}</Text>
-      <View style={{ height: 6, borderRadius: 3, backgroundColor: p.LINE, overflow: 'hidden' }}>
-        <View style={{ width: `${pos.part * 100}%`, height: 6, borderRadius: 3, backgroundColor: color }} />
-      </View>
-      <View style={[s.rowBetween, { marginTop: 8, gap: 12 }]}>
-        <Text style={{ fontSize: 16, fontWeight: '800', color: p.INK }}>{t('{n} flown', { n: far(pos.done) })}</Text>
-        <Text style={{ fontSize: 16, fontWeight: '800', color: p.INK }}>{t('{n} to go', { n: far(pos.left) })}</Text>
-      </View>
       {worked ? <Text style={[s.small, { marginTop: 3 }]}>{t('Landing time worked out from where the plane is.')}</Text> : null}
       <PlaneFacts part="top" pos={pos} p={p} width={w} now={now} />
       <PlaneFacts part="rest" pos={pos} p={p} width={w} now={now} />

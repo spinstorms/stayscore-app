@@ -2294,6 +2294,8 @@ export async function startAndroidLiveFlightNotification(payload: {
   airlineLogoKey?: string;
   aircraftLogoKey?: string;
   aircraft?: string;
+  /** 1.8.8: the airline's own plane, the card's picture in the air */
+  planePhoto?: string;
   /** N92: laid out like the iPhone card (Departs · to Reykjavik · Terminal · Gate · Seat, then Welcome to …) */
   toCity?: string;
   terminal?: string;
@@ -2547,6 +2549,7 @@ function androidCardWords(): string {
     inAir: 'In the air', onTheWay: 'On the way to {hotel}', welcome: 'Welcome to {city}', landed: 'Landed', landedAt: 'Landed {time}', next: 'Next: {hotel}',
     inDay: 'in 1 day', inDays: 'in {n} days', checkInAt: 'Check in at {hotel}', checkOut: 'Check out by {time}', night: 'Night {n} of {total}', from: 'From {time}',
     oneNight: '1 night', nights: '{n} nights',
+    leaves: 'Leaves {time}', onTime: 'On time', noGate: 'Gate not shown yet', goGate: 'Go to gate {n}', newGate: 'New gate {n}', wasGate: 'was {n}', bags: 'Bags on belt {n}', gateSign: 'Gate', beltSign: 'Belt',
   };
   return JSON.stringify(Object.fromEntries(Object.entries(w).map(([k, v]) => [k, t(v)])));
 }

@@ -110,6 +110,46 @@ internal class FlightWords(private val p: Map<String, Any?>, val now: Long) {
       }
     }
   }
+
+  /**
+   * The card since 1.8.8 (Oliver chose it on 30 Dec 2026): what matters now as the heading, the flight under it, then two lines.
+   * Android draws at most two lines of text, ignores big or coloured letters, and one picture, so the picture says it large:
+   * a gate sign, the plane, a belt sign, the place you land.
+   */
+  class Look(val head: String, val under: String, val first: String, val second: String, val chip: String?, val sign: Pair<String, String>? = null, val care: Boolean = false, val picture: String = "plane")
+  val look: Look = run {
+    fun row(vararg x: String?) = x.filterNotNull().filter { it.isNotBlank() }.joinToString(" · ")
+    val under = row(code.takeIf { s("flightCode") != null }, route)
+    val leaves = s("departTime")?.let { w("leaves", "Leaves {time}", "time" to it) }
+    val gate = s("gate")
+    val was = s("gateWas")?.takeIf { gate != null && it != gate }
+    val how = lateWords ?: if (p["liveKnown"] == true && late > -5) w("onTime", "On time") else null
+    val from2 = row(s("terminal")?.let { terminal(it) }, s("seat")?.let { w("seat", "Seat {n}", "n" to it) })
+    val land = s("arriveTime")
+    val landT = s("arriveTerminal")?.let { terminal(it) }
+    val toTheCity = toCity?.let { w("toCity", "to {city}", "city" to it) }
+    val sign = gate?.let { w("gateSign", "Gate") to it }
+    val chipGate = gate?.takeIf { it.length <= 7 } ?: s("departTime")
+    val belt = s("baggage")
+    when {
+      cancelled -> Look(w("cancelled", "Cancelled"), under, w("cancelledMore", "Check the airline app for your new flight"), "", null, picture = "place")
+      phase == "before" && gate == null -> Look(leaves ?: toTheCity ?: under, under, row(how, if (departMs - now < 4 * 3_600_000L) w("noGate", "Gate not shown yet") else land?.let { w("lands", "Lands {time}", "time" to it) }), from2, s("departTime"))
+      phase == "before" -> Look(
+        if (was != null) w("newGate", "New gate {n}", "n" to gate!!) else if (departMs - now < 2 * 3_600_000L) w("goGate", "Go to gate {n}", "n" to gate!!) else w("gate", "Gate {n}", "n" to gate!!),
+        under, row(leaves, how), row(from2, was?.let { w("wasGate", "was {n}", "n" to it) }), chipGate, sign, care = was != null)
+      phase == "boarding" -> Look(row(w("boarding", "Boarding soon"), gate), under, row(leaves, how), from2, chipGate, sign)
+      phase == "air" -> Look(land?.let { w("lands", "Lands {time}", "time" to it) } ?: w("inAir", "In the air"), under,
+        PlaneHeard.read(p["plane"], now)?.line(44) ?: row(if (land != null) w("inAir", "In the air") else null, toTheCity), row(lateWords, landT, s("homeArrive")), land)
+      p["leftAirport"] == true && hotel != null -> Look(w("onTheWay", "On the way to {hotel}", "hotel" to hotel), under, land?.let { w("landedAt", "Landed {time}", "time" to it) }.orEmpty(), toCity.orEmpty(), null, picture = "place")
+      else -> {
+        val hello = toCity?.let { w("welcome", "Welcome to {city}", "city" to it) } ?: w("landed", "Landed")
+        val end = row(landT, land?.let { w("landedAt", "Landed {time}", "time" to it) })
+        if (belt != null) Look(w("bags", "Bags on belt {n}", "n" to belt), under, hello, end, w("belt", "Belt {n}", "n" to belt).takeIf { it.length <= 7 }, w("beltSign", "Belt") to belt)
+        else Look(hello, under, end, hotel?.let { w("next", "Next: {hotel}", "hotel" to it) }.orEmpty(), null, picture = "place")
+      }
+    }
+  }
+  val lines get() = listOf(look.first, look.second).filter { it.isNotBlank() }.joinToString("\n")
 }
 
 /** The flight's notification: Android 16 draws the plane on a progress bar, older versions the same words with a plain bar. */
@@ -123,6 +163,8 @@ internal fun buildFlightNotification(context: Context, payload: Map<String, Any?
   val pending = PendingIntent.getActivity(context, LIVE_NOTIFICATION_ID, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
   val gone = LiveFlightTicker.swiped(context)
   val over = f.cancelled || f.phase == "landed"
+  // the belt and the way out: the card stays open for the first 45 minutes on the ground, then it can be swiped away
+  val quiet = f.cancelled || (f.phase == "landed" && (payload["leftAirport"] == true || now - (f.arriveMs ?: now) > 45 * 60_000L))
   // counts down to take-off, then to landing; no clock when there is nothing to count to
   val goal = if (over) null else if (now < f.departMs) f.departMs else f.arriveMs
   // calendar days, midnight to midnight, as the app and the widgets count them: at 23:00 a flight at 10:00 three days on read
@@ -130,9 +172,9 @@ internal fun buildFlightNotification(context: Context, payload: Map<String, Any?
   val midnight = { ms: Long -> java.util.Calendar.getInstance().apply { timeInMillis = ms; set(java.util.Calendar.HOUR_OF_DAY, 0); set(java.util.Calendar.MINUTE, 0); set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0) }.timeInMillis }
   val days = goal?.let { if (it - now < 24 * 3_600_000L) 0 else Math.round((midnight(it) - midnight(now)) / 86_400_000.0).toInt() } ?: 0
   // a day or more out: "in 2 days", as the iPhone's island says it (a ticking clock read "49:12:03", Oliver 14 Dec)
-  val sub = listOfNotNull(f.s("tripName") ?: "StayOdds", if (days == 1) f.w("inDay", "in 1 day") else if (days > 1) f.w("inDays", "in {n} days", "n" to days) else null).joinToString(" · ")
-  val title = if (f.demo) "DEMO · ${f.title}" else f.title
-  val text = f.text.ifEmpty { f.s("subtitle").orEmpty() }
+  val sub = listOfNotNull(f.look.under.ifEmpty { f.s("tripName") ?: "StayOdds" }, if (days == 1) f.w("inDay", "in 1 day") else if (days > 1) f.w("inDays", "in {n} days", "n" to days) else null).joinToString(" · ")
+  val title = if (f.demo) "DEMO · ${f.look.head}" else f.look.head
+  val text = f.lines.ifEmpty { f.s("subtitle").orEmpty() }
   val timeout = if (over) 2 * 3_600_000L else (f.endMs - now).coerceAtLeast(60_000L)
   val total = 1000
   val progress = f.arriveMs?.let { (((now - f.departMs).toDouble() / (it - f.departMs)) * total).toInt().coerceIn(0, total) }
@@ -161,7 +203,7 @@ internal fun buildFlightNotification(context: Context, payload: Map<String, Any?
       .setContentText(text)
       .setSubText(sub)
       .setColor(f.color)
-      .setOngoing(!over)
+      .setOngoing(!quiet)
       .setOnlyAlertOnce(true)
       .setContentIntent(pending)
       .setDeleteIntent(gone)
@@ -173,7 +215,7 @@ internal fun buildFlightNotification(context: Context, payload: Map<String, Any?
     b.extend(android.app.Notification.WearableExtender().setBridgeTag("stayodds_flight"))
     if (goal != null && days == 0) b.setWhen(goal).setUsesChronometer(true).setChronometerCountDown(true).setShowWhen(true) else b.setShowWhen(false)
     // the status-bar chip (Android 16 Live Updates): the next time that matters
-    if (f.chip != null) try { b.setShortCriticalText(f.chip) } catch (_: Throwable) {}
+    if (f.look.chip != null) try { b.setShortCriticalText(f.look.chip) } catch (_: Throwable) {}
     b.extras.putBoolean("android.requestPromotedOngoing", true)
     if (large != null) b.setLargeIcon(large)
     return b.build()
@@ -205,11 +247,46 @@ internal fun buildFlightNotification(context: Context, payload: Map<String, Any?
   return b.build()
 }
 
-/** the airline's own logo on a white tile (bundled res/drawable/airline_<iata>.png), else the destination photo */
+/** the card's one picture: a gate or belt sign, the airline's own plane, or the place you fly to; the airline's logo only when there is none */
 private fun flightLargeIcon(context: Context, f: FlightWords): Bitmap? {
+  f.look.sign?.let { (word, big) -> return signPicture(word, big, f.look.care) }
+  fun plane() = f.s("planePhoto")?.let { k -> try { context.assets.open("plane-photos/$k.webp").use { wide(android.graphics.BitmapFactory.decodeStream(it, null, android.graphics.BitmapFactory.Options().apply { inSampleSize = 2 })) } } catch (_: Throwable) { null } }
+  fun place() = wide(savedPhoto(context, f.s("imageKey"), 1))
+  (if (f.look.picture == "plane") plane() ?: place() else place() ?: plane())?.let { return it }
   val res = f.s("airlineLogoKey")?.let { context.resources.getIdentifier(it, "drawable", context.packageName) } ?: 0
-  if (res != 0) logoTile(context, res)?.let { return it }
-  return savedPhoto(context, f.s("imageKey"), 4)
+  return if (res != 0) logoTile(context, res) else null
+}
+
+private const val PIC_W = 480
+private const val PIC_H = 300
+
+/** the middle of a photo, in the card's own shape */
+private fun wide(b: Bitmap?): Bitmap? {
+  if (b == null) return null
+  val scale = maxOf(PIC_W / b.width.toFloat(), PIC_H / b.height.toFloat())
+  val w = b.width * scale; val h = b.height * scale
+  val out = Bitmap.createBitmap(PIC_W, PIC_H, Bitmap.Config.ARGB_8888)
+  android.graphics.Canvas(out).drawBitmap(b, null, android.graphics.RectF((PIC_W - w) / 2, (PIC_H - h) / 2, (PIC_W + w) / 2, (PIC_H + h) / 2), android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG))
+  return out
+}
+
+/** an airport sign: a small word over a large number. Travel's teal; the care colours when the gate has changed (DESIGN.md) */
+private fun signPicture(word: String, big: String, care: Boolean): Bitmap {
+  val out = Bitmap.createBitmap(PIC_W, PIC_H, Bitmap.Config.ARGB_8888)
+  val c = android.graphics.Canvas(out)
+  c.drawColor(Color.parseColor(if (care) "#FFE3B8" else "#0B6E73"))
+  val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+  p.color = if (care) Color.parseColor("#5A2E05") else Color.WHITE
+  p.textAlign = android.graphics.Paint.Align.CENTER
+  p.typeface = android.graphics.Typeface.create("sans-serif-black", android.graphics.Typeface.BOLD)
+  fun fit(t: String, size: Float) { p.textSize = size; val w = p.measureText(t); if (w > PIC_W * 0.88f) p.textSize = size * PIC_W * 0.88f / w }
+  val top = word.uppercase()
+  fit(top, 70f)
+  c.drawText(top, PIC_W / 2f, 90f, p)
+  fit(big, 195f)
+  // in the middle of the room under the word, whatever its size
+  c.drawText(big, PIC_W / 2f, 188f - (p.ascent() + p.descent()) / 2f, p)
+  return out
 }
 
 /** a logo on a white tile with rounded corners */

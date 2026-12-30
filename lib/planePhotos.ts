@@ -42,6 +42,12 @@ function builtIn(key: string): string | undefined {
 
 export interface PlanePhoto { uri: string; credit: string; page: string; white: boolean }
 
+/** the airline's own plane inside the Android app (assets/plane-photos), for the flight's notification; never the plain white one */
+export function planePhotoKey(carrier?: string | null, aircraft?: string | null): string | undefined {
+  const photo = planePhotos(carrier, aircraft).find((x) => !x.white && x.uri.startsWith('file:'));
+  return photo?.uri.split('/').pop()?.replace(/\.webp$/, '');
+}
+
 /** the photos to try, best first: each from inside the app, then from the website should that one ever fail */
 export function planePhotos(carrier?: string | null, aircraft?: string | null): PlanePhoto[] {
   const slug = slugOf(aircraftName(aircraft));
