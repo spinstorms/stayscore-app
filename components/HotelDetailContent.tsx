@@ -62,6 +62,7 @@ import { VisitNowBar } from './VisitNowBar';
 import { LookAroundCard } from './LookAroundCard';
 import { dkBg, dkBorder, dkFg, darkStylesFor } from '../lib/darkStyles';
 import { Group, GuestRatings, LinkRow, TextRow, type GuestSite, type SectionColors } from './HotelSections';
+import { useNightFrom } from '../lib/fromPrice';
 import { t } from '../lib/i18n';
 import { exactDatesKey } from '../lib/dates';
 import { RankListModal, rankListFor } from './RankListModal';
@@ -281,7 +282,7 @@ export function HotelDetailContent({
     rankListFor(hotel.id, kind).then((k) => k && setRankList(k));
   };
   const { width: winW, height: winH } = useWindowDimensions();
-  const priceFrom = (hotel.priceRange || '').match(/[£$€][\d,]+/)?.[0] ?? '';
+  const priceFrom = useNightFrom(hotel) ?? '';
   const guestProfile = getGuestProfile(hotel);
   // never the hero again: any size of the same URL, or the gallery photo our card photo was cut from (QA 12 Dec 2026,
   // Capella Bangkok and The Sira showed the hero as the first thumbnail)

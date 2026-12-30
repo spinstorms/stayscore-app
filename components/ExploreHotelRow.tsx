@@ -7,7 +7,6 @@ import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
 import { getMonthShortName, isBestInMonth } from '../lib/insights';
 import { formatPersonalScore } from '../lib/layout';
-import { useCheapest } from '../lib/priceYear';
 import { computeStayOdds } from '../lib/scoring';
 import { Ionicons } from '../lib/SystemIcon';
 import { HEAVY, STRONG, useThemeColors } from '../lib/theme';
@@ -19,6 +18,7 @@ import { GapTag, ScorePlate } from './GapChip';
 import { Image } from './SafeImage';
 import { ScoreLogo } from './ScoreLogo';
 import { logoTier } from '../lib/scoreLogo';
+import { useNightFrom } from '../lib/fromPrice';
 
 /**
  * A hotel in Explore on an open folding phone (Oliver, 27 Dec 2026: "A with one big photo"): a small photo and the facts in
@@ -47,8 +47,7 @@ export const ExploreHotelRow = React.memo(function ExploreHotelRow({ h, active, 
   const guest = o.verifiedGuest;
   const deep = isDark ? '#FF8B5E' : '#C2410C';
   const place = [h.location, h.country].filter(Boolean).join(', ');
-  const cheapest = useCheapest(h.id);
-  const from = cheapest ?? (h.priceRange || '').match(/[£$€][\d,]+/)?.[0];
+  const from = useNightFrom(h);
   const more = useCallback(() => {
     lightImpact();
     onMore(h);

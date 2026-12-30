@@ -54,7 +54,7 @@ import { computeStayOdds, getTonePalette, getTripAdvisorUrl, isVisitedProperty }
 import { buildStayOddsPick } from '../../../lib/pick';
 import { useStayOdds } from '../../../lib/store';
 import { Fonts, useThemeColors, type ThemePalette } from '../../../lib/theme';
-import { useLocalPriceRange } from '../../../lib/localPriceRange';
+import { FromPrice } from '../../../lib/fromPrice';
 import type { Hotel } from '../../../lib/types';
 import { lazyTab } from '../../../components/LazyTab';
 import { SimpleCompare, withSimple } from '../../../components/SimplePages';
@@ -133,7 +133,6 @@ function CompareScreen() {
   // every box on Compare follows Light / Dark (QA 12 Dec 2026: white stats table with near-white text in dark mode)
   const Colors = colors;
   const styles = useMemo(() => makeStyles(colors), [colors]);
-  const localPrice = useLocalPriceRange();
   const sc = {
     bg: isDark ? dkTone('#1F1B18') : '#FFFFFF',
     border: isDark ? dkTone('#342B24') : '#E6D6C5',
@@ -693,7 +692,7 @@ function CompareScreen() {
           </Text>
           <Text style={{ fontSize: pillFs, color: sc.sub, lineHeight: Math.round(pillFs * 1.4) }}>
             {[hotel.location, hotel.country].filter(Boolean).join(", ")}
-            {hotel.priceRange ? ` · ${localPrice(hotel.priceRange)}` : ''}
+            <FromPrice h={hotel} before=" · " />
             {brandInfo.primaryBrand !== 'Independent & Boutique'
               ? ` · ${brandInfo.primaryBrand}`
               : ''}

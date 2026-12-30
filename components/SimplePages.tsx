@@ -24,7 +24,7 @@ import { HOME_HOTEL_PHOTOS, HOME_TINY } from '../lib/homePhotos';
 import { t } from '../lib/i18n';
 import { useAndroidBarSpace, useRailInsets, useTabSideInsetStyle } from '../lib/layout';
 import { airportTown } from '../lib/legSlots';
-import { useLocalPriceRange } from '../lib/localPriceRange';
+import { useFromPrice } from '../lib/fromPrice';
 import { asksForOurs, fixPlaceTypos, hotelsNamedIn } from '../lib/onDeviceAI';
 import { weStayed } from '../lib/scoreLogo';
 import { dayMonth, monthLong, monthShort, num1 } from '../lib/priceYear';
@@ -564,14 +564,14 @@ export function findHotels(hotels: Hotel[], q: string): Hotel[] {
 
 /** a hotel as one big photo: its logo, name, place, score and price */
 function HotelCard({ h, height, calm, onPress }: { h: Hotel; height: number; calm?: boolean; onPress: () => void }) {
-  const price = useLocalPriceRange();
+  const price = useFromPrice(h);
   const o = computeStayOdds(h).greatStayOdds;
   return (
     <View style={{ height, flex: 1 }}>
       <Choice
         calm={calm}
         title={h.name}
-        sub={[h.location || h.country, price(h.priceRange)].filter(Boolean).join(' · ')}
+        sub={[h.location || h.country, price].filter(Boolean).join(' · ')}
         score={o != null ? <ScorePlate value={Math.round(o)} size={22} logoFor={h} /> : null}
         {...sharpFace(h.id, h.thumbnail)}
         logo={<BrandPlate brand={h.brand} hotelId={h.id} height={18} maxWidth={96} />}

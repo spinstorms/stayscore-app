@@ -217,7 +217,7 @@ function Plate({ item, onReady }: { item: LogoPinItem; onReady: (view: ViewRef, 
           {[[-2, 0], [2, 0], [0, -2], [0, 2], [-1.4, -1.4], [1.4, 1.4], [-1.4, 1.4], [1.4, -1.4]].map(([x, y]) => glyph(38, '#0A1024', x, y))}
           {glyph(38, '#FFFFFF', 0, 0)}
         </View>
-        {item.jet.label && FULL_SIZE ? <Text style={[styles.flagLabel, { marginTop: -4 }]} numberOfLines={1} allowFontScaling={false}>{item.jet.label}</Text> : null}
+        {item.jet.label && FULL_SIZE ? <Text style={[styles.flagLabel, { marginTop: -4, maxWidth: 260 }]} numberOfLines={1} allowFontScaling={false}>{item.jet.label}</Text> : null}
       </View>
     );
   }

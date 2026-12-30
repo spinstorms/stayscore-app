@@ -13,6 +13,7 @@ import { ScorePlate } from './GapChip';
 import { Pic, type Photo } from './HotelPhotoWall';
 import type { SectionColors } from './HotelSections';
 import { PressableBounce } from './Motion';
+import { FromPrice } from '../lib/fromPrice';
 
 /**
  * How a hotel does against others: big ranks, bars and photos instead of two columns of small print (Oliver, 28 Dec 2026: "the
@@ -97,7 +98,7 @@ export function RivalPhotos({ rivals, scoreOf, all, onOne, onAll, c }: { rivals:
                 {v != null ? <View pointerEvents="none" style={{ position: 'absolute', top: 12, right: 12 }}><ScorePlate value={v} size={21} logoFor={h} /></View> : null}
                 <View pointerEvents="none" style={{ position: 'absolute', left: 14, right: 14, bottom: 12 }}>
                   <Text style={{ color: '#FFFFFF', fontSize: 18, lineHeight: 22, fontWeight: STRONG }} numberOfLines={2} maxFontSizeMultiplier={1.2}>{h.name}</Text>
-                  {h.priceRange ? <Text style={{ color: '#FFFFFF', fontSize: 15, lineHeight: 19, fontWeight: '600' }} numberOfLines={1} maxFontSizeMultiplier={1.2}>{h.priceRange}</Text> : null}
+                  <Text style={{ color: '#FFFFFF', fontSize: 15, lineHeight: 19, fontWeight: '600' }} numberOfLines={1} maxFontSizeMultiplier={1.2}><FromPrice h={h} /></Text>
                 </View>
               </PressableBounce>
             );

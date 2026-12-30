@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { PixelRatio, Platform, StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
 import { Image as RawImage, type ImageProps } from 'expo-image';
 import { hotelOfAsset } from '../lib/bundledMedia';
@@ -32,6 +32,36 @@ function sharperCover(source: ImageProps['source'], box: { w: number; h: number 
   return big && big !== uri ? big : null;
 }
 
+const nameOf = (x: ImageProps['source']) => (typeof x === 'string' || typeof x === 'number' ? String(x) : ((x as { uri?: string } | null | undefined)?.uri ?? JSON.stringify(x ?? null)));
+
+/**
+ * Android: a photo fades in once, when it first appears. expo-image loads it again, with the same fade, every time its box
+ * changes size; two size changes close together (a phone unfolding) and the second wiped the new picture instead of the old
+ * one, so the card stayed plain dark blue for good (30 Dec 2026, about one card in three on a test fold). Once a photo is up
+ * it swaps with no fade until it becomes another photo.
+ */
+function FadeOnce(props: ImageProps) {
+  const name = nameOf(props.source);
+  const [up, setUp] = useState<string | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const fade = typeof props.transition === 'number' ? props.transition : props.transition?.duration ?? 0;
+  if (!fade) return <RawImage {...props} />;
+  return (
+    <RawImage
+      {...props}
+      transition={up === name ? 0 : props.transition}
+      onLoad={(e) => {
+        props.onLoad?.(e);
+        if (up === name) return;
+        clearTimeout(timer.current);
+        timer.current = setTimeout(() => setUp(name), fade + 80);
+      }}
+    />
+  );
+}
+const Photo = Platform.OS === 'android' ? FadeOnce : RawImage;
+
 /**
  * expo-image, but the native image view is only created once it has a real size.
  * TestFlight crash 1.2.0 (29): expo-image aborts in ImageView.applyContentPosition when a photo finishes
@@ -64,7 +94,7 @@ function SafeImageImpl(props: ImageProps) {
   const sharper = box && !props.blurRadius && props.contentFit !== 'contain' ? sharperCover(props.source, box) : null;
   if (sharper && sharper !== missing) {
     return (
-      <RawImage
+      <Photo
         {...props}
         source={{ uri: sharper }}
         placeholder={props.source as ImageProps['placeholder']}
@@ -78,11 +108,11 @@ function SafeImageImpl(props: ImageProps) {
   const src = props.source as { uri?: string } | undefined;
   // a hotel with no photo yet: its country, never the website's drawn card
   const stand = src && typeof src === 'object' && isStandIn(src.uri) ? regionalPhotoForHotel(coverOwner(src.uri!)) : undefined;
-  if (stand) return <RawImage {...props} source={stand} onLayout={handleLayout} />;
+  if (stand) return <Photo {...props} source={stand} onLayout={handleLayout} />;
   const placeholder =
     props.placeholder ?? (src && typeof src === 'object' && !Array.isArray(src) && src.uri && !src.uri.startsWith('data:') ? regionalPhotoForUri(src.uri) : undefined);
   return (
-    <RawImage
+    <Photo
       {...props}
       placeholder={placeholder}
       // photos ease in when they finish downloading instead of snapping in (Oliver 20 Dec: nothing should just flash up)

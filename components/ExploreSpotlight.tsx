@@ -10,7 +10,7 @@ import { useHotelClimate } from '../lib/climateYear';
 import { lightImpact } from '../lib/haptics';
 import { galleryWithoutHero, photoKey } from '../lib/heroPhotos';
 import { t } from '../lib/i18n';
-import { monthShort, useCheapest } from '../lib/priceYear';
+import { monthShort } from '../lib/priceYear';
 import { recordHotelView } from '../lib/recentHotels';
 import { computeStayOdds } from '../lib/scoring';
 import { Ionicons } from '../lib/SystemIcon';
@@ -23,6 +23,7 @@ import { pinHotelPhoto } from './HotelDetailContent';
 import { ScorePlate } from './GapChip';
 import { PressableBounce } from './Motion';
 import { Image } from './SafeImage';
+import { useNightFrom } from '../lib/fromPrice';
 
 const onPhoto = { color: '#FFFFFF', textShadowColor: 'rgba(0,0,0,0.55)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 7 } as const;
 const BOTTOM = 'linear-gradient(to bottom, rgba(18,15,13,0) 0%, rgba(18,15,13,0.62) 52%, rgba(18,15,13,0.9) 100%)';
@@ -56,8 +57,7 @@ export function ExploreSpotlight({ hotel, width, height, railRight, railLeft = 0
   const month = new Date().getMonth();
   const film = getHotelVideoUrl(hotel);
   const award = o.officialAwards?.[0];
-  const cheapest = useCheapest(hotel.id);
-  const price = cheapest ?? (hotel.priceRange || '').match(/[£$€][\d,]+/)?.[0];
+  const price = useNightFrom(hotel);
   const [at, setAt] = useState(0);
   const right = Math.max(14, railRight + 8);
   // the menu sits in the middle between the status bar and the bottom (FloatingTabBar's railWrap)

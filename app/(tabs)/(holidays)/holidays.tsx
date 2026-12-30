@@ -28,6 +28,7 @@ import { withSimple } from '../../../components/SimplePages';
 import { HOLIDAY_PHOTOS, SimpleHolidays } from '../../../components/SimplePagesMore';
 import { lazyTab } from '../../../components/LazyTab';
 import { t } from '../../../lib/i18n';
+import { useFromPrice } from '../../../lib/fromPrice';
 
 type Filter = 'top' | 'w50' | 'keys' | 'stars' | '';
 const FILTERS: [Filter, string][] = [
@@ -225,6 +226,7 @@ export function HolidaysScreen({ embedded }: { embedded?: boolean } = {}) {
 const HolidayHotel = React.memo(function HolidayHotel({ h, dining, w, height, when, says }: { h: Hotel; dining: DiningMap; w: number; height: number; when: string; says: string }) {
   const router = useRouter();
   const [g] = guest(h);
+  const price = useFromPrice(h);
   const w50 = w50Rank(h);
   const k = michelinKeys(h);
   const st = stars(h, dining);
@@ -236,7 +238,7 @@ const HolidayHotel = React.memo(function HolidayHotel({ h, dining, w, height, wh
       scaleTo={0.98}
       onPress={() => { lightImpact(); router.push({ pathname: '/hotel/[id]', params: { id: h.id, when } }); }}
       accessibilityRole="button"
-      accessibilityLabel={[h.name, place, g != null ? `${g}% ${t('guests')}` : '', h.priceRange ? `${t('from')} ${h.priceRange}` : '', ...marks.map((m) => t(m)), says].filter(Boolean).join('. ')}
+      accessibilityLabel={[h.name, place, g != null ? `${g}% ${t('guests')}` : '', price, ...marks.map((m) => t(m)), says].filter(Boolean).join('. ')}
       wrapStyle={{ width: w }}
       style={[s.card, { minHeight: height }]}
     >
@@ -246,7 +248,7 @@ const HolidayHotel = React.memo(function HolidayHotel({ h, dining, w, height, wh
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10, marginTop: 40 }}>
         <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
           <Text style={s.name} maxFontSizeMultiplier={1.4}>{h.name}</Text>
-          <Text style={s.place} maxFontSizeMultiplier={1.4}>{[place, h.priceRange ? `${t('from')} ${h.priceRange}` : ''].filter(Boolean).join(' · ')}</Text>
+          <Text style={s.place} maxFontSizeMultiplier={1.4}>{[place, price].filter(Boolean).join(' · ')}</Text>
           {marks.length ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 5, marginTop: 3 }}>
               {marks.map((m) => <Text key={m} style={s.mark} maxFontSizeMultiplier={1.3}>{m}</Text>)}

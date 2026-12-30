@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { floatBox } from '../lib/floatBox';
 import type { Laptop } from '../lib/laptop';
 import { HOME_TINY } from '../lib/homePhotos';
-import { useLocalPriceRange } from '../lib/localPriceRange';
+import { useFromPrice } from '../lib/fromPrice';
 import { facePhoto } from '../lib/photoSharp';
 import { REGIONAL_PHOTO_ASSETS } from '../lib/regionalPhotoAssets';
 import { computeStayOdds } from '../lib/scoring';
@@ -53,7 +53,7 @@ export function LaptopPhoto({ title, sub = '', onPress, ...p }: Partial<React.Co
 
 /** One hotel over the whole top half: its logo, name, place and price, and the score. */
 export function LaptopHotel({ h, line, score, onPress }: { h: Hotel; /** in place of the town and price */ line?: string; /** in place of our own score */ score?: React.ReactNode; onPress?: () => void }) {
-  const price = useLocalPriceRange();
+  const price = useFromPrice(h);
   const o = computeStayOdds(h).greatStayOdds;
   const p = facePhoto(h);
   return (
@@ -61,7 +61,7 @@ export function LaptopHotel({ h, line, score, onPress }: { h: Hotel; /** in plac
       key={h.id}
       big
       title={h.name}
-      sub={line ?? [h.location || h.country, price(h.priceRange)].filter(Boolean).join(' · ')}
+      sub={line ?? [h.location || h.country, price].filter(Boolean).join(' · ')}
       score={score ?? (o != null ? <ScorePlate value={Math.round(o)} size={34} logoFor={h} /> : null)}
       photo={p.source}
       tiny={p.placeholder}

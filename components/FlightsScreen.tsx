@@ -287,6 +287,12 @@ function endDiffs(live: LiveFlight | null, delay: number, known?: number): { dep
   return { depDiff, arrDiff };
 }
 
+/** how late the part that matters now is: the take-off until it has gone, then the landing. "Landed 16:28", its line and
+ *  its route stood in the late colour over "7m early" because it had left 19 minutes late (AY 145, 30 Dec 2026) */
+function lateNow(live: LiveFlight | null, stage: ReturnType<typeof stageOf>, delay: number, known?: number): number {
+  return live && (stage === 'air' || stage === 'landed' || stage === 'past') ? Math.max(0, endDiffs(live, delay, known).arrDiff) : delay;
+}
+
 /** "2h 37m", "58m" */
 function span(ms: number): string {
   const m = Math.max(0, Math.round(ms / MIN));
@@ -573,7 +579,7 @@ function HeroCard({ f, live, still, width, mapH, now, noActions, noMap, flat, on
   const old = !!f.logId && !live && stage === 'past';
   const delay = old ? Math.max(0, f.lateMin ?? 0) : delayOf(live);
   const cancelled = live?.flightStatus === 'cancelled';
-  const color = flightStatusColor(delay, cancelled);
+  const color = flightStatusColor(lateNow(live, stage, delay, lt.delayMin), cancelled);
   const from = airportByCode(f.leg.fromCode);
   const to = airportByCode(f.leg.toCode);
   // where the plane really is, when the free network hears it; else its place goes by the times
@@ -593,7 +599,6 @@ function HeroCard({ f, live, still, width, mapH, now, noActions, noMap, flat, on
   const goal = stage === 'air' ? arr : dep;
   // green means "on time", so nothing is green until live data has said so
   const known = !!live || f.logId != null;
-  const ink = known ? flightInk(color, !!p.dark) : p.INK;
   const planeName = live?.aircraft || f.leg.aircraft ? aircraftName(live?.aircraft || f.leg.aircraft) : null;
   const photo = useFlightPhoto(f.leg.carrier, live?.aircraft || f.leg.aircraft, airportCountry(f.leg.toCode));
   // "Fri 9 Jul", in the phone's language and the airport's own day
@@ -617,6 +622,7 @@ function HeroCard({ f, live, still, width, mapH, now, noActions, noMap, flat, on
   const { depDiff, arrDiff } = old ? { depDiff: 0, arrDiff: f.lateMin ?? 0 } : endDiffs(live, delay, lt.delayMin);
   const depColor = cancelled ? FLIGHT_COLORS.veryLate : flightStatusColor(Math.max(0, depDiff));
   const arrColor = cancelled ? FLIGHT_COLORS.veryLate : flightStatusColor(Math.max(0, arrDiff));
+  const ink = known ? flightInk(color, !!p.dark) : p.INK;
   // your home clock is always on show (Oliver 19 Dec: "the local time where you are from showing at all times ... during
   // the flight and everywhere"): beside each end's time, and now, in the status line
   const homeZone = useHomeTimeZone();
@@ -3203,7 +3209,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
   const heroPos = usePlanePosition(hero?.leg.carrier, heroA, heroB, heroStage === 'air' && !hero?.demo, now, hero ? (now - hero.dep) / Math.max(1, hero.arr - hero.dep) : undefined);
   const heroProgress = hero && heroStage === 'air' ? heroPos?.part ?? Math.min(1, (now - hero.dep) / (hero.arr - hero.dep)) : heroStage === 'landed' || heroStage === 'past' ? 1 : null;
   const heroHome = useHomeTimeZone();
-  const heroColor = flightStatusColor(delayOf(heroLive), heroLive?.flightStatus === 'cancelled');
+  const heroColor = flightStatusColor(lateNow(heroLive, heroStage, delayOf(heroLive)), heroLive?.flightStatus === 'cancelled');
   // what the trip planner's card covered is not covered here: left set, the globe came out too big for its space
   useFocusEffect(
     useCallback(() => {
@@ -3212,7 +3218,10 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
       setMapLeadingInset(0);
     }, [])
   );
-  const heroPlane = heroPos ? { lat: heroPos.lat, lng: heroPos.lng, trail: heroPos.trail, name: t('Over {place}', { place: overName(heroPos) }) } : null;
+  // over the country it left or lands in, that country's own flag and name are on the map already, under the plane
+  const heroOver = heroPos ? overName(heroPos) : '';
+  const heroEnds = [hero?.leg.fromCode, hero?.leg.toCode].map((c) => countryName(airportCountry((c || '').toUpperCase()) ?? ''));
+  const heroPlane = heroPos ? { lat: heroPos.lat, lng: heroPos.lng, trail: heroPos.trail, name: heroOver && !heroEnds.some((c) => c && heroOver.endsWith(c)) ? t('Over {place}', { place: heroOver }) : '' } : null;
   const heroCodes: [string, string] | undefined = hero ? [hero.leg.fromCode || '', hero.leg.toCode || ''] : undefined;
   // a short route (London to Reykjavik) is drawn on a flat map, which ends in a hard edge unless it fills its window
   const span = heroA && heroB ? Math.max(Math.abs(heroA.lat - heroB.lat), Math.min(Math.abs(heroA.lng - heroB.lng), 360 - Math.abs(heroA.lng - heroB.lng))) : 0;
