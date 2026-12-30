@@ -74722,5 +74722,57 @@
   "fa": "برای دیدن قبل، انگشت را بکشید",
   "zh-Hans": "滑动查看之前",
   "ko": "밀어서 지난 기록 보기"
+ },
+ "Your plane now": {
+  "es": "Tu avión ahora",
+  "pt-BR": "Seu avião agora",
+  "fr": "Votre avion maintenant",
+  "de": "Dein Flugzeug jetzt",
+  "it": "Il tuo aereo adesso",
+  "ar": "طائرتك الآن",
+  "ja": "搭乗機の現在地",
+  "id": "Pesawat Anda sekarang",
+  "fa": "هواپیمای شما اکنون",
+  "zh-Hans": "您的飞机现在",
+  "ko": "탑승할 비행기 현재 위치"
+ },
+ "Your plane is here at {code}": {
+  "es": "Tu avión ya está en {code}",
+  "pt-BR": "Seu avião já está em {code}",
+  "fr": "Votre avion est déjà à {code}",
+  "de": "Dein Flugzeug ist schon in {code}",
+  "it": "Il tuo aereo è già a {code}",
+  "ar": "طائرتك موجودة في {code}",
+  "ja": "搭乗機は{code}に到着しています",
+  "id": "Pesawat Anda sudah di {code}",
+  "fa": "هواپیمای شما در {code} است",
+  "zh-Hans": "您的飞机已在 {code}",
+  "ko": "비행기가 {code}에 있습니다"
+ },
+ "On the ground in {place}": {
+  "es": "En tierra: {place}",
+  "pt-BR": "Em solo: {place}",
+  "fr": "Au sol : {place}",
+  "de": "Am Boden: {place}",
+  "it": "A terra: {place}",
+  "ar": "على الأرض: {place}",
+  "ja": "地上：{place}",
+  "id": "Di darat: {place}",
+  "fa": "روی زمین: {place}",
+  "zh-Hans": "在地面：{place}",
+  "ko": "지상: {place}"
+ },
+ "{n} from {place}": {
+  "es": "a {n} de {place}",
+  "pt-BR": "a {n} de {place}",
+  "fr": "à {n} de {place}",
+  "de": "{n} von {place}",
+  "it": "a {n} da {place}",
+  "ar": "على بُعد {n} من {place}",
+  "ja": "{place}から{n}",
+  "id": "{n} dari {place}",
+  "fa": "{n} از {place}",
+  "zh-Hans": "距 {place} {n}",
+  "ko": "{place}에서 {n}"
  }
 }

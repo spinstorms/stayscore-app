@@ -32,6 +32,8 @@ export interface LiveFlight {
   arrive: { iata?: string | null; terminal: string | null; gate: string | null; baggage: string | null; delay: number | null; scheduled: string | null; estimated: string | null; /** 'plane': worked out from where the plane really is */ by?: string };
   /** the type actually flying, "A388" */
   aircraft?: string | null;
+  /** which plane it will be, "G-XWBJ", once the airline has said (30 Dec 2026) */
+  reg?: string | null;
   /** airports whose own boards the gate, belt and times come from (Avinor asks for a link) */
   airports?: { by: string; url: string }[];
   /** the FAA's word on delays at an American airport at either end: the whole airport, never this one flight */

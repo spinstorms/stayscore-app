@@ -70,11 +70,11 @@ export function thisFlightOnly(p: PlaneSeen, from: { lat: number; lng: number })
 export const liveWait = (p: PlaneSeen, left: number, saving: boolean) => (saving ? 60_000 : Math.abs(p.climbM ?? 0) >= 60 || p.turn || left < 200 ? 15_000 : 30_000);
 
 let restUntil = 0, refused = 0;
-export async function askLive(callsign: string): Promise<PlaneSeen | null> {
+export async function askLive(name: string, /** by call sign, or by the plane's own registration before it leaves */ by: 'callsign' | 'reg' = 'callsign'): Promise<PlaneSeen | null> {
   if (Date.now() < restUntil) return null;
   const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 7000);
   try {
-    const res = await fetch(`https://api.adsb.lol/v2/callsign/${encodeURIComponent(callsign)}`, { signal: stop.signal });
+    const res = await fetch(`https://api.adsb.lol/v2/${by}/${encodeURIComponent(name)}`, { signal: stop.signal });
     const spare = Number(res.headers.get('x-ratelimit-remaining') ?? NaN);
     if (!res.ok) {
       // it also refuses too many looks at once, from everyone on one Wi-Fi together: rest one minute, then two, four, up to an hour
