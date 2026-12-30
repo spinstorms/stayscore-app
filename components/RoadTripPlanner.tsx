@@ -9,7 +9,7 @@ import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, View, u
 import { FullTop, Group, LineRow, QuickLink } from './FullPage';
 import { PressableBounce } from './Motion';
 import { Modal } from './SheetModal';
-import { planeHeader } from './WatchHeader';
+import { noWatchHeader } from './WatchHeader';
 import { useSafeAreaInsets } from '../lib/safeArea';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { lightImpact, selectionTick } from '../lib/haptics';
@@ -552,7 +552,7 @@ export default function RoadTripPlanner() {
         headerTintColor: isDark ? '#FFFFFF' : colors.accent,
         scrollEdgeEffects: { top: photoTop ? ('hidden' as const) : ('automatic' as const) },
         contentStyle: { backgroundColor: colors.sand, ...side },
-        ...planeHeader(isDark),
+        ...noWatchHeader,
       }}
     />
   ) : (

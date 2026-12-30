@@ -18,7 +18,7 @@ import { setSimplePages, type SimplePageKey } from '../lib/simpleHome';
 import { Ionicons } from '../lib/SystemIcon';
 import { STRONG, useThemeColors } from '../lib/theme';
 import { Text } from '../lib/TText';
-import { watchBelongs } from '../lib/watchPlaces';
+import { planeBelongs, watchBelongs } from '../lib/watchPlaces';
 import { FitRow } from './FitRow';
 import { FullWalk } from './HomeWalk';
 import { Pic, type Photo } from './HotelPhotoWall';
@@ -150,6 +150,7 @@ export function FullTop<K extends string>({ page, title, tabs, value, onChange, 
   // the tour lights up this page's own tabs and way back
   const walk = focused && !noQuick;
   const watch = !noWatch && watchBelongs(page);
+  const plane = !noPlane && planeBelongs(page);
   const inPage = IOS || !header || Boolean(tab && inTabs && isSplitScreen);
   // The Duo's side column has the clock, any live cards, two round buttons and the tab bar: with two live cards a third
   // button slid under the bar (Oliver, 30 Dec 2026: "YouTube button stuck under nav"), so there Watch is on the page.
@@ -161,8 +162,8 @@ export function FullTop<K extends string>({ page, title, tabs, value, onChange, 
         <Stack.Screen
           options={
             IOS
-              ? { title: '', headerTitle: '', headerStyle: { backgroundColor: bg ?? colors.sand }, ...(watch && !column ? watchIconHeader(isDark, noPlane) : noPlane ? noWatchHeader : planeHeader(isDark)) }
-              : { title: t(title), headerTitle: t(title), headerStyle: { backgroundColor: bg ?? colors.sand }, headerTitleStyle: { fontSize: 26, fontWeight: STRONG, color: colors.inkPrimary }, headerRight: () => <View style={{ marginRight: 4, flexDirection: 'row', alignItems: 'center', gap: 10 }}>{noQuick ? null : <QuickLink page={page} again={again} />}{right}{noPlane && !tab ? null : <FlightsRound tab={tab} page={page} />}{watch ? <WatchRound size={38} /> : null}</View> }
+              ? { title: '', headerTitle: '', headerStyle: { backgroundColor: bg ?? colors.sand }, ...(watch && !column ? watchIconHeader(isDark, !plane) : plane ? planeHeader(isDark) : noWatchHeader) }
+              : { title: t(title), headerTitle: t(title), headerStyle: { backgroundColor: bg ?? colors.sand }, headerTitleStyle: { fontSize: 26, fontWeight: STRONG, color: colors.inkPrimary }, headerRight: () => <View style={{ marginRight: 4, flexDirection: 'row', alignItems: 'center', gap: 10 }}>{noQuick ? null : <QuickLink page={page} again={again} />}{right}{!plane && !tab ? null : <FlightsRound tab={tab} page={page} />}{watch ? <WatchRound size={38} /> : null}</View> }
           }
         />
       ) : null}
@@ -178,7 +179,7 @@ export function FullTop<K extends string>({ page, title, tabs, value, onChange, 
             {noQuick ? null : <View ref={walk ? walkRef('quick') : undefined} collapsable={false}><QuickLink page={page} /></View>}
             {right}
             {column && watch ? <WatchRound size={32} /> : null}
-            {IOS ? null : <>{noPlane ? null : <FlightsRound tab={tab} page={page} />}{watch ? <WatchRound size={38} /> : null}</>}
+            {IOS ? null : <>{noPlane || (!plane && !tab) ? null : <FlightsRound tab={tab} page={page} />}{watch ? <WatchRound size={38} /> : null}</>}
           </View>
         </View>
       ) : null}

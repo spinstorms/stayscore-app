@@ -44,7 +44,7 @@ import { Text, TextInput } from '../lib/TText';
 import type { Hotel } from '../lib/types';
 import { tripEnd, tripLeaves, tripStart } from '../lib/pastTrips';
 import { usePastTrips } from '../lib/usePastTrips';
-import { watchBelongs } from '../lib/watchPlaces';
+import { planeBelongs, watchBelongs } from '../lib/watchPlaces';
 import { ScorePlate } from './GapChip';
 import { BrandPlate } from './BrandPlate';
 import { ComparePen } from './ComparePen';
@@ -234,7 +234,7 @@ export function SimplePage({ page, question, back, own, pushed, noWatch, noFull,
                 </PressableBounce>
               ) : null}
               <Text style={{ flex: 1, fontSize: w >= 600 ? 34 : 28, lineHeight: w >= 600 ? 40 : 33, fontWeight: '900', letterSpacing: -0.6, color: colors.inkPrimary }} maxFontSizeMultiplier={1.3} accessibilityRole="header">{question}</Text>
-              {noWatch ? null : <><FlightsRound tab={!pushed} page={page} />{watchBelongs(page) ? <WatchPill /> : null}</>}
+              {noWatch ? null : <>{pushed && !planeBelongs(page) ? null : <FlightsRound tab={!pushed} page={page} />}{watchBelongs(page) ? <WatchPill /> : null}</>}
             </View>
             {above}
           </View>

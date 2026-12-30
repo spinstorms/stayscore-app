@@ -1,6 +1,7 @@
 import { PageRail } from '../components/PageRail';
 import { TABS } from '../components/tabList';
-import { planeHeader } from '../components/WatchHeader';
+import { noWatchHeader, planeHeader } from '../components/WatchHeader';
+import { planeBelongs } from '../lib/watchPlaces';
 import { ScreenEnter } from '../components/Motion';
 import { Stack, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -182,14 +183,14 @@ function RootStack() {
       // iOS measured the space under the clock left Home's menu button over the clock and dead to taps until you changed
       // tab (found 25 Dec 2026, iPhone 17 Pro Max, every cold start)
       screenLayout={({ navigation, route, children }) => (Platform.OS === 'ios' && route.name === '(tabs)' ? <>{children}</> : <ScreenEnter navigation={navigation}>{children}</ScreenEnter>)}
-      screenOptions={({ navigation }) => ({
+      screenOptions={({ navigation, route }) => ({
         headerStyle: { backgroundColor: isDark ? colors.bgWhite : colors.sand },
         headerTintColor: isDark ? '#FFFFFF' : colors.accent,
         headerTitleStyle: { fontWeight: '700', color: colors.inkPrimary, fontFamily: Fonts.sansBold },
         headerShadowVisible: false,
         // the arrow alone on every page, as on most already
         headerBackButtonDisplayMode: 'minimal' as const,
-        ...planeHeader(isDark),
+        ...(planeBelongs(route.name) ? planeHeader(isDark) : noWatchHeader),
         ...(Platform.OS === 'ios' ? { statusBarStyle } : null),
         // one push for every page on Android, like iOS's: slides in from the right over the page before (Oliver 20 Dec)
         // with the Animations switch off, pages fade instead of sliding across
@@ -232,7 +233,6 @@ function RootStack() {
         options={{
           title: t('Insights'),
           headerBackTitle: t('Back'),
-          ...planeHeader(isDark), // its own is on the page
           ...hubHeader,
         }}
       />
@@ -249,7 +249,6 @@ function RootStack() {
         name="videos"
         options={{
           title: t('Episodes & Shorts'),
-          ...planeHeader(isDark),
           headerBackTitle: t('Back'),
           headerStyle: { backgroundColor: '#E8501A' },
           headerTintColor: '#FFFFFF',

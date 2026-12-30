@@ -12,7 +12,7 @@ import { useSaving } from '../lib/dataSaving';
 import { FullTop, Group, LineRow } from '../components/FullPage';
 import { LoyaltyRow, loyaltyWords, useLoyaltySheets } from '../components/Loyalty';
 import { FullFrame, SearchField, useRoom } from '../components/SmallPageParts';
-import { planeHeader } from '../components/WatchHeader';
+import { noWatchHeader } from '../components/WatchHeader';
 import { REGIONAL_PHOTO_ASSETS } from '../lib/regionalPhotoAssets';
 import { Ionicons } from '../lib/SystemIcon';
 import { ORANGE, SettingsGroup, SettingsItem, useSettingsPalette } from '../components/SettingsList';
@@ -428,7 +428,7 @@ export default function SettingsScreen() {
           headerStyle: { backgroundColor: c.bg },
           headerLargeStyle: { backgroundColor: c.bg },
           headerTitleStyle: { color: c.label },
-          ...planeHeader(isDark),
+          ...noWatchHeader,
           headerShadowVisible: false,
           contentStyle: { backgroundColor: c.bg },
         }}

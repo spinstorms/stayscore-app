@@ -6,3 +6,11 @@
  */
 const MAIN = ['home', 'explore'];
 export const watchBelongs = (page: string) => MAIN.includes(page);
+
+/**
+ * Where the plane (your flights) stands on a page opened over the menu: your trip and a hotel's page only. It used to be on
+ * every such page, "Our logos and colours" included (Oliver, 30 Dec 2026: "Why is there a random plane icon there?").
+ * Route names of app/, and the page names the full and Quick view pages use.
+ */
+const WITH_PLANE = ['trips', 'trip-weather', 'trip-bags', 'hotel/[id]'];
+export const planeBelongs = (page?: string) => WITH_PLANE.includes(page || '');

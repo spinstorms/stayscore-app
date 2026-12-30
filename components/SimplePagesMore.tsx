@@ -39,7 +39,7 @@ import { PressableBounce } from './Motion';
 import { Image } from './SafeImage';
 import { GLOBE, NextFlightChoice, useLooseFlight } from './SimpleHome';
 import { asTop, BigButton, Choice, GAP, sharpFace, SimplePage } from './SimplePages';
-import { noWatchHeader, planeHeader } from './WatchHeader';
+import { noWatchHeader } from './WatchHeader';
 import { FlightIslandCard, useNextFlight } from './WideHome';
 import { YouTubeFrame } from './video/YouTubeFrame';
 import { youtubeId } from './video/youtube';
@@ -55,8 +55,8 @@ function useOver(): boolean {
   return IOS || (segments[0] as string) !== '(tabs)';
 }
 
-/** The header of a simple page opened over the tabs: Back and Watch, no title (the question under it is the title). */
-export function PushedHead({ noPlane }: { /** Flights itself */ noPlane?: boolean }) {
+/** The header of a simple page opened over the tabs: Back alone, no title (the question under it is the title). */
+export function PushedHead() {
   const { colors, isDark } = useThemeColors();
   const side = useSideInsetStyle();
   const insets = useSafeAreaInsets();
@@ -72,7 +72,7 @@ export function PushedHead({ noPlane }: { /** Flights itself */ noPlane?: boolea
         headerShadowVisible: false,
         headerTintColor: isDark ? '#FFFFFF' : colors.accent,
         contentStyle: { backgroundColor: colors.sand, ...side, ...(IOS ? null : { paddingBottom: insets.bottom }) },
-        ...(noPlane ? noWatchHeader : planeHeader(isDark)),
+        ...noWatchHeader,
       }}
     />
   );
@@ -143,7 +143,7 @@ export function SimpleFlights() {
   );
   return (
     <>
-      {inTab ? null : <PushedHead noPlane />}
+      {inTab ? null : <PushedHead />}
       <SimplePage page="flights" pushed={!inTab} noWatch question={next ? t('Your next flight') : t('Where are you flying?')} hero={({ w }) => (soon ? <View style={{ flex: 1, justifyContent: 'center', backgroundColor: '#000000' }}>{card(false, w)}</View> : card(true, w))} below={<BigButton icon="add" title={t('Add a flight')} onPress={add} />}>
         {({ w, room, lap }) => {
           // half folded like a laptop: the flight stands in the top half, these two side by side in the lower one
