@@ -63,6 +63,37 @@ private struct ShadeImage: View {
   }
 }
 
+/// A plain background that never turns white. In tinted rendering (StandBy, tinted Home Screens) iOS repaints every colour
+/// layer in the tint, so a plain dark or cream widget became solid white with white words on it: nothing to see (Oliver,
+/// 30 Dec 2026, StandBy). There the ground is a dark picture that keeps its colours; at night there is none at all.
+private struct PlainGround<S: ShapeStyle>: View {
+  @Environment(\.widgetRenderingMode) private var mode
+  let style: S
+  init(_ style: S) { self.style = style }
+
+  var body: some View {
+    if mode == .vibrant {
+      Color.clear
+    } else if mode == .accented {
+      Image(uiImage: PlainGroundImage.dark).resizable().keepColoursWhenTinted().accessibilityHidden(true)
+    } else {
+      Rectangle().fill(style)
+    }
+  }
+}
+
+private enum PlainGroundImage {
+  static let dark: UIImage = {
+    let fmt = UIGraphicsImageRendererFormat.default()
+    fmt.scale = 1
+    fmt.opaque = true
+    return UIGraphicsImageRenderer(size: CGSize(width: 4, height: 4), format: fmt).image { ctx in
+      UIColor(Brand.espresso).setFill()
+      ctx.fill(CGRect(x: 0, y: 0, width: 4, height: 4))
+    }
+  }()
+}
+
 private struct ResortArtworkBackdrop: View {
   @Environment(\.widgetRenderingMode) private var mode
   let imageName: String
@@ -77,7 +108,7 @@ private struct ResortArtworkBackdrop: View {
 
   private var backdrop: some View {
     ZStack {
-      Brand.espresso
+      PlainGround(Brand.espresso)
       if let uiImg = loadBundleUIImage(imageName, ext: "jpg") {
         Image(uiImage: uiImg)
           .resizable()
@@ -112,7 +143,7 @@ private struct PhotoBackdrop: View {
 
   private var backdrop: some View {
     ZStack {
-      Brand.espresso
+      PlainGround(Brand.espresso)
       if let img = SharedArtwork.picture(imageKey: imageKey, regionKey: regionKey, fallback: fallback) {
         // Color.clear takes the space it is given; the photo fills it and is clipped, so a photo's own size
         // can never stretch the widget's layout
@@ -181,7 +212,7 @@ private struct LogoPlate: View {
           .background(RoundedRectangle(cornerRadius: height * 0.4, style: .continuous).fill(Color.white.opacity(0.96)))
           // one picture, so the shadow under the widget's words falls round the plate, not inside it on the logo
           .compositingGroup()
-          .shadow(color: .black.opacity(0.25), radius: 2, y: 1)
+          .inkShadow(.black.opacity(0.25), radius: 2, y: 1)
       }
     }
   }
@@ -237,6 +268,29 @@ extension Image {
       self
     }
   }
+}
+
+/// Shadows and dark plates only in full colour: StandBy and tinted Home Screens repaint black as white, so a shadow became a
+/// white glow round the words and a dark plate a pale block under white text (Oliver, 30 Dec 2026, StandBy).
+private struct InkShadow: ViewModifier {
+  @Environment(\.widgetRenderingMode) private var mode
+  let color: Color, radius: CGFloat, x: CGFloat, y: CGFloat
+  func body(content: Content) -> some View {
+    content.shadow(color: mode == .fullColor ? color : .clear, radius: mode == .fullColor ? radius : 0, x: x, y: y)
+  }
+}
+private struct DarkPlate<S: Shape>: ViewModifier {
+  @Environment(\.widgetRenderingMode) private var mode
+  let shape: S, opacity: Double
+  func body(content: Content) -> some View {
+    content.background(shape.fill(mode == .fullColor ? Color.black.opacity(opacity) : Color.white.opacity(opacity > 0 ? 0.12 : 0)))
+  }
+}
+private extension View {
+  func inkShadow(_ color: Color, radius: CGFloat, x: CGFloat = 0, y: CGFloat = 0) -> some View {
+    modifier(InkShadow(color: color, radius: radius, x: x, y: y))
+  }
+  func darkPlate<S: Shape>(_ shape: S, _ opacity: Double) -> some View { modifier(DarkPlate(shape: shape, opacity: opacity)) }
 }
 
 enum FillShape { case capsule, circle, rounded(CGFloat) }
@@ -318,7 +372,7 @@ private struct StayOddsKeyMark: View {
     if let key = loadBundleUIImage("stayodds-key", ext: "png") {
       Image(uiImage: key).resizable().keepColoursWhenTinted().scaledToFit()
         .frame(width: size, height: size)
-        .shadow(color: .black.opacity(0.35), radius: 2)
+        .inkShadow(.black.opacity(0.35), radius: 2)
         .accessibilityLabel("StayOdds")
     } else {
       Image(systemName: "key.fill").font(.system(size: size * 0.8, weight: .bold)).foregroundStyle(Brand.coral)
@@ -331,7 +385,7 @@ private extension View {
   /// reads cleaner (Oliver 4 Dec), so now it's only a soft shadow under the text for legibility; the backdrop's own
   /// gradient does the rest.
   func cplusPanel(_ radius: CGFloat = 12) -> some View {
-    self.shadow(color: .black.opacity(0.55), radius: 3, y: 1)
+    self.inkShadow(.black.opacity(0.55), radius: 3, y: 1)
   }
 
   /// CarPlay (and other places that remove widget backgrounds) still get the destination photo, drawn as content.
@@ -440,7 +494,7 @@ struct TripFlipper: View {
       }
       .foregroundStyle(.white)
       .padding(.horizontal, compact ? 5 : 7).padding(.vertical, 3)
-      .background(Color.black.opacity(0.45), in: Capsule())
+      .darkPlate(Capsule(), 0.45)
     }
   }
 }
@@ -464,7 +518,7 @@ struct TripIdeaPanel: View {
         Spacer(minLength: 0)
         if let odds = hotel.stayOdds {
           Text("\(odds)%").font(.system(size: compact ? 18 : 16, weight: .black, design: .rounded)).foregroundStyle(Brand.apricot)
-            .shadow(color: .black.opacity(0.5), radius: 2).fixedSize()
+            .inkShadow(.black.opacity(0.5), radius: 2).fixedSize()
         }
       }
       if !compact {
@@ -509,7 +563,7 @@ struct BareCount: View {
       .font(.system(size: size, weight: .black, design: .rounded))
       .foregroundStyle(.white)
       .monospacedDigit()
-      .shadow(color: .black.opacity(0.55), radius: 3, y: 1)
+      .inkShadow(.black.opacity(0.55), radius: 3, y: 1)
       .lineLimit(1).fixedSize()
   }
 }
@@ -528,7 +582,7 @@ struct TripCountdownWidgetView: View {
               CPlusMark(size: 11)
               Fit(entry.trip?.name ?? "Plan Your Trip", 17, .black, lines: 2, least: 0.7)
                 .foregroundStyle(.white)
-                .shadow(color: .black.opacity(0.4), radius: 2, y: 1)
+                .inkShadow(.black.opacity(0.4), radius: 2, y: 1)
             }
             Spacer()
             TripFlipper(index: entry.index, total: entry.total)
@@ -802,14 +856,14 @@ struct TripCountdownWidgetView: View {
               }
               if let odds = stop.stayOdds {
                 Text("\(odds)%").font(.system(size: 20, weight: .black, design: .rounded)).foregroundStyle(Brand.apricot)
-                  .shadow(color: .black.opacity(0.5), radius: 2).fixedSize()
+                  .inkShadow(.black.opacity(0.5), radius: 2).fixedSize()
               }
             }
           }
           if entry.trip == nil, let idea = entry.idea { TripIdeaPanel(hotel: idea, compact: true) }
           Fit(entry.trip?.name ?? "Plan a Trip", 15, .black, lines: 2, least: 0.7)
             .foregroundStyle(.white)
-            .shadow(color: .black.opacity(0.45), radius: 2, y: 1)
+            .inkShadow(.black.opacity(0.45), radius: 2, y: 1)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14)
@@ -1033,13 +1087,15 @@ struct PinnedHotelWidgetView: View {
         Fit(r.text, 13, .bold, lines: 2)
           .foregroundStyle(ink)
       }
-      .shadow(color: .black.opacity(onPhoto ? 0.5 : 0), radius: 2)
+      .inkShadow(.black.opacity(onPhoto ? 0.5 : 0), radius: 2)
       // N61: breathing room under the name (Oliver 5 Dec: it sat too close)
       .padding(.top, 8)
     }
   }
 
-  private var onPhoto: Bool { entry.style == .photo || entry.style == .dark }
+  // StandBy and tinted Home Screens put every style on a dark ground, so the words are always light there
+  @Environment(\.widgetRenderingMode) private var renderingMode
+  private var onPhoto: Bool { entry.style == .photo || entry.style == .dark || renderingMode != .fullColor }
   private var ink: Color { onPhoto ? .white : Brand.espresso }
   private var sub: Color { onPhoto ? .white.opacity(0.8) : Brand.espresso.opacity(0.62) }
 
@@ -1064,7 +1120,7 @@ struct PinnedHotelWidgetView: View {
                 .font(.system(size: 13, weight: .bold))
                 .foregroundStyle(ink)
                 .frame(width: 30, height: 30)
-                .background(onPhoto ? Color.black.opacity(0.45) : Brand.espresso.opacity(0.08), in: Circle())
+                .background(renderingMode != .fullColor ? Color.white.opacity(0.12) : onPhoto ? Color.black.opacity(0.45) : Brand.espresso.opacity(0.08), in: Circle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Previous hotel")
@@ -1076,7 +1132,7 @@ struct PinnedHotelWidgetView: View {
                 .font(.system(size: 13, weight: .bold))
                 .foregroundStyle(ink)
                 .frame(width: 30, height: 30)
-                .background(onPhoto ? Color.black.opacity(0.45) : Brand.espresso.opacity(0.08), in: Circle())
+                .background(renderingMode != .fullColor ? Color.white.opacity(0.12) : onPhoto ? Color.black.opacity(0.45) : Brand.espresso.opacity(0.08), in: Circle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Next hotel")
@@ -1090,7 +1146,7 @@ struct PinnedHotelWidgetView: View {
             // N56 (Oliver 5 Dec): the score in colour, no box over the photo
             .font(.system(size: 34, weight: .black, design: .rounded))
             .foregroundStyle(onPhoto ? Brand.apricot : Brand.coral)
-            .shadow(color: .black.opacity(onPhoto ? 0.5 : 0), radius: 2)
+            .inkShadow(.black.opacity(onPhoto ? 0.5 : 0), radius: 2)
             .fixedSize()
           // two lines, never "Maison Mystiqu…" (Oliver 5 Dec)
           Fit(h.name, 13.5, .black, lines: 2, least: 0.7)
@@ -1105,7 +1161,7 @@ struct PinnedHotelWidgetView: View {
           Text(pct(h.stayOdds))
             .font(.system(size: 34, weight: .black, design: .rounded))
             .foregroundStyle(onPhoto ? Brand.apricot : Brand.coral)
-            .shadow(color: .black.opacity(onPhoto ? 0.5 : 0), radius: 2)
+            .inkShadow(.black.opacity(onPhoto ? 0.5 : 0), radius: 2)
             .fixedSize()
           VStack(alignment: .leading, spacing: 3) {
             Fit(h.name, 14, .black, lines: 2, least: 0.7).foregroundStyle(ink)
@@ -1119,7 +1175,7 @@ struct PinnedHotelWidgetView: View {
             if let gap = h.gapLabel {
               Text(gap).font(.system(size: 11, weight: .bold)).foregroundStyle(ink)
                 .padding(.horizontal, 8).padding(.vertical, 3)
-                .background(onPhoto ? Color.black.opacity(0.5) : Brand.espresso.opacity(0.08), in: Capsule())
+                .background(renderingMode != .fullColor ? Color.white.opacity(0.12) : onPhoto ? Color.black.opacity(0.5) : Brand.espresso.opacity(0.08), in: Capsule())
             }
           }
         }
@@ -1132,11 +1188,11 @@ struct PinnedHotelWidgetView: View {
       case .photo:
         PhotoBackdrop(imageKey: h.imageKey, regionKey: h.regionKey ?? (h.imageKey == nil && h.country == "Thailand" ? "thailand" : nil), topOpacity: 0.34, bottomOpacity: 0.86)
       case .dark:
-        Brand.espresso
+        PlainGround(Brand.espresso)
       case .light:
-        Brand.sand
+        PlainGround(Brand.sand)
       case .minimal:
-        Color.white
+        PlainGround(Color.white)
       }
     }
     .widgetURL(URL(string: h.deepLink))
@@ -1316,14 +1372,12 @@ struct ShortlistWatchlistView: View {
               // N56 (Oliver 5 Dec): the number in colour, no box over the photo, like the other widgets
               .font(.system(size: large ? 19 : 16, weight: .black, design: .rounded))
               .foregroundStyle(Brand.apricot)
-              .shadow(color: .black.opacity(0.5), radius: 2)
+              .inkShadow(.black.opacity(0.5), radius: 2)
               .lineLimit(1).fixedSize()
           }
           .padding(.horizontal, 8).padding(.vertical, 4)
           .frame(maxHeight: large ? .infinity : nil)
-          .background {
-            if large { RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.black.opacity(0.32)) }
-          }
+          .darkPlate(RoundedRectangle(cornerRadius: 12, style: .continuous), large ? 0.32 : 0)
           .cplusPanel(10)
         }
       }
@@ -1381,7 +1435,7 @@ struct LatestFilmedView: View {
     Text(t)
       .font(.system(size: size, weight: .black))
       .foregroundStyle(.white)
-      .shadow(color: .black.opacity(0.55), radius: 2, y: 1)
+      .inkShadow(.black.opacity(0.55), radius: 2, y: 1)
       .fixedSize(horizontal: false, vertical: true)
   }
   var body: some View {
@@ -1392,14 +1446,14 @@ struct LatestFilmedView: View {
         Spacer()
         if let odds = f.stayOdds {
           Text("\(odds)%").font(.system(size: 16, weight: .black, design: .rounded)).foregroundStyle(Brand.apricot)
-            .shadow(color: .black.opacity(0.5), radius: 2)
+            .inkShadow(.black.opacity(0.5), radius: 2)
         }
       }
       Spacer(minLength: 0)
       // N125: white on a coral pill, so it reads on a white building as well as a dark one (QA 12 Dec 2026)
       Text("NEW FILM").font(.system(size: 11, weight: .heavy)).tracking(0.4).foregroundStyle(.white)
         .padding(.horizontal, 6).padding(.vertical, 2)
-        .background(Capsule().fill(Brand.coral))
+        .modifier(AccentSafeFill(color: Brand.coral, shape: .capsule))
       // never "Is This Bingin's…": the whole title if it fits, else the part before " | ", else before the colon; and a
       // title's own dots become a comma ("Luxury Marriott... Worth £300?")
       let full = f.title.replacingOccurrences(of: "…", with: "...").replacingOccurrences(of: "... ", with: ", ").replacingOccurrences(of: "...", with: "")
@@ -1514,7 +1568,7 @@ struct HeadToHeadView: View {
       }
       if lead > 0 {
         Text("+\(lead) pts ahead").font(.system(size: 12, weight: .black)).foregroundStyle(Brand.apricot)
-          .shadow(color: .black.opacity(0.5), radius: 2)
+          .inkShadow(.black.opacity(0.5), radius: 2)
       }
     }
     .padding(12)
@@ -1539,12 +1593,12 @@ struct HeadToHeadView: View {
           .font(.system(size: 12, weight: .black))
           .foregroundStyle(.white)
           .frame(width: 34, height: 34)
-          .background(Brand.espresso, in: Circle())
+          .background { PlainGround(Brand.espresso).clipShape(Circle()) }
           .overlay(Circle().stroke(Color.white.opacity(0.6), lineWidth: 1))
           // above the middle: on the smallest iPhones it sat on the second hotel's score
           .offset(y: -16)
       )
-      .containerBackground(for: .widget) { Brand.espresso }
+      .containerBackground(for: .widget) { PlainGround(Brand.espresso) }
       .widgetURL(URL(string: "stayodds://compare"))
     } else {
       ExtrasEmpty(family: family, symbol: "scalemass.fill", title: "Which hotel wins?", line: "Compare two hotels in StayOdds.", short: "Compare two hotels")
@@ -1570,7 +1624,7 @@ struct HeadToHeadView: View {
         .multilineTextAlignment(.leading)
       if winner && lead > 0 {
         Text("+\(lead) pts ahead").font(.system(size: 12 * k, weight: .black)).foregroundStyle(Brand.apricot)
-          .shadow(color: .black.opacity(0.5), radius: 2)
+          .inkShadow(.black.opacity(0.5), radius: 2)
       }
     }
     .padding(12 * k)
@@ -1734,7 +1788,10 @@ private struct MapPlateView: View {
   private var plate: some View {
     let tinted = mode != .fullColor
     return HStack(spacing: 4) {
-      if let img = SharedArtwork.logo(pin.logoKey) {
+      if tinted, let img = SharedArtwork.logo(pin.logoKey) {
+        // white on the dark plate: the logo's own black ink would vanish there
+        BareMark(image: img, height: MapPlate.logoHeight(small), onPhoto: true, maxWidthFactor: 4)
+      } else if let img = SharedArtwork.logo(pin.logoKey) {
         Image(uiImage: img).resizable().interpolation(.high).keepColoursWhenTinted().scaledToFit()
           .frame(width: MapPlate.logoWidth(img, small: small), height: MapPlate.logoHeight(small))
           .padding(.horizontal, MapPlate.isPale(pin.logoKey, img) ? 3.5 : 0)
@@ -1752,16 +1809,16 @@ private struct MapPlateView: View {
     }
     .padding(.horizontal, small ? 6 : 8)
     .frame(height: MapPlate.height(pin, small: small))
-    .background(RoundedRectangle(cornerRadius: small ? 7 : 9, style: .continuous).fill(tinted ? Color.black.opacity(0.7) : .white))
+    .background { PlainGround(Color.white).clipShape(RoundedRectangle(cornerRadius: small ? 7 : 9, style: .continuous)) }
   }
 
   var body: some View {
     VStack(spacing: 0) {
       plate
-      MapTip().fill(mode != .fullColor ? Color.black.opacity(0.7) : .white).frame(width: 10, height: MapPlate.tip)
+      PlainGround(Color.white).clipShape(MapTip()).frame(width: 10, height: MapPlate.tip)
       if lift > 0 { Capsule().fill(.white).frame(width: 2.5, height: lift + 2).padding(.top, -2) }
     }
-    .shadow(color: .black.opacity(0.35), radius: 2.5, y: 1)
+    .inkShadow(.black.opacity(0.35), radius: 2.5, y: 1)
     .fixedSize()
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(pin.score.map { "\(pin.name), \($0) percent" } ?? pin.name)
@@ -1860,7 +1917,7 @@ struct CompareMapView: View {
           panel(pair).frame(height: MapPanel.height(family, total: g.size.height))
         }
       }
-      .containerBackground(for: .widget) { Brand.espresso }
+      .containerBackground(for: .widget) { PlainGround(Brand.espresso) }
       .widgetURL(URL(string: "stayodds://compare"))
     } else {
       // no map yet (offline, or a hotel without a position): the two photos, as Head-to-Head draws them
@@ -2224,7 +2281,7 @@ private struct HotelLine: View {
     }
     .padding(.horizontal, 9).padding(.vertical, 3)
     .frame(minHeight: 36, maxHeight: 48)
-    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.black.opacity(0.32)))
+    .darkPlate(RoundedRectangle(cornerRadius: 12, style: .continuous), 0.32)
   }
 }
 
@@ -2335,7 +2392,7 @@ struct TopPickView: View {
         ViewThatFits(in: .vertical) { also(3); also(2); also(1) }
           .frame(width: side)
           .frame(maxHeight: .infinity)
-          .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.black.opacity(0.36)))
+          .darkPlate(RoundedRectangle(cornerRadius: 14, style: .continuous), 0.36)
       }
     }
   }
@@ -3093,7 +3150,7 @@ private struct BoardTrack: View {
         Circle().fill(landed ? color : Color.white.opacity(0.5)).frame(width: 7, height: 7).position(x: rect.maxX - endInset, y: endY)
         if !landed {
           ZStack {
-            Circle().fill(.white).frame(width: plane, height: plane).shadow(color: .black.opacity(0.4), radius: 2)
+            Circle().fill(.white).frame(width: plane, height: plane).inkShadow(.black.opacity(0.4), radius: 2)
             // a plane points along the arc; a boat, train or car stays upright
             Image(systemName: symbol).font(.system(size: glyph, weight: .black)).foregroundStyle(color)
               .rotationEffect(.radians(symbol == "airplane" ? angle : 0))
@@ -3162,7 +3219,7 @@ private struct BoardHero: View {
     .multilineTextAlignment(alignment)
     // the countdown is in the flight's own colour, as on Android (Oliver, 20 Dec); words and days stay white
     .foregroundStyle(ticking ? BoardInk.status(b, stage) : .white).lineLimit(1).minimumScaleFactor(0.55)
-    .shadow(color: .black.opacity(0.5), radius: 3, y: 1)
+    .inkShadow(.black.opacity(0.5), radius: 3, y: 1)
   }
   private var ticking: Bool {
     switch stage {
@@ -3195,7 +3252,7 @@ private struct BoardCode: View {
           .foregroundStyle(ink)
       }
       .lineLimit(1).minimumScaleFactor(0.7)
-      .shadow(color: .black.opacity(0.5), radius: 3, y: 1)
+      .inkShadow(.black.opacity(0.5), radius: 3, y: 1)
     }
   }
 }
@@ -3250,7 +3307,7 @@ struct FlightBoardView: View {
           Fit(b.demo == true ? "Demo · \(pill)" : pill, 12, .heavy, least: 0.75).foregroundStyle(.white)
         }
         .padding(.horizontal, 8).padding(.vertical, 3)
-        .background(Capsule().fill(Color.black.opacity(0.45)))
+        .darkPlate(Capsule(), 0.45)
         .overlay(Capsule().stroke(ink.opacity(0.7), lineWidth: 1))
       }
       Spacer(minLength: 4)
@@ -3326,7 +3383,7 @@ struct FlightBoardView: View {
             }
           }
           .foregroundStyle(.white.opacity(0.9))
-          .shadow(color: .black.opacity(0.6), radius: 3, y: 1)
+          .inkShadow(.black.opacity(0.6), radius: 3, y: 1)
         }
         .frame(maxWidth: .infinity)
         BoardCode(code: b.toCode, time: b.arriveTime, was: b.arriveWas, size: 26, alignment: .trailing, blank: b.isFlight ? "--:--" : " ", ink: ink)
@@ -3556,7 +3613,7 @@ struct TripWeatherView: View {
       .frame(width: 118, alignment: .leading)
       dayStrip(wx, s, count: 5, big: false)
         .padding(.vertical, 8)
-        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.black.opacity(0.28)))
+        .darkPlate(RoundedRectangle(cornerRadius: 16, style: .continuous), 0.28)
     }
     .padding(14)
   }
@@ -3589,7 +3646,7 @@ struct TripWeatherView: View {
       }
       dayStrip(wx, s, count: 6, big: true)
         .padding(.vertical, 8)
-        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color.black.opacity(0.3)))
+        .darkPlate(RoundedRectangle(cornerRadius: 18, style: .continuous), 0.3)
       // the rest of the trip, a line each
       let rest = wx.stops.filter { $0.id != s.id && $0.checkOut > s.checkIn }.prefix(n)
       if !rest.isEmpty {
@@ -3887,7 +3944,7 @@ private struct StampStrip: View {
           .fixedSize()
       }
     }
-    .shadow(color: .black.opacity(0.5), radius: 2, y: 1)
+    .inkShadow(.black.opacity(0.5), radius: 2, y: 1)
     .accessibilityElement(children: .ignore)
     .accessibilityLabel("Route: " + codes.joined(separator: ", "))
   }
@@ -4001,7 +4058,7 @@ struct PassportView: View {
         PassportStat(value: "\(p.airports)", label: "AIRPORTS", big: true).frame(maxWidth: .infinity, alignment: .leading)
       }
       .padding(.horizontal, 14).padding(.vertical, 12)
-      .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color.black.opacity(0.3)))
+      .darkPlate(RoundedRectangle(cornerRadius: 18, style: .continuous), 0.3)
       StampStrip(route: p.route, size: 17)
         .padding(.top, 4)
     }
@@ -4316,7 +4373,7 @@ struct PriceWatchView: View {
     if w.isSuggestion {
       Text("NEXT STAY").font(.system(size: 11, weight: .heavy)).foregroundStyle(.white)
         .padding(.horizontal, 7).padding(.vertical, 3)
-        .background(Capsule().fill(Color.black.opacity(0.45)))
+        .darkPlate(Capsule(), 0.45)
     } else if newLow(w) {
       Text("NEW LOW").font(.system(size: 11, weight: .heavy)).foregroundStyle(.white)
         .padding(.horizontal, 7).padding(.vertical, 3)
@@ -4324,7 +4381,7 @@ struct PriceWatchView: View {
     } else if w.booked == true {
       Text("BOOKED").font(.system(size: 11, weight: .heavy)).foregroundStyle(.white)
         .padding(.horizontal, 7).padding(.vertical, 3)
-        .background(Capsule().fill(Color.black.opacity(0.45)))
+        .darkPlate(Capsule(), 0.45)
     }
   }
 
@@ -5179,7 +5236,7 @@ private struct CustomPhotoRow: View {
       }
       .frame(width: thumb, height: thumb)
       .clipShape(RoundedRectangle(cornerRadius: thumb * 0.18, style: .continuous))
-      .shadow(color: .black.opacity(0.3), radius: 2, y: 1)
+      .inkShadow(.black.opacity(0.3), radius: 2, y: 1)
       VStack(alignment: .leading, spacing: 2) {
         // N221: the score always shows; a wide logo that leaves no room for it goes
         ViewThatFits(in: .horizontal) {
@@ -5223,7 +5280,7 @@ private struct CustomHotelCard: View {
         if SharedArtwork.logo(row.logoKey) != nil {
           BrandLogoChip(logoKey: row.logoKey, height: 11, onPhoto: true, maxWidthFactor: 5)
         }
-        Fit(row.title, nameSize, .black, lines: lines, least: 0.75).foregroundStyle(.white).shadow(color: .black.opacity(0.5), radius: 2, y: 1)
+        Fit(row.title, nameSize, .black, lines: lines, least: 0.75).foregroundStyle(.white).inkShadow(.black.opacity(0.5), radius: 2, y: 1)
       }
       .padding(8)
     }
@@ -5231,7 +5288,7 @@ private struct CustomHotelCard: View {
       if !row.value.isEmpty {
         Text(row.value).font(.system(size: 12, weight: .black, design: .rounded)).monospacedDigit().foregroundStyle(accent)
           .padding(.horizontal, 7).padding(.vertical, 2)
-          .background(Capsule().fill(.black.opacity(0.55)))
+          .darkPlate(Capsule(), 0.55)
           .padding(6)
       }
     }
@@ -5245,7 +5302,8 @@ struct MyWidgetView: View {
   let entry: MyWidgetEntry
 
   private var w: WidgetCustom { entry.widget ?? .sample }
-  private var light: Bool { w.look == "light" }
+  // dark words only on its own cream ground, which StandBy and tinted Home Screens replace with a dark one
+  private var light: Bool { w.look == "light" && renderingMode == .fullColor }
   private var photo: Bool { (w.look ?? "photo") == "photo" || (w.look == "map" && entry.map == nil) }
   private var accent: Color { light ? Brand.coral : CustomLook.accent(w.accent) }
   private var ink: Color { light ? .black : .white }
@@ -5289,15 +5347,15 @@ struct MyWidgetView: View {
       } else if photo {
         PhotoBackdrop(imageKey: w.imageKey, regionKey: w.regionKey, topOpacity: 0.42, bottomOpacity: 0.9, middleOpacity: family == .systemLarge ? 0.36 : 0.12)
       } else if entry.map != nil {
-        CustomLook.deep(w.accent)
+        PlainGround(CustomLook.deep(w.accent))
       } else if renderingMode == .vibrant {
         Color.clear
       } else if light {
-        LinearGradient(colors: [Brand.sand, Color.white], startPoint: .top, endPoint: .bottom)
+        PlainGround(LinearGradient(colors: [Brand.sand, Color.white], startPoint: .top, endPoint: .bottom))
       } else if colour {
-        LinearGradient(colors: [CustomLook.bright(w.accent), CustomLook.deep(w.accent)], startPoint: .topLeading, endPoint: .bottomTrailing)
+        PlainGround(LinearGradient(colors: [CustomLook.bright(w.accent), CustomLook.deep(w.accent)], startPoint: .topLeading, endPoint: .bottomTrailing))
       } else {
-        LinearGradient(colors: [CustomLook.deep(w.accent), Color.black], startPoint: .topLeading, endPoint: .bottomTrailing)
+        PlainGround(LinearGradient(colors: [CustomLook.deep(w.accent), Color.black], startPoint: .topLeading, endPoint: .bottomTrailing))
       }
     }
     .widgetURL(URL(string: entry.noneMade ? "stayodds://widget-maker" : (w.deepLink ?? "stayodds://")))
@@ -5661,7 +5719,7 @@ struct MyWidgetView: View {
           Group { if rows.isEmpty { xlTiles } else { xlHotels } }
             .padding(18)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(light ? AnyShapeStyle(Brand.sand) : AnyShapeStyle(CustomLook.deep(w.accent).opacity(photo ? 0.92 : 0.0)))
+            .background { PlainGround(light ? AnyShapeStyle(Brand.sand) : AnyShapeStyle(CustomLook.deep(w.accent).opacity(photo ? 0.92 : 0.0))) }
         }
       }
     }
