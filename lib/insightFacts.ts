@@ -36,16 +36,3 @@ export function insightFacts(y: YearInsightsData, inches: boolean): InsightFact[
   y.hot?.slice(0, 6).forEach((x) => add('hot', x, t('Afternoons in {0} reach {1} in {2}', { 0: n(x), 1: showTemp(x.t), 2: monthLong(x.m) }), 'weather', 'warm'));
   return out;
 }
-
-/** for a hotel's page: its own place first, then its country, then anywhere */
-export function factFor(all: InsightFact[], turn: number, hotel?: { location?: string | null; country?: string | null }, nearOnly = false): InsightFact | null {
-  // the hotel's own weather chart is on its page: the area's rain and heat beside it would be a second, slightly different number
-  const facts = hotel ? all.filter((f) => !/^(wet|hot|steady):/.test(f.key)) : all;
-  if (!facts.length) return null;
-  const loc = (hotel?.location ?? '').toLowerCase();
-  const near = loc ? facts.filter((f) => loc.includes(f.place.toLowerCase())) : [];
-  const home = hotel?.country ? facts.filter((f) => f.country === hotel.country) : [];
-  const from = near.length ? near : home.length ? home : nearOnly ? [] : facts;
-  if (!from.length) return null;
-  return from[turn % from.length];
-}

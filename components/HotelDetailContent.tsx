@@ -529,7 +529,6 @@ export function HotelDetailContent({
   ) : null;
   // the year's own cheapest and most expensive weeks, so every price on the page agrees with the chart
   const ends = priceYear && guideMoney ? extremes(priceYear, todayIso()) : null;
-  const yearRange = ends && guideMoney ? `${t('{0} to {1}', { 0: guideMoney(ends.low.gbp), 1: guideMoney(ends.high.gbp) })} ${t('a night')}` : null;
   const facts: Fact[] = [
     { k: 'months', about: 'sun', label: t('Best months'), value: /^\w+[–—]\w+$/.test(bestMonths.shortLabel) ? t('{0} to {1}', { 0: bestMonths.shortLabel.split(/[–—]/)[0], 1: bestMonths.shortLabel.split(/[–—]/)[1] }) : bestMonths.shortLabel.replace(/[–—]/g, '-'), note: t(whyMonths(bestMonths.note)) },
     ...(hotel.priceRange ? [{ k: 'price', about: 'plain' as const, icon: 'pricetag', label: t('Price a night'), value: ends && guideMoney ? t('{0} to {1}', { 0: guideMoney(ends.low.gbp), 1: guideMoney(ends.high.gbp) }) : String(hotel.priceRange) }] : []),
@@ -754,7 +753,8 @@ export function HotelDetailContent({
   const whenCard = (
         <View onLayout={(e) => setWhenH(Math.round(e.nativeEvent.layout.height))} style={[styles.sectionCard, { backgroundColor: sc.card, borderColor: sc.border }]}>
           {/* the group heading above already says Prices (it showed twice, QA 12 Dec 2026) */}
-          {hotel.priceRange ? <Text style={[styles.subtitle, { color: sc.sub }]}>{yearRange ?? `From ${hotel.priceRange}`}</Text> : null}
+          {/* with a year of prices, the two coloured boxes above say the cheapest and the most expensive week already */}
+          {hotel.priceRange && !ends ? <Text style={[styles.subtitle, { color: sc.sub, fontSize: 15 }]}>{`From ${hotel.priceRange}`}</Text> : null}
           <TipBubble tip="fold-hide-prices" when={isFoldable} />
           <WhenBox
             photo={pic(3)}

@@ -116,7 +116,8 @@ export function PriceYearCard({ part, hotel, c: base, dates, onPickDates, beside
             const k = shade(b === 'low' ? 'guests' : 'care', c.isDark);
             return (
             <Pressable key={b} style={({ pressed }) => [...card, { flex: 1, paddingVertical: 14, paddingHorizontal: 16, borderWidth: 0, backgroundColor: k.bg }, pressed && { opacity: 0.7 }]} onPress={() => goWeek(wk.from)} accessibilityRole="button" accessibilityHint={t('See live prices for these dates')}>
-              <Text style={[st.sub, { color: k.ink, marginTop: 0 }]}>{l}</Text>
+              {/* one line, so the two prices stay level on the folded Duo */}
+              <Text style={[st.sub, { color: k.ink, marginTop: 0 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{l}</Text>
               <Text style={{ fontSize: 27, fontWeight: '800', color: k.ink, marginTop: 1 }} numberOfLines={1} adjustsFontSizeToFit>{money(wk.gbp)}</Text>
               <Text style={{ fontSize: 15, fontWeight: '600', color: k.ink }}>{weekSpan(wk.from, addDays(wk.from, 6))}</Text>
             </Pressable>
