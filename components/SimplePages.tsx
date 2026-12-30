@@ -293,7 +293,7 @@ export function Search({ placeholder, start = '', onGo }: { placeholder: string;
 
 export function BigButton({ icon, title, colour, onPress }: { icon: React.ComponentProps<typeof Ionicons>['name']; title: string; colour?: string; onPress: () => void }) {
   return (
-    <PressableBounce scaleTo={0.97} style={[st.big, colour ? { backgroundColor: colour } : null]} onPress={() => { lightImpact(); onPress(); }} accessibilityRole="button">
+    <PressableBounce scaleTo={0.97} style={[st.big, colour ? { backgroundColor: colour } : null]} onPress={() => { lightImpact(); onPress(); }} accessibilityRole="button" accessibilityLabel={title}>
       <Ionicons name={icon} size={20} color="#FFFFFF" />
       <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '800' }} maxFontSizeMultiplier={1.4}>{title}</Text>
     </PressableBounce>
@@ -455,7 +455,7 @@ export function SimpleTrips() {
   // when the next trip is over, people look at the months after it
   const later = (d?.year?.months[m >= 0 ? m : first] ?? []).filter((x) => !x.ramadan && x.p <= 0 && x.country !== stop?.country).slice(0, 1);
   const facts = [
-    leg ? { about: 'travel' as SubjectKey, icon: 'airplane', big: leg.departTime?.split(' ')[0] || dayMonth(leg.date || start), small: t('{0} to {1}', { 0: airportTown(leg.fromCode), 1: airportTown(leg.toCode) }), go: () => router.push('/flights' as never) } : null,
+    leg ? { about: 'travel' as SubjectKey, icon: 'airplane', big: leg.departTime?.split(' ')[0] || dayMonth(leg.date || start), small: t('{0} to {1}', { 0: airportTown(leg.fromCode), 1: airportTown(leg.toCode) }), go: () => router.navigate(routes.flights(leg) as never) } : null,
     w0 ? { ...(w0.rain[m] >= 100 ? { about: 'water' as SubjectKey, icon: 'rainy' } : { about: 'sun' as SubjectKey, icon: 'sunny' }), big: showTemp(w0.high[m]), small: t('{0} in {1}', { 0: stop?.location?.split(/[,/]/).pop()?.trim() || next.name, 1: monthLong(m) }), go: () => { queueTripsCommand('weather'); open(next.id); } } : null,
   ].filter((x): x is { about: SubjectKey; icon: string; big: string; small: string; go: () => void } => !!x);
   const trip = <Choice big title={next.name} sub={dates(next)} badge={inDays(next)} {...photo(next)} onPress={() => open(next.id)} />;
@@ -470,7 +470,7 @@ export function SimpleTrips() {
         <View style={wide && mine.length > 2 ? st.pair : { gap: 10 }}>
           {/* two trips have their own photo; the rest are one tap away (Oliver, 27 Dec 2026: "what happens if there's multiple trips?") */}
           {mine.length > 2 ? (
-            <PressableBounce scaleTo={0.97} wrapStyle={wide ? st.half : undefined} style={[st.third, { borderColor: isDark ? '#FF8B5E' : '#E8501A', justifyContent: 'center', gap: 8, paddingHorizontal: 10 }]} onPress={() => { lightImpact(); queueTripsCommand('trips'); visitFullPage('trips'); }} accessibilityRole="button">
+            <PressableBounce scaleTo={0.97} wrapStyle={wide ? st.half : undefined} style={[st.third, { borderColor: isDark ? '#FF8B5E' : '#E8501A', justifyContent: 'center', gap: 8, paddingHorizontal: 10 }]} onPress={() => { lightImpact(); queueTripsCommand('trips'); visitFullPage('trips'); }} accessibilityRole="button" accessibilityLabel={t('See all {0} trips', { 0: mine.length })}>
               <Ionicons name="albums" size={20} color={isDark ? '#FF8B5E' : '#E8501A'} />
               <Text style={{ fontSize: 17, fontWeight: '800', color: colors.inkPrimary }} maxFontSizeMultiplier={1.3}>{t('See all {0} trips', { 0: mine.length })}</Text>
             </PressableBounce>
@@ -487,7 +487,7 @@ export function SimpleTrips() {
               // each in the colour of what it is about, and always as tall as the one beside it (Oliver, 29 Dec 2026)
               const k = shade(f.about, isDark);
               return (
-              <PressableBounce key={f.small} scaleTo={0.97} wrapStyle={{ flex: 1 }} style={[st.fact, { backgroundColor: k.bg }, facts.length === 1 ? { flexDirection: 'row', alignItems: 'center', gap: 10 } : null]} onPress={() => { lightImpact(); f.go(); }} accessibilityRole="button">
+              <PressableBounce key={f.small} scaleTo={0.97} wrapStyle={{ flex: 1 }} style={[st.fact, { backgroundColor: k.bg }, facts.length === 1 ? { flexDirection: 'row', alignItems: 'center', gap: 10 } : null]} onPress={() => { lightImpact(); f.go(); }} accessibilityRole="button" accessibilityLabel={`${f.big}, ${f.small}`}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
                   <Ionicons name={f.icon as never} size={21} color={k.ink} />
                   <Text style={{ fontSize: 23, fontWeight: '900', color: k.ink }} maxFontSizeMultiplier={1.3}>{f.big}</Text>
@@ -783,6 +783,7 @@ export function SimpleCompare() {
                 style={[st.third, { borderColor: isDark ? '#FF8B5E' : '#E8501A' }]}
                 onPress={() => { lightImpact(); const add = third?.hotel ?? thirdFallback(hotels, a, b); if (add) setCompareC(add.id); }}
                 accessibilityRole="button"
+                accessibilityLabel={third ? `${t('Add a third hotel')}, ${third.hotel.name}` : t('Add a third hotel')}
               >
                 <Ionicons name="add-circle" size={24} color={isDark ? '#FF8B5E' : '#E8501A'} />
                 <View style={{ flex: 1 }}>

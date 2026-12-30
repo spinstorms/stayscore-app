@@ -1,3 +1,4 @@
+import { usePathname } from 'expo-router';
 import React, { useRef, useState } from 'react';
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
 
@@ -31,7 +32,11 @@ export function FitRow<K extends string>({ items, value, onPick, more, gap = 8, 
   const win = useWindowDimensions();
   const [room, setRoom] = useState(0);
   const [w, setW] = useState<Record<string, number>>({});
-  const [at, setAt] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
+  // the list belongs to the page it was opened on: a widget or a notification tapped meanwhile used to open its page under it
+  const path = usePathname();
+  const [box, setAt] = useState<{ x: number; y: number; w: number; h: number; path: string } | null>(null);
+  const at = box?.path === path ? box : null;
+  if (box && !at) setAt(null); // and it stays shut when you come back
   const end = useRef<React.ComponentRef<typeof View>>(null);
   const note = (k: string, v: number) => setW((o) => (Math.abs((o[k] ?? 0) - v) < 1 ? o : { ...o, [k]: Math.ceil(v) }));
   const known = room > 0 && items.every((i) => w[`i:${i.k}`]) && !!w.more;
@@ -61,7 +66,7 @@ export function FitRow<K extends string>({ items, value, onPick, more, gap = 8, 
   const chosen = rest.find((i) => i.k === value);
   const open = () => {
     lightImpact();
-    end.current?.measureInWindow((x, y, ww, h) => setAt({ x, y, w: ww, h }));
+    end.current?.measureInWindow((x, y, ww, h) => setAt({ x, y, w: ww, h, path }));
   };
   const picked = items.find((i) => i.k === value);
   const ink = isDark ? '#F5F2EC' : '#0F2B33';
