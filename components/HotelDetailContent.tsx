@@ -1029,7 +1029,6 @@ export function HotelDetailContent({
             <>
               {/* the entrance first (Oliver, 28 Dec 2026: "where is the entrance to the hotel?") */}
               {hasCoords ? <LookAroundCard hotel={hotel} c={secC} height={270} /> : null}
-              {landscapeWall ? quickActionBar : null}
               <StayedHere hotelId={hotel.id} />
               {blocks}
               <AskHotel key={`${hotel.id}-ask`} hotel={hotel} photo={heroPic} isDark={isDark} />
@@ -1118,7 +1117,7 @@ export function HotelDetailContent({
         tall={!landscapeWall}
         paddingless={!isSidePane}
         noHero={tabletopSplit}
-        tools={landscapeWall ? undefined : quickActionBar}
+        tools={quickActionBar}
         corner={isSidePane && onFullScreen ? (
           <View style={{ flexDirection: 'row', gap: 8 }}>
           {onStartCompare ? (
@@ -1253,6 +1252,7 @@ const lightStyles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     height: 62,
+    minHeight: 62,
     borderRadius: 16,
     borderWidth: 1,
     alignItems: 'center',

@@ -40,6 +40,8 @@ const SHADE = 'linear-gradient(to bottom, rgba(18,15,13,0) 28%, rgba(18,15,13,0.
 const SHADE_SMALL = 'linear-gradient(to bottom, rgba(18,15,13,0) 0%, rgba(18,15,13,0.3) 40%, rgba(18,15,13,0.82) 100%)';
 const onPhoto = { color: '#FFFFFF', textShadowColor: 'rgba(0,0,0,0.5)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 6 } as const;
 const GAP = 12;
+/** the row of round-cornered buttons under the tiles */
+const TOOLS_H = 62;
 
 /** the picture to draw, and what to do when it doesn't load */
 function useLivePhoto(photo: Photo) {
@@ -187,7 +189,9 @@ export function HotelPhotoWall<K extends string>({ hotel, score, photo, count, a
   // two beside the big photo, the rest in a row under it
   const side = topics.slice(0, 2);
   const row = topics.slice(2);
-  const top = Math.round((box.h - GAP) * 0.6);
+  // Directions, Map, Save and Share are along the bottom here too, as on every other shape (they were one tap further in)
+  const roomH = box.h - (tools ? TOOLS_H + GAP : 0);
+  const top = Math.round((roomH - GAP) * 0.6);
   // the open Duo: nothing scrolls here, so the tiles in the screen's own corners follow them (the clock's side has none)
   const atLeft = padding.left <= 24;
   return (
@@ -224,7 +228,9 @@ export function HotelPhotoWall<K extends string>({ hotel, score, photo, count, a
               </Rise>
               <View style={{ flex: 1, gap: GAP }}>{side.map((x, i) => tile(x, i, { flex: 1 }))}</View>
             </View>
-            <View style={{ flexDirection: 'row', gap: GAP, height: box.h - GAP - top }}>{row.map((x, i) => tile(x, i + 2, { flex: 1 }, !i && atLeft ? cornersInset(padding.left, 'bottomLeft') : null))}</View>
+            <View style={{ flexDirection: 'row', gap: GAP, height: roomH - GAP - top }}>{row.map((x, i) => tile(x, i + 2, { flex: 1 }, !i && atLeft && !tools ? cornersInset(padding.left, 'bottomLeft') : null))}</View>
+            {/* the row brings 14 points of its own above it, for a phone: the gap here is already there */}
+            {tools ? <View style={{ marginTop: -14 }}>{tools}</View> : null}
           </View>
         ) : null}
       </View>

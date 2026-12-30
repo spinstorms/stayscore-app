@@ -1063,3 +1063,4 @@ Flight board (tent): the plane's speed and height under the time left, instead o
 2026-12-30T07:33Z The flight box on Trips opens that flight; the More list closes when another page opens; plain button names for VoiceOver
 2026-12-30T08:03Z Back from a hotel's map returns to the hotel, and from the map of an award list or Features to that page, on iPhone and Android; screen readers no longer read icons aloud
 2026-12-30T08:08Z Compare comes back with its hotels after a full-screen map; VoiceOver can reach the switches in Settings; Back from a hotel's map returns to the hotel
+2026-12-30T08:13Z Directions, Map, Save and Share on the hotel's first page on open folds and iPads on their side, as on every phone
