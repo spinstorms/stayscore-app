@@ -151,7 +151,7 @@ export function HotelStrip({ hotels, photoH = 0, low = false, colours = true, on
           <Image {...facePhoto(h)} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" transition={150} />
           <View style={[StyleSheet.absoluteFill, { backgroundImage: PHOTO_SHADE, experimental_backgroundImage: PHOTO_SHADE } as object]} />
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-            <BrandPlate brand={h.brand} hotelId={h.id} height={photoH > 170 ? 24 : 15} maxWidth={photoH > 170 ? 110 : hotels.length > 2 ? (low ? 32 : 40) : 66} />
+            <BrandPlate brand={h.brand} hotelId={h.id} height={photoH > 170 ? 24 : 15} maxWidth={photoH > 170 ? (hotels.length > 2 ? 78 : 110) : hotels.length > 2 ? 30 : 66} />
             <ScorePlate value={computeStayOdds(h).greatStayOdds ?? 0} size={photoH > 170 ? 28 : hotels.length > 2 ? 15 : 20} />
           </View>
           <View style={{ gap: 5 }}>
@@ -343,7 +343,7 @@ function useDistances({ hotels, pins, pick = null, names, heads = true, lead = f
   const led = lead && together && !solo ? (row ?? rows.find((r) => r.place && r.kind !== 'flight') ?? null) : null;
 
   const pinColour = (k: NearKind) => { const c = shade(KIND[k].about, isDark); return { bg: c.bg, ink: c.ink }; };
-  const pin = (r: NearRow, p: LatLng & { name: string }, i: number): CompareMapPlace => ({ id: `${r.id}:${i}`, name: r.kind === 'airport' || r.kind === 'flight' ? `✈ ${p.name}` : p.name, lat: p.lat, lng: p.lng, ...pinColour(r.kind), icon: KIND[r.kind].icon });
+  const pin = (r: NearRow, p: LatLng & { name: string }, i: number): CompareMapPlace => ({ id: `${r.id}:${i}`, name: r.kind === 'airport' || r.kind === 'flight' ? `✈ ${p.name}` : p.name.replace(/(\S{3,}) Shopping (Cent(re|er)|Mall|Plaza|Complex)$/i, '$1'), lat: p.lat, lng: p.lng, ...pinColour(r.kind), icon: KIND[r.kind].icon });
   const placesOf = (r: NearRow): CompareMapPlace[] => {
     const seen = new Set<string>();
     return (r.place ? [r.place] : r.own ?? []).flatMap((p, i) => (p && !seen.has(p.name) && seen.add(p.name) ? [pin(r, p, i)] : []));

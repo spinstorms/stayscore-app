@@ -49,7 +49,7 @@ export default function CompareMap({ hotels, places, lines, fit, isDark, coverTo
     // a small still picture has small plates: just their own height and half their width (Oliver, 28 Dec 2026: "it looks like
     // the map doesn't fit", Make a widget)
     const plate = small ? hotels.map((h) => plateBoxFor({ id: h.id, brand: h.brand ?? null, name: h.name, pct: h.pct ?? null })) : [];
-    const side = small ? Math.min(size.w * 0.34, Math.max(0, ...plate.map((x) => x.w)) * 0.5 + 8) : Math.min(100, size.w * 0.2);
+    const side = small ? Math.min(size.w * 0.34, Math.max(0, ...plate.map((x) => x.w)) * 0.5 + 8) : Math.min(size.w * 0.3, Math.max(Math.min(100, size.w * 0.2), ...hotels.map((h) => (plateBoxFor({ id: h.id, brand: h.brand ?? null, name: h.name, pct: h.pct ?? null }).w * (snug ? 0.72 : 1)) / 2 + 10)));
     const aim = (up: number) => {
       const cover = small ? { top: 58 + up, right: side, bottom: 14, left: side } : { top: (snug ? 44 : 60) + up + coverTop, right: side + coverRight, bottom: 34 + coverBottom, left: coverLeft + side };
       let view = cameraForView(box, size.w, size.h, cover, 15);
@@ -114,13 +114,32 @@ export default function CompareMap({ hotels, places, lines, fit, isDark, coverTo
     const world = 256 * 2 ** at.view.zoom;
     const wide = (s: string) => s.length * (IOS ? 9.5 : 8) + 18;
     const tall = IOS ? 32 : 26;
+    const miles: Record<string, { lat: number; lng: number }> = {};
+    // a raised plate stands on a stalk, which ran straight through the place's name ("Chaw|eng", Oliver's Duo, 28 Dec 2026): the
+    // name moves just beside it, to the side where it fits. No name runs off the screen ("Central Festival Shoppin", 30 Dec 2026)
+    const mid = mx(at.view.coordinates.longitude) * world, edge = size.w / 2 - 8;
+    for (const p of places) {
+      if (p.mid || p.dot || !p.name) continue;
+      const w = wide(p.name), x = mx(p.lng) * world, y = my(p.lat) * world;
+      const fits = (c: number) => c - w / 2 >= mid - edge + coverLeft && c + w / 2 <= mid + edge - coverRight;
+      const inside = (c: number) => Math.max(mid - edge + coverLeft + w / 2, Math.min(mid + edge - coverRight - w / 2, c));
+      const stalk = hotels.find((h) => { const hx = mx(h.lng) * world, hy = my(h.lat) * world; return (lift[h.id] ?? 0) > 0 && Math.abs(hx - x) < w / 2 + 4 && hy > y && hy - (lift[h.id] ?? 0) < y + tall; });
+      let nx = x;
+      if (stalk) {
+        const hx = mx(stalk.lng) * world, sides = [hx - w / 2 - 5, hx + w / 2 + 5];
+        if (x > hx) sides.reverse();
+        nx = sides.find(fits) ?? sides[0];
+      }
+      if (!small) nx = inside(nx);
+      if (Math.abs(nx - x) > 0.5) miles[p.id] = { lat: p.lat, lng: (nx / world) * 360 - 180 };
+    }
+    const nameX = (p: { id: string; lng: number }) => mx(miles[p.id]?.lng ?? p.lng) * world;
     const taken = [
       ...hotels.map((h) => { const b1 = plateBoxFor({ id: h.id, brand: h.brand ?? null, name: h.name, pct: h.pct ?? null }); const foot = my(h.lat) * world - (lift[h.id] ?? 0); const k = snug ? 0.72 : 1; return { x: mx(h.lng) * world, w: b1.w * k, top: foot - b1.up * k, bottom: foot }; }),
       // the stalk under a raised plate ran through the miles
       ...hotels.filter((h) => (lift[h.id] ?? 0) > 0).map((h) => { const y = my(h.lat) * world; return { x: mx(h.lng) * world, w: 6, top: y - (lift[h.id] ?? 0), bottom: y }; }),
-      ...places.filter((p) => !p.mid).map((p) => { const y = my(p.lat) * world; return p.dot ? { x: mx(p.lng) * world, w: 38, top: y - 19, bottom: y + 19 } : { x: mx(p.lng) * world, w: wide(p.name), top: y, bottom: y + tall }; }),
+      ...places.filter((p) => !p.mid).map((p) => { const y = my(p.lat) * world; return p.dot ? { x: mx(p.lng) * world, w: 38, top: y - 19, bottom: y + 19 } : { x: nameX(p), w: wide(p.name), top: y, bottom: y + tall }; }),
     ];
-    const miles: Record<string, { lat: number; lng: number }> = {};
     for (const p of places) {
       if (!p.mid) continue;
       const a = { x: mx(p.mid.from.lng) * world, y: my(p.mid.from.lat) * world }, b2 = { x: mx(p.mid.to.lng) * world, y: my(p.mid.to.lat) * world };
@@ -133,17 +152,6 @@ export default function CompareMap({ hotels, places, lines, fit, isDark, coverTo
       }
       taken.push({ x: best.x, w, top: best.y - tall / 2, bottom: best.y + tall / 2 });
       miles[p.id] = { lng: (best.x / world) * 360 - 180, lat: (Math.atan(Math.sinh(Math.PI * (1 - (2 * best.y) / world))) * 180) / Math.PI };
-    }
-    // a raised plate stands on a stalk, which ran straight through the place's name ("Chaw|eng", Oliver's Duo, 28 Dec 2026): the
-    // name moves just beside it
-    for (const p of places) {
-      if (p.mid || p.dot || !p.name) continue;
-      const w = wide(p.name), x = mx(p.lng) * world, y = my(p.lat) * world;
-      const stalk = hotels.find((h) => { const hx = mx(h.lng) * world, hy = my(h.lat) * world; return (lift[h.id] ?? 0) > 0 && Math.abs(hx - x) < w / 2 + 4 && hy > y && hy - (lift[h.id] ?? 0) < y + tall; });
-      if (!stalk) continue;
-      const hx = mx(stalk.lng) * world;
-      const nx = x <= hx ? hx - w / 2 - 5 : hx + w / 2 + 5;
-      miles[p.id] = { lat: p.lat, lng: (nx / world) * 360 - 180 };
     }
     return { camera: at.camera, lift, miles };
     // eslint-disable-next-line react-hooks/exhaustive-deps

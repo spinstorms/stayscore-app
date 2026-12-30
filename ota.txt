@@ -1083,3 +1083,4 @@ Flight board (tent): the plane's speed and height under the time left, instead o
 30 Dec 2026 17:14: flight board: says which country the plane is over, with its flag, in place of In the air
 30 Dec 2026 17:25: flight board: speed, height and distance move as on the Flights page; free looks are spread over the day and OpenSky takes over when they run low
 30 Dec 2026 18:25: full screen flight map: a flight landing at home says its landing time once
+30 Dec 2026 19:25: Compare map: place names stay on the screen and clear of the miles; wide logos never touch the score
