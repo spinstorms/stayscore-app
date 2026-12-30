@@ -3387,13 +3387,15 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
     const over = seen ? planeOver(seen.lat, seen.lng) : null;
     const zone = heroHome || 'Europe/London';
     const abroad = heroHome && awayFromHome(hero.leg.fromCode, hero.leg.toCode, heroHome);
+    // landing in the home clock's own time zone, the two are one time: said once (30 Dec 2026)
+    const lands = lt.arriveLocal || clock(arr, hero.leg.toCode), landsHome = formatInZone(new Date(arr), zone).split(' ')[0];
     return (
       <MapPlanePanel
         w={w} h={h} listen={spotsListen} pos={heroPos} last={last} now={now}
         place={seen && over ? { flag: 'iso' in over ? flagEmoji(over.iso) : '🌊', name: overName(seen) } : null}
         lastAt={last ? formatInZone(new Date(last.at), zone).split(' ')[0] : ''}
-        leftText={hm(Math.max(0, arr - now))} lands={lt.arriveLocal || clock(arr, hero.leg.toCode)}
-        landsHome={abroad ? t('{time} at home', { time: formatInZone(new Date(arr), zone).split(' ')[0] }) : null}
+        leftText={hm(Math.max(0, arr - now))} lands={lands}
+        landsHome={abroad && landsHome !== lands ? t('{time} at home', { time: landsHome }) : null}
         color={flightInk(heroColor, !!p.dark)} p={p}
       />
     );
