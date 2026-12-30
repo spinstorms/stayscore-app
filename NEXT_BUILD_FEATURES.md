@@ -1,13 +1,13 @@
 # StayOdds: every feature waiting for the next build
 
-Made by `scripts/features-list.py` on 30 Dec 2026, 01:56 UTC from `scripts/verify-next-build.py`.
+Made by `scripts/features-list.py` on 30 Dec 2026, 02:10 UTC from `scripts/verify-next-build.py`.
 ✓ = the code is in this repo (checked now). Nothing here is built until Oliver says go; run the check before any build.
 Already built? = checked against the code of the latest builds (iPhone 1.3.9 on the App Store, Android 1.3.9 (20) in closed testing, both from 17f8b2f). Items marked ✓ there are in people's hands already and must not be redone; only **new** items (and any ✗) are for the next build.
 Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.md under the same number.
 
-**309 of 309 ready**
+**310 of 310 ready**
 
-## For the next build (176)
+## For the next build (177)
 
 - **N136** ✓ code written · iPhone: Live Activity header with no flight number saved shows just the route ("KEF → LHR"), not "· KEF → LHR" (Oliver 13 Dec, BA803 home from Reykjavik)
 - **N137** ✓ code written · iPhone: Live Activity push-to-start (iOS 17.2+): the flight card appears on the Lock Screen by itself on the travel day without opening StayOdds, like Flighty. The app sends its pushToStartToken to Supabase (live-activity-push stores it per device); a scheduled run sends an ActivityKit "start" push about 12 h before departure (and a fresh one for the second half of flights over Apple's 8 h limit), then the normal update pushes take over. Oliver 13 Dec: next build, not urgent
@@ -179,6 +179,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 - **N304** ✓ code written · iPhone / Watch: Apple Watch flight page: one big thing at a time (countdown, gate, new gate, landing time with the time at home, belt, cancelled), then where the plane is, the facts and the other journeys (30 Dec 2026)
 - **N305** ✓ code written · iPhone / Watch: Apple Watch: a delay you set yourself can be changed or cancelled on the Watch, 3 hours at most, and the flight timer keeps counting with the app closed (30 Dec 2026)
 - **N306** ✓ code written · iPhone / Watch: Apple Watch photos: sent big enough for a full screen, the next trip first, sent again after a reinstall or a failed send, and the Watch asks for one that is missing (30 Dec 2026)
+- **N307** ✓ code written · iPhone / Watch: Apple Watch app fits at every text size, smallest to largest, and with bold text: words grow with the Watch setting, the big number gives way first, then the page scrolls, and the bedside hour stays clear of the back button (Oliver, 30 Dec 2026)
 - **N320** ✓ code written · iPhone: Apple Watch live flight card, new look: the place you land in softly behind it, the whole card teal when the gate or belt is out, and pale amber with "New gate, was B42" when it changes (Oliver chose it, 30 Dec 2026)
 - **N321** ✓ code written · iPhone / Watch: Apple Watch face widgets match it: flight, gate, belt, trip and hotel score, with the score on its white plate and the airline logo (30 Dec 2026)
 - **N322** ✓ code written · iPhone / Watch: Watch photos are softened once and kept small (live card 288 x 134, faces 240 x 112 pixels), never with a live blur, so a face never comes up empty; no photo gives a plain dark card (30 Dec 2026)
@@ -493,6 +494,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N304 | Apple Watch flight page: one big thing at a time (countdown, gate, new gate, landing time with the time at home, belt, cancelled), then where the plane is, the facts and the other journeys (30 Dec 2026) | iPhone / Watch | ✓ | **new** |
 | N305 | Apple Watch: a delay you set yourself can be changed or cancelled on the Watch, 3 hours at most, and the flight timer keeps counting with the app closed (30 Dec 2026) | iPhone / Watch | ✓ | **new** |
 | N306 | Apple Watch photos: sent big enough for a full screen, the next trip first, sent again after a reinstall or a failed send, and the Watch asks for one that is missing (30 Dec 2026) | iPhone / Watch | ✓ | **new** |
+| N307 | Apple Watch app fits at every text size, smallest to largest, and with bold text: words grow with the Watch setting, the big number gives way first, then the page scrolls, and the bedside hour stays clear of the back button (Oliver, 30 Dec 2026) | iPhone / Watch | ✓ | **new** |
 | N320 | Apple Watch live flight card, new look: the place you land in softly behind it, the whole card teal when the gate or belt is out, and pale amber with "New gate, was B42" when it changes (Oliver chose it, 30 Dec 2026) | iPhone | ✓ | **new** |
 | N321 | Apple Watch face widgets match it: flight, gate, belt, trip and hotel score, with the score on its white plate and the airline logo (30 Dec 2026) | iPhone / Watch | ✓ | **new** |
 | N322 | Watch photos are softened once and kept small (live card 288 x 134, faces 240 x 112 pixels), never with a live blur, so a face never comes up empty; no photo gives a plain dark card (30 Dec 2026) | iPhone / Watch | ✓ | **new** |
