@@ -1,5 +1,7 @@
 import { GoogleMapView } from './map/GoogleMap';
 import { followView, gpsOnBoard } from '../lib/planeMath';
+import { placeName, planeOver } from '../lib/planeOver';
+import { countryName, flagEmoji } from '../lib/regionFlags';
 import { loadPastFlights } from '../lib/pastFlights';
 import { planeFast, planeHigh } from '../lib/planeWords';
 import { planeLastHeard, useLivePlane, usePlanePosition } from '../lib/planePosition';
@@ -341,6 +343,12 @@ function ProfileCurve({ progress, stage, h, color }: { progress: number; stage: 
       ) : null}
     </View>
   );
+}
+
+/** "🇭🇺 Over Hungary", "Over the Black Sea" */
+function overNow(at: { lat: number; lng: number }): string {
+  const o = planeOver(at.lat, at.lng);
+  return `${'iso' in o ? `${flagEmoji(o.iso)} ` : ''}${t('Over {place}', { place: placeName(at, t, countryName) })}`;
 }
 
 /** The plane's heading on a north-up Mercator map, as a compass bearing (0 north, 90 east), from a point just behind
@@ -1283,7 +1291,8 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
     : lt.cancelled
     ? { text: 'Cancelled', color: flightColor }
     : stage === 'air'
-      ? { text: 'In the air', color: flightColor }
+      // where it really is, as on the Flights page (Oliver, 30 Dec 2026); only while the plane is heard, never a guess
+      ? { text: heard && !looking ? overNow(heard) : t('In the air'), color: flightColor }
       : stage === 'landed'
         ? { text: 'Landed', color: flightColor }
         : lt.delayMin
@@ -1554,7 +1563,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
           {hintShown ? <Ionicons name="swap-horizontal" size={16} color={CORAL} /> : airline ? <Image source={airline.src} style={{ height: 16, width: Math.min(16 * airline.ratio, 100) }} resizeMode="contain" /> : <Ionicons name="airplane" size={15} color={CORAL} />}
           {hintShown ? null : <Text style={{ color: '#1B1A17', fontSize: 15, fontWeight: '900' }}>{code}</Text>}
           {hintShown ? null : <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: status.color }} />}
-          <Text style={{ color: '#1B1A17', fontSize: 14, fontWeight: '800', flexShrink: 1 }} numberOfLines={1} adjustsFontSizeToFit={hintShown} minimumFontScale={0.75}>{foldTip ? t('Front screen: close it, then open it as a tent') : quiet && looking && lookChip ? lookChip : hintShown ? t('Tilt the phone to move the plane') : status.text}</Text>
+          <Text style={{ color: '#1B1A17', fontSize: 14, fontWeight: '800', flexShrink: 1 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{foldTip ? t('Front screen: close it, then open it as a tent') : quiet && looking && lookChip ? lookChip : hintShown ? t('Tilt the phone to move the plane') : status.text}</Text>
           {/* demo only: step the demo flight on without leaving the board (Oliver 11 Dec) */}
           {active.demo && !quiet ? (
             <Pressable onPress={() => { lightImpact(); void demoNextStage(); }} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('Next stage of the demo flight')} style={{ marginLeft: 2, flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#1B1A17', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}>
