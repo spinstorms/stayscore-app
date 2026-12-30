@@ -6,6 +6,7 @@
 - Tested the finished build on phone, open and closed Duo and iPad, first run, day and night. The simulator copy picks up the over-the-air update by itself: for testing newer code put it in main.jsbundle and set EXUpdatesEnabled to false in Expo.plist.
 - OTA fdb5441a: any link to Flights opens in the bar on iPhone and iPad (`+native-intent.tsx`), so Home is always there.
 - iPhone Duo side column: it also holds up to two live cards (podcast, timer), which push the round buttons down. Two buttons at most there; the YouTube button is on the page beside Quick view (`FullPage.tsx`). The simulator shows no live cards, so leave about 100 px on the closed Duo.
+- Flights: with no receiver in reach and 90 min after departure, flight-status answers reason `departed` even when it holds a saved live answer, so a phone that joined late got the timetable (AM 8, an hour out). The app now asks again with `free=1` (saved answers only, spends nothing; `lib/flightStatus.ts`). The tidier fix is one line on the server (return `answer` there): needs Oliver's yes.
 - NEXT IPHONE BUILD, to write: the iPad's bar at the top stays light grey at night (also in 1.8.7). `colorScheme` on the bar and `experimental_userInterfaceStyle` on each tab do not reach it.
 - Video masters for Final Cut: `~/Movies/StayOdds app video masters (29 Dec)/`, made with `mk4.py` in the scratch folder from the raw recordings.
 

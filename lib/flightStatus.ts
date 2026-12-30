@@ -275,7 +275,14 @@ async function fetchLiveFlightRaw(carrier: string | undefined, date: string | un
       if (!(await liveFlightAllowed(key))) return cache[key]?.data ?? null;
       const u = `${URL_BASE}?${FREE}flight=${flight}&date=${date}&departUtc=${encodeURIComponent(depart.toISOString())}${arrive ? `&arriveUtc=${encodeURIComponent(arrive.toISOString())}` : ''}${again ? '&fresh=1' : ''}${ends ? `&from=${ends.slice(0, 3)}&to=${ends.slice(4)}` : ''}`;
       const r = await fetch(u, await withPlus());
-      const j = r.ok ? await r.json() : null;
+      let j = r.ok ? await r.json() : null;
+      // added while the plane is over the sea: nobody can hear it, so the server says only "departed" and the timetable
+      // showed, an hour out, though another phone's answer was saved there (AM 8, 30 Dec 2026). free=1 reads that, and
+      // never spends a lookup
+      if (j?.reason === 'departed' && !cache[key]?.data && !FREE) {
+        const known = await fetch(u.replace('?', '?free=1&').replace('&fresh=1', ''), AUTH).then((x) => (x.ok ? x.json() : null)).catch(() => null);
+        if (known?.status === 'live') j = known;
+      }
       const fresh = bareTerminals(rightLeg(j?.status === 'live' ? j : null, ends));
       // a window that gives nothing new (server says departed / cap reached) keeps the last real answer: the tent
       // board lost the 18-min delay at landing and showed 07:25 again (Oliver 11 Dec)
