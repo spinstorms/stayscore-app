@@ -1,7 +1,7 @@
 import { GuestPill, LaptopHotel, LaptopTop } from '../components/LaptopTop';
 import { useLaptop } from '../lib/laptop';
 import { Image } from '../components/SafeImage';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 import { BrandPlate } from '../components/BrandPlate';
@@ -38,7 +38,7 @@ import { t } from '../lib/i18n';
 import { fmtNum } from '../lib/format';
 import { useStayOdds } from '../lib/store';
 import type { Hotel } from '../lib/types';
-import { routes } from '../lib/nav';
+import { openMapFrom } from '../lib/openMap';
 import { LogoGuide } from '../components/LogoGuide';
 import { ScoreLogo } from '../components/ScoreLogo';
 import { logoTier } from '../lib/scoreLogo';
@@ -86,6 +86,8 @@ function AwardListsScreen() {
   // on three sites, and guests set the order (scripts/build_top_lists.py on the website, since 11 Dec)
   const collections = useCollections();
   const [active, setActive] = useState<ListId>(listFrom(params.list));
+  const navigation = useNavigation();
+  const openGlobe = () => openMapFrom(navigation, active === 'stars' ? { awards: 'stars' } : active ? { scope: active } : {}, active ? `/awards?list=${active}` : '/awards');
   // a second link while the page is already open
   const [seen, setSeen] = useState(params.list);
   if (params.list !== seen) {
@@ -211,7 +213,7 @@ function AwardListsScreen() {
         </View>
       )}
       {!ours ? <Group>
-        <LineRow icon="globe-outline" title={t('Explore these hotels on 3D Globe')} onPress={() => router.push((active === 'stars' ? `${routes.mapFromPage}?awards=stars` : (active ? `${routes.mapFromPage}?scope=${active}` : routes.mapFromPage)) as never)} />
+        <LineRow icon="globe-outline" title={t('Explore these hotels on 3D Globe')} onPress={openGlobe} />
       </Group> : null}
     </View>
   );

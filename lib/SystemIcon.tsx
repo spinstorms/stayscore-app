@@ -27,7 +27,11 @@ type Props = {
   testID?: string;
 };
 
-function SystemIconBase({ name, size = 12, color, style, ...rest }: Props) {
+/** a drawn letter on Android: a screen reader read it out before every row's name. An icon with a name of its own keeps it. */
+const SILENT = { accessible: false, accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' as const };
+
+function SystemIconBase({ name, size = 12, color, style, ...given }: Props) {
+  const rest = given.accessibilityLabel ? given : { ...SILENT, ...given };
   const hit = SYSTEM_ICONS[name as string];
   if (Platform.OS === 'android' && SKY[name]) return <MaterialCommunityIcons name={SKY[name]} size={size} color={color} style={style} {...rest} />;
   if (hit && Platform.OS === 'android') return <MaterialIcons name={hit[0] as never} size={size} color={color} style={style} {...rest} />;

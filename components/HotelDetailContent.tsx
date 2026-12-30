@@ -7,7 +7,7 @@ import { TipBubble } from './TipBubble';
 import { useIsFoldable } from '../lib/tips';
 import { Ionicons } from '../lib/SystemIcon';
 import { Image } from './SafeImage';
-import { useIsFocused, useRouter } from 'expo-router';
+import { useIsFocused, useNavigation, useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { recordHotelView } from '../lib/recentHotels';
 import { Alert, BackHandler, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -36,6 +36,7 @@ import { useFoldablePosture, useRailInsets } from '../lib/layout';
 import { lightImpact } from '../lib/haptics';
 import { drawHotelPostcard, postcardAvailable } from '../lib/postcard';
 import { routes } from '../lib/nav';
+import { openMapFrom } from '../lib/openMap';
 import { Alternative, HotelExtras, HotelRanks, NearbyHotel, loadGuestRanks } from '../lib/ranks';
 import { getPropertyStatusMeta } from '../lib/propertyStatus';
 import { computeStayOdds, getTripAdvisorUrl } from '../lib/scoring';
@@ -154,6 +155,7 @@ export function HotelDetailContent({
   useEffect(() => {
     void recordHotelView(hotel.id);
   }, [hotel.id]);
+  const navigation = useNavigation();
   const router = useRouter();
   const { colors, isDark } = useThemeColors();
   const styles = isDark ? darkStylesFor('hotel', lightStyles) : lightStyles;
@@ -357,6 +359,7 @@ export function HotelDetailContent({
   // Quick actions under the score card (Oliver, 11 Dec 2026: Directions was only at the bottom of the More menu).
   // Four tiles in the Apple Maps place-card style: Directions first in coral, then Map, Save and Share.
   const hasPlace = typeof hotel.lat === 'number' && typeof hotel.lng === 'number' && !(hotel.lat === 0 && hotel.lng === 0);
+  const openMap = () => openMapFrom(navigation, { hotel: hotel.id }, `/hotel/${encodeURIComponent(hotel.id)}`);
   const quickTiles: { key: string; icon: keyof typeof Ionicons.glyphMap; label: string; primary?: boolean; on?: boolean; run: () => void }[] = [
     ...(hasPlace
       ? [
@@ -367,7 +370,7 @@ export function HotelDetailContent({
             primary: true,
             run: () => showDirections({ lat: hotel.lat as number, lng: hotel.lng as number, name: hotel.name, hotelId: hotel.id, brand: hotel.brand, subtitle: [hotel.location, hotel.country].filter(Boolean).join(', ') || null }),
           },
-          { key: 'map', icon: 'map-outline' as const, label: t('Map'), run: () => router.navigate({ pathname: routes.mapFromPage, params: { hotel: hotel.id, t: String(Date.now()) } } as never) },
+          { key: 'map', icon: 'map-outline' as const, label: t('Map'), run: openMap },
         ]
       : []),
     {

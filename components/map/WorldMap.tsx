@@ -1,12 +1,13 @@
 import { fmtNum } from '../../lib/format';
 import { visitFullPage } from '../../lib/simpleHome';
 import { Ionicons } from '../../lib/SystemIcon';
+import { TAB_START } from '../../lib/mapFromHotel';
 import { distanceKm, findNearby, getCurrentLocation, getLastLocation, getLocationStatus, requestLocation } from '../../lib/nearby';
 import { router, useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useIsFocused } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, NativeScrollEvent, NativeSyntheticEvent, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, BackHandler, FlatList, NativeScrollEvent, NativeSyntheticEvent, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { PressableBounce, SlideIn } from '../Motion';
 import { Text } from '../../lib/TText';
 import { useSafeAreaInsets } from '../../lib/safeArea';
@@ -2092,6 +2093,7 @@ function useOnlyMap() {
   return mine;
 }
 function WorldMapWithShortcuts() {
+  const { back: from, tab } = useLocalSearchParams<{ back?: string; tab?: string }>();
   const [dark, setDark] = useState(mapBackdropDark);
   const navigation = useNavigation();
   const mine = useOnlyMap();
@@ -2103,9 +2105,31 @@ function WorldMapWithShortcuts() {
   }, []);
   const back = () => {
     lightImpact();
-    if ((navigation.getState()?.index ?? 0) > 0) navigation.goBack();
-    else router.replace('/' as never);
+    const under = (navigation.getState()?.index ?? 0) > 0;
+    if (under) navigation.goBack();
+    // opened from a hotel or an award list: back to it, with the page it came from under it
+    if (from) router.push(String(from) as never);
+    else if (!under) router.replace('/' as never);
   };
+  // Android: the map is a tab of its own, so the phone's Back is told where to go. Forgotten once you leave the map another way.
+  useFocusEffect(
+    useCallback(() => {
+      if (Platform.OS !== 'android' || !from) return;
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+        // a hidden tab is frozen, so this can outlive the page: only the map on the screen answers, and only once
+        if (!navigation.isFocused()) return false;
+        sub.remove();
+        navigation.setParams({ back: undefined } as never);
+        router.navigate((TAB_START[String(tab)] ?? '/') as never);
+        router.push(String(from) as never);
+        return true;
+      });
+      return () => {
+        sub.remove();
+        navigation.setParams({ back: undefined } as never);
+      };
+    }, [from, tab, navigation])
+  );
   return (
     <>
       <RailShortcuts onDarkBackdrop={dark} back={back} noMap />
