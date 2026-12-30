@@ -1,5 +1,9 @@
 StayOdds needs no account or sign-in. Everything works straight away.
 
+New in 1.8.10
+- iPad: the tab bar at the top now follows Dark Mode.
+- Settings, Data saving: two switches, off at first, for less mobile data and less storage.
+
 New in 1.8.9
 - The Apple Watch app has a new design: Flights, My trip, Taxi, Near me and Clock are big buttons on its first page. "Running late?" on a flight sets your own delay for that flight on the watch, and it can be changed or cancelled there. Trips, flights and photos come from the iPhone app: to see them, add a trip in Trips, or Settings, All settings, Demo and try-outs, then Demo trip: Show.
 - On iPhone, Flights is in the tab bar and the map opens from the button at the top of each page.
