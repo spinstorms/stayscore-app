@@ -590,14 +590,14 @@ struct HomeWatchView: View {
               photoButton("Near me", c.near) { open(.nearby) }.frame(height: row)
               plainButton("Clock", fill: Color(red: 0.071, green: 0.047, blue: 0.024), ink: bedsideAmber, edge: bedsideAmber.opacity(0.35)) { open(.bedside) }.frame(height: row)
             }
-            .padding(.horizontal, one ? 0 : 7 * scr)
             pair {
               photoButton("Shortlist", c.short) { open(.shortlist) }.frame(height: row)
               photoButton("Compare", c.pair) { open(.compare) }.frame(height: row)
             }
-            .padding(.top, one ? 0 : 3)
           }
-          .padding(.horizontal, 3)
+          // every box the same width with the same gaps (Oliver, 30 Dec 2026), as wide as the lowest row may be before the
+          // screen's round corners cut it
+          .padding(.horizontal, one ? 3 : 3 + 7 * scr)
           .padding(.bottom, 14)
         }
       }
@@ -644,11 +644,12 @@ private struct FlightButton: View {
             Text(w.big).face(21 * scr, .black).fixedSize()
             Text(w.big).face(18.5 * scr, .black).fixedSize()
             Text(w.big).face(17 * scr, .black).fixedSize()
+            Text(w.big).face(15.8 * scr, .black).fixedSize()
             Text(w.big).face(17 * scr, .black).multilineTextAlignment(.center)
           }
           if let s = w.small { Text(s).face(max(12, 13.5 * scr), .bold).multilineTextAlignment(.center) }
         }
-        .foregroundStyle(.white).padding(.horizontal, 8).padding(.vertical, 5)
+        .foregroundStyle(.white).padding(.horizontal, 4).padding(.vertical, 5)
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, minHeight: height)
         .background(Ink.teal, in: RoundedRectangle(cornerRadius: 24 * scr, style: .continuous))
