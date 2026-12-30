@@ -105,17 +105,25 @@ export default function FlightCardMap({ from, to, width, height, progress, color
   const bent = plane ? flightLine(path, plane, plane.trail) : null;
   const coords = (bent?.path ?? path).map((p) => ({ latitude: p.lat, longitude: p.lng }));
   const cut = bent ? bent.cut : progress != null ? Math.max(1, Math.round(progress * (coords.length - 1))) : 0;
+  // each stretch is named by what it holds: Apple's map keeps an old line under the same name, so only the stretches that changed
+  // are drawn again, and the map itself stays (it was built again, with a flash, each time the plane moved on; 30 Dec 2026).
+  // No stretch lies over another, so it never matters which was drawn last
+  const named = (id: string, part: typeof coords) => `${id}:${part.length}:${part[0]?.latitude.toFixed(3)},${part[0]?.longitude.toFixed(3)}:${part[part.length - 1]?.latitude.toFixed(3)},${part[part.length - 1]?.longitude.toFixed(3)}`;
+  const ahead = coords.slice(cut);
   const lines = [
-    { id: 'fc:all', coordinates: coords, color: '#FFFFFF', width: 4.5 },
+    ...(ahead.length > 1 ? [{ id: named('fc:all', ahead), coordinates: ahead, color: '#FFFFFF', width: 4.5 }] : []),
     // the flown part in the colour of on time, late or very late; paler where no receiver heard the plane, so only the
     // way it really went is drawn as fact. With no plane heard at all, the whole of it is worked out from the times
     ...(cut > 0
-      ? flownParts(cut, bent ? bent.gaps : progress != null && progress < 1 ? [[0, cut]] : []).map((x) => ({ id: `fc:flown:${x.from}`, coordinates: coords.slice(x.from, x.to + 1), color: x.heard ? color : paler(color), width: 5 }))
+      ? flownParts(cut, bent ? bent.gaps : progress != null && progress < 1 ? [[0, cut]] : []).map((x) => {
+          const part = coords.slice(x.from, x.to + 1), c = x.heard ? color : paler(color);
+          return { id: `${named('fc:flown', part)}:${c}`, coordinates: part, color: c, width: 5 };
+        })
       : []),
   ];
   const ends = [from, to];
   // one map per route, so opening and closing the card glides the camera instead of redrawing the map
-  const key = `${width}|${height}|${from.lat},${from.lng}|${to.lat},${to.lng}|${cut}`;
+  const key = `${width}|${height}|${from.lat},${from.lng}|${to.lat},${to.lng}`;
   // the plane is really heard: look at the plane, closer the nearer it gets to landing (never at a place worked out from times)
   const look = plane ? followView(plane, to) : null;
   const followCam = (() => {
@@ -296,7 +304,7 @@ export default function FlightCardMap({ from, to, width, height, progress, color
           // 25 Dec ("thick white lines would be better for the maps"), with a dark edge so it reads over snow and sand too.
           polylines={[
             { id: 'fc:edge', coordinates: coords, color: 'rgba(6,20,40,0.45)', width: 8 * PixelRatio.get(), geodesic: true },
-            ...lines.map((l) => ({ ...l, width: (l.id === 'fc:all' ? 5 : 6) * PixelRatio.get(), geodesic: true })),
+            ...lines.map((l) => ({ ...l, width: (l.id.startsWith('fc:all') ? 5 : 6) * PixelRatio.get(), geodesic: true })),
           ]}
           markers={[...flagMarks.map((f) => ({ ...f, zIndex: 4 })), ...(jetAt && jetIcons['fc:plane'] ? [{ id: 'fc:plane', coordinates: { latitude: jetAt.lat, longitude: jetAt.lng }, title: plane?.name ?? '', icon: jetIcons['fc:plane'].ref, anchor: jetIcons['fc:plane'].anchor, zIndex: 9 }] : []), ...tags.filter((t) => tagIcons[t.id]).map((t) => ({ id: t.id, coordinates: { latitude: t.p.lat, longitude: t.p.lng }, title: t.text, icon: tagIcons[t.id].ref, anchor: { x: 0.5, y: 0.5 }, zIndex: 5 }))] as never}
           uiSettings={{ compassEnabled: false, myLocationButtonEnabled: false, mapToolbarEnabled: false, zoomControlsEnabled: false } as never}

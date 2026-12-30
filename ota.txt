@@ -1073,3 +1073,4 @@ Flight board (tent): the plane's speed and height under the time left, instead o
 30 Dec 2026: Data saving in Settings (less data, less storage, both off); Android pages fade over each other instead of flashing; switches centred
 30 Dec 2026: two trips to one country never share a photo; trip costs in plain words and your own currency
 30 Dec 2026: Android pages change with no dark or empty flash; photos cannot stay dark after loading twice
+30 Dec 2026: the plane's height, speed and place move live on the flight page, from the free ADS-B network; the map no longer blinks as it moves; only this flight's own way is drawn

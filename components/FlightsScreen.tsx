@@ -79,7 +79,7 @@ import PassportGlobe from './PassportGlobe';
 import FlightCardMap from './FlightCardMap';
 import { placeName as placeUnder, planeOver } from '../lib/planeOver';
 import PlaneFacts from './flights/PlaneFacts';
-import { planeLastHeard, usePlanePosition } from '../lib/planePosition';
+import { planeLastHeard, useLivePlane, usePlanePosition } from '../lib/planePosition';
 import type { PlaneNow } from '../lib/planeMath';
 import { usesMiles } from '../lib/units';
 import { openTripWeather, type WxStopInput } from '../lib/weatherDetail';
@@ -584,6 +584,9 @@ function HeroCard({ f, live, still, width, mapH, now, noActions, noMap, flat, on
   const to = airportByCode(f.leg.toCode);
   // where the plane really is, when the free network hears it; else its place goes by the times
   const pos = usePlanePosition(f.leg.carrier, from, to, stage === 'air' && !f.demo && !still, now, (now - dep) / Math.max(1, arr - dep));
+  // followed live while this page is the one in front
+  const inFront = useIsFocused();
+  useLivePlane(f.leg.carrier, from, to, !!pos && inFront && !still);
   const progress = stage === 'air' ? pos?.part ?? Math.min(1, (now - dep) / (arr - dep)) : stage === 'landed' || stage === 'past' ? 1 : null;
   // save the satellite strip along the route on Wi-Fi in the two days before take-off, for the offline flight map
   // and in the air too, on plane Wi-Fi

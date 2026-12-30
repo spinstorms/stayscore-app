@@ -5,6 +5,8 @@ import { BRAND } from './brand';
 import { alongGC } from './flightPath';
 import { onSale } from './flightPlus';
 import { askOpenSky } from './openSky';
+import { isSaving } from './dataSaving';
+import { askLive, liveOn, liveWait, thisFlightOnly } from './planeLive';
 import { kmBetween, movedOn, type PlaneSeen } from './planeMath';
 
 /**
@@ -35,6 +37,10 @@ export function planeLastHeard(carrier: string | undefined, from: P | null | und
 /** the newer place with whatever only the older one knows (wind, the way it points, which plane it is), when both are of the same quarter of an hour */
 const withMore = (newer: PlaneSeen, older: PlaneSeen | null | undefined): PlaneSeen =>
   older && Math.abs(newer.at - older.at) < 15 * 60_000 ? { ...older, ...(Object.fromEntries(Object.entries(newer).filter(([, v]) => v != null)) as unknown as PlaneSeen) } : newer;
+/** what our server just said, with a newer look the phone already had. The way flown is always the server's: the Lock Screen card's
+ *  own copy is a rough one, and hid the real line (30 Dec 2026) */
+const joined = (now: PlaneSeen | null | undefined, said: PlaneSeen): PlaneSeen =>
+  now && now.at > said.at ? { ...withMore(now, said), trail: said.trail?.length ? said.trail : now.trail, profile: said.profile?.length ? said.profile : now.profile } : said;
 export type CardPlane = PlaneSeen & { flight?: string; over?: string; iso?: string; left?: number };
 export function cardPlane(): CardPlane | null {
   try {
@@ -95,18 +101,58 @@ export async function hearForCard(carrier: string | undefined, fromCode: string 
   seen[id] = { asked: Date.now(), p: had?.p ?? null };
   try {
     const r = await fetch(`${URL}?flight=${flight}&ax=${from.lat}&ay=${from.lng}&bx=${to.lat}&by=${to.lng}`, { headers: { apikey: BRAND.supabasePublishableKey } });
-    const p = r.ok ? await r.json() : null;
+    const got = r.ok ? await r.json() : null, p = got?.status === 'live' ? { ...got, ...thisFlightOnly(got, from) } : got;
     if (p?.status !== 'live') {
       // nobody hears it: the flight's own page may still ask OpenSky straight away
       seen[id].asked = had?.asked ?? 0;
       return;
     }
-    seen[id].p = had?.p && had.p.at > p.at ? withMore(had.p, p) : p;
+    const now = seen[id].p;
+    seen[id].p = joined(now, p);
     watchers.forEach((tell) => tell());
     await tellCard(flight, seen[id].p as PlaneSeen);
   } catch {
     seen[id].asked = had?.asked ?? 0;
   }
+}
+
+const following: Record<string, { n: number; stop: () => void }> = {};
+function follow(id: string, to: P) {
+  let timer: ReturnType<typeof setTimeout> | undefined, gone = false;
+  const look = async () => {
+    const had = seen[id]?.p;
+    let wait = 15_000;
+    // only a plane our server has found, heard in the last few minutes, and only with the app in front
+    if (had?.callsign && !had.ground && Date.now() - had.at < 12 * 60_000 && AppState.currentState === 'active') {
+      const p = await askLive(had.callsign), now = seen[id]?.p, next = p && now ? liveOn(now, p) : null;
+      if (next && !gone) {
+        seen[id].p = next;
+        watchers.forEach((tell) => tell());
+      }
+      wait = liveWait(next ?? had, kmBetween(next ?? had, to), isSaving('data'));
+    }
+    if (!gone) timer = setTimeout(() => void look(), wait);
+  };
+  timer = setTimeout(() => void look(), 1500);
+  return () => { gone = true; clearTimeout(timer); };
+}
+/** follow the plane live while `on`: its own page is in front of you (lib/planeLive.ts). Every map, card and board that shows this
+ *  plane is told at once */
+export function useLivePlane(carrier: string | undefined, from: P | null | undefined, to: P | null | undefined, on: boolean) {
+  const flight = (carrier || '').toUpperCase().replace(/\s+/g, '');
+  const id = on && from && to ? `${flight}|${from.lat},${from.lng}|${to.lat},${to.lng}` : '';
+  useEffect(() => {
+    if (!id || !to) return undefined;
+    // the card, the map and the board can all follow one plane: it is asked after once
+    if (following[id]) following[id].n++;
+    else following[id] = { n: 1, stop: follow(id, to) };
+    return () => {
+      if (--following[id].n > 0) return;
+      following[id].stop();
+      delete following[id];
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
 }
 
 export function usePlanePosition(carrier: string | undefined, from: P | null | undefined, to: P | null | undefined, inAir: boolean, now: number, /** how far along it should be by its times, 0 to 1 */ part?: number) {
@@ -133,7 +179,11 @@ export function usePlanePosition(carrier: string | undefined, from: P | null | u
       fetch(`${URL}?${q}`, { headers: { apikey: BRAND.supabasePublishableKey } })
         .then((r) => (r.ok ? r.json() : null))
         .then(async (p) => {
-          if (p?.status === 'live') seen[id].p = had?.p && had.p.at > p.at ? withMore(had.p, p) : p;
+          if (p?.status === 'live') {
+            // (followed live, the phone may have heard something newer while the server answered)
+            const mine = thisFlightOnly(p, from), now = seen[id].p;
+            seen[id].p = joined(now, mine);
+          }
           // nobody hears it now: our server then sends what it last said, however old, so OpenSky is asked for something newer
           if (p?.calls?.length && !(p.status === 'live' && Date.now() - p.at < 8 * 60_000) && !(await onSale())) {
             const o = await askOpenSky(p.calls, alongGC(from, to, due.current));

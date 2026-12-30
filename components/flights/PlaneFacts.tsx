@@ -10,7 +10,8 @@ import type { PlaneNow } from '../../lib/planeMath';
 import { countryName, flagEmoji } from '../../lib/regionFlags';
 import { showTemp, usesFahrenheit } from '../../lib/temperature';
 import HeightSpeedChart from './HeightSpeedChart';
-import { planeFast, planeHigh } from '../../lib/planeWords';
+import { planeFast, planeHigh, planeHighLive } from '../../lib/planeWords';
+import Rolls from './Rolls';
 import { usesMiles } from '../../lib/weatherDetail';
 
 type Pal = { INK: string; SUB: string; LINE: string; TILE: string };
@@ -34,13 +35,13 @@ export default function PlaneFacts({ pos, p, width, now, part }: { /** 'top': he
   const wind = said.windFrom != null && said.windKmh != null && said.track != null ? windOnNose(said.windFrom, said.windKmh, said.track) : null;
   const type = aircraftName(said.name && !/^[A-Z0-9]{3,4}$/.test(said.type || '') ? said.name : said.type);
   const all = ([
-    pos.altM ? { icon: 'cloud-outline', k: t('Height'), v: high(pos.altM), s: moving ? t(up > 0 ? 'Climbing {n} a minute' : 'Coming down {n} a minute', { n: rate }) + (aim ? `, ${t('to {h}', { h: aim })}` : '') : said.climbM == null ? null : t('Flying level') } : null,
-    pos.kmh ? { icon: 'speedometer-outline', k: t('Speed'), v: fast(pos.kmh), s: said.airKmh ? t('{s} through the air', { s: fast(said.airKmh) }) : null } : null,
+    pos.altM ? { icon: 'cloud-outline', k: t('Height'), v: <Rolls v={pos.altM} at={pos.at} show={planeHighLive} />, s: moving ? t(up > 0 ? 'Climbing {n} a minute' : 'Coming down {n} a minute', { n: rate }) + (aim ? `, ${t('to {h}', { h: aim })}` : '') : said.climbM == null ? null : t('Flying level') } : null,
+    pos.kmh ? { icon: 'speedometer-outline', k: t('Speed'), v: <Rolls v={pos.kmh} at={pos.at} show={fast} />, s: said.airKmh ? t('{s} through the air', { s: fast(said.airKmh) }) : null } : null,
     wind != null ? { icon: 'flag-outline', k: t('Wind'), v: fast(said.windKmh as number), s: Math.abs(wind) < 15 ? t('From the side') : t(wind > 0 ? 'Slowing it down by {s}' : 'Pushing it along by {s}', { s: fast(Math.abs(wind)) }) } : null,
     said.outC != null ? { icon: 'thermometer-outline', k: t('Air outside'), v: ltr(showTemp(said.outC)), s: ltr(usesFahrenheit() ? `${said.outC}°C` : `${Math.round((said.outC * 9) / 5 + 32)}°F`) } : null,
     said.track != null ? { icon: 'compass-outline', k: t('Flying towards'), v: t(compassWords(said.track)), s: said.turn ? t(said.turn === 'left' ? 'Turning left' : 'Turning right') : ltr(`${said.track}°`) } : null,
     said.reg ? { icon: 'airplane-outline', k: t('This plane'), v: said.reg, s: [type, said.built ? t('built {y}', { y: said.built }) : null].filter(Boolean).join(', ') } : null,
-  ] as ({ icon: string; k: string; v: string; s: string | null } | null)[]).filter((x) => !!x);
+  ] as ({ icon: string; k: string; v: React.ReactNode; s: string | null } | null)[]).filter((x) => !!x);
   const isTop = (x: { icon: string }) => /^(cloud|speedometer|thermometer)/.test(x.icon);
   // everything the plane says together, straight under where it is (Oliver, 29 Dec 2026): height, speed and air, then wind, way and plane
   const tiles = part === 'rest' ? [] : all;

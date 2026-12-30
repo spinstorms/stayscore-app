@@ -4,7 +4,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { t } from '../../lib/i18n';
 import { clearCorner, type MapSpots, type Place } from '../../lib/mapCorner';
 import type { PlaneNow, PlaneSeen } from '../../lib/planeMath';
-import { planeFar, planeFast, planeHigh } from '../../lib/planeWords';
+import { planeFar, planeFast, planeHighLive } from '../../lib/planeWords';
+import Rolls from './Rolls';
 import { useReduceMotion } from '../../lib/reduceMotion';
 import { Text } from '../../lib/TText';
 
@@ -48,8 +49,8 @@ export default function MapPlanePanel({ w, h, listen, pos, last, place, lastAt, 
   }, [to.x, to.y, tall, !!spots]);
   const heard = pos ?? last;
   const facts = [
-    heard?.altM ? { k: t('Height'), v: planeHigh(heard.altM) } : null,
-    heard?.kmh ? { k: t('Speed'), v: planeFast(heard.kmh) } : null,
+    heard?.altM ? { k: t('Height'), v: <Rolls v={heard.altM} at={heard.at} show={planeHighLive} /> } : null,
+    heard?.kmh ? { k: t('Speed'), v: <Rolls v={heard.kmh} at={heard.at} show={planeFast} /> } : null,
   ].filter((x) => !!x);
   return (
     <Animated.View
@@ -70,7 +71,7 @@ export default function MapPlanePanel({ w, h, listen, pos, last, place, lastAt, 
       {facts.length || pos ? (
         <View style={{ flexDirection: 'row', gap: 12, borderTopWidth: 1, borderTopColor: p.LINE, paddingTop: 11 }}>
           {facts.map((x) => <Fact key={x.k} k={x.k} v={x.v} p={p} />)}
-          {pos ? <Fact k={t('Distance left')} v={planeFar(pos.left)} p={p} /> : null}
+          {pos ? <Fact k={t('Distance left')} v={<Rolls v={pos.left} at={pos.at} show={planeFar} />} p={p} /> : null}
         </View>
       ) : null}
       {heard ? null : <Text style={{ fontSize: 14.5, lineHeight: 19, color: p.SUB }} maxFontSizeMultiplier={1.3}>{t('No receiver can hear the plane just now, so the map shows where its times put it.')}</Text>}
@@ -78,7 +79,7 @@ export default function MapPlanePanel({ w, h, listen, pos, last, place, lastAt, 
   );
 }
 
-function Fact({ k, v, sub, big, color, p }: { k: string; v: string; sub?: string | null; big?: boolean; color?: string; p: Pal }) {
+function Fact({ k, v, sub, big, color, p }: { k: string; v: React.ReactNode; sub?: string | null; big?: boolean; color?: string; p: Pal }) {
   return (
     <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0 }}>
       <Text style={{ fontSize: 14, fontWeight: '700', color: p.SUB }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.3}>{k}</Text>
