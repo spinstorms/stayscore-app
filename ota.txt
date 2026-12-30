@@ -1076,3 +1076,4 @@ Flight board (tent): the plane's speed and height under the time left, instead o
 30 Dec 2026: the plane's height, speed and place move live on the flight page, from the free ADS-B network; the map no longer blinks as it moves; only this flight's own way is drawn
 30 Dec 2026: the flight page shows the plane's live data as pictures: height or speed all the way with a finger to slide back, a speed dial, the wind round the plane; a Live data button on the card goes straight to it; a late flight past its timetable landing keeps its plane on the map
 30 Dec 2026: the plane's live height and speed stand on the page's own background, no green box; only the line and the dial are teal
+30 Dec 2026: before you leave, the flight page shows where the very plane you will fly on is now, free from the ADS-B network
