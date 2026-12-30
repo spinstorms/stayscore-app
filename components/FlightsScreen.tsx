@@ -510,11 +510,11 @@ function RouteMap({ f, width, height, progress, color, duration }: { f: FlightIt
             <Text style={s.mapChipText}>{duration}</Text>
           </View>
         ) : <View />}
-        <Pressable onPress={open} accessibilityRole="button" accessibilityLabel={`Open ${f.tripName} in the trip planner`} hitSlop={8} style={({ pressed }) => [s.mapChip, pressed && { opacity: 0.7 }]}>
+        {!f.tripId ? null : <Pressable onPress={open} accessibilityRole="button" accessibilityLabel={`Open ${f.tripName} in the trip planner`} hitSlop={8} style={({ pressed }) => [s.mapChip, pressed && { opacity: 0.7 }]}>
           <Ionicons name="map-outline" size={13} color={pal.INK} />
           <Text style={s.mapChipText}>Open in trip planner</Text>
           <Ionicons name="chevron-forward" size={12} color={pal.INK} />
-        </Pressable>
+        </Pressable>}
       </View>
   );
   // phones: the live satellite map, like the Passport globe (Oliver 14 Dec); codes sit on the chips in a corner
@@ -733,7 +733,7 @@ function HeroCard({ onLive, f, live, still, width, mapH, now, noActions, noMap, 
         )}
         {/* "We're delayed" here too (Oliver 18 Dec): from 3 h before the timetable departure until take-off, your own
             delay while the flight data still says on time */}
-        {!f.who && !f.demo && !cancelled && f.leg.carrier && f.leg.date && stage !== 'landed' && stage !== 'past' && now > f.dep - 3 * 3600000 && (stage === 'air' || now < f.dep + 3 * 3600000) ? (
+        {!f.who && !f.demo && !noActions && !cancelled && f.leg.carrier && f.leg.date && stage !== 'landed' && stage !== 'past' && now > f.dep - 3 * 3600000 && (stage === 'air' || now < f.dep + 3 * 3600000) ? (
           <DelayChips carrier={f.leg.carrier} date={f.leg.date} liveDelay={delay} light={!p.dark} inAir={stage === 'air'} arriveMs={arr} schedArriveMs={arr - Math.round(live?.arrive.delay ?? 0) * 60000} arriveClock={lt.arriveLocal?.split(' ')[0]} />
         ) : null}
         {/* where the plane is and all it says, under the flight itself */}
@@ -747,10 +747,10 @@ function HeroCard({ onLive, f, live, still, width, mapH, now, noActions, noMap, 
         </View>
         {old || stage === 'past' ? null : <AirportNews live={live} />}
         {old || stage === 'past' || stage === 'landed' || cancelled || f.demo || f.noTimes ? null : <AirportSkies from={f.leg.fromCode} to={f.leg.toCode} dep={dep} arr={arr} off={stage === 'air'} now={now} />}
-        {f.demo || old || stage === 'past' ? null : <FlightPlusCard p={p} flightKey={flightPlusKey(f.leg.carrier, f.leg.date)} />}
-        {f.who || f.demo ? null : <DelayRights f={f} lateMin={arrDiff} cancelled={cancelled} />}
+        {f.demo || noActions || old || stage === 'past' ? null : <FlightPlusCard p={p} flightKey={flightPlusKey(f.leg.carrier, f.leg.date)} />}
+        {f.who || f.demo || noActions ? null : <DelayRights f={f} lateMin={arrDiff} cancelled={cancelled} />}
         {/* your own flight, from the day before until it lands */}
-        {!f.who && !old && !cancelled && (stage === 'boarding' || stage === 'air' || (stage === 'upcoming' && dep - now < 24 * 3600000)) ? <OnBoardCard p={p} inAir={stage === 'air'} tripId={f.tripId} onMap={openTravelBoards} /> : null}
+        {!f.who && !noActions && !old && !cancelled && (stage === 'boarding' || stage === 'air' || (stage === 'upcoming' && dep - now < 24 * 3600000)) ? <OnBoardCard p={p} inAir={stage === 'air'} tripId={f.tripId} onMap={openTravelBoards} /> : null}
         {noActions || old ? null : (
           <>
             {canWallet ? (
@@ -769,7 +769,7 @@ function HeroCard({ onLive, f, live, still, width, mapH, now, noActions, noMap, 
         {/* seat and booking code always have a space, filled in from the flight's editor in the trip (Oliver 14 Dec); at the bottom, as they are often empty (30 Dec) */}
         <FactRow
           facts={[
-            ...(f.who ? [] : [
+            ...(f.who || noActions ? [] : [
               { k: 'seat', label: t('Seat'), value: f.leg.seat, onAdd: editLeg },
               { k: 'ref', label: t('Booking code'), value: f.leg.bookingRef, copy: true, onAdd: editLeg },
             ]),
@@ -782,6 +782,76 @@ function HeroCard({ onLive, f, live, still, width, mapH, now, noActions, noMap, 
         {f.demo || noActions || (!f.familyId && !f.logId && !f.tripId) ? null : <DeleteFlightButton f={f} onDeleted={() => onRemoved?.()} />}
         {f.demo ? <Text style={[s.small, { marginTop: 10 }]}>Example flight from the example trip. Add your own flights in Trips.</Text> : null}
       </View>
+    </View>
+  );
+}
+
+/**
+ * A flight number typed in the box on Home: that flight's own live card, right there under the box (Oliver, 30 Dec 2026: "if you typed
+ * in the flight number and that would bring up the information in that box too"). Nothing is saved until Add is tapped.
+ */
+export function FlightPeek({ text, width, scroll, under }: { /** the bar over the top of that page */ under: number; text: string; width: number; /** the page it stands on, for the Live data button */ scroll: React.RefObject<React.ComponentRef<typeof ScrollView> | null> }) {
+  const { s, p } = useFS();
+  const home = useHomeTimeZone();
+  const flight = flightFromText(text);
+  const [picked, setPicked] = useState<{ flight: string; from: string; to: string } | null>(null);
+  const found = useFlightNumber(text, true);
+  const number = withPart(found, picked?.flight === flight ? picked : null);
+  const info = number.info;
+  // two flights with one number: the one heard in the air is the one meant, else you choose
+  const which = !!info?.parts && picked?.flight !== flight && !info.now;
+  const [got, setGot] = useState<{ key: string; item: FlightItem | null } | null>(null);
+  const [live, setLive] = useState<{ key: string; live: LiveFlight | null } | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => { const id = setInterval(() => setNow(Date.now()), 30000); return () => clearInterval(id); }, []);
+  const from = which ? undefined : info?.from, to = info?.to, left = info ? leftOn(info) : null;
+  const want = flight && from && to ? `${flight}|${from}|${to}|${left ?? ''}` : '';
+  useEffect(() => {
+    if (!want || !flight || !from || !to) return undefined;
+    let on = true;
+    // up there now: the day it left. Otherwise today's flight, by the clock where it leaves from
+    const date = left ?? new Intl.DateTimeFormat('en-CA', { timeZone: airportTimeZone(from) || undefined, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+    void lookupMyFlight({ flight, date, part: { from, to } }).catch(() => null).then((r) => {
+      if (!on) return;
+      const lt = r?.ok ? legTimes(r.leg, home) : null, dep = lt?.depart?.getTime(), arr = lt?.arrive?.getTime();
+      setGot({ key: want, item: r?.ok && lt && dep ? { key: flightLegKey(r.leg), leg: r.leg, tripId: '', tripName: '', demo: false, lt, dep, arr: arr && arr > dep ? arr : dep + 3 * 60 * MIN } : null });
+    });
+    return () => { on = false; };
+  }, [want, flight, from, to, left, home]);
+  const item = got?.key === want ? got.item : null;
+  const add = () => { lightImpact(); router.push({ pathname: '/flights', params: { add: '1', f: flight ?? '' } } as never); };
+  const loading = number.looking || (!!want && got?.key !== want);
+  const said = item ? (live?.key === item.key ? live.live : cachedLiveFlight(item.leg.carrier, item.leg.date, legEnds(item.leg))) : null;
+  const upTo = item ? withLive(item, said) : null, stage = upTo ? stageOf(upTo, now, said) : null;
+  const byTimes = upTo ? (now - upTo.dep) / Math.max(1, upTo.arr - upTo.dep) : 0;
+  const a = airportByCode(from), b = airportByCode(to);
+  const pos = usePlanePosition(flight ?? undefined, a, b, stage === 'air', now, byTimes);
+  const progress = stage === 'air' ? pos?.part ?? Math.min(1, byTimes) : stage === 'landed' || stage === 'past' ? 1 : null;
+  // the flight and its map side by side where there is room, so no half is left empty
+  const wide = width >= 640, cardW = wide ? Math.round((width - 14) * 0.5) : width, mapW = wide ? width - 14 - cardW : width;
+  const button = info && !which && !loading ? (
+    <Pressable onPress={add} accessibilityRole="button" style={({ pressed }) => [s.famGo, { marginTop: 0 }, pressed && { opacity: 0.8 }]}>
+      <Text style={s.famGoText}>{t('Add to my flights')}</Text>
+    </Pressable>
+  ) : null;
+  const map = upTo ? <View style={{ width: mapW, borderRadius: 26, overflow: 'hidden' }}><RouteMap f={upTo} width={mapW} height={wide ? 460 : Math.round(width * 0.8)} progress={progress} color={flightStatusColor(lateNow(said, stage ?? 'upcoming', delayOf(said)), said?.flightStatus === 'cancelled')} duration="" /></View> : null;
+  return (
+    <View style={{ gap: 12 }}>
+      {item ? (
+        <>
+          <LiveLook f={item} onLive={setLive} />
+          {wide ? null : button}
+          <View style={{ flexDirection: wide ? 'row' : 'column', gap: 14, alignItems: 'flex-start' }}>
+            <HeroCard key={item.key} f={item} live={said} width={cardW} now={now} noActions noMap onLive={(at) => toLive(scroll, at, under)} />
+            <View style={{ width: mapW, gap: 14 }}>{map}{wide ? button : null}</View>
+          </View>
+        </>
+      ) : number.unknown ? (
+        <Text style={{ color: p.INK, fontSize: 17, lineHeight: 23, fontWeight: '700' }}>{t('We could not find that flight. Check the number.')}</Text>
+      ) : (
+        <NumberFound info={info} looking={loading} ink={p.INK} sub={p.SUB} tile={p.CARD} line={p.LINE} onPart={which ? (x) => setPicked({ flight: flight ?? '', ...x }) : undefined} />
+      )}
+      {item ? null : button}
     </View>
   );
 }
@@ -875,10 +945,10 @@ function AirportSign({ word, big, care }: { word: string; big: string; care?: bo
   );
 }
 /** scroll to the live figures: once more after the card has finished rising, as its height changes on the way */
-function toLive(scroll: React.RefObject<React.ComponentRef<typeof ScrollView> | null>, at: React.ComponentRef<typeof View>) {
+function toLive(scroll: React.RefObject<React.ComponentRef<typeof ScrollView> | null>, at: React.ComponentRef<typeof View>, /** a bar lying over the top of the page */ under = 0) {
   const go = () => {
     const inside = scroll.current?.getInnerViewRef?.() as unknown as React.ComponentRef<typeof View> | null;
-    if (inside) at.measureLayout(inside, (_x, y) => scroll.current?.scrollTo({ y: Math.max(0, y), animated: true }), () => undefined);
+    if (inside) at.measureLayout(inside, (_x, y) => scroll.current?.scrollTo({ y: Math.max(0, y - under), animated: true }), () => undefined);
   };
   go();
   setTimeout(go, 420);
@@ -3250,6 +3320,8 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
   const heroNow = hero ? withLive(hero, heroLive) : null;
   const heroPos = usePlanePosition(hero?.leg.carrier, heroA, heroB, heroStage === 'air' && !hero?.demo, now, heroNow ? (now - heroNow.dep) / Math.max(1, heroNow.arr - heroNow.dep) : undefined);
   const heroIsLive = !!heroPos && isLive(heroPos.at, now);
+  // the full screen map and the Map page follow it too, with no flight page open behind them (Oliver, 30 Dec 2026)
+  useLivePlane(hero?.leg.carrier, heroA, heroB, !!heroPos && pageFocused && (mapFull || tab === 'map'));
   useEffect(() => setLiveUp(heroIsLive), [heroIsLive]);
   const heroProgress = heroNow && heroStage === 'air' ? heroPos?.part ?? Math.min(1, (now - heroNow.dep) / (heroNow.arr - heroNow.dep)) : heroStage === 'landed' || heroStage === 'past' ? 1 : null;
   const heroHome = useHomeTimeZone();
@@ -3317,7 +3389,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
     const abroad = heroHome && awayFromHome(hero.leg.fromCode, hero.leg.toCode, heroHome);
     return (
       <MapPlanePanel
-        w={w} h={h} listen={spotsListen} pos={heroPos} last={last}
+        w={w} h={h} listen={spotsListen} pos={heroPos} last={last} now={now}
         place={seen && over ? { flag: 'iso' in over ? flagEmoji(over.iso) : '🌊', name: overName(seen) } : null}
         lastAt={last ? formatInZone(new Date(last.at), zone).split(' ')[0] : ''}
         leftText={hm(Math.max(0, arr - now))} lands={lt.arriveLocal || clock(arr, hero.leg.toCode)}

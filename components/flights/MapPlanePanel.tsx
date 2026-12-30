@@ -5,11 +5,20 @@ import { t } from '../../lib/i18n';
 import { clearCorner, type MapSpots, type Place } from '../../lib/mapCorner';
 import type { PlaneNow, PlaneSeen } from '../../lib/planeMath';
 import { planeFar, planeFast, planeHighLive } from '../../lib/planeWords';
+import { isLive, LiveDot } from './LivePanel';
 import Rolls from './Rolls';
 import { useReduceMotion } from '../../lib/reduceMotion';
 import { Text } from '../../lib/TText';
 
-type Pal = { INK: string; SUB: string; LINE: string; CARD: string };
+type Pal = { INK: string; SUB: string; LINE: string; CARD: string; dark?: boolean };
+
+/** the way left, counted down between one look and the next at the speed the plane itself gave, so it is seen moving */
+function WayLeft({ pos, now }: { pos: PlaneNow; now: number }) {
+  const [at, setAt] = useState(() => Date.now());
+  useEffect(() => { const id = setInterval(() => setAt(Date.now()), 1000); return () => clearInterval(id); }, []);
+  const gone = Math.min(90_000, Math.max(0, at - Math.max(now, pos.at)));
+  return <>{planeFar(Math.max(0, pos.left - ((pos.kmh ?? 0) * gone) / 3_600_000))}</>;
+}
 
 /**
  * The flight's facts on the full screen map (Oliver, 29 Dec 2026: "it shows the information of where the flight is and the speed
@@ -17,8 +26,8 @@ type Pal = { INK: string; SUB: string; LINE: string; CARD: string };
  * It keeps to the corner the plane and its line are not in, and moves when they come near. With no internet it says where the
  * plane was last heard, and when; a figure nobody sent is left out.
  */
-export default function MapPlanePanel({ w, h, listen, pos, last, place, lastAt, leftText, lands, landsHome, color, p }: {
-  w: number; h: number; listen: (tell: (s: MapSpots) => void) => () => void; pos: PlaneNow | null; last: PlaneSeen | null; /** with its flag: the place it is, or was last heard */ place: { flag: string; name: string } | null; lastAt: string; leftText: string; lands: string; landsHome: string | null; color: string; p: Pal;
+export default function MapPlanePanel({ w, h, listen, pos, last, now, place, lastAt, leftText, lands, landsHome, color, p }: {
+  w: number; h: number; listen: (tell: (s: MapSpots) => void) => () => void; pos: PlaneNow | null; last: PlaneSeen | null; /** when the page last worked out where it is */ now: number; /** with its flag: the place it is, or was last heard */ place: { flag: string; name: string } | null; lastAt: string; leftText: string; lands: string; landsHome: string | null; color: string; p: Pal;
 }) {
   const insets = useSafeAreaInsets();
   const still = useReduceMotion();
@@ -60,9 +69,17 @@ export default function MapPlanePanel({ w, h, listen, pos, last, place, lastAt, 
       style={{ position: 'absolute', left: 0, top: 0, width, opacity: tall ? 1 : 0, transform: at.getTranslateTransform(), backgroundColor: p.CARD, borderRadius: 24, padding: 16, gap: 12, shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 14, shadowOffset: { width: 0, height: 5 }, elevation: 8 }}
     >
       {place ? (
-        <Text style={{ fontSize: pos ? 21 : 17, fontWeight: '900', letterSpacing: -0.3, color: p.INK }} numberOfLines={pos ? 1 : 2} adjustsFontSizeToFit={!!pos} minimumFontScale={0.75} maxFontSizeMultiplier={1.3}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <Text style={{ flex: 1, fontSize: pos ? 21 : 17, fontWeight: '900', letterSpacing: -0.3, color: p.INK }} numberOfLines={pos ? 1 : 2} adjustsFontSizeToFit={!!pos} minimumFontScale={0.75} maxFontSizeMultiplier={1.3}>
           {place.flag} {pos ? t('Over {place} now', { place: place.name }) : t('Last heard over {place} at {time}', { place: place.name, time: lastAt })}
         </Text>
+        {pos && isLive(pos.at, now) ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <LiveDot color={p.dark ? '#4FB3B8' : '#0B6E73'} />
+            <Text style={{ fontSize: 15, fontWeight: '900', color: p.dark ? '#4FB3B8' : '#0B6E73' }} maxFontSizeMultiplier={1.3}>{t('Live')}</Text>
+          </View>
+        ) : null}
+        </View>
       ) : null}
       <View style={{ flexDirection: 'row', gap: 12 }}>
         <Fact big k={t('Lands in')} v={leftText} color={color} p={p} />
@@ -71,7 +88,7 @@ export default function MapPlanePanel({ w, h, listen, pos, last, place, lastAt, 
       {facts.length || pos ? (
         <View style={{ flexDirection: 'row', gap: 12, borderTopWidth: 1, borderTopColor: p.LINE, paddingTop: 11 }}>
           {facts.map((x) => <Fact key={x.k} k={x.k} v={x.v} p={p} />)}
-          {pos ? <Fact k={t('Distance left')} v={<Rolls v={pos.left} at={pos.at} show={planeFar} />} p={p} /> : null}
+          {pos ? <Fact k={t('Distance left')} v={<WayLeft pos={pos} now={now} />} p={p} /> : null}
         </View>
       ) : null}
       {heard ? null : <Text style={{ fontSize: 14.5, lineHeight: 19, color: p.SUB }} maxFontSizeMultiplier={1.3}>{t('No receiver can hear the plane just now, so the map shows where its times put it.')}</Text>}

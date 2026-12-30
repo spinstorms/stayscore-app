@@ -44,6 +44,8 @@ import { WelcomeTour } from './WelcomeTour';
 import { GuideSheet } from './GuideSheet';
 import { useScreenStatusBar } from '../lib/useScreenStatusBar';
 import { AskStayOdds } from './AskStayOdds';
+import { FlightPeek } from './FlightsScreen';
+import { onlyFlight } from '../lib/flightText';
 import { useOnDeviceAI } from '../lib/onDeviceAI';
 import { weStayed } from '../lib/scoreLogo';
 import { dkTone } from '../lib/appearance';
@@ -85,6 +87,9 @@ export function TripHome() {
   // "10 nights Japan and Bali") opens Plan it like Uncharted Itinerary; a hotel wish still goes to Ask StayOdds
   const tripLike = (q: string) =>
     q.trim().split(/\s+/).length >= 2 && /\b(week|weeks|fortnight|nights?|days?|trip|itinerary|route|plan|honeymoon|tour|road ?trip|holiday|getaway|then)\b/i.test(q);
+  // a flight number ("BA277", "tg 607") shows that flight, live, under the box (Oliver, 30 Dec 2026). Only a code and a number, and
+  // a hotel with that very name goes first
+  const flightLike = (q: string) => !!onlyFlight(q) && !hotels.some((h) => h.name.toLowerCase() === q.trim().toLowerCase());
   const openPlan = (q: string) => {
     lightImpact();
     router.push({ pathname: '/plan-like-oliver', params: { q: q.trim() } } as never);
@@ -92,6 +97,7 @@ export function TripHome() {
   // the hint is picked by the field's real width, so it's never cut to "3…" (Duo outer screen, 4 Dec)
   const [searchW, setSearchW] = useState(0);
   const [query, setQuery] = useState(initial);
+  const [peekW, setPeekW] = useState(0);
   const [limit, setLimit] = useState(SHOW);
 
   // the search box without the phone's AI (Oliver 23 Dec 2026: "we don't want to have 0 results and we don't want to have
@@ -173,6 +179,14 @@ export function TripHome() {
       Keyboard.dismiss();
     }
   };
+  // a link with words in it, opened while Home is already there
+  const asked = useRef(initial);
+  useEffect(() => {
+    if (!initial || asked.current === initial) return;
+    asked.current = initial;
+    run(initial);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initial]);
   // the results swiped away, closed, or Android's Back: Home again, at its top
   const closeSearch = () => {
     lightImpact();
@@ -300,7 +314,7 @@ export function TripHome() {
       .slice(0, 8);
   }, [detailedHotels]);
   // half folded like a laptop: a photo stands in the top half, and everything else is under the fold
-  const searched = query ? results[0] : undefined;
+  const searched = query && !flightLike(query) ? results[0] : undefined;
   const lapTop = searched ? <LaptopHotel h={searched} onPress={() => open(searched)} />
     : simple ? <SimpleHomeTop hotels={hotels} trips={tripCollections} />
     : homeView === 'visit' && !more ? <SotdTop hotels={detailedHotels.length ? detailedHotels : hotels} onOpen={open} />
@@ -330,7 +344,8 @@ export function TripHome() {
               // "quiet beach hotel for two" (QA 12 Dec 2026, iPad)
               const typed = e?.nativeEvent?.text ?? text;
               if (typed !== text) setText(typed);
-              if (tripLike(typed)) openPlan(typed);
+              if (flightLike(typed)) run(typed);
+              else if (tripLike(typed)) openPlan(typed);
               else if (askable(typed)) openAsk(typed);
               else run(typed);
             }}
@@ -362,12 +377,12 @@ export function TripHome() {
             accessibilityLabel={text.trim() ? undefined : t('Surprise me')}
             accessibilityRole="button"
             onPress={() =>
-              tripLike(text) ? openPlan(text) : askable(text) ? openAsk(text) : text.trim() && text.trim() !== query ? run(text) : run(nextSurprise(query, hotels))
+              flightLike(text) ? run(text) : tripLike(text) ? openPlan(text) : askable(text) ? openAsk(text) : text.trim() && text.trim() !== query ? run(text) : run(nextSurprise(query, hotels))
             }
           >
             {text.trim() ? (
               <Text style={styles.searchPillActionText}>
-                {tripLike(text) ? t('Plan') : askable(text) || text.trim() !== query ? t('Ask') : t('Surprise')}
+                {flightLike(text) ? t('Find') : tripLike(text) ? t('Plan') : askable(text) || text.trim() !== query ? t('Ask') : t('Surprise')}
               </Text>
             ) : <Ionicons name="shuffle" size={22} color={colors.inkPrimary} />}
           </PressableBounce>
@@ -627,6 +642,12 @@ export function TripHome() {
         {query ? (
           <View onLayout={(e) => { layoutY.current.section = e.nativeEvent.layout.y; scrollToResults(); }}>
           <SwipeAway key={query} onGone={closeSearch} style={styles.section}>
+            {flightLike(query) ? (
+              <View onLayout={(e) => setPeekW(Math.floor(e.nativeEvent.layout.width))}>
+                {peekW ? <FlightPeek key={query} text={query} width={peekW} scroll={scrollRef} under={Platform.OS === 'ios' ? pageTop : safe.top} /> : null}
+              </View>
+            ) : (
+            <>
             <SearchHeader
               query={query}
               chips={understoodChips}
@@ -700,6 +721,8 @@ export function TripHome() {
               <Text style={[styles.sub, { color: colors.inkSecondary }]}>
                 {t('No hotels match all of that. Try fewer details, e.g. just the place and month.')}
               </Text>
+            )}
+            </>
             )}
           </SwipeAway>
           </View>

@@ -74774,5 +74774,31 @@
   "fa": "{n} از {place}",
   "zh-Hans": "距 {place} {n}",
   "ko": "{place}에서 {n}"
+ },
+ "Add to my flights": {
+  "es": "Añadir a mis vuelos",
+  "pt-BR": "Adicionar aos meus voos",
+  "fr": "Ajouter à mes vols",
+  "de": "Zu meinen Flügen hinzufügen",
+  "it": "Aggiungi ai miei voli",
+  "ar": "أضف إلى رحلاتي",
+  "ja": "マイフライトに追加",
+  "id": "Tambahkan ke penerbangan saya",
+  "fa": "افزودن به پروازهای من",
+  "zh-Hans": "添加到我的航班",
+  "ko": "내 항공편에 추가"
+ },
+ "We could not find that flight. Check the number.": {
+  "es": "No hemos encontrado ese vuelo. Comprueba el número.",
+  "pt-BR": "Não encontramos esse voo. Verifique o número.",
+  "fr": "Vol introuvable. Vérifiez le numéro.",
+  "de": "Diesen Flug haben wir nicht gefunden. Bitte Nummer prüfen.",
+  "it": "Volo non trovato. Controlla il numero.",
+  "ar": "لم نجد هذه الرحلة. تحقق من الرقم.",
+  "ja": "そのフライトが見つかりません。便名をご確認ください。",
+  "id": "Penerbangan itu tidak ditemukan. Periksa nomornya.",
+  "fa": "این پرواز پیدا نشد. شماره را بررسی کنید.",
+  "zh-Hans": "找不到该航班，请检查航班号。",
+  "ko": "항공편을 찾을 수 없습니다. 번호를 확인하세요."
  }
 }

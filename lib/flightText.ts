@@ -40,6 +40,13 @@ export function flightFromText(text?: string | null): string | null {
     return null;
 }
 
+/** nothing but a flight number, for the box on Home, which also takes hotels, places and whole trips: "BA277", "tg 607", "BAW 15".
+ *  A name with a number after it ("Studio 9", "Moxy 2") is left to the hotels */
+export function onlyFlight(text?: string | null): string | null {
+  const x = String(text || '').normalize('NFKC').trim();
+  return /^(?:[a-z][a-z0-9]|[0-9][a-z]|[a-z]{3})[\s-]?\d{1,4}[a-z]?$/i.test(x) ? flightFromText(x) : null;
+}
+
 /**
  * The flights a number makes, in order. trips: our own list; from, to: what the free lookup says, which knows one part only and is
  * often a season behind; heard: a plane with this number is on that route now, which settles it.
