@@ -31,12 +31,13 @@ export default function SettingsMoreScreen() {
   const { isDark } = useThemeColors();
   const insets = usePageInsets();
   const IOS = Platform.OS === 'ios';
+  const IPAD = IOS && (Platform as { isPad?: boolean }).isPad === true;
   const lap = useLaptop();
   const page: { title: string; intro: string; body: React.ReactNode; /** draws its own card */ bare?: boolean } =
     p === 'ai'
-      ? { title: t('AI on this phone'), intro: IOS ? t('Ask StayOdds runs on your iPhone with Apple Intelligence: free, private and with no internet needed.') : t('Ask StayOdds runs on your phone with Gemini Nano: free and private.'), body: <AITestCard /> }
+      ? { title: IPAD ? t('AI on this iPad') : t('AI on this phone'), intro: IPAD ? t('Ask StayOdds runs on your iPad with Apple Intelligence: free, private and with no internet needed.') : IOS ? t('Ask StayOdds runs on your iPhone with Apple Intelligence: free, private and with no internet needed.') : t('Ask StayOdds runs on your phone with Gemini Nano: free and private.'), body: <AITestCard />, bare: true }
       : p === 'demo'
-        ? { title: t('Demo and try-outs'), intro: t('See the newest features with a sample trip, without changing your own.'), body: <DemoControls /> }
+        ? { title: t('Demo and try-outs'), intro: t('See the newest features with a sample trip, without changing your own.'), body: <DemoControls />, bare: true }
         : p === 'flights'
         ? { title: t('Check my flights'), intro: t('If a time or a gate looks wrong, check it here. Nothing in your trip changes unless you say so.'), body: <CheckFlights /> }
         : p === 'icon'

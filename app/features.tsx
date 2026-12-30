@@ -156,7 +156,8 @@ function sections(isSplitScreen: boolean, toMap: () => void): { id: string; titl
         ...(MAP_READY ? [{ ion: 'git-compare-outline', md: 'compare-arrows', title: t('Comparison map widget'), sub: t('Your two hotels on a map, on your Home Screen'), how: t('Add a StayOdds widget and choose Comparison map. Press and hold it to pick the two hotels.') }] : []),
         ...(IOS
           ? [
-              { ion: 'moon-outline', md: 'bedtime', title: t('StandBy'), sub: t('Your trip on the bedside clock'), how: t('Add a StayOdds widget, then charge your iPhone on its side with the screen locked. Swipe up on a widget in StandBy to pick StayOdds.') },
+              // StandBy, the Watch and the Camera Control belong to an iPhone
+              ...(IPAD ? [] : [{ ion: 'moon-outline', md: 'bedtime', title: t('StandBy'), sub: t('Your trip on the bedside clock'), how: t('Add a StayOdds widget, then charge your iPhone on its side with the screen locked. Swipe up on a widget in StandBy to pick StayOdds.') }]),
               {
                 ion: 'mic-outline',
                 md: 'mic',
@@ -165,8 +166,8 @@ function sections(isSplitScreen: boolean, toMap: () => void): { id: string; titl
                 how: t('Say things like "What\'s the StayOdds score for Capella Bangkok?", "Check my next StayOdds trip" or "Drive to my StayOdds hotel". They are in the Shortcuts app and the Action button too.'),
               },
               { ion: 'chatbubble-ellipses-outline', md: 'chat', title: t('Hotel vote in Messages'), sub: t('Let friends vote on which hotel to book'), how: t('In a Messages chat, tap +, choose StayOdds, then pick the hotels to vote on.') },
-              { ion: 'watch-outline', md: 'watch', title: t('Apple Watch'), sub: t('Your trip and flight timer on your wrist'), how: t('Open the Watch app on your iPhone and install StayOdds under Available Apps. Add the StayOdds complication to a watch face.') },
-              { ion: 'camera-outline', md: 'photo-camera', title: t('Visual Intelligence'), sub: t('Point your camera at a hotel to see its score'), how: t('Press and hold the Camera Control (or use the Visual Intelligence button), point at a hotel or its sign, then tap Search and choose StayOdds.') },
+              ...(IPAD ? [] : [{ ion: 'watch-outline', md: 'watch', title: t('Apple Watch'), sub: t('Your trip and flight timer on your wrist'), how: t('Open the Watch app on your iPhone and install StayOdds under Available Apps. Add the StayOdds complication to a watch face.') },
+              { ion: 'camera-outline', md: 'photo-camera', title: t('Visual Intelligence'), sub: t('Point your camera at a hotel to see its score'), how: t('Press and hold the Camera Control (or use the Visual Intelligence button), point at a hotel or its sign, then tap Search and choose StayOdds.') }]),
             ]
           : [{ ion: 'watch-outline', md: 'watch', title: t('Wear OS watch'), sub: t('Your trip and flight timer on your wrist'), how: t('Open the Play Store on your watch, search for StayOdds and tap Install. Open StayOdds on your phone once so your trip reaches the watch.') }]),
         ...(postcardAvailable()
@@ -295,7 +296,7 @@ function SimpleFeatures() {
             card('flights', t('Live times and your passport'), FACES.flights),
             card('trips', t('Plan, share and pack'), FACES.trips),
             card('prices', t('The cheapest weeks to go'), FACES.prices),
-            card('phone', t('Widgets, watch and voice'), FACES.phone),
+            card('phone', IPAD ? t('Widgets') : t('Widgets, watch and voice'), FACES.phone),
             card('ai', t('Ask, watch and play'), FACES.ai),
           ];
           const row = (a: number, b: number) => <View key={a} style={{ flex: 1, flexDirection: 'row', gap: GAP }}>{rest.slice(a, b)}</View>;

@@ -36,6 +36,7 @@ import { useThemeColors } from '../lib/theme';
 import { setSimplePages, SIMPLE_PAGES, useSimpleViews, type SimplePageKey } from '../lib/simpleHome';
 
 const IOS = Platform.OS === 'ios';
+const IPAD = IOS && (Platform as { isPad?: boolean }).isPad === true;
 type Icon = React.ComponentProps<typeof LineRow>['icon'];
 type OpenKey = 'pages' | 'look' | 'temp' | 'lang' | 'cur' | 'zone';
 /** one setting: its line, and the words the search finds it by */
@@ -314,7 +315,7 @@ export default function SettingsScreen() {
           }
         : null,
     connect: { id: 'connect', words: `${t('Connect your AI')} ChatGPT Claude Gemini`, row: <LineRow icon="sparkles-outline" title={t('Connect your AI')} sub={t('ChatGPT, Claude, Gemini and more')} onPress={go('/connect-ai')} /> },
-    phoneAi: line('phoneAi', 'hardware-chip-outline', t('AI on this phone'), more('ai'), IOS ? t('Apple Intelligence: free and private') : t('Gemini Nano: free and private')),
+    phoneAi: line('phoneAi', 'hardware-chip-outline', IPAD ? t('AI on this iPad') : t('AI on this phone'), more('ai'), IOS ? t('Apple Intelligence: free and private') : t('Gemini Nano: free and private')),
     widget: widgetMakerAvailable() ? line('widget', 'color-wand-outline', t('Make a widget'), go('/widget-maker'), t('Say what you want on your Home Screen')) : null,
     oliver: line('oliver', 'map-outline', t('Plan it like Uncharted Itinerary'), go('/plan-like-oliver'), t('A route from hotels we stayed in and filmed')),
     game: line('game', 'game-controller-outline', t('Higher or Lower'), go('/higher-lower'), t('Guess which hotel scores higher')),

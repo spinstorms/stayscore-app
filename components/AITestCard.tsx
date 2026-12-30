@@ -33,7 +33,8 @@ export function AITestCard() {
   const card = isDark ? dkTone('#221D19') : '#FFF7F0';
   const border = isDark ? dkTone('#3A3029') : '#F2D7C3';
   const model = String((Platform.constants as any)?.Model || (Platform.constants as any)?.model || '').trim();
-  const os = Platform.OS === 'ios' ? `iOS ${Platform.Version}` : `Android ${(Platform.constants as any)?.Release ?? Platform.Version}`;
+  const isPad = Platform.OS === 'ios' && Boolean((Platform as { isPad?: boolean }).isPad);
+  const os = Platform.OS === 'ios' ? `${isPad ? 'iPadOS' : 'iOS'} ${Platform.Version}` : `Android ${(Platform.constants as any)?.Release ?? Platform.Version}`;
 
   // Oliver, 10 Dec 2026: his Pixel 11 Pro Fold said "Not on this phone" while the real error was AICore refusing to
   // connect (GenAiException 601 BINDING_FAILURE / CONNECTION_ERROR). Gemini Nano is there; Android's AI service isn't answering.
@@ -42,7 +43,6 @@ export function AITestCard() {
   const aicoreCode = (/code (\d{3})/i.exec(test?.detail || '') || [])[1] || '';
 
   // an iPad is not a phone (QA 12 Dec 2026): iPad wording where it shows
-  const isPad = Platform.OS === 'ios' && Boolean((Platform as { isPad?: boolean }).isPad);
   const statusText = ai.available
     ? isPad ? t('Ready on this iPad') : t('Ready on this phone')
     : ai.reason === 'downloading'

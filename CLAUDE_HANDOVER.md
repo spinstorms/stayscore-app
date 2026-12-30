@@ -36,7 +36,7 @@
 - Taiwan's TDX reader is live (`fromTaiwan`, website `_shared/airports.ts`): a real look at CI 220 from Songshan gave gate 05, Terminal 1.
 - Google Wallet status cards: the button opens the airline's or hotel's own site (`issuer-sites.js`), and adding a card again updates it.
 - Android Lock Screen: Face Unlock's "Skip lock screen" hides EVERY card on the lit lock screen (Oliver's Pixel, solved).
-- To look at: iOS noted about 1 GB of disk writes in 4.6 hours of heavy use on Oliver's Duo (1.8.4, no action taken by iOS).
+- Settled 30 Dec 2026: the ~1 GB of disk writes iOS noted on the Duo is photos saved the first time they are seen (measured: 77 MB for a ten-page tour, 0.2 MB for the same tour again, 0.1 MB in 45 s idle) plus the 15 MB hotel list at most twice a day. No bug.
 
 **29 Dec 2026 20:50 (Mac Claude): 1.8.6 (109) IS WITH APPLE, WAITING FOR REVIEW; NEW GOOGLE WALLET STATUS CARDS**
 
