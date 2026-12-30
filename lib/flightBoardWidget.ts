@@ -4,6 +4,7 @@
  * widget works out the stage itself from the times (before, boarding, in the air, landed), so it moves on with the
  * app closed. Written into the widget snapshot as `flightBoard` by lib/widgetSync.ts.
  */
+import { openFlightLink } from './openFlightLink';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { atLeastVersion } from './nativeVersion';
 import Constants from 'expo-constants';
@@ -277,6 +278,6 @@ export async function buildFlightBoard(
     regionKey: region(leg.toCode),
     demo: isDemo || undefined,
     plane: flight && !isDemo && dep < now && arr > now ? heardForWidgets(leg.carrier, now) : undefined,
-    deepLink: best.who ? `stayodds://flights?carrier=${encodeURIComponent(leg.carrier || '')}&date=${leg.date}` : 'stayodds://my-trips',
+    deepLink: openFlightLink(leg),
   };
 }

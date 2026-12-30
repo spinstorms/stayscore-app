@@ -1041,3 +1041,5 @@ Hotel pages: the look at the entrance (Look Around, Street View) is now the firs
 2026-12-30 Flight page: one big thing first (the countdown, the gate sign, the bags belt), your home time large under the arrival, everything else open underneath, seat and booking at the bottom
 2026-12-30 Flight page: the time at home without the little house
 Compare: the photo opens the hotel and a pen on it changes it, The hotels straight after Verdict, Swap, Add a third, Link and Share as buttons, and the hotel list's X no longer hides behind the clock on a closed Duo
+A flight always opens its own page: from its notification, Lock Screen card, widget and the card on Home, also when it is in no trip (the Aeromexico notification opened the Thailand trip)
+Compare Quick view: the photo opens the hotel and the pen changes it, as on the full page

@@ -128,10 +128,13 @@ export function SotdTop({ hotels, onOpen }: { hotels: Hotel[]; onOpen: (h: Hotel
   return <LaptopHotel h={sotd.h} line={[t('Score of the day'), sotd.h.location || sotd.h.country].filter(Boolean).join(' · ')} onPress={() => onOpen(sotd.h)} />;
 }
 
+/** a flight opens its own page, never Trips: one added by its number is in no trip (Oliver, 30 Dec 2026) */
+const toFlight = (leg: NextFlight['leg']) => go({ pathname: '/flights', params: { carrier: leg.carrier || '', date: leg.date || '' } });
+
 function TodayTop({ hotels, trips, onOpen }: Pick<Props, 'hotels' | 'trips' | 'onOpen'>) {
   const flight = useFlightOnTop(trips, hotels);
   if (!flight) return <SotdTop hotels={hotels} onOpen={onOpen} />;
-  return <FlightIslandCard hotels={hotels} trip={flight.trip} next={flight.next} onOpen={() => go(routes.trips())} fill hideRing marginBottom={0} />;
+  return <FlightIslandCard hotels={hotels} trip={flight.trip} next={flight.next} onOpen={() => toFlight(flight.next.leg)} fill hideRing marginBottom={0} />;
 }
 
 function NearTop({ hotels, top, onOpen }: Pick<Props, 'hotels' | 'top' | 'onOpen'>) {
@@ -270,7 +273,7 @@ function FlightToday({ hotels, trip, next, onOpenTrips }: { hotels: Hotel[]; tri
     return () => clearInterval(id);
   }, []);
   const dep = lt.depart?.getTime();
-  if (demoOn || (!demo && dep != null && now > dep - 24 * 3600000)) return <FlightIslandCard hotels={hotels} trip={trip} next={next} onOpen={onOpenTrips} hideRing marginBottom={0} />;
+  if (demoOn || (!demo && dep != null && now > dep - 24 * 3600000)) return <FlightIslandCard hotels={hotels} trip={trip} next={next} onOpen={() => toFlight(leg)} hideRing marginBottom={0} />;
   const plane = planes.find((x) => !failed.includes(x.uri));
   const photo = plane ? { uri: plane.uri } : stay ? resolveHotelPhotoSource(stay.id, stay.thumbnail) : undefined;
   const place = lt.arrivePlace || leg.toCode || trip.name;
@@ -452,7 +455,7 @@ function Today({ w, hotels, trips, recentIds, focused, tentTip, foldGap, onOpen,
     lines.push(<LineRow key={watchKey(x)} lead={<Thumb h={h} />} title={h.name} sub={`${t('Price you are watching')} · ${t('{0} to {1}', { 0: shortDate(x.checkIn), 1: shortDate(x.checkOut) })}`} end={price(x.lastTotal, x.currency)} onPress={() => onOpen(h)} />);
   }
   if (example && next) lines.push(<ExampleFlightRow key="example-flight" next={next} />);
-  const flight = example || (lap && flying && flying.trip.id === trip?.id) ? null : trip && next ? <FlightToday key={trip.id} hotels={hotels} trip={trip} next={next} onOpenTrips={openTrip} /> : trip ? (
+  const flight = example || (lap && flying && flying.trip.id === trip?.id) ? null : trip && next ? <FlightToday key={trip.id} hotels={hotels} trip={trip} next={next} onOpenTrips={() => (trip.id && trip.hotelIds.length ? go({ pathname: '/my-trips', params: { trip: trip.id } }) : toFlight(next.leg))} /> : trip ? (
     // without a flight this photo is all there is in its column, so it stands as tall as the column beside it
     <View style={{ flexDirection: 'row', flexGrow: two ? 1 : 0 }}><TripPhotoTile hotels={hotels} trips={trips} tripId={trip.id} onOpenTrips={openTrip} height={two ? 280 : 230} stretch={two} /></View>
   ) : <NextFlightCard hotels={hotels} trips={trips} onOpen={openTrip} />;

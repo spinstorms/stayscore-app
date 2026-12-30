@@ -21,7 +21,7 @@ import { REGIONAL_PHOTO_ASSETS } from '../lib/regionalPhotoAssets';
 import { lightImpact, selectionTick } from '../lib/haptics';
 import { HOME_HOTEL_PHOTOS, HOME_TINY } from '../lib/homePhotos';
 import { t } from '../lib/i18n';
-import { useAndroidBarSpace, useTabSideInsetStyle } from '../lib/layout';
+import { useAndroidBarSpace, useRailInsets, useTabSideInsetStyle } from '../lib/layout';
 import { airportTown } from '../lib/legSlots';
 import { useLocalPriceRange } from '../lib/localPriceRange';
 import { fixPlaceTypos, hotelsNamedIn } from '../lib/onDeviceAI';
@@ -45,6 +45,7 @@ import { usePastTrips } from '../lib/usePastTrips';
 import { watchBelongs } from '../lib/watchPlaces';
 import { ScorePlate } from './GapChip';
 import { BrandPlate } from './BrandPlate';
+import { ComparePen } from './ComparePen';
 import { shortHotel } from './CompareMapSheet';
 import { FloatIn, PressableBounce } from './Motion';
 import { SearchSuggestions } from './SearchSuggestions';
@@ -709,6 +710,8 @@ const cardName = (n: string) => (n.length > 32 ? shortHotel(n) : n);
 export function SimpleCompare() {
   const { colors, isDark } = useThemeColors();
   const insets = useSafeAreaInsets();
+  // a shut Duo: the clock's column lies over the sheet's top right
+  const rail = useRailInsets();
   const { hotels, compareA, compareB, compareC, setCompareA, setCompareB, setCompareC } = useStayOdds();
   const a = useMemo(() => hotels.find((h) => h.id === compareA) ?? hotels[0], [hotels, compareA]);
   const b = useMemo(() => hotels.find((h) => h.id === compareB && h.id !== a?.id) ?? hotels.find((h) => h.id !== a?.id), [hotels, compareB, a]);
@@ -725,7 +728,11 @@ export function SimpleCompare() {
   }, [side, q, hotels, a, b, c]);
   const card = (h: Hotel | undefined, s: 'a' | 'b' | 'c') =>
     h ? (
-      <Choice key={s} big={!c} clear={s === 'c' ? 66 : undefined} title={cardName(h.name)} sub={`${h.location || h.country} · ${t('Tap to change')}`} {...sharpFace(h.id, h.thumbnail)} logo={<BrandPlate brand={h.brand} hotelId={h.id} height={20} maxWidth={110} />} onPress={() => { setQ(''); setSide(s); }} />
+      // the photo opens the hotel and the pen changes it, as on the full page (Oliver, 30 Dec 2026)
+      <View key={s} style={{ flex: 1 }}>
+        <Choice big={!c} clear={s === 'c' ? 66 : undefined} title={cardName(h.name)} sub={h.location || h.country} {...sharpFace(h.id, h.thumbnail)} logo={<BrandPlate brand={h.brand} hotelId={h.id} height={20} maxWidth={110} />} onPress={() => openHotel(h.id)} />
+        <ComparePen name={h.name} size={42} onPress={() => { setQ(''); setSide(s); }} style={{ right: 12, top: 12 }} />
+      </View>
     ) : null;
   // side by side when there is more width than height, else one over the other
   const cards = (w: number, h: number, flat?: boolean) => {
@@ -748,7 +755,7 @@ export function SimpleCompare() {
         {(c ? [1 / 3, 2 / 3] : [1 / 2]).map((at) => {
           const size = c ? 48 : 62;
           return (
-            <View key={at} pointerEvents="none" style={[st.vs, { width: size, height: size, borderRadius: size / 2, position: 'absolute' }, row ? { left: w * at - size / 2, top: h / 2 - size / 2 } : { right: 22, top: h * at - size / 2 }]}>
+            <View key={at} pointerEvents="none" style={[st.vs, { width: size, height: size, borderRadius: size / 2, position: 'absolute' }, row ? { left: w * at - size / 2, top: h / 2 - size / 2 } : { right: 84, top: h * at - size / 2 }]}>
               <Text style={{ color: '#C2410C', fontSize: c ? 16 : 20, fontWeight: '900' }} maxFontSizeMultiplier={1.1}>VS</Text>
             </View>
           );
@@ -788,7 +795,7 @@ export function SimpleCompare() {
       </SimplePage>
       <Modal visible={side !== null} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setSide(null)}>
         <View style={{ flex: 1, backgroundColor: colors.sand, paddingHorizontal: 18, paddingTop: Platform.OS === 'android' ? insets.top + 14 : 18, gap: GAP }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', paddingRight: Platform.OS === 'ios' ? rail.right : 0 }}>
             <Text style={{ flex: 1, fontSize: 26, fontWeight: '900', color: colors.inkPrimary }} maxFontSizeMultiplier={1.3}>{t('Choose a hotel')}</Text>
             <PressableBounce onPress={() => setSide(null)} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('Close')} style={[st.round, { backgroundColor: isDark ? '#2B2521' : '#FFFFFF' }]}>
               <Ionicons name="close" size={20} color={colors.inkPrimary} />

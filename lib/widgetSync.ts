@@ -11,6 +11,7 @@ import { flagForCountry, flagForRegion } from './regionFlags';
 import { autoLiveEnabled } from './liveSettings';
 import { baseHotelId, legFlights, orderedStopIds, type TransportLeg } from './tripExport';
 import { t } from './i18n';
+import { openFlightLink } from './openFlightLink';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState, Platform } from 'react-native';
 import { BRAND_LOGO_ASSETS, CARD_PHOTO_ASSETS } from './bundledMedia';
@@ -2268,7 +2269,10 @@ export async function healAndroidFlightCard(): Promise<void> {
     // swiped away stays away
     if (!cur || cur.hidden || !(Number(cur.arriveAtMs) > Date.now() - 6 * 3600000)) return;
     const right = await onDataClock(cur);
-    if (right.schedArriveAtMs === cur.schedArriveAtMs) return;
+    // a card put up before 30 Dec 2026 opened the Flights page, not its own flight
+    const link = cur.flightNumber && cur.statusLabel !== 'DEMO' ? openFlightLink({ carrier: String(cur.flightNumber), date: cur.flightDate ? String(cur.flightDate) : undefined }) : cur.deepLink;
+    if (right.schedArriveAtMs === cur.schedArriveAtMs && link === cur.deepLink) return;
+    right.deepLink = link;
     delete right.register;
     await startAndroidLiveFlightNotification(right as Parameters<typeof startAndroidLiveFlightNotification>[0]);
   } catch {

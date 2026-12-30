@@ -1,3 +1,4 @@
+import { openFlightLink } from '../lib/openFlightLink';
 import { isTripShared, noteLocalChange, onSyncedMeta } from '../lib/sync';
 import { isPastTrip, tripEnd, tripLeaves, tripStart } from '../lib/pastTrips';
 import { countryFilter } from '../lib/countrySearch';
@@ -1909,7 +1910,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
     const deepLink =
       !flying && typeof next.hotel.lat === 'number' && typeof next.hotel.lng === 'number' && !(next.hotel.lat === 0 && next.hotel.lng === 0)
         ? directionsDeepLink(next.hotel.lat, next.hotel.lng, next.hotel.name, next.hotel.id)
-        : 'stayodds://my-trips';
+        : flying && leg ? openFlightLink(leg) : 'stayodds://my-trips';
 
     if (Platform.OS === 'ios') {
       if (targetMs - Date.now() > 12 * 3600 * 1000) {

@@ -167,7 +167,10 @@ internal object FlightPush {
         description = "Delays, gates, new landing times and baggage belts for your flight."
       })
     }
-    val open = Intent(Intent.ACTION_VIEW, Uri.parse("stayodds://flights")).apply {
+    // the flight the message is about ("AM 8: new gate"), not whichever one the Flights page would pick (30 Dec 2026)
+    val code = Regex("^([A-Z0-9]{2}) ?(\\d{1,4})\\b").find(title)
+    val link = if (code == null) "stayodds://flights" else "stayodds://flights?carrier=${code.groupValues[1]}${code.groupValues[2]}"
+    val open = Intent(Intent.ACTION_VIEW, Uri.parse(link)).apply {
       setPackage(context.packageName)
       flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
     }

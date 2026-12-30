@@ -2591,7 +2591,7 @@ const FLIGHT_TABS: readonly PageTab<FlightsTab>[] = [
   { k: 'passport', n: 'Passport' },
 ];
 
-export default function FlightsScreen({ openAdd, openNumber, openHotels, openCarrier, openDate, openTab, openHistory, openShared }: { /** a flight number to have ready in that sheet (the website's "open in the app") */ openNumber?: string; /** from the simple page: the Add a flight sheet first */ openAdd?: boolean; /** the hotel passport's own button was tapped */ openHotels?: boolean; /** a flight someone shared (stayodds.com/flight/) */ openShared?: { f?: string; a?: string; b?: string; t?: string; u?: string }; /** a flight history file opened with StayOdds */ openHistory?: string; openCarrier?: string; openDate?: string; /** from the Passport widget / complication: stayodds://flights?tab=passport */ openTab?: 'map' | 'family' | 'passport' } = {}) {
+export default function FlightsScreen({ openAdd, openNumber, openHotels, openCarrier, openDate, openTap, openTab, openHistory, openShared }: { /** a new one for each tap on a flight's card, notification or widget */ openTap?: string; /** a flight number to have ready in that sheet (the website's "open in the app") */ openNumber?: string; /** from the simple page: the Add a flight sheet first */ openAdd?: boolean; /** the hotel passport's own button was tapped */ openHotels?: boolean; /** a flight someone shared (stayodds.com/flight/) */ openShared?: { f?: string; a?: string; b?: string; t?: string; u?: string }; /** a flight history file opened with StayOdds */ openHistory?: string; openCarrier?: string; openDate?: string; /** from the Passport widget / complication: stayodds://flights?tab=passport */ openTab?: 'map' | 'family' | 'passport' } = {}) {
   const { hotels: allHotels, tripCollections } = useStayOdds();
   const deleteThisFlight = useDeleteFlight();
   const places = usePastPlaces();
@@ -2792,7 +2792,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
   // follows the flight, so the planner's flight buttons lead here)
   const opened = useRef(''); // the link already opened, so the next widget tap opens its own flight
   useEffect(() => {
-    const link = `${openCarrier}|${openDate ?? ''}`;
+    const link = `${openCarrier}|${openDate ?? ''}|${openTap ?? ''}`;
     if (!openCarrier || !flights || !family || opened.current === link) return;
     const norm = (v?: string) => (v || '').replace(/\s+/g, '').toUpperCase();
     const match = (f: FlightItem) => norm(f.leg.carrier) === norm(openCarrier) && (!openDate || f.leg.date === openDate);
@@ -2806,7 +2806,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
     showCard(true);
     // folded: start low, after the first layout has worked out how low that is
     setTimeout(() => peekRef.current && snapSheet(true), 50);
-  }, [flights, family, openCarrier, openDate, showCard, snapSheet]);
+  }, [flights, family, openCarrier, openDate, openTap, showCard, snapSheet]);
 
   const avail = winW - rail.left - rail.right;
   // a flight someone shared: open it when it's already here (yours or one you follow), else offer to follow it

@@ -212,6 +212,9 @@ export function useLooseFlight(): NextFlight | null {
   return best;
 }
 
+/** a flight opens its own page (Oliver, 30 Dec 2026) */
+const toFlight = (leg: NextFlight['leg']) => router.push({ pathname: '/flights', params: { carrier: leg.carrier || '', date: leg.date || '' } } as never);
+
 /** Your next flight on the Flights card, over a photo of where it goes (Oliver, 27 Dec 2026: "I do have flight details in the app, so why isn't it showing it?") */
 export function NextFlightChoice({ f, big, onPress }: { f: NextFlight; big?: boolean; onPress?: () => void }) {
   const home = useHomeTimeZone();
@@ -236,7 +239,7 @@ export function NextFlightChoice({ f, big, onPress }: { f: NextFlight; big?: boo
       tiny={HOME_TINY.globe}
       backup={iso ? countryPhotoOnline(iso) : undefined}
       onError={() => setNoFile(true)}
-      onPress={onPress ?? (() => router.push('/flights' as never))}
+      onPress={onPress ?? (() => toFlight(f.leg))}
     />
   );
 }
@@ -307,7 +310,7 @@ function useHomeCards(hotels: Hotel[], trips: TripCollection[]) {
 export function SimpleHomeTop({ hotels, trips }: { hotels: Hotel[]; trips: TripCollection[] }) {
   const { soon, flightTrip, hotelsCard } = useHomeCards(hotels, trips);
   if (!soon || !flightTrip) return <>{hotelsCard(true)}</>;
-  return <View ref={walkRef('flights')} collapsable={false} style={{ flex: 1 }}><FlightIslandCard hotels={hotels} trip={flightTrip} next={soon} onOpen={() => router.push('/flights' as never)} fill hideRing marginBottom={0} /></View>;
+  return <View ref={walkRef('flights')} collapsable={false} style={{ flex: 1 }}><FlightIslandCard hotels={hotels} trip={flightTrip} next={soon} onOpen={() => toFlight(soon.leg)} fill hideRing marginBottom={0} /></View>;
 }
 
 /**
@@ -328,7 +331,7 @@ export function SimpleHome({ hotels, trips, width, height, lap }: { hotels: Hote
   const factOver = !wide && !soon && height - 62 - 78 - GAP >= 3 * 128 + 2 * GAP;
   const room = Math.max(beside ? 300 : wide ? 420 : 3 * 118 + 2 * GAP, height - (wide ? 106 : 62) - (factOver ? 78 + GAP : 0));
 
-  const today = soon && flightTrip ? <View ref={walkRef('flights')} collapsable={false} style={beside ? { flex: 1 } : undefined}><FlightIslandCard hotels={hotels} trip={flightTrip} next={soon} onOpen={() => router.push('/flights' as never)} fill={beside} hideRing={!wide} marginBottom={0} /></View> : null;
+  const today = soon && flightTrip ? <View ref={walkRef('flights')} collapsable={false} style={beside ? { flex: 1 } : undefined}><FlightIslandCard hotels={hotels} trip={flightTrip} next={soon} onOpen={() => toFlight(soon.leg)} fill={beside} hideRing={!wide} marginBottom={0} /></View> : null;
 
   // each arrangement is its own set of boxes: a phone being opened kept the closed one's heights, and the cards ran under
   // the box below them (28 Dec 2026)

@@ -25,6 +25,10 @@ export function redirectSystemPath({ path }: { path: string; initial: boolean })
     const lk = path.match(/^(?:https?:\/\/(?:www\.)?stayodds\.com)?\/?link\/?[?#](.*)$/i);
     if (lk) return `/link?${lk[1]}`;
     // a flight someone shared (stayodds.com/flight/?f=..): offer to follow it in Family
+    // a flight's notification, card or widget: each tap counts, so a second tap comes back to that flight after you have
+    // looked at another one (30 Dec 2026)
+    const fl = path.match(/^(?:stayodds:\/\/|\/)?\/?flights\/?\?(.*\bcarrier=.*)$/i);
+    if (fl) return `/flights?${fl[1]}&tap=${Date.now()}`;
     const fp = path.match(/^(?:https?:\/\/(?:www\.)?stayodds\.com|stayodds:\/)?\/?flight\/?\?([^#]*)/i);
     if (fp) return `/flights?${fp[1]}`;
     // Watch, Deals and Holidays are tabs on wide screens only: on a phone these links (the Latest film widget uses

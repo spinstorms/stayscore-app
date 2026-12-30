@@ -1,3 +1,4 @@
+import { openFlightLink } from './openFlightLink';
 import { airportTown } from './legSlots';
 import { widgetName } from './widgetName';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -183,7 +184,7 @@ function androidCard(best: { leg: TransportLeg; dep: number; arr?: number }, p: 
     title: `${best.leg.fromCode || ''} → ${best.leg.toCode || ''}`,
     subtitle: p.subtitle || '',
     targetTimestampMs: best.dep > now ? best.dep : best.arr ?? best.dep,
-    deepLink: 'stayodds://flights',
+    deepLink: openFlightLink(best.leg),
     flightCode: (best.leg.carrier || '').toUpperCase() || undefined,
     fromCode: best.leg.fromCode,
     toCode: best.leg.toCode,
@@ -279,7 +280,7 @@ export async function flightLivePayload(leg: TransportLeg, tripName: string, hot
       subtitle: lt.arriveLocal ? `Lands ${lt.arriveLocal}${lt.arrivePlace ? ` ${lt.arrivePlace}` : ''}` : leg.carrier || '',
       flightCode: [leg.carrier, leg.aircraft ? aircraftShort(leg.aircraft) : null].filter(Boolean).join(' · ') || undefined,
       mode: 'flight',
-      deepLink: 'stayodds://my-trips',
+      deepLink: openFlightLink(leg),
       statusLabel: 'FLIGHT',
       targetTimestampMs: arr ?? dep,
       fromCode: leg.fromCode,
