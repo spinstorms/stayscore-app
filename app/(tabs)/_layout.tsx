@@ -123,7 +123,9 @@ export default function TabsLayout() {
     return (
       // the standard system tab bar everywhere (top bar on iPad, rail on the Duo); the iPad sidebar was tried and dropped
       <NativeTabs
-        tintColor={isDark ? '#FF8B5E' : '#E8501A'}
+        // the iPad's bar stays light grey at night until a native build (next build list), and orange on it could not be read:
+        // the open tab is plain white there (30 Dec 2026)
+        tintColor={isDark ? (Platform.OS === 'ios' && Platform.isPad ? '#FFFFFF' : '#FF8B5E') : '#E8501A'}
         minimizeBehavior="onScrollDown"
       >
         <NativeTabs.Trigger name="(trip)">
