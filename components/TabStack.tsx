@@ -140,7 +140,8 @@ export function TabStack({
   return (
     <Stack
       // each tab's page floats in when you open it and whenever you come back to the tab (Oliver 20 Dec)
-      screenLayout={({ navigation, children }) => <ScreenEnter navigation={navigation} replayOnFocus>{children}</ScreenEnter>}
+      // Android's map stays still: Google's map cannot fade or glide with the page, only its boxes slide in
+      screenLayout={({ navigation, route, children }) => (route.name === 'hotel-map' && Platform.OS === 'android' ? <>{children}</> : <ScreenEnter navigation={navigation} replayOnFocus>{children}</ScreenEnter>)}
       screenOptions={options}
     >
       <Stack.Screen

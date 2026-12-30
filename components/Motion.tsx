@@ -64,6 +64,8 @@ const ANDROID = Platform.OS === 'android';
 // iPhone (Oliver, 28 Dec 2026: "the animations are really fast on the iPhone now ... almost just popping up"): it had stayed at the
 // quicker speeds of the 27th. Its springs are softer now, so both phones take the same time.
 const SETTLE = Easing.bezier(0.25, 0.75, 0.3, 1);
+// how far a card rises: on Android it can be seen from the start, so never further than the gap to the next box
+const RISE = Platform.OS === 'android' ? 12 : 46;
 
 export function riseIn(i: number) {
   if (ANDROID) {
@@ -101,8 +103,11 @@ export function Rise({ i = 0, style, children }: { i?: number; style?: StyleProp
  */
 export function ScreenEnter({ navigation, replayOnFocus = false, children }: { navigation?: { isFocused?: () => boolean; addListener: (e: 'focus' | 'blur', cb: () => void) => () => void }; replayOnFocus?: boolean; children: React.ReactNode }) {
   const still = useReduceMotion();
-  const y = useSharedValue(still ? 0 : ANDROID ? 48 : 52);
-  const o = useSharedValue(still ? 1 : 0);
+  // Android changes tab at once, so a tab page that started from nothing left an empty screen for a moment, cream on most pages
+  // and black over the map (Oliver's Pixel, 30 Dec 2026): there the page is always drawn, and only rises
+  const solid = ANDROID && replayOnFocus;
+  const y = useSharedValue(still ? 0 : ANDROID ? (solid ? 28 : 48) : 52);
+  const o = useSharedValue(still || solid ? 1 : 0);
   const sc = useSharedValue(still || ANDROID ? 1 : 0.97);
   // a tab made in the background has not been seen yet, so its first opening plays too (Oliver, 27 Dec 2026: "I'm not
   // really sure there's much animations": the entrance had played while the tab was hidden)
@@ -121,11 +126,11 @@ export function ScreenEnter({ navigation, replayOnFocus = false, children }: { n
     if (ANDROID) {
       // no whole-page scale on Android: scaling a page with a map and photos redraws all of it every frame (choppy);
       // a short eased glide and fade, started a frame late so it doesn't fight the page being built
-      y.value = again ? 28 : 48;
-      o.value = 0;
+      y.value = again || solid ? 28 : 48;
+      o.value = solid ? 1 : 0;
       sc.value = 1;
       y.value = withDelay(32, withTiming(0, { duration: again ? 420 : 640, easing: SETTLE }));
-      o.value = withDelay(32, withTiming(1, { duration: again ? 260 : 420, easing: Easing.out(Easing.quad) }));
+      if (!solid) o.value = withDelay(32, withTiming(1, { duration: again ? 260 : 420, easing: Easing.out(Easing.quad) }));
       return;
     }
     const spring = again ? { damping: 17, stiffness: 95, mass: 1 } : { damping: 14, stiffness: 62, mass: 1 };
@@ -141,10 +146,14 @@ export function ScreenEnter({ navigation, replayOnFocus = false, children }: { n
     if (!replayOnFocus || !navigation) return;
     // coming back from a page on top, this one was in view already as that slid away: fading it in again made it blink
     let under = false;
+    let ready: ReturnType<typeof setTimeout> | undefined;
     const offBlur = navigation.addListener('blur', () => {
       under = pageOnTop(root as never);
+      // Android: lowered while out of sight, so the next visit only rises. Lowering it on arrival showed as a small drop first
+      if (solid && !under && !stillRef.current) ready = setTimeout(() => { y.value = 28; }, 260);
     });
     const offFocus = navigation.addListener('focus', () => {
+      clearTimeout(ready);
       if (first.current) {
         first.current = false;
         return;
@@ -153,6 +162,7 @@ export function ScreenEnter({ navigation, replayOnFocus = false, children }: { n
       under = false;
     });
     return () => {
+      clearTimeout(ready);
       offBlur();
       offFocus();
     };
@@ -273,8 +283,9 @@ export function useCardOpening(seen: boolean, calm = false) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [calm, still, navigation]);
   const card = useAnimatedStyle(() => ({
-    opacity: Math.min(1, p.get() * 1.6),
-    transform: [{ translateY: still ? 0 : (1 - p.get()) * 46 + dip.get() * 9 }, { scale: 1 - dip.get() * 0.035 }],
+    // Android changes tab at once, so cards that start invisible left an empty cream page for a moment: there they only rise
+    opacity: Platform.OS === 'android' ? 1 : Math.min(1, p.get() * 1.6),
+    transform: [{ translateY: still ? 0 : (1 - p.get()) * RISE + dip.get() * 9 }, { scale: 1 - dip.get() * 0.035 }],
   }));
   const photo = useAnimatedStyle(() => ({ transform: [{ scale: still ? 1 : 1.12 - 0.12 * zoom.get() + dip.get() * 0.05 }] }));
   return { card, photo, p };

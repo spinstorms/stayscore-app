@@ -9,7 +9,6 @@ import React, { startTransition, useCallback, useEffect, useMemo, useRef, useSta
 import { requireOptionalNativeModule } from 'expo-modules-core';
 import { BlurTargetView } from 'expo-blur';
 import { setStatusBarStyle } from 'expo-status-bar';
-import { Easing } from 'react-native';
 import { useAdaptiveLayout } from '../../lib/layout';
 import { useDuoRailAtLaunch } from '../../lib/duoRail';
 import { useThemeColors } from '../../lib/theme';
@@ -43,30 +42,6 @@ function TabBarBridge({ props, onProps }: { props: any; onProps: (p: any) => voi
   }, [props.state, onProps]);
   return null;
 }
-
-/**
- * Changing tab on Android: the new page fades in over the old one, which stays solid under it until it is covered. Both used
- * to fade at once and slide sideways: the map went black, the next page snapped in, and a pale strip ran down the edge
- * (Oliver's Pixel, 30 Dec 2026: "kind of flashes up white instead of having a nice smooth transition").
- * Android always puts the arriving page on top, and every page must stay tied to the progress value: with a plain opacity
- * the change never finished and the next page stayed hidden behind the map.
- */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const fadeOver = (focused: boolean) => ({ current }: { current: { progress: any } }) => ({
-  sceneStyle: {
-    opacity: current.progress.interpolate(focused ? { inputRange: [-1, 0, 1], outputRange: [0, 1, 0] } : { inputRange: [-1, -0.999, 0.999, 1], outputRange: [0, 1, 1, 0] }),
-  },
-});
-
-const TAB_TRANSITION_SPEC = {
-  animation: 'timing' as const,
-  config: {
-    // the next page is put in place first: a fade that starts while Android is still busy with that is skipped, and it cuts
-    delay: IOS ? 0 : 90,
-    duration: IOS ? 190 : 270,
-    easing: Easing.out(Easing.cubic),
-  },
-};
 
 export default function TabsLayout() {
   useDuoRailAtLaunch();
@@ -166,21 +141,21 @@ export default function TabsLayout() {
         headerShown: false,
         sceneStyle: { backgroundColor: colors.bgCanvas },
         tabBarPosition: 'bottom',
-        animation: 'fade',
-        transitionSpec: TAB_TRANSITION_SPEC,
+        // The next page is simply there, as Android's own tabs do it, and its cards rise into place (components/Motion). Never fade
+        // whole pages here: Google's map cannot be faded, so every fade to or from it went through black (Oliver's Pixel, 30 Dec 2026)
+        animation: 'none',
       }}
     >
       {TABS.map((t) => (
         <Tabs.Screen
           key={t.name}
           name={t.name}
-          options={({ navigation }) => ({
-            sceneStyleInterpolator: fadeOver(navigation.isFocused()),
+          options={{
             title: tr(t.label),
             lazy: !WARM_ORDER.slice(0, warm).includes(t.name),
             ...(t.wideOnly && !isSplitScreen ? { tabBarButton: () => null, tabBarItemStyle: { display: 'none' as const } } : null),
             tabBarIcon: ({ color }) => <MaterialIcons name={t.md} size={24} color={color as string} />,
-          })}
+          }}
         />
       ))}
     </Tabs>

@@ -51,24 +51,34 @@ const nameOf = (x: ImageProps['source']) => (typeof x === 'string' || typeof x =
  * Android: a photo fades in once, when it first appears. expo-image loads it again, with the same fade, every time its box
  * changes size; two size changes close together (a phone unfolding) and the second wiped the new picture instead of the old
  * one, so the card stayed plain dark blue for good (30 Dec 2026, about one card in three on a test fold). Once a photo is up
- * it swaps with no fade until it becomes another photo.
+ * it swaps with no fade until it becomes another photo. If it does load twice within one fade, it is put up afresh, or it could
+ * stay invisible for good.
  */
 function FadeOnce(props: ImageProps) {
   const name = nameOf(props.source);
   const [up, setUp] = useState<string | null>(null);
+  const [fresh, setFresh] = useState(0);
+  const fading = useRef<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
   const fade = typeof props.transition === 'number' ? props.transition : props.transition?.duration ?? 0;
   if (!fade) return <RawImage {...props} />;
   return (
     <RawImage
+      key={fresh}
       {...props}
       transition={up === name ? 0 : props.transition}
       onLoad={(e) => {
         props.onLoad?.(e);
         if (up === name) return;
+        const twice = fading.current === name;
+        fading.current = name;
         clearTimeout(timer.current);
-        timer.current = setTimeout(() => setUp(name), fade + 80);
+        timer.current = setTimeout(() => {
+          fading.current = null;
+          setUp(name);
+          if (twice) setFresh((n) => n + 1);
+        }, fade + 80);
       }}
     />
   );
