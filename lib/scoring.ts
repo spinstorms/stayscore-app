@@ -1,5 +1,6 @@
 import { gapBand } from './agreement';
 import { fmtNum } from './format';
+import { gapSides } from './guestGap';
 import { getTripadvisor } from './tripadvisor';
 import { Colors } from './theme';
 import type { EditorialRating, Hotel, LinkedYoutubeReview, OfficialAward } from './types';
@@ -391,8 +392,7 @@ function computeStayOddsUncached(
       ? `${formulaSummary} = ${marketOdds}% StayOdds`
       : 'Waiting for live Google guest rating — StayOdds blends verified external scores.';
 
-  const left100 = firstHand ? ours100 : critic100;
-  const right100 = firstHand ? marketOdds : guest100;
+  const { left: left100, right: right100 } = gapSides({ firstHand, ours100, critic100, guest100 });
   const delta100 = left100 != null && right100 != null ? left100 - right100 : null;
 
   let headline = firstHand
@@ -443,13 +443,9 @@ function computeStayOddsUncached(
       : unverifiedEditorial.length > 0
       ? 'Score awarded — unverified'
       : 'No critic score',
-    rightLabel: firstHand ? 'Guest & Critic Consensus' : verifiedGuest ? verifiedGuest.sourceName : 'Real Guest Score',
+    rightLabel: verifiedGuest ? verifiedGuest.sourceName : 'Real Guest Score',
     right100,
-    rightDisplay: firstHand
-      ? marketOdds != null
-        ? `${marketOdds}%`
-        : 'Live Google'
-      : verifiedGuest
+    rightDisplay: verifiedGuest
       ? `${verifiedGuest.rating.toFixed(1)} / ${verifiedGuest.scale}`
       : 'Live Google',
     delta100,

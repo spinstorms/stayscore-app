@@ -1,3 +1,4 @@
+import { guestsOrCritics } from './guestGap';
 import { placeOf } from './priceYearMath';
 import { flightPlusKey, legEnds } from './flightStatus';
 import { cardPlus } from './flightPlus';
@@ -910,9 +911,9 @@ function widgetAwardLabel(a: { awardBody?: string | null; label?: string | null 
 function hotelSnapshot(h: Hotel): WidgetHotelSnapshot {
   const odds = computeStayOdds(h);
   const awards = getVerifiedAwards(h);
-  const delta = odds.opinionGap.delta100;
+  const gap = guestsOrCritics(odds.guest100, odds.critic100);
   // who scores it higher, in words a glance can read: "-15 Gap" read as a mistake on the Pixel widget (Oliver 9 Dec)
-  const gapLabel = delta != null ? (delta > 0 ? `${t('Guests')} +${delta}` : delta < 0 ? `${t('Critics')} +${-delta}` : t('Critics agree')) : null;
+  const gapLabel = gap ? (gap.who === 'guests' ? `${t('Guests')} +${gap.by}` : gap.who === 'critics' ? `${t('Critics')} +${gap.by}` : t('Critics agree')) : null;
   return {
     id: h.id,
     name: widgetName(h.name, h.location),
@@ -921,7 +922,7 @@ function hotelSnapshot(h: Hotel): WidgetHotelSnapshot {
     stayOdds: odds.greatStayOdds,
     guestScore: odds.guest100 ?? null,
     criticScore: odds.critic100 ?? null,
-    gapDelta: delta ?? null,
+    gapDelta: gap ? (gap.who === 'critics' ? -gap.by : gap.by) : null,
     gapLabel: gapLabel ?? undefined,
     awardLabel: widgetAwardLabel(awards[0]),
     deepLink: `stayodds://hotel/${encodeURIComponent(h.id)}`,

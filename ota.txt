@@ -1059,3 +1059,4 @@ Flight board (tent): the plane's speed and height under the time left, instead o
 2026-12-30T05:26Z Hotel Prices: the More button is as tall as the date buttons
 2026-12-30T06:23Z iPad at night: the open tab's name at the top can be read
 2026-12-30T06:46Z Adding or changing a flight: "In the air now" only for the day that plane left
+2026-12-30T07:03Z Guests against our stay counts guests alone; widgets and watches name the higher side of guests and critics correctly
