@@ -316,6 +316,8 @@ public struct WidgetFlightBoard: Codable, Hashable {
   public var homeName: String? = nil
   public var terminal: String? = nil
   public var gate: String? = nil
+  /// the gate it had before this one, while it is a change (the care colours name the old one)
+  public var gateWas: String? = nil
   public var seat: String? = nil
   public var arriveTerminal: String? = nil
   public var baggage: String? = nil

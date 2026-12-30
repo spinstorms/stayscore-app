@@ -8,6 +8,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { atLeastVersion } from './nativeVersion';
 import Constants from 'expo-constants';
 import { flightLogoKeys } from './aircraft';
+import { gateWasBefore } from './gateSeen';
 import { AIRLINE_LOGO_ASSETS } from './airlineLogoAssets';
 import { airportByCode, airportTimeZone, formatInZone } from './airports';
 import { demoFlightState, demoPlane, isDemoLeg, readTripMeta, SHOWCASE_DEMO_META } from './demoTrip';
@@ -63,6 +64,8 @@ export interface WidgetFlightBoard {
   homeName?: string;
   terminal?: string;
   gate?: string;
+  /** the gate it had before this one, while it is a change (lib/gateSeen.ts) */
+  gateWas?: string;
   seat?: string;
   arriveTerminal?: string;
   baggage?: string;
@@ -237,6 +240,7 @@ export async function buildFlightBoard(
   const fromPlace = lt.departPlace || hotel(best.fromId?.split('~r')[0])?.city;
   const toPlace = lt.arrivePlace || h?.city;
   const label = ({ seaplane: 'Seaplane', boat: 'Boat', train: 'Train', transfer: 'Transfer' } as Record<string, string>)[leg.mode || ''] || 'Flight';
+  const gate = live?.depart.gate || (leg as TransportLeg & { gate?: string }).gate || undefined;
   return {
     id: `${(leg.carrier || leg.mode || '').replace(/\s+/g, '')}|${leg.date}|${leg.departTime}`,
     mode: flight ? undefined : leg.mode,
@@ -256,7 +260,9 @@ export async function buildFlightBoard(
     homeTz: homeSees ? home : undefined,
     homeName: homeSees ? lt.homeName : undefined,
     terminal: live?.depart.terminal || leg.terminal || undefined,
-    gate: live?.depart.gate || (leg as TransportLeg & { gate?: string }).gate || undefined,
+    gate,
+    // the same key as the Flights page, so both know the same change
+    gateWas: flight && !isDemo ? await gateWasBefore(`${(leg.carrier || '').toUpperCase()}:${leg.date}`, gate) : undefined,
     seat: leg.seat || undefined,
     // "ARRIVES 5" read oddly: a bare number is a terminal, so say T5 (Oliver 13 Dec)
     arriveTerminal: live?.arrive.terminal ? (/^\d+[A-Z]?$/i.test(live.arrive.terminal.trim()) ? `T${live.arrive.terminal.trim()}` : live.arrive.terminal) : undefined,
