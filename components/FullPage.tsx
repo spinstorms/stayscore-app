@@ -23,6 +23,7 @@ import { FitRow } from './FitRow';
 import { FullWalk } from './HomeWalk';
 import { Pic, type Photo } from './HotelPhotoWall';
 import { PressableBounce } from './Motion';
+import { useSafeAreaInsets } from '../lib/safeArea';
 import { StayOddsWordmark } from './TabStack';
 import { FlightsRound, SimpleAgain } from './SimplePageBar';
 import { noWatchHeader, planeHeader, WatchRound, watchIconHeader } from './WatchHeader';
@@ -150,28 +151,33 @@ export function FullTop<K extends string>({ page, title, tabs, value, onChange, 
   const walk = focused && !noQuick;
   const watch = !noWatch && watchBelongs(page);
   const inPage = IOS || !header || Boolean(tab && inTabs && isSplitScreen);
+  // The Duo's side column has the clock, any live cards, two round buttons and the tab bar: with two live cards a third
+  // button slid under the bar (Oliver, 30 Dec 2026: "YouTube button stuck under nav"), so there Watch is on the page.
+  const insets = useSafeAreaInsets();
+  const column = IOS && (insets.left > 40 || insets.right > 40);
   return (
     <View style={[{ gap: 12, paddingBottom: 14 }, style]}>
       {header ? (
         <Stack.Screen
           options={
             IOS
-              ? { title: '', headerTitle: '', headerStyle: { backgroundColor: bg ?? colors.sand }, ...(watch ? watchIconHeader(isDark, noPlane) : noPlane ? noWatchHeader : planeHeader(isDark)) }
+              ? { title: '', headerTitle: '', headerStyle: { backgroundColor: bg ?? colors.sand }, ...(watch && !column ? watchIconHeader(isDark, noPlane) : noPlane ? noWatchHeader : planeHeader(isDark)) }
               : { title: t(title), headerTitle: t(title), headerStyle: { backgroundColor: bg ?? colors.sand }, headerTitleStyle: { fontSize: 26, fontWeight: STRONG, color: colors.inkPrimary }, headerRight: () => <View style={{ marginRight: 4, flexDirection: 'row', alignItems: 'center', gap: 10 }}>{noQuick ? null : <QuickLink page={page} again={again} />}{right}{noPlane && !tab ? null : <FlightsRound tab={tab} page={page} />}{watch ? <WatchRound size={38} /> : null}</View> }
           }
         />
       ) : null}
       {inPage ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: IOS ? 'wrap' : 'nowrap', columnGap: IOS ? 12 : 8, rowGap: 2 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: IOS ? 'wrap' : 'nowrap', columnGap: IOS && !(column && watch) ? 12 : 8, rowGap: 2 }}>
           {lead}
           {/* beside an open hotel the column is narrow: the title gets smaller, never broken in two */}
           {brand ? <View accessible accessibilityRole="header" accessibilityLabel="StayOdds" style={{ flexGrow: 1, flexShrink: 1 }}><StayOddsWordmark big /></View> : (
           <Text accessibilityRole="header" numberOfLines={IOS ? undefined : 1} adjustsFontSizeToFit={!IOS} minimumFontScale={0.6} style={{ flexGrow: 1, flexShrink: 1, fontSize: 33, lineHeight: 40, fontWeight: STRONG, letterSpacing: -0.8, color: colors.inkPrimary }} maxFontSizeMultiplier={1.25}>{t(title)}</Text>
           )}
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: IOS ? 12 : 8 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: IOS && !(column && watch) ? 12 : 8 }}>
             {/* Quick view first, then the round buttons together (Oliver, 28 Dec 2026) */}
             {noQuick ? null : <View ref={walk ? walkRef('quick') : undefined} collapsable={false}><QuickLink page={page} /></View>}
             {right}
+            {column && watch ? <WatchRound size={32} /> : null}
             {IOS ? null : <>{noPlane ? null : <FlightsRound tab={tab} page={page} />}{watch ? <WatchRound size={38} /> : null}</>}
           </View>
         </View>

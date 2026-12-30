@@ -5,6 +5,7 @@
 - Store: five new Apple Watch pictures (`app-store-screenshots/watch-ultra-1.8.9`, simulator's no-phone mark painted out beside the clock) and both banners with the new watch app (`promo-artwork/make_header_189.py`, `final-189`). Apple copies the banners to a new version but NOT new pictures of old screens: look at the watch in them every time. The header takes PNG only; the search banner takes JPG too.
 - Tested the finished build on phone, open and closed Duo and iPad, first run, day and night. The simulator copy picks up the over-the-air update by itself: for testing newer code put it in main.jsbundle and set EXUpdatesEnabled to false in Expo.plist.
 - OTA fdb5441a: any link to Flights opens in the bar on iPhone and iPad (`+native-intent.tsx`), so Home is always there.
+- iPhone Duo side column: it also holds up to two live cards (podcast, timer), which push the round buttons down. Two buttons at most there; the YouTube button is on the page beside Quick view (`FullPage.tsx`). The simulator shows no live cards, so leave about 100 px on the closed Duo.
 - NEXT IPHONE BUILD, to write: the iPad's bar at the top stays light grey at night (also in 1.8.7). `colorScheme` on the bar and `experimental_userInterfaceStyle` on each tab do not reach it.
 - Video masters for Final Cut: `~/Movies/StayOdds app video masters (29 Dec)/`, made with `mk4.py` in the scratch folder from the raw recordings.
 
