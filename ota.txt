@@ -1089,3 +1089,4 @@ Flight board (tent): the plane's speed and height under the time left, instead o
 30 Dec 2026 22:06: live plane: far fewer looks on every flight (a whole London to Bangkok uses under half a day's free looks), quick at first and in the last hour; Compare on Android: the question no longer stands under the clock after going back
 30 Dec 2026 22:43: the plane button is only on trip and hotel pages now, not on Settings, Our logos and colours, Awards, Films, Insights, Deals or Road trip
 30 Dec 2026 23:12 open screens: the flight you tap takes the big card, its route has the map to itself, no box over it
+30 Dec 2026 23:32 add a flight: one already flown goes straight into your past flights, without a trip and without its times if nobody has them; Los Angeles is never just Los; Pacific routes are one clean line

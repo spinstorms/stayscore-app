@@ -9,6 +9,7 @@
  * A journey in the wrong place moves to the right one (joining a journey already there when they connect) and is never
  * dropped. Pure functions: no storage, so readTripMeta, the planner and the Add a flight sheet all share them.
  */
+import { townName } from './townName';
 import { airportByCode, airportCodes } from './airports';
 import { flightTripName } from './flightTripName';
 import { addDaysIso, chainLegs, legFlights, type TransportLeg, type TripPlanMeta } from './tripExport';
@@ -128,14 +129,10 @@ export function tidyAllLegSlots<T extends Record<string, TripPlanMeta>>(all: T, 
  * The place name of an airport for a weather card: "Warsaw Chopin" is Warsaw, "London Heathrow" is London.
  * Cities of more than one word are kept whole.
  */
-const MULTI = ['New York', 'Los Angeles', 'San Francisco', 'San Diego', 'San Jose', 'Las Vegas', 'Hong Kong', 'Kuala Lumpur', 'Abu Dhabi', 'Rio de Janeiro', 'Sao Paulo', 'São Paulo', 'Buenos Aires', 'Mexico City', 'Cape Town', 'Tel Aviv', 'Ho Chi Minh', 'Salt Lake City', 'St Petersburg', 'Saint Petersburg', 'Palma de Mallorca', 'Gran Canaria', 'Santo Domingo', 'Punta Cana', 'Kota Kinabalu', 'Le Mans', 'La Palma', 'Las Palmas', 'Santa Cruz', 'Phu Quoc', 'Koh Samui', 'Ko Samui', 'Chiang Mai', 'Port Louis', 'Dar es Salaam', 'Addis Ababa', 'Labuan Bajo'];
 export function airportTown(code?: string): string {
   const a = airportByCode(code);
   if (!a) return (code || '').toUpperCase();
-  const name = a.name.trim();
-  const multi = MULTI.find((c) => name.toLowerCase().startsWith(c.toLowerCase()));
-  if (multi) return name.slice(0, multi.length);
-  return name.split(/\s+/)[0] || name;
+  return townName(a.name);
 }
 
 let towns: Set<string> | null = null;

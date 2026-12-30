@@ -30,3 +30,6 @@ export function runOn(v: number, before: number | undefined): number {
   for (let i = 0; i < 20 && x - before < -180; i++) x += 360;
   return x;
 }
+
+/** the same longitude between -180 and 180: Apple's map draws a thick band across the world past that */
+export const in180 = (lng: number): number => ((((lng + 180) % 360) + 360) % 360) - 180;

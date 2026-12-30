@@ -40,7 +40,7 @@ export function FlightHistorySheet({ visible, uri, move, flown, onClose, onAdded
 
   const countKept = useCallback(async () => {
     const by: Record<string, number> = {};
-    for (const f of await loadPastFlights()) if (f.source && f.source !== 'pass') by[f.source] = (by[f.source] ?? 0) + 1;
+    for (const f of await loadPastFlights()) if (f.source && f.source !== 'pass' && f.source !== 'typed') by[f.source] = (by[f.source] ?? 0) + 1;
     setKept(by);
   }, []);
   const read = useCallback(async (f: File) => {

@@ -12,7 +12,8 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import { ActivityIndicator, Alert, Animated, BackHandler, Easing, I18nManager, Image, Keyboard, Linking, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text as RawText, TextInput, useWindowDimensions, View } from 'react-native';
 import { Modal } from './SheetModal';
 import { addFamilyFlight, changeFamilyFlight, loadFamilyFlights, parseFlightDate, removeFamilyFlight } from '../lib/familyFlights';
-import { addFlightToTrip, lookupMyFlight, matchTrip, removeFlightFromTrips, type TripMatch } from '../lib/flightTrips';
+import { townName } from '../lib/townName';
+import { addFlightToTrip, lookupMyFlight, matchTrip, removeFlightFromTrips, type FlightLookup, type TripMatch } from '../lib/flightTrips';
 import { parseBoardingPass, type PassLeg } from '../lib/boardingPass';
 import { canReadBoardingPass, canScanBoardingPass, pickBoardingPassCodes, scanBoardingPass } from '../lib/bookingImportNative';
 import { airportTown } from '../lib/legSlots';
@@ -376,8 +377,7 @@ function RouteArc({ width, progress, color, from, to, duration }: { width: numbe
 /** a city for the title: the leg's place unless it is only a country code like "UK", else the airport's name */
 export function placeName(place?: string | null, airport?: string | null, code?: string | null): string {
   if (place && place.length > 3) return place;
-  // airport names start with the city ("London Heathrow", "Bangkok Suvarnabhumi")
-  const first = (airport || '').split(/\s+/)[0];
+  const first = airport ? townName(airport) : '';
   return (first && first.length > 2 ? first : airport) || place || code || '';
 }
 
@@ -2166,6 +2166,14 @@ export type FlightSheetTarget = {
 const withPass = (leg: TransportLeg, l: PassLeg | null): TransportLeg =>
   l && (leg.carrier || '').replace(/\s/g, '').toUpperCase() === l.carrier.replace(/\s/g, '').toUpperCase() && leg.date === l.date ? { ...leg, seat: l.seat || leg.seat, bookingRef: l.bookingRef || leg.bookingRef } : leg;
 
+/** landed over six hours ago (without its times: left two days ago or more, so it can't still be up there) */
+function longFlown(leg: TransportLeg): boolean {
+  const lt = legTimes(leg, 'UTC'), arr = lt.arrive?.getTime();
+  if (arr) return Date.now() - arr > 6 * 60 * MIN;
+  const two = new Date(); two.setDate(two.getDate() - 2);
+  return !!leg.date && leg.date <= isoOf(two);
+}
+
 export function AddMyFlightSheet({
   visible,
   onClose,
@@ -2338,9 +2346,10 @@ export function AddMyFlightSheet({
       setErr(`Couldn't place it in ${pickTrip.name}. Open the trip and add it from its flight home or flight there.`);
       return;
     }
-    // a boarding pass from a flight already flown, with no trip for it, goes in your past flights
-    if (!m && pass && day < isoOf(new Date())) {
-      await addPastFlights([leg], 'pass');
+    // a flight already flown, with no trip for it, goes in your past flights (Oliver, 30 Dec 2026: "so I can add history").
+    // Last night's long haul is still on its way, so it is never put away here
+    if (!m && (longFlown(leg) || (pass && day < isoOf(new Date())))) {
+      await addPastFlights([leg], pass ? 'pass' : 'typed');
       onAdded?.(flightLegKey(leg));
       return;
     }
@@ -2397,9 +2406,18 @@ export function AddMyFlightSheet({
     setBusy(true);
     setErr(null);
     setChoose(null);
-    const r = await lookupMyFlight({ flight, date, leaves, lands, part }).catch(() => ({ ok: false as const, reason: 'Something went wrong. Try again.', needTimes: false }));
+    const r: FlightLookup = await lookupMyFlight({ flight, date, leaves, lands, part }).catch(() => ({ ok: false as const, reason: 'Something went wrong. Try again.', needTimes: false }));
     setBusy(false);
     if (!r.ok) {
+      // nobody has the times of an old flight: it goes in your past flights without them, never with guessed ones
+      if (r.bare && !leaves && !lands && !onPickLeg && !asNewTrip && longFlown(r.bare)) {
+        const meta = readMetaForAdd(await AsyncStorage.getItem(META_KEY).catch(() => null));
+        if (!matchTrip(r.bare.date || '', own, meta, nameOf, false, { leg: r.bare, placeOf })) {
+          await addPastFlights([withPass(r.bare, pass)], 'typed');
+          onAdded?.(flightLegKey(r.bare));
+          return;
+        }
+      }
       setErr(r.reason);
       if (r.needTimes) {
         setNeedTimes(true);
@@ -2621,7 +2639,7 @@ export function AddMyFlightSheet({
               </View>
             ) : mode === 'route' && found ? null : (
               <Pressable onPress={() => void (mode === 'route' ? findFlights() : submitNumber())} accessibilityRole="button" disabled={busy} style={({ pressed }) => [s.famGo, (pressed || busy) && { opacity: 0.75 }]}>
-                {busy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={s.famGoText}>{mode === 'route' ? 'Find flights' : old ? t('Save') : 'Add to my trip'}</Text>}
+                {busy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={s.famGoText}>{mode === 'route' ? 'Find flights' : old ? t('Save') : iso && !asNewTrip && longFlown({ mode: 'flight', date: iso }) ? t('Add a flight') : 'Add to my trip'}</Text>}
               </Pressable>
             )}
             {old && onMore ? (

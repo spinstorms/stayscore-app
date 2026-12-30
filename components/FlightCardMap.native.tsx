@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { PixelRatio, Platform, StyleSheet, View } from 'react-native';
 import { GoogleMapView } from './map/GoogleMap';
-import { runOn } from '../lib/dateLimits';
+import { in180, runOn } from '../lib/dateLimits';
 import { flightLine, flownParts, smoothFlightPath } from '../lib/flightPath';
 import { onScreen, type MapSpots } from '../lib/mapCorner';
 import { followView } from '../lib/planeMath';
@@ -103,7 +103,8 @@ export default function FlightCardMap({ from, to, width, height, progress, color
   }, [from.lat, from.lng, to.lat, to.lng, width, height, box?.x, box?.y, box?.w, box?.h, north, planeLng, planeLat]);
 
   const bent = plane ? flightLine(path, plane, plane.trail) : null;
-  const coords = (bent?.path ?? path).map((p) => ({ latitude: p.lat, longitude: p.lng }));
+  // Apple only knows longitudes up to 180: past that it drew Los Angeles to Sydney as a thick green band (30 Dec 2026)
+  const coords = (bent?.path ?? path).map((p) => ({ latitude: p.lat, longitude: Platform.OS === 'ios' ? in180(p.lng) : p.lng }));
   const cut = bent ? bent.cut : progress != null ? Math.max(1, Math.round(progress * (coords.length - 1))) : 0;
   // each stretch is named by what it holds: Apple's map keeps an old line under the same name, so only the stretches that changed
   // are drawn again, and the map itself stays (it was built again, with a flash, each time the plane moved on; 30 Dec 2026).

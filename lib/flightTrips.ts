@@ -234,7 +234,7 @@ export function matchTrip(
 
 export type FlightLookup =
   | { ok: true; leg: TransportLeg }
-  | { ok: false; reason: string; needTimes?: boolean };
+  | { ok: false; reason: string; needTimes?: boolean; /** all but the times: enough for a flight already flown */ bare?: TransportLeg };
 
 /** The flight from its number and date: route from the lookups, times only from that date's timetable or as typed. */
 export async function lookupMyFlight(input: { flight: string; date: string; leaves?: string; lands?: string; /** the part of it that was chosen, for a number that makes two flights */ part?: { from: string; to: string } | null }): Promise<FlightLookup> {
@@ -263,6 +263,7 @@ export async function lookupMyFlight(input: { flight: string; date: string; leav
       needTimes: true,
       // the flight is known, only that day's timetable is not (Oliver, 29 Dec 2026: QF2 in August read as "not flying")
       reason: t("We know {flight}, but not its times for that day yet. Type them from your booking.", { flight: flight.replace(/^([A-Z0-9]{2})(\d)/, '$1 $2') }),
+      bare: { mode: 'flight', carrier: flight.replace(/^([A-Z0-9]{2})(\d)/, '$1 $2'), date, fromCode: fromCode.toUpperCase(), toCode: toCode.toUpperCase(), aircraft: sch?.aircraft || undefined },
     };
   }
   return {

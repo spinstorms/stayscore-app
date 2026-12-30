@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { stripTypeScriptTypes } from 'node:module';
+import { townName } from '../lib/townName.ts';
 
 const web = process.argv[2] || path.join(os.homedir(), 'tmp/uncharted-itinerary-live');
 const out = path.join(web, 'assets/flight');
@@ -44,12 +45,7 @@ const hand = { ...MORE_AIRPORTS };
 for (const m of src.matchAll(/^\s+([A-Z]{3}): \[(-?[\d.]+), (-?[\d.]+), (?:'((?:[^'\\]|\\.)*)'|"([^"]*)")\]/gm)) hand[m[1]] = [Number(m[2]), Number(m[3]), (m[4] ?? m[5]).replace(/\\'/g, "'")];
 for (const [c, v] of Object.entries(hand)) if (all[c]) all[c] = [v[0], v[1], v[2] || all[c][2], all[c][3], all[c][4]];
 // the short town name ("London", "Bangkok"), as on the flight board
-const multi = [...(/const MULTI = \[([\s\S]*?)\]/.exec(fs.readFileSync('lib/legSlots.ts', 'utf8'))?.[1] ?? '').matchAll(/'([^']+)'|"([^"]+)"/g)].map((m) => m[1] ?? m[2]);
-if (!multi.length) throw new Error('MULTI not found in lib/legSlots.ts');
-for (const v of Object.values(all)) {
-  const hit = multi.find((c) => v[2].toLowerCase().startsWith(c.toLowerCase()));
-  v.push(hit ? v[2].slice(0, hit.length) : v[2].split(/\s+/)[0]);
-}
+for (const v of Object.values(all)) v.push(townName(v[2]));
 // airline logos, the same files the app shows
 fs.cpSync('assets/airline-logos', path.join(out, 'airlines'), { recursive: true, filter: (f) => fs.statSync(f).isDirectory() || f.endsWith('.png') });
 // the destination photos bundled in the app, by country, with their credits (the other countries use

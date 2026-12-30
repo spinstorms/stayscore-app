@@ -32,6 +32,7 @@ import { airportByCode, airportTimeZone } from '../lib/airports';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { demoFlightState, demoLiveKind, demoNextStage, isDemoLeg, onDemoLiveChange, readTripMeta, setDemoScore, SHOWCASE_DEMO_META, SHOWCASE_ID, type DemoFlightState } from '../lib/demoTrip';
 import type { LiveFlight } from '../lib/flightStatus';
+import { in180 } from '../lib/dateLimits';
 import { alongRoute, distKm, flightLine, smoothFlightPath } from '../lib/flightPath';
 import { applyLiveTimes, useLiveFlight, legEnds } from '../lib/flightStatus';
 import { lightImpact } from '../lib/haptics';
@@ -1454,12 +1455,13 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
   // the strip keeps every figure, calm or not: the hotel's logo and score stay on the flight screen (Oliver 23 Dec)
   const facts = factsAll;
   const lookChip = stage === 'air' && plane ? (looking ? `${lookMs > 0 ? `In ${hm(lookMs)}` : `${hm(-lookMs)} ago`} · ${overPlace(plane.lat, plane.lng)}` : `Now · ${overPlace(plane.lat, plane.lng)}`) : null;
-  const flownLine = split.flown.map((p) => ({ latitude: p.lat, longitude: p.lng }));
+  const at180 = (p: { lat: number; lng: number }) => ({ latitude: p.lat, longitude: Platform.OS === 'ios' ? in180(p.lng) : p.lng });
+  const flownLine = split.flown.map(at180);
   // a new id whenever the plane has moved: the maps keep an overlay with the same id as it was, so the line stood still
   // while the plane moved (Oliver 13 Dec). By the plane's own place, not the timetable's: once it is really heard the plane
   // steps to where it is and the line went on past it (Oliver, 30 Dec 2026, BA277)
   const mv = plane ? `${plane.lat.toFixed(2)},${plane.lng.toFixed(2)}` : 'all';
-  const aheadLine = split.ahead.map((p) => ({ latitude: p.lat, longitude: p.lng }));
+  const aheadLine = split.ahead.map(at180);
 
   const sleepCard = askSleep ? (
     <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, top: insets.top + 70, alignItems: 'center', zIndex: 50 }}>
