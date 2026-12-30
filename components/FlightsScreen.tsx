@@ -2748,8 +2748,6 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
   const [cardOpen, setCardOpen] = useState(false);
   // the card and its map stay up until the card has slid away
   const [over, setOver] = useState(false);
-  /** the flight whose card was last open at the side: put away, a bar on the map brings it back */
-  const [lastCard, setLastCard] = useState<string | null>(null);
   // opened by a tap here, not by a link: Back closes the card first
   const [tapped, setTapped] = useState(false);
   // what LiveLook heard about the flight it watches
@@ -3044,11 +3042,16 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
   // this year is always there, flights or not (Oliver 13 Dec: someone using the app now expects 2026)
   const years = [...new Set([...flownYears, thisYear])].sort((a, b) => b - a);
   // the next flight is the big card, the rest are lines; on the web the chosen one is the card
-  const big = WEB ? (wide ? null : hero) : live[0] ?? null;
+  // open screens: the flight you tapped takes the big card's place and the map beside it is all its own, never the first flight here
+  // and the tapped one in a box over the map (Oliver, 30 Dec 2026, open Duo)
+  const beside = wide && !WEB && (tab === 'flights' || tab === 'family');
+  const tappedOne = beside && pick ? list.find((f) => f.key === pick) ?? null : null;
+  const big = WEB ? (wide ? null : hero) : tappedOne ?? live[0] ?? null;
   const later = live.filter((f) => f !== big);
   const flown = past.filter((f) => f !== big);
   // from the day before until it has landed: everything the live card shows, right on the page
-  const bigLive = !!big && (WEB || big.dep - now < 24 * 60 * MIN || stageOf(big, now, cachedLiveFlight(big.leg.carrier, big.leg.date, legEnds(big.leg))) !== 'upcoming');
+  const bigNear = !!big && (WEB || big.dep - now < 24 * 60 * MIN || stageOf(big, now, cachedLiveFlight(big.leg.carrier, big.leg.date, legEnds(big.leg))) !== 'upcoming');
+  const bigLive = bigNear || !!tappedOne;
   const onList = tab === 'flights' || tab === 'family';
   // beside a list that already shows that whole card, its map is enough: never the same card twice
   const cardUp = cardOpen && tab !== 'passport' && !!hero && !(wide && onList && bigLive && hero.key === big?.key);
@@ -3057,10 +3060,8 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
   const liveOf = (f: FlightItem) => (look?.key === f.key && look.live) || cachedLiveFlight(f.leg.carrier, f.leg.date, legEnds(f.leg));
   const year = yearPick ?? (flownYears.has(thisYear) || !hero ? thisYear : new Date(hero.dep).getFullYear());
 
-  const heroKey = hero?.key;
-  useEffect(() => { if (cardOpen && heroKey) setLastCard(heroKey); }, [cardOpen, heroKey]);
-  // swiped away, the card had no way back but its line further down the list (Oliver, 28 Dec 2026: "I can't get it back")
-  const backCard = !wide || WEB || !onList || over ? null : live.find((f) => f.key === lastCard && !(bigLive && f.key === big?.key)) ?? (bigLive ? later[0] : big) ?? null;
+  // the big card is at the top of the list: bring it into view
+  useEffect(() => { if (beside && pick) pageScroll.current?.scrollTo({ y: 0, animated: true }); }, [beside, pick]);
 
   const chooseTab = (k: FlightsTab) => {
     if (cardOpen) showCard(false);
@@ -3152,7 +3153,9 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
   const open = (f: FlightItem) => (!WEB ? pickFlight(f.key) : setPick(f.key));
   const chosen = (f: FlightItem) => (wide && hero?.key === f.key && (cardUp || WEB || (tab === 'map' && !allRoutes)) ? true : undefined);
   const lineOf = (f: FlightItem) => {
-    const before = live[live.indexOf(f) - 1];
+    const prev = live[live.indexOf(f) - 1];
+    // (a flight that moved up into the big card is not the line above this one any more)
+    const before = prev === big && big !== live[0] ? undefined : prev;
     // from the day before, a line keeps its status, both times and their colours
     const near = f.dep - now < 24 * 60 * MIN || !!cachedLiveFlight(f.leg.carrier, f.leg.date, legEnds(f.leg));
     return (
@@ -3170,10 +3173,10 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
     return (
       <View style={{ gap: 14 }}>
         {withBig && big ? (
-          <Rise i={0}>
+          <Rise key={big.key} i={0}>
             {bigLive ? (
               <View style={{ gap: 10 }}>
-                <HeroCard onLive={(at) => toLive(pageScroll, at)} key={big.key} f={big} live={liveOf(big)} still={cardOpen && hero?.key !== big.key} onRemoved={flightChanged} onShare={() => { lightImpact(); setSharing(big); }} width={bigW} mapH={Math.round(rightW * 0.55)} now={now} noMap={!WEB} />
+                <HeroCard onLive={(at) => toLive(pageScroll, at)} key={big.key} f={big} live={liveOf(big)} still={cardOpen && hero?.key !== big.key} onRemoved={flightChanged} onShare={() => { lightImpact(); setSharing(big); }} width={bigW} mapH={Math.round(rightW * 0.55)} now={now} noMap={!WEB} onClose={tappedOne && !(bigNear && big === live[0]) ? () => showCard(false) : undefined} />
                 {WEB || wide ? null : <Group><LineRow icon="map-outline" title={t('See it on the map')} onPress={() => pickFlight(big.key)} /></Group>}
               </View>
             ) : (
@@ -3651,21 +3654,6 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
           <View style={{ position: 'absolute', left: mapX, top: mapTop, width: mapW, height: mapBoxH, ...floatBox, ...screenCorners('topRight', 'bottomRight'), backgroundColor: '#000' }}>
             {mapWindow(mapW, mapBoxH, mapX)}
             <View pointerEvents="box-none" style={[pillRow, { top: pillTop, right: 12 + rail.right }]}>{everyRoute ? null : pills(cardUp)}<MapSizeButton onPress={openFull} /></View>
-            {backCard && !mapFull ? (
-              <PressableBounce
-                scaleTo={0.97}
-                onPress={() => pickFlight(backCard.key)}
-                accessibilityRole="button"
-                accessibilityLabel={t('{from} to {to}', { from: airportTown(backCard.leg.fromCode) || backCard.leg.fromCode || '', to: airportTown(backCard.leg.toCode) || backCard.leg.toCode || '' })}
-                wrapStyle={{ position: 'absolute', left: 12, right: 12 + rail.right, bottom: 52, alignItems: 'center' }}
-                style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 54, maxWidth: '100%', paddingLeft: 18, paddingRight: 14, borderRadius: 27, backgroundColor: p.CARD }}
-              >
-                <Text style={{ flexShrink: 1, fontSize: 17, lineHeight: 22, fontWeight: '800', color: p.INK }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.2}>
-                  {t('{from} to {to}', { from: airportTown(backCard.leg.fromCode) || backCard.leg.fromCode || '', to: airportTown(backCard.leg.toCode) || backCard.leg.toCode || '' })}
-                </Text>
-                <Ionicons name="chevron-up" size={20} color={p.CORAL} />
-              </PressableBounce>
-            ) : null}
             {over && hero && tab !== 'passport' && !(onList && bigLive && hero.key === big?.key) ? (
               // rests over the map's lower half and drags up from anywhere on it
               <Animated.View
