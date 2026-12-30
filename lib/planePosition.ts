@@ -118,10 +118,11 @@ export async function hearForCard(carrier: string | undefined, fromCode: string 
 
 const following: Record<string, { n: number; stop: () => void }> = {};
 function follow(id: string, to: P) {
-  let timer: ReturnType<typeof setTimeout> | undefined, gone = false, looks = 0;
+  let timer: ReturnType<typeof setTimeout> | undefined, gone = false, looks = 0, opened = 0;
   const look = async () => {
     const had = seen[id]?.p;
     let wait = 15_000;
+    if (AppState.currentState !== 'active') opened = 0; // back in front later: quick again at first
     // only a plane our server has found, heard in the last few minutes, and only with the app in front
     if (had?.callsign && !had.ground && Date.now() - had.at < 12 * 60_000 && AppState.currentState === 'active') {
       // the free looks run low: OpenSky takes over (free too, a look a minute), and one look in ten still asks how many are left
@@ -133,7 +134,7 @@ function follow(id: string, to: P) {
         seen[id].p = next;
         watchers.forEach((tell) => tell());
       }
-      wait = spare ? 60_000 : liveWait(next ?? had, kmBetween(next ?? had, to), isSaving('data'));
+      wait = spare ? 60_000 : liveWait(next ?? had, kmBetween(next ?? had, to), isSaving('data'), undefined, ++opened <= 4);
     }
     if (!gone) timer = setTimeout(() => void look(), wait);
   };

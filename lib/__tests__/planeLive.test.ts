@@ -31,13 +31,40 @@ test('another plane with the same call sign is not taken for ours', () => {
 });
 test('looks often when it changes, seldom at cruise or when saving data', () => {
   const p = fromAdsbLol(row, T)!;
-  assert.equal(liveWait(p, 900, false), 15_000);
-  assert.equal(liveWait({ ...p, climbM: 0 }, 900, false), 30_000);
+  const level = { ...p, climbM: 0, turn: undefined };
+  assert.equal(liveWait(p, 700, false), 30_000);
+  assert.equal(liveWait(p, 900, false), 60_000);
+  assert.equal(liveWait(level, 700, false), 60_000);
+  assert.equal(liveWait(level, 2000, false), 300_000);
+  assert.equal(liveWait(level, 8000, false), 300_000);
+  // just opened: quick wherever it is
+  assert.equal(liveWait(level, 8000, false, 500, true), 30_000);
+  assert.equal(liveWait(level, 150, false, 200), 30_000);
   assert.equal(liveWait(p, 900, true), 60_000);
+  assert.equal(liveWait(level, 8000, true), 300_000);
   // the free looks run low: further apart, never stopped
   assert.equal(liveWait(p, 900, false, 200), 60_000);
   assert.equal(liveWait(p, 900, false, 100), 120_000);
   assert.equal(liveWait(p, 900, false, 40), 300_000);
+});
+test('a page open the whole way uses what a day allows, and has looks left for landing', () => {
+  const p = fromAdsbLol(row, T)!;
+  const fly = (km: number) => {
+    let left = km, used = 0, atDescent = 0, slowestDown = 0;
+    while (left > 5 && used < 2000) {
+      const down = left < 250, up = km - left < 300;
+      if (down && !atDescent) atDescent = used;
+      const ms = liveWait({ ...p, turn: undefined, climbM: down ? -500 : up ? 500 : 0 }, left, false, 500 - used, used < 4);
+      if (down) slowestDown = Math.max(slowestDown, ms);
+      left -= ((down || up ? 600 : 900) * ms) / 3_600_000;
+      used++;
+    }
+    return { used, atDescent, slowestDown };
+  };
+  const bkk = fly(9600), sin = fly(10900), short = fly(1500);
+  console.log('looks: Bangkok', bkk, 'Singapore', sin, 'short', short);
+  assert.ok(sin.used < 280 && sin.slowestDown === 30_000, JSON.stringify(sin));
+  assert.ok(short.used < 130, JSON.stringify(short));
 });
 test("the plane's flight before this one is left out", () => {
   const del = { lat: 28.56, lng: 77.1 }, now = { ...fromAdsbLol(row, T)!, lat: 51.6, lng: 1 };

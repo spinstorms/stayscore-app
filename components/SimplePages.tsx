@@ -123,8 +123,11 @@ export const asTop = (card: React.ReactElement<{ big?: boolean }>) => React.clon
 const TAB_HEADS: Partial<Record<SimplePageKey, string>> = { compare: 'Compare', flights: 'Flights', insights: 'Insights', explore: 'StayOdds' };
 /** the Duo keeps its clock and buttons down one side */
 export const duoColumn = (i: { left: number; right: number }) => i.left > 40 || i.right > 40;
+/** no header of its own: the same rule as the results page (app/(tabs)/(compare)/compare.tsx, mapWide) */
+const bareTop = (page: SimplePageKey, width: number, i: { left: number; right: number }) => Platform.OS === 'android' && page === 'compare' && width - i.left - i.right < 600;
 function TabHead({ page }: { page: SimplePageKey }) {
   const { colors } = useThemeColors();
+  const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const name = TAB_HEADS[page];
   if (!name) return null;
@@ -132,6 +135,9 @@ function TabHead({ page }: { page: SimplePageKey }) {
   // the buttons are in the side column, so the empty line goes too, as on Trips (30 Dec 2026)
   if (Platform.OS === 'ios' && (page === 'flights' || page === 'compare'))
     return <Stack.Screen options={{ title: '', headerTitle: '', headerTransparent: duoColumn(insets), ...noWatchHeader }} />;
+  // Android phones: Compare's results hide the header, and Android does not always bring one back, so the question stood under the
+  // clock (30 Dec 2026). None here either: the page starts with its question, as Trips and the iPhone do
+  if (bareTop(page, width, insets)) return <Stack.Screen options={{ title: '', headerTitle: '', headerShown: false, contentStyle: { backgroundColor: colors.sand } }} />;
   return (
     <Stack.Screen
       options={{
@@ -194,10 +200,11 @@ export function SimplePage({ page, question, back, own, pushed, noWatch, noFull,
     return () => ids.forEach(clearTimeout);
   }, [width, height, focused, lap.on]);
   const wide = w >= 600;
+  const bare = !pushed && bareTop(page, width, insets);
   const below = typeof foot === 'function' ? foot(wide) : foot;
   // Android: the page already ends above the gesture line, and above the tab bar where there is one, so neither is taken off
   // again (Oliver's Fold, 27 Dec 2026: an empty strip under every page; 29 Dec: still there folded, as tall as the tab bar)
-  const under = Platform.OS === 'android' && !own ? 0 : Math.max(insets.bottom, bar);
+  const under = Platform.OS === 'android' && !own && !bare ? 0 : Math.max(insets.bottom, bar);
   const free = (lap.on ? lap.room - 8 : height - top) - aboveH - belowH - under - 22;
   const factOver = fact && !wide && (page === 'explore' || free - factH >= 360);
   const room = factOver ? free - factH : free;
@@ -216,7 +223,7 @@ export function SimplePage({ page, question, back, own, pushed, noWatch, noFull,
         keyboardDismissMode="on-drag"
         onScrollBeginDrag={() => { if (!lap.on) dragged.current = true; }}
         style={lap.body}
-        contentContainerStyle={{ paddingHorizontal: width >= 700 ? 26 : 18, paddingTop: own && Platform.OS === 'android' && !lap.on ? insets.top + 10 : 8, paddingBottom: 14 + (own ? bar : 0), ...lap.edges }}
+        contentContainerStyle={{ paddingHorizontal: width >= 700 ? 26 : 18, paddingTop: (own && Platform.OS === 'android' && !lap.on) || bare ? insets.top + 10 : 8, paddingBottom: 14 + (own || bare ? bar : 0), ...lap.edges }}
       >
         <View ref={mark} collapsable={false} style={{ zIndex: 40 }} onLayout={(e) => { setW(Math.floor(e.nativeEvent.layout.width)); measure(); }}>
           <View style={{ gap: GAP, paddingBottom: GAP }} onLayout={(e) => setAboveH(steady(Math.round(e.nativeEvent.layout.height)))}>

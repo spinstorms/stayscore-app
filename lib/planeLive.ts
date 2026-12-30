@@ -4,7 +4,7 @@ import { kmBetween, type PlaneSeen } from './planeMath.ts';
 /**
  * The plane followed live while its page is open (Oliver, 30 Dec 2026, with Plane Finder: "basically the height and speed and
  * things are changing in real time"). Our own server looks every few minutes; between its looks the phone itself asks adsb.lol,
- * free and with no key, for the call sign our server found. 500 looks a day for each connection, so it slows down at cruise,
+ * free and with no key, for the call sign our server found. 500 looks a day for each connection, so it asks seldom at cruise,
  * where nothing changes, and stops well before the last one.
  */
 const num = (v: unknown, lo: number, hi: number) => (typeof v === 'number' && v >= lo && v <= hi ? v : undefined);
@@ -73,8 +73,14 @@ export const looksLow = () => looksLeft < 130;
 /** how long until the next look: a plane going up, coming down, turning or close to landing changes by the second. The 500 free
  *  looks a day belong to the whole internet connection, so every phone at home shares them: as they run low the looks come further
  *  apart, and never simply stop for the evening (Oliver's tent stood still, 30 Dec 2026) */
-export const liveWait = (p: PlaneSeen, left: number, saving: boolean, spare = looksLeft) =>
-  Math.max(saving ? 60_000 : Math.abs(p.climbM ?? 0) >= 60 || p.turn || left < 200 ? 15_000 : 30_000, spare < 60 ? 300_000 : spare < 130 ? 120_000 : spare < 250 ? 60_000 : 0);
+export function liveWait(p: PlaneSeen, /** km to go */ left: number, saving: boolean, spare = looksLeft, /** the page has just opened: quick at first, wherever the plane is */ first = false): number {
+  const busy = Math.abs(p.climbM ?? 0) >= 60 || !!p.turn, near = left < 800;
+  // every flight (Oliver, 30 Dec 2026: "one long haul is going to use up all the allowance in a day"): hours at one height and
+  // speed need few looks, one in five minutes; going up, one a minute; the last hour every half minute as it comes down. Bangkok
+  // watched the whole way takes about half a day's looks, a short flight about a fifth (the test flies them)
+  const wait = first ? 30_000 : near ? (busy || left < 200 ? 30_000 : 60_000) : busy ? 60_000 : 300_000;
+  return Math.max(wait, saving ? 60_000 : 0, spare < 60 ? 300_000 : spare < 130 ? 120_000 : spare < 250 && !near ? 60_000 : 0);
+}
 
 let restUntil = 0, refused = 0;
 export async function askLive(name: string, /** by call sign, or by the plane's own registration before it leaves */ by: 'callsign' | 'reg' = 'callsign'): Promise<PlaneSeen | null> {

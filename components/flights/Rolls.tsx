@@ -13,7 +13,7 @@ export function useRolls(v: number, /** when the plane said it */ at: number): {
     const from = cur.current.v, gap = at - cur.current.at;
     cur.current.at = at;
     // a first look, an old one, or a big jump after a quiet spell: simply shown
-    if (still || from === v || gap <= 0 || gap > 150_000) {
+    if (still || from === v || gap <= 0 || gap > 330_000) {
       cur.current.v = v;
       setNow(v);
       return undefined;
