@@ -66,8 +66,15 @@ export function thisFlightOnly(p: PlaneSeen, from: { lat: number; lng: number })
   return { ...p, trail: p.trail?.slice(near), profile: p.profile?.filter((r) => r[0] >= off) };
 }
 
-/** how long until the next look: a plane going up, coming down, turning or close to landing changes by the second */
-export const liveWait = (p: PlaneSeen, left: number, saving: boolean) => (saving ? 60_000 : Math.abs(p.climbM ?? 0) >= 60 || p.turn || left < 200 ? 15_000 : 30_000);
+/** what the free source says is left of today's looks */
+let looksLeft = 500;
+/** few enough left that OpenSky, with an allowance of its own, takes over */
+export const looksLow = () => looksLeft < 130;
+/** how long until the next look: a plane going up, coming down, turning or close to landing changes by the second. The 500 free
+ *  looks a day belong to the whole internet connection, so every phone at home shares them: as they run low the looks come further
+ *  apart, and never simply stop for the evening (Oliver's tent stood still, 30 Dec 2026) */
+export const liveWait = (p: PlaneSeen, left: number, saving: boolean, spare = looksLeft) =>
+  Math.max(saving ? 60_000 : Math.abs(p.climbM ?? 0) >= 60 || p.turn || left < 200 ? 15_000 : 30_000, spare < 60 ? 300_000 : spare < 130 ? 120_000 : spare < 250 ? 60_000 : 0);
 
 let restUntil = 0, refused = 0;
 export async function askLive(name: string, /** by call sign, or by the plane's own registration before it leaves */ by: 'callsign' | 'reg' = 'callsign'): Promise<PlaneSeen | null> {
@@ -82,8 +89,9 @@ export async function askLive(name: string, /** by call sign, or by the plane's 
       return null;
     }
     refused = 0;
-    // the last sixty of the day are left alone: our server still looks every few minutes
-    if (spare < 60) restUntil = Date.now() + 3 * 3_600_000;
+    if (Number.isFinite(spare) && res.headers.get('x-ratelimit-remaining') != null) looksLeft = spare;
+    // the last few of the day are left alone: our server still looks every few minutes
+    if (looksLeft < 10) restUntil = Date.now() + 3_600_000;
     const ac = (await res.json())?.ac as Record<string, unknown>[] | undefined;
     return ac?.length === 1 ? fromAdsbLol(ac[0], Date.now()) : null;
   } catch {

@@ -80,11 +80,10 @@ data class AppData(
     val photoVersion: Int,
     val ambient: Boolean,
     val go: (String) -> Unit,
-    val page: (Int) -> Unit,
     val reload: () -> Unit = {},
 )
 
-val LocalApp = staticCompositionLocalOf { AppData(null, 0, false, {}, {}) }
+val LocalApp = staticCompositionLocalOf { AppData(null, 0, false, {}) }
 
 /** the hotel's photo (or its destination's), decoded off the main thread at app size */
 @Composable
@@ -226,36 +225,6 @@ fun PageTitle(text: String) {
         text, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center,
         modifier = Modifier.fillMaxWidth().padding(start = side, end = side, top = 4.dp).semantics { heading() },
     )
-}
-
-/**
- * N148: a small "Travel ⌄" pill at the foot of every page but the last, so the seven pages are easy to find. "1 of 6 · "
- * on the first page says how many there are; the bedside clock's own version is dim amber so it never lights a room.
- */
-@Composable
-fun NextPagePill(title: String, first: Boolean = false, bedside: Boolean = false, fill: Boolean = true, onClick: () -> Unit) {
-    val ink = if (bedside) Amber else Color.White
-    Box(if (fill) Modifier.fillMaxWidth() else Modifier, contentAlignment = Alignment.Center) {
-        Row(
-            Modifier.edgeSafe()
-                .clip(CircleShape)
-                .background(if (bedside) Color(0xFF120C06) else Pill)
-                .border(1.dp, if (bedside) Amber.copy(alpha = 0.2f) else Color(0xFF333333), CircleShape)
-                .clickable(onClickLabel = t(R.string.next_page, title), role = Role.Button, onClick = onClick)
-                .heightIn(min = 48.dp)   // Wear quality WO-V2: touch targets of at least 48 dp
-                .padding(horizontal = 14.dp, vertical = 7.dp)
-                .semantics(mergeDescendants = true) { contentDescription = t(R.string.next_page, title) },
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            // one whole line: "1 of 7 · Travel" when it fits, else just the page's name (a long word broke in two)
-            FitText(
-                listOfNotNull(if (first) t(R.string.page_position, 1, 7) + " · " + title else null, title), max = 12f, min = 10f,
-                color = ink.copy(alpha = if (bedside) 0.8f else 0.92f), weight = FontWeight.SemiBold, modifier = Modifier.weight(1f, fill = false),
-            )
-            Spacer(Modifier.width(4.dp))
-            Icon(R.drawable.ic_chevron_down, if (bedside) Amber else Apricot, 14.dp)
-        }
-    }
 }
 
 /** a big round action button (Directions, Open on phone) */

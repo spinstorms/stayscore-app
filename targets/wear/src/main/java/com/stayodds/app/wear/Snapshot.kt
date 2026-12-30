@@ -181,6 +181,9 @@ data class Heard(val at: Long, val iso: String?, val over: String?, val altM: Do
     fun old(now: Long) = now - at > 12 * 60_000L
     private val miles get() = java.util.Locale.getDefault().country in setOf("GB", "US", "LR", "MM")
     private fun n(x: Double, step: Int) = String.format(java.util.Locale.UK, "%,d", Math.round(x / step) * step)
+    val inMiles get() = miles
+    /** the country or sea alone */
+    fun name(): String? = (iso?.let { java.util.Locale("", it).getDisplayCountry(appLocale()).takeIf { d -> d.isNotBlank() && d != it } } ?: over)?.replaceFirst(Regex("^the "), "")
     /** the country in the watch's own language, else the sea as the phone names it; with the time once it is a while ago */
     fun place(now: Long): String? {
         val name = iso?.let { java.util.Locale("", it).displayCountry.takeIf { d -> d.isNotBlank() && d != it } } ?: over ?: return null
@@ -230,6 +233,8 @@ data class Board(
     val pic: Pic,
     val demo: Boolean,
     val heard: Heard? = null,
+    /** the gate it had before it changed */
+    val gateWas: String? = null,
 ) {
     val isFlight get() = mode == null || mode == "flight"
     val boardingMs get() = departMs - 45 * 60_000L
@@ -580,7 +585,7 @@ data class Snapshot(
             terminal = bareTerminal(o.str("terminal")), gate = o.str("gate"), seat = o.str("seat"), arriveTerminal = bareTerminal(o.str("arriveTerminal")),
             baggage = o.str("baggage"), delayMinutes = o.int("delayMinutes"), liveKnown = o.optBoolean("liveKnown", false), cancelled = o.optBoolean("cancelled", false),
             hotelName = o.str("hotelName"), hotelLogoKey = o.str("hotelLogoKey"), stayOdds = o.int("stayOdds"), pic = pic(o),
-            demo = o.optBoolean("demo", false), heard = Heard.of(o.optJSONObject("plane")),
+            demo = o.optBoolean("demo", false), heard = Heard.of(o.optJSONObject("plane")), gateWas = o.str("gateWas"),
         )
 
         private fun weather(o: JSONObject) = TripWeather(

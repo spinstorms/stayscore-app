@@ -26,7 +26,7 @@ import kotlin.math.sqrt
  * gallery picture) over the phone's Bluetooth link or Wi-Fi, and keeps it as a file named by the image key.
  *
  * Sizes (same idea as the Apple Watch's WatchPhotos, N57: big images made complications fail and show grey):
- * - saved on the watch: at most 640 px on the long side, JPEG 85 (about 40 KB each)
+ * - saved on the watch: at most 960 px on the long side, JPEG 85 (about 90 KB each)
  * - complication photos (SMALL_IMAGE and the photo beside text): 36,000 px, as the Apple Watch
  * - PHOTO_IMAGE complications (full-slot or background photos): 454 x 454, sent as JPEG bytes (about 40 KB)
  * - tile backgrounds: 256 x 256 JPEG, darkened, sent to the tile as encoded bytes (about 15 KB)
@@ -40,13 +40,16 @@ object PhotoStore {
     const val PHOTO_IMAGE_SIDE = 454
     const val PHOTO_IMAGE_AREA = 640 * 640  // the saved photo uncut, so the 454 crop is not blown up
     const val APP_AREA = 120_000
+    /** a photo over the whole screen: 454 px tall and as wide as the photo is */
+    const val FULL_AREA = 640_000
     const val TILE_SIDE = 256
-    private const val SAVED_SIDE = 640
+    private const val SAVED_SIDE = 960
+    private const val OLD_SIDE = 640
     private const val REFRESH_MS = 14 * 86_400_000L
     private const val RETRY_MS = 6 * 3_600_000L
 
     private val mutex = Mutex()
-    private val cache = object : LruCache<String, Bitmap>(6 * 1024 * 1024) {
+    private val cache = object : LruCache<String, Bitmap>(12 * 1024 * 1024) {
         override fun sizeOf(key: String, value: Bitmap) = value.byteCount
     }
 
@@ -64,11 +67,13 @@ object PhotoStore {
             mutex.withLock {
                 var any = false
                 val now = System.currentTimeMillis()
+                val updated = runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).lastUpdateTime }.getOrDefault(0L)
                 for (p in snap.pics()) {
                     val key = p.imageKey ?: continue
                     val url = p.photoUrl ?: continue
                     val f = file(ctx, key)
-                    if (f.exists() && now - f.lastModified() < REFRESH_MS) continue
+                    // one saved at the old, smaller size is fetched again once: it now fills the screen
+                    if (f.exists() && now - f.lastModified() < REFRESH_MS && !small(f, updated)) continue
                     val fail = failFile(ctx, key)
                     if (!f.exists() && fail.exists() && now - fail.lastModified() < RETRY_MS) continue
                     if (download(url, f)) {
@@ -81,6 +86,13 @@ object PhotoStore {
                 any
             }
         }
+    }
+
+    private fun small(f: File, updated: Long): Boolean {
+        if (f.lastModified() >= updated) return false
+        val b = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(f.path, b)
+        return maxOf(b.outWidth, b.outHeight) == OLD_SIDE
     }
 
     private fun download(url: String, dest: File): Boolean = try {

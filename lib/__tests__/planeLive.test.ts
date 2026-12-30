@@ -34,6 +34,10 @@ test('looks often when it changes, seldom at cruise or when saving data', () => 
   assert.equal(liveWait(p, 900, false), 15_000);
   assert.equal(liveWait({ ...p, climbM: 0 }, 900, false), 30_000);
   assert.equal(liveWait(p, 900, true), 60_000);
+  // the free looks run low: further apart, never stopped
+  assert.equal(liveWait(p, 900, false, 200), 60_000);
+  assert.equal(liveWait(p, 900, false, 100), 120_000);
+  assert.equal(liveWait(p, 900, false, 40), 300_000);
 });
 test("the plane's flight before this one is left out", () => {
   const del = { lat: 28.56, lng: 77.1 }, now = { ...fromAdsbLol(row, T)!, lat: 51.6, lng: 1 };

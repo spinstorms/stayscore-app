@@ -1081,3 +1081,4 @@ Flight board (tent): the plane's speed and height under the time left, instead o
 30 Dec 2026: a flight number that covers two flights: neither is ticked until you choose
 30 Dec 2026 17:12: flight board in the tent: the white plane of the other maps, exactly where the line changes colour
 30 Dec 2026 17:14: flight board: says which country the plane is over, with its flag, in place of In the air
+30 Dec 2026 17:25: flight board: speed, height and distance move as on the Flights page; free looks are spread over the day and OpenSky takes over when they run low

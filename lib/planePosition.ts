@@ -6,7 +6,7 @@ import { alongGC } from './flightPath';
 import { onSale } from './flightPlus';
 import { askOpenSky } from './openSky';
 import { isSaving } from './dataSaving';
-import { askLive, liveOn, liveWait, thisFlightOnly } from './planeLive';
+import { askLive, liveOn, liveWait, looksLow, thisFlightOnly } from './planeLive';
 import { kmBetween, movedOn, type PlaneSeen } from './planeMath';
 
 /**
@@ -118,18 +118,22 @@ export async function hearForCard(carrier: string | undefined, fromCode: string 
 
 const following: Record<string, { n: number; stop: () => void }> = {};
 function follow(id: string, to: P) {
-  let timer: ReturnType<typeof setTimeout> | undefined, gone = false;
+  let timer: ReturnType<typeof setTimeout> | undefined, gone = false, looks = 0;
   const look = async () => {
     const had = seen[id]?.p;
     let wait = 15_000;
     // only a plane our server has found, heard in the last few minutes, and only with the app in front
     if (had?.callsign && !had.ground && Date.now() - had.at < 12 * 60_000 && AppState.currentState === 'active') {
-      const p = await askLive(had.callsign), now = seen[id]?.p, next = p && now ? liveOn(now, p) : null;
+      // the free looks run low: OpenSky takes over (free too, a look a minute), and one look in ten still asks how many are left
+      const spare = looksLow() && ++looks % 10 !== 0 && !(await onSale()) ? await askOpenSky([had.callsign], had, 2) : null;
+      const p = spare ?? (await askLive(had.callsign)), now = seen[id]?.p, on = p && now ? liveOn(now, p) : null;
+      // OpenSky sends no wind or outside temperature: what was said a little earlier stays
+      const next = on && spare && now ? withMore(on, now) : on;
       if (next && !gone) {
         seen[id].p = next;
         watchers.forEach((tell) => tell());
       }
-      wait = liveWait(next ?? had, kmBetween(next ?? had, to), isSaving('data'));
+      wait = spare ? 60_000 : liveWait(next ?? had, kmBetween(next ?? had, to), isSaving('data'));
     }
     if (!gone) timer = setTimeout(() => void look(), wait);
   };

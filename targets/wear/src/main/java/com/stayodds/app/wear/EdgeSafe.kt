@@ -41,16 +41,18 @@ val LocalEdgeFade = compositionLocalOf { EdgeFade.OFF }
 private const val SOFT_DP = 7f
 
 /** 0 (would be cut) to 1 (fits whole) for a box in root coordinates */
-private fun fit(r: Rect, w: Float, h: Float, density: Float, clock: Boolean, round: Boolean = false): Float {
+private fun fit(r: Rect, w: Float, h: Float, density: Float, clock: Boolean, round: Boolean = false, pill: Boolean = false): Float {
     val cx = w / 2; val cy = h / 2; val radius = minOf(w, h) / 2
     var room = Float.MAX_VALUE
     // a round thing (the score ring) is judged as the circle it is, not by the corners of its box
     if (round) room = radius - (hypot(r.center.x - cx, r.center.y - cy) + minOf(r.width, r.height) / 2)
+    // a button's ends are round: judged as the two half circles they are
+    else if (pill) { val e = minOf(r.height, r.width) / 2; for (x in listOf(r.left + e, r.right - e)) room = minOf(room, radius - e - hypot(x - cx, r.center.y - cy)) }
     else for (p in listOf(r.topLeft, r.topRight, r.bottomLeft, r.bottomRight)) room = minOf(room, radius - hypot(p.x - cx, p.y - cy))
     // the clock: a pill at the top, about 34 dp each side of the middle and 25 dp tall
     val clockW = 36f * density; val clockH = 25f * density
     if (clock && r.left < cx + clockW && r.right > cx - clockW) room = minOf(room, r.top - clockH)
-    return ((room / density) / SOFT_DP).coerceIn(0f, 1f)
+    return ((room / density) / (if (pill) 3f else SOFT_DP)).coerceIn(0f, 1f)
 }
 
 private fun ContentDrawScope.faded(alpha: Float, top: Float, bottom: Float, whole: Boolean) {
@@ -67,7 +69,7 @@ private fun ContentDrawScope.faded(alpha: Float, top: Float, bottom: Float, whol
 }
 
 /** shows this whole or not at all; `lines` gives the words' own lines, each judged alone */
-fun Modifier.edgeSafe(round: Boolean = false, lines: (() -> TextLayoutResult?)? = null): Modifier = composed {
+fun Modifier.edgeSafe(round: Boolean = false, pill: Boolean = false, lines: (() -> TextLayoutResult?)? = null): Modifier = composed {
     val mode = LocalEdgeFade.current
     if (mode == EdgeFade.OFF) return@composed Modifier
     val clock = mode == EdgeFade.EDGE_AND_CLOCK
@@ -92,7 +94,7 @@ fun Modifier.edgeSafe(round: Boolean = false, lines: (() -> TextLayoutResult?)? 
             val block = text == null || text.lineCount <= 1 || size.height <= h * 0.42f
             if (block) {
                 var a = 1f
-                if (text == null) a = fit(box(0f, 0f, size.width, size.height), w, h, density, clock, round)
+                if (text == null) a = fit(box(0f, 0f, size.width, size.height), w, h, density, clock, round, pill)
                 else for (i in 0 until text.lineCount) a = minOf(a, fit(box(text.getLineLeft(i), text.getLineTop(i), text.getLineRight(i), text.getLineBottom(i)), w, h, density, clock))
                 faded(a, -size.height, size.height * 2, whole = true)
             } else {

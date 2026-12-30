@@ -3,7 +3,10 @@ import { followView, gpsOnBoard } from '../lib/planeMath';
 import { placeName, planeOver } from '../lib/planeOver';
 import { countryName, flagEmoji } from '../lib/regionFlags';
 import { loadPastFlights } from '../lib/pastFlights';
-import { planeFast, planeHigh } from '../lib/planeWords';
+import { planeFast, planeHighLive } from '../lib/planeWords';
+import { isLive, LiveDot } from './flights/LivePanel';
+import { WayLeft } from './flights/MapPlanePanel';
+import Rolls from './flights/Rolls';
 import { planeLastHeard, useLivePlane, usePlanePosition } from '../lib/planePosition';
 import { useBoardStatusBar } from '../lib/useScreenStatusBar';
 import { Ionicons, RoutePlane } from '../lib/SystemIcon';
@@ -1393,7 +1396,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
   const driveMin = stay && to ? Math.max(5, Math.round(((distKm({ lat: to.lat, lng: to.lng }, { lat: stay.lat, lng: stay.lng }) * 1.25) / 60) * 12) * 5) : null;
   const farDays = calendarDaysUntil(leg.date) ?? Math.round((dep - now) / 86400000);
   const farDay = new Date(`${leg.date}T12:00:00`).toLocaleDateString(getLanguage() === 'en' ? 'en-GB' : getLanguage(), { weekday: 'short', day: 'numeric', month: 'short' });
-  type Fact = { k: string; v: string; dim?: boolean; hl?: boolean; hotel?: Hotel; onPress?: () => void };
+  type Fact = { k: string; v: React.ReactNode; dim?: boolean; hl?: boolean; hotel?: Hotel; onPress?: () => void };
   // the hotel you're flying to, with its logo and StayOdds %, first in the row at every stage: StayOdds' own touch
   // on the board (Oliver 11 Dec: "so it's not just a rip-off of Flighty"); after landing it also says how far it is
   const driveLabel = driveMin != null ? `${driveMin >= 60 ? `${Math.floor(driveMin / 60)}h ${driveMin % 60}m` : `${driveMin} min`} drive` : null;
@@ -1421,7 +1424,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
             // one name when the destination and home share the clock and the name ("UK & UK", 19 Dec on LO 1285)
             { k: sameClock && (lt.arrivePlace || leg.toCode) !== lt.homeName ? `${lt.arrivePlace || leg.toCode} & ${lt.homeName}` : lt.arrivePlace || leg.toCode || '', v: destNow },
             sameClock ? null : { k: lt.homeName || 'Home', v: zoneNow(homeZone) },
-            remainingKm != null ? { k: 'Remaining distance', v: fmtDist(remainingKm) } : null,
+            remainingKm != null ? { k: 'Remaining distance', v: heard && !gpsOn ? <WayLeft pos={heard} now={now} /> : fmtDist(remainingKm) } : null,
           ]
         : [
             // after landing the bags come first, in the brand colour with a suitcase (Oliver 11 Dec)
@@ -1429,11 +1432,13 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
             { k: lt.arrivePlace || 'Local time', v: destNow },
             hotelFact,
           ];
-  const saidBits = !said || !(said.kmh || said.altM) ? [] : ([
-    said.kmh ? planeFast(said.kmh) : null,
-    said.altM ? planeHigh(said.altM) : null,
+  // the same moving figures as the Flights page: they run from one look to the next (Oliver, 30 Dec 2026: "it doesn't look like the
+  // speed and time are updating")
+  const saidBits: React.ReactNode[] = !said || !(said.kmh || said.altM) ? [] : [
+    said.kmh ? <Rolls key="fast" v={said.kmh} at={said.at} show={planeFast} /> : null,
+    said.altM ? <Rolls key="high" v={said.altM} at={said.at} show={planeHighLive} /> : null,
     now - said.at > 10 * 60_000 ? t('at {time}', { time: new Date(said.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) }) : null,
-  ].filter(Boolean) as string[]);
+  ].filter(Boolean);
   const factsAll = factsRaw.filter((x): x is Fact => Boolean(x));
   // after landing, the tip for the time it is there now (it said "no coffee after 14:00" at 15:08, final test 12 Dec)
   const landedHour = parseInt((zoneNow(toZone) || '').slice(0, 2), 10);
@@ -1624,9 +1629,12 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
               {/* in the air it follows the time dial: look 1 h ahead and 1 h less is left (Oliver 11 Dec) */}
               {stage === 'landed' ? 'Landed' : far ? timeLength(farDays) : hm(stage === 'before' ? dep - now : Math.max(0, arr - shownNow))}
             </Text>
-            <Text style={{ color: SUB, fontSize: heroSize * 0.4, fontWeight: '600', fontVariant: ['tabular-nums'] }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
-              {saidBits.length ? saidBits.join(' · ') : stage === 'before' ? (departWas ? `to take-off · was ${departWas}` : far ? `${t('to take-off')} · ${farDay}` : 'to take-off') : `${stage === 'air' ? 'to' : 'in'} ${lt.arrivePlace || leg.toCode || ''}`}
-            </Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, maxWidth: '100%' }}>
+              {saidBits.length && said && isLive(said.at, now) ? <LiveDot color="#4FB3B8" size={8} /> : null}
+              <Text style={{ color: SUB, fontSize: heroSize * 0.4, fontWeight: '600', fontVariant: ['tabular-nums'], flexShrink: 1 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+                {saidBits.length ? saidBits.map((x, i) => <React.Fragment key={i}>{i ? ' · ' : ''}{x}</React.Fragment>) : stage === 'before' ? (departWas ? `to take-off · was ${departWas}` : far ? `${t('to take-off')} · ${farDay}` : 'to take-off') : `${stage === 'air' ? 'to' : 'in'} ${lt.arrivePlace || leg.toCode || ''}`}
+              </Text>
+            </View>
           </View>
           <View style={{ minWidth: 80, alignItems: 'flex-end' }}>
             <Text style={{ color: '#FFFFFF', fontSize: codeSize, fontWeight: '800', letterSpacing: -0.5 }}>{leg.toCode || ''}</Text>

@@ -83,7 +83,7 @@ try:
             if 'pages' in A.only:
                 for p in ['flights', 'trips', 'taxi', 'bedside', 'nearby', 'shortlist', 'compare']: go(p); time.sleep(2.2 if out else 4); out.append(shot(p))
             if 'inner' in A.only and kind != 'none':
-                for p in ['go:trip/sample', 'go:stop/sample/0', 'hotel:capella-bangkok', 'weather', 'go:compare', 'go:taxipick']:
+                for p in ['go:trip/sample', 'go:stop/sample/0', 'hotel:capella-bangkok', 'weather', 'go:compareboth', 'go:taxipick']:
                     go(p); time.sleep(2.6); out.append(shot(p))
                     for i in range(2): swipe(px); time.sleep(1.4); out.append(shot(f'{p} +{i + 1}'))
             sheet(f'{tag}-{sc}-pages', out); out = []

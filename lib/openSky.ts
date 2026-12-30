@@ -1,7 +1,8 @@
 import type { PlaneSeen } from './planeMath';
 
 /**
- * OpenSky (opensky-network.org), asked by the phone itself and only when our server says nobody else hears the plane. It is
+ * OpenSky (opensky-network.org), asked by the phone itself when our server says nobody else hears
+ * the plane, and to follow one live once adsb.lol's looks for the day run low (30 Dec 2026). It is
  * strong where adsb.lol has no receivers (all of Delhi, 27 Dec 2026), and it does not answer servers in the cloud, so ours
  * can't ask. Only a piece of sky is asked about, never a flight number: which plane it is, is worked out here on the phone.
  * No key: 400 credits a day for each connection, 3 for a look this size. For non-commercial use, so it stops with the paywall.
@@ -29,11 +30,11 @@ export function fromOpenSky(s: unknown[], now: number): (PlaneSeen & { callsign?
   };
 }
 
-export async function askOpenSky(calls: string[], near: P): Promise<PlaneSeen | null> {
+export async function askOpenSky(calls: string[], near: P, /** degrees each way: 2 costs one credit, for a plane whose place is known */ tall = TALL): Promise<PlaneSeen | null> {
   const now = Date.now();
   if (!calls.length || now < restUntil) return null;
-  const r = (v: number) => Math.round(v), wide = Math.min(20, TALL / Math.max(0.25, Math.cos((near.lat * Math.PI) / 180)));
-  const box = { lamin: Math.max(-90, r(near.lat - TALL)), lamax: Math.min(90, r(near.lat + TALL)), lomin: Math.max(-180, r(near.lng - wide)), lomax: Math.min(180, r(near.lng + wide)) };
+  const r = (v: number) => Math.round(v), wide = Math.min(20, tall / Math.max(0.25, Math.cos((near.lat * Math.PI) / 180)));
+  const box = { lamin: Math.max(-90, r(near.lat - tall)), lamax: Math.min(90, r(near.lat + tall)), lomin: Math.max(-180, r(near.lng - wide)), lomax: Math.min(180, r(near.lng + wide)) };
   const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 9000);
   try {
     const res = await fetch(`https://opensky-network.org/api/states/all?${Object.entries(box).map(([k, v]) => `${k}=${v}`).join('&')}`, { signal: stop.signal });

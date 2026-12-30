@@ -14,28 +14,22 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.wear.ambient.AmbientLifecycleObserver
-import androidx.wear.compose.foundation.pager.VerticalPager
-import androidx.wear.compose.foundation.pager.rememberPagerState
-import androidx.wear.compose.material3.AnimatedPage
 import androidx.wear.compose.material3.AppScaffold
 import androidx.wear.compose.material3.ColorScheme
 import androidx.wear.compose.material3.MaterialTheme
-import androidx.wear.compose.material3.VerticalPagerScaffold
 import androidx.wear.compose.navigation.SwipeDismissableNavHost
 import androidx.wear.compose.navigation.composable
 import androidx.wear.compose.navigation.rememberSwipeDismissableNavController
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 /**
- * StayOdds on Wear OS: the Apple Watch app's seven pages, top to bottom, the Crown or a swipe moving between them
- * (Trips, Travel, Taxi card, Bedside clock, Near you, Shortlist, Compare), each opening its details. Complications and tiles
+ * StayOdds on Wear OS, as on the Apple Watch: a first screen of big buttons, then one big thing on each screen and the Crown or a
+ * swipe for the next (Trips, Flights, Taxi card, Clock, Near me, Shortlist, Compare). Complications and tiles
  * open the matching page (extra "page": trips, flights, taxi, bedside, nearby, shortlist, compare, weather, hotel:<id>).
  */
 class MainActivity : ComponentActivity() {
@@ -107,7 +101,6 @@ fun StayOddsWear(target: String?, ambient: Boolean, consumed: () -> Unit) {
     val context = LocalContext.current
     var snap by remember { mutableStateOf(SnapshotStore.load(context)) }
     var photoVersion by remember { mutableIntStateOf(0) }
-    val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) {
         if (pullLatest(context)) snap = SnapshotStore.load(context)
         if (PhotoStore.fetchMissing(context, snap)) { photoVersion++; refreshSurfaces(context) }
@@ -122,14 +115,12 @@ fun StayOddsWear(target: String?, ambient: Boolean, consumed: () -> Unit) {
             }
         }
     }
-    val pager = rememberPagerState(pageCount = { 7 })
     val nav = rememberSwipeDismissableNavController()
     LaunchedEffect(target) {
         val t = target ?: return@LaunchedEffect
-        val i = MainActivity.PAGES.indexOf(t)
         if (nav.currentDestination?.route != "home") nav.popBackStack("home", false)
         when {
-            i >= 0 -> pager.scrollToPage(i)
+            t in MainActivity.PAGES -> nav.navigate(t)
             t == "weather" -> nav.navigate("weather/_")
             t.startsWith("hotel:") -> nav.navigate("hotel/${t.removePrefix("hotel:")}")
             // any inner screen by its route (trip/<id>, stop/<trip>/<i>, weather/<trip>, compare, taxipick): used by the tests
@@ -142,37 +133,29 @@ fun StayOddsWear(target: String?, ambient: Boolean, consumed: () -> Unit) {
         photoVersion = photoVersion,
         ambient = ambient,
         go = { route -> nav.navigate(route) },
-        page = { i -> scope.launch { pager.animateScrollToPage(i) } },
         reload = { snap = SnapshotStore.load(context) },
     )
     MaterialTheme(colorScheme = StayScheme) {
         CompositionLocalProvider(LocalApp provides app) {
             AppScaffold {
                 SwipeDismissableNavHost(navController = nav, startDestination = "home", modifier = Modifier.fillMaxSize().background(Color.Black)) {
-                    composable("home") {
-                        VerticalPagerScaffold(pagerState = pager) {
-                            VerticalPager(state = pager) { page ->
-                                AnimatedPage(pageIndex = page, pagerState = pager) {
-                                    when (page) {
-                                        0 -> TripsPage()
-                                        1 -> TravelPage()
-                                        2 -> TaxiPage()
-                                        3 -> BedsidePage()
-                                        4 -> NearbyPage()
-                                        5 -> ShortlistPage()
-                                        else -> ComparePage()
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    composable("trip/{id}") { TripDetailScreen(it.arguments?.getString("id").orEmpty()) }
+                    composable("home") { HomePage() }
+                    composable("trips") { TripsPage() }
+                    composable("flights") { FlightsPage() }
+                    composable("late") { LatePage() }
+                    composable("timer") { TimerPage() }
+                    composable("taxi") { TaxiPage() }
+                    composable("bedside") { BedsidePage() }
+                    composable("nearby") { NearbyPage() }
+                    composable("shortlist") { ShortlistPage() }
+                    composable("compare") { ComparePage() }
+                    composable("trip/{id}") { TripsPage(it.arguments?.getString("id").orEmpty()) }
                     composable("stop/{trip}/{i}") { StopScreen(it.arguments?.getString("trip").orEmpty(), it.arguments?.getString("i")?.toIntOrNull() ?: 0) }
                     composable("hotel/{id}") { HotelScreen(it.arguments?.getString("id").orEmpty()) }
                     composable("weather/{trip}") { WeatherScreen(it.arguments?.getString("trip")) }
-                    composable("compare") { CompareScreen() }
+                    composable("compareboth") { CompareScreen() }
                     composable("taxipick") { TaxiPickScreen() }
-                    composable("taxi/{id}") { TaxiPage(it.arguments?.getString("id"), showPill = false) }
+                    composable("taxi/{id}") { TaxiPage(it.arguments?.getString("id"), others = false) }
                 }
             }
         }

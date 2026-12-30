@@ -1,13 +1,13 @@
 # StayOdds: every feature waiting for the next build
 
-Made by `scripts/features-list.py` on 30 Dec 2026, 15:03 UTC from `scripts/verify-next-build.py`.
+Made by `scripts/features-list.py` on 30 Dec 2026, 17:23 UTC from `scripts/verify-next-build.py`.
 ✓ = the code is in this repo (checked now). Nothing here is built until Oliver says go; run the check before any build.
 Already built? = checked against the code of the latest builds (iPhone 1.3.9 on the App Store, Android 1.3.9 (20) in closed testing, both from 17f8b2f). Items marked ✓ there are in people's hands already and must not be redone; only **new** items (and any ✗) are for the next build.
 Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.md under the same number.
 
-**311 of 312 ready** · items marked ✗ still need code
+**312 of 313 ready** · items marked ✗ still need code
 
-## For the next build (179)
+## For the next build (180)
 
 - **N136** ✓ code written · iPhone: Live Activity header with no flight number saved shows just the route ("KEF → LHR"), not "· KEF → LHR" (Oliver 13 Dec, BA803 home from Reykjavik)
 - **N137** ✓ code written · iPhone: Live Activity push-to-start (iOS 17.2+): the flight card appears on the Lock Screen by itself on the travel day without opening StayOdds, like Flighty. The app sends its pushToStartToken to Supabase (live-activity-push stores it per device); a scheduled run sends an ActivityKit "start" push about 12 h before departure (and a fresh one for the second half of flights over Apple's 8 h limit), then the normal update pushes take over. Oliver 13 Dec: next build, not urgent
@@ -154,7 +154,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 - **N278** ✓ code written · iPhone: Lock Screen flight card: the two airport codes and the plane line are level whatever stands under them (29 Dec 2026)
 - **N279** ✓ code written · Both: Apple Watch: the flight's own photo is of the country it lands in, not the next trip (29 Dec 2026; the new Watch flight page has no photo, 30 Dec 2026)
 - **N280** ✓ code written · iPhone + Android: The day you leave: trip widgets say "Today", on iPhone, Android and the watch faces (they said "1 STOP" and "In 0 days") (29 Dec 2026)
-- **N281** ✓ code written · Both: Android watch: the flight photo shows where the flight lands, not the trip's first place, and the countdown is never broken in half on a small watch with large text (29 Dec 2026)
+- **N281** ✓ code written · Both: Android watch: the flight photo shows where the flight lands, not the trip's first place, and the countdown is never broken in half on a small watch with large text (29 Dec 2026) (the flight page has no photo since N334)
 - **N282** ✓ code written · iPhone / Watch: Apple Watch: the watch face widgets never go blank when two wordings of the line beside the clock are the same (a flight landing in home's time zone, a price with no change) (29 Dec 2026)
 - **N283** ✓ code written · iPhone / Watch: Apple Watch taxi page: whole address on every size, clear of the page dots, buttons on one row and never over the hotel's name; countdown readable on the photo (29 Dec 2026)
 - **N284** ✓ code written · iPhone / Watch: Both watches: a boat, a train or a transfer arrives, it does not land (29 Dec 2026)
@@ -171,7 +171,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 - **N295** ✓ code written · iPhone: iPhone Best odds near you: miles on a phone that uses miles, like the rest of the app, and "100%" never breaks in two (Oliver, 29 Dec 2026)
 - **N297** ✓ code written · iPhone / Watch: Apple Watch Getting around: the flight number is never cut ("TG…"); on a small watch the flight's length goes on its own line (29 Dec 2026)
 - **N298** ✓ code written · iPhone: iPhone and Apple Watch flight card: never given another flight's gate or times, back by itself after an app update, and it asks where the plane is each time the app opens in flight (29 Dec 2026)
-- **N299** ✓ code written · Both: Android watch 1.8.7: a far trip counts in months and years, the flight photo is of the place it lands, a boat or a train "arrives", sunglasses for the side out of the sun, and a countdown never breaks in half (Oliver, 29 Dec 2026)
+- **N299** ✓ code written · Both: Android watch 1.8.7: a far trip counts in months and years, the flight photo is of the place it lands, a boat or a train "arrives", sunglasses for the side out of the sun, and a countdown never breaks in half (Oliver, 29 Dec 2026) (the flight page has no photo since N334)
 - **N300** ✓ code written · iPhone: iPhone Lock Screen card: the terminal it lands at is back on the card when there is no weather, never "TT2" (Oliver, 29 Dec 2026)
 - **N301** ✓ code written · Android: Android flight notification: Go to gate, New gate, Boarding soon, Lands and Bags on belt first, with a gate or belt sign, the plane or the place as its picture (30 Dec 2026)
 - **N302** ✓ code written · iPhone: StandBy and tinted Home Screens: no widget turns solid white. Plain grounds stay dark, shadows never glow, the NEW FILM tag and the map labels keep their words (Oliver, 30 Dec 2026, StandBy screenshots)
@@ -188,6 +188,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 - **N331** ✓ code written · Android: Android flight card: the gate, belt and plane picture is sharp (Android shrank it to 117 dots and stretched it back, so B42 was blurry) (Oliver, 30 Dec 2026)
 - **N332** ✓ code written · iPhone: iPad: the bar at the top goes dark at night too (light grey now; the name of the open tab was made readable by update on 30 Dec 2026, but the tab settings colorScheme, userInterfaceStyle, backgroundColor and blurEffect all do nothing to it) (30 Dec 2026)
 - **N333** ✗ code still to write · Android: Android with three buttons (back, home, recent): white buttons on dark pages such as the full-screen maps, the official way (WindowInsetsControllerCompat.isAppearanceLightNavigationBars = false while that page shows), dark again after. No box or bar behind them: Oliver said no, 30 Dec 2026
+- **N334** ✓ code written · Both: Android watch app: the iPhone watch design, full-screen colours and photos. A first screen of big buttons, one hotel photo a page, the flight one big thing at a time, the white taxi card, a delay you set yourself; every line measured against the round edge and the clock, so nothing is cut (Oliver, 30 Dec 2026). Goes to Google by itself, after 1.8.7 is approved
 
 ## Every item, with what is already built
 
@@ -471,7 +472,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N278 | Lock Screen flight card: the two airport codes and the plane line are level whatever stands under them (29 Dec 2026) | iPhone | ✓ | **new** |
 | N279 | Apple Watch: the flight's own photo is of the country it lands in, not the next trip (29 Dec 2026; the new Watch flight page has no photo, 30 Dec 2026) | Both | ✓ | **new** |
 | N280 | The day you leave: trip widgets say "Today", on iPhone, Android and the watch faces (they said "1 STOP" and "In 0 days") (29 Dec 2026) | iPhone + Android | ✓ | **new** |
-| N281 | Android watch: the flight photo shows where the flight lands, not the trip's first place, and the countdown is never broken in half on a small watch with large text (29 Dec 2026) | Both | ✓ | **new** |
+| N281 | Android watch: the flight photo shows where the flight lands, not the trip's first place, and the countdown is never broken in half on a small watch with large text (29 Dec 2026) (the flight page has no photo since N334) | Both | ✓ | **new** |
 | N282 | Apple Watch: the watch face widgets never go blank when two wordings of the line beside the clock are the same (a flight landing in home's time zone, a price with no change) (29 Dec 2026) | iPhone / Watch | ✓ | **new** |
 | N283 | Apple Watch taxi page: whole address on every size, clear of the page dots, buttons on one row and never over the hotel's name; countdown readable on the photo (29 Dec 2026) | iPhone / Watch | ✓ | **new** |
 | N284 | Both watches: a boat, a train or a transfer arrives, it does not land (29 Dec 2026) | iPhone / Watch | ✓ | **new** |
@@ -488,7 +489,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N295 | iPhone Best odds near you: miles on a phone that uses miles, like the rest of the app, and "100%" never breaks in two (Oliver, 29 Dec 2026) | iPhone | ✓ | **new** |
 | N297 | Apple Watch Getting around: the flight number is never cut ("TG…"); on a small watch the flight's length goes on its own line (29 Dec 2026) | iPhone / Watch | ✓ | **new** |
 | N298 | iPhone and Apple Watch flight card: never given another flight's gate or times, back by itself after an app update, and it asks where the plane is each time the app opens in flight (29 Dec 2026) | iPhone | ✓ | **new** |
-| N299 | Android watch 1.8.7: a far trip counts in months and years, the flight photo is of the place it lands, a boat or a train "arrives", sunglasses for the side out of the sun, and a countdown never breaks in half (Oliver, 29 Dec 2026) | Both | ✓ | **new** |
+| N299 | Android watch 1.8.7: a far trip counts in months and years, the flight photo is of the place it lands, a boat or a train "arrives", sunglasses for the side out of the sun, and a countdown never breaks in half (Oliver, 29 Dec 2026) (the flight page has no photo since N334) | Both | ✓ | **new** |
 | N300 | iPhone Lock Screen card: the terminal it lands at is back on the card when there is no weather, never "TT2" (Oliver, 29 Dec 2026) | iPhone | ✓ | **new** |
 | N301 | Android flight notification: Go to gate, New gate, Boarding soon, Lands and Bags on belt first, with a gate or belt sign, the plane or the place as its picture (30 Dec 2026) | Android | ✓ | **new for Android** |
 | N302 | StandBy and tinted Home Screens: no widget turns solid white. Plain grounds stay dark, shadows never glow, the NEW FILM tag and the map labels keep their words (Oliver, 30 Dec 2026, StandBy screenshots) | iPhone | ✓ | **new** |
@@ -505,6 +506,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N331 | Android flight card: the gate, belt and plane picture is sharp (Android shrank it to 117 dots and stretched it back, so B42 was blurry) (Oliver, 30 Dec 2026) | Android | ✓ | **new for Android** |
 | N332 | iPad: the bar at the top goes dark at night too (light grey now; the name of the open tab was made readable by update on 30 Dec 2026, but the tab settings colorScheme, userInterfaceStyle, backgroundColor and blurEffect all do nothing to it) (30 Dec 2026) | iPhone | ✓ | **new** |
 | N333 | Android with three buttons (back, home, recent): white buttons on dark pages such as the full-screen maps, the official way (WindowInsetsControllerCompat.isAppearanceLightNavigationBars = false while that page shows), dark again after. No box or bar behind them: Oliver said no, 30 Dec 2026 | Android | ✗ | **new for Android** |
+| N334 | Android watch app: the iPhone watch design, full-screen colours and photos. A first screen of big buttons, one hotel photo a page, the flight one big thing at a time, the white taxi card, a delay you set yourself; every line measured against the round edge and the clock, so nothing is cut (Oliver, 30 Dec 2026). Goes to Google by itself, after 1.8.7 is approved | Both | ✓ | **new** |
 
 ## Already on phones by update (switch fully on with the build where noted)
 

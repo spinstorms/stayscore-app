@@ -13,7 +13,7 @@ import { Text } from '../../lib/TText';
 type Pal = { INK: string; SUB: string; LINE: string; CARD: string; dark?: boolean };
 
 /** the way left, counted down between one look and the next at the speed the plane itself gave, so it is seen moving */
-function WayLeft({ pos, now }: { pos: PlaneNow; now: number }) {
+export function WayLeft({ pos, now }: { pos: PlaneNow; now: number }) {
   const [at, setAt] = useState(() => Date.now());
   useEffect(() => { const id = setInterval(() => setAt(Date.now()), 1000); return () => clearInterval(id); }, []);
   const gone = Math.min(90_000, Math.max(0, at - Math.max(now, pos.at)));
