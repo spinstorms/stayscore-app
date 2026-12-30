@@ -39,11 +39,11 @@ import { lightImpact } from '../lib/haptics';
 import { legTimes, useHomeTimeZone } from '../lib/homeTime';
 import { useLiveHinge, useFoldablePosture, useRailInsets, hingeIsShut } from '../lib/layout';
 import { useScreenReader } from '../lib/screenReader';
-import { onFlightBoard, onFlightBoardPreview, onTryBoardFeature, setBoardCovers, setFlightBoardOpen, setTravelBoardsOpen } from '../lib/flightBoard';
+import { boardFlight, onBoardFlight, onFlightBoard, onFlightBoardPreview, onTryBoardFeature, setBoardCovers, setFlightBoardOpen, setTravelBoardsOpen } from '../lib/flightBoard';
 import { computeStayOdds } from '../lib/scoring';
 import { useStayOdds } from '../lib/store';
 import { Text } from '../lib/TText';
-import { allTripLegs, type TransportLeg } from '../lib/tripExport';
+import { flightLegKey, allTripLegs, type TransportLeg } from '../lib/tripExport';
 import type { Hotel } from '../lib/types';
 import { useLogoPinIcons, type LogoPinItem } from './LogoPinIcons';
 import { BrandPlate } from './BrandPlate';
@@ -222,7 +222,7 @@ let nextFlightLeg: Active | null = null;
 /** flights that land back where the trip started: no "get an eSIM" or welcome card for those (Oliver 13 Dec, KEF→LHR) */
 const homewardLegs = new WeakSet<TransportLeg>();
 
-function useActiveFlight(homeZone: string): Active | null {
+function useActiveFlight(homeZone: string, /** opened by its button: a flight days away can be the one too */ byButton: boolean): Active | null {
   const [active, setActive] = useState<Active | null>(null);
   useEffect(() => {
     let on = true;
@@ -233,6 +233,8 @@ function useActiveFlight(homeZone: string): Active | null {
           const now = Date.now();
           let best: (Active & { at: number }) | null = null;
           let next: (Active & { at: number }) | null = null;
+          let tapped: (Active & { at: number }) | null = null;
+          const wanted = boardFlight();
           // and the flights kept on their own on the Flights page, in no trip: the board played an example instead of the next
           // one (seen 28 Dec 2026). The trip's copy of the same flight comes first
           const since = new Date(now - 9 * 86400000).toISOString().slice(0, 10);
@@ -250,11 +252,13 @@ function useActiveFlight(homeZone: string): Active | null {
               const arr = lt.arrive?.getTime() ?? dep + 4 * 3600000;
               if (arr < now && now - arr < 7 * 86400000) lastFlightLeg = { leg, tripId };
               if (dep > now && (!next || dep < next.at)) next = { leg, tripId, at: dep };
+              if (wanted && flightLegKey(leg) === wanted && now <= arr + 2 * 3600000 && (byButton || now >= dep - 3 * 3600000)) tapped = { leg, tripId, at: dep };
               // a little slack either side for delays (the live times move it later)
               if (now < dep - 3 * 3600000 || now > arr + 2 * 3600000) continue;
               if (!best || dep < best.at) best = { leg, tripId, at: dep };
             }
           }
+          best = tapped ?? best;
           nextFlightLeg = next ? { leg: next.leg, tripId: next.tripId } : null;
           // landed and away from the airport: the board moves on to the hotel (Around you near it) (Oliver 11 Dec)
           if (best) {
@@ -267,11 +271,13 @@ function useActiveFlight(homeZone: string): Active | null {
         .catch(() => undefined);
     look();
     const id = setInterval(look, 60_000);
+    const off = onBoardFlight(look);
     return () => {
       on = false;
+      off();
       clearInterval(id);
     };
-  }, [homeZone]);
+  }, [homeZone, byButton]);
   return active;
 }
 
@@ -535,7 +541,7 @@ function TentFlightViewInner() {
   const isTabletop = travel || halfOpen || forced || (!hinged && sideways);
   // (a preview shows in any posture)
   const homeZone = useHomeTimeZone();
-  const realActive = useActiveFlight(homeZone);
+  const realActive = useActiveFlight(homeZone, forced);
   const [preview, setPreview] = useState<Active | null>(null);
   // the Demo card's "Flight board · Preview" (works with a real trip running too, Oliver 11 Dec)
   useEffect(

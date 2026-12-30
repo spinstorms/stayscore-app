@@ -14,6 +14,22 @@ export function onFlightBoard(l: Listener): () => void {
   };
 }
 
+/** the flight tapped on the Flights page: the board opens on that one (Oliver, 30 Dec 2026: "it should be the one highlighted") */
+let chosen: string | null = null;
+const choiceListeners = new Set<() => void>();
+export const boardFlight = () => chosen;
+export function setBoardFlight(key: string | null) {
+  if (chosen === key) return;
+  chosen = key;
+  choiceListeners.forEach((l) => l());
+}
+export function onBoardFlight(l: () => void): () => void {
+  choiceListeners.add(l);
+  return () => {
+    choiceListeners.delete(l);
+  };
+}
+
 /** "Preview the flight board": replays your last flight (or the demo flight) as if it were in the air now. */
 type PreviewListener = () => void;
 const previewListeners = new Set<PreviewListener>();

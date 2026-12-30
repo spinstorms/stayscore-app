@@ -35,7 +35,7 @@ import { aircraftName } from '../lib/aircraft';
 import { airlineProgrammeForCode } from '../lib/airlineStatus';
 import { airportByCode, airportCountry, airportTimeZone, estimateFlightMinutes, formatInZone, localTimeToDate, searchAirports, type Airport, flightTimeChange } from '../lib/airports';
 import { isDemoLeg, readTripMeta } from '../lib/demoTrip';
-import { setFlightBoardOpen } from '../lib/flightBoard';
+import { setBoardFlight, setFlightBoardOpen } from '../lib/flightBoard';
 import { BoardByTap } from './FoldHelp';
 import { FlightWalk } from './HomeWalk';
 import { clearLine, SKY_NAMES, skyLine, useAirportWeather, type SkyKind } from '../lib/airportWeather';
@@ -395,6 +395,7 @@ function useFlightActions(f: FlightItem, now: number, live: LiveFlight | null) {
   const flightNo = (f.leg.carrier || '').toUpperCase();
   const openBoard = () => {
     lightImpact();
+    setBoardFlight(f.key);
     setFlightBoardOpen(true);
   };
   const lockScreen = async (): Promise<boolean> => {
@@ -3068,6 +3069,8 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
   const later = live.filter((f) => f !== big);
   const flown = past.filter((f) => f !== big);
   // from the day before until it has landed: everything the live card shows, right on the page
+  // the flight board opens on the flight that is highlighted
+  useEffect(() => { if (!WEB) setBoardFlight(pick); }, [pick]);
   const bigNear = !!big && (WEB || big.dep - now < 24 * 60 * MIN || stageOf(big, now, cachedLiveFlight(big.leg.carrier, big.leg.date, legEnds(big.leg))) !== 'upcoming');
   const bigLive = bigNear || !!tappedOne;
   const onList = tab === 'flights' || tab === 'family';
