@@ -4,9 +4,8 @@ import { useReduceMotion } from '../../lib/reduceMotion';
 /**
  * A figure that runs from what the plane said last to what it says now, over the time between the two, so its height and speed
  * are seen moving (Oliver, 30 Dec 2026). Every value on the way is between two real ones; nothing is run on ahead of the plane.
- * Goes inside a Text.
  */
-export default function Rolls({ v, at, show }: { v: number; /** when the plane said it */ at: number; show: (v: number, moving: boolean) => string }) {
+export function useRolls(v: number, /** when the plane said it */ at: number): { v: number; moving: boolean } {
   const still = useReduceMotion();
   const [now, setNow] = useState(v);
   const cur = useRef({ v, at });
@@ -29,5 +28,12 @@ export default function Rolls({ v, at, show }: { v: number; /** when the plane s
     return () => clearInterval(id);
   }, [v, at, still]);
   // (the last few feet are not worth showing one by one: it settles on the figure the plane sent)
-  return <>{show(Math.abs(now - v) > 3 ? now : v, Math.abs(now - v) > 3)}</>;
+  const moving = Math.abs(now - v) > 3;
+  return { v: moving ? now : v, moving };
+}
+
+/** the same as words, inside a Text */
+export default function Rolls({ v, at, show }: { v: number; at: number; show: (v: number, moving: boolean) => string }) {
+  const x = useRolls(v, at);
+  return <>{show(x.v, x.moving)}</>;
 }

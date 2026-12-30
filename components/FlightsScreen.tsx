@@ -71,6 +71,7 @@ import { placeCountries, usePastPlaces } from '../lib/pastPlaces';
 import { TripChip, WeatherChip } from './flights/MapChips';
 import { FullMap, MapSizeButton } from './map/FullMap';
 import MapPlanePanel from './flights/MapPlanePanel';
+import { LiveDot, LivePill, isLive } from './flights/LivePanel';
 import type { MapSpots } from '../lib/mapCorner';
 import { FlightLine, NextFlightCard, RouteStrip } from './flights/ComingUp';
 import { FlightHistorySheet } from './flights/FlightHistorySheet';
@@ -242,7 +243,15 @@ export async function loadFamilyFlightItems(homeZone: string): Promise<FlightIte
 }
 
 type Stage = 'upcoming' | 'boarding' | 'air' | 'landed' | 'past';
-export function stageOf(f: FlightItem, now: number, live: LiveFlight | null): Stage {
+/** the flight with what is known now in place of its timetable. A late flight past its timetable landing is still in the air: the
+ *  map said "landed" and lost the plane while the card counted down to it (30 Dec 2026) */
+export function withLive(f: FlightItem, live: LiveFlight | null): FlightItem {
+  if (!live || !f.lt) return f;
+  const lt = applyLiveTimes(f.lt, live), dep = lt.depart?.getTime() ?? f.dep, arr = lt.arrive?.getTime();
+  return { ...f, dep, arr: arr && arr > dep ? arr : f.arr };
+}
+export function stageOf(item: FlightItem, now: number, live: LiveFlight | null): Stage {
+  const f = withLive(item, live);
   if (live?.flightStatus === 'landed' || now >= f.arr) return now - f.arr > 6 * 60 * MIN ? 'past' : 'landed';
   // past the departure time but the flight data hasn't seen a take-off: still on the ground (BA612 18 Dec, runway closed)
   if (now >= f.dep) return heldOnGroundByData(live, f.dep, now) && now < f.dep + 3 * 60 * MIN ? 'boarding' : 'air';
@@ -567,7 +576,7 @@ function LiveLook({ f, onLive }: { f: FlightItem; onLive: (v: { key: string; liv
   return null;
 }
 
-function HeroCard({ f, live, still, width, mapH, now, noActions, noMap, flat, onClose, photoW, onRemoved, onShare }: { /** what LiveLook heard */ live: LiveFlight | null; /** another flight's card is open over this one: this one's plane is not asked after */ still?: boolean; /** the photo runs on under the Duo's buttons, wider than the text */ photoW?: number; /** where the card has no Share of its own floating over it */ onShare?: () => void; f: FlightItem; /** a flight was removed, or changed (then its new key) */ onRemoved?: (key?: string) => void; width: number; mapH?: number; now: number; noActions?: boolean; /** the card's own close button (Oliver 14 Dec: the X belongs to the card, not the globe) */ onClose?: () => void; /** the map is drawn behind the card, across the screen */ noMap?: boolean; /** inside a panel that already has the corners and edge */ flat?: boolean }) {
+function HeroCard({ onLive, f, live, still, width, mapH, now, noActions, noMap, flat, onClose, photoW, onRemoved, onShare }: { /** bring the live figures, further down, into view */ onLive?: (at: React.ComponentRef<typeof View>) => void; /** what LiveLook heard */ live: LiveFlight | null; /** another flight's card is open over this one: this one's plane is not asked after */ still?: boolean; /** the photo runs on under the Duo's buttons, wider than the text */ photoW?: number; /** where the card has no Share of its own floating over it */ onShare?: () => void; f: FlightItem; /** a flight was removed, or changed (then its new key) */ onRemoved?: (key?: string) => void; width: number; mapH?: number; now: number; noActions?: boolean; /** the card's own close button (Oliver 14 Dec: the X belongs to the card, not the globe) */ onClose?: () => void; /** the map is drawn behind the card, across the screen */ noMap?: boolean; /** inside a panel that already has the corners and edge */ flat?: boolean }) {
   const { s, p } = useFS();
   const lt = applyLiveTimes(f.lt, live);
   const dep = lt.depart?.getTime() ?? f.dep;
@@ -586,6 +595,7 @@ function HeroCard({ f, live, still, width, mapH, now, noActions, noMap, flat, on
   const pos = usePlanePosition(f.leg.carrier, from, to, stage === 'air' && !f.demo && !still, now, (now - dep) / Math.max(1, arr - dep));
   // followed live while this page is the one in front
   const inFront = useIsFocused();
+  const liveAt = useRef<React.ComponentRef<typeof View>>(null);
   useLivePlane(f.leg.carrier, from, to, !!pos && inFront && !still);
   const progress = stage === 'air' ? pos?.part ?? Math.min(1, (now - dep) / (arr - dep)) : stage === 'landed' || stage === 'past' ? 1 : null;
   // save the satellite strip along the route on Wi-Fi in the two days before take-off, for the offline flight map
@@ -691,6 +701,7 @@ function HeroCard({ f, live, still, width, mapH, now, noActions, noMap, flat, on
             {homeNow && !old && !(f.leg.usualTimes && !live) ? ` · ${t('now {time}', { time: homeNow })}` : ''}
           </Text>
         </View>
+        {pos && onLive && isLive(pos.at, now) ? <LivePill pos={pos} onPress={() => { lightImpact(); if (liveAt.current) onLive(liveAt.current); }} /> : null}
         {stage === 'air' ? <WayFlown part={progress ?? 0} pos={pos} color={color} /> : null}
 
         {f.who || f.demo || old || noActions || cancelled || stage !== 'upcoming' ? null : <CardStarts dep={dep} now={now} onNow={lockScreen} flight={f.leg} />}
@@ -725,7 +736,7 @@ function HeroCard({ f, live, still, width, mapH, now, noActions, noMap, flat, on
           <DelayChips carrier={f.leg.carrier} date={f.leg.date} liveDelay={delay} light={!p.dark} inAir={stage === 'air'} arriveMs={arr} schedArriveMs={arr - Math.round(live?.arrive.delay ?? 0) * 60000} arriveClock={lt.arriveLocal?.split(' ')[0]} />
         ) : null}
         {/* where the plane is and all it says, under the flight itself */}
-        {pos ? <PlaneNowLine pos={pos} now={now} worked={live?.arrive.by === 'plane'} /> : stage === 'air' && !f.demo && !still && now < arr ? <PlaneQuiet f={f} from={from} to={to} /> : null}
+        {pos ? <View ref={liveAt} collapsable={false}><PlaneNowLine pos={pos} now={now} lands={arr} worked={live?.arrive.by === 'plane'} /></View> : stage === 'air' && !f.demo && !still && now < arr ? <PlaneQuiet f={f} from={from} to={to} /> : null}
         {/* side by side: which side to sit on, and the weather where you land (tap for the full page) */}
         <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
           {old || stage === 'past' || stage === 'landed' ? null : <WindowSeat f={f} card />}
@@ -860,6 +871,15 @@ function AirportSign({ word, big, care }: { word: string; big: string; care?: bo
     </View>
   );
 }
+/** scroll to the live figures: once more after the card has finished rising, as its height changes on the way */
+function toLive(scroll: React.RefObject<React.ComponentRef<typeof ScrollView> | null>, at: React.ComponentRef<typeof View>) {
+  const go = () => {
+    const inside = scroll.current?.getInnerViewRef?.() as unknown as React.ComponentRef<typeof View> | null;
+    if (inside) at.measureLayout(inside, (_x, y) => scroll.current?.scrollTo({ y: Math.max(0, y), animated: true }), () => undefined);
+  };
+  go();
+  setTimeout(go, 420);
+}
 /** the way flown: the plane on its line under the big number, with the miles behind it and ahead when it is heard */
 function WayFlown({ part, pos, color }: { part: number; pos: PlaneNow | null | undefined; /** on time, late or very late, the same as the line on the map */ color: string }) {
   const { s, p } = useFS();
@@ -883,16 +903,23 @@ function WayFlown({ part, pos, color }: { part: number; pos: PlaneNow | null | u
     </View>
   );
 }
-function PlaneNowLine({ pos, worked, now }: { pos: PlaneNow; now: number; /** the landing time comes from the plane's place too */ worked?: boolean }) {
+function PlaneNowLine({ pos, worked, now, lands }: { /** due down, in ms */ lands: number; pos: PlaneNow; now: number; /** the landing time comes from the plane's place too */ worked?: boolean }) {
   const { s, p } = useFS();
   const [w, setW] = useState(0);
   const over = planeOver(pos.lat, pos.lng);
   return (
-    <View style={{ marginTop: 14 }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
-      <Text style={{ fontSize: 22, fontWeight: '900', letterSpacing: -0.4, color: p.INK, marginBottom: 9 }}>{'iso' in over ? `${flagEmoji(over.iso)} ` : '🌊 '}{t('Over {place} now', { place: overName(pos) })}</Text>
-      {worked ? <Text style={[s.small, { marginTop: 3 }]}>{t('Landing time worked out from where the plane is.')}</Text> : null}
-      <PlaneFacts part="top" pos={pos} p={p} width={w} now={now} />
-      <PlaneFacts part="rest" pos={pos} p={p} width={w} now={now} />
+    <View style={{ marginTop: 24 }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 9 }}>
+        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ fontSize: 22, fontWeight: '900', letterSpacing: -0.4, color: p.INK, flex: 1 }}>{'iso' in over ? `${flagEmoji(over.iso)} ` : '🌊 '}{t('Over {place} now', { place: overName(pos) })}</Text>
+        {isLive(pos.at, now) ? (
+          <View accessible style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <LiveDot color={p.dark ? '#4FB3B8' : '#0B6E73'} />
+            <Text style={{ fontSize: 15, fontWeight: '900', color: p.dark ? '#4FB3B8' : '#0B6E73' }}>{t('Live')}</Text>
+          </View>
+        ) : null}
+      </View>
+      {worked ? <Text style={[s.small, { marginTop: -4, marginBottom: 10 }]}>{t('Landing time worked out from where the plane is.')}</Text> : null}
+      {w ? <PlaneFacts pos={pos} p={p} width={w} now={now} lands={lands} /> : null}
     </View>
   );
 }
@@ -2703,7 +2730,9 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
     });
     return () => sheetY.removeListener(id);
   }, [sheetY]);
+  const sheetLow = useRef(false); // where it rests, or is on its way to
   const snapSheet = useCallback((low: boolean) => {
+    sheetLow.current = low;
     Animated.spring(sheetY, { toValue: low ? peekRef.current : 0, useNativeDriver: false, bounciness: 3 }).start();
   }, [sheetY]);
   const sheetPan = useMemo(
@@ -2730,6 +2759,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
   const wideAt = useRef(0);
   const wideBase = useRef(0);
   const [wideUp, setWideUp] = useState(false);
+  const [liveUp, setLiveUp] = useState(false);
   useEffect(() => {
     const id = wideY.addListener(({ value }) => {
       wideAt.current = value;
@@ -2882,7 +2912,8 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
   // in the middle of its half while it rests (Oliver, 27 Dec 2026); pulled up, it slides clear of the open Duo's back button
   const cardShift = wideRest > 0 && rail.right > 0 ? wideY.interpolate({ inputRange: [0, wideRest], outputRange: [0, rail.right / 2], extrapolate: 'clamp' }) : 0;
   // folded, the box rests high enough to show your next flight whole (Oliver 26 Dec 2026)
-  const lowRest = wide ? 0 : Math.max(0, Math.round(winH * 0.5 - listTop));
+  // (a little higher with live data, so the button to it shows without a drag)
+  const lowRest = wide ? 0 : Math.max(0, Math.round(winH * 0.5 - listTop) - (liveUp ? 54 : 0));
   // a folded phone's outer screen is short: the box opens low there, so the globe has the room; drag it up for the rest
   // (Oliver 25 Dec: "The box should be opened smaller on the folded screen")
   const onTop = useIsFocused();
@@ -2892,24 +2923,28 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
   // (Oliver 23 Dec, Duo and Android folds)
   const wasWide = useRef<string | null>(null);
   const cardScroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const pageScroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   useLayoutEffect(() => {
     const now = `${wide}|${folded}`;
     const turned = wasWide.current !== now;
     const moved = wideMax.current !== wideRest;
     wasWide.current = now;
     wideMax.current = wideRest;
+    const restWas = peekRef.current;
     peekRef.current = lowRest;
     if (turned) {
       wideY.stopAnimation();
       sheetY.stopAnimation();
       wideY.setValue(wideRest);
       sheetY.setValue(cardOpen || folded ? lowRest : 0);
+      sheetLow.current = cardOpen || folded;
       sheetAt.current = cardOpen || folded ? lowRest : 0; // set before the listener below exists, on the first draw
       drag.setValue(0);
       cardScroll.current?.scrollTo({ y: 0, animated: false });
       cardAtTop.current = true;
     } else if (moved && !wideUp) wideY.setValue(wideRest);
-  }, [wide, folded, wideRest, lowRest, cardOpen, wideUp, wideY, sheetY, drag]);
+    else if (!wide && restWas !== lowRest && sheetLow.current) snapSheet(true);
+  }, [wide, folded, wideRest, lowRest, cardOpen, wideUp, wideY, sheetY, drag, snapSheet]);
   // folded iPhone Duo: our own rail inside the sheet's right margin, riding with it, instead of the system's header Back
   // and bottom toolbar, which stayed put while the sheet moved (Oliver 20 Dec, from Flighty)
   const duoRail = IOS && !WEB && !!sideCol && !wide && !lap.on;
@@ -3064,7 +3099,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
           <Rise i={0}>
             {bigLive ? (
               <View style={{ gap: 10 }}>
-                <HeroCard key={big.key} f={big} live={liveOf(big)} still={cardOpen && hero?.key !== big.key} onRemoved={flightChanged} onShare={() => { lightImpact(); setSharing(big); }} width={bigW} mapH={Math.round(rightW * 0.55)} now={now} noMap={!WEB} />
+                <HeroCard onLive={(at) => toLive(pageScroll, at)} key={big.key} f={big} live={liveOf(big)} still={cardOpen && hero?.key !== big.key} onRemoved={flightChanged} onShare={() => { lightImpact(); setSharing(big); }} width={bigW} mapH={Math.round(rightW * 0.55)} now={now} noMap={!WEB} />
                 {WEB || wide ? null : <Group><LineRow icon="map-outline" title={t('See it on the map')} onPress={() => pickFlight(big.key)} /></Group>}
               </View>
             ) : (
@@ -3209,8 +3244,11 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
   const spots = useRef<{ last: MapSpots | null; tell: ((s: MapSpots) => void) | null }>({ last: null, tell: null });
   const spotsSaid = useCallback((x: MapSpots) => { spots.current.last = x; spots.current.tell?.(x); }, []);
   const spotsListen = useCallback((tell: (x: MapSpots) => void) => { spots.current = { last: null, tell }; return () => { spots.current = { last: null, tell: null }; }; }, []);
-  const heroPos = usePlanePosition(hero?.leg.carrier, heroA, heroB, heroStage === 'air' && !hero?.demo, now, hero ? (now - hero.dep) / Math.max(1, hero.arr - hero.dep) : undefined);
-  const heroProgress = hero && heroStage === 'air' ? heroPos?.part ?? Math.min(1, (now - hero.dep) / (hero.arr - hero.dep)) : heroStage === 'landed' || heroStage === 'past' ? 1 : null;
+  const heroNow = hero ? withLive(hero, heroLive) : null;
+  const heroPos = usePlanePosition(hero?.leg.carrier, heroA, heroB, heroStage === 'air' && !hero?.demo, now, heroNow ? (now - heroNow.dep) / Math.max(1, heroNow.arr - heroNow.dep) : undefined);
+  const heroIsLive = !!heroPos && isLive(heroPos.at, now);
+  useEffect(() => setLiveUp(heroIsLive), [heroIsLive]);
+  const heroProgress = heroNow && heroStage === 'air' ? heroPos?.part ?? Math.min(1, (now - heroNow.dep) / (heroNow.arr - heroNow.dep)) : heroStage === 'landed' || heroStage === 'past' ? 1 : null;
   const heroHome = useHomeTimeZone();
   const heroColor = flightStatusColor(lateNow(heroLive, heroStage, delayOf(heroLive)), heroLive?.flightStatus === 'cancelled');
   // what the trip planner's card covered is not covered here: left set, the globe came out too big for its space
@@ -3385,7 +3423,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
           <>
             {globeH < winH ? <StarField w={winW} h={winH} /> : null}
             <View style={{ position: 'absolute', left: 0, top: globeH < winH ? globeTop : 0, width: winW, height: globeH }}>
-              {mapFull ? null : <FlightCardMap onTap={openFull} from={heroA} to={heroB} codes={heroCodes} dark={!!p.dark} width={winW} height={globeH} progress={heroProgress} plane={heroPlane} color={heroColor} box={{ x: 24, y: top + 12, w: winW - 88, h: Math.max(160, listTop - top - 40) }} open={cardOpen && span < 40} north={globeH < winH ? 0 : 14} />}
+              {mapFull ? null : <FlightCardMap onTap={openFull} from={heroA} to={heroB} codes={heroCodes} dark={!!p.dark} width={winW} height={globeH} progress={heroProgress} plane={heroPlane} color={heroColor} box={heroPlane ? /* below the Trip and Weather buttons, which lay over the plane */ { x: 24, y: top + 62, w: winW - 88, h: Math.max(130, listTop - top - 74) } : { x: 24, y: top + 12, w: winW - 88, h: Math.max(160, listTop - top - 40) }} open={cardOpen && span < 40} north={globeH < winH ? 0 : 14} />}
             </View>
           </>
         ) : <StarField w={winW} h={winH} />}
@@ -3408,7 +3446,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
           </View>
           <ScrollView keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets ref={cardScroll} showsVerticalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e) => (cardAtTop.current = e.nativeEvent.contentOffset.y <= 2)}>
             <View {...sheetPan.panHandlers}>
-              <HeroCard key={hero.key} f={hero} live={liveOf(hero)} onRemoved={flightChanged} width={cardW - gutter} now={now} noMap flat onShare={shareFlight} onClose={ownRail ? undefined : () => showCard(false)} photoW={gutter ? cardW : undefined} />
+              <HeroCard onLive={(at) => { snapSheet(false); toLive(cardScroll, at); }} key={hero.key} f={hero} live={liveOf(hero)} onRemoved={flightChanged} width={cardW - gutter} now={now} noMap flat onShare={shareFlight} onClose={ownRail ? undefined : () => showCard(false)} photoW={gutter ? cardW : undefined} />
               <View style={{ height: 16 }} />
             </View>
           </ScrollView>
@@ -3506,6 +3544,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
             </>
           ) : (
             <ScrollView
+              ref={pageScroll}
               key={tab}
               keyboardDismissMode="on-drag"
               keyboardShouldPersistTaps="handled"
@@ -3515,7 +3554,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
             >
               {lapCard ? (
                 <View style={[s.panel, { backgroundColor: p.CARD, marginTop: 6 }]}>
-                  <HeroCard key={lapCard.key} f={lapCard} live={liveOf(lapCard)} onRemoved={flightChanged} width={leftW} now={now} noMap flat onShare={shareFlight} onClose={() => showCard(false)} />
+                  <HeroCard onLive={(at) => toLive(pageScroll, at)} key={lapCard.key} f={lapCard} live={liveOf(lapCard)} onRemoved={flightChanged} width={leftW} now={now} noMap flat onShare={shareFlight} onClose={() => showCard(false)} />
                   <View style={{ height: 16 }} />
                 </View>
               ) : (
@@ -3562,7 +3601,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
                 </View>
                 <ScrollView keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets ref={cardScroll} scrollEnabled={wideUp} showsVerticalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e) => (cardAtTop.current = e.nativeEvent.contentOffset.y <= 2)}>
                   <View {...widePan.panHandlers}>
-                    <HeroCard key={hero.key} f={hero} live={liveOf(hero)} onRemoved={flightChanged} width={mapW - 24 - rail.right} now={now} noMap flat onShare={shareFlight} onClose={() => showCard(false)} />
+                    <HeroCard onLive={(at) => { snapWide(true); toLive(cardScroll, at); }} key={hero.key} f={hero} live={liveOf(hero)} onRemoved={flightChanged} width={mapW - 24 - rail.right} now={now} noMap flat onShare={shareFlight} onClose={() => showCard(false)} />
                     <View style={{ height: 16 }} />
                   </View>
                 </ScrollView>

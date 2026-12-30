@@ -74696,5 +74696,31 @@
   "fa": "در {time}",
   "zh-Hans": "{time} 时",
   "ko": "{time} 기준"
+ },
+ "Live data": {
+  "es": "Datos en directo",
+  "pt-BR": "Dados ao vivo",
+  "fr": "Données en direct",
+  "de": "Live-Daten",
+  "it": "Dati in tempo reale",
+  "ar": "بيانات مباشرة",
+  "ja": "リアルタイムデータ",
+  "id": "Data langsung",
+  "fa": "داده‌های زنده",
+  "zh-Hans": "实时数据",
+  "ko": "실시간 데이터"
+ },
+ "Slide along to look back": {
+  "es": "Desliza para ver lo anterior",
+  "pt-BR": "Deslize para ver o que já passou",
+  "fr": "Glissez pour revenir en arrière",
+  "de": "Wischen, um zurückzublicken",
+  "it": "Scorri per rivedere il volo",
+  "ar": "مرّر إصبعك لرؤية ما مضى",
+  "ja": "指を滑らせて振り返る",
+  "id": "Geser untuk melihat kembali",
+  "fa": "برای دیدن قبل، انگشت را بکشید",
+  "zh-Hans": "滑动查看之前",
+  "ko": "밀어서 지난 기록 보기"
  }
 }

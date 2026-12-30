@@ -173,7 +173,7 @@ export function usePlanePosition(carrier: string | undefined, from: P | null | u
         watchers.forEach((tell) => tell());
       }
       const had = seen[id];
-      if (AppState.currentState !== 'active' || (had && Date.now() - had.asked < (had.p && !had.p.ground && kmBetween(had.p, to) < NEAR_KM ? NEAR_EVERY : EVERY))) return;
+      if (AppState.currentState !== 'active' || (had && Date.now() - had.asked < (had.p && !had.p.ground && (kmBetween(had.p, to) < NEAR_KM || /* the way it flew has not come yet */ !had.p.profile?.length) ? NEAR_EVERY : EVERY))) return;
       seen[id] = { asked: Date.now(), p: had?.p ?? null };
       const q = `flight=${flight}&ax=${from.lat}&ay=${from.lng}&bx=${to.lat}&by=${to.lng}`;
       fetch(`${URL}?${q}`, { headers: { apikey: BRAND.supabasePublishableKey } })
@@ -194,7 +194,8 @@ export function usePlanePosition(carrier: string | undefined, from: P | null | u
           const heard = seen[id]?.p;
           if (heard) await tellCard(flight, heard);
         })
-        .catch(() => undefined);
+        // no internet, or only a plane's messaging Wi-Fi: try again within the minute, so it goes live as soon as there is some
+        .catch(() => { if (seen[id]) seen[id].asked = Math.min(seen[id].asked, Date.now() - EVERY + 45_000); });
     };
     ask();
     const t = setInterval(ask, 30_000);
