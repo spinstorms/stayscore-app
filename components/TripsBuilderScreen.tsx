@@ -1,3 +1,4 @@
+import { useLocalPriceRange } from '../lib/localPriceRange';
 import { routes } from '../lib/nav';
 import { openFlightLink } from '../lib/openFlightLink';
 import { isTripShared, noteLocalChange, onSyncedMeta } from '../lib/sync';
@@ -867,6 +868,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
 
   const [liveRates, setLiveRates] = useState<Record<string, LiveStopRate | null>>({});
   const [fetchingLive, setFetchingLive] = useState(false);
+  const guidePrice = useLocalPriceRange();
   const liveFetchSeqRef = useRef(0);
 
   const schedule = useMemo(
@@ -2400,12 +2402,12 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
             when: `${stayRange(item.checkIn, item.checkOut)} · ${nightsLabel(nights)}`,
             live: Boolean(live),
             price: live
-              ? `Live · ${fmtLocal(live.total)} (${nights}n · ${fmtLocal(live.perNight)}/nt${live.refundable ? ' · Refundable' : ''})`
+              ? `${t('Live')} · ${fmtLocal(live.total)} · ${t('{0} a night', { 0: fmtLocal(live.perNight) })}${live.refundable ? ` · ${t('Refundable')}` : ''}`
               : fetchingLive && h.nuiteeHotelId
               ? t('Checking live price')
               : stopCost != null && nightlyRate != null
-              ? `Est. ${fmtMoney(stopCost)} (${fmtMoney(nightlyRate)}/nt)`
-              : h.priceRange || `+ Set nightly rate (${curSymbol.trim()})`,
+              ? `${fmtMoney(stopCost)} · ${t('{0} a night', { 0: fmtMoney(nightlyRate) })}`
+              : guidePrice(h.priceRange) || `+ ${t('Price a night')} (${curSymbol.trim()})`,
             onEdit: () => setRateEditor({ hotel: h, rate: live ? String(live.perNight) : nightlyRate != null ? String(convertFromUsd(nightlyRate, currency, fxRates)) : '' }),
             paid: (
               <PaidVsLive

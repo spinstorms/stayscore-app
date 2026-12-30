@@ -88,10 +88,12 @@ export function tripCover(choice: string | undefined, hotels: Hotel[], skip?: Se
     const own = fromKey(choice, hotels);
     if (own) return { k: choice, ...own };
   }
-  if (place?.iso && !skip?.has(`place:${place.iso}`)) return { k: `place:${place.iso}`, source: placePhoto(place) };
+  // the same picture can have two names, 'place:MX' (a trip with only its flight) and 'country:mexico' (one with a hotel)
+  const used = new Set([...(skip ?? [])].map((k) => fromKey(k, [])?.source).filter((x) => typeof x === 'number'));
+  if (place?.iso && !skip?.has(`place:${place.iso}`) && !used.has(placePhoto(place) as never)) return { k: `place:${place.iso}`, source: placePhoto(place) };
   const first = hotels[0];
   const c = countryKey(first);
-  if (c && REGIONAL_PHOTO_ASSETS[c] && !skip?.has(`country:${c}`)) return { k: `country:${c}`, source: REGIONAL_PHOTO_ASSETS[c] };
+  if (c && REGIONAL_PHOTO_ASSETS[c] && !skip?.has(`country:${c}`) && !used.has(REGIONAL_PHOTO_ASSETS[c] as never)) return { k: `country:${c}`, source: REGIONAL_PHOTO_ASSETS[c] };
   const h = hotels.find((x) => !skip?.has(`hotel:${x.id}`)) ?? first;
   return h ? { k: `hotel:${h.id}`, ...hotelPhoto(h) } : null;
 }
