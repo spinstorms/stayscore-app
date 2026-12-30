@@ -120,12 +120,9 @@ function EndSide({ e, end, onPlace }: { e: FlightEnd; end?: boolean; onPlace?: (
         ) : null}
         {home ? (
           <View accessible accessibilityLabel={t('{time} at home', { time: home[1] })} style={[{ maxWidth: '100%', marginTop: 1, marginBottom: 5 }, align]}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, maxWidth: '100%' }}>
-              <Ionicons name="home" size={17} color={p.INK} />
-              <View style={{ flexDirection: 'row', alignItems: 'flex-start', direction: 'ltr', flexShrink: 1 }}>
-                <Text style={{ color: p.INK, fontSize: 24, lineHeight: 29, fontWeight: '900', letterSpacing: -0.5, fontVariant: ['tabular-nums'], flexShrink: 1 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.25}>{home[1]}</Text>
-                {home[2] ? <Text style={{ color: p.INK, fontSize: 12, fontWeight: '900', marginStart: 2, marginTop: 2 }} maxFontSizeMultiplier={1.2}>{home[2]}</Text> : null}
-              </View>
+            <View style={{ flexDirection: 'row', alignItems: 'flex-start', direction: 'ltr', maxWidth: '100%' }}>
+              <Text style={{ color: p.INK, fontSize: 24, lineHeight: 29, fontWeight: '900', letterSpacing: -0.5, fontVariant: ['tabular-nums'], flexShrink: 1 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.25}>{home[1]}</Text>
+              {home[2] ? <Text style={{ color: p.INK, fontSize: 12, fontWeight: '900', marginStart: 2, marginTop: 2 }} maxFontSizeMultiplier={1.2}>{home[2]}</Text> : null}
             </View>
             <Text style={{ color: p.INK, fontSize: 14, lineHeight: 18, fontWeight: '700' }}>{t('{time} at home', { time: '' }).trim()}</Text>
           </View>
